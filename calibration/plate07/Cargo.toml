@@ -1,0 +1,12 @@
+[package]
+name = "plate07"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+description = "Calibration scene: concept plate 07 (torchlit dungeon delve) rebuilt in Engine"
+
+[lints]
+workspace = true
+
+[dependencies]
+engine = { workspace = true }

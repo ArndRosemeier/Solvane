@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.003 (2026-12-05)
+
+- **First code: a calibration scene.** `calibration/plate07` rebuilds concept plate 07 (torchlit dungeon delve) in Engine from the plate's camera, so plate and screenshot can be compared side by side; `calibration/README.md` explains how to run it and take the screenshot. The repo is now a Cargo workspace pinned to Engine `431ae69`. `calibration/plate07/first-pass.png` is the first shot.
+
 ## 0.002 (2026-12-05)
 
 - **Co-op transport decided:** 1–4 player co-op runs through `ArndRosemeier/gamehub` (host-authoritative relay; the host's game runs the simulation and holds the save). Recorded in the spine and Chapter 05 §0. A Rust client for gamehub's protocol is still to write.

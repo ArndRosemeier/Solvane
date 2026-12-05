@@ -1,0 +1,426 @@
+//! Calibration scene for concept plate 07, "Torchlit Dungeon Delve"
+//! (`world_bible/art/07_torchlit_dungeon_delve.jpg`).
+//!
+//! The plate shows a party of five from behind, on wet flagstones at night in
+//! the rain, climbing towards a ruined gatehouse with a half-raised portcullis
+//! and a cold glow inside. The knight carries a torch; the Pale Crown hangs in
+//! a stormy sky over pines on the right.
+//!
+//! This scene rebuilds that view with what Engine can do today, so the two
+//! pictures side by side show what is missing. It is a measuring tool, not
+//! game content: blockout shapes, stand-in characters, Engine's own textures.
+//!
+//! Run: `cargo run --release -p plate07`. Verify run (screenshots):
+//! see `calibration/README.md`.
+use engine::prelude::*;
+
+/// The folder that holds the calibration assets; asset loads stay inside it.
+const ASSETS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../assets");
+
+/// The plate's size, so screenshots compare one to one.
+const WIDTH: u32 = 1376;
+const HEIGHT: u32 = 768;
+
+/// The camera: behind the party, a little above head height, looking up the
+/// stairs at the gate.
+const EYE: (f32, f32, f32) = (0.6, 1.9, -2.4);
+const YAW: f32 = 0.0;
+const PITCH: f32 = 6.0;
+/// Vertical field of view, matched to the plate by eye.
+const FOV_Y: f32 = 42.0;
+
+/// Where the moon should stand: ahead, to the right of the gate, high.
+/// Facing +Z with Y up, the right of the picture is -X.
+const MOON_AIM: (f32, f32, f32) = (-0.2, 0.39, 0.9);
+
+fn weather() -> SkyWeather {
+    SkyWeather {
+        cover: 0.85,
+        density: 0.8,
+        dark: 0.45,
+        sun: 0.0,
+        fog: 0.3,
+        rain: 0.8,
+    }
+}
+
+/// The Pale Crown stand-in: one large, full, cold-white moon. Engine draws
+/// moons as discs; the shattered moon with its debris arc is a gap.
+fn crown_moon(tilt: f32) -> MoonSpec {
+    MoonSpec::new(3.0, 29.5, 0.5)
+        .tilt(tilt)
+        .brightness(2.0)
+        .color(rgb(225, 232, 245))
+}
+
+/// Pick the hour and path tilt that put the moon where the plate has it.
+fn aim_moon() -> (f32, MoonSpec) {
+    let target = Vec3::new(MOON_AIM.0, MOON_AIM.1, MOON_AIM.2).normalize();
+    let mut best = (f32::MIN, 22.0, crown_moon(0.0));
+    for h in 0..=60 {
+        let hour = 21.0 + h as f32 * 0.1;
+        for t in -30..=30 {
+            let spec = crown_moon(t as f32 * 2.0);
+            let sky = PhysicalSky::at_hour(hour).with_weather(weather());
+            let Some(view) = sky.moon_views(&[spec]).into_iter().next() else {
+                continue;
+            };
+            let score = view.moon.dir.dot(target);
+            if score > best.0 {
+                best = (score, hour, spec);
+            }
+        }
+    }
+    (best.1, best.2)
+}
+
+/// The gatehouse and its stairs are built about x = -1.4, z = 21 and moved
+/// here as a whole: up and to the left of the picture, as on the plate.
+const GATE_SHIFT: (f32, f32, f32) = (7.4, 0.0, 1.5);
+
+fn gate_shift() -> Vec3 {
+    Vec3::new(GATE_SHIFT.0, GATE_SHIFT.1, GATE_SHIFT.2)
+}
+
+/// Spawn a mesh built in gatehouse coordinates.
+fn spawn_at_gate(world: &mut World, mesh: Mesh) -> EngineResult<EntityId> {
+    let id = world.spawn(mesh);
+    let s = gate_shift();
+    world.set_place(id, Place::new(s.x, s.y, s.z))?;
+    Ok(id)
+}
+
+/// Wet stone: the texture layer, a grey tint and low roughness.
+fn textured(
+    mut mesh: Mesh,
+    layer: impl Into<Layer>,
+    tile_m: f32,
+    roughness: f32,
+) -> EngineResult<Mesh> {
+    texture_layer(layer).apply_scaled(&mut mesh, tile_m)?;
+    mesh.set_surface_material(SurfaceMaterial {
+        roughness,
+        ..SurfaceMaterial::DEFAULT
+    });
+    Ok(mesh)
+}
+
+fn glow(strength: f32) -> SurfaceMaterial {
+    SurfaceMaterial {
+        emission: strength,
+        ..SurfaceMaterial::DEFAULT
+    }
+}
+
+/// The ground: a flagstone court in front of the gate, mud around it.
+fn ground(world: &mut World) -> EngineResult<()> {
+    let mud = Mesh::box_at((0.0, -0.3, 0.0), (400.0, 0.6, 400.0), rgb(70, 66, 58))?;
+    world.spawn(textured(mud, NaturalLayer::Mud, 3.0, 0.45)?);
+    let court = Mesh::box_at((0.0, -0.1, 4.0), (30.0, 0.24, 34.0), rgb(150, 148, 142))?;
+    world.spawn(textured(court, MedievalLayer::Flagstone, 2.4, 0.28)?);
+    Ok(())
+}
+
+/// Steps up to the gate and the landing in front of it.
+fn stairs(world: &mut World) -> EngineResult<()> {
+    let mut steps = Mesh::new();
+    for i in 0..6 {
+        let h = 0.22 * (i + 1) as f32;
+        steps.add_box(
+            Vec3::new(-1.4, h * 0.5, 12.0 + i as f32 * 0.7),
+            Vec3::new(8.0 - i as f32 * 0.2, h, 0.7),
+            rgb(140, 138, 132),
+        )?;
+    }
+    steps.add_box(
+        Vec3::new(-1.4, 0.66, 17.9),
+        Vec3::new(7.0, 1.32, 4.2),
+        rgb(140, 138, 132),
+    )?;
+    spawn_at_gate(world, textured(steps, MedievalLayer::Flagstone, 2.0, 0.32)?)?;
+    Ok(())
+}
+
+/// The gatehouse: a curtain wall with an arched gate, two towers, a dark
+/// passage behind the gate and a half-raised portcullis.
+fn gatehouse(world: &mut World) -> EngineResult<()> {
+    let stone = rgb(118, 116, 112);
+    let mut wall = Mesh::new();
+    // Wall left and right of the gate (gate opening x -4..1.2, y 1.3..7.5).
+    // Right of the picture (-X): lower, broken walls running off towards the pines.
+    wall.add_box(Vec3::new(-7.0, 5.5, 21.5), Vec3::new(6.0, 11.0, 3.0), stone)?;
+    wall.add_box(Vec3::new(-13.0, 3.5, 22.5), Vec3::new(6.0, 7.0, 2.6), stone)?;
+    wall.add_box(Vec3::new(-18.5, 2.2, 24.0), Vec3::new(5.0, 4.4, 2.4), stone)?;
+    wall.add_box(Vec3::new(7.6, 7.0, 21.5), Vec3::new(12.8, 14.0, 3.0), stone)?;
+    // Above the gate: a stepped head standing in for the pointed arch.
+    wall.add_box(Vec3::new(-1.4, 11.0, 21.5), Vec3::new(5.2, 6.0, 3.0), stone)?;
+    wall.add_box(Vec3::new(-3.6, 7.6, 21.5), Vec3::new(0.8, 1.0, 3.0), stone)?;
+    wall.add_box(Vec3::new(0.8, 7.6, 21.5), Vec3::new(0.8, 1.0, 3.0), stone)?;
+    // Crenellations along the top.
+    for k in 0..10 {
+        let x = -1.5 + k as f32 * 2.0;
+        wall.add_box(Vec3::new(x, 14.6, 20.4), Vec3::new(1.0, 1.2, 0.8), stone)?;
+    }
+    spawn_at_gate(world, textured(wall, MedievalLayer::Rubble, 2.4, 0.55)?)?;
+
+    // Two round towers flanking the gate, the left one taller.
+    for (x, r, h) in [(-5.6, 2.8, 17.0), (4.8, 3.4, 22.0)] {
+        let mut tower = Mesh::cylinder((x, h * 0.5, 19.8), Vec3::Y, r, h, 20, stone)?;
+        for k in 0..10 {
+            let a = k as f32 * std::f32::consts::TAU / 10.0;
+            tower.add_box(
+                Vec3::new(x + a.cos() * (r - 0.3), h + 0.6, 19.8 + a.sin() * (r - 0.3)),
+                Vec3::new(1.0, 1.2, 1.0),
+                stone,
+            )?;
+        }
+        spawn_at_gate(world, textured(tower, MedievalLayer::Rubble, 2.4, 0.55)?)?;
+    }
+
+    // The passage behind the gate: floor, walls and a ceiling, lit cold.
+    let mut passage = Mesh::new();
+    passage.add_box(Vec3::new(-1.4, 1.2, 28.0), Vec3::new(6.0, 0.2, 10.0), stone)?;
+    passage.add_box(Vec3::new(-4.6, 4.5, 28.0), Vec3::new(0.4, 7.0, 10.0), stone)?;
+    passage.add_box(Vec3::new(1.8, 4.5, 28.0), Vec3::new(0.4, 7.0, 10.0), stone)?;
+    passage.add_box(Vec3::new(-1.4, 8.0, 28.0), Vec3::new(6.4, 0.4, 10.0), stone)?;
+    passage.add_box(Vec3::new(-1.4, 4.5, 33.0), Vec3::new(6.4, 7.0, 0.4), stone)?;
+    spawn_at_gate(world, textured(passage, MedievalLayer::Rubble, 2.4, 0.4)?)?;
+    for (x, z) in [(-2.8, 26.0), (0.2, 29.5)] {
+        let s = gate_shift();
+        let (x, z) = (x + s.x, z + s.z);
+        world.add_lamp(Lamp::point((x, 2.6, z), rgb(110, 225, 255), 5.0, 9.0).shadows(true))?;
+        let mut wisp = Mesh::ball(Vec3::ZERO, 0.12, rgb(150, 235, 255))?;
+        wisp.set_surface_material(glow(5.0));
+        let id = world.spawn(wisp);
+        world.set_place(id, Place::new(x, 2.4, z))?;
+        world.set_casts_shadow(id, false)?;
+    }
+
+    // The portcullis, raised to about two metres above the landing.
+    let mut grate = Mesh::new();
+    let iron = rgb(46, 44, 42);
+    for k in 0..11 {
+        let x = -3.85 + k as f32 * 0.5;
+        grate.append_translated(
+            &Mesh::cylinder(Vec3::ZERO, Vec3::Y, 0.05, 4.6, 6, iron)?,
+            Vec3::new(x, 5.6, 20.1),
+        )?;
+    }
+    for k in 0..6 {
+        grate.add_box(
+            Vec3::new(-1.4, 3.6 + k as f32 * 0.8, 20.1),
+            Vec3::new(5.4, 0.08, 0.08),
+            iron,
+        )?;
+    }
+    grate.set_surface_material(SurfaceMaterial {
+        roughness: 0.45,
+        metallic: 0.85,
+        ..SurfaceMaterial::DEFAULT
+    });
+    spawn_at_gate(world, grate)?;
+    Ok(())
+}
+
+/// Ruins in the foreground: a broken column on the right, a low broken wall
+/// and fallen blocks on the left.
+fn ruins(world: &mut World) -> EngineResult<()> {
+    let stone = rgb(120, 118, 112);
+    let column = Mesh::cylinder((-6.0, 1.7, 7.5), Vec3::Y, 0.7, 3.4, 16, stone)?;
+    world.spawn(textured(column, NaturalLayer::Limestone, 1.5, 0.4)?);
+    let mut rubble = Mesh::new();
+    for (x, y, z, sx, sy, sz) in [
+        (6.0, 0.6, 1.0, 1.4, 1.2, 4.0),
+        (6.4, 1.4, 2.5, 1.2, 0.8, 2.0),
+        (-6.2, 0.3, 4.6, 1.0, 0.6, 0.8),
+        (-8.6, 0.35, 6.5, 1.3, 0.7, 1.1),
+        (-5.0, 0.25, 3.0, 0.8, 0.5, 0.9),
+    ] {
+        rubble.add_box(Vec3::new(x, y, z), Vec3::new(sx, sy, sz), stone)?;
+    }
+    world.spawn(textured(rubble, MedievalLayer::Rubble, 2.0, 0.45)?);
+    Ok(())
+}
+
+/// Pines to the right of the gate and behind the wall.
+fn forest(world: &mut World) -> EngineResult<()> {
+    let pines = build_all(&[0u32, 1, 2], |&k| tree_model(TreeSpecies::Pine, k))?;
+    let spots = [
+        (-12.0, 30.0),
+        (-16.0, 40.0),
+        (-20.0, 26.0),
+        (-19.0, 52.0),
+        (-26.0, 36.0),
+        (-30.0, 22.0),
+        (-24.0, 60.0),
+        (-34.0, 46.0),
+        (-13.0, 64.0),
+        (-38.0, 30.0),
+        (16.0, 50.0),
+        (8.0, 62.0),
+    ];
+    for (k, pine) in pines.iter().enumerate() {
+        let places: Vec<Place> = spots
+            .iter()
+            .skip(k)
+            .step_by(3)
+            .map(|(x, z)| Place::new(*x, -0.1, *z).with_scale(0.9 + 0.1 * k as f32))
+            .collect();
+        world.spawn_lod_at(pine.lod_levels(), &places)?;
+    }
+    Ok(())
+}
+
+/// The party, seen from behind, each a tinted stand-in.
+struct Member {
+    at: (f32, f32),
+    yaw: f32,
+    scale: f32,
+    tint: Color,
+}
+
+fn party() -> [Member; 5] {
+    [
+        // Ranger, left, turned towards the gate.
+        Member {
+            at: (3.0, 1.8),
+            yaw: -18.0,
+            scale: 1.0,
+            tint: rgb(120, 95, 70),
+        },
+        // Knight with the torch, centre.
+        Member {
+            at: (0.6, 2.6),
+            yaw: 0.0,
+            scale: 1.05,
+            tint: rgb(175, 178, 185),
+        },
+        // Dwarf, short and broad.
+        Member {
+            at: (-1.0, 5.4),
+            yaw: 5.0,
+            scale: 0.78,
+            tint: rgb(110, 90, 70),
+        },
+        // Mage with a staff.
+        Member {
+            at: (-2.5, 6.0),
+            yaw: 8.0,
+            scale: 1.0,
+            tint: rgb(70, 72, 90),
+        },
+        // Rogue, crouching to the right.
+        Member {
+            at: (-4.0, 6.6),
+            yaw: 25.0,
+            scale: 0.95,
+            tint: rgb(60, 58, 55),
+        },
+    ]
+}
+
+/// Rain: streaks falling around the camera.
+fn rain(eye: Vec3) -> EngineResult<ParticleEmitter> {
+    ParticleEmitter::new(eye + Vec3::new(0.0, 8.0, 10.0))
+        .with_shape(ParticleShape::Sphere)
+        .with_spread(Vec3::new(14.0, 1.0, 14.0))
+        .with_velocity(Vec3::new(0.8, -11.0, 0.0))
+        .with_velocity_jitter(Vec3::new(0.2, 1.0, 0.2))
+        .with_lifetime(1.2)
+        .with_rate(1800.0)
+        .with_size(0.012)
+        .with_velocity_stretch(0.05)
+        .with_silhouette(ParticleSilhouette::SparkStreak)
+        .with_blend(ParticleBlend::Alpha)
+        .with_color(Color::rgba01(0.75, 0.8, 0.9, 0.35)?)
+        .with_secondary_color(Color::rgba01(0.6, 0.65, 0.75, 0.2)?)
+        .validate()
+}
+
+fn main() -> EngineResult<()> {
+    let (hour, moon) = aim_moon();
+    let model = AnimatedModel::load_with(
+        format!("{ASSETS}/character.glb"),
+        std::path::PathBuf::from(ASSETS),
+        &EngineLimits::default(),
+    )?;
+    let model = std::sync::Arc::new(model);
+    let eye = Vec3::new(EYE.0, EYE.1, EYE.2);
+    let mut knight: Option<EntityId> = None;
+    let mut torch_flames: Vec<EmitterId> = Vec::new();
+    let mut torch: Option<(EntityId, LampId)> = None;
+
+    let settings = Settings::default()
+        .window(WIDTH, HEIGHT)
+        .vsync(false)
+        .quality(Quality::High);
+    Engine::run_with_settings(
+        "Solvane calibration: plate 07",
+        settings,
+        move |world, frame| {
+            if frame.first {
+                world.set_moons(vec![moon])?;
+                world.set_physical_sky(Some(PhysicalSky::at_hour(hour).with_weather(weather())));
+                world.set_color_grade(ColorGrade::cool())?;
+                ground(world)?;
+                stairs(world)?;
+                gatehouse(world)?;
+                ruins(world)?;
+                forest(world)?;
+
+                for (i, m) in party().iter().enumerate() {
+                    let place = Place::new(m.at.0, 0.02, m.at.1)
+                        .with_yaw_deg(m.yaw)
+                        .with_scale(m.scale)
+                        .with_tint(m.tint);
+                    let id = world.spawn_animated_shared(model.clone(), place)?;
+                    world.play_animation(id, "idle")?;
+                    if i == 1 {
+                        knight = Some(id);
+                    }
+                }
+                if knight.is_none() {
+                    return Err(EngineError::InvalidValue("the party has no knight".into()));
+                }
+                // The torch: a stick in the left hand, a flickering fire light and flames.
+                let stick = world.spawn(Mesh::cylinder(
+                    (0.0, 0.0, 0.0),
+                    Vec3::Y,
+                    0.03,
+                    0.6,
+                    8,
+                    rgb(70, 48, 30),
+                )?);
+                torch = Some((stick, world.add_lamp(Lamp::fire(eye))?));
+                torch_flames = world.particles_mut().start_group([
+                    ParticleEmitter::flames(eye, 0.25),
+                    ParticleEmitter::smoke(eye, 0.25),
+                    ParticleEmitter::embers(eye, 0.25),
+                ])?;
+                world.particles_mut().start(rain(eye)?)?;
+                world.report("moon_hour", hour);
+                world.report("moon_tilt_deg", moon.tilt_deg);
+            }
+
+            // The torch is held upright in the knight's left hand: stick, light
+            // and flames follow the hand every frame.
+            if let (Some(k), Some((stick, lamp))) = (knight, torch) {
+                let hand = world
+                    .bone_transform(k, "hand_l")?
+                    .transform_point3(Vec3::ZERO);
+                let head = hand + Vec3::new(0.0, 0.62, 0.0);
+                world.set_place(stick, Place::new(hand.x, hand.y + 0.3, hand.z))?;
+                world.set_lamp(lamp, Lamp::fire(head + Vec3::Y * 0.15))?;
+                for id in &torch_flames {
+                    world.particles_mut().set_emitter_position(*id, head)?;
+                }
+                world.check("torch above the ground", head.y > 0.8);
+                world.report("torch_head_y", head.y);
+            }
+
+            world.look_first_person(eye, YAW, PITCH);
+            world.set_camera_lens(FOV_Y, 0.1);
+            Ok(())
+        },
+    )
+}
