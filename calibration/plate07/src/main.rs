@@ -377,6 +377,9 @@ fn main() -> EngineResult<()> {
     let daylight = std::env::var("PLATE07_DAYLIGHT").is_ok_and(|v| v == "1");
     // `PLATE07_WEAR=off` shows the stone without worn edges and grime.
     let wear = std::env::var("PLATE07_WEAR").map_or(true, |v| v != "off");
+    // The camera's eye adjusts to the dark court, as the game's will;
+    // `PLATE07_EYE=off` shows the sky's exposure alone.
+    let eye_adapts = std::env::var("PLATE07_EYE").map_or(true, |v| v != "off");
     let eye = Vec3::new(EYE.0, EYE.1, EYE.2);
     let mut knight: Option<EntityId> = None;
     let mut torch_flames: Vec<EmitterId> = Vec::new();
@@ -404,6 +407,9 @@ fn main() -> EngineResult<()> {
                 // where walls meet the court.
                 if wear {
                     world.set_weathering(Weathering::new(0.7, 0.8)?.edge_width(0.06)?);
+                }
+                if eye_adapts {
+                    world.set_eye_adaptation(Some(EyeAdaptation::default()));
                 }
                 ground(world, &stones)?;
                 stairs(world, &stones)?;
@@ -459,6 +465,7 @@ fn main() -> EngineResult<()> {
                 world.check("torch above the ground", head.y > 0.8);
                 world.report("torch_head_y", head.y);
             }
+            world.report("eye_stops", world.eye_adaptation_stops());
 
             world.look_first_person(eye, YAW, PITCH);
             world.set_camera_lens(FOV_Y, 0.1);
