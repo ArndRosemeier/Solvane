@@ -39,6 +39,8 @@ Start with the **[Master World Bible Index & Canonical Spine](./world_bible/READ
 | **05** | [`05_visual_art_and_engine_direction.md`](./world_bible/05_visual_art_and_engine_direction.md) | Grounded Next-Gen High Fantasy PBR & lighting rules, **Pale Crown** skybox law, biome color scripts, 10-race shader bible, AAA extensions beyond `Actors`, UI/camera philosophy, and concept art gallery. |
 | **06** | [`06_classes_abilities_and_procedural_loot.md`](./world_bible/06_classes_abilities_and_procedural_loot.md) | Complete **14-Class Ability Kits** (solo loops & 1–4 player synergies) and the **Loom-Forged Procedural Loot Engine** (5 rarity tiers, affixes, aspects, salvage/reforging, Seeded Boss/Epic Archetypes). |
 
+**Game systems:** what the bible does not yet define well enough to build (combat math, progression, loot numbers, economy, quests, AI, co-op, save), prioritized, is in [`systems/GAPS.md`](./systems/GAPS.md).
+
 ---
 
 ## Concept Art Plates

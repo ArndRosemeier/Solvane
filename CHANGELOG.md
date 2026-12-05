@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.006 (2026-12-05)
+
+- **System gap review:** `systems/GAPS.md` lists what the World Bible leaves undefined, vague or contradictory in its game systems, without filling anything in. 147 entries in 17 areas, each with a priority (P0 blocks a first combat prototype, P1 a playable loop, P2 content production, P3 naming) and the data table it would belong in. Biggest finds: no base numbers behind any formula (attributes, HP/mana per level, mob stats, XP, damage from Attack and Spell Power); no definition at all for inventory, currency, quests, respawn, saving, skills, targeting or controls; co-op has a transport but no rules; and about 30 conflicts between chapters (three versions of the Frozen Crown factions, three ways into the Outer Veils, three Shaman Slow caps, six classes without the promised interrupt by level 10).
+
 ## 0.005 (2026-12-05)
 
 - **Plate 07, second pass.** Engine moved to `b808e34` (0.085), which brings clouds lit by the moons, rain from the weather, and smoke and rain lit by torches and lamps. The scene's own hand-made rain is gone: the storm weather now makes it. `calibration/plate07/second-pass.png` is the new shot, and `compare.png` stacks the plate, the first pass and the second pass.
