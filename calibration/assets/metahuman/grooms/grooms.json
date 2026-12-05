@@ -1,0 +1,5410 @@
+{
+ "fitted_head": "/MetaHumanCharacter/Optional/Grooms/GroomMesh/MH_Groom_Head (exported as head/MH_Groom_Head.fbx)",
+ "grooms": [
+  {
+   "category": "Hair",
+   "name": "Hair_L_AfroCurly",
+   "card_lods": {
+    "Hair_L_AfroCurly_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 32591,
+     "tris": 34995
+    },
+    "Hair_L_AfroCurly_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 24709,
+     "tris": 27146
+    },
+    "Hair_L_AfroCurly_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 22899,
+     "tris": 23909
+    },
+    "Hair_L_AfroCurly_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 17048,
+     "tris": 17085
+    },
+    "Hair_L_AfroCurly_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 15792,
+     "tris": 15889
+    }
+   },
+   "helmet_lods": {
+    "Hair_L_AfroCurly_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 513,
+     "tris": 701
+    },
+    "Hair_L_AfroCurly_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 259,
+     "tris": 287
+    },
+    "Hair_L_AfroCurly_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 165,
+     "tris": 149
+    }
+   },
+   "files": [
+    "Hair/Hair_L_AfroCurly/Hair_L_AfroCurly_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_L_AfroCurly/Hair_L_AfroCurly_CardsAtlas_Attribute.png",
+    "Hair/Hair_L_AfroCurly/Hair_L_AfroCurly_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 32591,
+   "textures": {
+    "Hair_L_AfroCurly_CardsAtlas_Attribute": "Hair/Hair_L_AfroCurly/Hair_L_AfroCurly_CardsAtlas_Attribute.png",
+    "Hair_L_AfroCurly_CardsAtlas_Tangent": "Hair/Hair_L_AfroCurly/Hair_L_AfroCurly_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_L_AfroCurly_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_L_AfroCurly_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_L_MessyClumps",
+   "card_lods": {
+    "Hair_L_MessyClumps_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 37677,
+     "tris": 12588
+    },
+    "Hair_L_MessyClumps_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 13626,
+     "tris": 4546
+    },
+    "Hair_L_MessyClumps_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 16606,
+     "tris": 5536
+    },
+    "Hair_L_MessyClumps_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 3030,
+     "tris": 2834
+    },
+    "Hair_L_MessyClumps_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 3030,
+     "tris": 2834
+    },
+    "Hair_L_MessyClumps_CardsMesh_Group1_LOD0": {
+     "group": "1",
+     "lod": "0",
+     "verts": 79408,
+     "tris": 26490
+    },
+    "Hair_L_MessyClumps_CardsMesh_Group1_LOD1": {
+     "group": "1",
+     "lod": "1",
+     "verts": 43810,
+     "tris": 14610
+    },
+    "Hair_L_MessyClumps_CardsMesh_Group1_LOD2": {
+     "group": "1",
+     "lod": "2",
+     "verts": 34710,
+     "tris": 11576
+    },
+    "Hair_L_MessyClumps_CardsMesh_Group1_LOD3": {
+     "group": "1",
+     "lod": "3",
+     "verts": 1810,
+     "tris": 1640
+    },
+    "Hair_L_MessyClumps_CardsMesh_Group1_LOD4": {
+     "group": "1",
+     "lod": "4",
+     "verts": 1810,
+     "tris": 1640
+    }
+   },
+   "helmet_lods": {
+    "Hair_L_MessyClumps_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 1036,
+     "tris": 1405
+    },
+    "Hair_L_MessyClumps_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 745,
+     "tris": 922
+    },
+    "Hair_L_MessyClumps_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 601,
+     "tris": 634
+    }
+   },
+   "files": [
+    "Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsMesh_Group1_LOD1.fbx",
+    "Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsAtlas_Attribute.png",
+    "Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 117085,
+   "textures": {
+    "Hair_L_MessyClumps_CardsAtlas_Attribute": "Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsAtlas_Attribute.png",
+    "Hair_L_MessyClumps_CardsAtlas_Tangent": "Hair/Hair_L_MessyClumps/Hair_L_MessyClumps_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_L_MessyClumps_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_L_MessyClumps_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_L_Straight",
+   "card_lods": {
+    "Hair_L_Straight_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 12396,
+     "tris": 11830
+    },
+    "Hair_L_Straight_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 7430,
+     "tris": 6864
+    },
+    "Hair_L_Straight_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 3958,
+     "tris": 3512
+    },
+    "Hair_L_Straight_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 2870,
+     "tris": 2480
+    },
+    "Hair_L_Straight_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 1450,
+     "tris": 1234
+    },
+    "Hair_L_Straight_CardsMesh_Group1_LOD0": {
+     "group": "1",
+     "lod": "0",
+     "verts": 23858,
+     "tris": 22980
+    },
+    "Hair_L_Straight_CardsMesh_Group1_LOD1": {
+     "group": "1",
+     "lod": "1",
+     "verts": 13407,
+     "tris": 12548
+    },
+    "Hair_L_Straight_CardsMesh_Group1_LOD2": {
+     "group": "1",
+     "lod": "2",
+     "verts": 7910,
+     "tris": 7148
+    },
+    "Hair_L_Straight_CardsMesh_Group1_LOD3": {
+     "group": "1",
+     "lod": "3",
+     "verts": 4820,
+     "tris": 4180
+    },
+    "Hair_L_Straight_CardsMesh_Group1_LOD4": {
+     "group": "1",
+     "lod": "4",
+     "verts": 3020,
+     "tris": 2572
+    }
+   },
+   "helmet_lods": {
+    "Hair_L_Straight_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 685,
+     "tris": 1089
+    },
+    "Hair_L_Straight_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 370,
+     "tris": 514
+    },
+    "Hair_L_Straight_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 238,
+     "tris": 303
+    }
+   },
+   "files": [
+    "Hair/Hair_L_Straight/Hair_L_Straight_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_L_Straight/Hair_L_Straight_CardsMesh_Group1_LOD1.fbx",
+    "Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Attribute.png",
+    "Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 36254,
+   "textures": {
+    "Hair_L_Straight_CardsAtlas_Attribute": "Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Attribute.png",
+    "Hair_L_Straight_CardsAtlas_Tangent": "Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_L_Straight_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_L_Straight_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_L_StraightBangs",
+   "card_lods": {
+    "Hair_L_StraightBangs_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 18161,
+     "tris": 22544
+    },
+    "Hair_L_StraightBangs_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 9404,
+     "tris": 10982
+    },
+    "Hair_L_StraightBangs_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 5099,
+     "tris": 5530
+    },
+    "Hair_L_StraightBangs_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 3892,
+     "tris": 4217
+    },
+    "Hair_L_StraightBangs_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 1582,
+     "tris": 1408
+    },
+    "Hair_L_StraightBangs_CardsMesh_Group1_LOD0": {
+     "group": "1",
+     "lod": "0",
+     "verts": 17012,
+     "tris": 19325
+    },
+    "Hair_L_StraightBangs_CardsMesh_Group1_LOD1": {
+     "group": "1",
+     "lod": "1",
+     "verts": 10568,
+     "tris": 11141
+    },
+    "Hair_L_StraightBangs_CardsMesh_Group1_LOD2": {
+     "group": "1",
+     "lod": "2",
+     "verts": 6501,
+     "tris": 6088
+    },
+    "Hair_L_StraightBangs_CardsMesh_Group1_LOD3": {
+     "group": "1",
+     "lod": "3",
+     "verts": 2772,
+     "tris": 2514
+    },
+    "Hair_L_StraightBangs_CardsMesh_Group1_LOD4": {
+     "group": "1",
+     "lod": "4",
+     "verts": 1280,
+     "tris": 1146
+    }
+   },
+   "helmet_lods": {
+    "Hair_L_StraightBangs_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 605,
+     "tris": 928
+    },
+    "Hair_L_StraightBangs_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 301,
+     "tris": 436
+    },
+    "Hair_L_StraightBangs_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 191,
+     "tris": 244
+    }
+   },
+   "files": [
+    "Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsMesh_Group1_LOD1.fbx",
+    "Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsAtlas_Attribute.png",
+    "Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 35173,
+   "textures": {
+    "Hair_L_StraightBangs_CardsAtlas_Attribute": "Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsAtlas_Attribute.png",
+    "Hair_L_StraightBangs_CardsAtlas_Tangent": "Hair/Hair_L_StraightBangs/Hair_L_StraightBangs_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_L_StraightBangs_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_L_StraightBangs_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_M_BobBangs",
+   "card_lods": {
+    "Hair_M_BobBangs_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 36420,
+     "tris": 35992
+    },
+    "Hair_M_BobBangs_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 18365,
+     "tris": 17066
+    },
+    "Hair_M_BobBangs_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 13343,
+     "tris": 11992
+    },
+    "Hair_M_BobBangs_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 5968,
+     "tris": 5130
+    },
+    "Hair_M_BobBangs_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 4104,
+     "tris": 3510
+    }
+   },
+   "helmet_lods": {
+    "Hair_M_BobBangs_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 617,
+     "tris": 964
+    },
+    "Hair_M_BobBangs_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 314,
+     "tris": 478
+    },
+    "Hair_M_BobBangs_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 216,
+     "tris": 296
+    }
+   },
+   "files": [
+    "Hair/Hair_M_BobBangs/Hair_M_BobBangs_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_M_BobBangs/Hair_M_BobBangs_CardsAtlas_Attribute.png",
+    "Hair/Hair_M_BobBangs/Hair_M_BobBangs_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 36420,
+   "textures": {
+    "Hair_M_BobBangs_CardsAtlas_Attribute": "Hair/Hair_M_BobBangs/Hair_M_BobBangs_CardsAtlas_Attribute.png",
+    "Hair_M_BobBangs_CardsAtlas_Tangent": "Hair/Hair_M_BobBangs/Hair_M_BobBangs_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_M_BobBangs_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_M_BobBangs_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_M_BobCurly",
+   "card_lods": {
+    "Hair_M_BobCurly_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 31320,
+     "tris": 29994
+    },
+    "Hair_M_BobCurly_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 16430,
+     "tris": 14984
+    },
+    "Hair_M_BobCurly_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 11038,
+     "tris": 9968
+    },
+    "Hair_M_BobCurly_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 3684,
+     "tris": 3214
+    },
+    "Hair_M_BobCurly_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 1192,
+     "tris": 998
+    }
+   },
+   "helmet_lods": {
+    "Hair_M_BobCurly_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 711,
+     "tris": 959
+    },
+    "Hair_M_BobCurly_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 406,
+     "tris": 471
+    },
+    "Hair_M_BobCurly_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 299,
+     "tris": 317
+    }
+   },
+   "files": [
+    "Hair/Hair_M_BobCurly/Hair_M_BobCurly_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_M_BobCurly/Hair_M_BobCurly_CardsAtlas_Attribute.png",
+    "Hair/Hair_M_BobCurly/Hair_M_BobCurly_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 31320,
+   "textures": {
+    "Hair_M_BobCurly_CardsAtlas_Attribute": "Hair/Hair_M_BobCurly/Hair_M_BobCurly_CardsAtlas_Attribute.png",
+    "Hair_M_BobCurly_CardsAtlas_Tangent": "Hair/Hair_M_BobCurly/Hair_M_BobCurly_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_M_BobCurly_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_M_BobCurly_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_M_BobMessy",
+   "card_lods": {
+    "Hair_M_BobMessy_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 36413,
+     "tris": 34093
+    },
+    "Hair_M_BobMessy_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 21054,
+     "tris": 18738
+    },
+    "Hair_M_BobMessy_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 15976,
+     "tris": 14580
+    },
+    "Hair_M_BobMessy_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 5932,
+     "tris": 5328
+    },
+    "Hair_M_BobMessy_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 3624,
+     "tris": 3020
+    }
+   },
+   "helmet_lods": {
+    "Hair_M_BobMessy_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 517,
+     "tris": 838
+    },
+    "Hair_M_BobMessy_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 259,
+     "tris": 393
+    },
+    "Hair_M_BobMessy_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 156,
+     "tris": 214
+    }
+   },
+   "files": [
+    "Hair/Hair_M_BobMessy/Hair_M_BobMessy_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_M_BobMessy/Hair_M_BobMessy_CardsAtlas_Attribute.png",
+    "Hair/Hair_M_BobMessy/Hair_M_BobMessy_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 36413,
+   "textures": {
+    "Hair_M_BobMessy_CardsAtlas_Attribute": "Hair/Hair_M_BobMessy/Hair_M_BobMessy_CardsAtlas_Attribute.png",
+    "Hair_M_BobMessy_CardsAtlas_Tangent": "Hair/Hair_M_BobMessy/Hair_M_BobMessy_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_M_BobMessy_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_M_BobMessy_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_M_BobSlick",
+   "card_lods": {
+    "Hair_M_BobSlick_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 36705,
+     "tris": 33104
+    },
+    "Hair_M_BobSlick_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 30384,
+     "tris": 26768
+    },
+    "Hair_M_BobSlick_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 22904,
+     "tris": 19198
+    },
+    "Hair_M_BobSlick_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 16146,
+     "tris": 12782
+    },
+    "Hair_M_BobSlick_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 9182,
+     "tris": 6990
+    }
+   },
+   "helmet_lods": {
+    "Hair_M_BobSlick_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 534,
+     "tris": 712
+    },
+    "Hair_M_BobSlick_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 271,
+     "tris": 319
+    },
+    "Hair_M_BobSlick_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 162,
+     "tris": 170
+    }
+   },
+   "files": [
+    "Hair/Hair_M_BobSlick/Hair_M_BobSlick_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_M_BobSlick/Hair_M_BobSlick_CardsAtlas_Attribute.png",
+    "Hair/Hair_M_BobSlick/Hair_M_BobSlick_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 36705,
+   "textures": {
+    "Hair_M_BobSlick_CardsAtlas_Attribute": "Hair/Hair_M_BobSlick/Hair_M_BobSlick_CardsAtlas_Attribute.png",
+    "Hair_M_BobSlick_CardsAtlas_Tangent": "Hair/Hair_M_BobSlick/Hair_M_BobSlick_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_M_BobSlick_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_M_BobSlick_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_M_BobStraight",
+   "card_lods": {
+    "Hair_M_BobStraight_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 40136,
+     "tris": 44624
+    },
+    "Hair_M_BobStraight_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 24086,
+     "tris": 22546
+    },
+    "Hair_M_BobStraight_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 17389,
+     "tris": 15458
+    },
+    "Hair_M_BobStraight_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 7672,
+     "tris": 6444
+    },
+    "Hair_M_BobStraight_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 4346,
+     "tris": 3598
+    }
+   },
+   "helmet_lods": {
+    "Hair_M_BobStraight_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 511,
+     "tris": 918
+    },
+    "Hair_M_BobStraight_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 416,
+     "tris": 542
+    },
+    "Hair_M_BobStraight_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 202,
+     "tris": 353
+    }
+   },
+   "files": [
+    "Hair/Hair_M_BobStraight/Hair_M_BobStraight_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_M_BobStraight/Hair_M_BobStraight_CardsAtlas_Attribute.png",
+    "Hair/Hair_M_BobStraight/Hair_M_BobStraight_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 40136,
+   "textures": {
+    "Hair_M_BobStraight_CardsAtlas_Attribute": "Hair/Hair_M_BobStraight/Hair_M_BobStraight_CardsAtlas_Attribute.png",
+    "Hair_M_BobStraight_CardsAtlas_Tangent": "Hair/Hair_M_BobStraight/Hair_M_BobStraight_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_M_BobStraight_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_M_BobStraight_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_M_FauxMohawk",
+   "card_lods": {
+    "Hair_M_FauxMohawk_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 21637,
+     "tris": 19067
+    },
+    "Hair_M_FauxMohawk_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 11936,
+     "tris": 8832
+    },
+    "Hair_M_FauxMohawk_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 9218,
+     "tris": 6442
+    },
+    "Hair_M_FauxMohawk_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 4136,
+     "tris": 3042
+    },
+    "Hair_M_FauxMohawk_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 2455,
+     "tris": 1662
+    }
+   },
+   "helmet_lods": {
+    "Hair_M_FauxMohawk_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 513,
+     "tris": 886
+    },
+    "Hair_M_FauxMohawk_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 255,
+     "tris": 435
+    },
+    "Hair_M_FauxMohawk_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 153,
+     "tris": 248
+    }
+   },
+   "files": [
+    "Hair/Hair_M_FauxMohawk/Hair_M_FauxMohawk_CardsMesh_Group0_LOD0.fbx",
+    "Hair/Hair_M_FauxMohawk/Hair_M_FauxMohawk_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_M_FauxMohawk/Hair_M_FauxMohawk_CardsAtlas_Attribute.png",
+    "Hair/Hair_M_FauxMohawk/Hair_M_FauxMohawk_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 21637,
+   "textures": {
+    "Hair_M_FauxMohawk_CardsAtlas_Attribute": "Hair/Hair_M_FauxMohawk/Hair_M_FauxMohawk_CardsAtlas_Attribute.png",
+    "Hair_M_FauxMohawk_CardsAtlas_Tangent": "Hair/Hair_M_FauxMohawk/Hair_M_FauxMohawk_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_M_FauxMohawk_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_M_FauxMohawk_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_M_Layered",
+   "card_lods": {
+    "Hair_M_Layered_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 39852,
+     "tris": 37758
+    },
+    "Hair_M_Layered_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 17525,
+     "tris": 15441
+    },
+    "Hair_M_Layered_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 12812,
+     "tris": 10918
+    },
+    "Hair_M_Layered_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 6484,
+     "tris": 5494
+    },
+    "Hair_M_Layered_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 4396,
+     "tris": 3698
+    }
+   },
+   "helmet_lods": {
+    "Hair_M_Layered_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 635,
+     "tris": 968
+    },
+    "Hair_M_Layered_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 342,
+     "tris": 468
+    },
+    "Hair_M_Layered_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 234,
+     "tris": 277
+    }
+   },
+   "files": [
+    "Hair/Hair_M_Layered/Hair_M_Layered_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_M_Layered/Hair_M_Layered_CardsAtlas_Attribute.png",
+    "Hair/Hair_M_Layered/Hair_M_Layered_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 39852,
+   "textures": {
+    "Hair_M_Layered_CardsAtlas_Attribute": "Hair/Hair_M_Layered/Hair_M_Layered_CardsAtlas_Attribute.png",
+    "Hair_M_Layered_CardsAtlas_Tangent": "Hair/Hair_M_Layered/Hair_M_Layered_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_M_Layered_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_M_Layered_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_M_Mohawk",
+   "card_lods": {
+    "Hair_M_Mohawk_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 28102,
+     "tris": 24690
+    },
+    "Hair_M_Mohawk_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 14268,
+     "tris": 12328
+    },
+    "Hair_M_Mohawk_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 12330,
+     "tris": 8210
+    },
+    "Hair_M_Mohawk_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 8352,
+     "tris": 5044
+    },
+    "Hair_M_Mohawk_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 5870,
+     "tris": 3248
+    }
+   },
+   "helmet_lods": {
+    "Hair_M_Mohawk_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 527,
+     "tris": 831
+    },
+    "Hair_M_Mohawk_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 268,
+     "tris": 383
+    },
+    "Hair_M_Mohawk_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 179,
+     "tris": 229
+    }
+   },
+   "files": [
+    "Hair/Hair_M_Mohawk/Hair_M_Mohawk_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_M_Mohawk/Hair_M_Mohawk_CardsAtlas_Attribute.png",
+    "Hair/Hair_M_Mohawk/Hair_M_Mohawk_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 28102,
+   "textures": {
+    "Hair_M_Mohawk_CardsAtlas_Attribute": "Hair/Hair_M_Mohawk/Hair_M_Mohawk_CardsAtlas_Attribute.png",
+    "Hair_M_Mohawk_CardsAtlas_Tangent": "Hair/Hair_M_Mohawk/Hair_M_Mohawk_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_M_Mohawk_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_M_Mohawk_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_M_SideSweptFringe",
+   "card_lods": {
+    "Hair_M_SideSweptFringe_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 27078,
+     "tris": 26467
+    },
+    "Hair_M_SideSweptFringe_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 16849,
+     "tris": 15030
+    },
+    "Hair_M_SideSweptFringe_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 11633,
+     "tris": 9989
+    },
+    "Hair_M_SideSweptFringe_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 3016,
+     "tris": 2502
+    },
+    "Hair_M_SideSweptFringe_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 1457,
+     "tris": 1121
+    }
+   },
+   "helmet_lods": {
+    "Hair_M_SideSweptFringe_Mesh_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 523,
+     "tris": 668
+    },
+    "Hair_M_SideSweptFringe_Mesh_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 253,
+     "tris": 323
+    },
+    "Hair_M_SideSweptFringe_Mesh_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 161,
+     "tris": 179
+    }
+   },
+   "files": [
+    "Hair/Hair_M_SideSweptFringe/Hair_M_SideSweptFringe_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_M_SideSweptFringe/Hair_M_SideSweptFringe_CardsAtlas_Attribute.png",
+    "Hair/Hair_M_SideSweptFringe/Hair_M_SideSweptFringe_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 27078,
+   "textures": {
+    "Hair_M_SideSweptFringe_CardsAtlas_Attribute": "Hair/Hair_M_SideSweptFringe/Hair_M_SideSweptFringe_CardsAtlas_Attribute.png",
+    "Hair_M_SideSweptFringe_CardsAtlas_Tangent": "Hair/Hair_M_SideSweptFringe/Hair_M_SideSweptFringe_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_M_SideSweptFringe_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_M_SideSweptFringe_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_M_TwistedBraids",
+   "card_lods": {
+    "Hair_M_TwistedBraids_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 18838,
+     "tris": 13040
+    },
+    "Hair_M_TwistedBraids_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 15712,
+     "tris": 9078
+    },
+    "Hair_M_TwistedBraids_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 14393,
+     "tris": 6959
+    },
+    "Hair_M_TwistedBraids_CardsMesh_Group1_LOD0": {
+     "group": "1",
+     "lod": "0",
+     "verts": 99516,
+     "tris": 33172
+    },
+    "Hair_M_TwistedBraids_CardsMesh_Group1_LOD1": {
+     "group": "1",
+     "lod": "1",
+     "verts": 60378,
+     "tris": 20126
+    },
+    "Hair_M_TwistedBraids_CardsMesh_Group1_LOD2": {
+     "group": "1",
+     "lod": "2",
+     "verts": 33348,
+     "tris": 11116
+    }
+   },
+   "helmet_lods": {
+    "Hair_M_TwistedBraids_Helmet_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 3498,
+     "tris": 5674
+    },
+    "Hair_M_TwistedBraids_Helmet_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 1831,
+     "tris": 2774
+    },
+    "Hair_M_TwistedBraids_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 935,
+     "tris": 1323
+    },
+    "Hair_M_TwistedBraids_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 521,
+     "tris": 736
+    },
+    "Hair_M_TwistedBraids_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 417,
+     "tris": 555
+    }
+   },
+   "files": [
+    "Hair/Hair_M_TwistedBraids/Hair_M_TwistedBraids_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_M_TwistedBraids/Hair_M_TwistedBraids_CardsMesh_Group1_LOD1.fbx",
+    "Hair/Hair_M_TwistedBraids/Hair_M_TwistedBraids_CardsAtlas_Attribute.png",
+    "Hair/Hair_M_TwistedBraids/Hair_M_TwistedBraids_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 118354,
+   "textures": {
+    "Hair_M_TwistedBraids_CardsAtlas_Attribute": "Hair/Hair_M_TwistedBraids/Hair_M_TwistedBraids_CardsAtlas_Attribute.png",
+    "Hair_M_TwistedBraids_CardsAtlas_Tangent": "Hair/Hair_M_TwistedBraids/Hair_M_TwistedBraids_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_M_TwistedBraids_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_M_TwistedBraids_CardsAtlas_Tangent.png": "4096x4096"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_S_360Waves",
+   "card_lods": {},
+   "helmet_lods": {},
+   "files": [],
+   "lod0_total_verts": 0,
+   "note": "strand-only groom (no card meshes in Core Data); rendered as strands in UE",
+   "texture_sizes": {}
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_S_AfroFade",
+   "card_lods": {
+    "Hair_S_AfroFade_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 38591,
+     "tris": 30617
+    },
+    "Hair_S_AfroFade_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 24156,
+     "tris": 15531
+    },
+    "Hair_S_AfroFade_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 18787,
+     "tris": 10665
+    },
+    "Hair_S_AfroFade_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 9109,
+     "tris": 5425
+    },
+    "Hair_S_AfroFade_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 5317,
+     "tris": 3529
+    }
+   },
+   "helmet_lods": {
+    "Hair_S_AfroFade_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 501,
+     "tris": 967
+    },
+    "Hair_S_AfroFade_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 251,
+     "tris": 485
+    },
+    "Hair_S_AfroFade_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 151,
+     "tris": 286
+    }
+   },
+   "files": [
+    "Hair/Hair_S_AfroFade/Hair_S_AfroFade_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_S_AfroFade/Hair_S_AfroFade_CardsAtlas_Attribute.png",
+    "Hair/Hair_S_AfroFade/Hair_S_AfroFade_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 38591,
+   "textures": {
+    "Hair_S_AfroFade_CardsAtlas_Attribute": "Hair/Hair_S_AfroFade/Hair_S_AfroFade_CardsAtlas_Attribute.png",
+    "Hair_S_AfroFade_CardsAtlas_Tangent": "Hair/Hair_S_AfroFade/Hair_S_AfroFade_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_S_AfroFade_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_S_AfroFade_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_S_BaldingStubble",
+   "card_lods": {},
+   "helmet_lods": {},
+   "files": [],
+   "lod0_total_verts": 0,
+   "note": "strand-only groom (no card meshes in Core Data); rendered as strands in UE",
+   "texture_sizes": {}
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_S_BobLayered",
+   "card_lods": {
+    "Hair_S_BobLayered_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 40703,
+     "tris": 38413
+    },
+    "Hair_S_BobLayered_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 21780,
+     "tris": 19490
+    },
+    "Hair_S_BobLayered_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 15694,
+     "tris": 14088
+    },
+    "Hair_S_BobLayered_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 7090,
+     "tris": 6304
+    },
+    "Hair_S_BobLayered_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 4880,
+     "tris": 4152
+    }
+   },
+   "helmet_lods": {
+    "Hair_S_BobLayered_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 704,
+     "tris": 945
+    },
+    "Hair_S_BobLayered_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 436,
+     "tris": 474
+    },
+    "Hair_S_BobLayered_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 310,
+     "tris": 282
+    }
+   },
+   "files": [
+    "Hair/Hair_S_BobLayered/Hair_S_BobLayered_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_S_BobLayered/Hair_S_BobLayered_CardsAtlas_Attribute.png",
+    "Hair/Hair_S_BobLayered/Hair_S_BobLayered_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 40703,
+   "textures": {
+    "Hair_S_BobLayered_CardsAtlas_Attribute": "Hair/Hair_S_BobLayered/Hair_S_BobLayered_CardsAtlas_Attribute.png",
+    "Hair_S_BobLayered_CardsAtlas_Tangent": "Hair/Hair_S_BobLayered/Hair_S_BobLayered_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_S_BobLayered_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_S_BobLayered_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_S_BrushCut",
+   "card_lods": {
+    "Hair_S_BrushCut_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 47800,
+     "tris": 26562
+    },
+    "Hair_S_BrushCut_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 47479,
+     "tris": 21488
+    },
+    "Hair_S_BrushCut_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 28719,
+     "tris": 12230
+    },
+    "Hair_S_BrushCut_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 16879,
+     "tris": 7440
+    },
+    "Hair_S_BrushCut_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 7636,
+     "tris": 3818
+    }
+   },
+   "helmet_lods": {
+    "Hair_S_BrushCut_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 500,
+     "tris": 937
+    },
+    "Hair_S_BrushCut_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 250,
+     "tris": 455
+    },
+    "Hair_S_BrushCut_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 153,
+     "tris": 259
+    }
+   },
+   "files": [
+    "Hair/Hair_S_BrushCut/Hair_S_BrushCut_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_S_BrushCut/Hair_S_BrushCut_CardsAtlas_Attribute.png",
+    "Hair/Hair_S_BrushCut/Hair_S_BrushCut_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 47800,
+   "textures": {
+    "Hair_S_BrushCut_CardsAtlas_Attribute": "Hair/Hair_S_BrushCut/Hair_S_BrushCut_CardsAtlas_Attribute.png",
+    "Hair_S_BrushCut_CardsAtlas_Tangent": "Hair/Hair_S_BrushCut/Hair_S_BrushCut_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_S_BrushCut_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_S_BrushCut_CardsAtlas_Tangent.png": "4096x4096"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_S_BuzzCut",
+   "card_lods": {},
+   "helmet_lods": {},
+   "files": [],
+   "lod0_total_verts": 0,
+   "note": "strand-only groom (no card meshes in Core Data); rendered as strands in UE",
+   "texture_sizes": {}
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_S_Casual",
+   "card_lods": {
+    "Hair_S_Casual_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 38730,
+     "tris": 32598
+    },
+    "Hair_S_Casual_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 22307,
+     "tris": 15984
+    },
+    "Hair_S_Casual_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 17458,
+     "tris": 11008
+    },
+    "Hair_S_Casual_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 15528,
+     "tris": 5176
+    },
+    "Hair_S_Casual_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 11040,
+     "tris": 3680
+    }
+   },
+   "helmet_lods": {
+    "Hair_S_Casual_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 539,
+     "tris": 666
+    },
+    "Hair_S_Casual_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 277,
+     "tris": 280
+    },
+    "Hair_S_Casual_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 165,
+     "tris": 151
+    }
+   },
+   "files": [
+    "Hair/Hair_S_Casual/Hair_S_Casual_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_S_Casual/Hair_S_Casual_CardsAtlas_Attribute.png",
+    "Hair/Hair_S_Casual/Hair_S_Casual_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 38730,
+   "textures": {
+    "Hair_S_Casual_CardsAtlas_Attribute": "Hair/Hair_S_Casual/Hair_S_Casual_CardsAtlas_Attribute.png",
+    "Hair_S_Casual_CardsAtlas_Tangent": "Hair/Hair_S_Casual/Hair_S_Casual_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_S_Casual_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_S_Casual_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_S_Clean",
+   "card_lods": {
+    "Hair_S_Clean_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 34461,
+     "tris": 28187
+    },
+    "Hair_S_Clean_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 21516,
+     "tris": 15444
+    },
+    "Hair_S_Clean_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 16758,
+     "tris": 10750
+    },
+    "Hair_S_Clean_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 5514,
+     "tris": 3696
+    },
+    "Hair_S_Clean_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 3140,
+     "tris": 1864
+    }
+   },
+   "helmet_lods": {
+    "Hair_S_Clean_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 519,
+     "tris": 744
+    },
+    "Hair_S_Clean_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 260,
+     "tris": 340
+    },
+    "Hair_S_Clean_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 227,
+     "tris": 242
+    }
+   },
+   "files": [
+    "Hair/Hair_S_Clean/Hair_S_Clean_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_S_Clean/Hair_S_Clean_CardsAtlas_Attribute.png",
+    "Hair/Hair_S_Clean/Hair_S_Clean_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 34461,
+   "textures": {
+    "Hair_S_Clean_CardsAtlas_Attribute": "Hair/Hair_S_Clean/Hair_S_Clean_CardsAtlas_Attribute.png",
+    "Hair_S_Clean_CardsAtlas_Tangent": "Hair/Hair_S_Clean/Hair_S_Clean_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_S_Clean_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_S_Clean_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_S_Coil",
+   "card_lods": {
+    "Hair_S_Coil_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 33345,
+     "tris": 31950
+    },
+    "Hair_S_Coil_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 22888,
+     "tris": 15238
+    },
+    "Hair_S_Coil_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 13520,
+     "tris": 9024
+    },
+    "Hair_S_Coil_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 8862,
+     "tris": 2964
+    },
+    "Hair_S_Coil_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 2994,
+     "tris": 1000
+    }
+   },
+   "helmet_lods": {
+    "Hair_S_Coil_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 527,
+     "tris": 848
+    },
+    "Hair_S_Coil_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 279,
+     "tris": 421
+    },
+    "Hair_S_Coil_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 168,
+     "tris": 224
+    }
+   },
+   "files": [
+    "Hair/Hair_S_Coil/Hair_S_Coil_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_S_Coil/Hair_S_Coil_CardsAtlas_Attribute.png",
+    "Hair/Hair_S_Coil/Hair_S_Coil_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 33345,
+   "textures": {
+    "Hair_S_Coil_CardsAtlas_Attribute": "Hair/Hair_S_Coil/Hair_S_Coil_CardsAtlas_Attribute.png",
+    "Hair_S_Coil_CardsAtlas_Tangent": "Hair/Hair_S_Coil/Hair_S_Coil_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_S_Coil_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_S_Coil_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_S_CoilBuzzCut",
+   "card_lods": {},
+   "helmet_lods": {},
+   "files": [],
+   "lod0_total_verts": 0,
+   "note": "strand-only groom (no card meshes in Core Data); rendered as strands in UE",
+   "texture_sizes": {}
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_S_Cornrows",
+   "card_lods": {
+    "Hair_S_Cornrows_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 72972,
+     "tris": 52582
+    },
+    "Hair_S_Cornrows_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 59281,
+     "tris": 38708
+    },
+    "Hair_S_Cornrows_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 45743,
+     "tris": 28698
+    },
+    "Hair_S_Cornrows_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 30909,
+     "tris": 19694
+    },
+    "Hair_S_Cornrows_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 26095,
+     "tris": 15504
+    }
+   },
+   "helmet_lods": {
+    "Hair_S_Cornrows_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 517,
+     "tris": 779
+    },
+    "Hair_S_Cornrows_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 276,
+     "tris": 385
+    },
+    "Hair_S_Cornrows_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 240,
+     "tris": 334
+    }
+   },
+   "files": [
+    "Hair/Hair_S_Cornrows/Hair_S_Cornrows_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_S_Cornrows/Hair_S_Cornrows_CardsAtlas_Attribute.png",
+    "Hair/Hair_S_Cornrows/Hair_S_Cornrows_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 72972,
+   "textures": {
+    "Hair_S_Cornrows_CardsAtlas_Attribute": "Hair/Hair_S_Cornrows/Hair_S_Cornrows_CardsAtlas_Attribute.png",
+    "Hair_S_Cornrows_CardsAtlas_Tangent": "Hair/Hair_S_Cornrows/Hair_S_Cornrows_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_S_Cornrows_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_S_Cornrows_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_S_CurlyFade",
+   "card_lods": {
+    "Hair_S_CurlyFade_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 42323,
+     "tris": 31342
+    },
+    "Hair_S_CurlyFade_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 30238,
+     "tris": 19326
+    },
+    "Hair_S_CurlyFade_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 21296,
+     "tris": 13754
+    },
+    "Hair_S_CurlyFade_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 14783,
+     "tris": 7820
+    },
+    "Hair_S_CurlyFade_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 11197,
+     "tris": 5878
+    }
+   },
+   "helmet_lods": {
+    "Hair_S_CurlyFade_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 500,
+     "tris": 890
+    },
+    "Hair_S_CurlyFade_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 261,
+     "tris": 444
+    },
+    "Hair_S_CurlyFade_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 176,
+     "tris": 286
+    }
+   },
+   "files": [
+    "Hair/Hair_S_CurlyFade/Hair_S_CurlyFade_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_S_CurlyFade/Hair_S_CurlyFade_CardsAtlas_Attribute.png",
+    "Hair/Hair_S_CurlyFade/Hair_S_CurlyFade_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 42323,
+   "textures": {
+    "Hair_S_CurlyFade_CardsAtlas_Attribute": "Hair/Hair_S_CurlyFade/Hair_S_CurlyFade_CardsAtlas_Attribute.png",
+    "Hair_S_CurlyFade_CardsAtlas_Tangent": "Hair/Hair_S_CurlyFade/Hair_S_CurlyFade_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_S_CurlyFade_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_S_CurlyFade_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_S_HairLoss",
+   "card_lods": {
+    "Hair_S_HairLoss_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 54545,
+     "tris": 28652
+    },
+    "Hair_S_HairLoss_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 20186,
+     "tris": 14994
+    },
+    "Hair_S_HairLoss_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 15231,
+     "tris": 10000
+    },
+    "Hair_S_HairLoss_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 6692,
+     "tris": 3486
+    },
+    "Hair_S_HairLoss_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 3690,
+     "tris": 1994
+    }
+   },
+   "helmet_lods": {
+    "Hair_S_HairLoss_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 499,
+     "tris": 887
+    },
+    "Hair_S_HairLoss_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 250,
+     "tris": 435
+    },
+    "Hair_S_HairLoss_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 154,
+     "tris": 254
+    }
+   },
+   "files": [
+    "Hair/Hair_S_HairLoss/Hair_S_HairLoss_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_S_HairLoss/Hair_S_HairLoss_CardsAtlas_Attribute.png",
+    "Hair/Hair_S_HairLoss/Hair_S_HairLoss_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 54545,
+   "textures": {
+    "Hair_S_HairLoss_CardsAtlas_Attribute": "Hair/Hair_S_HairLoss/Hair_S_HairLoss_CardsAtlas_Attribute.png",
+    "Hair_S_HairLoss_CardsAtlas_Tangent": "Hair/Hair_S_HairLoss/Hair_S_HairLoss_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_S_HairLoss_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_S_HairLoss_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_S_LowPonytail",
+   "card_lods": {
+    "Hair_S_LowPonytail_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 33552,
+     "tris": 30220
+    },
+    "Hair_S_LowPonytail_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 19169,
+     "tris": 15985
+    },
+    "Hair_S_LowPonytail_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 13794,
+     "tris": 10822
+    },
+    "Hair_S_LowPonytail_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 4714,
+     "tris": 3378
+    },
+    "Hair_S_LowPonytail_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 2472,
+     "tris": 1834
+    }
+   },
+   "helmet_lods": {
+    "Hair_S_LowPonytail_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 545,
+     "tris": 663
+    },
+    "Hair_S_LowPonytail_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 478,
+     "tris": 501
+    },
+    "Hair_S_LowPonytail_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 190,
+     "tris": 178
+    }
+   },
+   "files": [
+    "Hair/Hair_S_LowPonytail/Hair_S_LowPonytail_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_S_LowPonytail/Hair_S_LowPonytail_CardsAtlas_Attribute.png",
+    "Hair/Hair_S_LowPonytail/Hair_S_LowPonytail_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 33552,
+   "textures": {
+    "Hair_S_LowPonytail_CardsAtlas_Attribute": "Hair/Hair_S_LowPonytail/Hair_S_LowPonytail_CardsAtlas_Attribute.png",
+    "Hair_S_LowPonytail_CardsAtlas_Tangent": "Hair/Hair_S_LowPonytail/Hair_S_LowPonytail_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_S_LowPonytail_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_S_LowPonytail_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_S_Messy",
+   "card_lods": {
+    "Hair_S_Messy_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 46268,
+     "tris": 34490
+    },
+    "Hair_S_Messy_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 26490,
+     "tris": 18748
+    },
+    "Hair_S_Messy_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 17905,
+     "tris": 11920
+    },
+    "Hair_S_Messy_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 10220,
+     "tris": 6474
+    },
+    "Hair_S_Messy_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 5086,
+     "tris": 3490
+    }
+   },
+   "helmet_lods": {
+    "Hair_S_Messy_HelmetLOD5": {
+     "group": "0",
+     "lod": "Hair_S_Messy_HelmetLOD5",
+     "verts": 504,
+     "tris": 619
+    },
+    "Hair_S_Messy_HelmetLOD6": {
+     "group": "0",
+     "lod": "Hair_S_Messy_HelmetLOD6",
+     "verts": 256,
+     "tris": 259
+    },
+    "Hair_S_Messy_HelmetLOD7": {
+     "group": "0",
+     "lod": "Hair_S_Messy_HelmetLOD7",
+     "verts": 154,
+     "tris": 128
+    }
+   },
+   "files": [
+    "Hair/Hair_S_Messy/Hair_S_Messy_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_S_Messy/Hair_S_Messy_CardsAtlas_Attribute.png",
+    "Hair/Hair_S_Messy/Hair_S_Messy_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 46268,
+   "textures": {
+    "Hair_S_Messy_CardsAtlas_Attribute": "Hair/Hair_S_Messy/Hair_S_Messy_CardsAtlas_Attribute.png",
+    "Hair_S_Messy_CardsAtlas_Tangent": "Hair/Hair_S_Messy/Hair_S_Messy_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_S_Messy_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_S_Messy_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_S_Pixie",
+   "card_lods": {
+    "Hair_S_Pixie_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 35578,
+     "tris": 28504
+    },
+    "Hair_S_Pixie_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 22793,
+     "tris": 16409
+    },
+    "Hair_S_Pixie_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 16088,
+     "tris": 10880
+    },
+    "Hair_S_Pixie_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 8094,
+     "tris": 5390
+    },
+    "Hair_S_Pixie_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 5607,
+     "tris": 3495
+    }
+   },
+   "helmet_lods": {
+    "Hair_S_Pixie_Mesh_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 502,
+     "tris": 706
+    },
+    "Hair_S_Pixie_Mesh_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 251,
+     "tris": 317
+    },
+    "Hair_S_Pixie_Mesh_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 153,
+     "tris": 172
+    }
+   },
+   "files": [
+    "Hair/Hair_S_Pixie/Hair_S_Pixie_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_S_Pixie/Hair_S_Pixie_CardsAtlas_Attribute.png",
+    "Hair/Hair_S_Pixie/Hair_S_Pixie_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 35578,
+   "textures": {
+    "Hair_S_Pixie_CardsAtlas_Attribute": "Hair/Hair_S_Pixie/Hair_S_Pixie_CardsAtlas_Attribute.png",
+    "Hair_S_Pixie_CardsAtlas_Tangent": "Hair/Hair_S_Pixie/Hair_S_Pixie_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_S_Pixie_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_S_Pixie_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_S_PulledBack",
+   "card_lods": {
+    "Hair_S_PulledBack_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 17500,
+     "tris": 15542
+    },
+    "Hair_S_PulledBack_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 9214,
+     "tris": 7232
+    },
+    "Hair_S_PulledBack_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 7894,
+     "tris": 5196
+    },
+    "Hair_S_PulledBack_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 5598,
+     "tris": 3030
+    },
+    "Hair_S_PulledBack_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 3294,
+     "tris": 1098
+    }
+   },
+   "helmet_lods": {
+    "Hair_S_PulledBack_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 501,
+     "tris": 923
+    },
+    "Hair_S_PulledBack_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 251,
+     "tris": 454
+    },
+    "Hair_S_PulledBack_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 157,
+     "tris": 274
+    }
+   },
+   "files": [
+    "Hair/Hair_S_PulledBack/Hair_S_PulledBack_CardsMesh_Group0_LOD0.fbx",
+    "Hair/Hair_S_PulledBack/Hair_S_PulledBack_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_S_PulledBack/Hair_S_PulledBack_CardsAtlas_Attribute.png",
+    "Hair/Hair_S_PulledBack/Hair_S_PulledBack_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 17500,
+   "textures": {
+    "Hair_S_PulledBack_CardsAtlas_Attribute": "Hair/Hair_S_PulledBack/Hair_S_PulledBack_CardsAtlas_Attribute.png",
+    "Hair_S_PulledBack_CardsAtlas_Tangent": "Hair/Hair_S_PulledBack/Hair_S_PulledBack_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_S_PulledBack_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_S_PulledBack_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_S_RecedeMessy",
+   "card_lods": {
+    "Hair_S_RecedeMessy_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 42736,
+     "tris": 37462
+    },
+    "Hair_S_RecedeMessy_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 34750,
+     "tris": 29458
+    },
+    "Hair_S_RecedeMessy_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 27202,
+     "tris": 21938
+    },
+    "Hair_S_RecedeMessy_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 17024,
+     "tris": 12694
+    },
+    "Hair_S_RecedeMessy_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 10230,
+     "tris": 6974
+    }
+   },
+   "helmet_lods": {
+    "Hair_S_RecedeMessy_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 637,
+     "tris": 951
+    },
+    "Hair_S_RecedeMessy_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 332,
+     "tris": 451
+    },
+    "Hair_S_RecedeMessy_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 199,
+     "tris": 256
+    }
+   },
+   "files": [
+    "Hair/Hair_S_RecedeMessy/Hair_S_RecedeMessy_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_S_RecedeMessy/Hair_S_RecedeMessy_CardsAtlas_Attribute.png",
+    "Hair/Hair_S_RecedeMessy/Hair_S_RecedeMessy_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 42736,
+   "textures": {
+    "Hair_S_RecedeMessy_CardsAtlas_Attribute": "Hair/Hair_S_RecedeMessy/Hair_S_RecedeMessy_CardsAtlas_Attribute.png",
+    "Hair_S_RecedeMessy_CardsAtlas_Tangent": "Hair/Hair_S_RecedeMessy/Hair_S_RecedeMessy_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_S_RecedeMessy_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_S_RecedeMessy_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_S_SideSweptFringe",
+   "card_lods": {
+    "Hair_S_SideSweptFringe_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 36908,
+     "tris": 31488
+    },
+    "Hair_S_SideSweptFringe_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 22656,
+     "tris": 16882
+    },
+    "Hair_S_SideSweptFringe_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 34026,
+     "tris": 11342
+    },
+    "Hair_S_SideSweptFringe_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 18438,
+     "tris": 6154
+    },
+    "Hair_S_SideSweptFringe_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 11082,
+     "tris": 3698
+    }
+   },
+   "helmet_lods": {
+    "Hair_S_SideSweptFringe_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 662,
+     "tris": 940
+    },
+    "Hair_S_SideSweptFringe_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 317,
+     "tris": 441
+    },
+    "Hair_S_SideSweptFringe_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 209,
+     "tris": 264
+    }
+   },
+   "files": [
+    "Hair/Hair_S_SideSweptFringe/Hair_S_SideSweptFringe_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_S_SideSweptFringe/Hair_S_SideSweptFringe_CardsAtlas_Attribute.png",
+    "Hair/Hair_S_SideSweptFringe/Hair_S_SideSweptFringe_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 36908,
+   "textures": {
+    "Hair_S_SideSweptFringe_CardsAtlas_Attribute": "Hair/Hair_S_SideSweptFringe/Hair_S_SideSweptFringe_CardsAtlas_Attribute.png",
+    "Hair_S_SideSweptFringe_CardsAtlas_Tangent": "Hair/Hair_S_SideSweptFringe/Hair_S_SideSweptFringe_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_S_SideSweptFringe_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_S_SideSweptFringe_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_S_SlickBack",
+   "card_lods": {
+    "Hair_S_SlickBack_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 44114,
+     "tris": 37276
+    },
+    "Hair_S_SlickBack_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 28072,
+     "tris": 21316
+    },
+    "Hair_S_SlickBack_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 18552,
+     "tris": 12670
+    },
+    "Hair_S_SlickBack_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 8982,
+     "tris": 5978
+    },
+    "Hair_S_SlickBack_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 5986,
+     "tris": 3962
+    }
+   },
+   "helmet_lods": {
+    "Hair_S_SlickBack_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 504,
+     "tris": 701
+    },
+    "Hair_S_SlickBack_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 257,
+     "tris": 311
+    },
+    "Hair_S_SlickBack_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 154,
+     "tris": 222
+    }
+   },
+   "files": [
+    "Hair/Hair_S_SlickBack/Hair_S_SlickBack_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_S_SlickBack/Hair_S_SlickBack_CardsAtlas_Attribute.png",
+    "Hair/Hair_S_SlickBack/Hair_S_SlickBack_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 44114,
+   "textures": {
+    "Hair_S_SlickBack_CardsAtlas_Attribute": "Hair/Hair_S_SlickBack/Hair_S_SlickBack_CardsAtlas_Attribute.png",
+    "Hair_S_SlickBack_CardsAtlas_Tangent": "Hair/Hair_S_SlickBack/Hair_S_SlickBack_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_S_SlickBack_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_S_SlickBack_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_S_SweptUp",
+   "card_lods": {
+    "Hair_S_SweptUp_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 102418,
+     "tris": 34148
+    },
+    "Hair_S_SweptUp_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 64638,
+     "tris": 21550
+    },
+    "Hair_S_SweptUp_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 39594,
+     "tris": 13206
+    },
+    "Hair_S_SweptUp_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 28965,
+     "tris": 9766
+    },
+    "Hair_S_SweptUp_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 22479,
+     "tris": 7524
+    }
+   },
+   "helmet_lods": {
+    "Hair_S_SweptUp_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 521,
+     "tris": 766
+    },
+    "Hair_S_SweptUp_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 263,
+     "tris": 366
+    },
+    "Hair_S_SweptUp_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 152,
+     "tris": 202
+    }
+   },
+   "files": [
+    "Hair/Hair_S_SweptUp/Hair_S_SweptUp_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_S_SweptUp/Hair_S_SweptUp_CardsAtlas_Attribute.png",
+    "Hair/Hair_S_SweptUp/Hair_S_SweptUp_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 102418,
+   "textures": {
+    "Hair_S_SweptUp_CardsAtlas_Attribute": "Hair/Hair_S_SweptUp/Hair_S_SweptUp_CardsAtlas_Attribute.png",
+    "Hair_S_SweptUp_CardsAtlas_Tangent": "Hair/Hair_S_SweptUp/Hair_S_SweptUp_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_S_SweptUp_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_S_SweptUp_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_S_Updo",
+   "card_lods": {
+    "Hair_S_Updo_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 21477,
+     "tris": 20828
+    },
+    "Hair_S_Updo_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 13532,
+     "tris": 11720
+    },
+    "Hair_S_Updo_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 8566,
+     "tris": 6758
+    },
+    "Hair_S_Updo_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 3334,
+     "tris": 2578
+    },
+    "Hair_S_Updo_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 1354,
+     "tris": 1100
+    },
+    "Hair_S_Updo_CardsMesh_Group1_LOD0": {
+     "group": "1",
+     "lod": "0",
+     "verts": 9177,
+     "tris": 9120
+    },
+    "Hair_S_Updo_CardsMesh_Group1_LOD1": {
+     "group": "1",
+     "lod": "1",
+     "verts": 4548,
+     "tris": 4054
+    },
+    "Hair_S_Updo_CardsMesh_Group1_LOD2": {
+     "group": "1",
+     "lod": "2",
+     "verts": 2882,
+     "tris": 2388
+    },
+    "Hair_S_Updo_CardsMesh_Group1_LOD3": {
+     "group": "1",
+     "lod": "3",
+     "verts": 1676,
+     "tris": 1362
+    },
+    "Hair_S_Updo_CardsMesh_Group1_LOD4": {
+     "group": "1",
+     "lod": "4",
+     "verts": 578,
+     "tris": 498
+    }
+   },
+   "helmet_lods": {
+    "Hair_S_Updo_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 558,
+     "tris": 656
+    },
+    "Hair_S_Updo_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 318,
+     "tris": 355
+    },
+    "Hair_S_Updo_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 234,
+     "tris": 254
+    }
+   },
+   "files": [
+    "Hair/Hair_S_Updo/Hair_S_Updo_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_S_Updo/Hair_S_Updo_CardsMesh_Group1_LOD1.fbx",
+    "Hair/Hair_S_Updo/Hair_S_Updo_CardsAtlas_Attribute.png",
+    "Hair/Hair_S_Updo/Hair_S_Updo_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 30654,
+   "textures": {
+    "Hair_S_Updo_CardsAtlas_Attribute": "Hair/Hair_S_Updo/Hair_S_Updo_CardsAtlas_Attribute.png",
+    "Hair_S_Updo_CardsAtlas_Tangent": "Hair/Hair_S_Updo/Hair_S_Updo_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_S_Updo_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_S_Updo_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_S_UpdoBraids",
+   "card_lods": {
+    "Hair_S_UpdoBraids_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 36222,
+     "tris": 32118
+    },
+    "Hair_S_UpdoBraids_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 21019,
+     "tris": 16946
+    },
+    "Hair_S_UpdoBraids_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 12910,
+     "tris": 9854
+    },
+    "Hair_S_UpdoBraids_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 8118,
+     "tris": 5920
+    },
+    "Hair_S_UpdoBraids_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 4838,
+     "tris": 3638
+    },
+    "Hair_S_UpdoBraids_CardsMesh_Group1_LOD0": {
+     "group": "1",
+     "lod": "0",
+     "verts": 3114,
+     "tris": 2844
+    },
+    "Hair_S_UpdoBraids_CardsMesh_Group1_LOD1": {
+     "group": "1",
+     "lod": "1",
+     "verts": 1348,
+     "tris": 1080
+    },
+    "Hair_S_UpdoBraids_CardsMesh_Group1_LOD2": {
+     "group": "1",
+     "lod": "2",
+     "verts": 926,
+     "tris": 742
+    },
+    "Hair_S_UpdoBraids_CardsMesh_Group1_LOD3": {
+     "group": "1",
+     "lod": "3",
+     "verts": 574,
+     "tris": 460
+    },
+    "Hair_S_UpdoBraids_CardsMesh_Group1_LOD4": {
+     "group": "1",
+     "lod": "4",
+     "verts": 496,
+     "tris": 382
+    }
+   },
+   "helmet_lods": {
+    "Hair_S_UpdoBraids_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 612,
+     "tris": 882
+    },
+    "Hair_S_UpdoBraids_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 311,
+     "tris": 441
+    },
+    "Hair_S_UpdoBraids_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 205,
+     "tris": 277
+    }
+   },
+   "files": [
+    "Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsMesh_Group1_LOD1.fbx",
+    "Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsAtlas_Attribute.png",
+    "Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 39336,
+   "textures": {
+    "Hair_S_UpdoBraids_CardsAtlas_Attribute": "Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsAtlas_Attribute.png",
+    "Hair_S_UpdoBraids_CardsAtlas_Tangent": "Hair/Hair_S_UpdoBraids/Hair_S_UpdoBraids_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_S_UpdoBraids_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_S_UpdoBraids_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Hair",
+   "name": "Hair_S_UpdoBuns",
+   "card_lods": {
+    "Hair_S_UpdoBuns_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 46906,
+     "tris": 43220
+    },
+    "Hair_S_UpdoBuns_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 23746,
+     "tris": 19884
+    },
+    "Hair_S_UpdoBuns_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 12086,
+     "tris": 9874
+    },
+    "Hair_S_UpdoBuns_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 6772,
+     "tris": 5258
+    },
+    "Hair_S_UpdoBuns_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 2792,
+     "tris": 2098
+    }
+   },
+   "helmet_lods": {
+    "Hair_S_UpdoBuns_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 731,
+     "tris": 977
+    },
+    "Hair_S_UpdoBuns_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 428,
+     "tris": 463
+    },
+    "Hair_S_UpdoBuns_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 325,
+     "tris": 309
+    }
+   },
+   "files": [
+    "Hair/Hair_S_UpdoBuns/Hair_S_UpdoBuns_CardsMesh_Group0_LOD1.fbx",
+    "Hair/Hair_S_UpdoBuns/Hair_S_UpdoBuns_CardsAtlas_Attribute.png",
+    "Hair/Hair_S_UpdoBuns/Hair_S_UpdoBuns_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 46906,
+   "textures": {
+    "Hair_S_UpdoBuns_CardsAtlas_Attribute": "Hair/Hair_S_UpdoBuns/Hair_S_UpdoBuns_CardsAtlas_Attribute.png",
+    "Hair_S_UpdoBuns_CardsAtlas_Tangent": "Hair/Hair_S_UpdoBuns/Hair_S_UpdoBuns_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Hair_S_UpdoBuns_CardsAtlas_Attribute.png": "4096x4096",
+    "Hair_S_UpdoBuns_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Beards",
+   "name": "Beard_L_Full",
+   "card_lods": {
+    "Beard_L_Full_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 19614,
+     "tris": 12570
+    },
+    "Beard_L_Full_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 15930,
+     "tris": 8910
+    },
+    "Beard_L_Full_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 7005,
+     "tris": 4495
+    },
+    "Beard_L_Full_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 3962,
+     "tris": 2534
+    },
+    "Beard_L_Full_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 2410,
+     "tris": 1372
+    }
+   },
+   "helmet_lods": {
+    "Beard_L_Full_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 516,
+     "tris": 779
+    },
+    "Beard_L_Full_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 258,
+     "tris": 367
+    },
+    "Beard_L_Full_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 155,
+     "tris": 208
+    }
+   },
+   "files": [
+    "Beards/Beard_L_Full/Beard_L_Full_CardsMesh_Group0_LOD0.fbx",
+    "Beards/Beard_L_Full/Beard_L_Full_CardsMesh_Group0_LOD1.fbx",
+    "Beards/Beard_L_Full/Beard_L_Full_CardsAtlas_Attribute.png",
+    "Beards/Beard_L_Full/Beard_L_Full_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 19614,
+   "textures": {
+    "Beard_L_Full_CardsAtlas_Attribute": "Beards/Beard_L_Full/Beard_L_Full_CardsAtlas_Attribute.png",
+    "Beard_L_Full_CardsAtlas_Tangent": "Beards/Beard_L_Full/Beard_L_Full_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Beard_L_Full_CardsAtlas_Attribute.png": "4096x4096",
+    "Beard_L_Full_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Beards",
+   "name": "Beard_L_Messy",
+   "card_lods": {
+    "Beard_L_Messy_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 14464,
+     "tris": 10166
+    },
+    "Beard_L_Messy_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 12944,
+     "tris": 6164
+    },
+    "Beard_L_Messy_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 9298,
+     "tris": 3268
+    },
+    "Beard_L_Messy_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 6340,
+     "tris": 2142
+    },
+    "Beard_L_Messy_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 5462,
+     "tris": 1860
+    }
+   },
+   "helmet_lods": {
+    "Beard_L_Messy_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 526,
+     "tris": 773
+    },
+    "Beard_L_Messy_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 263,
+     "tris": 349
+    },
+    "Beard_L_Messy_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 158,
+     "tris": 198
+    }
+   },
+   "files": [
+    "Beards/Beard_L_Messy/Beard_L_Messy_CardsMesh_Group0_LOD0.fbx",
+    "Beards/Beard_L_Messy/Beard_L_Messy_CardsMesh_Group0_LOD1.fbx",
+    "Beards/Beard_L_Messy/Beard_L_Messy_CardsAtlas_Attribute.png",
+    "Beards/Beard_L_Messy/Beard_L_Messy_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 14464,
+   "textures": {
+    "Beard_L_Messy_CardsAtlas_Attribute": "Beards/Beard_L_Messy/Beard_L_Messy_CardsAtlas_Attribute.png",
+    "Beard_L_Messy_CardsAtlas_Tangent": "Beards/Beard_L_Messy/Beard_L_Messy_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Beard_L_Messy_CardsAtlas_Attribute.png": "2048x2048",
+    "Beard_L_Messy_CardsAtlas_Tangent.png": "256x256"
+   }
+  },
+  {
+   "category": "Beards",
+   "name": "Beard_M_Curly",
+   "card_lods": {
+    "Beard_M_Curly_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 22548,
+     "tris": 14316
+    },
+    "Beard_M_Curly_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 16464,
+     "tris": 8232
+    },
+    "Beard_M_Curly_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 8258,
+     "tris": 5114
+    },
+    "Beard_M_Curly_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 4328,
+     "tris": 2642
+    },
+    "Beard_M_Curly_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 6321,
+     "tris": 2582
+    }
+   },
+   "helmet_lods": {
+    "Beard_M_Curly_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 560,
+     "tris": 929
+    },
+    "Beard_M_Curly_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 291,
+     "tris": 432
+    },
+    "Beard_M_Curly_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 177,
+     "tris": 237
+    }
+   },
+   "files": [
+    "Beards/Beard_M_Curly/Beard_M_Curly_CardsMesh_Group0_LOD0.fbx",
+    "Beards/Beard_M_Curly/Beard_M_Curly_CardsMesh_Group0_LOD1.fbx",
+    "Beards/Beard_M_Curly/Beard_M_Curly_CardsAltas_Attribute.png",
+    "Beards/Beard_M_Curly/Beard_M_Curly_CardsAltas_Tangent.png"
+   ],
+   "lod0_total_verts": 22548,
+   "textures": {
+    "Beard_M_Curly_CardsAltas_Attribute": "Beards/Beard_M_Curly/Beard_M_Curly_CardsAltas_Attribute.png",
+    "Beard_M_Curly_CardsAltas_Tangent": "Beards/Beard_M_Curly/Beard_M_Curly_CardsAltas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Beard_M_Curly_CardsAltas_Attribute.png": "4096x4096",
+    "Beard_M_Curly_CardsAltas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Beards",
+   "name": "Beard_M_MuttonChops",
+   "card_lods": {
+    "Beard_M_MuttonChops_CardMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 18840,
+     "tris": 13644
+    },
+    "Beard_M_MuttonChops_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 12597,
+     "tris": 8460
+    },
+    "Beard_M_MuttonChops_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 8909,
+     "tris": 5478
+    },
+    "Beard_M_MuttonChops_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 6275,
+     "tris": 3920
+    },
+    "Beard_M_MuttonChops_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 3324,
+     "tris": 2008
+    }
+   },
+   "helmet_lods": {
+    "Beard_M_MuttonChops_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 500,
+     "tris": 878
+    },
+    "Beard_M_MuttonChops_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 250,
+     "tris": 426
+    },
+    "Beard_M_MuttonChops_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 150,
+     "tris": 244
+    }
+   },
+   "files": [
+    "Beards/Beard_M_MuttonChops/Beard_M_MuttonChops_CardMesh_Group0_LOD0.fbx",
+    "Beards/Beard_M_MuttonChops/Beard_M_MuttonChops_CardsMesh_Group0_LOD1.fbx",
+    "Beards/Beard_M_MuttonChops/Beard_M_MuttonChops_CardsAtlas_Attribute.png",
+    "Beards/Beard_M_MuttonChops/Beard_M_MuttonChops_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 18840,
+   "textures": {
+    "Beard_M_MuttonChops_CardsAtlas_Attribute": "Beards/Beard_M_MuttonChops/Beard_M_MuttonChops_CardsAtlas_Attribute.png",
+    "Beard_M_MuttonChops_CardsAtlas_Tangent": "Beards/Beard_M_MuttonChops/Beard_M_MuttonChops_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Beard_M_MuttonChops_CardsAtlas_Attribute.png": "2048x2048",
+    "Beard_M_MuttonChops_CardsAtlas_Tangent.png": "256x256"
+   }
+  },
+  {
+   "category": "Beards",
+   "name": "Beard_M_Stubble",
+   "card_lods": {},
+   "helmet_lods": {},
+   "files": [],
+   "lod0_total_verts": 0,
+   "note": "strand-only groom (no card meshes in Core Data); rendered as strands in UE",
+   "texture_sizes": {}
+  },
+  {
+   "category": "Beards",
+   "name": "Beard_S_Curly",
+   "card_lods": {
+    "Beard_S_Curly_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 22294,
+     "tris": 16164
+    },
+    "Beard_S_Curly_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 15384,
+     "tris": 9796
+    },
+    "Beard_S_Curly_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 9074,
+     "tris": 5468
+    },
+    "Beard_S_Curly_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 5658,
+     "tris": 3112
+    },
+    "Beard_S_Curly_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 4045,
+     "tris": 2140
+    }
+   },
+   "helmet_lods": {
+    "Beard_S_Curly_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 532,
+     "tris": 839
+    },
+    "Beard_S_Curly_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 292,
+     "tris": 394
+    },
+    "Beard_S_Curly_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 184,
+     "tris": 235
+    }
+   },
+   "files": [
+    "Beards/Beard_S_Curly/Beard_S_Curly_CardsMesh_Group0_LOD0.fbx",
+    "Beards/Beard_S_Curly/Beard_S_Curly_CardsMesh_Group0_LOD1.fbx",
+    "Beards/Beard_S_Curly/Beard_S_Curly_CardsAtlas_Attribute.png",
+    "Beards/Beard_S_Curly/Beard_S_Curly_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 22294,
+   "textures": {
+    "Beard_S_Curly_CardsAtlas_Attribute": "Beards/Beard_S_Curly/Beard_S_Curly_CardsAtlas_Attribute.png",
+    "Beard_S_Curly_CardsAtlas_Tangent": "Beards/Beard_S_Curly/Beard_S_Curly_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Beard_S_Curly_CardsAtlas_Attribute.png": "2048x2048",
+    "Beard_S_Curly_CardsAtlas_Tangent.png": "256x256"
+   }
+  },
+  {
+   "category": "Beards",
+   "name": "Beard_S_Full",
+   "card_lods": {
+    "Beard_S_Full_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 14622,
+     "tris": 9962
+    },
+    "Beard_S_Full_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 9205,
+     "tris": 5159
+    },
+    "Beard_S_Full_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 6029,
+     "tris": 3087
+    },
+    "Beard_S_Full_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 2654,
+     "tris": 1328
+    },
+    "Beard_S_Full_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 1736,
+     "tris": 868
+    }
+   },
+   "helmet_lods": {
+    "Beard_S_Full_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 517,
+     "tris": 750
+    },
+    "Beard_S_Full_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 263,
+     "tris": 361
+    },
+    "Beard_S_Full_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 157,
+     "tris": 203
+    }
+   },
+   "files": [
+    "Beards/Beard_S_Full/Beard_S_Full_CardsMesh_Group0_LOD0.fbx",
+    "Beards/Beard_S_Full/Beard_S_Full_CardsMesh_Group0_LOD1.fbx",
+    "Beards/Beard_S_Full/Beard_S_Full_CardsAtlas_Attribute.png",
+    "Beards/Beard_S_Full/Beard_S_Full_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 14622,
+   "textures": {
+    "Beard_S_Full_CardsAtlas_Attribute": "Beards/Beard_S_Full/Beard_S_Full_CardsAtlas_Attribute.png",
+    "Beard_S_Full_CardsAtlas_Tangent": "Beards/Beard_S_Full/Beard_S_Full_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Beard_S_Full_CardsAtlas_Attribute.png": "2048x2048",
+    "Beard_S_Full_CardsAtlas_Tangent.png": "256x256"
+   }
+  },
+  {
+   "category": "Beards",
+   "name": "Beard_S_PencilThin",
+   "card_lods": {
+    "Beard_S_PencilThin_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 22290,
+     "tris": 13000
+    },
+    "Beard_S_PencilThin_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 17984,
+     "tris": 8992
+    },
+    "Beard_S_PencilThin_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 13360,
+     "tris": 6680
+    },
+    "Beard_S_PencilThin_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 7132,
+     "tris": 3566
+    },
+    "Beard_S_PencilThin_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 4836,
+     "tris": 2418
+    }
+   },
+   "helmet_lods": {},
+   "files": [
+    "Beards/Beard_S_PencilThin/Beard_S_PencilThin_CardsMesh_Group0_LOD0.fbx",
+    "Beards/Beard_S_PencilThin/Beard_S_PencilThin_CardsMesh_Group0_LOD1.fbx",
+    "Beards/Beard_S_PencilThin/Beard_S_PencilThin_CardsAtlas_Tangent.png",
+    "Beards/Beard_S_PencilThin/Beard_S_PencilThin_CardsAtlas_Attribute.png"
+   ],
+   "lod0_total_verts": 22290,
+   "textures": {
+    "Beard_S_PencilThin_CardsAtlas_Tangent": "Beards/Beard_S_PencilThin/Beard_S_PencilThin_CardsAtlas_Tangent.png",
+    "Beard_S_PencilThin_CardsAtlas_Attribute": "Beards/Beard_S_PencilThin/Beard_S_PencilThin_CardsAtlas_Attribute.png"
+   },
+   "texture_sizes": {
+    "Beard_S_PencilThin_CardsAtlas_Tangent.png": "256x256",
+    "Beard_S_PencilThin_CardsAtlas_Attribute.png": "512x512"
+   }
+  },
+  {
+   "category": "Beards",
+   "name": "Beard_S_Stubble",
+   "card_lods": {},
+   "helmet_lods": {},
+   "files": [],
+   "lod0_total_verts": 0,
+   "note": "strand-only groom (no card meshes in Core Data); rendered as strands in UE",
+   "texture_sizes": {}
+  },
+  {
+   "category": "Beards",
+   "name": "Beard_S_Uneven",
+   "card_lods": {
+    "Beard_S_Uneven_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 22722,
+     "tris": 16710
+    },
+    "Beard_S_Uneven_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 15344,
+     "tris": 9642
+    },
+    "Beard_S_Uneven_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 10070,
+     "tris": 5692
+    },
+    "Beard_S_Uneven_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 5322,
+     "tris": 2960
+    },
+    "Beard_S_Uneven_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 3558,
+     "tris": 1938
+    }
+   },
+   "helmet_lods": {
+    "Beard_S_Uneven_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 510,
+     "tris": 797
+    },
+    "Beard_S_Uneven_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 253,
+     "tris": 377
+    },
+    "Beard_S_Uneven_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 152,
+     "tris": 214
+    }
+   },
+   "files": [
+    "Beards/Beard_S_Uneven/Beard_S_Uneven_CardsMesh_Group0_LOD0.fbx",
+    "Beards/Beard_S_Uneven/Beard_S_Uneven_CardsMesh_Group0_LOD1.fbx",
+    "Beards/Beard_S_Uneven/Beard_S_Uneven_CardsAtlas_Attribute.png",
+    "Beards/Beard_S_Uneven/Beard_S_Uneven_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 22722,
+   "textures": {
+    "Beard_S_Uneven_CardsAtlas_Attribute": "Beards/Beard_S_Uneven/Beard_S_Uneven_CardsAtlas_Attribute.png",
+    "Beard_S_Uneven_CardsAtlas_Tangent": "Beards/Beard_S_Uneven/Beard_S_Uneven_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Beard_S_Uneven_CardsAtlas_Attribute.png": "2048x2048",
+    "Beard_S_Uneven_CardsAtlas_Tangent.png": "256x256"
+   }
+  },
+  {
+   "category": "Beards",
+   "name": "Goatee_L_Scraggly",
+   "card_lods": {
+    "Goatee_L_Scraggly_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 11699,
+     "tris": 10141
+    },
+    "Goatee_L_Scraggly_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 6462,
+     "tris": 5018
+    },
+    "Goatee_L_Scraggly_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 4850,
+     "tris": 3408
+    },
+    "Goatee_L_Scraggly_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 3608,
+     "tris": 2166
+    },
+    "Goatee_L_Scraggly_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 2042,
+     "tris": 1022
+    }
+   },
+   "helmet_lods": {
+    "Goatee_L_Scraggly_HelmetLOD5": {
+     "group": "0",
+     "lod": "Goatee_L_Scraggly_HelmetLOD5",
+     "verts": 264,
+     "tris": 374
+    },
+    "Goatee_L_Scraggly_HelmetLOD6": {
+     "group": "0",
+     "lod": "Goatee_L_Scraggly_HelmetLOD6",
+     "verts": 161,
+     "tris": 201
+    },
+    "Goatee_L_Scraggly_HelmetLOD7": {
+     "group": "0",
+     "lod": "Goatee_L_Scraggly_HelmetLOD7",
+     "verts": 75,
+     "tris": 77
+    }
+   },
+   "files": [
+    "Beards/Goatee_L_Scraggly/Goatee_L_Scraggly_CardsMesh_Group0_LOD0.fbx",
+    "Beards/Goatee_L_Scraggly/Goatee_L_Scraggly_CardsMesh_Group0_LOD1.fbx",
+    "Beards/Goatee_L_Scraggly/Goatee_L_Scraggly_CardsAtlas_Attribute.png",
+    "Beards/Goatee_L_Scraggly/Goatee_L_Scraggly_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 11699,
+   "textures": {
+    "Goatee_L_Scraggly_CardsAtlas_Attribute": "Beards/Goatee_L_Scraggly/Goatee_L_Scraggly_CardsAtlas_Attribute.png",
+    "Goatee_L_Scraggly_CardsAtlas_Tangent": "Beards/Goatee_L_Scraggly/Goatee_L_Scraggly_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Goatee_L_Scraggly_CardsAtlas_Attribute.png": "2048x2048",
+    "Goatee_L_Scraggly_CardsAtlas_Tangent.png": "256x256"
+   }
+  },
+  {
+   "category": "Beards",
+   "name": "Goatee_L_Wavy",
+   "card_lods": {
+    "Goatee_L_Wavy_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 18865,
+     "tris": 14152
+    },
+    "Goatee_L_Wavy_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 12168,
+     "tris": 8004
+    },
+    "Goatee_L_Wavy_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 7942,
+     "tris": 4660
+    },
+    "Goatee_L_Wavy_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 5552,
+     "tris": 3124
+    },
+    "Goatee_L_Wavy_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 4008,
+     "tris": 2204
+    }
+   },
+   "helmet_lods": {
+    "Goatee_L_Wavy_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 530,
+     "tris": 724
+    },
+    "Goatee_L_Wavy_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 265,
+     "tris": 347
+    },
+    "Goatee_L_Wavy_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 159,
+     "tris": 191
+    }
+   },
+   "files": [
+    "Beards/Goatee_L_Wavy/Goatee_L_Wavy_CardsMesh_Group0_LOD0.fbx",
+    "Beards/Goatee_L_Wavy/Goatee_L_Wavy_CardsMesh_Group0_LOD1.fbx",
+    "Beards/Goatee_L_Wavy/Goatee_L_Wavy_CardsAtlas_Attribute.png",
+    "Beards/Goatee_L_Wavy/Goatee_L_Wavy_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 18865,
+   "textures": {
+    "Goatee_L_Wavy_CardsAtlas_Attribute": "Beards/Goatee_L_Wavy/Goatee_L_Wavy_CardsAtlas_Attribute.png",
+    "Goatee_L_Wavy_CardsAtlas_Tangent": "Beards/Goatee_L_Wavy/Goatee_L_Wavy_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Goatee_L_Wavy_CardsAtlas_Attribute.png": "2048x2048",
+    "Goatee_L_Wavy_CardsAtlas_Tangent.png": "256x256"
+   }
+  },
+  {
+   "category": "Beards",
+   "name": "Goatee_M_Pointed",
+   "card_lods": {
+    "Goatee_M_Pointed_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 24025,
+     "tris": 17508
+    },
+    "Goatee_M_Pointed_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 17234,
+     "tris": 11026
+    },
+    "Goatee_M_Pointed_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 11312,
+     "tris": 6890
+    },
+    "Goatee_M_Pointed_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 5820,
+     "tris": 2940
+    },
+    "Goatee_M_Pointed_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 3671,
+     "tris": 2146
+    }
+   },
+   "helmet_lods": {
+    "Goatee_M_Pointed_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 553,
+     "tris": 929
+    },
+    "Goatee_M_Pointed_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 291,
+     "tris": 430
+    },
+    "Goatee_M_Pointed_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 182,
+     "tris": 234
+    }
+   },
+   "files": [
+    "Beards/Goatee_M_Pointed/Goatee_M_Pointed_CardsMesh_Group0_LOD0.fbx",
+    "Beards/Goatee_M_Pointed/Goatee_M_Pointed_CardsMesh_Group0_LOD1.fbx",
+    "Beards/Goatee_M_Pointed/Goatee_M_Pointed_CardsAtlas_Attribute.png",
+    "Beards/Goatee_M_Pointed/Goatee_M_Pointed_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 24025,
+   "textures": {
+    "Goatee_M_Pointed_CardsAtlas_Attribute": "Beards/Goatee_M_Pointed/Goatee_M_Pointed_CardsAtlas_Attribute.png",
+    "Goatee_M_Pointed_CardsAtlas_Tangent": "Beards/Goatee_M_Pointed/Goatee_M_Pointed_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Goatee_M_Pointed_CardsAtlas_Attribute.png": "4096x4096",
+    "Goatee_M_Pointed_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Beards",
+   "name": "Goatee_M_Soulpatch",
+   "card_lods": {
+    "Goatee_M_Soulpatch_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 20238,
+     "tris": 13956
+    },
+    "Goatee_M_Soulpatch_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 17243,
+     "tris": 10961
+    },
+    "Goatee_M_Soulpatch_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 11746,
+     "tris": 7876
+    },
+    "Goatee_M_Soulpatch_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 6194,
+     "tris": 4438
+    },
+    "Goatee_M_Soulpatch_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 4734,
+     "tris": 2964
+    }
+   },
+   "helmet_lods": {
+    "Goatee_M_Soulpatch_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 539,
+     "tris": 917
+    },
+    "Goatee_M_Soulpatch_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 277,
+     "tris": 450
+    },
+    "Goatee_M_Soulpatch_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 169,
+     "tris": 264
+    }
+   },
+   "files": [
+    "Beards/Goatee_M_Soulpatch/Goatee_M_Soulpatch_CardsMesh_Group0_LOD0.fbx",
+    "Beards/Goatee_M_Soulpatch/Goatee_M_Soulpatch_CardsMesh_Group0_LOD1.fbx",
+    "Beards/Goatee_M_Soulpatch/Goatee_M_Soulpatch_CardsAtlas_Attribute.png",
+    "Beards/Goatee_M_Soulpatch/Goatee_M_Soulpatch_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 20238,
+   "textures": {
+    "Goatee_M_Soulpatch_CardsAtlas_Attribute": "Beards/Goatee_M_Soulpatch/Goatee_M_Soulpatch_CardsAtlas_Attribute.png",
+    "Goatee_M_Soulpatch_CardsAtlas_Tangent": "Beards/Goatee_M_Soulpatch/Goatee_M_Soulpatch_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Goatee_M_Soulpatch_CardsAtlas_Attribute.png": "4096x4096",
+    "Goatee_M_Soulpatch_CardsAtlas_Tangent.png": "4096x4096"
+   }
+  },
+  {
+   "category": "Beards",
+   "name": "Goatee_S_ChinStrap",
+   "card_lods": {
+    "Goatee_S_ChinStrap_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 18414,
+     "tris": 10746
+    },
+    "Goatee_S_ChinStrap_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 9792,
+     "tris": 5006
+    },
+    "Goatee_S_ChinStrap_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 6410,
+     "tris": 3294
+    },
+    "Goatee_S_ChinStrap_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 5840,
+     "tris": 3002
+    },
+    "Goatee_S_ChinStrap_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 2220,
+     "tris": 1110
+    }
+   },
+   "helmet_lods": {},
+   "files": [
+    "Beards/Goatee_S_ChinStrap/Goatee_S_ChinStrap_CardsMesh_Group0_LOD0.fbx",
+    "Beards/Goatee_S_ChinStrap/Goatee_S_ChinStrap_CardsMesh_Group0_LOD1.fbx",
+    "Beards/Goatee_S_ChinStrap/Goatee_S_ChinStrap_CardsAtlas_Tangent.png",
+    "Beards/Goatee_S_ChinStrap/Goatee_S_ChinStrap_CardsAtlas_Attribute.png"
+   ],
+   "lod0_total_verts": 18414,
+   "textures": {
+    "Goatee_S_ChinStrap_CardsAtlas_Tangent": "Beards/Goatee_S_ChinStrap/Goatee_S_ChinStrap_CardsAtlas_Tangent.png",
+    "Goatee_S_ChinStrap_CardsAtlas_Attribute": "Beards/Goatee_S_ChinStrap/Goatee_S_ChinStrap_CardsAtlas_Attribute.png"
+   },
+   "texture_sizes": {
+    "Goatee_S_ChinStrap_CardsAtlas_Tangent.png": "256x256",
+    "Goatee_S_ChinStrap_CardsAtlas_Attribute.png": "2048x2048"
+   }
+  },
+  {
+   "category": "Beards",
+   "name": "Goatee_S_SoulpatchStrip",
+   "card_lods": {
+    "Goatee_S_SoulpatchStrip_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 8579,
+     "tris": 7014
+    },
+    "Goatee_S_SoulpatchStrip_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 6580,
+     "tris": 5012
+    },
+    "Goatee_S_SoulpatchStrip_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 3378,
+     "tris": 2160
+    },
+    "Goatee_S_SoulpatchStrip_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 2624,
+     "tris": 1626
+    },
+    "Goatee_S_SoulpatchStrip_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 1850,
+     "tris": 1166
+    }
+   },
+   "helmet_lods": {
+    "Goatee_S_SoulpatchStrip_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 603,
+     "tris": 933
+    },
+    "Goatee_S_SoulpatchStrip_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 325,
+     "tris": 434
+    },
+    "Goatee_S_SoulpatchStrip_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 223,
+     "tris": 246
+    }
+   },
+   "files": [
+    "Beards/Goatee_S_SoulpatchStrip/Goatee_S_SoulpatchStrip_CardsMesh_Group0_LOD0.fbx",
+    "Beards/Goatee_S_SoulpatchStrip/Goatee_S_SoulpatchStrip_CardsMesh_Group0_LOD1.fbx",
+    "Beards/Goatee_S_SoulpatchStrip/Goatee_S_SoulpatchStrip_CardsAtlas_Attribute.png",
+    "Beards/Goatee_S_SoulpatchStrip/Goatee_S_SoulpatchStrip_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 8579,
+   "textures": {
+    "Goatee_S_SoulpatchStrip_CardsAtlas_Attribute": "Beards/Goatee_S_SoulpatchStrip/Goatee_S_SoulpatchStrip_CardsAtlas_Attribute.png",
+    "Goatee_S_SoulpatchStrip_CardsAtlas_Tangent": "Beards/Goatee_S_SoulpatchStrip/Goatee_S_SoulpatchStrip_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Goatee_S_SoulpatchStrip_CardsAtlas_Attribute.png": "2048x2048",
+    "Goatee_S_SoulpatchStrip_CardsAtlas_Tangent.png": "256x256"
+   }
+  },
+  {
+   "category": "Mustaches",
+   "name": "Mustache_L_Full",
+   "card_lods": {
+    "Mustache_L_Full_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 11764,
+     "tris": 9922
+    },
+    "Mustache_L_Full_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 6938,
+     "tris": 5092
+    },
+    "Mustache_L_Full_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 4900,
+     "tris": 3040
+    },
+    "Mustache_L_Full_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 2142,
+     "tris": 1130
+    },
+    "Mustache_L_Full_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 754,
+     "tris": 402
+    }
+   },
+   "helmet_lods": {
+    "Mustache_L_Full_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 438,
+     "tris": 739
+    },
+    "Mustache_L_Full_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 233,
+     "tris": 348
+    },
+    "Mustache_L_Full_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 147,
+     "tris": 212
+    }
+   },
+   "files": [
+    "Mustaches/Mustache_L_Full/Mustache_L_Full_CardsMesh_Group0_LOD0.fbx",
+    "Mustaches/Mustache_L_Full/Mustache_L_Full_CardsMesh_Group0_LOD1.fbx",
+    "Mustaches/Mustache_L_Full/Mustache_L_Full_CardsAtlas_Attribute.png",
+    "Mustaches/Mustache_L_Full/Mustache_L_Full_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 11764,
+   "textures": {
+    "Mustache_L_Full_CardsAtlas_Attribute": "Mustaches/Mustache_L_Full/Mustache_L_Full_CardsAtlas_Attribute.png",
+    "Mustache_L_Full_CardsAtlas_Tangent": "Mustaches/Mustache_L_Full/Mustache_L_Full_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Mustache_L_Full_CardsAtlas_Attribute.png": "2048x2048",
+    "Mustache_L_Full_CardsAtlas_Tangent.png": "256x256"
+   }
+  },
+  {
+   "category": "Mustaches",
+   "name": "Mustache_L_Handlebar",
+   "card_lods": {
+    "Mustache_L_Handlebar_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 13469,
+     "tris": 10332
+    },
+    "Mustache_L_Handlebar_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 7501,
+     "tris": 5152
+    },
+    "Mustache_L_Handlebar_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 4764,
+     "tris": 3118
+    },
+    "Mustache_L_Handlebar_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 1430,
+     "tris": 1126
+    },
+    "Mustache_L_Handlebar_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 1036,
+     "tris": 812
+    }
+   },
+   "helmet_lods": {
+    "Mustache_L_Handlebar_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 500,
+     "tris": 893
+    },
+    "Mustache_L_Handlebar_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 250,
+     "tris": 396
+    },
+    "Mustache_L_Handlebar_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 150,
+     "tris": 234
+    }
+   },
+   "files": [
+    "Mustaches/Mustache_L_Handlebar/Mustache_L_Handlebar_CardsMesh_Group0_LOD0.fbx",
+    "Mustaches/Mustache_L_Handlebar/Mustache_L_Handlebar_CardsMesh_Group0_LOD1.fbx",
+    "Mustaches/Mustache_L_Handlebar/Mustache_L_Handlebar_CardsAtlas_Attribute.png",
+    "Mustaches/Mustache_L_Handlebar/Mustache_L_Handlebar_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 13469,
+   "textures": {
+    "Mustache_L_Handlebar_CardsAtlas_Attribute": "Mustaches/Mustache_L_Handlebar/Mustache_L_Handlebar_CardsAtlas_Attribute.png",
+    "Mustache_L_Handlebar_CardsAtlas_Tangent": "Mustaches/Mustache_L_Handlebar/Mustache_L_Handlebar_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Mustache_L_Handlebar_CardsAtlas_Attribute.png": "2048x2048",
+    "Mustache_L_Handlebar_CardsAtlas_Tangent.png": "256x256"
+   }
+  },
+  {
+   "category": "Mustaches",
+   "name": "Mustache_L_Messy",
+   "card_lods": {
+    "Mustache_L_Messy_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 11256,
+     "tris": 10026
+    },
+    "Mustache_L_Messy_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 5934,
+     "tris": 4644
+    },
+    "Mustache_L_Messy_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 1162,
+     "tris": 496
+    },
+    "Mustache_L_Messy_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 1628,
+     "tris": 1064
+    },
+    "Mustache_L_Messy_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 1162,
+     "tris": 496
+    }
+   },
+   "helmet_lods": {
+    "Mustache_L_Messy_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 511,
+     "tris": 913
+    },
+    "Mustache_L_Messy_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 261,
+     "tris": 414
+    },
+    "Mustache_L_Messy_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 161,
+     "tris": 243
+    }
+   },
+   "files": [
+    "Mustaches/Mustache_L_Messy/Mustache_L_Messy_CardsMesh_Group0_LOD0.fbx",
+    "Mustaches/Mustache_L_Messy/Mustache_L_Messy_CardsMesh_Group0_LOD1.fbx",
+    "Mustaches/Mustache_L_Messy/Mustache_L_Messy_CardsAtlas_Attribute.png",
+    "Mustaches/Mustache_L_Messy/Mustache_L_Messy_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 11256,
+   "textures": {
+    "Mustache_L_Messy_CardsAtlas_Attribute": "Mustaches/Mustache_L_Messy/Mustache_L_Messy_CardsAtlas_Attribute.png",
+    "Mustache_L_Messy_CardsAtlas_Tangent": "Mustaches/Mustache_L_Messy/Mustache_L_Messy_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Mustache_L_Messy_CardsAtlas_Attribute.png": "2048x2048",
+    "Mustache_L_Messy_CardsAtlas_Tangent.png": "256x256"
+   }
+  },
+  {
+   "category": "Mustaches",
+   "name": "Mustache_L_Scraggly",
+   "card_lods": {
+    "Mustache_L_Scraggly_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 14194,
+     "tris": 8604
+    },
+    "Mustache_L_Scraggly_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 6492,
+     "tris": 4078
+    },
+    "Mustache_L_Scraggly_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 4462,
+     "tris": 2300
+    },
+    "Mustache_L_Scraggly_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 3198,
+     "tris": 1624
+    },
+    "Mustache_L_Scraggly_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 2592,
+     "tris": 1304
+    }
+   },
+   "helmet_lods": {
+    "Mustache_L_Scraggly_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 514,
+     "tris": 908
+    },
+    "Mustache_L_Scraggly_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 265,
+     "tris": 409
+    },
+    "Mustache_L_Scraggly_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 164,
+     "tris": 245
+    }
+   },
+   "files": [
+    "Mustaches/Mustache_L_Scraggly/Mustache_L_Scraggly_CardsMesh_Group0_LOD0.fbx",
+    "Mustaches/Mustache_L_Scraggly/Mustache_L_Scraggly_CardsMesh_Group0_LOD1.fbx",
+    "Mustaches/Mustache_L_Scraggly/Mustache_L_Scraggly_CardsAtlas_Attribute.png",
+    "Mustaches/Mustache_L_Scraggly/Mustache_L_Scraggly_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 14194,
+   "textures": {
+    "Mustache_L_Scraggly_CardsAtlas_Attribute": "Mustaches/Mustache_L_Scraggly/Mustache_L_Scraggly_CardsAtlas_Attribute.png",
+    "Mustache_L_Scraggly_CardsAtlas_Tangent": "Mustaches/Mustache_L_Scraggly/Mustache_L_Scraggly_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Mustache_L_Scraggly_CardsAtlas_Attribute.png": "2048x2048",
+    "Mustache_L_Scraggly_CardsAtlas_Tangent.png": "256x256"
+   }
+  },
+  {
+   "category": "Mustaches",
+   "name": "Mustache_L_Stubble",
+   "card_lods": {},
+   "helmet_lods": {},
+   "files": [],
+   "lod0_total_verts": 0,
+   "note": "strand-only groom (no card meshes in Core Data); rendered as strands in UE",
+   "texture_sizes": {}
+  },
+  {
+   "category": "Mustaches",
+   "name": "Mustache_L_Wavy",
+   "card_lods": {
+    "Mustache_L_Wavy_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 4622,
+     "tris": 3510
+    },
+    "Mustache_L_Wavy_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 2852,
+     "tris": 1740
+    },
+    "Mustache_L_Wavy_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 2000,
+     "tris": 1000
+    },
+    "Mustache_L_Wavy_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 736,
+     "tris": 368
+    },
+    "Mustache_L_Wavy_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 344,
+     "tris": 172
+    }
+   },
+   "helmet_lods": {},
+   "files": [
+    "Mustaches/Mustache_L_Wavy/Mustache_L_Wavy_CardsMesh_Group0_LOD0.fbx",
+    "Mustaches/Mustache_L_Wavy/Mustache_L_Wavy_CardsMesh_Group0_LOD1.fbx",
+    "Mustaches/Mustache_L_Wavy/Mustache_L_Wavy_CardsAtlas_Tangent.png",
+    "Mustaches/Mustache_L_Wavy/Mustache_L_Wavy_CardsAtlas_Attribute.png"
+   ],
+   "lod0_total_verts": 4622,
+   "textures": {
+    "Mustache_L_Wavy_CardsAtlas_Tangent": "Mustaches/Mustache_L_Wavy/Mustache_L_Wavy_CardsAtlas_Tangent.png",
+    "Mustache_L_Wavy_CardsAtlas_Attribute": "Mustaches/Mustache_L_Wavy/Mustache_L_Wavy_CardsAtlas_Attribute.png"
+   },
+   "texture_sizes": {
+    "Mustache_L_Wavy_CardsAtlas_Tangent.png": "256x256",
+    "Mustache_L_Wavy_CardsAtlas_Attribute.png": "2048x2048"
+   }
+  },
+  {
+   "category": "Mustaches",
+   "name": "Mustache_M_Curly",
+   "card_lods": {
+    "Mustache_M_Curly_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 7602,
+     "tris": 6114
+    },
+    "Mustache_M_Curly_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 5864,
+     "tris": 4384
+    },
+    "Mustache_M_Curly_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 2992,
+     "tris": 2216
+    },
+    "Mustache_M_Curly_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 1562,
+     "tris": 1050
+    },
+    "Mustache_M_Curly_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 806,
+     "tris": 574
+    }
+   },
+   "helmet_lods": {
+    "Mustache_M_Curly_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 500,
+     "tris": 917
+    },
+    "Mustache_M_Curly_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 250,
+     "tris": 419
+    },
+    "Mustache_M_Curly_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 150,
+     "tris": 243
+    }
+   },
+   "files": [
+    "Mustaches/Mustache_M_Curly/Mustache_M_Curly_CardsMesh_Group0_LOD0.fbx",
+    "Mustaches/Mustache_M_Curly/Mustache_M_Curly_CardsMesh_Group0_LOD1.fbx",
+    "Mustaches/Mustache_M_Curly/Mustache_M_Curly_CardsAtlas_Attribute.png",
+    "Mustaches/Mustache_M_Curly/Mustache_M_Curly_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 7602,
+   "textures": {
+    "Mustache_M_Curly_CardsAtlas_Attribute": "Mustaches/Mustache_M_Curly/Mustache_M_Curly_CardsAtlas_Attribute.png",
+    "Mustache_M_Curly_CardsAtlas_Tangent": "Mustaches/Mustache_M_Curly/Mustache_M_Curly_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Mustache_M_Curly_CardsAtlas_Attribute.png": "2048x2048",
+    "Mustache_M_Curly_CardsAtlas_Tangent.png": "256x256"
+   }
+  },
+  {
+   "category": "Mustaches",
+   "name": "Mustache_M_Gunslinger",
+   "card_lods": {
+    "Mustache_M_Gunslinger_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 10636,
+     "tris": 9124
+    },
+    "Mustache_M_Gunslinger_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 8288,
+     "tris": 6848
+    },
+    "Mustache_M_Gunslinger_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 6179,
+     "tris": 4918
+    },
+    "Mustache_M_Gunslinger_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 3950,
+     "tris": 2912
+    },
+    "Mustache_M_Gunslinger_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 2730,
+     "tris": 1914
+    }
+   },
+   "helmet_lods": {
+    "Mustache_M_Gunslinger_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 556,
+     "tris": 935
+    },
+    "Mustache_M_Gunslinger_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 291,
+     "tris": 437
+    },
+    "Mustache_M_Gunslinger_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 176,
+     "tris": 256
+    }
+   },
+   "files": [
+    "Mustaches/Mustache_M_Gunslinger/Mustache_M_Gunslinger_CardsMesh_Group0_LOD0.fbx",
+    "Mustaches/Mustache_M_Gunslinger/Mustache_M_Gunslinger_CardsMesh_Group0_LOD1.fbx",
+    "Mustaches/Mustache_M_Gunslinger/Mustache_M_Gunslinger_CardsAtlas_Attribute.png",
+    "Mustaches/Mustache_M_Gunslinger/Mustache_M_Gunslinger_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 10636,
+   "textures": {
+    "Mustache_M_Gunslinger_CardsAtlas_Attribute": "Mustaches/Mustache_M_Gunslinger/Mustache_M_Gunslinger_CardsAtlas_Attribute.png",
+    "Mustache_M_Gunslinger_CardsAtlas_Tangent": "Mustaches/Mustache_M_Gunslinger/Mustache_M_Gunslinger_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Mustache_M_Gunslinger_CardsAtlas_Attribute.png": "2048x2048",
+    "Mustache_M_Gunslinger_CardsAtlas_Tangent.png": "256x256"
+   }
+  },
+  {
+   "category": "Mustaches",
+   "name": "Mustache_M_Stubble",
+   "card_lods": {},
+   "helmet_lods": {},
+   "files": [],
+   "lod0_total_verts": 0,
+   "note": "strand-only groom (no card meshes in Core Data); rendered as strands in UE",
+   "texture_sizes": {}
+  },
+  {
+   "category": "Mustaches",
+   "name": "Mustache_S_ChinStrap",
+   "card_lods": {
+    "Mustache_S_ChinStrap_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 14701,
+     "tris": 6926
+    },
+    "Mustache_S_ChinStrap_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 6462,
+     "tris": 5208
+    },
+    "Mustache_S_ChinStrap_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 4684,
+     "tris": 3072
+    },
+    "Mustache_S_ChinStrap_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 3318,
+     "tris": 1938
+    },
+    "Mustache_S_ChinStrap_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 1868,
+     "tris": 1068
+    }
+   },
+   "helmet_lods": {},
+   "files": [
+    "Mustaches/Mustache_S_ChinStrap/Mustache_S_ChinStrap_CardsMesh_Group0_LOD0.fbx",
+    "Mustaches/Mustache_S_ChinStrap/Mustache_S_ChinStrap_CardsMesh_Group0_LOD1.fbx",
+    "Mustaches/Mustache_S_ChinStrap/Mustache_S_ChinStrap_CardsAtlas_Tangent.png",
+    "Mustaches/Mustache_S_ChinStrap/Mustache_S_ChinStrap_CardsAtlas_Attribute.png"
+   ],
+   "lod0_total_verts": 14701,
+   "textures": {
+    "Mustache_S_ChinStrap_CardsAtlas_Tangent": "Mustaches/Mustache_S_ChinStrap/Mustache_S_ChinStrap_CardsAtlas_Tangent.png",
+    "Mustache_S_ChinStrap_CardsAtlas_Attribute": "Mustaches/Mustache_S_ChinStrap/Mustache_S_ChinStrap_CardsAtlas_Attribute.png"
+   },
+   "texture_sizes": {
+    "Mustache_S_ChinStrap_CardsAtlas_Tangent.png": "256x256",
+    "Mustache_S_ChinStrap_CardsAtlas_Attribute.png": "2048x2048"
+   }
+  },
+  {
+   "category": "Mustaches",
+   "name": "Mustache_S_Curly",
+   "card_lods": {
+    "Mustache_S_Curly_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 17294,
+     "tris": 15280
+    },
+    "Mustache_S_Curly_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 11128,
+     "tris": 9126
+    },
+    "Mustache_S_Curly_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 7836,
+     "tris": 5826
+    },
+    "Mustache_S_Curly_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 4176,
+     "tris": 2754
+    },
+    "Mustache_S_Curly_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 3134,
+     "tris": 1980
+    }
+   },
+   "helmet_lods": {
+    "Mustache_S_Curly_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 500,
+     "tris": 903
+    },
+    "Mustache_S_Curly_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 250,
+     "tris": 404
+    },
+    "Mustache_S_Curly_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 150,
+     "tris": 236
+    }
+   },
+   "files": [
+    "Mustaches/Mustache_S_Curly/Mustache_S_Curly_CardsMesh_Group0_LOD0.fbx",
+    "Mustaches/Mustache_S_Curly/Mustache_S_Curly_CardsMesh_Group0_LOD1.fbx",
+    "Mustaches/Mustache_S_Curly/Mustache_S_Curly_CardsAtlas_Attribute.png",
+    "Mustaches/Mustache_S_Curly/Mustache_S_Curly_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 17294,
+   "textures": {
+    "Mustache_S_Curly_CardsAtlas_Attribute": "Mustaches/Mustache_S_Curly/Mustache_S_Curly_CardsAtlas_Attribute.png",
+    "Mustache_S_Curly_CardsAtlas_Tangent": "Mustaches/Mustache_S_Curly/Mustache_S_Curly_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Mustache_S_Curly_CardsAtlas_Attribute.png": "2048x2048",
+    "Mustache_S_Curly_CardsAtlas_Tangent.png": "256x256"
+   }
+  },
+  {
+   "category": "Mustaches",
+   "name": "Mustache_S_Full",
+   "card_lods": {
+    "Mustache_S_Full_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 11235,
+     "tris": 9585
+    },
+    "Mustache_S_Full_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 6340,
+     "tris": 4684
+    },
+    "Mustache_S_Full_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 3588,
+     "tris": 2396
+    },
+    "Mustache_S_Full_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 2116,
+     "tris": 1176
+    },
+    "Mustache_S_Full_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 1144,
+     "tris": 574
+    }
+   },
+   "helmet_lods": {
+    "Mustache_S_Full_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 565,
+     "tris": 760
+    },
+    "Mustache_S_Full_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 286,
+     "tris": 365
+    },
+    "Mustache_S_Full_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 162,
+     "tris": 210
+    }
+   },
+   "files": [
+    "Mustaches/Mustache_S_Full/Mustache_S_Full_CardsMesh_Group0_LOD0.fbx",
+    "Mustaches/Mustache_S_Full/Mustache_S_Full_CardsMesh_Group0_LOD1.fbx",
+    "Mustaches/Mustache_S_Full/Mustache_S_Full_CardsAtlas_Attribute.png",
+    "Mustaches/Mustache_S_Full/Mustache_S_Full_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 11235,
+   "textures": {
+    "Mustache_S_Full_CardsAtlas_Attribute": "Mustaches/Mustache_S_Full/Mustache_S_Full_CardsAtlas_Attribute.png",
+    "Mustache_S_Full_CardsAtlas_Tangent": "Mustaches/Mustache_S_Full/Mustache_S_Full_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Mustache_S_Full_CardsAtlas_Attribute.png": "2048x2048",
+    "Mustache_S_Full_CardsAtlas_Tangent.png": "256x256"
+   }
+  },
+  {
+   "category": "Mustaches",
+   "name": "Mustache_S_Horseshoe",
+   "card_lods": {
+    "Mustache_S_Horseshoe_CardMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 10774,
+     "tris": 7928
+    },
+    "Mustache_S_Horseshoe_CardMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 8444,
+     "tris": 6004
+    },
+    "Mustache_S_Horseshoe_CardMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 4922,
+     "tris": 3290
+    },
+    "Mustache_S_Horseshoe_CardMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 3034,
+     "tris": 1894
+    },
+    "Mustache_S_Horseshoe_CardMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 1984,
+     "tris": 1154
+    }
+   },
+   "helmet_lods": {
+    "Mustache_S_Horseshoe_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 508,
+     "tris": 895
+    },
+    "Mustache_S_Horseshoe_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 256,
+     "tris": 399
+    },
+    "Mustache_S_Horseshoe_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 153,
+     "tris": 215
+    }
+   },
+   "files": [
+    "Mustaches/Mustache_S_Horseshoe/Mustache_S_Horseshoe_CardMesh_Group0_LOD0.fbx",
+    "Mustaches/Mustache_S_Horseshoe/Mustache_S_Horseshoe_CardMesh_Group0_LOD1.fbx",
+    "Mustaches/Mustache_S_Horseshoe/Mustache_S_Horseshoe_CardsAtlas_Tangent.png",
+    "Mustaches/Mustache_S_Horseshoe/Mustache_S_Horseshoe_CardsAtlas_Attribute.png"
+   ],
+   "lod0_total_verts": 10774,
+   "textures": {
+    "Mustache_S_Horseshoe_CardsAtlas_Tangent": "Mustaches/Mustache_S_Horseshoe/Mustache_S_Horseshoe_CardsAtlas_Tangent.png",
+    "Mustache_S_Horseshoe_CardsAtlas_Attribute": "Mustaches/Mustache_S_Horseshoe/Mustache_S_Horseshoe_CardsAtlas_Attribute.png"
+   },
+   "texture_sizes": {
+    "Mustache_S_Horseshoe_CardsAtlas_Tangent.png": "256x256",
+    "Mustache_S_Horseshoe_CardsAtlas_Attribute.png": "2048x2048"
+   }
+  },
+  {
+   "category": "Mustaches",
+   "name": "Mustache_S_PencilThin",
+   "card_lods": {
+    "Mustache_S_PencilThin_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 12660,
+     "tris": 5394
+    },
+    "Mustache_S_PencilThin_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 4908,
+     "tris": 3126
+    },
+    "Mustache_S_PencilThin_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 4060,
+     "tris": 2320
+    },
+    "Mustache_S_PencilThin_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 3034,
+     "tris": 1518
+    },
+    "Mustache_S_PencilThin_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 2782,
+     "tris": 1394
+    }
+   },
+   "helmet_lods": {},
+   "files": [
+    "Mustaches/Mustache_S_PencilThin/Mustache_S_PencilThin_CardsMesh_Group0_LOD0.fbx",
+    "Mustaches/Mustache_S_PencilThin/Mustache_S_PencilThin_CardsMesh_Group0_LOD1.fbx",
+    "Mustaches/Mustache_S_PencilThin/Mustache_S_PencilThin_CardsAtlas_Tangent.png",
+    "Mustaches/Mustache_S_PencilThin/Mustache_S_PencilThin_CardsAtlas_Attribute.png"
+   ],
+   "lod0_total_verts": 12660,
+   "textures": {
+    "Mustache_S_PencilThin_CardsAtlas_Tangent": "Mustaches/Mustache_S_PencilThin/Mustache_S_PencilThin_CardsAtlas_Tangent.png",
+    "Mustache_S_PencilThin_CardsAtlas_Attribute": "Mustaches/Mustache_S_PencilThin/Mustache_S_PencilThin_CardsAtlas_Attribute.png"
+   },
+   "texture_sizes": {
+    "Mustache_S_PencilThin_CardsAtlas_Tangent.png": "256x256",
+    "Mustache_S_PencilThin_CardsAtlas_Attribute.png": "512x512"
+   }
+  },
+  {
+   "category": "Mustaches",
+   "name": "Mustache_S_Stubble",
+   "card_lods": {},
+   "helmet_lods": {},
+   "files": [],
+   "lod0_total_verts": 0,
+   "note": "strand-only groom (no card meshes in Core Data); rendered as strands in UE",
+   "texture_sizes": {}
+  },
+  {
+   "category": "Mustaches",
+   "name": "Mustache_S_Uneven",
+   "card_lods": {
+    "Mustache_S_Uneven_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 13522,
+     "tris": 11080
+    },
+    "Mustache_S_Uneven_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 9322,
+     "tris": 6910
+    },
+    "Mustache_S_Uneven_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 6632,
+     "tris": 4652
+    },
+    "Mustache_S_Uneven_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 3944,
+     "tris": 2696
+    },
+    "Mustache_S_Uneven_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 2466,
+     "tris": 1642
+    }
+   },
+   "helmet_lods": {
+    "Mustache_S_Uneven_Helmet_LOD5": {
+     "group": "0",
+     "lod": "5",
+     "verts": 500,
+     "tris": 892
+    },
+    "Mustache_S_Uneven_Helmet_LOD6": {
+     "group": "0",
+     "lod": "6",
+     "verts": 250,
+     "tris": 393
+    },
+    "Mustache_S_Uneven_Helmet_LOD7": {
+     "group": "0",
+     "lod": "7",
+     "verts": 150,
+     "tris": 237
+    }
+   },
+   "files": [
+    "Mustaches/Mustache_S_Uneven/Mustache_S_Uneven_CardsMesh_Group0_LOD0.fbx",
+    "Mustaches/Mustache_S_Uneven/Mustache_S_Uneven_CardsMesh_Group0_LOD1.fbx",
+    "Mustaches/Mustache_S_Uneven/Mustache_S_Uneven_CardsAtlas_Attribute.png",
+    "Mustaches/Mustache_S_Uneven/Mustache_S_Uneven_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 13522,
+   "textures": {
+    "Mustache_S_Uneven_CardsAtlas_Attribute": "Mustaches/Mustache_S_Uneven/Mustache_S_Uneven_CardsAtlas_Attribute.png",
+    "Mustache_S_Uneven_CardsAtlas_Tangent": "Mustaches/Mustache_S_Uneven/Mustache_S_Uneven_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Mustache_S_Uneven_CardsAtlas_Attribute.png": "2048x2048",
+    "Mustache_S_Uneven_CardsAtlas_Tangent.png": "256x256"
+   }
+  },
+  {
+   "category": "Eyebrows",
+   "name": "Eyebrows_L_Shaded",
+   "card_lods": {
+    "Eyebrows_L_Shaded_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 5676,
+     "tris": 2838
+    },
+    "Eyebrows_L_Shaded_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 3572,
+     "tris": 1786
+    },
+    "Eyebrows_L_Shaded_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 2976,
+     "tris": 1488
+    },
+    "Eyebrows_L_Shaded_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 1608,
+     "tris": 804
+    },
+    "Eyebrows_L_Shaded_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 756,
+     "tris": 378
+    }
+   },
+   "helmet_lods": {},
+   "files": [
+    "Eyebrows/Eyebrows_L_Shaded/Eyebrows_L_Shaded_CardsMesh_Group0_LOD0.fbx",
+    "Eyebrows/Eyebrows_L_Shaded/Eyebrows_L_Shaded_CardsMesh_Group0_LOD1.fbx",
+    "Eyebrows/Eyebrows_L_Shaded/Eyebrows_L_Shaded_CardsAtlas_Attribute.png",
+    "Eyebrows/Eyebrows_L_Shaded/Eyebrows_L_Shaded_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 5676,
+   "textures": {
+    "Eyebrows_L_Shaded_CardsAtlas_Attribute": "Eyebrows/Eyebrows_L_Shaded/Eyebrows_L_Shaded_CardsAtlas_Attribute.png",
+    "Eyebrows_L_Shaded_CardsAtlas_Tangent": "Eyebrows/Eyebrows_L_Shaded/Eyebrows_L_Shaded_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Eyebrows_L_Shaded_CardsAtlas_Attribute.png": "4096x4096",
+    "Eyebrows_L_Shaded_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Eyebrows",
+   "name": "Eyebrows_M_Dense",
+   "card_lods": {
+    "Eyebrows_M_Dense_CardMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 5449,
+     "tris": 3494
+    },
+    "Eyebrows_M_Dense_CardMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 4223,
+     "tris": 2344
+    },
+    "Eyebrows_M_Dense_CardMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 3457,
+     "tris": 1804
+    },
+    "Eyebrows_M_Dense_CardMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 2530,
+     "tris": 1326
+    },
+    "Eyebrows_M_Dense_CardMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 1944,
+     "tris": 1000
+    }
+   },
+   "helmet_lods": {},
+   "files": [
+    "Eyebrows/Eyebrows_M_Dense/Eyebrows_M_Dense_CardMesh_Group0_LOD0.fbx",
+    "Eyebrows/Eyebrows_M_Dense/Eyebrows_M_Dense_CardMesh_Group0_LOD1.fbx",
+    "Eyebrows/Eyebrows_M_Dense/Eyebrows_M_Dense_CardsAtlas_Tangent.png",
+    "Eyebrows/Eyebrows_M_Dense/Eyebrows_M_Dense_CardsAtlas_Attribute.png"
+   ],
+   "lod0_total_verts": 5449,
+   "textures": {
+    "Eyebrows_M_Dense_CardsAtlas_Tangent": "Eyebrows/Eyebrows_M_Dense/Eyebrows_M_Dense_CardsAtlas_Tangent.png",
+    "Eyebrows_M_Dense_CardsAtlas_Attribute": "Eyebrows/Eyebrows_M_Dense/Eyebrows_M_Dense_CardsAtlas_Attribute.png"
+   },
+   "texture_sizes": {
+    "Eyebrows_M_Dense_CardsAtlas_Tangent.png": "256x256",
+    "Eyebrows_M_Dense_CardsAtlas_Attribute.png": "2048x2048"
+   }
+  },
+  {
+   "category": "Eyebrows",
+   "name": "Eyebrows_M_Fine",
+   "card_lods": {
+    "Eyebrows_M_Fine_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 5332,
+     "tris": 4002
+    },
+    "Eyebrows_M_Fine_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 3360,
+     "tris": 2022
+    },
+    "Eyebrows_M_Fine_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 2436,
+     "tris": 1354
+    },
+    "Eyebrows_M_Fine_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 1906,
+     "tris": 824
+    },
+    "Eyebrows_M_Fine_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 1409,
+     "tris": 651
+    }
+   },
+   "helmet_lods": {},
+   "files": [
+    "Eyebrows/Eyebrows_M_Fine/Eyebrows_M_Fine_CardsMesh_Group0_LOD0.fbx",
+    "Eyebrows/Eyebrows_M_Fine/Eyebrows_M_Fine_CardsMesh_Group0_LOD1.fbx",
+    "Eyebrows/Eyebrows_M_Fine/Eyebrows_M_Fine_CardsAtlas_Tangent.png",
+    "Eyebrows/Eyebrows_M_Fine/Eyebrows_M_Fine_CardsAtlas_Attribute.png"
+   ],
+   "lod0_total_verts": 5332,
+   "textures": {
+    "Eyebrows_M_Fine_CardsAtlas_Tangent": "Eyebrows/Eyebrows_M_Fine/Eyebrows_M_Fine_CardsAtlas_Tangent.png",
+    "Eyebrows_M_Fine_CardsAtlas_Attribute": "Eyebrows/Eyebrows_M_Fine/Eyebrows_M_Fine_CardsAtlas_Attribute.png"
+   },
+   "texture_sizes": {
+    "Eyebrows_M_Fine_CardsAtlas_Tangent.png": "256x256",
+    "Eyebrows_M_Fine_CardsAtlas_Attribute.png": "2048x2048"
+   }
+  },
+  {
+   "category": "Eyebrows",
+   "name": "Eyebrows_M_FlatThick",
+   "card_lods": {
+    "Eyebrows_M_FlatThick_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 8154,
+     "tris": 5718
+    },
+    "Eyebrows_M_FlatThick_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 5035,
+     "tris": 3136
+    },
+    "Eyebrows_M_FlatThick_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 3467,
+     "tris": 2092
+    },
+    "Eyebrows_M_FlatThick_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 2018,
+     "tris": 1118
+    },
+    "Eyebrows_M_FlatThick_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 1089,
+     "tris": 568
+    }
+   },
+   "helmet_lods": {},
+   "files": [
+    "Eyebrows/Eyebrows_M_FlatThick/Eyebrows_M_FlatThick_CardsMesh_Group0_LOD0.fbx",
+    "Eyebrows/Eyebrows_M_FlatThick/Eyebrows_M_FlatThick_CardsMesh_Group0_LOD1.fbx",
+    "Eyebrows/Eyebrows_M_FlatThick/Eyebrows_M_FlatThick_CardsAtlas_Attribute.png",
+    "Eyebrows/Eyebrows_M_FlatThick/Eyebrows_M_FlatThick_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 8154,
+   "textures": {
+    "Eyebrows_M_FlatThick_CardsAtlas_Attribute": "Eyebrows/Eyebrows_M_FlatThick/Eyebrows_M_FlatThick_CardsAtlas_Attribute.png",
+    "Eyebrows_M_FlatThick_CardsAtlas_Tangent": "Eyebrows/Eyebrows_M_FlatThick/Eyebrows_M_FlatThick_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Eyebrows_M_FlatThick_CardsAtlas_Attribute.png": "2048x2048",
+    "Eyebrows_M_FlatThick_CardsAtlas_Tangent.png": "256x256"
+   }
+  },
+  {
+   "category": "Eyebrows",
+   "name": "Eyebrows_M_Full",
+   "card_lods": {
+    "Eyebrows_M_Full_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 5682,
+     "tris": 3424
+    },
+    "Eyebrows_M_Full_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 3670,
+     "tris": 1852
+    },
+    "Eyebrows_M_Full_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 2620,
+     "tris": 1322
+    },
+    "Eyebrows_M_Full_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 1994,
+     "tris": 1002
+    },
+    "Eyebrows_M_Full_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 1598,
+     "tris": 800
+    }
+   },
+   "helmet_lods": {},
+   "files": [
+    "Eyebrows/Eyebrows_M_Full/Eyebrows_M_Full_CardsMesh_Group0_LOD0.fbx",
+    "Eyebrows/Eyebrows_M_Full/Eyebrows_M_Full_CardsMesh_Group0_LOD1.fbx",
+    "Eyebrows/Eyebrows_M_Full/Eyebrows_M_Full_CardsAtlas_Tangent.png",
+    "Eyebrows/Eyebrows_M_Full/Eyebrows_M_Full_CardsAtlas_Attribute.png"
+   ],
+   "lod0_total_verts": 5682,
+   "textures": {
+    "Eyebrows_M_Full_CardsAtlas_Tangent": "Eyebrows/Eyebrows_M_Full/Eyebrows_M_Full_CardsAtlas_Tangent.png",
+    "Eyebrows_M_Full_CardsAtlas_Attribute": "Eyebrows/Eyebrows_M_Full/Eyebrows_M_Full_CardsAtlas_Attribute.png"
+   },
+   "texture_sizes": {
+    "Eyebrows_M_Full_CardsAtlas_Tangent.png": "256x256",
+    "Eyebrows_M_Full_CardsAtlas_Attribute.png": "2048x2048"
+   }
+  },
+  {
+   "category": "Eyebrows",
+   "name": "Eyebrows_M_Messy",
+   "card_lods": {
+    "Eyebrows_M_Messy_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 7138,
+     "tris": 2988
+    },
+    "Eyebrows_M_Messy_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 3964,
+     "tris": 1518
+    },
+    "Eyebrows_M_Messy_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 2728,
+     "tris": 1020
+    },
+    "Eyebrows_M_Messy_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 2188,
+     "tris": 848
+    },
+    "Eyebrows_M_Messy_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 1460,
+     "tris": 572
+    }
+   },
+   "helmet_lods": {},
+   "files": [
+    "Eyebrows/Eyebrows_M_Messy/Eyebrows_M_Messy_CardsMesh_Group0_LOD0.fbx",
+    "Eyebrows/Eyebrows_M_Messy/Eyebrows_M_Messy_CardsMesh_Group0_LOD1.fbx",
+    "Eyebrows/Eyebrows_M_Messy/Eyebrows_M_Messy_CardsAtlas_Tangent.png",
+    "Eyebrows/Eyebrows_M_Messy/Eyebrows_M_Messy_CardsAtlas_Attribute.png"
+   ],
+   "lod0_total_verts": 7138,
+   "textures": {
+    "Eyebrows_M_Messy_CardsAtlas_Tangent": "Eyebrows/Eyebrows_M_Messy/Eyebrows_M_Messy_CardsAtlas_Tangent.png",
+    "Eyebrows_M_Messy_CardsAtlas_Attribute": "Eyebrows/Eyebrows_M_Messy/Eyebrows_M_Messy_CardsAtlas_Attribute.png"
+   },
+   "texture_sizes": {
+    "Eyebrows_M_Messy_CardsAtlas_Tangent.png": "256x256",
+    "Eyebrows_M_Messy_CardsAtlas_Attribute.png": "2048x2048"
+   }
+  },
+  {
+   "category": "Eyebrows",
+   "name": "Eyebrows_M_Natural",
+   "card_lods": {
+    "Eyebrows_M_Natural_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 3858,
+     "tris": 2570
+    },
+    "Eyebrows_M_Natural_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 2604,
+     "tris": 1302
+    },
+    "Eyebrows_M_Natural_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 1490,
+     "tris": 764
+    },
+    "Eyebrows_M_Natural_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 954,
+     "tris": 500
+    },
+    "Eyebrows_M_Natural_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 458,
+     "tris": 254
+    }
+   },
+   "helmet_lods": {},
+   "files": [
+    "Eyebrows/Eyebrows_M_Natural/Eyebrows_M_Natural_CardsMesh_Group0_LOD0.fbx",
+    "Eyebrows/Eyebrows_M_Natural/Eyebrows_M_Natural_CardsMesh_Group0_LOD1.fbx",
+    "Eyebrows/Eyebrows_M_Natural/Eyebrows_M_Natural_CardsAtlas_Tangent.png",
+    "Eyebrows/Eyebrows_M_Natural/Eyebrows_M_Natural_CardsAtlas_Attribute.png"
+   ],
+   "lod0_total_verts": 3858,
+   "textures": {
+    "Eyebrows_M_Natural_CardsAtlas_Tangent": "Eyebrows/Eyebrows_M_Natural/Eyebrows_M_Natural_CardsAtlas_Tangent.png",
+    "Eyebrows_M_Natural_CardsAtlas_Attribute": "Eyebrows/Eyebrows_M_Natural/Eyebrows_M_Natural_CardsAtlas_Attribute.png"
+   },
+   "texture_sizes": {
+    "Eyebrows_M_Natural_CardsAtlas_Tangent.png": "256x256",
+    "Eyebrows_M_Natural_CardsAtlas_Attribute.png": "2048x2048"
+   }
+  },
+  {
+   "category": "Eyebrows",
+   "name": "Eyebrows_M_Scraggly",
+   "card_lods": {
+    "Eyebrows_L_Scraggly_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 5576,
+     "tris": 3064
+    },
+    "Eyebrows_L_Scraggly_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 4082,
+     "tris": 1560
+    },
+    "Eyebrows_L_Scraggly_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 2994,
+     "tris": 998
+    },
+    "Eyebrows_L_Scraggly_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 1032,
+     "tris": 344
+    },
+    "Eyebrows_L_Scraggly_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 504,
+     "tris": 168
+    }
+   },
+   "helmet_lods": {},
+   "files": [
+    "Eyebrows/Eyebrows_M_Scraggly/Eyebrows_L_Scraggly_CardsMesh_Group0_LOD0.fbx",
+    "Eyebrows/Eyebrows_M_Scraggly/Eyebrows_L_Scraggly_CardsMesh_Group0_LOD1.fbx",
+    "Eyebrows/Eyebrows_M_Scraggly/Eyebrows_L_Scraggly_CardsAtlas_Attribute.png",
+    "Eyebrows/Eyebrows_M_Scraggly/Eyebrows_L_Scraggly_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 5576,
+   "textures": {
+    "Eyebrows_L_Scraggly_CardsAtlas_Attribute": "Eyebrows/Eyebrows_M_Scraggly/Eyebrows_L_Scraggly_CardsAtlas_Attribute.png",
+    "Eyebrows_L_Scraggly_CardsAtlas_Tangent": "Eyebrows/Eyebrows_M_Scraggly/Eyebrows_L_Scraggly_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Eyebrows_L_Scraggly_CardsAtlas_Attribute.png": "2048x2048",
+    "Eyebrows_L_Scraggly_CardsAtlas_Tangent.png": "256x256"
+   }
+  },
+  {
+   "category": "Eyebrows",
+   "name": "Eyebrows_M_Shaded",
+   "card_lods": {
+    "Eyebrows_M_Shaded_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 4704,
+     "tris": 2356
+    },
+    "Eyebrows_M_Shaded_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 4218,
+     "tris": 2024
+    },
+    "Eyebrows_M_Shaded_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 2000,
+     "tris": 1000
+    },
+    "Eyebrows_M_Shaded_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 1208,
+     "tris": 604
+    },
+    "Eyebrows_M_Shaded_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 672,
+     "tris": 336
+    }
+   },
+   "helmet_lods": {},
+   "files": [
+    "Eyebrows/Eyebrows_M_Shaded/Eyebrows_M_Shaded_CardsMesh_Group0_LOD0.fbx",
+    "Eyebrows/Eyebrows_M_Shaded/Eyebrows_M_Shaded_CardsMesh_Group0_LOD1.fbx",
+    "Eyebrows/Eyebrows_M_Shaded/Eyebrows_M_Shaded_CardsAtlas_Attribute.png",
+    "Eyebrows/Eyebrows_M_Shaded/Eyebrows_M_Shaded_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 4704,
+   "textures": {
+    "Eyebrows_M_Shaded_CardsAtlas_Attribute": "Eyebrows/Eyebrows_M_Shaded/Eyebrows_M_Shaded_CardsAtlas_Attribute.png",
+    "Eyebrows_M_Shaded_CardsAtlas_Tangent": "Eyebrows/Eyebrows_M_Shaded/Eyebrows_M_Shaded_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Eyebrows_M_Shaded_CardsAtlas_Attribute.png": "4096x4096",
+    "Eyebrows_M_Shaded_CardsAtlas_Tangent.png": "512x512"
+   }
+  },
+  {
+   "category": "Eyebrows",
+   "name": "Eyebrows_M_SlightArch",
+   "card_lods": {
+    "Eyebrows_M_SlightArch_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 6429,
+     "tris": 4368
+    },
+    "Eyebrows_M_SlightArch_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 4198,
+     "tris": 2744
+    },
+    "Eyebrows_M_SlightArch_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 2656,
+     "tris": 1660
+    },
+    "Eyebrows_M_SlightArch_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 2162,
+     "tris": 1322
+    },
+    "Eyebrows_M_SlightArch_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 1664,
+     "tris": 944
+    }
+   },
+   "helmet_lods": {},
+   "files": [
+    "Eyebrows/Eyebrows_M_SlightArch/Eyebrows_M_SlightArch_CardsMesh_Group0_LOD0.fbx",
+    "Eyebrows/Eyebrows_M_SlightArch/Eyebrows_M_SlightArch_CardsMesh_Group0_LOD1.fbx",
+    "Eyebrows/Eyebrows_M_SlightArch/Eyebrows_M_SlightArch_CardsAtlas_Tangent.png",
+    "Eyebrows/Eyebrows_M_SlightArch/Eyebrows_M_SlightArch_CardsAtlas_Attribute.png"
+   ],
+   "lod0_total_verts": 6429,
+   "textures": {
+    "Eyebrows_M_SlightArch_CardsAtlas_Tangent": "Eyebrows/Eyebrows_M_SlightArch/Eyebrows_M_SlightArch_CardsAtlas_Tangent.png",
+    "Eyebrows_M_SlightArch_CardsAtlas_Attribute": "Eyebrows/Eyebrows_M_SlightArch/Eyebrows_M_SlightArch_CardsAtlas_Attribute.png"
+   },
+   "texture_sizes": {
+    "Eyebrows_M_SlightArch_CardsAtlas_Tangent.png": "256x256",
+    "Eyebrows_M_SlightArch_CardsAtlas_Attribute.png": "2048x2048"
+   }
+  },
+  {
+   "category": "Eyebrows",
+   "name": "Eyebrows_M_Slit",
+   "card_lods": {
+    "Eyebrows_M_Slit_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 6874,
+     "tris": 3836
+    },
+    "Eyebrows_M_Slit_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 6076,
+     "tris": 3038
+    },
+    "Eyebrows_M_Slit_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 2508,
+     "tris": 1512
+    },
+    "Eyebrows_M_Slit_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 1598,
+     "tris": 800
+    },
+    "Eyebrows_M_Slit_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 1048,
+     "tris": 550
+    }
+   },
+   "helmet_lods": {},
+   "files": [
+    "Eyebrows/Eyebrows_M_Slit/Eyebrows_M_Slit_CardsMesh_Group0_LOD0.fbx",
+    "Eyebrows/Eyebrows_M_Slit/Eyebrows_M_Slit_CardsMesh_Group0_LOD1.fbx",
+    "Eyebrows/Eyebrows_M_Slit/Eyebrows_M_Slit_CardsAtlas_Tangent.png",
+    "Eyebrows/Eyebrows_M_Slit/Eyebrows_M_Slit_CardsAtlas_Attribute.png"
+   ],
+   "lod0_total_verts": 6874,
+   "textures": {
+    "Eyebrows_M_Slit_CardsAtlas_Tangent": "Eyebrows/Eyebrows_M_Slit/Eyebrows_M_Slit_CardsAtlas_Tangent.png",
+    "Eyebrows_M_Slit_CardsAtlas_Attribute": "Eyebrows/Eyebrows_M_Slit/Eyebrows_M_Slit_CardsAtlas_Attribute.png"
+   },
+   "texture_sizes": {
+    "Eyebrows_M_Slit_CardsAtlas_Tangent.png": "512x512",
+    "Eyebrows_M_Slit_CardsAtlas_Attribute.png": "4096x4096"
+   }
+  },
+  {
+   "category": "Eyebrows",
+   "name": "Eyebrows_M_Swept",
+   "card_lods": {
+    "Eyebrows_M_Swept_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 4096,
+     "tris": 3096
+    },
+    "Eyebrows_M_Swept_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 3161,
+     "tris": 2155
+    },
+    "Eyebrows_M_Swept_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 2000,
+     "tris": 1000
+    },
+    "Eyebrows_M_Swept_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 1036,
+     "tris": 518
+    },
+    "Eyebrows_M_Swept_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 508,
+     "tris": 254
+    }
+   },
+   "helmet_lods": {},
+   "files": [
+    "Eyebrows/Eyebrows_M_Swept/Eyebrows_M_Swept_CardsMesh_Group0_LOD0.fbx",
+    "Eyebrows/Eyebrows_M_Swept/Eyebrows_M_Swept_CardsMesh_Group0_LOD1.fbx",
+    "Eyebrows/Eyebrows_M_Swept/Eyebrows_M_Swept_CardsAtlas_Tangent.png",
+    "Eyebrows/Eyebrows_M_Swept/Eyebrows_M_Swept_CardsAtlas_Attribute.png"
+   ],
+   "lod0_total_verts": 4096,
+   "textures": {
+    "Eyebrows_M_Swept_CardsAtlas_Tangent": "Eyebrows/Eyebrows_M_Swept/Eyebrows_M_Swept_CardsAtlas_Tangent.png",
+    "Eyebrows_M_Swept_CardsAtlas_Attribute": "Eyebrows/Eyebrows_M_Swept/Eyebrows_M_Swept_CardsAtlas_Attribute.png"
+   },
+   "texture_sizes": {
+    "Eyebrows_M_Swept_CardsAtlas_Tangent.png": "256x256",
+    "Eyebrows_M_Swept_CardsAtlas_Attribute.png": "2048x2048"
+   }
+  },
+  {
+   "category": "Eyebrows",
+   "name": "Eyebrows_M_Thick",
+   "card_lods": {
+    "Eyebrows_M_Thick_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 4896,
+     "tris": 2448
+    },
+    "Eyebrows_M_Thick_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 3528,
+     "tris": 1764
+    },
+    "Eyebrows_M_Thick_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 1984,
+     "tris": 992
+    },
+    "Eyebrows_M_Thick_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 1044,
+     "tris": 522
+    },
+    "Eyebrows_M_Thick_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 524,
+     "tris": 262
+    }
+   },
+   "helmet_lods": {},
+   "files": [
+    "Eyebrows/Eyebrows_M_Thick/Eyebrows_M_Thick_CardsMesh_Group0_LOD0.fbx",
+    "Eyebrows/Eyebrows_M_Thick/Eyebrows_M_Thick_CardsMesh_Group0_LOD1.fbx",
+    "Eyebrows/Eyebrows_M_Thick/Eyebrows_M_Thick_CardsAtlas_Tangent.png",
+    "Eyebrows/Eyebrows_M_Thick/Eyebrows_M_Thick_CardsAtlas_Attribute.png"
+   ],
+   "lod0_total_verts": 4896,
+   "textures": {
+    "Eyebrows_M_Thick_CardsAtlas_Tangent": "Eyebrows/Eyebrows_M_Thick/Eyebrows_M_Thick_CardsAtlas_Tangent.png",
+    "Eyebrows_M_Thick_CardsAtlas_Attribute": "Eyebrows/Eyebrows_M_Thick/Eyebrows_M_Thick_CardsAtlas_Attribute.png"
+   },
+   "texture_sizes": {
+    "Eyebrows_M_Thick_CardsAtlas_Tangent.png": "256x256",
+    "Eyebrows_M_Thick_CardsAtlas_Attribute.png": "2048x2048"
+   }
+  },
+  {
+   "category": "Eyebrows",
+   "name": "Eyebrows_M_Thin",
+   "card_lods": {
+    "Eyebrows_M_Thin_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 4296,
+     "tris": 2910
+    },
+    "Eyebrows_M_Thin_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 2758,
+     "tris": 1522
+    },
+    "Eyebrows_M_Thin_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 1540,
+     "tris": 770
+    },
+    "Eyebrows_M_Thin_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 892,
+     "tris": 446
+    },
+    "Eyebrows_M_Thin_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 512,
+     "tris": 256
+    }
+   },
+   "helmet_lods": {},
+   "files": [
+    "Eyebrows/Eyebrows_M_Thin/Eyebrows_M_Thin_CardsMesh_Group0_LOD0.fbx",
+    "Eyebrows/Eyebrows_M_Thin/Eyebrows_M_Thin_CardsMesh_Group0_LOD1.fbx",
+    "Eyebrows/Eyebrows_M_Thin/Eyebrows_M_Thin_CardsAtlas_Tangent.png",
+    "Eyebrows/Eyebrows_M_Thin/Eyebrows_M_Thin_CardsAtlas_Attribute.png"
+   ],
+   "lod0_total_verts": 4296,
+   "textures": {
+    "Eyebrows_M_Thin_CardsAtlas_Tangent": "Eyebrows/Eyebrows_M_Thin/Eyebrows_M_Thin_CardsAtlas_Tangent.png",
+    "Eyebrows_M_Thin_CardsAtlas_Attribute": "Eyebrows/Eyebrows_M_Thin/Eyebrows_M_Thin_CardsAtlas_Attribute.png"
+   },
+   "texture_sizes": {
+    "Eyebrows_M_Thin_CardsAtlas_Tangent.png": "256x256",
+    "Eyebrows_M_Thin_CardsAtlas_Attribute.png": "512x512"
+   }
+  },
+  {
+   "category": "Eyebrows",
+   "name": "Eyebrows_M_Unruly",
+   "card_lods": {
+    "Eyebrows_M_Unruly_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 4212,
+     "tris": 2804
+    },
+    "Eyebrows_M_Unruly_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 4227,
+     "tris": 1409
+    },
+    "Eyebrows_M_Unruly_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 2032,
+     "tris": 1014
+    },
+    "Eyebrows_M_Unruly_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 1036,
+     "tris": 518
+    },
+    "Eyebrows_M_Unruly_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 550,
+     "tris": 272
+    }
+   },
+   "helmet_lods": {},
+   "files": [
+    "Eyebrows/Eyebrows_M_Unruly/Eyebrows_M_Unruly_CardsMesh_Group0_LOD0.fbx",
+    "Eyebrows/Eyebrows_M_Unruly/Eyebrows_M_Unruly_CardsMesh_Group0_LOD1.fbx",
+    "Eyebrows/Eyebrows_M_Unruly/Eyebrows_M_Unruly_CardsAtlas_Tangent.png",
+    "Eyebrows/Eyebrows_M_Unruly/Eyebrows_M_Unruly_CardsAtlas_Attribute.png"
+   ],
+   "lod0_total_verts": 4212,
+   "textures": {
+    "Eyebrows_M_Unruly_CardsAtlas_Tangent": "Eyebrows/Eyebrows_M_Unruly/Eyebrows_M_Unruly_CardsAtlas_Tangent.png",
+    "Eyebrows_M_Unruly_CardsAtlas_Attribute": "Eyebrows/Eyebrows_M_Unruly/Eyebrows_M_Unruly_CardsAtlas_Attribute.png"
+   },
+   "texture_sizes": {
+    "Eyebrows_M_Unruly_CardsAtlas_Tangent.png": "256x256",
+    "Eyebrows_M_Unruly_CardsAtlas_Attribute.png": "2048x2048"
+   }
+  },
+  {
+   "category": "Eyebrows",
+   "name": "Eyebrows_M_Wide",
+   "card_lods": {
+    "Eyebrows_M_Wide_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 4492,
+     "tris": 2984
+    },
+    "Eyebrows_M_Wide_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 3016,
+     "tris": 1508
+    },
+    "Eyebrows_M_Wide_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 1980,
+     "tris": 990
+    },
+    "Eyebrows_M_Wide_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 1304,
+     "tris": 510
+    },
+    "Eyebrows_M_Wide_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 492,
+     "tris": 246
+    }
+   },
+   "helmet_lods": {},
+   "files": [
+    "Eyebrows/Eyebrows_M_Wide/Eyebrows_M_Wide_CardsMesh_Group0_LOD0.fbx",
+    "Eyebrows/Eyebrows_M_Wide/Eyebrows_M_Wide_CardsMesh_Group0_LOD1.fbx",
+    "Eyebrows/Eyebrows_M_Wide/Eyebrows_M_Wide_CardsAtlas_Tangent.png",
+    "Eyebrows/Eyebrows_M_Wide/Eyebrows_M_Wide_CardsAtlas_Attribute.png"
+   ],
+   "lod0_total_verts": 4492,
+   "textures": {
+    "Eyebrows_M_Wide_CardsAtlas_Tangent": "Eyebrows/Eyebrows_M_Wide/Eyebrows_M_Wide_CardsAtlas_Tangent.png",
+    "Eyebrows_M_Wide_CardsAtlas_Attribute": "Eyebrows/Eyebrows_M_Wide/Eyebrows_M_Wide_CardsAtlas_Attribute.png"
+   },
+   "texture_sizes": {
+    "Eyebrows_M_Wide_CardsAtlas_Tangent.png": "256x256",
+    "Eyebrows_M_Wide_CardsAtlas_Attribute.png": "2048x2048"
+   }
+  },
+  {
+   "category": "Eyebrows",
+   "name": "Eyebrows_S_FlatThin",
+   "card_lods": {
+    "Eyebrows_S_FlatThin_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 4893,
+     "tris": 4168
+    },
+    "Eyebrows_S_FlatThin_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 3449,
+     "tris": 2438
+    },
+    "Eyebrows_S_FlatThin_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 2732,
+     "tris": 1706
+    },
+    "Eyebrows_S_FlatThin_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 1760,
+     "tris": 1012
+    },
+    "Eyebrows_S_FlatThin_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 972,
+     "tris": 530
+    }
+   },
+   "helmet_lods": {},
+   "files": [
+    "Eyebrows/Eyebrows_S_FlatThin/Eyebrows_S_FlatThin_CardsMesh_Group0_LOD0.fbx",
+    "Eyebrows/Eyebrows_S_FlatThin/Eyebrows_S_FlatThin_CardsMesh_Group0_LOD1.fbx",
+    "Eyebrows/Eyebrows_S_FlatThin/Eyebrows_S_FlatThin_CardsAtlas_Tangent.png",
+    "Eyebrows/Eyebrows_S_FlatThin/Eyebrows_S_FlatThin_CardsAtlas_Attribute.png"
+   ],
+   "lod0_total_verts": 4893,
+   "textures": {
+    "Eyebrows_S_FlatThin_CardsAtlas_Tangent": "Eyebrows/Eyebrows_S_FlatThin/Eyebrows_S_FlatThin_CardsAtlas_Tangent.png",
+    "Eyebrows_S_FlatThin_CardsAtlas_Attribute": "Eyebrows/Eyebrows_S_FlatThin/Eyebrows_S_FlatThin_CardsAtlas_Attribute.png"
+   },
+   "texture_sizes": {
+    "Eyebrows_S_FlatThin_CardsAtlas_Tangent.png": "256x256",
+    "Eyebrows_S_FlatThin_CardsAtlas_Attribute.png": "2048x2048"
+   }
+  },
+  {
+   "category": "Eyebrows",
+   "name": "Eyebrows_S_Shaded",
+   "card_lods": {
+    "Eyebrows_S_Shaded_CardsMesh_Group0_LOD0": {
+     "group": "0",
+     "lod": "0",
+     "verts": 3456,
+     "tris": 1728
+    },
+    "Eyebrows_S_Shaded_CardsMesh_Group0_LOD1": {
+     "group": "0",
+     "lod": "1",
+     "verts": 2548,
+     "tris": 1274
+    },
+    "Eyebrows_S_Shaded_CardsMesh_Group0_LOD2": {
+     "group": "0",
+     "lod": "2",
+     "verts": 1984,
+     "tris": 992
+    },
+    "Eyebrows_S_Shaded_CardsMesh_Group0_LOD3": {
+     "group": "0",
+     "lod": "3",
+     "verts": 1300,
+     "tris": 650
+    },
+    "Eyebrows_S_Shaded_CardsMesh_Group0_LOD4": {
+     "group": "0",
+     "lod": "4",
+     "verts": 768,
+     "tris": 384
+    }
+   },
+   "helmet_lods": {},
+   "files": [
+    "Eyebrows/Eyebrows_S_Shaded/Eyebrows_S_Shaded_CardsMesh_Group0_LOD0.fbx",
+    "Eyebrows/Eyebrows_S_Shaded/Eyebrows_S_Shaded_CardsMesh_Group0_LOD1.fbx",
+    "Eyebrows/Eyebrows_S_Shaded/Eyebrows_S_Shaded_CardsAtlas_Attribute.png",
+    "Eyebrows/Eyebrows_S_Shaded/Eyebrows_S_Shaded_CardsAtlas_Tangent.png"
+   ],
+   "lod0_total_verts": 3456,
+   "textures": {
+    "Eyebrows_S_Shaded_CardsAtlas_Attribute": "Eyebrows/Eyebrows_S_Shaded/Eyebrows_S_Shaded_CardsAtlas_Attribute.png",
+    "Eyebrows_S_Shaded_CardsAtlas_Tangent": "Eyebrows/Eyebrows_S_Shaded/Eyebrows_S_Shaded_CardsAtlas_Tangent.png"
+   },
+   "texture_sizes": {
+    "Eyebrows_S_Shaded_CardsAtlas_Attribute.png": "4096x4096",
+    "Eyebrows_S_Shaded_CardsAtlas_Tangent.png": "512x512"
+   }
+  }
+ ],
+ "fitted_head_export_ok": true
+}
