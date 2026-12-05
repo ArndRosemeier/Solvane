@@ -1,0 +1,528 @@
+{
+  "id": "druid",
+  "name": "Druid",
+  "armor": "leather",
+  "weapon": {
+    "style": "staff",
+    "delay": 3.0,
+    "damage_type": "blunt"
+  },
+  "pools": [
+    {
+      "resource": "mana",
+      "max": 70,
+      "max_per_level": 5,
+      "starts_full": true,
+      "regen_combat_pct": 0.005,
+      "regen_rest_pct": 0.02
+    }
+  ],
+  "attributes": {
+    "str": 10,
+    "agi": 12,
+    "sta": 14,
+    "int": 10,
+    "wis": 22,
+    "wil": 14
+  },
+  "attribute_growth": {
+    "str": 0.3,
+    "agi": 0.4,
+    "sta": 0.7,
+    "int": 0.3,
+    "wis": 1.1,
+    "wil": 0.5
+  },
+  "hp_base": 55,
+  "hp_per_level": 9,
+  "mana_attr": "wis",
+  "power_attr": "wis",
+  "dodge": 0.05,
+  "gear_weights": {
+    "str": 0,
+    "agi": 0.05,
+    "sta": 0.35,
+    "int": 0,
+    "wis": 0.5,
+    "wil": 0.1
+  },
+  "behaviour": {
+    "preferred_range": 26,
+    "kite": true
+  },
+  "abilities": [
+    {
+      "id": "sun_sear",
+      "name": "Sun-Sear",
+      "level": 1,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 18
+        }
+      ],
+      "cast": 1.6,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 1.6
+          },
+          "type": "fire"
+        },
+        "statuses": [
+          {
+            "id": "sun_seared",
+            "duration": 12,
+            "mods": [
+              {
+                "stat": {
+                  "resist": "fire"
+                },
+                "value": -15
+              },
+              {
+                "stat": {
+                  "resist": "poison"
+                },
+                "value": -15
+              }
+            ],
+            "unresistable": true
+          }
+        ]
+      },
+      "note": "'-12% fire/nature resist' as -15 resist rating."
+    },
+    {
+      "id": "grasping_vines",
+      "name": "Grasping Vines",
+      "level": 3,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 24
+        }
+      ],
+      "cast": 1.2,
+      "cooldown": 8,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "grasping_vines",
+            "duration": 18,
+            "tags": [
+              "root"
+            ],
+            "cc": "root",
+            "break_chance_on_hit": 0.15
+          },
+          {
+            "id": "vine_snare",
+            "duration": 24,
+            "tags": [
+              "snare"
+            ],
+            "mods": [
+              {
+                "stat": "move_speed_pct",
+                "value": -0.45
+              }
+            ]
+          }
+        ]
+      },
+      "note": "Root breaks on direct hits only (15% per hit); the 45% snare runs alongside."
+    },
+    {
+      "id": "sap_regeneration",
+      "name": "Sap Regeneration",
+      "level": 6,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 34
+        }
+      ],
+      "cooldown": 4,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "sap_regeneration",
+            "on": "self",
+            "duration": 20,
+            "tags": [
+              "hot"
+            ],
+            "periodic": {
+              "kind": "heal",
+              "total": {
+                "spell": 2.6
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "stinging_swarm",
+      "name": "Stinging Swarm",
+      "level": 10,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 38
+        }
+      ],
+      "cast": 1.5,
+      "cooldown": 8,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "stinging_swarm",
+            "duration": 20,
+            "tags": [
+              "dot",
+              "poison"
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "spell": 3.2
+              },
+              "type": "nature"
+            }
+          }
+        ],
+        "interrupt": true
+      },
+      "note": "Moved from Lv 18 to Lv 10 (swapped with Ironbark Thorns): the Druid's interrupt by Lv 10."
+    },
+    {
+      "id": "spirit_of_the_wolf",
+      "name": "Spirit of the Wolf",
+      "level": 14,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 40
+        }
+      ],
+      "cast": 2.0,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "spirit_of_the_wolf",
+            "on": "self",
+            "duration": 1800,
+            "tags": [
+              "buff"
+            ],
+            "mods": [
+              {
+                "stat": "move_speed_pct",
+                "value": 0.45
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ironbark_thorns",
+      "name": "Ironbark Thorns",
+      "level": 18,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 32
+        }
+      ],
+      "cooldown": 15,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "ironbark_thorns",
+            "on": "self",
+            "duration": 600,
+            "tags": [
+              "buff"
+            ],
+            "mods": [
+              {
+                "stat": "armor_pct",
+                "value": 0.1
+              }
+            ],
+            "procs": [
+              {
+                "trigger": "on_struck",
+                "effects": {
+                  "damage": {
+                    "amount": {
+                      "spell": 0.25
+                    },
+                    "type": "nature"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "wildshape",
+      "name": "Wildshape: Frost-Bear",
+      "level": 22,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 30
+        }
+      ],
+      "cooldown": 10,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "frost_bear",
+            "on": "self",
+            "toggle": true,
+            "mods": [
+              {
+                "stat": "max_hp_pct",
+                "value": 0.45
+              },
+              {
+                "stat": "armor_pct",
+                "value": 0.45
+              }
+            ],
+            "group": "form"
+          }
+        ]
+      },
+      "note": "Wolf form (+35% speed, stealth) is the other choice."
+    },
+    {
+      "id": "harmony_of_the_wild",
+      "name": "Harmony of the Wild",
+      "level": 26,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 35
+        }
+      ],
+      "cast": 1.5,
+      "cooldown": 10,
+      "spell": true,
+      "effects": {},
+      "sim_unsupported": "pulling tool for packs; a 1v1 fight starts engaged"
+    },
+    {
+      "id": "befriend_wildkin",
+      "name": "Befriend Wildkin",
+      "level": 32,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 55
+        }
+      ],
+      "cast": 2.0,
+      "cooldown": 15,
+      "spell": true,
+      "effects": {},
+      "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither"
+    },
+    {
+      "id": "star_circle_portal",
+      "name": "Star-Circle Portal / Succor",
+      "level": 38,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 120
+        }
+      ],
+      "cast": 4.0,
+      "cooldown": 60,
+      "target": "self",
+      "spell": true,
+      "effects": {},
+      "sim_unsupported": "travel or utility; nothing to simulate in a 1v1 fight"
+    },
+    {
+      "id": "gale_burst",
+      "name": "Gale-Burst & Monsoon",
+      "level": 48,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 75
+        }
+      ],
+      "cast": 2.0,
+      "cooldown": 20,
+      "range": 10,
+      "spell": true,
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 1.6
+          },
+          "type": "cold"
+        },
+        "interrupt": true,
+        "movement": {
+          "knockback": 6
+        },
+        "cleanse": {
+          "tags": [
+            "ash_choke",
+            "poison"
+          ]
+        }
+      }
+    },
+    {
+      "id": "heartwood_awakening",
+      "name": "Heartwood Awakening",
+      "level": 60,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 110
+        }
+      ],
+      "cooldown": 90,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "heartwood_awakening",
+            "on": "self",
+            "duration": 18,
+            "mods": [
+              {
+                "stat": "spell_haste",
+                "value": 0.6
+              }
+            ],
+            "periodic": {
+              "kind": "heal",
+              "total": {
+                "spell": 3.0
+              },
+              "tick": 2
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "rotation": [
+    {
+      "ability": "spirit_of_the_wolf",
+      "when": [
+        {
+          "if": "self_lacks",
+          "tag": "spirit_of_the_wolf"
+        }
+      ]
+    },
+    {
+      "ability": "ironbark_thorns",
+      "when": [
+        {
+          "if": "self_lacks",
+          "tag": "ironbark_thorns"
+        }
+      ]
+    },
+    {
+      "ability": "heartwood_awakening",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.7
+        }
+      ]
+    },
+    {
+      "ability": "sap_regeneration",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.75
+        },
+        {
+          "if": "self_lacks",
+          "tag": "sap_regeneration"
+        }
+      ]
+    },
+    {
+      "ability": "gale_burst",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "distance_below",
+          "m": 6
+        }
+      ]
+    },
+    {
+      "ability": "stinging_swarm",
+      "when": [
+        {
+          "if": "target_casting"
+        }
+      ]
+    },
+    {
+      "ability": "grasping_vines",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "grasping_vines"
+        }
+      ]
+    },
+    {
+      "ability": "stinging_swarm",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "stinging_swarm"
+        }
+      ]
+    },
+    {
+      "ability": "sun_sear"
+    }
+  ]
+}

@@ -1,0 +1,471 @@
+{
+  "id": "necromancer",
+  "name": "Necromancer",
+  "armor": "cloth",
+  "weapon": {
+    "style": "staff",
+    "delay": 3.0,
+    "damage_type": "blunt"
+  },
+  "pools": [
+    {
+      "resource": "mana",
+      "max": 80,
+      "max_per_level": 6,
+      "starts_full": true,
+      "regen_combat_pct": 0.005,
+      "regen_rest_pct": 0.02
+    }
+  ],
+  "attributes": {
+    "str": 8,
+    "agi": 10,
+    "sta": 14,
+    "int": 22,
+    "wis": 10,
+    "wil": 12
+  },
+  "attribute_growth": {
+    "str": 0.2,
+    "agi": 0.3,
+    "sta": 0.7,
+    "int": 1.2,
+    "wis": 0.3,
+    "wil": 0.4
+  },
+  "hp_base": 45,
+  "hp_per_level": 7,
+  "mana_attr": "int",
+  "power_attr": "int",
+  "dodge": 0.03,
+  "gear_weights": {
+    "str": 0,
+    "agi": 0,
+    "sta": 0.35,
+    "int": 0.6,
+    "wis": 0,
+    "wil": 0.05
+  },
+  "behaviour": {
+    "preferred_range": 26,
+    "kite": true
+  },
+  "abilities": [
+    {
+      "id": "vampiric_lifetap",
+      "name": "Vampiric Lifetap",
+      "level": 1,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 20
+        }
+      ],
+      "cast": 1.4,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 1.2
+          },
+          "type": "shadow",
+          "lifesteal": 1.0
+        }
+      }
+    },
+    {
+      "id": "animate_bone_servant",
+      "name": "Animate Bone-Servant",
+      "level": 3,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 65
+        }
+      ],
+      "cast": 3.0,
+      "cooldown": 15,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "summon": "bone_servant"
+      }
+    },
+    {
+      "id": "creeping_rot",
+      "name": "Creeping Rot",
+      "level": 6,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 26
+        }
+      ],
+      "cast": 1.2,
+      "cooldown": 6,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "creeping_rot",
+            "duration": 24,
+            "tags": [
+              "dot",
+              "snare",
+              "disease"
+            ],
+            "mods": [
+              {
+                "stat": "move_speed_pct",
+                "value": -0.55
+              }
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "spell": 3.0
+              },
+              "type": "disease"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "invoke_terror",
+      "name": "Invoke Terror",
+      "level": 10,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 30
+        }
+      ],
+      "cast": 1.2,
+      "cooldown": 10,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "terror_stun",
+            "duration": 2.0,
+            "tags": [
+              "stun"
+            ],
+            "cc": "stun"
+          },
+          {
+            "id": "terrified",
+            "duration": 16,
+            "tags": [
+              "fear"
+            ],
+            "cc": "fear"
+          }
+        ],
+        "interrupt": true
+      },
+      "note": "Fear for 16 s; a fear-immune target gets only the 2 s interrupt stun."
+    },
+    {
+      "id": "blood_boil",
+      "name": "Blood-Boil",
+      "level": 14,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 38
+        }
+      ],
+      "cast": 1.6,
+      "cooldown": 8,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "blood_boil",
+            "duration": 24,
+            "tags": [
+              "dot"
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "spell": 3.2
+              },
+              "type": "fire"
+            }
+          }
+        ]
+      },
+      "note": "+25% with Creeping Rot on the target is not modelled."
+    },
+    {
+      "id": "lich_form",
+      "name": "Lich Form (Dark Pact)",
+      "level": 18,
+      "target": "self",
+      "gcd": false,
+      "effects": {
+        "statuses": [
+          {
+            "id": "lich_form",
+            "on": "self",
+            "toggle": true,
+            "mods": [
+              {
+                "stat": "regen_pct",
+                "value": 0.85
+              },
+              {
+                "stat": "damage_done_pct",
+                "value": 0.15
+              }
+            ],
+            "periodic": {
+              "kind": "resource",
+              "resource": "hp",
+              "per_tick_pct": -0.025,
+              "tick": 3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "feign_death",
+      "name": "Feign Death",
+      "level": 24,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 35
+        }
+      ],
+      "cooldown": 20,
+      "target": "self",
+      "effects": {
+        "threat": {
+          "wipe": true,
+          "wipe_chance": 0.94
+        }
+      }
+    },
+    {
+      "id": "dominate_hollowed",
+      "name": "Dominate Hollowed",
+      "level": 30,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 45
+        }
+      ],
+      "cast": 1.5,
+      "cooldown": 10,
+      "spell": true,
+      "effects": {},
+      "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither"
+    },
+    {
+      "id": "mana_twitch",
+      "name": "Mana Twitch",
+      "level": 36,
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_max": 0.12
+        }
+      ],
+      "cast": 1.2,
+      "cooldown": 8,
+      "spell": true,
+      "effects": {},
+      "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither"
+    },
+    {
+      "id": "summon_remains",
+      "name": "Summon Remains",
+      "level": 42,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 90
+        }
+      ],
+      "cast": 4.0,
+      "cooldown": 60,
+      "target": "self",
+      "spell": true,
+      "effects": {},
+      "sim_unsupported": "travel or utility; nothing to simulate in a 1v1 fight"
+    },
+    {
+      "id": "plague_of_morvath",
+      "name": "Plague of Morvath",
+      "level": 50,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 75
+        }
+      ],
+      "cast": 1.8,
+      "cooldown": 18,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "plague_of_morvath",
+            "duration": 24,
+            "tags": [
+              "dot",
+              "disease"
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "spell": 3.0
+              },
+              "type": "disease"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ossuary_apotheosis",
+      "name": "Ossuary Apotheosis",
+      "level": 60,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 100
+        }
+      ],
+      "cooldown": 90,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "ossuary_apotheosis",
+            "on": "self",
+            "duration": 18,
+            "mods": [
+              {
+                "stat": "damage_done_pct",
+                "value": 0.35
+              }
+            ]
+          }
+        ]
+      },
+      "note": "Wraiths and doubled tick speed modelled as +35% damage."
+    }
+  ],
+  "rotation": [
+    {
+      "ability": "animate_bone_servant",
+      "when": [
+        {
+          "if": "pet_absent"
+        }
+      ]
+    },
+    {
+      "ability": "lich_form",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "self_lacks",
+          "tag": "lich_form"
+        },
+        {
+          "if": "self_resource_pct_below",
+          "resource": "mana",
+          "pct": 0.8
+        }
+      ]
+    },
+    {
+      "ability": "invoke_terror",
+      "when": [
+        {
+          "if": "any",
+          "of": [
+            {
+              "if": "target_casting"
+            },
+            {
+              "if": "all",
+              "of": [
+                {
+                  "if": "has_aggro"
+                },
+                {
+                  "if": "distance_below",
+                  "m": 5
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ability": "creeping_rot",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "creeping_rot"
+        }
+      ]
+    },
+    {
+      "ability": "blood_boil",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "blood_boil"
+        }
+      ]
+    },
+    {
+      "ability": "plague_of_morvath",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "plague_of_morvath"
+        }
+      ]
+    },
+    {
+      "ability": "ossuary_apotheosis",
+      "when": [
+        {
+          "if": "in_combat"
+        }
+      ]
+    },
+    {
+      "ability": "vampiric_lifetap",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.8
+        }
+      ]
+    },
+    {
+      "ability": "vampiric_lifetap"
+    }
+  ]
+}

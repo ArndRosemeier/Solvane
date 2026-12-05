@@ -49,6 +49,8 @@ Typing `/consider` (or inspecting a target) evaluates `Δ = MobLevel - PlayerLev
 | **Orange** | `+3` to `+4` | `68%` – `74%` | `1.38×` – `1.54×` | `0.70×` – `0.78×` | `160%` | Dangerous solo; winnable only via kiting/debuffs | High-stakes 4p stretch content |
 | **Red** | `≥ +5` | `≤ 55%` *(heavy resists)* | `≥ 1.75×` | `≤ 0.58×` | `175%` *(cap)* | Lethal solo; flee or return later | Likely wipe without flawless CC |
 
+> **Canonical numbers (systems pass 1, 0.007):** the engineer formulas below are the source of truth; the table above rounds them. `data/combat.json` (`level_delta`) holds every row from Δ −8 to +8, generated from the formulas (hit chance from this table). Where the table and the formulas differ (e.g. Orange player damage), the formulas win.
+
 ### Canonical Level-Delta Curves (Engineer Formulas)
 
 Define **Effective Advantage** `A = (PlayerLevel - MobLevel) + GearOverpowerBonus`, where `GearOverpowerBonus ∈ [0.0, 6.0]` activates progressively once `PlayerLevel ≥ 50` and scales linearly with average equipped `iLvl` above the player's level (`(AvgEquippedILvl - PlayerLevel) * 0.85`, plus up to `+1.5` from full consumable/resist attunement):
@@ -126,6 +128,8 @@ Classic *EverQuest* combat shines when **preparation and positioning beat franti
 
 Every class is built around a **crisp, high-impact 10–12 ability kit** unlocked progressively from Level 1 to Level 60 (upgrading cleanly via **Rank Scaling** rather than cluttering bars with 80 obsolete spell clones). Every class delivers a **fun, self-sufficient solo loop** AND unmistakable **2–4 player synergy**.
 
+> **Kit level changes (systems pass 1, 0.007):** so the §1.4 promise holds (an interrupt, stun, silence or knockback by Lv 10 for every class), these abilities moved: Shadowknight *Voice of Terror* 22→8 (*Disease Cloud* 8→22), Druid *Stinging Swarm* 18→10 (*Ironbark Thorns* 10→18), Shaman *Thunder-Totem Slam* 44→10, Ranger *Throat-Shot* 16→10, Bard *Vexing Chord* 12→10, Wizard *Arcane Counterspell* 14→10 (*Sunstrike* 10→14), Magician *Gale-Snap* 18→10. Enchanter *Summon Mirror-Thrall* 12→5 (no other way to survive a 1v1 fight before it). Each kit's numbers (coefficients, costs, rotations) live in `data/classes/<class>.json`; see `systems/COMBAT.md`.
+
 ### Master 14-Class Overview Matrix
 
 | # | Class | Magic Tradition | Resource | Armor Weight | Solo Loop Archetype | 2–4 Player Force Multiplier |
@@ -151,7 +155,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 
 * **Identity & Tradition:** Pure Martial Discipline · Frontline Anchor · **Primary Stats:** `STA`, `STR`, `AGI`
 * **Resource & Proficiencies:** **Endurance** (`100` pool, fast regen + rage-on-hit/parry). **Armor:** Plate (all weights). **Weapons:** All 1H/2H Blades, Axes, Hammers, Polearms, Shields, Thrown/Bows (pulling).
-* **Solo Combat Loop:** Warriors never stand passively trading auto-attacks. Open with a **Throwing Axe / Bull Rush** pull, trigger **Shield Bash** or **Cleave** to build *Battle Momentum*, weave **Vanguard Riposte** after parrying enemy swings for guaranteed crits, and cash out **Blood-Tempered Second Wind** (or execute with **Crippling Blow** below 35% mob HP) to reset health between pulls with near-zero campfire downtime.
+* **Solo Combat Loop:** Warriors never stand passively trading auto-attacks. Open with a **Provoke** pull (**Bull Rush** from Lv 26), trigger **Shield Bash** or **Cleave** to build *Battle Momentum*, weave **Vanguard Riposte** after parrying enemy swings for guaranteed crits, and cash out **Second Wind** (or execute with **Crippling Blow** below 35% mob HP) to reset health between pulls with near-zero campfire downtime.
 * **Small-Group (2–4 Player) Synergy:** Effortlessly holds multi-mob dungeon rooms via **War-Cry Provoke** + **Sundering Cleave**, shrugs off boss enrages with **Stonewall Discipline**, and gives duo/trio healers massive breathing room to contribute DPS.
 
 ### Signature Ability Kit (Lv 1 → 60)
@@ -182,7 +186,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 
 * **Identity & Tradition:** **Divine Grace** (*Solarius, Aurelia, Vaelor*) · Oath-Bound Plate Knight · **Primary Stats:** `STA`, `STR`, `WIS`, `WIL`
 * **Resource & Proficiencies:** **Mana** + **Zeal** (passive 3-pip radiant charge built by weapon strikes, spent to cast instant zero-mana Smites or Heals). **Armor:** Plate. **Weapons:** 1H/2H Swords, Maces, Hammers, Shields.
-* **Solo Combat Loop:** Open with **Blinding Flash** (snap-stun + interrupt), weave **Sun-Lance Smite** to build Zeal pips, trigger **Consecrated Ground** for steady AoE burn + self-healing, and spend Zeal on instant **Hearth-Light Mend** without ever stopping melee swings. Against *Duskhollow Keep* or *Abbey of Saint Veyn* undead, **Slay Undead** crits shred rooms solo.
+* **Solo Combat Loop:** Open with **Flash of Dawn** (snap-stun + interrupt), weave **Sun-Lance Smite** to build Zeal pips, trigger **Consecrated Ground** for steady AoE burn + self-healing, and spend Zeal on instant **Hearth-Light Mend** without ever stopping melee swings. Against *Duskhollow Keep* or *Abbey of Saint Veyn* undead, **Slay Undead** crits shred rooms solo.
 * **Small-Group (2–4 Player) Synergy:** Beloved duo/trio anchor—locks dangerous casters via chain stuns, saves wiped pulls with zero-mana **Lay on Hands**, clears Dragon Fear via **Aura of Courage**, and brings full **Battle Resurrection**.
 
 ### Signature Ability Kit (Lv 1 → 60)
@@ -222,10 +226,10 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 | :---: | :--- | :--- | :--- |
 | 1 | **Siphon Strike** | `18 Mana` · Instant · `4s` | Shadow-imbued melee strike (`135%` dmg) healing the SK for `75%` of shadow damage dealt and building `+1 Dread`. |
 | 4 | **Clinging Darkness** | `24 Mana` · `1.0s` · `6s` | `24 m` shadow hex dealing DoT damage over `18s` and **Snaring** movement speed by `50%` (prevents dungeon runners). |
-| 8 | **Disease Cloud** | `20 Mana` · Instant · `6s` | High-threat AoE cone (`8 m`) afflicting up to 4 foes with lingering Blight DoT and `-10%` physical damage dealt. |
+| 8 | **Voice of Terror** | `28 Mana` · Instant · `8s` | Instant high-magnitude Threat lock (`24 m`) + spell interrupt; forces target onto the SK immediately. |
 | 12 | **Harm Touch** | `0 Mana` · Instant · `5m` | Iconic devastating shadow burst (`480%` Spell Power, unresistable core portion) that heals the SK for `35%` of damage dealt. |
 | 16 | **Raise Bone-Vanguard** | `65 Mana` · `3.0s` · `30s` | Summons a durable racial skeletal squire (`ivory`→`crypt`→`gilded` with level) providing steady flanking DPS and off-taunt. |
-| 22 | **Voice of Terror** | `28 Mana` · Instant · `8s` | Instant high-magnitude Threat lock (`24 m`) + spell interrupt; forces target onto the SK immediately. |
+| 22 | **Disease Cloud** | `20 Mana` · Instant · `6s` | High-threat AoE cone (`8 m`) afflicting up to 4 foes with lingering Blight DoT and `-10%` physical damage dealt. |
 | 28 | **Feign Death** | `35 Mana` · Instant · `25s` | Collapses in a deathlike shadow trance (`92%` base success), wiping mob aggro to split dungeon packs or survive bad pulls. |
 | 34 | **Vampiric Embrace** | `3 Dread` · Instant · `20s` | For `12s`, all melee attacks and DoT ticks heal the SK (and nearby party at `30%` efficiency) via shadow lifetap. |
 | 40 | **Dread Shroud** | `55 Mana` · Instant · `60s` | Wraps SK in light-absorbing shadow armor (`40%` damage reduction for `10s`) that reflects shadow damage to melee attackers. |
@@ -244,7 +248,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 
 * **Identity & Tradition:** **Divine Grace** (*Solarius, Aurelia, Vaelor, Nyssara/Morvath for Umbral Veil-Priests*) · Premier Healer & Radiant Battlemage · **Primary Stats:** `WIS`, `STA`, `WIL`
 * **Resource & Proficiencies:** **Mana**. **Armor:** Plate (classic heavily armored battle-cleric!). **Weapons:** 1H/2H Maces, Hammers, Staves, Shields, Censers.
-* **Solo Combat Loop:** Never helpless! Clerics wear **full Plate** and fight via the **Dawn-Mark Smite Loop**: apply **Mark of Judgment** (causes every spell or mace hit to restore Mana and deal bonus holy damage), interrupt with **Sound of Force** stun, maintain **Aegis Ward** (absorb bubble that reflects radiant damage), and blast with **Solar Bolt** or **Banish Undead**—making Clerics shockingly resilient soloists who laugh off hits that flatten cloth casters.
+* **Solo Combat Loop:** Never helpless! Clerics wear **full Plate** and fight via the **Dawn-Mark Smite Loop**: apply **Mark of Judgment** (causes every spell or mace hit to restore Mana and deal bonus holy damage), interrupt with **Sound of Force** stun, maintain **Aegis Ward** (absorb bubble that reflects radiant damage), and blast with **Solar Bolt** (+35% against undead)—making Clerics shockingly resilient soloists who laugh off hits that flatten cloth casters.
 * **Small-Group (2–4 Player) Synergy:** Solvane's gold-standard healer—layers huge **Aegolism** HP/AC buffs, handles lethal boss spikes effortlessly with **Complete Heal** & **Divine Ward**, pacifies rooms with **Lull**, and recovers **96% Ashen XP Debt** via **Reviviscence**.
 
 ### Signature Ability Kit (Lv 1 → 60)
@@ -275,7 +279,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 
 * **Identity & Tradition:** **Primal Sap / The Wild Weave** (*Sylvara, Mirelle, Korrath*) · Wild Healer, Shape-Shifter & Star-Circle Porter · **Primary Stats:** `WIS`, `STA`, `WIL`
 * **Resource & Proficiencies:** **Mana**. **Armor:** Leather (reinforced living-bark/hide). **Weapons:** Scimitars, Clubs, Staves, Daggers, Totem Focuses.
-* **Solo Combat Loop:** Solvane's ultimate wilderness chameleon! Solo via **Root-Rot** (**Grasping Vines** + **Stinging Swarm** + **Sun-Sear**), **Thorns-Bear Brawling** (shift into **Kraghold Frost-Bear** cloaked in **Ironbark Thorns** + **Sap Regeneration** so mobs impale themselves on your hide), or outdoor **Animal Charm** turning wild wolves and bears into fierce companions.
+* **Solo Combat Loop:** Solvane's ultimate wilderness chameleon! Solo via **Root-Rot** (**Grasping Vines** + **Stinging Swarm** + **Sun-Sear**), **Thorns-Bear Brawling** (shift into **Kraghold Frost-Bear** cloaked in **Ironbark Thorns** + **Sap Regeneration** so mobs impale themselves on your hide), or outdoor **Befriend Wildkin** turning wild wolves and bears into fierce companions.
 * **Small-Group (2–4 Player) Synergy:** Brings the world's most beloved travel toolkit (**Spirit of the Wolf**, **Star-Circle Portals**, emergency **Succor Evac**), blankets tanks in high-DPS **Thorns** + **Regen**, cures Blight/Poison, and pulls outdoor camps cleanly with **Harmony**.
 
 ### Signature Ability Kit (Lv 1 → 60)
@@ -285,9 +289,9 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 | 1 | **Sun-Sear** | `18 Mana` · `1.6s` · `0s` | Focused beam of primal sunlight dealing Fire/Nature damage and reducing target Fire/Nature Resist by `12%` for `12s`. |
 | 3 | **Grasping Vines** | `24 Mana` · `1.2s` · `8s` | **Roots** enemy in living briars for `18s` (breaks chance on direct hits; DoTs do NOT break Root!) and applies `45%` **Snare** afterward. |
 | 6 | **Sap Regeneration** | `34 Mana` · Instant · `4s` | Layers a rich `20s` Heal-over-Time on self or ally (stacks up to 2× with Mastery) and ticks extra healing during Star-Ash Squalls. |
-| 10 | **Ironbark Thorns** | `32 Mana` · Instant · `15s` | Coats self or ally in razor bark (`10m` buff): reflects strong physical/nature damage to every melee attacker and adds `+10%` AC. |
+| 10 | **Stinging Swarm** | `38 Mana` · `1.5s` · `8s` | Summons biting canopy hornets dealing heavy Poison/Nature DoT over `20s` and interrupting enemy casts once on initial impact. |
 | 14 | **Spirit of the Wolf (SoW)** | `40 Mana` · `2.0s` · `30m` *(Buff)* | Iconic `+45%` overland movement speed blessing (castable on party; fades slowly inside combat unless specced). |
-| 18 | **Stinging Swarm** | `38 Mana` · `1.5s` · `8s` | Summons biting canopy hornets dealing heavy Poison/Nature DoT over `20s` and interrupting enemy casts once on initial impact. |
+| 18 | **Ironbark Thorns** | `32 Mana` · Instant · `15s` | Coats self or ally in razor bark (`10m` buff): reflects strong physical/nature damage to every melee attacker and adds `+10%` AC. |
 | 22 | **Wildshape: Frost-Bear / Wolf** | `30 Mana` · Instant · `10s` | Toggles beast form: **Frost-Bear** (`+45%` Armor/HP, melee swipe + interrupt roar) or **Timber Wolf** (`+35%` speed, stealthy scout). |
 | 26 | **Harmony of the Wild** | `35 Mana` · `1.5s` · `10s` | Outdoor AoE Pacify (`10 m` radius): prevents nearby wild beasts and camp guards from assisting when pulling a single target. |
 | 32 | **Befriend Wildkin** | `55 Mana` · `2.0s` · `15s` | **Charms** an animal or botanical creature (up to `PlayerLv + 1`) for `60s` to fight beside the Druid (shows clear duration halo). |
@@ -306,8 +310,8 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 
 * **Identity & Tradition:** **Primal Sap / Ancestral Spirits** (*Korrath, Sylvara, Malakor*) · Premier Debuffer, Stat Buffer & Alchemist · **Primary Stats:** `WIS`, `STA`, `WIL`
 * **Resource & Proficiencies:** **Mana** + **HP Conversion (*Cannibalize*)**. **Armor:** Chain/Scale. **Weapons:** Spears, Clubs, Maces, Totems, Shields.
-* **Solo Combat Loop:** Arguably Solvane's deadliest attrition soloist! Send your **Ancestral Spirit Wolf** in, open with **Malo** (strips resists) + **Turgur's Slow** (cuts enemy attack speed in half—turning terrifying yellow/orange bosses into sluggish punching bags!), layer **Venom-Curse**, keep **Ancestral Mend** ticking, and cycle **Cannibalize** to convert excess regenerated HP straight into endless Mana.
-* **Small-Group (2–4 Player) Synergy:** Single-handedly multiplies a duo or 4-player group's power—**Turgur's Slow** slashes tank damage taken by `40–55%`, **Malo** ensures Wizard/Enchanter spells never resist, and **Primal Stat + Haste Totems** supercharge every melee ally.
+* **Solo Combat Loop:** Arguably Solvane's deadliest attrition soloist! Send your **Ancestral Spirit Wolf** in, open with **Malo** (strips resists) + **Turgur's Lethargy** (cuts enemy attack speed in half—turning terrifying yellow/orange bosses into sluggish punching bags!), layer **Venom-Curse**, keep **Ancestral Mend** ticking, and cycle **Cannibalize** to convert excess regenerated HP straight into endless Mana.
+* **Small-Group (2–4 Player) Synergy:** Single-handedly multiplies a duo or 4-player group's power—**Turgur's Lethargy** slashes tank damage taken by `40–55%`, **Malo** ensures Wizard/Enchanter spells never resist, and **Primal Stat + Haste Totems** supercharge every melee ally.
 
 ### Signature Ability Kit (Lv 1 → 60)
 
@@ -316,13 +320,13 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 | 1 | **Frost-Bite Lance** | `18 Mana` · `1.5s` · `0s` | Cold/Spirit projectile that chills target (`-20%` movement speed for `6s`) and marks them for Spirit Wolf leap damage. |
 | 4 | **Turgur's Lethargy (Slow)** | `36 Mana` · `1.8s` · `8s` | Signature Shaman debuff: slows enemy melee & cast speed by **`35% → 55%`** (scales by level/Mastery) for `30s`. |
 | 8 | **Ancestral Mend** | `34 Mana` · `1.5s` · `4s` | Instant initial burst heal followed by a sturdy `15s` ancestral HoT; synergizes directly with *Cannibalize*. |
+| 10 | **Thunder-Totem Slam** | `45 Mana` · Instant · `16s` | Drops a spirit totem (`12 m`) pulsing a `2.0s` interrupt stagger + Cold/Lightning damage and restoring `6%` HP to allies nearby. |
 | 12 | **Venom of the Mire** | `32 Mana` · `1.2s` · `6s` | High-efficiency Poison/Disease DoT (`24s`) that also reduces enemy healing received by `35%`. |
 | 16 | **Call Spirit Wolf** | `60 Mana` · `3.0s` · `30s` | Summons a luminous ancestral wolf companion (`100%` persistent) that applies bleed, off-tanks adds, and intercepts casters. |
 | 20 | **Cannibalize** | `10% Max HP` · `1.0s` · `8s` | Converts Shaman health directly into `14%` Max Mana—creating an exhilarating, perpetual mana engine when paired with HoTs. |
 | 26 | **Malo (Hex of Ruin)** | `40 Mana` · `1.5s` · `10s` | Unresistable-base ancestral curse stripping `-45` Fire, Cold, Poison, Disease, and Arcane Resist from target for `45s`. |
 | 32 | **Primal Focus & Haste** | `75 Mana` · `2.0s` · `30m` *(Buff)* | Party blessing boosting `STR`, `STA`, `AGI` by `+15%` and granting `+25%` Melee Haste (+ optional **Shrink** toggle for Giantkin in tunnels!). |
 | 38 | **Purge Blight & Venom** | `32 Mana` · Instant · `6s` | AoE `10 m` spiritual pulse removing Disease, Poison, and *Ash-Choke* from all party members and Spirit Wolf. |
-| 44 | **Thunder-Totem Slam** | `45 Mana` · Instant · `16s` | Drops a spirit totem (`12 m`) pulsing a `2.0s` interrupt stagger + Cold/Lightning damage and restoring `6%` HP to allies nearby. |
 | 52 | **Torpor of the Ancestors** | `95 Mana` · `1.8s` · `24s` | Massive high-efficiency HoT restoring `75%` Max HP over `12s` (briefly slows target movement by `20%`—classic EQ risk/reward!). |
 | 60 | **Wrath of the Storm-Tusk** | `110 Mana` · Instant · `90s` | Unleashes a `15s` ancestral tempest: upgrades Spirit Wolf into a giant *Storm-Bear Avatar*, spreads *Slow* & *Venom* in `10 m`, and removes HP cost on *Cannibalize*. |
 
@@ -347,8 +351,8 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 | 1 | **Flame-Fletched Shot** | `15 Mana` · `1.0s` (moveable) · `4s` | Fires a primal fire-imbued arrow (`32 m`) dealing `165%` bow damage and generating `+15 Focus`; applies brief burn DoT. |
 | 4 | **Briar-Snare** | `20 Mana` · Instant · `6s` | Shoots a thorny vine-arrow (`28 m`) slashing enemy movement speed by `55%` for `24s` (core solo kite & runner prevention). |
 | 8 | **Predator's Flurry** | `30 Focus` · Instant · `6s` | Rapid twin-blade strike (`210%` melee dmg) that restores `8%` Max HP if the target is Snared or bleeding. |
+| 10 | **Throat-Shot / Kick** | `15 Focus` · Instant · `10s` | Works at `28 m` (bow) OR melee: interrupts enemy spellcasting and silences target for `2.5s`. |
 | 12 | **Master Tracking & Camouflage** | `15 Mana` · Instant · `10s` | **Track:** Directional compass radar revealing mobs/bosses/stealthers (`200 m`). **Camo:** Outdoor invisibility for scouting & ambush. |
-| 16 | **Throat-Shot / Kick** | `15 Focus` · Instant · `10s` | Works at `28 m` (bow) OR melee: interrupts enemy spellcasting and silences target for `2.5s`. |
 | 20 | **Harmony of the Glade** | `30 Mana` · `1.5s` · `10s` | Outdoor AoE pacify (`10 m`) preventing nearby pack-mates from assisting on pull. |
 | 24 | **Wind-Vault** | `20 Focus` · Instant · `16s` | Acrobatic `14 m` backward leap that breaks Roots/Snares on the Ranger and drops a `3s` Frost-Briar trap at departure point. |
 | 30 | **Wild-Mend & Call of Flame** | `45 Mana` · `1.5s` · `12s` | Restores `28%` Max HP over `8s` and imbues Ranger's arrows & blades with Fire damage procs for `5m`. |
@@ -368,7 +372,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 
 * **Identity & Tradition:** **Pure Martial / Subterfuge & Venoms** (*Nyssara, Mirelle, Cinderwick & Valenport Guilds*) · Premier Burst DPS, Trap/Lock Master & Evasive Duelist · **Primary Stats:** `AGI`, `STR`, `STA`
 * **Resource & Proficiencies:** **Endurance** (`100` pool) + **Edge** (up to `5` combo points built by quick strikes & dodges, spent on lethal finishers). **Armor:** Leather. **Weapons:** Daggers, Stilettos, Short Swords, Throwing Knives, Light Crossbows.
-* **Solo Combat Loop:** Classic EQ Rogues couldn't Backstab solo—**Solvane fixes this brilliantly without losing Rogue identity!** Open from **Hide + Sneak** with a massive **Backstab**, apply **Leeching & Crippling Venoms**, then use **Gouge / Blind-Dust** or **Shadow-Step Pivot** (instant teleport directly behind a stunned or staggered target!) to land genuine **solo Backstabs** mid-fight while **Evasive Riposte** dodges heavy swings and **Crimson Tonic** / **Leeching Venom** keeps HP high.
+* **Solo Combat Loop:** Classic EQ Rogues couldn't Backstab solo—**Solvane fixes this brilliantly without losing Rogue identity!** Open from **Hide + Sneak** with a massive **Backstab**, apply **Leeching & Crippling Venoms**, then use **Gouge** or **Shadow-Step Pivot** (instant teleport directly behind a stunned or staggered target!) to land genuine **solo Backstabs** mid-fight while **Evade & Feint** dodges heavy swings and **Crimson Flask** / **Leeching Venom** keeps HP high.
 * **Small-Group (2–4 Player) Synergy:** Highest sustained melee DPS behind any tank (using **Evade** to stay zero-threat), mandatory stealth scout, unlocks secret vaults & disarms lethal clockwork traps in *Cinderwick Under-Vaults*, and drags corpses safely out of wiped rooms.
 
 ### Signature Ability Kit (Lv 1 → 60)
@@ -430,7 +434,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 
 * **Identity & Tradition:** **Harmonic Resonance (Draws echoes of all 4 Traditions)** · Song-Weaver, Kiter & Ultimate Force Multiplier · **Primary Stats:** `WIL`, `AGI`, `STA`
 * **Resource & Proficiencies:** **Cadence** (zero-mana continuous song engine!). Can weave **3 active songs simultaneously** via smooth modern **Auto-Twist** (cycle 3 selected melodies every `3s` while moving, attacking, and firing instant **Crescendos**—preserving EQ's musical joy without giving players carpal tunnel!). **Armor:** Chain (or light Plate at Lv 25+). **Weapons:** Rapiers, Short Swords, Spears, + **Instrument Focus Slot** (Lute, Drum, Brass Horn, Wind-Flute).
-* **Solo Combat Loop:** Unbelievably fun and mobile! Toggle a 3-song twist of **Aria of Regeneration + Chant of Flame + Selo's Accelerando** (move faster than any monster while casting!), duel head-on with **Resonant Thrust** + **Vexing Chord** stuns, OR **Charm-Kite** outdoor camps by charming one mob to brawl another while your chords heal you and melt both.
+* **Solo Combat Loop:** Unbelievably fun and mobile! Toggle a 3-song twist of **Hymn of Restoration + Chant of Flame + Selo's Accelerando** (move faster than any monster while casting!), duel head-on with **Resonant Thrust** + **Vexing Chord** stuns, OR **Charm-Kite** outdoor camps by charming one mob to brawl another while your chords heal you and melt both.
 * **Small-Group (2–4 Player) Synergy:** Solvane's single strongest force multiplier—**zero downtime** via **Cassindra's Mana Chorus**, fastest overland travel via **Selo's Accelerando**, emergency **AoE Mez (Lullaby)**, huge **Elemental Resist Chants** for *Frost-Thane* and *Vaelryx*, and **Melee/Spell Haste**.
 
 ### Signature Ability Kit (Lv 1 → 60)
@@ -441,7 +445,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 | 2 | **Hymn of Restoration** *(Song)* | `Cadence` · Pulse `3s` | Steady party Health Regeneration song (`2×` stronger out of combat / at Campfires; core solo sustain). |
 | 5 | **Selo's Accelerando** *(Song)* | `Cadence` · Pulse `3s` | Iconic **`+55%` movement speed** melody (fastest foot speed in Solvane!) + snare suppression for the entire party. |
 | 8 | **Resonant Thrust** *(Crescendo)* | `0 Res` · Instant · `6s` | Melee or `16 m` sonic lance dealing `160%` damage; scales `+20%` for each currently woven song (up to `+60%`). |
-| 12 | **Vexing Chord** *(Crescendo)* | `0 Res` · Instant · `10s` | Sharp dissonant burst (`18 m`) interrupting spellcasting and stunning target for `2.0s` (+ removes 1 enemy buff). |
+| 10 | **Vexing Chord** *(Crescendo)* | `0 Res` · Instant · `10s` | Sharp dissonant burst (`18 m`) interrupting spellcasting and stunning target for `2.0s` (+ removes 1 enemy buff). |
 | 16 | **Anthem of Alacrity** *(Song)* | `Cadence` · Pulse `3s` | Grants party `+22%` Melee & Spell Haste and `+10%` Attack/Spell Power (boosted by Brass/String instrument). |
 | 20 | **Cassindra's Mana Chorus** *(Song)* | `Cadence` · Pulse `3s` | Continuously pulses Mana & Endurance regeneration to all allies within `20 m` (eliminates group downtime). |
 | 24 | **Kelin's Lullaby (AoE Mez)** *(Song)* | `Cadence` · Pulse `3s` | Mesmerizes up to 3 nearby enemies (`10 m`) for `12s` (breaks on damage; clear golden musical-note halo tells allies to hold AoE). |
@@ -471,8 +475,8 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 | 1 | **Spark-Lance** | `18 Mana` · `1.3s` · `0s` | Crisp silver-cobalt arcane bolt (`34 m`); generates `+1 Ley-Charge` and has high base Crit Chance. |
 | 3 | **Glacial Shackles** | `24 Mana` · `1.0s` · `8s` | **Roots** target in frost for `18s` and applies `50%` **Snare** for `20s` when Root breaks (core solo control). |
 | 6 | **Rune of the Spire** | `35 Mana` · Instant · `16s` | Surrounds Wizard in a crisp geometric ley-barrier absorbing `26%` Max HP damage for `20s` (prevents cast pushback while active!). |
-| 10 | **Sunstrike** | `48 Mana` · `2.2s` · `8s` | Heavy Fire nuke (`34 m`). Consuming `3 Ley-Charges` makes it **guaranteed Crit** and refunds `25%` Mana! |
-| 14 | **Arcane Counterspell** | `22 Mana` · Instant · `12s` | Instant `30 m` ley-snap interrupting enemy spellcasting and locking that spell school for `3s`. |
+| 10 | **Arcane Counterspell** | `22 Mana` · Instant · `12s` | Instant `30 m` ley-snap interrupting enemy spellcasting and locking that spell school for `3s`. |
+| 14 | **Sunstrike** | `48 Mana` · `2.2s` · `8s` | Heavy Fire nuke (`34 m`). Consuming `3 Ley-Charges` makes it **guaranteed Crit** and refunds `25%` Mana! |
 | 18 | **Phase-Blink** | `25 Mana` · Instant · `18s` | Teleports Wizard `14 m` in movement direction, breaking Roots/Snares and leaving a `2s` freezing decoy behind. |
 | 24 | **Harvest of the Ley** | `0 Mana` · `2.0s` · `45s` | Draws directly from Solvane's ley-meridians to restore **`28%` Max Mana** instantly (drastically cuts solo/group downtime). |
 | 28 | **Concussion** | `20 Mana` · `0.8s` · `6s` | Low-damage arcane jolt that strips `35%` of Wizard's accumulated Threat from target (mandatory before big boss nukes!). |
@@ -503,8 +507,8 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 | 2 | **Elemental Bolt** | `18 Mana` · `1.6s` · `0s` | Fires an elemental shard matching active pet's Veil (Earth=Physical/Crush, Fire=Fire, Air=Gale/Lightning, Water=Cold). |
 | 5 | **Mend Elemental** | `28 Mana` · `1.4s` · `4s` | Restores `35%` of pet's Max HP and cleanses 1 Poison/Disease/Mez from the elemental (zero threat on Magician!). |
 | 9 | **Cinder-Mantle (Damage Shield)** | `34 Mana` · Instant · `12s` | Envelops pet, self, or ally in blackbody embers (`10m`): sears melee attackers for strong Fire reflection damage. |
+| 10 | **Gale-Snap (Interrupt)** | `24 Mana` · Instant · `12s` | Commands a sudden barometric pressure-ring (`28 m`) knocking target back slightly and interrupting spellcasting. |
 | 14 | **Conjure Armaments & Provisions** | `45 Mana` · `2.5s` · `30s` | Summons temporary session-bound **Magic/Silver weapons** (for pet or allies vs. Wraiths!), **Quivers of Endless Arrows**, and **Modulation Rods** (consumable crystal converting `10%` HP into `18%` Mana for any party member). |
-| 18 | **Gale-Snap (Interrupt)** | `24 Mana` · Instant · `12s` | Commands a sudden barometric pressure-ring (`28 m`) knocking target back slightly and interrupting spellcasting. |
 | 24 | **Malaise** | `36 Mana` · `1.5s` · `10s` | Weakens enemy against the Four Veils (`-40` Fire, Cold, Arcane, Poison Resist for `45s`, unresistable-base). |
 | 30 | **Burnout (Pet Overdrive)** | `45 Mana` · `1.5s` · `30s` | Empowers active Elemental for `20s`: `+45%` Haste, `+25%` Armor/Damage, and taunts/stuns trigger `2×` faster. |
 | 36 | **Rain of Molten Stone** | `62 Mana` · `2.0s` · `14s` | Drops 3 waves of Veil-of-Stone/Flame meteors (`8 m`) dealing heavy AoE damage without hitting Mezzed targets. |
@@ -532,9 +536,9 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 | :---: | :--- | :--- | :--- |
 | 1 | **Mind-Fracture** | `18 Mana` · `1.5s` · `0s` | Psychic lance dealing Arcane damage + lingering `12s` mental DoT; deals `+35%` bonus damage to targets affected by *Tashania* or *Stun*. |
 | 3 | **Mesmerize (Mez)** | `28 Mana` · `1.4s` · `0s` | Iconic CC: locks enemy harmlessly in crystalline trance for `30s` (breaks on *any* damage; clear spiral rune halo warns allies). |
+| 5 | **Summon Mirror-Thrall** | `55 Mana` · `2.5s` · `20s` | Conjures a persistent animated crystalline duelist (`80%` pet tank/DPS power) for reliable soloing against Charm-immune constructs & bosses. |
 | 6 | **Mirror-Skin Rune** | `36 Mana` · Instant · `16s` | Coats Enchanter or ally in refractive mirror-glass absorbing `30%` Max HP damage for `25s` (crucial buffer for Charm breaks!). |
 | 9 | **Color Flux (AoE Stun)** | `34 Mana` · `0.6s` · `12s` | Blinding `8 m` prismatic flash interrupting all nearby casts and stunning up to 4 foes for `3.0s` (instant Charm-break safety net!). |
-| 12 | **Summon Mirror-Thrall** | `55 Mana` · `2.5s` · `20s` | Conjures a persistent animated crystalline duelist (`80%` pet tank/DPS power) for reliable soloing against Charm-immune constructs & bosses. |
 | 16 | **Tashania** | `26 Mana` · `1.0s` · `6s` | Unresistable-base mind-hex slashing target's Magic/Arcane & Shadow Resist by **`-50`** (`60s`)—makes *Mez* and *Charm* rock-solid! |
 | 20 | **Clarity (Breeze of the Loom)** | `65 Mana` · `2.0s` · `30m` *(Buff)* | Solvane's most coveted buff: boosts target/party Mana Regeneration by **`+45%`** (`+15%` Endurance/Focus regen for martials too!). |
 | 24 | **Alacrity (Haste)** | `60 Mana` · `1.8s` · `20m` *(Buff)* | Premier Haste blessing granting **`+35% → +45%`** Melee & Pet Attack Speed (scales by level/Mastery). |

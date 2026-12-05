@@ -1,0 +1,529 @@
+{
+  "id": "rogue",
+  "name": "Rogue",
+  "armor": "leather",
+  "weapon": {
+    "style": "dual_wield",
+    "delay": 1.8,
+    "damage_type": "pierce"
+  },
+  "pools": [
+    {
+      "resource": "endurance",
+      "max": 100,
+      "starts_full": true,
+      "regen_combat": 8,
+      "regen_rest": 20
+    },
+    {
+      "resource": "edge",
+      "max": 5,
+      "decay_rest": 0.2
+    }
+  ],
+  "attributes": {
+    "str": 16,
+    "agi": 22,
+    "sta": 16,
+    "int": 8,
+    "wis": 8,
+    "wil": 10
+  },
+  "attribute_growth": {
+    "str": 0.7,
+    "agi": 1.1,
+    "sta": 0.8,
+    "int": 0.2,
+    "wis": 0.2,
+    "wil": 0.3
+  },
+  "hp_base": 70,
+  "hp_per_level": 12,
+  "dodge": 0.09,
+  "parry": 0.08,
+  "gear_weights": {
+    "str": 0.2,
+    "agi": 0.5,
+    "sta": 0.3,
+    "int": 0,
+    "wis": 0,
+    "wil": 0
+  },
+  "behaviour": {
+    "preferred_range": 2.5
+  },
+  "abilities": [
+    {
+      "id": "quick_stab",
+      "name": "Quick-Stab",
+      "level": 1,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 15
+        }
+      ],
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 1.2
+          },
+          "type": "pierce"
+        },
+        "resources": [
+          {
+            "resource": "edge",
+            "on": "self",
+            "amount": 1
+          }
+        ],
+        "end_statuses": [
+          "stealth"
+        ]
+      },
+      "note": "+2 Edge on a crit is not modelled."
+    },
+    {
+      "id": "backstab",
+      "name": "Backstab",
+      "level": 3,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 25
+        }
+      ],
+      "cooldown": 6,
+      "requires": [
+        {
+          "if": "any",
+          "of": [
+            {
+              "if": "target_looks_away"
+            },
+            {
+              "if": "self_has",
+              "tag": "stealth"
+            },
+            {
+              "if": "self_has",
+              "tag": "pivot_window"
+            },
+            {
+              "if": "target_has",
+              "tag": "gouged"
+            }
+          ]
+        }
+      ],
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 3.1
+          },
+          "type": "pierce",
+          "crit_chance": 0.25
+        },
+        "resources": [
+          {
+            "resource": "edge",
+            "on": "self",
+            "amount": 1
+          }
+        ],
+        "end_statuses": [
+          "stealth",
+          "pivot_window"
+        ]
+      }
+    },
+    {
+      "id": "hide",
+      "name": "Hide & Sneak (Silent Veil)",
+      "level": 6,
+      "cooldown": 4,
+      "target": "self",
+      "requires": [
+        {
+          "if": "out_of_combat"
+        }
+      ],
+      "effects": {
+        "statuses": [
+          {
+            "id": "stealth",
+            "on": "self",
+            "duration": 600,
+            "tags": [
+              "stealth"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "gouge",
+      "name": "Gouge & Throat-Cut",
+      "level": 9,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 20
+        }
+      ],
+      "cooldown": 12,
+      "effects": {
+        "statuses": [
+          {
+            "id": "gouged",
+            "duration": 3.5,
+            "tags": [
+              "stun",
+              "gouged"
+            ],
+            "cc": "stun",
+            "unresistable": true
+          }
+        ],
+        "interrupt": true
+      }
+    },
+    {
+      "id": "venom_craft_coating",
+      "name": "Venom-Craft Coating (Leeching)",
+      "level": 12,
+      "cast": 2.0,
+      "target": "self",
+      "requires": [
+        {
+          "if": "out_of_combat"
+        }
+      ],
+      "effects": {
+        "statuses": [
+          {
+            "id": "leeching_venom",
+            "on": "self",
+            "duration": 1800,
+            "tags": [
+              "buff",
+              "venom"
+            ],
+            "procs": [
+              {
+                "trigger": "on_hit",
+                "effects": {
+                  "heal": {
+                    "amount": {
+                      "max_hp_pct": 0.06
+                    }
+                  }
+                },
+                "chance": 0.3,
+                "icd": 2
+              }
+            ]
+          }
+        ]
+      },
+      "note": "Crippling (50% snare) and Mind-Numb (+35% cast time) are the other coatings."
+    },
+    {
+      "id": "pick_locks",
+      "name": "Pick Locks & Disarm Trap",
+      "level": 16,
+      "cast": 2.0,
+      "target": "self",
+      "effects": {},
+      "sim_unsupported": "travel or utility; nothing to simulate in a 1v1 fight"
+    },
+    {
+      "id": "evade_feint",
+      "name": "Evade & Feint",
+      "level": 20,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 15
+        }
+      ],
+      "cooldown": 14,
+      "target": "self",
+      "effects": {
+        "statuses": [
+          {
+            "id": "evade",
+            "on": "self",
+            "duration": 6,
+            "mods": [
+              {
+                "stat": "dodge",
+                "value": 0.55
+              }
+            ],
+            "procs": [
+              {
+                "trigger": "on_dodge",
+                "effects": {
+                  "damage": {
+                    "amount": {
+                      "weapon": 0.5
+                    },
+                    "type": "pierce"
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "threat": {
+          "drop_pct": 0.4
+        }
+      }
+    },
+    {
+      "id": "shadow_step_pivot",
+      "name": "Shadow-Step Pivot",
+      "level": 26,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 20
+        }
+      ],
+      "cooldown": 14,
+      "range": 14,
+      "effects": {
+        "statuses": [
+          {
+            "id": "pivot_window",
+            "on": "self",
+            "duration": 3
+          }
+        ],
+        "movement": {
+          "behind_target": true
+        }
+      }
+    },
+    {
+      "id": "rupture",
+      "name": "Rupture Finisher",
+      "level": 32,
+      "costs": [
+        {
+          "resource": "edge",
+          "amount": 3
+        }
+      ],
+      "cooldown": 8,
+      "effects": {
+        "statuses": [
+          {
+            "id": "rupture",
+            "duration": 16,
+            "tags": [
+              "bleed",
+              "dot"
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "weapon": 2.4
+              },
+              "type": "slash",
+              "tick": 2
+            },
+            "unresistable": true
+          }
+        ]
+      },
+      "note": "Consumes 3 Edge in the simulator (06: 1-5); faster ticks with venoms not modelled."
+    },
+    {
+      "id": "smoke_bomb_vanish",
+      "name": "Smoke-Bomb Vanish",
+      "level": 40,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 30
+        }
+      ],
+      "cooldown": 90,
+      "target": "self",
+      "effects": {
+        "statuses": [
+          {
+            "id": "stealth",
+            "on": "self",
+            "duration": 600,
+            "tags": [
+              "stealth"
+            ]
+          }
+        ],
+        "threat": {
+          "wipe": true
+        },
+        "cleanse": {
+          "tags": [
+            "snare",
+            "root"
+          ]
+        }
+      }
+    },
+    {
+      "id": "crimson_flask",
+      "name": "Crimson Flask",
+      "level": 50,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 25
+        }
+      ],
+      "cooldown": 40,
+      "target": "self",
+      "effects": {
+        "statuses": [
+          {
+            "id": "crimson_flask",
+            "on": "self",
+            "duration": 6,
+            "tags": [
+              "hot"
+            ],
+            "periodic": {
+              "kind": "heal",
+              "total": {
+                "max_hp_pct": 0.3
+              },
+              "tick": 2
+            }
+          }
+        ],
+        "resources": [
+          {
+            "resource": "endurance",
+            "on": "self",
+            "amount": 40
+          }
+        ],
+        "cleanse": {
+          "tags": [
+            "poison",
+            "bleed"
+          ]
+        }
+      },
+      "note": "The solo loop's 'Crimson Tonic' is this ability."
+    },
+    {
+      "id": "umbral_execution",
+      "name": "Umbral Execution",
+      "level": 60,
+      "costs": [
+        {
+          "resource": "edge",
+          "amount": 5
+        }
+      ],
+      "cooldown": 45,
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 1.533
+          },
+          "type": "pierce",
+          "hits": 3
+        }
+      }
+    }
+  ],
+  "rotation": [
+    {
+      "ability": "venom_craft_coating",
+      "when": [
+        {
+          "if": "self_lacks",
+          "tag": "leeching_venom"
+        }
+      ]
+    },
+    {
+      "ability": "hide",
+      "when": [
+        {
+          "if": "self_lacks",
+          "tag": "stealth"
+        }
+      ]
+    },
+    {
+      "ability": "smoke_bomb_vanish",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.25
+        }
+      ]
+    },
+    {
+      "ability": "crimson_flask",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.5
+        }
+      ]
+    },
+    {
+      "ability": "evade_feint",
+      "when": [
+        {
+          "if": "has_aggro"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.7
+        }
+      ]
+    },
+    {
+      "ability": "gouge",
+      "when": [
+        {
+          "if": "in_combat"
+        }
+      ]
+    },
+    {
+      "ability": "backstab"
+    },
+    {
+      "ability": "shadow_step_pivot",
+      "when": [
+        {
+          "if": "in_combat"
+        }
+      ]
+    },
+    {
+      "ability": "umbral_execution"
+    },
+    {
+      "ability": "rupture",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "rupture"
+        }
+      ]
+    },
+    {
+      "ability": "quick_stab"
+    }
+  ]
+}

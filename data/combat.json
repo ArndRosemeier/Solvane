@@ -1,0 +1,334 @@
+{
+  "tick": 0.05,
+  "gcd": 1.0,
+  "gcd_min": 0.75,
+  "melee_reach": 3.0,
+  "run_speed": 5.0,
+  "haste_cap": 0.85,
+  "slow_cap": 0.75,
+  "crit_base": 0.05,
+  "crit_mult": 1.5,
+  "heal_crit_mult": 1.45,
+  "ap_per_dps": 14.0,
+  "spell_reference": {
+    "a": 17.5,
+    "b": 2.625
+  },
+  "sp_scale": 0.18,
+  "heal_reference": {
+    "a": 18,
+    "b": 1.27,
+    "c": 0.093
+  },
+  "hp_scale": 0.18,
+  "mana_cost": {
+    "a": 1.0,
+    "b": 0.06,
+    "c": 0.0035
+  },
+  "armor_c": 420,
+  "armor_l": 28,
+  "armor_cap": 0.72,
+  "resist_c": 160,
+  "resist_l": 5,
+  "resist_cap": 0.75,
+  "land_base": 0.92,
+  "land_per_level": 0.03,
+  "land_c": 220,
+  "land_l": 6,
+  "land_min": 0.1,
+  "land_max": 0.98,
+  "armor_weights": {
+    "cloth": 0.21,
+    "leather": 0.32,
+    "chain": 0.44,
+    "plate": 0.57
+  },
+  "damage_types": {
+    "slash": "armor",
+    "pierce": "armor",
+    "blunt": "armor",
+    "fire": {
+      "resist": "fire"
+    },
+    "cold": {
+      "resist": "cold"
+    },
+    "poison": {
+      "resist": "poison"
+    },
+    "disease": {
+      "resist": "disease"
+    },
+    "arcane": {
+      "resist": "arcane"
+    },
+    "shadow": {
+      "resist": "shadow"
+    },
+    "radiant": {
+      "resist": "arcane"
+    },
+    "nature": {
+      "resist": "poison"
+    },
+    "lightning": {
+      "resist": "arcane"
+    },
+    "astral": {
+      "resist": "arcane"
+    },
+    "psychic": {
+      "resist": "arcane"
+    },
+    "spirit": {
+      "resist": "arcane"
+    }
+  },
+  "level_delta": [
+    {
+      "delta": -8,
+      "con": "grey",
+      "hit": 0.99,
+      "player_damage": 1.6,
+      "mob_damage": 0.45,
+      "xp": 0
+    },
+    {
+      "delta": -7,
+      "con": "grey",
+      "hit": 0.99,
+      "player_damage": 1.525,
+      "mob_damage": 0.4972,
+      "xp": 0
+    },
+    {
+      "delta": -6,
+      "con": "green",
+      "hit": 0.97,
+      "player_damage": 1.45,
+      "mob_damage": 0.5494,
+      "xp": 0.4
+    },
+    {
+      "delta": -5,
+      "con": "green",
+      "hit": 0.97,
+      "player_damage": 1.375,
+      "mob_damage": 0.6071,
+      "xp": 0.58
+    },
+    {
+      "delta": -4,
+      "con": "green",
+      "hit": 0.97,
+      "player_damage": 1.3,
+      "mob_damage": 0.6708,
+      "xp": 0.75
+    },
+    {
+      "delta": -3,
+      "con": "light_blue",
+      "hit": 0.94,
+      "player_damage": 1.225,
+      "mob_damage": 0.7412,
+      "xp": 0.85
+    },
+    {
+      "delta": -2,
+      "con": "light_blue",
+      "hit": 0.94,
+      "player_damage": 1.15,
+      "mob_damage": 0.819,
+      "xp": 0.95
+    },
+    {
+      "delta": -1,
+      "con": "dark_blue",
+      "hit": 0.91,
+      "player_damage": 1.075,
+      "mob_damage": 0.905,
+      "xp": 1.0
+    },
+    {
+      "delta": 0,
+      "con": "white",
+      "hit": 0.88,
+      "player_damage": 1.0,
+      "mob_damage": 1.0,
+      "xp": 1.1
+    },
+    {
+      "delta": 1,
+      "con": "yellow",
+      "hit": 0.84,
+      "player_damage": 0.915,
+      "mob_damage": 1.105,
+      "xp": 1.25
+    },
+    {
+      "delta": 2,
+      "con": "yellow",
+      "hit": 0.8,
+      "player_damage": 0.83,
+      "mob_damage": 1.221,
+      "xp": 1.4
+    },
+    {
+      "delta": 3,
+      "con": "orange",
+      "hit": 0.74,
+      "player_damage": 0.745,
+      "mob_damage": 1.3491,
+      "xp": 1.6
+    },
+    {
+      "delta": 4,
+      "con": "orange",
+      "hit": 0.68,
+      "player_damage": 0.66,
+      "mob_damage": 1.4908,
+      "xp": 1.6
+    },
+    {
+      "delta": 5,
+      "con": "red",
+      "hit": 0.55,
+      "player_damage": 0.575,
+      "mob_damage": 1.6472,
+      "xp": 1.75
+    },
+    {
+      "delta": 6,
+      "con": "red",
+      "hit": 0.5,
+      "player_damage": 0.49,
+      "mob_damage": 1.8202,
+      "xp": 1.75
+    },
+    {
+      "delta": 7,
+      "con": "red",
+      "hit": 0.45,
+      "player_damage": 0.405,
+      "mob_damage": 2.0112,
+      "xp": 1.75
+    },
+    {
+      "delta": 8,
+      "con": "red",
+      "hit": 0.4,
+      "player_damage": 0.32,
+      "mob_damage": 2.2223,
+      "xp": 1.75
+    }
+  ],
+  "attributes": {
+    "baseline": 10,
+    "hp_per_sta": {
+      "a": 6,
+      "b": 0.28
+    },
+    "mana_per_point": {
+      "a": 7,
+      "b": 0.3
+    },
+    "ap_per_str": 1.8,
+    "ap_per_agi": 1.4,
+    "sp_per_point": 1.6,
+    "dodge_per_agi": 0.0008,
+    "parry_per_agi": 0.0008,
+    "crit_per_agi": 0.0006,
+    "spell_crit_per_int": 0.0006,
+    "regen_per_wil": 0.0008
+  },
+  "threat_damage": 1.0,
+  "threat_heal": 0.45,
+  "threat_flip_melee": 1.1,
+  "threat_flip_ranged": 1.3,
+  "block_amount": 0.5,
+  "hp_regen_rest_pct": 0.01,
+  "campfire_mult": 4.0,
+  "reacquire": 6.0,
+  "max_fight": 180.0,
+  "difficulty": {
+    "story": {
+      "mob_hp": 0.8,
+      "mob_damage": 0.7,
+      "note": "For players who want the world and the story; picked at new game."
+    },
+    "normal": {
+      "mob_hp": 1.0,
+      "mob_damage": 1.0,
+      "note": "The tuning target."
+    },
+    "hard": {
+      "mob_hp": 1.15,
+      "mob_damage": 1.25,
+      "note": "Classic EverQuest bite."
+    }
+  },
+  "gear": {
+    "budget": {
+      "a": 12,
+      "b": 2.65,
+      "c": 0.032
+    },
+    "rarity": {
+      "common": 1.0,
+      "uncommon": 1.14,
+      "rare": 1.28,
+      "exquisite": 1.42,
+      "mythic": 1.58
+    },
+    "weapon_dps": {
+      "a": 7,
+      "b": 1.05
+    },
+    "weapon_rarity": {
+      "common": 1.0,
+      "uncommon": 1.06,
+      "rare": 1.12,
+      "exquisite": 1.18,
+      "mythic": 1.25
+    },
+    "hand": {
+      "one_hand": 1.0,
+      "one_hand_shield": 1.0,
+      "two_hand": 1.35,
+      "dual_wield": 1.45,
+      "ranged": 1.25,
+      "staff": 1.3,
+      "unarmed": 1.4
+    },
+    "slots": {
+      "head": 0.14,
+      "shoulders": 0.12,
+      "chest": 0.24,
+      "wrists": 0.08,
+      "hands": 0.08,
+      "waist": 0.08,
+      "legs": 0.18,
+      "feet": 0.08,
+      "neck": 0.1,
+      "ring1": 0.09,
+      "ring2": 0.09,
+      "trinket": 0.1,
+      "cloak": 0.1,
+      "light_source": 0.05,
+      "class_focus": 0.1,
+      "mount_tack": 0.0,
+      "main_hand": 0.42,
+      "off_hand": 0.2
+    },
+    "cost": {
+      "attribute": 1.0,
+      "resist": 0.35,
+      "max_hp": 0.15,
+      "attack_power": 0.6,
+      "spell_power": 0.6,
+      "armor": 0.12
+    },
+    "attribute_share": 0.7
+  }
+}

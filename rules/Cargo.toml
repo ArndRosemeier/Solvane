@@ -1,0 +1,13 @@
+[package]
+name = "solvane_rules"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+description = "Solvane's game rules: data types loaded from data/, combat math, and the one ability-use seam"
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

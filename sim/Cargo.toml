@@ -1,0 +1,17 @@
+[package]
+name = "solvane_sim"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+description = "Fast terrain-free 1v1 combat simulator on top of solvane_rules"
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "combat-sim"
+path = "src/main.rs"
+
+[dependencies]
+solvane_rules = { path = "../rules" }
+serde_json = "1"

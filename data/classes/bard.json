@@ -1,0 +1,393 @@
+{
+  "id": "bard",
+  "name": "Bard",
+  "armor": "chain",
+  "weapon": {
+    "style": "one_hand",
+    "delay": 2.4,
+    "damage_type": "slash"
+  },
+  "pools": [],
+  "attributes": {
+    "str": 16,
+    "agi": 16,
+    "sta": 16,
+    "int": 10,
+    "wis": 10,
+    "wil": 18
+  },
+  "attribute_growth": {
+    "str": 0.6,
+    "agi": 0.6,
+    "sta": 0.8,
+    "int": 0.3,
+    "wis": 0.3,
+    "wil": 0.9
+  },
+  "hp_base": 65,
+  "hp_per_level": 11,
+  "dodge": 0.05,
+  "parry": 0.04,
+  "gear_weights": {
+    "str": 0.25,
+    "agi": 0.25,
+    "sta": 0.3,
+    "int": 0,
+    "wis": 0,
+    "wil": 0.2
+  },
+  "song_slots": 3,
+  "behaviour": {
+    "preferred_range": 14,
+    "kite": true
+  },
+  "abilities": [
+    {
+      "id": "chant_of_flame",
+      "name": "Chant of Flame",
+      "level": 1,
+      "target": "self",
+      "effects": {
+        "statuses": [
+          {
+            "id": "chant_of_flame",
+            "on": "self",
+            "toggle": true,
+            "tags": [
+              "song"
+            ],
+            "periodic": {
+              "kind": "pulse",
+              "effects": {
+                "damage": {
+                  "amount": {
+                    "spell": 1.2
+                  },
+                  "type": "fire"
+                },
+                "statuses": [
+                  {
+                    "id": "chant_scorch",
+                    "duration": 6,
+                    "mods": [
+                      {
+                        "stat": {
+                          "resist": "fire"
+                        },
+                        "value": -12
+                      }
+                    ],
+                    "unresistable": true
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "note": "Cold version (Chant of Frost) is the same with cold damage."
+    },
+    {
+      "id": "hymn_of_restoration",
+      "name": "Hymn of Restoration",
+      "level": 2,
+      "target": "self",
+      "effects": {
+        "statuses": [
+          {
+            "id": "hymn_of_restoration",
+            "on": "self",
+            "toggle": true,
+            "tags": [
+              "song"
+            ],
+            "periodic": {
+              "kind": "pulse",
+              "effects": {
+                "heal": {
+                  "amount": {
+                    "spell": 0.6
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "note": "Twice as strong out of combat (not modelled)."
+    },
+    {
+      "id": "selos_accelerando",
+      "name": "Selo's Accelerando",
+      "level": 5,
+      "target": "self",
+      "effects": {
+        "statuses": [
+          {
+            "id": "selos_accelerando",
+            "on": "self",
+            "toggle": true,
+            "tags": [
+              "song"
+            ],
+            "mods": [
+              {
+                "stat": "move_speed_pct",
+                "value": 0.55
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "vexing_chord",
+      "name": "Vexing Chord",
+      "level": 10,
+      "cooldown": 10,
+      "range": 18,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "vexed",
+            "duration": 2.0,
+            "tags": [
+              "stun"
+            ],
+            "cc": "stun"
+          }
+        ],
+        "interrupt": true
+      },
+      "note": "Moved from Lv 12 to Lv 10 so the interrupt arrives by Lv 10."
+    },
+    {
+      "id": "resonant_thrust",
+      "name": "Resonant Thrust",
+      "level": 8,
+      "cooldown": 6,
+      "range": 16,
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 1.6
+          },
+          "type": "arcane",
+          "bonus": [
+            {
+              "when": {
+                "if": "self_has",
+                "tag": "chant_of_flame"
+              },
+              "mult": 1.2
+            },
+            {
+              "when": {
+                "if": "self_has",
+                "tag": "hymn_of_restoration"
+              },
+              "mult": 1.2
+            },
+            {
+              "when": {
+                "if": "self_has",
+                "tag": "selos_accelerando"
+              },
+              "mult": 1.2
+            },
+            {
+              "when": {
+                "if": "self_has",
+                "tag": "anthem_of_alacrity"
+              },
+              "mult": 1.2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "anthem_of_alacrity",
+      "name": "Anthem of Alacrity",
+      "level": 16,
+      "target": "self",
+      "effects": {
+        "statuses": [
+          {
+            "id": "anthem_of_alacrity",
+            "on": "self",
+            "toggle": true,
+            "tags": [
+              "song"
+            ],
+            "mods": [
+              {
+                "stat": "melee_haste",
+                "value": 0.22
+              },
+              {
+                "stat": "spell_haste",
+                "value": 0.22
+              },
+              {
+                "stat": "damage_done_pct",
+                "value": 0.1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "cassindras_mana_chorus",
+      "name": "Cassindra's Mana Chorus",
+      "level": 20,
+      "target": "self",
+      "effects": {},
+      "sim_unsupported": "restores allies' mana; the Bard has no pool of its own"
+    },
+    {
+      "id": "kelins_lullaby",
+      "name": "Kelin's Lullaby (AoE Mez)",
+      "level": 24,
+      "target": "self",
+      "effects": {},
+      "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither"
+    },
+    {
+      "id": "sirens_soliloquy",
+      "name": "Siren's Soliloquy (Charm)",
+      "level": 28,
+      "cast": 1.5,
+      "cooldown": 18,
+      "spell": true,
+      "effects": {},
+      "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither"
+    },
+    {
+      "id": "psalm_of_the_four_veils",
+      "name": "Psalm of the Four Veils",
+      "level": 34,
+      "target": "self",
+      "effects": {
+        "statuses": [
+          {
+            "id": "psalm_of_the_four_veils",
+            "on": "self",
+            "toggle": true,
+            "tags": [
+              "song"
+            ],
+            "mods": [
+              {
+                "stat": "resist_all",
+                "value": 55
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "fading_memories",
+      "name": "Fading Memories",
+      "level": 42,
+      "cooldown": 30,
+      "target": "self",
+      "effects": {
+        "statuses": [
+          {
+            "id": "fading_memories",
+            "on": "self",
+            "duration": 6,
+            "mods": [
+              {
+                "stat": "move_speed_pct",
+                "value": 0.3
+              }
+            ]
+          }
+        ],
+        "threat": {
+          "wipe": true
+        }
+      }
+    },
+    {
+      "id": "symphony_of_the_silver_concord",
+      "name": "Symphony of the Silver Concord",
+      "level": 60,
+      "cooldown": 90,
+      "target": "self",
+      "effects": {
+        "statuses": [
+          {
+            "id": "symphony",
+            "on": "self",
+            "duration": 15,
+            "mods": [
+              {
+                "stat": "damage_done_pct",
+                "value": 0.25
+              }
+            ]
+          }
+        ]
+      },
+      "note": "+50% song potency modelled as +25% damage."
+    }
+  ],
+  "rotation": [
+    {
+      "ability": "selos_accelerando",
+      "when": [
+        {
+          "if": "self_lacks",
+          "tag": "selos_accelerando"
+        }
+      ]
+    },
+    {
+      "ability": "hymn_of_restoration",
+      "when": [
+        {
+          "if": "self_lacks",
+          "tag": "hymn_of_restoration"
+        }
+      ]
+    },
+    {
+      "ability": "chant_of_flame",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "self_lacks",
+          "tag": "chant_of_flame"
+        }
+      ]
+    },
+    {
+      "ability": "vexing_chord",
+      "when": [
+        {
+          "if": "target_casting"
+        }
+      ]
+    },
+    {
+      "ability": "symphony_of_the_silver_concord",
+      "when": [
+        {
+          "if": "in_combat"
+        }
+      ]
+    },
+    {
+      "ability": "resonant_thrust"
+    }
+  ],
+  "note": "Cadence: songs cost nothing; 3 at once (4 with mastery). Solo loop: Selo's speed, Chant pulses and Resonant Thrust from range (pulse-kiting). Chain armour; plate is a Lv 25 mastery option (decided over 02's Lv 15)."
+}

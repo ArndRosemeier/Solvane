@@ -1,0 +1,257 @@
+[
+  {
+    "id": "human",
+    "name": "Human",
+    "attributes": {
+      "str": 0,
+      "agi": 0,
+      "sta": 0,
+      "int": 0,
+      "wis": 0,
+      "wil": 2
+    },
+    "perks": [
+      "Versatile Mettle: +5% skill-ups",
+      "Trade-Tongue: +50 merchant diplomacy, 5% better prices",
+      "Second Wind (10 min): restores 20% Endurance/Mana"
+    ]
+  },
+  {
+    "id": "elf",
+    "name": "Elf",
+    "attributes": {
+      "str": -2,
+      "agi": 3,
+      "sta": -2,
+      "int": 3,
+      "wis": 1,
+      "wil": 0
+    },
+    "mods": [
+      {
+        "stat": {
+          "resist": "arcane"
+        },
+        "value": 15
+      }
+    ],
+    "perks": [
+      "Weave-Attuned: +5% charm resist, faster mana meditation",
+      "Sylvaris Step (3 min)",
+      "Keen Eye"
+    ]
+  },
+  {
+    "id": "dwarf",
+    "name": "Dwarf",
+    "attributes": {
+      "str": 3,
+      "agi": -2,
+      "sta": 4,
+      "int": -2,
+      "wis": 2,
+      "wil": 0
+    },
+    "mods": [
+      {
+        "stat": {
+          "resist": "poison"
+        },
+        "value": 20
+      },
+      {
+        "stat": {
+          "resist": "fire"
+        },
+        "value": 10
+      }
+    ],
+    "perks": [
+      "Forge-Tempered: poison and fire resist, knockback resistance",
+      "Stout Resolve (5 min): shrug off stagger for 6 s"
+    ]
+  },
+  {
+    "id": "halfling",
+    "name": "Halfling",
+    "attributes": {
+      "str": -3,
+      "agi": 5,
+      "sta": 0,
+      "int": 0,
+      "wis": 1,
+      "wil": 0
+    },
+    "mods": [
+      {
+        "stat": "dodge",
+        "value": 0.02
+      }
+    ],
+    "perks": [
+      "Hearth-Stealth (1 min)",
+      "Nimble Luck: +2% dodge",
+      "Sure-Footed: snares 10% weaker"
+    ]
+  },
+  {
+    "id": "sylvan",
+    "name": "Sylvan",
+    "attributes": {
+      "str": 0,
+      "agi": 2,
+      "sta": 0,
+      "int": 0,
+      "wis": 3,
+      "wil": 0
+    },
+    "mods": [
+      {
+        "stat": {
+          "resist": "fire"
+        },
+        "value": -10
+      },
+      {
+        "stat": {
+          "resist": "poison"
+        },
+        "value": 20
+      },
+      {
+        "stat": {
+          "resist": "disease"
+        },
+        "value": 20
+      }
+    ],
+    "perks": [
+      "Forest-Meld (2 min)",
+      "Seasonal Sap-Mend (8 min)",
+      "Root-Stride: -5% fire resist, +10% poison/disease resist"
+    ]
+  },
+  {
+    "id": "giantkin",
+    "name": "Giantkin",
+    "attributes": {
+      "str": 6,
+      "agi": -4,
+      "sta": 6,
+      "int": -4,
+      "wis": 0,
+      "wil": 0
+    },
+    "mods": [
+      {
+        "stat": {
+          "resist": "cold"
+        },
+        "value": 20
+      },
+      {
+        "stat": "max_hp_pct",
+        "value": 0.04
+      }
+    ],
+    "perks": [
+      "Avalanche Slam (30 s): interrupt and 1 s stun",
+      "Titan Reach: cannot be stunned from the front",
+      "Mountain-Hide: +10% cold resist, more HP"
+    ]
+  },
+  {
+    "id": "orc",
+    "name": "Orc",
+    "attributes": {
+      "str": 4,
+      "agi": 0,
+      "sta": 3,
+      "int": -3,
+      "wis": -2,
+      "wil": 0
+    },
+    "perks": [
+      "Blood-Chant (3 min)",
+      "Tusk-Fury: +crit below 35% HP, faster resting",
+      "Iron-Steppe Endurance"
+    ]
+  },
+  {
+    "id": "goblin",
+    "name": "Goblin",
+    "attributes": {
+      "str": -3,
+      "agi": 4,
+      "sta": -1,
+      "int": 3,
+      "wis": -1,
+      "wil": 0
+    },
+    "mods": [
+      {
+        "stat": "dodge",
+        "value": 0.01
+      }
+    ],
+    "perks": [
+      "Scavenge-Tinker",
+      "Sapper's Nose (2 min)",
+      "Quick-Haggle"
+    ]
+  },
+  {
+    "id": "drakeborn",
+    "name": "Drakeborn",
+    "attributes": {
+      "str": 3,
+      "agi": 0,
+      "sta": 2,
+      "int": 1,
+      "wis": -2,
+      "wil": 0
+    },
+    "mods": [
+      {
+        "stat": "armor_pct",
+        "value": 0.06
+      },
+      {
+        "stat": {
+          "resist": "fire"
+        },
+        "value": 20
+      }
+    ],
+    "perks": [
+      "Ember-Breath (90 s): minor fire cone",
+      "Scale-Ward: +6% armour, +10% fire resist",
+      "Tail-Balance"
+    ]
+  },
+  {
+    "id": "umbral",
+    "name": "Umbral",
+    "attributes": {
+      "str": -2,
+      "agi": 2,
+      "sta": -2,
+      "int": 4,
+      "wis": 0,
+      "wil": 2
+    },
+    "mods": [
+      {
+        "stat": {
+          "resist": "shadow"
+        },
+        "value": 15
+      }
+    ],
+    "perks": [
+      "Ultravision",
+      "Shadow-Step (2 min)",
+      "Whispered Mind: +5% charm resist"
+    ]
+  }
+]

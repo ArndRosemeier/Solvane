@@ -242,7 +242,7 @@ Solvane honors the tactical thrill of classic *EverQuest* without ever locking s
 | **Shadowknight** | Tank (Snap-Aggro / Puller) | Snare / DoT / Off-Control | Instant threat lock via *Disease/Darkness*, **Snare** for runners, **Feign Death** split-pulling, Life-Tap sustain. |
 | **Cleric** | Main Healer | Buffer / Undead Control | Premier healing efficiency (high-throughput single-target heals & reactive wards), top **HP/Armor buffs**, *Lull* camp-pacification, radiant undead smiting for solo delves, **96% XP-Recovery Resurrection**. |
 | **Druid** | Healer / Support | Snare / Root / Magic Transit | Versatile regen & poison/blight cures, **Star-Circle solo & small-group teleportation**, *Harmony* outdoor pulling, **Snare/Root**, campfire & weather mastery. |
-| **Shaman** | Support / Debuffer | Healer / Stat Buffer | Premier **Enemy Slow** (cuts boss swing speed up to 45%), *Malo* resist debuffs, **Haste & Stat buffs**, *Cannibalize* mana loop, Alchemy/plague mastery. |
+| **Shaman** | Support / Debuffer | Healer / Stat Buffer | Premier **Enemy Slow** (cuts swing and cast speed by 35%, rising to 55% by Lv 56), *Malo* resist debuffs, **Haste & Stat buffs**, *Cannibalize* mana loop, Alchemy/plague mastery. |
 | **Ranger** | Sustained DPS (Ranged/Melee) | Tracker / Puller / Snare | **Tracking** (locates named bosses & stealthed predators zone-wide), **Snare** & *Harmony*, emergency off-tank peel, campfire bonuses. |
 | **Rogue** | Burst Melee DPS | Scout / Trap & Lock Master | Devastating positional *Backstab* & venoms, **Stealth scouting**, disarming clockwork traps/locks in Cinderwick Under-Vaults, *Evade* threat drops, corpse-dragging. |
 | **Monk** | Melee DPS / Master Puller | Off-Tank / Interrupt | **Feign Death** camp-splitting maestro, crushing blunt damage (shatters `ivory`/`bleached` skeletons & stone golems), *Mend* self-heal, caster-interrupt kicks. |
@@ -257,12 +257,12 @@ Solvane honors the tactical thrill of classic *EverQuest* without ever locking s
 2. **Pulling & Camp-Splitting:** Dungeon rooms hold linked packs of 2–5 dangerous enemies. Skilled pullers—solo or in 2–4 player parties—use **Feign Death** splitting (Monk/SK/Necro), **Lull** (Cleric/Enchanter/Paladin), **Harmony** (Druid/Ranger), and **Line-of-Sight cornering** to isolate casters.
    - *Sanctuary Leash:* Fleeing trains remain electric inside dungeons, but crossing a **Zone Sanctuary Threshold** triggers a 6-second ward-leash resetting mobs to their patrol anchors, so a successful escape really ends the chase.
 3. **Crowd Control (Mez, Root, Snare, Charm):**
-   - **Mez:** Locks adds for 24–45s; breaks on *any* damage. A glowing spiral rune halo + crystalline chime clearly signals DPS to hold AoE.
-   - **Root:** Pins melee threats while casters step back (chance to break on direct hits).
+   - **Mez:** Locks an add for 30 s (Enchanter *Mesmerize*; the Bard's AoE *Lullaby* holds 12 s); breaks on *any* damage; Bosses and Sovereigns are immune. A glowing spiral rune halo + crystalline chime clearly signals DPS to hold AoE.
+   - **Root:** Pins melee threats while casters step back (15% chance to break on each direct hit; damage over time never breaks it).
    - **Snare:** Halves movement speed—sacred insurance against runners in **Gnollcrag Warrens** and **Duskhollow Keep**.
    - **Charm:** Enslaves dungeon elites for massive DPS, offset by tense surprise breaks demanding instant Re-Mez/Root reflexes.
 4. **Magic & Silver Weapon Thresholds:** Certain high-fantasy threats (**Spectral Wraiths**, **Banshees**, **Planar Outsiders**) ignore mundane iron—making early **Loom-Forged enchanted procedural weapons** (see [Chapter 06](./06_classes_abilities_and_procedural_loot.md)), Dwarven silvered blades, Magician summoned weapons, and Enchanter *Enchant Weapon* unforgettable power milestones.
-5. **Resource Pacing & Campfire Downtime:** Mana and Stamina require thoughtful budgeting, but Solvane replaces 8-minute spellbook-staring with **Tactical Campfires (30–60s Recovery)**. Pitching a **Campfire** (a flickering fire lamp with smoke particles) out of combat multiplies HP/Mana/Stamina regen by **4×**, amplifies Bard songs and *Clarity*, activates cooked food buffs, and creates warm solo or co-op breathers between intense pulls.
+5. **Resource Pacing & Campfire Downtime:** Mana and Endurance require thoughtful budgeting, but Solvane replaces 8-minute spellbook-staring with **Tactical Campfires (30–60s Recovery)**. Pitching a **Campfire** (a flickering fire lamp with smoke particles) out of combat multiplies HP/Mana/Endurance regen by **4×**, amplifies Bard songs and *Clarity*, activates cooked food buffs, and creates warm solo or co-op breathers between intense pulls.
 
 ---
 

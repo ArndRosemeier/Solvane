@@ -1,0 +1,497 @@
+{
+  "id": "magician",
+  "name": "Magician",
+  "armor": "cloth",
+  "weapon": {
+    "style": "staff",
+    "delay": 3.0,
+    "damage_type": "blunt"
+  },
+  "pools": [
+    {
+      "resource": "mana",
+      "max": 80,
+      "max_per_level": 6,
+      "starts_full": true,
+      "regen_combat_pct": 0.005,
+      "regen_rest_pct": 0.02
+    }
+  ],
+  "attributes": {
+    "str": 8,
+    "agi": 10,
+    "sta": 14,
+    "int": 22,
+    "wis": 10,
+    "wil": 12
+  },
+  "attribute_growth": {
+    "str": 0.2,
+    "agi": 0.3,
+    "sta": 0.7,
+    "int": 1.2,
+    "wis": 0.3,
+    "wil": 0.4
+  },
+  "hp_base": 45,
+  "hp_per_level": 7,
+  "mana_attr": "int",
+  "power_attr": "int",
+  "dodge": 0.03,
+  "gear_weights": {
+    "str": 0,
+    "agi": 0,
+    "sta": 0.35,
+    "int": 0.6,
+    "wis": 0,
+    "wil": 0.05
+  },
+  "behaviour": {
+    "preferred_range": 25,
+    "kite": false
+  },
+  "abilities": [
+    {
+      "id": "summon_elemental",
+      "name": "Summon Elemental (Earth)",
+      "level": 1,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 65
+        }
+      ],
+      "cast": 3.0,
+      "cooldown": 15,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "summon": "earth_elemental"
+      },
+      "note": "One of four: earth (taunt), fire (thorns), air (stun), water (damage). The simulator calls earth; the other pets exist in mobs.json."
+    },
+    {
+      "id": "elemental_bolt",
+      "name": "Elemental Bolt",
+      "level": 2,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 18
+        }
+      ],
+      "cast": 1.6,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 1.5
+          },
+          "type": "fire"
+        }
+      },
+      "note": "Damage type follows the active pet's Veil; fire here."
+    },
+    {
+      "id": "mend_elemental",
+      "name": "Mend Elemental",
+      "level": 5,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 28
+        }
+      ],
+      "cast": 1.4,
+      "cooldown": 4,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "heal": {
+          "amount": {
+            "max_hp_pct": 0.35
+          },
+          "on": "pet"
+        },
+        "cleanse": {
+          "on": "pet",
+          "tags": [
+            "poison",
+            "disease",
+            "mez"
+          ]
+        }
+      }
+    },
+    {
+      "id": "cinder_mantle",
+      "name": "Cinder-Mantle",
+      "level": 9,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 34
+        }
+      ],
+      "cooldown": 12,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "cinder_mantle",
+            "on": "pet",
+            "duration": 600,
+            "tags": [
+              "buff"
+            ],
+            "procs": [
+              {
+                "trigger": "on_struck",
+                "effects": {
+                  "damage": {
+                    "amount": {
+                      "spell": 0.35
+                    },
+                    "type": "fire"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "conjure_armaments",
+      "name": "Conjure Armaments & Provisions",
+      "level": 14,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 45
+        }
+      ],
+      "cast": 2.5,
+      "cooldown": 30,
+      "target": "self",
+      "spell": true,
+      "effects": {},
+      "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither"
+    },
+    {
+      "id": "gale_snap",
+      "name": "Gale-Snap",
+      "level": 10,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 24
+        }
+      ],
+      "cooldown": 12,
+      "range": 28,
+      "spell": true,
+      "effects": {
+        "interrupt": true,
+        "movement": {
+          "knockback": 2
+        }
+      },
+      "note": "Moved from Lv 18 to Lv 10 so the interrupt does not depend on calling the Air elemental."
+    },
+    {
+      "id": "malaise",
+      "name": "Malaise",
+      "level": 24,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 36
+        }
+      ],
+      "cast": 1.5,
+      "cooldown": 10,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "malaise",
+            "duration": 45,
+            "mods": [
+              {
+                "stat": {
+                  "resist": "fire"
+                },
+                "value": -40
+              },
+              {
+                "stat": {
+                  "resist": "cold"
+                },
+                "value": -40
+              },
+              {
+                "stat": {
+                  "resist": "arcane"
+                },
+                "value": -40
+              },
+              {
+                "stat": {
+                  "resist": "poison"
+                },
+                "value": -40
+              }
+            ],
+            "unresistable": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "burnout",
+      "name": "Burnout (Pet Overdrive)",
+      "level": 30,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 45
+        }
+      ],
+      "cast": 1.5,
+      "cooldown": 30,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "burnout",
+            "on": "pet",
+            "duration": 20,
+            "mods": [
+              {
+                "stat": "melee_haste",
+                "value": 0.45
+              },
+              {
+                "stat": "armor_pct",
+                "value": 0.25
+              },
+              {
+                "stat": "damage_done_pct",
+                "value": 0.25
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "rain_of_molten_stone",
+      "name": "Rain of Molten Stone",
+      "level": 36,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 62
+        }
+      ],
+      "cast": 2.0,
+      "cooldown": 14,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 0.85
+          },
+          "type": "fire",
+          "hits": 3
+        }
+      }
+    },
+    {
+      "id": "call_of_the_hero",
+      "name": "Call of the Hero",
+      "level": 44,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 140
+        }
+      ],
+      "cast": 5.0,
+      "cooldown": 60,
+      "target": "self",
+      "spell": true,
+      "effects": {},
+      "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither"
+    },
+    {
+      "id": "elemental_bastion",
+      "name": "Elemental Bastion",
+      "level": 52,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 55
+        }
+      ],
+      "cooldown": 60,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "bastion",
+            "on": "self",
+            "duration": 10,
+            "mods": [
+              {
+                "stat": "damage_taken_pct",
+                "value": -0.58
+              }
+            ]
+          },
+          {
+            "id": "bastion_pet",
+            "on": "pet",
+            "duration": 10,
+            "mods": [
+              {
+                "stat": "damage_taken_pct",
+                "value": -0.3
+              }
+            ]
+          }
+        ]
+      },
+      "note": "40% redirect plus 30% reduction modelled as -58% for the Magician."
+    },
+    {
+      "id": "prismatic_convergence",
+      "name": "Prismatic Convergence",
+      "level": 60,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 120
+        }
+      ],
+      "cast": 2.0,
+      "cooldown": 120,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "avatar_of_the_four_veils",
+            "on": "pet",
+            "duration": 25,
+            "mods": [
+              {
+                "stat": "damage_done_pct",
+                "value": 0.6
+              },
+              {
+                "stat": "melee_haste",
+                "value": 0.3
+              },
+              {
+                "stat": "max_hp_pct",
+                "value": 0.3
+              }
+            ]
+          }
+        ]
+      },
+      "note": "The Avatar is modelled as an empowered pet."
+    }
+  ],
+  "rotation": [
+    {
+      "ability": "summon_elemental",
+      "when": [
+        {
+          "if": "pet_absent"
+        }
+      ]
+    },
+    {
+      "ability": "cinder_mantle",
+      "when": [
+        {
+          "if": "pet_lacks",
+          "tag": "cinder_mantle"
+        }
+      ]
+    },
+    {
+      "ability": "mend_elemental",
+      "when": [
+        {
+          "if": "pet_hp_below",
+          "pct": 0.5
+        }
+      ]
+    },
+    {
+      "ability": "elemental_bastion",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.5
+        }
+      ]
+    },
+    {
+      "ability": "gale_snap",
+      "when": [
+        {
+          "if": "target_casting"
+        }
+      ]
+    },
+    {
+      "ability": "malaise",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "malaise"
+        }
+      ]
+    },
+    {
+      "ability": "burnout",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "pet_lacks",
+          "tag": "burnout"
+        }
+      ]
+    },
+    {
+      "ability": "prismatic_convergence",
+      "when": [
+        {
+          "if": "in_combat"
+        }
+      ]
+    },
+    {
+      "ability": "rain_of_molten_stone"
+    },
+    {
+      "ability": "elemental_bolt"
+    }
+  ]
+}

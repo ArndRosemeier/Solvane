@@ -1,0 +1,1726 @@
+//! A fight: units on a line, a fixed time step, a seeded random generator.
+//!
+//! The canonical seams:
+//! - `Fight::use_ability` is the ONLY way an ability is used (player input,
+//!   rotations, mob AI and pets all go through it).
+//! - `Fight::apply_effects` is the ONLY place an `Effects` record changes the
+//!   fight. Abilities, procs, songs, auras and (later) augments all call it.
+//! - `Fight::step` is the ONLY way time passes.
+//!
+//! Unit state is private: mutate only through these three.
+
+use crate::data::*;
+use crate::load::Rules;
+use crate::rng::Rng;
+use crate::sheet::Sheet;
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+pub type UnitId = usize;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Side {
+    Players,
+    Mobs,
+}
+
+#[derive(Debug, Clone)]
+struct Status {
+    def: Arc<StatusDef>,
+    source: UnitId,
+    ends: f32,
+    stacks: u32,
+    next_tick: f32,
+    tick: f32,
+    /// Damage, healing or pool change per tick, fixed when applied.
+    per_tick: f32,
+    absorb_left: f32,
+    proc_ready: Vec<f32>,
+    applied_at: f32,
+}
+
+#[derive(Debug, Clone)]
+struct Cast {
+    ability: Arc<Ability>,
+    target: UnitId,
+    ends: f32,
+    started: f32,
+}
+
+/// What happened to one unit during a fight.
+#[derive(Debug, Clone, Default)]
+pub struct Metrics {
+    pub damage_done: f64,
+    pub damage_taken: f64,
+    pub healing_done: f64,
+    pub overheal: f64,
+    pub casting_time: f64,
+    pub uses: BTreeMap<String, u32>,
+    pub swings: u32,
+    pub misses: u32,
+    pub crits: u32,
+    pub resisted: u32,
+    pub refused: BTreeMap<String, u32>,
+    pub spent: BTreeMap<String, f64>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Unit {
+    sheet: Sheet,
+    side: Side,
+    hp: f32,
+    pools: BTreeMap<Resource, f32>,
+    pos: f32,
+    statuses: Vec<Status>,
+    ready_at: BTreeMap<String, f32>,
+    gcd_ready: f32,
+    cast: Option<Cast>,
+    swing_ready: f32,
+    target: Option<UnitId>,
+    /// Threat this unit holds against each other unit (mobs use it).
+    threat: Vec<f32>,
+    owner: Option<UnitId>,
+    pet: Option<UnitId>,
+    alive: bool,
+    events: BTreeMap<u8, f32>,
+    idle_until: f32,
+    pub metrics: Metrics,
+}
+
+impl Unit {
+    pub fn sheet(&self) -> &Sheet {
+        &self.sheet
+    }
+    pub fn hp(&self) -> f32 {
+        self.hp
+    }
+    pub fn alive(&self) -> bool {
+        self.alive
+    }
+    pub fn pos(&self) -> f32 {
+        self.pos
+    }
+    pub fn side(&self) -> Side {
+        self.side
+    }
+    pub fn pool(&self, r: Resource) -> f32 {
+        self.pools.get(&r).copied().unwrap_or(0.0)
+    }
+    pub fn casting(&self) -> bool {
+        self.cast.is_some()
+    }
+    pub fn status_ids(&self) -> Vec<String> {
+        self.statuses.iter().map(|s| s.def.id.clone()).collect()
+    }
+}
+
+/// Why `use_ability` refused.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Refused {
+    Dead,
+    Unknown,
+    Busy,
+    Cooldown,
+    Gcd,
+    Cost,
+    Range,
+    Disabled,
+    Silenced,
+    Moving,
+    Requirement,
+    NoTarget,
+    Unsupported(String),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Used {
+    Instant,
+    Casting,
+}
+
+#[derive(Clone, Copy)]
+struct Ctx {
+    spell: bool,
+    threat_mult: f32,
+    depth: u8,
+    periodic: bool,
+    auto: bool,
+}
+
+const EV_PARRY: u8 = 0;
+const EV_BLOCK: u8 = 1;
+const EV_DODGE: u8 = 2;
+const EV_CRIT: u8 = 3;
+const EV_KILL: u8 = 4;
+const EV_STUNNED: u8 = 5;
+
+fn ev_key(e: Event) -> u8 {
+    match e {
+        Event::Parry => EV_PARRY,
+        Event::Block => EV_BLOCK,
+        Event::Dodge => EV_DODGE,
+        Event::Crit => EV_CRIT,
+        Event::Kill => EV_KILL,
+        Event::Stunned => EV_STUNNED,
+    }
+}
+
+pub struct Fight<'r> {
+    rules: &'r Rules,
+    t: f32,
+    dt: f32,
+    units: Vec<Unit>,
+    rng: Rng,
+    engaged: bool,
+    log: Option<Vec<String>>,
+    /// The ends of the line, when the fight happens in a room rather than in the open.
+    bounds: Option<(f32, f32)>,
+}
+
+impl<'r> Fight<'r> {
+    pub fn new(rules: &'r Rules, seed: u64, dt: f32) -> Self {
+        Fight {
+            rules,
+            t: 0.0,
+            dt,
+            units: Vec::new(),
+            rng: Rng::new(seed),
+            engaged: false,
+            log: None,
+            bounds: None,
+        }
+    }
+
+    /// Walls at `lo` and `hi`: nobody moves past them (a room; kiting has an end).
+    pub fn set_bounds(&mut self, lo: f32, hi: f32) {
+        self.bounds = Some((lo.min(hi), lo.max(hi)));
+    }
+
+    fn clamp_positions(&mut self) {
+        if let Some((lo, hi)) = self.bounds {
+            for u in &mut self.units {
+                u.pos = u.pos.clamp(lo, hi);
+            }
+        }
+    }
+
+    /// Keep a readable log of everything that happens (slow; for one fight).
+    pub fn enable_log(&mut self) {
+        self.log = Some(Vec::new());
+    }
+    pub fn log(&self) -> &[String] {
+        self.log.as_deref().unwrap_or(&[])
+    }
+    pub fn time(&self) -> f32 {
+        self.t
+    }
+    pub fn unit(&self, id: UnitId) -> &Unit {
+        &self.units[id]
+    }
+    pub fn units(&self) -> &[Unit] {
+        &self.units
+    }
+    pub fn engaged(&self) -> bool {
+        self.engaged
+    }
+
+    fn say(&mut self, msg: impl FnOnce() -> String) {
+        if let Some(l) = &mut self.log {
+            l.push(format!("{:7.2}  {}", self.t, msg()));
+        }
+    }
+
+    pub fn add_unit(&mut self, sheet: Sheet, side: Side, pos: f32) -> UnitId {
+        let id = self.units.len();
+        let mut pools = BTreeMap::new();
+        for p in &sheet.pools {
+            let max = sheet.pool_max[&p.resource];
+            pools.insert(p.resource, if p.starts_full { max } else { 0.0 });
+        }
+        let hp = sheet.max_hp;
+        self.units.push(Unit {
+            sheet,
+            side,
+            hp,
+            pools,
+            pos,
+            statuses: Vec::new(),
+            ready_at: BTreeMap::new(),
+            gcd_ready: 0.0,
+            cast: None,
+            swing_ready: 0.0,
+            target: None,
+            threat: Vec::new(),
+            owner: None,
+            pet: None,
+            alive: true,
+            events: BTreeMap::new(),
+            idle_until: 0.0,
+            metrics: Metrics::default(),
+        });
+        for u in &mut self.units {
+            u.threat.resize(id + 1, 0.0);
+        }
+        id
+    }
+
+    pub fn set_target(&mut self, unit: UnitId, target: UnitId) {
+        self.units[unit].target = Some(target);
+        if let Some(p) = self.units[unit].pet {
+            self.units[p].target = Some(target);
+        }
+    }
+
+    /// Starts combat: mobs notice whoever targeted them.
+    pub fn engage(&mut self) {
+        self.engaged = true;
+        let n = self.units.len();
+        for m in 0..n {
+            if self.units[m].side != Side::Mobs {
+                continue;
+            }
+            for p in 0..n {
+                if self.units[p].side == Side::Players
+                    && self.units[p].target == Some(m)
+                    && self.units[p].owner.is_none()
+                {
+                    self.units[m].threat[p] += 1.0;
+                    self.units[m].target = Some(p);
+                }
+            }
+        }
+    }
+
+    /// Refills health and every pool (a rest before the pull). Statuses and pets stay.
+    pub fn rest_to_full(&mut self, id: UnitId) {
+        self.units[id].hp = self.max_hp(id);
+        let pools: Vec<Resource> = self.units[id].pools.keys().copied().collect();
+        for r in pools {
+            let full = self.units[id]
+                .sheet
+                .pools
+                .iter()
+                .find(|p| p.resource == r)
+                .is_some_and(|p| p.starts_full);
+            let v = if full { self.pool_max(id, r) } else { 0.0 };
+            self.units[id].pools.insert(r, v);
+        }
+    }
+
+    /// Seconds of resting (no campfire) to refill health and mana after a fight.
+    pub fn rest_seconds(&self, id: UnitId) -> f32 {
+        let u = &self.units[id];
+        let rp = (1.0 + u.sheet.regen_pct + self.stat(id, Stat::RegenPct)).max(0.01);
+        let max = self.max_hp(id);
+        let mut t = (max - u.hp).max(0.0) / (self.rules.combat.hp_regen_rest_pct * max);
+        for p in &u.sheet.pools {
+            if p.starts_full {
+                let m = self.pool_max(id, p.resource);
+                let per_s = (p.regen_rest + p.regen_rest_pct * m) * rp;
+                if per_s > 0.0 {
+                    t = t.max((m - u.pool(p.resource)).max(0.0) / per_s);
+                }
+            }
+        }
+        t
+    }
+
+    pub fn pet_of(&self, id: UnitId) -> Option<UnitId> {
+        self.units[id].pet.filter(|p| self.units[*p].alive)
+    }
+
+    // -----------------------------------------------------------------------
+    // Stats as they are now (sheet + statuses)
+    // -----------------------------------------------------------------------
+
+    fn stat(&self, id: UnitId, stat: Stat) -> f32 {
+        let mut v = 0.0;
+        for s in &self.units[id].statuses {
+            for m in &s.def.mods {
+                if m.stat == stat {
+                    let lv = self.units[s.source].sheet.level.max(1) as f32 - 1.0;
+                    v += (m.value + m.per_level * lv) * s.stacks as f32;
+                }
+            }
+        }
+        v
+    }
+
+    pub fn max_hp(&self, id: UnitId) -> f32 {
+        let u = &self.units[id];
+        let ae = &self.rules.combat.attributes;
+        let sta_bonus =
+            self.stat(id, Stat::Attr(Attr::Sta)).max(0.0) * ae.hp_per_sta.at(u.sheet.level as f32);
+        (u.sheet.max_hp + sta_bonus) * (1.0 + self.stat(id, Stat::MaxHpPct))
+    }
+
+    fn pool_max(&self, id: UnitId, r: Resource) -> f32 {
+        if r == Resource::Hp {
+            return self.max_hp(id);
+        }
+        self.units[id]
+            .sheet
+            .pool_max
+            .get(&r)
+            .copied()
+            .unwrap_or(0.0)
+    }
+
+    fn has_tag(&self, id: UnitId, tag: &str) -> bool {
+        let u = &self.units[id];
+        u.sheet.tags.iter().any(|t| t == tag)
+            || u.statuses
+                .iter()
+                .any(|s| s.def.id == tag || s.def.tags.iter().any(|t| t == tag))
+    }
+
+    fn has_cc(&self, id: UnitId, cc: Cc) -> bool {
+        self.units[id].statuses.iter().any(|s| s.def.cc == Some(cc))
+    }
+
+    /// Cannot act at all (stunned, mezzed or feared).
+    fn disabled(&self, id: UnitId) -> bool {
+        self.has_cc(id, Cc::Stun) || self.has_cc(id, Cc::Mez) || self.has_cc(id, Cc::Fear)
+    }
+
+    fn can_move(&self, id: UnitId) -> bool {
+        !(self.has_cc(id, Cc::Stun) || self.has_cc(id, Cc::Mez) || self.has_cc(id, Cc::Root))
+    }
+
+    fn speed(&self, id: UnitId) -> f32 {
+        (self.units[id].sheet.move_speed * (1.0 + self.stat(id, Stat::MoveSpeedPct))).max(0.0)
+    }
+
+    fn haste(&self, id: UnitId, stat: Stat) -> f32 {
+        let c = &self.rules.combat;
+        self.stat(id, stat).clamp(-c.slow_cap, c.haste_cap)
+    }
+
+    pub fn distance(&self, a: UnitId, b: UnitId) -> f32 {
+        (self.units[a].pos - self.units[b].pos).abs()
+    }
+
+    fn attack_power(&self, id: UnitId) -> f32 {
+        let ae = &self.rules.combat.attributes;
+        let u = &self.units[id];
+        let str_bonus = self.stat(id, Stat::Attr(Attr::Str)) * ae.ap_per_str;
+        u.sheet.attack_power + str_bonus + self.stat(id, Stat::AttackPower)
+    }
+
+    fn spell_power(&self, id: UnitId) -> f32 {
+        self.units[id].sheet.spell_power + self.stat(id, Stat::SpellPower)
+    }
+
+    /// One average weapon hit, attack power included, before multipliers.
+    pub fn avg_weapon_hit(&self, id: UnitId) -> f32 {
+        let u = &self.units[id];
+        (u.sheet.weapon_dps + self.attack_power(id) / self.rules.combat.ap_per_dps) * u.sheet.delay
+    }
+
+    fn amount(&self, user: UnitId, receiver: UnitId, a: &Amount, heal: bool) -> f32 {
+        let c = &self.rules.combat;
+        let u = &self.units[user];
+        let lv = u.sheet.level as f32;
+        let mut v = a.flat;
+        if a.weapon != 0.0 {
+            v += a.weapon * self.avg_weapon_hit(user);
+        }
+        if a.spell != 0.0 {
+            let reference = if heal {
+                c.heal_reference.at(lv)
+            } else {
+                c.spell_reference.at(lv)
+            };
+            let power = if heal {
+                self.spell_power(user) + self.stat(user, Stat::HealingPower)
+            } else {
+                self.spell_power(user)
+            };
+            let scale = if heal { c.hp_scale } else { c.sp_scale };
+            v += a.spell * (reference * u.sheet.spell_scale + power * scale);
+        }
+        if a.max_hp_pct != 0.0 {
+            v += a.max_hp_pct * self.max_hp(receiver);
+        }
+        v
+    }
+
+    fn land_chance(&self, user: UnitId, target: UnitId, channel: Option<ResistChannel>) -> f32 {
+        let c = &self.rules.combat;
+        let ul = self.units[user].sheet.level as f32;
+        let tl = self.units[target].sheet.level as f32;
+        let a = (ul - tl).clamp(-8.0, 8.0);
+        let r = channel
+            .map(|ch| self.resist(target, ch))
+            .unwrap_or(0.0)
+            .max(0.0);
+        let player_level = if self.units[user].side == Side::Players {
+            ul
+        } else {
+            tl
+        };
+        (c.land_base + c.land_per_level * a - r / (r + c.land_c + c.land_l * player_level))
+            .clamp(c.land_min, c.land_max)
+    }
+
+    fn resist(&self, id: UnitId, ch: ResistChannel) -> f32 {
+        self.units[id].sheet.resist.get(&ch).copied().unwrap_or(0.0)
+            + self.stat(id, Stat::Resist(ch))
+            + self.stat(id, Stat::ResistAll)
+    }
+
+    fn hit_chance(&self, att: UnitId, def: UnitId) -> f32 {
+        let d = self.units[def].sheet.level as i32 - self.units[att].sheet.level as i32;
+        self.rules.delta_row(d).hit
+    }
+
+    fn level_mult(&self, att: UnitId, def: UnitId) -> f32 {
+        let a = &self.units[att];
+        let d = &self.units[def];
+        if a.side == d.side {
+            return 1.0;
+        }
+        let diff = d.sheet.level as i32 - a.sheet.level as i32;
+        if a.side == Side::Players {
+            self.rules.delta_row(diff).player_damage
+        } else {
+            self.rules.delta_row(-diff).mob_damage
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Conditions
+    // -----------------------------------------------------------------------
+
+    pub fn check(&self, user: UnitId, target: Option<UnitId>, cond: &Condition) -> bool {
+        let u = &self.units[user];
+        let hp_pct = |id: UnitId| self.units[id].hp / self.max_hp(id);
+        let pool_pct = |r: Resource| {
+            let m = self.pool_max(user, r);
+            if m <= 0.0 {
+                0.0
+            } else if r == Resource::Hp {
+                u.hp / m
+            } else {
+                u.pool(r) / m
+            }
+        };
+        match cond {
+            Condition::TargetHpBelow { pct } => target.is_some_and(|t| hp_pct(t) < *pct),
+            Condition::TargetHpAbove { pct } => target.is_some_and(|t| hp_pct(t) > *pct),
+            Condition::SelfHpBelow { pct } => hp_pct(user) < *pct,
+            Condition::SelfHpAbove { pct } => hp_pct(user) > *pct,
+            Condition::SelfResourceAtLeast { resource, amount } => {
+                u.pool(*resource) >= *amount - 1e-4
+            }
+            Condition::SelfResourcePctBelow { resource, pct } => pool_pct(*resource) < *pct,
+            Condition::SelfResourcePctAbove { resource, pct } => pool_pct(*resource) > *pct,
+            Condition::TargetHas { tag } => target.is_some_and(|t| self.has_tag(t, tag)),
+            Condition::TargetLacks { tag } => target.is_some_and(|t| !self.has_tag(t, tag)),
+            Condition::SelfHas { tag } => self.has_tag(user, tag),
+            Condition::SelfLacks { tag } => !self.has_tag(user, tag),
+            Condition::DistanceAbove { m } => target.is_some_and(|t| self.distance(user, t) > *m),
+            Condition::DistanceBelow { m } => target.is_some_and(|t| self.distance(user, t) < *m),
+            Condition::PetPresent => self.pet_of(user).is_some(),
+            Condition::PetAbsent => self.pet_of(user).is_none(),
+            Condition::PetHpBelow { pct } => self.pet_of(user).is_some_and(|p| hp_pct(p) < *pct),
+            Condition::PetLacks { tag } => self.pet_of(user).is_some_and(|p| !self.has_tag(p, tag)),
+            Condition::Recent { event, within } => u
+                .events
+                .get(&ev_key(*event))
+                .is_some_and(|t| self.t - t <= *within),
+            Condition::TargetCasting => target.is_some_and(|t| self.units[t].cast.is_some()),
+            Condition::TargetLooksAway => {
+                target.is_some_and(|t| self.units[t].target != Some(user))
+            }
+            Condition::HasAggro => target.is_some_and(|t| self.units[t].target == Some(user)),
+            Condition::InCombat => self.engaged,
+            Condition::OutOfCombat => !self.engaged,
+            Condition::Any { of } => of.iter().any(|c| self.check(user, target, c)),
+            Condition::All { of } => of.iter().all(|c| self.check(user, target, c)),
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // The seam: using an ability
+    // -----------------------------------------------------------------------
+
+    /// Uses `ability` (by id) from `user`'s kit on `target` (ignored for
+    /// self-targeted abilities). The ONLY way an ability is used.
+    pub fn use_ability(
+        &mut self,
+        user: UnitId,
+        ability: &str,
+        target: Option<UnitId>,
+    ) -> Result<Used, Refused> {
+        let ab = self.units[user]
+            .sheet
+            .abilities
+            .iter()
+            .find(|a| a.id == ability)
+            .cloned()
+            .ok_or(Refused::Unknown)?;
+        let target = match ab.target {
+            TargetKind::Caster => user,
+            TargetKind::Enemy => match target.or(self.units[user].target) {
+                Some(t) if self.units[t].alive => t,
+                _ => return Err(Refused::NoTarget),
+            },
+        };
+        self.can_use(user, &ab, target)?;
+        self.units[user]
+            .metrics
+            .uses
+            .entry(ab.id.clone())
+            .and_modify(|n| *n += 1)
+            .or_insert(1);
+        if ab.gcd {
+            let c = &self.rules.combat;
+            let g = (c.gcd / (1.0 + self.haste(user, Stat::SpellHaste).max(0.0))).max(c.gcd_min);
+            self.units[user].gcd_ready = self.t + g;
+        }
+        let cast = ab.cast / (1.0 + self.haste(user, Stat::SpellHaste));
+        if cast > 0.0 {
+            self.units[user].cast = Some(Cast {
+                ability: ab.clone(),
+                target,
+                ends: self.t + cast,
+                started: self.t,
+            });
+            let name = ab.name.clone();
+            let who = self.units[user].sheet.name.clone();
+            self.say(|| format!("{who} begins casting {name}"));
+            return Ok(Used::Casting);
+        }
+        self.finish(user, &ab, target);
+        Ok(Used::Instant)
+    }
+
+    fn can_use(&self, user: UnitId, ab: &Ability, target: UnitId) -> Result<(), Refused> {
+        let u = &self.units[user];
+        if let Some(why) = &ab.sim_unsupported {
+            return Err(Refused::Unsupported(why.clone()));
+        }
+        if !u.alive {
+            return Err(Refused::Dead);
+        }
+        if u.cast.is_some() {
+            return Err(Refused::Busy);
+        }
+        if self.disabled(user) {
+            return Err(Refused::Disabled);
+        }
+        if ab.spell && self.has_cc(user, Cc::Silence) {
+            return Err(Refused::Silenced);
+        }
+        if u.ready_at.get(&ab.id).is_some_and(|t| *t > self.t + 1e-4) {
+            return Err(Refused::Cooldown);
+        }
+        if ab.gcd && u.gcd_ready > self.t + 1e-4 {
+            return Err(Refused::Gcd);
+        }
+        for c in &ab.costs {
+            if self.cost_value(user, ab, c) > self.available(user, c.resource) + 1e-4 {
+                return Err(Refused::Cost);
+            }
+        }
+        if ab.target == TargetKind::Enemy {
+            let range = if ab.range > 0.0 {
+                ab.range
+            } else {
+                u.sheet.reach
+            };
+            if self.distance(user, target) > range + 0.05 {
+                return Err(Refused::Range);
+            }
+        }
+        for r in &ab.requires {
+            if !self.check(user, Some(target), r) {
+                return Err(Refused::Requirement);
+            }
+        }
+        Ok(())
+    }
+
+    fn cost_value(&self, user: UnitId, ab: &Ability, c: &Cost) -> f32 {
+        let mut amount = c.amount;
+        if c.resource == Resource::Mana {
+            let mc = &self.rules.combat.mana_cost;
+            amount *= mc.at(self.units[user].sheet.level as f32) / mc.at(ab.level.max(1) as f32);
+        }
+        amount + c.pct_of_max * self.pool_max(user, c.resource)
+    }
+
+    fn available(&self, user: UnitId, r: Resource) -> f32 {
+        if r == Resource::Hp {
+            self.units[user].hp - 1.0
+        } else {
+            self.units[user].pool(r)
+        }
+    }
+
+    /// Pays the costs, starts the cooldown and applies the effects.
+    fn finish(&mut self, user: UnitId, ab: &Arc<Ability>, target: UnitId) {
+        // Costs are paid when the ability lands; a cast can fail if the pool ran dry.
+        for c in &ab.costs {
+            let v = self.cost_value(user, ab, c);
+            if v > self.available(user, c.resource) + 1e-4 {
+                self.units[user]
+                    .metrics
+                    .refused
+                    .entry(format!("{} (cost at finish)", ab.id))
+                    .and_modify(|n| *n += 1)
+                    .or_insert(1);
+                return;
+            }
+        }
+        for c in &ab.costs {
+            let v = self.cost_value(user, ab, c);
+            *self.units[user]
+                .metrics
+                .spent
+                .entry(format!("{:?}", c.resource))
+                .or_insert(0.0) += v as f64;
+            if c.resource == Resource::Hp {
+                self.units[user].hp -= v;
+            } else if let Some(p) = self.units[user].pools.get_mut(&c.resource) {
+                *p -= v;
+            }
+        }
+        if ab.cooldown > 0.0 {
+            let t = self.t + ab.cooldown;
+            self.units[user].ready_at.insert(ab.id.clone(), t);
+        }
+        let name = ab.name.clone();
+        let who = self.units[user].sheet.name.clone();
+        self.say(|| format!("{who} uses {name}"));
+        let ctx = Ctx {
+            spell: ab.spell,
+            threat_mult: 1.0,
+            depth: 0,
+            periodic: false,
+            auto: false,
+        };
+        self.apply_effects(user, target, &ab.effects, ctx_with_threat(ctx, &ab.effects));
+    }
+
+    // -----------------------------------------------------------------------
+    // The seam: applying effects
+    // -----------------------------------------------------------------------
+
+    /// Applies one `Effects` record from `user` to `target`. Abilities, procs,
+    /// songs and augments all come through here.
+    fn apply_effects(&mut self, user: UnitId, target: UnitId, fx: &Effects, ctx: Ctx) {
+        if ctx.depth > 3 || !self.units[user].alive {
+            return;
+        }
+        if let Some(m) = &fx.movement {
+            self.apply_movement(user, target, m);
+        }
+        if let Some(d) = &fx.damage {
+            if self.units[target].alive && self.units[target].side != self.units[user].side {
+                self.hit(user, target, d, ctx);
+            }
+        }
+        if let Some(h) = &fx.heal {
+            if let Some(rec) = self.who(user, target, h.on) {
+                let v = self.amount(user, rec, &h.amount, true);
+                self.heal(user, rec, v, ctx, true);
+            }
+        }
+        for s in &fx.statuses {
+            if let Some(holder) = self.who(user, target, s.on) {
+                self.apply_status(user, holder, s);
+            }
+        }
+        for r in &fx.resources {
+            if let Some(who) = self.who(user, target, r.on) {
+                let v = r.amount + r.pct_of_max * self.pool_max(who, r.resource);
+                self.change_pool(who, r.resource, v);
+            }
+        }
+        if let Some(th) = &fx.threat {
+            self.apply_threat_fx(user, target, th);
+        }
+        if fx.interrupt {
+            self.interrupt(user, target);
+        }
+        if let Some(cl) = &fx.cleanse {
+            if let Some(who) = self.who(user, target, cl.on) {
+                self.units[who]
+                    .statuses
+                    .retain(|s| !s.def.tags.iter().any(|t| cl.tags.contains(t)));
+            }
+        }
+        if let Some(p) = &fx.summon {
+            self.summon(user, p);
+        }
+        // A negative `reduce` puts another ability on cooldown (shared cooldowns).
+        let now = self.t;
+        for cd in &fx.cooldowns {
+            let t = self.units[user]
+                .ready_at
+                .entry(cd.ability.clone())
+                .or_insert(now);
+            *t = (*t - cd.reduce).max(now);
+        }
+        if !fx.end_statuses.is_empty() {
+            self.units[user]
+                .statuses
+                .retain(|s| !fx.end_statuses.contains(&s.def.id));
+        }
+    }
+
+    fn who(&self, user: UnitId, target: UnitId, on: Who) -> Option<UnitId> {
+        match on {
+            Who::Caster => Some(user),
+            Who::Target => Some(target),
+            Who::Pet => self.pet_of(user),
+        }
+    }
+
+    fn apply_movement(&mut self, user: UnitId, target: UnitId, m: &MovementFx) {
+        let dir = (self.units[target].pos - self.units[user].pos).signum();
+        let dir = if dir == 0.0 { 1.0 } else { dir };
+        if m.behind_target {
+            self.units[user].pos = self.units[target].pos;
+        } else if m.self_move != 0.0 {
+            let d = self.distance(user, target);
+            let step = if m.self_move > 0.0 {
+                m.self_move.min(d)
+            } else {
+                m.self_move
+            };
+            self.units[user].pos += dir * step;
+        }
+        if m.pull_target {
+            let reach = self.units[user].sheet.reach * 0.8;
+            self.units[target].pos = self.units[user].pos + dir * reach;
+        }
+        if m.knockback > 0.0
+            && self.units[target].side != self.units[user].side
+            && !self.has_tag(target, "unmovable")
+        {
+            self.units[target].pos += dir * m.knockback;
+        }
+    }
+
+    fn change_pool(&mut self, who: UnitId, r: Resource, v: f32) {
+        if r == Resource::Hp {
+            let max = self.max_hp(who);
+            let u = &mut self.units[who];
+            u.hp = (u.hp + v).min(max);
+            if u.hp <= 0.0 {
+                u.hp = 1.0;
+            }
+            return;
+        }
+        let max = self.pool_max(who, r);
+        if let Some(p) = self.units[who].pools.get_mut(&r) {
+            *p = (*p + v).clamp(0.0, max);
+        }
+    }
+
+    fn apply_threat_fx(&mut self, user: UnitId, target: UnitId, th: &ThreatFx) {
+        if self.units[target].side == self.units[user].side {
+            return;
+        }
+        if th.flat != 0.0 {
+            self.units[target].threat[user] += th.flat;
+        }
+        if th.taunt {
+            let top = self.units[target]
+                .threat
+                .iter()
+                .cloned()
+                .fold(0.0, f32::max);
+            self.units[target].threat[user] = top * 1.1 + 1.0;
+            self.units[target].target = Some(user);
+        }
+        if th.drop_pct > 0.0 {
+            self.units[target].threat[user] *= 1.0 - th.drop_pct;
+        }
+        if th.wipe {
+            let chance = if th.wipe_chance > 0.0 {
+                th.wipe_chance
+            } else {
+                1.0
+            };
+            if self.rng.chance(chance) {
+                for m in 0..self.units.len() {
+                    if self.units[m].side != self.units[user].side {
+                        self.units[m].threat[user] = 0.0;
+                        if self.units[m].target == Some(user) {
+                            self.units[m].target = None;
+                            self.units[m].idle_until = self.t + self.rules.combat.reacquire;
+                        }
+                    }
+                }
+                let who = self.units[user].sheet.name.clone();
+                self.say(|| format!("{who} drops off every threat list"));
+            }
+        }
+    }
+
+    fn interrupt(&mut self, user: UnitId, target: UnitId) {
+        if let Some(c) = self.units[target].cast.take() {
+            let who = self.units[target].sheet.name.clone();
+            let name = c.ability.name.clone();
+            self.say(|| format!("{who}'s {name} is interrupted"));
+            let t = self.t;
+            self.units[user].events.insert(EV_STUNNED, t);
+        }
+    }
+
+    fn summon(&mut self, owner: UnitId, pet: &str) {
+        if let Some(old) = self.units[owner].pet {
+            self.units[old].alive = false;
+        }
+        let sheet = match self.rules.pet_sheet(pet, self.units[owner].sheet.level) {
+            Ok(s) => s,
+            // Load validation guarantees every summoned pet exists.
+            Err(e) => panic!("summon `{pet}`: {e}"),
+        };
+        let side = self.units[owner].side;
+        let pos = self.units[owner].pos;
+        let id = self.add_unit(sheet, side, pos);
+        self.units[id].owner = Some(owner);
+        self.units[id].target = self.units[owner].target;
+        self.units[owner].pet = Some(id);
+        let name = self.units[id].sheet.name.clone();
+        self.say(|| format!("{name} answers the summons"));
+    }
+
+    fn apply_status(&mut self, user: UnitId, holder: UnitId, def: &StatusDef) {
+        if !self.units[holder].alive {
+            return;
+        }
+        let hostile = self.units[holder].side != self.units[user].side;
+        if hostile {
+            if let Some(cc) = def.cc {
+                if self.units[holder].sheet.immune.contains(&cc) {
+                    let who = self.units[holder].sheet.name.clone();
+                    self.say(|| format!("{who} is immune to {cc:?}"));
+                    return;
+                }
+            }
+            let channel = if def.unresistable {
+                None
+            } else {
+                def.resist.or_else(|| match &def.periodic {
+                    Some(Periodic::Damage { dtype, .. }) => {
+                        match self.rules.combat.damage_types[dtype] {
+                            Defence::Resist(ch) => Some(ch),
+                            Defence::Armor => None,
+                        }
+                    }
+                    _ => Some(ResistChannel::Arcane),
+                })
+            };
+            if !self.rng.chance(self.land_chance(user, holder, channel)) {
+                self.units[user].metrics.resisted += 1;
+                let id = def.id.clone();
+                self.say(|| format!("{id} is resisted"));
+                return;
+            }
+        }
+        let def = Arc::new(def.clone());
+        let duration = if def.toggle {
+            f32::INFINITY
+        } else {
+            def.duration
+        };
+        // Grouped statuses replace each other; the same id refreshes or stacks.
+        if let Some(g) = &def.group {
+            let g = g.clone();
+            self.units[holder]
+                .statuses
+                .retain(|s| s.def.group.as_deref() != Some(g.as_str()) || s.def.id == def.id);
+        }
+        if def.tags.iter().any(|t| t == "song") && self.units[holder].sheet.song_slots > 0 {
+            let slots = self.units[holder].sheet.song_slots as usize;
+            let mut songs: Vec<(f32, String)> = self.units[holder]
+                .statuses
+                .iter()
+                .filter(|s| s.def.tags.iter().any(|t| t == "song") && s.def.id != def.id)
+                .map(|s| (s.applied_at, s.def.id.clone()))
+                .collect();
+            songs.sort_by(|a, b| a.0.total_cmp(&b.0));
+            while songs.len() >= slots {
+                let (_, old) = songs.remove(0);
+                self.units[holder].statuses.retain(|s| s.def.id != old);
+            }
+        }
+        let (tick, per_tick) = match &def.periodic {
+            Some(Periodic::Damage { total, tick, .. }) => {
+                let n = (def.duration / tick).round().max(1.0);
+                (*tick, self.amount(user, holder, total, false) / n)
+            }
+            Some(Periodic::Heal { total, tick }) => {
+                let n = (def.duration / tick).round().max(1.0);
+                (*tick, self.amount(user, holder, total, true) / n)
+            }
+            Some(Periodic::Resource {
+                per_tick_pct, tick, ..
+            }) => (*tick, *per_tick_pct),
+            Some(Periodic::Pulse { tick, .. }) => (*tick, 0.0),
+            None => (0.0, 0.0),
+        };
+        let absorb = def
+            .absorb
+            .as_ref()
+            .map(|a| self.amount(user, holder, a, true))
+            .unwrap_or(0.0);
+        let now = self.t;
+        let u = &mut self.units[holder];
+        if let Some(s) = u.statuses.iter_mut().find(|s| s.def.id == def.id) {
+            s.ends = now + duration;
+            s.stacks = (s.stacks + 1).min(def.max_stacks);
+            s.per_tick = per_tick.max(s.per_tick);
+            s.absorb_left = absorb.max(s.absorb_left);
+            s.source = user;
+        } else {
+            let procs = def.procs.len();
+            u.statuses.push(Status {
+                def: def.clone(),
+                source: user,
+                ends: now + duration,
+                stacks: 1,
+                next_tick: now + tick,
+                tick,
+                per_tick,
+                absorb_left: absorb,
+                proc_ready: vec![0.0; procs],
+                applied_at: now,
+            });
+        }
+        if matches!(def.cc, Some(Cc::Stun) | Some(Cc::Mez) | Some(Cc::Fear)) {
+            self.units[holder].cast = None;
+            self.units[user].events.insert(EV_STUNNED, now);
+        }
+        let who = self.units[holder].sheet.name.clone();
+        let id = def.id.clone();
+        self.say(|| format!("{who} gains {id}"));
+    }
+
+    // -----------------------------------------------------------------------
+    // Damage and healing
+    // -----------------------------------------------------------------------
+
+    fn hit(&mut self, user: UnitId, target: UnitId, d: &Damage, ctx: Ctx) {
+        for _ in 0..d.hits.max(1) {
+            if !self.units[target].alive {
+                return;
+            }
+            let base = self.amount(user, target, &d.amount, false);
+            self.deal(user, target, base, d, ctx);
+        }
+    }
+
+    /// Rolls and applies one hit of `base` damage.
+    fn deal(&mut self, user: UnitId, target: UnitId, base: f32, d: &Damage, ctx: Ctx) {
+        let c = &self.rules.combat;
+        let weapon_based = d.amount.weapon > 0.0 || ctx.auto;
+        let mut mult = 1.0;
+        let mut forced_crit = false;
+        for b in &d.bonus {
+            if self.check(user, Some(target), &b.when) {
+                mult *= b.mult;
+                forced_crit |= b.crit;
+            }
+        }
+        // Spectral foes ignore mundane weapons (04 §4.7 pillar 4).
+        if self.units[target].sheet.needs_magic
+            && weapon_based
+            && !self.units[user].sheet.magic_weapon
+            && !ctx.spell
+        {
+            self.units[user].metrics.misses += 1;
+            let who = self.units[target].sheet.name.clone();
+            self.say(|| format!("the blow passes through {who}"));
+            return;
+        }
+        let mut blocked = false;
+        if !ctx.periodic && !d.unresistable {
+            // Weapons roll the con table's hit chance; spells the spell land chance (06 §1.2).
+            let hit = if ctx.spell {
+                self.land_chance(user, target, None)
+            } else {
+                self.hit_chance(user, target)
+            };
+            let roll = self.rng.f32();
+            if roll > hit {
+                self.units[user].metrics.misses += 1;
+                return;
+            }
+            if !ctx.spell {
+                // Avoidance only from the front: a defender facing someone else cannot parry or block.
+                let facing = self.units[target].target == Some(user);
+                let dodge = self.units[target].sheet.dodge + self.stat(target, Stat::Dodge);
+                let parry = if facing {
+                    self.units[target].sheet.parry + self.stat(target, Stat::Parry)
+                } else {
+                    0.0
+                };
+                let block = if facing {
+                    self.units[target].sheet.block + self.stat(target, Stat::Block)
+                } else {
+                    0.0
+                };
+                let r = self.rng.f32();
+                let now = self.t;
+                if r < dodge {
+                    self.units[target].events.insert(EV_DODGE, now);
+                    self.units[user].metrics.misses += 1;
+                    self.fire_procs(target, user, Trigger::OnDodge, ctx);
+                    return;
+                }
+                if r < dodge + parry {
+                    self.units[target].events.insert(EV_PARRY, now);
+                    self.units[user].metrics.misses += 1;
+                    self.fire_procs(target, user, Trigger::OnParry, ctx);
+                    return;
+                }
+                if r < dodge + parry + block {
+                    self.units[target].events.insert(EV_BLOCK, now);
+                    blocked = true;
+                }
+            }
+        }
+        let mut dmg = base * mult;
+        let mut crit = false;
+        if !ctx.periodic {
+            let chance = if ctx.spell {
+                self.units[user].sheet.spell_crit
+            } else {
+                self.units[user].sheet.crit
+            } + self.stat(user, Stat::CritChance)
+                + d.crit_chance;
+            if forced_crit || self.rng.chance(chance) {
+                crit = true;
+                dmg *= c.crit_mult + self.stat(user, Stat::CritDamage);
+                self.units[user].metrics.crits += 1;
+                let now = self.t;
+                self.units[user].events.insert(EV_CRIT, now);
+            }
+        }
+        if blocked {
+            dmg *= 1.0 - c.block_amount;
+        }
+        dmg *= self.level_mult(user, target);
+        // Defence.
+        match c.damage_types[&d.dtype] {
+            Defence::Armor => {
+                let pierce = (d.armor_pierce + self.stat(user, Stat::ArmorPierce)).clamp(0.0, 1.0);
+                let armor = self.units[target].sheet.armor
+                    * (1.0 + self.stat(target, Stat::ArmorPct)).max(0.0)
+                    * (1.0 - pierce);
+                let al = self.units[user].sheet.level as f32;
+                let mit = (armor / (armor + c.armor_c + c.armor_l * al)).min(c.armor_cap);
+                dmg *= 1.0 - mit;
+                dmg *= 1.0 + self.stat(target, Stat::PhysicalTakenPct);
+            }
+            Defence::Resist(ch) => {
+                if !d.unresistable {
+                    let r = self.resist(target, ch).max(0.0);
+                    let al = self.units[user].sheet.level as f32;
+                    let mit = (r / (r + c.resist_c + c.resist_l * al)).min(c.resist_cap);
+                    dmg *= 1.0 - mit;
+                }
+            }
+        }
+        dmg *= self.units[target]
+            .sheet
+            .weakness
+            .get(&d.dtype)
+            .copied()
+            .unwrap_or(1.0);
+        dmg *= (1.0 + self.stat(user, Stat::DamageDonePct)).max(0.0);
+        dmg *= (1.0 + self.stat(target, Stat::DamageTakenPct)).max(0.0);
+        self.take_damage(user, target, dmg.max(0.0), ctx, d.lifesteal, crit);
+        if !ctx.periodic {
+            self.fire_procs(user, target, Trigger::OnHit, ctx);
+            if crit {
+                self.fire_procs(user, target, Trigger::OnCrit, ctx);
+            }
+            if !ctx.spell {
+                self.fire_procs(target, user, Trigger::OnStruck, ctx);
+            }
+            // Roots may snap on a direct hit (not on damage over time).
+            let mut broken = Vec::new();
+            for (i, s) in self.units[target].statuses.iter().enumerate() {
+                if s.def.break_chance_on_hit > 0.0 {
+                    broken.push((i, s.def.break_chance_on_hit));
+                }
+            }
+            for (i, chance) in broken.into_iter().rev() {
+                if self.rng.chance(chance) {
+                    let s = self.units[target].statuses.remove(i);
+                    let id = s.def.id.clone();
+                    self.say(|| format!("{id} breaks"));
+                }
+            }
+        }
+    }
+
+    fn take_damage(
+        &mut self,
+        user: UnitId,
+        target: UnitId,
+        mut dmg: f32,
+        ctx: Ctx,
+        lifesteal: f32,
+        crit: bool,
+    ) {
+        // Absorb shields first.
+        let mut i = 0;
+        while dmg > 0.0 && i < self.units[target].statuses.len() {
+            let s = &mut self.units[target].statuses[i];
+            if s.absorb_left > 0.0 {
+                let a = s.absorb_left.min(dmg);
+                s.absorb_left -= a;
+                dmg -= a;
+                if s.absorb_left <= 0.0 {
+                    self.units[target].statuses.remove(i);
+                    continue;
+                }
+            }
+            i += 1;
+        }
+        // Any damage ends a Mez.
+        if dmg > 0.0 {
+            self.units[target]
+                .statuses
+                .retain(|s| s.def.cc != Some(Cc::Mez));
+        }
+        let dealt = dmg.min(self.units[target].hp.max(0.0));
+        self.units[target].hp -= dmg;
+        self.units[user].metrics.damage_done += dealt as f64;
+        self.units[target].metrics.damage_taken += dealt as f64;
+        // Threat.
+        let tmult = self.units[user].sheet.threat_mult
+            * ctx.threat_mult
+            * (1.0 + self.stat(user, Stat::ThreatPct)).max(0.0);
+        self.units[target].threat[user] += dealt * self.rules.combat.threat_damage * tmult;
+        if self.units[target].target.is_none() && self.engaged {
+            self.units[target].target = Some(user);
+        }
+        let (tn, un) = (
+            self.units[target].sheet.name.clone(),
+            self.units[user].sheet.name.clone(),
+        );
+        self.say(|| {
+            format!(
+                "{un} hits {tn} for {dealt:.0}{}",
+                if crit { " (crit)" } else { "" }
+            )
+        });
+        if lifesteal > 0.0 && dealt > 0.0 {
+            self.heal(
+                user,
+                user,
+                dealt * lifesteal,
+                Ctx {
+                    threat_mult: 0.0,
+                    ..ctx
+                },
+                false,
+            );
+        }
+        // Low health procs.
+        if self.units[target].alive {
+            self.fire_procs(target, user, Trigger::OnLowHp, ctx);
+        }
+        if self.units[target].hp <= 0.0 && self.units[target].alive {
+            self.units[target].alive = false;
+            self.units[target].cast = None;
+            self.units[target].statuses.clear();
+            let now = self.t;
+            self.units[user].events.insert(EV_KILL, now);
+            self.say(|| format!("{tn} dies"));
+        }
+    }
+
+    fn heal(&mut self, user: UnitId, rec: UnitId, amount: f32, ctx: Ctx, can_crit: bool) {
+        if !self.units[rec].alive || amount <= 0.0 {
+            return;
+        }
+        let c = &self.rules.combat;
+        let mut v = amount
+            * (1.0 + self.stat(user, Stat::HealingDonePct) + self.stat(rec, Stat::HealingTakenPct))
+                .max(0.0);
+        if can_crit && !ctx.periodic && self.rng.chance(self.units[user].sheet.spell_crit) {
+            v *= c.heal_crit_mult;
+        }
+        let max = self.max_hp(rec);
+        let eff = v.min(max - self.units[rec].hp).max(0.0);
+        self.units[rec].hp += eff;
+        self.units[user].metrics.healing_done += eff as f64;
+        self.units[user].metrics.overheal += (v - eff) as f64;
+        // Healing threat lands on every enemy that is fighting the healed unit.
+        let th = eff * c.threat_heal * ctx.threat_mult;
+        if th > 0.0 {
+            for m in 0..self.units.len() {
+                if self.units[m].side != self.units[user].side
+                    && self.units[m].alive
+                    && self.units[m].threat.get(rec).is_some_and(|t| *t > 0.0)
+                {
+                    self.units[m].threat[user] += th;
+                }
+            }
+        }
+    }
+
+    fn fire_procs(&mut self, holder: UnitId, other: UnitId, trigger: Trigger, ctx: Ctx) {
+        if ctx.depth >= 2 || !self.units[holder].alive {
+            return;
+        }
+        let mut fire: Vec<(usize, usize, Arc<StatusDef>)> = Vec::new();
+        let hp_pct = self.units[holder].hp / self.max_hp(holder);
+        for (si, s) in self.units[holder].statuses.iter().enumerate() {
+            for (pi, p) in s.def.procs.iter().enumerate() {
+                if p.trigger != trigger || s.proc_ready[pi] > self.t {
+                    continue;
+                }
+                if trigger == Trigger::OnLowHp && hp_pct >= p.hp_pct {
+                    continue;
+                }
+                fire.push((si, pi, s.def.clone()));
+            }
+        }
+        for (si, pi, def) in fire {
+            let p = &def.procs[pi];
+            if !self.rng.chance(p.chance) {
+                continue;
+            }
+            if let Some(s) = self.units[holder].statuses.get_mut(si) {
+                if s.proc_ready.len() > pi {
+                    s.proc_ready[pi] = self.t + p.icd;
+                }
+            }
+            let target = if self.units[other].side != self.units[holder].side {
+                other
+            } else {
+                holder
+            };
+            let sub = Ctx {
+                depth: ctx.depth + 1,
+                spell: true,
+                periodic: false,
+                auto: false,
+                threat_mult: 1.0,
+            };
+            self.apply_effects(holder, target, &p.effects, sub);
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Time
+    // -----------------------------------------------------------------------
+
+    /// Advances the fight by one time step: casts, statuses, regeneration,
+    /// decisions, movement and auto-attacks.
+    pub fn step(&mut self) {
+        self.t += self.dt;
+        let n = self.units.len();
+        for id in 0..n {
+            if !self.units[id].alive {
+                continue;
+            }
+            self.finish_cast(id);
+            self.tick_statuses(id);
+            self.regen(id);
+        }
+        for id in 0..n {
+            if !self.units[id].alive {
+                continue;
+            }
+            self.choose_target(id);
+            self.decide(id);
+            self.move_unit(id);
+            self.clamp_positions();
+            self.auto_attack(id);
+        }
+    }
+
+    fn finish_cast(&mut self, id: UnitId) {
+        let Some(c) = &self.units[id].cast else {
+            return;
+        };
+        if c.ends > self.t {
+            return;
+        }
+        let c = self.units[id].cast.take().expect("checked above");
+        self.units[id].metrics.casting_time += (c.ends - c.started) as f64;
+        if !self.units[c.target].alive && c.ability.target == TargetKind::Enemy {
+            return;
+        }
+        let range = if c.ability.range > 0.0 {
+            c.ability.range
+        } else {
+            self.units[id].sheet.reach
+        };
+        if c.ability.target == TargetKind::Enemy && self.distance(id, c.target) > range + 1.0 {
+            return;
+        }
+        self.finish(id, &c.ability, c.target);
+    }
+
+    fn tick_statuses(&mut self, id: UnitId) {
+        let now = self.t;
+        let mut due: Vec<usize> = Vec::new();
+        for (i, s) in self.units[id].statuses.iter().enumerate() {
+            if s.tick > 0.0 && s.next_tick <= now {
+                due.push(i);
+            }
+        }
+        for i in due {
+            let Some(s) = self.units[id].statuses.get_mut(i) else {
+                continue;
+            };
+            s.next_tick += s.tick;
+            let (def, source, per_tick, stacks) =
+                (s.def.clone(), s.source, s.per_tick, s.stacks as f32);
+            match &def.periodic {
+                Some(Periodic::Damage { dtype, .. }) => {
+                    // Damage over time keeps ticking after its caster dies.
+                    let d = Damage {
+                        amount: Amount::default(),
+                        dtype: *dtype,
+                        hits: 1,
+                        unresistable: false,
+                        armor_pierce: 0.0,
+                        bonus: vec![],
+                        lifesteal: 0.0,
+                        crit_chance: 0.0,
+                    };
+                    let ctx = Ctx {
+                        spell: true,
+                        threat_mult: 1.0,
+                        depth: 0,
+                        periodic: true,
+                        auto: false,
+                    };
+                    self.deal(source, id, per_tick * stacks, &d, ctx);
+                }
+                Some(Periodic::Heal { .. }) => {
+                    let ctx = Ctx {
+                        spell: true,
+                        threat_mult: 1.0,
+                        depth: 0,
+                        periodic: true,
+                        auto: false,
+                    };
+                    self.heal(source, id, per_tick * stacks, ctx, false);
+                }
+                Some(Periodic::Resource { resource, .. }) => {
+                    let v = per_tick * self.pool_max(id, *resource);
+                    self.change_pool(id, *resource, v);
+                }
+                Some(Periodic::Pulse { effects, .. }) => {
+                    let target = self.units[id]
+                        .target
+                        .filter(|t| self.units[*t].alive)
+                        .unwrap_or(id);
+                    let ctx = Ctx {
+                        spell: true,
+                        threat_mult: 1.0,
+                        depth: 1,
+                        periodic: false,
+                        auto: false,
+                    };
+                    self.apply_effects(id, target, effects, ctx_with_threat(ctx, effects));
+                }
+                None => {}
+            }
+            if !self.units[id].alive {
+                return;
+            }
+        }
+        let before = self.units[id].statuses.len();
+        self.units[id].statuses.retain(|s| s.ends > now);
+        if before != self.units[id].statuses.len() {
+            self.say(|| "a status fades".to_string());
+        }
+    }
+
+    fn regen(&mut self, id: UnitId) {
+        let dt = self.dt;
+        let combat = self.engaged;
+        let rp = (1.0 + self.units[id].sheet.regen_pct + self.stat(id, Stat::RegenPct)).max(0.0);
+        let pools: Vec<PoolDef> = self.units[id].sheet.pools.clone();
+        for p in &pools {
+            let max = self.pool_max(id, p.resource);
+            let (flat, pct) = if combat {
+                (p.regen_combat, p.regen_combat_pct)
+            } else {
+                (p.regen_rest, p.regen_rest_pct)
+            };
+            let mut v = (flat + pct * max) * rp * dt;
+            if !combat {
+                v -= p.decay_rest * dt;
+            }
+            if let Some(cur) = self.units[id].pools.get_mut(&p.resource) {
+                *cur = (*cur + v).clamp(0.0, max);
+            }
+        }
+        if !combat {
+            let max = self.max_hp(id);
+            let v = self.rules.combat.hp_regen_rest_pct * max * dt;
+            self.units[id].hp = (self.units[id].hp + v).min(max);
+        }
+    }
+
+    fn choose_target(&mut self, id: UnitId) {
+        if !self.engaged {
+            return;
+        }
+        let u = &self.units[id];
+        if u.side == Side::Players {
+            // Pets follow their owner's target.
+            if let Some(o) = u.owner {
+                let t = self.units[o].target;
+                self.units[id].target = t;
+            }
+            return;
+        }
+        if self.t < u.idle_until {
+            return;
+        }
+        let c = &self.rules.combat;
+        let cur = u.target.filter(|t| self.units[*t].alive);
+        let mut best: Option<(UnitId, f32)> = None;
+        for (o, th) in u.threat.iter().enumerate() {
+            if *th > 0.0
+                && self.units[o].alive
+                && self.units[o].side != u.side
+                && best.is_none_or(|b| *th > b.1)
+            {
+                best = Some((o, *th));
+            }
+        }
+        let new = match (cur, best) {
+            (None, Some((b, _))) => Some(b),
+            (Some(c0), Some((b, bt))) if b != c0 => {
+                let flip = if self.distance(id, b) <= u.sheet.reach + 0.5 {
+                    c.threat_flip_melee
+                } else {
+                    c.threat_flip_ranged
+                };
+                if bt > u.threat[c0] * flip || u.threat[c0] <= 0.0 {
+                    Some(b)
+                } else {
+                    Some(c0)
+                }
+            }
+            (cur, None) => {
+                // Lost everyone (Feign Death): notice the nearest player again after a while.
+                if cur.is_none() {
+                    let p = (0..self.units.len()).find(|o| {
+                        self.units[*o].alive
+                            && self.units[*o].side == Side::Players
+                            && self.units[*o].owner.is_none()
+                    });
+                    if let Some(p) = p {
+                        self.units[id].threat[p] = 1.0;
+                    }
+                    p
+                } else {
+                    cur
+                }
+            }
+            (cur, _) => cur,
+        };
+        self.units[id].target = new;
+    }
+
+    fn decide(&mut self, id: UnitId) {
+        if self.units[id].cast.is_some() || self.disabled(id) {
+            return;
+        }
+        if self.units[id].side == Side::Mobs && !self.engaged {
+            return;
+        }
+        if self.units[id].side == Side::Mobs && self.t < self.units[id].idle_until {
+            return;
+        }
+        let steps = self.units[id].sheet.rotation.clone();
+        let target = self.units[id].target;
+        for step in &steps {
+            // Before the pull only self-targeted entries run (buffs, pets, stances).
+            if !self.engaged
+                && !self.units[id]
+                    .sheet
+                    .abilities
+                    .iter()
+                    .any(|a| a.id == step.ability && a.target == TargetKind::Caster)
+            {
+                continue;
+            }
+            if !step.when.iter().all(|c| self.check(id, target, c)) {
+                continue;
+            }
+            if self.kiting_forbids_cast(id, &step.ability) {
+                continue;
+            }
+            match self.use_ability(id, &step.ability, target) {
+                Ok(_) => return,
+                Err(Refused::Unsupported(why)) => {
+                    self.units[id]
+                        .metrics
+                        .refused
+                        .entry(format!("{} (unsupported: {why})", step.ability))
+                        .and_modify(|n| *n += 1)
+                        .or_insert(1);
+                }
+                Err(_) => {}
+            }
+        }
+    }
+
+    /// A kiter does not start a cast its chaser would interrupt by arriving:
+    /// it keeps running and uses instants instead.
+    fn kiting_forbids_cast(&self, id: UnitId, ability: &str) -> bool {
+        let u = &self.units[id];
+        if !u.sheet.behaviour.kite {
+            return false;
+        }
+        let Some(ab) = u.sheet.abilities.iter().find(|a| a.id == ability) else {
+            return false;
+        };
+        if ab.cast <= 0.0 || ab.cast_while_moving {
+            return false;
+        }
+        let Some(t) = u.target.filter(|t| self.units[*t].alive) else {
+            return false;
+        };
+        if self.units[t].target != Some(id)
+            || !self.can_move(t)
+            || self.disabled(t)
+            || self.has_cc(t, Cc::Fear)
+        {
+            return false;
+        }
+        let (my_speed, its_speed) = (self.speed(id), self.speed(t));
+        if its_speed >= my_speed * 0.95 || its_speed <= 0.0 {
+            return false;
+        }
+        if let Some((lo, hi)) = self.bounds {
+            let away = (self.units[id].pos - self.units[t].pos).signum();
+            let p = self.units[id].pos;
+            if (away < 0.0 && p <= lo + 0.5) || (away > 0.0 && p >= hi - 0.5) {
+                return false;
+            }
+        }
+        let cast = ab.cast / (1.0 + self.haste(id, Stat::SpellHaste));
+        let arrives = (self.distance(id, t) - self.units[t].sheet.reach).max(0.0) / its_speed;
+        arrives < cast + 0.3
+    }
+
+    fn move_unit(&mut self, id: UnitId) {
+        let speed = self.speed(id) * self.dt;
+        // Fear: run from whoever cast it.
+        if let Some(src) = self.units[id]
+            .statuses
+            .iter()
+            .find(|s| s.def.cc == Some(Cc::Fear))
+            .map(|s| s.source)
+        {
+            if self.can_move(id) {
+                let dir = (self.units[id].pos - self.units[src].pos).signum();
+                let dir = if dir == 0.0 { 1.0 } else { dir };
+                self.units[id].pos += dir * speed;
+            }
+            return;
+        }
+        if !self.can_move(id) || self.disabled(id) {
+            return;
+        }
+        if self.units[id].side == Side::Mobs && !self.engaged {
+            return;
+        }
+        if self.units[id].side == Side::Mobs && self.t < self.units[id].idle_until {
+            return;
+        }
+        let Some(t) = self.units[id].target.filter(|t| self.units[*t].alive) else {
+            return;
+        };
+        if let Some(c) = &self.units[id].cast {
+            if !c.ability.cast_while_moving {
+                return;
+            }
+        }
+        let d = self.distance(id, t);
+        let b = &self.units[id].sheet.behaviour;
+        let want = b.preferred_range.max(0.5);
+        let dir = (self.units[t].pos - self.units[id].pos).signum();
+        let dir = if dir == 0.0 { 1.0 } else { dir };
+        let impaired = !self.can_move(t)
+            || self.has_cc(t, Cc::Fear)
+            || self.disabled(t)
+            || self.speed(t) < self.speed(id) * 0.8;
+        if b.kite && impaired && d < want - 0.5 {
+            self.units[id].pos -= dir * speed.min(want - d);
+        } else if d > want {
+            self.units[id].pos += dir * speed.min(d - want + 0.1);
+        }
+    }
+
+    fn auto_attack(&mut self, id: UnitId) {
+        if !self.engaged || self.units[id].cast.is_some() || self.disabled(id) {
+            return;
+        }
+        if self.units[id].side == Side::Mobs && self.t < self.units[id].idle_until {
+            return;
+        }
+        let Some(t) = self.units[id].target.filter(|t| self.units[*t].alive) else {
+            return;
+        };
+        if self.units[id].swing_ready > self.t {
+            return;
+        }
+        let u = &self.units[id];
+        let range = if u.sheet.ranged_weapon {
+            30.0
+        } else {
+            u.sheet.reach
+        };
+        if self.distance(id, t) > range + 0.05 {
+            return;
+        }
+        let delay = u.sheet.delay / (1.0 + self.haste(id, Stat::MeleeHaste));
+        self.units[id].swing_ready = self.t + delay.max(0.2);
+        self.units[id].metrics.swings += 1;
+        let d = Damage {
+            amount: Amount {
+                weapon: 1.0,
+                ..Default::default()
+            },
+            dtype: self.units[id].sheet.weapon_type,
+            hits: 1,
+            unresistable: false,
+            armor_pierce: 0.0,
+            bonus: vec![],
+            lifesteal: 0.0,
+            crit_chance: 0.0,
+        };
+        let ctx = Ctx {
+            spell: false,
+            threat_mult: 1.0,
+            depth: 0,
+            periodic: false,
+            auto: true,
+        };
+        self.hit(id, t, &d, ctx);
+    }
+}
+
+fn ctx_with_threat(ctx: Ctx, fx: &Effects) -> Ctx {
+    match &fx.threat {
+        Some(t) if t.mult > 0.0 => Ctx {
+            threat_mult: t.mult,
+            ..ctx
+        },
+        _ => ctx,
+    }
+}

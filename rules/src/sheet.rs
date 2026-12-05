@@ -1,0 +1,454 @@
+//! Character sheets: the fixed numbers a unit starts a fight with, built from
+//! class, race, level and a gear model (players) or curves (mobs, pets).
+
+use crate::data::*;
+use crate::load::{LoadError, Rules};
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+/// What a player wears in the simulator: every slot at one item level and rarity.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct GearSpec {
+    pub ilvl: u32,
+    pub rarity: Rarity,
+}
+
+pub fn rarity_key(r: Rarity) -> &'static str {
+    match r {
+        Rarity::Common => "common",
+        Rarity::Uncommon => "uncommon",
+        Rarity::Rare => "rare",
+        Rarity::Exquisite => "exquisite",
+        Rarity::Mythic => "mythic",
+    }
+}
+
+pub fn parse_rarity(s: &str) -> Result<Rarity, LoadError> {
+    Ok(match s {
+        "common" => Rarity::Common,
+        "uncommon" => Rarity::Uncommon,
+        "rare" => Rarity::Rare,
+        "exquisite" => Rarity::Exquisite,
+        "mythic" => Rarity::Mythic,
+        _ => return Err(LoadError(format!("unknown rarity `{s}`"))),
+    })
+}
+
+pub fn parse_rank(s: &str) -> Result<Rank, LoadError> {
+    Ok(match s {
+        "minion" => Rank::Minion,
+        "standard" => Rank::Standard,
+        "veteran" => Rank::Veteran,
+        "boss" => Rank::Boss,
+        "sovereign" => Rank::Sovereign,
+        _ => return Err(LoadError(format!("unknown rank `{s}`"))),
+    })
+}
+
+fn armor_key(w: ArmorWeight) -> &'static str {
+    match w {
+        ArmorWeight::Cloth => "cloth",
+        ArmorWeight::Leather => "leather",
+        ArmorWeight::Chain => "chain",
+        ArmorWeight::Plate => "plate",
+    }
+}
+
+fn hand_key(s: WeaponStyle) -> &'static str {
+    match s {
+        WeaponStyle::OneHand => "one_hand",
+        WeaponStyle::OneHandShield => "one_hand_shield",
+        WeaponStyle::TwoHand => "two_hand",
+        WeaponStyle::DualWield => "dual_wield",
+        WeaponStyle::Ranged => "ranged",
+        WeaponStyle::Staff => "staff",
+        WeaponStyle::Unarmed => "unarmed",
+    }
+}
+
+/// A unit's starting numbers. Statuses change them during a fight.
+#[derive(Debug, Clone)]
+pub struct Sheet {
+    pub name: String,
+    pub level: u32,
+    pub is_player_side: bool,
+    pub is_mob: bool,
+    pub tags: Vec<String>,
+    pub attrs: BTreeMap<Attr, f32>,
+    pub max_hp: f32,
+    pub armor: f32,
+    pub resist: BTreeMap<ResistChannel, f32>,
+    pub weapon_dps: f32,
+    pub delay: f32,
+    pub weapon_type: DamageType,
+    /// Its weapon counts as magic (silvered, enchanted, conjured, natural attacks of spirits).
+    pub magic_weapon: bool,
+    pub ranged_weapon: bool,
+    pub attack_power: f32,
+    pub spell_power: f32,
+    /// Mobs and pets: multiplies the level's spell reference.
+    pub spell_scale: f32,
+    pub crit: f32,
+    pub spell_crit: f32,
+    pub dodge: f32,
+    pub parry: f32,
+    pub block: f32,
+    pub regen_pct: f32,
+    pub pools: Vec<PoolDef>,
+    pub pool_max: BTreeMap<Resource, f32>,
+    pub reach: f32,
+    pub move_speed: f32,
+    pub immune: Vec<Cc>,
+    pub weakness: BTreeMap<DamageType, f32>,
+    pub needs_magic: bool,
+    pub abilities: Vec<Arc<Ability>>,
+    pub rotation: Vec<RotationStep>,
+    pub behaviour: Behaviour,
+    pub song_slots: u32,
+    pub threat_mult: f32,
+    pub rank: Option<Rank>,
+}
+
+impl Rules {
+    /// Armour value that gives mitigation `m` against an attacker of `level`.
+    pub fn armor_for(&self, m: f32, level: f32) -> f32 {
+        let c = &self.combat;
+        m / (1.0 - m) * (c.armor_c + c.armor_l * level)
+    }
+
+    pub fn item_budget(&self, ilvl: u32, rarity: Rarity, slot_weight: f32) -> f32 {
+        let g = &self.combat.gear;
+        g.budget.at(ilvl as f32) * g.rarity[rarity_key(rarity)] * slot_weight
+    }
+
+    pub fn weapon_dps(
+        &self,
+        ilvl: u32,
+        rarity: Rarity,
+        style: WeaponStyle,
+    ) -> Result<f32, LoadError> {
+        let g = &self.combat.gear;
+        let hand = g.hand.get(hand_key(style)).ok_or_else(|| {
+            LoadError(format!(
+                "combat.json: gear.hand has no `{}`",
+                hand_key(style)
+            ))
+        })?;
+        Ok(g.weapon_dps.at(ilvl as f32) * g.weapon_rarity[rarity_key(rarity)] * hand)
+    }
+
+    /// A player of `class` and `race` at `level` wearing `gear`.
+    pub fn player_sheet(
+        &self,
+        class: &str,
+        race: &str,
+        level: u32,
+        gear: GearSpec,
+    ) -> Result<Sheet, LoadError> {
+        let cl = self.class(class)?;
+        let rc = self.race(race)?;
+        let c = &self.combat;
+        let lv = level as f32;
+
+        // Gear budget over every slot except the weapon slots (weapons give DPS).
+        let mut budget = 0.0;
+        for (slot, w) in &c.gear.slots {
+            if slot != "main_hand" && slot != "off_hand" {
+                budget += self.item_budget(gear.ilvl, gear.rarity, *w);
+            }
+        }
+        let attr_cost = *c
+            .gear
+            .cost
+            .get("attribute")
+            .ok_or_else(|| LoadError("combat.json: gear.cost needs `attribute`".into()))?;
+        let gear_points = budget * c.gear.attribute_share / attr_cost;
+
+        let mut attrs = BTreeMap::new();
+        for a in ATTRS {
+            let v = cl.attributes[&a]
+                + cl.attribute_growth[&a] * (lv - 1.0)
+                + rc.attributes[&a]
+                + gear_points * cl.gear_weights.get(&a).copied().unwrap_or(0.0);
+            attrs.insert(a, v);
+        }
+        let ae = &c.attributes;
+        let above = |a: Attr| (attrs[&a] - ae.baseline).max(0.0);
+
+        let max_hp =
+            cl.hp_base + cl.hp_per_level * (lv - 1.0) + above(Attr::Sta) * ae.hp_per_sta.at(lv);
+        let mut pool_max = BTreeMap::new();
+        for p in &cl.pools {
+            let mut m = p.max + p.max_per_level * (lv - 1.0);
+            if p.resource == Resource::Mana {
+                if let Some(a) = cl.mana_attr {
+                    m += above(a) * ae.mana_per_point.at(lv);
+                }
+            }
+            pool_max.insert(p.resource, m);
+        }
+        let finesse = matches!(
+            cl.weapon.style,
+            WeaponStyle::Ranged | WeaponStyle::DualWield | WeaponStyle::Unarmed
+        );
+        let attack_power = above(Attr::Str) * ae.ap_per_str
+            + if finesse {
+                above(Attr::Agi) * ae.ap_per_agi
+            } else {
+                0.0
+            };
+        let spell_power = cl
+            .power_attr
+            .map(|a| above(a) * ae.sp_per_point)
+            .unwrap_or(0.0);
+        let mit = c.armor_weights[armor_key(cl.armor)];
+        let armor = self.armor_for(mit, lv);
+        let spell_crit = c.crit_base
+            + cl.power_attr
+                .map(|a| above(a) * ae.spell_crit_per_int)
+                .unwrap_or(0.0);
+
+        let mut abilities: Vec<Arc<Ability>> = cl
+            .abilities
+            .iter()
+            .filter(|a| a.level <= level)
+            .cloned()
+            .map(Arc::new)
+            .collect();
+        abilities.sort_by_key(|a| a.level);
+        let mut tags = vec![
+            "player".to_string(),
+            format!("class_{}", cl.id),
+            format!("race_{}", rc.id),
+        ];
+        if matches!(cl.weapon.style, WeaponStyle::OneHandShield) {
+            tags.push("shield".into());
+        }
+        Ok(Sheet {
+            name: format!("{} {} L{}", rc.name, cl.name, level),
+            level,
+            is_player_side: true,
+            is_mob: false,
+            tags,
+            max_hp,
+            armor,
+            resist: BTreeMap::new(),
+            weapon_dps: self.weapon_dps(gear.ilvl, gear.rarity, cl.weapon.style)?,
+            delay: cl.weapon.delay,
+            weapon_type: cl.weapon.damage_type,
+            // Uncommon or better from iLvl 15 carries the Magic/Silver tag (06 §3.2).
+            magic_weapon: gear.ilvl >= 15 && gear.rarity != Rarity::Common,
+            ranged_weapon: matches!(cl.weapon.style, WeaponStyle::Ranged),
+            attack_power,
+            spell_power,
+            spell_scale: 1.0,
+            crit: c.crit_base + above(Attr::Agi) * ae.crit_per_agi,
+            spell_crit,
+            dodge: cl.dodge + above(Attr::Agi) * ae.dodge_per_agi,
+            parry: if cl.parry > 0.0 {
+                cl.parry + above(Attr::Agi) * ae.parry_per_agi
+            } else {
+                0.0
+            },
+            block: cl.block,
+            regen_pct: above(Attr::Wil) * ae.regen_per_wil,
+            pools: cl.pools.clone(),
+            pool_max,
+            reach: c.melee_reach,
+            move_speed: c.run_speed,
+            immune: vec![],
+            weakness: BTreeMap::new(),
+            needs_magic: false,
+            abilities,
+            rotation: cl.rotation.clone(),
+            behaviour: cl.behaviour.clone(),
+            song_slots: cl.song_slots,
+            threat_mult: 1.0,
+            rank: None,
+            attrs,
+        })
+        .and_then(|mut s| {
+            for m in &rc.mods {
+                apply_static_mod(&mut s, m)
+                    .map_err(|e| LoadError(format!("races.json `{}`: {e}", rc.id)))?;
+            }
+            Ok(s)
+        })
+    }
+
+    /// A mob of `family` and `rank` at `level`, on the chosen difficulty.
+    pub fn mob_sheet(
+        &self,
+        family: &str,
+        rank: Rank,
+        level: u32,
+        difficulty: &str,
+    ) -> Result<Sheet, LoadError> {
+        let f = self.family(family)?;
+        let r = &self.mobs.ranks[&rank];
+        let d = self
+            .combat
+            .difficulty
+            .get(difficulty)
+            .ok_or_else(|| LoadError(format!("unknown difficulty `{difficulty}`")))?;
+        let cv = &self.mobs.curves;
+        let lv = level as f32;
+        let dmg_scale = r.damage * f.damage * d.mob_damage;
+        let mut resist = BTreeMap::new();
+        for ch in [
+            ResistChannel::Fire,
+            ResistChannel::Cold,
+            ResistChannel::Poison,
+            ResistChannel::Disease,
+            ResistChannel::Arcane,
+            ResistChannel::Shadow,
+        ] {
+            resist.insert(
+                ch,
+                cv.resist.at(lv) + f.resist.get(&ch).copied().unwrap_or(0.0),
+            );
+        }
+        let mut immune = r.immune.clone();
+        immune.extend(f.immune.iter().copied());
+        let mut tags = vec!["mob".to_string(), format!("family_{}", f.id)];
+        tags.extend(f.tags.iter().cloned());
+        let mut abilities: Vec<Arc<Ability>> = f
+            .abilities
+            .iter()
+            .filter(|a| a.level <= level)
+            .cloned()
+            .map(Arc::new)
+            .collect();
+        abilities.sort_by_key(|a| a.level);
+        Ok(Sheet {
+            name: format!("{} ({:?}) L{}", f.name, rank, level),
+            level,
+            is_player_side: false,
+            is_mob: true,
+            tags,
+            attrs: BTreeMap::new(),
+            max_hp: cv.hp.at(lv) * r.hp * f.hp * d.mob_hp,
+            armor: self.armor_for(cv.mitigation, lv),
+            resist,
+            weapon_dps: cv.dps.at(lv) * dmg_scale,
+            delay: cv.delay,
+            weapon_type: f.damage_type,
+            magic_weapon: true,
+            ranged_weapon: false,
+            attack_power: 0.0,
+            spell_power: 0.0,
+            // A mob's 1.0 spell is one of its melee hits, so casters keep pace with fighters.
+            spell_scale: cv.dps.at(lv) * cv.delay * dmg_scale / self.combat.spell_reference.at(lv),
+            crit: self.combat.crit_base,
+            spell_crit: self.combat.crit_base,
+            dodge: 0.0,
+            parry: 0.0,
+            block: 0.0,
+            regen_pct: 0.0,
+            pools: vec![],
+            pool_max: BTreeMap::new(),
+            reach: cv.reach,
+            move_speed: cv.move_speed,
+            immune,
+            weakness: f.weakness.clone(),
+            needs_magic: f.needs_magic,
+            abilities,
+            rotation: f.rotation.clone(),
+            behaviour: f.behaviour.clone().unwrap_or(Behaviour {
+                preferred_range: cv.reach,
+                kite: false,
+            }),
+            song_slots: 0,
+            threat_mult: 1.0,
+            rank: Some(rank),
+        })
+    }
+
+    /// A pet of `pet` for an owner of `level`.
+    pub fn pet_sheet(&self, pet: &str, level: u32) -> Result<Sheet, LoadError> {
+        let p = self.pet(pet)?;
+        let cv = &self.mobs.curves;
+        let lv = level as f32;
+        let scale = p.power * p.damage;
+        Ok(Sheet {
+            name: format!("{} L{}", p.name, level),
+            level,
+            is_player_side: true,
+            is_mob: false,
+            tags: {
+                let mut t = vec!["pet".to_string()];
+                t.extend(p.tags.iter().cloned());
+                t
+            },
+            attrs: BTreeMap::new(),
+            max_hp: cv.hp.at(lv) * p.power * p.hp,
+            armor: self.armor_for(cv.mitigation, lv),
+            resist: BTreeMap::new(),
+            weapon_dps: cv.pet_dps.at(lv) * scale,
+            delay: cv.delay,
+            weapon_type: p.damage_type,
+            magic_weapon: true,
+            ranged_weapon: false,
+            attack_power: 0.0,
+            spell_power: 0.0,
+            spell_scale: cv.pet_dps.at(lv) * cv.delay * scale / self.combat.spell_reference.at(lv),
+            crit: self.combat.crit_base,
+            spell_crit: self.combat.crit_base,
+            dodge: 0.03,
+            parry: 0.0,
+            block: 0.0,
+            regen_pct: 0.0,
+            pools: vec![],
+            pool_max: BTreeMap::new(),
+            reach: cv.reach,
+            move_speed: self.combat.run_speed,
+            immune: vec![],
+            weakness: BTreeMap::new(),
+            needs_magic: false,
+            abilities: p
+                .abilities
+                .iter()
+                .filter(|a| a.level <= level)
+                .cloned()
+                .map(Arc::new)
+                .collect(),
+            rotation: p.rotation.clone(),
+            behaviour: Behaviour {
+                preferred_range: cv.reach,
+                kite: false,
+            },
+            song_slots: 0,
+            threat_mult: if p.threat_mult > 0.0 {
+                p.threat_mult
+            } else {
+                1.0
+            },
+            rank: None,
+        })
+    }
+}
+
+/// Race mods are permanent: only stats a sheet holds directly are allowed.
+fn apply_static_mod(s: &mut Sheet, m: &StatMod) -> Result<(), String> {
+    match m.stat {
+        Stat::Resist(ch) => *s.resist.entry(ch).or_insert(0.0) += m.value,
+        Stat::ResistAll => {
+            for ch in [
+                ResistChannel::Fire,
+                ResistChannel::Cold,
+                ResistChannel::Poison,
+                ResistChannel::Disease,
+                ResistChannel::Arcane,
+                ResistChannel::Shadow,
+            ] {
+                *s.resist.entry(ch).or_insert(0.0) += m.value;
+            }
+        }
+        Stat::MaxHpPct => s.max_hp *= 1.0 + m.value,
+        Stat::ArmorPct => s.armor *= 1.0 + m.value,
+        Stat::Dodge => s.dodge += m.value,
+        Stat::CritChance => s.crit += m.value,
+        other => return Err(format!("{other:?} cannot be a permanent racial modifier")),
+    }
+    Ok(())
+}

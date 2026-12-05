@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.007 (2026-12-05)
+
+- **Combat as data, and a combat simulator (systems pass 1).** The combat rules are JSON in `data/`: formulas and the level-delta table (`combat.json`), XP (`progression.json`), the 10 peoples (`races.json`), mob curves, ranks, families and pets (`mobs.json`) and all 14 class kits with their rotations (`classes/`). Every ability is one record with an `effects` block; one function uses an ability and one function applies effects, so procs, songs and later augments are data too. The new `rules` crate loads it strictly (a misspelt field is an error) and runs fights; `combat-sim` fights one character against one mob on a line, about 11,000 fights a second, with win rate, fight length, health left, DPS, rest, XP per hour and a full log of one fight. Mob curves are fitted so an even fight lasts about 20 s; `systems/COMBAT.md` has the decisions, the formulas, the balance table and the known weak spots. Nine pins guard the loader, the single effects function and the balance.
+- **Bible fixes from it:** six classes get their interrupt by Lv 10 (kits in chapter 06 reordered), the Enchanter's Mirror-Thrall comes at Lv 5, one Shaman Slow (35% → 55%), Mez 30 s, Root 15% per hit, Endurance instead of Stamina, solo-loop ability names match the kits, and the level-delta formulas are declared the source of truth over the rounded table. `systems/GAPS.md` marks 30 entries filled and 8 partly filled.
+
 ## 0.006 (2026-12-05)
 
 - **System gap review:** `systems/GAPS.md` lists what the World Bible leaves undefined, vague or contradictory in its game systems, without filling anything in. 147 entries in 17 areas, each with a priority (P0 blocks a first combat prototype, P1 a playable loop, P2 content production, P3 naming) and the data table it would belong in. Biggest finds: no base numbers behind any formula (attributes, HP/mana per level, mob stats, XP, damage from Attack and Spell Power); no definition at all for inventory, currency, quests, respawn, saving, skills, targeting or controls; co-op has a transport but no rules; and about 30 conflicts between chapters (three versions of the Frozen Crown factions, three ways into the Outer Veils, three Shaman Slow caps, six classes without the promised interrupt by level 10).

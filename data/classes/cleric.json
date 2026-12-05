@@ -1,0 +1,532 @@
+{
+  "id": "cleric",
+  "name": "Cleric",
+  "armor": "plate",
+  "weapon": {
+    "style": "one_hand_shield",
+    "delay": 2.8,
+    "damage_type": "blunt"
+  },
+  "pools": [
+    {
+      "resource": "mana",
+      "max": 70,
+      "max_per_level": 5,
+      "starts_full": true,
+      "regen_combat_pct": 0.005,
+      "regen_rest_pct": 0.02
+    }
+  ],
+  "attributes": {
+    "str": 14,
+    "agi": 8,
+    "sta": 18,
+    "int": 8,
+    "wis": 22,
+    "wil": 14
+  },
+  "attribute_growth": {
+    "str": 0.5,
+    "agi": 0.2,
+    "sta": 0.9,
+    "int": 0.2,
+    "wis": 1.1,
+    "wil": 0.5
+  },
+  "hp_base": 65,
+  "hp_per_level": 11,
+  "mana_attr": "wis",
+  "power_attr": "wis",
+  "dodge": 0.03,
+  "block": 0.12,
+  "gear_weights": {
+    "str": 0.1,
+    "agi": 0,
+    "sta": 0.35,
+    "int": 0,
+    "wis": 0.45,
+    "wil": 0.1
+  },
+  "behaviour": {
+    "preferred_range": 2.5
+  },
+  "abilities": [
+    {
+      "id": "solar_bolt",
+      "name": "Solar Bolt",
+      "level": 1,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 16
+        }
+      ],
+      "cast": 1.5,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 1.5
+          },
+          "type": "radiant",
+          "bonus": [
+            {
+              "when": {
+                "if": "any",
+                "of": [
+                  {
+                    "if": "target_has",
+                    "tag": "undead"
+                  },
+                  {
+                    "if": "target_has",
+                    "tag": "blighted"
+                  }
+                ]
+              },
+              "mult": 1.35
+            }
+          ]
+        },
+        "statuses": [
+          {
+            "id": "graceful_echo",
+            "on": "self",
+            "duration": 6,
+            "mods": [
+              {
+                "stat": "spell_haste",
+                "value": 0.25
+              }
+            ]
+          }
+        ]
+      },
+      "note": "Graceful Echo speeds the next heal by 25%; modelled as 6 s of +25% spell haste."
+    },
+    {
+      "id": "sacred_mend",
+      "name": "Sacred Mend",
+      "level": 2,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 28
+        }
+      ],
+      "cast": 1.6,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "heal": {
+          "amount": {
+            "spell": 2.0
+          }
+        }
+      }
+    },
+    {
+      "id": "mark_of_judgment",
+      "name": "Mark of Judgment",
+      "level": 5,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 24
+        }
+      ],
+      "cooldown": 10,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "mark_of_judgment",
+            "duration": 18,
+            "tags": [
+              "dot"
+            ],
+            "mods": [
+              {
+                "stat": "damage_done_pct",
+                "value": -0.1
+              }
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "spell": 0.9
+              },
+              "type": "radiant"
+            }
+          },
+          {
+            "id": "judgment_tithe",
+            "on": "self",
+            "duration": 18,
+            "procs": [
+              {
+                "trigger": "on_hit",
+                "effects": {
+                  "resources": [
+                    {
+                      "resource": "mana",
+                      "on": "self",
+                      "pct_of_max": 0.03
+                    }
+                  ]
+                },
+                "icd": 1.0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sound_of_force",
+      "name": "Sound of Force",
+      "level": 9,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 30
+        }
+      ],
+      "cast": 0.8,
+      "cooldown": 12,
+      "range": 20,
+      "spell": true,
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 0.8
+          },
+          "type": "radiant"
+        },
+        "statuses": [
+          {
+            "id": "force_stunned",
+            "duration": 3.0,
+            "tags": [
+              "stun"
+            ],
+            "cc": "stun"
+          }
+        ],
+        "interrupt": true
+      }
+    },
+    {
+      "id": "aegis_ward",
+      "name": "Aegis Ward",
+      "level": 14,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 42
+        }
+      ],
+      "cooldown": 12,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "aegis_ward",
+            "on": "self",
+            "duration": 15,
+            "absorb": {
+              "spell": 2.0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "pacify",
+      "name": "Pacify (Lull)",
+      "level": 18,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 32
+        }
+      ],
+      "cast": 1.5,
+      "cooldown": 8,
+      "range": 26,
+      "spell": true,
+      "effects": {},
+      "sim_unsupported": "pulling tool for packs; a 1v1 fight starts engaged"
+    },
+    {
+      "id": "purify_affliction",
+      "name": "Purify Affliction",
+      "level": 24,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 30
+        }
+      ],
+      "cooldown": 6,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "cleanse": {
+          "tags": [
+            "poison",
+            "disease",
+            "ash_choke",
+            "petrify"
+          ]
+        }
+      }
+    },
+    {
+      "id": "symbol_of_aegolism",
+      "name": "Symbol of Aegolism",
+      "level": 30,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 90
+        }
+      ],
+      "cast": 2.5,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "symbol_of_aegolism",
+            "on": "self",
+            "duration": 1800,
+            "tags": [
+              "buff"
+            ],
+            "mods": [
+              {
+                "stat": "max_hp_pct",
+                "value": 0.22
+              },
+              {
+                "stat": "armor_pct",
+                "value": 0.18
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "divine_aura",
+      "name": "Divine Aura",
+      "level": 36,
+      "cooldown": 240,
+      "target": "self",
+      "effects": {
+        "statuses": [
+          {
+            "id": "divine_aura",
+            "on": "self",
+            "duration": 10,
+            "mods": [
+              {
+                "stat": "damage_taken_pct",
+                "value": -1.0
+              }
+            ]
+          }
+        ]
+      },
+      "note": "Total invulnerability; the 'cannot attack' part is not modelled."
+    },
+    {
+      "id": "complete_heal",
+      "name": "Complete Heal",
+      "level": 42,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 110
+        }
+      ],
+      "cast": 3.2,
+      "cooldown": 10,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "heal": {
+          "amount": {
+            "max_hp_pct": 0.9
+          }
+        }
+      }
+    },
+    {
+      "id": "reviviscence",
+      "name": "Reviviscence",
+      "level": 48,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 140
+        }
+      ],
+      "cast": 3.5,
+      "cooldown": 30,
+      "target": "self",
+      "spell": true,
+      "effects": {},
+      "sim_unsupported": "resurrection: there is no fallen ally in a 1v1 fight"
+    },
+    {
+      "id": "sanctuary_of_the_dawn",
+      "name": "Sanctuary of the Dawn",
+      "level": 60,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 135
+        }
+      ],
+      "cast": 1.5,
+      "cooldown": 90,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "sanctuary_of_the_dawn",
+            "on": "self",
+            "duration": 10,
+            "periodic": {
+              "kind": "pulse",
+              "effects": {
+                "damage": {
+                  "amount": {
+                    "spell": 0.5
+                  },
+                  "type": "radiant",
+                  "bonus": [
+                    {
+                      "when": {
+                        "if": "any",
+                        "of": [
+                          {
+                            "if": "target_has",
+                            "tag": "undead"
+                          },
+                          {
+                            "if": "target_has",
+                            "tag": "blighted"
+                          }
+                        ]
+                      },
+                      "mult": 1.5
+                    }
+                  ]
+                },
+                "heal": {
+                  "amount": {
+                    "spell": 0.8
+                  }
+                }
+              },
+              "tick": 2
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "rotation": [
+    {
+      "ability": "symbol_of_aegolism",
+      "when": [
+        {
+          "if": "self_lacks",
+          "tag": "symbol_of_aegolism"
+        }
+      ]
+    },
+    {
+      "ability": "divine_aura",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.2
+        }
+      ]
+    },
+    {
+      "ability": "complete_heal",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.35
+        }
+      ]
+    },
+    {
+      "ability": "sacred_mend",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.55
+        }
+      ]
+    },
+    {
+      "ability": "sanctuary_of_the_dawn",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.6
+        },
+        {
+          "if": "in_combat"
+        }
+      ]
+    },
+    {
+      "ability": "aegis_ward",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "self_lacks",
+          "tag": "aegis_ward"
+        },
+        {
+          "if": "has_aggro"
+        }
+      ]
+    },
+    {
+      "ability": "sound_of_force",
+      "when": [
+        {
+          "if": "in_combat"
+        }
+      ]
+    },
+    {
+      "ability": "mark_of_judgment",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "mark_of_judgment"
+        }
+      ]
+    },
+    {
+      "ability": "solar_bolt"
+    }
+  ],
+  "note": "Battle-cleric: plate, mace and shield; melees between spells."
+}

@@ -1,0 +1,624 @@
+{
+  "id": "paladin",
+  "name": "Paladin",
+  "armor": "plate",
+  "weapon": {
+    "style": "one_hand_shield",
+    "delay": 2.6,
+    "damage_type": "slash"
+  },
+  "pools": [
+    {
+      "resource": "mana",
+      "max": 50,
+      "max_per_level": 3,
+      "starts_full": true,
+      "regen_combat_pct": 0.006,
+      "regen_rest_pct": 0.02
+    },
+    {
+      "resource": "zeal",
+      "max": 3,
+      "decay_rest": 0.2
+    }
+  ],
+  "attributes": {
+    "str": 18,
+    "agi": 10,
+    "sta": 20,
+    "int": 8,
+    "wis": 16,
+    "wil": 14
+  },
+  "attribute_growth": {
+    "str": 0.9,
+    "agi": 0.3,
+    "sta": 1.0,
+    "int": 0.2,
+    "wis": 0.7,
+    "wil": 0.5
+  },
+  "hp_base": 75,
+  "hp_per_level": 13,
+  "mana_attr": "wis",
+  "power_attr": "wis",
+  "dodge": 0.04,
+  "parry": 0.05,
+  "block": 0.12,
+  "gear_weights": {
+    "str": 0.3,
+    "agi": 0.05,
+    "sta": 0.35,
+    "int": 0,
+    "wis": 0.2,
+    "wil": 0.1
+  },
+  "behaviour": {
+    "preferred_range": 2.5
+  },
+  "abilities": [
+    {
+      "id": "sun_lance_smite",
+      "name": "Sun-Lance Smite",
+      "level": 1,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 18
+        }
+      ],
+      "cooldown": 4,
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 1.4,
+            "spell": 0.5
+          },
+          "type": "radiant",
+          "bonus": [
+            {
+              "when": {
+                "if": "any",
+                "of": [
+                  {
+                    "if": "target_has",
+                    "tag": "undead"
+                  },
+                  {
+                    "if": "target_has",
+                    "tag": "blighted"
+                  }
+                ]
+              },
+              "mult": 1.4
+            }
+          ]
+        },
+        "resources": [
+          {
+            "resource": "zeal",
+            "on": "self",
+            "amount": 1
+          }
+        ]
+      },
+      "note": "140% weapon damage plus a holy part (spell 0.5)."
+    },
+    {
+      "id": "flash_of_dawn",
+      "name": "Flash of Dawn",
+      "level": 4,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 22
+        }
+      ],
+      "cast": 0.8,
+      "cooldown": 10,
+      "range": 20,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "dawn_stunned",
+            "duration": 2.5,
+            "tags": [
+              "stun"
+            ],
+            "cc": "stun"
+          }
+        ],
+        "threat": {
+          "flat": 50,
+          "mult": 2.5
+        },
+        "interrupt": true
+      },
+      "note": "The solo loop's 'Blinding Flash' is this ability."
+    },
+    {
+      "id": "hearth_light_mend",
+      "name": "Hearth-Light Mend",
+      "level": 8,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 35
+        }
+      ],
+      "cast": 1.5,
+      "cooldown": 4,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "heal": {
+          "amount": {
+            "spell": 1.8
+          }
+        },
+        "cleanse": {
+          "tags": [
+            "poison",
+            "disease"
+          ]
+        },
+        "cooldowns": [
+          {
+            "ability": "hearth_light_mend_zeal",
+            "reduce": -4
+          }
+        ]
+      }
+    },
+    {
+      "id": "hearth_light_mend_zeal",
+      "name": "Hearth-Light Mend (Zeal)",
+      "level": 8,
+      "costs": [
+        {
+          "resource": "zeal",
+          "amount": 2
+        }
+      ],
+      "cooldown": 4,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "heal": {
+          "amount": {
+            "spell": 1.8
+          }
+        },
+        "cleanse": {
+          "tags": [
+            "poison",
+            "disease"
+          ]
+        },
+        "cooldowns": [
+          {
+            "ability": "hearth_light_mend",
+            "reduce": -4
+          }
+        ]
+      },
+      "note": "The same spell paid with 2 Zeal: instant. Shares the 4 s cooldown."
+    },
+    {
+      "id": "lay_on_hands",
+      "name": "Lay on Hands",
+      "level": 12,
+      "cooldown": 360,
+      "target": "self",
+      "effects": {
+        "heal": {
+          "amount": {
+            "max_hp_pct": 1.0
+          }
+        },
+        "statuses": [
+          {
+            "id": "lay_on_hands_ward",
+            "on": "self",
+            "duration": 4,
+            "mods": [
+              {
+                "stat": "damage_taken_pct",
+                "value": -0.3
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "consecrated_ground",
+      "name": "Consecrated Ground",
+      "level": 18,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 45
+        }
+      ],
+      "cooldown": 16,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "consecrated_ground",
+            "on": "self",
+            "duration": 10,
+            "periodic": {
+              "kind": "pulse",
+              "effects": {
+                "damage": {
+                  "amount": {
+                    "spell": 0.5
+                  },
+                  "type": "radiant"
+                },
+                "heal": {
+                  "amount": {
+                    "spell": 0.15
+                  }
+                }
+              },
+              "tick": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "oath_keepers_aegis",
+      "name": "Oath-Keeper's Aegis",
+      "level": 24,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 50
+        }
+      ],
+      "cast": 1.5,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "oath_keepers_aegis",
+            "on": "self",
+            "duration": 1800,
+            "tags": [
+              "buff"
+            ],
+            "mods": [
+              {
+                "stat": "max_hp_pct",
+                "value": 0.12
+              },
+              {
+                "stat": "armor_pct",
+                "value": 0.1
+              }
+            ],
+            "procs": [
+              {
+                "trigger": "on_struck",
+                "effects": {
+                  "damage": {
+                    "amount": {
+                      "spell": 0.15
+                    },
+                    "type": "radiant"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ward_of_courage",
+      "name": "Ward of Courage",
+      "level": 30,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 40
+        }
+      ],
+      "cooldown": 45,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "ward_of_courage",
+            "on": "self",
+            "duration": 20,
+            "mods": [
+              {
+                "stat": {
+                  "resist": "shadow"
+                },
+                "value": 35
+              }
+            ]
+          }
+        ],
+        "cleanse": {
+          "tags": [
+            "fear",
+            "charm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "judgment_of_vaelor",
+      "name": "Judgment of Vaelor",
+      "level": 36,
+      "costs": [
+        {
+          "resource": "zeal",
+          "amount": 3
+        }
+      ],
+      "cooldown": 14,
+      "range": 20,
+      "spell": true,
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 2.2
+          },
+          "type": "radiant"
+        },
+        "statuses": [
+          {
+            "id": "judgment_snare",
+            "duration": 8,
+            "tags": [
+              "snare"
+            ],
+            "mods": [
+              {
+                "stat": "move_speed_pct",
+                "value": -0.3
+              }
+            ]
+          }
+        ],
+        "resources": [
+          {
+            "resource": "mana",
+            "on": "self",
+            "pct_of_max": 0.12
+          }
+        ]
+      }
+    },
+    {
+      "id": "slay_undead",
+      "name": "Slay Undead",
+      "level": 42,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 55
+        }
+      ],
+      "cooldown": 18,
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 2.6
+          },
+          "type": "radiant",
+          "bonus": [
+            {
+              "when": {
+                "if": "any",
+                "of": [
+                  {
+                    "if": "target_has",
+                    "tag": "undead"
+                  },
+                  {
+                    "if": "target_has",
+                    "tag": "spectral"
+                  },
+                  {
+                    "if": "target_has",
+                    "tag": "planar"
+                  }
+                ]
+              },
+              "mult": 1.615
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "wave_of_aurelia",
+      "name": "Wave of Aurelia",
+      "level": 48,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 85
+        }
+      ],
+      "cast": 1.8,
+      "cooldown": 18,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "heal": {
+          "amount": {
+            "max_hp_pct": 0.38
+          }
+        },
+        "statuses": [
+          {
+            "id": "aurelia_halo",
+            "on": "self",
+            "duration": 6,
+            "absorb": {
+              "spell": 0.6
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "oath_of_revival",
+      "name": "Oath of Revival",
+      "level": 54,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 120
+        }
+      ],
+      "cast": 3.5,
+      "cooldown": 60,
+      "target": "self",
+      "spell": true,
+      "effects": {},
+      "sim_unsupported": "resurrection: there is no fallen ally in a 1v1 fight"
+    },
+    {
+      "id": "avatar_of_first_light",
+      "name": "Avatar of First Light",
+      "level": 60,
+      "costs": [
+        {
+          "resource": "zeal",
+          "amount": 3
+        }
+      ],
+      "cooldown": 120,
+      "target": "self",
+      "effects": {
+        "statuses": [
+          {
+            "id": "avatar_of_first_light",
+            "on": "self",
+            "duration": 15,
+            "mods": [
+              {
+                "stat": "damage_taken_pct",
+                "value": -0.35
+              },
+              {
+                "stat": "damage_done_pct",
+                "value": 0.2
+              }
+            ]
+          }
+        ]
+      },
+      "note": "Solar cleave arcs and chained heals have no second target in the simulator."
+    }
+  ],
+  "rotation": [
+    {
+      "ability": "oath_keepers_aegis",
+      "when": [
+        {
+          "if": "self_lacks",
+          "tag": "oath_keepers_aegis"
+        }
+      ]
+    },
+    {
+      "ability": "lay_on_hands",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.25
+        }
+      ]
+    },
+    {
+      "ability": "hearth_light_mend_zeal",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.5
+        },
+        {
+          "if": "self_resource_at_least",
+          "resource": "zeal",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "ability": "wave_of_aurelia",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.4
+        }
+      ]
+    },
+    {
+      "ability": "hearth_light_mend",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.45
+        }
+      ]
+    },
+    {
+      "ability": "avatar_of_first_light",
+      "when": [
+        {
+          "if": "in_combat"
+        }
+      ]
+    },
+    {
+      "ability": "judgment_of_vaelor",
+      "when": [
+        {
+          "if": "in_combat"
+        }
+      ]
+    },
+    {
+      "ability": "flash_of_dawn",
+      "when": [
+        {
+          "if": "in_combat"
+        }
+      ]
+    },
+    {
+      "ability": "slay_undead"
+    },
+    {
+      "ability": "consecrated_ground",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "distance_below",
+          "m": 6
+        }
+      ]
+    },
+    {
+      "ability": "sun_lance_smite"
+    }
+  ]
+}

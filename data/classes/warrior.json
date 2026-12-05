@@ -1,0 +1,559 @@
+{
+  "id": "warrior",
+  "name": "Warrior",
+  "armor": "plate",
+  "weapon": {
+    "style": "one_hand_shield",
+    "delay": 2.6,
+    "damage_type": "slash"
+  },
+  "pools": [
+    {
+      "resource": "endurance",
+      "max": 100,
+      "starts_full": true,
+      "regen_combat": 8,
+      "regen_rest": 20
+    },
+    {
+      "resource": "momentum",
+      "max": 5,
+      "decay_rest": 0.5
+    }
+  ],
+  "attributes": {
+    "str": 20,
+    "agi": 15,
+    "sta": 22,
+    "int": 8,
+    "wis": 8,
+    "wil": 12
+  },
+  "attribute_growth": {
+    "str": 1.0,
+    "agi": 0.6,
+    "sta": 1.1,
+    "int": 0.2,
+    "wis": 0.2,
+    "wil": 0.4
+  },
+  "hp_base": 80,
+  "hp_per_level": 14,
+  "dodge": 0.04,
+  "parry": 0.06,
+  "block": 0.15,
+  "gear_weights": {
+    "str": 0.35,
+    "agi": 0.15,
+    "sta": 0.45,
+    "int": 0,
+    "wis": 0,
+    "wil": 0.05
+  },
+  "behaviour": {
+    "preferred_range": 2.5
+  },
+  "abilities": [
+    {
+      "id": "strike_of_iron",
+      "name": "Strike of Iron",
+      "level": 1,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 15
+        }
+      ],
+      "cooldown": 3,
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 1.45
+          },
+          "type": "slash"
+        },
+        "resources": [
+          {
+            "resource": "momentum",
+            "on": "self",
+            "amount": 1
+          }
+        ],
+        "threat": {
+          "mult": 2.5
+        }
+      }
+    },
+    {
+      "id": "bash",
+      "name": "Bash / Pommel Slam",
+      "level": 3,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 15
+        }
+      ],
+      "cooldown": 10,
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 0.5
+          },
+          "type": "blunt"
+        },
+        "statuses": [
+          {
+            "id": "bashed",
+            "duration": 2.0,
+            "tags": [
+              "stun"
+            ],
+            "cc": "stun",
+            "unresistable": true
+          },
+          {
+            "id": "riposte_ready",
+            "on": "self",
+            "duration": 5
+          }
+        ],
+        "threat": {
+          "mult": 2.5
+        },
+        "interrupt": true
+      },
+      "note": "Martial stun: no resist roll beyond the level-based land chance."
+    },
+    {
+      "id": "provoke",
+      "name": "Provoke",
+      "level": 6,
+      "cooldown": 8,
+      "range": 18,
+      "effects": {
+        "statuses": [
+          {
+            "id": "provoked_threat",
+            "on": "self",
+            "duration": 6,
+            "mods": [
+              {
+                "stat": "threat_pct",
+                "value": 0.15
+              }
+            ]
+          }
+        ],
+        "threat": {
+          "taunt": true
+        }
+      }
+    },
+    {
+      "id": "vanguard_riposte",
+      "name": "Vanguard Riposte",
+      "level": 10,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 20
+        }
+      ],
+      "cooldown": 6,
+      "requires": [
+        {
+          "if": "any",
+          "of": [
+            {
+              "if": "recent",
+              "event": "parry",
+              "within": 4
+            },
+            {
+              "if": "recent",
+              "event": "block",
+              "within": 4
+            },
+            {
+              "if": "self_has",
+              "tag": "riposte_ready"
+            }
+          ]
+        }
+      ],
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 1.85
+          },
+          "type": "slash",
+          "bonus": [
+            {
+              "when": {
+                "if": "in_combat"
+              },
+              "crit": true
+            }
+          ]
+        },
+        "heal": {
+          "amount": {
+            "max_hp_pct": 0.06
+          }
+        },
+        "threat": {
+          "mult": 2.5
+        },
+        "end_statuses": [
+          "riposte_ready"
+        ]
+      }
+    },
+    {
+      "id": "sundering_cleave",
+      "name": "Sundering Cleave",
+      "level": 14,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 25
+        }
+      ],
+      "cooldown": 8,
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 1.3
+          },
+          "type": "slash"
+        },
+        "statuses": [
+          {
+            "id": "sundered_armor",
+            "duration": 15,
+            "tags": [
+              "sunder"
+            ],
+            "mods": [
+              {
+                "stat": "armor_pct",
+                "value": -0.18
+              }
+            ],
+            "unresistable": true
+          }
+        ],
+        "threat": {
+          "mult": 2.5
+        }
+      },
+      "note": "Hits up to 3 frontal foes; one in the simulator."
+    },
+    {
+      "id": "second_wind",
+      "name": "Second Wind",
+      "level": 20,
+      "costs": [
+        {
+          "resource": "momentum",
+          "amount": 3
+        }
+      ],
+      "cooldown": 35,
+      "target": "self",
+      "effects": {
+        "heal": {
+          "amount": {
+            "max_hp_pct": 0.24
+          }
+        },
+        "statuses": [
+          {
+            "id": "second_wind_hot",
+            "on": "self",
+            "duration": 8,
+            "periodic": {
+              "kind": "heal",
+              "total": {
+                "max_hp_pct": 0.16
+              },
+              "tick": 2
+            }
+          }
+        ],
+        "cleanse": {
+          "on": "self",
+          "tags": [
+            "bleed",
+            "snare"
+          ]
+        }
+      },
+      "note": "06 calls it Second Wind; the solo loop's 'Blood-Tempered Second Wind' is this ability."
+    },
+    {
+      "id": "bull_rush",
+      "name": "Bull Rush",
+      "level": 26,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 20
+        }
+      ],
+      "cooldown": 20,
+      "range": 16,
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 1.2
+          },
+          "type": "blunt"
+        },
+        "statuses": [
+          {
+            "id": "staggered",
+            "duration": 1.5,
+            "tags": [
+              "stun"
+            ],
+            "cc": "stun",
+            "unresistable": true
+          },
+          {
+            "id": "poise_shield",
+            "on": "self",
+            "duration": 4,
+            "absorb": {
+              "max_hp_pct": 0.15
+            }
+          }
+        ],
+        "threat": {
+          "mult": 2.5
+        },
+        "movement": {
+          "self_move": 16
+        }
+      }
+    },
+    {
+      "id": "battlefield_banner",
+      "name": "Battlefield Banner",
+      "level": 32,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 30
+        }
+      ],
+      "cooldown": 90,
+      "target": "self",
+      "effects": {
+        "statuses": [
+          {
+            "id": "battlefield_banner",
+            "on": "self",
+            "duration": 20,
+            "mods": [
+              {
+                "stat": "damage_done_pct",
+                "value": 0.12
+              },
+              {
+                "stat": "physical_taken_pct",
+                "value": -0.1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "crippling_blow",
+      "name": "Crippling Blow",
+      "level": 40,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 30
+        }
+      ],
+      "cooldown": 12,
+      "requires": [
+        {
+          "if": "any",
+          "of": [
+            {
+              "if": "target_hp_below",
+              "pct": 0.35
+            },
+            {
+              "if": "self_hp_below",
+              "pct": 0.4
+            }
+          ]
+        }
+      ],
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 2.8
+          },
+          "type": "slash"
+        },
+        "threat": {
+          "mult": 2.5
+        }
+      },
+      "note": "Refunds 50% Endurance on a kill (not modelled: the fight ends)."
+    },
+    {
+      "id": "stonewall_discipline",
+      "name": "Stonewall Discipline",
+      "level": 48,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 40
+        }
+      ],
+      "cooldown": 120,
+      "target": "self",
+      "effects": {
+        "statuses": [
+          {
+            "id": "stonewall",
+            "on": "self",
+            "duration": 12,
+            "tags": [
+              "unmovable"
+            ],
+            "mods": [
+              {
+                "stat": "damage_taken_pct",
+                "value": -0.55
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "warlords_roar",
+      "name": "Warlord's Roar",
+      "level": 54,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 25
+        }
+      ],
+      "cooldown": 45,
+      "range": 10,
+      "effects": {
+        "statuses": [
+          {
+            "id": "warlords_roar",
+            "duration": 10,
+            "mods": [
+              {
+                "stat": "damage_done_pct",
+                "value": -0.2
+              }
+            ],
+            "unresistable": true
+          }
+        ],
+        "threat": {
+          "mult": 2.5
+        }
+      }
+    },
+    {
+      "id": "titan_breaker_flurry",
+      "name": "Titan-Breaker Flurry",
+      "level": 60,
+      "costs": [
+        {
+          "resource": "momentum",
+          "amount": 5
+        }
+      ],
+      "cooldown": 60,
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 1.05
+          },
+          "type": "slash",
+          "hits": 4,
+          "armor_pierce": 0.5
+        },
+        "threat": {
+          "mult": 2.5
+        }
+      }
+    }
+  ],
+  "rotation": [
+    {
+      "ability": "stonewall_discipline",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.45
+        }
+      ]
+    },
+    {
+      "ability": "second_wind",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.55
+        }
+      ]
+    },
+    {
+      "ability": "crippling_blow"
+    },
+    {
+      "ability": "vanguard_riposte"
+    },
+    {
+      "ability": "titan_breaker_flurry"
+    },
+    {
+      "ability": "bull_rush",
+      "when": [
+        {
+          "if": "distance_above",
+          "m": 5
+        }
+      ]
+    },
+    {
+      "ability": "battlefield_banner"
+    },
+    {
+      "ability": "warlords_roar"
+    },
+    {
+      "ability": "sundering_cleave",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "sundered_armor"
+        }
+      ]
+    },
+    {
+      "ability": "bash"
+    },
+    {
+      "ability": "strike_of_iron"
+    }
+  ]
+}

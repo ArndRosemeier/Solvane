@@ -1,0 +1,16 @@
+{
+  "level_cap": 60,
+  "kill_xp": {
+    "a": 40,
+    "b": 14,
+    "c": 0.35
+  },
+  "kills_per_level": {
+    "a": 8,
+    "b": 4.2
+  },
+  "quest_share": 0.35,
+  "pull_seconds": 15,
+  "target_hours": 110,
+  "note": "First pass (systems pass 1). Kills alone: about 7,900 even-con Standard kills from 1 to 60; at ~50 s per kill (fight, rest, pull) that is ~110 hours; quests and exploration are meant to supply 35% of all XP, shortening it to ~70 hours of killing. Group XP split and death debt come in pass 2."
+}

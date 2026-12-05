@@ -1,0 +1,117 @@
+# Combat: decisions, numbers and the simulator
+
+Systems pass 1 (0.007). This fills the combat, attribute, class-kit and XP gaps from [`GAPS.md`](./GAPS.md) (CMB, STA, PRG, CLS). **The numbers live in `data/`; this page explains them.** Where this page and a data file disagree, the data file wins. Where the bible and a data file disagree, the data file wins and the bible gets corrected.
+
+## Decisions (Arnd, 2026-12-05)
+
+- **Tab targeting** with auto-attack, a global cooldown and cast bars (CMB-18).
+- **One seamless world, no zone lines.** Sanctuary leashes and "zone entrance" wording in the bible mean a dungeon or region entrance, not a loading screen.
+- **Difficulty is a setting picked at a new game** (`story`, `normal`, `hard` in `combat.json`): it multiplies mob health and damage. **Mobs never scale with party size** (CMB-23): a Standard mob is the same mob for 1 or 4 players.
+- **Abilities are data.** Every ability is one JSON record with an `effects` block: a big structure of possible effects (damage, heal, statuses, resources, threat, interrupt, movement, cleanse, summon, cooldown changes) of which an ability fills one or a few. Using an ability is one function, `Fight::use_ability`, and applying effects is one function, `Fight::apply_effects`. Procs, song pulses and (later) augments are just more `Effects` records through the same function, so a new special is data, not code.
+- **Rank scaling is continuous** (PRG-05): an ability does not have ranks; its damage follows the user's level and stats. Mana costs in the data are the cost at the unlock level and grow with level (`mana_cost` curve), so old spells stay affordable but are not free.
+
+## Where the numbers are
+
+| File | Holds |
+| --- | --- |
+| `data/combat.json` | Every formula constant: GCD, haste cap, crits, armour and resist mitigation, spell land chance, the level-delta table (Δ −8..+8: con colour, hit chance, damage both ways, XP), damage type → defence, attribute effects, threat, regeneration, difficulty presets, the gear model (item budget, weapon DPS, rarity, slots). |
+| `data/progression.json` | XP per kill and per level, expected quest share, the target hours to the cap. |
+| `data/races.json` | The 10 peoples: attribute modifiers, permanent combat modifiers (resists, dodge, armour, health), perks as text. |
+| `data/mobs.json` | Mob health and damage curves by level, ranks (Minion to Sovereign: health, damage, immunities, XP), families (humanoid, caster, beast, skeleton, spectral, construct, dragonkin, giant) with their abilities and rotations, and the summoned pets. |
+| `data/classes/<class>.json` | One file per class: armour, weapon, resource pools, attributes and growth, health, avoidance, gear weights, the 12-ability kit and its rotation (a priority list with conditions). |
+
+Parsing is strict: an unknown or misspelt field is a load error naming the field, never ignored. The loader also checks cross-references (rotations name real abilities, summons name real pets, costs use the class's pools, the level-delta table is complete).
+
+## The formulas
+
+All attacks resolve in this order (CMB-03, CMB-06):
+
+1. **Hit.** Weapons roll the con table's hit chance (`level_delta.hit`, 88% at even level). Spells roll the spell land chance `clamp(0.92 + 0.03·A − R/(R + 220 + 6·L), 0.10, 0.98)` (06 §1.2); direct damage spells use it without the resist part, because resist already reduces their damage.
+2. **Avoidance** (weapons only): dodge, then parry, then block. A defender facing someone else cannot parry or block, which is what lets a Rogue's Backstab land.
+3. **Crit:** 5% base plus agility (weapons) or the power attribute (spells), ×1.5 (heals ×1.45). Damage over time does not crit.
+4. **Block** removes 50% of the hit.
+5. **Level difference:** player hits are multiplied by `OutDmgMult`, mob hits by `InDmgMult` (06 §1.2 formulas; the table rounds them, the formulas win: CMB-05).
+6. **Defence:** physical damage by armour `AC/(AC + 420 + 28·attacker level)` (cap 72%), magic by the channel's resist `R/(R + 160 + 5·attacker level)` (cap 75%).
+7. **Weakness, damage done and damage taken modifiers**, then **absorb shields**, then health.
+
+**What 1.0 means.** `weapon: 1.45` is 145% of one average weapon hit, `(weapon DPS + AP/14) × delay` (CMB-01). `spell: 1.0` is a level-based reference (about one weapon hit of a same-level fighter) plus 0.18 per point of spell power (CMB-02). Heals use a separate reference that follows player health. `max_hp_pct` is a share of the receiver's maximum health. A mob's or pet's `spell: 1.0` is one of its own melee hits.
+
+**Damage types** (CMB-07): slash, pierce and blunt meet armour; fire, cold, poison, disease, arcane and shadow meet their resist; radiant, lightning, astral, psychic and spirit meet arcane; nature meets poison. Families add per-type weaknesses (skeletons take +20% blunt, CMB-08).
+
+**Attributes** (STA-01..03): baseline 10; every point above it gives the bible's per-point effects (06 §1.3). Each class has starting values and growth per level; each race adds a few points; gear adds attribute points from the item power budget (70% of every slot's budget at the character's level, split by the class's gear weights). Health is class base + per level + STA above baseline × `(6 + 0.28·L)`; mana is pool base + INT or WIS above baseline × `(7 + 0.30·L)`.
+
+**Armour** comes from the armour weight: cloth 21%, leather 32%, chain 44%, plate 57% mitigation against a same-level attacker (the middle of 06's bands).
+
+**Weapons:** DPS `(7 + 1.05·iLvl)` × rarity (1.00 to 1.25) × hands (two-handed 1.35, dual wield 1.45, ranged 1.25, staff 1.30, unarmed 1.40). That reproduces 06's sample items within a few percent.
+
+**Crowd control** (CMB-11, CMB-12, CMB-13): Mez lasts 30 s (Enchanter) and breaks on any damage; Root breaks with 15% chance on each direct hit and never from damage over time; stuns, fear and mez stop casting. Hostile statuses roll the land chance against the channel named on the status, else the damage-over-time channel, else arcane; `unresistable` skips the resist part but not the level part. Bosses are immune to Mez, Charm and Fear; Sovereigns also to Stun; constructs to Mez, Charm and Fear; spectral undead to Root and Charm.
+
+**Statuses** (CMB-15, first rule): the same status refreshes (and stacks up to its `max_stacks`); statuses with the same `group` replace each other (Wildshape forms). Buff categories across classes (which hastes stack) come in pass 2.
+
+**Threat** (CMB-14): 1 threat per point of damage, 0.45 per point of effective healing (none for overhealing), tank abilities ×2.5. A mob switches when someone exceeds its target's threat by 10% in melee or 30% at range. Taunt sets the taunter just above the top. Feign Death and Memory Blur wipe the user from every threat list; the mob stands idle for 6 s and then notices the nearest player again (CMB-21).
+
+**Magic weapons** (CMB-20): spectral undead take nothing from non-magic weapon hits. Spells, pets and mobs always count as magic; a player weapon is magic from iLvl 15 at Uncommon or better (06 §3.2).
+
+**Casting** (CMB-09, CMB-10): GCD 1.0 s (haste lowers it to 0.75 s), cast time / (1 + spell haste). A caster cannot move while casting unless the ability says `cast_while_moving`; there is no pushback.
+
+## Kit changes against chapter 06
+
+- Interrupt by Lv 10 for every class (06 §1.4, CLS-01): Shadowknight *Voice of Terror* 22→8 (*Disease Cloud* 8→22), Druid *Stinging Swarm* 18→10 (*Ironbark Thorns* 10→18), Shaman *Thunder-Totem Slam* 44→10, Ranger *Throat-Shot* 16→10, Bard *Vexing Chord* 12→10, Wizard *Arcane Counterspell* 14→10 (*Sunstrike* 10→14), Magician *Gale-Snap* 18→10. Chapter 06's tables are updated.
+- Enchanter *Summon Mirror-Thrall* 12→5: without it the Enchanter lost almost every even fight before Lv 12.
+- Shaman Slow (CLS-02): 35% at Lv 1 growing to 55% by Lv 56, on swing and cast speed. Chapters 02 and 04 now say the same.
+- Solo-loop names now match the kits (CLS-03), and Chapter 04 says Endurance instead of Stamina (STA-06), Mez 30 s (CMB-12), Root 15% per hit.
+- Abilities whose effect cannot exist in a 1v1 fight (resurrection, portals, pacify, charm, party mana songs) are in the data with `sim_unsupported` and a reason; rotations may not use them.
+
+## The simulator
+
+`combat-sim` runs one player (and pet) against one mob on a straight line: no terrain, only distance. About 11,000 fights a second on four cores.
+
+```text
+cargo run --release -p solvane_sim -- --class warrior --level 10                 # 200 fights vs an even Standard humanoid
+cargo run --release -p solvane_sim -- --class wizard --level 30 --mob-level 34 --rank boss --runs 500
+cargo run --release -p solvane_sim -- --class rogue --level 12 --log             # one fight, every event
+cargo run --release -p solvane_sim -- --class bard --level 30 --room 40          # a 40 m room: kiting has an end
+cargo run --release -p solvane_sim -- --matrix --level 20 --deltas -2..5         # every class against mob levels -2..+5
+cargo run --release -p solvane_sim -- --class cleric --level 30 --sheet          # the numbers both sides start with
+```
+
+Each fight: a preparation phase (buffs, pets, stances; then the player rests to full), then the pull. The player follows the class rotation; kiters (`behaviour.kite`) step away from a slowed, rooted or feared chaser and do not start a cast the chaser would interrupt by arriving. Output: win rate, fight length, health left, DPS, rest time afterwards, XP per hour and hours to the next level at that rate, and how often each ability was used. `--json` gives one line for scripts. Same seed, same fight.
+
+Not modelled: terrain and line of sight, more than one mob, party members, positioning beyond "facing", procs on gear, consumables, masteries.
+
+## Calibration (first pass)
+
+Mob health and damage curves were fitted with the simulator so that, against an even-level Standard humanoid in the open, the median class fight lasts about 20 s and the classes that tank for themselves in leather or chain (Rogue, Monk, Shaman) lose about half their health. Plate classes lose less and kill slower; pet and kiting classes lose little. Win rate / seconds / health left (60 fights each):
+
+```text
+even level, open ground       L10               L30               L60
+warrior                  100% 22 s  77%   100% 20 s  71%   100% 19 s  76%
+paladin                  100% 29 s  58%   100% 27 s  52%   100% 24 s  59%
+shadowknight             100% 21 s  95%   100% 15 s  73%   100% 15 s  46%
+cleric                   100% 18 s  66%   100% 22 s  62%   100% 26 s  69%
+druid                    100% 26 s  97%   100% 30 s  99%   100% 34 s 100%
+shaman                    98% 28 s  56%   100% 19 s  84%   100% 26 s  61%
+ranger                   100% 29 s  95%   100% 29 s  94%   100% 23 s  93%
+rogue                    100% 17 s  37%    85% 19 s  46%   100% 16 s  61%
+monk                     100% 16 s  60%   100% 15 s  51%   100% 15 s  64%
+bard                     100% 28 s 100%   100% 34 s 100%   100% 36 s 100%
+wizard                   100% 25 s  97%    97% 22 s  95%    98% 18 s  95%
+magician                 100% 14 s  99%   100% 15 s 100%   100% 15 s 100%
+enchanter                100% 17 s  97%   100% 14 s  98%    97% 13 s  76%
+necromancer              100% 17 s 100%   100% 19 s  98%    98% 20 s  97%
+```
+
+Pins in `rules/tests/pins.rs` hold the line: every class wins at least 75% of even fights at Lv 10, 30 and 60 in 8–45 s; every class beats a Boss five levels below it at least 70% of the time; red-con fights in a room kill the player most of the time.
+
+**Known weak spots** (for the next balancing pass, not hidden):
+
+- In the open, kiting is free: Druid, Bard, Wizard and Ranger take almost no damage, because the line never ends. In a 40 m room they drop to 38–75% at Lv 30–60 (Bard worst). The real answer is terrain, which the simulator does not have; `--room` is the stand-in.
+- Rogue is the most fragile at Lv 20–40 (80–88% even-level wins).
+- Two levels up (yellow), Paladin, Shaman, Rogue and Monk at Lv 10 and Enchanter and Shadowknight at Lv 30+ mostly lose; Cleric, Druid, Bard and the pet classes do fine. Chapter 06 calls yellow "tense; demands CC, kiting or cooldowns", so some of this is intended, but the spread is too wide.
+- Boss fights at Δ −4 run long for Paladin (75–85 s) and Druid (90–130 s).
+- Mob hits are spiky at high level (a Standard Lv 40 mob hits leather for about a quarter of its health); a shorter mob swing delay would smooth this.
+- XP per hour without campfires puts one level at 1–3.5 hours; campfires (4× rest) and quests will shorten that.
+
+## Still open (pass 2 and 3)
+
+Loot numbers (affix values, aspect numbers, drop rates), economy, death and recovery, mob AI beyond rotations (fleeing, calling for help, leashing), group XP split, buff categories across classes, masteries, skills, quests, co-op ownership and saves. See [`GAPS.md`](./GAPS.md) for the full list and what this pass marked as filled.

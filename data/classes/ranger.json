@@ -1,0 +1,526 @@
+{
+  "id": "ranger",
+  "name": "Ranger",
+  "armor": "chain",
+  "weapon": {
+    "style": "ranged",
+    "delay": 3.0,
+    "damage_type": "pierce"
+  },
+  "pools": [
+    {
+      "resource": "mana",
+      "max": 40,
+      "max_per_level": 3,
+      "starts_full": true,
+      "regen_combat_pct": 0.005,
+      "regen_rest_pct": 0.02
+    },
+    {
+      "resource": "focus",
+      "max": 100,
+      "regen_combat": 2,
+      "decay_rest": 5
+    }
+  ],
+  "attributes": {
+    "str": 16,
+    "agi": 20,
+    "sta": 16,
+    "int": 8,
+    "wis": 12,
+    "wil": 10
+  },
+  "attribute_growth": {
+    "str": 0.7,
+    "agi": 1.0,
+    "sta": 0.8,
+    "int": 0.2,
+    "wis": 0.5,
+    "wil": 0.3
+  },
+  "hp_base": 65,
+  "hp_per_level": 11,
+  "mana_attr": "wis",
+  "power_attr": "wis",
+  "dodge": 0.05,
+  "parry": 0.04,
+  "gear_weights": {
+    "str": 0.15,
+    "agi": 0.45,
+    "sta": 0.3,
+    "int": 0,
+    "wis": 0.1,
+    "wil": 0
+  },
+  "behaviour": {
+    "preferred_range": 25,
+    "kite": true
+  },
+  "abilities": [
+    {
+      "id": "flame_fletched_shot",
+      "name": "Flame-Fletched Shot",
+      "level": 1,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 15
+        }
+      ],
+      "cast": 1.0,
+      "cooldown": 4,
+      "range": 32,
+      "cast_while_moving": true,
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 1.65
+          },
+          "type": "pierce"
+        },
+        "statuses": [
+          {
+            "id": "fletch_burn",
+            "duration": 6,
+            "tags": [
+              "dot"
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "spell": 0.3
+              },
+              "type": "fire"
+            }
+          }
+        ],
+        "resources": [
+          {
+            "resource": "focus",
+            "on": "self",
+            "amount": 15
+          }
+        ]
+      }
+    },
+    {
+      "id": "briar_snare",
+      "name": "Briar-Snare",
+      "level": 4,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 20
+        }
+      ],
+      "cooldown": 6,
+      "range": 28,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "briar_snare",
+            "duration": 24,
+            "tags": [
+              "snare"
+            ],
+            "mods": [
+              {
+                "stat": "move_speed_pct",
+                "value": -0.55
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "predators_flurry",
+      "name": "Predator's Flurry",
+      "level": 8,
+      "costs": [
+        {
+          "resource": "focus",
+          "amount": 30
+        }
+      ],
+      "cooldown": 6,
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 2.1
+          },
+          "type": "slash"
+        },
+        "heal": {
+          "amount": {
+            "max_hp_pct": 0.04
+          }
+        }
+      },
+      "note": "Restores 8% HP only on a snared or bleeding target; modelled as 4% always."
+    },
+    {
+      "id": "throat_shot",
+      "name": "Throat-Shot / Kick",
+      "level": 10,
+      "costs": [
+        {
+          "resource": "focus",
+          "amount": 15
+        }
+      ],
+      "cooldown": 10,
+      "range": 28,
+      "effects": {
+        "statuses": [
+          {
+            "id": "throat_shot",
+            "duration": 2.5,
+            "tags": [
+              "silence"
+            ],
+            "cc": "silence"
+          }
+        ],
+        "interrupt": true
+      },
+      "note": "Moved from Lv 16 to Lv 10: the Ranger's interrupt by Lv 10."
+    },
+    {
+      "id": "master_tracking",
+      "name": "Master Tracking & Camouflage",
+      "level": 12,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 15
+        }
+      ],
+      "cooldown": 10,
+      "target": "self",
+      "effects": {},
+      "sim_unsupported": "travel or utility; nothing to simulate in a 1v1 fight"
+    },
+    {
+      "id": "harmony_of_the_glade",
+      "name": "Harmony of the Glade",
+      "level": 20,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 30
+        }
+      ],
+      "cast": 1.5,
+      "cooldown": 10,
+      "spell": true,
+      "effects": {},
+      "sim_unsupported": "pulling tool for packs; a 1v1 fight starts engaged"
+    },
+    {
+      "id": "wind_vault",
+      "name": "Wind-Vault",
+      "level": 24,
+      "costs": [
+        {
+          "resource": "focus",
+          "amount": 20
+        }
+      ],
+      "cooldown": 16,
+      "effects": {
+        "statuses": [
+          {
+            "id": "frost_briar_trap",
+            "duration": 3,
+            "tags": [
+              "root"
+            ],
+            "cc": "root"
+          }
+        ],
+        "movement": {
+          "self_move": -14
+        },
+        "cleanse": {
+          "tags": [
+            "root",
+            "snare"
+          ]
+        }
+      }
+    },
+    {
+      "id": "wild_mend",
+      "name": "Wild-Mend & Call of Flame",
+      "level": 30,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 45
+        }
+      ],
+      "cast": 1.5,
+      "cooldown": 12,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "wild_mend",
+            "on": "self",
+            "duration": 8,
+            "tags": [
+              "hot"
+            ],
+            "periodic": {
+              "kind": "heal",
+              "total": {
+                "max_hp_pct": 0.28
+              },
+              "tick": 2
+            }
+          },
+          {
+            "id": "call_of_flame",
+            "on": "self",
+            "duration": 300,
+            "tags": [
+              "buff"
+            ],
+            "procs": [
+              {
+                "trigger": "on_hit",
+                "effects": {
+                  "damage": {
+                    "amount": {
+                      "spell": 0.35
+                    },
+                    "type": "fire"
+                  }
+                },
+                "chance": 0.2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "piercing_volley",
+      "name": "Piercing Volley",
+      "level": 36,
+      "costs": [
+        {
+          "resource": "focus",
+          "amount": 45
+        }
+      ],
+      "cast": 1.4,
+      "cooldown": 14,
+      "range": 28,
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 2.4
+          },
+          "type": "pierce",
+          "bonus": [
+            {
+              "when": {
+                "if": "target_hp_above",
+                "pct": 0.7
+              },
+              "mult": 1.3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "weaponshield",
+      "name": "Weaponshield",
+      "level": 44,
+      "cooldown": 90,
+      "target": "self",
+      "effects": {
+        "statuses": [
+          {
+            "id": "weaponshield",
+            "on": "self",
+            "duration": 6,
+            "mods": [
+              {
+                "stat": "parry",
+                "value": 1.0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "trueshot_discipline",
+      "name": "Trueshot Discipline",
+      "level": 52,
+      "costs": [
+        {
+          "resource": "focus",
+          "amount": 50
+        }
+      ],
+      "cooldown": 60,
+      "target": "self",
+      "effects": {
+        "statuses": [
+          {
+            "id": "trueshot",
+            "on": "self",
+            "duration": 15,
+            "mods": [
+              {
+                "stat": "damage_done_pct",
+                "value": 0.4
+              },
+              {
+                "stat": "crit_chance",
+                "value": 0.25
+              },
+              {
+                "stat": "armor_pierce",
+                "value": 0.4
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sylvaras_gale_quiver",
+      "name": "Sylvara's Gale-Quiver",
+      "level": 60,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 60
+        }
+      ],
+      "cooldown": 90,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "gale_quiver",
+            "on": "self",
+            "duration": 18,
+            "mods": [
+              {
+                "stat": "melee_haste",
+                "value": 0.22
+              },
+              {
+                "stat": "move_speed_pct",
+                "value": 0.15
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "rotation": [
+    {
+      "ability": "wind_vault",
+      "when": [
+        {
+          "if": "distance_below",
+          "m": 4
+        },
+        {
+          "if": "target_has",
+          "tag": "snare"
+        }
+      ]
+    },
+    {
+      "ability": "weaponshield",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.5
+        },
+        {
+          "if": "has_aggro"
+        },
+        {
+          "if": "distance_below",
+          "m": 4
+        }
+      ]
+    },
+    {
+      "ability": "wild_mend",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.6
+        }
+      ]
+    },
+    {
+      "ability": "briar_snare",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "briar_snare"
+        }
+      ]
+    },
+    {
+      "ability": "throat_shot",
+      "when": [
+        {
+          "if": "target_casting"
+        }
+      ]
+    },
+    {
+      "ability": "trueshot_discipline",
+      "when": [
+        {
+          "if": "in_combat"
+        }
+      ]
+    },
+    {
+      "ability": "sylvaras_gale_quiver",
+      "when": [
+        {
+          "if": "in_combat"
+        }
+      ]
+    },
+    {
+      "ability": "piercing_volley"
+    },
+    {
+      "ability": "predators_flurry",
+      "when": [
+        {
+          "if": "distance_below",
+          "m": 4
+        }
+      ]
+    },
+    {
+      "ability": "flame_fletched_shot"
+    }
+  ],
+  "note": "Fights from the bow; twin blades (Predator's Flurry) only in melee. Weapon damage of melee abilities uses the bow's numbers."
+}

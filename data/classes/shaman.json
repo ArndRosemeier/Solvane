@@ -1,0 +1,599 @@
+{
+  "id": "shaman",
+  "name": "Shaman",
+  "armor": "chain",
+  "weapon": {
+    "style": "one_hand_shield",
+    "delay": 2.8,
+    "damage_type": "blunt"
+  },
+  "pools": [
+    {
+      "resource": "mana",
+      "max": 70,
+      "max_per_level": 5,
+      "starts_full": true,
+      "regen_combat_pct": 0.005,
+      "regen_rest_pct": 0.02
+    }
+  ],
+  "attributes": {
+    "str": 14,
+    "agi": 10,
+    "sta": 18,
+    "int": 8,
+    "wis": 22,
+    "wil": 12
+  },
+  "attribute_growth": {
+    "str": 0.5,
+    "agi": 0.3,
+    "sta": 0.9,
+    "int": 0.2,
+    "wis": 1.1,
+    "wil": 0.4
+  },
+  "hp_base": 65,
+  "hp_per_level": 11,
+  "mana_attr": "wis",
+  "power_attr": "wis",
+  "dodge": 0.04,
+  "block": 0.1,
+  "gear_weights": {
+    "str": 0.1,
+    "agi": 0.05,
+    "sta": 0.35,
+    "int": 0,
+    "wis": 0.45,
+    "wil": 0.05
+  },
+  "behaviour": {
+    "preferred_range": 18,
+    "kite": false
+  },
+  "abilities": [
+    {
+      "id": "frost_bite_lance",
+      "name": "Frost-Bite Lance",
+      "level": 1,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 18
+        }
+      ],
+      "cast": 1.5,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 1.5
+          },
+          "type": "cold"
+        },
+        "statuses": [
+          {
+            "id": "chilled",
+            "duration": 6,
+            "tags": [
+              "snare"
+            ],
+            "mods": [
+              {
+                "stat": "move_speed_pct",
+                "value": -0.2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "turgurs_lethargy",
+      "name": "Turgur's Lethargy",
+      "level": 4,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 36
+        }
+      ],
+      "cast": 1.8,
+      "cooldown": 8,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "turgurs_lethargy",
+            "duration": 30,
+            "tags": [
+              "slow"
+            ],
+            "mods": [
+              {
+                "stat": "melee_haste",
+                "value": -0.35,
+                "per_level": -0.003636
+              },
+              {
+                "stat": "spell_haste",
+                "value": -0.35,
+                "per_level": -0.003636
+              }
+            ]
+          }
+        ]
+      },
+      "note": "Slow grows from 35% at Lv 1 to 55% at Lv 56+ (06 §6). Canonical value; 04's 45% and 02's 65-75% are retired (GAPS CMB conflicts)."
+    },
+    {
+      "id": "ancestral_mend",
+      "name": "Ancestral Mend",
+      "level": 8,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 34
+        }
+      ],
+      "cast": 1.5,
+      "cooldown": 4,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "heal": {
+          "amount": {
+            "spell": 1.0
+          }
+        },
+        "statuses": [
+          {
+            "id": "ancestral_mend",
+            "on": "self",
+            "duration": 15,
+            "tags": [
+              "hot"
+            ],
+            "periodic": {
+              "kind": "heal",
+              "total": {
+                "spell": 1.4
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "thunder_totem_slam",
+      "name": "Thunder-Totem Slam",
+      "level": 10,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 45
+        }
+      ],
+      "cooldown": 16,
+      "range": 12,
+      "spell": true,
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 0.8
+          },
+          "type": "lightning"
+        },
+        "heal": {
+          "amount": {
+            "max_hp_pct": 0.06
+          }
+        },
+        "statuses": [
+          {
+            "id": "totem_stagger",
+            "duration": 2.0,
+            "tags": [
+              "stun"
+            ],
+            "cc": "stun"
+          }
+        ],
+        "interrupt": true
+      },
+      "note": "Moved from Lv 44 to Lv 10: the Shaman's interrupt by Lv 10."
+    },
+    {
+      "id": "venom_of_the_mire",
+      "name": "Venom of the Mire",
+      "level": 12,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 32
+        }
+      ],
+      "cast": 1.2,
+      "cooldown": 6,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "venom_of_the_mire",
+            "duration": 24,
+            "tags": [
+              "dot",
+              "poison"
+            ],
+            "mods": [
+              {
+                "stat": "healing_taken_pct",
+                "value": -0.35
+              }
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "spell": 3.4
+              },
+              "type": "poison"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "call_spirit_wolf",
+      "name": "Call Spirit Wolf",
+      "level": 16,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 60
+        }
+      ],
+      "cast": 3.0,
+      "cooldown": 30,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "summon": "spirit_wolf"
+      }
+    },
+    {
+      "id": "cannibalize",
+      "name": "Cannibalize",
+      "level": 20,
+      "costs": [
+        {
+          "resource": "hp",
+          "pct_of_max": 0.1
+        }
+      ],
+      "cast": 1.0,
+      "cooldown": 8,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "resources": [
+          {
+            "resource": "mana",
+            "on": "self",
+            "pct_of_max": 0.14
+          }
+        ]
+      }
+    },
+    {
+      "id": "malo",
+      "name": "Malo (Hex of Ruin)",
+      "level": 26,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 40
+        }
+      ],
+      "cast": 1.5,
+      "cooldown": 10,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "malo",
+            "duration": 45,
+            "mods": [
+              {
+                "stat": {
+                  "resist": "fire"
+                },
+                "value": -45
+              },
+              {
+                "stat": {
+                  "resist": "cold"
+                },
+                "value": -45
+              },
+              {
+                "stat": {
+                  "resist": "poison"
+                },
+                "value": -45
+              },
+              {
+                "stat": {
+                  "resist": "disease"
+                },
+                "value": -45
+              },
+              {
+                "stat": {
+                  "resist": "arcane"
+                },
+                "value": -45
+              }
+            ],
+            "unresistable": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "primal_focus",
+      "name": "Primal Focus & Haste",
+      "level": 32,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 75
+        }
+      ],
+      "cast": 2.0,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "primal_focus",
+            "on": "self",
+            "duration": 1800,
+            "tags": [
+              "buff"
+            ],
+            "mods": [
+              {
+                "stat": "melee_haste",
+                "value": 0.25
+              },
+              {
+                "stat": {
+                  "attr": "str"
+                },
+                "value": 12
+              },
+              {
+                "stat": {
+                  "attr": "sta"
+                },
+                "value": 12
+              }
+            ]
+          }
+        ]
+      },
+      "note": "+15% STR/STA/AGI approximated as flat +12."
+    },
+    {
+      "id": "purge_blight",
+      "name": "Purge Blight & Venom",
+      "level": 38,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 32
+        }
+      ],
+      "cooldown": 6,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "cleanse": {
+          "tags": [
+            "poison",
+            "disease",
+            "ash_choke"
+          ]
+        }
+      }
+    },
+    {
+      "id": "torpor",
+      "name": "Torpor of the Ancestors",
+      "level": 52,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 95
+        }
+      ],
+      "cast": 1.8,
+      "cooldown": 24,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "torpor",
+            "on": "self",
+            "duration": 12,
+            "tags": [
+              "hot"
+            ],
+            "mods": [
+              {
+                "stat": "move_speed_pct",
+                "value": -0.2
+              }
+            ],
+            "periodic": {
+              "kind": "heal",
+              "total": {
+                "max_hp_pct": 0.75
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "wrath_of_the_storm_tusk",
+      "name": "Wrath of the Storm-Tusk",
+      "level": 60,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 110
+        }
+      ],
+      "cooldown": 90,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "storm_tusk",
+            "on": "self",
+            "duration": 15,
+            "mods": [
+              {
+                "stat": "damage_done_pct",
+                "value": 0.2
+              }
+            ]
+          }
+        ]
+      },
+      "note": "Storm-Bear pet upgrade and free Cannibalize not modelled."
+    }
+  ],
+  "rotation": [
+    {
+      "ability": "primal_focus",
+      "when": [
+        {
+          "if": "self_lacks",
+          "tag": "primal_focus"
+        }
+      ]
+    },
+    {
+      "ability": "call_spirit_wolf",
+      "when": [
+        {
+          "if": "pet_absent"
+        }
+      ]
+    },
+    {
+      "ability": "torpor",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.4
+        }
+      ]
+    },
+    {
+      "ability": "ancestral_mend",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.6
+        }
+      ]
+    },
+    {
+      "ability": "cannibalize",
+      "when": [
+        {
+          "if": "self_resource_pct_below",
+          "resource": "mana",
+          "pct": 0.5
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.85
+        },
+        {
+          "if": "any",
+          "of": [
+            {
+              "if": "self_has",
+              "tag": "hot"
+            },
+            {
+              "if": "out_of_combat"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ability": "thunder_totem_slam",
+      "when": [
+        {
+          "if": "target_casting"
+        }
+      ]
+    },
+    {
+      "ability": "malo",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "malo"
+        }
+      ]
+    },
+    {
+      "ability": "turgurs_lethargy",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "turgurs_lethargy"
+        }
+      ]
+    },
+    {
+      "ability": "venom_of_the_mire",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "venom_of_the_mire"
+        }
+      ]
+    },
+    {
+      "ability": "wrath_of_the_storm_tusk",
+      "when": [
+        {
+          "if": "in_combat"
+        }
+      ]
+    },
+    {
+      "ability": "frost_bite_lance"
+    }
+  ]
+}

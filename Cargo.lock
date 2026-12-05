@@ -2809,6 +2809,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "solvane_rules"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "solvane_sim"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "solvane_rules",
+]
+
+[[package]]
 name = "spade"
 version = "2.15.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

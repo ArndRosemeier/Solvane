@@ -1,0 +1,479 @@
+{
+  "id": "enchanter",
+  "name": "Enchanter",
+  "armor": "cloth",
+  "weapon": {
+    "style": "staff",
+    "delay": 3.0,
+    "damage_type": "blunt"
+  },
+  "pools": [
+    {
+      "resource": "mana",
+      "max": 80,
+      "max_per_level": 6,
+      "starts_full": true,
+      "regen_combat_pct": 0.005,
+      "regen_rest_pct": 0.02
+    }
+  ],
+  "attributes": {
+    "str": 8,
+    "agi": 10,
+    "sta": 14,
+    "int": 22,
+    "wis": 10,
+    "wil": 16
+  },
+  "attribute_growth": {
+    "str": 0.2,
+    "agi": 0.3,
+    "sta": 0.7,
+    "int": 1.2,
+    "wis": 0.3,
+    "wil": 0.6
+  },
+  "hp_base": 45,
+  "hp_per_level": 7,
+  "mana_attr": "int",
+  "power_attr": "int",
+  "dodge": 0.03,
+  "gear_weights": {
+    "str": 0,
+    "agi": 0,
+    "sta": 0.35,
+    "int": 0.55,
+    "wis": 0,
+    "wil": 0.1
+  },
+  "behaviour": {
+    "preferred_range": 25,
+    "kite": false
+  },
+  "abilities": [
+    {
+      "id": "mind_fracture",
+      "name": "Mind-Fracture",
+      "level": 1,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 18
+        }
+      ],
+      "cast": 1.5,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 1.4
+          },
+          "type": "psychic",
+          "bonus": [
+            {
+              "when": {
+                "if": "any",
+                "of": [
+                  {
+                    "if": "target_has",
+                    "tag": "tashania"
+                  },
+                  {
+                    "if": "target_has",
+                    "tag": "stun"
+                  }
+                ]
+              },
+              "mult": 1.35
+            }
+          ]
+        },
+        "statuses": [
+          {
+            "id": "mind_fracture",
+            "duration": 12,
+            "tags": [
+              "dot"
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "spell": 0.5
+              },
+              "type": "psychic"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "mesmerize",
+      "name": "Mesmerize",
+      "level": 3,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 28
+        }
+      ],
+      "cast": 1.4,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "mesmerized",
+            "duration": 30,
+            "tags": [
+              "mez"
+            ],
+            "cc": "mez"
+          }
+        ]
+      },
+      "note": "Canonical 30 s (06); 24-45 s in 04 and 12 s for the Bard's song are separate spells (GAPS conflict resolved)."
+    },
+    {
+      "id": "mirror_skin_rune",
+      "name": "Mirror-Skin Rune",
+      "level": 6,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 36
+        }
+      ],
+      "cooldown": 16,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "mirror_skin_rune",
+            "on": "self",
+            "duration": 25,
+            "absorb": {
+              "max_hp_pct": 0.3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "color_flux",
+      "name": "Color Flux",
+      "level": 9,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 34
+        }
+      ],
+      "cast": 0.6,
+      "cooldown": 12,
+      "range": 8,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "color_flux",
+            "duration": 3.0,
+            "tags": [
+              "stun"
+            ],
+            "cc": "stun"
+          }
+        ],
+        "interrupt": true
+      }
+    },
+    {
+      "id": "summon_mirror_thrall",
+      "name": "Summon Mirror-Thrall",
+      "level": 5,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 55
+        }
+      ],
+      "cast": 2.5,
+      "cooldown": 20,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "summon": "mirror_thrall"
+      },
+      "note": "Moved from Lv 12 to Lv 5: the Enchanter has no other way to survive a 1v1 fight before it."
+    },
+    {
+      "id": "tashania",
+      "name": "Tashania",
+      "level": 16,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 26
+        }
+      ],
+      "cast": 1.0,
+      "cooldown": 6,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "tashania",
+            "duration": 60,
+            "tags": [
+              "tashania"
+            ],
+            "mods": [
+              {
+                "stat": {
+                  "resist": "arcane"
+                },
+                "value": -50
+              },
+              {
+                "stat": {
+                  "resist": "shadow"
+                },
+                "value": -50
+              }
+            ],
+            "unresistable": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "clarity",
+      "name": "Clarity (Breeze of the Loom)",
+      "level": 20,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 65
+        }
+      ],
+      "cast": 2.0,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "clarity",
+            "on": "self",
+            "duration": 1800,
+            "tags": [
+              "buff"
+            ],
+            "mods": [
+              {
+                "stat": "regen_pct",
+                "value": 0.45
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "alacrity",
+      "name": "Alacrity (Haste)",
+      "level": 24,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 60
+        }
+      ],
+      "cast": 1.8,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "alacrity",
+            "on": "pet",
+            "duration": 1200,
+            "tags": [
+              "buff"
+            ],
+            "mods": [
+              {
+                "stat": "melee_haste",
+                "value": 0.35,
+                "per_level": 0.0028
+              }
+            ]
+          }
+        ]
+      },
+      "note": "35% at Lv 24 growing toward 45%; cast on the pet in the simulator."
+    },
+    {
+      "id": "dire_charm",
+      "name": "Dire Charm",
+      "level": 28,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 65
+        }
+      ],
+      "cast": 1.8,
+      "cooldown": 10,
+      "spell": true,
+      "effects": {},
+      "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither"
+    },
+    {
+      "id": "racial_illusion",
+      "name": "Racial Illusion & Alliance",
+      "level": 34,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 30
+        }
+      ],
+      "cast": 1.5,
+      "target": "self",
+      "spell": true,
+      "effects": {},
+      "sim_unsupported": "travel or utility; nothing to simulate in a 1v1 fight"
+    },
+    {
+      "id": "memory_blur",
+      "name": "Memory Blur",
+      "level": 44,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 40
+        }
+      ],
+      "cast": 1.2,
+      "cooldown": 18,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "threat": {
+          "wipe": true,
+          "wipe_chance": 0.85
+        }
+      }
+    },
+    {
+      "id": "prismatic_echo",
+      "name": "Prismatic Echo",
+      "level": 60,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 95
+        }
+      ],
+      "cooldown": 90,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "prismatic_echo",
+            "on": "self",
+            "duration": 15,
+            "mods": [
+              {
+                "stat": "damage_done_pct",
+                "value": 0.5
+              }
+            ]
+          }
+        ]
+      },
+      "note": "Echoes at 50% power: +50% damage."
+    }
+  ],
+  "rotation": [
+    {
+      "ability": "clarity",
+      "when": [
+        {
+          "if": "self_lacks",
+          "tag": "clarity"
+        }
+      ]
+    },
+    {
+      "ability": "summon_mirror_thrall",
+      "when": [
+        {
+          "if": "pet_absent"
+        }
+      ]
+    },
+    {
+      "ability": "alacrity",
+      "when": [
+        {
+          "if": "pet_lacks",
+          "tag": "alacrity"
+        }
+      ]
+    },
+    {
+      "ability": "mirror_skin_rune",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "self_lacks",
+          "tag": "mirror_skin_rune"
+        },
+        {
+          "if": "has_aggro"
+        }
+      ]
+    },
+    {
+      "ability": "color_flux",
+      "when": [
+        {
+          "if": "target_casting"
+        },
+        {
+          "if": "distance_below",
+          "m": 8
+        }
+      ]
+    },
+    {
+      "ability": "tashania",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "tashania"
+        }
+      ]
+    },
+    {
+      "ability": "prismatic_echo",
+      "when": [
+        {
+          "if": "in_combat"
+        }
+      ]
+    },
+    {
+      "ability": "mind_fracture"
+    }
+  ]
+}

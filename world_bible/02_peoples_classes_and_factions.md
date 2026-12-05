@@ -376,9 +376,9 @@ Solvane is engineered around **rewarding solo mastery paired with electric small
 - **Archetype & Role**: Premier Debuffer (Slow/Malo) · Stat Buffer · HoT Healer · Master Alchemist
 - **Lore Guilds**: *Blood-Totem Seers* (Grom-Vash), *Stone-Speakers of the Rim* (Kraghold), *Ash-Blood Ancestors* (Solkara), *Root-Seers* (Vael-Root), *Cinder-Hex Apothecary* (Cinderwick).
 - **Signature Classic Abilities**:
-  - **Turgur's Slow & Malo**: Cuts an enemy boss's attack speed by up to 65–75% while stripping magical resistances—turning lethal apex encounters manageable for both 2–4 player teams and prepared soloists.
+  - **Turgur's Lethargy & Malo**: Cuts an enemy's attack and casting speed by 35% (rising to 55% by Lv 56) while stripping magical resistances—turning lethal apex encounters manageable for both 2–4 player teams and prepared soloists.
   - **Cannibalize**: Converts the Shaman's own health into mana, paired with Regeneration buffs for near-endless solo and small-group dungeon stamina.
-  - **Primal Stat Buffs & Spirit Wolf Companion**: Amplifies Strength, Stamina, Agility, and Dexterity alongside a loyal spectral wolf spirit.
+  - **Primal Stat Buffs & Spirit Wolf Companion**: Amplifies Strength, Stamina, and Agility alongside a loyal spectral wolf spirit.
   - **Alchemy**: Exclusive mastery over potent battlefield potions (run speed, invisibility, resist brews, gate-elixirs, and shrink tonics for Giantkin allies!).
 - **Soulbound Relic** *(Seeded Archetype)*: ***Totem-Spear of the Spirit-Tusk*** — A rune-etched mammoth-ivory spear wrapped in glowing amber spirit-beads and bound with an ancestral storm-spirit, applying an unresistable AoE *Ancestral Slow* and a blight/poison purge. *(Canonical name and effect: [Chapter 04 §4.12](./04_bestiary_threats_and_systems.md); stats: Chapter 06 §3.7.)*
 

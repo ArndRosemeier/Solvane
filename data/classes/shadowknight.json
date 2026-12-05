@@ -1,0 +1,536 @@
+{
+  "id": "shadowknight",
+  "name": "Shadowknight",
+  "armor": "plate",
+  "weapon": {
+    "style": "two_hand",
+    "delay": 3.4,
+    "damage_type": "slash"
+  },
+  "pools": [
+    {
+      "resource": "mana",
+      "max": 50,
+      "max_per_level": 3,
+      "starts_full": true,
+      "regen_combat_pct": 0.006,
+      "regen_rest_pct": 0.02
+    },
+    {
+      "resource": "dread",
+      "max": 3,
+      "decay_rest": 0.2
+    }
+  ],
+  "attributes": {
+    "str": 18,
+    "agi": 10,
+    "sta": 20,
+    "int": 16,
+    "wis": 8,
+    "wil": 12
+  },
+  "attribute_growth": {
+    "str": 0.9,
+    "agi": 0.3,
+    "sta": 1.0,
+    "int": 0.7,
+    "wis": 0.2,
+    "wil": 0.4
+  },
+  "hp_base": 75,
+  "hp_per_level": 13,
+  "mana_attr": "int",
+  "power_attr": "int",
+  "dodge": 0.04,
+  "parry": 0.05,
+  "gear_weights": {
+    "str": 0.3,
+    "agi": 0.05,
+    "sta": 0.35,
+    "int": 0.25,
+    "wis": 0,
+    "wil": 0.05
+  },
+  "behaviour": {
+    "preferred_range": 2.5
+  },
+  "abilities": [
+    {
+      "id": "siphon_strike",
+      "name": "Siphon Strike",
+      "level": 1,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 18
+        }
+      ],
+      "cooldown": 4,
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 1.35
+          },
+          "type": "shadow",
+          "lifesteal": 0.75
+        },
+        "resources": [
+          {
+            "resource": "dread",
+            "on": "self",
+            "amount": 1
+          }
+        ],
+        "threat": {
+          "mult": 2.5
+        }
+      }
+    },
+    {
+      "id": "clinging_darkness",
+      "name": "Clinging Darkness",
+      "level": 4,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 24
+        }
+      ],
+      "cast": 1.0,
+      "cooldown": 6,
+      "range": 24,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "clinging_darkness",
+            "duration": 18,
+            "tags": [
+              "dot",
+              "snare"
+            ],
+            "mods": [
+              {
+                "stat": "move_speed_pct",
+                "value": -0.5
+              }
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "spell": 1.6
+              },
+              "type": "shadow"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "voice_of_terror",
+      "name": "Voice of Terror",
+      "level": 8,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 28
+        }
+      ],
+      "cooldown": 8,
+      "range": 24,
+      "spell": true,
+      "effects": {
+        "threat": {
+          "taunt": true,
+          "flat": 80
+        },
+        "interrupt": true
+      },
+      "note": "Moved from Lv 22 to Lv 8 so the Shadowknight has an interrupt by Lv 10 (06 §1.4 promise; GAPS CLS-03)."
+    },
+    {
+      "id": "harm_touch",
+      "name": "Harm Touch",
+      "level": 12,
+      "cooldown": 300,
+      "spell": true,
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 4.8
+          },
+          "type": "shadow",
+          "unresistable": true,
+          "lifesteal": 0.35
+        },
+        "threat": {
+          "mult": 2.5
+        }
+      }
+    },
+    {
+      "id": "raise_bone_vanguard",
+      "name": "Raise Bone-Vanguard",
+      "level": 16,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 65
+        }
+      ],
+      "cast": 3.0,
+      "cooldown": 30,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "summon": "bone_vanguard"
+      }
+    },
+    {
+      "id": "disease_cloud",
+      "name": "Disease Cloud",
+      "level": 22,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 20
+        }
+      ],
+      "cooldown": 6,
+      "range": 8,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "disease_cloud",
+            "duration": 18,
+            "tags": [
+              "dot",
+              "disease"
+            ],
+            "mods": [
+              {
+                "stat": "damage_done_pct",
+                "value": -0.1
+              }
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "spell": 1.0
+              },
+              "type": "disease"
+            }
+          }
+        ],
+        "threat": {
+          "mult": 2.5
+        }
+      },
+      "note": "Moved from Lv 8 to Lv 22 (swapped with Voice of Terror)."
+    },
+    {
+      "id": "feign_death",
+      "name": "Feign Death",
+      "level": 28,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 35
+        }
+      ],
+      "cooldown": 25,
+      "target": "self",
+      "effects": {
+        "threat": {
+          "wipe": true,
+          "wipe_chance": 0.92
+        }
+      }
+    },
+    {
+      "id": "vampiric_embrace",
+      "name": "Vampiric Embrace",
+      "level": 34,
+      "costs": [
+        {
+          "resource": "dread",
+          "amount": 3
+        }
+      ],
+      "cooldown": 20,
+      "target": "self",
+      "effects": {
+        "statuses": [
+          {
+            "id": "vampiric_embrace",
+            "on": "self",
+            "duration": 12,
+            "procs": [
+              {
+                "trigger": "on_hit",
+                "effects": {
+                  "heal": {
+                    "amount": {
+                      "spell": 0.18
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "dread_shroud",
+      "name": "Dread Shroud",
+      "level": 40,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 55
+        }
+      ],
+      "cooldown": 60,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "dread_shroud",
+            "on": "self",
+            "duration": 10,
+            "mods": [
+              {
+                "stat": "damage_taken_pct",
+                "value": -0.4
+              }
+            ],
+            "procs": [
+              {
+                "trigger": "on_struck",
+                "effects": {
+                  "damage": {
+                    "amount": {
+                      "spell": 0.3
+                    },
+                    "type": "shadow"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "soul_rend_cleave",
+      "name": "Soul-Rend Cleave",
+      "level": 46,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 45
+        }
+      ],
+      "cooldown": 12,
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 1.6
+          },
+          "type": "shadow",
+          "bonus": [
+            {
+              "when": {
+                "if": "target_has",
+                "tag": "dot"
+              },
+              "mult": 1.4
+            }
+          ]
+        },
+        "resources": [
+          {
+            "resource": "mana",
+            "on": "self",
+            "pct_of_max": 0.1
+          }
+        ],
+        "threat": {
+          "mult": 2.5
+        }
+      }
+    },
+    {
+      "id": "grasp_of_the_hollow",
+      "name": "Grasp of the Hollow",
+      "level": 52,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 50
+        }
+      ],
+      "cooldown": 24,
+      "range": 22,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "hollow_grasp",
+            "duration": 1.5,
+            "tags": [
+              "stun"
+            ],
+            "cc": "stun"
+          },
+          {
+            "id": "hollow_silence",
+            "duration": 3,
+            "tags": [
+              "silence"
+            ],
+            "cc": "silence"
+          }
+        ],
+        "interrupt": true,
+        "movement": {
+          "pull_target": true
+        }
+      }
+    },
+    {
+      "id": "sovereign_of_dusk",
+      "name": "Sovereign of Dusk",
+      "level": 60,
+      "costs": [
+        {
+          "resource": "dread",
+          "amount": 3
+        }
+      ],
+      "cooldown": 120,
+      "target": "self",
+      "effects": {
+        "statuses": [
+          {
+            "id": "sovereign_of_dusk",
+            "on": "self",
+            "duration": 15,
+            "mods": [
+              {
+                "stat": "damage_done_pct",
+                "value": 0.25
+              }
+            ],
+            "periodic": {
+              "kind": "pulse",
+              "effects": {
+                "damage": {
+                  "amount": {
+                    "spell": 0.4
+                  },
+                  "type": "shadow",
+                  "lifesteal": 1.0
+                }
+              }
+            }
+          }
+        ]
+      },
+      "note": "Halved cooldowns and the Lich-Knight pet upgrade are not modelled."
+    }
+  ],
+  "rotation": [
+    {
+      "ability": "raise_bone_vanguard",
+      "when": [
+        {
+          "if": "pet_absent"
+        }
+      ]
+    },
+    {
+      "ability": "dread_shroud",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.45
+        }
+      ]
+    },
+    {
+      "ability": "vampiric_embrace",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.7
+        }
+      ]
+    },
+    {
+      "ability": "harm_touch",
+      "when": [
+        {
+          "if": "in_combat"
+        }
+      ]
+    },
+    {
+      "ability": "voice_of_terror",
+      "when": [
+        {
+          "if": "target_casting"
+        }
+      ]
+    },
+    {
+      "ability": "grasp_of_the_hollow",
+      "when": [
+        {
+          "if": "distance_above",
+          "m": 5
+        }
+      ]
+    },
+    {
+      "ability": "clinging_darkness",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "clinging_darkness"
+        }
+      ]
+    },
+    {
+      "ability": "disease_cloud",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "disease_cloud"
+        },
+        {
+          "if": "distance_below",
+          "m": 8
+        }
+      ]
+    },
+    {
+      "ability": "sovereign_of_dusk",
+      "when": [
+        {
+          "if": "in_combat"
+        }
+      ]
+    },
+    {
+      "ability": "soul_rend_cleave"
+    },
+    {
+      "ability": "siphon_strike"
+    }
+  ]
+}
