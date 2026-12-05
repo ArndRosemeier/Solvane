@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.005 (2026-12-05)
+
+- **Plate 07, second pass.** Engine moved to `b808e34` (0.085), which brings clouds lit by the moons, rain from the weather, and smoke and rain lit by torches and lamps. The scene's own hand-made rain is gone: the storm weather now makes it. `calibration/plate07/second-pass.png` is the new shot, and `compare.png` stacks the plate, the first pass and the second pass.
+
 ## 0.004 (2026-12-05)
 
 - **Picture coverage audit:** `world_bible/art/COVERAGE.md` checks every visual thing the World Bible names against the nine plates. Nothing has a measurable sheet yet (turnaround, height chart, swatches, map, game-camera view); creatures are the biggest gap (about 40 designs need a new rig, one has a picture). It records drift already visible (three different Pale Crowns, no Vespera anywhere, a glowing Veil-Tear against chapter 05, childlike Halfling and Goblin in plate 08) and a prioritized list of 30 sheets to make. Peoples take their canonical pictures from Actors renders.

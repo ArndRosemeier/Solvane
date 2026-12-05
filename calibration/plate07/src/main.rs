@@ -319,24 +319,6 @@ fn party() -> [Member; 5] {
     ]
 }
 
-/// Rain: streaks falling around the camera.
-fn rain(eye: Vec3) -> EngineResult<ParticleEmitter> {
-    ParticleEmitter::new(eye + Vec3::new(0.0, 8.0, 10.0))
-        .with_shape(ParticleShape::Sphere)
-        .with_spread(Vec3::new(14.0, 1.0, 14.0))
-        .with_velocity(Vec3::new(0.8, -11.0, 0.0))
-        .with_velocity_jitter(Vec3::new(0.2, 1.0, 0.2))
-        .with_lifetime(1.2)
-        .with_rate(1800.0)
-        .with_size(0.012)
-        .with_velocity_stretch(0.05)
-        .with_silhouette(ParticleSilhouette::SparkStreak)
-        .with_blend(ParticleBlend::Alpha)
-        .with_color(Color::rgba01(0.75, 0.8, 0.9, 0.35)?)
-        .with_secondary_color(Color::rgba01(0.6, 0.65, 0.75, 0.2)?)
-        .validate()
-}
-
 fn main() -> EngineResult<()> {
     let (hour, moon) = aim_moon();
     let model = AnimatedModel::load_with(
@@ -397,7 +379,6 @@ fn main() -> EngineResult<()> {
                     ParticleEmitter::smoke(eye, 0.25),
                     ParticleEmitter::embers(eye, 0.25),
                 ])?;
-                world.particles_mut().start(rain(eye)?)?;
                 world.report("moon_hour", hour);
                 world.report("moon_tilt_deg", moon.tilt_deg);
             }
