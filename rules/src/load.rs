@@ -2,6 +2,8 @@
 //! file and what is wrong; nothing falls back to a default.
 
 use crate::data::*;
+use crate::items::{ItemsFile, LootFile, ALL_SLOTS};
+use crate::world_rules::{Ai, Death, Economy, PriceLevel, Quests, Session};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -29,6 +31,13 @@ pub struct Rules {
     pub classes: BTreeMap<String, ClassDef>,
     pub races: BTreeMap<String, RaceDef>,
     pub mobs: MobsFile,
+    pub items: ItemsFile,
+    pub loot: LootFile,
+    pub economy: Economy,
+    pub death: Death,
+    pub ai: Ai,
+    pub quests: Quests,
+    pub session: Session,
 }
 
 fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, LoadError> {
@@ -38,14 +47,22 @@ fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, LoadError
 }
 
 impl Rules {
-    /// Loads `combat.json`, `progression.json`, `races.json`, `mobs.json` and every `classes/*.json`
-    /// from `dir`, then validates cross-references.
+    /// Loads every rules file in `dir` (`combat`, `progression`, `races`,
+    /// `mobs`, `items`, `loot`, `economy`, `death`, `ai`, `quests`, `session`
+    /// and `classes/*.json`), then validates cross-references.
     pub fn load(dir: impl AsRef<Path>) -> Result<Rules, LoadError> {
         let dir = dir.as_ref();
         let combat: Combat = read_json(&dir.join("combat.json"))?;
         let progression: Progression = read_json(&dir.join("progression.json"))?;
         let race_list: Vec<RaceDef> = read_json(&dir.join("races.json"))?;
         let mobs: MobsFile = read_json(&dir.join("mobs.json"))?;
+        let items: ItemsFile = read_json(&dir.join("items.json"))?;
+        let loot: LootFile = read_json(&dir.join("loot.json"))?;
+        let economy: Economy = read_json(&dir.join("economy.json"))?;
+        let death: Death = read_json(&dir.join("death.json"))?;
+        let ai: Ai = read_json(&dir.join("ai.json"))?;
+        let quests: Quests = read_json(&dir.join("quests.json"))?;
+        let session: Session = read_json(&dir.join("session.json"))?;
 
         let class_dir = dir.join("classes");
         let mut paths: Vec<PathBuf> = std::fs::read_dir(&class_dir)
@@ -82,8 +99,17 @@ impl Rules {
             classes,
             races,
             mobs,
+            items,
+            loot,
+            economy,
+            death,
+            ai,
+            quests,
+            session,
         };
         rules.validate()?;
+        rules.validate_items()?;
+        rules.validate_world()?;
         Ok(rules)
     }
 
@@ -108,13 +134,6 @@ impl Rules {
             if !(0.0..0.95).contains(m) {
                 return err(format!(
                     "combat.json: armor_weights.{w} = {m} must be a mitigation fraction below 0.95"
-                ));
-            }
-        }
-        for r in ["common", "uncommon", "rare", "exquisite", "mythic"] {
-            if !c.gear.rarity.contains_key(r) || !c.gear.weapon_rarity.contains_key(r) {
-                return err(format!(
-                    "combat.json: gear.rarity and gear.weapon_rarity need `{r}`"
                 ));
             }
         }
@@ -194,6 +213,338 @@ impl Rules {
                     return err(format!("races.json: race `{}` needs attribute {a:?}", r.id));
                 }
             }
+        }
+        Ok(())
+    }
+
+    fn validate_items(&self) -> Result<(), LoadError> {
+        let it = &self.items;
+        let lt = &self.loot;
+        let rar = [
+            Rarity::Common,
+            Rarity::Uncommon,
+            Rarity::Rare,
+            Rarity::Exquisite,
+            Rarity::Mythic,
+        ];
+        for r in rar {
+            let Some(d) = it.rarities.get(&r) else {
+                return err(format!("items.json: rarities has no {r:?}"));
+            };
+            if d.affixes.is_empty() || !(0.0..=1.0).contains(&d.implicit_share) {
+                return err(format!(
+                    "items.json: rarity {r:?} needs affix options and an implicit_share in 0..1"
+                ));
+            }
+            if d.minor_share > d.implicit_share {
+                return err(format!(
+                    "items.json: rarity {r:?} minor_share is larger than implicit_share"
+                ));
+            }
+            for (name, m) in [
+                ("tack.speed_pct", it.tack.speed_pct.contains_key(&r)),
+                ("tack.bag_slots", it.tack.bag_slots.contains_key(&r)),
+            ] {
+                if !m {
+                    return err(format!("items.json: {name} has no {r:?}"));
+                }
+            }
+        }
+        for s in ALL_SLOTS {
+            if !it.slots.contains_key(&s) {
+                return err(format!("items.json: slots has no {s:?}"));
+            }
+        }
+        let armor_sum: f32 = it.slots.values().map(|d| d.armor).sum();
+        if (armor_sum - 1.0).abs() > 0.001 {
+            return err(format!(
+                "items.json: slot armor shares add up to {armor_sum}, not 1"
+            ));
+        }
+        // Tiers cover 1..=ilvl_max in order.
+        let mut next = 1;
+        for t in &it.tiers {
+            if t.ilvl[0] != next || t.ilvl[1] < t.ilvl[0] {
+                return err(format!(
+                    "items.json: tier {} starts at iLvl {} but must start at {next}",
+                    t.tier, t.ilvl[0]
+                ));
+            }
+            next = t.ilvl[1] + 1;
+        }
+        if next != it.ilvl_max + 1 {
+            return err(format!(
+                "items.json: tiers end at iLvl {}, not {}",
+                next - 1,
+                it.ilvl_max
+            ));
+        }
+        let shares_ok = |what: &str, v: &[crate::items::StatShare]| -> Result<(), LoadError> {
+            let sum: f32 = v.iter().map(|s| s.share).sum();
+            if (sum - 1.0).abs() > 0.001 {
+                return err(format!("{what}: stat shares add up to {sum}, not 1"));
+            }
+            for s in v {
+                if !it.stats.contains_key(&s.stat) {
+                    return err(format!(
+                        "{what}: stat {:?} has no cost in items.json stats",
+                        s.stat
+                    ));
+                }
+            }
+            Ok(())
+        };
+        let mut base_ids = BTreeSet::new();
+        let mut kinds = BTreeSet::new();
+        for b in &it.bases {
+            let what = format!("items.json base `{}`", b.id);
+            if !base_ids.insert(b.id.as_str()) {
+                return err(format!("{what}: duplicate id"));
+            }
+            kinds.insert(b.kind.as_str());
+            for opt in &b.implicit {
+                shares_ok(&what, opt)?;
+            }
+            if let Some(w) = &b.weapon {
+                if !it.hand.contains_key(&w.hand) {
+                    return err(format!(
+                        "{what}: hand `{}` is not in items.json hand",
+                        w.hand
+                    ));
+                }
+                if w.delay <= 0.0 {
+                    return err(format!("{what}: weapon delay must be positive"));
+                }
+            }
+            let group = it.slots[&b.slot].group;
+            if group == crate::items::SlotGroup::Armor && b.armor_weight.is_none() {
+                return err(format!("{what}: armour slot without armor_weight"));
+            }
+            for c in &b.classes {
+                if !self.classes.contains_key(c) {
+                    return err(format!("{what}: unknown class `{c}`"));
+                }
+            }
+        }
+        for (c, cu) in &it.class_use {
+            if !self.classes.contains_key(c) {
+                return err(format!("items.json: class_use names unknown class `{c}`"));
+            }
+            for k in &cu.weapons {
+                if !kinds.contains(k.as_str()) {
+                    return err(format!(
+                        "items.json: class_use.{c} names weapon kind `{k}` no base has"
+                    ));
+                }
+            }
+        }
+        for c in self.classes.keys() {
+            if !it.class_use.contains_key(c) {
+                return err(format!("items.json: class_use has no `{c}`"));
+            }
+        }
+        // loot.json
+        for rank in [
+            Rank::Minion,
+            Rank::Standard,
+            Rank::Veteran,
+            Rank::Boss,
+            Rank::Sovereign,
+        ] {
+            let Some(rl) = lt.ranks.get(&rank) else {
+                return err(format!("loot.json: ranks has no {rank:?}"));
+            };
+            let sum: f32 = rar
+                .iter()
+                .map(|r| rl.rarity.get(r).copied().unwrap_or(f32::NAN))
+                .sum();
+            if sum.is_nan() || (sum - 1.0).abs() >= 0.001 {
+                return err(format!(
+                    "loot.json: ranks.{rank:?}.rarity must list every rarity and add up to 1 (got {sum})"
+                ));
+            }
+            if rl.items[0] > rl.items[1] {
+                return err(format!("loot.json: ranks.{rank:?}.items is [min, max]"));
+            }
+        }
+        for f in &self.mobs.families {
+            if !lt.mob_families.contains_key(&f.id) {
+                return err(format!("loot.json: mob_families has no `{}`", f.id));
+            }
+        }
+        if lt.co_op != "personal" {
+            return err(format!(
+                "loot.json: co_op `{}` is not a known loot rule (personal)",
+                lt.co_op
+            ));
+        }
+        let fam_ids: BTreeSet<&str> = lt.affix_families.iter().map(|f| f.id.as_str()).collect();
+        let mut affix_ids = BTreeSet::new();
+        for a in &lt.affixes {
+            let what = format!("loot.json affix `{}`", a.id);
+            if !affix_ids.insert(a.id.as_str()) {
+                return err(format!("{what}: duplicate id"));
+            }
+            if !fam_ids.contains(a.family.as_str()) {
+                return err(format!("{what}: unknown family `{}`", a.family));
+            }
+            shares_ok(&what, &a.stats)?;
+        }
+        let pets: BTreeSet<&str> = self.mobs.pets.iter().map(|p| p.id.as_str()).collect();
+        let mut aspect_ids = BTreeSet::new();
+        let mut aspect_tags = BTreeSet::new();
+        for a in &lt.aspects {
+            if !aspect_ids.insert(a.id.as_str()) {
+                return err(format!("loot.json: duplicate aspect `{}`", a.id));
+            }
+            aspect_tags.extend(a.tags.iter().map(|t| t.as_str()));
+            if !a.status.toggle {
+                return err(format!(
+                    "loot.json: aspect `{}` status must be a toggle",
+                    a.id
+                ));
+            }
+            let fx = Effects {
+                statuses: vec![a.status.clone()],
+                ..Effects::default()
+            };
+            check_effects("loot.json aspects", &a.id, &fx, &pets)?;
+        }
+        for r in &lt.regions {
+            if r.kind != "region" && r.kind != "lineage" {
+                return err(format!(
+                    "loot.json: region `{}` kind must be region or lineage",
+                    r.id
+                ));
+            }
+            for k in r.affix_mult.keys() {
+                if !fam_ids.contains(k.as_str()) && !affix_ids.contains(k.as_str()) {
+                    return err(format!(
+                        "loot.json: region `{}` affix_mult names `{k}`, which is neither an affix family nor an affix",
+                        r.id
+                    ));
+                }
+            }
+            for k in r.aspect_mult.keys() {
+                if !aspect_tags.contains(k.as_str()) {
+                    return err(format!(
+                        "loot.json: region `{}` aspect_mult names tag `{k}`, which no aspect has",
+                        r.id
+                    ));
+                }
+            }
+        }
+        for sd in &lt.seeded_items {
+            let what = format!("loot.json seeded item `{}`", sd.id);
+            if !base_ids.contains(sd.base.as_str()) {
+                return err(format!("{what}: unknown base `{}`", sd.base));
+            }
+            let Some(a) = lt.aspects.iter().find(|a| a.id == sd.signature) else {
+                return err(format!(
+                    "{what}: unknown signature aspect `{}`",
+                    sd.signature
+                ));
+            };
+            if !a.signature {
+                return err(format!("{what}: aspect `{}` is not marked signature", a.id));
+            }
+            shares_ok(&what, &sd.locked)?;
+            let normal = it.rarities[&sd.rarity].affixes[0];
+            if sd.prefixes + sd.suffixes > normal[0] + normal[1] {
+                return err(format!(
+                    "{what}: rolls more affixes than its rarity has slots"
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    fn validate_world(&self) -> Result<(), LoadError> {
+        let e = &self.economy;
+        if !(0.0..1.0).contains(&e.sell_ratio) {
+            return err("economy.json: sell_ratio must be in 0..1");
+        }
+        for (name, p) in &e.prices {
+            if p.hours.is_none() == p.value_share.is_none() {
+                return err(format!(
+                    "economy.json: price `{name}` needs hours or value_share, not both"
+                ));
+            }
+            if let Some(PriceLevel::Of(l)) = &p.level {
+                if !["ability", "player", "item"].contains(&l.as_str()) {
+                    return err(format!("economy.json: price `{name}` level `{l}` is not ability, player, item or a number"));
+                }
+            }
+            if let Some(f) = &p.faction {
+                if !e.price_mods.faction.contains_key(f) {
+                    return err(format!(
+                        "economy.json: price `{name}` names unknown standing `{f}`"
+                    ));
+                }
+            }
+        }
+        for r in self
+            .races
+            .keys()
+            .filter(|r| e.price_mods.race.contains_key(*r))
+        {
+            let _ = r;
+        }
+        for r in e.price_mods.race.keys() {
+            if !self.races.contains_key(r) {
+                return err(format!(
+                    "economy.json: price_mods.race names unknown race `{r}`"
+                ));
+            }
+        }
+        for (name, rec) in &self.death.recovery {
+            if let Some(p) = &rec.price {
+                if !e.prices.contains_key(p) {
+                    return err(format!(
+                        "death.json: recovery `{name}` names unknown price `{p}`"
+                    ));
+                }
+            }
+        }
+        if !self
+            .death
+            .recovery
+            .contains_key(&self.death.co_op.guest_leaves_with_gravestone)
+        {
+            return err("death.json: co_op.guest_leaves_with_gravestone must name a recovery");
+        }
+        for rank in [
+            Rank::Minion,
+            Rank::Standard,
+            Rank::Veteran,
+            Rank::Boss,
+            Rank::Sovereign,
+        ] {
+            if !self.ai.aggro.radius.contains_key(&rank) {
+                return err(format!("ai.json: aggro.radius has no {rank:?}"));
+            }
+        }
+        for f in self.ai.flee.families.keys() {
+            if self.mobs.families.iter().all(|m| &m.id != f) {
+                return err(format!("ai.json: flee names unknown mob family `{f}`"));
+            }
+        }
+        if self.quests.trainers.price != "trainer_ability"
+            || !e.prices.contains_key(&self.quests.trainers.price)
+        {
+            return err(
+                "quests.json: trainers.price must name economy.json price `trainer_ability`",
+            );
+        }
+        for n in 1..=self.session.party.max_players {
+            if !self.session.xp.group_total.contains_key(&n) {
+                return err(format!(
+                    "session.json: xp.group_total has no party size {n}"
+                ));
+            }
+        }
+        if self.session.loot != self.loot.co_op {
+            return err("session.json loot and loot.json co_op disagree");
         }
         Ok(())
     }

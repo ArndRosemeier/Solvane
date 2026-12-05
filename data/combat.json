@@ -247,7 +247,7 @@
   "threat_flip_melee": 1.1,
   "threat_flip_ranged": 1.3,
   "block_amount": 0.5,
-  "hp_regen_rest_pct": 0.01,
+  "hp_regen_rest_pct": 0.0075,
   "campfire_mult": 4.0,
   "reacquire": 6.0,
   "max_fight": 180.0,
@@ -267,68 +267,5 @@
       "mob_damage": 1.25,
       "note": "Classic EverQuest bite."
     }
-  },
-  "gear": {
-    "budget": {
-      "a": 12,
-      "b": 2.65,
-      "c": 0.032
-    },
-    "rarity": {
-      "common": 1.0,
-      "uncommon": 1.14,
-      "rare": 1.28,
-      "exquisite": 1.42,
-      "mythic": 1.58
-    },
-    "weapon_dps": {
-      "a": 7,
-      "b": 1.05
-    },
-    "weapon_rarity": {
-      "common": 1.0,
-      "uncommon": 1.06,
-      "rare": 1.12,
-      "exquisite": 1.18,
-      "mythic": 1.25
-    },
-    "hand": {
-      "one_hand": 1.0,
-      "one_hand_shield": 1.0,
-      "two_hand": 1.35,
-      "dual_wield": 1.45,
-      "ranged": 1.25,
-      "staff": 1.3,
-      "unarmed": 1.4
-    },
-    "slots": {
-      "head": 0.14,
-      "shoulders": 0.12,
-      "chest": 0.24,
-      "wrists": 0.08,
-      "hands": 0.08,
-      "waist": 0.08,
-      "legs": 0.18,
-      "feet": 0.08,
-      "neck": 0.1,
-      "ring1": 0.09,
-      "ring2": 0.09,
-      "trinket": 0.1,
-      "cloak": 0.1,
-      "light_source": 0.05,
-      "class_focus": 0.1,
-      "mount_tack": 0.0,
-      "main_hand": 0.42,
-      "off_hand": 0.2
-    },
-    "cost": {
-      "attribute": 1.0,
-      "resist": 0.35,
-      "max_hp": 0.15,
-      "attack_power": 0.6,
-      "spell_power": 0.6,
-      "armor": 0.12
-    },
-    "attribute_share": 0.7
   }
 }

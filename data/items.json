@@ -1,0 +1,3511 @@
+{
+  "note": "The item model (GAPS LOT-02..04, LOT-09..11). One budget formula feeds both the loot roller (rules/src/loot.rs) and the 1v1 simulator's gear model (sheet.rs). Data wins over the bible.",
+  "budget": {
+    "a": 12,
+    "b": 2.65,
+    "c": 0.032
+  },
+  "ilvl_max": 65,
+  "required_level": {
+    "offset": -1,
+    "max": 60
+  },
+  "rarities": {
+    "common": {
+      "attribute_share": 0.97,
+      "budget": 1.0,
+      "weapon": 1.0,
+      "ilvl_offset": -1,
+      "implicit_share": 1.0,
+      "affixes": [
+        [
+          0,
+          0
+        ]
+      ],
+      "minor_chance": 0.3,
+      "minor_share": 0.4,
+      "aspect_chance": 0.0,
+      "socket": false,
+      "emissive_cap": 0.0,
+      "value": 1.0,
+      "tempering": 0
+    },
+    "uncommon": {
+      "attribute_share": 0.735,
+      "budget": 1.14,
+      "weapon": 1.06,
+      "ilvl_offset": 0,
+      "implicit_share": 0.3,
+      "affixes": [
+        [
+          1,
+          1
+        ]
+      ],
+      "minor_chance": 0.0,
+      "minor_share": 0.0,
+      "aspect_chance": 0.0,
+      "socket": false,
+      "emissive_cap": 0.0,
+      "value": 2.5,
+      "tempering": 0
+    },
+    "rare": {
+      "attribute_share": 0.705,
+      "budget": 1.28,
+      "weapon": 1.12,
+      "ilvl_offset": 1,
+      "implicit_share": 0.25,
+      "affixes": [
+        [
+          2,
+          1
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "minor_chance": 0.0,
+      "minor_share": 0.0,
+      "aspect_chance": 0.35,
+      "socket": false,
+      "emissive_cap": 0.15,
+      "value": 6.0,
+      "tempering": 5
+    },
+    "exquisite": {
+      "attribute_share": 0.668,
+      "budget": 1.42,
+      "weapon": 1.18,
+      "ilvl_offset": 2,
+      "implicit_share": 0.2,
+      "affixes": [
+        [
+          2,
+          2
+        ]
+      ],
+      "minor_chance": 0.0,
+      "minor_share": 0.0,
+      "aspect_chance": 1.0,
+      "socket": false,
+      "emissive_cap": 1.2,
+      "value": 15.0,
+      "tempering": 5
+    },
+    "mythic": {
+      "attribute_share": 0.668,
+      "budget": 1.58,
+      "weapon": 1.25,
+      "ilvl_offset": 3,
+      "implicit_share": 0.2,
+      "affixes": [
+        [
+          2,
+          2
+        ]
+      ],
+      "minor_chance": 0.0,
+      "minor_share": 0.0,
+      "aspect_chance": 1.0,
+      "socket": true,
+      "emissive_cap": 1.8,
+      "value": 40.0,
+      "tempering": 5
+    }
+  },
+  "ilvl_roll": [
+    -1,
+    2
+  ],
+  "quality": {
+    "drop": [
+      0.96,
+      1.04
+    ],
+    "crafted": [
+      1.04,
+      1.08
+    ],
+    "crafted_extra_tempering": 2
+  },
+  "weapon_dps": {
+    "a": 7,
+    "b": 1.05
+  },
+  "hand": {
+    "one_hand": 1.0,
+    "one_hand_shield": 1.0,
+    "two_hand": 1.35,
+    "dual_wield": 1.45,
+    "ranged": 1.25,
+    "staff": 1.3,
+    "unarmed": 1.4
+  },
+  "off_hand_weapon": 0.45,
+  "hit_spread": 0.3,
+  "slots": {
+    "main_hand": {
+      "budget": 0.1,
+      "group": "weapon"
+    },
+    "off_hand": {
+      "budget": 0.06,
+      "group": "weapon"
+    },
+    "two_hand": {
+      "budget": 0.16,
+      "group": "weapon",
+      "fills": [
+        "main_hand",
+        "off_hand"
+      ]
+    },
+    "ranged": {
+      "budget": 0.08,
+      "group": "weapon"
+    },
+    "head": {
+      "budget": 0.14,
+      "armor": 0.14,
+      "group": "armor"
+    },
+    "shoulders": {
+      "budget": 0.12,
+      "armor": 0.12,
+      "group": "armor"
+    },
+    "chest": {
+      "budget": 0.24,
+      "armor": 0.24,
+      "group": "armor"
+    },
+    "wrists": {
+      "budget": 0.08,
+      "armor": 0.08,
+      "group": "armor"
+    },
+    "hands": {
+      "budget": 0.08,
+      "armor": 0.08,
+      "group": "armor"
+    },
+    "waist": {
+      "budget": 0.08,
+      "armor": 0.08,
+      "group": "armor"
+    },
+    "legs": {
+      "budget": 0.18,
+      "armor": 0.18,
+      "group": "armor"
+    },
+    "feet": {
+      "budget": 0.08,
+      "armor": 0.08,
+      "group": "armor"
+    },
+    "neck": {
+      "budget": 0.1,
+      "group": "jewelry"
+    },
+    "ring": {
+      "budget": 0.09,
+      "group": "jewelry",
+      "count": 2
+    },
+    "trinket": {
+      "budget": 0.1,
+      "group": "jewelry"
+    },
+    "cloak": {
+      "budget": 0.1,
+      "group": "cloak"
+    },
+    "light_source": {
+      "budget": 0.05,
+      "group": "light"
+    },
+    "class_focus": {
+      "budget": 0.1,
+      "group": "focus"
+    },
+    "mount_tack": {
+      "budget": 0.0,
+      "group": "tack"
+    }
+  },
+  "stats": {
+    "str": {
+      "cost": 1.0,
+      "cap": 0,
+      "decimals": 0,
+      "name": "Strength"
+    },
+    "agi": {
+      "cost": 1.0,
+      "cap": 0,
+      "decimals": 0,
+      "name": "Agility"
+    },
+    "sta": {
+      "cost": 1.0,
+      "cap": 0,
+      "decimals": 0,
+      "name": "Stamina"
+    },
+    "int": {
+      "cost": 1.0,
+      "cap": 0,
+      "decimals": 0,
+      "name": "Intellect"
+    },
+    "wis": {
+      "cost": 1.0,
+      "cap": 0,
+      "decimals": 0,
+      "name": "Wisdom"
+    },
+    "wil": {
+      "cost": 1.0,
+      "cap": 0,
+      "decimals": 0,
+      "name": "Willpower"
+    },
+    "max_hp": {
+      "cost": 0.15,
+      "cap": 0,
+      "decimals": 0,
+      "name": "Health"
+    },
+    "max_mana": {
+      "cost": 0.12,
+      "cap": 0,
+      "decimals": 0,
+      "name": "Mana"
+    },
+    "armor": {
+      "cost": 0.12,
+      "cap": 0,
+      "decimals": 0,
+      "name": "Bonus armour"
+    },
+    "attack_power": {
+      "cost": 0.6,
+      "cap": 0,
+      "decimals": 0,
+      "name": "Attack power"
+    },
+    "spell_power": {
+      "cost": 0.6,
+      "cap": 0,
+      "decimals": 0,
+      "name": "Spell power"
+    },
+    "healing_power": {
+      "cost": 0.5,
+      "cap": 0,
+      "decimals": 0,
+      "name": "Healing power"
+    },
+    "melee_haste_pct": {
+      "cost": 3.0,
+      "cap": 10,
+      "decimals": 1,
+      "name": "Attack speed %"
+    },
+    "spell_haste_pct": {
+      "cost": 3.0,
+      "cap": 10,
+      "decimals": 1,
+      "name": "Cast speed %"
+    },
+    "crit_pct": {
+      "cost": 3.0,
+      "cap": 8,
+      "decimals": 1,
+      "name": "Critical chance %"
+    },
+    "spell_crit_pct": {
+      "cost": 3.0,
+      "cap": 8,
+      "decimals": 1,
+      "name": "Spell critical chance %"
+    },
+    "dodge_pct": {
+      "cost": 3.5,
+      "cap": 6,
+      "decimals": 1,
+      "name": "Dodge %"
+    },
+    "parry_pct": {
+      "cost": 3.5,
+      "cap": 6,
+      "decimals": 1,
+      "name": "Parry %"
+    },
+    "block_pct": {
+      "cost": 3.0,
+      "cap": 8,
+      "decimals": 1,
+      "name": "Block chance %"
+    },
+    "block_value": {
+      "cost": 0.4,
+      "cap": 0,
+      "decimals": 0,
+      "name": "Block value"
+    },
+    "hp_regen": {
+      "cost": 0.8,
+      "cap": 0,
+      "decimals": 1,
+      "name": "Health per 5 s"
+    },
+    "mana_regen": {
+      "cost": 1.0,
+      "cap": 0,
+      "decimals": 1,
+      "name": "Mana per 5 s"
+    },
+    "endurance_regen": {
+      "cost": 0.8,
+      "cap": 0,
+      "decimals": 1,
+      "name": "Endurance per 5 s"
+    },
+    "res_fire": {
+      "cost": 0.6,
+      "cap": 0,
+      "decimals": 0,
+      "name": "Fire resist"
+    },
+    "res_cold": {
+      "cost": 0.6,
+      "cap": 0,
+      "decimals": 0,
+      "name": "Cold resist"
+    },
+    "res_poison": {
+      "cost": 0.6,
+      "cap": 0,
+      "decimals": 0,
+      "name": "Poison resist"
+    },
+    "res_disease": {
+      "cost": 0.6,
+      "cap": 0,
+      "decimals": 0,
+      "name": "Disease/Blight resist"
+    },
+    "res_arcane": {
+      "cost": 0.6,
+      "cap": 0,
+      "decimals": 0,
+      "name": "Arcane resist"
+    },
+    "res_shadow": {
+      "cost": 0.6,
+      "cap": 0,
+      "decimals": 0,
+      "name": "Shadow resist"
+    },
+    "armor_pen_pct": {
+      "cost": 3.0,
+      "cap": 10,
+      "decimals": 1,
+      "name": "Armour penetration %"
+    },
+    "lifesteal_pct": {
+      "cost": 4.0,
+      "cap": 5,
+      "decimals": 1,
+      "name": "Lifesteal %"
+    },
+    "threat_pct": {
+      "cost": 2.0,
+      "cap": 15,
+      "decimals": 1,
+      "name": "Threat %"
+    },
+    "pet_power_pct": {
+      "cost": 2.5,
+      "cap": 15,
+      "decimals": 1,
+      "name": "Pet power %"
+    },
+    "dot_power_pct": {
+      "cost": 2.0,
+      "cap": 15,
+      "decimals": 1,
+      "name": "Damage over time %"
+    },
+    "undead_bane_pct": {
+      "cost": 2.0,
+      "cap": 15,
+      "decimals": 1,
+      "name": "Damage vs. undead and Blighted %"
+    },
+    "potion_pct": {
+      "cost": 1.0,
+      "cap": 15,
+      "decimals": 1,
+      "name": "Potion and bandage efficacy %"
+    },
+    "poise_pct": {
+      "cost": 1.5,
+      "cap": 15,
+      "decimals": 1,
+      "name": "Stun and knockback resistance %"
+    },
+    "light_radius_m": {
+      "cost": 1.5,
+      "cap": 8,
+      "decimals": 1,
+      "name": "Light radius (m)"
+    },
+    "move_speed_pct": {
+      "cost": 4.0,
+      "cap": 8,
+      "decimals": 1,
+      "name": "Movement speed %"
+    },
+    "stealth_rating": {
+      "cost": 0.5,
+      "cap": 0,
+      "decimals": 0,
+      "name": "Stealth"
+    },
+    "detection_rating": {
+      "cost": 0.5,
+      "cap": 0,
+      "decimals": 0,
+      "name": "Detection"
+    }
+  },
+  "tiers": [
+    {
+      "tier": 1,
+      "ilvl": [
+        1,
+        12
+      ],
+      "metal": "Frontier Iron",
+      "hide": "Boiled Frontier Hide",
+      "cloth": "Rough Linen",
+      "wood": "Pinewood",
+      "bonus": {},
+      "magic": false
+    },
+    {
+      "tier": 2,
+      "ilvl": [
+        13,
+        24
+      ],
+      "metal": "Veridian Steel",
+      "hide": "Dire-Wolf Leather",
+      "cloth": "Sylvaris Wool",
+      "wood": "Heartwood",
+      "bonus": {
+        "armor_pct": 0.05,
+        "weapon_pct": 0.05
+      },
+      "magic": false
+    },
+    {
+      "tier": 3,
+      "ilvl": [
+        25,
+        36
+      ],
+      "metal": "Bel-Khaz Deep-Iron",
+      "hide": "Bog-Drake Scale",
+      "cloth": "Umbral Shadow-Silk",
+      "wood": "Ironbark",
+      "bonus": {
+        "resist_pct": 0.08
+      },
+      "magic": true
+    },
+    {
+      "tier": 4,
+      "ilvl": [
+        37,
+        48
+      ],
+      "metal": "Solkara Obsidian-Bronze",
+      "hide": "Wyvern Hide",
+      "cloth": "Conclave Astral-Silk",
+      "wood": "Rift-Ebony",
+      "bonus": {
+        "crit_pct": 0.1
+      },
+      "magic": true
+    },
+    {
+      "tier": 5,
+      "ilvl": [
+        49,
+        58
+      ],
+      "metal": "Stoneborn Runesteel",
+      "hide": "Frost-Wyrm Scale",
+      "cloth": "Aurora-Woven Velvet",
+      "wood": "Glacier-Ashwood",
+      "bonus": {
+        "resist_pct": 0.1
+      },
+      "magic": true
+    },
+    {
+      "tier": 6,
+      "ilvl": [
+        59,
+        65
+      ],
+      "metal": "Star-Ash Damascus",
+      "hide": "Elder Scalebound Hide",
+      "cloth": "Outer-Veil Filigree",
+      "wood": "First-Canopy Heartwood",
+      "bonus": {
+        "armor_pct": 0.05,
+        "weapon_pct": 0.05
+      },
+      "magic": true
+    }
+  ],
+  "wood_kinds": [
+    "bow",
+    "crossbow",
+    "staff",
+    "club",
+    "wand",
+    "spear"
+  ],
+  "set_weight": {
+    "cloth": 10.0,
+    "leather": 24.0,
+    "chain": 40.0,
+    "plate": 60.0
+  },
+  "tack": {
+    "speed_pct": {
+      "common": 5,
+      "uncommon": 7.5,
+      "rare": 10,
+      "exquisite": 12.5,
+      "mythic": 15
+    },
+    "bag_slots": {
+      "common": 4,
+      "uncommon": 6,
+      "rare": 8,
+      "exquisite": 10,
+      "mythic": 12
+    }
+  },
+  "durability": {
+    "max": 100,
+    "loss_per_death": 10,
+    "broken_at": 0,
+    "repair_value_share": 0.2,
+    "note": "Durability drops only on death (10 per death on every equipped item). At 0 an item gives no stats until repaired. Repair of a fully broken item costs 20% of its value."
+  },
+  "class_use": {
+    "warrior": {
+      "weapons": [
+        "sword",
+        "axe",
+        "mace",
+        "hammer",
+        "dagger",
+        "spear",
+        "polearm",
+        "fist",
+        "shield",
+        "bow",
+        "crossbow",
+        "thrown"
+      ],
+      "dual_wield": true
+    },
+    "paladin": {
+      "weapons": [
+        "sword",
+        "mace",
+        "hammer",
+        "shield"
+      ],
+      "dual_wield": false
+    },
+    "shadowknight": {
+      "weapons": [
+        "sword",
+        "axe",
+        "polearm",
+        "spear",
+        "scythe",
+        "shield"
+      ],
+      "dual_wield": false
+    },
+    "cleric": {
+      "weapons": [
+        "mace",
+        "hammer",
+        "staff",
+        "shield"
+      ],
+      "dual_wield": false
+    },
+    "druid": {
+      "weapons": [
+        "scimitar",
+        "club",
+        "staff",
+        "dagger"
+      ],
+      "dual_wield": false
+    },
+    "shaman": {
+      "weapons": [
+        "spear",
+        "club",
+        "mace",
+        "shield"
+      ],
+      "dual_wield": false
+    },
+    "ranger": {
+      "weapons": [
+        "bow",
+        "crossbow",
+        "sword",
+        "axe",
+        "dagger",
+        "spear"
+      ],
+      "dual_wield": true
+    },
+    "rogue": {
+      "weapons": [
+        "dagger",
+        "sword",
+        "rapier",
+        "thrown",
+        "crossbow"
+      ],
+      "dual_wield": true
+    },
+    "monk": {
+      "weapons": [
+        "fist",
+        "staff",
+        "tonfa",
+        "thrown"
+      ],
+      "dual_wield": true
+    },
+    "bard": {
+      "weapons": [
+        "rapier",
+        "sword",
+        "spear",
+        "dagger"
+      ],
+      "dual_wield": true
+    },
+    "wizard": {
+      "weapons": [
+        "staff",
+        "wand",
+        "dagger"
+      ],
+      "dual_wield": false
+    },
+    "magician": {
+      "weapons": [
+        "staff",
+        "wand",
+        "dagger"
+      ],
+      "dual_wield": false
+    },
+    "enchanter": {
+      "weapons": [
+        "staff",
+        "wand",
+        "dagger",
+        "scepter"
+      ],
+      "dual_wield": false
+    },
+    "necromancer": {
+      "weapons": [
+        "scythe",
+        "staff",
+        "dagger",
+        "wand"
+      ],
+      "dual_wield": false
+    }
+  },
+  "bases": [
+    {
+      "id": "sword_1h",
+      "name": "Short Sword",
+      "slot": "main_hand",
+      "kind": "sword",
+      "weapon": {
+        "delay": 2.4,
+        "damage_type": "slash",
+        "hand": "one_hand"
+      },
+      "weight": 3.0,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 0.5
+          },
+          {
+            "stat": "agi",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "longsword_1h",
+      "name": "Longsword",
+      "slot": "main_hand",
+      "kind": "sword",
+      "weapon": {
+        "delay": 2.6,
+        "damage_type": "slash",
+        "hand": "one_hand"
+      },
+      "weight": 3.5,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 1
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "axe_1h",
+      "name": "Hand-Axe",
+      "slot": "main_hand",
+      "kind": "axe",
+      "weapon": {
+        "delay": 2.2,
+        "damage_type": "slash",
+        "hand": "one_hand"
+      },
+      "weight": 3.0,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 1
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "mace_1h",
+      "name": "Mace",
+      "slot": "main_hand",
+      "kind": "mace",
+      "weapon": {
+        "delay": 2.6,
+        "damage_type": "blunt",
+        "hand": "one_hand"
+      },
+      "weight": 3.5,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 0.5
+          },
+          {
+            "stat": "wis",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "str",
+            "share": 1
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "hammer_1h",
+      "name": "Warhammer",
+      "slot": "main_hand",
+      "kind": "hammer",
+      "weapon": {
+        "delay": 2.8,
+        "damage_type": "blunt",
+        "hand": "one_hand"
+      },
+      "weight": 4.0,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 1
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "dagger",
+      "name": "Dirk",
+      "slot": "main_hand",
+      "kind": "dagger",
+      "weapon": {
+        "delay": 1.8,
+        "damage_type": "pierce",
+        "hand": "one_hand"
+      },
+      "weight": 1.5,
+      "implicit": [
+        [
+          {
+            "stat": "agi",
+            "share": 1
+          }
+        ],
+        [
+          {
+            "stat": "int",
+            "share": 0.5
+          },
+          {
+            "stat": "agi",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "rapier",
+      "name": "Rapier",
+      "slot": "main_hand",
+      "kind": "rapier",
+      "weapon": {
+        "delay": 2.0,
+        "damage_type": "pierce",
+        "hand": "one_hand"
+      },
+      "weight": 2.0,
+      "implicit": [
+        [
+          {
+            "stat": "agi",
+            "share": 0.5
+          },
+          {
+            "stat": "wil",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "scimitar",
+      "name": "Scimitar",
+      "slot": "main_hand",
+      "kind": "scimitar",
+      "weapon": {
+        "delay": 2.4,
+        "damage_type": "slash",
+        "hand": "one_hand"
+      },
+      "weight": 3.0,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 0.5
+          },
+          {
+            "stat": "wis",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "club",
+      "name": "Club",
+      "slot": "main_hand",
+      "kind": "club",
+      "weapon": {
+        "delay": 2.6,
+        "damage_type": "blunt",
+        "hand": "one_hand"
+      },
+      "weight": 3.0,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 0.5
+          },
+          {
+            "stat": "wis",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "wood"
+    },
+    {
+      "id": "wand",
+      "name": "Wand",
+      "slot": "main_hand",
+      "kind": "wand",
+      "weapon": {
+        "delay": 2.4,
+        "damage_type": "blunt",
+        "hand": "one_hand"
+      },
+      "weight": 1.0,
+      "implicit": [
+        [
+          {
+            "stat": "int",
+            "share": 1
+          }
+        ],
+        [
+          {
+            "stat": "wis",
+            "share": 1
+          }
+        ],
+        [
+          {
+            "stat": "wil",
+            "share": 1
+          }
+        ]
+      ],
+      "material": "wood"
+    },
+    {
+      "id": "scepter",
+      "name": "Scepter",
+      "slot": "main_hand",
+      "kind": "scepter",
+      "weapon": {
+        "delay": 2.6,
+        "damage_type": "blunt",
+        "hand": "one_hand"
+      },
+      "weight": 2.5,
+      "implicit": [
+        [
+          {
+            "stat": "int",
+            "share": 0.5
+          },
+          {
+            "stat": "wil",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "tonfa",
+      "name": "Tonfa",
+      "slot": "main_hand",
+      "kind": "tonfa",
+      "weapon": {
+        "delay": 2.2,
+        "damage_type": "blunt",
+        "hand": "one_hand"
+      },
+      "weight": 2.0,
+      "implicit": [
+        [
+          {
+            "stat": "agi",
+            "share": 0.5
+          },
+          {
+            "stat": "str",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "greatsword",
+      "name": "Greatsword",
+      "slot": "two_hand",
+      "kind": "sword",
+      "weapon": {
+        "delay": 3.4,
+        "damage_type": "slash",
+        "hand": "two_hand"
+      },
+      "weight": 9.0,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 0.6
+          },
+          {
+            "stat": "sta",
+            "share": 0.4
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "greataxe",
+      "name": "Greataxe",
+      "slot": "two_hand",
+      "kind": "axe",
+      "weapon": {
+        "delay": 3.6,
+        "damage_type": "slash",
+        "hand": "two_hand"
+      },
+      "weight": 9.5,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 1
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "maul",
+      "name": "Maul",
+      "slot": "two_hand",
+      "kind": "hammer",
+      "weapon": {
+        "delay": 3.8,
+        "damage_type": "blunt",
+        "hand": "two_hand"
+      },
+      "weight": 11.0,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 0.6
+          },
+          {
+            "stat": "sta",
+            "share": 0.4
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "spear",
+      "name": "Spear",
+      "slot": "two_hand",
+      "kind": "spear",
+      "weapon": {
+        "delay": 3.2,
+        "damage_type": "pierce",
+        "hand": "two_hand"
+      },
+      "weight": 7.0,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 0.5
+          },
+          {
+            "stat": "agi",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "str",
+            "share": 0.5
+          },
+          {
+            "stat": "wis",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "wood"
+    },
+    {
+      "id": "polearm",
+      "name": "Halberd",
+      "slot": "two_hand",
+      "kind": "polearm",
+      "weapon": {
+        "delay": 3.6,
+        "damage_type": "slash",
+        "hand": "two_hand"
+      },
+      "weight": 10.0,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 0.6
+          },
+          {
+            "stat": "sta",
+            "share": 0.4
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "scythe",
+      "name": "Scythe",
+      "slot": "two_hand",
+      "kind": "scythe",
+      "weapon": {
+        "delay": 3.4,
+        "damage_type": "slash",
+        "hand": "two_hand"
+      },
+      "weight": 8.0,
+      "implicit": [
+        [
+          {
+            "stat": "int",
+            "share": 0.5
+          },
+          {
+            "stat": "str",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "staff",
+      "name": "Staff",
+      "slot": "two_hand",
+      "kind": "staff",
+      "weapon": {
+        "delay": 3.0,
+        "damage_type": "blunt",
+        "hand": "staff"
+      },
+      "weight": 5.0,
+      "implicit": [
+        [
+          {
+            "stat": "int",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "wis",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "int",
+            "share": 0.5
+          },
+          {
+            "stat": "wil",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "wood"
+    },
+    {
+      "id": "quarterstaff",
+      "name": "Quarterstaff",
+      "slot": "two_hand",
+      "kind": "staff",
+      "weapon": {
+        "delay": 2.8,
+        "damage_type": "blunt",
+        "hand": "staff"
+      },
+      "weight": 4.5,
+      "implicit": [
+        [
+          {
+            "stat": "agi",
+            "share": 0.5
+          },
+          {
+            "stat": "str",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "wood"
+    },
+    {
+      "id": "fist_wraps",
+      "name": "Fist-Wraps",
+      "slot": "two_hand",
+      "kind": "fist",
+      "weapon": {
+        "delay": 2.4,
+        "damage_type": "blunt",
+        "hand": "unarmed"
+      },
+      "weight": 1.0,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 0.5
+          },
+          {
+            "stat": "agi",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "hide"
+    },
+    {
+      "id": "longbow",
+      "name": "Longbow",
+      "slot": "ranged",
+      "kind": "bow",
+      "weapon": {
+        "delay": 2.8,
+        "damage_type": "pierce",
+        "hand": "ranged"
+      },
+      "weight": 3.0,
+      "implicit": [
+        [
+          {
+            "stat": "agi",
+            "share": 1
+          }
+        ]
+      ],
+      "material": "wood"
+    },
+    {
+      "id": "recurve",
+      "name": "Recurve",
+      "slot": "ranged",
+      "kind": "bow",
+      "weapon": {
+        "delay": 2.4,
+        "damage_type": "pierce",
+        "hand": "ranged"
+      },
+      "weight": 2.5,
+      "implicit": [
+        [
+          {
+            "stat": "agi",
+            "share": 0.6
+          },
+          {
+            "stat": "str",
+            "share": 0.4
+          }
+        ]
+      ],
+      "material": "wood"
+    },
+    {
+      "id": "crossbow",
+      "name": "Crossbow",
+      "slot": "ranged",
+      "kind": "crossbow",
+      "weapon": {
+        "delay": 3.4,
+        "damage_type": "pierce",
+        "hand": "ranged"
+      },
+      "weight": 5.0,
+      "implicit": [
+        [
+          {
+            "stat": "agi",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "wood"
+    },
+    {
+      "id": "light_crossbow",
+      "name": "Light Crossbow",
+      "slot": "ranged",
+      "kind": "crossbow",
+      "weapon": {
+        "delay": 2.8,
+        "damage_type": "pierce",
+        "hand": "ranged"
+      },
+      "weight": 3.5,
+      "implicit": [
+        [
+          {
+            "stat": "agi",
+            "share": 1
+          }
+        ]
+      ],
+      "material": "wood"
+    },
+    {
+      "id": "throwing_knives",
+      "name": "Throwing Knives",
+      "slot": "ranged",
+      "kind": "thrown",
+      "weapon": {
+        "delay": 2.0,
+        "damage_type": "pierce",
+        "hand": "ranged"
+      },
+      "weight": 1.0,
+      "implicit": [
+        [
+          {
+            "stat": "agi",
+            "share": 1
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "throwing_axes",
+      "name": "Throwing Axes",
+      "slot": "ranged",
+      "kind": "thrown",
+      "weapon": {
+        "delay": 2.4,
+        "damage_type": "slash",
+        "hand": "ranged"
+      },
+      "weight": 2.0,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 1
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "shuriken",
+      "name": "Shuriken",
+      "slot": "ranged",
+      "kind": "thrown",
+      "weapon": {
+        "delay": 1.8,
+        "damage_type": "slash",
+        "hand": "ranged"
+      },
+      "weight": 0.5,
+      "implicit": [
+        [
+          {
+            "stat": "agi",
+            "share": 1
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "buckler",
+      "name": "Buckler",
+      "slot": "off_hand",
+      "kind": "shield",
+      "shield": {
+        "block": 0.1,
+        "armor": 0.06
+      },
+      "weight": 4.0,
+      "implicit": [
+        [
+          {
+            "stat": "agi",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "kite_shield",
+      "name": "Kite Shield",
+      "slot": "off_hand",
+      "kind": "shield",
+      "shield": {
+        "block": 0.18,
+        "armor": 0.12
+      },
+      "weight": 8.0,
+      "implicit": [
+        [
+          {
+            "stat": "sta",
+            "share": 1
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "tower_shield",
+      "name": "Tower Shield",
+      "slot": "off_hand",
+      "kind": "shield",
+      "shield": {
+        "block": 0.26,
+        "armor": 0.18
+      },
+      "weight": 14.0,
+      "implicit": [
+        [
+          {
+            "stat": "sta",
+            "share": 0.6
+          },
+          {
+            "stat": "str",
+            "share": 0.4
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "hand_torch",
+      "name": "Hand Torch",
+      "slot": "off_hand",
+      "kind": "torch",
+      "light": {
+        "radius": 12.0,
+        "fuel": "burns_out",
+        "minutes": 30,
+        "warmth": true
+      },
+      "weight": 1.0,
+      "implicit": [
+        [
+          {
+            "stat": "sta",
+            "share": 1
+          }
+        ]
+      ],
+      "note": "Lights like a light source; takes the off hand. The brighter of torch and light source counts.",
+      "material": "wood"
+    },
+    {
+      "id": "cloth_head",
+      "name": "Hood",
+      "slot": "head",
+      "kind": "cloth",
+      "armor_weight": "cloth",
+      "weight": 1.4,
+      "implicit": [
+        [
+          {
+            "stat": "int",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "wis",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "wil",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "cloth"
+    },
+    {
+      "id": "cloth_shoulders",
+      "name": "Mantle",
+      "slot": "shoulders",
+      "kind": "cloth",
+      "armor_weight": "cloth",
+      "weight": 1.2,
+      "implicit": [
+        [
+          {
+            "stat": "int",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "wis",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "wil",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "cloth"
+    },
+    {
+      "id": "cloth_chest",
+      "name": "Robe",
+      "slot": "chest",
+      "kind": "cloth",
+      "armor_weight": "cloth",
+      "weight": 2.4,
+      "implicit": [
+        [
+          {
+            "stat": "int",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "wis",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "wil",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "cloth"
+    },
+    {
+      "id": "cloth_wrists",
+      "name": "Cuffs",
+      "slot": "wrists",
+      "kind": "cloth",
+      "armor_weight": "cloth",
+      "weight": 0.8,
+      "implicit": [
+        [
+          {
+            "stat": "int",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "wis",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "wil",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "cloth"
+    },
+    {
+      "id": "cloth_hands",
+      "name": "Gloves",
+      "slot": "hands",
+      "kind": "cloth",
+      "armor_weight": "cloth",
+      "weight": 0.8,
+      "implicit": [
+        [
+          {
+            "stat": "int",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "wis",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "wil",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "cloth"
+    },
+    {
+      "id": "cloth_waist",
+      "name": "Sash",
+      "slot": "waist",
+      "kind": "cloth",
+      "armor_weight": "cloth",
+      "weight": 0.8,
+      "implicit": [
+        [
+          {
+            "stat": "int",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "wis",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "wil",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "cloth"
+    },
+    {
+      "id": "cloth_legs",
+      "name": "Leggings",
+      "slot": "legs",
+      "kind": "cloth",
+      "armor_weight": "cloth",
+      "weight": 1.8,
+      "implicit": [
+        [
+          {
+            "stat": "int",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "wis",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "wil",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "cloth"
+    },
+    {
+      "id": "cloth_feet",
+      "name": "Slippers",
+      "slot": "feet",
+      "kind": "cloth",
+      "armor_weight": "cloth",
+      "weight": 0.8,
+      "implicit": [
+        [
+          {
+            "stat": "int",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "wis",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "wil",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "cloth"
+    },
+    {
+      "id": "leather_head",
+      "name": "Cap",
+      "slot": "head",
+      "kind": "leather",
+      "armor_weight": "leather",
+      "weight": 3.36,
+      "implicit": [
+        [
+          {
+            "stat": "agi",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "wis",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "str",
+            "share": 0.5
+          },
+          {
+            "stat": "agi",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "hide"
+    },
+    {
+      "id": "leather_shoulders",
+      "name": "Spaulders",
+      "slot": "shoulders",
+      "kind": "leather",
+      "armor_weight": "leather",
+      "weight": 2.88,
+      "implicit": [
+        [
+          {
+            "stat": "agi",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "wis",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "str",
+            "share": 0.5
+          },
+          {
+            "stat": "agi",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "hide"
+    },
+    {
+      "id": "leather_chest",
+      "name": "Jerkin",
+      "slot": "chest",
+      "kind": "leather",
+      "armor_weight": "leather",
+      "weight": 5.76,
+      "implicit": [
+        [
+          {
+            "stat": "agi",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "wis",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "str",
+            "share": 0.5
+          },
+          {
+            "stat": "agi",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "hide"
+    },
+    {
+      "id": "leather_wrists",
+      "name": "Bracers",
+      "slot": "wrists",
+      "kind": "leather",
+      "armor_weight": "leather",
+      "weight": 1.92,
+      "implicit": [
+        [
+          {
+            "stat": "agi",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "wis",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "str",
+            "share": 0.5
+          },
+          {
+            "stat": "agi",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "hide"
+    },
+    {
+      "id": "leather_hands",
+      "name": "Gloves",
+      "slot": "hands",
+      "kind": "leather",
+      "armor_weight": "leather",
+      "weight": 1.92,
+      "implicit": [
+        [
+          {
+            "stat": "agi",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "wis",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "str",
+            "share": 0.5
+          },
+          {
+            "stat": "agi",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "hide"
+    },
+    {
+      "id": "leather_waist",
+      "name": "Belt",
+      "slot": "waist",
+      "kind": "leather",
+      "armor_weight": "leather",
+      "weight": 1.92,
+      "implicit": [
+        [
+          {
+            "stat": "agi",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "wis",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "str",
+            "share": 0.5
+          },
+          {
+            "stat": "agi",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "hide"
+    },
+    {
+      "id": "leather_legs",
+      "name": "Breeches",
+      "slot": "legs",
+      "kind": "leather",
+      "armor_weight": "leather",
+      "weight": 4.32,
+      "implicit": [
+        [
+          {
+            "stat": "agi",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "wis",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "str",
+            "share": 0.5
+          },
+          {
+            "stat": "agi",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "hide"
+    },
+    {
+      "id": "leather_feet",
+      "name": "Boots",
+      "slot": "feet",
+      "kind": "leather",
+      "armor_weight": "leather",
+      "weight": 1.92,
+      "implicit": [
+        [
+          {
+            "stat": "agi",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "wis",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "str",
+            "share": 0.5
+          },
+          {
+            "stat": "agi",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "hide"
+    },
+    {
+      "id": "chain_head",
+      "name": "Coif",
+      "slot": "head",
+      "kind": "chain",
+      "armor_weight": "chain",
+      "weight": 5.6,
+      "implicit": [
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "str",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "wis",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "agi",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "chain_shoulders",
+      "name": "Spaulders",
+      "slot": "shoulders",
+      "kind": "chain",
+      "armor_weight": "chain",
+      "weight": 4.8,
+      "implicit": [
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "str",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "wis",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "agi",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "chain_chest",
+      "name": "Hauberk",
+      "slot": "chest",
+      "kind": "chain",
+      "armor_weight": "chain",
+      "weight": 9.6,
+      "implicit": [
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "str",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "wis",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "agi",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "chain_wrists",
+      "name": "Bracers",
+      "slot": "wrists",
+      "kind": "chain",
+      "armor_weight": "chain",
+      "weight": 3.2,
+      "implicit": [
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "str",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "wis",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "agi",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "chain_hands",
+      "name": "Gauntlets",
+      "slot": "hands",
+      "kind": "chain",
+      "armor_weight": "chain",
+      "weight": 3.2,
+      "implicit": [
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "str",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "wis",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "agi",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "chain_waist",
+      "name": "Girdle",
+      "slot": "waist",
+      "kind": "chain",
+      "armor_weight": "chain",
+      "weight": 3.2,
+      "implicit": [
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "str",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "wis",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "agi",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "chain_legs",
+      "name": "Chausses",
+      "slot": "legs",
+      "kind": "chain",
+      "armor_weight": "chain",
+      "weight": 7.2,
+      "implicit": [
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "str",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "wis",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "agi",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "chain_feet",
+      "name": "Boots",
+      "slot": "feet",
+      "kind": "chain",
+      "armor_weight": "chain",
+      "weight": 3.2,
+      "implicit": [
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "str",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "wis",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "agi",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "plate_head",
+      "name": "Helm",
+      "slot": "head",
+      "kind": "plate",
+      "armor_weight": "plate",
+      "weight": 8.4,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "wis",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "plate_shoulders",
+      "name": "Pauldrons",
+      "slot": "shoulders",
+      "kind": "plate",
+      "armor_weight": "plate",
+      "weight": 7.2,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "wis",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "plate_chest",
+      "name": "Breastplate",
+      "slot": "chest",
+      "kind": "plate",
+      "armor_weight": "plate",
+      "weight": 14.4,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "wis",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "plate_wrists",
+      "name": "Vambraces",
+      "slot": "wrists",
+      "kind": "plate",
+      "armor_weight": "plate",
+      "weight": 4.8,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "wis",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "plate_hands",
+      "name": "Gauntlets",
+      "slot": "hands",
+      "kind": "plate",
+      "armor_weight": "plate",
+      "weight": 4.8,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "wis",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "plate_waist",
+      "name": "Girdle",
+      "slot": "waist",
+      "kind": "plate",
+      "armor_weight": "plate",
+      "weight": 4.8,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "wis",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "plate_legs",
+      "name": "Greaves",
+      "slot": "legs",
+      "kind": "plate",
+      "armor_weight": "plate",
+      "weight": 10.8,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "wis",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "plate_feet",
+      "name": "Sabatons",
+      "slot": "feet",
+      "kind": "plate",
+      "armor_weight": "plate",
+      "weight": 4.8,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "wis",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "amulet",
+      "name": "Amulet",
+      "slot": "neck",
+      "kind": "jewelry",
+      "weight": 0.1,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 1
+          }
+        ],
+        [
+          {
+            "stat": "agi",
+            "share": 1
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 1
+          }
+        ],
+        [
+          {
+            "stat": "int",
+            "share": 1
+          }
+        ],
+        [
+          {
+            "stat": "wis",
+            "share": 1
+          }
+        ],
+        [
+          {
+            "stat": "wil",
+            "share": 1
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "torc",
+      "name": "Torc",
+      "slot": "neck",
+      "kind": "jewelry",
+      "weight": 0.3,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "wil",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "band",
+      "name": "Band",
+      "slot": "ring",
+      "kind": "jewelry",
+      "weight": 0.1,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 1
+          }
+        ],
+        [
+          {
+            "stat": "agi",
+            "share": 1
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 1
+          }
+        ],
+        [
+          {
+            "stat": "int",
+            "share": 1
+          }
+        ],
+        [
+          {
+            "stat": "wis",
+            "share": 1
+          }
+        ],
+        [
+          {
+            "stat": "wil",
+            "share": 1
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "signet",
+      "name": "Signet",
+      "slot": "ring",
+      "kind": "jewelry",
+      "weight": 0.1,
+      "implicit": [
+        [
+          {
+            "stat": "int",
+            "share": 0.5
+          },
+          {
+            "stat": "wis",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "str",
+            "share": 0.5
+          },
+          {
+            "stat": "agi",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "wil",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "reliquary",
+      "name": "Reliquary",
+      "slot": "trinket",
+      "kind": "jewelry",
+      "weight": 0.5,
+      "implicit": [
+        [
+          {
+            "stat": "wis",
+            "share": 1
+          }
+        ],
+        [
+          {
+            "stat": "wil",
+            "share": 1
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 1
+          }
+        ]
+      ],
+      "material": "none"
+    },
+    {
+      "id": "charm",
+      "name": "Charm",
+      "slot": "trinket",
+      "kind": "jewelry",
+      "weight": 0.2,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 1
+          }
+        ],
+        [
+          {
+            "stat": "agi",
+            "share": 1
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 1
+          }
+        ],
+        [
+          {
+            "stat": "int",
+            "share": 1
+          }
+        ],
+        [
+          {
+            "stat": "wis",
+            "share": 1
+          }
+        ],
+        [
+          {
+            "stat": "wil",
+            "share": 1
+          }
+        ]
+      ],
+      "material": "none"
+    },
+    {
+      "id": "weave_mantle",
+      "name": "Cloak",
+      "slot": "cloak",
+      "kind": "cloak",
+      "weight": 1.5,
+      "implicit": [
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "int",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "wis",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "agi",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "cloth"
+    },
+    {
+      "id": "pelt_cloak",
+      "name": "Pelt Cloak",
+      "slot": "cloak",
+      "kind": "cloak",
+      "weight": 2.5,
+      "implicit": [
+        [
+          {
+            "stat": "sta",
+            "share": 0.5
+          },
+          {
+            "stat": "str",
+            "share": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 1
+          }
+        ]
+      ],
+      "material": "hide"
+    },
+    {
+      "id": "oil_lantern",
+      "name": "Oil Lantern",
+      "slot": "light_source",
+      "kind": "lantern",
+      "light": {
+        "radius": 14.0,
+        "fuel": "lamp_oil",
+        "minutes": 60,
+        "warmth": false
+      },
+      "weight": 1.5,
+      "implicit": [
+        [
+          {
+            "stat": "sta",
+            "share": 1
+          }
+        ]
+      ],
+      "note": "Belt-clipped, hands-free; a shutter douses it for stealth.",
+      "material": "none"
+    },
+    {
+      "id": "lightstone",
+      "name": "Lightstone",
+      "slot": "light_source",
+      "kind": "lightstone",
+      "light": {
+        "radius": 9.0,
+        "fuel": "none",
+        "minutes": 0,
+        "warmth": false
+      },
+      "weight": 0.3,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 1
+          }
+        ],
+        [
+          {
+            "stat": "agi",
+            "share": 1
+          }
+        ],
+        [
+          {
+            "stat": "sta",
+            "share": 1
+          }
+        ],
+        [
+          {
+            "stat": "int",
+            "share": 1
+          }
+        ],
+        [
+          {
+            "stat": "wis",
+            "share": 1
+          }
+        ],
+        [
+          {
+            "stat": "wil",
+            "share": 1
+          }
+        ]
+      ],
+      "note": "Cold arcane light: smaller radius, no fuel, does not warm.",
+      "material": "none"
+    },
+    {
+      "id": "relic_censer",
+      "name": "Relic Censer",
+      "slot": "light_source",
+      "kind": "censer",
+      "light": {
+        "radius": 11.0,
+        "fuel": "none",
+        "minutes": 0,
+        "warmth": true
+      },
+      "weight": 2.0,
+      "implicit": [
+        [
+          {
+            "stat": "wis",
+            "share": 1
+          }
+        ],
+        [
+          {
+            "stat": "wil",
+            "share": 1
+          }
+        ]
+      ],
+      "material": "none"
+    },
+    {
+      "id": "lute",
+      "name": "Lute",
+      "slot": "class_focus",
+      "kind": "instrument",
+      "classes": [
+        "bard"
+      ],
+      "weight": 1.0,
+      "implicit": [
+        [
+          {
+            "stat": "wil",
+            "share": 0.5
+          },
+          {
+            "stat": "agi",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "none"
+    },
+    {
+      "id": "drum",
+      "name": "Drum",
+      "slot": "class_focus",
+      "kind": "instrument",
+      "classes": [
+        "bard"
+      ],
+      "weight": 1.0,
+      "implicit": [
+        [
+          {
+            "stat": "wil",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "none"
+    },
+    {
+      "id": "brass_horn",
+      "name": "Brass Horn",
+      "slot": "class_focus",
+      "kind": "instrument",
+      "classes": [
+        "bard"
+      ],
+      "weight": 1.0,
+      "implicit": [
+        [
+          {
+            "stat": "wil",
+            "share": 0.5
+          },
+          {
+            "stat": "str",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "none"
+    },
+    {
+      "id": "wind_flute",
+      "name": "Wind-Flute",
+      "slot": "class_focus",
+      "kind": "instrument",
+      "classes": [
+        "bard"
+      ],
+      "weight": 1.0,
+      "implicit": [
+        [
+          {
+            "stat": "wil",
+            "share": 0.5
+          },
+          {
+            "stat": "int",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "none"
+    },
+    {
+      "id": "ley_compass",
+      "name": "Ley-Compass",
+      "slot": "class_focus",
+      "kind": "ley_compass",
+      "classes": [
+        "wizard",
+        "enchanter"
+      ],
+      "weight": 1.0,
+      "implicit": [
+        [
+          {
+            "stat": "int",
+            "share": 1
+          }
+        ]
+      ],
+      "material": "none"
+    },
+    {
+      "id": "elemental_orb",
+      "name": "Elemental Focus Orb",
+      "slot": "class_focus",
+      "kind": "elemental_orb",
+      "classes": [
+        "magician"
+      ],
+      "weight": 1.0,
+      "implicit": [
+        [
+          {
+            "stat": "int",
+            "share": 1
+          }
+        ]
+      ],
+      "material": "none"
+    },
+    {
+      "id": "bone_reliquary",
+      "name": "Bone Reliquary",
+      "slot": "class_focus",
+      "kind": "bone_reliquary",
+      "classes": [
+        "necromancer",
+        "shadowknight"
+      ],
+      "weight": 1.0,
+      "implicit": [
+        [
+          {
+            "stat": "int",
+            "share": 0.5
+          },
+          {
+            "stat": "wil",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "none"
+    },
+    {
+      "id": "primal_totem",
+      "name": "Primal Totem",
+      "slot": "class_focus",
+      "kind": "primal_totem",
+      "classes": [
+        "shaman",
+        "druid"
+      ],
+      "weight": 1.0,
+      "implicit": [
+        [
+          {
+            "stat": "wis",
+            "share": 1
+          }
+        ]
+      ],
+      "material": "none"
+    },
+    {
+      "id": "quiver",
+      "name": "Quiver",
+      "slot": "class_focus",
+      "kind": "quiver",
+      "classes": [
+        "ranger"
+      ],
+      "weight": 1.0,
+      "implicit": [
+        [
+          {
+            "stat": "agi",
+            "share": 1
+          }
+        ]
+      ],
+      "material": "none"
+    },
+    {
+      "id": "venom_satchel",
+      "name": "Venom Satchel",
+      "slot": "class_focus",
+      "kind": "venom_satchel",
+      "classes": [
+        "rogue"
+      ],
+      "weight": 1.0,
+      "implicit": [
+        [
+          {
+            "stat": "agi",
+            "share": 1
+          }
+        ]
+      ],
+      "material": "none"
+    },
+    {
+      "id": "holy_symbol",
+      "name": "Holy Symbol",
+      "slot": "class_focus",
+      "kind": "holy_symbol",
+      "classes": [
+        "cleric",
+        "paladin"
+      ],
+      "weight": 1.0,
+      "implicit": [
+        [
+          {
+            "stat": "wis",
+            "share": 1
+          }
+        ]
+      ],
+      "material": "none"
+    },
+    {
+      "id": "battle_talisman",
+      "name": "Battle Talisman",
+      "slot": "class_focus",
+      "kind": "battle_talisman",
+      "classes": [
+        "warrior"
+      ],
+      "weight": 1.0,
+      "implicit": [
+        [
+          {
+            "stat": "str",
+            "share": 0.5
+          },
+          {
+            "stat": "sta",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "none"
+    },
+    {
+      "id": "meditation_beads",
+      "name": "Meditation Beads",
+      "slot": "class_focus",
+      "kind": "meditation_beads",
+      "classes": [
+        "monk"
+      ],
+      "weight": 1.0,
+      "implicit": [
+        [
+          {
+            "stat": "agi",
+            "share": 0.5
+          },
+          {
+            "stat": "wil",
+            "share": 0.5
+          }
+        ]
+      ],
+      "material": "none"
+    },
+    {
+      "id": "saddle",
+      "name": "Saddle & Bridle",
+      "slot": "mount_tack",
+      "kind": "tack",
+      "weight": 0,
+      "implicit": [],
+      "note": "Tack carries mount speed and bag slots only (see `tack`), no power budget.",
+      "material": "none",
+      "drops": false
+    },
+    {
+      "id": "war_barding",
+      "name": "War-Barding",
+      "slot": "mount_tack",
+      "kind": "tack",
+      "weight": 0,
+      "implicit": [],
+      "material": "none",
+      "drops": false
+    },
+    {
+      "id": "saddlebags",
+      "name": "Saddlebags",
+      "slot": "mount_tack",
+      "kind": "tack",
+      "weight": 0,
+      "implicit": [],
+      "material": "none",
+      "drops": false
+    }
+  ]
+}

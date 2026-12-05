@@ -2,7 +2,7 @@
 
 Reviewed 2026-12-05 against `world_bible/` v1.2 (repo VERSION 0.005; the chapters' system text is unchanged since 0.001). This list **names gaps; it does not fill them**.
 
-**Status (0.007, systems pass 1):** the combat core is filled: 30 entries are marked **Filled 0.007** and 8 **Partly filled 0.007** in their Type column. The answers are in `data/` (the numbers) and [`COMBAT.md`](./COMBAT.md) (the decisions and formulas). Pass 2 takes loot numbers, economy, death, AI, quests, co-op and save; pass 3 content and naming. Each entry says what is undefined, vague or contradictory, and where. Filling a gap is a design decision for Arnd.
+**Status (0.009, systems pass 2):** pass 1 (0.007) filled the combat core: 31 entries are marked **Filled 0.007** and 8 **Partly filled 0.007** in their Type column ([`COMBAT.md`](./COMBAT.md)). Pass 2 filled loot, economy, death, AI rules, quests, co-op and saves: 52 entries **Filled 0.009**, 2 **Partly filled 0.009** ([`LOOT.md`](./LOOT.md), [`WORLD.md`](./WORLD.md)). The numbers are in `data/`. Still open: crafting and gathering, factions, travel and world simulation, endgame, UI, and the content (bestiary, bosses, quests, names): pass 3 and later. Each entry says what is undefined, vague or contradictory, and where. Filling a gap is a design decision for Arnd.
 
 Scope: every rule a program would need to run the game (combat, stats, progression, classes and abilities, loot, economy, crafting, death, AI, quests, factions, travel, world simulation, co-op, save, UI). Visual and art coverage is out of scope (another review covers it).
 
@@ -86,10 +86,10 @@ The bible is strong on identity and flavour, and parts of Chapter 06 are real ma
 |---|---|---|---|---|---|
 | PRG-01 | XP curve: XP needed per level 1–60, and target play time to the cap. | Missing → **Filled 0.007** | — | P0 | `xp_curve` |
 | PRG-02 | XP per kill: base XP by mob level and rank; the con table's percentages (White 110%, Dark Blue 100%) have no base. Quest and exploration XP. | Missing → **Filled 0.007** | 06 §1.2 | P0 | `xp_curve` |
-| PRG-03 | Group XP: how XP splits in a party of 2–4, and with level differences between members. | Missing | — | P1 | `xp_curve` |
+| PRG-03 | Group XP: how XP splits in a party of 2–4, and with level differences between members. | Missing → **Filled 0.009** | — | P1 | `xp_curve` |
 | PRG-04 | What a level-up gives: HP, mana, attributes, ability ranks. | Missing → **Filled 0.007** | 06 Part II | P0 | `classes` |
 | PRG-05 | "Rank Scaling": abilities "upgrade cleanly" from their unlock level to 60, but how (ranks at fixed levels, continuous scaling, trained ranks) and by how much is never said. | Missing → **Filled 0.007** | 06 Part II intro | P0 | `abilities` |
-| PRG-06 | How abilities are acquired. Kits unlock "progressively" by level; 02 has guild trainers that can refuse instruction; 04 has Spell Research making "level 30–60 grimoires unavailable from standard vendors", which implies spells are bought. Automatic, trained, bought or researched? | Conflict | 06 Part II; 02 §5; 04 §4.11 | P1 | `abilities` |
+| PRG-06 | How abilities are acquired. Kits unlock "progressively" by level; 02 has guild trainers that can refuse instruction; 04 has Spell Research making "level 30–60 grimoires unavailable from standard vendors", which implies spells are bought. Automatic, trained, bought or researched? | Conflict → **Filled 0.009** | 06 Part II; 02 §5; 04 §4.11 | P1 | `abilities` |
 | PRG-07 | Specialization / Mastery Paths: unlock level, how many at once, whether they are points or a single choice, respec rules and cost. 06 §1.4 says loadouts swap at campfires; 06 §1.1 mentions "capstones" that appear nowhere else. | Missing | 06 §1.1, §1.4, kits | P1 | `masteries` |
 | PRG-08 | Skills: Human "+5% skill-up rate across all weapon, magic and tradeskill disciplines" implies a skill-up system (weapon skills, magic schools, First Aid, Fishing, Pick Locks, Safe Fall, Tracking) that is not defined anywhere. | Missing | 02 §1 Human; 04 §4.11; 06 §1.4 | P1 | `skills` |
 | PRG-09 | Equip rules: required level from iLvl (sample: iLvl 29 → level 28), items above iLvl 60 when the cap is 60, class/armor-weight proficiency (can a Warrior wear cloth; can anyone wear plate?). Bard plate at Lv 25 (06 §10 header) vs. Lv 15 (Blade-Dancer mastery). | Missing / Conflict → **Partly filled 0.007** | 06 §3.9, §10 | P1 | `items`, `classes` |
@@ -107,7 +107,7 @@ The bible is strong on identity and flavour, and parts of Chapter 06 are real ma
 | CLS-05 | Pets: what "100% / 80% / 70% pet power" is relative to, pet stats per level, pet commands (only "Pet Guard / Hold Threat" toggles are named), persistence through zoning, death and logout, and whether charmed pets give XP and loot. | Missing → **Partly filled 0.007** | 06 §1.3, §5–14 | P1 | `pets` |
 | CLS-06 | Summoned-skeleton palette progression has no level thresholds, and the two orders differ (Shadowknight ivory→crypt→gilded; Necromancer through all seven). | Vague | 06 §3, §14; 02 §3 | P2 | `pets` |
 | CLS-07 | Bard song model: how 3 "simultaneous" songs pulse under Auto-Twist (all at once every 3 s, or one each in turn), song range and stacking with other classes' buffs; 4 songs via mastery and "4–5" via relic. | Vague → **Partly filled 0.007** | 06 §10, §3.7 | P1 | `abilities` |
-| CLS-08 | Class focus slot for the classes the list does not cover (Warrior, Paladin, Shadowknight, Cleric, Monk). | Missing | 06 §3.2 | P2 | `items` |
+| CLS-08 | Class focus slot for the classes the list does not cover (Warrior, Paladin, Shadowknight, Cleric, Monk). | Missing → **Filled 0.009** | 06 §3.2 | P2 | `items` |
 | CLS-09 | Wildshape and Lich Form: what stats and abilities are available inside forms, and whether gear stats apply. | Vague | 06 §5, §14 | P2 | `abilities` |
 | CLS-10 | Bind and recall magic: 04 says pure casters bind in the wild and melee at towns; 01 says clerics, wizards and wardens bind people at temples, shrines and Way-Spires. Who can bind whom, where, and how many bind points? | Conflict | 01 §1.3; 04 §4.9; 02 §3 | P1 | `travel` |
 
@@ -115,30 +115,30 @@ The bible is strong on identity and flavour, and parts of Chapter 06 are real ma
 
 | ID | Gap | Type | Where | Pri | Data file |
 |---|---|---|---|---|---|
-| LOT-01 | Drop rate: how often a kill drops anything, how many items, and the "mobRank table" for rarity odds. "Dungeon depth" and "party luck" modify it but are undefined. | Missing | 06 §3.9 | P0 | `loot_tables` |
-| LOT-02 | `rarityILvlOffset` per rarity is used in the iLvl formula but never valued. | Missing | 06 §3.9 | P1 | `loot_tables` |
-| LOT-03 | Budget → stats: `perBudgetUnit` (how many budget points one STR, one resist or 1% crit costs) is the core of item generation and has no values. Slot weights exist for armor only; weapons, jewelry, light source, class focus and tack have none (only "ring = 0.09" as an example). | Missing | 06 §3.3, §3.9 | P0 | `affixes`, `slots` |
-| LOT-04 | Armor value per iLvl and armor weight, and weapon DPS per iLvl and delay. Example items show values (148 AC, 36.4 DPS) with no rule behind them. | Missing | 06 §3.2, §3.6 | P0 | `item_bases` |
-| LOT-05 | Affix and aspect tables are examples, not full lists: no complete affix list with min iLvl, weights and stat payloads; aspects' `procChance` mostly missing. | Vague | 06 §3.4 | P1 | `affixes`, `aspects` |
-| LOT-06 | Seeded archetypes vs. rarity: Mythic has "2 Prefix + 2 Suffix + 1 Signature", but seeded archetypes (named boss drops and the 14 relics, mostly Mythic) have "2 secondary affix slots". | Conflict | 06 §3.3, §3.7 | P1 | `seeded_archetypes` |
-| LOT-07 | Seeded drop odds: "guaranteed 1-of-pool on Named Boss / Apex Sovereign first/farm kills" — is it every kill? Do repeat kills always give a seeded item? | Vague | 06 §3.9 | P1 | `loot_tables` |
-| LOT-08 | Sample item 4 (*Stalwart Bel-Khaz Deep-Iron Helm of the Hearth*) is Rare in §3.6 and Exquisite in the §3.9 JSON, with different affix counts. The JSON's `emissiveCapHdr: 0.95` is not one of the four allowed values its own comment lists. | Conflict | 06 §3.6, §3.9 | P3 | — |
-| LOT-09 | Paperdoll: "19 slots" but the listed slots add to 18 (shield shares the off-hand). The schema has a `ranged` slot the paperdoll lacks, so a Ranger cannot hold a bow and two blades, and Warrior/Rogue thrown weapons have nowhere to go. One `ring` value for two ring slots. Hand torch is both an off-hand and a light source. | Conflict | 06 §3.2, §3.9 | P1 | `slots` |
-| LOT-10 | Item weight exists (Monk "< 25 stone", sample item "6.5 stone", STR carry weight) but there is no weight field in the schema. | Missing | 06 §1.3, §3.6, §3.9 | P1 | `items` |
-| LOT-11 | Durability and repair: Tier I gear is "repairable", implying durability; not defined anywhere. | Vague | 06 §3.2 | P2 | `items` |
-| LOT-12 | Loot in co-op: personal loot, round-robin, need/greed, or host decides. "Party members trade and share drops directly" (04) does not say how drops are assigned. | Missing | 04 §4.11 | P1 | `coop_rules` |
-| LOT-13 | Loot from chests, quests and vendors: whether vendors sell procedural items (04 §4.11 says Valenport sells "biome-biased Loom-Forged procedural gear") and how vendor stock rolls. | Vague | 04 §4.11; 06 §3.3 | P2 | `vendors` |
-| LOT-14 | Example names break the naming grammar (Exquisite items without an epithet), so the grammar's real rules are unclear. | Conflict | 06 §3.6 | P3 | `naming` |
+| LOT-01 | Drop rate: how often a kill drops anything, how many items, and the "mobRank table" for rarity odds. "Dungeon depth" and "party luck" modify it but are undefined. | Missing → **Filled 0.009** | 06 §3.9 | P0 | `loot_tables` |
+| LOT-02 | `rarityILvlOffset` per rarity is used in the iLvl formula but never valued. | Missing → **Filled 0.009** | 06 §3.9 | P1 | `loot_tables` |
+| LOT-03 | Budget → stats: `perBudgetUnit` (how many budget points one STR, one resist or 1% crit costs) is the core of item generation and has no values. Slot weights exist for armor only; weapons, jewelry, light source, class focus and tack have none (only "ring = 0.09" as an example). | Missing → **Filled 0.009** | 06 §3.3, §3.9 | P0 | `affixes`, `slots` |
+| LOT-04 | Armor value per iLvl and armor weight, and weapon DPS per iLvl and delay. Example items show values (148 AC, 36.4 DPS) with no rule behind them. | Missing → **Filled 0.009** | 06 §3.2, §3.6 | P0 | `item_bases` |
+| LOT-05 | Affix and aspect tables are examples, not full lists: no complete affix list with min iLvl, weights and stat payloads; aspects' `procChance` mostly missing. | Vague → **Filled 0.009** | 06 §3.4 | P1 | `affixes`, `aspects` |
+| LOT-06 | Seeded archetypes vs. rarity: Mythic has "2 Prefix + 2 Suffix + 1 Signature", but seeded archetypes (named boss drops and the 14 relics, mostly Mythic) have "2 secondary affix slots". | Conflict → **Filled 0.009** | 06 §3.3, §3.7 | P1 | `seeded_archetypes` |
+| LOT-07 | Seeded drop odds: "guaranteed 1-of-pool on Named Boss / Apex Sovereign first/farm kills" — is it every kill? Do repeat kills always give a seeded item? | Vague → **Filled 0.009** | 06 §3.9 | P1 | `loot_tables` |
+| LOT-08 | Sample item 4 (*Stalwart Bel-Khaz Deep-Iron Helm of the Hearth*) is Rare in §3.6 and Exquisite in the §3.9 JSON, with different affix counts. The JSON's `emissiveCapHdr: 0.95` is not one of the four allowed values its own comment lists. | Conflict → **Filled 0.009** | 06 §3.6, §3.9 | P3 | — |
+| LOT-09 | Paperdoll: "19 slots" but the listed slots add to 18 (shield shares the off-hand). The schema has a `ranged` slot the paperdoll lacks, so a Ranger cannot hold a bow and two blades, and Warrior/Rogue thrown weapons have nowhere to go. One `ring` value for two ring slots. Hand torch is both an off-hand and a light source. | Conflict → **Filled 0.009** | 06 §3.2, §3.9 | P1 | `slots` |
+| LOT-10 | Item weight exists (Monk "< 25 stone", sample item "6.5 stone", STR carry weight) but there is no weight field in the schema. | Missing → **Filled 0.009** | 06 §1.3, §3.6, §3.9 | P1 | `items` |
+| LOT-11 | Durability and repair: Tier I gear is "repairable", implying durability; not defined anywhere. | Vague → **Filled 0.009** | 06 §3.2 | P2 | `items` |
+| LOT-12 | Loot in co-op: personal loot, round-robin, need/greed, or host decides. "Party members trade and share drops directly" (04) does not say how drops are assigned. | Missing → **Filled 0.009** | 04 §4.11 | P1 | `coop_rules` |
+| LOT-13 | Loot from chests, quests and vendors: whether vendors sell procedural items (04 §4.11 says Valenport sells "biome-biased Loom-Forged procedural gear") and how vendor stock rolls. | Vague → **Filled 0.009** | 04 §4.11; 06 §3.3 | P2 | `vendors` |
+| LOT-14 | Example names break the naming grammar (Exquisite items without an epithet), so the grammar's real rules are unclear. | Conflict → **Filled 0.009** | 06 §3.6 | P3 | `naming` |
 
 ## 6. Economy, inventory and vendors
 
 | ID | Gap | Type | Where | Pri | Data file |
 |---|---|---|---|---|---|
-| ECO-01 | Currency: denominations, what drops it, how it is carried. "Unbanked loose coin stays on your corpse" assumes a currency and a bank. | Missing | 04 §4.10 | P1 | `currency` |
-| ECO-02 | Prices: item values, buy/sell ratio, the money sinks named in the bible (temple tithe, Spire-Stones, Harbor Skiff, reforging, Way-Spire Keepers), and expected income per level. | Missing | 04 §4.9–4.11 | P1 | `prices` |
-| ECO-03 | Regional and seasonal restock: "restock by region and season" has no period, stock size or rule. Faction price modifiers (±5–15%) and Human "+5% vendor pricing" stack how? | Vague | 04 §4.11; 02 §5 | P2 | `vendors` |
-| ECO-04 | Inventory: bag count and slots, stack sizes, encumbrance from carry weight in "stone". | Missing | 06 §1.3 | P1 | `inventory` |
-| ECO-05 | Bank: where, how much space, shared between characters or not; "inner-sanctum banking" unlocks at Warmly. | Missing | 02 §5 | P2 | `inventory` |
+| ECO-01 | Currency: denominations, what drops it, how it is carried. "Unbanked loose coin stays on your corpse" assumes a currency and a bank. | Missing → **Filled 0.009** | 04 §4.10 | P1 | `currency` |
+| ECO-02 | Prices: item values, buy/sell ratio, the money sinks named in the bible (temple tithe, Spire-Stones, Harbor Skiff, reforging, Way-Spire Keepers), and expected income per level. | Missing → **Filled 0.009** | 04 §4.9–4.11 | P1 | `prices` |
+| ECO-03 | Regional and seasonal restock: "restock by region and season" has no period, stock size or rule. Faction price modifiers (±5–15%) and Human "+5% vendor pricing" stack how? | Vague → **Filled 0.009** | 04 §4.11; 02 §5 | P2 | `vendors` |
+| ECO-04 | Inventory: bag count and slots, stack sizes, encumbrance from carry weight in "stone". | Missing → **Filled 0.009** | 06 §1.3 | P1 | `inventory` |
+| ECO-05 | Bank: where, how much space, shared between characters or not; "inner-sanctum banking" unlocks at Warmly. | Missing → **Filled 0.009** | 02 §5 | P2 | `inventory` |
 
 ## 7. Crafting, gathering and consumables
 
@@ -149,35 +149,35 @@ The bible is strong on identity and flavour, and parts of Chapter 06 are real ma
 | CRF-03 | Exclusivity: Alchemy is "exclusive" to Shamans (02) but a tradeskill for all and the Order of the Silver Beak's specialty (04); Goblin Tinkering is exclusive in basics (02) and "learnable by all races via sponsorship" (04). | Conflict | 02 §1, §3; 04 §4.11 | P2 | `tradeskills` |
 | CRF-04 | Gathering: node types, where and how often nodes appear and respawn, yields. Star-Ash nodes "spawn dynamically after Ashfall" without numbers. | Missing | 01 §1.2; 04 §4.11 | P2 | `gathering` |
 | CRF-05 | Salvage and reforging: yields per rarity, cost of a reforge, what "locks to that slot" means for later charges (one slot forever, or per charge?), whether Mythic signature aspects can be extracted. | Vague | 06 §3.8, §3.9 | P2 | `salvage` |
-| CRF-06 | Consumables: which exist, their numbers, and their cooldown groups. Potions (shared 90 s) and Resist Phials (+45) have numbers; food buffs, light fuel (lamp oil, coal charges), ammunition use, spell reagents (Coffin-Shard, Star-Ash for scribing) do not. Do hunger and thirst exist (Magician summons food and water)? | Vague | 04 §4.7–4.9; 06 §1.4; 02 §3 | P1 | `consumables` |
-| CRF-07 | Campfires: duration 30–60 s (04) vs. 30–45 s (06); where they can be pitched (indoors, dungeons), whether they cost anything, cooldown. | Conflict / Missing | 04 §4.7; 06 §1.4 | P1 | `consumables` |
+| CRF-06 | Consumables: which exist, their numbers, and their cooldown groups. Potions (shared 90 s) and Resist Phials (+45) have numbers; food buffs, light fuel (lamp oil, coal charges), ammunition use, spell reagents (Coffin-Shard, Star-Ash for scribing) do not. Do hunger and thirst exist (Magician summons food and water)? | Vague → **Filled 0.009** | 04 §4.7–4.9; 06 §1.4; 02 §3 | P1 | `consumables` |
+| CRF-07 | Campfires: duration 30–60 s (04) vs. 30–45 s (06); where they can be pitched (indoors, dungeons), whether they cost anything, cooldown. | Conflict / Missing → **Filled 0.009** | 04 §4.7; 06 §1.4 | P1 | `consumables` |
 
 ## 8. Death and recovery
 
 | ID | Gap | Type | Where | Pri | Data file |
 |---|---|---|---|---|---|
-| DTH-01 | Ashen XP Debt: how much is incurred per death, how fast kills absorb it, whether it stacks across deaths. | Missing | 04 §4.10 | P1 | `death` |
-| DTH-02 | Echo Penalty: lasts until recovery with no time limit? Multiple deaths: several gravestones, or one replacing the last? Does the penalty stack? | Missing | 04 §4.10 | P1 | `death` |
-| DTH-03 | Resurrection timing: you "awaken immediately at your Bind Point", yet a Resurrection "restores you directly at your dungeon corpse". Can you wait for a rez instead of releasing? Is there a window? 01 says resonance lasts "hours"; 04 has no corpse decay. | Conflict | 01 §1.3; 04 §4.10 | P1 | `death` |
-| DTH-04 | Summon Remains: "at a dungeon entrance" (04) vs. "from anywhere in the zone straight to the Necromancer's feet" (06). Coffin-Shard (04, 06) vs. coffin-stones (02). | Conflict | 04 §4.10; 06 §14; 02 §3 | P3 | `abilities` |
-| DTH-05 | Corpse dragging (Rogue) has no purpose under a gravestone that never moves; what does dragging do? | Vague | 04 §4.7; 02 §3; 06 §8 | P2 | `death` |
-| DTH-06 | Grave-Keeper tithe cost; "automatically after a long rest at an inn" (what is a long rest, what does it cost). | Vague | 04 §4.10 | P1 | `death`, `prices` |
-| DTH-07 | Death in co-op: what happens to a party when the host dies or the whole party wipes; respawn location of guests. | Missing | 04 §4.10 | P1 | `coop_rules` |
+| DTH-01 | Ashen XP Debt: how much is incurred per death, how fast kills absorb it, whether it stacks across deaths. | Missing → **Filled 0.009** | 04 §4.10 | P1 | `death` |
+| DTH-02 | Echo Penalty: lasts until recovery with no time limit? Multiple deaths: several gravestones, or one replacing the last? Does the penalty stack? | Missing → **Filled 0.009** | 04 §4.10 | P1 | `death` |
+| DTH-03 | Resurrection timing: you "awaken immediately at your Bind Point", yet a Resurrection "restores you directly at your dungeon corpse". Can you wait for a rez instead of releasing? Is there a window? 01 says resonance lasts "hours"; 04 has no corpse decay. | Conflict → **Filled 0.009** | 01 §1.3; 04 §4.10 | P1 | `death` |
+| DTH-04 | Summon Remains: "at a dungeon entrance" (04) vs. "from anywhere in the zone straight to the Necromancer's feet" (06). Coffin-Shard (04, 06) vs. coffin-stones (02). | Conflict → **Filled 0.009** | 04 §4.10; 06 §14; 02 §3 | P3 | `abilities` |
+| DTH-05 | Corpse dragging (Rogue) has no purpose under a gravestone that never moves; what does dragging do? | Vague → **Filled 0.009** | 04 §4.7; 02 §3; 06 §8 | P2 | `death` |
+| DTH-06 | Grave-Keeper tithe cost; "automatically after a long rest at an inn" (what is a long rest, what does it cost). | Vague → **Filled 0.009** | 04 §4.10 | P1 | `death`, `prices` |
+| DTH-07 | Death in co-op: what happens to a party when the host dies or the whole party wipes; respawn location of guests. | Missing → **Filled 0.009** | 04 §4.10 | P1 | `coop_rules` |
 
 ## 9. AI, encounters and spawning
 
 | ID | Gap | Type | Where | Pri | Data file |
 |---|---|---|---|---|---|
-| AI-01 | Aggro radius: base radius, how it changes with con color, light ("active firelight expands enemy night-detection"), and race/mount perks (Shadow-Panther "reduced nocturnal aggro radius", Sylvan Forest-Meld). | Missing | 04 §4.1C, §4.8; 02 §1 | P0 | `ai_rules` |
-| AI-02 | Social aggro: "packs link within 9 m" (06) is the only number. Assist by faction or family, call for help, linked camps. | Vague | 04 §4.7; 06 §1.4 | P1 | `ai_rules` |
-| AI-03 | Leashing and reset: outside "Zone Sanctuary Thresholds" (6 s ward-leash), how far mobs chase, whether they reset HP, where the thresholds are. | Vague | 04 §4.7 | P1 | `ai_rules` |
-| AI-04 | Fleeing: Gnoll runners flee at 20% and fetch 4–6 allies; is fleeing a general rule (which families, at what HP), and how far do they run? | Vague | 04 §4.4 | P1 | `ai_rules` |
-| AI-05 | Stealth and detection: stealth rating vs. detection, effect of light, darkness, movement, race and class; "unlit enemies vanish past 8 m" is visual or a gameplay rule? Light radius (6–22 m) vs. detection. | Missing | 04 §4.8; 06 §8; 02 §1 | P1 | `ai_rules` |
-| AI-06 | Respawn: mob respawn timers, placeholders and rare spawns (classic EQ camps), named spawn odds ("rare bosses spawn exclusively under the stars"), and boss respawn after a kill. Without this, "camps" and "farming a wing" are undefined. | Missing | 03 §3; 04 §4.8; 06 §3.1 | P1 | `spawns` |
-| AI-07 | Day/night spawn swap: which spawns change at dusk and dawn, and what happens to mobs alive at the switch. | Vague | 04 §4.8 | P2 | `spawns` |
+| AI-01 | Aggro radius: base radius, how it changes with con color, light ("active firelight expands enemy night-detection"), and race/mount perks (Shadow-Panther "reduced nocturnal aggro radius", Sylvan Forest-Meld). | Missing → **Filled 0.009** | 04 §4.1C, §4.8; 02 §1 | P0 | `ai_rules` |
+| AI-02 | Social aggro: "packs link within 9 m" (06) is the only number. Assist by faction or family, call for help, linked camps. | Vague → **Filled 0.009** | 04 §4.7; 06 §1.4 | P1 | `ai_rules` |
+| AI-03 | Leashing and reset: outside "Zone Sanctuary Thresholds" (6 s ward-leash), how far mobs chase, whether they reset HP, where the thresholds are. | Vague → **Filled 0.009** | 04 §4.7 | P1 | `ai_rules` |
+| AI-04 | Fleeing: Gnoll runners flee at 20% and fetch 4–6 allies; is fleeing a general rule (which families, at what HP), and how far do they run? | Vague → **Filled 0.009** | 04 §4.4 | P1 | `ai_rules` |
+| AI-05 | Stealth and detection: stealth rating vs. detection, effect of light, darkness, movement, race and class; "unlit enemies vanish past 8 m" is visual or a gameplay rule? Light radius (6–22 m) vs. detection. | Missing → **Filled 0.009** | 04 §4.8; 06 §8; 02 §1 | P1 | `ai_rules` |
+| AI-06 | Respawn: mob respawn timers, placeholders and rare spawns (classic EQ camps), named spawn odds ("rare bosses spawn exclusively under the stars"), and boss respawn after a kill. Without this, "camps" and "farming a wing" are undefined. | Missing → **Filled 0.009** | 03 §3; 04 §4.8; 06 §3.1 | P1 | `spawns` |
+| AI-07 | Day/night spawn swap: which spawns change at dusk and dawn, and what happens to mobs alive at the switch. | Vague → **Filled 0.009** | 04 §4.8 | P2 | `spawns` |
 | AI-08 | Mob abilities: families have named mechanics (Pounce, Death Roll, Petrifying Gaze, Ritual Escalation) with no numbers, cooldowns, or AI priority. Telegraph cast times 1.5–3.0 s are the only general rule. | Vague | 04 §4.1–4.5; 06 §1.4 | P2 | `bestiary`, `mob_abilities` |
-| AI-09 | Mob stat curves: HP, damage, attack speed, AC and resists per level for a Standard mob (the rank scalars multiply these). | Missing | 06 §1.1 | P0 | `mob_stats` |
-| AI-10 | Immunities per family are scattered in prose (golems immune to Mez, Charm, Poison, Disease, Bleed; liches immune to "mundane" Mez; bleached immune to bleed and poison). No table. | Vague | 04 §4.2–4.5 | P2 | `bestiary` |
+| AI-09 | Mob stat curves: HP, damage, attack speed, AC and resists per level for a Standard mob (the rank scalars multiply these). | Missing → **Filled 0.007** | 06 §1.1 | P0 | `mob_stats` |
+| AI-10 | Immunities per family are scattered in prose (golems immune to Mez, Charm, Poison, Disease, Bleed; liches immune to "mundane" Mez; bleached immune to bleed and poison). No table. | Vague → **Partly filled 0.009** | 04 §4.2–4.5 | P2 | `bestiary` |
 | AI-11 | Boss scripts: phase rules (Lich heart flare, dragon airborne phase, ritual escalation, Spell-Reflection Wards) have no timing or trigger values. | Vague | 04 §4.2, §4.4–4.5 | P2 | `bosses` |
 | AI-12 | Bestiary as data: creatures have no level, rank, faction, loot lineage tag or zone list in one place; levels live in 03's dungeon text, mechanics in 04, loot bias in 06. | Missing | 03; 04; 06 §3.5 | P2 | `bestiary` |
 
@@ -185,10 +185,10 @@ The bible is strong on identity and flavour, and parts of Chapter 06 are real ma
 
 | ID | Gap | Type | Where | Pri | Data file |
 |---|---|---|---|---|---|
-| QST-01 | Quest system: quest types (kill, collect, deliver, turn-in, bounty, repeatable), how quests are given and tracked (journal or not; 05 bans floating quest markers), rewards (XP, coin, faction, procedural loot). Not defined anywhere. | Missing | 02 §5; 03 §2 | P1 | `quests` |
-| QST-02 | NPC interaction: how players talk to NPCs (classic EQ "hail" and keywords, dialogue trees, menus), how turn-ins work. | Missing | — | P1 | `dialogue` |
-| QST-03 | The 14 Epic Relic questlines: only name, reward and level band (45–60). No steps, zones, or required trials. Relic is iLvl 63–65 while the quest starts at 45: is it usable at 45? Does it upgrade in stages? | Missing | 04 §4.12; 06 §3.7 | P2 | `quests` |
-| QST-04 | Trainers and guild halls: what they sell or teach, at what cost. | Missing | 02 §5; 03 §2 | P1 | `npcs` |
+| QST-01 | Quest system: quest types (kill, collect, deliver, turn-in, bounty, repeatable), how quests are given and tracked (journal or not; 05 bans floating quest markers), rewards (XP, coin, faction, procedural loot). Not defined anywhere. | Missing → **Filled 0.009** | 02 §5; 03 §2 | P1 | `quests` |
+| QST-02 | NPC interaction: how players talk to NPCs (classic EQ "hail" and keywords, dialogue trees, menus), how turn-ins work. | Missing → **Filled 0.009** | — | P1 | `dialogue` |
+| QST-03 | The 14 Epic Relic questlines: only name, reward and level band (45–60). No steps, zones, or required trials. Relic is iLvl 63–65 while the quest starts at 45: is it usable at 45? Does it upgrade in stages? | Missing → **Partly filled 0.009** | 04 §4.12; 06 §3.7 | P2 | `quests` |
+| QST-04 | Trainers and guild halls: what they sell or teach, at what cost. | Missing → **Filled 0.009** | 02 §5; 03 §2 | P1 | `npcs` |
 
 ## 11. Factions and reputation
 
@@ -232,22 +232,22 @@ The bible is strong on identity and flavour, and parts of Chapter 06 are real ma
 
 | ID | Gap | Type | Where | Pri | Data file |
 |---|---|---|---|---|---|
-| COP-01 | Character ownership: where a guest's character lives (guest's machine, host's save), whether a guest can bring their character to any host, and what they take home (XP, loot, coin, faction, quest progress). | Missing | 05 §0 | P1 | `coop_rules` |
-| COP-02 | World progress: whose quest state, faction, map discovery, killed bosses and respawn timers apply when a guest plays in the host's world. | Missing | 05 §0 | P1 | `coop_rules` |
-| COP-03 | Host leaving: gamehub offers host migration, but saves live with the host. Does the session end, migrate, or pause? | Missing | 05 §0 | P1 | `coop_rules` |
-| COP-04 | Level disparity: can a level-10 and a level-50 player group usefully (mentoring, XP limits)? | Missing | — | P1 | `coop_rules` |
-| COP-05 | Joining mid-session: where a joining player appears (bind point, next to host), whether combat blocks joining. | Missing | — | P2 | `coop_rules` |
-| COP-06 | Pause: can a solo game pause; can co-op pause? Time-of-day and galleon schedules follow which clock? | Missing | — | P1 | `coop_rules` |
-| COP-07 | Party limits: do pets and charmed mobs count toward the four; Call of the Hero and group teleports across players at different spots. | Vague | 06 §12 | P2 | `coop_rules` |
-| COP-08 | Network budget: the host publishes snapshots and deltas, but no tick rate, state size target or tolerated latency is set, which matters for tab-target vs. action combat (see CMB-18). | Missing | 05 §0 | P2 | `netcode` |
+| COP-01 | Character ownership: where a guest's character lives (guest's machine, host's save), whether a guest can bring their character to any host, and what they take home (XP, loot, coin, faction, quest progress). | Missing → **Filled 0.009** | 05 §0 | P1 | `coop_rules` |
+| COP-02 | World progress: whose quest state, faction, map discovery, killed bosses and respawn timers apply when a guest plays in the host's world. | Missing → **Filled 0.009** | 05 §0 | P1 | `coop_rules` |
+| COP-03 | Host leaving: gamehub offers host migration, but saves live with the host. Does the session end, migrate, or pause? | Missing → **Filled 0.009** | 05 §0 | P1 | `coop_rules` |
+| COP-04 | Level disparity: can a level-10 and a level-50 player group usefully (mentoring, XP limits)? | Missing → **Filled 0.009** | — | P1 | `coop_rules` |
+| COP-05 | Joining mid-session: where a joining player appears (bind point, next to host), whether combat blocks joining. | Missing → **Filled 0.009** | — | P2 | `coop_rules` |
+| COP-06 | Pause: can a solo game pause; can co-op pause? Time-of-day and galleon schedules follow which clock? | Missing → **Filled 0.009** | — | P1 | `coop_rules` |
+| COP-07 | Party limits: do pets and charmed mobs count toward the four; Call of the Hero and group teleports across players at different spots. | Vague → **Filled 0.009** | 06 §12 | P2 | `coop_rules` |
+| COP-08 | Network budget: the host publishes snapshots and deltas, but no tick rate, state size target or tolerated latency is set, which matters for tab-target vs. action combat (see CMB-18). | Missing → **Filled 0.009** | 05 §0 | P2 | `netcode` |
 
 ## 15. Save and persistence
 
 | ID | Gap | Type | Where | Pri | Data file |
 |---|---|---|---|---|---|
-| SAV-01 | What a save holds: character, world state (spawns, timers, corpses, gravestones, faction, quests), clock and weather. | Missing | 05 §0 | P1 | `save_schema` |
-| SAV-02 | When saving happens: anywhere, at inns or campfires, autosave cadence, save slots, number of characters per save. | Missing | — | P1 | `save_schema` |
-| SAV-03 | Save compatibility across game versions (the game will change weekly). | Missing | — | P2 | `save_schema` |
+| SAV-01 | What a save holds: character, world state (spawns, timers, corpses, gravestones, faction, quests), clock and weather. | Missing → **Filled 0.009** | 05 §0 | P1 | `save_schema` |
+| SAV-02 | When saving happens: anywhere, at inns or campfires, autosave cadence, save slots, number of characters per save. | Missing → **Filled 0.009** | — | P1 | `save_schema` |
+| SAV-03 | Save compatibility across game versions (the game will change weekly). | Missing → **Filled 0.009** | — | P2 | `save_schema` |
 
 ## 16. UI, controls and camera
 

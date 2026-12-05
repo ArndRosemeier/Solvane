@@ -3,7 +3,8 @@ name = "solvane_sim"
 version = "0.1.0"
 edition.workspace = true
 publish.workspace = true
-description = "Fast terrain-free 1v1 combat simulator on top of solvane_rules"
+description = "Fast terrain-free 1v1 combat simulator and loot roller on top of solvane_rules"
+default-run = "combat-sim"
 
 [lints]
 workspace = true
@@ -11,6 +12,10 @@ workspace = true
 [[bin]]
 name = "combat-sim"
 path = "src/main.rs"
+
+[[bin]]
+name = "loot-sim"
+path = "src/loot.rs"
 
 [dependencies]
 solvane_rules = { path = "../rules" }

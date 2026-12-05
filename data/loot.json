@@ -1,0 +1,2303 @@
+{
+  "note": "Drops, affixes, aspects, regional bias and seeded items (GAPS LOT-01, LOT-05..07, LOT-12..13). The roller is rules/src/loot.rs. Data wins over the bible.",
+  "ranks": {
+    "minion": {
+      "item_chance": 0.06,
+      "items": [
+        1,
+        1
+      ],
+      "coin_chance": 0.5,
+      "coin": 0.5,
+      "rarity": {
+        "common": 0.8,
+        "uncommon": 0.18,
+        "rare": 0.02,
+        "exquisite": 0.0,
+        "mythic": 0.0
+      }
+    },
+    "standard": {
+      "item_chance": 0.15,
+      "items": [
+        1,
+        1
+      ],
+      "coin_chance": 0.75,
+      "coin": 1.0,
+      "rarity": {
+        "common": 0.62,
+        "uncommon": 0.31,
+        "rare": 0.065,
+        "exquisite": 0.005,
+        "mythic": 0.0
+      }
+    },
+    "veteran": {
+      "item_chance": 0.45,
+      "items": [
+        1,
+        1
+      ],
+      "coin_chance": 0.9,
+      "coin": 2.5,
+      "rarity": {
+        "common": 0.3,
+        "uncommon": 0.47,
+        "rare": 0.19,
+        "exquisite": 0.04,
+        "mythic": 0.0
+      }
+    },
+    "boss": {
+      "item_chance": 1.0,
+      "items": [
+        2,
+        2
+      ],
+      "coin_chance": 1.0,
+      "coin": 6.0,
+      "rarity": {
+        "common": 0.0,
+        "uncommon": 0.25,
+        "rare": 0.5,
+        "exquisite": 0.25,
+        "mythic": 0.0
+      }
+    },
+    "sovereign": {
+      "item_chance": 1.0,
+      "items": [
+        3,
+        3
+      ],
+      "coin_chance": 1.0,
+      "coin": 12.0,
+      "rarity": {
+        "common": 0.0,
+        "uncommon": 0.0,
+        "rare": 0.35,
+        "exquisite": 0.55,
+        "mythic": 0.1
+      }
+    }
+  },
+  "coin": {
+    "a": 3,
+    "b": 0.8,
+    "c": 0.06
+  },
+  "coin_spread": [
+    0.5,
+    1.5
+  ],
+  "dungeon": {
+    "upgrade_chance": 0.1,
+    "note": "Inside a dungeon each item has this chance to move up one rarity step (never past Exquisite from a non-Sovereign)."
+  },
+  "mob_families": {
+    "humanoid": {
+      "coin": true,
+      "trophy_chance": 0.0
+    },
+    "humanoid_caster": {
+      "coin": true,
+      "trophy_chance": 0.0
+    },
+    "beast": {
+      "coin": false,
+      "trophy_chance": 0.6,
+      "item_mult": 0.5
+    },
+    "skeleton": {
+      "coin": true,
+      "trophy_chance": 0.3
+    },
+    "spectral": {
+      "coin": false,
+      "trophy_chance": 0.4
+    },
+    "construct": {
+      "coin": false,
+      "trophy_chance": 0.7
+    },
+    "dragonkin": {
+      "coin": true,
+      "trophy_chance": 0.5
+    },
+    "giant": {
+      "coin": true,
+      "trophy_chance": 0.4
+    }
+  },
+  "trophy_value": 0.6,
+  "seeded": {
+    "boss_first_kill": 1.0,
+    "boss_repeat": 0.35,
+    "sovereign": 1.0,
+    "note": "A boss with a seeded pool drops one seeded item on each character's first kill, then 35% of kills; Sovereigns every kill. The seeded item comes on top of the normal drops."
+  },
+  "co_op": "personal",
+  "usable_bias": 0.6,
+  "usable_note": "Personal loot: 60% of item drops are a base the looter's class can use (its own armour weight, its weapons, its focus); the rest is anything, for salvage, vendors or a friend.",
+  "affix_families": [
+    {
+      "id": "martial_might",
+      "kind": "prefix",
+      "name": "Martial Might",
+      "slots": [
+        "weapon",
+        "armor",
+        "jewelry",
+        "cloak"
+      ],
+      "tags": [
+        "martial",
+        "melee"
+      ]
+    },
+    {
+      "id": "skirmisher_finesse",
+      "kind": "prefix",
+      "name": "Skirmisher Finesse",
+      "slots": [
+        "weapon",
+        "armor",
+        "jewelry",
+        "cloak"
+      ],
+      "tags": [
+        "skirmisher",
+        "melee"
+      ]
+    },
+    {
+      "id": "bastion_bulwark",
+      "kind": "prefix",
+      "name": "Bastion Bulwark",
+      "slots": [
+        "weapon",
+        "armor",
+        "jewelry",
+        "cloak"
+      ],
+      "tags": [
+        "bastion",
+        "tank"
+      ]
+    },
+    {
+      "id": "ley_veil_arcana",
+      "kind": "prefix",
+      "name": "Ley & Veil Arcana",
+      "slots": [
+        "weapon",
+        "armor",
+        "jewelry",
+        "cloak",
+        "focus",
+        "light"
+      ],
+      "tags": [
+        "arcana",
+        "caster"
+      ]
+    },
+    {
+      "id": "sacred_primal_grace",
+      "kind": "prefix",
+      "name": "Sacred & Primal Grace",
+      "slots": [
+        "weapon",
+        "armor",
+        "jewelry",
+        "cloak",
+        "focus",
+        "light"
+      ],
+      "tags": [
+        "grace",
+        "healer"
+      ]
+    },
+    {
+      "id": "dread_siphon",
+      "kind": "prefix",
+      "name": "Dread & Siphon",
+      "slots": [
+        "weapon",
+        "armor",
+        "jewelry",
+        "cloak",
+        "focus"
+      ],
+      "tags": [
+        "dread",
+        "shadow"
+      ]
+    },
+    {
+      "id": "dual_attributes",
+      "kind": "suffix",
+      "name": "Dual Attributes",
+      "slots": [
+        "weapon",
+        "armor",
+        "jewelry",
+        "cloak",
+        "focus",
+        "light"
+      ],
+      "tags": [
+        "dual"
+      ]
+    },
+    {
+      "id": "elemental_wards",
+      "kind": "suffix",
+      "name": "Elemental & Planar Wards",
+      "slots": [
+        "armor",
+        "jewelry",
+        "cloak",
+        "light"
+      ],
+      "tags": [
+        "ward"
+      ]
+    },
+    {
+      "id": "sustain_recovery",
+      "kind": "suffix",
+      "name": "Sustain & Recovery",
+      "slots": [
+        "armor",
+        "jewelry",
+        "cloak",
+        "focus",
+        "light"
+      ],
+      "tags": [
+        "sustain"
+      ]
+    },
+    {
+      "id": "tactical_edge",
+      "kind": "suffix",
+      "name": "Tactical Edge",
+      "slots": [
+        "armor",
+        "jewelry",
+        "cloak",
+        "light",
+        "focus"
+      ],
+      "tags": [
+        "tactical"
+      ]
+    }
+  ],
+  "affixes": [
+    {
+      "id": "ironbound",
+      "family": "martial_might",
+      "name": "Ironbound",
+      "min_ilvl": 1,
+      "weight": 10,
+      "stats": [
+        {
+          "stat": "str",
+          "share": 1
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "cleaving",
+      "family": "martial_might",
+      "name": "Cleaving",
+      "min_ilvl": 5,
+      "weight": 8,
+      "stats": [
+        {
+          "stat": "str",
+          "share": 0.5
+        },
+        {
+          "stat": "attack_power",
+          "share": 0.5
+        }
+      ],
+      "tags": [],
+      "slots": [
+        "weapon",
+        "armor",
+        "jewelry"
+      ]
+    },
+    {
+      "id": "crag_forged",
+      "family": "martial_might",
+      "name": "Crag-Forged",
+      "min_ilvl": 18,
+      "weight": 6,
+      "stats": [
+        {
+          "stat": "str",
+          "share": 0.6
+        },
+        {
+          "stat": "armor_pen_pct",
+          "share": 0.4
+        }
+      ],
+      "tags": [
+        "ironspine"
+      ]
+    },
+    {
+      "id": "warlords",
+      "family": "martial_might",
+      "name": "Warlord's",
+      "min_ilvl": 30,
+      "weight": 5,
+      "stats": [
+        {
+          "stat": "str",
+          "share": 0.5
+        },
+        {
+          "stat": "attack_power",
+          "share": 0.3
+        },
+        {
+          "stat": "crit_pct",
+          "share": 0.2
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "titan_struck",
+      "family": "martial_might",
+      "name": "Titan-Struck",
+      "min_ilvl": 44,
+      "weight": 4,
+      "stats": [
+        {
+          "stat": "str",
+          "share": 0.5
+        },
+        {
+          "stat": "attack_power",
+          "share": 0.25
+        },
+        {
+          "stat": "armor_pen_pct",
+          "share": 0.25
+        }
+      ],
+      "tags": [
+        "frost"
+      ]
+    },
+    {
+      "id": "swift",
+      "family": "skirmisher_finesse",
+      "name": "Swift",
+      "min_ilvl": 1,
+      "weight": 10,
+      "stats": [
+        {
+          "stat": "agi",
+          "share": 0.6
+        },
+        {
+          "stat": "melee_haste_pct",
+          "share": 0.4
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "whispering",
+      "family": "skirmisher_finesse",
+      "name": "Whispering",
+      "min_ilvl": 8,
+      "weight": 8,
+      "stats": [
+        {
+          "stat": "agi",
+          "share": 0.7
+        },
+        {
+          "stat": "stealth_rating",
+          "share": 0.3
+        }
+      ],
+      "tags": [
+        "umbral"
+      ]
+    },
+    {
+      "id": "razor",
+      "family": "skirmisher_finesse",
+      "name": "Razor",
+      "min_ilvl": 15,
+      "weight": 6,
+      "stats": [
+        {
+          "stat": "agi",
+          "share": 0.5
+        },
+        {
+          "stat": "crit_pct",
+          "share": 0.5
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "gale_fletched",
+      "family": "skirmisher_finesse",
+      "name": "Gale-Fletched",
+      "min_ilvl": 22,
+      "weight": 5,
+      "stats": [
+        {
+          "stat": "agi",
+          "share": 0.5
+        },
+        {
+          "stat": "crit_pct",
+          "share": 0.25
+        },
+        {
+          "stat": "melee_haste_pct",
+          "share": 0.25
+        }
+      ],
+      "tags": [
+        "sylvan"
+      ],
+      "slots": [
+        "weapon",
+        "armor",
+        "focus"
+      ]
+    },
+    {
+      "id": "shadow_edged",
+      "family": "skirmisher_finesse",
+      "name": "Shadow-Edged",
+      "min_ilvl": 34,
+      "weight": 4,
+      "stats": [
+        {
+          "stat": "agi",
+          "share": 0.5
+        },
+        {
+          "stat": "dodge_pct",
+          "share": 0.25
+        },
+        {
+          "stat": "crit_pct",
+          "share": 0.25
+        }
+      ],
+      "tags": [
+        "umbral"
+      ]
+    },
+    {
+      "id": "stalwart",
+      "family": "bastion_bulwark",
+      "name": "Stalwart",
+      "min_ilvl": 1,
+      "weight": 10,
+      "stats": [
+        {
+          "stat": "sta",
+          "share": 1
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "granite",
+      "family": "bastion_bulwark",
+      "name": "Granite",
+      "min_ilvl": 6,
+      "weight": 8,
+      "stats": [
+        {
+          "stat": "sta",
+          "share": 0.5
+        },
+        {
+          "stat": "armor",
+          "share": 0.5
+        }
+      ],
+      "tags": [
+        "ironspine"
+      ]
+    },
+    {
+      "id": "shield_sworn",
+      "family": "bastion_bulwark",
+      "name": "Shield-Sworn",
+      "min_ilvl": 12,
+      "weight": 6,
+      "stats": [
+        {
+          "stat": "sta",
+          "share": 0.5
+        },
+        {
+          "stat": "block_pct",
+          "share": 0.25
+        },
+        {
+          "stat": "block_value",
+          "share": 0.25
+        }
+      ],
+      "tags": [],
+      "slots": [
+        "weapon",
+        "armor"
+      ]
+    },
+    {
+      "id": "unyielding",
+      "family": "bastion_bulwark",
+      "name": "Unyielding",
+      "min_ilvl": 24,
+      "weight": 5,
+      "stats": [
+        {
+          "stat": "sta",
+          "share": 0.6
+        },
+        {
+          "stat": "poise_pct",
+          "share": 0.4
+        }
+      ],
+      "tags": [
+        "frost"
+      ]
+    },
+    {
+      "id": "bastion",
+      "family": "bastion_bulwark",
+      "name": "Bastion",
+      "min_ilvl": 36,
+      "weight": 4,
+      "stats": [
+        {
+          "stat": "sta",
+          "share": 0.5
+        },
+        {
+          "stat": "max_hp",
+          "share": 0.5
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "runic",
+      "family": "ley_veil_arcana",
+      "name": "Runic",
+      "min_ilvl": 1,
+      "weight": 10,
+      "stats": [
+        {
+          "stat": "int",
+          "share": 1
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "ley_woven",
+      "family": "ley_veil_arcana",
+      "name": "Ley-Woven",
+      "min_ilvl": 6,
+      "weight": 8,
+      "stats": [
+        {
+          "stat": "int",
+          "share": 0.5
+        },
+        {
+          "stat": "spell_power",
+          "share": 0.5
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "astral",
+      "family": "ley_veil_arcana",
+      "name": "Astral",
+      "min_ilvl": 14,
+      "weight": 6,
+      "stats": [
+        {
+          "stat": "int",
+          "share": 0.5
+        },
+        {
+          "stat": "max_mana",
+          "share": 0.5
+        }
+      ],
+      "tags": [
+        "planar"
+      ]
+    },
+    {
+      "id": "star_touched",
+      "family": "ley_veil_arcana",
+      "name": "Star-Touched",
+      "min_ilvl": 26,
+      "weight": 5,
+      "stats": [
+        {
+          "stat": "int",
+          "share": 0.5
+        },
+        {
+          "stat": "spell_crit_pct",
+          "share": 0.5
+        }
+      ],
+      "tags": [
+        "planar"
+      ]
+    },
+    {
+      "id": "prismatic",
+      "family": "ley_veil_arcana",
+      "name": "Prismatic",
+      "min_ilvl": 40,
+      "weight": 4,
+      "stats": [
+        {
+          "stat": "int",
+          "share": 0.4
+        },
+        {
+          "stat": "spell_power",
+          "share": 0.3
+        },
+        {
+          "stat": "spell_haste_pct",
+          "share": 0.3
+        }
+      ],
+      "tags": [
+        "planar"
+      ]
+    },
+    {
+      "id": "hearth_lit",
+      "family": "sacred_primal_grace",
+      "name": "Hearth-Lit",
+      "min_ilvl": 1,
+      "weight": 10,
+      "stats": [
+        {
+          "stat": "wis",
+          "share": 1
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "verdant",
+      "family": "sacred_primal_grace",
+      "name": "Verdant",
+      "min_ilvl": 6,
+      "weight": 8,
+      "stats": [
+        {
+          "stat": "wis",
+          "share": 0.5
+        },
+        {
+          "stat": "healing_power",
+          "share": 0.5
+        }
+      ],
+      "tags": [
+        "sylvan"
+      ]
+    },
+    {
+      "id": "living_sap",
+      "family": "sacred_primal_grace",
+      "name": "Living-Sap",
+      "min_ilvl": 14,
+      "weight": 6,
+      "stats": [
+        {
+          "stat": "wis",
+          "share": 0.5
+        },
+        {
+          "stat": "mana_regen",
+          "share": 0.5
+        }
+      ],
+      "tags": [
+        "sylvan"
+      ]
+    },
+    {
+      "id": "dawn_blessed",
+      "family": "sacred_primal_grace",
+      "name": "Dawn-Blessed",
+      "min_ilvl": 20,
+      "weight": 5,
+      "stats": [
+        {
+          "stat": "wis",
+          "share": 0.5
+        },
+        {
+          "stat": "undead_bane_pct",
+          "share": 0.5
+        }
+      ],
+      "tags": [
+        "undead_bane"
+      ]
+    },
+    {
+      "id": "ancestral",
+      "family": "sacred_primal_grace",
+      "name": "Ancestral",
+      "min_ilvl": 38,
+      "weight": 4,
+      "stats": [
+        {
+          "stat": "wis",
+          "share": 0.4
+        },
+        {
+          "stat": "healing_power",
+          "share": 0.3
+        },
+        {
+          "stat": "mana_regen",
+          "share": 0.3
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "ashen",
+      "family": "dread_siphon",
+      "name": "Ashen",
+      "min_ilvl": 1,
+      "weight": 10,
+      "stats": [
+        {
+          "stat": "wil",
+          "share": 1
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "hollowed",
+      "family": "dread_siphon",
+      "name": "Hollowed",
+      "min_ilvl": 8,
+      "weight": 8,
+      "stats": [
+        {
+          "stat": "wil",
+          "share": 0.5
+        },
+        {
+          "stat": "dot_power_pct",
+          "share": 0.5
+        }
+      ],
+      "tags": [
+        "undead"
+      ]
+    },
+    {
+      "id": "night_veined",
+      "family": "dread_siphon",
+      "name": "Night-Veined",
+      "min_ilvl": 16,
+      "weight": 6,
+      "stats": [
+        {
+          "stat": "wil",
+          "share": 0.5
+        },
+        {
+          "stat": "threat_pct",
+          "share": 0.5
+        }
+      ],
+      "tags": [
+        "umbral"
+      ]
+    },
+    {
+      "id": "veiled",
+      "family": "dread_siphon",
+      "name": "Veiled",
+      "min_ilvl": 24,
+      "weight": 5,
+      "stats": [
+        {
+          "stat": "wil",
+          "share": 0.5
+        },
+        {
+          "stat": "pet_power_pct",
+          "share": 0.5
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "blood_drinkers",
+      "family": "dread_siphon",
+      "name": "Blood-Drinker's",
+      "min_ilvl": 34,
+      "weight": 4,
+      "stats": [
+        {
+          "stat": "wil",
+          "share": 0.5
+        },
+        {
+          "stat": "lifesteal_pct",
+          "share": 0.5
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "of_the_bear",
+      "family": "dual_attributes",
+      "name": "of the Bear",
+      "min_ilvl": 1,
+      "weight": 10,
+      "stats": [
+        {
+          "stat": "sta",
+          "share": 0.5
+        },
+        {
+          "stat": "str",
+          "share": 0.5
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "of_the_owl",
+      "family": "dual_attributes",
+      "name": "of the Owl",
+      "min_ilvl": 1,
+      "weight": 10,
+      "stats": [
+        {
+          "stat": "wis",
+          "share": 0.5
+        },
+        {
+          "stat": "int",
+          "share": 0.5
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "of_the_wolf",
+      "family": "dual_attributes",
+      "name": "of the Wolf",
+      "min_ilvl": 1,
+      "weight": 10,
+      "stats": [
+        {
+          "stat": "agi",
+          "share": 0.5
+        },
+        {
+          "stat": "sta",
+          "share": 0.5
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "of_the_sovereign",
+      "family": "dual_attributes",
+      "name": "of the Sovereign",
+      "min_ilvl": 1,
+      "weight": 8,
+      "stats": [
+        {
+          "stat": "wil",
+          "share": 0.5
+        },
+        {
+          "stat": "int",
+          "share": 0.5
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "of_the_boar",
+      "family": "dual_attributes",
+      "name": "of the Boar",
+      "min_ilvl": 1,
+      "weight": 8,
+      "stats": [
+        {
+          "stat": "str",
+          "share": 0.5
+        },
+        {
+          "stat": "agi",
+          "share": 0.5
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "of_the_stag",
+      "family": "dual_attributes",
+      "name": "of the Stag",
+      "min_ilvl": 1,
+      "weight": 8,
+      "stats": [
+        {
+          "stat": "wis",
+          "share": 0.5
+        },
+        {
+          "stat": "sta",
+          "share": 0.5
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "of_the_raven",
+      "family": "dual_attributes",
+      "name": "of the Raven",
+      "min_ilvl": 1,
+      "weight": 8,
+      "stats": [
+        {
+          "stat": "int",
+          "share": 0.5
+        },
+        {
+          "stat": "sta",
+          "share": 0.5
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "of_the_lynx",
+      "family": "dual_attributes",
+      "name": "of the Lynx",
+      "min_ilvl": 1,
+      "weight": 6,
+      "stats": [
+        {
+          "stat": "agi",
+          "share": 0.5
+        },
+        {
+          "stat": "wil",
+          "share": 0.5
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "of_the_hearth",
+      "family": "elemental_wards",
+      "name": "of the Hearth",
+      "min_ilvl": 1,
+      "weight": 5,
+      "stats": [
+        {
+          "stat": "res_fire",
+          "share": 1
+        }
+      ],
+      "tags": [
+        "fire_res"
+      ]
+    },
+    {
+      "id": "of_the_glacier",
+      "family": "elemental_wards",
+      "name": "of the Glacier",
+      "min_ilvl": 1,
+      "weight": 5,
+      "stats": [
+        {
+          "stat": "res_cold",
+          "share": 1
+        }
+      ],
+      "tags": [
+        "cold_res"
+      ]
+    },
+    {
+      "id": "of_silver_moss",
+      "family": "elemental_wards",
+      "name": "of Silver-Moss",
+      "min_ilvl": 1,
+      "weight": 5,
+      "stats": [
+        {
+          "stat": "res_disease",
+          "share": 1
+        }
+      ],
+      "tags": [
+        "disease_res"
+      ]
+    },
+    {
+      "id": "of_venom_ward",
+      "family": "elemental_wards",
+      "name": "of Venom-Ward",
+      "min_ilvl": 1,
+      "weight": 5,
+      "stats": [
+        {
+          "stat": "res_poison",
+          "share": 1
+        }
+      ],
+      "tags": [
+        "poison_res"
+      ]
+    },
+    {
+      "id": "of_the_mirror",
+      "family": "elemental_wards",
+      "name": "of the Mirror",
+      "min_ilvl": 10,
+      "weight": 4,
+      "stats": [
+        {
+          "stat": "res_arcane",
+          "share": 1
+        }
+      ],
+      "tags": [
+        "arcane_res"
+      ]
+    },
+    {
+      "id": "of_dusk_guard",
+      "family": "elemental_wards",
+      "name": "of Dusk-Guard",
+      "min_ilvl": 10,
+      "weight": 4,
+      "stats": [
+        {
+          "stat": "res_shadow",
+          "share": 1
+        }
+      ],
+      "tags": [
+        "shadow_res"
+      ]
+    },
+    {
+      "id": "of_renewal",
+      "family": "sustain_recovery",
+      "name": "of Renewal",
+      "min_ilvl": 1,
+      "weight": 5,
+      "stats": [
+        {
+          "stat": "hp_regen",
+          "share": 1
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "of_the_campfire",
+      "family": "sustain_recovery",
+      "name": "of the Campfire",
+      "min_ilvl": 1,
+      "weight": 4,
+      "stats": [
+        {
+          "stat": "hp_regen",
+          "share": 0.5
+        },
+        {
+          "stat": "potion_pct",
+          "share": 0.5
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "of_clarity",
+      "family": "sustain_recovery",
+      "name": "of Clarity",
+      "min_ilvl": 5,
+      "weight": 5,
+      "stats": [
+        {
+          "stat": "mana_regen",
+          "share": 0.6
+        },
+        {
+          "stat": "endurance_regen",
+          "share": 0.4
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "of_second_wind",
+      "family": "sustain_recovery",
+      "name": "of Second Wind",
+      "min_ilvl": 10,
+      "weight": 4,
+      "stats": [
+        {
+          "stat": "endurance_regen",
+          "share": 0.6
+        },
+        {
+          "stat": "sta",
+          "share": 0.4
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "of_keen_sight",
+      "family": "tactical_edge",
+      "name": "of Keen Sight",
+      "min_ilvl": 1,
+      "weight": 4,
+      "stats": [
+        {
+          "stat": "light_radius_m",
+          "share": 0.5
+        },
+        {
+          "stat": "detection_rating",
+          "share": 0.5
+        }
+      ],
+      "tags": [],
+      "slots": [
+        "armor",
+        "jewelry",
+        "light"
+      ]
+    },
+    {
+      "id": "of_silent_steps",
+      "family": "tactical_edge",
+      "name": "of Silent Steps",
+      "min_ilvl": 8,
+      "weight": 4,
+      "stats": [
+        {
+          "stat": "stealth_rating",
+          "share": 0.6
+        },
+        {
+          "stat": "agi",
+          "share": 0.4
+        }
+      ],
+      "tags": [
+        "umbral"
+      ],
+      "slots": [
+        "armor",
+        "cloak",
+        "jewelry"
+      ]
+    },
+    {
+      "id": "of_the_tracker",
+      "family": "tactical_edge",
+      "name": "of the Tracker",
+      "min_ilvl": 8,
+      "weight": 3,
+      "stats": [
+        {
+          "stat": "detection_rating",
+          "share": 0.6
+        },
+        {
+          "stat": "agi",
+          "share": 0.4
+        }
+      ],
+      "tags": [
+        "sylvan"
+      ]
+    },
+    {
+      "id": "of_haste",
+      "family": "tactical_edge",
+      "name": "of Haste",
+      "min_ilvl": 20,
+      "weight": 3,
+      "stats": [
+        {
+          "stat": "move_speed_pct",
+          "share": 0.5
+        },
+        {
+          "stat": "melee_haste_pct",
+          "share": 0.5
+        }
+      ],
+      "tags": [],
+      "slots": [
+        "armor",
+        "jewelry",
+        "cloak"
+      ]
+    }
+  ],
+  "aspects": [
+    {
+      "id": "cinder_veil_ignition",
+      "name": "Cinder-Veil Ignition",
+      "tradition": "martial",
+      "tags": [
+        "cinder",
+        "fire",
+        "offensive"
+      ],
+      "status": {
+        "id": "aspect_cinder_veil_ignition",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_crit",
+            "icd": 10,
+            "effects": {
+              "statuses": [
+                {
+                  "id": "cinder_veil_burn",
+                  "duration": 6,
+                  "tags": [
+                    "dot",
+                    "fire"
+                  ],
+                  "periodic": {
+                    "kind": "damage",
+                    "total": {
+                      "spell": 0.45
+                    },
+                    "type": "fire",
+                    "tick": 2
+                  },
+                  "mods": [
+                    {
+                      "stat": {
+                        "resist": "fire"
+                      },
+                      "value": -15
+                    }
+                  ],
+                  "unresistable": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "glacial_rime_shatter",
+      "name": "Glacial Rime-Shatter",
+      "tradition": "ley_arcana",
+      "tags": [
+        "frost",
+        "cold",
+        "offensive"
+      ],
+      "status": {
+        "id": "aspect_glacial_rime_shatter",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_hit",
+            "icd": 8,
+            "when": {
+              "if": "any",
+              "of": [
+                {
+                  "if": "target_has",
+                  "tag": "snare"
+                },
+                {
+                  "if": "target_has",
+                  "tag": "root"
+                },
+                {
+                  "if": "target_has",
+                  "tag": "slow"
+                }
+              ]
+            },
+            "effects": {
+              "damage": {
+                "amount": {
+                  "spell": 0.6
+                },
+                "type": "cold",
+                "bonus": [
+                  {
+                    "when": {
+                      "if": "target_has",
+                      "tag": "stun"
+                    },
+                    "mult": 1.25
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "silver_dawn_exorcism",
+      "name": "Silver-Dawn Exorcism",
+      "tradition": "divine_grace",
+      "tags": [
+        "undead_bane",
+        "radiant",
+        "offensive"
+      ],
+      "status": {
+        "id": "aspect_silver_dawn_exorcism",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_hit",
+            "icd": 12,
+            "when": {
+              "if": "any",
+              "of": [
+                {
+                  "if": "target_has",
+                  "tag": "undead"
+                },
+                {
+                  "if": "target_has",
+                  "tag": "ash_choke"
+                }
+              ]
+            },
+            "effects": {
+              "damage": {
+                "amount": {
+                  "spell": 0.8
+                },
+                "type": "radiant"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "spore_maw_leech",
+      "name": "Spore-Maw Leech",
+      "tradition": "primal_sap",
+      "tags": [
+        "sylvan",
+        "under_roots",
+        "sustain"
+      ],
+      "status": {
+        "id": "aspect_spore_maw_leech",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_hit",
+            "chance": 0.15,
+            "icd": 12,
+            "effects": {
+              "heal": {
+                "amount": {
+                  "max_hp_pct": 0.05
+                }
+              },
+              "resources": [
+                {
+                  "resource": "mana",
+                  "pct_of_max": 0.05
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "loom_echo_resonance",
+      "name": "Loom-Echo Resonance",
+      "tradition": "resonance",
+      "tags": [
+        "planar",
+        "caster"
+      ],
+      "status": {
+        "id": "aspect_loom_echo_resonance",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_cast",
+            "chance": 0.12,
+            "icd": 15,
+            "effects": {
+              "damage": {
+                "amount": {
+                  "spell": 0.4
+                },
+                "type": "arcane"
+              },
+              "threat": {
+                "mult": 0.0
+              }
+            }
+          }
+        ]
+      },
+      "note": "The bible's echo repeats the spell at 40% for no mana. Until an echo effect exists, it is a 40% arcane bolt with no threat."
+    },
+    {
+      "id": "aegis_of_the_ironspine",
+      "name": "Aegis of the Ironspine",
+      "tradition": "martial",
+      "tags": [
+        "ironspine",
+        "tank",
+        "defensive"
+      ],
+      "status": {
+        "id": "aspect_aegis_of_the_ironspine",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_low_hp",
+            "hp_pct": 0.45,
+            "icd": 45,
+            "effects": {
+              "statuses": [
+                {
+                  "id": "ironspine_barrier",
+                  "on": "self",
+                  "duration": 8,
+                  "tags": [
+                    "shield"
+                  ],
+                  "absorb": {
+                    "max_hp_pct": 0.18
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "dusk_vein_siphon",
+      "name": "Dusk-Vein Siphon",
+      "tradition": "shadow_hollowing",
+      "tags": [
+        "umbral",
+        "shadow",
+        "defensive"
+      ],
+      "status": {
+        "id": "aspect_dusk_vein_siphon",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_parry",
+            "icd": 10,
+            "effects": {
+              "heal": {
+                "amount": {
+                  "max_hp_pct": 0.06
+                }
+              },
+              "resources": [
+                {
+                  "resource": "mana",
+                  "pct_of_max": 0.06
+                }
+              ]
+            }
+          },
+          {
+            "trigger": "on_dodge",
+            "icd": 10,
+            "effects": {
+              "heal": {
+                "amount": {
+                  "max_hp_pct": 0.06
+                }
+              },
+              "resources": [
+                {
+                  "resource": "mana",
+                  "pct_of_max": 0.06
+                }
+              ]
+            }
+          },
+          {
+            "trigger": "on_interrupt",
+            "icd": 10,
+            "effects": {
+              "heal": {
+                "amount": {
+                  "max_hp_pct": 0.06
+                }
+              },
+              "resources": [
+                {
+                  "resource": "mana",
+                  "pct_of_max": 0.06
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "note": "Each trigger has its own 10 s cooldown."
+    },
+    {
+      "id": "clockwork_overdrive",
+      "name": "Clockwork Overdrive",
+      "tradition": "martial",
+      "tags": [
+        "goblin",
+        "haste",
+        "utility"
+      ],
+      "status": {
+        "id": "aspect_clockwork_overdrive",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_hit",
+            "chance": 0.33,
+            "icd": 20,
+            "effects": {
+              "statuses": [
+                {
+                  "id": "overdrive",
+                  "on": "self",
+                  "duration": 6,
+                  "tags": [
+                    "haste"
+                  ],
+                  "mods": [
+                    {
+                      "stat": "melee_haste",
+                      "value": 0.18
+                    },
+                    {
+                      "stat": "move_speed_pct",
+                      "value": 0.1
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "note": "'Three hits in a row' is a 33% chance per hit in the simulator."
+    },
+    {
+      "id": "serpent_fang_venom",
+      "name": "Serpent-Fang Venom",
+      "tradition": "primal_sap",
+      "tags": [
+        "serpent",
+        "poison",
+        "control"
+      ],
+      "status": {
+        "id": "aspect_serpent_fang_venom",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_hit",
+            "icd": 14,
+            "effects": {
+              "statuses": [
+                {
+                  "id": "serpent_venom",
+                  "duration": 12,
+                  "tags": [
+                    "dot",
+                    "poison",
+                    "snare"
+                  ],
+                  "max_stacks": 3,
+                  "periodic": {
+                    "kind": "damage",
+                    "total": {
+                      "spell": 0.3
+                    },
+                    "type": "poison",
+                    "tick": 3
+                  },
+                  "mods": [
+                    {
+                      "stat": "move_speed_pct",
+                      "value": -0.25
+                    }
+                  ],
+                  "resist": "poison"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "note": "The silence at three stacks is not in the simulator yet."
+    },
+    {
+      "id": "silver_beak_filter",
+      "name": "Silver-Beak Filter",
+      "tradition": "divine_grace",
+      "tags": [
+        "blight",
+        "disease_res",
+        "defensive"
+      ],
+      "status": {
+        "id": "aspect_silver_beak_filter",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "periodic": {
+          "kind": "pulse",
+          "tick": 18,
+          "effects": {
+            "cleanse": {
+              "on": "self",
+              "tags": [
+                "ash_choke",
+                "disease"
+              ]
+            }
+          }
+        }
+      },
+      "note": "The 4% heal on a cleanse is not in the simulator yet."
+    },
+    {
+      "id": "alphas_pack_howl",
+      "name": "Alpha's Pack-Howl",
+      "tradition": "primal_sap",
+      "tags": [
+        "gnoll",
+        "pet"
+      ],
+      "status": {
+        "id": "aspect_alphas_pack_howl",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_crit",
+            "icd": 18,
+            "effects": {
+              "statuses": [
+                {
+                  "id": "pack_howl",
+                  "on": "pet",
+                  "duration": 8,
+                  "tags": [
+                    "haste"
+                  ],
+                  "mods": [
+                    {
+                      "stat": "melee_haste",
+                      "value": 0.2
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "note": "The pet's 15% lifesteal is not in the simulator yet."
+    },
+    {
+      "id": "star_ash_refraction",
+      "name": "Star-Ash Refraction",
+      "tradition": "ley_arcana",
+      "tags": [
+        "planar",
+        "star_ash"
+      ],
+      "status": {
+        "id": "aspect_star_ash_refraction",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_struck",
+            "icd": 20,
+            "effects": {
+              "statuses": [
+                {
+                  "id": "refraction",
+                  "on": "self",
+                  "duration": 6,
+                  "tags": [
+                    "empowered"
+                  ],
+                  "mods": [
+                    {
+                      "stat": "damage_done_pct",
+                      "value": 0.1
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "note": "The simulator's mobs hit in melee; refraction triggers on any hit taken and grants +10% damage."
+    },
+    {
+      "id": "redjaw_pack_cleave",
+      "name": "Redjaw Pack-Cleave",
+      "tradition": "martial",
+      "tags": [
+        "gnoll"
+      ],
+      "status": {
+        "id": "aspect_redjaw_pack_cleave",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_crit",
+            "icd": 10,
+            "effects": {
+              "resources": [
+                {
+                  "resource": "endurance",
+                  "pct_of_max": 0.05
+                }
+              ],
+              "statuses": [
+                {
+                  "id": "redjaw_bleed",
+                  "duration": 6,
+                  "tags": [
+                    "dot",
+                    "bleed"
+                  ],
+                  "periodic": {
+                    "kind": "damage",
+                    "total": {
+                      "weapon": 0.4
+                    },
+                    "type": "slash",
+                    "tick": 2
+                  },
+                  "unresistable": true
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "signature": true
+    },
+    {
+      "id": "jotuns_unyielding_poise",
+      "name": "Jotun's Unyielding Poise",
+      "tradition": "martial",
+      "tags": [
+        "frost"
+      ],
+      "status": {
+        "id": "aspect_jotuns_unyielding_poise",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_block",
+            "icd": 12,
+            "effects": {
+              "damage": {
+                "amount": {
+                  "spell": 0.7
+                },
+                "type": "cold"
+              }
+            }
+          }
+        ]
+      },
+      "signature": true,
+      "note": "Knockback immunity is not in the simulator yet."
+    },
+    {
+      "id": "tempest_of_the_pale_crown",
+      "name": "Tempest of the Pale Crown",
+      "tradition": "ley_arcana",
+      "tags": [
+        "planar"
+      ],
+      "status": {
+        "id": "aspect_tempest_of_the_pale_crown",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_crit",
+            "icd": 10,
+            "effects": {
+              "damage": {
+                "amount": {
+                  "spell": 0.9
+                },
+                "type": "astral"
+              }
+            }
+          }
+        ]
+      },
+      "signature": true,
+      "note": "The Wind-Vault cooldown cut is left out until the ranger kit has Wind-Vault."
+    }
+  ],
+  "regions": [
+    {
+      "id": "veridia",
+      "kind": "region",
+      "materials": [
+        {
+          "kind": "metal",
+          "name": "Veridian Steel",
+          "tier": 2,
+          "weight": 3.0
+        }
+      ],
+      "affix_mult": {
+        "martial_might": 2.0,
+        "bastion_bulwark": 2.0,
+        "skirmisher_finesse": 2.0,
+        "of_the_bear": 2.5,
+        "of_the_wolf": 2.5,
+        "of_the_campfire": 2.5
+      },
+      "aspect_mult": {
+        "gnoll": 3.0,
+        "undead_bane": 3.0
+      },
+      "essence": "veridia_essence"
+    },
+    {
+      "id": "emerald_reach",
+      "kind": "region",
+      "materials": [
+        {
+          "kind": "wood",
+          "name": "Heartwood",
+          "tier": 2,
+          "weight": 3.0
+        },
+        {
+          "kind": "hide",
+          "name": "Living-Leaf Leather",
+          "tier": 2,
+          "weight": 3.0
+        },
+        {
+          "kind": "cloth",
+          "name": "Sylvaris Wool",
+          "tier": 2,
+          "weight": 3.0
+        }
+      ],
+      "affix_mult": {
+        "sacred_primal_grace": 2.0,
+        "skirmisher_finesse": 2.0,
+        "of_keen_sight": 2.5,
+        "of_renewal": 2.5,
+        "of_silent_steps": 2.5
+      },
+      "aspect_mult": {
+        "sylvan": 3.0,
+        "gnoll": 3.0
+      },
+      "essence": "sylvan_essence"
+    },
+    {
+      "id": "under_roots",
+      "kind": "region",
+      "materials": [
+        {
+          "kind": "cloth",
+          "name": "Umbral Shadow-Silk",
+          "tier": 3,
+          "weight": 3.0
+        },
+        {
+          "kind": "hide",
+          "name": "Bog-Drake Scale",
+          "tier": 3,
+          "weight": 3.0
+        }
+      ],
+      "affix_mult": {
+        "dread_siphon": 2.0,
+        "ley_veil_arcana": 2.0,
+        "of_venom_ward": 2.5,
+        "of_dusk_guard": 2.5,
+        "of_silent_steps": 2.5
+      },
+      "aspect_mult": {
+        "umbral": 3.0,
+        "under_roots": 3.0
+      },
+      "essence": "root_maw_essence"
+    },
+    {
+      "id": "ironspine",
+      "kind": "region",
+      "materials": [
+        {
+          "kind": "metal",
+          "name": "Bel-Khaz Deep-Iron",
+          "tier": 3,
+          "weight": 3.0
+        }
+      ],
+      "affix_mult": {
+        "bastion_bulwark": 2.0,
+        "martial_might": 2.0,
+        "of_the_hearth": 2.5,
+        "of_the_bear": 2.5,
+        "crag_forged": 2.5
+      },
+      "aspect_mult": {
+        "cinder": 3.0,
+        "ironspine": 3.0
+      },
+      "essence": "cinder_essence"
+    },
+    {
+      "id": "ashen_archipelago",
+      "kind": "region",
+      "materials": [
+        {
+          "kind": "metal",
+          "name": "Solkara Obsidian-Bronze",
+          "tier": 4,
+          "weight": 3.0
+        },
+        {
+          "kind": "hide",
+          "name": "Basilisk Hide",
+          "tier": 4,
+          "weight": 3.0
+        }
+      ],
+      "affix_mult": {
+        "skirmisher_finesse": 2.0,
+        "dread_siphon": 2.0,
+        "ley_veil_arcana": 2.0,
+        "of_venom_ward": 2.5,
+        "of_the_hearth": 2.5,
+        "of_haste": 2.5
+      },
+      "aspect_mult": {
+        "goblin": 3.0,
+        "serpent": 3.0
+      },
+      "essence": "ash_isle_essence"
+    },
+    {
+      "id": "frozen_crown",
+      "kind": "region",
+      "materials": [
+        {
+          "kind": "metal",
+          "name": "Stoneborn Runesteel",
+          "tier": 5,
+          "weight": 3.0
+        },
+        {
+          "kind": "hide",
+          "name": "Frost-Wyrm Scale",
+          "tier": 5,
+          "weight": 3.0
+        },
+        {
+          "kind": "wood",
+          "name": "Glacier-Ashwood",
+          "tier": 5,
+          "weight": 3.0
+        }
+      ],
+      "affix_mult": {
+        "bastion_bulwark": 2.0,
+        "martial_might": 2.0,
+        "sacred_primal_grace": 2.0,
+        "of_the_glacier": 2.5,
+        "of_the_mirror": 2.5,
+        "bastion": 2.5
+      },
+      "aspect_mult": {
+        "frost": 3.0,
+        "ironspine": 3.0
+      },
+      "essence": "rime_essence"
+    },
+    {
+      "id": "hollowed_dead",
+      "kind": "lineage",
+      "materials": [
+        {
+          "kind": "metal",
+          "name": "Silvered Steel",
+          "tier": 2,
+          "weight": 3.0
+        }
+      ],
+      "affix_mult": {
+        "dread_siphon": 2.0,
+        "sacred_primal_grace": 2.0,
+        "of_dusk_guard": 2.5,
+        "of_silver_moss": 2.5,
+        "dawn_blessed": 2.5
+      },
+      "aspect_mult": {
+        "undead_bane": 3.0,
+        "umbral": 3.0
+      },
+      "essence": "ossuary_essence"
+    },
+    {
+      "id": "ashen_blight",
+      "kind": "lineage",
+      "materials": [
+        {
+          "kind": "hide",
+          "name": "Waxed Plague-Leather",
+          "tier": 3,
+          "weight": 3.0
+        }
+      ],
+      "affix_mult": {
+        "sacred_primal_grace": 2.0,
+        "dread_siphon": 2.0,
+        "of_silver_moss": 2.5,
+        "of_the_campfire": 2.5,
+        "of_renewal": 2.5
+      },
+      "aspect_mult": {
+        "blight": 3.0,
+        "undead_bane": 3.0
+      },
+      "essence": "silver_beak_essence"
+    },
+    {
+      "id": "outer_veils",
+      "kind": "region",
+      "materials": [
+        {
+          "kind": "cloth",
+          "name": "Conclave Astral-Silk",
+          "tier": 4,
+          "weight": 3.0
+        },
+        {
+          "kind": "metal",
+          "name": "Star-Ash Damascus",
+          "tier": 6,
+          "weight": 3.0
+        }
+      ],
+      "affix_mult": {
+        "ley_veil_arcana": 2.0,
+        "of_the_mirror": 2.5,
+        "of_dusk_guard": 2.5,
+        "star_touched": 2.5
+      },
+      "aspect_mult": {
+        "planar": 3.0,
+        "star_ash": 3.0
+      },
+      "essence": "veil_essence"
+    }
+  ],
+  "seeded_items": [
+    {
+      "id": "ironmaw_greatsword",
+      "name": "Ironmaw's Jagged Greatsword",
+      "source": "war_chief_ironmaw",
+      "base": "greatsword",
+      "rarity": "rare",
+      "ilvl": 18,
+      "material": "Silvered Concord Steel",
+      "locked": [
+        {
+          "stat": "str",
+          "share": 0.6
+        },
+        {
+          "stat": "attack_power",
+          "share": 0.4
+        }
+      ],
+      "signature": "redjaw_pack_cleave",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": [
+        "sustain",
+        "dual"
+      ]
+    },
+    {
+      "id": "torvald_crown",
+      "name": "Crown of the Frost-Thane",
+      "source": "king_torvald",
+      "base": "plate_head",
+      "rarity": "mythic",
+      "ilvl": 61,
+      "material": "Stoneborn Runesteel",
+      "locked": [
+        {
+          "stat": "sta",
+          "share": 0.5
+        },
+        {
+          "stat": "str",
+          "share": 0.3
+        },
+        {
+          "stat": "res_cold",
+          "share": 0.2
+        }
+      ],
+      "signature": "jotuns_unyielding_poise",
+      "prefixes": 1,
+      "suffixes": 1,
+      "pool_tags": [
+        "bastion",
+        "sustain",
+        "ward",
+        "dual"
+      ]
+    },
+    {
+      "id": "vaelryx_longbow",
+      "name": "Vaelryx's Pale-Crowned Longbow",
+      "source": "vaelryx",
+      "base": "longbow",
+      "rarity": "mythic",
+      "ilvl": 64,
+      "material": "Star-Ash Damascus",
+      "locked": [
+        {
+          "stat": "agi",
+          "share": 0.6
+        },
+        {
+          "stat": "crit_pct",
+          "share": 0.4
+        }
+      ],
+      "signature": "tempest_of_the_pale_crown",
+      "prefixes": 1,
+      "suffixes": 1,
+      "pool_tags": [
+        "skirmisher",
+        "ward",
+        "dual"
+      ]
+    }
+  ]
+}

@@ -62,6 +62,8 @@ pub struct Metrics {
     pub resisted: u32,
     pub refused: BTreeMap<String, u32>,
     pub spent: BTreeMap<String, f64>,
+    /// Procs that fired, by the id of the status that carries them (item aspects included).
+    pub procs: BTreeMap<String, u32>,
 }
 
 #[derive(Debug, Clone)]
@@ -260,6 +262,23 @@ impl<'r> Fight<'r> {
         });
         for u in &mut self.units {
             u.threat.resize(id + 1, 0.0);
+        }
+        // Passives (item aspects, augments) are toggles the unit puts on itself
+        // through the one effects seam.
+        let passives = self.units[id].sheet.passives.clone();
+        if !passives.is_empty() {
+            let fx = Effects {
+                statuses: passives,
+                ..Effects::default()
+            };
+            let ctx = Ctx {
+                spell: false,
+                threat_mult: 0.0,
+                depth: 0,
+                periodic: false,
+                auto: false,
+            };
+            self.apply_effects(id, id, &fx, ctx);
         }
         id
     }
@@ -702,6 +721,9 @@ impl<'r> Fight<'r> {
             auto: false,
         };
         self.apply_effects(user, target, &ab.effects, ctx_with_threat(ctx, &ab.effects));
+        if ab.spell {
+            self.fire_procs(user, target, Trigger::OnCast, ctx);
+        }
     }
 
     // -----------------------------------------------------------------------
@@ -743,7 +765,7 @@ impl<'r> Fight<'r> {
             self.apply_threat_fx(user, target, th);
         }
         if fx.interrupt {
-            self.interrupt(user, target);
+            self.interrupt(user, target, ctx);
         }
         if let Some(cl) = &fx.cleanse {
             if let Some(who) = self.who(user, target, cl.on) {
@@ -862,13 +884,14 @@ impl<'r> Fight<'r> {
         }
     }
 
-    fn interrupt(&mut self, user: UnitId, target: UnitId) {
+    fn interrupt(&mut self, user: UnitId, target: UnitId, ctx: Ctx) {
         if let Some(c) = self.units[target].cast.take() {
             let who = self.units[target].sheet.name.clone();
             let name = c.ability.name.clone();
             self.say(|| format!("{who}'s {name} is interrupted"));
             let t = self.t;
             self.units[user].events.insert(EV_STUNNED, t);
+            self.fire_procs(user, target, Trigger::OnInterrupt, ctx);
         }
     }
 
@@ -1084,6 +1107,7 @@ impl<'r> Fight<'r> {
                 if r < dodge + parry + block {
                     self.units[target].events.insert(EV_BLOCK, now);
                     blocked = true;
+                    self.fire_procs(target, user, Trigger::OnBlock, ctx);
                 }
             }
         }
@@ -1285,6 +1309,11 @@ impl<'r> Fight<'r> {
                 if trigger == Trigger::OnLowHp && hp_pct >= p.hp_pct {
                     continue;
                 }
+                if let Some(w) = &p.when {
+                    if !self.check(holder, Some(other), w) {
+                        continue;
+                    }
+                }
                 fire.push((si, pi, s.def.clone()));
             }
         }
@@ -1298,6 +1327,11 @@ impl<'r> Fight<'r> {
                     s.proc_ready[pi] = self.t + p.icd;
                 }
             }
+            *self.units[holder]
+                .metrics
+                .procs
+                .entry(def.id.clone())
+                .or_insert(0) += 1;
             let target = if self.units[other].side != self.units[holder].side {
                 other
             } else {

@@ -1,6 +1,6 @@
 # Combat: decisions, numbers and the simulator
 
-Systems pass 1 (0.007). This fills the combat, attribute, class-kit and XP gaps from [`GAPS.md`](./GAPS.md) (CMB, STA, PRG, CLS). **The numbers live in `data/`; this page explains them.** Where this page and a data file disagree, the data file wins. Where the bible and a data file disagree, the data file wins and the bible gets corrected.
+Systems pass 1 (0.007), updated in pass 2 (0.009). This fills the combat, attribute, class-kit and XP gaps from [`GAPS.md`](./GAPS.md) (CMB, STA, PRG, CLS). **The numbers live in `data/`; this page explains them.** Where this page and a data file disagree, the data file wins. Where the bible and a data file disagree, the data file wins and the bible gets corrected.
 
 ## Decisions (Arnd, 2026-12-05)
 
@@ -14,7 +14,8 @@ Systems pass 1 (0.007). This fills the combat, attribute, class-kit and XP gaps 
 
 | File | Holds |
 | --- | --- |
-| `data/combat.json` | Every formula constant: GCD, haste cap, crits, armour and resist mitigation, spell land chance, the level-delta table (Δ −8..+8: con colour, hit chance, damage both ways, XP), damage type → defence, attribute effects, threat, regeneration, difficulty presets, the gear model (item budget, weapon DPS, rarity, slots). |
+| `data/combat.json` | Every formula constant: GCD, haste cap, crits, armour and resist mitigation, spell land chance, the level-delta table (Δ −8..+8: con colour, hit chance, damage both ways, XP), damage type → defence, attribute effects, threat, regeneration, difficulty presets. |
+| `data/items.json` | The item model the simulator's gear comes from: item budget, rarity, slots, weapon DPS and hands (since 0.009; see [`LOOT.md`](./LOOT.md)). |
 | `data/progression.json` | XP per kill and per level, expected quest share, the target hours to the cap. |
 | `data/races.json` | The 10 peoples: attribute modifiers, permanent combat modifiers (resists, dodge, armour, health), perks as text. |
 | `data/mobs.json` | Mob health and damage curves by level, ranks (Minion to Sovereign: health, damage, immunities, XP), families (humanoid, caster, beast, skeleton, spectral, construct, dragonkin, giant) with their abilities and rotations, and the summoned pets. |
@@ -38,7 +39,7 @@ All attacks resolve in this order (CMB-03, CMB-06):
 
 **Damage types** (CMB-07): slash, pierce and blunt meet armour; fire, cold, poison, disease, arcane and shadow meet their resist; radiant, lightning, astral, psychic and spirit meet arcane; nature meets poison. Families add per-type weaknesses (skeletons take +20% blunt, CMB-08).
 
-**Attributes** (STA-01..03): baseline 10; every point above it gives the bible's per-point effects (06 §1.3). Each class has starting values and growth per level; each race adds a few points; gear adds attribute points from the item power budget (70% of every slot's budget at the character's level, split by the class's gear weights). Health is class base + per level + STA above baseline × `(6 + 0.28·L)`; mana is pool base + INT or WIS above baseline × `(7 + 0.30·L)`.
+**Attributes** (STA-01..03): baseline 10; every point above it gives the bible's per-point effects (06 §1.3). Each class has starting values and growth per level; each race adds a few points; gear adds attribute points from the item power budget (a full kit at the character's level; the rarity's `attribute_share` of its budget, 0.735 for Uncommon, split by the class's gear weights; since 0.009 the share is what the loot roller really makes, see [`LOOT.md`](./LOOT.md)). Health is class base + per level + STA above baseline × `(6 + 0.28·L)`; mana is pool base + INT or WIS above baseline × `(7 + 0.30·L)`.
 
 **Armour** comes from the armour weight: cloth 21%, leather 32%, chain 44%, plate 57% mitigation against a same-level attacker (the middle of 06's bands).
 
@@ -77,7 +78,9 @@ cargo run --release -p solvane_sim -- --class cleric --level 30 --sheet         
 
 Each fight: a preparation phase (buffs, pets, stances; then the player rests to full), then the pull. The player follows the class rotation; kiters (`behaviour.kite`) step away from a slowed, rooted or feared chaser and do not start a cast the chaser would interrupt by arriving. Output: win rate, fight length, health left, DPS, rest time afterwards, XP per hour and hours to the next level at that rate, and how often each ability was used. `--json` gives one line for scripts. Same seed, same fight.
 
-Not modelled: terrain and line of sight, more than one mob, party members, positioning beyond "facing", procs on gear, consumables, masteries.
+Item aspects (procs on gear) are modelled since 0.009: `--aspect <id>` (repeatable) puts an aspect from `loot.json` on the player, and the output counts how often each proc fired. Procs may now carry a condition (`when`) and fire on a finished spell (`on_cast`) or an interrupt (`on_interrupt`); `on_block` procs never fired before 0.009 and now do.
+
+Not modelled: terrain and line of sight, more than one mob, party members, positioning beyond "facing", the secondary stats on items, consumables, masteries.
 
 ## Calibration (first pass)
 
@@ -85,33 +88,35 @@ Mob health and damage curves were fitted with the simulator so that, against an 
 
 ```text
 even level, open ground       L10               L30               L60
-warrior                  100% 22 s  77%   100% 20 s  71%   100% 19 s  76%
-paladin                  100% 29 s  58%   100% 27 s  52%   100% 24 s  59%
-shadowknight             100% 21 s  95%   100% 15 s  73%   100% 15 s  46%
-cleric                   100% 18 s  66%   100% 22 s  62%   100% 26 s  69%
-druid                    100% 26 s  97%   100% 30 s  99%   100% 34 s 100%
-shaman                    98% 28 s  56%   100% 19 s  84%   100% 26 s  61%
-ranger                   100% 29 s  95%   100% 29 s  94%   100% 23 s  93%
-rogue                    100% 17 s  37%    85% 19 s  46%   100% 16 s  61%
-monk                     100% 16 s  60%   100% 15 s  51%   100% 15 s  64%
-bard                     100% 28 s 100%   100% 34 s 100%   100% 36 s 100%
-wizard                   100% 25 s  97%    97% 22 s  95%    98% 18 s  95%
+warrior                  100% 22 s  80%   100% 20 s  75%   100% 18 s  79%
+paladin                  100% 28 s  59%   100% 26 s  55%   100% 23 s  59%
+shadowknight             100% 21 s  96%   100% 15 s  76%   100% 14 s  52%
+cleric                   100% 18 s  68%   100% 21 s  66%   100% 24 s  65%
+druid                    100% 26 s  97%   100% 28 s 100%   100% 33 s 100%
+shaman                   100% 26 s  59%   100% 19 s  87%    98% 24 s  62%
+ranger                   100% 27 s  95%   100% 28 s  95%   100% 22 s  94%
+rogue                    100% 17 s  43%    97% 18 s  54%   100% 15 s  72%
+monk                     100% 16 s  66%   100% 15 s  59%   100% 14 s  68%
+bard                     100% 28 s 100%   100% 34 s 100%   100% 35 s 100%
+wizard                   100% 24 s  97%    97% 21 s  97%    98% 17 s  96%
 magician                 100% 14 s  99%   100% 15 s 100%   100% 15 s 100%
-enchanter                100% 17 s  97%   100% 14 s  98%    97% 13 s  76%
-necromancer              100% 17 s 100%   100% 19 s  98%    98% 20 s  97%
+enchanter                100% 17 s  97%   100% 14 s  99%   100% 13 s  80%
+necromancer              100% 16 s 100%   100% 19 s  98%   100% 20 s  99%
 ```
+
+Since 0.009 the gear model follows the loot roller (weapon slots count, and rolled items carry more attributes than pass 1 assumed): about 20% more attribute points from gear, fights about 3% shorter and self-tankers keep about 5 points more health than in 0.007 (Rogue at L30 now wins 97% instead of 85%). The mob curves were not refitted; they are still within the targets.
 
 Pins in `rules/tests/pins.rs` hold the line: every class wins at least 75% of even fights at Lv 10, 30 and 60 in 8–45 s; every class beats a Boss five levels below it at least 70% of the time; red-con fights in a room kill the player most of the time.
 
 **Known weak spots** (for the next balancing pass, not hidden):
 
 - In the open, kiting is free: Druid, Bard, Wizard and Ranger take almost no damage, because the line never ends. In a 40 m room they drop to 38–75% at Lv 30–60 (Bard worst). The real answer is terrain, which the simulator does not have; `--room` is the stand-in.
-- Rogue is the most fragile at Lv 20–40 (80–88% even-level wins).
+- Rogue is the most fragile at Lv 20–40 (80–88% even-level wins in 0.007; 97% at L30 since the 0.009 gear model).
 - Two levels up (yellow), Paladin, Shaman, Rogue and Monk at Lv 10 and Enchanter and Shadowknight at Lv 30+ mostly lose; Cleric, Druid, Bard and the pet classes do fine. Chapter 06 calls yellow "tense; demands CC, kiting or cooldowns", so some of this is intended, but the spread is too wide.
 - Boss fights at Δ −4 run long for Paladin (75–85 s) and Druid (90–130 s).
 - Mob hits are spiky at high level (a Standard Lv 40 mob hits leather for about a quarter of its health); a shorter mob swing delay would smooth this.
-- XP per hour without campfires puts one level at 1–3.5 hours; campfires (4× rest) and quests will shorten that.
+- XP per hour without campfires puts one level at 1–3.5 hours; campfires (4× rest) and quests will shorten that. Since 0.009 resting health regeneration is 0.75%/s (was 1%/s) so a campfire refills in 30–60 s as 04 says; rest without a fire got a third longer.
 
-## Still open (pass 2 and 3)
+## Still open
 
-Loot numbers (affix values, aspect numbers, drop rates), economy, death and recovery, mob AI beyond rotations (fleeing, calling for help, leashing), group XP split, buff categories across classes, masteries, skills, quests, co-op ownership and saves. See [`GAPS.md`](./GAPS.md) for the full list and what this pass marked as filled.
+Pass 2 (0.009) filled loot ([`LOOT.md`](./LOOT.md)), economy, death, AI rules, quests, co-op and saves ([`WORLD.md`](./WORLD.md)). Still open for combat: buff categories across classes, masteries, skills, mob abilities by family and boss scripts (content pass), and fleeing, leashing and calls for help inside the simulator. See [`GAPS.md`](./GAPS.md).

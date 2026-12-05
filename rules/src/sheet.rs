@@ -107,6 +107,8 @@ pub struct Sheet {
     pub song_slots: u32,
     pub threat_mult: f32,
     pub rank: Option<Rank>,
+    /// Toggles the unit starts every fight with: item aspects and augments.
+    pub passives: Vec<StatusDef>,
 }
 
 impl Rules {
@@ -116,25 +118,32 @@ impl Rules {
         m / (1.0 - m) * (c.armor_c + c.armor_l * level)
     }
 
-    pub fn item_budget(&self, ilvl: u32, rarity: Rarity, slot_weight: f32) -> f32 {
-        let g = &self.combat.gear;
-        g.budget.at(ilvl as f32) * g.rarity[rarity_key(rarity)] * slot_weight
-    }
-
+    /// Weapon DPS of a weapon at `ilvl` and `rarity` held in `style`.
     pub fn weapon_dps(
         &self,
         ilvl: u32,
         rarity: Rarity,
         style: WeaponStyle,
     ) -> Result<f32, LoadError> {
-        let g = &self.combat.gear;
-        let hand = g.hand.get(hand_key(style)).ok_or_else(|| {
-            LoadError(format!(
-                "combat.json: gear.hand has no `{}`",
-                hand_key(style)
-            ))
-        })?;
-        Ok(g.weapon_dps.at(ilvl as f32) * g.weapon_rarity[rarity_key(rarity)] * hand)
+        let it = &self.items;
+        let hand = it
+            .hand
+            .get(hand_key(style))
+            .ok_or_else(|| LoadError(format!("items.json: hand has no `{}`", hand_key(style))))?;
+        Ok(it.weapon_dps.at(ilvl as f32) * it.rarities[&rarity].weapon * hand)
+    }
+
+    /// Budget points of a full kit at one item level and rarity, as the gear
+    /// model counts it: every paperdoll slot (rings twice; two-hand counts as
+    /// main and off hand; tack has no budget).
+    pub fn kit_budget(&self, ilvl: u32, rarity: Rarity) -> f32 {
+        use crate::items::Slot;
+        self.items
+            .slots
+            .iter()
+            .filter(|(s, _)| **s != Slot::TwoHand)
+            .map(|(_, d)| self.item_budget(ilvl, rarity, d.budget) * d.count as f32)
+            .sum()
     }
 
     /// A player of `class` and `race` at `level` wearing `gear`.
@@ -150,19 +159,17 @@ impl Rules {
         let c = &self.combat;
         let lv = level as f32;
 
-        // Gear budget over every slot except the weapon slots (weapons give DPS).
-        let mut budget = 0.0;
-        for (slot, w) in &c.gear.slots {
-            if slot != "main_hand" && slot != "off_hand" {
-                budget += self.item_budget(gear.ilvl, gear.rarity, *w);
-            }
-        }
-        let attr_cost = *c
-            .gear
-            .cost
-            .get("attribute")
-            .ok_or_else(|| LoadError("combat.json: gear.cost needs `attribute`".into()))?;
-        let gear_points = budget * c.gear.attribute_share / attr_cost;
+        // Gear model: a full kit at one iLvl and rarity; the rarity's `attribute_share` of its
+        // budget becomes primary attributes split by the class's gear weights.
+        let attr_cost = self
+            .items
+            .stats
+            .get(&crate::items::ItemStat::Str)
+            .ok_or_else(|| LoadError("items.json: stats needs `str`".into()))?
+            .cost;
+        let gear_points = self.kit_budget(gear.ilvl, gear.rarity)
+            * self.items.rarities[&gear.rarity].attribute_share
+            / attr_cost;
 
         let mut attrs = BTreeMap::new();
         for a in ATTRS {
@@ -265,6 +272,7 @@ impl Rules {
             song_slots: cl.song_slots,
             threat_mult: 1.0,
             rank: None,
+            passives: vec![],
             attrs,
         })
         .and_then(|mut s| {
@@ -361,6 +369,7 @@ impl Rules {
             song_slots: 0,
             threat_mult: 1.0,
             rank: Some(rank),
+            passives: vec![],
         })
     }
 
@@ -424,6 +433,7 @@ impl Rules {
                 1.0
             },
             rank: None,
+            passives: vec![],
         })
     }
 }

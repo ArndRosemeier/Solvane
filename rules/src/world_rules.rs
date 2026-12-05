@@ -1,0 +1,748 @@
+//! `economy.json`, `death.json`, `ai.json`, `quests.json` and `session.json`
+//! as strict types, plus the few rules that are formulas: prices in hours of
+//! wage, Ashen XP Debt, aggro radius and the co-op XP split.
+
+use crate::data::{Curve, Rank, Rarity};
+use crate::load::{LoadError, Rules};
+use serde::Deserialize;
+use std::collections::BTreeMap;
+
+// ---------------------------------------------------------------------------
+// economy.json
+// ---------------------------------------------------------------------------
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CoinUnit {
+    pub id: String,
+    pub name: String,
+    /// In copper.
+    pub value: u64,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Currency {
+    pub units: Vec<CoinUnit>,
+    pub weightless: bool,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct PriceMods {
+    /// Per faction standing; `null` = the vendor refuses to trade.
+    pub faction: BTreeMap<String, Option<f32>>,
+    pub race: BTreeMap<String, f32>,
+    pub min: f32,
+    pub max: f32,
+    pub note: String,
+}
+
+/// Which level a price in hours of wage is taken at.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(untagged)]
+pub enum PriceLevel {
+    Fixed(u32),
+    /// `ability` (its unlock level), `player` or `item` (its item level).
+    Of(String),
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Price {
+    #[serde(default)]
+    pub hours: Option<f32>,
+    #[serde(default)]
+    pub value_share: Option<f32>,
+    #[serde(default)]
+    pub level: Option<PriceLevel>,
+    /// Lowest faction standing that may buy it.
+    #[serde(default)]
+    pub faction: Option<String>,
+    #[serde(default)]
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Vendors {
+    pub restock: String,
+    pub procedural_stock: u32,
+    pub procedural_rarity: BTreeMap<Rarity, f32>,
+    pub procedural_price_mult: f32,
+    pub ilvl: String,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Carry {
+    pub base: f32,
+    pub per_str: f32,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Load {
+    /// Carried weight over capacity at which this starts (1.0 = at capacity).
+    pub over: f32,
+    pub move_speed_pct: f32,
+    #[serde(default)]
+    pub no_jump: bool,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Inventory {
+    pub backpack_slots: u32,
+    pub bag_slots: u32,
+    pub bag_sizes: BTreeMap<String, u32>,
+    pub stack: BTreeMap<String, u32>,
+    pub carry: Carry,
+    pub encumbered: Load,
+    pub overloaded: Load,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Bank {
+    #[serde(rename = "where")]
+    pub place: String,
+    pub slots: u32,
+    pub inner_sanctum_slots: u32,
+    pub shared_chest_slots: u32,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Phial {
+    pub resist: f32,
+    pub minutes: f32,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Food {
+    pub well_fed_minutes: f32,
+    pub needs_campfire: bool,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Fuel {
+    pub lamp_oil_minutes: f32,
+    pub torch_minutes: f32,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Consumables {
+    /// Seconds; all potions share it.
+    pub potion_cooldown: f32,
+    pub potions: BTreeMap<String, BTreeMap<String, f32>>,
+    pub resist_phial: Phial,
+    pub food: Food,
+    pub light_fuel: Fuel,
+    pub ammo: BTreeMap<String, String>,
+    pub reagents: BTreeMap<String, String>,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Campfire {
+    pub duration: f32,
+    /// Metres around the fire that rest faster.
+    pub radius: f32,
+    /// Seconds from empty to full with a campfire (04 §4.7).
+    pub recovery_target: [f32; 2],
+    pub cost: String,
+    pub no_hostile_within: f32,
+    pub indoors: bool,
+    pub per_party: u32,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Economy {
+    pub note: String,
+    pub currency: Currency,
+    /// Vendor value of an item: this × budget(iLvl) × rarity value, in copper.
+    pub item_value_per_point: f32,
+    /// Share of value a vendor pays.
+    pub sell_ratio: f32,
+    /// The pace the wage assumes.
+    pub kills_per_hour: f32,
+    /// Copper per hour of killing at level L.
+    pub wage: Curve,
+    pub wage_note: String,
+    pub price_mods: PriceMods,
+    pub prices: BTreeMap<String, Price>,
+    pub vendors: Vendors,
+    pub inventory: Inventory,
+    pub bank: Bank,
+    pub consumables: Consumables,
+    pub campfire: Campfire,
+}
+
+// ---------------------------------------------------------------------------
+// death.json
+// ---------------------------------------------------------------------------
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct XpDebt {
+    /// Debt per death as a share of the level's XP-to-next.
+    pub per_death: f32,
+    /// Most debt, as a share of the level's XP-to-next.
+    pub cap: f32,
+    /// Share of each XP gain that pays debt.
+    pub absorb: f32,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Gravestones {
+    pub max: u32,
+    pub on_second_death: String,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(untagged)]
+pub enum DebtRemoved {
+    Share(f32),
+    /// Taken from the resurrection spell.
+    From(String),
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Recovery {
+    pub clears_penalty: bool,
+    pub returns_coin: bool,
+    pub debt_removed: DebtRemoved,
+    #[serde(default)]
+    pub price: Option<String>,
+    #[serde(default, rename = "where")]
+    pub place: Option<String>,
+    #[serde(default)]
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Release {
+    pub wait_limit: f32,
+    pub solo_prompt: bool,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Drag {
+    pub range: f32,
+    pub speed_mult: f32,
+    pub who: String,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SummonRemains {
+    pub reagent: String,
+    pub range: String,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct DeathCoop {
+    pub party_wipe: String,
+    pub guest_bind: String,
+    pub guest_leaves_with_gravestone: String,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Death {
+    pub note: String,
+    pub echo_penalty: f32,
+    pub echo_note: String,
+    pub xp_debt: XpDebt,
+    pub gravestones: Gravestones,
+    pub recovery: BTreeMap<String, Recovery>,
+    pub release: Release,
+    pub drag: Drag,
+    pub summon_remains: SummonRemains,
+    pub durability: String,
+    pub co_op: DeathCoop,
+}
+
+// ---------------------------------------------------------------------------
+// ai.json
+// ---------------------------------------------------------------------------
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Aggro {
+    pub radius: BTreeMap<Rank, f32>,
+    pub per_level: f32,
+    pub min_mult: f32,
+    pub max_mult: f32,
+    pub gray_ignores: bool,
+    pub always_aggro_tags: Vec<String>,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct AiLight {
+    pub lit_mult: f32,
+    pub dark_unlit_mult: f32,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Stealth {
+    pub sneak_mult: f32,
+    pub rating_scale: f32,
+    pub min_mult: f32,
+    pub light_breaks: bool,
+    pub detect_rule: String,
+    pub perks: BTreeMap<String, f32>,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Vision {
+    pub normal: f32,
+    pub low_light: f32,
+    pub infravision: f32,
+    pub ultravision: f32,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct HelpCall {
+    pub tags: Vec<String>,
+    pub hp_pct: f32,
+    pub radius: f32,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Social {
+    pub link_radius: f32,
+    pub link_by: Vec<String>,
+    pub help_call: HelpCall,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Leash {
+    pub outdoor: f32,
+    pub dungeon: f32,
+    pub no_damage_for: f32,
+    pub sanctuary_leash: f32,
+    pub reset: String,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Flee {
+    /// Mob family → health share it flees below.
+    pub families: BTreeMap<String, f32>,
+    pub speed_mult: f32,
+    pub distance: f32,
+    pub runner_fetch: [u32; 2],
+    pub runner_radius: f32,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Named {
+    pub placeholder_chance: f32,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Respawn {
+    pub outdoor: BTreeMap<Rank, f32>,
+    pub dungeon: BTreeMap<Rank, f32>,
+    pub boss: f32,
+    pub sovereign: f32,
+    pub spread: f32,
+    pub named: Named,
+    pub clock: String,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct DayNight {
+    pub swap: String,
+    pub keep_in_combat: bool,
+    pub sight: f32,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Ai {
+    pub note: String,
+    pub aggro: Aggro,
+    pub light: AiLight,
+    pub stealth: Stealth,
+    pub vision: Vision,
+    pub social: Social,
+    pub leash: Leash,
+    pub flee: Flee,
+    pub respawn: Respawn,
+    pub day_night: DayNight,
+}
+
+// ---------------------------------------------------------------------------
+// quests.json
+// ---------------------------------------------------------------------------
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Journal {
+    pub floating_markers: bool,
+    pub map_pins: String,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Dialogue {
+    pub mode: String,
+    pub turn_in: String,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(untagged)]
+pub enum ItemReward {
+    Roll { choice: u32, rarity: Rarity },
+    Text(String),
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Rewards {
+    pub kill_equivalents: BTreeMap<String, f32>,
+    pub coin_hours: BTreeMap<String, f32>,
+    pub item: BTreeMap<String, ItemReward>,
+    pub faction: BTreeMap<String, i32>,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct QuestPlan {
+    pub share: String,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Bounty {
+    pub repeat: String,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Trainers {
+    #[serde(rename = "where")]
+    pub place: String,
+    pub faction: String,
+    pub price: String,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RelicStage {
+    pub level: u32,
+    pub rarity: Rarity,
+    pub ilvl: u32,
+    pub signature_power: f32,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Relics {
+    pub stages: Vec<RelicStage>,
+    pub soulbound: bool,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Quests {
+    pub note: String,
+    pub types: Vec<String>,
+    pub journal: Journal,
+    pub dialogue: Dialogue,
+    pub rewards: Rewards,
+    pub quest_xp_plan: QuestPlan,
+    pub bounty: Bounty,
+    pub trainers: Trainers,
+    pub relics: Relics,
+}
+
+// ---------------------------------------------------------------------------
+// session.json
+// ---------------------------------------------------------------------------
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Party {
+    pub max_players: u32,
+    pub pets_count: bool,
+    pub charmed_count: bool,
+    pub group_teleport_radius: f32,
+    pub call_of_the_hero: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Ownership {
+    pub character: String,
+    pub world: String,
+    pub character_keeps: Vec<String>,
+    pub world_keeps: Vec<String>,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct GroupXp {
+    pub range: f32,
+    /// Party size → total XP multiplier, split evenly.
+    pub group_total: BTreeMap<u32, f32>,
+    pub con_from: String,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Mentor {
+    pub min_gap: u32,
+    pub to_within: u32,
+    pub gear_ilvl_over: u32,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct HostLeaves {
+    pub warning: f32,
+    pub guests: String,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Join {
+    #[serde(rename = "where")]
+    pub place: String,
+    pub wait_for_out_of_combat: f32,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Pause {
+    pub solo: bool,
+    pub co_op: bool,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Net {
+    pub sim_hz: f32,
+    pub snapshot_hz_near: f32,
+    pub snapshot_hz_far: f32,
+    pub near_radius: f32,
+    pub kb_per_s_per_guest: f32,
+    pub max_rtt_ms: f32,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Save {
+    pub files: Vec<String>,
+    pub autosave_seconds: f32,
+    pub autosave_events: Vec<String>,
+    pub manual: String,
+    pub backups: u32,
+    pub characters_per_world: String,
+    pub home_world: String,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Versions {
+    pub format_field: String,
+    pub migrate: String,
+    pub newer: String,
+    pub content_ids: String,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Session {
+    pub note: String,
+    pub party: Party,
+    pub ownership: Ownership,
+    pub loot: String,
+    pub xp: GroupXp,
+    pub mentor: Mentor,
+    pub host_leaves: HostLeaves,
+    pub join: Join,
+    pub pause: Pause,
+    pub net: Net,
+    pub save: Save,
+    pub versions: Versions,
+}
+
+// ---------------------------------------------------------------------------
+// The formulas
+// ---------------------------------------------------------------------------
+
+/// What decides whether a mob notices a player.
+#[derive(Debug, Clone, Default)]
+pub struct AggroInput {
+    pub rank: Option<Rank>,
+    pub mob_level: u32,
+    pub player_level: u32,
+    pub mob_tags: Vec<String>,
+    pub mob_darkvision: bool,
+    pub dark: bool,
+    pub player_lit: bool,
+    pub sneaking: bool,
+    pub stealth: f32,
+    pub detection: f32,
+    /// `ai.json` → `stealth.perks` keys that apply right now.
+    pub perks: Vec<String>,
+}
+
+impl Rules {
+    /// Copper per hour of killing at `level`.
+    pub fn wage(&self, level: u32) -> f64 {
+        self.economy.wage.at(level as f32).max(0.0) as f64
+    }
+
+    /// A named price (`economy.json` → `prices`) at `level`, in copper.
+    pub fn price(&self, name: &str, level: u32) -> Result<u64, LoadError> {
+        let p = self
+            .economy
+            .prices
+            .get(name)
+            .ok_or_else(|| LoadError(format!("economy.json: no price `{name}`")))?;
+        let Some(h) = p.hours else {
+            return Err(LoadError(format!(
+                "economy.json: price `{name}` is not in hours"
+            )));
+        };
+        let at = match &p.level {
+            Some(PriceLevel::Fixed(l)) => *l,
+            _ => level,
+        };
+        Ok((h as f64 * self.wage(at))
+            .round()
+            .max(if h > 0.0 { 1.0 } else { 0.0 }) as u64)
+    }
+
+    /// Vendor price modifier for a faction standing and race; `None` = no trade.
+    pub fn price_mod(&self, standing: &str, race: &str) -> Result<Option<f32>, LoadError> {
+        let pm = &self.economy.price_mods;
+        let f = pm
+            .faction
+            .get(standing)
+            .ok_or_else(|| LoadError(format!("economy.json: unknown standing `{standing}`")))?;
+        Ok(f.map(|f| (f + pm.race.get(race).copied().unwrap_or(0.0)).clamp(pm.min, pm.max)))
+    }
+
+    /// Ashen XP Debt after a death at `level` with `debt` already owed.
+    pub fn debt_after_death(&self, level: u32, debt: f32) -> f32 {
+        let d = &self.death.xp_debt;
+        let next = self.progression.xp_to_next(level, self.delta_row(0).xp);
+        (debt + d.per_death * next).min(d.cap * next)
+    }
+
+    /// Splits an XP gain into (XP earned, new debt).
+    pub fn absorb_debt(&self, gain: f32, debt: f32) -> (f32, f32) {
+        let pay = (gain * self.death.xp_debt.absorb).min(debt);
+        (gain - pay, debt - pay)
+    }
+
+    /// Each member's share of a kill's XP in a party of `n`.
+    pub fn group_xp_share(&self, n: u32) -> Result<f32, LoadError> {
+        let t = self
+            .session
+            .xp
+            .group_total
+            .get(&n)
+            .ok_or_else(|| LoadError(format!("session.json: xp.group_total has no {n}")))?;
+        Ok(t / n as f32)
+    }
+
+    /// Metres at which a mob notices the player; 0 = it ignores the player.
+    pub fn aggro_radius(&self, a: &AggroInput) -> f32 {
+        let ai = &self.ai;
+        let delta = a.mob_level as i32 - a.player_level as i32;
+        let always = a
+            .mob_tags
+            .iter()
+            .any(|t| ai.aggro.always_aggro_tags.contains(t));
+        if ai.aggro.gray_ignores && self.delta_row(delta).xp == 0.0 && !always {
+            return 0.0;
+        }
+        let rank = a.rank.unwrap_or(Rank::Standard);
+        let mut r = ai.aggro.radius[&rank]
+            * (1.0 + ai.aggro.per_level * delta as f32).clamp(ai.aggro.min_mult, ai.aggro.max_mult);
+        if a.dark && !a.mob_darkvision {
+            r *= if a.player_lit {
+                ai.light.lit_mult
+            } else {
+                ai.light.dark_unlit_mult
+            };
+        } else if a.dark && a.player_lit {
+            r *= ai.light.lit_mult;
+        }
+        let sneaking = a.sneaking && !(a.player_lit && ai.stealth.light_breaks);
+        if sneaking {
+            let s = &ai.stealth;
+            let edge = (a.stealth - a.detection).max(0.0);
+            let m = (s.sneak_mult * s.rating_scale / (s.rating_scale + edge)).max(s.min_mult);
+            r *= m;
+        }
+        for p in &a.perks {
+            r *= ai.stealth.perks.get(p).copied().unwrap_or(1.0);
+        }
+        r
+    }
+}

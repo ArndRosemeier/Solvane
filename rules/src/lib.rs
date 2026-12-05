@@ -5,11 +5,15 @@
 pub mod data;
 pub mod duel;
 pub mod fight;
+pub mod items;
 pub mod load;
+pub mod loot;
 pub mod rng;
 pub mod sheet;
+pub mod world_rules;
 
 pub use duel::{duel, DuelResult, DuelSpec};
 pub use fight::{Fight, Metrics, Refused, Side, Unit, UnitId, Used};
 pub use load::{LoadError, Rules};
+pub use loot::{Drop, DropContext, Item, ItemSpec};
 pub use sheet::{GearSpec, Sheet};

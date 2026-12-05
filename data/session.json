@@ -1,0 +1,106 @@
+{
+  "note": "Co-op, pause and saves (GAPS COP-01..08, SAV-01..03, LOT-12, DTH-07). Data wins over the bible.",
+  "party": {
+    "max_players": 4,
+    "pets_count": false,
+    "charmed_count": false,
+    "group_teleport_radius": 30,
+    "call_of_the_hero": "one party member from anywhere in the same world"
+  },
+  "ownership": {
+    "character": "player",
+    "world": "host",
+    "character_keeps": [
+      "level",
+      "xp",
+      "items",
+      "coin",
+      "bank",
+      "faction",
+      "quests",
+      "map_knowledge",
+      "first_kills",
+      "bind_points"
+    ],
+    "world_keeps": [
+      "spawns",
+      "respawn_timers",
+      "bosses_killed",
+      "doors_and_switches",
+      "gravestones_in_world",
+      "clock",
+      "weather",
+      "vendor_stock"
+    ],
+    "note": "A character lives on its player's own machine and goes wherever its player joins. Everything it gains in a host's world comes home with it. The world (who is alive, timers, clock) belongs to the host. Quest kills and collect credit go to every party member who has the quest."
+  },
+  "loot": "personal",
+  "xp": {
+    "range": 100,
+    "group_total": {
+      "1": 1.0,
+      "2": 1.2,
+      "3": 1.4,
+      "4": 1.6
+    },
+    "con_from": "highest",
+    "note": "Members within 100 m share a kill. The party earns kill XP × group_total, split evenly. The con (and gray cut-off) is taken from the highest-level member, so power-levelling a low character pays little."
+  },
+  "mentor": {
+    "min_gap": 6,
+    "to_within": 2,
+    "gear_ilvl_over": 5,
+    "note": "A player 6+ levels above the lowest member may mentor down to within 2 levels of them: stats and abilities as at that level, item stats capped to items of iLvl level+5. XP and loot then count at the mentored level."
+  },
+  "host_leaves": {
+    "warning": 30,
+    "guests": "return_home",
+    "note": "When the host quits, guests get 30 s warning, are saved, and return to their own world where they left it. No host migration (the world's save lives with the host)."
+  },
+  "join": {
+    "where": "next_to_host",
+    "wait_for_out_of_combat": 60,
+    "note": "A joining guest appears beside the host once the host is out of combat (at most 60 s wait, then beside the host anyway)."
+  },
+  "pause": {
+    "solo": true,
+    "co_op": false,
+    "note": "Solo games pause fully, even in combat. Co-op never pauses; menus do not stop the world. The world clock, day/night and galleons follow the host's world."
+  },
+  "net": {
+    "sim_hz": 20,
+    "snapshot_hz_near": 20,
+    "snapshot_hz_far": 4,
+    "near_radius": 120,
+    "kb_per_s_per_guest": 16,
+    "max_rtt_ms": 200,
+    "note": "Host-authoritative. Guests send commands (move intent, ability + target id). Guests predict only their own movement. Tab-target combat stays playable to 200 ms round trip. gamehub carries it (memory: decided 2026-12-05)."
+  },
+  "save": {
+    "files": [
+      "character",
+      "world"
+    ],
+    "autosave_seconds": 120,
+    "autosave_events": [
+      "level_up",
+      "death",
+      "quest_change",
+      "join",
+      "leave",
+      "quit"
+    ],
+    "manual": "anywhere out of combat",
+    "backups": 3,
+    "characters_per_world": "any",
+    "home_world": "the world a character was made in",
+    "note": "Two kinds of file: one per character (portable, what the player owns) and one per world (the host's). Autosave every 120 s of play out of combat and on the listed events; 3 rotating backups each."
+  },
+  "versions": {
+    "format_field": "format",
+    "migrate": "forward, one step per format change, each with a fixture test",
+    "newer": "refuse with a message naming both versions",
+    "content_ids": "stable; removed items become their vendor value in coin, removed abilities are refunded",
+    "note": "The game changes weekly: every save names its format number; loading an older save runs the migrations in order; a save from a newer game refuses to load and says so."
+  }
+}

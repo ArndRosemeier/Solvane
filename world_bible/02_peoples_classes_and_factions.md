@@ -458,7 +458,7 @@ Solvane is engineered around **rewarding solo mastery paired with electric small
 - **Signature Classic Abilities**:
   - **Multi-Race Anatomical Skeletal Pets (`skeletal.ts`)**: Raises full articulated skeletal warriors and casters mirroring any fallen race's frame, horns, or tusks—progressing visually through `Actors`'s seven canonical bone palettes: *Ivory* and *Bleached* (novice), *Crypt* and *Bog* (journeyman), *Charred* (master), *Gilded* (ancient), and *Lich* (grandmaster with glowing violet rib-cage soul-heart!).
   - **Lich Form & Mana Twitch**: Trades slow health drain for immense self-mana regeneration—fueling relentless solo endurance and funneling spare mana directly into exhausted healers (*Twitch*) during marathon boss fights.
-  - **Feign Death & Summon Corpse**: Splits camps solo, survives wipes, and summons unreachable player corpses out of lava pits or boss lairs using coffin-stones.
+  - **Feign Death & Summon Corpse**: Splits camps solo, survives wipes, and summons unreachable player gravestones out of lava pits or boss lairs using Coffin-Shards.
   - **Fear-Kiting & Lifetap DoTs**: Stacks blistering shadow, poison, and disease curses while draining life back to stay standing.
 - **Soulbound Relic** *(Seeded Archetype)*: ***Scythe of the Pale Rib*** — A curved lich-bone scythe cradling a captive violet phylactery flame that raises slain foes as temporary skeletal thralls and halves the `Summon Remains` cooldown. *(Canonical name and effect: [Chapter 04 §4.12](./04_bestiary_threats_and_systems.md); stats: Chapter 06 §3.7.)*
 

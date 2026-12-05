@@ -1,0 +1,58 @@
+# Loot: items, drops and the roller
+
+Systems pass 2 (0.009). This fills the loot gaps from [`GAPS.md`](./GAPS.md) (LOT-01..14). **The numbers live in `data/items.json` and `data/loot.json`; this page explains them.** Where this page and a data file disagree, the data file wins; where the bible and a data file disagree, the data file wins and the bible gets corrected.
+
+## Where the numbers are
+
+| File | Holds |
+| --- | --- |
+| `data/items.json` | The item model: power budget curve, the five rarities (budget, weapon multiplier, item-level offset, implicit share, affix counts, aspect chance, socket, emissive cap, vendor value, tempering charges), the 19 paperdoll slots with budget and armour shares, item stats with their budget cost and caps, the six material tiers, weapon DPS and hands, the 91 base archetypes, which weapon kinds each class may use, tack, durability. |
+| `data/loot.json` | Drops per rank, coin, trophies per mob family, the dungeon upgrade, seeded-item odds, the 10 affix families and 52 affixes, the 15 aspects (each a combat proc), the 9 regional and lineage biases, the seeded archetypes. |
+
+The roller is `rules/src/loot.rs`. `Rules::roll_drop` is the only way a kill makes loot; `Rules::build_item` (through one private `assemble`) is the only place an item's numbers are made, for drops, crafted shells and seeded items alike.
+
+## Decisions
+
+- **Personal loot** (LOT-12). Every player rolls their own drop for a kill with their own seed; nobody needs or greeds. Items can be traded freely inside a party (relics excepted: soulbound). 60% of item drops are a base the looter's class can use in its own armour weight (`usable_bias`); the rest is anything, for salvage, vendors or a friend.
+- **How often things drop** (LOT-01): a Standard mob drops an item 15% of the time, a Veteran 45%, a Boss always 2, a Sovereign always 3. Beasts drop half as often and carry no coin but often a trophy (pelt, fang). Rarity per rank: Standard 62% Common, 31% Uncommon, 6.5% Rare, 0.5% Exquisite; Bosses 25% Uncommon, 50% Rare, 25% Exquisite; only Sovereigns drop Mythics (10%). Inside a dungeon each item has a 10% chance to step up one rarity. There is no party luck and nothing to buy that raises drops.
+- **Item level** (LOT-02): mob level + rarity offset (Common −1, Uncommon 0, Rare +1, Exquisite +2, Mythic +3) + a roll of −1..+2, clamped to 1..65. Required level is item level − 1, at most 60.
+- **Budget to stats** (LOT-03): `budget = (12 + 2.65·iLvl + 0.032·iLvl²) × rarity × slot share × quality`. The budget is spent in lines: the base's own (implicit) stats take a share (Common 100%, Uncommon 30%, Rare 25%, Exquisite and Mythic 20%), the affixes split the rest. A stat line's value is `points × share / cost`, where `cost` is the budget points one unit of the stat costs (`items.json` → `stats`: 1 per attribute, 0.6 per resist point, 3 per 1% crit, 0.15 per health point, and so on). Commons have a 30% chance of one unnamed minor affix.
+- **Slots** (LOT-03, LOT-09): 19 paperdoll slots: main hand, off hand, ranged, eight armour slots, neck, two rings, trinket, cloak, light source, class focus, mount tack. Budget shares: armour 1.00 split as 06 says, weapons 0.10 main / 0.06 off / 0.16 two-hand / 0.08 ranged, neck 0.10, ring 0.09 each, trinket 0.10, cloak 0.10, light 0.05, focus 0.10, tack none (tack carries mount speed 5–15% and 4–12 bag slots by rarity instead). A Ranger can hold a bow and two blades; Warriors and Rogues carry thrown weapons in the ranged slot. A hand torch is an off-hand item that also lights; Bard instruments are class foci.
+- **Armour and weapons** (LOT-04): an armour piece has `armour_for(weight mitigation, iLvl) × slot armour share × tier bonus`, so a full set at the player's level gives exactly the mitigation combat assumes (cloth 21% … plate 57%). Shields add 6–18% of a plate set's armour and 10–26% block. Weapon DPS is `(7 + 1.05·iLvl) × rarity × hands × tier bonus × quality`; hits spread ±30% around `DPS × delay`. Each base has its own delay (1.8 s dagger to 3.8 s maul) and damage type.
+- **Quality and the rarity promise**: drops roll quality 0.96–1.04, artisan shells 1.04–1.08 (+2 tempering charges). With these, 06 §3.3's promise (an Exquisite iLvl 35 never rolls weaker than an Uncommon iLvl 38) holds from iLvl 35 up, against drops and crafted items. Below 35, three levels outgrow a rarity step on purpose: early on, level matters more than colour.
+- **Affixes and aspects** (LOT-05): six prefix families of five tokens and four suffix families (8 attribute pairs, 6 resists, 4 sustain, 4 tactical), each token with its own minimum item level, roll weight and stat mix. An item never has two affixes of one family. Aspects are **combat procs in the same `Effects` structure as abilities**: each is a toggle status with procs (trigger, chance, internal cooldown, optional condition). That makes them simulable today (`combat-sim --aspect <id>`) and makes later augments the same thing. Rare items roll an aspect 35% of the time, Exquisite and Mythic always.
+- **Regional bias** (06 §3.5): a drop takes the bias of its region and of its killer's lineage (Hollowed Dead, Ashen Blight) at once. A bias multiplies affix family weights by 2.0, individual affixes by 2.5, aspects by tag by 3.0, and offers the region's materials (weight 3 against the tier default).
+- **Seeded archetypes** (LOT-06, LOT-07): a seeded item has a fixed name, base, rarity, item level, material, signature aspect and locked stat lines; it rolls only the affixes its rarity leaves free (a seeded Mythic rolls one prefix and one suffix, the two locked lines being its fixed pair; plus the Loom-Socket). A boss with a seeded pool gives one seeded item on each character's first kill, then on 35% of kills; Sovereigns every kill; always on top of the normal drops. Three examples are in the data (Ironmaw's greatsword, Torvald's crown, Vaelryx's longbow); the rest come with the content pass.
+- **Names** (LOT-14): `[Prefix] [Material] [Base] [of Suffix]` for every procedural rarity (Commons `[Material] [Base]`); Exquisite and Mythic show their aspect as a badge, not in the name, as 06's samples already did. Seeded items: `[Proper Name] [of Suffix]`.
+- **Weight and durability** (LOT-10, LOT-11): every base has a weight in stone; armour sets weigh cloth 10, leather 24 (under the Monk's 25), chain 40, plate 60. Durability drops only on death (10 per death on every equipped item); at 0 an item gives no stats until repaired; repairing from broken costs 20% of the item's value.
+- **Vendors** (LOT-13): Loom-Forged vendors in the trade hubs carry 6 procedural items (70% Uncommon, 30% Rare) rolled with their region's bias at the region's level band, rerolled every Solvanic day (72 real minutes), at 4× value. See [`WORLD.md`](./WORLD.md).
+
+## The gear model and the roller agree
+
+The combat simulator does not roll items: it gives the player a full kit at one item level and rarity. That kit's attribute points are `kit budget × the rarity's attribute_share`, split by the class's gear weights. `attribute_share` is what the roller really puts into attributes (Common 0.97, Uncommon 0.735, Rare 0.705, Exquisite and Mythic 0.668); a pin rolls thousands of items and fails if the two drift apart by more than 0.03. Weapon slots now count in the kit (pass 1 left them out) and the rolled affix mix carries more attributes than pass 1 assumed (61% of an Uncommon kit). Together that is about 20% more attribute points from gear: even fights got about 3% shorter and self-tanking Rogues and Monks keep about 5 points more health (table in [`COMBAT.md`](./COMBAT.md)). The secondary stats on items (attack and spell power, crit, resists, regeneration) are not in the 1v1 simulator yet.
+
+## Tools
+
+```text
+cargo run --release -p solvane_sim --bin loot-sim -- --level 20 --kills 10000          # rarity mix, coin, income per hour
+cargo run --release -p solvane_sim --bin loot-sim -- --level 29 --region ironspine --show 8
+cargo run --release -p solvane_sim --bin loot-sim -- --level 30 --rank boss --dungeon --class warrior --show 5
+cargo run --release -p solvane_sim --bin loot-sim -- --item plate_head --rarity rare --ilvl 29 --region ironspine --seed 7
+cargo run --release -p solvane_sim --bin loot-sim -- --seeded torvald_crown --seed 3
+cargo run --release -p solvane_sim --bin loot-sim -- --wage                             # wage curve against what loot pays
+cargo run --release -p solvane_sim --bin combat-sim -- --class rogue --level 30 --aspect clockwork_overdrive
+```
+
+`--json` prints items as JSON. Same seed, same item.
+
+## Pins
+
+In `rules/tests/pins.rs`, each watched failing once: same seed gives the same drop; the rarity promise from iLvl 35; the gear model matches rolled items; every aspect fires in a fight; seeded items keep their identity on every roll; the wage curve matches what loot pays (see `WORLD.md`).
+
+## Still open
+
+- Salvage yields, reforging rules beyond the charges and coin fee, aspect extraction and crafting (CRF-01..05): the crafting pass.
+- The full seeded pools for every named boss and the 14 relics' stage items: the content pass.
+- The Tier II "Silvered" sub-roll and the per-aspect `allowed slots` of 06 §3.9 are not used yet; every aspect can roll on any slot.
+- Aspect effects the simulator cannot express yet are noted on the aspect (`note`): Loom-Echo is approximated as a 40% arcane bolt, Serpent-Fang's silence, Silver-Beak's heal-on-cleanse, Pack-Howl's pet lifesteal and Jotun's knockback immunity are left out.
+- The bible's sample items carry about twice the stats the budget formula gives; they stay as illustrations, with a note pointing to `loot-sim`.

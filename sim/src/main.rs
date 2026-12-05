@@ -10,7 +10,8 @@
 //! Options: --data DIR, --class, --race, --level, --ilvl (default = level),
 //! --gear common|uncommon|rare|exquisite|mythic, --mob FAMILY, --rank,
 //! --mob-level, --distance METRES, --room METRES (walls; default open ground),
-//! --difficulty, --runs, --seed, --log, --sheet,
+//! --difficulty, --runs, --seed, --log, --sheet, --aspect ID (repeatable: item
+//! aspects from loot.json the player wears),
 //! --matrix, --deltas a..b, --json.
 
 use solvane_rules::sheet::{parse_rank, parse_rarity};
@@ -49,6 +50,7 @@ fn parse() -> Result<Args, String> {
         room: None,
         seed: 1,
         log: false,
+        aspects: vec![],
     };
     let (mut ilvl, mut runs, mut matrix, mut deltas, mut json, mut sheet) =
         (None, 200, false, (-2, 5), false, false);
@@ -75,6 +77,7 @@ fn parse() -> Result<Args, String> {
             "--runs" => runs = num(val()?)? as u32,
             "--seed" => spec.seed = num(val()?)? as u64,
             "--log" => spec.log = true,
+            "--aspect" => spec.aspects.push(val()?),
             "--matrix" => matrix = true,
             "--sheet" => sheet = true,
             "--json" => json = true,
@@ -134,6 +137,7 @@ struct Summary {
     cycle: f64,
     uses: BTreeMap<String, f64>,
     refused: BTreeMap<String, f64>,
+    procs: BTreeMap<String, f64>,
 }
 
 impl Summary {
@@ -153,6 +157,9 @@ impl Summary {
         }
         for (k, v) in &r.player.refused {
             *self.refused.entry(k.clone()).or_default() += *v as f64;
+        }
+        for (k, v) in &r.player.procs {
+            *self.procs.entry(k.clone()).or_default() += *v as f64;
         }
     }
     fn win_rate(&self) -> f64 {
@@ -183,6 +190,10 @@ impl Summary {
     /// Experience per hour of fighting, resting (no campfire) and pulling. Deaths earn nothing.
     fn xp_per_hour(&self) -> f64 {
         self.xp / self.cycle.max(1.0) * 3600.0
+    }
+    /// Kills per hour at the same pace.
+    fn kills_per_hour(&self) -> f64 {
+        self.wins as f64 / self.cycle.max(1.0) * 3600.0
     }
 }
 
@@ -240,6 +251,8 @@ fn real_main() -> Result<(), String> {
             "runs": s.runs, "win_rate": s.win_rate(), "stalemates": s.stalemates,
             "duration": s.avg(s.duration), "hp_left_when_won": s.avg_won(s.hp_left),
             "dps": s.avg(s.dps), "rest_when_won": s.avg_won(s.rest), "xp_per_hour": s.xp_per_hour(),
+            "kills_per_hour": s.kills_per_hour(),
+            "copper_per_hour": s.kills_per_hour() * rules.expected_income_per_kill(spec.mob_level, spec.rank, &spec.family),
         });
         println!("{v}");
         return Ok(());
@@ -281,6 +294,21 @@ fn real_main() -> Result<(), String> {
         spec.level + 1,
         to_next as f64 / s.xp_per_hour().max(1.0)
     );
+    let income = s.kills_per_hour()
+        * rules.expected_income_per_kill(spec.mob_level, spec.rank, &spec.family);
+    println!(
+        "  {:.0} kills per hour, {:.0} copper per hour from loot (wage curve at L{}: {:.0}; loot-sim for drops)",
+        s.kills_per_hour(),
+        income,
+        spec.level,
+        rules.wage(spec.level)
+    );
+    if !s.procs.is_empty() {
+        println!("  procs per fight:");
+        for (k, v) in &s.procs {
+            println!("    {:28} {:.2}", k, s.avg(*v));
+        }
+    }
     println!("  uses per fight:");
     for (k, v) in &s.uses {
         println!("    {:28} {:.1}", k, s.avg(*v));

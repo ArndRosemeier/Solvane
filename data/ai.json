@@ -1,0 +1,111 @@
+{
+  "note": "Aggro, social pulls, leashing, fleeing, detection, respawns and the day/night swap (GAPS AI-01..07). Data wins over the bible.",
+  "aggro": {
+    "radius": {
+      "minion": 9,
+      "standard": 12,
+      "veteran": 14,
+      "boss": 18,
+      "sovereign": 22
+    },
+    "per_level": 0.04,
+    "min_mult": 0.5,
+    "max_mult": 1.5,
+    "gray_ignores": true,
+    "always_aggro_tags": [
+      "undead",
+      "construct",
+      "outsider"
+    ],
+    "note": "Radius × (1 + 0.04 × (mob level − player level)), clamped to [0.5, 1.5]. Gray-con mobs ignore the player unless they carry an always-aggro tag. Non-hostile faction mobs never aggro (factions pass)."
+  },
+  "light": {
+    "lit_mult": 1.5,
+    "dark_unlit_mult": 0.6,
+    "note": "In darkness (night under cloud, canopy, underground): a lit light source makes radius × 1.5; an unlit player is noticed at × 0.6 by mobs without darkvision. Mobs with darkvision ignore darkness."
+  },
+  "stealth": {
+    "sneak_mult": 0.5,
+    "rating_scale": 100,
+    "min_mult": 0.15,
+    "light_breaks": true,
+    "detect_rule": "radius × sneak_mult × scale / (scale + max(0, stealth − detection))",
+    "perks": {
+      "sylvan_forest_meld": 0.7,
+      "shadow_panther_night": 0.8
+    },
+    "note": "Sneaking (Rogue, Ranger, Monk, Umbral and the like) halves the radius, item and skill stealth rating shrinks it further, never below 0.15. A lit light cancels sneaking."
+  },
+  "vision": {
+    "normal": 8,
+    "low_light": 20,
+    "infravision": 40,
+    "ultravision": 40,
+    "note": "In darkness, players can see and tab-target unlit things up to this many metres. Infravision shows only warm targets beyond 8 m. In light, everything within draw distance."
+  },
+  "social": {
+    "link_radius": 9,
+    "link_by": [
+      "camp",
+      "family_and_faction"
+    ],
+    "help_call": {
+      "tags": [
+        "humanoid"
+      ],
+      "hp_pct": 0.5,
+      "radius": 15
+    },
+    "note": "Pulling one mob pulls every mob of the same camp, and same-family same-faction mobs within 9 m. Humanoids at 50% HP call for help within 15 m."
+  },
+  "leash": {
+    "outdoor": 80,
+    "dungeon": 50,
+    "no_damage_for": 6,
+    "sanctuary_leash": 6,
+    "reset": "walk home, immune, full heal",
+    "note": "A mob gives up when it is farther than this from its spawn anchor and has taken no damage for 6 s, or 6 s after the player crosses a Sanctuary Threshold (towns, waystations, dungeon entrances). It walks home immune and heals fully."
+  },
+  "flee": {
+    "families": {
+      "humanoid": 0.2,
+      "humanoid_caster": 0.2,
+      "beast": 0.15,
+      "giant": 0.1
+    },
+    "speed_mult": 0.7,
+    "distance": 40,
+    "runner_fetch": [
+      4,
+      6
+    ],
+    "runner_radius": 60,
+    "note": "Listed families flee below this health share at 70% speed, up to 40 m, then turn and fight. Undead, constructs, spectral and dragonkin never flee. A mob tagged runner (Gnoll runners) fetches 4–6 allies within 60 m. Snare and root stop a flight."
+  },
+  "respawn": {
+    "outdoor": {
+      "minion": 300,
+      "standard": 360,
+      "veteran": 600
+    },
+    "dungeon": {
+      "minion": 900,
+      "standard": 1080,
+      "veteran": 1440
+    },
+    "boss": 7200,
+    "sovereign": 21600,
+    "spread": 0.2,
+    "named": {
+      "placeholder_chance": 0.1
+    },
+    "clock": "world",
+    "note": "Seconds of world time (time the world's host plays). Named spawns sit on a placeholder's spot: each placeholder respawn has a 10% chance to be the named instead. Bosses come back after 2 h, Sovereigns after 6 h. Night-only spawns appear only between dusk and dawn."
+  },
+  "day_night": {
+    "swap": "out_of_sight",
+    "keep_in_combat": true,
+    "sight": 60,
+    "note": "Spawn points hold a day, a night, or an always population. At dusk and dawn mobs of the wrong half despawn when no player is within 60 m and not in combat, and the other half spawns. A fight in progress is never interrupted. A Solvanic day is 72 real minutes (01 §2.3)."
+  }
+}

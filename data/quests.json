@@ -1,0 +1,97 @@
+{
+  "note": "Quests, NPC talk, trainers and the relic questlines (GAPS QST-01..04). Content comes in the content pass. Data wins over the bible.",
+  "types": [
+    "kill",
+    "collect",
+    "deliver",
+    "turn_in",
+    "bounty",
+    "explore",
+    "escort"
+  ],
+  "journal": {
+    "floating_markers": false,
+    "map_pins": "discovered places and named NPCs only",
+    "note": "A journal lists active quests with the giver's words and clues. No floating quest markers (05); directions are in the text."
+  },
+  "dialogue": {
+    "mode": "hail_and_keywords",
+    "turn_in": "give window",
+    "note": "Hail an NPC; it answers with text in which [keywords] are clickable (classic EverQuest), and typing a keyword works too. Turn-ins: drag items and coin into the NPC's give window."
+  },
+  "rewards": {
+    "kill_equivalents": {
+      "small": 3,
+      "normal": 6,
+      "big": 12,
+      "relic_stage": 25
+    },
+    "coin_hours": {
+      "small": 0.05,
+      "normal": 0.1,
+      "big": 0.25,
+      "relic_stage": 0.5
+    },
+    "item": {
+      "normal": {
+        "choice": 3,
+        "rarity": "uncommon"
+      },
+      "big": {
+        "choice": 3,
+        "rarity": "rare"
+      },
+      "relic_stage": "seeded relic stage"
+    },
+    "faction": {
+      "small": 25,
+      "normal": 50,
+      "big": 100
+    },
+    "note": "Quest XP = kill_xp(quest level) × white XP × kill equivalents. Item rewards: a choice of 3 items rolled for the player's class at the quest level."
+  },
+  "quest_xp_plan": {
+    "share": "progression.json → quest_share",
+    "note": "To deliver 35% of all XP, each level needs quests worth 0.54 × kills_per_level(L) kill-equivalents: about 4–5 normal quests per level at Lv 10, 8–9 at Lv 40."
+  },
+  "bounty": {
+    "repeat": "solvanic_day",
+    "note": "Bounty boards in towns: repeatable once per Solvanic day, small rewards."
+  },
+  "trainers": {
+    "where": "class guild halls in capitals and some towns",
+    "faction": "kindly",
+    "price": "trainer_ability",
+    "note": "Class abilities are bought from a guild trainer at their unlock level (Kindly or better with the guild). Rare level 30–60 grimoires come from Spell Research and drops instead."
+  },
+  "relics": {
+    "stages": [
+      {
+        "level": 45,
+        "rarity": "exquisite",
+        "ilvl": 48,
+        "signature_power": 0.5
+      },
+      {
+        "level": 50,
+        "rarity": "exquisite",
+        "ilvl": 53,
+        "signature_power": 0.7
+      },
+      {
+        "level": 55,
+        "rarity": "exquisite",
+        "ilvl": 58,
+        "signature_power": 0.85
+      },
+      {
+        "level": 60,
+        "rarity": "mythic",
+        "ilvl": 64,
+        "signature_power": 1.0
+      }
+    ],
+    "soulbound": true,
+    "note": "The relic is handed over at the end of the first stage (Lv 45) and upgraded at 50, 55 and 60; its signature aspect grows with it. The final stage is the Mythic of 06 §3.7. Steps and zones come in the content pass."
+  }
+}

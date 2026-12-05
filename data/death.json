@@ -1,0 +1,65 @@
+{
+  "note": "Death, the Echo-Gravestone and recovery (GAPS DTH-01..07). Data wins over the bible.",
+  "echo_penalty": 0.2,
+  "echo_note": "Tether-Fractured: stats from equipped items × (1 − 0.20) until recovered. It never stacks.",
+  "xp_debt": {
+    "per_death": 0.1,
+    "cap": 1.0,
+    "absorb": 0.5,
+    "note": "Each death adds 10% of the current level's XP-to-next as Ashen XP Debt. Debt is capped at one full level's worth. While in debt, half of every XP gain pays it off instead. You never lose a level."
+  },
+  "gravestones": {
+    "max": 1,
+    "on_second_death": "merge",
+    "note": "One Echo-Gravestone per character. Dying again while fractured moves the old stone's coin into the new one at the new spot; the old stone dissolves. Gravestones never decay."
+  },
+  "recovery": {
+    "walk_back": {
+      "clears_penalty": true,
+      "returns_coin": true,
+      "debt_removed": 0.5
+    },
+    "grave_keeper": {
+      "clears_penalty": true,
+      "returns_coin": true,
+      "debt_removed": 0.0,
+      "price": "grave_keeper_tithe",
+      "where": "any temple Grave-Keeper (Valenport, Cinderwick, capitals)"
+    },
+    "inn_rest": {
+      "clears_penalty": true,
+      "returns_coin": true,
+      "debt_removed": 0.0,
+      "price": "inn_room"
+    },
+    "resurrection": {
+      "clears_penalty": true,
+      "returns_coin": true,
+      "debt_removed": "ability",
+      "note": "Debt removed comes from the spell (Paladin Oath of Revival 85%, Cleric Reviviscence 96%). The player comes back at the gravestone."
+    }
+  },
+  "release": {
+    "wait_limit": 300,
+    "solo_prompt": true,
+    "note": "On death you may wait at your body up to 300 s (for a rez or a drag) or release at once. Solo players get the release prompt immediately. After release a resurrection on your gravestone still works and brings you back to it."
+  },
+  "drag": {
+    "range": 20,
+    "speed_mult": 0.5,
+    "who": "unreleased bodies only",
+    "note": "Rogue corpse-drag moves a party member's body that has not released yet; gravestones cannot be dragged."
+  },
+  "summon_remains": {
+    "reagent": "coffin_shard",
+    "range": "same dungeon, or 1 km in the open",
+    "note": "Necromancer moves a party member's gravestone (or its own) to its feet. Coffin-Shard is the canonical name (02's coffin-stones corrected)."
+  },
+  "durability": "items.json → durability",
+  "co_op": {
+    "party_wipe": "everyone releases to their own bind point in the host's world",
+    "guest_bind": "a guest's first bind point in a host's world is the host's bind point until the guest binds there",
+    "guest_leaves_with_gravestone": "grave_keeper",
+    "note": "Death rules are per character. A guest who leaves with a gravestone still in the host's world gets an automatic Grave-Keeper recovery (penalty and coin back, debt kept, no tithe)."
+  }
+}

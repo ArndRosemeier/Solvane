@@ -1,0 +1,548 @@
+//! `items.json` (the item model) and `loot.json` (drops, affixes, aspects,
+//! regional bias, seeded items) as strict types. The roller is `loot.rs`.
+
+use crate::data::{ArmorWeight, Curve, DamageType, Rank, Rarity, StatusDef};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+// ---------------------------------------------------------------------------
+// items.json
+// ---------------------------------------------------------------------------
+
+#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[serde(rename_all = "snake_case")]
+pub enum Slot {
+    MainHand,
+    OffHand,
+    TwoHand,
+    Ranged,
+    Head,
+    Shoulders,
+    Chest,
+    Wrists,
+    Hands,
+    Waist,
+    Legs,
+    Feet,
+    Neck,
+    Ring,
+    Trinket,
+    Cloak,
+    LightSource,
+    ClassFocus,
+    MountTack,
+}
+
+pub const ALL_SLOTS: [Slot; 19] = [
+    Slot::MainHand,
+    Slot::OffHand,
+    Slot::TwoHand,
+    Slot::Ranged,
+    Slot::Head,
+    Slot::Shoulders,
+    Slot::Chest,
+    Slot::Wrists,
+    Slot::Hands,
+    Slot::Waist,
+    Slot::Legs,
+    Slot::Feet,
+    Slot::Neck,
+    Slot::Ring,
+    Slot::Trinket,
+    Slot::Cloak,
+    Slot::LightSource,
+    Slot::ClassFocus,
+    Slot::MountTack,
+];
+
+#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[serde(rename_all = "snake_case")]
+pub enum SlotGroup {
+    Weapon,
+    Armor,
+    Jewelry,
+    Cloak,
+    Light,
+    Focus,
+    Tack,
+}
+
+/// Everything an item can carry. Costs and caps are in `items.json` → `stats`.
+#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[serde(rename_all = "snake_case")]
+pub enum ItemStat {
+    Str,
+    Agi,
+    Sta,
+    Int,
+    Wis,
+    Wil,
+    MaxHp,
+    MaxMana,
+    Armor,
+    AttackPower,
+    SpellPower,
+    HealingPower,
+    MeleeHastePct,
+    SpellHastePct,
+    CritPct,
+    SpellCritPct,
+    DodgePct,
+    ParryPct,
+    BlockPct,
+    BlockValue,
+    HpRegen,
+    ManaRegen,
+    EnduranceRegen,
+    ResFire,
+    ResCold,
+    ResPoison,
+    ResDisease,
+    ResArcane,
+    ResShadow,
+    ArmorPenPct,
+    LifestealPct,
+    ThreatPct,
+    PetPowerPct,
+    DotPowerPct,
+    UndeadBanePct,
+    PotionPct,
+    PoisePct,
+    LightRadiusM,
+    MoveSpeedPct,
+    StealthRating,
+    DetectionRating,
+}
+
+impl ItemStat {
+    pub fn is_attribute(self) -> bool {
+        matches!(
+            self,
+            ItemStat::Str
+                | ItemStat::Agi
+                | ItemStat::Sta
+                | ItemStat::Int
+                | ItemStat::Wis
+                | ItemStat::Wil
+        )
+    }
+    pub fn is_resist(self) -> bool {
+        matches!(
+            self,
+            ItemStat::ResFire
+                | ItemStat::ResCold
+                | ItemStat::ResPoison
+                | ItemStat::ResDisease
+                | ItemStat::ResArcane
+                | ItemStat::ResShadow
+        )
+    }
+}
+
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct StatShare {
+    pub stat: ItemStat,
+    pub share: f32,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct StatDef {
+    /// Budget points one unit of the stat costs.
+    pub cost: f32,
+    /// Most one item may carry (0 = no cap).
+    pub cap: f32,
+    /// Decimals the rolled value keeps.
+    pub decimals: u32,
+    pub name: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RarityDef {
+    /// Power budget multiplier (06 §3.3).
+    pub budget: f32,
+    /// Weapon DPS multiplier.
+    pub weapon: f32,
+    /// Added to the mob level to get the item level (LOT-02).
+    pub ilvl_offset: i32,
+    /// Share of this rarity's budget that rolled items put into primary
+    /// attributes; the simulator's gear model uses it. A pin keeps it equal to
+    /// what the roller makes.
+    pub attribute_share: f32,
+    /// Share of the budget that goes to the base's own (implicit) stats.
+    pub implicit_share: f32,
+    /// Possible [prefixes, suffixes] counts; one is picked at random.
+    pub affixes: Vec<[u32; 2]>,
+    /// Chance of one unnamed minor affix (Commons).
+    pub minor_chance: f32,
+    pub minor_share: f32,
+    pub aspect_chance: f32,
+    /// Has an open Loom-Socket.
+    pub socket: bool,
+    /// Ch. 05 §4.7.3 emissive ceiling.
+    pub emissive_cap: f32,
+    /// Vendor value multiplier.
+    pub value: f32,
+    /// Loom-Tempering charges (reforges) the item starts with.
+    pub tempering: u32,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SlotDef {
+    /// Share of an item's power budget this slot gets.
+    pub budget: f32,
+    /// Share of a full armour set's armour value.
+    #[serde(default)]
+    pub armor: f32,
+    pub group: SlotGroup,
+    /// Slots this one occupies on the paperdoll (two-hand fills main and off hand).
+    #[serde(default)]
+    pub fills: Vec<Slot>,
+    /// Paperdoll slots of this kind (two rings).
+    #[serde(default = "one_u32")]
+    pub count: u32,
+}
+
+fn one_u32() -> u32 {
+    1
+}
+fn one() -> f32 {
+    1.0
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RequiredLevel {
+    /// Required level = item level + offset, at most `max`.
+    pub offset: i32,
+    pub max: u32,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Quality {
+    /// Craft-quality multiplier range of dropped items.
+    pub drop: [f32; 2],
+    /// Range of artisan-crafted (Masterwork) bases.
+    pub crafted: [f32; 2],
+    pub crafted_extra_tempering: u32,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(deny_unknown_fields, default)]
+pub struct TierBonus {
+    pub armor_pct: f32,
+    pub weapon_pct: f32,
+    /// Multiplies rolled resist values.
+    pub resist_pct: f32,
+    /// Multiplies rolled critical chance values.
+    pub crit_pct: f32,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct TierDef {
+    pub tier: u32,
+    pub ilvl: [u32; 2],
+    pub metal: String,
+    pub hide: String,
+    pub cloth: String,
+    pub wood: String,
+    pub bonus: TierBonus,
+    /// Every item of this tier carries the Magic/Silver tag.
+    pub magic: bool,
+}
+
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum MaterialKind {
+    Metal,
+    Hide,
+    Cloth,
+    Wood,
+    None,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct WeaponBase {
+    pub delay: f32,
+    pub damage_type: DamageType,
+    /// Key into `hand`.
+    pub hand: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ShieldBase {
+    pub block: f32,
+    /// Share of a full plate set's armour.
+    pub armor: f32,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct LightBase {
+    pub radius: f32,
+    pub fuel: String,
+    pub minutes: f32,
+    pub warmth: bool,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct BaseDef {
+    pub id: String,
+    pub name: String,
+    pub slot: Slot,
+    /// Weapon skill or item family (`sword`, `shield`, `plate`, `instrument`...).
+    pub kind: String,
+    #[serde(default)]
+    pub weapon: Option<WeaponBase>,
+    #[serde(default)]
+    pub shield: Option<ShieldBase>,
+    #[serde(default)]
+    pub light: Option<LightBase>,
+    #[serde(default)]
+    pub armor_weight: Option<ArmorWeight>,
+    /// Classes that may use it; empty = everyone allowed by weight and weapon skills.
+    #[serde(default)]
+    pub classes: Vec<String>,
+    /// Stone.
+    pub weight: f32,
+    /// Options for the base's own stats; one is picked per item.
+    pub implicit: Vec<Vec<StatShare>>,
+    pub material: MaterialKind,
+    /// Random drops can be this base (tack comes from vendors and crafting).
+    #[serde(default = "yes")]
+    pub drops: bool,
+    #[serde(default)]
+    pub note: String,
+}
+
+fn yes() -> bool {
+    true
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ClassUse {
+    pub weapons: Vec<String>,
+    pub dual_wield: bool,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct TackDef {
+    pub speed_pct: BTreeMap<Rarity, f32>,
+    pub bag_slots: BTreeMap<Rarity, u32>,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Durability {
+    pub max: f32,
+    pub loss_per_death: f32,
+    pub broken_at: f32,
+    pub repair_value_share: f32,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ItemsFile {
+    pub note: String,
+    /// ItemPowerBudget = (a + b·iLvl + c·iLvl²) · rarity budget · slot budget · quality.
+    pub budget: Curve,
+    pub ilvl_max: u32,
+    pub required_level: RequiredLevel,
+    pub rarities: BTreeMap<Rarity, RarityDef>,
+    /// Random item-level spread added to mob level + rarity offset.
+    pub ilvl_roll: [i32; 2],
+    pub quality: Quality,
+    /// Weapon DPS at iLvl = (a + b·iLvl) · rarity weapon · hand.
+    pub weapon_dps: Curve,
+    pub hand: BTreeMap<String, f32>,
+    /// A one-hand weapon in the off hand adds this share of its DPS.
+    pub off_hand_weapon: f32,
+    /// Min/max hit = average hit × (1 ∓ spread).
+    pub hit_spread: f32,
+    pub slots: BTreeMap<Slot, SlotDef>,
+    pub stats: BTreeMap<ItemStat, StatDef>,
+    pub tiers: Vec<TierDef>,
+    pub wood_kinds: Vec<String>,
+    /// Stone a full armour set of each weight weighs.
+    pub set_weight: BTreeMap<ArmorWeight, f32>,
+    pub tack: TackDef,
+    pub durability: Durability,
+    pub class_use: BTreeMap<String, ClassUse>,
+    pub bases: Vec<BaseDef>,
+}
+
+// ---------------------------------------------------------------------------
+// loot.json
+// ---------------------------------------------------------------------------
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RankLoot {
+    /// Chance a kill drops items at all.
+    pub item_chance: f32,
+    /// How many items when it does: [min, max].
+    pub items: [u32; 2],
+    pub coin_chance: f32,
+    /// Multiplies the coin curve.
+    pub coin: f32,
+    pub rarity: BTreeMap<Rarity, f32>,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct DungeonLoot {
+    pub upgrade_chance: f32,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct FamilyLoot {
+    /// Carries coin (animals and constructs do not).
+    pub coin: bool,
+    /// Chance of a trophy (pelt, fang, gear-scrap): vendor value and crafting material.
+    pub trophy_chance: f32,
+    #[serde(default = "one")]
+    pub item_mult: f32,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SeededRules {
+    pub boss_first_kill: f32,
+    pub boss_repeat: f32,
+    pub sovereign: f32,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum AffixKind {
+    Prefix,
+    Suffix,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct AffixFamily {
+    pub id: String,
+    pub kind: AffixKind,
+    pub name: String,
+    pub slots: Vec<SlotGroup>,
+    pub tags: Vec<String>,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct AffixDef {
+    pub id: String,
+    pub family: String,
+    pub name: String,
+    pub min_ilvl: u32,
+    pub weight: f32,
+    pub stats: Vec<StatShare>,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    /// Overrides the family's slot groups.
+    #[serde(default)]
+    pub slots: Option<Vec<SlotGroup>>,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct AspectDef {
+    pub id: String,
+    pub name: String,
+    pub tradition: String,
+    pub tags: Vec<String>,
+    /// A toggle the wearer starts every fight with; its procs are the aspect.
+    pub status: StatusDef,
+    #[serde(default)]
+    pub slots: Option<Vec<SlotGroup>>,
+    /// Lore aspect of a seeded item; never rolled at random.
+    #[serde(default)]
+    pub signature: bool,
+    #[serde(default)]
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RegionMaterial {
+    pub kind: MaterialKind,
+    pub name: String,
+    pub tier: u32,
+    pub weight: f32,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RegionDef {
+    pub id: String,
+    /// `region` (where) or `lineage` (who dropped it); both can apply at once.
+    pub kind: String,
+    pub materials: Vec<RegionMaterial>,
+    /// Weight multipliers keyed by affix family id or affix id.
+    pub affix_mult: BTreeMap<String, f32>,
+    /// Weight multipliers keyed by aspect tag.
+    pub aspect_mult: BTreeMap<String, f32>,
+    /// Salvage essence of the region.
+    pub essence: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SeededDef {
+    pub id: String,
+    pub name: String,
+    /// Boss or quest that gives it.
+    pub source: String,
+    pub base: String,
+    pub rarity: Rarity,
+    pub ilvl: u32,
+    pub material: String,
+    /// Fixed lines; together they take the budget the rarity's affix slots
+    /// would, minus what the procedural affixes take.
+    pub locked: Vec<StatShare>,
+    pub signature: String,
+    pub prefixes: u32,
+    pub suffixes: u32,
+    /// Procedural affixes come from families with one of these tags.
+    pub pool_tags: Vec<String>,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct LootFile {
+    pub note: String,
+    pub ranks: BTreeMap<Rank, RankLoot>,
+    /// Copper a Standard mob of level L carries (× rank coin × spread).
+    pub coin: Curve,
+    pub coin_spread: [f32; 2],
+    pub dungeon: DungeonLoot,
+    pub mob_families: BTreeMap<String, FamilyLoot>,
+    /// A trophy's vendor value as a share of the mob's coin curve.
+    pub trophy_value: f32,
+    pub seeded: SeededRules,
+    /// How co-op loot is shared. Only `personal` exists.
+    pub co_op: String,
+    /// Share of item drops picked from bases the looter's class can use.
+    pub usable_bias: f32,
+    pub usable_note: String,
+    pub affix_families: Vec<AffixFamily>,
+    pub affixes: Vec<AffixDef>,
+    pub aspects: Vec<AspectDef>,
+    pub regions: Vec<RegionDef>,
+    pub seeded_items: Vec<SeededDef>,
+}

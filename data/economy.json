@@ -1,0 +1,238 @@
+{
+  "note": "Coin, prices, vendors, inventory, bank and consumables (GAPS ECO-01..05, CRF-06, CRF-07, LOT-13). Prices are in hours of wage at a level, so they follow the loot numbers. Data wins over the bible.",
+  "currency": {
+    "units": [
+      {
+        "id": "copper",
+        "name": "Copper",
+        "value": 1
+      },
+      {
+        "id": "silver",
+        "name": "Silver",
+        "value": 100
+      },
+      {
+        "id": "gold",
+        "name": "Gold",
+        "value": 10000
+      }
+    ],
+    "weightless": true,
+    "note": "Names are placeholders until the naming pass (Silver Concord coinage). Coin weighs nothing. Loose coin is carried in the purse; banked coin is safe from death."
+  },
+  "item_value_per_point": 3.0,
+  "sell_ratio": 0.25,
+  "kills_per_hour": 50,
+  "wage": {
+    "a": 247.5,
+    "b": 56.17,
+    "c": 2.617
+  },
+  "wage_note": "Expected copper per hour at level L from even-con Standard humanoid kills (coin, trophies and selling the drops) at kills_per_hour. A pin keeps it within 15% of what loot.json actually pays.",
+  "price_mods": {
+    "faction": {
+      "ally": -0.15,
+      "warmly": -0.1,
+      "kindly": -0.05,
+      "amiably": 0.0,
+      "indifferently": 0.0,
+      "apprehensively": 0.15,
+      "dubiously": null,
+      "threateningly": null,
+      "scowling": null
+    },
+    "race": {
+      "human": -0.05
+    },
+    "min": -0.2,
+    "max": 0.15,
+    "note": "Faction and race modifiers add up, then clamp to [min, max]. A vendor sells at value × (1 + m) and buys at value × sell_ratio × (1 − m). null = the vendor refuses to trade."
+  },
+  "prices": {
+    "trainer_ability": {
+      "hours": 0.4,
+      "level": "ability",
+      "note": "Each class ability at its unlock level, from a guild trainer (Kindly or better)."
+    },
+    "repair_full": {
+      "value_share": 0.2,
+      "note": "Repairing an item from broken to full costs 20% of its value; partial repairs pro rata."
+    },
+    "grave_keeper_tithe": {
+      "hours": 0.25,
+      "level": "player"
+    },
+    "inn_room": {
+      "hours": 0.02,
+      "level": "player",
+      "note": "A night at an inn: the long rest that also recalls the Echo-Gravestone tether (death.json)."
+    },
+    "spire_stone": {
+      "hours": 0.3,
+      "level": "player",
+      "faction": "kindly",
+      "note": "Single-use teleport to an attuned Way-Spire."
+    },
+    "way_spire_keeper": {
+      "hours": 0.5,
+      "level": "player",
+      "faction": "kindly",
+      "note": "NPC teleport for the whole party."
+    },
+    "harbor_skiff": {
+      "hours": 0.05,
+      "level": "player",
+      "note": "Catch a galleon that left less than 60 s ago."
+    },
+    "galleon_passage": {
+      "hours": 0.0,
+      "level": "player",
+      "note": "Free: the voyage is the price."
+    },
+    "reforge_fee": {
+      "hours": 0.3,
+      "level": "item",
+      "note": "Coin part of a Loom-Reforge; Star-Ash Shards and a regional essence on top (crafting pass)."
+    },
+    "bag": {
+      "hours": 1.0,
+      "level": "player",
+      "note": "Vendor bag of the base size; larger bags are crafted."
+    },
+    "horse": {
+      "hours": 5.0,
+      "level": 15,
+      "note": "Plain riding horse with common tack. Mounts from level 15."
+    },
+    "kindling": {
+      "hours": 0.002,
+      "level": "player"
+    },
+    "lamp_oil": {
+      "hours": 0.004,
+      "level": "player"
+    },
+    "hand_torch": {
+      "hours": 0.002,
+      "level": "player"
+    },
+    "potion": {
+      "hours": 0.03,
+      "level": "item"
+    },
+    "resist_phial": {
+      "hours": 0.08,
+      "level": "item"
+    },
+    "coffin_shard": {
+      "hours": 0.05,
+      "level": "player"
+    },
+    "star_ash_mote": {
+      "hours": 0.1,
+      "level": "player"
+    }
+  },
+  "vendors": {
+    "restock": "solvanic_day",
+    "procedural_stock": 6,
+    "procedural_rarity": {
+      "uncommon": 0.7,
+      "rare": 0.3
+    },
+    "procedural_price_mult": 4.0,
+    "ilvl": "region_band",
+    "note": "Loom-Forged vendors (Valenport, Cinderwick, capitals) carry 6 procedural items rolled with the region's bias at the region's level band, rerolled every Solvanic day (72 real minutes). Common goods never run out. No seasons in v1."
+  },
+  "inventory": {
+    "backpack_slots": 16,
+    "bag_slots": 4,
+    "bag_sizes": {
+      "vendor": 8,
+      "uncommon": 10,
+      "rare": 12,
+      "exquisite": 14,
+      "mythic": 16
+    },
+    "stack": {
+      "default": 1,
+      "consumable": 20,
+      "material": 100,
+      "ammo": 200,
+      "trophy": 20
+    },
+    "carry": {
+      "base": 60,
+      "per_str": 0.5,
+      "note": "Stone. Worn and carried items count; coin does not."
+    },
+    "encumbered": {
+      "over": 1.0,
+      "move_speed_pct": -0.25
+    },
+    "overloaded": {
+      "over": 1.5,
+      "move_speed_pct": -0.6,
+      "no_jump": true
+    }
+  },
+  "bank": {
+    "where": "every capital and major town; inner-sanctum vaults at Warmly",
+    "slots": 32,
+    "inner_sanctum_slots": 16,
+    "shared_chest_slots": 16,
+    "note": "Bank space is per character. The Heirloom Chest (16 slots) is shared by all characters of one player on one machine. Inner-sanctum vaults (+16) open at Warmly with the city's faction."
+  },
+  "consumables": {
+    "potion_cooldown": 90,
+    "potions": {
+      "healing": {
+        "heal_max_hp_pct": 0.35
+      },
+      "mana": {
+        "mana_max_pct": 0.3
+      },
+      "endurance": {
+        "endurance_max_pct": 0.4
+      }
+    },
+    "resist_phial": {
+      "resist": 45,
+      "minutes": 10,
+      "note": "One resist channel; does not share the potion cooldown."
+    },
+    "food": {
+      "well_fed_minutes": 45,
+      "needs_campfire": true,
+      "note": "Cooked meals are eaten at a campfire and give a 45-minute Well-Fed buff (one at a time). Magician conjured bread and water is a minor Well-Fed buff that needs no fire. There is no hunger or thirst."
+    },
+    "light_fuel": {
+      "lamp_oil_minutes": 60,
+      "torch_minutes": 30,
+      "note": "A lit lantern burns one flask per 60 real minutes; a torch burns out after 30. Lightstones and censers need nothing."
+    },
+    "ammo": {
+      "basic": "unlimited from an equipped quiver or thrown-weapon item",
+      "special": "consumed per shot (silver-tipped, blunt-head, barbed snare)"
+    },
+    "reagents": {
+      "coffin_shard": "Summon Remains",
+      "star_ash_mote": "spell research and scribing",
+      "kindling": "pitching a campfire"
+    }
+  },
+  "campfire": {
+    "duration": 120,
+    "radius": 6,
+    "recovery_target": [
+      30,
+      60
+    ],
+    "cost": "kindling",
+    "no_hostile_within": 15,
+    "indoors": true,
+    "per_party": 1,
+    "note": "Pitched out of combat with one Kindling bundle; lasts 120 s; resting regeneration × campfire_mult (combat.json) for everyone within 6 m. Works in dungeons. No cooldown, but no hostile may be awake within 15 m. 04's 30–60 s recovery is canonical (06's 30–45 s is corrected)."
+  }
+}

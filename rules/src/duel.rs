@@ -21,6 +21,8 @@ pub struct DuelSpec {
     pub room: Option<f32>,
     pub seed: u64,
     pub log: bool,
+    /// Item aspects (`loot.json` → `aspects` ids) the player wears.
+    pub aspects: Vec<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -54,7 +56,16 @@ const PREP_LIMIT: f32 = 30.0;
 const PREP_IDLE: f32 = 2.0;
 
 pub fn duel(rules: &Rules, spec: &DuelSpec) -> Result<DuelResult, LoadError> {
-    let player_sheet = rules.player_sheet(&spec.class, &spec.race, spec.level, spec.gear)?;
+    let mut player_sheet = rules.player_sheet(&spec.class, &spec.race, spec.level, spec.gear)?;
+    for id in &spec.aspects {
+        let a = rules
+            .loot
+            .aspects
+            .iter()
+            .find(|a| &a.id == id)
+            .ok_or_else(|| LoadError(format!("unknown aspect `{id}`")))?;
+        player_sheet.passives.push(a.status.clone());
+    }
     let mob_sheet = rules.mob_sheet(&spec.family, spec.rank, spec.mob_level, &spec.difficulty)?;
     let dt = rules.combat.tick;
     let mut f = Fight::new(rules, spec.seed, dt);

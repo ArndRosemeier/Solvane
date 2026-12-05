@@ -30,6 +30,7 @@ fn spec(class: &str, level: u32, rank: Rank, mob_level: u32, seed: u64) -> DuelS
         room: None,
         seed,
         log: false,
+        aspects: vec![],
     }
 }
 
@@ -223,4 +224,231 @@ fn pin_red_con_is_dangerous() {
         "only {:.0}% of red-con fights in a room kill the player",
         rate * 100.0
     );
+}
+
+// ---------------------------------------------------------------------------
+// Pass 2: loot, economy, death, AI, co-op (GAPS LOT, ECO, DTH, AI, COP)
+// ---------------------------------------------------------------------------
+
+use solvane_rules::items::{ItemStat, Slot};
+use solvane_rules::{DropContext, ItemSpec};
+
+fn boss_ctx() -> DropContext {
+    let mut c = DropContext::new(30, Rank::Boss, "humanoid");
+    c.region = Some("ironspine".into());
+    c.dungeon = true;
+    c.looter_class = Some("warrior".into());
+    c
+}
+
+/// Watched red: replacing `Rng::new(seed)` in `Rules::roll_drop` with a
+/// seed taken from the clock made the second drop differ.
+#[test]
+fn pin_same_seed_same_drop() {
+    let r = rules();
+    let c = boss_ctx();
+    let a = r.roll_drop(&c, 42).unwrap();
+    let b = r.roll_drop(&c, 42).unwrap();
+    assert_eq!(a, b, "same seed and context must give the same drop");
+    let other = r.roll_drop(&c, 43).unwrap();
+    assert_ne!(a, other, "a different seed should give a different drop");
+}
+
+/// 06 §3.3: "an Exquisite iLvl 35 chestplate can never accidentally roll
+/// weaker than an Uncommon iLvl 38 drop". Holds from iLvl 35 up, against
+/// dropped and crafted Uncommons (below 35, levels outgrow rarity on purpose).
+/// Watched red: crafted quality [1.04, 1.12] breaks it at iLvl 35.
+#[test]
+fn pin_rarity_outweighs_three_item_levels_from_35() {
+    let r = rules();
+    let q = &r.items.quality;
+    for n in 35..=(r.items.ilvl_max - 3) {
+        let worst = r.item_budget(n, Rarity::Exquisite, 1.0) * q.drop[0];
+        let best = r.item_budget(n + 3, Rarity::Uncommon, 1.0) * q.drop[1].max(q.crafted[1]);
+        assert!(
+            worst > best,
+            "iLvl {n}: worst Exquisite {worst:.1} <= best Uncommon at {} {best:.1}",
+            n + 3
+        );
+    }
+}
+
+/// The simulator's gear model (sheet.rs: the rarity's `attribute_share` of a
+/// full kit's budget becomes attributes) must match what the roller really
+/// makes, or combat balance and loot drift apart. Watched red: uncommon
+/// `attribute_share` 0.61 (the pass-1 assumption).
+#[test]
+fn pin_gear_model_matches_rolled_items() {
+    let r = rules();
+    for rarity in [
+        Rarity::Common,
+        Rarity::Uncommon,
+        Rarity::Rare,
+        Rarity::Exquisite,
+        Rarity::Mythic,
+    ] {
+        let (mut attr, mut total) = (0.0f64, 0.0f64);
+        for (slot, sd) in &r.items.slots {
+            if *slot == Slot::TwoHand || sd.budget == 0.0 {
+                continue;
+            }
+            let bases: Vec<_> = r
+                .items
+                .bases
+                .iter()
+                .filter(|b| b.slot == *slot && b.drops)
+                .collect();
+            let n = 300;
+            let mut slot_attr = 0.0;
+            for i in 0..n {
+                let b = bases[i % bases.len()];
+                let spec = ItemSpec {
+                    base: b.id.clone(),
+                    rarity,
+                    ilvl: 40,
+                    region: None,
+                    lineage: None,
+                    quality: Some(1.0),
+                    crafted: false,
+                };
+                let it = r.build_item(&spec, 7 + i as u64).unwrap();
+                for l in &it.lines {
+                    for (s, v) in &l.stats {
+                        if s.is_attribute() {
+                            slot_attr += *v as f64 * r.items.stats[&ItemStat::Str].cost as f64;
+                        }
+                    }
+                }
+            }
+            let w = sd.count as f64;
+            attr += slot_attr / n as f64 * w;
+            total += r.item_budget(40, rarity, sd.budget) as f64 * w;
+        }
+        let share = attr / total;
+        let model = r.items.rarities[&rarity].attribute_share as f64;
+        eprintln!("SHARE {rarity:?} {share:.3}");
+        assert!(
+            (share - model).abs() < 0.03,
+            "{rarity:?}: rolled items put {share:.3} of their budget into attributes; the gear model assumes {model:.3}"
+        );
+    }
+}
+
+/// Prices are in hours of wage; the wage curve must be what loot really pays.
+/// Watched red: loot.json coin curve `b` 0.8 → 1.6.
+#[test]
+fn pin_wage_matches_what_loot_pays() {
+    let r = rules();
+    for l in 1..=r.progression.level_cap {
+        let paid = r.expected_income_per_kill(l, Rank::Standard, "humanoid")
+            * r.economy.kills_per_hour as f64;
+        let w = r.wage(l);
+        assert!(
+            (w / paid - 1.0).abs() < 0.05,
+            "L{l}: wage curve {w:.0} c/h, loot pays {paid:.0} c/h"
+        );
+    }
+}
+
+/// Every item aspect is a working proc in the simulator. Watched red: the
+/// `on_cast` trigger removed from `Fight::finish`.
+#[test]
+fn pin_every_aspect_fires_in_a_fight() {
+    let r = rules();
+    for a in &r.loot.aspects {
+        if a.status.procs.is_empty() {
+            continue; // pulses (Silver-Beak Filter) have no proc to count
+        }
+        let mut fired = false;
+        'tries: for class in ["warrior", "wizard", "shaman", "ranger"] {
+            for family in ["humanoid", "skeleton"] {
+                for seed in 0..6 {
+                    let mut s = spec(class, 30, Rank::Standard, 32, seed);
+                    s.family = family.into();
+                    s.aspects = vec![a.id.clone()];
+                    let d = duel(&r, &s).unwrap();
+                    if d.player.procs.get(&a.status.id).copied().unwrap_or(0) > 0 {
+                        fired = true;
+                        break 'tries;
+                    }
+                }
+            }
+        }
+        assert!(fired, "aspect `{}` never fired", a.id);
+    }
+}
+
+/// Seeded archetypes keep their identity on every roll. Watched red:
+/// dropping `Some(s) => Some(s.signature.clone())` from the aspect choice.
+#[test]
+fn pin_seeded_items_keep_their_identity() {
+    let r = rules();
+    for sd in &r.loot.seeded_items {
+        for seed in 0..20 {
+            let it = r.roll_seeded(&sd.id, seed).unwrap();
+            assert!(it.name.starts_with(&sd.name), "{}: name {}", sd.id, it.name);
+            assert_eq!(it.base, sd.base);
+            assert_eq!(it.rarity, sd.rarity);
+            assert_eq!(it.ilvl, sd.ilvl);
+            assert_eq!(it.aspect.as_deref(), Some(sd.signature.as_str()));
+            assert_eq!(it.socket, sd.rarity == Rarity::Mythic);
+        }
+    }
+}
+
+/// Death, co-op XP and aggro formulas keep their promises. Watched red:
+/// `debt_after_death` without the cap.
+#[test]
+fn pin_world_rules_keep_their_promises() {
+    let r = rules();
+    // Debt is capped at one level's worth; absorbing never takes more than the gain.
+    let mut debt = 0.0;
+    for _ in 0..50 {
+        debt = r.debt_after_death(20, debt);
+    }
+    let next = r.progression.xp_to_next(20, r.delta_row(0).xp);
+    assert!(
+        debt <= r.death.xp_debt.cap * next + 1e-3,
+        "debt {debt} over the cap"
+    );
+    let (gain, left) = r.absorb_debt(100.0, debt);
+    assert!(gain >= 0.0 && left >= 0.0 && gain + (debt - left) <= 100.0 + 1e-3);
+    // A party of n shares group_total.
+    for n in 1..=r.session.party.max_players {
+        let total = r.group_xp_share(n).unwrap() * n as f32;
+        assert!((total - r.session.xp.group_total[&n]).abs() < 1e-4);
+    }
+    // Gray mobs ignore you unless always-aggro; sneaking shrinks the radius; a light at night grows it.
+    use solvane_rules::world_rules::AggroInput;
+    let base = AggroInput {
+        rank: Some(Rank::Standard),
+        mob_level: 20,
+        player_level: 20,
+        ..Default::default()
+    };
+    let even = r.aggro_radius(&base);
+    assert!(even > 0.0);
+    let gray = AggroInput {
+        mob_level: 8,
+        ..base.clone()
+    };
+    assert_eq!(r.aggro_radius(&gray), 0.0);
+    let gray_undead = AggroInput {
+        mob_level: 8,
+        mob_tags: vec!["undead".into()],
+        ..base.clone()
+    };
+    assert!(r.aggro_radius(&gray_undead) > 0.0);
+    let sneak = AggroInput {
+        sneaking: true,
+        stealth: 50.0,
+        ..base.clone()
+    };
+    assert!(r.aggro_radius(&sneak) < even * 0.5);
+    let lit_night = AggroInput {
+        dark: true,
+        player_lit: true,
+        ..base.clone()
+    };
+    assert!(r.aggro_radius(&lit_night) > even);
 }

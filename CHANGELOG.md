@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.009 (2026-12-05)
+
+- **Loot, economy, death, AI, quests, co-op and saves as data (systems pass 2).** `items.json` (19 slots, 91 base archetypes, rarities, stat costs, material tiers) and `loot.json` (drops per rank, coin, 52 affixes, 15 aspects, 9 regional and lineage biases, seeded boss items) feed a deterministic loot roller in the `rules` crate: same seed, same item. Aspects are combat procs in the same effects structure as abilities, so `combat-sim --aspect` tests them. `loot-sim` rolls drops, shows items and checks the wage. `economy.json` prices everything in hours of wage (the wage is what loot pays, pinned), and `death.json`, `ai.json`, `quests.json` and `session.json` settle death and recovery, aggro and respawns, quests and trainers, co-op ownership, XP split, pause and saves. `systems/LOOT.md` and `systems/WORLD.md` explain them; seven new pins, each watched failing.
+- **Combat changes from it:** the simulator's gear model now uses the loot roller's real numbers (weapons count, more attributes): even fights about 3% shorter, Rogue at Lv 30 wins 97% instead of 85%. `on_block` procs never fired and now do; procs can carry a condition and fire on casts and interrupts. Resting health regeneration 1% → 0.75% a second so a campfire refill takes 30–60 s.
+- **Bible fixes:** a `Ranged` slot (19 slots really are 19), Exquisite names follow the Rare grammar, the sample helm is Rare with a legal glow cap, seeded Mythics' affix count explained, campfires 30–60 s, Summon Remains range and Coffin-Shards, waiting for a resurrection before release, daily vendor restock. `systems/GAPS.md` marks 52 more entries filled.
+
 ## 0.008 (2026-12-05)
 
 - **Solvane's own stone.** `calibration/assets/textures/` holds two stone texture sets (castle rubble wall, flagstone paving) made from photographs generated through OpenRouter (`meta/muse-image`) and turned into albedo, normal-with-height and occlusion-roughness maps by the new `tools/texture_maps.py`. The README there records each prompt, the model, the seed and the settings, so a set can be made again.

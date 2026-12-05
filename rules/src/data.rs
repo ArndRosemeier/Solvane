@@ -5,7 +5,7 @@
 //! Parsing is strict (`deny_unknown_fields`): a typo in a data file is a load
 //! error, never a silently ignored field.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 // ---------------------------------------------------------------------------
@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 // ---------------------------------------------------------------------------
 
 /// The six primary attributes (Chapter 06 §1.3).
-#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[serde(rename_all = "snake_case")]
 pub enum Attr {
     Str,
@@ -34,7 +34,7 @@ pub const ATTRS: [Attr; 6] = [
 ];
 
 /// The six resist channels (Chapter 06 §1.3).
-#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[serde(rename_all = "snake_case")]
 pub enum ResistChannel {
     Fire,
@@ -47,7 +47,7 @@ pub enum ResistChannel {
 
 /// Every damage type an ability or attack can deal. Which defence applies to
 /// each one is data (`combat.json` → `damage_types`).
-#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[serde(rename_all = "snake_case")]
 pub enum DamageType {
     Slash,
@@ -94,7 +94,7 @@ pub enum Resource {
     Hp,
 }
 
-#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[serde(rename_all = "snake_case")]
 pub enum ArmorWeight {
     Cloth,
@@ -103,7 +103,7 @@ pub enum ArmorWeight {
     Plate,
 }
 
-#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[serde(rename_all = "snake_case")]
 pub enum Rarity {
     Common,
@@ -113,7 +113,7 @@ pub enum Rarity {
     Mythic,
 }
 
-#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[serde(rename_all = "snake_case")]
 pub enum Rank {
     Minion,
@@ -421,6 +421,10 @@ pub enum Trigger {
     OnBlock,
     /// The holder drops below `proc_hp_pct` health.
     OnLowHp,
+    /// The holder finishes casting a spell.
+    OnCast,
+    /// The holder interrupts its target's cast.
+    OnInterrupt,
 }
 
 /// An effect a status fires on an event: weapon coatings, damage shields,
@@ -436,6 +440,9 @@ pub struct Proc {
     pub icd: f32,
     #[serde(default)]
     pub hp_pct: f32,
+    /// Fires only while this holds (holder = user, the event's other unit = target).
+    #[serde(default)]
+    pub when: Option<Condition>,
     /// Applied by the holder; `target` is whoever the event involved.
     pub effects: Box<Effects>,
 }
@@ -971,7 +978,6 @@ pub struct Combat {
     /// Longest fight the simulator runs before calling it a stalemate.
     pub max_fight: f32,
     pub difficulty: BTreeMap<String, Difficulty>,
-    pub gear: GearRules,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -980,24 +986,6 @@ pub struct Difficulty {
     pub mob_hp: f32,
     pub mob_damage: f32,
     pub note: String,
-}
-
-#[derive(Deserialize, Clone, Debug, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct GearRules {
-    /// ItemPowerBudget = (a + b·iLvl + c·iLvl²) · rarity · slot weight.
-    pub budget: Curve,
-    pub rarity: BTreeMap<String, f32>,
-    /// Weapon DPS at iLvl = (a + b·iLvl) · weapon rarity · hand factor.
-    pub weapon_dps: Curve,
-    pub weapon_rarity: BTreeMap<String, f32>,
-    pub hand: BTreeMap<String, f32>,
-    /// Slot weights (share of an item's budget); armour slots also share armour.
-    pub slots: BTreeMap<String, f32>,
-    /// Budget points one point of a stat costs.
-    pub cost: BTreeMap<String, f32>,
-    /// Fraction of all gear budget spent on primary attributes in the simulator's gear model.
-    pub attribute_share: f32,
 }
 
 // ---------------------------------------------------------------------------

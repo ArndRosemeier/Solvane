@@ -115,7 +115,7 @@ Classic *EverQuest* combat shines when **preparation and positioning beat franti
 
 1. **Disciplined Pulling & Camp-Splitting:** Dungeon packs link within `9 m`. Soloists and small groups isolate 1–2 foes via **Line-of-Sight cornering**, **Lull/Harmony**, **Feign Death**, **Pet-Tagging**, or crafted **Pebble-Sling / Lure-Chime** consumables (which draw a single patrolling sentry without triggering distant pack-howls).
 2. **Telegraphed Interrupts & Facing Checks:** Major enemy casts (*Lich ribcage `heart` flares*, *Conclave 15-second Veil-Tear rituals*, *Basilisk Petrifying Gaze*, *Gnoll Runner Howls*) display diegetic visual/audio tells (`1.5–3.0 s` cast). **Every one of the 14 classes has at least one interrupt, stun, silence, or knockback** by Level 10.
-3. **Campfire Recovery (30–45s Breathers):** Pitching a volumetric Campfire out of combat boosts HP/Mana/Endurance recovery by **`4×`**, refreshes 30-minute cooked meal buffs, and allows swapping Specialization Mastery loadouts safely between wings.
+3. **Campfire Recovery (30–60s Breathers):** Pitching a volumetric Campfire out of combat boosts HP/Mana/Endurance recovery by **`4×`**, refreshes 30-minute cooked meal buffs, and allows swapping Specialization Mastery loadouts safely between wings.
 4. **Universal Solo Safety Tools (Crafted & Earned — Never Trivializing Danger):**
    * **Field Bandages (*First Aid*, 45s CD):** Channel `4 s` (usable out of combat or while target is Rooted/Mezzed/Stunned) to restore `35%` Max HP. Essential early solo bridge for pure martials.
    * **Alchemy Tonics (*Order of the Silver Beak* / *Shaman*):** Instant Health/Mana Draughts (shared `90s` combat potion CD), **Silver-Moss Anti-Blight Flasks**, **Resist Phials** (`+45` single element for 20 min), and **Infravision/Ultravision Drops**.
@@ -574,7 +574,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 | 24 | **Feign Death** | `35 Mana` · Instant · `20s` | Collapses into motionless shadow-trance (`94%` success), wiping mob threat for solo split-pulling and dungeon survival. |
 | 30 | **Dominate Hollowed** | `45 Mana` · `1.5s` · `10s` | **Undead Mez** (`35s`) OR **Undead Charm** (`90s`)—makes *Duskhollow Keep* and *Vault of the Pale Conclave* the Necromancer's personal playground. |
 | 36 | **Mana Twitch (Covetous Transfer)** | `12% Max Mana` · `1.2s` · `8s` | Funnels `10%` Max Mana directly into an allied healer or caster (turning the Necromancer's *Lich* pool into a group mana battery!). |
-| 42 | **Summon Remains** | `90 Mana` + Coffin-Shard · `4.0s` · `60s` | Pulls a fallen ally's (or own) Soul-Bound Corpse safely from anywhere in the zone straight to the Necromancer's feet for immediate looting/Rez. |
+| 42 | **Summon Remains** | `90 Mana` + Coffin-Shard · `4.0s` · `60s` | Pulls a fallen ally's (or own) Echo-Gravestone from anywhere in the same dungeon (or within 1 km in the open) straight to the Necromancer's feet for immediate looting/Rez. |
 | 50 | **Plague of Morvath** | `75 Mana` · `1.8s` · `18s` | Virulent Shadow/Blight DoT that leaps to up to 3 nearby enemies (`8 m`) if the primary target dies while infected. |
 | 60 | **Ossuary Apotheosis** | `100 Mana` · Instant · `90s` | For `18s`, raises 2 temporary skeletal spectral wraiths (`ivory`/`lich` VFX), doubles DoT tick speed, and makes *Vampiric Lifetap* heal both Necro & Pet. |
 
@@ -611,13 +611,15 @@ Classic static boss drop tables create two fatal problems in a 1–4 player RPG:
 
 | Category | Slots | Base Archetypes | Core Mechanical Identity |
 | :--- | :--- | :--- | :--- |
-| **Weapons (2)** | `MainHand`, `OffHand` *(or `TwoHand`)* | **1H/2H Sword**, **1H/2H Axe**, **1H/2H Mace/Hammer**, **Spear/Polearm**, **Dagger/Stiletto**, **Fist-Wraps**, **Staff**, **Wand/Scepter**, **Longbow/Recurve/Crossbow** *(Ranged)* | Defines Base DPS, Swing Delay (`1.8s–3.8s`), Damage Type (*Slash / Pierce / Blunt*—e.g. Blunt `+20%` vs. Skeletons/Golems), and `Magic / Silver` tag. |
+| **Weapons (3)** | `MainHand`, `OffHand` *(or `TwoHand`)*, `Ranged` *(bows, crossbows, thrown)* | **1H/2H Sword**, **1H/2H Axe**, **1H/2H Mace/Hammer**, **Spear/Polearm**, **Dagger/Stiletto**, **Fist-Wraps**, **Staff**, **Wand/Scepter**, **Longbow/Recurve/Crossbow** *(Ranged)* | Defines Base DPS, Swing Delay (`1.8s–3.8s`), Damage Type (*Slash / Pierce / Blunt*—e.g. Blunt `+20%` vs. Skeletons/Golems), and `Magic / Silver` tag. |
 | **Shields (Off-Hand)** | `OffHand` | **Buckler** (high parry/dodge), **Kite Shield** (balanced AC/block), **Tower Shield** (max mitigation & Bash value) | Grants Block Chance (`10%–26%`), Block Value, and large flat Armor. |
 | **4 Armor Weights (8)** | `Head`, `Shoulders`, `Chest`, `Wrists`, `Hands`, `Waist`, `Legs`, `Feet` | **Cloth** *(Arcane/Mana)*, **Leather** *(Agility/Stealth/Monk Weight)*, **Chain / Scale** *(Hybrid/Resist)*, **Plate** *(Max AC/Poise)* | `Chest` (`24%`), `Legs` (`18%`), `Head` (`14%`), `Shoulders` (`12%`), `Hands/Feet/Waist/Wrists` (`8%` each) share total Armor Budget cleanly. |
 | **Jewelry & Cloak (5)** | `Neck`, `Ring1`, `Ring2`, `Trinket`, `Cloak` | **Amulet/Torc**, **Signet/Band**, **Reliquary/Charm**, **Weave Mantle / Pelt Cloak** | Stat-dense, high-resistance, and Behavioral Aspect carriers (`Cloak` integrates `costume.ts` & Dynamic Faction Heraldry). |
 | **Light Source (1)** | `LightSource` | **Hand Torch** *(off-hand alt)*, **Cinderwick Oil Lantern** *(belt)*, **Alabaster Lightstone**, **Relic Censer** | Directly governs nocturnal visibility radius (`6 m → 22 m`), warmth in *Frozen Crown*, stealth trade-off (toggle douse!), and passive stats. |
 | **Class Focus (1)** | `ClassFocus` | **Bard Instrument** *(Lute/Drum/Horn/Flute)*, **Ley-Compass**, **Elemental Focus Orb**, **Bone Reliquary**, **Primal Totem**, **Quiver / Venom Satchel** | Class-specific amplifier boosting pet scaling, song potency, venom charges, arrow speed, or spell focus. |
 | **Mount Tack (1)** | `MountTack` | **Saddle & Bridle**, **War-Barding**, **Saddlebags** (`horse.ts` & Exotic Mount rigs) | Boosts overland speed (`+5%–15%`), daze/dismount immunity, carry slots, and mount biome resilience. |
+
+> **Data (0.009):** `data/items.json` owns the slots, the 91 base archetypes (weapon delays and damage types, shield block and armour, light radius and fuel, stone weight) and the armour and weapon formulas; see `systems/LOOT.md`. The 19 slots are `MainHand`, `OffHand`, `Ranged`, 8 armour, `Neck`, 2 × `Ring`, `Trinket`, `Cloak`, `LightSource`, `ClassFocus`, `MountTack`. A hand torch is an off-hand item that also lights (the brighter of torch and light source counts); Bard instruments sit in `ClassFocus`.
 
 ### B. Six Cultural Material Tiers (`iLvl 1–65`)
 
@@ -647,6 +649,8 @@ Every Loom-Forged item rolls one of **five canonical rarity tiers**, strictly ad
 | **5. Mythic *(Star-Forged)*** | Solar-Amber `#E6A832` | `1.58×` | `2 Prefix + 2 Suffix` + `1 Signature` *(5)* | **`1` Signature Lore Aspect + `1` Loom-Socket** | Apex Sovereigns (*Torvald*, *Vaelryx*, *Malveron*), Outer Veils, **14 Soulbound Class Epic Relics** | **Tier 4 (`≤ 1.8×` HDR bloom ceiling, local GI `radius ≤ 2.5 m`):** Iconic star-forged Damascus, seasonal budding heartwood, or fractured lunar crystal. Strictly **physical & diegetic** micro-VFX (orbiting Star-Ash flecks, real heat-shimmer, soft `2600K`/`6800K` gauntlet light)—never blows out faces or telegraphs. |
 
 > **Stat Budget Allocation Formula:** `ItemPowerBudget(iLvl, Rarity) = round((12 + 2.65 * iLvl + 0.032 * iLvl^2) * RarityScalar * SlotWeight)`. Every Prefix and Suffix draws deterministically from this shared budget so an Exquisite `iLvl 35` chestplate can never accidentally roll weaker than an Uncommon `iLvl 38` drop, while still allowing exciting high/low roll spreads (`0.92×` to `1.08×` craft-quality variance).
+>
+> **Data (0.009):** `data/items.json` and `data/loot.json` own these numbers; see `systems/LOOT.md`. Dropped items roll craft quality `0.96×–1.04×`, artisan shells `1.04×–1.08×`; with those ranges the Exquisite-35-vs-Uncommon-38 promise holds from iLvl 35 up (pinned), while below 35 three levels outweigh a rarity step on purpose. Seeded Mythics count their two locked lore lines as the fixed prefix and suffix, so "2 Prefix + 2 Suffix + 1 Signature" and §3.7's "2 procedural secondary affixes" describe the same item.
 
 ---
 
@@ -717,8 +721,10 @@ When a creature falls or a chest opens, the engine builds a **`BiomeLootBias` pr
 1. **Common:** `[Material] [Base Archetype]` *(e.g., `Frontier Iron Short Sword`)*
 2. **Uncommon:** `[Prefix] [Material] [Base Archetype] [of Suffix]` *(e.g., `Stalwart Veridian Steel Kite Shield of the Bear`)*
 3. **Rare:** `[Prefix] [Cultural/Material] [Base Archetype] [of Suffix]` *(adds Aspect badge if rolled)*
-4. **Exquisite:** `[Epithet/Title], [Prefix] [Material] [Base Archetype] [of Suffix]` *(or `[Regional Prefix] [Archetype] of [Aspect Epithet]`)*
-5. **Mythic / Seeded Archetype:** `[Canonical Proper Name] — [Seeded Base] [of Procedural Suffix]` *(e.g., `Vane's Moon-Touched Claymore of the Glacier`)*
+4. **Exquisite and random Mythic:** same as Rare; the aspect shows as a badge, not in the name *(as in samples 5–8)*.
+5. **Seeded Archetype:** `[Canonical Proper Name] [of Procedural Suffix]` *(e.g., `Vane's Moon-Touched Claymore of the Glacier`)*.
+
+> **Data (0.009):** the roller (`rules/src/loot.rs`) builds names with exactly these rules. The stat numbers of the samples below are illustrative and larger than the budget formula gives (about twice); `loot-sim --item <base> --rarity <r> --ilvl <n> --region <id>` shows what the game really rolls.
 
 ### 10 Sample Generated Items Across Levels, Biomes & Rarities
 
@@ -788,7 +794,7 @@ When a creature falls or a chest opens, the engine builds a **`BiomeLootBias` pr
 To deliver both **memorable EverQuest trophy prestige** and **procedural replayability**, every named boss drop and every Class Epic Relic uses the **Seeded Archetype** model:
 
 * **Locked Core (100% Consistent Lore Identity):** Canonical Proper Name, bespoke 3D mesh/material, Base Slot/Archetype, guaranteed **Signature Lore Aspect**, and fixed `iLvl` tier.
-* **Procedural Horizon (Replayable Excitement):** `2` secondary affix slots roll dynamically from a curated thematic pool (e.g., *Baron Aldric Vane's Moon-Touched Claymore* might roll `of Shadow-Ward` for tanking or `of the Wolf` for solo DPS), plus a **Visual Patina Seed** (subtle alloy tint, gem hue, or wrap color) and `1` customizable **Loom-Socket** on Mythics!
+* **Procedural Horizon (Replayable Excitement):** `2` secondary affix slots *(on Mythics; fewer on Rare and Exquisite seeded drops, see `data/loot.json` → `seeded_items`)* roll dynamically from a curated thematic pool (e.g., *Baron Aldric Vane's Moon-Touched Claymore* might roll `of Shadow-Ward` for tanking or `of the Wolf` for solo DPS), plus a **Visual Patina Seed** (subtle alloy tint, gem hue, or wrap color) and `1` customizable **Loom-Socket** on Mythics!
 
 ### The 14 Soulbound Class Epic Relics (v1.0 Solo / 1–4 Player Mythic Archetypes)
 
@@ -986,7 +992,7 @@ rollItem(seed, mobLevel, mobRank, biomeBias, seededPool?):
   9. Compose DisplayName via Procedural Naming Grammar and emit immutable-seed GeneratedItem.
 ```
 
-### Sample Concrete JSON Payload (Generated Exquisite Drop)
+### Sample Concrete JSON Payload (Generated Rare Drop)
 
 ```json
 {
@@ -994,7 +1000,7 @@ rollItem(seed, mobLevel, mobRank, biomeBias, seededPool?):
   "seed": 612049821,
   "iLvl": 29,
   "requiredLevel": 28,
-  "rarity": "exquisite",
+  "rarity": "rare",
   "displayName": "Stalwart Bel-Khaz Deep-Iron Helm of the Hearth",
   "templateId": "arm_head_plate",
   "slot": "head",
@@ -1026,7 +1032,7 @@ rollItem(seed, mobLevel, mobRank, biomeBias, seededPool?):
   },
   "visual": {
     "materialId": "bel_khaz_deep_iron",
-    "emissiveCapHdr": 0.95,
+    "emissiveCapHdr": 0.15,
     "maxParticlesPerSec": 12,
     "localGiRadiusM": 0.0,
     "kelvinColorTemp": 2200,
