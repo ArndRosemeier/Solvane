@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.002 (2026-12-05)
+
+- **Co-op transport decided:** 1–4 player co-op runs through `ArndRosemeier/gamehub` (host-authoritative relay; the host's game runs the simulation and holds the save). Recorded in the spine and Chapter 05 §0. A Rust client for gamehub's protocol is still to write.
+
 ## 0.001 (2026-12-05)
 
 World Bible v1.2: retargeted to Arnd's own engine, scoped as solo and 1–4 player co-op, and made consistent across chapters.
