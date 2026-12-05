@@ -464,3 +464,4 @@ All nine canonical concept art plates are stored in [`./art/`](./art/) and serve
 | **08** | [`08_ten_peoples_lineup.jpg`](./art/08_ten_peoples_lineup.jpg) | **The Ten Peoples of Solvane** — True scale contrast (`0.85 m` Goblin to `3.20 m` Giantkin), racial shaders, and cultural silhouettes. |
 | **09** | [`09_ashen_blight_wardens.jpg`](./art/09_ashen_blight_wardens.jpg) | **Ashen Blight & Hollowed Dead** — Order of the Silver Beak plague-doctors confronting Stage III Blight-twisted horrors and skeletal dead. |
 
+**Coverage:** [`art/COVERAGE.md`](./art/COVERAGE.md) lists everything this bible describes that has no picture yet, the drift already visible between these plates and the text, and the order in which the missing sheets (turnarounds, height charts, swatch cards, maps, game-camera views) should be made.

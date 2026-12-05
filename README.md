@@ -43,4 +43,4 @@ Start with the **[Master World Bible Index & Canonical Spine](./world_bible/READ
 
 ## Concept Art Plates
 
-All 9 audited concept art plates live in [`world_bible/art/`](./world_bible/art/) and are embedded inline throughout the World Bible chapters and cataloged in [Chapter 05 §6](./world_bible/05_visual_art_and_engine_direction.md#6-audited-concept-art-reference-gallery).
+All 9 audited concept art plates live in [`world_bible/art/`](./world_bible/art/) and are embedded inline throughout the World Bible chapters and cataloged in [Chapter 05 §6](./world_bible/05_visual_art_and_engine_direction.md#6-audited-concept-art-reference-gallery). What still has no picture, and in which order it should get one, is in [`world_bible/art/COVERAGE.md`](./world_bible/art/COVERAGE.md).
