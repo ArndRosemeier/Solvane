@@ -5,7 +5,9 @@
 //! dressed with Solvane's generated texture sets from
 //! `calibration/assets/textures/`. `CLOSEUP_TEXTURES=texgen` uses Engine's
 //! own generated layers instead, for the side-by-side;
-//! `ENGINE_CLOSEUP_VIEW=wide|near` holds one view.
+//! `ENGINE_CLOSEUP_VIEW=wide|near|block` holds one view (`block`: the two
+//! dressed blocks from a step away). Edges are worn and corners grimy
+//! (Engine's weathering); `CLOSEUP_WEAR=off` shows the clean stone.
 use engine::prelude::*;
 use std::path::PathBuf;
 
@@ -44,24 +46,36 @@ fn main() -> EngineResult<()> {
             (*texture_layer(MedievalLayer::Flagstone)).clone(),
         )
     };
-    let block = texture_layer(NaturalLayer::Limestone);
+    let block = if photo {
+        texture_set("ashlar")?
+    } else {
+        (*texture_layer(NaturalLayer::Limestone)).clone()
+    };
+    let wear = std::env::var("CLOSEUP_WEAR").as_deref() != Ok("off");
     let settings = Settings::default().vsync(false);
     Engine::run_with_settings("closeup", settings, move |world, frame| {
         if frame.first {
             world.set_physical_sky(Some(PhysicalSky::at_hour(9.0)));
+            if wear {
+                world.set_weathering(Weathering::new(0.7, 0.8)?.edge_width(0.06)?);
+            }
             let court = Shape::box_at((0.0, -0.1, 20.0), (60.0, 0.2, 60.0), rgb(255, 255, 255))?;
             world.spawn(dressed(court, &floor, 0.6)?);
             let w = Shape::box_at((-2.0, 2.0, 15.0), (0.8, 4.0, 40.0), rgb(255, 255, 255))?;
             world.spawn(dressed(w, &wall, 0.8)?);
             let b = Shape::box_at((1.5, 0.45, 4.0), (1.2, 0.9, 1.0), rgb(255, 255, 255))?;
             world.spawn(dressed(b, &block, 0.7)?);
+            let top = Shape::box_at((1.4, 1.1, 4.1), (0.7, 0.4, 0.6), rgb(255, 255, 255))?;
+            world.spawn(dressed(top, &block, 0.7)?);
         }
         let near = match view.as_str() {
             "near" => true,
-            "wide" => false,
+            "wide" | "block" => false,
             _ => frame.time > WIDE_SECONDS,
         };
-        if near {
+        if view == "block" {
+            world.look_first_person(Vec3::new(0.2, 1.8, 2.2), 35.0, -32.0);
+        } else if near {
             world.look_first_person(Vec3::new(-0.9, 1.5, 3.0), -60.0, -12.0);
         } else {
             world.look_first_person(Vec3::new(0.2, 1.7, 0.0), -12.0, -9.0);

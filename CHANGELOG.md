@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.013 (2026-12-05)
+
+- **Worn edges and grime in the corners.** Engine moved to `508eff3` (0.090), which wears every mesh's outside edges paler in ragged chips and puts grime in inside corners, measured from the depth buffer, so box blockouts get it too. The close-up scene's limestone block is now two blocks of Solvane's ashlar with weathering on (`ENGINE_CLOSEUP_VIEW=block`, `CLOSEUP_WEAR=off` to compare): `calibration/closeup/weathering.png`. Plate 07 has it on as well (`PLATE07_WEAR=off`), but from the plate's camera it barely shows: the walls' edges there are silhouettes against the sky or thinner than a pixel. It matters from close by.
+
 ## 0.012 (2026-12-05)
 
 - **Plate 07, sixth pass: light in the air.** Engine moved to `107ac70` (0.089), where lamps and torches light the rainy air around them. The torch now has a warm glow in the rain against the dark gate wall, and the figure in front of it cuts a shadow through that glow. `calibration/plate07/sixth-pass.png`.

@@ -355,6 +355,8 @@ fn main() -> EngineResult<()> {
     let model = std::sync::Arc::new(model);
     let stones = Stone::load()?;
     let daylight = std::env::var("PLATE07_DAYLIGHT").is_ok_and(|v| v == "1");
+    // `PLATE07_WEAR=off` shows the stone without worn edges and grime.
+    let wear = std::env::var("PLATE07_WEAR").map_or(true, |v| v != "off");
     let eye = Vec3::new(EYE.0, EYE.1, EYE.2);
     let mut knight: Option<EntityId> = None;
     let mut torch_flames: Vec<EmitterId> = Vec::new();
@@ -378,6 +380,11 @@ fn main() -> EngineResult<()> {
                         .set_physical_sky(Some(PhysicalSky::at_hour(hour).with_weather(weather())));
                 }
                 world.set_color_grade(ColorGrade::cool())?;
+                // Old stone: knocked, paler edges on the blocks and steps, grime
+                // where walls meet the court.
+                if wear {
+                    world.set_weathering(Weathering::new(0.7, 0.8)?.edge_width(0.06)?);
+                }
                 ground(world, &stones)?;
                 stairs(world, &stones)?;
                 gatehouse(world, &stones)?;
