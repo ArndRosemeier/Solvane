@@ -90,14 +90,31 @@ fn spawn_at_gate(world: &mut World, mesh: Mesh) -> EngineResult<EntityId> {
     Ok(id)
 }
 
+/// Solvane's own stone, made by `tools/texture_maps.py` from generated
+/// photographs (`calibration/assets/textures/`, prompts beside them).
+struct Stone {
+    rubble: TextureLayer,
+    flagstone: TextureLayer,
+}
+
+impl Stone {
+    fn load() -> EngineResult<Self> {
+        let dir = std::path::PathBuf::from(ASSETS).join("textures");
+        Ok(Self {
+            rubble: TextureLayer::load(dir.join("rubble"), 3.0)?,
+            flagstone: TextureLayer::load(dir.join("flagstone"), 3.0)?,
+        })
+    }
+}
+
 /// Wet stone: the texture layer, a grey tint and low roughness.
 fn textured(
     mut mesh: Mesh,
-    layer: impl Into<Layer>,
+    layer: &TextureLayer,
     tile_m: f32,
     roughness: f32,
 ) -> EngineResult<Mesh> {
-    texture_layer(layer).apply_scaled(&mut mesh, tile_m)?;
+    layer.apply_scaled(&mut mesh, tile_m)?;
     mesh.set_surface_material(SurfaceMaterial {
         roughness,
         ..SurfaceMaterial::DEFAULT
@@ -113,16 +130,16 @@ fn glow(strength: f32) -> SurfaceMaterial {
 }
 
 /// The ground: a flagstone court in front of the gate, mud around it.
-fn ground(world: &mut World) -> EngineResult<()> {
+fn ground(world: &mut World, stones: &Stone) -> EngineResult<()> {
     let mud = Mesh::box_at((0.0, -0.3, 0.0), (400.0, 0.6, 400.0), rgb(70, 66, 58))?;
-    world.spawn(textured(mud, NaturalLayer::Mud, 3.0, 0.45)?);
+    world.spawn(textured(mud, &texture_layer(NaturalLayer::Mud), 3.0, 0.45)?);
     let court = Mesh::box_at((0.0, -0.1, 4.0), (30.0, 0.24, 34.0), rgb(150, 148, 142))?;
-    world.spawn(textured(court, MedievalLayer::Flagstone, 2.4, 0.28)?);
+    world.spawn(textured(court, &stones.flagstone, 3.0, 0.28)?);
     Ok(())
 }
 
 /// Steps up to the gate and the landing in front of it.
-fn stairs(world: &mut World) -> EngineResult<()> {
+fn stairs(world: &mut World, stones: &Stone) -> EngineResult<()> {
     let mut steps = Mesh::new();
     for i in 0..6 {
         let h = 0.22 * (i + 1) as f32;
@@ -137,13 +154,13 @@ fn stairs(world: &mut World) -> EngineResult<()> {
         Vec3::new(7.0, 1.32, 4.2),
         rgb(140, 138, 132),
     )?;
-    spawn_at_gate(world, textured(steps, MedievalLayer::Flagstone, 2.0, 0.32)?)?;
+    spawn_at_gate(world, textured(steps, &stones.flagstone, 3.0, 0.32)?)?;
     Ok(())
 }
 
 /// The gatehouse: a curtain wall with an arched gate, two towers, a dark
 /// passage behind the gate and a half-raised portcullis.
-fn gatehouse(world: &mut World) -> EngineResult<()> {
+fn gatehouse(world: &mut World, stones: &Stone) -> EngineResult<()> {
     let stone = rgb(118, 116, 112);
     let mut wall = Mesh::new();
     // Wall left and right of the gate (gate opening x -4..1.2, y 1.3..7.5).
@@ -161,7 +178,7 @@ fn gatehouse(world: &mut World) -> EngineResult<()> {
         let x = -1.5 + k as f32 * 2.0;
         wall.add_box(Vec3::new(x, 14.6, 20.4), Vec3::new(1.0, 1.2, 0.8), stone)?;
     }
-    spawn_at_gate(world, textured(wall, MedievalLayer::Rubble, 2.4, 0.55)?)?;
+    spawn_at_gate(world, textured(wall, &stones.rubble, 3.0, 0.55)?)?;
 
     // Two round towers flanking the gate, the left one taller.
     for (x, r, h) in [(-5.6, 2.8, 17.0), (4.8, 3.4, 22.0)] {
@@ -174,7 +191,7 @@ fn gatehouse(world: &mut World) -> EngineResult<()> {
                 stone,
             )?;
         }
-        spawn_at_gate(world, textured(tower, MedievalLayer::Rubble, 2.4, 0.55)?)?;
+        spawn_at_gate(world, textured(tower, &stones.rubble, 3.0, 0.55)?)?;
     }
 
     // The passage behind the gate: floor, walls and a ceiling, lit cold.
@@ -184,7 +201,7 @@ fn gatehouse(world: &mut World) -> EngineResult<()> {
     passage.add_box(Vec3::new(1.8, 4.5, 28.0), Vec3::new(0.4, 7.0, 10.0), stone)?;
     passage.add_box(Vec3::new(-1.4, 8.0, 28.0), Vec3::new(6.4, 0.4, 10.0), stone)?;
     passage.add_box(Vec3::new(-1.4, 4.5, 33.0), Vec3::new(6.4, 7.0, 0.4), stone)?;
-    spawn_at_gate(world, textured(passage, MedievalLayer::Rubble, 2.4, 0.4)?)?;
+    spawn_at_gate(world, textured(passage, &stones.rubble, 3.0, 0.4)?)?;
     for (x, z) in [(-2.8, 26.0), (0.2, 29.5)] {
         let s = gate_shift();
         let (x, z) = (x + s.x, z + s.z);
@@ -224,10 +241,15 @@ fn gatehouse(world: &mut World) -> EngineResult<()> {
 
 /// Ruins in the foreground: a broken column on the right, a low broken wall
 /// and fallen blocks on the left.
-fn ruins(world: &mut World) -> EngineResult<()> {
+fn ruins(world: &mut World, stones: &Stone) -> EngineResult<()> {
     let stone = rgb(120, 118, 112);
     let column = Mesh::cylinder((-6.0, 1.7, 7.5), Vec3::Y, 0.7, 3.4, 16, stone)?;
-    world.spawn(textured(column, NaturalLayer::Limestone, 1.5, 0.4)?);
+    world.spawn(textured(
+        column,
+        &texture_layer(NaturalLayer::Limestone),
+        1.5,
+        0.4,
+    )?);
     let mut rubble = Mesh::new();
     for (x, y, z, sx, sy, sz) in [
         (6.0, 0.6, 1.0, 1.4, 1.2, 4.0),
@@ -238,7 +260,7 @@ fn ruins(world: &mut World) -> EngineResult<()> {
     ] {
         rubble.add_box(Vec3::new(x, y, z), Vec3::new(sx, sy, sz), stone)?;
     }
-    world.spawn(textured(rubble, MedievalLayer::Rubble, 2.0, 0.45)?);
+    world.spawn(textured(rubble, &stones.rubble, 3.0, 0.45)?);
     Ok(())
 }
 
@@ -327,6 +349,7 @@ fn main() -> EngineResult<()> {
         &EngineLimits::default(),
     )?;
     let model = std::sync::Arc::new(model);
+    let stones = Stone::load()?;
     let eye = Vec3::new(EYE.0, EYE.1, EYE.2);
     let mut knight: Option<EntityId> = None;
     let mut torch_flames: Vec<EmitterId> = Vec::new();
@@ -344,10 +367,10 @@ fn main() -> EngineResult<()> {
                 world.set_moons(vec![moon])?;
                 world.set_physical_sky(Some(PhysicalSky::at_hour(hour).with_weather(weather())));
                 world.set_color_grade(ColorGrade::cool())?;
-                ground(world)?;
-                stairs(world)?;
-                gatehouse(world)?;
-                ruins(world)?;
+                ground(world, &stones)?;
+                stairs(world, &stones)?;
+                gatehouse(world, &stones)?;
+                ruins(world, &stones)?;
                 forest(world)?;
 
                 for (i, m) in party().iter().enumerate() {

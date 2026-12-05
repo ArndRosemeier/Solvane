@@ -5,12 +5,17 @@ camera, so the plate and an Engine screenshot can be put side by side. The diffe
 list: what Solvane's art direction asks for that Engine cannot draw yet. Each gap becomes a general
 Engine feature; then the scene is shot again.
 
-These scenes are measuring tools, not game content: blockout shapes, stand-in characters and
-Engine's own generated textures.
+These scenes are measuring tools, not game content: blockout shapes and stand-in characters.
+Stone uses Solvane's own texture sets (`assets/textures/`, made from generated photographs; how
+and with which prompts is in the README there); the rest uses Engine's generated textures.
 
 | Scene | Plate | What it tests |
 | --- | --- | --- |
 | `plate07` | `07_torchlit_dungeon_delve.jpg` | night, rain, wet stone, torch and cold lamps with shadows, the Pale Crown, fog |
+| `closeup` | none (Engine's `materials_up_close` scene) | stone from across a court and from half a metre; `CLOSEUP_TEXTURES=texgen` swaps in Engine's textures for a side-by-side |
+
+`plate07` shots so far: `first-pass.png`, `second-pass.png` (moonlit clouds, rain),
+`third-pass.png` (stone up close, Solvane's own stone textures).
 
 ## Run
 
@@ -20,21 +25,15 @@ cargo run --release -p plate07
 
 ## Screenshot (verify run)
 
-Engine's verify mode runs a fixed number of frames on a fixed time step and writes
-`screenshot.png` and `report.json` into the folder `ENGINE_VERIFY` names:
+Engine's `tools/verify.py` builds the scene, runs a fixed number of frames on a fixed time step
+and writes `screenshot.png` and `report.json` (passed, checks, values):
 
 ```bash
-cargo build --release -p plate07
-ENGINE_VERIFY=target/verify/plate07 ENGINE_VERIFY_FRAMES=120 \
-  target/release/plate07
+python <Engine>/tools/verify.py plate07 --manifest-path Cargo.toml --width 1376 --height 768
+python <Engine>/tools/verify.py closeup --manifest-path Cargo.toml --frames 150 --shots 60
 ```
 
-On Windows PowerShell:
-
-```powershell
-cargo build --release -p plate07
-$env:ENGINE_VERIFY="target/verify/plate07"; $env:ENGINE_VERIFY_FRAMES="120"
-.\target\release\plate07.exe
-```
+Results land in `target/verify/<scene>/` (`--out <dir>` for another folder). `<Engine>` is a
+checkout of the Engine repository. Give plate07 its size: verify runs default to 1280 x 720.
 
 The window is 1376 x 768, the plates' size.

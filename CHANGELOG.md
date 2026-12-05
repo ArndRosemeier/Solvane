@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.008 (2026-12-05)
+
+- **Solvane's own stone.** `calibration/assets/textures/` holds two stone texture sets (castle rubble wall, flagstone paving) made from photographs generated through OpenRouter (`meta/muse-image`) and turned into albedo, normal-with-height and occlusion-roughness maps by the new `tools/texture_maps.py`. The README there records each prompt, the model, the seed and the settings, so a set can be made again.
+- **New calibration scene `closeup`:** Engine's stone close-up scene (a wall and a court from across the court and from half a metre) with these sets; `CLOSEUP_TEXTURES=texgen` swaps in Engine's own textures. `calibration/closeup/compare.png` shows both. The generated stone wins clearly, most of all from close by.
+- **Plate 07, third pass:** the gatehouse, ruins, court and steps use the new sets. `calibration/plate07/third-pass.png`. At night the gain is small: the court reads as real paving, the walls are mostly too dark to tell.
+- Engine moved to `bd27de5` (0.087): relief, fine grain and anti-tiling for triplanar stone, and `TextureLayer::load` for texture sets from files. `calibration/README.md` now shoots scenes with Engine's `tools/verify.py`.
+
 ## 0.007 (2026-12-05)
 
 - **Combat as data, and a combat simulator (systems pass 1).** The combat rules are JSON in `data/`: formulas and the level-delta table (`combat.json`), XP (`progression.json`), the 10 peoples (`races.json`), mob curves, ranks, families and pets (`mobs.json`) and all 14 class kits with their rotations (`classes/`). Every ability is one record with an `effects` block; one function uses an ability and one function applies effects, so procs, songs and later augments are data too. The new `rules` crate loads it strictly (a misspelt field is an error) and runs fights; `combat-sim` fights one character against one mob on a line, about 11,000 fights a second, with win rate, fight length, health left, DPS, rest, XP per hour and a full log of one fight. Mob curves are fitted so an even fight lasts about 20 s; `systems/COMBAT.md` has the decisions, the formulas, the balance table and the known weak spots. Nine pins guard the loader, the single effects function and the balance.
