@@ -1,0 +1,22 @@
+# Changelog
+
+The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+
+## 0.001 (2026-12-05)
+
+World Bible v1.2: retargeted to Arnd's own engine, scoped as solo and 1–4 player co-op, and made consistent across chapters.
+
+- **Engine:** every Unreal Engine 5 / Lumen / Nanite reference now points at `ArndRosemeier/Engine`. Chapter 05 has a new §0 that maps each visual rule to an Engine feature and lists the gaps (Pale Crown debris arc, volumetric light shafts, automatic eye adaptation, skin SSS and hair shading, cloth).
+- **Not an MMO:** removed the MMORPG framing, the "raids deferred to a future expansion" notes, offline player stalls, the player-run teleport economy, anti-grief rules and "non-instanced" dungeon wording. The spine now says: single-player with optional 1–4 player co-op, no persistent server, no raids, no player market.
+- **Consistency fixes:**
+  - Chapter 04 dungeon table now uses Chapter 03's order and level bands.
+  - Racial vision tiers follow Chapter 02 everywhere (Halfling Low-Light, Giantkin Infravision).
+  - Chapter 02's 14 Soulbound Relic names now match Chapters 04 and 06.
+  - Grom-Vash sits in the Red Crags (Chapter 02 and the Chapter 03 travel map said Eastern Bloodsteppe).
+  - Vaelryx is "the Pale-Crowned" everywhere.
+  - Galleon schedule is 12–18 minutes everywhere (Chapter 04 said 10).
+  - Resurrection XP recovery is 85–96% (Paladin 85%, Cleric 96%), matching Chapter 06.
+  - Stoneborn Giants are 6–12 m everywhere; Kraghold doors and the 12 m Hall of the Frost-Thane no longer share one rule.
+  - Pale Crown latitude shift in Chapter 05 now matches Chapter 01.
+  - Level cap is 60 ("60+" removed); soloing level-58–60 content at the cap uses Heroic Over-Power from Chapter 06 instead of "+3–6 levels".
+  - "Loom-Forged Item Engine" renamed to the canonical "Loom-Forged Procedural Loot Engine".

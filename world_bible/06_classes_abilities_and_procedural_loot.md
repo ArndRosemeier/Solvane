@@ -7,9 +7,9 @@
 
 ## Governance & v1.0 Systems Lock
 
-This chapter is the **authoritative combat, class kit, and itemization specification for Solvane v1.0**. Where earlier lore chapters reference large multi-party raids as long-term world-horizon concepts, **v1.0 locks the following four non-negotiable engineering mandates**:
+This chapter is the **authoritative combat, class kit, and itemization specification for Solvane v1.0**. **v1.0 locks the following four non-negotiable engineering mandates**:
 
-1. **Solo & Small-Group First (1–4 Players):** There is **no raid content in v1.0** (raids are strictly deferred to a future expansion). Every overland zone, dungeon wing, and apex encounter—including *Hall of the Frost-Thane*, *Sky-Roost of Vaelryx*, and the launch *Outer Veils* thresholds—is tuned for a **1-to-4 player fellowship**.
+1. **Solo & Small-Group First (1–4 Players):** Solvane is single-player with optional co-op for up to 4 players; it is **not an MMO and has no raids**. Every overland zone, dungeon wing, and apex encounter—including *Hall of the Frost-Thane*, *Sky-Roost of Vaelryx*, and the launch *Outer Veils* thresholds—is tuned for a **1-to-4 player fellowship**.
 2. **Everything Is Soloable in Principle:** Standard encounters are tuned for 1 player at-level. Veteran lieutenants, deep dungeon bosses, and apex sovereigns are balanced for a **tight 2–4 player group at-level**, OR a **solo hero returning 3–6 levels higher** (or earlier via high-tier Loom-Forged gear, alchemy tonics, resist swaps, and mastery).
 3. **Fixed World Difficulty (Zero Rubber-Banding Level Scaling):** Every creature in Solvane holds a fixed canonical level. Returning to *Gnollcrag Warrens* at Level 20 or conquering *Duskhollow Keep* solo at Level 30 feels genuinely heroic—never flattened by invisible auto-scaling.
 4. **Loom-Forged Procedural Loot (Zero Static Drop-Table Camping):** Equipment rolls dynamically from a lore-grounded procedural engine biased by biome, enemy lineage, and crafting—with named bosses and the 14 Soulbound Class Epic Relics implemented as **Seeded Archetypes** (guaranteed signature lore identity + replayable procedural rolls).
@@ -592,7 +592,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 
 Classic static boss drop tables create two fatal problems in a 1–4 player RPG: **mindless 14-hour camp-squatting** for one fixed 4% drop, and **zero discovery excitement** once every guide spoils the exact best-in-slot checklist. Yet purely random "Diablo-soup" loot (where a Gnoll drops an *"Angelic Plasma Shotgun of the Whale"*) destroys world immersion.
 
-**The Loom-Forged Item Engine** solves both via four iron laws:
+**The Loom-Forged Procedural Loot Engine** solves both via four iron laws:
 
 1. **World-Rooted Biasing, Never Random Soup:** Every drop pulls its **Material Tier**, **Affix Weights**, **Elemental Affinity**, and **Behavioral Aspect pool** from the biome, dungeon, and enemy lineage that dropped it. Fighting *charred* undead in *The Sunken Forge of Bel-Khaz* naturally produces high-Fire-Resist Deep-Iron and Cinder-infused gear; delving *The Root-Maw Abyss* rolls Primal Sap, Poison Resist, and Spore-leech aspects.
 2. **Every Run Feels Fresh & Rewarding:** Even when soloing or farming a dungeon wing with 2–4 friends, each kill can roll exciting combinations of **Prefixes**, **Suffixes**, and build-shaping **Behavioral Aspects**—and unwanted gear feeds directly into **Salvage & Loom-Reforging**.
@@ -755,7 +755,7 @@ When a creature falls or a chest opens, the engine builds a **`BiomeLootBias` pr
    * **Slot:** `LightSource` (Belt-Clipped — Hands-Free!)
    * **Stats:** `+16 AGI`, `+14 STA`, `+18 m` Warm `2600K` Light Radius, `+22 Fire Res`, `+8%` Trap/Stealth Detection *(Toggleable shutter for stealth!)*
    * **Aspect — *Clockwork Overdrive*:** 3 consecutive hits vent micro-steam granting `+18%` Haste for `6s` (`20s ICD`).
-   * **Visual:** Articulated brass-and-quartz pressure lantern with tiny spinning gears and warm physical Lumen light (`≤ 1.0×` HDR glass lens).
+   * **Visual:** Articulated brass-and-quartz pressure lantern with tiny spinning gears and warm flickering lamp light (`≤ 1.0×` HDR glass lens).
 
 8. **`Rift-Ebony Resonant Lute of the Mirror`** *(Lv 46 · Exquisite · iLvl 48 · Ziggurat of the Shattered Fang)*
    * **Slot:** `ClassFocus` (Bard String Instrument)
@@ -788,7 +788,7 @@ To deliver both **memorable EverQuest trophy prestige** and **procedural replaya
 
 ### The 14 Soulbound Class Epic Relics (v1.0 Solo / 1–4 Player Mythic Archetypes)
 
-In v1.0, every **Soulbound Class Epic Relic** (`iLvl 63–65 Mythic`, canonical names aligned with Ch. 04 §4.12) is earned through a multi-zone **Level 45–60 Class Epic Questline** completely finishable solo (at Lv 60 w/ prep) or with 2–4 friends—never locked behind 24-player raids:
+In v1.0, every **Soulbound Class Epic Relic** (`iLvl 63–65 Mythic`, canonical names aligned with Ch. 04 §4.12) is earned through a multi-zone **Level 45–60 Class Epic Questline** completely finishable solo (at Lv 60 w/ prep) or with 2–4 friends:
 
 | Class | Canonical Soulbound Relic | Slot / Base | Guaranteed Signature Lore Aspect (`Loom-Socket + 2 Procedural Secondary Rolls`) |
 | :--- | :--- | :--- | :--- |
@@ -828,7 +828,7 @@ No drop is ever useless vendor-trash. Every Uncommon+ item integrates directly w
 
 ## 3.9 Implementation-Ready Conceptual Data Schema (TypeScript / JSON)
 
-Engineers can implement the **Loom-Forged Item Engine** directly from the interfaces and deterministic generator pipeline below:
+Engineers can implement the **Loom-Forged Procedural Loot Engine** directly from the interfaces and deterministic generator pipeline below:
 
 ```typescript
 // ============================================================================
@@ -882,7 +882,7 @@ export interface ItemTemplate {
   };
   minILvl: number;
   maxILvl: number;
-  meshAssetRef: string;         // Actors / bespoke UE5 modular garment ref
+  meshAssetRef: string;         // Actors glTF or AssetGenerator .glb garment ref
 }
 
 export interface AffixDef {

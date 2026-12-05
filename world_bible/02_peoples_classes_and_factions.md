@@ -23,7 +23,7 @@ Every playable people described in this chapter builds upon the canonical anatom
 | 4 | **Halfling** (`halfling`) | Bastion Accord / Verdant Bridge | Veridia — **Brambleford** | `0.95–1.15 m` | `0.64–0.70` / `1.08` | Low-Light (Hearth-Sight) | Aurelia, Mirelle, Sylvara |
 | 5 | **Sylvan** (`sylvan`) | Verdant Compact | Emerald Reach Canopy — **Vael-Root** | `1.70–1.95 m` | `1.00–1.08` / `0.98` | Low-Light (Canopy-Sight) | Sylvara, Mirelle, Korrath |
 | 6 | **Giantkin** (`giantkin`) | Verdant Compact / Independent | Frozen Crown South Rim — **Kraghold** | `2.60–3.20 m` | `1.45–1.70` / `0.90` | Infravision | Korrath, Vaelor, Malakor |
-| 7 | **Orc** (`orc`) | Iron Horde | Veridia Eastern Bloodsteppe — **Grom-Vash** | `1.80–2.10 m` | `1.05–1.12` / `1.00` | Infravision | Korrath, Malakor |
+| 7 | **Orc** (`orc`) | Iron Horde | Veridia, The Red Crags — **Grom-Vash** | `1.80–2.10 m` | `1.05–1.12` / `1.00` | Infravision | Korrath, Malakor |
 | 8 | **Goblin** (`goblin`) | Free Cartels | Ashen Archipelago Outer Isle — **Cinderwick** | `0.85–1.05 m` | `0.56–0.64` / `1.10` | Infravision | Mirelle, Nyssara, Malakor |
 | 9 | **Drakeborn** (`drakeborn`) | Ashen Dominion | Ashen Archipelago — **Solkara** | `1.80–2.05 m` | `1.04–1.12` / `1.00` | Infravision (Thermal Slit) | Malakor, Solarius, Vaelor |
 | 10 | **Umbral** (`umbral`) | Shadow Pact | Under-Roots beneath Emerald Reach — **Nyx-Vael** | `1.65–1.90 m` | `0.98–1.04` / `1.00` | Ultravision | Nyssara, Morvath, Malakor |
@@ -171,7 +171,7 @@ Every playable people described in this chapter builds upon the canonical anatom
 ### 7. Orc (`orc`)
 > *"Fierce, proud and tribal, orcs value strength and honour above gold. Their war-chants carry for miles and their blood runs hot in battle."*
 
-- **Plural**: Orcs · **Alliance**: Iron Horde · **Homeland**: Veridia Eastern Bloodsteppe (**Grom-Vash**) · **Lifespan**: 60–80 years (few die in bed)
+- **Plural**: Orcs · **Alliance**: Iron Horde · **Homeland**: Veridia, The Red Crags beyond the Eastern Bloodsteppe (**Grom-Vash**) · **Lifespan**: 60–80 years (few die in bed)
 - **Physical Anatomy & Next-Gen Traits**:
   - **Height & Frame**: `1.80–2.10 m` (`scale: 1.05–1.12`, `headScale: 1.00`). Tall, heavily muscled, V-shaped torsos, broad shoulders, short massive bull-necks (`len 0.85, girth 1.20`), heavy prognathous jaws, pronounced brow ridges, upturned flaring noses, and big heavy hands. Moderately pointed ears angled outward (`earTip: 0.35, earSideways: 0.40`).
   - **Signature Lower Tusks (`100%`)**: Every pureblood orc bears **twin upward-curving ivory lower tusks** rooted cleanly in the lower jaw, riding dynamically with battle-roars and speech.
@@ -304,12 +304,12 @@ Solvane is deliberately larger than its ten launch capitals. Mariners, delving c
 ## 3. The Fourteen Classes: Solo Viability & Small-Group (1–4 Player) Synergy
 
 ### The Solo-Viable & Small-Group (1–4 Player) Philosophy
-Solvane is engineered around **rewarding solo mastery paired with electric small-group (2–4 player) synergy**, honoring the distinctive class identities of classic *EverQuest* without mandatory 6-player fellowships or 24–72 player raid gates.
+Solvane is engineered around **rewarding solo mastery paired with electric small-group (2–4 player) synergy**, honoring the distinctive class identities of classic *EverQuest* without mandatory 6-player fellowships. Solvane is a single-player game with optional co-op for up to 4 players, not an MMO.
 
-- **Every Class Solos With Identity:** All fourteen classes possess a complete, distinct, and deeply rewarding solo loop—capable of adventuring from level 1 to 60+, clearing wilderness camps and dungeon perimeters at-level, and returning **3–6 levels higher** (armed with strong procedural gear, preparation, and class mastery) to conquer deep dungeon wings and apex named bosses solo.
+- **Every Class Solos With Identity:** All fourteen classes possess a complete, distinct, and deeply rewarding solo loop—capable of adventuring from level 1 to the level-60 cap, clearing wilderness camps and dungeon perimeters at-level, and returning **3–6 levels higher** (armed with strong procedural gear, preparation, and class mastery) to conquer deep dungeon wings and apex named bosses solo.
 - **2–4 Player Synergy Multiplies Power:** Grouping is never forced, yet teaming up with one, two, or three companions transforms combat into high-craft tactical synergy—pairing a Warrior's iron frontline with a Shaman's Slow, an Enchanter's Mez/Clarity with a Wizard's burst, or a Monk's Feign-Death split-pulling with a Cleric's Complete Heal lets a tight 2–4 player band punch straight into deep dungeons and apex citadels **at-level**.
-- **No Raid Gates in v1.0:** Multi-group Raids are explicitly deferred to *Future Expansion Scope*; every encounter in launch Solvane is built for solo adventurers and 1–4 player teams.
-- **Full Kits & Procedural Loot Reference:** Complete level 1–60 ability kits, solo gameplay loops, duo/trio/quartet combo tables, and the procedural **Loom-Forged Item Engine** (which governs all drops alongside each class's quest-forged *Seeded Archetype* **Soulbound Relic**) are detailed in **Chapter 6 (`06_classes_abilities_and_procedural_loot.md`)**.
+- **No Raids:** Every encounter in Solvane is built for solo adventurers and 1–4 player teams.
+- **Full Kits & Procedural Loot Reference:** Complete level 1–60 ability kits, solo gameplay loops, duo/trio/quartet combo tables, and the **Loom-Forged Procedural Loot Engine** (which governs all drops alongside each class's quest-forged *Seeded Archetype* **Soulbound Relic**) are detailed in **Chapter 6 (`06_classes_abilities_and_procedural_loot.md`)**.
 
 | Small-Group Pillar | Core Tactical Contribution (2–4 Players) | Primary Classes | Secondary / Solo-Overlap Specialists |
 |---|---|---|---|
@@ -330,7 +330,7 @@ Solvane is engineered around **rewarding solo mastery paired with electric small
   - **Defensive Discipline ("Stonewall")**: Timed defensive cooldown slashing incoming physical damage dramatically during lethal boss enrages—anchoring 2–4 player boss pulls and daring solo mastery duels alike.
   - **Kick, Bash & Slam**: Interrupts enemy spellcasters and locks positioning; pairs with dual-wield threat weapons or tower-shield mitigation.
   - **Crippling Blow & Battle-Second Wind**: Unleashes devastating retaliatory strikes and gritty solo combat-recovery pacing when pushed to the brink.
-- **Soulbound Relic** *(Seeded Archetype)*: ***Oathbreaker's Twin-Edge*** — Paired greatsword and twin-blade form forged from Ironspine meteoric steel and Frost-Giant rune-iron, shifting between balanced parry-stance and relentless dual-wield cleave.
+- **Soulbound Relic** *(Seeded Archetype)*: ***Twin Blades of the Mountain-Heart*** — Paired granite-and-glacier longswords forged from Ironspine meteoric steel and Frost-Giant rune-iron that fuse into one rune-etched greatsword, shifting between apex mitigation stance and relentless dual-wield cleave. *(Canonical name and effect: [Chapter 04 §4.12](./04_bestiary_threats_and_systems.md); stats: Chapter 06 §3.7.)*
 
 ### 2. Paladin
 - **Archetype & Role**: Defensive Hybrid Tank · Snap-Aggro Specialist · Undead Bane · Self-Sustaining Healer
@@ -340,7 +340,7 @@ Solvane is engineered around **rewarding solo mastery paired with electric small
   - **Flash of Light & Stun-Weaving**: Rapid divine stuns generate massive snap-aggro on incoming pulls and silence casting monsters.
   - **Ward & Slay Undead**: Smite-empowered strikes and aura shields that turn skeletal crypts and lich citadels into the Paladin's killing ground.
   - **Healing & Resurrection (High Level)**: Sustains solo attrition fights, backs up a primary healer in 2–4 player dives, and lifts fallen allies after the dust settles.
-- **Soulbound Relic** *(Seeded Archetype)*: ***Dawnfire, Blade of the First Oath*** — A two-handed sun-gold greatsword blessed by Solarius's inner flame; its blade blazes brighter near undead and emits a soft healing pulse on decisive strikes.
+- **Soulbound Relic** *(Seeded Archetype)*: ***Dawnbreaker, Greatblade of the Unshattered*** — A flaming golden-white claymore blessed by Solarius's inner flame; it trails sun-motes, blazes brighter near undead and unleashes an AoE *Undead Bane* pulse with a party Fear-purge. *(Canonical name and effect: [Chapter 04 §4.12](./04_bestiary_threats_and_systems.md); stats: Chapter 06 §3.7.)*
 
 ### 3. Shadowknight
 - **Archetype & Role**: Lifetap Hybrid Tank · Snap-Aggro Master · Feign-Death Puller · Solo Attrition Knight
@@ -350,7 +350,7 @@ Solvane is engineered around **rewarding solo mastery paired with electric small
   - **Disease Cloud & Terror**: Low-mana shadow hexes that lock threat instantly onto single or incoming targets better than any other tank.
   - **Lifetap & Leech Aura**: Drains enemy vitality directly into the Shadowknight's armor, powering fearless solo attrition and easing healer strain during 2–4 player fights.
   - **Feign Death & Minor Skeletal Minion**: Splits tough camps like a Monk when needed and commands a loyal bone-guard for extra DPS.
-- **Soulbound Relic** *(Seeded Archetype)*: ***Nightdrinker, Greatsword of the Hollow Crown*** — A jagged obsidian-and-bone runeblade pulsing with violet veins that drinks enemy life-force and shrouds its wielder in dread-mist.
+- **Soulbound Relic** *(Seeded Archetype)*: ***Mourning-Fang, Greatsword of Duskhollow*** — An obsidian-and-green-flame runeblade whispering with bound souls that drinks enemy life-force to heal the Shadowknight and their party. *(Canonical name and effect: [Chapter 04 §4.12](./04_bestiary_threats_and_systems.md); stats: Chapter 06 §3.7.)*
 
 ### 4. Cleric
 - **Archetype & Role**: Premier Healer · Resurrection Master · HP/Armor Buffer · Armored Undead-Bane
@@ -360,7 +360,7 @@ Solvane is engineered around **rewarding solo mastery paired with electric small
   - **Reviviscence (96% XP Resurrection)**: Calls fallen comrades' souls back to their corpses while restoring lost experience.
   - **Symbol & Aegolism Buffs**: Massive maximum-HP and Armor Class blessings sought by every adventurer before entering a dungeon.
   - **Divine Aura (Invulnerability)**: Brief total immunity allowing a Cleric to survive broken trains or escape lethal aggro, plus **Pacify/Lull** for careful solo or small-group indoor pulls.
-- **Soulbound Relic** *(Seeded Archetype)*: ***Censer of the Undying Hearth*** — A radiant (or violet-flamed, for Nyx-Vael Clerics) war-mace and reliquary capable of channeling an instant zero-mana resurrection once per battle.
+- **Soulbound Relic** *(Seeded Archetype)*: ***Censer of the Unbroken Dawn*** — A swinging gold-and-alabaster war-mace and reliquary censer (violet-flamed for Nyx-Vael Clerics) shedding warm sanctuary light, with a zero-mana, instant-cast 96% Resurrection on a short cooldown. *(Canonical name and effect: [Chapter 04 §4.12](./04_bestiary_threats_and_systems.md); stats: Chapter 06 §3.7.)*
 
 ### 5. Druid
 - **Archetype & Role**: Versatile Wild Healer · Sustained DoT/Nuke & Kite DPS · **Star-Circle Porter** · Outdoor Utility
@@ -370,7 +370,7 @@ Solvane is engineered around **rewarding solo mastery paired with electric small
   - **Spirit of the Wolf (SoW)**: Iconic overland travel-speed blessing coveted by every foot-traveler in Solvane.
   - **Damage Shields (Thorns) & Regeneration**: Turns tanks (or solo animal-charm allies) into living bramble-walls while layering steady health recovery and outdoor animal **Charm** / **Harmony (Outdoor Lull)**.
   - **Tracking & Snare**: Hunts roaming named beasts and pins fleeing monsters before they fetch reinforcements—fueling classic solo snare-kiting and quad-kiting loops.
-- **Soulbound Relic** *(Seeded Archetype)*: ***Heartwood Crozier of Turning Leaves*** — A living staff that blooms with spring petals, summer emerald, or autumn flame depending on the spell cast, wrapping foes in grasping roots.
+- **Soulbound Relic** *(Seeded Archetype)*: ***Heartbranch of the First Canopy*** — A living seasonal-leaf staff that blooms with spring petals, summer emerald, or autumn flame in real time; it calls a localized *Sun-Break* that clears Star-Ash Squalls and floods allies with regeneration. *(Canonical name and effect: [Chapter 04 §4.12](./04_bestiary_threats_and_systems.md); stats: Chapter 06 §3.7.)*
 
 ### 6. Shaman
 - **Archetype & Role**: Premier Debuffer (Slow/Malo) · Stat Buffer · HoT Healer · Master Alchemist
@@ -380,7 +380,7 @@ Solvane is engineered around **rewarding solo mastery paired with electric small
   - **Cannibalize**: Converts the Shaman's own health into mana, paired with Regeneration buffs for near-endless solo and small-group dungeon stamina.
   - **Primal Stat Buffs & Spirit Wolf Companion**: Amplifies Strength, Stamina, Agility, and Dexterity alongside a loyal spectral wolf spirit.
   - **Alchemy**: Exclusive mastery over potent battlefield potions (run speed, invisibility, resist brews, gate-elixirs, and shrink tonics for Giantkin allies!).
-- **Soulbound Relic** *(Seeded Archetype)*: ***Spirit-Fang Totem Spear*** — A rune-etched mammoth-ivory and obsidian spear bound with an ancestral storm-spirit, unleashing venomous hexes that bypass mortal wards.
+- **Soulbound Relic** *(Seeded Archetype)*: ***Totem-Spear of the Spirit-Tusk*** — A rune-etched mammoth-ivory spear wrapped in glowing amber spirit-beads and bound with an ancestral storm-spirit, applying an unresistable AoE *Ancestral Slow* and a blight/poison purge. *(Canonical name and effect: [Chapter 04 §4.12](./04_bestiary_threats_and_systems.md); stats: Chapter 06 §3.7.)*
 
 ### 7. Ranger
 - **Archetype & Role**: Sustained Archery & Dual-Wield DPS · **Master Tracker** · Snare & Outdoor Crowd Control
@@ -390,7 +390,7 @@ Solvane is engineered around **rewarding solo mastery paired with electric small
   - **Harmony (Outdoor Lull) & Snare**: Safely peels single beasts from dense overland camps and prevents wounded prey from running into adjacent packs—excelling in both solo bow-kiting and small-group pulling.
   - **Trueshot & Weaponshield**: High-burst archery discipline and a brief 100%-parry emergency cooldown that lets a Ranger catch a loose boss for precious seconds.
   - **Camouflage & Call of Flame**: Blends seamlessly into wild terrain while weaving nature-imbued arrow volleys and twin blades.
-- **Soulbound Relic** *(Seeded Archetype)*: ***Wind-Splicer & Briar-Fang*** — Twin silver-oak and ironwood blades paired with a horn-backed recurve bow that hums with Sylvara's gale, accelerating every strike.
+- **Soulbound Relic** *(Seeded Archetype)*: ***Wind-String & Briar-Fang*** — A paired Sylvan heartwood longbow and living-thorn shortblade humming with Sylvara's gale; arrows leave luminous wind-trails that speed up the whole party's attacks. *(Canonical name and effect: [Chapter 04 §4.12](./04_bestiary_threats_and_systems.md); stats: Chapter 06 §3.7.)*
 
 ### 8. Rogue
 - **Archetype & Role**: Premier Sustained Melee DPS · Lockpicker · Trap Disarmer · **Stealth Corpse-Recovery**
@@ -400,7 +400,7 @@ Solvane is engineered around **rewarding solo mastery paired with electric small
   - **Hide + Sneak (Silent Stealth)**: Moves unseen through deadly dungeons to scout boss rooms, bypass guards, and **drag fallen allies' corpses** out of lethal pits to a waiting Cleric.
   - **Pick Locks & Disarm Traps**: Unlocks sealed dungeon shortcuts, treasure vaults, and ancient dwarven doors no key can open.
   - **Make Poison**: Crafts bespoke blade venoms—crippling snares, caster-silencing toxins, and lethal sustained bleeds that make solo hit-and-evade duels deadly.
-- **Soulbound Relic** *(Seeded Archetype)*: ***Whisper-Sting, the Shadowed Dirge*** — A slender dark-iron stiletto that leaves no gleam in torchlight, sharpening poison potency and granting an effortless veil of gloom.
+- **Soulbound Relic** *(Seeded Archetype)*: ***Vein-Slicer of the Deep Umbral*** — A violet-veined crystalline dirk that leaves no gleam in torchlight and leaks shadow-mist, triggering a combat-resetting *Shadow-Step Backstab* with a guaranteed lethal venom proc. *(Canonical name and effect: [Chapter 04 §4.12](./04_bestiary_threats_and_systems.md); stats: Chapter 06 §3.7.)*
 
 ### 9. Monk
 - **Archetype & Role**: **Premier Dungeon Puller** · Martial Burst/Sustained DPS · Avoidance Off-Tank
@@ -410,7 +410,7 @@ Solvane is engineered around **rewarding solo mastery paired with electric small
   - **Mend**: Self-centered martial breathing technique restoring a chunk of health on demand without mana.
   - **Flying Kick, Dragon Punch & Eagle Strike**: High-tempo unarmed and staff/knuckle chains that shred armor while maintaining low weight (`Weight-Discipline` rewards light leather/cloth agility over bulky plate).
   - **Safe Fall & Voiddance**: Leaps off dizzying cliffs unharmed and briefly dodges/parries almost all incoming melee blows during crisis moments.
-- **Soulbound Relic** *(Seeded Archetype)*: ***Wraps of the Shattered Mountain*** — Rune-woven leather and mineral-threaded fist-wraps that channel thunderous strike speed and flame-kissed impact with every flurry.
+- **Soulbound Relic** *(Seeded Archetype)*: ***Wraps of the Still Tempest*** — Celestial silk fist-wraps crackling with blue-white kinetic lightning, granting a hyper-haste flurry and an AoE shockwave interrupt. *(Canonical name and effect: [Chapter 04 §4.12](./04_bestiary_threats_and_systems.md); stats: Chapter 06 §3.7.)*
 
 ### 10. Bard
 - **Archetype & Role**: **Force-Multiplier Support (Song Weaving)** · Active CC & Kiting · Speed, Mana & Haste
@@ -420,7 +420,7 @@ Solvane is engineered around **rewarding solo mastery paired with electric small
   - **Lullaby & Charm-Kiting**: Mesmerizes loose dungeon adds on the move, charms monsters to pit foes against each other solo or soak hits for allies, and uses instrument swaps (lute, drum, brass horn, wind-flute) to amplify specific song schools.
   - **Fading Memories**: Instant aggro-dump sprint allowing fearless solo scouting, charm-kiting resets, and emergency party recovery.
   - **All-Terrain Versatility**: Can run while casting every song—making the Bard an electrifying solo kiter and the beating heart of any 2–4 player dungeon crawl.
-- **Soulbound Relic** *(Seeded Archetype)*: ***Harmonia, the Singing Blade*** — A resonant silver-steel rapier that doubles as a tuning fork for all four instrument disciplines, empowering every woven chord in battle.
+- **Soulbound Relic** *(Seeded Archetype)*: ***Lute of the Singing Crown*** — A moon-silver rapier-lute whose chords project visible golden harmonic rings, amplifying all active songs and weaving one extra simultaneous melody. *(Canonical name and effect: [Chapter 04 §4.12](./04_bestiary_threats_and_systems.md); stats: Chapter 06 §3.7.)*
 
 ### 11. Wizard
 - **Archetype & Role**: Premier Arcane Burst DPS · **Way-Spire Teleporter** · Emergency Evac & Snare/Root
@@ -430,7 +430,7 @@ Solvane is engineered around **rewarding solo mastery paired with electric small
   - **Ice Comet, Sunstrike & Harvest**: Unmatched single-target burst nukes capable of finishing enraged apex bosses—or obliterating solo snare-kited and quad-kited prey—balanced by careful aggro management and *Harvest* mana recovery.
   - **Evacuate (Exodus)**: Instant emergency teleport whisking a lone caster or dying 2–4 player party away from deep dungeons to safety.
   - **Snare, Root & Bind Affinity**: Controls battlefield spacing and anchors fellow adventurers' souls to distant outposts.
-- **Soulbound Relic** *(Seeded Archetype)*: ***Staff of the Four Spires*** — A crystalline-tipped obsidian and gold staff that stores a reusable arcane barrier and amplifies critical blast resonance.
+- **Soulbound Relic** *(Seeded Archetype)*: ***Spire-Rod of the Astral Fracture*** — A floating crystal shard orbiting a blackened iron ley-staff that stores a free, zero-threat *Cataclysmic Mana-Burst* and opens portable Way-Spire rifts. *(Canonical name and effect: [Chapter 04 §4.12](./04_bestiary_threats_and_systems.md); stats: Chapter 06 §3.7.)*
 
 ### 12. Magician
 - **Archetype & Role**: Premier Elemental Summoner · Sustained Pet & Nuke DPS · **Logistics & Call of the Hero**
@@ -440,7 +440,7 @@ Solvane is engineered around **rewarding solo mastery paired with electric small
   - **Call of the Hero (CotH)**: Summons group members directly across a cleared dungeon straight to the Magician's camp, saving hours of dangerous re-clearing!
   - **Modulation Rods & Summoned Supplies**: Conjures mana-restoring Mod-Rods for healers/casters, phantom throwing weapons, weight-reducing bags, food/water, and elemental damage shields.
   - **Malaise & Rain Spells**: Strips enemy elemental resistance and drops focused area storms on clustered packs.
-- **Soulbound Relic** *(Seeded Archetype)*: ***Orb of Primal Convergence*** — A floating four-element foci crystal capable of manifesting an **Avatar of the Four Elements**, combining earth fortitude, fire wrath, air stuns, and water strike-speed.
+- **Soulbound Relic** *(Seeded Archetype)*: ***Orb of the Four-Fold Crucible*** — An orbiting tetrahedron of flame, stone, frost, and gale that summons an **Elder Prismatic Elemental**, combining earth fortitude, fire wrath, air stuns, and water strike-speed. *(Canonical name and effect: [Chapter 04 §4.12](./04_bestiary_threats_and_systems.md); stats: Chapter 06 §3.7.)*
 
 ### 13. Enchanter
 - **Archetype & Role**: **Premier Crowd Control (Mez/Charm)** · **Mana Clarity & Haste** · **Racial Illusions & Faction Diplomacy**
@@ -450,7 +450,7 @@ Solvane is engineered around **rewarding solo mastery paired with electric small
   - **Clarity (Mana Regen) & Alacrity (Melee Haste)**: The two most-requested buffs in all of Solvane; an Enchanter doubles the pace of any small dungeon group.
   - **Racial Illusions & Alliance Diplomacy**: Transforms self (and later groupmates) into any of Solvane's ten peoples—shifting guards' reactions and allowing hated races to walk openly through rival capitals!
   - **Jewelcraft Enchantment**: Imbues raw silver, gold, platinum, and Frozen Crown gems with permanent arcane potency.
-- **Soulbound Relic** *(Seeded Archetype)*: ***Scepter of the Serpent Mind*** — A coiled amethyst-and-silver staff that weaves effortless Haste without mana cost and strengthens mental hold over charmed minds.
+- **Soulbound Relic** *(Seeded Archetype)*: ***Scepter of the Mirror-Mind*** — An iridescent serpent-entwined glass scepter bending light around its wielder, triggering an instant *Echo-Clarity* wave and steadying the hold over charmed minds. *(Canonical name and effect: [Chapter 04 §4.12](./04_bestiary_threats_and_systems.md); stats: Chapter 06 §3.7.)*
 
 ### 14. Necromancer
 - **Archetype & Role**: Premier Sustained DoT DPS · **Anatomical Skeletal Minions** · Mana Twitch & Corpse Summoning
@@ -460,7 +460,7 @@ Solvane is engineered around **rewarding solo mastery paired with electric small
   - **Lich Form & Mana Twitch**: Trades slow health drain for immense self-mana regeneration—fueling relentless solo endurance and funneling spare mana directly into exhausted healers (*Twitch*) during marathon boss fights.
   - **Feign Death & Summon Corpse**: Splits camps solo, survives wipes, and summons unreachable player corpses out of lava pits or boss lairs using coffin-stones.
   - **Fear-Kiting & Lifetap DoTs**: Stacks blistering shadow, poison, and disease curses while draining life back to stay standing.
-- **Soulbound Relic** *(Seeded Archetype)*: ***Scythe of the Pale Soul*** — A curved bone-and-amethyst harvesting scythe housing a captured wraith-heart that inflicts soul-draining curses without draining the Necromancer's mana pool.
+- **Soulbound Relic** *(Seeded Archetype)*: ***Scythe of the Pale Rib*** — A curved lich-bone scythe cradling a captive violet phylactery flame that raises slain foes as temporary skeletal thralls and halves the `Summon Remains` cooldown. *(Canonical name and effect: [Chapter 04 §4.12](./04_bestiary_threats_and_systems.md); stats: Chapter 06 §3.7.)*
 
 ---
 
@@ -571,7 +571,7 @@ Even a `Scowling (KoS)` reputation is **never permanent**. Solvane celebrates cl
 
 ### The Frozen Crown 3-Way Endgame Triangle
 
-North of Kraghold rises the **Frozen Crown**—a brutal, glacial high-level continent of ice-cathedrals, geothermal rift-vaults, and volcanic wyrm-calderas. Here, every endgame solo adventurer and 1–4 player band confronts Solvane's signature **Three-Way Faction War**, inspired by classic *Scars of Velious* endgame politics *(all citadels and boss objectives are tuned for 2–4 player teams at-level or solo veterans returning 3–6 levels higher with peak procedural gear, with multi-group Raids deferred to Future Expansion Scope)*:
+North of Kraghold, the rest of the **Frozen Crown** rises as a brutal, glacial high-level land of ice-cathedrals, geothermal rift-vaults, and volcanic wyrm-calderas. Here, every endgame solo adventurer and 1–4 player band confronts Solvane's signature **Three-Way Faction War**, inspired by classic *Scars of Velious* endgame politics *(all citadels and boss objectives are tuned for 2–4 player teams at-level or solo veterans who out-level them, or at the level cap make up the gap with Heroic Over-Power gear; see Chapter 06 §1.1)*:
 
 ```text
                        [ SCALEBOUND BROODS ]

@@ -2,7 +2,7 @@
 
 ![The Pale Crown over Veridia](./world_bible/art/01_pale_crown_horizon.jpg)
 
-**Solvane** is an original, classic-*EverQuest*-inspired high-fantasy RPG built for **solo heroes and small groups (1–4 players)** and authored for **next-generation Unreal-Engine-5-tier graphics**.
+**Solvane** is an original, classic-*EverQuest*-inspired high-fantasy RPG built for **solo heroes and small groups (1–4 players)** and built on Arnd's own Rust engine, [`ArndRosemeier/Engine`](https://github.com/ArndRosemeier/Engine). It is a single-player game with optional 1–4 player co-op, **not an MMO**: there is no persistent shared server, no raids and no player-to-player economy.
 
 Set in **Year 612 AS** (*Age IV — The Frontier Age*), six centuries after the catastrophic **Moon-Sundering** shattered the inner moon Orelis into the sweeping silver-white ring known as **The Pale Crown**, Solvane is a dangerous, untamed world of sunlit limestone ports, towering redwood canopies, subterranean obsidian spires, smoking volcanic ruins, and glacial fjords where the ancient war between Stoneborn Giants and Scalebound Elder Dragons is thawing once again.
 
@@ -10,10 +10,10 @@ Set in **Year 612 AS** (*Age IV — The Frontier Age*), six centuries after the 
 
 ## Core Design Pillars
 
-* **Solo & Small-Group First (1–4 Players):** Fixed-level world design with real tension and meaningful danger—playable seamlessly solo or with 1–3 friends. Every encounter and signature dungeon is soloable in principle through smart class mastery, preparation, consumables, and out-leveling, while small parties unlock classic **Trinity+** synergy (tank, healer, crowd control, puller/DPS) without requiring large-scale raid scheduling.
+* **Solo & Small-Group First (1–4 Players):** Fixed-level world design with real tension and meaningful danger—playable seamlessly solo or with 1–3 friends. Every encounter and signature dungeon is soloable in principle through smart class mastery, preparation, consumables, and out-leveling, while small parties unlock classic **Trinity+** synergy (tank, healer, crowd control, puller/DPS) without large-group scheduling of any kind.
 * **Loom-Forged Procedural Loot Engine:** Zero static boss-camping spreadsheets. Every drop rolls through a biome- and faction-biased procedural generator across five rarity tiers (*Common → Mythic/Star-Forged*), complete with build-defining procedural aspects, salvage and reforging loops, and **Seeded Boss & Soulbound Epic Archetypes**.
-* **Grounded Next-Gen High Fantasy:** Physically calibrated PBR materials, Lumen-tier dynamic GI, true pitch-dark frontier nights (`2400K–2800K` firelight against `6500K–8000K` moonlight), and real racial vision tiers (*Normal*, *Low-Light*, *Infravision*, and *Ultravision*).
-* **Engine Launchpad (`ArndRosemeier/Actors`):** Built to reuse [`ArndRosemeier/Actors`](https://github.com/ArndRosemeier/Actors) as a day-one humanoid, skeletal (`7` undead palettes), and quadruped launchpad across all **10 playable races** (`0.85 m` Goblin to `3.20 m` Giantkin), with full AAA extension headroom for bespoke rigs, mythic creatures, and planar shaders.
+* **Grounded Next-Gen High Fantasy:** Physically calibrated PBR materials, dynamic global illumination (the Engine's voxel-probe GI), true pitch-dark frontier nights (`2400K–2800K` firelight against `6500K–8000K` moonlight), and real racial vision tiers (*Normal*, *Low-Light*, *Infravision*, and *Ultravision*).
+* **Built on Arnd's Own Toolchain:** The game runs on [`ArndRosemeier/Engine`](https://github.com/ArndRosemeier/Engine) (Rust + `wgpu`: physical sky with moons, voxel-probe GI, streamed terrain, Rapier physics, characters, crowds, navigation, particles, egui HUD). Characters come from [`ArndRosemeier/Actors`](https://github.com/ArndRosemeier/Actors) (all **10 playable races**, `0.85 m` Goblin to `3.20 m` Giantkin, `7` undead palettes, quadrupeds) as glTF; props, creatures and tiles come from [`ArndRosemeier/AssetGenerator`](https://github.com/ArndRosemeier/AssetGenerator). Bespoke rigs, mythic creatures and planar shaders extend that base (see [Chapter 05](./world_bible/05_visual_art_and_engine_direction.md)).
 
 ---
 
@@ -25,7 +25,7 @@ Ten playable peoples—**Human**, **Elf**, **Dwarf**, **Halfling**, **Sylvan**, 
 
 ---
 
-## World Bible (`v1.1`)
+## World Bible (`v1.2`)
 
 Start with the **[Master World Bible Index & Canonical Spine](./world_bible/README.md)**, or dive directly into any chapter:
 

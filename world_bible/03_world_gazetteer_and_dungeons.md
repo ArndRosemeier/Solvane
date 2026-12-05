@@ -1,7 +1,7 @@
 # World Bible — Chapter 3: World Gazetteer & Open Dungeons
 
 > [!NOTE]
-> **Document Scope & Design Philosophy:** This chapter defines the macro geography, intercontinental travel networks, **30 playable zones**, **10 canonical non-instanced dungeons**, and the **Level 1–60+ progression flow** of **Solvane**. Every region, creature ecology, and delve is authored for next-generation Unreal-Engine-5-tier visual fidelity (volumetric weather, physically based lighting, sweeping draw distances, and dramatic verticality) while honoring the classic *EverQuest* spirit of vast scale, genuine travel time, faction consequence, mythic monsters, and living multi-camp open dungeons.
+> **Document Scope & Design Philosophy:** This chapter defines the macro geography, intercontinental travel networks, **30 playable zones**, **10 canonical open dungeons**, and the **Level 1–60 progression flow** of **Solvane** (single-player with optional 1–4 player co-op; not an MMO). Every region, creature ecology, and delve is authored for Solvane's engine and its visual rules ([Chapter 05](./05_visual_art_and_engine_direction.md): weather, physically based lighting, streamed long draw distances, and dramatic verticality) while honoring the classic *EverQuest* spirit of vast scale, genuine travel time, faction consequence, mythic monsters, and living multi-camp open dungeons.
 
 ---
 
@@ -35,13 +35,15 @@ flowchart TB
         OAK["Oakhaven<br/>(Human Frontier | Gnollcrag)"]
         AMB["The Amber Riverlands<br/>(Crossroads | Way-Spire)"]
         ASHM["The Ashen Marches<br/>(Blighted Abbey | Star-Circle)"]
-        EBS["Eastern Bloodsteppe<br/>(Grom-Vash Orc Capital | Way-Spire)"]
+        EBS["Eastern Bloodsteppe<br/>(Way-Spire)"]
+        GRV["Grom-Vash & The Red Crags<br/>(Orc Capital)"]
         SCO["The Sundered Coast<br/>(Vault of the Pale Conclave)"]
         VAL == "King's Causeway" ==> AMB
         BRM == "Shire Road" ==> AMB
         OAK == "Pineward Track" ==> AMB
         AMB == "Fen & Blight Roads" ==> ASHM
         AMB == "Steppe Highway" ==> EBS
+        EBS == "Crag Road" ==> GRV
         VAL == "Coastal Spur" ==> SCO
     end
 
@@ -100,7 +102,7 @@ flowchart TB
    - **Major Deepwater Ports:** **Valenport** (Veridia), **Sylvaris** (Emerald Reach), **Cinderwick** (Ashen Archipelago), **Solkara** (Verdant Rim), and **Kraghold** (Frozen Crown).
 2. **The Wizard Way-Spire Network (Arcane Ley-Line Rings):**
    - Erected during **Age II (The Silver Concord)**, these monumental carved-marble obelisk rings hum with pale sapphire ley-energy. Five primary spires have been re-ignited in the Frontier Age: **The Amber Riverlands** (Veridia), **The Eastern Bloodsteppe** (Veridia), **The Whispering Deepwood** (Emerald Reach), **The Soot-Glass Caldera** (Ashen Archipelago), and **The Glacial Spine** (Frozen Crown).
-   - Wizards master group-teleportation spells anchored to each Spire, fostering a vibrant player-run transport economy. Solo travelers may also purchase costly single-use *Spire-Stones* from the **Way-Spire Keepers**—provided their faction standing permits passage.
+   - Wizards master group-teleportation spells anchored to each Spire and can carry their whole party. Travelers without a Wizard may also purchase costly single-use *Spire-Stones* from the **Way-Spire Keepers**—provided their faction standing permits passage.
    - A sixth Spire along **The Sundered Coast** stands sheared in half from the Moon-Sundering, crackling with wild star-ash arcs that shatter careless teleport spells.
 3. **The Druid Star-Circle Network (Primal Megalith Rings):**
    - Moss-draped basalt henges aligned to the stars and **Sylvara** / **Mirelle**, always set in untamed wilderness clearings rather than walled cities: **Brambleford Vale** (Veridia), **The Ashen Marches** (Veridia), **Vael-Root** (Emerald Reach), **The Verdant Rim Jungles** (Ashen Archipelago), and **The Steam-Vent Valleys** (Frozen Crown).
@@ -155,7 +157,7 @@ Veridia is Solvane's broadest temperate landmass: sun-warmed limestone ports in 
 #### 5. The Amber Riverlands
 * **Level Band:** Lv 10–18 *(Central Crossroads Hub)*
 * **Biome & Visual Signature:** Broad sunlit alluvial valley bisected by the slow, amber-gold River Valen. Weeping willows line ferry docks, merchant caravans rumble along the **King's Causeway**, and a gleaming **Wizard Way-Spire** rises from a terraced river island visible for miles.
-* **Key Landmarks:** Three-Arches Toll Bridge; The Wayfarer's Rest (major player trading, binding, and auction inn); **The Veridia West Way-Spire**; Red-Briar Bandit Fort (Lv 13–18 outdoor camp); The Griffin Crags (iconic Lv 28+ rare roaming **Apex Griffin** hazard that teaches low-levels to keep their eyes on the sky!).
+* **Key Landmarks:** Three-Arches Toll Bridge; The Wayfarer's Rest (crossroads merchant hub, binding point, and inn); **The Veridia West Way-Spire**; Red-Briar Bandit Fort (Lv 13–18 outdoor camp); The Griffin Crags (iconic Lv 28+ rare roaming **Apex Griffin** hazard that teaches low-levels to keep their eyes on the sky!).
 * **Resident Factions & Threats:** **The Merchant Guild of Veridia** & **Way-Spire Keepers** (strictly neutral trade enclave welcoming most non-hostile travelers). Threats include organized Red-Briar highwaymen, giant river crocodiles, wandering Orcish outriders from the east, roaming **hill giants** straying down from the eastern hills, and river mist-wraiths at night.
 * **Connections:** West to *Suncoast Downs* and *Brambleford Vale*; Northwest to *Oakhaven*; South to *Duskhollow Fen*; East to *The Eastern Bloodsteppe*; **Wizard Way-Spire** network.
 
@@ -352,11 +354,11 @@ An awe-inspiring northern frontier of subsurface-lit glacial canyons, aurora-dre
 * **Connections:** South to *The Glacial Spine & Rune-Road*; Northeast high pass to *The Aurora Peaks & Crown-Rim*; Pinnacle Dungeon entrance to **Hall of the Frost-Thane**.
 
 #### 30. The Aurora Peaks & Crown-Rim
-* **Level Band:** Lv 50–60+ *(Apex Alpine & Planar Threshold)*
+* **Level Band:** Lv 50–60 *(Apex Alpine & Planar Threshold)*
 * **Biome & Visual Signature:** The jagged roof of Solvane. Razor-thin ice bridges span bottomless cloud-filled chasms directly beneath the brightest, widest sweep of **The Pale Crown**. Falling star-ash glitters like diamond dust in the freezing gale, and thin silver-violet **Veil-Tears** crackle along obsidian summits, whispering of **The Outer Veils**.
-* **Key Landmarks:** The Star-Ash Ridge (endgame Epic Relic harvest site); The Shimmering Veil-Gate (dormant planar portal leading to Level 60+ Outer Veil pinnacle delves, with multi-group raid wings reserved for future expansion); **The Wind-Bridge Approach to Sky-Roost of Vaelryx (Lv 52–60)**.
+* **Key Landmarks:** The Star-Ash Ridge (endgame Epic Relic harvest site); The Shimmering Veil-Gate (dormant planar portal leading to the level-60 Outer Veil pinnacle delves); **The Wind-Bridge Approach to Sky-Roost of Vaelryx (Lv 52–60)**.
 * **Resident Factions & Threats:** **Scalebound Elder Broods** & loyal **Drakeborn Honor-Guard**, alongside hostile **planar Veil-heralds** leaking through the summit Veil-Tears, **crystal-winged wyrms**, storm-giants attempting to scale the peaks, and **star-ash phoenixes**.
-* **Connections:** Southwest descent to *The Sundered Fjord*; Pinnacle Dungeon entrance to **Sky-Roost of Vaelryx**; Planar Threshold to **The Outer Veils (Lv 60+)**.
+* **Connections:** Southwest descent to *The Sundered Fjord*; Pinnacle Dungeon entrance to **Sky-Roost of Vaelryx**; Planar Threshold to **The Outer Veils (Lv 60, endgame)**.
 
 ---
 
@@ -379,17 +381,17 @@ An awe-inspiring northern frontier of subsurface-lit glacial canyons, aurora-dre
 
 ## 3. The Ten Signature Open Dungeons
 
-Every dungeon below is **non-instanced and open-world**, designed in the classic *EverQuest* tradition: multiple distinct camps operating simultaneously, vertical architecture with shortcuts and drop-downs, social aggro and crowd-control puzzles, meaningful faction shifts, and dramatic environmental storytelling.
+Every dungeon below is **part of the open world** (no separate instance and no loading screen at the door), designed in the classic *EverQuest* tradition: multiple distinct camps operating simultaneously, vertical architecture with shortcuts and drop-downs, social aggro and crowd-control puzzles, meaningful faction shifts, and dramatic environmental storytelling.
 
 > [!IMPORTANT]
-> **Solo & Small-Group First (1–4 Players) + Procedural Loot:** Every dungeon and apex citadel in v1.0 is scaled for **2–4 player small groups at-level OR solo adventurers** (tackling outer camps at-level, and returning **~3–6 levels higher** with strong procedural gear, preparation, and class mastery to conquer deep wings and apex named bosses). There are **no mandatory 6-player fellowships or 24–72 player raid gates** in v1.0—large-scale multi-group Raids are explicitly deferred to *Future Expansion Scope*. Likewise, named bosses do not use rigid fixed drop tables: every boss draws from the procedural **Loom-Forged Item Engine** (defined in Chapter 6: `06_classes_abilities_and_procedural_loot.md`), awarding **biome-biased procedural treasures** alongside named **Seeded Relic Templates** (archetype blueprints with randomized procedural rolls) and faction/crafting reagents.
+> **Solo & Small-Group First (1–4 Players) + Procedural Loot:** Every dungeon and apex citadel in v1.0 is scaled for **2–4 player small groups at-level OR solo adventurers** (tackling outer camps at-level, and returning **~3–6 levels higher** with strong procedural gear, preparation, and class mastery to conquer deep wings and apex named bosses). There are **no mandatory 6-player fellowships and no raids**. Named bosses do not use rigid fixed drop tables: every boss draws from the **Loom-Forged Procedural Loot Engine** ([Chapter 06](./06_classes_abilities_and_procedural_loot.md)), awarding **biome-biased procedural treasures** alongside named **Seeded Relic Templates** (archetype blueprints with randomized procedural rolls) and faction/crafting reagents.
 
 ---
 
 ### 1. Gnollcrag Warrens
 * **Level Band:** Lv 8–16 *(Solo at-level outer / +3–6 Lv deep; 1–4 Player Small-Group at-level)* | **Region:** Veridia (*Oakhaven & The Pineward March*)
 * **Lore History:** Originally an Age II Silver Concord signal-tower and limestone water-cistern guarding the northern timber pass, the site was abandoned after the Moon-Sundering. Three generations ago, the savage **Redjaw Gnoll Pack** tunneled deep beneath the ruined watchtower, expanding its cisterns into a sprawling, reeking warren from which they raid Oakhaven's logging camps and Brambleford's northern orchards.
-* **Architectural Layout & Vertical Wings:** Classic spiraling vertical pit-dungeon supporting 4–6 simultaneous soloists and 1–4 player parties:
+* **Architectural Layout & Vertical Wings:** Classic spiraling vertical pit-dungeon with several camps per level, built for a soloist or a 1–4 player party:
   1. *The Timber Palisade & Rope-Bridge (Lv 8–10):* Open-air crag entrance guarded by gnoll sentries and chained dire-hounds; iconic choke point for "TRAIN TO ZONE!" sprints.
   2. *The Spiral Watch-Shaft (Lv 10–12):* A descending circular stone ramp wrapping around a 40-meter central light-shaft, riddled with side-burrows and rope-ladders.
   3. *The Flooded Cistern & Brewer's Pit (Lv 11–14):* Half-submerged Age II aqueduct vaults where gnolls ferment foul pine-mash; features a jump-down shortcut into the water that bypasses upper patrols (at the risk of pulling the submerged tunnel).
@@ -523,7 +525,7 @@ Every dungeon below is **non-instanced and open-world**, designed in the classic
 ---
 
 ### 9. Hall of the Frost-Thane
-* **Level Band:** Lv 48–58 *(Solo at +3–6 Lv with mastery / 2–4 Player Small-Group at-level; Multi-Group Raids deferred to Future Expansion)* | **Region:** Frozen Crown (*The Sundered Fjord*)
+* **Level Band:** Lv 48–58 *(Solo at +3–6 Lv or at the cap with Heroic Over-Power / 2–4 Player Small-Group at-level)* | **Region:** Frozen Crown (*The Sundered Fjord*)
 * **Lore History:** Carved straight into the western glacier wall during **Age I (The First Sculpting)**, the Hall of the Frost-Thane is the ancestral war-citadel of the primordial **Stoneborn Giants**. Here, 6-to-12-meter Frost and Obsidian Giants forge rune-carved titanic steel and plot the final extermination of the **Scalebound Dragons**. Unlike ordinary dungeons, **faction determines your reality here**: veteran players who hunt Scalebound Dragons across the Frozen Crown can earn Stoneborn alliance, walking these colossal halls peacefully to complete Giant-forged procedural armor imbuement quests—while allies of the Dragons storm the citadel in tight 2–4 player small-group expeditions (or as master solo champions returning 3–6 levels higher with strong procedural gear and frost preparation).
 * **Architectural Layout & Vertical Wings:** Monumental cyclopean fortress built to titanic 12-meter scale (every stair step is waist-high to a Human):
   1. *The Brazier Ramparts & Gate of Skulls (Lv 48–52, Solo / Small-Group Entry):* Massive runic bastion walls lined with roaring furnace-braziers overlooking the Sundered Fjord; ideal for solo veterans or 2–4 player parties hunting Stoneborn faction drops or farming armor quest gems.
@@ -534,20 +536,20 @@ Every dungeon below is **non-instanced and open-world**, designed in the classic
 * **Memorable Named Bosses & Camps:**
   * **War-Smith Hrungnir** *(Rune-Anvil Barracks, Lv 54):* 8-meter Obsidian Giant smith who superheats the anvil floor and awakens rune-golems; rewards glacial-iron procedural arms and armor and rolls the *Hrungnir's Runic Cleaver* Seeded Relic Template.
   * **Jarlkona Skadi the Glacier-Breaker** *(Great Mead-Hall, Lv 56):* Ancient Frost Giant storm-shaman commanding chain-blizzards and twin dire polar war-bears; rewards storm-and-frost procedural treasures and rolls the *Mantle of the Eternal Winter* Seeded Relic Template.
-  * **King Torvald, The Frost-Thane** *(Throne Cavern, Lv 58 Apex Boss):* 12-meter runic Stoneborn monarch wielding a glacier-forged greataxe; tuned for coordinated 2–4 player teams at-level (or solo adventurers at Lv 60+ mastery with high frost resistance, consumables, and peak procedural gear), testing defensive timing, blizzard positioning, and cleave evasion; yields *Torvald's Severed Helm* (for Scalebound Epic turn-in), rewards apex Stoneborn procedural loot, and rolls the *Crown of the Frost-Thane* or *Titan-Forged Breastplate* Seeded Relic Templates.
+  * **King Torvald, The Frost-Thane** *(Throne Cavern, Lv 58 Apex Boss):* 12-meter runic Stoneborn monarch wielding a glacier-forged greataxe; tuned for coordinated 2–4 player teams at-level (or solo adventurers at the Lv 60 cap with Heroic Over-Power gear, high frost resistance, consumables, and peak procedural gear), testing defensive timing, blizzard positioning, and cleave evasion; yields *Torvald's Severed Helm* (for Scalebound Epic turn-in), rewards apex Stoneborn procedural loot, and rolls the *Crown of the Frost-Thane* or *Titan-Forged Breastplate* Seeded Relic Templates.
 * **Signature Visual & Lighting Set-Piece:** Crossing the colossal Brazier Ramparts at twilight—massive glowing orange iron furnace-braziers roaring against icy blue blowing spindrift, casting monumental silhouettes of 8-meter Stoneborn sentinels across runic walls while the misty chasm of the Sundered Fjord plunges away into aurora-tinted darkness below.
 
 ---
 
 ### 10. Sky-Roost of Vaelryx
-* **Level Band:** Lv 52–60 *(Solo at Mastery / 2–4 Player Small-Group Apex Pinnacle; Multi-Group Raids deferred to Future Expansion)* | **Region:** Frozen Crown (*The Aurora Peaks & Crown-Rim*)
+* **Level Band:** Lv 52–60 *(Solo at the Lv 60 cap with Heroic Over-Power / 2–4 Player Small-Group Apex Pinnacle)* | **Region:** Frozen Crown (*The Aurora Peaks & Crown-Rim*)
 * **Lore History:** Crowning the razor-thin highest summits of the Frozen Crown directly beneath the sweeping silver belt of **The Pale Crown**, the Sky-Roost of Vaelryx is the ancient aerie of the **Scalebound Elder Dragons**—surviving titans of **Age I** who still bear physical scars from both Stoneborn hammers and falling lunar fragments of the Moon-Sundering. Like the Hall of the Frost-Thane, the Sky-Roost honors the **Elder War Faction Choice**: Stoneborn allies assault the Roost in coordinated 2–4 player strike teams—or as peak-geared solo dragon-slayers returning with class mastery and resist preparation—to claim dragon-scale relics, while loyal Scalebound allies ascend its wind-bridges to receive ancient draconic procedural armor quests and unlock the sealed planar thresholds to **The Outer Veils**.
 * **Architectural Layout & Vertical Wings:** Breathless open-sky alpine citadel linked by ice-carved bridges and magma-warmed basalt roost-caverns:
   1. *The Wind-Bridge Ascent & Wyvern Aerie (Lv 52–56, Solo / Small-Group Ascent):* Treacherous snow-lashed basalt spans arching over bottomless cloud seas, patrolled by proud **Drakeborn Honor-Guard** and fierce **crystal-winged frost-wyverns**.
   2. *The Gallery of Fallen Titans (Lv 54–58, Veteran Small-Group / Mastery Solo Wing):* Vast ice-pillared colonnade displaying petrified Stoneborn war-banners and a crackling planar doorway tethered to the Elemental Veils.
   3. *The Hoard-Caverns of Frozen Gold (Lv 56–59, Deep Small-Group / Mastery Solo Wing):* Geothermal caves glinting with mountains of melted Silver Concord coin, shattered Way-Spire crystals, and ancient relics guarded by senior broods and **hoard-wraiths**.
   4. *The Crown-Rim Perch of Vaelryx (Lv 58–60, Apex Small-Group / Solo-Mastery Pinnacle):* A colossal circular ice-and-basalt crater open directly to the night sky and aurora ribbons, where the Elder Dragon **Vaelryx** broods over Solvane.
-* **Resident Ecology & Faction Drops:** **Scalebound** Frost, Storm, and Cinder Drakes; elite **Drakeborn Honor-Guard** knights and fire-callers; **crystal-winged wyrms**; **star-ash phoenixes**; planar **Veil-heralds**; and ancient Elder Dragons. Slaying Scalebound dragons raises **Stoneborn Giant** faction and rewards apex dragon-scale procedural loot via the **Loom-Forged Item Engine**, *Elder Dragon-Scale Armor* imbuement vessels, and *Planar Attunement Shards*.
+* **Resident Ecology & Faction Drops:** **Scalebound** Frost, Storm, and Cinder Drakes; elite **Drakeborn Honor-Guard** knights and fire-callers; **crystal-winged wyrms**; **star-ash phoenixes**; planar **Veil-heralds**; and ancient Elder Dragons. Slaying Scalebound dragons raises **Stoneborn Giant** faction and rewards apex dragon-scale procedural loot via the **Loom-Forged Procedural Loot Engine**, *Elder Dragon-Scale Armor* imbuement vessels, and *Planar Attunement Shards*.
 * **Memorable Named Bosses & Camps:**
   * **Aurelion the Cinder-Wing** *(Hoard-Caverns, Lv 57 Apex Boss):* Ancient molten-scaled elder brooding atop melted Silver Concord relics; alternates blinding gold-flame breath cones with cave-in tremors; rewards hoard-gold and fire-biased procedural treasures and rolls the *Aurelion's Scorched Scale Shield* or *Ring of the Molten Hoard* Seeded Relic Templates.
   * **Kaelithra, Warden of the Veil-Gate** *(Gallery of Fallen Titans, Lv 58 Apex Boss):* Silver-blue storm dragon guarding the summit Veil-Tear; summons chain-lightning arcs and planar elemental adds; yields the *Veil-Touched Dragon-Tear* (attunement key to Outer Veils pinnacle delves) alongside storm-planar procedural loot.
@@ -556,9 +558,9 @@ Every dungeon below is **non-instanced and open-world**, designed in the classic
 
 ---
 
-## 4. Progression Flow (Lv 1 → 60+)
+## 4. Progression Flow (Lv 1 → 60)
 
-Rather than funneling players down a single linear theme-park track, Solvane encourages organic cross-continental migration—whether adventuring **solo** or in a tight **2–4 player small group**. Players begin in their racial homeland, converge onto regional crossroads around Level 10–15, cross oceans by Galleon or Way-Spire during the mid-game dungeon golden age (Levels 18–45), and finally ascend the **Frozen Crown** and **Sundered Coast** to forge Epic Relics, choose sides in the Elder War, and pierce **The Outer Veils**. *(Large-scale multi-group Raids are explicitly deferred to Future Expansion Scope.)*
+Rather than funneling players down a single linear theme-park track, Solvane encourages organic cross-continental migration—whether adventuring **solo** or in a tight **2–4 player small group**. Players begin in their racial homeland, converge onto regional crossroads around Level 10–15, cross oceans by Galleon or Way-Spire during the mid-game dungeon golden age (Levels 18–45), and finally ascend the **Frozen Crown** and **Sundered Coast** to forge Epic Relics, choose sides in the Elder War, and pierce **The Outer Veils**.
 
 | Level Band | Veridia Path (West-Central) | Emerald Reach & Under-Roots Path (East) | Ashen Archipelago Path (South) | Frozen Crown Path (North) | Signature Open Dungeons & Key Milestones |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -570,4 +572,4 @@ Rather than funneling players down a single linear theme-park track, Solvane enc
 | **Lv 35–45** | *The Sundered Coast* (outer reefs) | *The Deep Basalt Caverns* | *Emerald Reef*, *The Veil-Scarred Basin* | *Steam-Vent Valleys* (Northern Shelf), *Glacial Spine* | **Dungeons:** **Ziggurat of the Shattered Fang (35–48)**<br>**Milestones:** Planar Veil-Tear encounters; first exposure to the Stoneborn vs. Scalebound Elder War along the Glacial Spine. |
 | **Lv 45–52** | *The Sundered Coast & Shattered Shoals* | Deep Under-Roots Relic hunts | *Veil-Scarred Basin* (summit elites) | *Glacial Spine*, *The Sundered Fjord* (outer camps) | **Dungeon:** **Vault of the Pale Conclave (42–52)**<br>**Milestones:** **Epic Soulbound Relic** weapon quests; committing to **Stoneborn** or **Scalebound** faction (or remaining fiercely independent). |
 | **Lv 52–60** | World-spanning Relic turn-ins | World-spanning Relic turn-ins | World-spanning Relic turn-ins | *The Sundered Fjord*, *The Aurora Peaks & Crown-Rim* | **Apex Citadels (1–4 Players / Solo Mastery):** **Hall of the Frost-Thane (48–58)**, **Sky-Roost of Vaelryx (52–60)**<br>**Milestones:** Small-group at-level or solo-mastery (+3–6 Lv / peak procedural gear) ascents, Elder Faction procedural armor imbuements & Seeded Relics, slaying King Torvald or Vaelryx. |
-| **Lv 60+ (Endgame)** | Active Veil-Tears across all continents | Ancient Under-Roots Vaults | *Veil-Scarred Basin* Rift Surge | *Aurora Peaks* **Shimmering Veil-Gate** | **The Outer Veils (Pinnacle Delves):** Planar attunement via the Astrolabe Key & Veil-Touched Dragon-Tear unlocks the **Elemental Veils** (Flame, Tide, Gale, Stone) and **Dominions of the Nine Thrones** for solo-mastery and 1–4 player expeditions *(multi-group Raids reserved for Future Expansion Scope)*. |
+| **Lv 60 (Endgame)** | Active Veil-Tears across all continents | Ancient Under-Roots Vaults | *Veil-Scarred Basin* Rift Surge | *Aurora Peaks* **Shimmering Veil-Gate** | **The Outer Veils (Pinnacle Delves):** Planar attunement via the Astrolabe Key & Veil-Touched Dragon-Tear unlocks the **Elemental Veils** (Flame, Tide, Gale, Stone) and **Dominions of the Nine Thrones** for solo-mastery and 1–4 player expeditions. |

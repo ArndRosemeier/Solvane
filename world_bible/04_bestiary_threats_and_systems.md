@@ -7,14 +7,14 @@
 
 ## Design North Star & Production Asset Philosophy
 
-**Solvane** (Year **612 AS**) is built on a deliberate marriage of **classic *EverQuest* danger, preparation, and mythic wonder** with **next-generation Unreal Engine 5 physicality** and **modern player respect**. The world is **Solo & Small-Group First (1–4 players)** with fixed monster levels: it never scales down so an unprepared adventurer can sprint through an ancient barrow on autopilot, yet **everything in Solvane is soloable in principle**—harder dungeons and apex halls are tuned for 2–4 player small groups at-level, or determined solo heroes returning **+3–6 levels higher** with strong **Loom-Forged procedural gear** and consumables (see [Chapter 06](./06_classes_abilities_and_procedural_loot.md)). Large multi-group raids are strictly deferred to a future expansion.
+**Solvane** (Year **612 AS**) is built on a deliberate marriage of **classic *EverQuest* danger, preparation, and mythic wonder** with **grounded, physical presence** (on Arnd's own engine, [Chapter 05](./05_visual_art_and_engine_direction.md)) and **modern player respect**. The world is **Solo & Small-Group First (1–4 players)** with fixed monster levels: it never scales down so an unprepared adventurer can sprint through an ancient barrow on autopilot, yet **everything in Solvane is soloable in principle**—harder dungeons and apex halls are tuned for 2–4 player small groups at-level, or determined solo heroes returning **+3–6 levels higher** with strong **Loom-Forged procedural gear** and consumables (see [Chapter 06](./06_classes_abilities_and_procedural_loot.md)). Solvane is single-player with optional 1–4 player co-op; there are no raids.
 
 Just as importantly, **Solvane's bestiary and systems dream at full EverQuest-caliber high-fantasy scale**—spanning Elder Dragons, wyverns, griffins, spectral wraiths, arcane golems, goblin clockwork juggernauts, abyssal fungal horrors, sea serpents, and exotic racial mounts—while strategically accelerating vertical-slice production by reusing **`ArndRosemeier/Actors`** wherever its procedural pipeline shines.
 
 Throughout this chapter, every creature family and mount carries an explicit **Asset Production Tag** so art, engineering, and encounter teams stay aligned:
 - **`[Actors Ready]`** — Directly reusable today from `ArndRosemeier/Actors` (all 10 playable races, `skeletal.ts` across 7 bone palettes, `deform("giant")` up to `24×`, 9 ridable `horse.ts` presets + tack, 7 procedural animal species, 100 WildMesh3D fauna, and medieval/fantasy wardrobe).
 - **`[Actors Extension]`** — Targeted extension on existing `Actors` pipelines (e.g., the planned `deform("blight")` plague-twisted recipe noted in `deformRecipe.ts`, or armored/saddle-rigged `deform("giant")` mounts).
-- **`[New Bespoke Rig]`** — Original high-fantasy UE5 creature/mount rig, animation set, and VFX pipeline to build from scratch so Solvane is never visually capped by existing libraries.
+- **`[New Bespoke Rig]`** — Original high-fantasy creature/mount rig, animation set, and VFX, built in AssetGenerator (rigged `.glb`) and played in the Engine, to build from scratch so Solvane is never visually capped by existing libraries.
 
 ---
 
@@ -72,7 +72,7 @@ Built directly on `horse.ts` (**9 presets**, modular tack `saddlecloth`, `saddle
 | **Cinderwick Clockwork Strider** | `[New Bespoke Rig]` (brass-and-steam walker) | **Goblin** Tinkering Guild of **Cinderwick** | Audible ticking steam-stride (+58%), built-in headlamp beam for dark roads, never tires (runs on cheap coal/oil charges). |
 | **Dusk-Stalker Shadow-Panther** | `[Actors Extension]` / `[New Bespoke Rig]` (saddled giant panther) | **Umbral** subterranean houses | Low-profile silent stride (+60%), reduced nocturnal aggro radius while riding at night. |
 | **Frost-Tusked War-Mammoth** | `[Actors Extension]` (`wildmesh3d` Mammoth + howdah/saddle) | **Hall of the Frost-Thane** revered Giantkin / Stoneborn allies | Colossal multi-passenger prestige mount (+45% speed, 2-seat howdah, immune to daze). |
-| **Tamed Alpine Griffin** | `[New Bespoke Rig]` | Pinnacle overland / **Sky-Roost** prestige questline | **Grounded Runner + Cliff-Glider (+65% ground / controlled high-altitude glide).** Solvane deliberately **forbids infinite free-flight** so terrain, mountain passes, and Way-Spires stay meaningful while letting Griffin riders leap off peaks with exhilarating UE5 vistas! |
+| **Tamed Alpine Griffin** | `[New Bespoke Rig]` | Pinnacle overland / **Sky-Roost** prestige questline | **Grounded Runner + Cliff-Glider (+65% ground / controlled high-altitude glide).** Solvane deliberately **forbids infinite free-flight** so terrain, mountain passes, and Way-Spires stay meaningful while letting Griffin riders leap off peaks over exhilarating streamed vistas! |
 
 ---
 
@@ -166,7 +166,7 @@ To ensure Solvane's subterranean jungle feels deeply alien and wondrous, **The R
 
 ## 4.5 Apex Titans, Elder Dragons & Veil-Tear Outsiders
 
-At the zenith of Solvane's threat hierarchy stand colossi and extraplanar powers that shake the terrain, warp the sky, and challenge tight-knit **2–4 player small groups** at-level—or veteran **solo legends** returning **+3–6 levels higher** with pinnacle Loom-Forged procedural gear, resist tonics, and mastery of their full class kit. *(Large multi-group raids are strictly deferred to a future expansion.)*
+At the zenith of Solvane's threat hierarchy stand colossi and extraplanar powers that shake the terrain, warp the sky, and challenge tight-knit **2–4 player small groups** at-level—or veteran **solo legends** returning **+3–6 levels higher** with pinnacle Loom-Forged procedural gear, resist tonics, and mastery of their full class kit.
 
 ### 1. Giant-Deformed Primeval Beasts (`[Actors Ready]` — `deform("giant")`)
 Applying `deform("giant")` (`2.6×` dungeon elites up to `6×–12×` overland world-bosses and mythic `18×–24×` Leviathans) transforms familiar fauna via **square-cube biology** (thickened pillar legs `1.32`, massive paws `1.40`, heavy neck `1.28`, scarred weathered pelts, and earth-shaking slowed gait `rate = 1 / sqrt(scale)`):
@@ -176,50 +176,50 @@ Applying `deform("giant")` (`2.6×` dungeon elites up to `6×–12×` overland w
 - ***Gorge-King Vorak* (`3.0×` Apex Crocodile):** Stalking drowned bridges beneath **Ziggurat of the Shattered Fang**.
 
 ### 2. Stoneborn Giants (Frost & Obsidian) (`[Actors Ready]` + `[Actors Extension]`)
-- **Identity:** The primordial `7 m` to `18 m` ancestors of playable **Giantkin** (`giantkin` layered with `deform("giant")` at `2.6×–6×`, amplified glossy mineral `crystals`, braided snow-white beards, and scaled Nordic `viking` fur-and-iron warplate).
-- **Frost-Born (*Hall of the Frost-Thane*):** Glacial colossi commanding giant Mammoths and Polar Bears, locked in an ancient blood-feud with the Scalebound Dragons. Tuned as a **Small-Group (2–4) / Solo-Mastery Pinnacle (+3–6 levels)** hall in v1.0, with larger multi-group wing encounters reserved for a future expansion.
+- **Identity:** The primordial `6 m` to `12 m` ancestors of playable **Giantkin** (`giantkin` layered with `deform("giant")` at about `2.3×–3.8×`, matching [Chapter 03](./03_world_gazetteer_and_dungeons.md)'s Hall of the Frost-Thane; amplified glossy mineral `crystals`, braided snow-white beards, and scaled Nordic `viking` fur-and-iron warplate).
+- **Frost-Born (*Hall of the Frost-Thane*):** Glacial colossi commanding giant Mammoths and Polar Bears, locked in an ancient blood-feud with the Scalebound Dragons. Tuned as a **Small-Group (2–4) / Solo-Mastery Pinnacle (+3–6 levels)** hall.
 - **Obsidian-Born (*Cinder Ridges / Bel-Khaz*):** Magma-fissured basalt titans contesting deep volcanic forges.
 - **Tactics:** Monumental *Glacial Sweep* cleave arcs, boulder throws punishing sloppy spacing, and telegraphed *Avalanche Stomp* shockwaves synced to their slow `1 / sqrt(scale)` footfalls.
 
 ### 3. Scalebound Elder Dragons (`[New Bespoke Rig]` — *Sky-Roost of Vaelryx*)
-- **Identity:** Full bespoke, articulated, multi-winged UE5 **Elder Dragons**—ancient sovereigns of sky and ley-line led by **Vaelryx, the Pale-Winged Tempest**, perched atop the storm-wracked spires of **Sky-Roost of Vaelryx**.
+- **Identity:** Full bespoke, articulated, multi-winged **Elder Dragons**—ancient sovereigns of sky and ley-line led by **Vaelryx the Pale-Crowned**, perched atop the storm-wracked spires of **Sky-Roost of Vaelryx**.
 - **Classic EQ Dragon Encounter Grammar (Small-Group & Solo-Mastery Pinnacle):**
   - *Draconic Fear Aura:* Periodic encounter-wide dread requiring Cleric/Paladin/Bard *Courage* wards, personal resist tonics/procedural Magic Resist affixes, or timed self-cleanses.
   - *Sacred Positional Discipline:* **Front** = lethal *Tempest Breath Cone* (resist check + defensive cooldowns); **Rear** = punishing *Tail Swipe* stun/knockback; **Flanks** = the melee sweet spot.
   - *Wing Buffet & Aerial Strafes:* Knockbacks near cliff edges; during airborne phases, small groups or solo heroes duck behind shattered spires while burning down swooping **Wyverns** and **Drakeborn Wyrm-Guard**.
-  - *The Giant vs. Dragon Blood-Feud:* Echoing Velious's iconic faction war, allying with **Hall of the Frost-Thane** makes you Kill-on-Sight to the **Scalebound Broods** (and vice versa)—unlocking mutually exclusive Seeded Epic armor templates, draconic/giantish languages, and lair shortcuts. *(Future Expansion Scope: multi-group Elder Dragon raid wings.)*
+  - *The Giant vs. Dragon Blood-Feud:* Echoing Velious's iconic faction war, allying with **Hall of the Frost-Thane** makes you Kill-on-Sight to the **Scalebound Broods** (and vice versa)—unlocking mutually exclusive Seeded Epic armor templates, draconic/giantish languages, and lair shortcuts.
 
 ### 4. Veil-Tear Planar Outsiders (`[New Bespoke Rig]`)
 Ragged **Veil-Tears** beneath the Pale Crown bleed non-mortal realities into Solvane:
 - **Primordial Elementals (`[New Bespoke Rig]`):** Floating, coalesced embodiments of **Cinder-Flame** (**Bel-Khaz**), **Living Mire & Thorn** (**Root-Maw Abyss**), **Glacial Gale** (**Frost-Thane**), and **Star-Ash Tempest** (**Sky-Roost**).
-- **Outer Veil Horrors (`[New Bespoke Rig]`):** Mind-bending, multi-limbed starlight-and-void entities (*Veil-Weavers*, *Fracture-Stalkers*, *Pale-Crown Seraphim*) anchoring **Vault of the Pale Conclave** and the endgame **Outer Veil** planes (tuned for **2–4 player small groups** at-level or **solo-mastery heroes at +3–6 levels**; multi-group planar raids are deferred to a future expansion)—testing sanity/mana preservation, dispel coordination, and planar resist attunement.
+- **Outer Veil Horrors (`[New Bespoke Rig]`):** Mind-bending, multi-limbed starlight-and-void entities (*Veil-Weavers*, *Fracture-Stalkers*, *Pale-Crown Seraphim*) anchoring **Vault of the Pale Conclave** and the endgame **Outer Veil** planes (tuned for **2–4 player small groups** at-level or **solo-mastery heroes** who out-level them or, at the cap, use Heroic Over-Power gear)—testing sanity/mana preservation, dispel coordination, and planar resist attunement.
 
 ---
 
 ## 4.6 Signature Dungeon Threat Matrix & Production Asset Roadmap
 
 ### All 10 Canonical Signature Dungeons
-All 10 dungeons are **bustling, classic open-world non-instanced labyrinths** designed **Solo & Small-Group First (1–4 players)** with fixed monster levels—never level-scaled down, yet **every dungeon is soloable in principle** by returning **+3–6 levels higher** with strong **Loom-Forged procedural gear** and consumables (optional **Expedition Triggers** on apex boss halls eliminate 3 AM spawn-camping toxicity while keeping open-world dungeon life vibrant; large multi-group raids are strictly *Future Expansion Scope*):
+All 10 dungeons are **classic labyrinths that are part of the open world** (levels and order owned by [Chapter 03](./03_world_gazetteer_and_dungeons.md)), designed **Solo & Small-Group First (1–4 players)** with fixed monster levels—never level-scaled down, yet **every dungeon is soloable in principle** by returning **+3–6 levels higher** with strong **Loom-Forged procedural gear** and consumables:
 
 | # | Signature Dungeon | Level | Target Scale (v1.0) | Dominant Threats | Asset Mix (`Actors` vs. Bespoke) | Iconic Mechanical Signature |
 |---|---|---|---|---|---|---|
-| 1 | **Gnollcrag Warrens** | 8–18 | 1–4 Players (Solo-Capable +3–6 lvls) | Gnoll Packs, War-Hyenas, Timber Wolves | `[New Bespoke Rig]` Gnolls + `[Actors Ready]` Hyenas/Wolves | Multi-tier burrows; fleeing runners teach **Snare/Root** & camp-splitting. |
-| 2 | **Duskhollow Keep** | 16–28 | 1–4 Players (Solo-Capable +3–6 lvls) | Hollowed Dead (`ivory`/`crypt`/`lich`), Spectral Wraiths, Conclave scouts | `[Actors Ready]` `skeletal.ts` + `[New Bespoke Rig]` Wraiths/Banshees | **Day/Night Shift** + **Magic Weapon Threshold** for spectral halls. |
-| 3 | **Cinderwick Under-Vaults** | 20–32 | 1–4 Players (Solo-Capable +3–6 lvls) | Goblin Sappers, Clockwork Automata, Conclave cells, `crypt` dead, Giant Rats | `[Actors Ready]` Goblins/Rats + `[New Bespoke Rig]` Clockwork Constructs | Pitch-black aqueducts (**Infravision/Lanterns**), Rogue trap disarming, steam-turrets. |
-| 4 | **The Blighted Abbey of Saint Veyn** | 26–38 | 1–4 Players (Solo-Capable +3–6 lvls) | Ashen Blight Hosts (Stages II–IV), Cinder Purifier Zealots | `[Actors Ready]` `med-plague-doctor` + `[Actors Extension]` `deform("blight")` + `[New Bespoke Rig]` Ash-Blooms | Disease/contagion wards, Silver-Moss tonics, burning Stage IV Ash-Hives mid-fight. |
-| 5 | **The Sunken Forge of Bel-Khaz** | 32–44 | 1–4 Players (Solo-Capable +3–6 lvls) | `charred` Dwarven/Drakeborn dead, Runic Forge Golems, Cinder Elementals | `[Actors Ready]` `skeletal.ts` (`charred`) + `[New Bespoke Rig]` Golems/Elementals | High Fire Resist; spell-reflecting golems, exploding Cinder-Revenants, deep-iron blueprints. |
-| 6 | **The Root-Maw Abyss** | 36–48 | 1–4 Players (Solo-Capable +3–6 lvls) | `bog` dead, Myconids, Blighted Treants, Giant Spiders & Anacondas/Crocs | `[Actors Ready]` `bog`/Reptiles (`deform("giant")`) + `[New Bespoke Rig]` Fungal/Botanical Horrors | Flooded fungal canyon; ceiling spider ambushes, spore-confusion, Mire snares. |
-| 7 | **Ziggurat of the Shattered Fang** | 42–54 | 2–4 Players (Solo-Capable +3–6 lvls) | Scale-Kin Drakeborn, Naga Priestesses, `bleached`/`gilded` dead, Basilisks & Giant Cobras | `[Actors Ready]` Drakeborn/`gilded`/Cobras + `[New Bespoke Rig]` Naga/Basilisks | Vertical pyramid; *Petrifying Gaze* facing checks, Spell-Resist `gilded` wardens, Venom Totems. |
-| 8 | **Vault of the Pale Conclave** | 50–60 | 2–4 Players (Solo-Capable +3–6 lvls) | Shattered Conclave Magisters, `lich` Lords, Bone-Colossi, Outer Veil Horrors | `[Actors Ready]` 10-race cultists/`lich` + `[New Bespoke Rig]` Bone-Colossi/Veil Horrors | 15s ritual interrupts, Lich ribcage `heart` phases, strict **Mez/Charm**, Veil-Seals. |
-| 9 | **Hall of the Frost-Thane** | 54–60 | Small-Group (2–4) / Solo-Mastery Pinnacle (+3–6 lvls) *(Future Exp: Raids)* | Stoneborn Frost Giants, Giant Mammoths/Polar Bears, Glacial Elementals | `[Actors Ready]` `giantkin`+`deform("giant")`/Mammoths + `[New Bespoke Rig]` Glacial Elementals | Colossal architecture; slow telegraphed titan sweeps, Cold Resist, Giant-vs-Dragon fulcrum. |
-| 10 | **Sky-Roost of Vaelryx** | 58–60 | Small-Group (2–4) / Solo-Mastery Pinnacle (+3–6 lvls) *(Future Exp: Raids)* | Elder Dragon **Vaelryx**, Wyverns, Griffins, Drakeborn Guard, Tempest Elementals | `[New Bespoke Rig]` Elder Dragon/Wyverns/Griffins + `[Actors Ready]` Drakeborn Guard | Pinnacle dragon encounter: Fear Aura, Breath/Tail positioning, aerial spire-cover, Outer Veil Seal. |
+| 1 | **Gnollcrag Warrens** | 8–16 | 1–4 Players (Solo-Capable +3–6 lvls) | Gnoll Packs, War-Hyenas, Timber Wolves | `[New Bespoke Rig]` Gnolls + `[Actors Ready]` Hyenas/Wolves | Multi-tier burrows; fleeing runners teach **Snare/Root** & camp-splitting. |
+| 2 | **Duskhollow Keep** | 15–26 | 1–4 Players (Solo-Capable +3–6 lvls) | Hollowed Dead (`ivory`/`crypt`/`lich`), Spectral Wraiths, Conclave scouts | `[Actors Ready]` `skeletal.ts` + `[New Bespoke Rig]` Wraiths/Banshees | **Day/Night Shift** + **Magic Weapon Threshold** for spectral halls. |
+| 3 | **The Sunken Forge of Bel-Khaz** | 18–30 | 1–4 Players (Solo-Capable +3–6 lvls) | `charred` Dwarven/Drakeborn dead, Runic Forge Golems, Cinder Elementals | `[Actors Ready]` `skeletal.ts` (`charred`) + `[New Bespoke Rig]` Golems/Elementals | High Fire Resist; spell-reflecting golems, exploding Cinder-Revenants, deep-iron blueprints. |
+| 4 | **The Blighted Abbey of Saint Veyn** | 22–34 | 1–4 Players (Solo-Capable +3–6 lvls) | Ashen Blight Hosts (Stages II–IV), Cinder Purifier Zealots | `[Actors Ready]` `med-plague-doctor` + `[Actors Extension]` `deform("blight")` + `[New Bespoke Rig]` Ash-Blooms | Disease/contagion wards, Silver-Moss tonics, burning Stage IV Ash-Hives mid-fight. |
+| 5 | **The Root-Maw Abyss** | 25–38 | 1–4 Players (Solo-Capable +3–6 lvls) | `bog` dead, Myconids, Blighted Treants, Giant Spiders & Anacondas/Crocs | `[Actors Ready]` `bog`/Reptiles (`deform("giant")`) + `[New Bespoke Rig]` Fungal/Botanical Horrors | Flooded fungal canyon; ceiling spider ambushes, spore-confusion, Mire snares. |
+| 6 | **Cinderwick Under-Vaults** | 28–40 | 1–4 Players (Solo-Capable +3–6 lvls) | Goblin Sappers, Clockwork Automata, Conclave cells, `crypt` dead, Giant Rats | `[Actors Ready]` Goblins/Rats + `[New Bespoke Rig]` Clockwork Constructs | Pitch-black aqueducts (**Infravision/Lanterns**), Rogue trap disarming, steam-turrets. |
+| 7 | **Ziggurat of the Shattered Fang** | 35–48 | 1–4 Players (Solo-Capable +3–6 lvls) | Scale-Kin Drakeborn, Naga Priestesses, `bleached`/`gilded` dead, Basilisks & Giant Cobras | `[Actors Ready]` Drakeborn/`gilded`/Cobras + `[New Bespoke Rig]` Naga/Basilisks | Vertical pyramid; *Petrifying Gaze* facing checks, Spell-Resist `gilded` wardens, Venom Totems. |
+| 8 | **Vault of the Pale Conclave** | 42–52 | 1–4 Players (Solo-Capable +3–6 lvls) | Shattered Conclave Magisters, `lich` Lords, Bone-Colossi, Outer Veil Horrors | `[Actors Ready]` 10-race cultists/`lich` + `[New Bespoke Rig]` Bone-Colossi/Veil Horrors | 15s ritual interrupts, Lich ribcage `heart` phases, strict **Mez/Charm**, Veil-Seals. |
+| 9 | **Hall of the Frost-Thane** | 48–58 | Small-Group (2–4) / Solo-Mastery Pinnacle (Lv 60 + Heroic Over-Power) | Stoneborn Frost Giants, Giant Mammoths/Polar Bears, Glacial Elementals | `[Actors Ready]` `giantkin`+`deform("giant")`/Mammoths + `[New Bespoke Rig]` Glacial Elementals | Colossal architecture; slow telegraphed titan sweeps, Cold Resist, Giant-vs-Dragon fulcrum. |
+| 10 | **Sky-Roost of Vaelryx** | 52–60 | Small-Group (2–4) / Solo-Mastery Pinnacle (Lv 60 + Heroic Over-Power) | Elder Dragon **Vaelryx**, Wyverns, Griffins, Drakeborn Guard, Tempest Elementals | `[New Bespoke Rig]` Elder Dragon/Wyverns/Griffins + `[Actors Ready]` Drakeborn Guard | Pinnacle dragon encounter: Fear Aura, Breath/Tail positioning, aerial spire-cover, Outer Veil Seal. |
 
 ### Production Asset Roadmap Summary (Day-1 Velocity vs. Full High-Fantasy Ceiling)
 | Tier | Production Scope | Immediate Deliverables |
 |---|---|---|
 | **Wave 1 — `[Actors Ready]` (Day-1 Playable Vertical Slice)** | Zero new base rigs needed; direct `ArndRosemeier/Actors` integration | All 10 playable races & mixed heritage, all 7 `skeletal.ts` undead palettes, `deform("giant")` apex wildlife & Stoneborn Giants, 9 `horse.ts` mounts + tack, 100 WildMesh3D fauna, Plague Doctors (`med-plague-doctor`), Conclave cultists, and medieval/fantasy NPCs. |
 | **Wave 2 — `[Actors Extension]` (Early Alpha Polish)** | Targeted procedural deform & harness extensions | `deform("blight")` plague-twisted humanoid/beast deform recipe, Giantkin scaled War-Draughts, saddled War-Boars, Shadow-Panthers, and War-Mammoth howdahs. |
-| **Wave 3 — `[New Bespoke Rig]` (Signature High-Fantasy Pillars)** | Dedicated UE5 creature & mount rig pipeline | **Tier A (Core Dungeons):** Gnolls, Spectral Wraiths/Banshees, Goblin Clockwork Automata, Runic Golems, Fungal/Treant/Spider Abyss horrors, Naga & Basilisks.<br>**Tier B (Mythic & Endgame):** Scalebound Elder Dragons (**Vaelryx**), Wyverns, Alpine Griffins, Sea Serpents/Krakens, Primordial Elementals, Outer Veil Horrors, and Exotic Racial Mounts (Giant Rams, Crown-Stags, Drake-Steeds, Clockwork Striders). |
+| **Wave 3 — `[New Bespoke Rig]` (Signature High-Fantasy Pillars)** | Dedicated creature & mount rig pipeline (AssetGenerator rigs → `.glb` → Engine) | **Tier A (Core Dungeons):** Gnolls, Spectral Wraiths/Banshees, Goblin Clockwork Automata, Runic Golems, Fungal/Treant/Spider Abyss horrors, Naga & Basilisks.<br>**Tier B (Mythic & Endgame):** Scalebound Elder Dragons (**Vaelryx**), Wyverns, Alpine Griffins, Sea Serpents/Krakens, Primordial Elementals, Outer Veil Horrors, and Exotic Racial Mounts (Giant Rams, Crown-Stags, Drake-Steeds, Clockwork Striders). |
 
 ---
 
@@ -253,22 +253,22 @@ Solvane honors the tactical thrill of classic *EverQuest* without ever locking s
 | **Necromancer** | DoT / Undead Specialist | **Corpse Summoner** / Mana Battery | Premier Damage-over-Time, *Undead Mez/Charm*, **Feign Death**, *Twitch* mana transfers to healers, **`Summon Remains`** corpse recovery from dangerous boss rooms. |
 
 ### Core Combat Pillars
-1. **Aggro & Threat Discipline:** Enemies track a real hate table driven by damage, healing, debuffs, and proximity. Modern clarity comes through **Target-of-Target portraits** and **diegetic UE5 tells** (subtle pulsing crimson rim on the nameplate + guttural audio bark when threat nears a flip)—letting DPS throttle or pop *Evade*/*Concussion*/*Feign Death* by feel instead of staring at spreadsheets.
+1. **Aggro & Threat Discipline:** Enemies track a real hate table driven by damage, healing, debuffs, and proximity. Modern clarity comes through **Target-of-Target portraits** and **diegetic tells** (subtle pulsing crimson rim on the nameplate + guttural audio bark when threat nears a flip)—letting DPS throttle or pop *Evade*/*Concussion*/*Feign Death* by feel instead of staring at spreadsheets.
 2. **Pulling & Camp-Splitting:** Dungeon rooms hold linked packs of 2–5 dangerous enemies. Skilled pullers—solo or in 2–4 player parties—use **Feign Death** splitting (Monk/SK/Necro), **Lull** (Cleric/Enchanter/Paladin), **Harmony** (Druid/Ranger), and **Line-of-Sight cornering** to isolate casters.
-   - *Anti-Grief Train Tether:* Fleeing trains remain electric inside dungeons, but crossing a **Zone Sanctuary Threshold** triggers a 6-second ward-leash resetting mobs to their patrol anchors—stopping intentional zone-in grief wipes.
+   - *Sanctuary Leash:* Fleeing trains remain electric inside dungeons, but crossing a **Zone Sanctuary Threshold** triggers a 6-second ward-leash resetting mobs to their patrol anchors, so a successful escape really ends the chase.
 3. **Crowd Control (Mez, Root, Snare, Charm):**
    - **Mez:** Locks adds for 24–45s; breaks on *any* damage. A glowing spiral rune halo + crystalline chime clearly signals DPS to hold AoE.
    - **Root:** Pins melee threats while casters step back (chance to break on direct hits).
    - **Snare:** Halves movement speed—sacred insurance against runners in **Gnollcrag Warrens** and **Duskhollow Keep**.
    - **Charm:** Enslaves dungeon elites for massive DPS, offset by tense surprise breaks demanding instant Re-Mez/Root reflexes.
 4. **Magic & Silver Weapon Thresholds:** Certain high-fantasy threats (**Spectral Wraiths**, **Banshees**, **Planar Outsiders**) ignore mundane iron—making early **Loom-Forged enchanted procedural weapons** (see [Chapter 06](./06_classes_abilities_and_procedural_loot.md)), Dwarven silvered blades, Magician summoned weapons, and Enchanter *Enchant Weapon* unforgettable power milestones.
-5. **Resource Pacing & Campfire Downtime:** Mana and Stamina require thoughtful budgeting, but Solvane replaces 8-minute spellbook-staring with **Tactical Campfires (30–60s Recovery)**. Pitching a volumetric **UE5 Campfire** out of combat multiplies HP/Mana/Stamina regen by **4×**, amplifies Bard songs and *Clarity*, activates cooked food buffs, and creates warm solo or co-op breathers between intense pulls.
+5. **Resource Pacing & Campfire Downtime:** Mana and Stamina require thoughtful budgeting, but Solvane replaces 8-minute spellbook-staring with **Tactical Campfires (30–60s Recovery)**. Pitching a **Campfire** (a flickering fire lamp with smoke particles) out of combat multiplies HP/Mana/Stamina regen by **4×**, amplifies Bard songs and *Clarity*, activates cooked food buffs, and creates warm solo or co-op breathers between intense pulls.
 
 ---
 
 ## 4.8 Day/Night, Weather & Vision Mechanics
 
-Powered by UE5 Lumen lighting and volumetric weather, darkness and climate are **tactile gameplay layers**, not visual filters.
+Powered by the Engine's dynamic GI, lamps and weather, darkness and climate are **tactile gameplay layers**, not visual filters.
 
 ![Torchlit Dungeon Delve — Real darkness, dynamic firelight, and small-group tactics](./art/07_torchlit_dungeon_delve.jpg)
 
@@ -277,13 +277,13 @@ Powered by UE5 Lumen lighting and volumetric weather, darkness and climate are *
 - Adventurers counter night with **Off-Hand Torches** (bright, warms against cold, occupies off-hand), **Belt-Clipped Oil Lanterns** (crafted via Tinkering/Smithing; hands-free, burns lamp oil), **Arcane Lightstones**, and **Glowing Enchants**.
 - *Stealth vs. Flame:* Active firelight expands enemy night-detection radius; Rogues, Rangers, and Umbrals douse lanterns before creeping past sentries.
 
-### Racial Vision Matrix (Anchored in `Actors` Physiology)
+### Racial Vision Matrix (Anchored in `Actors` Physiology; race assignments owned by [Chapter 02](./02_peoples_classes_and_factions.md))
 
 | Vision Tier | Playable Races | `Actors` Visual Basis | Night & Dungeon Experience |
 |---|---|---|---|
-| **Normal Vision** | **Human**, **Halfling** | `eyeGlow: 0`, surface eyes | True color by day; genuine pitch darkness at night/underground. Depend on lanterns, torches, lightstones, or vision elixirs. |
-| **Low-Light (Twilight) Vision** | **Elf**, **Sylvan**, **Giantkin** | Subtle `eyeGlow` (`0–0.45`), starlight/forest/mountain heritage | Moonlit wilds and dim ruins remain crisp in cool silver-indigo tones; only sealed subterranean vaults require a flame. |
-| **Infravision (Thermal Sight)** | **Dwarf**, **Orc**, **Goblin**, **Drakeborn** | Subterranean delvers & ember/amber glowing eyes (`0.05–0.55`) | Warm-blooded living foes glow in amber-crimson heat silhouettes through total darkness. **Lore Twist:** Cold-blooded reptiles, Stone Golems, and **The Hollowed Dead** (save fiery `charred` dead and `lich` hearts) read faint/cold—so Dwarves and Orcs still carry lanterns into crypts! |
+| **Normal Vision** | **Human** | `eyeGlow: 0`, surface eyes | True color by day; genuine pitch darkness at night/underground. Depend on lanterns, torches, lightstones, or vision elixirs. |
+| **Low-Light (Twilight) Vision** | **Elf**, **Sylvan**, **Halfling** | Subtle `eyeGlow` (`0–0.45`), starlight/forest/hearth heritage | Moonlit wilds and dim ruins remain crisp in cool silver-indigo tones; only sealed subterranean vaults require a flame. |
+| **Infravision (Thermal Sight)** | **Dwarf**, **Orc**, **Goblin**, **Drakeborn**, **Giantkin** | Subterranean delvers & ember/amber glowing eyes (`0.05–0.55`) | Warm-blooded living foes glow in amber-crimson heat silhouettes through total darkness. **Lore Twist:** Cold-blooded reptiles, Stone Golems, and **The Hollowed Dead** (save fiery `charred` dead and `lich` hearts) read faint/cold—so Dwarves, Orcs and Giantkin still carry lanterns into crypts! |
 | **Ultravision (Shadow-Sight)** | **Umbral** | Brightest `eyeGlow` (`0.55–1.0`) & luminous `veins` | Crystal-clear monochrome violet-silver sight in absolute blackness, spotting cold undead and distant ledges effortlessly. Mild midday desert glare (mitigated by hoods or alchemy eye-drops). |
 
 ### Nocturnal Spawns & Star-Ash Squalls
@@ -294,12 +294,12 @@ Powered by UE5 Lumen lighting and volumetric weather, darkness and climate are *
 
 ## 4.9 Travel, Mounts & World Scale
 
-Solvane rejects instant click-anywhere map teleportation because **geography creates adventure, regional economies, and human connection**.
+Solvane rejects instant click-anywhere map teleportation because **geography creates adventure, regional economies, and memorable journeys**.
 
 1. **Overland Mounts (`horse.ts` & Exotic Regional Steeds):** Physical mounts power cross-province road travel with stamina, terrain affinities, upgradeable tack/saddlebags, and automatic **Hitch-Post Stabling** outside tight dungeon entrances.
-2. **Scheduled Valenport Galleons & Coastal Ferries:** Real-time ships sail between **Valenport**, island outposts, and frost-harbors on brisk **10-minute loops**. Passengers fish off the stern, trade stories, and occasionally repel **Abyssal Sea Serpents** or boarding raiders mid-voyage.
-   - *Modern QoL — Harbor Schedules & Catch-Up Skiff:* Dockside bell-boards show exact countdowns, and a paid **Harbor Skiff** lets latecomers catch a departing galleon for up to 60 seconds—eliminating the notorious 40-minute missed-boat wait without sacrificing physical voyages.
-3. **Wizard Way-Spires & Druid Star-Circles:** **Wizards** (via ancient arcane Way-Spires) and **Druids** (via wilderness Star-Circles) teleport themselves and full **1–4 player parties** across Solvane after physically attuning each node. A clean **Wayfarer Signal Board** in **Valenport** and **Cinderwick** connects travelers with porting casters, reviving the beloved player-tipping transit economy.
+2. **Scheduled Valenport Galleons & Coastal Ferries:** Real-time ships sail between **Valenport**, island outposts, and frost-harbors on live schedules of **roughly 12–18 minutes** ([Chapter 03 §1.2](./03_world_gazetteer_and_dungeons.md)). Passengers fish off the stern, trade stories, and occasionally repel **Abyssal Sea Serpents** or boarding raiders mid-voyage.
+   - *Modern QoL — Harbor Schedules & Catch-Up Skiff:* Dockside bell-boards show exact countdowns, and a paid **Harbor Skiff** lets latecomers catch a departing galleon for up to 60 seconds—so a missed boat never costs a long wait without sacrificing physical voyages.
+3. **Wizard Way-Spires & Druid Star-Circles:** **Wizards** (via ancient arcane Way-Spires) and **Druids** (via wilderness Star-Circles) teleport themselves and full **1–4 player parties** across Solvane after physically attuning each node. A party without a Wizard or Druid can hire NPC **Way-Spire Keepers** or buy single-use *Spire-Stones*, at a price and only with good faction standing.
 4. **Bind Points (Soul-Anchors):** Pure casters (**Cleric, Druid, Shaman, Wizard, Magician, Enchanter, Necromancer**) may bind in safe wilderness clearings; melee and hybrids bind at towns, inns, and frontier shrines.
 
 ---
@@ -315,19 +315,19 @@ Death triggers real adrenaline—making every clutch heal, Monk Feign-Death, and
   3. Your spirit is **Tether-Fractured**: equipped stats suffer a **-20% Echo Penalty**, you accrue a recoverable **Ashen XP Debt** (absorbed gradually from future kills—you can **never de-level**), and unbanked loose coin stays on your corpse.
 - **Four Paths to Recovery (Solo-Clean First, Co-Op Rewarded):**
   1. **Solo & Party Corpse Walk-Back (Primary Path):** Because you keep all equipped gear, a solo adventurer can cleanly fight, sneak, or kite back to touch their Echo-Gravestone—clearing the -20% Echo Penalty, reclaiming loose coin, and erasing **50% of Ashen XP Debt** without ever needing another player's rescue.
-  2. **Sanctuary Reclamation (Solo Safety Net):** If your Echo-Gravestone rests deep inside a lethal boss hall, you can immediately recall your tether for a temple tithe to a **Grave-Keeper** in Valenport or Cinderwick (or automatically after 24 real hours)—clearing the Echo Penalty and recovering your coin cleanly while keeping Ashen XP Debt.
-  3. **Cleric / Paladin Resurrection (Helpful Co-Op Boost):** In 2–4 player parties or friendly overland rescues, Resurrection restores you directly at your dungeon corpse with zero Echo Penalty and recovers **90–96% of Ashen XP Debt**—keeping Clerics and Paladins beloved co-op saviors rather than solo gates.
+  2. **Sanctuary Reclamation (Solo Safety Net):** If your Echo-Gravestone rests deep inside a lethal boss hall, you can immediately recall your tether for a temple tithe to a **Grave-Keeper** in Valenport or Cinderwick (or automatically after a long rest at an inn)—clearing the Echo Penalty and recovering your coin cleanly while keeping Ashen XP Debt.
+  3. **Cleric / Paladin Resurrection (Helpful Co-Op Boost):** In 2–4 player parties or friendly overland rescues, Resurrection restores you directly at your dungeon corpse with zero Echo Penalty and recovers **85–96% of Ashen XP Debt** (Paladin *Oath of Revival* `85%`, Cleric *Reviviscence* `96%`, Chapter 06)—keeping Clerics and Paladins beloved co-op saviors rather than solo gates.
   4. **Necromancer `Summon Remains` (Co-Op & Solo Convenience):** Spends a Coffin-Shard at a dungeon entrance to pull your own or a 1–4 player party's corpses safely out of a dangerous boss lair (**Sky-Roost of Vaelryx**, **Vault of the Pale Conclave**) for immediate recovery and Resurrection.
 
 ---
 
-## 4.11 Player Economy, Tradeskills & Gathering
+## 4.11 Economy, Tradeskills & Gathering
 
-Trade in Solvane is **physical, regional, and artisan-driven**—never flattened by an omniscient global cross-continent auction menu, and **never bottlenecked by static boss-camping drop tables**.
+Trade in Solvane is **physical, regional, and artisan-driven**—what a market sells depends on where it stands—and **never bottlenecked by static boss-camping drop tables**.
 
-### Physical Bazaars, Offline Stalls & Procedural Loot Synergy
-- **Valenport Grand Wharf Bazaar** (maritime luxury, armor, exotic mounts, biome-biased **Loom-Forged procedural gear** & reforging essences) and **Cinderwick Brass-Market** (tinkered gadgets, alchemy tonics, ore, spell inks) form Solvane's vibrant commercial hubs.
-- **Offline Retainer Stalls:** Players rent a physical stall and assign an NPC clerk (`med-merchant` outfit) to sell wares while they adventure or log off. Buyers browse lively market streets—or query the physical **Guild Ledger Board** to pinpoint which stall holds an item—giving classic bazaar atmosphere without overnight PC idling.
+### Merchants, Quartermasters & Procedural Loot Synergy
+- **Valenport Grand Wharf Market** (maritime luxury, armor, exotic mounts, biome-biased **Loom-Forged procedural gear** & reforging essences) and **Cinderwick Brass-Market** (tinkered gadgets, alchemy tonics, ore, spell inks) are Solvane's great trading hubs. Their NPC merchants restock by region and season, so what you can buy depends on where you stand.
+- **No player-to-player market:** Solvane is not an MMO, so there are no player stalls or auction houses. In co-op, party members trade and share drops directly.
 - **Loom-Forged Procedural Loot, Salvage & Reforging (`Chapter 06`):** Every piece of equipment found across Solvane is generated by the **Loom-Forged Procedural Loot Engine** ([Chapter 06: Classes, Abilities & Procedural Loot](./06_classes_abilities_and_procedural_loot.md)) across 5 rarity tiers (*Common → Mythic/Star-Forged*) with biome- and faction-biased affixes and procedural aspects. Excess drops **salvage directly into regional essences, aspect shards, and temper-metals** that plug into every tradeskill below—allowing artisans to craft targeted bases, lock desirable affixes, and reforge procedural aspects rather than endlessly camping a single static boss spawn.
 
 ### Core Tradeskills & World Synergies
@@ -347,7 +347,7 @@ Trade in Solvane is **physical, regional, and artisan-driven**—never flattened
 ## 4.12 Soulbound Epic Relics & Planar Attunement
 
 ### Soulbound Class Epic Relics (Levels 45–60)
-Every one of Solvane's **14 Classes** can embark on an unforgettable, multi-zone **Epic Questline**—intertwining faction diplomacy, tradeskill collaboration, hidden named encounters, signature dungeons, and a climactic **small-group (2–4) or solo-mastery (+3–6 levels) trial**. Its prize is a **Soulbound Epic Relic**: immediately recognizable across a bustling Valenport square by its bespoke UE5 silhouette and shader aura, carrying an iconic class-defining effect. Within the **Loom-Forged Procedural Loot Engine** ([Chapter 06](./06_classes_abilities_and_procedural_loot.md)), each Relic operates as a **Seeded Epic Archetype**—locking its signature silhouette and class-defining aspect while letting players tune secondary procedural affixes via endgame salvage and reforging so every hero's relic fits their exact solo or small-group build.
+Every one of Solvane's **14 Classes** can embark on an unforgettable, multi-zone **Epic Questline**—intertwining faction diplomacy, tradeskill collaboration, hidden named encounters, signature dungeons, and a climactic **small-group (2–4) or solo-mastery (+3–6 levels) trial**. Its prize is a **Soulbound Epic Relic**: immediately recognizable by its bespoke silhouette and shader aura, carrying an iconic class-defining effect. Within the **Loom-Forged Procedural Loot Engine** ([Chapter 06](./06_classes_abilities_and_procedural_loot.md)), each Relic operates as a **Seeded Epic Archetype**—locking its signature silhouette and class-defining aspect while letting players tune secondary procedural affixes via endgame salvage and reforging so every hero's relic fits their exact solo or small-group build.
 
 | Class | Soulbound Epic Relic | Visual Silhouette & Signature Effect |
 |---|---|---|
@@ -367,7 +367,7 @@ Every one of Solvane's **14 Classes** can embark on an unforgettable, multi-zone
 | **Necromancer** | ***Scythe of the Pale Rib*** | Curved lich-bone scythe cradling a captive violet phylactery flame (`lich` heart VFX); raises slain foes as temporary skeletal thralls and halves `Summon Remains` cooldown. |
 
 ### Planar Attunement & The Outer Veils (Personal & Party Veil-Seals)
-Beyond Solvane's mortal summits lie the shattered realms of the **Outer Veil**—elemental crucibles, astral shadow-spires, and the broken origin of the **Pale Crown**. In v1.0, Outer Veil expeditions are tuned for **2–4 player small groups** at-level or **solo-mastery heroes returning +3–6 levels higher** with Mythic/Star-Forged procedural gear and resist preparations *(large multi-group planar raids are strictly Future Expansion Scope)*.
+Beyond Solvane's mortal summits lie the shattered realms of the **Outer Veil**—elemental crucibles, astral shadow-spires, and the broken origin of the **Pale Crown**. In v1.0, Outer Veil expeditions are tuned for **2–4 player small groups** at-level or **solo-mastery heroes returning +3–6 levels higher** with Mythic/Star-Forged procedural gear and resist preparations *(at the level-60 cap, solo heroes close the gap with Heroic Over-Power gear, Chapter 06 §1.1)*.
 
 - **Earned Progression via Sovereign Veil-Seals:** Rather than sterile gear-score gates, adventurers attune to the Outer Veil through cohesive narrative trials across Solvane's peak dungeons and lairs—forging **Four Sovereign Veil-Seals** from **The Sunken Forge of Bel-Khaz**, **Ziggurat of the Shattered Fang**, **Vault of the Pale Conclave**, and either **Hall of the Frost-Thane** or **Sky-Roost of Vaelryx**. Every trial is completable either in a 2–4 player party at-level or solo by out-leveling and preparing properly.
 - **Personal & Party Veil-Seals (Zero Roster Friction):** Each adventurer unlocks their own permanent **Personal Veil-Seal** at their own pace—solo or with friends. Whenever delving as a 2–4 player party, **any single sealed party member** can anchor an Attunement Portal to bring unsealed companions inside as *Tethered Companions* (granting full boss participation, Loom-Forged procedural loot rolls, and quest credit toward forging their own Personal Veil-Seal)—preserving the prestige of attunement without ever locking friends out of an evening's adventure.

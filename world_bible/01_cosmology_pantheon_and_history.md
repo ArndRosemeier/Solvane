@@ -81,7 +81,7 @@ Solvane's sky is an active storytelling instrument and a core gameplay system. N
 1. **Sol (The Sun):** A steady golden-white star governing the warm seasonal tilt of Solvane. Revered by Solarius's faithful as the Eye of Dawn.
 2. **Vespera (The Whole Moon):** Solvane's larger, intact primary moon—a pale pearl-gold disc marked by dark basalt seas. Vespera governs oceanic tides, druidic fertility calendars, and the steady rhythm of maritime travel across Veridia and the Emerald Reach.
 3. **The Pale Crown (Remnant of Orelis, The Shattered Moon):** Six hundred and twelve years ago, Solvane's smaller inner moon, **Orelis**, was torn apart during the Moon-Sundering. Today, its cracked luminous core—known as **The Heart-Shard**—drifts visibly at the apex of a sweeping silver-white planetary ring of tumbling debris that arches horizon-to-horizon across the night sky and remains faintly visible as a ghostly ribbon even in clear daylight.
-   * **Visual Cue (UE5 Skybox Pillar):** Because the Pale Crown orbits on an inclined plane, its silver arc shifts angle by latitude—hanging low and razor-sharp over the auroras of the **Frozen Crown**, arching directly overhead across **Veridia's** limestone harbors, and cutting dramatically behind volcanic ash plumes in the **Ashen Archipelago**.
+   * **Visual Cue (Sky Pillar):** Because the Pale Crown orbits on an inclined plane, its silver arc shifts angle by latitude—hanging low and razor-sharp over the auroras of the **Frozen Crown**, arching directly overhead across **Veridia's** limestone harbors, and cutting dramatically behind volcanic ash plumes in the **Ashen Archipelago**.
 
 ### 2.2 The Solvanic Calendar & Reckoning
 
@@ -101,12 +101,11 @@ A full Solvanic day spans **72 real-time minutes** (36 minutes of daylight, 8 mi
 * **Daylight:** Safe visibility across open roads; human patrols man watchtowers; nocturnal undead retreat into crypts, barrows, and ruined keeps.
 * **Twilight (The Turning):** Harbor lanterns, road braziers, and Way-Spire rings ignite. Shadows stretch long across cobbles; wolf packs and frontier ambushers begin emerging along forest edges.
 * **True Nightfall:** On clear nights, the **Pale Crown** casts crisp silver-blue rim light across architecture and hillsides. When storm clouds or heavy canopy blot out the ring, night becomes genuinely dark—making hand torches, oil lanterns, wizard light-orbs, and campfires indispensable for Human, Dwarf, and Halfling adventurers.
-* **Racial Vision Hierarchy:** Natural physiology dictates how each race reads the dark:
-  * **Umbrals** (*eye glow `0.55–1.0`*): Peerless **Shadow-Sight**—perceive deep subterranean caverns and pitch-black nights in crisp high-contrast violet-grey.
-  * **Drakeborn** (*slit-pupil ember eyes*) & **Goblins** (*glowing yellow/crimson eyes*): **Heat/Low-Light Sight**—excel in smoky volcanic tunnels, caves, and dim ruins.
-  * **Elves** & **Sylvans**: **Starlight Vision**—amplify faint Pale Crown light under forest canopies and starlit plains.
-  * **Orcs**, **Dwarves**, & **Giantkin**: **Cavern-Acclimated Vision**—reliable in dim torchlit tunnels and snow-glare, though hindered in total blackness.
-  * **Humans** & **Halflings**: Baseline mortal sight—rely most heavily on torches, lanterns, fire-spells, and road watchfires.
+* **Racial Vision Hierarchy:** Natural physiology dictates how each race reads the dark. The four tiers and their races are owned by [Chapter 02](./02_peoples_classes_and_factions.md) (summarized in [Chapter 04 §4.8](./04_bestiary_threats_and_systems.md)):
+  * **Ultravision (Shadow-Sight)** — **Umbrals** (*eye glow `0.55–1.0`*): perceive deep subterranean caverns and pitch-black nights in crisp high-contrast violet-grey.
+  * **Infravision (Thermal Sight)** — **Dwarves**, **Orcs**, **Goblins**, **Drakeborn** and **Giantkin**: read warm bodies as heat silhouettes in smoky tunnels, caves and dim ruins, but cold things (undead, golems, reptiles) stay faint.
+  * **Low-Light Vision** — **Elves**, **Sylvans** and **Halflings**: amplify faint Pale Crown light under forest canopies, on starlit plains and in lantern-lit alleys.
+  * **Normal Vision** — **Humans**: rely most heavily on torches, lanterns, fire-spells, and road watchfires.
 
 ### 2.4 Lunar Tide Cycles & Star-Ash Falls
 
@@ -272,7 +271,7 @@ flowchart LR
 
 ## 4. The Outer Veils (Planar Atlas for Endgame Progression)
 
-In Solvane's progression arc, mortal continents carry heroes from level 1 to the threshold of legend. Pinnacle endgame delves, faction culmination, and **Soulbound Relic** / procedural **Loom-Forged** mastery unfold across **The Outer Veils**—entered through stabilized **Veil-Tears**, recalibrated **Way-Spires**, or deity-blessed planar portals. In v1.0, every Outer Veil realm is engineered as a **Solo-Mastery & Small-Group (1–4 Player) Pinnacle Delve**—tuned for coordinated 2–4 player teams at-level OR master solo adventurers returning 3–6 levels higher with peak procedural gear, preparation, and class mastery. *(Large-scale multi-group Raids are explicitly deferred to Future Expansion Scope as Solvane grows.)*
+In Solvane's progression arc, mortal continents carry heroes from level 1 to the threshold of legend. Pinnacle endgame delves, faction culmination, and **Soulbound Relic** / procedural **Loom-Forged** mastery unfold across **The Outer Veils**—entered through stabilized **Veil-Tears**, recalibrated **Way-Spires**, or deity-blessed planar portals. In v1.0, every Outer Veil realm is engineered as a **Solo-Mastery & Small-Group (1–4 Player) Pinnacle Delve**—tuned for coordinated 2–4 player teams at the level cap OR master solo adventurers at the cap who make up the gap with peak procedural gear (*Heroic Over-Power*, [Chapter 06 §1.1](./06_classes_abilities_and_procedural_loot.md)), preparation, and class mastery.
 
 ### 4.1 Mechanics of Planar Access
 * **Veil-Tears:** Unstable fractures on Solvane where an Outer Veil bleeds through. Low-tier tears spawn localized planar anomalies; major tears (such as the emerald rift towering above the Ashen Archipelago's sunken ziggurats) serve as keyed pinnacle delve entrances for solo veterans and 1–4 player parties.
@@ -280,7 +279,7 @@ In Solvane's progression arc, mortal continents carry heroes from level 1 to the
 
 ### 4.2 The Four Elemental Veils (Mid-to-High Endgame Tier)
 
-| Elemental Veil | Planar Epithet | Environmental & UE5 Visual Motif | Native Powers & Threats | Endgame Purpose & Procedural Craft Rewards |
+| Elemental Veil | Planar Epithet | Environmental & Visual Motif | Native Powers & Threats | Endgame Purpose & Procedural Craft Rewards |
 | :--- | :--- | :--- | :--- | :--- |
 | **Veil of Flame** | *The Crucible of Embers* | Basalt bridges suspended over rivers of liquid gold-magma; heat-shimmer distortion; embers drifting upward instead of down. | Efreeti forge-lords, cinder-drakes, Malakor's vanguard war-smiths. | High-tier procedural weapon forging (*Solar-Coal* & *Ember-Iron* affixes); Drakeborn ancestral lore delves. |
 | **Veil of Tide** | *The Abyssal Gyre* | Inverted ocean vaults where illuminated reefs hang overhead and sunken Concord ships drift through pressurized air-pockets. | Leviathan-spawn, coral sirens, storm-krakens answering Korrath's deep horn. | Naval relic quests; tide-biased procedural armor rolls (water-breathing & frost/poison resist affixes). |
@@ -295,7 +294,7 @@ When the **Shattered Conclave** tore Orelis apart in Year 0 AS, the moon's physi
 
 ### 4.4 The Dominions of the Thrones (Pinnacle Endgame Tier)
 
-Each of the Nine Thrones commands an outer planar Dominion reflecting their absolute nature. Mortal heroes—whether lone master champions or tightly knit 2–4 player bands—enter these realms only at pinnacle tiers, either as sworn champions defending a Throne from Conclave incursions, or as daring rivals assaulting an enemy deity's seat of power *(with multi-group divine Raids reserved for Future Expansion Scope)*:
+Each of the Nine Thrones commands an outer planar Dominion reflecting their absolute nature. Mortal heroes—whether lone master champions or tightly knit 2–4 player bands—enter these realms only at pinnacle tiers, either as sworn champions defending a Throne from Conclave incursions, or as daring rivals assaulting an enemy deity's seat of power:
 
 * **Dominions of Light & Order:**
   * *The Sun-Bastion* (**Solarius**): Endless golden alabaster battlements above a perpetual dawn; guarded by radiant seraphic lancers.
@@ -319,7 +318,7 @@ Each of the Nine Thrones commands an outer planar Dominion reflecting their abso
 | **Tier 3 (Astral Nexus)** | **The Astral Shard** | Combined Four-Element Attunement | Confronting the Shattered Conclave archmages & halting the Pale Crown's decay | Astral-Forged Procedural Gear & Seeded Archetype Relics, Conclave Lore Tomes |
 | **Tier 4 (Divine Pinnacle)** | **The Dominions of the Thrones** | Deity Patronage or Planar Breach Ritual | Deciding the balance of The Loom & completing Mythic Soulbound Relics | Throne-Blessed Seeded Relics, World-State Titles |
 
-> **Scaling & Loot Alignment:** Every tier above is designed for **2–4 player small groups at-level OR solo veterans returning 3–6 levels higher** with peak preparation, with all planar treasures and *Seeded Archetype* relics generated through the procedural **Loom-Forged Item Engine** (Chapter 6: `06_classes_abilities_and_procedural_loot.md`). **Multi-group Raids** are explicitly *Future Expansion Scope* and are never required to experience Solvane's planar endgame.
+> **Scaling & Loot Alignment:** Every tier above is designed for **2–4 player small groups at the level cap OR solo veterans at the cap with Heroic Over-Power gear** and peak preparation, with all planar treasures and *Seeded Archetype* relics generated through the **Loom-Forged Procedural Loot Engine** ([Chapter 06](./06_classes_abilities_and_procedural_loot.md)).
 
 ---
 
