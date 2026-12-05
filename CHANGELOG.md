@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.015 (2026-12-05)
+
+- **Plate 07, ninth pass: the Pale Crown.** Engine moved to `c741761` (0.092), which can break a moon: fissures across its face, chunks gone from its rim, and a ribbon of its debris along its path from horizon to horizon. The ribbon is a bright silver thread with glinting specks and tumbling shards, densest round the moon and faint by day. The plate's moon is now the cracked Heart-Shard on that ribbon, which shows through the gap in the rain clouds (`crown_moon`, after chapter 01 §2 and chapter 05 §2.1). Chapter 05 §0 still lists the debris arc as an Engine gap; Engine has it now. `calibration/plate07/ninth-pass.png`.
+
 ## 0.014 (2026-12-05)
 
 - **Plate 07, eighth pass: moonlight through the clouds.** Engine moved to `32222dc` (0.091), where a moon lights the scene as much as the clouds drawn over its disc let through. Before, the plate's rain sky (no sun left) hid all moonlight although the moon stood bright in a gap. Now the wet court in front of the party has the silver moon sheen of the concept art, and the figures are rimmed by it. `calibration/plate07/eighth-pass.png`.

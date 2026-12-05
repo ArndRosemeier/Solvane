@@ -44,13 +44,16 @@ fn weather() -> SkyWeather {
     }
 }
 
-/// The Pale Crown stand-in: one large, full, cold-white moon. Engine draws
-/// moons as discs; the shattered moon with its debris arc is a gap.
+/// The Pale Crown: the cracked Heart-Shard, full and cold-white, at the
+/// densest point of the silver ribbon of its debris, which runs along its
+/// path horizon to horizon (bible chapter 01 §2, chapter 05 §2.1).
 fn crown_moon(tilt: f32) -> MoonSpec {
     MoonSpec::new(3.0, 29.5, 0.5)
         .tilt(tilt)
         .brightness(2.0)
         .color(rgb(225, 232, 245))
+        .cracked(0.6)
+        .debris(0.85, 8.0)
 }
 
 /// Pick the hour and path tilt that put the moon where the plate has it.
