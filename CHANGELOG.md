@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.016 (2026-12-05)
+
+- **Plate 07, tenth pass: a spruce and fir forest.** Engine moved to `9e01f20` (0.093), which adds two conifer species: `Spruce` (drooping tiers, scaly bark) and `Fir` (level tiers, smooth blistered bark). The rounded pines behind the wall are now dark spruce and fir, sixteen of them at varied size and turn, closer to the concept art's forest. Their crowns catch a pale rim of moonlight on the moon side; it reads a little like frost and may want toning down later. `calibration/plate07/tenth-pass.png`.
+
 ## 0.015 (2026-12-05)
 
 - **Plate 07, ninth pass: the Pale Crown.** Engine moved to `c741761` (0.092), which can break a moon: fissures across its face, chunks gone from its rim, and a ribbon of its debris along its path from horizon to horizon. The ribbon is a bright silver thread with glinting specks and tumbling shards, densest round the moon and faint by day. The plate's moon is now the cracked Heart-Shard on that ribbon, which shows through the gap in the rain clouds (`crown_moon`, after chapter 01 §2 and chapter 05 §2.1). Chapter 05 §0 still lists the debris arc as an Engine gap; Engine has it now. `calibration/plate07/ninth-pass.png`.

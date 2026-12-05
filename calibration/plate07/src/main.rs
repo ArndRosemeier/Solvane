@@ -271,9 +271,16 @@ fn ruins(world: &mut World, stones: &Stone) -> EngineResult<()> {
     Ok(())
 }
 
-/// Pines to the right of the gate and behind the wall.
+/// Spruce and fir to the right of the gate and behind the wall: the dark
+/// conifer forest of the concept art (Engine 0.093).
 fn forest(world: &mut World) -> EngineResult<()> {
-    let pines = build_all(&[0u32, 1, 2], |&k| tree_model(TreeSpecies::Pine, k))?;
+    let kinds = [
+        (TreeSpecies::Spruce, 0u32),
+        (TreeSpecies::Fir, 0),
+        (TreeSpecies::Spruce, 1),
+        (TreeSpecies::Fir, 1),
+    ];
+    let trees = build_all(&kinds, |&(species, k)| tree_model(species, k))?;
     let spots = [
         (-12.0, 30.0),
         (-16.0, 40.0),
@@ -285,17 +292,27 @@ fn forest(world: &mut World) -> EngineResult<()> {
         (-34.0, 46.0),
         (-13.0, 64.0),
         (-38.0, 30.0),
+        (-29.0, 70.0),
+        (-42.0, 58.0),
         (16.0, 50.0),
         (8.0, 62.0),
+        (22.0, 66.0),
+        (14.0, 76.0),
     ];
-    for (k, pine) in pines.iter().enumerate() {
+    for (k, tree) in trees.iter().enumerate() {
         let places: Vec<Place> = spots
             .iter()
+            .enumerate()
             .skip(k)
-            .step_by(3)
-            .map(|(x, z)| Place::new(*x, -0.1, *z).with_scale(0.9 + 0.1 * k as f32))
+            .step_by(trees.len())
+            .map(|(i, (x, z))| {
+                let scale = 0.8 + 0.07 * ((i * 7) % 5) as f32;
+                Place::new(*x, -0.1, *z)
+                    .with_yaw_deg(i as f32 * 47.0)
+                    .with_scale(scale)
+            })
             .collect();
-        world.spawn_lod_at(pine.lod_levels(), &places)?;
+        world.spawn_lod_at(tree.lod_levels(), &places)?;
     }
     Ok(())
 }
