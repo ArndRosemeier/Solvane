@@ -1,6 +1,6 @@
 # Texture sets
 
-Each folder is one stone texture set in the layout Engine's texgen layers use, loaded with
+Each folder is one texture set in the layout Engine's texgen layers use, loaded with
 `TextureLayer::load(folder, tile_metres)`:
 
 - `albedo.png`: sRGB colour, broad light and shade taken out
@@ -8,19 +8,32 @@ Each folder is one stone texture set in the layout Engine's texgen layers use, l
 - `orm.png`: occlusion (r), roughness (g)
 - `source.webp`: the generated photograph they were made from
 
-All are 1024 x 1024 and tile. The calibration scenes use 3 m per tile.
+All are 1024 x 1024 and tile. Plate 07 uses 3 m per tile, 5 m for `ashlar` (its courses are
+small in the picture) and 2 m for `limestone`. `bark` is not used yet: Engine's trees take their
+bark from one shared generated atlas, so a tree species with its own bark needs an Engine change.
 
 ## How they were made
 
-1. The photograph: OpenRouter, image model `meta/muse-image`, seed 7, 1024x1024 asked
-   (a 1600 x 1600 WebP came back). Prompts below.
+1. The photograph: OpenRouter, image model `meta/muse-image`, seed 7, size 1024x1024 asked
+   (a 1600 x 1600 WebP came back). Prompts below; `E` stands for the shared ending "even
+   overcast flat lighting with no shadows and no perspective, fills the whole frame edge to
+   edge, high detail, PBR albedo texture".
 2. The maps: `python tools/texture_maps.py <set>/source.webp <set>` with the defaults
-   (`--size 1024 --relief-blur 40 --bump 6 --band 0.1`).
+   (`--size 1024 --relief-blur 40 --bump 6 --band 0.1`). The tool makes the picture tile by
+   laying a half-shifted copy over its edges and switching between the two along the path
+   where they differ least (through joints and cracks), so even regular courses meet.
 
 | Set | Prompt |
 | --- | --- |
-| `rubble` | Seamless tileable texture, orthographic straight-on photograph of an old medieval castle wall of rough grey limestone rubble blocks of mixed sizes laid in irregular courses with recessed weathered lime mortar joints, even overcast flat lighting with no shadows and no perspective, fills the whole frame edge to edge, high detail, PBR albedo texture |
-| `flagstone` | Seamless tileable texture, orthographic top-down photograph of worn medieval flagstone paving, large irregular grey sandstone slabs with narrow dark joints with a little dirt and moss, even overcast flat lighting with no shadows and no perspective, fills the whole frame edge to edge, high detail, PBR albedo texture |
+| `rubble` | Seamless tileable texture, orthographic straight-on photograph of an old medieval castle wall of rough grey limestone rubble blocks of mixed sizes laid in irregular courses with recessed weathered lime mortar joints, E |
+| `flagstone` | Seamless tileable texture, orthographic top-down photograph of worn medieval flagstone paving, large irregular grey sandstone slabs with narrow dark joints with a little dirt and moss, E |
+| `ashlar` | Seamless tileable texture, orthographic straight-on photograph of a medieval castle tower wall of weathered grey dressed limestone ashlar blocks in regular courses, chipped edges, thin recessed mortar joints, dark rain streaks and patches of lichen, E |
+| `limestone` | Seamless tileable texture, orthographic straight-on photograph of a weathered pale grey limestone surface, eroded and pitted carved stone with fine cracks, small holes and faint lichen, no joints, E |
+| `mud` | Seamless tileable texture, orthographic top-down photograph of wet dark brown muddy earth, uneven churned mud with small embedded stones, shallow water-filled hollows and a few dead pine needles, no footprints, no tracks, E |
+| `bark` | Seamless tileable texture, orthographic straight-on photograph of old Scots pine tree bark, deep vertical fissures between thick reddish-brown and grey plates, E |
+
+A first `mud` picture showed modern boot treads; "no footprints, no tracks" fixed that. The
+puddles in `mud` keep some baked sky reflection in the albedo.
 
 Height comes from brightness, so it is a guess: in `rubble` the pits in the stone come out
 deeper than the mortar joints. A set that needs exact height wants a real height map.

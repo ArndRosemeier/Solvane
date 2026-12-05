@@ -90,11 +90,14 @@ fn spawn_at_gate(world: &mut World, mesh: Mesh) -> EngineResult<EntityId> {
     Ok(id)
 }
 
-/// Solvane's own stone, made by `tools/texture_maps.py` from generated
+/// Solvane's own stone and mud, made by `tools/texture_maps.py` from generated
 /// photographs (`calibration/assets/textures/`, prompts beside them).
 struct Stone {
     rubble: TextureLayer,
+    ashlar: TextureLayer,
     flagstone: TextureLayer,
+    limestone: TextureLayer,
+    mud: TextureLayer,
 }
 
 impl Stone {
@@ -102,12 +105,17 @@ impl Stone {
         let dir = std::path::PathBuf::from(ASSETS).join("textures");
         Ok(Self {
             rubble: TextureLayer::load(dir.join("rubble"), 3.0)?,
+            ashlar: TextureLayer::load(dir.join("ashlar"), 5.0)?,
             flagstone: TextureLayer::load(dir.join("flagstone"), 3.0)?,
+            limestone: TextureLayer::load(dir.join("limestone"), 2.0)?,
+            mud: TextureLayer::load(dir.join("mud"), 3.0)?,
         })
     }
 }
 
-/// Wet stone: the texture layer, a grey tint and low roughness.
+/// Wet stone: the texture layer, a light grey tint (the photographs carry
+/// their own colour; the tint darkens them a little, as rain does) and low
+/// roughness.
 fn textured(
     mut mesh: Mesh,
     layer: &TextureLayer,
@@ -132,8 +140,8 @@ fn glow(strength: f32) -> SurfaceMaterial {
 /// The ground: a flagstone court in front of the gate, mud around it.
 fn ground(world: &mut World, stones: &Stone) -> EngineResult<()> {
     let mud = Mesh::box_at((0.0, -0.3, 0.0), (400.0, 0.6, 400.0), rgb(70, 66, 58))?;
-    world.spawn(textured(mud, &texture_layer(NaturalLayer::Mud), 3.0, 0.45)?);
-    let court = Mesh::box_at((0.0, -0.1, 4.0), (30.0, 0.24, 34.0), rgb(150, 148, 142))?;
+    world.spawn(textured(mud, &stones.mud, 3.0, 0.45)?);
+    let court = Mesh::box_at((0.0, -0.1, 4.0), (30.0, 0.24, 34.0), rgb(210, 208, 204))?;
     world.spawn(textured(court, &stones.flagstone, 3.0, 0.28)?);
     Ok(())
 }
@@ -146,13 +154,13 @@ fn stairs(world: &mut World, stones: &Stone) -> EngineResult<()> {
         steps.add_box(
             Vec3::new(-1.4, h * 0.5, 12.0 + i as f32 * 0.7),
             Vec3::new(8.0 - i as f32 * 0.2, h, 0.7),
-            rgb(140, 138, 132),
+            rgb(205, 203, 199),
         )?;
     }
     steps.add_box(
         Vec3::new(-1.4, 0.66, 17.9),
         Vec3::new(7.0, 1.32, 4.2),
-        rgb(140, 138, 132),
+        rgb(205, 203, 199),
     )?;
     spawn_at_gate(world, textured(steps, &stones.flagstone, 3.0, 0.32)?)?;
     Ok(())
@@ -161,7 +169,7 @@ fn stairs(world: &mut World, stones: &Stone) -> EngineResult<()> {
 /// The gatehouse: a curtain wall with an arched gate, two towers, a dark
 /// passage behind the gate and a half-raised portcullis.
 fn gatehouse(world: &mut World, stones: &Stone) -> EngineResult<()> {
-    let stone = rgb(118, 116, 112);
+    let stone = rgb(205, 203, 199);
     let mut wall = Mesh::new();
     // Wall left and right of the gate (gate opening x -4..1.2, y 1.3..7.5).
     // Right of the picture (-X): lower, broken walls running off towards the pines.
@@ -191,7 +199,7 @@ fn gatehouse(world: &mut World, stones: &Stone) -> EngineResult<()> {
                 stone,
             )?;
         }
-        spawn_at_gate(world, textured(tower, &stones.rubble, 3.0, 0.55)?)?;
+        spawn_at_gate(world, textured(tower, &stones.ashlar, 5.0, 0.55)?)?;
     }
 
     // The passage behind the gate: floor, walls and a ceiling, lit cold.
@@ -242,14 +250,9 @@ fn gatehouse(world: &mut World, stones: &Stone) -> EngineResult<()> {
 /// Ruins in the foreground: a broken column on the right, a low broken wall
 /// and fallen blocks on the left.
 fn ruins(world: &mut World, stones: &Stone) -> EngineResult<()> {
-    let stone = rgb(120, 118, 112);
+    let stone = rgb(200, 198, 194);
     let column = Mesh::cylinder((-6.0, 1.7, 7.5), Vec3::Y, 0.7, 3.4, 16, stone)?;
-    world.spawn(textured(
-        column,
-        &texture_layer(NaturalLayer::Limestone),
-        1.5,
-        0.4,
-    )?);
+    world.spawn(textured(column, &stones.limestone, 2.0, 0.4)?);
     let mut rubble = Mesh::new();
     for (x, y, z, sx, sy, sz) in [
         (6.0, 0.6, 1.0, 1.4, 1.2, 4.0),
@@ -350,6 +353,7 @@ fn main() -> EngineResult<()> {
     )?;
     let model = std::sync::Arc::new(model);
     let stones = Stone::load()?;
+    let daylight = std::env::var("PLATE07_DAYLIGHT").is_ok_and(|v| v == "1");
     let eye = Vec3::new(EYE.0, EYE.1, EYE.2);
     let mut knight: Option<EntityId> = None;
     let mut torch_flames: Vec<EmitterId> = Vec::new();
@@ -365,7 +369,13 @@ fn main() -> EngineResult<()> {
         move |world, frame| {
             if frame.first {
                 world.set_moons(vec![moon])?;
-                world.set_physical_sky(Some(PhysicalSky::at_hour(hour).with_weather(weather())));
+                if daylight {
+                    // Materials check: the same scene under a late-morning sky, no rain.
+                    world.set_physical_sky(Some(PhysicalSky::at_hour(daylight_hour())));
+                } else {
+                    world
+                        .set_physical_sky(Some(PhysicalSky::at_hour(hour).with_weather(weather())));
+                }
                 world.set_color_grade(ColorGrade::cool())?;
                 ground(world, &stones)?;
                 stairs(world, &stones)?;
@@ -427,4 +437,13 @@ fn main() -> EngineResult<()> {
             Ok(())
         },
     )
+}
+
+/// Hour of the daylight materials check (`PLATE07_DAYLIGHT=1`): the gate
+/// faces the low afternoon sun. `PLATE07_HOUR` overrides it.
+fn daylight_hour() -> f32 {
+    std::env::var("PLATE07_HOUR")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(16.0)
 }

@@ -15,7 +15,8 @@ and with which prompts is in the README there); the rest uses Engine's generated
 | `closeup` | none (Engine's `materials_up_close` scene) | stone from across a court and from half a metre; `CLOSEUP_TEXTURES=texgen` swaps in Engine's textures for a side-by-side |
 
 `plate07` shots so far: `first-pass.png`, `second-pass.png` (moonlit clouds, rain),
-`third-pass.png` (stone up close, Solvane's own stone textures).
+`third-pass.png` (stone up close, Solvane's own stone textures), `fourth-pass.png` and
+`fourth-pass-daylight.png` (dressed stone towers, limestone, mud, lighter stone tint).
 
 ## Run
 
@@ -32,6 +33,9 @@ and writes `screenshot.png` and `report.json` (passed, checks, values):
 python <Engine>/tools/verify.py plate07 --manifest-path Cargo.toml --width 1376 --height 768
 python <Engine>/tools/verify.py closeup --manifest-path Cargo.toml --frames 150 --shots 60
 ```
+
+`PLATE07_DAYLIGHT=1` shoots plate07 under an afternoon sky without rain, to judge the materials
+where night hides them (`PLATE07_HOUR` picks another hour).
 
 Results land in `target/verify/<scene>/` (`--out <dir>` for another folder). `<Engine>` is a
 checkout of the Engine repository. Give plate07 its size: verify runs default to 1280 x 720.

@@ -10,8 +10,8 @@ Writes into <out_dir>:
 
 Height comes from brightness with the broad shading removed: in photos of
 stone the faces are lighter than the joints and the shadowed gaps. The
-layout matches engine::texgen::TextureLayer, so a game builds the set with
-TextureLayer { albedo, normal, orm, .. } and applies it like a texgen layer.
+layout matches engine::texgen::TextureLayer: a game loads the folder with
+TextureLayer::load(out_dir, tile_metres) and applies it like a texgen layer.
 """
 import argparse
 import os
@@ -31,15 +31,44 @@ def blur(a, sigma):
     return np.real(np.fft.ifft2(np.fft.fft2(a) * g))
 
 
+def _cut(cost):
+    """Cheapest top-to-bottom path through `cost` (rows x cols), one column
+    per row, moving at most one column a row. Returns the column per row."""
+    h, w = cost.shape
+    acc = cost.copy()
+    for y in range(1, h):
+        prev = acc[y - 1]
+        left = np.concatenate([[np.inf], prev[:-1]])
+        right = np.concatenate([prev[1:], [np.inf]])
+        acc[y] += np.minimum(np.minimum(left, prev), right)
+    path = np.empty(h, dtype=int)
+    path[-1] = int(np.argmin(acc[-1]))
+    for y in range(h - 2, -1, -1):
+        x = path[y + 1]
+        lo, hi = max(x - 1, 0), min(x + 2, w)
+        path[y] = lo + int(np.argmin(acc[y, lo:hi]))
+    return path
+
+
 def seamless(a, band):
-    """Hide the edges: near them use the image shifted by half (whose own
-    edges come from the middle and so meet), in the middle the original."""
+    """Make the image tile. Near the edges use the image shifted by half
+    (whose own edges come from the middle and so meet), in the middle the
+    original. Where one gives way to the other, the switch follows the path
+    along which the two differ least (through mortar joints and cracks,
+    as in image quilting), softened over a few pixels."""
     h, w = a.shape[:2]
     rolled = np.roll(a, (h // 2, w // 2), (0, 1))
-    ys = np.minimum(np.arange(h), h - 1 - np.arange(h)) / (band * h)
-    xs = np.minimum(np.arange(w), w - 1 - np.arange(w)) / (band * w)
-    m = np.clip(np.minimum(ys[:, None], xs[None, :]), 0, 1)
-    m = m * m * (3 - 2 * m)
+    diff = ((a - rolled) ** 2).sum(-1) if a.ndim == 3 else (a - rolled) ** 2
+    bw, bh = max(int(band * w), 4), max(int(band * h), 4)
+    xs = np.arange(w)[None, :]
+    ys = np.arange(h)[:, None]
+    # Left and right: paths down the image inside the bands; top and bottom: across it.
+    left = _cut(diff[:, bw // 2: bw * 2]) + bw // 2
+    right = _cut(diff[:, w - bw * 2: w - bw // 2]) + w - bw * 2
+    top = _cut(diff[bh // 2: bh * 2, :].T) + bh // 2
+    bottom = _cut(diff[h - bh * 2: h - bh // 2, :].T) + h - bh * 2
+    inside = (xs > left[:, None]) & (xs < right[:, None]) & (ys > top[None, :]) & (ys < bottom[None, :])
+    m = np.clip(blur(inside.astype(np.float64), 1.5), 0, 1)
     return a * m[..., None] + rolled * (1 - m[..., None]) if a.ndim == 3 else a * m + rolled * (1 - m)
 
 
@@ -55,7 +84,7 @@ def main():
 
     img = Image.open(args.photo).convert("RGB").resize((args.size, args.size), Image.LANCZOS)
     rgb = np.asarray(img, dtype=np.float64) / 255.0
-    rgb = seamless(rgb, args.band)
+    rgb = np.clip(seamless(rgb, args.band), 0, 1)
 
     lin = rgb ** 2.2
     lum = lin @ np.array([0.2126, 0.7152, 0.0722])

@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.010 (2026-12-05)
+
+- **More of Solvane's own textures:** dressed stone (ashlar) for the towers, weathered limestone for the broken column, wet mud for the ground around the court, and pine bark (not used yet: Engine's trees share one bark atlas). Prompts are in `calibration/assets/textures/README.md`.
+- `tools/texture_maps.py` makes pictures tile along the path where the overlapping copies differ least (through joints and cracks), so regular masonry courses meet at the edges; all sets were remade with it.
+- **Plate 07, fourth pass:** towers in ashlar, the column in limestone, mud around the court, and a lighter stone tint (the photographs carry their own colour). `PLATE07_DAYLIGHT=1` shoots the scene under an afternoon sky to judge the materials. `calibration/plate07/fourth-pass.png` and `fourth-pass-daylight.png`.
+
 ## 0.009 (2026-12-05)
 
 - **Loot, economy, death, AI, quests, co-op and saves as data (systems pass 2).** `items.json` (19 slots, 91 base archetypes, rarities, stat costs, material tiers) and `loot.json` (drops per rank, coin, 52 affixes, 15 aspects, 9 regional and lineage biases, seeded boss items) feed a deterministic loot roller in the `rules` crate: same seed, same item. Aspects are combat procs in the same effects structure as abilities, so `combat-sim --aspect` tests them. `loot-sim` rolls drops, shows items and checks the wage. `economy.json` prices everything in hours of wage (the wage is what loot pays, pinned), and `death.json`, `ai.json`, `quests.json` and `session.json` settle death and recovery, aggro and respawns, quests and trainers, co-op ownership, XP split, pause and saves. `systems/LOOT.md` and `systems/WORLD.md` explain them; seven new pins, each watched failing.
