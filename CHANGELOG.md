@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.018 (2026-12-05)
+
+- **Plate 07, twelfth pass: moonbeams in the rain.** Engine moved to `a2a2bff` (0.095), which adds light shafts: the sun, or the moon at night, lights murky air (haze, fog, rain), and whatever stands in its way casts a shadow through it. In the plate the moonlight falls in beams past the battlements and through the spruce crowns, and the great tower throws its shadow across the rainy air (`PLATE07_SHAFTS=<strength>`, 3 by default, 0 off). `calibration/plate07/twelfth-pass.png`.
+
 ## 0.017 (2026-12-05)
 
 - **Plate 07, eleventh pass: eyes that adjust to the dark.** Engine moved to `b70be94` (0.094), which adds eye adaptation (auto exposure): the camera meters the view and opens up in the dark or stops down in glare, around the exposure the sky already sets. The plate has it on, as the game will (`PLATE07_EYE=off` to compare). It opens the night court by about 1.1 stops, so the masonry of the towers and walls reads in the dark as in the concept art, while the sky and the moon keep their place. `calibration/plate07/eleventh-pass.png`.

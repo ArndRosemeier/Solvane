@@ -380,6 +380,11 @@ fn main() -> EngineResult<()> {
     // The camera's eye adjusts to the dark court, as the game's will;
     // `PLATE07_EYE=off` shows the sky's exposure alone.
     let eye_adapts = std::env::var("PLATE07_EYE").map_or(true, |v| v != "off");
+    // Moonlight shafts in the rainy air; `PLATE07_SHAFTS=<strength>` (0 off).
+    let shafts: f32 = std::env::var("PLATE07_SHAFTS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(3.0);
     let eye = Vec3::new(EYE.0, EYE.1, EYE.2);
     let mut knight: Option<EntityId> = None;
     let mut torch_flames: Vec<EmitterId> = Vec::new();
@@ -411,6 +416,7 @@ fn main() -> EngineResult<()> {
                 if eye_adapts {
                     world.set_eye_adaptation(Some(EyeAdaptation::default()));
                 }
+                world.set_light_shafts(shafts)?;
                 ground(world, &stones)?;
                 stairs(world, &stones)?;
                 gatehouse(world, &stones)?;
