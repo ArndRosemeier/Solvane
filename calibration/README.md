@@ -38,6 +38,11 @@ python <Engine>/tools/verify.py closeup --manifest-path Cargo.toml --frames 150 
 `PLATE07_DAYLIGHT=1` shoots plate07 under an afternoon sky without rain, to judge the materials
 where night hides them (`PLATE07_HOUR` picks another hour).
 
+`PLATE07_CLOSEUP=1` looks the torch-bearer in the face from under a metre, untinted, to judge a
+character under the plate's light. `PLATE07_CHARACTER=<file>` loads another model from
+`calibration/assets/` for the whole party (the default is `character.glb`), so two characters
+can be compared shot for shot.
+
 Results land in `target/verify/<scene>/` (`--out <dir>` for another folder). `<Engine>` is a
 checkout of the Engine repository. Give plate07 its size: verify runs default to 1280 x 720.
 

@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.019 (2026-12-05)
+
+- **Plate 07 can look a character in the face.** `PLATE07_CLOSEUP=1` puts the camera under a metre in front of the torch-bearer (untinted), and `PLATE07_CHARACTER=<file>` swaps the party's model for another file in `calibration/assets/`. Made for the human base model test: our MakeHuman body fitted onto a fal Hunyuan3D figure, compared with today's `character.glb` (sheet and files in the project's `calibration/human-fal-test`; the fitted models are not in the repository yet).
+
 ## 0.018 (2026-12-05)
 
 - **Plate 07, twelfth pass: moonbeams in the rain.** Engine moved to `a2a2bff` (0.095), which adds light shafts: the sun, or the moon at night, lights murky air (haze, fog, rain), and whatever stands in its way casts a shadow through it. In the plate the moonlight falls in beams past the battlements and through the spruce crowns, and the great tower throws its shadow across the rainy air (`PLATE07_SHAFTS=<strength>`, 3 by default, 0 off). `calibration/plate07/twelfth-pass.png`.

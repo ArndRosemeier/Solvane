@@ -367,8 +367,14 @@ fn party() -> [Member; 5] {
 
 fn main() -> EngineResult<()> {
     let (hour, moon) = aim_moon();
+    // `PLATE07_CHARACTER=<file in calibration/assets>` swaps the party's model,
+    // to compare a new character under the plate's light.
+    let character =
+        std::env::var("PLATE07_CHARACTER").unwrap_or_else(|_| "character.glb".to_string());
+    // `PLATE07_CLOSEUP=1` looks the torch-bearer in the face from a metre away.
+    let closeup = std::env::var("PLATE07_CLOSEUP").is_ok_and(|v| v == "1");
     let model = AnimatedModel::load_with(
-        format!("{ASSETS}/character.glb"),
+        format!("{ASSETS}/{character}"),
         std::path::PathBuf::from(ASSETS),
         &EngineLimits::default(),
     )?;
@@ -424,10 +430,16 @@ fn main() -> EngineResult<()> {
                 forest(world)?;
 
                 for (i, m) in party().iter().enumerate() {
+                    // Up close the knight shows its own skin, untinted.
+                    let tint = if closeup && i == 1 {
+                        Color::WHITE
+                    } else {
+                        m.tint
+                    };
                     let place = Place::new(m.at.0, 0.02, m.at.1)
                         .with_yaw_deg(m.yaw)
                         .with_scale(m.scale)
-                        .with_tint(m.tint);
+                        .with_tint(tint);
                     let id = world.spawn_animated_shared(model.clone(), place)?;
                     world.play_animation(id, "idle")?;
                     if i == 1 {
@@ -473,8 +485,23 @@ fn main() -> EngineResult<()> {
             }
             world.report("eye_stops", world.eye_adaptation_stops());
 
-            world.look_first_person(eye, YAW, PITCH);
-            world.set_camera_lens(FOV_Y, 0.1);
+            if closeup {
+                // In front of the knight, away from the torch smoke, looking back at its face.
+                let Some(k) = knight else { return Ok(()) };
+                let face = world
+                    .bone_transform(k, "head")?
+                    .transform_point3(Vec3::ZERO)
+                    + Vec3::new(0.0, 0.04, 0.06);
+                let cam = face + Vec3::new(-0.3, -0.03, 0.7);
+                let d = face - cam;
+                let yaw = d.x.atan2(d.z).to_degrees();
+                let pitch = (d.y / d.length()).asin().to_degrees();
+                world.look_first_person(cam, yaw, pitch);
+                world.set_camera_lens(28.0, 0.05);
+            } else {
+                world.look_first_person(eye, YAW, PITCH);
+                world.set_camera_lens(FOV_Y, 0.1);
+            }
             Ok(())
         },
     )
