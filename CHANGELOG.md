@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.014 (2026-12-05)
+
+- **Plate 07, eighth pass: moonlight through the clouds.** Engine moved to `32222dc` (0.091), where a moon lights the scene as much as the clouds drawn over its disc let through. Before, the plate's rain sky (no sun left) hid all moonlight although the moon stood bright in a gap. Now the wet court in front of the party has the silver moon sheen of the concept art, and the figures are rimmed by it. `calibration/plate07/eighth-pass.png`.
+
 ## 0.013 (2026-12-05)
 
 - **Worn edges and grime in the corners.** Engine moved to `508eff3` (0.090), which wears every mesh's outside edges paler in ragged chips and puts grime in inside corners, measured from the depth buffer, so box blockouts get it too. The close-up scene's limestone block is now two blocks of Solvane's ashlar with weathering on (`ENGINE_CLOSEUP_VIEW=block`, `CLOSEUP_WEAR=off` to compare): `calibration/closeup/weathering.png`. Plate 07 has it on as well (`PLATE07_WEAR=off`), but from the plate's camera it barely shows: the walls' edges there are silhouettes against the sky or thinner than a pixel. It matters from close by.
