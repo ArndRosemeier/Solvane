@@ -16,7 +16,8 @@ and with which prompts is in the README there); the rest uses Engine's generated
 
 `plate07` shots so far: `first-pass.png`, `second-pass.png` (moonlit clouds, rain),
 `third-pass.png` (stone up close, Solvane's own stone textures), `fourth-pass.png` and
-`fourth-pass-daylight.png` (dressed stone towers, limestone, mud, lighter stone tint).
+`fourth-pass-daylight.png` (dressed stone towers, limestone, mud, lighter stone tint),
+`fifth-pass.png` (Engine's rain wetness: puddles, reflections, dry under roofs).
 
 ## Run
 

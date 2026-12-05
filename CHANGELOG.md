@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.011 (2026-12-05)
+
+- **Plate 07, fifth pass: wet in the rain.** Engine moved to `dfa0089` (0.088), which soaks what the rain reaches: darker, glossier stone, puddles in the low parts of the flagstones with rings from the drops, and dry ground under roofs. The torch now shows as a streak in the wet court and the gate's cold light lies in the puddles in front of it. The scene's stone takes its dry roughness again; the rain makes it wet. `calibration/plate07/fifth-pass.png`.
+
 ## 0.010 (2026-12-05)
 
 - **More of Solvane's own textures:** dressed stone (ashlar) for the towers, weathered limestone for the broken column, wet mud for the ground around the court, and pine bark (not used yet: Engine's trees share one bark atlas). Prompts are in `calibration/assets/textures/README.md`.

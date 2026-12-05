@@ -113,9 +113,10 @@ impl Stone {
     }
 }
 
-/// Wet stone: the texture layer, a light grey tint (the photographs carry
-/// their own colour; the tint darkens them a little, as rain does) and low
-/// roughness.
+/// Stone as it is dry: the texture layer, a light grey tint (the
+/// photographs carry their own colour) and its roughness. The rain makes
+/// it wet: Engine darkens and glosses what the rain reaches and fills
+/// puddles, so the scene no longer fakes wetness with low roughness.
 fn textured(
     mut mesh: Mesh,
     layer: &TextureLayer,
@@ -140,9 +141,9 @@ fn glow(strength: f32) -> SurfaceMaterial {
 /// The ground: a flagstone court in front of the gate, mud around it.
 fn ground(world: &mut World, stones: &Stone) -> EngineResult<()> {
     let mud = Mesh::box_at((0.0, -0.3, 0.0), (400.0, 0.6, 400.0), rgb(70, 66, 58))?;
-    world.spawn(textured(mud, &stones.mud, 3.0, 0.45)?);
+    world.spawn(textured(mud, &stones.mud, 3.0, 0.7)?);
     let court = Mesh::box_at((0.0, -0.1, 4.0), (30.0, 0.24, 34.0), rgb(210, 208, 204))?;
-    world.spawn(textured(court, &stones.flagstone, 3.0, 0.28)?);
+    world.spawn(textured(court, &stones.flagstone, 3.0, 0.85)?);
     Ok(())
 }
 
@@ -162,7 +163,7 @@ fn stairs(world: &mut World, stones: &Stone) -> EngineResult<()> {
         Vec3::new(7.0, 1.32, 4.2),
         rgb(205, 203, 199),
     )?;
-    spawn_at_gate(world, textured(steps, &stones.flagstone, 3.0, 0.32)?)?;
+    spawn_at_gate(world, textured(steps, &stones.flagstone, 3.0, 0.85)?)?;
     Ok(())
 }
 
@@ -186,7 +187,7 @@ fn gatehouse(world: &mut World, stones: &Stone) -> EngineResult<()> {
         let x = -1.5 + k as f32 * 2.0;
         wall.add_box(Vec3::new(x, 14.6, 20.4), Vec3::new(1.0, 1.2, 0.8), stone)?;
     }
-    spawn_at_gate(world, textured(wall, &stones.rubble, 3.0, 0.55)?)?;
+    spawn_at_gate(world, textured(wall, &stones.rubble, 3.0, 0.9)?)?;
 
     // Two round towers flanking the gate, the left one taller.
     for (x, r, h) in [(-5.6, 2.8, 17.0), (4.8, 3.4, 22.0)] {
@@ -199,7 +200,7 @@ fn gatehouse(world: &mut World, stones: &Stone) -> EngineResult<()> {
                 stone,
             )?;
         }
-        spawn_at_gate(world, textured(tower, &stones.ashlar, 5.0, 0.55)?)?;
+        spawn_at_gate(world, textured(tower, &stones.ashlar, 5.0, 0.9)?)?;
     }
 
     // The passage behind the gate: floor, walls and a ceiling, lit cold.
@@ -209,7 +210,7 @@ fn gatehouse(world: &mut World, stones: &Stone) -> EngineResult<()> {
     passage.add_box(Vec3::new(1.8, 4.5, 28.0), Vec3::new(0.4, 7.0, 10.0), stone)?;
     passage.add_box(Vec3::new(-1.4, 8.0, 28.0), Vec3::new(6.4, 0.4, 10.0), stone)?;
     passage.add_box(Vec3::new(-1.4, 4.5, 33.0), Vec3::new(6.4, 7.0, 0.4), stone)?;
-    spawn_at_gate(world, textured(passage, &stones.rubble, 3.0, 0.4)?)?;
+    spawn_at_gate(world, textured(passage, &stones.rubble, 3.0, 0.9)?)?;
     for (x, z) in [(-2.8, 26.0), (0.2, 29.5)] {
         let s = gate_shift();
         let (x, z) = (x + s.x, z + s.z);
@@ -252,7 +253,7 @@ fn gatehouse(world: &mut World, stones: &Stone) -> EngineResult<()> {
 fn ruins(world: &mut World, stones: &Stone) -> EngineResult<()> {
     let stone = rgb(200, 198, 194);
     let column = Mesh::cylinder((-6.0, 1.7, 7.5), Vec3::Y, 0.7, 3.4, 16, stone)?;
-    world.spawn(textured(column, &stones.limestone, 2.0, 0.4)?);
+    world.spawn(textured(column, &stones.limestone, 2.0, 0.85)?);
     let mut rubble = Mesh::new();
     for (x, y, z, sx, sy, sz) in [
         (6.0, 0.6, 1.0, 1.4, 1.2, 4.0),
@@ -263,7 +264,7 @@ fn ruins(world: &mut World, stones: &Stone) -> EngineResult<()> {
     ] {
         rubble.add_box(Vec3::new(x, y, z), Vec3::new(sx, sy, sz), stone)?;
     }
-    world.spawn(textured(rubble, &stones.rubble, 3.0, 0.45)?);
+    world.spawn(textured(rubble, &stones.rubble, 3.0, 0.9)?);
     Ok(())
 }
 
