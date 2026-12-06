@@ -1,0 +1,277 @@
+//! The files in `data/areas/`, as types. Unknown fields such as `note` are
+//! ignored; every number the code uses must be in the file.
+
+use serde::Deserialize;
+use std::collections::BTreeMap;
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct PartsFile {
+    pub parts: BTreeMap<String, PartDef>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PartShape {
+    Box,
+    Cylinder,
+    Rock,
+    Arch,
+    Tree,
+}
+
+/// One piece of the vocabulary: its shape and size (metres) and look.
+#[derive(Debug, Clone, Deserialize)]
+pub struct PartDef {
+    pub shape: PartShape,
+    pub size: [f32; 3],
+    #[serde(default)]
+    pub material: Option<String>,
+    /// Rock shape name for `rock` (boulder, block, slab, spire).
+    #[serde(default)]
+    pub rock: Option<String>,
+    /// Tree kind for `tree` (cypress, oak, shrub).
+    #[serde(default)]
+    pub tree: Option<String>,
+    /// A small warm lamp at the top, this many metres up.
+    #[serde(default)]
+    pub light: Option<f32>,
+    /// A fire on top, this big.
+    #[serde(default)]
+    pub fire: Option<f32>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Octaves {
+    pub amp_m: f32,
+    pub scale_m: f32,
+    pub octaves: u32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Terrain {
+    pub base_m: f32,
+    pub swell: Octaves,
+    pub roll: Octaves,
+    /// Out to this distance from a road's edge the land is levelled across it.
+    pub road_flatten_m: f32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Fields {
+    pub cell_m: [f32; 2],
+    pub share: f32,
+    pub max_slope: f32,
+    pub green: f32,
+    pub turn_deg: f32,
+    /// Field edges wander by up to this much, so the grid does not show.
+    pub warp_m: f32,
+    /// Farms keep near the roads: the full share within this distance,
+    /// falling to `far_share` of it further out.
+    pub near_road_m: f32,
+    pub far_share: f32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Verge {
+    pub width_m: f32,
+    pub green: f32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Ground {
+    pub flowers: f32,
+    pub dry_ground: String,
+    pub fields: Fields,
+    pub verge: Verge,
+}
+
+/// One kind of thing scattered over the biome.
+#[derive(Debug, Clone, Deserialize)]
+pub struct ScatterRule {
+    pub id: String,
+    pub part: String,
+    pub spacing_m: f32,
+    pub density: f32,
+    /// Size of the clumps (0: no clumping).
+    pub patch_m: f32,
+    /// Share of the land the clumps cover (1: everywhere).
+    pub coverage: f32,
+    pub scale: [f32; 2],
+    #[serde(default)]
+    pub max_slope: Option<f32>,
+    #[serde(default)]
+    pub min_slope: Option<f32>,
+    #[serde(default)]
+    pub not_in_fields: bool,
+    /// Keep this far from roads, POIs and hand spots.
+    pub clear_m: f32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Biome {
+    pub id: String,
+    pub terrain: Terrain,
+    pub ground: Ground,
+    pub scatter: Vec<ScatterRule>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Where {
+    /// `road_side` or `open`.
+    pub on: String,
+    #[serde(default)]
+    pub every_m: Option<[f32; 2]>,
+    #[serde(default)]
+    pub offset_m: Option<[f32; 2]>,
+    #[serde(default)]
+    pub max_slope: Option<f32>,
+    #[serde(default)]
+    pub away_from_road_m: Option<f32>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Stamp {
+    #[serde(default)]
+    pub mound_radius_m: Option<[f32; 2]>,
+    #[serde(default)]
+    pub mound_height_m: Option<[f32; 2]>,
+    #[serde(default)]
+    pub flatten_radius_m: Option<[f32; 2]>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Spread {
+    pub count: [u32; 2],
+    pub radius_m: [f32; 2],
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Row {
+    pub count: [u32; 2],
+    pub step_m: [f32; 2],
+}
+
+/// How one part of a recipe (or hand spot) is placed, and how it varies.
+#[derive(Debug, Clone, Deserialize)]
+pub struct PartRule {
+    pub part: String,
+    #[serde(default)]
+    pub at: Option<[f32; 2]>,
+    #[serde(default)]
+    pub centre: Option<[f32; 2]>,
+    #[serde(default)]
+    pub jitter_m: f32,
+    #[serde(default)]
+    pub yaw_deg: Option<f32>,
+    #[serde(default)]
+    pub yaw_jitter_deg: f32,
+    #[serde(default)]
+    pub tilt_deg: Option<[f32; 2]>,
+    #[serde(default)]
+    pub height_scale: Option<[f32; 2]>,
+    #[serde(default)]
+    pub scale: Option<[f32; 2]>,
+    #[serde(default)]
+    pub chance: Option<f32>,
+    #[serde(default)]
+    pub scatter: Option<Spread>,
+    #[serde(default)]
+    pub ring: Option<Spread>,
+    #[serde(default)]
+    pub row: Option<Row>,
+    /// Stand on the pieces of an earlier `row` rule with this part.
+    #[serde(default)]
+    pub on_row: Option<String>,
+    #[serde(default)]
+    pub lift_m: f32,
+    /// Lies on its side (a toppled standing stone).
+    #[serde(default)]
+    pub fallen: bool,
+    /// Lies along the ground (a column drum).
+    #[serde(default)]
+    pub lying: bool,
+    /// Stands at the mouth of the recipe's mound.
+    #[serde(default)]
+    pub mound_edge: bool,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Recipe {
+    pub id: String,
+    #[serde(rename = "where")]
+    pub where_: Where,
+    pub clear_m: f32,
+    #[serde(default)]
+    pub stamp: Option<Stamp>,
+    pub parts: Vec<PartRule>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Road {
+    pub id: String,
+    pub width_m: f32,
+    pub material: String,
+    pub points: Vec<[f32; 2]>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Landmark {
+    pub id: String,
+    pub at: [f32; 2],
+    pub raise_m: f32,
+    pub raise_radius_m: f32,
+    pub parts: Vec<PartRule>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Aqueduct {
+    pub from: [f32; 2],
+    pub to: [f32; 2],
+    pub spans: u32,
+    pub deck_clear_m: f32,
+    #[serde(default)]
+    pub broken_spans: Vec<u32>,
+    /// Pier number to the share of its height still standing.
+    #[serde(default)]
+    pub short_piers: BTreeMap<String, f32>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct View {
+    pub eye: [f32; 2],
+    pub eye_height_m: f32,
+    pub look_at: [f32; 2],
+    pub look_height_m: f32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct HandSpot {
+    pub id: String,
+    pub clear_m: f32,
+    #[serde(default)]
+    pub aqueduct: Option<Aqueduct>,
+    pub parts: Vec<PartRule>,
+    #[serde(default)]
+    pub view: Option<View>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct PoiRules {
+    pub recipes: Vec<String>,
+    pub open_share: BTreeMap<String, f32>,
+    pub sight_m: f32,
+    pub min_gap_m: f32,
+    pub coverage: f32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct MapFile {
+    pub id: String,
+    pub biome: String,
+    pub seed: u64,
+    pub bounds: [f32; 4],
+    pub roads: Vec<Road>,
+    pub landmarks: Vec<Landmark>,
+    pub hand_spots: Vec<HandSpot>,
+    pub pois: PoiRules,
+}

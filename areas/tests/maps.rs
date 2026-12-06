@@ -1,0 +1,170 @@
+//! The rules every authored map is held to (data/areas/README.md).
+
+use solvane_areas::{data::PartShape, Area};
+use std::path::PathBuf;
+
+fn dir() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/areas")
+}
+
+fn patch() -> Area {
+    Area::load(&dir(), "suncoast_patch").expect("suncoast_patch loads")
+}
+
+#[test]
+fn same_seed_same_land() {
+    let (a, b) = (patch(), patch());
+    assert_eq!(a.pois.len(), b.pois.len());
+    let pa: Vec<_> = a.all_pieces().cloned().collect();
+    let pb: Vec<_> = b.all_pieces().cloned().collect();
+    assert_eq!(pa, pb);
+    for (x, z) in [(0.0, 0.0), (-123.0, 321.0), (480.0, -470.0)] {
+        assert_eq!(a.height(x, z), b.height(x, z));
+    }
+}
+
+#[test]
+fn a_poi_is_always_in_sight() {
+    let a = patch();
+    let c = a.sight_coverage();
+    println!("{} POIs, coverage {:.3}", a.pois.len(), c);
+    for r in &a.map.pois.recipes {
+        println!("  {r}: {}", a.pois.iter().filter(|p| &p.recipe == r).count());
+    }
+    assert!(c >= a.map.pois.coverage, "only {:.1}% of the ground sees a POI", c * 100.0);
+}
+
+#[test]
+fn every_recipe_is_used() {
+    let a = patch();
+    for r in &a.map.pois.recipes {
+        assert!(a.pois.iter().any(|p| &p.recipe == r), "no {r} placed");
+    }
+}
+
+#[test]
+fn no_two_pois_alike() {
+    let a = patch();
+    for (i, p) in a.pois.iter().enumerate() {
+        for q in &a.pois[i + 1..] {
+            if p.recipe != q.recipe {
+                continue;
+            }
+            // Same parts in the same local arrangement would be a repeat.
+            let shape = |poi: &solvane_areas::Poi| {
+                let mut v: Vec<(String, i32, i32, i32)> = poi
+                    .pieces
+                    .iter()
+                    .map(|s| {
+                        (
+                            s.part.clone(),
+                            ((s.pos[0] - poi.at[0]) * 10.0) as i32,
+                            ((s.pos[2] - poi.at[1]) * 10.0) as i32,
+                            (s.scale[1] * 100.0) as i32,
+                        )
+                    })
+                    .collect();
+                v.sort();
+                v
+            };
+            assert_ne!(shape(p), shape(q), "{} at {:?} repeats", p.recipe, q.at);
+        }
+    }
+}
+
+#[test]
+fn roads_and_hand_spots_stay_clear() {
+    let a = patch();
+    for p in &a.pois {
+        let (d, w, _) = a.road(p.at[0], p.at[1]).unwrap();
+        assert!(d > w * 0.5 + 2.0, "{} at {:?} stands on the road", p.recipe, p.at);
+        for piece in &p.pieces {
+            let (d, w, _) = a.road(piece.pos[0], piece.pos[2]).unwrap();
+            assert!(d > w * 0.5, "a {} of {} stands on the road", piece.part, p.recipe);
+        }
+    }
+}
+
+#[test]
+fn the_road_is_level_across() {
+    let a = patch();
+    let road = &a.map.roads[0];
+    for w in road.points.windows(2) {
+        let mid = [(w[0][0] + w[1][0]) * 0.5, (w[0][1] + w[1][1]) * 0.5];
+        let (dx, dz) = (w[1][0] - w[0][0], w[1][1] - w[0][1]);
+        let len = (dx * dx + dz * dz).sqrt();
+        let (nx, nz) = (-dz / len, dx / len);
+        let left = a.height(mid[0] + nx * 1.5, mid[1] + nz * 1.5);
+        let right = a.height(mid[0] - nx * 1.5, mid[1] - nz * 1.5);
+        assert!((left - right).abs() < 0.3, "road tilts {:.2} m across at {mid:?}", left - right);
+    }
+}
+
+#[test]
+fn the_landmark_stands_above_the_land() {
+    let a = patch();
+    let l = &a.map.landmarks[0];
+    let top = a.height(l.at[0], l.at[1]);
+    let b = a.map.bounds;
+    let mut higher = 0;
+    let mut n = 0;
+    let mut z = b[1];
+    while z <= b[3] {
+        let mut x = b[0];
+        while x <= b[2] {
+            n += 1;
+            if a.height(x, z) > top {
+                higher += 1;
+            }
+            x += 25.0;
+        }
+        z += 25.0;
+    }
+    assert!(higher * 100 < n * 3, "{higher} of {n} points are higher than the landmark's hill");
+}
+
+#[test]
+fn nothing_floats() {
+    let a = patch();
+    for p in a.all_pieces() {
+        let def = &a.parts.parts[&p.part];
+        if def.shape == PartShape::Arch || p.part == "channel" || p.part == "tower_crown" || p.part == "column" || p.part == "capstone" {
+            continue; // stand on other pieces
+        }
+        let g = a.height(p.pos[0], p.pos[2]);
+        assert!(p.pos[1] <= g + 0.01, "{} at {:?} floats {:.2} m", p.part, p.pos, p.pos[1] - g);
+    }
+}
+
+#[test]
+fn the_aqueduct_has_standing_and_broken_spans() {
+    let a = patch();
+    let pieces = &a.hand_pieces["broken_aqueduct"];
+    let arches = pieces.iter().filter(|p| p.part == "arch").count();
+    let piers = pieces.iter().filter(|p| p.part == "pier").count();
+    assert_eq!(piers, 15);
+    assert_eq!(arches, 10);
+    // The deck is level: every channel at one height.
+    let ys: Vec<f32> = pieces.iter().filter(|p| p.part == "channel").map(|p| p.pos[1]).collect();
+    assert!(ys.windows(2).all(|w| (w[0] - w[1]).abs() < 1e-3));
+}
+
+#[test]
+fn fields_exist_but_do_not_cover_everything() {
+    let a = patch();
+    let b = a.map.bounds;
+    let (mut fields, mut n) = (0, 0);
+    let mut z = b[1];
+    while z <= b[3] {
+        let mut x = b[0];
+        while x <= b[2] {
+            n += 1;
+            fields += a.cover(x, z).in_field as usize;
+            x += 10.0;
+        }
+        z += 10.0;
+    }
+    let share = fields as f32 / n as f32;
+    println!("fields cover {:.0}%", share * 100.0);
+    assert!(share > 0.08 && share < 0.45, "fields cover {:.0}%", share * 100.0);
+}

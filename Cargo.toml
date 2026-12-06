@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["calibration/plate07", "calibration/closeup", "rules", "sim"]
+members = ["calibration/plate07", "calibration/closeup", "calibration/patch", "areas", "rules", "sim"]
 
 [workspace.package]
 edition = "2021"

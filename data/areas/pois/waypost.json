@@ -1,0 +1,13 @@
+{
+  "id": "waypost",
+  "note": "A Frontier-age waypost by the road (bible 05 §5.1: oil-lamp wayposts, 2600K): a milestone, often a lantern post, sometimes a stone bench, a little cairn travellers add to.",
+  "where": { "on": "road_side", "every_m": [200.0, 300.0], "offset_m": [4.0, 5.5] },
+  "clear_m": 5.0,
+  "parts": [
+    { "part": "milestone", "at": [0.0, 0.0], "jitter_m": 0.3, "yaw_jitter_deg": 8.0, "tilt_deg": [0.0, 7.0], "height_scale": [0.85, 1.15] },
+    { "part": "lantern_post", "at": [1.4, 0.4], "jitter_m": 0.4, "chance": 0.7 },
+    { "part": "bench_stone", "at": [-2.2, 1.0], "jitter_m": 0.6, "yaw_jitter_deg": 15.0, "chance": 0.45 },
+    { "part": "cairn_stone", "scatter": { "count": [2, 6], "radius_m": [0.0, 0.8] }, "centre": [0.8, -1.4], "scale": [0.35, 0.75] },
+    { "part": "shrub", "scatter": { "count": [0, 2], "radius_m": [2.5, 4.0] }, "scale": [0.6, 1.0] }
+  ]
+}

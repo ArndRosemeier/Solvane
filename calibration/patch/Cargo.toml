@@ -1,0 +1,13 @@
+[package]
+name = "patch"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+description = "Calibration scene: one square kilometre of the Suncoast Downs, generated from data/areas (the area strategy's first proof)"
+
+[lints]
+workspace = true
+
+[dependencies]
+engine = { workspace = true }
+solvane_areas = { path = "../../areas" }

@@ -1,0 +1,15 @@
+{
+  "id": "barrow",
+  "note": "An old stone barrow of the downs (bible 03 §2: 'ancient stone barrows begin to whisper'): a grassy mound with a stone passage mouth, standing stones around it, some fallen.",
+  "where": { "on": "open", "max_slope": 0.22, "away_from_road_m": 25.0 },
+  "clear_m": 13.0,
+  "stamp": { "mound_radius_m": [8.0, 12.0], "mound_height_m": [2.5, 4.0] },
+  "parts": [
+    { "part": "slab_upright", "at": [-1.0, -9.5], "jitter_m": 0.2, "yaw_jitter_deg": 4.0, "mound_edge": true },
+    { "part": "slab_upright", "at": [1.0, -9.5], "jitter_m": 0.2, "yaw_jitter_deg": 4.0, "mound_edge": true },
+    { "part": "capstone", "at": [0.0, -9.5], "lift_m": 1.9, "chance": 0.8, "tilt_deg": [0.0, 9.0], "mound_edge": true },
+    { "part": "standing_stone", "ring": { "count": [4, 9], "radius_m": [12.5, 15.0] }, "scale": [0.7, 1.25], "tilt_deg": [0.0, 14.0], "chance": 0.8 },
+    { "part": "standing_stone", "ring": { "count": [0, 2], "radius_m": [12.0, 15.0] }, "scale": [0.7, 1.1], "fallen": true },
+    { "part": "cypress", "ring": { "count": [0, 3], "radius_m": [16.0, 20.0] }, "scale": [0.9, 1.2] }
+  ]
+}

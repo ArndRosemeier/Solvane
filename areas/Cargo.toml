@@ -1,0 +1,13 @@
+[package]
+name = "solvane_areas"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+description = "Solvane's land from data: authored maps, biome recipes, POI recipes and hand spots turned into heights, ground cover and placed pieces. No Engine, no GPU."
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

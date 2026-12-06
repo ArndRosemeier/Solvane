@@ -1,0 +1,60 @@
+{
+  "id": "suncoast_patch",
+  "note": "The first proof of the area strategy: one square kilometre of the Suncoast Downs east of Valenport. The bounds are the authored part (road, landmark, hand spot, POIs); the biome recipe goes on beyond them, so the land never ends at an edge. Coordinates in metres, x east, z north.",
+  "biome": "suncoast_downs",
+  "seed": 612,
+  "bounds": [-500.0, -500.0, 500.0, 500.0],
+  "roads": [
+    {
+      "id": "valenport_road",
+      "note": "The cobbled road from Valenport east towards the Amber Riverlands, patrolled by the Valenport Yeomanry.",
+      "width_m": 4.0,
+      "material": "flagstone",
+      "points": [[-620.0, -210.0], [-420.0, -150.0], [-250.0, -40.0], [-90.0, -20.0], [60.0, 40.0], [210.0, 20.0], [360.0, 90.0], [620.0, 130.0]]
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "beacon_hill_watchtower",
+      "note": "Beacon Hill Watchtower (bible 03 §2): a Frontier tower of fieldstone on the highest hill, its beacon lit at night. Seen from the whole patch.",
+      "at": [-380.0, -340.0],
+      "raise_m": 14.0,
+      "raise_radius_m": 120.0,
+      "parts": [
+        { "part": "tower", "at": [0.0, 0.0] },
+        { "part": "tower_crown", "at": [0.0, 0.0], "lift_m": 15.0 }
+      ]
+    }
+  ],
+  "hand_spots": [
+    {
+      "id": "broken_aqueduct",
+      "note": "The Broken Aqueduct (bible 03 §2): a Silver Concord aqueduct of pale limestone stepping across the shallow valley north of the road. Composed by hand: which spans stand, which fell, where the fallen stones lie and the cypresses that frame it from the road.",
+      "clear_m": 14.0,
+      "aqueduct": {
+        "from": [-330.0, 260.0],
+        "to": [-40.0, 60.0],
+        "spans": 14,
+        "deck_clear_m": 9.0,
+        "broken_spans": [4, 5, 9, 10],
+        "short_piers": { "5": 0.45, "10": 0.6 }
+      },
+      "parts": [
+        { "part": "block", "at": [-220.0, 168.0], "tilt_deg": [14.0, 14.0], "yaw_deg": 30.0 },
+        { "part": "block", "at": [-215.5, 171.0], "tilt_deg": [22.0, 22.0], "yaw_deg": 70.0 },
+        { "part": "block", "at": [-224.0, 175.5], "tilt_deg": [6.0, 6.0], "yaw_deg": 5.0 },
+        { "part": "column_drum", "at": [-212.0, 161.0], "yaw_deg": 40.0, "lying": true },
+        { "part": "rubble", "scatter": { "count": [16, 16], "radius_m": [1.0, 9.0] }, "centre": [-218.0, 170.0], "scale": [0.6, 1.6] },
+        { "part": "block", "at": [-118.0, 109.0], "tilt_deg": [18.0, 18.0], "yaw_deg": 110.0 },
+        { "part": "block", "at": [-112.0, 104.0], "tilt_deg": [9.0, 9.0], "yaw_deg": 80.0 },
+        { "part": "rubble", "scatter": { "count": [12, 12], "radius_m": [1.0, 8.0] }, "centre": [-115.0, 106.0], "scale": [0.6, 1.4] },
+        { "part": "cypress", "at": [-70.0, 22.0], "scale": [1.25, 1.25] },
+        { "part": "cypress", "at": [-62.0, 27.0], "scale": [1.1, 1.1] },
+        { "part": "cypress", "at": [-77.0, 30.0], "scale": [1.0, 1.0] },
+        { "part": "milestone", "at": [-95.0, -12.0], "yaw_deg": 15.0 }
+      ],
+      "view": { "eye": [-88.0, -16.0], "eye_height_m": 2.4, "look_at": [-190.0, 150.0], "look_height_m": 18.0 }
+    }
+  ],
+  "pois": { "recipes": ["waypost", "barrow", "concord_fragment"], "open_share": { "barrow": 0.45, "concord_fragment": 0.55 }, "sight_m": 150.0, "min_gap_m": 70.0, "coverage": 0.97 }
+}

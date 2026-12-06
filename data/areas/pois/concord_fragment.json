@@ -1,0 +1,16 @@
+{
+  "id": "concord_fragment",
+  "note": "A fragment of Silver Concord stonework (bible 05 §5.1: precision-dressed pale limestone, clean diagonal Sundering shear-breaks): a short colonnade or a wall corner, snapped, with drums and blocks lying where they fell.",
+  "where": { "on": "open", "max_slope": 0.25, "away_from_road_m": 12.0 },
+  "clear_m": 8.0,
+  "stamp": { "flatten_radius_m": [6.0, 8.0] },
+  "parts": [
+    { "part": "column_base", "row": { "count": [2, 5], "step_m": [3.2, 3.6] }, "yaw_jitter_deg": 2.0 },
+    { "part": "column", "row": { "count": [2, 5], "step_m": [3.2, 3.6] }, "on_row": "column_base", "height_scale": [0.25, 1.0], "chance": 0.85, "tilt_deg": [0.0, 3.0] },
+    { "part": "wall_stub", "at": [-3.5, 3.0], "chance": 0.5, "yaw_jitter_deg": 90.0, "height_scale": [0.5, 1.3] },
+    { "part": "column_drum", "scatter": { "count": [1, 4], "radius_m": [2.0, 6.0] }, "lying": true },
+    { "part": "block", "scatter": { "count": [2, 7], "radius_m": [1.5, 6.5] }, "tilt_deg": [0.0, 20.0] },
+    { "part": "rubble", "scatter": { "count": [4, 12], "radius_m": [0.5, 6.0] }, "scale": [0.5, 1.4] },
+    { "part": "shrub", "scatter": { "count": [0, 3], "radius_m": [2.0, 7.0] }, "scale": [0.6, 1.1] }
+  ]
+}
