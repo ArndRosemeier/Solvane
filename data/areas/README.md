@@ -23,6 +23,12 @@ Rules every map is held to (tests in `areas/tests/`):
 - **Clear ways:** no POI or scatter on a road or inside a hand spot.
 - **Fields have edges:** every field edge is a dry-stone wall or a hedgerow (`ground.bounds` in the
   biome), with a gateway now and then; the roads have walls in runs. Fields grow ripe grain.
+- **Painted, never flat:** where the biome has `ground.paint`, every point of ground is a mix of
+  its texture sets (turf, verge, worn soil, field, road, bank) that adds up to the whole; the
+  road is painted flags whose edge wanders into the verge, not a ribbon laid on top.
+- **Wild where nobody grazes:** road verges, the strips between fields, steeper banks and
+  patches of the open downs are left wild (`Area::wild`): long grass, seed heads and
+  wildflowers in Engine's grass. Nothing wild grows on the road itself.
 
 Hand spots shape the land too: an aqueduct's `valley` lowers the ground under it, deepest in the
 middle, so its piers grow towards the valley floor and a lower row of arches ties the tall ones.

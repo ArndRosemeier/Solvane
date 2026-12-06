@@ -446,6 +446,63 @@ impl Area {
     }
 
 
+    /// Uncut ground at a point, 0..1: the long grass and wildflowers of the
+    /// road verges, the grass strips between fields and the banks the sheep
+    /// leave alone; patches of it on the open downs.
+    pub fn wild(&self, x: f32, z: f32) -> f32 {
+        let seed = self.map.seed ^ 0x5749_4C44;
+        let mut w: f32 = 0.0;
+        // Nothing grows on the road itself.
+        let mut off_road = 1.0;
+        if let Some((d, width, _)) = self.road(x, z) {
+            let half = width * 0.5;
+            off_road = noise::smoothstep(half + 0.1, half + 0.6, d);
+            let reach = 3.5 + 1.5 * noise::fbm2(seed, x / 9.0, z / 9.0, 2);
+            w = w.max(noise::smoothstep(half, half + 0.5, d) * (1.0 - noise::smoothstep(half + reach - 1.0, half + reach, d)));
+        }
+        // The grass strips round the fields.
+        let f = &self.biome.ground.fields;
+        let (u, v) = self.field_uv(x, z);
+        let (cu, cv) = ((u / f.cell_m[0]).floor(), (v / f.cell_m[1]).floor());
+        if self.field_cells.contains(&(cu as i64, cv as i64)) && !self.in_field(x, z) {
+            w = w.max(0.9);
+        }
+        // Steeper banks go ungrazed.
+        w = w.max(noise::smoothstep(0.22, 0.4, self.slope(x, z)) * 0.8);
+        // Patches on the open downs.
+        let patch = noise::smoothstep(0.35, 0.7, noise::fbm2(seed + 1, x / 23.0, z / 23.0, 3));
+        (w.max(patch * 0.6) * off_road).clamp(0.0, 1.0)
+    }
+
+    /// How much of each painted role covers a point, in the order turf,
+    /// verge, soil, field, road, bank (see [`data::Paint`]); all 0 when the
+    /// biome paints nothing. They add up to 1.
+    pub fn paint(&self, x: f32, z: f32) -> [f32; 6] {
+        let Some(p) = &self.biome.ground.paint else { return [0.0; 6] };
+        let seed = self.map.seed ^ 0x5041_494E;
+        let mut road = 0.0;
+        let mut verge = 0.0;
+        if let Some((d, w, _)) = self.road(x, z) {
+            // The edges wander, so flags give out unevenly into the grass.
+            let d = d + noise::fbm2(seed, x / 3.0, z / 3.0, 2) * 0.35;
+            let half = w * 0.5;
+            road = 1.0 - noise::smoothstep(half - 0.35, half + 0.35, d);
+            let reach = p.verge_m * (0.75 + 0.5 * noise::fbm2(seed + 1, x / 6.0, z / 6.0, 2).abs());
+            verge = (1.0 - road) * (1.0 - noise::smoothstep(half + 0.2, half + reach, d));
+        }
+        let rest = 1.0 - road;
+        let slope = self.slope(x, z);
+        let bank = rest * noise::smoothstep(p.bank_slope[0], p.bank_slope[1], slope);
+        let flat = rest - bank;
+        let field = if self.in_field(x, z) { flat - verge.min(flat) } else { 0.0 };
+        let verge = verge.min(flat - field);
+        let open = flat - field - verge;
+        let worn = noise::smoothstep(0.35, 0.75, noise::fbm2(seed + 2, x / 11.0, z / 11.0, 3)) * p.worn.clamp(0.0, 1.0);
+        let soil = open * worn;
+        let turf = open - soil;
+        [turf.max(0.0), verge.max(0.0), soil.max(0.0), field.max(0.0), road.max(0.0), bank.max(0.0)]
+    }
+
     // ---------------------------------------------------------------- bounds
 
     /// Walls and hedgerows along every field edge, walls along the roads.

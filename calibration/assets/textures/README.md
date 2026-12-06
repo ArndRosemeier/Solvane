@@ -9,7 +9,9 @@ Each folder is one texture set in the layout Engine's texgen layers use, loaded 
 - `source.webp`: the generated photograph they were made from
 
 All are 1024 x 1024 and tile. Plate 07 uses 3 m per tile, 5 m for `ashlar` (its courses are
-small in the picture) and 2 m for `limestone`. `bark` is not used yet: Engine's trees take their
+small in the picture) and 2 m for `limestone`. The ground sets (`turf`, `verge`, `chalk_soil`,
+`stubble`, `road_flags`, `chalk_bank`) are Engine ground layers, painted on the Suncoast's streamed
+ground; their tile sizes are in the biome (`ground.paint`). `bark` is not used yet: Engine's trees take their
 bark from one shared generated atlas, so a tree species with its own bark needs an Engine change.
 
 ## How they were made
@@ -31,6 +33,12 @@ bark from one shared generated atlas, so a tree species with its own bark needs 
 | `concord_ashlar` | Seamless tileable texture, orthographic straight-on photograph of an ancient Roman aqueduct pier wall of large pale cream limestone ashlar blocks in regular courses, blocks about twice as long as high, slightly rounded worn arrises, very thin tight joints with no mortar, faint warm tone variation between blocks, clean stone without moss or lichen, E (clean on purpose: Engine's `Growth` adds the moss, lichen and stains; the Suncoast patch tiles it at 4.5 m) |
 | `limestone` | Seamless tileable texture, orthographic straight-on photograph of a weathered pale grey limestone surface, eroded and pitted carved stone with fine cracks, small holes and faint lichen, no joints, E |
 | `mud` | Seamless tileable texture, orthographic top-down photograph of wet dark brown muddy earth, uneven churned mud with small embedded stones, shallow water-filled hollows and a few dead pine needles, no footprints, no tracks, E |
+| `turf` | Seamless tileable texture, orthographic top-down photograph of short dense chalk downland meadow turf seen from directly above, fine green and sun-dried yellow-green grasses, clover leaves, tiny daisies, a few dry seed heads, no bare soil, E |
+| `verge` | Seamless tileable texture, orthographic top-down photograph of a dry roadside verge on chalk downland seen from directly above, patchy tufts of green and straw-coloured grass between bare pale chalky soil, small white flints and pebbles, dry stems, E |
+| `chalk_soil` | Seamless tileable texture, orthographic top-down photograph of bare pale chalky soil of a downland field seen from directly above, crumbly off-white and light brown earth with many small grey and white flints, a few dry straw bits, E |
+| `stubble` | Seamless tileable texture, orthographic top-down photograph of the ground of a ripe barley field seen from directly above, dry pale brown soil covered with golden straw stalks and stubble, fallen grain ears, E |
+| `road_flags` | Seamless tileable texture, orthographic top-down photograph of an ancient road paved with worn pale cream limestone flagstones, irregular rounded slabs of mixed sizes, smooth polished tops, narrow joints filled with soil, small grass tufts and moss in the joints, E |
+| `chalk_bank` | Seamless tileable texture, orthographic straight-on photograph of an eroded white chalk bank face, crumbly chalk with embedded grey flint nodules, small cracks, faint thin grass roots, E |
 | `bark` | Seamless tileable texture, orthographic straight-on photograph of old Scots pine tree bark, deep vertical fissures between thick reddish-brown and grey plates, E |
 
 A first `mud` picture showed modern boot treads; "no footprints, no tracks" fixed that. The

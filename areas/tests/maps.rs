@@ -196,3 +196,26 @@ fn fields_have_walls_and_hedges_and_the_road_its_walls() {
     let by_road = a.bounds.iter().filter(|p| p.part == "drystone_wall" && a.road(p.pos[0], p.pos[2]).is_some_and(|(d, _, _)| (d - 5.5).abs() < 0.6)).count();
     assert!(by_road > 40, "{by_road} wall stretches by the road");
 }
+
+#[test]
+fn the_ground_is_painted_whole_and_the_road_stays_clear_of_wild_grass() {
+    let a = patch();
+    let road = &a.map.roads[0];
+    let on_road = road.points[road.points.len() / 2];
+    // On the road centre: flags only, no long grass.
+    let p = a.paint(on_road[0], on_road[1]);
+    assert!(p[4] > 0.99, "road paint {p:?}");
+    assert_eq!(a.wild(on_road[0], on_road[1]), 0.0);
+    // Everywhere the roles add up to the whole ground.
+    let mut wild = 0;
+    for i in 0..400 {
+        let (x, z) = (-480.0 + (i % 20) as f32 * 48.0, -480.0 + (i / 20) as f32 * 48.0);
+        let sum: f32 = a.paint(x, z).iter().sum();
+        assert!((sum - 1.0).abs() < 1e-3, "paint at {x},{z} sums to {sum}");
+        let w = a.wild(x, z);
+        assert!((0.0..=1.0).contains(&w));
+        wild += (w > 0.5) as usize;
+    }
+    // Some of the land is left wild, most is grazed.
+    assert!(wild > 10 && wild < 200, "{wild} of 400 points wild");
+}

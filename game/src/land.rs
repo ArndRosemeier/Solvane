@@ -39,7 +39,10 @@ pub fn spawn_land(world: &mut World, area: &Arc<Area>, solid: bool) -> EngineRes
     let looks = Looks::load(&textures_dir())?;
     let models = build_models(world)?;
     let piece_meshes = spawn_pieces(world, area, &models, &looks, solid)?;
-    spawn_road(world, area, &looks)?;
+    let ground_layers = ground_layers(area)?;
+    if ground_layers.is_none() {
+        spawn_road(world, area, &looks)?;
+    }
     let dry = area.dry_ground_rgb();
     let chalk = area.rock_rgb();
     let flowers = area.biome.ground.flowers;
@@ -50,10 +53,24 @@ pub fn spawn_land(world: &mut World, area: &Arc<Area>, solid: bool) -> EngineRes
                 .with_dry_ground(rgb(dry[0], dry[1], dry[2]))
                 .with_flowers(flowers)
                 .with_grass(Some(Grass { height: 0.45, density: 2.0, distance: 60.0 }))
+                .with_ground_layers(ground_layers.clone())
         },
     );
     world.set_stream(Some(stream))?;
     Ok(LandStats { piece_meshes })
+}
+
+/// The biome's paint roles as Engine ground layers, in the order of
+/// [`Area::paint`] (turf, verge, soil, field, road, bank); `None` when the
+/// biome paints nothing (then the road is a ribbon of flags instead).
+pub fn ground_layers(area: &Area) -> EngineResult<Option<GroundLayers>> {
+    let Some(p) = &area.biome.ground.paint else { return Ok(None) };
+    let dir = textures_dir();
+    let sets = [&p.turf, &p.verge, &p.soil, &p.field, &p.road, &p.bank]
+        .into_iter()
+        .map(|s| TextureLayer::load(dir.join(&s.set), s.tile_m))
+        .collect::<EngineResult<Vec<_>>>()?;
+    GroundLayers::new(sets).map(Some)
 }
 
 // ------------------------------------------------------------------ meshes
@@ -317,6 +334,15 @@ impl WorldGenerator for Downs {
 
     fn grain(&self, x: f32, z: f32) -> f32 {
         self.area.grain(x, z)
+    }
+
+    fn wild(&self, x: f32, z: f32) -> f32 {
+        self.area.wild(x, z)
+    }
+
+    fn paint(&self, x: f32, z: f32) -> [f32; 8] {
+        let p = self.area.paint(x, z);
+        [p[0], p[1], p[2], p[3], p[4], p[5], 0.0, 0.0]
     }
 
     fn has_water(&self) -> bool {
