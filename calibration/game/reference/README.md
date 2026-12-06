@@ -40,3 +40,9 @@ Prompt (the same for both):
 5. **Light**: ours is high and white; the target is warm, low, hazy, with cumulus clouds.
 6. **The player**: T-shirt, shorts and bare feet (Epic's default outfit) against a traveller in
    shirt, jerkin, trousers, boots and a sword (M2: armour and clothes, weapons in hand).
+
+## Passes measured against these targets
+
+- **Light pass B (0.036):** `shots/passB-f80.jpg`, `shots/passB-f400.jpg`, with Engine's physically based atmosphere and the pass 1 land. Sky hue now matches (red/blue ~1.0), and so do the warmth of the middle distance and the depth of the near shadows. Still off: the sky is darker than the target because the clouds are flat, and the near ground is a little too orange. Before and after page: https://claude.ai/artifact/3UzewTjhvRxBNUA3Gx9dCE
+- **0.036 with the land pass (0.035) too:** `shots/v0036-f80.jpg`, `shots/v0036-f400.jpg`. The near ground now matches in tone and warmth: luma p90 0.61-0.66 against a target of 0.55-0.60, red/blue 1.74-1.86 against 1.72-1.89.
+- Note: the target for f400 is painted backlit, but that frame looks east, with the evening sun behind the camera. The HUD's compass labels were wrong when the targets were painted.

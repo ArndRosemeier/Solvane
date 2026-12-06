@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.036 (2026-12-06)
+- **Light from real air** (light pass B). Engine 0.104's physically based atmosphere (`World::set_atmosphere`, after Hillaire 2020, like Unreal's Sky Atmosphere) lights the game. The sky comes from scattering, the sun is coloured by its path through the air, shade is lit by that same sky (warmer on the sun's side), and distance fades into the air's own light, golden towards the sun. `data/looks/light.json` gains `atmosphere` {haze, haze_height_m, distance_scale, ground}. Suncoast Downs is now shown at 16.4 h, with exposure +0.45, contrast 1.22 and a neutral grade. Measured against the paint-overs: the sky's red/blue went from 0.73-0.81 to 0.96-1.06 (target ~1.0), the middle distance from 1.31-1.54 to 1.65-1.93 (target 1.80-1.96), and the near shadows from 0.17 to 0.13-0.15 (target 0.10-0.14). Still off: the sky is darker than the target, because the clouds are flat (volumetric clouds are next). Shots: `calibration/game/shots/passB-*`. `SOLVANE_AIR=off` shows the old sky for comparison.
+- HUD compass fixed: it had east and west swapped against Engine's sun. Engine's sun rises at +X and stands at +Z at noon, so yaw 0 faces south, 90 east, 180 north and 270 west.
+
 ## 0.035 (2026-12-06)
 - **Land look, pass 1** (Arnd: the game frame looked like an old console game; grass weak, no flowers). Engine pinned to 0.103, which brings two new features:
   - 0.102: photo texture sets on the streamed ground. `GroundLayers` (up to 8 sets) blended by height, chosen per spot by `WorldGenerator::paint(x, z)`, triplanar on steep ground.
