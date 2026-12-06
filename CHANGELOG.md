@@ -2,6 +2,19 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.046 (2026-12-06)
+- **Combat in the world** (alpha milestone M1, first pass). The Suncoast Downs have Redjaw gnolls: three camps north of the Valenport road (`data/encounters.json`, new), drawn with the rigged AssetGenerator gnolls (`data/looks/creatures.json`, `game/assets/creatures/`). The player is a level 10 paladin with the class's kit.
+  - Rules: `Fight` works in 3D through a `Space` (distance and sight; the simulator keeps its line, and its output is byte-identical). Each unit has its own combat state; players are `controlled` (the fight never moves them or picks their abilities; auto-attack is a toggle); mobs notice by `ai.json` aggro radius, pull their camp, chase, leash home and respawn; hostile effects pull. An event stream (`FightEvent`: swings, hits, misses, casts, statuses, deaths) feeds the game.
+  - Game: `Host` runs one fight; new intents Target, TabTarget, UseAbility, AutoAttack, StopCast, refused with a reason (out of range, can't see, not ready...). Hills block sight (`space.rs`). Mobs walk around field walls on a walk map (`nav.rs`).
+  - Bodies: Mixamo combat clips from the private library are baked onto the MetaHuman at start (`clipbake`): a fighting stance, combat walk and run, backing up, five swings, ability clips from `data/looks/clips.json`, flinches, death and getting up. Gnolls idle, walk, run, attack and die; their names hang over them in their con colour.
+  - Timing: the stage (`fx.rs`) shows each blow when it lands (the swing clip's blow, a spell's flight at 25 m/s), and `fx::on_event` is the seam for spell effects.
+  - HUD: the moon-glass skin (Engine `UiSkin`, files in `game/ui/`): portrait with health and mana crescents and zeal pips (a painted Lorenzo), target astrolabe with con colour, cast bar and target of target, buffs and debuffs, the ability arc with cooldown frost and the art thread's icons, the cast bar, the combat log. Damage numbers stay off (`SOLVANE_NUMBERS=subtle` shows them).
+  - Keys: Tab, 1..0, ` (auto-attack), Escape. The verify run's bot walks round the walls to the Redjaw lookout, pulls the scout with Flash of Dawn and kills it.
+- Engine 0.110: foot IK no longer stands a foot on the player's own capsule (Arnd saw the idle with one leg lifted).
+
+## 0.045 (2026-12-06)
+- `start.bat` (Arnd): double-click to play the current main. It updates Solvane and PrivateAssets (`PRIVATE_ASSETS`, default next to the repo) from GitHub's main without touching uncommitted changes or local commits, builds `solvane` in release and starts it; on any problem the window stays open with the message. The work is in `tools/start.ps1`; `SOLVANE_NO_PULL=1` skips the update.
+
 ## 0.044 (2026-12-06)
 - Slow suites never start on their own (Arnd): no push or path triggers, only by hand. AGENTS.md says so.
 
