@@ -19,6 +19,7 @@ pub mod clips;
 pub mod host;
 pub mod hud;
 pub mod intent;
+pub mod items_look;
 pub mod land;
 pub mod look;
 pub mod view;

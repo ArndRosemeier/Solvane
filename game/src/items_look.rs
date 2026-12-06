@@ -1,0 +1,202 @@
+//! What items look like: `data/looks/items.json`.
+//!
+//! A held item (weapon, shield, torch) is an AssetGenerator model per item base and material
+//! tier, `assets/items/weapon_<model>_t<tier>.glb`, carrying the grip marks Actors' grip
+//! system attaches it by (`grip`, `grip2`, `sheath`, `tip`, `nock`, `strap`). Armour is Actors
+//! garments per armour weight and slot, coloured by the tier's material. Every item base and
+//! every ability has an icon under `game/ui/icons/`.
+//!
+//! Engine-free: the game asks for file names and garment lists.
+
+use serde::Deserialize;
+use std::collections::BTreeMap;
+use std::path::Path;
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct ItemLooks {
+    pub about: String,
+    pub held: Held,
+    pub armour: Armour,
+    pub icons: Icons,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Held {
+    /// Folder of the models, relative to `game/`.
+    pub dir: String,
+    /// File name with `{model}` and `{tier}`.
+    pub file: String,
+    /// Tiers that have their own model; others use the nearest of these.
+    pub tiers_built: Vec<u32>,
+    pub bases: BTreeMap<String, HeldBase>,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct HeldBase {
+    pub model: String,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Armour {
+    /// Garments worn when no armour covers a part of the body.
+    pub base_outfit: Vec<String>,
+    /// cloth, leather, chain, plate.
+    pub weights: BTreeMap<String, Weight>,
+    /// Tier ("1", "2") -> material (metal, hide, cloth) -> sRGB hex.
+    pub tier_colours: BTreeMap<String, BTreeMap<String, String>>,
+    #[serde(default)]
+    pub tier_colours_note: String,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Weight {
+    /// The material whose tier colour the garments take.
+    pub finish: String,
+    /// Slot (head, shoulders, ...) -> Actors garment ids, inner first.
+    pub slots: BTreeMap<String, Vec<String>>,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Icons {
+    /// `{base}`.
+    pub items: String,
+    /// `{class}` and `{id}`.
+    pub abilities: String,
+}
+
+impl ItemLooks {
+    pub fn load(path: impl AsRef<Path>) -> Result<ItemLooks, String> {
+        let path = path.as_ref();
+        let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
+    }
+
+    /// The model file of a held item base at a material tier (the nearest built tier), relative
+    /// to `game/`; None for a base that is not held.
+    pub fn held_model(&self, base: &str, tier: u32) -> Option<String> {
+        let model = &self.held.bases.get(base)?.model;
+        let built = self.held.tiers_built.iter().copied().min_by_key(|t| (t.abs_diff(tier), *t))?;
+        let file = self.held.file.replace("{model}", model).replace("{tier}", &built.to_string());
+        Some(format!("{}/{}", self.held.dir, file))
+    }
+
+    /// The garments an armour piece puts on, and the sRGB colour they take at a tier.
+    pub fn armour(&self, weight: &str, slot: &str, tier: u32) -> Option<(&[String], &str)> {
+        let w = self.armour.weights.get(weight)?;
+        let garments = w.slots.get(slot)?;
+        let colours = self.armour.tier_colours.get(&tier.to_string()).or_else(|| self.armour.tier_colours.values().last())?;
+        Some((garments, colours.get(&w.finish)?.as_str()))
+    }
+
+    pub fn item_icon(&self, base: &str) -> String {
+        self.icons.items.replace("{base}", base)
+    }
+
+    pub fn ability_icon(&self, class: &str, id: &str) -> String {
+        self.icons.abilities.replace("{class}", class).replace("{id}", id)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use solvane_rules::items::Slot;
+    use solvane_rules::load::Rules;
+    use std::path::PathBuf;
+
+    fn game() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    }
+
+    fn looks() -> ItemLooks {
+        ItemLooks::load(game().join("../data/looks/items.json")).unwrap()
+    }
+
+    #[test]
+    fn every_held_base_has_a_model_and_every_armour_piece_garments() {
+        let looks = looks();
+        let rules = Rules::load(game().join("../data")).unwrap();
+        let mut missing = Vec::new();
+        for b in &rules.items.bases {
+            let held = matches!(b.slot, Slot::MainHand | Slot::OffHand | Slot::TwoHand | Slot::Ranged);
+            if held && looks.held_model(&b.id, 1).is_none() {
+                missing.push(format!("{}: no held model", b.id));
+            }
+            if let Some(w) = b.armor_weight {
+                let weight = serde_json::to_value(w).unwrap().as_str().unwrap().to_string();
+                let slot = serde_json::to_value(b.slot).unwrap().as_str().unwrap().to_string();
+                if looks.armour(&weight, &slot, 1).is_none() || looks.armour(&weight, &slot, 2).is_none() {
+                    missing.push(format!("{}: no armour look for {weight} {slot}", b.id));
+                }
+            }
+        }
+        assert!(missing.is_empty(), "{missing:#?}");
+        assert_eq!(looks.held_model("sword_1h", 5).unwrap(), "assets/items/weapon_short_sword_t2.glb");
+    }
+
+    #[test]
+    fn every_item_base_and_ability_has_an_icon() {
+        let looks = looks();
+        let rules = Rules::load(game().join("../data")).unwrap();
+        let mut missing = Vec::new();
+        for b in &rules.items.bases {
+            let f = looks.item_icon(&b.id);
+            if !game().join(&f).is_file() {
+                missing.push(f);
+            }
+        }
+        for class in rules.classes.values() {
+            for a in &class.abilities {
+                let f = looks.ability_icon(&class.id, &a.id);
+                if !game().join(&f).is_file() {
+                    missing.push(f);
+                }
+            }
+        }
+        assert!(missing.is_empty(), "{missing:#?}");
+    }
+
+    /// Every weapon file carries a grip node, and one loads through Engine's own glTF loader
+    /// (JPEG textures, not WebP). The slow test below loads them all.
+    #[test]
+    fn weapon_files_have_grips_and_load_in_engine() {
+        check_weapons(1);
+    }
+
+    #[test]
+    #[ignore = "slow"]
+    fn every_weapon_file_loads_in_engine() {
+        check_weapons(usize::MAX);
+    }
+
+    fn check_weapons(load: usize) {
+        let looks = looks();
+        let mut models: Vec<&str> = looks.held.bases.values().map(|b| b.model.as_str()).collect();
+        models.sort_unstable();
+        models.dedup();
+        let mut bad = Vec::new();
+        let mut loaded = 0;
+        for model in models {
+            for tier in &looks.held.tiers_built {
+                let file = looks.held.file.replace("{model}", model).replace("{tier}", &tier.to_string());
+                let rel = format!("{}/{}", looks.held.dir, file);
+                let bytes = std::fs::read(game().join(&rel)).unwrap_or_default();
+                if !String::from_utf8_lossy(&bytes).contains("\"grip\"") {
+                    bad.push(format!("{rel}: missing, or no grip node"));
+                } else if loaded < load {
+                    loaded += 1;
+                    if let Err(e) = engine::prelude::Model::load_scene_with(&rel, game(), &Default::default()) {
+                        bad.push(format!("{rel}: {e}"));
+                    }
+                }
+            }
+        }
+        assert!(bad.is_empty(), "{bad:#?}");
+    }
+}
