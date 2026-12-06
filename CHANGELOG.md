@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.031 (2026-12-06)
+- **Old stone, pass 1** (Arnd: moss, lichen and crumbling stone make it look old). Engine pinned to 0.099, which adds age as data on any mesh: `Mesh::set_growth(Growth { moss, lichen, stains })` grows moss on tops and in shaded joints, lichen in lobed, mottled patches, and rain stains down the faces.
+- `data/areas/parts.json` gives each stone material its `age`; the Broken Aqueduct is built from a new pale texture set, `concord_ashlar` (`calibration/assets/textures/`), with cornice ledges at the arch springs. Broken piers end in a ragged top with fallen blocks scattered around their feet.
+- Concept views of old stone drawn first (`calibration/patch/concept/age1.jpg`, `age2.jpg`); first result in `calibration/patch/shots/age-pass1.jpg`. Close up it reads; from 100 m it still washes out. Next: streaks under ledges, denser lichen, a Concord kit with chipped edges and missing blocks (AssetGenerator), ivy.
+
 ## 0.030 (2026-12-06)
 - **Co-op network client** (alpha plan, parallel track for M6). gamehub got a Rust client (its `rust/` crate: socket on its own thread so a frame never waits, plus an in-memory relay with the server's room rules for tests and verify runs; the same scenario passes against both and against a real local gamehub). New crate `coop` on top: `Host` and `Guest` for Solvane's rules in `session.json` (four players, seats, same build only, 30 s warning when the host quits, no host migration, co-op never pauses). Guests' intents arrive on the host with their seat; each tick's event stream goes to every guest with acks for their predicted movement; snapshots start guests off and resync them when a tick goes missing; characters go home with what they gained. Generic over the game's `Intent`, event, snapshot and character types, so the `game` crate plugs in at M6. Tests with a toy game: in memory, and over a real gamehub with `GAMEHUB_TEST_*` set.
 
