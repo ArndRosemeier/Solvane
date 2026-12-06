@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.027 (2026-12-06)
+- **Reference rule, step 0** (Arnd): before any blockout, draw a few concept views of the scene from its description alone, for composition (not a spec). `AGENTS.md` also says what a paint-over cannot judge (the layout itself) and that it is checked against chapter 05 and play before it is chased.
+
 ## 0.026 (2026-12-06)
 - **`AGENTS.md` (and a `CLAUDE.md` pointer)**: the agent rules for this repo. New rule from Arnd: never design a 3D scene without a reference. Block it out in Engine, paint the frame over with the image model (same camera), keep the pictures in `calibration/<scene>/reference/`, and compare after every pass; for generated land, everyday walking-audit views too, not only hero views.
 
