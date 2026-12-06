@@ -48,7 +48,7 @@ impl Space for Line {
 }
 
 /// Why a unit moved other than walking (for animation and the log).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MoveKind {
     /// Toward the target (a charge or a leap).
     Charge,
@@ -63,7 +63,7 @@ pub enum MoveKind {
 }
 
 /// What made a hit, a heal or a miss.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq)]
 pub enum Cause {
     /// A weapon swing (auto-attack).
     Swing,
@@ -74,7 +74,7 @@ pub enum Cause {
 }
 
 /// How an attack failed to land.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MissKind {
     Miss,
     Dodge,
@@ -88,7 +88,7 @@ pub enum MissKind {
 /// Something that happened in the fight: the one stream the game's
 /// animation, sound, combat log and floating numbers read
 /// ([`Fight::enable_events`], [`Fight::take_events`]).
-#[derive(Debug, Clone, PartialEq)]
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq)]
 pub enum FightEvent {
     /// A unit entered combat.
     Engaged { unit: UnitId },
@@ -615,6 +615,14 @@ impl<'r> Fight<'r> {
         }
     }
 
+    /// The unit (and its pet) has no target.
+    pub fn clear_target(&mut self, unit: UnitId) {
+        self.units[unit].target = None;
+        if let Some(p) = self.units[unit].pet {
+            self.units[p].target = None;
+        }
+    }
+
     /// Starts combat: mobs notice whoever targeted them.
     pub fn engage(&mut self) {
         self.engage_new = true;
@@ -734,7 +742,8 @@ impl<'r> Fight<'r> {
         !(self.has_cc(id, Cc::Stun) || self.has_cc(id, Cc::Mez) || self.has_cc(id, Cc::Root))
     }
 
-    fn speed(&self, id: UnitId) -> f32 {
+    /// How fast the unit runs now (m/s; slows and haste included).
+    pub fn speed(&self, id: UnitId) -> f32 {
         (self.units[id].sheet.move_speed * (1.0 + self.stat(id, Stat::MoveSpeedPct))).max(0.0)
     }
 
@@ -1317,6 +1326,14 @@ impl<'r> Fight<'r> {
                 let who = u.sheet.name.clone();
                 self.say(|| format!("{who}'s feign fails"));
             }
+        }
+    }
+
+    /// The unit stops its cast (it moved, or its player cancelled it).
+    pub fn stop_cast(&mut self, id: UnitId) {
+        if let Some(c) = self.units[id].cast.take() {
+            let ability = c.ability.id.clone();
+            self.emit(|_| FightEvent::CastStopped { unit: id, ability });
         }
     }
 

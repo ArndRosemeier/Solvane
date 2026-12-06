@@ -15,7 +15,9 @@
 //! `main.rs` wires them into one per-frame closure.
 
 pub mod bot;
+pub mod clipbake;
 pub mod clips;
+pub mod encounters;
 pub mod host;
 pub mod hud;
 pub mod intent;
