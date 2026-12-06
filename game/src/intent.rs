@@ -29,6 +29,16 @@ pub enum Intent {
     AutoRun(bool),
     /// Jump once (refused in the air).
     Jump,
+    /// Target this unit (the fight's unit id), or clear the target.
+    Target(Option<u32>),
+    /// Target the next foe: the nearest in front first, then on round.
+    TabTarget,
+    /// Use an ability of the player's kit (by id) on the current target.
+    UseAbility(String),
+    /// Swing at the target whenever it is in reach, or stop.
+    AutoAttack(bool),
+    /// Stop the cast in progress.
+    StopCast,
 }
 
 /// One applied intent with its rules tick, as the replay log keeps it.

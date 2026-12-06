@@ -1,34 +1,51 @@
-//! Solvane (M0): walk the Suncoast Downs.
+//! Solvane (M1): walk the Suncoast Downs and fight what lives there.
 //!
 //! One frame, in order:
 //! 1. intents: the keys (or, in verify runs and with `SOLVANE_DEMO=1`, the
-//!    demo bot on the 20 Hz rules tick) become intents, applied by the host;
-//! 2. the host's move order is carried out by Engine's character controller;
-//! 3. Engine reports where the player went (`Host::report_motion`);
-//! 4. the host's events drive sound;
-//! 5. the camera follows; the HUD draws the view model.
+//!    fighting demo bot on the 20 Hz rules tick) become intents, applied by
+//!    the host, which also runs the fight;
+//! 2. the host's move orders are carried out: the player by Engine's
+//!    character controller, the mobs on the land's height;
+//! 3. Engine reports where everyone went (`report_motion`, `report_mob`);
+//! 4. the host's events start clips at once (swings, casts) and go on stage
+//!    ([`fx::Stage`]), which shows each blow when it lands: the log, sounds,
+//!    flinches, spell effects ([`fx::on_event`]);
+//! 5. the camera follows; the HUD draws the view models.
 //!
 //! Run: `cargo run --release -p solvane_game`. Verify:
-//! `python <Engine>/tools/verify.py solvane_game --manifest-path Cargo.toml --frames 900`.
+//! `python <Engine>/tools/verify.py solvane_game --manifest-path Cargo.toml --frames 2700`.
 //!
 //! The player is the MetaHuman Lorenzo from the private PrivateAssets repo
 //! (`metahuman/solvane/`, next to this repo or where `PRIVATE_ASSETS`
-//! points). Without it, the Actors stand-in from `calibration/assets/`.
+//! points), with combat clips baked from its Mixamo library
+//! (`mixamo/clips/`). Without them, the Actors stand-in from
+//! `calibration/assets/` with its own few clips.
 
 use engine::prelude::*;
 use solvane_areas::Area;
-use solvane_game::bot::{angle_diff, DemoBot};
-use solvane_game::host::{Event, Host, Motion, Speeds, TICK_HZ};
-use solvane_game::intent::{Intent, PlayerId};
+use solvane_game::bodies::{self, con_color, CreatureModels, PlayerRig};
+use solvane_game::bot::{angle_diff, FightBot};
+use solvane_game::clips::ClipBook;
+use solvane_game::combat_hud::CombatHud;
+use solvane_game::encounters::{CreatureLooks, EncountersFile};
+use solvane_game::fx::{self, Bodies, Body, Stage, Timing, BOLT_MPS};
+use solvane_game::host::{Event, Host, Motion, TICK_HZ};
+use solvane_game::intent::Intent;
 use solvane_game::look::{LightFile, RegionLight};
+use solvane_game::nav::WalkMap;
+use solvane_game::space::LandSpace;
 use solvane_game::{hud, land, view};
-use solvane_rules::Rules;
+use solvane_rules::fight::FightEvent;
+use solvane_rules::{Rules, UnitId};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
 const WIDTH: u32 = 1376;
 const HEIGHT: u32 = 768;
 const FOV_Y: f32 = 50.0;
+/// The camp the demo bot fights at.
+const DEMO_CAMP: &str = "redjaw_lookout";
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -42,56 +59,87 @@ fn bad(e: impl std::fmt::Display) -> EngineError {
     EngineError::InvalidValue(e.to_string())
 }
 
-/// The player's model: the MetaHuman, else the stand-in. Returns the model
-/// and what it is, for the report.
-fn load_character() -> EngineResult<(Arc<AnimatedModel>, &'static str)> {
-    let private = setting("PRIVATE_ASSETS")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| root().join("../../PrivateAssets"))
-        .join("metahuman/solvane");
-    let file = setting("SOLVANE_CHARACTER").unwrap_or_else(|| "lorenzo.glb".into());
-    let (dir, file, what) = if private.join(&file).exists() {
-        (private, file, "metahuman")
-    } else {
-        eprintln!("solvane: no {} in {}; using the stand-in character", file, private.display());
-        (root().join("../calibration/assets"), "character.glb".to_string(), "stand-in")
-    };
-    let mut model = AnimatedModel::load_with(dir.join(&file), &dir, &EngineLimits::default())?;
-    if what == "metahuman" {
-        // Engine's character looks: light through the skin, soft hair
-        // cards with strand highlights, a sheen on the cloth.
-        model.set_look("skin", SurfaceLook::skin());
-        for hair in ["hair", "eyelashes"] {
-            model.set_look(hair, SurfaceLook::hair());
-        }
-        for cloth in ["shirt", "shorts"] {
-            model.set_look(cloth, SurfaceLook::cloth([0.25, 0.25, 0.25]));
+/// The fight keys: Tab targets the next foe, 1..0 use the abilities on the
+/// arc, ` (backtick) toggles auto-attack, Escape clears the target
+/// (`data/ui.json` controls). Engine's keys lack ` and Escape, so those
+/// come from egui.
+fn combat_intents(
+    input: &Input,
+    ctx: &engine::egui::Context,
+    slots: &[String],
+    auto_attack: bool,
+) -> (Vec<Intent>, Vec<bool>) {
+    let mut out = vec![];
+    if input.pressed(Key::Tab) {
+        out.push(Intent::TabTarget);
+    }
+    const DIGITS: [Key; 10] = [
+        Key::Digit1,
+        Key::Digit2,
+        Key::Digit3,
+        Key::Digit4,
+        Key::Digit5,
+        Key::Digit6,
+        Key::Digit7,
+        Key::Digit8,
+        Key::Digit9,
+        Key::Digit0,
+    ];
+    let mut held = vec![false; slots.len()];
+    for (i, k) in DIGITS.iter().enumerate().take(slots.len()) {
+        held[i] = input.down(*k);
+        if input.pressed(*k) {
+            out.push(Intent::UseAbility(slots[i].clone()));
         }
     }
-    Ok((Arc::new(model), what))
+    let (tick, esc) = ctx.input(|i| {
+        (
+            i.key_pressed(engine::egui::Key::Backtick),
+            i.key_pressed(engine::egui::Key::Escape),
+        )
+    });
+    if tick {
+        out.push(Intent::AutoAttack(!auto_attack));
+    }
+    if esc {
+        out.push(Intent::Target(None));
+    }
+    (out, held)
 }
 
-/// How fast the clips move the character (m/s), so their speed is matched.
-const WALK_CLIP: f32 = 1.4;
-const JOG_CLIP: f32 = 3.2;
+/// When blows land, for the stage: swing clips and spell flight.
+struct Blows<'a> {
+    host: &'a Host,
+    swing: BTreeMap<UnitId, f32>,
+}
 
-fn graph(model: &AnimatedModel) -> AnimGraph {
-    let half = |clip: &str| model.find_clip(clip).map_or(0.5, |c| c.duration * 0.5);
-    AnimGraph::new("idle")
-        .state(AnimState::looped("idle", "idle"))
-        .state(AnimState::looped("walk", "walk").match_speed("speed", WALK_CLIP))
-        .state(AnimState::looped("jog", "jog").match_speed("speed", JOG_CLIP))
-        .blend(0.18)
-        .transition("idle", "walk", When::above("speed", 0.3))
-        .transition("idle", "jog", When::above("speed", 3.0))
-        .transition("walk", "jog", When::above("speed", 2.6))
-        .transition("jog", "walk", When::below("speed", 2.3))
-        .transition("walk", "idle", When::below("speed", 0.2))
-        .transition("jog", "idle", When::below("speed", 0.2))
-        .event("walk", 0.0, "footstep")
-        .event("walk", half("walk"), "footstep")
-        .event("jog", 0.0, "footstep")
-        .event("jog", half("jog"), "footstep")
+impl Timing for Blows<'_> {
+    fn swing_hit_s(&self, unit: UnitId) -> f32 {
+        self.swing.get(&unit).copied().unwrap_or(0.35)
+    }
+
+    fn ability_hit_s(&self, unit: UnitId, ability: &str, distance_m: f32) -> f32 {
+        let a = self
+            .host
+            .fight()
+            .unit(unit)
+            .sheet()
+            .abilities
+            .iter()
+            .find(|a| a.id == ability);
+        match a {
+            Some(a) if a.target == solvane_rules::data::TargetKind::Caster => 0.0,
+            Some(a) if a.range > 6.0 || a.spell => (distance_m / BOLT_MPS).min(1.5),
+            _ => self.swing_hit_s(unit),
+        }
+    }
+}
+
+/// One mob's body in Engine.
+struct MobBody {
+    entity: EntityId,
+    model: String,
+    feet: Vec3,
 }
 
 /// The keys and the mouse, turned into intents. Sends only what changed.
@@ -194,12 +242,22 @@ impl Cam {
 /// The region's light and air (`data/looks/light.json`) on Engine.
 fn apply_light(world: &mut World, l: &RegionLight, hour: f32) -> EngineResult<()> {
     // SOLVANE_AIR=off shows the analytic sky, for before/after shots.
-    let air = l.atmosphere.as_ref().filter(|_| std::env::var("SOLVANE_AIR").map_or(true, |v| v != "off"));
+    let air = l
+        .atmosphere
+        .as_ref()
+        .filter(|_| std::env::var("SOLVANE_AIR").map_or(true, |v| v != "off"));
     let fog = if air.is_some() { 0.0 } else { l.air };
-    let weather = SkyWeather { cover: l.clouds.cover, density: l.clouds.density, fog, ..SkyWeather::CLEAR };
+    let weather = SkyWeather {
+        cover: l.clouds.cover,
+        density: l.clouds.density,
+        fog,
+        ..SkyWeather::CLEAR
+    };
     world.set_physical_sky(Some(PhysicalSky::at_hour(hour).with_weather(weather)));
     world.set_atmosphere(air.map(|a| {
-        let mut air = Atmosphere::earth().haze(a.haze).distance_scale(a.distance_scale);
+        let mut air = Atmosphere::earth()
+            .haze(a.haze)
+            .distance_scale(a.distance_scale);
         if let Some(h) = a.haze_height_m {
             air = air.haze_height(h);
         }
@@ -208,7 +266,10 @@ fn apply_light(world: &mut World, l: &RegionLight, hour: f32) -> EngineResult<()
         }
         air
     }))?;
-    let shapes = l.cloud_shapes.as_ref().filter(|_| std::env::var("SOLVANE_CLOUDS").map_or(true, |v| v != "flat"));
+    let shapes = l
+        .cloud_shapes
+        .as_ref()
+        .filter(|_| std::env::var("SOLVANE_CLOUDS").map_or(true, |v| v != "flat"));
     world.set_volumetric_clouds(shapes.map(|c| {
         VolumetricClouds::cumulus()
             .bottom(c.bottom_m)
@@ -228,77 +289,140 @@ fn apply_light(world: &mut World, l: &RegionLight, hour: f32) -> EngineResult<()
         highlights: Vec3::from_array(g.highlights),
         vignette: g.vignette,
     })?;
-    world.set_ambient_occlusion(Some(AmbientOcclusion::new(l.ambient_occlusion.radius_m, l.ambient_occlusion.intensity)?));
+    world.set_ambient_occlusion(Some(AmbientOcclusion::new(
+        l.ambient_occlusion.radius_m,
+        l.ambient_occlusion.intensity,
+    )?));
     Ok(())
 }
 
-/// Points every `step` metres along the first road, from its point nearest
-/// `from`, for `length` metres (towards the road's end).
-fn road_route(area: &Area, from: [f32; 2], length: f32, step: f32) -> Vec<[f32; 2]> {
-    let Some(road) = area.map.roads.first() else { return vec![] };
-    let pts = &road.points;
-    let seg = |i: usize, p: [f32; 2]| {
-        let (a, b) = (pts[i], pts[i + 1]);
-        let (dx, dz) = (b[0] - a[0], b[1] - a[1]);
-        let t = (((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz)).clamp(0.0, 1.0);
-        let q = [a[0] + dx * t, a[1] + dz * t];
-        ((q[0] - p[0]).hypot(q[1] - p[1]), t)
-    };
-    let Some((mut i, mut t)) = (0..pts.len().saturating_sub(1))
-        .map(|i| (i, seg(i, from)))
-        .min_by(|a, b| a.1 .0.total_cmp(&b.1 .0))
-        .map(|(i, (_, t))| (i, t))
-    else {
-        return vec![];
-    };
-    let mut out = vec![];
-    let mut walked = 0.0;
-    while walked < length && i + 1 < pts.len() {
-        let (a, b) = (pts[i], pts[i + 1]);
-        let seg_len = (b[0] - a[0]).hypot(b[1] - a[1]);
-        t += step / seg_len;
-        if t > 1.0 {
-            t = 0.0;
-            i += 1;
-            continue;
-        }
-        walked += step;
-        out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
-    }
-    out
-}
-
 fn main() -> EngineResult<()> {
-    let rules = Rules::load(root().join("../data")).map_err(bad)?;
+    // The rules live as long as the game (the fight borrows them).
+    let rules: &'static Rules =
+        Box::leak(Box::new(Rules::load(root().join("../data")).map_err(bad)?));
     let area = Arc::new(Area::load(&land::areas_dir(), "suncoast_patch").map_err(bad)?);
-    let (model, character) = load_character()?;
-    let speeds = Speeds::from_rules(&rules);
-    let mut host = Host::new(speeds, area.region_name(), area.sites()).with_continent(area.map.continent.clone());
-    let demo = setting("SOLVANE_DEMO").map_or_else(|| std::env::var_os("ENGINE_VERIFY").is_some(), |v| v != "0");
+    let mut host = Host::new(
+        rules,
+        LandSpace { area: area.clone() },
+        area.region_name(),
+        area.sites(),
+    )
+    .with_continent(area.map.continent.clone());
+    let looks = CreatureLooks::load(&root().join("../data/looks/creatures.json")).map_err(bad)?;
+    let camps = EncountersFile::load(&root().join("../data/encounters.json"))
+        .map_err(bad)?
+        .camps("suncoast_patch", rules, &looks)
+        .map_err(bad)?;
+    let creatures: Vec<String> = camps
+        .iter()
+        .flat_map(|c| c.mobs.iter().map(|m| m.creature.clone()))
+        .collect();
+    let demo_camp = camps.iter().find(|c| c.id == DEMO_CAMP).map(|c| c.at);
+    host.spawn_camps(camps, |x, z| area.height(x, z))
+        .map_err(bad)?;
+    let creature_models =
+        CreatureModels::load(&root().join("assets/creatures"), looks, &creatures)?;
+    let demo = setting("SOLVANE_DEMO")
+        .map_or_else(|| std::env::var_os("ENGINE_VERIFY").is_some(), |v| v != "0");
     let light = LightFile::load(&root().join("../data/looks/light.json")).map_err(bad)?;
     let light = light.region(&area.biome.id).map_err(bad)?.clone();
-    let hour = setting("SOLVANE_HOUR").and_then(|h| h.parse::<f32>().ok()).unwrap_or(light.hour);
-    let mut start = area.map.start.clone().ok_or_else(|| bad("the map has no start"))?;
+    let hour = setting("SOLVANE_HOUR")
+        .and_then(|h| h.parse::<f32>().ok())
+        .unwrap_or(light.hour);
+    let mut start = area
+        .map
+        .start
+        .clone()
+        .ok_or_else(|| bad("the map has no start"))?;
     // Stand on the middle of the road, if the start is by one.
     if let Some((d, w, q)) = area.road(start.at[0], start.at[1]) {
         if d < w {
             start.at = q;
         }
     }
-    // The demo walk: 66 m along the road, then face the way the start does.
-    let mut bot = DemoBot::new(road_route(&area, start.at, 66.0, 22.0), start.yaw_deg);
+    let feet0 = Vec3::new(
+        start.at[0],
+        area.height(start.at[0], start.at[1]) + 0.05,
+        start.at[1],
+    );
+    let who = host.join("Lorenzo", feet0.to_array(), start.yaw_deg);
+    let my_unit = host
+        .player(who)
+        .map(|p| p.unit)
+        .ok_or_else(|| bad("no player"))?;
+    let kit = host
+        .player(who)
+        .map(|p| p.kit.clone())
+        .ok_or_else(|| bad("no player"))?;
+    let abilities = host.fight().unit(my_unit).sheet().abilities.clone();
+    let slot_ids: Vec<String> = abilities.iter().map(|a| a.id.clone()).collect();
+    let style = rules.class(&kit.class).map_err(bad)?.weapon.style;
+    let book = ClipBook::load(root().join("../data/looks/clips.json")).map_err(bad)?;
+    let abilities: Vec<_> = abilities.iter().map(|a| (**a).clone()).collect();
+    let rig: PlayerRig = bodies::player_rig(&root(), &book, style, &abilities)?;
+    eprintln!(
+        "solvane: player {} with {} combat clips baked in {:.1} s",
+        rig.kind, rig.baked, rig.bake_s
+    );
+    let mut combat_hud = CombatHud::load(&root().join("ui"))?;
+    combat_hud.items = solvane_game::items_look::ItemLooks::load(root().join("../data/looks/items.json")).ok();
+    if rig.kind == "metahuman" && root().join("ui/img/po_lorenzo.webp").exists() {
+        combat_hud.portrait = "img/po_lorenzo.webp".into();
+    }
+    // Floating numbers: off by default (data/ui.json); SOLVANE_NUMBERS=subtle.
+    let numbers = setting("SOLVANE_NUMBERS").is_some_and(|v| v == "subtle");
 
-    let settings = Settings::default().window(WIDTH, HEIGHT).vsync(false).quality(Quality::High);
-    let mut me: Option<(PlayerId, EntityId)> = None;
+    // The demo: walk from the start towards the lookout, pull its gnoll
+    // with Flash of Dawn, fight it with auto-attack and Sun-Lance Smite,
+    // heal when low.
+    let camp = demo_camp.unwrap_or([start.at[0], start.at[1] + 60.0]);
+    let (dx, dz) = (camp[0] - start.at[0], camp[1] - start.at[1]);
+    let len = dx.hypot(dz).max(1.0);
+    let stop = (len - 20.0).max(0.0);
+    let stop_at = [start.at[0] + dx / len * stop, start.at[1] + dz / len * stop];
+    // Around the field walls, not into them.
+    let b = area.map.bounds;
+    let walk = Arc::new(WalkMap::from_area(&area, [b[0], b[1], b[2], b[3]], 0.5));
+    host.set_walk_map(walk.clone());
+    // The bot keeps a wider berth than mobs (its turns are not exact).
+    let berth = WalkMap::from_area(&area, [b[0], b[1], b[2], b[3]], 0.9);
+    let route = berth.path(start.at, stop_at, 400_000).unwrap_or_else(|| vec![stop_at]);
+    let mut bot = FightBot::new(route, camp);
+    let has = |id: &str| slot_ids.iter().any(|s| s == id);
+    bot.opener = has("flash_of_dawn").then(|| "flash_of_dawn".to_string());
+    bot.strike = has("sun_lance_smite").then(|| "sun_lance_smite".to_string());
+    bot.heals = ["hearth_light_mend_zeal", "hearth_light_mend"]
+        .iter()
+        .filter(|h| has(h))
+        .map(|h| h.to_string())
+        .collect();
+
+    let settings = Settings::default()
+        .window(WIDTH, HEIGHT)
+        .vsync(false)
+        .quality(Quality::High);
+    let mut body: Option<EntityId> = None;
+    let mut mob_bodies: BTreeMap<UnitId, MobBody> = BTreeMap::new();
+    let mut stage = Stage::default();
     let mut controls = Controls::default();
-    let mut cam = Cam { orbit: 0.0, pitch: -9.0, distance: 6.2, yaw: start.yaw_deg };
+    let mut cam = Cam {
+        orbit: 0.0,
+        pitch: -9.0,
+        distance: 6.2,
+        yaw: start.yaw_deg,
+    };
     let mut drawn_yaw = start.yaw_deg;
     let step_dirt = Sound::stock(Stock::KnockSoft, 0);
     let step_stone = Sound::stock(Stock::KnockHard, 0);
     let mut steps = 0u32;
     let (mut was_airborne, mut moved_m, mut last_feet) = (false, 0.0f32, None::<Vec3>);
-    let mut states_seen = std::collections::BTreeSet::new();
+    let mut states_seen = BTreeSet::new();
+    let mut mob_states_seen = BTreeSet::new();
     let mut arrived = 0u32;
+    let (mut swing_n, mut flinch_n, mut casting) = (0usize, 0usize, None::<String>);
+    let (mut hits_seen, mut kills, mut player_died) = (0u32, 0u32, false);
+    let mut fight_started: Option<f32> = None;
+    let mut fight_s = 0.0f32;
     Engine::run_with_settings("Solvane", settings, move |world, frame| {
         if frame.first {
             world.set_view_distance(4000.0)?;
@@ -309,76 +433,354 @@ fn main() -> EngineResult<()> {
             world.set_sim_rate(Some(TICK_HZ))?;
             let stats = land::spawn_land(world, &area, true)?;
             world.report("piece_meshes", stats.piece_meshes);
-            let feet = Vec3::new(start.at[0], area.height(start.at[0], start.at[1]) + 0.05, start.at[1]);
-            let who = host.join("Lorenzo", feet.to_array(), start.yaw_deg);
-            let body = world.spawn_animated_shared(model.clone(), Place::new(feet.x, feet.y, feet.z).with_yaw_deg(start.yaw_deg))?;
-            world.set_anim_graph(body, graph(&model))?;
-            world.set_foot_ik(body, Some(FootIk::default()))?;
-            me = Some((who, body));
-            world.play_sound(&Sound::stock(Stock::WindLoop, 0), PlaySound::ambient().looped().volume(0.2).fade_in(3.0));
+            let b = world.spawn_animated_shared(
+                rig.model.clone(),
+                Place::new(feet0.x, feet0.y, feet0.z).with_yaw_deg(start.yaw_deg),
+            )?;
+            world.set_anim_graph(b, rig.graph())?;
+            world.set_foot_ik(b, Some(FootIk::default()))?;
+            body = Some(b);
+            world.play_sound(
+                &Sound::stock(Stock::WindLoop, 0),
+                PlaySound::ambient().looped().volume(0.2).fade_in(3.0),
+            );
             // The ground streams in around the camera: aim it first, load
             // the ground there, then let the character stand on it.
-            cam.place(world, &area, body, feet);
+            cam.place(world, &area, b, feet0);
             world.prepare_stream(30.0);
-            world.add_character(body, Character::default())?;
-            world.report("character", character);
+            world.add_character(b, Character::default())?;
+            world.report("character", rig.kind);
+            world.report("combat_clips", rig.baked);
+            world.report("clip_bake_s", rig.bake_s);
         }
-        let Some((who, body)) = me else { return Ok(()) };
+        let Some(me) = body else { return Ok(()) };
+        let now = frame.time;
 
         // 1. Intents: the bot on the rules tick, or the keys once a frame.
         for _ in 0..frame.sim.steps {
             world.begin_sim_step();
             host.tick();
             if demo {
-                if let Some(p) = host.player(who).cloned() {
-                    for i in bot.step(host.time_s(), frame.sim.dt, &p) {
+                if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
+                    let at = v
+                        .target
+                        .as_ref()
+                        .and_then(|t| host.mob(t.unit))
+                        .map(|m| m.feet);
+                    for i in bot.step(host.time_s(), frame.sim.dt, &p, &v, at) {
                         host.apply_intent(who, i);
                     }
                 }
             }
         }
+        let auto_attack = host.fight().unit(my_unit).auto_attacking();
+        let mut held = vec![];
         if !demo {
             let yaw = host.player(who).map_or(0.0, |p| p.yaw_deg);
             for i in controls.intents(&frame.input, frame.dt, yaw, &mut cam) {
+                host.apply_intent(who, i);
+            }
+            let (fight_keys, h) =
+                combat_intents(&frame.input, frame.ui.ctx(), &slot_ids, auto_attack);
+            held = h;
+            for i in fight_keys {
                 host.apply_intent(who, i);
             }
             let scroll = frame.ui.ctx().input(|i| i.smooth_scroll_delta.y);
             cam.distance = (cam.distance * (-scroll * 0.003).exp()).clamp(2.0, 14.0);
         }
 
-        // 2. Engine carries out the host's move order.
+        // 2. Engine carries out the host's move orders: the player...
         let order = host.move_order(who).ok_or_else(|| bad("the player left"))?;
-        world.walk(body, Vec3::from_array(order.velocity))?;
+        if let Some(to) = order.teleport {
+            world.set_place(
+                me,
+                Place::new(to[0], to[1] + 0.05, to[2]).with_yaw_deg(order.yaw_deg),
+            )?;
+        }
+        world.walk(me, Vec3::from_array(order.velocity))?;
         if let Some(up) = order.jump_mps {
-            world.jump(body, up)?;
+            world.jump(me, up)?;
         }
         // The body turns smoothly towards the facing (fast, but not a snap).
         let turn = angle_diff(order.yaw_deg, drawn_yaw);
         drawn_yaw += turn.clamp(-720.0 * frame.dt, 720.0 * frame.dt);
-        let feet = world.world_transform(body)?.w_axis.truncate();
-        world.set_place(body, Place::new(feet.x, feet.y, feet.z).with_yaw_deg(drawn_yaw))?;
+        let feet = world.world_transform(me)?.w_axis.truncate();
+        world.set_place(
+            me,
+            Place::new(feet.x, feet.y, feet.z).with_yaw_deg(drawn_yaw),
+        )?;
+
+        // ... and the mobs, on the land (they never fall through it).
+        let units: Vec<UnitId> = host.mobs().map(|m| m.unit).collect();
+        for u in units {
+            let Some(m) = host.mob(u).cloned() else {
+                continue;
+            };
+            if m.gone {
+                if let Some(b) = mob_bodies.remove(&u) {
+                    world.despawn(b.entity);
+                }
+                continue;
+            }
+            if let std::collections::btree_map::Entry::Vacant(slot) = mob_bodies.entry(u) {
+                let models = creature_models.looks.models_of(&m.creature).map_err(bad)?;
+                let model = models[m.variant % models.len()].clone();
+                let cm = &creature_models.models[&model];
+                let at = Vec3::new(m.feet[0], area.height(m.feet[0], m.feet[2]), m.feet[2]);
+                let e = world.spawn_animated_shared(
+                    cm.model.clone(),
+                    Place::new(at.x, at.y, at.z)
+                        .with_yaw_deg(m.yaw_deg)
+                        .with_scale(cm.scale),
+                )?;
+                world.set_anim_graph(e, creature_models.graph(&model))?;
+                let con = rules
+                    .delta_row(m.level as i32 - kit.level as i32)
+                    .con
+                    .clone();
+                world.set_label(
+                    e,
+                    Label::new(m.name.clone())
+                        .size(14.0)
+                        .color(con_color(&con))
+                        .above(cm.height_m + 0.35)
+                        .max_distance(45.0),
+                )?;
+                slot.insert(MobBody {
+                    entity: e,
+                    model,
+                    feet: at,
+                });
+            }
+            let Some(o) = host.mob_order(u, frame.dt) else {
+                continue;
+            };
+            let mb = mob_bodies.get_mut(&u).expect("spawned above");
+            let mut f = o.teleport.map_or(mb.feet, Vec3::from_array);
+            f.x += o.velocity[0] * frame.dt;
+            f.z += o.velocity[2] * frame.dt;
+            f.y = area.height(f.x, f.z);
+            mb.feet = f;
+            let scale = creature_models.models[&mb.model].scale;
+            world.set_place(
+                mb.entity,
+                Place::new(f.x, f.y, f.z)
+                    .with_yaw_deg(o.yaw_deg)
+                    .with_scale(scale),
+            )?;
+            host.report_mob(u, f.to_array());
+            let speed = o.velocity[0].hypot(o.velocity[2]);
+            world.set_anim_value(mb.entity, "speed", speed)?;
+            world.set_anim_flag(mb.entity, "dead", !host.fight().unit(u).alive())?;
+            if let Some(s) = world.anim_state(mb.entity) {
+                mob_states_seen.insert(s.to_string());
+            }
+        }
 
         // 3. ... and reports back.
-        let state = world.character(body).unwrap_or_default();
-        host.report_motion(who, Motion { feet: feet.to_array(), grounded: state.grounded, velocity: state.velocity.to_array() });
+        let state = world.character(me).unwrap_or_default();
+        host.report_motion(
+            who,
+            Motion {
+                feet: feet.to_array(),
+                grounded: state.grounded,
+                velocity: state.velocity.to_array(),
+            },
+        );
         let speed = Vec3::new(state.velocity.x, 0.0, state.velocity.z).length();
-        world.set_anim_value(body, "speed", if state.grounded { speed } else { speed.max(0.5) })?;
+        let back = host.player(who).is_some_and(|p| p.forward < 0.0);
+        let me_unit = host.fight().unit(my_unit);
+        let (in_fight, dead) = (me_unit.engaged(), !me_unit.alive());
+        rig.drive(
+            world,
+            me,
+            if state.grounded {
+                speed
+            } else {
+                speed.max(0.5)
+            },
+            back,
+            in_fight,
+            dead,
+        )?;
 
-        // 4. The event stream: sound now; animation, VFX and the log from M1.
-        for e in host.take_events() {
-            match e.event {
-                Event::Landed { fall_m, .. } if fall_m > 0.2 => {
+        // 4. Events: clips start now; the rest goes on stage and shows
+        // when the blow lands.
+        let events = host.take_events();
+        for e in &events {
+            let Event::Fight(fe) = &e.event else { continue };
+            match fe {
+                FightEvent::Swing { unit, .. } if *unit == my_unit => {
+                    if !rig.swings.is_empty() && speed < 0.9 {
+                        world.anim_trigger(me, &rig.swings[swing_n % rig.swings.len()])?;
+                        swing_n += 1;
+                    }
+                }
+                FightEvent::CastStarted { unit, ability, .. } if *unit == my_unit => {
+                    if let Some(t) = rig.abilities.get(ability) {
+                        world.anim_trigger(me, t)?;
+                    }
+                    casting = Some(ability.clone());
+                }
+                FightEvent::Used { unit, ability, .. } if *unit == my_unit => {
+                    if casting.take().as_deref() != Some(ability.as_str()) {
+                        if let Some(t) = rig.abilities.get(ability) {
+                            world.anim_trigger(me, t)?;
+                        }
+                    }
+                }
+                FightEvent::CastStopped { unit, .. } if *unit == my_unit => casting = None,
+                FightEvent::Swing { unit, .. } | FightEvent::Used { unit, .. } => {
+                    if let Some(b) = mob_bodies.get(unit) {
+                        world.anim_trigger(b.entity, "attack")?;
+                    }
+                }
+                FightEvent::Engaged { .. } => {
+                    fight_started.get_or_insert(now);
+                }
+                _ => {}
+            }
+        }
+        let mut swing_times: BTreeMap<UnitId, f32> = mob_bodies
+            .iter()
+            .map(|(u, b)| (*u, creature_models.models[&b.model].hit_s))
+            .collect();
+        swing_times.insert(my_unit, rig.swing_hit_s);
+        stage.push(
+            events,
+            now,
+            &Blows {
+                host: &host,
+                swing: swing_times,
+            },
+        );
+
+        let mut bodies = Bodies::default();
+        bodies.units.insert(
+            my_unit,
+            Body {
+                entity: me,
+                alive: !dead,
+                height_m: 1.8,
+            },
+        );
+        for (u, b) in &mob_bodies {
+            let alive = host.fight().unit(*u).alive();
+            bodies.units.insert(
+                *u,
+                Body {
+                    entity: b.entity,
+                    alive,
+                    height_m: creature_models.models[&b.model].height_m,
+                },
+            );
+        }
+        for e in stage.due(now) {
+            if let Some((line, tone)) = view::log_line(&host, who, &e) {
+                combat_hud.say(line, tone.style());
+            }
+            match &e {
+                Event::Landed { fall_m, .. } if *fall_m > 0.2 => {
                     world.play_sound(&step_dirt, PlaySound::at(feet).volume(0.5).pitch(0.8));
                 }
                 Event::Arrived { .. } => arrived += 1,
+                Event::Fight(fe) => {
+                    fx::on_event(world, fe, &bodies);
+                    match fe {
+                        FightEvent::Hit {
+                            target,
+                            amount,
+                            crit,
+                            user,
+                            ..
+                        } => {
+                            hits_seen += 1;
+                            let at = bodies.get(*target).map_or(feet, |b| {
+                                world
+                                    .world_transform(b.entity)
+                                    .map_or(feet, |m| m.w_axis.truncate())
+                                    + Vec3::Y * b.height_m * 0.7
+                            });
+                            let pitch = if *crit {
+                                0.7
+                            } else {
+                                0.95 + (hits_seen % 4) as f32 * 0.05
+                            };
+                            world.play_sound(
+                                &step_stone,
+                                PlaySound::at(at)
+                                    .volume(if *crit { 0.55 } else { 0.35 })
+                                    .pitch(pitch),
+                            );
+                            if numbers && (*user == my_unit || *target == my_unit) {
+                                let c = if *crit {
+                                    rgb(236, 213, 154)
+                                } else {
+                                    rgb(240, 240, 240)
+                                };
+                                world.float_text(
+                                    at + Vec3::Y * 0.3,
+                                    format!("{}", amount.round() as i64),
+                                    c,
+                                );
+                            }
+                            // A flinch for a heavy blow, when standing.
+                            let max = host.fight().max_hp(my_unit);
+                            let standing = matches!(world.anim_state(me), Some("ready" | "idle"));
+                            if *target == my_unit
+                                && (*crit || *amount > max * 0.06)
+                                && standing
+                                && !rig.flinches.is_empty()
+                                && !dead
+                            {
+                                world.anim_trigger(
+                                    me,
+                                    &rig.flinches[flinch_n % rig.flinches.len()],
+                                )?;
+                                flinch_n += 1;
+                            }
+                        }
+                        FightEvent::Died { unit, .. } => {
+                            if *unit == my_unit {
+                                player_died = true;
+                            } else {
+                                kills += 1;
+                                if let Some(b) = bodies.get(*unit) {
+                                    world.remove_label(b.entity);
+                                }
+                                let at = bodies
+                                    .get(*unit)
+                                    .and_then(|b| world.world_transform(b.entity).ok())
+                                    .map_or(feet, |m| m.w_axis.truncate());
+                                world.play_sound(
+                                    &step_dirt,
+                                    PlaySound::at(at).volume(0.6).pitch(0.6),
+                                );
+                            }
+                        }
+                        FightEvent::Disengaged { unit } if *unit == my_unit => {
+                            if let Some(t0) = fight_started.take() {
+                                fight_s = now - t0;
+                            }
+                        }
+                        _ => {}
+                    }
+                }
                 _ => {}
             }
         }
         for e in world.take_anim_events() {
-            if e.name == "footstep" && state.grounded {
+            if e.name == "footstep" && state.grounded && e.entity == me {
                 steps += 1;
-                let on_road = area.road(feet.x, feet.z).is_some_and(|(d, w, _)| d < w * 0.5);
-                let (sound, volume) = if on_road { (&step_stone, 0.12) } else { (&step_dirt, 0.18) };
+                let on_road = area
+                    .road(feet.x, feet.z)
+                    .is_some_and(|(d, w, _)| d < w * 0.5);
+                let (sound, volume) = if on_road {
+                    (&step_stone, 0.12)
+                } else {
+                    (&step_dirt, 0.18)
+                };
                 let pitch = 0.9 + (steps % 5) as f32 * 0.05;
                 world.play_sound(sound, PlaySound::at(feet).volume(volume).pitch(pitch));
             }
@@ -386,9 +788,16 @@ fn main() -> EngineResult<()> {
 
         // 5. Camera and HUD.
         cam.follow(drawn_yaw, frame.dt, speed > 0.5);
-        cam.place(world, &area, body, feet);
+        cam.place(world, &area, me, feet);
         if let Some(v) = view::hud(&host, who) {
             hud::draw(frame.ui.ctx(), &v, host.time_s());
+        }
+        if let Some(v) = view::combat(&host, who) {
+            if let Some(i) = combat_hud.draw(frame, &v, &kit.class, &held) {
+                if let Some(id) = slot_ids.get(i) {
+                    host.apply_intent(who, Intent::UseAbility(id.clone()));
+                }
+            }
         }
 
         // Self-checks for verify runs.
@@ -399,24 +808,92 @@ fn main() -> EngineResult<()> {
         }
         last_feet = Some(feet);
         was_airborne |= !state.grounded && feet.y > ground + 0.3;
-        if let Some(s) = world.anim_state(body) {
+        if let Some(s) = world.anim_state(me) {
             states_seen.insert(s.to_string());
         }
-        if demo && bot.done() {
-            world.check("the bot walked its route (40 m or more)", moved_m > 40.0);
+        for b in mob_bodies.values() {
+            let p = world.world_transform(b.entity)?.w_axis.truncate();
+            world.check(
+                "mobs stand on the land",
+                (p.y - area.height(p.x, p.z)).abs() < 0.3,
+            );
+        }
+        if demo && bot.phase() == solvane_game::bot::FightPhase::Done {
+            world.check("the bot walked to the camp (40 m or more)", moved_m > 40.0);
             world.check("a jump left the ground", was_airborne);
-            world.check("walking and running play their clips", states_seen.contains("jog") && states_seen.contains("walk"));
+            world.check(
+                "walking and running play their clips",
+                states_seen.contains("run") && states_seen.contains("walk"),
+            );
             world.check("footsteps sound", steps > 10);
+            world.check(
+                "the bot pulled with its opener",
+                bot.used.first().map(String::as_str) == bot.opener.as_deref(),
+            );
+            world.check("the gnoll died", kills >= 1);
+            world.check("the player lived", !player_died);
+            world.check("blows landed", hits_seen > 5);
+            world.check(
+                "the gnoll attacked and died on screen",
+                mob_states_seen.contains("attack") && mob_states_seen.contains("death"),
+            );
+            if rig.baked > 0 {
+                world.check(
+                    "the player swung",
+                    states_seen.iter().any(|s| s.starts_with("swing_")),
+                );
+                world.check(
+                    "the player fought from a fighting stance",
+                    states_seen.contains("ready")
+                        || states_seen.contains("fwalk")
+                        || states_seen.contains("frun"),
+                );
+            }
+            world.check("the combat log has lines", combat_hud.log.len() >= 5);
         }
         world.report("feet", format!("{:.1} {:.1} {:.1}", feet.x, feet.y, feet.z));
         world.report("speed", speed);
         world.report("moved_m", moved_m);
-        world.report("anim_state", world.anim_state(body).unwrap_or("").to_string());
+        world.report("anim_state", world.anim_state(me).unwrap_or("").to_string());
+        world.report(
+            "anim_states_seen",
+            states_seen.iter().cloned().collect::<Vec<_>>().join(" "),
+        );
+        world.report(
+            "mob_states_seen",
+            mob_states_seen
+                .iter()
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(" "),
+        );
         world.report("intents", host.log().len());
-        world.report("site", host.player(who).and_then(|p| p.site.clone()).unwrap_or_default());
+        world.report(
+            "site",
+            host.player(who)
+                .and_then(|p| p.site.clone())
+                .unwrap_or_default(),
+        );
         world.report("sites_arrived", arrived);
         world.report("footsteps", steps);
-        world.report("bot_done", bot.done());
+        world.report("bot_phase", format!("{:?}", bot.phase()));
+        world.report("bot_used", bot.used.join(" "));
+        world.report("hits_seen", hits_seen);
+        world.report("kills", kills);
+        world.report("fight_s", fight_s);
+        world.report("player_hp", host.fight().unit(my_unit).hp());
+        world.report("in_combat", in_fight);
+        world.report(
+            "log_tail",
+            combat_hud
+                .log
+                .iter()
+                .rev()
+                .take(6)
+                .map(|(l, _)| l.clone())
+                .collect::<Vec<_>>()
+                .join(" | "),
+        );
         Ok(())
     })
 }

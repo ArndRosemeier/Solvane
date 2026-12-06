@@ -1,24 +1,47 @@
 //! The host: the one place where intents change the game.
 //!
 //! Solo play is a host with no guests. The host owns the truth about each
-//! player (facing, what they hold, where they are), applies their
-//! [`Intent`]s, and writes what happened to one event stream. It never moves
-//! anything itself: it hands Engine a [`MoveOrder`] per player and Engine's
-//! character controller carries it out, then reports back through
-//! [`Host::report_motion`] (the one seam for movement, which charges, leaps
-//! and knockback will use from M1).
+//! player (facing, what they hold, where they are) and the one [`Fight`]
+//! every player and mob near them is in, applies their [`Intent`]s, ticks
+//! the rules 20 times a second and writes what happened to one event stream.
+//! It never moves anything itself: it hands Engine a [`MoveOrder`] per
+//! player and a [`MobOrder`] per mob, Engine's character controller carries
+//! them out and reports back ([`Host::report_motion`], [`Host::report_mob`]).
+//! The fight's own moves (a mob chasing, a charge, a knockback) reach Engine
+//! the same way: the fight says where a unit should be, Engine walks it there.
 //!
 //! Engine-free, so it is tested without a GPU and a guest can run the same
 //! code on replayed intents.
 
+use crate::encounters::Camp;
 use crate::intent::{Intent, Logged, PlayerId};
-use solvane_areas::{Site, SiteKind};
-use solvane_rules::Rules;
 use serde::{Deserialize, Serialize};
+use solvane_areas::{Site, SiteKind};
+use solvane_rules::data::{Rank, TargetKind};
+use solvane_rules::fight::{FightEvent, Pos, Space};
+use solvane_rules::world_rules::AggroInput;
+use solvane_rules::{Fight, GearSpec, Rules, Side, UnitId};
 use std::collections::BTreeMap;
 
 /// The rules tick: the host steps 20 times a second (combat.json `tick`).
 pub const TICK_HZ: f32 = 20.0;
+
+/// Seconds a dead player lies before getting up again at their start (M1;
+/// death and the gravestone follow death.json in M4).
+pub const PLAYER_REVIVE_S: f32 = 8.0;
+
+/// Seconds a corpse stays before it fades (loot comes in M2).
+pub const CORPSE_S: f32 = 30.0;
+
+/// How far tab targeting reaches.
+pub const TAB_RANGE_M: f32 = 45.0;
+
+/// How fast Engine may carry out a forced move (charge, knockback), m/s.
+pub const FORCED_MPS: f32 = 24.0;
+
+/// Mobs keep their centre this far from whoever they fight, so bodies don't
+/// overlap (well inside melee reach).
+pub const PERSONAL_M: f32 = 1.3;
 
 /// How fast players move, from the rules (`combat.json` run_speed and
 /// `world.json` movement).
@@ -34,7 +57,29 @@ impl Speeds {
     pub fn from_rules(rules: &Rules) -> Self {
         let m = &rules.world.movement;
         let run = rules.combat.run_speed;
-        Speeds { run_mps: run, walk_mps: run * m.walk_mult, jump_mps: (2.0 * 9.81 * m.jump_m).sqrt() }
+        Speeds {
+            run_mps: run,
+            walk_mps: run * m.walk_mult,
+            jump_mps: (2.0 * 9.81 * m.jump_m).sqrt(),
+        }
+    }
+}
+
+/// Who a player is in the rules: class, race, level.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Kit {
+    pub class: String,
+    pub race: String,
+    pub level: u32,
+}
+
+impl Default for Kit {
+    fn default() -> Self {
+        Kit {
+            class: "paladin".into(),
+            race: "human".into(),
+            level: 10,
+        }
     }
 }
 
@@ -44,6 +89,17 @@ impl Speeds {
 pub enum Refused {
     InTheAir,
     UnknownPlayer,
+    NoTarget,
+    OutOfRange,
+    CantSee,
+    NotReady,
+    Casting,
+    NoPower,
+    CantNow,
+    Silenced,
+    Dead,
+    UnknownAbility,
+    NotAFoe,
 }
 
 impl Refused {
@@ -51,6 +107,33 @@ impl Refused {
         match self {
             Refused::InTheAir => "You are in the air",
             Refused::UnknownPlayer => "No such player",
+            Refused::NoTarget => "You have no target",
+            Refused::OutOfRange => "Your target is out of range",
+            Refused::CantSee => "You cannot see your target",
+            Refused::NotReady => "That is not ready yet",
+            Refused::Casting => "You are already casting",
+            Refused::NoPower => "Not enough power",
+            Refused::CantNow => "You cannot do that now",
+            Refused::Silenced => "You are silenced",
+            Refused::Dead => "You are dead",
+            Refused::UnknownAbility => "You do not know that",
+            Refused::NotAFoe => "That is not a foe",
+        }
+    }
+
+    fn from_fight(r: &solvane_rules::Refused) -> Self {
+        use solvane_rules::Refused as R;
+        match r {
+            R::Dead => Refused::Dead,
+            R::Unknown | R::Unsupported(_) => Refused::UnknownAbility,
+            R::Busy => Refused::Casting,
+            R::Cooldown | R::Gcd => Refused::NotReady,
+            R::Cost => Refused::NoPower,
+            R::Range => Refused::OutOfRange,
+            R::Sight => Refused::CantSee,
+            R::Silenced => Refused::Silenced,
+            R::NoTarget => Refused::NoTarget,
+            R::Disabled | R::Moving | R::Requirement | R::Form => Refused::CantNow,
         }
     }
 }
@@ -58,13 +141,53 @@ impl Refused {
 /// Something that happened, for animation, sound, the log and the HUD.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Event {
-    Joined { who: PlayerId, name: String },
-    EnteredRegion { who: PlayerId, region: String },
-    Arrived { who: PlayerId, site: String, kind: SiteKind },
-    Left { who: PlayerId, site: String },
-    Jumped { who: PlayerId },
-    Landed { who: PlayerId, fall_m: f32 },
-    Refused { who: PlayerId, why: Refused },
+    Joined {
+        who: PlayerId,
+        name: String,
+    },
+    EnteredRegion {
+        who: PlayerId,
+        region: String,
+    },
+    Arrived {
+        who: PlayerId,
+        site: String,
+        kind: SiteKind,
+    },
+    Left {
+        who: PlayerId,
+        site: String,
+    },
+    Jumped {
+        who: PlayerId,
+    },
+    Landed {
+        who: PlayerId,
+        fall_m: f32,
+    },
+    Refused {
+        who: PlayerId,
+        why: Refused,
+    },
+    /// A mob stands in the world (first spawn or respawn).
+    MobSpawned {
+        unit: UnitId,
+    },
+    /// A corpse fades.
+    MobGone {
+        unit: UnitId,
+    },
+    /// A mob gave up the chase and walks home.
+    MobLeashed {
+        unit: UnitId,
+    },
+    /// A player changed target.
+    Targeted {
+        who: PlayerId,
+        target: Option<UnitId>,
+    },
+    /// Something in the fight (hits, casts, deaths...).
+    Fight(FightEvent),
 }
 
 /// An event with the rules tick it happened on.
@@ -78,6 +201,9 @@ pub struct Stamped {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Avatar {
     pub name: String,
+    pub kit: Kit,
+    /// The player's unit in the fight.
+    pub unit: UnitId,
     pub yaw_deg: f32,
     /// The held move, -1..1 forward and right of the facing.
     pub forward: f32,
@@ -92,8 +218,45 @@ pub struct Avatar {
     pub speed_mps: f32,
     /// The named place they are at, if any.
     pub site: Option<String>,
+    /// Where they get up after dying.
+    pub home: [f32; 3],
+    pub dead_since: Option<f32>,
+    /// A forced move the fight made (charge, knockback): Engine goes there.
+    forced: Option<[f32; 3]>,
+    /// Put them here at once (revived at home).
+    teleport: Option<[f32; 3]>,
     /// The highest point since leaving the ground (for falls).
     peak_y: f32,
+}
+
+/// One mob as the host knows it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Mob {
+    pub creature: String,
+    pub name: String,
+    pub level: u32,
+    pub rank: Rank,
+    pub unit: UnitId,
+    /// Index into the host's camps.
+    pub camp: usize,
+    /// Which of the creature's models it wears.
+    pub variant: usize,
+    pub home: [f32; 3],
+    pub home_yaw: f32,
+    /// Where Engine last reported it, and which way it faces.
+    pub feet: [f32; 3],
+    pub yaw_deg: f32,
+    /// Walking home after giving up (immune, no aggro).
+    pub returning: bool,
+    pub dead_since: Option<f32>,
+    /// The corpse has faded; it comes back at `respawn_at`.
+    pub gone: bool,
+    pub respawn_at: f32,
+    /// When it last took damage (for the leash).
+    pub hurt_at: f32,
+    /// Corners of the way around walls it follows, and where that way goes.
+    pub route: Vec<[f32; 2]>,
+    pub route_goal: [f32; 3],
 }
 
 /// What Engine must do with a player this frame.
@@ -104,6 +267,8 @@ pub struct MoveOrder {
     pub yaw_deg: f32,
     /// Take off with this upward speed (once).
     pub jump_mps: Option<f32>,
+    /// Put the player here at once (once).
+    pub teleport: Option<[f32; 3]>,
 }
 
 /// What Engine reports back after moving a player.
@@ -114,32 +279,84 @@ pub struct Motion {
     pub velocity: [f32; 3],
 }
 
+/// What Engine must do with a mob this frame.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MobOrder {
+    pub velocity: [f32; 3],
+    pub yaw_deg: f32,
+    /// Put it here at once (a respawn).
+    pub teleport: Option<[f32; 3]>,
+}
+
 pub struct Host {
+    rules: &'static Rules,
     speeds: Speeds,
     region: String,
     continent: Option<String>,
     sites: Vec<Site>,
     players: BTreeMap<PlayerId, Avatar>,
+    fight: Fight<'static>,
+    mobs: BTreeMap<UnitId, Mob>,
+    camps: Vec<Camp>,
+    /// Where feet can go (walls block); None walks straight.
+    walk: Option<std::sync::Arc<crate::nav::WalkMap>>,
+    /// Mobs that respawned and must be put back by Engine.
+    respawned: Vec<UnitId>,
     tick: u64,
     events: Vec<Stamped>,
     /// Every event since the start, for the HUD's recent lines.
     recent: Vec<Stamped>,
     log: Vec<Logged>,
+    seed: u64,
+}
+
+fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
+    (a[0] - b[0]).hypot(a[2] - b[2])
+}
+
+fn yaw_to(from: [f32; 3], to: [f32; 3]) -> f32 {
+    (to[0] - from[0]).atan2(to[2] - from[2]).to_degrees()
 }
 
 impl Host {
-    pub fn new(speeds: Speeds, region: impl Into<String>, sites: Vec<Site>) -> Self {
+    /// A host for `region`, fighting in `space` (the game's world space;
+    /// tests use a flat one). `rules` live as long as the game.
+    pub fn new(
+        rules: &'static Rules,
+        space: impl Space + 'static,
+        region: impl Into<String>,
+        sites: Vec<Site>,
+    ) -> Self {
+        let mut fight = Fight::new(rules, 0x0501_7A4E, rules.combat.tick);
+        fight.set_space(space);
+        fight.enable_events();
         Host {
-            speeds,
+            rules,
+            speeds: Speeds::from_rules(rules),
             region: region.into(),
             continent: None,
             sites,
             players: BTreeMap::new(),
+            fight,
+            mobs: BTreeMap::new(),
+            camps: vec![],
+            walk: None,
+            respawned: vec![],
             tick: 0,
             events: vec![],
             recent: vec![],
             log: vec![],
+            seed: 0x0501_7A4E,
         }
+    }
+
+    /// Mobs walk around what `map` blocks.
+    pub fn set_walk_map(&mut self, map: std::sync::Arc<crate::nav::WalkMap>) {
+        self.walk = Some(map);
+    }
+
+    pub fn rules(&self) -> &'static Rules {
+        self.rules
     }
 
     pub fn speeds(&self) -> Speeds {
@@ -164,6 +381,23 @@ impl Host {
         &self.sites
     }
 
+    /// The fight every player and mob is in (read only: change it through intents).
+    pub fn fight(&self) -> &Fight<'static> {
+        &self.fight
+    }
+
+    pub fn mobs(&self) -> impl Iterator<Item = &Mob> {
+        self.mobs.values()
+    }
+
+    pub fn mob(&self, unit: UnitId) -> Option<&Mob> {
+        self.mobs.get(&unit)
+    }
+
+    pub fn camps(&self) -> &[Camp] {
+        &self.camps
+    }
+
     /// The rules tick (20 per second).
     pub fn tick_count(&self) -> u64 {
         self.tick
@@ -174,19 +408,43 @@ impl Host {
         self.tick as f32 / TICK_HZ
     }
 
-    /// One rules step.
-    pub fn tick(&mut self) {
-        self.tick += 1;
+    /// A new player at `feet`, facing `yaw_deg`, with the default kit.
+    pub fn join(&mut self, name: impl Into<String>, feet: [f32; 3], yaw_deg: f32) -> PlayerId {
+        self.join_as(name, Kit::default(), feet, yaw_deg)
+            .expect("the default kit is in the rules")
     }
 
-    /// A new player at `feet`, facing `yaw_deg`.
-    pub fn join(&mut self, name: impl Into<String>, feet: [f32; 3], yaw_deg: f32) -> PlayerId {
-        let who = PlayerId((0..=u8::MAX).find(|i| !self.players.contains_key(&PlayerId(*i))).unwrap_or(u8::MAX));
+    /// A new player of `kit` at `feet`, facing `yaw_deg`.
+    pub fn join_as(
+        &mut self,
+        name: impl Into<String>,
+        kit: Kit,
+        feet: [f32; 3],
+        yaw_deg: f32,
+    ) -> Result<PlayerId, String> {
+        let gear = GearSpec {
+            ilvl: kit.level,
+            rarity: solvane_rules::data::Rarity::Uncommon,
+        };
+        let mut sheet = self
+            .rules
+            .player_sheet(&kit.class, &kit.race, kit.level, gear, "normal")
+            .map_err(|e| e.to_string())?;
+        let who = PlayerId(
+            (0..=u8::MAX)
+                .find(|i| !self.players.contains_key(&PlayerId(*i)))
+                .unwrap_or(u8::MAX),
+        );
         let name = name.into();
+        sheet.name = name.clone();
+        let unit = self.fight.add_unit_at(sheet, Side::Players, feet);
+        self.fight.set_controlled(unit, true);
         self.players.insert(
             who,
             Avatar {
                 name: name.clone(),
+                kit,
+                unit,
                 yaw_deg,
                 forward: 0.0,
                 right: 0.0,
@@ -197,6 +455,10 @@ impl Host {
                 grounded: true,
                 speed_mps: 0.0,
                 site: None,
+                home: feet,
+                dead_since: None,
+                forced: None,
+                teleport: None,
                 peak_y: feet[1],
             },
         );
@@ -204,7 +466,71 @@ impl Host {
         let region = self.region.clone();
         self.emit(Event::EnteredRegion { who, region });
         self.update_site(who);
-        who
+        Ok(who)
+    }
+
+    /// Puts `camps` in the world; `height(x, z)` gives the ground.
+    pub fn spawn_camps(
+        &mut self,
+        camps: Vec<Camp>,
+        height: impl Fn(f32, f32) -> f32,
+    ) -> Result<(), String> {
+        for camp in camps {
+            let c = self.camps.len();
+            for (i, m) in camp.mobs.iter().enumerate() {
+                let (x, z) = (camp.at[0] + m.at[0], camp.at[1] + m.at[1]);
+                self.spawn_mob(&m.creature, m.level, [x, height(x, z), z], m.yaw_deg, c, i)?;
+            }
+            self.camps.push(camp);
+        }
+        Ok(())
+    }
+
+    /// One mob of bestiary `creature` at `level`, standing at `home`.
+    pub fn spawn_mob(
+        &mut self,
+        creature: &str,
+        level: u32,
+        home: [f32; 3],
+        yaw_deg: f32,
+        camp: usize,
+        variant: usize,
+    ) -> Result<UnitId, String> {
+        let def = self.rules.creature(creature).map_err(|e| e.to_string())?;
+        let mut sheet = self
+            .rules
+            .mob_sheet(&def.family, def.rank, level, "normal")
+            .map_err(|e| e.to_string())?;
+        sheet.name = def.name.clone();
+        if let Some(f) = &def.faction {
+            sheet.tags.push(format!("faction_{f}"));
+        }
+        let unit = self.fight.add_unit_at(sheet, Side::Mobs, home);
+        self.mobs.insert(
+            unit,
+            Mob {
+                creature: creature.into(),
+                name: def.name.clone(),
+                level,
+                rank: def.rank,
+                unit,
+                camp,
+                variant,
+                home,
+                home_yaw: yaw_deg,
+                feet: home,
+                yaw_deg,
+                returning: false,
+                dead_since: None,
+                gone: false,
+                respawn_at: 0.0,
+                hurt_at: -1e9,
+                route: vec![],
+                route_goal: [0.0; 3],
+            },
+        );
+        self.emit(Event::MobSpawned { unit });
+        Ok(unit)
     }
 
     pub fn player(&self, who: PlayerId) -> Option<&Avatar> {
@@ -215,13 +541,34 @@ impl Host {
         self.players.iter().map(|(k, v)| (*k, v))
     }
 
+    /// The player whose unit this is.
+    pub fn player_of(&self, unit: UnitId) -> Option<PlayerId> {
+        self.players
+            .iter()
+            .find(|(_, p)| p.unit == unit)
+            .map(|(k, _)| *k)
+    }
+
+    /// A unit's name: the player's or the mob's.
+    pub fn unit_name(&self, unit: UnitId) -> &str {
+        self.fight.unit(unit).sheet().name.as_str()
+    }
+
     /// Apply one intent. Every player action goes through here.
     pub fn apply_intent(&mut self, who: PlayerId, intent: Intent) {
-        self.log.push(Logged { tick: self.tick, who, intent: intent.clone() });
+        self.log.push(Logged {
+            tick: self.tick,
+            who,
+            intent: intent.clone(),
+        });
         let Some(p) = self.players.get_mut(&who) else {
-            self.emit(Event::Refused { who, why: Refused::UnknownPlayer });
+            self.emit(Event::Refused {
+                who,
+                why: Refused::UnknownPlayer,
+            });
             return;
         };
+        let unit = p.unit;
         match intent {
             Intent::Move { forward, right } => {
                 p.forward = clean(forward);
@@ -238,12 +585,132 @@ impl Host {
             Intent::Walk(on) => p.walk = on,
             Intent::AutoRun(on) => p.auto_run = on,
             Intent::Jump => {
-                if p.grounded {
+                if p.dead_since.is_some() {
+                    self.emit(Event::Refused {
+                        who,
+                        why: Refused::Dead,
+                    });
+                } else if p.grounded {
                     p.jump = true;
                 } else {
-                    self.emit(Event::Refused { who, why: Refused::InTheAir });
+                    self.emit(Event::Refused {
+                        who,
+                        why: Refused::InTheAir,
+                    });
                 }
             }
+            Intent::Target(t) => {
+                let t = t
+                    .map(|t| t as UnitId)
+                    .filter(|t| *t < self.fight.units().len());
+                match t {
+                    Some(t) => self.fight.set_target(unit, t),
+                    None => self.fight.clear_target(unit),
+                }
+                self.emit(Event::Targeted { who, target: t });
+            }
+            Intent::TabTarget => {
+                let next = self.next_tab_target(who);
+                match next {
+                    Some(t) => {
+                        self.fight.set_target(unit, t);
+                        self.emit(Event::Targeted {
+                            who,
+                            target: Some(t),
+                        });
+                    }
+                    None => self.emit(Event::Refused {
+                        who,
+                        why: Refused::NoTarget,
+                    }),
+                }
+            }
+            Intent::UseAbility(id) => {
+                let target = self.fight.unit(unit).target();
+                if let Some(ab) = self
+                    .fight
+                    .unit(unit)
+                    .sheet()
+                    .abilities
+                    .iter()
+                    .find(|a| a.id == id)
+                {
+                    if ab.target == TargetKind::Enemy {
+                        if let Some(t) = target {
+                            if self.fight.unit(t).side() == Side::Players {
+                                self.emit(Event::Refused {
+                                    who,
+                                    why: Refused::NotAFoe,
+                                });
+                                return;
+                            }
+                        }
+                    }
+                }
+                if let Err(r) = self.fight.use_ability(unit, &id, target) {
+                    let why = Refused::from_fight(&r);
+                    self.emit(Event::Refused { who, why });
+                }
+                self.drain_fight();
+            }
+            Intent::AutoAttack(on) => {
+                if on && self.fight.unit(unit).target().is_none() {
+                    self.emit(Event::Refused {
+                        who,
+                        why: Refused::NoTarget,
+                    });
+                    return;
+                }
+                if on {
+                    if let Some(t) = self.fight.unit(unit).target() {
+                        if self.fight.unit(t).side() == Side::Players {
+                            self.emit(Event::Refused {
+                                who,
+                                why: Refused::NotAFoe,
+                            });
+                            return;
+                        }
+                    }
+                }
+                self.fight.set_auto_attack(unit, on);
+            }
+            Intent::StopCast => {
+                self.fight.stop_cast(unit);
+                self.drain_fight();
+            }
+        }
+    }
+
+    /// Living foes in reach and sight, nearest in front first: the tab order.
+    pub fn tab_order(&self, who: PlayerId) -> Vec<UnitId> {
+        let Some(p) = self.players.get(&who) else {
+            return vec![];
+        };
+        let mut v: Vec<(UnitId, bool, f32)> = self
+            .mobs
+            .values()
+            .filter(|m| self.fight.unit(m.unit).alive() && !m.returning)
+            .filter_map(|m| {
+                let d = self.fight.distance(p.unit, m.unit);
+                (d <= TAB_RANGE_M && self.fight.sees(p.unit, m.unit)).then(|| {
+                    let rel = crate::bot::angle_diff(yaw_to(p.feet, m.feet), p.yaw_deg).abs();
+                    (m.unit, rel <= 75.0, d)
+                })
+            })
+            .collect();
+        v.sort_by(|a, b| b.1.cmp(&a.1).then(a.2.total_cmp(&b.2)));
+        v.into_iter().map(|x| x.0).collect()
+    }
+
+    fn next_tab_target(&self, who: PlayerId) -> Option<UnitId> {
+        let order = self.tab_order(who);
+        let cur = self
+            .players
+            .get(&who)
+            .and_then(|p| self.fight.unit(p.unit).target());
+        match cur.and_then(|c| order.iter().position(|u| *u == c)) {
+            Some(i) => order.get((i + 1) % order.len()).copied(),
+            None => order.first().copied(),
         }
     }
 
@@ -251,29 +718,81 @@ impl Host {
     pub fn move_order(&mut self, who: PlayerId) -> Option<MoveOrder> {
         let speeds = self.speeds;
         let p = self.players.get_mut(&who)?;
-        let forward = if p.auto_run && p.forward == 0.0 { 1.0 } else { p.forward };
+        if let Some(to) = p.teleport.take() {
+            return Some(MoveOrder {
+                velocity: [0.0; 3],
+                yaw_deg: p.yaw_deg,
+                jump_mps: None,
+                teleport: Some(to),
+            });
+        }
+        if p.dead_since.is_some() {
+            p.jump = false;
+            return Some(MoveOrder {
+                velocity: [0.0; 3],
+                yaw_deg: p.yaw_deg,
+                jump_mps: None,
+                teleport: None,
+            });
+        }
+        if let Some(to) = p.forced {
+            let d = flat(p.feet, to);
+            if d > 0.3 {
+                let v = [
+                    (to[0] - p.feet[0]) / d * FORCED_MPS,
+                    0.0,
+                    (to[2] - p.feet[2]) / d * FORCED_MPS,
+                ];
+                return Some(MoveOrder {
+                    velocity: v,
+                    yaw_deg: p.yaw_deg,
+                    jump_mps: None,
+                    teleport: None,
+                });
+            }
+            p.forced = None;
+        }
+        let forward = if p.auto_run && p.forward == 0.0 {
+            1.0
+        } else {
+            p.forward
+        };
         let (fx, fz) = (p.yaw_deg.to_radians().sin(), p.yaw_deg.to_radians().cos());
         // Right of the facing, as Engine's follow camera sees it (facing +Z,
         // right is -X: Y up, right-handed).
         let (rx, rz) = (-fz, fx);
-        let mut v = [fx * forward + rx * p.right, 0.0, fz * forward + rz * p.right];
+        let mut v = [
+            fx * forward + rx * p.right,
+            0.0,
+            fz * forward + rz * p.right,
+        ];
         let len = (v[0] * v[0] + v[2] * v[2]).sqrt();
         if len > 1.0 {
             v = [v[0] / len, 0.0, v[2] / len];
         }
-        // Backing up is slower than running forward.
+        // Backing up is slower than running forward; slows and haste count.
+        let run = speeds.run_mps * self.fight.speed(p.unit)
+            / self.fight.unit(p.unit).sheet().move_speed.max(0.1);
         let pace = if p.walk {
             speeds.walk_mps
         } else if forward < 0.0 {
-            speeds.run_mps * 0.6
+            run * 0.6
         } else {
-            speeds.run_mps
+            run
         };
         let jump = std::mem::take(&mut p.jump);
-        let order = MoveOrder { velocity: [v[0] * pace, 0.0, v[2] * pace], yaw_deg: p.yaw_deg, jump_mps: None };
+        let order = MoveOrder {
+            velocity: [v[0] * pace, 0.0, v[2] * pace],
+            yaw_deg: p.yaw_deg,
+            jump_mps: None,
+            teleport: None,
+        };
         if jump {
             self.emit(Event::Jumped { who });
-            return Some(MoveOrder { jump_mps: Some(speeds.jump_mps), ..order });
+            return Some(MoveOrder {
+                jump_mps: Some(speeds.jump_mps),
+                ..order
+            });
         }
         Some(order)
     }
@@ -281,23 +800,382 @@ impl Host {
     /// Engine's report of where a player went. Landings, falls and arrivals
     /// at named places come out of here.
     pub fn report_motion(&mut self, who: PlayerId, m: Motion) {
-        let Some(p) = self.players.get_mut(&who) else { return };
+        let Some(p) = self.players.get_mut(&who) else {
+            return;
+        };
         let was_grounded = p.grounded;
         p.feet = m.feet;
         p.grounded = m.grounded;
         p.speed_mps = (m.velocity[0] * m.velocity[0] + m.velocity[2] * m.velocity[2]).sqrt();
         if !m.grounded {
-            p.peak_y = if was_grounded { m.feet[1] } else { p.peak_y.max(m.feet[1]) };
+            p.peak_y = if was_grounded {
+                m.feet[1]
+            } else {
+                p.peak_y.max(m.feet[1])
+            };
         }
+        let unit = p.unit;
+        let moving_on_purpose = p.forced.is_none() && p.speed_mps > 0.8;
+        self.fight.set_pos(unit, m.feet);
         if m.grounded && !was_grounded {
-            let fall_m = (p.peak_y - m.feet[1]).max(0.0);
+            let fall_m = (self.players[&who].peak_y - m.feet[1]).max(0.0);
             self.emit(Event::Landed { who, fall_m });
+        }
+        // Moving breaks a cast that needs standing still.
+        let breaks = self
+            .fight
+            .unit(unit)
+            .cast_bar(self.fight.time())
+            .is_some_and(|(ab, ..)| !ab.cast_while_moving);
+        if moving_on_purpose && breaks {
+            self.fight.stop_cast(unit);
+            self.drain_fight();
         }
         self.update_site(who);
     }
 
+    /// Engine's report of where a mob is.
+    pub fn report_mob(&mut self, unit: UnitId, feet: [f32; 3]) {
+        if let Some(m) = self.mobs.get_mut(&unit) {
+            m.feet = feet;
+            if !m.gone && m.dead_since.is_none() {
+                self.fight.set_pos(unit, feet);
+            }
+        }
+    }
+
+    /// What Engine should do with a mob now (`dt`: this frame's seconds).
+    pub fn mob_order(&mut self, unit: UnitId, dt: f32) -> Option<MobOrder> {
+        let respawned = if let Some(i) = self.respawned.iter().position(|u| *u == unit) {
+            self.respawned.swap_remove(i);
+            true
+        } else {
+            false
+        };
+        let m = self.mobs.get(&unit)?;
+        if respawned {
+            return Some(MobOrder {
+                velocity: [0.0; 3],
+                yaw_deg: m.home_yaw,
+                teleport: Some(m.home),
+            });
+        }
+        let u = self.fight.unit(unit);
+        if !u.alive() {
+            return Some(MobOrder {
+                velocity: [0.0; 3],
+                yaw_deg: m.yaw_deg,
+                teleport: None,
+            });
+        }
+        let speed = self.fight.speed(unit).max(0.5);
+        let (want, pace) = if m.returning {
+            (m.home, speed)
+        } else {
+            let p = u.pos();
+            // A jump in its fight place is a forced move (knockback, pull).
+            let pace = if flat(p, m.feet) > speed * 0.25 + 0.5 {
+                FORCED_MPS
+            } else {
+                speed
+            };
+            (p, pace)
+        };
+        // Bodies don't overlap: a mob stops short of whoever it fights.
+        let want = match u.target() {
+            Some(t) if u.engaged() && !m.returning => {
+                let tp = self.fight.unit(t).pos();
+                let d = flat(want, tp);
+                if d < PERSONAL_M {
+                    let (ax, az) = (m.feet[0] - tp[0], m.feet[2] - tp[2]);
+                    let len = ax.hypot(az).max(1e-3);
+                    [tp[0] + ax / len * PERSONAL_M, want[1], tp[2] + az / len * PERSONAL_M]
+                } else {
+                    want
+                }
+            }
+            _ => want,
+        };
+        // Around walls: when the straight way is blocked, follow a path to
+        // where it is going (the target when chasing).
+        let goal = match u.target() {
+            Some(t) if u.engaged() && !m.returning => self.fight.unit(t).pos(),
+            _ => want,
+        };
+        let want = match &self.walk {
+            Some(map) if !map.clear([m.feet[0], m.feet[2]], [want[0], want[2]]) => {
+                let stale = m.route.is_empty() || flat(m.route_goal, goal) > 1.5;
+                let route = if stale {
+                    map.path([m.feet[0], m.feet[2]], [goal[0], goal[2]], 40_000).unwrap_or_default()
+                } else {
+                    m.route.clone()
+                };
+                let mut route = route;
+                while route.len() > 1 && flat(m.feet, [route[0][0], 0.0, route[0][1]]) < 0.15 {
+                    route.remove(0);
+                }
+                let next = route.first().map_or(want, |q| [q[0], want[1], q[1]]);
+                if let Some(mm) = self.mobs.get_mut(&unit) {
+                    mm.route = route;
+                    mm.route_goal = goal;
+                }
+                next
+            }
+            _ => {
+                if let Some(mm) = self.mobs.get_mut(&unit) {
+                    mm.route.clear();
+                }
+                want
+            }
+        };
+        let m = &self.mobs[&unit];
+        let d = flat(m.feet, want);
+        let face = |m: &Mob| match u.target() {
+            Some(t) if u.engaged() => yaw_to(m.feet, self.fight.unit(t).pos()),
+            _ if d > 0.2 => yaw_to(m.feet, want),
+            _ if !u.engaged() && !m.returning => m.home_yaw,
+            _ => m.yaw_deg,
+        };
+        let yaw = face(m);
+        let v = if d > 0.05 {
+            let s = pace.min(d / dt.max(1e-3));
+            [
+                (want[0] - m.feet[0]) / d * s,
+                0.0,
+                (want[2] - m.feet[2]) / d * s,
+            ]
+        } else {
+            [0.0; 3]
+        };
+        if let Some(m) = self.mobs.get_mut(&unit) {
+            let turn = crate::bot::angle_diff(yaw, m.yaw_deg);
+            m.yaw_deg += turn.clamp(-540.0 * dt, 540.0 * dt);
+            return Some(MobOrder {
+                velocity: v,
+                yaw_deg: m.yaw_deg,
+                teleport: None,
+            });
+        }
+        None
+    }
+
+    /// One rules step: who notices whom, the fight, who gives up, deaths
+    /// and respawns.
+    pub fn tick(&mut self) {
+        self.tick += 1;
+        let now = self.time_s();
+        self.notice();
+        self.fight.step();
+        self.leash(now);
+        self.drain_fight();
+        self.fight.calm();
+        self.drain_fight();
+        self.corpses_and_respawns(now);
+    }
+
+    /// Mobs notice players within their aggro radius (ai.json), and pull
+    /// their camp and kin along.
+    fn notice(&mut self) {
+        let players: Vec<(UnitId, u32)> = self
+            .players
+            .values()
+            .filter(|p| p.dead_since.is_none())
+            .map(|p| (p.unit, p.kit.level))
+            .collect();
+        let mut pulls = vec![];
+        for m in self.mobs.values() {
+            let u = self.fight.unit(m.unit);
+            if !u.alive() || u.engaged() || m.returning || m.gone {
+                continue;
+            }
+            for (pu, level) in &players {
+                let input = AggroInput {
+                    rank: Some(m.rank),
+                    mob_level: m.level,
+                    player_level: *level,
+                    mob_tags: u.sheet().tags.clone(),
+                    mob_darkvision: false,
+                    dark: false,
+                    player_lit: false,
+                    sneaking: false,
+                    stealth: 0.0,
+                    detection: 0.0,
+                    perks: vec![],
+                };
+                let r = self.rules.aggro_radius(&input);
+                if r > 0.0 && self.fight.distance(m.unit, *pu) <= r && self.fight.sees(m.unit, *pu)
+                {
+                    pulls.push((m.unit, *pu));
+                    break;
+                }
+            }
+        }
+        // Anyone in combat pulls their camp, and their family of the same
+        // faction close by (ai.json social).
+        for m in self.mobs.values() {
+            let u = self.fight.unit(m.unit);
+            if u.alive() && u.engaged() && !m.returning {
+                if let Some(t) = u.target() {
+                    pulls.push((m.unit, t));
+                }
+            }
+        }
+        let link = self.rules.ai.social.link_radius;
+        let mut out = vec![];
+        for (mob, who) in pulls {
+            if !self.fight.unit(mob).engaged() {
+                out.push((mob, who));
+            }
+            let me = &self.mobs[&mob];
+            let family = self.fight.unit(mob).sheet().tags.clone();
+            for o in self.mobs.values() {
+                let ou = self.fight.unit(o.unit);
+                if o.unit == mob || !ou.alive() || ou.engaged() || o.returning || o.gone {
+                    continue;
+                }
+                let kin = o.creature == me.creature
+                    || (ou
+                        .sheet()
+                        .tags
+                        .iter()
+                        .any(|t| t.starts_with("faction_") && family.contains(t))
+                        && o.camp == me.camp);
+                if o.camp == me.camp || (kin && flat(o.feet, me.feet) <= link) {
+                    out.push((o.unit, who));
+                }
+            }
+        }
+        for (mob, who) in out {
+            self.fight.aggro(mob, who);
+        }
+    }
+
+    /// Mobs far from home that took no damage for a while give up (ai.json leash).
+    fn leash(&mut self, now: f32) {
+        let l = &self.rules.ai.leash;
+        let mut give_up = vec![];
+        for m in self.mobs.values_mut() {
+            let u = self.fight.unit(m.unit);
+            if m.returning && u.alive() && flat(m.feet, m.home) < 1.0 {
+                m.returning = false;
+            }
+            if !u.alive() || !u.engaged() || m.returning {
+                continue;
+            }
+            let far = flat(m.feet, m.home) > l.outdoor;
+            let calm = now - m.hurt_at > l.no_damage_for;
+            let lost = u.target().is_none_or(|t| !self.fight.unit(t).alive());
+            if (far && calm)
+                || (lost
+                    && !self
+                        .players
+                        .values()
+                        .any(|p| self.fight.unit(m.unit).threat_on(p.unit) > 0.0))
+            {
+                give_up.push(m.unit);
+            }
+        }
+        for unit in give_up {
+            self.fight.reset(unit);
+            if let Some(m) = self.mobs.get_mut(&unit) {
+                m.returning = true;
+            }
+            self.emit(Event::MobLeashed { unit });
+        }
+    }
+
+    fn corpses_and_respawns(&mut self, now: f32) {
+        let r = &self.rules.ai.respawn;
+        let mut back = vec![];
+        for m in self.mobs.values_mut() {
+            if let Some(t) = m.dead_since {
+                if !m.gone && now - t >= CORPSE_S {
+                    m.gone = true;
+                    let base = r.outdoor.get(&m.rank).copied().unwrap_or(360.0);
+                    m.respawn_at = t + base;
+                    self.events.push(Stamped {
+                        tick: self.tick,
+                        event: Event::MobGone { unit: m.unit },
+                    });
+                }
+                if m.gone && now >= m.respawn_at {
+                    back.push(m.unit);
+                }
+            }
+        }
+        for unit in back {
+            let home = self.mobs[&unit].home;
+            self.fight.revive(unit, 1.0);
+            self.fight.set_pos(unit, home);
+            if let Some(m) = self.mobs.get_mut(&unit) {
+                m.dead_since = None;
+                m.gone = false;
+                m.returning = false;
+                m.feet = home;
+                m.yaw_deg = m.home_yaw;
+            }
+            self.respawned.push(unit);
+            self.emit(Event::MobSpawned { unit });
+        }
+        let mut up = vec![];
+        for p in self.players.values() {
+            if p.dead_since.is_some_and(|t| now - t >= PLAYER_REVIVE_S) {
+                up.push(p.unit);
+            }
+        }
+        for unit in up {
+            self.fight.revive(unit, 1.0);
+            if let Some(p) = self.players.values_mut().find(|p| p.unit == unit) {
+                p.dead_since = None;
+                p.teleport = Some(p.home);
+                p.forced = None;
+                self.fight.set_pos(unit, p.home);
+            }
+            self.drain_fight();
+        }
+    }
+
+    /// The fight's events into the host's stream, and what they change here.
+    fn drain_fight(&mut self) {
+        let now = self.time_s();
+        for e in self.fight.take_events() {
+            match &e {
+                FightEvent::Hit { target, .. } => {
+                    if let Some(m) = self.mobs.get_mut(target) {
+                        m.hurt_at = now;
+                    }
+                }
+                FightEvent::Died { unit, .. } => {
+                    if let Some(m) = self.mobs.get_mut(unit) {
+                        m.dead_since = Some(now);
+                    }
+                    if let Some(p) = self.players.values_mut().find(|p| p.unit == *unit) {
+                        p.dead_since = Some(now);
+                        p.forced = None;
+                    }
+                    // Whoever had it targeted stops swinging at a corpse.
+                    for p in self.players.values() {
+                        if self.fight.unit(p.unit).target() == Some(*unit) {
+                            self.fight.set_auto_attack(p.unit, false);
+                        }
+                    }
+                }
+                FightEvent::Moved { unit, .. } => {
+                    let to = self.fight.unit(*unit).pos();
+                    if let Some(p) = self.players.values_mut().find(|p| p.unit == *unit) {
+                        p.forced = Some(to);
+                    }
+                }
+                _ => {}
+            }
+            self.emit(Event::Fight(e));
+        }
+    }
+
     fn update_site(&mut self, who: PlayerId) {
-        let Some(p) = self.players.get(&who) else { return };
+        let Some(p) = self.players.get(&who) else {
+            return;
+        };
         let (x, z) = (p.feet[0], p.feet[2]);
         // The nearest site the player stands in, by share of its radius.
         let here = self
@@ -323,9 +1201,12 @@ impl Host {
     }
 
     fn emit(&mut self, event: Event) {
-        let s = Stamped { tick: self.tick, event };
+        let s = Stamped {
+            tick: self.tick,
+            event,
+        };
         self.recent.push(s.clone());
-        if self.recent.len() > 64 {
+        if self.recent.len() > 256 {
             self.recent.remove(0);
         }
         self.events.push(s);
@@ -337,7 +1218,7 @@ impl Host {
         std::mem::take(&mut self.events)
     }
 
-    /// The last few events (kept after `take_events`), newest last.
+    /// The last events (kept after `take_events`), newest last.
     pub fn recent_events(&self) -> &[Stamped] {
         &self.recent
     }
@@ -345,6 +1226,11 @@ impl Host {
     /// Every intent applied so far, for replays.
     pub fn log(&self) -> &[Logged] {
         &self.log
+    }
+
+    /// The seed the fight rolls with.
+    pub fn seed(&self) -> u64 {
+        self.seed
     }
 }
 
@@ -356,27 +1242,60 @@ fn clean(v: f32) -> f32 {
     }
 }
 
+/// Flat ground for tests: 3D distance, everyone sees everyone.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct OpenGround;
+
+impl Space for OpenGround {
+    fn distance(&self, a: Pos, b: Pos) -> f32 {
+        ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf;
+    use std::sync::OnceLock;
+
+    fn rules() -> &'static Rules {
+        static R: OnceLock<Rules> = OnceLock::new();
+        R.get_or_init(|| {
+            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
+        })
+    }
 
     fn host() -> Host {
-        let speeds = Speeds { run_mps: 5.0, walk_mps: 2.0, jump_mps: 4.85 };
-        let sites =
-            vec![Site { name: "Barrow".into(), kind: SiteKind::Poi, at: [10.0, 0.0], radius_m: 5.0, points: vec![[10.0, 0.0]] }];
-        Host::new(speeds, "Downs", sites)
+        let sites = vec![Site {
+            name: "Barrow".into(),
+            kind: SiteKind::Poi,
+            at: [10.0, 0.0],
+            radius_m: 5.0,
+            points: vec![[10.0, 0.0]],
+        }];
+        Host::new(rules(), OpenGround, "Downs", sites)
     }
 
     #[test]
     fn running_forward_goes_where_the_player_faces() {
         let mut h = host();
         let me = h.join("Ava", [0.0, 0.0, 0.0], 90.0);
-        h.apply_intent(me, Intent::Move { forward: 1.0, right: 0.0 });
+        let run = h.speeds().run_mps;
+        h.apply_intent(
+            me,
+            Intent::Move {
+                forward: 1.0,
+                right: 0.0,
+            },
+        );
         let o = h.move_order(me).unwrap();
-        assert!((o.velocity[0] - 5.0).abs() < 1e-4 && o.velocity[2].abs() < 1e-4, "{o:?}");
+        assert!(
+            (o.velocity[0] - run).abs() < 1e-3 && o.velocity[2].abs() < 1e-4,
+            "{o:?}"
+        );
         h.apply_intent(me, Intent::Walk(true));
         let o = h.move_order(me).unwrap();
-        assert!((o.velocity[0] - 2.0).abs() < 1e-4, "{o:?}");
+        assert!((o.velocity[0] - h.speeds().walk_mps).abs() < 1e-4, "{o:?}");
     }
 
     #[test]
@@ -386,9 +1305,22 @@ mod tests {
         h.apply_intent(me, Intent::Jump);
         assert!(h.move_order(me).unwrap().jump_mps.is_some());
         assert!(h.move_order(me).unwrap().jump_mps.is_none());
-        h.report_motion(me, Motion { feet: [0.0, 1.0, 0.0], grounded: false, velocity: [0.0; 3] });
+        h.report_motion(
+            me,
+            Motion {
+                feet: [0.0, 1.0, 0.0],
+                grounded: false,
+                velocity: [0.0; 3],
+            },
+        );
         h.apply_intent(me, Intent::Jump);
-        let refused = h.take_events().iter().any(|e| e.event == Event::Refused { who: me, why: Refused::InTheAir });
+        let refused = h.take_events().iter().any(|e| {
+            e.event
+                == Event::Refused {
+                    who: me,
+                    why: Refused::InTheAir,
+                }
+        });
         assert!(refused);
     }
 
@@ -397,11 +1329,31 @@ mod tests {
         let mut h = host();
         let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
         h.take_events();
-        h.report_motion(me, Motion { feet: [9.0, 0.0, 1.0], grounded: true, velocity: [0.0; 3] });
-        h.report_motion(me, Motion { feet: [30.0, 0.0, 1.0], grounded: true, velocity: [0.0; 3] });
+        h.report_motion(
+            me,
+            Motion {
+                feet: [9.0, 0.0, 1.0],
+                grounded: true,
+                velocity: [0.0; 3],
+            },
+        );
+        h.report_motion(
+            me,
+            Motion {
+                feet: [30.0, 0.0, 1.0],
+                grounded: true,
+                velocity: [0.0; 3],
+            },
+        );
         let ev: Vec<_> = h.take_events().into_iter().map(|e| e.event).collect();
-        assert!(matches!(&ev[0], Event::Arrived { site, .. } if site == "Barrow"), "{ev:?}");
-        assert!(matches!(&ev[1], Event::Left { site, .. } if site == "Barrow"), "{ev:?}");
+        assert!(
+            matches!(&ev[0], Event::Arrived { site, .. } if site == "Barrow"),
+            "{ev:?}"
+        );
+        assert!(
+            matches!(&ev[1], Event::Left { site, .. } if site == "Barrow"),
+            "{ev:?}"
+        );
     }
 
     #[test]
@@ -409,10 +1361,16 @@ mod tests {
         let mut a = host();
         let me = a.join("Ava", [0.0, 0.0, 0.0], 0.0);
         let intents = [
-            Intent::Move { forward: 1.0, right: 0.0 },
+            Intent::Move {
+                forward: 1.0,
+                right: 0.0,
+            },
             Intent::Face { yaw_deg: 45.0 },
             Intent::AutoRun(true),
-            Intent::Move { forward: 0.0, right: -1.0 },
+            Intent::Move {
+                forward: 0.0,
+                right: -1.0,
+            },
         ];
         let mut orders_a = vec![];
         for i in intents {
@@ -432,5 +1390,240 @@ mod tests {
             orders_b.push(b.move_order(me));
         }
         assert_eq!(orders_a, orders_b);
+    }
+
+    /// Engine stand-in: mobs go where their orders say.
+    fn carry_out(h: &mut Host, dt: f32) {
+        let units: Vec<UnitId> = h.mobs().map(|m| m.unit).collect();
+        for u in units {
+            if let Some(o) = h.mob_order(u, dt) {
+                let m = h.mob(u).unwrap();
+                let mut f = o.teleport.unwrap_or(m.feet);
+                f[0] += o.velocity[0] * dt;
+                f[2] += o.velocity[2] * dt;
+                h.report_mob(u, f);
+            }
+        }
+    }
+
+    #[test]
+    fn a_gnoll_notices_the_player_chases_and_dies_to_auto_attack() {
+        let mut h = host();
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        let far = h
+            .spawn_mob("redjaw_scout", 9, [60.0, 0.0, 60.0], 0.0, 1, 0)
+            .unwrap();
+        let gnoll = h
+            .spawn_mob("redjaw_scout", 9, [0.0, 0.0, 30.0], 180.0, 0, 0)
+            .unwrap();
+        let dt = 1.0 / TICK_HZ;
+        for _ in 0..40 {
+            h.tick();
+            carry_out(&mut h, dt);
+        }
+        assert!(
+            !h.fight().unit(gnoll).engaged(),
+            "30 m is outside a Standard's aggro radius"
+        );
+        // Walk up to it: noticed at about 12 m (Lv 9 vs Lv 10).
+        h.report_motion(
+            me,
+            Motion {
+                feet: [0.0, 0.0, 19.0],
+                grounded: true,
+                velocity: [0.0; 3],
+            },
+        );
+        h.tick();
+        assert!(h.fight().unit(gnoll).engaged(), "noticed at 11 m");
+        assert!(
+            !h.fight().unit(far).engaged(),
+            "a mob of another camp far away stays"
+        );
+        for _ in 0..60 {
+            h.tick();
+            carry_out(&mut h, dt);
+        }
+        let d = h.fight().distance(h.player(me).unwrap().unit, gnoll);
+        assert!(
+            d < 3.5,
+            "it came to fight: {d} m, mob {:?} feet {:?} engaged {}",
+            h.fight().unit(gnoll).pos(),
+            h.mob(gnoll).unwrap().feet,
+            h.fight().unit(gnoll).engaged()
+        );
+        h.apply_intent(me, Intent::TabTarget);
+        assert_eq!(
+            h.fight().unit(h.player(me).unwrap().unit).target(),
+            Some(gnoll),
+            "tab picks the nearest foe"
+        );
+        // Step in to the player's own reach.
+        let at = h.mob(gnoll).unwrap().feet;
+        h.report_motion(
+            me,
+            Motion {
+                feet: [at[0], 0.0, at[2] - 1.6],
+                grounded: true,
+                velocity: [0.0; 3],
+            },
+        );
+        h.apply_intent(me, Intent::AutoAttack(true));
+        let mut t = 0;
+        while h.fight().unit(gnoll).alive() && t < 3000 {
+            h.tick();
+            carry_out(&mut h, dt);
+            t += 1;
+        }
+        assert!(
+            !h.fight().unit(gnoll).alive(),
+            "a Lv 10 paladin beats a Lv 9 scout"
+        );
+        h.tick();
+        assert!(
+            !h.fight().unit(h.player(me).unwrap().unit).engaged(),
+            "the fight is over"
+        );
+        let ev: Vec<_> = h.take_events().into_iter().map(|e| e.event).collect();
+        assert!(ev
+            .iter()
+            .any(|e| matches!(e, Event::Fight(FightEvent::Died { unit, .. }) if *unit == gnoll)));
+    }
+
+    #[test]
+    fn abilities_go_through_intents_and_refusals_say_why() {
+        let mut h = host();
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        let gnoll = h
+            .spawn_mob("redjaw_scout", 9, [0.0, 0.0, 40.0], 180.0, 0, 0)
+            .unwrap();
+        let unit = h.player(me).unwrap().unit;
+        let melee = h
+            .fight()
+            .unit(unit)
+            .sheet()
+            .abilities
+            .iter()
+            .find(|a| a.target == TargetKind::Enemy && a.range == 0.0 && a.effects.damage.is_some())
+            .map(|a| a.id.clone())
+            .expect("a melee ability");
+        h.apply_intent(me, Intent::UseAbility(melee.clone()));
+        h.apply_intent(me, Intent::Target(Some(gnoll as u32)));
+        h.apply_intent(me, Intent::UseAbility(melee.clone()));
+        let why: Vec<_> = h
+            .take_events()
+            .into_iter()
+            .filter_map(|e| match e.event {
+                Event::Refused { why, .. } => Some(why),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(why, vec![Refused::NoTarget, Refused::OutOfRange]);
+        // In reach: it lands and the gnoll fights back.
+        h.report_motion(
+            me,
+            Motion {
+                feet: [0.0, 0.0, 38.5],
+                grounded: true,
+                velocity: [0.0; 3],
+            },
+        );
+        h.apply_intent(me, Intent::UseAbility(melee.clone()));
+        assert!(h.fight().unit(gnoll).engaged());
+        let ev: Vec<_> = h.take_events().into_iter().map(|e| e.event).collect();
+        assert!(
+            ev.iter().any(
+                |e| matches!(e, Event::Fight(FightEvent::Used { ability, .. }) if *ability == melee)
+            ),
+            "{ev:?}"
+        );
+    }
+
+    #[test]
+    fn the_fight_bot_pulls_and_kills_a_scout_through_intents() {
+        let mut h = host();
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        let gnoll = h
+            .spawn_mob("redjaw_scout", 9, [0.0, 0.0, 50.0], 180.0, 0, 0)
+            .unwrap();
+        let mut bot = crate::bot::FightBot::new(vec![[0.0, 30.0]], [0.0, 50.0]);
+        bot.opener = Some("flash_of_dawn".into());
+        bot.strike = Some("sun_lance_smite".into());
+        bot.heals = vec!["hearth_light_mend_zeal".into(), "hearth_light_mend".into()];
+        let dt = 1.0 / TICK_HZ;
+        let mut ticks = 0;
+        while bot.phase() != crate::bot::FightPhase::Done && ticks < 2400 {
+            h.tick();
+            let p = h.player(me).unwrap().clone();
+            let v = crate::view::combat(&h, me).unwrap();
+            let at = v
+                .target
+                .as_ref()
+                .and_then(|t| h.mob(t.unit))
+                .map(|m| m.feet);
+            for i in bot.step(h.time_s(), dt, &p, &v, at) {
+                h.apply_intent(me, i);
+            }
+            // Engine stand-in for the player: go where the order says.
+            let o = h.move_order(me).unwrap();
+            let mut f = o.teleport.unwrap_or(p.feet);
+            f[0] += o.velocity[0] * dt;
+            f[2] += o.velocity[2] * dt;
+            h.report_motion(
+                me,
+                Motion {
+                    feet: f,
+                    grounded: true,
+                    velocity: o.velocity,
+                },
+            );
+            carry_out(&mut h, dt);
+            ticks += 1;
+        }
+        eprintln!(
+            "bot: {} s, used {:?}, hp {:.2}",
+            ticks as f32 * dt,
+            bot.used,
+            crate::view::combat(&h, me).unwrap().health
+        );
+        assert!(
+            !h.fight().unit(gnoll).alive(),
+            "the bot killed it in {} s; used {:?}",
+            ticks as f32 * dt,
+            bot.used
+        );
+        assert!(
+            bot.used.iter().any(|u| u == "flash_of_dawn"),
+            "pulled with the opener: {:?}",
+            bot.used
+        );
+        assert!(
+            bot.used.iter().any(|u| u == "sun_lance_smite"),
+            "struck: {:?}",
+            bot.used
+        );
+        assert!(h.fight().unit(h.player(me).unwrap().unit).alive());
+    }
+
+    #[test]
+    fn a_chasing_gnoll_goes_around_a_wall() {
+        let mut h = host();
+        let mut map = crate::nav::WalkMap::open([-40.0, -40.0, 40.0, 40.0]);
+        map.block_box([0.0, 6.0], [8.0, 0.4], 0.0);
+        let map = std::sync::Arc::new(map);
+        h.set_walk_map(map.clone());
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        let gnoll = h.spawn_mob("redjaw_scout", 9, [0.0, 0.0, 12.0], 180.0, 0, 0).unwrap();
+        h.apply_intent(me, Intent::Target(Some(gnoll as u32)));
+        h.fight.aggro(gnoll, h.player(me).unwrap().unit);
+        let dt = 1.0 / TICK_HZ;
+        for _ in 0..200 {
+            h.tick();
+            carry_out(&mut h, dt);
+            let f = h.mob(gnoll).unwrap().feet;
+            assert!(!map.blocked(f[0], f[2]), "never inside the wall: {f:?}");
+        }
+        let d = h.fight().distance(h.player(me).unwrap().unit, gnoll);
+        assert!(d < 3.5, "it got round to the player: {d} m");
     }
 }

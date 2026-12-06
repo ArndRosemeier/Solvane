@@ -157,7 +157,7 @@ pub fn duel(rules: &Rules, spec: &DuelSpec) -> Result<DuelResult, LoadError> {
     while f.unit(p).alive() && f.time() - start < max {
         if let (None, Some(t), Some(sheet)) = (add, spec.add_after, &add_sheet) {
             if f.time() - start >= t {
-                let at = f.unit(p).pos() + spec.distance;
+                let at = f.unit(p).pos()[0] + spec.distance;
                 add = Some(f.add_unit(sheet.clone(), Side::Mobs, at));
             }
         }

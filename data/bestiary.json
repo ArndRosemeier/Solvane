@@ -695,7 +695,8 @@
       ],
       "rank": "minion",
       "where": [
-        "gnollcrag_warrens"
+        "gnollcrag_warrens",
+        "suncoast_downs"
       ],
       "faction": "redjaw_gnolls"
     },
@@ -710,7 +711,8 @@
       "rank": "standard",
       "where": [
         "gnollcrag_warrens",
-        "oakhaven_the_pineward_march"
+        "oakhaven_the_pineward_march",
+        "suncoast_downs"
       ],
       "faction": "redjaw_gnolls",
       "note": "Tagged runner (ai.json flee): fetches 4–6 allies at 20% health."
@@ -739,7 +741,8 @@
       ],
       "rank": "standard",
       "where": [
-        "gnollcrag_warrens"
+        "gnollcrag_warrens",
+        "suncoast_downs"
       ],
       "faction": "redjaw_gnolls"
     },
