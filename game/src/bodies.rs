@@ -1,0 +1,549 @@
+//! The bodies the fight is drawn with: the player's MetaHuman with combat
+//! clips baked from the private Mixamo library, and the creatures'
+//! AssetGenerator models. Each body gets an Engine animation graph; the
+//! game drives it with a few values (speed, backwards), flags (in combat,
+//! dead) and triggers (one per swing, ability and flinch clip).
+//!
+//! Which clip plays for what comes from `data/looks/clips.json` (the
+//! [`ClipBook`]) for players and `data/looks/creatures.json` for creatures.
+
+use crate::clipbake;
+use crate::clips::ClipBook;
+use crate::encounters::CreatureLooks;
+use actors_core::{ClipLibraryClips, DirSource};
+use engine::prelude::*;
+use solvane_rules::data::{Ability, WeaponStyle};
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+fn bad(e: impl std::fmt::Display) -> EngineError {
+    EngineError::InvalidValue(e.to_string())
+}
+
+/// Below this ground speed (m/s) a body counts as standing.
+const STAND_MPS: f32 = 0.2;
+/// Above this a one-shot (a swing, a cast) gives way to walking.
+const CANCEL_MPS: f32 = 0.9;
+/// Walking turns into running above this.
+const RUN_MPS: f32 = 2.6;
+
+/// A locomotion state: which clip, how fast it moves as recorded, and when
+/// it plays (in combat or not, backwards or not, walking or running).
+struct Loco {
+    state: &'static str,
+    clip: String,
+    mps: f32,
+    fight: Option<bool>,
+    back: bool,
+    run: bool,
+}
+
+/// How a player body animates: the graph, and which triggers exist.
+pub struct PlayerRig {
+    pub model: Arc<AnimatedModel>,
+    /// "metahuman" or "stand-in", for reports.
+    pub kind: &'static str,
+    graph: AnimGraph,
+    /// Trigger names of the swing variants, in order.
+    pub swings: Vec<String>,
+    /// Ability id -> its trigger.
+    pub abilities: BTreeMap<String, String>,
+    /// Flinch triggers.
+    pub flinches: Vec<String>,
+    pub has_death: bool,
+    /// Seconds from the start of a swing clip to the blow.
+    pub swing_hit_s: f32,
+    /// How many clips were baked from the library, and how long it took.
+    pub baked: usize,
+    pub bake_s: f32,
+}
+
+/// Where the private assets are: `PRIVATE_ASSETS`, else next to the repo.
+pub fn private_assets(root: &Path) -> PathBuf {
+    std::env::var("PRIVATE_ASSETS")
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| root.join("../../PrivateAssets"))
+}
+
+/// Loads the player's model (the MetaHuman, else the Actors stand-in) and
+/// bakes the combat clips of `style` and `abilities` onto it.
+pub fn player_rig(
+    root: &Path,
+    book: &ClipBook,
+    style: WeaponStyle,
+    abilities: &[Ability],
+) -> EngineResult<PlayerRig> {
+    let private = private_assets(root);
+    let mh = private.join("metahuman/solvane");
+    let file = std::env::var("SOLVANE_CHARACTER")
+        .ok()
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| "lorenzo.glb".into());
+    let (dir, file, kind) = if mh.join(&file).exists() {
+        (mh, file, "metahuman")
+    } else {
+        eprintln!(
+            "solvane: no {} in {}; using the stand-in character",
+            file,
+            mh.display()
+        );
+        (
+            root.join("../calibration/assets"),
+            "character.glb".to_string(),
+            "stand-in",
+        )
+    };
+    let mut model = AnimatedModel::load_with(dir.join(&file), &dir, &EngineLimits::default())?;
+    if kind == "metahuman" {
+        // Engine's character looks: light through the skin, soft hair
+        // cards with strand highlights, a sheen on the cloth.
+        model.set_look("skin", SurfaceLook::skin());
+        for hair in ["hair", "eyelashes"] {
+            model.set_look(hair, SurfaceLook::hair());
+        }
+        for cloth in ["shirt", "shorts"] {
+            model.set_look(cloth, SurfaceLook::cloth([0.25, 0.25, 0.25]));
+        }
+    }
+
+    // The combat clips: only on the MetaHuman (the library is fitted to its
+    // skeleton), and only when the private library is there.
+    let index = private.join("mixamo/clips/index.json");
+    let mut speeds: BTreeMap<String, f32> = BTreeMap::new();
+    let mut wanted: Vec<String> = vec![];
+    let mut slot = |name: &str, n: usize| -> Vec<String> {
+        let v: Vec<String> = book
+            .slot(style, name)
+            .map(|c| {
+                c.all()
+                    .iter()
+                    .filter(|c| !c.starts_with("pack:"))
+                    .take(n)
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default();
+        wanted.extend(v.iter().cloned());
+        v
+    };
+    let ready = slot("combat.idle", 1);
+    let fwalk = slot("walk.forward", 1);
+    let frun = slot("run.forward", 1);
+    let walk_back = slot("walk.back", 1);
+    let run_back = slot("run.back", 1);
+    let attacks = slot("attack", 5);
+    let flinch = slot("hit.light", 2);
+    let death = slot("death", 1);
+    let get_up = slot("react.get_up", 1);
+    let mut ability_clips: BTreeMap<String, String> = BTreeMap::new();
+    for a in abilities {
+        if let Some(c) = book
+            .ability(style, a)
+            .map(|c| c.pick(0).to_string())
+            .filter(|c| !c.starts_with("pack:"))
+        {
+            wanted.push(c.clone());
+            ability_clips.insert(a.id.clone(), c);
+        }
+    }
+    let started = std::time::Instant::now();
+    let mut baked = 0;
+    let library = kind == "metahuman"
+        && index.exists()
+        && std::env::var("SOLVANE_CLIPS").map_or(true, |v| v != "off");
+    if library {
+        let mut lib = ClipLibraryClips::load(DirSource::new(index.parent().unwrap()), "index.json")
+            .map_err(bad)?;
+        wanted.sort();
+        wanted.dedup();
+        let names: Vec<&str> = wanted.iter().map(String::as_str).collect();
+        for (name, mps) in
+            clipbake::add_library_clips(&mut model, &mut lib, &names, 30.0).map_err(bad)?
+        {
+            speeds.insert(name, mps);
+            baked += 1;
+        }
+    } else if kind == "metahuman" {
+        eprintln!(
+            "solvane: no clip library at {}; the player fights without combat clips",
+            index.display()
+        );
+    }
+    let has = |c: &str| model.find_clip(c).is_some();
+    let first = |v: &[String]| v.first().filter(|c| has(c)).cloned();
+    let mps = |c: &str, fallback: f32| {
+        speeds
+            .get(c)
+            .copied()
+            .filter(|s| *s > 0.3)
+            .unwrap_or(fallback)
+    };
+
+    // Out of combat: the model's own relaxed clips; in combat, the style's.
+    let mut locos = vec![];
+    let mut add = |state: &'static str,
+                   clip: Option<String>,
+                   fallback_mps: f32,
+                   fight: Option<bool>,
+                   back: bool,
+                   run: bool| {
+        if let Some(clip) = clip {
+            let m = mps(&clip, fallback_mps);
+            locos.push(Loco {
+                state,
+                clip,
+                mps: m,
+                fight,
+                back,
+                run,
+            });
+        }
+    };
+    let calm = if first(&ready).is_some() {
+        Some(false)
+    } else {
+        None
+    };
+    add(
+        "walk",
+        has("walk").then(|| "walk".to_string()),
+        1.4,
+        calm,
+        false,
+        false,
+    );
+    add(
+        "run",
+        has("jog").then(|| "jog".to_string()),
+        3.2,
+        calm,
+        false,
+        true,
+    );
+    if calm.is_some() {
+        add("fwalk", first(&fwalk), 1.4, Some(true), false, false);
+        add("frun", first(&frun), 3.6, Some(true), false, true);
+    }
+    add("walk_back", first(&walk_back), 1.3, None, true, false);
+    add("run_back", first(&run_back), 3.0, None, true, true);
+
+    let mut g = AnimGraph::new("idle").state(AnimState::looped("idle", "idle"));
+    let stand_fight = first(&ready);
+    if let Some(c) = &stand_fight {
+        g = g.state(AnimState::looped("ready", c.clone()));
+    }
+    let stand_after = if stand_fight.is_some() {
+        "ready"
+    } else {
+        "idle"
+    };
+    for l in &locos {
+        g = g.state(AnimState::looped(l.state, l.clip.clone()).match_speed("speed", l.mps));
+    }
+    // One-shots: swings, abilities, flinches.
+    let mut once: Vec<String> = vec![];
+    let mut swings = vec![];
+    for (i, c) in attacks.iter().filter(|c| has(c)).enumerate() {
+        let s = format!("swing_{i}");
+        g = g.state(AnimState::once(s.clone(), c.clone()).then(stand_after));
+        swings.push(s.clone());
+        once.push(s);
+    }
+    if swings.is_empty() && has("sword attack") {
+        g = g.state(AnimState::once("swing_0", "sword attack").then(stand_after));
+        swings.push("swing_0".into());
+        once.push("swing_0".into());
+    }
+    let swing_hit_s = swings.first().and_then(|s| {
+        let clip = if s == "swing_0" && attacks.is_empty() {
+            "sword attack".to_string()
+        } else {
+            attacks[0].clone()
+        };
+        model
+            .find_clip(&clip)
+            .map(|c| (c.duration * 0.42).clamp(0.15, 0.6))
+    });
+    let mut abilities_t = BTreeMap::new();
+    for (id, c) in &ability_clips {
+        if has(c) {
+            let s = format!("ab_{id}");
+            g = g.state(AnimState::once(s.clone(), c.clone()).then(stand_after));
+            abilities_t.insert(id.clone(), s.clone());
+            once.push(s);
+        }
+    }
+    let mut flinches = vec![];
+    for (i, c) in flinch.iter().filter(|c| has(c)).enumerate() {
+        let s = format!("flinch_{i}");
+        g = g.state(AnimState::once(s.clone(), c.clone()).then(stand_after));
+        flinches.push(s.clone());
+        once.push(s);
+    }
+    let death_clip = first(&death);
+    let has_death = death_clip.is_some();
+    if let Some(c) = death_clip {
+        g = g.state(AnimState::once("death", c));
+        let up = first(&get_up);
+        if let Some(u) = &up {
+            g = g.state(AnimState::once("get_up", u.clone()).then("idle"));
+        }
+        g = g
+            .transition_any("death", When::flag("dead", true))
+            .blend(0.25);
+        g = g
+            .transition(
+                "death",
+                if up.is_some() { "get_up" } else { "idle" },
+                When::flag("dead", false),
+            )
+            .blend(0.3);
+    }
+    for t in &once {
+        g = g
+            .transition_any(t.clone(), When::trigger(t.clone()))
+            .blend(0.12);
+    }
+    // Locomotion from every state but death: standing, then the moving ones.
+    let mut from: Vec<String> = vec!["idle".into()];
+    if stand_fight.is_some() {
+        from.push("ready".into());
+    }
+    from.extend(locos.iter().map(|l| l.state.to_string()));
+    from.extend(once.iter().cloned());
+    if has_death && first(&get_up).is_some() {
+        from.push("get_up".into());
+    }
+    for f in &from {
+        let is_once = once.contains(f) || f == "get_up";
+        for l in &locos {
+            if l.state == f.as_str() {
+                continue;
+            }
+            let mut when = vec![When::flag("back", l.back)];
+            if let Some(fight) = l.fight {
+                when.push(When::flag("fight", fight));
+            }
+            if l.run {
+                when.push(When::above("speed", RUN_MPS));
+            } else {
+                when.push(When::above(
+                    "speed",
+                    if is_once { CANCEL_MPS } else { STAND_MPS + 0.1 },
+                ));
+                when.push(When::below("speed", RUN_MPS));
+            }
+            g = g.transition(f.clone(), l.state, When::all(when)).blend(0.2);
+        }
+        if !is_once {
+            // Standing.
+            if stand_fight.is_some() {
+                if f != "ready" {
+                    g = g
+                        .transition(
+                            f.clone(),
+                            "ready",
+                            When::all([When::below("speed", STAND_MPS), When::flag("fight", true)]),
+                        )
+                        .blend(0.3);
+                }
+                if f != "idle" {
+                    g = g
+                        .transition(
+                            f.clone(),
+                            "idle",
+                            When::all([
+                                When::below("speed", STAND_MPS),
+                                When::flag("fight", false),
+                            ]),
+                        )
+                        .blend(0.4);
+                }
+            } else if f != "idle" {
+                g = g
+                    .transition(f.clone(), "idle", When::below("speed", STAND_MPS))
+                    .blend(0.25);
+            }
+        }
+    }
+    // Footsteps: twice per loop of every locomotion clip.
+    for l in &locos {
+        let half = model.find_clip(&l.clip).map_or(0.5, |c| c.duration * 0.5);
+        g = g
+            .event(l.clip.clone(), 0.0, "footstep")
+            .event(l.clip.clone(), half, "footstep");
+    }
+    g.validate(&model)?;
+    Ok(PlayerRig {
+        model: Arc::new(model),
+        kind,
+        graph: g,
+        swings,
+        abilities: abilities_t,
+        flinches,
+        has_death,
+        swing_hit_s: swing_hit_s.unwrap_or(0.35),
+        baked,
+        bake_s: started.elapsed().as_secs_f32(),
+    })
+}
+
+impl PlayerRig {
+    pub fn graph(&self) -> AnimGraph {
+        self.graph.clone()
+    }
+
+    /// Sets the graph's inputs for this frame.
+    pub fn drive(
+        &self,
+        world: &mut World,
+        body: EntityId,
+        speed: f32,
+        back: bool,
+        fight: bool,
+        dead: bool,
+    ) -> EngineResult<()> {
+        world.set_anim_value(body, "speed", speed)?;
+        world.set_anim_flag(body, "back", back)?;
+        // The flags exist only when their states do.
+        let _ = world.set_anim_flag(body, "fight", fight);
+        if self.has_death {
+            world.set_anim_flag(body, "dead", dead)?;
+        }
+        Ok(())
+    }
+}
+
+/// One creature model, loaded once and shared by every mob that wears it.
+pub struct CreatureModel {
+    pub model: Arc<AnimatedModel>,
+    pub walk_mps: f32,
+    pub run_mps: f32,
+    pub scale: f32,
+    /// Seconds from the start of the attack clip to the blow.
+    pub hit_s: f32,
+    /// Head height (for labels and effects), metres.
+    pub height_m: f32,
+}
+
+/// Every creature model the camps need, by model id.
+pub struct CreatureModels {
+    pub models: BTreeMap<String, CreatureModel>,
+    pub looks: CreatureLooks,
+}
+
+impl CreatureModels {
+    /// Loads the models `looks` names for `creatures` from `dir`
+    /// (game/assets/creatures).
+    pub fn load(dir: &Path, looks: CreatureLooks, creatures: &[String]) -> EngineResult<Self> {
+        let mut models = BTreeMap::new();
+        for c in creatures {
+            for id in looks.models_of(c).map_err(bad)? {
+                if models.contains_key(id) {
+                    continue;
+                }
+                let ml = &looks.models[id];
+                let model = AnimatedModel::load_with(
+                    dir.join(format!("{id}.glb")),
+                    dir,
+                    &EngineLimits::default(),
+                )?;
+                let hit_s = model
+                    .find_clip(&looks.clips.attack)
+                    .map_or(0.4, |c| c.duration * looks.hit_at);
+                let height_m = model_height(&model) * ml.scale;
+                models.insert(
+                    id.clone(),
+                    CreatureModel {
+                        model: Arc::new(model),
+                        walk_mps: ml.walk_mps,
+                        run_mps: ml.run_mps,
+                        scale: ml.scale,
+                        hit_s,
+                        height_m,
+                    },
+                );
+            }
+        }
+        Ok(CreatureModels { models, looks })
+    }
+
+    /// The graph for a creature: idle, walk, run, attack (trigger), death (flag).
+    pub fn graph(&self, model: &str) -> AnimGraph {
+        let c = &self.looks.clips;
+        let m = &self.models[model];
+        let mut g = AnimGraph::new("idle")
+            .state(AnimState::looped("idle", c.idle.clone()))
+            .state(AnimState::looped("walk", c.walk.clone()).match_speed("speed", m.walk_mps))
+            .state(AnimState::looped("run", c.run.clone()).match_speed("speed", m.run_mps))
+            .state(AnimState::once("attack", c.attack.clone()).then("idle"))
+            .state(AnimState::once("death", c.death.clone()))
+            .transition_any("death", When::flag("dead", true))
+            .blend(0.2)
+            .transition("death", "idle", When::flag("dead", false))
+            .blend(0.1)
+            .transition_any("attack", When::trigger("attack"))
+            .blend(0.1);
+        let run_at = (m.walk_mps + m.run_mps) * 0.5;
+        for from in ["idle", "walk", "run", "attack"] {
+            let moving = if from == "attack" {
+                CANCEL_MPS * 1.5
+            } else {
+                STAND_MPS + 0.1
+            };
+            if from != "walk" {
+                g = g
+                    .transition(
+                        from,
+                        "walk",
+                        When::all([When::above("speed", moving), When::below("speed", run_at)]),
+                    )
+                    .blend(0.2);
+            }
+            if from != "run" {
+                g = g
+                    .transition(from, "run", When::above("speed", run_at.max(moving)))
+                    .blend(0.2);
+            }
+            if from != "idle" && from != "attack" {
+                g = g
+                    .transition(from, "idle", When::below("speed", STAND_MPS))
+                    .blend(0.25);
+            }
+        }
+        g
+    }
+}
+
+/// How tall a model stands in its bind pose, from its bounds (metres).
+fn model_height(model: &AnimatedModel) -> f32 {
+    let (lo, hi) = model
+        .meshes
+        .iter()
+        .flat_map(|m| m.positions.iter())
+        .fold((f32::MAX, f32::MIN), |(lo, hi), p| {
+            (lo.min(p.y), hi.max(p.y))
+        });
+    (hi - lo).max(0.5)
+}
+
+/// The sRGB colour for a con name (`combat.json` level_delta).
+pub fn con_rgb(con: &str) -> [u8; 3] {
+    match con {
+        "grey" => [150, 150, 150],
+        "green" => [110, 205, 105],
+        "light_blue" => [120, 200, 245],
+        "dark_blue" | "blue" => [90, 140, 255],
+        "white" => [242, 242, 242],
+        "yellow" => [240, 210, 90],
+        _ => [228, 72, 62],
+    }
+}
+
+pub fn con_color(con: &str) -> Color {
+    let [r, g, b] = con_rgb(con);
+    rgb(r, g, b)
+}

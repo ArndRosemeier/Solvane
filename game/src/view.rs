@@ -114,11 +114,21 @@ pub fn hud(host: &Host, who: PlayerId) -> Option<HudView> {
             break;
         }
         match &e.event {
-            Event::Arrived { who: w, site, kind } if *w == who && banner.is_none() && *kind != SiteKind::Poi => {
-                banner = Some(Banner { title: site.clone(), subtitle: Some(host.region().to_string()), age_s: a });
+            Event::Arrived { who: w, site, kind }
+                if *w == who && banner.is_none() && *kind != SiteKind::Poi =>
+            {
+                banner = Some(Banner {
+                    title: site.clone(),
+                    subtitle: Some(host.region().to_string()),
+                    age_s: a,
+                });
             }
             Event::EnteredRegion { who: w, region } if *w == who && banner.is_none() => {
-                banner = Some(Banner { title: region.clone(), subtitle: host.continent().map(str::to_string), age_s: a });
+                banner = Some(Banner {
+                    title: region.clone(),
+                    subtitle: host.continent().map(str::to_string),
+                    age_s: a,
+                });
             }
             Event::Refused { who: w, why } if *w == who && refusal.is_none() && a < 2.0 => {
                 refusal = Some((why.message(), a));
@@ -136,4 +146,403 @@ pub fn hud(host: &Host, who: PlayerId) -> Option<HudView> {
         banner,
         refusal,
     })
+}
+
+// ---------------------------------------------------------------------------
+// Combat (M1): the player's frame, the target, the ability arc, the log
+// ---------------------------------------------------------------------------
+
+use solvane_rules::data::{Resource, TargetKind};
+use solvane_rules::fight::{Cause, FightEvent, MissKind};
+use solvane_rules::UnitId;
+
+/// What the combat HUD shows.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CombatView {
+    pub name: String,
+    pub class: String,
+    pub level: u32,
+    /// 0..1.
+    pub health: f32,
+    pub hp: (f32, f32),
+    /// The main pool (mana, endurance) 0..1, if the class has one.
+    pub power: Option<f32>,
+    /// Zeal and other small counted pools: (lit, of).
+    pub pips: Option<(usize, usize)>,
+    pub in_combat: bool,
+    pub auto_attack: bool,
+    pub dead: bool,
+    /// The player's own cast: ability name and 0..1.
+    pub cast: Option<(String, f32)>,
+    /// Global cooldown left, 0..1.
+    pub gcd: f32,
+    pub slots: Vec<SlotView>,
+    pub buffs: Vec<BuffView>,
+    pub target: Option<TargetView>,
+    /// Foes with the player as their target.
+    pub threatened: bool,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct SlotView {
+    pub ability: String,
+    pub name: String,
+    pub cooldown_left: f32,
+    pub cooldown_total: f32,
+    pub cast_s: f32,
+    pub range_m: f32,
+    pub usable: bool,
+    pub note: String,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct BuffView {
+    pub status: String,
+    /// The ability that puts it on (for its icon), if one of the player's.
+    pub ability: Option<String>,
+    pub left: Option<f32>,
+    pub total: f32,
+    pub good: bool,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct TargetView {
+    pub unit: UnitId,
+    pub name: String,
+    pub level: u32,
+    /// The con colour's name (combat.json level_delta: grey, green, light_blue, blue, white, yellow, red).
+    pub con: String,
+    /// Mob family ("gnoll") or class for players.
+    pub kind: String,
+    pub health: f32,
+    pub cast: Option<(String, f32)>,
+    pub target_of_target: Option<String>,
+    pub dead: bool,
+    pub distance_m: f32,
+    pub foe: bool,
+}
+
+/// The combat HUD for `who`.
+pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
+    let p = host.player(who)?;
+    let f = host.fight();
+    let me = f.unit(p.unit);
+    let now = f.time();
+    let sheet = me.sheet();
+    let max = f.max_hp(p.unit);
+    let main_pool = sheet
+        .pools
+        .iter()
+        .find(|x| matches!(x.resource, Resource::Mana | Resource::Endurance));
+    let power = main_pool.map(|x| {
+        me.pool(x.resource)
+            / sheet
+                .pool_max
+                .get(&x.resource)
+                .copied()
+                .unwrap_or(1.0)
+                .max(1.0)
+    });
+    let pips = sheet
+        .pools
+        .iter()
+        .find(|x| {
+            !matches!(
+                x.resource,
+                Resource::Mana | Resource::Endurance | Resource::Hp
+            )
+        })
+        .map(|x| {
+            let m = sheet.pool_max.get(&x.resource).copied().unwrap_or(0.0);
+            (me.pool(x.resource).floor() as usize, m.round() as usize)
+        });
+    let gcd_total = host.rules().combat.gcd.max(0.1);
+    let target_unit = me.target();
+    let slots = sheet
+        .abilities
+        .iter()
+        .map(|a| {
+            let costs_ok = a
+                .costs
+                .iter()
+                .all(|c| c.resource == Resource::Hp || me.pool(c.resource) + 1e-3 >= c.amount);
+            let in_reach = match (a.target, target_unit) {
+                (TargetKind::Enemy, Some(t)) => {
+                    let range = if a.range > 0.0 { a.range } else { sheet.reach };
+                    f.unit(t).alive() && f.distance(p.unit, t) <= range + 0.05
+                }
+                (TargetKind::Enemy, None) => false,
+                _ => true,
+            };
+            SlotView {
+                ability: a.id.clone(),
+                name: a.name.clone(),
+                cooldown_left: me.cooldown_left(&a.id, now),
+                cooldown_total: a.cooldown,
+                cast_s: a.cast,
+                range_m: if a.range > 0.0 { a.range } else { sheet.reach },
+                usable: costs_ok && in_reach && me.alive(),
+                note: a.note.clone(),
+            }
+        })
+        .collect();
+    let buffs = me
+        .statuses(now)
+        .filter(|(def, ..)| !def.tags.iter().any(|t| t == "hidden"))
+        .map(|(def, left, _, src)| {
+            let ability = sheet
+                .abilities
+                .iter()
+                .find(|a| a.effects.statuses.iter().any(|s| s.id == def.id))
+                .map(|a| a.id.clone());
+            BuffView {
+                status: def.id.clone(),
+                ability,
+                left: left.is_finite().then_some(left.max(0.0)),
+                total: def.duration,
+                good: f.unit(src).side() == me.side(),
+            }
+        })
+        .collect();
+    let target = target_unit.map(|t| {
+        let u = f.unit(t);
+        let delta = u.sheet().level as i32 - p.kit.level as i32;
+        let kind = host.mob(t).map_or_else(
+            || p.kit.class.clone(),
+            |m| {
+                host.rules()
+                    .creature(&m.creature)
+                    .map_or(String::new(), |c| c.family.clone())
+            },
+        );
+        TargetView {
+            unit: t,
+            name: u.sheet().name.clone(),
+            level: u.sheet().level,
+            con: host.rules().delta_row(delta).con.clone(),
+            kind,
+            health: (u.hp() / f.max_hp(t)).clamp(0.0, 1.0),
+            cast: u
+                .cast_bar(now)
+                .map(|(a, _, done, all)| (a.name.clone(), (done / all.max(1e-3)).clamp(0.0, 1.0))),
+            target_of_target: u
+                .target()
+                .filter(|_| u.alive() && u.engaged())
+                .map(|tt| f.unit(tt).sheet().name.clone()),
+            dead: !u.alive(),
+            distance_m: f.distance(p.unit, t),
+            foe: u.side() != me.side(),
+        }
+    });
+    let threatened = host.mobs().any(|m| {
+        let u = f.unit(m.unit);
+        u.alive() && u.engaged() && u.target() == Some(p.unit)
+    });
+    Some(CombatView {
+        name: p.name.clone(),
+        class: host
+            .rules()
+            .class(&p.kit.class)
+            .map_or(p.kit.class.clone(), |c| c.name.clone()),
+        level: p.kit.level,
+        health: (me.hp() / max).clamp(0.0, 1.0),
+        hp: (me.hp().max(0.0), max),
+        power,
+        pips,
+        in_combat: me.engaged(),
+        auto_attack: me.auto_attacking(),
+        dead: !me.alive(),
+        cast: me
+            .cast_bar(now)
+            .map(|(a, _, done, all)| (a.name.clone(), (done / all.max(1e-3)).clamp(0.0, 1.0))),
+        gcd: (me.gcd_left(now) / gcd_total).clamp(0.0, 1.0),
+        slots,
+        buffs,
+        target,
+        threatened,
+    })
+}
+
+/// How a log line reads: the skin's palette names.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tone {
+    /// The player hurts a foe.
+    Dealt,
+    /// The player is hurt.
+    Taken,
+    Heal,
+    Quiet,
+    Notice,
+}
+
+impl Tone {
+    pub fn style(self) -> &'static str {
+        match self {
+            Tone::Dealt => "text",
+            Tone::Taken => "bad",
+            Tone::Heal => "good",
+            Tone::Quiet => "text_quiet",
+            Tone::Notice => "gold",
+        }
+    }
+}
+
+/// One line of the combat log for an event, as `who` reads it (None: not
+/// worth a line).
+pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)> {
+    let me = host.player(who)?.unit;
+    let name = |u: UnitId| {
+        if u == me {
+            "You".to_string()
+        } else {
+            host.unit_name(u).to_string()
+        }
+    };
+    let what = |c: &Cause| match c {
+        Cause::Swing => None,
+        Cause::Ability(id) | Cause::Status(id) => Some(ability_or_status_name(host, id)),
+    };
+    let ev = match e {
+        Event::Fight(fe) => fe,
+        Event::MobLeashed { unit } => {
+            return Some((
+                format!("{} gives up the chase", host.unit_name(*unit)),
+                Tone::Quiet,
+            ))
+        }
+        _ => return None,
+    };
+    let involves = |a: UnitId, b: UnitId| a == me || b == me;
+    match ev {
+        FightEvent::Hit {
+            user,
+            target,
+            amount,
+            crit,
+            cause,
+            ..
+        } if involves(*user, *target) => {
+            let amount = amount.round() as i64;
+            let crit = if *crit { " (critical)" } else { "" };
+            let line = match what(cause) {
+                Some(w) if *user == me => {
+                    format!("Your {w} hits {} for {amount}{crit}", name(*target))
+                }
+                Some(w) => format!(
+                    "{}'s {w} hits {} for {amount}{crit}",
+                    name(*user),
+                    name(*target).to_lowercase()
+                ),
+                None if *user == me => format!("You hit {} for {amount}{crit}", name(*target)),
+                None => format!("{} hits you for {amount}{crit}", name(*user)),
+            };
+            Some((
+                line,
+                if *user == me {
+                    Tone::Dealt
+                } else {
+                    Tone::Taken
+                },
+            ))
+        }
+        FightEvent::Missed {
+            user, target, kind, ..
+        } if involves(*user, *target) => {
+            let how = match kind {
+                MissKind::Miss => "misses",
+                MissKind::Dodge => "is dodged by",
+                MissKind::Parry => "is parried by",
+                MissKind::Resist => "is resisted by",
+                MissKind::Immune => "does nothing to",
+                MissKind::PassesThrough => "passes through",
+            };
+            let line = if *user == me {
+                format!("Your attack {how} {}", name(*target))
+            } else {
+                format!("{}'s attack {how} you", name(*user))
+            };
+            Some((line, Tone::Quiet))
+        }
+        FightEvent::Healed {
+            user,
+            target,
+            amount,
+            crit,
+            cause,
+        } if involves(*user, *target) && *amount >= 1.0 => {
+            let w = what(cause).unwrap_or_else(|| "healing".into());
+            let crit = if *crit { " (critical)" } else { "" };
+            Some((
+                format!(
+                    "{w} heals {} for {}{crit}",
+                    name(*target).to_lowercase(),
+                    amount.round() as i64
+                ),
+                Tone::Heal,
+            ))
+        }
+        FightEvent::CastStarted { unit, ability, .. }
+            if *unit != me && host.fight().unit(*unit).target() == Some(me) =>
+        {
+            Some((
+                format!(
+                    "{} begins to cast {}",
+                    name(*unit),
+                    ability_or_status_name(host, ability)
+                ),
+                Tone::Notice,
+            ))
+        }
+        FightEvent::Interrupted { unit, ability, .. }
+            if *unit == me || host.fight().unit(*unit).target() == Some(me) =>
+        {
+            Some((
+                format!(
+                    "{}'s {} is interrupted",
+                    name(*unit),
+                    ability_or_status_name(host, ability)
+                ),
+                Tone::Notice,
+            ))
+        }
+        FightEvent::Died { unit, killer } if *unit == me => Some((
+            format!("You have been slain by {}", name(*killer)),
+            Tone::Taken,
+        )),
+        FightEvent::Died { unit, killer } if *killer == me || host.mob(*unit).is_some() => Some((
+            format!("{} has been slain", host.unit_name(*unit)),
+            Tone::Notice,
+        )),
+        FightEvent::StatusOn { unit, status, from } if *unit == me && *from != me => Some((
+            format!(
+                "You are afflicted by {}",
+                ability_or_status_name(host, status)
+            ),
+            Tone::Taken,
+        )),
+        FightEvent::Revived { unit } if *unit == me => {
+            Some(("You rise again".into(), Tone::Notice))
+        }
+        _ => None,
+    }
+}
+
+/// A readable name for an ability or status id ("sun_lance_smite" ->
+/// "Sun-Lance Smite" from the class data, else the id in words).
+pub fn ability_or_status_name(host: &Host, id: &str) -> String {
+    for u in host.fight().units() {
+        if let Some(a) = u.sheet().abilities.iter().find(|a| a.id == id) {
+            return a.name.clone();
+        }
+    }
+    let words: Vec<String> = id
+        .split('_')
+        .map(|w| {
+            let mut c = w.chars();
+            c.next().map_or(String::new(), |f| {
+                f.to_uppercase().collect::<String>() + c.as_str()
+            })
+        })
+        .collect();
+    words.join(" ")
 }

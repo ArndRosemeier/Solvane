@@ -1,0 +1,35 @@
+{
+  "note": "Where mobs stand in an area, per map id: camps of creatures from bestiary.json. A camp is pulled together (ai.json social: link by camp); `at` is metres in the map's frame (x east, z north), each mob's `at` is relative to the camp, `yaw_deg` the way it faces at rest. Levels must lie in the creature's bestiary range. Respawn times come from ai.json respawn by rank. First camps (alpha M1): a Redjaw scouting party east of Valenport, north of the road and in sight of it, so a Lv 10 character can pull them one camp at a time.",
+  "maps": {
+    "suncoast_patch": {
+      "camps": [
+        {
+          "id": "redjaw_lookout",
+          "name": "Redjaw lookout",
+          "at": [-158.0, 6.0],
+          "mobs": [
+            { "creature": "redjaw_scout", "level": 9, "at": [0.0, 0.0], "yaw_deg": 200.0 }
+          ]
+        },
+        {
+          "id": "redjaw_cookfire",
+          "name": "Redjaw cookfire",
+          "at": [-120.0, 34.0],
+          "mobs": [
+            { "creature": "redjaw_scout", "level": 10, "at": [-1.5, 0.5], "yaw_deg": 150.0 },
+            { "creature": "redjaw_pup", "level": 8, "at": [1.8, -1.0], "yaw_deg": 230.0 }
+          ]
+        },
+        {
+          "id": "bone_cackler_stones",
+          "name": "Bone-cackler's stones",
+          "at": [-92.0, 62.0],
+          "mobs": [
+            { "creature": "redjaw_bone_cackler", "level": 9, "at": [0.0, 0.0], "yaw_deg": 190.0 },
+            { "creature": "redjaw_scout", "level": 9, "at": [2.5, -2.0], "yaw_deg": 170.0 }
+          ]
+        }
+      ]
+    }
+  }
+}

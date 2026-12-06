@@ -14,12 +14,19 @@
 //! shared with `calibration/patch`) and [`hud`] (the view drawn with egui);
 //! `main.rs` wires them into one per-frame closure.
 
+pub mod bodies;
 pub mod bot;
+pub mod clipbake;
 pub mod clips;
+pub mod combat_hud;
+pub mod encounters;
+pub mod fx;
 pub mod host;
 pub mod hud;
 pub mod intent;
 pub mod items_look;
 pub mod land;
 pub mod look;
+pub mod nav;
+pub mod space;
 pub mod view;

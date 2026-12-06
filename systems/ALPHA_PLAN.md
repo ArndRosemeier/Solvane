@@ -131,7 +131,7 @@ under `ui-theme/concepts/`; mock source under `ui-theme/mock/`.
 | | Lands on main | Needs from other repos |
 | --- | --- | --- |
 | M0 | Game skeleton: `game` crate, a walkable Suncoast patch, a baked MetaHuman, intents, demo bot under `verify.py` (done, 0.032) | - |
-| M1 | Combat in the world: `Space`, 3D `Fight`, 20 Hz tick, event stream, fx.json, plain HUD, log, spellbook | Engine weapon trails, animation layers; Actors combat clips |
+| M1 | Combat in the world: `Space`, 3D `Fight`, 20 Hz tick, event stream, fx.json, plain HUD, log, spellbook (first pass done, 0.042: Redjaw camps, the paladin's kit through intents, combat clips, blow timing, moon-glass combat HUD, walk map; still open: spellbook, `fx.json` and effects (spell-effects thread), weapons in hand (grips in Actors 0.48), click targeting, animation layers) | Engine weapon trails, animation layers; Actors combat clips |
 | M2 | Items: `Inventory`, sheet from real items, loot, weapons in hand, armour looks, icons | AssetGenerator weapons and icons; Actors armour looks; Engine character viewport |
 | M3 | The theme: `UiSkin` and the themed HUD and screens | Engine `UiSkin` |
 | M4 | The living world: mobs awake and asleep, death and gravestone, vendors, bank, quests, map, journal | Engine nav on streamed ground |
