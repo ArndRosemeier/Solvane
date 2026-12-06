@@ -21,7 +21,7 @@ checksum = "366ffbaa4442f4684d91e2cd7c5ea7c4ed8add41959a31447066e279e432b618"
 [[package]]
 name = "actors-core"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Actors?rev=8ba2fd945563defbf6c5fb34f1efb200ba54fe3a#8ba2fd945563defbf6c5fb34f1efb200ba54fe3a"
+source = "git+https://github.com/ArndRosemeier/Actors?rev=331b44aa9e489feebaf9e066e97cb198cdaa0bdf#331b44aa9e489feebaf9e066e97cb198cdaa0bdf"
 dependencies = [
  "indexmap",
  "regex",

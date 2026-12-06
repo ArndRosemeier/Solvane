@@ -62,10 +62,7 @@ impl CombatHud {
                 let base = ability.strip_suffix("_zeal").unwrap_or(ability);
                 made.and_then(|m| m.strip_prefix("ui/").map(str::to_string))
                     .into_iter()
-                    .chain([
-                        format!("img/ab_{ability}.webp"),
-                        format!("img/ab_{base}.webp"),
-                    ])
+                    .chain([format!("img/ab_{ability}.webp"), format!("img/ab_{base}.webp")])
                     .find(|p| dir.join(p).exists())
             })
             .clone()

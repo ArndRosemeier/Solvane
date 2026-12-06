@@ -34,7 +34,11 @@ use solvane_game::intent::Intent;
 use solvane_game::look::{LightFile, RegionLight};
 use solvane_game::nav::WalkMap;
 use solvane_game::space::LandSpace;
-use solvane_game::{hud, land, view};
+use solvane_game::clips::style_key;
+use solvane_game::held::Held;
+use solvane_game::inventory_ui::InventoryUi;
+use solvane_game::items_check::ItemsCheck;
+use solvane_game::{hud, item_view, land, view};
 use solvane_rules::fight::FightEvent;
 use solvane_rules::{Rules, UnitId};
 use std::collections::{BTreeMap, BTreeSet};
@@ -365,8 +369,14 @@ fn main() -> EngineResult<()> {
         rig.kind, rig.baked, rig.bake_s
     );
     let mut combat_hud = CombatHud::load(&root().join("ui"))?;
-    combat_hud.items =
+    let item_looks =
         solvane_game::items_look::ItemLooks::load(root().join("../data/looks/items.json")).ok();
+    combat_hud.items = item_looks.clone();
+    // Items (M2): weapons in hand from what is worn, the inventory screen and the loot window.
+    let mut in_hand = item_looks.clone().map(|l| Held::new(&root(), l));
+    let mut inv_ui = InventoryUi::new(&root().join("ui"), item_looks)?;
+    let style_holds = book.holds.get(style_key(style)).copied();
+    let mut items_check = ItemsCheck::default();
     if rig.kind == "metahuman" && root().join("ui/img/po_lorenzo.webp").exists() {
         combat_hud.portrait = "img/po_lorenzo.webp".into();
     }
@@ -387,9 +397,7 @@ fn main() -> EngineResult<()> {
     host.set_walk_map(walk.clone());
     // The bot keeps a wider berth than mobs (its turns are not exact).
     let berth = WalkMap::from_area(&area, [b[0], b[1], b[2], b[3]], 0.9);
-    let route = berth
-        .path(start.at, stop_at, 400_000)
-        .unwrap_or_else(|| vec![stop_at]);
+    let route = berth.path(start.at, stop_at, 400_000).unwrap_or_else(|| vec![stop_at]);
     let mut bot = FightBot::new(route, camp);
     let has = |id: &str| slot_ids.iter().any(|s| s == id);
     bot.opener = has("flash_of_dawn").then(|| "flash_of_dawn".to_string());
@@ -475,6 +483,9 @@ fn main() -> EngineResult<()> {
                     }
                 }
             }
+        }
+        if !demo {
+            inv_ui.keys(&frame.input);
         }
         let auto_attack = host.fight().unit(my_unit).auto_attacking();
         let mut held = vec![];
@@ -789,9 +800,16 @@ fn main() -> EngineResult<()> {
             }
         }
 
-        // 5. Camera and HUD.
+        // 5. Camera and HUD (the inventory screen turns the camera to face the player).
+        if let (Some(h), Some(inv)) = (in_hand.as_mut(), host.inventory(who)) {
+            h.sync(world, me, &rig.model, rules, inv, style_holds.as_ref())?;
+        }
         cam.follow(drawn_yaw, frame.dt, speed > 0.5);
-        cam.place(world, &area, me, feet);
+        if inv_ui.open {
+            items_check.doll_cam(world, &area, feet, drawn_yaw);
+        } else {
+            cam.place(world, &area, me, feet);
+        }
         if let Some(v) = view::hud(&host, who) {
             hud::draw(frame.ui.ctx(), &v, host.time_s());
         }
@@ -802,6 +820,19 @@ fn main() -> EngineResult<()> {
                 }
             }
         }
+
+        if let Some(v) = item_view::inventory(&host, who) {
+            for i in inv_ui.draw(frame, &v) {
+                host.apply_intent(who, i);
+            }
+        }
+        let bot_done = bot.phase() == solvane_game::bot::FightPhase::Done;
+        if demo {
+            for i in items_check.demo(&host, who, &mut inv_ui, bot_done, now) {
+                host.apply_intent(who, i);
+            }
+        }
+        items_check.check(world, &host, who, in_hand.as_ref().map_or(0, Held::count), demo && bot_done);
 
         // Self-checks for verify runs.
         let ground = area.height(feet.x, feet.z);
