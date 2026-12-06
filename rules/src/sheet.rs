@@ -235,7 +235,12 @@ impl Rules {
     /// The simulator's gear model as a [`GearSum`]: a full kit at one iLvl and rarity; the
     /// rarity's `attribute_share` of its budget becomes primary attributes split by the
     /// class's gear weights; armour and weapon follow the class's armour weight and style.
-    pub fn model_gear(&self, class: &str, level: u32, gear: GearSpec) -> Result<GearSum, LoadError> {
+    pub fn model_gear(
+        &self,
+        class: &str,
+        level: u32,
+        gear: GearSpec,
+    ) -> Result<GearSum, LoadError> {
         let cl = self.class(class)?;
         let c = &self.combat;
         let lv = level as f32;
@@ -250,7 +255,10 @@ impl Rules {
             / attr_cost;
         let mut attrs = BTreeMap::new();
         for a in ATTRS {
-            attrs.insert(a, gear_points * cl.gear_weights.get(&a).copied().unwrap_or(0.0));
+            attrs.insert(
+                a,
+                gear_points * cl.gear_weights.get(&a).copied().unwrap_or(0.0),
+            );
         }
         let mit = c.armor_weights[armor_key(cl.armor)];
         Ok(GearSum {

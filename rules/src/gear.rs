@@ -114,7 +114,8 @@ impl Rules {
             ),
         };
         if let (Some(off), false, true) = (off_weapon, ranged_weapon, cu.dual_wield) {
-            dps += off.weapon.as_ref().expect("filtered on weapon").dps * self.items.off_hand_weapon;
+            dps +=
+                off.weapon.as_ref().expect("filtered on weapon").dps * self.items.off_hand_weapon;
         }
         let with_budget: Vec<u32> = live
             .iter()
@@ -148,7 +149,10 @@ impl Rules {
         let mut out = vec![];
         for b in self.items.bases.iter().filter(|b| b.drops) {
             let wanted = match (slot, cl.weapon.style) {
-                (Slot::MainHand, WeaponStyle::TwoHand | WeaponStyle::Staff | WeaponStyle::Unarmed) => {
+                (
+                    Slot::MainHand,
+                    WeaponStyle::TwoHand | WeaponStyle::Staff | WeaponStyle::Unarmed,
+                ) => {
                     let hand = b.weapon.as_ref().map(|w| w.hand.as_str());
                     b.slot == Slot::TwoHand
                         && match cl.weapon.style {
@@ -157,7 +161,9 @@ impl Rules {
                             _ => hand == Some("unarmed"),
                         }
                 }
-                (Slot::OffHand, WeaponStyle::OneHandShield) => b.slot == Slot::OffHand && b.shield.is_some(),
+                (Slot::OffHand, WeaponStyle::OneHandShield) => {
+                    b.slot == Slot::OffHand && b.shield.is_some()
+                }
                 (Slot::OffHand, WeaponStyle::DualWield) => b.slot == Slot::MainHand,
                 (Slot::OffHand, _) => false,
                 (s, _) => b.slot == s,

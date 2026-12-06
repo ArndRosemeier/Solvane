@@ -10,11 +10,11 @@
 //! from `items.json` → `durability`. Serialisable as it is, for saves and for
 //! co-op guests (an item carries its full roll).
 
+use crate::data::Rarity;
 use crate::gear::Worn;
 use crate::items::Slot;
 use crate::load::{LoadError, Rules};
 use crate::loot::Item;
-use crate::data::Rarity;
 use serde::{Deserialize, Serialize};
 
 /// The paperdoll: 19 places to wear things. A two-hander sits in the main hand and keeps
@@ -47,7 +47,11 @@ pub const OFF_HAND: u8 = 1;
 
 /// The paperdoll index for a slot (the first ring for rings; the main hand for two-handers).
 pub fn paperdoll_index(slot: Slot) -> u8 {
-    let s = if slot == Slot::TwoHand { Slot::MainHand } else { slot };
+    let s = if slot == Slot::TwoHand {
+        Slot::MainHand
+    } else {
+        slot
+    };
     PAPERDOLL.iter().position(|p| *p == s).unwrap_or(0) as u8
 }
 
@@ -147,24 +151,50 @@ pub enum Loc {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub enum ItemOp {
     /// Drag and drop: onto an empty place, onto equal goods (stacks), or swap.
-    Move { from: Loc, to: Loc },
+    Move {
+        from: Loc,
+        to: Loc,
+    },
     /// Take `count` off a stack into the empty place `to`.
-    Split { from: Loc, count: u32, to: Loc },
+    Split {
+        from: Loc,
+        count: u32,
+        to: Loc,
+    },
     /// Wear it in its own slot (rings: a free ring first).
-    Equip { from: Loc },
+    Equip {
+        from: Loc,
+    },
     /// Take off into the first free cell.
-    Unequip { slot: u8 },
+    Unequip {
+        slot: u8,
+    },
     /// Loot or a gift: into free cells, stacking goods.
-    Take { thing: Thing, count: u32 },
+    Take {
+        thing: Thing,
+        count: u32,
+    },
     /// Copper looted or given.
     Coin(u64),
     /// From a vendor: `price` copper for all of them.
-    Buy { thing: Thing, count: u32, price: u64 },
+    Buy {
+        thing: Thing,
+        count: u32,
+        price: u64,
+    },
     /// To a vendor: `count` of the stack for `price` copper in all.
-    Sell { from: Loc, count: u32, price: u64 },
-    Destroy { from: Loc },
+    Sell {
+        from: Loc,
+        count: u32,
+        price: u64,
+    },
+    Destroy {
+        from: Loc,
+    },
     /// Repair one worn or carried item for its cost ([`Inventory::repair_cost`]).
-    Repair { at: Loc },
+    Repair {
+        at: Loc,
+    },
     /// Repair everything worn.
     RepairAll,
     /// Death: every worn item loses `durability.loss_per_death`.
@@ -282,7 +312,12 @@ impl Inventory {
     }
 
     /// A new character's kit: `Rules::roll_kit` at its level (Common), worn.
-    pub fn starting(rules: &Rules, owner: Owner, id_base: u64, seed: u64) -> Result<Self, LoadError> {
+    pub fn starting(
+        rules: &Rules,
+        owner: Owner,
+        id_base: u64,
+        seed: u64,
+    ) -> Result<Self, LoadError> {
         let mut inv = Inventory::new(rules, owner, id_base);
         let kit = rules.roll_kit(&inv.owner.class, inv.owner.level, Rarity::Common, seed)?;
         let max = rules.items.durability.max;
@@ -294,7 +329,12 @@ impl Inventory {
                 rings += 1;
             }
             let id = inv.new_id();
-            inv.worn[i as usize] = Some(Stack { id, thing: Thing::Gear(Box::new(item)), count: 1, durability: max });
+            inv.worn[i as usize] = Some(Stack {
+                id,
+                thing: Thing::Gear(Box::new(item)),
+                count: 1,
+                durability: max,
+            });
         }
         Ok(inv)
     }
@@ -318,7 +358,12 @@ impl Inventory {
         self.worn
             .iter()
             .flatten()
-            .filter_map(|s| s.thing.gear().map(|item| Worn { item, durability: s.durability }))
+            .filter_map(|s| {
+                s.thing.gear().map(|item| Worn {
+                    item,
+                    durability: s.durability,
+                })
+            })
             .collect()
     }
 
@@ -341,11 +386,21 @@ impl Inventory {
 
     /// Every carrying cell in order (satchel first, then each bag), with its content.
     pub fn cells(&self) -> Vec<(Loc, Option<&Stack>)> {
-        let mut out: Vec<(Loc, Option<&Stack>)> =
-            self.pack.iter().enumerate().map(|(i, s)| (Loc::Pack(i as u8), s.as_ref())).collect();
+        let mut out: Vec<(Loc, Option<&Stack>)> = self
+            .pack
+            .iter()
+            .enumerate()
+            .map(|(i, s)| (Loc::Pack(i as u8), s.as_ref()))
+            .collect();
         for (b, cells) in self.bag_cells.iter().enumerate() {
             for (c, s) in cells.iter().enumerate() {
-                out.push((Loc::Bag { bag: b as u8, cell: c as u8 }, s.as_ref()));
+                out.push((
+                    Loc::Bag {
+                        bag: b as u8,
+                        cell: c as u8,
+                    },
+                    s.as_ref(),
+                ));
             }
         }
         out
@@ -355,25 +410,43 @@ impl Inventory {
         match at {
             Loc::Worn(i) => self.worn.get(i as usize)?.as_ref(),
             Loc::Pack(i) => self.pack.get(i as usize)?.as_ref(),
-            Loc::Bag { bag, cell } => self.bag_cells.get(bag as usize)?.get(cell as usize)?.as_ref(),
+            Loc::Bag { bag, cell } => self
+                .bag_cells
+                .get(bag as usize)?
+                .get(cell as usize)?
+                .as_ref(),
             Loc::BagSlot(b) => self.bags.get(b as usize)?.as_ref(),
         }
     }
 
     /// Where the stack with `id` is.
     pub fn find(&self, id: ItemId) -> Option<Loc> {
-        let mut all: Vec<(Loc, Option<&Stack>)> =
-            self.worn.iter().enumerate().map(|(i, s)| (Loc::Worn(i as u8), s.as_ref())).collect();
-        all.extend(self.bags.iter().enumerate().map(|(i, s)| (Loc::BagSlot(i as u8), s.as_ref())));
+        let mut all: Vec<(Loc, Option<&Stack>)> = self
+            .worn
+            .iter()
+            .enumerate()
+            .map(|(i, s)| (Loc::Worn(i as u8), s.as_ref()))
+            .collect();
+        all.extend(
+            self.bags
+                .iter()
+                .enumerate()
+                .map(|(i, s)| (Loc::BagSlot(i as u8), s.as_ref())),
+        );
         all.extend(self.cells());
-        all.into_iter().find(|(_, s)| s.is_some_and(|s| s.id == id)).map(|(l, _)| l)
+        all.into_iter()
+            .find(|(_, s)| s.is_some_and(|s| s.id == id))
+            .map(|(l, _)| l)
     }
 
     fn place(&mut self, at: Loc) -> Result<&mut Option<Stack>, Refusal> {
         let p = match at {
             Loc::Worn(i) => self.worn.get_mut(i as usize),
             Loc::Pack(i) => self.pack.get_mut(i as usize),
-            Loc::Bag { bag, cell } => self.bag_cells.get_mut(bag as usize).and_then(|c| c.get_mut(cell as usize)),
+            Loc::Bag { bag, cell } => self
+                .bag_cells
+                .get_mut(bag as usize)
+                .and_then(|c| c.get_mut(cell as usize)),
             Loc::BagSlot(b) => self.bags.get_mut(b as usize),
         };
         p.ok_or(Refusal::WrongSlot)
@@ -382,7 +455,14 @@ impl Inventory {
     /// Everything worn and carried (coin weighs nothing).
     pub fn weight(&self) -> f32 {
         let mut w = 0.0;
-        for s in self.worn.iter().chain(&self.pack).chain(&self.bags).chain(self.bag_cells.iter().flatten()).flatten() {
+        for s in self
+            .worn
+            .iter()
+            .chain(&self.pack)
+            .chain(&self.bags)
+            .chain(self.bag_cells.iter().flatten())
+            .flatten()
+        {
             w += s.thing.weight() * s.count as f32;
         }
         w
@@ -401,7 +481,12 @@ impl Inventory {
         } else {
             (0.0, false)
         };
-        Burden { weight, capacity, move_speed_pct: pct, no_jump }
+        Burden {
+            weight,
+            capacity,
+            move_speed_pct: pct,
+            no_jump,
+        }
     }
 
     /// Copper to repair the stack at `at` to full: `repair_value_share` of its value for a
@@ -420,7 +505,12 @@ impl Inventory {
     fn stack_max(rules: &Rules, thing: &Thing) -> u32 {
         let st = &rules.economy.inventory.stack;
         match thing {
-            Thing::Goods(g) => st.get(&g.kind).or_else(|| st.get("default")).copied().unwrap_or(1).max(1),
+            Thing::Goods(g) => st
+                .get(&g.kind)
+                .or_else(|| st.get("default"))
+                .copied()
+                .unwrap_or(1)
+                .max(1),
             _ => 1,
         }
     }
@@ -431,7 +521,11 @@ impl Inventory {
             Loc::Pack(i) if (i as usize) < self.pack.len() => Ok(()),
             Loc::Bag { bag, cell } => match self.bag(bag) {
                 Some((_, n)) if (cell as u32) < n => match &stack.thing {
-                    Thing::Bag(_) if self.get(Loc::BagSlot(bag)).is_some_and(|b| b.id == stack.id) => {
+                    Thing::Bag(_)
+                        if self
+                            .get(Loc::BagSlot(bag))
+                            .is_some_and(|b| b.id == stack.id) =>
+                    {
                         Err(Refusal::BagInsideItself)
                     }
                     _ => Ok(()),
@@ -443,9 +537,15 @@ impl Inventory {
                 _ => Err(Refusal::WrongSlot),
             },
             Loc::Worn(i) if (i as usize) < PAPERDOLL.len() => {
-                let Thing::Gear(item) = &stack.thing else { return Err(Refusal::WrongSlot) };
+                let Thing::Gear(item) = &stack.thing else {
+                    return Err(Refusal::WrongSlot);
+                };
                 let want = PAPERDOLL[i as usize];
-                let dual = rules.items.class_use.get(&self.owner.class).is_some_and(|c| c.dual_wield);
+                let dual = rules
+                    .items
+                    .class_use
+                    .get(&self.owner.class)
+                    .is_some_and(|c| c.dual_wield);
                 let ok = match (item.slot, want) {
                     (Slot::TwoHand, Slot::MainHand) => true,
                     (Slot::MainHand, Slot::OffHand) => {
@@ -474,11 +574,16 @@ impl Inventory {
 
     /// The first free carrying cell, skipping `except`.
     fn free_cell(&self, except: &[Loc]) -> Option<Loc> {
-        self.cells().into_iter().find(|(l, s)| s.is_none() && !except.contains(l)).map(|(l, _)| l)
+        self.cells()
+            .into_iter()
+            .find(|(l, s)| s.is_none() && !except.contains(l))
+            .map(|(l, _)| l)
     }
 
     fn bag_is_empty(&self, b: u8) -> bool {
-        self.bag_cells.get(b as usize).is_none_or(|c| c.iter().all(|s| s.is_none()))
+        self.bag_cells
+            .get(b as usize)
+            .is_none_or(|c| c.iter().all(|s| s.is_none()))
     }
 
     /// Applies one op, all of it or nothing.
@@ -497,7 +602,10 @@ impl Inventory {
                     return Err(Refusal::SamePlace);
                 }
                 self.move_stack(rules, from, to)?;
-                Ok(Done { worn_changed: worn_touch(from) || worn_touch(to), ..Done::default() })
+                Ok(Done {
+                    worn_changed: worn_touch(from) || worn_touch(to),
+                    ..Done::default()
+                })
             }
             ItemOp::Split { from, count, to } => {
                 let s = self.get(from).ok_or(Refusal::Empty)?.clone();
@@ -508,7 +616,11 @@ impl Inventory {
                     return Err(Refusal::WrongSlot);
                 }
                 let id = self.new_id();
-                let part = Stack { id, count, ..s.clone() };
+                let part = Stack {
+                    id,
+                    count,
+                    ..s.clone()
+                };
                 self.fits(rules, &part, to)?;
                 self.place(from)?.as_mut().expect("checked").count -= count;
                 *self.place(to)? = Some(part);
@@ -518,14 +630,20 @@ impl Inventory {
                 let s = self.get(from).ok_or(Refusal::Empty)?;
                 let item = s.thing.gear().ok_or(Refusal::WrongSlot)?;
                 let mut i = paperdoll_index(item.slot);
-                if item.slot == Slot::Ring && self.worn[i as usize].is_some() && self.worn[i as usize + 1].is_none() {
+                if item.slot == Slot::Ring
+                    && self.worn[i as usize].is_some()
+                    && self.worn[i as usize + 1].is_none()
+                {
                     i += 1;
                 }
                 if from == Loc::Worn(i) {
                     return Err(Refusal::SamePlace);
                 }
                 self.move_stack(rules, from, Loc::Worn(i))?;
-                Ok(Done { worn_changed: true, ..Done::default() })
+                Ok(Done {
+                    worn_changed: true,
+                    ..Done::default()
+                })
             }
             ItemOp::Unequip { slot } => {
                 if self.get(Loc::Worn(slot)).is_none() {
@@ -533,23 +651,40 @@ impl Inventory {
                 }
                 let to = self.free_cell(&[]).ok_or(Refusal::NoRoom)?;
                 self.move_stack(rules, Loc::Worn(slot), to)?;
-                Ok(Done { worn_changed: true, ..Done::default() })
+                Ok(Done {
+                    worn_changed: true,
+                    ..Done::default()
+                })
             }
             ItemOp::Take { thing, count } => {
                 let id = self.take(rules, thing, count)?;
-                Ok(Done { added: Some(id), ..Done::default() })
+                Ok(Done {
+                    added: Some(id),
+                    ..Done::default()
+                })
             }
             ItemOp::Coin(c) => {
                 self.coin += c;
-                Ok(Done { coin: c as i64, ..Done::default() })
+                Ok(Done {
+                    coin: c as i64,
+                    ..Done::default()
+                })
             }
-            ItemOp::Buy { thing, count, price } => {
+            ItemOp::Buy {
+                thing,
+                count,
+                price,
+            } => {
                 if self.coin < price {
                     return Err(Refusal::NoCoin(price - self.coin));
                 }
                 let id = self.take(rules, thing, count)?;
                 self.coin -= price;
-                Ok(Done { added: Some(id), coin: -(price as i64), ..Done::default() })
+                Ok(Done {
+                    added: Some(id),
+                    coin: -(price as i64),
+                    ..Done::default()
+                })
             }
             ItemOp::Sell { from, count, price } => {
                 if matches!(from, Loc::Worn(_) | Loc::BagSlot(_)) {
@@ -557,7 +692,10 @@ impl Inventory {
                 }
                 self.remove(from, count)?;
                 self.coin += price;
-                Ok(Done { coin: price as i64, ..Done::default() })
+                Ok(Done {
+                    coin: price as i64,
+                    ..Done::default()
+                })
             }
             ItemOp::Destroy { from } => {
                 let n = self.get(from).ok_or(Refusal::Empty)?.count;
@@ -568,7 +706,10 @@ impl Inventory {
                     self.bag_cells[b as usize].clear();
                 }
                 self.remove(from, n)?;
-                Ok(Done { worn_changed: worn_touch(from), ..Done::default() })
+                Ok(Done {
+                    worn_changed: worn_touch(from),
+                    ..Done::default()
+                })
             }
             ItemOp::Repair { at } => {
                 let cost = self.repair_cost(rules, at);
@@ -577,7 +718,11 @@ impl Inventory {
                 }
                 self.pay(cost)?;
                 self.place(at)?.as_mut().expect("has cost").durability = rules.items.durability.max;
-                Ok(Done { worn_changed: worn_touch(at), coin: -(cost as i64), ..Done::default() })
+                Ok(Done {
+                    worn_changed: worn_touch(at),
+                    coin: -(cost as i64),
+                    ..Done::default()
+                })
             }
             ItemOp::RepairAll => {
                 let at: Vec<Loc> = (0..PAPERDOLL.len() as u8).map(Loc::Worn).collect();
@@ -589,7 +734,11 @@ impl Inventory {
                 for s in self.worn.iter_mut().flatten() {
                     s.durability = rules.items.durability.max;
                 }
-                Ok(Done { worn_changed: true, coin: -(cost as i64), ..Done::default() })
+                Ok(Done {
+                    worn_changed: true,
+                    coin: -(cost as i64),
+                    ..Done::default()
+                })
             }
             ItemOp::DeathWear => {
                 let d = &rules.items.durability;
@@ -598,7 +747,10 @@ impl Inventory {
                         s.durability = (s.durability - d.loss_per_death).max(d.broken_at);
                     }
                 }
-                Ok(Done { worn_changed: true, ..Done::default() })
+                Ok(Done {
+                    worn_changed: true,
+                    ..Done::default()
+                })
             }
         }
     }
@@ -655,7 +807,12 @@ impl Inventory {
             if self.get(*l).is_none() {
                 let n = left.min(max);
                 let id = self.new_id();
-                *self.place(*l)? = Some(Stack { id, thing: thing.clone(), count: n, durability: dur });
+                *self.place(*l)? = Some(Stack {
+                    id,
+                    thing: thing.clone(),
+                    count: n,
+                    durability: dur,
+                });
                 left -= n;
                 first.get_or_insert(id);
             }
@@ -741,5 +898,26 @@ impl Inventory {
         let s = self.worn[leaving as usize].take();
         *self.place(dest)? = s;
         Ok(())
+    }
+}
+
+impl Rules {
+    /// A kill's trophy as goods (a pelt, a fang, gear-scrap): named by the mob family
+    /// (`loot.json` → `mob_families.<family>.trophy`), worth `value` copper; equal ones stack.
+    pub fn trophy(&self, family: &str, value: u64) -> Goods {
+        let name = self
+            .loot
+            .mob_families
+            .get(family)
+            .map(|f| f.trophy.clone())
+            .filter(|n| !n.is_empty())
+            .unwrap_or_else(|| "Trophy".into());
+        Goods {
+            id: format!("trophy_{family}_{value}"),
+            name,
+            kind: "trophy".into(),
+            value,
+            weight: 0.2,
+        }
     }
 }
