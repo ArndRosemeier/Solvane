@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.029 (2026-12-06)
+- **Alpha implementation plan** (`systems/ALPHA_PLAN.md`), agreed with Arnd: Veridia Lv 1–16 plus Gnollcrag Warrens, milestones M0–M6, one seam per concern (intents, `Fight` in 3D behind a `Space` trait, `Inventory::apply`, one event stream, view model), looks as data (`fx.json`, item looks), the moon-glass orrery UI theme with ink for map and journal, and the Engine, Actors, AssetGenerator and gamehub work it needs. Crafting is parked.
+
 ## 0.028 (2026-12-06)
 - **Areas as data, first proof: a generated 1 km² of the Suncoast Downs.** Agreed with Arnd: the map is authored, the bulk generated from biome recipes, small places from POI recipes (never the same twice), and hand spots composed piece by piece, all as data (`data/areas/`, read by the new `areas` crate, drawn by `calibration/patch`).
 - Rules held by tests: a POI in sight (150 m) from 100% of the ground, a landmark above the land, no two POIs alike, clear roads, nothing floating.
