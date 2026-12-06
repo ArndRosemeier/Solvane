@@ -1,0 +1,96 @@
+# Bestiary: creature families, places and named bosses
+
+Systems pass 3 (0.024). Fills CMB-22, AI-08, AI-10, AI-11 and AI-12 from [`GAPS.md`](./GAPS.md). **The numbers live in `data/`; this page explains them.** Data wins over this page and over the bible.
+
+| File | Holds |
+| --- | --- |
+| `data/mobs.json` | The families: health and damage factors, damage type, immunities, resists and weaknesses, abilities with cast times and cooldowns, rotation, passives, and what the rules cannot model yet (`unsupported`). Also the pets and `pet_rules`. |
+| `data/bestiary.json` | The 30 zones with continent and level band, the 10 dungeons with their wings, 71 creatures (family, levels, rank, where, faction, night-only) and 34 named bosses. |
+
+`Rules::boss_sheet` is the only place a boss's numbers are made (its family at its rank and level, plus its own abilities, rotation and phases, then its `hp` and `damage` factors). `Rules::drop_context` is the only place a bestiary kill becomes a loot roll (level, rank, family, the dungeon's region and lineage, and the boss's seeded items from `loot.json`). `combat-sim --boss <id>` fights a named boss; with `--matrix` column *d* puts the player *d* levels below it.
+
+## Families (AI-08, AI-10)
+
+Eight families existed since 0.007 (humanoid, humanoid caster, beast, skeleton, spectral, construct, dragonkin, giant). Pass 3 adds 22 so that every creature the bible names has a home. Health and damage are factors on the Standard curves.
+
+| Id | Name | HP / dmg | Abilities | Immune | Weak to |
+| --- | --- | --- | --- | --- | --- |
+| `gnoll` | Gnoll | 0.95 / 1 | Hamstring Bite (12s cd) | – | – |
+| `ursine` | Bear or boar | 1.15 / 1.05 | Maul (1.5s cast, 18s cd) | – | – |
+| `feline` | Great cat | 0.8 / 1.15 | Pounce (30s cd) | – | – |
+| `reptile` | Marsh reptile | 1.1 / 1 | Death Roll (1.5s cast, 20s cd) | – | – |
+| `basilisk` | Basilisk | 1.2 / 0.95 | Petrifying Gaze (2.5s cast, 25s cd) | – | – |
+| `spider` | Giant spider | 0.85 / 1 | Paralytic Bite (8s cd); Web-Snare (25s cd) | – | – |
+| `fungal` | Myconid | 1 / 0.85 | Confusion Spores (2s cast, 22s cd); Fungal Ring (2s cast, 30s cd) | – | fire ×1.25 |
+| `treant` | Corrupted treant | 1.45 / 1.1 | Entangling Roots (20s cd) | – | fire ×1.3, slash ×1.15 |
+| `ooze` | Ooze | 1.3 / 0.8 | caustic body (passive) | mez, charm, fear | fire ×1.2, cold ×1.2, blunt ×0.75, pierce ×0.75 |
+| `blighted` | Blight-twisted | 1.1 / 1.05 | Lurching Claw (14s cd); ash touched (passive) | – | radiant ×1.15, fire ×1.15 |
+| `elemental_fire` | Cinder-flame elemental | 1 / 1 | Cinder Burst (2s cast, 15s cd) | mez, charm, fear | cold ×1.25 |
+| `elemental_frost` | Glacial gale elemental | 1 / 1 | Glacial Gale (2s cast, 14s cd) | mez, charm, fear | fire ×1.25 |
+| `elemental_storm` | Star-Ash tempest elemental | 1 / 1 | Chain Lightning (2s cast, 12s cd) | mez, charm, fear | – |
+| `lich` | Lich | 1 / 0.8 | Soul Bolt (2.5s cast, 6s cd); Bone Ward (30s cd) | charm, mez | radiant ×1.25 |
+| `outsider` | Veil outsider | 1.1 / 1 | Mind Rend (2s cast, 14s cd); Veil Unravel (25s cd) | charm | – |
+| `naga` | Naga | 0.9 / 0.95 | Venom Bolt (2s cast, 7s cd); Tail Sweep (16s cd) | – | – |
+| `harpy` | Harpy | 0.8 / 1 | Siren-Shriek (2.5s cast, 30s cd); Talon Rake (10s cd) | – | – |
+| `griffin` | Griffin | 1.1 / 1.15 | Dive-Rake (1.5s cast, 16s cd); Gale-Wing (24s cd) | – | – |
+| `megafauna` | Megafauna | 1.6 / 1.1 | Trample (1.5s cast, 18s cd) | – | – |
+| `minotaur` | Crag-minotaur | 1.25 / 1.15 | Gore-Charge (20s cd) | – | – |
+| `ritualist` | Conclave ritualist | 0.8 / 0.8 | Veil Hex (2s cast, 12s cd); Ritual Escalation (15s cast, 60s cd) | – | – |
+| `purifier` | Cinder Purifier | 0.9 / 0.9 | Cauterizing Grenade (1.5s cast, 14s cd); Leech-Gas (2s cast, 20s cd) | – | – |
+
+Telegraphs follow 06's rule: 1.5–3.0 s casts that an interrupt stops. Root-type holds have a 15% break chance per hit unless tagged `unbreakable` (Death Roll). What the 1v1 simulator cannot do is written on the family (`unsupported`): pack aggro and Runner Reflex (they are AI rules in `ai.json`), the basilisk's facing check (an interrupt check in the simulator), a finished ritual's Veil-Tear (one large astral hit there), a myconid ring healing its friends, an ooze splitting.
+
+**Balance.** Every family is a fair even fight: averaged over the 14 classes, a player beats a Standard of their own level at least 75% of the time at Lv 20 and 45 (pinned). The new families range from 84% (outsider at 45) to 100% (harpy, ritualist, purifier: their dangerous casts are interrupted). Resists matter on purpose: a Bard against a frost elemental at 45 wins 31%, an Enchanter against a Veil outsider 34%. Dragonkin's Fire Breath went from 240% to 200% of a melee hit because the family averaged 68% at Lv 45.
+
+## Places and creatures (CMB-22, AI-12)
+
+- **Zones** are named regions of one seamless world (`world.json` partition), each with its continent and level band from Chapter 03. The Under-Roots zones are their own continent for loot.
+- **Dungeons** carry their region and, where it fits, a loot lineage (Duskhollow: Hollowed Dead; the Abbey: Ashen Blight), and their wings with level bands.
+- **Creatures** name a family, a level range, a rank (Minion, Standard or Veteran; bosses are listed separately), where they live (zones or dungeons), the faction a kill counts against (`factions.json`), and whether they spawn only at night.
+
+## Named bosses (AI-11)
+
+Ranks: the last named of each dungeon is a **Boss**, the others **Veterans**; **King Torvald** and **Vaelryx** are **Sovereigns**; the four overland giants (04 §4.5) are Bosses. Phases are passives whose `on_low_hp` proc fires once a fight (the Lich heart flare, the Slag Colossus shedding plates, Vaelryx going airborne). Relic template names from the bible are listed on each boss; the three already built are in `loot.json` seeded_items, and validation checks the two agree.
+
+| Boss | Lv | Rank | Family | Own abilities | Phases | Tuning |
+| --- | --- | --- | --- | --- | --- | --- |
+| Fang-Caller Grizzak | 13 | Veteran | `humanoid_caster` | Crippling Howl, Binding Roots | – | – |
+| Master Brewer Snarltooth | 14 | Veteran | `gnoll` | Blinding Mash-Keg | – | – |
+| War-Chief Ironmaw | 16 | Boss | `gnoll` | Concord Cleave | pack fury | – |
+| Steward Malrik the Unfed | 20 | Veteran | `skeleton` | Dancing Silver Knives | – | – |
+| Lady Isolde of the Weeping Bell | 23 | Veteran | `spectral` | Tolling Bell | – | – |
+| Baron Aldric Vane | 26 | Boss | `lich` | Grave Cleave | soul heart flare | dmg ×0.95 |
+| Foreman Rust-Spanner | 23 | Veteran | `humanoid` | Steam-Lance | – | – |
+| Furnace-Four Slag Colossus | 27 | Veteran | `elemental_fire` | Molten Slam | shed plates | – |
+| Runesmith Thorek Ash-Beard | 30 | Boss | `skeleton` | Seismic Fire-Wave | – | – |
+| Apothecary-General Corvus | 28 | Veteran | `purifier` | Blight-Mist Censer | – | – |
+| The Blight-Swollen Matron | 31 | Veteran | `blighted` | Plague Burst | – | – |
+| Abbot Veyn the Undying | 34 | Boss | `lich` | False Prayer, Necrotic Plague | – | dmg ×0.65 |
+| Thorn-Warden Briarsong | 31 | Veteran | `treant` | Living Roots | – | – |
+| Arch-Weaver Vexis of House Drath | 35 | Veteran | `humanoid_caster` | Drath Dominion, Shadow-Vein Bolt | – | – |
+| The Mycelial Leviathan | 38 | Boss | `fungal` | Spore Cloud | – | – |
+| Bilge-Baron Skrixx | 34 | Veteran | `humanoid_caster` | Swivel-Cannon | – | dmg ×0.8 |
+| The Tide-Clock Automaton | 37 | Veteran | `construct` | Gear-Shift Ward, Piston Strike | – | – |
+| Captain Marlowe the Drowned | 40 | Boss | `skeleton` | Twin Cutlass Flurry, Ghostly Broadside | – | – |
+| High Hierophant Ssketh | 43 | Veteran | `naga` | Venom Pool | – | – |
+| Kaelor the Rift-Scarred | 45 | Veteran | `dragonkin` | Veil-Lightning | rift surge | dmg ×0.55, hp ×0.95 |
+| Azzaroth, Echo of the Shattered Fang | 48 | Boss | `outsider` | Emerald Storm | – | dmg ×0.65 |
+| Arch-Librarian Seraphine | 47 | Veteran | `lich` | Mirror Volley | – | dmg ×0.65 |
+| The Star-Ash Titan | 50 | Veteran | `construct` | Lunar Shell, Gravity Well | – | – |
+| Magister Malveron, First of the Conclave | 52 | Boss | `lich` | Temporal Freeze, Lunar Fire | sundering echo | dmg ×0.55, hp ×0.95 |
+| War-Smith Hrungnir | 54 | Veteran | `giant` | Superheated Floor | – | dmg ×0.95 |
+| Jarlkona Skadi the Glacier-Breaker | 56 | Boss | `giant` | Chain-Blizzard | – | – |
+| King Torvald, The Frost-Thane | 58 | Sovereign | `giant` | Glacial Sweep, Avalanche Stomp | thanes wrath | – |
+| Aurelion the Cinder-Wing | 57 | Boss | `dragonkin` | Gold-Flame Breath, Cave-In Tremor | – | – |
+| Kaelithra, Warden of the Veil-Gate | 58 | Boss | `dragonkin` | Chain-Lightning Arc | – | dmg ×0.7 |
+| Vaelryx the Pale-Crowned | 60 | Sovereign | `dragonkin` | Tempest Breath, Tail Swipe, Wing Buffet | airborne | dmg ×0.55, hp ×0.65 |
+| Old Ironhide | 24 | Boss | `ursine` | Crushing Maul | – | – |
+| Tusk-Mother Brakk | 52 | Boss | `megafauna` | Glacial Trample | – | – |
+| The Root-Maw Sovereign | 40 | Boss | `reptile` | Crushing Coils | – | – |
+| Gorge-King Vorak | 44 | Boss | `reptile` | Jaws of the Gorge | – | – |
+
+**The solo promise** (pinned): a Veteran is soloable 3 levels up, a Boss 5 levels up, and above Lv 55 at the cap with Heroic Over-Power gear (Exquisite, iLvl 66): at least 10 of 14 classes win 70% or more (Sovereigns 7). The `hp` and `damage` factors were found by lowering damage (then health) in steps of 5% until a boss met that bar with one class to spare. Lich and dragon bosses needed the most (Malveron, Kaelor and Vaelryx at 55% damage): their kits stack a ward or a heal and a big cast on top of a Boss's ×1.55 damage.
+
+**Weak spots.** Druids lose to the lich bosses and the Mycelial Leviathan (0–40%); Rogues and Monks to the Blight-Swollen Matron and Kaelor; Bards to Skrixx and Seraphine. Torvald is soloable by 9 classes, Vaelryx by 10, with peak gear only.
+
+**Found on the way.** Heroic Over-Power had the wrong sign: it was subtracted from the player's effective level, so better gear above the player's level made fights *harder* (`fight.rs` `eff_delta`, fixed and pinned).

@@ -130,7 +130,8 @@
                 "stat": "move_speed_pct",
                 "value": -0.55
               }
-            ]
+            ],
+            "group": "snare"
           }
         ]
       }
@@ -204,8 +205,8 @@
       "sim_unsupported": "travel or utility; nothing to simulate in a 1v1 fight"
     },
     {
-      "id": "harmony_of_the_glade",
-      "name": "Harmony of the Glade",
+      "id": "harmony_of_the_wild",
+      "name": "Harmony of the Wild",
       "level": 20,
       "costs": [
         {
@@ -236,7 +237,8 @@
             "id": "frost_briar_trap",
             "duration": 3,
             "tags": [
-              "root"
+              "root",
+              "unbreakable"
             ],
             "cc": "root"
           }
@@ -337,6 +339,10 @@
             }
           ]
         }
+      },
+      "aoe": {
+        "radius": 28,
+        "targets": 4
       }
     },
     {
@@ -520,6 +526,164 @@
     },
     {
       "ability": "flame_fletched_shot"
+    }
+  ],
+  "masteries": [
+    {
+      "id": "horizon_sniper",
+      "name": "Horizon Sniper",
+      "role": "solo",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Bow range to 38 m.",
+          "passives": [
+            {
+              "id": "sniper_eye",
+              "on": "self",
+              "toggle": true,
+              "mods": [
+                {
+                  "stat": "crit_chance",
+                  "value": 0.03
+                }
+              ]
+            }
+          ],
+          "unsupported": "Range is fixed per ability in the simulator; modelled as +3% crit."
+        },
+        {
+          "level": 35,
+          "text": "Flame-Fletched Shot can be loosed while sprinting.",
+          "augments": [
+            {
+              "ability": "flame_fletched_shot",
+              "cast_mult": 0.8
+            }
+          ]
+        },
+        {
+          "level": 50,
+          "text": "Capstone: a second Wind-Vault charge.",
+          "augments": [
+            {
+              "ability": "wind_vault",
+              "cooldown_mult": 0.6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stalker_twin_blade",
+      "name": "Stalker Twin-Blade",
+      "role": "damage",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Trueshot becomes Twin-Fang Frenzy in melee.",
+          "augments": [
+            {
+              "ability": "trueshot_discipline",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "twin_fang",
+                    "on": "self",
+                    "duration": 15,
+                    "mods": [
+                      {
+                        "stat": "melee_haste",
+                        "value": 0.2
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 35,
+          "text": "+12% melee evasion.",
+          "passives": [
+            {
+              "id": "stalker_evasion",
+              "on": "self",
+              "toggle": true,
+              "mods": [
+                {
+                  "stat": "dodge",
+                  "value": 0.12
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 50,
+          "text": "Capstone: Predator's Flurry bleeds and leeches.",
+          "augments": [
+            {
+              "ability": "predators_flurry",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "flurry_bleed",
+                    "duration": 9,
+                    "tags": [
+                      "dot",
+                      "bleed"
+                    ],
+                    "periodic": {
+                      "kind": "damage",
+                      "total": {
+                        "weapon": 0.6
+                      },
+                      "type": "slash",
+                      "tick": 3
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pack_warden",
+      "name": "Pack-Warden",
+      "role": "pet",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "A Frontier Lynx or Timber Hawk companion (70% pet power).",
+          "unsupported": "The companion summon needs a new kit ability; planned with the class kit pass."
+        },
+        {
+          "level": 35,
+          "text": "The companion holds threat on solo pulls.",
+          "unsupported": "Needs the companion."
+        },
+        {
+          "level": 50,
+          "text": "Capstone: marked bosses take +10% critical damage from the party.",
+          "passives": [
+            {
+              "id": "warden_mark",
+              "on": "self",
+              "toggle": true,
+              "mods": [
+                {
+                  "stat": "crit_damage",
+                  "value": 0.1
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "note": "Fights from the bow; twin blades (Predator's Flurry) only in melee. Weapon damage of melee abilities uses the bow's numbers."

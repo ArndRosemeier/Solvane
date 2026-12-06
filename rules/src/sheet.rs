@@ -109,6 +109,12 @@ pub struct Sheet {
     pub rank: Option<Rank>,
     /// Toggles the unit starts every fight with: item aspects and augments.
     pub passives: Vec<StatusDef>,
+    /// Extra effects applied right after an ability's own, by ability id
+    /// (mastery and item augments; `Fight::finish` applies them).
+    pub augments: BTreeMap<String, Vec<Effects>>,
+    /// Heroic Over-Power: effective levels added on the player's side of
+    /// every level-delta lookup (`combat.over_power`).
+    pub over_power: f32,
 }
 
 impl Rules {
@@ -147,6 +153,48 @@ impl Rules {
     }
 
     /// A player of `class` and `race` at `level` wearing `gear`.
+    /// Turns on a Mastery Path: every tier unlocked at the sheet's level adds
+    /// its passives, scales its abilities and adds augment effects.
+    pub fn apply_mastery(
+        &self,
+        sheet: &mut Sheet,
+        class: &str,
+        mastery: &str,
+    ) -> Result<(), LoadError> {
+        let cl = self.class(class)?;
+        let m = cl
+            .masteries
+            .iter()
+            .find(|m| m.id == mastery)
+            .ok_or_else(|| LoadError(format!("class `{class}` has no mastery `{mastery}`")))?;
+        for tier in m.tiers.iter().filter(|t| t.level <= sheet.level) {
+            sheet.passives.extend(tier.passives.iter().cloned());
+            for aug in &tier.augments {
+                // Load validation guarantees the ability is in the class kit; it
+                // may still be locked at this level, and then there is nothing to change.
+                let Some(slot) = sheet.abilities.iter_mut().find(|a| a.id == aug.ability) else {
+                    continue;
+                };
+                let mut ab = (**slot).clone();
+                ab.cooldown *= aug.cooldown_mult;
+                ab.cast *= aug.cast_mult;
+                for c in &mut ab.costs {
+                    c.amount *= aug.cost_mult;
+                    c.pct_of_max *= aug.cost_mult;
+                }
+                *slot = Arc::new(ab);
+                if let Some(fx) = &aug.effects {
+                    sheet
+                        .augments
+                        .entry(aug.ability.clone())
+                        .or_default()
+                        .push(fx.clone());
+                }
+            }
+        }
+        Ok(())
+    }
+
     pub fn player_sheet(
         &self,
         class: &str,
@@ -273,6 +321,8 @@ impl Rules {
             threat_mult: 1.0,
             rank: None,
             passives: vec![],
+            augments: BTreeMap::new(),
+            over_power: self.combat.over_power.bonus(level, gear.ilvl),
             attrs,
         })
         .and_then(|mut s| {
@@ -369,7 +419,9 @@ impl Rules {
             song_slots: 0,
             threat_mult: 1.0,
             rank: Some(rank),
-            passives: vec![],
+            passives: f.passives.clone(),
+            augments: BTreeMap::new(),
+            over_power: 0.0,
         })
     }
 
@@ -434,6 +486,8 @@ impl Rules {
             },
             rank: None,
             passives: vec![],
+            augments: BTreeMap::new(),
+            over_power: 0.0,
         })
     }
 }

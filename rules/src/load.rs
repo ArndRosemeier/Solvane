@@ -1,8 +1,13 @@
 //! Loading and validating `data/`. Every failure is a loud error naming the
 //! file and what is wrong; nothing falls back to a default.
 
+use crate::bestiary::BestiaryFile;
+use crate::crafting::CraftingFile;
 use crate::data::*;
+use crate::endgame::{EndgameFile, UiFile};
 use crate::items::{ItemsFile, LootFile, ALL_SLOTS};
+use crate::society::{CharacterFile, FactionsFile};
+use crate::world::WorldFile;
 use crate::world_rules::{Ai, Death, Economy, PriceLevel, Quests, Session};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -38,6 +43,13 @@ pub struct Rules {
     pub ai: Ai,
     pub quests: Quests,
     pub session: Session,
+    pub factions: FactionsFile,
+    pub character: CharacterFile,
+    pub crafting: CraftingFile,
+    pub world: WorldFile,
+    pub bestiary: BestiaryFile,
+    pub endgame: EndgameFile,
+    pub ui: UiFile,
 }
 
 fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, LoadError> {
@@ -63,6 +75,13 @@ impl Rules {
         let ai: Ai = read_json(&dir.join("ai.json"))?;
         let quests: Quests = read_json(&dir.join("quests.json"))?;
         let session: Session = read_json(&dir.join("session.json"))?;
+        let factions: FactionsFile = read_json(&dir.join("factions.json"))?;
+        let character: CharacterFile = read_json(&dir.join("character.json"))?;
+        let crafting: CraftingFile = read_json(&dir.join("crafting.json"))?;
+        let world: WorldFile = read_json(&dir.join("world.json"))?;
+        let bestiary: BestiaryFile = read_json(&dir.join("bestiary.json"))?;
+        let endgame: EndgameFile = read_json(&dir.join("endgame.json"))?;
+        let ui: UiFile = read_json(&dir.join("ui.json"))?;
 
         let class_dir = dir.join("classes");
         let mut paths: Vec<PathBuf> = std::fs::read_dir(&class_dir)
@@ -106,10 +125,23 @@ impl Rules {
             ai,
             quests,
             session,
+            factions,
+            character,
+            crafting,
+            world,
+            bestiary,
+            endgame,
+            ui,
         };
         rules.validate()?;
         rules.validate_items()?;
         rules.validate_world()?;
+        rules.validate_pass3()?;
+        rules.validate_society()?;
+        rules.validate_crafting()?;
+        rules.validate_world_file()?;
+        rules.validate_bestiary()?;
+        rules.validate_endgame_ui()?;
         Ok(rules)
     }
 
@@ -573,9 +605,258 @@ impl Rules {
             .find(|p| p.id == id)
             .ok_or_else(|| LoadError(format!("unknown pet `{id}`")))
     }
+    /// Combat rules added in systems pass 3 (GAPS CMB-11..21, PRG-07, STA-10,
+    /// CLS-07, CLS-09): stacking groups, roots, masteries, perks, songs, forms.
+    fn validate_pass3(&self) -> Result<(), LoadError> {
+        let c = &self.combat;
+        let cc = &c.cc;
+        if cc.dr_steps.is_empty() || cc.dr_steps.iter().any(|f| !(*f > 0.0 && *f <= 1.0)) {
+            return err("combat.json: cc.dr_steps must be fractions in (0, 1]");
+        }
+        if cc.dr_window <= 0.0 || cc.charm_check <= 0.0 {
+            return err("combat.json: cc.dr_window and cc.charm_check must be positive");
+        }
+        for (k, v) in [
+            ("wil_duration_cap", cc.wil_duration_cap),
+            ("wil_resist_cap", cc.wil_resist_cap),
+            ("charm_break_chance", cc.charm_break_chance),
+            ("root_break_standard", cc.root_break_standard),
+        ] {
+            if !(0.0..=1.0).contains(&v) {
+                return err(format!("combat.json: cc.{k} = {v} must be a fraction"));
+            }
+        }
+        if c.songs.base_slots == 0 || c.songs.max_slots < c.songs.base_slots {
+            return err(
+                "combat.json: songs.max_slots must be at least base_slots, which is above 0",
+            );
+        }
+        if c.over_power.ramp_levels < 1.0 || c.over_power.cap < 0.0 {
+            return err("combat.json: over_power.ramp_levels must be ≥ 1 and cap ≥ 0");
+        }
+        let all_ids: BTreeSet<&str> = self
+            .classes
+            .values()
+            .flat_map(|cl| cl.abilities.iter().map(|a| a.id.as_str()))
+            .collect();
+        for id in &c.forms.spells_allowed {
+            if !all_ids.contains(id.as_str()) {
+                return err(format!(
+                    "combat.json: forms.spells_allowed names unknown ability `{id}`"
+                ));
+            }
+        }
+
+        // Every status anywhere: classes, masteries, perks, mobs, pets, aspects.
+        let mut sources: Vec<(String, Vec<&StatusDef>)> = Vec::new();
+        fn kit(what: String, abs: &[Ability]) -> (String, Vec<&StatusDef>) {
+            let mut v = Vec::new();
+            for a in abs {
+                walk_statuses(&a.effects, &mut v);
+            }
+            (what, v)
+        }
+        for (id, cl) in &self.classes {
+            sources.push(kit(format!("classes/{id}.json"), &cl.abilities));
+            let mut v = Vec::new();
+            for m in &cl.masteries {
+                for t in &m.tiers {
+                    for p in &t.passives {
+                        walk_status(p, &mut v);
+                    }
+                    for a in &t.augments {
+                        if let Some(fx) = &a.effects {
+                            walk_statuses(fx, &mut v);
+                        }
+                    }
+                }
+            }
+            sources.push((format!("classes/{id}.json masteries"), v));
+        }
+        for f in &self.mobs.families {
+            let (what, mut v) = kit(format!("mobs.json family `{}`", f.id), &f.abilities);
+            for p in &f.passives {
+                if !p.toggle {
+                    return err(format!("{what}: passive `{}` must be a toggle", p.id));
+                }
+                walk_status(p, &mut v);
+            }
+            sources.push((what, v));
+        }
+        for p in &self.mobs.pets {
+            sources.push(kit(format!("mobs.json pet `{}`", p.id), &p.abilities));
+        }
+        for b in &self.bestiary.bosses {
+            let (what, mut v) = kit(format!("bestiary.json boss `{}`", b.id), &b.abilities);
+            for p in &b.passives {
+                walk_status(p, &mut v);
+            }
+            sources.push((what, v));
+        }
+        let mut v = Vec::new();
+        for r in self.races.values() {
+            for p in &r.perks {
+                if let Some(a) = &p.ability {
+                    walk_statuses(&a.effects, &mut v);
+                }
+            }
+        }
+        sources.push(("races.json perks".into(), v));
+        let mut v = Vec::new();
+        for a in &self.loot.aspects {
+            walk_status(&a.status, &mut v);
+        }
+        sources.push(("loot.json aspects".into(), v));
+        for (what, list) in &sources {
+            for s in list {
+                if let Some(g) = &s.group {
+                    let Some(group) = c.stacking.get(g) else {
+                        return err(format!(
+                            "{what}: status `{}` is in unknown stacking group `{g}` (combat.json stacking)",
+                            s.id
+                        ));
+                    };
+                    if let Some(stat) = group.stat {
+                        if !s.mods.iter().any(|m| m.stat == stat) {
+                            return err(format!(
+                                "{what}: status `{}` is in stacking group `{g}` but has no {stat:?} modifier to compare",
+                                s.id
+                            ));
+                        }
+                    }
+                }
+                if s.cc == Some(Cc::Root)
+                    && s.break_chance_on_hit <= 0.0
+                    && !s.tags.iter().any(|t| t == "unbreakable")
+                {
+                    return err(format!(
+                        "{what}: root `{}` needs break_chance_on_hit (standard {}) or the tag `unbreakable`",
+                        s.id, cc.root_break_standard
+                    ));
+                }
+            }
+        }
+
+        // Masteries: three per class, tiers at the progression levels, real abilities.
+        let tiers = &self.progression.masteries.tier_levels;
+        for (id, cl) in &self.classes {
+            let what = format!("classes/{id}.json");
+            if cl.masteries.len() != 3 {
+                return err(format!(
+                    "{what}: needs exactly 3 masteries, has {}",
+                    cl.masteries.len()
+                ));
+            }
+            let kit_ids: BTreeSet<&str> = cl.abilities.iter().map(|a| a.id.as_str()).collect();
+            let pets: BTreeSet<&str> = self.mobs.pets.iter().map(|p| p.id.as_str()).collect();
+            let mut seen = BTreeSet::new();
+            for m in &cl.masteries {
+                if !seen.insert(m.id.as_str()) {
+                    return err(format!("{what}: duplicate mastery `{}`", m.id));
+                }
+                let levels: Vec<u32> = m.tiers.iter().map(|t| t.level).collect();
+                if &levels != tiers {
+                    return err(format!(
+                        "{what}: mastery `{}` has tiers at {levels:?}, progression.json says {tiers:?}",
+                        m.id
+                    ));
+                }
+                for t in &m.tiers {
+                    if t.passives.is_empty() && t.augments.is_empty() && t.unsupported.is_none() {
+                        return err(format!(
+                            "{what}: mastery `{}` tier {} does nothing and says nothing is unsupported",
+                            m.id, t.level
+                        ));
+                    }
+                    for p in &t.passives {
+                        if !p.toggle {
+                            return err(format!(
+                                "{what}: mastery `{}` passive `{}` must be a toggle",
+                                m.id, p.id
+                            ));
+                        }
+                        let fx = Effects {
+                            statuses: vec![p.clone()],
+                            ..Default::default()
+                        };
+                        check_effects(&what, &m.id, &fx, &pets)?;
+                    }
+                    for a in &t.augments {
+                        if !kit_ids.contains(a.ability.as_str()) {
+                            return err(format!(
+                                "{what}: mastery `{}` augments unknown ability `{}`",
+                                m.id, a.ability
+                            ));
+                        }
+                        if a.cooldown_mult <= 0.0 || a.cost_mult < 0.0 || a.cast_mult <= 0.0 {
+                            return err(format!(
+                                "{what}: mastery `{}` augment on `{}` has a non-positive multiplier",
+                                m.id, a.ability
+                            ));
+                        }
+                        if let Some(fx) = &a.effects {
+                            check_effects(&what, &m.id, fx, &pets)?;
+                            for cd in &fx.cooldowns {
+                                if !kit_ids.contains(cd.ability.as_str()) {
+                                    return err(format!(
+                                        "{what}: mastery `{}` changes the cooldown of unknown ability `{}`",
+                                        m.id, cd.ability
+                                    ));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if id == "bard" && cl.song_slots != c.songs.base_slots {
+                return err(format!(
+                    "{what}: song_slots {} differs from combat.json songs.base_slots {}",
+                    cl.song_slots, c.songs.base_slots
+                ));
+            }
+        }
+
+        // Racial perks: named numbers only from the known list.
+        let keys: BTreeSet<&str> = PERK_VALUES.iter().map(|(k, _)| *k).collect();
+        for r in self.races.values() {
+            for p in &r.perks {
+                for k in p.values.keys() {
+                    if !keys.contains(k.as_str()) {
+                        return err(format!(
+                            "races.json: race `{}` perk `{}` has unknown value `{k}` (data::PERK_VALUES)",
+                            r.id, p.id
+                        ));
+                    }
+                }
+                if let Some(a) = &p.ability {
+                    check_kit(
+                        &format!("races.json race `{}`", r.id),
+                        std::slice::from_ref(a),
+                        &[],
+                        &BTreeSet::new(),
+                    )?;
+                }
+            }
+        }
+        Ok(())
+    }
+
     pub fn delta_row(&self, delta: i32) -> &DeltaRow {
         let i = (delta.clamp(-8, 8) + 8) as usize;
         &self.combat.level_delta[i]
+    }
+
+    /// A level-delta column at a fractional delta (Heroic Over-Power makes
+    /// deltas fractional), interpolated between the table's rows.
+    pub fn delta_lerp(&self, delta: f32, col: impl Fn(&DeltaRow) -> f32) -> f32 {
+        let d = delta.clamp(-8.0, 8.0);
+        let lo = d.floor();
+        let t = d - lo;
+        let a = col(self.delta_row(lo as i32));
+        if t <= 0.0 {
+            return a;
+        }
+        a + (col(self.delta_row(lo as i32 + 1)) - a) * t
     }
 }
 
@@ -597,7 +878,7 @@ pub const ALL_DAMAGE_TYPES: [DamageType; 15] = [
     DamageType::Spirit,
 ];
 
-fn check_kit(
+pub(crate) fn check_kit(
     what: &str,
     abilities: &[Ability],
     rotation: &[RotationStep],
@@ -643,7 +924,24 @@ fn check_kit(
     Ok(())
 }
 
-fn check_effects(
+/// Every status inside `fx`, including those in pulses and procs.
+fn walk_statuses<'a>(fx: &'a Effects, out: &mut Vec<&'a StatusDef>) {
+    for s in &fx.statuses {
+        walk_status(s, out);
+    }
+}
+
+fn walk_status<'a>(s: &'a StatusDef, out: &mut Vec<&'a StatusDef>) {
+    out.push(s);
+    if let Some(Periodic::Pulse { effects, .. }) = &s.periodic {
+        walk_statuses(effects, out);
+    }
+    for pr in &s.procs {
+        walk_statuses(&pr.effects, out);
+    }
+}
+
+pub(crate) fn check_effects(
     what: &str,
     id: &str,
     fx: &Effects,

@@ -492,6 +492,40 @@ pub struct Relics {
     pub stages: Vec<RelicStage>,
     pub soulbound: bool,
     pub note: String,
+    /// One questline per class (QST-03).
+    pub lines: Vec<RelicLine>,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RelicLine {
+    pub class: String,
+    pub relic: String,
+    pub steps: Vec<RelicStep>,
+}
+
+/// One step of a relic questline. `kind` says what `target` names:
+/// explore (zone or dungeon), faction (faction, with `tier`), kill and trial
+/// (bestiary boss), craft (tradeskill, with `skill`), collect (zone, with
+/// `node` and `count`).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RelicStep {
+    pub stage: u32,
+    pub kind: String,
+    pub target: String,
+    #[serde(default)]
+    pub tier: Option<String>,
+    #[serde(default)]
+    pub skill: Option<u32>,
+    #[serde(default)]
+    pub node: Option<String>,
+    #[serde(default)]
+    pub count: Option<u32>,
+    /// A party member other than the relic's owner may do it.
+    #[serde(default)]
+    pub any_party_member: bool,
+    pub note: String,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]

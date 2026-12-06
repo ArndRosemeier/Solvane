@@ -117,6 +117,21 @@ Pins in `rules/tests/pins.rs` hold the line: every class wins at least 75% of ev
 - Mob hits are spiky at high level (a Standard Lv 40 mob hits leather for about a quarter of its health); a shorter mob swing delay would smooth this.
 - XP per hour without campfires puts one level at 1–3.5 hours; campfires (4× rest) and quests will shorten that. Since 0.009 resting health regeneration is 0.75%/s (was 1%/s) so a campfire refills in 30–60 s as 04 says; rest without a fire got a third longer.
 
+## Pass 3 (0.024)
+
+`combat.json` gained the rules every class leans on; the bestiary's families and bosses use the same seam ([`BESTIARY.md`](./BESTIARY.md)).
+
+- **Crowd control**: mez only works up to 3 levels above the caster, charm up to 1. **Diminishing returns on stun and fear only**: within 18 s a second one lasts half, a third a quarter. WIL lengthens CC (0.4% per point, up to 30%) and resists mez, fear, charm and silence (0.3% per point, up to 25%). A charm checks every 6 s with a 6% break chance; a root on a Standard mob breaks 15% of the time on damage. Pinned.
+- **Stacking groups**: one spell haste (the strongest), plus one song haste on top (EverQuest overhaste), all under the haste cap; one slow; one resist debuff per target; run-speed buffs. Mob passives and boss abilities are checked against the same groups at load.
+- **AoE** hits at most 8 targets; no friendly fire.
+- **Positional arcs**: 120° front (block, parry, frontal cones) and 120° rear (backstab, sneak-trading).
+- **Feign death**: success wipes the feigner from every threat list; a fooled mob walks home and remembers the feigner for 30 s. Failure leaves them on the floor 1.5 s, still on the lists.
+- **Songs**: 3 song slots (4 with the War-Chanter mastery, 5 with the Lute of the Singing Crown), pulsed to the party within 30 m.
+- **Forms** keep gear and attributes; Wildshape forbids spells except its own three, Lich Form and Heartwood allow all.
+- **Heroic Over-Power**: from Lv 50, average gear iLvl above the player's level gives 0.85 effective levels per iLvl, ramping to full at 60, capped at 6. **Fixed in 0.024**: the level delta subtracted over-power instead of adding it, so better gear made the player weaker. Now `(defender level + over-power) − (attacker level + over-power)`. Pinned: iLvl 66 beats iLvl 60 by at least 30 win-rate points.
+- **Balance against the bestiary** (pinned): every family is a fair even fight (mean win rate 75% or more at L20 and L45). Dragonkin breath was lowered to 2.0 and the lich's bone ward to 0.06 to get there. Every named boss is soloable by 10 of 14 classes at 70% or more (Sovereigns 7). Lv 56+ bosses assume level 60 with Exquisite iLvl 66 gear.
+- **Weak spots** (documented, not fixed): the Shaman at L50 against +3 standard humanoids wins 2%; Druids lose to the lich bosses and the Mycelial Leviathan; resist mismatches hurt on purpose (a Bard against the frost elemental 31%, an Enchanter against the outsider 34%); Torvald (9 classes) and Vaelryx (10) need peak gear.
+
 ## Still open
 
-Pass 2 (0.009) filled loot ([`LOOT.md`](./LOOT.md)), economy, death, AI rules, quests, co-op and saves ([`WORLD.md`](./WORLD.md)). Still open for combat: buff categories across classes, masteries, skills, mob abilities by family and boss scripts (content pass), and fleeing, leashing and calls for help inside the simulator. See [`GAPS.md`](./GAPS.md).
+Pass 2 (0.009) filled loot ([`LOOT.md`](./LOOT.md)), economy, death, AI rules, quests, co-op and saves ([`WORLD.md`](./WORLD.md)). Pass 3 (0.024) filled masteries, skills, mob families and named bosses. Still open for combat: fleeing, leashing and calls for help inside the simulator, and the Shaman's L50 weak spot. See [`GAPS.md`](./GAPS.md).

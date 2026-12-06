@@ -1,0 +1,200 @@
+{
+  "note": "Endgame after the cap (GAPS END-01..04). One access path: four Sovereign Veil-Seals, each personal, together forge the character's Loom-Key. The Astrolabe Key (Magister Malveron) and the Veil-Touched Dragon-Tear (Kaelithra) are the reagents of two of those seals, not separate keys. Data is canonical over the bible.",
+  "access": {
+    "item": "Loom-Key",
+    "personal": true,
+    "seals": [
+      {
+        "id": "seal_of_the_forge",
+        "name": "Seal of the Crucible",
+        "dungeon": "sunken_forge_of_bel_khaz",
+        "bosses": [
+          "runesmith_thorek"
+        ],
+        "reagent": null,
+        "note": "Thorek's oath-ember, re-tempered at 50+ by any Smith of Artisan rank."
+      },
+      {
+        "id": "seal_of_the_fang",
+        "name": "Seal of the Shattered Fang",
+        "dungeon": "ziggurat_of_the_shattered_fang",
+        "bosses": [
+          "azzaroth"
+        ],
+        "reagent": null,
+        "note": "A shard of Azzaroth's emerald heart."
+      },
+      {
+        "id": "seal_of_the_conclave",
+        "name": "Seal of the Astrolabe",
+        "dungeon": "vault_of_the_pale_conclave",
+        "bosses": [
+          "magister_malveron"
+        ],
+        "reagent": "Astrolabe Key of the Outer Veils",
+        "note": "The Astrolabe Key is this seal's reagent (03 §3.8)."
+      },
+      {
+        "id": "seal_of_the_crown",
+        "name": "Seal of the Frozen Crown",
+        "dungeon": null,
+        "bosses": [
+          "king_torvald",
+          "kaelithra"
+        ],
+        "reagent": "Veil-Touched Dragon-Tear",
+        "note": "Either the Frost-Thane (giant side) or Kaelithra (dragon side, her Dragon-Tear); the faction triangle decides which the player can reach."
+      }
+    ],
+    "extra": {
+      "faction": "way_spire_keepers",
+      "tier": "kindly",
+      "star_ash_shards": 20
+    },
+    "note": "Four seals plus Kindly standing with the Way-Spire Keepers and 20 Star-Ash Shards forge the Loom-Key at any Way-Spire (01 §4.1 'crafted or earned' are the same key)."
+  },
+  "tether": {
+    "anchor": "any_sealed_member",
+    "party_max": 4,
+    "companions_get": [
+      "boss_participation",
+      "loot_rolls",
+      "quest_credit",
+      "seal_progress"
+    ],
+    "companions_lose_on": "anchor_leaves_or_dies_out_of_realm",
+    "note": "Any one sealed party member opens the portal; unsealed friends enter as Tethered Companions with full loot and credit. If the anchor leaves the realm, companions are pulled out after 60 s.",
+    "pull_out_s": 60
+  },
+  "planes": {
+    "level": 60,
+    "tiers": [
+      {
+        "tier": 1,
+        "name": "Frontier Capstone",
+        "realms": [
+          "surface_veil_tears"
+        ],
+        "v1": true,
+        "entry": "faction standing and the regional dungeon seal"
+      },
+      {
+        "tier": 2,
+        "name": "Elemental Veils",
+        "realms": [
+          "veil_of_flame",
+          "veil_of_tide",
+          "veil_of_gale",
+          "veil_of_stone"
+        ],
+        "v1": true,
+        "entry": "Loom-Key"
+      },
+      {
+        "tier": 3,
+        "name": "Astral Nexus",
+        "realms": [
+          "astral_shard"
+        ],
+        "v1": true,
+        "entry": "Loom-Key and all four Elemental Veil anchors"
+      },
+      {
+        "tier": 4,
+        "name": "Divine Pinnacle",
+        "realms": [
+          "sun_bastion",
+          "endless_orchard",
+          "iron_citadel_of_oaths",
+          "world_bough",
+          "eye_of_the_maelstrom",
+          "silver_orrery",
+          "ashen_foundry",
+          "whispering_labyrinth",
+          "pale_ossuary"
+        ],
+        "v1": false,
+        "entry": "deity patronage or a breach ritual"
+      }
+    ],
+    "ranks_by_tier": {
+      "1": [
+        "standard",
+        "veteran",
+        "boss"
+      ],
+      "2": [
+        "standard",
+        "veteran",
+        "boss"
+      ],
+      "3": [
+        "veteran",
+        "boss",
+        "sovereign"
+      ],
+      "4": [
+        "veteran",
+        "boss",
+        "sovereign"
+      ]
+    },
+    "note": "v1.0 ships tiers 1–3 (the surface tears, the four Elemental Veils, the Astral Shard): 6 realms. The nine Throne Dominions come after 1.0. Every plane mob is level 60 (the cap); planes get harder by rank, not level, and solo players close the gap with Heroic Over-Power (combat.json over_power)."
+  },
+  "post_cap": {
+    "xp_at_cap": "renown",
+    "renown": {
+      "per_title": 250000,
+      "note": "XP earned at 60 fills Renown; each 250,000 Renown (about 2 hours of play at the cap) unlocks one title from the deeds list the player has met. Nothing else: no stats from Renown."
+    },
+    "titles": [
+      {
+        "id": "veilwalker",
+        "name": "Veilwalker",
+        "deed": "forge the Loom-Key"
+      },
+      {
+        "id": "thane_friend",
+        "name": "Thane-Friend",
+        "deed": "reach Ally with the Stoneborn Thanes"
+      },
+      {
+        "id": "brood_sworn",
+        "name": "Brood-Sworn",
+        "deed": "reach Ally with the Scalebound Broods"
+      },
+      {
+        "id": "rime_warden",
+        "name": "Rime-Warden",
+        "deed": "reach Ally with the Rime-Vault Clans"
+      },
+      {
+        "id": "bane_of_vaelryx",
+        "name": "Bane of Vaelryx",
+        "deed": "kill Vaelryx the Pale-Crowned"
+      },
+      {
+        "id": "relic_bearer",
+        "name": "Relic-Bearer",
+        "deed": "finish the class relic at stage 60"
+      },
+      {
+        "id": "lone_legend",
+        "name": "Lone Legend",
+        "deed": "kill a Sovereign alone"
+      },
+      {
+        "id": "crown_tide_witness",
+        "name": "Crown-Tide Witness",
+        "deed": "gather Star-Ash on 10 Crown-Tide nights"
+      }
+    ],
+    "faction_capstones": {
+      "tier": "ally",
+      "reward": "one seeded cosmetic or a vendor at the capital that sells that faction's Seeded Relic Templates at Ally prices",
+      "note": "Each faction's Ally tier unlocks its capstone; see factions.json."
+    },
+    "over_power": "combat.json over_power",
+    "note": "After the cap: gear (procedural and seeded), Heroic Over-Power from item level, titles from Renown and deeds, faction capstones, and the relic. No alternate-advancement points (END-03)."
+  }
+}

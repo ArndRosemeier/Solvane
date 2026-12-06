@@ -12,5 +12,158 @@
   "quest_share": 0.35,
   "pull_seconds": 15,
   "target_hours": 110,
+  "masteries": {
+    "tier_levels": [
+      20,
+      35,
+      50
+    ],
+    "active": 1,
+    "swap_at": "campfire",
+    "swap_cost_hours": 0.0,
+    "note": "Every class has three Mastery Paths (06 Part II). One is active; its three tiers unlock at Lv 20, 35 and 50 (the Lv 50 tier is the capstone). The player learns all three paths and swaps the active one for free at a campfire (06 §1.4), never in combat."
+  },
+  "skills": {
+    "cap": {
+      "a": 5,
+      "b": 5
+    },
+    "base_chance": 0.5,
+    "min_chance": 0.05,
+    "below_cap_penalty": 0.001,
+    "list": [
+      {
+        "id": "slash",
+        "name": "Slashing weapons",
+        "kind": "weapon",
+        "note": "Swords, axes."
+      },
+      {
+        "id": "pierce",
+        "name": "Piercing weapons",
+        "kind": "weapon",
+        "note": "Daggers, spears, rapiers."
+      },
+      {
+        "id": "blunt",
+        "name": "Blunt weapons",
+        "kind": "weapon",
+        "note": "Maces, hammers, staves."
+      },
+      {
+        "id": "hand_to_hand",
+        "name": "Hand to hand",
+        "kind": "weapon",
+        "note": "Monk fists and wraps."
+      },
+      {
+        "id": "archery",
+        "name": "Archery",
+        "kind": "weapon",
+        "note": "Bows and thrown weapons."
+      },
+      {
+        "id": "defense",
+        "name": "Defense",
+        "kind": "weapon",
+        "note": "Raised by being struck; below the cap it lowers dodge and parry."
+      },
+      {
+        "id": "evocation",
+        "name": "Evocation",
+        "kind": "magic",
+        "note": "Direct damage spells."
+      },
+      {
+        "id": "alteration",
+        "name": "Alteration",
+        "kind": "magic",
+        "note": "Heals, damage over time, buffs on the body."
+      },
+      {
+        "id": "conjuration",
+        "name": "Conjuration",
+        "kind": "magic",
+        "note": "Summons and pets."
+      },
+      {
+        "id": "abjuration",
+        "name": "Abjuration",
+        "kind": "magic",
+        "note": "Wards, resists, shields."
+      },
+      {
+        "id": "divination",
+        "name": "Divination",
+        "kind": "magic",
+        "note": "Sight, mez, charm, travel."
+      },
+      {
+        "id": "singing",
+        "name": "Singing",
+        "kind": "magic",
+        "classes": [
+          "bard"
+        ],
+        "note": "Songs."
+      },
+      {
+        "id": "first_aid",
+        "name": "First Aid",
+        "kind": "utility",
+        "note": "Field Bandages heal more with skill (06 §1.4)."
+      },
+      {
+        "id": "safe_fall",
+        "name": "Safe Fall",
+        "kind": "utility",
+        "classes": [
+          "monk",
+          "rogue",
+          "bard"
+        ],
+        "note": "Each point at the cap removes fall damage (world.json movement.fall)."
+      },
+      {
+        "id": "pick_locks",
+        "name": "Pick Locks",
+        "kind": "utility",
+        "classes": [
+          "rogue",
+          "bard"
+        ],
+        "note": "Locked chests and doors carry a lock level."
+      },
+      {
+        "id": "tracking",
+        "name": "Tracking",
+        "kind": "utility",
+        "classes": [
+          "ranger",
+          "druid",
+          "bard"
+        ],
+        "note": "Radius of the tracking list grows with skill."
+      },
+      {
+        "id": "sneak",
+        "name": "Sneak",
+        "kind": "utility",
+        "classes": [
+          "rogue",
+          "monk",
+          "bard"
+        ],
+        "note": "Adds to stealth rating (ai.json)."
+      },
+      {
+        "id": "fishing",
+        "name": "Fishing",
+        "kind": "utility",
+        "note": "Gathering; crafting.json owns the yields."
+      }
+    ],
+    "note": "EverQuest-style skills, kept light: every skill's cap is 5 + 5·level (305 at 60). A use raises it with chance max(5%, 50% × (1 − skill/cap)); a Human gets +5%. Weapon and magic skills only matter below the cap (−0.1% hit or land chance per point short), so they matter when picking up a new weapon type, not while levelling one: catching up a fresh weapon at Lv 30 takes about an hour of fights. The simulator assumes every skill at its cap. Tradeskills have their own model in crafting.json."
+  },
   "note": "First pass (systems pass 1). Kills alone: about 7,900 even-con Standard kills from 1 to 60; at ~50 s per kill (fight, rest, pull) that is ~110 hours; quests and exploration are meant to supply 35% of all XP, shortening it to ~70 hours of killing. Group XP split and death debt come in pass 2."
 }

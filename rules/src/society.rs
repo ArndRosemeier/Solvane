@@ -1,0 +1,552 @@
+//! Factions, deities and character creation: `data/factions.json` and
+//! `data/character.json` (GAPS FAC-01..07, PRG-11). Standing is a number;
+//! the tiers are ranges of it. `Rules::starting_standing` and
+//! `Rules::standing_changes` are the only places standing is made or moved.
+
+use crate::data::Rank;
+use crate::load::{LoadError, Rules};
+use serde::Deserialize;
+use std::collections::BTreeMap;
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct FactionsFile {
+    pub note: String,
+    pub range: StandingRange,
+    /// Highest first; a standing belongs to the first tier whose `min` it reaches.
+    pub tiers: Vec<TierDef>,
+    /// The number a tier name means when the data gives a tier (race matrix, `start`).
+    pub start_value: BTreeMap<String, f32>,
+    pub alliances: Vec<AllianceDef>,
+    /// Capital id → its guard faction (the columns of 02 §5's matrix).
+    pub capitals: BTreeMap<String, String>,
+    /// Race → faction → tier name, for factions that have no `start`/`start_from`.
+    pub race_start: BTreeMap<String, BTreeMap<String, String>>,
+    pub class_mods: Vec<ClassMod>,
+    pub factions: Vec<FactionDef>,
+    pub changes: Changes,
+    pub triangle: Triangle,
+    pub illusion: Illusion,
+    pub diplomacy: Diplomacy,
+    pub sneak_trade: SneakTrade,
+    pub crossblood: CrossbloodFactions,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct StandingRange {
+    pub min: f32,
+    pub max: f32,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct TierDef {
+    pub id: String,
+    pub name: String,
+    pub min: f32,
+    pub consider: String,
+    /// Vendor prices and refusals live in `economy.json` price_mods.faction,
+    /// keyed by these tier ids; trainers need `quests.json` trainers.faction.
+    /// `aid`, `ignore`, `watch`, `warn` or `attack`.
+    pub guards: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct AllianceDef {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ClassMod {
+    pub classes: Vec<String>,
+    pub factions: BTreeMap<String, f32>,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct FactionDef {
+    pub id: String,
+    pub name: String,
+    pub alliance: String,
+    /// Zone, capital or dungeon id where it sits.
+    pub seat: String,
+    /// `city`, `temple`, `merchant`, `guild`, `order`, `raiders`, `cult`,
+    /// `undead`, `monsters` or `endgame`.
+    pub kind: String,
+    pub allies: Vec<String>,
+    pub enemies: Vec<String>,
+    /// Every race starts with this faction as it starts with that one.
+    #[serde(default)]
+    pub start_from: Option<String>,
+    /// Every race starts at this tier.
+    #[serde(default)]
+    pub start: Option<String>,
+    /// Starting standing never goes below this (race, class and deity alone).
+    #[serde(default)]
+    pub start_floor: Option<f32>,
+    #[serde(default)]
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Changes {
+    pub kill: BTreeMap<Rank, f32>,
+    pub repeatable_turn_in: f32,
+    pub ripple: Ripple,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Ripple {
+    #[serde(rename = "self")]
+    pub own: f32,
+    pub ally: f32,
+    pub enemy: f32,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Triangle {
+    pub factions: Vec<String>,
+    pub patron_gain: f32,
+    pub losses: BTreeMap<String, BTreeMap<String, f32>>,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Illusion {
+    pub masks: String,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Diplomacy {
+    pub bonus: f32,
+    pub wil_per_point: f32,
+    pub wil_cap: f32,
+    pub max_tier: String,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SneakTrade {
+    pub from_tiers: Vec<String>,
+    pub as_tier: String,
+    pub max_distance: f32,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CrossbloodFactions {
+    pub second_homeland_bonus: f32,
+    pub war_cap_tier: String,
+    pub wayfarer_gain_pct: f32,
+    pub note: String,
+}
+
+// ---------------------------------------------------------------------------
+// character.json
+// ---------------------------------------------------------------------------
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CharacterFile {
+    pub note: String,
+    pub deities: Vec<DeityDef>,
+    pub class_deities: BTreeMap<String, ClassDeities>,
+    pub grace: Grace,
+    pub races: BTreeMap<String, RaceCreation>,
+    pub crossblood: Note,
+    pub appearance: Note,
+    /// The shift the bible's "(Kill-on-Sight)" deity penalties stand for.
+    pub kill_on_sight_shift: f32,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct DeityDef {
+    pub id: String,
+    pub name: String,
+    /// `light_order`, `wild_balance` or `shadow_ambition`.
+    pub triad: String,
+    pub faction_shifts: BTreeMap<String, f32>,
+    /// Starting standing with these factions never goes below the value.
+    #[serde(default)]
+    pub floors: BTreeMap<String, f32>,
+    /// The deity's questline id.
+    pub quest: String,
+    pub gear: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ClassDeities {
+    pub triads: Vec<String>,
+    /// The class may worship no one.
+    pub agnostic: bool,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Grace {
+    pub classes: Vec<String>,
+    pub breaks_on: String,
+    pub healing_done_pct: f32,
+    pub mana_cost_pct: f32,
+    pub penance_kills: u32,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RaceCreation {
+    pub height_m: [f32; 2],
+    pub deities: Vec<String>,
+    pub homeland: Vec<String>,
+    pub classes: Vec<String>,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Note {
+    #[serde(default)]
+    pub dominant_share: Option<f32>,
+    pub note: String,
+}
+
+/// Something that moves standing.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum FactionEvent<'a> {
+    /// The player killed a member of the faction.
+    Kill(Rank),
+    /// The player finished a quest for the faction (a size in `quests.json` rewards.faction).
+    Quest(&'a str),
+    /// One repeatable turn-in.
+    TurnIn,
+}
+
+impl Rules {
+    pub fn faction(&self, id: &str) -> Result<&FactionDef, LoadError> {
+        self.factions
+            .factions
+            .iter()
+            .find(|f| f.id == id)
+            .ok_or_else(|| LoadError(format!("unknown faction `{id}`")))
+    }
+
+    /// The tier a standing falls in.
+    pub fn tier_of(&self, standing: f32) -> &TierDef {
+        let tiers = &self.factions.tiers;
+        tiers
+            .iter()
+            .find(|t| standing >= t.min)
+            // Validation guarantees the last tier's min is the range minimum.
+            .unwrap_or(&tiers[tiers.len() - 1])
+    }
+
+    fn race_part(&self, race: &str, f: &FactionDef) -> Result<f32, LoadError> {
+        if let Some(t) = &f.start {
+            return Ok(self.factions.start_value[t]);
+        }
+        if let Some(src) = &f.start_from {
+            return self.race_part(race, self.faction(src)?);
+        }
+        let tier = self
+            .factions
+            .race_start
+            .get(race)
+            .and_then(|m| m.get(&f.id))
+            .ok_or_else(|| {
+                LoadError(format!(
+                    "factions.json: race_start has no {race} → {}",
+                    f.id
+                ))
+            })?;
+        Ok(self.factions.start_value[tier])
+    }
+
+    /// Standing a new character starts with: race (or the illusion's race),
+    /// class and deity, clamped to the faction's and the deity's floors.
+    pub fn starting_standing(
+        &self,
+        race: &str,
+        class: &str,
+        deity: Option<&str>,
+        faction: &str,
+    ) -> Result<f32, LoadError> {
+        let f = self.faction(faction)?;
+        let mut v = self.race_part(race, f)?;
+        for m in &self.factions.class_mods {
+            if m.classes.iter().any(|c| c == class) {
+                v += m.factions.get(faction).copied().unwrap_or(0.0);
+            }
+        }
+        let mut floor = f.start_floor.unwrap_or(self.factions.range.min);
+        if let Some(d) = deity {
+            let d = self
+                .character
+                .deities
+                .iter()
+                .find(|x| x.id == d)
+                .ok_or_else(|| LoadError(format!("unknown deity `{d}`")))?;
+            v += d.faction_shifts.get(faction).copied().unwrap_or(0.0);
+            if let Some(fl) = d.floors.get(faction) {
+                floor = floor.max(*fl);
+            }
+        }
+        Ok(v.max(floor)
+            .clamp(self.factions.range.min, self.factions.range.max))
+    }
+
+    /// Every standing change one event causes, faction by faction.
+    pub fn standing_changes(
+        &self,
+        faction: &str,
+        ev: FactionEvent,
+    ) -> Result<Vec<(String, f32)>, LoadError> {
+        let f = self.faction(faction)?;
+        let ch = &self.factions.changes;
+        let tri = &self.factions.triangle;
+        if tri.factions.iter().any(|t| t == faction) {
+            // The Frozen Crown triangle has its own numbers instead of ripples.
+            let sign = match ev {
+                FactionEvent::Kill(_) => -1.0,
+                _ => 1.0,
+            };
+            let mut out = vec![(faction.to_string(), sign * tri.patron_gain)];
+            for (other, loss) in &tri.losses[faction] {
+                out.push((other.clone(), sign * loss));
+            }
+            return Ok(out);
+        }
+        let (amount, sign) = match ev {
+            FactionEvent::Kill(rank) => (ch.kill[&rank], -1.0),
+            FactionEvent::Quest(size) => (
+                *self.quests.rewards.faction.get(size).ok_or_else(|| {
+                    LoadError(format!("quests.json: rewards.faction has no `{size}`"))
+                })? as f32,
+                1.0,
+            ),
+            FactionEvent::TurnIn => (ch.repeatable_turn_in, 1.0),
+        };
+        let mut out = vec![(f.id.clone(), sign * amount * ch.ripple.own)];
+        for a in &f.allies {
+            out.push((a.clone(), sign * amount * ch.ripple.ally));
+        }
+        for e in &f.enemies {
+            out.push((e.clone(), sign * amount * ch.ripple.enemy));
+        }
+        Ok(out)
+    }
+
+    pub(crate) fn validate_society(&self) -> Result<(), LoadError> {
+        let fx = &self.factions;
+        let e = |m: String| Err(LoadError(format!("factions.json: {m}")));
+        if fx.tiers.is_empty() || fx.tiers.windows(2).any(|w| w[0].min <= w[1].min) {
+            return e("tiers must be listed highest first with falling `min`".into());
+        }
+        if fx.tiers[fx.tiers.len() - 1].min > fx.range.min {
+            return e("the last tier must reach range.min".into());
+        }
+        let tier_ids: Vec<&str> = fx.tiers.iter().map(|t| t.id.as_str()).collect();
+        for (t, v) in &fx.start_value {
+            let Some(_) = tier_ids.iter().find(|x| **x == t) else {
+                return e(format!("start_value names unknown tier `{t}`"));
+            };
+            if self.tier_of(*v).id != *t {
+                return e(format!("start_value {t} = {v} is not inside tier {t}"));
+            }
+        }
+        for t in &tier_ids {
+            if !fx.start_value.contains_key(*t) {
+                return e(format!("start_value needs tier `{t}`"));
+            }
+            if !self.economy.price_mods.faction.contains_key(*t) {
+                return e(format!(
+                    "tier `{t}` has no vendor price in economy.json price_mods.faction"
+                ));
+            }
+        }
+        if self.economy.price_mods.faction.len() != tier_ids.len() {
+            return e("economy.json price_mods.faction must list exactly the faction tiers".into());
+        }
+        let ids: std::collections::BTreeSet<&str> =
+            fx.factions.iter().map(|f| f.id.as_str()).collect();
+        if ids.len() != fx.factions.len() {
+            return e("duplicate faction id".into());
+        }
+        let alliances: Vec<&str> = fx.alliances.iter().map(|a| a.id.as_str()).collect();
+        let known = |id: &str, what: &str| -> Result<(), LoadError> {
+            if ids.contains(id) {
+                Ok(())
+            } else {
+                Err(LoadError(format!(
+                    "factions.json: {what} names unknown faction `{id}`"
+                )))
+            }
+        };
+        for f in &fx.factions {
+            if !alliances.contains(&f.alliance.as_str()) {
+                return e(format!(
+                    "faction `{}` has unknown alliance `{}`",
+                    f.id, f.alliance
+                ));
+            }
+            for x in f.allies.iter().chain(&f.enemies) {
+                known(x, &format!("faction `{}`", f.id))?;
+                if x == &f.id {
+                    return e(format!("faction `{}` lists itself as ally or enemy", f.id));
+                }
+            }
+            if let Some(s) = &f.start_from {
+                known(s, &format!("faction `{}` start_from", f.id))?;
+            }
+            if let Some(t) = &f.start {
+                if !tier_ids.contains(&t.as_str()) {
+                    return e(format!("faction `{}` starts at unknown tier `{t}`", f.id));
+                }
+            }
+            if f.start.is_some() && f.start_from.is_some() {
+                return e(format!("faction `{}` has both start and start_from", f.id));
+            }
+            for race in self.races.keys() {
+                self.race_part(race, f)?;
+            }
+        }
+        for (cap, fid) in &fx.capitals {
+            known(fid, &format!("capital `{cap}`"))?;
+        }
+        for (race, m) in &fx.race_start {
+            if !self.races.contains_key(race) {
+                return e(format!("race_start has unknown race `{race}`"));
+            }
+            for (fid, t) in m {
+                known(fid, &format!("race_start.{race}"))?;
+                if !tier_ids.contains(&t.as_str()) {
+                    return e(format!("race_start.{race}.{fid} is unknown tier `{t}`"));
+                }
+            }
+        }
+        for m in &fx.class_mods {
+            for c in &m.classes {
+                if !self.classes.contains_key(c) {
+                    return e(format!("class_mods names unknown class `{c}`"));
+                }
+            }
+            for f in m.factions.keys() {
+                known(f, "class_mods")?;
+            }
+        }
+        for r in [
+            Rank::Minion,
+            Rank::Standard,
+            Rank::Veteran,
+            Rank::Boss,
+            Rank::Sovereign,
+        ] {
+            if !fx.changes.kill.contains_key(&r) {
+                return e(format!("changes.kill needs {r:?}"));
+            }
+        }
+        let tri = &fx.triangle;
+        for t in &tri.factions {
+            known(t, "triangle")?;
+            let l = tri
+                .losses
+                .get(t)
+                .ok_or_else(|| LoadError(format!("factions.json: triangle.losses needs `{t}`")))?;
+            let others: Vec<&String> = tri.factions.iter().filter(|x| *x != t).collect();
+            if l.len() != others.len() || others.iter().any(|o| !l.contains_key(*o)) {
+                return e(format!(
+                    "triangle.losses.{t} must name exactly the other two powers"
+                ));
+            }
+        }
+        for t in fx.sneak_trade.from_tiers.iter().chain([
+            &self.quests.trainers.faction,
+            &fx.sneak_trade.as_tier,
+            &fx.diplomacy.max_tier,
+            &fx.crossblood.war_cap_tier,
+        ]) {
+            if !tier_ids.contains(&t.as_str()) {
+                return e(format!("unknown tier `{t}`"));
+            }
+        }
+
+        // character.json
+        let ch = &self.character;
+        let ce = |m: String| Err(LoadError(format!("character.json: {m}")));
+        let triads = ["light_order", "wild_balance", "shadow_ambition"];
+        for d in &ch.deities {
+            if !triads.contains(&d.triad.as_str()) {
+                return ce(format!("deity `{}` has unknown triad `{}`", d.id, d.triad));
+            }
+            for f in d.faction_shifts.keys().chain(d.floors.keys()) {
+                if !ids.contains(f.as_str()) {
+                    return ce(format!("deity `{}` names unknown faction `{f}`", d.id));
+                }
+            }
+        }
+        for c in self.classes.keys() {
+            let Some(cd) = ch.class_deities.get(c) else {
+                return ce(format!("class_deities needs `{c}`"));
+            };
+            if cd.triads.iter().any(|t| !triads.contains(&t.as_str())) {
+                return ce(format!("class_deities.{c} has an unknown triad"));
+            }
+        }
+        for c in &ch.grace.classes {
+            if !self.classes.contains_key(c) {
+                return ce(format!("grace names unknown class `{c}`"));
+            }
+        }
+        for r in self.races.keys() {
+            let Some(rc) = ch.races.get(r) else {
+                return ce(format!("races needs `{r}`"));
+            };
+            if !(rc.height_m[0] > 0.0 && rc.height_m[0] < rc.height_m[1]) {
+                return ce(format!(
+                    "races.{r}.height_m must be a rising pair of positive metres"
+                ));
+            }
+            for h in &rc.homeland {
+                if !fx.capitals.contains_key(h) {
+                    return ce(format!(
+                        "races.{r} homeland `{h}` is not a capital in factions.json"
+                    ));
+                }
+            }
+            for c in &rc.classes {
+                let Some(cd) = ch.class_deities.get(c) else {
+                    return ce(format!("races.{r} has unknown class `{c}`"));
+                };
+                let ok = rc.deities.iter().any(|d| {
+                    ch.deities
+                        .iter()
+                        .find(|x| &x.id == d)
+                        .is_some_and(|x| cd.triads.contains(&x.triad))
+                });
+                if !ok && !cd.agnostic {
+                    return ce(format!("a {r} {c} would have no deity to choose"));
+                }
+            }
+            for d in &rc.deities {
+                if !ch.deities.iter().any(|x| &x.id == d) {
+                    return ce(format!("races.{r} names unknown deity `{d}`"));
+                }
+            }
+        }
+        Ok(())
+    }
+}

@@ -71,7 +71,17 @@
       "humanoid": 0.2,
       "humanoid_caster": 0.2,
       "beast": 0.15,
-      "giant": 0.1
+      "giant": 0.1,
+      "gnoll": 0.2,
+      "ursine": 0.15,
+      "feline": 0.15,
+      "reptile": 0.15,
+      "harpy": 0.15,
+      "griffin": 0.15,
+      "minotaur": 0.1,
+      "ritualist": 0.2,
+      "purifier": 0.2,
+      "naga": 0.15
     },
     "speed_mult": 0.7,
     "distance": 40,
@@ -80,7 +90,7 @@
       6
     ],
     "runner_radius": 60,
-    "note": "Listed families flee below this health share at 70% speed, up to 40 m, then turn and fight. Undead, constructs, spectral and dragonkin never flee. A mob tagged runner (Gnoll runners) fetches 4–6 allies within 60 m. Snare and root stop a flight."
+    "note": "Listed families flee below this health share at 70% speed, up to 40 m, then turn and fight. Undead, constructs, spectral, elementals, outsiders, oozes, plants, blighted and dragonkin never flee. A mob tagged runner (Gnoll runners) fetches 4–6 allies within 60 m. Snare and root stop a flight."
   },
   "respawn": {
     "outdoor": {

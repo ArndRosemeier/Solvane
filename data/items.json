@@ -230,7 +230,7 @@
     },
     "class_focus": {
       "budget": 0.1,
-      "group": "focus"
+      "group": "class_focus"
     },
     "mount_tack": {
       "budget": 0.0,
@@ -453,6 +453,18 @@
       "cap": 15,
       "decimals": 1,
       "name": "Potion and bandage efficacy %"
+    },
+    "song_potency_pct": {
+      "cost": 1.5,
+      "cap": 15,
+      "decimals": 1,
+      "name": "Song potency %"
+    },
+    "healing_taken_pct": {
+      "cost": 1.5,
+      "cap": 10,
+      "decimals": 1,
+      "name": "Healing received %"
     },
     "poise_pct": {
       "cost": 1.5,

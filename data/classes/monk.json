@@ -147,7 +147,8 @@
                 "value": -0.15
               }
             ],
-            "unresistable": true
+            "unresistable": true,
+            "group": "armor_debuff"
           }
         ],
         "movement": {
@@ -339,6 +340,10 @@
             "amount": 10
           }
         ]
+      },
+      "aoe": {
+        "radius": 5,
+        "targets": 4
       }
     },
     {
@@ -538,6 +543,184 @@
     },
     {
       "ability": "tiger_claw"
+    }
+  ],
+  "masteries": [
+    {
+      "id": "ironbark_ascetic",
+      "name": "Ironbark Ascetic",
+      "role": "tank",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Mend cooldown to 24 s.",
+          "augments": [
+            {
+              "ability": "mend",
+              "cooldown_mult": 0.69
+            }
+          ]
+        },
+        {
+          "level": 35,
+          "text": "Flying Kick leaves a 12% absorb shield.",
+          "augments": [
+            {
+              "ability": "flying_kick",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "ascetic_shield",
+                    "on": "self",
+                    "duration": 6,
+                    "absorb": {
+                      "max_hp_pct": 0.12
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 50,
+          "text": "Capstone: tanks full 4-player bosses.",
+          "passives": [
+            {
+              "id": "ascetic_poise",
+              "on": "self",
+              "toggle": true,
+              "mods": [
+                {
+                  "stat": "damage_taken_pct",
+                  "value": -0.06
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tempest_striker",
+      "name": "Tempest Striker",
+      "role": "damage",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Weight Discipline haste to +25%.",
+          "passives": [
+            {
+              "id": "striker_haste",
+              "on": "self",
+              "toggle": true,
+              "mods": [
+                {
+                  "stat": "melee_haste",
+                  "value": 0.1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 35,
+          "text": "Dragon Punch chains kinetic lightning.",
+          "augments": [
+            {
+              "ability": "dragon_punch",
+              "effects": {
+                "damage": {
+                  "amount": {
+                    "spell": 0.6
+                  },
+                  "type": "lightning"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "level": 50,
+          "text": "Capstone: Flying Kick resets on a critical hit.",
+          "passives": [
+            {
+              "id": "striker_reset",
+              "on": "self",
+              "toggle": true,
+              "procs": [
+                {
+                  "trigger": "on_crit",
+                  "effects": {
+                    "cooldowns": [
+                      {
+                        "ability": "flying_kick",
+                        "reduce": 99
+                      }
+                    ]
+                  },
+                  "icd": 4
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow_crane_puller",
+      "name": "Shadow-Crane Puller",
+      "role": "control",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Feign Death cooldown 8 s and 99% reliable.",
+          "augments": [
+            {
+              "ability": "feign_death",
+              "effects": {
+                "threat": {
+                  "wipe": true,
+                  "wipe_chance": 0.99
+                }
+              },
+              "cooldown_mult": 0.53
+            }
+          ]
+        },
+        {
+          "level": 35,
+          "text": "Shuriken pull range 35 m.",
+          "unsupported": "Pulling (game only)."
+        },
+        {
+          "level": 50,
+          "text": "Capstone: Eagle Strike slows attacks by 30%.",
+          "augments": [
+            {
+              "ability": "eagle_strike",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "crane_slow",
+                    "duration": 12,
+                    "tags": [
+                      "slow"
+                    ],
+                    "mods": [
+                      {
+                        "stat": "melee_haste",
+                        "value": -0.3
+                      }
+                    ],
+                    "group": "slow"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

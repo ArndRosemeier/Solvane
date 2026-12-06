@@ -131,7 +131,8 @@
                 "stat": "move_speed_pct",
                 "value": -0.45
               }
-            ]
+            ],
+            "group": "snare"
           }
         ]
       },
@@ -232,7 +233,8 @@
                 "stat": "move_speed_pct",
                 "value": 0.45
               }
-            ]
+            ],
+            "group": "run_speed"
           }
         ]
       }
@@ -311,7 +313,10 @@
                 "value": 0.45
               }
             ],
-            "group": "form"
+            "group": "form",
+            "tags": [
+              "no_spells"
+            ]
           }
         ]
       },
@@ -397,6 +402,9 @@
             "poison"
           ]
         }
+      },
+      "aoe": {
+        "radius": 10
       }
     },
     {
@@ -430,7 +438,8 @@
                 "spell": 3.0
               },
               "tick": 2
-            }
+            },
+            "group": "form"
           }
         ]
       }
@@ -523,6 +532,172 @@
     },
     {
       "ability": "sun_sear"
+    }
+  ],
+  "masteries": [
+    {
+      "id": "canopy_warden",
+      "name": "Canopy Warden",
+      "role": "solo",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Bear-form Maul heals the Druid.",
+          "passives": [
+            {
+              "id": "warden_maul",
+              "on": "self",
+              "toggle": true,
+              "procs": [
+                {
+                  "trigger": "on_hit",
+                  "effects": {
+                    "heal": {
+                      "amount": {
+                        "max_hp_pct": 0.02
+                      }
+                    }
+                  },
+                  "chance": 0.5,
+                  "icd": 2,
+                  "when": {
+                    "if": "self_has",
+                    "tag": "form"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 35,
+          "text": "Great-Owl form glides from cliffs.",
+          "unsupported": "Travel, not combat."
+        },
+        {
+          "level": 50,
+          "text": "Capstone: Wildshape is tougher.",
+          "augments": [
+            {
+              "ability": "wildshape",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "warden_bark",
+                    "on": "self",
+                    "duration": 600,
+                    "mods": [
+                      {
+                        "stat": "damage_taken_pct",
+                        "value": -0.08
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sun_caller",
+      "name": "Sun-Caller",
+      "role": "damage",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "A second solar damage over time.",
+          "augments": [
+            {
+              "ability": "sun_sear",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "sun_scorch",
+                    "duration": 12,
+                    "tags": [
+                      "dot"
+                    ],
+                    "periodic": {
+                      "kind": "damage",
+                      "total": {
+                        "spell": 0.6
+                      },
+                      "type": "radiant",
+                      "tick": 3
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 35,
+          "text": "Sun-Sear no longer breaks Grasping Vines (+40% hold).",
+          "unsupported": "Root break chance per source is not modelled; Vines keep their standard chance."
+        },
+        {
+          "level": 50,
+          "text": "Capstone: Gale-Burst hits harder.",
+          "augments": [
+            {
+              "ability": "gale_burst",
+              "effects": {
+                "damage": {
+                  "amount": {
+                    "spell": 0.6
+                  },
+                  "type": "cold"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sap_singer",
+      "name": "Sap-Singer",
+      "role": "healer",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Sap Regeneration also blooms an instant heal.",
+          "augments": [
+            {
+              "ability": "sap_regeneration",
+              "effects": {
+                "heal": {
+                  "amount": {
+                    "max_hp_pct": 0.06
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "level": 35,
+          "text": "Ironbark Thorns shared with the party.",
+          "unsupported": "Needs a party."
+        },
+        {
+          "level": 50,
+          "text": "Capstone: Star-Circle and campfire regeneration doubled.",
+          "unsupported": "Resting rules (world.json)."
+        }
+      ]
+    }
+  ],
+  "utilities": [
+    {
+      "id": "tracking",
+      "name": "Tracking",
+      "level": 10,
+      "kind": "tracking",
+      "note": "Lists creatures within 150 m (300 m at 40) on the compass, with con colour (02 §3)."
     }
   ]
 }

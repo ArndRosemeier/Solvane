@@ -11,7 +11,9 @@
 //! --gear common|uncommon|rare|exquisite|mythic, --mob FAMILY, --rank,
 //! --mob-level, --distance METRES, --room METRES (walls; default open ground),
 //! --difficulty, --runs, --seed, --log, --sheet, --aspect ID (repeatable: item
-//! aspects from loot.json the player wears),
+//! aspects from loot.json the player wears), --mastery ID (the class's active
+//! Mastery Path; its tiers unlock at Lv 20/35/50), --boss ID (a named boss from
+//! bestiary.json; with --matrix column d puts the player d levels below it),
 //! --matrix, --deltas a..b, --json.
 
 use solvane_rules::sheet::{parse_rank, parse_rarity};
@@ -51,6 +53,8 @@ fn parse() -> Result<Args, String> {
         seed: 1,
         log: false,
         aspects: vec![],
+        mastery: None,
+        boss: None,
     };
     let (mut ilvl, mut runs, mut matrix, mut deltas, mut json, mut sheet) =
         (None, 200, false, (-2, 5), false, false);
@@ -78,6 +82,8 @@ fn parse() -> Result<Args, String> {
             "--seed" => spec.seed = num(val()?)? as u64,
             "--log" => spec.log = true,
             "--aspect" => spec.aspects.push(val()?),
+            "--mastery" => spec.mastery = Some(val()?),
+            "--boss" => spec.boss = Some(val()?),
             "--matrix" => matrix = true,
             "--sheet" => sheet = true,
             "--json" => json = true,
@@ -339,14 +345,26 @@ fn matrix(rules: &Rules, args: &Args, started: Instant) -> Result<(), String> {
                     let mut line = format!("{class:14}");
                     let mut n = 0;
                     for d in lo..=hi {
-                        let ml = args.spec.level as i32 + d;
-                        if !(1..=65).contains(&ml) {
-                            line += &format!("  {:>13}", "-");
-                            continue;
-                        }
                         let mut spec = args.spec.clone();
                         spec.class = (*class).clone();
-                        spec.mob_level = ml as u32;
+                        if let Some(b) = &args.spec.boss {
+                            // Column d: the boss is d levels above the player.
+                            let bl = rules.boss(b).map_err(|e| e.to_string())?.level as i32;
+                            let pl = bl - d;
+                            if !(1..=60).contains(&pl) {
+                                line += &format!("  {:>13}", "-");
+                                continue;
+                            }
+                            spec.level = pl as u32;
+                            spec.gear.ilvl = args.ilvl.unwrap_or(pl as u32);
+                        } else {
+                            let ml = args.spec.level as i32 + d;
+                            if !(1..=65).contains(&ml) {
+                                line += &format!("  {:>13}", "-");
+                                continue;
+                            }
+                            spec.mob_level = ml as u32;
+                        }
                         let s = run_many(rules, &spec, args.runs)?;
                         n += s.runs;
                         line += &format!(
@@ -385,9 +403,7 @@ fn print_sheets(rules: &Rules, spec: &DuelSpec) -> Result<(), String> {
     let p = rules
         .player_sheet(&spec.class, &spec.race, spec.level, spec.gear)
         .map_err(|e| e.to_string())?;
-    let m = rules
-        .mob_sheet(&spec.family, spec.rank, spec.mob_level, &spec.difficulty)
-        .map_err(|e| e.to_string())?;
+    let m = solvane_rules::duel::opponent_sheet(rules, spec).map_err(|e| e.to_string())?;
     let c = &rules.combat;
     for s in [&p, &m] {
         println!("{}", s.name);

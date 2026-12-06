@@ -241,12 +241,17 @@
                 "value": -0.18
               }
             ],
-            "unresistable": true
+            "unresistable": true,
+            "group": "armor_debuff"
           }
         ],
         "threat": {
           "mult": 2.5
         }
+      },
+      "aoe": {
+        "radius": 5,
+        "targets": 3
       },
       "note": "Hits up to 3 frontal foes; one in the simulator."
     },
@@ -469,6 +474,9 @@
         "threat": {
           "mult": 2.5
         }
+      },
+      "aoe": {
+        "radius": 10
       }
     },
     {
@@ -554,6 +562,201 @@
     },
     {
       "ability": "strike_of_iron"
+    }
+  ],
+  "masteries": [
+    {
+      "id": "bulwark_soloist",
+      "name": "Bulwark Soloist",
+      "role": "tank",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Shield Block supercharged: +8% block chance.",
+          "passives": [
+            {
+              "id": "bulwark_block",
+              "on": "self",
+              "toggle": true,
+              "mods": [
+                {
+                  "stat": "block",
+                  "value": 0.08
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 35,
+          "text": "15% of blocked damage returns as health and Endurance.",
+          "passives": [
+            {
+              "id": "bulwark_reclaim",
+              "on": "self",
+              "toggle": true,
+              "procs": [
+                {
+                  "trigger": "on_block",
+                  "effects": {
+                    "heal": {
+                      "amount": {
+                        "max_hp_pct": 0.015
+                      }
+                    },
+                    "resources": [
+                      {
+                        "resource": "endurance",
+                        "on": "self",
+                        "amount": 4
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 50,
+          "text": "Capstone: Vanguard Riposte also raises a small absorb ward.",
+          "augments": [
+            {
+              "ability": "vanguard_riposte",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "riposte_ward",
+                    "on": "self",
+                    "duration": 6,
+                    "absorb": {
+                      "max_hp_pct": 0.06
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cleaving_warlord",
+      "name": "Cleaving Warlord",
+      "role": "damage",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Dual-wield and two-hander whirlwind synergy: +8% damage.",
+          "passives": [
+            {
+              "id": "warlord_edge",
+              "on": "self",
+              "toggle": true,
+              "mods": [
+                {
+                  "stat": "damage_done_pct",
+                  "value": 0.08
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 35,
+          "text": "Crippling Blow crit scaling doubled.",
+          "augments": [
+            {
+              "ability": "crippling_blow",
+              "effects": {
+                "damage": {
+                  "amount": {
+                    "weapon": 0.4
+                  },
+                  "type": "slash",
+                  "crit_chance": 0.25
+                }
+              }
+            }
+          ]
+        },
+        {
+          "level": 50,
+          "text": "Capstone: Bull Rush resets on kills.",
+          "augments": [
+            {
+              "ability": "bull_rush",
+              "cooldown_mult": 0.75
+            }
+          ],
+          "unsupported": "The reset on a kill needs a second foe; modelled as a 25% shorter cooldown."
+        }
+      ]
+    },
+    {
+      "id": "tactical_bannerman",
+      "name": "Tactical Bannerman",
+      "role": "support",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Battlefield Banner pulses a party heal over time.",
+          "augments": [
+            {
+              "ability": "battlefield_banner",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "banner_mend",
+                    "on": "self",
+                    "duration": 20,
+                    "tags": [
+                      "hot"
+                    ],
+                    "periodic": {
+                      "kind": "heal",
+                      "total": {
+                        "max_hp_pct": 0.12
+                      },
+                      "tick": 4
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 35,
+          "text": "Battlefield Banner adds a resistance aura.",
+          "augments": [
+            {
+              "ability": "battlefield_banner",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "banner_ward",
+                    "on": "self",
+                    "duration": 20,
+                    "mods": [
+                      {
+                        "stat": "resist_all",
+                        "value": 30
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "unsupported": "The party half of both auras."
+        },
+        {
+          "level": 50,
+          "text": "Capstone: Guard Dash intercepts the next hits on an ally.",
+          "unsupported": "Guarding an ally needs a party; the 1v1 simulator has none."
+        }
+      ]
     }
   ]
 }

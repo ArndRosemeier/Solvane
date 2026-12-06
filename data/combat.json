@@ -267,5 +267,114 @@
       "mob_damage": 1.25,
       "note": "Classic EverQuest bite."
     }
+  },
+  "cc": {
+    "level_cap": {
+      "mez": 3,
+      "charm": 1
+    },
+    "dr_kinds": [
+      "stun",
+      "fear"
+    ],
+    "dr_window": 18.0,
+    "dr_steps": [
+      1.0,
+      0.5,
+      0.25
+    ],
+    "wil_duration_per_point": 0.004,
+    "wil_duration_cap": 0.3,
+    "wil_resisted": [
+      "mez",
+      "fear",
+      "charm",
+      "silence"
+    ],
+    "wil_resist_per_point": 0.003,
+    "wil_resist_cap": 0.25,
+    "charm_break_chance": 0.06,
+    "charm_check": 6.0,
+    "charm_wil_per_point": 0.0006,
+    "root_break_standard": 0.15
+  },
+  "stacking": {
+    "haste_spell": {
+      "stat": "melee_haste",
+      "note": "Shaman Primal Focus, Enchanter Alacrity, Magician Burnout: one spell haste at a time, the strongest holds."
+    },
+    "haste_song": {
+      "stat": "melee_haste",
+      "note": "Bard haste songs: stack with one spell haste (EverQuest overhaste); all haste still stops at combat.haste_cap."
+    },
+    "slow": {
+      "stat": "melee_haste",
+      "note": "Shaman Turgur's Lethargy and every other slow: the strongest holds; slows stop at combat.slow_cap."
+    },
+    "resist_debuff": {
+      "stat": {
+        "resist": "arcane"
+      },
+      "note": "Malo, Tashania, Malaise: one resist debuff per target, the strongest (by its arcane part) holds."
+    },
+    "hp_buff": {
+      "stat": "max_hp_pct",
+      "note": "Symbol of Aegolism and Oath-Keeper's Aegis: the larger HP buff holds."
+    },
+    "run_speed": {
+      "stat": "move_speed_pct",
+      "note": "Spirit of the Wolf and Selo's Accelerando do not stack; a mount replaces both (world.json movement)."
+    },
+    "snare": {
+      "stat": "move_speed_pct",
+      "note": "Pure snares: the strongest holds. Snares that ride on a damage-over-time (Creeping Rot, Clinging Darkness) are not grouped, so the damage always lands; movement still has a floor of 0."
+    },
+    "armor_debuff": {
+      "stat": "armor_pct",
+      "note": "Sundered Armor, Armor Fracture: the deepest cut holds."
+    },
+    "mana_regen": {
+      "stat": "regen_pct",
+      "note": "Clarity and Cassindra's Mana Chorus: the stronger holds."
+    },
+    "form": {
+      "note": "Wildshape, Lich Form, Heartwood: one form at a time, the newer replaces the older."
+    }
+  },
+  "aoe": {
+    "target_cap": 8,
+    "friendly_fire": false
+  },
+  "positional": {
+    "front_arc": 120.0,
+    "rear_arc": 120.0
+  },
+  "feign_death": {
+    "fail_lockout": 1.5,
+    "memory": 30.0,
+    "note": "Success wipes the feigner from every threat list; a pet keeps fighting and becomes the target, party members next on the list take over. A fooled mob walks back to its spawn and remembers the feigner for `memory` s: standing up within its aggro radius in that time pulls it again. Failure: the feigner lies on the floor for `fail_lockout` s, still on every list."
+  },
+  "songs": {
+    "base_slots": 3,
+    "max_slots": 5,
+    "range": 30.0,
+    "note": "Auto-Twist keeps every active song up: each song is a toggle on the Bard that pulses its effect to party members within `range` on its own clock. A 4th slot comes from the War-Chanter mastery, a 5th from the Lute of the Singing Crown. Songs stack with other classes' buffs except inside a stacking group (haste_song stacks with haste_spell; run_speed does not)."
+  },
+  "forms": {
+    "gear_applies": true,
+    "no_spells_tag": "no_spells",
+    "spells_allowed": [
+      "sap_regeneration",
+      "spirit_of_the_wolf",
+      "ironbark_thorns"
+    ],
+    "note": "Inside a form the character keeps its gear stats and its own attributes. Wildshape (bear) forbids spells except its own regeneration and buffs; Lich Form and Heartwood allow every spell."
+  },
+  "over_power": {
+    "from_level": 50,
+    "ramp_levels": 11.0,
+    "per_ilvl": 0.85,
+    "cap": 6.0,
+    "note": "06 §1.1: effective levels from average gear iLvl above the player's level, ramping in from Lv 50 to full at Lv 60. Consumables and resist preparation are not abstract levels here: their real effects (Resist Phials, food) count instead. Mastery capstones are real effects too, not levels."
   }
 }

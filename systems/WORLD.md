@@ -82,8 +82,25 @@ All five load strictly with the rest of the rules (`Rules::load`); the formulas 
 - **When** (SAV-02): autosave every 120 s of play out of combat and on level-up, death, quest change, joining, leaving and quitting; manual save anywhere out of combat; 3 rotating backups of each file. Any number of characters per world; a character's home world is the one it was made in.
 - **Versions** (SAV-03): every save names its format number. Loading an older save runs the migrations in order (one per format change, each with a fixture test); a save from a newer game refuses to load and names both versions. Content ids are stable; removed items turn into their vendor value in coin, removed abilities are refunded.
 
+## The world itself (pass 3, 0.024: WLD-01..12)
+
+`data/world.json` holds the world's own rules. Its statuses use the same `StatusDef` the combat seam applies.
+
+- **One seamless world** (Arnd's decision): five continents, each one streamed landmass. Galleons link Veridia, the Emerald Reach, the Ashen Archipelago and the Frozen Crown; the Under-Roots are reached on foot from the Emerald Reach.
+- **Clock**: 72 real minutes a day (dawn 8, day 36, dusk 8, night 20), 360-day years, starting at dawn on day 91 of 612 AS. The clock **runs only while the game is hosted**: a solo pause stops it and nothing moves while no one plays. A Crown-Tide (two nights) comes every 28 days. **No seasons in v1**: the date advances and festivals fall on it, but the world keeps its late-spring look.
+- **Star-Ash**: a quiet Ashfall on 20% of clear nights and on every Crown-Tide night drops gatherable clusters and wakes undead patrols. A Squall (every Crown-Tide, 3% of other nights) brings Ash-Choke for the unsheltered and Squall Ferocity (+15% damage) to undead and Blighted foes. Over 110 hours of play that is 6–8 Crown-Tides (pinned).
+- **Movement**: walk 0.4×, sprint 1.3× out of combat for Endurance, swim 0.6× with 30 s of breath, falls safe to 6 m and lethal at 22 m. Run-speed buffs share one stacking group; a mount replaces them.
+- **Mounts** from Lv 15, bought or earned by faction, 35–65% faster. Paladins and Shadowknights summon their own at 20. **Riders dismount to fight**: there is no mounted combat.
+- **Travel**: a galleon leaves each port every 15 minutes and sails 4–8; resting in the hold runs the voyage 4× faster (in co-op only when everyone aboard rests). Way-Spires and the Wizard's Translocate are the fast lanes.
+- **Bind**: one bind point. Pure casters bind themselves at any outdoor spot outside dungeons; Clerics, Druids, Shamans and Wizards bind others at temples, shrines and Way-Spires; everyone else binds with an NPC.
+- **Exposure**: Ash-Choke in Squalls and Chill in the Frozen Crown at night, both kept off by a campfire within 6 m or a roof (Chill also by a lit torch or cold resist at your level). Fog and rain shorten sight.
+- **Magic places**: Primal casters pay 20% more mana in Blighted regions; casting within 15 m of a fractured ley-node causes Ley-Burn.
+- **Size**: spaces are never closed to a race. Low spaces have 2.4 m clearance; **Giantkin crouch there** at 70% speed unless Shrunk.
+- **Vision**: what normal sight, low-light, infravision and ultravision show; tab targeting cycles only what you can see.
+
+The bestiary, bosses and zones are in [`BESTIARY.md`](./BESTIARY.md); factions and deities in [`SOCIETY.md`](./SOCIETY.md); crafting and gathering in [`CRAFTING.md`](./CRAFTING.md); masteries, skills, pets and utilities in [`PROGRESSION.md`](./PROGRESSION.md); endgame and UI in [`ENDGAME_UI.md`](./ENDGAME_UI.md).
+
 ## Still open
 
-- Mob ability numbers, boss scripts and the bestiary as data (AI-08, AI-11, AI-12) come with the content pass; the family immunity table (AI-10) is partly in `mobs.json`.
-- Factions (standing changes, which mobs belong to what), crafting and gathering are their own passes.
 - The simulator does not use aggro, fleeing, leashing or consumables; the rules are formulas in `world_rules.rs` (aggro, debt, prices, XP split) and data the game will read.
+- See [`GAPS.md`](./GAPS.md) for the few rows still open.

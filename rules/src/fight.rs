@@ -86,6 +86,8 @@ pub struct Unit {
     alive: bool,
     events: BTreeMap<u8, f32>,
     idle_until: f32,
+    /// Diminishing returns: per CC kind, when the window opened and how many landed.
+    dr: BTreeMap<Cc, (f32, u32)>,
     pub metrics: Metrics,
 }
 
@@ -131,6 +133,8 @@ pub enum Refused {
     Moving,
     Requirement,
     NoTarget,
+    /// A form (Wildshape) forbids spells.
+    Form,
     Unsupported(String),
 }
 
@@ -216,6 +220,15 @@ impl<'r> Fight<'r> {
     pub fn time(&self) -> f32 {
         self.t
     }
+    /// Seconds left on status `id` on `unit` (`None`: it does not have it).
+    pub fn status_remaining(&self, unit: UnitId, id: &str) -> Option<f32> {
+        self.units[unit]
+            .statuses
+            .iter()
+            .find(|s| s.def.id == id)
+            .map(|s| s.ends - self.t)
+    }
+
     pub fn unit(&self, id: UnitId) -> &Unit {
         &self.units[id]
     }
@@ -258,6 +271,7 @@ impl<'r> Fight<'r> {
             alive: true,
             events: BTreeMap::new(),
             idle_until: 0.0,
+            dr: BTreeMap::new(),
             metrics: Metrics::default(),
         });
         for u in &mut self.units {
@@ -488,9 +502,16 @@ impl<'r> Fight<'r> {
             + self.stat(id, Stat::ResistAll)
     }
 
+    /// Defender level minus attacker level, with Heroic Over-Power counted
+    /// as extra levels on the player's side.
+    fn eff_delta(&self, att: UnitId, def: UnitId) -> f32 {
+        let a = &self.units[att].sheet;
+        let d = &self.units[def].sheet;
+        (d.level as f32 + d.over_power) - (a.level as f32 + a.over_power)
+    }
+
     fn hit_chance(&self, att: UnitId, def: UnitId) -> f32 {
-        let d = self.units[def].sheet.level as i32 - self.units[att].sheet.level as i32;
-        self.rules.delta_row(d).hit
+        self.rules.delta_lerp(self.eff_delta(att, def), |r| r.hit)
     }
 
     fn level_mult(&self, att: UnitId, def: UnitId) -> f32 {
@@ -499,12 +520,20 @@ impl<'r> Fight<'r> {
         if a.side == d.side {
             return 1.0;
         }
-        let diff = d.sheet.level as i32 - a.sheet.level as i32;
+        let diff = self.eff_delta(att, def);
         if a.side == Side::Players {
-            self.rules.delta_row(diff).player_damage
+            self.rules.delta_lerp(diff, |r| r.player_damage)
         } else {
-            self.rules.delta_row(-diff).mob_damage
+            self.rules.delta_lerp(-diff, |r| r.mob_damage)
         }
+    }
+
+    /// An attribute above the baseline (0 for mobs, which have none).
+    fn attr_over(&self, id: UnitId, a: Attr) -> f32 {
+        let base = self.rules.combat.attributes.baseline;
+        let v = self.units[id].sheet.attrs.get(&a).copied().unwrap_or(base)
+            + self.stat(id, Stat::Attr(a));
+        (v - base).max(0.0)
     }
 
     // -----------------------------------------------------------------------
@@ -632,6 +661,13 @@ impl<'r> Fight<'r> {
         if ab.spell && self.has_cc(user, Cc::Silence) {
             return Err(Refused::Silenced);
         }
+        let forms = &self.rules.combat.forms;
+        if ab.spell
+            && self.has_tag(user, &forms.no_spells_tag)
+            && !forms.spells_allowed.iter().any(|s| s == &ab.id)
+        {
+            return Err(Refused::Form);
+        }
         if u.ready_at.get(&ab.id).is_some_and(|t| *t > self.t + 1e-4) {
             return Err(Refused::Cooldown);
         }
@@ -713,6 +749,7 @@ impl<'r> Fight<'r> {
         let name = ab.name.clone();
         let who = self.units[user].sheet.name.clone();
         self.say(|| format!("{who} uses {name}"));
+        let name = ab.name.clone();
         let ctx = Ctx {
             spell: ab.spell,
             threat_mult: 1.0,
@@ -720,7 +757,20 @@ impl<'r> Fight<'r> {
             periodic: false,
             auto: false,
         };
-        self.apply_effects(user, target, &ab.effects, ctx_with_threat(ctx, &ab.effects));
+        if ab.aoe.as_ref().is_some_and(|a| !a.hits_mezzed)
+            && target != user
+            && self.has_cc(target, Cc::Mez)
+        {
+            // Area abilities pass over mezzed foes (CMB-16); in 1v1 that is the only foe.
+            let who = self.units[target].sheet.name.clone();
+            self.say(|| format!("{name} passes over the mezzed {who}"));
+        } else {
+            self.apply_effects(user, target, &ab.effects, ctx_with_threat(ctx, &ab.effects));
+            let extra = self.units[user].sheet.augments.get(&ab.id).cloned();
+            for fx in extra.iter().flatten() {
+                self.apply_effects(user, target, fx, ctx_with_threat(ctx, fx));
+            }
+        }
         if ab.spell {
             self.fire_procs(user, target, Trigger::OnCast, ctx);
         }
@@ -880,6 +930,14 @@ impl<'r> Fight<'r> {
                 }
                 let who = self.units[user].sheet.name.clone();
                 self.say(|| format!("{who} drops off every threat list"));
+            } else {
+                // A failed feign leaves the user on the floor, still on every list (CMB-21).
+                let lock = self.t + self.rules.combat.feign_death.fail_lockout;
+                let u = &mut self.units[user];
+                u.gcd_ready = u.gcd_ready.max(lock);
+                u.swing_ready = u.swing_ready.max(lock);
+                let who = u.sheet.name.clone();
+                self.say(|| format!("{who}'s feign fails"));
             }
         }
     }
@@ -926,6 +984,17 @@ impl<'r> Fight<'r> {
                     self.say(|| format!("{who} is immune to {cc:?}"));
                     return;
                 }
+                let rules = &self.rules.combat.cc;
+                if let Some(cap) = rules.level_cap.get(&cc) {
+                    let over =
+                        self.units[holder].sheet.level as i32 - self.units[user].sheet.level as i32;
+                    if over > *cap {
+                        let who = self.units[holder].sheet.name.clone();
+                        self.say(|| format!("{who} is too high level for {cc:?}"));
+                        self.units[user].metrics.resisted += 1;
+                        return;
+                    }
+                }
             }
             let channel = if def.unresistable {
                 None
@@ -940,21 +1009,78 @@ impl<'r> Fight<'r> {
                     _ => Some(ResistChannel::Arcane),
                 })
             };
-            if !self.rng.chance(self.land_chance(user, holder, channel)) {
+            let mut land = self.land_chance(user, holder, channel);
+            if let Some(cc) = def.cc {
+                let rules = &self.rules.combat.cc;
+                if rules.wil_resisted.contains(&cc) {
+                    let r = (rules.wil_resist_per_point * self.attr_over(holder, Attr::Wil))
+                        .min(rules.wil_resist_cap);
+                    land *= 1.0 - r;
+                }
+            }
+            if !self.rng.chance(land) {
                 self.units[user].metrics.resisted += 1;
                 let id = def.id.clone();
                 self.say(|| format!("{id} is resisted"));
                 return;
             }
         }
+        // Hostile CC: the caster's WIL lengthens it; repeats of some kinds shorten.
+        let mut dur_mult = 1.0;
+        if let (true, Some(cc)) = (hostile, def.cc) {
+            let rules = &self.rules.combat.cc;
+            dur_mult += (rules.wil_duration_per_point * self.attr_over(user, Attr::Wil))
+                .min(rules.wil_duration_cap);
+            if rules.dr_kinds.contains(&cc) {
+                let now = self.t;
+                let e = self.units[holder].dr.entry(cc).or_insert((now, 0));
+                if now - e.0 > rules.dr_window {
+                    *e = (now, 0);
+                }
+                let n = e.1 as usize;
+                e.1 += 1;
+                match rules.dr_steps.get(n) {
+                    Some(f) => dur_mult *= f,
+                    None => {
+                        let who = self.units[holder].sheet.name.clone();
+                        self.say(|| format!("{who} is hardened against {cc:?} for now"));
+                        return;
+                    }
+                }
+            }
+        }
         let def = Arc::new(def.clone());
         let duration = if def.toggle {
             f32::INFINITY
         } else {
-            def.duration
+            def.duration * dur_mult
         };
-        // Grouped statuses replace each other; the same id refreshes or stacks.
+        // Stacking groups (CMB-15): the same id refreshes or stacks; another
+        // member of the group gives way to a stronger one or blocks a weaker one.
         if let Some(g) = &def.group {
+            let group = &self.rules.combat.stacking[g.as_str()];
+            if let Some(stat) = group.stat {
+                let strength = |d: &StatusDef| -> f32 {
+                    d.mods
+                        .iter()
+                        .filter(|m| m.stat == stat)
+                        .map(|m| m.value)
+                        .sum::<f32>()
+                        .abs()
+                };
+                let new = strength(&def);
+                let held = self.units[holder]
+                    .statuses
+                    .iter()
+                    .filter(|s| s.def.group.as_deref() == Some(g.as_str()) && s.def.id != def.id)
+                    .map(|s| strength(&s.def))
+                    .fold(0.0_f32, f32::max);
+                if held > new + 1e-6 {
+                    let id = def.id.clone();
+                    self.say(|| format!("{id} does not take hold (a stronger one is up)"));
+                    return;
+                }
+            }
             let g = g.clone();
             self.units[holder]
                 .statuses

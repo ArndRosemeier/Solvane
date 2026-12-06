@@ -270,6 +270,9 @@
             }
           }
         ]
+      },
+      "aoe": {
+        "radius": 8
       }
     },
     {
@@ -316,7 +319,8 @@
                   }
                 }
               }
-            ]
+            ],
+            "group": "hp_buff"
           }
         ]
       }
@@ -390,7 +394,8 @@
                 "stat": "move_speed_pct",
                 "value": -0.3
               }
-            ]
+            ],
+            "group": "snare"
           }
         ],
         "resources": [
@@ -619,6 +624,202 @@
     },
     {
       "ability": "sun_lance_smite"
+    }
+  ],
+  "masteries": [
+    {
+      "id": "dawnwarden_smiter",
+      "name": "Dawnwarden Smiter",
+      "role": "solo",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Two-handed weapon damage +10%.",
+          "passives": [
+            {
+              "id": "smiter_might",
+              "on": "self",
+              "toggle": true,
+              "mods": [
+                {
+                  "stat": "damage_done_pct",
+                  "value": 0.1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 35,
+          "text": "Sun-Lance Smite restores mana on a critical hit.",
+          "passives": [
+            {
+              "id": "smiter_tithe",
+              "on": "self",
+              "toggle": true,
+              "procs": [
+                {
+                  "trigger": "on_crit",
+                  "effects": {
+                    "resources": [
+                      {
+                        "resource": "mana",
+                        "on": "self",
+                        "pct_of_max": 0.03
+                      }
+                    ]
+                  },
+                  "icd": 3
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 50,
+          "text": "Capstone: Consecrated Ground burns twice as hard.",
+          "augments": [
+            {
+              "ability": "consecrated_ground",
+              "effects": {
+                "damage": {
+                  "amount": {
+                    "spell": 0.8
+                  },
+                  "type": "radiant"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aegis_templar",
+      "name": "Aegis Templar",
+      "role": "tank",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Shield block +8%.",
+          "passives": [
+            {
+              "id": "templar_block",
+              "on": "self",
+              "toggle": true,
+              "mods": [
+                {
+                  "stat": "block",
+                  "value": 0.08
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 35,
+          "text": "Flash of Dawn becomes a frontal cone stun.",
+          "unsupported": "The cone hits several foes; one in the simulator, where Flash of Dawn is unchanged."
+        },
+        {
+          "level": 50,
+          "text": "Capstone: 20% of an ally's incoming damage moves to the Paladin's shield.",
+          "unsupported": "Needs an ally."
+        }
+      ]
+    },
+    {
+      "id": "hearth_vigilant",
+      "name": "Hearth-Vigilant",
+      "role": "healer",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Hearth-Light Mend leaves a heal over time.",
+          "augments": [
+            {
+              "ability": "hearth_light_mend",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "vigilant_glow",
+                    "on": "self",
+                    "duration": 9,
+                    "tags": [
+                      "hot"
+                    ],
+                    "periodic": {
+                      "kind": "heal",
+                      "total": {
+                        "max_hp_pct": 0.1
+                      },
+                      "tick": 3
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 35,
+          "text": "Wave of Aurelia leaves a stronger heal over time.",
+          "augments": [
+            {
+              "ability": "wave_of_aurelia",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "aurelia_bloom",
+                    "on": "self",
+                    "duration": 12,
+                    "tags": [
+                      "hot"
+                    ],
+                    "periodic": {
+                      "kind": "heal",
+                      "total": {
+                        "max_hp_pct": 0.15
+                      },
+                      "tick": 3
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 50,
+          "text": "Capstone: Judgment of Vaelor cleanses Blight and curses from the group.",
+          "augments": [
+            {
+              "ability": "judgment_of_vaelor",
+              "effects": {
+                "cleanse": {
+                  "on": "self",
+                  "tags": [
+                    "disease",
+                    "curse",
+                    "ash_choke"
+                  ]
+                }
+              }
+            }
+          ],
+          "unsupported": "The group part."
+        }
+      ]
+    }
+  ],
+  "utilities": [
+    {
+      "id": "summon_dawn_charger",
+      "name": "Summon Dawn-Charger",
+      "level": 20,
+      "kind": "mount",
+      "uses": "dawn_charger",
+      "note": "A summoned steed (02 §3): free, but never better than a Courser."
     }
   ]
 }

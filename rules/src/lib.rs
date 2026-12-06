@@ -2,14 +2,19 @@
 //! sheets and the 1-on-1 combat simulation. No Engine dependency, so the
 //! simulator stays fast and the game can use the same code.
 
+pub mod bestiary;
+pub mod crafting;
 pub mod data;
 pub mod duel;
+pub mod endgame;
 pub mod fight;
 pub mod items;
 pub mod load;
 pub mod loot;
 pub mod rng;
 pub mod sheet;
+pub mod society;
+pub mod world;
 pub mod world_rules;
 
 pub use duel::{duel, DuelResult, DuelSpec};

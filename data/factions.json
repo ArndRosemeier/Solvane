@@ -1,0 +1,1103 @@
+{
+  "note": "The faction web (02 §5, GAPS FAC-01..07). Data wins over the bible. Standing is a number; tiers are ranges of it. Starting standing = race (the matrix, or a faction's start/start_from) + class + deity + crossblood, never below a faction's start_floor. Kills and quests move standing with ripples: the faction itself, its allies and its enemies.",
+  "range": {
+    "min": -3000,
+    "max": 2000
+  },
+  "tiers": [
+    {
+      "id": "ally",
+      "name": "Ally",
+      "min": 1100,
+      "consider": "regards you as an Ally",
+      "guards": "aid"
+    },
+    {
+      "id": "warmly",
+      "name": "Warmly",
+      "min": 750,
+      "consider": "looks upon you Warmly",
+      "guards": "ignore"
+    },
+    {
+      "id": "kindly",
+      "name": "Kindly",
+      "min": 500,
+      "consider": "looks upon you Kindly",
+      "guards": "ignore"
+    },
+    {
+      "id": "amiably",
+      "name": "Amiably",
+      "min": 100,
+      "consider": "judges you Amiably",
+      "guards": "ignore"
+    },
+    {
+      "id": "indifferently",
+      "name": "Indifferently",
+      "min": -99,
+      "consider": "regards you Indifferently",
+      "guards": "ignore"
+    },
+    {
+      "id": "apprehensively",
+      "name": "Apprehensively",
+      "min": -499,
+      "consider": "looks at you Apprehensively",
+      "guards": "watch"
+    },
+    {
+      "id": "dubiously",
+      "name": "Dubiously",
+      "min": -749,
+      "consider": "glares at you Dubiously",
+      "guards": "watch"
+    },
+    {
+      "id": "threateningly",
+      "name": "Threateningly",
+      "min": -1099,
+      "consider": "glares at you Threateningly",
+      "guards": "warn"
+    },
+    {
+      "id": "scowling",
+      "name": "Scowling",
+      "min": -3000,
+      "consider": "scowls at you, ready to attack",
+      "guards": "attack"
+    }
+  ],
+  "start_value": {
+    "ally": 1100,
+    "warmly": 850,
+    "kindly": 600,
+    "amiably": 300,
+    "indifferently": 0,
+    "apprehensively": -300,
+    "dubiously": -600,
+    "threateningly": -900,
+    "scowling": -1200
+  },
+  "alliances": [
+    {
+      "id": "bastion_accord",
+      "name": "Bastion Accord"
+    },
+    {
+      "id": "verdant_compact",
+      "name": "Verdant Compact"
+    },
+    {
+      "id": "iron_horde",
+      "name": "Iron Horde"
+    },
+    {
+      "id": "free_cartels",
+      "name": "Free Cartels"
+    },
+    {
+      "id": "ashen_dominion",
+      "name": "Ashen Dominion"
+    },
+    {
+      "id": "shadow_pact",
+      "name": "Shadow Pact"
+    },
+    {
+      "id": "independent",
+      "name": "Independent"
+    },
+    {
+      "id": "frozen_crown",
+      "name": "Frozen Crown powers"
+    },
+    {
+      "id": "monsters",
+      "name": "Monsters and outlaws"
+    }
+  ],
+  "capitals": {
+    "valenport": "valenport_guard",
+    "oakhaven": "oakhaven_militia",
+    "sylvaris": "high_council_of_sylvaris",
+    "khaz_durn": "high_thanes_of_khaz_durn",
+    "brambleford": "brambleford_shire_wardens",
+    "vael_root": "singers_of_the_deep_root",
+    "kraghold": "hearth_clans_of_kraghold",
+    "grom_vash": "iron_tusk_clans",
+    "cinderwick": "cinderwick_trade_cartels",
+    "solkara": "ember_blood_houses",
+    "nyx_vael": "shadow_houses_of_nyx_vael"
+  },
+  "race_start": {
+    "human": {
+      "valenport_guard": "warmly",
+      "high_council_of_sylvaris": "amiably",
+      "high_thanes_of_khaz_durn": "amiably",
+      "brambleford_shire_wardens": "warmly",
+      "singers_of_the_deep_root": "indifferently",
+      "hearth_clans_of_kraghold": "indifferently",
+      "iron_tusk_clans": "scowling",
+      "cinderwick_trade_cartels": "indifferently",
+      "ember_blood_houses": "dubiously",
+      "shadow_houses_of_nyx_vael": "scowling",
+      "stoneborn_thanes": "apprehensively",
+      "scalebound_broods": "apprehensively",
+      "rime_vault_clans": "apprehensively"
+    },
+    "elf": {
+      "valenport_guard": "amiably",
+      "high_council_of_sylvaris": "warmly",
+      "high_thanes_of_khaz_durn": "indifferently",
+      "brambleford_shire_wardens": "warmly",
+      "singers_of_the_deep_root": "kindly",
+      "hearth_clans_of_kraghold": "indifferently",
+      "iron_tusk_clans": "scowling",
+      "cinderwick_trade_cartels": "apprehensively",
+      "ember_blood_houses": "dubiously",
+      "shadow_houses_of_nyx_vael": "scowling",
+      "stoneborn_thanes": "apprehensively",
+      "scalebound_broods": "apprehensively",
+      "rime_vault_clans": "apprehensively"
+    },
+    "dwarf": {
+      "valenport_guard": "amiably",
+      "high_council_of_sylvaris": "indifferently",
+      "high_thanes_of_khaz_durn": "warmly",
+      "brambleford_shire_wardens": "amiably",
+      "singers_of_the_deep_root": "apprehensively",
+      "hearth_clans_of_kraghold": "indifferently",
+      "iron_tusk_clans": "scowling",
+      "cinderwick_trade_cartels": "indifferently",
+      "ember_blood_houses": "apprehensively",
+      "shadow_houses_of_nyx_vael": "scowling",
+      "stoneborn_thanes": "apprehensively",
+      "scalebound_broods": "apprehensively",
+      "rime_vault_clans": "indifferently"
+    },
+    "halfling": {
+      "valenport_guard": "warmly",
+      "high_council_of_sylvaris": "amiably",
+      "high_thanes_of_khaz_durn": "amiably",
+      "brambleford_shire_wardens": "warmly",
+      "singers_of_the_deep_root": "kindly",
+      "hearth_clans_of_kraghold": "indifferently",
+      "iron_tusk_clans": "threateningly",
+      "cinderwick_trade_cartels": "indifferently",
+      "ember_blood_houses": "apprehensively",
+      "shadow_houses_of_nyx_vael": "threateningly",
+      "stoneborn_thanes": "apprehensively",
+      "scalebound_broods": "apprehensively",
+      "rime_vault_clans": "apprehensively"
+    },
+    "sylvan": {
+      "valenport_guard": "indifferently",
+      "high_council_of_sylvaris": "kindly",
+      "high_thanes_of_khaz_durn": "apprehensively",
+      "brambleford_shire_wardens": "kindly",
+      "singers_of_the_deep_root": "warmly",
+      "hearth_clans_of_kraghold": "amiably",
+      "iron_tusk_clans": "threateningly",
+      "cinderwick_trade_cartels": "apprehensively",
+      "ember_blood_houses": "dubiously",
+      "shadow_houses_of_nyx_vael": "scowling",
+      "stoneborn_thanes": "apprehensively",
+      "scalebound_broods": "apprehensively",
+      "rime_vault_clans": "apprehensively"
+    },
+    "giantkin": {
+      "valenport_guard": "indifferently",
+      "high_council_of_sylvaris": "indifferently",
+      "high_thanes_of_khaz_durn": "indifferently",
+      "brambleford_shire_wardens": "indifferently",
+      "singers_of_the_deep_root": "amiably",
+      "hearth_clans_of_kraghold": "warmly",
+      "iron_tusk_clans": "apprehensively",
+      "cinderwick_trade_cartels": "indifferently",
+      "ember_blood_houses": "dubiously",
+      "shadow_houses_of_nyx_vael": "threateningly",
+      "stoneborn_thanes": "indifferently",
+      "scalebound_broods": "apprehensively",
+      "rime_vault_clans": "apprehensively"
+    },
+    "orc": {
+      "valenport_guard": "scowling",
+      "high_council_of_sylvaris": "scowling",
+      "high_thanes_of_khaz_durn": "scowling",
+      "brambleford_shire_wardens": "threateningly",
+      "singers_of_the_deep_root": "threateningly",
+      "hearth_clans_of_kraghold": "apprehensively",
+      "iron_tusk_clans": "warmly",
+      "cinderwick_trade_cartels": "amiably",
+      "ember_blood_houses": "indifferently",
+      "shadow_houses_of_nyx_vael": "apprehensively",
+      "stoneborn_thanes": "apprehensively",
+      "scalebound_broods": "apprehensively",
+      "rime_vault_clans": "apprehensively"
+    },
+    "goblin": {
+      "valenport_guard": "apprehensively",
+      "high_council_of_sylvaris": "dubiously",
+      "high_thanes_of_khaz_durn": "apprehensively",
+      "brambleford_shire_wardens": "indifferently",
+      "singers_of_the_deep_root": "apprehensively",
+      "hearth_clans_of_kraghold": "indifferently",
+      "iron_tusk_clans": "amiably",
+      "cinderwick_trade_cartels": "warmly",
+      "ember_blood_houses": "indifferently",
+      "shadow_houses_of_nyx_vael": "indifferently",
+      "stoneborn_thanes": "apprehensively",
+      "scalebound_broods": "apprehensively",
+      "rime_vault_clans": "apprehensively"
+    },
+    "drakeborn": {
+      "valenport_guard": "dubiously",
+      "high_council_of_sylvaris": "dubiously",
+      "high_thanes_of_khaz_durn": "apprehensively",
+      "brambleford_shire_wardens": "apprehensively",
+      "singers_of_the_deep_root": "dubiously",
+      "hearth_clans_of_kraghold": "dubiously",
+      "iron_tusk_clans": "indifferently",
+      "cinderwick_trade_cartels": "amiably",
+      "ember_blood_houses": "warmly",
+      "shadow_houses_of_nyx_vael": "indifferently",
+      "stoneborn_thanes": "apprehensively",
+      "scalebound_broods": "indifferently",
+      "rime_vault_clans": "apprehensively"
+    },
+    "umbral": {
+      "valenport_guard": "scowling",
+      "high_council_of_sylvaris": "scowling",
+      "high_thanes_of_khaz_durn": "scowling",
+      "brambleford_shire_wardens": "threateningly",
+      "singers_of_the_deep_root": "scowling",
+      "hearth_clans_of_kraghold": "threateningly",
+      "iron_tusk_clans": "apprehensively",
+      "cinderwick_trade_cartels": "amiably",
+      "ember_blood_houses": "indifferently",
+      "shadow_houses_of_nyx_vael": "warmly",
+      "stoneborn_thanes": "apprehensively",
+      "scalebound_broods": "apprehensively",
+      "rime_vault_clans": "apprehensively"
+    }
+  },
+  "class_mods": [
+    {
+      "classes": [
+        "paladin"
+      ],
+      "factions": {
+        "valenport_guard": 150,
+        "high_council_of_sylvaris": 150,
+        "high_thanes_of_khaz_durn": 150,
+        "iron_tusk_clans": -400,
+        "ember_blood_houses": -400,
+        "shadow_houses_of_nyx_vael": -400
+      },
+      "note": "Light and Order devotees (02 §5)."
+    },
+    {
+      "classes": [
+        "necromancer",
+        "shadowknight"
+      ],
+      "factions": {
+        "order_of_the_dawnwarden": -1450,
+        "dawnwarden_inquisitors": -1450,
+        "valenport_guard": -350,
+        "oakhaven_militia": -350,
+        "high_council_of_sylvaris": -350,
+        "high_thanes_of_khaz_durn": -350,
+        "brambleford_shire_wardens": -350,
+        "singers_of_the_deep_root": -350,
+        "wardens_of_the_reach": -350,
+        "valenport_undercroft": 900
+      },
+      "note": "Shadow and Entropy devotees (02 §5): −350 with Light and Verdant city guards, −1450 with the Dawnwarden temple, +900 with the Undercroft, so a Human Necromancer starts Kindly with the Valenport Guard, Dubiously in the Temple Quarter and Kindly in the hidden Undercroft, exactly as 02 §5 describes. A Shadow deity adds its own shifts on top (character.json)."
+    },
+    {
+      "classes": [
+        "rogue"
+      ],
+      "factions": {
+        "red_sail_corsairs": 300,
+        "valenport_undercroft": 200
+      },
+      "note": "Corsairs and the Undercroft tolerate rogues (03 zone 24)."
+    }
+  ],
+  "factions": [
+    {
+      "id": "valenport_guard",
+      "name": "Valenport Guard",
+      "alliance": "bastion_accord",
+      "seat": "valenport",
+      "kind": "city",
+      "allies": [
+        "valenport_admiralty",
+        "order_of_the_dawnwarden",
+        "oakhaven_militia",
+        "high_thanes_of_khaz_durn",
+        "high_council_of_sylvaris"
+      ],
+      "enemies": [
+        "iron_tusk_clans",
+        "shadow_houses_of_nyx_vael",
+        "ossuary_court",
+        "red_sail_corsairs"
+      ],
+      "note": "Capital guard of Valenport (02 §5 matrix column)."
+    },
+    {
+      "id": "valenport_admiralty",
+      "name": "Valenport Admiralty",
+      "alliance": "bastion_accord",
+      "seat": "valenport",
+      "kind": "city",
+      "allies": [
+        "valenport_guard",
+        "valenport_mariners_guild"
+      ],
+      "enemies": [
+        "red_sail_corsairs"
+      ],
+      "start_from": "valenport_guard"
+    },
+    {
+      "id": "order_of_the_dawnwarden",
+      "name": "Order of the Dawnwarden",
+      "alliance": "bastion_accord",
+      "seat": "valenport",
+      "kind": "temple",
+      "allies": [
+        "valenport_guard",
+        "dawnwarden_inquisitors"
+      ],
+      "enemies": [
+        "ossuary_court",
+        "shadow_houses_of_nyx_vael",
+        "order_of_the_weeping_censer"
+      ],
+      "start_from": "valenport_guard",
+      "note": "Solarius's paladins (01 §3.2: the Order of the Sun-Lance is its knightly arm)."
+    },
+    {
+      "id": "dawnwarden_inquisitors",
+      "name": "Dawnwarden Inquisitors",
+      "alliance": "bastion_accord",
+      "seat": "duskhollow_fen",
+      "kind": "temple",
+      "allies": [
+        "order_of_the_dawnwarden"
+      ],
+      "enemies": [
+        "ossuary_court"
+      ],
+      "start_from": "valenport_guard"
+    },
+    {
+      "id": "valenport_yeomanry",
+      "name": "Valenport Yeomanry",
+      "alliance": "bastion_accord",
+      "seat": "suncoast_downs",
+      "kind": "city",
+      "allies": [
+        "valenport_guard"
+      ],
+      "enemies": [
+        "cliff_bandits"
+      ],
+      "start_from": "valenport_guard"
+    },
+    {
+      "id": "valenport_merchant_senate",
+      "name": "Valenport Merchant Senate",
+      "alliance": "bastion_accord",
+      "seat": "valenport",
+      "kind": "merchant",
+      "allies": [
+        "valenport_guard",
+        "merchant_guild_of_veridia"
+      ],
+      "enemies": [
+        "cinderwick_night_market"
+      ],
+      "start_from": "valenport_guard"
+    },
+    {
+      "id": "valenport_mariners_guild",
+      "name": "Valenport Mariners' Guild",
+      "alliance": "independent",
+      "seat": "valenport",
+      "kind": "merchant",
+      "allies": [
+        "valenport_admiralty"
+      ],
+      "enemies": [
+        "red_sail_corsairs"
+      ],
+      "start": "indifferently"
+    },
+    {
+      "id": "valenport_undercroft",
+      "name": "Valenport Undercroft",
+      "alliance": "shadow_pact",
+      "seat": "valenport",
+      "kind": "guild",
+      "allies": [
+        "ossuary_court"
+      ],
+      "enemies": [
+        "order_of_the_dawnwarden"
+      ],
+      "start": "apprehensively",
+      "note": "Thieves and secret necromancers under the city (02 §4 footnote, 01 Nyssara/Morvath)."
+    },
+    {
+      "id": "oakhaven_militia",
+      "name": "Oakhaven Militia",
+      "alliance": "bastion_accord",
+      "seat": "oakhaven",
+      "kind": "city",
+      "allies": [
+        "valenport_guard",
+        "pineward_rangers",
+        "brambleford_shire_wardens"
+      ],
+      "enemies": [
+        "redjaw_gnolls",
+        "red_briar_highwaymen"
+      ],
+      "start_from": "valenport_guard",
+      "note": "Shares the Valenport / Oakhaven column of the 02 §5 matrix."
+    },
+    {
+      "id": "pineward_rangers",
+      "name": "Pineward Rangers",
+      "alliance": "bastion_accord",
+      "seat": "oakhaven",
+      "kind": "city",
+      "allies": [
+        "oakhaven_militia",
+        "wardens_of_the_reach"
+      ],
+      "enemies": [
+        "redjaw_gnolls"
+      ],
+      "start_from": "valenport_guard"
+    },
+    {
+      "id": "brambleford_shire_wardens",
+      "name": "Shire-Wardens of Brambleford",
+      "alliance": "bastion_accord",
+      "seat": "brambleford",
+      "kind": "city",
+      "allies": [
+        "oakhaven_militia",
+        "singers_of_the_deep_root"
+      ],
+      "enemies": [
+        "redjaw_gnolls",
+        "iron_tusk_clans"
+      ],
+      "note": "Capital guard of Brambleford."
+    },
+    {
+      "id": "merchant_guild_of_veridia",
+      "name": "Merchant Guild of Veridia",
+      "alliance": "independent",
+      "seat": "amber_riverlands",
+      "kind": "merchant",
+      "allies": [
+        "valenport_merchant_senate",
+        "way_spire_keepers"
+      ],
+      "enemies": [
+        "red_briar_highwaymen"
+      ],
+      "start": "indifferently"
+    },
+    {
+      "id": "way_spire_keepers",
+      "name": "Way-Spire Keepers",
+      "alliance": "independent",
+      "seat": "amber_riverlands",
+      "kind": "order",
+      "allies": [
+        "merchant_guild_of_veridia",
+        "arcane_scholars_of_mirelle"
+      ],
+      "enemies": [
+        "shattered_conclave"
+      ],
+      "start": "indifferently",
+      "note": "Sell Spire-Stones (world.json travel)."
+    },
+    {
+      "id": "iron_tusk_clans",
+      "name": "Iron-Tusk Clans",
+      "alliance": "iron_horde",
+      "seat": "grom_vash",
+      "kind": "city",
+      "allies": [
+        "cinderwick_trade_cartels"
+      ],
+      "enemies": [
+        "valenport_guard",
+        "blood_fang_exiles",
+        "high_thanes_of_khaz_durn"
+      ],
+      "note": "Capital guard of Grom-Vash."
+    },
+    {
+      "id": "blood_fang_exiles",
+      "name": "Blood-Fang Exiles",
+      "alliance": "monsters",
+      "seat": "eastern_bloodsteppe",
+      "kind": "raiders",
+      "allies": [],
+      "enemies": [
+        "iron_tusk_clans"
+      ],
+      "start": "scowling"
+    },
+    {
+      "id": "quarantine_wardens",
+      "name": "Quarantine Wardens",
+      "alliance": "bastion_accord",
+      "seat": "ashen_marches",
+      "kind": "order",
+      "allies": [
+        "order_of_the_silver_beak"
+      ],
+      "enemies": [
+        "order_of_the_weeping_censer"
+      ],
+      "start": "indifferently"
+    },
+    {
+      "id": "order_of_the_silver_beak",
+      "name": "Order of the Silver Beak",
+      "alliance": "independent",
+      "seat": "valenport",
+      "kind": "order",
+      "allies": [
+        "quarantine_wardens"
+      ],
+      "enemies": [
+        "order_of_the_weeping_censer"
+      ],
+      "start": "indifferently",
+      "note": "Plague Doctors (04 §4.3); Alchemy trainers."
+    },
+    {
+      "id": "order_of_the_weeping_censer",
+      "name": "Order of the Weeping Censer",
+      "alliance": "monsters",
+      "seat": "ashen_marches",
+      "kind": "cult",
+      "allies": [
+        "ossuary_court"
+      ],
+      "enemies": [
+        "quarantine_wardens",
+        "order_of_the_silver_beak"
+      ],
+      "start": "scowling",
+      "note": "Corrupted Plague Doctors (the Ash-Reapers of 01)."
+    },
+    {
+      "id": "arcane_scholars_of_mirelle",
+      "name": "Arcane Scholars of Mirelle",
+      "alliance": "independent",
+      "seat": "sundered_coast",
+      "kind": "order",
+      "allies": [
+        "way_spire_keepers"
+      ],
+      "enemies": [
+        "shattered_conclave"
+      ],
+      "start": "indifferently"
+    },
+    {
+      "id": "high_council_of_sylvaris",
+      "name": "High Council of Sylvaris",
+      "alliance": "bastion_accord",
+      "seat": "sylvaris",
+      "kind": "city",
+      "allies": [
+        "valenport_guard",
+        "wardens_of_the_reach",
+        "high_thanes_of_khaz_durn"
+      ],
+      "enemies": [
+        "shadow_houses_of_nyx_vael",
+        "iron_tusk_clans"
+      ],
+      "note": "Capital guard of Sylvaris."
+    },
+    {
+      "id": "singers_of_the_deep_root",
+      "name": "Singers of the Deep Root",
+      "alliance": "verdant_compact",
+      "seat": "vael_root",
+      "kind": "city",
+      "allies": [
+        "wardens_of_the_reach",
+        "brambleford_shire_wardens"
+      ],
+      "enemies": [
+        "ironspine_delvers",
+        "shadow_houses_of_nyx_vael"
+      ],
+      "note": "Capital guard of Vael-Root."
+    },
+    {
+      "id": "wardens_of_the_reach",
+      "name": "Wardens of the Reach",
+      "alliance": "verdant_compact",
+      "seat": "whispering_deepwood",
+      "kind": "city",
+      "allies": [
+        "high_council_of_sylvaris",
+        "singers_of_the_deep_root"
+      ],
+      "enemies": [
+        "shadow_houses_of_nyx_vael"
+      ],
+      "start_from": "high_council_of_sylvaris"
+    },
+    {
+      "id": "high_thanes_of_khaz_durn",
+      "name": "High Thanes of Khaz-Dûrn",
+      "alliance": "bastion_accord",
+      "seat": "khaz_durn",
+      "kind": "city",
+      "allies": [
+        "valenport_guard",
+        "ironspine_delvers",
+        "rim_watch"
+      ],
+      "enemies": [
+        "iron_tusk_clans",
+        "shadow_houses_of_nyx_vael",
+        "cinderwick_trade_cartels"
+      ],
+      "note": "Capital guard of Khaz-Dûrn."
+    },
+    {
+      "id": "ironspine_delvers",
+      "name": "Ironspine Delvers",
+      "alliance": "bastion_accord",
+      "seat": "ironspine_highlands",
+      "kind": "guild",
+      "allies": [
+        "high_thanes_of_khaz_durn"
+      ],
+      "enemies": [
+        "singers_of_the_deep_root"
+      ],
+      "start_from": "high_thanes_of_khaz_durn",
+      "note": "The \"Strip-Miners\" Sylvara's faithful resent (01)."
+    },
+    {
+      "id": "rim_watch",
+      "name": "The Rim-Watch",
+      "alliance": "bastion_accord",
+      "seat": "chasm_of_falling_roots",
+      "kind": "city",
+      "allies": [
+        "high_thanes_of_khaz_durn"
+      ],
+      "enemies": [
+        "house_drath"
+      ],
+      "start_from": "high_thanes_of_khaz_durn"
+    },
+    {
+      "id": "shadow_houses_of_nyx_vael",
+      "name": "Shadow Houses of Nyx-Vael",
+      "alliance": "shadow_pact",
+      "seat": "nyx_vael",
+      "kind": "city",
+      "allies": [
+        "ferrymen_of_the_dark_sea",
+        "house_drath"
+      ],
+      "enemies": [
+        "high_council_of_sylvaris",
+        "wardens_of_the_reach",
+        "order_of_the_dawnwarden"
+      ],
+      "note": "Capital guard of Nyx-Vael."
+    },
+    {
+      "id": "house_drath",
+      "name": "House Drath",
+      "alliance": "shadow_pact",
+      "seat": "chasm_of_falling_roots",
+      "kind": "raiders",
+      "allies": [
+        "shadow_houses_of_nyx_vael"
+      ],
+      "enemies": [
+        "rim_watch"
+      ],
+      "start_from": "shadow_houses_of_nyx_vael"
+    },
+    {
+      "id": "ferrymen_of_the_dark_sea",
+      "name": "Ferrymen of the Dark Sea",
+      "alliance": "independent",
+      "seat": "luminous_mycelium_sea",
+      "kind": "merchant",
+      "allies": [
+        "cinderwick_trade_cartels",
+        "shadow_houses_of_nyx_vael"
+      ],
+      "enemies": [],
+      "start": "indifferently"
+    },
+    {
+      "id": "cult_of_malakor",
+      "name": "Deep-Earth Cultists of Malakor",
+      "alliance": "monsters",
+      "seat": "deep_basalt_caverns",
+      "kind": "cult",
+      "allies": [],
+      "enemies": [
+        "high_thanes_of_khaz_durn"
+      ],
+      "start": "scowling",
+      "note": "With the exiled Umbral warlocks."
+    },
+    {
+      "id": "cinderwick_trade_cartels",
+      "name": "Cinderwick Trade Cartels",
+      "alliance": "free_cartels",
+      "seat": "cinderwick",
+      "kind": "city",
+      "allies": [
+        "iron_tusk_clans",
+        "ferrymen_of_the_dark_sea"
+      ],
+      "enemies": [
+        "red_sail_corsairs"
+      ],
+      "start_floor": -499,
+      "note": "Capital guard of Cinderwick. Never starts below Apprehensively from race, class or deity (02 §5)."
+    },
+    {
+      "id": "cinderwick_night_market",
+      "name": "Cinderwick Night-Market",
+      "alliance": "free_cartels",
+      "seat": "cinderwick",
+      "kind": "merchant",
+      "allies": [
+        "cinderwick_trade_cartels"
+      ],
+      "enemies": [
+        "valenport_merchant_senate"
+      ],
+      "start_from": "cinderwick_trade_cartels",
+      "start_floor": -499
+    },
+    {
+      "id": "ember_blood_houses",
+      "name": "Ember-Blood Houses of Solkara",
+      "alliance": "ashen_dominion",
+      "seat": "solkara",
+      "kind": "city",
+      "allies": [
+        "vanguard_of_solkara",
+        "drakeborn_rim_rangers"
+      ],
+      "enemies": [
+        "shattered_fang_cult"
+      ],
+      "note": "Capital guard of Solkara."
+    },
+    {
+      "id": "vanguard_of_solkara",
+      "name": "Vanguard of Solkara",
+      "alliance": "ashen_dominion",
+      "seat": "veil_scarred_basin",
+      "kind": "city",
+      "allies": [
+        "ember_blood_houses"
+      ],
+      "enemies": [
+        "shattered_fang_cult"
+      ],
+      "start_from": "ember_blood_houses"
+    },
+    {
+      "id": "drakeborn_rim_rangers",
+      "name": "Drakeborn Rim-Rangers",
+      "alliance": "ashen_dominion",
+      "seat": "verdant_rim_jungles",
+      "kind": "city",
+      "allies": [
+        "ember_blood_houses"
+      ],
+      "enemies": [
+        "shattered_fang_cult"
+      ],
+      "start_from": "ember_blood_houses"
+    },
+    {
+      "id": "shattered_fang_cult",
+      "name": "Shattered Fang Cult",
+      "alliance": "monsters",
+      "seat": "veil_scarred_basin",
+      "kind": "cult",
+      "allies": [],
+      "enemies": [
+        "ember_blood_houses",
+        "vanguard_of_solkara"
+      ],
+      "start": "scowling",
+      "note": "Scale-Kin warlocks (Ziggurat of the Shattered Fang)."
+    },
+    {
+      "id": "red_sail_corsairs",
+      "name": "Red-Sail Corsairs",
+      "alliance": "monsters",
+      "seat": "emerald_reef",
+      "kind": "raiders",
+      "allies": [],
+      "enemies": [
+        "valenport_admiralty",
+        "cinderwick_trade_cartels"
+      ],
+      "start": "threateningly",
+      "note": "Pirates who tolerate rogues (06: Rogue starts one tier warmer)."
+    },
+    {
+      "id": "hearth_clans_of_kraghold",
+      "name": "Hearth-Clans of Kraghold",
+      "alliance": "verdant_compact",
+      "seat": "kraghold",
+      "kind": "city",
+      "allies": [
+        "kraghold_mammoth_hunters",
+        "northern_druids_of_sylvara"
+      ],
+      "enemies": [
+        "stoneborn_thanes"
+      ],
+      "note": "Capital guard of Kraghold: mortal Giantkin (01's \"Free Kraghold Coalition\")."
+    },
+    {
+      "id": "kraghold_mammoth_hunters",
+      "name": "Kraghold Mammoth-Hunters",
+      "alliance": "verdant_compact",
+      "seat": "steam_vent_valleys",
+      "kind": "city",
+      "allies": [
+        "hearth_clans_of_kraghold"
+      ],
+      "enemies": [],
+      "start_from": "hearth_clans_of_kraghold"
+    },
+    {
+      "id": "northern_druids_of_sylvara",
+      "name": "Northern Druids of Sylvara",
+      "alliance": "verdant_compact",
+      "seat": "steam_vent_valleys",
+      "kind": "temple",
+      "allies": [
+        "hearth_clans_of_kraghold",
+        "singers_of_the_deep_root"
+      ],
+      "enemies": [],
+      "start_from": "hearth_clans_of_kraghold"
+    },
+    {
+      "id": "stoneborn_thanes",
+      "name": "Stoneborn Thanes",
+      "alliance": "frozen_crown",
+      "seat": "hall_of_the_frost_thane",
+      "kind": "endgame",
+      "allies": [],
+      "enemies": [
+        "scalebound_broods",
+        "rime_vault_clans",
+        "hearth_clans_of_kraghold"
+      ],
+      "start": "apprehensively",
+      "note": "Primordial Frost Giants of King Torvald, with the Giantkin warlords exiled from Kraghold (02's \"Kraghold Exiles\"). Triangle member."
+    },
+    {
+      "id": "scalebound_broods",
+      "name": "Scalebound Broods",
+      "alliance": "frozen_crown",
+      "seat": "sky_roost_of_vaelryx",
+      "kind": "endgame",
+      "allies": [],
+      "enemies": [
+        "stoneborn_thanes",
+        "rime_vault_clans"
+      ],
+      "start": "apprehensively",
+      "note": "Frost-wyrms and drakes of Vaelryx. Triangle member."
+    },
+    {
+      "id": "rime_vault_clans",
+      "name": "Rime-Vault Clans",
+      "alliance": "frozen_crown",
+      "seat": "glacial_spine",
+      "kind": "endgame",
+      "allies": [
+        "high_thanes_of_khaz_durn"
+      ],
+      "enemies": [
+        "stoneborn_thanes",
+        "scalebound_broods"
+      ],
+      "start": "apprehensively",
+      "note": "Frost-dwarf rune-smiths of the Rime-Vaults (02's \"Stoneborn Clans\", renamed so Stoneborn means the giants everywhere). Triangle member."
+    },
+    {
+      "id": "redjaw_gnolls",
+      "name": "Redjaw Gnoll Pack",
+      "alliance": "monsters",
+      "seat": "gnollcrag_warrens",
+      "kind": "monsters",
+      "allies": [],
+      "enemies": [
+        "oakhaven_militia",
+        "pineward_rangers",
+        "brambleford_shire_wardens"
+      ],
+      "start": "scowling"
+    },
+    {
+      "id": "red_briar_highwaymen",
+      "name": "Red-Briar Highwaymen",
+      "alliance": "monsters",
+      "seat": "amber_riverlands",
+      "kind": "raiders",
+      "allies": [
+        "cliff_bandits"
+      ],
+      "enemies": [
+        "merchant_guild_of_veridia",
+        "oakhaven_militia"
+      ],
+      "start": "scowling"
+    },
+    {
+      "id": "cliff_bandits",
+      "name": "Cliff-Bandits",
+      "alliance": "monsters",
+      "seat": "suncoast_downs",
+      "kind": "raiders",
+      "allies": [
+        "red_briar_highwaymen"
+      ],
+      "enemies": [
+        "valenport_yeomanry"
+      ],
+      "start": "scowling"
+    },
+    {
+      "id": "ossuary_court",
+      "name": "Ossuary Court",
+      "alliance": "monsters",
+      "seat": "duskhollow_keep",
+      "kind": "undead",
+      "allies": [
+        "order_of_the_weeping_censer"
+      ],
+      "enemies": [
+        "order_of_the_dawnwarden",
+        "dawnwarden_inquisitors",
+        "valenport_guard"
+      ],
+      "start": "scowling",
+      "note": "Morvath's Hollowed Dead and their lich-lords."
+    },
+    {
+      "id": "shattered_conclave",
+      "name": "Shattered Conclave",
+      "alliance": "monsters",
+      "seat": "vault_of_the_pale_conclave",
+      "kind": "cult",
+      "allies": [],
+      "enemies": [
+        "way_spire_keepers",
+        "arcane_scholars_of_mirelle"
+      ],
+      "start": "scowling"
+    }
+  ],
+  "changes": {
+    "kill": {
+      "minion": 2,
+      "standard": 5,
+      "veteran": 12,
+      "boss": 40,
+      "sovereign": 80
+    },
+    "repeatable_turn_in": 8,
+    "ripple": {
+      "self": 1.0,
+      "ally": 0.5,
+      "enemy": -0.5
+    },
+    "note": "Killing a member of F: F loses the kill amount, F's allies lose half, F's enemies gain half. A quest for F works the other way round, with the amounts in quests.json rewards.faction. From Scowling (−1200) to Indifferently (−99) by killing a hated city's enemies at +2.5 a kill takes about 440 kills: 9 hours at 50 kills an hour, a long redemption as 02 §5 promises; turn-ins and diplomacy shorten it."
+  },
+  "triangle": {
+    "factions": [
+      "scalebound_broods",
+      "stoneborn_thanes",
+      "rime_vault_clans"
+    ],
+    "patron_gain": 100,
+    "losses": {
+      "scalebound_broods": {
+        "stoneborn_thanes": -200,
+        "rime_vault_clans": -150
+      },
+      "stoneborn_thanes": {
+        "scalebound_broods": -200,
+        "rime_vault_clans": -150
+      },
+      "rime_vault_clans": {
+        "stoneborn_thanes": -200,
+        "scalebound_broods": -150
+      }
+    },
+    "note": "Every pinnacle kill or armour-gem quest for one power: +100 to it, −200 to its sworn enemy, −150 to the third (02 §5; the diagram's '−2×' meant this ratio). Ripples do not apply to the triangle; these numbers replace them."
+  },
+  "illusion": {
+    "masks": "race",
+    "note": "Enchanter Illusion: <race> replaces the caster's race in the race part of starting standing; class, deity and everything earned stay. A Temple Inquisitor faction (order_of_the_dawnwarden) still sees a Morvath or Nyssara deity."
+  },
+  "diplomacy": {
+    "bonus": 250,
+    "wil_per_point": 1.0,
+    "wil_cap": 50,
+    "max_tier": "indifferently",
+    "note": "Enchanter Alliance or Bard Song of Diplomatic Grace: +250 temporary standing, plus 1 per WIL above baseline up to +50 (so 'up to +300', 02 §5). It never lifts standing above Indifferently on its own."
+  },
+  "sneak_trade": {
+    "from_tiers": [
+      "dubiously",
+      "threateningly"
+    ],
+    "as_tier": "indifferently",
+    "max_distance": 3.0,
+    "note": "Standing in stealth (any source: Rogue Hide, Halfling Hearth-Stealth, Umbral Shade-Fade) within max_distance behind a Dubious or Threatening merchant or quest-giver (combat.json positional.rear_arc) trades and turns in as Indifferently. Kill-on-sight NPCs never trade."
+  },
+  "crossblood": {
+    "second_homeland_bonus": 100,
+    "war_cap_tier": "indifferently",
+    "wayfarer_gain_pct": 0.05,
+    "note": "02 §2: +100 toward the second parent's homeland, capped at Indifferently when the two capitals are at war (enemies); +5% faction gain from turn-ins and diplomacy."
+  }
+}

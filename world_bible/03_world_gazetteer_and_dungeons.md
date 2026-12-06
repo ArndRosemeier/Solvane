@@ -350,7 +350,7 @@ An awe-inspiring northern frontier of subsurface-lit glacial canyons, aurora-dre
 * **Level Band:** Lv 45–56 *(Endgame Staging Zone)*
 * **Biome & Visual Signature:** The iconic panoramic battlefield of the Frozen Crown: a wind-scoured, aurora-lit glacial chasm dividing cyclopean runic **Stoneborn Giant** fortress walls—blazing with roaring furnace-braziers—on the western cliff from frost-scarred basalt roosts of the **Scalebound Dragons** on the eastern crags.
 * **Key Landmarks:** The Giant's Causeway & Brazier-Gate (**direct approach to Hall of the Frost-Thane [Lv 48–58]**); The Dragon-Bone Glacier (site of an Age I colossus kill); Camp Star-Ash (neutral veteran expedition shelter); The Frozen Ascent Trail toward *The Aurora Peaks*.
-* **Resident Factions & Threats:** **The Stoneborn Clans** & **The Scalebound Broods** (endgame opposing Elder factions; players aligned with one may safely walk near their staging camps while assaulting the other). Constant high-level patrols of 6-meter Frost Giants, **mammoth-mounted Stoneborn war-riders**, **storm-drakes**, and **rimelight elementals**.
+* **Resident Factions & Threats:** **The Stoneborn Thanes** & **The Scalebound Broods** (endgame opposing Elder factions; players aligned with one may safely walk near their staging camps while assaulting the other). Constant high-level patrols of 6-meter Frost Giants, **mammoth-mounted Stoneborn war-riders**, **storm-drakes**, and **rimelight elementals**.
 * **Connections:** South to *The Glacial Spine & Rune-Road*; Northeast high pass to *The Aurora Peaks & Crown-Rim*; Pinnacle Dungeon entrance to **Hall of the Frost-Thane**.
 
 #### 30. The Aurora Peaks & Crown-Rim
@@ -380,6 +380,8 @@ An awe-inspiring northern frontier of subsurface-lit glacial canyons, aurora-dre
 ---
 
 ## 3. The Ten Signature Open Dungeons
+
+> **Data (0.024):** `data/bestiary.json` owns every zone's band, every dungeon's wings, the creatures that live there (level, rank, faction, loot lineage) and the named bosses with their abilities and phases (CMB-22, AI-08, AI-11, AI-12). The last named of each dungeon is a Boss, the others Veterans; King Torvald and Vaelryx are Sovereigns.
 
 Every dungeon below is **part of the open world** (no separate instance and no loading screen at the door), designed in the classic *EverQuest* tradition: multiple distinct camps operating simultaneously, vertical architecture with shortcuts and drop-downs, social aggro and crowd-control puzzles, meaningful faction shifts, and dramatic environmental storytelling.
 

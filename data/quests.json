@@ -92,6 +92,834 @@
       }
     ],
     "soulbound": true,
-    "note": "The relic is handed over at the end of the first stage (Lv 45) and upgraded at 50, 55 and 60; its signature aspect grows with it. The final stage is the Mythic of 06 §3.7. Steps and zones come in the content pass."
+    "note": "The relic is handed over at the end of the first stage (Lv 45) and upgraded at 50, 55 and 60; its signature aspect grows with it. The final stage is the Mythic of 06 §3.7. Each class line (QST-03) has eight steps: explore the lore place, reach Amiably with the keepers, a named kill (stage 1); an Artisan craft any party member may make and a named kill (stage 2); three Star-Ash clusters from a Crown-Tide night and a named kill (stage 3); the trial against a pinnacle boss (stage 4). Usable at 45: the first stage is iLvl 48.",
+    "lines": [
+      {
+        "class": "warrior",
+        "relic": "Twin Blades of the Mountain-Heart",
+        "steps": [
+          {
+            "stage": 45,
+            "kind": "explore",
+            "target": "sunken_forge_of_bel_khaz",
+            "note": "The call: the relic's story starts here (any level; the lore place may be far below 45)."
+          },
+          {
+            "stage": 45,
+            "kind": "faction",
+            "target": "high_thanes_of_khaz_durn",
+            "tier": "amiably",
+            "note": "The keepers of the relic must trust you."
+          },
+          {
+            "stage": 45,
+            "kind": "kill",
+            "target": "kaelor_rift_scarred",
+            "note": "Its reagent forges the first stage; the relic is handed over."
+          },
+          {
+            "stage": 50,
+            "kind": "craft",
+            "target": "smithing",
+            "skill": 225,
+            "any_party_member": true,
+            "note": "A component made at Artisan rank; a co-op friend may craft it (tradeskill collaboration)."
+          },
+          {
+            "stage": 50,
+            "kind": "kill",
+            "target": "star_ash_titan",
+            "note": "Upgrade to stage 2."
+          },
+          {
+            "stage": 55,
+            "kind": "collect",
+            "target": "the_glacial_spine_rune_road",
+            "node": "star_ash_cluster",
+            "count": 3,
+            "note": "Star-Ash from the Crown-Tide nights in this zone (world.json star_ash)."
+          },
+          {
+            "stage": 55,
+            "kind": "kill",
+            "target": "war_smith_hrungnir",
+            "note": "Upgrade to stage 3."
+          },
+          {
+            "stage": 60,
+            "kind": "trial",
+            "target": "king_torvald",
+            "note": "The climactic trial: 2–4 at level, or solo at 60 with Heroic Over-Power gear and preparation (pinned in rules/tests)."
+          }
+        ]
+      },
+      {
+        "class": "paladin",
+        "relic": "Dawnbreaker, Greatblade of the Unshattered",
+        "steps": [
+          {
+            "stage": 45,
+            "kind": "explore",
+            "target": "duskhollow_keep",
+            "note": "The call: the relic's story starts here (any level; the lore place may be far below 45)."
+          },
+          {
+            "stage": 45,
+            "kind": "faction",
+            "target": "order_of_the_dawnwarden",
+            "tier": "amiably",
+            "note": "The keepers of the relic must trust you."
+          },
+          {
+            "stage": 45,
+            "kind": "kill",
+            "target": "arch_librarian_seraphine",
+            "note": "Its reagent forges the first stage; the relic is handed over."
+          },
+          {
+            "stage": 50,
+            "kind": "craft",
+            "target": "smithing",
+            "skill": 225,
+            "any_party_member": true,
+            "note": "A component made at Artisan rank; a co-op friend may craft it (tradeskill collaboration)."
+          },
+          {
+            "stage": 50,
+            "kind": "kill",
+            "target": "magister_malveron",
+            "note": "Upgrade to stage 2."
+          },
+          {
+            "stage": 55,
+            "kind": "collect",
+            "target": "the_sundered_coast_shattered_shoals",
+            "node": "star_ash_cluster",
+            "count": 3,
+            "note": "Star-Ash from the Crown-Tide nights in this zone (world.json star_ash)."
+          },
+          {
+            "stage": 55,
+            "kind": "kill",
+            "target": "jarlkona_skadi",
+            "note": "Upgrade to stage 3."
+          },
+          {
+            "stage": 60,
+            "kind": "trial",
+            "target": "aurelion_cinder_wing",
+            "note": "The climactic trial: 2–4 at level, or solo at 60 with Heroic Over-Power gear and preparation (pinned in rules/tests)."
+          }
+        ]
+      },
+      {
+        "class": "shadowknight",
+        "relic": "Mourning-Fang, Greatsword of Duskhollow",
+        "steps": [
+          {
+            "stage": 45,
+            "kind": "explore",
+            "target": "duskhollow_keep",
+            "note": "The call: the relic's story starts here (any level; the lore place may be far below 45)."
+          },
+          {
+            "stage": 45,
+            "kind": "faction",
+            "target": "shadow_houses_of_nyx_vael",
+            "tier": "amiably",
+            "note": "The keepers of the relic must trust you."
+          },
+          {
+            "stage": 45,
+            "kind": "kill",
+            "target": "high_hierophant_ssketh",
+            "note": "Its reagent forges the first stage; the relic is handed over."
+          },
+          {
+            "stage": 50,
+            "kind": "craft",
+            "target": "smithing",
+            "skill": 225,
+            "any_party_member": true,
+            "note": "A component made at Artisan rank; a co-op friend may craft it (tradeskill collaboration)."
+          },
+          {
+            "stage": 50,
+            "kind": "kill",
+            "target": "magister_malveron",
+            "note": "Upgrade to stage 2."
+          },
+          {
+            "stage": 55,
+            "kind": "collect",
+            "target": "the_deep_basalt_caverns",
+            "node": "star_ash_cluster",
+            "count": 3,
+            "note": "Star-Ash from the Crown-Tide nights in this zone (world.json star_ash)."
+          },
+          {
+            "stage": 55,
+            "kind": "kill",
+            "target": "war_smith_hrungnir",
+            "note": "Upgrade to stage 3."
+          },
+          {
+            "stage": 60,
+            "kind": "trial",
+            "target": "kaelithra",
+            "note": "The climactic trial: 2–4 at level, or solo at 60 with Heroic Over-Power gear and preparation (pinned in rules/tests)."
+          }
+        ]
+      },
+      {
+        "class": "cleric",
+        "relic": "Censer of the Unbroken Dawn",
+        "steps": [
+          {
+            "stage": 45,
+            "kind": "explore",
+            "target": "blighted_abbey_of_saint_veyn",
+            "note": "The call: the relic's story starts here (any level; the lore place may be far below 45)."
+          },
+          {
+            "stage": 45,
+            "kind": "faction",
+            "target": "order_of_the_dawnwarden",
+            "tier": "amiably",
+            "note": "The keepers of the relic must trust you."
+          },
+          {
+            "stage": 45,
+            "kind": "kill",
+            "target": "arch_librarian_seraphine",
+            "note": "Its reagent forges the first stage; the relic is handed over."
+          },
+          {
+            "stage": 50,
+            "kind": "craft",
+            "target": "jewelcrafting",
+            "skill": 225,
+            "any_party_member": true,
+            "note": "A component made at Artisan rank; a co-op friend may craft it (tradeskill collaboration)."
+          },
+          {
+            "stage": 50,
+            "kind": "kill",
+            "target": "magister_malveron",
+            "note": "Upgrade to stage 2."
+          },
+          {
+            "stage": 55,
+            "kind": "collect",
+            "target": "the_ashen_marches",
+            "node": "star_ash_cluster",
+            "count": 3,
+            "note": "Star-Ash from the Crown-Tide nights in this zone (world.json star_ash)."
+          },
+          {
+            "stage": 55,
+            "kind": "kill",
+            "target": "jarlkona_skadi",
+            "note": "Upgrade to stage 3."
+          },
+          {
+            "stage": 60,
+            "kind": "trial",
+            "target": "vaelryx",
+            "note": "The climactic trial: 2–4 at level, or solo at 60 with Heroic Over-Power gear and preparation (pinned in rules/tests)."
+          }
+        ]
+      },
+      {
+        "class": "druid",
+        "relic": "Heartbranch of the First Canopy",
+        "steps": [
+          {
+            "stage": 45,
+            "kind": "explore",
+            "target": "root_maw_abyss",
+            "note": "The call: the relic's story starts here (any level; the lore place may be far below 45)."
+          },
+          {
+            "stage": 45,
+            "kind": "faction",
+            "target": "northern_druids_of_sylvara",
+            "tier": "amiably",
+            "note": "The keepers of the relic must trust you."
+          },
+          {
+            "stage": 45,
+            "kind": "kill",
+            "target": "azzaroth",
+            "note": "Its reagent forges the first stage; the relic is handed over."
+          },
+          {
+            "stage": 50,
+            "kind": "craft",
+            "target": "woodcraft",
+            "skill": 225,
+            "any_party_member": true,
+            "note": "A component made at Artisan rank; a co-op friend may craft it (tradeskill collaboration)."
+          },
+          {
+            "stage": 50,
+            "kind": "kill",
+            "target": "star_ash_titan",
+            "note": "Upgrade to stage 2."
+          },
+          {
+            "stage": 55,
+            "kind": "collect",
+            "target": "the_whispering_deepwood",
+            "node": "star_ash_cluster",
+            "count": 3,
+            "note": "Star-Ash from the Crown-Tide nights in this zone (world.json star_ash)."
+          },
+          {
+            "stage": 55,
+            "kind": "kill",
+            "target": "tusk_mother_brakk",
+            "note": "Upgrade to stage 3."
+          },
+          {
+            "stage": 60,
+            "kind": "trial",
+            "target": "vaelryx",
+            "note": "The climactic trial: 2–4 at level, or solo at 60 with Heroic Over-Power gear and preparation (pinned in rules/tests)."
+          }
+        ]
+      },
+      {
+        "class": "shaman",
+        "relic": "Totem-Spear of the Spirit-Tusk",
+        "steps": [
+          {
+            "stage": 45,
+            "kind": "explore",
+            "target": "gnollcrag_warrens",
+            "note": "The call: the relic's story starts here (any level; the lore place may be far below 45)."
+          },
+          {
+            "stage": 45,
+            "kind": "faction",
+            "target": "iron_tusk_clans",
+            "tier": "amiably",
+            "note": "The keepers of the relic must trust you."
+          },
+          {
+            "stage": 45,
+            "kind": "kill",
+            "target": "high_hierophant_ssketh",
+            "note": "Its reagent forges the first stage; the relic is handed over."
+          },
+          {
+            "stage": 50,
+            "kind": "craft",
+            "target": "alchemy",
+            "skill": 225,
+            "any_party_member": true,
+            "note": "A component made at Artisan rank; a co-op friend may craft it (tradeskill collaboration)."
+          },
+          {
+            "stage": 50,
+            "kind": "kill",
+            "target": "tusk_mother_brakk",
+            "note": "Upgrade to stage 2."
+          },
+          {
+            "stage": 55,
+            "kind": "collect",
+            "target": "the_steam_vent_valleys",
+            "node": "star_ash_cluster",
+            "count": 3,
+            "note": "Star-Ash from the Crown-Tide nights in this zone (world.json star_ash)."
+          },
+          {
+            "stage": 55,
+            "kind": "kill",
+            "target": "jarlkona_skadi",
+            "note": "Upgrade to stage 3."
+          },
+          {
+            "stage": 60,
+            "kind": "trial",
+            "target": "king_torvald",
+            "note": "The climactic trial: 2–4 at level, or solo at 60 with Heroic Over-Power gear and preparation (pinned in rules/tests)."
+          }
+        ]
+      },
+      {
+        "class": "ranger",
+        "relic": "Wind-String & Briar-Fang",
+        "steps": [
+          {
+            "stage": 45,
+            "kind": "explore",
+            "target": "root_maw_abyss",
+            "note": "The call: the relic's story starts here (any level; the lore place may be far below 45)."
+          },
+          {
+            "stage": 45,
+            "kind": "faction",
+            "target": "wardens_of_the_reach",
+            "tier": "amiably",
+            "note": "The keepers of the relic must trust you."
+          },
+          {
+            "stage": 45,
+            "kind": "kill",
+            "target": "gorge_king_vorak",
+            "note": "Its reagent forges the first stage; the relic is handed over."
+          },
+          {
+            "stage": 50,
+            "kind": "craft",
+            "target": "fletching",
+            "skill": 225,
+            "any_party_member": true,
+            "note": "A component made at Artisan rank; a co-op friend may craft it (tradeskill collaboration)."
+          },
+          {
+            "stage": 50,
+            "kind": "kill",
+            "target": "star_ash_titan",
+            "note": "Upgrade to stage 2."
+          },
+          {
+            "stage": 55,
+            "kind": "collect",
+            "target": "the_whispering_deepwood",
+            "node": "star_ash_cluster",
+            "count": 3,
+            "note": "Star-Ash from the Crown-Tide nights in this zone (world.json star_ash)."
+          },
+          {
+            "stage": 55,
+            "kind": "kill",
+            "target": "war_smith_hrungnir",
+            "note": "Upgrade to stage 3."
+          },
+          {
+            "stage": 60,
+            "kind": "trial",
+            "target": "kaelithra",
+            "note": "The climactic trial: 2–4 at level, or solo at 60 with Heroic Over-Power gear and preparation (pinned in rules/tests)."
+          }
+        ]
+      },
+      {
+        "class": "rogue",
+        "relic": "Vein-Slicer of the Deep Umbral",
+        "steps": [
+          {
+            "stage": 45,
+            "kind": "explore",
+            "target": "cinderwick_under_vaults",
+            "note": "The call: the relic's story starts here (any level; the lore place may be far below 45)."
+          },
+          {
+            "stage": 45,
+            "kind": "faction",
+            "target": "valenport_undercroft",
+            "tier": "amiably",
+            "note": "The keepers of the relic must trust you."
+          },
+          {
+            "stage": 45,
+            "kind": "kill",
+            "target": "kaelor_rift_scarred",
+            "note": "Its reagent forges the first stage; the relic is handed over."
+          },
+          {
+            "stage": 50,
+            "kind": "craft",
+            "target": "poisoncraft",
+            "skill": 225,
+            "any_party_member": true,
+            "note": "A component made at Artisan rank; a co-op friend may craft it (tradeskill collaboration)."
+          },
+          {
+            "stage": 50,
+            "kind": "kill",
+            "target": "magister_malveron",
+            "note": "Upgrade to stage 2."
+          },
+          {
+            "stage": 55,
+            "kind": "collect",
+            "target": "the_deep_basalt_caverns",
+            "node": "star_ash_cluster",
+            "count": 3,
+            "note": "Star-Ash from the Crown-Tide nights in this zone (world.json star_ash)."
+          },
+          {
+            "stage": 55,
+            "kind": "kill",
+            "target": "jarlkona_skadi",
+            "note": "Upgrade to stage 3."
+          },
+          {
+            "stage": 60,
+            "kind": "trial",
+            "target": "aurelion_cinder_wing",
+            "note": "The climactic trial: 2–4 at level, or solo at 60 with Heroic Over-Power gear and preparation (pinned in rules/tests)."
+          }
+        ]
+      },
+      {
+        "class": "monk",
+        "relic": "Wraps of the Still Tempest",
+        "steps": [
+          {
+            "stage": 45,
+            "kind": "explore",
+            "target": "sky_roost_of_vaelryx",
+            "note": "The call: the relic's story starts here (any level; the lore place may be far below 45)."
+          },
+          {
+            "stage": 45,
+            "kind": "faction",
+            "target": "way_spire_keepers",
+            "tier": "amiably",
+            "note": "The keepers of the relic must trust you."
+          },
+          {
+            "stage": 45,
+            "kind": "kill",
+            "target": "azzaroth",
+            "note": "Its reagent forges the first stage; the relic is handed over."
+          },
+          {
+            "stage": 50,
+            "kind": "craft",
+            "target": "tailoring",
+            "skill": 225,
+            "any_party_member": true,
+            "note": "A component made at Artisan rank; a co-op friend may craft it (tradeskill collaboration)."
+          },
+          {
+            "stage": 50,
+            "kind": "kill",
+            "target": "star_ash_titan",
+            "note": "Upgrade to stage 2."
+          },
+          {
+            "stage": 55,
+            "kind": "collect",
+            "target": "the_aurora_peaks_crown_rim",
+            "node": "star_ash_cluster",
+            "count": 3,
+            "note": "Star-Ash from the Crown-Tide nights in this zone (world.json star_ash)."
+          },
+          {
+            "stage": 55,
+            "kind": "kill",
+            "target": "war_smith_hrungnir",
+            "note": "Upgrade to stage 3."
+          },
+          {
+            "stage": 60,
+            "kind": "trial",
+            "target": "kaelithra",
+            "note": "The climactic trial: 2–4 at level, or solo at 60 with Heroic Over-Power gear and preparation (pinned in rules/tests)."
+          }
+        ]
+      },
+      {
+        "class": "bard",
+        "relic": "Lute of the Singing Crown",
+        "steps": [
+          {
+            "stage": 45,
+            "kind": "explore",
+            "target": "vault_of_the_pale_conclave",
+            "note": "The call: the relic's story starts here (any level; the lore place may be far below 45)."
+          },
+          {
+            "stage": 45,
+            "kind": "faction",
+            "target": "valenport_merchant_senate",
+            "tier": "amiably",
+            "note": "The keepers of the relic must trust you."
+          },
+          {
+            "stage": 45,
+            "kind": "kill",
+            "target": "arch_librarian_seraphine",
+            "note": "Its reagent forges the first stage; the relic is handed over."
+          },
+          {
+            "stage": 50,
+            "kind": "craft",
+            "target": "woodcraft",
+            "skill": 225,
+            "any_party_member": true,
+            "note": "A component made at Artisan rank; a co-op friend may craft it (tradeskill collaboration)."
+          },
+          {
+            "stage": 50,
+            "kind": "kill",
+            "target": "tusk_mother_brakk",
+            "note": "Upgrade to stage 2."
+          },
+          {
+            "stage": 55,
+            "kind": "collect",
+            "target": "the_amber_riverlands",
+            "node": "star_ash_cluster",
+            "count": 3,
+            "note": "Star-Ash from the Crown-Tide nights in this zone (world.json star_ash)."
+          },
+          {
+            "stage": 55,
+            "kind": "kill",
+            "target": "jarlkona_skadi",
+            "note": "Upgrade to stage 3."
+          },
+          {
+            "stage": 60,
+            "kind": "trial",
+            "target": "king_torvald",
+            "note": "The climactic trial: 2–4 at level, or solo at 60 with Heroic Over-Power gear and preparation (pinned in rules/tests)."
+          }
+        ]
+      },
+      {
+        "class": "wizard",
+        "relic": "Spire-Rod of the Astral Fracture",
+        "steps": [
+          {
+            "stage": 45,
+            "kind": "explore",
+            "target": "vault_of_the_pale_conclave",
+            "note": "The call: the relic's story starts here (any level; the lore place may be far below 45)."
+          },
+          {
+            "stage": 45,
+            "kind": "faction",
+            "target": "arcane_scholars_of_mirelle",
+            "tier": "amiably",
+            "note": "The keepers of the relic must trust you."
+          },
+          {
+            "stage": 45,
+            "kind": "kill",
+            "target": "azzaroth",
+            "note": "Its reagent forges the first stage; the relic is handed over."
+          },
+          {
+            "stage": 50,
+            "kind": "craft",
+            "target": "jewelcrafting",
+            "skill": 225,
+            "any_party_member": true,
+            "note": "A component made at Artisan rank; a co-op friend may craft it (tradeskill collaboration)."
+          },
+          {
+            "stage": 50,
+            "kind": "kill",
+            "target": "magister_malveron",
+            "note": "Upgrade to stage 2."
+          },
+          {
+            "stage": 55,
+            "kind": "collect",
+            "target": "the_sundered_coast_shattered_shoals",
+            "node": "star_ash_cluster",
+            "count": 3,
+            "note": "Star-Ash from the Crown-Tide nights in this zone (world.json star_ash)."
+          },
+          {
+            "stage": 55,
+            "kind": "kill",
+            "target": "war_smith_hrungnir",
+            "note": "Upgrade to stage 3."
+          },
+          {
+            "stage": 60,
+            "kind": "trial",
+            "target": "vaelryx",
+            "note": "The climactic trial: 2–4 at level, or solo at 60 with Heroic Over-Power gear and preparation (pinned in rules/tests)."
+          }
+        ]
+      },
+      {
+        "class": "magician",
+        "relic": "Orb of the Four-Fold Crucible",
+        "steps": [
+          {
+            "stage": 45,
+            "kind": "explore",
+            "target": "sunken_forge_of_bel_khaz",
+            "note": "The call: the relic's story starts here (any level; the lore place may be far below 45)."
+          },
+          {
+            "stage": 45,
+            "kind": "faction",
+            "target": "arcane_scholars_of_mirelle",
+            "tier": "amiably",
+            "note": "The keepers of the relic must trust you."
+          },
+          {
+            "stage": 45,
+            "kind": "kill",
+            "target": "kaelor_rift_scarred",
+            "note": "Its reagent forges the first stage; the relic is handed over."
+          },
+          {
+            "stage": 50,
+            "kind": "craft",
+            "target": "jewelcrafting",
+            "skill": 225,
+            "any_party_member": true,
+            "note": "A component made at Artisan rank; a co-op friend may craft it (tradeskill collaboration)."
+          },
+          {
+            "stage": 50,
+            "kind": "kill",
+            "target": "star_ash_titan",
+            "note": "Upgrade to stage 2."
+          },
+          {
+            "stage": 55,
+            "kind": "collect",
+            "target": "the_soot_glass_caldera",
+            "node": "star_ash_cluster",
+            "count": 3,
+            "note": "Star-Ash from the Crown-Tide nights in this zone (world.json star_ash)."
+          },
+          {
+            "stage": 55,
+            "kind": "kill",
+            "target": "jarlkona_skadi",
+            "note": "Upgrade to stage 3."
+          },
+          {
+            "stage": 60,
+            "kind": "trial",
+            "target": "aurelion_cinder_wing",
+            "note": "The climactic trial: 2–4 at level, or solo at 60 with Heroic Over-Power gear and preparation (pinned in rules/tests)."
+          }
+        ]
+      },
+      {
+        "class": "enchanter",
+        "relic": "Scepter of the Mirror-Mind",
+        "steps": [
+          {
+            "stage": 45,
+            "kind": "explore",
+            "target": "vault_of_the_pale_conclave",
+            "note": "The call: the relic's story starts here (any level; the lore place may be far below 45)."
+          },
+          {
+            "stage": 45,
+            "kind": "faction",
+            "target": "high_council_of_sylvaris",
+            "tier": "amiably",
+            "note": "The keepers of the relic must trust you."
+          },
+          {
+            "stage": 45,
+            "kind": "kill",
+            "target": "arch_librarian_seraphine",
+            "note": "Its reagent forges the first stage; the relic is handed over."
+          },
+          {
+            "stage": 50,
+            "kind": "craft",
+            "target": "jewelcrafting",
+            "skill": 225,
+            "any_party_member": true,
+            "note": "A component made at Artisan rank; a co-op friend may craft it (tradeskill collaboration)."
+          },
+          {
+            "stage": 50,
+            "kind": "kill",
+            "target": "magister_malveron",
+            "note": "Upgrade to stage 2."
+          },
+          {
+            "stage": 55,
+            "kind": "collect",
+            "target": "the_luminous_mycelium_sea",
+            "node": "star_ash_cluster",
+            "count": 3,
+            "note": "Star-Ash from the Crown-Tide nights in this zone (world.json star_ash)."
+          },
+          {
+            "stage": 55,
+            "kind": "kill",
+            "target": "tusk_mother_brakk",
+            "note": "Upgrade to stage 3."
+          },
+          {
+            "stage": 60,
+            "kind": "trial",
+            "target": "kaelithra",
+            "note": "The climactic trial: 2–4 at level, or solo at 60 with Heroic Over-Power gear and preparation (pinned in rules/tests)."
+          }
+        ]
+      },
+      {
+        "class": "necromancer",
+        "relic": "Scythe of the Pale Rib",
+        "steps": [
+          {
+            "stage": 45,
+            "kind": "explore",
+            "target": "duskhollow_keep",
+            "note": "The call: the relic's story starts here (any level; the lore place may be far below 45)."
+          },
+          {
+            "stage": 45,
+            "kind": "faction",
+            "target": "shadow_houses_of_nyx_vael",
+            "tier": "amiably",
+            "note": "The keepers of the relic must trust you."
+          },
+          {
+            "stage": 45,
+            "kind": "kill",
+            "target": "high_hierophant_ssketh",
+            "note": "Its reagent forges the first stage; the relic is handed over."
+          },
+          {
+            "stage": 50,
+            "kind": "craft",
+            "target": "scribing",
+            "skill": 225,
+            "any_party_member": true,
+            "note": "A component made at Artisan rank; a co-op friend may craft it (tradeskill collaboration)."
+          },
+          {
+            "stage": 50,
+            "kind": "kill",
+            "target": "magister_malveron",
+            "note": "Upgrade to stage 2."
+          },
+          {
+            "stage": 55,
+            "kind": "collect",
+            "target": "duskhollow_fen",
+            "node": "star_ash_cluster",
+            "count": 3,
+            "note": "Star-Ash from the Crown-Tide nights in this zone (world.json star_ash)."
+          },
+          {
+            "stage": 55,
+            "kind": "kill",
+            "target": "war_smith_hrungnir",
+            "note": "Upgrade to stage 3."
+          },
+          {
+            "stage": 60,
+            "kind": "trial",
+            "target": "vaelryx",
+            "note": "The climactic trial: 2–4 at level, or solo at 60 with Heroic Over-Power gear and preparation (pinned in rules/tests)."
+          }
+        ]
+      }
+    ]
   }
 }

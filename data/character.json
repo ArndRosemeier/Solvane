@@ -1,0 +1,503 @@
+{
+  "note": "Character creation (02 §1–4, 01 §3, GAPS PRG-11, FAC-06). Data wins over the bible. A deity shift the bible marks '(Kill-on-Sight)' is −2400 here: enough to take even an Ally start to Scowling, which the bible's −250/−300 could not.",
+  "deities": [
+    {
+      "id": "solarius",
+      "name": "Solarius, the Dawnwarden",
+      "triad": "light_order",
+      "faction_shifts": {
+        "valenport_guard": 150,
+        "oakhaven_militia": 150,
+        "ember_blood_houses": 150,
+        "shadow_houses_of_nyx_vael": -2400,
+        "ossuary_court": -2400,
+        "iron_tusk_clans": -100
+      },
+      "quest": "vigil_of_the_broken_tower",
+      "gear": "Dawn-Tempered Plate"
+    },
+    {
+      "id": "aurelia",
+      "name": "Aurelia, the Hearthkeeper",
+      "triad": "light_order",
+      "faction_shifts": {
+        "brambleford_shire_wardens": 150,
+        "oakhaven_militia": 150,
+        "merchant_guild_of_veridia": 150
+      },
+      "floors": {
+        "iron_tusk_clans": -499,
+        "cinderwick_trade_cartels": -499
+      },
+      "quest": "lanterns_of_brambleford",
+      "gear": "Hearth-Woven Vestments"
+    },
+    {
+      "id": "vaelor",
+      "name": "Vaelor, the Lawgiver",
+      "triad": "light_order",
+      "faction_shifts": {
+        "high_thanes_of_khaz_durn": 150,
+        "valenport_merchant_senate": 150,
+        "hearth_clans_of_kraghold": 150,
+        "cinderwick_night_market": -200,
+        "shadow_houses_of_nyx_vael": -200,
+        "red_briar_highwaymen": -200
+      },
+      "quest": "the_broken_ledger",
+      "gear": "Oathbound Dwarven Mail and Plate"
+    },
+    {
+      "id": "sylvara",
+      "name": "Sylvara, the Deep Root",
+      "triad": "wild_balance",
+      "faction_shifts": {
+        "singers_of_the_deep_root": 150,
+        "high_council_of_sylvaris": 150,
+        "northern_druids_of_sylvara": 150,
+        "ironspine_delvers": -150,
+        "cult_of_malakor": -250,
+        "ossuary_court": -250
+      },
+      "quest": "song_of_the_weeping_bough",
+      "gear": "Living-Bark Leather and Leaf-Mantles"
+    },
+    {
+      "id": "korrath",
+      "name": "Korrath, the Storm-Tide",
+      "triad": "wild_balance",
+      "faction_shifts": {
+        "iron_tusk_clans": 150,
+        "hearth_clans_of_kraghold": 150,
+        "valenport_mariners_guild": 150
+      },
+      "quest": "trial_of_the_howling_fjord",
+      "gear": "Storm-Etched Hide and Chain"
+    },
+    {
+      "id": "mirelle",
+      "name": "Mirelle, the Star-Weaver",
+      "triad": "wild_balance",
+      "faction_shifts": {
+        "arcane_scholars_of_mirelle": 150,
+        "way_spire_keepers": 150,
+        "cinderwick_trade_cartels": 150
+      },
+      "floors": {
+        "way_spire_keepers": -99
+      },
+      "quest": "the_fractured_meridian",
+      "gear": "Star-Threaded Silk Robes"
+    },
+    {
+      "id": "malakor",
+      "name": "Malakor, the Ashen Tyrant",
+      "triad": "shadow_ambition",
+      "faction_shifts": {
+        "iron_tusk_clans": 150,
+        "ember_blood_houses": 150,
+        "cinderwick_trade_cartels": 150,
+        "valenport_guard": -2400,
+        "oakhaven_militia": -2400,
+        "high_thanes_of_khaz_durn": -2400,
+        "singers_of_the_deep_root": -2400
+      },
+      "quest": "crown_of_the_fallen_keep",
+      "gear": "Ashen Warlord Plate"
+    },
+    {
+      "id": "nyssara",
+      "name": "Nyssara, the Veiled Blade",
+      "triad": "shadow_ambition",
+      "faction_shifts": {
+        "shadow_houses_of_nyx_vael": 150,
+        "cinderwick_night_market": 150,
+        "valenport_undercroft": 150,
+        "order_of_the_dawnwarden": -200,
+        "high_thanes_of_khaz_durn": -200,
+        "brambleford_shire_wardens": -200
+      },
+      "quest": "the_whispering_gallery",
+      "gear": "Veil-Spun Shadow Leather"
+    },
+    {
+      "id": "morvath",
+      "name": "Morvath, the Hollow King",
+      "triad": "shadow_ambition",
+      "faction_shifts": {
+        "ossuary_court": 200,
+        "valenport_undercroft": 200,
+        "valenport_guard": -2400,
+        "oakhaven_militia": -2400,
+        "high_council_of_sylvaris": -2400,
+        "high_thanes_of_khaz_durn": -2400,
+        "brambleford_shire_wardens": -2400,
+        "singers_of_the_deep_root": -2400,
+        "hearth_clans_of_kraghold": -2400
+      },
+      "quest": "the_sevenfold_marrow",
+      "gear": "Ossuary Lich-Robes"
+    }
+  ],
+  "class_deities": {
+    "paladin": {
+      "triads": [
+        "light_order"
+      ],
+      "agnostic": false
+    },
+    "shadowknight": {
+      "triads": [
+        "shadow_ambition"
+      ],
+      "agnostic": false
+    },
+    "druid": {
+      "triads": [
+        "wild_balance"
+      ],
+      "agnostic": false
+    },
+    "necromancer": {
+      "triads": [
+        "shadow_ambition"
+      ],
+      "agnostic": true
+    },
+    "cleric": {
+      "triads": [
+        "light_order",
+        "wild_balance",
+        "shadow_ambition"
+      ],
+      "agnostic": false
+    },
+    "shaman": {
+      "triads": [
+        "light_order",
+        "wild_balance",
+        "shadow_ambition"
+      ],
+      "agnostic": false
+    },
+    "warrior": {
+      "triads": [
+        "light_order",
+        "wild_balance",
+        "shadow_ambition"
+      ],
+      "agnostic": true
+    },
+    "ranger": {
+      "triads": [
+        "light_order",
+        "wild_balance"
+      ],
+      "agnostic": true
+    },
+    "rogue": {
+      "triads": [
+        "light_order",
+        "wild_balance",
+        "shadow_ambition"
+      ],
+      "agnostic": true
+    },
+    "monk": {
+      "triads": [
+        "light_order",
+        "wild_balance",
+        "shadow_ambition"
+      ],
+      "agnostic": true
+    },
+    "bard": {
+      "triads": [
+        "light_order",
+        "wild_balance",
+        "shadow_ambition"
+      ],
+      "agnostic": true
+    },
+    "wizard": {
+      "triads": [
+        "light_order",
+        "wild_balance",
+        "shadow_ambition"
+      ],
+      "agnostic": true
+    },
+    "magician": {
+      "triads": [
+        "light_order",
+        "wild_balance",
+        "shadow_ambition"
+      ],
+      "agnostic": true
+    },
+    "enchanter": {
+      "triads": [
+        "light_order",
+        "wild_balance",
+        "shadow_ambition"
+      ],
+      "agnostic": true
+    }
+  },
+  "grace": {
+    "classes": [
+      "cleric",
+      "druid",
+      "shaman",
+      "paladin",
+      "shadowknight"
+    ],
+    "breaks_on": "Killing a member of a faction the deity raises at creation (faction_shifts > 0), or a quest choice marked oath-breaking.",
+    "healing_done_pct": -0.25,
+    "mana_cost_pct": 0.25,
+    "penance_kills": 30,
+    "note": "Priests and holy knights draw on Grace. Breaking an oath severs it: their heals lose 25% and their spells cost 25% more until penance (a quest at any temple of the deity, or 30 kills of the deity's enemy factions)."
+  },
+  "races": {
+    "human": {
+      "height_m": [
+        1.55,
+        1.95
+      ],
+      "deities": [
+        "solarius",
+        "aurelia",
+        "vaelor",
+        "sylvara",
+        "korrath",
+        "mirelle",
+        "malakor",
+        "nyssara",
+        "morvath"
+      ],
+      "homeland": [
+        "valenport",
+        "oakhaven"
+      ],
+      "classes": [
+        "warrior",
+        "paladin",
+        "cleric",
+        "ranger",
+        "rogue",
+        "monk",
+        "bard",
+        "wizard",
+        "necromancer"
+      ]
+    },
+    "elf": {
+      "height_m": [
+        1.7,
+        2.0
+      ],
+      "deities": [
+        "solarius",
+        "sylvara",
+        "mirelle"
+      ],
+      "homeland": [
+        "sylvaris"
+      ],
+      "classes": [
+        "paladin",
+        "cleric",
+        "druid",
+        "ranger",
+        "bard",
+        "wizard",
+        "magician",
+        "enchanter"
+      ]
+    },
+    "dwarf": {
+      "height_m": [
+        1.25,
+        1.45
+      ],
+      "deities": [
+        "vaelor",
+        "aurelia",
+        "solarius"
+      ],
+      "homeland": [
+        "khaz_durn"
+      ],
+      "classes": [
+        "warrior",
+        "paladin",
+        "cleric",
+        "rogue",
+        "magician"
+      ]
+    },
+    "halfling": {
+      "height_m": [
+        0.95,
+        1.15
+      ],
+      "deities": [
+        "aurelia",
+        "mirelle",
+        "sylvara"
+      ],
+      "homeland": [
+        "brambleford"
+      ],
+      "classes": [
+        "warrior",
+        "paladin",
+        "cleric",
+        "druid",
+        "ranger",
+        "rogue",
+        "bard"
+      ]
+    },
+    "sylvan": {
+      "height_m": [
+        1.7,
+        1.95
+      ],
+      "deities": [
+        "sylvara",
+        "mirelle",
+        "korrath"
+      ],
+      "homeland": [
+        "vael_root"
+      ],
+      "classes": [
+        "druid",
+        "shaman",
+        "ranger",
+        "monk",
+        "bard",
+        "enchanter"
+      ]
+    },
+    "giantkin": {
+      "height_m": [
+        2.6,
+        3.2
+      ],
+      "deities": [
+        "korrath",
+        "vaelor",
+        "malakor"
+      ],
+      "homeland": [
+        "kraghold"
+      ],
+      "classes": [
+        "warrior",
+        "shadowknight",
+        "shaman",
+        "ranger",
+        "monk"
+      ]
+    },
+    "orc": {
+      "height_m": [
+        1.8,
+        2.1
+      ],
+      "deities": [
+        "korrath",
+        "malakor"
+      ],
+      "homeland": [
+        "grom_vash"
+      ],
+      "classes": [
+        "warrior",
+        "shadowknight",
+        "shaman",
+        "ranger",
+        "bard"
+      ]
+    },
+    "goblin": {
+      "height_m": [
+        0.85,
+        1.05
+      ],
+      "deities": [
+        "mirelle",
+        "nyssara",
+        "malakor"
+      ],
+      "homeland": [
+        "cinderwick"
+      ],
+      "classes": [
+        "warrior",
+        "shaman",
+        "rogue",
+        "wizard",
+        "magician",
+        "enchanter",
+        "necromancer"
+      ]
+    },
+    "drakeborn": {
+      "height_m": [
+        1.8,
+        2.05
+      ],
+      "deities": [
+        "malakor",
+        "solarius",
+        "vaelor"
+      ],
+      "homeland": [
+        "solkara"
+      ],
+      "classes": [
+        "warrior",
+        "shadowknight",
+        "shaman",
+        "monk",
+        "wizard",
+        "magician",
+        "necromancer"
+      ]
+    },
+    "umbral": {
+      "height_m": [
+        1.65,
+        1.9
+      ],
+      "deities": [
+        "nyssara",
+        "morvath",
+        "malakor"
+      ],
+      "homeland": [
+        "nyx_vael"
+      ],
+      "classes": [
+        "shadowknight",
+        "cleric",
+        "rogue",
+        "wizard",
+        "magician",
+        "enchanter",
+        "necromancer"
+      ]
+    }
+  },
+  "crossblood": {
+    "dominant_share": 0.5,
+    "note": "02 §2: the larger parent share gives vision and the active perk; the other parent gives a mild trait (+5% of one resist); upbringing picks the homeland and faction table; classes from either parent unless a taboo forbids it. Faction parts live in factions.json crossblood."
+  },
+  "appearance": {
+    "note": "Height may be chosen inside the race's height_m; scale and head ratios follow Actors (02 §1 roster). Every face, skin, hair and marking option Actors offers for the race is allowed; nothing is locked by class."
+  },
+  "kill_on_sight_shift": -2400
+}

@@ -1,0 +1,167 @@
+{
+  "note": "Controls and HUD (GAPS UI-01..05). Chapter 05 says what the HUD must not be (arcade numbers, clutter); this says what it is.",
+  "controls": {
+    "keyboard_mouse": {
+      "move": "WASD",
+      "turn": "mouse with right button held; Q/E turn",
+      "target": {
+        "next_enemy": "Tab",
+        "previous_enemy": "Shift+Tab",
+        "self": "F1",
+        "party": [
+          "F2",
+          "F3",
+          "F4",
+          "F5"
+        ],
+        "click": "left mouse on a unit or its nameplate",
+        "assist": "F (target your target's target)"
+      },
+      "auto_attack": "`",
+      "click_to_move": false,
+      "jump": "Space",
+      "autorun": "Num Lock",
+      "sneak": "Ctrl",
+      "camera": "mouse wheel zoom; first person at full zoom"
+    },
+    "controller": {
+      "supported": true,
+      "move": "left stick",
+      "camera": "right stick",
+      "target": {
+        "next_enemy": "R1",
+        "previous_enemy": "L1",
+        "friendly_cycle": "D-pad up/down"
+      },
+      "hotbars": "L2 and R2 hold to switch between 3 bars of 4 face buttons (12 slots each layer)"
+    },
+    "hotbars": {
+      "bars": 4,
+      "slots": 12,
+      "note": "Four bars of 12 (1–9, 0, -, = and modifiers Shift/Ctrl/Alt for bars 2–4). Kits have 12 abilities (06), so one bar holds a whole kit; the rest is consumables and toggles."
+    },
+    "rebinding": true,
+    "note": "Tab targeting (Arnd's decision, CMB-18). No click-to-move: it fights the walk-and-turn feel of tab-target combat. Every key can be rebound."
+  },
+  "hud": {
+    "elements": [
+      {
+        "id": "player_frame",
+        "where": "top_left",
+        "default": true
+      },
+      {
+        "id": "target_frame",
+        "where": "top_center",
+        "default": true,
+        "shows": [
+          "name",
+          "con_colour",
+          "health_pct",
+          "cast_bar",
+          "buffs",
+          "debuffs"
+        ]
+      },
+      {
+        "id": "target_of_target",
+        "where": "top_center",
+        "default": true
+      },
+      {
+        "id": "party_frames",
+        "where": "left",
+        "default": true,
+        "shows": [
+          "health",
+          "mana",
+          "buffs",
+          "debuffs",
+          "threat_rim"
+        ]
+      },
+      {
+        "id": "pet_frame",
+        "where": "top_left",
+        "default": true
+      },
+      {
+        "id": "hotbars",
+        "where": "bottom",
+        "default": true
+      },
+      {
+        "id": "cast_bar",
+        "where": "bottom_center",
+        "default": true
+      },
+      {
+        "id": "buff_bar",
+        "where": "top_right",
+        "default": true
+      },
+      {
+        "id": "compass",
+        "where": "top_center",
+        "default": true,
+        "note": "Diegetic brass compass: cardinal points and the bound campfire, no quest markers."
+      },
+      {
+        "id": "chat",
+        "where": "bottom_left",
+        "default": true,
+        "co_op_only": true
+      },
+      {
+        "id": "combat_log",
+        "where": "bottom_left",
+        "default": false
+      },
+      {
+        "id": "xp_bar",
+        "where": "bottom",
+        "default": true
+      }
+    ],
+    "hide_out_of_combat": [
+      "party_frames",
+      "cast_bar",
+      "target_of_target"
+    ],
+    "note": "Frames are parchment and brass, not glass panels (05 §5.3). The HUD hides most of itself out of combat."
+  },
+  "damage_feedback": {
+    "floating_numbers": "off",
+    "floating_numbers_option": "subtle",
+    "subtle": {
+      "size_px": 14,
+      "colour": "white",
+      "crit": "same size, gold",
+      "max_on_screen": 6,
+      "note": "Small, short-lived numbers on the target only, no bouncing or stacking explosions."
+    },
+    "combat_log": true,
+    "hit_feedback": [
+      "hit_flash",
+      "target_frame_health_tick",
+      "sound"
+    ],
+    "note": "Off by default; one option turns on subtle numbers. The combat log is always available (off screen by default)."
+  },
+  "map": {
+    "reveal": "explored",
+    "explore_radius_m": 60,
+    "player_position": true,
+    "party_positions": true,
+    "quest_pins": false,
+    "player_notes": true,
+    "style": "drawn parchment, one page per named zone, inked in as explored",
+    "note": "The map fills in where you have been (within 60 m), shows you and your party, and lets you pin your own notes. Quests give directions in words (quests.json journal), never map pins."
+  },
+  "threat": {
+    "warn_at": 0.9,
+    "of": "combat.json threat_flip_melee and threat_flip_ranged",
+    "rim": "crimson",
+    "note": "A party member's nameplate and frame get a crimson rim when their threat on a mob reaches 90% of what would make the mob switch to them."
+  }
+}

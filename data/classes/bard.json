@@ -135,7 +135,8 @@
                 "stat": "move_speed_pct",
                 "value": 0.55
               }
-            ]
+            ],
+            "group": "run_speed"
           }
         ]
       }
@@ -234,7 +235,8 @@
                 "stat": "damage_done_pct",
                 "value": 0.1
               }
-            ]
+            ],
+            "group": "haste_song"
           }
         ]
       }
@@ -389,5 +391,187 @@
       "ability": "resonant_thrust"
     }
   ],
-  "note": "Cadence: songs cost nothing; 3 at once (4 with mastery). Solo loop: Selo's speed, Chant pulses and Resonant Thrust from range (pulse-kiting). Chain armour; plate is a Lv 25 mastery option (decided over 02's Lv 15)."
+  "masteries": [
+    {
+      "id": "blade_dancer",
+      "name": "Blade-Dancer",
+      "role": "solo",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Bards may wear plate from Lv 20 with this path (06 said Lv 15; masteries open at 20).",
+          "passives": [
+            {
+              "id": "dancer_plate",
+              "on": "self",
+              "toggle": true,
+              "mods": [
+                {
+                  "stat": "armor_pct",
+                  "value": 0.1
+                }
+              ]
+            }
+          ],
+          "unsupported": "Armour weight is per class in the simulator; modelled as +10% armour."
+        },
+        {
+          "level": 35,
+          "text": "Resonant Thrust becomes a cleaving parry-strike.",
+          "augments": [
+            {
+              "ability": "resonant_thrust",
+              "effects": {
+                "damage": {
+                  "amount": {
+                    "weapon": 0.4
+                  },
+                  "type": "slash"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "level": 50,
+          "text": "Capstone: +25% lifesteal during Hymn of Restoration.",
+          "passives": [
+            {
+              "id": "dancer_hymn",
+              "on": "self",
+              "toggle": true,
+              "procs": [
+                {
+                  "trigger": "on_hit",
+                  "effects": {
+                    "heal": {
+                      "amount": {
+                        "max_hp_pct": 0.012
+                      }
+                    }
+                  },
+                  "chance": 0.6,
+                  "when": {
+                    "if": "self_has",
+                    "tag": "hymn_of_restoration"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "war_chanter",
+      "name": "War-Chanter",
+      "role": "support",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "A 4th simultaneous song.",
+          "passives": [
+            {
+              "id": "chanter_voice",
+              "on": "self",
+              "toggle": true,
+              "mods": [
+                {
+                  "stat": "regen_pct",
+                  "value": 0.1
+                }
+              ]
+            }
+          ],
+          "unsupported": "Song slots are fixed per class in the simulator (songs.max_slots allows it); modelled as +10% regeneration."
+        },
+        {
+          "level": 35,
+          "text": "Mana Chorus and Anthem of Alacrity +25%.",
+          "augments": [
+            {
+              "ability": "anthem_of_alacrity",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "anthem_plus",
+                    "on": "self",
+                    "duration": 1800,
+                    "mods": [
+                      {
+                        "stat": "damage_done_pct",
+                        "value": 0.03
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 50,
+          "text": "Capstone: Psalm of the Four Veils adds Fear immunity.",
+          "unsupported": "Immunity from a status is not modelled."
+        }
+      ]
+    },
+    {
+      "id": "dirge_weaver",
+      "name": "Dirge-Weaver",
+      "role": "control",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Chant of Flame and Frost range to 28 m.",
+          "unsupported": "Range only."
+        },
+        {
+          "level": 35,
+          "text": "A second Poison or Shadow chant.",
+          "augments": [
+            {
+              "ability": "chant_of_flame",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "dirge_poison",
+                    "duration": 12,
+                    "tags": [
+                      "dot",
+                      "poison"
+                    ],
+                    "periodic": {
+                      "kind": "damage",
+                      "total": {
+                        "spell": 0.5
+                      },
+                      "type": "poison",
+                      "tick": 3
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 50,
+          "text": "Capstone: Siren's Soliloquy charm lasts 40 s and holds better.",
+          "unsupported": "Charm needs a second foe."
+        }
+      ]
+    }
+  ],
+  "note": "Cadence: songs cost nothing; 3 at once (4 with mastery). Solo loop: Selo's speed, Chant pulses and Resonant Thrust from range (pulse-kiting). Chain armour; plate from Lv 20 with the Blade-Dancer mastery (masteries open at 20; 06 said Lv 15 in one place and Lv 25 in another, PRG-09).",
+  "utilities": [
+    {
+      "id": "song_of_diplomatic_grace",
+      "name": "Song of Diplomatic Grace",
+      "level": 25,
+      "kind": "diplomacy",
+      "uses": "factions.diplomacy",
+      "note": "The Bard side of factions.json diplomacy (+250 temporary standing)."
+    }
+  ]
 }

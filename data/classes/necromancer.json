@@ -231,7 +231,8 @@
               "resource": "hp",
               "per_tick_pct": -0.025,
               "tick": 3
-            }
+            },
+            "group": "form"
           }
         ]
       }
@@ -466,6 +467,198 @@
     },
     {
       "ability": "vampiric_lifetap"
+    }
+  ],
+  "masteries": [
+    {
+      "id": "pale_ossuary_lord",
+      "name": "Pale Ossuary Lord",
+      "role": "pet",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Bone-Servant evolves into a Lich-Guard (+40% pet health and threat).",
+          "passives": [
+            {
+              "id": "ossuary_bond",
+              "on": "self",
+              "toggle": true,
+              "mods": [
+                {
+                  "stat": "damage_taken_pct",
+                  "value": -0.04
+                }
+              ]
+            }
+          ],
+          "unsupported": "Pet power on the pet itself is not modelled yet."
+        },
+        {
+          "level": 35,
+          "text": "Vampiric Lifetap splashes 50% healing onto the pet.",
+          "augments": [
+            {
+              "ability": "vampiric_lifetap",
+              "effects": {
+                "heal": {
+                  "amount": {
+                    "spell": 0.4
+                  },
+                  "on": "pet"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "level": 50,
+          "text": "Capstone: the pet regains health over time.",
+          "augments": [
+            {
+              "ability": "animate_bone_servant",
+              "cooldown_mult": 0.7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plague_weaver",
+      "name": "Plague-Weaver",
+      "role": "damage",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Damage over time can critically strike.",
+          "passives": [
+            {
+              "id": "weaver_crit",
+              "on": "self",
+              "toggle": true,
+              "mods": [
+                {
+                  "stat": "crit_chance",
+                  "value": 0.05
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 35,
+          "text": "Blood-Boil and Plague of Morvath +30%.",
+          "augments": [
+            {
+              "ability": "blood_boil",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "boil_plus",
+                    "duration": 12,
+                    "tags": [
+                      "dot"
+                    ],
+                    "periodic": {
+                      "kind": "damage",
+                      "total": {
+                        "spell": 0.6
+                      },
+                      "type": "shadow",
+                      "tick": 3
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 50,
+          "text": "Capstone: a bonus poison damage over time.",
+          "augments": [
+            {
+              "ability": "creeping_rot",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "weaver_venom",
+                    "duration": 15,
+                    "tags": [
+                      "dot",
+                      "poison"
+                    ],
+                    "periodic": {
+                      "kind": "damage",
+                      "total": {
+                        "spell": 0.8
+                      },
+                      "type": "poison",
+                      "tick": 3
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "soul_siphon",
+      "name": "Soul-Siphon",
+      "role": "support",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Lich Form stops draining health below 35%.",
+          "passives": [
+            {
+              "id": "siphon_ward",
+              "on": "self",
+              "toggle": true,
+              "procs": [
+                {
+                  "trigger": "on_struck",
+                  "effects": {
+                    "heal": {
+                      "amount": {
+                        "max_hp_pct": 0.01
+                      }
+                    }
+                  },
+                  "icd": 3,
+                  "when": {
+                    "if": "self_hp_below",
+                    "pct": 0.35
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 35,
+          "text": "Mana Twitch at 1:1.",
+          "unsupported": "Needs an ally."
+        },
+        {
+          "level": 50,
+          "text": "Capstone: Vampiric Lifetap pulses minor healing to the party.",
+          "augments": [
+            {
+              "ability": "vampiric_lifetap",
+              "effects": {
+                "heal": {
+                  "amount": {
+                    "max_hp_pct": 0.02
+                  }
+                }
+              }
+            }
+          ],
+          "unsupported": "The party part."
+        }
+      ]
     }
   ]
 }

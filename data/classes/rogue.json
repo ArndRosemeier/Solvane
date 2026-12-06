@@ -525,5 +525,180 @@
     {
       "ability": "quick_stab"
     }
+  ],
+  "masteries": [
+    {
+      "id": "velvet_duelist",
+      "name": "Velvet Duelist",
+      "role": "solo",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Evade & Feint riposte damage doubled.",
+          "augments": [
+            {
+              "ability": "evade_feint",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "duelist_riposte",
+                    "on": "self",
+                    "duration": 8,
+                    "procs": [
+                      {
+                        "trigger": "on_dodge",
+                        "effects": {
+                          "damage": {
+                            "amount": {
+                              "weapon": 0.5
+                            },
+                            "type": "pierce"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 35,
+          "text": "Shadow-Step Pivot cooldown to 9 s.",
+          "augments": [
+            {
+              "ability": "shadow_step_pivot",
+              "cooldown_mult": 0.6
+            }
+          ]
+        },
+        {
+          "level": 50,
+          "text": "Capstone: Crimson Flask scales with Agility.",
+          "augments": [
+            {
+              "ability": "crimson_flask",
+              "effects": {
+                "heal": {
+                  "amount": {
+                    "max_hp_pct": 0.08
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "night_venom_assassin",
+      "name": "Night-Venom Assassin",
+      "role": "damage",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Two Venom-Craft Coatings at once.",
+          "augments": [
+            {
+              "ability": "venom_craft_coating",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "crippling_venom",
+                    "on": "self",
+                    "duration": 1800,
+                    "tags": [
+                      "venom"
+                    ],
+                    "procs": [
+                      {
+                        "trigger": "on_hit",
+                        "chance": 0.25,
+                        "icd": 3,
+                        "effects": {
+                          "statuses": [
+                            {
+                              "id": "crippled",
+                              "duration": 6,
+                              "tags": [
+                                "snare"
+                              ],
+                              "mods": [
+                                {
+                                  "stat": "move_speed_pct",
+                                  "value": -0.3
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 35,
+          "text": "Rupture critical damage +35%.",
+          "augments": [
+            {
+              "ability": "rupture",
+              "effects": {
+                "damage": {
+                  "amount": {
+                    "weapon": 0.35
+                  },
+                  "type": "pierce",
+                  "crit_chance": 0.2
+                }
+              }
+            }
+          ]
+        },
+        {
+          "level": 50,
+          "text": "Capstone: venoms bite harder.",
+          "passives": [
+            {
+              "id": "assassin_venom",
+              "on": "self",
+              "toggle": true,
+              "mods": [
+                {
+                  "stat": "damage_done_pct",
+                  "value": 0.06
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sapper_cutpurse",
+      "name": "Sapper-Cutpurse",
+      "role": "support",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Deployable Caltrop Snare Traps.",
+          "unsupported": "Traps are placed in the world."
+        },
+        {
+          "level": 35,
+          "text": "Flash-Powder area blind.",
+          "unsupported": "Needs a pack."
+        },
+        {
+          "level": 50,
+          "text": "Capstone: +10% salvage and chest quality for the party.",
+          "unsupported": "Loot rules (crafting.json salvage)."
+        }
+      ]
+    }
   ]
 }

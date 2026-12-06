@@ -51,11 +51,13 @@ Every playable people described in this chapter builds upon the canonical anatom
   - **Normal Vision**: Requires torches, lanterns, or light spells in deep caves and moonless nights—making light sources a genuine gameplay concern at low levels.
   - **Versatile Mettle** *(Passive)*: `+5%` skill-up rate across all weapon, magic, and tradeskill disciplines.
   - **Trade-Tongue** *(Passive)*: `+50` baseline starting diplomacy bonus with neutral merchant guilds and `+5%` favorable vendor pricing.
-  - **Second Wind** *(Active, 10m CD)*: Brief surge of stamina and willpower, restoring a small pool of endurance/mana in desperate pulls.
+  - **Rallying Breath** *(Active, 10m CD)*: Brief surge of stamina and willpower, restoring a small pool of endurance/mana in desperate pulls.
 - **Naming Conventions**:
   - *Given Names*: Aldric, Rowan, Corvus, Bram, Cedric (m); Mara, Evelyn, Tessa, Lyra, Isolde (f); Wren, Arden (n).
   - *Surnames*: Trade, coastal, or terrain rooted—*Saltwind, Ashbrook, Ironhand, Thorne, Haverford, Valen*.
 - **Favored Deities**: **Solarius** (Valenport knights & magistrates), **Aurelia** (Oakhaven hearths & clerics), **Mirelle** (sailors & wayfarers), **Vaelor** (guild-artisans)—though ambitious humans privately worship every one of the Nine Thrones, including **Morvath** in the Undercroft.
+
+> **Data (0.024):** Renamed from *Second Wind* (the Warrior's Lv 20 ability keeps that name) and Umbral *Shadow-Step* became *Shade-Fade* (the Rogue keeps *Shadow-Step Pivot*), NAM-02. Every racial perk has numbers in `data/races.json`.
 
 ---
 
@@ -247,7 +249,7 @@ Every playable people described in this chapter builds upon the canonical anatom
 - **Architecture & Capital — Nyx-Vael**: Suspended inside a vast subterranean cavern where the colossal glowing tap-roots of the Emerald Reach pierce the ceiling like inverted cathedrals. Carved from polished purple-black slate and pale fungus-marble, Nyx-Vael's spire-bridges, velvet salon-houses, and silent canal-ways shimmer with bioluminescent violet lichens and floating crystal shadow-lanterns.
 - **Starting Vision & Racial Perks**:
   - **Ultravision**: The finest natural sight in Solvane—sees near-daylight clarity in total subterranean blackness and detects faint magical auras around illusions and invisible foes at close range.
-  - **Shadow-Step** *(Active, 2m CD)*: Melts briefly into dim light or cavern shadow, hiding from sight while stationary (and extending stealth range in darkness).
+  - **Shade-Fade** *(Active, 2m CD)*: Melts briefly into dim light or cavern shadow, hiding from sight while stationary (and extending stealth range in darkness).
   - **Whispered Mind** *(Passive)*: `+5%` natural mental/charm resistance and slight bonus to Enchanting and Shadow-magic efficiency.
   - **Subterranean Blood** *(Lore Trade-off)*: Slight visual glare sensitivity in harsh midday desert/glacier sun (purely mild atmospheric tint unless wearing a cowl/hood; never cripples combat).
 - **Naming Conventions**:
@@ -303,6 +305,8 @@ Solvane is deliberately larger than its ten launch capitals. Mariners, delving c
 
 ## 3. The Fourteen Classes: Solo Viability & Small-Group (1–4 Player) Synergy
 
+> **Data (0.024):** Out-of-combat class powers named here but missing from the 06 kits are class `utilities` in `data/classes/*.json` (CLS-04): Wizard *Translocate*, Druid *Tracking*, Magician conjured rations, Paladin and Shadowknight summoned steeds, Bard *Song of Diplomatic Grace*. *Make Poison* is the Rogue-only Poisoncraft tradeskill, *Jewelcraft Enchantment* is Jewelcrafting, *Turn Undead* is the Paladin's *Slay Undead*. Weight-reducing bags are out: there is no carry weight. Masteries (three per class, tiers at Lv 20/35/50, one active) are in the class files; skills in `data/progression.json`.
+
 ### The Solo-Viable & Small-Group (1–4 Player) Philosophy
 Solvane is engineered around **rewarding solo mastery paired with electric small-group (2–4 player) synergy**, honoring the distinctive class identities of classic *EverQuest* without mandatory 6-player fellowships. Solvane is a single-player game with optional co-op for up to 4 players, not an MMO.
 
@@ -316,7 +320,7 @@ Solvane is engineered around **rewarding solo mastery paired with electric small
 | **Frontline Tank & Bruiser** | Absorbs crushing boss damage, holds positioning & snap aggro; self-sustained solo brawling | **Warrior**, **Paladin**, **Shadowknight** | Monk *(avoidance off-tank)*, Magician/Necro *(pet tank)* |
 | **Healer & Sustain** | Sustains allies, cures fatal diseases/poisons, resurrects fallen companions; solo smite/DoT loops | **Cleric**, **Druid**, **Shaman** | Paladin *(spot-heal & rez)*, Necromancer *(lifetap/twitch)* |
 | **Crowd Control & Tempo** | Locks down extra pulls (`Mez`/`Charm`/`Root`), fuels mana, haste & resist chants | **Enchanter**, **Bard** | Wizard/Druid *(Root/Snare)*, Necromancer *(Undead Mez/Fear)* |
-| **Puller & Scout** | Safely splits lethal multi-mob camps (`Feign Death`, `Lull`, `Track`) solo or for small teams | **Monk**, **Bard**, **Ranger** | Shadowknight *(FD pull)*, Necromancer *(FD)*, Rogue *(stealth scout)* |
+| **Puller & Scout** | Safely splits lethal multi-mob camps (`Feign Death`, `Pacify`, `Tracking`) solo or for small teams | **Monk**, **Bard**, **Ranger** | Shadowknight *(FD pull)*, Necromancer *(FD)*, Rogue *(stealth scout)* |
 | **Sustained & Burst DPS** | Melts targets cleanly with kiting, poisons, pets, or tactical positioning | **Rogue**, **Wizard**, **Magician**, **Necromancer**, **Ranger**, **Monk** | Shadowknight, Druid, Bard, Warrior |
 | **Travel & Logistics** | Overland portals, dungeon evac, corpse recovery, summoned supplies | **Wizard** *(Way-Spires)*, **Druid** *(Star-Circles)*, **Magician** *(Call of the Hero)*, **Necromancer** *(Corpse Summon)* | Rogue *(corpse drag/locks)*, Bard *(run speed)*, Cleric *(rez)* |
 
@@ -359,7 +363,7 @@ Solvane is engineered around **rewarding solo mastery paired with electric small
   - **Complete Heal (CH)**: Slow-cast, ultra-mana-efficient full restoration—the cornerstone of sustaining a tank through crushing boss blows in small groups, complemented by potent undead-smiting nukes and plate-armored ward sustain for solo delving.
   - **Reviviscence (96% XP Resurrection)**: Calls fallen comrades' souls back to their corpses while restoring lost experience.
   - **Symbol & Aegolism Buffs**: Massive maximum-HP and Armor Class blessings sought by every adventurer before entering a dungeon.
-  - **Divine Aura (Invulnerability)**: Brief total immunity allowing a Cleric to survive broken trains or escape lethal aggro, plus **Pacify/Lull** for careful solo or small-group indoor pulls.
+  - **Divine Aura (Invulnerability)**: Brief total immunity allowing a Cleric to survive broken trains or escape lethal aggro, plus **Pacify** for careful solo or small-group indoor pulls.
 - **Soulbound Relic** *(Seeded Archetype)*: ***Censer of the Unbroken Dawn*** — A swinging gold-and-alabaster war-mace and reliquary censer (violet-flamed for Nyx-Vael Clerics) shedding warm sanctuary light, with a zero-mana, instant-cast 96% Resurrection on a short cooldown. *(Canonical name and effect: [Chapter 04 §4.12](./04_bestiary_threats_and_systems.md); stats: Chapter 06 §3.7.)*
 
 ### 5. Druid
@@ -379,7 +383,7 @@ Solvane is engineered around **rewarding solo mastery paired with electric small
   - **Turgur's Lethargy & Malo**: Cuts an enemy's attack and casting speed by 35% (rising to 55% by Lv 56) while stripping magical resistances—turning lethal apex encounters manageable for both 2–4 player teams and prepared soloists.
   - **Cannibalize**: Converts the Shaman's own health into mana, paired with Regeneration buffs for near-endless solo and small-group dungeon stamina.
   - **Primal Stat Buffs & Spirit Wolf Companion**: Amplifies Strength, Stamina, and Agility alongside a loyal spectral wolf spirit.
-  - **Alchemy**: Exclusive mastery over potent battlefield potions (run speed, invisibility, resist brews, gate-elixirs, and shrink tonics for Giantkin allies!).
+  - **Alchemy**: Shamans start with Alchemy (every class may learn it, `data/crafting.json`) and brew battlefield potions (run speed, invisibility, resist brews, gate-elixirs, and shrink tonics for Giantkin allies!).
 - **Soulbound Relic** *(Seeded Archetype)*: ***Totem-Spear of the Spirit-Tusk*** — A rune-etched mammoth-ivory spear wrapped in glowing amber spirit-beads and bound with an ancestral storm-spirit, applying an unresistable AoE *Ancestral Slow* and a blight/poison purge. *(Canonical name and effect: [Chapter 04 §4.12](./04_bestiary_threats_and_systems.md); stats: Chapter 06 §3.7.)*
 
 ### 7. Ranger
@@ -387,7 +391,7 @@ Solvane is engineered around **rewarding solo mastery paired with electric small
 - **Lore Guilds**: *Oakhaven Border-Rangers* (Oakhaven), *Whisper-Bow Wardens* (Sylvaris), *Canopy-Stalkers* (Vael-Root), *Crag-Trackers* (Kraghold), *Worg-Hunters* (Grom-Vash), *Bramble-Scouts* (Brambleford).
 - **Signature Classic Abilities**:
   - **Master Tracking**: Unrivaled zone-wide directional radar that locates rare named monsters, quest NPCs, and prowling bosses long before anyone else sees them.
-  - **Harmony (Outdoor Lull) & Snare**: Safely peels single beasts from dense overland camps and prevents wounded prey from running into adjacent packs—excelling in both solo bow-kiting and small-group pulling.
+  - **Harmony of the Wild & Snare**: Safely peels single beasts from dense overland camps and prevents wounded prey from running into adjacent packs—excelling in both solo bow-kiting and small-group pulling.
   - **Trueshot & Weaponshield**: High-burst archery discipline and a brief 100%-parry emergency cooldown that lets a Ranger catch a loose boss for precious seconds.
   - **Camouflage & Call of Flame**: Blends seamlessly into wild terrain while weaving nature-imbued arrow volleys and twin blades.
 - **Soulbound Relic** *(Seeded Archetype)*: ***Wind-String & Briar-Fang*** — A paired Sylvan heartwood longbow and living-thorn shortblade humming with Sylvara's gale; arrows leave luminous wind-trails that speed up the whole party's attacks. *(Canonical name and effect: [Chapter 04 §4.12](./04_bestiary_threats_and_systems.md); stats: Chapter 06 §3.7.)*
@@ -567,6 +571,8 @@ Even a `Scowling (KoS)` reputation is **never permanent**. Solvane celebrates cl
    - Slaying a city's hated monsters (e.g., an Orc slaying marauding Gnolls and Plague-Cultists in Veridia) steadily ticks up Valenport Guard standing—slowly climbing from `KoS` → `Threateningly` → `Dubiously` → `Indifferently` → `Amiably` → `Ally`, until an Orc Warrior can drink freely in a Valenport tavern while stunned citizens stare!
 4. **Faction Ripples**: Actions carry weight. Turning in trophies to **Wardens of Sylvaris** lowers standing with the **Nyx-Vael Shadow-Conclave**; raiding **Khaz-Dûrn** caravans thrills **Grom-Vash** warlords while blacklisting you across all Bastion banks.
 
+> **Data (0.024):** `data/factions.json` diplomacy (FAC-05): Illusion and Alliance or the Bard song give +250, plus 1 per point of WIL above baseline up to +50, so “up to +300”. It never lifts standing above Indifferently on its own.
+
 ---
 
 ### The Frozen Crown 3-Way Endgame Triangle
@@ -587,13 +593,16 @@ North of Kraghold, the rest of the **Frozen Crown** rises as a brutal, glacial h
 | Endgame Faction | Seat of Power | Who They Are | Core Rewards & Perks |
 |---|---|---|---|
 | **Scalebound Broods** | **The Glacial Caldera & Sky-Roost** | Ancient frost-wyrms, elder crystalline drakes, and draconic vanguard who claim the Frozen Crown as the First Clutch's birthright. *(Loosely respected by Solkara emissaries; despised by Giants & Dwarves.)* | **Wyrm-Forged Procedural Armor Imbuements** (caster/hybrid bias), primal frost/fire spell runes, Sky-Roost Way-Spire sanctuary, and dragon-blood mount barding. |
-| **Stoneborn Clans** | **The Rime-Vaults** | Isolated frost-dwarves, rune-smiths, and living-granite custodians—ancient kin of Khaz-Dûrn who guard sealed titan vaults beneath the glaciers. | **Masterwork Rune-Steel Procedural Armor Imbuements** (heavy tank/melee bias), siege-breaker Seeded Relic Templates, safe subterranean banking, and high-tier smithing/jewelcraft recipes. |
-| **Kraghold Exiles** | **Frost-Throne Citadel** | Fierce, uncompromising Giantkin warlords, storm-shamans, and true Frost-Giants (*deform-scaled titans*) cast north from Southern Kraghold for refusing peace with the south. | **Titan-Scale Procedural Armor Imbuements** (endurance/shaman/monk bias), Storm-Hammer Seeded Relics, Frost-Throne arena titles, and massive giant-crafted two-handers. |
+| **Rime-Vault Clans** | **The Rime-Vaults** | Isolated frost-dwarves, rune-smiths, and living-granite custodians—ancient kin of Khaz-Dûrn who guard sealed titan vaults beneath the glaciers. | **Masterwork Rune-Steel Procedural Armor Imbuements** (heavy tank/melee bias), siege-breaker Seeded Relic Templates, safe subterranean banking, and high-tier smithing/jewelcraft recipes. |
+| **Stoneborn Thanes** | **Frost-Throne Citadel** | Fierce, uncompromising Giantkin warlords, storm-shamans, and true Frost-Giants (*deform-scaled titans*) cast north from Southern Kraghold for refusing peace with the south. | **Titan-Scale Procedural Armor Imbuements** (endurance/shaman/monk bias), Storm-Hammer Seeded Relics, Frost-Throne arena titles, and massive giant-crafted two-handers. |
 
 #### Triangle Mechanics & Strategic Choices
 - **Asymmetric Standing Math**: Every pinnacle boss slain or armor-gem quest completed for one faction awards **`+100`** to your chosen patron while inflicting **`-150` to `-200`** against the other two—forcing real commitment.
-- **Starting Neutrality & Early Bias**: Most travelers arrive `Apprehensively` or `Indifferently` to all three, though **Dwarves** start slightly warmer (`Indifferently+`) with the **Stoneborn Clans**, **Drakeborn** with the **Scalebound Broods**, and **Giantkin** with the **Kraghold Exiles**.
+- **Starting Neutrality & Early Bias**: Most travelers arrive `Apprehensively` or `Indifferently` to all three, though **Dwarves** start slightly warmer (`Indifferently+`) with the **Rime-Vault Clans**, **Drakeborn** with the **Scalebound Broods**, and **Giantkin** with the **Stoneborn Thanes**.
 - **Single-Champion Mastery vs. The Diplomat's Tightrope**:
   - Most veterans pledge to **one** power to hit `Ally` quickly, unlocking faction-biased procedural armor imbuements and Seeded Archetype relic commissions (combining Loom-Forged *Unadorned Armor Vessels* with rare *Glacial Gems* earned solo or in 2–4 player delves) and safe harbor inside their fortress.
   - Bold small-group bands and Enchanter-aided solo diplomats can carefully farm *neutral-enemy* threats (such as **Rime-Plague Undead** and **Void-Touched Ice-Horrors** prowling the Frozen Wastes) to maintain `Indifferently` or `Amiably` with **two** factions simultaneously—never quite earning the third's trust, yet enjoying rare dual-sanctuary access.
 - **Betrayal & Redemption**: Nothing is locked forever. A lone champion or tight 4-player band that completes its **Stoneborn** pinnacle gear can deliberately betray the Rime-Vaults, cut down Frost-Giants in the siege-trenches, and spend weeks turning in giant-forged helms to win `Ally` with the **Scalebound Broods**—earning legendary respect across Solvane for walking out of the Glacial Caldera alive.
+
+
+> **Data (0.024):** `data/factions.json` owns the triangle (FAC-03, FAC-04): **Scalebound Broods** (dragons), **Stoneborn Thanes** (the giants; the Kraghold Exiles are the Thanes' southern exiles, one faction) and **Rime-Vault Clans** (frost-dwarves). One rule for the math: a deed for one patron gives +100 to it, −200 to its sworn enemy and −150 to the third (`factions.json` triangle names who is whose sworn enemy); the diagram's “−2×” meant this ratio. The usual faction ripples do not apply inside the triangle. Starting standing comes from race, class and deity (`starting_standing`).

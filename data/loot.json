@@ -128,6 +128,102 @@
     "giant": {
       "coin": true,
       "trophy_chance": 0.4
+    },
+    "gnoll": {
+      "coin": true,
+      "trophy_chance": 0.3
+    },
+    "ursine": {
+      "coin": false,
+      "trophy_chance": 0.6,
+      "item_mult": 0.5
+    },
+    "feline": {
+      "coin": false,
+      "trophy_chance": 0.6,
+      "item_mult": 0.5
+    },
+    "reptile": {
+      "coin": false,
+      "trophy_chance": 0.6,
+      "item_mult": 0.5
+    },
+    "basilisk": {
+      "coin": false,
+      "trophy_chance": 0.6,
+      "item_mult": 0.5
+    },
+    "spider": {
+      "coin": false,
+      "trophy_chance": 0.6,
+      "item_mult": 0.5
+    },
+    "fungal": {
+      "coin": false,
+      "trophy_chance": 0.5
+    },
+    "treant": {
+      "coin": false,
+      "trophy_chance": 0.5
+    },
+    "ooze": {
+      "coin": false,
+      "trophy_chance": 0.4
+    },
+    "blighted": {
+      "coin": false,
+      "trophy_chance": 0.3
+    },
+    "elemental_fire": {
+      "coin": false,
+      "trophy_chance": 0.6
+    },
+    "elemental_frost": {
+      "coin": false,
+      "trophy_chance": 0.6
+    },
+    "elemental_storm": {
+      "coin": false,
+      "trophy_chance": 0.6
+    },
+    "lich": {
+      "coin": true,
+      "trophy_chance": 0.3
+    },
+    "outsider": {
+      "coin": false,
+      "trophy_chance": 0.5
+    },
+    "naga": {
+      "coin": true,
+      "trophy_chance": 0.3
+    },
+    "harpy": {
+      "coin": false,
+      "trophy_chance": 0.5,
+      "item_mult": 0.5
+    },
+    "griffin": {
+      "coin": false,
+      "trophy_chance": 0.6,
+      "item_mult": 0.5
+    },
+    "megafauna": {
+      "coin": false,
+      "trophy_chance": 0.7,
+      "item_mult": 0.5
+    },
+    "minotaur": {
+      "coin": true,
+      "trophy_chance": 0.4
+    },
+    "ritualist": {
+      "coin": true,
+      "trophy_chance": 0.0
+    },
+    "purifier": {
+      "coin": true,
+      "trophy_chance": 0.0
     }
   },
   "trophy_value": 0.6,
@@ -195,7 +291,7 @@
         "armor",
         "jewelry",
         "cloak",
-        "focus",
+        "class_focus",
         "light"
       ],
       "tags": [
@@ -212,7 +308,7 @@
         "armor",
         "jewelry",
         "cloak",
-        "focus",
+        "class_focus",
         "light"
       ],
       "tags": [
@@ -229,7 +325,7 @@
         "armor",
         "jewelry",
         "cloak",
-        "focus"
+        "class_focus"
       ],
       "tags": [
         "dread",
@@ -245,7 +341,7 @@
         "armor",
         "jewelry",
         "cloak",
-        "focus",
+        "class_focus",
         "light"
       ],
       "tags": [
@@ -274,7 +370,7 @@
         "armor",
         "jewelry",
         "cloak",
-        "focus",
+        "class_focus",
         "light"
       ],
       "tags": [
@@ -290,7 +386,7 @@
         "jewelry",
         "cloak",
         "light",
-        "focus"
+        "class_focus"
       ],
       "tags": [
         "tactical"
@@ -483,7 +579,7 @@
       "slots": [
         "weapon",
         "armor",
-        "focus"
+        "class_focus"
       ]
     },
     {

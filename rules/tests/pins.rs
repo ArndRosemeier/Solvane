@@ -31,6 +31,8 @@ fn spec(class: &str, level: u32, rank: Rank, mob_level: u32, seed: u64) -> DuelS
         seed,
         log: false,
         aspects: vec![],
+        mastery: None,
+        boss: None,
     }
 }
 
@@ -451,4 +453,325 @@ fn pin_world_rules_keep_their_promises() {
         ..base.clone()
     };
     assert!(r.aggro_radius(&lit_night) > even);
+}
+
+// ---------------------------------------------------------------------------
+// Pass 3 (0.024): factions, masteries, world clock, skills, crafting, CC,
+// over-power, creature families and named bosses.
+// ---------------------------------------------------------------------------
+
+use solvane_rules::society::FactionEvent;
+use solvane_rules::{Fight, Side};
+
+fn tier(r: &Rules, race: &str, class: &str, deity: Option<&str>, faction: &str) -> String {
+    let v = r
+        .starting_standing(race, class, deity, faction)
+        .expect("standing");
+    r.tier_of(v).id.clone()
+}
+
+/// The bible's stated starting tiers (02 §5) come out of the data.
+/// Watched red: with the Necromancer class_mods back at the bible's −600
+/// (and none for the Undercroft) the Human Necromancer case failed.
+#[test]
+fn pin_faction_matrix_gives_the_bibles_tiers() {
+    let r = rules();
+    assert_eq!(
+        tier(&r, "human", "warrior", None, "valenport_guard"),
+        "warmly"
+    );
+    assert_eq!(
+        tier(&r, "umbral", "rogue", None, "valenport_guard"),
+        "scowling"
+    );
+    assert_eq!(
+        tier(&r, "orc", "warrior", None, "valenport_guard"),
+        "scowling"
+    );
+    // "A Human Necromancer drops to Dubiously in Valenport's Temple Quarter
+    // while remaining Kindly in the hidden Undercroft" (02 §5).
+    assert_eq!(
+        tier(&r, "human", "necromancer", None, "order_of_the_dawnwarden"),
+        "dubiously"
+    );
+    assert_eq!(
+        tier(&r, "human", "necromancer", None, "valenport_undercroft"),
+        "kindly"
+    );
+    // Cinderwick never drops below Apprehensively from race or deity alone.
+    for race in r.races.keys() {
+        for d in &r.character.deities {
+            let v = r
+                .starting_standing(race, "warrior", Some(&d.id), "cinderwick_trade_cartels")
+                .unwrap();
+            assert!(
+                v >= -749.0,
+                "{race} of {} starts below Apprehensively in Cinderwick",
+                d.id
+            );
+        }
+    }
+}
+
+/// The Frozen Crown triangle: +100 to the patron, −200 to its sworn enemy,
+/// −150 to the third, no ripples. Watched red with the Thanes' loss to the
+/// Rime-Vault Clans set to −200.
+#[test]
+fn pin_triangle_math() {
+    let r = rules();
+    let ch = r
+        .standing_changes("stoneborn_thanes", FactionEvent::Quest("normal"))
+        .unwrap();
+    let get = |id: &str| ch.iter().find(|(f, _)| f == id).map(|x| x.1);
+    assert_eq!(ch.len(), 3, "only the three powers move: {ch:?}");
+    assert_eq!(get("stoneborn_thanes"), Some(100.0));
+    assert_eq!(get("scalebound_broods"), Some(-200.0));
+    assert_eq!(get("rime_vault_clans"), Some(-150.0));
+}
+
+/// Masteries make a class better at what it does, not a different power
+/// level: at Lv 50 against a +3 humanoid each keeps its win rate within
+/// −10/+30 points of the class without one. Watched red with a +100% damage
+/// passive on the Shaman's Hex-Seer (65% against 2% without).
+#[test]
+fn pin_masteries_stay_modest() {
+    let r = rules();
+    for (id, c) in &r.classes {
+        let base = spec(id, 50, Rank::Standard, 53, 1);
+        let (w0, _) = win_rate(&r, &base, 60);
+        for m in &c.masteries {
+            let mut s = base.clone();
+            s.mastery = Some(m.id.clone());
+            let (w, _) = win_rate(&r, &s, 60);
+            assert!(
+                w >= w0 - 0.10 && w <= w0 + 0.30,
+                "{id} mastery {}: {:.0}% vs {:.0}% without",
+                m.id,
+                w * 100.0,
+                w0 * 100.0
+            );
+        }
+    }
+}
+
+/// 110 hours of play: the 72-minute day, a Crown-Tide every 28 days, and
+/// Star-Ash showers often enough to gather on but not every night.
+/// Watched red with crown_tide.every_days at 7 (26 tide nights).
+#[test]
+fn pin_clock_and_star_ash_over_110_hours() {
+    let r = rules();
+    let w = &r.world;
+    assert_eq!(w.time_of(0.0), (0, "dawn"));
+    assert_eq!(w.time_of(72.0 * 60.0 - 1.0).1, "night");
+    let days = (110.0 * 3600.0 / w.clock.day_s) as u64; // 91 days
+    let tides = (0..days).filter(|d| w.is_crown_tide(*d)).count();
+    assert!(
+        (6..=8).contains(&tides),
+        "{tides} Crown-Tide nights in {days} days"
+    );
+    let ashfalls = (0..days)
+        .filter(|d| w.night(7, "veridia", *d).ashfall)
+        .count();
+    let squalls = (0..days)
+        .filter(|d| w.night(7, "veridia", *d).squall)
+        .count();
+    assert!(
+        (days / 10..=days / 3).contains(&(ashfalls as u64)),
+        "{ashfalls} Ashfall nights in {days} days on Veridia"
+    );
+    assert!(
+        squalls >= tides && squalls <= tides + 8,
+        "{squalls} squalls, {tides} tides"
+    );
+}
+
+/// A weapon skill picked up at Lv 30 catches up to the cap in 30–90 minutes
+/// of swinging (one use per 2.5 s). Watched red with base_chance at 0.1 (109 min).
+#[test]
+fn pin_skill_catch_up_at_30() {
+    let r = rules();
+    let uses = r.progression.skills.uses_to_cap(30, 1.0, 0.0);
+    let minutes = uses * 2.5 / 60.0;
+    assert!(
+        (30.0..=90.0).contains(&minutes),
+        "{minutes:.0} minutes ({uses:.0} uses)"
+    );
+    // Humans (+5% skill-up) are a little faster, never slower.
+    assert!(r.progression.skills.uses_to_cap(30, 1.0, 0.05) < uses);
+}
+
+/// Crafting: at the recipe's difficulty a combine succeeds more often than
+/// not, far above it nearly always, far below it at the floor but never zero;
+/// skill stops rising at the trivial. Watched red with success.per_point at 0.
+#[test]
+fn pin_crafting_formulas() {
+    let c = &rules().crafting;
+    let at = c.success_chance(150.0, 150.0);
+    assert!((0.5..=0.8).contains(&at), "{at}");
+    assert!(c.success_chance(250.0, 150.0) >= 0.9);
+    let low = c.success_chance(0.0, 300.0);
+    assert!(low > 0.0 && low == c.success.min, "{low}");
+    assert_eq!(c.skill_up_chance(150.0, 150.0, 0.0), 0.0);
+    assert!(c.skill_up_chance(100.0, 150.0, 0.0) > c.skill_up_chance(140.0, 150.0, 0.0));
+}
+
+fn test_ability(
+    id: &str,
+    status: &str,
+    cc: &str,
+    secs: f32,
+) -> std::sync::Arc<solvane_rules::data::Ability> {
+    let json = format!(
+        r#"{{"id":"{id}","name":"{id}","level":1,"gcd":false,"range":30,
+            "effects":{{"statuses":[{{"id":"{status}","duration":{secs},"tags":["{cc}"],"cc":"{cc}","unresistable":true}}]}}}}"#
+    );
+    std::sync::Arc::new(serde_json::from_str(&json).expect("test ability"))
+}
+
+fn cc_fight<'r>(
+    r: &'r Rules,
+    class: &str,
+    level: u32,
+    mob_level: u32,
+    abs: &[(&str, &str, &str, f32)],
+    seed: u64,
+) -> (Fight<'r>, usize, usize) {
+    let mut p = r
+        .player_sheet(
+            class,
+            "human",
+            level,
+            GearSpec {
+                ilvl: level,
+                rarity: Rarity::Uncommon,
+            },
+        )
+        .unwrap();
+    for (id, st, cc, secs) in abs {
+        p.abilities.push(test_ability(id, st, cc, *secs));
+    }
+    let m = r
+        .mob_sheet("humanoid", Rank::Standard, mob_level, "normal")
+        .unwrap();
+    let mut f = Fight::new(r, seed, r.combat.tick);
+    let a = f.add_unit(p, Side::Players, 0.0);
+    let b = f.add_unit(m, Side::Mobs, 5.0);
+    (f, a, b)
+}
+
+/// Stuns shorten on repeats (1, 0.5, 0.25, then immune within 18 s) and mez
+/// does not land more than 3 levels up. Watched red with dr_steps [1, 1, 1, 1]
+/// (four full stuns) and with the mez level cap at 5.
+#[test]
+fn pin_cc_level_caps_and_diminishing_returns() {
+    let r = rules();
+    let abs: Vec<(String, String)> = (0..6)
+        .map(|i| (format!("t_stun_{i}"), format!("t_stunned_{i}")))
+        .collect();
+    let spec_abs: Vec<(&str, &str, &str, f32)> = abs
+        .iter()
+        .map(|(a, s)| (a.as_str(), s.as_str(), "stun", 8.0))
+        .collect();
+    let (mut f, p, m) = cc_fight(&r, "warrior", 30, 25, &spec_abs, 3);
+    let mut landed = vec![];
+    for (a, s) in &abs {
+        let _ = f.use_ability(p, a, Some(m));
+        if let Some(t) = f.status_remaining(m, s) {
+            landed.push(t);
+        }
+    }
+    assert!(
+        landed.len() == 3,
+        "exactly three stuns land in the window: {landed:?}"
+    );
+    assert!(
+        (landed[1] / landed[0] - 0.5).abs() < 0.01 && (landed[2] / landed[0] - 0.25).abs() < 0.01,
+        "{landed:?}"
+    );
+
+    let mez = [("t_mez", "t_mezzed", "mez", 20.0)];
+    let mut over4 = 0;
+    let mut over3 = 0;
+    for seed in 0..30 {
+        let (mut f, p, m) = cc_fight(&r, "enchanter", 30, 34, &mez, seed);
+        let _ = f.use_ability(p, "t_mez", Some(m));
+        over4 += f.status_remaining(m, "t_mezzed").is_some() as u32;
+        let (mut f, p, m) = cc_fight(&r, "enchanter", 30, 33, &mez, seed);
+        let _ = f.use_ability(p, "t_mez", Some(m));
+        over3 += f.status_remaining(m, "t_mezzed").is_some() as u32;
+    }
+    assert_eq!(over4, 0, "mez landed on a mob 4 levels up");
+    assert!(over3 > 0, "mez never landed 3 levels up");
+}
+
+/// Heroic Over-Power helps: at Lv 60, gear six item levels above the
+/// player wins clearly more often against a Lv 58 dragon boss than gear at 60.
+/// Watched red: before 0.024 the bonus was subtracted (0% at iLvl 66 vs 12% at 60).
+#[test]
+fn pin_over_power_helps() {
+    let r = rules();
+    let mut s = spec("warrior", 60, Rank::Boss, 58, 1);
+    s.family = "dragonkin".into();
+    s.gear.rarity = Rarity::Exquisite;
+    let (at60, _) = win_rate(&r, &s, 60);
+    s.gear.ilvl = 66;
+    let (at66, _) = win_rate(&r, &s, 60);
+    assert!(
+        at66 >= at60 + 0.3,
+        "iLvl 66 {:.0}% vs iLvl 60 {:.0}%",
+        at66 * 100.0,
+        at60 * 100.0
+    );
+}
+
+/// Every creature family is a fair even fight: averaged over the 14 classes,
+/// a Standard of the player's level loses at least 75% of the time at Lv 20
+/// and 45. Watched red with the naga's first numbers (67% at Lv 45).
+#[test]
+fn pin_every_family_is_a_fair_even_fight() {
+    let r = rules();
+    for f in &r.mobs.families {
+        for lv in [20, 45] {
+            let mut sum = 0.0;
+            for c in r.classes.keys() {
+                let mut s = spec(c, lv, Rank::Standard, lv, 1);
+                s.family = f.id.clone();
+                sum += win_rate(&r, &s, 20).0;
+            }
+            let mean = sum / r.classes.len() as f64;
+            assert!(
+                mean >= 0.75,
+                "{} at L{lv}: classes win {:.0}% on average",
+                f.id,
+                mean * 100.0
+            );
+        }
+    }
+}
+
+/// Named bosses keep the bible's solo promise: a Veteran 3 levels up, a Boss
+/// 5 levels up, and above Lv 55 at the cap with Heroic Over-Power gear
+/// (Exquisite iLvl 66). At least 10 of 14 classes win 70%+ (Sovereigns 7).
+/// Watched red with Vaelryx's damage back at 1.0 (0 of 14).
+#[test]
+fn pin_named_bosses_are_soloable() {
+    let r = rules();
+    for b in &r.bestiary.bosses {
+        let up = if b.rank == Rank::Veteran { 3 } else { 5 };
+        let need = if b.rank == Rank::Sovereign { 7 } else { 10 };
+        let mut ok = 0;
+        for c in r.classes.keys() {
+            let lv = (b.level + up).min(60);
+            let mut s = spec(c, lv, b.rank, b.level, 1);
+            s.boss = Some(b.id.clone());
+            if b.level + up > 60 {
+                s.gear = GearSpec {
+                    ilvl: 66,
+                    rarity: Rarity::Exquisite,
+                };
+            }
+            ok += (win_rate(&r, &s, 30).0 >= 0.7) as u32;
+        }
+        assert!(ok >= need, "{}: only {ok} of 14 classes solo it", b.id);
+    }
 }

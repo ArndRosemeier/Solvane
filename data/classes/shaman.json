@@ -84,7 +84,8 @@
                 "stat": "move_speed_pct",
                 "value": -0.2
               }
-            ]
+            ],
+            "group": "snare"
           }
         ]
       }
@@ -122,7 +123,8 @@
                 "value": -0.35,
                 "per_level": -0.003636
               }
-            ]
+            ],
+            "group": "slow"
           }
         ]
       },
@@ -202,6 +204,9 @@
           }
         ],
         "interrupt": true
+      },
+      "aoe": {
+        "radius": 12
       },
       "note": "Moved from Lv 44 to Lv 10: the Shaman's interrupt by Lv 10."
     },
@@ -338,7 +343,8 @@
                 "value": -45
               }
             ],
-            "unresistable": true
+            "unresistable": true,
+            "group": "resist_debuff"
           }
         ]
       }
@@ -382,7 +388,8 @@
                 },
                 "value": 12
               }
-            ]
+            ],
+            "group": "haste_spell"
           }
         ]
       },
@@ -594,6 +601,192 @@
     },
     {
       "ability": "frost_bite_lance"
+    }
+  ],
+  "masteries": [
+    {
+      "id": "hex_seer",
+      "name": "Hex-Seer",
+      "role": "solo",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Venom of the Mire and Frost-Bite Lance +30%.",
+          "augments": [
+            {
+              "ability": "frost_bite_lance",
+              "effects": {
+                "damage": {
+                  "amount": {
+                    "spell": 0.3
+                  },
+                  "type": "cold"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "level": 35,
+          "text": "A second spirit-disease damage over time.",
+          "augments": [
+            {
+              "ability": "venom_of_the_mire",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "spirit_rot",
+                    "duration": 15,
+                    "tags": [
+                      "dot",
+                      "disease"
+                    ],
+                    "periodic": {
+                      "kind": "damage",
+                      "total": {
+                        "spell": 0.8
+                      },
+                      "type": "disease",
+                      "tick": 3
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 50,
+          "text": "Capstone: Turgur's Lethargy slows to 55% on a lone target.",
+          "augments": [
+            {
+              "ability": "turgurs_lethargy",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "hex_lethargy",
+                    "duration": 30,
+                    "mods": [
+                      {
+                        "stat": "melee_haste",
+                        "value": -0.1
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spirit_caller",
+      "name": "Spirit-Caller",
+      "role": "pet",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Spirit Wolf can become a tanking Spirit-Bear with a taunt and cleave.",
+          "unsupported": "A second pet template; the wolf stays."
+        },
+        {
+          "level": 35,
+          "text": "Thunder-Totem becomes a lasting healing and lightning turret.",
+          "augments": [
+            {
+              "ability": "thunder_totem_slam",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "storm_turret",
+                    "on": "self",
+                    "duration": 12,
+                    "periodic": {
+                      "kind": "heal",
+                      "total": {
+                        "max_hp_pct": 0.08
+                      },
+                      "tick": 3
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 50,
+          "text": "Capstone: the totem cooldown −30%.",
+          "augments": [
+            {
+              "ability": "thunder_totem_slam",
+              "cooldown_mult": 0.7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "blood_alchemist",
+      "name": "Blood-Alchemist",
+      "role": "support",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Torpor no longer slows movement.",
+          "augments": [
+            {
+              "ability": "torpor",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "torpor_stride",
+                    "on": "self",
+                    "duration": 20,
+                    "mods": [
+                      {
+                        "stat": "move_speed_pct",
+                        "value": 0.2
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 35,
+          "text": "Party potions +15%.",
+          "unsupported": "Potions are not in the 1v1 simulator."
+        },
+        {
+          "level": 50,
+          "text": "Capstone: Primal Focus becomes a 35% party haste aura.",
+          "augments": [
+            {
+              "ability": "primal_focus",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "primal_aura",
+                    "on": "self",
+                    "duration": 1800,
+                    "mods": [
+                      {
+                        "stat": "melee_haste",
+                        "value": 0.1
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "unsupported": "The party part."
+        }
+      ]
     }
   ]
 }

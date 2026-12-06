@@ -186,6 +186,10 @@
           }
         ],
         "interrupt": true
+      },
+      "aoe": {
+        "radius": 8,
+        "targets": 4
       }
     },
     {
@@ -243,7 +247,8 @@
                 "value": -50
               }
             ],
-            "unresistable": true
+            "unresistable": true,
+            "group": "resist_debuff"
           }
         ]
       }
@@ -275,7 +280,8 @@
                 "stat": "regen_pct",
                 "value": 0.45
               }
-            ]
+            ],
+            "group": "mana_regen"
           }
         ]
       }
@@ -308,7 +314,8 @@
                 "value": 0.35,
                 "per_level": 0.0028
               }
-            ]
+            ],
+            "group": "haste_spell"
           }
         ]
       },
@@ -474,6 +481,150 @@
     },
     {
       "ability": "mind_fracture"
+    }
+  ],
+  "masteries": [
+    {
+      "id": "domination_savant",
+      "name": "Domination Savant",
+      "role": "pet",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Dire Charm breaks early 60% less often.",
+          "unsupported": "Charm needs a second foe (combat.cc.charm_break_chance is the game rule)."
+        },
+        {
+          "level": 35,
+          "text": "Mind-Fracture heals a charmed ally.",
+          "unsupported": "Needs a charmed pet."
+        },
+        {
+          "level": 50,
+          "text": "Capstone: Alacrity on pets is stronger.",
+          "augments": [
+            {
+              "ability": "alacrity",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "savant_alacrity",
+                    "on": "pet",
+                    "duration": 1200,
+                    "mods": [
+                      {
+                        "stat": "damage_done_pct",
+                        "value": 0.1
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "glass_blade_duelist",
+      "name": "Glass-Blade Duelist",
+      "role": "solo",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Mirror-Thrall becomes a tanking Astral Construct.",
+          "passives": [
+            {
+              "id": "duelist_construct",
+              "on": "self",
+              "toggle": true,
+              "mods": [
+                {
+                  "stat": "damage_taken_pct",
+                  "value": -0.04
+                }
+              ]
+            }
+          ],
+          "unsupported": "A second pet template; modelled as a small personal ward."
+        },
+        {
+          "level": 35,
+          "text": "Color Flux and Mind-Fracture critical burst.",
+          "augments": [
+            {
+              "ability": "mind_fracture",
+              "effects": {
+                "damage": {
+                  "amount": {
+                    "spell": 0.3
+                  },
+                  "type": "psychic",
+                  "crit_chance": 0.2
+                }
+              }
+            }
+          ]
+        },
+        {
+          "level": 50,
+          "text": "Capstone: Color Flux deals psychic damage.",
+          "augments": [
+            {
+              "ability": "color_flux",
+              "effects": {
+                "damage": {
+                  "amount": {
+                    "spell": 0.8
+                  },
+                  "type": "psychic"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "grand_weaver",
+      "name": "Grand Weaver",
+      "role": "control",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Mesmerize gains an area Fascinate option.",
+          "unsupported": "Needs a pack."
+        },
+        {
+          "level": 35,
+          "text": "Clarity to +60% mana regeneration.",
+          "augments": [
+            {
+              "ability": "clarity",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "clarity_plus",
+                    "on": "self",
+                    "duration": 1800,
+                    "mods": [
+                      {
+                        "stat": "regen_pct",
+                        "value": 0.15
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 50,
+          "text": "Capstone: Mirror-Skin Rune pulses onto all four allies.",
+          "unsupported": "Needs a party."
+        }
+      ]
     }
   ]
 }

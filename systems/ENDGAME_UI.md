@@ -1,0 +1,47 @@
+# Endgame, controls and HUD
+
+Systems pass 3 (0.024). Fills END-01..04 and UI-01..05 from [`GAPS.md`](./GAPS.md). **The numbers live in `data/endgame.json` and `data/ui.json`; this page explains them.** Data wins over this page and over the bible. `Rules::threat_warning` is the only place the threat warning level is read.
+
+## Access: the Loom-Key (END-01)
+
+One access path. Four personal **Sovereign Veil-Seals** together forge the character's **Loom-Key** at any Way-Spire, with Kindly standing with the Way-Spire Keepers and 20 Star-Ash Shards:
+
+| Seal | Where | Boss | Reagent |
+| --- | --- | --- | --- |
+| Seal of the Crucible | Sunken Forge of Bel-Khaz | Runesmith Thorek | (re-tempered at 50+ by an Artisan Smith) |
+| Seal of the Shattered Fang | Ziggurat of the Shattered Fang | Azzaroth | a shard of his heart |
+| Seal of the Astrolabe | Vault of the Pale Conclave | Magister Malveron | Astrolabe Key of the Outer Veils |
+| Seal of the Frozen Crown | Frozen Crown | King Torvald or Kaelithra | Veil-Touched Dragon-Tear (dragon side) |
+
+The bible's Astrolabe Key and Dragon-Tear were separate keys; they are now reagents of two seals, so there is one key. "Crafted or earned" (01 §4.1) is the same key. The faction triangle decides which side of the Frozen Crown seal a player can reach.
+
+## Tether (END-02)
+
+Any one sealed party member opens the portal. Unsealed friends enter as **Tethered Companions** with boss participation, loot rolls, quest credit and seal progress. If the anchor leaves or dies out of the realm, companions are pulled out after 60 s.
+
+## The planes (END-01, END-04)
+
+- **Every plane mob is level 60.** Planes get harder by rank (standard, veteran, boss, sovereign), not level; solo players close the gap with Heroic Over-Power.
+- **v1.0 ships tiers 1–3**, six realms: the surface Veil-tears (tier 1), the four Elemental Veils (tier 2, Loom-Key), the Astral Shard (tier 3, Loom-Key and all four Elemental anchors).
+- The nine Throne Dominions (tier 4) come after 1.0.
+
+## After the cap (END-03)
+
+- XP earned at 60 fills **Renown**. Every 250,000 Renown (about 2 hours at the cap) unlocks one **title** from the deeds the player has met (Veilwalker, Thane-Friend, Bane of Vaelryx, Lone Legend...). Renown gives no stats.
+- Faction **Ally** tiers unlock capstones: a seeded cosmetic or a capital vendor of that faction's relic templates.
+- The class relic lines (`quests.json` relics.lines) run to stage 60.
+- **No alternate-advancement points.** Power after the cap is gear, over-power and the relic.
+
+## Controls (UI-01, UI-02)
+
+- **Tab targeting** (Arnd's decision): Tab / Shift+Tab cycle enemies, F1 self, F2–F5 party, F assists, left click picks a unit or nameplate. Only units the player can see are cycled (`world.json` vision).
+- WASD moves; the mouse with the right button held turns; Q/E turn. **No click-to-move**: it fights the walk-and-turn feel of tab-target combat.
+- Four hotbars of 12; one bar holds a whole kit. Every key can be rebound.
+- Controller is supported: sticks move and look, R1/L1 cycle enemies, L2/R2 switch three layers of face-button bars.
+
+## HUD and feedback (UI-03..05)
+
+- Frames are parchment and brass (05 §5.3): player, target (name, con colour, health, cast bar, buffs), target of target, party, pet, hotbars, cast bar, buffs, a diegetic compass (cardinal points and the bound campfire, no quest markers), chat in co-op only, XP bar. Most of it hides out of combat.
+- **Floating damage numbers are off by default.** One option turns on subtle numbers (14 px, white, gold crits, at most 6 on screen). The combat log is always there. Hits read through a flash, the target frame and sound.
+- **Map**: drawn parchment, one page per named zone, inked in within 60 m of where the player has been. It shows the player, the party and the player's own notes. **No quest pins**: quests give directions in words.
+- **Threat rim**: a party member's frame gets a crimson rim when their threat on a mob reaches **90%** of what would make the mob switch to them.

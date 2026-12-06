@@ -1,0 +1,3978 @@
+{
+  "note": "Where creatures live, at what level and rank, whom a kill angers (factions.json), and the named bosses (GAPS CMB-22, AI-08, AI-11, AI-12). Families and their abilities are in mobs.json; a boss adds its own abilities, rotation and phases. Zones are named regions of one seamless world (world.json partition), not areas behind zone lines. Ranks: the last named of a dungeon is Boss, the others Veteran; King Torvald and Vaelryx are Sovereign; the overland giants are Boss. Data is canonical over the bible.",
+  "zones": [
+    {
+      "id": "valenport_the_harbor_wards",
+      "name": "Valenport & The Harbor Wards",
+      "continent": "veridia",
+      "levels": [
+        1,
+        5
+      ]
+    },
+    {
+      "id": "suncoast_downs",
+      "name": "Suncoast Downs",
+      "continent": "veridia",
+      "levels": [
+        1,
+        10
+      ]
+    },
+    {
+      "id": "brambleford_vale",
+      "name": "Brambleford Vale",
+      "continent": "veridia",
+      "levels": [
+        1,
+        10
+      ]
+    },
+    {
+      "id": "oakhaven_the_pineward_march",
+      "name": "Oakhaven & The Pineward March",
+      "continent": "veridia",
+      "levels": [
+        1,
+        12
+      ]
+    },
+    {
+      "id": "the_amber_riverlands",
+      "name": "The Amber Riverlands",
+      "continent": "veridia",
+      "levels": [
+        10,
+        18
+      ]
+    },
+    {
+      "id": "grom_vash_the_red_crags",
+      "name": "Grom-Vash & The Red Crags",
+      "continent": "veridia",
+      "levels": [
+        1,
+        10
+      ]
+    },
+    {
+      "id": "the_eastern_bloodsteppe",
+      "name": "The Eastern Bloodsteppe",
+      "continent": "veridia",
+      "levels": [
+        10,
+        22
+      ]
+    },
+    {
+      "id": "duskhollow_fen",
+      "name": "Duskhollow Fen",
+      "continent": "veridia",
+      "levels": [
+        14,
+        26
+      ]
+    },
+    {
+      "id": "the_ashen_marches",
+      "name": "The Ashen Marches",
+      "continent": "veridia",
+      "levels": [
+        20,
+        34
+      ]
+    },
+    {
+      "id": "the_sundered_coast_shattered_shoals",
+      "name": "The Sundered Coast & Shattered Shoals",
+      "continent": "veridia",
+      "levels": [
+        36,
+        50
+      ]
+    },
+    {
+      "id": "sylvaris_the_alabaster_spires",
+      "name": "Sylvaris & The Alabaster Spires",
+      "continent": "emerald_reach",
+      "levels": [
+        1,
+        8
+      ]
+    },
+    {
+      "id": "vael_root_the_golden_canopy",
+      "name": "Vael-Root & The Golden Canopy",
+      "continent": "emerald_reach",
+      "levels": [
+        1,
+        10
+      ]
+    },
+    {
+      "id": "the_whispering_deepwood",
+      "name": "The Whispering Deepwood",
+      "continent": "emerald_reach",
+      "levels": [
+        8,
+        18
+      ]
+    },
+    {
+      "id": "khaz_durn_the_ironspine_gate",
+      "name": "Khaz-Dûrn & The Ironspine Gate",
+      "continent": "emerald_reach",
+      "levels": [
+        1,
+        10
+      ]
+    },
+    {
+      "id": "the_ironspine_highlands",
+      "name": "The Ironspine Highlands",
+      "continent": "emerald_reach",
+      "levels": [
+        14,
+        28
+      ]
+    },
+    {
+      "id": "the_chasm_of_falling_roots",
+      "name": "The Chasm of Falling Roots",
+      "continent": "emerald_reach",
+      "levels": [
+        22,
+        36
+      ]
+    },
+    {
+      "id": "nyx_vael_the_obsidian_terraces",
+      "name": "Nyx-Vael & The Obsidian Terraces",
+      "continent": "under_roots",
+      "levels": [
+        1,
+        10
+      ]
+    },
+    {
+      "id": "the_luminous_mycelium_sea",
+      "name": "The Luminous Mycelium Sea",
+      "continent": "under_roots",
+      "levels": [
+        12,
+        26
+      ]
+    },
+    {
+      "id": "the_deep_basalt_caverns",
+      "name": "The Deep Basalt Caverns",
+      "continent": "under_roots",
+      "levels": [
+        26,
+        40
+      ]
+    },
+    {
+      "id": "cinderwick_the_brass_quays",
+      "name": "Cinderwick & The Brass Quays",
+      "continent": "ashen_archipelago",
+      "levels": [
+        1,
+        10
+      ]
+    },
+    {
+      "id": "solkara_the_ember_terraces",
+      "name": "Solkara & The Ember Terraces",
+      "continent": "ashen_archipelago",
+      "levels": [
+        1,
+        10
+      ]
+    },
+    {
+      "id": "the_verdant_rim_jungles",
+      "name": "The Verdant Rim Jungles",
+      "continent": "ashen_archipelago",
+      "levels": [
+        10,
+        24
+      ]
+    },
+    {
+      "id": "the_soot_glass_caldera",
+      "name": "The Soot-Glass Caldera",
+      "continent": "ashen_archipelago",
+      "levels": [
+        20,
+        34
+      ]
+    },
+    {
+      "id": "the_emerald_reef_sea_cliffs",
+      "name": "The Emerald Reef & Sea-Cliffs",
+      "continent": "ashen_archipelago",
+      "levels": [
+        26,
+        38
+      ]
+    },
+    {
+      "id": "the_veil_scarred_basin",
+      "name": "The Veil-Scarred Basin",
+      "continent": "ashen_archipelago",
+      "levels": [
+        34,
+        48
+      ]
+    },
+    {
+      "id": "kraghold_the_south_rim_fjord",
+      "name": "Kraghold & The South Rim Fjord",
+      "continent": "frozen_crown",
+      "levels": [
+        1,
+        12
+      ]
+    },
+    {
+      "id": "the_steam_vent_valleys",
+      "name": "The Steam-Vent Valleys",
+      "continent": "frozen_crown",
+      "levels": [
+        12,
+        28
+      ]
+    },
+    {
+      "id": "the_glacial_spine_rune_road",
+      "name": "The Glacial Spine & Rune-Road",
+      "continent": "frozen_crown",
+      "levels": [
+        38,
+        48
+      ]
+    },
+    {
+      "id": "the_sundered_fjord",
+      "name": "The Sundered Fjord (Elder Battleground)",
+      "continent": "frozen_crown",
+      "levels": [
+        45,
+        56
+      ]
+    },
+    {
+      "id": "the_aurora_peaks_crown_rim",
+      "name": "The Aurora Peaks & Crown-Rim",
+      "continent": "frozen_crown",
+      "levels": [
+        50,
+        60
+      ]
+    }
+  ],
+  "dungeons": [
+    {
+      "id": "gnollcrag_warrens",
+      "name": "Gnollcrag Warrens",
+      "levels": [
+        8,
+        16
+      ],
+      "region": "veridia",
+      "lineage": null,
+      "wings": [
+        {
+          "name": "The Timber Palisade & Rope-Bridge",
+          "levels": [
+            8,
+            10
+          ]
+        },
+        {
+          "name": "The Spiral Watch-Shaft",
+          "levels": [
+            10,
+            12
+          ]
+        },
+        {
+          "name": "The Flooded Cistern & Brewer's Pit",
+          "levels": [
+            11,
+            14
+          ]
+        },
+        {
+          "name": "The Deep Kennel & War-Chief's Hall",
+          "levels": [
+            13,
+            16
+          ]
+        }
+      ],
+      "zone": "oakhaven_the_pineward_march"
+    },
+    {
+      "id": "duskhollow_keep",
+      "name": "Duskhollow Keep",
+      "levels": [
+        15,
+        26
+      ],
+      "region": "veridia",
+      "lineage": "hollowed_dead",
+      "wings": [
+        {
+          "name": "Rain-Lashed Gatehouse & Courtyard",
+          "levels": [
+            15,
+            18
+          ]
+        },
+        {
+          "name": "The Ruined Banquet Hall & Pantry",
+          "levels": [
+            17,
+            21
+          ]
+        },
+        {
+          "name": "The Grand Library & Weeping Bell-Tower",
+          "levels": [
+            20,
+            24
+          ]
+        },
+        {
+          "name": "The Flooded Ossuary Crypts",
+          "levels": [
+            22,
+            26
+          ]
+        }
+      ],
+      "zone": "duskhollow_fen"
+    },
+    {
+      "id": "sunken_forge_of_bel_khaz",
+      "name": "The Sunken Forge of Bel-Khaz",
+      "levels": [
+        18,
+        30
+      ],
+      "region": "ironspine",
+      "lineage": null,
+      "wings": [
+        {
+          "name": "Upper Ore-Hoist & Slag Tunnels",
+          "levels": [
+            18,
+            22
+          ]
+        },
+        {
+          "name": "The Clockwork Sluice-Gates",
+          "levels": [
+            21,
+            25
+          ]
+        },
+        {
+          "name": "The Great Crucible Floor",
+          "levels": [
+            24,
+            28
+          ]
+        },
+        {
+          "name": "The Magma-Heart Foundry",
+          "levels": [
+            27,
+            30
+          ]
+        }
+      ],
+      "zone": "the_ironspine_highlands"
+    },
+    {
+      "id": "blighted_abbey_of_saint_veyn",
+      "name": "The Blighted Abbey of Saint Veyn",
+      "levels": [
+        22,
+        34
+      ],
+      "region": "veridia",
+      "lineage": "ashen_blight",
+      "wings": [
+        {
+          "name": "The Quarantine Cloister & Ash-Pyre Yard",
+          "levels": [
+            22,
+            26
+          ]
+        },
+        {
+          "name": "The Alchemical Greenhouses & Dispensary",
+          "levels": [
+            25,
+            29
+          ]
+        },
+        {
+          "name": "The Nave of Weeping Candles",
+          "levels": [
+            27,
+            32
+          ]
+        },
+        {
+          "name": "The Leper Catacombs & Reliquary",
+          "levels": [
+            30,
+            34
+          ]
+        }
+      ],
+      "zone": "the_ashen_marches"
+    },
+    {
+      "id": "root_maw_abyss",
+      "name": "The Root-Maw Abyss",
+      "levels": [
+        25,
+        38
+      ],
+      "region": "under_roots",
+      "lineage": null,
+      "wings": [
+        {
+          "name": "The Hanging Root-Bridges",
+          "levels": [
+            25,
+            29
+          ]
+        },
+        {
+          "name": "The Sap-Weeping Gallery",
+          "levels": [
+            28,
+            33
+          ]
+        },
+        {
+          "name": "The Spore-Choked Throat",
+          "levels": [
+            31,
+            36
+          ]
+        },
+        {
+          "name": "The Abyssal Maw Floor",
+          "levels": [
+            34,
+            38
+          ]
+        }
+      ],
+      "zone": "the_chasm_of_falling_roots"
+    },
+    {
+      "id": "cinderwick_under_vaults",
+      "name": "Cinderwick Under-Vaults",
+      "levels": [
+        28,
+        40
+      ],
+      "region": "ashen_archipelago",
+      "lineage": null,
+      "wings": [
+        {
+          "name": "The Soot-Choked Bilge Sewers",
+          "levels": [
+            28,
+            32
+          ]
+        },
+        {
+          "name": "The Spinning Gear-Works",
+          "levels": [
+            31,
+            36
+          ]
+        },
+        {
+          "name": "The Smugglers' Drydock Cove",
+          "levels": [
+            33,
+            38
+          ]
+        },
+        {
+          "name": "The Governor's Drowned Treasury",
+          "levels": [
+            36,
+            40
+          ]
+        }
+      ],
+      "zone": "cinderwick_the_brass_quays"
+    },
+    {
+      "id": "ziggurat_of_the_shattered_fang",
+      "name": "Ziggurat of the Shattered Fang",
+      "levels": [
+        35,
+        48
+      ],
+      "region": "ashen_archipelago",
+      "lineage": null,
+      "wings": [
+        {
+          "name": "The Waterfall Forecourt & Serpent Steps",
+          "levels": [
+            35,
+            40
+          ]
+        },
+        {
+          "name": "The Drowned Sluice-Temples",
+          "levels": [
+            38,
+            43
+          ]
+        },
+        {
+          "name": "The Hall of Shed Scales",
+          "levels": [
+            41,
+            46
+          ]
+        },
+        {
+          "name": "The Open-Air Rift-Altar Summit",
+          "levels": [
+            45,
+            48
+          ]
+        }
+      ],
+      "zone": "the_veil_scarred_basin"
+    },
+    {
+      "id": "vault_of_the_pale_conclave",
+      "name": "Vault of the Pale Conclave",
+      "levels": [
+        42,
+        52
+      ],
+      "region": "veridia",
+      "lineage": null,
+      "wings": [
+        {
+          "name": "The Drowned Seawall & Air-Lock Vestibule",
+          "levels": [
+            42,
+            45
+          ]
+        },
+        {
+          "name": "The Hall of Fractured Mirrors",
+          "levels": [
+            44,
+            48
+          ]
+        },
+        {
+          "name": "The Ley-Siphon Conservatory",
+          "levels": [
+            46,
+            50
+          ]
+        },
+        {
+          "name": "The Astrolabe Chamber of the Sundering",
+          "levels": [
+            49,
+            52
+          ]
+        }
+      ],
+      "zone": "the_sundered_coast_shattered_shoals"
+    },
+    {
+      "id": "hall_of_the_frost_thane",
+      "name": "Hall of the Frost-Thane",
+      "levels": [
+        48,
+        58
+      ],
+      "region": "frozen_crown",
+      "lineage": null,
+      "wings": [
+        {
+          "name": "The Brazier Ramparts & Gate of Skulls",
+          "levels": [
+            48,
+            52
+          ]
+        },
+        {
+          "name": "The Great Mead-Hall of the Jotun",
+          "levels": [
+            50,
+            55
+          ]
+        },
+        {
+          "name": "The Rune-Anvil Barracks & Foundry",
+          "levels": [
+            52,
+            56
+          ]
+        },
+        {
+          "name": "The Throne of the Frost-Thane",
+          "levels": [
+            55,
+            58
+          ]
+        }
+      ],
+      "zone": "the_sundered_fjord"
+    },
+    {
+      "id": "sky_roost_of_vaelryx",
+      "name": "Sky-Roost of Vaelryx",
+      "levels": [
+        52,
+        60
+      ],
+      "region": "frozen_crown",
+      "lineage": null,
+      "wings": [
+        {
+          "name": "The Wind-Bridge Ascent & Wyvern Aerie",
+          "levels": [
+            52,
+            56
+          ]
+        },
+        {
+          "name": "The Gallery of Fallen Titans",
+          "levels": [
+            54,
+            58
+          ]
+        },
+        {
+          "name": "The Hoard-Caverns of Frozen Gold",
+          "levels": [
+            56,
+            59
+          ]
+        },
+        {
+          "name": "The Crown-Rim Perch of Vaelryx",
+          "levels": [
+            58,
+            60
+          ]
+        }
+      ],
+      "zone": "the_aurora_peaks_crown_rim"
+    }
+  ],
+  "creatures": [
+    {
+      "id": "redjaw_pup",
+      "name": "Redjaw pup",
+      "family": "gnoll",
+      "levels": [
+        8,
+        11
+      ],
+      "rank": "minion",
+      "where": [
+        "gnollcrag_warrens"
+      ],
+      "faction": "redjaw_gnolls"
+    },
+    {
+      "id": "redjaw_scout",
+      "name": "Redjaw scout",
+      "family": "gnoll",
+      "levels": [
+        8,
+        14
+      ],
+      "rank": "standard",
+      "where": [
+        "gnollcrag_warrens",
+        "oakhaven_the_pineward_march"
+      ],
+      "faction": "redjaw_gnolls",
+      "note": "Tagged runner (ai.json flee): fetches 4–6 allies at 20% health."
+    },
+    {
+      "id": "redjaw_guard",
+      "name": "Redjaw elite guard",
+      "family": "gnoll",
+      "levels": [
+        11,
+        16
+      ],
+      "rank": "veteran",
+      "where": [
+        "gnollcrag_warrens"
+      ],
+      "faction": "redjaw_gnolls"
+    },
+    {
+      "id": "redjaw_bone_cackler",
+      "name": "Redjaw bone-cackler shaman",
+      "family": "humanoid_caster",
+      "levels": [
+        9,
+        16
+      ],
+      "rank": "standard",
+      "where": [
+        "gnollcrag_warrens"
+      ],
+      "faction": "redjaw_gnolls"
+    },
+    {
+      "id": "dire_wolf",
+      "name": "Rabid dire-wolf",
+      "family": "beast",
+      "levels": [
+        8,
+        14
+      ],
+      "rank": "standard",
+      "where": [
+        "gnollcrag_warrens",
+        "oakhaven_the_pineward_march"
+      ]
+    },
+    {
+      "id": "cavern_rat",
+      "name": "Giant cavern rat",
+      "family": "beast",
+      "levels": [
+        8,
+        12
+      ],
+      "rank": "minion",
+      "where": [
+        "gnollcrag_warrens"
+      ]
+    },
+    {
+      "id": "cistern_ooze",
+      "name": "Cistern ooze",
+      "family": "ooze",
+      "levels": [
+        10,
+        15
+      ],
+      "rank": "standard",
+      "where": [
+        "gnollcrag_warrens"
+      ]
+    },
+    {
+      "id": "ivory_skeleton",
+      "name": "Ivory watchman skeleton",
+      "family": "skeleton",
+      "levels": [
+        12,
+        16
+      ],
+      "rank": "standard",
+      "where": [
+        "gnollcrag_warrens"
+      ],
+      "faction": "ossuary_court"
+    },
+    {
+      "id": "grey_timber_wolf",
+      "name": "Grey timber wolf",
+      "family": "beast",
+      "levels": [
+        2,
+        12
+      ],
+      "rank": "standard",
+      "where": [
+        "suncoast_downs",
+        "oakhaven_the_pineward_march",
+        "the_amber_riverlands"
+      ],
+      "note": "Packs of 3–5; flankers hamstring."
+    },
+    {
+      "id": "highland_brown_bear",
+      "name": "Highland brown bear",
+      "family": "ursine",
+      "levels": [
+        6,
+        18
+      ],
+      "rank": "standard",
+      "where": [
+        "oakhaven_the_pineward_march",
+        "the_amber_riverlands",
+        "the_whispering_deepwood"
+      ]
+    },
+    {
+      "id": "razorback_boar",
+      "name": "Razorback boar",
+      "family": "ursine",
+      "levels": [
+        3,
+        12
+      ],
+      "rank": "standard",
+      "where": [
+        "suncoast_downs",
+        "brambleford_vale",
+        "grom_vash_the_red_crags"
+      ]
+    },
+    {
+      "id": "crownlands_puma",
+      "name": "Crownlands puma",
+      "family": "feline",
+      "levels": [
+        8,
+        20
+      ],
+      "rank": "standard",
+      "where": [
+        "the_amber_riverlands",
+        "the_eastern_bloodsteppe",
+        "the_ironspine_highlands"
+      ]
+    },
+    {
+      "id": "mire_alligator",
+      "name": "Mire alligator",
+      "family": "reptile",
+      "levels": [
+        14,
+        26
+      ],
+      "rank": "standard",
+      "where": [
+        "duskhollow_fen",
+        "the_verdant_rim_jungles"
+      ]
+    },
+    {
+      "id": "red_briar_highwayman",
+      "name": "Red-Briar highwayman",
+      "family": "humanoid",
+      "levels": [
+        13,
+        18
+      ],
+      "rank": "standard",
+      "where": [
+        "the_amber_riverlands"
+      ],
+      "faction": "red_briar_highwaymen"
+    },
+    {
+      "id": "blood_tusk_marauder",
+      "name": "Blood-Tusk orc marauder",
+      "family": "humanoid",
+      "levels": [
+        12,
+        22
+      ],
+      "rank": "standard",
+      "where": [
+        "the_eastern_bloodsteppe"
+      ],
+      "faction": "blood_fang_exiles"
+    },
+    {
+      "id": "crag_griffin",
+      "name": "Alpine griffin",
+      "family": "griffin",
+      "levels": [
+        30,
+        50
+      ],
+      "rank": "standard",
+      "where": [
+        "the_sundered_coast_shattered_shoals",
+        "the_glacial_spine_rune_road"
+      ]
+    },
+    {
+      "id": "gorge_harpy",
+      "name": "Gorge harpy",
+      "family": "harpy",
+      "levels": [
+        16,
+        30
+      ],
+      "rank": "standard",
+      "where": [
+        "the_eastern_bloodsteppe",
+        "the_ironspine_highlands"
+      ]
+    },
+    {
+      "id": "crag_minotaur",
+      "name": "Crag-minotaur",
+      "family": "minotaur",
+      "levels": [
+        20,
+        34
+      ],
+      "rank": "veteran",
+      "where": [
+        "the_ironspine_highlands"
+      ]
+    },
+    {
+      "id": "badlands_basilisk",
+      "name": "Badlands basilisk",
+      "family": "basilisk",
+      "levels": [
+        30,
+        44
+      ],
+      "rank": "standard",
+      "where": [
+        "the_soot_glass_caldera",
+        "the_veil_scarred_basin"
+      ]
+    },
+    {
+      "id": "shaggy_mammoth",
+      "name": "Shaggy mammoth",
+      "family": "megafauna",
+      "levels": [
+        12,
+        50
+      ],
+      "rank": "standard",
+      "where": [
+        "the_steam_vent_valleys",
+        "the_sundered_fjord"
+      ],
+      "faction": "kraghold_mammoth_hunters",
+      "note": "Neutral until provoked."
+    },
+    {
+      "id": "grave_wisp",
+      "name": "Grave-wisp",
+      "family": "spectral",
+      "levels": [
+        6,
+        9
+      ],
+      "rank": "standard",
+      "where": [
+        "suncoast_downs"
+      ],
+      "night_only": true,
+      "note": "Old Mariner's Barrow."
+    },
+    {
+      "id": "roadside_skeleton",
+      "name": "Restless dead",
+      "family": "skeleton",
+      "levels": [
+        4,
+        24
+      ],
+      "rank": "standard",
+      "where": [
+        "suncoast_downs",
+        "duskhollow_fen",
+        "the_ashen_marches"
+      ],
+      "faction": "ossuary_court",
+      "night_only": true,
+      "note": "Night spawns (ai.json day_night)."
+    },
+    {
+      "id": "vane_man_at_arms",
+      "name": "Bog-stained man-at-arms",
+      "family": "skeleton",
+      "levels": [
+        15,
+        22
+      ],
+      "rank": "standard",
+      "where": [
+        "duskhollow_keep"
+      ],
+      "faction": "ossuary_court"
+    },
+    {
+      "id": "vane_plate_knight",
+      "name": "House Vane plate-knight",
+      "family": "skeleton",
+      "levels": [
+        20,
+        26
+      ],
+      "rank": "veteran",
+      "where": [
+        "duskhollow_keep"
+      ],
+      "faction": "ossuary_court"
+    },
+    {
+      "id": "stone_gargoyle",
+      "name": "Waking stone gargoyle",
+      "family": "construct",
+      "levels": [
+        15,
+        20
+      ],
+      "rank": "standard",
+      "where": [
+        "duskhollow_keep"
+      ]
+    },
+    {
+      "id": "weeping_banshee",
+      "name": "Weeping banshee",
+      "family": "spectral",
+      "levels": [
+        18,
+        26
+      ],
+      "rank": "standard",
+      "where": [
+        "duskhollow_keep"
+      ],
+      "faction": "ossuary_court"
+    },
+    {
+      "id": "shadow_hound",
+      "name": "Shadow-hound",
+      "family": "beast",
+      "levels": [
+        16,
+        24
+      ],
+      "rank": "standard",
+      "where": [
+        "duskhollow_keep"
+      ]
+    },
+    {
+      "id": "cursed_bat_swarm",
+      "name": "Cursed bat swarm",
+      "family": "beast",
+      "levels": [
+        15,
+        22
+      ],
+      "rank": "minion",
+      "where": [
+        "duskhollow_keep"
+      ]
+    },
+    {
+      "id": "goblin_scrap_crew",
+      "name": "Goblin tinker-scavenger",
+      "family": "humanoid",
+      "levels": [
+        18,
+        25
+      ],
+      "rank": "standard",
+      "where": [
+        "sunken_forge_of_bel_khaz"
+      ]
+    },
+    {
+      "id": "steam_sapper",
+      "name": "Goblin steam-sapper",
+      "family": "humanoid_caster",
+      "levels": [
+        20,
+        27
+      ],
+      "rank": "standard",
+      "where": [
+        "sunken_forge_of_bel_khaz"
+      ]
+    },
+    {
+      "id": "slag_golem",
+      "name": "Molten slag-golem",
+      "family": "construct",
+      "levels": [
+        22,
+        30
+      ],
+      "rank": "standard",
+      "where": [
+        "sunken_forge_of_bel_khaz"
+      ]
+    },
+    {
+      "id": "young_lava_drake",
+      "name": "Young lava-drake",
+      "family": "dragonkin",
+      "levels": [
+        24,
+        30
+      ],
+      "rank": "standard",
+      "where": [
+        "sunken_forge_of_bel_khaz"
+      ]
+    },
+    {
+      "id": "flame_elemental",
+      "name": "Steam and flame elemental",
+      "family": "elemental_fire",
+      "levels": [
+        22,
+        30
+      ],
+      "rank": "standard",
+      "where": [
+        "sunken_forge_of_bel_khaz"
+      ]
+    },
+    {
+      "id": "bel_khaz_dead",
+      "name": "Ash-charred dwarven dead",
+      "family": "skeleton",
+      "levels": [
+        24,
+        30
+      ],
+      "rank": "veteran",
+      "where": [
+        "sunken_forge_of_bel_khaz"
+      ]
+    },
+    {
+      "id": "plague_doctor_acolyte",
+      "name": "Weeping Censer acolyte",
+      "family": "purifier",
+      "levels": [
+        22,
+        30
+      ],
+      "rank": "standard",
+      "where": [
+        "blighted_abbey_of_saint_veyn"
+      ],
+      "faction": "order_of_the_weeping_censer"
+    },
+    {
+      "id": "ash_hound",
+      "name": "Ash-hound",
+      "family": "blighted",
+      "levels": [
+        22,
+        28
+      ],
+      "rank": "standard",
+      "where": [
+        "blighted_abbey_of_saint_veyn",
+        "the_ashen_marches"
+      ]
+    },
+    {
+      "id": "blight_hulk",
+      "name": "Blight-twisted hulk",
+      "family": "blighted",
+      "levels": [
+        26,
+        34
+      ],
+      "rank": "veteran",
+      "where": [
+        "blighted_abbey_of_saint_veyn"
+      ]
+    },
+    {
+      "id": "alchemical_ooze",
+      "name": "Alchemical ooze",
+      "family": "ooze",
+      "levels": [
+        25,
+        30
+      ],
+      "rank": "standard",
+      "where": [
+        "blighted_abbey_of_saint_veyn"
+      ]
+    },
+    {
+      "id": "crypt_cleric",
+      "name": "Fallen crypt cleric",
+      "family": "lich",
+      "levels": [
+        28,
+        34
+      ],
+      "rank": "standard",
+      "where": [
+        "blighted_abbey_of_saint_veyn"
+      ],
+      "faction": "order_of_the_weeping_censer"
+    },
+    {
+      "id": "bark_warden",
+      "name": "Corrupted bark-warden",
+      "family": "treant",
+      "levels": [
+        25,
+        33
+      ],
+      "rank": "standard",
+      "where": [
+        "root_maw_abyss"
+      ]
+    },
+    {
+      "id": "drath_shadow_binder",
+      "name": "House Drath shadow-binder",
+      "family": "humanoid_caster",
+      "levels": [
+        28,
+        36
+      ],
+      "rank": "standard",
+      "where": [
+        "root_maw_abyss"
+      ],
+      "faction": "house_drath"
+    },
+    {
+      "id": "drath_assassin",
+      "name": "House Drath assassin",
+      "family": "humanoid",
+      "levels": [
+        28,
+        36
+      ],
+      "rank": "standard",
+      "where": [
+        "root_maw_abyss"
+      ],
+      "faction": "house_drath"
+    },
+    {
+      "id": "crystal_spider",
+      "name": "Crystal-spider",
+      "family": "spider",
+      "levels": [
+        25,
+        36
+      ],
+      "rank": "standard",
+      "where": [
+        "root_maw_abyss",
+        "the_luminous_mycelium_sea"
+      ]
+    },
+    {
+      "id": "mind_leech",
+      "name": "Mind-leech",
+      "family": "outsider",
+      "levels": [
+        30,
+        38
+      ],
+      "rank": "standard",
+      "where": [
+        "root_maw_abyss"
+      ]
+    },
+    {
+      "id": "spore_maw_myconid",
+      "name": "Spore-maw myconid",
+      "family": "fungal",
+      "levels": [
+        14,
+        38
+      ],
+      "rank": "standard",
+      "where": [
+        "root_maw_abyss",
+        "the_luminous_mycelium_sea"
+      ]
+    },
+    {
+      "id": "red_sail_cutthroat",
+      "name": "Red-Sail cutthroat",
+      "family": "humanoid",
+      "levels": [
+        28,
+        36
+      ],
+      "rank": "standard",
+      "where": [
+        "cinderwick_under_vaults"
+      ],
+      "faction": "red_sail_corsairs"
+    },
+    {
+      "id": "clockwork_arachnid",
+      "name": "Clockwork arachnid",
+      "family": "construct",
+      "levels": [
+        28,
+        34
+      ],
+      "rank": "standard",
+      "where": [
+        "cinderwick_under_vaults"
+      ]
+    },
+    {
+      "id": "tidal_elemental",
+      "name": "Tidal elemental",
+      "family": "elemental_frost",
+      "levels": [
+        32,
+        40
+      ],
+      "rank": "standard",
+      "where": [
+        "cinderwick_under_vaults"
+      ]
+    },
+    {
+      "id": "drowned_pirate",
+      "name": "Barnacled pirate dead",
+      "family": "skeleton",
+      "levels": [
+        34,
+        40
+      ],
+      "rank": "standard",
+      "where": [
+        "cinderwick_under_vaults"
+      ],
+      "faction": "red_sail_corsairs"
+    },
+    {
+      "id": "scale_kin_spear_guard",
+      "name": "Scale-Kin spear-guard",
+      "family": "humanoid",
+      "levels": [
+        35,
+        44
+      ],
+      "rank": "standard",
+      "where": [
+        "ziggurat_of_the_shattered_fang"
+      ],
+      "faction": "shattered_fang_cult"
+    },
+    {
+      "id": "naga_priestess",
+      "name": "Naga priestess",
+      "family": "naga",
+      "levels": [
+        38,
+        48
+      ],
+      "rank": "veteran",
+      "where": [
+        "ziggurat_of_the_shattered_fang"
+      ],
+      "faction": "shattered_fang_cult"
+    },
+    {
+      "id": "emerald_basilisk",
+      "name": "Emerald basilisk",
+      "family": "basilisk",
+      "levels": [
+        35,
+        40
+      ],
+      "rank": "standard",
+      "where": [
+        "ziggurat_of_the_shattered_fang"
+      ]
+    },
+    {
+      "id": "temple_cobra",
+      "name": "Giant temple cobra",
+      "family": "reptile",
+      "levels": [
+        38,
+        46
+      ],
+      "rank": "standard",
+      "where": [
+        "ziggurat_of_the_shattered_fang"
+      ]
+    },
+    {
+      "id": "jade_serpent_construct",
+      "name": "Jade serpent-construct",
+      "family": "construct",
+      "levels": [
+        38,
+        43
+      ],
+      "rank": "standard",
+      "where": [
+        "ziggurat_of_the_shattered_fang"
+      ]
+    },
+    {
+      "id": "veil_spawn",
+      "name": "Veil-spawn",
+      "family": "outsider",
+      "levels": [
+        42,
+        48
+      ],
+      "rank": "standard",
+      "where": [
+        "ziggurat_of_the_shattered_fang"
+      ]
+    },
+    {
+      "id": "conclave_archmage",
+      "name": "Lich-bound Conclave archmage",
+      "family": "lich",
+      "levels": [
+        44,
+        52
+      ],
+      "rank": "veteran",
+      "where": [
+        "vault_of_the_pale_conclave"
+      ],
+      "faction": "shattered_conclave"
+    },
+    {
+      "id": "conclave_ritualist",
+      "name": "Conclave ritualist",
+      "family": "ritualist",
+      "levels": [
+        42,
+        52
+      ],
+      "rank": "standard",
+      "where": [
+        "vault_of_the_pale_conclave",
+        "cinderwick_under_vaults",
+        "duskhollow_keep"
+      ],
+      "faction": "shattered_conclave"
+    },
+    {
+      "id": "mirror_wraith",
+      "name": "Mirror-wraith",
+      "family": "spectral",
+      "levels": [
+        44,
+        48
+      ],
+      "rank": "standard",
+      "where": [
+        "vault_of_the_pale_conclave"
+      ]
+    },
+    {
+      "id": "star_ash_golem",
+      "name": "Star-ash golem",
+      "family": "construct",
+      "levels": [
+        46,
+        52
+      ],
+      "rank": "standard",
+      "where": [
+        "vault_of_the_pale_conclave"
+      ]
+    },
+    {
+      "id": "astral_sphinx",
+      "name": "Astral sphinx",
+      "family": "outsider",
+      "levels": [
+        44,
+        50
+      ],
+      "rank": "veteran",
+      "where": [
+        "vault_of_the_pale_conclave"
+      ]
+    },
+    {
+      "id": "frost_giant",
+      "name": "Stoneborn frost giant",
+      "family": "giant",
+      "levels": [
+        48,
+        58
+      ],
+      "rank": "standard",
+      "where": [
+        "hall_of_the_frost_thane",
+        "the_sundered_fjord"
+      ],
+      "faction": "stoneborn_thanes"
+    },
+    {
+      "id": "obsidian_berserker",
+      "name": "Obsidian berserker",
+      "family": "giant",
+      "levels": [
+        50,
+        58
+      ],
+      "rank": "veteran",
+      "where": [
+        "hall_of_the_frost_thane"
+      ],
+      "faction": "stoneborn_thanes"
+    },
+    {
+      "id": "polar_war_bear",
+      "name": "Dire polar war-bear",
+      "family": "ursine",
+      "levels": [
+        48,
+        56
+      ],
+      "rank": "standard",
+      "where": [
+        "hall_of_the_frost_thane"
+      ]
+    },
+    {
+      "id": "frost_troll",
+      "name": "Frost-troll thrall",
+      "family": "humanoid",
+      "levels": [
+        48,
+        54
+      ],
+      "rank": "standard",
+      "where": [
+        "hall_of_the_frost_thane"
+      ]
+    },
+    {
+      "id": "glacier_golem",
+      "name": "Runic glacier-golem",
+      "family": "construct",
+      "levels": [
+        50,
+        58
+      ],
+      "rank": "standard",
+      "where": [
+        "hall_of_the_frost_thane"
+      ]
+    },
+    {
+      "id": "blizzard_elemental",
+      "name": "Chained blizzard-elemental",
+      "family": "elemental_frost",
+      "levels": [
+        50,
+        58
+      ],
+      "rank": "standard",
+      "where": [
+        "hall_of_the_frost_thane"
+      ]
+    },
+    {
+      "id": "frost_drake",
+      "name": "Scalebound frost drake",
+      "family": "dragonkin",
+      "levels": [
+        52,
+        60
+      ],
+      "rank": "standard",
+      "where": [
+        "sky_roost_of_vaelryx",
+        "the_aurora_peaks_crown_rim"
+      ],
+      "faction": "scalebound_broods"
+    },
+    {
+      "id": "honor_guard",
+      "name": "Drakeborn Honor-Guard",
+      "family": "humanoid",
+      "levels": [
+        52,
+        58
+      ],
+      "rank": "veteran",
+      "where": [
+        "sky_roost_of_vaelryx"
+      ],
+      "faction": "scalebound_broods"
+    },
+    {
+      "id": "crystal_wyrm",
+      "name": "Crystal-winged wyrm",
+      "family": "dragonkin",
+      "levels": [
+        54,
+        60
+      ],
+      "rank": "standard",
+      "where": [
+        "sky_roost_of_vaelryx"
+      ],
+      "faction": "scalebound_broods"
+    },
+    {
+      "id": "star_ash_phoenix",
+      "name": "Star-ash phoenix",
+      "family": "elemental_fire",
+      "levels": [
+        54,
+        60
+      ],
+      "rank": "standard",
+      "where": [
+        "sky_roost_of_vaelryx"
+      ]
+    },
+    {
+      "id": "veil_herald",
+      "name": "Veil-herald",
+      "family": "elemental_storm",
+      "levels": [
+        56,
+        60
+      ],
+      "rank": "standard",
+      "where": [
+        "sky_roost_of_vaelryx"
+      ]
+    }
+  ],
+  "bosses": [
+    {
+      "id": "fang_caller_grizzak",
+      "name": "Fang-Caller Grizzak",
+      "dungeon": "gnollcrag_warrens",
+      "place": "Watch-Shaft Shrine",
+      "level": 13,
+      "rank": "veteran",
+      "family": "humanoid_caster",
+      "faction": "redjaw_gnolls",
+      "relic_templates": [
+        "Grizzak's Bone-Totem Staff"
+      ],
+      "abilities": [
+        {
+          "id": "crippling_howl",
+          "name": "Crippling Howl",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 14,
+          "range": 25,
+          "spell": true,
+          "effects": {
+            "statuses": [
+              {
+                "id": "howl_slow",
+                "duration": 12,
+                "tags": [
+                  "slow"
+                ],
+                "mods": [
+                  {
+                    "stat": "melee_haste",
+                    "value": -0.25
+                  }
+                ],
+                "group": "slow",
+                "resist": "arcane"
+              }
+            ]
+          }
+        },
+        {
+          "id": "binding_roots",
+          "name": "Binding Roots",
+          "level": 1,
+          "cooldown": 20,
+          "range": 25,
+          "spell": true,
+          "effects": {
+            "statuses": [
+              {
+                "id": "grizzak_roots",
+                "duration": 6,
+                "tags": [
+                  "root"
+                ],
+                "cc": "root",
+                "break_chance_on_hit": 0.15,
+                "resist": "poison"
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "crippling_howl"
+        },
+        {
+          "ability": "binding_roots"
+        }
+      ],
+      "unsupported": [
+        "Two hound-guards fight beside him; adds need more than one unit."
+      ],
+      "note": "Gnoll spirit-shaman: slows tanks, roots fleeing pullers (03 §3.1).",
+      "region": "veridia"
+    },
+    {
+      "id": "master_brewer_snarltooth",
+      "name": "Master Brewer Snarltooth",
+      "dungeon": "gnollcrag_warrens",
+      "place": "Cistern Vats",
+      "level": 14,
+      "rank": "veteran",
+      "family": "gnoll",
+      "faction": "redjaw_gnolls",
+      "relic_templates": [
+        "Stained Leather Brewer's Apron"
+      ],
+      "abilities": [
+        {
+          "id": "mash_keg",
+          "name": "Blinding Mash-Keg",
+          "level": 1,
+          "cast": 1.5,
+          "cooldown": 16,
+          "range": 20,
+          "aoe": {
+            "radius": 5
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.2
+              },
+              "type": "blunt"
+            },
+            "statuses": [
+              {
+                "id": "mash_blind",
+                "duration": 6,
+                "tags": [
+                  "blind"
+                ],
+                "mods": [
+                  {
+                    "stat": "damage_done_pct",
+                    "value": -0.3
+                  }
+                ],
+                "resist": "poison"
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "mash_keg"
+        }
+      ],
+      "unsupported": [
+        "Summons vat-slimes (ooze adds)."
+      ],
+      "note": "Hurls blinding kegs: −30% damage for 6 s (03 §3.1).",
+      "region": "veridia"
+    },
+    {
+      "id": "war_chief_ironmaw",
+      "name": "War-Chief Ironmaw",
+      "dungeon": "gnollcrag_warrens",
+      "place": "Deep Hall Throne",
+      "level": 16,
+      "rank": "boss",
+      "family": "gnoll",
+      "faction": "redjaw_gnolls",
+      "relic_templates": [
+        "Ironmaw's Jagged Greatsword",
+        "Redjaw War-Collar"
+      ],
+      "abilities": [
+        {
+          "id": "concord_cleave",
+          "name": "Concord Cleave",
+          "level": 1,
+          "cooldown": 12,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 2.0
+              },
+              "type": "slash"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "concord_cleave"
+        }
+      ],
+      "passives": [
+        {
+          "id": "pack_fury",
+          "duration": 0,
+          "toggle": true,
+          "tags": [
+            "passive",
+            "phase"
+          ],
+          "procs": [
+            {
+              "trigger": "on_low_hp",
+              "hp_pct": 0.3,
+              "icd": 3600,
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "pack_fury_rage",
+                    "duration": 600,
+                    "on": "self",
+                    "tags": [
+                      "enrage"
+                    ],
+                    "mods": [
+                      {
+                        "stat": "damage_done_pct",
+                        "value": 0.25
+                      },
+                      {
+                        "stat": "melee_haste",
+                        "value": 0.15
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "unsupported": [
+        "Pack-howl adds if the pull is not clean."
+      ],
+      "note": "Scarred alpha with a stolen Silver Concord greatsword; below 30% health +25% damage, +15% attack speed. Chapter 04 called him Krag-Jaw: Ironmaw is canon (NAM-01).",
+      "region": "veridia"
+    },
+    {
+      "id": "steward_malrik",
+      "name": "Steward Malrik the Unfed",
+      "dungeon": "duskhollow_keep",
+      "place": "Banquet Hall",
+      "level": 20,
+      "rank": "veteran",
+      "family": "skeleton",
+      "faction": "ossuary_court",
+      "relic_templates": [
+        "Silver Serving-Dirk",
+        "Signet of the Feast"
+      ],
+      "abilities": [
+        {
+          "id": "dancing_knives",
+          "name": "Dancing Silver Knives",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 14,
+          "range": 20,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 0.6
+              },
+              "type": "slash",
+              "hits": 3
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "dancing_knives"
+        }
+      ],
+      "note": "Animates ghostly knives: three hits of 60% (03 §3.2).",
+      "region": "veridia",
+      "lineage": "hollowed_dead"
+    },
+    {
+      "id": "lady_isolde",
+      "name": "Lady Isolde of the Weeping Bell",
+      "dungeon": "duskhollow_keep",
+      "place": "Bell-Tower Belfry",
+      "level": 23,
+      "rank": "veteran",
+      "family": "spectral",
+      "faction": "ossuary_court",
+      "relic_templates": [
+        "Isolde's Moonstone Pendant"
+      ],
+      "abilities": [
+        {
+          "id": "tolling_bell",
+          "name": "Tolling Bell",
+          "level": 1,
+          "cast": 2.5,
+          "cooldown": 24,
+          "range": 30,
+          "spell": true,
+          "aoe": {
+            "radius": 15
+          },
+          "effects": {
+            "statuses": [
+              {
+                "id": "bell_dread",
+                "duration": 4,
+                "tags": [
+                  "fear"
+                ],
+                "cc": "fear",
+                "resist": "arcane"
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "tolling_bell"
+        },
+        {
+          "ability": "keening_wail"
+        }
+      ],
+      "note": "Her bell pulses an AoE fear every 24 s (03 §3.2).",
+      "region": "veridia",
+      "lineage": "hollowed_dead"
+    },
+    {
+      "id": "baron_aldric_vane",
+      "name": "Baron Aldric Vane",
+      "dungeon": "duskhollow_keep",
+      "place": "Ossuary Vault",
+      "level": 26,
+      "rank": "boss",
+      "family": "lich",
+      "faction": "ossuary_court",
+      "relic_templates": [
+        "Vane's Moon-Touched Claymore",
+        "Tome of the Hollow Pact"
+      ],
+      "abilities": [
+        {
+          "id": "grave_cleave",
+          "name": "Grave Cleave",
+          "level": 1,
+          "cooldown": 10,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.6
+              },
+              "type": "slash"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "bone_ward",
+          "when": [
+            {
+              "if": "self_hp_below",
+              "pct": 0.6
+            }
+          ]
+        },
+        {
+          "ability": "grave_cleave"
+        },
+        {
+          "ability": "soul_bolt"
+        }
+      ],
+      "passives": [
+        {
+          "id": "soul_heart_flare",
+          "duration": 0,
+          "toggle": true,
+          "tags": [
+            "passive",
+            "phase"
+          ],
+          "procs": [
+            {
+              "trigger": "on_low_hp",
+              "hp_pct": 0.5,
+              "icd": 3600,
+              "effects": {
+                "damage": {
+                  "amount": {
+                    "spell": 2.5
+                  },
+                  "type": "shadow"
+                },
+                "statuses": [
+                  {
+                    "id": "heart_flare",
+                    "duration": 20,
+                    "on": "self",
+                    "tags": [
+                      "enrage"
+                    ],
+                    "mods": [
+                      {
+                        "stat": "damage_done_pct",
+                        "value": 0.2
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "note": "Lich-lord in plate. At half health his soul-heart flares: a 250% shadow blast and +20% damage for 20 s (the Lich heart flare, AI-11).",
+      "region": "veridia",
+      "lineage": "hollowed_dead",
+      "damage": 0.95
+    },
+    {
+      "id": "foreman_rust_spanner",
+      "name": "Foreman Rust-Spanner",
+      "dungeon": "sunken_forge_of_bel_khaz",
+      "place": "Sluice-Gate Control Room",
+      "level": 23,
+      "rank": "veteran",
+      "family": "humanoid",
+      "relic_templates": [
+        "Brass Pressure-Gauntlets"
+      ],
+      "abilities": [
+        {
+          "id": "steam_lance",
+          "name": "Steam-Lance",
+          "level": 1,
+          "cooldown": 12,
+          "range": 8,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.6
+              },
+              "type": "fire",
+              "armor_pierce": 0.3
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "steam_lance"
+        }
+      ],
+      "unsupported": [
+        "His clockwork hound is an add."
+      ],
+      "note": "Goblin engineer; drops the Sluice-Key (03 §3.3).",
+      "region": "ironspine"
+    },
+    {
+      "id": "slag_colossus",
+      "name": "Furnace-Four Slag Colossus",
+      "dungeon": "sunken_forge_of_bel_khaz",
+      "place": "Great Crucible",
+      "level": 27,
+      "rank": "veteran",
+      "family": "elemental_fire",
+      "relic_templates": [
+        "Core of Unquenched Fire"
+      ],
+      "abilities": [
+        {
+          "id": "molten_slam",
+          "name": "Molten Slam",
+          "level": 1,
+          "cast": 1.5,
+          "cooldown": 14,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.8
+              },
+              "type": "fire"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "molten_slam"
+        }
+      ],
+      "passives": [
+        {
+          "id": "shed_plates",
+          "duration": 0,
+          "toggle": true,
+          "tags": [
+            "passive",
+            "phase"
+          ],
+          "procs": [
+            {
+              "trigger": "on_low_hp",
+              "hp_pct": 0.5,
+              "icd": 3600,
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "plates_shed",
+                    "duration": 600,
+                    "on": "self",
+                    "tags": [
+                      "phase"
+                    ],
+                    "mods": [
+                      {
+                        "stat": "armor_pct",
+                        "value": -0.3
+                      },
+                      {
+                        "stat": "melee_haste",
+                        "value": 0.2
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "unsupported": [
+        "The shed plates become ember adds."
+      ],
+      "note": "At half health it sheds its cooling plates: −30% armour, +20% attack speed (03 §3.3).",
+      "region": "ironspine"
+    },
+    {
+      "id": "runesmith_thorek",
+      "name": "Runesmith Thorek Ash-Beard",
+      "dungeon": "sunken_forge_of_bel_khaz",
+      "place": "Magma-Heart Anvil",
+      "level": 30,
+      "rank": "boss",
+      "family": "skeleton",
+      "relic_templates": [
+        "Bel-Khaz War-Hammer"
+      ],
+      "abilities": [
+        {
+          "id": "seismic_fire_wave",
+          "name": "Seismic Fire-Wave",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 15,
+          "aoe": {
+            "radius": 10
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.6
+              },
+              "type": "fire"
+            },
+            "statuses": [
+              {
+                "id": "quake_stagger",
+                "duration": 1,
+                "tags": [
+                  "stun"
+                ],
+                "cc": "stun",
+                "unresistable": true
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "seismic_fire_wave"
+        }
+      ],
+      "note": "Dwarven revenant: every hammer blow sends a fire-wave (03 §3.3).",
+      "region": "ironspine"
+    },
+    {
+      "id": "apothecary_general_corvus",
+      "name": "Apothecary-General Corvus",
+      "dungeon": "blighted_abbey_of_saint_veyn",
+      "place": "Alchemical Greenhouse",
+      "level": 28,
+      "rank": "veteran",
+      "family": "purifier",
+      "faction": "order_of_the_weeping_censer",
+      "relic_templates": [
+        "Beaked Mask of the Apothecary",
+        "Vial of Pale Ichors"
+      ],
+      "abilities": [
+        {
+          "id": "blight_mist",
+          "name": "Blight-Mist Censer",
+          "level": 1,
+          "cast": 1.5,
+          "cooldown": 18,
+          "aoe": {
+            "radius": 8
+          },
+          "effects": {
+            "statuses": [
+              {
+                "id": "blight_mist",
+                "duration": 15,
+                "tags": [
+                  "dot",
+                  "disease"
+                ],
+                "periodic": {
+                  "kind": "damage",
+                  "total": {
+                    "spell": 2.0
+                  },
+                  "type": "disease"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "blight_mist"
+        },
+        {
+          "ability": "leech_gas"
+        },
+        {
+          "ability": "cauterizing_grenade"
+        }
+      ],
+      "note": "His censer coats the floor in lingering blight-mist (03 §3.4).",
+      "region": "veridia",
+      "lineage": "ashen_blight"
+    },
+    {
+      "id": "blight_swollen_matron",
+      "name": "The Blight-Swollen Matron",
+      "dungeon": "blighted_abbey_of_saint_veyn",
+      "place": "Infirmary Nave",
+      "level": 31,
+      "rank": "veteran",
+      "family": "blighted",
+      "faction": "order_of_the_weeping_censer",
+      "relic_templates": [
+        "Girdle of Enduring Flesh"
+      ],
+      "abilities": [
+        {
+          "id": "plague_burst",
+          "name": "Plague Burst",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 20,
+          "aoe": {
+            "radius": 8
+          },
+          "effects": {
+            "statuses": [
+              {
+                "id": "matron_plague",
+                "duration": 18,
+                "tags": [
+                  "dot",
+                  "disease",
+                  "disease_cure"
+                ],
+                "periodic": {
+                  "kind": "damage",
+                  "total": {
+                    "spell": 2.4
+                  },
+                  "type": "disease"
+                },
+                "max_stacks": 2
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "plague_burst"
+        },
+        {
+          "ability": "lurching_claw"
+        }
+      ],
+      "unsupported": [
+        "Frantic acolytes guard her."
+      ],
+      "note": "A disease-cleanse check: the plague stacks twice (03 §3.4).",
+      "region": "veridia",
+      "lineage": "ashen_blight"
+    },
+    {
+      "id": "abbot_veyn",
+      "name": "Abbot Veyn the Undying",
+      "dungeon": "blighted_abbey_of_saint_veyn",
+      "place": "Reliquary Crypt",
+      "level": 34,
+      "rank": "boss",
+      "family": "lich",
+      "faction": "order_of_the_weeping_censer",
+      "relic_templates": [
+        "Saint Veyn's Purifying Lantern",
+        "Crozier of the Ashen Mercy"
+      ],
+      "abilities": [
+        {
+          "id": "false_prayer",
+          "name": "False Prayer",
+          "level": 1,
+          "cast": 2.5,
+          "cooldown": 30,
+          "target": "self",
+          "spell": true,
+          "effects": {
+            "heal": {
+              "amount": {
+                "spell": 2.0
+              }
+            }
+          }
+        },
+        {
+          "id": "necrotic_plague",
+          "name": "Necrotic Plague",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 16,
+          "range": 25,
+          "spell": true,
+          "effects": {
+            "statuses": [
+              {
+                "id": "necrotic_plague",
+                "duration": 15,
+                "tags": [
+                  "dot",
+                  "disease"
+                ],
+                "periodic": {
+                  "kind": "damage",
+                  "total": {
+                    "spell": 2.2
+                  },
+                  "type": "disease"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "false_prayer",
+          "when": [
+            {
+              "if": "self_hp_below",
+              "pct": 0.7
+            }
+          ]
+        },
+        {
+          "ability": "bone_ward",
+          "when": [
+            {
+              "if": "self_hp_below",
+              "pct": 0.6
+            }
+          ]
+        },
+        {
+          "ability": "necrotic_plague"
+        },
+        {
+          "ability": "soul_bolt"
+        }
+      ],
+      "note": "Alternates false healing prayers (interrupt them) and necrotic plagues (03 §3.4).",
+      "region": "veridia",
+      "lineage": "ashen_blight",
+      "damage": 0.65
+    },
+    {
+      "id": "thorn_warden_briarsong",
+      "name": "Thorn-Warden Briarsong",
+      "dungeon": "root_maw_abyss",
+      "place": "Sap-Weeping Gallery",
+      "level": 31,
+      "rank": "veteran",
+      "family": "treant",
+      "relic_templates": [
+        "Heartwood Bow of the Weeping Bough"
+      ],
+      "abilities": [
+        {
+          "id": "living_roots",
+          "name": "Living Roots",
+          "level": 1,
+          "cooldown": 16,
+          "range": 25,
+          "spell": true,
+          "effects": {
+            "statuses": [
+              {
+                "id": "briar_roots",
+                "duration": 6,
+                "tags": [
+                  "root"
+                ],
+                "cc": "root",
+                "break_chance_on_hit": 0.15,
+                "resist": "poison"
+              }
+            ],
+            "damage": {
+              "amount": {
+                "spell": 0.8
+              },
+              "type": "nature"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "living_roots"
+        }
+      ],
+      "note": "A Sylvan druid driven mad by shadow-sap: roots with thorns (03 §3.5).",
+      "region": "under_roots"
+    },
+    {
+      "id": "arch_weaver_vexis",
+      "name": "Arch-Weaver Vexis of House Drath",
+      "dungeon": "root_maw_abyss",
+      "place": "Obsidian Balcony",
+      "level": 35,
+      "rank": "veteran",
+      "family": "humanoid_caster",
+      "faction": "house_drath",
+      "relic_templates": [
+        "Shadow-Vein Silk Robes",
+        "Drath Signet Ring"
+      ],
+      "abilities": [
+        {
+          "id": "drath_dominion",
+          "name": "Drath Dominion",
+          "level": 1,
+          "cast": 3.0,
+          "cooldown": 30,
+          "range": 25,
+          "spell": true,
+          "effects": {
+            "statuses": [
+              {
+                "id": "drath_mind_lock",
+                "duration": 6,
+                "tags": [
+                  "stun"
+                ],
+                "cc": "stun",
+                "resist": "arcane"
+              }
+            ]
+          }
+        },
+        {
+          "id": "shadow_vein_bolt",
+          "name": "Shadow-Vein Bolt",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 6,
+          "range": 25,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 1.6
+              },
+              "type": "shadow"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "mend_self",
+          "when": [
+            {
+              "if": "self_hp_below",
+              "pct": 0.5
+            }
+          ]
+        },
+        {
+          "ability": "drath_dominion"
+        },
+        {
+          "ability": "shadow_vein_bolt"
+        }
+      ],
+      "unsupported": [
+        "In a party she charms a member if not interrupted; alone, the 3 s Dominion holds you 6 s instead."
+      ],
+      "note": "Umbral enchanter-necromancer (03 §3.5).",
+      "region": "under_roots"
+    },
+    {
+      "id": "mycelial_leviathan",
+      "name": "The Mycelial Leviathan",
+      "dungeon": "root_maw_abyss",
+      "place": "Abyssal Maw Floor",
+      "level": 38,
+      "rank": "boss",
+      "family": "fungal",
+      "abilities": [
+        {
+          "id": "spore_cloud",
+          "name": "Spore Cloud",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 18,
+          "aoe": {
+            "radius": 12
+          },
+          "effects": {
+            "statuses": [
+              {
+                "id": "leviathan_spores",
+                "duration": 12,
+                "tags": [
+                  "dot",
+                  "poison"
+                ],
+                "periodic": {
+                  "kind": "damage",
+                  "total": {
+                    "spell": 1.8
+                  },
+                  "type": "poison"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "fungal_ring",
+          "when": [
+            {
+              "if": "self_hp_below",
+              "pct": 0.4
+            }
+          ]
+        },
+        {
+          "ability": "spore_cloud"
+        },
+        {
+          "ability": "confusion_spores"
+        }
+      ],
+      "unsupported": [
+        "Summons tendrils (adds)."
+      ],
+      "note": "Yields Tears of the Deep Root (Druid/Sylvan relic reagent) (03 §3.5).",
+      "region": "under_roots"
+    },
+    {
+      "id": "bilge_baron_skrixx",
+      "name": "Bilge-Baron Skrixx",
+      "dungeon": "cinderwick_under_vaults",
+      "place": "Smugglers' Drydock Deck",
+      "level": 34,
+      "rank": "veteran",
+      "family": "humanoid_caster",
+      "faction": "red_sail_corsairs",
+      "relic_templates": [
+        "Skrixx's Repeating Crossbow",
+        "Tinker's Goggles"
+      ],
+      "abilities": [
+        {
+          "id": "swivel_cannon",
+          "name": "Swivel-Cannon",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 10,
+          "range": 30,
+          "aoe": {
+            "radius": 5
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 1.8
+              },
+              "type": "fire"
+            },
+            "movement": {
+              "knockback": 4
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "mend_self",
+          "when": [
+            {
+              "if": "self_hp_below",
+              "pct": 0.5
+            }
+          ]
+        },
+        {
+          "ability": "swivel_cannon"
+        },
+        {
+          "ability": "fire_bolt"
+        }
+      ],
+      "note": "Goblin boss atop a steam-fired swivel-cannon (03 §3.6).",
+      "region": "ashen_archipelago",
+      "damage": 0.8
+    },
+    {
+      "id": "tide_clock_automaton",
+      "name": "The Tide-Clock Automaton",
+      "dungeon": "cinderwick_under_vaults",
+      "place": "Spinning Gear-Works Core",
+      "level": 37,
+      "rank": "veteran",
+      "family": "construct",
+      "relic_templates": [
+        "Bronze Ley-Core Buckler"
+      ],
+      "abilities": [
+        {
+          "id": "gear_shift_ward",
+          "name": "Gear-Shift Ward",
+          "level": 1,
+          "cooldown": 20,
+          "target": "self",
+          "effects": {
+            "statuses": [
+              {
+                "id": "gear_shift_ward",
+                "duration": 6,
+                "on": "self",
+                "tags": [
+                  "ward"
+                ],
+                "mods": [
+                  {
+                    "stat": {
+                      "resist": "arcane"
+                    },
+                    "value": 200
+                  },
+                  {
+                    "stat": {
+                      "resist": "fire"
+                    },
+                    "value": 200
+                  },
+                  {
+                    "stat": {
+                      "resist": "cold"
+                    },
+                    "value": 200
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "piston_strike",
+          "name": "Piston Strike",
+          "level": 1,
+          "cooldown": 10,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.7
+              },
+              "type": "blunt"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "gear_shift_ward"
+        },
+        {
+          "ability": "piston_strike"
+        }
+      ],
+      "unsupported": [
+        "The ward reflects spells in the bible; reflection is not a stat yet, so it is a 6 s +200 resist window (hold your nukes)."
+      ],
+      "note": "4 m ley-bronze guardian (03 §3.6). The Spell-Reflection Ward cycle (AI-11): every 20 s for 6 s.",
+      "region": "ashen_archipelago"
+    },
+    {
+      "id": "captain_marlowe",
+      "name": "Captain Marlowe the Drowned",
+      "dungeon": "cinderwick_under_vaults",
+      "place": "Drowned Treasury",
+      "level": 40,
+      "rank": "boss",
+      "family": "skeleton",
+      "faction": "red_sail_corsairs",
+      "relic_templates": [
+        "Marlowe's Brass Sextant",
+        "Cutlass of the Sundered Tide"
+      ],
+      "abilities": [
+        {
+          "id": "twin_cutlass",
+          "name": "Twin Cutlass Flurry",
+          "level": 1,
+          "cooldown": 12,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 0.9
+              },
+              "type": "slash",
+              "hits": 2
+            }
+          }
+        },
+        {
+          "id": "ghost_broadside",
+          "name": "Ghostly Broadside",
+          "level": 1,
+          "cast": 2.5,
+          "cooldown": 25,
+          "range": 30,
+          "spell": true,
+          "aoe": {
+            "radius": 10
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 2.6
+              },
+              "type": "cold"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "twin_cutlass"
+        },
+        {
+          "ability": "ghost_broadside"
+        }
+      ],
+      "note": "Undead pirate lord (03 §3.6).",
+      "region": "ashen_archipelago"
+    },
+    {
+      "id": "high_hierophant_ssketh",
+      "name": "High Hierophant Ssketh",
+      "dungeon": "ziggurat_of_the_shattered_fang",
+      "place": "Hall of Shed Scales",
+      "level": 43,
+      "rank": "veteran",
+      "family": "naga",
+      "faction": "shattered_fang_cult",
+      "relic_templates": [
+        "Serpent-Fang Ritual Dagger"
+      ],
+      "abilities": [
+        {
+          "id": "venom_pool",
+          "name": "Venom Pool",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 12,
+          "spell": true,
+          "aoe": {
+            "radius": 8
+          },
+          "effects": {
+            "statuses": [
+              {
+                "id": "ssketh_venom",
+                "duration": 15,
+                "tags": [
+                  "dot",
+                  "poison"
+                ],
+                "periodic": {
+                  "kind": "damage",
+                  "total": {
+                    "spell": 1.2
+                  },
+                  "type": "poison"
+                },
+                "max_stacks": 4
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "venom_pool"
+        },
+        {
+          "ability": "tail_sweep"
+        },
+        {
+          "ability": "venom_bolt"
+        }
+      ],
+      "unsupported": [
+        "Giant temple cobras guard him."
+      ],
+      "note": "Stacks area poisons (four stacks): cures or antidotes (03 §3.7).",
+      "region": "ashen_archipelago"
+    },
+    {
+      "id": "kaelor_rift_scarred",
+      "name": "Kaelor the Rift-Scarred",
+      "dungeon": "ziggurat_of_the_shattered_fang",
+      "place": "Drowned Sluice Vault",
+      "level": 45,
+      "rank": "veteran",
+      "family": "dragonkin",
+      "faction": "shattered_fang_cult",
+      "relic_templates": [
+        "Rift-Scarred Greaves",
+        "Ember-Scale Cloak"
+      ],
+      "abilities": [
+        {
+          "id": "veil_lightning",
+          "name": "Veil-Lightning",
+          "level": 1,
+          "cast": 2.5,
+          "cooldown": 15,
+          "range": 25,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 2.6
+              },
+              "type": "lightning"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "dragon_fear"
+        },
+        {
+          "ability": "veil_lightning"
+        },
+        {
+          "ability": "fire_breath"
+        }
+      ],
+      "passives": [
+        {
+          "id": "rift_surge",
+          "duration": 0,
+          "toggle": true,
+          "tags": [
+            "passive",
+            "phase"
+          ],
+          "procs": [
+            {
+              "trigger": "on_low_hp",
+              "hp_pct": 0.35,
+              "icd": 3600,
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "rift_surge_rage",
+                    "duration": 600,
+                    "on": "self",
+                    "tags": [
+                      "enrage"
+                    ],
+                    "mods": [
+                      {
+                        "stat": "damage_done_pct",
+                        "value": 0.3
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "note": "Drakeborn warlord: interrupt the 2.5 s Veil-Lightning; +30% damage below 35% (03 §3.7).",
+      "region": "ashen_archipelago",
+      "damage": 0.55,
+      "hp": 0.95
+    },
+    {
+      "id": "azzaroth",
+      "name": "Azzaroth, Echo of the Shattered Fang",
+      "dungeon": "ziggurat_of_the_shattered_fang",
+      "place": "Rift-Altar Summit",
+      "level": 48,
+      "rank": "boss",
+      "family": "outsider",
+      "faction": "shattered_fang_cult",
+      "relic_templates": [
+        "Heart of the Shattered Fang",
+        "Crown of Emerald Fire"
+      ],
+      "abilities": [
+        {
+          "id": "emerald_storm",
+          "name": "Emerald Storm",
+          "level": 1,
+          "cast": 2.5,
+          "cooldown": 18,
+          "range": 30,
+          "spell": true,
+          "aoe": {
+            "radius": 15
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 2.4
+              },
+              "type": "lightning"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "veil_unravel"
+        },
+        {
+          "ability": "emerald_storm"
+        },
+        {
+          "ability": "mind_rend"
+        }
+      ],
+      "note": "A planar draconic manifestation (03 §3.7).",
+      "region": "ashen_archipelago",
+      "damage": 0.65
+    },
+    {
+      "id": "arch_librarian_seraphine",
+      "name": "Arch-Librarian Seraphine",
+      "dungeon": "vault_of_the_pale_conclave",
+      "place": "Hall of Fractured Mirrors",
+      "level": 47,
+      "rank": "veteran",
+      "family": "lich",
+      "faction": "shattered_conclave",
+      "relic_templates": [
+        "Mirror-Glass Focus Orb",
+        "Robes of the Silver Concord"
+      ],
+      "abilities": [
+        {
+          "id": "mirror_volley",
+          "name": "Mirror Volley",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 14,
+          "range": 25,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 0.8
+              },
+              "type": "arcane",
+              "hits": 3
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "bone_ward",
+          "when": [
+            {
+              "if": "self_hp_below",
+              "pct": 0.6
+            }
+          ]
+        },
+        {
+          "ability": "mirror_volley"
+        },
+        {
+          "ability": "soul_bolt"
+        }
+      ],
+      "unsupported": [
+        "She splits into three mirror-images; the volley stands in for their synchronized bolts."
+      ],
+      "note": "Gilded Elven lich (03 §3.8).",
+      "region": "veridia",
+      "damage": 0.65
+    },
+    {
+      "id": "star_ash_titan",
+      "name": "The Star-Ash Titan",
+      "dungeon": "vault_of_the_pale_conclave",
+      "place": "Ley-Siphon Conservatory",
+      "level": 50,
+      "rank": "veteran",
+      "family": "construct",
+      "relic_templates": [
+        "Crystalline Pauldrons of the Moon"
+      ],
+      "abilities": [
+        {
+          "id": "magic_immune_phase",
+          "name": "Lunar Shell",
+          "level": 1,
+          "cooldown": 30,
+          "target": "self",
+          "effects": {
+            "statuses": [
+              {
+                "id": "lunar_shell",
+                "duration": 8,
+                "on": "self",
+                "tags": [
+                  "ward"
+                ],
+                "mods": [
+                  {
+                    "stat": "resist_all",
+                    "value": 300
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "gravity_well",
+          "name": "Gravity Well",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 30,
+          "range": 20,
+          "spell": true,
+          "aoe": {
+            "radius": 10
+          },
+          "effects": {
+            "movement": {
+              "pull_target": true
+            },
+            "statuses": [
+              {
+                "id": "gravity_drag",
+                "duration": 8,
+                "tags": [
+                  "snare"
+                ],
+                "mods": [
+                  {
+                    "stat": "move_speed_pct",
+                    "value": -0.5
+                  }
+                ],
+                "group": "snare"
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "magic_immune_phase"
+        },
+        {
+          "ability": "gravity_well"
+        }
+      ],
+      "note": "Alternates magic-immune and gravity-well phases (03 §3.8).",
+      "region": "veridia"
+    },
+    {
+      "id": "magister_malveron",
+      "name": "Magister Malveron, First of the Conclave",
+      "dungeon": "vault_of_the_pale_conclave",
+      "place": "Astrolabe Chamber",
+      "level": 52,
+      "rank": "boss",
+      "family": "lich",
+      "faction": "shattered_conclave",
+      "relic_templates": [
+        "Staff of the Pale Crown"
+      ],
+      "abilities": [
+        {
+          "id": "temporal_freeze",
+          "name": "Temporal Freeze",
+          "level": 1,
+          "cast": 2.5,
+          "cooldown": 28,
+          "range": 30,
+          "spell": true,
+          "effects": {
+            "statuses": [
+              {
+                "id": "time_frozen",
+                "duration": 4,
+                "tags": [
+                  "stun"
+                ],
+                "cc": "stun",
+                "resist": "arcane"
+              }
+            ]
+          }
+        },
+        {
+          "id": "lunar_fire",
+          "name": "Lunar Fire",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 10,
+          "range": 30,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 1.9
+              },
+              "type": "astral"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "bone_ward",
+          "when": [
+            {
+              "if": "self_hp_below",
+              "pct": 0.6
+            }
+          ]
+        },
+        {
+          "ability": "temporal_freeze"
+        },
+        {
+          "ability": "lunar_fire"
+        },
+        {
+          "ability": "soul_bolt"
+        }
+      ],
+      "passives": [
+        {
+          "id": "sundering_echo",
+          "duration": 0,
+          "toggle": true,
+          "tags": [
+            "passive",
+            "phase"
+          ],
+          "procs": [
+            {
+              "trigger": "on_low_hp",
+              "hp_pct": 0.3,
+              "icd": 3600,
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "sundering_echo_rage",
+                    "duration": 600,
+                    "on": "self",
+                    "tags": [
+                      "enrage"
+                    ],
+                    "mods": [
+                      {
+                        "stat": "damage_done_pct",
+                        "value": 0.25
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "note": "Archmage-lich of the Sundering; yields the Astrolabe Key (a Veil-Seal step, endgame.json) (03 §3.8).",
+      "region": "veridia",
+      "damage": 0.55,
+      "hp": 0.95
+    },
+    {
+      "id": "war_smith_hrungnir",
+      "name": "War-Smith Hrungnir",
+      "dungeon": "hall_of_the_frost_thane",
+      "place": "Rune-Anvil Barracks",
+      "level": 54,
+      "rank": "veteran",
+      "family": "giant",
+      "faction": "stoneborn_thanes",
+      "relic_templates": [
+        "Hrungnir's Runic Cleaver"
+      ],
+      "abilities": [
+        {
+          "id": "superheated_anvil",
+          "name": "Superheated Floor",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 20,
+          "aoe": {
+            "radius": 10
+          },
+          "effects": {
+            "statuses": [
+              {
+                "id": "anvil_floor",
+                "duration": 10,
+                "tags": [
+                  "dot",
+                  "fire"
+                ],
+                "periodic": {
+                  "kind": "damage",
+                  "total": {
+                    "weapon": 1.6
+                  },
+                  "type": "fire"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "superheated_anvil"
+        },
+        {
+          "ability": "ground_slam"
+        }
+      ],
+      "unsupported": [
+        "Awakens rune-golems (adds)."
+      ],
+      "note": "8 m Obsidian Giant smith (03 §3.9).",
+      "region": "frozen_crown",
+      "damage": 0.95
+    },
+    {
+      "id": "jarlkona_skadi",
+      "name": "Jarlkona Skadi the Glacier-Breaker",
+      "dungeon": "hall_of_the_frost_thane",
+      "place": "Great Mead-Hall",
+      "level": 56,
+      "rank": "boss",
+      "family": "giant",
+      "faction": "stoneborn_thanes",
+      "relic_templates": [
+        "Mantle of the Eternal Winter"
+      ],
+      "abilities": [
+        {
+          "id": "chain_blizzard",
+          "name": "Chain-Blizzard",
+          "level": 1,
+          "cast": 2.5,
+          "cooldown": 16,
+          "range": 30,
+          "spell": true,
+          "aoe": {
+            "radius": 12
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 2.0
+              },
+              "type": "cold"
+            },
+            "statuses": [
+              {
+                "id": "blizzard_chill",
+                "duration": 8,
+                "tags": [
+                  "snare"
+                ],
+                "mods": [
+                  {
+                    "stat": "move_speed_pct",
+                    "value": -0.4
+                  }
+                ],
+                "group": "snare"
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "chain_blizzard"
+        },
+        {
+          "ability": "ground_slam"
+        }
+      ],
+      "unsupported": [
+        "Twin dire polar war-bears (adds)."
+      ],
+      "note": "Frost Giant storm-shaman (03 §3.9).",
+      "region": "frozen_crown"
+    },
+    {
+      "id": "king_torvald",
+      "name": "King Torvald, The Frost-Thane",
+      "dungeon": "hall_of_the_frost_thane",
+      "place": "Throne Cavern",
+      "level": 58,
+      "rank": "sovereign",
+      "family": "giant",
+      "faction": "stoneborn_thanes",
+      "relic_templates": [
+        "Crown of the Frost-Thane",
+        "Titan-Forged Breastplate"
+      ],
+      "abilities": [
+        {
+          "id": "glacial_sweep",
+          "name": "Glacial Sweep",
+          "level": 1,
+          "cooldown": 12,
+          "aoe": {
+            "radius": 6
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 2.2
+              },
+              "type": "cold"
+            }
+          }
+        },
+        {
+          "id": "avalanche_stomp",
+          "name": "Avalanche Stomp",
+          "level": 1,
+          "cast": 2.5,
+          "cooldown": 24,
+          "aoe": {
+            "radius": 12
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 2.0
+              },
+              "type": "blunt"
+            },
+            "statuses": [
+              {
+                "id": "avalanche_daze",
+                "duration": 2,
+                "tags": [
+                  "stun"
+                ],
+                "cc": "stun",
+                "unresistable": true
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "avalanche_stomp"
+        },
+        {
+          "ability": "glacial_sweep"
+        },
+        {
+          "ability": "ground_slam"
+        }
+      ],
+      "passives": [
+        {
+          "id": "thanes_wrath",
+          "duration": 0,
+          "toggle": true,
+          "tags": [
+            "passive",
+            "phase"
+          ],
+          "procs": [
+            {
+              "trigger": "on_low_hp",
+              "hp_pct": 0.25,
+              "icd": 3600,
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "thanes_wrath_rage",
+                    "duration": 600,
+                    "on": "self",
+                    "tags": [
+                      "enrage"
+                    ],
+                    "mods": [
+                      {
+                        "stat": "damage_done_pct",
+                        "value": 0.3
+                      },
+                      {
+                        "stat": "melee_haste",
+                        "value": 0.2
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "note": "12 m runic monarch; Sovereign: tuned for 2–4 at level or a solo hero at 60 with Heroic Over-Power (03 §3.9).",
+      "region": "frozen_crown"
+    },
+    {
+      "id": "aurelion_cinder_wing",
+      "name": "Aurelion the Cinder-Wing",
+      "dungeon": "sky_roost_of_vaelryx",
+      "place": "Hoard-Caverns",
+      "level": 57,
+      "rank": "boss",
+      "family": "dragonkin",
+      "faction": "scalebound_broods",
+      "relic_templates": [
+        "Aurelion's Scorched Scale Shield",
+        "Ring of the Molten Hoard"
+      ],
+      "abilities": [
+        {
+          "id": "gold_flame_breath",
+          "name": "Gold-Flame Breath",
+          "level": 1,
+          "cast": 2.5,
+          "cooldown": 20,
+          "range": 20,
+          "spell": true,
+          "aoe": {
+            "radius": 15
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 3.0
+              },
+              "type": "fire"
+            }
+          }
+        },
+        {
+          "id": "cave_in",
+          "name": "Cave-In Tremor",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 30,
+          "aoe": {
+            "radius": 20
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.4
+              },
+              "type": "blunt"
+            },
+            "statuses": [
+              {
+                "id": "tremor_stun",
+                "duration": 1.5,
+                "tags": [
+                  "stun"
+                ],
+                "cc": "stun",
+                "unresistable": true
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "dragon_fear"
+        },
+        {
+          "ability": "gold_flame_breath"
+        },
+        {
+          "ability": "cave_in"
+        }
+      ],
+      "note": "Molten elder on its hoard (03 §3.10).",
+      "region": "frozen_crown"
+    },
+    {
+      "id": "kaelithra",
+      "name": "Kaelithra, Warden of the Veil-Gate",
+      "dungeon": "sky_roost_of_vaelryx",
+      "place": "Gallery of Fallen Titans",
+      "level": 58,
+      "rank": "boss",
+      "family": "dragonkin",
+      "faction": "scalebound_broods",
+      "abilities": [
+        {
+          "id": "chain_arc",
+          "name": "Chain-Lightning Arc",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 12,
+          "range": 30,
+          "spell": true,
+          "aoe": {
+            "radius": 10,
+            "targets": 4
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 2.0
+              },
+              "type": "lightning"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "dragon_fear"
+        },
+        {
+          "ability": "chain_arc"
+        },
+        {
+          "ability": "fire_breath"
+        }
+      ],
+      "unsupported": [
+        "Summons planar elemental adds."
+      ],
+      "note": "Storm dragon; yields the Veil-Touched Dragon-Tear (a Veil-Seal step, endgame.json) (03 §3.10).",
+      "region": "frozen_crown",
+      "damage": 0.7
+    },
+    {
+      "id": "vaelryx",
+      "name": "Vaelryx the Pale-Crowned",
+      "dungeon": "sky_roost_of_vaelryx",
+      "place": "Crown-Rim Perch",
+      "level": 60,
+      "rank": "sovereign",
+      "family": "dragonkin",
+      "faction": "scalebound_broods",
+      "relic_templates": [
+        "Fang of Vaelryx",
+        "Pale-Crowned Dragonscale Cloak",
+        "Vaelryx's Pale-Crowned Longbow"
+      ],
+      "abilities": [
+        {
+          "id": "tempest_breath",
+          "name": "Tempest Breath",
+          "level": 1,
+          "cast": 2.5,
+          "cooldown": 20,
+          "range": 20,
+          "spell": true,
+          "aoe": {
+            "radius": 15
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 3.2
+              },
+              "type": "cold"
+            }
+          }
+        },
+        {
+          "id": "tail_swipe",
+          "name": "Tail Swipe",
+          "level": 1,
+          "cooldown": 16,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.6
+              },
+              "type": "blunt"
+            },
+            "movement": {
+              "knockback": 6
+            },
+            "statuses": [
+              {
+                "id": "tail_stun",
+                "duration": 1.5,
+                "tags": [
+                  "stun"
+                ],
+                "cc": "stun",
+                "unresistable": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "wing_buffet",
+          "name": "Wing Buffet",
+          "level": 1,
+          "cooldown": 22,
+          "aoe": {
+            "radius": 10
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.0
+              },
+              "type": "blunt"
+            },
+            "movement": {
+              "knockback": 8
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "dragon_fear"
+        },
+        {
+          "ability": "tempest_breath"
+        },
+        {
+          "ability": "tail_swipe"
+        },
+        {
+          "ability": "wing_buffet"
+        }
+      ],
+      "passives": [
+        {
+          "id": "airborne",
+          "duration": 0,
+          "toggle": true,
+          "tags": [
+            "passive",
+            "phase"
+          ],
+          "procs": [
+            {
+              "trigger": "on_low_hp",
+              "hp_pct": 0.5,
+              "icd": 3600,
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "airborne",
+                    "duration": 15,
+                    "on": "self",
+                    "tags": [
+                      "phase",
+                      "airborne"
+                    ],
+                    "mods": [
+                      {
+                        "stat": "damage_taken_pct",
+                        "value": -0.5
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "unsupported": [
+        "Positional breath (front) and tail (rear) need facing; the simulator uses both at the target.",
+        "Airborne phase: wyvern and wyrm-guard adds while it takes half damage for 15 s."
+      ],
+      "note": "The pinnacle (03 §3.10, 04 §4.5).",
+      "region": "frozen_crown",
+      "damage": 0.55,
+      "hp": 0.65
+    },
+    {
+      "id": "old_ironhide",
+      "name": "Old Ironhide",
+      "place": "Northern timberland, Veridia",
+      "level": 24,
+      "rank": "boss",
+      "family": "ursine",
+      "abilities": [
+        {
+          "id": "crushing_maul",
+          "name": "Crushing Maul",
+          "level": 1,
+          "cast": 1.5,
+          "cooldown": 14,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 2.2
+              },
+              "type": "slash"
+            },
+            "statuses": [
+              {
+                "id": "ironhide_stun",
+                "duration": 2.5,
+                "tags": [
+                  "stun"
+                ],
+                "cc": "stun",
+                "unresistable": true
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "crushing_maul"
+        },
+        {
+          "ability": "maul"
+        }
+      ],
+      "note": "3.5× grizzly, heard half a kilometre away (04 §4.5).",
+      "region": "veridia",
+      "zone": "oakhaven_the_pineward_march"
+    },
+    {
+      "id": "tusk_mother_brakk",
+      "name": "Tusk-Mother Brakk",
+      "place": "Outside the Hall of the Frost-Thane",
+      "level": 52,
+      "rank": "boss",
+      "family": "megafauna",
+      "faction": "kraghold_mammoth_hunters",
+      "abilities": [
+        {
+          "id": "glacial_trample",
+          "name": "Glacial Trample",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 16,
+          "aoe": {
+            "radius": 10
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 2.0
+              },
+              "type": "blunt"
+            },
+            "statuses": [
+              {
+                "id": "brakk_stun",
+                "duration": 2,
+                "tags": [
+                  "stun"
+                ],
+                "cc": "stun",
+                "unresistable": true
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "glacial_trample"
+        }
+      ],
+      "unsupported": [
+        "Herd escort."
+      ],
+      "note": "4× primeval mammoth matriarch (04 §4.5). Killing her angers the Kraghold mammoth hunters.",
+      "region": "frozen_crown",
+      "zone": "the_sundered_fjord"
+    },
+    {
+      "id": "root_maw_sovereign",
+      "name": "The Root-Maw Sovereign",
+      "place": "Flooded pillars of the Root-Maw Abyss",
+      "level": 40,
+      "rank": "boss",
+      "family": "reptile",
+      "abilities": [
+        {
+          "id": "crushing_coils",
+          "name": "Crushing Coils",
+          "level": 1,
+          "cooldown": 18,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.4
+              },
+              "type": "slash"
+            },
+            "statuses": [
+              {
+                "id": "constricted",
+                "duration": 3,
+                "tags": [
+                  "stun"
+                ],
+                "cc": "stun",
+                "unresistable": true
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "crushing_coils"
+        },
+        {
+          "ability": "death_roll"
+        }
+      ],
+      "note": "6× dread anaconda (04 §4.5).",
+      "region": "under_roots",
+      "zone": "the_chasm_of_falling_roots"
+    },
+    {
+      "id": "gorge_king_vorak",
+      "name": "Gorge-King Vorak",
+      "place": "Drowned bridges below the Ziggurat",
+      "level": 44,
+      "rank": "boss",
+      "family": "reptile",
+      "abilities": [
+        {
+          "id": "jaws_of_the_gorge",
+          "name": "Jaws of the Gorge",
+          "level": 1,
+          "cooldown": 12,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 2.0
+              },
+              "type": "pierce"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "death_roll"
+        },
+        {
+          "ability": "jaws_of_the_gorge"
+        }
+      ],
+      "note": "3× apex crocodile (04 §4.5).",
+      "region": "ashen_archipelago",
+      "zone": "the_veil_scarred_basin"
+    }
+  ]
+}

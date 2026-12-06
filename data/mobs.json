@@ -48,7 +48,10 @@
         "charm",
         "fear"
       ],
-      "xp": 5.0
+      "xp": 5.0,
+      "tags": [
+        "unmovable"
+      ]
     },
     "sovereign": {
       "hp": 5.2,
@@ -59,7 +62,10 @@
         "fear",
         "stun"
       ],
-      "xp": 10.0
+      "xp": 10.0,
+      "tags": [
+        "unmovable"
+      ]
     }
   },
   "families": [
@@ -336,7 +342,7 @@
           "effects": {
             "damage": {
               "amount": {
-                "spell": 2.4
+                "spell": 2.0
               },
               "type": "fire"
             }
@@ -418,6 +424,1393 @@
         }
       ],
       "note": "Frost giants, ogres."
+    },
+    {
+      "id": "gnoll",
+      "name": "Gnoll",
+      "tags": [
+        "gnoll",
+        "humanoid",
+        "beastman"
+      ],
+      "hp": 0.95,
+      "damage_type": "pierce",
+      "abilities": [
+        {
+          "id": "hamstring_bite",
+          "name": "Hamstring Bite",
+          "level": 1,
+          "cooldown": 12,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.2
+              },
+              "type": "pierce"
+            },
+            "statuses": [
+              {
+                "id": "hamstrung",
+                "duration": 8,
+                "tags": [
+                  "snare"
+                ],
+                "mods": [
+                  {
+                    "stat": "move_speed_pct",
+                    "value": -0.3
+                  }
+                ],
+                "group": "snare"
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "hamstring_bite"
+        }
+      ],
+      "unsupported": [
+        "Linked pack aggro and Runner Reflex live in ai.json (social, flee: a gnoll tagged runner fetches 4–6 allies)."
+      ],
+      "note": "Redjaw gnolls of Gnollcrag (04 §4.4): pups, scouts, guards. Shamans are humanoid_caster with the gnoll faction."
+    },
+    {
+      "id": "ursine",
+      "name": "Bear or boar",
+      "tags": [
+        "beast",
+        "animal",
+        "ursine"
+      ],
+      "hp": 1.15,
+      "damage": 1.05,
+      "damage_type": "slash",
+      "abilities": [
+        {
+          "id": "maul",
+          "name": "Maul",
+          "level": 1,
+          "cast": 1.5,
+          "cooldown": 18,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.8
+              },
+              "type": "slash"
+            },
+            "statuses": [
+              {
+                "id": "maul_stun",
+                "duration": 2,
+                "tags": [
+                  "stun"
+                ],
+                "cc": "stun",
+                "unresistable": true
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "maul"
+        }
+      ],
+      "unsupported": [
+        "Boar Tusk Charge (straight-line knockdown) needs terrain; boars use Maul numbers."
+      ],
+      "note": "Bears telegraph a standing Maul (1.5 s) that stuns 2 s (04 §4.1 A)."
+    },
+    {
+      "id": "feline",
+      "name": "Great cat",
+      "tags": [
+        "beast",
+        "animal",
+        "feline"
+      ],
+      "hp": 0.8,
+      "damage": 1.15,
+      "damage_type": "slash",
+      "abilities": [
+        {
+          "id": "pounce",
+          "name": "Pounce",
+          "level": 1,
+          "cooldown": 30,
+          "range": 12,
+          "effects": {
+            "movement": {
+              "self_move": 12
+            },
+            "damage": {
+              "amount": {
+                "weapon": 2.4
+              },
+              "type": "slash",
+              "crit_chance": 0.25
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "pounce"
+        }
+      ],
+      "note": "Ambushers: a Pounce opener worth 240% weapon damage from up to 12 m, then fragile (hp 0.8) (04 §4.1 A)."
+    },
+    {
+      "id": "reptile",
+      "name": "Marsh reptile",
+      "tags": [
+        "beast",
+        "animal",
+        "reptile"
+      ],
+      "hp": 1.1,
+      "damage_type": "pierce",
+      "resist": {
+        "poison": 30
+      },
+      "abilities": [
+        {
+          "id": "death_roll",
+          "name": "Death Roll",
+          "level": 1,
+          "cast": 1.5,
+          "cooldown": 20,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.5
+              },
+              "type": "pierce"
+            },
+            "statuses": [
+              {
+                "id": "death_roll_hold",
+                "duration": 3,
+                "tags": [
+                  "root",
+                  "unbreakable"
+                ],
+                "cc": "root"
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "death_roll"
+        }
+      ],
+      "unsupported": [
+        "Cobra blinding spit and anaconda constriction share Death Roll numbers until those creatures get their own family."
+      ],
+      "note": "Crocodiles and alligators: Death Roll locks movement 3 s (04 §4.1 A)."
+    },
+    {
+      "id": "basilisk",
+      "name": "Basilisk",
+      "tags": [
+        "beast",
+        "reptile",
+        "basilisk"
+      ],
+      "hp": 1.2,
+      "damage": 0.95,
+      "damage_type": "pierce",
+      "resist": {
+        "poison": 40
+      },
+      "abilities": [
+        {
+          "id": "petrifying_gaze",
+          "name": "Petrifying Gaze",
+          "level": 1,
+          "cast": 2.5,
+          "cooldown": 25,
+          "range": 15,
+          "spell": true,
+          "effects": {
+            "statuses": [
+              {
+                "id": "petrified",
+                "duration": 4,
+                "tags": [
+                  "stun"
+                ],
+                "cc": "stun",
+                "resist": "arcane"
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "petrifying_gaze"
+        }
+      ],
+      "unsupported": [
+        "Facing check: a player who turns away when the 2.5 s gaze lands is not petrified. The 1v1 simulator has no facing, so the gaze is an interrupt check there."
+      ],
+      "note": "Stone-Gaze lizards near the Ziggurat (04 §4.1 B). Cleric/Shaman cures end it."
+    },
+    {
+      "id": "spider",
+      "name": "Giant spider",
+      "tags": [
+        "beast",
+        "insect",
+        "spider"
+      ],
+      "hp": 0.85,
+      "damage_type": "pierce",
+      "resist": {
+        "poison": 60
+      },
+      "abilities": [
+        {
+          "id": "paralytic_bite",
+          "name": "Paralytic Bite",
+          "level": 1,
+          "cooldown": 8,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 0.6
+              },
+              "type": "pierce"
+            },
+            "statuses": [
+              {
+                "id": "paralytic_venom",
+                "duration": 12,
+                "tags": [
+                  "dot",
+                  "poison"
+                ],
+                "periodic": {
+                  "kind": "damage",
+                  "total": {
+                    "weapon": 0.9
+                  },
+                  "type": "poison"
+                },
+                "max_stacks": 3,
+                "mods": [
+                  {
+                    "stat": "move_speed_pct",
+                    "value": -0.1
+                  },
+                  {
+                    "stat": "melee_haste",
+                    "value": -0.05
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "web_snare",
+          "name": "Web-Snare",
+          "level": 1,
+          "cooldown": 25,
+          "range": 15,
+          "spell": true,
+          "effects": {
+            "statuses": [
+              {
+                "id": "webbed",
+                "duration": 5,
+                "tags": [
+                  "root"
+                ],
+                "cc": "root",
+                "break_chance_on_hit": 0.15,
+                "resist": "poison"
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "web_snare"
+        },
+        {
+          "ability": "paralytic_bite"
+        }
+      ],
+      "note": "Chitin-stalkers of the Root-Maw: venom stacks 3 times (−10% run speed, −5% attack speed each), Web-Snare roots 5 s (04 §4.4)."
+    },
+    {
+      "id": "fungal",
+      "name": "Myconid",
+      "tags": [
+        "plant",
+        "fungal"
+      ],
+      "damage": 0.85,
+      "damage_type": "blunt",
+      "resist": {
+        "poison": 50,
+        "disease": 50
+      },
+      "weakness": {
+        "fire": 1.25
+      },
+      "abilities": [
+        {
+          "id": "confusion_spores",
+          "name": "Confusion Spores",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 22,
+          "range": 10,
+          "spell": true,
+          "aoe": {
+            "radius": 6
+          },
+          "effects": {
+            "statuses": [
+              {
+                "id": "spore_daze",
+                "duration": 3,
+                "tags": [
+                  "mez"
+                ],
+                "cc": "mez",
+                "resist": "poison"
+              }
+            ]
+          }
+        },
+        {
+          "id": "fungal_ring",
+          "name": "Fungal Ring",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 30,
+          "target": "self",
+          "spell": true,
+          "effects": {
+            "heal": {
+              "amount": {
+                "spell": 1.5
+              }
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "fungal_ring",
+          "when": [
+            {
+              "if": "self_hp_below",
+              "pct": 0.4
+            }
+          ]
+        },
+        {
+          "ability": "confusion_spores"
+        }
+      ],
+      "unsupported": [
+        "The healing ring heals every myconid standing in it; the 1v1 simulator heals only the caster."
+      ],
+      "note": "Spore-Maw myconids: a 3 s spore daze (minor mez, breaks on damage), weak to fire (04 §4.4)."
+    },
+    {
+      "id": "treant",
+      "name": "Corrupted treant",
+      "tags": [
+        "plant",
+        "treant"
+      ],
+      "hp": 1.45,
+      "damage": 1.1,
+      "damage_type": "blunt",
+      "resist": {
+        "cold": 20
+      },
+      "weakness": {
+        "fire": 1.3,
+        "slash": 1.15
+      },
+      "abilities": [
+        {
+          "id": "entangling_roots",
+          "name": "Entangling Roots",
+          "level": 1,
+          "cooldown": 20,
+          "range": 20,
+          "spell": true,
+          "effects": {
+            "statuses": [
+              {
+                "id": "entangled",
+                "duration": 5,
+                "tags": [
+                  "root"
+                ],
+                "cc": "root",
+                "break_chance_on_hit": 0.15,
+                "resist": "poison"
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "entangling_roots"
+        }
+      ],
+      "note": "Blight-strangled treants and thorn-hulks: heavy bark, weak to fire and axes (slash), root the backline (04 §4.4)."
+    },
+    {
+      "id": "ooze",
+      "name": "Ooze",
+      "tags": [
+        "ooze"
+      ],
+      "hp": 1.3,
+      "damage": 0.8,
+      "damage_type": "poison",
+      "immune": [
+        "mez",
+        "charm",
+        "fear"
+      ],
+      "resist": {
+        "poison": 200,
+        "disease": 200
+      },
+      "weakness": {
+        "fire": 1.2,
+        "cold": 1.2,
+        "blunt": 0.75,
+        "pierce": 0.75
+      },
+      "passives": [
+        {
+          "id": "caustic_body",
+          "duration": 0,
+          "toggle": true,
+          "tags": [
+            "passive"
+          ],
+          "procs": [
+            {
+              "trigger": "on_struck",
+              "chance": 0.25,
+              "icd": 3,
+              "effects": {
+                "damage": {
+                  "amount": {
+                    "spell": 0.4
+                  },
+                  "type": "poison"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "unsupported": [
+        "Large oozes split in two at half health; needs a second unit."
+      ],
+      "note": "Cistern oozes and vat-slimes: mindless, shrug off blunt and pierce, burn the weapon that strikes them."
+    },
+    {
+      "id": "blighted",
+      "name": "Blight-twisted",
+      "tags": [
+        "blighted"
+      ],
+      "hp": 1.1,
+      "damage": 1.05,
+      "damage_type": "slash",
+      "resist": {
+        "disease": 100,
+        "poison": 40
+      },
+      "weakness": {
+        "radiant": 1.15,
+        "fire": 1.15
+      },
+      "passives": [
+        {
+          "id": "ash_touched",
+          "duration": 0,
+          "toggle": true,
+          "tags": [
+            "passive"
+          ],
+          "procs": [
+            {
+              "trigger": "on_struck",
+              "chance": 0.2,
+              "icd": 6,
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "ash_cloud",
+                    "duration": 6,
+                    "tags": [
+                      "dot",
+                      "disease"
+                    ],
+                    "periodic": {
+                      "kind": "damage",
+                      "total": {
+                        "spell": 0.8
+                      },
+                      "type": "disease"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "abilities": [
+        {
+          "id": "lurching_claw",
+          "name": "Lurching Claw",
+          "level": 1,
+          "cooldown": 14,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.7
+              },
+              "type": "slash"
+            },
+            "statuses": [
+              {
+                "id": "claw_wound",
+                "duration": 10,
+                "tags": [
+                  "wound"
+                ],
+                "mods": [
+                  {
+                    "stat": "healing_taken_pct",
+                    "value": -0.25
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "lurching_claw"
+        }
+      ],
+      "note": "Stage II–III Blight victims (04 §4.3): struck, they puff choking ash; the claw cuts healing taken by 25%. Star-Ash squall ferocity is in world.json."
+    },
+    {
+      "id": "elemental_fire",
+      "name": "Cinder-flame elemental",
+      "tags": [
+        "elemental",
+        "outsider",
+        "fire"
+      ],
+      "damage_type": "fire",
+      "immune": [
+        "mez",
+        "charm",
+        "fear"
+      ],
+      "resist": {
+        "fire": 200,
+        "poison": 300,
+        "disease": 300
+      },
+      "weakness": {
+        "cold": 1.25
+      },
+      "abilities": [
+        {
+          "id": "cinder_burst",
+          "name": "Cinder Burst",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 15,
+          "range": 8,
+          "spell": true,
+          "aoe": {
+            "radius": 6
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 1.6
+              },
+              "type": "fire"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "cinder_burst"
+        }
+      ],
+      "note": "Veil-Tear primordials (04 §4.5): mindless, immune to mez, charm, fear, poison and disease."
+    },
+    {
+      "id": "elemental_frost",
+      "name": "Glacial gale elemental",
+      "tags": [
+        "elemental",
+        "outsider",
+        "frost"
+      ],
+      "damage_type": "cold",
+      "immune": [
+        "mez",
+        "charm",
+        "fear"
+      ],
+      "resist": {
+        "cold": 200,
+        "poison": 300,
+        "disease": 300
+      },
+      "weakness": {
+        "fire": 1.25
+      },
+      "abilities": [
+        {
+          "id": "glacial_gale",
+          "name": "Glacial Gale",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 14,
+          "range": 20,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 1.2
+              },
+              "type": "cold"
+            },
+            "statuses": [
+              {
+                "id": "gale_chill",
+                "duration": 8,
+                "tags": [
+                  "snare"
+                ],
+                "mods": [
+                  {
+                    "stat": "move_speed_pct",
+                    "value": -0.4
+                  }
+                ],
+                "group": "snare"
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "glacial_gale"
+        }
+      ],
+      "note": "Veil-Tear primordials (04 §4.5): mindless, immune to mez, charm, fear, poison and disease."
+    },
+    {
+      "id": "elemental_storm",
+      "name": "Star-Ash tempest elemental",
+      "tags": [
+        "elemental",
+        "outsider",
+        "storm"
+      ],
+      "damage_type": "lightning",
+      "immune": [
+        "mez",
+        "charm",
+        "fear"
+      ],
+      "resist": {
+        "arcane": 80,
+        "poison": 300,
+        "disease": 300
+      },
+      "weakness": {},
+      "abilities": [
+        {
+          "id": "chain_lightning",
+          "name": "Chain Lightning",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 12,
+          "range": 25,
+          "spell": true,
+          "aoe": {
+            "radius": 8,
+            "targets": 3
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 1.3
+              },
+              "type": "lightning"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "chain_lightning"
+        }
+      ],
+      "note": "Veil-Tear primordials (04 §4.5): mindless, immune to mez, charm, fear, poison and disease."
+    },
+    {
+      "id": "lich",
+      "name": "Lich",
+      "tags": [
+        "undead",
+        "lich",
+        "caster"
+      ],
+      "damage": 0.8,
+      "damage_type": "cold",
+      "immune": [
+        "charm",
+        "mez"
+      ],
+      "resist": {
+        "cold": 60,
+        "shadow": 60,
+        "poison": 200,
+        "disease": 200
+      },
+      "weakness": {
+        "radiant": 1.25
+      },
+      "abilities": [
+        {
+          "id": "soul_bolt",
+          "name": "Soul Bolt",
+          "level": 1,
+          "cast": 2.5,
+          "cooldown": 6,
+          "range": 25,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 1.7
+              },
+              "type": "shadow"
+            }
+          }
+        },
+        {
+          "id": "bone_ward",
+          "name": "Bone Ward",
+          "level": 20,
+          "cooldown": 30,
+          "target": "self",
+          "spell": true,
+          "effects": {
+            "statuses": [
+              {
+                "id": "bone_ward",
+                "duration": 12,
+                "on": "self",
+                "tags": [
+                  "shield"
+                ],
+                "absorb": {
+                  "max_hp_pct": 0.06
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "bone_ward",
+          "when": [
+            {
+              "if": "self_hp_below",
+              "pct": 0.6
+            }
+          ]
+        },
+        {
+          "ability": "soul_bolt"
+        }
+      ],
+      "behaviour": {
+        "preferred_range": 18
+      },
+      "unsupported": [
+        "Liches ignore \"mundane\" mez only: the rule treats every mez alike, so liches are immune to all mez."
+      ],
+      "note": "Lich-lords and lich archmages: bolt from range, ward at 60% health (04 §4.2)."
+    },
+    {
+      "id": "outsider",
+      "name": "Veil outsider",
+      "tags": [
+        "outsider",
+        "planar"
+      ],
+      "hp": 1.1,
+      "damage_type": "astral",
+      "immune": [
+        "charm"
+      ],
+      "resist": {
+        "arcane": 60,
+        "shadow": 30
+      },
+      "needs_magic": true,
+      "abilities": [
+        {
+          "id": "mind_rend",
+          "name": "Mind Rend",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 14,
+          "range": 20,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 1.3
+              },
+              "type": "psychic"
+            },
+            "resources": [
+              {
+                "resource": "mana",
+                "on": "target",
+                "pct_of_max": -0.05
+              }
+            ]
+          }
+        },
+        {
+          "id": "veil_unravel",
+          "name": "Veil Unravel",
+          "level": 30,
+          "cooldown": 25,
+          "range": 20,
+          "spell": true,
+          "effects": {
+            "cleanse": {
+              "on": "target",
+              "tags": [
+                "buff"
+              ]
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "veil_unravel"
+        },
+        {
+          "ability": "mind_rend"
+        }
+      ],
+      "note": "Veil-Weavers, Fracture-Stalkers, Pale-Crown Seraphim (04 §4.5): drain mana, strip buffs, only magic hurts them."
+    },
+    {
+      "id": "naga",
+      "name": "Naga",
+      "tags": [
+        "naga",
+        "serpent",
+        "caster"
+      ],
+      "hp": 0.9,
+      "damage": 0.95,
+      "damage_type": "poison",
+      "resist": {
+        "poison": 60,
+        "fire": 20
+      },
+      "abilities": [
+        {
+          "id": "venom_bolt",
+          "name": "Venom Bolt",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 7,
+          "range": 25,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 1.0
+              },
+              "type": "poison"
+            },
+            "statuses": [
+              {
+                "id": "naga_venom",
+                "duration": 12,
+                "tags": [
+                  "dot",
+                  "poison"
+                ],
+                "periodic": {
+                  "kind": "damage",
+                  "total": {
+                    "spell": 0.6
+                  },
+                  "type": "poison"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "tail_sweep",
+          "name": "Tail Sweep",
+          "level": 1,
+          "cooldown": 16,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.4
+              },
+              "type": "blunt"
+            },
+            "movement": {
+              "knockback": 6
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "tail_sweep"
+        },
+        {
+          "ability": "venom_bolt"
+        }
+      ],
+      "behaviour": {
+        "preferred_range": 12
+      },
+      "note": "Serpent-tailed naga priestesses of the Ziggurat: poison bolts, a 6 m tail knockback (04 §4.4)."
+    },
+    {
+      "id": "harpy",
+      "name": "Harpy",
+      "tags": [
+        "beast",
+        "avian",
+        "harpy"
+      ],
+      "hp": 0.8,
+      "damage_type": "slash",
+      "abilities": [
+        {
+          "id": "siren_shriek",
+          "name": "Siren-Shriek",
+          "level": 1,
+          "cast": 2.5,
+          "cooldown": 30,
+          "range": 20,
+          "spell": true,
+          "effects": {
+            "statuses": [
+              {
+                "id": "shriek_dread",
+                "duration": 4,
+                "tags": [
+                  "fear"
+                ],
+                "cc": "fear",
+                "resist": "arcane"
+              }
+            ]
+          }
+        },
+        {
+          "id": "talon_rake",
+          "name": "Talon Rake",
+          "level": 1,
+          "cooldown": 10,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.3
+              },
+              "type": "slash"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "siren_shriek"
+        },
+        {
+          "ability": "talon_rake"
+        }
+      ],
+      "note": "Gorge harpies: a 2.5 s shriek (interrupt it, or a Bard counter-song) fears 4 s (04 §4.1 B)."
+    },
+    {
+      "id": "griffin",
+      "name": "Griffin",
+      "tags": [
+        "beast",
+        "avian",
+        "griffin"
+      ],
+      "hp": 1.1,
+      "damage": 1.15,
+      "damage_type": "slash",
+      "abilities": [
+        {
+          "id": "dive_rake",
+          "name": "Dive-Rake",
+          "level": 1,
+          "cast": 1.5,
+          "cooldown": 16,
+          "range": 15,
+          "effects": {
+            "movement": {
+              "self_move": 15
+            },
+            "damage": {
+              "amount": {
+                "weapon": 1.4
+              },
+              "type": "slash"
+            },
+            "statuses": [
+              {
+                "id": "rake_bleed",
+                "duration": 9,
+                "tags": [
+                  "bleed",
+                  "dot"
+                ],
+                "periodic": {
+                  "kind": "damage",
+                  "total": {
+                    "weapon": 1.0
+                  },
+                  "type": "slash"
+                },
+                "unresistable": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "gale_wing",
+          "name": "Gale-Wing",
+          "level": 1,
+          "cooldown": 24,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 0.6
+              },
+              "type": "blunt"
+            },
+            "movement": {
+              "knockback": 8
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "dive_rake"
+        },
+        {
+          "ability": "gale_wing"
+        }
+      ],
+      "note": "Alpine griffins and cliff-gryphs: telegraphed Dive-Rake bleed and Gale-Wing knockback (04 §4.1 B). Wyverns are dragonkin."
+    },
+    {
+      "id": "megafauna",
+      "name": "Megafauna",
+      "tags": [
+        "beast",
+        "animal",
+        "megafauna",
+        "unmovable"
+      ],
+      "hp": 1.6,
+      "damage": 1.1,
+      "damage_type": "blunt",
+      "abilities": [
+        {
+          "id": "trample",
+          "name": "Trample",
+          "level": 1,
+          "cast": 1.5,
+          "cooldown": 18,
+          "aoe": {
+            "radius": 6
+          },
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.6
+              },
+              "type": "blunt"
+            },
+            "statuses": [
+              {
+                "id": "trampled",
+                "duration": 1,
+                "tags": [
+                  "stun"
+                ],
+                "cc": "stun",
+                "unresistable": true
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "trample"
+        }
+      ],
+      "note": "Mammoths and rhinos: neutral until provoked (faction), then a 6 m Trample (04 §4.1 A)."
+    },
+    {
+      "id": "minotaur",
+      "name": "Crag-minotaur",
+      "tags": [
+        "beastman",
+        "minotaur"
+      ],
+      "hp": 1.25,
+      "damage": 1.15,
+      "damage_type": "pierce",
+      "abilities": [
+        {
+          "id": "gore_charge",
+          "name": "Gore-Charge",
+          "level": 1,
+          "cooldown": 20,
+          "range": 15,
+          "effects": {
+            "movement": {
+              "self_move": 15,
+              "knockback": 6
+            },
+            "damage": {
+              "amount": {
+                "weapon": 2.0
+              },
+              "type": "pierce"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "gore_charge"
+        }
+      ],
+      "note": "Labyrinth guardians: a 15 m Gore-Charge that throws the target 6 m (04 §4.4)."
+    },
+    {
+      "id": "ritualist",
+      "name": "Conclave ritualist",
+      "tags": [
+        "humanoid",
+        "caster",
+        "cultist"
+      ],
+      "hp": 0.8,
+      "damage": 0.8,
+      "damage_type": "blunt",
+      "abilities": [
+        {
+          "id": "veil_hex",
+          "name": "Veil Hex",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 12,
+          "range": 25,
+          "spell": true,
+          "effects": {
+            "statuses": [
+              {
+                "id": "hexed_silence",
+                "duration": 4,
+                "tags": [
+                  "silence"
+                ],
+                "cc": "silence",
+                "resist": "arcane"
+              }
+            ]
+          }
+        },
+        {
+          "id": "ritual_escalation",
+          "name": "Ritual Escalation",
+          "level": 1,
+          "cast": 15,
+          "cooldown": 60,
+          "range": 30,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 8.0
+              },
+              "type": "astral"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "veil_hex"
+        },
+        {
+          "ability": "ritual_escalation"
+        }
+      ],
+      "behaviour": {
+        "preferred_range": 20
+      },
+      "unsupported": [
+        "A finished ritual opens a live Veil-Tear that spawns outsiders; in the 1v1 simulator it is one large astral hit instead."
+      ],
+      "note": "Shattered Conclave ritualists: a 15 s chant that must be interrupted (04 §4.4)."
+    },
+    {
+      "id": "purifier",
+      "name": "Cinder Purifier",
+      "tags": [
+        "humanoid",
+        "caster",
+        "silver_beak"
+      ],
+      "hp": 0.9,
+      "damage": 0.9,
+      "damage_type": "blunt",
+      "resist": {
+        "disease": 60
+      },
+      "abilities": [
+        {
+          "id": "cauterizing_grenade",
+          "name": "Cauterizing Grenade",
+          "level": 1,
+          "cast": 1.5,
+          "cooldown": 14,
+          "range": 20,
+          "spell": true,
+          "aoe": {
+            "radius": 4
+          },
+          "effects": {
+            "statuses": [
+              {
+                "id": "cauterizing_fire",
+                "duration": 8,
+                "tags": [
+                  "dot",
+                  "fire"
+                ],
+                "periodic": {
+                  "kind": "damage",
+                  "total": {
+                    "spell": 1.6
+                  },
+                  "type": "fire"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "leech_gas",
+          "name": "Leech-Gas",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 20,
+          "range": 15,
+          "spell": true,
+          "effects": {
+            "resources": [
+              {
+                "resource": "mana",
+                "on": "target",
+                "pct_of_max": -0.12
+              }
+            ],
+            "statuses": [
+              {
+                "id": "leech_gas",
+                "duration": 8,
+                "tags": [
+                  "dot",
+                  "poison"
+                ],
+                "periodic": {
+                  "kind": "damage",
+                  "total": {
+                    "spell": 0.6
+                  },
+                  "type": "poison"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "leech_gas"
+        },
+        {
+          "ability": "cauterizing_grenade"
+        }
+      ],
+      "behaviour": {
+        "preferred_range": 15
+      },
+      "note": "Order of the Weeping Censer zealots (the Cinder Purifiers, 04 §4.3): ground fire and mana-draining gas."
     }
   ],
   "pets": [
@@ -510,7 +1903,37 @@
         "undead",
         "skeleton"
       ],
-      "threat_mult": 3.5
+      "threat_mult": 3.5,
+      "palettes": [
+        {
+          "level": 3,
+          "palette": "ivory"
+        },
+        {
+          "level": 12,
+          "palette": "bleached"
+        },
+        {
+          "level": 20,
+          "palette": "crypt"
+        },
+        {
+          "level": 28,
+          "palette": "bog"
+        },
+        {
+          "level": 36,
+          "palette": "charred"
+        },
+        {
+          "level": 44,
+          "palette": "gilded"
+        },
+        {
+          "level": 52,
+          "palette": "lich"
+        }
+      ]
     },
     {
       "id": "bone_vanguard",
@@ -522,7 +1945,21 @@
         "undead",
         "skeleton"
       ],
-      "threat_mult": 1.5
+      "threat_mult": 1.5,
+      "palettes": [
+        {
+          "level": 16,
+          "palette": "ivory"
+        },
+        {
+          "level": 34,
+          "palette": "crypt"
+        },
+        {
+          "level": 52,
+          "palette": "gilded"
+        }
+      ]
     },
     {
       "id": "spirit_wolf",
@@ -548,5 +1985,42 @@
       ],
       "threat_mult": 3.5
     }
-  ]
+  ],
+  "pet_rules": {
+    "power": "A pet of power 1.0 has the health of a Standard mob of its owner's level (mobs.json curves.hp) and the damage of curves.pet_dps (pets follow player damage). 06's 100% / 80% / 70% are the pet's `power`.",
+    "commands": [
+      "attack",
+      "back_off",
+      "follow",
+      "guard_here",
+      "hold",
+      "taunt_toggle",
+      "sit"
+    ],
+    "default_stance": "follow",
+    "persistence": {
+      "zoning": "there are no zone lines; a pet follows its owner across the world, through Way-Spires and onto galleons",
+      "owner_death": "the pet dies",
+      "pet_death": "resummon (its cooldown and mana)",
+      "logout": "saved: the pet returns with the owner at full health",
+      "rest": "pets heal at the owner's resting rate"
+    },
+    "charmed": {
+      "xp_from_kills": true,
+      "loot_from_kills": true,
+      "kill_after_break": "a broken charm makes it an ordinary hostile mob again: killing it gives normal XP and loot",
+      "counts_toward_party": false,
+      "note": "Kills made by a charmed pet count as the owner's (full XP and loot). The charmed mob itself gives XP only when killed as a hostile."
+    },
+    "palettes": [
+      "ivory",
+      "bleached",
+      "crypt",
+      "bog",
+      "charred",
+      "gilded",
+      "lich"
+    ],
+    "note": "Pet rules (CLS-05, CLS-06). Skeleton palettes by owner level are on each pet (`palettes`)."
+  }
 }

@@ -630,6 +630,10 @@ pub struct Ability {
     #[serde(default)]
     pub requires: Vec<Condition>,
     pub effects: Effects,
+    /// Hits several foes around the target (GAPS CMB-16). The 1v1 simulator
+    /// has one foe, so only `hits_mezzed` matters there.
+    #[serde(default)]
+    pub aoe: Option<Aoe>,
     /// When set, the 1v1 simulator refuses to use the ability and says why.
     #[serde(default)]
     pub sim_unsupported: Option<String>,
@@ -640,6 +644,21 @@ pub struct Ability {
 
 fn yes() -> bool {
     true
+}
+
+/// An area ability (GAPS CMB-16).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Aoe {
+    /// Metres around the target (or the user, for self-centred abilities).
+    pub radius: f32,
+    /// Most foes hit; 0 = `combat.aoe.target_cap`.
+    #[serde(default)]
+    pub targets: u32,
+    /// Also hits (and so wakes) mezzed foes. Off by default, so an area
+    /// spell never breaks an Enchanter's Mez by accident.
+    #[serde(default)]
+    pub hits_mezzed: bool,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -746,9 +765,131 @@ pub struct ClassDef {
     pub abilities: Vec<Ability>,
     /// Priority list: the first usable entry is used.
     pub rotation: Vec<RotationStep>,
+    /// The three Specialization / Mastery Paths (06 Part II, GAPS PRG-07).
+    pub masteries: Vec<MasteryDef>,
+    #[serde(default)]
+    pub utilities: Vec<UtilityDef>,
     #[serde(default)]
     pub note: String,
 }
+
+/// One Mastery Path. Its tiers unlock at `progression.masteries.tier_levels`;
+/// the last tier is the capstone.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct MasteryDef {
+    pub id: String,
+    pub name: String,
+    /// `solo`, `tank`, `healer`, `damage`, `pet`, `control` or `support`.
+    pub role: String,
+    pub tiers: Vec<MasteryTier>,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct MasteryTier {
+    pub level: u32,
+    /// What the bible promises, in words.
+    pub text: String,
+    /// Toggles the player always has while the mastery is active.
+    #[serde(default)]
+    pub passives: Vec<StatusDef>,
+    /// Changes to the class's own abilities.
+    #[serde(default)]
+    pub augments: Vec<Augment>,
+    /// The part of `text` the 1v1 simulator cannot express (groups, AoE,
+    /// travel), said out loud. None = the tier is fully modelled.
+    #[serde(default)]
+    pub unsupported: Option<String>,
+}
+
+/// A change to one ability (masteries now, item augments later): numbers
+/// scale, and `effects` are applied by the same seam right after the
+/// ability's own.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Augment {
+    pub ability: String,
+    #[serde(default)]
+    pub effects: Option<Effects>,
+    #[serde(default = "one")]
+    pub cooldown_mult: f32,
+    #[serde(default = "one")]
+    pub cost_mult: f32,
+    #[serde(default = "one")]
+    pub cast_mult: f32,
+}
+
+/// A racial perk (02 §1, GAPS STA-10). Combat numbers are `mods` (passives)
+/// or an `ability` (actives) the simulator can run; numbers outside combat
+/// are named in `values` and read by the system that owns them.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct PerkDef {
+    pub id: String,
+    pub name: String,
+    pub text: String,
+    #[serde(default)]
+    pub mods: Vec<StatMod>,
+    #[serde(default)]
+    pub ability: Option<Ability>,
+    /// Named numbers for other systems; every key must be in `PERK_VALUES`.
+    #[serde(default)]
+    pub values: BTreeMap<String, f32>,
+}
+
+/// The perk value keys other systems read, and what each means.
+pub const PERK_VALUES: &[(&str, &str)] = &[
+    ("skill_up_pct", "faster skill-ups (fraction)"),
+    (
+        "vendor_price_pct",
+        "vendor buy price change (negative = cheaper)",
+    ),
+    (
+        "faction_bonus",
+        "standing added with neutral merchant guilds",
+    ),
+    (
+        "charm_resist_pct",
+        "lower chance hostile Charm or Mez lands (fraction)",
+    ),
+    (
+        "rest_mana_pct",
+        "faster resting mana regeneration (fraction)",
+    ),
+    ("fall_damage_pct", "less fall damage (fraction)"),
+    ("detect_m", "metres added to stealth detection"),
+    ("knockback_pct", "shorter knockbacks taken (fraction)"),
+    ("snare_pct", "weaker snares taken (fraction)"),
+    (
+        "aggro_radius_pct",
+        "smaller aggro radius while the perk is up (fraction)",
+    ),
+    ("stealth_s", "seconds of stealth"),
+    ("reach_m", "metres added to melee reach"),
+    ("carry_pct", "more carrying capacity (fraction)"),
+    (
+        "rest_hp_pct",
+        "faster resting health regeneration (fraction)",
+    ),
+    ("sprint_cost_pct", "cheaper sprinting (fraction)"),
+    ("salvage_pct", "more salvage yield (fraction)"),
+    ("craft_speed_pct", "faster crafting (fraction)"),
+    ("sell_price_pct", "better sell prices (fraction)"),
+    ("swim_speed_pct", "faster swimming (fraction)"),
+    (
+        "search_m",
+        "radius for finding hidden chests, nodes and traps",
+    ),
+    (
+        "front_stun_immune",
+        "1 = cannot be stunned from the front while upright",
+    ),
+    (
+        "aura_detect_m",
+        "metres to see invisible foes and illusions",
+    ),
+];
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -758,7 +899,11 @@ pub struct RaceDef {
     pub attributes: BTreeMap<Attr, f32>,
     #[serde(default)]
     pub mods: Vec<StatMod>,
-    pub perks: Vec<String>,
+    pub perks: Vec<PerkDef>,
+    /// `normal`, `low_light`, `infravision` or `ultravision` (`world.json` vision).
+    pub vision: String,
+    /// Body size class for spaces (`world.json` size, GAPS WLD-11).
+    pub size: String,
 }
 
 // ---------------------------------------------------------------------------
@@ -791,6 +936,9 @@ pub struct RankDef {
     #[serde(default)]
     pub immune: Vec<Cc>,
     pub xp: f32,
+    /// Tags every mob of this rank carries (`unmovable`: poise, no knockback).
+    #[serde(default)]
+    pub tags: Vec<String>,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -842,6 +990,12 @@ pub struct FamilyDef {
     pub rotation: Vec<RotationStep>,
     #[serde(default)]
     pub behaviour: Option<Behaviour>,
+    /// Always-on statuses (toggles): auras, reactive bodies (an ooze's caustic touch).
+    #[serde(default)]
+    pub passives: Vec<StatusDef>,
+    /// Mechanics of this family that the rules do not model yet, said plainly.
+    #[serde(default)]
+    pub unsupported: Vec<String>,
     #[serde(default)]
     pub note: String,
 }
@@ -863,6 +1017,9 @@ pub struct PetDef {
     /// The pet taunts: it starts with this much threat per second it fights.
     #[serde(default)]
     pub threat_mult: f32,
+    /// Skeleton look by owner level (`pet_rules.palettes`).
+    #[serde(default)]
+    pub palettes: Vec<PaletteStep>,
     #[serde(default)]
     pub abilities: Vec<Ability>,
     #[serde(default)]
@@ -876,6 +1033,55 @@ pub struct MobsFile {
     pub ranks: BTreeMap<Rank, RankDef>,
     pub families: Vec<FamilyDef>,
     pub pets: Vec<PetDef>,
+    pub pet_rules: PetRules,
+}
+
+/// What every pet obeys (CLS-05, CLS-06). Numbers per pet are on `PetDef`.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct PetRules {
+    pub power: String,
+    pub commands: Vec<String>,
+    pub default_stance: String,
+    pub persistence: BTreeMap<String, String>,
+    pub charmed: CharmedPets,
+    /// Skeleton palette ids (04 \u{a7}4.2), in rising order.
+    pub palettes: Vec<String>,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CharmedPets {
+    pub xp_from_kills: bool,
+    pub loot_from_kills: bool,
+    pub kill_after_break: String,
+    pub counts_toward_party: bool,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct PaletteStep {
+    /// Owner level from which this palette shows.
+    pub level: u32,
+    pub palette: String,
+}
+
+/// An out-of-combat class power (CLS-04): travel, tracking, conjured food,
+/// a summoned mount, diplomacy. Not part of the 12-ability combat kit.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UtilityDef {
+    pub id: String,
+    pub name: String,
+    pub level: u32,
+    /// `travel`, `tracking`, `summon_food`, `mount` or `diplomacy`.
+    pub kind: String,
+    /// What rule it uses: a mount id for `mount`, else a pointer into the data.
+    #[serde(default)]
+    pub uses: Option<String>,
+    pub note: String,
 }
 
 // ---------------------------------------------------------------------------
@@ -978,6 +1184,134 @@ pub struct Combat {
     /// Longest fight the simulator runs before calling it a stalemate.
     pub max_fight: f32,
     pub difficulty: BTreeMap<String, Difficulty>,
+    pub cc: CcRules,
+    /// Stacking groups for statuses (GAPS CMB-15).
+    pub stacking: BTreeMap<String, StackGroup>,
+    pub aoe: AoeRules,
+    pub positional: Positional,
+    pub feign_death: FeignDeath,
+    pub songs: SongRules,
+    pub forms: FormRules,
+    pub over_power: OverPower,
+}
+
+/// Crowd-control rules (GAPS CMB-11, STA-07).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CcRules {
+    /// How many levels above the caster a target may be and still be held.
+    /// A kind not listed has no level limit.
+    pub level_cap: BTreeMap<Cc, i32>,
+    /// Kinds that shorten when repeated on one target within `dr_window` s.
+    pub dr_kinds: Vec<Cc>,
+    pub dr_window: f32,
+    /// Duration factor for the 1st, 2nd, ... application in the window; past
+    /// the list the target is immune until the window ends.
+    pub dr_steps: Vec<f32>,
+    /// The caster's WIL above baseline lengthens its CC: + per point, up to cap.
+    pub wil_duration_per_point: f32,
+    pub wil_duration_cap: f32,
+    /// The target's WIL above baseline lowers the land chance of these kinds.
+    pub wil_resisted: Vec<Cc>,
+    pub wil_resist_per_point: f32,
+    pub wil_resist_cap: f32,
+    /// Charm (game only; the 1v1 simulator refuses Charm): a check every
+    /// `charm_check` s breaks it with this chance, lowered by the charmer's WIL.
+    pub charm_break_chance: f32,
+    pub charm_check: f32,
+    pub charm_wil_per_point: f32,
+    /// Every Root must state a break chance; this is the standard one (04 §4.7).
+    pub root_break_standard: f32,
+}
+
+/// Statuses in one group do not stack. With `stat`, the stronger one holds
+/// (strength = size of its `stat` modifiers) and a weaker one does not take
+/// hold; without, the newer one replaces the older.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct StackGroup {
+    #[serde(default)]
+    pub stat: Option<Stat>,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct AoeRules {
+    /// Foes an area ability hits when it names no number.
+    pub target_cap: u32,
+    /// Player area effects never hurt players or their pets.
+    pub friendly_fire: bool,
+}
+
+/// Facing arcs (GAPS CMB-17), in degrees, centred on the front and the back.
+/// Flanks are what is left. The 1v1 simulator has no facing: there "behind"
+/// means the foe is fighting someone else.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Positional {
+    pub front_arc: f32,
+    pub rear_arc: f32,
+}
+
+/// Feign Death (GAPS CMB-21).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct FeignDeath {
+    /// A failed attempt leaves the user on the floor this long (no actions).
+    pub fail_lockout: f32,
+    /// Seconds a fooled mob remembers the feigner; standing up near it within
+    /// this time re-aggroes it (game only).
+    pub memory: f32,
+    pub note: String,
+}
+
+/// Bard songs (GAPS CLS-07).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SongRules {
+    pub base_slots: u32,
+    pub max_slots: u32,
+    /// Metres a song reaches party members.
+    pub range: f32,
+    pub note: String,
+}
+
+/// Wildshape and Lich Form (GAPS CLS-09).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct FormRules {
+    /// Gear stats keep applying inside a form.
+    pub gear_applies: bool,
+    /// A status with this tag forbids spells except the ids in `spells_allowed`.
+    pub no_spells_tag: String,
+    pub spells_allowed: Vec<String>,
+    pub note: String,
+}
+
+/// Heroic Over-Power (06 §1.1–1.2, GAPS PRG-10): effective levels a player
+/// gains from gear above their level, from `from_level` on.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct OverPower {
+    pub from_level: u32,
+    /// Levels over which it ramps from 0 to full.
+    pub ramp_levels: f32,
+    /// Effective levels per item level of average gear above the player's level.
+    pub per_ilvl: f32,
+    pub cap: f32,
+    pub note: String,
+}
+
+impl OverPower {
+    /// Effective levels for a player of `level` wearing gear of average `ilvl`.
+    pub fn bonus(&self, level: u32, ilvl: u32) -> f32 {
+        if level < self.from_level {
+            return 0.0;
+        }
+        let ramp = (((level - self.from_level) as f32 + 1.0) / self.ramp_levels).min(1.0);
+        (ramp * self.per_ilvl * ilvl.saturating_sub(level) as f32).min(self.cap)
+    }
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -1008,7 +1342,78 @@ pub struct Progression {
     pub pull_seconds: f32,
     /// Hours of play the curve is built for, from Lv 1 to the cap.
     pub target_hours: f32,
+    pub masteries: MasteryRules,
+    pub skills: SkillRules,
     pub note: String,
+}
+
+/// How Mastery Paths are earned and swapped (GAPS PRG-07).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct MasteryRules {
+    /// Levels the three tiers of every path unlock at; the last is the capstone.
+    pub tier_levels: Vec<u32>,
+    /// Paths active at once.
+    pub active: u32,
+    /// Where the active path can be changed.
+    pub swap_at: String,
+    /// Coin cost of a swap, in hours of wage (0 = free).
+    pub swap_cost_hours: f32,
+    pub note: String,
+}
+
+/// Weapon, magic and utility skills (GAPS PRG-08).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SkillRules {
+    /// Skill cap at level L: `a + b·L`.
+    pub cap: Curve,
+    /// Chance a use raises the skill: `max(min_chance, base × (1 − skill/cap))`.
+    pub base_chance: f32,
+    pub min_chance: f32,
+    /// Hit (weapon skills) or land chance (magic schools) lost per point below the cap.
+    pub below_cap_penalty: f32,
+    pub list: Vec<SkillDef>,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SkillDef {
+    pub id: String,
+    pub name: String,
+    /// `weapon`, `magic` or `utility`.
+    pub kind: String,
+    /// Classes that have it; empty = everyone.
+    #[serde(default)]
+    pub classes: Vec<String>,
+    pub note: String,
+}
+
+impl SkillRules {
+    pub fn cap_at(&self, level: u32) -> f32 {
+        self.cap.at(level as f32).floor()
+    }
+
+    /// Chance one use raises a skill at `skill` toward `cap` (`bonus`: racial skill-up rate).
+    pub fn chance(&self, skill: f32, cap: f32, bonus: f32) -> f32 {
+        if skill >= cap {
+            return 0.0;
+        }
+        (self.base_chance * (1.0 - skill / cap)).max(self.min_chance) * (1.0 + bonus)
+    }
+
+    /// Expected uses to raise a skill from `from` to the cap at `level`.
+    pub fn uses_to_cap(&self, level: u32, from: f32, bonus: f32) -> f32 {
+        let cap = self.cap_at(level);
+        let mut s = from.floor();
+        let mut uses = 0.0;
+        while s < cap {
+            uses += 1.0 / self.chance(s, cap, bonus);
+            s += 1.0;
+        }
+        uses
+    }
 }
 
 impl Progression {

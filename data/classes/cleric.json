@@ -316,7 +316,8 @@
                 "stat": "armor_pct",
                 "value": 0.18
               }
-            ]
+            ],
+            "group": "hp_buff"
           }
         ]
       }
@@ -526,6 +527,171 @@
     },
     {
       "ability": "solar_bolt"
+    }
+  ],
+  "masteries": [
+    {
+      "id": "dawnwarden_smiter",
+      "name": "Dawnwarden Smiter",
+      "role": "solo",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Solar Bolt costs 40% less.",
+          "augments": [
+            {
+              "ability": "solar_bolt",
+              "cost_mult": 0.6
+            }
+          ]
+        },
+        {
+          "level": 35,
+          "text": "Half of Solar Bolt's damage heals the Cleric.",
+          "augments": [
+            {
+              "ability": "solar_bolt",
+              "effects": {
+                "heal": {
+                  "amount": {
+                    "spell": 0.5
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "level": 50,
+          "text": "Capstone: a mace cleave on melee hits.",
+          "passives": [
+            {
+              "id": "smiter_cleave",
+              "on": "self",
+              "toggle": true,
+              "procs": [
+                {
+                  "trigger": "on_hit",
+                  "effects": {
+                    "damage": {
+                      "amount": {
+                        "weapon": 0.35
+                      },
+                      "type": "blunt"
+                    }
+                  },
+                  "chance": 0.3,
+                  "icd": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aegis_prelate",
+      "name": "Aegis Prelate",
+      "role": "healer",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Aegis Ward +40%.",
+          "augments": [
+            {
+              "ability": "aegis_ward",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "prelate_ward",
+                    "on": "self",
+                    "duration": 15,
+                    "absorb": {
+                      "max_hp_pct": 0.08
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 35,
+          "text": "Complete Heal splashes 25% onto nearby allies.",
+          "unsupported": "Needs allies."
+        },
+        {
+          "level": 50,
+          "text": "Capstone: Symbol of Aegolism stronger.",
+          "augments": [
+            {
+              "ability": "symbol_of_aegolism",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "aegolism_plus",
+                    "on": "self",
+                    "duration": 1800,
+                    "mods": [
+                      {
+                        "stat": "armor_pct",
+                        "value": 0.06
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hollow_bane_exorcist",
+      "name": "Hollow-Bane Exorcist",
+      "role": "control",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Sound of Force becomes an area stun against undead and planar foes.",
+          "unsupported": "Area part needs a pack."
+        },
+        {
+          "level": 35,
+          "text": "Pacify works on spirits and elementals.",
+          "unsupported": "Pulling rules (game only)."
+        },
+        {
+          "level": 50,
+          "text": "Capstone: big critical bonus against the Hollowed Dead and the Blight.",
+          "passives": [
+            {
+              "id": "exorcist_bane",
+              "on": "self",
+              "toggle": true,
+              "procs": [
+                {
+                  "trigger": "on_hit",
+                  "effects": {
+                    "damage": {
+                      "amount": {
+                        "spell": 0.4
+                      },
+                      "type": "radiant"
+                    }
+                  },
+                  "chance": 0.35,
+                  "icd": 2,
+                  "when": {
+                    "if": "target_has",
+                    "tag": "undead"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "note": "Battle-cleric: plate, mace and shield; melees between spells."

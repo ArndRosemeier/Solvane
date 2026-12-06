@@ -1,0 +1,579 @@
+{
+  "note": "Tradeskills, recipes, gathering, salvage and reforging (04 §4.11, 06 §3.8, GAPS CRF-01..05). Data wins over the bible.",
+  "skill": {
+    "cap": 300,
+    "start": 1,
+    "masters": 2,
+    "tiers": [
+      {
+        "id": "apprentice",
+        "max": 75
+      },
+      {
+        "id": "journeyman",
+        "max": 150
+      },
+      {
+        "id": "artisan",
+        "max": 225
+      },
+      {
+        "id": "master",
+        "max": 300
+      }
+    ],
+    "note": "Every character may learn every tradeskill to 225; Master rank (226–300) in at most `masters` crafts at once (gathering is never limited). Unlearning a craft drops it to 225 and frees the slot."
+  },
+  "skill_up": {
+    "base": 0.4,
+    "min": 0.03,
+    "note": "A combine below a recipe's trivial level raises the skill with chance max(min, base × (trivial − skill) / trivial) × (1 + racial skill-up). At or above trivial there are no skill-ups."
+  },
+  "success": {
+    "base": 0.75,
+    "per_point": 0.005,
+    "min": 0.25,
+    "max": 0.98,
+    "lose_on_fail": "consumables",
+    "note": "Success = clamp(base + per_point × (skill − difficulty)). A failure loses the recipe's consumable inputs (flux, oil, thread) and keeps the main materials."
+  },
+  "stations": [
+    {
+      "id": "forge",
+      "where": "capitals, Dwarven and Drakeborn towns"
+    },
+    {
+      "id": "alchemy_table",
+      "where": "capitals, Silver Beak hospices"
+    },
+    {
+      "id": "tinker_bench",
+      "where": "Cinderwick, Goblin outposts, a collapsible Camp-Stove bench"
+    },
+    {
+      "id": "scribe_desk",
+      "where": "capitals with an arcane college or scriptorium"
+    },
+    {
+      "id": "fletching_bench",
+      "where": "capitals and ranger lodges"
+    },
+    {
+      "id": "loom",
+      "where": "capitals and towns"
+    },
+    {
+      "id": "jewelers_bench",
+      "where": "Valenport, Khaz-Dûrn, Cinderwick, Rime-Vaults"
+    },
+    {
+      "id": "campfire",
+      "where": "anywhere a campfire can be pitched"
+    },
+    {
+      "id": "loom_anvil",
+      "where": "Valenport, Khaz-Dûrn, Sylvaris, Cinderwick, Solkara, Nyx-Vael, Kraghold (06 §3.8)"
+    },
+    {
+      "id": "none",
+      "where": "gathering needs no station"
+    }
+  ],
+  "tradeskills": [
+    {
+      "id": "smithing",
+      "name": "Smithing & Metallurgy",
+      "kind": "craft",
+      "station": "forge",
+      "makes": "plate and mail bases, silvered blades, barding, relic parts",
+      "open_to": "all",
+      "bonus": [
+        {
+          "race": "dwarf",
+          "skill": 15
+        },
+        {
+          "race": "drakeborn",
+          "skill": 10
+        },
+        {
+          "race": "giantkin",
+          "skill": 10
+        }
+      ]
+    },
+    {
+      "id": "alchemy",
+      "name": "Alchemy & Plague-Tonics",
+      "kind": "craft",
+      "station": "alchemy_table",
+      "makes": "potions, anti-blight draughts, vision drops, resist phials",
+      "open_to": "all",
+      "bonus": [
+        {
+          "class": "shaman",
+          "skill": 25
+        },
+        {
+          "race": "sylvan",
+          "skill": 10
+        }
+      ],
+      "note": "Open to everyone (02's \"exclusive to Shamans\" is corrected): Shamans start ahead, and the Order of the Silver Beak trains it."
+    },
+    {
+      "id": "poisoncraft",
+      "name": "Poisoncraft",
+      "kind": "craft",
+      "station": "alchemy_table",
+      "makes": "Rogue venoms and blade coatings",
+      "open_to": "classes:rogue",
+      "note": "02's Make Poison as a tradeskill; Rogue only."
+    },
+    {
+      "id": "tinkering",
+      "name": "Tinkering & Clockwork",
+      "kind": "craft",
+      "station": "tinker_bench",
+      "makes": "oil lanterns, rebreathers, camp-stoves, decoys, Clockwork Strider parts",
+      "open_to": "race:goblin|faction:cinderwick_trade_cartels>=amiably",
+      "note": "Goblins learn it from the start; anyone else after Goblin Guild sponsorship (Amiably with the Cinderwick Trade Cartels). Resolves 02 vs 04."
+    },
+    {
+      "id": "scribing",
+      "name": "Spell Research & Scribe-Craft",
+      "kind": "craft",
+      "station": "scribe_desk",
+      "makes": "level 30–60 grimoires, resist scrolls, aspect-imprint runes, Tether-Scrolls",
+      "open_to": "classes:wizard,magician,enchanter,necromancer,cleric,druid,shaman",
+      "bonus": [
+        {
+          "race": "elf",
+          "skill": 10
+        },
+        {
+          "race": "umbral",
+          "skill": 10
+        }
+      ]
+    },
+    {
+      "id": "fletching",
+      "name": "Fletching & Bowcraft",
+      "kind": "craft",
+      "station": "fletching_bench",
+      "makes": "bows, arrows (silver-tipped, blunt-head, barbed)",
+      "open_to": "all",
+      "bonus": [
+        {
+          "race": "elf",
+          "skill": 10
+        },
+        {
+          "race": "sylvan",
+          "skill": 10
+        },
+        {
+          "class": "ranger",
+          "skill": 15
+        }
+      ]
+    },
+    {
+      "id": "tailoring",
+      "name": "Tailoring, Leatherworking & Tack-Craft",
+      "kind": "craft",
+      "station": "loom",
+      "makes": "cloth and leather bases, bags, capes, mount tack",
+      "open_to": "all",
+      "bonus": [
+        {
+          "race": "halfling",
+          "skill": 10
+        },
+        {
+          "race": "human",
+          "skill": 5
+        }
+      ]
+    },
+    {
+      "id": "jewelcrafting",
+      "name": "Jewelcrafting",
+      "kind": "craft",
+      "station": "jewelers_bench",
+      "makes": "rings, amulets, cut gems, Enchanter-imbued jewellery",
+      "open_to": "all",
+      "bonus": [
+        {
+          "class": "enchanter",
+          "skill": 15
+        }
+      ],
+      "note": "Used by 06 §3.8 and the Rime-Vault recipes; Enchanters imbue jewels (02's Jewelcraft Enchantment)."
+    },
+    {
+      "id": "cooking",
+      "name": "Cooking",
+      "kind": "craft",
+      "station": "campfire",
+      "makes": "Well-Fed meals (economy.json consumables.food)",
+      "open_to": "all",
+      "note": "Cooked at any campfire."
+    },
+    {
+      "id": "mining",
+      "name": "Mining",
+      "kind": "gathering",
+      "station": "none",
+      "makes": "ore and gems from veins",
+      "open_to": "all"
+    },
+    {
+      "id": "herbalism",
+      "name": "Herbalism",
+      "kind": "gathering",
+      "station": "none",
+      "makes": "herbs, mosses, spores",
+      "open_to": "all"
+    },
+    {
+      "id": "skinning",
+      "name": "Skinning",
+      "kind": "gathering",
+      "station": "none",
+      "makes": "hides and scales from beasts you killed",
+      "open_to": "all"
+    },
+    {
+      "id": "woodcraft",
+      "name": "Woodcraft",
+      "kind": "gathering",
+      "station": "none",
+      "makes": "timber and heartwood",
+      "open_to": "all"
+    },
+    {
+      "id": "fishing",
+      "name": "Fishing",
+      "kind": "gathering",
+      "station": "none",
+      "makes": "fish for Cooking; rare finds",
+      "open_to": "all"
+    }
+  ],
+  "recipes": [
+    {
+      "id": "frontier_iron_ingot",
+      "skill": "smithing",
+      "difficulty": 1,
+      "trivial": 40,
+      "inputs": {
+        "iron_ore": 2,
+        "flux": 1
+      },
+      "output": "frontier_iron_ingot"
+    },
+    {
+      "id": "silvered_blade_oil",
+      "skill": "smithing",
+      "difficulty": 60,
+      "trivial": 110,
+      "inputs": {
+        "silver_ore": 1,
+        "lamp_oil": 1
+      },
+      "output": "silvered_whetstone"
+    },
+    {
+      "id": "masterwork_plate_shell",
+      "skill": "smithing",
+      "difficulty": 200,
+      "trivial": 280,
+      "inputs": {
+        "cultural_ingot": 6,
+        "regional_essence": 1,
+        "flux": 2
+      },
+      "output": "masterwork_base_shell"
+    },
+    {
+      "id": "healing_draught",
+      "skill": "alchemy",
+      "difficulty": 1,
+      "trivial": 50,
+      "inputs": {
+        "silver_moss": 2,
+        "water_flask": 1
+      },
+      "output": "health_potion"
+    },
+    {
+      "id": "resist_phial",
+      "skill": "alchemy",
+      "difficulty": 120,
+      "trivial": 190,
+      "inputs": {
+        "star_ash_mote": 1,
+        "herb": 3,
+        "water_flask": 1
+      },
+      "output": "resist_phial"
+    },
+    {
+      "id": "leeching_venom",
+      "skill": "poisoncraft",
+      "difficulty": 30,
+      "trivial": 90,
+      "inputs": {
+        "spider_gland": 1,
+        "herb": 2
+      },
+      "output": "venom_coating"
+    },
+    {
+      "id": "oil_lantern",
+      "skill": "tinkering",
+      "difficulty": 20,
+      "trivial": 80,
+      "inputs": {
+        "frontier_iron_ingot": 1,
+        "glass": 1,
+        "lamp_oil": 1
+      },
+      "output": "oil_lantern"
+    },
+    {
+      "id": "clockwork_rebreather",
+      "skill": "tinkering",
+      "difficulty": 160,
+      "trivial": 230,
+      "inputs": {
+        "brass_gear": 4,
+        "glass": 2,
+        "leather": 1
+      },
+      "output": "clockwork_rebreather"
+    },
+    {
+      "id": "tether_scroll",
+      "skill": "scribing",
+      "difficulty": 40,
+      "trivial": 100,
+      "inputs": {
+        "parchment": 1,
+        "ink": 1
+      },
+      "output": "tether_scroll"
+    },
+    {
+      "id": "grimoire_rank",
+      "skill": "scribing",
+      "difficulty": 150,
+      "trivial": 260,
+      "inputs": {
+        "dungeon_parchment": 1,
+        "star_ash_mote": 2,
+        "ink": 1
+      },
+      "output": "grimoire"
+    },
+    {
+      "id": "silver_tipped_arrows",
+      "skill": "fletching",
+      "difficulty": 50,
+      "trivial": 120,
+      "inputs": {
+        "timber": 1,
+        "silver_ore": 1,
+        "feather": 2
+      },
+      "output": "silver_tipped_arrows"
+    },
+    {
+      "id": "deep_backpack",
+      "skill": "tailoring",
+      "difficulty": 70,
+      "trivial": 140,
+      "inputs": {
+        "leather": 4,
+        "thread": 2
+      },
+      "output": "bag_large"
+    },
+    {
+      "id": "cut_gem",
+      "skill": "jewelcrafting",
+      "difficulty": 40,
+      "trivial": 110,
+      "inputs": {
+        "raw_gem": 1
+      },
+      "output": "cut_gem"
+    },
+    {
+      "id": "campfire_stew",
+      "skill": "cooking",
+      "difficulty": 1,
+      "trivial": 60,
+      "inputs": {
+        "meat": 2,
+        "herb": 1
+      },
+      "output": "meal"
+    }
+  ],
+  "gathering": {
+    "node_kinds": [
+      {
+        "id": "ore_vein",
+        "skill": "mining",
+        "respawn_s": 600,
+        "yield": [
+          1,
+          3
+        ]
+      },
+      {
+        "id": "herb_patch",
+        "skill": "herbalism",
+        "respawn_s": 420,
+        "yield": [
+          1,
+          3
+        ]
+      },
+      {
+        "id": "timber",
+        "skill": "woodcraft",
+        "respawn_s": 600,
+        "yield": [
+          1,
+          2
+        ]
+      },
+      {
+        "id": "fishing_spot",
+        "skill": "fishing",
+        "respawn_s": 0,
+        "yield": [
+          1,
+          1
+        ]
+      },
+      {
+        "id": "carcass",
+        "skill": "skinning",
+        "respawn_s": 0,
+        "yield": [
+          1,
+          2
+        ]
+      },
+      {
+        "id": "star_ash_cluster",
+        "skill": "mining",
+        "respawn_s": 0,
+        "yield": [
+          2,
+          5
+        ]
+      }
+    ],
+    "tier_per_levels": 10,
+    "nodes_per_km2": 12,
+    "skill_for_tier": {
+      "a": 1,
+      "b": 50
+    },
+    "star_ash": {
+      "clusters_per_event": 6,
+      "lifetime_s": 1800,
+      "min_level": 10,
+      "note": "After each Ashfall (world.json star_ash) clusters land on open high ground of the region; they stay 30 minutes or until gathered."
+    },
+    "note": "A node's tier = zone level / tier_per_levels (rounded up, 1–6); gathering tier T needs skill a + b·(T−1). Fishing spots and carcasses never deplete; carcasses are your own kills of beasts. Yields roll uniformly in the range; one skill-up chance per gather against trivial = the tier's skill + 50."
+  },
+  "salvage": {
+    "yields": {
+      "common": {
+        "scraps": [
+          1,
+          2
+        ],
+        "essence": 0.0,
+        "star_ash_shards": 0
+      },
+      "uncommon": {
+        "scraps": [
+          2,
+          3
+        ],
+        "essence": 0.25,
+        "star_ash_shards": 1
+      },
+      "rare": {
+        "scraps": [
+          2,
+          4
+        ],
+        "essence": 0.6,
+        "star_ash_shards": 2
+      },
+      "exquisite": {
+        "scraps": [
+          3,
+          5
+        ],
+        "essence": 1.0,
+        "star_ash_shards": 4
+      },
+      "mythic": {
+        "scraps": [
+          4,
+          6
+        ],
+        "essence": 1.0,
+        "star_ash_shards": 8
+      }
+    },
+    "where": "loom_anvil",
+    "note": "Salvage gives cultural scraps (by the item's material tier), the region's essence with the given chance (loot.json regions[].essence), and Star-Ash Shards."
+  },
+  "reforge": {
+    "rarities": [
+      "rare",
+      "exquisite",
+      "mythic"
+    ],
+    "shards": {
+      "rare": 2,
+      "exquisite": 4,
+      "mythic": 8
+    },
+    "essence": 1,
+    "fee": "economy.json prices.reforge_fee",
+    "locks_slot": true,
+    "note": "The first reforge on an item picks one affix slot; every later charge rerolls that same slot (one slot per item, for ever). Each reforge uses one Loom-Tempering Charge (items.json rarities[].tempering; crafted bases +2). The essence biases the reroll toward its region's affix table."
+  },
+  "aspect_extraction": {
+    "rarities": [
+      "rare",
+      "exquisite"
+    ],
+    "signature": false,
+    "imprint_into": [
+      "exquisite",
+      "mythic_socket"
+    ],
+    "note": "Salvaging a Rare or Exquisite item with a rolled aspect may extract it as a single-use Loom-Sigil (the item is destroyed). Mythic signature aspects are part of the item's identity and cannot be extracted. A Sigil replaces the aspect of a higher-iLvl Exquisite item or fills a Mythic's open Loom-Socket."
+  },
+  "masterwork": {
+    "quality": [
+      1.04,
+      1.08
+    ],
+    "extra_tempering": "items.json crafted_extra_tempering",
+    "note": "Master-rank crafters make Masterwork Base Shells: locked cultural material bonus, quality 1.04–1.08."
+  }
+}

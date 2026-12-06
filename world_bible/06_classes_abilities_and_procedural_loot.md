@@ -32,6 +32,8 @@ In a fixed-level 1–4 player world, encounter danger comes from **two orthogona
 
 > **Design Note on Lv 58–60 Apex Sovereigns (*King Torvald*, *Vaelryx the Pale-Crowned*, *Outer Veil Heralds*):** Because player level caps at **60** in v1.0, soloing a Lv 60 Apex Sovereign cannot rely on reaching Level 66. Instead, **Effective Level Advantage (`Δ_eff`)** incorporates **Heroic Over-Power (`Δ_gear`, up to `+6.0` effective levels)** earned from Mythic/Relic itemization (`iLvl 60–65`), capped elemental resistances, Mastery Path capstones, and Alchemy/Food preparation—ensuring every v1.0 summit boss is legitimately soloable at endgame without ever weakening its 4-player at-level threat.
 
+> **Data (0.024):** `data/combat.json` over_power owns the formula (PRG-10): from Lv 50 the bonus ramps in over 11 levels; it is 0.85 effective levels per item level of average gear above the player's level, capped at +6. Only gear counts; resists, food and masteries count through their real effects. Fixed in 0.024: the bonus had been applied with the wrong sign in the rules code.
+
 ---
 
 ## 1.2 The `/consider` Con-Color Table & Level-Delta Math
@@ -113,7 +115,7 @@ Every character uses **six primary attributes** grounded in classic RPG readabil
 
 Classic *EverQuest* combat shines when **preparation and positioning beat frantic button-mashing**. Every encounter honors four tactical rhythms:
 
-1. **Disciplined Pulling & Camp-Splitting:** Dungeon packs link within `9 m`. Soloists and small groups isolate 1–2 foes via **Line-of-Sight cornering**, **Lull/Harmony**, **Feign Death**, **Pet-Tagging**, or crafted **Pebble-Sling / Lure-Chime** consumables (which draw a single patrolling sentry without triggering distant pack-howls).
+1. **Disciplined Pulling & Camp-Splitting:** Dungeon packs link within `9 m`. Soloists and small groups isolate 1–2 foes via **Line-of-Sight cornering**, **Pacify/Harmony of the Wild**, **Feign Death**, **Pet-Tagging**, or crafted **Pebble-Sling / Lure-Chime** consumables (which draw a single patrolling sentry without triggering distant pack-howls).
 2. **Telegraphed Interrupts & Facing Checks:** Major enemy casts (*Lich ribcage `heart` flares*, *Conclave 15-second Veil-Tear rituals*, *Basilisk Petrifying Gaze*, *Gnoll Runner Howls*) display diegetic visual/audio tells (`1.5–3.0 s` cast). **Every one of the 14 classes has at least one interrupt, stun, silence, or knockback** by Level 10.
 3. **Campfire Recovery (30–60s Breathers):** Pitching a volumetric Campfire out of combat boosts HP/Mana/Endurance recovery by **`4×`**, refreshes 30-minute cooked meal buffs, and allows swapping Specialization Mastery loadouts safely between wings.
 4. **Universal Solo Safety Tools (Crafted & Earned — Never Trivializing Danger):**
@@ -260,7 +262,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 | 5 | **Mark of Judgment** | `24 Mana` · Instant · `10s` | Brands enemy for `18s`: deals holy DoT, lowers enemy attack damage `10%`, and restores `3%` Cleric Mana each time Cleric strikes or smites it. |
 | 9 | **Sound of Force** | `30 Mana` · `0.8s` · `12s` | Focused shockwave dealing holy damage, interrupting casts, and stunning target for `3.0s` (core solo kite/heal window). |
 | 14 | **Aegis Ward** | `42 Mana` · Instant · `12s` | Wraps self or ally in a `15s` radiant damage-absorb barrier that bursts for holy AoE damage if shattered. |
-| 18 | **Pacify (Lull)** | `32 Mana` · `1.5s` · `8s` | Calms an unengaged humanoid or undead (`26 m`), slashing its aggro-link radius by `75%` for `45s` (clean dungeon pulling). |
+| 18 | **Pacify** | `32 Mana` · `1.5s` · `8s` | Calms an unengaged humanoid or undead (`26 m`), slashing its aggro-link radius by `75%` for `45s` (clean dungeon pulling). |
 | 24 | **Purify Affliction** | `30 Mana` · Instant · `6s` | Cleanses Poison, Disease/Blight, *Ash-Choke*, and *Petrification* from target + grants `10s` immunity to re-application. |
 | 30 | **Symbol of Aegolism** | `90 Mana` · `2.5s` · `30m` *(Buff)* | Iconic `30m` party blessing granting massive `+22%` Max HP and `+18%` Armor Class. |
 | 36 | **Divine Aura** | `0 Mana` · Instant · `4m` | `10s` total invulnerability to all damage and CC (cannot attack, can move/reposition)—survives broken trains or boss enrages. |
@@ -353,7 +355,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 | 8 | **Predator's Flurry** | `30 Focus` · Instant · `6s` | Rapid twin-blade strike (`210%` melee dmg) that restores `8%` Max HP if the target is Snared or bleeding. |
 | 10 | **Throat-Shot / Kick** | `15 Focus` · Instant · `10s` | Works at `28 m` (bow) OR melee: interrupts enemy spellcasting and silences target for `2.5s`. |
 | 12 | **Master Tracking & Camouflage** | `15 Mana` · Instant · `10s` | **Track:** Directional compass radar revealing mobs/bosses/stealthers (`200 m`). **Camo:** Outdoor invisibility for scouting & ambush. |
-| 20 | **Harmony of the Glade** | `30 Mana` · `1.5s` · `10s` | Outdoor AoE pacify (`10 m`) preventing nearby pack-mates from assisting on pull. |
+| 20 | **Harmony of the Wild** | `30 Mana` · `1.5s` · `10s` | Outdoor AoE pacify (`10 m`) preventing nearby pack-mates from assisting on pull. |
 | 24 | **Wind-Vault** | `20 Focus` · Instant · `16s` | Acrobatic `14 m` backward leap that breaks Roots/Snares on the Ranger and drops a `3s` Frost-Briar trap at departure point. |
 | 30 | **Wild-Mend & Call of Flame** | `45 Mana` · `1.5s` · `12s` | Restores `28%` Max HP over `8s` and imbues Ranger's arrows & blades with Fire damage procs for `5m`. |
 | 36 | **Piercing Volley** | `45 Focus` · `1.4s` · `14s` | Fires a sweeping cone of 5 arrows (`28 m`) hitting up to 4 foes, dealing bonus damage to targets above `70%` HP. |
@@ -618,6 +620,8 @@ Classic static boss drop tables create two fatal problems in a 1–4 player RPG:
 | **Light Source (1)** | `LightSource` | **Hand Torch** *(off-hand alt)*, **Cinderwick Oil Lantern** *(belt)*, **Alabaster Lightstone**, **Relic Censer** | Directly governs nocturnal visibility radius (`6 m → 22 m`), warmth in *Frozen Crown*, stealth trade-off (toggle douse!), and passive stats. |
 | **Class Focus (1)** | `ClassFocus` | **Bard Instrument** *(Lute/Drum/Horn/Flute)*, **Ley-Compass**, **Elemental Focus Orb**, **Bone Reliquary**, **Primal Totem**, **Quiver / Venom Satchel** | Class-specific amplifier boosting pet scaling, song potency, venom charges, arrow speed, or spell focus. |
 | **Mount Tack (1)** | `MountTack` | **Saddle & Bridle**, **War-Barding**, **Saddlebags** (`horse.ts` & Exotic Mount rigs) | Boosts overland speed (`+5%–15%`), daze/dismount immunity, carry slots, and mount biome resilience. |
+
+> **Data (0.024):** The Class Focus slot is `class_focus` in the data; “Focus” alone is the Ranger and Monk resource (NAM-05).
 
 > **Data (0.009):** `data/items.json` owns the slots, the 91 base archetypes (weapon delays and damage types, shield block and armour, light radius and fuel, stone weight) and the armour and weapon formulas; see `systems/LOOT.md`. The 19 slots are `MainHand`, `OffHand`, `Ranged`, 8 armour, `Neck`, 2 × `Ring`, `Trinket`, `Cloak`, `LightSource`, `ClassFocus`, `MountTack`. A hand torch is an off-hand item that also lights (the brighter of torch and light source counts); Bard instruments sit in `ClassFocus`.
 

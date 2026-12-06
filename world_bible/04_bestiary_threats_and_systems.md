@@ -22,6 +22,8 @@ Throughout this chapter, every creature family and mount carries an explicit **A
 
 ## 4.1 Frontier Fauna, Mythic Wildlife & Regional Mounts
 
+> **Data (0.024):** `data/mobs.json` owns the families and their named mechanics with numbers and cooldowns (Pounce, Maul, Death Roll, Petrifying Gaze, Web-Snare, Confusion Spores, Ritual Escalation and more), their immunities, resists and weaknesses (AI-08, AI-10); `data/bestiary.json` places them. What the 1v1 simulator cannot model (pack aggro, facing, adds) is listed on each family as `unsupported`.
+
 Solvane's wilderness is a living, layered ecosystem—from grounded wolves and mammoths stalking frontier pastures to high-fantasy alpine griffins, petrifying basilisks, and abyssal sea serpents prowling trade lanes.
 
 ### A. Grounded Frontier Ecosystems (`[Actors Ready]`)
@@ -257,9 +259,9 @@ Solvane honors the tactical thrill of classic *EverQuest* without ever locking s
 | Class | Primary Role | Secondary / Iconic Utility | Signature Solo & Small-Group Contribution |
 |---|---|---|---|
 | **Warrior** | Main Tank (Mitigation) | Sustained Melee DPS | Unmatched physical durability, *Defensive Stance* cooldowns, *Provoke* snap-aggro, apex boss anchor & self-reliant solo bruiser. |
-| **Paladin** | Tank (Stun / Undead) | Off-Healer / Buffer | *Lay on Hands* emergency save, caster stun-locks, *Turn/Smite Undead* sovereign in Duskhollow Keep, Fear-ward *Courage*, Resurrection. |
+| **Paladin** | Tank (Stun / Undead) | Off-Healer / Buffer | *Lay on Hands* emergency save, caster stun-locks, *Slay Undead* sovereign in Duskhollow Keep, Fear-ward *Courage*, Resurrection. |
 | **Shadowknight** | Tank (Snap-Aggro / Puller) | Snare / DoT / Off-Control | Instant threat lock via *Disease/Darkness*, **Snare** for runners, **Feign Death** split-pulling, Life-Tap sustain. |
-| **Cleric** | Main Healer | Buffer / Undead Control | Premier healing efficiency (high-throughput single-target heals & reactive wards), top **HP/Armor buffs**, *Lull* camp-pacification, radiant undead smiting for solo delves, **96% XP-Recovery Resurrection**. |
+| **Cleric** | Main Healer | Buffer / Undead Control | Premier healing efficiency (high-throughput single-target heals & reactive wards), top **HP/Armor buffs**, *Pacify* camp-pacification, radiant undead smiting for solo delves, **96% XP-Recovery Resurrection**. |
 | **Druid** | Healer / Support | Snare / Root / Magic Transit | Versatile regen & poison/blight cures, **Star-Circle solo & small-group teleportation**, *Harmony* outdoor pulling, **Snare/Root**, campfire & weather mastery. |
 | **Shaman** | Support / Debuffer | Healer / Stat Buffer | Premier **Enemy Slow** (cuts swing and cast speed by 35%, rising to 55% by Lv 56), *Malo* resist debuffs, **Haste & Stat buffs**, *Cannibalize* mana loop, Alchemy/plague mastery. |
 | **Ranger** | Sustained DPS (Ranged/Melee) | Tracker / Puller / Snare | **Tracking** (locates named bosses & stealthed predators zone-wide), **Snare** & *Harmony*, emergency off-tank peel, campfire bonuses. |
@@ -313,6 +315,8 @@ Powered by the Engine's dynamic GI, lamps and weather, darkness and climate are 
 
 ## 4.9 Travel, Mounts & World Scale
 
+> **Data (0.024):** `data/world.json` owns travel, mounts, bind rules, the clock, falls, exposure and size (WLD-01..12, CLS-10). One seamless world: each continent is one streamed landmass, the 30 zones are named regions without zone lines. Both bind rules hold: pure casters bind themselves anywhere outside dungeons; Clerics, Druids, Shamans and Wizards also bind others at temples, shrines and Way-Spires.
+
 Solvane rejects instant click-anywhere map teleportation because **geography creates adventure, regional economies, and memorable journeys**.
 
 1. **Overland Mounts (`horse.ts` & Exotic Regional Steeds):** Physical mounts power cross-province road travel with stamina, terrain affinities, upgradeable tack/saddlebags, and automatic **Hitch-Post Stabling** outside tight dungeon entrances.
@@ -355,6 +359,8 @@ Trade in Solvane is **physical, regional, and artisan-driven**—what a market s
 
 ### Core Tradeskills & World Synergies
 
+> **Data (0.024):** `data/crafting.json` owns the tradeskills (CRF-01..05): Smithing, Alchemy, Poisoncraft, Tinkering, Scribing, Fletching, Tailoring (with leather and tack), Jewelcrafting, Cooking, and the gathering skills Mining, Herbalism, Skinning, Woodcraft and Fishing. Alchemy is open to everyone (Shamans start with it); Poisoncraft is Rogue-only (02's *Make Poison*); Tinkering needs a Goblin or Cinderwick sponsorship. Master rank (226–300) in at most two crafts at once.
+
 | Tradeskill | Signature Crafts & Endgame Relevance | Racial & Regional Synergy |
 |---|---|---|
 | **Smithing & Metallurgy** | Masterwork plate/mail bases for procedural reforging, Dwarven deep-iron alloys, **Silvered Anti-Undead/Wraith blades**, heavy Horse barding, Epic Relic components. | **Dwarf** (*Bel-Khaz* deep-iron), **Drakeborn** (scale-forged fire-tempering), **Giantkin** (rune-etched heavy arms). |
@@ -372,6 +378,8 @@ Trade in Solvane is **physical, regional, and artisan-driven**—what a market s
 ### Soulbound Class Epic Relics (Levels 45–60)
 Every one of Solvane's **14 Classes** can embark on an unforgettable, multi-zone **Epic Questline**—intertwining faction diplomacy, tradeskill collaboration, hidden named encounters, signature dungeons, and a climactic **small-group (2–4) or solo-mastery (+3–6 levels) trial**. Its prize is a **Soulbound Epic Relic**: immediately recognizable by its bespoke silhouette and shader aura, carrying an iconic class-defining effect. Within the **Loom-Forged Procedural Loot Engine** ([Chapter 06](./06_classes_abilities_and_procedural_loot.md)), each Relic operates as a **Seeded Epic Archetype**—locking its signature silhouette and class-defining aspect while letting players tune secondary procedural affixes via endgame salvage and reforging so every hero's relic fits their exact solo or small-group build.
 
+> **Data (0.024):** Where this table and 06 §3.7 differ in a number (Bard lute +40% here, +35% there; Wizard surge), 06 wins (NAM-04): it owns relics. Each class line has steps in `data/quests.json` relics.lines.
+
 | Class | Soulbound Epic Relic | Visual Silhouette & Signature Effect |
 |---|---|---|
 | **Warrior** | ***Twin Blades of the Mountain-Heart*** | Paired granite-and-glacier longswords that fuse into a rune-etched greatsword; toggles massive threat-burst or apex mitigation stance. |
@@ -383,7 +391,7 @@ Every one of Solvane's **14 Classes** can embark on an unforgettable, multi-zone
 | **Ranger** | ***Wind-String & Briar-Fang*** | Paired Sylvan heartwood longbow and living-thorn shortblade; arrows leave luminous wind-trails boosting party attack speed. |
 | **Rogue** | ***Vein-Slicer of the Deep Umbral*** | Violet-veined crystalline dirk leaking shadow-mist; triggers a combat-resetting *Shadow-Step Backstab* with guaranteed lethal venom proc. |
 | **Monk** | ***Wraps of the Still Tempest*** | Celestial silk hand-wraps crackling with blue-white kinetic lightning; grants hyper-haste flurry and an AoE shockwave interrupt. |
-| **Bard** | ***Lute of the Singing Crown*** | Moon-silver lute whose chords project visible golden harmonic rings; amplifies all active songs by +40% and stacks an extra simultaneous melody. |
+| **Bard** | ***Lute of the Singing Crown*** | Moon-silver lute whose chords project visible golden harmonic rings; amplifies all active songs by +35% and stacks an extra simultaneous melody. |
 | **Wizard** | ***Spire-Rod of the Astral Fracture*** | Floating crystal shard orbiting a blackened iron staff; stores a free zero-threat *Cataclysmic Mana-Burst* and opens portable Way-Spire rifts. |
 | **Magician** | ***Orb of the Four-Fold Crucible*** | Orbiting tetrahedron of flame, stone, frost, and gale; summons an **Elder Prismatic Elemental** uniting tanking, nuking, and party auras. |
 | **Enchanter** | ***Scepter of the Mirror-Mind*** | Iridescent serpent-entwined glass staff bending light around the wielder; triggers an instant *Echo-Clarity* wave and stabilizes Charmed pets. |
@@ -391,6 +399,8 @@ Every one of Solvane's **14 Classes** can embark on an unforgettable, multi-zone
 
 ### Planar Attunement & The Outer Veils (Personal & Party Veil-Seals)
 Beyond Solvane's mortal summits lie the shattered realms of the **Outer Veil**—elemental crucibles, astral shadow-spires, and the broken origin of the **Pale Crown**. In v1.0, Outer Veil expeditions are tuned for **2–4 player small groups** at-level or **solo-mastery heroes returning +3–6 levels higher** with Mythic/Star-Forged procedural gear and resist preparations *(at the level-60 cap, solo heroes close the gap with Heroic Over-Power gear, Chapter 06 §1.1)*.
+
+> **Data (0.024):** `data/endgame.json`: the four seals forge the personal Loom-Key; any one sealed member anchors Tethered Companions, who get full loot, quest credit and seal progress (END-01, END-04). Relic questline steps per class are in `data/quests.json` relics.lines (QST-03).
 
 - **Earned Progression via Sovereign Veil-Seals:** Rather than sterile gear-score gates, adventurers attune to the Outer Veil through cohesive narrative trials across Solvane's peak dungeons and lairs—forging **Four Sovereign Veil-Seals** from **The Sunken Forge of Bel-Khaz**, **Ziggurat of the Shattered Fang**, **Vault of the Pale Conclave**, and either **Hall of the Frost-Thane** or **Sky-Roost of Vaelryx**. Every trial is completable either in a 2–4 player party at-level or solo by out-leveling and preparing properly.
 - **Personal & Party Veil-Seals (Zero Roster Friction):** Each adventurer unlocks their own permanent **Personal Veil-Seal** at their own pace—solo or with friends. Whenever delving as a 2–4 player party, **any single sealed party member** can anchor an Attunement Portal to bring unsealed companions inside as *Tethered Companions* (granting full boss participation, Loom-Forged procedural loot rolls, and quest credit toward forging their own Personal Veil-Seal)—preserving the prestige of attunement without ever locking friends out of an evening's adventure.

@@ -246,7 +246,8 @@
                 "value": -40
               }
             ],
-            "unresistable": true
+            "unresistable": true,
+            "group": "resist_debuff"
           }
         ]
       }
@@ -284,7 +285,8 @@
                 "stat": "damage_done_pct",
                 "value": 0.25
               }
-            ]
+            ],
+            "group": "haste_spell"
           }
         ]
       }
@@ -311,6 +313,9 @@
           "type": "fire",
           "hits": 3
         }
+      },
+      "aoe": {
+        "radius": 8
       }
     },
     {
@@ -492,6 +497,161 @@
     },
     {
       "ability": "elemental_bolt"
+    }
+  ],
+  "masteries": [
+    {
+      "id": "stone_binder",
+      "name": "Stone-Binder",
+      "role": "pet",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Earth Elemental +35% health and armour, area quake-taunt.",
+          "passives": [
+            {
+              "id": "binder_bond",
+              "on": "self",
+              "toggle": true,
+              "mods": [
+                {
+                  "stat": "damage_taken_pct",
+                  "value": -0.04
+                }
+              ]
+            }
+          ],
+          "unsupported": "Pet power on the pet itself is not modelled yet."
+        },
+        {
+          "level": 35,
+          "text": "Mend Elemental also heals the Magician 10%.",
+          "augments": [
+            {
+              "ability": "mend_elemental",
+              "effects": {
+                "heal": {
+                  "amount": {
+                    "max_hp_pct": 0.1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "level": 50,
+          "text": "Capstone: the pet heals faster.",
+          "augments": [
+            {
+              "ability": "mend_elemental",
+              "cooldown_mult": 0.75
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "veil_shatterer",
+      "name": "Veil-Shatterer",
+      "role": "damage",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Elemental Bolt and Rain of Molten Stone critical damage up.",
+          "passives": [
+            {
+              "id": "shatterer_focus",
+              "on": "self",
+              "toggle": true,
+              "mods": [
+                {
+                  "stat": "crit_damage",
+                  "value": 0.25
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 35,
+          "text": "Malaise amplifies pet elemental procs.",
+          "augments": [
+            {
+              "ability": "malaise",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "shatter_mark",
+                    "duration": 20,
+                    "mods": [
+                      {
+                        "stat": "damage_taken_pct",
+                        "value": 0.05
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 50,
+          "text": "Capstone: Cinder-Mantle explodes when it ends.",
+          "augments": [
+            {
+              "ability": "cinder_mantle",
+              "effects": {
+                "damage": {
+                  "amount": {
+                    "spell": 0.8
+                  },
+                  "type": "fire"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "quartermaster_of_the_spires",
+      "name": "Quartermaster of the Spires",
+      "role": "support",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Modulation Rods without the health cost.",
+          "unsupported": "Items (consumables)."
+        },
+        {
+          "level": 35,
+          "text": "Conjure Armaments adds elemental procs to allies' weapons.",
+          "unsupported": "Needs allies."
+        },
+        {
+          "level": 50,
+          "text": "Capstone: Call of the Hero cooldown halved.",
+          "augments": [
+            {
+              "ability": "call_of_the_hero",
+              "cooldown_mult": 0.5
+            }
+          ],
+          "unsupported": "Call of the Hero needs a party."
+        }
+      ]
+    }
+  ],
+  "utilities": [
+    {
+      "id": "conjure_rations",
+      "name": "Conjure Rations",
+      "level": 5,
+      "kind": "summon_food",
+      "uses": "economy.consumables.food",
+      "note": "Conjured bread and water: a minor Well-Fed buff without a fire. Weight-reducing bags are out: there is no carry weight (inventory is slots)."
     }
   ]
 }

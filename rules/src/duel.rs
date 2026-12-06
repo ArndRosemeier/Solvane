@@ -3,7 +3,7 @@
 use crate::data::Rank;
 use crate::fight::{Fight, Metrics, Side};
 use crate::load::{LoadError, Rules};
-use crate::sheet::GearSpec;
+use crate::sheet::{GearSpec, Sheet};
 
 #[derive(Debug, Clone)]
 pub struct DuelSpec {
@@ -23,6 +23,18 @@ pub struct DuelSpec {
     pub log: bool,
     /// Item aspects (`loot.json` → `aspects` ids) the player wears.
     pub aspects: Vec<String>,
+    /// The active Mastery Path (class mastery id), if any.
+    pub mastery: Option<String>,
+    /// A named boss (`bestiary.json`) instead of `family`/`rank`/`mob_level`.
+    pub boss: Option<String>,
+}
+
+/// The mob a duel is fought against: the named boss, or the family at a rank and level.
+pub fn opponent_sheet(rules: &Rules, spec: &DuelSpec) -> Result<Sheet, LoadError> {
+    match &spec.boss {
+        Some(b) => rules.boss_sheet(b, &spec.difficulty),
+        None => rules.mob_sheet(&spec.family, spec.rank, spec.mob_level, &spec.difficulty),
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -66,7 +78,10 @@ pub fn duel(rules: &Rules, spec: &DuelSpec) -> Result<DuelResult, LoadError> {
             .ok_or_else(|| LoadError(format!("unknown aspect `{id}`")))?;
         player_sheet.passives.push(a.status.clone());
     }
-    let mob_sheet = rules.mob_sheet(&spec.family, spec.rank, spec.mob_level, &spec.difficulty)?;
+    if let Some(m) = &spec.mastery {
+        rules.apply_mastery(&mut player_sheet, &spec.class, m)?;
+    }
+    let mob_sheet = opponent_sheet(rules, spec)?;
     let dt = rules.combat.tick;
     let mut f = Fight::new(rules, spec.seed, dt);
     if spec.log {

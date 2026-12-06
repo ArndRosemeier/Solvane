@@ -63,7 +63,8 @@ pub enum SlotGroup {
     Jewelry,
     Cloak,
     Light,
-    Focus,
+    /// The Class Focus slot (Bard instrument, Magician orb): not the Ranger/Monk resource `focus` (NAM-05).
+    ClassFocus,
     Tack,
 }
 
@@ -107,6 +108,10 @@ pub enum ItemStat {
     DotPowerPct,
     UndeadBanePct,
     PotionPct,
+    /// Strength of the wearer's songs (Bard).
+    SongPotencyPct,
+    /// Healing the wearer receives.
+    HealingTakenPct,
     PoisePct,
     LightRadiusM,
     MoveSpeedPct,

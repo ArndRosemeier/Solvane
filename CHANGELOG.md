@@ -2,6 +2,19 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.024 (2026-12-06)
+
+- **Systems pass 3: the remaining gaps are filled as data.** 63 more rows of `systems/GAPS.md` are filled, in the same strict, data-driven way as passes 1 and 2:
+  - **Bestiary** (`data/bestiary.json`, `mobs.json`): 22 new mob families with passives, the zones, dungeons and wings with level bands, the creatures of each zone, and 34 named bosses with their abilities, rotations and relic drops. `Rules::boss_sheet` is the only place boss numbers are made and `Rules::drop_context` the only place a bestiary kill becomes a loot roll. `combat-sim --boss <id>` fights them. See `systems/BESTIARY.md`.
+  - **Factions and deities** (`factions.json`, `character.json`): standing tiers, starting standing per race, class and deity, changes per kill and quest, the Frozen Crown triangle, illusions, diplomacy, sneak-trading, Crossbloods, the nine deities. `systems/SOCIETY.md`.
+  - **Crafting and gathering** (`crafting.json`): tradeskills, stations, success and skill-up formulas, gathering tiers, Star-Ash clusters. `systems/CRAFTING.md`.
+  - **Progression** (`progression.json`, `races.json`, classes): masteries, skills, racial perk numbers, class utilities outside the kit, pet rules and skeleton palettes, the full item stat vocabulary. `systems/PROGRESSION.md`.
+  - **Endgame and UI** (`endgame.json`, `ui.json`, relic quest lines in `quests.json`): four seals forge the Loom-Key, the tether, planes tiers 1 to 3 for v1, Renown and titles, controls, HUD, map and the threat rim. `systems/ENDGAME_UI.md`.
+  - **World and combat rules** (`world.json`, `combat.json`): clock, Crown-Tide, Star-Ash, movement, mounts, travel, bind, exposure, size, vision; CC caps and diminishing returns, stacking groups, the AoE cap, positional arcs, feign death, songs and forms. Added to `systems/WORLD.md` and `systems/COMBAT.md`.
+- **Bug fix: Heroic Over-Power made better gear worse.** The level delta subtracted over-power instead of adding it. Fixed and pinned.
+- **Balance**: every mob family is a fair even fight and every named boss is soloable by most classes (pinned). Ten new pins, 26 in all, each watched red.
+- **Bible fixes**: renames that clashed with other names (Rallying Breath, Shade-Fade, Rime-Vault Clans, Stoneborn Thanes, Pacify, Harmony of the Wild, Slay Undead) and "Data (0.024)" notes where the data settles a conflict.
+
 ## 0.023 (2026-12-06)
 
 - **MetaHuman skin, hair and cloth look right under the torch.** Engine 0.096 (pinned now) adds character looks, and plate 07 sets them on Lorenzo and Celeste: skin scatters the light warm past the shadow line on cheek, brow and nose and shows red through ears lit from behind; hair cards, brows and lashes fade softly at their tips instead of being cut off hard, with two highlights along the strands; shirt and shorts get a soft sheen. `PLATE07_LOOKS=off` renders them as before. The converter's notes now point at PrivateAssets for the raw exports.

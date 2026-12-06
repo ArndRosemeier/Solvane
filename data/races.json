@@ -11,10 +11,53 @@
       "wil": 2
     },
     "perks": [
-      "Versatile Mettle: +5% skill-ups",
-      "Trade-Tongue: +50 merchant diplomacy, 5% better prices",
-      "Second Wind (10 min): restores 20% Endurance/Mana"
-    ]
+      {
+        "id": "versatile_mettle",
+        "name": "Versatile Mettle",
+        "text": "+5% skill-up rate across all weapon, magic and tradeskill disciplines.",
+        "values": {
+          "skill_up_pct": 0.05
+        }
+      },
+      {
+        "id": "trade_tongue",
+        "name": "Trade-Tongue",
+        "text": "+50 standing with neutral merchant guilds; 5% better vendor prices (economy.json price_mods.race).",
+        "values": {
+          "faction_bonus": 50
+        }
+      },
+      {
+        "id": "rallying_breath",
+        "name": "Rallying Breath",
+        "text": "Active, 10 min: a surge of stamina and will restores 20% Endurance and Mana. (Renamed from Second Wind, which is the Warrior ability; NAM-02.)",
+        "ability": {
+          "id": "rallying_breath",
+          "name": "Rallying Breath",
+          "level": 1,
+          "cooldown": 600,
+          "gcd": false,
+          "effects": {
+            "resources": [
+              {
+                "resource": "endurance",
+                "on": "self",
+                "pct_of_max": 0.2
+              },
+              {
+                "resource": "mana",
+                "on": "self",
+                "pct_of_max": 0.2
+              }
+            ]
+          },
+          "note": "Racial; fills whichever of the two pools the class has.",
+          "target": "self"
+        }
+      }
+    ],
+    "vision": "normal",
+    "size": "medium"
   },
   {
     "id": "elf",
@@ -36,10 +79,35 @@
       }
     ],
     "perks": [
-      "Weave-Attuned: +5% charm resist, faster mana meditation",
-      "Sylvaris Step (3 min)",
-      "Keen Eye"
-    ]
+      {
+        "id": "weave_attuned",
+        "name": "Weave-Attuned",
+        "text": "+5% resistance to Charm and Mez; 15% faster resting mana.",
+        "values": {
+          "charm_resist_pct": 0.05,
+          "rest_mana_pct": 0.15
+        }
+      },
+      {
+        "id": "sylvaris_step",
+        "name": "Sylvaris Step",
+        "text": "Active, 3 min: 10 s of silent footsteps and half fall damage.",
+        "values": {
+          "fall_damage_pct": 0.5,
+          "stealth_s": 10
+        }
+      },
+      {
+        "id": "keen_eye",
+        "name": "Keen Eye",
+        "text": "+4 m stealth detection and tighter archery spread.",
+        "values": {
+          "detect_m": 4
+        }
+      }
+    ],
+    "vision": "low_light",
+    "size": "medium"
   },
   {
     "id": "dwarf",
@@ -67,9 +135,51 @@
       }
     ],
     "perks": [
-      "Forge-Tempered: poison and fire resist, knockback resistance",
-      "Stout Resolve (5 min): shrug off stagger for 6 s"
-    ]
+      {
+        "id": "stone_sense",
+        "name": "Stone-Sense",
+        "text": "Compass bearing underground and +4 m detection of traps and hidden seams.",
+        "values": {
+          "search_m": 4
+        }
+      },
+      {
+        "id": "forge_tempered",
+        "name": "Forge-Tempered",
+        "text": "Poison and fire resistance (race mods) and 50% shorter knockbacks.",
+        "values": {
+          "knockback_pct": 0.5
+        }
+      },
+      {
+        "id": "stout_resolve",
+        "name": "Stout Resolve",
+        "text": "Active, 5 min: shrug off stagger and knockback for 6 s.",
+        "ability": {
+          "id": "stout_resolve",
+          "name": "Stout Resolve",
+          "level": 1,
+          "cooldown": 300,
+          "gcd": false,
+          "effects": {
+            "statuses": [
+              {
+                "id": "stout_resolve",
+                "on": "self",
+                "duration": 6,
+                "tags": [
+                  "unmovable"
+                ]
+              }
+            ]
+          },
+          "note": "Racial.",
+          "target": "self"
+        }
+      }
+    ],
+    "vision": "infravision",
+    "size": "small"
   },
   {
     "id": "halfling",
@@ -89,10 +199,30 @@
       }
     ],
     "perks": [
-      "Hearth-Stealth (1 min)",
-      "Nimble Luck: +2% dodge",
-      "Sure-Footed: snares 10% weaker"
-    ]
+      {
+        "id": "hearth_stealth",
+        "name": "Hearth-Stealth",
+        "text": "Active, 1 min: hide out of combat for 20 s even without a stealth class.",
+        "values": {
+          "stealth_s": 20
+        }
+      },
+      {
+        "id": "nimble_luck",
+        "name": "Nimble Luck",
+        "text": "+2% dodge (race mods)."
+      },
+      {
+        "id": "sure_footed",
+        "name": "Sure-Footed",
+        "text": "Snares on the Halfling are 10% weaker.",
+        "values": {
+          "snare_pct": 0.1
+        }
+      }
+    ],
+    "vision": "low_light",
+    "size": "small"
   },
   {
     "id": "sylvan",
@@ -126,10 +256,58 @@
       }
     ],
     "perks": [
-      "Forest-Meld (2 min)",
-      "Seasonal Sap-Mend (8 min)",
-      "Root-Stride: -5% fire resist, +10% poison/disease resist"
-    ]
+      {
+        "id": "forest_meld",
+        "name": "Forest-Meld",
+        "text": "Active, 2 min: standing still outdoors near foliage, aggro radius × 0.7 until moving (ai.json stealth.perks.sylvan_forest_meld)."
+      },
+      {
+        "id": "seasonal_sap_mend",
+        "name": "Seasonal Sap-Mend",
+        "text": "Active, 8 min: heals 25% of max HP over 12 s and cleanses disease.",
+        "ability": {
+          "id": "seasonal_sap_mend",
+          "name": "Seasonal Sap-Mend",
+          "level": 1,
+          "cooldown": 480,
+          "gcd": false,
+          "effects": {
+            "statuses": [
+              {
+                "id": "sap_mend",
+                "on": "self",
+                "duration": 12,
+                "tags": [
+                  "hot"
+                ],
+                "periodic": {
+                  "kind": "heal",
+                  "total": {
+                    "max_hp_pct": 0.25
+                  },
+                  "tick": 3
+                }
+              }
+            ],
+            "cleanse": {
+              "on": "self",
+              "tags": [
+                "disease"
+              ]
+            }
+          },
+          "note": "Racial.",
+          "target": "self"
+        }
+      },
+      {
+        "id": "root_stride",
+        "name": "Root-Stride",
+        "text": "No slowdown in brush and roots; fire, poison and disease resist live in the race mods."
+      }
+    ],
+    "vision": "low_light",
+    "size": "medium"
   },
   {
     "id": "giantkin",
@@ -155,10 +333,57 @@
       }
     ],
     "perks": [
-      "Avalanche Slam (30 s): interrupt and 1 s stun",
-      "Titan Reach: cannot be stunned from the front",
-      "Mountain-Hide: +10% cold resist, more HP"
-    ]
+      {
+        "id": "avalanche_slam",
+        "name": "Avalanche Slam",
+        "text": "Active, 30 s: interrupts a cast and stuns for 1 s.",
+        "ability": {
+          "id": "avalanche_slam",
+          "name": "Avalanche Slam",
+          "level": 1,
+          "cooldown": 30,
+          "gcd": false,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 0.3
+              },
+              "type": "blunt"
+            },
+            "interrupt": true,
+            "statuses": [
+              {
+                "id": "avalanche_stun",
+                "duration": 1.0,
+                "tags": [
+                  "stun"
+                ],
+                "cc": "stun",
+                "unresistable": true
+              }
+            ]
+          },
+          "note": "Racial interrupt for every class."
+        }
+      },
+      {
+        "id": "titan_reach",
+        "name": "Titan Reach & Heft",
+        "text": "+0.5 m melee reach, cannot be stunned from the front while upright, +50% carrying capacity.",
+        "values": {
+          "reach_m": 0.5,
+          "front_stun_immune": 1,
+          "carry_pct": 0.5
+        }
+      },
+      {
+        "id": "mountain_hide",
+        "name": "Mountain-Hide",
+        "text": "Cold resistance and +4% max HP (race mods). Huge body: see world.json size."
+      }
+    ],
+    "vision": "infravision",
+    "size": "huge"
   },
   {
     "id": "orc",
@@ -172,10 +397,54 @@
       "wil": 0
     },
     "perks": [
-      "Blood-Chant (3 min)",
-      "Tusk-Fury: +crit below 35% HP, faster resting",
-      "Iron-Steppe Endurance"
-    ]
+      {
+        "id": "blood_chant",
+        "name": "Blood-Chant",
+        "text": "Active, 3 min: +10% damage for the party for 15 s and a burst of threat.",
+        "ability": {
+          "id": "blood_chant",
+          "name": "Blood-Chant",
+          "level": 1,
+          "cooldown": 180,
+          "gcd": false,
+          "effects": {
+            "statuses": [
+              {
+                "id": "blood_chant",
+                "on": "self",
+                "duration": 15,
+                "mods": [
+                  {
+                    "stat": "damage_done_pct",
+                    "value": 0.1
+                  }
+                ]
+              }
+            ]
+          },
+          "note": "Racial; party part not in the 1v1 simulator.",
+          "target": "self"
+        }
+      },
+      {
+        "id": "tusk_fury",
+        "name": "Tusk-Fury",
+        "text": "+8% critical chance below 35% health; 25% faster resting health.",
+        "values": {
+          "rest_hp_pct": 0.25
+        }
+      },
+      {
+        "id": "iron_steppe_endurance",
+        "name": "Iron-Steppe Endurance",
+        "text": "Sprinting costs 25% less.",
+        "values": {
+          "sprint_cost_pct": 0.25
+        }
+      }
+    ],
+    "vision": "infravision",
+    "size": "large"
   },
   {
     "id": "goblin",
@@ -195,10 +464,34 @@
       }
     ],
     "perks": [
-      "Scavenge-Tinker",
-      "Sapper's Nose (2 min)",
-      "Quick-Haggle"
-    ]
+      {
+        "id": "scavenge_tinker",
+        "name": "Scavenge-Tinker",
+        "text": "Basic Tinkering recipes without sponsorship (crafting.json) and +5% salvage from constructs.",
+        "values": {
+          "salvage_pct": 0.05
+        }
+      },
+      {
+        "id": "sappers_nose",
+        "name": "Sapper's Nose",
+        "text": "Active, 2 min: reveals hidden chests, ore and scrap nodes and floor traps within 20 m.",
+        "values": {
+          "search_m": 20
+        }
+      },
+      {
+        "id": "quick_haggle",
+        "name": "Quick-Haggle",
+        "text": "+5% sell prices at neutral and Cartel vendors; crafting 15% faster.",
+        "values": {
+          "sell_price_pct": 0.05,
+          "craft_speed_pct": 0.15
+        }
+      }
+    ],
+    "vision": "infravision",
+    "size": "small"
   },
   {
     "id": "drakeborn",
@@ -224,10 +517,44 @@
       }
     ],
     "perks": [
-      "Ember-Breath (90 s): minor fire cone",
-      "Scale-Ward: +6% armour, +10% fire resist",
-      "Tail-Balance"
-    ]
+      {
+        "id": "ember_breath",
+        "name": "Ember-Breath",
+        "text": "Active, 90 s: a short cone of cinders for minor fire damage.",
+        "ability": {
+          "id": "ember_breath",
+          "name": "Ember-Breath",
+          "level": 1,
+          "cooldown": 90,
+          "gcd": false,
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 0.6
+              },
+              "type": "fire"
+            }
+          },
+          "note": "Racial; a 6 m cone in the game."
+        }
+      },
+      {
+        "id": "scale_ward",
+        "name": "Scale-Ward",
+        "text": "+6% armour and fire resistance (race mods)."
+      },
+      {
+        "id": "tail_balance",
+        "name": "Tail-Balance",
+        "text": "+30% swimming speed and 30% shorter knockbacks.",
+        "values": {
+          "swim_speed_pct": 0.3,
+          "knockback_pct": 0.3
+        }
+      }
+    ],
+    "vision": "infravision",
+    "size": "large"
   },
   {
     "id": "umbral",
@@ -249,9 +576,32 @@
       }
     ],
     "perks": [
-      "Ultravision",
-      "Shadow-Step (2 min)",
-      "Whispered Mind: +5% charm resist"
-    ]
+      {
+        "id": "shade_fade",
+        "name": "Shade-Fade",
+        "text": "Active, 2 min: hide while standing still in dim light for 30 s. (Renamed from Shadow-Step, which the Rogue's Shadow-Step Pivot echoes; NAM-02.)",
+        "values": {
+          "stealth_s": 30
+        }
+      },
+      {
+        "id": "whispered_mind",
+        "name": "Whispered Mind",
+        "text": "+5% resistance to Charm and Mez.",
+        "values": {
+          "charm_resist_pct": 0.05
+        }
+      },
+      {
+        "id": "aura_sight",
+        "name": "Aura-Sight",
+        "text": "Ultravision sees illusions and invisible foes within 10 m.",
+        "values": {
+          "aura_detect_m": 10
+        }
+      }
+    ],
+    "vision": "ultravision",
+    "size": "medium"
   }
 ]

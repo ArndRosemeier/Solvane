@@ -115,6 +115,8 @@ Every **28 Solvanic days**, **Vespera** passes directly behind the **Heart-Shard
 * **Ashfall Showers (Dynamic World Events):** Gravitationally tugged debris from the Pale Crown streaks across the atmosphere as slow silver meteors, followed by 15–30 minutes of softly drifting, faintly luminous **Star-Ash**.
   * *Visual Sky Cues:* Emerald-silver auroral ripples spiderweb outward from the Heart-Shard 5 minutes before an Ashfall begins, giving players an organic diegetic warning to seek shelter, don **Plague Doctor** filtration masks, or rally a party to harvest freshly fallen Star-Ash crystal clusters and confront newly spawned Veil-Tear anomalies.
 
+> **Data (0.024):** `data/world.json` owns Star-Ash (WLD-07): one cause, the Pale Crown. Faint ash falls always; **Ashfall Showers** fall on Crown-Tide nights (every 28 days) and on clear nights by a per-continent chance; **Star-Ash Squalls** are the stormy form of a shower. Star-Ash nodes appear during and after both. `world.json` star_ash and `night()` give the numbers.
+
 ---
 
 ## 3. The Nine Thrones (Full Pantheon Reference)
@@ -277,6 +279,8 @@ In Solvane's progression arc, mortal continents carry heroes from level 1 to the
 * **Veil-Tears:** Unstable fractures on Solvane where an Outer Veil bleeds through. Low-tier tears spawn localized planar anomalies; major tears (such as the emerald rift towering above the Ashen Archipelago's sunken ziggurats) serve as keyed pinnacle delve entrances for solo veterans and 1–4 player parties.
 * **Attunement Keys:** Crossing safely into an Outer Veil requires crafting or earning a **Loom-Key** (typically combining refined Star-Ash, an elemental anchor earned from frontier bosses, and faction standing with the **Way-Spire Keepers** or a patron Throne). Unattuned mortals stepping through a Veil-Tear suffer catastrophic planar attrition.
 
+> **Data (0.024):** `data/endgame.json` owns access (END-01): the **Loom-Key** is forged from the **four Sovereign Veil-Seals** (04 §4.12) plus Kindly standing with the Way-Spire Keepers and 20 Star-Ash Shards. The Astrolabe Key (Magister Malveron) and the Veil-Touched Dragon-Tear (Kaelithra) are reagents of two of those seals, not separate keys. v1.0 ships the surface Veil-Tears, the four Elemental Veils and the Astral Shard; the nine Throne Dominions come later (END-02). Every plane mob is level 60.
+
 ### 4.2 The Four Elemental Veils (Mid-to-High Endgame Tier)
 
 | Elemental Veil | Planar Epithet | Environmental & Visual Motif | Native Powers & Threats | Endgame Purpose & Procedural Craft Rewards |
@@ -424,7 +428,7 @@ Solvane in **612 AS** is not a static museum of old lore; five interlocking cris
   * **Kraghold's Dilemma:** Giantkin clans face emissaries from their ancient Stoneborn oppressors offering reunification against the dragons—splitting Kraghold between defiant free-clans and tempted traditionalists.
   * **Solkara's Call:** Drakeborn warriors feel the ancient Blood-Oath burning hot in their veins, drawing expeditions northward to serve, negotiate with, or break free from the Scalebound broods.
   * **Frontier Spillover:** Displaced **giant-deformed fauna** (colossal mammoths, dire bears, alpha wolves) and raiding Frost Giant scouting parties are pushing south into northern Veridia's passes.
-* **Gameplay Hooks:** Classic *EverQuest*-style multi-way endgame faction choice—players can ally with the **Scalebound Broods**, the **Stoneborn Clans**, or the **Free Kraghold/Solkara Coalition**, unlocking mutually exclusive pinnacle dungeon targets (designed for 2–4 player teams at-level or solo veterans returning 3–6 levels higher), draconic/giantish procedural armor imbuements, and world titles.
+* **Gameplay Hooks:** Classic *EverQuest*-style multi-way endgame faction choice—players can ally with the **Scalebound Broods**, the **Rime-Vault Clans**, or the **Stoneborn Thanes** (the Free Kraghold/Solkara Coalition**, unlocking mutually exclusive pinnacle dungeon targets (designed for 2–4 player teams at-level or solo veterans returning 3–6 levels higher), draconic/giantish procedural armor imbuements, and world titles.
 
 ### 6.4 The Shattered Conclave & Widening Veil-Tears
 * **Nature of the Crisis:** Six centuries after Year 0 AS, at least four of the original twelve **Shattered Conclave** archmages survive—preserved as Lich-lords, Astral Shard echoes, or Veil-bound entities. Through mortal cults infiltrating academies in Valenport, Sylvaris, Nyx-Vael, and Solkara, they are deliberately widening **Veil-Tears** to bleed planar pressure back into Solvane and reignite their broken apotheosis engine on the **Astral Shard**.

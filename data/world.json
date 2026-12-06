@@ -1,0 +1,555 @@
+{
+  "note": "The world's own rules: partition, clock, movement, mounts, travel, bind points, Star-Ash events, weather, magic places, body size and vision (GAPS WLD-01..12, CLS-10). Statuses here are the same StatusDef the combat seam applies. Data wins over the bible.",
+  "partition": {
+    "model": "one_world",
+    "continents": [
+      "veridia",
+      "emerald_reach",
+      "under_roots",
+      "ashen_archipelago",
+      "frozen_crown"
+    ],
+    "links": [
+      {
+        "from": "veridia",
+        "to": "emerald_reach",
+        "by": "galleon"
+      },
+      {
+        "from": "veridia",
+        "to": "ashen_archipelago",
+        "by": "galleon"
+      },
+      {
+        "from": "veridia",
+        "to": "frozen_crown",
+        "by": "galleon"
+      },
+      {
+        "from": "emerald_reach",
+        "to": "ashen_archipelago",
+        "by": "galleon"
+      },
+      {
+        "from": "ashen_archipelago",
+        "to": "frozen_crown",
+        "by": "galleon"
+      },
+      {
+        "from": "emerald_reach",
+        "to": "under_roots",
+        "by": "road"
+      }
+    ],
+    "note": "Arnd's decision: one seamless world, no zone lines. Each continent is one streamed landmass; the Under-Roots are reached on foot from the Emerald Reach (the Chasm of Falling Roots). The 30 'zones' stay as named regions (level band, music, map page, factions) with no border you cross. Ships sail across streamed sea, so there is no loading screen; Way-Spires and Star-Circles stream the destination in during a 6 s channel. 'Train to zone' becomes 'train to a Sanctuary Threshold' (ai.json leash)."
+  },
+  "clock": {
+    "day_s": 4320,
+    "phases": [
+      {
+        "id": "dawn",
+        "s": 480
+      },
+      {
+        "id": "day",
+        "s": 2160
+      },
+      {
+        "id": "dusk",
+        "s": 480
+      },
+      {
+        "id": "night",
+        "s": 1200
+      }
+    ],
+    "year_days": 360,
+    "season_days": 90,
+    "seasons": false,
+    "start": {
+      "year": 612,
+      "day": 91
+    },
+    "runs": "while_hosted",
+    "crown_tide": {
+      "every_days": 28,
+      "nights": 2,
+      "first_day": 5
+    },
+    "note": "72 real minutes a day (01 §2.3), starting at dawn. The clock runs only while the game runs: a solo pause stops it, co-op never pauses (session.json), nothing moves while no one plays, and the save keeps it. v1 has no seasons (04 §4.11): the date advances and festivals fall on it, but the world stays in its late-spring look; a season would last 108 hours of play, longer than the whole campaign. A Crown-Tide (2 nights every 28 days) comes about every 34 hours of play."
+  },
+  "movement": {
+    "run": "combat.json run_speed",
+    "walk_mult": 0.4,
+    "sprint_mult": 1.3,
+    "sprint_cost_per_s": 6,
+    "swim_mult": 0.6,
+    "breath_s": 30,
+    "drown_pct_per_tick": 0.1,
+    "drown_tick_s": 2,
+    "jump_m": 1.2,
+    "fall": {
+      "safe_m": 6,
+      "pct_per_m": 0.06,
+      "lethal_m": 22,
+      "safe_fall_m_at_cap": 4
+    },
+    "speed_rule": "run × (1 + max(mount bonus, run buff)) × (1 + snares), never below 0",
+    "note": "Run-speed buffs (Spirit of the Wolf, Selo's) share the run_speed stacking group: the best one counts. A mount replaces them while ridden. Snares multiply on top. Sprinting is outside combat only and costs Endurance (classes without Endurance pay nothing). Breath runs out after 30 s under water; then 10% of max health every 2 s. Falls hurt from 6 m: 6% of max health per metre beyond, death at 22 m; Safe Fall at the cap adds 4 safe metres; the Elf's Sylvaris Step halves it."
+  },
+  "mounts": {
+    "from_level": 15,
+    "list": [
+      {
+        "id": "greenhill_cob",
+        "name": "Greenhill Cob",
+        "speed": 0.35,
+        "daze_resist": 0.2,
+        "get": "vendor",
+        "note": "Halfling and Goblin starter."
+      },
+      {
+        "id": "valenport_courser",
+        "name": "Valenport Courser",
+        "speed": 0.5,
+        "daze_resist": 0.3,
+        "get": "vendor"
+      },
+      {
+        "id": "ironcrag_heavy_draught",
+        "name": "Ironcrag Heavy Draught",
+        "speed": 0.48,
+        "daze_resist": 0.5,
+        "get": "vendor",
+        "note": "Carries plate wearers; +bags."
+      },
+      {
+        "id": "crownlands_war_charger",
+        "name": "Crownlands War-Charger",
+        "speed": 0.6,
+        "daze_resist": 0.7,
+        "get": "faction:valenport_guard>=warmly"
+      },
+      {
+        "id": "sunsteppe_windrunner",
+        "name": "Sunsteppe Windrunner",
+        "speed": 0.65,
+        "daze_resist": 0.1,
+        "get": "faction:merchant_guild_of_veridia>=kindly"
+      },
+      {
+        "id": "giant_war_draught",
+        "name": "Mountain-Bred Giant War-Draught",
+        "speed": 0.5,
+        "daze_resist": 0.6,
+        "get": "faction:hearth_clans_of_kraghold>=kindly",
+        "note": "Sized for Giantkin."
+      },
+      {
+        "id": "blood_tusk_war_boar",
+        "name": "Blood-Tusk War-Boar",
+        "speed": 0.52,
+        "daze_resist": 0.6,
+        "get": "faction:iron_tusk_clans>=warmly"
+      },
+      {
+        "id": "ironcrag_giant_ram",
+        "name": "Ironcrag Giant Ram",
+        "speed": 0.55,
+        "daze_resist": 0.5,
+        "fall_damage_pct": 0.5,
+        "get": "faction:high_thanes_of_khaz_durn>=warmly"
+      },
+      {
+        "id": "heartwood_crown_stag",
+        "name": "Heartwood Crown-Stag",
+        "speed": 0.62,
+        "daze_resist": 0.3,
+        "get": "faction:singers_of_the_deep_root>=warmly"
+      },
+      {
+        "id": "scale_runner_drake_steed",
+        "name": "Scale-Runner Drake-Steed",
+        "speed": 0.64,
+        "daze_resist": 0.4,
+        "get": "faction:ember_blood_houses>=warmly"
+      },
+      {
+        "id": "cinderwick_clockwork_strider",
+        "name": "Cinderwick Clockwork Strider",
+        "speed": 0.58,
+        "daze_resist": 0.5,
+        "stamina": false,
+        "get": "crafted",
+        "note": "Tinkering; runs on coal or oil charges instead of stamina; headlamp light source."
+      },
+      {
+        "id": "dusk_stalker_shadow_panther",
+        "name": "Dusk-Stalker Shadow-Panther",
+        "speed": 0.6,
+        "daze_resist": 0.3,
+        "get": "faction:shadow_houses_of_nyx_vael>=warmly",
+        "note": "Night aggro radius × 0.8 (ai.json stealth.perks.shadow_panther_night)."
+      },
+      {
+        "id": "frost_tusked_war_mammoth",
+        "name": "Frost-Tusked War-Mammoth",
+        "speed": 0.45,
+        "daze_resist": 1.0,
+        "seats": 2,
+        "get": "faction:stoneborn_thanes>=warmly",
+        "note": "Two seats: a co-op party member rides along."
+      },
+      {
+        "id": "tamed_alpine_griffin",
+        "name": "Tamed Alpine Griffin",
+        "speed": 0.65,
+        "daze_resist": 0.3,
+        "glide": 4.0,
+        "get": "quest:sky_roost_griffin",
+        "note": "Glides 4 m forward per metre dropped; can never gain height (no free flight, 04 §4.1C)."
+      },
+      {
+        "id": "dawn_charger",
+        "name": "Dawn-Charger",
+        "speed": 0.5,
+        "daze_resist": 0.5,
+        "get": "class:paladin",
+        "note": "Summoned (Paladin utility, Lv 20)."
+      },
+      {
+        "id": "dread_steed",
+        "name": "Dread-Steed",
+        "speed": 0.5,
+        "daze_resist": 0.5,
+        "get": "class:shadowknight",
+        "note": "Summoned (Shadowknight utility, Lv 20)."
+      }
+    ],
+    "stamina": {
+      "pool": 100,
+      "gallop_cost_per_s": 2,
+      "trot_regain_per_s": 4,
+      "trot_mult": 0.6,
+      "note": "Galloping (the listed speed) drains mount stamina; out of stamina the mount trots at 60% of its bonus until it recovers."
+    },
+    "dismount": {
+      "on_hit_chance": 0.6,
+      "daze_s": 1.5,
+      "note": "A hit on a mounted rider dismounts and dazes them with chance 0.6 × (1 − daze_resist). Nobody fights mounted: drawing a weapon or casting a hostile spell dismounts."
+    },
+    "indoors": false,
+    "hitch_posts": "dungeon entrances and town gates",
+    "tack_slot": "mount_tack",
+    "note": "Mounts come from level 15 (economy.json prices.horse). Tack is the player's own slot (items.json mount_tack): its speed and bag bonus apply to whatever mount is ridden. Mounts cannot go indoors or into dungeons; they wait at the hitch post and come when whistled outside."
+  },
+  "travel": {
+    "galleon": {
+      "departure_every_s": 900,
+      "voyage_s": [
+        240,
+        480
+      ],
+      "skip": "rest_in_hold",
+      "skip_speed": 4.0,
+      "routes": [
+        {
+          "id": "sundered_sea",
+          "ports": [
+            "valenport",
+            "cinderwick"
+          ]
+        },
+        {
+          "id": "emerald_strait",
+          "ports": [
+            "valenport",
+            "sylvaris"
+          ]
+        },
+        {
+          "id": "ashen_crossing",
+          "ports": [
+            "sylvaris",
+            "solkara"
+          ]
+        },
+        {
+          "id": "frostbite_sound",
+          "ports": [
+            "valenport",
+            "kraghold"
+          ]
+        },
+        {
+          "id": "rim_passage",
+          "ports": [
+            "cinderwick",
+            "kraghold"
+          ]
+        }
+      ],
+      "note": "A galleon leaves each port every 15 minutes (the middle of 12–18) and sails 4–8 minutes. Solo players can rest in the hold: the voyage runs 4× faster (world time too). In co-op the voyage fast-forwards only when everyone aboard rests. 04's 'schedule' is the departure interval."
+    },
+    "way_spires": {
+      "nodes": [
+        "amber_riverlands",
+        "eastern_bloodsteppe",
+        "whispering_deepwood",
+        "soot_glass_caldera",
+        "glacial_spine"
+      ],
+      "broken": [
+        "sundered_coast"
+      ],
+      "attune": "touch",
+      "channel_s": 6,
+      "party": true,
+      "stone_faction": "way_spire_keepers",
+      "note": "Any character attunes a node by touching it once. A Wizard ports itself and its party to any node the Wizard has attuned; others buy a Spire-Stone (economy.json prices.spire_stone, Kindly with the Way-Spire Keepers) for a node they have attuned. The broken Sundered Coast spire fails every teleport aimed at it."
+    },
+    "star_circles": {
+      "nodes": [
+        "brambleford_vale",
+        "ashen_marches",
+        "vael_root",
+        "verdant_rim_jungles",
+        "steam_vent_valleys"
+      ],
+      "attune": "touch",
+      "channel_s": 6,
+      "party": true,
+      "note": "Druids, the same way as Way-Spires; no stones are sold for circles."
+    },
+    "safe_spots": "each region's nearest town gate",
+    "safe_spot_note": "Succor, Exodus, Tether-Scrolls and Way-Stones send the caster (and party, for Succor) to the region's safe spot."
+  },
+  "bind": {
+    "points": 1,
+    "self_anywhere": [
+      "cleric",
+      "druid",
+      "shaman",
+      "wizard",
+      "magician",
+      "enchanter",
+      "necromancer"
+    ],
+    "bind_others_at": [
+      "temple",
+      "shrine",
+      "way_spire"
+    ],
+    "binders": [
+      "cleric",
+      "druid",
+      "shaman",
+      "wizard"
+    ],
+    "npc_binders": [
+      "town",
+      "inn",
+      "shrine"
+    ],
+    "forbidden": [
+      "dungeon",
+      "sanctuary_threshold_outside"
+    ],
+    "note": "One bind point per character. Pure casters bind themselves at any outdoor spot outside dungeons (04 §4.9); Clerics, Druids, Shamans and Wizards also bind others at temples, shrines and Way-Spires (01 §1.3). Everyone else binds with an NPC at towns, inns and frontier shrines. Both chapters were right."
+  },
+  "star_ash": {
+    "warning_s": 300,
+    "ashfall": {
+      "chance_per_clear_night": 0.2,
+      "duration_s": [
+        900,
+        1800
+      ],
+      "crown_tide": true,
+      "effects": [
+        "clusters",
+        "undead_wake"
+      ],
+      "note": "A quiet Star-Ash fall (05 §2.4) on a clear night; certain on Crown-Tide nights (01 §2.4). Star-Ash clusters land (crafting.json gathering.star_ash) and dormant undead patrols wake (night spawns +25%)."
+    },
+    "squall": {
+      "chance_per_night": 0.03,
+      "crown_tide": true,
+      "duration_s": [
+        600,
+        1200
+      ],
+      "ferocity_tags": [
+        "undead",
+        "blighted"
+      ],
+      "note": "When the Pale Crown flares (04 §4.8): every Crown-Tide night and rarely otherwise. Haze, Ash-Choke for the unsheltered, and undead and Blighted foes gain Squall Ferocity."
+    },
+    "crown_tide": {
+      "spell_power_near_ley": 0.1,
+      "ley_radius_m": 50,
+      "note": "During a Crown-Tide, spell damage and healing within 50 m of a ley-node is +10%; at a fractured node it is −10% instead (01 §2.4)."
+    },
+    "clear_night_chance": {
+      "veridia": 0.6,
+      "emerald_reach": 0.5,
+      "under_roots": 0.0,
+      "ashen_archipelago": 0.55,
+      "frozen_crown": 0.45
+    },
+    "note": "One system for the three bible descriptions: Ashfall (small, any clear night), Squall (big, when the Crown flares) and the Crown-Tide that guarantees both. Each comes with a 5-minute auroral warning (01 §2.4). Underground nothing falls."
+  },
+  "statuses": {
+    "ash_choke": {
+      "id": "ash_choke",
+      "duration": 30,
+      "tags": [
+        "ash_choke",
+        "disease"
+      ],
+      "mods": [
+        {
+          "stat": "max_hp_pct",
+          "value": -0.02
+        },
+        {
+          "stat": "damage_done_pct",
+          "value": -0.02
+        }
+      ],
+      "max_stacks": 10
+    },
+    "squall_ferocity": {
+      "id": "squall_ferocity",
+      "toggle": true,
+      "tags": [
+        "squall"
+      ],
+      "mods": [
+        {
+          "stat": "damage_done_pct",
+          "value": 0.15
+        }
+      ]
+    },
+    "chill": {
+      "id": "chill",
+      "duration": 30,
+      "tags": [
+        "chill"
+      ],
+      "mods": [
+        {
+          "stat": "move_speed_pct",
+          "value": -0.03
+        },
+        {
+          "stat": "regen_pct",
+          "value": -0.05
+        }
+      ],
+      "max_stacks": 8
+    },
+    "ley_burn": {
+      "id": "ley_burn",
+      "duration": 6,
+      "tags": [
+        "ley_burn"
+      ],
+      "periodic": {
+        "kind": "damage",
+        "total": {
+          "max_hp_pct": 0.04
+        },
+        "type": "arcane",
+        "tick": 2
+      }
+    }
+  },
+  "exposure": {
+    "ash_choke": {
+      "stack_every_s": 20,
+      "decay_every_s": 20,
+      "shelter": [
+        "campfire_6m",
+        "indoors",
+        "rebreather",
+        "ward"
+      ],
+      "note": "Each 20 s outdoors in a Squall adds a stack (−2% max health and −2% damage each, up to 10). Shelter stops it and sheds a stack every 20 s; Purge Blight and Gale-Burst cleanse it."
+    },
+    "chill": {
+      "stack_every_s": 30,
+      "decay_every_s": 15,
+      "where": "frozen_crown at night, and blizzards",
+      "warmth": [
+        "campfire_6m",
+        "indoors",
+        "lit_torch",
+        "cold_resist_at_least_level"
+      ],
+      "note": "Cold exposure in the Frozen Crown: a lit torch in hand, a campfire, a roof or cold resist of at least the player's level keeps it off."
+    },
+    "rain_fog": {
+      "fog_sight_mult": 0.7,
+      "rain_sight_mult": 0.9,
+      "note": "Fog and heavy rain shrink sight-based aggro (ai.json aggro) to 70% and 90%; sound is unchanged. Rain also puts out a hand torch's warmth but not its light."
+    }
+  },
+  "magic_places": {
+    "blight_primal_tax": {
+      "classes": [
+        "druid",
+        "shaman",
+        "ranger"
+      ],
+      "mana_cost_pct": 0.2,
+      "where": "regions tagged blighted",
+      "note": "Primal casters pay 20% more mana in Blighted regions (01 §1.1)."
+    },
+    "ley_burn": {
+      "radius_m": 15,
+      "status": "ley_burn",
+      "where": "fractured ley-nodes",
+      "note": "Casting a spell within 15 m of a fractured node burns the caster (statuses.ley_burn)."
+    },
+    "shadow_cost": {
+      "rule": "lore",
+      "note": "'Every Shadow casting takes something' is lore: Shadowknights and Necromancers already pay health in their kits."
+    }
+  },
+  "size": {
+    "classes": {
+      "small": {
+        "max_m": 1.45
+      },
+      "medium": {
+        "max_m": 2.05
+      },
+      "large": {
+        "max_m": 2.2
+      },
+      "huge": {
+        "max_m": 3.2
+      }
+    },
+    "low_spaces": {
+      "clearance_m": 2.4,
+      "huge": "crouch",
+      "crouch_speed_mult": 0.7,
+      "shrink_spell": true
+    },
+    "note": "Spaces are never closed to a race. Low spaces (tunnels, crypt doors, ship holds) have 2.4 m clearance: a Huge body (Giantkin) crouches there at 70% speed and cannot jump, unless Shrunk. Doors and corridors in the 10 dungeons are built for everyone else (05 §4.2 scale)."
+  },
+  "vision": {
+    "radii": "ai.json vision",
+    "reveals": {
+      "normal": "Only lit things in darkness beyond 8 m.",
+      "low_light": "Moonlit and starlit outdoors as dim day; underground like normal.",
+      "infravision": "Warm living bodies as heat shapes to 40 m in darkness; cold ones (undead, golems, reptiles) only to 8 m, except charred dead and lich hearts.",
+      "ultravision": "Everything to 40 m in any darkness; with Aura-Sight, invisible foes and illusions within 10 m."
+    },
+    "rules": "Tab-targeting cycles only units the player can see; nameplates show only for them. Vision never shows threat or stealth ratings.",
+    "note": "GAPS WLD-12: radii live in ai.json; this says what each tier shows."
+  }
+}

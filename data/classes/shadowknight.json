@@ -228,6 +228,10 @@
           "mult": 2.5
         }
       },
+      "aoe": {
+        "radius": 8,
+        "targets": 4
+      },
       "note": "Moved from Lv 8 to Lv 22 (swapped with Voice of Terror)."
     },
     {
@@ -362,6 +366,9 @@
         "threat": {
           "mult": 2.5
         }
+      },
+      "aoe": {
+        "radius": 5
       }
     },
     {
@@ -531,6 +538,181 @@
     },
     {
       "ability": "siphon_strike"
+    }
+  ],
+  "masteries": [
+    {
+      "id": "blood_reaver",
+      "name": "Blood-Reaver",
+      "role": "solo",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Siphon Strike leeches 30% more.",
+          "augments": [
+            {
+              "ability": "siphon_strike",
+              "effects": {
+                "heal": {
+                  "amount": {
+                    "max_hp_pct": 0.02
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "level": 35,
+          "text": "Vampiric Embrace lasts longer.",
+          "augments": [
+            {
+              "ability": "vampiric_embrace",
+              "cooldown_mult": 0.8
+            }
+          ]
+        },
+        {
+          "level": 50,
+          "text": "Capstone: every melee hit leeches a little.",
+          "passives": [
+            {
+              "id": "reaver_thirst",
+              "on": "self",
+              "toggle": true,
+              "procs": [
+                {
+                  "trigger": "on_hit",
+                  "effects": {
+                    "heal": {
+                      "amount": {
+                        "max_hp_pct": 0.01
+                      }
+                    }
+                  },
+                  "chance": 0.5,
+                  "icd": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "grave_lord",
+      "name": "Grave-Lord",
+      "role": "pet",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Bone-Vanguard becomes an armoured Crypt Champion: pet power +20%.",
+          "passives": [
+            {
+              "id": "grave_lord_bond",
+              "on": "self",
+              "toggle": true,
+              "mods": [
+                {
+                  "stat": "damage_done_pct",
+                  "value": 0.04
+                }
+              ]
+            }
+          ],
+          "unsupported": "Pet power on the pet itself is not modelled yet; the owner gets a small share."
+        },
+        {
+          "level": 35,
+          "text": "Clinging Darkness and Disease Cloud spread across packs.",
+          "unsupported": "Needs a pack."
+        },
+        {
+          "level": 50,
+          "text": "Capstone: damage over time can critically strike.",
+          "passives": [
+            {
+              "id": "grave_lord_rot",
+              "on": "self",
+              "toggle": true,
+              "mods": [
+                {
+                  "stat": "crit_chance",
+                  "value": 0.05
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dread_vanguard",
+      "name": "Dread-Vanguard",
+      "role": "control",
+      "tiers": [
+        {
+          "level": 20,
+          "text": "Grasp of the Hollow cooldown −25%.",
+          "augments": [
+            {
+              "ability": "grasp_of_the_hollow",
+              "cooldown_mult": 0.75
+            }
+          ]
+        },
+        {
+          "level": 35,
+          "text": "Dread Shroud cooldown −25%.",
+          "augments": [
+            {
+              "ability": "dread_shroud",
+              "cooldown_mult": 0.75
+            }
+          ]
+        },
+        {
+          "level": 50,
+          "text": "Capstone: Voice of Terror lowers the target's Shadow and Arcane resist for casters.",
+          "augments": [
+            {
+              "ability": "voice_of_terror",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "terror_rend",
+                    "duration": 15,
+                    "mods": [
+                      {
+                        "stat": {
+                          "resist": "shadow"
+                        },
+                        "value": -30
+                      },
+                      {
+                        "stat": {
+                          "resist": "arcane"
+                        },
+                        "value": -30
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "utilities": [
+    {
+      "id": "summon_dread_steed",
+      "name": "Summon Dread-Steed",
+      "level": 20,
+      "kind": "mount",
+      "uses": "dread_steed",
+      "note": "A summoned steed (02 §3)."
     }
   ]
 }

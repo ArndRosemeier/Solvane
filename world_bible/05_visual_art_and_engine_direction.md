@@ -437,6 +437,8 @@ Before any environment blockout or lighting pass is signed off for production, l
 ### 5.3 UI, HUD & Camera Philosophy
 Solvane's interface and camera exist to **amplify presence in the frontier**, never to bury the engine beneath spreadsheet clutter:
 
+> **Data (0.024):** `data/ui.json` says what the HUD is (UI-01..05): WASD and mouse with tab targeting (no click-to-move), controller support, four hotbars of 12, rebindable keys; target, target-of-target, party and pet frames, cast bar, buffs, a brass compass; no floating damage numbers by default (one option for subtle ones) and an optional combat log; a parchment map that fills in as you explore and shows you and your party but no quest pins; a crimson threat rim at 90% of the threat that would make a mob switch.
+
 * **Camera Optics & Framing:**
   * Default third-person exploration camera uses a natural **`38–45 mm` equivalent focal length** (slight cinematic compression that preserves architectural monumentality without fisheye distortion), smoothly pullable out for tactical boss & small-group awareness and into first-person for classic EverQuest immersion.
   * **Height-Adaptive Camera Rig:** Dynamically adjusts camera pivot height, ground clearance, and shoulder offset across the full `0.85 m` Goblin to `3.20 m` Giantkin height span so Goblins feel genuinely close to towering grass and Giantkin look authentically down over companions' heads.
