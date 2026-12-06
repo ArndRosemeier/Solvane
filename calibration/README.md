@@ -12,12 +12,17 @@ and with which prompts is in the README there); the rest uses Engine's generated
 | Scene | Plate | What it tests |
 | --- | --- | --- |
 | `plate07` | `07_torchlit_dungeon_delve.jpg` | night, rain, wet stone, torch and cold lamps with shadows, the Pale Crown, fog |
+| `patch` | none: a generated 1 km² of the Suncoast Downs from `data/areas/` | the area method: generated land, POI recipes, hand spots; grass and barley on streamed ground; the hero view and the walking audit (`PATCH_VIEW=hero|audit`) against `patch/concept/` and `patch/reference/` |
 | `closeup` | none (Engine's `materials_up_close` scene) | stone from across a court and from half a metre; `CLOSEUP_TEXTURES=texgen` swaps in Engine's textures for a side-by-side |
 
 `plate07` shots so far: `first-pass.png`, `second-pass.png` (moonlit clouds, rain),
 `third-pass.png` (stone up close, Solvane's own stone textures), `fourth-pass.png` and
 `fourth-pass-daylight.png` (dressed stone towers, limestone, mud, lighter stone tint),
 `fifth-pass.png` (Engine's rain wetness: puddles, reflections, dry under roofs), `sixth-pass.png` (lamps and torches glow in the rainy air), `eighth-pass.png` (moonlight through a cloud gap on the wet court; the seventh, weathering, barely shows at this distance and was not kept), `ninth-pass.png` (the Pale Crown: cracked Heart-Shard and its debris ribbon), `tenth-pass.png` (spruce and fir instead of pines), `eleventh-pass.png` (eye adaptation opens the night court by about a stop), `twelfth-pass.png` (moonbeams in the rain: light shafts).
+
+`patch` shots: `patch/shots/hero-pass1.jpg` (flat land, aqueduct end-on),
+`hero-pass3.png` and `audit-pass3.jpg` (little hills, the aqueduct side-on across its valley,
+walls and hedgerows, barley).
 
 ## Run
 

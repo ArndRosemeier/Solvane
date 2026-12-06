@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.028 (2026-12-06)
+- **Areas as data, first proof: a generated 1 km² of the Suncoast Downs.** Agreed with Arnd: the map is authored, the bulk generated from biome recipes, small places from POI recipes (never the same twice), and hand spots composed piece by piece, all as data (`data/areas/`, read by the new `areas` crate, drawn by `calibration/patch`).
+- Rules held by tests: a POI in sight (150 m) from 100% of the ground, a landmark above the land, no two POIs alike, clear roads, nothing floating.
+- Composition from concept views drawn from the description first (`calibration/patch/concept/`), targets from paint-overs of our own frames (`calibration/patch/reference/`).
+- Pass 3: little hills and dry valleys; the Broken Aqueduct strides side-on across its own valley, its piers taller towards the floor with a lower row of arches; Beacon Hill Watchtower bigger, on a hill behind it; dry-stone walls and hedgerows on every field edge and walls along the road; chalk on steep banks.
+- Engine pinned to 0.098: grass blades on streamed ground (0.097) and ripe barley in the fields (0.098), both made for this.
+- Next (Arnd): age on the stone, moss and lichen, crumbling edges; then wildflowers, cypress at a distance, the landmark in view more often (audit: POI in view 58%, tower 33%).
+
 ## 0.027 (2026-12-06)
 - **Reference rule, step 0** (Arnd): before any blockout, draw a few concept views of the scene from its description alone, for composition (not a spec). `AGENTS.md` also says what a paint-over cannot judge (the layout itself) and that it is checked against chapter 05 and play before it is chased.
 

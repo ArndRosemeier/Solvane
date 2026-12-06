@@ -21,3 +21,13 @@ Rules every map is held to (tests in `areas/tests/`):
   land around it.
 - **No two POIs alike:** two POIs of one recipe never expand to the same parts.
 - **Clear ways:** no POI or scatter on a road or inside a hand spot.
+- **Fields have edges:** every field edge is a dry-stone wall or a hedgerow (`ground.bounds` in the
+  biome), with a gateway now and then; the roads have walls in runs. Fields grow ripe grain.
+
+Hand spots shape the land too: an aqueduct's `valley` lowers the ground under it, deepest in the
+middle, so its piers grow towards the valley floor and a lower row of arches ties the tall ones.
+
+Before a map is laid out, draw concept views of it from its description alone and write down
+what they teach about composition (`AGENTS.md`, step 0). The Suncoast patch's are in
+`calibration/patch/concept/`.
+
