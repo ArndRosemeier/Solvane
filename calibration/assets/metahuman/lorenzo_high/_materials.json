@@ -1,0 +1,3036 @@
+{
+ "materials": {
+  "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Materials/MI_Teeth_Baked.MI_Teeth_Baked": {
+   "class": "MaterialInstanceConstant",
+   "parents": [
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Teeth/Materials/MI_teeth_unified_MH_preset.MI_teeth_unified_MH_preset",
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Teeth/Materials/MI_teeth_unified.MI_teeth_unified",
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Teeth/Materials/M_teeth_unified.M_teeth_unified"
+   ],
+   "scalars": {
+    "Teeth Roughness": 0.17,
+    "Dim Reflections Range": 0.05,
+    "Teeth Micro Normal Tiling": 2.5,
+    "Teeth Micro Normal Strength": 0.2,
+    "Gums Normal Strength": 1.0,
+    "Plaque Amount": 0.0,
+    "Gums Roughness": 0.25,
+    "Teeth Sharp Normal Strength": 1.0,
+    "Teeth Detail Normal Strength": 0.5,
+    "Gums Scatter Depth": 1.0,
+    "Teeth Scatter Max Depth": 1.0,
+    "Teeth Specular": 0.09,
+    "Gums Specular": 0.35,
+    "Dim Reflections Influence": 1.0,
+    "Gums Micro Normal Tiling": 10.0,
+    "Gums Micro Normal Strength": 0.5,
+    "Tongue Roughness": 0.35,
+    "Tongue Specular": 0.35,
+    "Mouth Occlusion Amount": 1.5,
+    "Depth Offset": 0.2,
+    "Tongue Scatter Depth": 1.0,
+    "Teeth Basecolor Hue": 0.0,
+    "Teeth Basecolor Value": 0.75,
+    "Teeth Basecolor Saturation": 0.0,
+    "Gums Basecolor Hue": -0.03,
+    "Gums Basecolor Value": 0.65,
+    "Gums Basecolor Saturation": 0.03,
+    "Tongue Basecolor Hue": 0.0,
+    "Tongue Basecolor Value": 1.0,
+    "Tongue Basecolor Saturation": 0.0,
+    "Teeth Normal Strength": 1.0,
+    "Tongue Normal Strength": 1.0,
+    "Gums Detail Normal Strength": 1.0,
+    "Tongue Detail Normal Strength": 1.0,
+    "Tongue Micro Normal Tiliing": 1.0,
+    "Plaque Roughness Offset": 0.0,
+    "Plaque Basecolor Hue": 0.0,
+    "Plaque Basecolor Value": 1.0,
+    "Plaque Basecolor Saturation": 0.0,
+    "Gum Line Basecolor Hue": 0.0,
+    "Gum Line Basecolor Value": 0.72,
+    "Gum Line Basecolor Saturation": 0.0,
+    "Gum Line Roughness Offset": 0.25,
+    "Tongue Micro Normal Strength": 0.5,
+    "Teeth Scatter Min Depth": 1.0
+   },
+   "vectors": {
+    "Teeth Basecolor Multiply": [
+     0.94608,
+     0.9,
+     1.0,
+     1.0
+    ],
+    "Plaque Basecolor Multiply": [
+     0.6376,
+     0.52711,
+     0.28315,
+     1.0
+    ],
+    "Gum Line Basecolor Multiply": [
+     1.0,
+     0.80546,
+     0.65,
+     1.0
+    ],
+    "Gums Basecolor Multiply": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Tongue Basecolor Multiply": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Teeth Edge Color Multiply": [
+     0.84688,
+     0.9102,
+     1.0,
+     1.0
+    ]
+   },
+   "textures": {
+    "BaseColor": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Teeth/Textures/T_Teeth_BaseColor.T_Teeth_BaseColor",
+    "Normal": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Teeth/Textures/T_Teeth_Normal.T_Teeth_Normal",
+    "Detail Normal": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Teeth/Textures/T_Teeth_DetailNormal.T_Teeth_DetailNormal",
+    "Basecolor Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Baked/T_Teeth_BC.T_Teeth_BC",
+    "SRM Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Baked/T_Teeth_SRM.T_Teeth_SRM",
+    "Normal Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Baked/T_Teeth_N.T_Teeth_N",
+    "Scatter Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Baked/T_Teeth_Scatter.T_Teeth_Scatter"
+   },
+   "static_switches": {
+    "Bake ON": false,
+    "Use Depth Offset": true,
+    "Use Detail Normal": true,
+    "Use Micro Normal": true,
+    "Use Dim Reflections": true,
+    "Use Plaque": true,
+    "Use Gum Line Adjustments": true,
+    "Use Mouth Occlusion": true,
+    "Use Baked Material": true
+   },
+   "overridden": {
+    "scalars": [],
+    "vectors": [],
+    "textures": [
+     "Basecolor Baked",
+     "Scatter Baked",
+     "SRM Baked",
+     "Normal Baked"
+    ]
+   }
+  },
+  "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/M_Hide.M_Hide": {
+   "class": "Material",
+   "parents": [],
+   "scalars": {},
+   "vectors": {},
+   "textures": {},
+   "static_switches": {}
+  },
+  "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Materials/MI_EyeL_Baked.MI_EyeL_Baked": {
+   "class": "MaterialInstanceConstant",
+   "parents": [
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Eye/Materials/MI_eye_eyeball_unified_MH_preset_left.MI_eye_eyeball_unified_MH_preset_left",
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Eye/Materials/M_eye_eyeball_unified.M_eye_eyeball_unified"
+   ],
+   "scalars": {
+    "IoR": 1.41,
+    "Corneal Limbus Softness": 0.054,
+    "Refraction Depth Scale": 1.0,
+    "Iris Concavity Power": 0.35,
+    "Iris Concavity Scale": 0.15,
+    "Cornea Size": 0.167,
+    "Sclera Transmission Spread": 0.12,
+    "Corneal Limbus Size": 0.055,
+    "Limbal Ring Softness": 0.1,
+    "Limbal Ring Size": 0.78,
+    "Corneal Limbus Density": 0.5,
+    "Pupil Feather Softness": 0.2,
+    "Iris Mask Softness": 0.0628,
+    "Iris Mask Offset": -0.01,
+    "Pupil Feather Strength": 0.68,
+    "Pupil Dilation": 0.95,
+    "Pupil Shift X": 0.0,
+    "Pupil Shift Y": 0.0,
+    "Iris Scale": 1.0,
+    "Sclera Normal Strength": 1.0,
+    "Corneal Limbus Softness Variation Strength": 0.01,
+    "Corneal Limbus Softness Variation Scale": 0.6,
+    "Iris Normal Strength": 1.0,
+    "Sclera Transmission Variation Scale": 0.35,
+    "Sclera Transmission Variation Strength": 0.02,
+    "Corneal Limbus Softness Variation Rotation": 0.0384,
+    "Sclera Transmission Variation Rotation": 0.0,
+    "Iris Rotation": 0.0,
+    "Sclera Rotation": 0.25,
+    "Sclera Corner Softness": 0.15,
+    "Sclera Corner Variation Scale": 1.12,
+    "Sclera Corner Variation Strength": 0.07,
+    "Sclera Corner Variation Rotation": 0.0,
+    "Sclera Corner Size": 0.2,
+    "Sclera Irritation Area Softness": 0.15,
+    "Sclera Irritation Variation Scale": 1.0,
+    "Sclera Irritation Variation Strength": 0.005,
+    "Sclera Irritation Variation Rotation": 0.0,
+    "Sclera Irritation Area Size": 0.205,
+    "Sclera Irritation Veins Opacity": 0.6,
+    "Sclera Gradient Mask Softness": 0.2,
+    "Sclera Gradient Mask Position": 0.0,
+    "Iris Color Hue Variation": 0.1,
+    "Iris Color Value Variation": 0.1,
+    "Iris Primary Color Hue": 0.83,
+    "Iris Primary Color Value": 0.5,
+    "Iris Global Saturation": 1.7,
+    "Iris Secondary Color Hue": 0.83,
+    "Iris Secondary Color Value": 0.4,
+    "Iris Shadow Details Amount": 1.0,
+    "Iris Color Blend Coverage": 0.6,
+    "Iris Color Blend Coverage Softness": 0.3,
+    "Iris Saturation Variation": 0.0,
+    "Iris Color Blend Switch": 0.0,
+    "Cloudy Eye Intensity": 2.0,
+    "Cloudy Eye Variation": 0.6464,
+    "Cloudy Eye Size": 0.4088,
+    "Cloudy Eye Softness": 0.3272,
+    "Cornea Roughness": 0.075,
+    "Cloudy Eye Cornea Normal Variation Strength": 0.0,
+    "Pupil Funnel Normal Strength": 0.5,
+    "Melanosis Ring Softness Variation Scale": 1.0,
+    "Melanosis Ring Softness Variation Rotation": 0.0,
+    "Melanosis Ring Softness": 0.023,
+    "Melanosis Ring Softness Variation Strength": 0.02,
+    "Melanosis Ring Opacity Variation Scale": 0.2,
+    "Melanosis Ring Opacity Variation Rotation": 0.1088,
+    "Melanosis Ring Opacity Variation Strength": 0.8,
+    "Melanosis Ring Distance": 0.158,
+    "Melanosis Ring Thickness": 0.0015,
+    "Caustics Compensation Fresnel Exponent": 2.25,
+    "Caustics Compensation Basecolor Multiply": 2.5,
+    "Caustics Compensation Depth": 0.75,
+    "Fake Reflection Intensity": 0.15,
+    "Fake Reflection Masking Strength": 1.0,
+    "Bake Basecolor Iris": 0.0,
+    "Bake Normal Sclera": 0.0,
+    "Bake Normal Iris": 0.0,
+    "Fake AO Saturation": 0.3,
+    "Fake AO Strength": 1.2
+   },
+   "vectors": {
+    "Corneal Limbus Color (Mult)": [
+     0.75294,
+     0.82279,
+     1.0,
+     1.0
+    ],
+    "Sclera Transmission Color (Mult)": [
+     0.54062,
+     0.4881,
+     0.48262,
+     1.0
+    ],
+    "Iris Color Multiply": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Sclera Color Multiply": [
+     0.90811,
+     0.88414,
+     0.87215,
+     1.0
+    ],
+    "Limbal Ring Color (Mult)": [
+     0.58125,
+     0.58125,
+     0.58125,
+     1.0
+    ],
+    "Sclera Corner Color (Mult)": [
+     0.65,
+     0.5525,
+     0.5525,
+     1.0
+    ],
+    "Scela Irriration Bloodshot Color (Mult)": [
+     1.0,
+     0.7,
+     0.7,
+     1.0
+    ],
+    "Sclera Gradient Mask Color Multiply": [
+     1.12,
+     1.12,
+     1.12,
+     1.0
+    ],
+    "Iris Shadow Details Color": [
+     0.23125,
+     0.13397,
+     0.00675,
+     1.0
+    ],
+    "Cloudy Eye Color": [
+     0.16684,
+     0.16684,
+     0.19,
+     1.0
+    ],
+    "Melanosis Ring Color": [
+     0.59271,
+     0.24633,
+     0.0,
+     1.0
+    ]
+   },
+   "textures": {
+    "Sclera Basecolor": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Eye/Textures/T_EyeSclera_D.T_EyeSclera_D",
+    "Iris": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Eye/Textures/T_Iris001_01_D.T_Iris001_01_D",
+    "Sclera Normal": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Eye/Textures/T_EyeSclera_N.T_EyeSclera_N",
+    "Iris Normal": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Eye/Textures/Iris/T_iris_I_N.T_iris_I_N",
+    "Iris Pattern Masks": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Eye/Textures/Iris/T_Iris_I_M.T_Iris_I_M",
+    "Fake Reflection Cube Map": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Eye/Textures/T_alice_sun_painted.T_alice_sun_painted",
+    "Sclera Basecolor Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Baked/T_EyeScleraL_BC.T_EyeScleraL_BC",
+    "Iris Basecolor Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Baked/T_EyeIrisL_BC.T_EyeIrisL_BC",
+    "Sclera Normal Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Baked/T_EyeScleraL_N.T_EyeScleraL_N",
+    "Iris Normal Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Baked/T_EyeIrisL_N.T_EyeIrisL_N"
+   },
+   "static_switches": {
+    "Use Sclera Irritation": true,
+    "Sclera Gradient Mask Inverted": true,
+    "Use Sclera Gradient Mask": true,
+    "Use Custom Iris": true,
+    "Use Cloudy Eye": false,
+    "Use Cataract (Lens)": false,
+    "Use Limbal Melanosis Ring": false,
+    "Is Right Eye": false,
+    "Use Caustics Compensation": true,
+    "Use Fake Cube Reflection": false,
+    "Use Baked Material": true,
+    "Bake Sclera ON": false,
+    "Bake Iris ON": false,
+    "UseSimpleShading": false
+   },
+   "overridden": {
+    "scalars": [
+     "Corneal Limbus Softness",
+     "Cornea Size",
+     "Pupil Feather Strength",
+     "Sclera Irritation Area Size",
+     "Sclera Irritation Veins Opacity",
+     "Iris Primary Color Hue",
+     "Iris Primary Color Value",
+     "Iris Secondary Color Hue",
+     "Iris Shadow Details Amount",
+     "Iris Color Blend Switch",
+     "Cloudy Eye Intensity",
+     "Cloudy Eye Variation",
+     "Cloudy Eye Size",
+     "Cloudy Eye Softness",
+     "Melanosis Ring Opacity Variation Rotation"
+    ],
+    "vectors": [
+     "Corneal Limbus Color (Mult)",
+     "Sclera Color Multiply"
+    ],
+    "textures": [
+     "Iris Normal Baked",
+     "Iris Basecolor Baked",
+     "Sclera Normal Baked",
+     "Sclera Basecolor Baked"
+    ]
+   }
+  },
+  "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Materials/MI_EyeR_Baked.MI_EyeR_Baked": {
+   "class": "MaterialInstanceConstant",
+   "parents": [
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Eye/Materials/Baked/MI_EyeL_Baked.MI_EyeL_Baked",
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Eye/Materials/MI_eye_eyeball_unified_MH_preset_left.MI_eye_eyeball_unified_MH_preset_left",
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Eye/Materials/M_eye_eyeball_unified.M_eye_eyeball_unified"
+   ],
+   "scalars": {
+    "IoR": 1.41,
+    "Corneal Limbus Softness": 0.054,
+    "Refraction Depth Scale": 1.0,
+    "Iris Concavity Power": 0.35,
+    "Iris Concavity Scale": 0.15,
+    "Cornea Size": 0.167,
+    "Sclera Transmission Spread": 0.12,
+    "Corneal Limbus Size": 0.055,
+    "Limbal Ring Softness": 0.1,
+    "Limbal Ring Size": 0.78,
+    "Corneal Limbus Density": 0.5,
+    "Pupil Feather Softness": 0.2,
+    "Iris Mask Softness": 0.0628,
+    "Iris Mask Offset": -0.01,
+    "Pupil Feather Strength": 0.68,
+    "Pupil Dilation": 0.95,
+    "Pupil Shift X": 0.0,
+    "Pupil Shift Y": 0.0,
+    "Iris Scale": 1.0,
+    "Sclera Normal Strength": 1.0,
+    "Corneal Limbus Softness Variation Strength": 0.01,
+    "Corneal Limbus Softness Variation Scale": 0.6,
+    "Iris Normal Strength": 1.0,
+    "Sclera Transmission Variation Scale": 0.35,
+    "Sclera Transmission Variation Strength": 0.02,
+    "Corneal Limbus Softness Variation Rotation": 0.0384,
+    "Sclera Transmission Variation Rotation": 0.0,
+    "Iris Rotation": 0.0,
+    "Sclera Rotation": 0.25,
+    "Sclera Corner Softness": 0.15,
+    "Sclera Corner Variation Scale": 1.12,
+    "Sclera Corner Variation Strength": 0.07,
+    "Sclera Corner Variation Rotation": 0.0,
+    "Sclera Corner Size": 0.2,
+    "Sclera Irritation Area Softness": 0.15,
+    "Sclera Irritation Variation Scale": 1.0,
+    "Sclera Irritation Variation Strength": 0.005,
+    "Sclera Irritation Variation Rotation": 0.0,
+    "Sclera Irritation Area Size": 0.205,
+    "Sclera Irritation Veins Opacity": 0.6,
+    "Sclera Gradient Mask Softness": 0.2,
+    "Sclera Gradient Mask Position": 0.0,
+    "Iris Color Hue Variation": 0.1,
+    "Iris Color Value Variation": 0.1,
+    "Iris Primary Color Hue": 0.83,
+    "Iris Primary Color Value": 0.5,
+    "Iris Global Saturation": 1.7,
+    "Iris Secondary Color Hue": 0.83,
+    "Iris Secondary Color Value": 0.4,
+    "Iris Shadow Details Amount": 1.0,
+    "Iris Color Blend Coverage": 0.6,
+    "Iris Color Blend Coverage Softness": 0.3,
+    "Iris Saturation Variation": 0.0,
+    "Iris Color Blend Switch": 0.0,
+    "Cloudy Eye Intensity": 0.5,
+    "Cloudy Eye Variation": 0.25,
+    "Cloudy Eye Size": 0.3,
+    "Cloudy Eye Softness": 0.5,
+    "Cornea Roughness": 0.075,
+    "Cloudy Eye Cornea Normal Variation Strength": 0.0,
+    "Pupil Funnel Normal Strength": 0.5,
+    "Melanosis Ring Softness Variation Scale": 1.0,
+    "Melanosis Ring Softness Variation Rotation": 0.0,
+    "Melanosis Ring Softness": 0.023,
+    "Melanosis Ring Softness Variation Strength": 0.02,
+    "Melanosis Ring Opacity Variation Scale": 0.2,
+    "Melanosis Ring Opacity Variation Rotation": 0.0,
+    "Melanosis Ring Opacity Variation Strength": 0.8,
+    "Melanosis Ring Distance": 0.158,
+    "Melanosis Ring Thickness": 0.0015,
+    "Caustics Compensation Fresnel Exponent": 2.25,
+    "Caustics Compensation Basecolor Multiply": 2.5,
+    "Caustics Compensation Depth": 0.75,
+    "Fake Reflection Intensity": 0.15,
+    "Fake Reflection Masking Strength": 1.0,
+    "Bake Basecolor Iris": 0.0,
+    "Bake Normal Sclera": 0.0,
+    "Bake Normal Iris": 0.0,
+    "Fake AO Saturation": 0.3,
+    "Fake AO Strength": 1.2
+   },
+   "vectors": {
+    "Corneal Limbus Color (Mult)": [
+     0.75294,
+     0.82279,
+     1.0,
+     1.0
+    ],
+    "Sclera Transmission Color (Mult)": [
+     0.54062,
+     0.4881,
+     0.48262,
+     1.0
+    ],
+    "Iris Color Multiply": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Sclera Color Multiply": [
+     0.90811,
+     0.88414,
+     0.87215,
+     1.0
+    ],
+    "Limbal Ring Color (Mult)": [
+     0.58125,
+     0.58125,
+     0.58125,
+     1.0
+    ],
+    "Sclera Corner Color (Mult)": [
+     0.65,
+     0.5525,
+     0.5525,
+     1.0
+    ],
+    "Scela Irriration Bloodshot Color (Mult)": [
+     1.0,
+     0.7,
+     0.7,
+     1.0
+    ],
+    "Sclera Gradient Mask Color Multiply": [
+     1.12,
+     1.12,
+     1.12,
+     1.0
+    ],
+    "Iris Shadow Details Color": [
+     0.23125,
+     0.13397,
+     0.00675,
+     1.0
+    ],
+    "Cloudy Eye Color": [
+     0.16684,
+     0.16684,
+     0.19,
+     1.0
+    ],
+    "Melanosis Ring Color": [
+     0.59271,
+     0.24633,
+     0.0,
+     1.0
+    ]
+   },
+   "textures": {
+    "Sclera Basecolor": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Eye/Textures/T_EyeSclera_D.T_EyeSclera_D",
+    "Iris": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Eye/Textures/T_Iris001_01_D.T_Iris001_01_D",
+    "Sclera Normal": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Eye/Textures/T_EyeSclera_N.T_EyeSclera_N",
+    "Iris Normal": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Eye/Textures/Iris/T_iris_I_N.T_iris_I_N",
+    "Iris Pattern Masks": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Eye/Textures/Iris/T_Iris_I_M.T_Iris_I_M",
+    "Fake Reflection Cube Map": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Eye/Textures/T_alice_sun_painted.T_alice_sun_painted",
+    "Sclera Basecolor Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Baked/T_EyeScleraR_BC.T_EyeScleraR_BC",
+    "Iris Basecolor Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Baked/T_EyeIrisR_BC.T_EyeIrisR_BC",
+    "Sclera Normal Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Baked/T_EyeScleraR_N.T_EyeScleraR_N",
+    "Iris Normal Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Baked/T_EyeIrisR_N.T_EyeIrisR_N"
+   },
+   "static_switches": {
+    "Use Sclera Irritation": true,
+    "Sclera Gradient Mask Inverted": true,
+    "Use Sclera Gradient Mask": true,
+    "Use Custom Iris": true,
+    "Use Cloudy Eye": false,
+    "Use Cataract (Lens)": false,
+    "Use Limbal Melanosis Ring": false,
+    "Is Right Eye": false,
+    "Use Caustics Compensation": true,
+    "Use Fake Cube Reflection": false,
+    "Use Baked Material": true,
+    "Bake Sclera ON": false,
+    "Bake Iris ON": false,
+    "UseSimpleShading": false
+   },
+   "overridden": {
+    "scalars": [
+     "Corneal Limbus Softness",
+     "Cornea Size",
+     "Pupil Feather Strength",
+     "Sclera Irritation Area Size",
+     "Sclera Irritation Veins Opacity",
+     "Iris Primary Color Hue",
+     "Iris Primary Color Value",
+     "Iris Secondary Color Hue",
+     "Iris Shadow Details Amount",
+     "Iris Color Blend Switch"
+    ],
+    "vectors": [
+     "Corneal Limbus Color (Mult)",
+     "Sclera Color Multiply"
+    ],
+    "textures": [
+     "Iris Normal Baked",
+     "Iris Basecolor Baked",
+     "Sclera Normal Baked",
+     "Sclera Basecolor Baked"
+    ]
+   }
+  },
+  "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Materials/MI_Face_EyeShell.MI_Face_EyeShell": {
+   "class": "MaterialInstanceConstant",
+   "parents": [
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Eye/Materials/MI_eye_occlusion_unified.MI_eye_occlusion_unified",
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Eye/Materials/M_eye_occlusion_unified.M_eye_occlusion_unified"
+   ],
+   "scalars": {
+    "Blur Size": 0.13,
+    "OuterBlur_Radius": 0.319,
+    "OuterBlur_Hardness": 0.667,
+    "InnerBlur_Hardness": 0.8038,
+    "InnerBlur_Radius": 0.2988,
+    "TopBlur_Hardness": 0.78,
+    "TopBlur_Radius": 0.33,
+    "BottomBlur_Hardness": 0.73403,
+    "BottomBlur_Radius": 0.2624,
+    "OuterBlurBorder_Radius": 0.088,
+    "OuterBlurBorder_Hardness": 0.114,
+    "InnerBlurBorder_Hardness": 0.5333,
+    "InnerBlurBorder_Radius": 0.173,
+    "TopBlurBorder_Hardness": 0.523,
+    "TopBlurBorder_Radius": 0.11,
+    "BottomBlurBorder_Hardness": 0.3264,
+    "BottomBlurBorder_Radius": 0.1408,
+    "OuterShadow_Radius": 0.0,
+    "OuterShadow_Hardness": 0.0,
+    "InnerShadow_Hardness": 0.708,
+    "InnerShadow_Radius": 0.2744,
+    "TopShadow_Hardness": 0.4864,
+    "TopShadow_Radius": 0.7504,
+    "BottomShadow_Hardness": 0.0,
+    "BottomShadow_Radius": 0.0,
+    "OuterShadowBorder_Radius": 0.102,
+    "OuterShadowBorder_Hardness": 0.0,
+    "InnerShadowBorder_Hardness": 0.38241,
+    "InnerShadowBorder_Radius": 0.2044,
+    "TopShadowBorder_Hardness": 0.0,
+    "TopShadowBorder_Radius": 0.1844,
+    "BottomShadowBorder_Hardness": 0.0,
+    "BottomShadowBorder_Radius": 0.05,
+    "ShadowMultiply": 0.25
+   },
+   "vectors": {
+    "Blur color": [
+     1.0,
+     0.90466,
+     0.89627,
+     1.0
+    ],
+    "ShadowTint": [
+     0.90104,
+     0.90104,
+     0.90104,
+     1.0
+    ]
+   },
+   "textures": {},
+   "static_switches": {},
+   "overridden": {
+    "scalars": [],
+    "vectors": [],
+    "textures": []
+   }
+  },
+  "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Materials/MI_Face_Eyelashes.MI_Face_Eyelashes": {
+   "class": "MaterialInstanceConstant",
+   "parents": [
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/MI_Eyelashes_LowerLODs.MI_Eyelashes_LowerLODs",
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/M_Eyelashes_Cards.M_Eyelashes_Cards"
+   ],
+   "scalars": {
+    "Metallic": 0.0,
+    "Specular": 0.0,
+    "Roughness": 0.25,
+    "HairRedness": 0.28,
+    "HairMelanin": 0.3,
+    "Exp": 1.0,
+    "Opacity": 0.0,
+    "OpacityRT": 0.0,
+    "ExpRT": 1.6
+   },
+   "vectors": {
+    "DyeColor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "textures": {
+    "Texture": "/Game/MH/MH_LorenzoHQ_Out/Common/Textures/Eyelashes/T_Eyelashes_S_Sparse_Coverage.T_Eyelashes_S_Sparse_Coverage"
+   },
+   "static_switches": {},
+   "overridden": {
+    "scalars": [
+     "Roughness",
+     "HairMelanin"
+    ],
+    "vectors": [],
+    "textures": [
+     "Texture"
+    ]
+   }
+  },
+  "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Materials/MI_Face_LacrimalFluid.MI_Face_LacrimalFluid": {
+   "class": "MaterialInstanceConstant",
+   "parents": [
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Eye/Materials/MI_eye_lacrimal_fluid_unified.MI_eye_lacrimal_fluid_unified",
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Eye/Materials/M_eye_lacrimal_fluid_unified.M_eye_lacrimal_fluid_unified"
+   ],
+   "scalars": {
+    "Metallic": 1.0,
+    "FadeStart": 0.2,
+    "FadeEnd": 0.5,
+    "Opacity": 0.015,
+    "DepthOffset": 0.1
+   },
+   "vectors": {},
+   "textures": {},
+   "static_switches": {},
+   "overridden": {
+    "scalars": [],
+    "vectors": [],
+    "textures": []
+   }
+  },
+  "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Materials/MI_Face_Skin_Baked_LOD1.MI_Face_Skin_Baked_LOD1": {
+   "class": "MaterialInstanceConstant",
+   "parents": [
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Materials/Baked/MI_Head_Baked_LOD0.MI_Head_Baked_LOD0",
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Materials/M_skin_unified_baked.M_skin_unified_baked"
+   ],
+   "scalars": {
+    "Scatter Anisotropy (PT)": 0.0,
+    "Fuzz Fresnel Exponent": 5.0,
+    "Fuzz Opacity": 0.0,
+    "Fuzz Roughness Offset": 0.0,
+    "UDIM": 1001.0,
+    "head_wm1_normal_head_wm1_blink_L": 0.0,
+    "head_wm1_normal_head_wm1_blink_R": 0.0,
+    "head_wm1_normal_head_wm1_browsRaiseInner_R": 0.0,
+    "head_wm1_normal_head_wm1_browsRaiseInner_L": 0.0,
+    "head_wm1_normal_head_wm1_browsRaiseOuter_R": 0.0,
+    "head_wm1_normal_head_wm1_browsRaiseOuter_L": 0.0,
+    "head_wm1_normal_head_wm1_chinRaise_R": 0.0,
+    "head_wm1_normal_head_wm1_chinRaise_L": 0.0,
+    "head_wm1_normal_head_wm1_jawOpen": 0.0,
+    "head_wm1_normal_head_wm1_purse_DL": 0.0,
+    "head_wm1_normal_head_wm1_purse_DR": 0.0,
+    "head_wm1_normal_head_wm1_purse_UL": 0.0,
+    "head_wm1_normal_head_wm13_lips_UR": 0.0,
+    "head_wm1_normal_head_wm13_lips_UL": 0.0,
+    "head_wm1_normal_head_wm13_lips_DR": 0.0,
+    "head_wm1_normal_head_wm13_lips_DL": 0.0,
+    "head_wm1_normal_head_wm1_squintInner_R": 0.0,
+    "head_wm1_normal_head_wm1_squintInner_L": 0.0,
+    "head_wm1_normal_head_wm1_purse_UR": 0.0,
+    "head_wm2_normal_head_wm2_browsDown_L": 0.0,
+    "head_wm2_normal_head_wm2_browsDown_R": 0.0,
+    "head_wm2_normal_head_wm2_browsLateral_L": 0.0,
+    "head_wm2_normal_head_wm2_browsLateral_R": 0.0,
+    "head_wm2_normal_head_wm2_mouthStretch_L": 0.0,
+    "head_wm2_normal_head_wm2_mouthStretch_R": 0.0,
+    "head_wm2_normal_head_wm2_neckStretch_L": 0.0,
+    "head_wm2_normal_head_wm2_neckStretch_R": 0.0,
+    "head_wm2_normal_head_wm2_noseWrinkler_L": 0.0,
+    "head_wm2_normal_head_wm2_noseWrinkler_R": 0.0,
+    "head_wm3_normal_head_wm3_cheekRaiseOuter_R": 0.0,
+    "head_wm3_normal_head_wm3_cheekRaiseOuter_L": 0.0,
+    "head_wm3_normal_head_wm3_cheekRaiseInner_R": 0.0,
+    "head_wm3_normal_head_wm3_cheekRaiseInner_L": 0.0,
+    "head_wm3_normal_head_wm3_cheekRaiseUpper_R": 0.0,
+    "head_wm3_normal_head_wm3_cheekRaiseUpper_L": 0.0,
+    "head_wm3_normal_head_wm3_smile_R": 0.0,
+    "head_wm3_normal_head_wm3_smile_L": 0.0,
+    "head_wm3_normal_head_wm13_lips_UR": 0.0,
+    "head_wm3_normal_head_wm13_lips_UL": 0.0,
+    "head_wm3_normal_head_wm13_lips_DR": 0.0,
+    "head_wm3_normal_head_wm13_lips_DL": 0.0,
+    "Specular Off (no PT)": 0.0,
+    "Clay Basecolor Blend": 0.0,
+    "Min Mip": 2.0,
+    "Max Mip": 5.0,
+    "Texture Size": 4096.0,
+    "Roughness Mipmap Mask Offset": 0.1,
+    "Normal Mipmap Mask Strength": 2.0,
+    "Micro Skin Tiling": 44.0,
+    "Micro Skin Normal Strength": 0.7,
+    "Micro Skin Roughess": 1.05,
+    "Micro Skin Cavity Specular Multiply": 0.6,
+    "Ruler Min": -0.05,
+    "Ruler Max": 0.5,
+    "Micro MaskA Strength": 0.0,
+    "Micro MaskB Strength": 0.0,
+    "Micro MaskC Strength": 0.0,
+    "Micro MaskD Strength": 1.0,
+    "Material AO Power": 1.0,
+    "Fake SSS MipBias": 1.0,
+    "Fake SSS Strength": 0.8,
+    "Basecolor Global Hue Post-Bake": 0.0,
+    "Basecolor Global Value Post-Bake": 1.0,
+    "Basecolor Global Saturation Post-Bake": 0.0,
+    "Scatter Distance Global Offset Post-Bake": 0.0,
+    "Scatter Distance Global Multiply Post-Bake": 1.0,
+    "Specular Global Offset Post-Bake": 0.0,
+    "Specular Global Multiply Post-Bake": 1.0,
+    "Roughness Global Offset Post-Bake": 0.0,
+    "Roughness Global Multiply Post-Bake": 1.0,
+    "Normal Global Strength Post-Bake": 1.0,
+    "Fake Spec Attenuation": 0.6,
+    "Spec Adjust": 0.9,
+    "Normal Flatten": 0.33333,
+    "Roughness Adjust": 0.95,
+    "BaseColorAdjust": 1.0,
+    "Fake AO Saturation": 0.7,
+    "Fake AO Strength": 1.0,
+    "Flow Map Strength": 0.0,
+    "Specular Concavity Multiply": 1.0,
+    "Specular Convexity Multiply": 1.0,
+    "Rot Glabellar": 0.0,
+    "Rot Forehead": 0.0,
+    "Rot Eyelids": 0.0,
+    "Rot Maxilla": 0.0,
+    "Rot Nose": 0.0,
+    "Rot Philtrum": 0.0,
+    "Rot Body Connection": 0.0,
+    "Rot Lips": 0.0,
+    "Rot Chin": 0.0,
+    "Rot Ears": 0.0,
+    "Rot Neck": 0.0,
+    "Rot Neutral": 0.0,
+    "Scale Glabellar": 1.5,
+    "Scale Forehead": 1.5,
+    "Scale Eyelids": 1.5,
+    "Scale Maxilla": 1.5,
+    "Scale Nose": 1.5,
+    "Scale Philtrum": 1.5,
+    "Scale Body Connection": 1.5,
+    "Scale Lips": 1.5,
+    "Scale Chin": 1.5,
+    "Scale Ears": 1.5,
+    "Scale Neck": 1.5,
+    "Scale Neutral": 1.5,
+    "Roughness Concavity Multiply": 1.0,
+    "Roughness Convexity Multiply": 1.0,
+    "Intensity Glabellar": 0.5,
+    "Intensity Forehead": 0.5,
+    "Intensity Eyelids": 0.5,
+    "Intensity Maxilla": 0.5,
+    "Intensity Nose": 0.5,
+    "Intensity Philtrum": 0.5,
+    "Intensity Body Connection": 0.5,
+    "Intensity Lips": 0.5,
+    "Intensity Chin": 0.5,
+    "Intensity Ears": 0.5,
+    "Intensity Neck": 0.5,
+    "Intensity Neutral": 0.5,
+    "Neutral Scale": 1.0,
+    "Vertical Scale": 2.0,
+    "Nose Scale": 2.0,
+    "Horizontal Scale": 3.0,
+    "Vertical Strength": 1.0,
+    "Nose Strength": 1.0,
+    "Horizontal Strength": 1.5,
+    "Neutral Strength": 1.0
+   },
+   "vectors": {
+    "Fuzz Color": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Basecolor Global Multiply Post-Bake": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Scatter Color Global Multiply (PT) Post-Bake": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Basecolor Concavity Color Multiply": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Basecolor Convexity Color Multiply": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "textures": {
+    "Normal Animated Delta wm1": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Textures/T_Face_Normal_Animated_WM1.T_Face_Normal_Animated_WM1",
+    "Normal Animated Delta wm2": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Textures/T_Face_Normal_Animated_WM2.T_Face_Normal_Animated_WM2",
+    "Normal Animated Delta wm3": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Textures/T_Face_Normal_Animated_WM3.T_Face_Normal_Animated_WM3",
+    "Basecolor Animated Delta cm1": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Textures/T_Face_Basecolor_Animated_CM1.T_Face_Basecolor_Animated_CM1",
+    "Basecolor Animated Delta cm2": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Textures/T_Face_Basecolor_Animated_CM2.T_Face_Basecolor_Animated_CM2",
+    "Basecolor Animated Delta cm3": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Textures/T_Face_Basecolor_Animated_CM3.T_Face_Basecolor_Animated_CM3",
+    "Basecolor Original VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C_VT.T_Flat_White_C_VT",
+    "Basecolor Original": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C.T_Flat_White_C",
+    "Basecolor Animated cm1 VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C_VT.T_Flat_White_C_VT",
+    "Basecolor Animated cm1": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C.T_Flat_White_C",
+    "Basecolor Animated cm2 VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C_VT.T_Flat_White_C_VT",
+    "Basecolor Animated cm2": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C.T_Flat_White_C",
+    "Basecolor Animated cm3 VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C_VT.T_Flat_White_C_VT",
+    "Basecolor Animated cm3": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C.T_Flat_White_C",
+    "Normal Original VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N_VT.T_Flat_N_VT",
+    "Normal Original": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N.T_Flat_N",
+    "Normal Animated wm1 VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N_VT.T_Flat_N_VT",
+    "Normal Animated wm1": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N.T_Flat_N",
+    "Normal Animated wm2 VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N_VT.T_Flat_N_VT",
+    "Normal Animated wm2": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N.T_Flat_N",
+    "Normal Animated wm3 VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N_VT.T_Flat_N_VT",
+    "Normal Animated wm3": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N.T_Flat_N",
+    "Micro Skin Details Normal": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/T_SkinMicro3_N.T_SkinMicro3_N",
+    "Micro Skin Details Cavity": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/T_skinMicro3_CAV.T_skinMicro3_CAV",
+    "Micro Skin Details Mask": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_Black_M.T_Flat_Black_M",
+    "Bent Normal": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/T_MH_BentNormal_AO.T_MH_BentNormal_AO",
+    "Basecolor Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Baked/T_Head_LOD1_BC.T_Head_LOD1_BC",
+    "Basecolor Baked VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_Grey_C_VT.T_Flat_Grey_C_VT",
+    "SRMF Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Baked/T_Head_LOD1_SRMF.T_Head_LOD1_SRMF",
+    "SRMF Baked VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_Black_M_VT.T_Flat_Black_M_VT",
+    "Normal Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Baked/T_Head_LOD1_N.T_Head_LOD1_N",
+    "Normal Baked VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N_VT.T_Flat_N_VT",
+    "Scatter Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Baked/T_Head_LOD1_Scatter.T_Head_LOD1_Scatter",
+    "Scatter Baked VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C_VT.T_Flat_White_C_VT",
+    "Normal LOD Baked": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N.T_Flat_N",
+    "Flow Map": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_FlowMap.T_Pores_FlowMap",
+    "Neutral N3C": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_Neutral_Normal3C.T_Pores_Neutral_Normal3C",
+    "Vertical N3C": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_Vertical_Normal3C.T_Pores_Vertical_Normal3C",
+    "Nose N3C": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_Nose_Normal3C.T_Pores_Nose_Normal3C",
+    "Horizontal N3C": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_Horizontal_Normal3C.T_Pores_Horizontal_Normal3C"
+   },
+   "static_switches": {
+    "Use Baked Material": true,
+    "Use Fuzz": true,
+    "Use Delta Calculation": false,
+    "Use Animated Maps": true,
+    "Use Delta Maps": true,
+    "Debug Mipmap Mask": false,
+    "Use Mipmap Mask": false,
+    "Use Micro Skin Details": false,
+    "Debug Ruler": false,
+    "Use Bent Normal": true,
+    "Use Material AO": true,
+    "Normal LOD Baked": false,
+    "Use Global Adjustments Post-Bake": true,
+    "UseSimpleShading": false,
+    "Use Virtual Texture": false,
+    "Use Scalability": true,
+    "UseFakeAO": false,
+    "Use Scalable Normals": false
+   },
+   "overridden": {
+    "scalars": [],
+    "vectors": [],
+    "textures": [
+     "Normal Baked",
+     "SRMF Baked",
+     "Basecolor Baked",
+     "Scatter Baked",
+     "Basecolor Animated Delta cm1",
+     "Basecolor Animated Delta cm2",
+     "Basecolor Animated Delta cm3",
+     "Normal Animated Delta wm1",
+     "Normal Animated Delta wm2",
+     "Normal Animated Delta wm3"
+    ]
+   }
+  },
+  "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Materials/MI_Face_EyelashesHiLODs.MI_Face_EyelashesHiLODs": {
+   "class": "MaterialInstanceConstant",
+   "parents": [
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/MI_Eyelashes_HigherLODs.MI_Eyelashes_HigherLODs",
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/M_Eyelashes_Cards.M_Eyelashes_Cards"
+   ],
+   "scalars": {
+    "Metallic": 0.0,
+    "Specular": 0.0,
+    "Roughness": 0.25,
+    "HairRedness": 0.28,
+    "HairMelanin": 0.3,
+    "Exp": 1.0,
+    "Opacity": 1.0,
+    "OpacityRT": 1.0,
+    "ExpRT": 1.6
+   },
+   "vectors": {
+    "DyeColor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "textures": {
+    "Texture": "/Game/MH/MH_LorenzoHQ_Out/Common/Textures/Eyelashes/T_Eyelashes_S_Sparse_Coverage.T_Eyelashes_S_Sparse_Coverage"
+   },
+   "static_switches": {},
+   "overridden": {
+    "scalars": [
+     "Roughness",
+     "HairRedness",
+     "HairMelanin"
+    ],
+    "vectors": [],
+    "textures": []
+   }
+  },
+  "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Materials/MI_Face_Skin_Baked_LOD3.MI_Face_Skin_Baked_LOD3": {
+   "class": "MaterialInstanceConstant",
+   "parents": [
+    "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Materials/MI_Face_Skin_Baked_LOD1.MI_Face_Skin_Baked_LOD1",
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Materials/Baked/MI_Head_Baked_LOD0.MI_Head_Baked_LOD0",
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Materials/M_skin_unified_baked.M_skin_unified_baked"
+   ],
+   "scalars": {
+    "Scatter Anisotropy (PT)": 0.0,
+    "Fuzz Fresnel Exponent": 5.0,
+    "Fuzz Opacity": 0.0,
+    "Fuzz Roughness Offset": 0.0,
+    "UDIM": 1001.0,
+    "head_wm1_normal_head_wm1_blink_L": 0.0,
+    "head_wm1_normal_head_wm1_blink_R": 0.0,
+    "head_wm1_normal_head_wm1_browsRaiseInner_R": 0.0,
+    "head_wm1_normal_head_wm1_browsRaiseInner_L": 0.0,
+    "head_wm1_normal_head_wm1_browsRaiseOuter_R": 0.0,
+    "head_wm1_normal_head_wm1_browsRaiseOuter_L": 0.0,
+    "head_wm1_normal_head_wm1_chinRaise_R": 0.0,
+    "head_wm1_normal_head_wm1_chinRaise_L": 0.0,
+    "head_wm1_normal_head_wm1_jawOpen": 0.0,
+    "head_wm1_normal_head_wm1_purse_DL": 0.0,
+    "head_wm1_normal_head_wm1_purse_DR": 0.0,
+    "head_wm1_normal_head_wm1_purse_UL": 0.0,
+    "head_wm1_normal_head_wm13_lips_UR": 0.0,
+    "head_wm1_normal_head_wm13_lips_UL": 0.0,
+    "head_wm1_normal_head_wm13_lips_DR": 0.0,
+    "head_wm1_normal_head_wm13_lips_DL": 0.0,
+    "head_wm1_normal_head_wm1_squintInner_R": 0.0,
+    "head_wm1_normal_head_wm1_squintInner_L": 0.0,
+    "head_wm1_normal_head_wm1_purse_UR": 0.0,
+    "head_wm2_normal_head_wm2_browsDown_L": 0.0,
+    "head_wm2_normal_head_wm2_browsDown_R": 0.0,
+    "head_wm2_normal_head_wm2_browsLateral_L": 0.0,
+    "head_wm2_normal_head_wm2_browsLateral_R": 0.0,
+    "head_wm2_normal_head_wm2_mouthStretch_L": 0.0,
+    "head_wm2_normal_head_wm2_mouthStretch_R": 0.0,
+    "head_wm2_normal_head_wm2_neckStretch_L": 0.0,
+    "head_wm2_normal_head_wm2_neckStretch_R": 0.0,
+    "head_wm2_normal_head_wm2_noseWrinkler_L": 0.0,
+    "head_wm2_normal_head_wm2_noseWrinkler_R": 0.0,
+    "head_wm3_normal_head_wm3_cheekRaiseOuter_R": 0.0,
+    "head_wm3_normal_head_wm3_cheekRaiseOuter_L": 0.0,
+    "head_wm3_normal_head_wm3_cheekRaiseInner_R": 0.0,
+    "head_wm3_normal_head_wm3_cheekRaiseInner_L": 0.0,
+    "head_wm3_normal_head_wm3_cheekRaiseUpper_R": 0.0,
+    "head_wm3_normal_head_wm3_cheekRaiseUpper_L": 0.0,
+    "head_wm3_normal_head_wm3_smile_R": 0.0,
+    "head_wm3_normal_head_wm3_smile_L": 0.0,
+    "head_wm3_normal_head_wm13_lips_UR": 0.0,
+    "head_wm3_normal_head_wm13_lips_UL": 0.0,
+    "head_wm3_normal_head_wm13_lips_DR": 0.0,
+    "head_wm3_normal_head_wm13_lips_DL": 0.0,
+    "Specular Off (no PT)": 0.0,
+    "Clay Basecolor Blend": 0.0,
+    "Min Mip": 2.0,
+    "Max Mip": 5.0,
+    "Texture Size": 4096.0,
+    "Roughness Mipmap Mask Offset": 0.1,
+    "Normal Mipmap Mask Strength": 2.0,
+    "Micro Skin Tiling": 44.0,
+    "Micro Skin Normal Strength": 0.7,
+    "Micro Skin Roughess": 1.05,
+    "Micro Skin Cavity Specular Multiply": 0.6,
+    "Ruler Min": -0.05,
+    "Ruler Max": 0.5,
+    "Micro MaskA Strength": 0.0,
+    "Micro MaskB Strength": 0.0,
+    "Micro MaskC Strength": 0.0,
+    "Micro MaskD Strength": 1.0,
+    "Material AO Power": 1.0,
+    "Fake SSS MipBias": 1.0,
+    "Fake SSS Strength": 0.8,
+    "Basecolor Global Hue Post-Bake": 0.0,
+    "Basecolor Global Value Post-Bake": 1.0,
+    "Basecolor Global Saturation Post-Bake": 0.0,
+    "Scatter Distance Global Offset Post-Bake": 0.0,
+    "Scatter Distance Global Multiply Post-Bake": 1.0,
+    "Specular Global Offset Post-Bake": 0.0,
+    "Specular Global Multiply Post-Bake": 1.0,
+    "Roughness Global Offset Post-Bake": 0.0,
+    "Roughness Global Multiply Post-Bake": 1.0,
+    "Normal Global Strength Post-Bake": 1.0,
+    "Fake Spec Attenuation": 0.6,
+    "Spec Adjust": 0.9,
+    "Normal Flatten": 0.33333,
+    "Roughness Adjust": 0.95,
+    "BaseColorAdjust": 1.0,
+    "Fake AO Saturation": 0.7,
+    "Fake AO Strength": 1.0,
+    "Flow Map Strength": 0.0,
+    "Specular Concavity Multiply": 1.0,
+    "Specular Convexity Multiply": 1.0,
+    "Rot Glabellar": 0.0,
+    "Rot Forehead": 0.0,
+    "Rot Eyelids": 0.0,
+    "Rot Maxilla": 0.0,
+    "Rot Nose": 0.0,
+    "Rot Philtrum": 0.0,
+    "Rot Body Connection": 0.0,
+    "Rot Lips": 0.0,
+    "Rot Chin": 0.0,
+    "Rot Ears": 0.0,
+    "Rot Neck": 0.0,
+    "Rot Neutral": 0.0,
+    "Scale Glabellar": 1.5,
+    "Scale Forehead": 1.5,
+    "Scale Eyelids": 1.5,
+    "Scale Maxilla": 1.5,
+    "Scale Nose": 1.5,
+    "Scale Philtrum": 1.5,
+    "Scale Body Connection": 1.5,
+    "Scale Lips": 1.5,
+    "Scale Chin": 1.5,
+    "Scale Ears": 1.5,
+    "Scale Neck": 1.5,
+    "Scale Neutral": 1.5,
+    "Roughness Concavity Multiply": 1.0,
+    "Roughness Convexity Multiply": 1.0,
+    "Intensity Glabellar": 0.5,
+    "Intensity Forehead": 0.5,
+    "Intensity Eyelids": 0.5,
+    "Intensity Maxilla": 0.5,
+    "Intensity Nose": 0.5,
+    "Intensity Philtrum": 0.5,
+    "Intensity Body Connection": 0.5,
+    "Intensity Lips": 0.5,
+    "Intensity Chin": 0.5,
+    "Intensity Ears": 0.5,
+    "Intensity Neck": 0.5,
+    "Intensity Neutral": 0.5,
+    "Neutral Scale": 1.0,
+    "Vertical Scale": 2.0,
+    "Nose Scale": 2.0,
+    "Horizontal Scale": 3.0,
+    "Vertical Strength": 1.0,
+    "Nose Strength": 1.0,
+    "Horizontal Strength": 1.5,
+    "Neutral Strength": 1.0
+   },
+   "vectors": {
+    "Fuzz Color": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Basecolor Global Multiply Post-Bake": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Scatter Color Global Multiply (PT) Post-Bake": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Basecolor Concavity Color Multiply": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Basecolor Convexity Color Multiply": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "textures": {
+    "Normal Animated Delta wm1": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Textures/T_Face_Normal_Animated_WM1.T_Face_Normal_Animated_WM1",
+    "Normal Animated Delta wm2": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Textures/T_Face_Normal_Animated_WM2.T_Face_Normal_Animated_WM2",
+    "Normal Animated Delta wm3": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Textures/T_Face_Normal_Animated_WM3.T_Face_Normal_Animated_WM3",
+    "Basecolor Animated Delta cm1": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Textures/T_Face_Basecolor_Animated_CM1.T_Face_Basecolor_Animated_CM1",
+    "Basecolor Animated Delta cm2": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Textures/T_Face_Basecolor_Animated_CM2.T_Face_Basecolor_Animated_CM2",
+    "Basecolor Animated Delta cm3": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Textures/T_Face_Basecolor_Animated_CM3.T_Face_Basecolor_Animated_CM3",
+    "Basecolor Original VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C_VT.T_Flat_White_C_VT",
+    "Basecolor Original": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C.T_Flat_White_C",
+    "Basecolor Animated cm1 VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C_VT.T_Flat_White_C_VT",
+    "Basecolor Animated cm1": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C.T_Flat_White_C",
+    "Basecolor Animated cm2 VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C_VT.T_Flat_White_C_VT",
+    "Basecolor Animated cm2": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C.T_Flat_White_C",
+    "Basecolor Animated cm3 VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C_VT.T_Flat_White_C_VT",
+    "Basecolor Animated cm3": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C.T_Flat_White_C",
+    "Normal Original VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N_VT.T_Flat_N_VT",
+    "Normal Original": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N.T_Flat_N",
+    "Normal Animated wm1 VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N_VT.T_Flat_N_VT",
+    "Normal Animated wm1": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N.T_Flat_N",
+    "Normal Animated wm2 VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N_VT.T_Flat_N_VT",
+    "Normal Animated wm2": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N.T_Flat_N",
+    "Normal Animated wm3 VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N_VT.T_Flat_N_VT",
+    "Normal Animated wm3": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N.T_Flat_N",
+    "Micro Skin Details Normal": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/T_SkinMicro3_N.T_SkinMicro3_N",
+    "Micro Skin Details Cavity": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/T_skinMicro3_CAV.T_skinMicro3_CAV",
+    "Micro Skin Details Mask": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_Black_M.T_Flat_Black_M",
+    "Bent Normal": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/T_MH_BentNormal_AO.T_MH_BentNormal_AO",
+    "Basecolor Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Baked/T_Head_LOD1_BC.T_Head_LOD1_BC",
+    "Basecolor Baked VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_Grey_C_VT.T_Flat_Grey_C_VT",
+    "SRMF Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Baked/T_Head_LOD1_SRMF.T_Head_LOD1_SRMF",
+    "SRMF Baked VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_Black_M_VT.T_Flat_Black_M_VT",
+    "Normal Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Baked/T_Head_LOD1_N.T_Head_LOD1_N",
+    "Normal Baked VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N_VT.T_Flat_N_VT",
+    "Scatter Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Baked/T_Head_LOD1_Scatter.T_Head_LOD1_Scatter",
+    "Scatter Baked VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C_VT.T_Flat_White_C_VT",
+    "Normal LOD Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Baked/T_BakedNormal_LOD3.T_BakedNormal_LOD3",
+    "Flow Map": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_FlowMap.T_Pores_FlowMap",
+    "Neutral N3C": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_Neutral_Normal3C.T_Pores_Neutral_Normal3C",
+    "Vertical N3C": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_Vertical_Normal3C.T_Pores_Vertical_Normal3C",
+    "Nose N3C": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_Nose_Normal3C.T_Pores_Nose_Normal3C",
+    "Horizontal N3C": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_Horizontal_Normal3C.T_Pores_Horizontal_Normal3C"
+   },
+   "static_switches": {
+    "Use Baked Material": true,
+    "Use Fuzz": true,
+    "Use Delta Calculation": false,
+    "Use Animated Maps": true,
+    "Use Delta Maps": true,
+    "Debug Mipmap Mask": false,
+    "Use Mipmap Mask": false,
+    "Use Micro Skin Details": false,
+    "Debug Ruler": false,
+    "Use Bent Normal": true,
+    "Use Material AO": true,
+    "Normal LOD Baked": true,
+    "Use Global Adjustments Post-Bake": true,
+    "UseSimpleShading": false,
+    "Use Virtual Texture": false,
+    "Use Scalability": true,
+    "UseFakeAO": false,
+    "Use Scalable Normals": false
+   },
+   "overridden": {
+    "scalars": [],
+    "vectors": [],
+    "textures": [
+     "Basecolor Animated Delta cm1",
+     "Basecolor Animated Delta cm2",
+     "Basecolor Animated Delta cm3",
+     "Normal Animated Delta wm1",
+     "Normal Animated Delta wm2",
+     "Normal Animated Delta wm3",
+     "Normal LOD Baked"
+    ]
+   }
+  },
+  "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Materials/MI_Face_Skin_Baked_LOD5to7.MI_Face_Skin_Baked_LOD5to7": {
+   "class": "MaterialInstanceConstant",
+   "parents": [
+    "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Materials/MI_Face_Skin_Baked_LOD3.MI_Face_Skin_Baked_LOD3",
+    "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Materials/MI_Face_Skin_Baked_LOD1.MI_Face_Skin_Baked_LOD1",
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Materials/Baked/MI_Head_Baked_LOD0.MI_Head_Baked_LOD0",
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Materials/M_skin_unified_baked.M_skin_unified_baked"
+   ],
+   "scalars": {
+    "Scatter Anisotropy (PT)": 0.0,
+    "Fuzz Fresnel Exponent": 5.0,
+    "Fuzz Opacity": 0.0,
+    "Fuzz Roughness Offset": 0.0,
+    "UDIM": 1001.0,
+    "head_wm1_normal_head_wm1_blink_L": 0.0,
+    "head_wm1_normal_head_wm1_blink_R": 0.0,
+    "head_wm1_normal_head_wm1_browsRaiseInner_R": 0.0,
+    "head_wm1_normal_head_wm1_browsRaiseInner_L": 0.0,
+    "head_wm1_normal_head_wm1_browsRaiseOuter_R": 0.0,
+    "head_wm1_normal_head_wm1_browsRaiseOuter_L": 0.0,
+    "head_wm1_normal_head_wm1_chinRaise_R": 0.0,
+    "head_wm1_normal_head_wm1_chinRaise_L": 0.0,
+    "head_wm1_normal_head_wm1_jawOpen": 0.0,
+    "head_wm1_normal_head_wm1_purse_DL": 0.0,
+    "head_wm1_normal_head_wm1_purse_DR": 0.0,
+    "head_wm1_normal_head_wm1_purse_UL": 0.0,
+    "head_wm1_normal_head_wm13_lips_UR": 0.0,
+    "head_wm1_normal_head_wm13_lips_UL": 0.0,
+    "head_wm1_normal_head_wm13_lips_DR": 0.0,
+    "head_wm1_normal_head_wm13_lips_DL": 0.0,
+    "head_wm1_normal_head_wm1_squintInner_R": 0.0,
+    "head_wm1_normal_head_wm1_squintInner_L": 0.0,
+    "head_wm1_normal_head_wm1_purse_UR": 0.0,
+    "head_wm2_normal_head_wm2_browsDown_L": 0.0,
+    "head_wm2_normal_head_wm2_browsDown_R": 0.0,
+    "head_wm2_normal_head_wm2_browsLateral_L": 0.0,
+    "head_wm2_normal_head_wm2_browsLateral_R": 0.0,
+    "head_wm2_normal_head_wm2_mouthStretch_L": 0.0,
+    "head_wm2_normal_head_wm2_mouthStretch_R": 0.0,
+    "head_wm2_normal_head_wm2_neckStretch_L": 0.0,
+    "head_wm2_normal_head_wm2_neckStretch_R": 0.0,
+    "head_wm2_normal_head_wm2_noseWrinkler_L": 0.0,
+    "head_wm2_normal_head_wm2_noseWrinkler_R": 0.0,
+    "head_wm3_normal_head_wm3_cheekRaiseOuter_R": 0.0,
+    "head_wm3_normal_head_wm3_cheekRaiseOuter_L": 0.0,
+    "head_wm3_normal_head_wm3_cheekRaiseInner_R": 0.0,
+    "head_wm3_normal_head_wm3_cheekRaiseInner_L": 0.0,
+    "head_wm3_normal_head_wm3_cheekRaiseUpper_R": 0.0,
+    "head_wm3_normal_head_wm3_cheekRaiseUpper_L": 0.0,
+    "head_wm3_normal_head_wm3_smile_R": 0.0,
+    "head_wm3_normal_head_wm3_smile_L": 0.0,
+    "head_wm3_normal_head_wm13_lips_UR": 0.0,
+    "head_wm3_normal_head_wm13_lips_UL": 0.0,
+    "head_wm3_normal_head_wm13_lips_DR": 0.0,
+    "head_wm3_normal_head_wm13_lips_DL": 0.0,
+    "Specular Off (no PT)": 0.0,
+    "Clay Basecolor Blend": 0.0,
+    "Min Mip": 2.0,
+    "Max Mip": 5.0,
+    "Texture Size": 4096.0,
+    "Roughness Mipmap Mask Offset": 0.1,
+    "Normal Mipmap Mask Strength": 2.0,
+    "Micro Skin Tiling": 44.0,
+    "Micro Skin Normal Strength": 0.7,
+    "Micro Skin Roughess": 1.05,
+    "Micro Skin Cavity Specular Multiply": 0.6,
+    "Ruler Min": -0.05,
+    "Ruler Max": 0.5,
+    "Micro MaskA Strength": 0.0,
+    "Micro MaskB Strength": 0.0,
+    "Micro MaskC Strength": 0.0,
+    "Micro MaskD Strength": 1.0,
+    "Material AO Power": 1.0,
+    "Fake SSS MipBias": 1.0,
+    "Fake SSS Strength": 0.8,
+    "Basecolor Global Hue Post-Bake": 0.0,
+    "Basecolor Global Value Post-Bake": 1.0,
+    "Basecolor Global Saturation Post-Bake": 0.0,
+    "Scatter Distance Global Offset Post-Bake": 0.0,
+    "Scatter Distance Global Multiply Post-Bake": 1.0,
+    "Specular Global Offset Post-Bake": 0.0,
+    "Specular Global Multiply Post-Bake": 1.0,
+    "Roughness Global Offset Post-Bake": 0.0,
+    "Roughness Global Multiply Post-Bake": 1.0,
+    "Normal Global Strength Post-Bake": 1.0,
+    "Fake Spec Attenuation": 0.6,
+    "Spec Adjust": 0.9,
+    "Normal Flatten": 0.33333,
+    "Roughness Adjust": 0.95,
+    "BaseColorAdjust": 1.0,
+    "Fake AO Saturation": 0.7,
+    "Fake AO Strength": 1.0,
+    "Flow Map Strength": 0.0,
+    "Specular Concavity Multiply": 1.0,
+    "Specular Convexity Multiply": 1.0,
+    "Rot Glabellar": 0.0,
+    "Rot Forehead": 0.0,
+    "Rot Eyelids": 0.0,
+    "Rot Maxilla": 0.0,
+    "Rot Nose": 0.0,
+    "Rot Philtrum": 0.0,
+    "Rot Body Connection": 0.0,
+    "Rot Lips": 0.0,
+    "Rot Chin": 0.0,
+    "Rot Ears": 0.0,
+    "Rot Neck": 0.0,
+    "Rot Neutral": 0.0,
+    "Scale Glabellar": 1.5,
+    "Scale Forehead": 1.5,
+    "Scale Eyelids": 1.5,
+    "Scale Maxilla": 1.5,
+    "Scale Nose": 1.5,
+    "Scale Philtrum": 1.5,
+    "Scale Body Connection": 1.5,
+    "Scale Lips": 1.5,
+    "Scale Chin": 1.5,
+    "Scale Ears": 1.5,
+    "Scale Neck": 1.5,
+    "Scale Neutral": 1.5,
+    "Roughness Concavity Multiply": 1.0,
+    "Roughness Convexity Multiply": 1.0,
+    "Intensity Glabellar": 0.5,
+    "Intensity Forehead": 0.5,
+    "Intensity Eyelids": 0.5,
+    "Intensity Maxilla": 0.5,
+    "Intensity Nose": 0.5,
+    "Intensity Philtrum": 0.5,
+    "Intensity Body Connection": 0.5,
+    "Intensity Lips": 0.5,
+    "Intensity Chin": 0.5,
+    "Intensity Ears": 0.5,
+    "Intensity Neck": 0.5,
+    "Intensity Neutral": 0.5,
+    "Neutral Scale": 1.0,
+    "Vertical Scale": 2.0,
+    "Nose Scale": 2.0,
+    "Horizontal Scale": 3.0,
+    "Vertical Strength": 1.0,
+    "Nose Strength": 1.0,
+    "Horizontal Strength": 1.5,
+    "Neutral Strength": 1.0
+   },
+   "vectors": {
+    "Fuzz Color": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Basecolor Global Multiply Post-Bake": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Scatter Color Global Multiply (PT) Post-Bake": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Basecolor Concavity Color Multiply": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Basecolor Convexity Color Multiply": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "textures": {
+    "Normal Animated Delta wm1": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Textures/T_Face_Normal_Animated_WM1.T_Face_Normal_Animated_WM1",
+    "Normal Animated Delta wm2": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Textures/T_Face_Normal_Animated_WM2.T_Face_Normal_Animated_WM2",
+    "Normal Animated Delta wm3": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Textures/T_Face_Normal_Animated_WM3.T_Face_Normal_Animated_WM3",
+    "Basecolor Animated Delta cm1": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Textures/T_Face_Basecolor_Animated_CM1.T_Face_Basecolor_Animated_CM1",
+    "Basecolor Animated Delta cm2": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Textures/T_Face_Basecolor_Animated_CM2.T_Face_Basecolor_Animated_CM2",
+    "Basecolor Animated Delta cm3": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Textures/T_Face_Basecolor_Animated_CM3.T_Face_Basecolor_Animated_CM3",
+    "Basecolor Original VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C_VT.T_Flat_White_C_VT",
+    "Basecolor Original": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C.T_Flat_White_C",
+    "Basecolor Animated cm1 VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C_VT.T_Flat_White_C_VT",
+    "Basecolor Animated cm1": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C.T_Flat_White_C",
+    "Basecolor Animated cm2 VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C_VT.T_Flat_White_C_VT",
+    "Basecolor Animated cm2": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C.T_Flat_White_C",
+    "Basecolor Animated cm3 VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C_VT.T_Flat_White_C_VT",
+    "Basecolor Animated cm3": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C.T_Flat_White_C",
+    "Normal Original VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N_VT.T_Flat_N_VT",
+    "Normal Original": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N.T_Flat_N",
+    "Normal Animated wm1 VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N_VT.T_Flat_N_VT",
+    "Normal Animated wm1": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N.T_Flat_N",
+    "Normal Animated wm2 VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N_VT.T_Flat_N_VT",
+    "Normal Animated wm2": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N.T_Flat_N",
+    "Normal Animated wm3 VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N_VT.T_Flat_N_VT",
+    "Normal Animated wm3": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N.T_Flat_N",
+    "Micro Skin Details Normal": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/T_SkinMicro3_N.T_SkinMicro3_N",
+    "Micro Skin Details Cavity": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/T_skinMicro3_CAV.T_skinMicro3_CAV",
+    "Micro Skin Details Mask": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_Black_M.T_Flat_Black_M",
+    "Bent Normal": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/T_MH_BentNormal_AO.T_MH_BentNormal_AO",
+    "Basecolor Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Baked/T_Head_LOD5to7_BC.T_Head_LOD5to7_BC",
+    "Basecolor Baked VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_Grey_C_VT.T_Flat_Grey_C_VT",
+    "SRMF Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Baked/T_Head_LOD5to7_SRMF.T_Head_LOD5to7_SRMF",
+    "SRMF Baked VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_Black_M_VT.T_Flat_Black_M_VT",
+    "Normal Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Baked/T_Head_LOD5to7_N.T_Head_LOD5to7_N",
+    "Normal Baked VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N_VT.T_Flat_N_VT",
+    "Scatter Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Baked/T_Head_LOD5to7_Scatter.T_Head_LOD5to7_Scatter",
+    "Scatter Baked VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C_VT.T_Flat_White_C_VT",
+    "Normal LOD Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Baked/T_BakedNormal_LOD5.T_BakedNormal_LOD5",
+    "Flow Map": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_FlowMap.T_Pores_FlowMap",
+    "Neutral N3C": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_Neutral_Normal3C.T_Pores_Neutral_Normal3C",
+    "Vertical N3C": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_Vertical_Normal3C.T_Pores_Vertical_Normal3C",
+    "Nose N3C": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_Nose_Normal3C.T_Pores_Nose_Normal3C",
+    "Horizontal N3C": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_Horizontal_Normal3C.T_Pores_Horizontal_Normal3C"
+   },
+   "static_switches": {
+    "Use Baked Material": true,
+    "Use Fuzz": true,
+    "Use Delta Calculation": false,
+    "Use Animated Maps": true,
+    "Use Delta Maps": true,
+    "Debug Mipmap Mask": false,
+    "Use Mipmap Mask": false,
+    "Use Micro Skin Details": false,
+    "Debug Ruler": false,
+    "Use Bent Normal": true,
+    "Use Material AO": true,
+    "Normal LOD Baked": true,
+    "Use Global Adjustments Post-Bake": true,
+    "UseSimpleShading": false,
+    "Use Virtual Texture": false,
+    "Use Scalability": true,
+    "UseFakeAO": false,
+    "Use Scalable Normals": false
+   },
+   "overridden": {
+    "scalars": [],
+    "vectors": [],
+    "textures": [
+     "Normal Baked",
+     "SRMF Baked",
+     "Basecolor Baked",
+     "Scatter Baked",
+     "Basecolor Animated Delta cm1",
+     "Basecolor Animated Delta cm2",
+     "Basecolor Animated Delta cm3",
+     "Normal Animated Delta wm1",
+     "Normal Animated Delta wm2",
+     "Normal Animated Delta wm3",
+     "Normal LOD Baked"
+    ]
+   }
+  },
+  "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Clothing/MI_WI_DefaultGarment_M_DG_bodyShapeA_Short.MI_WI_DefaultGarment_M_DG_bodyShapeA_Short": {
+   "class": "MaterialInstanceConstant",
+   "parents": [
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/DefaultGarment/ClothAssets/bodyShapeA/Materials/M_DG_bodyShapeA_Short.M_DG_bodyShapeA_Short",
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Crewneckt/M_top_crewneckt.M_top_crewneckt",
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/M_fabric_simpler.M_fabric_simpler"
+   ],
+   "scalars": {
+    "C_pearlyCol": 0.2,
+    "C_roughness value": 0.2,
+    "c_metalness value": 0.8,
+    "normal_strength": 1.0,
+    "B_FuzzAmount": 1.0,
+    "A_FuzzAmount": 1.0,
+    "FuzzPower": 1.8,
+    "FuzzExp": 0.6,
+    "C_MaskOverlayAmount": 0.0,
+    "C_AOMultAmount": 0.0,
+    "C_specular value": 0.35,
+    "pilling_UV_tiling": 4.66347,
+    "pilling_normal_strength": 0.5,
+    "pilling_diffuse_strength": 1.5,
+    "normal_CustomStitch_strength": 0.0,
+    "DetailTex_UVTtiling": 80.0,
+    "DetailTex_VariationStrength": 0.5,
+    "MacroTex_UvTiling": 10.0,
+    "MacroTexStrength": 0.075,
+    "WearMaskStrength": 0.51467,
+    "detailColor_txOverlay": 0.0,
+    "detailColor_txMult": 0.0,
+    "VariationExpLow": 1.59749,
+    "VariationExpHigh": 0.5,
+    "VariationBlendOverlayAmount": 0.57867,
+    "DetailTex_NormalStrength": 1.0,
+    "RoughnessMap_MultValue": 1.0,
+    "SpecLow": 0.25,
+    "specHigh": 0.5,
+    "B_DetailTex_UVTtiling": 90.0,
+    "B_DetailTex_VariationStrength": 0.3,
+    "B_MacroTex_UvTiling": 2.0,
+    "B_MacroTexStrength": 0.1,
+    "B_WearMaskStrength": 1.0,
+    "B_useAcolor_1or2": 1.0,
+    "B_detailColor_txOverlay": 0.0,
+    "B_detailColor_txMult": 0.0,
+    "B_VariationExpLow": 2.0,
+    "B_VariationExpHigh": 0.5,
+    "B_VariationBlendOverlayAmount": 1.0,
+    "B_SpecLow": 0.25,
+    "B_specHigh": 0.5,
+    "B_RoughnessMap_MultValue": 1.0,
+    "B_DetailTex_NormalStrength": 0.7,
+    "B_Metallic": 0.0,
+    "Metallic": 0.0,
+    "Anisotropy": 0.5,
+    "AnisotropicRotation": 0.25,
+    "B_Anisotropy": 0.0,
+    "B_AnisotropicRotation": 0.25,
+    "DetailTex_V_distort": 1.0,
+    "DetailTex_U_distort": 1.0,
+    "B_DetailTex_V_distort": 1.0,
+    "B_DetailTex_U_distort": 1.0,
+    "wrinkle_UV_tiling": 1.0,
+    "wrinkle_normal_strength": 0.2,
+    "PrintScale": 1.0,
+    "PrintGraphicStrength": 0.0,
+    "PrintGraphicOffsetU": 0.0,
+    "PrintGraphicOffsetV": 0.0,
+    "Print1Tiling": 1.0,
+    "Print1Strength": 0.0,
+    "Print2Tiling": 1.0,
+    "Print2Strength": 0.0,
+    "Print1OffsetU": 0.0,
+    "Print1OffsetV": 0.0,
+    "Print2OffsetU": 0.0,
+    "Print2OffsetV": 0.0
+   },
+   "vectors": {
+    "C_color": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "diffuse_color_2": [
+     0.59062,
+     0.59062,
+     0.59062,
+     1.0
+    ],
+    "diffuse_color_1": [
+     0.59062,
+     0.59062,
+     0.59062,
+     1.0
+    ],
+    "B_diffuse_color_1": [
+     0.1378,
+     0.1908,
+     0.265,
+     1.0
+    ],
+    "PrintGraphicColorA": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "PrintGraphicColorB": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "PrintGraphicColorC": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "Print1ColorA": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "Print1ColorB": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "Print1ColorC": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "Print2ColorA": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "Print2ColorB": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "Print2ColorC": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "textures": {
+    "distort_matC_pearly": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/DefaultMaps/color_spectrum.color_spectrum",
+    "AO": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/DefaultGarment/ClothAssets/bodyShapeA/Textures/DG_bodyShapeA_Short_AO.DG_bodyShapeA_Short_AO",
+    "normalmap": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/DefaultGarment/ClothAssets/bodyShapeA/Textures/DG_bodyShapeA_Short_Normal.DG_bodyShapeA_Short_Normal",
+    "Masks": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/DefaultGarment/ClothAssets/bodyShapeA/Textures/DG_bodyShapeA_Short_Mask.DG_bodyShapeA_Short_Mask",
+    "Pill_n_map": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/Macros/macro_pilling_N.macro_pilling_N",
+    "CustomStitch": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/DefaultGarment/ClothAssets/bodyShapeA/Textures/DG_bodyShapeA_Short_StitchMask.DG_bodyShapeA_Short_StitchMask",
+    "Pilling_A": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/Macros/macro_pilling_A.macro_pilling_A",
+    "DetailTex_Variation": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/Micros/micro_poplin_height.micro_poplin_height",
+    "MacroTex_Variation": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/Macros/macro_fibers_distort_h_A.macro_fibers_distort_h_A",
+    "DetailTex_Color": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/DefaultGarment/ClothAssets/bodyShapeA/Textures/white.white",
+    "detailTex_normal": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/Micros/micro_knit_front_N.micro_knit_front_N",
+    "B_DetailTex_Variation": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/Micros/micro_weave_denim_diffuse.micro_weave_denim_diffuse",
+    "B_MacroTex_Variation": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/Macros/macro_heather_04.macro_heather_04",
+    "B_DetailTex_Color": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/Micros/micro_weave_plain.micro_weave_plain",
+    "B_detailTex_normal": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/Micros/micro_weave_plain_normal.micro_weave_plain_normal",
+    "Wrinkle_normal": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/Wrinkles/crease_a_tileable_N.crease_a_tileable_N",
+    "PrintGraphicMap": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/DefaultMaps/black_masks.black_masks",
+    "Print1Map": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/DefaultMaps/black_masks.black_masks",
+    "Print2Map": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/DefaultMaps/black_masks.black_masks"
+   },
+   "static_switches": {
+    "DoMaterialC": false,
+    "C- use roughness map": true,
+    "C- use metallic map": true,
+    "DoFuzz": true,
+    "C_UseAColor": false,
+    "DoPill": true,
+    "C_UsePearlyColor": false,
+    "B_substractMatBfromPiling ": false,
+    "DoDetailVariation": false,
+    "DoSculptDetail": false,
+    "DoMacroVariation": true,
+    "DoPaintedWear": true,
+    "DoDetailColor": false,
+    "CustomStitchtx_diffuse_color_2": true,
+    "DoDetailNormal": true,
+    "B_DoDetailVariation": true,
+    "B_DoSculptDetail": true,
+    "B_DoMacroVariation": true,
+    "B_DoPaintedWear": true,
+    "B_UseAColor": true,
+    "B_DoDetailColor": true,
+    "B_DoDetailNormal": true,
+    "MaterialB option": false,
+    "DoAnisotropic": false,
+    "B_DoAnisotropic": false,
+    "DoWrinkles": true,
+    "DoPillOnMobile": true,
+    "bDoPrintGraphic": true,
+    "bUseUVSet2": false,
+    "bUseUVSet0": true,
+    "bDoPrint2": true,
+    "bDoPrint1": true,
+    "B_DoMacroVariationOnMobile": true
+   },
+   "overridden": {
+    "scalars": [],
+    "vectors": [],
+    "textures": []
+   }
+  },
+  "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Clothing/MI_WI_DefaultGarment_M_DG_bodyShapeA_Shirt.MI_WI_DefaultGarment_M_DG_bodyShapeA_Shirt": {
+   "class": "MaterialInstanceConstant",
+   "parents": [
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/DefaultGarment/ClothAssets/bodyShapeA/Materials/M_DG_bodyShapeA_Shirt.M_DG_bodyShapeA_Shirt",
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Crewneckt/M_top_crewneckt.M_top_crewneckt",
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/M_fabric_simpler.M_fabric_simpler"
+   ],
+   "scalars": {
+    "C_pearlyCol": 0.2,
+    "C_roughness value": 0.2,
+    "c_metalness value": 0.8,
+    "normal_strength": 1.0,
+    "B_FuzzAmount": 1.0,
+    "A_FuzzAmount": 1.0,
+    "FuzzPower": 1.8,
+    "FuzzExp": 0.6,
+    "C_MaskOverlayAmount": 0.0,
+    "C_AOMultAmount": 0.0,
+    "C_specular value": 0.35,
+    "pilling_UV_tiling": 4.66347,
+    "pilling_normal_strength": 1.0,
+    "pilling_diffuse_strength": 5.0,
+    "normal_CustomStitch_strength": 0.0,
+    "DetailTex_UVTtiling": 100.0,
+    "DetailTex_VariationStrength": 0.0,
+    "MacroTex_UvTiling": 10.0,
+    "MacroTexStrength": 0.1,
+    "WearMaskStrength": 0.7,
+    "detailColor_txOverlay": 0.93067,
+    "detailColor_txMult": 0.0,
+    "VariationExpLow": 1.59749,
+    "VariationExpHigh": 0.5,
+    "VariationBlendOverlayAmount": 0.872,
+    "DetailTex_NormalStrength": 0.5,
+    "RoughnessMap_MultValue": 1.0,
+    "SpecLow": 0.25,
+    "specHigh": 0.5,
+    "B_DetailTex_UVTtiling": 90.0,
+    "B_DetailTex_VariationStrength": 0.3,
+    "B_MacroTex_UvTiling": 2.0,
+    "B_MacroTexStrength": 0.1,
+    "B_WearMaskStrength": 1.0,
+    "B_useAcolor_1or2": 1.0,
+    "B_detailColor_txOverlay": 0.0,
+    "B_detailColor_txMult": 0.0,
+    "B_VariationExpLow": 2.0,
+    "B_VariationExpHigh": 0.5,
+    "B_VariationBlendOverlayAmount": 1.0,
+    "B_SpecLow": 0.25,
+    "B_specHigh": 0.5,
+    "B_RoughnessMap_MultValue": 1.0,
+    "B_DetailTex_NormalStrength": 0.7,
+    "B_Metallic": 0.0,
+    "Metallic": 0.0,
+    "Anisotropy": 0.5,
+    "AnisotropicRotation": 0.25,
+    "B_Anisotropy": 0.0,
+    "B_AnisotropicRotation": 0.25,
+    "DetailTex_V_distort": 1.0,
+    "DetailTex_U_distort": 1.0,
+    "B_DetailTex_V_distort": 1.0,
+    "B_DetailTex_U_distort": 1.0,
+    "wrinkle_UV_tiling": 1.75,
+    "wrinkle_normal_strength": 0.15,
+    "PrintScale": 1.0,
+    "PrintGraphicStrength": 0.0,
+    "PrintGraphicOffsetU": 0.0,
+    "PrintGraphicOffsetV": 0.0,
+    "Print1Tiling": 1.0,
+    "Print1Strength": 0.0,
+    "Print2Tiling": 1.0,
+    "Print2Strength": 0.0,
+    "Print1OffsetU": 0.0,
+    "Print1OffsetV": 0.0,
+    "Print2OffsetU": 0.0,
+    "Print2OffsetV": 0.0
+   },
+   "vectors": {
+    "C_color": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "diffuse_color_2": [
+     0.59062,
+     0.59062,
+     0.59062,
+     1.0
+    ],
+    "diffuse_color_1": [
+     0.59062,
+     0.59062,
+     0.59062,
+     1.0
+    ],
+    "B_diffuse_color_1": [
+     0.1378,
+     0.1908,
+     0.265,
+     1.0
+    ],
+    "PrintGraphicColorA": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "PrintGraphicColorB": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "PrintGraphicColorC": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "Print1ColorA": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "Print1ColorB": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "Print1ColorC": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "Print2ColorA": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "Print2ColorB": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "Print2ColorC": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "textures": {
+    "distort_matC_pearly": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/DefaultMaps/color_spectrum.color_spectrum",
+    "AO": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/DefaultGarment/ClothAssets/bodyShapeA/Textures/DG_bodyShapeA_Shirt_AO.DG_bodyShapeA_Shirt_AO",
+    "normalmap": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/DefaultGarment/ClothAssets/bodyShapeA/Textures/DG_bodyShapeA_Shirt_Normal.DG_bodyShapeA_Shirt_Normal",
+    "Masks": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/DefaultGarment/ClothAssets/bodyShapeA/Textures/DG_bodyShapeA_Shirt_Mask.DG_bodyShapeA_Shirt_Mask",
+    "Pill_n_map": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/Macros/macro_pilling_N.macro_pilling_N",
+    "CustomStitch": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/DefaultGarment/ClothAssets/bodyShapeA/Textures/DG_bodyShapeA_Shirt_StitchMask.DG_bodyShapeA_Shirt_StitchMask",
+    "Pilling_A": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/Macros/macro_pilling_A.macro_pilling_A",
+    "DetailTex_Variation": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/Micros/micro_knit_front_H.micro_knit_front_H",
+    "MacroTex_Variation": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/Macros/macro_fibers_distort_h_A.macro_fibers_distort_h_A",
+    "DetailTex_Color": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/Macros/macro_heather_04.macro_heather_04",
+    "detailTex_normal": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/Micros/micro_knit_front_N.micro_knit_front_N",
+    "B_DetailTex_Variation": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/Micros/micro_weave_denim_diffuse.micro_weave_denim_diffuse",
+    "B_MacroTex_Variation": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/Macros/macro_heather_04.macro_heather_04",
+    "B_DetailTex_Color": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/Micros/micro_weave_plain.micro_weave_plain",
+    "B_detailTex_normal": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/Micros/micro_weave_plain_normal.micro_weave_plain_normal",
+    "Wrinkle_normal": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/Wrinkles/crease_a_tileable_N.crease_a_tileable_N",
+    "PrintGraphicMap": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/DefaultMaps/black_masks.black_masks",
+    "Print1Map": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/DefaultMaps/black_masks.black_masks",
+    "Print2Map": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Clothing/Common/Materials/Textures/Clothing/DefaultMaps/black_masks.black_masks"
+   },
+   "static_switches": {
+    "DoMaterialC": false,
+    "C- use roughness map": true,
+    "C- use metallic map": true,
+    "DoFuzz": true,
+    "C_UseAColor": false,
+    "DoPill": false,
+    "C_UsePearlyColor": false,
+    "B_substractMatBfromPiling ": false,
+    "DoDetailVariation": false,
+    "DoSculptDetail": false,
+    "DoMacroVariation": false,
+    "DoPaintedWear": true,
+    "DoDetailColor": false,
+    "CustomStitchtx_diffuse_color_2": true,
+    "DoDetailNormal": true,
+    "B_DoDetailVariation": true,
+    "B_DoSculptDetail": true,
+    "B_DoMacroVariation": true,
+    "B_DoPaintedWear": true,
+    "B_UseAColor": true,
+    "B_DoDetailColor": true,
+    "B_DoDetailNormal": true,
+    "MaterialB option": false,
+    "DoAnisotropic": false,
+    "B_DoAnisotropic": false,
+    "DoWrinkles": true,
+    "DoPillOnMobile": true,
+    "bDoPrintGraphic": true,
+    "bUseUVSet2": false,
+    "bUseUVSet0": true,
+    "bDoPrint2": true,
+    "bDoPrint1": true,
+    "B_DoMacroVariationOnMobile": true
+   },
+   "overridden": {
+    "scalars": [],
+    "vectors": [],
+    "textures": []
+   }
+  },
+  "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Body/Materials/MI_Body_Baked.MI_Body_Baked": {
+   "class": "MaterialInstanceConstant",
+   "parents": [
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Materials/Baked/MI_Head_Baked_LOD0.MI_Head_Baked_LOD0",
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Materials/M_skin_unified_baked.M_skin_unified_baked"
+   ],
+   "scalars": {
+    "Scatter Anisotropy (PT)": 0.0,
+    "Fuzz Fresnel Exponent": 5.0,
+    "Fuzz Opacity": 0.0,
+    "Fuzz Roughness Offset": 0.0,
+    "UDIM": 1001.0,
+    "head_wm1_normal_head_wm1_blink_L": 0.0,
+    "head_wm1_normal_head_wm1_blink_R": 0.0,
+    "head_wm1_normal_head_wm1_browsRaiseInner_R": 0.0,
+    "head_wm1_normal_head_wm1_browsRaiseInner_L": 0.0,
+    "head_wm1_normal_head_wm1_browsRaiseOuter_R": 0.0,
+    "head_wm1_normal_head_wm1_browsRaiseOuter_L": 0.0,
+    "head_wm1_normal_head_wm1_chinRaise_R": 0.0,
+    "head_wm1_normal_head_wm1_chinRaise_L": 0.0,
+    "head_wm1_normal_head_wm1_jawOpen": 0.0,
+    "head_wm1_normal_head_wm1_purse_DL": 0.0,
+    "head_wm1_normal_head_wm1_purse_DR": 0.0,
+    "head_wm1_normal_head_wm1_purse_UL": 0.0,
+    "head_wm1_normal_head_wm13_lips_UR": 0.0,
+    "head_wm1_normal_head_wm13_lips_UL": 0.0,
+    "head_wm1_normal_head_wm13_lips_DR": 0.0,
+    "head_wm1_normal_head_wm13_lips_DL": 0.0,
+    "head_wm1_normal_head_wm1_squintInner_R": 0.0,
+    "head_wm1_normal_head_wm1_squintInner_L": 0.0,
+    "head_wm1_normal_head_wm1_purse_UR": 0.0,
+    "head_wm2_normal_head_wm2_browsDown_L": 0.0,
+    "head_wm2_normal_head_wm2_browsDown_R": 0.0,
+    "head_wm2_normal_head_wm2_browsLateral_L": 0.0,
+    "head_wm2_normal_head_wm2_browsLateral_R": 0.0,
+    "head_wm2_normal_head_wm2_mouthStretch_L": 0.0,
+    "head_wm2_normal_head_wm2_mouthStretch_R": 0.0,
+    "head_wm2_normal_head_wm2_neckStretch_L": 0.0,
+    "head_wm2_normal_head_wm2_neckStretch_R": 0.0,
+    "head_wm2_normal_head_wm2_noseWrinkler_L": 0.0,
+    "head_wm2_normal_head_wm2_noseWrinkler_R": 0.0,
+    "head_wm3_normal_head_wm3_cheekRaiseOuter_R": 0.0,
+    "head_wm3_normal_head_wm3_cheekRaiseOuter_L": 0.0,
+    "head_wm3_normal_head_wm3_cheekRaiseInner_R": 0.0,
+    "head_wm3_normal_head_wm3_cheekRaiseInner_L": 0.0,
+    "head_wm3_normal_head_wm3_cheekRaiseUpper_R": 0.0,
+    "head_wm3_normal_head_wm3_cheekRaiseUpper_L": 0.0,
+    "head_wm3_normal_head_wm3_smile_R": 0.0,
+    "head_wm3_normal_head_wm3_smile_L": 0.0,
+    "head_wm3_normal_head_wm13_lips_UR": 0.0,
+    "head_wm3_normal_head_wm13_lips_UL": 0.0,
+    "head_wm3_normal_head_wm13_lips_DR": 0.0,
+    "head_wm3_normal_head_wm13_lips_DL": 0.0,
+    "Specular Off (no PT)": 0.0,
+    "Clay Basecolor Blend": 0.0,
+    "Min Mip": 2.0,
+    "Max Mip": 5.0,
+    "Texture Size": 4096.0,
+    "Roughness Mipmap Mask Offset": 0.1,
+    "Normal Mipmap Mask Strength": 2.0,
+    "Micro Skin Tiling": 70.0,
+    "Micro Skin Normal Strength": 0.7,
+    "Micro Skin Roughess": 1.05,
+    "Micro Skin Cavity Specular Multiply": 0.6,
+    "Ruler Min": -0.05,
+    "Ruler Max": 0.5,
+    "Micro MaskA Strength": 1.0,
+    "Micro MaskB Strength": 0.0,
+    "Micro MaskC Strength": 0.0,
+    "Micro MaskD Strength": 0.0,
+    "Material AO Power": 1.0,
+    "Fake SSS MipBias": 1.0,
+    "Fake SSS Strength": 0.8,
+    "Basecolor Global Hue Post-Bake": 0.0,
+    "Basecolor Global Value Post-Bake": 1.0,
+    "Basecolor Global Saturation Post-Bake": 0.0,
+    "Scatter Distance Global Offset Post-Bake": 0.0,
+    "Scatter Distance Global Multiply Post-Bake": 1.0,
+    "Specular Global Offset Post-Bake": 0.0,
+    "Specular Global Multiply Post-Bake": 1.0,
+    "Roughness Global Offset Post-Bake": 0.0,
+    "Roughness Global Multiply Post-Bake": 1.0,
+    "Normal Global Strength Post-Bake": 1.0,
+    "Fake Spec Attenuation": 0.6,
+    "Spec Adjust": 0.9,
+    "Normal Flatten": 0.33333,
+    "Roughness Adjust": 0.95,
+    "BaseColorAdjust": 1.0,
+    "Fake AO Saturation": 0.7,
+    "Fake AO Strength": 1.0,
+    "Flow Map Strength": 0.0,
+    "Specular Concavity Multiply": 1.0,
+    "Specular Convexity Multiply": 1.0,
+    "Rot Glabellar": 0.0,
+    "Rot Forehead": 0.0,
+    "Rot Eyelids": 0.0,
+    "Rot Maxilla": 0.0,
+    "Rot Nose": 0.0,
+    "Rot Philtrum": 0.0,
+    "Rot Body Connection": 0.0,
+    "Rot Lips": 0.0,
+    "Rot Chin": 0.0,
+    "Rot Ears": 0.0,
+    "Rot Neck": 0.0,
+    "Rot Neutral": 0.0,
+    "Scale Glabellar": 1.5,
+    "Scale Forehead": 1.5,
+    "Scale Eyelids": 1.5,
+    "Scale Maxilla": 1.5,
+    "Scale Nose": 1.5,
+    "Scale Philtrum": 1.5,
+    "Scale Body Connection": 1.5,
+    "Scale Lips": 1.5,
+    "Scale Chin": 1.5,
+    "Scale Ears": 1.5,
+    "Scale Neck": 1.5,
+    "Scale Neutral": 1.5,
+    "Roughness Concavity Multiply": 1.0,
+    "Roughness Convexity Multiply": 1.0,
+    "Intensity Glabellar": 0.5,
+    "Intensity Forehead": 0.5,
+    "Intensity Eyelids": 0.5,
+    "Intensity Maxilla": 0.5,
+    "Intensity Nose": 0.5,
+    "Intensity Philtrum": 0.5,
+    "Intensity Body Connection": 0.5,
+    "Intensity Lips": 0.5,
+    "Intensity Chin": 0.5,
+    "Intensity Ears": 0.5,
+    "Intensity Neck": 0.5,
+    "Intensity Neutral": 0.5,
+    "Neutral Scale": 1.0,
+    "Vertical Scale": 2.0,
+    "Nose Scale": 2.0,
+    "Horizontal Scale": 3.0,
+    "Vertical Strength": 1.0,
+    "Nose Strength": 1.0,
+    "Horizontal Strength": 1.5,
+    "Neutral Strength": 1.0
+   },
+   "vectors": {
+    "Fuzz Color": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Basecolor Global Multiply Post-Bake": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Scatter Color Global Multiply (PT) Post-Bake": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Basecolor Concavity Color Multiply": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Basecolor Convexity Color Multiply": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "textures": {
+    "Normal Animated Delta wm1": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_Grey_linear.T_Flat_Grey_linear",
+    "Normal Animated Delta wm2": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_Grey_linear.T_Flat_Grey_linear",
+    "Normal Animated Delta wm3": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_Grey_linear.T_Flat_Grey_linear",
+    "Basecolor Animated Delta cm1": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_Grey_HDR_C.T_Flat_Grey_HDR_C",
+    "Basecolor Animated Delta cm2": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_Grey_HDR_C.T_Flat_Grey_HDR_C",
+    "Basecolor Animated Delta cm3": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_Grey_HDR_C.T_Flat_Grey_HDR_C",
+    "Basecolor Original VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C_VT.T_Flat_White_C_VT",
+    "Basecolor Original": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C.T_Flat_White_C",
+    "Basecolor Animated cm1 VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C_VT.T_Flat_White_C_VT",
+    "Basecolor Animated cm1": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C.T_Flat_White_C",
+    "Basecolor Animated cm2 VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C_VT.T_Flat_White_C_VT",
+    "Basecolor Animated cm2": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C.T_Flat_White_C",
+    "Basecolor Animated cm3 VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C_VT.T_Flat_White_C_VT",
+    "Basecolor Animated cm3": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C.T_Flat_White_C",
+    "Normal Original VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N_VT.T_Flat_N_VT",
+    "Normal Original": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N.T_Flat_N",
+    "Normal Animated wm1 VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N_VT.T_Flat_N_VT",
+    "Normal Animated wm1": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N.T_Flat_N",
+    "Normal Animated wm2 VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N_VT.T_Flat_N_VT",
+    "Normal Animated wm2": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N.T_Flat_N",
+    "Normal Animated wm3 VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N_VT.T_Flat_N_VT",
+    "Normal Animated wm3": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N.T_Flat_N",
+    "Micro Skin Details Normal": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/T_SkinMicro3_N.T_SkinMicro3_N",
+    "Micro Skin Details Cavity": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/T_skinMicro3_CAV.T_skinMicro3_CAV",
+    "Micro Skin Details Mask": "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/BodyTextures/T_Skin_Microtiling_M.T_Skin_Microtiling_M",
+    "Bent Normal": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/T_MH_BentNormal_AO.T_MH_BentNormal_AO",
+    "Basecolor Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Body/Baked/T_Body_BC.T_Body_BC",
+    "Basecolor Baked VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_Grey_C_VT.T_Flat_Grey_C_VT",
+    "SRMF Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Body/Baked/T_Body_SRMF.T_Body_SRMF",
+    "SRMF Baked VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_Black_M_VT.T_Flat_Black_M_VT",
+    "Normal Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Body/Baked/T_Body_N.T_Body_N",
+    "Normal Baked VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N_VT.T_Flat_N_VT",
+    "Scatter Baked": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Body/Baked/T_Body_Scatter.T_Body_Scatter",
+    "Scatter Baked VT": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C_VT.T_Flat_White_C_VT",
+    "Normal LOD Baked": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N.T_Flat_N",
+    "Flow Map": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_FlowMap.T_Pores_FlowMap",
+    "Neutral N3C": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_Neutral_Normal3C.T_Pores_Neutral_Normal3C",
+    "Vertical N3C": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_Vertical_Normal3C.T_Pores_Vertical_Normal3C",
+    "Nose N3C": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_Nose_Normal3C.T_Pores_Nose_Normal3C",
+    "Horizontal N3C": "/Game/MH/MH_LorenzoHQ_Out/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_Horizontal_Normal3C.T_Pores_Horizontal_Normal3C"
+   },
+   "static_switches": {
+    "Use Baked Material": true,
+    "Use Fuzz": true,
+    "Use Delta Calculation": false,
+    "Use Animated Maps": false,
+    "Use Delta Maps": true,
+    "Debug Mipmap Mask": false,
+    "Use Mipmap Mask": false,
+    "Use Micro Skin Details": true,
+    "Debug Ruler": false,
+    "Use Bent Normal": false,
+    "Use Material AO": false,
+    "Normal LOD Baked": false,
+    "Use Global Adjustments Post-Bake": true,
+    "UseSimpleShading": false,
+    "Use Virtual Texture": false,
+    "Use Scalability": true,
+    "UseFakeAO": false,
+    "Use Scalable Normals": false
+   },
+   "overridden": {
+    "scalars": [
+     "Micro Skin Tiling",
+     "Micro MaskA Strength",
+     "Micro MaskD Strength",
+     "Micro MaskB Strength"
+    ],
+    "vectors": [],
+    "textures": [
+     "Micro Skin Details Mask",
+     "Basecolor Baked",
+     "Scatter Baked",
+     "Normal Baked",
+     "SRMF Baked"
+    ]
+   }
+  },
+  "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/MI_Hair.MI_Hair": {
+   "class": "MaterialInstanceConstant",
+   "parents": [
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/M_hair_v4.M_hair_v4"
+   ],
+   "scalars": {
+    "Intensity": 0.04785,
+    "Rwidth": 0.03,
+    "TRTwidth": 0.035,
+    "TRTSaturation": 1.2,
+    "RIntensity": 0.21443,
+    "Roughness": 0.61167,
+    "RoughnessTRT": 0.39,
+    "TRTIntensity": 0.1,
+    "ScraggleMobile": 0.17581,
+    "ScraggleFreq": 20.0,
+    "RoughnessOverall": 0.50619,
+    "IntensityFillLight": 0.0,
+    "fillLightSaturation": -0.1,
+    "RoughnessFill": 0.72,
+    "TangentNoiseTiling": 16.0,
+    "LightDirection": 0.73809,
+    "Scraggle": 0.15,
+    "RoughnessVariation": 0.35,
+    "MelaninVariationFine": 0.7,
+    "hairMelanin": 0.8,
+    "HairRoughness": 0.37,
+    "hairRedness": 0.25,
+    "RedVariation": 0.0,
+    "Spec0": 0.45,
+    "Spec1": 0.75,
+    "PixelDepthOffset": 1.0,
+    "SpecEdge": 0.5,
+    "SpecFront": 0.5,
+    "MelaninVariationRough": 0.4,
+    "rotation": -90.0,
+    "OpacityNear": 2.0,
+    "OpacityFar": 2.0,
+    "OpacityPowNear": 0.5,
+    "OpacityPowFar": 0.5,
+    "Ombre": 0.0,
+    "Highlights": 0.0,
+    "Region": 0.0,
+    "OmbreShift": 0.5,
+    "OmbreContrast": 0.0,
+    "OmbreIntensity": 1.0,
+    "OmbreMelaninVariationFine": 0.7,
+    "OmbreMelanin": 0.2819,
+    "OmbreRedness": 0.25,
+    "OmbreRedVariation": 0.0,
+    "OmbreMelaninVariationRough": 0.4,
+    "HighlightsVariationNumber": 0.0,
+    "HighlightsBlending": 0.5,
+    "HighlightsMelaninVariationFine": 0.7,
+    "HighlightsMelanin": 0.2819,
+    "HighlightsRedness": 0.25,
+    "HighlightsRedVariation": 0.0,
+    "HighlightsMelaninVariationRough": 0.4,
+    "HighlightsIntensity": 0.5,
+    "RegionMelaninVariationFine": 0.7,
+    "RegionMelanin": 0.2819,
+    "RegionRedness": 0.25,
+    "RegionRedVariation": 0.0,
+    "RegionMelaninVariationRough": 0.4,
+    "Desat": 0.1,
+    "WhiteMelininHigh": 0.05,
+    "WhiteMelininLow": 0.15,
+    "WhiteMelaninVariation": 0.3,
+    "LightAmount": 0.5,
+    "HighlightsRootDistance": 0.2,
+    "WhiteAmount": 0.0
+   },
+   "vectors": {
+    "FillVector": [
+     0.0,
+     0.0,
+     -1.0,
+     1.0
+    ],
+    "hairDye": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "OmbrehairDye": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "HighlightshairDye": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "RegionhairDye": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "PaintColor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "textures": {
+    "HighlightsMask": "/Engine/EngineResources/DefaultTexture.DefaultTexture"
+   },
+   "static_switches": {
+    "IsHelmet": false,
+    "bIsHairCards": false,
+    "ColorMask": false
+   },
+   "overridden": {
+    "scalars": [
+     "Desat",
+     "hairMelanin",
+     "HairRoughness",
+     "MelaninVariationFine",
+     "MelaninVariationRough",
+     "RoughnessVariation",
+     "Spec0",
+     "Spec1",
+     "SpecEdge",
+     "SpecFront",
+     "WhiteAmount",
+     "HighlightsMelaninVariationFine",
+     "HighlightsMelaninVariationRough",
+     "OmbreMelaninVariationFine",
+     "OmbreMelaninVariationRough",
+     "RegionMelaninVariationFine",
+     "RegionMelaninVariationRough",
+     "Scraggle",
+     "RefractionDepthBias"
+    ],
+    "vectors": [],
+    "textures": []
+   }
+  },
+  "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/MI_Facial_Hair.MI_Facial_Hair": {
+   "class": "MaterialInstanceConstant",
+   "parents": [
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/M_Facial_Hair.M_Facial_Hair"
+   ],
+   "scalars": {
+    "PixelDepthOffset": 1.0,
+    "Intensity": 0.04785,
+    "Rwidth": 0.03,
+    "TRTwidth": 0.035,
+    "TRTSaturation": 1.2,
+    "RIntensity": 0.21443,
+    "Roughness": 0.61167,
+    "RoughnessTRT": 0.39,
+    "TRTIntensity": 0.1,
+    "ScraggleMobile": 0.17581,
+    "ScraggleFreq": 20.0,
+    "IntensityFillLight": 0.0,
+    "fillLightSaturation": -0.1,
+    "RoughnessFillLight": 0.72,
+    "TangentNoiseTiling": 16.0,
+    "LightDirection": 0.73809,
+    "OpacityNear": 0.8,
+    "OpacityFar": 0.4,
+    "OpacityPowNear": 0.5,
+    "OpacityPowFar": 0.5,
+    "HairRoughness": 0.37,
+    "RoughnessOverall": 0.50619,
+    "Ombre": 0.0,
+    "Highlights": 0.0,
+    "Region": 0.0,
+    "OmbreShift": 0.5,
+    "OmbreContrast": 0.0,
+    "OmbreIntensity": 1.0,
+    "OmbreMelaninVariationFine": 0.5,
+    "OmbreMelanin": 0.2819,
+    "OmbreRedness": 0.25,
+    "OmbreRedVariation": 0.0,
+    "OmbreMelaninVariationRough": 0.15,
+    "HighlightsVariationNumber": 0.0,
+    "HighlightsBlending": 0.5,
+    "HighlightsMelaninVariationFine": 0.5,
+    "HighlightsMelanin": 0.2819,
+    "HighlightsRedness": 0.25,
+    "HighlightsRedVariation": 0.0,
+    "HighlightsMelaninVariationRough": 0.15,
+    "HighlightsIntensity": 0.5,
+    "RegionMelaninVariationFine": 0.5,
+    "RegionMelanin": 0.2819,
+    "RegionRedness": 0.25,
+    "RegionRedVariation": 0.0,
+    "RegionMelaninVariationRough": 0.15,
+    "Desat": 0.1,
+    "WhiteMelininHigh": 0.05,
+    "WhiteMelininLow": 0.15,
+    "WhiteMelaninVariation": 0.3,
+    "LightAmount": 0.5,
+    "HighlightsRootDistance": 0.2,
+    "WhiteAmount": 0.0,
+    "MelaninVariationFine": 0.7,
+    "hairMelanin": 0.8,
+    "hairRedness": 0.25,
+    "RedVariation": 0.0,
+    "MelaninVariationRough": 0.4,
+    "RootFade": 0.7
+   },
+   "vectors": {
+    "FillVector": [
+     0.0,
+     0.0,
+     -1.0,
+     1.0
+    ],
+    "OmbrehairDye": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "HighlightshairDye": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "RegionhairDye": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "PaintColor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "hairDye": [
+     1.0,
+     1.0,
+     1.0,
+     0.0
+    ]
+   },
+   "textures": {
+    "HighlightsMask": "/Engine/EngineResources/DefaultTexture.DefaultTexture"
+   },
+   "static_switches": {
+    "bIsHairCards": false,
+    "ColorMask": false
+   },
+   "overridden": {
+    "scalars": [
+     "Desat",
+     "hairMelanin",
+     "HairRoughness",
+     "MelaninVariationFine",
+     "MelaninVariationRough",
+     "OpacityFar",
+     "OpacityNear",
+     "OpacityPowFar",
+     "OpacityPowNear",
+     "PixelDepthOffset",
+     "RootFade",
+     "RefractionDepthBias"
+    ],
+    "vectors": [],
+    "textures": []
+   }
+  },
+  "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/MI_Hair_Helmet.MI_Hair_Helmet": {
+   "class": "MaterialInstanceConstant",
+   "parents": [
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/MI_Hair.MI_Hair",
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/M_hair_v4.M_hair_v4"
+   ],
+   "scalars": {
+    "Intensity": 0.04785,
+    "Rwidth": 0.03,
+    "TRTwidth": 0.035,
+    "TRTSaturation": 1.2,
+    "RIntensity": 0.21443,
+    "Roughness": 0.61167,
+    "RoughnessTRT": 0.39,
+    "TRTIntensity": 0.1,
+    "ScraggleMobile": 0.17581,
+    "ScraggleFreq": 20.0,
+    "RoughnessOverall": 0.50619,
+    "IntensityFillLight": 0.0,
+    "fillLightSaturation": -0.1,
+    "RoughnessFill": 0.72,
+    "TangentNoiseTiling": 16.0,
+    "LightDirection": 0.73809,
+    "Scraggle": 0.15,
+    "RoughnessVariation": 0.35,
+    "MelaninVariationFine": 0.7,
+    "hairMelanin": 0.8,
+    "HairRoughness": 0.37,
+    "hairRedness": 0.25,
+    "RedVariation": 0.0,
+    "Spec0": 0.5,
+    "Spec1": 1.0,
+    "PixelDepthOffset": 1.0,
+    "SpecEdge": 0.5,
+    "SpecFront": 0.5,
+    "MelaninVariationRough": 0.4,
+    "rotation": -90.0,
+    "OpacityNear": 2.0,
+    "OpacityFar": 2.0,
+    "OpacityPowNear": 0.5,
+    "OpacityPowFar": 0.5,
+    "Ombre": 0.0,
+    "Highlights": 0.0,
+    "Region": 0.0,
+    "OmbreShift": 0.5,
+    "OmbreContrast": 0.0,
+    "OmbreIntensity": 1.0,
+    "OmbreMelaninVariationFine": 0.7,
+    "OmbreMelanin": 0.2819,
+    "OmbreRedness": 0.25,
+    "OmbreRedVariation": 0.0,
+    "OmbreMelaninVariationRough": 0.4,
+    "HighlightsVariationNumber": 0.0,
+    "HighlightsBlending": 0.5,
+    "HighlightsMelaninVariationFine": 0.7,
+    "HighlightsMelanin": 0.2819,
+    "HighlightsRedness": 0.25,
+    "HighlightsRedVariation": 0.0,
+    "HighlightsMelaninVariationRough": 0.4,
+    "HighlightsIntensity": 0.5,
+    "RegionMelaninVariationFine": 0.7,
+    "RegionMelanin": 0.2819,
+    "RegionRedness": 0.25,
+    "RegionRedVariation": 0.0,
+    "RegionMelaninVariationRough": 0.4,
+    "Desat": 0.1,
+    "WhiteMelininHigh": 0.05,
+    "WhiteMelininLow": 0.15,
+    "WhiteMelaninVariation": 0.3,
+    "LightAmount": 0.5,
+    "HighlightsRootDistance": 0.2,
+    "WhiteAmount": 0.0
+   },
+   "vectors": {
+    "FillVector": [
+     0.0,
+     0.0,
+     -1.0,
+     1.0
+    ],
+    "hairDye": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "OmbrehairDye": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "HighlightshairDye": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "RegionhairDye": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "PaintColor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "textures": {
+    "HighlightsMask": "/Engine/EngineResources/DefaultTexture.DefaultTexture"
+   },
+   "static_switches": {
+    "IsHelmet": true,
+    "bIsHairCards": false,
+    "ColorMask": false
+   },
+   "overridden": {
+    "scalars": [
+     "Spec0",
+     "Spec1",
+     "RefractionDepthBias"
+    ],
+    "vectors": [],
+    "textures": []
+   }
+  },
+  "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/MI_Hair_Cards.MI_Hair_Cards": {
+   "class": "MaterialInstanceConstant",
+   "parents": [
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/MI_Hair.MI_Hair",
+    "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/M_hair_v4.M_hair_v4"
+   ],
+   "scalars": {
+    "Intensity": 0.04785,
+    "Rwidth": 0.03,
+    "TRTwidth": 0.035,
+    "TRTSaturation": 1.2,
+    "RIntensity": 0.21443,
+    "Roughness": 0.61167,
+    "RoughnessTRT": 0.39,
+    "TRTIntensity": 0.1,
+    "ScraggleMobile": 0.17581,
+    "ScraggleFreq": 20.0,
+    "RoughnessOverall": 0.50619,
+    "IntensityFillLight": 0.0,
+    "fillLightSaturation": -0.1,
+    "RoughnessFill": 0.72,
+    "TangentNoiseTiling": 16.0,
+    "LightDirection": 0.73809,
+    "Scraggle": -0.05,
+    "RoughnessVariation": 0.35,
+    "MelaninVariationFine": 0.7,
+    "hairMelanin": 0.8,
+    "HairRoughness": 0.37,
+    "hairRedness": 0.25,
+    "RedVariation": 0.0,
+    "Spec0": 0.45,
+    "Spec1": 0.75,
+    "PixelDepthOffset": 1.0,
+    "SpecEdge": 0.5,
+    "SpecFront": 0.5,
+    "MelaninVariationRough": 0.4,
+    "rotation": -90.0,
+    "OpacityNear": 2.0,
+    "OpacityFar": 2.0,
+    "OpacityPowNear": 0.5,
+    "OpacityPowFar": 0.5,
+    "Ombre": 0.0,
+    "Highlights": 0.0,
+    "Region": 0.0,
+    "OmbreShift": 0.5,
+    "OmbreContrast": 0.0,
+    "OmbreIntensity": 1.0,
+    "OmbreMelaninVariationFine": 0.7,
+    "OmbreMelanin": 0.2819,
+    "OmbreRedness": 0.25,
+    "OmbreRedVariation": 0.0,
+    "OmbreMelaninVariationRough": 0.4,
+    "HighlightsVariationNumber": 0.0,
+    "HighlightsBlending": 0.5,
+    "HighlightsMelaninVariationFine": 0.7,
+    "HighlightsMelanin": 0.2819,
+    "HighlightsRedness": 0.25,
+    "HighlightsRedVariation": 0.0,
+    "HighlightsMelaninVariationRough": 0.4,
+    "HighlightsIntensity": 0.5,
+    "RegionMelaninVariationFine": 0.7,
+    "RegionMelanin": 0.2819,
+    "RegionRedness": 0.25,
+    "RegionRedVariation": 0.0,
+    "RegionMelaninVariationRough": 0.4,
+    "Desat": 0.1,
+    "WhiteMelininHigh": 0.05,
+    "WhiteMelininLow": 0.15,
+    "WhiteMelaninVariation": 0.3,
+    "LightAmount": 0.5,
+    "HighlightsRootDistance": 0.2,
+    "WhiteAmount": 0.0
+   },
+   "vectors": {
+    "FillVector": [
+     0.0,
+     0.0,
+     -1.0,
+     1.0
+    ],
+    "hairDye": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "OmbrehairDye": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "HighlightshairDye": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "RegionhairDye": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "PaintColor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "textures": {
+    "HighlightsMask": "/Engine/EngineResources/DefaultTexture.DefaultTexture"
+   },
+   "static_switches": {
+    "IsHelmet": false,
+    "bIsHairCards": true,
+    "ColorMask": false
+   },
+   "overridden": {
+    "scalars": [
+     "OpacityFar",
+     "OpacityNear",
+     "OpacityPowFar",
+     "OpacityPowNear",
+     "PixelDepthOffset",
+     "Scraggle",
+     "RefractionDepthBias"
+    ],
+    "vectors": [],
+    "textures": []
+   }
+  }
+ },
+ "meshes": {
+  "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/SKM_MH_LorenzoHQ_FaceMesh.SKM_MH_LorenzoHQ_FaceMesh": {
+   "slots": [
+    {
+     "slot": 0,
+     "slot_name": "teeth_shader_shader",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Materials/MI_Teeth_Baked.MI_Teeth_Baked"
+    },
+    {
+     "slot": 1,
+     "slot_name": "saliva_shader_shader",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/M_Hide.M_Hide"
+    },
+    {
+     "slot": 2,
+     "slot_name": "eyeLeft_shader_shader",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Materials/MI_EyeL_Baked.MI_EyeL_Baked"
+    },
+    {
+     "slot": 3,
+     "slot_name": "eyeRight_shader_shader",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Materials/MI_EyeR_Baked.MI_EyeR_Baked"
+    },
+    {
+     "slot": 4,
+     "slot_name": "eyeshell_shader_shader",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Materials/MI_Face_EyeShell.MI_Face_EyeShell"
+    },
+    {
+     "slot": 5,
+     "slot_name": "eyelashes_shader_shader",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Materials/MI_Face_Eyelashes.MI_Face_Eyelashes"
+    },
+    {
+     "slot": 6,
+     "slot_name": "eyeEdge_shader_shader",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Materials/MI_Face_LacrimalFluid.MI_Face_LacrimalFluid"
+    },
+    {
+     "slot": 7,
+     "slot_name": "cartilage_shader_shader",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/M_Hide.M_Hide"
+    },
+    {
+     "slot": 8,
+     "slot_name": "head_LOD1_shader_shader",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Materials/MI_Face_Skin_Baked_LOD1.MI_Face_Skin_Baked_LOD1"
+    },
+    {
+     "slot": 9,
+     "slot_name": "eyelashes_HiLOD_shader_shader",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Materials/MI_Face_EyelashesHiLODs.MI_Face_EyelashesHiLODs"
+    },
+    {
+     "slot": 10,
+     "slot_name": "head_LOD3_shader_shader",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Materials/MI_Face_Skin_Baked_LOD3.MI_Face_Skin_Baked_LOD3"
+    },
+    {
+     "slot": 11,
+     "slot_name": "head_LOD57_shader_shader",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Face/Materials/MI_Face_Skin_Baked_LOD5to7.MI_Face_Skin_Baked_LOD5to7"
+    }
+   ],
+   "lod_info": [
+    {
+     "err": "SkeletalMesh: Failed to find property 'lod_info' for attribute 'lod_info' on 'SkeletalMesh'"
+    }
+   ]
+  },
+  "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Clothing/MH_LorenzoHQ_Outfits.MH_LorenzoHQ_Outfits": {
+   "slots": [
+    {
+     "slot": 0,
+     "slot_name": "M_DG_bodyShapeA_Short",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Clothing/MI_WI_DefaultGarment_M_DG_bodyShapeA_Short.MI_WI_DefaultGarment_M_DG_bodyShapeA_Short"
+    },
+    {
+     "slot": 1,
+     "slot_name": "M_DG_bodyShapeA_Shirt",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Clothing/MI_WI_DefaultGarment_M_DG_bodyShapeA_Shirt.MI_WI_DefaultGarment_M_DG_bodyShapeA_Shirt"
+    },
+    {
+     "slot": 2,
+     "slot_name": "M_DG_bodyShapeA_Short",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Clothing/MI_WI_DefaultGarment_M_DG_bodyShapeA_Short.MI_WI_DefaultGarment_M_DG_bodyShapeA_Short"
+    },
+    {
+     "slot": 3,
+     "slot_name": "M_DG_bodyShapeA_Shirt",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Clothing/MI_WI_DefaultGarment_M_DG_bodyShapeA_Shirt.MI_WI_DefaultGarment_M_DG_bodyShapeA_Shirt"
+    },
+    {
+     "slot": 4,
+     "slot_name": "M_DG_bodyShapeA_Short",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Clothing/MI_WI_DefaultGarment_M_DG_bodyShapeA_Short.MI_WI_DefaultGarment_M_DG_bodyShapeA_Short"
+    },
+    {
+     "slot": 5,
+     "slot_name": "M_DG_bodyShapeA_Shirt",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Clothing/MI_WI_DefaultGarment_M_DG_bodyShapeA_Shirt.MI_WI_DefaultGarment_M_DG_bodyShapeA_Shirt"
+    },
+    {
+     "slot": 6,
+     "slot_name": "M_DG_bodyShapeA_Short",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Clothing/MI_WI_DefaultGarment_M_DG_bodyShapeA_Short.MI_WI_DefaultGarment_M_DG_bodyShapeA_Short"
+    },
+    {
+     "slot": 7,
+     "slot_name": "M_DG_bodyShapeA_Shirt",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Clothing/MI_WI_DefaultGarment_M_DG_bodyShapeA_Shirt.MI_WI_DefaultGarment_M_DG_bodyShapeA_Shirt"
+    }
+   ],
+   "lod_info": [
+    {
+     "err": "SkeletalMesh: Failed to find property 'lod_info' for attribute 'lod_info' on 'SkeletalMesh'"
+    }
+   ]
+  },
+  "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Body/SKM_MH_LorenzoHQ_BodyMesh.SKM_MH_LorenzoHQ_BodyMesh": {
+   "slots": [
+    {
+     "slot": 0,
+     "slot_name": "body_shader_shader",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Body/Materials/MI_Body_Baked.MI_Body_Baked"
+    }
+   ],
+   "lod_info": [
+    {
+     "err": "SkeletalMesh: Failed to find property 'lod_info' for attribute 'lod_info' on 'SkeletalMesh'"
+    }
+   ]
+  }
+ },
+ "grooms": {
+  "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Grooms/Mustache_M_Gunslinger.Mustache_M_Gunslinger": {
+   "materials": [
+    {
+     "slot_name": "MI_Hair",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/MI_Hair.MI_Hair"
+    },
+    {
+     "slot_name": "MI_Facial_Hair",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/MI_Facial_Hair.MI_Facial_Hair"
+    },
+    {
+     "slot_name": "MI_Hair_Helmet",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/MI_Hair_Helmet.MI_Hair_Helmet"
+    }
+   ],
+   "cards": [
+    {
+     "group_index": "0",
+     "lod_index": "1",
+     "textures": [
+      "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Grooms/GroomAssets/Mustaches/Mustache_M_Gunslinger/Mustache_M_Gunslinger_CardsAtlas_Tangent.Mustache_M_Gunslinger_CardsAtlas_Tangent",
+      "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Grooms/GroomAssets/Mustaches/Mustache_M_Gunslinger/Mustache_M_Gunslinger_CardsAtlas_Attribute.Mustache_M_Gunslinger_CardsAtlas_Attribute",
+      "None"
+     ],
+     "layout": "<HairTextureLayout.LAYOUT2: 2>",
+     "imported_mesh": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Grooms/Mustache_M_Gunslinger_CardsMesh_Group0_LOD1.Mustache_M_Gunslinger_CardsMesh_Group0_LOD1"
+    },
+    {
+     "group_index": "0",
+     "lod_index": "3",
+     "textures": [
+      "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Grooms/GroomAssets/Mustaches/Mustache_M_Gunslinger/Mustache_M_Gunslinger_CardsAtlas_Tangent.Mustache_M_Gunslinger_CardsAtlas_Tangent",
+      "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Grooms/GroomAssets/Mustaches/Mustache_M_Gunslinger/Mustache_M_Gunslinger_CardsAtlas_Attribute.Mustache_M_Gunslinger_CardsAtlas_Attribute",
+      "None"
+     ],
+     "layout": "<HairTextureLayout.LAYOUT2: 2>",
+     "imported_mesh": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Grooms/Mustache_M_Gunslinger_CardsMesh_Group0_LOD3.Mustache_M_Gunslinger_CardsMesh_Group0_LOD3"
+    }
+   ]
+  },
+  "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Grooms/Hair_M_Layered.Hair_M_Layered": {
+   "materials": [
+    {
+     "slot_name": "MI_Hair",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/MI_Hair.MI_Hair"
+    },
+    {
+     "slot_name": "MI_Hair_Cards",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/MI_Hair_Cards.MI_Hair_Cards"
+    },
+    {
+     "slot_name": "MI_Hair_Helmet",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/MI_Hair_Helmet.MI_Hair_Helmet"
+    }
+   ],
+   "cards": [
+    {
+     "group_index": "0",
+     "lod_index": "1",
+     "textures": [
+      "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Grooms/GroomAssets/Hair/Hair_M_Layered/Hair_M_Layered_CardsAtlas_Tangent.Hair_M_Layered_CardsAtlas_Tangent",
+      "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Grooms/Textures/Hair_M_Layered_CardsAtlas_Attribute.Hair_M_Layered_CardsAtlas_Attribute",
+      "None"
+     ],
+     "layout": "<HairTextureLayout.LAYOUT2: 2>",
+     "imported_mesh": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Grooms/Hair_M_Layered_CardsMesh_Group0_LOD1.Hair_M_Layered_CardsMesh_Group0_LOD1"
+    },
+    {
+     "group_index": "0",
+     "lod_index": "3",
+     "textures": [
+      "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Grooms/GroomAssets/Hair/Hair_M_Layered/Hair_M_Layered_CardsAtlas_Tangent.Hair_M_Layered_CardsAtlas_Tangent",
+      "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Grooms/Textures/Hair_M_Layered_CardsAtlas_Attribute.Hair_M_Layered_CardsAtlas_Attribute",
+      "None"
+     ],
+     "layout": "<HairTextureLayout.LAYOUT2: 2>",
+     "imported_mesh": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Grooms/Hair_M_Layered_CardsMesh_Group0_LOD3.Hair_M_Layered_CardsMesh_Group0_LOD3"
+    }
+   ]
+  },
+  "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Grooms/Goatee_S_SoulpatchStrip.Goatee_S_SoulpatchStrip": {
+   "materials": [
+    {
+     "slot_name": "MI_Hair",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/MI_Hair.MI_Hair"
+    },
+    {
+     "slot_name": "MI_Facial_Hair",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/MI_Facial_Hair.MI_Facial_Hair"
+    },
+    {
+     "slot_name": "MI_Hair_Helmet",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/MI_Hair_Helmet.MI_Hair_Helmet"
+    }
+   ],
+   "cards": [
+    {
+     "group_index": "0",
+     "lod_index": "1",
+     "textures": [
+      "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Grooms/GroomAssets/Beards/Goatee_S_SoulpatchStrip/Goatee_S_SoulpatchStrip_CardsAtlas_Tangent.Goatee_S_SoulpatchStrip_CardsAtlas_Tangent",
+      "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Grooms/GroomAssets/Beards/Goatee_S_SoulpatchStrip/Goatee_S_SoulpatchStrip_CardsAtlas_Attribute.Goatee_S_SoulpatchStrip_CardsAtlas_Attribute",
+      "None"
+     ],
+     "layout": "<HairTextureLayout.LAYOUT2: 2>",
+     "imported_mesh": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Grooms/Goatee_S_SoulpatchStrip_CardsMesh_Group0_LOD1.Goatee_S_SoulpatchStrip_CardsMesh_Group0_LOD1"
+    },
+    {
+     "group_index": "0",
+     "lod_index": "3",
+     "textures": [
+      "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Grooms/GroomAssets/Beards/Goatee_S_SoulpatchStrip/Goatee_S_SoulpatchStrip_CardsAtlas_Tangent.Goatee_S_SoulpatchStrip_CardsAtlas_Tangent",
+      "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Grooms/GroomAssets/Beards/Goatee_S_SoulpatchStrip/Goatee_S_SoulpatchStrip_CardsAtlas_Attribute.Goatee_S_SoulpatchStrip_CardsAtlas_Attribute",
+      "None"
+     ],
+     "layout": "<HairTextureLayout.LAYOUT2: 2>",
+     "imported_mesh": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Grooms/Goatee_S_SoulpatchStrip_CardsMesh_Group0_LOD3.Goatee_S_SoulpatchStrip_CardsMesh_Group0_LOD3"
+    }
+   ]
+  },
+  "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Grooms/Eyelashes_S_Sparse.Eyelashes_S_Sparse": {
+   "materials": [
+    {
+     "slot_name": "MI_Hair",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/MI_Hair.MI_Hair"
+    }
+   ],
+   "cards": []
+  },
+  "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Grooms/Eyebrows_M_Dense.Eyebrows_M_Dense": {
+   "materials": [
+    {
+     "slot_name": "MI_Hair",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/MI_Hair.MI_Hair"
+    },
+    {
+     "slot_name": "MI_Facial_Hair",
+     "material": "/Game/MH/MH_LorenzoHQ_Out/Common/Materials/MI_Facial_Hair.MI_Facial_Hair"
+    }
+   ],
+   "cards": [
+    {
+     "group_index": "0",
+     "lod_index": "1",
+     "textures": [
+      "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Dense/Eyebrows_M_Dense_CardsAtlas_Tangent.Eyebrows_M_Dense_CardsAtlas_Tangent",
+      "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Dense/Eyebrows_M_Dense_CardsAtlas_Attribute.Eyebrows_M_Dense_CardsAtlas_Attribute",
+      "None"
+     ],
+     "layout": "<HairTextureLayout.LAYOUT2: 2>",
+     "imported_mesh": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Grooms/Eyebrows_M_Dense_CardMesh_Group0_LOD1.Eyebrows_M_Dense_CardMesh_Group0_LOD1"
+    },
+    {
+     "group_index": "0",
+     "lod_index": "3",
+     "textures": [
+      "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Dense/Eyebrows_M_Dense_CardsAtlas_Tangent.Eyebrows_M_Dense_CardsAtlas_Tangent",
+      "/Game/MH/MH_LorenzoHQ_Out/Common/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Dense/Eyebrows_M_Dense_CardsAtlas_Attribute.Eyebrows_M_Dense_CardsAtlas_Attribute",
+      "None"
+     ],
+     "layout": "<HairTextureLayout.LAYOUT2: 2>",
+     "imported_mesh": "/Game/MH/MH_LorenzoHQ_Out/Built/MH_LorenzoHQ/Grooms/Eyebrows_M_Dense_CardMesh_Group0_LOD3.Eyebrows_M_Dense_CardMesh_Group0_LOD3"
+    }
+   ]
+  }
+ },
+ "instance_parameters": {
+  "Hair=WI_Hair_M_Layered": {},
+  "Beard=WI_Goatee_S_SoulpatchStrip": {},
+  "Peachfuzz=WI_Peachfuzz_M_Thin": {},
+  "Outfits=WI_DefaultGarment": {},
+  "Mustache=WI_Mustache_M_Gunslinger": {},
+  "Eyebrows=WI_Eyebrows_M_Dense": {},
+  "Eyelashes=WI_Eyelashes_S_Sparse": {},
+  "Character=MH_LorenzoHQ": {}
+ },
+ "errors": [],
+ "skin_settings": {
+  "skin": "<Struct 'MetaHumanCharacterSkinProperties' (0x000001C288185000) {u: 0.399522, v: 0.450521, show_top_underwear: False, body_texture_index: 7, face_texture_index: 151, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.500000}>",
+  "freckles": "<Struct 'MetaHumanCharacterFrecklesProperties' (0x000001C21914CB20) {density: 0.500000, strength: 0.200000, saturation: 0.600000, tone_shift: 0.650000, mask: None}>",
+  "accents": "<Struct 'MetaHumanCharacterAccentRegions' (0x000001C1D96B4440) {scalp: {redness: 0.500000, saturation: 0.500000, lightness: 0.500000}, forehead: {redness: 0.500000, saturation: 0.500000, lightness: 0.500000}, nose: {redness: 0.500000, saturation: 0.500000, lightness: 0.500000}, under_eye: {redness: 0.500000, saturation: 0.500000, lightness: 0.500000}, cheeks: {redness: 0.500000, saturation: 0.500000, lightness: 0.500000}, lips: {redness: 0.500000, saturation: 0.500000, lightness: 0.500000}, chin: {redness: 0.500000, saturation: 0.500000, lightness: 0.500000}, ears: {redness: 0.500000, saturation: 0.500000, lightness: 0.500000}}>",
+  "desired_texture_sources_resolutions": "<Struct 'MetaHumanCharacterTextureSourceResolutions' (0x000001C21914CFA0) {face_albedo: Res2k, face_normal: Res2k, face_cavity: Res2k, face_animated_maps: Res2k, body_albedo: Res2k, body_normal: Res2k, body_cavity: Res2k, body_masks: Res2k}>",
+  "texture_material_overrides": "<Struct 'MetaHumanCharacterTextureMaterialOverrides' (0x000001C2881647C0) {enable_texture_overrides: False, texture_overrides: {face: (), body: ()}, enable_material_overrides: False, material_overrides: {skin: (), teeth_and_eyes: (), body: None}, inherit_ui_params_and_src_textures: False}>"
+ },
+ "eyes_settings": {
+  "eye_left": "<Struct 'MetaHumanCharacterEyeProperties' (0x000001BFD7655A00) {iris: {pattern: Iris001, rotation: 0.000000, primary_color_u: 0.830000, primary_color_v: 0.500000, secondary_color_u: 0.830000, secondary_color_v: 0.400000, color_blend: 0.600000, color_blend_softness: 0.300000, blend_method: Radial, shadow_details: 1.000000, limbal_ring_size: 0.780000, limbal_ring_softness: 0.100000, limbal_ring_color: {r: 0.581250, g: 0.581250, b: 0.581250, a: 1.000000}, global_saturation: 1.700000, global_tint: {r: 1.000000, g: 1.000000, b: 1.000000, a: 1.000000}}, pupil: {dilation: 0.950000, feather: 0.680000}, cornea: {size: 0.167000, limbus_softness: 0.054000, limbus_color: {r: 0.752942, g: 0.822786, b: 1.000000, a: 1.000000}}, sclera: {rotation: 0.250000, use_custom_tint: False, tint: {r: 0.908110, g: 0.884139, b: 0.872153, a: 1.000000}, transmission_spread: 0.120000, transmission_color: {r: 0.540625, g: 0.488099, b: 0.482620, a: 1.000000}, vascularity_intensity: 0.600000, vascularity_coverage: 0.205000}}>",
+  "eye_right": "<Struct 'MetaHumanCharacterEyeProperties' (0x000001BFD76557C0) {iris: {pattern: Iris001, rotation: 0.000000, primary_color_u: 0.830000, primary_color_v: 0.500000, secondary_color_u: 0.830000, secondary_color_v: 0.400000, color_blend: 0.600000, color_blend_softness: 0.300000, blend_method: Radial, shadow_details: 1.000000, limbal_ring_size: 0.780000, limbal_ring_softness: 0.100000, limbal_ring_color: {r: 0.581250, g: 0.581250, b: 0.581250, a: 1.000000}, global_saturation: 1.700000, global_tint: {r: 1.000000, g: 1.000000, b: 1.000000, a: 1.000000}}, pupil: {dilation: 0.950000, feather: 0.680000}, cornea: {size: 0.167000, limbus_softness: 0.054000, limbus_color: {r: 0.752942, g: 0.822786, b: 1.000000, a: 1.000000}}, sclera: {rotation: 0.250000, use_custom_tint: False, tint: {r: 0.908110, g: 0.884139, b: 0.872153, a: 1.000000}, transmission_spread: 0.120000, transmission_color: {r: 0.540625, g: 0.488099, b: 0.482620, a: 1.000000}, vascularity_intensity: 0.600000, vascularity_coverage: 0.205000}}>"
+ },
+ "makeup_settings": {
+  "foundation": "<Struct 'MetaHumanCharacterFoundationMakeupProperties' (0x000001C21913E100) {apply_foundation: False, preset_index: 0, color: {r: 0.757182, g: 0.446710, b: 0.314651, a: 1.000000}, intensity: 0.500000, roughness: 0.650000, concealer: 0.570000}>",
+  "eyes": "<Struct 'MetaHumanCharacterEyeMakeupProperties' (0x000001C21913B790) {type: PandaSmudge, primary_color: {r: 0.092014, g: 0.033491, b: 0.021625, a: 1.000000}, secondary_color: {r: 0.000000, g: 0.000000, b: 0.000000, a: 1.000000}, roughness: 0.750000, opacity: 0.350000, metalness: 0.000000}>",
+  "blush": "<Struct 'MetaHumanCharacterBlushMakeupProperties' (0x000001C21913C1E0) {type: None, color: {r: 0.224000, g: 0.011000, b: 0.020000, a: 1.000000}, intensity: 0.400000, roughness: 0.600000}>",
+  "lips": "<Struct 'MetaHumanCharacterLipsMakeupProperties' (0x000001C21914CE80) {type: None, color: {r: 0.220000, g: 0.010000, b: 0.008000, a: 1.000000}, roughness: 0.250000, opacity: 0.700000, metalness: 1.000000}>"
+ },
+ "head_model_settings": {
+  "eyelashes": "<Struct 'MetaHumanCharacterEyelashesProperties' (0x000001C21913DE60) {type: ShortSparse, dye_color: {r: 1.000000, g: 1.000000, b: 1.000000, a: 1.000000}, melanin: 0.300000, redness: 0.280000, roughness: 0.250000, salt_and_pepper: 0.200000, lightness: 0.500000, enable_grooms: True}>",
+  "teeth": "<Struct 'MetaHumanCharacterTeethProperties' (0x000001C10FFB4750) {tooth_length: 0.000000, tooth_spacing: 0.000000, upper_shift: 0.000000, lower_shift: 0.000000, overbite: 0.000000, overjet: 0.000000, worn_down: 0.000000, polycanine: 0.000000, receding_gums: 0.237364, narrowness: 0.000000, variation: 0.341432, jaw_open: 0.000000, teeth_color: {r: 0.938686, g: 0.887923, b: 0.879623, a: 1.000000}, gum_color: {r: 0.845486, g: 0.703104, b: 0.703104, a: 1.000000}, plaque_color: {r: 0.938686, g: 0.887923, b: 0.879623, a: 1.000000}, plaque_amount: 0.240338}>"
+ }
+}
