@@ -24,8 +24,13 @@ impl Space for Flat {
 }
 
 fn setup(r: &Rules) -> (Fight<'_>, usize, usize, usize) {
-    let gear = GearSpec { ilvl: 5, rarity: Rarity::Uncommon };
-    let p = r.player_sheet("warrior", "human", 5, gear, "normal").unwrap();
+    let gear = GearSpec {
+        ilvl: 5,
+        rarity: Rarity::Uncommon,
+    };
+    let p = r
+        .player_sheet("warrior", "human", 5, gear, "normal")
+        .unwrap();
     let m = r.mob_sheet("gnoll", Rank::Standard, 4, "normal").unwrap();
     let mut f = Fight::new(r, 7, r.combat.tick);
     f.set_space(Flat);
@@ -54,19 +59,29 @@ fn mobs_wait_until_they_notice_someone() {
     let d = f.distance(me, a);
     assert!(d < 3.0, "the mob closed in, {d} m left");
     let p = f.unit(a).pos();
-    assert!((p[2] / p[0] - 8.0 / 6.0).abs() < 0.05, "it ran straight at the player: {p:?}");
+    assert!(
+        (p[2] / p[0] - 8.0 / 6.0).abs() < 0.05,
+        "it ran straight at the player: {p:?}"
+    );
     assert!(!f.unit(b).engaged(), "the far mob did not join");
     assert_eq!(f.unit(b).pos(), [60.0, 0.0, 0.0]);
     // The fight never moved the player it does not steer.
     assert_eq!(f.unit(me).pos(), [0.0, 0.0, 0.0]);
     let ev = f.take_events();
-    assert!(ev.contains(&FightEvent::Engaged { unit: me }) && ev.contains(&FightEvent::Engaged { unit: a }));
+    assert!(
+        ev.contains(&FightEvent::Engaged { unit: me })
+            && ev.contains(&FightEvent::Engaged { unit: a })
+    );
     for _ in 0..200 {
         f.step();
     }
     let ev: Vec<_> = ev.into_iter().chain(f.take_events()).collect();
-    assert!(ev.iter().any(|e| matches!(e, FightEvent::Swing { unit, target } if *unit == a && *target == me)));
-    assert!(ev.iter().any(|e| matches!(e, FightEvent::Hit { user, target, .. } if *user == a && *target == me)));
+    assert!(ev
+        .iter()
+        .any(|e| matches!(e, FightEvent::Swing { unit, target } if *unit == a && *target == me)));
+    assert!(ev
+        .iter()
+        .any(|e| matches!(e, FightEvent::Hit { user, target, .. } if *user == a && *target == me)));
 }
 
 #[test]
@@ -79,7 +94,11 @@ fn the_player_swings_only_with_auto_attack_and_a_kill_ends_the_fight() {
     for _ in 0..40 {
         f.step();
     }
-    assert_eq!(f.unit(me).metrics.swings, 0, "no swings with auto-attack off");
+    assert_eq!(
+        f.unit(me).metrics.swings,
+        0,
+        "no swings with auto-attack off"
+    );
     f.set_auto_attack(me, true);
     let mut t = 0;
     while f.unit(a).alive() && t < 2000 {
@@ -88,9 +107,24 @@ fn the_player_swings_only_with_auto_attack_and_a_kill_ends_the_fight() {
     }
     assert!(!f.unit(a).alive(), "a Lv 5 warrior kills a Lv 4 gnoll");
     let ev = f.take_events();
-    let died = ev.iter().position(|e| *e == FightEvent::Died { unit: a, killer: me }).expect("a death event");
-    assert!(matches!(ev[died - 1], FightEvent::Hit { target, .. } if target == a), "the killing blow comes first");
-    assert_eq!(f.calm(), vec![me], "with its only foe dead the player leaves combat");
+    let died = ev
+        .iter()
+        .position(|e| {
+            *e == FightEvent::Died {
+                unit: a,
+                killer: me,
+            }
+        })
+        .expect("a death event");
+    assert!(
+        matches!(ev[died - 1], FightEvent::Hit { target, .. } if target == a),
+        "the killing blow comes first"
+    );
+    assert_eq!(
+        f.calm(),
+        vec![me],
+        "with its only foe dead the player leaves combat"
+    );
     assert!(!f.unit(me).engaged());
 }
 
@@ -103,7 +137,12 @@ fn abilities_need_sight_and_a_hostile_one_pulls() {
         .sheet()
         .abilities
         .iter()
-        .find(|x| x.target == solvane_rules::data::TargetKind::Enemy && x.range == 0.0 && x.cast == 0.0 && x.effects.damage.is_some())
+        .find(|x| {
+            x.target == solvane_rules::data::TargetKind::Enemy
+                && x.range == 0.0
+                && x.cast == 0.0
+                && x.effects.damage.is_some()
+        })
         .map(|x| x.id.clone())
         .expect("a warrior has an instant melee strike");
     // Behind the wall: refused for sight, even in reach.
@@ -113,11 +152,17 @@ fn abilities_need_sight_and_a_hostile_one_pulls() {
     // In sight and reach: it lands and pulls the mob.
     f.set_pos(me, [0.0, 0.0, 0.0]);
     f.set_pos(a, [1.5, 0.0, 0.0]);
-    f.use_ability(me, &strike, Some(a)).expect("in reach and sight");
-    assert!(f.unit(a).engaged() && f.unit(me).engaged(), "a hostile ability starts the fight");
+    f.use_ability(me, &strike, Some(a))
+        .expect("in reach and sight");
+    assert!(
+        f.unit(a).engaged() && f.unit(me).engaged(),
+        "a hostile ability starts the fight"
+    );
     assert_eq!(f.unit(a).target(), Some(me));
     let ev = f.take_events();
-    assert!(ev.iter().any(|e| matches!(e, FightEvent::Used { unit, ability, .. } if *unit == me && *ability == strike)));
+    assert!(ev.iter().any(
+        |e| matches!(e, FightEvent::Used { unit, ability, .. } if *unit == me && *ability == strike)
+    ));
     assert!(ev.iter().any(|e| matches!(e,
         FightEvent::Hit { cause: Cause::Ability(x), .. } | FightEvent::Missed { cause: Cause::Ability(x), .. } if *x == strike)));
     // Leash: reset takes it out of combat at full health.

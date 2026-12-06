@@ -57,7 +57,8 @@ impl std::fmt::Display for EncounterError {
 impl std::error::Error for EncounterError {}
 
 fn read<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<T, EncounterError> {
-    let text = std::fs::read_to_string(path).map_err(|e| EncounterError(format!("{}: {e}", path.display())))?;
+    let text = std::fs::read_to_string(path)
+        .map_err(|e| EncounterError(format!("{}: {e}", path.display())))?;
     serde_json::from_str(&text).map_err(|e| EncounterError(format!("{}: {e}", path.display())))
 }
 
@@ -68,11 +69,20 @@ impl EncountersFile {
 
     /// The camps of `map`, checked against the bestiary (creature known,
     /// level in its range) and the looks (every creature has a model).
-    pub fn camps(&self, map: &str, rules: &Rules, looks: &CreatureLooks) -> Result<Vec<Camp>, EncounterError> {
-        let Some(m) = self.maps.get(map) else { return Ok(vec![]) };
+    pub fn camps(
+        &self,
+        map: &str,
+        rules: &Rules,
+        looks: &CreatureLooks,
+    ) -> Result<Vec<Camp>, EncounterError> {
+        let Some(m) = self.maps.get(map) else {
+            return Ok(vec![]);
+        };
         for c in &m.camps {
             for mob in &c.mobs {
-                let def = rules.creature(&mob.creature).map_err(|e| EncounterError(format!("camp {}: {e}", c.id)))?;
+                let def = rules
+                    .creature(&mob.creature)
+                    .map_err(|e| EncounterError(format!("camp {}: {e}", c.id)))?;
                 if mob.level < def.levels[0] || mob.level > def.levels[1] {
                     return Err(EncounterError(format!(
                         "camp {}: {} at level {} is outside its range {:?}",
@@ -137,7 +147,9 @@ impl CreatureLooks {
             }
             for m in &c.models {
                 if !looks.models.contains_key(m) {
-                    return Err(EncounterError(format!("creature look {id}: unknown model {m}")));
+                    return Err(EncounterError(format!(
+                        "creature look {id}: unknown model {m}"
+                    )));
                 }
             }
         }
@@ -148,7 +160,11 @@ impl CreatureLooks {
         self.creatures
             .get(creature)
             .map(|c| c.models.as_slice())
-            .ok_or_else(|| EncounterError(format!("no look for creature {creature} in looks/creatures.json")))
+            .ok_or_else(|| {
+                EncounterError(format!(
+                    "no look for creature {creature} in looks/creatures.json"
+                ))
+            })
     }
 }
 
@@ -172,7 +188,10 @@ mod tests {
         }
         let assets = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/creatures");
         for m in looks.models.keys() {
-            assert!(assets.join(format!("{m}.glb")).exists(), "game/assets/creatures/{m}.glb is missing");
+            assert!(
+                assets.join(format!("{m}.glb")).exists(),
+                "game/assets/creatures/{m}.glb is missing"
+            );
         }
     }
 }
