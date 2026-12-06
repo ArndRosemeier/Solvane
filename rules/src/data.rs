@@ -729,6 +729,11 @@ pub struct Behaviour {
     /// Steps back out of melee when the target cannot follow (rooted, snared, feared).
     #[serde(default)]
     pub kite: bool,
+    /// Kites only foes at least this many levels above it, or of a rank
+    /// above Standard: easy mobs it stands and fights, as a player would.
+    /// Absent: kites everything it can.
+    #[serde(default)]
+    pub kite_from_delta: Option<i32>,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -1076,11 +1081,18 @@ pub struct UtilityDef {
     pub id: String,
     pub name: String,
     pub level: u32,
-    /// `travel`, `tracking`, `summon_food`, `mount` or `diplomacy`.
+    /// `travel`, `tracking`, `summon_food`, `mount`, `diplomacy` or `buff`.
     pub kind: String,
     /// What rule it uses: a mount id for `mount`, else a pointer into the data.
     #[serde(default)]
     pub uses: Option<String>,
+    /// A `buff`'s status: its mods act in fights (run speed), its tags in the
+    /// world (`world.json` utility_tags). Applied through the one effects seam.
+    #[serde(default)]
+    pub status: Option<StatusDef>,
+    /// The buff can be cast on party members, not only on the caster.
+    #[serde(default)]
+    pub party: bool,
     pub note: String,
 }
 
@@ -1183,6 +1195,8 @@ pub struct Combat {
     pub reacquire: f32,
     /// Longest fight the simulator runs before calling it a stalemate.
     pub max_fight: f32,
+    /// Global flat multipliers on all player power and all mob power.
+    pub power: PowerTuning,
     pub difficulty: BTreeMap<String, Difficulty>,
     pub cc: CcRules,
     /// Stacking groups for statuses (GAPS CMB-15).
@@ -1317,8 +1331,58 @@ impl OverPower {
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Difficulty {
-    pub mob_hp: f32,
-    pub mob_damage: f32,
+    /// Multiplies `combat.json` power.player for this difficulty.
+    #[serde(default)]
+    pub player: Power,
+    /// Multiplies `combat.json` power.mob for this difficulty.
+    #[serde(default)]
+    pub mob: Power,
+    pub note: String,
+}
+
+/// Flat multipliers on one side's power: everything a unit of that side does
+/// (melee, spells, damage over time, procs, pets) and its health. 1.0 is neutral.
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Power {
+    /// Maximum health.
+    #[serde(default = "one")]
+    pub hp: f32,
+    /// Every point of damage the unit deals.
+    #[serde(default = "one")]
+    pub damage: f32,
+    /// Every heal and absorb shield the unit casts.
+    #[serde(default = "one")]
+    pub healing: f32,
+}
+
+impl Default for Power {
+    fn default() -> Self {
+        Power {
+            hp: 1.0,
+            damage: 1.0,
+            healing: 1.0,
+        }
+    }
+}
+
+impl Power {
+    /// Both multipliers applied: `self × other`, field by field.
+    pub fn times(self, o: Power) -> Power {
+        Power {
+            hp: self.hp * o.hp,
+            damage: self.damage * o.damage,
+            healing: self.healing * o.healing,
+        }
+    }
+}
+
+/// `combat.json` power: the global tuning knobs, one per side.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct PowerTuning {
+    pub player: Power,
+    pub mob: Power,
     pub note: String,
 }
 

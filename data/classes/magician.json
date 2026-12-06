@@ -646,12 +646,54 @@
   ],
   "utilities": [
     {
+      "id": "phantom_lantern",
+      "name": "Phantom Lantern",
+      "level": 3,
+      "kind": "buff",
+      "status": {
+        "id": "phantom_lantern",
+        "on": "self",
+        "duration": 3600,
+        "tags": [
+          "buff",
+          "light"
+        ]
+      },
+      "party": false,
+      "note": "A floating light for an hour, hands free."
+    },
+    {
       "id": "conjure_rations",
       "name": "Conjure Rations",
       "level": 5,
       "kind": "summon_food",
       "uses": "economy.consumables.food",
       "note": "Conjured bread and water: a minor Well-Fed buff without a fire. Weight-reducing bags are out: there is no carry weight (inventory is slots)."
+    },
+    {
+      "id": "gate",
+      "name": "Gate",
+      "level": 10,
+      "kind": "travel",
+      "uses": "bind",
+      "note": "Returns the caster to their own bind point after a 5 s cast (world.json bind)."
+    },
+    {
+      "id": "invisibility",
+      "name": "Invisibility",
+      "level": 18,
+      "kind": "buff",
+      "status": {
+        "id": "invisibility",
+        "on": "self",
+        "duration": 1200,
+        "tags": [
+          "buff",
+          "invisible"
+        ]
+      },
+      "party": false,
+      "note": "Unseen for 20 minutes."
     }
   ]
 }

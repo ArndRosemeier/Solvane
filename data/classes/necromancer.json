@@ -660,5 +660,51 @@
         }
       ]
     }
+  ],
+  "utilities": [
+    {
+      "id": "shroud_of_the_grave",
+      "name": "Shroud of the Grave",
+      "level": 6,
+      "kind": "buff",
+      "status": {
+        "id": "shroud_of_the_grave",
+        "on": "self",
+        "duration": 1200,
+        "tags": [
+          "buff",
+          "invisible_undead"
+        ]
+      },
+      "party": false,
+      "note": "The dead do not see you for 20 minutes."
+    },
+    {
+      "id": "gate",
+      "name": "Gate",
+      "level": 8,
+      "kind": "travel",
+      "uses": "bind",
+      "note": "Returns the caster to their own bind point after a 5 s cast (world.json bind)."
+    },
+    {
+      "id": "dead_mans_drift",
+      "name": "Dead Man's Drift",
+      "level": 40,
+      "kind": "buff",
+      "status": {
+        "id": "dead_mans_drift",
+        "on": "self",
+        "duration": 1200,
+        "tags": [
+          "buff",
+          "levitate",
+          "water_breathing",
+          "see_invisible"
+        ]
+      },
+      "party": false,
+      "note": "Float, breathe water and see the unseen for 20 minutes, the way the dead do."
+    }
   ]
 }

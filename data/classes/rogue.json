@@ -700,5 +700,41 @@
         }
       ]
     }
+  ],
+  "utilities": [
+    {
+      "id": "hide",
+      "name": "Hide",
+      "level": 1,
+      "kind": "buff",
+      "status": {
+        "id": "hide",
+        "on": "self",
+        "duration": 3600,
+        "tags": [
+          "buff",
+          "hidden"
+        ]
+      },
+      "party": false,
+      "note": "Vanish while standing still or sneaking."
+    },
+    {
+      "id": "sense_traps",
+      "name": "Sense Traps",
+      "level": 10,
+      "kind": "buff",
+      "status": {
+        "id": "sense_traps",
+        "on": "self",
+        "duration": 600,
+        "tags": [
+          "buff",
+          "sense_traps"
+        ]
+      },
+      "party": false,
+      "note": "Traps nearby glow for 10 minutes."
+    }
   ]
 }

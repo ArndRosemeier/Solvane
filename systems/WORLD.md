@@ -97,6 +97,7 @@ All five load strictly with the rest of the rules (`Rules::load`); the formulas 
 - **Magic places**: Primal casters pay 20% more mana in Blighted regions; casting within 15 m of a fractured ley-node causes Ley-Burn.
 - **Size**: spaces are never closed to a race. Low spaces have 2.4 m clearance; **Giantkin crouch there** at 70% speed unless Shrunk.
 - **Vision**: what normal sight, low-light, infravision and ultravision show; tab targeting cycles only what you can see.
+- **Utility tags** (0.025): what the world tags of utility spells do (levitate, invisible, water breathing, shrink...); the spells themselves are in the class files ([`PROGRESSION.md`](./PROGRESSION.md)).
 
 The bestiary, bosses and zones are in [`BESTIARY.md`](./BESTIARY.md); factions and deities in [`SOCIETY.md`](./SOCIETY.md); crafting and gathering in [`CRAFTING.md`](./CRAFTING.md); masteries, skills, pets and utilities in [`PROGRESSION.md`](./PROGRESSION.md); endgame and UI in [`ENDGAME_UI.md`](./ENDGAME_UI.md).
 

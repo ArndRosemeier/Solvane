@@ -285,9 +285,32 @@ impl Rules {
                 ));
             }
         }
-        let kinds = ["travel", "tracking", "summon_food", "mount", "diplomacy"];
+        let kinds = [
+            "travel",
+            "tracking",
+            "summon_food",
+            "mount",
+            "diplomacy",
+            "buff",
+        ];
         for (id, c) in &self.classes {
             for ut in &c.utilities {
+                if (ut.kind == "buff") != ut.status.is_some() {
+                    return e(format!(
+                        "classes/{id}.json: utility `{}`: a buff needs a status and only a buff has one",
+                        ut.id
+                    ));
+                }
+                if let Some(st) = &ut.status {
+                    for t in &st.tags {
+                        if t != "buff" && !self.world.utility_tags.contains_key(t) {
+                            return e(format!(
+                                "classes/{id}.json: utility `{}` uses tag `{t}`, which world.json utility_tags does not define",
+                                ut.id
+                            ));
+                        }
+                    }
+                }
                 let ok = kinds.contains(&ut.kind.as_str())
                     && ut.level >= 1
                     && ut.level <= self.progression.level_cap

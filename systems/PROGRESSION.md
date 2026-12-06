@@ -30,16 +30,26 @@ Every qualitative perk got a number: stealth seconds, search and detect radii, k
 
 ## Class utilities (CLS-07..10)
 
-Things a class does outside combat live in `utilities`, **not in the 12-ability kit**, so hotbars and the simulator stay about fighting:
+Things a class does outside combat live in `utilities`, **not in the 12-ability kit**, so hotbars and the simulator stay about fighting. Since 0.025 every class has some (Arnd: "lets have some fun abilities like spirit of the wolf"). Kinds are travel, tracking, summon food, mount, diplomacy and **buff**: a buff carries a status whose mods act in fights (run speed) and whose tags act in the world. `world.json` utility_tags says what each world tag does (levitate, invisible, invisible to undead, hidden, camouflage, see invisible, water breathing, shrink, light, illusion, scout eye, sense traps, sense undead); a tag it does not define is a load error. The simulator puts a class's buffs up before every pull.
 
-| Class | Utility | Level | Kind |
-| --- | --- | --- | --- |
-| Magician | Conjure Rations | 5 | summon food |
-| Druid | Tracking | 10 | tracking |
-| Wizard | Translocate | 20 | travel |
-| Paladin | Summon Dawn Charger | 20 | mount |
-| Shadowknight | Summon Dread Steed | 20 | mount |
-| Bard | Song of Diplomatic Grace | 25 | diplomacy |
+| Class | Utilities (name and level) |
+| --- | --- |
+| Bard | Song of the Open Road 5, Shadowstep Chorus 20, Song of Diplomatic Grace 25, Tidewalker's Hymn 28 |
+| Cleric | Hallowed Veil 10, Gate 12 |
+| Druid | Camouflage 6, Tracking 10, Levitate 14, Tidebreath 16 |
+| Enchanter | Invisibility 4, See Invisible 8, Illusion 12, Enduring Breath 16, Levitate 20 |
+| Magician | Phantom Lantern 3, Conjure Rations 5, Gate 10, Invisibility 18 |
+| Monk | Moonstep 30 |
+| Necromancer | Shroud of the Grave 6, Gate 8, Dead Man's Drift 40 |
+| Paladin | Summon Dawn-Charger 20, Hallowed Veil 22 |
+| Ranger | Camouflage 8, Spirit of the Wolf 28 |
+| Rogue | Hide 1, Sense Traps 10 |
+| Shadowknight | Sense the Dead 8, Shroud of the Grave 12, Summon Dread-Steed 20 |
+| Shaman | Spirit of the Wolf 9, Enduring Breath 14, Shrink 20, Spirit Sight 24, Levitation 30 |
+| Warrior | Forced March 20 |
+| Wizard | Gate 8, See Invisible 10, Invisibility 14, Levitate 16, Translocate 20, Eye of the Spire 24 |
+
+Run-speed buffs share the run_speed stacking group: Druid and Shaman Spirit of the Wolf +45%, Bard Song of the Open Road +40%, Ranger +35%, Warrior Forced March +15%; the best one counts.
 
 A mount whose `get` is `class:<id>` must be pointed at by that class's mount utility (validated). Diplomacy numbers are in [`SOCIETY.md`](./SOCIETY.md).
 

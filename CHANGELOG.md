@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.025 (2026-12-06)
+
+- **Players have the edge, with reserves.** Arnd wants players to win most 1:1 fights clearly, with power to spare for an add. `combat.json` gains `power`: flat multipliers on all player power and all mob power (health, damage, healing; pets take their owner's), and each difficulty now sets both sides. Mob damage is at 0.7: even fights leave 85–88% health on average and the classes survive an even add 84–90% of the time. `combat-sim --add <seconds>` brings an add into a duel. New pin `pin_players_have_an_edge`.
+- **Fun utility spells for every class**: Spirit of the Wolf for Shamans (and Rangers), Levitate, Invisibility, See Invisible, Enduring Breath, Shrink, Gate, Illusion, Camouflage, Hide, Eye of the Spire, Song of the Open Road and more, 38 in all, outside the 12-ability kits. `world.json` utility_tags says what each does in the world.
+- **Weak spots fixed**: the Shaman kites hard mobs with Spirit of the Wolf (Lv 50 against +3: 2% → 100% on open ground); the Druid's Sun-Sear burns undead +60% (solo against the lich bosses: Baron Vane 100%, Abbot Veyn 72%).
+- The mastery pin measures damage and reach instead of a win rate at one level.
+
 ## 0.024 (2026-12-06)
 
 - **Systems pass 3: the remaining gaps are filled as data.** 63 more rows of `systems/GAPS.md` are filled, in the same strict, data-driven way as passes 1 and 2:

@@ -14,6 +14,7 @@
 //! aspects from loot.json the player wears), --mastery ID (the class's active
 //! Mastery Path; its tiers unlock at Lv 20/35/50), --boss ID (a named boss from
 //! bestiary.json; with --matrix column d puts the player d levels below it),
+//! --add SECONDS (a Standard of the same family and level joins this long after the pull),
 //! --matrix, --deltas a..b, --json.
 
 use solvane_rules::sheet::{parse_rank, parse_rarity};
@@ -55,6 +56,7 @@ fn parse() -> Result<Args, String> {
         aspects: vec![],
         mastery: None,
         boss: None,
+        add_after: None,
     };
     let (mut ilvl, mut runs, mut matrix, mut deltas, mut json, mut sheet) =
         (None, 200, false, (-2, 5), false, false);
@@ -84,6 +86,7 @@ fn parse() -> Result<Args, String> {
             "--aspect" => spec.aspects.push(val()?),
             "--mastery" => spec.mastery = Some(val()?),
             "--boss" => spec.boss = Some(val()?),
+            "--add" => spec.add_after = Some(num(val()?)? as f32),
             "--matrix" => matrix = true,
             "--sheet" => sheet = true,
             "--json" => json = true,
@@ -401,7 +404,13 @@ fn matrix(rules: &Rules, args: &Args, started: Instant) -> Result<(), String> {
 /// The player's and the mob's numbers at the start of a fight.
 fn print_sheets(rules: &Rules, spec: &DuelSpec) -> Result<(), String> {
     let p = rules
-        .player_sheet(&spec.class, &spec.race, spec.level, spec.gear)
+        .player_sheet(
+            &spec.class,
+            &spec.race,
+            spec.level,
+            spec.gear,
+            &spec.difficulty,
+        )
         .map_err(|e| e.to_string())?;
     let m = solvane_rules::duel::opponent_sheet(rules, spec).map_err(|e| e.to_string())?;
     let c = &rules.combat;

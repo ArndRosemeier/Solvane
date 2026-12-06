@@ -686,5 +686,47 @@
       ]
     }
   ],
-  "note": "Fights from the bow; twin blades (Predator's Flurry) only in melee. Weapon damage of melee abilities uses the bow's numbers."
+  "note": "Fights from the bow; twin blades (Predator's Flurry) only in melee. Weapon damage of melee abilities uses the bow's numbers.",
+  "utilities": [
+    {
+      "id": "camouflage",
+      "name": "Camouflage",
+      "level": 8,
+      "kind": "buff",
+      "status": {
+        "id": "camouflage",
+        "on": "self",
+        "duration": 600,
+        "tags": [
+          "buff",
+          "camouflage"
+        ]
+      },
+      "party": false,
+      "note": "Melt into the wild for 10 minutes."
+    },
+    {
+      "id": "spirit_of_the_wolf",
+      "name": "Spirit of the Wolf",
+      "level": 28,
+      "kind": "buff",
+      "status": {
+        "id": "spirit_of_the_wolf",
+        "on": "self",
+        "duration": 1800,
+        "tags": [
+          "buff"
+        ],
+        "mods": [
+          {
+            "stat": "move_speed_pct",
+            "value": 0.35
+          }
+        ],
+        "group": "run_speed"
+      },
+      "party": true,
+      "note": "+35% run speed for 30 minutes (weaker than the Druid's and Shaman's; run_speed group)."
+    }
+  ]
 }

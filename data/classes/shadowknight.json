@@ -707,6 +707,31 @@
   ],
   "utilities": [
     {
+      "id": "sense_the_dead",
+      "name": "Sense the Dead",
+      "level": 8,
+      "kind": "tracking",
+      "uses": "undead",
+      "note": "Undead within 150 m appear on the tracking list (world.json utility_tags.sense_undead)."
+    },
+    {
+      "id": "shroud_of_the_grave",
+      "name": "Shroud of the Grave",
+      "level": 12,
+      "kind": "buff",
+      "status": {
+        "id": "shroud_of_the_grave",
+        "on": "self",
+        "duration": 1200,
+        "tags": [
+          "buff",
+          "invisible_undead"
+        ]
+      },
+      "party": false,
+      "note": "The dead do not see you for 20 minutes."
+    },
+    {
       "id": "summon_dread_steed",
       "name": "Summon Dread-Steed",
       "level": 20,

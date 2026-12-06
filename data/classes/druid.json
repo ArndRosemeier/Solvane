@@ -69,7 +69,16 @@
           "amount": {
             "spell": 1.6
           },
-          "type": "fire"
+          "type": "fire",
+          "bonus": [
+            {
+              "when": {
+                "if": "target_has",
+                "tag": "undead"
+              },
+              "mult": 1.6
+            }
+          ]
         },
         "statuses": [
           {
@@ -93,7 +102,7 @@
           }
         ]
       },
-      "note": "'-12% fire/nature resist' as -15 resist rating."
+      "note": "'-12% fire/nature resist' as -15 resist rating. Sunlight burns the dead: +60% against undead (Arnd, 0.025: Druids had no answer to liches, whose 25 m bolts make rooting and kiting useless)."
     },
     {
       "id": "grasping_vines",
@@ -693,11 +702,62 @@
   ],
   "utilities": [
     {
+      "id": "camouflage",
+      "name": "Camouflage",
+      "level": 6,
+      "kind": "buff",
+      "status": {
+        "id": "camouflage",
+        "on": "self",
+        "duration": 600,
+        "tags": [
+          "buff",
+          "camouflage"
+        ]
+      },
+      "party": false,
+      "note": "Melt into the wild for 10 minutes."
+    },
+    {
       "id": "tracking",
       "name": "Tracking",
       "level": 10,
       "kind": "tracking",
       "note": "Lists creatures within 150 m (300 m at 40) on the compass, with con colour (02 §3)."
+    },
+    {
+      "id": "levitate",
+      "name": "Levitate",
+      "level": 14,
+      "kind": "buff",
+      "status": {
+        "id": "levitate",
+        "on": "self",
+        "duration": 900,
+        "tags": [
+          "buff",
+          "levitate"
+        ]
+      },
+      "party": true,
+      "note": "Float for 15 minutes."
+    },
+    {
+      "id": "tidebreath",
+      "name": "Tidebreath",
+      "level": 16,
+      "kind": "buff",
+      "status": {
+        "id": "tidebreath",
+        "on": "self",
+        "duration": 1800,
+        "tags": [
+          "buff",
+          "water_breathing"
+        ]
+      },
+      "party": true,
+      "note": "Breathe under water for 30 minutes."
     }
   ]
 }

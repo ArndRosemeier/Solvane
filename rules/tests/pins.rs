@@ -28,6 +28,7 @@ fn spec(class: &str, level: u32, rank: Rank, mob_level: u32, seed: u64) -> DuelS
         distance: 20.0,
         difficulty: "normal".into(),
         room: None,
+        add_after: None,
         seed,
         log: false,
         aspects: vec![],
@@ -530,25 +531,60 @@ fn pin_triangle_math() {
 }
 
 /// Masteries make a class better at what it does, not a different power
-/// level: at Lv 50 against a +3 humanoid each keeps its win rate within
-/// −10/+30 points of the class without one. Watched red with a +100% damage
-/// passive on the Shaman's Hex-Seer (65% against 2% without).
+/// level. At Lv 50: a mastery changes the class's damage per second against
+/// a +1 Standard by −10% to +30%, and its reach (the highest mob level above
+/// it that it still beats at least half the time) by at most two levels.
+/// Win rates at one fixed delta swing too much where the curve is steep, so
+/// the pin measures damage and reach. Watched red with a +100% damage
+/// passive on the Shaman's Hex-Seer (185% of its damage).
 #[test]
 fn pin_masteries_stay_modest() {
     let r = rules();
+    let reach = |s: &DuelSpec| -> i32 {
+        let mut best = -1;
+        for d in 0..=7 {
+            let mut t = s.clone();
+            t.mob_level = 50 + d as u32;
+            if win_rate(&r, &t, 40).0 >= 0.5 {
+                best = d;
+            } else {
+                break;
+            }
+        }
+        best
+    };
+    let dps = |s: &DuelSpec| -> f64 {
+        let mut sum = 0.0;
+        for i in 0..40 {
+            let mut t = s.clone();
+            t.seed = 1000 + i;
+            sum += duel(&r, &t).expect("duel runs").dps();
+        }
+        sum / 40.0
+    };
     for (id, c) in &r.classes {
-        let base = spec(id, 50, Rank::Standard, 53, 1);
-        let (w0, _) = win_rate(&r, &base, 60);
+        let base = spec(id, 50, Rank::Standard, 50, 1);
+        let r0 = reach(&base);
+        let mut plus1 = base.clone();
+        plus1.mob_level = 51;
+        let d0 = dps(&plus1);
         for m in &c.masteries {
             let mut s = base.clone();
             s.mastery = Some(m.id.clone());
-            let (w, _) = win_rate(&r, &s, 60);
+            let rm = reach(&s);
             assert!(
-                w >= w0 - 0.10 && w <= w0 + 0.30,
-                "{id} mastery {}: {:.0}% vs {:.0}% without",
+                (rm - r0).abs() <= 2,
+                "{id} mastery {}: reach +{rm} vs +{r0} without",
+                m.id
+            );
+            let mut s1 = plus1.clone();
+            s1.mastery = Some(m.id.clone());
+            let ratio = dps(&s1) / d0;
+            assert!(
+                (0.9..=1.3).contains(&ratio),
+                "{id} mastery {}: {:.0}% of the damage without it",
                 m.id,
-                w * 100.0,
-                w0 * 100.0
+                ratio * 100.0
             );
         }
     }
@@ -645,6 +681,7 @@ fn cc_fight<'r>(
                 ilvl: level,
                 rarity: Rarity::Uncommon,
             },
+            "normal",
         )
         .unwrap();
     for (id, st, cc, secs) in abs {
@@ -773,5 +810,70 @@ fn pin_named_bosses_are_soloable() {
             ok += (win_rate(&r, &s, 30).0 >= 0.7) as u32;
         }
         assert!(ok >= need, "{}: only {ok} of 14 classes solo it", b.id);
+    }
+}
+
+/// Arnd (2026-12-06): players have the edge in a 1:1 fight most of the time,
+/// with reserves for what real play adds (an add, a bad pull). At Lv 20, 35
+/// and 50, against Standard mobs in the open:
+/// - even level: every class wins 90%+, and the classes end with 60%+ health on average;
+/// - two levels up: the classes win 85%+ on average;
+/// - even level with an even add joining 10 s in: 80%+ on average, and no class
+///   below 35%. The floor is low because the simulated player never snares,
+///   roots or mezzes the add, which a real Ranger, Wizard or Druid would.
+///
+/// The knob is `combat.json` power (flat multipliers on all player and all mob power).
+/// Watched red with power.mob.damage back at 1.0 (a Ranger at L20 survives an add 10% of the time).
+#[test]
+fn pin_players_have_an_edge() {
+    let r = rules();
+    let n = r.classes.len() as f64;
+    for lv in [20, 35, 50] {
+        let (mut hp, mut up2, mut add) = (0.0, 0.0, 0.0);
+        for c in r.classes.keys() {
+            let even = spec(c, lv, Rank::Standard, lv, 1);
+            let (mut wins, mut left) = (0, 0.0);
+            for i in 0..30 {
+                let mut s = even.clone();
+                s.seed = 1000 + i;
+                let d = duel(&r, &s).unwrap();
+                wins += d.won as u32;
+                left += (d.player_hp_left / d.player_max_hp) as f64;
+            }
+            let win = wins as f64 / 30.0;
+            assert!(
+                win >= 0.9,
+                "{c} L{lv} wins only {:.0}% of even fights",
+                win * 100.0
+            );
+            hp += left / 30.0;
+            let mut s2 = even.clone();
+            s2.mob_level = lv + 2;
+            up2 += win_rate(&r, &s2, 30).0;
+            let mut sa = even.clone();
+            sa.add_after = Some(10.0);
+            let wa = win_rate(&r, &sa, 30).0;
+            assert!(
+                wa >= 0.35,
+                "{c} L{lv} survives an add only {:.0}% of the time",
+                wa * 100.0
+            );
+            add += wa;
+        }
+        assert!(
+            hp / n >= 0.6,
+            "L{lv}: even fights leave {:.0}% health on average",
+            hp / n * 100.0
+        );
+        assert!(
+            up2 / n >= 0.85,
+            "L{lv}: the classes win {:.0}% two levels up",
+            up2 / n * 100.0
+        );
+        assert!(
+            add / n >= 0.8,
+            "L{lv}: the classes survive an add {:.0}% of the time",
+            add / n * 100.0
+        );
     }
 }

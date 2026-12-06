@@ -107,6 +107,10 @@ impl Unit {
     pub fn side(&self) -> Side {
         self.side
     }
+    /// The owner of a pet; `None` for everyone else.
+    pub fn owner(&self) -> Option<UnitId> {
+        self.owner
+    }
     pub fn pool(&self, r: Resource) -> f32 {
         self.pools.get(&r).copied().unwrap_or(0.0)
     }
@@ -962,6 +966,9 @@ impl<'r> Fight<'r> {
             // Load validation guarantees every summoned pet exists.
             Err(e) => panic!("summon `{pet}`: {e}"),
         };
+        // A pet is its owner's power: it takes the owner's multipliers.
+        let mut sheet = sheet;
+        crate::sheet::apply_power(&mut sheet, self.units[owner].sheet.power);
         let side = self.units[owner].side;
         let pos = self.units[owner].pos;
         let id = self.add_unit(sheet, side, pos);
@@ -1118,7 +1125,7 @@ impl<'r> Fight<'r> {
         let absorb = def
             .absorb
             .as_ref()
-            .map(|a| self.amount(user, holder, a, true))
+            .map(|a| self.amount(user, holder, a, true) * self.units[user].sheet.power.healing)
             .unwrap_or(0.0);
         let now = self.t;
         let u = &mut self.units[holder];
@@ -1237,7 +1244,7 @@ impl<'r> Fight<'r> {
                 }
             }
         }
-        let mut dmg = base * mult;
+        let mut dmg = base * mult * self.units[user].sheet.power.damage;
         let mut crit = false;
         if !ctx.periodic {
             let chance = if ctx.spell {
@@ -1397,6 +1404,7 @@ impl<'r> Fight<'r> {
         }
         let c = &self.rules.combat;
         let mut v = amount
+            * self.units[user].sheet.power.healing
             * (1.0 + self.stat(user, Stat::HealingDonePct) + self.stat(rec, Stat::HealingTakenPct))
                 .max(0.0);
         if can_crit && !ctx.periodic && self.rng.chance(self.units[user].sheet.spell_crit) {
@@ -1641,6 +1649,16 @@ impl<'r> Fight<'r> {
             if let Some(o) = u.owner {
                 let t = self.units[o].target;
                 self.units[id].target = t;
+                return;
+            }
+            // A player whose target died turns to the nearest living foe (an add).
+            if u.target.is_some_and(|t| !self.units[t].alive) {
+                let next = (0..self.units.len())
+                    .filter(|o| self.units[*o].alive && self.units[*o].side != Side::Players)
+                    .min_by(|a, b| self.distance(id, *a).total_cmp(&self.distance(id, *b)));
+                if let Some(n) = next {
+                    self.set_target(id, n);
+                }
             }
             return;
         }
@@ -1738,11 +1756,32 @@ impl<'r> Fight<'r> {
         }
     }
 
+    /// Whether `id` kites `t`: its behaviour kites, and `t` is hard enough
+    /// (`Behaviour::kite_from_delta`).
+    fn kites(&self, id: UnitId, t: UnitId) -> bool {
+        let b = &self.units[id].sheet.behaviour;
+        if !b.kite {
+            return false;
+        }
+        let Some(from) = b.kite_from_delta else {
+            return true;
+        };
+        let ts = &self.units[t].sheet;
+        let delta = ts.level as i32 - self.units[id].sheet.level as i32;
+        delta >= from
+            || ts
+                .rank
+                .is_some_and(|r| r != Rank::Standard && r != Rank::Minion)
+    }
+
     /// A kiter does not start a cast its chaser would interrupt by arriving:
     /// it keeps running and uses instants instead.
     fn kiting_forbids_cast(&self, id: UnitId, ability: &str) -> bool {
         let u = &self.units[id];
-        if !u.sheet.behaviour.kite {
+        let Some(t) = u.target else {
+            return false;
+        };
+        if !self.kites(id, t) {
             return false;
         }
         let Some(ab) = u.sheet.abilities.iter().find(|a| a.id == ability) else {
@@ -1819,7 +1858,7 @@ impl<'r> Fight<'r> {
             || self.has_cc(t, Cc::Fear)
             || self.disabled(t)
             || self.speed(t) < self.speed(id) * 0.8;
-        if b.kite && impaired && d < want - 0.5 {
+        if self.kites(id, t) && impaired && d < want - 0.5 {
             self.units[id].pos -= dir * speed.min(want - d);
         } else if d > want {
             self.units[id].pos += dir * speed.min(d - want + 0.1);

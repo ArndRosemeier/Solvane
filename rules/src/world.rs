@@ -24,6 +24,9 @@ pub struct WorldFile {
     pub magic_places: MagicPlaces,
     pub size: Size,
     pub vision: Vision,
+    /// What each world tag a utility spell puts on a character means
+    /// (levitate, invisible, water_breathing...): tag → rule, for the game to read.
+    pub utility_tags: BTreeMap<String, String>,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
