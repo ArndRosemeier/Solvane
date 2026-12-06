@@ -423,6 +423,7 @@ fn main() -> EngineResult<()> {
     let (mut hits_seen, mut kills, mut player_died) = (0u32, 0u32, false);
     let mut fight_started: Option<f32> = None;
     let mut fight_s = 0.0f32;
+    let mut done_at: Option<f32> = None;
     Engine::run_with_settings("Solvane", settings, move |world, frame| {
         if frame.first {
             world.set_view_distance(4000.0)?;
@@ -818,7 +819,11 @@ fn main() -> EngineResult<()> {
                 (p.y - area.height(p.x, p.z)).abs() < 0.3,
             );
         }
-        if demo && bot.phase() == solvane_game::bot::FightPhase::Done {
+        if bot.phase() == solvane_game::bot::FightPhase::Done {
+            done_at.get_or_insert(now);
+        }
+        // A second after the bot is done, when the last blow has been shown.
+        if demo && done_at.is_some_and(|t| now > t + 1.0) {
             world.check("the bot walked to the camp (40 m or more)", moved_m > 40.0);
             world.check("a jump left the ground", was_airborne);
             world.check(
