@@ -3,6 +3,12 @@
   "note": "The first proof of the area strategy: one square kilometre of the Suncoast Downs east of Valenport. The bounds are the authored part (road, landmark, hand spot, POIs); the biome recipe goes on beyond them, so the land never ends at an edge. Coordinates in metres, x east, z north.",
   "biome": "suncoast_downs",
   "seed": 612,
+  "continent": "Veridia",
+  "start": {
+    "note": "A new game starts on the Valenport road, facing north: the Broken Aqueduct strides across the valley ahead, Beacon Hill's tower above it (game concept g1).",
+    "at": [-190.0, -36.0],
+    "yaw_deg": -4.0
+  },
   "bounds": [
     -500.0,
     -500.0,
@@ -54,6 +60,7 @@
   "landmarks": [
     {
       "id": "beacon_hill_watchtower",
+      "name": "Beacon Hill Watchtower",
       "note": "Beacon Hill Watchtower (bible 03 §2): a Frontier tower of fieldstone on a hill that stands clear above the downs, behind the aqueduct as seen from the road; its beacon lit at night. Seen from the whole patch.",
       "at": [
         -120.0,
@@ -83,6 +90,7 @@
   "hand_spots": [
     {
       "id": "broken_aqueduct",
+      "name": "The Broken Aqueduct",
       "note": "The Broken Aqueduct (bible 03 §2): a Silver Concord aqueduct of pale limestone striding across a dry valley north of the road, seen side-on from it (concept c1). Its piers grow towards the valley floor, where a lower row of arches ties them. Composed by hand: which spans stand, which fell, where the fallen stones lie and the cypresses that frame it from the road.",
       "clear_m": 14.0,
       "aqueduct": {

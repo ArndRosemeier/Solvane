@@ -1,0 +1,22 @@
+//! Solvane, the game (milestone M0: the skeleton).
+//!
+//! How it is put together (systems/ALPHA_PLAN.md):
+//!
+//! - [`intent`]: everything a player does is one [`intent::Intent`] value
+//!   (keys, clicks, the demo bot, later co-op guests).
+//! - [`host`]: applies intents in one place, owns the players, and writes
+//!   one event stream; Engine carries out its move orders and reports back.
+//! - [`view`]: the view model the HUD draws from (the UI reads, never writes).
+//! - [`bot`]: the demo bot that plays through intents in verify runs.
+//!
+//! Those four are Engine-free (tested without a GPU; a guest runs the same
+//! code). The Engine side is [`land`] (the area drawn on the streamed world,
+//! shared with `calibration/patch`) and [`hud`] (the view drawn with egui);
+//! `main.rs` wires them into one per-frame closure.
+
+pub mod bot;
+pub mod host;
+pub mod hud;
+pub mod intent;
+pub mod land;
+pub mod view;

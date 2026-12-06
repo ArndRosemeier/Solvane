@@ -1,5 +1,6 @@
 {
   "id": "concord_fragment",
+  "name": "Concord Ruin",
   "note": "A fragment of Silver Concord stonework (bible 05 §5.1: precision-dressed pale limestone, clean diagonal Sundering shear-breaks): a short colonnade or a wall corner, snapped, with drums and blocks lying where they fell.",
   "where": { "on": "open", "max_slope": 0.25, "away_from_road_m": 12.0 },
   "clear_m": 8.0,

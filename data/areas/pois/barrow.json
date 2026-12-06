@@ -1,5 +1,6 @@
 {
   "id": "barrow",
+  "name": "Old Barrow",
   "note": "An old stone barrow of the downs (bible 03 §2: 'ancient stone barrows begin to whisper'): a grassy mound with a stone passage mouth, standing stones around it, some fallen.",
   "where": { "on": "open", "max_slope": 0.22, "away_from_road_m": 25.0 },
   "clear_m": 13.0,

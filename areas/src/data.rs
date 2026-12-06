@@ -152,6 +152,9 @@ pub struct ScatterRule {
 #[derive(Debug, Clone, Deserialize)]
 pub struct Biome {
     pub id: String,
+    /// The name players read (on the HUD as they come near); the id when missing.
+    #[serde(default)]
+    pub name: Option<String>,
     pub terrain: Terrain,
     pub ground: Ground,
     pub scatter: Vec<ScatterRule>,
@@ -240,6 +243,9 @@ pub struct PartRule {
 #[derive(Debug, Clone, Deserialize)]
 pub struct Recipe {
     pub id: String,
+    /// The name players read (on the HUD as they come near); the id when missing.
+    #[serde(default)]
+    pub name: Option<String>,
     #[serde(rename = "where")]
     pub where_: Where,
     pub clear_m: f32,
@@ -259,6 +265,9 @@ pub struct Road {
 #[derive(Debug, Clone, Deserialize)]
 pub struct Landmark {
     pub id: String,
+    /// The name players read (on the HUD as they come near); the id when missing.
+    #[serde(default)]
+    pub name: Option<String>,
     pub at: [f32; 2],
     pub raise_m: f32,
     pub raise_radius_m: f32,
@@ -300,6 +309,9 @@ pub struct View {
 #[derive(Debug, Clone, Deserialize)]
 pub struct HandSpot {
     pub id: String,
+    /// The name players read (on the HUD as they come near); the id when missing.
+    #[serde(default)]
+    pub name: Option<String>,
     pub clear_m: f32,
     #[serde(default)]
     pub aqueduct: Option<Aqueduct>,
@@ -327,4 +339,17 @@ pub struct MapFile {
     pub landmarks: Vec<Landmark>,
     pub hand_spots: Vec<HandSpot>,
     pub pois: PoiRules,
+    /// The continent the map lies on (for the HUD).
+    #[serde(default)]
+    pub continent: Option<String>,
+    /// Where a new game puts the player.
+    #[serde(default)]
+    pub start: Option<Start>,
+}
+
+/// A player's starting spot: x and z (on the ground), and the facing.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Start {
+    pub at: [f32; 2],
+    pub yaw_deg: f32,
 }

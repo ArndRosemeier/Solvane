@@ -1,5 +1,6 @@
 {
   "id": "waypost",
+  "name": "Waypost",
   "note": "A Frontier-age waypost by the road (bible 05 §5.1: oil-lamp wayposts, 2600K): a milestone, often a lantern post, sometimes a stone bench, a little cairn travellers add to.",
   "where": { "on": "road_side", "every_m": [200.0, 300.0], "offset_m": [4.0, 5.5] },
   "clear_m": 5.0,

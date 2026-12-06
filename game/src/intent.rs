@@ -1,0 +1,40 @@
+//! Everything a player does, as one value.
+//!
+//! Keys and clicks, the demo bot and (from M6) co-op guests all turn what
+//! they want into an [`Intent`]. The host applies every intent in one place
+//! ([`crate::host::Host::apply_intent`]), so solo play is a host with no
+//! guests, and a recorded list of intents replays a game.
+//!
+//! Engine-free: intents are plain data that serialise for logs and the wire.
+
+use serde::{Deserialize, Serialize};
+
+/// A player at the table (0 is the host's own player).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct PlayerId(pub u8);
+
+/// What a player wants, sent when it changes (not every frame).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum Intent {
+    /// Hold a move: `forward` and `right` from -1 to 1, relative to the
+    /// player's facing. Zero stops. Cancels auto-run when `forward` is not 0.
+    Move { forward: f32, right: f32 },
+    /// Face this way: degrees, 0 faces +Z, 90 faces +X (Engine's yaw; turning
+    /// right lowers it).
+    Face { yaw_deg: f32 },
+    /// Walk instead of run while on.
+    Walk(bool),
+    /// Keep running forward without holding a key, until a forward move
+    /// or `AutoRun(false)`.
+    AutoRun(bool),
+    /// Jump once (refused in the air).
+    Jump,
+}
+
+/// One applied intent with its rules tick, as the replay log keeps it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Logged {
+    pub tick: u64,
+    pub who: PlayerId,
+    pub intent: Intent,
+}

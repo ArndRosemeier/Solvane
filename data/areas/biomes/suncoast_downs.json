@@ -1,5 +1,6 @@
 {
   "id": "suncoast_downs",
+  "name": "Suncoast Downs",
   "note": "Suncoast Downs (bible 03 §2, 05 §3.1): rolling chalk downs, golden barley fields, cypress groves, chalk breaking through on the steep sides, wildflowers in the grass. Heights in metres above the sea.",
   "terrain": {
     "base_m": 38.0,

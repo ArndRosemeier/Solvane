@@ -2219,6 +2219,7 @@ version = "0.1.0"
 dependencies = [
  "engine",
  "solvane_areas",
+ "solvane_game",
 ]
 
 [[package]]
@@ -2829,6 +2830,17 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "solvane_game"
+version = "0.1.0"
+dependencies = [
+ "engine",
+ "serde",
+ "serde_json",
+ "solvane_areas",
+ "solvane_rules",
 ]
 
 [[package]]

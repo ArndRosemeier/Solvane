@@ -1026,6 +1026,56 @@ impl Area {
             .chain(self.bounds.iter())
     }
 
+    /// The region's name, for the HUD.
+    pub fn region_name(&self) -> String {
+        self.biome.name.clone().unwrap_or_else(|| title_case(&self.biome.id))
+    }
+
+    /// Every named place of the map (landmarks, hand spots, POIs): where it
+    /// stands and how near counts as being there.
+    pub fn sites(&self) -> Vec<Site> {
+        let mut out = vec![];
+        let name = |n: &Option<String>, id: &str| n.clone().unwrap_or_else(|| title_case(id));
+        for l in &self.map.landmarks {
+            out.push(Site {
+                name: name(&l.name, &l.id),
+                kind: SiteKind::Landmark,
+                at: l.at,
+                radius_m: l.raise_radius_m * 0.35,
+                points: vec![l.at],
+            });
+        }
+        for spot in &self.map.hand_spots {
+            let Some(pieces) = self.hand_pieces.get(&spot.id).filter(|p| !p.is_empty()) else { continue };
+            let n = pieces.len() as f32;
+            let at = [
+                pieces.iter().map(|p| p.pos[0]).sum::<f32>() / n,
+                pieces.iter().map(|p| p.pos[2]).sum::<f32>() / n,
+            ];
+            // A long spot (an aqueduct) is near wherever one of its built
+            // pieces is (not the trees that frame it from afar).
+            let built = |p: &&Piece| {
+                self.parts.parts.get(&p.part).is_some_and(|d| !matches!(d.shape, PartShape::Tree | PartShape::Rock))
+            };
+            let points: Vec<[f32; 2]> = pieces.iter().filter(built).map(|p| [p.pos[0], p.pos[2]]).collect();
+            if points.is_empty() {
+                continue;
+            }
+            out.push(Site { name: name(&spot.name, &spot.id), kind: SiteKind::Spot, at, radius_m: spot.clear_m + 6.0, points });
+        }
+        for p in &self.pois {
+            let r = &self.recipes[&p.recipe];
+            out.push(Site {
+                name: name(&r.name, &r.id),
+                kind: SiteKind::Poi,
+                at: p.at,
+                radius_m: p.clear_m.max(r.clear_m) + 4.0,
+                points: vec![p.at],
+            });
+        }
+        out
+    }
+
     /// The colour of the rock on steep banks as sRGB bytes.
     pub fn rock_rgb(&self) -> [u8; 3] {
         self.biome.ground.chalk.as_deref().and_then(hex).unwrap_or([150, 140, 128])
@@ -1035,6 +1085,50 @@ impl Area {
     pub fn dry_ground_rgb(&self) -> [u8; 3] {
         hex(&self.biome.ground.dry_ground).unwrap_or([196, 170, 120])
     }
+}
+
+/// A named place of the map.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Site {
+    pub name: String,
+    pub kind: SiteKind,
+    /// Its middle, x and z.
+    pub at: [f32; 2],
+    /// How near counts as being there, metres, from any of `points`.
+    pub radius_m: f32,
+    /// Where its parts stand (one point for a small place; every piece of
+    /// a long one, so the whole length counts).
+    pub points: Vec<[f32; 2]>,
+}
+
+impl Site {
+    /// Distance from (x, z) to the nearest of its points, metres.
+    pub fn distance(&self, x: f32, z: f32) -> f32 {
+        self.points.iter().map(|p| dist2(*p, [x, z]).sqrt()).fold(f32::MAX, f32::min)
+    }
+}
+
+/// What kind of named place a [`Site`] is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SiteKind {
+    /// Seen from afar (a tower on a hill).
+    Landmark,
+    /// A hand-composed place (the Broken Aqueduct).
+    Spot,
+    /// A point of interest from a recipe (a barrow, a waypost).
+    Poi,
+}
+
+/// `beacon_hill` to `Beacon Hill`.
+pub fn title_case(id: &str) -> String {
+    id.split('_')
+        .filter(|w| !w.is_empty())
+        .map(|w| {
+            let mut c = w.chars();
+            c.next().map(|f| f.to_uppercase().chain(c).collect::<String>()).unwrap_or_default()
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// `#RRGGBB` to bytes.

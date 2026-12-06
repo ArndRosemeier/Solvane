@@ -11,3 +11,4 @@ workspace = true
 [dependencies]
 engine = { workspace = true }
 solvane_areas = { path = "../../areas" }
+solvane_game = { path = "../../game" }

@@ -1,0 +1,20 @@
+[package]
+name = "solvane_game"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+description = "Solvane, the game: the Engine program on top of the rules and the land. Intents in, one host applies them, an event stream and a view model out."
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "solvane"
+path = "src/main.rs"
+
+[dependencies]
+engine = { workspace = true }
+solvane_rules = { path = "../rules" }
+solvane_areas = { path = "../areas" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
