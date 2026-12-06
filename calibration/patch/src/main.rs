@@ -294,6 +294,10 @@ impl WorldGenerator for Downs {
         Some(GroundCover { green: self.area.cover(x, z).green, snow_line: 1.0e4 })
     }
 
+    fn grain(&self, x: f32, z: f32) -> f32 {
+        self.area.grain(x, z)
+    }
+
     fn has_water(&self) -> bool {
         false
     }
@@ -342,6 +346,13 @@ fn spawn_pieces(world: &mut World, area: &Area, models: &Models, looks: &Looks) 
     for p in &area.pois {
         groups.push((&p.recipe, p.pieces.iter().collect()));
     }
+    // Field walls and hedgerows: one group per 128 m square, so each merged
+    // mesh stays small enough to cull.
+    let mut tiles: BTreeMap<(i32, i32), Vec<&Piece>> = BTreeMap::new();
+    for p in &area.bounds {
+        tiles.entry(((p.pos[0] / 128.0).floor() as i32, (p.pos[2] / 128.0).floor() as i32)).or_default().push(p);
+    }
+    groups.extend(tiles.into_values().map(|v| ("bounds", v)));
     let mut model_places: BTreeMap<LodId, Vec<Place>> = BTreeMap::new();
     let mut meshes = 0;
     for (gi, (_, pieces)) in groups.iter().enumerate() {
@@ -494,10 +505,13 @@ fn main() -> EngineResult<()> {
             let meshes = spawn_pieces(world, &area, &models, &looks)?;
             spawn_road(world, &area, &looks)?;
             let dry = area.dry_ground_rgb();
+            let chalk = area.rock_rgb();
             let flowers = area.biome.ground.flowers;
             let stream = WorldStream::new(Downs { area: area.clone(), models }, StreamSettings::default())
                 .with_terrain(move |t| {
-                    t.with_dry_ground(rgb(dry[0], dry[1], dry[2]))
+                    // Steep banks break through to the chalk underneath.
+                    t.with_color(rgb(chalk[0], chalk[1], chalk[2]))
+                        .with_dry_ground(rgb(dry[0], dry[1], dry[2]))
                         .with_flowers(flowers)
                         .with_grass(Some(Grass { height: 0.45, density: 2.0, distance: 60.0 }))
                 });

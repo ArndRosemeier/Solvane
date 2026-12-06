@@ -73,6 +73,39 @@ pub struct Fields {
     /// falling to `far_share` of it further out.
     pub near_road_m: f32,
     pub far_share: f32,
+    /// How thick the ripe grain stands in a field (0 none .. 1 full).
+    #[serde(default = "full")]
+    pub grain: f32,
+}
+
+fn full() -> f32 {
+    1.0
+}
+
+/// What edges the fields: dry-stone walls and hedgerows, and walls along
+/// the roads.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Bounds {
+    pub wall_part: String,
+    pub wall_height_m: [f32; 2],
+    pub segment_m: f32,
+    pub hedge_part: String,
+    pub hedge_spacing_m: f32,
+    pub hedge_scale: [f32; 2],
+    /// Share of field edges that are walls; the rest are hedgerows.
+    pub wall_share: f32,
+    pub gate_chance: f32,
+    pub gate_m: f32,
+    pub road: Option<RoadWalls>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct RoadWalls {
+    /// From the road's centre line.
+    pub offset_m: f32,
+    /// Share of the road's length walled, on each side.
+    pub share: f32,
+    pub run_m: [f32; 2],
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -85,8 +118,13 @@ pub struct Verge {
 pub struct Ground {
     pub flowers: f32,
     pub dry_ground: String,
+    /// The rock that shows on steep banks, as a hex colour.
+    #[serde(default)]
+    pub chalk: Option<String>,
     pub fields: Fields,
     pub verge: Verge,
+    #[serde(default)]
+    pub bounds: Option<Bounds>,
 }
 
 /// One kind of thing scattered over the biome.

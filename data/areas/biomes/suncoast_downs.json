@@ -41,7 +41,34 @@
     "verge": {
       "width_m": 2.5,
       "green": 0.25
-    }
+    },
+    "bounds": {
+      "note": "Field edges: dry-stone walls or hedgerows along every edge of a field, with a gateway now and then; walls along the road in runs (concept c1, c2).",
+      "wall_part": "drystone_wall",
+      "wall_height_m": [
+        0.9,
+        1.25
+      ],
+      "segment_m": 2.5,
+      "hedge_part": "shrub",
+      "hedge_spacing_m": 2.2,
+      "hedge_scale": [
+        0.9,
+        1.5
+      ],
+      "wall_share": 0.6,
+      "gate_chance": 0.5,
+      "gate_m": 4.0,
+      "road": {
+        "offset_m": 5.5,
+        "share": 0.6,
+        "run_m": [
+          30.0,
+          120.0
+        ]
+      }
+    },
+    "chalk": "#DED8C8"
   },
   "scatter": [
     {

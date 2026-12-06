@@ -98,6 +98,10 @@ pub struct Area {
     pub hand_pieces: BTreeMap<String, Vec<Piece>>,
     /// Pieces of the landmarks, by landmark id.
     pub landmark_pieces: BTreeMap<String, Vec<Piece>>,
+    /// Field walls, hedgerows and road walls.
+    pub bounds: Vec<Piece>,
+    /// The cells of the field grid that are fields, worked out once.
+    field_cells: std::collections::BTreeSet<(i64, i64)>,
     stamps: Vec<StampAt>,
     /// Hand spot lines (from, to, clear) that keep scatter and POIs away.
     hand_lines: Vec<([f32; 2], [f32; 2], f32)>,
@@ -185,6 +189,10 @@ impl Area {
                 known(&p.part, &format!("landmark {}", l.id))?;
             }
         }
+        if let Some(b) = &biome.ground.bounds {
+            known(&b.wall_part, "the field walls")?;
+            known(&b.hedge_part, "the hedgerows")?;
+        }
         for (id, share) in &map.pois.open_share {
             if !recipes.contains_key(id) || *share < 0.0 {
                 return bad(format!("open_share names '{id}', not a recipe of the map"));
@@ -198,13 +206,17 @@ impl Area {
             pois: vec![],
             hand_pieces: BTreeMap::new(),
             landmark_pieces: BTreeMap::new(),
+            bounds: vec![],
+            field_cells: Default::default(),
             stamps: vec![],
             hand_lines: vec![],
             sights: vec![],
         };
         area.plan_hand_spots()?;
         area.plan_landmarks()?;
+        area.field_cells = area.cell_range().filter(|&(u, v)| area.field_cell(u, v)).collect();
         area.plan_pois()?;
+        area.plan_bounds()?;
         Ok(area)
     }
 
@@ -322,21 +334,77 @@ impl Area {
         (dx * dx + dz * dz).sqrt() * 0.5
     }
 
+    /// A point in the turned, warped field grid's coordinates.
+    fn field_uv(&self, x: f32, z: f32) -> (f32, f32) {
+        let f = &self.biome.ground.fields;
+        let (s, c) = f.turn_deg.to_radians().sin_cos();
+        let (wx, wz) = self.field_warp(x, z);
+        (wx * c - wz * s, wx * s + wz * c)
+    }
+
+    fn field_warp(&self, x: f32, z: f32) -> (f32, f32) {
+        let f = &self.biome.ground.fields;
+        let seed = self.map.seed;
+        (
+            x + f.warp_m * noise::noise2(seed ^ 0x3A, x / 90.0, z / 90.0),
+            z + f.warp_m * noise::noise2(seed ^ 0x3B, x / 90.0, z / 90.0),
+        )
+    }
+
+    /// The world point at grid coordinates (u, v): the turn undone exactly,
+    /// the warp by a few fixed-point steps (it is small and smooth).
+    fn field_point(&self, u: f32, v: f32) -> [f32; 2] {
+        let f = &self.biome.ground.fields;
+        let (s, c) = f.turn_deg.to_radians().sin_cos();
+        let w = [u * c + v * s, -u * s + v * c];
+        let mut p = w;
+        for _ in 0..6 {
+            let (wx, wz) = self.field_warp(p[0], p[1]);
+            p = [p[0] + (w[0] - wx), p[1] + (w[1] - wz)];
+        }
+        p
+    }
+
+    /// Every cell of the field grid that touches the map's bounds.
+    fn cell_range(&self) -> impl Iterator<Item = (i64, i64)> {
+        let f = &self.biome.ground.fields;
+        let b = self.map.bounds;
+        let pad = f.warp_m + 1.0;
+        let corners = [[b[0] - pad, b[1] - pad], [b[2] + pad, b[1] - pad], [b[0] - pad, b[3] + pad], [b[2] + pad, b[3] + pad]];
+        let (s, c) = f.turn_deg.to_radians().sin_cos();
+        let uv: Vec<(f32, f32)> = corners.iter().map(|p| (p[0] * c - p[1] * s, p[0] * s + p[1] * c)).collect();
+        let lo = |k: fn(&(f32, f32)) -> f32, size: f32| (uv.iter().map(k).fold(f32::MAX, f32::min) / size).floor() as i64 - 1;
+        let hi = |k: fn(&(f32, f32)) -> f32, size: f32| (uv.iter().map(k).fold(f32::MIN, f32::max) / size).ceil() as i64 + 1;
+        let (u0, u1) = (lo(|p| p.0, f.cell_m[0]), hi(|p| p.0, f.cell_m[0]));
+        let (v0, v1) = (lo(|p| p.1, f.cell_m[1]), hi(|p| p.1, f.cell_m[1]));
+        (u0..=u1).flat_map(move |u| (v0..=v1).map(move |v| (u, v)))
+    }
+
+    /// Is this cell of the field grid a field (chosen, near enough a road to
+    /// be farmed, and gentle at its centre)?
+    fn field_cell(&self, cu: i64, cv: i64) -> bool {
+        let f = &self.biome.ground.fields;
+        let seed = self.map.seed;
+        let centre = self.field_point((cu as f32 + 0.5) * f.cell_m[0], (cv as f32 + 0.5) * f.cell_m[1]);
+        // Farms keep near the roads.
+        let road_d = self.road(centre[0], centre[1]).map_or(f32::MAX, |r| r.0);
+        let near = 1.0 - smoothstep(f.near_road_m * 0.6, f.near_road_m, road_d);
+        let share = f.share * (f.far_share + (1.0 - f.far_share) * near);
+        // Cells come in sizes: some fields are two cells long.
+        let pair = (unit(hash3(seed ^ 0xF1E1E, cu, 0)) < 0.5) as i64 * cv.rem_euclid(2);
+        if unit(hash3(seed ^ 0xF1E1D, cu, cv.div_euclid(2) * 2 + pair)) >= share {
+            return false;
+        }
+        self.base_slope(centre[0], centre[1]) <= f.max_slope
+    }
+
     /// Is the point in a barley field (a cell of the turned field grid that
     /// is a field, on gentle land, off the road and clear of the places)?
     pub fn in_field(&self, x: f32, z: f32) -> bool {
         let f = &self.biome.ground.fields;
-        let (s, c) = f.turn_deg.to_radians().sin_cos();
-        let seed = self.map.seed;
-        let wx = x + f.warp_m * noise::noise2(seed ^ 0x3A, x / 90.0, z / 90.0);
-        let wz = z + f.warp_m * noise::noise2(seed ^ 0x3B, x / 90.0, z / 90.0);
-        let (u, v) = (wx * c - wz * s, wx * s + wz * c);
+        let (u, v) = self.field_uv(x, z);
         let (cu, cv) = ((u / f.cell_m[0]).floor(), (v / f.cell_m[1]).floor());
-        // Cells come in sizes: some fields are two cells long.
-        let road_d = self.road(x, z).map_or(f32::MAX, |r| r.0);
-        let near = 1.0 - smoothstep(f.near_road_m * 0.6, f.near_road_m, road_d);
-        let share = f.share * (f.far_share + (1.0 - f.far_share) * near);
-        if unit(hash3(seed ^ 0xF1E1D, cu as i64, (cv * 0.5).floor() as i64 * 2 + (unit(hash3(seed ^ 0xF1E1E, cu as i64, 0)) < 0.5) as i64 * ((cv as i64).rem_euclid(2)))) >= share {
+        if !self.field_cells.contains(&(cu as i64, cv as i64)) {
             return false;
         }
         // A strip of grass between fields.
@@ -345,16 +413,19 @@ impl Area {
         if fu < margin[0] || fu > 1.0 - margin[0] || fv < margin[1] || fv > 1.0 - margin[1] {
             return false;
         }
-        // The whole cell must be gentle: judge it at its centre.
-        let (mu, mv) = ((cu + 0.5) * f.cell_m[0], (cv + 0.5) * f.cell_m[1]);
-        let (mx, mz) = (mu * c + mv * s, -mu * s + mv * c);
-        if self.base_slope(mx, mz) > f.max_slope {
-            return false;
-        }
         if self.road(x, z).is_some_and(|(d, w, _)| d < w * 0.5 + 6.0) {
             return false;
         }
         !self.blocked_by_places(x, z, 4.0)
+    }
+
+    /// Ripe grain at a point: the barley standing in the fields.
+    pub fn grain(&self, x: f32, z: f32) -> f32 {
+        if self.in_field(x, z) {
+            self.biome.ground.fields.grain
+        } else {
+            0.0
+        }
     }
 
     /// Ground cover at a point.
@@ -372,6 +443,150 @@ impl Area {
             green = g.fields.green;
         }
         Cover { green, in_field }
+    }
+
+
+    // ---------------------------------------------------------------- bounds
+
+    /// Walls and hedgerows along every field edge, walls along the roads.
+    fn plan_bounds(&mut self) -> Result<(), AreaError> {
+        let Some(b) = self.biome.ground.bounds.clone() else { return Ok(()) };
+        if b.segment_m <= 0.2 || b.hedge_spacing_m <= 0.2 {
+            return bad("bounds: segment_m and hedge_spacing_m must be positive");
+        }
+        let f = self.biome.ground.fields.clone();
+        let seed = self.map.seed;
+        let mut out = vec![];
+        // Each edge of the grid once: (cell, cell across it, along u?).
+        let mut edges = vec![];
+        for &(u, v) in &self.field_cells {
+            for (nu, nv, vertical) in [(u + 1, v, true), (u, v + 1, false), (u - 1, v, true), (u, v - 1, false)] {
+                // An edge between two fields is visited from both: keep one.
+                if self.field_cells.contains(&(nu, nv)) && (nu, nv) < (u, v) {
+                    continue;
+                }
+                let (eu, ev) = if vertical { (u.max(nu), v) } else { (u, v.max(nv)) };
+                edges.push((eu, ev, vertical));
+            }
+        }
+        // The cells of a field two cells long are one field: no edge between them.
+        let one_field = |a: (i64, i64), c: (i64, i64)| {
+            a.0 == c.0 && {
+                let pair = (unit(hash3(seed ^ 0xF1E1E, a.0, 0)) < 0.5) as i64;
+                let key = |cv: i64| cv.div_euclid(2) * 2 + pair * cv.rem_euclid(2);
+                key(a.1) == key(c.1)
+            }
+        };
+        for (eu, ev, vertical) in edges {
+            let (a, c) = if vertical { ((eu - 1, ev), (eu, ev)) } else { ((eu, ev - 1), (eu, ev)) };
+            if self.field_cells.contains(&a) && self.field_cells.contains(&c) && one_field(a, c) {
+                continue;
+            }
+            let h = hash3(seed ^ 0xB0DE, eu * 2 + vertical as i64, ev);
+            let wall = unit(h) < b.wall_share;
+            let mut rng = Rng::new(h);
+            // The edge in grid units, then walked in steps on the ground.
+            let (u0, v0) = (eu as f32 * f.cell_m[0], ev as f32 * f.cell_m[1]);
+            let len = if vertical { f.cell_m[1] } else { f.cell_m[0] };
+            let gate = rng.chance(b.gate_chance).then(|| rng.range([0.2, 0.8]) * len);
+            let step = if wall { b.segment_m } else { b.hedge_spacing_m };
+            let n = (len / step).ceil().max(1.0) as usize;
+            let at = |t: f32| if vertical { self.field_point(u0, v0 + t) } else { self.field_point(u0 + t, v0) };
+            for i in 0..n {
+                let (t0, t1) = (i as f32 * len / n as f32, (i + 1) as f32 * len / n as f32);
+                let tm = (t0 + t1) * 0.5;
+                if gate.is_some_and(|g| (tm - g).abs() < b.gate_m * 0.5) {
+                    continue;
+                }
+                let (p0, p1) = (at(t0), at(t1));
+                let mid = [(p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5];
+                if !self.bound_allowed(mid, 7.0) {
+                    continue;
+                }
+                if wall {
+                    out.push(self.wall_piece(&b, p0, p1, &mut rng));
+                } else {
+                    let j = [mid[0] + rng.range([-0.4, 0.4]), mid[1] + rng.range([-0.4, 0.4])];
+                    let k = rng.range([b.hedge_scale[0], b.hedge_scale[1]]);
+                    out.push(Piece {
+                        part: b.hedge_part.clone(),
+                        pos: [j[0], self.height(j[0], j[1]) - 0.1, j[1]],
+                        yaw_deg: rng.range([0.0, 360.0]),
+                        pitch_deg: 0.0,
+                        roll_deg: 0.0,
+                        scale: [k, k * rng.range([0.8, 1.1]), k],
+                    });
+                }
+            }
+        }
+        // Walls along the roads, in runs on each side.
+        if let Some(rw) = &b.road {
+            for (ri, road) in self.map.roads.clone().iter().enumerate() {
+                for side in [-1.0f32, 1.0] {
+                    let mut rng = Rng::new(hash3(seed ^ 0x40AD, ri as i64, side as i64));
+                    let mut on = rng.chance(rw.share);
+                    let mut left = rng.range([rw.run_m[0], rw.run_m[1]]);
+                    for w in road.points.windows(2) {
+                        let (dx, dz) = (w[1][0] - w[0][0], w[1][1] - w[0][1]);
+                        let len = (dx * dx + dz * dz).sqrt();
+                        if len < 1e-3 {
+                            continue;
+                        }
+                        let (nx, nz) = (-dz / len * side * rw.offset_m, dx / len * side * rw.offset_m);
+                        let n = (len / b.segment_m).ceil() as usize;
+                        for i in 0..n {
+                            let (t0, t1) = (i as f32 / n as f32, (i + 1) as f32 / n as f32);
+                            let p0 = [w[0][0] + dx * t0 + nx, w[0][1] + dz * t0 + nz];
+                            let p1 = [w[0][0] + dx * t1 + nx, w[0][1] + dz * t1 + nz];
+                            left -= len / n as f32;
+                            if left <= 0.0 {
+                                // A run ends: walls follow gaps and gaps walls, in the shares asked.
+                                on = !on;
+                                let run = rng.range([rw.run_m[0], rw.run_m[1]]);
+                                left = if on { run } else { run * (1.0 - rw.share) / rw.share.max(0.05) };
+                            }
+                            let mid = [(p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5];
+                            // Not across another stretch of road (at bends) nor at the places.
+                            let clear_of_road = self.road(mid[0], mid[1]).is_some_and(|(d, w, _)| d > w * 0.5 + 2.0);
+                            if on && clear_of_road && self.bound_allowed(mid, 0.0) {
+                                out.push(self.wall_piece(&b, p0, p1, &mut rng));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        self.bounds = out;
+        Ok(())
+    }
+
+    /// May a wall or hedge stand here: in the map, off the road (by `road_m`
+    /// from its edge), on ground that is not too steep, clear of the places?
+    fn bound_allowed(&self, p: [f32; 2], road_m: f32) -> bool {
+        self.in_bounds(p[0], p[1])
+            && self.road(p[0], p[1]).is_none_or(|(d, w, _)| d > w * 0.5 + road_m)
+            && self.slope(p[0], p[1]) < 0.6
+            && !self.blocked_by_places(p[0], p[1], 2.0)
+            && self.pois.iter().all(|q| dist2(q.at, p) > (q.clear_m + 2.0).powi(2))
+    }
+
+    /// One stretch of dry-stone wall from p0 to p1, sunk at its low end and
+    /// tall enough to stand on the high one.
+    fn wall_piece(&self, b: &Bounds, p0: [f32; 2], p1: [f32; 2], rng: &mut Rng) -> Piece {
+        let (h0, h1) = (self.height(p0[0], p0[1]), self.height(p1[0], p1[1]));
+        let (dx, dz) = (p1[0] - p0[0], p1[1] - p0[1]);
+        let len = (dx * dx + dz * dz).sqrt();
+        let tall = rng.range([b.wall_height_m[0], b.wall_height_m[1]]);
+        let low = h0.min(h1) - 0.15;
+        let size = self.parts.parts.get(&b.wall_part).map_or([1.0, 1.0, 0.65], |p| p.size);
+        Piece {
+            part: b.wall_part.clone(),
+            pos: [(p0[0] + p1[0]) * 0.5, low, (p0[1] + p1[1]) * 0.5],
+            yaw_deg: yaw_along(dx / len.max(1e-3), dz / len.max(1e-3)),
+            pitch_deg: 0.0,
+            roll_deg: 0.0,
+            scale: [(len + 0.15) / size[0], (tall + (h0 - h1).abs() + 0.15) / size[1], rng.range([0.9, 1.1])],
+        }
     }
 
     // ------------------------------------------------------------- clearing
@@ -808,6 +1023,12 @@ impl Area {
             .flatten()
             .chain(self.hand_pieces.values().flatten())
             .chain(self.pois.iter().flat_map(|p| p.pieces.iter()))
+            .chain(self.bounds.iter())
+    }
+
+    /// The colour of the rock on steep banks as sRGB bytes.
+    pub fn rock_rgb(&self) -> [u8; 3] {
+        self.biome.ground.chalk.as_deref().and_then(hex).unwrap_or([150, 140, 128])
     }
 
     /// The biome's dry ground colour as sRGB bytes.

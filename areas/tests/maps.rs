@@ -175,3 +175,19 @@ fn fields_exist_but_do_not_cover_everything() {
     println!("fields cover {:.0}%", share * 100.0);
     assert!(share > 0.08 && share < 0.45, "fields cover {:.0}%", share * 100.0);
 }
+
+#[test]
+fn fields_have_walls_and_hedges_and_the_road_its_walls() {
+    let a = patch();
+    let walls = a.bounds.iter().filter(|p| p.part == "drystone_wall").count();
+    let hedges = a.bounds.iter().filter(|p| p.part == "shrub").count();
+    println!("{walls} wall stretches, {hedges} hedge bushes");
+    assert!(walls > 300 && hedges > 200, "{walls} walls, {hedges} hedges");
+    for p in &a.bounds {
+        let (d, w, _) = a.road(p.pos[0], p.pos[2]).unwrap();
+        assert!(d > w * 0.5 + 1.5, "a {} stands on the road at {:?}", p.part, p.pos);
+    }
+    // Walls along the road: some stretch lies about 5.5 m from its centre.
+    let by_road = a.bounds.iter().filter(|p| p.part == "drystone_wall" && a.road(p.pos[0], p.pos[2]).is_some_and(|(d, _, _)| (d - 5.5).abs() < 0.6)).count();
+    assert!(by_road > 40, "{by_road} wall stretches by the road");
+}
