@@ -39,6 +39,10 @@ pub const TAB_RANGE_M: f32 = 45.0;
 /// How fast Engine may carry out a forced move (charge, knockback), m/s.
 pub const FORCED_MPS: f32 = 24.0;
 
+/// Mobs keep their centre this far from whoever they fight, so bodies don't
+/// overlap (well inside melee reach).
+pub const PERSONAL_M: f32 = 1.3;
+
 /// How fast players move, from the rules (`combat.json` run_speed and
 /// `world.json` movement).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -876,6 +880,21 @@ impl Host {
                 speed
             };
             (p, pace)
+        };
+        // Bodies don't overlap: a mob stops short of whoever it fights.
+        let want = match u.target() {
+            Some(t) if u.engaged() && !m.returning => {
+                let tp = self.fight.unit(t).pos();
+                let d = flat(want, tp);
+                if d < PERSONAL_M {
+                    let (ax, az) = (m.feet[0] - tp[0], m.feet[2] - tp[2]);
+                    let len = ax.hypot(az).max(1e-3);
+                    [tp[0] + ax / len * PERSONAL_M, want[1], tp[2] + az / len * PERSONAL_M]
+                } else {
+                    want
+                }
+            }
+            _ => want,
         };
         // Around walls: when the straight way is blocked, follow a path to
         // where it is going (the target when chasing).

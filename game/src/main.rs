@@ -365,6 +365,7 @@ fn main() -> EngineResult<()> {
         rig.kind, rig.baked, rig.bake_s
     );
     let mut combat_hud = CombatHud::load(&root().join("ui"))?;
+    combat_hud.items = solvane_game::items_look::ItemLooks::load(root().join("../data/looks/items.json")).ok();
     if rig.kind == "metahuman" && root().join("ui/img/po_lorenzo.webp").exists() {
         combat_hud.portrait = "img/po_lorenzo.webp".into();
     }

@@ -4,8 +4,8 @@
 //! buffs top right, the ability arc with cooldown frost, the cast bar, and
 //! the combat log. Drawn from [`CombatView`]; returns the clicked slot.
 //!
-//! Icons: `ui/icons/abilities/<class>/<id>.webp` (from the art thread),
-//! else `ui/img/ab_<id>.webp`, else the socket stays empty.
+//! Icons: where `data/looks/items.json` says (`ui/icons/abilities/<class>/<id>.webp`),
+//! else the mock's `ui/img/ab_<id>.webp`, else the socket stays empty.
 
 use crate::bodies::con_rgb;
 use crate::view::CombatView;
@@ -27,6 +27,8 @@ pub struct CombatHud {
     calm_s: f32,
     /// The player's portrait, relative to the skin's folder.
     pub portrait: String,
+    /// Where Solvane's icons are (`data/looks/items.json`).
+    pub items: Option<crate::items_look::ItemLooks>,
 }
 
 impl CombatHud {
@@ -38,6 +40,7 @@ impl CombatHud {
             log: vec![],
             calm_s: 99.0,
             portrait: "img/po_player.webp".into(),
+            items: None,
         })
     }
 
@@ -50,17 +53,17 @@ impl CombatHud {
 
     fn icon(&mut self, class: &str, ability: &str) -> Option<String> {
         let dir = self.dir.clone();
+        let made = self.items.as_ref().map(|l| l.ability_icon(class, ability));
         self.icons
             .entry(ability.to_string())
             .or_insert_with(|| {
+                // Solvane's own icons (data/looks/items.json, relative to
+                // game/), else the mock's.
                 let base = ability.strip_suffix("_zeal").unwrap_or(ability);
-                [
-                    format!("icons/abilities/{class}/{ability}.webp"),
-                    format!("img/ab_{ability}.webp"),
-                    format!("img/ab_{base}.webp"),
-                ]
-                .into_iter()
-                .find(|p| dir.join(p).exists())
+                made.and_then(|m| m.strip_prefix("ui/").map(str::to_string))
+                    .into_iter()
+                    .chain([format!("img/ab_{ability}.webp"), format!("img/ab_{base}.webp")])
+                    .find(|p| dir.join(p).exists())
             })
             .clone()
     }
