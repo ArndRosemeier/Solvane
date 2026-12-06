@@ -129,6 +129,41 @@ pub struct Ground {
     pub verge: Verge,
     #[serde(default)]
     pub bounds: Option<Bounds>,
+    /// Texture sets painted on the ground (see [`Paint`]).
+    #[serde(default)]
+    pub paint: Option<Paint>,
+}
+
+/// The ground painted with texture sets instead of flat colours: one set
+/// per role, which [`crate::Area::paint`] lays where the role belongs.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Paint {
+    pub turf: PaintSet,
+    /// Bare, trodden ground with tufts along a road's edge.
+    pub verge: PaintSet,
+    /// Worn soil showing through the turf in patches.
+    pub soil: PaintSet,
+    /// The ground of a barley field.
+    pub field: PaintSet,
+    pub road: PaintSet,
+    /// Steep banks.
+    pub bank: PaintSet,
+    /// How wide the bare verge runs beside a road, metres.
+    pub verge_m: f32,
+    /// Share of the turf worn down to soil, 0..1.
+    pub worn: f32,
+    /// Slope (rise per metre) where banks start and where they are all bank.
+    pub bank_slope: [f32; 2],
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+/// One texture set: its folder under `calibration/assets/textures` and how
+/// many metres one tile covers.
+#[derive(Debug, Clone, Deserialize)]
+pub struct PaintSet {
+    pub set: String,
+    pub tile_m: f32,
 }
 
 /// One kind of thing scattered over the biome.

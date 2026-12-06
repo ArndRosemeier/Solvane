@@ -2,6 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.035 (2026-12-06)
+- **Land look, pass 1** (Arnd: the game frame looked like an old console game; grass weak, no flowers). Engine pinned to 0.103, which brings two new features:
+  - 0.102: photo texture sets on the streamed ground. `GroundLayers` (up to 8 sets) blended by height, chosen per spot by `WorldGenerator::paint(x, z)`, triplanar on steep ground.
+  - 0.103: lush grass. Tufts, long wild grass where `WorldGenerator::wild(x, z)` says so, seed heads, and real wildflower heads (5 species in drifts and clusters).
+- Six new ground texture sets from Muse photos (`calibration/assets/textures/`): turf, verge, chalk_soil, stubble, road_flags, chalk_bank. The biome's `ground.paint` gives the roles (turf, verge, soil, field, road, bank) as data; `Area::paint` and `Area::wild` compute them. The road is now painted into the ground with wandering edges instead of a flat ribbon mesh. Verges grow long and flowering, never on the road.
+- Rules in `data/areas/README.md`: "Painted, never flat" and "Wild where nobody grazes".
+- Benchmark on Arnd's PC (RTX 5070, true 4K): the game runs at 212 fps, GPU-bound, so the scene can grow about 3.5 times before 60 fps is at risk.
+- Before / now / target: `calibration/game/shots/land1-compare.jpg`. Still open: walls as real stones (moss on the tops is too flat, lichen spots too big), round flower heads, trees, distant grass, barley on the hill.
+
 ## 0.034 (2026-12-06)
 - **Combat animation clips** (alpha plan, parallel track for M1). Mixamo mocap is the main source (Arnd's decision): 298 clips (sword and shield, great sword, axe, longbow, magic, injured and adventure packs, plus single clips for the monk, the rogue, knockdowns, kneeling and throwing) in a private clip library, PrivateAssets `mixamo/clips/`, played on MetaHumans with Actors 0.45 (`ClipLibraryClips`, retargeted at runtime, fingers included).
 - `data/looks/clips.json` says which clip plays for what: slots per weapon style (idle and fidgets, walk and run in four directions, turns, draw and sheathe, swings in turn, strike, heavy, sweep, kick, charge, block start/hold/hit, parry, dodge, light and heavy hits, deaths, casts), shared slots (casting kinds, knockdown, get up, stun, feign death, hurt locomotion, sneaking, sitting, drinking, kneeling, looting) and ordered rules that give every ability a slot from its data (spell, target, aoe, effects, cast time, movement), with a few overrides. `game::clips::ClipBook` reads it; a test checks every class has every slot and every ability of the 14 classes gets a clip, and (with PrivateAssets present) that every clip is in the library.
