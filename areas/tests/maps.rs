@@ -142,8 +142,15 @@ fn the_aqueduct_has_standing_and_broken_spans() {
     let pieces = &a.hand_pieces["broken_aqueduct"];
     let arches = pieces.iter().filter(|p| p.part == "arch").count();
     let piers = pieces.iter().filter(|p| p.part == "pier").count();
-    assert_eq!(piers, 15);
-    assert_eq!(arches, 10);
+    let aq = a.map.hand_spots[0].aqueduct.as_ref().unwrap();
+    assert_eq!(piers, aq.spans as usize + 1);
+    let standing = aq.spans as usize - aq.broken_spans.len();
+    // Every standing span has its arch; in the valley a lower row as well.
+    assert!(arches > standing, "{arches} arches for {standing} standing spans");
+    // The valley makes the piers differ: the tallest is far taller than the shortest.
+    let h: Vec<f32> = pieces.iter().filter(|p| p.part == "pier").map(|p| p.scale[1]).collect();
+    let (lo, hi) = (h.iter().cloned().fold(f32::MAX, f32::min), h.iter().cloned().fold(0.0, f32::max));
+    assert!(hi > lo + 10.0, "piers {lo:.1} to {hi:.1} m");
     // The deck is level: every channel at one height.
     let ys: Vec<f32> = pieces.iter().filter(|p| p.part == "channel").map(|p| p.pos[1]).collect();
     assert!(ys.windows(2).all(|w| (w[0] - w[1]).abs() < 1e-3));

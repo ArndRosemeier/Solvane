@@ -226,6 +226,7 @@ impl Area {
         t.base_m
             + t.swell.amp_m * fbm2(s ^ 0x51, x / t.swell.scale_m, z / t.swell.scale_m, t.swell.octaves)
             + t.roll.amp_m * fbm2(s ^ 0xA3, x / t.roll.scale_m, z / t.roll.scale_m, t.roll.octaves)
+            + t.hills.as_ref().map_or(0.0, |o| o.amp_m * fbm2(s ^ 0x6B, x / o.scale_m, z / o.scale_m, o.octaves))
     }
 
     /// Landmark hills on top of the natural land.
@@ -234,6 +235,17 @@ impl Area {
         for l in &self.map.landmarks {
             let d = dist2([x, z], l.at).sqrt();
             h += l.raise_m * (1.0 - smoothstep(0.0, l.raise_radius_m, d));
+        }
+        for spot in &self.map.hand_spots {
+            let Some(aq) = &spot.aqueduct else { continue };
+            let Some(v) = &aq.valley else { continue };
+            let (d, t) = seg_dist([x, z], aq.from, aq.to);
+            if d < v.half_width_m {
+                // Deepest under the middle of the aqueduct, rounded across.
+                let along = (std::f32::consts::PI * t).sin().max(0.0).powf(0.7);
+                let across = 1.0 - smoothstep(0.0, v.half_width_m, d);
+                h -= v.depth_m * along * across;
+            }
         }
         h
     }
@@ -580,6 +592,19 @@ impl Area {
                 roll_deg: 0.0,
                 scale: [clear, arch_h, 1.0],
             });
+            // Where the valley makes the piers tall, a lower row of arches
+            // ties them, as on the great Concord bridges.
+            let low_top = pier_top - arch_h - 1.2;
+            if low_top - arch_h > grounds[j].max(grounds[j + 1]) + 3.0 {
+                out.push(Piece {
+                    part: "arch".into(),
+                    pos: [mid[0], low_top - arch_h, mid[1]],
+                    yaw_deg: yaw,
+                    pitch_deg: 0.0,
+                    roll_deg: 0.0,
+                    scale: [clear, arch_h, 1.0],
+                });
+            }
             out.push(Piece {
                 part: "channel".into(),
                 pos: [mid[0], pier_top, mid[1]],

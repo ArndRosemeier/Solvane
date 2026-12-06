@@ -52,6 +52,10 @@ pub struct Terrain {
     pub base_m: f32,
     pub swell: Octaves,
     pub roll: Octaves,
+    /// Little hills between the swell and the roll: knolls, spurs and dry
+    /// valleys a few hundred metres across.
+    #[serde(default)]
+    pub hills: Option<Octaves>,
     /// Out to this distance from a road's edge the land is levelled across it.
     pub road_flatten_m: f32,
 }
@@ -234,6 +238,17 @@ pub struct Aqueduct {
     /// Pier number to the share of its height still standing.
     #[serde(default)]
     pub short_piers: BTreeMap<String, f32>,
+    /// The valley it strides across: the land under it is lowered, most in
+    /// the middle, so the piers grow towards the middle.
+    #[serde(default)]
+    pub valley: Option<Valley>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Valley {
+    pub depth_m: f32,
+    /// Half width across, to where the valley side meets the land.
+    pub half_width_m: f32,
 }
 
 #[derive(Debug, Clone, Deserialize)]

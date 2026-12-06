@@ -496,7 +496,11 @@ fn main() -> EngineResult<()> {
             let dry = area.dry_ground_rgb();
             let flowers = area.biome.ground.flowers;
             let stream = WorldStream::new(Downs { area: area.clone(), models }, StreamSettings::default())
-                .with_terrain(move |t| t.with_dry_ground(rgb(dry[0], dry[1], dry[2])).with_flowers(flowers));
+                .with_terrain(move |t| {
+                    t.with_dry_ground(rgb(dry[0], dry[1], dry[2]))
+                        .with_flowers(flowers)
+                        .with_grass(Some(Grass { height: 0.45, density: 2.0, distance: 60.0 }))
+                });
             world.set_stream(Some(stream))?;
             world.report("pois", area.pois.len());
             world.report("piece_meshes", meshes);
