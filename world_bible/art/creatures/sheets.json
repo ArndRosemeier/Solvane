@@ -1,0 +1,110 @@
+{
+  "style": "Creature concept model sheet for a fantasy video game. Flat plain neutral mid-grey background, no grid, no text, no letters, no numbers, no labels, no captions. Even soft studio light, only a faint contact shadow under each figure. All figures stand on one common flat ground line near the bottom of the image, each full body visible with margin around it, figures spaced apart and not overlapping. At the far left, a solid flat pure-black featureless human silhouette, a 1.8 m tall adult man standing straight in side view, as a scale figure; every creature is drawn at true size relative to that silhouette. Painted realistic concept art, grounded anatomy, believable materials (fur, hide, leather, bone, bark, stone), muted natural colours, no neon glow, not cartoon, not chibi, adult creatures.",
+  "sheets": [
+    {
+      "id": "c01_gnoll_scout_turnaround",
+      "title": "Redjaw gnoll scout: turnaround (the gnoll base body)",
+      "bible": "ch04 §4.4.1, ch03 dungeon 1",
+      "level": "Gnollcrag Warrens, Lv 8–16; Redjaw scouts roam Brambleford Vale and the Pineward March",
+      "figures": "As drawn: human 1.80 m · scout 1.80 m to the ear tips standing, about 1.70 m in its hunched walk (side view)",
+      "prompt": "The same creature shown three times as an orthographic turnaround: front view, side view facing right, back view. The creature: a Redjaw gnoll scout, a lean hunched digitigrade hyena-headed beastman 1.85 m tall, slightly taller than the human silhouette, long spotted-hyena snout and rounded hyena ears, the fur of the muzzle, lips and chin stained rust-red like old dried ochre (the Redjaw clan mark), ragged dark mane from the crown down the spine, dun-tan fur with dark brown spots, sloped back, long arms with clawed hands, short bushy hyena tail. Wears scavenged leather cross-straps, a necklace of small bones and teeth, a frayed hide loincloth, a hide quiver of crude arrows on the back, holds a short pine-shaft spear with a knapped stone point."
+    },
+    {
+      "id": "c02_gnoll_ranks",
+      "title": "Redjaw gnoll ranks, side by side",
+      "bible": "ch03 dungeon 1 (pups, scouts, scryers, elite guards, shamans), ch04 §4.4.1 (Bone-Cackler shamans)",
+      "level": "Gnollcrag Warrens, Lv 8–16",
+      "figures": "As drawn, hunched stance: pup 1.20 m · scout 1.55 m · scryer 1.60 m · elite guard 1.85 m · Bone-Cackler shaman 1.75 m (2.0 m to the antler tips)",
+      "prompt": "Five different ranks of the same hyena-headed gnoll species (every one of the five has a full spotted-hyena head with a long snout and round hyena ears, none has a human face) standing in a row in three-quarter front view, all with spotted dun-tan hyena fur, ragged dark manes and the rust-red stained muzzle of the Redjaw clan. Left to right after the silhouette: (1) a gnoll pup, a scrawny adolescent 1.25 m tall, thin limbs, oversized ears, carrying a gnawed bone club; (2) a scout, lean and hunched 1.85 m, leather straps, quiver, short spear; (3) a scryer, 1.75 m, hooded in a patched grey cloak sewn with small bones, holding a forked divining stick hung with knotted cords and a cracked crystal, cloudy pale eyes; (4) an elite guard, a massive broad-shouldered hyena-headed gnoll 2.15 m with a long scarred hyena snout and bared fangs, mismatched scavenged armour (a dented Pineward steel breastplate, iron pauldron, studded hide), a heavy round wooden shield and a notched falchion; (5) a Bone-Cackler shaman, 1.80 m, wearing a headdress made from a deer skull, many bone fetishes and rattles, painted ochre stripes on the arms, a staff topped with a hyena skull and dangling knucklebones."
+    },
+    {
+      "id": "c03_gnoll_bosses",
+      "title": "Gnollcrag Warrens named gnolls",
+      "bible": "ch03 dungeon 1 (Grizzak Lv 13, Snarltooth Lv 14, Ironmaw Lv 16)",
+      "level": "Gnollcrag Warrens, Lv 13–16",
+      "figures": "As drawn: Fang-Caller Grizzak 1.55 m (staff 1.85 m) · Master Brewer Snarltooth 1.80 m · War-Chief Ironmaw 2.05 m",
+      "prompt": "Three named hyena-headed gnoll leaders of the Redjaw clan in a row, three-quarter front view, each with spotted dun hyena fur, dark manes and rust-red stained muzzles. Left to right after the silhouette: (1) Fang-Caller Grizzak, a wiry old spirit-shaman 1.90 m, greying muzzle, a cloak of wolf pelts, a necklace of large fangs, holding a tall bone-totem staff built from stacked vertebrae and a hyena skull wrapped in red-dyed cord, faint pale grey smoke curling from the skull's eye sockets; (2) Master Brewer Snarltooth, a heavy pot-bellied brute 2.10 m, a broken snaggle tooth, a stained leather brewer's apron, a wooden mash-keg strapped to his back and a small keg in one hand, a ladle-club on his belt, sticky brown splashes on his fur; (3) War-Chief Ironmaw, a massive scarred alpha 2.50 m with a lean hard muscular build, broad chest, narrow waist and no belly (unlike the fat brewer), an iron jaw-plate riveted over a torn lower jaw, an iron war-collar, a trophy cloak of stolen Pineward ranger cloaks, scavenged plate pieces, wielding a long silver-steel greatsword of old elegant make (an ancient Silver Concord blade, now notched and jagged)."
+    },
+    {
+      "id": "c04_cistern_oozes",
+      "title": "Cistern ooze, cellar ooze and vat-slime",
+      "bible": "ch03 Valenport (cellar oozes, Undercroft sewer-slime), dungeon 1 (cistern-oozes; Snarltooth's vat-slimes)",
+      "level": "Valenport Undercroft Lv 1–4; Gnollcrag Flooded Cistern Lv 11–14",
+      "figures": "As drawn: cellar ooze 0.65 m · cistern ooze 1.20 m · vat-slime 1.00 m",
+      "prompt": "Three amorphous slime creatures sitting on the ground in a row, side view, each a heavy sagging blob with a thick translucent jelly body and things suspended inside. Left to right after the silhouette: (1) a cellar ooze 0.6 m tall, murky grey-brown translucent jelly with a dusty skin, holding rat bones, a rusty key and coins inside; (2) a cistern ooze 1.1 m tall, milky pale limestone-white translucent jelly dripping water, with dissolved moss, pebbles and a corroded old helmet inside, wet glossy surface; (3) a vat-slime 0.8 m tall, cloudy amber-brown fermenting jelly full of bubbles, pine needles and floating mash grains, foamy crust on top. Realistic, wet and grimy, NOT bright green, no glow."
+    },
+    {
+      "id": "c05_giant_rats",
+      "title": "Giant wharf-rat and giant cavern rat",
+      "bible": "ch03 Valenport (giant wharf-rats), dungeon 1 (giant cavern rats)",
+      "level": "Valenport Lv 1–5; Gnollcrag Warrens Lv 8–14",
+      "figures": "As drawn: wharf-rat 0.65 m at the shoulder, about 1.25 m long without the tail · cavern rat 0.70 m at the shoulder, about 1.45 m long",
+      "prompt": "Two giant rats on all fours in side view facing right, side by side in a row with a wide gap between them so that neither the bodies nor the tails overlap. (1) a giant wharf-rat, the size of a medium dog, only 0.5 m at the shoulder (reaching the human's mid-thigh), wet matted brown-grey fur, notched ears, scabby bald patches, long scaly tail, yellow incisors, a bit of fishing net tangled on one leg; (2) a giant cavern rat, 0.6 m at the shoulder (reaching the human's upper thigh), pale grey-white fur, small pinkish milky eyes, very long whiskers, long claws for digging, a few limestone-mud stains, long tail. Realistic proportions of a real rat, just bigger."
+    },
+    {
+      "id": "c06_coastal_harpy",
+      "title": "Suncoast cliff harpy: turnaround",
+      "bible": "ch03 Suncoast Downs (coastal harpies on chalk ledges), ch04 §4.1 B (harpies, Siren-Shriek)",
+      "level": "Suncoast Downs, Sea-Cliff Roosts, Lv 1–10",
+      "figures": "As drawn: harpy 1.75 m standing (1.80 m with the hair); wingspan about 4 m (not shown fully spread)",
+      "prompt": "The same creature shown three times: front view with wings half spread, side view facing right with wings folded, back view with wings fully spread. The creature: a coastal cliff harpy, a gaunt wild woman-like upper body 1.55 m tall merging into the lower body and legs of a large seabird of prey; weathered sun-browned skin, sinewy arms that grow into long grey-white gull-and-eagle wings with dark barred flight feathers, about 4 m wingspan; scaly yellow bird legs with hooked black talons; feathered shoulders and back; tangled salt-stiff grey hair with gull feathers; sharp hooked nose, pale yellow bird eyes, mouth open in a shriek; a few shell and driftwood trinkets. Not sexualised, covered by feathers, feral and dangerous."
+    },
+    {
+      "id": "c07_briar_spriggan",
+      "title": "Briar-spriggan of Briar-Hollow Thicket: turnaround",
+      "bible": "ch03 Brambleford Vale (briar-spriggans, mischievous forest sprites)",
+      "level": "Brambleford Vale, Briar-Hollow Thicket, Lv 5–10",
+      "figures": "As drawn: briar-spriggan 1.30 m crouched (1.50 m to the top of its leaf crown)",
+      "prompt": "The same creature shown three times as an orthographic turnaround: front view, side view facing right, back view. The creature: a briar-spriggan, a small wiry woodland spirit 1.10 m tall, its body grown from tangled bramble canes and blackthorn wood, thorns all over its arms and back, a long narrow pointed face like a sharp carved blackthorn mask, no nose, a thin crack of a mouth with thorn teeth, deep-set small amber eyes like knot-holes, clearly not a tree-man, more like a thorny sprite, a crown of bramble leaves and a few blackberries and white bramble flowers, long thin twig fingers, gnarled root feet, moss in the joints. Sly and mischievous, crouching slightly."
+    },
+    {
+      "id": "c08_forest_spider",
+      "title": "Giant Pineward forest spider",
+      "bible": "ch03 Oakhaven & the Pineward March (giant forest spiders)",
+      "level": "Pineward March, Lv 1–12",
+      "figures": "As drawn: spider 0.55 m tall, about 1.8 m leg span, body about 1.2 m long",
+      "prompt": "A giant forest spider shown twice: side view facing right, and front view. A hunting spider like a huge wolf spider, body 1.4 m long, 0.9 m tall, legs spanning 2.4 m; bark-brown and lichen-grey mottled hairy body camouflaged like pine bark, banded legs, eight black glossy eyes in rows, heavy fangs, a few pine needles and cobweb strands caught in its hair. Realistic, menacing, grounded."
+    },
+    {
+      "id": "c09_crag_griffin",
+      "title": "Young crag griffin and the adult it grows into",
+      "bible": "ch03 Pineward March (crag-nesting young griffins), Amber Riverlands (Apex Griffin, Lv 28+), ch04 §4.1 B (Alpine griffins)",
+      "level": "Pineward March Lv 1–12 (young); Griffin Crags Lv 28+ (apex)",
+      "figures": "As drawn: young griffin 0.50 m at the shoulder (0.85 m to the head) · adult griffin 1.25 m at the shoulder (1.80 m to the head)",
+      "prompt": "Two griffins standing on all fours in side view facing right, wings folded. (1) a young crag griffin, its back at the height of the human's waist (1.0 m at the shoulder), the front half a golden eagle with patchy downy feathers and a big hooked beak, eagle forelegs with talons, the back half a lean tawny mountain lion, short wings still growing; (2) a full-grown alpine griffin as big as a large warhorse: its shoulder is level with the top of the human's head (1.8 m) and its eagle head rises well above the human, about 2.6 m; powerful, sleek dark brown and gold eagle head and wings, white-flecked chest, tawny puma hindquarters and long tufted tail, battle scars on the beak. Big enough to carry a rider. Realistic anatomy, like a real animal."
+    },
+    {
+      "id": "c10_wisps_spirits",
+      "title": "Grave-wisp, aqueduct wisp and restless highland spirit",
+      "bible": "ch03 Suncoast Downs (grave-wisps, arcane wisps on the aqueduct), Pineward March (restless highland spirits), ch05 §4.7.1 (spectral look)",
+      "level": "Suncoast Downs Lv 1–10; Pineward March Lv 1–12",
+      "figures": "As drawn: grave-wisp about 0.7 m across, floating near 0.75 m · aqueduct wisp 0.5 m with its rings · highland spirit 1.80 m",
+      "prompt": "Three ghostly beings at night-neutral grey. (1) a grave-wisp floating at chest height: a small cold pale-blue flame-like light no bigger than a lantern, inside a slowly turning knot of mist and grave dust, the light faint and soft, not neon; (2) an aqueduct wisp: a small floating mote of silver-white light wrapped in fine thin rings of drifting dust and refracted shimmer, like heat haze; (3) a restless highland spirit, 1.9 m tall: a translucent ghost of an old frontier ranger in a hooded cloak and fur mantle, made of mist, the grey background visible and slightly distorted through him like looking through warped glass, hollow dim eyes, ragged edges dissolving into wisps of fog at the legs. Spectral things bend light and are mostly transparent, they do not glow like solid cyan cartoons."
+    },
+    {
+      "id": "c11_duskhollow_spectres",
+      "title": "Duskhollow Keep spectres: wraith, Pale-Crown banshee, blood-wraith",
+      "bible": "ch04 §4.2 B, ch03 dungeon 2, ch05 §4.7.1",
+      "level": "Duskhollow Keep, Lv 15–26",
+      "figures": "As drawn: spectral wraith 1.80 m · Pale-Crown banshee 1.85 m · blood-wraith 1.65 m hunched",
+      "prompt": "Three floating undead spectres in a row, front three-quarter view. (1) a spectral wraith, 2.1 m: a tall hooded shape of layered tattered grey-black cloth and smoke around a faintly visible skeleton, two hollow dim pale eyes in the hood, long bony fingers, the lower body trailing into smoke, partly transparent so the background shows through with a slight distortion; (2) a Pale-Crown banshee, 1.9 m, floating above the ground: the ghost of a gaunt noblewoman in a torn mourning gown and veil, long white hair drifting as if underwater, mouth open in a keening wail, translucent pale silver-grey, edges dissolving; (3) a blood-wraith, 2.2 m: a hunched spectre of a knight in rusted ghost-armour wrapped in dark tattered cloth stained deep wine-red, long clawed gauntlets, a gaunt skull face behind a broken visor. Muted, cold, desaturated colours. No bright cyan or green glow, light-absorbing and translucent."
+    },
+    {
+      "id": "c12_gargoyle",
+      "title": "Duskhollow stone gargoyle: turnaround",
+      "bible": "ch03 dungeon 2 (waking stone gargoyles in the gatehouse)",
+      "level": "Duskhollow Keep, Rain-Lashed Gatehouse, Lv 15–18",
+      "figures": "As drawn: gargoyle 1.25 m crouched as a statue, 2.0 m standing to the horn tips, wings about 3.5 m spread",
+      "prompt": "The same creature shown three times: front view crouched as a statue, side view facing right standing with wings half open, back view with wings spread. The creature: a stone gargoyle that has woken up, carved from rain-stained grey-green slate and limestone, a gaunt horned demon-hound face with a gaping rain-spout mouth, bat-like stone wings with chipped edges, clawed hands and feet, lichen and moss in its crevices, black water streaks running down from the eyes, cracks showing it is old Age II stonework. Heavy, solid, matte stone."
+    },
+    {
+      "id": "c13_blight_stages",
+      "title": "The Ashen Blight on one body: stages I to IV",
+      "bible": "ch04 §4.3 (four stages), ch05 §4.5 (grounded decay, no toxic green)",
+      "level": "Ashen Marches and the Blighted Abbey of Saint Veyn, Lv 22–34 (Stage I victims appear earlier as quest NPCs)",
+      "figures": "As drawn: Stage I and II 1.80 m · Stage III 1.55 m hunched · Stage IV ash-spire 2.40 m",
+      "prompt": "The same adult man shown four times at four stages of a disease, standing in a row, front three-quarter view, in plain worn peasant clothes. (1) Stage I Ash-Cough: normal man, pale chalky dust around the nostrils and fingernails, faint grey veins under the skin of neck and forearms, tired; (2) Stage II Cinder-Crust: grey calcified ash plates breaking through the skin of the shoulders and forearms like crusted lichen and dry clay, dull amber-grey hazed eyes, a cloud of fine ash around him; (3) Stage III The Twisting: asymmetric hunched spine, one arm swollen and grown into a huge calcified ash-grey claw, slack hanging jaw, cracks in the skin with a dim ember-orange glow deep inside, milky cataract eyes, lurching pose; (4) Stage IV Star-Ash Bloom: the body has turned into a towering 3.5 m spire of grey-white crystalline ash and stone, a faint human shape still visible at its base, pale crystals sprouting from it, fine ash drifting from the top. Grounded organic decay, desaturated, NO toxic green slime, no gore."
+    }
+  ],
+  "note": "'figures' are read off the finished sheet's grid (what was drawn), not what the prompt asked for; the bible gives no sizes for these creatures, so the sheet is the first number. Raw pictures are made with tools in /mnt/project-files/tools/openrouter (or any OpenRouter image call) from style + prompt; tools/creature_sheet.py adds the grid, caption and swatches."
+}

@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.022 (2026-12-06)
+
+- **Creature concept sheets for Veridia.** Creatures were the largest picture gap in the bible (`world_bible/art/COVERAGE.md`). Thirteen sheets in `world_bible/art/creatures/` now cover the first playable stretch and the rest of Veridia: the Redjaw gnolls (scout turnaround, the five ranks, Grizzak, Snarltooth and Ironmaw), cellar and cistern oozes and vat-slimes, giant rats, the Suncoast cliff harpy, the briar-spriggan, the Pineward forest spider, young and adult griffins, wisps and the highland spirit, Duskhollow's wraith, banshee, blood-wraith and gargoyle, and the four Ashen Blight stages. Each is a Meta Muse picture with a 1.80 m human silhouette, which the new `tools/creature_sheet.py` measures to draw a 0.5 m grid behind the figures, the sizes as drawn, the bible references and six hex swatches. Prompts and captions are in `creatures/sheets.json`, the raw pictures (the input for AssetGenerator's `fal3d.py`) in `creatures/raw/`.
+- **Bible fixes found on the way.** Gnollcrag's war-chief is Ironmaw everywhere (Chapter 04 said Krag-Jaw; GAPS NAM-01 filled). Chapter 04 links the sheets and gets §4.4.7 for the Veridia threats Chapter 03 named but 04 never listed (oozes, rats, spriggans, forest spiders, wisps and spirits, gargoyles, blood-wraiths). `COVERAGE.md` lists the sheets, marks gaps 5, 6, 16 and 19 as (partly) done and adds drift 10–14; two stay open for Arnd: the five names for the Redjaws' beasts, and the adult griffin's size if it is to be a mount.
+
 ## 0.021 (2026-12-06)
 
 - **The MetaHumans moved to the private PrivateAssets repo.** Epic's terms allow MetaHumans in our own engine and inside a built game, but not as loose files in a public repository, so `lorenzo.glb` and `celeste.glb` left `calibration/assets/` (Arnd's decision). They now live in ArndRosemeier/PrivateAssets under `metahuman/solvane/`, with the raw UE exports in `metahuman/raw/`. Plate 07 loads them from a PrivateAssets checkout next to this repository, or from wherever `PRIVATE_ASSETS` points (`PLATE07_PARTY=metahuman`, `PLATE07_CHARACTER=lorenzo.glb`). The converter `calibration/tools/metahuman_convert.py` is our own code and stays here. The files are still in this repository's history.

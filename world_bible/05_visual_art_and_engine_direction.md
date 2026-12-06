@@ -464,4 +464,6 @@ All nine canonical concept art plates are stored in [`./art/`](./art/) and serve
 | **08** | [`08_ten_peoples_lineup.jpg`](./art/08_ten_peoples_lineup.jpg) | **The Ten Peoples of Solvane** — True scale contrast (`0.85 m` Goblin to `3.20 m` Giantkin), racial shaders, and cultural silhouettes. |
 | **09** | [`09_ashen_blight_wardens.jpg`](./art/09_ashen_blight_wardens.jpg) | **Ashen Blight & Hollowed Dead** — Order of the Silver Beak plague-doctors confronting Stage III Blight-twisted horrors and skeletal dead. |
 
+**Creature sheets:** [`art/creatures/`](./art/creatures/) holds 13 measured concept sheets for Veridia's creatures (0.022): gnolls, the starting zones' small and wild threats, Duskhollow's spectres and gargoyle, and the four Blight stages, each with a 0.5 m grid against a 1.80 m human and hex swatches. They are linked from [Chapter 04](./04_bestiary_threats_and_systems.md) and listed in `COVERAGE.md`.
+
 **Coverage:** [`art/COVERAGE.md`](./art/COVERAGE.md) lists everything this bible describes that has no picture yet, the drift already visible between these plates and the text, and the order in which the missing sheets (turnarounds, height charts, swatch cards, maps, game-camera views) should be made.

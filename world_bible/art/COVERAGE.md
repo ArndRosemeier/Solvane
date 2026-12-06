@@ -1,18 +1,22 @@
 # Picture coverage: what the World Bible shows, and what it still only describes
 
 Audit of World Bible v1.2 (chapters 01–06) against the nine plates in this folder, 2026-12-05.
+Updated 2026-12-06 (0.022): 13 creature sheets for Veridia in [`creatures/`](./creatures/).
 Solvane's rule is that everything visual has a picture before it is built. This file lists what
 has none, in the order it should get one.
 
 ## The short version
 
 - **The bible names about 250 visual things; 9 pictures cover parts of about 25 of them.** Every
-  one of the 9 is a mood painting. **There is no measurable sheet anywhere**: no turnaround, no
-  height chart with a grid, no swatch card, no map, no view from the game camera.
+  one of the 9 is a mood painting. **Until 0.022 there was no measurable sheet anywhere**: no
+  turnaround, no height chart with a grid, no swatch card, no map, no view from the game camera.
+  Creature sheets now exist; the rest still does not.
 - **Creatures are the largest gap.** Of roughly 40 creature designs that need a new rig (no
   Actors body to start from), one has a picture (an unnamed dragon in plate 06). AssetGenerator
   has 15 creatures today, none of them made for Solvane. For creatures a front/side/back sheet is
   not only a reference: it is the input AssetGenerator's `tools/fal3d.py` turns into a mesh.
+  **0.022 adds 13 sheets for Veridia's creatures** (gnolls, the slice's small and wild threats, Duskhollow's spectres and
+  gargoyle, the Blight stages): see "Creature sheets" below.
 - **Peoples come from Actors for now** (Arnd, 2026-12-05). Their canonical pictures should be
   renders of the Actors characters themselves, which makes them reachable by construction. Plate
   08 then stays a mood piece; where it disagrees with Actors (below), Actors wins.
@@ -32,7 +36,7 @@ has none, in the order it should get one.
 | **Sheet** | A picture you can check a build against: turnaround (front, side, back) on a neutral background, height chart with a metre grid, colour swatches with hex values, top-down map with a scale bar, side section, or a view from the game camera. |
 | **Canonical** | A sheet that the owning chapter links as the reference, so any build that differs is wrong. |
 
-Today nothing is above **Mood**.
+Before 0.022 nothing was above **Mood**. The 13 creature sheets in `creatures/` are the first at **Sheet** level: a 0.5 m grid measured from a 1.80 m human silhouette, colour swatches with hex values, and turnarounds for the creatures that need a rig first.
 
 ## Drift found in the existing plates
 
@@ -50,6 +54,11 @@ a canonical sheet, each build would pick one at random.
 | 7 | Chapters 02, 03, 04 | Regional mounts have different names and animals per chapter: 02 says "ash-striders" and "woolly rams", 03 says "bioluminescent cavern-striders", "crested ember-runners", "shaggy frost-chargers", 04 says "Dusk-Stalker Shadow-Panther", "Scale-Runner Drake-Steed", "Ironcrag Giant Ram", "Frost-Tusked War-Mammoth". None is pictured. | P2 mount lineup (gap 21); chapter 04 owns bestiary, so its names should win. |
 | 8 | Plate 09 | The caption promises "Stage III Blight-twisted horrors"; the plate shows plague doctors and skeletons, no living Blight victim. The four Blight stages (chapter 04 §4.3) have no picture. | P2 Blight stage sheet (gap 19). |
 | 9 | Plate 06 | One dragon, unnamed, with no scale against anything. Three named Elder Dragons (Vaelryx, Aurelion, Kaelithra) and the Crag Wyvern must read as different animals. | P2 dragon sheet (gap 22). |
+| 10 | Chapters 03, 04, 06 | Gnollcrag's war-chief was *Krag-Jaw* in 04 and *Ironmaw* in 03, 06 and `data/loot.json` (GAPS NAM-01). | **Resolved 0.022:** Ironmaw everywhere (03 owns the dungeons). |
+| 11 | Chapters 03, 04 | The beasts the Redjaws keep have five names: "chained dire-hounds" and "rabid dire-wolves" (03), "hound-guards" (03, Grizzak), "War-Hyenas and Grey Wolves" (04 §4.4) and "War-Hyenas, Timber Wolves" (04 §4.6). | **Open, for Arnd.** Suggestion: war-hyenas (the "dire-hounds" Oakhaven speaks of, and Grizzak's hound-guards) plus rabid grey timber wolves; both Actors-ready. |
+| 12 | Chapters 03, 04 | Griffin size. 04 §4.1 C makes the Tamed Alpine Griffin a ridable mount, so the adult needs about a war-charger's 1.6 m at the shoulder. The sheet's adult came out at 1.25 m (1.80 m to the head) after three tries; the image model keeps it smaller. | **Open.** The sheet settles the look; the adult's size needs a number from Arnd (suggest 1.6 m at the shoulder) and is then built to it. |
+| 13 | This file | The P1 list below missed the Lv 1–12 threats Chapter 03 puts in Veridia's starting zones: coastal harpies, briar-spriggans, giant forest spiders, young griffins, grave-wisps, highland spirits. | **Fixed 0.022:** sheets c06–c10; listed under gap 6. |
+| 14 | Chapters 03, 04 | Chapter 03 has stone gargoyles and blood-wraiths in Duskhollow Keep, and oozes, rats, spriggans and spiders in the starting zones; Chapter 04 had no entry for any of them. | **Fixed 0.022:** Chapter 04 §4.4.7 lists them with their sheets. |
 
 ## Coverage by area
 
@@ -59,7 +68,7 @@ a canonical sheet, each build would pick one at random.
 | Light and materials | 4-tier light hierarchy with Kelvin values, 6 material classes dry and wet, 5 continent palettes and 11 capital palettes (about 40 hex colours) | 07 (torch and moon) | Mood |
 | Peoples | 10 races, male and female, Crossbloods, skin and pattern ranges | 08 | Mood (Actors to supply sheets) |
 | Classes and gear | 14 class silhouettes, 4 armour weights, about 10 cultural armour styles, 6 material tiers, 5 rarity looks, about 15 weapon and shield bases, 4 light sources, 6 class foci, 14 Soulbound Relics, faction heraldry | 07 and 08 show 5–6 unlabelled adventurers | Mood, unlabelled |
-| Creatures | About 110 families or named individuals (table below) | 06 (one dragon), 07 (tiny ghosts), 09 (skeletons, plague doctors) | 4 of about 110, Mood |
+| Creatures | About 110 families or named individuals (table below) | 06 (one dragon), 07 (tiny ghosts), 09 (skeletons, plague doctors); 13 sheets in `creatures/` (0.022) | About 25 of 110: the Veridia ones at **Sheet**, the rest Mood or none |
 | World | 4 continents + Under-Roots, 30 zones, 11 capitals, highways | 03, 04, 05, 06 (one vista per continent) | Mood; no world map, no zone map |
 | Dungeons | 10 dungeons, each with 4 wings, a set-piece view and 3 named bosses | 05 (Ziggurat outside), 07 (a keep gate at night, probably Duskhollow) | Mood; no layout |
 | Travel | 6 Way-Spires (one sheared), 5 Star-Circles, 3 ship types, wayposts | 03 (ambiguous stones) | Mood, ambiguous |
@@ -69,6 +78,31 @@ a canonical sheet, each build would pick one at random.
 | VFX | 4 traditions, 4 Veils, Star-Ash, breath telegraphs, rarity glows, CC and heal cues, Lich heart | 02, 05, 09 show a few | Mood |
 | UI and HUD | HUD frame, nameplates, 9 con tiers, 5 rarity colours, tooltip, 19-slot paperdoll, maps, compass, about 170 ability icons (12 per class), character creation | none | None |
 | Camera | 38–45 mm third person at heights from 0.85 m to 3.20 m, first person, pulled-out view | none (all plates are cinematic) | None |
+
+## Creature sheets (0.022)
+
+Made with Meta Muse through OpenRouter, then measured: [`tools/creature_sheet.py`](../../tools/creature_sheet.py)
+finds the black 1.80 m silhouette, draws a 0.5 m grid behind the figures and adds the caption and six
+hex swatches. Prompts, sizes and bible references are in [`creatures/sheets.json`](./creatures/sheets.json),
+so each sheet can be made again. The bible gave no sizes for any of these creatures; the sizes in
+each caption are read off the grid (what was drawn), so they are proposals until the owning chapter
+adopts them. None is **Canonical** yet.
+
+| Sheet | Creatures | Where (level) | Notes |
+| --- | --- | --- | --- |
+| [c01](./creatures/c01_gnoll_scout_turnaround.jpg) | Redjaw gnoll scout, front, side, back | Gnollcrag 8–16 | The gnoll base body; also the picture for `fal3d.py`. Redjaw mark: rust-red stained muzzle |
+| [c02](./creatures/c02_gnoll_ranks.jpg) | Pup, scout, scryer, elite guard, Bone-Cackler shaman | Gnollcrag 8–16 | Rank reads from silhouette: size, hood, armour, antler headdress |
+| [c03](./creatures/c03_gnoll_bosses.jpg) | Fang-Caller Grizzak, Master Brewer Snarltooth, War-Chief Ironmaw | Gnollcrag 13–16 | Ironmaw's iron jaw-plate and the Silver Concord greatsword match 03 and 06 |
+| [c04](./creatures/c04_cistern_oozes.jpg) | Cellar ooze, cistern ooze, vat-slime | Valenport 1–4, Gnollcrag 11–14 | Grey, milky and amber; no green, per 05 |
+| [c05](./creatures/c05_giant_rats.jpg) | Giant wharf-rat, giant cavern rat | Valenport 1–5, Gnollcrag | |
+| [c06](./creatures/c06_coastal_harpy.jpg) | Suncoast cliff harpy, front, side, back | Suncoast Downs 1–10 | Gull-and-eagle wings, feathered body |
+| [c07](./creatures/c07_briar_spriggan.jpg) | Briar-spriggan, front, side, back | Brambleford Vale 5–10 | |
+| [c08](./creatures/c08_forest_spider.jpg) | Giant Pineward forest spider, side and front | Pineward March 1–12 | |
+| [c09](./creatures/c09_crag_griffin.jpg) | Young crag griffin, adult alpine griffin | Pineward March; Griffin Crags 28+ | Adult size open (drift 12) |
+| [c10](./creatures/c10_wisps_spirits.jpg) | Grave-wisp, aqueduct wisp, restless highland spirit | Suncoast Downs 1–10, Pineward March | Faint and see-through, per 05 §4.7.1 |
+| [c11](./creatures/c11_duskhollow_spectres.jpg) | Spectral wraith, Pale-Crown banshee, blood-wraith | Duskhollow Keep 15–26 | |
+| [c12](./creatures/c12_gargoyle.jpg) | Stone gargoyle, front (statue), side, back | Duskhollow Keep 15–18 | |
+| [c13](./creatures/c13_blight_stages.jpg) | Ashen Blight stages I–IV on one man | Ashen Marches, Blighted Abbey 22–34 | Fixes part of drift 8; Stage III has a dim ember glow in its cracks (04 says "glowing ash-fissures"), no green |
 
 ## Creatures in detail
 
@@ -151,11 +185,14 @@ If Arnd picks a different first slice, P1 moves with it.
 
 ### P1: the first playable slice (Veridia, levels 1–16)
 
-5. **Gnoll family sheet:** turnarounds of pup, scout, scryer, guard and shaman next to a Human,
+5. **Done 0.022 (c01–c03).** **Gnoll family sheet:** turnarounds of pup, scout, scryer, guard and shaman next to a Human,
    colour swatches, plus War-Chief Ironmaw, Grizzak and Snarltooth. The slice's signature enemy,
    with no picture and no rig. Doubles as the `fal3d.py` input.
 6. **Slice fauna and small enemies:** wolves, dire-hounds, war-hyenas, rats, oozes and `ivory`
-   skeletons on one lineup at true size, Actors and AG renders where they exist.
+   skeletons on one lineup at true size, Actors and AG renders where they exist. **0.022:** oozes
+   and rats (c04, c05) and the starting zones' wild threats (harpy, spriggan, forest spider, young
+   griffin, wisps and highland spirit: c06–c10) are done; wolves, hyenas and skeletons still want
+   Actors renders.
 7. **Gnollcrag Warrens layout:** top-down plan of the 4 wings with a scale bar, a side section
    of the spiral shaft (40 m light-shaft), and the set-piece view from chapter 03 (dungeon 1).
 8. **Valenport and Oakhaven:** top-down town plans and a skyline silhouette each. Chapter 05 §3
@@ -179,11 +216,12 @@ If Arnd picks a different first slice, P1 moves with it.
 
 ### P2: levels 15–52, dungeon by dungeon
 
-16. Duskhollow Keep: layout, wraith and banshee look cards, the 3 bosses.
+16. Duskhollow Keep: layout, wraith and banshee look cards, the 3 bosses. **0.022:** wraith,
+    banshee, blood-wraith (c11) and gargoyle (c12) sheets done; layout and bosses open.
 17. Sunken Forge of Bel-Khaz: layout, golems, cinder elemental, `charred` dead, 3 bosses.
 18. Root-Maw Abyss: layout with its vertical light falloff, myconids, treants, spiders, the
     Mycelial Leviathan.
-19. Blighted Abbey: the **Blight stage sheet** (one body through stages I–IV, then hulk,
+19. Blighted Abbey: the **Blight stage sheet** (stages I–IV done 0.022, c13) (one body through stages I–IV, then hulk,
     ash-hound and Bloom; drift 8), Cinder Purifiers, 3 bosses.
 20. Cinderwick Under-Vaults, Ziggurat of the Shattered Fang, Vault of the Pale Conclave: layouts,
     clockwork family, Naga, basilisk, bone colossus, Veil horrors, bosses.

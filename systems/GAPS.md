@@ -263,7 +263,7 @@ The bible is strong on identity and flavour, and parts of Chapter 06 are real ma
 
 | ID | Gap | Type | Where | Pri |
 |---|---|---|---|---|
-| NAM-01 | Gnollcrag boss: *War-Chief Krag-Jaw* (04 §4.4) vs. *War-Chief Ironmaw* (03 §3, 06 §3.6). | Conflict | 03; 04; 06 | P3 |
+| NAM-01 | Gnollcrag boss: *War-Chief Krag-Jaw* (04 §4.4) vs. *War-Chief Ironmaw* (03 §3, 06 §3.6). Resolved for Ironmaw: Chapter 03 owns the dungeons, and 06 and `data/loot.json` already use it. | Conflict → **Filled 0.022** | 03; 04; 06 | P3 |
 | NAM-02 | Two different abilities called *Second Wind* (Human racial and Warrior Lv 20) and *Shadow-Step* (Umbral racial) vs. *Shadow-Step Pivot* (Rogue). | Conflict | 02 §1; 06 §1, §8 | P3 |
 | NAM-03 | Pacify / Lull / Harmony / Pacify (Lull) / Harmony of the Wild / Harmony of the Glade, and Turn Undead / Smite Undead / Slay Undead, used for the same ideas in different chapters. | Conflict | 04 §4.7; 06 kits | P3 |
 | NAM-04 | Relic effects differ in detail between 04 and 06: Bard lute +40% (04) vs. +35% (06); Wizard "Cataclysmic Mana-Burst" (04) vs. "Cataclysmic Surge" with 90 s storage (06); Paladin "party Fear-purge" (04) vs. "Ward of Courage CD −15 s" (06). | Conflict | 04 §4.12; 06 §3.7 | P3 |

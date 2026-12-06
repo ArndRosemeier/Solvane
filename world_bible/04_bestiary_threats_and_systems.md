@@ -47,6 +47,8 @@ Beyond realistic fauna, Solvane's untamed peaks, badlands, and deep seas teem wi
 | **Dusk-Manticores & Gorge Harpies** | `[New Bespoke Rig]` | Ruined viaducts, mountain passes, borderland badlands | Manticores volley venomous tail-quills at ranged casters; Harpy covens weave discordant *Siren-Shriek* charms/fears, rewarding Bard counter-songs and disciplined line-of-sight pulls. |
 | **Abyssal Sea Serpents & Reef Krakens** | `[New Bespoke Rig]` | Deep shipping lanes outside **Valenport**, sunken coastal reefs | Multi-segmented leviathans and tentacled terrors that occasionally breach beside scheduled **Valenport Galleons**, triggering dynamic deck-defense encounters and high-level coastal boss hunts (1–4 players, or solo mastery at +3–6 levels). |
 
+*Concept sheets:* [Suncoast cliff harpy](./art/creatures/c06_coastal_harpy.jpg) (the coastal harpies of Suncoast Downs, Lv 1–10, Chapter 03), [young crag griffin and the adult](./art/creatures/c09_crag_griffin.jpg) (Pineward March young; the adult size is still open, see `art/COVERAGE.md`).
+
 ---
 
 ### C. Ridable Mounts: Overland Horses & Exotic Regional Steeds
@@ -105,6 +107,7 @@ Leveraging `skeletal.ts` atop the exact **10-race rig**, Solvane's Hollowed Dead
 To deliver the classic EverQuest chills of haunted keeps—where mundane iron passes harmlessly through mist—Solvane pairs skeletal legions with bespoke spectral entities:
 - **Spectral Wraiths & Dread Shades** (`[New Bespoke Rig]`): Flowing translucent cloth-and-smoke silhouettes with hollow glowing eyes drifting through **Duskhollow Keep** and **Vault of the Pale Conclave**. **Magic/Silver Threshold:** Immune to non-magical mundane weapons, making silvered Dwarven blades, Magician conjured weapons, and Enchanter *Enchant Weapon* thrilling early-to-mid milestones!
 - **Pale-Crown Banshees** (`[New Bespoke Rig]`): Floating spectral weepers whose telegraphed *Keening Wail* inflicts AoE mana-burn and silence unless interrupted by Monk kicks, Paladin stuns, or Rogue gouges.
+- *Concept sheet:* [wraith, Pale-Crown banshee and blood-wraith](./art/creatures/c11_duskhollow_spectres.jpg) at true size (Duskhollow Keep).
 - **Bone-Amalgam Colossi** (`[New Bespoke Rig]`): Multi-limbed ossuary constructs stitched from dozens of battlefield skeletons by Conclave High Liches, serving as dungeon wing bosses.
 
 ---
@@ -122,6 +125,8 @@ Directly extending the planned recipe hook in `packages/core/src/deformRecipe.ts
 3. **Stage III — The Twisting (*`deform("blight")` Active*):** Asymmetric spinal hunch, one hypertrophied calcified claw-arm, slack jaw, glowing ash-fissures splitting the skin, and an erratic lurching sprint. **Blight-Twisted Hulks** and **Ash-Hounds** anchor **The Blighted Abbey of Saint Veyn**.
 4. **Stage IV — Star-Ash Bloom (*`[New Bespoke Rig]` Terminal Hive*):** The host petrifies into a towering, pulsing crystalline ash-spire that periodically detonates **Spore-Ash Squalls**, empowering Blighted mobs and draining unwarded stamina/mana until burned down by DPS.
 
+*Concept sheet:* [the four stages on one body](./art/creatures/c13_blight_stages.jpg). Hulks, ash-hounds and Ascended Blight-Knights have no picture yet.
+
 **Tactical Counterplay:** **Silver-Moss Draughts** (Alchemy), **Clockwork Rebreathers** (Goblin Tinkering), and **Shaman/Cleric Disease Wards** counter *Ash-Choke* stacking—rewarding smart dungeon preparation.
 
 ### The Order of the Silver Beak (`[Actors Ready]` — `med-plague-doctor`)
@@ -137,7 +142,8 @@ Civilization in Solvane is a constellation of lantern-lit cities ringed by cunni
 
 ### 1. Gnoll Packs & Beastmen Tribes (`[New Bespoke Rig]` + `[Actors Ready]` Canids)
 - **Gnoll Packs (*Gnollcrag Warrens*):** Bespoke hunched, digitigrade hyena-snouted beastmen—Solvane's iconic early-to-mid dungeon rite of passage (heir to Blackburrow)—flanked by `wildmesh3d` War-Hyenas and Grey Wolves.
-  - *Signature Mechanics:* Linked pack aggro; **Runner Reflex** (at 20% HP, wounded Gnoll Scouts howl and bolt down tunnels to fetch 4–6 allies—teaching every new group the gospel of **Snare** and **Root**); **Bone-Cackler Shamans** casting heals and slows; **War-Chief Krag-Jaw**.
+  - *Signature Mechanics:* Linked pack aggro; **Runner Reflex** (at 20% HP, wounded Gnoll Scouts howl and bolt down tunnels to fetch 4–6 allies—teaching every new group the gospel of **Snare** and **Root**); **Bone-Cackler Shamans** casting heals and slows; **War-Chief Ironmaw** (with Fang-Caller Grizzak and Master Brewer Snarltooth, [Chapter 03](./03_world_gazetteer_and_dungeons.md) dungeon 1).
+  - *Concept sheets:* [scout turnaround](./art/creatures/c01_gnoll_scout_turnaround.jpg) (the gnoll base body), [the five ranks](./art/creatures/c02_gnoll_ranks.jpg), [the three named gnolls](./art/creatures/c03_gnoll_bosses.jpg). Look: spotted dun hyena fur, a dark mane, and the **Redjaw** clan mark, a rust-red stained muzzle.
 - **Tunnel-Kobolds & Crag-Minotaurs (`[New Bespoke Rig]`):** Candle-helmeted reptilian-canine Kobold miners skittering through borderland silver mines, and towering bull-headed **Crag-Minotaurs** guarding ruined highland labyrinths with massive knockback *Gore-Charges*.
 
 ### 2. The Shattered Conclave (`[Actors Ready]` 10 Races + Fantasy Wardrobe)
@@ -161,6 +167,19 @@ To ensure Solvane's subterranean jungle feels deeply alien and wondrous, **The R
 
 ### 6. Renegade Warbands & Raiders (`[Actors Ready]`)
 - **Blood-Tusk Orc Marauders** (`markChance: 0.70`, `warpaint_mask`, `warlord`/`viking` gear with group *War-Chant* haste buffs), **Cinderwick Goblin Sappers** (flash-smoke bombs & proximity mines), **Umbral Dusk-Blades** (`ninja`/cowl assassins), and frontier highwaymen (`med-archer`, `med-man-at-arms`).
+
+### 7. Veridia's Lesser Threats (named in Chapter 03, no family above)
+Chapter 03 puts these in Veridia's first zones and dungeons. They had no bestiary entry; the sheets are their first picture and their first size. Mechanics are still open (`systems/GAPS.md`).
+
+| Threat | Where (Chapter 03) | Production Tag | Concept sheet |
+|---|---|---|---|
+| **Cellar oozes, cistern-oozes, vat-slimes** | Valenport Undercroft (Lv 1–4), Gnollcrag Flooded Cistern, Snarltooth's vats | `[New Bespoke Rig]` (AssetGenerator `creature_murk_slime` / `creature_lumen_slime` as a start) | [c04](./art/creatures/c04_cistern_oozes.jpg): murky, milky and amber jelly with what they swallowed inside; never toxic green |
+| **Giant wharf-rats, giant cavern rats** | Valenport (Lv 1–5), Gnollcrag Warrens | `[Actors Ready]` if a WildMesh3D rat exists, else AssetGenerator `creature_quarry_rat` | [c05](./art/creatures/c05_giant_rats.jpg) |
+| **Briar-spriggans** | Brambleford Vale, Briar-Hollow Thicket (Lv 5–10) | `[New Bespoke Rig]` | [c07](./art/creatures/c07_briar_spriggan.jpg): bramble-cane body, blackthorn mask face, leaf-and-blackberry crown |
+| **Giant forest spiders** | Pineward March (Lv 1–12) | `[New Bespoke Rig]` (AssetGenerator `crawler_spider_wolf` as a start) | [c08](./art/creatures/c08_forest_spider.jpg): pine-bark camouflage hunting spider; the Root-Maw chitin-stalkers (§4.4.4) are a different, larger family |
+| **Grave-wisps, aqueduct wisps, restless highland spirits** | Suncoast Downs barrows and Broken Aqueduct (Lv 1–10), Pineward March | `[New Bespoke Rig]` + Engine see-through custom material | [c10](./art/creatures/c10_wisps_spirits.jpg): faint, mostly transparent, they bend light more than they shine (Chapter 05 §4.7.1) |
+| **Stone gargoyles** | Duskhollow Keep gatehouse (Lv 15–18) | `[New Bespoke Rig]` | [c12](./art/creatures/c12_gargoyle.jpg): rain-stained Age II slate and limestone, crouched as a statue until it wakes |
+| **Blood-wraiths** | Duskhollow Keep ossuary (Lv 22–26) | `[New Bespoke Rig]` (shares the wraith rig, §4.2 B) | [c11](./art/creatures/c11_duskhollow_spectres.jpg) |
 
 ---
 
