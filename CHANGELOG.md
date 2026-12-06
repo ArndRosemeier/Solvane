@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.039 (2026-12-06)
+- **Volumetric clouds** (light pass C). Engine 0.105's `World::set_volumetric_clouds` replaces the sky's flat cloud streaks with cumulus that has depth: marched through a shell of the sky and lit by the sun through the cloud above each point and by the sky (from the 0.104 atmosphere), so the tops are bright, the bases grey-blue and the edges fray into wisps; they drift with the wind. `data/looks/light.json` gains `cloud_shapes` {bottom_m, thickness_m, size_m, detail, steps}; Suncoast Downs: bases at 1400 m, 1500 m deep, clouds about 1100 m across, 40 steps. `SOLVANE_CLOUDS=flat` shows the old layer. Shots: `calibration/game/shots/passC-*`.
+
 ## 0.038 (2026-12-06)
 - **Two open creature questions settled (Arnd).** The Redjaws keep two kinds of beast: **war-hyenas** (the chained beasts at the Gnollcrag palisade and Fang-Caller Grizzak's two hound-guards) and **rabid grey wolves**. Chapters 03 and 04 use these names everywhere, and `data/bestiary.json` has `war_hyena` (new, Lv 8–14, Gnollcrag, Redjaw faction) and `grey_wolf` (was `dire_wolf`). The adult alpine griffin, also the Tamed Alpine Griffin mount, stands **1.6 m at the shoulder** (2.3 m to the head); the c09 sheet draws it smaller. AssetGenerator's `creature_adult_griffin` is built to that size. `COVERAGE.md` drifts 11 and 12 are closed.
 

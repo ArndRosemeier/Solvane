@@ -16,7 +16,8 @@
         "vignette": 0.18
       },
       "ambient_occlusion": { "radius_m": 1.5, "intensity": 1.6 },
-      "atmosphere": { "haze": 16.0, "haze_height_m": 2500, "distance_scale": 12.0, "ground": [120, 115, 70] }
+      "atmosphere": { "haze": 16.0, "haze_height_m": 2500, "distance_scale": 12.0, "ground": [120, 115, 70] },
+      "cloud_shapes": { "bottom_m": 1400, "thickness_m": 1500, "size_m": 1100, "detail": 0.45, "steps": 40 }
     }
   }
 }
