@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["calibration/plate07", "calibration/closeup", "calibration/patch", "areas", "rules", "sim"]
+members = ["calibration/plate07", "calibration/closeup", "calibration/patch", "areas", "rules", "sim", "coop"]
 
 [workspace.package]
 edition = "2021"
@@ -9,6 +9,8 @@ publish = false
 [workspace.dependencies]
 # One pinned Engine for the whole game. Move the rev on purpose, never implicitly.
 engine = { git = "https://github.com/ArndRosemeier/Engine", rev = "fc28f3d8031ec2e9f4947391bd012a88fa3f04df" }
+# Co-op relay client (gamehub's rust/ crate), pinned the same way.
+gamehub = { git = "https://github.com/ArndRosemeier/gamehub", rev = "249f7bba1210e87ffa0d3b94cc3f2df07efd7f0c" }
 
 [workspace.lints.rust]
 warnings = "deny"

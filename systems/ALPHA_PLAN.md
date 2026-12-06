@@ -28,7 +28,7 @@ Three choices carry the plan:
 | Engine 0.098 | characters with animation states, navigation, crowds, physics, particles, ribbons, decals, lamps, labels, floating text, save/load, egui HUD helpers, streamed terrain with grass | themed UI skin, gamepad input, weapon trails, nav on streamed ground (to check), animation layers, a character viewport in a UI panel |
 | Actors 0.44 | MetaHuman creator (TypeScript); Rust port with MakeHuman humans, garments and an Engine adapter | MetaHuman in Rust; armour that reads as Solvane tiers; combat clips |
 | AssetGenerator | 26 rigged Veridia creatures, variants, `prop.assembly` | weapons and shields (about 27 held kinds), item icons |
-| gamehub | host-authoritative relay, snapshots, deltas, binary frames | a Rust client |
+| gamehub | host-authoritative relay, snapshots, deltas, binary frames; Rust client and Solvane's `coop` crate (0.030) | a `solvane` app key on the server; near/far snapshot rates |
 | Areas (own thread) | generated Suncoast patch with POIs | the rest of the slice |
 
 ## How the game is put together
@@ -136,7 +136,7 @@ under `ui-theme/concepts/`; mock source under `ui-theme/mock/`.
 | M3 | The theme: `UiSkin` and the themed HUD and screens | Engine `UiSkin` |
 | M4 | The living world: mobs awake and asleep, death and gravestone, vendors, bank, quests, map, journal | Engine nav on streamed ground |
 | M5 | Characters and saves: creation with sliders, save format, menus, options, gamepad | Actors MetaHuman in Rust; Engine gamepad |
-| M6 | Co-op: host and guests through gamehub, lobby, replayed host logs | gamehub Rust client |
+| M6 | Co-op: host and guests through gamehub, lobby, replayed host logs | gamehub Rust client (done, 0.030: crate `coop`) |
 
 ## Decisions (6 Dec)
 
