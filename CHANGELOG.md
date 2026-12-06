@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.042 (2026-12-06)
+- **Barley at the start, gold from afar** (land pass 3). Engine pinned to 0.108.
+  - Maps take hand-touch fields: `fields_at` lists points whose field cell is barley, whatever the dice and the slope say. The Suncoast patch puts barley on the rise to the right of the road at the start, as the reference frame f80 has it. The new field edges get walls too.
+  - Barley stays gold to the horizon. A paint role can name the `crop` that stands on it. Engine's `GroundLayers::with_crop` turns that ground towards the crop's colour where the grass blades end, so far fields no longer show as bare brown soil past 60 m.
+- Now against the target: `calibration/game/shots/land3-compare.jpg`.
+
 ## 0.041 (2026-12-06)
 - **How each weapon style holds its weapons** (`data/looks/clips.json` `holds`, read as `game::clips::StyleHolds`): per style the main hand, the off hand and, for staves, the two-handed melee grip. `tilt` is the wrist tilt in degrees on top of the clip, measured on each style's Mixamo clips with Actors' `grip-style.mjs` (swords, great swords, daggers and swung staves 20, axes 25, a staff carried for casting 0). `second` puts the other hand on the weapon's second grip by IK, `strap` wears a shield on the forearm strap, `bow` makes the other hand draw the string. These feed Actors' grip (`HoldOptions`, `actors_core::grip` 0.48) when the combat code puts weapons in hands. A test checks that every style has an entry.
 

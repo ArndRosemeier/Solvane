@@ -86,7 +86,12 @@
       },
       "field": {
         "set": "stubble",
-        "tile_m": 2.0
+        "tile_m": 2.0,
+        "crop": [
+          200,
+          165,
+          92
+        ]
       },
       "road": {
         "set": "road_flags",
