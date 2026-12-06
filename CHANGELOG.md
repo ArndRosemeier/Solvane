@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.041 (2026-12-06)
+- **How each weapon style holds its weapons** (`data/looks/clips.json` `holds`, read as `game::clips::StyleHolds`): per style the main hand, the off hand and, for staves, the two-handed melee grip. `tilt` is the wrist tilt in degrees on top of the clip, measured on each style's Mixamo clips with Actors' `grip-style.mjs` (swords, great swords, daggers and swung staves 20, axes 25, a staff carried for casting 0). `second` puts the other hand on the weapon's second grip by IK, `strap` wears a shield on the forearm strap, `bow` makes the other hand draw the string. These feed Actors' grip (`HoldOptions`, `actors_core::grip` 0.48) when the combat code puts weapons in hands. A test checks that every style has an entry.
+
 ## 0.040 (2026-12-06)
 - **Walls built stone by stone, real wildflower heads** (land pass 2). Engine pinned to 0.106.
   - Field and road walls are now Engine dry-stone walls (`drystone_wall`) instead of boxes with a rubble photo. They have courses that break joint, thin stacked stones, through-stones, closed ends and a coping of stones set on edge. Each piece of wall is one of 15 sections (5 heights × 3 seeds), placed as LOD instances and stretched a little to fit. Bodies come from `add_collider_box`.
