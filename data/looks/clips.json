@@ -1,5 +1,5 @@
 {
-  "about": "Which animation clip a character plays for what (alpha plan: combat animations per weapon style). Clips are Mixamo mocap in the private clip library (PrivateAssets, `library`); names starting `pack:` are clips of the Actors human pack. Slots: a style's own entry wins, else `shared`. Several clips in a slot are variants: swings take turns, deaths and hits pick one. Abilities get a slot from `rules` (first match), `abilities` overrides. Read by game/src/clips.rs. Ranged shots: the shot slot draws the arrow, the game holds `shot.hold` for the rest of the aim time and ends with `shot.release`. Blocks: `block.start`, `block.hold` (loop), `block.hit`.",
+  "about": "Which animation clip a character plays for what (alpha plan: combat animations per weapon style). Clips are Mixamo mocap in the private clip library (PrivateAssets, `library`); names starting `pack:` are clips of the Actors human pack. Slots: a style's own entry wins, else `shared`. Several clips in a slot are variants: swings take turns, deaths and hits pick one. Abilities get a slot from `rules` (first match), `abilities` overrides. Read by game/src/clips.rs. Ranged shots: the shot slot draws the arrow, the game holds `shot.hold` for the rest of the aim time and ends with `shot.release`. Blocks: `block.start`, `block.hold` (loop), `block.hit`. Casts: the cast slot plays once, `cast.hold` (loop) fills the rest of a cast bar longer than the clip, `cast.channel` (loop) runs for channelled spells.",
   "library": "mixamo/clips/index.json",
   "required": ["idle", "idle.fidget", "walk.forward", "walk.back", "walk.left", "walk.right", "run.forward", "run.back", "run.left", "run.right", "turn.left", "turn.right", "jump", "draw", "sheathe", "combat.idle", "attack", "strike", "heavy", "sweep", "kick", "charge", "shout", "power_up", "block.start", "block.hold", "block.hit", "parry", "dodge", "hit.light", "hit.heavy", "death", "cast.quick", "cast.bolt", "cast.long", "cast.area", "cast.buff", "cast.heal", "cast.curse", "cast.summon", "cast.portal", "react.knockdown", "react.get_up", "react.stun", "react.feign_death", "hurt.idle", "hurt.walk", "hurt.run", "sneak.forward", "sneak.idle", "sit.down", "sit", "sit.up", "drink", "kneel.inspect", "kneel.pray", "loot", "throw"],
   "styles": {
@@ -195,7 +195,7 @@
     "unarmed": {
       "idle": "mma idle",
       "idle.fidget": ["1h unarmed idle looking ver. 1", "1h unarmed idle looking ver. 2"],
-      "combat.idle": "mma idle",
+      "combat.idle": "martial fighting idle",
       "walk.forward": "1h unarmed walk forward",
       "walk.back": "1h unarmed walk back",
       "run.forward": "1h unarmed run forward",
@@ -212,15 +212,15 @@
       "kick": ["mma side kick", "mma high kick"],
       "charge": "flying knee punch combo",
       "power_up": "magic 1h cast spell 01",
-      "parry": "1h block react large",
-      "block.start": "1h block react large",
-      "block.hold": "mma idle",
-      "block.hit": "1h block react large"
+      "parry": ["martial outward block", "martial center block"],
+      "block.start": "martial center block",
+      "block.hold": "martial fighting idle",
+      "block.hit": ["martial body block", "martial outward block"]
     },
     "dual_wield": {
       "idle": "1h unarmed idle",
       "idle.fidget": ["1h unarmed idle looking ver. 1", "1h unarmed idle looking ver. 2"],
-      "combat.idle": "mma idle",
+      "combat.idle": "dagger knife idle",
       "walk.forward": "1h unarmed walk forward",
       "walk.back": "1h unarmed walk back",
       "run.forward": "1h unarmed run forward",
@@ -236,9 +236,9 @@
       "sweep": "dual weapon combo",
       "kick": "1h melee attack kick ver. 2",
       "charge": "stab reverse grip",
-      "parry": "1h block react large",
+      "parry": ["martial outward block", "1h block react large"],
       "block.start": "1h block react large",
-      "block.hold": "mma idle",
+      "block.hold": "dagger knife idle",
       "block.hit": "1h block react large"
     }
   },
@@ -252,7 +252,7 @@
     "charge": "adventure running",
     "shout": "1h taunt battlecry",
     "power_up": "1h taunt chest thump",
-    "dodge": ["bow dodge left", "bow dodge right", "bow dodge backward"],
+    "dodge": ["dodge left", "dodge right", "dodge back", "bow dodge left", "bow dodge right", "bow dodge backward"],
     "leap_back": "bow dodge backward",
     "hit.light": ["magic react small from front", "magic react small from left", "magic react small from right"],
     "hit.heavy": ["magic react large from front", "magic react large from left", "magic react large from right"],
@@ -260,15 +260,15 @@
     "cast.quick": ["magic 1h magic attack 01", "magic 1h magic attack 03"],
     "cast.bolt": ["magic 2h magic attack 03", "magic 1h cast spell 01", "magic 2h magic attack 02"],
     "cast.throw": "casting spell throw",
-    "cast.long": ["magic 2h magic attack 01", "magic 2h magic attack 05"],
+    "cast.long": ["magic 2h magic attack 01", "magic 2h magic attack 05", "cast magic spell casting"],
     "cast.area": ["magic 2h magic area attack 01", "magic 2h magic area attack 02"],
     "cast.buff": "magic 1h magic attack 02",
-    "cast.heal": "magic 2h cast spell 01",
+    "cast.heal": ["cast magic heal", "magic 2h cast spell 01"],
     "cast.curse": ["magic 1h magic attack 02", "magic 1h magic attack 03"],
     "cast.summon": "magic 2h cast spell 01",
     "cast.portal": "magic 2h cast spell 01",
     "cast.pull": "magic 2h magic attack 04",
-    "cast.channel": "magic 2h magic attack 04",
+    "cast.channel": "cast loop wide arm",
     "react.knockdown": "stunned knockdown",
     "react.get_up": "getting up",
     "react.stun": "injured stumble idle",
@@ -289,11 +289,14 @@
     "drink": "pack:eat or drink",
     "kneel.down": "kneeling down",
     "kneel.up": "up from kneeling",
-    "kneel.inspect": "pack:interact", "kneel.look": "kneeling inspecting",
+    "kneel.inspect": "pack:interact",
+    "kneel.look": "kneeling inspecting",
     "kneel.pray": "praying kneeling",
     "loot": "pack:pick up",
     "throw": "throw",
-    "wave": "injured wave idle"
+    "wave": "injured wave idle",
+    "cast.hold": ["cast loop spell casting", "cast loop two hand"],
+    "duck": "dodge duck"
   },
   "rules": [
     { "when": { "has": ["summon"] }, "play": "cast.summon" },
