@@ -12,6 +12,18 @@ shaders with looks as data. This file adds what is particular to Solvane.
   (`Cargo.toml`: the `engine` dependency and the `wgpu`/`wgpu-core` patches, bumped together).
   When Engine lacks something, add it to Engine as a general feature, not a Solvane workaround.
 
+## Tests and the CI budget
+
+- **CI test budget: 2 minutes.** The tests CI runs on every push and pull request
+  (`.github/workflows/ci.yml`: the `rules`, `sim`, `coop`, `areas` and `game` crates) finish
+  within 2 minutes of running; installing and compiling don't count. The step times out past
+  it. Never raise the budget to fit a test: make it faster (fewer duels, smaller samples) or
+  make it slow.
+- **Slow tests** are `#[ignore = "slow"]`: `cargo test -- --ignored` runs them, and on GitHub the
+  `slow` job when the ci workflow is started by hand. Verify runs (`tools/verify.py`) are slow
+  too and run by hand. Run them when you change what they cover. A slow suite may also start
+  automatically for a good reason (the files it guards changed), named in its workflow.
+
 ## Never design a 3D scene without a reference
 
 Every 3D scene, area, POI recipe or calibration shot is built against a reference picture
