@@ -48,6 +48,10 @@ pub struct PartDef {
     /// Colour the texture is multiplied by (sRGB bytes); none keeps the texture's own.
     #[serde(default)]
     pub tint: Option<[u8; 3]>,
+    /// Built of cut blocks in relief near by (Engine masonry), in this look;
+    /// `material` stays the look from afar.
+    #[serde(default)]
+    pub masonry: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

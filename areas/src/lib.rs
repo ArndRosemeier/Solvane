@@ -439,6 +439,26 @@ impl Area {
         }
     }
 
+    /// Trodden, stony ground round the feet of an aqueduct's piers, 0..1:
+    /// where the fallen blocks lie the grass gives out to bare soil.
+    pub fn rubble(&self, x: f32, z: f32) -> f32 {
+        let mut best: f32 = 0.0;
+        for spot in &self.map.hand_spots {
+            let Some(aq) = &spot.aqueduct else { continue };
+            let (d, t) = seg_dist([x, z], aq.from, aq.to);
+            if d > 6.0 || aq.spans < 1 {
+                continue;
+            }
+            let n = aq.spans as f32;
+            let i = (t * n).round();
+            let at = [aq.from[0] + (aq.to[0] - aq.from[0]) * i / n, aq.from[1] + (aq.to[1] - aq.from[1]) * i / n];
+            let r = dist2([x, z], at).sqrt();
+            let edge = 3.6 + 1.4 * noise::fbm2(self.map.seed ^ 0x5B, x / 2.5, z / 2.5, 2);
+            best = best.max(1.0 - smoothstep(edge - 1.5, edge, r));
+        }
+        best
+    }
+
     /// Ground cover at a point.
     pub fn cover(&self, x: f32, z: f32) -> Cover {
         let g = &self.biome.ground;
@@ -453,6 +473,7 @@ impl Area {
         if in_field {
             green = g.fields.green;
         }
+        let green = green * (1.0 - 0.6 * self.rubble(x, z));
         Cover { green, in_field }
     }
 
@@ -482,7 +503,7 @@ impl Area {
         w = w.max(noise::smoothstep(0.22, 0.4, self.slope(x, z)) * 0.8);
         // Patches on the open downs.
         let patch = noise::smoothstep(0.35, 0.7, noise::fbm2(seed + 1, x / 23.0, z / 23.0, 3));
-        (w.max(patch * 0.6) * off_road).clamp(0.0, 1.0)
+        (w.max(patch * 0.6) * off_road * (1.0 - self.rubble(x, z))).clamp(0.0, 1.0)
     }
 
     /// How much of each painted role covers a point, in the order turf,
@@ -509,6 +530,7 @@ impl Area {
         let verge = verge.min(flat - field);
         let open = flat - field - verge;
         let worn = noise::smoothstep(0.35, 0.75, noise::fbm2(seed + 2, x / 11.0, z / 11.0, 3)) * p.worn.clamp(0.0, 1.0);
+        let worn = worn.max(self.rubble(x, z) * 0.55);
         let soil = open * worn;
         let turf = open - soil;
         [turf.max(0.0), verge.max(0.0), soil.max(0.0), field.max(0.0), road.max(0.0), bank.max(0.0)]
@@ -875,6 +897,7 @@ impl Area {
                         scale: [1.0, 1.0, 1.0],
                     });
                 }
+                out.extend(self.foot_rubble(*s, *g, aq.from[0].to_bits() as u64 ^ (i as u64) << 8));
             } else {
                 out.extend(self.crumble(*s, top, *g, yaw, aq.from[0].to_bits() as u64 ^ i as u64));
             }
@@ -913,8 +936,56 @@ impl Area {
                 roll_deg: 0.0,
                 scale: [step, 1.0, 1.0],
             });
+            // Bushes and grass rooted in the silted channel along the deck.
+            if self.parts.parts.contains_key("shrub") {
+                let mut rng = Rng::new(hash3(self.map.seed ^ 0xDEC4, aq.from[0].to_bits() as i64, j as i64));
+                let (ux, uz) = (dx / len, dz / len);
+                for _ in 0..rng.count([0, 3]) {
+                    let t = rng.range([-0.45, 0.45]) * step;
+                    let side = rng.range([-0.5, 0.5]);
+                    out.push(Piece {
+                        part: "shrub".into(),
+                        pos: [mid[0] + ux * t - uz * side, pier_top + channel_h - 0.1, mid[1] + uz * t + ux * side],
+                        yaw_deg: rng.range([0.0, 360.0]),
+                        pitch_deg: 0.0,
+                        roll_deg: 0.0,
+                        scale: [rng.range([0.35, 0.75]); 3],
+                    });
+                }
+            }
         }
         Ok(out)
+    }
+
+    /// What lies at the foot of a standing pier after two thousand years:
+    /// a few blocks fallen from the deck and the cornices, half sunk, and
+    /// broken stone round them.
+    fn foot_rubble(&self, at: [f32; 2], ground: f32, seed: u64) -> Vec<Piece> {
+        let mut rng = Rng::new(hash3(self.map.seed ^ 0xF007, seed as i64, 1));
+        let mut out = vec![];
+        let mut drop = |part: &str, n: [u32; 2], d: [f32; 2], sink: f32, tilt: f32, s: [f32; 2]| {
+            let Some(def) = self.parts.parts.get(part) else { return };
+            // Heaped on one side more than the other.
+            let side = rng.range([0.0, std::f32::consts::TAU]);
+            for _ in 0..rng.count(n) {
+                let a = side + rng.range([-1.4, 1.4]);
+                let r = rng.range(d);
+                let (x, z) = (at[0] + a.cos() * r, at[1] + a.sin() * r);
+                let g = self.height(x, z).min(ground + 1.5);
+                out.push(Piece {
+                    part: part.into(),
+                    pos: [x, g - def.size[1] * sink, z],
+                    yaw_deg: rng.range([0.0, 360.0]),
+                    pitch_deg: rng.range([-tilt, tilt]),
+                    roll_deg: rng.range([-tilt, tilt]),
+                    scale: [rng.range(s), rng.range(s), rng.range(s)],
+                });
+            }
+        };
+        drop("block", [3, 6], [1.6, 4.2], 0.12, 14.0, [0.9, 1.4]);
+        // Broken pieces of blocks, the same pale stone.
+        drop("block", [5, 9], [1.2, 4.8], 0.15, 35.0, [0.35, 0.65]);
+        out
     }
 
     /// A broken pier's ragged top (a few blocks left standing at odd angles)

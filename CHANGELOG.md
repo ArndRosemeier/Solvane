@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.047 (2026-12-06)
+- **The Broken Aqueduct is built of real blocks** (Arnd: "the aqueduct stones are still flat textures with nothing on it"). Piers, arches, the channel, the cornices and fallen blocks now use Engine 0.111 masonry near by (within 140 m): every block its own solid with worn and chipped edges, a little proud or sunk, deep joints, interlocking corners, arch rings of voussoirs with a keystone. From afar they keep the flat `concord_ashlar` look. A part opts in with `"masonry": "<look>"` in `parts.json`.
+  - New texture set `concord_face` (the face of one pale cream limestone block; the joints are geometry). Age on `concord_ashlar`: less lichen (0.35), more rain streaks (0.85).
+  - Every standing pier has fallen blocks and broken pieces at its foot, on trodden ground with thinner grass (`Area::rubble`). Bushes root in the silted channel along the deck.
+  - Shots and targets: `calibration/aqueduct/` (`shots/masonry1-compare.jpg`: before, now, paint-over). Still missing against the target: ivy, moss on the ledges, a crumbling top edge, bigger rubble heaps.
+- Engine 0.111 (masonry_box, masonry_arch).
+
 ## 0.046 (2026-12-06)
 - **Combat in the world** (alpha milestone M1, first pass). The Suncoast Downs have Redjaw gnolls: three camps north of the Valenport road (`data/encounters.json`, new), drawn with the rigged AssetGenerator gnolls (`data/looks/creatures.json`, `game/assets/creatures/`). The player is a level 10 paladin with the class's kit.
   - Rules: `Fight` works in 3D through a `Space` (distance and sight; the simulator keeps its line, and its output is byte-identical). Each unit has its own combat state; players are `controlled` (the fight never moves them or picks their abilities; auto-attack is a toggle); mobs notice by `ai.json` aggro radius, pull their camp, chase, leash home and respawn; hostile effects pull. An event stream (`FightEvent`: swings, hits, misses, casts, statuses, deaths) feeds the game.
