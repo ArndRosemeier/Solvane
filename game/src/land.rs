@@ -52,7 +52,7 @@ pub fn spawn_land(world: &mut World, area: &Arc<Area>, solid: bool) -> EngineRes
             t.with_color(rgb(chalk[0], chalk[1], chalk[2]))
                 .with_dry_ground(rgb(dry[0], dry[1], dry[2]))
                 .with_flowers(flowers)
-                .with_grass(Some(Grass { height: 0.45, density: 2.0, distance: 60.0 }))
+                .with_grass(Some(GRASS))
                 .with_ground_layers(ground_layers.clone())
         },
     );
@@ -60,17 +60,24 @@ pub fn spawn_land(world: &mut World, area: &Arc<Area>, solid: bool) -> EngineRes
     Ok(LandStats { piece_meshes })
 }
 
+/// The grass on the streamed ground; past its distance a crop shows as its colour.
+const GRASS: Grass = Grass { height: 0.45, density: 2.0, distance: 60.0 };
+
 /// The biome's paint roles as Engine ground layers, in the order of
 /// [`Area::paint`] (turf, verge, soil, field, road, bank); `None` when the
 /// biome paints nothing (then the road is a ribbon of flags instead).
 pub fn ground_layers(area: &Area) -> EngineResult<Option<GroundLayers>> {
     let Some(p) = &area.biome.ground.paint else { return Ok(None) };
     let dir = textures_dir();
-    let sets = [&p.turf, &p.verge, &p.soil, &p.field, &p.road, &p.bank]
-        .into_iter()
-        .map(|s| TextureLayer::load(dir.join(&s.set), s.tile_m))
-        .collect::<EngineResult<Vec<_>>>()?;
-    GroundLayers::new(sets).map(Some)
+    let roles = [&p.turf, &p.verge, &p.soil, &p.field, &p.road, &p.bank];
+    let sets = roles.iter().map(|s| TextureLayer::load(dir.join(&s.set), s.tile_m)).collect::<EngineResult<Vec<_>>>()?;
+    let mut layers = GroundLayers::new(sets)?;
+    for (i, s) in roles.iter().enumerate() {
+        if let Some([r, g, b]) = s.crop {
+            layers = layers.with_crop(i, rgb(r, g, b), GRASS.distance)?;
+        }
+    }
+    Ok(Some(layers))
 }
 
 // ------------------------------------------------------------------ meshes

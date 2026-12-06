@@ -2,12 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.042 (2026-12-06)
+## 0.043 (2026-12-06)
 - **Weapons, armour looks and icons for the alpha.**
   - `game/assets/items/`: 32 weapon kinds in tier I (Frontier Iron, Pinewood) and tier II (Veridian Steel, Heartwood), 64 .glb files built by AssetGenerator (`tools/weapons/kit.py` there) and lightened for the game by `tools/items/ship_weapons.py` (JPEG textures at 1024 px; Engine's glTF loader reads no WebP). Each carries the grip marks the hands hold it by: empty nodes `grip`, `grip2`, `tip`, `tip2`, `nock`, `strap`, `sheath`, +Y along the handle, +Z the leading edge, `extras.thickness` on grips. Bows have their string as a separate `string` node.
   - `data/looks/items.json`, read by `game::items_look::ItemLooks`: item base to weapon model (`held_model(base, tier)`, nearest built tier), armour weight and slot to Actors garments with tier I/II colours (`armour(weight, slot, tier)`), and the icon paths.
   - Icons: all 171 abilities at `game/ui/icons/abilities/<class>/<id>.webp` and all 91 item bases at `game/ui/icons/items/<base>.webp` (256 px, Meta Muse; weapons painted over studio renders of the models). Made by `tools/icons/make_icons.py` and `make_item_icons.py` from `abilities.json` and `items.json`.
   - Tests: every held base has a model and every armour piece garments; every ability and item base has an icon; weapon files have grips and load through Engine's loader (all of them in the slow suite).
+
+## 0.042 (2026-12-06)
+- **Barley at the start, gold from afar** (land pass 3). Engine pinned to 0.108.
+  - Maps take hand-touch fields: `fields_at` lists points whose field cell is barley, whatever the dice and the slope say. The Suncoast patch puts barley on the rise to the right of the road at the start, as the reference frame f80 has it. The new field edges get walls too.
+  - Barley stays gold to the horizon. A paint role can name the `crop` that stands on it. Engine's `GroundLayers::with_crop` turns that ground towards the crop's colour where the grass blades end, so far fields no longer show as bare brown soil past 60 m.
+- Now against the target: `calibration/game/shots/land3-compare.jpg`.
 
 ## 0.041 (2026-12-06)
 - **How each weapon style holds its weapons** (`data/looks/clips.json` `holds`, read as `game::clips::StyleHolds`): per style the main hand, the off hand and, for staves, the two-handed melee grip. `tilt` is the wrist tilt in degrees on top of the clip, measured on each style's Mixamo clips with Actors' `grip-style.mjs` (swords, great swords, daggers and swung staves 20, axes 25, a staff carried for casting 0). `second` puts the other hand on the weapon's second grip by IK, `strap` wears a shield on the forearm strap, `bow` makes the other hand draw the string. These feed Actors' grip (`HoldOptions`, `actors_core::grip` 0.48) when the combat code puts weapons in hands. A test checks that every style has an entry.

@@ -215,6 +215,17 @@ impl Area {
         area.plan_hand_spots()?;
         area.plan_landmarks()?;
         area.field_cells = area.cell_range().filter(|&(u, v)| area.field_cell(u, v)).collect();
+        let f = &area.biome.ground.fields;
+        let forced: Vec<(i64, i64)> = area
+            .map
+            .fields_at
+            .iter()
+            .map(|p| {
+                let (u, v) = area.field_uv(p[0], p[1]);
+                ((u / f.cell_m[0]).floor() as i64, (v / f.cell_m[1]).floor() as i64)
+            })
+            .collect();
+        area.field_cells.extend(forced);
         area.plan_pois()?;
         area.plan_bounds()?;
         Ok(area)
