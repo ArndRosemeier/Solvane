@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.034 (2026-12-06)
+- **Combat animation clips** (alpha plan, parallel track for M1). Mixamo mocap is the main source (Arnd's decision): 298 clips (sword and shield, great sword, axe, longbow, magic, injured and adventure packs, plus single clips for the monk, the rogue, knockdowns, kneeling and throwing) in a private clip library, PrivateAssets `mixamo/clips/`, played on MetaHumans with Actors 0.45 (`ClipLibraryClips`, retargeted at runtime, fingers included).
+- `data/looks/clips.json` says which clip plays for what: slots per weapon style (idle and fidgets, walk and run in four directions, turns, draw and sheathe, swings in turn, strike, heavy, sweep, kick, charge, block start/hold/hit, parry, dodge, light and heavy hits, deaths, casts), shared slots (casting kinds, knockdown, get up, stun, feign death, hurt locomotion, sneaking, sitting, drinking, kneeling, looting) and ordered rules that give every ability a slot from its data (spell, target, aoe, effects, cast time, movement), with a few overrides. `game::clips::ClipBook` reads it; a test checks every class has every slot and every ability of the 14 classes gets a clip, and (with PrivateAssets present) that every clip is in the library.
+- `systems/ALPHA_PLAN.md`: the combat-animation decision now reads Mixamo first, Quaternius (Actors human pack) for sitting, drinking and picking up.
+
+## 0.033 (2026-12-06)
+- **CI test budget: 2 minutes** (Arnd: the project will get big, CI time must not creep up). New `.github/workflows/ci.yml`: the tests of `rules`, `sim`, `coop`, `areas` and `game` on every push and pull request, compiled in their own step, then run with a 2 minute timeout (today about 15 s, most of it the balance pins). Slow tests are `#[ignore = "slow"]` and run only when the workflow is started by hand. Rule in AGENTS.md; the same rule is in Engine, AssetGenerator, Actors, gamehub and the Toolbox AGENTS template.
+
 ## 0.032 (2026-12-06)
 - **The game runs (alpha milestone M0).** New crate `game` (`solvane_game`, binary `solvane`): walk the generated Suncoast Downs patch as the MetaHuman Lorenzo (from PrivateAssets; a stand-in without it), third-person camera, WASD/QE/mouse, jump, auto-run, walk. `cargo run --release -p solvane_game`; see `game/README.md`.
 - The plan's seams, Engine-free and tested: `Intent` (every player action), `Host::apply_intent` (one place applies them, logged for replays; solo is a host without guests), `Host::move_order`/`report_motion` (Engine's character controller moves the player and reports back), one event stream (`take_events`), and the view model (`view::hud`) the HUD draws from. Speeds from the rules (`combat.json` run_speed, `world.json` movement); the host ticks at 20 Hz.

@@ -1,0 +1,47 @@
+name: ci
+
+# The tests of the game crates (rules, sims, co-op, areas, the game) on every push and pull request.
+# CI test budget: they finish within 2 minutes of running (building them does not count);
+# see "Tests and the CI budget" in AGENTS.md. Slow tests are #[ignore = "slow"] and run in
+# the slow job, only when this workflow is started by hand ("Run workflow").
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CRATES: -p solvane_rules -p solvane_sim -p solvane_coop -p solvane_areas -p solvane_game
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux packages Engine needs (audio, input)
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build the tests
+        run: cargo test $CRATES --locked --no-run
+      - name: Tests (2 minute budget)
+        timeout-minutes: 2
+        run: cargo test $CRATES --locked
+
+  slow:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux packages Engine needs (audio, input)
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # Every #[ignore]d test except the one that needs a live gamehub (it says what to set).
+      - name: Slow tests
+        run: cargo test $CRATES --locked -- --ignored --skip session_over_a_real_gamehub

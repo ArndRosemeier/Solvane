@@ -141,9 +141,14 @@ under `ui-theme/concepts/`; mock source under `ui-theme/mock/`.
 ## Decisions (6 Dec)
 
 - **UI direction:** orrery rings with moon-shard glass; ink for map and journal (above).
-- **Combat animations:** Quaternius CC0 Universal Animation Library 1 and 2, retargeted onto the
-  MetaHuman skeleton with Actors' retargeter. Gaps from Arnd's bought pack in PrivateAssets or from
-  Mixamo (Arnd fetches); those files stay in PrivateAssets and reach players only inside game builds.
+- **Combat animations:** Mixamo mocap is the main source (Arnd, 6 Dec, replacing "Quaternius first"
+  for quality): 298 clips (sword and shield, great sword, axe, longbow, magic, injured, adventure
+  packs and single clips for monk, rogue, knockdowns, kneeling) in a private clip library
+  (PrivateAssets `mixamo/clips/`), retargeted onto the MetaHuman skeleton at runtime with fingers
+  (Actors 0.45 `ClipLibraryClips`, `setClipFingers`). Which clip plays for what is
+  `data/looks/clips.json` (slots per weapon style, ability rules; `game::clips`). Quaternius CC0 (in
+  the Actors human pack) fills sitting, drinking, picking up. The Mixamo files stay in PrivateAssets
+  and reach players only inside game builds.
 - **Characters:** baked MetaHuman presets for M0 to M4; the Rust port in Actors runs in parallel for M5.
 - **Crafting:** parked.
 - **Slice:** Veridia 1 to 16 plus Gnollcrag Warrens.
