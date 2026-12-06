@@ -198,6 +198,7 @@ impl Looks {
         for (name, tile, rough) in [
             ("limestone", 2.0, 0.85),
             ("ashlar", 4.0, 0.85),
+            ("concord_ashlar", 4.5, 0.85),
             ("rubble", 3.0, 0.9),
             ("flagstone", 3.0, 0.85),
             ("bark", 2.0, 0.9),
@@ -392,7 +393,10 @@ fn spawn_pieces(world: &mut World, area: &Area, models: &Models, looks: &Looks) 
             if mesh.face_count() == 0 {
                 continue;
             }
-            let mesh = looks.finish(mesh, &material)?;
+            let mut mesh = looks.finish(mesh, &material)?;
+            if let Some(&[moss, lichen, stains]) = area.parts.age.get(&material) {
+                mesh.set_growth(Growth { moss, lichen, stains })?;
+            }
             let id = world.spawn(mesh);
             world.set_place(id, Place::new(origin.x, origin.y, origin.z))?;
             meshes += 1;
@@ -533,7 +537,20 @@ fn main() -> EngineResult<()> {
             let (y, p) = yaw_pitch(eye, feet + back * 30.0 + Vec3::Y * 1.6);
             (eye, y, p)
         } else {
-            let v = area.map.hand_spots[0].view.clone().expect("the hand spot has a view");
+            let mut v = area.map.hand_spots[0].view.clone().expect("the hand spot has a view");
+            // PATCH_EYE / PATCH_LOOK = "x,z,height above ground": another camera.
+            let three = |name: &str| {
+                setting(name).and_then(|s| {
+                    let n: Vec<f32> = s.split(',').filter_map(|t| t.trim().parse().ok()).collect();
+                    (n.len() == 3).then(|| [n[0], n[1], n[2]])
+                })
+            };
+            if let Some([x, z, h]) = three("PATCH_EYE") {
+                (v.eye, v.eye_height_m) = ([x, z], h);
+            }
+            if let Some([x, z, h]) = three("PATCH_LOOK") {
+                (v.look_at, v.look_height_m) = ([x, z], h);
+            }
             let eye = Vec3::new(v.eye[0], area.height(v.eye[0], v.eye[1]) + v.eye_height_m, v.eye[1]);
             let at = Vec3::new(v.look_at[0], area.height(v.look_at[0], v.look_at[1]) + v.look_height_m, v.look_at[1]);
             let (y, p) = yaw_pitch(eye, at);
