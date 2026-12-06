@@ -1,0 +1,266 @@
+//! Which animation clip a character plays for what: `data/looks/clips.json`.
+//!
+//! The clips are Mixamo mocap in the private clip library
+//! (`$PRIVATE_ASSETS/mixamo/clips/index.json`, Actors' clip library format),
+//! plus a few clips of the Actors human pack (names starting `pack:`). The
+//! book names clips by **slot** ("attack", "block.hold", "cast.bolt",
+//! "react.knockdown"); each weapon style fills the slots it has its own clips
+//! for, and the `shared` slots fill the rest. Abilities get their slot from
+//! ordered rules on their data (spell, target, aoe, effects, cast time), so a
+//! new ability needs no entry; `abilities` overrides the few the rules can't
+//! guess (feign death, pick locks).
+//!
+//! Engine-free: the game asks for clip names and loads them with Actors.
+
+use serde::Deserialize;
+use solvane_rules::data::{Ability, TargetKind, WeaponStyle};
+use std::collections::BTreeMap;
+use std::path::Path;
+
+/// One or several clips for a slot; several are varied (the n-th swing plays
+/// the n-th clip, a death picks one at random).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(untagged)]
+pub enum Clips {
+    One(String),
+    Many(Vec<String>),
+}
+
+impl Clips {
+    pub fn all(&self) -> &[String] {
+        match self {
+            Clips::One(c) => std::slice::from_ref(c),
+            Clips::Many(v) => v,
+        }
+    }
+
+    /// The `n`-th variant, wrapping around.
+    pub fn pick(&self, n: usize) -> &str {
+        let all = self.all();
+        &all[n % all.len()]
+    }
+}
+
+/// What an ability must have for a rule to match. Unset fields match anything.
+#[derive(Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct When {
+    pub spell: Option<bool>,
+    /// "self" or "enemy".
+    pub target: Option<String>,
+    pub aoe: Option<bool>,
+    /// Effects that must be present: damage, heal, statuses, resources,
+    /// threat, interrupt, movement, cleanse, summon, cooldowns, end_statuses.
+    #[serde(default)]
+    pub has: Vec<String>,
+    /// Effects that must be absent.
+    #[serde(default)]
+    pub lacks: Vec<String>,
+    /// Cast time at least / below this many seconds.
+    pub cast_min: Option<f32>,
+    pub cast_below: Option<f32>,
+    /// "toward", "away", "behind", "pull", "knockback".
+    pub moves: Option<String>,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Rule {
+    #[serde(default)]
+    pub when: When,
+    pub play: String,
+    #[serde(default)]
+    pub why: String,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+pub struct ClipBook {
+    /// Where the clip library lives, relative to PrivateAssets.
+    pub library: String,
+    /// Slots every style must fill (on its own or through `shared`).
+    pub required: Vec<String>,
+    pub styles: BTreeMap<String, BTreeMap<String, Clips>>,
+    pub shared: BTreeMap<String, Clips>,
+    pub rules: Vec<Rule>,
+    #[serde(default)]
+    pub abilities: BTreeMap<String, String>,
+}
+
+#[derive(Debug)]
+pub struct ClipError(pub String);
+
+impl std::fmt::Display for ClipError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for ClipError {}
+
+/// The key a weapon style has in the book.
+pub fn style_key(style: WeaponStyle) -> &'static str {
+    match style {
+        WeaponStyle::OneHand => "one_hand",
+        WeaponStyle::OneHandShield => "one_hand_shield",
+        WeaponStyle::TwoHand => "two_hand",
+        WeaponStyle::DualWield => "dual_wield",
+        WeaponStyle::Ranged => "ranged",
+        WeaponStyle::Staff => "staff",
+        WeaponStyle::Unarmed => "unarmed",
+    }
+}
+
+fn effects_present(a: &Ability) -> Vec<&'static str> {
+    let e = &a.effects;
+    let mut v = Vec::new();
+    let mut add = |on: bool, name: &'static str| {
+        if on {
+            v.push(name);
+        }
+    };
+    add(e.damage.is_some(), "damage");
+    add(e.heal.is_some(), "heal");
+    add(!e.statuses.is_empty(), "statuses");
+    add(!e.resources.is_empty(), "resources");
+    add(e.threat.is_some(), "threat");
+    add(e.interrupt, "interrupt");
+    add(e.movement.is_some(), "movement");
+    add(e.cleanse.is_some(), "cleanse");
+    add(e.summon.is_some(), "summon");
+    add(!e.cooldowns.is_empty(), "cooldowns");
+    add(!e.end_statuses.is_empty(), "end_statuses");
+    v
+}
+
+impl When {
+    pub fn matches(&self, a: &Ability) -> bool {
+        let present = effects_present(a);
+        let target = match a.target {
+            TargetKind::Caster => "self",
+            TargetKind::Enemy => "enemy",
+        };
+        let moves = a.effects.movement.as_ref().map(|m| {
+            if m.behind_target {
+                "behind"
+            } else if m.pull_target {
+                "pull"
+            } else if m.knockback > 0.0 {
+                "knockback"
+            } else if m.self_move < 0.0 {
+                "away"
+            } else {
+                "toward"
+            }
+        });
+        self.spell.is_none_or(|s| s == a.spell)
+            && self.target.as_deref().is_none_or(|t| t == target)
+            && self.aoe.is_none_or(|x| x == a.aoe.is_some())
+            && self.has.iter().all(|h| present.contains(&h.as_str()))
+            && !self.lacks.iter().any(|h| present.contains(&h.as_str()))
+            && self.cast_min.is_none_or(|c| a.cast >= c)
+            && self.cast_below.is_none_or(|c| a.cast < c)
+            && self.moves.as_deref().is_none_or(|m| moves == Some(m))
+    }
+}
+
+impl ClipBook {
+    pub fn load(path: impl AsRef<Path>) -> Result<ClipBook, ClipError> {
+        let path = path.as_ref();
+        let text = std::fs::read_to_string(path).map_err(|e| ClipError(format!("{}: {e}", path.display())))?;
+        serde_json::from_str(&text).map_err(|e| ClipError(format!("{}: {e}", path.display())))
+    }
+
+    /// The clips of a slot for a weapon style: the style's own, else the shared ones.
+    pub fn slot(&self, style: WeaponStyle, slot: &str) -> Option<&Clips> {
+        self.styles.get(style_key(style)).and_then(|s| s.get(slot)).or_else(|| self.shared.get(slot))
+    }
+
+    /// The slot an ability plays: its override, else the first rule that matches.
+    pub fn ability_slot(&self, a: &Ability) -> Option<&str> {
+        if let Some(s) = self.abilities.get(&a.id) {
+            return Some(s);
+        }
+        self.rules.iter().find(|r| r.when.matches(a)).map(|r| r.play.as_str())
+    }
+
+    /// The clips an ability plays for a weapon style.
+    pub fn ability(&self, style: WeaponStyle, a: &Ability) -> Option<&Clips> {
+        self.ability_slot(a).and_then(|s| self.slot(style, s))
+    }
+
+    /// Every clip name the book uses (for checking them against the library).
+    pub fn clip_names(&self) -> Vec<&str> {
+        let mut v: Vec<&str> = self
+            .styles
+            .values()
+            .flat_map(|s| s.values())
+            .chain(self.shared.values())
+            .flat_map(|c| c.all().iter().map(String::as_str))
+            .collect();
+        v.sort_unstable();
+        v.dedup();
+        v
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use solvane_rules::load::Rules;
+    use std::path::PathBuf;
+
+    fn data() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
+    }
+
+    fn book() -> ClipBook {
+        ClipBook::load(data().join("looks/clips.json")).unwrap()
+    }
+
+    #[test]
+    fn every_class_has_every_slot_and_every_ability_a_clip() {
+        let book = book();
+        let rules = Rules::load(data()).unwrap();
+        let mut missing = Vec::new();
+        for class in rules.classes.values() {
+            let style = class.weapon.style;
+            for slot in &book.required {
+                if book.slot(style, slot).is_none() {
+                    missing.push(format!("{} ({}): slot {slot}", class.id, style_key(style)));
+                }
+            }
+            for a in &class.abilities {
+                match book.ability_slot(a) {
+                    None => missing.push(format!("{}: ability {} matches no rule", class.id, a.id)),
+                    Some(s) if book.slot(style, s).is_none() => {
+                        missing.push(format!("{} ({}): ability {} plays {s}, which has no clip", class.id, style_key(style), a.id))
+                    }
+                    _ => {}
+                }
+            }
+        }
+        for id in book.abilities.keys() {
+            let known = rules.classes.values().any(|c| c.abilities.iter().any(|a| &a.id == id));
+            if !known {
+                missing.push(format!("override for unknown ability {id}"));
+            }
+        }
+        assert!(missing.is_empty(), "{}", missing.join("\n"));
+    }
+
+    /// With the private assets next to the repo (or `PRIVATE_ASSETS` set),
+    /// every Mixamo clip the book names must be in the library.
+    #[test]
+    fn clips_exist_in_the_private_library() {
+        let book = book();
+        let root = std::env::var("PRIVATE_ASSETS").map(PathBuf::from).unwrap_or_else(|_| data().join("../../PrivateAssets"));
+        let Ok(text) = std::fs::read_to_string(root.join(&book.library)) else {
+            eprintln!("no private clip library at {}; skipped", root.display());
+            return;
+        };
+        let index: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let names: Vec<&str> = index["clips"].as_array().unwrap().iter().filter_map(|c| c["name"].as_str()).collect();
+        let unknown: Vec<&str> = book.clip_names().into_iter().filter(|n| !n.starts_with("pack:") && !names.contains(n)).collect();
+        assert!(unknown.is_empty(), "not in the library: {unknown:?}");
+    }
+}
