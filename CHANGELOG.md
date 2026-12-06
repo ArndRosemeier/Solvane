@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.038 (2026-12-06)
+- **Two open creature questions settled (Arnd).** The Redjaws keep two kinds of beast: **war-hyenas** (the chained beasts at the Gnollcrag palisade and Fang-Caller Grizzak's two hound-guards) and **rabid grey wolves**. Chapters 03 and 04 use these names everywhere, and `data/bestiary.json` has `war_hyena` (new, Lv 8–14, Gnollcrag, Redjaw faction) and `grey_wolf` (was `dire_wolf`). The adult alpine griffin, also the Tamed Alpine Griffin mount, stands **1.6 m at the shoulder** (2.3 m to the head); the c09 sheet draws it smaller. AssetGenerator's `creature_adult_griffin` is built to that size. `COVERAGE.md` drifts 11 and 12 are closed.
+
 ## 0.037 (2026-12-06)
 - **Combat clips: the gaps filled.** 14 more Mixamo clips in the private clip library (PrivateAssets `mixamo/`, now 312 clips), used in `data/looks/clips.json`:
   - Casts: a new `cast.hold` slot (looping casting, two clips) fills the rest of a long cast bar after the cast clip; `cast.channel` is now a real loop (wide-arm casting); `cast.heal` gets Magic Heal; `cast.long` gets one more variant.
