@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.045 (2026-12-06)
+- `start.bat` (Arnd): double-click to play the current main. It updates Solvane and PrivateAssets (`PRIVATE_ASSETS`, default next to the repo) from GitHub's main without touching uncommitted changes or local commits, builds `solvane` in release and starts it; on any problem the window stays open with the message. The work is in `tools/start.ps1`; `SOLVANE_NO_PULL=1` skips the update.
+
 ## 0.044 (2026-12-06)
 - Slow suites never start on their own (Arnd): no push or path triggers, only by hand. AGENTS.md says so.
 
