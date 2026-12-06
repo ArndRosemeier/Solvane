@@ -18,7 +18,7 @@ pub mod world;
 pub mod world_rules;
 
 pub use duel::{duel, DuelResult, DuelSpec};
-pub use fight::{Fight, Metrics, Refused, Side, Unit, UnitId, Used};
+pub use fight::{Cause, Fight, FightEvent, Metrics, MissKind, MoveKind, Pos, Refused, Side, Space, Unit, UnitId, Used};
 pub use load::{LoadError, Rules};
 pub use loot::{Drop, DropContext, Item, ItemSpec};
 pub use sheet::{GearSpec, Sheet};

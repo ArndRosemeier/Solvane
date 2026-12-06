@@ -1,4 +1,11 @@
-//! A fight: units on a line, a fixed time step, a seeded random generator.
+//! A fight: units in a space, a fixed time step, a seeded random generator.
+//!
+//! The simulator fights on a line (every unit at `[x, 0, 0]`, [`Line`]); the
+//! game puts the same fight in the 3D world with its own [`Space`] (distance
+//! and line of sight). Fight moves units in its own model (chasing, kiting,
+//! fleeing, charges, knockback); the game carries those moves out with
+//! Engine and writes back where everyone really is with
+//! [`Fight::set_pos`] before the next step.
 //!
 //! The canonical seams:
 //! - `Fight::use_ability` is the ONLY way an ability is used (player input,
@@ -17,6 +24,95 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 pub type UnitId = usize;
+
+/// A place in the fight: metres, Y up (the simulator uses `[x, 0, 0]`).
+pub type Pos = [f32; 3];
+
+/// Where a fight happens: how far apart two places are and whether one can
+/// see the other. The simulator's line needs neither (see [`Line`]).
+pub trait Space: Send + Sync {
+    fn distance(&self, a: Pos, b: Pos) -> f32;
+    fn sees(&self, _from: Pos, _to: Pos) -> bool {
+        true
+    }
+}
+
+/// The simulator's line: distance along x, everyone sees everyone.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Line;
+
+impl Space for Line {
+    fn distance(&self, a: Pos, b: Pos) -> f32 {
+        (a[0] - b[0]).abs()
+    }
+}
+
+/// Why a unit moved other than walking (for animation and the log).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MoveKind {
+    /// Toward the target (a charge or a leap).
+    Charge,
+    /// Away from the target (a disengage).
+    Retreat,
+    /// Right behind the target.
+    Behind,
+    /// Pulled into the user's reach.
+    Pulled,
+    /// Pushed away.
+    Knockback,
+}
+
+/// What made a hit, a heal or a miss.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Cause {
+    /// A weapon swing (auto-attack).
+    Swing,
+    /// An ability, by id.
+    Ability(String),
+    /// A status: damage or healing over time, a pulse, a proc.
+    Status(String),
+}
+
+/// How an attack failed to land.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MissKind {
+    Miss,
+    Dodge,
+    Parry,
+    Resist,
+    Immune,
+    /// Spectral foes ignore mundane weapons.
+    PassesThrough,
+}
+
+/// Something that happened in the fight: the one stream the game's
+/// animation, sound, combat log and floating numbers read
+/// ([`Fight::enable_events`], [`Fight::take_events`]).
+#[derive(Debug, Clone, PartialEq)]
+pub enum FightEvent {
+    /// A unit entered combat.
+    Engaged { unit: UnitId },
+    /// A unit left combat (the fight around it is over, or it reset).
+    Disengaged { unit: UnitId },
+    /// A cast bar started.
+    CastStarted { unit: UnitId, ability: String, target: UnitId, seconds: f32 },
+    /// A cast bar ended without the ability (interrupted, stunned, out of range).
+    CastStopped { unit: UnitId, ability: String },
+    /// An ability went off (instant, or at the end of its cast).
+    Used { unit: UnitId, ability: String, target: UnitId },
+    /// A weapon swing (the hit or miss follows).
+    Swing { unit: UnitId, target: UnitId },
+    Hit { user: UnitId, target: UnitId, amount: f32, crit: bool, blocked: bool, cause: Cause, dtype: DamageType },
+    Missed { user: UnitId, target: UnitId, kind: MissKind, cause: Cause },
+    Healed { user: UnitId, target: UnitId, amount: f32, crit: bool, cause: Cause },
+    StatusOn { unit: UnitId, status: String, from: UnitId },
+    StatusOff { unit: UnitId, status: String },
+    Interrupted { unit: UnitId, by: UnitId, ability: String },
+    /// A forced move (the unit's place in the fight jumped; Engine follows).
+    Moved { unit: UnitId, kind: MoveKind },
+    Died { unit: UnitId, killer: UnitId },
+    Revived { unit: UnitId },
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Side {
@@ -72,7 +168,7 @@ pub struct Unit {
     side: Side,
     hp: f32,
     pools: BTreeMap<Resource, f32>,
-    pos: f32,
+    pos: Pos,
     statuses: Vec<Status>,
     ready_at: BTreeMap<String, f32>,
     gcd_ready: f32,
@@ -88,6 +184,12 @@ pub struct Unit {
     idle_until: f32,
     /// Diminishing returns: per CC kind, when the window opened and how many landed.
     dr: BTreeMap<Cc, (f32, u32)>,
+    /// In combat (regenerates at the combat rate, mobs act).
+    engaged: bool,
+    /// A player steers it: the fight neither moves it nor picks its abilities.
+    controlled: bool,
+    /// Swings its weapon at its target when in reach (players toggle it).
+    auto_attack: bool,
     pub metrics: Metrics,
 }
 
@@ -101,8 +203,43 @@ impl Unit {
     pub fn alive(&self) -> bool {
         self.alive
     }
-    pub fn pos(&self) -> f32 {
+    pub fn pos(&self) -> Pos {
         self.pos
+    }
+    pub fn engaged(&self) -> bool {
+        self.engaged
+    }
+    pub fn controlled(&self) -> bool {
+        self.controlled
+    }
+    pub fn auto_attacking(&self) -> bool {
+        self.auto_attack
+    }
+    pub fn target(&self) -> Option<UnitId> {
+        self.target
+    }
+    pub fn pet(&self) -> Option<UnitId> {
+        self.pet
+    }
+    /// The ability being cast, its target, and the seconds done and in all.
+    pub fn cast_bar(&self, now: f32) -> Option<(&Ability, UnitId, f32, f32)> {
+        self.cast.as_ref().map(|c| (&*c.ability, c.target, now - c.started, c.ends - c.started))
+    }
+    /// The statuses on the unit: definition, seconds left (infinite for toggles), stacks, who put it there.
+    pub fn statuses(&self, now: f32) -> impl Iterator<Item = (&StatusDef, f32, u32, UnitId)> + '_ {
+        self.statuses.iter().map(move |s| (&*s.def, s.ends - now, s.stacks, s.source))
+    }
+    /// Seconds until `ability` is ready again (0 when ready).
+    pub fn cooldown_left(&self, ability: &str, now: f32) -> f32 {
+        self.ready_at.get(ability).map_or(0.0, |t| (t - now).max(0.0))
+    }
+    /// Seconds until the global cooldown ends (0 when ready).
+    pub fn gcd_left(&self, now: f32) -> f32 {
+        (self.gcd_ready - now).max(0.0)
+    }
+    /// Threat this unit holds against `other`.
+    pub fn threat_on(&self, other: UnitId) -> f32 {
+        self.threat.get(other).copied().unwrap_or(0.0)
     }
     pub fn side(&self) -> Side {
         self.side
@@ -137,6 +274,8 @@ pub enum Refused {
     Moving,
     Requirement,
     NoTarget,
+    /// The target is out of sight (a hill, a wall).
+    Sight,
     /// A form (Wildshape) forbids spells.
     Form,
     Unsupported(String),
@@ -181,8 +320,13 @@ pub struct Fight<'r> {
     dt: f32,
     units: Vec<Unit>,
     rng: Rng,
-    engaged: bool,
+    /// Set by `engage`: units added later join in combat (the simulator's adds).
+    engage_new: bool,
+    space: Option<Box<dyn Space + 'r>>,
     log: Option<Vec<String>>,
+    events: Option<Vec<FightEvent>>,
+    /// What the effects being applied come from (for events).
+    cause: Option<Cause>,
     /// The ends of the line, when the fight happens in a room rather than in the open.
     bounds: Option<(f32, f32)>,
 }
@@ -195,10 +339,163 @@ impl<'r> Fight<'r> {
             dt,
             units: Vec::new(),
             rng: Rng::new(seed),
-            engaged: false,
+            engage_new: false,
+            space: None,
             log: None,
+            events: None,
+            cause: None,
             bounds: None,
         }
+    }
+
+    /// Fight in `space` instead of on the simulator's line.
+    pub fn set_space(&mut self, space: impl Space + 'r) {
+        self.space = Some(Box::new(space));
+    }
+
+    /// Record a [`FightEvent`] for everything that happens (the game; the
+    /// simulator leaves it off).
+    pub fn enable_events(&mut self) {
+        self.events = Some(Vec::new());
+    }
+
+    /// The events since the last call.
+    pub fn take_events(&mut self) -> Vec<FightEvent> {
+        self.events.as_mut().map(std::mem::take).unwrap_or_default()
+    }
+
+    fn emit(&mut self, e: impl FnOnce(&Self) -> FightEvent) {
+        if self.events.is_some() {
+            let ev = e(self);
+            if let Some(v) = &mut self.events {
+                v.push(ev);
+            }
+        }
+    }
+
+    fn cause(&self) -> Cause {
+        self.cause.clone().unwrap_or(Cause::Swing)
+    }
+
+    /// Where the unit really is (the game's report after Engine moved it).
+    pub fn set_pos(&mut self, id: UnitId, pos: Pos) {
+        if pos.iter().all(|v| v.is_finite()) {
+            self.units[id].pos = pos;
+        }
+    }
+
+    /// A player steers this unit: the fight never moves it or picks its
+    /// abilities, and it swings only with auto-attack on.
+    pub fn set_controlled(&mut self, id: UnitId, on: bool) {
+        self.units[id].controlled = on;
+        if on {
+            self.units[id].auto_attack = false;
+        }
+    }
+
+    /// Auto-attack on or off (players).
+    pub fn set_auto_attack(&mut self, id: UnitId, on: bool) {
+        self.units[id].auto_attack = on;
+    }
+
+    /// `mob` notices `who` (aggro radius, a call for help, a pull): both
+    /// enter combat and the mob turns on them.
+    pub fn aggro(&mut self, mob: UnitId, who: UnitId) {
+        if !self.units[mob].alive || !self.units[who].alive || self.units[mob].side == self.units[who].side {
+            return;
+        }
+        if self.units[mob].threat[who] <= 0.0 {
+            self.units[mob].threat[who] = 1.0;
+        }
+        if !self.units[mob].controlled && self.units[mob].target.is_none_or(|t| !self.units[t].alive) {
+            self.units[mob].target = Some(who);
+        }
+        self.join_combat(mob);
+        self.join_combat(who);
+    }
+
+    fn join_combat(&mut self, id: UnitId) {
+        if !self.units[id].engaged {
+            self.units[id].engaged = true;
+            self.emit(|_| FightEvent::Engaged { unit: id });
+            if let Some(p) = self.units[id].pet.filter(|p| self.units[*p].alive) {
+                self.join_combat(p);
+            }
+        }
+    }
+
+    /// Takes a unit out of combat: its threat, others' threat on it and its
+    /// cast go.
+    pub fn disengage(&mut self, id: UnitId) {
+        let u = &mut self.units[id];
+        let was = u.engaged;
+        u.engaged = false;
+        u.threat.iter_mut().for_each(|t| *t = 0.0);
+        if u.side == Side::Mobs {
+            u.target = None;
+        }
+        if let Some(c) = u.cast.take() {
+            let ability = c.ability.id.clone();
+            self.emit(|_| FightEvent::CastStopped { unit: id, ability });
+        }
+        for o in 0..self.units.len() {
+            if o != id && self.units[o].threat.len() > id {
+                self.units[o].threat[id] = 0.0;
+                if self.units[o].side == Side::Mobs && self.units[o].target == Some(id) {
+                    self.units[o].target = None;
+                }
+            }
+        }
+        if was {
+            self.emit(|_| FightEvent::Disengaged { unit: id });
+        }
+    }
+
+    /// A mob that gave up (leash): out of combat, every status gone, full health.
+    pub fn reset(&mut self, id: UnitId) {
+        self.disengage(id);
+        let gone: Vec<String> = self.units[id].statuses.iter().map(|s| s.def.id.clone()).collect();
+        self.units[id].statuses.clear();
+        for status in gone {
+            self.emit(|_| FightEvent::StatusOff { unit: id, status });
+        }
+        self.rest_to_full(id);
+    }
+
+    /// Players whose fight is over leave combat: no living foe in combat
+    /// holds threat on them or targets them. Returns who left.
+    pub fn calm(&mut self) -> Vec<UnitId> {
+        let mut out = vec![];
+        for id in 0..self.units.len() {
+            let u = &self.units[id];
+            if !u.engaged || u.side != Side::Players {
+                continue;
+            }
+            let held = self.units.iter().any(|m| {
+                m.alive && m.engaged && m.side != u.side && (m.threat.get(id).is_some_and(|t| *t > 0.0) || m.target == Some(id))
+            });
+            // A pet stays in combat while its owner does.
+            let owner_fights = u.owner.is_some_and(|o| self.units[o].engaged);
+            if !held && !owner_fights {
+                out.push(id);
+            }
+        }
+        for id in &out {
+            self.disengage(*id);
+        }
+        out
+    }
+
+    /// Back on its feet with this share of its health (a revival, a respawn).
+    pub fn revive(&mut self, id: UnitId, hp_share: f32) {
+        self.disengage(id);
+        let max = self.max_hp(id);
+        let u = &mut self.units[id];
+        u.alive = true;
+        u.hp = (max * hp_share.clamp(0.01, 1.0)).max(1.0);
+        u.cast = None;
+        u.statuses.clear();
+        self.emit(|_| FightEvent::Revived { unit: id });
     }
 
     /// Walls at `lo` and `hi`: nobody moves past them (a room; kiting has an end).
@@ -209,7 +506,7 @@ impl<'r> Fight<'r> {
     fn clamp_positions(&mut self) {
         if let Some((lo, hi)) = self.bounds {
             for u in &mut self.units {
-                u.pos = u.pos.clamp(lo, hi);
+                u.pos[0] = u.pos[0].clamp(lo, hi);
             }
         }
     }
@@ -239,8 +536,9 @@ impl<'r> Fight<'r> {
     pub fn units(&self) -> &[Unit] {
         &self.units
     }
+    /// Anyone is in combat.
     pub fn engaged(&self) -> bool {
-        self.engaged
+        self.units.iter().any(|u| u.engaged)
     }
 
     fn say(&mut self, msg: impl FnOnce() -> String) {
@@ -249,7 +547,13 @@ impl<'r> Fight<'r> {
         }
     }
 
-    pub fn add_unit(&mut self, sheet: Sheet, side: Side, pos: f32) -> UnitId {
+    /// A unit at `x` on the simulator's line.
+    pub fn add_unit(&mut self, sheet: Sheet, side: Side, x: f32) -> UnitId {
+        self.add_unit_at(sheet, side, [x, 0.0, 0.0])
+    }
+
+    /// A unit at a place in the fight's space.
+    pub fn add_unit_at(&mut self, sheet: Sheet, side: Side, pos: Pos) -> UnitId {
         let id = self.units.len();
         let mut pools = BTreeMap::new();
         for p in &sheet.pools {
@@ -276,6 +580,9 @@ impl<'r> Fight<'r> {
             events: BTreeMap::new(),
             idle_until: 0.0,
             dr: BTreeMap::new(),
+            engaged: self.engage_new,
+            controlled: false,
+            auto_attack: true,
             metrics: Metrics::default(),
         });
         for u in &mut self.units {
@@ -310,7 +617,10 @@ impl<'r> Fight<'r> {
 
     /// Starts combat: mobs notice whoever targeted them.
     pub fn engage(&mut self) {
-        self.engaged = true;
+        self.engage_new = true;
+        for u in &mut self.units {
+            u.engaged = true;
+        }
         let n = self.units.len();
         for m in 0..n {
             if self.units[m].side != Side::Mobs {
@@ -434,7 +744,35 @@ impl<'r> Fight<'r> {
     }
 
     pub fn distance(&self, a: UnitId, b: UnitId) -> f32 {
-        (self.units[a].pos - self.units[b].pos).abs()
+        let (pa, pb) = (self.units[a].pos, self.units[b].pos);
+        match &self.space {
+            None => (pa[0] - pb[0]).abs(),
+            Some(s) => s.distance(pa, pb),
+        }
+    }
+
+    /// Whether `a` sees `b` (always on the line).
+    pub fn sees(&self, a: UnitId, b: UnitId) -> bool {
+        self.space.as_ref().is_none_or(|s| s.sees(self.units[a].pos, self.units[b].pos))
+    }
+
+    /// The direction from `a` to `b` over the ground (x and z), unit length;
+    /// along +x when they stand on the same spot.
+    fn toward(&self, a: UnitId, b: UnitId) -> Pos {
+        let (pa, pb) = (self.units[a].pos, self.units[b].pos);
+        let (dx, dz) = (pb[0] - pa[0], pb[2] - pa[2]);
+        if dz == 0.0 {
+            // The line: exactly ±1, as the simulator always had.
+            return [if dx == 0.0 { 1.0 } else { dx.signum() }, 0.0, 0.0];
+        }
+        let l = (dx * dx + dz * dz).sqrt();
+        [dx / l, 0.0, dz / l]
+    }
+
+    fn shift(&mut self, id: UnitId, dir: Pos, by: f32) {
+        let p = &mut self.units[id].pos;
+        p[0] += dir[0] * by;
+        p[2] += dir[2] * by;
     }
 
     fn attack_power(&self, id: UnitId) -> f32 {
@@ -586,8 +924,8 @@ impl<'r> Fight<'r> {
                 target.is_some_and(|t| self.units[t].target != Some(user))
             }
             Condition::HasAggro => target.is_some_and(|t| self.units[t].target == Some(user)),
-            Condition::InCombat => self.engaged,
-            Condition::OutOfCombat => !self.engaged,
+            Condition::InCombat => u.engaged,
+            Condition::OutOfCombat => !u.engaged,
             Condition::Any { of } => of.iter().any(|c| self.check(user, target, c)),
             Condition::All { of } => of.iter().all(|c| self.check(user, target, c)),
         }
@@ -642,9 +980,15 @@ impl<'r> Fight<'r> {
             let name = ab.name.clone();
             let who = self.units[user].sheet.name.clone();
             self.say(|| format!("{who} begins casting {name}"));
+            let ability = ab.id.clone();
+            self.emit(|_| FightEvent::CastStarted { unit: user, ability, target, seconds: cast });
             return Ok(Used::Casting);
         }
+        let before = self.events.is_some().then(|| self.status_sets());
         self.finish(user, &ab, target);
+        if let Some(before) = before {
+            self.statuses_gone(before);
+        }
         Ok(Used::Instant)
     }
 
@@ -691,6 +1035,9 @@ impl<'r> Fight<'r> {
             };
             if self.distance(user, target) > range + 0.05 {
                 return Err(Refused::Range);
+            }
+            if !self.sees(user, target) {
+                return Err(Refused::Sight);
             }
         }
         for r in &ab.requires {
@@ -753,6 +1100,9 @@ impl<'r> Fight<'r> {
         let name = ab.name.clone();
         let who = self.units[user].sheet.name.clone();
         self.say(|| format!("{who} uses {name}"));
+        let ability = ab.id.clone();
+        self.emit(|_| FightEvent::Used { unit: user, ability, target });
+        let outer = if self.events.is_some() { self.cause.replace(Cause::Ability(ab.id.clone())) } else { None };
         let name = ab.name.clone();
         let ctx = Ctx {
             spell: ab.spell,
@@ -778,6 +1128,9 @@ impl<'r> Fight<'r> {
         if ab.spell {
             self.fire_procs(user, target, Trigger::OnCast, ctx);
         }
+        if self.events.is_some() {
+            self.cause = outer;
+        }
     }
 
     // -----------------------------------------------------------------------
@@ -789,6 +1142,12 @@ impl<'r> Fight<'r> {
     fn apply_effects(&mut self, user: UnitId, target: UnitId, fx: &Effects, ctx: Ctx) {
         if ctx.depth > 3 || !self.units[user].alive {
             return;
+        }
+        // A hostile act starts the fight between the two (a pull).
+        if self.units[target].side != self.units[user].side && self.units[target].alive && !fx_is_empty(fx) {
+            if !self.units[target].engaged || !self.units[user].engaged {
+                self.aggro(target, user);
+            }
         }
         if let Some(m) = &fx.movement {
             self.apply_movement(user, target, m);
@@ -856,28 +1215,43 @@ impl<'r> Fight<'r> {
     }
 
     fn apply_movement(&mut self, user: UnitId, target: UnitId, m: &MovementFx) {
-        let dir = (self.units[target].pos - self.units[user].pos).signum();
-        let dir = if dir == 0.0 { 1.0 } else { dir };
+        let dir = self.toward(user, target);
         if m.behind_target {
-            self.units[user].pos = self.units[target].pos;
+            if self.space.is_none() {
+                self.units[user].pos = self.units[target].pos;
+            } else {
+                // In the world: just behind the target's back as it faces its own target.
+                let back = self.units[target].target.filter(|t| *t != target).map(|t| self.toward(t, target)).unwrap_or(dir);
+                let reach = self.units[user].sheet.reach * 0.6;
+                let to = self.units[target].pos;
+                self.units[user].pos = [to[0] + back[0] * reach, to[1], to[2] + back[2] * reach];
+            }
+            self.emit(|_| FightEvent::Moved { unit: user, kind: MoveKind::Behind });
         } else if m.self_move != 0.0 {
             let d = self.distance(user, target);
             let step = if m.self_move > 0.0 {
-                m.self_move.min(d)
+                // In the world a charge stops at reach instead of on top of the target.
+                let stop = if self.space.is_some() { self.units[user].sheet.reach * 0.8 } else { 0.0 };
+                m.self_move.min((d - stop).max(0.0))
             } else {
                 m.self_move
             };
-            self.units[user].pos += dir * step;
+            self.shift(user, dir, step);
+            let kind = if step >= 0.0 { MoveKind::Charge } else { MoveKind::Retreat };
+            self.emit(|_| FightEvent::Moved { unit: user, kind });
         }
         if m.pull_target {
             let reach = self.units[user].sheet.reach * 0.8;
-            self.units[target].pos = self.units[user].pos + dir * reach;
+            let from = self.units[user].pos;
+            self.units[target].pos = [from[0] + dir[0] * reach, self.units[target].pos[1], from[2] + dir[2] * reach];
+            self.emit(|_| FightEvent::Moved { unit: target, kind: MoveKind::Pulled });
         }
         if m.knockback > 0.0
             && self.units[target].side != self.units[user].side
             && !self.has_tag(target, "unmovable")
         {
-            self.units[target].pos += dir * m.knockback;
+            self.shift(target, dir, m.knockback);
+            self.emit(|_| FightEvent::Moved { unit: target, kind: MoveKind::Knockback });
         }
     }
 
@@ -951,6 +1325,8 @@ impl<'r> Fight<'r> {
             let who = self.units[target].sheet.name.clone();
             let name = c.ability.name.clone();
             self.say(|| format!("{who}'s {name} is interrupted"));
+            let ability = c.ability.id.clone();
+            self.emit(|_| FightEvent::Interrupted { unit: target, by: user, ability });
             let t = self.t;
             self.units[user].events.insert(EV_STUNNED, t);
             self.fire_procs(user, target, Trigger::OnInterrupt, ctx);
@@ -971,7 +1347,8 @@ impl<'r> Fight<'r> {
         crate::sheet::apply_power(&mut sheet, self.units[owner].sheet.power);
         let side = self.units[owner].side;
         let pos = self.units[owner].pos;
-        let id = self.add_unit(sheet, side, pos);
+        let id = self.add_unit_at(sheet, side, pos);
+        self.units[id].engaged |= self.units[owner].engaged;
         self.units[id].owner = Some(owner);
         self.units[id].target = self.units[owner].target;
         self.units[owner].pet = Some(id);
@@ -989,6 +1366,7 @@ impl<'r> Fight<'r> {
                 if self.units[holder].sheet.immune.contains(&cc) {
                     let who = self.units[holder].sheet.name.clone();
                     self.say(|| format!("{who} is immune to {cc:?}"));
+                    self.emit(|f| FightEvent::Missed { user, target: holder, kind: MissKind::Immune, cause: f.cause() });
                     return;
                 }
                 let rules = &self.rules.combat.cc;
@@ -1029,6 +1407,7 @@ impl<'r> Fight<'r> {
                 self.units[user].metrics.resisted += 1;
                 let id = def.id.clone();
                 self.say(|| format!("{id} is resisted"));
+                self.emit(|f| FightEvent::Missed { user, target: holder, kind: MissKind::Resist, cause: f.cause() });
                 return;
             }
         }
@@ -1151,12 +1530,17 @@ impl<'r> Fight<'r> {
             });
         }
         if matches!(def.cc, Some(Cc::Stun) | Some(Cc::Mez) | Some(Cc::Fear)) {
-            self.units[holder].cast = None;
+            if let Some(c) = self.units[holder].cast.take() {
+                let ability = c.ability.id.clone();
+                self.emit(|_| FightEvent::CastStopped { unit: holder, ability });
+            }
             self.units[user].events.insert(EV_STUNNED, now);
         }
         let who = self.units[holder].sheet.name.clone();
         let id = def.id.clone();
         self.say(|| format!("{who} gains {id}"));
+        let status = def.id.clone();
+        self.emit(|_| FightEvent::StatusOn { unit: holder, status, from: user });
     }
 
     // -----------------------------------------------------------------------
@@ -1194,6 +1578,7 @@ impl<'r> Fight<'r> {
             self.units[user].metrics.misses += 1;
             let who = self.units[target].sheet.name.clone();
             self.say(|| format!("the blow passes through {who}"));
+            self.emit(|f| FightEvent::Missed { user, target, kind: MissKind::PassesThrough, cause: f.cause() });
             return;
         }
         let mut blocked = false;
@@ -1207,6 +1592,8 @@ impl<'r> Fight<'r> {
             let roll = self.rng.f32();
             if roll > hit {
                 self.units[user].metrics.misses += 1;
+                let kind = if ctx.spell { MissKind::Resist } else { MissKind::Miss };
+                self.emit(|f| FightEvent::Missed { user, target, kind, cause: f.cause() });
                 return;
             }
             if !ctx.spell {
@@ -1228,12 +1615,14 @@ impl<'r> Fight<'r> {
                 if r < dodge {
                     self.units[target].events.insert(EV_DODGE, now);
                     self.units[user].metrics.misses += 1;
+                    self.emit(|f| FightEvent::Missed { user, target, kind: MissKind::Dodge, cause: f.cause() });
                     self.fire_procs(target, user, Trigger::OnDodge, ctx);
                     return;
                 }
                 if r < dodge + parry {
                     self.units[target].events.insert(EV_PARRY, now);
                     self.units[user].metrics.misses += 1;
+                    self.emit(|f| FightEvent::Missed { user, target, kind: MissKind::Parry, cause: f.cause() });
                     self.fire_procs(target, user, Trigger::OnParry, ctx);
                     return;
                 }
@@ -1295,6 +1684,15 @@ impl<'r> Fight<'r> {
         dmg *= (1.0 + self.stat(user, Stat::DamageDonePct)).max(0.0);
         dmg *= (1.0 + self.stat(target, Stat::DamageTakenPct)).max(0.0);
         self.take_damage(user, target, dmg.max(0.0), ctx, d.lifesteal, crit);
+        if self.events.is_some() {
+            // The hit event goes before the death take_damage may have noted.
+            let amount = dmg.max(0.0);
+            let ev = FightEvent::Hit { user, target, amount, crit, blocked, cause: self.cause(), dtype: d.dtype };
+            if let Some(v) = &mut self.events {
+                let at = v.iter().rposition(|e| matches!(e, FightEvent::Died { unit, .. } if *unit == target)).unwrap_or(v.len());
+                v.insert(at, ev);
+            }
+        }
         if !ctx.periodic {
             self.fire_procs(user, target, Trigger::OnHit, ctx);
             if crit {
@@ -1359,7 +1757,7 @@ impl<'r> Fight<'r> {
             * ctx.threat_mult
             * (1.0 + self.stat(user, Stat::ThreatPct)).max(0.0);
         self.units[target].threat[user] += dealt * self.rules.combat.threat_damage * tmult;
-        if self.units[target].target.is_none() && self.engaged {
+        if self.units[target].target.is_none() && self.units[target].engaged {
             self.units[target].target = Some(user);
         }
         let (tn, un) = (
@@ -1395,6 +1793,7 @@ impl<'r> Fight<'r> {
             let now = self.t;
             self.units[user].events.insert(EV_KILL, now);
             self.say(|| format!("{tn} dies"));
+            self.emit(|_| FightEvent::Died { unit: target, killer: user });
         }
     }
 
@@ -1407,12 +1806,17 @@ impl<'r> Fight<'r> {
             * self.units[user].sheet.power.healing
             * (1.0 + self.stat(user, Stat::HealingDonePct) + self.stat(rec, Stat::HealingTakenPct))
                 .max(0.0);
+        let mut crit = false;
         if can_crit && !ctx.periodic && self.rng.chance(self.units[user].sheet.spell_crit) {
             v *= c.heal_crit_mult;
+            crit = true;
         }
         let max = self.max_hp(rec);
         let eff = v.min(max - self.units[rec].hp).max(0.0);
         self.units[rec].hp += eff;
+        if ctx.threat_mult > 0.0 || eff > 0.0 {
+            self.emit(|f| FightEvent::Healed { user, target: rec, amount: eff, crit, cause: f.cause() });
+        }
         self.units[user].metrics.healing_done += eff as f64;
         self.units[user].metrics.overheal += (v - eff) as f64;
         // Healing threat lands on every enemy that is fighting the healed unit.
@@ -1466,6 +1870,7 @@ impl<'r> Fight<'r> {
                 .procs
                 .entry(def.id.clone())
                 .or_insert(0) += 1;
+            let outer = if self.events.is_some() { self.cause.replace(Cause::Status(def.id.clone())) } else { None };
             let target = if self.units[other].side != self.units[holder].side {
                 other
             } else {
@@ -1479,6 +1884,9 @@ impl<'r> Fight<'r> {
                 threat_mult: 1.0,
             };
             self.apply_effects(holder, target, &p.effects, sub);
+            if self.events.is_some() {
+                self.cause = outer;
+            }
         }
     }
 
@@ -1489,6 +1897,7 @@ impl<'r> Fight<'r> {
     /// Advances the fight by one time step: casts, statuses, regeneration,
     /// decisions, movement and auto-attacks.
     pub fn step(&mut self) {
+        let before = self.events.is_some().then(|| self.status_sets());
         self.t += self.dt;
         let n = self.units.len();
         for id in 0..n {
@@ -1509,6 +1918,25 @@ impl<'r> Fight<'r> {
             self.clamp_positions();
             self.auto_attack(id);
         }
+        self.cause = None;
+        if let Some(before) = before {
+            self.statuses_gone(before);
+        }
+    }
+
+    fn status_sets(&self) -> Vec<Vec<String>> {
+        self.units.iter().map(|u| u.statuses.iter().map(|s| s.def.id.clone()).collect()).collect()
+    }
+
+    /// StatusOff for every status that was there before and is not now.
+    fn statuses_gone(&mut self, before: Vec<Vec<String>>) {
+        for (id, had) in before.into_iter().enumerate() {
+            for status in had {
+                if !self.units[id].statuses.iter().any(|s| s.def.id == status) {
+                    self.emit(|_| FightEvent::StatusOff { unit: id, status });
+                }
+            }
+        }
     }
 
     fn finish_cast(&mut self, id: UnitId) {
@@ -1521,6 +1949,8 @@ impl<'r> Fight<'r> {
         let c = self.units[id].cast.take().expect("checked above");
         self.units[id].metrics.casting_time += (c.ends - c.started) as f64;
         if !self.units[c.target].alive && c.ability.target == TargetKind::Enemy {
+            let ability = c.ability.id.clone();
+            self.emit(|_| FightEvent::CastStopped { unit: id, ability });
             return;
         }
         let range = if c.ability.range > 0.0 {
@@ -1529,6 +1959,8 @@ impl<'r> Fight<'r> {
             self.units[id].sheet.reach
         };
         if c.ability.target == TargetKind::Enemy && self.distance(id, c.target) > range + 1.0 {
+            let ability = c.ability.id.clone();
+            self.emit(|_| FightEvent::CastStopped { unit: id, ability });
             return;
         }
         self.finish(id, &c.ability, c.target);
@@ -1549,6 +1981,9 @@ impl<'r> Fight<'r> {
             s.next_tick += s.tick;
             let (def, source, per_tick, stacks) =
                 (s.def.clone(), s.source, s.per_tick, s.stacks as f32);
+            if self.events.is_some() {
+                self.cause = Some(Cause::Status(def.id.clone()));
+            }
             match &def.periodic {
                 Some(Periodic::Damage { dtype, .. }) => {
                     // Damage over time keeps ticking after its caster dies.
@@ -1614,7 +2049,7 @@ impl<'r> Fight<'r> {
 
     fn regen(&mut self, id: UnitId) {
         let dt = self.dt;
-        let combat = self.engaged;
+        let combat = self.units[id].engaged;
         let rp = (1.0 + self.units[id].sheet.regen_pct + self.stat(id, Stat::RegenPct)).max(0.0);
         let pools: Vec<PoolDef> = self.units[id].sheet.pools.clone();
         for p in &pools {
@@ -1640,7 +2075,7 @@ impl<'r> Fight<'r> {
     }
 
     fn choose_target(&mut self, id: UnitId) {
-        if !self.engaged {
+        if !self.units[id].engaged {
             return;
         }
         let u = &self.units[id];
@@ -1651,8 +2086,9 @@ impl<'r> Fight<'r> {
                 self.units[id].target = t;
                 return;
             }
-            // A player whose target died turns to the nearest living foe (an add).
-            if u.target.is_some_and(|t| !self.units[t].alive) {
+            // A player whose target died turns to the nearest living foe (an add);
+            // a real player picks their own.
+            if !u.controlled && u.target.is_some_and(|t| !self.units[t].alive) {
                 let next = (0..self.units.len())
                     .filter(|o| self.units[*o].alive && self.units[*o].side != Side::Players)
                     .min_by(|a, b| self.distance(id, *a).total_cmp(&self.distance(id, *b)));
@@ -1698,6 +2134,7 @@ impl<'r> Fight<'r> {
                         self.units[*o].alive
                             && self.units[*o].side == Side::Players
                             && self.units[*o].owner.is_none()
+                            && (self.space.is_none() || self.units[*o].engaged)
                     });
                     if let Some(p) = p {
                         self.units[id].threat[p] = 1.0;
@@ -1713,10 +2150,11 @@ impl<'r> Fight<'r> {
     }
 
     fn decide(&mut self, id: UnitId) {
-        if self.units[id].cast.is_some() || self.disabled(id) {
+        if self.units[id].cast.is_some() || self.disabled(id) || self.units[id].controlled {
             return;
         }
-        if self.units[id].side == Side::Mobs && !self.engaged {
+        let engaged = self.units[id].engaged;
+        if self.units[id].side == Side::Mobs && !engaged {
             return;
         }
         if self.units[id].side == Side::Mobs && self.t < self.units[id].idle_until {
@@ -1726,7 +2164,7 @@ impl<'r> Fight<'r> {
         let target = self.units[id].target;
         for step in &steps {
             // Before the pull only self-targeted entries run (buffs, pets, stances).
-            if !self.engaged
+            if !engaged
                 && !self.units[id]
                     .sheet
                     .abilities
@@ -1805,8 +2243,8 @@ impl<'r> Fight<'r> {
             return false;
         }
         if let Some((lo, hi)) = self.bounds {
-            let away = (self.units[id].pos - self.units[t].pos).signum();
-            let p = self.units[id].pos;
+            let away = (self.units[id].pos[0] - self.units[t].pos[0]).signum();
+            let p = self.units[id].pos[0];
             if (away < 0.0 && p <= lo + 0.5) || (away > 0.0 && p >= hi - 0.5) {
                 return false;
             }
@@ -1826,16 +2264,15 @@ impl<'r> Fight<'r> {
             .map(|s| s.source)
         {
             if self.can_move(id) {
-                let dir = (self.units[id].pos - self.units[src].pos).signum();
-                let dir = if dir == 0.0 { 1.0 } else { dir };
-                self.units[id].pos += dir * speed;
+                let dir = self.toward(src, id);
+                self.shift(id, dir, speed);
             }
             return;
         }
-        if !self.can_move(id) || self.disabled(id) {
+        if !self.can_move(id) || self.disabled(id) || self.units[id].controlled {
             return;
         }
-        if self.units[id].side == Side::Mobs && !self.engaged {
+        if self.units[id].side == Side::Mobs && !self.units[id].engaged {
             return;
         }
         if self.units[id].side == Side::Mobs && self.t < self.units[id].idle_until {
@@ -1852,21 +2289,21 @@ impl<'r> Fight<'r> {
         let d = self.distance(id, t);
         let b = &self.units[id].sheet.behaviour;
         let want = b.preferred_range.max(0.5);
-        let dir = (self.units[t].pos - self.units[id].pos).signum();
-        let dir = if dir == 0.0 { 1.0 } else { dir };
+        let dir = self.toward(id, t);
         let impaired = !self.can_move(t)
             || self.has_cc(t, Cc::Fear)
             || self.disabled(t)
             || self.speed(t) < self.speed(id) * 0.8;
         if self.kites(id, t) && impaired && d < want - 0.5 {
-            self.units[id].pos -= dir * speed.min(want - d);
+            self.shift(id, dir, -speed.min(want - d));
         } else if d > want {
-            self.units[id].pos += dir * speed.min(d - want + 0.1);
+            self.shift(id, dir, speed.min(d - want + 0.1));
         }
     }
 
     fn auto_attack(&mut self, id: UnitId) {
-        if !self.engaged || self.units[id].cast.is_some() || self.disabled(id) {
+        let u = &self.units[id];
+        if !u.engaged || !u.auto_attack || u.cast.is_some() || self.disabled(id) {
             return;
         }
         if self.units[id].side == Side::Mobs && self.t < self.units[id].idle_until {
@@ -1887,9 +2324,14 @@ impl<'r> Fight<'r> {
         if self.distance(id, t) > range + 0.05 {
             return;
         }
+        if !self.sees(id, t) {
+            return;
+        }
         let delay = u.sheet.delay / (1.0 + self.haste(id, Stat::MeleeHaste));
         self.units[id].swing_ready = self.t + delay.max(0.2);
         self.units[id].metrics.swings += 1;
+        self.emit(|_| FightEvent::Swing { unit: id, target: t });
+        self.cause = None;
         let d = Damage {
             amount: Amount {
                 weapon: 1.0,
@@ -1912,6 +2354,18 @@ impl<'r> Fight<'r> {
         };
         self.hit(id, t, &d, ctx);
     }
+}
+
+/// An effects record that does nothing (no pull for an empty record).
+fn fx_is_empty(fx: &Effects) -> bool {
+    fx.damage.is_none()
+        && fx.heal.is_none()
+        && fx.statuses.is_empty()
+        && fx.resources.is_empty()
+        && fx.threat.is_none()
+        && !fx.interrupt
+        && fx.movement.is_none()
+        && fx.cleanse.is_none()
 }
 
 fn ctx_with_threat(ctx: Ctx, fx: &Effects) -> Ctx {
