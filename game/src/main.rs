@@ -20,6 +20,7 @@ use solvane_areas::Area;
 use solvane_game::bot::{angle_diff, DemoBot};
 use solvane_game::host::{Event, Host, Motion, Speeds, TICK_HZ};
 use solvane_game::intent::{Intent, PlayerId};
+use solvane_game::look::{LightFile, RegionLight};
 use solvane_game::{hud, land, view};
 use solvane_rules::Rules;
 use std::path::PathBuf;
@@ -190,6 +191,25 @@ impl Cam {
     }
 }
 
+/// The region's light and air (`data/looks/light.json`) on Engine.
+fn apply_light(world: &mut World, l: &RegionLight, hour: f32) -> EngineResult<()> {
+    let weather = SkyWeather { cover: l.clouds.cover, density: l.clouds.density, fog: l.air, ..SkyWeather::CLEAR };
+    world.set_physical_sky(Some(PhysicalSky::at_hour(hour).with_weather(weather)));
+    let g = &l.grade;
+    world.set_color_grade(ColorGrade {
+        exposure: g.exposure,
+        contrast: g.contrast,
+        saturation: g.saturation,
+        temperature: g.temperature,
+        tint: 0.0,
+        shadows: Vec3::from_array(g.shadows),
+        highlights: Vec3::from_array(g.highlights),
+        vignette: g.vignette,
+    })?;
+    world.set_ambient_occlusion(Some(AmbientOcclusion::new(l.ambient_occlusion.radius_m, l.ambient_occlusion.intensity)?));
+    Ok(())
+}
+
 /// Points every `step` metres along the first road, from its point nearest
 /// `from`, for `length` metres (towards the road's end).
 fn road_route(area: &Area, from: [f32; 2], length: f32, step: f32) -> Vec<[f32; 2]> {
@@ -233,7 +253,9 @@ fn main() -> EngineResult<()> {
     let speeds = Speeds::from_rules(&rules);
     let mut host = Host::new(speeds, area.region_name(), area.sites()).with_continent(area.map.continent.clone());
     let demo = setting("SOLVANE_DEMO").map_or_else(|| std::env::var_os("ENGINE_VERIFY").is_some(), |v| v != "0");
-    let hour = setting("SOLVANE_HOUR").and_then(|h| h.parse::<f32>().ok()).unwrap_or(16.5);
+    let light = LightFile::load(&root().join("../data/looks/light.json")).map_err(bad)?;
+    let light = light.region(&area.biome.id).map_err(bad)?.clone();
+    let hour = setting("SOLVANE_HOUR").and_then(|h| h.parse::<f32>().ok()).unwrap_or(light.hour);
     let mut start = area.map.start.clone().ok_or_else(|| bad("the map has no start"))?;
     // Stand on the middle of the road, if the start is by one.
     if let Some((d, w, q)) = area.road(start.at[0], start.at[1]) {
@@ -257,10 +279,10 @@ fn main() -> EngineResult<()> {
     let mut arrived = 0u32;
     Engine::run_with_settings("Solvane", settings, move |world, frame| {
         if frame.first {
-            world.set_physical_sky(Some(PhysicalSky::at_hour(hour)));
+            world.set_view_distance(4000.0)?;
+            apply_light(world, &light, hour)?;
             world.set_eye_adaptation(Some(EyeAdaptation::default()));
             world.set_weathering(Weathering::new(0.6, 0.7)?.edge_width(0.05)?);
-            world.set_view_distance(4000.0)?;
             world.set_camera_lens(FOV_Y, 0.1);
             world.set_sim_rate(Some(TICK_HZ))?;
             let stats = land::spawn_land(world, &area, true)?;

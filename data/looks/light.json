@@ -1,0 +1,21 @@
+{
+  "note": "Light and air per region: the time of day a region is shown at until the day clock runs, its clouds, the haze in the air, the colour grade and the ambient occlusion. Targets: calibration/game/reference (paint-overs of the game's frames). Read by the game (game/src/look.rs).",
+  "regions": {
+    "suncoast_downs": {
+      "note": "Late-afternoon gold over the downs: a low warm sun from the west, broken fair-weather cloud, a soft haze that lays the far hills back, deep shade under walls.",
+      "hour": 17.2,
+      "clouds": { "cover": 0.55, "density": 0.55 },
+      "air": 0.35,
+      "grade": {
+        "exposure": 0.0,
+        "contrast": 1.12,
+        "saturation": 1.08,
+        "temperature": 0.22,
+        "shadows": [0.95, 0.95, 1.0],
+        "highlights": [1.04, 1.0, 0.94],
+        "vignette": 0.18
+      },
+      "ambient_occlusion": { "radius_m": 1.5, "intensity": 1.6 }
+    }
+  }
+}
