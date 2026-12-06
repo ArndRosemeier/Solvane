@@ -28,10 +28,11 @@ fn text(p: &egui::Painter, at: Pos2, align: Align2, s: &str, size: f32, color: C
     p.text(at, align, s, font, color);
 }
 
-/// Compass letters in Engine's yaw (0 = +Z = north; turning right lowers
-/// the yaw, so east is 270).
+/// Compass letters in Engine's yaw. Engine's sky puts the noon sun at +Z
+/// (south) and sunrise at +X (east), so yaw 0 faces south, 90 east, 180
+/// north and 270 west (turning right lowers the yaw).
 const CARDINALS: [(f32, &str); 8] =
-    [(0.0, "N"), (45.0, "NW"), (90.0, "W"), (135.0, "SW"), (180.0, "S"), (225.0, "SE"), (270.0, "E"), (315.0, "NE")];
+    [(0.0, "S"), (45.0, "SE"), (90.0, "E"), (135.0, "NE"), (180.0, "N"), (225.0, "NW"), (270.0, "W"), (315.0, "SW")];
 
 /// Where a bearing sits on the strip: -1 (left end) .. 1 (right end), or
 /// None outside the strip's 180 degrees.

@@ -26,6 +26,27 @@ pub struct RegionLight {
     pub air: f32,
     pub grade: Grade,
     pub ambient_occlusion: Ao,
+    /// Physically based air (Engine's `Atmosphere`); without it the sky is
+    /// Engine's analytic one and `air` is plain fog.
+    #[serde(default)]
+    pub atmosphere: Option<Air>,
+}
+
+/// Engine's `Atmosphere`, as data: Earth's air with more dust and water.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Air {
+    /// Dust and water in the air: 1 very clear, 5 to 15 a summer haze.
+    pub haze: f32,
+    /// How high the haze reaches (m; Earth's clear air 1200).
+    #[serde(default)]
+    pub haze_height_m: Option<f32>,
+    /// How many times thicker the air between eye and scene is drawn, so
+    /// a few kilometres of land read as far as tens.
+    pub distance_scale: f32,
+    /// Light the ground throws back up (sRGB 0..255).
+    #[serde(default)]
+    pub ground: Option<[u8; 3]>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

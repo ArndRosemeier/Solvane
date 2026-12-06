@@ -193,8 +193,21 @@ impl Cam {
 
 /// The region's light and air (`data/looks/light.json`) on Engine.
 fn apply_light(world: &mut World, l: &RegionLight, hour: f32) -> EngineResult<()> {
-    let weather = SkyWeather { cover: l.clouds.cover, density: l.clouds.density, fog: l.air, ..SkyWeather::CLEAR };
+    // SOLVANE_AIR=off shows the analytic sky, for before/after shots.
+    let air = l.atmosphere.as_ref().filter(|_| std::env::var("SOLVANE_AIR").map_or(true, |v| v != "off"));
+    let fog = if air.is_some() { 0.0 } else { l.air };
+    let weather = SkyWeather { cover: l.clouds.cover, density: l.clouds.density, fog, ..SkyWeather::CLEAR };
     world.set_physical_sky(Some(PhysicalSky::at_hour(hour).with_weather(weather)));
+    world.set_atmosphere(air.map(|a| {
+        let mut air = Atmosphere::earth().haze(a.haze).distance_scale(a.distance_scale);
+        if let Some(h) = a.haze_height_m {
+            air = air.haze_height(h);
+        }
+        if let Some([r, g, b]) = a.ground {
+            air = air.ground_albedo(rgb(r, g, b));
+        }
+        air
+    }))?;
     let g = &l.grade;
     world.set_color_grade(ColorGrade {
         exposure: g.exposure,

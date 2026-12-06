@@ -20,8 +20,8 @@ pub struct HudView {
     pub region: String,
     /// The named place the player stands at.
     pub site: Option<String>,
-    /// Which way the player faces, in Engine's yaw (0 faces +Z = north;
-    /// turning right lowers it, so east is 270).
+    /// Which way the player faces, in Engine's yaw (0 faces +Z = south;
+    /// turning right lowers it, so west is 270).
     pub heading_deg: f32,
     pub pace: Pace,
     /// Things on the compass: landmarks always, other named places within
