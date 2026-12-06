@@ -45,6 +45,8 @@ Start with the **[Master World Bible Index & Canonical Spine](./world_bible/READ
 
 **Loot and world rules as data:** items, drops, affixes and aspects (`items.json`, `loot.json`), economy, death, AI, quests, co-op and saves (`economy.json`, `death.json`, `ai.json`, `quests.json`, `session.json`) load with the same strict rules; `loot-sim` rolls drops and items. See [`systems/LOOT.md`](./systems/LOOT.md) and [`systems/WORLD.md`](./systems/WORLD.md).
 
+**The game (0.032):** the `game` crate is the playable program: walk the Suncoast Downs (`cargo run --release -p solvane_game`, see [`game/README.md`](./game/README.md)).
+
 **Alpha plan (0.029):** how the game itself gets built, milestone by milestone, is in [`systems/ALPHA_PLAN.md`](./systems/ALPHA_PLAN.md).
 
 **Content and the rest of the systems as data (0.024):** the bestiary and named bosses (`bestiary.json`), factions and deities (`factions.json`, `character.json`), crafting (`crafting.json`), the world's own rules (`world.json`), endgame (`endgame.json`) and controls and HUD (`ui.json`). See [`systems/BESTIARY.md`](./systems/BESTIARY.md), [`systems/SOCIETY.md`](./systems/SOCIETY.md), [`systems/CRAFTING.md`](./systems/CRAFTING.md), [`systems/PROGRESSION.md`](./systems/PROGRESSION.md) and [`systems/ENDGAME_UI.md`](./systems/ENDGAME_UI.md).

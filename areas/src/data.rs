@@ -7,6 +7,10 @@ use std::collections::BTreeMap;
 #[derive(Debug, Clone, Deserialize)]
 pub struct PartsFile {
     pub parts: BTreeMap<String, PartDef>,
+    /// Age on each material: moss, lichen and rain stains, 0 to 1 each
+    /// (Engine's `Growth`).
+    #[serde(default)]
+    pub age: BTreeMap<String, [f32; 3]>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]

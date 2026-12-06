@@ -218,6 +218,7 @@ impl Looks {
         for (name, tile, rough) in [
             ("limestone", 2.0, 0.85),
             ("ashlar", 4.0, 0.85),
+            ("concord_ashlar", 4.5, 0.85),
             ("rubble", 3.0, 0.9),
             ("flagstone", 3.0, 0.85),
             ("bark", 2.0, 0.9),
@@ -412,7 +413,10 @@ pub fn spawn_pieces(world: &mut World, area: &Area, models: &Models, looks: &Loo
             if mesh.face_count() == 0 {
                 continue;
             }
-            let mesh = looks.finish(mesh, &material)?;
+            let mut mesh = looks.finish(mesh, &material)?;
+            if let Some(&[moss, lichen, stains]) = area.parts.age.get(&material) {
+                mesh.set_growth(Growth { moss, lichen, stains })?;
+            }
             let id = world.spawn(mesh);
             world.set_place(id, Place::new(origin.x, origin.y, origin.z))?;
             if solid {

@@ -130,7 +130,7 @@ under `ui-theme/concepts/`; mock source under `ui-theme/mock/`.
 
 | | Lands on main | Needs from other repos |
 | --- | --- | --- |
-| M0 | Game skeleton: `game` crate, a walkable Suncoast patch, a baked MetaHuman, intents, demo bot under `verify.py` | - |
+| M0 | Game skeleton: `game` crate, a walkable Suncoast patch, a baked MetaHuman, intents, demo bot under `verify.py` (done, 0.032) | - |
 | M1 | Combat in the world: `Space`, 3D `Fight`, 20 Hz tick, event stream, fx.json, plain HUD, log, spellbook | Engine weapon trails, animation layers; Actors combat clips |
 | M2 | Items: `Inventory`, sheet from real items, loot, weapons in hand, armour looks, icons | AssetGenerator weapons and icons; Actors armour looks; Engine character viewport |
 | M3 | The theme: `UiSkin` and the themed HUD and screens | Engine `UiSkin` |

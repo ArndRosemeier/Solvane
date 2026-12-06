@@ -1,5 +1,33 @@
 {
   "note": "The piece vocabulary of Solvane's areas. Every POI recipe and hand spot builds from these. size is width, height, depth in metres (cylinders: diameter, height, diameter; rocks: the rock's size; trees: a scale). material names a texture set in calibration/assets/textures or one of Engine's (bark). Kits from AssetGenerator replace these blockout shapes piece by piece; recipes keep their names.",
+  "age_note": "Age per material as [moss, lichen, rain stains], 0..1 (Engine Growth). Concord stone is six centuries old; field walls are farmers' work, lichen-crusted; flagstones are walked on.",
+  "age": {
+    "limestone": [
+      0.65,
+      0.7,
+      0.6
+    ],
+    "ashlar": [
+      0.6,
+      0.65,
+      0.7
+    ],
+    "rubble": [
+      0.45,
+      0.8,
+      0.25
+    ],
+    "flagstone": [
+      0.15,
+      0.3,
+      0.0
+    ],
+    "concord_ashlar": [
+      0.65,
+      0.75,
+      0.6
+    ]
+  },
   "parts": {
     "milestone": {
       "shape": "box",
@@ -102,7 +130,7 @@
         0.6,
         0.6
       ],
-      "material": "limestone"
+      "material": "concord_ashlar"
     },
     "rubble": {
       "shape": "rock",
@@ -130,7 +158,7 @@
         1.0,
         2.2
       ],
-      "material": "limestone"
+      "material": "concord_ashlar"
     },
     "arch": {
       "shape": "arch",
@@ -139,7 +167,7 @@
         1.0,
         2.2
       ],
-      "material": "limestone"
+      "material": "concord_ashlar"
     },
     "channel": {
       "shape": "box",
@@ -148,7 +176,7 @@
         1.4,
         2.2
       ],
-      "material": "ashlar"
+      "material": "concord_ashlar"
     },
     "tower": {
       "shape": "cylinder",
@@ -223,6 +251,16 @@
       ],
       "material": "rubble",
       "note": "Field and road walls of piled chalk-limestone, built in steps along the ground (scale x = length, y = height)."
+    },
+    "cornice": {
+      "shape": "box",
+      "size": [
+        2.75,
+        0.4,
+        2.75
+      ],
+      "material": "concord_ashlar",
+      "note": "The impost ledge on a Concord pier where its arches spring: moss gathers on it."
     }
   }
 }

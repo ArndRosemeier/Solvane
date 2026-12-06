@@ -793,6 +793,23 @@ impl Area {
                 roll_deg: 0.0,
                 scale: [1.0, full * share, 1.0],
             });
+            let spring = pier_top - arch_h - 0.35;
+            let top = g - 0.5 + full * share;
+            if share >= 1.0 {
+                // The impost: a moulded ledge where the arches spring.
+                if self.parts.parts.contains_key("cornice") {
+                    out.push(Piece {
+                        part: "cornice".into(),
+                        pos: [s[0], spring, s[1]],
+                        yaw_deg: yaw,
+                        pitch_deg: 0.0,
+                        roll_deg: 0.0,
+                        scale: [1.0, 1.0, 1.0],
+                    });
+                }
+            } else {
+                out.extend(self.crumble(*s, top, *g, yaw, aq.from[0].to_bits() as u64 ^ i as u64));
+            }
         }
         for j in 0..n {
             if aq.broken_spans.contains(&(j as u32)) {
@@ -830,6 +847,40 @@ impl Area {
             });
         }
         Ok(out)
+    }
+
+    /// A broken pier's ragged top (a few blocks left standing at odd angles)
+    /// and the heap of fallen blocks round its foot.
+    fn crumble(&self, at: [f32; 2], top: f32, ground: f32, yaw: f32, seed: u64) -> Vec<Piece> {
+        let Some(block) = self.parts.parts.get("block") else { return vec![] };
+        let mut rng = Rng::new(hash3(self.map.seed ^ 0xC2B1, seed as i64, 0));
+        let mut out = vec![];
+        for _ in 0..rng.count([3, 6]) {
+            let (dx, dz) = (rng.range([-0.7, 0.7]), rng.range([-0.7, 0.7]));
+            out.push(Piece {
+                part: "block".into(),
+                pos: [at[0] + dx, top - 0.05, at[1] + dz],
+                yaw_deg: yaw + rng.range([-25.0, 25.0]),
+                pitch_deg: rng.range([-8.0, 8.0]),
+                roll_deg: rng.range([-8.0, 8.0]),
+                scale: [rng.range([0.6, 1.0]), rng.range([0.8, 1.3]), rng.range([0.7, 1.0])],
+            });
+        }
+        for _ in 0..rng.count([10, 18]) {
+            let a = rng.range([0.0, std::f32::consts::TAU]);
+            let d = rng.range([1.6, 6.5]);
+            let (x, z) = (at[0] + a.cos() * d, at[1] + a.sin() * d);
+            let g = self.height(x, z).min(ground + 2.0);
+            out.push(Piece {
+                part: "block".into(),
+                pos: [x, g - block.size[1] * 0.3, z],
+                yaw_deg: rng.range([0.0, 360.0]),
+                pitch_deg: rng.range([-25.0, 25.0]),
+                roll_deg: rng.range([-25.0, 25.0]),
+                scale: [rng.range([0.7, 1.1]), rng.range([0.8, 1.2]), rng.range([0.8, 1.1])],
+            });
+        }
+        out
     }
 
     fn plan_landmarks(&mut self) -> Result<(), AreaError> {

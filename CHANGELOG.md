@@ -2,6 +2,19 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.032 (2026-12-06)
+- **The game runs (alpha milestone M0).** New crate `game` (`solvane_game`, binary `solvane`): walk the generated Suncoast Downs patch as the MetaHuman Lorenzo (from PrivateAssets; a stand-in without it), third-person camera, WASD/QE/mouse, jump, auto-run, walk. `cargo run --release -p solvane_game`; see `game/README.md`.
+- The plan's seams, Engine-free and tested: `Intent` (every player action), `Host::apply_intent` (one place applies them, logged for replays; solo is a host without guests), `Host::move_order`/`report_motion` (Engine's character controller moves the player and reports back), one event stream (`take_events`), and the view model (`view::hud`) the HUD draws from. Speeds from the rules (`combat.json` run_speed, `world.json` movement); the host ticks at 20 Hz.
+- HUD in the theme's spirit until `UiSkin` (M3): a thin brass compass strip with the landmarks and nearby places, the place name as you arrive, short refusal lines.
+- The land drawing moved from `calibration/patch` into `game::land`, shared by both, so the calibration shots judge what the game shows; in the game the built pieces are solid. Area data gains place names (`name`), the map's `continent` and a `start`; `Area::sites()` lists the named places.
+- Demo bot under `verify.py` (66 m along the Valenport road, a jump, a walk): 5 checks pass (stays on the land, walks the route, leaves the ground, walk and jog clips, footsteps).
+- References first (`calibration/game/`): concept views of the game camera from the description, then paint-overs of two game frames; the difference is the work list (verges, road, walls, fields, light, the player's clothes) in `calibration/game/reference/README.md`.
+
+## 0.031 (2026-12-06)
+- **Old stone, pass 1** (Arnd: moss, lichen and crumbling stone make it look old). Engine pinned to 0.099, which adds age as data on any mesh: `Mesh::set_growth(Growth { moss, lichen, stains })` grows moss on tops and in shaded joints, lichen in lobed, mottled patches, and rain stains down the faces.
+- `data/areas/parts.json` gives each stone material its `age`; the Broken Aqueduct is built from a new pale texture set, `concord_ashlar` (`calibration/assets/textures/`), with cornice ledges at the arch springs. Broken piers end in a ragged top with fallen blocks scattered around their feet.
+- Concept views of old stone drawn first (`calibration/patch/concept/age1.jpg`, `age2.jpg`); first result in `calibration/patch/shots/age-pass1.jpg`. Close up it reads; from 100 m it still washes out. Next: streaks under ledges, denser lichen, a Concord kit with chipped edges and missing blocks (AssetGenerator), ivy.
+
 ## 0.030 (2026-12-06)
 - **Co-op network client** (alpha plan, parallel track for M6). gamehub got a Rust client (its `rust/` crate: socket on its own thread so a frame never waits, plus an in-memory relay with the server's room rules for tests and verify runs; the same scenario passes against both and against a real local gamehub). New crate `coop` on top: `Host` and `Guest` for Solvane's rules in `session.json` (four players, seats, same build only, 30 s warning when the host quits, no host migration, co-op never pauses). Guests' intents arrive on the host with their seat; each tick's event stream goes to every guest with acks for their predicted movement; snapshots start guests off and resync them when a tick goes missing; characters go home with what they gained. Generic over the game's `Intent`, event, snapshot and character types, so the `game` crate plugs in at M6. Tests with a toy game: in memory, and over a real gamehub with `GAMEHUB_TEST_*` set.
 

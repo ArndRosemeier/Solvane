@@ -126,10 +126,15 @@ fn the_landmark_stands_above_the_land() {
 #[test]
 fn nothing_floats() {
     let a = patch();
+    let piers: Vec<[f32; 3]> = a.all_pieces().filter(|p| p.part == "pier").map(|p| p.pos).collect();
     for p in a.all_pieces() {
         let def = &a.parts.parts[&p.part];
-        if def.shape == PartShape::Arch || p.part == "channel" || p.part == "tower_crown" || p.part == "column" || p.part == "capstone" {
+        if def.shape == PartShape::Arch || ["channel", "tower_crown", "column", "capstone", "cornice"].contains(&p.part.as_str()) {
             continue; // stand on other pieces
+        }
+        // Blocks left on a broken pier's top stand on the pier.
+        if p.part == "block" && piers.iter().any(|q| (q[0] - p.pos[0]).hypot(q[2] - p.pos[2]) < 1.2) {
+            continue;
         }
         let g = a.height(p.pos[0], p.pos[2]);
         assert!(p.pos[1] <= g + 0.01, "{} at {:?} floats {:.2} m", p.part, p.pos, p.pos[1] - g);
