@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.033 (2026-12-06)
+- **CI test budget: 2 minutes** (Arnd: the project will get big, CI time must not creep up). New `.github/workflows/ci.yml`: the tests of `rules`, `sim`, `coop`, `areas` and `game` on every push and pull request, compiled in their own step, then run with a 2 minute timeout (today about 15 s, most of it the balance pins). Slow tests are `#[ignore = "slow"]` and run only when the workflow is started by hand. Rule in AGENTS.md; the same rule is in Engine, AssetGenerator, Actors, gamehub and the Toolbox AGENTS template.
+
 ## 0.032 (2026-12-06)
 - **The game runs (alpha milestone M0).** New crate `game` (`solvane_game`, binary `solvane`): walk the generated Suncoast Downs patch as the MetaHuman Lorenzo (from PrivateAssets; a stand-in without it), third-person camera, WASD/QE/mouse, jump, auto-run, walk. `cargo run --release -p solvane_game`; see `game/README.md`.
 - The plan's seams, Engine-free and tested: `Intent` (every player action), `Host::apply_intent` (one place applies them, logged for replays; solo is a host without guests), `Host::move_order`/`report_motion` (Engine's character controller moves the player and reports back), one event stream (`take_events`), and the view model (`view::hud`) the HUD draws from. Speeds from the rules (`combat.json` run_speed, `world.json` movement); the host ticks at 20 Hz.
