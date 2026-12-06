@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.044 (2026-12-06)
+- Slow suites never start on their own (Arnd): no push or path triggers, only by hand. AGENTS.md says so.
+
 ## 0.043 (2026-12-06)
 - **Weapons, armour looks and icons for the alpha.**
   - `game/assets/items/`: 32 weapon kinds in tier I (Frontier Iron, Pinewood) and tier II (Veridian Steel, Heartwood), 64 .glb files built by AssetGenerator (`tools/weapons/kit.py` there) and lightened for the game by `tools/items/ship_weapons.py` (JPEG textures at 1024 px; Engine's glTF loader reads no WebP). Each carries the grip marks the hands hold it by: empty nodes `grip`, `grip2`, `tip`, `tip2`, `nock`, `strap`, `sheath`, +Y along the handle, +Z the leading edge, `extras.thickness` on grips. Bows have their string as a separate `string` node.
