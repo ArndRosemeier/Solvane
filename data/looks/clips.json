@@ -324,6 +324,15 @@
     { "when": { "has": ["damage"] }, "play": "strike" },
     { "play": "strike" }
   ],
+  "holds": {
+    "one_hand_shield": { "main": { "tilt": 20 }, "off": { "strap": true } },
+    "one_hand": { "main": { "tilt": 25 } },
+    "two_hand": { "main": { "tilt": 20, "second": true } },
+    "staff": { "main": { "tilt": 0 }, "melee": { "tilt": 20, "second": true } },
+    "ranged": { "off": { "bow": true } },
+    "unarmed": {},
+    "dual_wield": { "main": { "tilt": 20 }, "off": { "tilt": 20 } }
+  },
   "abilities": {
     "feign_death": "react.feign_death",
     "pick_locks": "kneel.inspect",

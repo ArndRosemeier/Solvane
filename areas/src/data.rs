@@ -21,6 +21,9 @@ pub enum PartShape {
     Rock,
     Arch,
     Tree,
+    /// A dry-stone wall built stone by stone (Engine `drystone_wall`):
+    /// size x = length, y = height to the top of the coping, z = thickness at the foot.
+    Wall,
 }
 
 /// One piece of the vocabulary: its shape and size (metres) and look.
@@ -42,6 +45,9 @@ pub struct PartDef {
     /// A fire on top, this big.
     #[serde(default)]
     pub fire: Option<f32>,
+    /// Colour the texture is multiplied by (sRGB bytes); none keeps the texture's own.
+    #[serde(default)]
+    pub tint: Option<[u8; 3]>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

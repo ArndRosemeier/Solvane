@@ -84,6 +84,36 @@ pub struct ClipBook {
     pub rules: Vec<Rule>,
     #[serde(default)]
     pub abilities: BTreeMap<String, String>,
+    /// How each style holds its weapons (Actors grip: `HoldOptions` / `actors_core::grip`).
+    #[serde(default)]
+    pub holds: BTreeMap<String, StyleHolds>,
+}
+
+/// How one hand holds its weapon in a style's clips.
+#[derive(Deserialize, Clone, Copy, Debug, Default, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Hold {
+    /// Wrist tilt in degrees on top of the clip, measured on the style's clips (Actors grip-style.mjs).
+    #[serde(default)]
+    pub tilt: f32,
+    /// The other hand takes the weapon's second grip by arm IK (two-handers, staves swung).
+    #[serde(default)]
+    pub second: bool,
+    /// A shield worn on the forearm strap (the shield turns on its handle to fit the strap).
+    #[serde(default)]
+    pub strap: bool,
+    /// A bow: the other hand draws the string.
+    #[serde(default)]
+    pub bow: bool,
+}
+
+/// The hands of a weapon style: `main` (right), `off` (left), and `melee` for a staff swung two-handed.
+#[derive(Deserialize, Clone, Copy, Debug, Default, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct StyleHolds {
+    pub main: Option<Hold>,
+    pub off: Option<Hold>,
+    pub melee: Option<Hold>,
 }
 
 #[derive(Debug)]
@@ -250,6 +280,16 @@ mod tests {
 
     /// With the private assets next to the repo (or `PRIVATE_ASSETS` set),
     /// every Mixamo clip the book names must be in the library.
+    #[test]
+    fn every_style_says_how_it_holds_its_weapons() {
+        let book = book();
+        for style in book.styles.keys() {
+            assert!(book.holds.contains_key(style), "no holds for {style}");
+        }
+        assert_eq!(book.holds["two_hand"].main, Some(Hold { tilt: 20.0, second: true, ..Hold::default() }));
+        assert!(book.holds["one_hand_shield"].off.is_some_and(|h| h.strap));
+    }
+
     #[test]
     fn clips_exist_in_the_private_library() {
         let book = book();
