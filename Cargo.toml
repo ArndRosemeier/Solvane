@@ -8,7 +8,7 @@ publish = false
 
 [workspace.dependencies]
 # One pinned Engine for the whole game. Move the rev on purpose, never implicitly.
-engine = { git = "https://github.com/ArndRosemeier/Engine", rev = "f7530f5bed3b6c2cd08cc021136d75e383f5622e" }
+engine = { git = "https://github.com/ArndRosemeier/Engine", rev = "08170f3996a13038fc88b8d87cb68a4d05af7d55" }
 
 [workspace.lints.rust]
 warnings = "deny"
@@ -23,5 +23,5 @@ opt-level = 3
 # Engine patches wgpu 25 (it never frees render bundles; see Engine's third_party/README.md).
 # A [patch] only applies from the root workspace, so a game repeats it, at the same rev as engine.
 [patch.crates-io]
-wgpu = { git = "https://github.com/ArndRosemeier/Engine", rev = "f7530f5bed3b6c2cd08cc021136d75e383f5622e" }
-wgpu-core = { git = "https://github.com/ArndRosemeier/Engine", rev = "f7530f5bed3b6c2cd08cc021136d75e383f5622e" }
+wgpu = { git = "https://github.com/ArndRosemeier/Engine", rev = "08170f3996a13038fc88b8d87cb68a4d05af7d55" }
+wgpu-core = { git = "https://github.com/ArndRosemeier/Engine", rev = "08170f3996a13038fc88b8d87cb68a4d05af7d55" }
