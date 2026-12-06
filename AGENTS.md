@@ -21,8 +21,8 @@ shaders with looks as data. This file adds what is particular to Solvane.
   make it slow.
 - **Slow tests** are `#[ignore = "slow"]`: `cargo test -- --ignored` runs them, and on GitHub the
   `slow` job when the ci workflow is started by hand. Verify runs (`tools/verify.py`) are slow
-  too and run by hand. Run them when you change what they cover. A slow suite may also start
-  automatically for a good reason (the files it guards changed), named in its workflow.
+  too and run by hand. Run them when you change what they cover. A slow suite never starts on
+  its own (no push or path triggers): only by hand.
 
 ## Never design a 3D scene without a reference
 
