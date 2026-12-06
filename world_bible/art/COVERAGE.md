@@ -55,8 +55,8 @@ a canonical sheet, each build would pick one at random.
 | 8 | Plate 09 | The caption promises "Stage III Blight-twisted horrors"; the plate shows plague doctors and skeletons, no living Blight victim. The four Blight stages (chapter 04 §4.3) have no picture. | P2 Blight stage sheet (gap 19). |
 | 9 | Plate 06 | One dragon, unnamed, with no scale against anything. Three named Elder Dragons (Vaelryx, Aurelion, Kaelithra) and the Crag Wyvern must read as different animals. | P2 dragon sheet (gap 22). |
 | 10 | Chapters 03, 04, 06 | Gnollcrag's war-chief was *Krag-Jaw* in 04 and *Ironmaw* in 03, 06 and `data/loot.json` (GAPS NAM-01). | **Resolved 0.022:** Ironmaw everywhere (03 owns the dungeons). |
-| 11 | Chapters 03, 04 | The beasts the Redjaws keep have five names: "chained dire-hounds" and "rabid dire-wolves" (03), "hound-guards" (03, Grizzak), "War-Hyenas and Grey Wolves" (04 §4.4) and "War-Hyenas, Timber Wolves" (04 §4.6). | **Open, for Arnd.** Suggestion: war-hyenas (the "dire-hounds" Oakhaven speaks of, and Grizzak's hound-guards) plus rabid grey timber wolves; both Actors-ready. |
-| 12 | Chapters 03, 04 | Griffin size. 04 §4.1 C makes the Tamed Alpine Griffin a ridable mount, so the adult needs about a war-charger's 1.6 m at the shoulder. The sheet's adult came out at 1.25 m (1.80 m to the head) after three tries; the image model keeps it smaller. | **Open.** The sheet settles the look; the adult's size needs a number from Arnd (suggest 1.6 m at the shoulder) and is then built to it. |
+| 11 | Chapters 03, 04 | The beasts the Redjaws keep have five names: "chained dire-hounds" and "rabid dire-wolves" (03), "hound-guards" (03, Grizzak), "War-Hyenas and Grey Wolves" (04 §4.4) and "War-Hyenas, Timber Wolves" (04 §4.6). | **Decided (Arnd, 0.037):** war-hyenas (the chained beasts at the palisade and Grizzak's hound-guards) plus rabid grey wolves; both Actors-ready. Chapters 03, 04 and `data/bestiary.json` (`war_hyena`, `grey_wolf`) use these names. |
+| 12 | Chapters 03, 04 | Griffin size. 04 §4.1 C makes the Tamed Alpine Griffin a ridable mount, so the adult needs about a war-charger's 1.6 m at the shoulder. The sheet's adult came out at 1.25 m (1.80 m to the head) after three tries; the image model keeps it smaller. | **Decided (Arnd, 0.037):** 1.6 m at the shoulder. The sheet settles the look, the number the size; AssetGenerator's `creature_adult_griffin` is built to it. |
 | 13 | This file | The P1 list below missed the Lv 1–12 threats Chapter 03 puts in Veridia's starting zones: coastal harpies, briar-spriggans, giant forest spiders, young griffins, grave-wisps, highland spirits. | **Fixed 0.022:** sheets c06–c10; listed under gap 6. |
 | 14 | Chapters 03, 04 | Chapter 03 has stone gargoyles and blood-wraiths in Duskhollow Keep, and oozes, rats, spriggans and spiders in the starting zones; Chapter 04 had no entry for any of them. | **Fixed 0.022:** Chapter 04 §4.4.7 lists them with their sheets. |
 
@@ -98,7 +98,7 @@ adopts them. None is **Canonical** yet.
 | [c06](./creatures/c06_coastal_harpy.jpg) | Suncoast cliff harpy, front, side, back | Suncoast Downs 1–10 | Gull-and-eagle wings, feathered body |
 | [c07](./creatures/c07_briar_spriggan.jpg) | Briar-spriggan, front, side, back | Brambleford Vale 5–10 | |
 | [c08](./creatures/c08_forest_spider.jpg) | Giant Pineward forest spider, side and front | Pineward March 1–12 | |
-| [c09](./creatures/c09_crag_griffin.jpg) | Young crag griffin, adult alpine griffin | Pineward March; Griffin Crags 28+ | Adult size open (drift 12) |
+| [c09](./creatures/c09_crag_griffin.jpg) | Young crag griffin, adult alpine griffin | Pineward March; Griffin Crags 28+ | Adult 1.6 m at the shoulder (drift 12; drawn smaller) |
 | [c10](./creatures/c10_wisps_spirits.jpg) | Grave-wisp, aqueduct wisp, restless highland spirit | Suncoast Downs 1–10, Pineward March | Faint and see-through, per 05 §4.7.1 |
 | [c11](./creatures/c11_duskhollow_spectres.jpg) | Spectral wraith, Pale-Crown banshee, blood-wraith | Duskhollow Keep 15–26 | |
 | [c12](./creatures/c12_gargoyle.jpg) | Stone gargoyle, front (statue), side, back | Duskhollow Keep 15–18 | |
@@ -188,7 +188,7 @@ If Arnd picks a different first slice, P1 moves with it.
 5. **Done 0.022 (c01–c03).** **Gnoll family sheet:** turnarounds of pup, scout, scryer, guard and shaman next to a Human,
    colour swatches, plus War-Chief Ironmaw, Grizzak and Snarltooth. The slice's signature enemy,
    with no picture and no rig. Doubles as the `fal3d.py` input.
-6. **Slice fauna and small enemies:** wolves, dire-hounds, war-hyenas, rats, oozes and `ivory`
+6. **Slice fauna and small enemies:** wolves, war-hyenas, rats, oozes and `ivory`
    skeletons on one lineup at true size, Actors and AG renders where they exist. **0.022:** oozes
    and rats (c04, c05) and the starting zones' wild threats (harpy, spriggan, forest spider, young
    griffin, wisps and highland spirit: c06–c10) are done; wolves, hyenas and skeletons still want
