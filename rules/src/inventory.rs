@@ -311,15 +311,16 @@ impl Inventory {
         }
     }
 
-    /// A new character's kit: `Rules::roll_kit` at its level (Common), worn.
+    /// A character's kit: `Rules::roll_kit` at its level and `rarity`, worn.
     pub fn starting(
         rules: &Rules,
         owner: Owner,
         id_base: u64,
+        rarity: Rarity,
         seed: u64,
     ) -> Result<Self, LoadError> {
         let mut inv = Inventory::new(rules, owner, id_base);
-        let kit = rules.roll_kit(&inv.owner.class, inv.owner.level, Rarity::Common, seed)?;
+        let kit = rules.roll_kit(&inv.owner.class, inv.owner.level, rarity, seed)?;
         let max = rules.items.durability.max;
         let mut rings = 0;
         for (slot, item) in kit {

@@ -365,7 +365,8 @@ fn main() -> EngineResult<()> {
         rig.kind, rig.baked, rig.bake_s
     );
     let mut combat_hud = CombatHud::load(&root().join("ui"))?;
-    combat_hud.items = solvane_game::items_look::ItemLooks::load(root().join("../data/looks/items.json")).ok();
+    combat_hud.items =
+        solvane_game::items_look::ItemLooks::load(root().join("../data/looks/items.json")).ok();
     if rig.kind == "metahuman" && root().join("ui/img/po_lorenzo.webp").exists() {
         combat_hud.portrait = "img/po_lorenzo.webp".into();
     }
@@ -386,7 +387,9 @@ fn main() -> EngineResult<()> {
     host.set_walk_map(walk.clone());
     // The bot keeps a wider berth than mobs (its turns are not exact).
     let berth = WalkMap::from_area(&area, [b[0], b[1], b[2], b[3]], 0.9);
-    let route = berth.path(start.at, stop_at, 400_000).unwrap_or_else(|| vec![stop_at]);
+    let route = berth
+        .path(start.at, stop_at, 400_000)
+        .unwrap_or_else(|| vec![stop_at]);
     let mut bot = FightBot::new(route, camp);
     let has = |id: &str| slot_ids.iter().any(|s| s == id);
     bot.opener = has("flash_of_dawn").then(|| "flash_of_dawn".to_string());

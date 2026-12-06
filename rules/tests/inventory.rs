@@ -50,7 +50,7 @@ fn sheet(inv: &Inventory, fractured: bool) -> solvane_rules::Sheet {
 #[test]
 fn starting_kit_is_worn_and_makes_the_sheet() {
     let r = rules();
-    let inv = Inventory::starting(r, owner("paladin", 10), 0, 7).unwrap();
+    let inv = Inventory::starting(r, owner("paladin", 10), 0, Rarity::Common, 7).unwrap();
     let main = inv.worn_at(MAIN_HAND).expect("a weapon");
     assert!(main.thing.gear().unwrap().weapon.is_some());
     assert!(
@@ -324,7 +324,7 @@ fn loot_stacks_fills_and_refuses_whole() {
 #[test]
 fn coin_buy_sell_repair_and_death() {
     let r = rules();
-    let mut inv = Inventory::starting(r, owner("warrior", 12), 0, 3).unwrap();
+    let mut inv = Inventory::starting(r, owner("warrior", 12), 0, Rarity::Common, 3).unwrap();
     let sword = item("sword_1h", 12, 9);
     assert!(matches!(
         inv.apply(
@@ -394,7 +394,7 @@ fn coin_buy_sell_repair_and_death() {
 #[test]
 fn inventory_survives_a_save() {
     let r = rules();
-    let mut inv = Inventory::starting(r, owner("rogue", 14), 1 << 40, 11).unwrap();
+    let mut inv = Inventory::starting(r, owner("rogue", 14), 1 << 40, Rarity::Common, 11).unwrap();
     inv.apply(
         r,
         ItemOp::Take {
@@ -481,7 +481,7 @@ fn equipping_swaps_the_fighters_sheet() {
     use solvane_rules::{Fight, Side};
     let r = rules();
     let bare = Inventory::new(r, owner("paladin", 10), 0);
-    let dressed = Inventory::starting(r, owner("paladin", 10), 0, 7).unwrap();
+    let dressed = Inventory::starting(r, owner("paladin", 10), 0, Rarity::Common, 7).unwrap();
     let mut f = Fight::new(r, 1, 0.05);
     let me = f.add_unit(sheet(&bare, false), Side::Players, 0.0);
     let before = f.max_hp(me);

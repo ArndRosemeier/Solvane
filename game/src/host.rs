@@ -19,9 +19,16 @@ use serde::{Deserialize, Serialize};
 use solvane_areas::{Site, SiteKind};
 use solvane_rules::data::{Rank, TargetKind};
 use solvane_rules::fight::{FightEvent, Pos, Space};
+use solvane_rules::inventory::{Inventory, Refusal as ItemRefusal};
 use solvane_rules::world_rules::AggroInput;
-use solvane_rules::{Fight, GearSpec, Rules, Side, UnitId};
+use solvane_rules::{Fight, Rules, Side, UnitId};
 use std::collections::BTreeMap;
+
+#[path = "host_items.rs"]
+mod items;
+pub use items::{
+    player_may, sheet_for, starting_inventory, upgrades, Corpse, CORPSE_LOOT_S, LOOT_RANGE_M,
+};
 
 /// The rules tick: the host steps 20 times a second (combat.json `tick`).
 pub const TICK_HZ: f32 = 20.0;
@@ -30,7 +37,7 @@ pub const TICK_HZ: f32 = 20.0;
 /// death and the gravestone follow death.json in M4).
 pub const PLAYER_REVIVE_S: f32 = 8.0;
 
-/// Seconds a corpse stays before it fades (loot comes in M2).
+/// Seconds a corpse without loot stays before it fades ([`CORPSE_LOOT_S`] with loot).
 pub const CORPSE_S: f32 = 30.0;
 
 /// How far tab targeting reaches.
@@ -100,6 +107,9 @@ pub enum Refused {
     Dead,
     UnknownAbility,
     NotAFoe,
+    NothingToLoot,
+    NotYours,
+    TooFar,
 }
 
 impl Refused {
@@ -118,6 +128,9 @@ impl Refused {
             Refused::Dead => "You are dead",
             Refused::UnknownAbility => "You do not know that",
             Refused::NotAFoe => "That is not a foe",
+            Refused::NothingToLoot => "There is nothing to loot",
+            Refused::NotYours => "That is not your loot",
+            Refused::TooFar => "You are too far away",
         }
     }
 
@@ -188,6 +201,32 @@ pub enum Event {
     },
     /// Something in the fight (hits, casts, deaths...).
     Fight(FightEvent),
+    /// A kill left loot on its corpse for `who` (`best`: the rarest item, if any).
+    LootReady {
+        who: PlayerId,
+        corpse: UnitId,
+        best: Option<solvane_rules::data::Rarity>,
+    },
+    /// `who` took coin or things from a corpse.
+    Looted {
+        who: PlayerId,
+        corpse: UnitId,
+        coin: u64,
+        things: Vec<String>,
+    },
+    /// A corpse has nothing left.
+    LootEmpty {
+        corpse: UnitId,
+    },
+    /// What `who` wears changed (their sheet and look are rebuilt).
+    Equipped {
+        who: PlayerId,
+    },
+    /// An item op was turned down.
+    ItemRefused {
+        who: PlayerId,
+        why: ItemRefusal,
+    },
 }
 
 /// An event with the rules tick it happened on.
@@ -218,6 +257,8 @@ pub struct Avatar {
     pub speed_mps: f32,
     /// The named place they are at, if any.
     pub site: Option<String>,
+    /// What they wear and carry.
+    pub inventory: Inventory,
     /// Where they get up after dying.
     pub home: [f32; 3],
     pub dead_since: Option<f32>,
@@ -302,6 +343,8 @@ pub struct Host {
     walk: Option<std::sync::Arc<crate::nav::WalkMap>>,
     /// Mobs that respawned and must be put back by Engine.
     respawned: Vec<UnitId>,
+    /// Loot lying on corpses, by mob unit.
+    corpses: BTreeMap<UnitId, Corpse>,
     tick: u64,
     events: Vec<Stamped>,
     /// Every event since the start, for the HUD's recent lines.
@@ -342,6 +385,7 @@ impl Host {
             camps: vec![],
             walk: None,
             respawned: vec![],
+            corpses: BTreeMap::new(),
             tick: 0,
             events: vec![],
             recent: vec![],
@@ -422,21 +466,20 @@ impl Host {
         feet: [f32; 3],
         yaw_deg: f32,
     ) -> Result<PlayerId, String> {
-        let gear = GearSpec {
-            ilvl: kit.level,
-            rarity: solvane_rules::data::Rarity::Uncommon,
-        };
-        let mut sheet = self
-            .rules
-            .player_sheet(&kit.class, &kit.race, kit.level, gear, "normal")
-            .map_err(|e| e.to_string())?;
         let who = PlayerId(
             (0..=u8::MAX)
                 .find(|i| !self.players.contains_key(&PlayerId(*i)))
                 .unwrap_or(u8::MAX),
         );
         let name = name.into();
-        sheet.name = name.clone();
+        let inventory = starting_inventory(
+            self.rules,
+            &kit.class,
+            kit.level,
+            who,
+            self.seed ^ who.0 as u64,
+        )?;
+        let sheet = sheet_for(self.rules, &inventory, &kit.race, &name, false)?;
         let unit = self.fight.add_unit_at(sheet, Side::Players, feet);
         self.fight.set_controlled(unit, true);
         self.players.insert(
@@ -455,6 +498,7 @@ impl Host {
                 grounded: true,
                 speed_mps: 0.0,
                 site: None,
+                inventory,
                 home: feet,
                 dead_since: None,
                 forced: None,
@@ -678,6 +722,19 @@ impl Host {
                 self.fight.stop_cast(unit);
                 self.drain_fight();
             }
+            Intent::Loot { corpse, index } => {
+                self.loot(who, corpse as UnitId, index.map(|i| i as usize))
+            }
+            Intent::Item(op) => {
+                if items::player_may(&op) {
+                    self.item_op(who, op);
+                } else {
+                    self.emit(Event::Refused {
+                        who,
+                        why: Refused::CantNow,
+                    });
+                }
+            }
         }
     }
 
@@ -889,7 +946,11 @@ impl Host {
                 if d < PERSONAL_M {
                     let (ax, az) = (m.feet[0] - tp[0], m.feet[2] - tp[2]);
                     let len = ax.hypot(az).max(1e-3);
-                    [tp[0] + ax / len * PERSONAL_M, want[1], tp[2] + az / len * PERSONAL_M]
+                    [
+                        tp[0] + ax / len * PERSONAL_M,
+                        want[1],
+                        tp[2] + az / len * PERSONAL_M,
+                    ]
                 } else {
                     want
                 }
@@ -906,7 +967,8 @@ impl Host {
             Some(map) if !map.clear([m.feet[0], m.feet[2]], [want[0], want[2]]) => {
                 let stale = m.route.is_empty() || flat(m.route_goal, goal) > 1.5;
                 let route = if stale {
-                    map.path([m.feet[0], m.feet[2]], [goal[0], goal[2]], 40_000).unwrap_or_default()
+                    map.path([m.feet[0], m.feet[2]], [goal[0], goal[2]], 40_000)
+                        .unwrap_or_default()
                 } else {
                     m.route.clone()
                 };
@@ -1089,7 +1151,13 @@ impl Host {
         let mut back = vec![];
         for m in self.mobs.values_mut() {
             if let Some(t) = m.dead_since {
-                if !m.gone && now - t >= CORPSE_S {
+                let fade = if self.corpses.contains_key(&m.unit) {
+                    CORPSE_LOOT_S
+                } else {
+                    CORPSE_S
+                };
+                if !m.gone && now - t >= fade {
+                    self.corpses.remove(&m.unit);
                     m.gone = true;
                     let base = r.outdoor.get(&m.rank).copied().unwrap_or(360.0);
                     m.respawn_at = t + base;
@@ -1138,6 +1206,7 @@ impl Host {
     /// The fight's events into the host's stream, and what they change here.
     fn drain_fight(&mut self) {
         let now = self.time_s();
+        let (mut died, mut fell) = (vec![], vec![]);
         for e in self.fight.take_events() {
             match &e {
                 FightEvent::Hit { target, .. } => {
@@ -1145,13 +1214,15 @@ impl Host {
                         m.hurt_at = now;
                     }
                 }
-                FightEvent::Died { unit, .. } => {
+                FightEvent::Died { unit, killer } => {
                     if let Some(m) = self.mobs.get_mut(unit) {
                         m.dead_since = Some(now);
+                        died.push((*unit, *killer));
                     }
-                    if let Some(p) = self.players.values_mut().find(|p| p.unit == *unit) {
+                    if let Some((who, p)) = self.players.iter_mut().find(|(_, p)| p.unit == *unit) {
                         p.dead_since = Some(now);
                         p.forced = None;
+                        fell.push(*who);
                     }
                     // Whoever had it targeted stops swinging at a corpse.
                     for p in self.players.values() {
@@ -1169,6 +1240,12 @@ impl Host {
                 _ => {}
             }
             self.emit(Event::Fight(e));
+        }
+        for (unit, killer) in died {
+            self.roll_loot(unit, killer);
+        }
+        for who in fell {
+            self.death_wear(who);
         }
     }
 
@@ -1613,7 +1690,9 @@ mod tests {
         let map = std::sync::Arc::new(map);
         h.set_walk_map(map.clone());
         let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
-        let gnoll = h.spawn_mob("redjaw_scout", 9, [0.0, 0.0, 12.0], 180.0, 0, 0).unwrap();
+        let gnoll = h
+            .spawn_mob("redjaw_scout", 9, [0.0, 0.0, 12.0], 180.0, 0, 0)
+            .unwrap();
         h.apply_intent(me, Intent::Target(Some(gnoll as u32)));
         h.fight.aggro(gnoll, h.player(me).unwrap().unit);
         let dt = 1.0 / TICK_HZ;
