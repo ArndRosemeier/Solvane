@@ -1,0 +1,15 @@
+[package]
+name = "solvane_coop"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+description = "Co-op sessions over gamehub: host and guests, intents in, the event stream out"
+
+[lints]
+workspace = true
+
+[dependencies]
+gamehub.workspace = true
+solvane_rules = { path = "../rules" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
