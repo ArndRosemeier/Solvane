@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.040 (2026-12-06)
+- **Walls built stone by stone, real wildflower heads** (land pass 2). Engine pinned to 0.106.
+  - Field and road walls are now Engine dry-stone walls (`drystone_wall`) instead of boxes with a rubble photo. They have courses that break joint, thin stacked stones, through-stones, closed ends and a coping of stones set on edge. Each piece of wall is one of 15 sections (5 heights × 3 seeds), placed as LOD instances and stretched a little to fit. Bodies come from `add_collider_box`.
+  - Parts data: new part shape `wall`, and a `tint` per part. `drystone_wall` uses the new `fieldstone` look: limestone at a stone's scale, warm grey, with its own age.
+  - Engine's lichen now grows as small pale crusts with a few big old ones, and moss on tops grows in drifts. This replaces the flat green lids and the orange blotches.
+  - Wildflower heads are round, with petals per species: poppies with dark eyes, cornflowers, yarrow florets, buttercups and knapweed. There are also slightly fewer of them.
+- Before/after: `calibration/game/shots/walls1-compare.jpg`.
+
 ## 0.039 (2026-12-06)
 - **Volumetric clouds** (light pass C). Engine 0.105's `World::set_volumetric_clouds` replaces the sky's flat cloud streaks with cumulus that has depth: marched through a shell of the sky and lit by the sun through the cloud above each point and by the sky (from the 0.104 atmosphere), so the tops are bright, the bases grey-blue and the edges fray into wisps; they drift with the wind. `data/looks/light.json` gains `cloud_shapes` {bottom_m, thickness_m, size_m, detail, steps}; Suncoast Downs: bases at 1400 m, 1500 m deep, clouds about 1100 m across, 40 steps. `SOLVANE_CLOUDS=flat` shows the old layer. Shots: `calibration/game/shots/passC-*`.
 

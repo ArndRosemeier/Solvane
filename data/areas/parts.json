@@ -17,6 +17,11 @@
       0.8,
       0.25
     ],
+    "fieldstone": [
+      0.3,
+      0.6,
+      0.2
+    ],
     "flagstone": [
       0.15,
       0.3,
@@ -243,14 +248,19 @@
       "tree": "shrub"
     },
     "drystone_wall": {
-      "shape": "box",
+      "shape": "wall",
       "size": [
         1.0,
         1.0,
         0.65
       ],
-      "material": "rubble",
-      "note": "Field and road walls of piled chalk-limestone, built in steps along the ground (scale x = length, y = height)."
+      "material": "fieldstone",
+      "note": "Field and road walls of piled chalk-limestone, built stone by stone with a coping of stones on edge, in steps along the ground (scale x = length, y = height).",
+      "tint": [
+        206,
+        197,
+        180
+      ]
     },
     "cornice": {
       "shape": "box",
