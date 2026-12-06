@@ -30,6 +30,26 @@ pub struct RegionLight {
     /// Engine's analytic one and `air` is plain fog.
     #[serde(default)]
     pub atmosphere: Option<Air>,
+    /// Volumetric clouds (Engine's `VolumetricClouds`); without them the
+    /// sky draws its flat cloud layer. Cover and density are `clouds`.
+    #[serde(default)]
+    pub cloud_shapes: Option<CloudShapes>,
+}
+
+/// Engine's `VolumetricClouds`, as data.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CloudShapes {
+    /// Cloud bases above the ground, metres.
+    pub bottom_m: f32,
+    /// Depth of the cloud shell, metres.
+    pub thickness_m: f32,
+    /// About one cloud's width, metres.
+    pub size_m: f32,
+    /// How much small noise frays the edges, 0..1.
+    pub detail: f32,
+    /// Steps along a view ray (16 to 64).
+    pub steps: u32,
 }
 
 /// Engine's `Atmosphere`, as data: Earth's air with more dust and water.

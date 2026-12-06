@@ -2,6 +2,19 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.039 (2026-12-06)
+- **Volumetric clouds** (light pass C). Engine 0.105's `World::set_volumetric_clouds` replaces the sky's flat cloud streaks with cumulus that has depth: marched through a shell of the sky and lit by the sun through the cloud above each point and by the sky (from the 0.104 atmosphere), so the tops are bright, the bases grey-blue and the edges fray into wisps; they drift with the wind. `data/looks/light.json` gains `cloud_shapes` {bottom_m, thickness_m, size_m, detail, steps}; Suncoast Downs: bases at 1400 m, 1500 m deep, clouds about 1100 m across, 40 steps. `SOLVANE_CLOUDS=flat` shows the old layer. Shots: `calibration/game/shots/passC-*`.
+
+## 0.038 (2026-12-06)
+- **Two open creature questions settled (Arnd).** The Redjaws keep two kinds of beast: **war-hyenas** (the chained beasts at the Gnollcrag palisade and Fang-Caller Grizzak's two hound-guards) and **rabid grey wolves**. Chapters 03 and 04 use these names everywhere, and `data/bestiary.json` has `war_hyena` (new, Lv 8–14, Gnollcrag, Redjaw faction) and `grey_wolf` (was `dire_wolf`). The adult alpine griffin, also the Tamed Alpine Griffin mount, stands **1.6 m at the shoulder** (2.3 m to the head); the c09 sheet draws it smaller. AssetGenerator's `creature_adult_griffin` is built to that size. `COVERAGE.md` drifts 11 and 12 are closed.
+
+## 0.037 (2026-12-06)
+- **Combat clips: the gaps filled.** 14 more Mixamo clips in the private clip library (PrivateAssets `mixamo/`, now 312 clips), used in `data/looks/clips.json`:
+  - Casts: a new `cast.hold` slot (looping casting, two clips) fills the rest of a long cast bar after the cast clip; `cast.channel` is now a real loop (wide-arm casting); `cast.heal` gets Magic Heal; `cast.long` gets one more variant.
+  - Monk (unarmed): martial blocks for `block.start`, `block.hit` and `parry` (center, outward and body block), and a martial fighting idle for `combat.idle` and `block.hold`.
+  - Rogue (dual wield): a knife fighting stance for `combat.idle` and `block.hold`, and an outward block as a parry.
+  - Dodges: left, right and back dodges join the bow pack's dodges in `dodge`, and a new `duck` slot.
+
 ## 0.036 (2026-12-06)
 - **Light from real air** (light pass B). Engine 0.104's physically based atmosphere (`World::set_atmosphere`, after Hillaire 2020, like Unreal's Sky Atmosphere) lights the game. The sky comes from scattering, the sun is coloured by its path through the air, shade is lit by that same sky (warmer on the sun's side), and distance fades into the air's own light, golden towards the sun. `data/looks/light.json` gains `atmosphere` {haze, haze_height_m, distance_scale, ground}. Suncoast Downs is now shown at 16.4 h, with exposure +0.45, contrast 1.22 and a neutral grade. Measured against the paint-overs: the sky's red/blue went from 0.73-0.81 to 0.96-1.06 (target ~1.0), the middle distance from 1.31-1.54 to 1.65-1.93 (target 1.80-1.96), and the near shadows from 0.17 to 0.13-0.15 (target 0.10-0.14). Still off: the sky is darker than the target, because the clouds are flat (volumetric clouds are next). Shots: `calibration/game/shots/passB-*`. `SOLVANE_AIR=off` shows the old sky for comparison.
 - HUD compass fixed: it had east and west swapped against Engine's sun. Engine's sun rises at +X and stands at +Z at noon, so yaw 0 faces south, 90 east, 180 north and 270 west.

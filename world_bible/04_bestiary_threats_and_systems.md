@@ -49,7 +49,7 @@ Beyond realistic fauna, Solvane's untamed peaks, badlands, and deep seas teem wi
 | **Dusk-Manticores & Gorge Harpies** | `[New Bespoke Rig]` | Ruined viaducts, mountain passes, borderland badlands | Manticores volley venomous tail-quills at ranged casters; Harpy covens weave discordant *Siren-Shriek* charms/fears, rewarding Bard counter-songs and disciplined line-of-sight pulls. |
 | **Abyssal Sea Serpents & Reef Krakens** | `[New Bespoke Rig]` | Deep shipping lanes outside **Valenport**, sunken coastal reefs | Multi-segmented leviathans and tentacled terrors that occasionally breach beside scheduled **Valenport Galleons**, triggering dynamic deck-defense encounters and high-level coastal boss hunts (1–4 players, or solo mastery at +3–6 levels). |
 
-*Concept sheets:* [Suncoast cliff harpy](./art/creatures/c06_coastal_harpy.jpg) (the coastal harpies of Suncoast Downs, Lv 1–10, Chapter 03), [young crag griffin and the adult](./art/creatures/c09_crag_griffin.jpg) (Pineward March young; the adult size is still open, see `art/COVERAGE.md`).
+*Concept sheets:* [Suncoast cliff harpy](./art/creatures/c06_coastal_harpy.jpg) (the coastal harpies of Suncoast Downs, Lv 1–10, Chapter 03), [young crag griffin and the adult](./art/creatures/c09_crag_griffin.jpg) (Pineward March young; the adult, also the Tamed Alpine Griffin mount, stands **1.6 m at the shoulder**, a war-charger's height; the sheet draws it smaller, at 1.25 m).
 
 ---
 
@@ -143,7 +143,7 @@ Clad in the unmistakable **`med-plague-doctor`** kit (beaked silver-and-leather 
 Civilization in Solvane is a constellation of lantern-lit cities ringed by cunning, organized enemies who pull reinforcements, lay traps, and master forbidden craft.
 
 ### 1. Gnoll Packs & Beastmen Tribes (`[New Bespoke Rig]` + `[Actors Ready]` Canids)
-- **Gnoll Packs (*Gnollcrag Warrens*):** Bespoke hunched, digitigrade hyena-snouted beastmen—Solvane's iconic early-to-mid dungeon rite of passage (heir to Blackburrow)—flanked by `wildmesh3d` War-Hyenas and Grey Wolves.
+- **Gnoll Packs (*Gnollcrag Warrens*):** Bespoke hunched, digitigrade hyena-snouted beastmen—Solvane's iconic early-to-mid dungeon rite of passage (heir to Blackburrow)—flanked by `wildmesh3d` War-Hyenas and rabid Grey Wolves (the Redjaws' beasts have these two names everywhere).
   - *Signature Mechanics:* Linked pack aggro; **Runner Reflex** (at 20% HP, wounded Gnoll Scouts howl and bolt down tunnels to fetch 4–6 allies—teaching every new group the gospel of **Snare** and **Root**); **Bone-Cackler Shamans** casting heals and slows; **War-Chief Ironmaw** (with Fang-Caller Grizzak and Master Brewer Snarltooth, [Chapter 03](./03_world_gazetteer_and_dungeons.md) dungeon 1).
   - *Concept sheets:* [scout turnaround](./art/creatures/c01_gnoll_scout_turnaround.jpg) (the gnoll base body), [the five ranks](./art/creatures/c02_gnoll_ranks.jpg), [the three named gnolls](./art/creatures/c03_gnoll_bosses.jpg). Look: spotted dun hyena fur, a dark mane, and the **Redjaw** clan mark, a rust-red stained muzzle.
 - **Tunnel-Kobolds & Crag-Minotaurs (`[New Bespoke Rig]`):** Candle-helmeted reptilian-canine Kobold miners skittering through borderland silver mines, and towering bull-headed **Crag-Minotaurs** guarding ruined highland labyrinths with massive knockback *Gore-Charges*.
@@ -224,7 +224,7 @@ All 10 dungeons are **classic labyrinths that are part of the open world** (leve
 
 | # | Signature Dungeon | Level | Target Scale (v1.0) | Dominant Threats | Asset Mix (`Actors` vs. Bespoke) | Iconic Mechanical Signature |
 |---|---|---|---|---|---|---|
-| 1 | **Gnollcrag Warrens** | 8–16 | 1–4 Players (Solo-Capable +3–6 lvls) | Gnoll Packs, War-Hyenas, Timber Wolves | `[New Bespoke Rig]` Gnolls + `[Actors Ready]` Hyenas/Wolves | Multi-tier burrows; fleeing runners teach **Snare/Root** & camp-splitting. |
+| 1 | **Gnollcrag Warrens** | 8–16 | 1–4 Players (Solo-Capable +3–6 lvls) | Gnoll Packs, War-Hyenas, rabid Grey Wolves | `[New Bespoke Rig]` Gnolls + `[Actors Ready]` Hyenas/Wolves | Multi-tier burrows; fleeing runners teach **Snare/Root** & camp-splitting. |
 | 2 | **Duskhollow Keep** | 15–26 | 1–4 Players (Solo-Capable +3–6 lvls) | Hollowed Dead (`ivory`/`crypt`/`lich`), Spectral Wraiths, Conclave scouts | `[Actors Ready]` `skeletal.ts` + `[New Bespoke Rig]` Wraiths/Banshees | **Day/Night Shift** + **Magic Weapon Threshold** for spectral halls. |
 | 3 | **The Sunken Forge of Bel-Khaz** | 18–30 | 1–4 Players (Solo-Capable +3–6 lvls) | `charred` Dwarven/Drakeborn dead, Runic Forge Golems, Cinder Elementals | `[Actors Ready]` `skeletal.ts` (`charred`) + `[New Bespoke Rig]` Golems/Elementals | High Fire Resist; spell-reflecting golems, exploding Cinder-Revenants, deep-iron blueprints. |
 | 4 | **The Blighted Abbey of Saint Veyn** | 22–34 | 1–4 Players (Solo-Capable +3–6 lvls) | Ashen Blight Hosts (Stages II–IV), Cinder Purifier Zealots | `[Actors Ready]` `med-plague-doctor` + `[Actors Extension]` `deform("blight")` + `[New Bespoke Rig]` Ash-Blooms | Disease/contagion wards, Silver-Moss tonics, burning Stage IV Ash-Hives mid-fight. |
