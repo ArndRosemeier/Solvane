@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.026 (2026-12-06)
+- **`AGENTS.md` (and a `CLAUDE.md` pointer)**: the agent rules for this repo. New rule from Arnd: never design a 3D scene without a reference. Block it out in Engine, paint the frame over with the image model (same camera), keep the pictures in `calibration/<scene>/reference/`, and compare after every pass; for generated land, everyday walking-audit views too, not only hero views.
+
 ## 0.025 (2026-12-06)
 
 - **Players have the edge, with reserves.** Arnd wants players to win most 1:1 fights clearly, with power to spare for an add. `combat.json` gains `power`: flat multipliers on all player power and all mob power (health, damage, healing; pets take their owner's), and each difficulty now sets both sides. Mob damage is at 0.7: even fights leave 85–88% health on average and the classes survive an even add 84–90% of the time. `combat-sim --add <seconds>` brings an add into a duel. New pin `pin_players_have_an_edge`.
