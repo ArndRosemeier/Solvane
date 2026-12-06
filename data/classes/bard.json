@@ -566,12 +566,70 @@
   "note": "Cadence: songs cost nothing; 3 at once (4 with mastery). Solo loop: Selo's speed, Chant pulses and Resonant Thrust from range (pulse-kiting). Chain armour; plate from Lv 20 with the Blade-Dancer mastery (masteries open at 20; 06 said Lv 15 in one place and Lv 25 in another, PRG-09).",
   "utilities": [
     {
+      "id": "song_of_the_open_road",
+      "name": "Song of the Open Road",
+      "level": 5,
+      "kind": "buff",
+      "status": {
+        "id": "song_of_the_open_road",
+        "on": "self",
+        "duration": 600,
+        "tags": [
+          "buff"
+        ],
+        "mods": [
+          {
+            "stat": "move_speed_pct",
+            "value": 0.4
+          }
+        ],
+        "group": "run_speed"
+      },
+      "party": true,
+      "note": "+40% run speed while it plays (run_speed group: does not stack with Spirit of the Wolf)."
+    },
+    {
+      "id": "shadowstep_chorus",
+      "name": "Shadowstep Chorus",
+      "level": 20,
+      "kind": "buff",
+      "status": {
+        "id": "shadowstep_chorus",
+        "on": "self",
+        "duration": 600,
+        "tags": [
+          "buff",
+          "invisible"
+        ]
+      },
+      "party": true,
+      "note": "The party goes unseen while it plays."
+    },
+    {
       "id": "song_of_diplomatic_grace",
       "name": "Song of Diplomatic Grace",
       "level": 25,
       "kind": "diplomacy",
       "uses": "factions.diplomacy",
       "note": "The Bard side of factions.json diplomacy (+250 temporary standing)."
+    },
+    {
+      "id": "tidewalkers_hymn",
+      "name": "Tidewalker's Hymn",
+      "level": 28,
+      "kind": "buff",
+      "status": {
+        "id": "tidewalkers_hymn",
+        "on": "self",
+        "duration": 600,
+        "tags": [
+          "buff",
+          "levitate",
+          "water_breathing"
+        ]
+      },
+      "party": true,
+      "note": "The party floats and breathes water while it plays."
     }
   ]
 }

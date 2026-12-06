@@ -694,5 +694,32 @@
       ]
     }
   ],
-  "note": "Battle-cleric: plate, mace and shield; melees between spells."
+  "note": "Battle-cleric: plate, mace and shield; melees between spells.",
+  "utilities": [
+    {
+      "id": "hallowed_veil",
+      "name": "Hallowed Veil",
+      "level": 10,
+      "kind": "buff",
+      "status": {
+        "id": "hallowed_veil",
+        "on": "self",
+        "duration": 1200,
+        "tags": [
+          "buff",
+          "invisible_undead"
+        ]
+      },
+      "party": true,
+      "note": "The dead do not see you for 20 minutes."
+    },
+    {
+      "id": "gate",
+      "name": "Gate",
+      "level": 12,
+      "kind": "travel",
+      "uses": "bind",
+      "note": "Returns the caster to their own bind point after a 5 s cast (world.json bind)."
+    }
+  ]
 }

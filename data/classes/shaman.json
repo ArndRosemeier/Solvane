@@ -48,8 +48,9 @@
     "wil": 0.05
   },
   "behaviour": {
-    "preferred_range": 18,
-    "kite": false
+    "preferred_range": 26,
+    "kite": true,
+    "kite_from_delta": 2
   },
   "abilities": [
     {
@@ -787,6 +788,99 @@
           "unsupported": "The party part."
         }
       ]
+    }
+  ],
+  "utilities": [
+    {
+      "id": "spirit_of_the_wolf",
+      "name": "Spirit of the Wolf",
+      "level": 9,
+      "kind": "buff",
+      "status": {
+        "id": "spirit_of_the_wolf",
+        "on": "self",
+        "duration": 1800,
+        "tags": [
+          "buff"
+        ],
+        "mods": [
+          {
+            "stat": "move_speed_pct",
+            "value": 0.45
+          }
+        ],
+        "group": "run_speed"
+      },
+      "party": true,
+      "note": "+45% run speed for 30 minutes; shares the run_speed group with Druid and Bard run buffs, so the best one counts."
+    },
+    {
+      "id": "enduring_breath",
+      "name": "Enduring Breath",
+      "level": 14,
+      "kind": "buff",
+      "status": {
+        "id": "enduring_breath",
+        "on": "self",
+        "duration": 1800,
+        "tags": [
+          "buff",
+          "water_breathing"
+        ]
+      },
+      "party": true,
+      "note": "Breathe under water for 30 minutes."
+    },
+    {
+      "id": "shrink",
+      "name": "Shrink",
+      "level": 20,
+      "kind": "buff",
+      "status": {
+        "id": "shrink",
+        "on": "self",
+        "duration": 3600,
+        "tags": [
+          "buff",
+          "shrink"
+        ]
+      },
+      "party": true,
+      "note": "One size smaller for an hour."
+    },
+    {
+      "id": "spirit_sight",
+      "name": "Spirit Sight",
+      "level": 24,
+      "kind": "buff",
+      "status": {
+        "id": "spirit_sight",
+        "on": "self",
+        "duration": 1200,
+        "tags": [
+          "buff",
+          "see_invisible"
+        ]
+      },
+      "party": false,
+      "note": "See the invisible for 20 minutes."
+    },
+    {
+      "id": "levitation",
+      "name": "Levitation",
+      "level": 30,
+      "kind": "buff",
+      "status": {
+        "id": "levitation",
+        "on": "self",
+        "duration": 900,
+        "tags": [
+          "buff",
+          "levitate"
+        ]
+      },
+      "party": true,
+      "note": "Float for 15 minutes."
     }
   ]
 }

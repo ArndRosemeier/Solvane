@@ -722,5 +722,24 @@
         }
       ]
     }
+  ],
+  "utilities": [
+    {
+      "id": "moonstep",
+      "name": "Moonstep",
+      "level": 30,
+      "kind": "buff",
+      "status": {
+        "id": "moonstep",
+        "on": "self",
+        "duration": 300,
+        "tags": [
+          "buff",
+          "levitate"
+        ]
+      },
+      "party": false,
+      "note": "Drift down from any height and run over still water for 5 minutes."
+    }
   ]
 }

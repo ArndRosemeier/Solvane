@@ -730,12 +730,88 @@
   ],
   "utilities": [
     {
+      "id": "gate",
+      "name": "Gate",
+      "level": 8,
+      "kind": "travel",
+      "uses": "bind",
+      "note": "Returns the caster to their own bind point after a 5 s cast (world.json bind)."
+    },
+    {
+      "id": "see_invisible",
+      "name": "See Invisible",
+      "level": 10,
+      "kind": "buff",
+      "status": {
+        "id": "see_invisible",
+        "on": "self",
+        "duration": 1200,
+        "tags": [
+          "buff",
+          "see_invisible"
+        ]
+      },
+      "party": false,
+      "note": "See the invisible for 20 minutes."
+    },
+    {
+      "id": "invisibility",
+      "name": "Invisibility",
+      "level": 14,
+      "kind": "buff",
+      "status": {
+        "id": "invisibility",
+        "on": "self",
+        "duration": 1200,
+        "tags": [
+          "buff",
+          "invisible"
+        ]
+      },
+      "party": true,
+      "note": "Unseen for 20 minutes."
+    },
+    {
+      "id": "levitate",
+      "name": "Levitate",
+      "level": 16,
+      "kind": "buff",
+      "status": {
+        "id": "levitate",
+        "on": "self",
+        "duration": 900,
+        "tags": [
+          "buff",
+          "levitate"
+        ]
+      },
+      "party": true,
+      "note": "Float for 15 minutes."
+    },
+    {
       "id": "translocate",
       "name": "Translocate",
       "level": 20,
       "kind": "travel",
       "uses": "bind",
       "note": "Sends a willing party member to their own bind point (02 §3). Porting to Way-Spires is world.json travel.way_spires."
+    },
+    {
+      "id": "eye_of_the_spire",
+      "name": "Eye of the Spire",
+      "level": 24,
+      "kind": "buff",
+      "status": {
+        "id": "eye_of_the_spire",
+        "on": "self",
+        "duration": 60,
+        "tags": [
+          "buff",
+          "scout_eye"
+        ]
+      },
+      "party": false,
+      "note": "Send a floating eye ahead for a minute."
     }
   ]
 }

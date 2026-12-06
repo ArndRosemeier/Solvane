@@ -626,5 +626,92 @@
         }
       ]
     }
+  ],
+  "utilities": [
+    {
+      "id": "invisibility",
+      "name": "Invisibility",
+      "level": 4,
+      "kind": "buff",
+      "status": {
+        "id": "invisibility",
+        "on": "self",
+        "duration": 1200,
+        "tags": [
+          "buff",
+          "invisible"
+        ]
+      },
+      "party": true,
+      "note": "Unseen for 20 minutes."
+    },
+    {
+      "id": "see_invisible",
+      "name": "See Invisible",
+      "level": 8,
+      "kind": "buff",
+      "status": {
+        "id": "see_invisible",
+        "on": "self",
+        "duration": 1200,
+        "tags": [
+          "buff",
+          "see_invisible"
+        ]
+      },
+      "party": false,
+      "note": "See the invisible for 20 minutes."
+    },
+    {
+      "id": "illusion",
+      "name": "Illusion",
+      "level": 12,
+      "kind": "buff",
+      "status": {
+        "id": "illusion",
+        "on": "self",
+        "duration": 3600,
+        "tags": [
+          "buff",
+          "illusion"
+        ]
+      },
+      "party": false,
+      "note": "Wear another race's look for an hour (factions.json illusions)."
+    },
+    {
+      "id": "enduring_breath",
+      "name": "Enduring Breath",
+      "level": 16,
+      "kind": "buff",
+      "status": {
+        "id": "enduring_breath",
+        "on": "self",
+        "duration": 1800,
+        "tags": [
+          "buff",
+          "water_breathing"
+        ]
+      },
+      "party": true,
+      "note": "Breathe under water for 30 minutes."
+    },
+    {
+      "id": "levitate",
+      "name": "Levitate",
+      "level": 20,
+      "kind": "buff",
+      "status": {
+        "id": "levitate",
+        "on": "self",
+        "duration": 900,
+        "tags": [
+          "buff",
+          "levitate"
+        ]
+      },
+      "party": true,
+      "note": "Float for 15 minutes."
+    }
   ]
 }

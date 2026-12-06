@@ -132,6 +132,19 @@ Pins in `rules/tests/pins.rs` hold the line: every class wins at least 75% of ev
 - **Balance against the bestiary** (pinned): every family is a fair even fight (mean win rate 75% or more at L20 and L45). Dragonkin breath was lowered to 2.0 and the lich's bone ward to 0.06 to get there. Every named boss is soloable by 10 of 14 classes at 70% or more (Sovereigns 7). Lv 56+ bosses assume level 60 with Exquisite iLvl 66 gear.
 - **Weak spots** (documented, not fixed): the Shaman at L50 against +3 standard humanoids wins 2%; Druids lose to the lich bosses and the Mycelial Leviathan; resist mismatches hurt on purpose (a Bard against the frost elemental 31%, an Enchanter against the outsider 34%); Torvald (9 classes) and Vaelryx (10) need peak gear.
 
+## Players have the edge (0.025)
+
+Arnd (2026-12-06): "The goal is not perfectly balanced fights everywhere, players should have the advantage 1:1 most of the time. Real play has complications (an add for example), so player power needs to have reserves." And: flat multipliers on all player power and all mob power, for difficulty settings and fine tuning.
+
+- **The knobs**: `combat.json` power has `player` and `mob`, each with `hp`, `damage` (every point dealt: melee, spells, damage over time, procs) and `healing` (heals and shields). Pets take their owner's. Each difficulty (`story`, `normal`, `hard`) has its own `player` and `mob` on top. `Rules::power` is the only place they are read; `sheet::apply_power` puts health on the sheet, `Fight::deal` and `Fight::heal` apply damage and healing.
+- **The setting**: `power.mob.damage` = **0.7**; everything else 1.0. Hard (mob damage ×1.25 on top) lands at 0.875 of the old numbers.
+- **Adds in the simulator**: `combat-sim --add 10` brings a second Standard of the same family and level 10 s after the pull; the player turns to the next foe when its target dies. The simulated player never snares, roots or mezzes the add, so the numbers are pessimistic for Rangers, Wizards and Druids.
+- **Pinned** (`pin_players_have_an_edge`, at Lv 20, 35 and 50): even fights every class wins 90%+ and the classes end with 60%+ health on average (now 85–88%); two levels up the classes win 85%+ on average (now 94–95%); with an even add the classes win 80%+ on average (now 84–90%) and none below 35%.
+- **What is left weak**: at Lv 10, before pets and run buffs, an add still kills the Shaman (8%), Rogue (24%), Wizard (30%) and Druid (48%), and the Rogue wins only 28% two levels up. At Lv 50 the Wizard (70%), Druid (66%) and Shaman (75%) are the most at risk from an add.
+- **Shaman**: Spirit of the Wolf (a utility, Lv 9) and kiting mobs 2+ levels above it (`behaviour.kite_from_delta`). At Lv 50 against +3 it now wins 100% on open ground (was 2%); in a 40 m room still 20%.
+- **Druid**: Sun-Sear burns undead for +60%. Solo, 5 levels up: Baron Vane 0% → 100%, Abbot Veyn 0% → 72%, Seraphine 42% → 100% (before 0.025, all changes together). The Mycelial Leviathan: 90% in a room.
+- **Masteries pin** now measures damage (−10% to +30% against a +1 mob) and reach (at most two levels), because a win rate at one fixed level swings too much where the curve is steep.
+
 ## Still open
 
-Pass 2 (0.009) filled loot ([`LOOT.md`](./LOOT.md)), economy, death, AI rules, quests, co-op and saves ([`WORLD.md`](./WORLD.md)). Pass 3 (0.024) filled masteries, skills, mob families and named bosses. Still open for combat: fleeing, leashing and calls for help inside the simulator, and the Shaman's L50 weak spot. See [`GAPS.md`](./GAPS.md).
+Pass 2 (0.009) filled loot ([`LOOT.md`](./LOOT.md)), economy, death, AI rules, quests, co-op and saves ([`WORLD.md`](./WORLD.md)). Pass 3 (0.024) filled masteries, skills, mob families and named bosses. Still open for combat: fleeing, leashing and calls for help inside the simulator, and a player that handles an add (snare, root, mez). See [`GAPS.md`](./GAPS.md).

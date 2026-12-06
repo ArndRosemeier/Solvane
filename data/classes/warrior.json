@@ -758,5 +758,30 @@
         }
       ]
     }
+  ],
+  "utilities": [
+    {
+      "id": "forced_march",
+      "name": "Forced March",
+      "level": 20,
+      "kind": "buff",
+      "status": {
+        "id": "forced_march",
+        "on": "self",
+        "duration": 600,
+        "tags": [
+          "buff"
+        ],
+        "mods": [
+          {
+            "stat": "move_speed_pct",
+            "value": 0.15
+          }
+        ],
+        "group": "run_speed"
+      },
+      "party": true,
+      "note": "+15% run speed for the party for 10 minutes (run_speed group)."
+    }
   ]
 }

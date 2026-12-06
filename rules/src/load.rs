@@ -672,6 +672,13 @@ impl Rules {
                 }
             }
             sources.push((format!("classes/{id}.json masteries"), v));
+            let mut v = Vec::new();
+            for ut in &cl.utilities {
+                if let Some(st) = &ut.status {
+                    walk_status(st, &mut v);
+                }
+            }
+            sources.push((format!("classes/{id}.json utilities"), v));
         }
         for f in &self.mobs.families {
             let (what, mut v) = kit(format!("mobs.json family `{}`", f.id), &f.abilities);

@@ -27,6 +27,9 @@ pub struct DuelSpec {
     pub mastery: Option<String>,
     /// A named boss (`bestiary.json`) instead of `family`/`rank`/`mob_level`.
     pub boss: Option<String>,
+    /// An add: this many seconds after the pull a Standard of the same family
+    /// and level joins from the pull distance. The duel is won when both die.
+    pub add_after: Option<f32>,
 }
 
 /// The mob a duel is fought against: the named boss, or the family at a rank and level.
@@ -51,8 +54,10 @@ pub struct DuelResult {
     pub mob: Metrics,
     /// Seconds of rest (no campfire) to refill health and mana afterwards.
     pub rest: f32,
-    /// Experience the kill gives (0 when the player did not win).
+    /// Experience the kills give (0 when the player did not win).
     pub xp: f32,
+    /// The add joined the fight (`DuelSpec::add_after` reached before the end).
+    pub add_joined: bool,
     pub log: Vec<String>,
 }
 
@@ -68,7 +73,13 @@ const PREP_LIMIT: f32 = 30.0;
 const PREP_IDLE: f32 = 2.0;
 
 pub fn duel(rules: &Rules, spec: &DuelSpec) -> Result<DuelResult, LoadError> {
-    let mut player_sheet = rules.player_sheet(&spec.class, &spec.race, spec.level, spec.gear)?;
+    let mut player_sheet = rules.player_sheet(
+        &spec.class,
+        &spec.race,
+        spec.level,
+        spec.gear,
+        &spec.difficulty,
+    )?;
     for id in &spec.aspects {
         let a = rules
             .loot
@@ -77,6 +88,12 @@ pub fn duel(rules: &Rules, spec: &DuelSpec) -> Result<DuelResult, LoadError> {
             .find(|a| &a.id == id)
             .ok_or_else(|| LoadError(format!("unknown aspect `{id}`")))?;
         player_sheet.passives.push(a.status.clone());
+    }
+    // Utility buffs (Spirit of the Wolf...) are up before every pull.
+    for ut in &rules.class(&spec.class)?.utilities {
+        if let (Some(st), true) = (&ut.status, ut.level <= spec.level) {
+            player_sheet.passives.push(st.clone());
+        }
     }
     if let Some(m) = &spec.mastery {
         rules.apply_mastery(&mut player_sheet, &spec.class, m)?;
@@ -123,18 +140,40 @@ pub fn duel(rules: &Rules, spec: &DuelSpec) -> Result<DuelResult, LoadError> {
     let start = f.time();
     f.engage();
 
+    let add_sheet = match spec.add_after {
+        Some(t) if t.is_nan() || t < 0.0 => {
+            return Err(LoadError(format!(
+                "add_after must be 0 or more seconds, got {t}"
+            )))
+        }
+        Some(_) => Some(add_sheet(rules, spec)?),
+        None => None,
+    };
+    let mut add: Option<crate::fight::UnitId> = None;
     let max = rules.combat.max_fight;
-    while f.unit(p).alive() && f.unit(m).alive() && f.time() - start < max {
+    let mobs_alive = |f: &Fight, add: Option<crate::fight::UnitId>| {
+        f.unit(m).alive() || add.is_some_and(|a| f.unit(a).alive())
+    };
+    while f.unit(p).alive() && f.time() - start < max {
+        if let (None, Some(t), Some(sheet)) = (add, spec.add_after, &add_sheet) {
+            if f.time() - start >= t {
+                let at = f.unit(p).pos() + spec.distance;
+                add = Some(f.add_unit(sheet.clone(), Side::Mobs, at));
+            }
+        }
+        let add_pending = add_sheet.is_some() && add.is_none();
+        if !mobs_alive(&f, add) && !add_pending {
+            break;
+        }
         f.step();
     }
     let duration = f.time() - start;
-    let won = !f.unit(m).alive() && f.unit(p).alive();
-    let stalemate = f.unit(m).alive() && f.unit(p).alive();
+    let won = !mobs_alive(&f, add) && add_sheet.is_some() == add.is_some() && f.unit(p).alive();
+    let stalemate = !won && f.unit(p).alive();
     let pet = f
         .units()
         .iter()
-        .skip(2)
-        .find(|u| u.side() == Side::Players)
+        .find(|u| u.side() == Side::Players && u.owner().is_some())
         .map(|u| u.metrics.clone());
     Ok(DuelResult {
         won,
@@ -151,9 +190,43 @@ pub fn duel(rules: &Rules, spec: &DuelSpec) -> Result<DuelResult, LoadError> {
         } else {
             0.0
         },
-        xp: if won { kill_xp(rules, spec) } else { 0.0 },
+        xp: if won {
+            kill_xp(rules, spec)
+                + if add.is_some() {
+                    add_xp(rules, spec)
+                } else {
+                    0.0
+                }
+        } else {
+            0.0
+        },
+        add_joined: add.is_some(),
         log: f.log().to_vec(),
     })
+}
+
+/// The add: a Standard of the opponent's family at the opponent's level.
+fn add_sheet(rules: &Rules, spec: &DuelSpec) -> Result<Sheet, LoadError> {
+    match &spec.boss {
+        Some(b) => {
+            let def = rules.boss(b)?;
+            rules.mob_sheet(&def.family, Rank::Standard, def.level, &spec.difficulty)
+        }
+        None => rules.mob_sheet(
+            &spec.family,
+            Rank::Standard,
+            spec.mob_level,
+            &spec.difficulty,
+        ),
+    }
+}
+
+/// XP for killing the add (a Standard at the duel's mob level).
+fn add_xp(rules: &Rules, spec: &DuelSpec) -> f32 {
+    let delta = spec.mob_level as i32 - spec.level as i32;
+    rules.progression.kill_xp.at(spec.mob_level as f32)
+        * rules.mobs.ranks[&Rank::Standard].xp
+        * rules.delta_row(delta).xp
 }
 
 /// XP for killing the duel's mob: `kill_xp(mob level) × rank xp × con xp`.

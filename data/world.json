@@ -1,5 +1,5 @@
 {
-  "note": "The world's own rules: partition, clock, movement, mounts, travel, bind points, Star-Ash events, weather, magic places, body size and vision (GAPS WLD-01..12, CLS-10). Statuses here are the same StatusDef the combat seam applies. Data wins over the bible.",
+  "note": "The world's own rules: partition, clock, movement, mounts, travel, bind points, Star-Ash events, weather, magic places, body size and vision (GAPS WLD-01..12, CLS-10). Statuses here are the same StatusDef the combat seam applies. Data wins over the bible. utility_tags say what the world tags of utility spells (classes/*.json utilities) do.",
   "partition": {
     "model": "one_world",
     "continents": [
@@ -551,5 +551,20 @@
     },
     "rules": "Tab-targeting cycles only units the player can see; nameplates show only for them. Vision never shows threat or stealth ratings.",
     "note": "GAPS WLD-12: radii live in ai.json; this says what each tier shows."
+  },
+  "utility_tags": {
+    "levitate": "No fall damage: the character drifts down from any height and can walk across still water at walk speed.",
+    "invisible": "Mobs that cannot see invisible (ai.json) do not notice the character. Attacking or casting on a foe ends it.",
+    "invisible_undead": "Invisible, but only to undead.",
+    "hidden": "Invisible while standing still or sneaking; moving faster than a walk, attacking or casting ends it.",
+    "camouflage": "Outdoors only: invisible while moving no faster than a walk.",
+    "see_invisible": "Sees invisible and hidden units within 30 m.",
+    "water_breathing": "Breath never runs out under water (movement.breath_s does not apply).",
+    "shrink": "The body counts as one size class smaller (size.classes): Giantkin stand up in low spaces.",
+    "light": "A light around the character, 8 m radius, as a lit torch without using a hand.",
+    "illusion": "Looks like another race: factions.json illusions decide how NPCs see the character.",
+    "scout_eye": "A floating eye the caster steers for 60 s at walking speed; the body stands still and defenceless.",
+    "sense_traps": "Traps within 15 m glow.",
+    "sense_undead": "Undead within 150 m appear on the tracking list."
   }
 }

@@ -109,6 +109,8 @@ pub struct Sheet {
     pub rank: Option<Rank>,
     /// Toggles the unit starts every fight with: item aspects and augments.
     pub passives: Vec<StatusDef>,
+    /// The side's flat multipliers (`Rules::power`); `max_hp` already includes `hp`.
+    pub power: Power,
     /// Extra effects applied right after an ability's own, by ability id
     /// (mastery and item augments; `Fight::finish` applies them).
     pub augments: BTreeMap<String, Vec<Effects>>,
@@ -201,6 +203,7 @@ impl Rules {
         race: &str,
         level: u32,
         gear: GearSpec,
+        difficulty: &str,
     ) -> Result<Sheet, LoadError> {
         let cl = self.class(class)?;
         let rc = self.race(race)?;
@@ -321,6 +324,7 @@ impl Rules {
             threat_mult: 1.0,
             rank: None,
             passives: vec![],
+            power: Power::default(),
             augments: BTreeMap::new(),
             over_power: self.combat.over_power.bonus(level, gear.ilvl),
             attrs,
@@ -330,7 +334,23 @@ impl Rules {
                 apply_static_mod(&mut s, m)
                     .map_err(|e| LoadError(format!("races.json `{}`: {e}", rc.id)))?;
             }
+            apply_power(&mut s, self.power(Side::Player, difficulty)?);
             Ok(s)
+        })
+    }
+
+    /// The flat multipliers for one side on a difficulty: `combat.json`
+    /// power × the difficulty's. The only place these knobs are read.
+    pub fn power(&self, side: Side, difficulty: &str) -> Result<Power, LoadError> {
+        let d = self
+            .combat
+            .difficulty
+            .get(difficulty)
+            .ok_or_else(|| LoadError(format!("unknown difficulty `{difficulty}`")))?;
+        let t = &self.combat.power;
+        Ok(match side {
+            Side::Player => t.player.times(d.player),
+            Side::Mob => t.mob.times(d.mob),
         })
     }
 
@@ -344,14 +364,10 @@ impl Rules {
     ) -> Result<Sheet, LoadError> {
         let f = self.family(family)?;
         let r = &self.mobs.ranks[&rank];
-        let d = self
-            .combat
-            .difficulty
-            .get(difficulty)
-            .ok_or_else(|| LoadError(format!("unknown difficulty `{difficulty}`")))?;
+        let power = self.power(Side::Mob, difficulty)?;
         let cv = &self.mobs.curves;
         let lv = level as f32;
-        let dmg_scale = r.damage * f.damage * d.mob_damage;
+        let dmg_scale = r.damage * f.damage;
         let mut resist = BTreeMap::new();
         for ch in [
             ResistChannel::Fire,
@@ -378,14 +394,14 @@ impl Rules {
             .map(Arc::new)
             .collect();
         abilities.sort_by_key(|a| a.level);
-        Ok(Sheet {
+        let mut s = Sheet {
             name: format!("{} ({:?}) L{}", f.name, rank, level),
             level,
             is_player_side: false,
             is_mob: true,
             tags,
             attrs: BTreeMap::new(),
-            max_hp: cv.hp.at(lv) * r.hp * f.hp * d.mob_hp,
+            max_hp: cv.hp.at(lv) * r.hp * f.hp,
             armor: self.armor_for(cv.mitigation, lv),
             resist,
             weapon_dps: cv.dps.at(lv) * dmg_scale,
@@ -415,14 +431,18 @@ impl Rules {
             behaviour: f.behaviour.clone().unwrap_or(Behaviour {
                 preferred_range: cv.reach,
                 kite: false,
+                kite_from_delta: None,
             }),
             song_slots: 0,
             threat_mult: 1.0,
             rank: Some(rank),
             passives: f.passives.clone(),
+            power: Power::default(),
             augments: BTreeMap::new(),
             over_power: 0.0,
-        })
+        };
+        apply_power(&mut s, power);
+        Ok(s)
     }
 
     /// A pet of `pet` for an owner of `level`.
@@ -477,6 +497,7 @@ impl Rules {
             behaviour: Behaviour {
                 preferred_range: cv.reach,
                 kite: false,
+                kite_from_delta: None,
             },
             song_slots: 0,
             threat_mult: if p.threat_mult > 0.0 {
@@ -486,6 +507,7 @@ impl Rules {
             },
             rank: None,
             passives: vec![],
+            power: Power::default(),
             augments: BTreeMap::new(),
             over_power: 0.0,
         })
@@ -515,4 +537,18 @@ fn apply_static_mod(s: &mut Sheet, m: &StatMod) -> Result<(), String> {
         other => return Err(format!("{other:?} cannot be a permanent racial modifier")),
     }
     Ok(())
+}
+
+/// Which side a power multiplier belongs to (pets use their owner's).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Side {
+    Player,
+    Mob,
+}
+
+/// Puts a side's flat multipliers on a sheet: health now, damage and
+/// healing where the fight deals them (`Fight::deal`, `Fight::heal`).
+pub fn apply_power(s: &mut Sheet, p: Power) {
+    s.max_hp *= p.hp;
+    s.power = p;
 }

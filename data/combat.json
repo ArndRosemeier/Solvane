@@ -251,20 +251,35 @@
   "campfire_mult": 4.0,
   "reacquire": 6.0,
   "max_fight": 180.0,
+  "power": {
+    "player": {
+      "hp": 1.0,
+      "damage": 1.0,
+      "healing": 1.0
+    },
+    "mob": {
+      "hp": 1.0,
+      "damage": 0.7,
+      "healing": 1.0
+    },
+    "note": "Flat multipliers on ALL player power (player health, every point of damage they deal, every heal and shield they cast; their pets take the same) and ALL mob power (health, damage, the healing mobs cast). The global tuning knobs: one change here moves every fight. Rules::power is the only place they are read; the difficulty's own multipliers apply on top."
+  },
   "difficulty": {
     "story": {
-      "mob_hp": 0.8,
-      "mob_damage": 0.7,
+      "mob": {
+        "hp": 0.8,
+        "damage": 0.7
+      },
       "note": "For players who want the world and the story; picked at new game."
     },
     "normal": {
-      "mob_hp": 1.0,
-      "mob_damage": 1.0,
       "note": "The tuning target."
     },
     "hard": {
-      "mob_hp": 1.15,
-      "mob_damage": 1.25,
+      "mob": {
+        "hp": 1.15,
+        "damage": 1.25
+      },
       "note": "Classic EverQuest bite."
     }
   },
