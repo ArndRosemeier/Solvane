@@ -1,0 +1,711 @@
+{
+  "note": "Ability icon prompts (moon-glass UI). One motif and one light colour per ability; the style line in tools/icons/make_icons.py wraps them. Paladin icons came from the UI mock (ui-theme/mock/img) and keep their look.",
+  "classes": {
+    "bard": {
+      "palette": "warm silver and rose-gold",
+      "abilities": {
+        "chant_of_flame": [
+          "a silver lute whose strings burst into curling flames",
+          "orange flame"
+        ],
+        "hymn_of_restoration": [
+          "an open hymnal with soft green healing light and drifting music notes rising from its pages",
+          "soft green and silver"
+        ],
+        "selos_accelerando": [
+          "a winged boot made of flowing musical staff lines and notes, speed streaks behind it",
+          "bright silver-blue"
+        ],
+        "vexing_chord": [
+          "a snapped lute string whipping out in a jagged shockwave that cuts through a spoken rune",
+          "violet and silver"
+        ],
+        "resonant_thrust": [
+          "a slender rapier thrusting forward wrapped in concentric sound rings",
+          "arcane silver-blue"
+        ],
+        "anthem_of_alacrity": [
+          "a brass war horn blasting golden notes shaped like arrows",
+          "warm gold"
+        ],
+        "cassindras_mana_chorus": [
+          "three singing mouths of light in a choir arc above a sapphire crystal filling with blue mana",
+          "deep sapphire blue"
+        ],
+        "kelins_lullaby": [
+          "a crescent moon cradled by sleepy musical notes and drifting feathers",
+          "dreamy lavender"
+        ],
+        "sirens_soliloquy": [
+          "the silhouette of a singing siren whose song is a ribbon of pink light ending in a heart-shaped lure",
+          "rose pink"
+        ],
+        "psalm_of_the_four_veils": [
+          "four translucent veils in red, blue, green and white layered like a shield around a music note",
+          "pale rainbow"
+        ],
+        "fading_memories": [
+          "a bard's silhouette dissolving into drifting notes and mist",
+          "pale grey-violet"
+        ],
+        "symphony_of_the_silver_concord": [
+          "a radiant silver harp at the centre of a ring of crossed instruments, music notes spiralling outward",
+          "brilliant silver and gold"
+        ]
+      }
+    },
+    "cleric": {
+      "palette": "white-gold and pale sky blue",
+      "abilities": {
+        "solar_bolt": [
+          "a blazing sun-disc projectile streaking forward with a trail of holy light",
+          "white-gold"
+        ],
+        "sacred_mend": [
+          "two open hands holding a gentle radiant sunburst over a closing wound",
+          "warm gold and white"
+        ],
+        "mark_of_judgment": [
+          "a glowing holy sigil branded in the air like a burning eye inside a sun",
+          "white-gold"
+        ],
+        "sound_of_force": [
+          "a temple bell ringing out a visible concussive ring of light",
+          "pale gold"
+        ],
+        "aegis_ward": [
+          "a round shield of translucent light with a sunburst boss",
+          "pale sky blue and gold"
+        ],
+        "pacify": [
+          "a white dove descending over a lowered sword wreathed in calm light",
+          "soft white and pale blue"
+        ],
+        "purify_affliction": [
+          "a crystal chalice pouring clear light that burns away black tendrils of poison",
+          "white and pale aqua"
+        ],
+        "symbol_of_aegolism": [
+          "an ornate golden holy symbol pendant radiating protective rays",
+          "rich gold"
+        ],
+        "divine_aura": [
+          "a kneeling figure encased in a perfect sphere of blinding holy light",
+          "blinding white-gold"
+        ],
+        "complete_heal": [
+          "a human silhouette fully filled with brilliant golden light, rays bursting outward",
+          "brilliant gold"
+        ],
+        "reviviscence": [
+          "a fallen warrior's soul rising as light back into the body from a gravestone",
+          "pale gold and white"
+        ],
+        "sanctuary_of_the_dawn": [
+          "a dome of dawn light over an altar with a rising sun behind it",
+          "dawn gold and rose"
+        ]
+      }
+    },
+    "druid": {
+      "palette": "living green and amber sunlight",
+      "abilities": {
+        "sun_sear": [
+          "a focused beam of sunlight through a leaf lens setting the ground alight",
+          "amber and orange"
+        ],
+        "grasping_vines": [
+          "thorny green vines bursting from the earth coiling around an ankle",
+          "vivid green"
+        ],
+        "sap_regeneration": [
+          "a drop of glowing golden sap falling from a budding branch",
+          "amber and green"
+        ],
+        "stinging_swarm": [
+          "a furious swarm of glowing insects spiralling into a vortex",
+          "yellow-green"
+        ],
+        "spirit_of_the_wolf": [
+          "a running ghostly wolf made of blue-green spirit light with speed streaks",
+          "spirit blue-green"
+        ],
+        "ironbark_thorns": [
+          "a forearm sheathed in iron-dark bark armour bristling with thorns",
+          "bark brown and green"
+        ],
+        "wildshape": [
+          "a roaring frost-bear head emerging from swirling leaves and snowflakes",
+          "icy blue and green"
+        ],
+        "harmony_of_the_wild": [
+          "a deer and a wolf in a yin-yang circle of leaves",
+          "soft green"
+        ],
+        "befriend_wildkin": [
+          "an open palm offered to a wild boar's snout with a glowing green leaf between them",
+          "warm green"
+        ],
+        "star_circle_portal": [
+          "a ring of standing stones with a swirling green-silver portal of stars in the middle",
+          "silver-green"
+        ],
+        "gale_burst": [
+          "a spiralling storm gale tearing leaves and rain into a cyclone",
+          "cold teal"
+        ],
+        "heartwood_awakening": [
+          "a giant ancient tree with a glowing heart in its trunk and a face of bark waking",
+          "deep green and gold"
+        ]
+      }
+    },
+    "enchanter": {
+      "palette": "violet, magenta and prismatic shimmer",
+      "abilities": {
+        "mind_fracture": [
+          "a crystal head cracking apart with psychic violet light spilling from the cracks",
+          "violet"
+        ],
+        "mesmerize": [
+          "a hypnotic spiral eye with swirling rings",
+          "magenta and violet"
+        ],
+        "mirror_skin_rune": [
+          "a hand covered in mirror-like crystalline skin with a glowing rune",
+          "silver and violet"
+        ],
+        "color_flux": [
+          "an explosive burst of swirling rainbow colours from a prism",
+          "prismatic rainbow"
+        ],
+        "summon_mirror_thrall": [
+          "a humanoid figure stepping out of a shattered ornate mirror",
+          "pale silver-violet"
+        ],
+        "tashania": [
+          "a hexed tongue of flame-like violet runes unravelling a ward",
+          "violet and pink"
+        ],
+        "clarity": [
+          "a clear crystal brow gem with a calm breeze of blue light swirling around it",
+          "clear sky blue"
+        ],
+        "alacrity": [
+          "an hourglass spinning fast with violet sand streaming upward",
+          "violet and gold"
+        ],
+        "dire_charm": [
+          "a puppet's strings of violet light reaching down from a hand to a monster's head",
+          "magenta"
+        ],
+        "racial_illusion": [
+          "a theatre mask half human half elf, shimmering illusion light",
+          "violet and silver"
+        ],
+        "memory_blur": [
+          "a smeared foggy face dissolving into violet mist",
+          "misty lavender"
+        ],
+        "prismatic_echo": [
+          "a spell glyph repeated three times in fading prismatic echoes",
+          "prismatic violet"
+        ]
+      }
+    },
+    "magician": {
+      "palette": "elemental fire orange, earth brown, air white and water blue",
+      "abilities": {
+        "summon_elemental": [
+          "a massive earth elemental of stacked boulders rising from a summoning circle",
+          "earthy amber and brown"
+        ],
+        "elemental_bolt": [
+          "a bolt of fire spiralling with smaller strands of water, air and earth",
+          "orange fire"
+        ],
+        "mend_elemental": [
+          "a cracked stone golem fist knitting back together with glowing amber seams",
+          "amber"
+        ],
+        "cinder_mantle": [
+          "a cloak of smouldering embers and cinders around shoulders",
+          "ember orange"
+        ],
+        "conjure_armaments": [
+          "a sword, shield and a loaf of bread materialising from sparkling conjuring light",
+          "white-gold sparkle"
+        ],
+        "gale_snap": [
+          "a whip of white wind snapping with a burst of pressure",
+          "white and pale blue"
+        ],
+        "malaise": [
+          "four elemental symbols cracking and fading inside a sickly halo",
+          "dull grey-violet"
+        ],
+        "burnout": [
+          "a fire elemental's eyes blazing white-hot, overcharged and flaring",
+          "white-hot orange"
+        ],
+        "rain_of_molten_stone": [
+          "glowing molten rocks falling from a dark sky in streaks",
+          "molten orange"
+        ],
+        "call_of_the_hero": [
+          "a beam of light pulling a distant silhouette through a portal toward a raised staff",
+          "pale gold"
+        ],
+        "elemental_bastion": [
+          "a wall of interlocked stone, ice and flame forming a shield",
+          "amber and blue"
+        ],
+        "prismatic_convergence": [
+          "four elemental orbs fire, water, earth and air converging into one blinding star",
+          "prismatic white"
+        ]
+      }
+    },
+    "monk": {
+      "palette": "pale jade and white wind",
+      "abilities": {
+        "weight_discipline": [
+          "a feather and a stone balancing on an open palm",
+          "pale jade"
+        ],
+        "tiger_claw": [
+          "a clawed hand strike with three tiger claw slashes of light",
+          "orange and jade"
+        ],
+        "flying_kick": [
+          "a martial artist in a gi frozen mid-air in a flying side kick, a white crescent of wind trailing the extended foot",
+          "white wind and jade"
+        ],
+        "mend": [
+          "two palms together in meditation with a soft jade glow between them",
+          "soft jade green"
+        ],
+        "eagle_strike": [
+          "a diving eagle formed from a striking fist of wind",
+          "pale gold and white"
+        ],
+        "feign_death": [
+          "a monk lying motionless on the ground, eyes closed, a faint translucent jade spirit outline of the same body hovering just above",
+          "pale jade"
+        ],
+        "wind_step": [
+          "a barefoot monk stepping lightly on swirling clouds of wind above a cliff edge",
+          "pale white-blue"
+        ],
+        "dragon_punch": [
+          "a fist punching forward wrapped in a coiling jade dragon",
+          "jade green"
+        ],
+        "stonestance": [
+          "a monk in a deep horse stance turning to grey stone from the feet up",
+          "stone grey and jade"
+        ],
+        "whirlwind_palm": [
+          "a spinning palm strike creating a vortex of wind and leaves",
+          "white and jade"
+        ],
+        "voiddance_discipline": [
+          "a figure dodging between afterimages in a dark void",
+          "deep violet and white"
+        ],
+        "purify_body": [
+          "a meditating figure with dark motes burning away into white light",
+          "pure white"
+        ],
+        "tempest_of_the_shattered_peak": [
+          "a mountain peak splitting in two under a giant glowing fist, lightning and storm wind spiralling around it",
+          "storm white and jade"
+        ]
+      }
+    },
+    "necromancer": {
+      "palette": "sickly green and bone white",
+      "abilities": {
+        "vampiric_lifetap": [
+          "a stream of red life essence drawn from a heart into a skeletal hand",
+          "blood red and sickly green"
+        ],
+        "animate_bone_servant": [
+          "a skeleton rising from a grave mound with green flame in its eye sockets",
+          "necrotic green"
+        ],
+        "creeping_rot": [
+          "black rot spreading like veins through decaying flesh",
+          "sickly green"
+        ],
+        "invoke_terror": [
+          "a screaming ghostly skull face looming out of darkness",
+          "pale green-white"
+        ],
+        "blood_boil": [
+          "a vial of blood boiling and bubbling over",
+          "boiling crimson"
+        ],
+        "lich_form": [
+          "a crowned lich skull with dark pact runes, green soul-fire",
+          "green soul-fire"
+        ],
+        "feign_death": [
+          "a body lying still with a pale soul hovering just above it",
+          "pale grey-green"
+        ],
+        "dominate_hollowed": [
+          "a skeletal hand gripping chains attached to an undead husk",
+          "necrotic green"
+        ],
+        "mana_twitch": [
+          "a blue mana crystal being drained by green tendrils",
+          "blue and green"
+        ],
+        "summon_remains": [
+          "a corpse pulled up from the ground by green spectral hands",
+          "sickly green"
+        ],
+        "plague_of_morvath": [
+          "a plague cloud of green spores in the shape of a skull",
+          "toxic green"
+        ],
+        "ossuary_apotheosis": [
+          "a towering throne of bones with wraiths spiralling upward",
+          "bone white and green"
+        ]
+      }
+    },
+    "ranger": {
+      "palette": "forest green and copper",
+      "abilities": {
+        "flame_fletched_shot": [
+          "an arrow with burning fletching in mid flight",
+          "orange flame"
+        ],
+        "briar_snare": [
+          "a ring of thorny briars snapping shut like a trap",
+          "dark green"
+        ],
+        "predators_flurry": [
+          "two hunting knives slashing in a crossed flurry with claw marks",
+          "copper and green"
+        ],
+        "throat_shot": [
+          "an arrow striking through a cloth scarf, cutting off a shout",
+          "copper"
+        ],
+        "master_tracking": [
+          "glowing animal footprints on a forest floor seen through a hooded eye",
+          "pale green"
+        ],
+        "harmony_of_the_wild": [
+          "a deer and a wolf in a circle of leaves",
+          "soft green"
+        ],
+        "wind_vault": [
+          "a ranger leaping backward on a gust of wind, bow in hand",
+          "pale wind white"
+        ],
+        "wild_mend": [
+          "a green leaf poultice glowing over a wound with a small ember beside it",
+          "green and ember"
+        ],
+        "piercing_volley": [
+          "a volley of five arrows streaking down from the sky",
+          "copper and green"
+        ],
+        "weaponshield": [
+          "two crossed swords spinning into a shield of steel",
+          "steel and green"
+        ],
+        "trueshot_discipline": [
+          "an eye with a perfect target reticle and a nocked arrow",
+          "gold"
+        ],
+        "sylvaras_gale_quiver": [
+          "a quiver bursting with arrows made of wind and leaves",
+          "teal and green"
+        ]
+      }
+    },
+    "rogue": {
+      "palette": "crimson and smoke silver",
+      "abilities": {
+        "quick_stab": [
+          "a dagger thrusting fast with a sharp glint",
+          "silver"
+        ],
+        "backstab": [
+          "a dagger plunging into a cloaked back from behind",
+          "crimson"
+        ],
+        "hide": [
+          "a hooded figure fading into shadow",
+          "dark smoky violet"
+        ],
+        "gouge": [
+          "a rogue's quick dirty strike: a dagger pommel jabbing forward with a burst of sand and stars of dazzle, a second blade glinting low",
+          "crimson and silver"
+        ],
+        "venom_craft_coating": [
+          "green poison dripping down a dagger blade",
+          "poison green"
+        ],
+        "pick_locks": [
+          "lock picks in an ornate keyhole with a click spark",
+          "brass and silver"
+        ],
+        "evade_feint": [
+          "a cloaked figure sidestepping a blade leaving a smoky afterimage",
+          "smoke silver"
+        ],
+        "shadow_step_pivot": [
+          "footsteps of shadow appearing behind an enemy",
+          "dark violet"
+        ],
+        "rupture": [
+          "a deep red bleeding slash wound with blood droplets",
+          "crimson"
+        ],
+        "smoke_bomb_vanish": [
+          "a smoke bomb bursting into grey smoke",
+          "smoke grey"
+        ],
+        "crimson_flask": [
+          "a small corked flask of glowing crimson tonic",
+          "crimson"
+        ],
+        "umbral_execution": [
+          "a black dagger from the shadows with a red executioner's arc",
+          "black and crimson"
+        ]
+      }
+    },
+    "shadowknight": {
+      "palette": "violet-black and blood red",
+      "abilities": {
+        "siphon_strike": [
+          "a greatsword strike draining red life wisps back into the blade",
+          "blood red and violet"
+        ],
+        "clinging_darkness": [
+          "tendrils of black darkness clinging to a leg, slowing it",
+          "violet-black"
+        ],
+        "voice_of_terror": [
+          "a helmeted knight's mouth roaring a wave of black fear",
+          "violet"
+        ],
+        "harm_touch": [
+          "a gauntleted hand with a black-red necrotic touch searing the air",
+          "dark red"
+        ],
+        "raise_bone_vanguard": [
+          "a skeletal soldier with sword and shield rising from dark mist",
+          "violet"
+        ],
+        "disease_cloud": [
+          "a sickly cloud of disease spreading from a rotten shield",
+          "toxic green-violet"
+        ],
+        "feign_death": [
+          "a fallen armoured knight with a dark spectral shape hovering above",
+          "violet-grey"
+        ],
+        "vampiric_embrace": [
+          "bat wings of shadow embracing a heart",
+          "blood red"
+        ],
+        "dread_shroud": [
+          "a dark hooded shroud with burning red eyes",
+          "violet and red"
+        ],
+        "soul_rend_cleave": [
+          "a huge greatsword cleave tearing a ghostly soul in half",
+          "violet and red"
+        ],
+        "grasp_of_the_hollow": [
+          "black spectral hands grasping from the ground",
+          "violet-black"
+        ],
+        "sovereign_of_dusk": [
+          "a dark crowned knight on a throne under a setting sun",
+          "dusk violet and red"
+        ]
+      }
+    },
+    "shaman": {
+      "palette": "icy blue, storm teal and totem amber",
+      "abilities": {
+        "frost_bite_lance": [
+          "a spear of jagged ice crystals",
+          "icy blue"
+        ],
+        "turgurs_lethargy": [
+          "a snail spiral rune slowing a running figure",
+          "dull teal"
+        ],
+        "ancestral_mend": [
+          "ghostly ancestor hands over a carved totem healing",
+          "teal and amber"
+        ],
+        "thunder_totem_slam": [
+          "a carved totem slamming down with lightning bursting out",
+          "electric blue"
+        ],
+        "venom_of_the_mire": [
+          "a swamp serpent dripping green venom",
+          "swamp green"
+        ],
+        "call_spirit_wolf": [
+          "a spectral wolf howling from a totem",
+          "spirit blue"
+        ],
+        "cannibalize": [
+          "a shaman draining his own red life into blue mana",
+          "red and blue"
+        ],
+        "malo": [
+          "a cracked hex rune shattering resistances",
+          "dark teal"
+        ],
+        "primal_focus": [
+          "a tusked totem mask glowing with primal power and speed lines",
+          "amber"
+        ],
+        "purge_blight": [
+          "a teal flame burning away black blight veins",
+          "teal"
+        ],
+        "torpor": [
+          "ancestral spirits pressing down on a figure, slowing it to stillness",
+          "pale teal"
+        ],
+        "wrath_of_the_storm_tusk": [
+          "a giant storm boar with lightning tusks charging",
+          "storm blue"
+        ]
+      }
+    },
+    "warrior": {
+      "palette": "polished steel and ember orange",
+      "abilities": {
+        "strike_of_iron": [
+          "a heavy iron sword striking down with sparks",
+          "steel and ember"
+        ],
+        "bash": [
+          "a shield boss slamming forward with an impact burst",
+          "steel and orange"
+        ],
+        "provoke": [
+          "a warrior's fist beating on the chest with a red taunt aura",
+          "red-orange"
+        ],
+        "vanguard_riposte": [
+          "two swords crossing in a parry with a counter slash",
+          "steel"
+        ],
+        "sundering_cleave": [
+          "a broad sword arc sweeping across three foes",
+          "ember orange"
+        ],
+        "second_wind": [
+          "a warrior's chest with a burst of renewed red-orange breath",
+          "red-orange"
+        ],
+        "bull_rush": [
+          "a charging bull silhouette made of dust and steel",
+          "ember orange"
+        ],
+        "battlefield_banner": [
+          "a war banner planted in the ground with golden light",
+          "gold and red"
+        ],
+        "crippling_blow": [
+          "a sword slicing at a knee with a red impact",
+          "red"
+        ],
+        "stonewall_discipline": [
+          "a warrior bracing behind a shield that turns to stone wall",
+          "stone grey"
+        ],
+        "warlords_roar": [
+          "a roaring warrior helm with a sound wave of fire",
+          "ember orange"
+        ],
+        "titan_breaker_flurry": [
+          "a flurry of sword blows shattering a giant's armour",
+          "steel and ember"
+        ]
+      }
+    },
+    "wizard": {
+      "palette": "arcane blue-white, fire and ice",
+      "abilities": {
+        "spark_lance": [
+          "a crackling lance of arcane lightning",
+          "arcane blue-white"
+        ],
+        "glacial_shackles": [
+          "shackles of ice locking around ankles",
+          "icy blue"
+        ],
+        "rune_of_the_spire": [
+          "a glowing tower rune shield inscribed in the air",
+          "arcane blue"
+        ],
+        "arcane_counterspell": [
+          "a spell glyph being cut in half by a blue arcane blade",
+          "arcane blue"
+        ],
+        "sunstrike": [
+          "a pillar of sun fire striking down",
+          "fiery orange-gold"
+        ],
+        "sunstrike_charged": [
+          "a pillar of sun fire with three ley crystals orbiting it",
+          "white-gold and blue"
+        ],
+        "phase_blink": [
+          "a wizard silhouette flickering between two places with a blue flash",
+          "arcane blue"
+        ],
+        "harvest_of_the_ley": [
+          "blue ley lines flowing into an open hand",
+          "arcane blue"
+        ],
+        "concussion": [
+          "a concentric shockwave of arcane force hitting a head",
+          "pale arcane blue"
+        ],
+        "way_spire_portal": [
+          "a swirling blue portal between two spires",
+          "arcane blue"
+        ],
+        "ice_comet": [
+          "a giant icy comet crashing down",
+          "icy blue-white"
+        ],
+        "star_ash_rain": [
+          "burning star fragments falling as fiery ash",
+          "fiery gold"
+        ],
+        "astral_fracture": [
+          "a crack in the night sky revealing starlight beyond",
+          "astral violet and white"
+        ]
+      }
+    },
+    "paladin": {
+      "palette": "gold on deep blue",
+      "abilities": {
+        "hearth_light_mend_zeal": [
+          "two open hands cradling a hearth flame, with two small sun-sparks of zeal orbiting it",
+          "warm gold"
+        ]
+      }
+    }
+  }
+}

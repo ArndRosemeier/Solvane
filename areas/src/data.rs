@@ -170,6 +170,10 @@ pub struct Paint {
 pub struct PaintSet {
     pub set: String,
     pub tile_m: f32,
+    /// What stands on this ground and hides it from afar (sRGB bytes): the
+    /// colour it reads as past the grass distance, where no blades are drawn.
+    #[serde(default)]
+    pub crop: Option<[u8; 3]>,
 }
 
 /// One kind of thing scattered over the biome.
@@ -390,6 +394,10 @@ pub struct MapFile {
     /// Where a new game puts the player.
     #[serde(default)]
     pub start: Option<Start>,
+    /// Hand touches: the field cells under these points (x, z) are barley,
+    /// whatever the dice and the slope say.
+    #[serde(default)]
+    pub fields_at: Vec<[f32; 2]>,
 }
 
 /// A player's starting spot: x and z (on the ground), and the facing.
