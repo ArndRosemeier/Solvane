@@ -14,6 +14,7 @@
 use crate::intent::{Intent, Logged, PlayerId};
 use solvane_areas::{Site, SiteKind};
 use solvane_rules::Rules;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 /// The rules tick: the host steps 20 times a second (combat.json `tick`).
@@ -39,7 +40,7 @@ impl Speeds {
 
 /// Why the host turned an intent down. Each has one short line for the
 /// player ([`Refused::message`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Refused {
     InTheAir,
     UnknownPlayer,
@@ -55,7 +56,7 @@ impl Refused {
 }
 
 /// Something that happened, for animation, sound, the log and the HUD.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Event {
     Joined { who: PlayerId, name: String },
     EnteredRegion { who: PlayerId, region: String },
@@ -67,7 +68,7 @@ pub enum Event {
 }
 
 /// An event with the rules tick it happened on.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Stamped {
     pub tick: u64,
     pub event: Event,

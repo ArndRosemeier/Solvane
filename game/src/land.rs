@@ -299,7 +299,7 @@ impl Downs {
         if rule.coverage >= 1.0 || rule.patch_m <= 0.0 {
             return true;
         }
-        let seed = self.area.seed() ^ rule.id.len() as u64 * 0x9E37;
+        let seed = self.area.seed() ^ (rule.id.len() as u64 * 0x9E37);
         let v = noise::fbm2(seed, x / (rule.patch_m * 2.5), z / (rule.patch_m * 2.5), 3) * 0.5 + 0.5;
         v > 1.0 - rule.coverage * 1.4
     }

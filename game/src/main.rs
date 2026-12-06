@@ -166,12 +166,17 @@ struct Cam {
 }
 
 impl Cam {
-    fn place(&mut self, world: &mut World, area: &Area, me: EntityId, feet: Vec3, yaw: f32, dt: f32, moving: bool) {
+    /// Ease towards the player's facing (`dt` seconds on); the orbit eases
+    /// back while the player moves.
+    fn follow(&mut self, yaw: f32, dt: f32, moving: bool) {
         if moving {
             self.orbit *= (-dt * 2.5).exp();
         }
         let want = yaw + self.orbit;
         self.yaw += angle_diff(want, self.yaw) * (1.0 - (-dt * 6.0).exp());
+    }
+
+    fn place(&self, world: &mut World, area: &Area, me: EntityId, feet: Vec3) {
         let (y, p) = (self.yaw.to_radians(), self.pitch.to_radians());
         let forward = Vec3::new(y.sin() * p.cos(), p.sin(), y.cos() * p.cos());
         // The pivot sits above the head, so the player stands low in the frame.
@@ -269,7 +274,7 @@ fn main() -> EngineResult<()> {
             world.play_sound(&Sound::stock(Stock::WindLoop, 0), PlaySound::ambient().looped().volume(0.2).fade_in(3.0));
             // The ground streams in around the camera: aim it first, load
             // the ground there, then let the character stand on it.
-            cam.place(world, &area, body, feet, start.yaw_deg, 1.0, false);
+            cam.place(world, &area, body, feet);
             world.prepare_stream(30.0);
             world.add_character(body, Character::default())?;
             world.report("character", character);
@@ -336,7 +341,8 @@ fn main() -> EngineResult<()> {
         }
 
         // 5. Camera and HUD.
-        cam.place(world, &area, body, feet, drawn_yaw, frame.dt, speed > 0.5);
+        cam.follow(drawn_yaw, frame.dt, speed > 0.5);
+        cam.place(world, &area, body, feet);
         if let Some(v) = view::hud(&host, who) {
             hud::draw(frame.ui.ctx(), &v, host.time_s());
         }

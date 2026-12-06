@@ -1109,7 +1109,7 @@ impl Site {
 }
 
 /// What kind of named place a [`Site`] is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum SiteKind {
     /// Seen from afar (a tower on a hill).
     Landmark,
