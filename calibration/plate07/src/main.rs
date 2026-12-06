@@ -373,12 +373,24 @@ fn main() -> EngineResult<()> {
         std::env::var("PLATE07_CHARACTER").unwrap_or_else(|_| "character.glb".to_string());
     // `PLATE07_CLOSEUP=1` looks the torch-bearer in the face from a metre away.
     let closeup = std::env::var("PLATE07_CLOSEUP").is_ok_and(|v| v == "1");
-    let model = AnimatedModel::load_with(
-        format!("{ASSETS}/{character}"),
-        std::path::PathBuf::from(ASSETS),
-        &EngineLimits::default(),
-    )?;
-    let model = std::sync::Arc::new(model);
+    // `PLATE07_PARTY=metahuman` casts the party from the two MetaHumans
+    // (Celeste and Lorenzo, Epic MetaHuman content, see calibration/assets/metahuman)
+    // in their own colours instead of tinted stand-ins.
+    let metahumans = std::env::var("PLATE07_PARTY").is_ok_and(|v| v == "metahuman");
+    let load = |file: &str| -> EngineResult<std::sync::Arc<AnimatedModel>> {
+        Ok(std::sync::Arc::new(AnimatedModel::load_with(
+            format!("{ASSETS}/{file}"),
+            std::path::PathBuf::from(ASSETS),
+            &EngineLimits::default(),
+        )?))
+    };
+    // One model per party member, in `party()` order.
+    let models = if metahumans {
+        let (him, her) = (load("lorenzo.glb")?, load("celeste.glb")?);
+        vec![her.clone(), him.clone(), him.clone(), her, him]
+    } else {
+        vec![load(&character)?; 5]
+    };
     let stones = Stone::load()?;
     let daylight = std::env::var("PLATE07_DAYLIGHT").is_ok_and(|v| v == "1");
     // `PLATE07_WEAR=off` shows the stone without worn edges and grime.
@@ -431,7 +443,7 @@ fn main() -> EngineResult<()> {
 
                 for (i, m) in party().iter().enumerate() {
                     // Up close the knight shows its own skin, untinted.
-                    let tint = if closeup && i == 1 {
+                    let tint = if (closeup && i == 1) || metahumans {
                         Color::WHITE
                     } else {
                         m.tint
@@ -440,7 +452,7 @@ fn main() -> EngineResult<()> {
                         .with_yaw_deg(m.yaw)
                         .with_scale(m.scale)
                         .with_tint(tint);
-                    let id = world.spawn_animated_shared(model.clone(), place)?;
+                    let id = world.spawn_animated_shared(models[i].clone(), place)?;
                     world.play_animation(id, "idle")?;
                     if i == 1 {
                         knight = Some(id);

@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.020 (2026-12-06)
+
+- **Two MetaHumans join the calibration party.** `lorenzo.glb` and `celeste.glb` in `calibration/assets/` are the MetaHuman presets Lorenzo and Celeste, exported from Unreal Engine 5.8 and converted by the new `calibration/tools/metahuman_convert.py` (bpy): face and body of the Optimized MEDIUM build, 55 joints with the face rig folded in, hair cards (both card groups of long hair), baked skin, eye and teeth maps, and `character.glb`'s clips retargeted. **They are Epic Games MetaHuman content under Epic's licence, not CC0** (see `calibration/assets/ATTRIBUTION.md`). `PLATE07_PARTY=metahuman` casts the party from them; `calibration/plate07/metahuman-party.png`, `metahuman-celeste-closeup.png`, `metahuman-lorenzo-closeup.png`. Up close they beat the MakeHuman character clearly; the hair still reads wet and stringy and the brows thin (alpha is cut hard), and the default outfit is a plain shirt and shorts, barefoot.
+
 ## 0.019 (2026-12-05)
 
 - **Plate 07 can look a character in the face.** `PLATE07_CLOSEUP=1` puts the camera under a metre in front of the torch-bearer (untinted), and `PLATE07_CHARACTER=<file>` swaps the party's model for another file in `calibration/assets/`. Made for the human base model test: our MakeHuman body fitted onto a fal Hunyuan3D figure, compared with today's `character.glb` (sheet and files in the project's `calibration/human-fal-test`; the fitted models are not in the repository yet).
