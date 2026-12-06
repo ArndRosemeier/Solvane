@@ -3,7 +3,8 @@
     <python with bpy> calibration/tools/metahuman_convert.py <raw export dir> <out.glb>
 
 The raw export comes from UE 5.8 on the MetaHuman PC (mh_build_export.py): meshes/, hair_cards/,
-textures/, _actor_material_params.json, as on the branches claude/metahuman-<name>-raw.
+textures/, _actor_material_params.json, as kept in the private
+PrivateAssets repo under metahuman/raw/<name>_medium.
 Everything it writes is Epic Games MetaHuman content (see calibration/assets/ATTRIBUTION.md).
 
 One skeleton of 55 joints (MetaHuman helper and face joints folded into their main bones),

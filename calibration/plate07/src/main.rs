@@ -396,8 +396,25 @@ fn main() -> EngineResult<()> {
         )?))
     };
     // One model per party member, in `party()` order.
+    // The MetaHumans' skin, hair and clothes, as Engine's surface looks
+    // (`PLATE07_LOOKS=off` shows them plain, for a before/after).
+    let looks = std::env::var("PLATE07_LOOKS").map_or(true, |v| v != "off");
+    let dress = |model: std::sync::Arc<AnimatedModel>| -> std::sync::Arc<AnimatedModel> {
+        if !looks {
+            return model;
+        }
+        let mut m = (*model).clone();
+        m.set_look("skin", SurfaceLook::skin());
+        for hair in ["hair", "eyelashes"] {
+            m.set_look(hair, SurfaceLook::hair());
+        }
+        for cloth in ["shirt", "shorts"] {
+            m.set_look(cloth, SurfaceLook::cloth([0.25, 0.25, 0.25]));
+        }
+        std::sync::Arc::new(m)
+    };
     let models = if metahumans {
-        let (him, her) = (load("lorenzo.glb")?, load("celeste.glb")?);
+        let (him, her) = (dress(load("lorenzo.glb")?), dress(load("celeste.glb")?));
         vec![her.clone(), him.clone(), him.clone(), her, him]
     } else {
         vec![load(&character)?; 5]

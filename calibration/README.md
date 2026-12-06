@@ -47,6 +47,9 @@ can be compared shot for shot.
 Lorenzo (knight, dwarf, rogue), in their own colours. They are Epic MetaHuman content, so they
 live in the private PrivateAssets repo (`metahuman/solvane/`): check it out next to this repository
 or set `PRIVATE_ASSETS` to it. Made by `tools/metahuman_convert.py`.
+Their skin, hair and shirt get Engine's character looks (`SurfaceLook`, Engine 0.096): warm
+light past the shadow line, soft hair cards with strand highlights, a sheen on the cloth.
+`PLATE07_LOOKS=off` renders them plain, to compare with the old look.
 
 Results land in `target/verify/<scene>/` (`--out <dir>` for another folder). `<Engine>` is a
 checkout of the Engine repository. Give plate07 its size: verify runs default to 1280 x 720.

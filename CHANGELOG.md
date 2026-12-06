@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.023 (2026-12-06)
+
+- **MetaHuman skin, hair and cloth look right under the torch.** Engine 0.096 (pinned now) adds character looks, and plate 07 sets them on Lorenzo and Celeste: skin scatters the light warm past the shadow line on cheek, brow and nose and shows red through ears lit from behind; hair cards, brows and lashes fade softly at their tips instead of being cut off hard, with two highlights along the strands; shirt and shorts get a soft sheen. `PLATE07_LOOKS=off` renders them as before. The converter's notes now point at PrivateAssets for the raw exports.
+
 ## 0.022 (2026-12-06)
 
 - **Creature concept sheets for Veridia.** Creatures were the largest picture gap in the bible (`world_bible/art/COVERAGE.md`). Thirteen sheets in `world_bible/art/creatures/` now cover the first playable stretch and the rest of Veridia: the Redjaw gnolls (scout turnaround, the five ranks, Grizzak, Snarltooth and Ironmaw), cellar and cistern oozes and vat-slimes, giant rats, the Suncoast cliff harpy, the briar-spriggan, the Pineward forest spider, young and adult griffins, wisps and the highland spirit, Duskhollow's wraith, banshee, blood-wraith and gargoyle, and the four Ashen Blight stages. Each is a Meta Muse picture with a 1.80 m human silhouette, which the new `tools/creature_sheet.py` measures to draw a 0.5 m grid behind the figures, the sizes as drawn, the bible references and six hex swatches. Prompts and captions are in `creatures/sheets.json`, the raw pictures (the input for AssetGenerator's `fal3d.py`) in `creatures/raw/`.
