@@ -9,7 +9,7 @@
 use engine::glam::{Mat3, Vec2};
 use engine::prelude::*;
 use engine::stream::{StreamSettings, Tile, WorldGenerator, WorldStream};
-use solvane_areas::{data::PartShape, data::ScatterRule, noise, Area, Piece};
+use solvane_areas::{data::PartDef, data::PartShape, data::ScatterRule, noise, Area, Piece};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -232,15 +232,17 @@ impl Looks {
     pub fn load(dir: &Path) -> EngineResult<Self> {
         let mut layers = BTreeMap::new();
         // name: (folder, tile metres, roughness)
-        for (name, tile, rough) in [
-            ("limestone", 2.0, 0.85),
-            ("ashlar", 4.0, 0.85),
-            ("concord_ashlar", 4.5, 0.85),
-            ("rubble", 3.0, 0.9),
-            ("flagstone", 3.0, 0.85),
-            ("bark", 2.0, 0.9),
+        for (name, folder, tile, rough) in [
+            ("limestone", "limestone", 2.0, 0.85),
+            ("ashlar", "ashlar", 4.0, 0.85),
+            ("concord_ashlar", "concord_ashlar", 4.5, 0.85),
+            ("rubble", "rubble", 3.0, 0.9),
+            ("flagstone", "flagstone", 3.0, 0.85),
+            ("bark", "bark", 2.0, 0.9),
+            // Field walls: single stones, so a plain stone surface at a stone's scale.
+            ("fieldstone", "limestone", 1.1, 0.88),
         ] {
-            layers.insert(name.to_string(), (TextureLayer::load(dir.join(name), tile)?, tile, rough));
+            layers.insert(name.to_string(), (TextureLayer::load(dir.join(folder), tile)?, tile, rough));
         }
         Ok(Self { layers })
     }
@@ -401,6 +403,7 @@ pub fn spawn_pieces(world: &mut World, area: &Area, models: &Models, looks: &Loo
     }
     groups.extend(tiles.into_values().map(|v| ("bounds", v)));
     let mut model_places: BTreeMap<LodId, Vec<Place>> = BTreeMap::new();
+    let mut walls: BTreeMap<String, WallSet> = BTreeMap::new();
     let mut meshes = 0;
     for (gi, (_, pieces)) in groups.iter().enumerate() {
         let Some(first) = pieces.first() else { continue };
@@ -417,6 +420,19 @@ pub fn spawn_pieces(world: &mut World, area: &Area, models: &Models, looks: &Loo
                 continue;
             }
             let material = def.material.clone().unwrap_or_else(|| "limestone".into());
+            if def.shape == PartShape::Wall {
+                if !walls.contains_key(&p.part) {
+                    walls.insert(p.part.clone(), WallSet::build(world, area, looks, def, &material)?);
+                }
+                let (model, place) = walls[&p.part].place(p, size, (gi * 31 + k) as u64);
+                model_places.entry(model).or_default().push(place);
+                if solid {
+                    let s = Vec3::from(p.scale) * size;
+                    let mid = Vec3::from(p.pos) + Vec3::Y * s.y * 0.5;
+                    world.add_collider_box(Place::new(mid.x, mid.y, mid.z).with_yaw_deg(p.yaw_deg), s * Vec3::new(0.5, 0.5, 0.42))?;
+                }
+                continue;
+            }
             let mesh = by_material.entry(material).or_default();
             let color = rgb(235, 232, 226);
             match def.shape {
@@ -432,7 +448,7 @@ pub fn spawn_pieces(world: &mut World, area: &Area, models: &Models, looks: &Loo
                     let (m, s) = piece_matrix(p, size, origin);
                     add_arch(mesh, &m, s, color)?;
                 }
-                PartShape::Tree | PartShape::Rock => {}
+                PartShape::Tree | PartShape::Rock | PartShape::Wall => {}
             }
         }
         for (material, mesh) in by_material {
@@ -455,6 +471,62 @@ pub fn spawn_pieces(world: &mut World, area: &Area, models: &Models, looks: &Loo
         world.set_lod_places(model, &places)?;
     }
     Ok(meshes)
+}
+
+/// Dry-stone wall sections for one wall part: a few seeds at each of a few
+/// heights, so a stretch on a slope (sunk at its low end) is stretched by
+/// little. Built once, placed as LOD instances.
+pub struct WallSet {
+    /// (height to the coping top, models of that height).
+    classes: Vec<(f32, Vec<LodId>)>,
+    length: f32,
+}
+
+impl WallSet {
+    const HEIGHTS: [f32; 5] = [1.05, 1.35, 1.75, 2.3, 3.0];
+    const SEEDS: u32 = 3;
+
+    pub fn build(world: &mut World, area: &Area, looks: &Looks, def: &PartDef, material: &str) -> EngineResult<Self> {
+        let length = 2.5;
+        let size = def.size;
+        let tint = def.tint.map_or(Color::WHITE, |[r, g, b]| rgb(r, g, b));
+        let specs: Vec<(WallSpec, u32)> = Self::HEIGHTS
+            .iter()
+            .enumerate()
+            .flat_map(|(hi, &h)| {
+                (0..Self::SEEDS).map(move |k| {
+                    let spec = WallSpec { base_width: size[2] * 1.1, top_width: size[2] * 0.72, tint, ..WallSpec::default() };
+                    (spec.height(h).length(length), hi as u32 * 10 + k)
+                })
+            })
+            .collect();
+        let models = build_all(&specs, |(spec, seed)| drystone_wall_with(spec, *seed, None))?;
+        let mut classes: Vec<(f32, Vec<LodId>)> = Self::HEIGHTS.iter().map(|&h| (h, vec![])).collect();
+        for ((spec, _), mut m) in specs.iter().zip(models) {
+            for level in m.levels_mut() {
+                let mesh = std::mem::take(level);
+                *level = looks.finish(mesh, material)?;
+                if let Some(&[moss, lichen, stains]) = area.parts.age.get(material) {
+                    level.set_growth(Growth { moss, lichen, stains })?;
+                }
+            }
+            let id = world.spawn_lod(m.lod_levels())?;
+            if let Some(c) = classes.iter_mut().find(|c| c.0 == spec.height) {
+                c.1.push(id);
+            }
+        }
+        Ok(Self { classes, length })
+    }
+
+    /// The section and place for a wall piece: the lowest height class that
+    /// needs no more than a little stretch, then stretched to fit exactly.
+    pub fn place(&self, p: &Piece, size: Vec3, k: u64) -> (LodId, Place) {
+        let s = Vec3::from(p.scale) * size;
+        let (h, ids) = self.classes.iter().find(|c| c.0 * 1.12 >= s.y).unwrap_or_else(|| self.classes.last().expect("classes"));
+        let id = ids[(k % ids.len() as u64) as usize];
+        let stretch = Vec3::new(s.x / self.length, s.y / h, p.scale[2]);
+        (id, Place::new(p.pos[0], p.pos[1], p.pos[2]).with_yaw_deg(p.yaw_deg).with_stretch(stretch))
+    }
 }
 
 /// The road: a ribbon of flagstones laid on the ground, in 100 m pieces.
