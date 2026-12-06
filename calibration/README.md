@@ -44,8 +44,9 @@ character under the plate's light. `PLATE07_CHARACTER=<file>` loads another mode
 can be compared shot for shot.
 
 `PLATE07_PARTY=metahuman` casts the party from the two MetaHumans, Celeste (ranger, mage) and
-Lorenzo (knight, dwarf, rogue), in their own colours: `lorenzo.glb` and `celeste.glb`, Epic
-MetaHuman content (see `assets/ATTRIBUTION.md`), made by `tools/metahuman_convert.py`.
+Lorenzo (knight, dwarf, rogue), in their own colours. They are Epic MetaHuman content, so they
+live in the private PrivateAssets repo (`metahuman/solvane/`): check it out next to this repository
+or set `PRIVATE_ASSETS` to it. Made by `tools/metahuman_convert.py`.
 
 Results land in `target/verify/<scene>/` (`--out <dir>` for another folder). `<Engine>` is a
 checkout of the Engine repository. Give plate07 its size: verify runs default to 1280 x 720.

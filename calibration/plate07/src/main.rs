@@ -367,20 +367,31 @@ fn party() -> [Member; 5] {
 
 fn main() -> EngineResult<()> {
     let (hour, moon) = aim_moon();
-    // `PLATE07_CHARACTER=<file in calibration/assets>` swaps the party's model,
+    // `PLATE07_CHARACTER=<file in calibration/assets or the private MetaHumans>` swaps the party's model,
     // to compare a new character under the plate's light.
     let character =
         std::env::var("PLATE07_CHARACTER").unwrap_or_else(|_| "character.glb".to_string());
     // `PLATE07_CLOSEUP=1` looks the torch-bearer in the face from a metre away.
     let closeup = std::env::var("PLATE07_CLOSEUP").is_ok_and(|v| v == "1");
     // `PLATE07_PARTY=metahuman` casts the party from the two MetaHumans
-    // (Celeste and Lorenzo, Epic MetaHuman content, see calibration/assets/metahuman)
-    // in their own colours instead of tinted stand-ins.
+    // (Celeste and Lorenzo) in their own colours instead of tinted stand-ins.
+    // They are Epic MetaHuman content, so they live in the private
+    // PrivateAssets repo (`metahuman/solvane/`), not here: next to this repo,
+    // or wherever `PRIVATE_ASSETS` points.
     let metahumans = std::env::var("PLATE07_PARTY").is_ok_and(|v| v == "metahuman");
+    let private = std::env::var("PRIVATE_ASSETS")
+        .unwrap_or_else(|_| format!("{ASSETS}/../../../PrivateAssets"))
+        + "/metahuman/solvane";
+    // A model from calibration/assets, else from the private MetaHumans.
     let load = |file: &str| -> EngineResult<std::sync::Arc<AnimatedModel>> {
+        let dir = if std::path::Path::new(&format!("{ASSETS}/{file}")).exists() {
+            ASSETS.to_string()
+        } else {
+            private.clone()
+        };
         Ok(std::sync::Arc::new(AnimatedModel::load_with(
-            format!("{ASSETS}/{file}"),
-            std::path::PathBuf::from(ASSETS),
+            format!("{dir}/{file}"),
+            std::path::PathBuf::from(&dir),
             &EngineLimits::default(),
         )?))
     };

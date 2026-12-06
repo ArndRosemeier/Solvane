@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.021 (2026-12-06)
+
+- **The MetaHumans moved to the private PrivateAssets repo.** Epic's terms allow MetaHumans in our own engine and inside a built game, but not as loose files in a public repository, so `lorenzo.glb` and `celeste.glb` left `calibration/assets/` (Arnd's decision). They now live in ArndRosemeier/PrivateAssets under `metahuman/solvane/`, with the raw UE exports in `metahuman/raw/`. Plate 07 loads them from a PrivateAssets checkout next to this repository, or from wherever `PRIVATE_ASSETS` points (`PLATE07_PARTY=metahuman`, `PLATE07_CHARACTER=lorenzo.glb`). The converter `calibration/tools/metahuman_convert.py` is our own code and stays here. The files are still in this repository's history.
+
 ## 0.020 (2026-12-06)
 
 - **Two MetaHumans join the calibration party.** `lorenzo.glb` and `celeste.glb` in `calibration/assets/` are the MetaHuman presets Lorenzo and Celeste, exported from Unreal Engine 5.8 and converted by the new `calibration/tools/metahuman_convert.py` (bpy): face and body of the Optimized MEDIUM build, 55 joints with the face rig folded in, hair cards (both card groups of long hair), baked skin, eye and teeth maps, and `character.glb`'s clips retargeted. **They are Epic Games MetaHuman content under Epic's licence, not CC0** (see `calibration/assets/ATTRIBUTION.md`). `PLATE07_PARTY=metahuman` casts the party from them; `calibration/plate07/metahuman-party.png`, `metahuman-celeste-closeup.png`, `metahuman-lorenzo-closeup.png`. Up close they beat the MakeHuman character clearly; the hair still reads wet and stringy and the brows thin (alpha is cut hard), and the default outfit is a plain shirt and shorts, barefoot.
