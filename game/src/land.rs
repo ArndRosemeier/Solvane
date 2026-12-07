@@ -45,6 +45,8 @@ pub struct LandStats {
 ///
 /// `towns` paints the map's towns into the ground: their streets, yards,
 /// fields and meadows (and keeps wild trees off their farmland).
+///
+/// All at once; [`LandLoader`] does the same a little per frame.
 pub fn spawn_land(
     world: &mut World,
     area: &Arc<Area>,
@@ -52,33 +54,150 @@ pub fn spawn_land(
     towns: Option<Arc<MapTowns>>,
     solid: bool,
 ) -> EngineResult<LandStats> {
+    let mut loader = LandLoader::new(area.clone(), continent.cloned(), towns, solid);
+    loop {
+        if let Some(stats) = loader.step(world, std::time::Duration::from_secs(3600))? {
+            return Ok(stats);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+}
+
+/// Tree and rock models as made: (kind, tree or rock, each variant's LOD levels).
+type ModelSets = Vec<(String, bool, Vec<Vec<LodLevel>>)>;
+/// What the land keeps from the loading thread until the stream is made.
+type Kept = (Looks, Vec<(Mesh, Place)>, Option<GroundLayers>);
+
+/// What the loading thread makes: everything that needs no `World`.
+struct Prepared {
+    looks: Looks,
+    models: ModelSets,
+    bridges: Vec<(Mesh, Place)>,
+    ground_layers: Option<GroundLayers>,
+}
+
+fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<Prepared> {
     let looks = Looks::load(&textures_dir())?;
-    let models = build_models(world)?;
-    let bridges = match continent {
+    let models = generate_models()?;
+    let bridges = match &continent {
         Some(c) => bridges(c, &looks)?,
         None => vec![],
     };
-    let piece_meshes = spawn_pieces(world, area, &models, &looks, solid)?;
-    let ground_layers = ground_layers(area)?;
-    if ground_layers.is_none() {
-        spawn_road(world, area, &looks)?;
+    let ground_layers = ground_layers(&area)?;
+    Ok(Prepared { looks, models, bridges, ground_layers })
+}
+
+/// Puts the land into the world a step at a time, so a loading view can
+/// draw between steps: textures, tree and rock models and bridges are made
+/// on a thread, then the pieces go in group by group within a time budget,
+/// then the ground stream is set up (see [`spawn_land`]).
+pub struct LandLoader {
+    area: Arc<Area>,
+    continent: Option<Arc<Continent>>,
+    towns: Option<Arc<MapTowns>>,
+    solid: bool,
+    thread: Option<std::thread::JoinHandle<EngineResult<Prepared>>>,
+    prepared: Option<Kept>,
+    models: Option<Models>,
+    pieces: Option<PieceSpawner>,
+    stats: Option<LandStats>,
+}
+
+impl LandLoader {
+    pub fn new(area: Arc<Area>, continent: Option<Arc<Continent>>, towns: Option<Arc<MapTowns>>, solid: bool) -> LandLoader {
+        let (a, c) = (area.clone(), continent.clone());
+        LandLoader {
+            area,
+            continent,
+            towns,
+            solid,
+            thread: Some(std::thread::spawn(move || prepare(a, c))),
+            prepared: None,
+            models: None,
+            pieces: None,
+            stats: None,
+        }
     }
-    let dry = area.dry_ground_rgb();
-    let chalk = area.rock_rgb();
-    let flowers = area.biome.ground.flowers;
-    let land = Land { area: area.clone(), continent: continent.cloned(), towns, models, bridges };
-    let stream = WorldStream::new(land, StreamSettings::default()).with_terrain(
-        move |t| {
+
+    /// How far along it is, 0 to 1.
+    pub fn progress(&self) -> f32 {
+        match (&self.prepared, &self.pieces, &self.stats) {
+            (_, _, Some(_)) => 1.0,
+            (Some(_), Some(p), None) => 0.3 + 0.7 * p.progress(),
+            (Some(_), None, None) => 0.3,
+            _ => 0.0,
+        }
+    }
+
+    /// Does work until `budget` is spent; `Some` once the land is in.
+    pub fn step(&mut self, world: &mut World, budget: std::time::Duration) -> EngineResult<Option<LandStats>> {
+        let start = std::time::Instant::now();
+        if let Some(stats) = self.stats.take() {
+            return Ok(Some(stats));
+        }
+        if self.prepared.is_none() {
+            if !self.thread.as_ref().is_some_and(|t| t.is_finished()) {
+                return Ok(None);
+            }
+            let p = self
+                .thread
+                .take()
+                .expect("the loading thread")
+                .join()
+                .map_err(|_| EngineError::InvalidValue("the land loading thread panicked".into()))??;
+            let mut m = Models::default();
+            for (name, tree, set) in p.models {
+                let ids = set.into_iter().map(|l| world.spawn_lod(l)).collect::<EngineResult<Vec<_>>>()?;
+                if tree {
+                    m.trees.insert(name, ids);
+                } else {
+                    m.rocks.insert(name, ids);
+                }
+            }
+            self.models = Some(m);
+            self.pieces = Some(PieceSpawner::new(&self.area));
+            self.prepared = Some((p.looks, p.bridges, p.ground_layers));
+            if start.elapsed() >= budget {
+                return Ok(None);
+            }
+        }
+        let (looks, _, _) = self.prepared.as_ref().expect("prepared");
+        let models = self.models.as_ref().expect("models");
+        let pieces = self.pieces.as_mut().expect("pieces");
+        while !pieces.done() {
+            pieces.step(world, &self.area, models, looks, self.solid)?;
+            if start.elapsed() >= budget {
+                return Ok(None);
+            }
+        }
+        let piece_meshes = pieces.finish(world)?;
+        let (looks, bridges, ground_layers) = self.prepared.take().expect("prepared");
+        if ground_layers.is_none() {
+            spawn_road(world, &self.area, &looks)?;
+        }
+        let area = &self.area;
+        let dry = area.dry_ground_rgb();
+        let chalk = area.rock_rgb();
+        let flowers = area.biome.ground.flowers;
+        let land = Land {
+            area: area.clone(),
+            continent: self.continent.clone(),
+            towns: self.towns.clone(),
+            models: self.models.take().expect("models"),
+            bridges,
+        };
+        let stream = WorldStream::new(land, StreamSettings::default()).with_terrain(move |t| {
             // Steep banks break through to the chalk underneath.
             t.with_color(rgb(chalk[0], chalk[1], chalk[2]))
                 .with_dry_ground(rgb(dry[0], dry[1], dry[2]))
                 .with_flowers(flowers)
                 .with_grass(Some(GRASS))
                 .with_ground_layers(ground_layers.clone())
-        },
-    );
-    world.set_stream(Some(stream))?;
-    Ok(LandStats { piece_meshes })
+        });
+        world.set_stream(Some(stream))?;
+        self.stats = Some(LandStats { piece_meshes });
+        Ok(self.stats.take())
+    }
 }
 
 /// The grass on the streamed ground; past its distance a crop shows as its colour.
@@ -320,15 +439,16 @@ impl Models {
     }
 }
 
-pub fn build_models(world: &mut World) -> EngineResult<Models> {
-    let mut m = Models::default();
+/// The tree and rock models (name, tree or rock, the LOD levels of each
+/// variant), made on every core; no `World` needed.
+fn generate_models() -> EngineResult<ModelSets> {
+    let mut out = vec![];
     let cyp = build_all(&[0u32, 1, 2], |&k| tree_model(TreeSpecies::Cypress, k))?;
     let oak = build_all(&[0u32, 1], |&k| tree_model(TreeSpecies::Oak, k))?;
     let shrub = build_all(&[0u32, 1, 2], |&k| shrub_model(k))?;
     let pine = build_all(&[0u32, 1, 2], |&k| tree_model(TreeSpecies::Pine, k))?;
     for (name, set) in [("cypress", cyp), ("oak", oak), ("shrub", shrub), ("pine", pine)] {
-        let ids = set.iter().map(|t| world.spawn_lod(t.lod_levels())).collect::<EngineResult<Vec<_>>>()?;
-        m.trees.insert(name.into(), ids);
+        out.push((name.to_string(), true, set.iter().map(|t| t.lod_levels()).collect()));
     }
     for (name, shape) in [
         ("boulder", RockShape::Boulder),
@@ -337,10 +457,9 @@ pub fn build_models(world: &mut World) -> EngineResult<Models> {
         ("spire", RockShape::Spire),
     ] {
         let set = build_all(&[0u32, 1, 2], |&k| rock_model(shape, k + 11))?;
-        let ids = set.iter().map(|r| world.spawn_lod(r.lod_levels())).collect::<EngineResult<Vec<_>>>()?;
-        m.rocks.insert(name.into(), ids);
+        out.push((name.to_string(), false, set.iter().map(|r| r.lod_levels()).collect()));
     }
-    Ok(m)
+    Ok(out)
 }
 
 /// Engine place of a model piece (a tree or a rock).
@@ -674,29 +793,56 @@ pub fn bridges(c: &Continent, looks: &Looks) -> EngineResult<Vec<(Mesh, Place)>>
     Ok(out)
 }
 
-/// The pieces that are built meshes (not trees or rocks), merged into one
-/// mesh per material and per group (a POI, a hand spot, a landmark), so
-/// each texture is held once per group.
-pub fn spawn_pieces(world: &mut World, area: &Area, models: &Models, looks: &Looks, solid: bool) -> EngineResult<usize> {
-    let mut groups: Vec<(&str, Vec<&Piece>)> = vec![];
-    for (id, p) in area.landmark_pieces.iter().chain(area.hand_pieces.iter()) {
-        groups.push((id, p.iter().collect()));
+/// Puts the area's pieces into the world one group at a time (a landmark, a
+/// hand-placed set, a POI, or the field walls of one 128 m square): merged
+/// meshes per material (so each texture is held once per group), masonry,
+/// walls, and the trees and rocks placed as LOD instances at the end.
+pub struct PieceSpawner {
+    /// The pieces of each group (a landmark, a hand spot, a POI, a square of field walls).
+    groups: Vec<Vec<Piece>>,
+    next: usize,
+    model_places: BTreeMap<LodId, Vec<Place>>,
+    walls: BTreeMap<String, WallSet>,
+    meshes: usize,
+}
+
+impl PieceSpawner {
+    pub fn new(area: &Area) -> PieceSpawner {
+        let mut groups: Vec<Vec<Piece>> = vec![];
+        for p in area.landmark_pieces.values().chain(area.hand_pieces.values()) {
+            groups.push(p.clone());
+        }
+        for p in &area.pois {
+            groups.push(p.pieces.clone());
+        }
+        // Field walls and hedgerows: one group per 128 m square, so each merged
+        // mesh stays small enough to cull.
+        let mut tiles: BTreeMap<(i32, i32), Vec<Piece>> = BTreeMap::new();
+        for p in &area.bounds {
+            tiles.entry(((p.pos[0] / 128.0).floor() as i32, (p.pos[2] / 128.0).floor() as i32)).or_default().push(p.clone());
+        }
+        groups.extend(tiles.into_values());
+        PieceSpawner { groups, next: 0, model_places: BTreeMap::new(), walls: BTreeMap::new(), meshes: 0 }
     }
-    for p in &area.pois {
-        groups.push((&p.recipe, p.pieces.iter().collect()));
+
+    pub fn done(&self) -> bool {
+        self.next >= self.groups.len()
     }
-    // Field walls and hedgerows: one group per 128 m square, so each merged
-    // mesh stays small enough to cull.
-    let mut tiles: BTreeMap<(i32, i32), Vec<&Piece>> = BTreeMap::new();
-    for p in &area.bounds {
-        tiles.entry(((p.pos[0] / 128.0).floor() as i32, (p.pos[2] / 128.0).floor() as i32)).or_default().push(p);
+
+    pub fn progress(&self) -> f32 {
+        if self.groups.is_empty() {
+            1.0
+        } else {
+            self.next as f32 / self.groups.len() as f32
+        }
     }
-    groups.extend(tiles.into_values().map(|v| ("bounds", v)));
-    let mut model_places: BTreeMap<LodId, Vec<Place>> = BTreeMap::new();
-    let mut walls: BTreeMap<String, WallSet> = BTreeMap::new();
-    let mut meshes = 0;
-    for (gi, (_, pieces)) in groups.iter().enumerate() {
-        let Some(first) = pieces.first() else { continue };
+
+    /// The next group.
+    pub fn step(&mut self, world: &mut World, area: &Area, models: &Models, looks: &Looks, solid: bool) -> EngineResult<()> {
+        let gi = self.next;
+        self.next += 1;
+        let pieces = &self.groups[gi];
+        let Some(first) = pieces.first() else { return Ok(()) };
         let origin = Vec3::from(first.pos);
         let mut by_material: BTreeMap<String, Mesh> = BTreeMap::new();
         for (k, p) in pieces.iter().enumerate() {
@@ -705,17 +851,17 @@ pub fn spawn_pieces(world: &mut World, area: &Area, models: &Models, looks: &Loo
             if matches!(def.shape, PartShape::Tree | PartShape::Rock) {
                 if let Some(model) = models.pick(area, &p.part, (gi * 31 + k) as u64) {
                     let size = if def.shape == PartShape::Tree { Vec3::ONE } else { size };
-                    model_places.entry(model).or_default().push(model_place(p, size));
+                    self.model_places.entry(model).or_default().push(model_place(p, size));
                 }
                 continue;
             }
             let material = def.material.clone().unwrap_or_else(|| "limestone".into());
             if def.shape == PartShape::Wall {
-                if !walls.contains_key(&p.part) {
-                    walls.insert(p.part.clone(), WallSet::build(world, area, looks, def, &material)?);
+                if !self.walls.contains_key(&p.part) {
+                    self.walls.insert(p.part.clone(), WallSet::build(world, area, looks, def, &material)?);
                 }
-                let (model, place) = walls[&p.part].place(p, size, (gi * 31 + k) as u64);
-                model_places.entry(model).or_default().push(place);
+                let (model, place) = self.walls[&p.part].place(p, size, (gi * 31 + k) as u64);
+                self.model_places.entry(model).or_default().push(place);
                 if solid {
                     let s = Vec3::from(p.scale) * size;
                     let mid = Vec3::from(p.pos) + Vec3::Y * s.y * 0.5;
@@ -725,7 +871,7 @@ pub fn spawn_pieces(world: &mut World, area: &Area, models: &Models, looks: &Loo
             }
             if let Some(look) = def.masonry.as_deref().filter(|_| p.roll_deg.abs() <= 45.0) {
                 spawn_masonry(world, area, looks, p, def, look, &material, (gi * 131 + k) as u32, solid)?;
-                meshes += 1;
+                self.meshes += 1;
                 continue;
             }
             let mesh = by_material.entry(material).or_default();
@@ -759,13 +905,18 @@ pub fn spawn_pieces(world: &mut World, area: &Area, models: &Models, looks: &Loo
             if solid {
                 world.add_body(id, Body::fixed().shape(BodyShape::Mesh))?;
             }
-            meshes += 1;
+            self.meshes += 1;
         }
+        Ok(())
     }
-    for (model, places) in model_places {
-        world.set_lod_places(model, &places)?;
+
+    /// Places the trees, rocks and wall stretches; returns the merged meshes made.
+    pub fn finish(&mut self, world: &mut World) -> EngineResult<usize> {
+        for (model, places) in std::mem::take(&mut self.model_places) {
+            world.set_lod_places(model, &places)?;
+        }
+        Ok(self.meshes)
     }
-    Ok(meshes)
 }
 
 /// Distance (m) out to which masonry is drawn block by block.
