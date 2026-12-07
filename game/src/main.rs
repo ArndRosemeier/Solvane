@@ -547,7 +547,7 @@ fn start_play(
         .and_then(|h| h.parse::<f32>().ok())
         .unwrap_or(light.hour);
     // The world clock moves the sky (72 minutes a day); SOLVANE_CLOCK=stop holds it.
-    let sky_speed = SkyClock::speed_from(setting("SOLVANE_CLOCK").as_deref());
+    let sky_speed = SkyClock::speed_from(setting("SOLVANE_CLOCK").as_deref()).map_err(bad)?;
     let mut start = area
         .map
         .start
@@ -779,10 +779,14 @@ fn start_play(
         distance: 6.2,
         yaw: start.yaw_deg,
     };
-    let shot_view = setting("SOLVANE_VIEW").and_then(|v| {
-        let (a, b) = v.split_once(',')?;
-        Some((a.trim().parse::<f32>().ok()?, b.trim().parse::<f32>().ok()?))
-    });
+    let shot_view = match setting("SOLVANE_VIEW") {
+        None => None,
+        Some(v) => Some(
+            v.split_once(',')
+                .and_then(|(a, b)| Some((a.trim().parse::<f32>().ok()?, b.trim().parse::<f32>().ok()?)))
+                .ok_or_else(|| bad(format!("SOLVANE_VIEW={v:?}: use turn,pitch in degrees")))?,
+        ),
+    };
     let mut drawn_yaw = start.yaw_deg;
     let step_dirt = Sound::stock(Stock::KnockSoft, 0);
     let step_stone = Sound::stock(Stock::KnockHard, 0);

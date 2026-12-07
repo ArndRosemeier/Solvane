@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.080 (2026-12-07)
+- `SOLVANE_CLOCK` and `SOLVANE_VIEW` refuse a value they cannot read (an error naming the setting) instead of quietly running the real day or the usual camera (Arnd's rule: no silent fallbacks).
+
 ## 0.079 (2026-12-07)
 - **The day runs, and night comes** (Arnd: "Any reason to not do night now?"): the world clock from the bible (72 real minutes a day, `data/world.json` `clock`) now moves the sky. A new world starts at 16:24 and a saved one goes on where it was (the save's `clock_s`); the sun sets about 2 minutes in, blue hour follows, and after 10 minutes it is night for 20 minutes, then dawn. Each clock phase names the sky's hours it runs through (`hours`: dawn 5.4–7, day 7–17, dusk 17–18.6, night 18.6–5.4), so the short dawn and dusk move the sun faster. `solvane_rules::world::WorldFile::hour_of` / `world_s_at`; `game::sky_clock::SkyClock`. The clock stops with the game (a solo pause stops it).
 - **Vespera and the Pale Crown** in the sky (world bible 01 §2.1, 05 §2.1; `light.json` `moons`): Vespera, the whole pearl-gold moon, and the Pale Crown, Orelis's cracked silver-ivory core with a band of its debris (shards, boulders near the core, fine dust) arching overhead from horizon to horizon. Night 0 sees the Crown rise in the east-south-east as the night begins. Their `shine` draws them bright in the sky without lighting the land like day (Engine 0.155 `MoonSpec::shine`).

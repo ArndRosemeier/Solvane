@@ -11,16 +11,17 @@ pub struct SkyClock;
 
 impl SkyClock {
     /// `SOLVANE_CLOCK`: `stop` holds the sky, a number runs it that many
-    /// times as fast (60: a day in 72 seconds); unset, the real day.
-    pub fn speed_from(setting: Option<&str>) -> f64 {
+    /// times as fast (60: a day in 72 seconds); unset, the real day. Any
+    /// other value is an error, not a silent default.
+    pub fn speed_from(setting: Option<&str>) -> Result<f64, String> {
         match setting.map(str::trim) {
-            Some("stop") | Some("off") | Some("0") => 0.0,
+            None => Ok(1.0),
+            Some("stop") | Some("off") => Ok(0.0),
             Some(v) => v
                 .parse::<f64>()
                 .ok()
                 .filter(|s| s.is_finite() && *s >= 0.0)
-                .unwrap_or(1.0),
-            None => 1.0,
+                .ok_or_else(|| format!("SOLVANE_CLOCK={v:?}: use stop or a speed (1 = the real day)")),
         }
     }
 
@@ -54,8 +55,9 @@ mod tests {
         assert!(SkyClock::sky_of(&w, start + 600.0).0 > 18.0);
         // A new world's clock (0) is dawn.
         assert!((SkyClock::sky_of(&w, 0.0).0 - 5.4).abs() < 1e-3);
-        assert_eq!(SkyClock::speed_from(Some("stop")), 0.0);
-        assert_eq!(SkyClock::speed_from(Some("60")), 60.0);
-        assert_eq!(SkyClock::speed_from(None), 1.0);
+        assert_eq!(SkyClock::speed_from(Some("stop")), Ok(0.0));
+        assert_eq!(SkyClock::speed_from(Some("60")), Ok(60.0));
+        assert_eq!(SkyClock::speed_from(None), Ok(1.0));
+        assert!(SkyClock::speed_from(Some("fast")).is_err());
     }
 }
