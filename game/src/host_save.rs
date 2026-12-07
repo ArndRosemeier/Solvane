@@ -1,0 +1,242 @@
+//! Saves on the host: a saved character joins with its own things, and the
+//! host writes back what changed (its things, where it stands, time played);
+//! the host's world (which mobs are dead, the clock) is saved and put back
+//! (`data/session.json` ownership: the character is its player's, the world
+//! is the host's).
+
+use super::{Host, Kit};
+use crate::intent::PlayerId;
+use solvane_rules::save::{CharacterSave, DeadMob, Whereabouts, WorldSave};
+
+impl Host {
+    /// A saved character joins at `feet` (where it stood, or the map's start).
+    pub fn join_saved(
+        &mut self,
+        save: &CharacterSave,
+        feet: [f32; 3],
+        yaw_deg: f32,
+    ) -> Result<PlayerId, String> {
+        let who = PlayerId(
+            (0..=u8::MAX)
+                .find(|i| !self.players.contains_key(&PlayerId(*i)))
+                .unwrap_or(u8::MAX),
+        );
+        let kit = Kit {
+            class: save.class.clone(),
+            race: save.people.clone(),
+            level: save.level,
+        };
+        if save.inventory.owner.class != save.class {
+            return Err(format!(
+                "{}'s things belong to a {}, not a {}",
+                save.name, save.inventory.owner.class, save.class
+            ));
+        }
+        self.join_with(
+            who,
+            save.name.clone(),
+            kit,
+            save.inventory.clone(),
+            feet,
+            yaw_deg,
+        )
+    }
+
+    /// `save` brought up to date from the player now: things, place, time played.
+    #[allow(clippy::too_many_arguments)]
+    pub fn character_save(
+        &self,
+        who: PlayerId,
+        save: &CharacterSave,
+        world: &str,
+        map: &str,
+        played_s: f64,
+        now: u64,
+        game: &str,
+    ) -> Option<CharacterSave> {
+        let p = self.players.get(&who)?;
+        let mut out = save.clone();
+        out.inventory = p.inventory.clone();
+        out.level = p.kit.level;
+        // A dead player is saved where they get up.
+        let feet = if p.dead_since.is_some() {
+            p.home
+        } else {
+            p.feet
+        };
+        out.place = Some(Whereabouts {
+            world: world.into(),
+            map: map.into(),
+            feet,
+            yaw_deg: p.yaw_deg,
+        });
+        out.played_s = played_s;
+        out.saved_at = now;
+        out.game = game.into();
+        Some(out)
+    }
+
+    /// The host's world as a save: the clock and the dead mobs with the time
+    /// left until they are back (a corpse still lying counts its full wait).
+    pub fn world_save(&self, mut base: WorldSave, clock_s: f64, now: u64, game: &str) -> WorldSave {
+        let t = self.time_s();
+        let respawn = &self.rules.ai.respawn;
+        base.dead = self
+            .mobs
+            .values()
+            .filter_map(|m| {
+                let died = m.dead_since?;
+                let camp = self.camps.get(m.camp)?;
+                let left = if m.gone {
+                    m.respawn_at - t
+                } else {
+                    let wait = respawn.outdoor.get(&m.rank).copied().unwrap_or(360.0);
+                    died + wait - t
+                };
+                Some(DeadMob {
+                    camp: camp.id.clone(),
+                    slot: m.variant,
+                    respawn_in_s: left.max(1.0),
+                })
+            })
+            .collect();
+        base.clock_s = clock_s;
+        base.saved_at = now;
+        base.game = game.into();
+        base
+    }
+
+    /// Puts a saved world back: the mobs that were dead stay dead (gone, no
+    /// corpse) until their time is up. Returns how many were laid down.
+    pub fn restore_world(&mut self, w: &WorldSave) -> usize {
+        let t = self.time_s();
+        let mut n = 0;
+        let units: Vec<_> = self.mobs.keys().copied().collect();
+        for u in units {
+            let m = &self.mobs[&u];
+            let Some(camp) = self.camps.get(m.camp) else {
+                continue;
+            };
+            let Some(d) = w
+                .dead
+                .iter()
+                .find(|d| d.camp == camp.id && d.slot == m.variant)
+            else {
+                continue;
+            };
+            let left = d.respawn_in_s;
+            self.fight.lay_dead(u);
+            if let Some(m) = self.mobs.get_mut(&u) {
+                m.dead_since = Some(t);
+                m.gone = true;
+                m.respawn_at = t + left;
+            }
+            n += 1;
+        }
+        n
+    }
+
+    /// Nobody is fighting (saves wait for this: `session.json` autosave
+    /// happens out of combat).
+    pub fn calm(&self) -> bool {
+        !self.fight.engaged()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::OpenGround;
+    use crate::encounters::{Camp, CampMob};
+    use crate::host::Host;
+    use solvane_rules::save::{Body, Look, NewCharacter, WorldSave};
+    use solvane_rules::Rules;
+    use std::path::PathBuf;
+    use std::sync::OnceLock;
+
+    fn rules() -> &'static Rules {
+        static R: OnceLock<Rules> = OnceLock::new();
+        R.get_or_init(|| {
+            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
+        })
+    }
+
+    fn camp() -> Camp {
+        Camp {
+            id: "redjaw_lookout".into(),
+            name: "Redjaw lookout".into(),
+            at: [40.0, 0.0],
+            mobs: vec![CampMob {
+                creature: "redjaw_scout".into(),
+                level: 9,
+                at: [0.0, 0.0],
+                yaw_deg: 0.0,
+            }],
+        }
+    }
+
+    #[test]
+    fn a_saved_character_joins_with_its_things_and_saves_back() {
+        let r = rules();
+        let n = NewCharacter {
+            name: "Grakka".into(),
+            people: "orc".into(),
+            class: "shaman".into(),
+            deity: Some("korrath".into()),
+            look: Look {
+                body: Body::F,
+                height_m: 1.9,
+                face_seed: 1,
+                face: Default::default(),
+                skin_tone: 0.0,
+                hair: String::new(),
+                beard: String::new(),
+                hair_colour: "#141212".into(),
+                eye_colour: "#e0b020".into(),
+                skin_colour: String::new(),
+            },
+            world: "Veridia".into(),
+            seed: 5,
+        };
+        let c = r.new_character(&n, "test", 1).unwrap();
+        let mut h = Host::new(r, OpenGround, "Downs", vec![]);
+        let me = h.join_saved(&c, [3.0, 0.0, 4.0], 90.0).unwrap();
+        assert_eq!(h.player(me).unwrap().inventory, c.inventory);
+        assert_eq!(h.player(me).unwrap().kit.race, "orc");
+        let back = h
+            .character_save(me, &c, "Veridia", "suncoast_patch", 12.5, 2, "test")
+            .unwrap();
+        let place = back.place.clone().unwrap();
+        assert_eq!(place.feet, [3.0, 0.0, 4.0]);
+        assert_eq!(place.map, "suncoast_patch");
+        assert_eq!(back.played_s, 12.5);
+        assert_eq!(back.inventory, c.inventory);
+    }
+
+    #[test]
+    fn dead_mobs_stay_dead_across_a_save() {
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        h.spawn_camps(vec![camp()], |_, _| 0.0).unwrap();
+        let mut w = WorldSave::new("Veridia", "test", 1);
+        w.dead.push(solvane_rules::save::DeadMob {
+            camp: "redjaw_lookout".into(),
+            slot: 0,
+            respawn_in_s: 1.0,
+        });
+        assert_eq!(h.restore_world(&w), 1);
+        let unit = h.mobs().next().unwrap().unit;
+        assert!(!h.fight().unit(unit).alive());
+        assert!(h.mob(unit).unwrap().gone);
+        let again = h.world_save(WorldSave::new("Veridia", "test", 1), 7.0, 2, "test");
+        assert_eq!(again.dead.len(), 1, "still dead when saved again");
+        assert_eq!(again.clock_s, 7.0);
+        // One second later (20 ticks) it is back.
+        for _ in 0..21 {
+            h.tick();
+        }
+        assert!(h.fight().unit(unit).alive(), "respawned on time");
+        assert!(h
+            .world_save(WorldSave::new("Veridia", "test", 1), 8.0, 3, "test")
+            .dead
+            .is_empty());
+    }
+}
