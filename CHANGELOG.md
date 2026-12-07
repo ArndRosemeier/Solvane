@@ -2,6 +2,24 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.094 (2026-12-07)
+- **Cats in every town** (Arnd: people know cats and look critically, so cat-typical things should happen). A new house cat made with AssetGenerator (`creature_house_cat`, 25 clips) lives in each town as it is drawn, one for every eight houses (2 to 8, `data/cats.json`). They wander, sit with the tail round their paws and groom, loaf, curl up for naps (more by day) and stretch after, stalk and pounce, and jump up onto barrels, well rims, benches and fence posts to sit or sleep there. Stand still near a friendly one and it trots over, tail up, rubs round your legs and sits beside you; run at one and it starts and darts off, up onto a perch when one is near. Engine 0.173 (`engine::cats`, `settlement::perches`).
+- `game/assets/creatures/LICENSE.md` says where the AssetGenerator creatures come from.
+- `SOLVANE_CAT=<n>` shoots the n-th nearest town cat from 2.4 m.
+- Engine pinned at 0.173.
+
+## 0.093 (2026-12-07)
+- **Wild animals live in the land** (Arnd: wild animals need combat behaviour, birds too, insects for ambience). Red deer (a stag and his hinds), wild boar, foxes, rabbits and pheasants graze, wander and lie down in groups at wood edges and on meadows, dealt round the player from `data/wildlife.json` (a group per cell, by kind, region and habitat). Deer, foxes, rabbits and pheasants watch you come, then bolt; a boar fights back once attacked and goes back to its group when calm. Anything killed falls: deer and boar play their death, rabbits and pheasants topple. Each is a real fight unit (bestiary `red_deer_stag`, `red_deer_hind`, `red_fox`, `wild_rabbit`, `pheasant`, `razorback_boar`; families `game` and `small_game` drop hides and pelts, no coin). Tab finds foes before game.
+- **Small life** (Engine 0.164 critters): butterflies over the meadows by day, songbird flocks that lift off when you come near or a blow lands, fireflies low over the grass at dusk, moths at night; where they live comes from the land (woods, wood edges, meadows, water, towns, roads).
+- The animals are WildMesh3D library models (licensed for Arnd's games, `assets/wildmesh3d/LICENSE.md`), converted by `tools/animals/convert.mjs`; the hinds wear the stag's red coat (new `textureFrom`), the library's hind is a spotted fallow deer.
+- Engine pinned at 0.169 (critters came in 0.164).
+- `SOLVANE_WILD=<kind>[:n]` starts near the nearest group of that kind and shoots it from 24 m. Shots in `calibration/wildlife/shots/`; Nightstar held 93 fps at Full HD with the deer about.
+
+## 0.092 (2026-12-07)
+- **Verify runs wait for the world to load.** Since the loading tunnel got its own thread (0.087), a verify run on a fast GPU could spend all its frames inside the tunnel and pass on an empty world. Engine 0.169 counts a run's frames only once the loading screen is gone, and fails the run if the screen stays up longer than `ENGINE_VERIFY_LOADING_S` (600 s by default).
+- `tools/verify.py` takes the window size from `--width`/`--height` first, then `ENGINE_WIDTH`/`ENGINE_HEIGHT`, then 1280x720, and prints the size it uses.
+- Engine pinned at 0.169.
+
 ## 0.091 (2026-12-07)
 - **The land through a portal looks like the land you stand on**: the far side was plain, flat-lit ground. Now its roads and fields are painted (Engine 0.163), its meadow grows grass (Engine 0.165) and the sun casts shadows there (Engine 0.168), so the Way-Spire's meadow seen through the doorway matches the meadow you step out onto.
 - Engine pinned at 0.168.

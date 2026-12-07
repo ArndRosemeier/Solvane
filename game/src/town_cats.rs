@@ -9,10 +9,10 @@
 //! No stand-ins: without its model file the game does not start
 //! ([`missing_files`] feeds the start-up check).
 
-use solvane_areas::continent::Continent;
 use engine::prelude::*;
 use engine::settlement::perches::{cat_ground, cat_spots};
 use engine::settlement::town::TownPlan;
+use solvane_areas::continent::Continent;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -82,7 +82,11 @@ impl TownCats {
         let file = load_file(root).map_err(EngineError::InvalidValue)?;
         let path = root.join("..").join(&file.file);
         let dir = path.parent().unwrap_or(root).to_path_buf();
-        let model = Arc::new(AnimatedModel::load_with(&path, &dir, &EngineLimits::default())?);
+        let model = Arc::new(AnimatedModel::load_with(
+            &path,
+            &dir,
+            &EngineLimits::default(),
+        )?);
         Ok(TownCats {
             file,
             model,
@@ -122,8 +126,7 @@ impl TownCats {
             .filter(|s| dry(&land, s.at.x, s.at.z))
             .collect();
         let [cx, cz] = plan.centre;
-        let home =
-            CatHome::new(Vec2::new(cx as f32, cz as f32), plan.radius as f32).spots(spots);
+        let home = CatHome::new(Vec2::new(cx as f32, cz as f32), plan.radius as f32).spots(spots);
         let n = cats_for(&self.file, plan.buildings.len());
         let free = |x: f32, z: f32| cat_ground(plan, x as f64, z as f64) && dry(&land, x, z);
         self.cats
@@ -146,7 +149,11 @@ impl TownCats {
         };
         self.last = Some(feet);
         // A doorway or a respawn moves the feet far in one frame: not a rush.
-        let velocity = if velocity.length() > 15.0 { Vec3::ZERO } else { velocity };
+        let velocity = if velocity.length() > 15.0 {
+            Vec3::ZERO
+        } else {
+            velocity
+        };
         if velocity.length() < 0.2 {
             self.still_s += dt;
         } else {
@@ -186,7 +193,8 @@ impl TownCats {
 
 /// Not under water.
 fn dry(land: &Continent, x: f32, z: f32) -> bool {
-    land.water_level(x, z).is_none_or(|w| w < land.height(x, z) + 0.02)
+    land.water_level(x, z)
+        .is_none_or(|w| w < land.height(x, z) + 0.02)
 }
 
 /// Daylight 0..1 from the hour of the day: dark before 5 and after 21.

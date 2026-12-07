@@ -373,6 +373,7 @@ fn check_assets() -> EngineResult<()> {
     let mut missing = solvane_game::character::missing_assets(&root(), &garments, clips_on());
     missing.extend(solvane_game::livestock::missing_files(&root()));
     missing.extend(solvane_game::town_cats::missing_files(&root()));
+    missing.extend(solvane_game::wildlife::missing_files(&root()));
     if missing.is_empty() {
         return Ok(());
     }
@@ -548,6 +549,12 @@ fn start_play(
         .map_err(bad)?;
     let creature_models =
         CreatureModels::load(&root().join("assets/creatures"), looks, &creatures)?;
+    // Butterflies, songbirds, midges, fireflies and moths round the player.
+    let mut ambient = solvane_game::ambient::Ambient::new(area.clone(), continent.clone(), 0x5017_A2E)?;
+    // Deer, boar, foxes, rabbits and pheasants in the open land (data/wildlife.json).
+    let mut wildlife =
+        solvane_game::wildlife::Wildlife::load(&root(), area.clone(), continent.clone(), 0x3117_D11F)?;
+    wildlife.check(rules)?;
     // The front-end demo plays no bot: it only enters, saves and loads back.
     let demo = !front_demo
         && setting("SOLVANE_DEMO")
@@ -625,6 +632,22 @@ fn start_play(
                 }
             }
         }
+    }
+    // SOLVANE_WILD=<kind>[:n]: start 45 m from the nearest group of that
+    // kind, facing it, so the shot below finds one (it is an error if
+    // none lives within 4 km).
+    if let Some(kind) = setting("SOLVANE_WILD")
+        .map(|v| v.split(':').next().unwrap_or_default().trim().to_string())
+        .filter(|k| !k.is_empty() && k.parse::<usize>().is_err())
+    {
+        let from = Vec2::new(start.at[0], start.at[1]);
+        let site = wildlife
+            .find(&kind, from, 4000.0)?
+            .ok_or_else(|| bad(format!("SOLVANE_WILD={kind}: no group within 4 km of the start")))?;
+        let back = (from - site).normalize_or(Vec2::X);
+        let at = site + back * 45.0;
+        start.at = [at.x, at.y];
+        start.yaw_deg = (site.x - at.x).atan2(site.y - at.y).to_degrees();
     }
     // Stand on the middle of the road, if the start is by one.
     if let Some((d, w, q)) = area.road(start.at[0], start.at[1]) {
@@ -865,6 +888,22 @@ fn start_play(
                 .parse::<usize>()
                 .map_err(|_| bad(format!("SOLVANE_CAT={v:?}: use <n>")))?,
         ),
+    };
+    // SOLVANE_WILD=<n> or <kind>[:n]: a shot of a wild group (nearest first).
+    let shot_wild: Option<(Option<String>, usize)> = match setting("SOLVANE_WILD") {
+        None => None,
+        Some(v) => {
+            let (kind, n) = match v.split_once(':') {
+                Some((k, n)) => (Some(k.to_string()), n),
+                None if v.trim().parse::<usize>().is_ok() => (None, v.as_str()),
+                None => (Some(v.clone()), "0"),
+            };
+            let n = n
+                .trim()
+                .parse::<usize>()
+                .map_err(|_| bad(format!("SOLVANE_WILD={v:?}: use <kind>[:n] or a number")))?;
+            Some((kind, n))
+        }
     };
     let mut drawn_yaw = start.yaw_deg;
     let step_dirt = Sound::stock(Stock::KnockSoft, 0);
@@ -1178,6 +1217,25 @@ fn start_play(
         let (hour, _) = SkyClock::sky_of(&rules.world, clock_s);
         let daylight = solvane_game::town_cats::daylight(hour);
         towns.tick_animals(world, frame.dt, feet, daylight)?;
+        let wild = wildlife.update(world, &mut host, &[feet], frame.dt)?;
+        world.report("wild groups", wild.groups as u32);
+        world.report("wild animals", wild.animals as u32);
+        world.report("wild units", wild.units as u32);
+        world.report("wild alarms", wild.alarms as u32);
+        world.report("wild dead", wild.dead as u32);
+        {
+            let movers: Vec<Vec3> = std::iter::once(feet)
+                .chain(mob_bodies.values().map(|b| b.feet))
+                .chain(wildlife.movers())
+                .collect();
+            let hour = SkyClock::sky_of(&rules.world, clock_s).0;
+            let small = ambient.update(world, feet, hour, &movers, frame.dt)?;
+            world.report("butterflies", small.butterflies as u32);
+            world.report("songbirds", (small.birds_on_ground + small.birds_flying) as u32);
+            world.report("bird takeoffs", small.takeoffs as u32);
+            world.report("fireflies", small.firefly_patches as u32);
+            world.report("moths", small.moths as u32);
+        }
         if let Some(l) = towns.livestock() {
             let (herds, animals) = l.herds().counts();
             world.report("herds", herds);
@@ -1186,12 +1244,14 @@ fn start_play(
         if let Some(c) = towns.cats() {
             let all: Vec<CatView> = c.cats().cats().collect();
             world.report("cats", all.len());
-            world.report("cats perched", all.iter().filter(|v| v.perched.is_some()).count());
-            world.report(
-                "cats asleep",
-                all.iter().filter(|v| v.activity == CatActivity::Sleeping).count(),
-            );
-            world.check("cats stand on the land", all.iter().all(|v| v.at.is_finite()));
+            let perched = all.iter().filter(|v| v.perched.is_some()).count();
+            let asleep = (all.iter())
+                .filter(|v| v.activity == CatActivity::Sleeping)
+                .count();
+            world.report("cats perched", perched);
+            world.report("cats asleep", asleep);
+            let on_land = all.iter().all(|v| v.at.is_finite());
+            world.check("cats stand on the land", on_land);
         }
         world.set_place(
             me,
@@ -1206,6 +1266,10 @@ fn start_play(
             let Some(m) = host.mob(u).cloned() else {
                 continue;
             };
+            if m.wild.is_some() {
+                // Wild animals are drawn by the wildlife (their herds).
+                continue;
+            }
             if m.gone {
                 if let Some(b) = mob_bodies.remove(&u) {
                     world.despawn(b.entity);
@@ -1390,6 +1454,7 @@ fn start_play(
                 }
                 Event::Fight(fe) => {
                     spell_fx.on_event(world, fe, &bodies, host.fight());
+                    wildlife.on_fight_event(world, fe)?;
                     match fe {
                         FightEvent::Hit {
                             target,
@@ -1405,6 +1470,7 @@ fn start_play(
                                     .map_or(feet, |m| m.w_axis.truncate())
                                     + Vec3::Y * b.height_m * 0.7
                             });
+                            ambient.startle(at, 14.0);
                             let pitch = if *crit {
                                 0.7
                             } else {
@@ -1578,7 +1644,24 @@ fn start_play(
                 let eye = v.at + side * 2.4;
                 let eye = eye.with_y(continent.height(eye.x, eye.z).max(v.at.y) + 1.1);
                 world.look_at_up(eye, v.at + Vec3::Y * 0.2, Vec3::Y);
-                world.report("shot cat", format!("{:?} perched {:?}", v.activity, v.perched));
+                let what = format!("{:?} perched {:?}", v.activity, v.perched);
+                world.report("shot cat", what);
+            }
+        }
+        if let Some((kind, n)) = &shot_wild {
+            let mut near: Vec<(f32, Vec3)> = wildlife
+                .groups()
+                .into_iter()
+                .filter(|(k, _)| kind.as_ref().is_none_or(|w| w == k))
+                .map(|(_, mid)| ((mid - feet).with_y(0.0).length(), mid))
+                .collect();
+            near.sort_by(|a, b| a.0.total_cmp(&b.0));
+            world.report("wild shot groups", near.len() as u32);
+            if let Some(&(_, mid)) = near.get(n % near.len().max(1)) {
+                let side = (feet - mid).with_y(0.0).normalize_or(Vec3::X);
+                let eye = mid + side * 24.0;
+                let eye = eye.with_y(continent.height(eye.x, eye.z).max(mid.y) + 3.0);
+                world.look_at_up(eye, mid + Vec3::Y * 0.6, Vec3::Y);
             }
         }
         // The HUD (moon-glass skin). The inventory screen has the whole frame: no HUD under it.
