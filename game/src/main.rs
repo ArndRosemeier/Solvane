@@ -34,7 +34,11 @@ use solvane_game::intent::Intent;
 use solvane_game::look::{LightFile, RegionLight};
 use solvane_game::nav::WalkMap;
 use solvane_game::space::LandSpace;
-use solvane_game::{hud, land, view};
+use solvane_game::clips::style_key;
+use solvane_game::held::Held;
+use solvane_game::inventory_ui::InventoryUi;
+use solvane_game::items_check::ItemsCheck;
+use solvane_game::{hud, item_view, land, view};
 use solvane_rules::fight::FightEvent;
 use solvane_rules::{Rules, UnitId};
 use std::collections::{BTreeMap, BTreeSet};
@@ -328,6 +332,14 @@ fn main() -> EngineResult<()> {
         CreatureModels::load(&root().join("assets/creatures"), looks, &creatures)?;
     let demo = setting("SOLVANE_DEMO")
         .map_or_else(|| std::env::var_os("ENGINE_VERIFY").is_some(), |v| v != "0");
+    // SOLVANE_DEMO=items: no walk and no long fight, only the items pass
+    // (a one-hit gnoll in front of the player, its loot, the inventory screen).
+    let items_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "items");
+    if items_demo {
+        // A loot seed whose first kill drops a rare mace: the weapon in the
+        // hand changes when it is worn (the hunt goes on if it does not).
+        host.set_loot_seed(88);
+    }
     let light = LightFile::load(&root().join("../data/looks/light.json")).map_err(bad)?;
     let light = light.region(&area.biome.id).map_err(bad)?.clone();
     let hour = setting("SOLVANE_HOUR")
@@ -369,9 +381,21 @@ fn main() -> EngineResult<()> {
         rig.kind, rig.baked, rig.bake_s
     );
     let mut combat_hud = CombatHud::load(&root().join("ui"))?;
-    combat_hud.items =
+    let item_looks =
         solvane_game::items_look::ItemLooks::load(root().join("../data/looks/items.json")).ok();
-    if rig.kind == "metahuman" && root().join("ui/img/po_lorenzo.webp").exists() {
+    combat_hud.items = item_looks.clone();
+    // Items (M2): weapons in hand from what is worn, the inventory screen and the loot window.
+    let mut in_hand = item_looks.clone().map(|l| Held::new(&root(), l));
+    // Armour and clothes: the worn items as garments on the player (when the wardrobe export is there).
+    let outfit_looks = item_looks.clone();
+    let mut wardrobe = rig
+        .garments
+        .as_ref()
+        .map(|d| solvane_game::outfit::Wardrobe::new(d, rig.model.clone()));
+    let mut inv_ui = InventoryUi::new(&root().join("ui"), item_looks)?;
+    let style_holds = book.holds.get(style_key(style)).copied();
+    let mut items_check = ItemsCheck::default();
+    if rig.file == "lorenzo.glb" && root().join("ui/img/po_lorenzo.webp").exists() {
         combat_hud.portrait = "img/po_lorenzo.webp".into();
     }
     // Floating numbers: off by default (data/ui.json); SOLVANE_NUMBERS=subtle.
@@ -470,7 +494,7 @@ fn main() -> EngineResult<()> {
         for _ in 0..frame.sim.steps {
             world.begin_sim_step();
             host.tick();
-            if demo {
+            if demo && !items_demo {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
                     let at = v
                         .target
@@ -482,6 +506,9 @@ fn main() -> EngineResult<()> {
                     }
                 }
             }
+        }
+        if !demo {
+            inv_ui.keys(&frame.input);
         }
         let auto_attack = host.fight().unit(my_unit).auto_attacking();
         let mut held = vec![];
@@ -795,19 +822,52 @@ fn main() -> EngineResult<()> {
             }
         }
 
-        // 5. Camera and HUD.
+        // 5. Camera and HUD (the inventory screen turns the camera to face the player).
+        if let (Some(w), Some(l), Some(inv)) =
+            (wardrobe.as_mut(), outfit_looks.as_ref(), host.inventory(who))
+        {
+            w.sync(world, me, rules, l, inv)?;
+        }
+        if let (Some(h), Some(inv)) = (in_hand.as_mut(), host.inventory(who)) {
+            h.sync(world, me, &rig.model, rules, inv, style_holds.as_ref())?;
+        }
         cam.follow(drawn_yaw, frame.dt, speed > 0.5);
-        cam.place(world, &area, me, feet);
+        if inv_ui.open {
+            items_check.doll_cam(world, &area, feet, drawn_yaw);
+        } else {
+            cam.place(world, &area, me, feet);
+        }
         if let Some(v) = view::hud(&host, who) {
             hud::draw(frame.ui.ctx(), &v, host.time_s());
         }
-        if let Some(v) = view::combat(&host, who) {
+        // The inventory screen has the whole frame: no target frame or ability bar under it.
+        if let Some(v) = view::combat(&host, who).filter(|_| !inv_ui.open) {
             if let Some(i) = combat_hud.draw(frame, &v, &kit.class, &held) {
                 if let Some(id) = slot_ids.get(i) {
                     host.apply_intent(who, Intent::UseAbility(id.clone()));
                 }
             }
         }
+
+        if let Some(v) = item_view::inventory(&host, who) {
+            for i in inv_ui.draw(frame, &v) {
+                host.apply_intent(who, i);
+            }
+        }
+        let mut bot_done = bot.phase() == solvane_game::bot::FightPhase::Done;
+        if items_demo {
+            let (intents, done) = items_check.hunt(&mut host, who, now);
+            for i in intents {
+                host.apply_intent(who, i);
+            }
+            bot_done = done;
+        }
+        if demo {
+            for i in items_check.demo(&host, who, &mut inv_ui, bot_done, now) {
+                host.apply_intent(who, i);
+            }
+        }
+        items_check.check(world, &host, who, in_hand.as_ref().map_or(0, Held::count), demo && bot_done);
 
         // Self-checks for verify runs.
         let ground = area.height(feet.x, feet.z);

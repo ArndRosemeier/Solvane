@@ -13,6 +13,29 @@ pub struct GearSpec {
     pub rarity: Rarity,
 }
 
+/// What a player's gear adds to the sheet: the simulator's model kit
+/// ([`Rules::model_gear`]) or the items really worn ([`Rules::worn_gear`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct GearSum {
+    /// Primary attributes from gear.
+    pub attrs: BTreeMap<Attr, f32>,
+    /// Armour value (body armour, shield and bonus armour together).
+    pub armor: f32,
+    pub weapon_dps: f32,
+    pub delay: f32,
+    pub weapon_type: DamageType,
+    pub magic_weapon: bool,
+    pub ranged_weapon: bool,
+    /// A shield is worn: its size against a kite shield (1.0), which scales the class's block.
+    pub shield: Option<f32>,
+    /// Average item level (Heroic Over-Power reads it).
+    pub ilvl: u32,
+    /// Secondary stats (everything but attributes and bonus armour), summed.
+    pub stats: BTreeMap<crate::items::ItemStat, f32>,
+    /// Aspects of the worn items, as toggles the wearer starts every fight with.
+    pub passives: Vec<StatusDef>,
+}
+
 pub fn rarity_key(r: Rarity) -> &'static str {
     match r {
         Rarity::Common => "common",
@@ -205,13 +228,22 @@ impl Rules {
         gear: GearSpec,
         difficulty: &str,
     ) -> Result<Sheet, LoadError> {
+        let g = self.model_gear(class, level, gear)?;
+        self.player_sheet_with(class, race, level, &g, difficulty)
+    }
+
+    /// The simulator's gear model as a [`GearSum`]: a full kit at one iLvl and rarity; the
+    /// rarity's `attribute_share` of its budget becomes primary attributes split by the
+    /// class's gear weights; armour and weapon follow the class's armour weight and style.
+    pub fn model_gear(
+        &self,
+        class: &str,
+        level: u32,
+        gear: GearSpec,
+    ) -> Result<GearSum, LoadError> {
         let cl = self.class(class)?;
-        let rc = self.race(race)?;
         let c = &self.combat;
         let lv = level as f32;
-
-        // Gear model: a full kit at one iLvl and rarity; the rarity's `attribute_share` of its
-        // budget becomes primary attributes split by the class's gear weights.
         let attr_cost = self
             .items
             .stats
@@ -221,20 +253,62 @@ impl Rules {
         let gear_points = self.kit_budget(gear.ilvl, gear.rarity)
             * self.items.rarities[&gear.rarity].attribute_share
             / attr_cost;
+        let mut attrs = BTreeMap::new();
+        for a in ATTRS {
+            attrs.insert(
+                a,
+                gear_points * cl.gear_weights.get(&a).copied().unwrap_or(0.0),
+            );
+        }
+        let mit = c.armor_weights[armor_key(cl.armor)];
+        Ok(GearSum {
+            attrs,
+            armor: self.armor_for(mit, lv),
+            weapon_dps: self.weapon_dps(gear.ilvl, gear.rarity, cl.weapon.style)?,
+            delay: cl.weapon.delay,
+            weapon_type: cl.weapon.damage_type,
+            // Uncommon or better from iLvl 15 carries the Magic/Silver tag (06 §3.2).
+            magic_weapon: gear.ilvl >= 15 && gear.rarity != Rarity::Common,
+            ranged_weapon: matches!(cl.weapon.style, WeaponStyle::Ranged),
+            shield: matches!(cl.weapon.style, WeaponStyle::OneHandShield).then_some(1.0),
+            ilvl: gear.ilvl,
+            stats: BTreeMap::new(),
+            passives: vec![],
+        })
+    }
+
+    /// A player of `class` and `race` at `level` wearing `gear` (the model kit or real items,
+    /// see [`GearSum`]). The one place a player's sheet is built.
+    pub fn player_sheet_with(
+        &self,
+        class: &str,
+        race: &str,
+        level: u32,
+        gear: &GearSum,
+        difficulty: &str,
+    ) -> Result<Sheet, LoadError> {
+        use crate::items::ItemStat as S;
+        let cl = self.class(class)?;
+        let rc = self.race(race)?;
+        let c = &self.combat;
+        let lv = level as f32;
 
         let mut attrs = BTreeMap::new();
         for a in ATTRS {
             let v = cl.attributes[&a]
                 + cl.attribute_growth[&a] * (lv - 1.0)
                 + rc.attributes[&a]
-                + gear_points * cl.gear_weights.get(&a).copied().unwrap_or(0.0);
+                + gear.attrs.get(&a).copied().unwrap_or(0.0);
             attrs.insert(a, v);
         }
         let ae = &c.attributes;
         let above = |a: Attr| (attrs[&a] - ae.baseline).max(0.0);
+        let stat = |s: S| gear.stats.get(&s).copied().unwrap_or(0.0);
 
-        let max_hp =
-            cl.hp_base + cl.hp_per_level * (lv - 1.0) + above(Attr::Sta) * ae.hp_per_sta.at(lv);
+        let max_hp = cl.hp_base
+            + cl.hp_per_level * (lv - 1.0)
+            + above(Attr::Sta) * ae.hp_per_sta.at(lv)
+            + stat(S::MaxHp);
         let mut pool_max = BTreeMap::new();
         for p in &cl.pools {
             let mut m = p.max + p.max_per_level * (lv - 1.0);
@@ -242,6 +316,7 @@ impl Rules {
                 if let Some(a) = cl.mana_attr {
                     m += above(a) * ae.mana_per_point.at(lv);
                 }
+                m += stat(S::MaxMana);
             }
             pool_max.insert(p.resource, m);
         }
@@ -254,17 +329,18 @@ impl Rules {
                 above(Attr::Agi) * ae.ap_per_agi
             } else {
                 0.0
-            };
+            }
+            + stat(S::AttackPower);
         let spell_power = cl
             .power_attr
             .map(|a| above(a) * ae.sp_per_point)
-            .unwrap_or(0.0);
-        let mit = c.armor_weights[armor_key(cl.armor)];
-        let armor = self.armor_for(mit, lv);
+            .unwrap_or(0.0)
+            + stat(S::SpellPower);
         let spell_crit = c.crit_base
             + cl.power_attr
                 .map(|a| above(a) * ae.spell_crit_per_int)
-                .unwrap_or(0.0);
+                .unwrap_or(0.0)
+            + stat(S::SpellCritPct) / 100.0;
 
         let mut abilities: Vec<Arc<Ability>> = cl
             .abilities
@@ -279,8 +355,21 @@ impl Rules {
             format!("class_{}", cl.id),
             format!("race_{}", rc.id),
         ];
-        if matches!(cl.weapon.style, WeaponStyle::OneHandShield) {
+        if gear.shield.is_some() {
             tags.push("shield".into());
+        }
+        let mut resist = BTreeMap::new();
+        for (s, ch) in [
+            (S::ResFire, ResistChannel::Fire),
+            (S::ResCold, ResistChannel::Cold),
+            (S::ResPoison, ResistChannel::Poison),
+            (S::ResDisease, ResistChannel::Disease),
+            (S::ResArcane, ResistChannel::Arcane),
+            (S::ResShadow, ResistChannel::Shadow),
+        ] {
+            if stat(s) > 0.0 {
+                resist.insert(ch, stat(s));
+            }
         }
         Ok(Sheet {
             name: format!("{} {} L{}", rc.name, cl.name, level),
@@ -289,31 +378,33 @@ impl Rules {
             is_mob: false,
             tags,
             max_hp,
-            armor,
-            resist: BTreeMap::new(),
-            weapon_dps: self.weapon_dps(gear.ilvl, gear.rarity, cl.weapon.style)?,
-            delay: cl.weapon.delay,
-            weapon_type: cl.weapon.damage_type,
-            // Uncommon or better from iLvl 15 carries the Magic/Silver tag (06 §3.2).
-            magic_weapon: gear.ilvl >= 15 && gear.rarity != Rarity::Common,
-            ranged_weapon: matches!(cl.weapon.style, WeaponStyle::Ranged),
+            armor: gear.armor,
+            resist,
+            weapon_dps: gear.weapon_dps,
+            delay: gear.delay / (1.0 + stat(S::MeleeHastePct) / 100.0),
+            weapon_type: gear.weapon_type,
+            magic_weapon: gear.magic_weapon,
+            ranged_weapon: gear.ranged_weapon,
             attack_power,
             spell_power,
             spell_scale: 1.0,
-            crit: c.crit_base + above(Attr::Agi) * ae.crit_per_agi,
+            crit: c.crit_base + above(Attr::Agi) * ae.crit_per_agi + stat(S::CritPct) / 100.0,
             spell_crit,
-            dodge: cl.dodge + above(Attr::Agi) * ae.dodge_per_agi,
+            dodge: cl.dodge + above(Attr::Agi) * ae.dodge_per_agi + stat(S::DodgePct) / 100.0,
             parry: if cl.parry > 0.0 {
-                cl.parry + above(Attr::Agi) * ae.parry_per_agi
+                cl.parry + above(Attr::Agi) * ae.parry_per_agi + stat(S::ParryPct) / 100.0
             } else {
                 0.0
             },
-            block: cl.block,
+            block: match gear.shield {
+                Some(size) => cl.block * size + stat(S::BlockPct) / 100.0,
+                None => 0.0,
+            },
             regen_pct: above(Attr::Wil) * ae.regen_per_wil,
             pools: cl.pools.clone(),
             pool_max,
             reach: c.melee_reach,
-            move_speed: c.run_speed,
+            move_speed: c.run_speed * (1.0 + stat(S::MoveSpeedPct) / 100.0),
             immune: vec![],
             weakness: BTreeMap::new(),
             needs_magic: false,
@@ -321,9 +412,9 @@ impl Rules {
             rotation: cl.rotation.clone(),
             behaviour: cl.behaviour.clone(),
             song_slots: cl.song_slots,
-            threat_mult: 1.0,
+            threat_mult: 1.0 + stat(S::ThreatPct) / 100.0,
             rank: None,
-            passives: vec![],
+            passives: gear.passives.clone(),
             power: Power::default(),
             augments: BTreeMap::new(),
             over_power: self.combat.over_power.bonus(level, gear.ilvl),

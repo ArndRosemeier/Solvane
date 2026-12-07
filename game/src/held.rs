@@ -1,0 +1,261 @@
+//! Weapons and shields in the hands, from what the player wears.
+//!
+//! Each held item base has an AssetGenerator model (`data/looks/items.json`)
+//! with grip marks as empty glTF nodes (`grip`, `grip2`, `strap`, ...: +Y up
+//! the handle toward the business end, +Z the leading edge, `extras.thickness`
+//! the handle's diameter). The weapon goes on the hand bone placed by Actors'
+//! grip maths (`actors_core::grip`, the same as `Holds` in Actors' viewer):
+//! the mark lies along the closed fist of the rest pose, the style's wrist tilt
+//! leans it toward the knuckles, a shield turns on its handle so the strap
+//! lies along the forearm and the board against the back of the arm.
+//!
+//! The fingers keep the clip's fist and the second hand of a two-hander is not
+//! brought to its grip yet: both need per-bone pose edits after the animation,
+//! which Engine does not offer (open work, see systems/ITEMS.md).
+
+use crate::clips::{Hold, StyleHolds};
+use crate::items_look::ItemLooks;
+use actors_core::grip::{
+    fit_strap, hand_grip_frame, reverse_frame, weapon_in_hand, GripMark, HandJoints,
+};
+use engine::glam::EulerRot;
+use engine::prelude::*;
+use solvane_rules::inventory::{Inventory, ItemId, MAIN_HAND, OFF_HAND};
+use solvane_rules::Rules;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+/// A held item's model: its parts and its marks (weapon space).
+pub struct HeldModel {
+    pub parts: Vec<Mesh>,
+    pub marks: BTreeMap<String, GripMark>,
+}
+
+fn bad(e: impl std::fmt::Display) -> EngineError {
+    EngineError::InvalidValue(e.to_string())
+}
+
+/// The empty nodes of a .glb with their place (top-level nodes only: the kit writes them so).
+pub fn read_marks(path: &Path) -> EngineResult<BTreeMap<String, GripMark>> {
+    let bytes = std::fs::read(path)?;
+    if bytes.len() < 20 || &bytes[0..4] != b"glTF" {
+        return Err(bad(format!("{} is not a .glb", path.display())));
+    }
+    let len = u32::from_le_bytes([bytes[12], bytes[13], bytes[14], bytes[15]]) as usize;
+    let json: serde_json::Value =
+        serde_json::from_slice(&bytes[20..20 + len.min(bytes.len() - 20)]).map_err(bad)?;
+    let mut out = BTreeMap::new();
+    for n in json["nodes"].as_array().into_iter().flatten() {
+        if n.get("mesh").is_some() {
+            continue;
+        }
+        let Some(name) = n["name"].as_str() else {
+            continue;
+        };
+        let f = |v: &serde_json::Value, i: usize, d: f64| {
+            v.get(i).and_then(|x| x.as_f64()).unwrap_or(d)
+        };
+        let t = &n["translation"];
+        let r = &n["rotation"];
+        let q = Quat::from_xyzw(
+            f(r, 0, 0.0) as f32,
+            f(r, 1, 0.0) as f32,
+            f(r, 2, 0.0) as f32,
+            f(r, 3, 1.0) as f32,
+        );
+        let (y, z) = (q * Vec3::Y, q * Vec3::Z);
+        out.insert(
+            name.to_string(),
+            GripMark {
+                point: [f(t, 0, 0.0), f(t, 1, 0.0), f(t, 2, 0.0)],
+                axis: [y.x as f64, y.y as f64, y.z as f64],
+                edge: [z.x as f64, z.y as f64, z.z as f64],
+                thickness: n["extras"]["thickness"].as_f64().unwrap_or(0.03),
+            },
+        );
+    }
+    Ok(out)
+}
+
+fn v3(v: Vec3) -> [f64; 3] {
+    [v.x as f64, v.y as f64, v.z as f64]
+}
+fn g3(v: [f64; 3]) -> Vec3 {
+    Vec3::new(v[0] as f32, v[1] as f32, v[2] as f32)
+}
+
+/// A bone's rest-pose matrix in model space.
+fn rest(model: &AnimatedModel, bone: &str) -> Option<Mat4> {
+    let i = model.skeleton.joint_index(bone)?;
+    Some(model.skeleton.inverse_bind.get(i)?.inverse())
+}
+
+/// Where a held model goes on hand `side` ("r"/"l"), in that hand bone's space.
+pub fn hand_local(
+    model: &AnimatedModel,
+    side: &str,
+    mark: &GripMark,
+    hold: &Hold,
+    strap: Option<&GripMark>,
+) -> Option<Mat4> {
+    let at = |n: &str| rest(model, &format!("{n}_{side}")).map(|m| m.w_axis.truncate());
+    let joints = HandJoints {
+        wrist: v3(at("hand")?),
+        index: v3(at("index_01")?),
+        middle: v3(at("middle_01")?),
+        ring: v3(at("ring_01")?),
+        pinky: v3(at("pinky_01")?),
+        thumb: v3(at("thumb_03")?),
+    };
+    let plain = hand_grip_frame(&joints, mark.thickness);
+    let (mut turn, mut reverse) = (0.0, false);
+    if let (true, Some(strap), Some(elbow)) = (hold.strap, strap, at("lowerarm")) {
+        // The board lies against the back of the hand: away from the thumb side of the knuckles.
+        let knuckles =
+            (g3(joints.index) + g3(joints.middle) + g3(joints.ring) + g3(joints.pinky)) * 0.25;
+        let to_thumb = g3(joints.thumb) - knuckles;
+        let x = g3(plain.x);
+        let back = x * -(x.dot(to_thumb).signum());
+        (turn, reverse) = fit_strap(&plain, mark, strap.point, v3(elbow), v3(back));
+    }
+    let frame = if reverse {
+        reverse_frame(&plain)
+    } else {
+        plain
+    };
+    let (q, p) = weapon_in_hand(&frame, mark, turn);
+    let mut m = Mat4::from_rotation_translation(
+        Quat::from_xyzw(q[0] as f32, q[1] as f32, q[2] as f32, q[3] as f32).normalize(),
+        g3(p),
+    );
+    if hold.tilt != 0.0 {
+        // The style's wrist tilt: the business end leans toward the knuckles, about the palm's normal.
+        let o = g3(frame.origin);
+        let turn = Mat4::from_translation(o)
+            * Mat4::from_axis_angle(g3(frame.x).normalize(), hold.tilt.to_radians())
+            * Mat4::from_translation(-o);
+        m = turn * m;
+    }
+    Some(rest(model, &format!("hand_{side}"))?.inverse() * m)
+}
+
+/// A matrix as Engine's [`Place`] (uniform scale, yaw-pitch-roll).
+pub fn place_of(m: Mat4) -> Place {
+    let (s, q, t) = m.to_scale_rotation_translation();
+    let (yaw, pitch, roll) = q.to_euler(EulerRot::YXZ);
+    Place::new(t.x, t.y, t.z)
+        .with_yaw_deg(yaw.to_degrees())
+        .with_pitch_deg(pitch.to_degrees())
+        .with_roll_deg(roll.to_degrees())
+        .with_scale((s.x + s.y + s.z) / 3.0)
+}
+
+/// What the player holds now, kept in step with their inventory.
+pub struct Held {
+    root: PathBuf,
+    looks: ItemLooks,
+    cache: BTreeMap<String, Arc<HeldModel>>,
+    /// (paperdoll index, item id) -> spawned parts.
+    shown: Vec<(u8, ItemId, Vec<EntityId>)>,
+}
+
+impl Held {
+    /// `root` is the game folder (`game/`), where `items.json`'s paths start.
+    pub fn new(root: &Path, looks: ItemLooks) -> Self {
+        Held {
+            root: root.to_path_buf(),
+            looks,
+            cache: BTreeMap::new(),
+            shown: vec![],
+        }
+    }
+
+    fn model(&mut self, file: &str) -> EngineResult<Arc<HeldModel>> {
+        if let Some(m) = self.cache.get(file) {
+            return Ok(m.clone());
+        }
+        let path = self.root.join(file);
+        let scene = Model::load_scene_with(&path, &self.root, &EngineLimits::default())?;
+        let m = Arc::new(HeldModel {
+            parts: scene.parts,
+            marks: read_marks(&path)?,
+        });
+        self.cache.insert(file.to_string(), m.clone());
+        Ok(m)
+    }
+
+    /// How many items are in hand now.
+    pub fn count(&self) -> usize {
+        self.shown.len()
+    }
+
+    /// Puts what `inv` wears in the hands of `body` (built from `model`), and takes away what
+    /// it no longer wears. Cheap when nothing changed.
+    pub fn sync(
+        &mut self,
+        world: &mut World,
+        body: EntityId,
+        model: &AnimatedModel,
+        rules: &Rules,
+        inv: &Inventory,
+        holds: Option<&StyleHolds>,
+    ) -> EngineResult<()> {
+        let want: Vec<(u8, ItemId)> = [MAIN_HAND, OFF_HAND]
+            .iter()
+            .filter_map(|i| inv.worn_at(*i).map(|s| (*i, s.id)))
+            .filter(|(_, id)| inv.find(*id).is_some())
+            .collect();
+        let now: Vec<(u8, ItemId)> = self.shown.iter().map(|(i, id, _)| (*i, *id)).collect();
+        if want == now {
+            return Ok(());
+        }
+        for (_, _, parts) in self.shown.drain(..) {
+            for p in parts {
+                world.despawn(p);
+            }
+        }
+        let none = StyleHolds::default();
+        let holds = holds.unwrap_or(&none);
+        for (i, id) in want {
+            let Some(item) = inv.worn_at(i).and_then(|s| s.thing.gear()) else {
+                continue;
+            };
+            let tier = rules.tier_for(item.ilvl).tier;
+            let Some(file) = self.looks.held_model(&item.base, tier) else {
+                continue;
+            };
+            let m = match self.model(&file) {
+                Ok(m) => m,
+                Err(e) => {
+                    eprintln!("solvane: cannot load {file}: {e}");
+                    continue;
+                }
+            };
+            let Some(grip) = m.marks.get("grip") else {
+                continue;
+            };
+            let (side, hold) = match i {
+                MAIN_HAND => ("r", holds.main.unwrap_or_default()),
+                _ => {
+                    let shield = item.block > 0.0;
+                    let mut h = holds.off.unwrap_or_default();
+                    h.strap = shield && m.marks.contains_key("strap");
+                    ("l", h)
+                }
+            };
+            let Some(local) = hand_local(model, side, grip, &hold, m.marks.get("strap")) else {
+                eprintln!("solvane: the character has no {side} hand with finger bones");
+                continue;
+            };
+            let mut parts = vec![];
+            for mesh in &m.parts {
+                let e = world.spawn(mesh.clone());
+                world.attach_to_bone(e, body, &format!("hand_{side}"), place_of(local))?;
+                parts.push(e);
+            }
+            self.shown.push((i, id, parts));
+        }
+        Ok(())
+    }
+}

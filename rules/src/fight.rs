@@ -686,6 +686,75 @@ impl<'r> Fight<'r> {
         id
     }
 
+    /// Swaps a unit's sheet (a player equips or takes off gear): health and pools keep
+    /// their share of the new maximum, the old sheet's passives (item aspects) come off and
+    /// the new ones go on through the effects seam. Nothing else about the unit changes.
+    pub fn set_sheet(&mut self, id: UnitId, sheet: Sheet) {
+        let hp_share = if self.max_hp(id) > 0.0 {
+            self.units[id].hp / self.max_hp(id)
+        } else {
+            1.0
+        };
+        let shares: Vec<(Resource, f32)> = self.units[id]
+            .pools
+            .keys()
+            .map(|r| {
+                let m = self.pool_max(id, *r);
+                (
+                    *r,
+                    if m > 0.0 {
+                        self.units[id].pool(*r) / m
+                    } else {
+                        0.0
+                    },
+                )
+            })
+            .collect();
+        let old: Vec<String> = self.units[id]
+            .sheet
+            .passives
+            .iter()
+            .map(|p| p.id.clone())
+            .collect();
+        self.units[id].statuses.retain(|s| !old.contains(&s.def.id));
+        self.units[id].sheet = sheet;
+        let mut pools = BTreeMap::new();
+        for p in self.units[id].sheet.pools.clone() {
+            let share = shares
+                .iter()
+                .find(|(r, _)| *r == p.resource)
+                .map(|(_, v)| *v);
+            pools.insert(p.resource, 0.0);
+            let m = self.pool_max(id, p.resource);
+            let v = match share {
+                Some(v) => v * m,
+                None if p.starts_full => m,
+                None => 0.0,
+            };
+            pools.insert(p.resource, v);
+        }
+        self.units[id].pools = pools;
+        let passives = self.units[id].sheet.passives.clone();
+        if !passives.is_empty() {
+            let fx = Effects {
+                statuses: passives,
+                ..Effects::default()
+            };
+            let ctx = Ctx {
+                spell: false,
+                threat_mult: 0.0,
+                depth: 0,
+                periodic: false,
+                auto: false,
+            };
+            self.apply_effects(id, id, &fx, ctx);
+        }
+        let max = self.max_hp(id);
+        if self.units[id].alive {
+            self.units[id].hp = (hp_share * max).clamp(1.0, max);
+        }
+    }
+
     pub fn set_target(&mut self, unit: UnitId, target: UnitId) {
         self.units[unit].target = Some(target);
         if let Some(p) = self.units[unit].pet {

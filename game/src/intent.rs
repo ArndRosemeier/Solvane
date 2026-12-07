@@ -39,6 +39,10 @@ pub enum Intent {
     AutoAttack(bool),
     /// Stop the cast in progress.
     StopCast,
+    /// Take loot from a corpse (the mob's unit id): one thing, or all of it.
+    Loot { corpse: u32, index: Option<u32> },
+    /// Move, split, equip, unequip or destroy one of the player's things.
+    Item(solvane_rules::inventory::ItemOp),
 }
 
 /// One applied intent with its rules tick, as the replay log keeps it.

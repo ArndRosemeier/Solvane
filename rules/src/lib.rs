@@ -8,6 +8,8 @@ pub mod data;
 pub mod duel;
 pub mod endgame;
 pub mod fight;
+pub mod gear;
+pub mod inventory;
 pub mod items;
 pub mod load;
 pub mod loot;
@@ -22,6 +24,7 @@ pub use fight::{
     Cause, Fight, FightEvent, Metrics, MissKind, MoveKind, Pos, Refused, Side, Space, Unit, UnitId,
     Used,
 };
+pub use inventory::{Inventory, ItemOp, Loc, Refusal as ItemRefusal};
 pub use load::{LoadError, Rules};
 pub use loot::{Drop, DropContext, Item, ItemSpec};
-pub use sheet::{GearSpec, Sheet};
+pub use sheet::{GearSpec, GearSum, Sheet};

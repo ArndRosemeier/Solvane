@@ -1,0 +1,216 @@
+//! Real items on a character: what the worn items add to the sheet
+//! ([`Rules::worn_gear`], the counterpart of the simulator's
+//! [`Rules::model_gear`]) and a fresh kit rolled for a class
+//! ([`Rules::roll_kit`]: starting gear, and the pin that keeps the two in step).
+
+use crate::data::{Attr, DamageType, Rarity, WeaponStyle, ATTRS};
+use crate::items::{ItemStat, Slot};
+use crate::load::{LoadError, Rules};
+use crate::loot::{Item, ItemSpec};
+use crate::rng::Rng;
+use crate::sheet::GearSum;
+use std::collections::BTreeMap;
+
+/// One worn item and its durability (`items.json` → `durability`).
+#[derive(Debug, Clone, Copy)]
+pub struct Worn<'a> {
+    pub item: &'a Item,
+    pub durability: f32,
+}
+
+/// A kite shield's block chance: shields scale the class's block by their own against it.
+const REFERENCE_SHIELD_BLOCK: f32 = 0.18;
+
+fn attr_of(s: ItemStat) -> Option<Attr> {
+    Some(match s {
+        ItemStat::Str => Attr::Str,
+        ItemStat::Agi => Attr::Agi,
+        ItemStat::Sta => Attr::Sta,
+        ItemStat::Int => Attr::Int,
+        ItemStat::Wis => Attr::Wis,
+        ItemStat::Wil => Attr::Wil,
+        _ => return None,
+    })
+}
+
+impl Rules {
+    /// What `worn` adds to a sheet of `class`. Broken items (durability at
+    /// `broken_at`) add nothing; `fractured` (the death echo, `death.json`) scales everything
+    /// worn by `1 - echo_penalty`. Bare hands hit like a Common weapon of level 1.
+    pub fn worn_gear(
+        &self,
+        class: &str,
+        worn: &[Worn],
+        fractured: bool,
+    ) -> Result<GearSum, LoadError> {
+        let cl = self.class(class)?;
+        let cu = self
+            .items
+            .class_use
+            .get(class)
+            .ok_or_else(|| LoadError(format!("items.json: class_use has no `{class}`")))?;
+        let mult = if fractured {
+            1.0 - self.death.echo_penalty
+        } else {
+            1.0
+        };
+        let live: Vec<&Item> = worn
+            .iter()
+            .filter(|w| w.durability > self.items.durability.broken_at)
+            .map(|w| w.item)
+            .collect();
+        let mut attrs: BTreeMap<Attr, f32> = ATTRS.iter().map(|a| (*a, 0.0)).collect();
+        let mut stats: BTreeMap<ItemStat, f32> = BTreeMap::new();
+        let mut armor = 0.0;
+        let mut passives = vec![];
+        for it in &live {
+            armor += it.armor * mult;
+            for (s, v) in &it.stats {
+                match (attr_of(*s), s) {
+                    (Some(a), _) => *attrs.get_mut(&a).expect("all attrs") += v * mult,
+                    (None, ItemStat::Armor) => armor += v * mult,
+                    (None, _) => *stats.entry(*s).or_insert(0.0) += v * mult,
+                }
+            }
+            if let Some(id) = &it.aspect {
+                if let Some(a) = self.loot.aspects.iter().find(|a| &a.id == id) {
+                    passives.push(a.status.clone());
+                }
+            }
+        }
+        let in_slot = |s: Slot| live.iter().find(|i| i.slot == s).copied();
+        let main = live
+            .iter()
+            .find(|i| matches!(i.slot, Slot::MainHand | Slot::TwoHand) && i.weapon.is_some())
+            .copied();
+        let off_weapon = live
+            .iter()
+            .filter(|i| i.slot == Slot::MainHand && i.weapon.is_some())
+            .nth(1)
+            .copied();
+        let ranged = in_slot(Slot::Ranged).filter(|i| i.weapon.is_some());
+        let shield = live
+            .iter()
+            .find(|i| i.slot == Slot::OffHand && i.block > 0.0)
+            .map(|i| i.block / REFERENCE_SHIELD_BLOCK);
+
+        // The weapon the class fights with: its bow for an archer, else what is in the hands.
+        let (weapon, ranged_weapon) = match (cl.weapon.style, ranged, main) {
+            (WeaponStyle::Ranged, Some(r), _) => (Some(r), true),
+            (_, _, Some(m)) => (Some(m), false),
+            (_, Some(r), None) => (Some(r), true),
+            _ => (None, false),
+        };
+        let (mut dps, delay, dtype, magic) = match weapon {
+            Some(w) => {
+                let ws = w.weapon.as_ref().expect("filtered on weapon");
+                (ws.dps, ws.delay, ws.damage_type, w.magic)
+            }
+            None => (
+                self.items.weapon_dps.at(1.0) * self.items.rarities[&Rarity::Common].weapon,
+                2.0,
+                DamageType::Blunt,
+                false,
+            ),
+        };
+        if let (Some(off), false, true) = (off_weapon, ranged_weapon, cu.dual_wield) {
+            dps +=
+                off.weapon.as_ref().expect("filtered on weapon").dps * self.items.off_hand_weapon;
+        }
+        let with_budget: Vec<u32> = live
+            .iter()
+            .filter(|i| self.items.slots[&i.slot].budget > 0.0)
+            .map(|i| i.ilvl)
+            .collect();
+        let ilvl = if with_budget.is_empty() {
+            0
+        } else {
+            (with_budget.iter().sum::<u32>() as f32 / with_budget.len() as f32).round() as u32
+        };
+        Ok(GearSum {
+            attrs,
+            armor,
+            weapon_dps: dps * mult,
+            delay,
+            weapon_type: dtype,
+            magic_weapon: magic,
+            ranged_weapon,
+            shield,
+            ilvl,
+            stats,
+            passives,
+        })
+    }
+
+    /// Bases a fresh kit for `class` picks from in one paperdoll slot: what the class may
+    /// use, armour of its own weight, weapons of its fighting style.
+    fn kit_bases(&self, class: &str, slot: Slot) -> Result<Vec<&str>, LoadError> {
+        let cl = self.class(class)?;
+        let mut out = vec![];
+        for b in self.items.bases.iter().filter(|b| b.drops) {
+            let wanted = match (slot, cl.weapon.style) {
+                (
+                    Slot::MainHand,
+                    WeaponStyle::TwoHand | WeaponStyle::Staff | WeaponStyle::Unarmed,
+                ) => {
+                    let hand = b.weapon.as_ref().map(|w| w.hand.as_str());
+                    b.slot == Slot::TwoHand
+                        && match cl.weapon.style {
+                            WeaponStyle::TwoHand => hand == Some("two_hand"),
+                            WeaponStyle::Staff => hand == Some("staff"),
+                            _ => hand == Some("unarmed"),
+                        }
+                }
+                (Slot::OffHand, WeaponStyle::OneHandShield) => {
+                    b.slot == Slot::OffHand && b.shield.is_some()
+                }
+                (Slot::OffHand, WeaponStyle::DualWield) => b.slot == Slot::MainHand,
+                (Slot::OffHand, _) => false,
+                (s, _) => b.slot == s,
+            };
+            if !wanted || !self.can_use(class, b)? {
+                continue;
+            }
+            if b.armor_weight.is_some_and(|w| w != cl.armor) {
+                continue;
+            }
+            out.push(b.id.as_str());
+        }
+        Ok(out)
+    }
+
+    /// A full kit for `class` at `ilvl` and `rarity`, one item per paperdoll slot it can
+    /// fill (rings twice; a two-hander leaves the off hand empty), as (paperdoll slot, item).
+    /// Same seed, same kit. Starting gear and the gear-model pin use it.
+    pub fn roll_kit(
+        &self,
+        class: &str,
+        ilvl: u32,
+        rarity: Rarity,
+        seed: u64,
+    ) -> Result<Vec<(Slot, Item)>, LoadError> {
+        let mut rng = Rng::new(seed);
+        let mut kit = vec![];
+        for slot in crate::inventory::PAPERDOLL {
+            if self.items.slots[&slot].budget <= 0.0 {
+                continue;
+            }
+            let bases = self.kit_bases(class, slot)?;
+            if bases.is_empty() {
+                continue;
+            }
+            let base = bases[(rng.next_u64() % bases.len() as u64) as usize];
+            let spec = ItemSpec {
+                base: base.to_string(),
+                rarity,
+                ilvl,
+                region: None,
+                lineage: None,
+                quality: None,
+                crafted: false,
+            };
+            kit.push((slot, self.build_item(&spec, rng.next_u64())?));
+        }
+        Ok(kit)
+    }
+}

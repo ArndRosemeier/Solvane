@@ -1,0 +1,76 @@
+# Items in the game (alpha M2)
+
+How a player's things work in the playable game: what the rules own, what the game shows, how
+to check it, and what is still open. The numbers (budgets, rarities, loot tables) are in
+[LOOT.md](LOOT.md) and `data/`; this file is about the seams.
+
+## Rules (`rules` crate, Engine-free)
+
+- **`Inventory`** (`rules/src/inventory.rs`): the 19 worn places of the paper doll (`PAPERDOLL`:
+  main hand, off hand, ranged, head ... light source, class focus, mount tack), a 16-cell satchel,
+  four bag slots (`data/economy.json`), coin in copper. Every change goes through **`Inventory::apply(ItemOp)`**:
+  `Move` (drag and drop, stacking, swapping), `Split`, `Equip`, `Unequip`, `Take` (loot), `Coin`,
+  `Buy`, `Sell`, `Destroy`, `Repair`, `RepairAll`, `DeathWear`. An op either happens whole or is
+  refused with a `Refusal` that has a message (no room, wrong slot, cannot use, needs level N, no
+  dual wield, not enough coin, ...). A two-hander pushes the off hand into the bags and the other
+  way round.
+- **Things:** `Thing::Gear(Item)` (rolled by the loot roller), `Thing::Goods` (trophies, reagents,
+  coin-like stacks), `Thing::Bag`. Trophies come from `data/loot.json` (`trophy` per family:
+  "Gnoll Fang", "Pelt").
+- **The sheet from real items:** `Rules::worn_gear(class, &[Worn], fractured) -> GearSum`, then
+  `Rules::player_sheet_with(class, race, level, &gear, difficulty)`. Item stats land on the sheet
+  (health, mana, attack and spell power, crit, dodge, parry, block, resists, haste, run speed,
+  threat), aspects become passives, a shield's block counts only when one is worn, broken items
+  count for nothing, a fractured (Echo) player gets `death.echo_penalty` off everything.
+  `player_sheet` (the modelled kit the simulator uses) is unchanged: the simulator's output stays
+  byte-identical.
+- **Pin:** `rules/tests/inventory.rs` rolls 24 kits per class at levels 20 and 40 and checks that
+  real items give the modelled sheet (attributes within 8 %, body armour within 10 %, weapon damage
+  within 6 %).
+- **`Fight::set_sheet`** swaps a fighter's sheet in the middle of a fight (equip), keeping the
+  share of health and pools.
+
+## Game (`game` crate)
+
+- **Host** (`game/src/host_items.rs`): each player has an `Inventory` (starts dressed in an
+  uncommon kit for the class and level). A kill rolls the existing loot roller for the killer:
+  coin goes straight into the purse, gear and the trophy wait on the corpse for 120 s (the corpse
+  stays while loot remains). Intents: `Intent::Loot { corpse, index }` (one thing, or all with
+  `None`, within 5 m) and `Intent::Item(ItemOp)` (only the player's own ops: no `Take`, `Coin`,
+  `Buy`, `Sell` from a client). Events: `LootReady`, `Looted`, `LootEmpty`, `Equipped`,
+  `ItemRefused`. Death wear (`loss_per_death` in `data/items.json`) hits worn items on death.
+- **In the hands** (`game/src/held.rs`): the worn main and off hand show their AssetGenerator
+  model on the hand bones, placed by Actors' grip maths (`actors_core::grip`: the mark along the
+  closed fist, the style's wrist tilt from `data/looks/clips.json`, a shield turned on its handle
+  so the board lies against the back of the forearm).
+- **Inventory screen** (`game/src/inventory_ui.rs`, view model `game/src/item_view.rs`): I or B.
+  The paper doll is the orrery of the moon-glass skin (Engine `UiSkin`): worn places as hex slots
+  on two rings around the live player (the camera turns to face them while the screen is open),
+  the bags as a glass panel of item cells, the character sheet below the rings, tooltips that
+  compare with what is worn, a ▲ on upgrades. Drag and drop moves, a click on a bag cell wears it,
+  a click on a worn slot takes it off. The loot window opens beside a corpse in reach: click a
+  thing or "Take all".
+- **Checks:** the demo bot loots its kill, wears the best upgrade (or takes the helm off), opens the
+  screen; `game/src/items_check.rs` checks "the kill's loot went into the bags", "equipping changed
+  the character sheet", "a weapon is in the hand" in verify runs.
+
+## Open
+
+- **Armour on the body:** done in 0.057, polish open. `game/src/outfit.rs` turns the worn items
+  into Actors garments (`data/looks/items.json`: weight and slot to garment ids, tier colours; the
+  base outfit where nothing covers), binds them to the player's joints (Engine 0.122
+  `AnimatedModel::attach_meshes`), tints them like Actors (the texture turned grey, rgb = tint ×
+  texel luminance / meanLum), drops covered skin, and swaps the player's model on every change
+  (`World::set_animated_model`). The player is the Actors-made MetaHuman the garments are fitted to
+  (`metahuman/solvane/actors-player.glb` and `garments/` in the private assets, the wardrobe
+  thread's game variant: 84 joints, JPEG); without it the game falls back to Lorenzo, unarmoured.
+  Open: metal garments with textures are matte (metallic 0 in the export), no HUD portrait of the
+  new player yet.
+- **Fingers and the second hand:** the clip's fist holds the weapon; finger wrap and the left hand
+  on a two-hander's second grip need per-bone pose edits after the animation, which Engine does not
+  offer yet (an Engine feature: bone overrides after sampling).
+- **Shields and the gear model:** real kits with a shield have 13 to 29 % more armour than the
+  modelled kit, because the gear model does not count the shield's armour; secondary stats (about a
+  quarter of the item budget) also make real-item players a little stronger than the simulator's.
+  Decide whether the model should count both, or the budgets shrink.
+- **Sheathing**, loot glow on corpses, vendors and the bank (M4), saving the inventory (M5).

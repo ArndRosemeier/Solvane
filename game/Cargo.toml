@@ -19,4 +19,4 @@ solvane_areas = { path = "../areas" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # Actors' clip library and retargeter (the private Mixamo clips on the MetaHuman), pinned by commit.
-actors-core = { git = "https://github.com/ArndRosemeier/Actors", rev = "8ba2fd945563defbf6c5fb34f1efb200ba54fe3a" }
+actors-core = { git = "https://github.com/ArndRosemeier/Actors", rev = "331b44aa9e489feebaf9e066e97cb198cdaa0bdf" }

@@ -1,0 +1,495 @@
+//! The inventory seam (`Inventory::apply(ItemOp)`) and the sheet built from
+//! worn items. Each test was watched failing once before it was trusted.
+
+use solvane_rules::data::{Attr, Rarity};
+use solvane_rules::gear::Worn;
+use solvane_rules::inventory::{
+    coin_text, paperdoll_index, BagDef, Goods, Owner, Refusal, Thing, MAIN_HAND, OFF_HAND,
+};
+use solvane_rules::items::Slot;
+use solvane_rules::{GearSpec, Inventory, ItemOp, ItemSpec, Loc, Rules};
+use std::path::Path;
+use std::sync::OnceLock;
+
+fn rules() -> &'static Rules {
+    static R: OnceLock<Rules> = OnceLock::new();
+    R.get_or_init(|| {
+        Rules::load(Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")).expect("data/ loads")
+    })
+}
+
+fn owner(class: &str, level: u32) -> Owner {
+    Owner {
+        class: class.into(),
+        level,
+    }
+}
+
+fn item(base: &str, ilvl: u32, seed: u64) -> Thing {
+    let spec = ItemSpec {
+        base: base.into(),
+        rarity: Rarity::Uncommon,
+        ilvl,
+        region: None,
+        lineage: None,
+        quality: Some(1.0),
+        crafted: false,
+    };
+    Thing::Gear(Box::new(rules().build_item(&spec, seed).unwrap()))
+}
+
+fn sheet(inv: &Inventory, fractured: bool) -> solvane_rules::Sheet {
+    let r = rules();
+    let g = r
+        .worn_gear(&inv.owner.class, &inv.worn(), fractured)
+        .unwrap();
+    r.player_sheet_with(&inv.owner.class, "human", inv.owner.level, &g, "normal")
+        .unwrap()
+}
+
+#[test]
+fn starting_kit_is_worn_and_makes_the_sheet() {
+    let r = rules();
+    let inv = Inventory::starting(r, owner("paladin", 10), 0, Rarity::Common, 7).unwrap();
+    let main = inv.worn_at(MAIN_HAND).expect("a weapon");
+    assert!(main.thing.gear().unwrap().weapon.is_some());
+    assert!(
+        inv.worn_at(OFF_HAND).unwrap().thing.gear().unwrap().block > 0.0,
+        "paladins start with a shield"
+    );
+    assert!(inv.worn_at(paperdoll_index(Slot::Chest)).is_some());
+    let bare = Inventory::new(r, owner("paladin", 10), 0);
+    let (dressed, naked) = (sheet(&inv, false), sheet(&bare, false));
+    assert!(
+        dressed.armor > naked.armor * 5.0,
+        "armour {} vs {}",
+        dressed.armor,
+        naked.armor
+    );
+    assert!(dressed.weapon_dps > naked.weapon_dps);
+    assert!(
+        dressed.tags.contains(&"shield".to_string()) && !naked.tags.contains(&"shield".to_string())
+    );
+    assert!(dressed.attrs[&Attr::Sta] > naked.attrs[&Attr::Sta]);
+}
+
+#[test]
+fn equip_checks_slot_class_and_level() {
+    let r = rules();
+    let mut inv = Inventory::new(r, owner("paladin", 10), 0);
+    inv.apply(
+        r,
+        ItemOp::Take {
+            thing: item("dagger", 10, 1),
+            count: 1,
+        },
+    )
+    .unwrap();
+    inv.apply(
+        r,
+        ItemOp::Take {
+            thing: item("plate_chest", 30, 2),
+            count: 1,
+        },
+    )
+    .unwrap();
+    inv.apply(
+        r,
+        ItemOp::Take {
+            thing: item("plate_head", 8, 3),
+            count: 1,
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        inv.apply(r, ItemOp::Equip { from: Loc::Pack(0) }),
+        Err(Refusal::CannotUse)
+    );
+    assert!(matches!(
+        inv.apply(r, ItemOp::Equip { from: Loc::Pack(1) }),
+        Err(Refusal::NeedsLevel(_))
+    ));
+    assert_eq!(
+        inv.apply(
+            r,
+            ItemOp::Move {
+                from: Loc::Pack(2),
+                to: Loc::Worn(paperdoll_index(Slot::Feet))
+            }
+        ),
+        Err(Refusal::WrongSlot)
+    );
+    let done = inv.apply(r, ItemOp::Equip { from: Loc::Pack(2) }).unwrap();
+    assert!(done.worn_changed);
+    assert!(inv.get(Loc::Pack(2)).is_none());
+    let head = paperdoll_index(Slot::Head);
+    assert!(inv.worn_at(head).is_some());
+    inv.apply(r, ItemOp::Unequip { slot: head }).unwrap();
+    assert!(inv.worn_at(head).is_none());
+    assert!(
+        inv.get(Loc::Pack(2)).is_some(),
+        "unequip goes to the first free cell"
+    );
+}
+
+#[test]
+fn two_hander_and_shield_never_together() {
+    let r = rules();
+    let mut inv = Inventory::new(r, owner("warrior", 20), 0);
+    inv.apply(
+        r,
+        ItemOp::Take {
+            thing: item("kite_shield", 15, 1),
+            count: 1,
+        },
+    )
+    .unwrap();
+    inv.apply(
+        r,
+        ItemOp::Take {
+            thing: item("greatsword", 15, 2),
+            count: 1,
+        },
+    )
+    .unwrap();
+    inv.apply(r, ItemOp::Equip { from: Loc::Pack(0) }).unwrap();
+    inv.apply(r, ItemOp::Equip { from: Loc::Pack(1) }).unwrap();
+    assert_eq!(
+        inv.worn_at(MAIN_HAND).unwrap().thing.gear().unwrap().slot,
+        Slot::TwoHand
+    );
+    assert!(
+        inv.worn_at(OFF_HAND).is_none(),
+        "the shield went back to the bag"
+    );
+    assert!(inv
+        .cells()
+        .iter()
+        .any(|(_, s)| s.is_some_and(|s| s.thing.gear().is_some_and(|i| i.block > 0.0))));
+    // And the other way: the shield pushes the two-hander out.
+    let at = inv.cells().iter().find(|(_, s)| s.is_some()).unwrap().0;
+    inv.apply(r, ItemOp::Equip { from: at }).unwrap();
+    assert!(inv.worn_at(MAIN_HAND).is_none());
+    assert!(inv.worn_at(OFF_HAND).is_some());
+    // Paladins cannot dual-wield; rogues can.
+    let mut pal = Inventory::new(r, owner("paladin", 20), 0);
+    pal.apply(
+        r,
+        ItemOp::Take {
+            thing: item("sword_1h", 15, 3),
+            count: 1,
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        pal.apply(
+            r,
+            ItemOp::Move {
+                from: Loc::Pack(0),
+                to: Loc::Worn(OFF_HAND)
+            }
+        ),
+        Err(Refusal::NoDualWield)
+    );
+    let mut rogue = Inventory::new(r, owner("rogue", 20), 0);
+    rogue
+        .apply(
+            r,
+            ItemOp::Take {
+                thing: item("dagger", 15, 4),
+                count: 1,
+            },
+        )
+        .unwrap();
+    rogue
+        .apply(
+            r,
+            ItemOp::Move {
+                from: Loc::Pack(0),
+                to: Loc::Worn(OFF_HAND),
+            },
+        )
+        .unwrap();
+}
+
+#[test]
+fn loot_stacks_fills_and_refuses_whole() {
+    let r = rules();
+    let mut inv = Inventory::new(r, owner("ranger", 10), 0);
+    let fang = Thing::Goods(r.trophy("gnoll", 12));
+    if let Thing::Goods(g) = &fang {
+        assert_eq!(g.name, "Gnoll Fang");
+    }
+    inv.apply(
+        r,
+        ItemOp::Take {
+            thing: fang.clone(),
+            count: 25,
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        inv.get(Loc::Pack(0)).unwrap().count,
+        20,
+        "trophies stack to 20"
+    );
+    assert_eq!(inv.get(Loc::Pack(1)).unwrap().count, 5);
+    inv.apply(
+        r,
+        ItemOp::Take {
+            thing: fang.clone(),
+            count: 3,
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        inv.get(Loc::Pack(1)).unwrap().count,
+        8,
+        "onto the open stack first"
+    );
+    for i in 0..14 {
+        inv.apply(
+            r,
+            ItemOp::Take {
+                thing: item("band", 10, 100 + i),
+                count: 1,
+            },
+        )
+        .unwrap();
+    }
+    let before = inv.clone();
+    assert_eq!(
+        inv.apply(
+            r,
+            ItemOp::Take {
+                thing: fang.clone(),
+                count: 40
+            }
+        ),
+        Err(Refusal::NoRoom)
+    );
+    assert_eq!(inv, before, "a refused op changes nothing");
+    // A bag adds room.
+    let bag = Thing::Bag(BagDef {
+        name: "Hide Satchel".into(),
+        slots: 8,
+        rarity: None,
+        value: 50,
+        weight: 1.0,
+    });
+    inv.apply(
+        r,
+        ItemOp::Destroy {
+            from: Loc::Pack(15),
+        },
+    )
+    .unwrap();
+    inv.apply(
+        r,
+        ItemOp::Take {
+            thing: bag,
+            count: 1,
+        },
+    )
+    .unwrap();
+    inv.apply(
+        r,
+        ItemOp::Move {
+            from: Loc::Pack(15),
+            to: Loc::BagSlot(0),
+        },
+    )
+    .unwrap();
+    assert_eq!(inv.cells().len(), 16 + 8);
+    inv.apply(
+        r,
+        ItemOp::Take {
+            thing: fang,
+            count: 40,
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        inv.apply(
+            r,
+            ItemOp::Move {
+                from: Loc::BagSlot(0),
+                to: Loc::Pack(15)
+            }
+        ),
+        Err(Refusal::BagNotEmpty)
+    );
+}
+
+#[test]
+fn coin_buy_sell_repair_and_death() {
+    let r = rules();
+    let mut inv = Inventory::starting(r, owner("warrior", 12), 0, Rarity::Common, 3).unwrap();
+    let sword = item("sword_1h", 12, 9);
+    assert!(matches!(
+        inv.apply(
+            r,
+            ItemOp::Buy {
+                thing: sword.clone(),
+                count: 1,
+                price: 500
+            }
+        ),
+        Err(Refusal::NoCoin(500))
+    ));
+    inv.apply(r, ItemOp::Coin(1_234)).unwrap();
+    assert_eq!(coin_text(inv.coin()), "12 silver · 34 copper");
+    inv.apply(
+        r,
+        ItemOp::Buy {
+            thing: sword,
+            count: 1,
+            price: 500,
+        },
+    )
+    .unwrap();
+    assert_eq!(inv.coin(), 734);
+    inv.apply(
+        r,
+        ItemOp::Sell {
+            from: Loc::Pack(0),
+            count: 1,
+            price: 125,
+        },
+    )
+    .unwrap();
+    assert_eq!(inv.coin(), 859);
+    assert!(inv.get(Loc::Pack(0)).is_none());
+
+    let full = sheet(&inv, false);
+    for _ in 0..10 {
+        inv.apply(r, ItemOp::DeathWear).unwrap();
+    }
+    let chest = Loc::Worn(paperdoll_index(Slot::Chest));
+    assert_eq!(inv.get(chest).unwrap().durability, 0.0);
+    let broken = sheet(&inv, false);
+    assert!(
+        broken.armor < full.armor * 0.2,
+        "broken items give nothing: {} vs {}",
+        broken.armor,
+        full.armor
+    );
+    let cost = inv.repair_cost(r, chest);
+    let value = inv.get(chest).unwrap().thing.value();
+    assert_eq!(
+        cost,
+        (value as f32 * 0.2).ceil() as u64,
+        "a broken item costs 20% of its value"
+    );
+    inv.apply(r, ItemOp::Coin(1_000_000)).unwrap();
+    inv.apply(r, ItemOp::RepairAll).unwrap();
+    assert_eq!(sheet(&inv, false).armor, full.armor);
+    let echo = sheet(&inv, true);
+    assert!(
+        (echo.weapon_dps / full.weapon_dps - 0.8).abs() < 1e-4,
+        "the death echo takes 20%"
+    );
+}
+
+#[test]
+fn inventory_survives_a_save() {
+    let r = rules();
+    let mut inv = Inventory::starting(r, owner("rogue", 14), 1 << 40, Rarity::Common, 11).unwrap();
+    inv.apply(
+        r,
+        ItemOp::Take {
+            thing: Thing::Goods(r.trophy("beast", 3)),
+            count: 4,
+        },
+    )
+    .unwrap();
+    let text = serde_json::to_string(&inv).unwrap();
+    let back: Inventory = serde_json::from_str(&text).unwrap();
+    assert_eq!(back, inv);
+    assert!(back.find(back.worn_at(MAIN_HAND).unwrap().id).is_some());
+    let _ = Goods {
+        id: String::new(),
+        name: String::new(),
+        kind: "trophy".into(),
+        value: 0,
+        weight: 0.0,
+    };
+}
+
+/// The sheet built from real items must stay where the simulator's gear
+/// model puts it, or the balance work stops being true in the game. A full
+/// kit rolled for each class at its level (Uncommon) against the model kit.
+/// Watched red: worn_gear summing the off-hand weapon at full DPS.
+#[test]
+fn pin_worn_kit_matches_the_gear_model() {
+    let r = rules();
+    for lv in [20u32, 40] {
+        for class in r.classes.keys() {
+            let m = r
+                .model_gear(
+                    class,
+                    lv,
+                    GearSpec {
+                        ilvl: lv,
+                        rarity: Rarity::Uncommon,
+                    },
+                )
+                .unwrap();
+            let n = 24;
+            let (mut attrs, mut body_armor, mut dps) = (0.0, 0.0, 0.0);
+            for s in 0..n {
+                let kit = r.roll_kit(class, lv, Rarity::Uncommon, s).unwrap();
+                let worn: Vec<Worn> = kit
+                    .iter()
+                    .filter(|(_, i)| i.block == 0.0)
+                    .map(|(_, i)| Worn {
+                        item: i,
+                        durability: 100.0,
+                    })
+                    .collect();
+                let g = r.worn_gear(class, &worn, false).unwrap();
+                attrs += g.attrs.values().sum::<f32>();
+                body_armor += g.armor;
+                dps += g.weapon_dps;
+            }
+            let n = n as f32;
+            let model_attrs: f32 = m.attrs.values().sum();
+            let near = |got: f32, want: f32, tol: f32| (got / want - 1.0).abs() < tol;
+            assert!(
+                near(attrs / n, model_attrs, 0.08),
+                "L{lv} {class}: attributes {:.0} vs model {model_attrs:.0}",
+                attrs / n
+            );
+            assert!(
+                near(body_armor / n, m.armor, 0.10),
+                "L{lv} {class}: armour {:.0} vs model {:.0}",
+                body_armor / n,
+                m.armor
+            );
+            assert!(
+                near(dps / n, m.weapon_dps, 0.06),
+                "L{lv} {class}: weapon DPS {:.1} vs model {:.1}",
+                dps / n,
+                m.weapon_dps
+            );
+        }
+    }
+}
+
+#[test]
+fn equipping_swaps_the_fighters_sheet() {
+    use solvane_rules::{Fight, Side};
+    let r = rules();
+    let bare = Inventory::new(r, owner("paladin", 10), 0);
+    let dressed = Inventory::starting(r, owner("paladin", 10), 0, Rarity::Common, 7).unwrap();
+    let mut f = Fight::new(r, 1, 0.05);
+    let me = f.add_unit(sheet(&bare, false), Side::Players, 0.0);
+    let before = f.max_hp(me);
+    f.set_sheet(me, sheet(&dressed, false));
+    assert!(f.max_hp(me) > before, "gear adds health");
+    assert!(
+        (f.unit(me).hp() - f.max_hp(me)).abs() < 1e-3,
+        "full health stays full"
+    );
+    assert!(f.unit(me).sheet().armor > 0.0);
+}

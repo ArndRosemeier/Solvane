@@ -97,131 +97,161 @@
   },
   "mob_families": {
     "humanoid": {
+      "trophy": "Scrap of Kit",
       "coin": true,
       "trophy_chance": 0.0
     },
     "humanoid_caster": {
+      "trophy": "Torn Scroll",
       "coin": true,
       "trophy_chance": 0.0
     },
     "beast": {
+      "trophy": "Pelt",
       "coin": false,
       "trophy_chance": 0.6,
       "item_mult": 0.5
     },
     "skeleton": {
+      "trophy": "Bone Shard",
       "coin": true,
       "trophy_chance": 0.3
     },
     "spectral": {
+      "trophy": "Ectoplasm",
       "coin": false,
       "trophy_chance": 0.4
     },
     "construct": {
+      "trophy": "Gear-Scrap",
       "coin": false,
       "trophy_chance": 0.7
     },
     "dragonkin": {
+      "trophy": "Drake Scale",
       "coin": true,
       "trophy_chance": 0.5
     },
     "giant": {
+      "trophy": "Giant's Knucklebone",
       "coin": true,
       "trophy_chance": 0.4
     },
     "gnoll": {
+      "trophy": "Gnoll Fang",
       "coin": true,
       "trophy_chance": 0.3
     },
     "ursine": {
+      "trophy": "Bear Pelt",
       "coin": false,
       "trophy_chance": 0.6,
       "item_mult": 0.5
     },
     "feline": {
+      "trophy": "Cat Pelt",
       "coin": false,
       "trophy_chance": 0.6,
       "item_mult": 0.5
     },
     "reptile": {
+      "trophy": "Scaled Hide",
       "coin": false,
       "trophy_chance": 0.6,
       "item_mult": 0.5
     },
     "basilisk": {
+      "trophy": "Basilisk Scale",
       "coin": false,
       "trophy_chance": 0.6,
       "item_mult": 0.5
     },
     "spider": {
+      "trophy": "Spider Silk",
       "coin": false,
       "trophy_chance": 0.6,
       "item_mult": 0.5
     },
     "fungal": {
+      "trophy": "Spore Cap",
       "coin": false,
       "trophy_chance": 0.5
     },
     "treant": {
+      "trophy": "Heartwood Splinter",
       "coin": false,
       "trophy_chance": 0.5
     },
     "ooze": {
+      "trophy": "Ooze Gel",
       "coin": false,
       "trophy_chance": 0.4
     },
     "blighted": {
+      "trophy": "Blighted Ichor",
       "coin": false,
       "trophy_chance": 0.3
     },
     "elemental_fire": {
+      "trophy": "Ember Core",
       "coin": false,
       "trophy_chance": 0.6
     },
     "elemental_frost": {
+      "trophy": "Rime Shard",
       "coin": false,
       "trophy_chance": 0.6
     },
     "elemental_storm": {
+      "trophy": "Storm Glass",
       "coin": false,
       "trophy_chance": 0.6
     },
     "lich": {
+      "trophy": "Phylactery Shard",
       "coin": true,
       "trophy_chance": 0.3
     },
     "outsider": {
+      "trophy": "Planar Ash",
       "coin": false,
       "trophy_chance": 0.5
     },
     "naga": {
+      "trophy": "Naga Scale",
       "coin": true,
       "trophy_chance": 0.3
     },
     "harpy": {
+      "trophy": "Harpy Plume",
       "coin": false,
       "trophy_chance": 0.5,
       "item_mult": 0.5
     },
     "griffin": {
+      "trophy": "Griffin Feather",
       "coin": false,
       "trophy_chance": 0.6,
       "item_mult": 0.5
     },
     "megafauna": {
+      "trophy": "Great Tusk",
       "coin": false,
       "trophy_chance": 0.7,
       "item_mult": 0.5
     },
     "minotaur": {
+      "trophy": "Minotaur Horn",
       "coin": true,
       "trophy_chance": 0.4
     },
     "ritualist": {
+      "trophy": "Ritual Token",
       "coin": true,
       "trophy_chance": 0.0
     },
     "purifier": {
+      "trophy": "Purifier Sigil",
       "coin": true,
       "trophy_chance": 0.0
     }

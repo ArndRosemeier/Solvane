@@ -414,6 +414,9 @@ pub struct DungeonLoot {
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct FamilyLoot {
+    /// What its trophy is called (a pelt, a fang, gear-scrap).
+    #[serde(default)]
+    pub trophy: String,
     /// Carries coin (animals and constructs do not).
     pub coin: bool,
     /// Chance of a trophy (pelt, fang, gear-scrap): vendor value and crafting material.

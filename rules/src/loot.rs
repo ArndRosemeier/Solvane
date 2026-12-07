@@ -10,7 +10,7 @@ use crate::items::*;
 use crate::load::{LoadError, Rules};
 use crate::rng::Rng;
 use crate::sheet::rarity_key;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 /// Where and from whom loot falls.
@@ -50,7 +50,7 @@ impl DropContext {
 }
 
 /// One line of an item's stats and where it came from.
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Line {
     /// `implicit`, `minor`, `locked`, or an affix id.
     pub source: String,
@@ -59,7 +59,7 @@ pub struct Line {
     pub stats: BTreeMap<ItemStat, f32>,
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct WeaponStats {
     pub dps: f32,
     pub delay: f32,
@@ -68,7 +68,7 @@ pub struct WeaponStats {
     pub damage_type: crate::data::DamageType,
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Item {
     pub seed: u64,
     pub name: String,
@@ -100,7 +100,7 @@ pub struct Item {
     pub seeded: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Drop {
     /// Copper.
     pub coin: u64,

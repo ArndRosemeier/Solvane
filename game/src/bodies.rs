@@ -64,6 +64,10 @@ pub struct PlayerRig {
     /// How many clips were baked from the library, and how long it took.
     pub baked: usize,
     pub bake_s: f32,
+    /// The model file (`actors-player.glb`, `lorenzo.glb`, `character.glb`).
+    pub file: String,
+    /// Where its garments are (`garments/` beside the MetaHuman), if any.
+    pub garments: Option<PathBuf>,
 }
 
 /// Where the private assets are: `PRIVATE_ASSETS`, else next to the repo.
@@ -88,7 +92,30 @@ pub fn player_rig(
     let file = std::env::var("SOLVANE_CHARACTER")
         .ok()
         .filter(|v| !v.is_empty())
-        .unwrap_or_else(|| "lorenzo.glb".into());
+        // The Actors-made MetaHuman the wardrobe export fits garments to; Lorenzo before it.
+        .unwrap_or_else(|| {
+            if mh.join("actors-player.glb").exists() {
+                "actors-player.glb".into()
+            } else {
+                "lorenzo.glb".into()
+            }
+        });
+    // The Actors player is tried first; one Engine cannot load (too many joints, WebP) falls back to Lorenzo.
+    let mut loaded = None;
+    let file = if file == "actors-player.glb" {
+        match AnimatedModel::load_with(mh.join(&file), &mh, &EngineLimits::default()) {
+            Ok(m) => {
+                loaded = Some(m);
+                file
+            }
+            Err(e) => {
+                eprintln!("solvane: {file}: {e}; using lorenzo.glb");
+                "lorenzo.glb".into()
+            }
+        }
+    } else {
+        file
+    };
     let (dir, file, kind) = if mh.join(&file).exists() {
         (mh, file, "metahuman")
     } else {
@@ -103,12 +130,18 @@ pub fn player_rig(
             "stand-in",
         )
     };
-    let mut model = AnimatedModel::load_with(dir.join(&file), &dir, &EngineLimits::default())?;
+    let mut model = match loaded {
+        Some(m) => m,
+        None => AnimatedModel::load_with(dir.join(&file), &dir, &EngineLimits::default())?,
+    };
     if kind == "metahuman" {
         // Engine's character looks: light through the skin, soft hair
         // cards with strand highlights, a sheen on the cloth.
-        model.set_look("skin", SurfaceLook::skin());
-        for hair in ["hair", "eyelashes"] {
+        // Lorenzo's materials and the Actors export's (skin_body, head; hair:, beard:, ...).
+        for skin in ["skin", "head"] {
+            model.set_look(skin, SurfaceLook::skin());
+        }
+        for hair in ["hair", "eyelashes", "eyebrows", "beard", "lashes"] {
             model.set_look(hair, SurfaceLook::hair());
         }
         for cloth in ["shirt", "shorts"] {
@@ -390,6 +423,10 @@ pub fn player_rig(
         swing_hit_s: swing_hit_s.unwrap_or(0.35),
         baked,
         bake_s: started.elapsed().as_secs_f32(),
+        garments: (kind == "metahuman")
+            .then(|| dir.join("garments"))
+            .filter(|g| g.is_dir()),
+        file,
     })
 }
 
