@@ -7,7 +7,7 @@ kind, the Suncoast patch, a 1 km grid and the labels. North is up (Engine's -z).
 network and no build; open it in a browser. Relief and the baked land come with W1, from the areas
 crate.
 """
-import html, json, sys
+import html, json, math, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -78,6 +78,25 @@ for pl in M["places"]:
     if fp:
         add("footprints", f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{fp * S:.1f}" fill="{fill}" fill-opacity="0.25" stroke="{stroke}" '
                           f'stroke-opacity="0.5" stroke-dasharray="2 2"/>')
+        w = pl.get("wall")
+        if w:
+            col, sw = ("#6b6b6b", 2.4) if w["kind"] == "stone" else ("#7a5230", 1.6)
+            add("footprints", f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{fp * S:.1f}" fill="none" stroke="{col}" stroke-width="{sw}">'
+                              f'<title>{esc(pl["name"])}: {w["kind"]} wall</title></circle>')
+        for q in pl.get("districts", []):
+            # A wedge from `from` x footprint to the footprint, round a compass bearing.
+            a0, a1 = (math.radians(q["bearing_deg"] + d) for d in (-q["spread_deg"], q["spread_deg"]))
+            r0, r1 = q["from"] * fp * S, fp * S
+            pt = lambda r, a: f'{cx + r * math.sin(a):.1f},{cy - r * math.cos(a):.1f}'
+            add("footprints", f'<path d="M{pt(r0, a0)} L{pt(r1, a0)} A{r1:.1f},{r1:.1f} 0 0 1 {pt(r1, a1)} L{pt(r0, a1)} '
+                              f'A{r0:.1f},{r0:.1f} 0 0 0 {pt(r0, a0)} Z" fill="#9a6fc0" fill-opacity="0.45" stroke="#5a3a80" '
+                              f'stroke-width="0.8"><title>{esc(pl["name"])}: {q["culture"]} quarter</title></path>')
+        h = pl.get("harbour")
+        if h:
+            hx, hy = (float(v) for v in p(h["at"]).split(","))
+            ex, ey = hx + h["out"][0] * 22, hy + h["out"][1] * 22
+            add("footprints", f'<line x1="{hx:.1f}" y1="{hy:.1f}" x2="{ex:.1f}" y2="{ey:.1f}" stroke="#1d3b6b" stroke-width="2.2" '
+                              f'marker-end="url(#arrow)"><title>{esc(pl["name"])}: harbour</title></line>')
     tip = f'{esc(pl["name"])} · {pl["kind"]}{" · " + pl["size"] if pl.get("size") else ""} · ground {pl["ground"]}'
     if pl["kind"] == "settlement":
         r = {"capital": 9, "town": 7.5}.get(pl.get("size"), 5)
@@ -119,10 +138,12 @@ add("grid", '<g stroke="#000" stroke-opacity="0.15" fill="#000" fill-opacity="0.
 
 ORDER = ["sea", "regions", "coast", "ridges", "lakes", "rivers", "footprints", "roads", "patch", "places", "grid", "levels", "labels"]
 NAMES = {"regions": "Regions", "coast": "Coast", "ridges": "Ridges", "lakes": "Lakes", "rivers": "Rivers",
-         "footprints": "Footprints", "roads": "Roads and bridges", "patch": "Suncoast patch", "places": "Places",
+         "footprints": "Footprints, walls, quarters, harbours", "roads": "Roads and bridges", "patch": "Suncoast patch", "places": "Places",
          "grid": "1 km grid", "levels": "Level bands", "labels": "Names"}
 OFF = {"footprints", "grid"}
-svg = [f'<svg id="map" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:.0f} {H:.0f}" font-family="Georgia, serif">']
+svg = [f'<svg id="map" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:.0f} {H:.0f}" font-family="Georgia, serif">',
+       '<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">'
+       '<path d="M0,0 L10,5 L0,10 Z" fill="#1d3b6b"/></marker></defs>']
 for k in ORDER:
     hidden = ' style="display:none"' if k in OFF else ""
     svg.append(f'<g data-layer="{k}"{hidden}>' + "".join(layers.get(k, [])) + "</g>")

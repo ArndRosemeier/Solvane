@@ -2052,6 +2052,12 @@
    "ground": "pad",
    "size": "capital",
    "culture": "coastal",
+   "wall": {"kind": "stone", "height_m": 9, "towers_every_m": 70},
+   "districts": [
+    {"culture": "dwarf", "bearing_deg": 60, "spread_deg": 30, "from": 0.45},
+    {"culture": "elf", "bearing_deg": 230, "spread_deg": 30, "from": 0.45}
+   ],
+   "harbour": {"at": [-2575, -600], "out": [-0.64, -0.77]},
    "features": [
     "Grand Sea-Wall",
     "Lighthouse of Solarius (own place)",
@@ -2070,6 +2076,7 @@
    "ground": "pad",
    "size": "town",
    "culture": "frontier",
+   "wall": {"kind": "palisade", "height_m": 4, "towers_every_m": 45},
    "features": [
     "Fort Oakhaven garrison",
     "rangers' lodge",
@@ -2100,6 +2107,7 @@
    "ground": "pad",
    "size": "town",
    "culture": "orc_fortress",
+   "wall": {"kind": "stone", "height_m": 8, "towers_every_m": 50},
    "features": [
     "Iron-Tusk Arena",
     "Hall of the Blood-Chant"
