@@ -9,6 +9,7 @@
 use engine::glam::{Mat3, Vec2};
 use engine::prelude::*;
 use engine::stream::{StreamSettings, Tile, WorldGenerator, WorldStream};
+use solvane_areas::continent::Continent;
 use solvane_areas::{data::PartDef, data::PartShape, data::ScatterRule, noise, Area, Piece};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -35,9 +36,17 @@ pub struct LandStats {
 /// its grass, barley and scattered models. With `solid`, the pieces get
 /// fixed bodies of their exact triangles, so characters walk into walls
 /// instead of through them.
-pub fn spawn_land(world: &mut World, area: &Arc<Area>, solid: bool) -> EngineResult<LandStats> {
+///
+/// With a `continent`, the area is its authored patch: the ground, water and
+/// scatter outside the patch come from the continent (world plan W1), with
+/// its bridges streamed in by tile.
+pub fn spawn_land(world: &mut World, area: &Arc<Area>, continent: Option<&Arc<Continent>>, solid: bool) -> EngineResult<LandStats> {
     let looks = Looks::load(&textures_dir())?;
     let models = build_models(world)?;
+    let bridges = match continent {
+        Some(c) => bridges(c, &looks)?,
+        None => vec![],
+    };
     let piece_meshes = spawn_pieces(world, area, &models, &looks, solid)?;
     let ground_layers = ground_layers(area)?;
     if ground_layers.is_none() {
@@ -46,7 +55,8 @@ pub fn spawn_land(world: &mut World, area: &Arc<Area>, solid: bool) -> EngineRes
     let dry = area.dry_ground_rgb();
     let chalk = area.rock_rgb();
     let flowers = area.biome.ground.flowers;
-    let stream = WorldStream::new(Downs { area: area.clone(), models }, StreamSettings::default()).with_terrain(
+    let land = Land { area: area.clone(), continent: continent.cloned(), models, bridges };
+    let stream = WorldStream::new(land, StreamSettings::default()).with_terrain(
         move |t| {
             // Steep banks break through to the chalk underneath.
             t.with_color(rgb(chalk[0], chalk[1], chalk[2]))
@@ -287,6 +297,12 @@ impl Models {
         };
         (!set.is_empty()).then(|| set[(k % set.len() as u64) as usize])
     }
+
+    /// A tree or a rock model by its kind (`oak`, `pine`, `boulder` ...).
+    pub fn by_kind(&self, kind: &str, k: u64) -> Option<LodId> {
+        let set = self.trees.get(kind).or_else(|| self.rocks.get(kind))?;
+        (!set.is_empty()).then(|| set[(k % set.len() as u64) as usize])
+    }
 }
 
 pub fn build_models(world: &mut World) -> EngineResult<Models> {
@@ -294,7 +310,8 @@ pub fn build_models(world: &mut World) -> EngineResult<Models> {
     let cyp = build_all(&[0u32, 1, 2], |&k| tree_model(TreeSpecies::Cypress, k))?;
     let oak = build_all(&[0u32, 1], |&k| tree_model(TreeSpecies::Oak, k))?;
     let shrub = build_all(&[0u32, 1, 2], |&k| shrub_model(k))?;
-    for (name, set) in [("cypress", cyp), ("oak", oak), ("shrub", shrub)] {
+    let pine = build_all(&[0u32, 1, 2], |&k| tree_model(TreeSpecies::Pine, k))?;
+    for (name, set) in [("cypress", cyp), ("oak", oak), ("shrub", shrub), ("pine", pine)] {
         let ids = set.iter().map(|t| world.spawn_lod(t.lod_levels())).collect::<EngineResult<Vec<_>>>()?;
         m.trees.insert(name.into(), ids);
     }
@@ -320,12 +337,40 @@ pub fn model_place(p: &Piece, size: Vec3) -> Place {
         .with_stretch(Vec3::from(p.scale) * size)
 }
 
-pub struct Downs {
+/// The streamed world: the authored area (the Suncoast patch), set into
+/// its continent when there is one.
+pub struct Land {
     pub area: Arc<Area>,
+    pub continent: Option<Arc<Continent>>,
     pub models: Models,
+    /// Bridge meshes and their places, spawned by the tile that holds them.
+    bridges: Vec<(Mesh, Place)>,
 }
 
-impl Downs {
+/// How far outside the patch its ground paint fades into the continent's.
+const PAINT_EASE_M: f32 = 60.0;
+
+/// The continent's placeholder scatter (W1, until each region has its biome
+/// recipe): what, how close, and how much of it a region's look asks for.
+struct OpenRule {
+    salt: u32,
+    spacing: f32,
+    density: f32,
+    scale: [f32; 2],
+    max_slope: f32,
+    /// Metres kept clear of roads and rivers.
+    clear: f32,
+    /// Sunk into the ground by this share of its height (rocks).
+    sink: f32,
+}
+
+const FOREST: OpenRule = OpenRule { salt: 1, spacing: 6.5, density: 0.9, scale: [0.8, 1.3], max_slope: 0.6, clear: 4.0, sink: 0.0 };
+const GROVE: OpenRule = OpenRule { salt: 2, spacing: 14.0, density: 0.6, scale: [0.8, 1.2], max_slope: 0.5, clear: 4.0, sink: 0.0 };
+const LONE: OpenRule = OpenRule { salt: 3, spacing: 55.0, density: 0.55, scale: [0.9, 1.3], max_slope: 0.4, clear: 6.0, sink: 0.0 };
+const SHRUB: OpenRule = OpenRule { salt: 4, spacing: 10.0, density: 0.4, scale: [0.7, 1.3], max_slope: 0.6, clear: 2.0, sink: 0.0 };
+const ROCK: OpenRule = OpenRule { salt: 5, spacing: 16.0, density: 0.5, scale: [0.5, 2.2], max_slope: 9.0, clear: 2.0, sink: 0.25 };
+
+impl Land {
     /// Is the point in one of this rule's clumps?
     fn in_clump(&self, rule: &ScatterRule, x: f32, z: f32) -> bool {
         if rule.coverage >= 1.0 || rule.patch_m <= 0.0 {
@@ -335,37 +380,14 @@ impl Downs {
         let v = noise::fbm2(seed, x / (rule.patch_m * 2.5), z / (rule.patch_m * 2.5), 3) * 0.5 + 0.5;
         v > 1.0 - rule.coverage * 1.4
     }
-}
 
-impl WorldGenerator for Downs {
-    fn height(&self, x: f32, z: f32) -> f32 {
-        self.area.height(x, z)
+    /// The patch holds the point (always, without a continent).
+    fn in_patch(&self, x: f32, z: f32) -> bool {
+        self.continent.as_ref().is_none_or(|c| c.patch_at(x, z).is_some())
     }
 
-    fn ground_cover(&self, x: f32, z: f32) -> Option<GroundCover> {
-        Some(GroundCover { green: self.area.cover(x, z).green, snow_line: 1.0e4 })
-    }
-
-    fn grain(&self, x: f32, z: f32) -> f32 {
-        self.area.grain(x, z)
-    }
-
-    fn wild(&self, x: f32, z: f32) -> f32 {
-        self.area.wild(x, z)
-    }
-
-    fn paint(&self, x: f32, z: f32) -> [f32; engine::ground_paint::MAX_GROUND_LAYERS] {
-        let p = self.area.paint(x, z);
-        let mut w = [0.0; engine::ground_paint::MAX_GROUND_LAYERS];
-        w[..p.len()].copy_from_slice(&p);
-        w
-    }
-
-    fn has_water(&self) -> bool {
-        false
-    }
-
-    fn populate(&self, tile: &mut Tile) -> EngineResult<()> {
+    /// The patch's own scatter rules, on its own ground.
+    fn populate_patch(&self, tile: &mut Tile) -> EngineResult<()> {
         let (min, max) = (tile.min(), tile.max());
         let area = &self.area;
         for (ri, rule) in area.biome.scatter.iter().enumerate() {
@@ -377,7 +399,7 @@ impl WorldGenerator for Downs {
                 .density(rule.density)
                 .scale_range(rule.scale[0], rule.scale[1])
                 .on_ground(|x, z| area.height(x, z) - 0.15)
-                .only_where(|x, z| self.in_clump(rule, x, z) && area.allows(rule, x, z))
+                .only_where(|x, z| self.in_patch(x, z) && self.in_clump(rule, x, z) && area.allows(rule, x, z))
                 .places()?;
             for (i, p) in places.into_iter().enumerate() {
                 let Some(model) = self.models.pick(area, &rule.part, i as u64 ^ tile.seed() as u64) else {
@@ -396,6 +418,207 @@ impl WorldGenerator for Downs {
         }
         Ok(())
     }
+
+    /// The continent's placeholder scatter outside the patch, by region look.
+    fn populate_open(&self, c: &Continent, tile: &mut Tile) -> EngineResult<()> {
+        let (min, max) = (tile.min(), tile.max());
+        let seed = c.map.seed;
+        // A rule's share at a point for the region that holds it there.
+        let share = |rule: &OpenRule, x: f32, z: f32| -> Option<(f32, &str)> {
+            let look = &c.map.regions[c.scatter_region(x, z)].look;
+            let clump = |scale: f32, cover: f32| {
+                let v = noise::fbm2(seed ^ (rule.salt as u64 * 0x51), x / scale, z / scale, 3) * 0.5 + 0.5;
+                smoothstep(1.0 - cover, 1.0 - cover + 0.08, v)
+            };
+            let (amount, kind) = match rule.salt {
+                1 => (clump(140.0, ((look.trees - 0.6) / 2.4).clamp(0.0, 0.95)), look.tree.as_str()),
+                2 => (clump(60.0, (look.trees * 0.25).min(0.6)), look.tree.as_str()),
+                3 => ((look.trees * 0.8).min(1.0), if look.tree == "pine" { "pine" } else { "oak" }),
+                4 => (0.25 + 0.35 * look.trees.min(1.0) * (1.0 - look.dry), "shrub"),
+                _ => ((look.rocks * 0.45 + c.slope(x, z) * 0.8).min(1.0), ["boulder", "block", "slab"][((x * 7.0 + z * 13.0).abs() as usize) % 3]),
+            };
+            (amount > 0.0).then_some((amount, kind))
+        };
+        let allowed = |rule: &OpenRule, x: f32, z: f32| -> bool {
+            if self.in_patch(x, z) {
+                return false;
+            }
+            let h = c.height(x, z);
+            if c.water_level(x, z).is_some_and(|l| l > h - 0.3) || h < 1.0 || c.slope(x, z) > rule.max_slope {
+                return false;
+            }
+            if c.road_at(x, z).is_some_and(|r| r.distance < r.width_m * 0.5 + rule.clear) {
+                return false;
+            }
+            if c.river_at(x, z).is_some_and(|r| r.distance < r.width_m * 0.5 + rule.clear + 2.0) {
+                return false;
+            }
+            if c.map.places.iter().any(|p| p.kind == "settlement" && (p.at[0] - x).hypot(p.at[1] - z) < p.footprint_m.unwrap_or(0.0)) {
+                return false;
+            }
+            let Some((amount, _)) = share(rule, x, z) else { return false };
+            noise::unit(noise::hash3(seed ^ rule.salt as u64, (x * 4.0) as i64, (z * 4.0) as i64)) < amount
+        };
+        for rule in [&FOREST, &GROVE, &LONE, &SHRUB, &ROCK] {
+            let places = Scatter::new(tile.seed() ^ rule.salt.wrapping_mul(0x2F6B_3A1D))
+                .rect(min.x, min.y, max.x, max.y)
+                .spacing(rule.spacing)
+                .density(rule.density)
+                .scale_range(rule.scale[0], rule.scale[1])
+                .on_ground(|x, z| c.height(x, z) - 0.15)
+                .only_where(|x, z| allowed(rule, x, z))
+                .places()?;
+            for (i, p) in places.into_iter().enumerate() {
+                let Some((_, kind)) = share(rule, p.position.x, p.position.z) else { continue };
+                let Some(model) = self.models.by_kind(kind, i as u64 ^ tile.seed() as u64) else { continue };
+                let place = if rule.sink > 0.0 {
+                    let s = p.scale * 1.4;
+                    let at = p.position - Vec3::Y * s * rule.sink;
+                    Place::new(at.x, at.y, at.z).with_yaw_deg(p.yaw_degrees).with_stretch(Vec3::new(s, s * 0.7, s))
+                } else {
+                    p
+                };
+                tile.place(model, place);
+            }
+        }
+        // The bridges whose middle lies in this tile.
+        for (mesh, place) in &self.bridges {
+            if place.position.x >= min.x && place.position.x < max.x && place.position.z >= min.y && place.position.z < max.y {
+                tile.spawn_solid(mesh.clone(), *place);
+            }
+        }
+        Ok(())
+    }
+}
+
+fn smoothstep(a: f32, b: f32, x: f32) -> f32 {
+    noise::smoothstep(a, b, x)
+}
+
+impl WorldGenerator for Land {
+    fn height(&self, x: f32, z: f32) -> f32 {
+        match &self.continent {
+            Some(c) => c.height(x, z),
+            None => self.area.height(x, z),
+        }
+    }
+
+    fn ground_cover(&self, x: f32, z: f32) -> Option<GroundCover> {
+        let green = match &self.continent {
+            Some(c) if !self.in_patch(x, z) => c.look_at(x, z).0,
+            _ => self.area.cover(x, z).green,
+        };
+        Some(GroundCover { green, snow_line: 1.0e4 })
+    }
+
+    fn grain(&self, x: f32, z: f32) -> f32 {
+        if self.in_patch(x, z) {
+            self.area.grain(x, z)
+        } else {
+            0.0
+        }
+    }
+
+    fn wild(&self, x: f32, z: f32) -> f32 {
+        match &self.continent {
+            Some(c) if !self.in_patch(x, z) => c.look_at(x, z).2,
+            _ => self.area.wild(x, z),
+        }
+    }
+
+    fn paint(&self, x: f32, z: f32) -> [f32; engine::ground_paint::MAX_GROUND_LAYERS] {
+        let p = match &self.continent {
+            Some(c) if !self.in_patch(x, z) => {
+                let open = c.paint(x, z);
+                let t = smoothstep(0.0, PAINT_EASE_M, c.outside_patch(x, z));
+                if t < 1.0 {
+                    let own = self.area.paint(x, z);
+                    std::array::from_fn(|i| own[i] + (open[i] - own[i]) * t)
+                } else {
+                    open
+                }
+            }
+            _ => self.area.paint(x, z),
+        };
+        let mut w = [0.0; engine::ground_paint::MAX_GROUND_LAYERS];
+        w[..p.len()].copy_from_slice(&p);
+        w
+    }
+
+    fn has_water(&self) -> bool {
+        self.continent.is_some()
+    }
+
+    fn sea(&self) -> Option<engine::water::Sea> {
+        self.continent.as_ref().map(|c| {
+            engine::water::Sea::calm(c.map.frame.sea_level_m).with_swell(engine::water::Swell {
+                height: 0.5,
+                period: 7.0,
+                direction_deg: 250.0,
+            })
+        })
+    }
+
+    fn water_level(&self, x: f32, z: f32) -> Option<f32> {
+        self.continent.as_ref().and_then(|c| c.water_level(x, z))
+    }
+
+    fn water_sources(&self, min: Vec2, max: Vec2) -> Vec<engine::water::WaterSource> {
+        let Some(c) = &self.continent else { return vec![] };
+        c.springs([min.x, min.y], [max.x, max.y])
+            .into_iter()
+            .map(|s| engine::water::WaterSource { position: Vec3::new(s.at[0], s.level, s.at[1]), rate: s.flow })
+            .collect()
+    }
+
+    fn populate(&self, tile: &mut Tile) -> EngineResult<()> {
+        self.populate_patch(tile)?;
+        if let Some(c) = &self.continent {
+            self.populate_open(c, tile)?;
+        }
+        Ok(())
+    }
+}
+
+/// A stone bridge at every road crossing the map calls a bridge: a deck
+/// across the river and its banks, level with the road, with parapets.
+pub fn bridges(c: &Continent, looks: &Looks) -> EngineResult<Vec<(Mesh, Place)>> {
+    let mut out = vec![];
+    for road in &c.roads {
+        for (at, river) in &road.bridges {
+            let r = &c.rivers[*river];
+            // The road's way here: its nearest segment.
+            let k = (1..road.line.len())
+                .min_by(|&a, &b| {
+                    let d = |i: usize| (road.line[i][0] - at[0]).hypot(road.line[i][1] - at[1]);
+                    d(a).total_cmp(&d(b))
+                })
+                .unwrap_or(1);
+            let (a, b) = (road.line[k - 1], road.line[k]);
+            let yaw = (b[0] - a[0]).atan2(b[1] - a[1]).to_degrees();
+            let near = c.river_at(at[0], at[1]);
+            let surface = near.map_or(0.0, |n| n.surface);
+            let deck = c.road_at(at[0], at[1]).map_or(surface + 1.2, |n| n.height).max(surface + 1.0);
+            let length = r.width_m + 2.0 * 6.0 + 8.0;
+            let width = road.width_m + 1.0;
+            let mut m = Mesh::new();
+            let stone = rgb(176, 166, 148);
+            // Deck, parapets, and piers in the water every 12 m.
+            m.add_box((0.0, -0.35, 0.0), (width, 0.7, length), stone)?;
+            for side in [-1.0f32, 1.0] {
+                m.add_box((side * (width * 0.5 - 0.2), 0.35, 0.0), (0.4, 0.7, length), stone)?;
+            }
+            let piers = (r.width_m / 12.0).floor() as i32;
+            for i in 0..piers {
+                let z = (i as f32 - (piers - 1) as f32 * 0.5) * 12.0;
+                let h = deck - surface + 4.0;
+                m.add_box((0.0, -h * 0.5 - 0.7, z), (width * 0.9, h, 1.6), stone)?;
+            }
+            let mesh = looks.finish(m, "ashlar")?;
+            out.push((mesh, Place::new(at[0], deck, at[1]).with_yaw_deg(yaw)));
+        }
+    }
+    Ok(out)
 }
 
 /// The pieces that are built meshes (not trees or rocks), merged into one

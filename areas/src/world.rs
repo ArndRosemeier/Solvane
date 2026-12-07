@@ -65,6 +65,33 @@ pub struct Region {
     pub colour: String,
     /// In the alpha slice.
     pub alpha: bool,
+    /// A placeholder look until the region has its biome recipe (world plan W1).
+    #[serde(default)]
+    pub look: RegionLook,
+}
+
+/// A region's placeholder look: enough to tell the regions apart while
+/// walking, until each gets its biome recipe (W2).
+#[derive(Debug, Clone, Deserialize)]
+pub struct RegionLook {
+    /// 1 grass, 0 bare dry ground.
+    pub green: f32,
+    /// How much of the open ground is bare soil or rock.
+    pub dry: f32,
+    /// Long, uncut grass (0 grazed, 1 wild).
+    pub wild: f32,
+    /// Trees: 0 none, 1 groves and lone trees, 3 forest.
+    pub trees: f32,
+    /// cypress, oak or pine.
+    pub tree: String,
+    /// Rocks and boulders: 0 none, 1 some, 2 many.
+    pub rocks: f32,
+}
+
+impl Default for RegionLook {
+    fn default() -> Self {
+        RegionLook { green: 0.9, dry: 0.1, wild: 0.4, trees: 0.5, tree: "oak".into(), rocks: 0.3 }
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -365,6 +392,10 @@ impl WorldMap {
         for road in &self.roads {
             for river in &self.rivers {
                 for at in crossings(&road.line, &river.line) {
+                    // Inside a lake the road is a causeway over still water.
+                    if self.lakes.iter().any(|l| inside(&l.outline, at)) {
+                        continue;
+                    }
                     let listed = road
                         .crossings
                         .iter()

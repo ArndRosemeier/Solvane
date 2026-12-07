@@ -29,6 +29,22 @@ at the sea, a lake or another river; every road crossing a river does so on a li
 ford; every settlement is on a road and all of them are on one network; every alpha region has a
 settlement; walls are palisade or stone; a harbour lies on the shore inside its footprint and faces the sea; the Suncoast patch is Suncoast land.
 
+**The land** (world plan W1, `solvane_areas::continent::Continent`): the map baked at load (8 m
+rasters, about half a second) into heights, water and region weights, in layers applied in a fixed
+order: region shape (base and relief blended over `blend_m`, plus ridges, easing into the Suncoast
+patch's own land within 400 m of it), the coast, river valleys, lakes (bed and lip), pads under
+settlements, roads (graded to 8% causeway, 12% road, 18% track, level across, an earthen causeway
+where a road runs over a lake), and river channels (shallow at a ford, a stone bridge where the map
+says bridge). Inside the patch the land is the patch's own, unchanged. A lake's `level_m` is what its
+land allows (a little under the lowest ground round it); when you move land or lakes, run
+`cargo run --release -p solvane_areas --example continent` and copy the levels it prints. Each
+region's `look` (green, dry, wild, trees, tree, rocks) is a placeholder until it has its biome recipe
+(W2). Rules (`areas/tests/continent.rs`, baked at 32 m): lakes sit in their land and hold their
+water, rivers only run downhill and hold water, roads keep their grades and stay dry, bridges are
+over their rivers, the patch is set in unchanged without a step, region and paint weights add up,
+places are dry, and one can walk the roads from Valenport to Grom-Vash. The same example writes a
+shaded picture, `target/continent/veridia.ppm`; `calibration/continent` flies it in Engine.
+
 **Seeing it:** `python tools/world_map.py veridia target/world_map/veridia.html` draws the map with
 layers to switch (regions, coast, ridges, lakes, rivers, roads and bridges, footprints, places,
 grid, level bands, names); hover anything for its data.
