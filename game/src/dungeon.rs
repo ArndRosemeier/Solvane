@@ -17,6 +17,35 @@ pub struct DungeonLooks {
     pub note: String,
     /// Calibration cameras: absolute eye and look points.
     pub views: BTreeMap<String, View>,
+    /// The light of its torches, braziers and fires.
+    pub lights: Lights,
+    /// How far the eye may open up inside, in stops: low, so the dark
+    /// between two fires stays dark.
+    pub eye_brighter_stops: f32,
+}
+
+#[derive(Deserialize, Clone, Copy, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Lights {
+    pub torch: FireLight,
+    pub brazier: FireLight,
+    pub fire: FireLight,
+}
+
+/// One kind of flame: its colour (sRGB), strength and reach.
+#[derive(Deserialize, Clone, Copy, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct FireLight {
+    pub color: [u8; 3],
+    pub strength: f32,
+    pub reach_m: f32,
+}
+
+impl FireLight {
+    fn lamp(&self, at: Vec3, flicker: f32) -> Lamp {
+        let [r, g, b] = self.color;
+        Lamp::point(at, rgb(r, g, b), self.strength, self.reach_m).flicker(flicker)
+    }
 }
 
 #[derive(Deserialize, Clone, Copy, Debug)]
@@ -73,7 +102,11 @@ pub struct DungeonShown {
 
 /// Lights the warren by its rules (torches, braziers, fires) and puts a
 /// simple body under each flame.
-pub fn spawn_dungeon(world: &mut World, warren: &Warren) -> EngineResult<DungeonShown> {
+pub fn spawn_dungeon(
+    world: &mut World,
+    warren: &Warren,
+    lights: &Lights,
+) -> EngineResult<DungeonShown> {
     let mut shown = DungeonShown {
         lamps: vec![],
         entities: vec![],
@@ -98,7 +131,7 @@ pub fn spawn_dungeon(world: &mut World, warren: &Warren) -> EngineResult<Dungeon
                 stick.append_translated(&head, Vec3::ZERO)?;
                 let e = world.place(stick, Place::new(p.x, p.y, p.z).with_yaw_deg(yaw_deg))?;
                 shown.entities.push(e);
-                let lamp = Lamp::fire(p + Vec3::Y * 0.15).flicker(flicker);
+                let lamp = lights.torch.lamp(p + Vec3::Y * 0.15, flicker);
                 shown.lamps.push(world.add_lamp(lamp)?);
             }
             LightKind::Brazier => {
@@ -113,8 +146,9 @@ pub fn spawn_dungeon(world: &mut World, warren: &Warren) -> EngineResult<Dungeon
                 bowl.append_translated(&coals, Vec3::new(0.0, 1.08, 0.0))?;
                 let e = world.place(bowl, Place::new(p.x, p.y, p.z))?;
                 shown.entities.push(e);
-                let lamp = Lamp::fire(p + Vec3::Y * 1.5)
-                    .flicker(flicker)
+                let lamp = lights
+                    .brazier
+                    .lamp(p + Vec3::Y * 1.5, flicker)
                     .shadows(k % 3 == 0);
                 shown.lamps.push(world.add_lamp(lamp)?);
             }
@@ -127,7 +161,7 @@ pub fn spawn_dungeon(world: &mut World, warren: &Warren) -> EngineResult<Dungeon
                 ring.append_translated(&coals, Vec3::new(0.0, 0.17, 0.0))?;
                 let e = world.place(ring, Place::new(p.x, p.y, p.z))?;
                 shown.entities.push(e);
-                let lamp = Lamp::fire(p + Vec3::Y * 0.9).flicker(flicker).shadows(true);
+                let lamp = lights.fire.lamp(p + Vec3::Y * 0.9, flicker).shadows(true);
                 shown.lamps.push(world.add_lamp(lamp)?);
             }
         }
@@ -149,8 +183,10 @@ pub fn spawn_dungeon(world: &mut World, warren: &Warren) -> EngineResult<Dungeon
 }
 
 /// A pool's surface around its middle: 0.5 m cells where the carved air
-/// reaches the level and the water is more than ankle deep, darker where
-/// it is deeper.
+/// reaches below the level, darker where it is deeper, and one more ring of
+/// cells round them that lies under the rock, so the sheet's edge is cut
+/// by the banks (where the floor rises out of the water) and not by its
+/// cells.
 fn pool_sheet(warren: &Warren, pool: &Pool) -> EngineResult<Mesh> {
     const CELL: f32 = 0.5;
     let n = (pool.radius_m / CELL).ceil() as i32 + 2;
@@ -162,15 +198,37 @@ fn pool_sheet(warren: &Warren, pool: &Pool) -> EngineResult<Mesh> {
         warren
             .floor_below(p, 40.0)
             .map(|f| pool.level - f)
-            .filter(|d| *d > 0.15)
+            .filter(|d| *d > 0.0)
     };
+    let mut depths: Vec<Option<f32>> = vec![None; side * side];
     for j in -n..=n {
         for i in -n..=n {
             let (x, z) = (i as f32 * CELL, j as f32 * CELL);
-            if x.hypot(z) > pool.radius_m + CELL {
-                continue;
+            if x.hypot(z) <= pool.radius_m + CELL {
+                depths[(j + n) as usize * side + (i + n) as usize] = wet(x, z);
             }
-            let Some(depth) = wet(x, z) else { continue };
+        }
+    }
+    for j in -n..=n {
+        for i in -n..=n {
+            let (x, z) = (i as f32 * CELL, j as f32 * CELL);
+            let here = depths[(j + n) as usize * side + (i + n) as usize];
+            // The bank ring: next to water, under the rock.
+            let bank = || {
+                (-1..=1).any(|dj: i32| {
+                    (-1..=1).any(|di: i32| {
+                        let (a, b) = (i + di, j + dj);
+                        (-n..=n).contains(&a)
+                            && (-n..=n).contains(&b)
+                            && depths[(b + n) as usize * side + (a + n) as usize].is_some()
+                    })
+                })
+            };
+            let depth = match here {
+                Some(d) => d,
+                None if bank() => 0.0,
+                None => continue,
+            };
             let id = mesh.add_point(Vec3::new(x, 0.0, z))?;
             let k = (depth / 3.0).clamp(0.0, 1.0);
             let mix = |a: f32, b: f32| (a + (b - a) * k) as u8;

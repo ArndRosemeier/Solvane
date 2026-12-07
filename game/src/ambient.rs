@@ -1,0 +1,131 @@
+//! Small life round the player: butterflies over the grass by day, songbird
+//! flocks that lift off when someone comes near, midges, fireflies after
+//! dusk and moths round lit lamps. Engine's `critters` module draws and
+//! moves them; this file tells it what the land is like (wood, meadow,
+//! water, town) and what time of day it is, and startles it when blows land.
+
+use crate::land::tree_cover;
+use engine::prelude::*;
+use solvane_areas::continent::Continent;
+use solvane_areas::Area;
+use std::sync::Arc;
+
+/// The land as small life sees it.
+pub struct CritterLand {
+    pub area: Arc<Area>,
+    pub continent: Arc<Continent>,
+}
+
+/// Grass height the songbirds stand in and the butterflies rest on (the
+/// game's sward, `land::GRASS`).
+const SWARD_M: f32 = 0.24;
+
+impl CritterLand {
+    fn town(&self, x: f32, z: f32) -> bool {
+        self.continent.map.places.iter().any(|p| {
+            p.kind == "settlement"
+                && (p.at[0] - x).hypot(p.at[1] - z) < p.footprint_m.unwrap_or(0.0)
+        })
+    }
+}
+
+impl CritterGround for CritterLand {
+    fn height(&self, x: f32, z: f32) -> f32 {
+        self.continent.height(x, z)
+    }
+
+    fn habitat(&self, x: f32, z: f32) -> Habitat {
+        let c = &self.continent;
+        let h = c.height(x, z);
+        if c.water_level(x, z).is_some_and(|l| l > h - 0.1) {
+            return Habitat::Water;
+        }
+        if self.town(x, z) {
+            return Habitat::Town;
+        }
+        if c.slope(x, z) > 0.7 || c.road_at(x, z).is_some_and(|r| r.distance < r.width_m * 0.5) {
+            return Habitat::Bare;
+        }
+        let here = tree_cover(&self.area, c, x, z);
+        if here > 0.6 {
+            return Habitat::Wood;
+        }
+        // Next to a wood: the edge, where most small life is.
+        let near = [(18.0, 0.0), (-18.0, 0.0), (0.0, 18.0), (0.0, -18.0)]
+            .iter()
+            .map(|(dx, dz)| tree_cover(&self.area, c, x + dx, z + dz))
+            .fold(here, f32::max);
+        if near > 0.4 {
+            Habitat::WoodEdge
+        } else {
+            Habitat::Meadow
+        }
+    }
+
+    fn cover(&self, x: f32, z: f32) -> f32 {
+        match self.habitat(x, z) {
+            Habitat::Meadow | Habitat::WoodEdge => SWARD_M,
+            _ => 0.0,
+        }
+    }
+}
+
+/// How much daylight there is at `hour` (0..24): 1 by day, 0 at night,
+/// passing through dusk and dawn.
+pub fn daylight(hour: f32) -> f32 {
+    let sun = ((hour - 6.0) / 12.0 * std::f32::consts::PI).sin();
+    ((sun + 0.12) / 0.35).clamp(0.0, 1.0)
+}
+
+/// The small life round the player.
+pub struct Ambient {
+    land: CritterLand,
+    critters: Critters,
+}
+
+impl Ambient {
+    pub fn new(area: Arc<Area>, continent: Arc<Continent>, seed: u64) -> EngineResult<Self> {
+        Ok(Self {
+            land: CritterLand { area, continent },
+            critters: Critters::new(CritterSettings::default(), seed)?,
+        })
+    }
+
+    /// Something loud happened at `at` (a blow, a spell): birds and
+    /// butterflies near it take off.
+    pub fn startle(&mut self, at: Vec3, radius_m: f32) {
+        self.critters.startle(at, radius_m);
+    }
+
+    /// Every frame: `focus` is the player's feet, `movers` everyone walking
+    /// about who scares birds (players, mobs, wild animals running).
+    pub fn update(
+        &mut self,
+        world: &mut World,
+        focus: Vec3,
+        hour: f32,
+        movers: &[Vec3],
+        dt: f32,
+    ) -> EngineResult<CritterStats> {
+        let scene = CritterScene {
+            focus,
+            daylight: daylight(hour),
+            movers,
+        };
+        self.critters.update(world, &self.land, &scene, dt)?;
+        Ok(self.critters.stats())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn day_and_night() {
+        assert_eq!(daylight(12.0), 1.0);
+        assert_eq!(daylight(0.0), 0.0);
+        let dusk = daylight(18.3);
+        assert!(dusk > 0.0 && dusk < 1.0, "{dusk}");
+    }
+}

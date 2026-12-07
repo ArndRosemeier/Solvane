@@ -373,6 +373,7 @@ fn check_assets() -> EngineResult<()> {
     let garments: Vec<String> = garments.into_iter().collect();
     let mut missing = solvane_game::character::missing_assets(&root(), &garments, clips_on());
     missing.extend(solvane_game::livestock::missing_files(&root()));
+    missing.extend(solvane_game::wildlife::missing_files(&root()));
     if missing.is_empty() {
         return Ok(());
     }
@@ -574,6 +575,12 @@ fn start_play(
     .map_err(bad)?;
     let creature_models =
         CreatureModels::load(&root().join("assets/creatures"), looks, &creatures)?;
+    // Butterflies, songbirds, midges, fireflies and moths round the player.
+    let mut ambient = solvane_game::ambient::Ambient::new(area.clone(), continent.clone(), 0x5017_A2E)?;
+    // Deer, boar, foxes, rabbits and pheasants in the open land (data/wildlife.json).
+    let mut wildlife =
+        solvane_game::wildlife::Wildlife::load(&root(), area.clone(), continent.clone(), 0x3117_D11F)?;
+    wildlife.check(rules)?;
     // The front-end demo plays no bot: it only enters, saves and loads back.
     let demo = !front_demo
         && setting("SOLVANE_DEMO")
@@ -651,6 +658,22 @@ fn start_play(
                 }
             }
         }
+    }
+    // SOLVANE_WILD=<kind>[:n]: start 45 m from the nearest group of that
+    // kind, facing it, so the shot below finds one (it is an error if
+    // none lives within 4 km).
+    if let Some(kind) = setting("SOLVANE_WILD")
+        .map(|v| v.split(':').next().unwrap_or_default().trim().to_string())
+        .filter(|k| !k.is_empty() && k.parse::<usize>().is_err())
+    {
+        let from = Vec2::new(start.at[0], start.at[1]);
+        let site = wildlife
+            .find(&kind, from, 4000.0)?
+            .ok_or_else(|| bad(format!("SOLVANE_WILD={kind}: no group within 4 km of the start")))?;
+        let back = (from - site).normalize_or(Vec2::X);
+        let at = site + back * 45.0;
+        start.at = [at.x, at.y];
+        start.yaw_deg = (site.x - at.x).atan2(site.y - at.y).to_degrees();
     }
     // Stand on the middle of the road, if the start is by one.
     if let Some((d, w, q)) = area.road(start.at[0], start.at[1]) {
@@ -868,13 +891,36 @@ fn start_play(
                 .ok_or_else(|| bad(format!("SOLVANE_VIEW={v:?}: use turn,pitch in degrees")))?,
         ),
     };
+    // SOLVANE_HERD=<n> or <stock>[:<n>] (sheep, swine:1, ...): a shot of a planted herd.
     let shot_herd = match setting("SOLVANE_HERD") {
         None => None,
-        Some(v) => Some(
-            v.trim()
+        Some(v) => {
+            let (stock, n) = match v.split_once(':') {
+                Some((s, n)) => (Some(s.trim().to_string()), n.trim()),
+                None if v.trim().parse::<usize>().is_ok() => (None, v.trim()),
+                None => (Some(v.trim().to_string()), "0"),
+            };
+            let n = n
                 .parse::<usize>()
-                .map_err(|_| bad(format!("SOLVANE_HERD={v:?}: use a number")))?,
-        ),
+                .map_err(|_| bad(format!("SOLVANE_HERD={v:?}: use <n> or <stock>[:<n>]")))?;
+            Some((stock, n))
+        }
+    };
+    // SOLVANE_WILD=<n> or <kind>[:n]: a shot of a wild group (nearest first).
+    let shot_wild: Option<(Option<String>, usize)> = match setting("SOLVANE_WILD") {
+        None => None,
+        Some(v) => {
+            let (kind, n) = match v.split_once(':') {
+                Some((k, n)) => (Some(k.to_string()), n),
+                None if v.trim().parse::<usize>().is_ok() => (None, v.as_str()),
+                None => (Some(v.clone()), "0"),
+            };
+            let n = n
+                .trim()
+                .parse::<usize>()
+                .map_err(|_| bad(format!("SOLVANE_WILD={v:?}: use <kind>[:n] or a number")))?;
+            Some((kind, n))
+        }
     };
     let mut drawn_yaw = start.yaw_deg;
     let step_dirt = Sound::stock(Stock::KnockSoft, 0);
@@ -1182,6 +1228,25 @@ fn start_play(
             eprintln!("solvane: drew the town {id}");
         }
         towns.tick_animals(world, frame.dt)?;
+        let wild = wildlife.update(world, &mut host, &[feet], frame.dt)?;
+        world.report("wild groups", wild.groups as u32);
+        world.report("wild animals", wild.animals as u32);
+        world.report("wild units", wild.units as u32);
+        world.report("wild alarms", wild.alarms as u32);
+        world.report("wild dead", wild.dead as u32);
+        {
+            let movers: Vec<Vec3> = std::iter::once(feet)
+                .chain(mob_bodies.values().map(|b| b.feet))
+                .chain(wildlife.movers())
+                .collect();
+            let hour = SkyClock::sky_of(&rules.world, clock_s).0;
+            let small = ambient.update(world, feet, hour, &movers, frame.dt)?;
+            world.report("butterflies", small.butterflies as u32);
+            world.report("songbirds", (small.birds_on_ground + small.birds_flying) as u32);
+            world.report("bird takeoffs", small.takeoffs as u32);
+            world.report("fireflies", small.firefly_patches as u32);
+            world.report("moths", small.moths as u32);
+        }
         if let Some(l) = towns.livestock() {
             let (herds, animals) = l.herds().counts();
             world.report("herds", herds);
@@ -1200,6 +1265,10 @@ fn start_play(
             let Some(m) = host.mob(u).cloned() else {
                 continue;
             };
+            if m.wild.is_some() {
+                // Wild animals are drawn by the wildlife (their herds).
+                continue;
+            }
             if m.gone {
                 if let Some(b) = mob_bodies.remove(&u) {
                     world.despawn(b.entity);
@@ -1384,6 +1453,7 @@ fn start_play(
                 }
                 Event::Fight(fe) => {
                     spell_fx.on_event(world, fe, &bodies, host.fight());
+                    wildlife.on_fight_event(world, fe)?;
                     match fe {
                         FightEvent::Hit {
                             target,
@@ -1399,6 +1469,7 @@ fn start_play(
                                     .map_or(feet, |m| m.w_axis.truncate())
                                     + Vec3::Y * b.height_m * 0.7
                             });
+                            ambient.startle(at, 14.0);
                             let pitch = if *crit {
                                 0.7
                             } else {
@@ -1531,29 +1602,51 @@ fn start_play(
         } else {
             cam.place(world, &continent, me, feet);
         }
-        // SOLVANE_HERD=<n>: a shot of the n-th planted herd (nearest first), from 14 m off on
-        // the player's side and 5 m up.
-        if let (Some(n), Some(l)) = (shot_herd, towns.livestock()) {
+        // SOLVANE_HERD: a shot of the n-th planted herd (nearest first; of one stock when
+        // named), from 7 m off on the player's side and 2.6 m up, aimed at its middle animal.
+        if let (Some((stock, n)), Some(l)) = (shot_herd.as_ref(), towns.livestock()) {
+            let n = *n;
             let herds = l.herds();
             let mut near: Vec<(f32, Vec3)> = herds
                 .herd_ids()
+                .filter(|&id| {
+                    stock.as_ref().is_none_or(|s| {
+                        herds
+                            .animals(id)
+                            .any(|a| l.stock_of(a.kind).is_some_and(|k| k.key() == s))
+                    })
+                })
                 .filter_map(|id| {
+                    // The animal nearest the herd's middle: the camera frames it and its
+                    // neighbours.
                     let at: Vec<Vec2> = herds.animals(id).map(|a| a.at).collect();
                     let mid = at.iter().copied().sum::<Vec2>() / at.len().max(1) as f32;
-                    (!at.is_empty()).then(|| {
-                        let y = continent.height(mid.x, mid.y);
-                        (
-                            mid.distance(Vec2::new(feet.x, feet.z)),
-                            Vec3::new(mid.x, y, mid.y),
-                        )
-                    })
+                    let one = at.iter().copied().min_by(|a, b| a.distance(mid).total_cmp(&b.distance(mid)))?;
+                    let y = continent.height(one.x, one.y);
+                    Some((one.distance(Vec2::new(feet.x, feet.z)), Vec3::new(one.x, y, one.y)))
                 })
                 .collect();
             near.sort_by(|a, b| a.0.total_cmp(&b.0));
             if let Some(&(_, mid)) = near.get(n % near.len().max(1)) {
                 let side = (feet - mid).with_y(0.0).normalize_or(Vec3::X);
-                let eye = mid + side * 14.0;
-                let eye = eye.with_y(continent.height(eye.x, eye.z).max(mid.y) + 5.0);
+                let eye = mid + side * 7.0;
+                let eye = eye.with_y(continent.height(eye.x, eye.z).max(mid.y) + 2.6);
+                world.look_at_up(eye, mid + Vec3::Y * 0.6, Vec3::Y);
+            }
+        }
+        if let Some((kind, n)) = &shot_wild {
+            let mut near: Vec<(f32, Vec3)> = wildlife
+                .groups()
+                .into_iter()
+                .filter(|(k, _)| kind.as_ref().is_none_or(|w| w == k))
+                .map(|(_, mid)| ((mid - feet).with_y(0.0).length(), mid))
+                .collect();
+            near.sort_by(|a, b| a.0.total_cmp(&b.0));
+            world.report("wild shot groups", near.len() as u32);
+            if let Some(&(_, mid)) = near.get(n % near.len().max(1)) {
+                let side = (feet - mid).with_y(0.0).normalize_or(Vec3::X);
+                let eye = mid + side * 24.0;
+                let eye = eye.with_y(continent.height(eye.x, eye.z).max(mid.y) + 3.0);
                 world.look_at_up(eye, mid + Vec3::Y * 0.6, Vec3::Y);
             }
         }
@@ -1740,7 +1833,11 @@ fn start_play(
 
         // Self-checks for verify runs.
         let ground = continent.height(feet.x, feet.z);
-        world.check("the player stays on the land", feet.y > ground - 0.6);
+        // (Not while SOLVANE_HERD holds the camera on a herd far off: the land streams
+        // round the camera there, not round the player.)
+        if shot_herd.is_none() {
+            world.check("the player stays on the land", feet.y > ground - 0.6);
+        }
         if let Some(last) = last_feet {
             moved_m += Vec3::new(feet.x - last.x, 0.0, feet.z - last.z).length();
         }

@@ -114,12 +114,22 @@ fn main() -> EngineResult<()> {
         move |world, frame| {
             if frame.first {
                 world.set_physical_sky(Some(PhysicalSky::at_hour(hour)));
-                world.set_eye_adaptation(Some(EyeAdaptation::default()));
+                world.set_eye_adaptation(Some(
+                    EyeAdaptation::default().range(1.0, looks.eye_brighter_stops)?,
+                ));
                 world.set_light_shafts(4.0)?;
                 world.set_view_distance(6000.0)?;
                 world.set_camera_lens(FOV_Y, 0.1);
+                // Comparisons: GNOLL_GI=0 lights without the probes (plain sky
+                // light everywhere), GNOLL_DEBUG=<flags> sets Engine's debug shading.
+                if setting("GNOLL_GI").as_deref() == Some("0") {
+                    world.set_global_illumination(None);
+                }
+                if let Some(flags) = setting("GNOLL_DEBUG") {
+                    world.set_debug_shading(flags.parse().map_err(bad)?);
+                }
                 spawn_land(world, &area, Some(&c), None, false)?;
-                let shown = spawn_dungeon(world, &warren)?;
+                let shown = spawn_dungeon(world, &warren, &looks.lights)?;
                 world.report("dungeon_lamps", shown.lamps.len());
                 // The mouth: a doorway that stands open (the game's host makes
                 // the same one, `Host::add_gate`).

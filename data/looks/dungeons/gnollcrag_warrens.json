@@ -1,5 +1,5 @@
 {
- "note": "How the Gnollcrag Warrens look in the game (not its shape: data/dungeons/gnollcrag_warrens.json). views: calibration cameras (absolute eye and look points), GNOLL_VIEW in calibration/gnollcrag.",
+ "note": "How the Gnollcrag Warrens look in the game (not its shape: data/dungeons/gnollcrag_warrens.json). views: calibration cameras (absolute eye and look points), GNOLL_VIEW in calibration/gnollcrag. lights: colour (sRGB), strength and reach of each kind of flame; a torch lights about one tunnel width, so the rock between two torches stays dark. eye_brighter_stops: how far the eye opens up inside.",
  "views": {
   "approach": {
    "eye": [
@@ -169,5 +169,35 @@
     -3207.3
    ]
   }
- }
+ },
+ "lights": {
+  "torch": {
+   "color": [
+    255,
+    176,
+    104
+   ],
+   "strength": 2.4,
+   "reach_m": 9.0
+  },
+  "brazier": {
+   "color": [
+    255,
+    166,
+    92
+   ],
+   "strength": 4.5,
+   "reach_m": 13.0
+  },
+  "fire": {
+   "color": [
+    255,
+    158,
+    80
+   ],
+   "strength": 5.0,
+   "reach_m": 14.0
+  }
+ },
+ "eye_brighter_stops": 1.2
 }

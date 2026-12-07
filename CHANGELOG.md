@@ -2,6 +2,38 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.093 (2026-12-07)
+- **Wild animals live in the land** (Arnd: wild animals need combat behaviour, birds too, insects for ambience). Red deer (a stag and his hinds), wild boar, foxes, rabbits and pheasants graze, wander and lie down in groups at wood edges and on meadows, dealt round the player from `data/wildlife.json` (a group per cell, by kind, region and habitat). Deer, foxes, rabbits and pheasants watch you come, then bolt; a boar fights back once attacked and goes back to its group when calm. Anything killed falls: deer and boar play their death, rabbits and pheasants topple. Each is a real fight unit (bestiary `red_deer_stag`, `red_deer_hind`, `red_fox`, `wild_rabbit`, `pheasant`, `razorback_boar`; families `game` and `small_game` drop hides and pelts, no coin). Tab finds foes before game.
+- **Small life** (Engine 0.164 critters): butterflies over the meadows by day, songbird flocks that lift off when you come near or a blow lands, fireflies low over the grass at dusk, moths at night; where they live comes from the land (woods, wood edges, meadows, water, towns, roads).
+- The animals are WildMesh3D library models (licensed for Arnd's games, `assets/wildmesh3d/LICENSE.md`), converted by `tools/animals/convert.mjs`; the hinds wear the stag's red coat (new `textureFrom`), the library's hind is a spotted fallow deer.
+- Engine pinned at 0.169 (critters came in 0.164).
+- `SOLVANE_WILD=<kind>[:n]` starts near the nearest group of that kind and shoots it from 24 m. Shots in `calibration/wildlife/shots/`; Nightstar held 93 fps at Full HD with the deer about.
+
+## 0.092 (2026-12-07)
+- **Verify runs wait for the world to load.** Since the loading tunnel got its own thread (0.087), a verify run on a fast GPU could spend all its frames inside the tunnel and pass on an empty world. Engine 0.169 counts a run's frames only once the loading screen is gone, and fails the run if the screen stays up longer than `ENGINE_VERIFY_LOADING_S` (600 s by default).
+- `tools/verify.py` takes the window size from `--width`/`--height` first, then `ENGINE_WIDTH`/`ENGINE_HEIGHT`, then 1280x720, and prints the size it uses.
+- Engine pinned at 0.169.
+
+## 0.091 (2026-12-07)
+- **The land through a portal looks like the land you stand on**: the far side was plain, flat-lit ground. Now its roads and fields are painted (Engine 0.163), its meadow grows grass (Engine 0.165) and the sun casts shadows there (Engine 0.168), so the Way-Spire's meadow seen through the doorway matches the meadow you step out onto.
+- Engine pinned at 0.168.
+
+## 0.090 (2026-12-07)
+- **Real sheep and pigs** (Arnd: no placeholder looks): the farm sheep (a hornless lowland ewe) and pig (a ginger, black-spotted sow) are made with the creature pipeline (AssetGenerator `creature_farm_sheep`, `creature_farm_pig`, with walk, graze, lie down, lying and get up) and replace the bighorn and the boar that stood in for them. They live in `game/assets/creatures`.
+- **Every herd wears mixed coats**: white, brown and black sheep; ginger, pink and black pigs (AssetGenerator's recolour); black-and-white, brown-and-white and red cows and calves, grey, bay and chestnut horses, brown, white and black goats, brown, white and black hens (the library models recoloured with the same rules by `tools/animals/coats.py`). `data/animals.json` gives each stock its `coats` and the share of a herd that wears each.
+- Brighter cows: the white of their coats was a dull grey-brown.
+- Engine 0.162: paddock herds gather along their trough, paddocks are worn bare inside the gate and scuffed where the stock stands, and a herd starts as a group instead of scattered over its pasture. Sheep keep closer together.
+- `SOLVANE_HERD=<stock>[:<n>]` (sheep, swine, cattle, ...) shows the nearest herd of that stock from close by.
+- Engine pinned at 0.162.
+
+## 0.089 (2026-12-07)
+- **The portal rims move like magic** (Arnd: "Please make the outer decoration animate magically."). A wizard's doorway: light runs round the rim in crests, the inner edge shivers, the two lattice bands turn against each other and breathe in and out, the crystal shards orbit at their own speeds, bob and flare with comet tails behind them, small runes kindle round the rim, grow, turn and fade, and sparks spiral off it. A druid's doorway: slow waves of light round its vein, sap pulses rising up the roots out of the ground into the rim, and star motes drifting and twinkling round it. All in `game/src/portals.rs` (`rim_lines`), colours and speeds from `data/looks/portals.json`.
+
+## 0.088 (2026-12-07)
+- **Bigger houses in every town** (Arnd: "Nobody will complain about too big houses, but too small ones are always frustrating"). Engine 0.161 builds houses at game size: storeys 3.5 to 3.8 m (were 2.6 to 2.9), taprooms higher, the ruler's hall 4.3 to 4.7 m, temples 7 to 8 m; footprints, plots and lanes about 25% wider; doors and windows grow with the storey. Walking into inns, shops and temples comes next (Engine already plans and draws the insides, `settlement::interior`).
+- The map's `footprint_m` stays each town's radius, so a town now holds fewer, bigger houses; to keep the old number of houses its footprint would grow about 25%.
+- Engine pinned at 0.161.
+
 ## 0.087 (2026-12-07)
 - **The loading tunnel no longer stutters** (Arnd: "The tunnel stutters. I guess it and the game prep are on the same thread. That should not be so."). He was right: the tunnel was painted by the thread that loads the world, so it stood still whenever a loading step took longer than a frame, and for the whole of the second-long start of the game. It is now an Engine loading screen (Engine 0.160, `World::show_loading`): a thread of its own paints and presents it at the display's rate, however long the loading holds the game. It goes up when Begin is pressed and fades out over the world as before. Loading also takes bigger steps now (100 ms instead of 20), since they no longer cost the tunnel anything.
 - Engine pinned at 0.160.

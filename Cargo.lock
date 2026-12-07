@@ -796,7 +796,7 @@ dependencies = [
 [[package]]
 name = "engine"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=5cb869947bfea3a32635b27cba871fea4119eea9#5cb869947bfea3a32635b27cba871fea4119eea9"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=3637c4496233baac2dfbfd75365fead02bb2d0ab#3637c4496233baac2dfbfd75365fead02bb2d0ab"
 dependencies = [
  "bytemuck",
  "clipper2-rust",
@@ -1146,6 +1146,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2c4ee00b289aba7a9e5306d57c2d05499b2e5dc427f84ac708bd2c090212cf3e"
 dependencies = [
  "gl_generator",
+]
+
+[[package]]
+name = "gnollcrag"
+version = "0.1.0"
+dependencies = [
+ "engine",
+ "solvane_areas",
+ "solvane_game",
 ]
 
 [[package]]
@@ -3914,7 +3923,7 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 [[package]]
 name = "wgpu"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=5cb869947bfea3a32635b27cba871fea4119eea9#5cb869947bfea3a32635b27cba871fea4119eea9"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=3637c4496233baac2dfbfd75365fead02bb2d0ab#3637c4496233baac2dfbfd75365fead02bb2d0ab"
 dependencies = [
  "arrayvec",
  "bitflags 2.13.2",
@@ -3941,7 +3950,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=5cb869947bfea3a32635b27cba871fea4119eea9#5cb869947bfea3a32635b27cba871fea4119eea9"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=3637c4496233baac2dfbfd75365fead02bb2d0ab#3637c4496233baac2dfbfd75365fead02bb2d0ab"
 dependencies = [
  "arrayvec",
  "bit-set",
