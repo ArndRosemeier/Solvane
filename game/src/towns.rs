@@ -417,6 +417,15 @@ impl NearTowns {
         Ok(())
     }
 
+    /// What the towns' animals need made before the first town is drawn:
+    /// call it while loading.
+    pub fn prepare_animals(&mut self, world: &mut World) -> EngineResult<()> {
+        match self.cats.as_mut() {
+            Some(c) => c.prepare(world),
+            None => Ok(()),
+        }
+    }
+
     /// The towns' cats, when let loose.
     pub fn cats(&self) -> Option<&crate::town_cats::TownCats> {
         self.cats.as_ref()

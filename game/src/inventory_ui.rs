@@ -318,6 +318,8 @@ impl InventoryUi {
             260.0
         };
         let panel = Rect::from_min_size(pos2(x, y), vec2(320.0, h));
+        // A click on the window is not a click on the world behind it.
+        ui.block(("loot", l.corpse), panel);
         ui.glass_panel(panel, [6.0, 30.0, 6.0, 6.0]);
         ui.label(
             pos2(x + 20.0, y + 16.0),
