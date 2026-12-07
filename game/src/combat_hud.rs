@@ -82,7 +82,7 @@ fn thousands(v: f32) -> String {
     let s = n.to_string();
     let mut out = String::new();
     for (i, c) in s.chars().enumerate() {
-        if i > 0 && (s.len() - i) % 3 == 0 {
+        if i > 0 && (s.len() - i).is_multiple_of(3) {
             out.push(',');
         }
         out.push(c);
@@ -420,7 +420,10 @@ impl CombatHud {
                 ui.skin().color("bad"),
             );
         }
-        if ui.pointer().is_some_and(|p| xp_bar.expand2(vec2(4.0, 8.0)).contains(p)) {
+        if ui
+            .pointer()
+            .is_some_and(|p| xp_bar.expand2(vec2(4.0, 8.0)).contains(p))
+        {
             let title = format!("Level {}", v.xp.level);
             let progress = if v.xp.need > 0.0 {
                 format!(
@@ -432,7 +435,10 @@ impl CombatHud {
             } else {
                 "The highest level".into()
             };
-            let debt = format!("Ashen debt: {} (half of every gain pays it)", thousands(v.xp.debt));
+            let debt = format!(
+                "Ashen debt: {} (half of every gain pays it)",
+                thousands(v.xp.debt)
+            );
             let mut lines = vec![(progress.as_str(), "quiet")];
             if v.xp.debt > 0.5 {
                 lines.push((debt.as_str(), "tip"));

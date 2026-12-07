@@ -15,6 +15,7 @@ pub mod load;
 pub mod loot;
 pub mod progress;
 pub mod rng;
+pub mod save;
 pub mod sheet;
 pub mod society;
 pub mod world;

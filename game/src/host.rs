@@ -26,12 +26,14 @@ use std::collections::BTreeMap;
 
 #[path = "host_items.rs"]
 mod items;
+#[path = "host_save.rs"]
+mod save;
 #[path = "host_xp.rs"]
 mod xp;
-pub use xp::XpFrom;
 pub use items::{
     player_may, sheet_for, starting_inventory, upgrades, Corpse, CORPSE_LOOT_S, LOOT_RANGE_M,
 };
+pub use xp::XpFrom;
 
 /// The rules tick: the host steps 20 times a second (combat.json `tick`).
 pub const TICK_HZ: f32 = 20.0;
@@ -534,7 +536,6 @@ impl Host {
                 .find(|i| !self.players.contains_key(&PlayerId(*i)))
                 .unwrap_or(u8::MAX),
         );
-        let name = name.into();
         let inventory = starting_inventory(
             self.rules,
             &kit.class,
@@ -542,6 +543,20 @@ impl Host {
             who,
             self.seed ^ who.0 as u64,
         )?;
+        self.join_with(who, name, kit, inventory, feet, yaw_deg)
+    }
+
+    /// A player with their own things (a saved character), as `who`.
+    pub(crate) fn join_with(
+        &mut self,
+        who: PlayerId,
+        name: impl Into<String>,
+        kit: Kit,
+        inventory: Inventory,
+        feet: [f32; 3],
+        yaw_deg: f32,
+    ) -> Result<PlayerId, String> {
+        let name = name.into();
         let sheet = sheet_for(self.rules, &inventory, &kit.race, &name, false)?;
         let unit = self.fight.add_unit_at(sheet, Side::Players, feet);
         self.fight.set_controlled(unit, true);
@@ -1492,7 +1507,12 @@ mod tests {
                 velocity: [0.0; 3],
             },
         );
-        let ev: Vec<_> = h.take_events().into_iter().map(|e| e.event).collect();
+        let ev: Vec<_> = h
+            .take_events()
+            .into_iter()
+            .map(|e| e.event)
+            .filter(|e| !matches!(e, Event::Xp { .. }))
+            .collect();
         assert!(
             matches!(&ev[0], Event::Arrived { site, .. } if site == "Barrow"),
             "{ev:?}"
@@ -1652,24 +1672,39 @@ mod tests {
         let ev: Vec<_> = h.take_events().into_iter().map(|e| e.event).collect();
         let want = rules().kill_xp(9, Rank::Standard, 10);
         assert!(
-            ev.iter().any(|e| matches!(e, Event::Xp { who, earned, from: XpFrom::Kill { unit }, .. }
-                if *who == me && *unit == prey && (earned - want).abs() < 0.01)),
+            ev.iter().any(
+                |e| matches!(e, Event::Xp { who, earned, from: XpFrom::Kill { unit }, .. }
+                if *who == me && *unit == prey && (earned - want).abs() < 0.01)
+            ),
             "the kill paid {want} XP: {ev:?}"
         );
         assert!((h.player(me).unwrap().kit.xp - want).abs() < 0.01);
 
         // Enough XP for two levels: the sheet grows and Lv 12 brings abilities.
         let unit = h.player(me).unwrap().unit;
-        let (hp_before, n_before) = (h.fight().max_hp(unit), h.fight().unit(unit).sheet().abilities.len());
+        let (hp_before, n_before) = (
+            h.fight().max_hp(unit),
+            h.fight().unit(unit).sheet().abilities.len(),
+        );
         let need = rules().xp_to_next(10) + rules().xp_to_next(11);
         h.grant_xp(me, need, XpFrom::Quest { id: "test".into() });
         let p = h.player(me).unwrap();
         assert_eq!((p.kit.level, p.inventory.owner.level), (12, 12));
         let sheet = h.fight().unit(unit).sheet();
         assert_eq!(sheet.level, 12);
-        assert!(h.fight().max_hp(unit) > hp_before, "health grows with the level");
-        assert!(sheet.abilities.len() > n_before, "Lv 12 abilities are on the bar");
-        assert_eq!(h.fight().unit(unit).hp(), h.fight().max_hp(unit), "a level-up refills");
+        assert!(
+            h.fight().max_hp(unit) > hp_before,
+            "health grows with the level"
+        );
+        assert!(
+            sheet.abilities.len() > n_before,
+            "Lv 12 abilities are on the bar"
+        );
+        assert_eq!(
+            h.fight().unit(unit).hp(),
+            h.fight().max_hp(unit),
+            "a level-up refills"
+        );
         let ups: Vec<_> = h
             .take_events()
             .into_iter()

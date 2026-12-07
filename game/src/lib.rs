@@ -16,11 +16,13 @@
 
 pub mod bodies;
 pub mod bot;
+pub mod character;
 pub mod clipbake;
 pub mod clips;
 pub mod combat_hud;
 pub mod encounters;
 pub mod face;
+pub mod front;
 pub mod fx;
 pub mod held;
 pub mod host;
@@ -35,4 +37,5 @@ pub mod look;
 pub mod nav;
 pub mod outfit;
 pub mod space;
+pub mod towns;
 pub mod view;

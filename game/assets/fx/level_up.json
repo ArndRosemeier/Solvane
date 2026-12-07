@@ -10,19 +10,6 @@
   },
   {
    "phase": "impact",
-   "at": "target",
-   "duration": 2.4,
-   "fade_in": 0.2,
-   "fade_out": 1.4,
-   "kind": "body",
-   "look": "glow",
-   "amount": [
-    0.12,
-    0.0
-   ]
-  },
-  {
-   "phase": "impact",
    "at": "target_feet",
    "duration": 2.4,
    "fade_in": 0.25,
@@ -213,17 +200,22 @@
   },
   {
    "phase": "impact",
-   "at": "target",
+   "at": "target_feet",
    "duration": 2.4,
    "fade_in": 0.15,
    "fade_out": 1.6,
    "kind": "light",
    "color": "#ffd890",
    "intensity": [
-    2.2,
-    0.6
+    3,
+    0.5
    ],
-   "range": 5
+   "range": 6,
+   "offset": [
+    0,
+    2.6,
+    0
+   ]
   }
  ]
 }

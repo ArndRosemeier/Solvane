@@ -578,7 +578,10 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
         } if *w == who => {
             let mut line = format!("You have reached level {level}!");
             for id in learned {
-                line.push_str(&format!(" You learned {}.", ability_or_status_name(host, id)));
+                line.push_str(&format!(
+                    " You learned {}.",
+                    ability_or_status_name(host, id)
+                ));
             }
             return Some((line, Tone::Notice));
         }

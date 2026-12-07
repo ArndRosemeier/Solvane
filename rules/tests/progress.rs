@@ -19,7 +19,10 @@ fn a_level_takes_its_kills() {
         let kill = r.kill_xp(level, Rank::Standard, level);
         let kills = r.xp_to_next(level) / kill;
         let want = r.progression.kills_per_level.at(level as f32);
-        assert!((kills - want).abs() < 0.01, "L{level}: {kills} kills, want {want}");
+        assert!(
+            (kills - want).abs() < 0.01,
+            "L{level}: {kills} kills, want {want}"
+        );
     }
     // Harder mobs pay more, grey ones nothing.
     assert!(r.kill_xp(12, Rank::Standard, 10) > r.kill_xp(10, Rank::Standard, 10));

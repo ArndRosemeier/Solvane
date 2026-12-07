@@ -70,7 +70,7 @@ A mount whose `get` is `class:<id>` must be pointed at by that class's mount uti
 - Bard plate: **Lv 20** (06 §10 and the Blade-Dancer mastery disagreed; the data settles it).
 - **Heroic Over-Power** (PRG-10) counts **gear only**: average iLvl above the player's level, 0.85 levels per iLvl, ramping in from Lv 50 to full at 60, capped at 6. Consumables and mastery capstones count as their real effects, not as levels. See [`COMBAT.md`](./COMBAT.md) for the sign fix.
 
-## Levelling in the game (0.074)
+## Levelling in the game (0.075)
 
 - **Pace** (Arnd, 2026-12-07: "a lot faster than in EQ", about 25 hours from 1 to 60): `progression.json` `kills_per_level` is 2.8 + 1.47 L (0.35 of the first pass). Level 1 to 2 takes about 4 even-con kills, 10 to 11 about 18, the alpha slice 1 to 16 about 220 kills (2 to 3 hours with quests). Quest and discovery kill equivalents were scaled by the same 0.35, so they keep their 35% share.
 - **The seam**: `rules/src/progress.rs`. `Progress { level, xp, debt }` is what a save keeps; `Rules::kill_xp`, `kill_shares` (party split, con from the highest member), `quest_xp`, `discovery_xp`, `gain_xp` (debt takes half, carries into new levels, nothing past the cap), `die_xp` (debt, never a lost level), `forgive_debt`, `unlocked_at`. The simulator's `duel::kill_xp` uses the same formula.

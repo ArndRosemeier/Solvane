@@ -576,6 +576,17 @@ impl<'r> Fight<'r> {
         self.emit(|_| FightEvent::Revived { unit: id });
     }
 
+    /// Dead without a fight: a saved world puts back the mobs that were
+    /// dead when it was saved. No events (nothing happened in this fight).
+    pub fn lay_dead(&mut self, id: UnitId) {
+        self.disengage(id);
+        let u = &mut self.units[id];
+        u.alive = false;
+        u.hp = 0.0;
+        u.cast = None;
+        u.statuses.clear();
+    }
+
     /// Walls at `lo` and `hi`: nobody moves past them (a room; kiting has an end).
     pub fn set_bounds(&mut self, lo: f32, hi: f32) {
         self.bounds = Some((lo.min(hi), lo.max(hi)));
