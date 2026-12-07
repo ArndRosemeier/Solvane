@@ -1,0 +1,10 @@
+{
+  "name": "aura stun",
+  "layers": [
+    {"kind": "sound", "file": "sounds/stun.mp3", "volume": 0.8, "phase": "status", "at": "target"},
+    {"offset": [0, 0.62, 0], "fade_in": 0.2, "fade_out": 0.4, "kind": "sigil", "shape": "star", "sides": 5, "step": 2, "radius": [0.16, 0.16], "spin": 0.6, "width": 0.004, "color": "#ffe9a0", "glow": [4, 4], "phase": "status", "at": "target"},
+    {"offset": [0, 0.62, 0], "fade_in": 0.2, "fade_out": 0.4, "kind": "sigil", "shape": "ring", "radius": [0.2, 0.2], "width": 0.003, "color": "#fff4c8", "glow": [2.5, 2.5], "phase": "status", "at": "target"},
+    {"offset": [0, 0.62, 0], "kind": "particles", "rate": 20, "silhouette": "spark", "additive": true, "color": "#fff4c8", "end_color": "#ffc050", "size": 0.008, "lifetime": 0.6, "spread": [0.2, 0.03, 0.2], "jitter": [0.3, 0.2, 0.3], "glow": 5, "size_over_life": "shrink", "phase": "status", "at": "target"},
+    {"offset": [0, 0.62, 0], "fade_out": 0.4, "kind": "light", "color": "#ffe0a0", "intensity": [0.6, 0.6], "range": 2, "phase": "status", "at": "target"}
+  ]
+}

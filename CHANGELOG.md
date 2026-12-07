@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.049 (2026-12-07)
+- **Spell effects in the fight** (Arnd: "aim much higher", Hollywood-grade effects whose size follows the spell's power, with sound). Every spell now shows an effect from Engine 0.112's spell effects: a cast in the hand, a bolt that flies, an impact on the body, and sounds made with Seed Audio. Statuses show on the body for as long as they last: mez lattices, a stun star over the head, dread veins, root rings, rot mist, frost for snares, holy light for heals over time, a ward for shields.
+  - `data/fx.json` (new) says which effect each spell and status shows: by ability, else heal, else damage type, else hex; statuses by id, then tag. Power grows with the ability's unlock level (1 at level 1, 4 at level 60).
+  - `game/assets/fx/`: 21 effect files and 14 sounds (prompts in `sounds/README.md`).
+  - `fx::SpellFx` plays them from the staged combat events (cast bars start the cast, interrupts fizzle it, `StatusOn`/`StatusOff` start and end auras). A spell's hit now waits for its own bolt's flight (`SpellFx::travel_s`).
+- Engine 0.112 brings the spell effects (ray-marched fire, smoke, mist and frost; looks that grow on bodies; glowing sigils and lightning).
+
 ## 0.048 (2026-12-07)
 - Engine 0.113: motion vectors for animated characters, so TAA and the render-scale upscale no longer leave a running or swinging character jagged or smeared. Nothing changes in the game code. `ENGINE_MOTION_VECTORS=0` turns it off to compare.
 

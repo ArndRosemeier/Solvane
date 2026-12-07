@@ -1,0 +1,7 @@
+{
+  "name": "aura silence",
+  "layers": [
+    {"offset": [0, 0.55, 0], "fade_in": 0.2, "fade_out": 0.4, "kind": "sigil", "shape": "polygon", "sides": 6, "radius": [0.15, 0.15], "spin": -0.2, "plane": "facing", "width": 0.004, "color": "#d0b0ff", "glow": [3, 3], "phase": "status", "at": "target"},
+    {"offset": [0, 0.55, 0], "fade_in": 0.2, "fade_out": 0.4, "kind": "volume", "look": "shimmer", "radius": [0.2, 0.2], "phase": "status", "at": "target"}
+  ]
+}

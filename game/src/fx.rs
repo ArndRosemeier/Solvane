@@ -1,22 +1,27 @@
-//! How the fight is shown: the moment each event is presented, and the seam
-//! where spell effects hook in.
+//! How the fight is shown: the moment each event is presented, and the
+//! spell effects.
 //!
 //! The rules settle a blow the instant a swing or an ability goes off. The
 //! eye wants the blow when the weapon lands and the bolt when it arrives,
 //! so the [`Stage`] holds impact events back: a swing's hit until the
-//! swing clip's blow, a spell's hit until it has flown `Used.distance` at
-//! [`BOLT_MPS`]. Everything that shows an impact (the log, sounds, flinches,
-//! numbers, effects) reads the staged stream; the HUD's bars read the rules.
+//! swing clip's blow, a spell's hit until its bolt has flown `Used.distance`
+//! ([`SpellFx::travel_s`], else [`BOLT_MPS`]). Everything that shows an
+//! impact (the log, sounds, flinches, numbers, effects) reads the staged
+//! stream; the HUD's bars read the rules.
 //!
-//! [`on_event`] is the seam for spell effects (owned by the spell-effects
-//! thread, `data/fx.json`): it is called once per event, in the order the
-//! stage presents them, with each unit's body.
+//! [`SpellFx`] is what spells look and sound like: `data/fx.json` says
+//! which effect file (`game/assets/fx/`, Engine's `Fx` JSON) each ability
+//! and each status shows; [`SpellFx::on_event`] plays them, once per event,
+//! in the order the stage presents them.
 
 use crate::host::{Event, Stamped};
 use engine::prelude::*;
-use solvane_rules::fight::{Cause, FightEvent};
+use serde::Deserialize;
+use solvane_rules::data::{Ability, StatusDef, TargetKind};
+use solvane_rules::fight::{Cause, Fight, FightEvent};
 use solvane_rules::UnitId;
 use std::collections::BTreeMap;
+use std::path::Path;
 
 /// How fast spells fly when nothing else says (m/s).
 pub const BOLT_MPS: f32 = 25.0;
@@ -42,10 +47,278 @@ impl Bodies {
     }
 }
 
-/// Spell effects for one event. The spell-effects thread fills this in:
-/// launch on `Used` / `CastStarted`, impact on `Hit` / `Healed` /
-/// `Missed`, auras on `StatusOn` / `StatusOff`. Keep it one call per event.
-pub fn on_event(_world: &mut World, _event: &FightEvent, _bodies: &Bodies) {}
+/// `data/fx.json`: which effect each ability and status shows.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct FxTable {
+    #[serde(default)]
+    pub note: String,
+    /// Ability unlock levels mapped onto effect power (first to second).
+    pub levels: [u32; 2],
+    pub power: [f32; 2],
+    /// Effect per ability id; an empty name shows nothing.
+    #[serde(default)]
+    pub abilities: BTreeMap<String, String>,
+    /// A damaging spell's effect by its damage type.
+    pub damage: BTreeMap<String, String>,
+    /// A healing spell.
+    pub heal: String,
+    /// A spell at a foe that does no direct damage (curses, crowd control).
+    pub hex: String,
+    /// Aura per status id (before the tags).
+    #[serde(default)]
+    pub statuses: BTreeMap<String, String>,
+    /// Aura by status tag: the first tag in this list that the status has.
+    pub tags: Vec<(String, String)>,
+    /// Aura of a status that absorbs damage (a ward).
+    pub shield: String,
+}
+
+impl FxTable {
+    pub fn load(path: &Path) -> Result<Self, String> {
+        let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
+    }
+
+    /// Every effect name the table uses.
+    pub fn names(&self) -> Vec<&str> {
+        let mut v: Vec<&str> = self
+            .abilities
+            .values()
+            .chain(self.damage.values())
+            .chain(self.statuses.values())
+            .chain(self.tags.iter().map(|(_, n)| n))
+            .chain([&self.heal, &self.hex, &self.shield])
+            .map(|s| s.as_str())
+            .filter(|s| !s.is_empty())
+            .collect();
+        v.sort_unstable();
+        v.dedup();
+        v
+    }
+
+    /// The effect an ability shows when it goes off, if any.
+    pub fn spell(&self, a: &Ability) -> Option<&str> {
+        let name = match self.abilities.get(&a.id) {
+            Some(n) => n.as_str(),
+            None if !a.spell => return None,
+            None if a.effects.heal.is_some() && a.effects.damage.is_none() => &self.heal,
+            None => match &a.effects.damage {
+                Some(d) => self.damage.get(&damage_key(d.dtype))?.as_str(),
+                None if a.target == TargetKind::Enemy => &self.hex,
+                None => return None,
+            },
+        };
+        (!name.is_empty()).then_some(name)
+    }
+
+    /// The aura a status shows while it lasts, if any.
+    pub fn aura(&self, s: &StatusDef) -> Option<&str> {
+        let name = match self.statuses.get(&s.id) {
+            Some(n) => n.as_str(),
+            None => match self.tags.iter().find(|(t, _)| s.tags.contains(t)) {
+                Some((_, n)) => n.as_str(),
+                None if s.absorb.is_some() => &self.shield,
+                None => return None,
+            },
+        };
+        (!name.is_empty()).then_some(name)
+    }
+
+    /// Effect power for an ability that unlocks at `level`.
+    pub fn power(&self, level: u32) -> f32 {
+        let [l0, l1] = self.levels;
+        let t = (level.saturating_sub(l0)) as f32 / (l1.saturating_sub(l0).max(1)) as f32;
+        self.power[0] + (self.power[1] - self.power[0]) * t.clamp(0.0, 1.0)
+    }
+}
+
+fn damage_key(t: solvane_rules::data::DamageType) -> String {
+    serde_json::to_value(t)
+        .ok()
+        .and_then(|v| v.as_str().map(str::to_string))
+        .unwrap_or_default()
+}
+
+/// The spell effects: the table, the loaded effects and what is playing.
+pub struct SpellFx {
+    pub table: FxTable,
+    effects: BTreeMap<String, Fx>,
+    /// Casts under way, by (caster, ability): stopped if the cast is.
+    casting: BTreeMap<(UnitId, String), FxHandle>,
+    /// Auras on bodies, by (unit, status).
+    auras: BTreeMap<(UnitId, String), FxHandle>,
+    /// Effects started (for verify reports).
+    pub played: u32,
+}
+
+impl SpellFx {
+    /// Loads `table` and every effect it names from `dir`.
+    pub fn load(table: &Path, dir: &Path) -> Result<Self, String> {
+        let table = FxTable::load(table)?;
+        let mut effects = BTreeMap::new();
+        for name in table.names() {
+            let fx = Fx::load(dir.join(format!("{name}.json"))).map_err(|e| e.to_string())?;
+            effects.insert(name.to_string(), fx);
+        }
+        Ok(Self {
+            table,
+            effects,
+            casting: BTreeMap::new(),
+            auras: BTreeMap::new(),
+            played: 0,
+        })
+    }
+
+    /// Seconds from `ability` going off at `distance_m` to its impact, when
+    /// its effect flies.
+    pub fn travel_s(&self, ability: &Ability, distance_m: f32) -> Option<f32> {
+        let fx = self.effects.get(self.table.spell(ability)?)?;
+        Some(fx.travel_time(distance_m))
+    }
+
+    fn play(&mut self, world: &mut World, name: &str, play: FxPlay) -> Option<FxHandle> {
+        let fx = self.effects.get(name)?;
+        let h = world.play_fx(fx, play).ok()?;
+        self.played += 1;
+        Some(h)
+    }
+
+    /// Effects for one staged event.
+    pub fn on_event(
+        &mut self,
+        world: &mut World,
+        event: &FightEvent,
+        bodies: &Bodies,
+        fight: &Fight,
+    ) {
+        let ability = |unit: UnitId, id: &str| -> Option<Ability> {
+            let u = fight.units().get(unit)?;
+            u.sheet()
+                .abilities
+                .iter()
+                .find(|a| a.id == id)
+                .map(|a| (**a).clone())
+        };
+        let between = |from: Body, to: Body| {
+            FxPlay::between(from.entity, to.entity).height(from.height_m.max(0.3))
+        };
+        match event {
+            FightEvent::CastStarted {
+                unit,
+                ability: id,
+                target,
+                seconds,
+            } => {
+                let (Some(a), Some(from)) = (ability(*unit, id), bodies.get(*unit)) else {
+                    return;
+                };
+                let to = if a.target == TargetKind::Caster {
+                    Some(from)
+                } else {
+                    bodies.get(*target)
+                };
+                let (Some(to), Some(name)) = (to, self.table.spell(&a).map(str::to_string)) else {
+                    return;
+                };
+                let play = between(from, to)
+                    .cast_time(*seconds)
+                    .power(self.table.power(a.level));
+                if let Some(h) = self.play(world, &name, play) {
+                    if let Some(old) = self.casting.insert((*unit, id.clone()), h) {
+                        world.stop_fx(old);
+                    }
+                }
+            }
+            FightEvent::Used {
+                unit,
+                ability: id,
+                target,
+                ..
+            } => {
+                // A cast already playing launches by itself.
+                if self.casting.remove(&(*unit, id.clone())).is_some() {
+                    return;
+                }
+                let (Some(a), Some(from)) = (ability(*unit, id), bodies.get(*unit)) else {
+                    return;
+                };
+                let to = if a.target == TargetKind::Caster {
+                    Some(from)
+                } else {
+                    bodies.get(*target)
+                };
+                let (Some(to), Some(name)) = (to, self.table.spell(&a).map(str::to_string)) else {
+                    return;
+                };
+                let play = between(from, to).power(self.table.power(a.level));
+                self.play(world, &name, play);
+            }
+            FightEvent::CastStopped { unit, ability: id }
+            | FightEvent::Interrupted {
+                unit, ability: id, ..
+            } => {
+                if let Some(h) = self.casting.remove(&(*unit, id.clone())) {
+                    world.stop_fx(h);
+                }
+            }
+            FightEvent::StatusOn { unit, status, from } => {
+                if self.auras.contains_key(&(*unit, status.clone())) {
+                    return; // refreshed or stacked: the aura is on already
+                }
+                let Some(def) = status_def(fight, *from, status) else {
+                    return;
+                };
+                let (Some(name), Some(body)) =
+                    (self.table.aura(&def).map(str::to_string), bodies.get(*unit))
+                else {
+                    return;
+                };
+                let play = FxPlay::on(body.entity).height(body.height_m.max(0.3));
+                if let Some(h) = self.play(world, &name, play) {
+                    self.auras.insert((*unit, status.clone()), h);
+                }
+            }
+            FightEvent::StatusOff { unit, status } => {
+                if let Some(h) = self.auras.remove(&(*unit, status.clone())) {
+                    world.stop_fx(h);
+                }
+            }
+            FightEvent::Died { unit, .. } => {
+                let gone: Vec<_> = self
+                    .auras
+                    .keys()
+                    .filter(|(u, _)| u == unit)
+                    .cloned()
+                    .collect();
+                for k in gone {
+                    if let Some(h) = self.auras.remove(&k) {
+                        world.stop_fx(h);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// The definition of a status `from` put on (its own abilities first, then
+/// anyone's).
+fn status_def(fight: &Fight, from: UnitId, id: &str) -> Option<StatusDef> {
+    let find = |u: &solvane_rules::fight::Unit| {
+        u.sheet()
+            .abilities
+            .iter()
+            .flat_map(|a| a.effects.statuses.iter())
+            .find(|s| s.id == id)
+            .cloned()
+    };
+    fight
+        .units()
+        .get(from)
+        .and_then(find)
+        .or_else(|| fight.units().iter().find_map(find))
+}
 
 /// Holds impact events until they should be seen.
 #[derive(Default)]
@@ -138,6 +411,68 @@ fn delay_of(delays: &BTreeMap<(UnitId, String), f32>, user: UnitId, cause: &Caus
 mod tests {
     use super::*;
     use solvane_rules::fight::MissKind;
+    use solvane_rules::Rules;
+    use std::path::PathBuf;
+
+    fn game() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    }
+
+    fn table() -> FxTable {
+        FxTable::load(&game().join("../data/fx.json")).unwrap()
+    }
+
+    #[test]
+    fn every_spell_and_status_shows_an_effect_that_exists() {
+        let t = table();
+        for name in t.names() {
+            let path = game().join(format!("assets/fx/{name}.json"));
+            assert!(
+                path.exists(),
+                "data/fx.json names {name}, but {} is missing",
+                path.display()
+            );
+        }
+        let rules = Rules::load(game().join("../data")).unwrap();
+        let mut statuses = 0;
+        for (class, c) in &rules.classes {
+            for a in &c.abilities {
+                if a.spell && a.target == TargetKind::Enemy {
+                    assert!(t.spell(a).is_some(), "{class} {} has no effect", a.id);
+                }
+                if let Some(d) = &a.effects.damage {
+                    if a.spell {
+                        assert!(
+                            t.damage.contains_key(&damage_key(d.dtype)),
+                            "no effect for {:?}",
+                            d.dtype
+                        );
+                    }
+                }
+                for s in &a.effects.statuses {
+                    if ["mez", "stun", "root", "fear", "dot"]
+                        .iter()
+                        .any(|g| s.tags.iter().any(|t| t == g))
+                    {
+                        assert!(t.aura(s).is_some(), "{class} status {} has no aura", s.id);
+                        statuses += 1;
+                    }
+                }
+            }
+        }
+        assert!(statuses > 10);
+        // Later spells are stronger.
+        assert_eq!(t.power(1), t.power[0]);
+        assert!(t.power(60) > t.power(20) && t.power(20) > t.power(1));
+    }
+
+    /// Every effect file parses and its sounds decode (slow: decodes the mp3s).
+    #[test]
+    #[ignore = "slow"]
+    fn every_effect_file_loads() {
+        let fx = SpellFx::load(&game().join("../data/fx.json"), &game().join("assets/fx")).unwrap();
+        assert_eq!(fx.effects.len(), fx.table.names().len());
+    }
 
     struct T;
     impl Timing for T {
