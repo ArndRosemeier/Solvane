@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.063 (2026-12-07)
+- **Ivy lies on the aqueduct's stone** (Engine 0.143): seen from an angle, the ivy on a pier's next face stood out as a green strip with sky behind it (Arnd's report). Its leaves now stay within 2 cm of the stone, tilt out only a little and never reach past a face's corner, near and far (`land.rs` ivy lift 0.03 -> 0.02, under the blocks' 1.8 cm relief). Before and after: `calibration/aqueduct/shots/ivy-hugs-before-after.jpg`.
+- Engine 0.143 also brings 0.140 to 0.142 (harbour life, local fog), not used here yet.
+
 ## 0.062 (2026-12-07)
 - **The player blinks and winces** (Engine 0.139 loads a glTF's named morph targets): the Actors-made player blinks every 2 to 6 seconds, now and then twice, and screws up the face when hit, harder the bigger the blow (`game/src/face.rs`; the export's faces are blink, mouthOpen, smile, laugh, sad, angry, surprise, fear, disgust, pain, shout). Lorenzo has no faces and stays as he was.
 - **The world goes soft behind the inventory screen** (Engine 0.138 depth of field): the player stays sharp, the land behind and anything between camera and player blur, as in the screen's paint-over target.

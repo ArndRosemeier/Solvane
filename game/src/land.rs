@@ -566,7 +566,7 @@ fn masonry_ivy(shape: PartShape, s: Vec3, climb: f32, hang: f32, seed: u32) -> O
     let mut ivy = IvyGrowth::new(Ivy::default(), seed);
     let mut grown = false;
     let (hw, hd) = (s.x * 0.5, s.z * 0.5);
-    let lift = 0.03;
+    let lift = 0.02;
     if shape == PartShape::Box {
         for (k, (foot, along, out, width)) in [
             (Vec3::new(0.0, 0.0, hd + lift), Vec3::X, Vec3::Z, s.x),
