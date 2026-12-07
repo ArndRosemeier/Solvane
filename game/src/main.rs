@@ -279,12 +279,16 @@ fn apply_light(world: &mut World, l: &RegionLight, hour: f32) -> EngineResult<()
         .as_ref()
         .filter(|_| std::env::var("SOLVANE_CLOUDS").map_or(true, |v| v != "flat"));
     world.set_volumetric_clouds(shapes.map(|c| {
-        VolumetricClouds::cumulus()
+        let clouds = VolumetricClouds::cumulus()
             .bottom(c.bottom_m)
             .thickness(c.thickness_m)
             .size(c.size_m)
             .detail(c.detail)
-            .steps(c.steps)
+            .steps(c.steps);
+        match c.wind_mps {
+            Some([x, z]) => clouds.wind(x, z),
+            None => clouds,
+        }
     }))?;
     let g = &l.grade;
     world.set_color_grade(ColorGrade {

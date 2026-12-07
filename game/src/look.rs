@@ -50,6 +50,10 @@ pub struct CloudShapes {
     pub detail: f32,
     /// Steps along a view ray (16 to 64).
     pub steps: u32,
+    /// Wind at the cloud bases, metres per second along +x (east) and +z
+    /// (south). Their shadows sweep over the land at the same speed.
+    #[serde(default)]
+    pub wind_mps: Option<[f32; 2]>,
 }
 
 /// Engine's `Atmosphere`, as data: Earth's air with more dust and water.
