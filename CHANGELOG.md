@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.085 (2026-12-07)
+- **Farm animals round the towns** (Arnd: "a good time to plant farm animals"): every town now keeps livestock where its farmland has room for it: cattle and calves, horses and donkeys in fenced paddocks, sheep and goats on pasture, swine, hens with a rooster, geese and ducks in farm yards, a farm dog. They graze, wander, walk to water, stand about and lie down to rest and get up again, keep to their pens and stay together (Engine 0.159 `herd`, `settlement::livestock`). Oakhaven has 16 herds, 80 animals.
+- The animals are WildMesh3D library models (licensed for Arnd's projects), converted for Engine by `tools/animals/` and shipped in `assets/wildmesh3d/` with their licence note; which clips and speeds each kind uses is data (`data/animals.json`). A missing model stops the game at start with the file named, like the other assets. The static yard hens of the town dressing are switched off where real hens walk.
+- `SOLVANE_HERD=<n>` shows the n-th nearest herd (for shots). Concepts, shot and paint-over with its work list in `calibration/farm_animals/`.
+- Engine pinned at 0.159.
+
 ## 0.083 (2026-12-07)
 - **A loading view** (Arnd): entering the world no longer shows a blank screen. A tunnel of pale moon-glass and bronze rings with golden runes turns slowly toward a light while the world loads, with the character's name and a progress line, and fades away over the world once the ground is there (`game/src/loading.rs`; concept and paint-over in `calibration/loading/`).
 - To keep it moving, loading is spread over frames: the trees, rocks, textures and bridges are made on a background thread, the area's pieces go in a group at a time (`land::LandLoader`), and the ground around the start streams in slices. Before, all of it ran in a single frame.

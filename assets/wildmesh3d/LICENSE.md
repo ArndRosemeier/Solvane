@@ -1,0 +1,14 @@
+# WildMesh3D animals
+
+The farm animals here (`cow`, `calf`, `horse`, `donkey`, `goat`, `bighorn-sheep` (the
+game's sheep), `boar` (the game's swine), `chicken`, `rooster`, `goose`, `duck`,
+`labrador`) come from the **WildMesh3D** animal pack, bought by Arnd Rosemeier.
+
+Licence: royalty-free. They may be used, changed and used commercially in Arnd's own
+projects (this game), and shared within the team. **The asset files themselves may not
+be resold or passed on as assets.** They are here so that the game runs from a
+checkout; do not take them out of Solvane for any other use.
+
+They are converted for Engine from the originals (meshopt and WebP decoded, at most
+128 joints, textures at 1024 px, only the clips the game plays) by
+`tools/animals/convert.mjs`; see `tools/animals/README.md`.

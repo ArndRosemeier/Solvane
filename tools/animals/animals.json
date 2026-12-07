@@ -1,0 +1,167 @@
+{
+ "_about": "WildMesh3D animals the game uses, converted for Engine by convert.mjs: clips kept (old name: new name, empty keeps it), parts dropped (dropMaterials/dropNodes regexes), texture size (default 1024). Key = output file name; `from` = the PrivateAssets folder when it differs.",
+ "animals": {
+  "cow": {
+   "clips": {
+    "Idle": "",
+    "Idle_2": "",
+    "Idle_3": "",
+    "Walk_100": "",
+    "WalkSlow_60": "",
+    "Lying": "",
+    "IdleToLying": "",
+    "LyingToStand": "",
+    "Sitting02": "",
+    "Alert": ""
+   }
+  },
+  "calf": {
+   "clips": {
+    "Idle": "",
+    "Idle_2": "",
+    "Idle_3": "",
+    "Walk_60": "",
+    "WalkSlow_40": "",
+    "Lying": "",
+    "IdleToLying": "",
+    "LyingToStand": "",
+    "Sitting02": "",
+    "Alert": ""
+   }
+  },
+  "horse": {
+   "dropMaterials": [
+    "M_Saddle"
+   ],
+   "clips": {
+    "Idle": "",
+    "Idle_02": "",
+    "Idle_03": "",
+    "Idle_04": "",
+    "Idle_Fidget_01": "",
+    "Idle_Fidget_02": "",
+    "Idle_Fidget_03": "",
+    "G0_Walk": "",
+    "G1_Trot": ""
+   }
+  },
+  "donkey": {
+   "clips": {
+    "idle": "",
+    "grazing": "",
+    "walk": "",
+    "laydown": "",
+    "sleep": "",
+    "call": "",
+    "trot": "",
+    "wake up": ""
+   }
+  },
+  "goat": {
+   "clips": {
+    "idle": "",
+    "idle2": "",
+    "walk": "",
+    "laydown": "",
+    "sleep": "",
+    "trot": "",
+    "wake up": ""
+   }
+  },
+  "chicken": {
+   "clips": {
+    "Idle": "",
+    "Idle2": "",
+    "IdleLay": "",
+    "Walk": "",
+    "Run": ""
+   }
+  },
+  "rooster": {
+   "clips": {
+    "Idle": "",
+    "Idle_2": "",
+    "Idle_3": "",
+    "Idle_4": "",
+    "Walk": "",
+    "Sitting01": "",
+    "Run": ""
+   }
+  },
+  "duck": {
+   "clips": {
+    "Idle": "",
+    "Idle_Breathing": "",
+    "StandGrazingA": "",
+    "StandGrazingB": "",
+    "WalkSlow": "",
+    "WalkGrazing": "",
+    "WalkMedium": "",
+    "SwimSteady_1": "",
+    "SwimMove": ""
+   }
+  },
+  "goose": {
+   "clips": {
+    "Idle": "",
+    "Idle_Breathing": "",
+    "StandGrazingA": "",
+    "StandGrazingB": "",
+    "WalkSlow": "",
+    "WalkGrazing": "",
+    "WalkMedium": "",
+    "SwimSteady_1": "",
+    "SwimMove": ""
+   }
+  },
+  "boar": {
+   "clips": {
+    "Idle": "",
+    "Idle_Breathing": "",
+    "GrazingOnSpotA_1": "",
+    "GrazingOnSpotB_1": "",
+    "GrazingWalkSlow_F": "",
+    "WalkSlow_F": "",
+    "WalkMedium_F": "",
+    "Sitting_Breathing": "",
+    "LyingBreathing": "",
+    "Idle2Sitting": "",
+    "Sitting2GrazingOnSpotA": "",
+    "GrazingOnSpotA2Sitting": "",
+    "Sitting2StandStraght": ""
+   }
+  },
+  "bighorn-sheep": {
+   "dropNodes": [
+    "Trophy"
+   ],
+   "clips": {
+    "Idle": "",
+    "Idle_Breathing": "",
+    "GrazingOnSpotA_1": "",
+    "GrazingOnSpotB_1": "",
+    "GrazingWalkSlow_F": "",
+    "WalkSlow_F": "",
+    "WalkMedium_F": "",
+    "LyingBreathing": "",
+    "Sitting_Breathing": "",
+    "Idle2Sitting": "",
+    "Sitting2GrazingOnSpotA": "",
+    "GrazingOnSpotA2Sitting": "",
+    "Sitting2Idle": ""
+   }
+  },
+  "labrador": {
+   "clips": {
+    "Idle": "",
+    "walk_fwd_01": "",
+    "trot_fwd_01": "",
+    "idle_sniff_01": "",
+    "interact_bed_sleep_exist_01": "",
+    "interact_bed_lay_exist_01": "",
+    "idle_to_idle_lay_01": "",
+    "idle_lay_to_idle_01": ""
+   }
+  }
+ }
+}
