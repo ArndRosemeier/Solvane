@@ -52,10 +52,15 @@ pub fn spawn_land(world: &mut World, area: &Arc<Area>, continent: Option<&Arc<Co
     }
 }
 
+/// Tree and rock models as made: (kind, tree or rock, each variant's LOD levels).
+type ModelSets = Vec<(String, bool, Vec<Vec<LodLevel>>)>;
+/// What the land keeps from the loading thread until the stream is made.
+type Kept = (Looks, Vec<(Mesh, Place)>, Option<GroundLayers>);
+
 /// What the loading thread makes: everything that needs no `World`.
 struct Prepared {
     looks: Looks,
-    models: Vec<(String, bool, Vec<Vec<LodLevel>>)>,
+    models: ModelSets,
     bridges: Vec<(Mesh, Place)>,
     ground_layers: Option<GroundLayers>,
 }
@@ -80,7 +85,7 @@ pub struct LandLoader {
     continent: Option<Arc<Continent>>,
     solid: bool,
     thread: Option<std::thread::JoinHandle<EngineResult<Prepared>>>,
-    prepared: Option<(Looks, Vec<(Mesh, Place)>, Option<GroundLayers>)>,
+    prepared: Option<Kept>,
     models: Option<Models>,
     pieces: Option<PieceSpawner>,
     stats: Option<LandStats>,
@@ -418,7 +423,7 @@ impl Models {
 
 /// The tree and rock models (name, tree or rock, the LOD levels of each
 /// variant), made on every core; no `World` needed.
-fn generate_models() -> EngineResult<Vec<(String, bool, Vec<Vec<LodLevel>>)>> {
+fn generate_models() -> EngineResult<ModelSets> {
     let mut out = vec![];
     let cyp = build_all(&[0u32, 1, 2], |&k| tree_model(TreeSpecies::Cypress, k))?;
     let oak = build_all(&[0u32, 1], |&k| tree_model(TreeSpecies::Oak, k))?;

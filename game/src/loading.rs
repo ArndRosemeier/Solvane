@@ -21,19 +21,49 @@ fn rgba(r: u8, g: u8, b: u8, a: f32) -> Color32 {
 /// glows, glass and sparks brighten what is under them instead of greying it.
 fn light(r: u8, g: u8, b: u8, k: f32) -> Color32 {
     let k = k.clamp(0.0, 1.0);
-    Color32::from_rgba_premultiplied((r as f32 * k) as u8, (g as f32 * k) as u8, (b as f32 * k) as u8, 0)
+    Color32::from_rgba_premultiplied(
+        (r as f32 * k) as u8,
+        (g as f32 * k) as u8,
+        (b as f32 * k) as u8,
+        0,
+    )
 }
 
 /// A small fixed set of rune strokes in a unit box (x along the band, y across it).
 const RUNES: [&[[f32; 4]]; 8] = [
-    &[[0.0, -1.0, 0.0, 1.0], [0.0, -0.4, 0.6, -1.0], [0.0, 0.1, 0.6, -0.5]],
-    &[[-0.5, 1.0, 0.0, -1.0], [0.0, -1.0, 0.5, 1.0], [-0.3, 0.2, 0.3, 0.2]],
-    &[[0.0, -1.0, 0.0, 1.0], [0.0, -1.0, 0.6, -0.4], [0.6, -0.4, 0.0, 0.2]],
+    &[
+        [0.0, -1.0, 0.0, 1.0],
+        [0.0, -0.4, 0.6, -1.0],
+        [0.0, 0.1, 0.6, -0.5],
+    ],
+    &[
+        [-0.5, 1.0, 0.0, -1.0],
+        [0.0, -1.0, 0.5, 1.0],
+        [-0.3, 0.2, 0.3, 0.2],
+    ],
+    &[
+        [0.0, -1.0, 0.0, 1.0],
+        [0.0, -1.0, 0.6, -0.4],
+        [0.6, -0.4, 0.0, 0.2],
+    ],
     &[[-0.5, -1.0, 0.5, 1.0], [0.5, -1.0, -0.5, 1.0]],
     &[[0.0, -1.0, 0.0, 1.0], [-0.5, -0.3, 0.5, 0.3]],
-    &[[-0.4, -1.0, -0.4, 1.0], [0.4, -1.0, 0.4, 1.0], [-0.4, -1.0, 0.4, 0.0]],
-    &[[0.0, -1.0, 0.5, 0.0], [0.5, 0.0, 0.0, 1.0], [0.0, 1.0, -0.5, 0.0], [-0.5, 0.0, 0.0, -1.0]],
-    &[[-0.5, 1.0, 0.0, -1.0], [0.0, -1.0, 0.5, 1.0], [0.0, -1.0, 0.0, 1.0]],
+    &[
+        [-0.4, -1.0, -0.4, 1.0],
+        [0.4, -1.0, 0.4, 1.0],
+        [-0.4, -1.0, 0.4, 0.0],
+    ],
+    &[
+        [0.0, -1.0, 0.5, 0.0],
+        [0.5, 0.0, 0.0, 1.0],
+        [0.0, 1.0, -0.5, 0.0],
+        [-0.5, 0.0, 0.0, -1.0],
+    ],
+    &[
+        [-0.5, 1.0, 0.0, -1.0],
+        [0.0, -1.0, 0.5, 1.0],
+        [0.0, -1.0, 0.0, 1.0],
+    ],
 ];
 
 /// A cheap repeatable hash in 0..1.
@@ -64,7 +94,11 @@ pub fn draw(frame: &Frame, skin: &UiSkin, text: &str, progress: f32, alpha: f32)
     painter.rect_filled(screen, 0.0, rgba(16, 14, 44, alpha));
     for k in 0..16 {
         let f = k as f32 / 16.0;
-        painter.circle_filled(c0, reach * (1.0 - f) * 1.05, rgba(62, 48, 128, alpha * 0.09));
+        painter.circle_filled(
+            c0,
+            reach * (1.0 - f) * 1.05,
+            rgba(62, 48, 128, alpha * 0.09),
+        );
     }
     // The tunnel bends a little: far rings drift off the centre and back.
     let bend = |z: f32| -> Pos2 {
@@ -91,11 +125,18 @@ pub fn draw(frame: &Frame, skin: &UiSkin, text: &str, progress: f32, alpha: f32)
         let r1 = r0 * (1.0 + 0.01 + 0.02 * d) + 1.0;
         let dir = vec2(a.cos(), a.sin());
         let gold = i % 3 == 0;
-        let col = if gold { (255, 170, 90) } else { (210, 220, 255) };
+        let col = if gold {
+            (255, 170, 90)
+        } else {
+            (210, 220, 255)
+        };
         let fade = (d * 3.0).min(1.0) * (1.0 - d).min(0.3) / 0.3;
         painter.line_segment(
             [end + dir * r0, end + dir * r1],
-            Stroke::new(1.5 + 2.5 * d, light(col.0, col.1, col.2, alpha * 0.9 * fade)),
+            Stroke::new(
+                1.5 + 2.5 * d,
+                light(col.0, col.1, col.2, alpha * 0.9 * fade),
+            ),
         );
     }
 
@@ -110,8 +151,14 @@ pub fn draw(frame: &Frame, skin: &UiSkin, text: &str, progress: f32, alpha: f32)
                 bend(1.0 - f) + vec2(a.cos(), a.sin() * 0.92) * r
             })
             .collect();
-        painter.add(Shape::line(pts.clone(), Stroke::new(90.0_f32, light(110, 96, 230, alpha * 0.30))));
-        painter.add(Shape::line(pts, Stroke::new(36.0_f32, light(150, 140, 250, alpha * 0.28))));
+        painter.add(Shape::line(
+            pts.clone(),
+            Stroke::new(90.0_f32, light(110, 96, 230, alpha * 0.30)),
+        ));
+        painter.add(Shape::line(
+            pts,
+            Stroke::new(36.0_f32, light(150, 140, 250, alpha * 0.28)),
+        ));
     }
 
     // The rings: they come toward the viewer and grow, every other one a
@@ -122,7 +169,10 @@ pub fn draw(frame: &Frame, skin: &UiSkin, text: &str, progress: f32, alpha: f32)
         .map(|i| {
             let z = ((i as f32 - travel).rem_euclid(RINGS as f32)) / RINGS as f32;
             let n = (i as f32 - travel).div_euclid(RINGS as f32) as i64;
-            (z, (i as i64 + n * RINGS as i64).rem_euclid(1 << 20) as usize)
+            (
+                z,
+                (i as i64 + n * RINGS as i64).rem_euclid(1 << 20) as usize,
+            )
         })
         .collect();
     // Far first, so near rings are drawn over them.
@@ -151,20 +201,45 @@ pub fn draw(frame: &Frame, skin: &UiSkin, text: &str, progress: f32, alpha: f32)
             light(c.0, c.1, c.2, a)
         };
         let band = r * 0.075;
-        let turn = t * (0.06 + 0.03 * (id % 3) as f32) * if id % 2 == 0 { 1.0 } else { -1.0 } + id as f32;
+        let turn =
+            t * (0.06 + 0.03 * (id % 3) as f32) * if id % 2 == 0 { 1.0 } else { -1.0 } + id as f32;
         if id % 2 == 0 {
             // Moon-glass: a pale band with a bright inner edge.
-            painter.circle_stroke(at, r, Stroke::new(band * 1.6, lit((150, 165, 235), vis * 0.95)));
-            painter.circle_stroke(at, r, Stroke::new(band * 0.7, lit((190, 200, 250), vis * 0.85)));
-            painter.circle_stroke(at, r - band * 0.8, Stroke::new(2.0_f32, lit((248, 248, 255), vis)));
-            painter.circle_stroke(at, r + band * 0.8, Stroke::new(1.0_f32, lit((200, 210, 255), vis * 0.6)));
+            painter.circle_stroke(
+                at,
+                r,
+                Stroke::new(band * 1.6, lit((150, 165, 235), vis * 0.95)),
+            );
+            painter.circle_stroke(
+                at,
+                r,
+                Stroke::new(band * 0.7, lit((190, 200, 250), vis * 0.85)),
+            );
+            painter.circle_stroke(
+                at,
+                r - band * 0.8,
+                Stroke::new(2.0_f32, lit((248, 248, 255), vis)),
+            );
+            painter.circle_stroke(
+                at,
+                r + band * 0.8,
+                Stroke::new(1.0_f32, lit((200, 210, 255), vis * 0.6)),
+            );
         } else {
             // Bronze: two rims, a dark teal band and golden runes on it.
             painter.circle_stroke(at, r, Stroke::new(band, col((58, 38, 26), vis * 0.9)));
             painter.circle_stroke(at, r, Stroke::new(band * 0.8, lit((90, 56, 30), vis * 0.5)));
             for side in [0.5, -0.5] {
-                painter.circle_stroke(at, r + band * side, Stroke::new(1.0 + band * 0.14, col((206, 150, 80), vis)));
-                painter.circle_stroke(at, r + band * side, Stroke::new(1.0 + band * 0.04, lit((255, 210, 140), vis * 0.7)));
+                painter.circle_stroke(
+                    at,
+                    r + band * side,
+                    Stroke::new(1.0 + band * 0.14, col((206, 150, 80), vis)),
+                );
+                painter.circle_stroke(
+                    at,
+                    r + band * side,
+                    Stroke::new(1.0 + band * 0.04, lit((255, 210, 140), vis * 0.7)),
+                );
             }
             let count = ((r * std::f32::consts::TAU) / (band * 2.6)).clamp(8.0, 64.0) as usize;
             let glyph = band * 0.36;
@@ -173,13 +248,16 @@ pub fn draw(frame: &Frame, skin: &UiSkin, text: &str, progress: f32, alpha: f32)
                 let a = turn + g as f32 / count as f32 * std::f32::consts::TAU;
                 let (u, v) = (vec2(-a.sin(), a.cos()), vec2(a.cos(), a.sin()));
                 let p = at + v * r;
-                let rune = RUNES[((id * 7 + g * 3) % RUNES.len()) as usize];
+                let rune = RUNES[(id * 7 + g * 3) % RUNES.len()];
                 for s in rune {
                     let a0 = p + u * s[0] * glyph + v * s[1] * glyph;
                     let a1 = p + u * s[2] * glyph + v * s[3] * glyph;
                     painter.line_segment(
                         [a0, a1],
-                        Stroke::new((band * 0.07).max(1.2), lit((255, 220, 140), (vis * shine * 1.6).min(1.0))),
+                        Stroke::new(
+                            (band * 0.07).max(1.2),
+                            lit((255, 220, 140), (vis * shine * 1.6).min(1.0)),
+                        ),
                     );
                 }
             }
@@ -192,7 +270,13 @@ pub fn draw(frame: &Frame, skin: &UiSkin, text: &str, progress: f32, alpha: f32)
     // The words and the bar, in the skin's lettering.
     let ui = frame.ui.skin(skin, frame.time).design_height(900.0);
     let s = ui.size();
-    ui.label_faded(pos2(s.x * 0.5, s.y * 0.84), Align2::CENTER_CENTER, text, "title", alpha);
+    ui.label_faded(
+        pos2(s.x * 0.5, s.y * 0.84),
+        Align2::CENTER_CENTER,
+        text,
+        "title",
+        alpha,
+    );
     let w = s.x * 0.22;
     let k = screen.width() / s.x;
     let left = pos2(c0.x - w * 0.5 * k, screen.top() + s.y * 0.885 * k);

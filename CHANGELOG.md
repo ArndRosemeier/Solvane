@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.082 (2026-12-07)
+- **A loading view** (Arnd): entering the world no longer shows a blank screen. A tunnel of pale moon-glass and bronze rings with golden runes turns slowly toward a light while the world loads, with the character's name and a progress line, and fades away over the world once the ground is there (`game/src/loading.rs`; concept and paint-over in `calibration/loading/`).
+- To keep it moving, loading is spread over frames: the trees, rocks, textures and bridges are made on a background thread, the area's pieces go in a group at a time (`land::LandLoader`), and the ground around the start streams in slices. Before, all of it ran in a single frame.
+
 ## 0.080 (2026-12-07)
 - `SOLVANE_CLOCK` and `SOLVANE_VIEW` refuse a value they cannot read (an error naming the setting) instead of quietly running the real day or the usual camera (Arnd's rule: no silent fallbacks).
 
