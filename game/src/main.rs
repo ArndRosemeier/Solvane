@@ -461,11 +461,14 @@ fn main() -> EngineResult<()> {
         let Some(f) = front.as_mut() else {
             return Ok(());
         };
-        // Into the world: one frame says so, the next loads it.
+        // Into the world: the loading screen goes up (its own thread, so it
+        // keeps moving while start_play holds this one), the next frame loads.
         if let Some((c, n)) = entering.as_mut() {
             *n += 1;
-            f.loading(frame, &format!("{} enters {}...", c.name, front::WORLD));
-            if *n >= 3 {
+            if *n == 1 {
+                f.show_loading(world, &enter_text(&c.name));
+            }
+            if *n >= 2 {
                 let c = c.clone();
                 entering = None;
                 f.leave(world);
@@ -480,6 +483,11 @@ fn main() -> EngineResult<()> {
         }
         Ok(())
     })
+}
+
+/// The line under the loading tunnel.
+fn enter_text(name: &str) -> String {
+    format!("{name} enters {}...", front::WORLD)
 }
 
 /// The world with `character` in it (the default paladin when `None`).
@@ -873,19 +881,15 @@ fn start_play(
     let mut land_loader: Option<land::LandLoader> = None;
     let mut towns_near_start: Option<u32> = None;
     let mut ground_since: Option<f32> = None;
-    let mut shown_at: Option<f32> = None;
-    let enter_text = format!(
-        "{} enters {}...",
-        character.as_ref().map_or("Lorenzo", |c| c.name.as_str()),
-        front::WORLD
-    );
-    // Work per frame while loading: enough to keep the tunnel smooth; verify
-    // runs (fixed 1/60 s frames, slow software GPU) take bigger steps.
+    let enter_text = enter_text(character.as_ref().map_or("Lorenzo", |c| c.name.as_str()));
+    // Work per frame while loading. The loading screen has its own thread,
+    // so this only keeps the window answering (events, the progress bar);
+    // verify runs (fixed 1/60 s frames, slow software GPU) take bigger steps.
     let load_budget =
         std::time::Duration::from_millis(if std::env::var_os("ENGINE_VERIFY").is_some() {
             400
         } else {
-            20
+            100
         });
     Ok(Box::new(move |world: &mut World, frame: &Frame| {
         if std::mem::take(&mut first) {
@@ -902,6 +906,13 @@ fn start_play(
                 Some(towns.map()),
                 true,
             ));
+            // Up already when the front end sent us; a direct start shows it here.
+            if !world.loading_shown() {
+                world.show_loading(solvane_game::loading::screen(
+                    &menu_skin,
+                    enter_text.clone(),
+                ));
+            }
             world.play_sound(
                 &Sound::stock(Stock::WindLoop, 0),
                 PlaySound::ambient().looped().volume(0.2).fade_in(3.0),
@@ -909,13 +920,7 @@ fn start_play(
         }
         if let Some(l) = land_loader.as_mut() {
             let Some(stats) = l.step(world, load_budget)? else {
-                solvane_game::loading::draw(
-                    frame,
-                    &menu_skin,
-                    &enter_text,
-                    0.85 * l.progress(),
-                    1.0,
-                );
+                world.set_loading_progress(0.85 * l.progress());
                 return Ok(());
             };
             land_loader = None;
@@ -935,7 +940,7 @@ fn start_play(
                     None => break,
                 }
                 if t.elapsed() >= load_budget {
-                    solvane_game::loading::draw(frame, &menu_skin, &enter_text, 0.85, 1.0);
+                    world.set_loading_progress(0.85);
                     return Ok(());
                 }
             }
@@ -972,7 +977,7 @@ fn start_play(
             // the game start after 30 s, as before.
             if !ready && frame.time - since < 30.0 {
                 let k = ((frame.time - since) / 3.0).min(0.95);
-                solvane_game::loading::draw(frame, &menu_skin, &enter_text, 0.85 + 0.15 * k, 1.0);
+                world.set_loading_progress(0.85 + 0.15 * k);
                 return Ok(());
             }
             ground_since = None;
@@ -987,16 +992,12 @@ fn start_play(
             world.report("combat_clips", rig.baked);
             world.report("clip_bake_s", rig.bake_s);
             world.report("ground_ready", ready);
-            shown_at = Some(frame.time);
-        }
-        // The loading view fades away over the world.
-        if let Some(at) = shown_at {
-            let k = (frame.time - at) / solvane_game::loading::FADE_S;
-            if k < 1.0 {
-                solvane_game::loading::draw(frame, &menu_skin, &enter_text, 1.0, 1.0 - k);
-            } else {
-                shown_at = None;
-            }
+            // The loading screen fades away over the world.
+            world.set_loading_progress(1.0);
+            let stats = world.loading_stats();
+            world.report("loading_frames", stats.frames);
+            world.report("loading_longest_gap_s", stats.longest_gap_s);
+            world.hide_loading(solvane_game::loading::FADE_S);
         }
         let Some(me) = body else { return Ok(()) };
         let now = frame.time;

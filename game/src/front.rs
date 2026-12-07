@@ -350,9 +350,10 @@ impl Front {
         s.dressed = None;
     }
 
-    /// One frame of "entering the world" while the world loads.
-    pub fn loading(&self, frame: &Frame, text: &str) {
-        crate::loading::draw(frame, &self.skin, text, 0.0, 1.0);
+    /// "Entering the world": the loading screen goes up (on its own
+    /// thread) and stays until the world shows.
+    pub fn show_loading(&self, world: &mut World, text: &str) {
+        world.show_loading(crate::loading::screen(&self.skin, text));
     }
 
     /// Back from the world (Save and quit to menu): the list again, newest first.
