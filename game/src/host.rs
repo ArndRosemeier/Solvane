@@ -26,8 +26,12 @@ use std::collections::BTreeMap;
 
 #[path = "host_items.rs"]
 mod items;
+#[path = "host_net.rs"]
+mod net;
 #[path = "host_portal.rs"]
 mod portal;
+#[path = "host_quests.rs"]
+mod quests;
 #[path = "host_save.rs"]
 mod save;
 #[path = "host_xp.rs"]
@@ -35,7 +39,9 @@ mod xp;
 pub use items::{
     player_may, sheet_for, starting_inventory, upgrades, Corpse, CORPSE_LOOT_S, LOOT_RANGE_M,
 };
+pub use net::{follow, AvatarNet, Born, MobNet, NetTick, Publisher, Seen, WorldSnap};
 pub use portal::{DoorEnd, DoorLook, Doorway, TravelNode, ATTUNE_M, DOOR_AHEAD_M, HERE_M};
+pub use quests::{QuestPlace, TALK_M};
 pub use xp::XpFrom;
 
 /// The rules tick: the host steps 20 times a second (combat.json `tick`).
@@ -100,6 +106,12 @@ pub struct Kit {
     /// Way-Spires and Star-Circles touched (map place ids): portals go there.
     #[serde(default)]
     pub attuned: std::collections::BTreeSet<String>,
+    /// Quests taken and done.
+    #[serde(default)]
+    pub quests: solvane_rules::quests::QuestLog,
+    /// Faction standing, by faction id (quests change it).
+    #[serde(default)]
+    pub standing: BTreeMap<String, f32>,
 }
 
 impl Kit {
@@ -113,6 +125,8 @@ impl Kit {
             debt: 0.0,
             discovered: Default::default(),
             attuned: Default::default(),
+            quests: Default::default(),
+            standing: Default::default(),
         }
     }
 
@@ -163,11 +177,13 @@ pub enum Refused {
     NodeBroken,
     AlreadyThere,
     ChoosePlace,
+    NoOne,
 }
 
 impl Refused {
     pub fn message(self) -> &'static str {
         match self {
+            Refused::NoOne => "There is no one by that name here",
             Refused::InTheAir => "You are in the air",
             Refused::UnknownPlayer => "No such player",
             Refused::NoTarget => "You have no target",
@@ -299,6 +315,22 @@ pub enum Event {
         learned: Vec<String>,
     },
     /// `who` died and owes this much more Ashen XP Debt.
+    /// A named person answered `who` (hailed or asked about a keyword).
+    Said {
+        who: PlayerId,
+        reply: solvane_rules::quests::Reply,
+    },
+    /// Something happened to one of `who`'s quests (rewards are paid with Completed).
+    Quest {
+        who: PlayerId,
+        news: solvane_rules::quests::News,
+    },
+    /// A quest could not be taken.
+    QuestRefused {
+        who: PlayerId,
+        quest: String,
+        why: solvane_rules::quests::QuestRefusal,
+    },
     Debt {
         who: PlayerId,
         added: f32,
@@ -323,6 +355,16 @@ pub enum Event {
     /// A doorway closed.
     DoorClosed {
         id: u32,
+    },
+    /// `who` is put at `to` at once (they got up at home after dying).
+    PutAt {
+        who: PlayerId,
+        to: [f32; 3],
+    },
+    /// `who` left the world (a co-op guest went home).
+    PlayerLeft {
+        who: PlayerId,
+        name: String,
     },
 }
 
@@ -367,6 +409,16 @@ pub struct Avatar {
     portal: Option<portal::PortalAim>,
     /// The highest point since leaving the ground (for falls).
     peak_y: f32,
+    /// How they look (a made character's people and look; `None` for the
+    /// default demo character).
+    pub look: Option<PlayerLook>,
+}
+
+/// A made character's looks, for drawing them on other players' screens.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PlayerLook {
+    pub people: String,
+    pub look: solvane_rules::save::Look,
 }
 
 /// One mob as the host knows it.
@@ -397,12 +449,15 @@ pub struct Mob {
     /// Corners of the way around walls it follows, and where that way goes.
     pub route: Vec<[f32; 2]>,
     pub route_goal: [f32; 3],
+    /// How fast its last order moved it (m/s), for other players' screens.
+    pub speed_mps: f32,
     /// A wild animal (game/src/wildlife.rs moves it), and how it meets people.
     pub wild: Option<WildWay>,
 }
 
 /// How a wild animal meets people (`data/wildlife.json` behaviour).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum WildWay {
     /// Never fights back: the game runs it away; the fight never moves it.
     Flee,
@@ -471,6 +526,18 @@ pub struct Host {
     /// Doorways open now, and the next one's id.
     doorways: Vec<Doorway>,
     next_doorway: u32,
+    /// A co-op guest's copy of the host's world: it never ticks and takes
+    /// every unit's state from the host (`host_net.rs`).
+    mirror: bool,
+    /// Players who left; their units stay in the fight (ids never move).
+    departed: BTreeMap<UnitId, AvatarNet>,
+    /// A hosting host's events, kept for its guests until the next tick is sent.
+    net_events: Option<Vec<Stamped>>,
+    /// The quests of the world, the named people standing in it and the
+    /// places quests send players to (host_quests.rs).
+    quest_book: Option<std::sync::Arc<solvane_rules::quests::QuestBook>>,
+    quest_people: BTreeMap<String, [f32; 3]>,
+    quest_places: Vec<quests::QuestPlace>,
 }
 
 /// A move this long between two motion reports is a jump in place, not a walk.
@@ -519,6 +586,12 @@ impl Host {
             nodes: Vec::new(),
             doorways: Vec::new(),
             next_doorway: 1,
+            mirror: false,
+            departed: BTreeMap::new(),
+            net_events: None,
+            quest_book: None,
+            quest_people: BTreeMap::new(),
+            quest_places: vec![],
         }
     }
 
@@ -646,6 +719,7 @@ impl Host {
                 teleport: None,
                 portal: None,
                 peak_y: feet[1],
+                look: None,
             },
         );
         self.emit(Event::Joined { who, name });
@@ -713,6 +787,7 @@ impl Host {
                 hurt_at: -1e9,
                 route: vec![],
                 route_goal: [0.0; 3],
+                speed_mps: 0.0,
                 wild: None,
             },
         );
@@ -733,18 +808,32 @@ impl Host {
         yaw_deg: f32,
         way: WildWay,
     ) -> Result<UnitId, String> {
+        let parked = self
+            .mobs
+            .values()
+            .find(|m| m.wild.is_some() && m.gone && m.respawn_at.is_infinite())
+            .map(|m| m.unit);
+        self.wild_unit(parked, creature, level, at, yaw_deg, way)
+    }
+
+    /// A wild animal as unit `reuse` (a parked one, made over) or as a new
+    /// unit. A guest's copy says which, as the host did it.
+    pub(crate) fn wild_unit(
+        &mut self,
+        reuse: Option<UnitId>,
+        creature: &str,
+        level: u32,
+        at: [f32; 3],
+        yaw_deg: f32,
+        way: WildWay,
+    ) -> Result<UnitId, String> {
         let def = self.rules.creature(creature).map_err(|e| e.to_string())?;
         let mut sheet = self
             .rules
             .mob_sheet(&def.family, def.rank, level, "normal")
             .map_err(|e| e.to_string())?;
         sheet.name = def.name.clone();
-        let parked = self
-            .mobs
-            .values()
-            .find(|m| m.wild.is_some() && m.gone && m.respawn_at.is_infinite())
-            .map(|m| m.unit);
-        let unit = match parked {
+        let unit = match reuse {
             Some(u) => {
                 self.fight.set_sheet(u, sheet);
                 self.fight.revive(u, 1.0);
@@ -777,6 +866,7 @@ impl Host {
                 hurt_at: -1e9,
                 route: vec![],
                 route_goal: [0.0; 3],
+                speed_mps: 0.0,
                 wild: Some(way),
             },
         );
@@ -872,6 +962,26 @@ impl Host {
             Intent::Face { yaw_deg } => {
                 if yaw_deg.is_finite() {
                     p.yaw_deg = yaw_deg.rem_euclid(360.0);
+                }
+            }
+            Intent::Moved {
+                feet,
+                velocity,
+                grounded,
+                yaw_deg,
+            } => {
+                if feet.iter().chain(velocity.iter()).all(|v| v.is_finite()) {
+                    if yaw_deg.is_finite() {
+                        p.yaw_deg = yaw_deg.rem_euclid(360.0);
+                    }
+                    self.report_motion(
+                        who,
+                        Motion {
+                            feet,
+                            grounded,
+                            velocity,
+                        },
+                    );
                 }
             }
             Intent::Walk(on) => p.walk = on,
@@ -992,6 +1102,10 @@ impl Host {
             Intent::Loot { corpse, index } => {
                 self.loot(who, corpse as UnitId, index.map(|i| i as usize))
             }
+            Intent::Hail { person } => self.hail(who, &person),
+            Intent::Ask { person, keyword } => self.ask(who, &person, &keyword),
+            Intent::AcceptQuest(quest) => self.accept_quest(who, &quest),
+            Intent::AbandonQuest(quest) => self.abandon_quest(who, &quest),
             Intent::Item(op) => {
                 if items::player_may(&op) {
                     self.item_op(who, op);
@@ -1038,6 +1152,17 @@ impl Host {
         match cur.and_then(|c| order.iter().position(|u| *u == c)) {
             Some(i) => order.get((i + 1) % order.len()).copied(),
             None => order.first().copied(),
+        }
+    }
+
+    /// Puts `who` at `feet`, facing `yaw_deg`, at once (demos and shots).
+    pub fn put_player(&mut self, who: PlayerId, feet: [f32; 3], yaw_deg: f32) {
+        if let Some(p) = self.players.get_mut(&who) {
+            p.feet = feet;
+            p.yaw_deg = yaw_deg;
+            p.teleport = Some(feet);
+            p.forced = None;
+            self.fight.set_pos(p.unit, feet);
         }
     }
 
@@ -1131,6 +1256,27 @@ impl Host {
             return;
         };
         let was_grounded = p.grounded;
+        if self.mirror {
+            // A guest moves its own character; the host decides what that
+            // means (casts broken, places reached).
+            p.feet = m.feet;
+            p.grounded = m.grounded;
+            p.speed_mps = (m.velocity[0] * m.velocity[0] + m.velocity[2] * m.velocity[2]).sqrt();
+            if !m.grounded {
+                p.peak_y = if was_grounded {
+                    m.feet[1]
+                } else {
+                    p.peak_y.max(m.feet[1])
+                };
+            }
+            let (unit, peak) = (p.unit, p.peak_y);
+            self.fight.set_pos(unit, m.feet);
+            if m.grounded && !was_grounded {
+                let fall_m = (peak - m.feet[1]).max(0.0);
+                self.emit(Event::Landed { who, fall_m });
+            }
+            return;
+        }
         // A jump in place (through a portal, a revive): no fall from the old height.
         if flat(p.feet, m.feet) > TELEPORT_M {
             p.peak_y = m.feet[1];
@@ -1304,6 +1450,7 @@ impl Host {
         if let Some(m) = self.mobs.get_mut(&unit) {
             let turn = crate::bot::angle_diff(yaw, m.yaw_deg);
             m.yaw_deg += turn.clamp(-540.0 * dt, 540.0 * dt);
+            m.speed_mps = v[0].hypot(v[2]);
             return Some(MobOrder {
                 velocity: v,
                 yaw_deg: m.yaw_deg,
@@ -1316,6 +1463,9 @@ impl Host {
     /// One rules step: who notices whom, the fight, who gives up, deaths
     /// and respawns.
     pub fn tick(&mut self) {
+        if self.mirror {
+            return;
+        }
         self.tick += 1;
         let now = self.time_s();
         self.notice();
@@ -1326,6 +1476,7 @@ impl Host {
         self.drain_fight();
         self.corpses_and_respawns(now);
         self.portal_tick(now);
+        self.quest_places_reached();
     }
 
     /// Mobs notice players within their aggro radius (ai.json), and pull
@@ -1389,7 +1540,13 @@ impl Host {
             let family = self.fight.unit(mob).sheet().tags.clone();
             for o in self.mobs.values() {
                 let ou = self.fight.unit(o.unit);
-                if o.unit == mob || !ou.alive() || ou.engaged() || o.returning || o.gone || o.wild.is_some() {
+                if o.unit == mob
+                    || !ou.alive()
+                    || ou.engaged()
+                    || o.returning
+                    || o.gone
+                    || o.wild.is_some()
+                {
                     continue;
                 }
                 let kin = o.creature == me.creature
@@ -1459,11 +1616,19 @@ impl Host {
                     let base = r.outdoor.get(&m.rank).copied().unwrap_or(360.0);
                     // Wild animals never come back where they fell: the
                     // game deals new herds, and this unit waits to be reused.
-                    m.respawn_at = if m.wild.is_some() { f32::INFINITY } else { t + base };
-                    self.events.push(Stamped {
+                    m.respawn_at = if m.wild.is_some() {
+                        f32::INFINITY
+                    } else {
+                        t + base
+                    };
+                    let s = Stamped {
                         tick: self.tick,
                         event: Event::MobGone { unit: m.unit },
-                    });
+                    };
+                    if let Some(n) = &mut self.net_events {
+                        n.push(s.clone());
+                    }
+                    self.events.push(s);
                 }
                 if m.gone && now >= m.respawn_at {
                     back.push(m.unit);
@@ -1492,11 +1657,16 @@ impl Host {
         }
         for unit in up {
             self.fight.revive(unit, 1.0);
-            if let Some(p) = self.players.values_mut().find(|p| p.unit == unit) {
+            let mut put = None;
+            if let Some((who, p)) = self.players.iter_mut().find(|(_, p)| p.unit == unit) {
                 p.dead_since = None;
                 p.teleport = Some(p.home);
                 p.forced = None;
                 self.fight.set_pos(unit, p.home);
+                put = Some((*who, p.home));
+            }
+            if let Some((who, to)) = put {
+                self.emit(Event::PutAt { who, to });
             }
             self.drain_fight();
         }
@@ -1544,6 +1714,7 @@ impl Host {
         for (unit, killer) in died {
             self.roll_loot(unit, killer);
             self.kill_xp(unit, killer);
+            self.quest_kill(unit, killer);
         }
         for who in fell {
             self.death_wear(who);
@@ -1593,6 +1764,9 @@ impl Host {
         if self.recent.len() > 256 {
             self.recent.remove(0);
         }
+        if let Some(n) = &mut self.net_events {
+            n.push(s.clone());
+        }
         self.events.push(s);
     }
 
@@ -1600,6 +1774,20 @@ impl Host {
     /// sound, the log and the HUD.
     pub fn take_events(&mut self) -> Vec<Stamped> {
         std::mem::take(&mut self.events)
+    }
+
+    /// Keep every event for co-op guests too (a hosting host), until
+    /// [`Host::take_net_events`].
+    pub fn enable_net_events(&mut self) {
+        self.net_events.get_or_insert_with(Vec::new);
+    }
+
+    /// The events since the last call, for the guests' next tick.
+    pub fn take_net_events(&mut self) -> Vec<Stamped> {
+        self.net_events
+            .as_mut()
+            .map(std::mem::take)
+            .unwrap_or_default()
     }
 
     /// The last events (kept after `take_events`), newest last.
@@ -2259,7 +2447,12 @@ mod tests {
     }
 
     /// Ticks with the player standing at the origin swinging, until `done`.
-    fn fight_on(h: &mut Host, who: PlayerId, ticks: usize, done: impl Fn(&Host) -> bool) -> Vec<Event> {
+    fn fight_on(
+        h: &mut Host,
+        who: PlayerId,
+        ticks: usize,
+        done: impl Fn(&Host) -> bool,
+    ) -> Vec<Event> {
         let mut seen = vec![];
         for _ in 0..ticks {
             h.tick();
@@ -2281,7 +2474,10 @@ mod tests {
             .spawn_wild("red_deer_hind", 5, [0.0, 0.0, 1.8], 180.0, WildWay::Flee)
             .unwrap();
         fight_on(&mut h, me, 20, |_| false);
-        assert!(!h.fight().unit(deer).engaged(), "a deer close by never pulls");
+        assert!(
+            !h.fight().unit(deer).engaged(),
+            "a deer close by never pulls"
+        );
         assert_eq!(h.mob_order(deer, 0.05), None, "the game moves it");
         // Shot at: it is in the fight, but the fight never moves it or
         // swings for it, and it does no harm.
@@ -2291,7 +2487,9 @@ mod tests {
         let mut hit = false;
         for _ in 0..(4.0 * TICK_HZ) as usize {
             let ev = fight_on(&mut h, me, 1, |_| false);
-            hit |= ev.iter().any(|e| matches!(e, Event::Fight(FightEvent::Hit { target, .. }) if *target == deer));
+            hit |= ev.iter().any(
+                |e| matches!(e, Event::Fight(FightEvent::Hit { target, .. }) if *target == deer),
+            );
             assert_eq!(h.mob_order(deer, 1.0 / TICK_HZ), None);
         }
         assert!(hit, "the player hit the deer");
@@ -2314,7 +2512,9 @@ mod tests {
         let ev = fight_on(&mut h, me, 400, |h| !h.fight().unit(rabbit).alive());
         let blows = ev
             .iter()
-            .filter(|e| matches!(e, Event::Fight(FightEvent::Hit { target, .. }) if *target == rabbit))
+            .filter(
+                |e| matches!(e, Event::Fight(FightEvent::Hit { target, .. }) if *target == rabbit),
+            )
             .count();
         assert!(!h.fight().unit(rabbit).alive(), "the rabbit died");
         assert_eq!(blows, 1, "to one blow");
@@ -2328,13 +2528,19 @@ mod tests {
             .spawn_wild("razorback_boar", 5, [0.0, 0.0, 1.8], 180.0, WildWay::Defend)
             .unwrap();
         fight_on(&mut h, me, 10, |_| false);
-        assert!(!h.fight().unit(boar).engaged(), "it watches, it does not start it");
+        assert!(
+            !h.fight().unit(boar).engaged(),
+            "it watches, it does not start it"
+        );
         assert_eq!(h.mob_order(boar, 0.05), None);
         h.apply_intent(me, Intent::Target(Some(boar as u32)));
         h.apply_intent(me, Intent::AutoAttack(true));
         let ev = fight_on(&mut h, me, 400, |h| h.fight().unit(boar).engaged());
         assert!(h.fight().unit(boar).engaged(), "{ev:?}");
-        assert!(h.mob_order(boar, 0.05).is_some(), "in a fight the host moves it");
+        assert!(
+            h.mob_order(boar, 0.05).is_some(),
+            "in a fight the host moves it"
+        );
         let ev = fight_on(&mut h, me, (6.0 * TICK_HZ) as usize, |_| false);
         let swung = ev.iter().any(|e| {
             matches!(e, Event::Fight(FightEvent::Swing { unit, .. } | FightEvent::Used { unit, .. }) if *unit == boar)

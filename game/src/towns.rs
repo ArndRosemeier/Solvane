@@ -427,6 +427,13 @@ impl NearTowns {
         self.livestock.as_ref()
     }
 
+    /// The plan of the map town at `place` (a place id), planned once.
+    pub fn planned_of(&self, place: &str) -> Option<Arc<Planned>> {
+        let places = &self.towns.land.map.places;
+        let k = (self.towns.towns.iter()).position(|t| places[t.place].id == place)?;
+        self.towns.planned(k)
+    }
+
     /// The towns, to paint into the ground ([`crate::land::spawn_land`]).
     pub fn map(&self) -> Arc<MapTowns> {
         self.towns.clone()
