@@ -38,6 +38,7 @@ pub mod loading;
 pub mod look;
 pub mod nav;
 pub mod outfit;
+pub mod sky_clock;
 pub mod space;
 pub mod towns;
 pub mod view;

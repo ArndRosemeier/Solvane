@@ -1,0 +1,10 @@
+Model: meta/muse-image (OpenRouter), --ref <frame>, 16:9.
+Base prompt (every paint-over):
+Repaint this same frame, same camera, keep every shape (walls, road, trees, hills, aqueduct, the player, the HUD) exactly where they are, as the finished look of a high-end realistic fantasy RPG at night. Art direction: a genuinely dark frontier night under cool silver-blue moonlight (6500-8000K, #B8CCE6) from the Pale Crown and Vespera; midnight navy sky (#0B111C to #16202E) with stars; land drops towards near-black in shade, moonlight cuts silver edges on wall stones, road slabs and grass tips; colours desaturated as the eye sees at night, no fake grey-blue ambient fill, no lens flares or god-rays.
+
+p-land.jpg repaints f-land.jpg (Solvane game, SOLVANE_HOUR=22 SOLVANE_CLOCK=stop, frame 120, night grade v1 of 2026-12-07), extra:
+Keep the sky's clouds but make them dark grey-blue with moonlit silver rims.
+
+p-crown.jpg repaints f-crown.jpg (SOLVANE_HOUR=22 SOLVANE_CLOCK=stop SOLVANE_VIEW=154,12: the Pale Crown rising in the east-south-east), extra:
+In the sky keep the Pale Crown exactly where it stands, rising behind the wall: its cracked silver-ivory core with a consistent sun terminator, and its debris rising from it as a broad tapered band of tumbling silver-white rock shards, big boulders near the core thinning to fine luminous dust higher up; the clouds dark grey-blue with moonlit silver rims.
+(The model moved the core up into the sky; use it for the debris, sky and cloud look, not the core's place.)

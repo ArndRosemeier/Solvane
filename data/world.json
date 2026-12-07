@@ -48,19 +48,23 @@
     "phases": [
       {
         "id": "dawn",
-        "s": 480
+        "s": 480,
+        "hours": [5.4, 7.0]
       },
       {
         "id": "day",
-        "s": 2160
+        "s": 2160,
+        "hours": [7.0, 17.0]
       },
       {
         "id": "dusk",
-        "s": 480
+        "s": 480,
+        "hours": [17.0, 18.6]
       },
       {
         "id": "night",
-        "s": 1200
+        "s": 1200,
+        "hours": [18.6, 29.4]
       }
     ],
     "year_days": 360,
@@ -76,7 +80,7 @@
       "nights": 2,
       "first_day": 5
     },
-    "note": "72 real minutes a day (01 §2.3), starting at dawn. The clock runs only while the game runs: a solo pause stops it, co-op never pauses (session.json), nothing moves while no one plays, and the save keeps it. v1 has no seasons (04 §4.11): the date advances and festivals fall on it, but the world stays in its late-spring look; a season would last 108 hours of play, longer than the whole campaign. A Crown-Tide (2 nights every 28 days) comes about every 34 hours of play."
+    "note": "72 real minutes a day (01 §2.3), starting at dawn. Each phase's `hours` are the sky's hours it runs through (Engine's sky: sunrise at 6, sunset at 18): dawn from about -7° to +11° of sun, the day to 17:00, dusk down to about -8° (blue hour), the night through to the next dawn; the sun moves evenly within a phase. The clock runs only while the game runs: a solo pause stops it, co-op never pauses (session.json), nothing moves while no one plays, and the save keeps it. v1 has no seasons (04 §4.11): the date advances and festivals fall on it, but the world stays in its late-spring look; a season would last 108 hours of play, longer than the whole campaign. A Crown-Tide (2 nights every 28 days) comes about every 34 hours of play."
   },
   "movement": {
     "run": "combat.json run_speed",

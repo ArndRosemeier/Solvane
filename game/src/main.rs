@@ -40,7 +40,8 @@ use solvane_game::host::{Event, Host, Motion, TICK_HZ};
 use solvane_game::intent::Intent;
 use solvane_game::inventory_ui::InventoryUi;
 use solvane_game::items_check::ItemsCheck;
-use solvane_game::look::{LightFile, RegionLight};
+use solvane_game::look::{LightFile, MoonLook, RegionLight};
+use solvane_game::sky_clock::SkyClock;
 use solvane_game::nav::WalkMap;
 use solvane_game::space::LandSpace;
 use solvane_game::{item_view, land, view};
@@ -253,6 +254,21 @@ impl Cam {
     }
 }
 
+/// A moon of `data/looks/light.json` on Engine.
+fn moon_spec(m: &MoonLook) -> MoonSpec {
+    let [r, g, b] = m.color;
+    let spec = MoonSpec::new(m.size, m.period_days, m.phase)
+        .tilt(m.tilt_deg)
+        .brightness(m.brightness)
+        .color(rgb(r, g, b))
+        .cracked(m.cracks)
+        .shine(m.shine);
+    match m.debris {
+        Some([density, width]) => spec.debris(density, width),
+        None => spec,
+    }
+}
+
 /// The region's light and air (`data/looks/light.json`) on Engine.
 fn apply_light(world: &mut World, l: &RegionLight, hour: f32) -> EngineResult<()> {
     // SOLVANE_AIR=off shows the analytic sky, for before/after shots.
@@ -296,7 +312,24 @@ fn apply_light(world: &mut World, l: &RegionLight, hour: f32) -> EngineResult<()
             None => clouds,
         }
     }))?;
-    let g = &l.grade;
+    apply_grade(world, l)?;
+    world.set_ambient_occlusion(Some(AmbientOcclusion::new(
+        l.ambient_occlusion.radius_m,
+        l.ambient_occlusion.intensity,
+    )?));
+    Ok(())
+}
+
+/// The region's colour grade, blended towards its night grade as the sun
+/// goes down (`data/looks/light.json` `grade.night`). Called every frame.
+fn apply_grade(world: &mut World, l: &RegionLight) -> EngineResult<()> {
+    let night = world.physical_sky().map_or(0.0, |s| s.lighting().night);
+    let g = l.grade.at_night(night);
+    // The eye opens up less at night, so the night grade stays dark.
+    if world.eye_adaptation().is_some() {
+        let eye = EyeAdaptation::default().range(1.0, l.grade.eye_brighter_at_night(night))?;
+        world.set_eye_adaptation(Some(eye));
+    }
     world.set_color_grade(ColorGrade {
         exposure: g.exposure,
         contrast: g.contrast,
@@ -306,12 +339,7 @@ fn apply_light(world: &mut World, l: &RegionLight, hour: f32) -> EngineResult<()
         shadows: Vec3::from_array(g.shadows),
         highlights: Vec3::from_array(g.highlights),
         vignette: g.vignette,
-    })?;
-    world.set_ambient_occlusion(Some(AmbientOcclusion::new(
-        l.ambient_occlusion.radius_m,
-        l.ambient_occlusion.intensity,
-    )?));
-    Ok(())
+    })
 }
 
 /// The game's version (the `VERSION` file), written into every save.
@@ -513,10 +541,13 @@ fn start_play(
         host.set_xp_rate(r);
     }
     let light = LightFile::load(&root().join("../data/looks/light.json")).map_err(bad)?;
+    let moons = light.moons.clone();
     let light = light.region(&area.biome.id).map_err(bad)?.clone();
     let hour = setting("SOLVANE_HOUR")
         .and_then(|h| h.parse::<f32>().ok())
         .unwrap_or(light.hour);
+    // The world clock moves the sky (72 minutes a day); SOLVANE_CLOCK=stop holds it.
+    let sky_speed = SkyClock::speed_from(setting("SOLVANE_CLOCK").as_deref()).map_err(bad)?;
     let mut start = area
         .map
         .start
@@ -538,6 +569,25 @@ fn start_play(
                 start.yaw_deg = (way[1][0] - way[0][0])
                     .atan2(way[1][1] - way[0][1])
                     .to_degrees();
+            }
+            // A town: start out on that road past its wall, facing the gate,
+            // not in the market among the stalls.
+            if let Some(r) = place.footprint_m {
+                let reach = r + 30.0;
+                let far = |q: &[f32; 2]| (q[0] - place.at[0]).hypot(q[1] - place.at[1]);
+                // Where the road first crosses the circle `reach` round the town.
+                let cross = way.windows(2).find_map(|s| {
+                    let (a, b) = (far(&s[0]), far(&s[1]));
+                    (a <= reach && b > reach).then(|| {
+                        let t = (reach - a) / (b - a);
+                        [s[0][0] + (s[1][0] - s[0][0]) * t, s[0][1] + (s[1][1] - s[0][1]) * t]
+                    })
+                });
+                if let Some(q) = cross {
+                    start.at = q;
+                    let (dx, dz) = (place.at[0] - q[0], place.at[1] - q[1]);
+                    start.yaw_deg = dx.atan2(dz).to_degrees();
+                }
             }
         }
     }
@@ -610,6 +660,10 @@ fn start_play(
     let mut character = character;
     let mut played_s = character.as_ref().map_or(0.0, |c| c.played_s);
     let mut clock_s = world_save.clock_s;
+    // A new world (and SOLVANE_HOUR) starts at the region's hour; a saved one goes on.
+    if clock_s <= 0.0 || setting("SOLVANE_HOUR").is_some() {
+        clock_s = rules.world.world_s_at(0, hour as f64);
+    }
     let mut since_save = 0.0f32;
     let mut saved_at: Option<f32> = None;
     let mut paused = false;
@@ -725,6 +779,14 @@ fn start_play(
         distance: 6.2,
         yaw: start.yaw_deg,
     };
+    let shot_view = match setting("SOLVANE_VIEW") {
+        None => None,
+        Some(v) => Some(
+            v.split_once(',')
+                .and_then(|(a, b)| Some((a.trim().parse::<f32>().ok()?, b.trim().parse::<f32>().ok()?)))
+                .ok_or_else(|| bad(format!("SOLVANE_VIEW={v:?}: use turn,pitch in degrees")))?,
+        ),
+    };
     let mut drawn_yaw = start.yaw_deg;
     let step_dirt = Sound::stock(Stock::KnockSoft, 0);
     let step_stone = Sound::stock(Stock::KnockHard, 0);
@@ -739,6 +801,8 @@ fn start_play(
     let mut fight_started: Option<f32> = None;
     let mut fight_s = 0.0f32;
     let mut done_at: Option<f32> = None;
+    // The map's towns, drawn whole when the player comes near.
+    let mut towns = solvane_game::towns::NearTowns::new(continent.clone());
     let mut first = true;
     // Loading, a step per frame under the loading view (loading.rs): the
     // land (LandLoader), then the ground around the start, then the view fades.
@@ -759,6 +823,7 @@ fn start_play(
         if std::mem::take(&mut first) {
             world.set_view_distance(4000.0)?;
             apply_light(world, &light, hour)?;
+            world.set_moons(moons.iter().map(moon_spec).collect())?;
             world.set_eye_adaptation(Some(EyeAdaptation::default()));
             world.set_weathering(Weathering::new(0.6, 0.7)?.edge_width(0.05)?);
             world.set_camera_lens(FOV_Y, 0.1);
@@ -776,6 +841,13 @@ fn start_play(
             };
             land_loader = None;
             world.report("piece_meshes", stats.piece_meshes);
+            // Every town near the start at once (no pop-in on the first frames).
+            let mut drawn = 0;
+            while let Some(id) = towns.update(world, feet0)? {
+                eprintln!("solvane: drew the town {id}");
+                drawn += 1;
+            }
+            world.report("towns_near_start", drawn);
             let b = world.spawn_animated_shared(
                 rig.model.clone(),
                 Place::new(feet0.x, feet0.y, feet0.z)
@@ -843,7 +915,7 @@ fn start_play(
         let sim_steps = if frozen { 0 } else { frame.sim.steps };
         if !frozen {
             played_s += frame.dt as f64;
-            clock_s += frame.dt as f64;
+            clock_s += frame.dt as f64 * sky_speed;
             since_save += frame.dt;
         }
         for _ in 0..sim_steps {
@@ -861,6 +933,24 @@ fn start_play(
                     }
                 }
             }
+        }
+        // The sky follows the world clock.
+        if let Some(mut sky) = world.physical_sky() {
+            let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);
+            sky.hour = hour;
+            sky.day = day;
+            world.set_physical_sky(Some(sky));
+            world.report("sky_hour", hour);
+            let l = world.light().clone();
+            world.report("sky_light", format!("{:.3} {:.3} {:.3} amb {:.3}", l.color.x, l.color.y, l.color.z, l.ambient));
+            world.report("sky_exposure", world.bloom().exposure());
+            world.report("eye_stops", world.eye_adaptation_stops());
+            for (i, v) in sky.moon_views(world.moons()).iter().enumerate() {
+                let d = v.moon.dir;
+                let bearing = d.x.atan2(-d.z).to_degrees().rem_euclid(360.0);
+                world.report(format!("moon_{i}"), format!("el {:.0} bearing {:.0}", d.y.asin().to_degrees(), bearing));
+            }
+            apply_grade(world, &light)?;
         }
         if !demo && !paused {
             inv_ui.keys(&frame.input);
@@ -905,6 +995,9 @@ fn start_play(
         let turn = angle_diff(order.yaw_deg, drawn_yaw);
         drawn_yaw += turn.clamp(-720.0 * frame.dt, 720.0 * frame.dt);
         let feet = world.world_transform(me)?.w_axis.truncate();
+        if let Some(id) = towns.update(world, feet)? {
+            eprintln!("solvane: drew the town {id}");
+        }
         world.set_place(
             me,
             Place::new(feet.x, feet.y, feet.z)
@@ -1220,6 +1313,11 @@ fn start_play(
         face.update(world, me, frame.dt)?;
         if let (Some(h), Some(inv)) = (in_hand.as_mut(), host.inventory(who)) {
             h.sync(world, me, &rig.model, rules, inv, style_holds.as_ref())?;
+        }
+        // SOLVANE_VIEW=turn,pitch holds the camera turned and tilted (sky shots).
+        if let Some((turn, pitch)) = shot_view {
+            cam.orbit = turn;
+            cam.pitch = pitch;
         }
         cam.follow(drawn_yaw, frame.dt, speed > 0.5);
         if inv_ui.open != lens_on {
