@@ -5,7 +5,8 @@
   "weapon": {
     "style": "one_hand_shield",
     "delay": 2.6,
-    "damage_type": "slash"
+    "damage_type": "slash",
+    "skill": "slash"
   },
   "pools": [
     {
@@ -22,36 +23,39 @@
       "decay_rest": 0.2
     }
   ],
+  "attribute_profile": "hybrid",
   "attributes": {
-    "str": 18,
-    "agi": 10,
-    "sta": 20,
-    "int": 8,
-    "wis": 16,
-    "wil": 14
+    "str": 28,
+    "dex": 10,
+    "res": 16
   },
   "attribute_growth": {
-    "str": 0.9,
-    "agi": 0.3,
-    "sta": 1.0,
-    "int": 0.2,
-    "wis": 0.7,
-    "wil": 0.5
+    "str": 1.9,
+    "dex": 0.3,
+    "res": 0.7
   },
   "hp_base": 75,
   "hp_per_level": 13,
-  "mana_attr": "wis",
-  "power_attr": "wis",
   "dodge": 0.04,
   "parry": 0.05,
   "block": 0.12,
   "gear_weights": {
-    "str": 0.3,
-    "agi": 0.05,
-    "sta": 0.35,
-    "int": 0,
-    "wis": 0.2,
-    "wil": 0.1
+    "str": 0.65,
+    "dex": 0.15,
+    "res": 0.2
+  },
+  "skills": {
+    "slash": 1.0,
+    "pierce": 0.0,
+    "blunt": 0.85,
+    "hand_to_hand": 0.5,
+    "archery": 0.0,
+    "spellcraft": 1.0,
+    "first_aid": 0.9,
+    "safe_fall": 0.0,
+    "pick_locks": 0.0,
+    "tracking": 0.0,
+    "sneak": 0.0
   },
   "behaviour": {
     "preferred_range": 2.5

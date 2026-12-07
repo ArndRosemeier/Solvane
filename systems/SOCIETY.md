@@ -22,7 +22,7 @@ Three powers: **Scalebound Broods** (dragons), **Stoneborn Thanes** (the giants;
 ## Getting past a bad standing (FAC-05, FAC-07, STA-07)
 
 - **Illusion** replaces the caster's race in the race part of the start standing; class, deity and everything earned stay, and temple inquisitors still see a Morvath or Nyssara deity.
-- **Diplomacy** (Enchanter Alliance, Bard *Song of Diplomatic Grace*): +250 temporary standing plus 1 per point of WIL above baseline up to +50, so "up to +300"; never above Indifferently on its own.
+- **Diplomacy** (Enchanter Alliance, Bard *Song of Diplomatic Grace*): +300 temporary standing (0.063: no longer from WIL); never above Indifferently on its own.
 - **Sneak-trading**: in stealth within 3 m behind a Dubious or Threatening merchant (the rear arc, `combat.json` positional) you trade and turn in as Indifferently. Kill-on-sight NPCs never trade.
 - **Crossbloods**: +100 toward the second parent's homeland (capped at Indifferently when the two capitals are at war), +5% faction gain from turn-ins and diplomacy.
 

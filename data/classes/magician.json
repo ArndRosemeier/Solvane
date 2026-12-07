@@ -5,7 +5,8 @@
   "weapon": {
     "style": "staff",
     "delay": 3.0,
-    "damage_type": "blunt"
+    "damage_type": "blunt",
+    "skill": "blunt"
   },
   "pools": [
     {
@@ -17,34 +18,37 @@
       "regen_rest_pct": 0.02
     }
   ],
+  "attribute_profile": "caster",
   "attributes": {
-    "str": 8,
-    "agi": 10,
-    "sta": 14,
-    "int": 22,
-    "wis": 10,
-    "wil": 12
+    "str": 12,
+    "dex": 10,
+    "res": 22
   },
   "attribute_growth": {
-    "str": 0.2,
-    "agi": 0.3,
-    "sta": 0.7,
-    "int": 1.2,
-    "wis": 0.3,
-    "wil": 0.4
+    "str": 0.9,
+    "dex": 0.5,
+    "res": 1.2
   },
   "hp_base": 45,
   "hp_per_level": 7,
-  "mana_attr": "int",
-  "power_attr": "int",
   "dodge": 0.03,
   "gear_weights": {
-    "str": 0,
-    "agi": 0,
-    "sta": 0.35,
-    "int": 0.6,
-    "wis": 0,
-    "wil": 0.05
+    "str": 0.33,
+    "dex": 0.07,
+    "res": 0.6
+  },
+  "skills": {
+    "slash": 0.0,
+    "pierce": 0.85,
+    "blunt": 1.0,
+    "hand_to_hand": 0.5,
+    "archery": 0.0,
+    "spellcraft": 1.0,
+    "first_aid": 0.8,
+    "safe_fall": 0.0,
+    "pick_locks": 0.0,
+    "tracking": 0.0,
+    "sneak": 0.0
   },
   "behaviour": {
     "preferred_range": 25,

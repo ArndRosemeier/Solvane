@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.064 (2026-12-07)
+- **Three attributes instead of six** (Arnd): Strength (health, attack power with every weapon), Dexterity (dodge, parry, weapon and spell crit, attack power with a bow, two weapons or fists, a little attack and cast speed, longer Mez and Charm) and Resonance (mana, spell power, magic avoidance: resistance on all channels and against Mez, Fear, Charm and Silence). Each class follows a profile (`caster`, `hybrid`, `melee`) that pools the points into what it uses, so every attribute is worth something to every class: a caster's STR is mostly health, a fighter's RES all magic avoidance (×3). Data: `combat.json` `attributes` (effects, profiles), class `attribute_profile`, `attributes`, `attribute_growth`, `gear_weights`; items, affixes, seeded items and races moved to `str`/`dex`/`res`. `Rules::class_attr_rates` is the one place points become stats; buffs on an attribute use the same rates in a fight. Every class's health, attack power, spell power and mana stayed within about 10% of before; every balance pin passes.
+- **Skills are fixed by class** (Arnd): each class has a 0–1 value per skill and it is just a multiplier. Weapon skills (by weapon kind) on the weapon hit, Spellcraft on the spell-power part of spells, utilities (First Aid, Safe Fall, Pick Locks, Tracking, Sneak) on what they do. No skill-ups, no magic schools, no Defense skill. Humans: +0.02 to every skill their class has (replaces +5% skill-up rate); in the simulator that is a 1–3% damage edge, about what the other peoples' attribute points give.
+- **No carrying capacity** (Arnd): encumbrance is gone from the rules (`economy.json`) and the inventory screen; the Giantkin perk lost its +50% carry.
+- Item tooltips say what an attribute gives your class ("for you: +150 health, +8 attack power") and show your skill with a weapon below 1. The character sheet lists Strength, Dexterity and Resonance. Gear cast speed (`spell_haste_pct`) now counts.
+- Diplomacy (Enchanter Alliance, Bard song) gives a flat +300 standing; it no longer reads WIL. Heroic Over-Power pin moved to a Lv 59 dragon (a warrior's Resonance now resists dragon fire, so Lv 58 was too close to 100%).
+- Bible chapter 06 §1.3, chapter 02, `systems/COMBAT.md`, `PROGRESSION.md`, `WORLD.md`, `SOCIETY.md` updated.
+
 ## 0.063 (2026-12-07)
 - **Ivy lies on the aqueduct's stone** (Engine 0.143): seen from an angle, the ivy on a pier's next face stood out as a green strip with sky behind it (Arnd's report). Its leaves now stay within 2 cm of the stone, tilt out only a little and never reach past a face's corner, near and far (`land.rs` ivy lift 0.03 -> 0.02, under the blocks' 1.8 cm relief). Before and after: `calibration/aqueduct/shots/ivy-hugs-before-after.jpg`.
 - Engine 0.143 also brings 0.140 to 0.142 (harbour life, local fog), not used here yet.

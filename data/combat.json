@@ -225,22 +225,108 @@
   ],
   "attributes": {
     "baseline": 10,
-    "hp_per_sta": {
-      "a": 6,
-      "b": 0.28
+    "effects": {
+      "str": [
+        {
+          "gives": "max_hp",
+          "per_point": {
+            "a": 3.3,
+            "b": 0.154
+          }
+        },
+        {
+          "gives": "attack_power",
+          "per_point": {
+            "a": 0.8
+          }
+        }
+      ],
+      "dex": [
+        {
+          "gives": "finesse_attack_power",
+          "per_point": {
+            "a": 1.4
+          }
+        },
+        {
+          "gives": "crit",
+          "per_point": {
+            "a": 0.0006
+          }
+        },
+        {
+          "gives": "dodge",
+          "per_point": {
+            "a": 0.0008
+          }
+        },
+        {
+          "gives": "parry",
+          "per_point": {
+            "a": 0.0008
+          }
+        },
+        {
+          "gives": "haste",
+          "per_point": {
+            "a": 0.0001
+          }
+        },
+        {
+          "gives": "cc_duration",
+          "per_point": {
+            "a": 0.004
+          }
+        }
+      ],
+      "res": [
+        {
+          "gives": "max_mana",
+          "per_point": {
+            "a": 7,
+            "b": 0.3
+          }
+        },
+        {
+          "gives": "spell_power",
+          "per_point": {
+            "a": 1.6
+          }
+        },
+        {
+          "gives": "resist_all",
+          "per_point": {
+            "a": 0.2,
+            "b": 0.01
+          }
+        },
+        {
+          "gives": "cc_resist",
+          "per_point": {
+            "a": 0.001
+          }
+        }
+      ]
     },
-    "mana_per_point": {
-      "a": 7,
-      "b": 0.3
+    "profiles": {
+      "melee": {
+        "max_mana": 0,
+        "spell_power": 0,
+        "resist_all": 3,
+        "cc_resist": 3
+      },
+      "hybrid": {
+        "resist_all": 2,
+        "cc_resist": 2
+      },
+      "caster": {
+        "max_hp": 1.9,
+        "attack_power": 0.5,
+        "finesse_attack_power": 0.5,
+        "crit": 2.5
+      }
     },
-    "ap_per_str": 1.8,
-    "ap_per_agi": 1.4,
-    "sp_per_point": 1.6,
-    "dodge_per_agi": 0.0008,
-    "parry_per_agi": 0.0008,
-    "crit_per_agi": 0.0006,
-    "spell_crit_per_int": 0.0006,
-    "regen_per_wil": 0.0008
+    "note": "Three attributes (Arnd, 2026-12-07): STR, DEX and Resonance (RES). Every point above the baseline gives what `effects` lists, at level L (`per_point` is a + b·L). Each class names a profile in its file (`attribute_profile`); a profile multiplies the effects (missing = 1), so every attribute is worth something to every class: a caster's STR goes mostly into health, a fighter's RES all into magic avoidance (resist_all and cc_resist). finesse_attack_power counts only with a bow, two weapons or bare fists (archery, Rogue, Monk); crit is weapon and spell crit; haste is attack and cast speed; cc_duration lengthens the Mez and Charm the unit casts (`cc.duration_kinds`); cc_resist lowers the chance hostile Mez, Fear, Charm and Silence land on it (`cc.resisted`). Mobs have no attributes."
   },
   "threat_damage": 1.0,
   "threat_heal": 0.45,
@@ -298,19 +384,20 @@
       0.5,
       0.25
     ],
-    "wil_duration_per_point": 0.004,
-    "wil_duration_cap": 0.3,
-    "wil_resisted": [
+    "duration_kinds": [
+      "mez",
+      "charm"
+    ],
+    "duration_cap": 0.3,
+    "resisted": [
       "mez",
       "fear",
       "charm",
       "silence"
     ],
-    "wil_resist_per_point": 0.003,
-    "wil_resist_cap": 0.25,
+    "resist_cap": 0.25,
     "charm_break_chance": 0.06,
     "charm_check": 6.0,
-    "charm_wil_per_point": 0.0006,
     "root_break_standard": 0.15
   },
   "stacking": {

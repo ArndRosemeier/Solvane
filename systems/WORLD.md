@@ -20,7 +20,7 @@ All five load strictly with the rest of the rules (`Rules::load`); the formulas 
 - **Prices are in hours of wage**, at the level that matters (the player's, the item's or the ability's): a class ability from a trainer 0.4 h, a Grave-Keeper tithe 0.25 h, a night at an inn 0.02 h, a Spire-Stone 0.3 h, a Way-Spire Keeper for the party 0.5 h, the Harbor Skiff 0.05 h, a Loom-Reforge fee 0.3 h (materials on top), a vendor bag 1 h, a plain horse 5 h at Lv 15 (mounts from Lv 15), potions 0.03 h. Item value is `3 × budget(iLvl) × rarity value` copper (Common 1, Uncommon 2.5, Rare 6, Exquisite 15, Mythic 40).
 - **Price modifiers** (ECO-03): faction standing (Ally −15%, Warmly −10%, Kindly −5%, Amiably and Indifferently 0, Apprehensively +15%, worse: no trade) plus race (Human −5%) add up and clamp to −20%..+15%.
 - **Restock**: vendors restock every Solvanic day (72 real minutes). There are no seasons in v1. Loom-Forged vendors: see [`LOOT.md`](./LOOT.md).
-- **Inventory** (ECO-04): a 16-slot backpack and 4 bag slots (vendor bags 8 slots, crafted 10–16). Stacks: consumables 20, materials 100, ammunition 200. Carry capacity is `60 + 0.5 × STR` stone (worn items count); over it, −25% movement speed; over 1.5×, −60% and no jumping.
+- **Inventory** (ECO-04): a 16-slot backpack and 4 bag slots (vendor bags 8 slots, crafted 10–16). Stacks: consumables 20, materials 100, ammunition 200. There is no carrying capacity (removed 0.063): items keep a weight for flavour, but nothing slows you down.
 - **Bank** (ECO-05): 32 slots per character in every capital and major town, +16 in the inner-sanctum vault at Warmly; one 16-slot Heirloom Chest shared by all characters of one player on one machine.
 
 ## Consumables and campfires (CRF-06, CRF-07)

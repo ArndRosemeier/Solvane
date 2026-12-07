@@ -1079,11 +1079,9 @@
     "note": "Enchanter Illusion: <race> replaces the caster's race in the race part of starting standing; class, deity and everything earned stay. A Temple Inquisitor faction (order_of_the_dawnwarden) still sees a Morvath or Nyssara deity."
   },
   "diplomacy": {
-    "bonus": 250,
-    "wil_per_point": 1.0,
-    "wil_cap": 50,
+    "bonus": 300,
     "max_tier": "indifferently",
-    "note": "Enchanter Alliance or Bard Song of Diplomatic Grace: +250 temporary standing, plus 1 per WIL above baseline up to +50 (so 'up to +300', 02 §5). It never lifts standing above Indifferently on its own."
+    "note": "Enchanter Alliance or Bard Song of Diplomatic Grace: +300 temporary standing (02 §5). It never lifts standing above Indifferently on its own. (Until 0.063 part of it came from WIL; attributes no longer touch standing.)"
   },
   "sneak_trade": {
     "from_tiers": [

@@ -265,16 +265,6 @@ pub struct Done {
     pub coin: i64,
 }
 
-/// How heavily loaded a character is (`economy.json` → `inventory.encumbered`, `overloaded`).
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
-pub struct Burden {
-    pub weight: f32,
-    pub capacity: f32,
-    /// Movement speed change (−0.25 encumbered, −0.6 overloaded).
-    pub move_speed_pct: f32,
-    pub no_jump: bool,
-}
-
 /// Who wears it: the class and level the equip checks use.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Owner {
@@ -467,27 +457,6 @@ impl Inventory {
             w += s.thing.weight() * s.count as f32;
         }
         w
-    }
-
-    /// Load against carrying capacity for a character with `strength` (and a race's
-    /// `carry_pct`).
-    pub fn burden(&self, rules: &Rules, strength: f32, carry_pct: f32) -> Burden {
-        let inv = &rules.economy.inventory;
-        let capacity = (inv.carry.base + inv.carry.per_str * strength) * (1.0 + carry_pct);
-        let weight = self.weight();
-        let (pct, no_jump) = if weight > capacity * inv.overloaded.over {
-            (inv.overloaded.move_speed_pct, inv.overloaded.no_jump)
-        } else if weight > capacity * inv.encumbered.over {
-            (inv.encumbered.move_speed_pct, inv.encumbered.no_jump)
-        } else {
-            (0.0, false)
-        };
-        Burden {
-            weight,
-            capacity,
-            move_speed_pct: pct,
-            no_jump,
-        }
     }
 
     /// Copper to repair the stack at `at` to full: `repair_value_share` of its value for a

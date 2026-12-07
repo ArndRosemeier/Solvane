@@ -850,10 +850,8 @@ impl<'r> Fight<'r> {
 
     pub fn max_hp(&self, id: UnitId) -> f32 {
         let u = &self.units[id];
-        let ae = &self.rules.combat.attributes;
-        let sta_bonus =
-            self.stat(id, Stat::Attr(Attr::Sta)).max(0.0) * ae.hp_per_sta.at(u.sheet.level as f32);
-        (u.sheet.max_hp + sta_bonus) * (1.0 + self.stat(id, Stat::MaxHpPct))
+        let from_attrs = self.attr_bonus(id, Derived::MaxHp).max(0.0);
+        (u.sheet.max_hp + from_attrs) * (1.0 + self.stat(id, Stat::MaxHpPct))
     }
 
     fn pool_max(&self, id: UnitId, r: Resource) -> f32 {
@@ -894,9 +892,17 @@ impl<'r> Fight<'r> {
         (self.units[id].sheet.move_speed * (1.0 + self.stat(id, Stat::MoveSpeedPct))).max(0.0)
     }
 
+    /// Haste now: buffs, plus DEX buffs, plus (cast speed) the sheet's own. The sheet's
+    /// attack speed is already in its weapon delay.
     fn haste(&self, id: UnitId, stat: Stat) -> f32 {
         let c = &self.rules.combat;
-        self.stat(id, stat).clamp(-c.slow_cap, c.haste_cap)
+        let base = if stat == Stat::SpellHaste {
+            self.units[id].sheet.spell_haste
+        } else {
+            0.0
+        };
+        (base + self.attr_bonus(id, Derived::Haste) + self.stat(id, stat))
+            .clamp(-c.slow_cap, c.haste_cap)
     }
 
     pub fn distance(&self, a: UnitId, b: UnitId) -> f32 {
@@ -934,20 +940,36 @@ impl<'r> Fight<'r> {
     }
 
     fn attack_power(&self, id: UnitId) -> f32 {
-        let ae = &self.rules.combat.attributes;
-        let u = &self.units[id];
-        let str_bonus = self.stat(id, Stat::Attr(Attr::Str)) * ae.ap_per_str;
-        u.sheet.attack_power + str_bonus + self.stat(id, Stat::AttackPower)
+        self.units[id].sheet.attack_power
+            + self.attr_bonus(id, Derived::AttackPower)
+            + self.attr_bonus(id, Derived::FinesseAttackPower)
+            + self.stat(id, Stat::AttackPower)
     }
 
     fn spell_power(&self, id: UnitId) -> f32 {
-        self.units[id].sheet.spell_power + self.stat(id, Stat::SpellPower)
+        self.units[id].sheet.spell_power
+            + self.attr_bonus(id, Derived::SpellPower)
+            + self.stat(id, Stat::SpellPower)
     }
 
-    /// One average weapon hit, attack power included, before multipliers.
+    /// What buffs and debuffs on attributes add to `d` right now, through the
+    /// unit's own attribute rates (mobs and pets have none).
+    fn attr_bonus(&self, id: UnitId, d: Derived) -> f32 {
+        self.units[id]
+            .sheet
+            .attr_rates
+            .iter()
+            .filter(|(_, g, _)| *g == d)
+            .map(|(a, _, r)| self.stat(id, Stat::Attr(*a)) * r)
+            .sum()
+    }
+
+    /// One average weapon hit, attack power and weapon skill included, before multipliers.
     pub fn avg_weapon_hit(&self, id: UnitId) -> f32 {
         let u = &self.units[id];
-        (u.sheet.weapon_dps + self.attack_power(id) / self.rules.combat.ap_per_dps) * u.sheet.delay
+        (u.sheet.weapon_dps + self.attack_power(id) / self.rules.combat.ap_per_dps)
+            * u.sheet.delay
+            * u.sheet.weapon_skill
     }
 
     fn amount(&self, user: UnitId, receiver: UnitId, a: &Amount, heal: bool) -> f32 {
@@ -970,7 +992,7 @@ impl<'r> Fight<'r> {
                 self.spell_power(user)
             };
             let scale = if heal { c.hp_scale } else { c.sp_scale };
-            v += a.spell * (reference * u.sheet.spell_scale + power * scale);
+            v += a.spell * (reference * u.sheet.spell_scale + power * scale) * u.sheet.spellcraft;
         }
         if a.max_hp_pct != 0.0 {
             v += a.max_hp_pct * self.max_hp(receiver);
@@ -998,6 +1020,7 @@ impl<'r> Fight<'r> {
 
     fn resist(&self, id: UnitId, ch: ResistChannel) -> f32 {
         self.units[id].sheet.resist.get(&ch).copied().unwrap_or(0.0)
+            + self.attr_bonus(id, Derived::ResistAll)
             + self.stat(id, Stat::Resist(ch))
             + self.stat(id, Stat::ResistAll)
     }
@@ -1026,14 +1049,6 @@ impl<'r> Fight<'r> {
         } else {
             self.rules.delta_lerp(-diff, |r| r.mob_damage)
         }
-    }
-
-    /// An attribute above the baseline (0 for mobs, which have none).
-    fn attr_over(&self, id: UnitId, a: Attr) -> f32 {
-        let base = self.rules.combat.attributes.baseline;
-        let v = self.units[id].sheet.attrs.get(&a).copied().unwrap_or(base)
-            + self.stat(id, Stat::Attr(a));
-        (v - base).max(0.0)
     }
 
     // -----------------------------------------------------------------------
@@ -1613,9 +1628,10 @@ impl<'r> Fight<'r> {
             let mut land = self.land_chance(user, holder, channel);
             if let Some(cc) = def.cc {
                 let rules = &self.rules.combat.cc;
-                if rules.wil_resisted.contains(&cc) {
-                    let r = (rules.wil_resist_per_point * self.attr_over(holder, Attr::Wil))
-                        .min(rules.wil_resist_cap);
+                if rules.resisted.contains(&cc) {
+                    let r = (self.units[holder].sheet.cc_resist
+                        + self.attr_bonus(holder, Derived::CcResist))
+                    .clamp(0.0, rules.resist_cap);
                     land *= 1.0 - r;
                 }
             }
@@ -1632,12 +1648,15 @@ impl<'r> Fight<'r> {
                 return;
             }
         }
-        // Hostile CC: the caster's WIL lengthens it; repeats of some kinds shorten.
+        // Hostile CC: the caster's DEX lengthens Mez and Charm; repeats of some kinds shorten.
         let mut dur_mult = 1.0;
         if let (true, Some(cc)) = (hostile, def.cc) {
             let rules = &self.rules.combat.cc;
-            dur_mult += (rules.wil_duration_per_point * self.attr_over(user, Attr::Wil))
-                .min(rules.wil_duration_cap);
+            if rules.duration_kinds.contains(&cc) {
+                dur_mult += (self.units[user].sheet.cc_duration
+                    + self.attr_bonus(user, Derived::CcDuration))
+                .clamp(0.0, rules.duration_cap);
+            }
             if rules.dr_kinds.contains(&cc) {
                 let now = self.t;
                 let e = self.units[holder].dr.entry(cc).or_insert((now, 0));
@@ -1841,9 +1860,13 @@ impl<'r> Fight<'r> {
             if !ctx.spell {
                 // Avoidance only from the front: a defender facing someone else cannot parry or block.
                 let facing = self.units[target].target == Some(user);
-                let dodge = self.units[target].sheet.dodge + self.stat(target, Stat::Dodge);
+                let dodge = self.units[target].sheet.dodge
+                    + self.attr_bonus(target, Derived::Dodge)
+                    + self.stat(target, Stat::Dodge);
                 let parry = if facing {
-                    self.units[target].sheet.parry + self.stat(target, Stat::Parry)
+                    self.units[target].sheet.parry
+                        + self.attr_bonus(target, Derived::Parry)
+                        + self.stat(target, Stat::Parry)
                 } else {
                     0.0
                 };
@@ -1892,7 +1915,8 @@ impl<'r> Fight<'r> {
                 self.units[user].sheet.spell_crit
             } else {
                 self.units[user].sheet.crit
-            } + self.stat(user, Stat::CritChance)
+            } + self.attr_bonus(user, Derived::Crit)
+                + self.stat(user, Stat::CritChance)
                 + d.crit_chance;
             if forced_crit || self.rng.chance(chance) {
                 crit = true;
@@ -2073,7 +2097,12 @@ impl<'r> Fight<'r> {
             * (1.0 + self.stat(user, Stat::HealingDonePct) + self.stat(rec, Stat::HealingTakenPct))
                 .max(0.0);
         let mut crit = false;
-        if can_crit && !ctx.periodic && self.rng.chance(self.units[user].sheet.spell_crit) {
+        if can_crit
+            && !ctx.periodic
+            && self
+                .rng
+                .chance(self.units[user].sheet.spell_crit + self.attr_bonus(user, Derived::Crit))
+        {
             v *= c.heal_crit_mult;
             crit = true;
         }

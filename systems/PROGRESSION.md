@@ -4,7 +4,7 @@ Systems pass 3 (0.024). Fills PRG-07..10, STA-07, STA-09, STA-10, CLS-05..10 fro
 
 | File | Holds |
 | --- | --- |
-| `data/progression.json` | `masteries` (tiers, one active, swap rule), `skills` (cap, skill-up chance, the skill list). |
+| `data/progression.json` | `masteries` (tiers, one active, swap rule), `skills` (the skill list; the values are per class). |
 | `data/races.json` | Each race's attribute modifiers and its perks, with numbers in `values` or a full ability. |
 | `data/classes/*.json` | Kits (12 abilities), mastery paths, and the new `utilities` outside the kit. |
 | `data/mobs.json` | `pet_rules` (power, commands, persistence, charmed pets) and each pet's `palettes`. |
@@ -17,12 +17,14 @@ Systems pass 3 (0.024). Fills PRG-07..10, STA-07, STA-09, STA-10, CLS-05..10 fro
 - Masteries are real effects (passives and changed abilities), not abstract levels. The pin "masteries stay modest" holds every path at L50 against a +3 standard mob between −10 and +30 win-rate points of the bare kit.
 - Weak spot found while watching that pin red: the **Shaman at L50 against +3 standard humanoids wins only 2%** with any path. It is a kit problem, not a mastery one, and is listed for the next balance pass.
 
-## Skills (PRG-08)
+## Skills (PRG-08, reworked 0.063)
 
-- EverQuest-style but light: a skill's cap is **5 + 5·level** (305 at 60). A use raises it with chance **max(5%, 50% × (1 − skill/cap))**; Humans get +5%.
-- Weapon and magic skills matter only below the cap: −0.1% hit or land chance per point short. They matter when a player picks up a new weapon type, not while levelling one. Catching up a fresh weapon at Lv 30 takes 30–90 minutes of fights (pinned).
-- Utility skills: First Aid, Safe Fall, Pick Locks, Tracking, Sneak, Fishing, with the classes that have them. Tradeskills use their own model in `crafting.json` ([`CRAFTING.md`](./CRAFTING.md)).
-- The simulator assumes every skill at its cap.
+- Fixed by class (Arnd, 2026-12-07): every class file has `skills`, 0 to 1 per skill, and the value is a multiplier. There are no skill-ups and nothing to raise; `0` means the class cannot do it.
+- Weapon skills (slashing, piercing, blunt, hand to hand, archery) multiply the whole weapon hit, auto-attacks and weapon abilities alike. The weapon's kind picks the skill (`progression.json` lists the kinds); bare hands are hand to hand. The class weapon is 1.0, other weapons the class may use 0.85, bare hands 0.5 (Monk 1.0). The tooltip of a weapon shows the skill when it is below 1.
+- Spellcraft multiplies the spell-power part of every spell (1.0 for every class that casts, 0 for Warrior, Rogue and Monk).
+- Utility skills: First Aid, Safe Fall, Pick Locks, Tracking, Sneak; each multiplies what it does (bandage healing, safe metres, lock level reachable, tracking radius, stealth rating).
+- A race's `skill_bonus` (Human +0.02) is added to every skill the class has above 0, so it can pass 1. In the simulator that makes Humans 1–3% faster killers than the other peoples at Lv 30, about what the other peoples' attribute points give.
+- Tradeskills keep their own model in `crafting.json` ([`CRAFTING.md`](./CRAFTING.md)); crafting is parked for the alpha.
 
 ## Racial perks (STA-10)
 

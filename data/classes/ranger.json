@@ -5,7 +5,8 @@
   "weapon": {
     "style": "ranged",
     "delay": 3.0,
-    "damage_type": "pierce"
+    "damage_type": "pierce",
+    "skill": "archery"
   },
   "pools": [
     {
@@ -23,35 +24,38 @@
       "decay_rest": 5
     }
   ],
+  "attribute_profile": "hybrid",
   "attributes": {
-    "str": 16,
-    "agi": 20,
-    "sta": 16,
-    "int": 8,
-    "wis": 12,
-    "wil": 10
+    "str": 22,
+    "dex": 20,
+    "res": 12
   },
   "attribute_growth": {
-    "str": 0.7,
-    "agi": 1.0,
-    "sta": 0.8,
-    "int": 0.2,
-    "wis": 0.5,
-    "wil": 0.3
+    "str": 1.5,
+    "dex": 1.0,
+    "res": 0.5
   },
   "hp_base": 65,
   "hp_per_level": 11,
-  "mana_attr": "wis",
-  "power_attr": "wis",
   "dodge": 0.05,
   "parry": 0.04,
   "gear_weights": {
-    "str": 0.15,
-    "agi": 0.45,
-    "sta": 0.3,
-    "int": 0,
-    "wis": 0.1,
-    "wil": 0
+    "str": 0.5,
+    "dex": 0.42,
+    "res": 0.08
+  },
+  "skills": {
+    "slash": 0.85,
+    "pierce": 0.85,
+    "blunt": 0.0,
+    "hand_to_hand": 0.5,
+    "archery": 1.0,
+    "spellcraft": 1.0,
+    "first_aid": 1,
+    "safe_fall": 0.0,
+    "pick_locks": 0.0,
+    "tracking": 1,
+    "sneak": 0.7
   },
   "behaviour": {
     "preferred_range": 25,

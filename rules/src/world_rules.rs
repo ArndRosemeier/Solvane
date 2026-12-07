@@ -77,32 +77,11 @@ pub struct Vendors {
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct Carry {
-    pub base: f32,
-    pub per_str: f32,
-    pub note: String,
-}
-
-#[derive(Deserialize, Clone, Debug, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct Load {
-    /// Carried weight over capacity at which this starts (1.0 = at capacity).
-    pub over: f32,
-    pub move_speed_pct: f32,
-    #[serde(default)]
-    pub no_jump: bool,
-}
-
-#[derive(Deserialize, Clone, Debug, PartialEq)]
-#[serde(deny_unknown_fields)]
 pub struct Inventory {
     pub backpack_slots: u32,
     pub bag_slots: u32,
     pub bag_sizes: BTreeMap<String, u32>,
     pub stack: BTreeMap<String, u32>,
-    pub carry: Carry,
-    pub encumbered: Load,
-    pub overloaded: Load,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
