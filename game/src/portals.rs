@@ -444,6 +444,12 @@ impl Portals {
         Vec3::from_array(end.at) + Vec3::new(y.sin(), 0.0, y.cos()) * 2.0 + Vec3::Y * 1.7
     }
 
+    /// Where the far ends are looked at from (a portal being cast, and
+    /// every doorway standing): the game draws what it builds there (towns).
+    pub fn far_eyes(&self) -> impl Iterator<Item = Vec3> + '_ {
+        (self.channel.into_iter()).chain(self.shown.iter().map(|s| Self::far_eye(&s.door.far)))
+    }
+
     fn set_far_views(&self, world: &mut World) -> EngineResult<()> {
         let mut eyes: Vec<Vec3> = self.channel.into_iter().collect();
         for s in &self.shown {
@@ -906,6 +912,8 @@ pub fn spawn_monuments(
             TravelNetwork::StarCircles => {
                 star_circle(world, &looks.nodes.star_circle, stone, &spires, at, &height)?
             }
+            // A GM gate destination is a spot in the world as it is.
+            TravelNetwork::Destinations => continue,
         }
         n += 1;
     }

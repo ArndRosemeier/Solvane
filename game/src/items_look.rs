@@ -176,6 +176,13 @@ mod tests {
                 }
             }
         }
+        // The GM's powers (data/gm.json): one folder for every class.
+        for a in &rules.gm.abilities {
+            let f = looks.ability_icon("gm", &a.id);
+            if !game().join(&f).is_file() {
+                missing.push(f);
+            }
+        }
         assert!(missing.is_empty(), "{missing:#?}");
     }
 

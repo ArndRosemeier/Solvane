@@ -28,6 +28,7 @@ pub mod encounters;
 pub mod face;
 pub mod front;
 pub mod fx;
+pub mod gate;
 pub mod held;
 pub mod host;
 pub mod hud_check;

@@ -40,7 +40,10 @@ pub use items::{
     player_may, sheet_for, starting_inventory, upgrades, Corpse, CORPSE_LOOT_S, LOOT_RANGE_M,
 };
 pub use net::{follow, AvatarNet, Born, MobNet, NetTick, Publisher, Seen, WorldSnap};
-pub use portal::{DoorEnd, DoorLook, Doorway, TravelNode, ATTUNE_M, DOOR_AHEAD_M, HERE_M};
+pub use portal::{
+    gate_node_id, DoorEnd, DoorLook, Doorway, TravelNode, ATTUNE_M, DOOR_AHEAD_M, GATE_HERE_M,
+    HERE_M,
+};
 pub use quests::{QuestPlace, TALK_M};
 pub use xp::XpFrom;
 
@@ -112,6 +115,10 @@ pub struct Kit {
     /// Faction standing, by faction id (quests change it).
     #[serde(default)]
     pub standing: BTreeMap<String, f32>,
+    /// The GM switch: the game master's powers (`gm.json`) are on the bar,
+    /// for testing ([`crate::intent::Intent::Gm`]).
+    #[serde(default)]
+    pub gm: bool,
 }
 
 impl Kit {
@@ -127,6 +134,7 @@ impl Kit {
             attuned: Default::default(),
             quests: Default::default(),
             standing: Default::default(),
+            gm: false,
         }
     }
 
@@ -693,7 +701,7 @@ impl Host {
         yaw_deg: f32,
     ) -> Result<PlayerId, String> {
         let name = name.into();
-        let sheet = sheet_for(self.rules, &inventory, &kit.race, &name, false)?;
+        let sheet = sheet_for(self.rules, &inventory, &kit, &name, false)?;
         let unit = self.fight.add_unit_at(sheet, Side::Players, feet);
         self.fight.set_controlled(unit, true);
         self.players.insert(
@@ -1095,6 +1103,15 @@ impl Host {
                 }
             }
             Intent::Portal { ability, to } => self.aim_portal(who, ability, to),
+            Intent::Gm(on) => {
+                if let Some(p) = self.players.get_mut(&who) {
+                    if p.kit.gm != on {
+                        p.kit.gm = on;
+                        // The GM's powers come onto the bar, or leave it.
+                        self.refit(who);
+                    }
+                }
+            }
             Intent::StopCast => {
                 self.fight.stop_cast(unit);
                 self.drain_fight();
@@ -2311,6 +2328,117 @@ mod tests {
         assert!(closed && h.doorways().is_empty());
         // The attunement is part of the kit (saved with the character).
         assert!(h.player(me).unwrap().kit.attuned.contains("west_way_spire"));
+    }
+
+    #[test]
+    fn the_gm_switch_puts_the_gate_on_any_bar_and_it_opens_a_doorway_to_a_destination() {
+        let mut h = host();
+        let market = TravelNode {
+            id: gate_node_id("oakhaven"),
+            name: "Oakhaven, market".into(),
+            network: solvane_rules::data::TravelNetwork::Destinations,
+            at: [-150.0, -2350.0],
+            door: [-150.0, 176.0, -2350.0],
+            door_yaw: 40.0,
+            broken: false,
+        };
+        let inn = TravelNode {
+            id: gate_node_id("oakhaven_inn"),
+            name: "Oakhaven, the inn".into(),
+            at: [-120.0, -2330.0],
+            door: [-120.0, 176.0, -2330.0],
+            ..market.clone()
+        };
+        h.add_travel_node(market.clone());
+        h.add_travel_node(inn);
+        // The same destination again replaces the first.
+        h.add_travel_node(market);
+        assert_eq!(h.travel_nodes().len(), 2);
+        // A warrior of the first level: no portal of their own.
+        let me = h
+            .join_as("Ava", Kit::new("warrior", "human", 1), [0.0; 3], 90.0)
+            .unwrap();
+        let unit = h.player(me).unwrap().unit;
+        let bar = |h: &Host| -> Vec<String> {
+            (h.fight().unit(unit).sheet().abilities.iter())
+                .map(|a| a.id.clone())
+                .collect()
+        };
+        let events = |h: &mut Host| {
+            h.take_events()
+                .into_iter()
+                .map(|e| e.event)
+                .collect::<Vec<_>>()
+        };
+        let own = bar(&h);
+        assert!(!own.iter().any(|a| a == "gm_gate"));
+        assert!(h.portal_choices(me, "gm_gate").is_empty());
+        let gate = |h: &mut Host, to: &str| {
+            h.apply_intent(
+                me,
+                Intent::Portal {
+                    ability: "gm_gate".into(),
+                    to: gate_node_id(to),
+                },
+            )
+        };
+        gate(&mut h, "oakhaven");
+        assert!(events(&mut h).contains(&Event::Refused {
+            who: me,
+            why: Refused::UnknownAbility
+        }));
+        // The switch: the class's abilities stay first, the GM's come after.
+        h.apply_intent(me, Intent::Gm(true));
+        let with = bar(&h);
+        assert_eq!(&with[..own.len()], &own[..]);
+        assert!(with.iter().any(|a| a == "gm_gate"), "{with:?}");
+        assert!(h.player(me).unwrap().kit.gm);
+        // Nothing to attune: every destination can be reached at once.
+        assert_eq!(h.portal_choices(me, "gm_gate").len(), 2);
+        // Used like a plain ability it asks for a place.
+        h.apply_intent(me, Intent::UseAbility("gm_gate".into()));
+        assert!(events(&mut h).contains(&Event::Refused {
+            who: me,
+            why: Refused::ChoosePlace
+        }));
+        gate(&mut h, "oakhaven");
+        let ev = events(&mut h);
+        assert!(
+            ev.iter()
+                .any(|e| matches!(e, Event::PortalChannel { far, .. } if far.yaw_deg == 40.0)),
+            "{ev:?}"
+        );
+        let mut opened = None;
+        for _ in 0..(3.0 * TICK_HZ) as usize {
+            h.tick();
+            for e in events(&mut h) {
+                if let Event::DoorOpened(d) = e {
+                    opened = Some(d);
+                }
+            }
+        }
+        let door = opened.expect("the gate opened a doorway when the cast landed");
+        assert_eq!(door.far.at, [-150.0, 176.0, -2350.0]);
+        assert_eq!(door.to.as_deref(), Some("gate:oakhaven"));
+        // Standing at a destination: that one is "here", its neighbour is not.
+        h.report_motion(
+            me,
+            Motion {
+                feet: [-150.0, 176.0, -2352.0],
+                grounded: true,
+                velocity: [0.0; 3],
+            },
+        );
+        let near: Vec<String> = (h.portal_choices(me, "gm_gate").iter())
+            .map(|n| n.id.clone())
+            .collect();
+        assert_eq!(near, vec![gate_node_id("oakhaven_inn")]);
+        // No destination is attuned by standing on it.
+        h.tick();
+        assert!(h.player(me).unwrap().kit.attuned.is_empty());
+        // Off again: the bar is the class's own.
+        h.apply_intent(me, Intent::Gm(false));
+        assert_eq!(bar(&h), own);
     }
 
     #[test]

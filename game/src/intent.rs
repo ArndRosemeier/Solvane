@@ -49,6 +49,10 @@ pub enum Intent {
     /// Cast a portal spell (an ability with a `portal` effect) to a travel
     /// node the player has attuned (its map place id).
     Portal { ability: String, to: String },
+    /// The GM switch: with it on the player has the game master's powers
+    /// (`data/gm.json`: the Gate to every place ready to test) on the bar,
+    /// whatever their class and level. For testing.
+    Gm(bool),
     /// Stop the cast in progress.
     StopCast,
     /// Take loot from a corpse (the mob's unit id): one thing, or all of it.

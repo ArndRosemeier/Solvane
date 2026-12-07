@@ -41,6 +41,7 @@ impl Host {
         kit.discovered = save.discovered.clone();
         kit.quests = save.quests.clone();
         kit.standing = save.standing.clone();
+        kit.gm = save.gm;
         if save.inventory.owner.class != save.class {
             return Err(format!(
                 "{}'s things belong to a {}, not a {}",
@@ -85,6 +86,7 @@ impl Host {
         out.discovered = p.kit.discovered.clone();
         out.quests = p.kit.quests.clone();
         out.standing = p.kit.standing.clone();
+        out.gm = p.kit.gm;
         // A dead player is saved where they get up.
         let feet = if p.dead_since.is_some() {
             p.home

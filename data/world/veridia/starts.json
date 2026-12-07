@@ -1,0 +1,15 @@
+{
+  "note": "Where a new character begins: a town of its people (Arnd, 2026-12-07: players start in a town or city). A spot is read like a destination of destinations.json (areas/src/destinations.rs `Spot`); a start must be a settlement the game builds as a town (game/src/gate.rs has the test). Only Humans, Halflings and Orcs have their homeland on Veridia (bible chapter 02); the other peoples' homelands are continents not built yet, so their characters begin as newcomers in a Veridian town their alliance is at home in, and move to their own capital when its continent exists. Orcs wait for Grom-Vash the same way (Engine does not build orc fortresses yet). SOLVANE_START still overrides the start for development.",
+  "peoples": {
+    "human": { "place": "valenport", "spot": "market", "note": "The capital of the Bastion Accord on Veridia." },
+    "halfling": { "place": "brambleford", "spot": "market", "note": "The halfling homeland." },
+    "orc": { "place": "oakhaven", "spot": "market", "note": "Until Grom-Vash is built: the frontier town, where sell-swords of every people are hired." },
+    "elf": { "place": "valenport", "spot": "market", "note": "Bastion Accord; Sylvaris lies on the Emerald Reach. Off the galleon at the capital." },
+    "dwarf": { "place": "oakhaven", "spot": "market", "note": "Bastion Accord; Khaz-Durn lies on the Emerald Reach. Timber and stone country." },
+    "sylvan": { "place": "brambleford", "spot": "market", "note": "Verdant Compact, friends of the halflings (the Verdant Bridge)." },
+    "giantkin": { "place": "oakhaven", "spot": "market", "note": "Verdant Compact or on their own; Kraghold lies on the Frozen Crown." },
+    "goblin": { "place": "valenport", "spot": "market", "note": "Free Cartels: traders off the Cinderwick galleon." },
+    "drakeborn": { "place": "valenport", "spot": "market", "note": "Ashen Dominion envoys and exiles, off the galleon." },
+    "umbral": { "place": "valenport", "spot": "market", "note": "Shadow Pact; the port asks the fewest questions." }
+  }
+}
