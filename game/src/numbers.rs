@@ -26,7 +26,10 @@ pub enum NumberKind {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Number {
     pub unit: UnitId,
-    /// Where it started, in the world (the head of whoever was hit).
+    /// On the player's own body (drawn beside it, not over a nameplate).
+    pub own: bool,
+    /// Where it started, in the world: over the name of whoever was hit,
+    /// the chest on the player's own body.
     pub from: Vec3,
     /// "104", "+52".
     pub amount: String,
@@ -117,6 +120,7 @@ impl Numbers {
             .unwrap_or(0);
         self.list.push(Number {
             unit,
+            own,
             from: head,
             amount: match kind {
                 NumberKind::Heal => format!("+{n}"),

@@ -201,7 +201,10 @@ impl CombatHud {
             // Numbers that landed together stand beside each other, the
             // outer ones a little higher.
             let lane = n.lane as f32;
-            let at = pos2(p.x + lane * 80.0, p.y - lane.abs() * 12.0);
+            // Over a foe's nameplate (its text is about this tall); beside
+            // the player's own chest.
+            let lift = if n.own { 0.0 } else { 34.0 };
+            let at = pos2(p.x + lane * 80.0, p.y - lift - lane.abs() * 12.0);
             let color = ui.skin().color(color);
             let r = ui.label_colored(
                 at,
