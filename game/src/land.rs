@@ -532,6 +532,15 @@ fn spawn_masonry(
         place = place.with_tint(rgb(r, g, b));
     }
     world.spawn_lod_at(vec![LodLevel::new(near, MASONRY_NEAR_M), LodLevel::new(far, 5000.0)], &[place])?;
+    if let Some([climb, hang]) = def.ivy {
+        if let Some(ivy) = masonry_ivy(def.shape, s, climb, hang, seed) {
+            let bare = Place::new(p.pos[0], p.pos[1], p.pos[2])
+                .with_yaw_deg(p.yaw_deg)
+                .with_pitch_deg(p.pitch_deg)
+                .with_roll_deg(p.roll_deg);
+            world.spawn_lod_at(ivy.lod_levels(), &[bare])?;
+        }
+    }
     if solid && def.shape == PartShape::Box {
         let mid = Mat4::from_rotation_y(p.yaw_deg.to_radians()) * Mat4::from_rotation_x(p.pitch_deg.to_radians());
         let up = mid.transform_vector3(Vec3::Y * s.y * 0.5);
@@ -542,6 +551,55 @@ fn spawn_masonry(
         )?;
     }
     Ok(())
+}
+
+/// Ivy on a masonry piece of size `s` (its own frame: foot at y = 0,
+/// centred): each standing face climbed with chance `climb`, each long top
+/// edge or arch ring hung with chance `hang`. None when nothing grows.
+fn masonry_ivy(shape: PartShape, s: Vec3, climb: f32, hang: f32, seed: u32) -> Option<IvyModel> {
+    let roll = |k: u32| (noise::hash3(seed as u64 ^ 0x1A7, k as i64, 0) % 10_000) as f32 / 10_000.0;
+    let mut ivy = IvyGrowth::new(Ivy::default(), seed);
+    let mut grown = false;
+    let (hw, hd) = (s.x * 0.5, s.z * 0.5);
+    let lift = 0.03;
+    if shape == PartShape::Box {
+        for (k, (foot, along, out, width)) in [
+            (Vec3::new(0.0, 0.0, hd + lift), Vec3::X, Vec3::Z, s.x),
+            (Vec3::new(0.0, 0.0, -hd - lift), -Vec3::X, -Vec3::Z, s.x),
+            (Vec3::new(hw + lift, 0.0, 0.0), -Vec3::Z, Vec3::X, s.z),
+            (Vec3::new(-hw - lift, 0.0, 0.0), Vec3::Z, -Vec3::X, s.z),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            if roll(k as u32) < climb {
+                ivy.climb(foot, along, out, width, s.y);
+                grown = true;
+            }
+            // Strands over the long top edges (a deck's parapets).
+            if out.z != 0.0 && roll(10 + k as u32) < hang {
+                let z = out.z * (hd + lift);
+                ivy.hang(&[Vec3::new(-hw, s.y, z), Vec3::new(hw, s.y, z)], out);
+                grown = true;
+            }
+        }
+    } else if shape == PartShape::Arch {
+        // From the ring near the crown, on either face.
+        for (k, out) in [Vec3::Z, -Vec3::Z].into_iter().enumerate() {
+            if roll(20 + k as u32) < hang {
+                let z = out.z * (hd - 0.15);
+                let ring: Vec<Vec3> = (0..=6)
+                    .map(|i| {
+                        let a = std::f32::consts::PI * (0.3 + 0.4 * i as f32 / 6.0);
+                        Vec3::new(a.cos() * hw, a.sin() * hw, z)
+                    })
+                    .collect();
+                ivy.hang(&ring, out);
+                grown = true;
+            }
+        }
+    }
+    grown.then(|| ivy.build().ok()).flatten()
 }
 
 /// Dry-stone wall sections for one wall part: a few seeds at each of a few

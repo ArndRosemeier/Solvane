@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.050 (2026-12-07)
+- **Ivy on the Broken Aqueduct** (Engine 0.116 `IvyGrowth`). Strands hang from the arch rings and the deck's edges, and mats climb some pier faces from the ground. The leaves are glossy evergreen sprigs that sway and cast shadows like the trees. Data: `"ivy": [climb, hang]` on a masonry part in `parts.json` is the chance that each face is climbed and each edge or ring is hung (pier 0.45 climb, arch 0.45 hang, channel 0.35 hang). Shots: `calibration/aqueduct/shots/ivy1-*.png`.
+- Pier feet: softer bare ground round the fallen blocks.
+- Engine 0.116 (also brings 0.114 settlements and 0.115 animation layers).
+
 ## 0.049 (2026-12-07)
 - **Spell effects in the fight** (Arnd: "aim much higher", Hollywood-grade effects whose size follows the spell's power, with sound). Every spell now shows an effect from Engine 0.112's spell effects: a cast in the hand, a bolt that flies, an impact on the body, and sounds made with Seed Audio. Statuses show on the body for as long as they last: mez lattices, a stun star over the head, dread veins, root rings, rot mist, frost for snares, holy light for heals over time, a ward for shields.
   - `data/fx.json` (new) says which effect each spell and status shows: by ability, else heal, else damage type, else hex; statuses by id, then tag. Power grows with the ability's unlock level (1 at level 1, 4 at level 60).
