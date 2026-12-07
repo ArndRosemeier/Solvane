@@ -2,10 +2,10 @@
 //! runes, turning slowly toward a pale light, drawn while the world loads
 //! (`calibration/loading/`: the concept it follows).
 //!
-//! It is painted with egui over everything, so it covers the world that is
-//! being put together behind it. It only animates while frames come, so the
-//! loading work is split into steps of a few milliseconds
-//! ([`crate::land::LandLoader`], the ground stream in slices).
+//! It is an Engine loading screen ([`screen`], `World::show_loading`):
+//! painted and presented by a thread of its own, so it keeps turning however
+//! long a loading step holds the game. The world is put together behind it
+//! and it fades out over the world (`World::hide_loading`).
 
 use engine::egui::{self, pos2, vec2, Align2, Color32, LayerId, Pos2, Shape, Stroke};
 use engine::prelude::*;
@@ -77,15 +77,28 @@ fn hash(i: u32) -> f32 {
 
 /// Draws the loading view. `progress` 0..1 fills the bar under the text;
 /// `alpha` fades the whole view (1 while loading, down to 0 as the world shows).
-pub fn draw(frame: &Frame, skin: &UiSkin, text: &str, progress: f32, alpha: f32) {
+/// The loading screen with `text` under the tunnel, in the menu skin.
+pub fn screen(skin: &UiSkin, text: impl Into<String>) -> LoadingScreen {
+    let text = text.into();
+    LoadingScreen::new(move |ui, f| paint(ui, f, &text))
+        .skin(skin)
+        .clear(rgb(16, 14, 44))
+}
+
+/// Paints one frame of the screen (on its own thread, or on the main one
+/// while it fades). `f.progress` 0..1 fills the bar under the text;
+/// `f.alpha` fades the whole view (1 while loading, down to 0 as the world
+/// shows).
+fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str) {
+    let (progress, alpha) = (f.progress, f.alpha);
     let alpha = alpha.clamp(0.0, 1.0);
     if alpha <= 0.0 {
         return;
     }
-    let ctx = frame.ui.ctx();
+    let ctx = ui_frame.ctx();
     let screen = ctx.screen_rect();
     let painter = ctx.layer_painter(LayerId::background());
-    let t = frame.time;
+    let t = f.time;
     let size = screen.size();
     let c0 = screen.center();
     let reach = size.length() * 0.5;
@@ -268,7 +281,7 @@ pub fn draw(frame: &Frame, skin: &UiSkin, text: &str, progress: f32, alpha: f32)
     glow(&painter, 0.8);
 
     // The words and the bar, in the skin's lettering.
-    let ui = frame.ui.skin(skin, frame.time).design_height(900.0);
+    let ui = ui_frame.skin(f.skin, t).design_height(900.0);
     let s = ui.size();
     ui.label_faded(
         pos2(s.x * 0.5, s.y * 0.84),
