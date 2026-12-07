@@ -22,8 +22,9 @@ use engine::glam::EulerRot;
 use engine::prelude::*;
 use solvane_rules::inventory::{Inventory, ItemId, MAIN_HAND, OFF_HAND};
 use solvane_rules::Rules;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::sync::Arc;
 
 /// A held item's model: its parts and its marks (weapon space).
@@ -156,8 +157,24 @@ pub struct Held {
     root: PathBuf,
     looks: ItemLooks,
     cache: BTreeMap<String, Arc<HeldModel>>,
+    /// Models a thread is reading now (reading one takes 80 to 95 ms: far
+    /// too long for the frame the player changes weapons in).
+    reading: BTreeMap<String, Receiver<Result<HeldModel, String>>>,
+    /// Models that could not be read (said once), so nobody reads them again.
+    unreadable: BTreeSet<String>,
     /// (paperdoll index, item id) -> spawned parts.
     shown: Vec<(u8, ItemId, Vec<EntityId>)>,
+}
+
+/// Reads a held item's model and its marks (file work: not for the main thread).
+fn read_model(root: &Path, file: &str) -> Result<HeldModel, String> {
+    let path = root.join(file);
+    let scene = Model::load_scene_with(&path, root, &EngineLimits::default())
+        .map_err(|e| e.to_string())?;
+    Ok(HeldModel {
+        parts: scene.parts,
+        marks: read_marks(&path).map_err(|e| e.to_string())?,
+    })
 }
 
 impl Held {
@@ -167,22 +184,51 @@ impl Held {
             root: root.to_path_buf(),
             looks,
             cache: BTreeMap::new(),
+            reading: BTreeMap::new(),
+            unreadable: BTreeSet::new(),
             shown: vec![],
         }
     }
 
-    fn model(&mut self, file: &str) -> EngineResult<Arc<HeldModel>> {
-        if let Some(m) = self.cache.get(file) {
-            return Ok(m.clone());
+    /// Is `file`'s model here, or known to be unreadable? If not, a thread
+    /// reads it (started on the first call) and this says no until it is
+    /// done. A verify run reads it at once, so its frames stay the same.
+    fn settled(&mut self, file: &str) -> EngineResult<bool> {
+        if self.cache.contains_key(file) || self.unreadable.contains(file) {
+            return Ok(true);
         }
-        let path = self.root.join(file);
-        let scene = Model::load_scene_with(&path, &self.root, &EngineLimits::default())?;
-        let m = Arc::new(HeldModel {
-            parts: scene.parts,
-            marks: read_marks(&path)?,
-        });
-        self.cache.insert(file.to_string(), m.clone());
-        Ok(m)
+        let read = if std::env::var_os("ENGINE_VERIFY").is_some_and(|v| !v.is_empty()) {
+            read_model(&self.root, file)
+        } else if let Some(rx) = self.reading.get(file) {
+            match rx.try_recv() {
+                Ok(read) => read,
+                Err(TryRecvError::Empty) => return Ok(false),
+                Err(TryRecvError::Disconnected) => Err("the thread reading it stopped".into()),
+            }
+        } else {
+            let (tx, rx) = channel();
+            let (root, name) = (self.root.clone(), file.to_string());
+            std::thread::Builder::new()
+                .name(format!("held {file}"))
+                .spawn(move || {
+                    engine::parallel::background_thread();
+                    // (The holder may be gone by now: then nobody wants the model.)
+                    let _ = tx.send(read_model(&root, &name));
+                })?;
+            self.reading.insert(file.to_string(), rx);
+            return Ok(false);
+        };
+        self.reading.remove(file);
+        match read {
+            Ok(m) => {
+                self.cache.insert(file.to_string(), Arc::new(m));
+            }
+            Err(e) => {
+                eprintln!("solvane: cannot load {file}: {e}");
+                self.unreadable.insert(file.to_string());
+            }
+        }
+        Ok(true)
     }
 
     /// Takes everything out of the hands (the body goes away).
@@ -219,6 +265,20 @@ impl Held {
         if want == now {
             return Ok(());
         }
+        // The models first: until all are read, the hands keep what they hold.
+        let mut all_here = true;
+        for (i, _) in &want {
+            let Some(item) = inv.worn_at(*i).and_then(|s| s.thing.gear()) else {
+                continue;
+            };
+            let tier = rules.tier_for(item.ilvl).tier;
+            if let Some(file) = self.looks.held_model(&item.base, tier) {
+                all_here &= self.settled(&file)?;
+            }
+        }
+        if !all_here {
+            return Ok(());
+        }
         for (_, _, parts) in self.shown.drain(..) {
             for p in parts {
                 world.despawn(p);
@@ -234,12 +294,9 @@ impl Held {
             let Some(file) = self.looks.held_model(&item.base, tier) else {
                 continue;
             };
-            let m = match self.model(&file) {
-                Ok(m) => m,
-                Err(e) => {
-                    eprintln!("solvane: cannot load {file}: {e}");
-                    continue;
-                }
+            // (Read above; an unreadable model was said there.)
+            let Some(m) = self.cache.get(&file).cloned() else {
+                continue;
             };
             let Some(grip) = m.marks.get("grip") else {
                 continue;
