@@ -2,6 +2,24 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.105 (2026-12-07)
+- **Background music.** 96 recorded pieces (4.5 hours, about three minutes each) play quietly under the game: a piece that fits where you are, then silence, then another. Each of the ten lands of Veridia has its own by day (the downs: flute, guitar, harp; the fen: bass clarinet and a detuned music box; the steppe: duduk over a drone) and shares its neighbours' as second choices, so an hour passes without a repeat. There are pieces for dawn, dusk and night, for towns by culture (human, harbour, halfling, frontier, orc) by day and by night, for caves, crypts and the arcane vault, 13 battle pieces and a theme in the front end.
+- **How it behaves** (all of it data, `data/soundtrack.json`): a piece plays to its end while you stay where it fits, and the hour never cuts one. A town, a cave or a land with other music takes over after ten seconds there. A fight of more than two seconds brings battle music in fast; afterwards the piece from before goes on where it stopped, and a new fight within two minutes goes on with the same battle piece, so a chain of pulls is one piece of music. The bard's weave comes first: while a bard plays, the background music is silent. The dead hear none.
+- **Quiet on purpose**: every file is levelled to the same loudness (-20 LUFS) and played at 0.30 (fights 0.38), on the music bus.
+- **The wind is gone** (the looped wind bed that played everywhere).
+- The pieces were generated with Google's Lyria 3 Pro through OpenRouter from the prompts recorded with them; `tools/music/make.py` makes, levels and checks them, `tools/music/page.py` builds the listening page. They are in `assets/music/` (164 MB, Ogg Vorbis) with their note on where they come from; like every asset the game does not start without them.
+- Pieces are read while they play (Engine 0.181, `SoundStream`), each opened on a thread of its own: decoded they would be 6 GB, and the frame never waits for the disk.
+- Engine pinned at 0.181. See `systems/SOUNDTRACK.md`.
+
+## 0.104 (2026-12-07)
+- **A guard on the main thread** (Arnd: the main thread stays clear of heavy work). The game now writes `hitch.log` beside itself: every frame of 25 ms or more of this session, with the step that took the time, the game's own parts by name (towns, townsfolk, animals, mobs, events and effects, camera and outfit, HUD, screens), what the GPU was sent, and how long the main thread itself was on a CPU in each phase (far less than the phase took: it waited). An offender shows up there by name; the rule and how to read the log are in AGENTS.md.
+- Engine 0.180 (pinned at d388ab7): two more loops off the shared thread pool (new LOD sets, ground meshes of uploaded meshes), which could still stall a frame for 15 to 33 ms on Windows; the hitch log's work-or-wait line.
+
+## 0.103 (2026-12-07)
+- **The camera comes inside with the player** (Engine 0.179). Under a roof it closes in to 3.2 m and stands in the room, and it stops at house walls instead of passing through them: Engine's rays and the camera's sweep now see a town's solid boxes. The walk into Oakhaven's inn (`SOLVANE_START=oakhaven:inn SOLVANE_DEMO=inn`) reports `camera under a roof 1.00`.
+- **The inn's second pass** comes with it: a fieldstone chimney up to the ceiling, a pelt on the floor before the fire, fur throws over turned armchairs, barrels, sacks and a chest along the free walls.
+- Engine 0.178 comes along: caves stay dark by day.
+
 ## 0.102 (2026-12-07)
 - **Cats keep to the houses** (Engine 0.177). The first shots in Oakhaven had every cat on the ground and two out in the meadow. Now about two in five of a town's cats start the day already up on a barrel lid, a well's rim, a bench or a fence post (sitting, loafing or asleep; on a post they only sit), the others within 5 m of one, and a cat that wanders over 10 m from every such place turns back. Barrels, rims and benches are liked far more than the hundreds of fence posts.
 - **Four coats**: tabby, silver grey, ginger and black with a white bib and paws (AssetGenerator recolour variants of the house cat: same shape, clips and speeds). Each cat's coat is drawn by the shares in `data/cats.json` (`coats`).
