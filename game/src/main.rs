@@ -1627,6 +1627,9 @@ fn start_play(
             world.set_weathering(Weathering::new(0.6, 0.7)?.edge_width(0.05)?);
             world.set_camera_lens(FOV_Y, 0.1);
             world.set_sim_rate(Some(TICK_HZ))?;
+            // The cats' crowds (a far model per coat) are made here, under
+            // the loading screen, not when the first town is drawn.
+            towns.prepare_animals(world)?;
             land_loader = Some(land::LandLoader::new(
                 area.clone(),
                 Some(continent.clone()),
@@ -2722,6 +2725,8 @@ fn start_play(
                 let eye = eye.with_y(continent.height(eye.x, eye.z).max(v.at.y) + 1.1);
                 world.look_at_up(eye, v.at + Vec3::Y * 0.2, Vec3::Y);
                 let what = format!("{} {:?} perched {:?}", c.coat(v), v.activity, v.perched);
+                // What it did second by second, to read beside the shots.
+                world.report(format!("shot cat @{:02}s", now as u32), what.clone());
                 world.report("shot cat", what);
             }
         }

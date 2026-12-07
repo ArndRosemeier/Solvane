@@ -148,7 +148,15 @@ impl TownCats {
         Ok(self.kinds.clone())
     }
 
-    /// Lets a town's cats loose (a town just drawn); returns how many.
+    /// Makes the coats' crowds (about 10 ms each): while loading.
+    pub fn prepare(&mut self, world: &mut World) -> EngineResult<()> {
+        self.kinds()?;
+        self.cats.prepare(world)
+    }
+
+    /// Lets a town's cats loose (a town just drawn); returns how many: fewer
+    /// than its houses call for where the town has no dry open ground for
+    /// them (Engine leaves those out; it is not an error).
     pub fn plant(&mut self, world: &mut World, plan: &TownPlan) -> EngineResult<usize> {
         let kinds = self.kinds()?;
         let land = self.land.clone();
@@ -162,10 +170,11 @@ impl TownCats {
         let home = CatHome::new(Vec2::new(cx as f32, cz as f32), plan.radius as f32).spots(spots);
         let n = cats_for(&self.file, plan.buildings.len());
         let free = |x: f32, z: f32| cat_ground(plan, x as f64, z as f64) && dry(&land, x, z);
-        self.cats
+        let town = self
+            .cats
             .add_town_of(world, &kinds, home, n, plan.seed, &ground, &free)?;
         self.plans.push(Arc::new(plan.clone()));
-        Ok(n)
+        Ok(self.cats.count(town))
     }
 
     /// Moves the cats on by `dt`: `feet` is the player's, `daylight` 0..1.
@@ -261,5 +270,42 @@ mod tests {
         assert_eq!(cats_for(&f, 10_000), f.max);
         assert_eq!(daylight(12.0), 1.0);
         assert_eq!(daylight(2.0), 0.0);
+    }
+
+    /// The game stopped at the second town a walk from Oakhaven reached
+    /// ("no free ground for a cat", Engine 0.177): every town of the map
+    /// must take its cats, however little open ground it has.
+    #[test]
+    #[ignore = "slow"]
+    fn every_town_on_the_map_takes_its_cats() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let map = solvane_areas::world::WorldMap::load(&root.join("../data"), "veridia")
+            .expect("the Veridia map loads");
+        let land = Arc::new(Continent::new(map, None, 16.0));
+        let towns = crate::towns::MapTowns::new(land.clone());
+        let mut cats = TownCats::load(root, land.clone()).expect("the cats load");
+        let mut world = World::new();
+        cats.prepare(&mut world).expect("the coats' crowds");
+        let (mut planted, mut total) = (0, 0);
+        let ids: Vec<String> = land.map.places.iter().map(|p| p.id.clone()).collect();
+        for id in ids {
+            let Some(town) = towns.plan_of(&id) else {
+                continue;
+            };
+            let want = cats_for(&cats.file, town.plan.buildings.len());
+            let got = cats
+                .plant(&mut world, &town.plan)
+                .unwrap_or_else(|e| panic!("{id}: {e}"));
+            assert!(got <= want, "{id}: {got} cats for {want}");
+            assert!(got > 0, "{id} has room for no cat at all");
+            println!("{id}: {got} of {want} cats");
+            planted += 1;
+            total += got;
+        }
+        assert!(planted > 5, "{planted} towns took cats");
+        assert_eq!(cats.cats().cats().count(), total);
+        for v in cats.cats().cats() {
+            assert!(v.at.is_finite());
+        }
     }
 }
