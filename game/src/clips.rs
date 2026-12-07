@@ -1,7 +1,7 @@
 //! Which animation clip a character plays for what: `data/looks/clips.json`.
 //!
-//! The clips are Mixamo mocap in the private clip library
-//! (`$PRIVATE_ASSETS/mixamo/clips/index.json`, Actors' clip library format),
+//! The clips are Mixamo mocap in the clip library the game ships encrypted
+//! (`assets/mixamo/clips.pack`, Actors' clip library format inside; see `cliplib`),
 //! plus a few clips of the Actors human pack (names starting `pack:`). The
 //! book names clips by **slot** ("attack", "block.hold", "cast.bolt",
 //! "react.knockdown"); each weapon style fills the slots it has its own clips
@@ -75,7 +75,8 @@ pub struct Rule {
 
 #[derive(Deserialize, Clone, Debug)]
 pub struct ClipBook {
-    /// Where the clip library lives, relative to PrivateAssets.
+    /// Where the clip library came from in PrivateAssets (the game reads
+    /// the packed copy, `assets/mixamo/clips.pack`).
     pub library: String,
     /// Slots every style must fill (on its own or through `shared`).
     pub required: Vec<String>,
@@ -278,8 +279,6 @@ mod tests {
         assert!(missing.is_empty(), "{}", missing.join("\n"));
     }
 
-    /// With the private assets next to the repo (or `PRIVATE_ASSETS` set),
-    /// every Mixamo clip the book names must be in the library.
     #[test]
     fn every_style_says_how_it_holds_its_weapons() {
         let book = book();
@@ -290,14 +289,13 @@ mod tests {
         assert!(book.holds["one_hand_shield"].off.is_some_and(|h| h.strap));
     }
 
+    /// Every Mixamo clip the book names is in the library.
     #[test]
-    fn clips_exist_in_the_private_library() {
+    fn clips_exist_in_the_library() {
         let book = book();
-        let root = std::env::var("PRIVATE_ASSETS").map(PathBuf::from).unwrap_or_else(|_| data().join("../../PrivateAssets"));
-        let Ok(text) = std::fs::read_to_string(root.join(&book.library)) else {
-            eprintln!("no private clip library at {}; skipped", root.display());
-            return;
-        };
+        let pack = crate::bodies::clip_pack(&data().join("../game"));
+        let files = crate::cliplib::open_files(&std::fs::read(&pack).expect("the clip pack is in the repo")).unwrap();
+        let text = String::from_utf8(files.into_iter().find(|(p, _)| p == crate::cliplib::INDEX).expect("an index").1).unwrap();
         let index: serde_json::Value = serde_json::from_str(&text).unwrap();
         let names: Vec<&str> = index["clips"].as_array().unwrap().iter().filter_map(|c| c["name"].as_str()).collect();
         let unknown: Vec<&str> = book.clip_names().into_iter().filter(|n| !n.starts_with("pack:") && !names.contains(n)).collect();

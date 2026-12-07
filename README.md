@@ -45,7 +45,7 @@ Start with the **[Master World Bible Index & Canonical Spine](./world_bible/READ
 
 **Loot and world rules as data:** items, drops, affixes and aspects (`items.json`, `loot.json`), economy, death, AI, quests, co-op and saves (`economy.json`, `death.json`, `ai.json`, `quests.json`, `session.json`) load with the same strict rules; `loot-sim` rolls drops and items. See [`systems/LOOT.md`](./systems/LOOT.md) and [`systems/WORLD.md`](./systems/WORLD.md).
 
-**The game (0.032):** the `game` crate is the playable program: walk the Suncoast Downs (`cargo run --release -p solvane_game`, see [`game/README.md`](./game/README.md)). On Windows, double-click `start.bat`: it updates Solvane and PrivateAssets from GitHub's main, builds in release and starts the game.
+**The game (0.032):** the `game` crate is the playable program: walk the Suncoast Downs (`cargo run --release -p solvane_game`, see [`game/README.md`](./game/README.md)). On Windows, double-click `start.bat`: it updates Solvane from GitHub's main (the licensed assets it needs are in `assets/`), builds in release and starts the game.
 
 **Alpha plan (0.029):** how the game itself gets built, milestone by milestone, is in [`systems/ALPHA_PLAN.md`](./systems/ALPHA_PLAN.md).
 

@@ -1,5 +1,5 @@
 @echo off
-rem Double-click to play the current Solvane: updates Solvane and PrivateAssets from GitHub's main,
+rem Double-click to play the current Solvane: updates Solvane (with its assets) from GitHub's main,
 rem builds the game in release and starts it. The work is in tools\start.ps1; on a problem this
 rem window stays open with the message.
 rem Everything is on one line on purpose: the update may rewrite this file while it runs.

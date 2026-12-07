@@ -1,0 +1,72 @@
+{
+ "race": "human",
+ "kind": "m",
+ "seed": 11,
+ "hair": {
+  "hair": "Hair_S_Messy",
+  "eyebrows": "Eyebrows_M_Natural",
+  "beard": "Beard_S_Uneven",
+  "melanin": 0.55,
+  "redness": 0.25
+ },
+ "clips": [
+  "idle",
+  "walk",
+  "jog"
+ ],
+ "outfits": [
+  [
+   "briefs",
+   "med-tunic",
+   "med-hose",
+   "medieval-boots"
+  ],
+  [
+   "briefs",
+   "med-hose",
+   "wizard-robe",
+   "med-mantle",
+   "med-belt",
+   "monk-hood",
+   "ankle-boots"
+  ],
+  [
+   "briefs",
+   "med-hose",
+   "med-tunic",
+   "med-jerkin",
+   "med-pauldrons",
+   "med-vambraces",
+   "gauntlet-gloves",
+   "med-belt",
+   "leather-boots",
+   "leather-helmet"
+  ],
+  [
+   "briefs",
+   "med-hose",
+   "med-gambeson",
+   "med-hauberk",
+   "med-coif",
+   "med-pauldrons",
+   "med-vambraces",
+   "gauntlet-gloves",
+   "med-belt",
+   "leather-boots"
+  ],
+  [
+   "briefs",
+   "med-greaves",
+   "med-gambeson",
+   "med-hauberk",
+   "med-cuirass",
+   "med-pauldrons",
+   "med-vambraces",
+   "gauntlet-gloves",
+   "med-belt",
+   "leather-boots",
+   "knight-helmet"
+  ]
+ ],
+ "game": true
+}
