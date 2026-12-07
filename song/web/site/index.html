@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bard song weaver</title>
+<meta name="claude:search" content="A listening page for a fantasy game's music. A bard's songs improvise live as one piece, each in its own style: toggle up to five songs, switch between travel and combat, pick the bard's lute, flute, horn or drum, and fire combat flourishes while coloured note threads scroll across a dark loom. Below, town musicians play finished pieces: choose players and a mood and listen. Generative, procedural folk music, synthesized in the browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a bard's workbench at night: warm, a little magical, calm to look at for minutes.
+   IDEA: a loom. Each song is a coloured thread; the music weaves them as it plays.
+   PICTURE: the live loom: one lane per song, notes scrolling in as threads, the pulse on every bar line.
+   COLOUR and TYPE: deep wine ground, five thread colours, parchment ink; Marcellus titles, Source Sans 3 text.
+   LAYOUT: title and start, the controls, the loom as the picture, then how it works. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6eef0,#1d0a14);--panel:light-dark(#fffafb,#2a1120);--ink:light-dark(#2b0f1d,#f3e6ea);--mute:light-dark(#6d4a5a,#b993a4);
+--line:light-dark(#e3cfd6,#43203a);--lane:light-dark(#fbf4f6,#180611);
+--c-fire_dance:#e8572a;--c-chorale:#e88fb3;--c-reel:#5cc2e8;--c-fanfare:#e3b23c;--c-canon:#a98bff;--c-held:light-dark(#2b0f1d,#ffffff);--accent:#e8572a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,16px);max-width:1240px;margin:0 auto}
+h1{font:400 clamp(32px,4.4vw,48px)/1.05 Marcellus,serif;margin:0;text-wrap:balance}
+h2{font:400 26px/1.15 Marcellus,serif;margin:0 0 10px}
+.top{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:end;justify-content:space-between}
+.lede{margin:8px 0 0;color:var(--mute);max-width:62ch}
+button{font:600 16px/1 "Source Sans 3",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+#start{background:var(--accent);color:#fff;border:0;font-size:18px;padding:0 26px;min-height:52px}
+#start[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.controls{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin-top:22px}
+.group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.group>span{font-size:14px;color:var(--mute);margin-right:4px}
+#combat[aria-pressed=true]{background:var(--c-fire_dance);border-color:var(--c-fire_dance);color:#fff}
+input[type=range]{accent-color:var(--accent);width:120px}
+.status{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;margin:20px 0 10px;font-size:15px;color:var(--mute)}
+.status b{color:var(--ink);font-weight:600}
+.pulse{width:22px;height:22px;border-radius:50%;border:2px solid var(--accent);display:inline-block;vertical-align:middle;margin-right:6px}
+.pulse.on{background:var(--accent);box-shadow:0 0 18px var(--accent)}
+.loom{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--lane)}
+.lane{display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr);border-top:1px solid var(--line)}
+.lane:first-child{border-top:0}
+.lab{padding:10px 12px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+.lab button{display:flex;align-items:center;gap:10px;text-align:left;width:100%;padding:0 12px}
+.lab button::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--c);flex:none;opacity:.35}
+.lab button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#1d0a14}
+.lab button[aria-pressed=true]::before{opacity:1;background:#1d0a14}
+.lab small{font-size:13px;color:var(--mute);line-height:1.35}
+.heldname{font:600 16px/1.2 "Source Sans 3",sans-serif;padding:12px 4px 0}
+.lab .star{font-size:13px;font-weight:600;color:var(--c);min-height:18px}
+.strip{position:relative;height:96px}
+.strip canvas{position:absolute;inset:0;width:100%;height:100%}
+.keys{font-size:13px;color:var(--mute);margin-top:10px}
+.town{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:18px 20px}
+.town .controls{margin-top:14px}
+#piece{background:var(--accent);color:#fff;border:0;font-size:17px;padding:0 22px;min-height:48px}
+#piece[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.progress{height:6px;border-radius:3px;background:var(--line);margin-top:16px;overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:var(--c-fanfare)}
+#piecenote{margin:10px 0 0;min-height:1.55em}
+.err{display:none;margin-top:14px;padding:12px 14px;border-radius:10px;background:#8b1d2c;color:#fff}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px 32px}
+.how p{margin:0 0 8px}
+.note{font-size:14px;color:var(--mute)}
+@media(max-width:600px){.lane{grid-template-columns:minmax(0,1fr)}.lab{border-right:0;border-bottom:1px solid var(--line)}.strip{height:72px}.lab small{display:none}}
+@media(prefers-reduced-motion:reduce){.pulse.on{box-shadow:none}}
+</style>
+</head>
+<body>
+<section class="band">
+  <div class="top">
+    <div>
+      <h1>The bard's song weaver</h1>
+      <p class="lede">Every song is an improvisation in its own style, and all of them are parts of one piece: same tempo, key and chords. One bar is three seconds, so the songs' pulse lands on the downbeat. Turn songs on and off while it plays.</p>
+    </div>
+    <button id="start" aria-pressed="false" disabled>Start playing</button>
+  </div>
+  <div class="controls">
+    <div class="group"><span>Situation</span><button id="combat" aria-pressed="false">In combat</button></div>
+    <div class="group" role="group" aria-label="The bard's instrument" id="held"><span>Bard's instrument</span></div>
+    <div class="group"><span>Abilities</span><button id="thrust" disabled>Resonant Thrust</button><button id="vex" disabled>Vexing Chord</button></div>
+    <div class="group"><span>Volume</span><input id="vol" type="range" min="-30" max="6" step="1" value="-4" aria-label="Volume"></div>
+  </div>
+  <div class="status" aria-live="off">
+    <span><i class="pulse" id="pulse"></i>Pulse</span>
+    <span>Key <b id="key">–</b></span>
+    <span>Chord <b id="chord">–</b></span>
+    <span>Spotlight <b id="feat">–</b></span>
+    <span>Intensity <b id="int">–</b></span>
+  </div>
+  <div class="loom" id="loom"></div>
+  <div class="keys">Keys: 1–5 toggle songs, C combat, T Resonant Thrust, V Vexing Chord, Space start or stop.</div>
+  <div class="err" id="err" role="alert"></div>
+</section>
+<section class="band">
+  <h2>Town musicians</h2>
+  <div class="town">
+    <p class="lede" style="margin:0">Musicians in inns and on markets play the same instruments, but not without end: they play a piece with a beginning, a tune, a second tune and an ending, then they rest. Pick up to four players and a mood. Every piece is new.</p>
+    <div class="controls">
+      <div class="group" role="group" aria-label="Players" id="players"><span>Players</span></div>
+      <div class="group" role="group" aria-label="Mood" id="moods"><span>Mood</span></div>
+      <button id="piece" aria-pressed="false" disabled>Play a piece</button>
+    </div>
+    <div class="progress" aria-hidden="true"><i id="bar"></i></div>
+    <p id="piecenote" class="note" aria-live="polite"></p>
+  </div>
+</section>
+<section class="band">
+  <h2>How it keeps from getting on your nerves</h2>
+  <div class="how">
+    <div><p><b>One shared frame.</b> All songs follow the same chords, so they cannot clash. Every 16 to 24 bars the piece moves on: a new mode (dorian, mixolydian, minor, phrygian…), sometimes a new key, a new progression and new motifs. Fights lean to darker modes, travel to brighter ones.</p></div>
+    <div><p><b>Lanes.</b> Each song owns a register and a role: drums and drone, a breathing choir, a high running whistle, horn calls, a harp canon. They sit apart in pitch and rhythm.</p></div>
+    <div><p><b>A spotlight.</b> Every four-bar phrase one song leads and the others accompany. The lead is played on the bard's own instrument, so you hear the melody move from song to song. A song you start takes the spotlight at once.</p></div>
+    <div><p><b>A density budget.</b> The more songs play, the sparser each accompanies, so five songs are richer, not louder. Now and then nobody leads and the weave breathes.</p></div>
+  </div>
+  <p class="note">Every instrument is synthesized (no recordings). This page runs the game's own code and data: Solvane's song crate, built for the browser.</p>
+</section>
+<script src="main.js"></script>
+</body>
+</html>

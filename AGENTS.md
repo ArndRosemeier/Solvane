@@ -15,7 +15,7 @@ shaders with looks as data. This file adds what is particular to Solvane.
 ## Tests and the CI budget
 
 - **CI test budget: 2 minutes.** The tests CI runs on every push and pull request
-  (`.github/workflows/ci.yml`: the `rules`, `sim`, `coop`, `areas` and `game` crates) finish
+  (`.github/workflows/ci.yml`: the `rules`, `sim`, `coop`, `areas`, `game` and `song` crates) finish
   within 2 minutes of running; installing and compiling don't count. The step times out past
   it. Never raise the budget to fit a test: make it faster (fewer duels, smaller samples) or
   make it slow.
