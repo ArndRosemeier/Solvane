@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.091 (2026-12-07)
+- **Verify runs wait for the world to load.** Since the loading tunnel got its own thread (0.087), a verify run on a fast GPU could spend all its frames inside the tunnel and pass on an empty world. Engine 0.169 counts a run's frames only once the loading screen is gone, and fails the run if the screen stays up longer than `ENGINE_VERIFY_LOADING_S` (600 s by default).
+- `tools/verify.py` takes the window size from `--width`/`--height` first, then `ENGINE_WIDTH`/`ENGINE_HEIGHT`, then 1280x720, and prints the size it uses.
+- Engine pinned at 0.169 (also brings 0.163 to 0.168: painted ground, grass and sun shadows through portals, inked keywords for dialogues, townsfolk, small life).
+
 ## 0.090 (2026-12-07)
 - **Real sheep and pigs** (Arnd: no placeholder looks): the farm sheep (a hornless lowland ewe) and pig (a ginger, black-spotted sow) are made with the creature pipeline (AssetGenerator `creature_farm_sheep`, `creature_farm_pig`, with walk, graze, lie down, lying and get up) and replace the bighorn and the boar that stood in for them. They live in `game/assets/creatures`.
 - **Every herd wears mixed coats**: white, brown and black sheep; ginger, pink and black pigs (AssetGenerator's recolour); black-and-white, brown-and-white and red cows and calves, grey, bay and chestnut horses, brown, white and black goats, brown, white and black hens (the library models recoloured with the same rules by `tools/animals/coats.py`). `data/animals.json` gives each stock its `coats` and the share of a herd that wears each.
