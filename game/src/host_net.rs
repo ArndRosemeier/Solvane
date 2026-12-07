@@ -629,7 +629,7 @@ impl Host {
     }
 
     fn add_player_unit(&mut self, a: &AvatarNet, feet: [f32; 3]) -> Result<UnitId, String> {
-        let sheet = super::sheet_for(self.rules, &a.inventory, &a.kit.race, &a.name, false)?;
+        let sheet = super::sheet_for(self.rules, &a.inventory, &a.kit, &a.name, false)?;
         let unit = self.fight.add_unit_at(sheet, Side::Players, feet);
         self.fight.set_controlled(unit, true);
         Ok(unit)
@@ -667,7 +667,7 @@ impl Host {
                 if refit {
                     let unit = p.unit;
                     let sheet =
-                        super::sheet_for(self.rules, &a.inventory, &a.kit.race, &a.name, false)?;
+                        super::sheet_for(self.rules, &a.inventory, &a.kit, &a.name, false)?;
                     self.fight.set_sheet(unit, sheet);
                 }
             }

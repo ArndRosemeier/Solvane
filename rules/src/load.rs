@@ -50,6 +50,8 @@ pub struct Rules {
     pub bestiary: BestiaryFile,
     pub endgame: EndgameFile,
     pub ui: UiFile,
+    /// The game master's powers (`gm.json`).
+    pub gm: GmFile,
 }
 
 fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, LoadError> {
@@ -82,6 +84,7 @@ impl Rules {
         let bestiary: BestiaryFile = read_json(&dir.join("bestiary.json"))?;
         let endgame: EndgameFile = read_json(&dir.join("endgame.json"))?;
         let ui: UiFile = read_json(&dir.join("ui.json"))?;
+        let gm: GmFile = read_json(&dir.join("gm.json"))?;
 
         let class_dir = dir.join("classes");
         let mut paths: Vec<PathBuf> = std::fs::read_dir(&class_dir)
@@ -132,6 +135,7 @@ impl Rules {
             bestiary,
             endgame,
             ui,
+            gm,
         };
         rules.validate()?;
         rules.validate_items()?;
@@ -543,31 +547,78 @@ impl Rules {
         self.ai.camp_life.validate()?;
         // Portal spells: cast on the user, the network's channel long, and
         // the doorway open a while.
-        for cl in self.classes.values() {
-            for a in &cl.abilities {
+        let class_kits = self
+            .classes
+            .values()
+            .map(|cl| (format!("classes/{}.json", cl.id), &cl.abilities));
+        let gm_kit = std::iter::once(("gm.json".to_string(), &self.gm.abilities));
+        for (what, abilities) in class_kits.chain(gm_kit) {
+            for a in abilities {
                 let Some(p) = &a.effects.portal else { continue };
-                let net = match p.network {
-                    crate::data::TravelNetwork::WaySpires => &self.world.travel.way_spires,
-                    crate::data::TravelNetwork::StarCircles => &self.world.travel.star_circles,
+                // The GM gate has no channel of the world's: its cast is its own.
+                let channel_s = match p.network {
+                    crate::data::TravelNetwork::WaySpires => {
+                        Some(self.world.travel.way_spires.channel_s)
+                    }
+                    crate::data::TravelNetwork::StarCircles => {
+                        Some(self.world.travel.star_circles.channel_s)
+                    }
+                    crate::data::TravelNetwork::Destinations => None,
                 };
-                if a.target != crate::data::TargetKind::Caster {
+                if channel_s.is_none() && what != "gm.json" {
                     return err(format!(
-                        "{}: portal ability `{}` must target self",
-                        cl.id, a.id
+                        "{what}: portal ability `{}` is on the GM gate's network (only gm.json may be)",
+                        a.id
                     ));
                 }
-                if (a.cast - net.channel_s).abs() > 1e-3 {
+                if a.target != crate::data::TargetKind::Caster {
                     return err(format!(
-                        "{}: portal ability `{}` casts {} s but world.json travel channel_s is {} s",
-                        cl.id, a.id, a.cast, net.channel_s
+                        "{what}: portal ability `{}` must target self",
+                        a.id
                     ));
+                }
+                if let Some(channel_s) = channel_s {
+                    if (a.cast - channel_s).abs() > 1e-3 {
+                        return err(format!(
+                            "{what}: portal ability `{}` casts {} s but world.json travel channel_s is {} s",
+                            a.id, a.cast, channel_s
+                        ));
+                    }
                 }
                 if p.open_s <= 0.0 {
                     return err(format!(
-                        "{}: portal ability `{}` needs open_s > 0",
-                        cl.id, a.id
+                        "{what}: portal ability `{}` needs open_s > 0",
+                        a.id
                     ));
                 }
+            }
+        }
+        // The GM pool: abilities like any other, free, and none named like
+        // a class's (a GM has both on one bar).
+        let pet_ids: BTreeSet<&str> = self.mobs.pets.iter().map(|p| p.id.as_str()).collect();
+        check_kit("gm.json", &self.gm.abilities, &[], &pet_ids)?;
+        for a in &self.gm.abilities {
+            if !a.id.starts_with("gm_") {
+                return err(format!(
+                    "gm.json: ability `{}` must be named gm_... (its icon and its place on the bar go by that)",
+                    a.id
+                ));
+            }
+            if !a.costs.is_empty() {
+                return err(format!(
+                    "gm.json: ability `{}` has a cost (a GM power is free: every class must be able to use it)",
+                    a.id
+                ));
+            }
+            if let Some(cl) = self
+                .classes
+                .values()
+                .find(|cl| cl.abilities.iter().any(|b| b.id == a.id))
+            {
+                return err(format!(
+                    "gm.json: ability `{}` is also a {} ability",
+                    a.id, cl.id
+                ));
             }
         }
         let e = &self.economy;

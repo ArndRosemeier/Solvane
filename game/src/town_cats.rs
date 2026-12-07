@@ -148,24 +148,35 @@ impl TownCats {
         Ok(self.kinds.clone())
     }
 
-    /// Lets a town's cats loose (a town just drawn); returns how many.
-    pub fn plant(&mut self, world: &mut World, plan: &TownPlan) -> EngineResult<usize> {
+    /// Makes the coats' crowds (about 10 ms each): while loading.
+    pub fn prepare(&mut self, world: &mut World) -> EngineResult<()> {
+        self.kinds()?;
+        self.cats.prepare(world)
+    }
+
+    /// Lets a town's cats loose (a town just drawn) among `spots` (the
+    /// town's own, from [`spots`]); returns how many: fewer than its houses
+    /// call for where the town has no dry open ground for them (Engine
+    /// leaves those out; it is not an error).
+    pub fn plant(
+        &mut self,
+        world: &mut World,
+        plan: &TownPlan,
+        spots: &[CatSpot],
+    ) -> EngineResult<usize> {
         let kinds = self.kinds()?;
         let land = self.land.clone();
-        let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
         let ground = |x: f32, z: f32| land.height(x, z);
-        let spots: Vec<CatSpot> = cat_spots(plan, &height)
-            .into_iter()
-            .filter(|s| dry(&land, s.at.x, s.at.z))
-            .collect();
+        let spots = spots.to_vec();
         let [cx, cz] = plan.centre;
         let home = CatHome::new(Vec2::new(cx as f32, cz as f32), plan.radius as f32).spots(spots);
         let n = cats_for(&self.file, plan.buildings.len());
         let free = |x: f32, z: f32| cat_ground(plan, x as f64, z as f64) && dry(&land, x, z);
-        self.cats
+        let town = self
+            .cats
             .add_town_of(world, &kinds, home, n, plan.seed, &ground, &free)?;
         self.plans.push(Arc::new(plan.clone()));
-        Ok(n)
+        Ok(self.cats.count(town))
     }
 
     /// Moves the cats on by `dt`: `feet` is the player's, `daylight` 0..1.
@@ -232,6 +243,17 @@ impl TownCats {
     }
 }
 
+/// The dry raised places of a planned town its cats climb: barrel lids, well
+/// rims, benches, fence posts. Slow in a big town (Valenport's 1600 take
+/// 130 ms): made with the town's plan, off the main thread.
+pub fn spots(plan: &TownPlan, land: &Continent) -> Vec<CatSpot> {
+    let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
+    cat_spots(plan, &height)
+        .into_iter()
+        .filter(|s| dry(land, s.at.x, s.at.z))
+        .collect()
+}
+
 /// Not under water.
 fn dry(land: &Continent, x: f32, z: f32) -> bool {
     land.water_level(x, z)
@@ -261,5 +283,46 @@ mod tests {
         assert_eq!(cats_for(&f, 10_000), f.max);
         assert_eq!(daylight(12.0), 1.0);
         assert_eq!(daylight(2.0), 0.0);
+    }
+
+    /// The game stopped at the second town a walk from Oakhaven reached
+    /// ("no free ground for a cat", Engine 0.177): every town of the map
+    /// must take its cats, however little open ground it has.
+    #[test]
+    #[ignore = "slow"]
+    fn every_town_on_the_map_takes_its_cats() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let map = solvane_areas::world::WorldMap::load(&root.join("../data"), "veridia")
+            .expect("the Veridia map loads");
+        let land = Arc::new(Continent::new(map, None, 16.0));
+        let towns = crate::towns::MapTowns::new(land.clone());
+        let mut cats = TownCats::load(root, land.clone()).expect("the cats load");
+        let mut world = World::new();
+        cats.prepare(&mut world).expect("the coats' crowds");
+        let (mut planted, mut total) = (0, 0);
+        let ids: Vec<String> = land.map.places.iter().map(|p| p.id.clone()).collect();
+        for id in ids {
+            let Some(town) = towns.plan_of(&id) else {
+                continue;
+            };
+            let want = cats_for(&cats.file, town.plan.buildings.len());
+            let t0 = std::time::Instant::now();
+            let got = cats
+                .plant(&mut world, &town.plan, &town.cat_spots)
+                .unwrap_or_else(|e| panic!("{id}: {e}"));
+            // On the main thread, in one frame: it must stay small.
+            let ms = t0.elapsed().as_secs_f32() * 1000.0;
+            assert!(ms < 5.0, "{id}: letting the cats loose took {ms:.1} ms");
+            assert!(got <= want, "{id}: {got} cats for {want}");
+            assert!(got > 0, "{id} has room for no cat at all");
+            println!("{id}: {got} of {want} cats in {ms:.2} ms");
+            planted += 1;
+            total += got;
+        }
+        assert!(planted > 5, "{planted} towns took cats");
+        assert_eq!(cats.cats().cats().count(), total);
+        for v in cats.cats().cats() {
+            assert!(v.at.is_finite());
+        }
     }
 }

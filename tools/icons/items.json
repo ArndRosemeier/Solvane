@@ -95,6 +95,7 @@
     "meditation_beads": {"subject": "a string of jade meditation beads with a tassel"},
     "saddle": {"subject": "a leather riding saddle with bridle and stirrups"},
     "war_barding": {"subject": "a horse's war barding of quilted cloth and steel plates, laid out"},
-    "saddlebags": {"subject": "a pair of leather saddlebags with buckles"}
+    "saddlebags": {"subject": "a pair of leather saddlebags with buckles"},
+    "trophy": {"subject": "small hunter's trophy bundle: three yellowed fangs, a curved claw and a scrap of coarse fur tied together with a leather cord"}
   }
 }

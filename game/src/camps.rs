@@ -87,18 +87,20 @@ pub fn plans(camps: &[Camp], height: impl Fn(f32, f32) -> f32 + Sync) -> Vec<Cam
     camps.iter().filter_map(|c| plan(c, &ground)).collect()
 }
 
-/// Puts `camps` in the host's world on ground `height`, and settles the
-/// mobs of every camp that is a place on its spots.
+/// Puts `camps` in the host's world and settles the mobs of every camp
+/// that is a place on its spots. `height(x, z)` is the land the places
+/// are built on; `floor(x, z, y)` is where a mob stands (`Host::spawn_camps`).
 pub fn spawn(
     host: &mut Host,
     camps: Vec<Camp>,
     looks: &CreatureLooks,
     height: impl Fn(f32, f32) -> f32 + Sync,
+    floor: impl Fn(f32, f32, Option<f32>) -> Result<f32, String>,
 ) -> Result<(), String> {
     let ground = |x: f64, z: f64| height(x as f32, z as f32) as f64;
     let plans: Vec<Option<CampPlan>> = camps.iter().map(|c| plan(c, &ground)).collect();
     let first = host.camps().len();
-    host.spawn_camps(camps, &height)?;
+    host.spawn_camps(camps, floor)?;
     for (i, p) in plans.iter().enumerate() {
         if let Some(p) = p {
             host.settle_camp(first + i, spots(p), |m| life_look(looks, m))?;
@@ -145,7 +147,8 @@ impl CampGrounds {
                 .iter()
                 .map(|q| (q.x - p.centre[0]).hypot(q.z - p.centre[1]))
                 .fold(p.radius, f64::max);
-            g.own.push([p.centre[0] as f32, p.centre[1] as f32, reach as f32]);
+            g.own
+                .push([p.centre[0] as f32, p.centre[1] as f32, reach as f32]);
         }
         g
     }

@@ -35,6 +35,10 @@ pub struct Camp {
     /// the spots it has for them (`ai.json` camp_life) and take no `at`.
     #[serde(default)]
     pub site: Option<CampSite>,
+    /// A camp under the ground (a dungeon's): the height of the floor it
+    /// stands on, roughly; each mob stands on the floor found under it.
+    #[serde(default)]
+    pub y: Option<f32>,
     pub mobs: Vec<CampMob>,
 }
 
@@ -57,7 +61,8 @@ pub enum CampSite {
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct CampMob {
-    /// `bestiary.json` creature id.
+    /// `bestiary.json` creature id, or a boss id (`bosses`; its level is
+    /// the boss's own).
     pub creature: String,
     pub level: u32,
     /// Relative to the camp (not in a camp with a `site`: there it takes
@@ -110,14 +115,23 @@ impl EncountersFile {
         };
         for c in &m.camps {
             for mob in &c.mobs {
-                let def = rules
-                    .creature(&mob.creature)
-                    .map_err(|e| EncounterError(format!("camp {}: {e}", c.id)))?;
-                if mob.level < def.levels[0] || mob.level > def.levels[1] {
-                    return Err(EncounterError(format!(
-                        "camp {}: {} at level {} is outside its range {:?}",
-                        c.id, mob.creature, mob.level, def.levels
-                    )));
+                if let Ok(b) = rules.boss(&mob.creature) {
+                    if mob.level != b.level {
+                        return Err(EncounterError(format!(
+                            "camp {}: boss {} is level {}, not {}",
+                            c.id, mob.creature, b.level, mob.level
+                        )));
+                    }
+                } else {
+                    let def = rules
+                        .creature(&mob.creature)
+                        .map_err(|e| EncounterError(format!("camp {}: {e}", c.id)))?;
+                    if mob.level < def.levels[0] || mob.level > def.levels[1] {
+                        return Err(EncounterError(format!(
+                            "camp {}: {} at level {} is outside its range {:?}",
+                            c.id, mob.creature, mob.level, def.levels
+                        )));
+                    }
                 }
                 looks.models_of(&mob.creature)?;
                 if c.site.is_some() {
@@ -139,6 +153,12 @@ impl EncountersFile {
                         c.id, mob.creature
                     )));
                 }
+            }
+            if c.site.is_some() && c.y.is_some() {
+                return Err(EncounterError(format!(
+                    "camp {}: a site is built on the land, not under the ground (it has a `y`)",
+                    c.id
+                )));
             }
             if let Some(CampSite::Bivouac { shelters, stones, totem, .. }) = &c.site {
                 if !(1..=6).contains(shelters) || *stones > 9 || (*stones > 0 && !totem) {
@@ -165,6 +185,10 @@ pub struct ModelLook {
     /// where its model can do something.
     #[serde(default)]
     pub life: BTreeMap<LifeAct, String>,
+    /// This model's own clip names, where they are not the file's `clips`
+    /// (an ooze that has no run uses its walk faster).
+    #[serde(default)]
+    pub clips: Option<CreatureClips>,
 }
 
 fn one() -> f32 {

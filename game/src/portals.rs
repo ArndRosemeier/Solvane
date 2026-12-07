@@ -26,7 +26,9 @@ use std::path::Path;
 
 /// How round the opening is: 2 is an ellipse, higher is fuller at the
 /// shoulders and the sill (room for the feet).
-const SQUARENESS: f32 = 2.6;
+/// The doorway outline (a superellipse power); a dungeon gate's rock is cut
+/// to the same outline (`solvane_areas::dungeon`).
+const SQUARENESS: f32 = solvane_areas::dungeon::DOOR_SQUARENESS;
 /// Points round the opening's edge.
 const EDGE_POINTS: usize = 72;
 
@@ -444,6 +446,12 @@ impl Portals {
         Vec3::from_array(end.at) + Vec3::new(y.sin(), 0.0, y.cos()) * 2.0 + Vec3::Y * 1.7
     }
 
+    /// Where the far ends are looked at from (a portal being cast, and
+    /// every doorway standing): the game draws what it builds there (towns).
+    pub fn far_eyes(&self) -> impl Iterator<Item = Vec3> + '_ {
+        (self.channel.into_iter()).chain(self.shown.iter().map(|s| Self::far_eye(&s.door.far)))
+    }
+
     fn set_far_views(&self, world: &mut World) -> EngineResult<()> {
         let mut eyes: Vec<Vec3> = self.channel.into_iter().collect();
         for s in &self.shown {
@@ -488,11 +496,20 @@ impl Portals {
 
     fn open(&mut self, world: &mut World, d: &Doorway, now: f32) -> EngineResult<()> {
         let size = &self.looks.doorway;
-        let (w, h) = (size.width_m, size.height_m);
+        let (w, h) = d
+            .size
+            .map_or((size.width_m, size.height_m), |s| (s[0], s[1]));
         let seed = d.id.wrapping_mul(2_654_435_761);
         let mut ends = vec![];
         for end in [&d.near, &d.far] {
-            let mid = Vec3::from_array(end.at) + Vec3::Y * (h * 0.5 - size.sunk_m);
+            // A dungeon's gate sits in rock cut to its outline at the
+            // dungeon's sink (solvane_areas::dungeon::GATE_SUNK_M).
+            let sunk = if d.look == DoorLook::Cave {
+                solvane_areas::dungeon::GATE_SUNK_M
+            } else {
+                size.sunk_m
+            };
+            let mid = Vec3::from_array(end.at) + Vec3::Y * (h * 0.5 - sunk);
             let place = Place::new(mid.x, mid.y, mid.z)
                 .with_yaw_deg(end.yaw_deg)
                 .with_scale(0.02);
@@ -501,13 +518,15 @@ impl Portals {
                 DoorLook::Grove => {
                     Some(world.place(grove_rim(&self.looks.looks.grove, w, h, seed)?, place)?)
                 }
-                DoorLook::Ley => None,
+                DoorLook::Ley | DoorLook::Cave => None,
             };
-            // The effect's light and sound, its motes at the sill.
+            // The effect's light and sound, its motes at the sill (a cave
+            // mouth has none).
             let at = Vec3::from_array(end.at) + Vec3::Y * 1.08;
-            let fx = world
-                .play_fx(&self.fx[d.look.key()], FxPlay::points(at, at).power(1.0))
-                .ok();
+            let fx = self
+                .fx
+                .get(d.look.key())
+                .and_then(|fx| world.play_fx(fx, FxPlay::points(at, at).power(1.0)).ok());
             ends.push(EndShown {
                 opening,
                 rim,
@@ -525,13 +544,19 @@ impl Portals {
             ends[1].opening,
             PortalSettings::TELEPORTING,
         )?;
-        // Not crossable until it has opened.
-        world.set_portal_teleport(portal, false)?;
+        // Not crossable until it has opened; a dungeon's mouth stands open
+        // from the start.
+        let standing = d.until.is_none() && d.look == DoorLook::Cave;
+        world.set_portal_teleport(portal, standing)?;
         self.shown.push(Shown {
             door: d.clone(),
             ends,
             portal,
-            born: now,
+            born: if standing {
+                now - self.looks.doorway.open_s
+            } else {
+                now
+            },
             closing: None,
             seed,
         });
@@ -678,6 +703,9 @@ fn mote(c: Vec3, r: f32, spin: f32, color: Color, glow: f32, opacity: f32) -> Fx
 /// with trails, sigils kindle and fade round it, sparks spiral off; a
 /// druid's sap rises up the roots and motes drift off the rim.
 fn rim_lines(looks: &PortalLooks, look: DoorLook, age: f32, scale: f32, seed: u32) -> Vec<FxLine> {
+    if look == DoorLook::Cave {
+        return vec![];
+    }
     let (w, h) = (looks.doorway.width_m, looks.doorway.height_m);
     let sc = scale;
     let mut out = vec![];
@@ -855,6 +883,7 @@ fn rim_lines(looks: &PortalLooks, look: DoorLook, age: f32, scale: f32, seed: u3
                 ));
             }
         }
+        DoorLook::Cave => {}
     }
     out
 }
@@ -906,6 +935,8 @@ pub fn spawn_monuments(
             TravelNetwork::StarCircles => {
                 star_circle(world, &looks.nodes.star_circle, stone, &spires, at, &height)?
             }
+            // A GM gate destination is a spot in the world as it is.
+            TravelNetwork::Destinations => continue,
         }
         n += 1;
     }

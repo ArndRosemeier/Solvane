@@ -44,7 +44,10 @@ fn game_camps() -> (Host, Vec<Camp>) {
         .camps("suncoast_patch", rules(), &looks)
         .unwrap();
     let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
-    camps::spawn(&mut h, camps.clone(), &looks, ground).unwrap();
+    camps::spawn(&mut h, camps.clone(), &looks, ground, |x, z, _| {
+        Ok(ground(x, z))
+    })
+    .unwrap();
     (h, camps)
 }
 
@@ -56,7 +59,10 @@ fn one_camp(mobs: &str) -> Host {
              "mobs": {mobs} }}"#
     ));
     let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
-    camps::spawn(&mut h, vec![c], &looks(), ground).unwrap();
+    camps::spawn(&mut h, vec![c], &looks(), ground, |x, z, _| {
+        Ok(ground(x, z))
+    })
+    .unwrap();
     h
 }
 
@@ -175,10 +181,16 @@ fn a_camp_goes_about_its_day() {
             }
         }
     });
-    assert!(moved.iter().all(|m| *m), "everyone moved on once: {moved:?}");
+    assert!(
+        moved.iter().all(|m| *m),
+        "everyone moved on once: {moved:?}"
+    );
     assert!(fastest < 1.05, "walked at {fastest} of its walk speed");
     for a in [LifeAct::Walk, LifeAct::Sit, LifeAct::Watch, LifeAct::Chant] {
-        assert!(acts.contains(&a), "nobody did {a:?} in seven minutes: {acts:?}");
+        assert!(
+            acts.contains(&a),
+            "nobody did {a:?} in seven minutes: {acts:?}"
+        );
     }
     assert!(!acts.contains(&LifeAct::Sleep) || acts.len() > 4);
 }
@@ -233,7 +245,10 @@ fn a_sleeper_notices_late_and_a_guard_early() {
     let at = h.mob(gnoll).unwrap().feet;
     let me = h.join("Ava", [at[0] + 8.0, at[1], at[2]], 0.0);
     run(&mut h, 2.0, |_| {});
-    assert!(!h.fight().unit(gnoll).engaged(), "8 m from a sleeper is safe");
+    assert!(
+        !h.fight().unit(gnoll).engaged(),
+        "8 m from a sleeper is safe"
+    );
     h.put_player(me, [at[0] + 4.0, at[1], at[2]], 0.0);
     run(&mut h, 0.5, |_| {});
     assert!(h.fight().unit(gnoll).engaged(), "4 m wakes it");
@@ -254,7 +269,10 @@ fn a_sleeper_notices_late_and_a_guard_early() {
     let at = h.mob(gnoll).unwrap().feet;
     h.join("Ava", [at[0] + 13.0, at[1], at[2]], 0.0);
     run(&mut h, 0.2, |_| {});
-    assert!(h.fight().unit(gnoll).engaged(), "a guard on watch sees 13 m");
+    assert!(
+        h.fight().unit(gnoll).engaged(),
+        "a guard on watch sees 13 m"
+    );
 }
 
 #[test]
@@ -282,7 +300,11 @@ fn after_a_fight_it_goes_back_to_its_spot_and_its_life() {
         }
     }
     let m = h.mob(gnoll).unwrap();
-    assert!(back, "it took up its life again (ran {left_home} m, now {:?})", m.act);
+    assert!(
+        back,
+        "it took up its life again (ran {left_home} m, now {:?})",
+        m.act
+    );
     assert!(flat(m.feet, m.home) < 0.45, "on its spot");
     assert!(!m.returning && !h.fight().unit(gnoll).engaged());
 }

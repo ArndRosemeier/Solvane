@@ -1,5 +1,5 @@
 {
-  "note": "Where mobs stand in an area, per map id: camps of creatures from bestiary.json. A camp is pulled together (ai.json social: link by camp); `at` is metres in the map's frame (Engine's: x east, z south). A camp with a `site` is a place (a bivouac: cook fire, lean-tos, at will a totem and standing stones, built by Engine from the seed): its mobs live there by their `role` (ai.json camp_life: sitting by the fire, eating, talking, sleeping, keeping watch) and take no place of their own. In a camp without a site each mob's `at` is relative to the camp and `yaw_deg` the way it faces at rest. Levels must lie in the creature's bestiary range. Respawn times come from ai.json respawn by rank. First camps (alpha M1): a Redjaw scouting party east of Valenport, just south of the road and in sight of it, so a Lv 10 character can pull them one camp at a time.",
+  "note": "Where mobs stand in an area, per map id: camps of creatures from bestiary.json. A camp is pulled together (ai.json social: link by camp); `at` is metres in the map's frame (Engine's: x east, z south). A camp with a `site` is a place (a bivouac: cook fire, lean-tos, at will a totem and standing stones, built by Engine from the seed): its mobs live there by their `role` (ai.json camp_life: sitting by the fire, eating, talking, sleeping, keeping watch) and take no place of their own. In a camp without a site each mob's `at` is relative to the camp and `yaw_deg` the way it faces at rest. Levels must lie in the creature's bestiary range. Respawn times come from ai.json respawn by rank. First camps (alpha M1): a Redjaw scouting party east of Valenport, just south of the road and in sight of it, so a Lv 10 character can pull them one camp at a time. A dungeon's camps (map id = the dungeon's id) give `y`, the rough height of the floor they stand on; each mob stands on the warren floor found under it. A camp mob may be a boss (bestiary `bosses`) at its own level.",
   "maps": {
     "suncoast_patch": {
       "camps": [
@@ -30,6 +30,168 @@
           "mobs": [
             { "creature": "redjaw_bone_cackler", "level": 9, "role": "shaman" },
             { "creature": "redjaw_scout", "level": 9, "role": "guard" }
+          ]
+        }
+      ]
+    },
+    "gnollcrag_warrens": {
+      "camps": [
+        {
+          "id": "gnollcrag_gorge_watch",
+          "name": "Gorge watch",
+          "at": [505.0, -2978.0],
+          "y": 268.0,
+          "mobs": [
+            { "creature": "redjaw_scout", "level": 8, "at": [0.0, 0.0], "yaw_deg": 230.0 },
+            { "creature": "redjaw_pup", "level": 8, "at": [2.0, 1.5], "yaw_deg": 250.0 }
+          ]
+        },
+        {
+          "id": "gnollcrag_yard_fire",
+          "name": "Redjaw yard fire",
+          "at": [552.0, -3020.0],
+          "y": 275.6,
+          "mobs": [
+            { "creature": "redjaw_scout", "level": 9, "at": [-2.0, 1.0], "yaw_deg": 300.0 },
+            { "creature": "redjaw_scout", "level": 10, "at": [2.0, -1.5], "yaw_deg": 320.0 },
+            { "creature": "redjaw_pup", "level": 9, "at": [0.5, 2.5], "yaw_deg": 280.0 },
+            { "creature": "redjaw_bone_cackler", "level": 10, "at": [-1.0, -2.5], "yaw_deg": 311.0 }
+          ]
+        },
+        {
+          "id": "gnollcrag_mouth_guard",
+          "name": "Mouth guard",
+          "at": [579.5, -3036.5],
+          "y": 275.6,
+          "mobs": [
+            { "creature": "redjaw_scout", "level": 10, "at": [-1.2, 0.8], "yaw_deg": 311.0 },
+            { "creature": "redjaw_scout", "level": 10, "at": [1.2, -0.8], "yaw_deg": 311.0 }
+          ]
+        },
+        {
+          "id": "gnollcrag_gate_burrow",
+          "name": "Gate burrow",
+          "at": [625.0, -3077.0],
+          "y": 394.0,
+          "mobs": [
+            { "creature": "redjaw_scout", "level": 11, "at": [-1.5, 0.5], "yaw_deg": 311.0 },
+            { "creature": "redjaw_pup", "level": 10, "at": [1.5, -0.5], "yaw_deg": 311.0 }
+          ]
+        },
+        {
+          "id": "gnollcrag_east_burrow",
+          "name": "East burrow",
+          "at": [658.1, -3105.7],
+          "y": 386.4,
+          "mobs": [
+            { "creature": "redjaw_scout", "level": 11, "at": [0.0, 0.0], "yaw_deg": 0.0 },
+            { "creature": "redjaw_pup", "level": 10, "at": [2.0, 1.0], "yaw_deg": 20.0 },
+            { "creature": "redjaw_pup", "level": 10, "at": [-2.0, 1.0], "yaw_deg": 340.0 }
+          ]
+        },
+        {
+          "id": "gnollcrag_watch_shrine",
+          "name": "Watch-Shaft Shrine",
+          "at": [619.6, -3072.3],
+          "y": 378.8,
+          "mobs": [
+            { "creature": "fang_caller_grizzak", "level": 13, "at": [0.0, 0.0], "yaw_deg": 131.0 },
+            { "creature": "redjaw_bone_cackler", "level": 12, "at": [-2.5, 1.0], "yaw_deg": 131.0 },
+            { "creature": "redjaw_bone_cackler", "level": 12, "at": [2.5, -1.0], "yaw_deg": 131.0 }
+          ]
+        },
+        {
+          "id": "gnollcrag_rat_burrow",
+          "name": "Rat burrow",
+          "at": [657.4, -3105.1],
+          "y": 371.2,
+          "mobs": [
+            { "creature": "cavern_rat", "level": 10, "at": [0.0, 0.0], "yaw_deg": 0.0 },
+            { "creature": "cavern_rat", "level": 10, "at": [1.5, 1.5], "yaw_deg": 40.0 },
+            { "creature": "cavern_rat", "level": 11, "at": [-1.5, 1.0], "yaw_deg": 300.0 }
+          ]
+        },
+        {
+          "id": "gnollcrag_bone_alcove",
+          "name": "Bone alcove",
+          "at": [623.4, -3075.6],
+          "y": 363.6,
+          "mobs": [
+            { "creature": "redjaw_bone_cackler", "level": 11, "at": [0.0, 0.0], "yaw_deg": 131.0 },
+            { "creature": "redjaw_scout", "level": 11, "at": [2.0, 0.5], "yaw_deg": 131.0 }
+          ]
+        },
+        {
+          "id": "gnollcrag_shaft_bottom",
+          "name": "Shaft bottom",
+          "at": [648.3, -3097.2],
+          "y": 356.0,
+          "mobs": [
+            { "creature": "redjaw_guard", "level": 12, "at": [0.0, 0.0], "yaw_deg": 131.0 },
+            { "creature": "redjaw_scout", "level": 12, "at": [2.0, -1.0], "yaw_deg": 131.0 }
+          ]
+        },
+        {
+          "id": "gnollcrag_cistern",
+          "name": "Flooded cistern",
+          "at": [676.2, -3121.5],
+          "y": 354.0,
+          "mobs": [
+            { "creature": "cistern_ooze", "level": 12, "at": [-3.0, 2.0], "yaw_deg": 0.0 },
+            { "creature": "cistern_ooze", "level": 12, "at": [3.0, -2.0], "yaw_deg": 180.0 }
+          ]
+        },
+        {
+          "id": "gnollcrag_ooze_grotto",
+          "name": "Ooze grotto",
+          "at": [660.5, -3139.6],
+          "y": 353.0,
+          "mobs": [
+            { "creature": "cistern_ooze", "level": 13, "at": [0.0, 0.0], "yaw_deg": 0.0 },
+            { "creature": "cistern_ooze", "level": 13, "at": [2.0, 2.0], "yaw_deg": 90.0 }
+          ]
+        },
+        {
+          "id": "gnollcrag_vats",
+          "name": "Cistern Vats",
+          "at": [697.4, -3139.9],
+          "y": 354.0,
+          "mobs": [
+            { "creature": "master_brewer_snarltooth", "level": 14, "at": [0.0, 0.0], "yaw_deg": 311.0 },
+            { "creature": "redjaw_guard", "level": 13, "at": [-2.5, 1.5], "yaw_deg": 311.0 },
+            { "creature": "redjaw_scout", "level": 13, "at": [2.5, -1.5], "yaw_deg": 311.0 }
+          ]
+        },
+        {
+          "id": "gnollcrag_kennel",
+          "name": "Deep kennel",
+          "at": [715.7, -3181.0],
+          "y": 345.2,
+          "mobs": [
+            { "creature": "redjaw_guard", "level": 14, "at": [0.0, 0.0], "yaw_deg": 330.0 },
+            { "creature": "redjaw_pup", "level": 11, "at": [2.5, 1.0], "yaw_deg": 300.0 },
+            { "creature": "redjaw_pup", "level": 11, "at": [-2.5, 1.0], "yaw_deg": 0.0 }
+          ]
+        },
+        {
+          "id": "gnollcrag_hall_door",
+          "name": "Hall door",
+          "at": [740.0, -3192.0],
+          "y": 341.0,
+          "mobs": [
+            { "creature": "redjaw_guard", "level": 15, "at": [-1.5, 0.0], "yaw_deg": 300.0 },
+            { "creature": "redjaw_guard", "level": 15, "at": [1.5, 0.0], "yaw_deg": 300.0 }
+          ]
+        },
+        {
+          "id": "gnollcrag_war_hall",
+          "name": "War-Chief's Hall",
+          "at": [755.2, -3200.3],
+          "y": 341.0,
+          "mobs": [
+            { "creature": "war_chief_ironmaw", "level": 16, "at": [0.0, 0.0], "yaw_deg": 300.0 },
+            { "creature": "redjaw_bone_cackler", "level": 15, "at": [-3.0, 2.0], "yaw_deg": 300.0 },
+            { "creature": "redjaw_guard", "level": 15, "at": [3.0, -2.0], "yaw_deg": 300.0 }
           ]
         }
       ]

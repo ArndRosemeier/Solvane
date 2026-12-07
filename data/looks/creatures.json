@@ -1,15 +1,27 @@
 {
-  "note": "How each bestiary creature looks in the game: its AssetGenerator model (game/assets/creatures/<model>.glb, built by `ag.py generate <model>` in AssetGenerator and copied here), the clip names in that file, and how fast the walk and run clips move (m/s, from AssetGenerator's catalogue) so their feet match the ground. `scale` resizes the model; `hit_at` is the share of the attack clip where the blow lands. `life` names a model's clips for camp life (ai.json camp_life acts: sit, eat, talk, laugh, watch, chant, sleep): it only goes to the spots of a camp where it can do something (the shaman's staff is too tall to sit or lie down with, the pup's arms too short to eat).",
+  "note": "How each bestiary creature looks in the game: its AssetGenerator model (game/assets/creatures/<model>.glb, built by `ag.py generate <model>` in AssetGenerator and copied here), the clip names in that file, and how fast the walk and run clips move (m/s, from AssetGenerator's catalogue) so their feet match the ground. `scale` resizes the model; `hit_at` is the share of the attack clip where the blow lands. `life` names a model's clips for camp life (ai.json camp_life acts: sit, eat, talk, laugh, watch, chant, sleep): it only goes to the spots of a camp where it can do something (the shaman's staff is too tall to sit or lie down with, the pup's arms too short to eat). A model may name its own `clips` (the cistern ooze has no run: it plays its walk faster). Bosses (bestiary `bosses`) are listed by their boss id.",
   "models": {
     "creature_redjaw_gnoll": { "walk_mps": 0.806, "run_mps": 3.373, "life": { "sit": "Sit", "eat": "Eat", "talk": "Talk", "laugh": "Laugh", "watch": "Watch", "chant": "Chant", "sleep": "Sleep" } },
     "creature_redjaw_gnoll_ashpelt": { "walk_mps": 0.81, "run_mps": 3.39, "life": { "sit": "Sit", "eat": "Eat", "talk": "Talk", "laugh": "Laugh", "watch": "Watch", "chant": "Chant", "sleep": "Sleep" } },
     "creature_redjaw_pup": { "walk_mps": 0.487, "run_mps": 2.04, "life": { "sit": "Sit", "talk": "Talk", "laugh": "Laugh", "watch": "Watch", "sleep": "Sleep" } },
-    "creature_redjaw_shaman": { "walk_mps": 0.769, "run_mps": 2.734, "life": { "watch": "Watch", "chant": "Chant" } }
+    "creature_redjaw_shaman": { "walk_mps": 0.769, "run_mps": 2.734, "life": { "watch": "Watch", "chant": "Chant" } },
+    "creature_redjaw_elite_guard": { "walk_mps": 0.826, "run_mps": 2.933 },
+    "creature_cavern_rat": { "walk_mps": 0.523, "run_mps": 2.75 },
+    "creature_gnoll_grizzak": { "walk_mps": 0.703, "run_mps": 2.94 },
+    "creature_gnoll_snarltooth": { "walk_mps": 0.731, "run_mps": 3.06 },
+    "creature_gnoll_ironmaw": { "walk_mps": 0.844, "run_mps": 2.825 },
+    "creature_cistern_ooze": { "walk_mps": 0.6, "run_mps": 0.6, "clips": { "idle": "Idle", "walk": "Walk", "run": "Walk", "attack": "Attack", "death": "Death" } }
   },
   "creatures": {
     "redjaw_scout": { "models": ["creature_redjaw_gnoll", "creature_redjaw_gnoll_ashpelt"] },
     "redjaw_pup": { "models": ["creature_redjaw_pup"] },
-    "redjaw_bone_cackler": { "models": ["creature_redjaw_shaman"] }
+    "redjaw_bone_cackler": { "models": ["creature_redjaw_shaman"] },
+    "redjaw_guard": { "models": ["creature_redjaw_elite_guard"] },
+    "cavern_rat": { "models": ["creature_cavern_rat"] },
+    "cistern_ooze": { "models": ["creature_cistern_ooze"] },
+    "fang_caller_grizzak": { "models": ["creature_gnoll_grizzak"] },
+    "master_brewer_snarltooth": { "models": ["creature_gnoll_snarltooth"] },
+    "war_chief_ironmaw": { "models": ["creature_gnoll_ironmaw"] }
   },
   "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack", "death": "Death" },
   "hit_at": 0.45

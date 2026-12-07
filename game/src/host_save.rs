@@ -41,6 +41,7 @@ impl Host {
         kit.discovered = save.discovered.clone();
         kit.quests = save.quests.clone();
         kit.standing = save.standing.clone();
+        kit.gm = save.gm;
         if save.inventory.owner.class != save.class {
             return Err(format!(
                 "{}'s things belong to a {}, not a {}",
@@ -85,6 +86,7 @@ impl Host {
         out.discovered = p.kit.discovered.clone();
         out.quests = p.kit.quests.clone();
         out.standing = p.kit.standing.clone();
+        out.gm = p.kit.gm;
         // A dead player is saved where they get up.
         let feet = if p.dead_since.is_some() {
             p.home
@@ -193,6 +195,7 @@ mod tests {
             name: "Redjaw lookout".into(),
             at: [40.0, 0.0],
             site: None,
+            y: None,
             mobs: vec![CampMob {
                 creature: "redjaw_scout".into(),
                 level: 9,
@@ -269,7 +272,7 @@ mod tests {
     #[test]
     fn dead_mobs_stay_dead_across_a_save() {
         let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
-        h.spawn_camps(vec![camp()], |_, _| 0.0).unwrap();
+        h.spawn_camps(vec![camp()], |_, _, _| Ok(0.0)).unwrap();
         let mut w = WorldSave::new("Veridia", "test", 1);
         w.dead.push(solvane_rules::save::DeadMob {
             camp: "redjaw_lookout".into(),
