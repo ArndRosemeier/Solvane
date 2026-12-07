@@ -1,0 +1,567 @@
+{
+ "id": "gnollcrag_warrens",
+ "name": "Gnollcrag Warrens",
+ "place": "gnollcrag_warrens",
+ "note": "The Redjaw warren under the Gnollcrag (bible ch03 \u00a73.1). Map frame (x east, z south, y up). The yard and gorge are open air at the end of the Watch-Road; the mouth in the yard's north-east cliff is a see-through doorway (gate `mouth`) into the gate burrow at the top of the Spiral Watch-Shaft, whose well opens to the sky through the hilltop. Laid out by project files gnollcrag/layout/layout.py, edited by hand since.",
+ "seed": 4117,
+ "site": {
+  "gorge": {
+   "from": [
+    470.0,
+    264.4,
+    -2950.0
+   ],
+   "to": [
+    548.0,
+    275.6,
+    -3010.0
+   ],
+   "width_m": [
+    20.0,
+    30.0
+   ],
+   "wall_steep": 3.0
+  },
+  "yard": {
+   "at": [
+    556.0,
+    275.6,
+    -3016.0
+   ],
+   "radius_m": 27.0,
+   "wall_steep": 3.0
+  }
+ },
+ "pieces": [
+  {
+   "id": "mouth_alcove",
+   "kind": "tunnel",
+   "points": [
+    [
+     574.1,
+     275.6,
+     -3031.7
+    ],
+    [
+     583.9,
+     275.6,
+     -3040.3
+    ]
+   ],
+   "width_m": 7.5,
+   "height_m": 7.5,
+   "daylight": true
+  },
+  {
+   "id": "mouth_throat",
+   "kind": "tunnel",
+   "points": [
+    [
+     583.2,
+     275.6,
+     -3039.6
+    ],
+    [
+     593.0,
+     275.6,
+     -3048.1
+    ]
+   ],
+   "width_m": 4.6,
+   "height_m": 5.4
+  },
+  {
+   "id": "ravine",
+   "kind": "cut",
+   "width_m": 8.0,
+   "points": [
+    [
+     591.9,
+     262.6,
+     -3002.1
+    ],
+    [
+     576.2,
+     260.6,
+     -3020.3
+    ],
+    [
+     563.0,
+     260.6,
+     -3035.3
+    ],
+    [
+     547.3,
+     263.6,
+     -3053.5
+    ]
+   ]
+  },
+  {
+   "id": "watch_shaft",
+   "kind": "shaft",
+   "at": [
+    640.0,
+    350.0,
+    -3090.0
+   ],
+   "radius_m": 14.0,
+   "ramp_m": 6.0,
+   "ramp_from_y": 394.0,
+   "ramp_to_y": 356.0,
+   "turns": 2.5,
+   "start_deg": 311.0,
+   "ramp_thick_m": 2.0
+  },
+  {
+   "id": "gate_burrow",
+   "kind": "tunnel",
+   "points": [
+    [
+     632.1,
+     394.0,
+     -3083.1
+    ],
+    [
+     619.6,
+     394.0,
+     -3072.3
+    ]
+   ],
+   "width_m": 7.0,
+   "height_m": 7.0
+  },
+  {
+   "id": "gate_throat",
+   "kind": "tunnel",
+   "points": [
+    [
+     620.4,
+     394.0,
+     -3072.9
+    ],
+    [
+     610.6,
+     394.0,
+     -3064.4
+    ]
+   ],
+   "width_m": 4.6,
+   "height_m": 5.4
+  },
+  {
+   "id": "east_burrow_way",
+   "kind": "tunnel",
+   "points": [
+    [
+     648.3,
+     386.4,
+     -3097.2
+    ],
+    [
+     654.5,
+     386.4,
+     -3102.6
+    ]
+   ],
+   "width_m": 6.0,
+   "height_m": 5.5
+  },
+  {
+   "id": "east_burrow",
+   "kind": "chamber",
+   "at": [
+    658.1,
+    386.4,
+    -3105.7
+   ],
+   "size": [
+    8.0,
+    6.0,
+    7.0
+   ],
+   "yaw_deg": 131.0
+  },
+  {
+   "id": "watch_shrine_way",
+   "kind": "tunnel",
+   "points": [
+    [
+     631.7,
+     378.8,
+     -3082.8
+    ],
+    [
+     624.6,
+     378.8,
+     -3076.6
+    ]
+   ],
+   "width_m": 7.0,
+   "height_m": 5.5
+  },
+  {
+   "id": "watch_shrine",
+   "kind": "chamber",
+   "at": [
+    619.6,
+    378.8,
+    -3072.3
+   ],
+   "size": [
+    11.0,
+    8.0,
+    9.0
+   ],
+   "yaw_deg": 311.0
+  },
+  {
+   "id": "rat_burrow_way",
+   "kind": "tunnel",
+   "points": [
+    [
+     648.3,
+     371.2,
+     -3097.2
+    ],
+    [
+     654.2,
+     371.2,
+     -3102.3
+    ]
+   ],
+   "width_m": 6.0,
+   "height_m": 5.5
+  },
+  {
+   "id": "rat_burrow",
+   "kind": "chamber",
+   "at": [
+    657.4,
+    371.2,
+    -3105.1
+   ],
+   "size": [
+    7.0,
+    5.5,
+    8.0
+   ],
+   "yaw_deg": 131.0
+  },
+  {
+   "id": "bone_alcove_way",
+   "kind": "tunnel",
+   "points": [
+    [
+     631.7,
+     363.6,
+     -3082.8
+    ],
+    [
+     626.3,
+     363.6,
+     -3078.1
+    ]
+   ],
+   "width_m": 6.0,
+   "height_m": 5.5
+  },
+  {
+   "id": "bone_alcove",
+   "kind": "chamber",
+   "at": [
+    623.4,
+    363.6,
+    -3075.6
+   ],
+   "size": [
+    6.5,
+    5.5,
+    6.5
+   ],
+   "yaw_deg": 311.0
+  },
+  {
+   "id": "cistern_way",
+   "kind": "tunnel",
+   "points": [
+    [
+     648.3,
+     356.0,
+     -3097.2
+    ],
+    [
+     653.6,
+     355.0,
+     -3101.8
+    ],
+    [
+     659.6,
+     354.0,
+     -3107.1
+    ]
+   ],
+   "width_m": 7.0,
+   "height_m": 6.5
+  },
+  {
+   "id": "cistern_vault",
+   "kind": "chamber",
+   "at": [
+    676.2,
+    354.0,
+    -3121.5
+   ],
+   "size": [
+    12.0,
+    12.0,
+    24.0
+   ],
+   "yaw_deg": 131.0
+  },
+  {
+   "id": "cistern_channel",
+   "kind": "chamber",
+   "at": [
+    676.2,
+    351.8,
+    -3121.5
+   ],
+   "size": [
+    5.5,
+    4.5,
+    21.0
+   ],
+   "yaw_deg": 131.0
+  },
+  {
+   "id": "brewers_pit",
+   "kind": "chamber",
+   "at": [
+    697.4,
+    354.0,
+    -3139.9
+   ],
+   "size": [
+    11.0,
+    9.0,
+    9.0
+   ],
+   "yaw_deg": 131.0
+  },
+  {
+   "id": "ooze_way",
+   "kind": "tunnel",
+   "points": [
+    [
+     669.6,
+     354.0,
+     -3129.0
+    ],
+    [
+     664.4,
+     353.5,
+     -3135.1
+    ]
+   ],
+   "width_m": 5.5,
+   "height_m": 5.0
+  },
+  {
+   "id": "ooze_grotto",
+   "kind": "chamber",
+   "at": [
+    660.5,
+    353.0,
+    -3139.6
+   ],
+   "size": [
+    7.5,
+    5.5,
+    7.0
+   ],
+   "yaw_deg": 221.0
+  },
+  {
+   "id": "kennel_way",
+   "kind": "tunnel",
+   "points": [
+    [
+     700.7,
+     354.0,
+     -3147.2
+    ],
+    [
+     705.9,
+     350.2,
+     -3159.1
+    ],
+    [
+     711.6,
+     345.2,
+     -3171.9
+    ]
+   ],
+   "width_m": 6.5,
+   "height_m": 6.0
+  },
+  {
+   "id": "deep_kennel",
+   "kind": "chamber",
+   "at": [
+    715.7,
+    345.2,
+    -3181.0
+   ],
+   "size": [
+    13.0,
+    7.5,
+    10.0
+   ],
+   "yaw_deg": 156.0
+  },
+  {
+   "id": "hall_way",
+   "kind": "tunnel",
+   "points": [
+    [
+     724.7,
+     345.0,
+     -3185.4
+    ],
+    [
+     733.7,
+     343.0,
+     -3189.8
+    ],
+    [
+     739.1,
+     341.0,
+     -3192.4
+    ]
+   ],
+   "width_m": 7.0,
+   "height_m": 7.0
+  },
+  {
+   "id": "war_hall",
+   "kind": "chamber",
+   "at": [
+    755.2,
+    341.0,
+    -3200.3
+   ],
+   "size": [
+    17.0,
+    15.0,
+    20.0
+   ],
+   "yaw_deg": 116.0
+  }
+ ],
+ "pools": [
+  {
+   "id": "shaft_pool",
+   "at": [
+    640.0,
+    -3090.0
+   ],
+   "radius_m": 9.0,
+   "level": 353.4
+  },
+  {
+   "id": "cistern_water",
+   "at": [
+    676.2,
+    -3121.5
+   ],
+   "radius_m": 22.0,
+   "level": 353.2
+  }
+ ],
+ "gates": [
+  {
+   "id": "mouth",
+   "width_m": 5.0,
+   "height_m": 5.8,
+   "outside": {
+    "at": [
+     586.9,
+     275.6,
+     -3042.9
+    ],
+    "yaw_deg": 311.0
+   },
+   "inside": {
+    "at": [
+     616.6,
+     394.0,
+     -3069.7
+    ],
+    "yaw_deg": 131.0
+   }
+  }
+ ],
+ "wings": [
+  {
+   "name": "The Timber Palisade & Rope-Bridge",
+   "levels": [
+    8,
+    10
+   ],
+   "pieces": [
+    "mouth_alcove",
+    "mouth_throat",
+    "ravine"
+   ]
+  },
+  {
+   "name": "The Spiral Watch-Shaft",
+   "levels": [
+    10,
+    12
+   ],
+   "pieces": [
+    "gate_burrow",
+    "gate_throat",
+    "watch_shaft",
+    "east_burrow",
+    "east_burrow_way",
+    "watch_shrine",
+    "watch_shrine_way",
+    "rat_burrow",
+    "rat_burrow_way",
+    "bone_alcove",
+    "bone_alcove_way"
+   ]
+  },
+  {
+   "name": "The Flooded Cistern & Brewer's Pit",
+   "levels": [
+    11,
+    14
+   ],
+   "pieces": [
+    "cistern_way",
+    "cistern_vault",
+    "cistern_channel",
+    "brewers_pit",
+    "ooze_way",
+    "ooze_grotto"
+   ]
+  },
+  {
+   "name": "The Deep Kennel & War-Chief's Hall",
+   "levels": [
+    13,
+    16
+   ],
+   "pieces": [
+    "kennel_way",
+    "deep_kennel",
+    "hall_way",
+    "war_hall"
+   ]
+  }
+ ]
+}

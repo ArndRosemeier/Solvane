@@ -20,13 +20,14 @@ cargo run --release -p solvane_game
 | left mouse drag | look around the player |
 | mouse wheel | camera nearer or further |
 | Tab | target the nearest foe in front (again: the next one) |
+| left click | target the unit under the cursor (its body or its name) |
 | 1 .. 0 | the abilities on the arc (or click them) |
 | ` (backtick) | auto-attack on and off |
 | Escape | clear the target |
 
 `SOLVANE_HOUR=<0..24>` sets the time of day (default 16.5). `SOLVANE_DEMO=1` lets the demo bot
-play (it always does in verify runs). `SOLVANE_NUMBERS=subtle` shows small damage numbers (off
-by default, `data/ui.json`); `SOLVANE_CLIPS=off` skips the combat clips.
+play (it always does in verify runs). `SOLVANE_NUMBERS=off` hides the damage and healing numbers
+(on by default, `data/ui.json`); `SOLVANE_CLIPS=off` skips the combat clips.
 
 The player and the peoples are Epic MetaHuman content in `assets/metahuman/`, marked with their
 licence; the combat clips are Mixamo mocap in `assets/mixamo/clips.pack`, encrypted because
