@@ -121,6 +121,27 @@ pub struct ModelLook {
     /// (an ooze that has no run uses its walk faster).
     #[serde(default)]
     pub clips: Option<CreatureClips>,
+    /// Its file under the repository's `assets/` when it is a licensed
+    /// model kept there (`wildmesh3d/hyena.glb`); otherwise it is
+    /// `game/assets/creatures/<id>.glb`.
+    #[serde(default)]
+    pub file: Option<String>,
+    /// How tall it stands (m, before `scale`), for a model whose mesh does
+    /// not say (a licensed animal's mesh is stored in its own packed units);
+    /// otherwise the mesh is measured.
+    #[serde(default)]
+    pub height_m: Option<f32>,
+}
+
+impl ModelLook {
+    /// Where model `id`'s file is: `creatures` is game/assets/creatures,
+    /// `licensed` the repository's `assets/`.
+    pub fn path(&self, id: &str, creatures: &Path, licensed: &Path) -> std::path::PathBuf {
+        match &self.file {
+            Some(f) => licensed.join(f),
+            None => creatures.join(format!("{id}.glb")),
+        }
+    }
 }
 
 fn one() -> f32 {
@@ -205,11 +226,10 @@ mod tests {
             assert!(!camps.is_empty());
         }
         let assets = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/creatures");
-        for m in looks.models.keys() {
-            assert!(
-                assets.join(format!("{m}.glb")).exists(),
-                "game/assets/creatures/{m}.glb is missing"
-            );
+        let licensed = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../assets");
+        for (m, look) in &looks.models {
+            let file = look.path(m, &assets, &licensed);
+            assert!(file.exists(), "{} is missing", file.display());
         }
     }
 }

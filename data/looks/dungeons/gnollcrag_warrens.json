@@ -174,30 +174,30 @@
   "torch": {
    "color": [
     255,
-    176,
-    104
+    194,
+    136
    ],
-   "strength": 2.4,
-   "reach_m": 9.0
+   "strength": 1.5,
+   "reach_m": 7.0
   },
   "brazier": {
    "color": [
     255,
-    166,
-    92
+    186,
+    126
    ],
-   "strength": 4.5,
-   "reach_m": 13.0
+   "strength": 2.6,
+   "reach_m": 8.0
   },
   "fire": {
    "color": [
     255,
-    158,
-    80
+    178,
+    114
    ],
-   "strength": 5.0,
-   "reach_m": 14.0
+   "strength": 3.4,
+   "reach_m": 10.0
   }
  },
- "eye_brighter_stops": 1.2
+ "eye_brighter_stops": 0.6
 }
