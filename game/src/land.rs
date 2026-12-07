@@ -76,6 +76,9 @@ pub fn ground_layers(area: &Area) -> EngineResult<Option<GroundLayers>> {
         if let Some([r, g, b]) = s.crop {
             layers = layers.with_crop(i, rgb(r, g, b), GRASS.distance)?;
         }
+        if s.joints > 0.0 {
+            layers = layers.with_joints(i, s.joints.min(1.0))?;
+        }
     }
     Ok(Some(layers))
 }
@@ -351,9 +354,11 @@ impl WorldGenerator for Downs {
         self.area.wild(x, z)
     }
 
-    fn paint(&self, x: f32, z: f32) -> [f32; 8] {
+    fn paint(&self, x: f32, z: f32) -> [f32; engine::ground_paint::MAX_GROUND_LAYERS] {
         let p = self.area.paint(x, z);
-        [p[0], p[1], p[2], p[3], p[4], p[5], 0.0, 0.0]
+        let mut w = [0.0; engine::ground_paint::MAX_GROUND_LAYERS];
+        w[..p.len()].copy_from_slice(&p);
+        w
     }
 
     fn has_water(&self) -> bool {

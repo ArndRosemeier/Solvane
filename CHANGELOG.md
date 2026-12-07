@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.060 (2026-12-07)
+- **Grass, clover and moss in the Concord road's joints** (Engine 0.133 `GroundLayers::with_joints`): short grass and clover root between the flags, and moss and dark earth fill the joints in patches, so the road reads as old and unmended. Data: `"joints": 0.75` on the biome's road paint set (`PaintSet.joints`, 0..1). Shots: `calibration/game/shots/joints1-close.png`, `joints1-f80.png`.
+- **Room for town ground**: Engine 0.129 paints up to 16 ground texture sets (was 8), and Engine 0.135 lays town surfaces from a town plan (cobbles, gravel lanes, rutted earth roads, trodden earth by doors and wells, level pads under houses). New texture sets for it: `trodden_earth`, `gravel`, `cobbles` (calibration/assets/textures).
+- Engine pin 0.135 (bcd7a86).
+
 ## 0.059 (2026-12-07)
 - **Heal, rot and mez closer to their reference pictures** (project files `vfx/concepts/`). The heal is a narrow, bright golden updraft instead of a muddy column; the rot aura (damage over time) shows strong veins under the skin and more ash; the mez crystal cage is 1.75 times bigger, round the head. Same files as Engine 0.135's `spell_fx` example.
 
