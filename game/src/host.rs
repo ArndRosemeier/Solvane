@@ -973,8 +973,18 @@ impl Host {
     pub fn report_mob(&mut self, unit: UnitId, feet: [f32; 3]) {
         if let Some(m) = self.mobs.get_mut(&unit) {
             m.feet = feet;
+            // The body follows the fight's place; it only leads where it
+            // walks round a wall the fight would go through. Writing the
+            // body's x and z back every frame wiped the fight's step at each
+            // tick, so a chasing mob ran one frame in three (Arnd, 0.077).
             if !m.gone && m.dead_since.is_none() {
-                self.fight.set_pos(unit, feet);
+                let p = self.fight.unit(unit).pos();
+                if m.route.is_empty() {
+                    // Keep the fight's lead, on the ground the body stands on.
+                    self.fight.set_pos(unit, [p[0], feet[1], p[2]]);
+                } else {
+                    self.fight.set_pos(unit, feet);
+                }
             }
         }
     }
@@ -1877,5 +1887,37 @@ mod tests {
         }
         let d = h.fight().distance(h.player(me).unwrap().unit, gnoll);
         assert!(d < 3.5, "it got round to the player: {d} m");
+    }
+
+    #[test]
+    fn a_chasing_gnoll_runs_smoothly_at_frame_rate() {
+        // Frames at 60 Hz, fight ticks at 20 Hz: the body must keep the
+        // fight's pace every frame, not catch up in one and stand for two.
+        let mut h = host();
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        let gnoll = h
+            .spawn_mob("redjaw_scout", 9, [0.0, 0.0, 30.0], 180.0, 0, 0)
+            .unwrap();
+        h.fight.aggro(gnoll, h.player(me).unwrap().unit);
+        let frame = 1.0 / 60.0;
+        let per_tick = (60.0 / TICK_HZ).round() as usize;
+        let start = h.mob(gnoll).unwrap().feet;
+        let mut stalls = 0;
+        for f in 0..60 {
+            if f % per_tick == 0 {
+                h.tick();
+            }
+            let before = h.mob(gnoll).unwrap().feet;
+            carry_out(&mut h, frame);
+            let after = h.mob(gnoll).unwrap().feet;
+            if f >= per_tick && (after[2] - before[2]).abs() < 1e-4 {
+                stalls += 1;
+            }
+        }
+        let end = h.mob(gnoll).unwrap().feet;
+        let speed = h.fight().speed(gnoll);
+        let ran = (start[2] - end[2]).abs();
+        assert!(ran > speed * 0.8, "ran {ran} m in 1 s at {speed} m/s");
+        assert_eq!(stalls, 0, "frames standing still mid-chase");
     }
 }
