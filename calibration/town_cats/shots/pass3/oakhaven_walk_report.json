@@ -1,0 +1,356 @@
+{
+  "passed": true,
+  "status": "passed",
+  "problems": [],
+  "program": "Solvane",
+  "engine": "0.182",
+  "gpu": "NVIDIA GeForce RTX 5070 (Vulkan)",
+  "frames": 10000,
+  "sim_seconds": 167.7365,
+  "wall_seconds": 254.0955425,
+  "loading_seconds": 13.1483145,
+  "wall_seconds_after_loading": 240.947228,
+  "window": [
+    2400,
+    1350
+  ],
+  "screenshot": "C:\\Users\\windo\\AppData\\Local\\Temp\\claude\\s\\860718085308\\scratchpad\\tgt\\verify\\solvane_game\\screenshot.png",
+  "image": null,
+  "checks": {
+    "a weapon is in the hand": {
+      "ok": true,
+      "runs": 10000,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "cats stand on the land": {
+      "ok": true,
+      "runs": 10000,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "mobs stand on the land": {
+      "ok": true,
+      "runs": 50000,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "the player stays on the land": {
+      "ok": true,
+      "runs": 10000,
+      "failures": 0,
+      "first_failure_frame": null
+    }
+  },
+  "values": {
+    "anim_state": "run",
+    "anim_states_seen": "idle run walk",
+    "bard_weaves": 0,
+    "bird takeoffs": 2,
+    "bot_phase": "Approach",
+    "bot_used": "",
+    "butterflies": 32,
+    "camera under a roof": "0.00",
+    "cat coats": "black black black ginger ginger ginger grey grey grey tabby tabby tabby",
+    "cats": 12,
+    "cats asleep": 5,
+    "cats perched": 4,
+    "character": "metahuman",
+    "clip_bake_s": 0.01598690077662468,
+    "coin": 0,
+    "combat_clips": 21,
+    "coop_code": "",
+    "corpses with loot": "",
+    "doorway_crossings": 0,
+    "doorways_open": 0,
+    "doorways_opened": 0,
+    "eye_stops": 1.4317657947540283,
+    "face morphs": true,
+    "far_views": 0,
+    "farm animals": 268,
+    "feet": "-251.7 84.7 -1417.5",
+    "fight_s": 0.0,
+    "fireflies": 0,
+    "folk_dressed_s halfling": "2.1",
+    "folk_dressed_s human": "2.7",
+    "folk_towns": "brambleford oakhaven",
+    "footsteps": 529,
+    "friends_joined": 0,
+    "ground_ready": true,
+    "held parts": 2,
+    "herds": 47,
+    "hits_seen": 0,
+    "hud_cpu_ms_avg": "1.08",
+    "hunt": "tries 0 prey None hunted false who 0",
+    "in_combat": false,
+    "intents": 5,
+    "item events": "",
+    "items worn": 17,
+    "kills": 0,
+    "level": 10,
+    "levels_gained": 0,
+    "loading_frames": 636,
+    "loading_longest_gap_s": 0.039329998195171356,
+    "log_tail": "",
+    "mob_states_seen": "idle",
+    "moon_0": "el 10 bearing 126",
+    "moon_1": "el -37 bearing 130",
+    "most_looking_at_targets": 0,
+    "moths": 0,
+    "moved_m": 822.2963256835938,
+    "others_drawn": 0,
+    "piece_meshes": 447,
+    "player_hp": 497.40399169921875,
+    "quest_givers": 1,
+    "sheet armour": 1043.0,
+    "sheet weapon dps": 18.5,
+    "site": "",
+    "sites_arrived": 0,
+    "sky_exposure": 1.0000001192092896,
+    "sky_hour": 17.12355613708496,
+    "sky_light": "0.610 0.399 0.198 amb 0.225",
+    "songbirds": 135,
+    "speed": 5.0,
+    "spell_effects_played": 0,
+    "things carried": 0,
+    "towns_near_start": 1,
+    "townsfolk": "134 people, 125 drawn, 26 walking",
+    "travel_nodes": 4,
+    "wild alarms": 0,
+    "wild animals": 12,
+    "wild dead": 0,
+    "wild groups": 4,
+    "wild units": 0,
+    "xp": "0 / 4139",
+    "xp_debt": "0"
+  },
+  "settings": {
+    "width": 1376,
+    "height": 768,
+    "vsync": false,
+    "quality": "high",
+    "taa": true,
+    "msaa": null,
+    "tone_map": "agx",
+    "render_scale": 1.0,
+    "target_fps": null,
+    "view_distance": null,
+    "audio": true,
+    "fixed_dt": null,
+    "whats_new_button": true
+  },
+  "env_overrides": [
+    "ENGINE_HEIGHT=1080",
+    "ENGINE_VERIFY=C:\\Users\\windo\\AppData\\Local\\Temp\\claude\\s\\860718085308\\scratchpad\\tgt\\verify\\solvane_game",
+    "ENGINE_VERIFY_FRAMES=10000",
+    "ENGINE_VERIFY_SHOTS=8500,9999",
+    "ENGINE_WIDTH=1920"
+  ],
+  "world": {
+    "entities": 13534,
+    "animated": 7,
+    "lamps": 301,
+    "bodies": 63,
+    "bodies_awake": 0,
+    "triggers": 0,
+    "joints": 0,
+    "characters": 1,
+    "labels_on_screen": 0,
+    "float_texts": 0,
+    "components": {
+      "Label": 6
+    },
+    "camera_eye": [
+      -251.65836,
+      87.860794,
+      -1423.6207
+    ],
+    "camera_target": [
+      -251.65881,
+      87.70436,
+      -1422.633
+    ],
+    "first_entities": [
+      {
+        "id": 1,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 2,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 3,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 4,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 5,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 6,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 7,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 8,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 9,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 10,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 11,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 12,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 13,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 14,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 15,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 16,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 17,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 18,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 19,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 20,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      }
+    ]
+  }
+}

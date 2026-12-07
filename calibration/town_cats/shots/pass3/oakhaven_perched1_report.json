@@ -1,0 +1,376 @@
+{
+  "passed": true,
+  "status": "passed",
+  "problems": [],
+  "program": "Solvane",
+  "engine": "0.182",
+  "gpu": "NVIDIA GeForce RTX 5070 (Vulkan)",
+  "frames": 1500,
+  "sim_seconds": 26.033108,
+  "wall_seconds": 40.9237846,
+  "loading_seconds": 12.9975275,
+  "wall_seconds_after_loading": 27.926257099999997,
+  "window": [
+    2400,
+    1350
+  ],
+  "screenshot": "C:\\Users\\windo\\AppData\\Local\\Temp\\claude\\s\\860718085308\\scratchpad\\tgt\\verify\\solvane_game\\screenshot.png",
+  "image": null,
+  "checks": {
+    "a weapon is in the hand": {
+      "ok": true,
+      "runs": 1500,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "cats stand on the land": {
+      "ok": true,
+      "runs": 1500,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "mobs stand on the land": {
+      "ok": true,
+      "runs": 7500,
+      "failures": 0,
+      "first_failure_frame": null
+    }
+  },
+  "values": {
+    "anim_state": "run",
+    "anim_states_seen": "idle run walk",
+    "bard_weaves": 0,
+    "bird takeoffs": 0,
+    "bot_phase": "Approach",
+    "bot_used": "",
+    "butterflies": 6,
+    "camera under a roof": "0.00",
+    "cat coats": "black ginger grey tabby",
+    "cats": 4,
+    "cats asleep": 0,
+    "cats perched": 2,
+    "character": "metahuman",
+    "clip_bake_s": 0.01425699982792139,
+    "coin": 0,
+    "combat_clips": 21,
+    "coop_code": "",
+    "corpses with loot": "",
+    "doorway_crossings": 0,
+    "doorways_open": 0,
+    "doorways_opened": 0,
+    "eye_stops": 0.983262300491333,
+    "face morphs": true,
+    "far_views": 0,
+    "farm animals": 72,
+    "feet": "-252.4 163.5 -2124.3",
+    "fight_s": 0.0,
+    "fireflies": 0,
+    "folk_dressed_s human": "2.5",
+    "folk_towns": "oakhaven",
+    "footsteps": 72,
+    "friends_joined": 0,
+    "ground_ready": true,
+    "held parts": 2,
+    "herds": 15,
+    "hits_seen": 0,
+    "hud_cpu_ms_avg": "1.12",
+    "hunt": "tries 0 prey None hunted false who 0",
+    "in_combat": false,
+    "intents": 5,
+    "item events": "",
+    "items worn": 17,
+    "kills": 0,
+    "level": 10,
+    "levels_gained": 0,
+    "loading_frames": 647,
+    "loading_longest_gap_s": 0.02371099963784218,
+    "log_tail": "",
+    "mob_states_seen": "idle",
+    "moon_0": "el 3 bearing 121",
+    "moon_1": "el -42 bearing 135",
+    "most_looking_at_targets": 0,
+    "moths": 0,
+    "moved_m": 115.44728088378906,
+    "others_drawn": 0,
+    "piece_meshes": 447,
+    "player_hp": 497.40399169921875,
+    "quest_givers": 1,
+    "sheet armour": 1043.0,
+    "sheet weapon dps": 18.5,
+    "shot cat": "tabby Sitting perched Some(305)",
+    "shot cat @01s": "tabby Sitting perched Some(305)",
+    "shot cat @02s": "tabby Sitting perched Some(305)",
+    "shot cat @03s": "tabby Sitting perched Some(305)",
+    "shot cat @04s": "tabby Sitting perched Some(305)",
+    "shot cat @05s": "tabby Sitting perched Some(305)",
+    "shot cat @06s": "tabby Sitting perched Some(305)",
+    "shot cat @07s": "tabby Sitting perched Some(305)",
+    "shot cat @08s": "tabby Sitting perched Some(305)",
+    "shot cat @09s": "tabby Sitting perched Some(305)",
+    "shot cat @10s": "tabby Sitting perched Some(305)",
+    "shot cat @11s": "tabby Sitting perched Some(305)",
+    "shot cat @12s": "tabby Sitting perched Some(305)",
+    "shot cat @13s": "tabby Sitting perched Some(305)",
+    "shot cat @14s": "tabby Sitting perched Some(305)",
+    "shot cat @15s": "tabby Sitting perched Some(305)",
+    "shot cat @16s": "tabby Sitting perched Some(305)",
+    "shot cat @17s": "tabby Sitting perched Some(305)",
+    "shot cat @18s": "tabby Sitting perched Some(305)",
+    "shot cat @19s": "tabby Sitting perched Some(305)",
+    "shot cat @20s": "tabby Sitting perched Some(305)",
+    "shot cat @21s": "tabby Sitting perched Some(305)",
+    "shot cat @22s": "tabby Sitting perched Some(305)",
+    "shot cat @23s": "tabby Sitting perched Some(305)",
+    "shot cat @24s": "tabby Sitting perched Some(305)",
+    "shot cat @25s": "tabby Sitting perched Some(305)",
+    "shot cat @26s": "tabby Sitting perched Some(305)",
+    "site": "",
+    "sites_arrived": 0,
+    "sky_exposure": 1.0000001192092896,
+    "sky_hour": 16.51573944091797,
+    "sky_light": "0.978 0.744 0.480 amb 0.225",
+    "songbirds": 20,
+    "speed": 4.6973347663879395,
+    "spell_effects_played": 0,
+    "things carried": 0,
+    "towns_near_start": 1,
+    "townsfolk": "39 people, 36 drawn, 9 walking",
+    "travel_nodes": 4,
+    "wild alarms": 0,
+    "wild animals": 0,
+    "wild dead": 0,
+    "wild groups": 0,
+    "wild units": 0,
+    "xp": "0 / 4139",
+    "xp_debt": "0"
+  },
+  "settings": {
+    "width": 1376,
+    "height": 768,
+    "vsync": false,
+    "quality": "high",
+    "taa": true,
+    "msaa": null,
+    "tone_map": "agx",
+    "render_scale": 1.0,
+    "target_fps": null,
+    "view_distance": null,
+    "audio": true,
+    "fixed_dt": null,
+    "whats_new_button": true
+  },
+  "env_overrides": [
+    "ENGINE_HEIGHT=1080",
+    "ENGINE_VERIFY=C:\\Users\\windo\\AppData\\Local\\Temp\\claude\\s\\860718085308\\scratchpad\\tgt\\verify\\solvane_game",
+    "ENGINE_VERIFY_FRAMES=1500",
+    "ENGINE_VERIFY_SHOTS=700,1000,1499",
+    "ENGINE_WIDTH=1920"
+  ],
+  "world": {
+    "entities": 12846,
+    "animated": 13,
+    "lamps": 145,
+    "bodies": 60,
+    "bodies_awake": 0,
+    "triggers": 0,
+    "joints": 0,
+    "characters": 1,
+    "labels_on_screen": 0,
+    "float_texts": 0,
+    "components": {
+      "Label": 6
+    },
+    "camera_eye": [
+      -156.6684,
+      178.02956,
+      -2385.1746
+    ],
+    "camera_target": [
+      -155.84181,
+      177.12955,
+      -2387.4277
+    ],
+    "first_entities": [
+      {
+        "id": 1,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 2,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 3,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 4,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 5,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 6,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 7,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 8,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 9,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 10,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 11,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 12,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 13,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 14,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 15,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 16,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 17,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 18,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 19,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 20,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      }
+    ]
+  }
+}
