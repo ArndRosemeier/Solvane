@@ -15,13 +15,18 @@
 
 use engine::prelude::*;
 use engine::settlement::draw::{chimney_tops, spawn_town};
+use engine::settlement::farmland::farmland_reach;
+use engine::settlement::geom2::point_in_poly;
+use engine::settlement::ground::{TownGround, TownGroundStyle, TownPaint};
 use engine::settlement::harbour::HarbourSite;
 use engine::settlement::town::plan_town;
+use engine::settlement::town::TownPlan;
 use engine::settlement::town::{Culture, District, GroundFn, TownSite, WallRules};
 use engine::settlement::town_wall::beacons;
 use engine::settlement::town_wall::Rampart;
 use solvane_areas::continent::Continent;
 use solvane_areas::world::{Place, WorldMap};
+use std::sync::{Arc, OnceLock};
 
 /// The Engine size of a size name.
 pub fn size(name: &str) -> Option<f64> {
@@ -152,6 +157,8 @@ pub fn town_site<'a>(map: &WorldMap, place: &Place, height: GroundFn<'a>) -> Opt
             })
         })
         .collect();
+    // Fields, meadows and farmsteads round the town, out to its farm edge.
+    site.farmland = true;
     site.harbour = place.harbour.as_ref().map(|h| HarbourSite {
         x: h.at[0] as f64,
         z: h.at[1] as f64,
@@ -164,17 +171,32 @@ pub fn town_site<'a>(map: &WorldMap, place: &Place, height: GroundFn<'a>) -> Opt
 /// How near (m) the player comes before a town is built and drawn.
 pub const NEAR_M: f32 = 900.0;
 
-/// The map's towns, drawn whole when the player comes near (one a frame;
-/// a town once drawn stays).
-pub struct NearTowns {
-    land: std::sync::Arc<Continent>,
-    /// Settlement places Engine builds, and whether each is drawn.
-    towns: Vec<(usize, bool)>,
+/// A town of the map, planned once (by whoever asks first: the ground
+/// streaming in or the town being drawn) and shared after.
+pub struct Planned {
+    pub plan: TownPlan,
+    /// Its streets, yards and fields as ground paint.
+    pub ground: TownGround,
 }
 
-impl NearTowns {
-    /// Every settlement of `land`'s map that Engine builds as a town.
-    pub fn new(land: std::sync::Arc<Continent>) -> NearTowns {
+struct MapTown {
+    /// Index into the map's places.
+    place: usize,
+    /// How far from the place its streets and fields may reach, m.
+    reach: f32,
+    planned: OnceLock<Option<Arc<Planned>>>,
+}
+
+/// Every settlement of the map that Engine builds as a town, planned on
+/// demand: the same plan draws the town ([`NearTowns`]) and paints its
+/// streets and fields into the streamed ground ([`MapTowns::paint`]).
+pub struct MapTowns {
+    land: Arc<Continent>,
+    towns: Vec<MapTown>,
+}
+
+impl MapTowns {
+    pub fn new(land: Arc<Continent>) -> MapTowns {
         let flat = |_: f64, _: f64| 0.0;
         let towns = land
             .map
@@ -182,47 +204,119 @@ impl NearTowns {
             .iter()
             .enumerate()
             .filter(|(_, p)| p.in_map.is_none() && town_site(&land.map, p, &flat).is_some())
-            .map(|(i, _)| (i, false))
+            .map(|(i, p)| {
+                let r = p.footprint_m.unwrap_or(120.0) as f64;
+                // Streets run a little past the farm edge (plan_town).
+                let reach = (r + farmland_reach(r) * 1.25 + 40.0) as f32;
+                MapTown {
+                    place: i,
+                    reach,
+                    planned: OnceLock::new(),
+                }
+            })
             .collect();
-        NearTowns { land, towns }
+        MapTowns { land, towns }
+    }
+
+    /// The `k`th town, planned on the continent's ground and water.
+    fn planned(&self, k: usize) -> Option<Arc<Planned>> {
+        let t = &self.towns[k];
+        t.planned
+            .get_or_init(|| {
+                let land = &self.land;
+                let place = &land.map.places[t.place];
+                let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
+                let depth = |x: f64, z: f64| {
+                    land.water_level(x as f32, z as f32)
+                        .map_or(-1.0, |w| (w - land.height(x as f32, z as f32)) as f64)
+                };
+                let mut site = town_site(&land.map, place, &height)?;
+                site.water = Some(&depth);
+                let plan = plan_town(&site);
+                let ground = TownGround::new(&plan, TownGroundStyle::for_plan(&plan));
+                Some(Arc::new(Planned { plan, ground }))
+            })
+            .clone()
+    }
+
+    /// The nearest town whose reach holds (x, z).
+    fn town_at(&self, x: f32, z: f32) -> Option<Arc<Planned>> {
+        let places = &self.land.map.places;
+        let k = self
+            .towns
+            .iter()
+            .enumerate()
+            .map(|(k, t)| {
+                let p = &places[t.place];
+                (k, (p.at[0] - x).hypot(p.at[1] - z), t.reach)
+            })
+            .filter(|&(_, d, reach)| d < reach)
+            .min_by(|a, b| a.1.total_cmp(&b.1))?
+            .0;
+        self.planned(k)
+    }
+
+    /// What the towns lay on the ground at (x, z): streets, yards, fields;
+    /// `None` outside every town's reach.
+    pub fn paint(&self, x: f32, z: f32) -> Option<TownPaint> {
+        let t = self.town_at(x, z)?;
+        Some(t.ground.paint(x as f64, z as f64))
+    }
+
+    /// True where a town keeps the land clear of wild trees and rocks:
+    /// inside its farm edge (fields, yards, streets).
+    pub fn farmed(&self, x: f32, z: f32) -> bool {
+        self.town_at(x, z)
+            .is_some_and(|t| point_in_poly(&t.plan.farmland.edge, x as f64, z as f64))
+    }
+}
+
+/// The map's towns, drawn whole when the player comes near (one a frame;
+/// a town once drawn stays).
+pub struct NearTowns {
+    towns: Arc<MapTowns>,
+    /// Whether each of `towns` is drawn.
+    drawn: Vec<bool>,
+}
+
+impl NearTowns {
+    /// Draws the towns of `towns` (shared with the ground that paints them).
+    pub fn new(towns: Arc<MapTowns>) -> NearTowns {
+        let drawn = vec![false; towns.towns.len()];
+        NearTowns { towns, drawn }
+    }
+
+    /// The towns, to paint into the ground ([`crate::land::spawn_land`]).
+    pub fn map(&self) -> Arc<MapTowns> {
+        self.towns.clone()
     }
 
     /// Draws the nearest town within [`NEAR_M`] of `feet` not yet drawn
     /// (its buildings, fixtures, wall, chimney smoke and beacons). Returns
     /// its place id.
     pub fn update(&mut self, world: &mut World, feet: Vec3) -> EngineResult<Option<String>> {
-        let land = self.land.clone();
-        let near = self
-            .towns
-            .iter_mut()
-            .filter(|(i, done)| {
-                let p = &land.map.places[*i];
-                !*done && (p.at[0] - feet.x).hypot(p.at[1] - feet.z) < NEAR_M
-            })
-            .min_by(|a, b| {
-                let d = |i: usize| {
-                    let p = &land.map.places[i];
-                    (p.at[0] - feet.x).hypot(p.at[1] - feet.z)
-                };
-                d(a.0).total_cmp(&d(b.0))
-            });
-        let Some((i, done)) = near else {
+        let towns = self.towns.clone();
+        let places = &towns.land.map.places;
+        let dist = |k: usize| {
+            let p = &places[towns.towns[k].place];
+            (p.at[0] - feet.x).hypot(p.at[1] - feet.z)
+        };
+        let near = (0..self.drawn.len())
+            .filter(|&k| !self.drawn[k] && dist(k) < NEAR_M)
+            .min_by(|&a, &b| dist(a).total_cmp(&dist(b)));
+        let Some(k) = near else {
             return Ok(None);
         };
-        *done = true;
-        let place = &land.map.places[*i];
+        self.drawn[k] = true;
+        let place = &places[towns.towns[k].place];
+        let Some(planned) = towns.planned(k) else {
+            return Ok(None);
+        };
+        let plan = &planned.plan;
+        let land = &towns.land;
         let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
-        let depth = |x: f64, z: f64| {
-            land.water_level(x as f32, z as f32)
-                .map_or(-1.0, |w| (w - land.height(x as f32, z as f32)) as f64)
-        };
-        let Some(mut site) = town_site(&land.map, place, &height) else {
-            return Ok(None);
-        };
-        site.water = Some(&depth);
-        let plan = plan_town(&site);
-        spawn_town(world, &plan, &height)?;
-        for (k, c) in chimney_tops(&plan).into_iter().enumerate() {
+        spawn_town(world, plan, &height)?;
+        for (k, c) in chimney_tops(plan).into_iter().enumerate() {
             if k % 3 == 0 {
                 let at = Vec3::new(c[0] as f32, c[1] as f32, c[2] as f32);
                 world
@@ -298,6 +392,29 @@ mod tests {
             from: 0.3,
         };
         assert!(q.dir.abs() < 1e-9);
+    }
+
+    #[test]
+    #[ignore = "slow"]
+    fn oakhaven_paints_its_streets_and_fields_into_the_ground() {
+        let land = Arc::new(Continent::new(map(), None, 16.0));
+        let towns = MapTowns::new(land.clone());
+        let oak = land.map.places.iter().find(|p| p.id == "oakhaven").unwrap();
+        let (cx, cz) = (oak.at[0], oak.at[1]);
+        let (mut street, mut grain, mut farmed) = (0, 0, 0);
+        for i in -60..=60 {
+            for j in -60..=60 {
+                let (x, z) = (cx + i as f32 * 6.0, cz + j as f32 * 6.0);
+                let p = towns.paint(x, z).expect("inside Oakhaven's reach");
+                street += (p.paved + p.gravel + p.earth > 0.5) as u32;
+                grain += (p.grain > 0.5) as u32;
+                farmed += towns.farmed(x, z) as u32;
+            }
+        }
+        assert!(street > 100, "only {street} street points");
+        assert!(grain > 100, "only {grain} grain points");
+        assert!(farmed > grain, "{farmed} farmed points");
+        assert!(towns.paint(cx + 3000.0, cz + 3000.0).is_none());
     }
 
     #[test]

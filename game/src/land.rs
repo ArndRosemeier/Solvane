@@ -10,6 +10,8 @@ use engine::glam::{Mat3, Vec2};
 use engine::prelude::*;
 use engine::stream::{StreamSettings, Tile, WorldGenerator, WorldStream};
 use solvane_areas::continent::Continent;
+
+use crate::towns::MapTowns;
 use solvane_areas::{data::PartDef, data::PartShape, data::ScatterRule, noise, Area, Piece};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -40,7 +42,16 @@ pub struct LandStats {
 /// With a `continent`, the area is its authored patch: the ground, water and
 /// scatter outside the patch come from the continent (world plan W1), with
 /// its bridges streamed in by tile.
-pub fn spawn_land(world: &mut World, area: &Arc<Area>, continent: Option<&Arc<Continent>>, solid: bool) -> EngineResult<LandStats> {
+///
+/// `towns` paints the map's towns into the ground: their streets, yards,
+/// fields and meadows (and keeps wild trees off their farmland).
+pub fn spawn_land(
+    world: &mut World,
+    area: &Arc<Area>,
+    continent: Option<&Arc<Continent>>,
+    towns: Option<Arc<MapTowns>>,
+    solid: bool,
+) -> EngineResult<LandStats> {
     let looks = Looks::load(&textures_dir())?;
     let models = build_models(world)?;
     let bridges = match continent {
@@ -55,7 +66,7 @@ pub fn spawn_land(world: &mut World, area: &Arc<Area>, continent: Option<&Arc<Co
     let dry = area.dry_ground_rgb();
     let chalk = area.rock_rgb();
     let flowers = area.biome.ground.flowers;
-    let land = Land { area: area.clone(), continent: continent.cloned(), models, bridges };
+    let land = Land { area: area.clone(), continent: continent.cloned(), towns, models, bridges };
     let stream = WorldStream::new(land, StreamSettings::default()).with_terrain(
         move |t| {
             // Steep banks break through to the chalk underneath.
@@ -80,7 +91,11 @@ pub fn ground_layers(area: &Area) -> EngineResult<Option<GroundLayers>> {
     let Some(p) = &area.biome.ground.paint else { return Ok(None) };
     let dir = textures_dir();
     let roles = [&p.turf, &p.verge, &p.soil, &p.field, &p.road, &p.bank];
-    let sets = roles.iter().map(|s| TextureLayer::load(dir.join(&s.set), s.tile_m)).collect::<EngineResult<Vec<_>>>()?;
+    let mut sets = roles.iter().map(|s| TextureLayer::load(dir.join(&s.set), s.tile_m)).collect::<EngineResult<Vec<_>>>()?;
+    // The towns' trodden earth (yards, tracks, ploughed land) and the mud
+    // in their ruts ([`lay_town`]).
+    sets.push(TextureLayer::load(dir.join("trodden_earth"), 3.0)?);
+    sets.push(TextureLayer::load(dir.join("mud"), 2.5)?);
     let mut layers = GroundLayers::new(sets)?;
     for (i, s) in roles.iter().enumerate() {
         if let Some([r, g, b]) = s.crop {
@@ -342,6 +357,8 @@ pub fn model_place(p: &Piece, size: Vec3) -> Place {
 pub struct Land {
     pub area: Arc<Area>,
     pub continent: Option<Arc<Continent>>,
+    /// The map's towns, painted into the ground.
+    pub towns: Option<Arc<MapTowns>>,
     pub models: Models,
     /// Bridge meshes and their places, spawned by the tile that holds them.
     bridges: Vec<(Mesh, Place)>,
@@ -456,6 +473,9 @@ impl Land {
             if c.map.places.iter().any(|p| p.kind == "settlement" && (p.at[0] - x).hypot(p.at[1] - z) < p.footprint_m.unwrap_or(0.0)) {
                 return false;
             }
+            if self.towns.as_ref().is_some_and(|t| t.farmed(x, z)) {
+                return false;
+            }
             let Some((amount, _)) = share(rule, x, z) else { return false };
             noise::unit(noise::hash3(seed ^ rule.salt as u64, (x * 4.0) as i64, (z * 4.0) as i64)) < amount
         };
@@ -491,6 +511,32 @@ impl Land {
     }
 }
 
+impl Land {
+    /// What a town lays at (x, z), if a town reaches there.
+    fn town_paint(&self, x: f32, z: f32) -> Option<engine::settlement::ground::TownPaint> {
+        self.towns.as_ref()?.paint(x, z)
+    }
+}
+
+/// Lays a town's surfaces over the land's paint (roles turf, verge, soil,
+/// field, road, bank, then the towns' earth and mud): cobbles and gravel as
+/// road, trodden earth and ploughed land as earth, ruts as mud, standing
+/// grain as field.
+fn lay_town(w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS], t: &engine::settlement::ground::TownPaint) {
+    let road = (t.paved + t.gravel).min(1.0);
+    let earth = t.earth.min(1.0 - road);
+    let mud = t.ruts.min(1.0 - road - earth);
+    let field = t.grain.min(1.0 - road - earth - mud);
+    let rest = (1.0 - road - earth - mud - field).max(0.0);
+    for v in w.iter_mut().take(6) {
+        *v *= rest;
+    }
+    w[4] += road;
+    w[3] += field;
+    w[6] += earth;
+    w[7] += mud;
+}
+
 fn smoothstep(a: f32, b: f32, x: f32) -> f32 {
     noise::smoothstep(a, b, x)
 }
@@ -508,21 +554,25 @@ impl WorldGenerator for Land {
             Some(c) if !self.in_patch(x, z) => c.look_at(x, z).0,
             _ => self.area.cover(x, z).green,
         };
-        Some(GroundCover { green, snow_line: 1.0e4 })
+        let town = self.town_paint(x, z).map_or(1.0, |t| t.green);
+        Some(GroundCover { green: green * town, snow_line: 1.0e4 })
     }
 
     fn grain(&self, x: f32, z: f32) -> f32 {
-        if self.in_patch(x, z) {
-            self.area.grain(x, z)
-        } else {
-            0.0
-        }
+        let own = if self.in_patch(x, z) { self.area.grain(x, z) } else { 0.0 };
+        own.max(self.town_paint(x, z).map_or(0.0, |t| t.grain))
     }
 
     fn wild(&self, x: f32, z: f32) -> f32 {
-        match &self.continent {
+        let own = match &self.continent {
             Some(c) if !self.in_patch(x, z) => c.look_at(x, z).2,
             _ => self.area.wild(x, z),
+        };
+        match self.town_paint(x, z) {
+            // Hay meadows and fallow stand tall; the town's surfaces and
+            // mown greens do not.
+            Some(t) => (own * t.green).max(t.wild),
+            None => own,
         }
     }
 
@@ -542,6 +592,9 @@ impl WorldGenerator for Land {
         };
         let mut w = [0.0; engine::ground_paint::MAX_GROUND_LAYERS];
         w[..p.len()].copy_from_slice(&p);
+        if let Some(t) = self.town_paint(x, z) {
+            lay_town(&mut w, &t);
+        }
         w
     }
 
