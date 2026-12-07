@@ -549,12 +549,14 @@ impl NearTowns {
         }
     }
 
-    /// The nearest town within `reach` of `feet` that is still far.
-    fn nearest_far(&self, feet: Vec3, reach: f32) -> Option<usize> {
+    /// The town nearest to any of `near` (within `reach`) that is still far.
+    fn nearest_far(&self, near: &[Vec3], reach: f32) -> Option<usize> {
         let places = &self.towns.land.map.places;
         let dist = |k: usize| {
             let p = &places[self.towns.towns[k].place];
-            (p.at[0] - feet.x).hypot(p.at[1] - feet.z)
+            (near.iter())
+                .map(|n| (p.at[0] - n.x).hypot(p.at[1] - n.z))
+                .fold(f32::MAX, f32::min)
         };
         (0..self.stage.len())
             .filter(|&k| matches!(self.stage[k], Stage::Far) && dist(k) < reach)
@@ -565,7 +567,7 @@ impl NearTowns {
     /// one go (a second or two: for behind the loading screen). Returns its
     /// place id.
     pub fn draw_now(&mut self, world: &mut World, feet: Vec3) -> EngineResult<Option<String>> {
-        let Some(k) = self.nearest_far(feet, NEAR_M) else {
+        let Some(k) = self.nearest_far(&[feet], NEAR_M) else {
             return Ok(None);
         };
         self.stage[k] = Stage::Drawn;
@@ -585,11 +587,12 @@ impl NearTowns {
         Ok(Some(towns.land.map.places[towns.towns[k].place].id.clone()))
     }
 
-    /// Brings the towns within [`PREPARE_M`] of `feet` into the world
-    /// without holding a frame up: one at a time, the nearest first, built
-    /// on a thread of its own and then handed over a few pieces a frame.
+    /// Brings the towns within [`PREPARE_M`] of any of `near` (the player,
+    /// the far ends of open portals) into the world without holding a frame
+    /// up: one at a time, the nearest first, built on a thread of its own
+    /// and then handed over a few pieces a frame. Call it once a frame.
     /// Returns a town's place id on the frame its last piece is in.
-    pub fn update(&mut self, world: &mut World, feet: Vec3) -> EngineResult<Option<String>> {
+    pub fn update(&mut self, world: &mut World, near: &[Vec3]) -> EngineResult<Option<String>> {
         let busy = (self.stage.iter()).position(|s| {
             matches!(
                 s,
@@ -597,7 +600,7 @@ impl NearTowns {
             )
         });
         let Some(k) = busy else {
-            if let Some(k) = self.nearest_far(feet, PREPARE_M) {
+            if let Some(k) = self.nearest_far(near, PREPARE_M) {
                 let (towns, look) = (self.towns.clone(), self.look());
                 let build = std::thread::Builder::new()
                     .name("solvane-town".into())
@@ -631,7 +634,15 @@ impl NearTowns {
                 })??;
                 // (No town at this place: it stays as drawn, with nothing to draw.)
                 if let Some(mut built) = built {
-                    built.town.nearest_first(feet.x as f64, feet.z as f64);
+                    // From whoever is nearest to it.
+                    let at = self.towns.land.map.places[self.towns.towns[k].place].at;
+                    let from = (near.iter().copied())
+                        .min_by(|p, q| {
+                            let d = |n: &Vec3| (at[0] - n.x).hypot(at[1] - n.z);
+                            d(p).total_cmp(&d(q))
+                        })
+                        .unwrap_or_default();
+                    built.town.nearest_first(from.x as f64, from.z as f64);
                     self.stage[k] = Stage::Arriving(Box::new(built), SpawnedTown::default());
                 }
             }

@@ -23,6 +23,22 @@ pub const ATTUNE_M: f32 = 9.0;
 pub const DOOR_AHEAD_M: f32 = 3.2;
 /// A node this near counts as "here": no portal to it.
 pub const HERE_M: f32 = 150.0;
+/// The same for the GM gate's destinations, which lie closer together (a
+/// town's market and its inn): only the spot one stands on is "here".
+pub const GATE_HERE_M: f32 = 12.0;
+/// The id of a GM gate destination as a travel node (`gate:<id>`), so a
+/// destination named like a Way-Spire is not taken for the spire.
+pub fn gate_node_id(destination: &str) -> String {
+    format!("gate:{destination}")
+}
+
+/// How near a node counts as "here" for its network.
+fn here_m(network: TravelNetwork) -> f32 {
+    match network {
+        TravelNetwork::Destinations => GATE_HERE_M,
+        _ => HERE_M,
+    }
+}
 
 /// A Way-Spire or Star-Circle of the map.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -68,7 +84,8 @@ pub enum DoorLook {
 impl DoorLook {
     pub fn of(network: TravelNetwork) -> Self {
         match network {
-            TravelNetwork::WaySpires => DoorLook::Ley,
+            // The GM gate opens the wizard's doorway.
+            TravelNetwork::WaySpires | TravelNetwork::Destinations => DoorLook::Ley,
             TravelNetwork::StarCircles => DoorLook::Grove,
         }
     }
@@ -120,6 +137,25 @@ impl Host {
         &self.nodes
     }
 
+    /// Adds a travel node, in place of one of the same id (the GM gate's
+    /// destinations arrive one by one as the game works out where they are).
+    pub fn add_travel_node(&mut self, node: TravelNode) {
+        match self.nodes.iter_mut().find(|n| n.id == node.id) {
+            Some(n) => *n = node,
+            None => self.nodes.push(node),
+        }
+    }
+
+    /// True when `who` may open a portal to `n`: attuned by touch, or a GM
+    /// gate destination (whoever has the Gate needs no attuning).
+    fn reaches(&self, who: PlayerId, n: &TravelNode) -> bool {
+        n.network == TravelNetwork::Destinations
+            || self
+                .players
+                .get(&who)
+                .is_some_and(|p| p.kit.attuned.contains(&n.id))
+    }
+
     /// The doorways open now.
     pub fn doorways(&self) -> &[Doorway] {
         &self.doorways
@@ -164,8 +200,8 @@ impl Host {
         };
         self.nodes
             .iter()
-            .filter(|n| n.network == fx.network && !n.broken && p.kit.attuned.contains(&n.id))
-            .filter(|n| flat(p.feet, [n.at[0], 0.0, n.at[1]]) > HERE_M)
+            .filter(|n| n.network == fx.network && !n.broken && self.reaches(who, n))
+            .filter(|n| flat(p.feet, [n.at[0], 0.0, n.at[1]]) > here_m(n.network))
             .collect()
     }
 
@@ -193,9 +229,9 @@ impl Host {
         let why = match self.nodes.iter().find(|n| n.id == to) {
             None => Some(Refused::UnknownPlace),
             Some(n) if n.network != fx.network => Some(Refused::UnknownPlace),
-            Some(n) if !p.kit.attuned.contains(&n.id) => Some(Refused::NotAttuned),
+            Some(n) if !self.reaches(who, n) => Some(Refused::NotAttuned),
             Some(n) if n.broken => Some(Refused::NodeBroken),
-            Some(n) if flat(p.feet, [n.at[0], 0.0, n.at[1]]) <= HERE_M => {
+            Some(n) if flat(p.feet, [n.at[0], 0.0, n.at[1]]) <= here_m(n.network) => {
                 Some(Refused::AlreadyThere)
             }
             Some(_) => None,
@@ -310,7 +346,8 @@ impl Host {
         }
         let mut touched = vec![];
         for (who, p) in &self.players {
-            for n in &self.nodes {
+            // (A GM gate destination is a spot, not a monument to touch.)
+            for n in (self.nodes.iter()).filter(|n| n.network != TravelNetwork::Destinations) {
                 if !p.kit.attuned.contains(&n.id)
                     && flat(p.feet, [n.at[0], 0.0, n.at[1]]) <= ATTUNE_M
                 {
