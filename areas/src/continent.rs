@@ -23,6 +23,7 @@
 
 use std::sync::Arc;
 
+use crate::dungeon::Warren;
 use crate::noise::{fbm2, smoothstep};
 use crate::world::{inside, polyline_distance, WorldMap, P2};
 use crate::Area;
@@ -359,6 +360,9 @@ pub struct Continent {
     pub roads: Vec<RoadLine>,
     river_index: Buckets,
     road_index: Buckets,
+    /// Dungeons carved into the land (`data/dungeons`): their sites shape
+    /// the ground after the roads (gorges, yards).
+    pub dungeons: Vec<Arc<Warren>>,
 }
 
 impl Continent {
@@ -425,6 +429,7 @@ impl Continent {
         let mut c = Continent {
             river_index: Buckets::new(map.bounds, 128.0),
             road_index: Buckets::new(map.bounds, 128.0),
+            dungeons: vec![],
             map,
             patch,
             grid,
@@ -570,7 +575,22 @@ impl Continent {
                 }
             }
         }
+        // Layer 8: dungeon sites.
+        for d in &self.dungeons {
+            h = d.shape_height(x, z, h);
+        }
         h
+    }
+
+    /// Set the dungeons carved into the land (after [`Self::new`]).
+    pub fn with_dungeons(mut self, dungeons: Vec<Arc<Warren>>) -> Self {
+        self.dungeons = dungeons;
+        self
+    }
+
+    /// The dungeon whose pieces lie over (x, z), if any.
+    pub fn dungeon_at(&self, x: f32, z: f32) -> Option<&Arc<Warren>> {
+        self.dungeons.iter().find(|d| d.covers(x, z))
     }
 
     // ------------------------------------------------------------ queries
