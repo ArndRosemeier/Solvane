@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.088 (2026-12-07)
+- **The portal rims move like magic** (Arnd: "Please make the outer decoration animate magically."). A wizard's doorway: light runs round the rim in crests, the inner edge shivers, the two lattice bands turn against each other and breathe in and out, the crystal shards orbit at their own speeds, bob and flare with comet tails behind them, small runes kindle round the rim, grow, turn and fade, and sparks spiral off it. A druid's doorway: slow waves of light round its vein, sap pulses rising up the roots out of the ground into the rim, and star motes drifting and twinkling round it. All in `game/src/portals.rs` (`rim_lines`), colours and speeds from `data/looks/portals.json`.
+
 ## 0.087 (2026-12-07)
 - **The loading tunnel no longer stutters** (Arnd: "The tunnel stutters. I guess it and the game prep are on the same thread. That should not be so."). He was right: the tunnel was painted by the thread that loads the world, so it stood still whenever a loading step took longer than a frame, and for the whole of the second-long start of the game. It is now an Engine loading screen (Engine 0.160, `World::show_loading`): a thread of its own paints and presents it at the display's rate, however long the loading holds the game. It goes up when Begin is pressed and fades out over the world as before. Loading also takes bigger steps now (100 ms instead of 20), since they no longer cost the tunnel anything.
 - Engine pinned at 0.160.

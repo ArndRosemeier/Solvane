@@ -296,6 +296,36 @@ fn tube(
     Ok(())
 }
 
+/// The roots that run from the druid's rim down into the ground: each a
+/// path and its radius per point, in the opening's frame.
+fn root_paths(look: &GroveLook, w: f32, h: f32, seed: u32) -> Vec<(Vec<Vec3>, Vec<f32>)> {
+    (0..look.roots)
+        .map(|r| {
+            let side = if r % 2 == 0 { 1.0 } else { -1.0 };
+            let k = hash(seed.wrapping_add(r as u32 * 31));
+            let t = -PI * 0.5 + side * (0.25 + 0.9 * k);
+            let start = edge(w, h, t, 1.0) + edge_out(w, h, t) * look.rim_m;
+            let away = Vec2::new(side * (0.6 + 1.1 * hash(r as u32 + 99)), 0.0);
+            let depth = (hash(r as u32 + 7) - 0.5) * 1.6;
+            let steps = 14;
+            let mut path = vec![];
+            let mut radii = vec![];
+            for s in 0..=steps {
+                let f = s as f32 / steps as f32;
+                let p = start + away * f;
+                let y = start.y + (-h * 0.5 - 0.35 - start.y) * f.powf(0.7);
+                path.push(Vec3::new(
+                    p.x,
+                    y,
+                    depth * f + (f * 9.0 + r as f32).sin() * 0.06,
+                ));
+                radii.push(look.rim_m * (0.75 - 0.55 * f));
+            }
+            (path, radii)
+        })
+        .collect()
+}
+
 /// The druid's rim: two roots twisted round the edge, and roots that run
 /// from its lower half down into the ground. In the opening's frame.
 fn grove_rim(look: &GroveLook, w: f32, h: f32, seed: u32) -> EngineResult<Mesh> {
@@ -324,27 +354,7 @@ fn grove_rim(look: &GroveLook, w: f32, h: f32, seed: u32) -> EngineResult<Mesh> 
         })?;
     }
     // Roots from the lower half into the ground (the sill is at -h/2).
-    for r in 0..look.roots {
-        let side = if r % 2 == 0 { 1.0 } else { -1.0 };
-        let k = hash(seed.wrapping_add(r as u32 * 31));
-        let t = -PI * 0.5 + side * (0.25 + 0.9 * k);
-        let start = edge(w, h, t, 1.0) + edge_out(w, h, t) * look.rim_m;
-        let away = Vec2::new(side * (0.6 + 1.1 * hash(r as u32 + 99)), 0.0);
-        let depth = (hash(r as u32 + 7) - 0.5) * 1.6;
-        let steps = 14;
-        let mut path = vec![];
-        let mut radii = vec![];
-        for s in 0..=steps {
-            let f = s as f32 / steps as f32;
-            let p = start + away * f;
-            let y = start.y + (-h * 0.5 - 0.35 - start.y) * f.powf(0.7);
-            path.push(Vec3::new(
-                p.x,
-                y,
-                depth * f + (f * 9.0 + r as f32).sin() * 0.06,
-            ));
-            radii.push(look.rim_m * (0.75 - 0.55 * f));
-        }
+    for (r, (path, radii)) in root_paths(look, w, h, seed).into_iter().enumerate() {
         tube(&mut m, &path, &radii, false, 6, |i, _| {
             mix(
                 look.bark,
@@ -612,64 +622,129 @@ impl Portals {
     }
 }
 
+/// Light running round a ring: bright crests that travel, `0.25..1`.
+fn crests(t: f32, age: f32, count: f32, speed: f32) -> f32 {
+    let a = (0.5 + 0.5 * (TAU * (t * count - age * speed)).cos()).powi(8);
+    let b = (0.5 + 0.5 * (TAU * (t * (count - 1.0) + age * speed * 0.7 + 0.3)).cos()).powi(10);
+    0.25 + 0.75 * a.max(b * 0.8)
+}
+
+/// A ring of the opening's shape cut into `segs` lines, each as bright as
+/// `light(t)` at its middle (t 0..1 round the ring), so light can run round
+/// it. `k(t)`: its size there (1 is the opening's edge).
+#[allow(clippy::too_many_arguments)]
+fn lit_ring(
+    w: f32,
+    h: f32,
+    k: impl Fn(f32) -> f32,
+    z: f32,
+    segs: usize,
+    color: Color,
+    width: f32,
+    glow: f32,
+    light: impl Fn(f32) -> f32,
+) -> Vec<FxLine> {
+    (0..segs)
+        .map(|s| {
+            let pts: Vec<Vec3> = (0..=3)
+                .map(|j| {
+                    let t = (s as f32 + j as f32 / 3.0) / segs as f32;
+                    let p = edge(w, h, t * TAU, k(t));
+                    Vec3::new(p.x, p.y, z)
+                })
+                .collect();
+            let mid = (s as f32 + 0.5) / segs as f32;
+            FxLine::open(pts, color)
+                .width(width)
+                .glow(glow * light(mid))
+        })
+        .collect()
+}
+
+/// A spark or mote: a small diamond of light at `c`, `r` across, turned by `spin`.
+fn mote(c: Vec3, r: f32, spin: f32, color: Color, glow: f32, opacity: f32) -> FxLine {
+    let a = Vec3::new(spin.cos(), spin.sin(), 0.0) * r;
+    let b = Vec3::new(-spin.sin(), spin.cos(), 0.0) * r * 0.55;
+    FxLine::closed(vec![c + a, c + b, c - a, c - b], color)
+        .width(r * 0.35)
+        .glow(glow)
+        .opacity(opacity.clamp(0.0, 1.0))
+}
+
 /// The glowing lines of a doorway's rim in its own frame (the opening's
-/// middle at the origin, facing +Z), `age` seconds after it opened.
+/// middle at the origin, facing +Z), `age` seconds after it opened. Always
+/// the same number of lines for a look (they are moved, not respawned):
+/// light runs round the rings, the lattice turns and breathes, shards orbit
+/// with trails, sigils kindle and fade round it, sparks spiral off; a
+/// druid's sap rises up the roots and motes drift off the rim.
 fn rim_lines(looks: &PortalLooks, look: DoorLook, age: f32, scale: f32, seed: u32) -> Vec<FxLine> {
     let (w, h) = (looks.doorway.width_m, looks.doorway.height_m);
-    let ring = |k: f32, wobble: f32, phase: f32| -> Vec<Vec3> {
-        (0..EDGE_POINTS)
-            .map(|i| {
-                let t = i as f32 / EDGE_POINTS as f32 * TAU;
-                let k = k + wobble * (t * 6.0 + phase).sin();
-                let p = edge(w, h, t, k * scale);
-                Vec3::new(p.x, p.y, 0.0)
-            })
-            .collect()
-    };
+    let sc = scale;
     let mut out = vec![];
     match look {
         DoorLook::Ley => {
             let l = &looks.looks.ley;
-            out.push(
-                FxLine::closed(ring(1.03, 0.0, 0.0), col(l.rim))
-                    .width(0.03 * scale)
-                    .glow(l.rim_glow),
-            );
-            out.push(
-                FxLine::closed(ring(0.995, 0.004, age * 3.0), col(l.core))
-                    .width(0.012 * scale)
-                    .glow(l.core_glow),
-            );
-            // Two lattice bands turning against each other: a diamond weave.
+            // The outer ring: light running round it both ways.
+            out.extend(lit_ring(
+                w,
+                h,
+                |_| 1.03 * sc,
+                0.0,
+                48,
+                col(l.rim),
+                0.03 * sc,
+                l.rim_glow,
+                |t| crests(t, age, 3.0, 0.35),
+            ));
+            // The inner edge shivers and flickers.
+            out.extend(lit_ring(
+                w,
+                h,
+                |t| (0.995 + 0.006 * (t * 40.0 + age * 7.0).sin()) * sc,
+                0.0,
+                36,
+                col(l.core),
+                0.012 * sc,
+                l.core_glow,
+                |t| 0.55 + 0.45 * crests(t, age * 1.7 + 2.0, 5.0, -0.5),
+            ));
+            // Two lattice bands turning against each other, breathing in and out.
             let turn = (l.turn_dps * age).to_radians();
             for (dir, phase) in [(1.0f32, 0.0f32), (-1.0, PI / l.zigs.max(1) as f32)] {
+                let breathe = 0.02 * (age * 1.6 + phase * 9.0).sin();
                 let pts: Vec<Vec3> = (0..l.zigs * 2)
                     .map(|i| {
-                        let t = i as f32 / (l.zigs * 2) as f32 * TAU + phase + dir * turn;
-                        let k = if i % 2 == 0 { 1.04 } else { 1.095 };
-                        let p = edge(w, h, t, k * scale);
+                        let t = i as f32 / (l.zigs * 2) as f32 * TAU + phase + dir * turn * 2.2;
+                        let k = if i % 2 == 0 { 1.04 } else { 1.095 + breathe };
+                        let p = edge(w, h, t, k * sc);
                         Vec3::new(p.x, p.y, 0.01 * dir)
                     })
                     .collect();
+                let pulse = 0.75 + 0.25 * (age * 2.3 + dir).sin();
                 out.push(
                     FxLine::closed(pts, col(l.lattice))
-                        .width(0.005 * scale)
-                        .glow(l.lattice_glow),
+                        .width(0.005 * sc)
+                        .glow(l.lattice_glow * pulse),
                 );
             }
-            // Crystal shards orbiting outside the rim.
+            // Crystal shards orbiting outside the rim, each with a fading trail.
             for k in 0..l.shards {
-                let t = k as f32 / l.shards as f32 * TAU + turn * 1.8 + hash(seed + k as u32) * 0.4;
-                let e = edge(w, h, t, 1.0);
+                let speed = 1.8 + 0.6 * hash(seed + k as u32 * 3);
+                let t0 = k as f32 / l.shards as f32 * TAU + hash(seed + k as u32) * 0.4;
+                let t = t0 + turn * speed;
+                let lift = 0.32 + 0.08 * (age * 1.3 + k as f32).sin();
+                let at = |t: f32| {
+                    let e = edge(w, h, t, 1.0) + edge_out(w, h, t) * lift;
+                    Vec3::new(e.x, e.y, (age * 0.9 + k as f32 * 1.7).sin() * 0.12) * sc
+                };
+                let c = at(t);
                 let o = edge_out(w, h, t);
-                let bob = (age * 1.3 + k as f32).sin() * 0.05;
-                let c = (e + o * (0.32 + bob)) * scale;
-                let c = Vec3::new(c.x, c.y, (age * 0.9 + k as f32 * 1.7).sin() * 0.12 * scale);
-                let (r, len) = (l.shard_m * scale, l.shard_m * 2.4 * scale);
-                let spin = age * 2.0 + k as f32;
+                let (r, len) = (l.shard_m * sc, l.shard_m * 2.4 * sc);
+                let spin = age * 3.0 + k as f32;
                 let along = Vec3::new(o.x, o.y, 0.0);
                 let side = Vec3::new(-o.y, o.x, 0.0) * spin.cos() + Vec3::Z * spin.sin();
                 let flat = Vec3::new(-o.y, o.x, 0.0) * spin.sin() - Vec3::Z * spin.cos();
+                let flare = 0.7 + 0.6 * (age * 4.0 + k as f32 * 2.1).sin().max(0.0).powi(4);
                 for across in [side, flat] {
                     let pts = vec![
                         c + along * len,
@@ -679,37 +754,105 @@ fn rim_lines(looks: &PortalLooks, look: DoorLook, age: f32, scale: f32, seed: u3
                     ];
                     out.push(
                         FxLine::closed(pts, col(l.core))
-                            .width(0.007 * scale)
-                            .glow(l.shard_glow),
+                            .width(0.007 * sc)
+                            .glow(l.shard_glow * flare),
                     );
                 }
+                // The trail follows the orbit back and thins and fades
+                // to nothing, a comet's tail rather than a stick.
+                let back = -l.turn_dps.signum() * 0.03;
+                const TRAIL: usize = 10;
+                for j in 1..TRAIL {
+                    let f = 1.0 - j as f32 / TRAIL as f32;
+                    out.push(
+                        FxLine::open(
+                            vec![at(t + back * (j - 1) as f32), at(t + back * j as f32)],
+                            col(l.rim),
+                        )
+                        .width(0.008 * f * sc)
+                        .glow(l.shard_glow * 0.6 * f)
+                        .opacity(0.8 * f),
+                    );
+                }
+            }
+            // Sigils kindling round the rim: small runes that grow, turn and fade.
+            for k in 0..6u32 {
+                let cyc = age / 3.2 + k as f32 / 6.0;
+                let (p, cycle) = (cyc.fract(), cyc.floor() as u32);
+                let t = hash(seed ^ (k * 977 + cycle * 131)) * TAU;
+                let e = edge(w, h, t, 1.0) + edge_out(w, h, t) * (0.5 + 0.25 * p);
+                let c = Vec3::new(e.x, e.y, 0.05) * sc;
+                let r = (0.05 + 0.09 * p) * sc;
+                let pts = shapes::star(c, Vec3::Z, r, 5, 2, age * 1.5 + k as f32);
+                out.push(
+                    FxLine::closed(pts, col(l.lattice))
+                        .width(0.006 * sc)
+                        .glow(l.lattice_glow * 1.6)
+                        .opacity((p * PI).sin()),
+                );
+            }
+            // Sparks spiralling off the rim.
+            for k in 0..14u32 {
+                let cyc = age / 1.4 + hash(seed + k * 7);
+                let (p, cycle) = (cyc.fract(), cyc.floor() as u32);
+                let t = hash(seed ^ (k * 389 + cycle * 53)) * TAU + p * 0.6;
+                let e = edge(w, h, t, 1.0) + edge_out(w, h, t) * (0.05 + 0.6 * p);
+                let c = Vec3::new(e.x, e.y + 0.25 * p, 0.1 * p) * sc;
+                let tint = if k % 3 == 0 { col(l.core) } else { col(l.rim) };
+                out.push(mote(
+                    c,
+                    0.025 * sc,
+                    age * 6.0 + k as f32,
+                    tint,
+                    l.shard_glow,
+                    1.0 - p,
+                ));
             }
         }
         DoorLook::Grove => {
             let g = &looks.looks.grove;
-            out.push(
-                FxLine::closed(ring(0.99, 0.003, age * 2.0), col(g.vein))
-                    .width(0.014 * scale)
-                    .glow(g.vein_glow),
-            );
-            // Faint star motes running round the rim.
+            // The bright vein inside the roots: slow waves of light, like breath.
+            out.extend(lit_ring(
+                w,
+                h,
+                |t| (0.99 + 0.004 * (t * 30.0 + age * 2.0).sin()) * sc,
+                0.0,
+                40,
+                col(g.vein),
+                0.014 * sc,
+                g.vein_glow,
+                |t| crests(t, age, 2.0, 0.18),
+            ));
+            // Sap rising up the roots out of the ground into the rim.
+            for (path, radii) in root_paths(g, w, h, seed) {
+                let n = path.len();
+                let lift = |i: usize| (path[i] + Vec3::Z * radii[i] * 1.02) * sc;
+                for s in 0..n - 1 {
+                    let f = 1.0 - (s as f32 + 0.5) / (n - 1) as f32;
+                    let pulse = (0.5 + 0.5 * (TAU * (f * 1.2 - age * 0.45)).cos()).powi(10);
+                    out.push(
+                        FxLine::open(vec![lift(s), lift(s + 1)], col(g.vein))
+                            .width(0.01 * sc)
+                            .glow(g.vein_glow * (0.15 + 1.2 * pulse)),
+                    );
+                }
+            }
+            // Star motes drifting round the rim and up off it.
             let turn = (g.turn_dps * age).to_radians();
-            for k in 0..9 {
-                let t = k as f32 / 9.0 * TAU + turn * if k % 2 == 0 { 1.0 } else { -1.3 };
-                let e = edge(w, h, t, (1.0 + g.rim_m * 0.6) * scale);
-                let o = edge_out(w, h, t) * 0.05 * scale;
-                let c = Vec3::new(e.x, e.y, 0.18 * scale);
-                let pts = vec![
-                    c + Vec3::new(o.x, o.y, 0.0),
-                    c + Vec3::new(-o.y, o.x, 0.0),
-                    c - Vec3::new(o.x, o.y, 0.0),
-                    c - Vec3::new(-o.y, o.x, 0.0),
-                ];
-                out.push(
-                    FxLine::closed(pts, col(g.vein))
-                        .width(0.01 * scale)
-                        .glow(g.vein_glow * 1.4),
-                );
+            for k in 0..16u32 {
+                let p = (age / 4.0 + hash(seed + k * 11)).fract();
+                let t = k as f32 / 16.0 * TAU + turn * if k % 2 == 0 { 1.0 } else { -1.3 };
+                let e = edge(w, h, t, 1.0 + g.rim_m * 0.6) + edge_out(w, h, t) * (0.05 + 0.3 * p);
+                let c = Vec3::new(e.x, e.y + 0.4 * p, 0.18 + 0.1 * (age + k as f32).sin()) * sc;
+                let twinkle = 0.6 + 0.8 * (age * 5.0 + k as f32 * 1.9).sin().max(0.0).powi(3);
+                out.push(mote(
+                    c,
+                    0.035 * sc,
+                    age * 2.0 + k as f32,
+                    col(g.vein),
+                    g.vein_glow * 1.4 * twinkle,
+                    (p * PI).sin(),
+                ));
             }
         }
     }
