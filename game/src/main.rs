@@ -235,7 +235,14 @@ struct Cam {
     distance: f32,
     /// The smoothed yaw the camera looks along.
     yaw: f32,
+    /// 0 under the sky, 1 under a roof (eased): indoors the camera comes
+    /// close, so it stands in the room with the player and not out in the
+    /// street looking in through the door.
+    indoors: f32,
 }
+
+/// How far behind the player the camera stays under a roof, m.
+const INDOOR_CAM_M: f32 = 3.2;
 
 impl Cam {
     /// Ease towards the player's facing (`dt` seconds on); the orbit eases
@@ -248,14 +255,19 @@ impl Cam {
         self.yaw += angle_diff(want, self.yaw) * (1.0 - (-dt * 6.0).exp());
     }
 
-    fn place(&self, world: &mut World, land: &Continent, me: EntityId, feet: Vec3) {
+    fn place(&mut self, world: &mut World, land: &Continent, me: EntityId, feet: Vec3, dt: f32) {
         let (y, p) = (self.yaw.to_radians(), self.pitch.to_radians());
         let forward = Vec3::new(y.sin() * p.cos(), p.sin(), y.cos() * p.cos());
         // The pivot sits above the head, so the player stands low in the frame.
         let pivot = feet + Vec3::Y * 2.15;
+        // A roof overhead (a ceiling, a cave): come close.
+        let roofed = world.cast_ray_ignoring(pivot, Vec3::Y, 9.0, me).is_some();
+        let to = if roofed { 1.0 } else { 0.0 };
+        self.indoors += (to - self.indoors) * (1.0 - (-dt * 4.0).exp());
+        let want = self.distance + (self.distance.min(INDOOR_CAM_M) - self.distance) * self.indoors;
         let room = world
-            .cast_sphere_ignoring(pivot, -forward, 0.25, self.distance, me)
-            .map_or(self.distance, |hit| (hit.distance - 0.1).max(0.6));
+            .cast_sphere_ignoring(pivot, -forward, 0.25, want, me)
+            .map_or(want, |hit| (hit.distance - 0.1).max(0.6));
         let mut eye = pivot - forward * room;
         eye.y = eye.y.max(land.height(eye.x, eye.z) + 0.5);
         world.look_first_person(eye, self.yaw, self.pitch);
@@ -567,6 +579,10 @@ fn start_play(
     // SOLVANE_DEMO=portal: a wizard who has touched the West Way-Spire opens
     // a portal to it and walks through (no fight).
     let portal_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "portal");
+    // SOLVANE_DEMO=inn with SOLVANE_START=<town>:inn (or another open
+    // house): walk in through the door, no fight.
+    let inn_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "inn");
+    let mut inn_step = 0u8;
     let mut hud_check = solvane_game::hud_check::HudCheck::default();
     let mut hud_ms = 0.0f32;
     if items_demo {
@@ -592,9 +608,18 @@ fn start_play(
         .start
         .clone()
         .ok_or_else(|| bad("the map has no start"))?;
+    // The map's towns (planned when first needed, drawn when the player comes near).
+    let map_towns = Arc::new(solvane_game::towns::MapTowns::new(continent.clone()));
     // SOLVANE_START=<place id> (valenport, grom_vash, ...): start there
     // instead, on the nearest road, facing along it.
-    if let Some(id) = setting("SOLVANE_START") {
+    // SOLVANE_START=<town>:inn (or :temple, :smithy, :bakery, :hall): five
+    // metres before the door of the town's first such house, facing it.
+    let mut way_in: Option<solvane_game::towns::WayIn> = None;
+    if let Some(v) = setting("SOLVANE_START") {
+        let (id, house) = match v.split_once(':') {
+            Some((id, house)) => (id.trim().to_string(), Some(house.trim().to_string())),
+            None => (v.clone(), None),
+        };
         let place = continent
             .map
             .places
@@ -632,6 +657,32 @@ fn start_play(
                 }
             }
         }
+        if let Some(house) = house {
+            use engine::settlement::town::BuildingKind as K;
+            let kind = match house.as_str() {
+                "inn" => K::Inn,
+                "temple" => K::Temple,
+                "smithy" => K::Smithy,
+                "bakery" => K::Bakery,
+                "hall" => K::Hall,
+                other => {
+                    return Err(bad(format!(
+                        "SOLVANE_START={id}:{other}: use inn, temple, smithy, bakery or hall"
+                    )))
+                }
+            };
+            let town = map_towns
+                .plan_of(&id)
+                .ok_or_else(|| bad(format!("SOLVANE_START: {id} is not a town")))?;
+            let way = solvane_game::towns::way_in(&town.plan, kind, 5.0)
+                .ok_or_else(|| bad(format!("SOLVANE_START: {id} has no open {house}")))?;
+            start.at = [way.start[0], way.start[2]];
+            start.yaw_deg = way.yaw_deg;
+            way_in = Some(way);
+        }
+    }
+    if inn_demo && way_in.is_none() {
+        return Err(bad("SOLVANE_DEMO=inn needs SOLVANE_START=<town>:inn"));
     }
     // SOLVANE_WILD=<kind>[:n]: start 45 m from the nearest group of that
     // kind, facing it, so the shot below finds one (it is an error if
@@ -854,6 +905,7 @@ fn start_play(
         pitch: -9.0,
         distance: 6.2,
         yaw: start.yaw_deg,
+        indoors: 0.0,
     };
     let shot_view = match setting("SOLVANE_VIEW") {
         None => None,
@@ -920,9 +972,7 @@ fn start_play(
     let mut fight_s = 0.0f32;
     let mut done_at: Option<f32> = None;
     // The map's towns, drawn whole when the player comes near.
-    let mut towns = solvane_game::towns::NearTowns::new(std::sync::Arc::new(
-        solvane_game::towns::MapTowns::new(continent.clone()),
-    ))
+    let mut towns = solvane_game::towns::NearTowns::new(map_towns.clone())
     .with_livestock(solvane_game::livestock::Livestock::load(&root())?)
     .with_cats(solvane_game::town_cats::TownCats::load(
         &root(),
@@ -1021,7 +1071,7 @@ fn start_play(
             body = Some(b);
             // The ground streams in around the camera: aim it first, load
             // the ground there, then let the character stand on it.
-            cam.place(world, &continent, b, feet0);
+            cam.place(world, &continent, b, feet0, 0.0);
             ground_since = Some(frame.time);
         }
         if let (Some(since), Some(b)) = (ground_since, body) {
@@ -1081,7 +1131,7 @@ fn start_play(
         for _ in 0..sim_steps {
             world.begin_sim_step();
             host.tick();
-            if demo && !items_demo && !hud_demo && !portal_demo {
+            if demo && !items_demo && !hud_demo && !portal_demo && !inn_demo {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
                     let at = v
                         .target
@@ -1217,6 +1267,7 @@ fn start_play(
         let (hour, _) = SkyClock::sky_of(&rules.world, clock_s);
         let daylight = solvane_game::town_cats::daylight(hour);
         towns.tick_animals(world, frame.dt, feet, daylight)?;
+        solvane_game::towns::set_window_daylight(world, daylight)?;
         let wild = wildlife.update(world, &mut host, &[feet], frame.dt)?;
         world.report("wild groups", wild.groups as u32);
         world.report("wild animals", wild.animals as u32);
@@ -1601,7 +1652,8 @@ fn start_play(
         } else if inv_ui.open {
             items_check.doll_cam(world, &area, feet, drawn_yaw);
         } else {
-            cam.place(world, &continent, me, feet);
+            cam.place(world, &continent, me, feet, frame.dt);
+            world.report("camera under a roof", format!("{:.2}", cam.indoors));
         }
         // SOLVANE_HERD: a shot of the n-th planted herd (nearest first; of one stock when
         // named), from 7 m off on the player's side and 2.6 m up, aimed at its middle animal.
@@ -1742,6 +1794,43 @@ fn start_play(
                     Some(None) => portal_menu = None,
                     None => {}
                 }
+            }
+        }
+        if let (true, Some(way)) = (inn_demo, way_in.as_ref()) {
+            // 2 s in: walk straight at the door, up its steps and inside;
+            // stop two and a half metres in (the tables start beyond).
+            let past = (feet - Vec3::from_array(way.door)).dot(Vec3::from_array(way.into));
+            if inn_step == 0 && now > 2.0 {
+                host.apply_intent(
+                    who,
+                    Intent::Move {
+                        forward: 1.0,
+                        right: 0.0,
+                    },
+                );
+                inn_step = 1;
+            }
+            if inn_step == 1 && (past > 2.5 || now > 9.0) {
+                host.apply_intent(
+                    who,
+                    Intent::Move {
+                        forward: 0.0,
+                        right: 0.0,
+                    },
+                );
+                inn_step = 2;
+            }
+            world.report("walked in (m past the door)", format!("{past:.2}"));
+            world.report(
+                "feet over the floor inside (m)",
+                format!("{:.2}", feet.y - way.door[1]),
+            );
+            if inn_step == 2 {
+                world.check("the player walked in through the door", past > 1.5);
+                world.check(
+                    "the player stands on the floor inside",
+                    (feet.y - way.door[1]).abs() < 0.2,
+                );
             }
         }
         if portal_demo {

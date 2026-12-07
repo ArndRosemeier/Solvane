@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.097 (2026-12-07)
+- **Inns, shops, temples and halls stand open** (Arnd: enterable buildings first). Every town draws them with their insides (Engine 0.174): the inn has its taproom with a wide fireplace, armchairs, round tables and stools, a counter and a kitchen behind it; shops, workshops and temples have theirs. A fire burns in every hearth, forge and oven, a lamp in every lantern under the beams, and the daylight in the window panes fades with the evening (`towns::set_window_daylight`).
+- **Towns are solid.** Houses, town walls and street fixtures (wells, stalls, troughs), and inside the open buildings the walls, floors, stairs and furniture stop the player (`spawn_town_solids`). Front steps are walked up like a ramp.
+- **Towns on high ground show their real houses.** Engine placed a town's pieces at height 0 and picked near or far meshes from there, so at Oakhaven (176 m up) the game drew only the distant version: no timber frames, no flower boxes, no ivy, flat doors. Fixed in Engine 0.174; every town in the game looks different from close by now.
+- The camera is ready to come close under a roof (3.2 m, eased), so that it stands in the room with the player and not out in the street looking in through the door. It needs Engine 0.175 (rays and the camera's sweep do not see a town's solid boxes yet, so the camera also still passes through house walls); until that is pinned the camera behaves as before.
+- `SOLVANE_START=<town>:inn` (or `:temple`, `:smithy`, `:bakery`, `:hall`) starts five metres before that house's door; `SOLVANE_DEMO=inn` then walks in and checks that the player stands on the floor inside.
+- Engine pinned at 0.174.
+
 ## 0.096 (2026-12-07)
 - **Bard instruments** (Arnd: the bard class had no instrument props). Twelve models made with AssetGenerator (`tools/weapons/instruments.py`, PR 247): lute, wind-flute, drum with its beater and brass horn for the bard's four instrument items, plus a lyre and a fiddle with its bow for inn bards, each in tier I (workshop wood, gut, dull brass) and tier II (heartwood, inlay, silver strings, bright brass). They are in `game/assets/items/instrument_<kind>_t<tier>.glb`.
 - Held like the weapons: `grip` is the playing hand, `grip2` the other hand, `sheath` where it hangs. New marks `mouth` (flute, horn) and `chin` (fiddle) are the player's head frame while playing, so the instrument sits as it is played. The drum's `beater` and the fiddle's `bow` are their own mesh node with the grip on them.

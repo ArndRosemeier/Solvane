@@ -14,14 +14,21 @@
 //! `camp`, `ruin`) give no site.
 
 use engine::prelude::*;
-use engine::settlement::draw::{chimney_tops, spawn_town_with, TownLook};
+use engine::settlement::draw::{
+    chimney_tops, spawn_town_solids, spawn_town_with, TownLook, DAYLIGHT_GLOW_CHANNEL,
+};
 use engine::settlement::farmland::farmland_reach;
 use engine::settlement::geom2::point_in_poly;
 use engine::settlement::ground::{TownGround, TownGroundStyle, TownPaint};
 use engine::settlement::harbour::HarbourSite;
+use engine::settlement::interior::{
+    enterable, interior_lamps, plan_interior, InteriorFixtureKind, InteriorUse,
+};
 use engine::settlement::town::plan_town;
 use engine::settlement::town::TownPlan;
-use engine::settlement::town::{Culture, District, GroundFn, TownSite, WallRules};
+use engine::settlement::town::{
+    BuildingForm, BuildingKind, Culture, District, GroundFn, TownBuilding, TownSite, WallRules,
+};
 use engine::settlement::town_wall::beacons;
 use engine::settlement::town_wall::Rampart;
 use solvane_areas::continent::Continent;
@@ -239,6 +246,13 @@ impl MapTowns {
             .clone()
     }
 
+    /// The plan of the town at the map place `id` (planned on first use).
+    pub fn plan_of(&self, id: &str) -> Option<Arc<Planned>> {
+        let places = &self.land.map.places;
+        let k = self.towns.iter().position(|t| places[t.place].id == id)?;
+        self.planned(k)
+    }
+
     /// The nearest town whose reach holds (x, z).
     fn town_at(&self, x: f32, z: f32) -> Option<Arc<Planned>> {
         let places = &self.land.map.places;
@@ -269,6 +283,82 @@ impl MapTowns {
         self.town_at(x, z)
             .is_some_and(|t| point_in_poly(&t.plan.farmland.edge, x as f64, z as f64))
     }
+}
+
+/// The buildings of a town one can walk into (inns, shops, workshops,
+/// temples, halls): the ones Engine draws open and furnished.
+pub fn open_buildings(plan: &TownPlan) -> impl Iterator<Item = &TownBuilding> {
+    plan.buildings
+        .iter()
+        .filter(|b| b.form == BuildingForm::Framed && enterable(b))
+}
+
+/// A point of a building's own frame in the world: `a` along its front,
+/// `y` over its ground floor, `b` into the house from its middle.
+pub fn in_building(b: &TownBuilding, a: f64, y: f64, into: f64) -> Vec3 {
+    let (ux, uz) = (b.angle.cos(), b.angle.sin());
+    Vec3::new(
+        (b.cx + ux * a + b.vx * into) as f32,
+        (b.floor_y + y) as f32,
+        (b.cz + uz * a + b.vz * into) as f32,
+    )
+}
+
+/// Where a walk into an open building starts and what it walks towards.
+pub struct WayIn {
+    /// Out in the street, `out_m` before the door, at street height.
+    pub start: [f32; 3],
+    /// Facing the door, degrees.
+    pub yaw_deg: f32,
+    /// The door's sill (on the ground floor).
+    pub door: [f32; 3],
+    /// The direction into the house (unit, level).
+    pub into: [f32; 3],
+}
+
+/// The way into the first open building of `kind` in a plan, starting
+/// `out_m` before its door.
+pub fn way_in(plan: &TownPlan, kind: BuildingKind, out_m: f64) -> Option<WayIn> {
+    let b = open_buildings(plan).find(|b| b.kind == kind)?;
+    let inside = plan_interior(b, InteriorUse::Own);
+    let g = inside.storeys.first()?;
+    let start = in_building(b, 0.0, b.door_ground_y - b.floor_y + 0.1, g.b0 - out_m);
+    let door = in_building(b, 0.0, g.y, g.b0);
+    Some(WayIn {
+        start: start.to_array(),
+        yaw_deg: (b.vx.atan2(b.vz)).to_degrees() as f32,
+        door: door.to_array(),
+        into: [b.vx as f32, 0.0, b.vz as f32],
+    })
+}
+
+/// The light inside an open building: a fire in every hearth, forge and
+/// oven, and a lamp in each lantern hung from the beams.
+fn light_inside(world: &mut World, b: &TownBuilding) -> EngineResult<()> {
+    let inside = plan_interior(b, InteriorUse::Own);
+    for f in inside.fixtures.iter().filter(|f| {
+        matches!(
+            f.kind,
+            InteriorFixtureKind::Hearth | InteriorFixtureKind::Forge | InteriorFixtureKind::Oven
+        )
+    }) {
+        let at = in_building(b, f.a, inside.storeys[f.storey].y + 0.35, f.b);
+        world.add_lamp(Lamp::fire(at).intensity(6.0).range(9.0))?;
+        world
+            .particles_mut()
+            .start(ParticleEmitter::flames(at, 0.35))?;
+    }
+    for (storey, l) in interior_lamps(&inside) {
+        let at = in_building(b, l[0], inside.storeys[storey].y + l[1], l[2]);
+        world.add_lamp(Lamp::point(at, Color::rgb(255, 212, 170), 3.5, 9.0).flicker(0.15))?;
+    }
+    Ok(())
+}
+
+/// The daylight that falls in through the windows of the open buildings:
+/// their panes glow with the day and go dark at night (`daylight` 0..1).
+pub fn set_window_daylight(world: &mut World, daylight: f32) -> EngineResult<()> {
+    world.set_glow_channel(DAYLIGHT_GLOW_CHANNEL, daylight.clamp(0.02, 1.0), None)
 }
 
 /// The map's towns, drawn whole when the player comes near (one a frame;
@@ -366,11 +456,18 @@ impl NearTowns {
         let plan = &planned.plan;
         let land = &towns.land;
         let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
+        // Inns, shops, temples and halls stand open, furnished inside; every
+        // house, wall and piece of furniture is solid.
         let look = TownLook {
             hens: self.livestock.is_none(),
+            interiors: true,
             ..TownLook::default()
         };
         spawn_town_with(world, plan, &height, look)?;
+        spawn_town_solids(world, plan, true)?;
+        for b in open_buildings(plan) {
+            light_inside(world, b)?;
+        }
         if let Some(l) = self.livestock.as_mut() {
             l.plant(world, plan, &|x, z| land.height(x, z))?;
         }
