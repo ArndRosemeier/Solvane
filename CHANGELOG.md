@@ -5,6 +5,8 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 ## 0.055 (2026-12-07)
 - Combat clips fit the armour-ready player model too (`SOLVANE_CHARACTER=actors-player.glb`, the Actors-exported MetaHuman with garments; lorenzo.glb stays the default until equipping switches over). Its hands have metacarpal joints, so the clip bake now aims a hand at its middle metacarpal where there is one, else at the middle finger. A full fight with the new model passes every check.
 
+- **Lamp shadows right again** (Engine 0.126): since Engine 0.118 lamp shadows were drawn from the wrong shadow layer; the pin moves to 0.126, which fixes it.
+
 ## 0.054 (2026-12-07)
 - **Clover in the sward** (Engine 0.123): in patches of the grazed turf some blades are clover, dark trefoil leaves lying open under the grass. Shot: `calibration/game/shots/clover1-close.png`.
 - **A crumbling deck on the Broken Aqueduct** (Engine 0.124 `Masonry::ruin`): `"ruin": 0.4` on the channel part drops top blocks, so the skyline is ragged. Fallen blocks now show as recesses in shade, not black windows. Shot: `calibration/aqueduct/shots/ruin1-side.png`.
