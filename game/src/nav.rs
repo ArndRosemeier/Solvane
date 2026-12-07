@@ -91,6 +91,15 @@ impl WalkMap {
         x >= self.min[0] && z >= self.min[1] && x < self.min[0] + self.nx as f32 * CELL_M && z < self.min[1] + self.nz as f32 * CELL_M
     }
 
+    /// Opens the cell at (x, z): a place made to be stood on (a camp's
+    /// spot beside a post) stays reachable whatever was blocked round it.
+    pub fn open_at(&mut self, x: f32, z: f32) {
+        if self.inside(x, z) {
+            let (i, j) = self.cell(x, z);
+            self.blocked[j * self.nx + i] = false;
+        }
+    }
+
     /// Is the ground at (x, z) blocked? Outside the map is open.
     pub fn blocked(&self, x: f32, z: f32) -> bool {
         if !self.inside(x, z) {

@@ -114,14 +114,20 @@ fn the_games_camps_settle_on_their_spots() {
             );
         }
         assert_eq!(held.len(), def.mobs.len());
-        // Mobs can walk to every spot: none lies in what blocks them.
-        for s in spots {
-            assert!(
-                !walk.blocked(s.at[0], s.at[2]),
-                "{}: a {:?} spot is walled in",
-                def.id,
-                s.kind
-            );
+        // Mobs can walk from every spot to every other, round the fire
+        // and the logs.
+        for a in spots {
+            assert!(!walk.blocked(a.at[0], a.at[2]));
+            for b in spots {
+                assert!(
+                    walk.path([a.at[0], a.at[2]], [b.at[0], b.at[2]], 20_000)
+                        .is_some(),
+                    "{}: no way from a {:?} spot to a {:?} spot",
+                    def.id,
+                    a.kind,
+                    b.kind
+                );
+            }
         }
     }
 }

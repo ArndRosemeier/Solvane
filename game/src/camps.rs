@@ -115,6 +115,12 @@ pub fn block(walk: &mut WalkMap, plans: &[CampPlan]) {
             walk.block_box([s.foot[0] as f32, s.foot[2] as f32], [r, r], 0.0);
         }
     }
+    // Its spots are made to be stood on, also the bed beside a post.
+    for p in plans {
+        for s in &p.spots {
+            walk.open_at(s.x as f32, s.z as f32);
+        }
+    }
 }
 
 /// The ground of the camps, for the land: worn bare where it is trodden,
