@@ -2,12 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.109 (2026-12-07)
+## 0.110 (2026-12-07)
 - **Three more causes of hitches gone from the main thread** (Arnd: "Main thread needs to stay clear of doing heavy work"), with Engine 0.185:
   - **A townsperson's first appearance** no longer stops a frame for about 30 ms. Townsfolk share most of their maps, and the renderer read through all of a person's maps (about 110 MB) again for every new one to find the shared copies. Each map is now read through once, on the thread that loads or dresses the model (`AnimatedModel::prepare`, called at the end of `character::dress`).
   - **Pictures of the HUD** (portraits, icons, panels) were opened and decoded on the main thread the first time a widget drew them. A background thread reads them now; a picture shows a frame or two after it is first asked for.
   - **The frame comes first**: the main thread and the frame's helper threads run one step above normal priority on Windows, so threads that load or build, and other programs, cannot take their core for a time slice while every core is busy. (`ENGINE_FRAME_PRIORITY=normal` turns it off for a comparison.)
 - **`hitch.log` says more**: every file the main thread read in a slow frame, by name (models, pictures, sounds, effects), how many cores the game and the whole machine kept busy, how long the main thread waited for its helper threads, and the parts of a model's first drawing.
+
+## 0.109 (2026-12-07)
+- **Letting a town's cats loose no longer holds a frame** (the main thread stays clear of heavy work). Finding the places a town's cats climb, above all its fence posts, took 20 ms at Oakhaven and 130 ms at Valenport, in the frame the town was drawn. They are now found with the town's plan, which is made on a loading thread; the frame itself spends under 1 ms on the cats, and the slow test of every town's cats holds that.
+- `calibration/town_cats`: the third round of game shots (a black cat on a bench, a tabby on a fence post, a ginger stalking on the cobbles) and what they showed.
 
 ## 0.108 (2026-12-07)
 - **The game no longer stops at a second town.** Since 0.102 a walk from Oakhaven to the next town could end the game with "no free ground for a cat near the home's spots or centre": Engine looked for a cat's start only beside one of the town's perches, and a perch behind walls or outside the town had none. Engine 0.182 (pinned at a8bc9f4) looks wider, and a town with no dry open ground simply has fewer cats. A slow test plants the cats of every town on the map.
