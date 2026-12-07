@@ -2,13 +2,20 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.109 (2026-12-07)
+## 0.111 (2026-12-07)
 - **The Warrens' mobs stand where they belong.** Mob bodies were drawn at the height of the Suncoast patch's own land formula, which means nothing outside the patch: the Gnollcrag camps stood far off their ground and nobody saw them. Bodies now stand on the continent's land, and inside a dungeon on its floor (`dungeon::ground_under`); a mob that stands still keeps its ground.
 - **The follow camera stays in the cave.** It lifted the eye above the land, which under a hill is the hilltop 60 m up. Under the land the rock itself (a collider) keeps the eye in the air. A saved character inside a dungeon comes back on its floor, not on the hill above.
 - **War-hyenas and rabid grey wolves** (Arnd, 2026-12-06: the Redjaw beasts): the WildMesh3D hyena and wolf (`assets/wildmesh3d/`, licence note there; converted with `tools/animals`), as creatures `war_hyena` and `grey_wolf` with idle, walk, run, bite and death clips. A creature model may now live under the repo's licensed `assets/` (`file`, `height_m` in `data/looks/creatures.json`). They stand at the yard fire, with Grizzak, in the east burrow and in the kennel.
-- **Light**: torches, braziers and fires burn lower and reach less far, and the eye opens up less (`eye_brighter_stops` 0.6): a chamber with four braziers was one orange wash in the game.
+- **Light**: torches, braziers and fires burn lower and reach less far, and the eye opens up less (`eye_brighter_stops` 0.6): a chamber with four braziers was one orange wash in the game. A long chamber's braziers are bigger and reach further (`LightSpot::size`), so the War Hall keeps its light.
 - **Engine 0.187**: the cave lighting's land-top map is made ready on a worker (it was resampled on the main thread each 128 m walked).
 - `SOLVANE_AT=<x>,<z>[,<yaw>]` or `<x>,<y>,<z>,<yaw>` starts at a spot of the map or on a dungeon's floor, for shots.
+
+## 0.110 (2026-12-07)
+- Damage and healing numbers rise 0.75 m instead of 1.1 m (`data/ui.json`). The first pictures of 0.106 showed a foe's numbers climbing into the target frame at the top of the screen, and the player's own reaching the foe's name; now they stop below both.
+
+## 0.109 (2026-12-07)
+- **Letting a town's cats loose no longer holds a frame** (the main thread stays clear of heavy work). Finding the places a town's cats climb, above all its fence posts, took 20 ms at Oakhaven and 130 ms at Valenport, in the frame the town was drawn. They are now found with the town's plan, which is made on a loading thread; the frame itself spends under 1 ms on the cats, and the slow test of every town's cats holds that.
+- `calibration/town_cats`: the third round of game shots (a black cat on a bench, a tabby on a fence post, a ginger stalking on the cobbles) and what they showed.
 
 ## 0.108 (2026-12-07)
 - **The game no longer stops at a second town.** Since 0.102 a walk from Oakhaven to the next town could end the game with "no free ground for a cat near the home's spots or centre": Engine looked for a cat's start only beside one of the town's perches, and a perch behind walls or outside the town had none. Engine 0.182 (pinned at a8bc9f4) looks wider, and a town with no dry open ground simply has fewer cats. A slow test plants the cats of every town on the map.
