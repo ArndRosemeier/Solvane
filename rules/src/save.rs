@@ -119,6 +119,9 @@ pub struct CharacterSave {
     pub bind: Option<Whereabouts>,
     /// Seconds played.
     pub played_s: f64,
+    /// The GM switch: the game master's powers (`gm.json`) are on its bar.
+    #[serde(default)]
+    pub gm: bool,
 }
 
 /// A mob that is dead in a host's world, and how long until it is back.
@@ -308,6 +311,7 @@ impl Rules {
             place: None,
             bind: None,
             played_s: 0.0,
+            gm: false,
         })
     }
 }

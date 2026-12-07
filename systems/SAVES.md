@@ -49,11 +49,30 @@ turns the texture into it); the figure on the dais wears the base outfit (`items
 - Autosave every `session.json` `save.autosave_seconds` (120 s) when calm, and on quitting.
 - Save and quit to menu starts the game again on its list (Engine has no world reset yet).
 - Co-op (M6): the host owns the world file, each guest its own character file.
+- **A new character begins in a town of its people** (Arnd, 2026-12-07):
+  `data/world/<continent>/starts.json` names the town and the spot (the market), `game/src/gate.rs`
+  works out the feet (`Land::start`). A saved character stands where it was. `SOLVANE_START` and
+  `SOLVANE_WILD` still put the start elsewhere for development; a run with no character (demos,
+  verify) keeps the Suncoast patch's start.
+- **The GM switch** (game menu: "GM powers", or `SOLVANE_GM=1`; saved with the character as `gm`):
+  the game master's powers of `data/gm.json` come onto the bar after the class's own, at any level.
+  **Gate** (also the G key) lists the places of `destinations.json` that are ready to test and opens
+  the real see-through doorway to the one picked (the `portal` effect on the `destinations`
+  network, so every use tests the portals); **Windstride** triples the run speed. The destinations
+  are worked out on a background thread once a game master is in the world (a town's spots need its
+  plan), a few seconds for all of them. A new GM power is an entry in `gm.json` (id `gm_...`, no
+  cost) with an icon at `game/ui/icons/abilities/gm/<id>.webp`.
 
 ## Checks
 
 - `cargo test -p solvane_rules --test save` (format, migration, refusals, backups, fixtures in
   `rules/tests/fixtures/`), host tests in `game/src/host_save.rs`.
+- `SOLVANE_DEMO=gate` verify run (slow, by hand): a game master opens the Gate to a destination
+  (`SOLVANE_GATE_TO=<destination id>`, else Oakhaven's market), the far town is drawn during the
+  cast, and the player walks through. Checks the portal demo's four ("a portal doorway opened",
+  "walked through", "came out at the Gate's destination", "solid ground at the far end") and "the
+  Gate is on the game master's bar", "every destination of the Gate was worked out" and "is ready".
+  The list is on screen from second 1 to 3 (`--shots 150`).
 - `SOLVANE_DEMO=front` verify run (slow, by hand): makes an orc shaman in the front end, enters the
   world, saves after 8 s and loads it back. Checks "the made character saves and loads back the
   same", "is an orc shaman", "the saved place is where the character stands". About 15 minutes on
