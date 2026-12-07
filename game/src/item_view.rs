@@ -97,8 +97,6 @@ pub struct InventoryView {
     /// Carrying cells in order (satchel, then bags).
     pub cells: Vec<(Loc, Option<Card>)>,
     pub coin: String,
-    pub weight: String,
-    pub encumbered: bool,
     /// The character sheet: (name, value) pairs, in order.
     pub stats: Vec<(String, String)>,
     /// Loot within reach.
@@ -176,6 +174,29 @@ pub fn item_lines(
     }
     for (s, v) in &item.stats {
         out.push((stat_line(rules, *s, *v), "tip"));
+        // An attribute is worth something different to every class: say what, for this one.
+        if let Some(w) = worth_text(rules, class, level, *s, *v) {
+            out.push((w, "quiet"));
+        }
+    }
+    // A weapon the class is less practised with hits weaker (fixed class skills).
+    if let Some(b) = base.filter(|b| b.weapon.is_some()) {
+        if let Some(sk) = rules.progression.skills.weapon_skill(Some(&b.kind)) {
+            let v = rules
+                .class(class)
+                .ok()
+                .and_then(|c| c.skills.get(sk).copied());
+            if let Some(v) = v.filter(|v| *v > 0.0 && *v < 1.0) {
+                let name = rules
+                    .progression
+                    .skills
+                    .list
+                    .iter()
+                    .find(|x| x.id == sk)
+                    .map_or(sk, |x| x.name.as_str());
+                out.push((format!("Your skill: {name} ×{v:.2}"), "quiet"));
+            }
+        }
     }
     if let Some(a) = &item.aspect {
         let name = rules
@@ -247,6 +268,31 @@ pub fn item_lines(
         }
     }
     out
+}
+
+/// "  for you: +150 health, +8 attack power" for an attribute line.
+fn worth_text(rules: &Rules, class: &str, level: u32, s: ItemStat, v: f32) -> Option<String> {
+    let attr = match s {
+        ItemStat::Str => Attr::Str,
+        ItemStat::Dex => Attr::Dex,
+        ItemStat::Res => Attr::Res,
+        _ => return None,
+    };
+    let parts: Vec<String> = rules
+        .attribute_worth(class, level, attr, v)
+        .ok()?
+        .into_iter()
+        .filter(|(_, x)| x.abs() >= 0.0005)
+        .map(|(d, x)| {
+            if d.is_fraction() {
+                format!("+{:.1}% {}", x * 100.0, d.name())
+            } else {
+                format!("+{x:.0} {}", d.name())
+            }
+        })
+        .filter(|t| !t.starts_with("+0 ") && !t.starts_with("+0.0%"))
+        .collect();
+    (!parts.is_empty()).then(|| format!("  for you: {}", parts.join(", ")))
 }
 
 fn capital(s: &str) -> String {
@@ -355,11 +401,8 @@ fn sheet_stats(host: &Host, who: PlayerId) -> Vec<(String, String)> {
     let mut out = vec![];
     for (a, n) in [
         (Attr::Str, "Strength"),
-        (Attr::Sta, "Stamina"),
-        (Attr::Agi, "Agility"),
-        (Attr::Int, "Intellect"),
-        (Attr::Wis, "Wisdom"),
-        (Attr::Wil, "Willpower"),
+        (Attr::Dex, "Dexterity"),
+        (Attr::Res, "Resonance"),
     ] {
         out.push((
             n.to_string(),
@@ -403,15 +446,6 @@ pub fn inventory(host: &Host, who: PlayerId) -> Option<InventoryView> {
         .into_iter()
         .map(|(l, s)| (l, s.and_then(|s| card(host, who, s, ups.contains(&l)))))
         .collect();
-    let strength = host
-        .fight()
-        .unit(p.unit)
-        .sheet()
-        .attrs
-        .get(&Attr::Str)
-        .copied()
-        .unwrap_or(0.0);
-    let burden = inv.burden(rules, strength, 0.0);
     let class = rules
         .class(&p.kit.class)
         .map(|c| c.name.clone())
@@ -422,11 +456,6 @@ pub fn inventory(host: &Host, who: PlayerId) -> Option<InventoryView> {
         worn,
         cells,
         coin: coin_text(inv.coin()),
-        weight: format!(
-            "Weight {:.1} of {:.0} stone",
-            burden.weight, burden.capacity
-        ),
-        encumbered: burden.move_speed_pct < 0.0,
         stats: sheet_stats(host, who),
         loot: loot(host, who),
     })

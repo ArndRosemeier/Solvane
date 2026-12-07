@@ -131,8 +131,6 @@ pub struct Illusion {
 #[serde(deny_unknown_fields)]
 pub struct Diplomacy {
     pub bonus: f32,
-    pub wil_per_point: f32,
-    pub wil_cap: f32,
     pub max_tier: String,
     pub note: String,
 }

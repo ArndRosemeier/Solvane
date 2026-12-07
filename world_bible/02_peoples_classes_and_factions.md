@@ -49,7 +49,7 @@ Every playable people described in this chapter builds upon the canonical anatom
   - **Oakhaven** sits inland amid Veridia's golden meadows and ancient border-oaks: half-timbered granaries, stone watch-motes, hearth-shrines to Aurelia, and ranger lodges guarding the eastern frontier against the Bloodsteppe.
 - **Starting Vision & Racial Perks**:
   - **Normal Vision**: Requires torches, lanterns, or light spells in deep caves and moonless nights—making light sources a genuine gameplay concern at low levels.
-  - **Versatile Mettle** *(Passive)*: `+5%` skill-up rate across all weapon, magic, and tradeskill disciplines.
+  - **Versatile Mettle** *(Passive)*: `+0.02` to every skill the class has (weapons, Spellcraft, utilities): a little better at everything their calling teaches.
   - **Trade-Tongue** *(Passive)*: `+50` baseline starting diplomacy bonus with neutral merchant guilds and `+5%` favorable vendor pricing.
   - **Rallying Breath** *(Active, 10m CD)*: Brief surge of stamina and willpower, restoring a small pool of endurance/mana in desperate pulls.
 - **Naming Conventions**:
@@ -161,7 +161,7 @@ Every playable people described in this chapter builds upon the canonical anatom
 - **Starting Vision & Racial Perks**:
   - **Infravision**: Cuts through blizzard whiteouts and dark glacial chasms.
   - **Avalanche Slam** *(Active, 30s CD)*: Heavy shoulder-charge or bare-palm slam that interrupts spellcasting and inflicts a brief micro-stun—even for classes without Bash.
-  - **Titan Reach & Heft** *(Passive)*: Slightly longer melee reach, high frontal stun/knockback resistance (cannot be stunned from the front while upright), and boosted carrying capacity.
+  - **Titan Reach & Heft** *(Passive)*: Slightly longer melee reach, high frontal stun/knockback resistance (cannot be stunned from the front while upright), and a heavy frame.
   - **Mountain-Hide** *(Passive)*: `+10%` natural cold resistance and slightly higher base Stamina/HP scaling. *(Trade-off: Large collision profile requires crouching/ducking or Shrink spells in cramped underground tunnels!)*
 - **Naming Conventions**:
   - *Given Names*: Brokk, Halvard, Torgrim, Skarn, Ulfgar, Orin (m); Freya, Astrid, Brynhild, Skadi, Runa (f); Crag, Rime (n).
@@ -382,7 +382,7 @@ Solvane is engineered around **rewarding solo mastery paired with electric small
 - **Signature Classic Abilities**:
   - **Turgur's Lethargy & Malo**: Cuts an enemy's attack and casting speed by 35% (rising to 55% by Lv 56) while stripping magical resistances—turning lethal apex encounters manageable for both 2–4 player teams and prepared soloists.
   - **Cannibalize**: Converts the Shaman's own health into mana, paired with Regeneration buffs for near-endless solo and small-group dungeon stamina.
-  - **Primal Stat Buffs & Spirit Wolf Companion**: Amplifies Strength, Stamina, and Agility alongside a loyal spectral wolf spirit.
+  - **Primal Stat Buffs & Spirit Wolf Companion**: Amplifies Strength alongside a loyal spectral wolf spirit.
   - **Alchemy**: Shamans start with Alchemy (every class may learn it, `data/crafting.json`) and brew battlefield potions (run speed, invisibility, resist brews, gate-elixirs, and shrink tonics for Giantkin allies!).
 - **Soulbound Relic** *(Seeded Archetype)*: ***Totem-Spear of the Spirit-Tusk*** — A rune-etched mammoth-ivory spear wrapped in glowing amber spirit-beads and bound with an ancestral storm-spirit, applying an unresistable AoE *Ancestral Slow* and a blight/poison purge. *(Canonical name and effect: [Chapter 04 §4.12](./04_bestiary_threats_and_systems.md); stats: Chapter 06 §3.7.)*
 
@@ -571,7 +571,7 @@ Even a `Scowling (KoS)` reputation is **never permanent**. Solvane celebrates cl
    - Slaying a city's hated monsters (e.g., an Orc slaying marauding Gnolls and Plague-Cultists in Veridia) steadily ticks up Valenport Guard standing—slowly climbing from `KoS` → `Threateningly` → `Dubiously` → `Indifferently` → `Amiably` → `Ally`, until an Orc Warrior can drink freely in a Valenport tavern while stunned citizens stare!
 4. **Faction Ripples**: Actions carry weight. Turning in trophies to **Wardens of Sylvaris** lowers standing with the **Nyx-Vael Shadow-Conclave**; raiding **Khaz-Dûrn** caravans thrills **Grom-Vash** warlords while blacklisting you across all Bastion banks.
 
-> **Data (0.024):** `data/factions.json` diplomacy (FAC-05): Illusion and Alliance or the Bard song give +250, plus 1 per point of WIL above baseline up to +50, so “up to +300”. It never lifts standing above Indifferently on its own.
+> **Data (0.024):** `data/factions.json` diplomacy (FAC-05): Illusion and Alliance or the Bard song give +300 (until 0.063 the last 50 came from WIL; attributes no longer touch standing). It never lifts standing above Indifferently on its own.
 
 ---
 

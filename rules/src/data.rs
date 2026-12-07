@@ -12,26 +12,42 @@ use std::collections::BTreeMap;
 // Small shared enums
 // ---------------------------------------------------------------------------
 
-/// The six primary attributes (Chapter 06 §1.3).
+/// The three primary attributes (Chapter 06 §1.3): Strength, Dexterity, Resonance.
 #[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[serde(rename_all = "snake_case")]
 pub enum Attr {
     Str,
-    Agi,
-    Sta,
-    Int,
-    Wis,
-    Wil,
+    Dex,
+    Res,
 }
 
-pub const ATTRS: [Attr; 6] = [
-    Attr::Str,
-    Attr::Agi,
-    Attr::Sta,
-    Attr::Int,
-    Attr::Wis,
-    Attr::Wil,
-];
+pub const ATTRS: [Attr; 3] = [Attr::Str, Attr::Dex, Attr::Res];
+
+/// What attribute points turn into (`combat.json` → `attributes.effects`).
+#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[serde(rename_all = "snake_case")]
+pub enum Derived {
+    MaxHp,
+    /// Attack power with any weapon.
+    AttackPower,
+    /// Attack power with a bow, two weapons or bare fists only.
+    FinesseAttackPower,
+    /// Weapon and spell crit chance.
+    Crit,
+    Dodge,
+    Parry,
+    /// Attack and cast speed.
+    Haste,
+    /// Longer Mez and Charm cast by the unit (`cc.duration_kinds`), as a fraction.
+    CcDuration,
+    MaxMana,
+    /// Spell damage and healing power.
+    SpellPower,
+    /// Resist rating on all six channels.
+    ResistAll,
+    /// Lower chance that hostile `cc.resisted` kinds land, as a fraction.
+    CcResist,
+}
 
 /// The six resist channels (Chapter 06 §1.3).
 #[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -691,6 +707,8 @@ pub struct WeaponDef {
     pub style: WeaponStyle,
     pub delay: f32,
     pub damage_type: DamageType,
+    /// The weapon skill of the class weapon (`progression.json` skills).
+    pub skill: String,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -744,18 +762,15 @@ pub struct ClassDef {
     pub armor: ArmorWeight,
     pub weapon: WeaponDef,
     pub pools: Vec<PoolDef>,
+    /// Which `combat.json` attribute profile turns its attributes into stats
+    /// (`melee`, `hybrid` or `caster`).
+    pub attribute_profile: String,
     /// Attribute values at level 1, before race.
     pub attributes: BTreeMap<Attr, f32>,
     /// Attribute gain per level.
     pub attribute_growth: BTreeMap<Attr, f32>,
     pub hp_base: f32,
     pub hp_per_level: f32,
-    /// Which attribute fills the mana pool (INT or WIS); none for pure martials.
-    #[serde(default)]
-    pub mana_attr: Option<Attr>,
-    /// Which attribute is spell power (INT or WIS).
-    #[serde(default)]
-    pub power_attr: Option<Attr>,
     pub dodge: f32,
     #[serde(default)]
     pub parry: f32,
@@ -763,6 +778,8 @@ pub struct ClassDef {
     pub block: f32,
     /// How gear attribute points split across attributes (sums to 1).
     pub gear_weights: BTreeMap<Attr, f32>,
+    /// Fixed skills, 0 to 1: multipliers on what each covers (`progression.json`).
+    pub skills: BTreeMap<String, f32>,
     /// Songs a Bard can keep up at once.
     #[serde(default)]
     pub song_slots: u32,
@@ -845,7 +862,7 @@ pub struct PerkDef {
 
 /// The perk value keys other systems read, and what each means.
 pub const PERK_VALUES: &[(&str, &str)] = &[
-    ("skill_up_pct", "faster skill-ups (fraction)"),
+    ("skill_bonus", "added to every skill the class has above 0"),
     (
         "vendor_price_pct",
         "vendor buy price change (negative = cheaper)",
@@ -872,7 +889,6 @@ pub const PERK_VALUES: &[(&str, &str)] = &[
     ),
     ("stealth_s", "seconds of stealth"),
     ("reach_m", "metres added to melee reach"),
-    ("carry_pct", "more carrying capacity (fraction)"),
     (
         "rest_hp_pct",
         "faster resting health regeneration (fraction)",
@@ -1121,18 +1137,72 @@ pub struct DeltaRow {
 pub struct AttrEffects {
     /// Attribute value with no bonus.
     pub baseline: f32,
-    /// Max HP per STA point above baseline: `a + b·L`.
-    pub hp_per_sta: Curve,
-    /// Max mana per INT/WIS point above baseline: `a + b·L`.
-    pub mana_per_point: Curve,
-    pub ap_per_str: f32,
-    pub ap_per_agi: f32,
-    pub sp_per_point: f32,
-    pub dodge_per_agi: f32,
-    pub parry_per_agi: f32,
-    pub crit_per_agi: f32,
-    pub spell_crit_per_int: f32,
-    pub regen_per_wil: f32,
+    /// What one point above the baseline gives, per attribute.
+    pub effects: BTreeMap<Attr, Vec<AttrEffect>>,
+    /// Per profile, a multiplier on each effect (missing = 1).
+    pub profiles: BTreeMap<String, BTreeMap<Derived, f32>>,
+    pub note: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct AttrEffect {
+    pub gives: Derived,
+    /// Per point at level L: `a + b·L`.
+    pub per_point: Curve,
+}
+
+impl Derived {
+    /// Name for tooltips and sheets.
+    pub fn name(self) -> &'static str {
+        match self {
+            Derived::MaxHp => "health",
+            Derived::AttackPower => "attack power",
+            Derived::FinesseAttackPower => "attack power (bow, two weapons, fists)",
+            Derived::Crit => "critical chance",
+            Derived::Dodge => "dodge",
+            Derived::Parry => "parry",
+            Derived::Haste => "attack and cast speed",
+            Derived::CcDuration => "Mez and Charm duration",
+            Derived::MaxMana => "mana",
+            Derived::SpellPower => "spell power",
+            Derived::ResistAll => "resist all",
+            Derived::CcResist => "Mez, Fear, Charm and Silence resistance",
+        }
+    }
+
+    /// A fraction (shown as a percentage) rather than a number of points.
+    pub fn is_fraction(self) -> bool {
+        matches!(
+            self,
+            Derived::Crit
+                | Derived::Dodge
+                | Derived::Parry
+                | Derived::Haste
+                | Derived::CcDuration
+                | Derived::CcResist
+        )
+    }
+}
+
+impl AttrEffects {
+    /// What one point of each attribute above the baseline gives a unit of
+    /// `profile` at `level`, profile multipliers applied. The one place
+    /// attributes become stats.
+    pub fn rates(&self, profile: &str, level: u32) -> Vec<(Attr, Derived, f32)> {
+        let mults = self.profiles.get(profile);
+        let mut out = vec![];
+        for (a, list) in &self.effects {
+            for e in list {
+                let m = mults.and_then(|m| m.get(&e.gives)).copied().unwrap_or(1.0);
+                let v = e.per_point.at(level as f32) * m;
+                if v != 0.0 {
+                    out.push((*a, e.gives, v));
+                }
+            }
+        }
+        out
+    }
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -1222,18 +1292,16 @@ pub struct CcRules {
     /// Duration factor for the 1st, 2nd, ... application in the window; past
     /// the list the target is immune until the window ends.
     pub dr_steps: Vec<f32>,
-    /// The caster's WIL above baseline lengthens its CC: + per point, up to cap.
-    pub wil_duration_per_point: f32,
-    pub wil_duration_cap: f32,
-    /// The target's WIL above baseline lowers the land chance of these kinds.
-    pub wil_resisted: Vec<Cc>,
-    pub wil_resist_per_point: f32,
-    pub wil_resist_cap: f32,
+    /// Kinds the caster's `cc_duration` (DEX) lengthens, up to `duration_cap`.
+    pub duration_kinds: Vec<Cc>,
+    pub duration_cap: f32,
+    /// Kinds the target's `cc_resist` (Resonance) makes less likely to land, up to `resist_cap`.
+    pub resisted: Vec<Cc>,
+    pub resist_cap: f32,
     /// Charm (game only; the 1v1 simulator refuses Charm): a check every
-    /// `charm_check` s breaks it with this chance, lowered by the charmer's WIL.
+    /// `charm_check` s breaks it with this chance × (1 − the charmer's `cc_duration`).
     pub charm_break_chance: f32,
     pub charm_check: f32,
-    pub charm_wil_per_point: f32,
     /// Every Root must state a break chance; this is the standard one (04 §4.7).
     pub root_break_standard: f32,
 }
@@ -1426,17 +1494,11 @@ pub struct MasteryRules {
     pub note: String,
 }
 
-/// Weapon, magic and utility skills (GAPS PRG-08).
+/// Weapon, spell and utility skills (GAPS PRG-08). Fixed by class: a class's
+/// value (0 to 1) is a multiplier, nothing is ever raised.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct SkillRules {
-    /// Skill cap at level L: `a + b·L`.
-    pub cap: Curve,
-    /// Chance a use raises the skill: `max(min_chance, base × (1 − skill/cap))`.
-    pub base_chance: f32,
-    pub min_chance: f32,
-    /// Hit (weapon skills) or land chance (magic schools) lost per point below the cap.
-    pub below_cap_penalty: f32,
     pub list: Vec<SkillDef>,
     pub note: String,
 }
@@ -1448,35 +1510,20 @@ pub struct SkillDef {
     pub name: String,
     /// `weapon`, `magic` or `utility`.
     pub kind: String,
-    /// Classes that have it; empty = everyone.
+    /// Weapon skills: the item kinds (`items.json` bases) the skill covers.
     #[serde(default)]
-    pub classes: Vec<String>,
+    pub kinds: Vec<String>,
     pub note: String,
 }
 
 impl SkillRules {
-    pub fn cap_at(&self, level: u32) -> f32 {
-        self.cap.at(level as f32).floor()
-    }
-
-    /// Chance one use raises a skill at `skill` toward `cap` (`bonus`: racial skill-up rate).
-    pub fn chance(&self, skill: f32, cap: f32, bonus: f32) -> f32 {
-        if skill >= cap {
-            return 0.0;
-        }
-        (self.base_chance * (1.0 - skill / cap)).max(self.min_chance) * (1.0 + bonus)
-    }
-
-    /// Expected uses to raise a skill from `from` to the cap at `level`.
-    pub fn uses_to_cap(&self, level: u32, from: f32, bonus: f32) -> f32 {
-        let cap = self.cap_at(level);
-        let mut s = from.floor();
-        let mut uses = 0.0;
-        while s < cap {
-            uses += 1.0 / self.chance(s, cap, bonus);
-            s += 1.0;
-        }
-        uses
+    /// The weapon skill that covers an item `kind` (bare hands: `hand_to_hand`).
+    pub fn weapon_skill(&self, kind: Option<&str>) -> Option<&str> {
+        let kind = kind.unwrap_or("fist");
+        self.list
+            .iter()
+            .find(|s| s.kind == "weapon" && s.kinds.iter().any(|k| k == kind))
+            .map(|s| s.id.as_str())
     }
 }
 

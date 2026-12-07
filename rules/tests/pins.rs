@@ -621,19 +621,45 @@ fn pin_clock_and_star_ash_over_110_hours() {
     );
 }
 
-/// A weapon skill picked up at Lv 30 catches up to the cap in 30–90 minutes
-/// of swinging (one use per 2.5 s). Watched red with base_chance at 0.1 (109 min).
+/// Skills are fixed class multipliers (Arnd, 2026-12-07): the class weapon is at
+/// the class's skill, a Human adds its `skill_bonus` to every skill the class has,
+/// and a skill the class lacks stays 0. Watched red with the Human bonus left out of
+/// `Rules::skill`.
 #[test]
-fn pin_skill_catch_up_at_30() {
+fn pin_skills_are_fixed_multipliers() {
     let r = rules();
-    let uses = r.progression.skills.uses_to_cap(30, 1.0, 0.0);
-    let minutes = uses * 2.5 / 60.0;
+    let bonus: f32 = r
+        .race("human")
+        .unwrap()
+        .perks
+        .iter()
+        .filter_map(|p| p.values.get("skill_bonus"))
+        .sum();
+    assert!(bonus > 0.0, "the Human perk lost its skill bonus");
+    let gear = GearSpec {
+        ilvl: 30,
+        rarity: Rarity::Uncommon,
+    };
+    let elf = r
+        .player_sheet("warrior", "elf", 30, gear, "normal")
+        .unwrap();
+    let human = r
+        .player_sheet("warrior", "human", 30, gear, "normal")
+        .unwrap();
+    assert_eq!(elf.weapon_skill, 1.0);
     assert!(
-        (30.0..=90.0).contains(&minutes),
-        "{minutes:.0} minutes ({uses:.0} uses)"
+        (human.weapon_skill - (1.0 + bonus)).abs() < 1e-6,
+        "Human warrior weapon skill {} (bonus {bonus})",
+        human.weapon_skill
     );
-    // Humans (+5% skill-up) are a little faster, never slower.
-    assert!(r.progression.skills.uses_to_cap(30, 1.0, 0.05) < uses);
+    // A wizard has no archery and no lockpicking, Human or not.
+    assert_eq!(r.skill("wizard", "human", "archery").unwrap(), 0.0);
+    assert_eq!(r.skill("wizard", "human", "pick_locks").unwrap(), 0.0);
+    // Every class can fight with its own weapon and every caster can cast.
+    for c in r.classes.keys() {
+        let cl = r.class(c).unwrap();
+        assert!(r.skill(c, "elf", &cl.weapon.skill).unwrap() > 0.0, "{c}");
+    }
 }
 
 /// Crafting: at the recipe's difficulty a combine succeeds more often than
@@ -742,12 +768,14 @@ fn pin_cc_level_caps_and_diminishing_returns() {
 }
 
 /// Heroic Over-Power helps: at Lv 60, gear six item levels above the
-/// player wins clearly more often against a Lv 58 dragon boss than gear at 60.
+/// player wins clearly more often against a Lv 59 dragon boss than gear at 60.
 /// Watched red: before 0.024 the bonus was subtracted (0% at iLvl 66 vs 12% at 60).
+/// 0.063: the dragon moved from Lv 58 to 59; with Resonance a warrior resists dragon
+/// fire better and already won 80% at 58 with iLvl 60 gear, too close to the 100% ceiling.
 #[test]
 fn pin_over_power_helps() {
     let r = rules();
-    let mut s = spec("warrior", 60, Rank::Boss, 58, 1);
+    let mut s = spec("warrior", 60, Rank::Boss, 59, 1);
     s.family = "dragonkin".into();
     s.gear.rarity = Rarity::Exquisite;
     let (at60, _) = win_rate(&r, &s, 60);

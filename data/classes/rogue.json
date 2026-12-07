@@ -5,7 +5,8 @@
   "weapon": {
     "style": "dual_wield",
     "delay": 1.8,
-    "damage_type": "pierce"
+    "damage_type": "pierce",
+    "skill": "pierce"
   },
   "pools": [
     {
@@ -21,33 +22,38 @@
       "decay_rest": 0.2
     }
   ],
+  "attribute_profile": "melee",
   "attributes": {
-    "str": 16,
-    "agi": 22,
-    "sta": 16,
-    "int": 8,
-    "wis": 8,
-    "wil": 10
+    "str": 22,
+    "dex": 22,
+    "res": 8
   },
   "attribute_growth": {
-    "str": 0.7,
-    "agi": 1.1,
-    "sta": 0.8,
-    "int": 0.2,
-    "wis": 0.2,
-    "wil": 0.3
+    "str": 1.5,
+    "dex": 1.1,
+    "res": 0.2
   },
   "hp_base": 70,
   "hp_per_level": 12,
   "dodge": 0.09,
   "parry": 0.08,
   "gear_weights": {
-    "str": 0.2,
-    "agi": 0.5,
-    "sta": 0.3,
-    "int": 0,
-    "wis": 0,
-    "wil": 0
+    "str": 0.5,
+    "dex": 0.45,
+    "res": 0.05
+  },
+  "skills": {
+    "slash": 0.85,
+    "pierce": 1.0,
+    "blunt": 0.0,
+    "hand_to_hand": 0.5,
+    "archery": 0.85,
+    "spellcraft": 0.0,
+    "first_aid": 1,
+    "safe_fall": 0.8,
+    "pick_locks": 1,
+    "tracking": 0.0,
+    "sneak": 1
   },
   "behaviour": {
     "preferred_range": 2.5
@@ -575,7 +581,7 @@
         },
         {
           "level": 50,
-          "text": "Capstone: Crimson Flask scales with Agility.",
+          "text": "Capstone: Crimson Flask scales with Dexterity.",
           "augments": [
             {
               "ability": "crimson_flask",

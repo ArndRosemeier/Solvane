@@ -226,6 +226,54 @@ impl Rules {
                     ));
                 }
             }
+            if !self
+                .combat
+                .attributes
+                .profiles
+                .contains_key(&cl.attribute_profile)
+            {
+                return err(format!(
+                    "{what}: attribute_profile `{}` is not in combat.json attributes.profiles",
+                    cl.attribute_profile
+                ));
+            }
+            let skills = &self.progression.skills.list;
+            for (k, v) in &cl.skills {
+                if !skills.iter().any(|s| &s.id == k) {
+                    return err(format!("{what}: unknown skill `{k}`"));
+                }
+                if !(0.0..=1.0).contains(v) {
+                    return err(format!("{what}: skill `{k}` = {v} must be within 0..1"));
+                }
+            }
+            for s in skills {
+                if !cl.skills.contains_key(&s.id) {
+                    return err(format!(
+                        "{what}: skills needs `{}` (0 if the class lacks it)",
+                        s.id
+                    ));
+                }
+            }
+            if cl.skills.get(&cl.weapon.skill).copied().unwrap_or(0.0) <= 0.0 {
+                return err(format!(
+                    "{what}: weapon.skill `{}` must be a skill the class has",
+                    cl.weapon.skill
+                ));
+            }
+            let casts = cl.abilities.iter().any(|a| a.spell);
+            if casts && cl.skills["spellcraft"] <= 0.0 {
+                return err(format!("{what}: casts spells but has no spellcraft"));
+            }
+            if let Some(cu) = self.items.class_use.get(id) {
+                for kind in cu.weapons.iter().filter(|k| *k != "shield") {
+                    let sk = self.progression.skills.weapon_skill(Some(kind));
+                    if sk.and_then(|k| cl.skills.get(k)).copied().unwrap_or(0.0) <= 0.0 {
+                        return err(format!(
+                            "{what}: may use `{kind}` (items.json class_use) but has no skill for it"
+                        ));
+                    }
+                }
+            }
             check_kit(&what, &cl.abilities, &cl.rotation, &pet_ids)?;
             let pools: BTreeSet<Resource> = cl.pools.iter().map(|p| p.resource).collect();
             for ab in &cl.abilities {
@@ -617,8 +665,8 @@ impl Rules {
             return err("combat.json: cc.dr_window and cc.charm_check must be positive");
         }
         for (k, v) in [
-            ("wil_duration_cap", cc.wil_duration_cap),
-            ("wil_resist_cap", cc.wil_resist_cap),
+            ("duration_cap", cc.duration_cap),
+            ("resist_cap", cc.resist_cap),
             ("charm_break_chance", cc.charm_break_chance),
             ("root_break_standard", cc.root_break_standard),
         ] {

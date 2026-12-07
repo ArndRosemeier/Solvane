@@ -82,16 +82,23 @@ SpellLandChance = clamp(0.92 + 0.03 * A_c - (MobEffectiveResist / (MobEffectiveR
 
 ## 1.3 Core Attributes & Derived Combat Stats
 
-Every character uses **six primary attributes** grounded in classic RPG readability:
+Every character uses **three primary attributes** (Arnd, 2026-12-07; until Solvane 0.062 there were six, EverQuest-style):
 
-| Attribute | Code | Primary Beneficiaries | Derived Mechanical Effects (Per Point Above Baseline) |
-| :--- | :---: | :--- | :--- |
-| **Strength** | `STR` | Warrior, Paladin, Shadowknight, Monk, Ranger, Rogue | `+1.8` Melee Attack Power, `+0.5%` Block Value, Carry Weight (`+3.5` stone), slight 2H stagger poise. |
-| **Agility** | `AGI` | Rogue, Ranger, Monk, Bard, Warrior | `+1.4` Ranged/Finesse Attack Power, `+0.08%` Dodge & Parry, `+0.06%` Physical Crit, subtle movement/stealth footing. |
-| **Stamina** | `STA` | All Classes *(Tanks prioritize)* | `+(6 + 0.28 * Level)` Max HP, `+0.4%` Poison/Disease Resist rating, `+0.3%` Stun/Knockback Poise. |
-| **Intelligence** | `INT` | Wizard, Magician, Enchanter, Necromancer, Shadowknight | `+(7 + 0.30 * Level)` Arcane/Shadow Mana, `+1.6` Arcane/Shadow Spell Power, `+0.06%` Spell Crit, faster Spell Research. |
-| **Wisdom** | `WIS` | Cleric, Druid, Shaman, Paladin, Ranger | `+(7 + 0.30 * Level)` Divine/Primal Mana, `+1.6` Divine/Primal Spell & Healing Power, `+0.05%` Mana Regen per 5s, `+0.4%` Mental Resist. |
-| **Willpower** | `WIL` | Bard, Enchanter, Paladin, Cleric, All Soloists | Replaces archaic split `CHA`: boosts **Charm/Mez duration & stickiness**, **Threat Control / Diplomacy** (`+faction` gain & vendor pricing), **Fear/Silence Resistance**, and **Base Resource Recovery** (`+0.08%` Mana/Endurance/Focus regen). |
+| Attribute | Code | What one point above the baseline gives |
+| :--- | :---: | :--- |
+| **Strength** | `STR` | Health, and attack power with every weapon (melee and archery). |
+| **Dexterity** | `DEX` | Dodge, parry, critical chance (weapons and spells), attack power with a bow, two weapons or bare fists, a little attack and cast speed, and longer Mez and Charm. |
+| **Resonance** | `RES` | Mana, spell power (damage and healing), and magic avoidance: resistance on all six channels and against Mez, Fear, Charm and Silence. |
+
+**Every attribute is worth something to every class.** Each class follows a profile that re-weights what the points give, toward what the class actually uses:
+
+* **Casters** (Cleric, Druid, Shaman, Enchanter, Magician, Necromancer, Wizard): STR gives about twice the health and half the attack power; DEX's crit counts 2.5 times, so a caster's DEX is mostly spell crit.
+* **Fighters** (Warrior, Rogue, Monk, Bard): RES has no mana or spell power to give, so all of it goes into magic avoidance, at three times the rate.
+* **Hybrids** (Paladin, Shadowknight, Ranger): mana and spell power as casters, magic avoidance at twice the rate.
+
+The choice between items is **survive or kill**: a Wizard weighs STR (health) against RES (damage), a Warrior STR (damage and health) against DEX (avoidance). Item tooltips say what an attribute gives the wearer's class. There is no carrying capacity. The numbers are in `data/combat.json` (`attributes`), the per-class start values, growth and gear split in `data/classes/*.json`.
+
+**Skills are fixed by class.** Each class has a value from `0` to `1` per skill, and that value is simply a multiplier: weapon skills (slashing, piercing, blunt, hand to hand, archery) on the weapon hit, Spellcraft on the spell-power part of spells, and the utilities First Aid, Safe Fall, Pick Locks, Tracking and Sneak on what they do. `0` means the class cannot do it. Nothing is ever raised by use (`data/progression.json`).
 
 ### Secondary & Derived Combat Formulas
 
@@ -155,7 +162,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 
 ## 1. Warrior
 
-* **Identity & Tradition:** Pure Martial Discipline · Frontline Anchor · **Primary Stats:** `STA`, `STR`, `AGI`
+* **Identity & Tradition:** Pure Martial Discipline · Frontline Anchor · **Primary Stats:** `STR`, `DEX`
 * **Resource & Proficiencies:** **Endurance** (`100` pool, fast regen + rage-on-hit/parry). **Armor:** Plate (all weights). **Weapons:** All 1H/2H Blades, Axes, Hammers, Polearms, Shields, Thrown/Bows (pulling).
 * **Solo Combat Loop:** Warriors never stand passively trading auto-attacks. Open with a **Provoke** pull (**Bull Rush** from Lv 26), trigger **Shield Bash** or **Cleave** to build *Battle Momentum*, weave **Vanguard Riposte** after parrying enemy swings for guaranteed crits, and cash out **Second Wind** (or execute with **Crippling Blow** below 35% mob HP) to reset health between pulls with near-zero campfire downtime.
 * **Small-Group (2–4 Player) Synergy:** Effortlessly holds multi-mob dungeon rooms via **War-Cry Provoke** + **Sundering Cleave**, shrugs off boss enrages with **Stonewall Discipline**, and gives duo/trio healers massive breathing room to contribute DPS.
@@ -186,7 +193,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 
 ## 2. Paladin
 
-* **Identity & Tradition:** **Divine Grace** (*Solarius, Aurelia, Vaelor*) · Oath-Bound Plate Knight · **Primary Stats:** `STA`, `STR`, `WIS`, `WIL`
+* **Identity & Tradition:** **Divine Grace** (*Solarius, Aurelia, Vaelor*) · Oath-Bound Plate Knight · **Primary Stats:** `STR`, `RES`
 * **Resource & Proficiencies:** **Mana** + **Zeal** (passive 3-pip radiant charge built by weapon strikes, spent to cast instant zero-mana Smites or Heals). **Armor:** Plate. **Weapons:** 1H/2H Swords, Maces, Hammers, Shields.
 * **Solo Combat Loop:** Open with **Flash of Dawn** (snap-stun + interrupt), weave **Sun-Lance Smite** to build Zeal pips, trigger **Consecrated Ground** for steady AoE burn + self-healing, and spend Zeal on instant **Hearth-Light Mend** without ever stopping melee swings. Against *Duskhollow Keep* or *Abbey of Saint Veyn* undead, **Slay Undead** crits shred rooms solo.
 * **Small-Group (2–4 Player) Synergy:** Beloved duo/trio anchor—locks dangerous casters via chain stuns, saves wiped pulls with zero-mana **Lay on Hands**, clears Dragon Fear via **Aura of Courage**, and brings full **Battle Resurrection**.
@@ -217,7 +224,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 
 ## 3. Shadowknight
 
-* **Identity & Tradition:** **Shadow & Hollowing** (*Malakor, Morvath, Nyssara*) · Dread Reaver & Drain Tank · **Primary Stats:** `STA`, `STR`, `INT`, `WIL`
+* **Identity & Tradition:** **Shadow & Hollowing** (*Malakor, Morvath, Nyssara*) · Dread Reaver & Drain Tank · **Primary Stats:** `STR`, `RES`
 * **Resource & Proficiencies:** **Mana** + **Dread** (generated by DoTs and melee hits, empowering Lifetaps). **Armor:** Plate. **Weapons:** 1H/2H Swords, Axes, Polearms, Shields.
 * **Solo Combat Loop:** Summon your loyal **Bone-Vanguard** skeleton (matching racial skeletal palettes), pull with **Clinging Darkness** (instant Snare + shadow DoT), stack **Plague Cloud**, and brawl head-on while weaving **Vampiric Siphon** and **Leech-Blade** to drain your enemy's lifeblood faster than they can dent your plate. If a room goes sideways, **Feign Death** resets the pull cleanly!
 * **Small-Group (2–4 Player) Synergy:** Unrivaled snap-aggro tank (instant **Terror** locks bosses off burst Wizards), provides mandatory dungeon **Snare** against Gnoll/Undead runners, and doubles as an emergency **Feign Death** split-puller.
@@ -248,7 +255,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 
 ## 4. Cleric
 
-* **Identity & Tradition:** **Divine Grace** (*Solarius, Aurelia, Vaelor, Nyssara/Morvath for Umbral Veil-Priests*) · Premier Healer & Radiant Battlemage · **Primary Stats:** `WIS`, `STA`, `WIL`
+* **Identity & Tradition:** **Divine Grace** (*Solarius, Aurelia, Vaelor, Nyssara/Morvath for Umbral Veil-Priests*) · Premier Healer & Radiant Battlemage · **Primary Stats:** `RES`, `STR`
 * **Resource & Proficiencies:** **Mana**. **Armor:** Plate (classic heavily armored battle-cleric!). **Weapons:** 1H/2H Maces, Hammers, Staves, Shields, Censers.
 * **Solo Combat Loop:** Never helpless! Clerics wear **full Plate** and fight via the **Dawn-Mark Smite Loop**: apply **Mark of Judgment** (causes every spell or mace hit to restore Mana and deal bonus holy damage), interrupt with **Sound of Force** stun, maintain **Aegis Ward** (absorb bubble that reflects radiant damage), and blast with **Solar Bolt** (+35% against undead)—making Clerics shockingly resilient soloists who laugh off hits that flatten cloth casters.
 * **Small-Group (2–4 Player) Synergy:** Solvane's gold-standard healer—layers huge **Aegolism** HP/AC buffs, handles lethal boss spikes effortlessly with **Complete Heal** & **Divine Ward**, pacifies rooms with **Lull**, and recovers **96% Ashen XP Debt** via **Reviviscence**.
@@ -279,7 +286,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 
 ## 5. Druid
 
-* **Identity & Tradition:** **Primal Sap / The Wild Weave** (*Sylvara, Mirelle, Korrath*) · Wild Healer, Shape-Shifter & Star-Circle Porter · **Primary Stats:** `WIS`, `STA`, `WIL`
+* **Identity & Tradition:** **Primal Sap / The Wild Weave** (*Sylvara, Mirelle, Korrath*) · Wild Healer, Shape-Shifter & Star-Circle Porter · **Primary Stats:** `RES`, `STR`
 * **Resource & Proficiencies:** **Mana**. **Armor:** Leather (reinforced living-bark/hide). **Weapons:** Scimitars, Clubs, Staves, Daggers, Totem Focuses.
 * **Solo Combat Loop:** Solvane's ultimate wilderness chameleon! Solo via **Root-Rot** (**Grasping Vines** + **Stinging Swarm** + **Sun-Sear**), **Thorns-Bear Brawling** (shift into **Kraghold Frost-Bear** cloaked in **Ironbark Thorns** + **Sap Regeneration** so mobs impale themselves on your hide), or outdoor **Befriend Wildkin** turning wild wolves and bears into fierce companions.
 * **Small-Group (2–4 Player) Synergy:** Brings the world's most beloved travel toolkit (**Spirit of the Wolf**, **Star-Circle Portals**, emergency **Succor Evac**), blankets tanks in high-DPS **Thorns** + **Regen**, cures Blight/Poison, and pulls outdoor camps cleanly with **Harmony**.
@@ -310,7 +317,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 
 ## 6. Shaman
 
-* **Identity & Tradition:** **Primal Sap / Ancestral Spirits** (*Korrath, Sylvara, Malakor*) · Premier Debuffer, Stat Buffer & Alchemist · **Primary Stats:** `WIS`, `STA`, `WIL`
+* **Identity & Tradition:** **Primal Sap / Ancestral Spirits** (*Korrath, Sylvara, Malakor*) · Premier Debuffer, Stat Buffer & Alchemist · **Primary Stats:** `RES`, `STR`
 * **Resource & Proficiencies:** **Mana** + **HP Conversion (*Cannibalize*)**. **Armor:** Chain/Scale. **Weapons:** Spears, Clubs, Maces, Totems, Shields.
 * **Solo Combat Loop:** Arguably Solvane's deadliest attrition soloist! Send your **Ancestral Spirit Wolf** in, open with **Malo** (strips resists) + **Turgur's Lethargy** (cuts enemy attack speed in half—turning terrifying yellow/orange bosses into sluggish punching bags!), layer **Venom-Curse**, keep **Ancestral Mend** ticking, and cycle **Cannibalize** to convert excess regenerated HP straight into endless Mana.
 * **Small-Group (2–4 Player) Synergy:** Single-handedly multiplies a duo or 4-player group's power—**Turgur's Lethargy** slashes tank damage taken by `40–55%`, **Malo** ensures Wizard/Enchanter spells never resist, and **Primal Stat + Haste Totems** supercharge every melee ally.
@@ -327,7 +334,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 | 16 | **Call Spirit Wolf** | `60 Mana` · `3.0s` · `30s` | Summons a luminous ancestral wolf companion (`100%` persistent) that applies bleed, off-tanks adds, and intercepts casters. |
 | 20 | **Cannibalize** | `10% Max HP` · `1.0s` · `8s` | Converts Shaman health directly into `14%` Max Mana—creating an exhilarating, perpetual mana engine when paired with HoTs. |
 | 26 | **Malo (Hex of Ruin)** | `40 Mana` · `1.5s` · `10s` | Unresistable-base ancestral curse stripping `-45` Fire, Cold, Poison, Disease, and Arcane Resist from target for `45s`. |
-| 32 | **Primal Focus & Haste** | `75 Mana` · `2.0s` · `30m` *(Buff)* | Party blessing boosting `STR`, `STA`, `AGI` by `+15%` and granting `+25%` Melee Haste (+ optional **Shrink** toggle for Giantkin in tunnels!). |
+| 32 | **Primal Focus & Haste** | `75 Mana` · `2.0s` · `30m` *(Buff)* | Party blessing boosting `STR` (`+24`) and granting `+25%` Melee Haste (+ optional **Shrink** toggle for Giantkin in tunnels!). |
 | 38 | **Purge Blight & Venom** | `32 Mana` · Instant · `6s` | AoE `10 m` spiritual pulse removing Disease, Poison, and *Ash-Choke* from all party members and Spirit Wolf. |
 | 52 | **Torpor of the Ancestors** | `95 Mana` · `1.8s` · `24s` | Massive high-efficiency HoT restoring `75%` Max HP over `12s` (briefly slows target movement by `20%`—classic EQ risk/reward!). |
 | 60 | **Wrath of the Storm-Tusk** | `110 Mana` · Instant · `90s` | Unleashes a `15s` ancestral tempest: upgrades Spirit Wolf into a giant *Storm-Bear Avatar*, spreads *Slow* & *Venom* in `10 m`, and removes HP cost on *Cannibalize*. |
@@ -341,7 +348,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 
 ## 7. Ranger
 
-* **Identity & Tradition:** **Primal Sap / Wilderness Craft** (*Sylvara, Korrath, Mirelle*) · Master Tracker, Archer & Twin-Blade Skirmisher · **Primary Stats:** `AGI`, `STR`, `WIS`
+* **Identity & Tradition:** **Primal Sap / Wilderness Craft** (*Sylvara, Korrath, Mirelle*) · Master Tracker, Archer & Twin-Blade Skirmisher · **Primary Stats:** `DEX`, `STR`, `RES`
 * **Resource & Proficiencies:** **Mana** + **Focus** (bow shots & twin-blade strikes generate Focus for burst volleys). **Armor:** Chain/Scale. **Weapons:** Longbows, Recurves, Crossbows, Dual-Wield Swords/Axes/Daggers, Spears.
 * **Solo Combat Loop:** Master of range control and wilderness tempo! Scout rare named targets zone-wide with **Master Tracking**, isolate a single mob with **Harmony** or **Briar-Snare**, open from `30 m` with **Flame-Fletched Shot** + **Piercing Volley**, leap back with **Wind-Vault** or step seamlessly into dual-wield **Predator's Flurry** when the target closes—popping **Weaponshield** (`100%` parry!) to laugh through a boss's enrage window while **Wild-Mend** tops off HP.
 * **Small-Group (2–4 Player) Synergy:** Locates hidden named bosses & roaming rares via **Tracking**, provides reliable **Snare** & outdoor **Harmony** pulls, acts as an emergency off-tank peel with **Weaponshield**, and boosts party attack speed via **Gale-Quiver**.
@@ -372,7 +379,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 
 ## 8. Rogue
 
-* **Identity & Tradition:** **Pure Martial / Subterfuge & Venoms** (*Nyssara, Mirelle, Cinderwick & Valenport Guilds*) · Premier Burst DPS, Trap/Lock Master & Evasive Duelist · **Primary Stats:** `AGI`, `STR`, `STA`
+* **Identity & Tradition:** **Pure Martial / Subterfuge & Venoms** (*Nyssara, Mirelle, Cinderwick & Valenport Guilds*) · Premier Burst DPS, Trap/Lock Master & Evasive Duelist · **Primary Stats:** `DEX`, `STR`
 * **Resource & Proficiencies:** **Endurance** (`100` pool) + **Edge** (up to `5` combo points built by quick strikes & dodges, spent on lethal finishers). **Armor:** Leather. **Weapons:** Daggers, Stilettos, Short Swords, Throwing Knives, Light Crossbows.
 * **Solo Combat Loop:** Classic EQ Rogues couldn't Backstab solo—**Solvane fixes this brilliantly without losing Rogue identity!** Open from **Hide + Sneak** with a massive **Backstab**, apply **Leeching & Crippling Venoms**, then use **Gouge** or **Shadow-Step Pivot** (instant teleport directly behind a stunned or staggered target!) to land genuine **solo Backstabs** mid-fight while **Evade & Feint** dodges heavy swings and **Crimson Flask** / **Leeching Venom** keeps HP high.
 * **Small-Group (2–4 Player) Synergy:** Highest sustained melee DPS behind any tank (using **Evade** to stay zero-threat), mandatory stealth scout, unlocks secret vaults & disarms lethal clockwork traps in *Cinderwick Under-Vaults*, and drags corpses safely out of wiped rooms.
@@ -395,7 +402,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 | 60 | **Umbral Execution** | `5 Edge` · Instant · `45s` | Chains three lightning-fast shadow strikes from flanking angles (`460%` total weapon dmg), detonating all active Venom stacks for massive burst. |
 
 ### Specialization / Mastery Paths
-1. **Velvet Duelist (Solo Swashbuckler):** Doubles *Evade & Feint* riposte damage, lowers *Shadow-Step Pivot* CD to `9s`, and lets *Crimson Flask* scale with Agility.
+1. **Velvet Duelist (Solo Swashbuckler):** Doubles *Evade & Feint* riposte damage, lowers *Shadow-Step Pivot* CD to `9s`, and lets *Crimson Flask* scale with Dexterity.
 2. **Night-Venom Assassin (Poison/Bleed):** Allows **two** simultaneous *Venom-Craft Coatings* (e.g., *Leeching* + *Crippling* together!) and boosts *Rupture* crit damage by `+35%`.
 3. **Sapper-Cutpurse (Utility/Tinker-Rogue):** Adds deployable *Caltrop Snare Traps*, *Flash-Powder AoE Blind*, and `+10%` salvage/chest quality bonus for the whole party.
 
@@ -403,7 +410,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 
 ## 9. Monk
 
-* **Identity & Tradition:** **Martial Discipline / Inner Ki** (*Vaelor, Sylvara, Malakor* ascetics) · Premier Puller, Martial Striker & Avoidance Off-Tank · **Primary Stats:** `AGI`, `STR`, `STA`
+* **Identity & Tradition:** **Martial Discipline / Inner Ki** (*Vaelor, Sylvara, Malakor* ascetics) · Premier Puller, Martial Striker & Avoidance Off-Tank · **Primary Stats:** `DEX`, `STR`
 * **Resource & Proficiencies:** **Focus (Ki)** (`100` pool generated by basic strikes/parries, spent on martial techniques). **Armor:** Light Leather / Silk Gi (passive **Weight Discipline**: carrying `< 25` stone armor weight grants `+18%` Dodge & `+15%` Haste!). **Weapons:** Unarmed / Fist-Wraps, Quarterstaves, Tonfas, Shurikens (pulling).
 * **Solo Combat Loop:** Fluid, kinetic martial artistry! Pull single foes cleanly using **Shuriken + Feign Death** splitting, chain **Tiger Claw → Eagle Strike → Flying Kick** to keep armor shredded and casters interrupted, heal mid-combat with zero-mana **Mend** (`35%` instant HP), and laugh through boss spikes with **Voiddance** (`85%` dodge/parry).
 * **Small-Group (2–4 Player) Synergy:** Solvane's undisputed **Master Puller** (splits 5-mob rooms into calm 1-mob pulls via **Feign Death**), shatters skeletal (`ivory`/`bleached`) and Runic Golem defenses with crushing blunt damage, and emergency off-tanks seamlessly if the main tank drops.
@@ -434,7 +441,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 
 ## 10. Bard
 
-* **Identity & Tradition:** **Harmonic Resonance (Draws echoes of all 4 Traditions)** · Song-Weaver, Kiter & Ultimate Force Multiplier · **Primary Stats:** `WIL`, `AGI`, `STA`
+* **Identity & Tradition:** **Harmonic Resonance (Draws echoes of all 4 Traditions)** · Song-Weaver, Kiter & Ultimate Force Multiplier · **Primary Stats:** `DEX`, `STR`
 * **Resource & Proficiencies:** **Cadence** (zero-mana continuous song engine!). Can weave **3 active songs simultaneously** via smooth modern **Auto-Twist** (cycle 3 selected melodies every `3s` while moving, attacking, and firing instant **Crescendos**—preserving EQ's musical joy without giving players carpal tunnel!). **Armor:** Chain (or light Plate at Lv 25+). **Weapons:** Rapiers, Short Swords, Spears, + **Instrument Focus Slot** (Lute, Drum, Brass Horn, Wind-Flute).
 * **Solo Combat Loop:** Unbelievably fun and mobile! Toggle a 3-song twist of **Hymn of Restoration + Chant of Flame + Selo's Accelerando** (move faster than any monster while casting!), duel head-on with **Resonant Thrust** + **Vexing Chord** stuns, OR **Charm-Kite** outdoor camps by charming one mob to brawl another while your chords heal you and melt both.
 * **Small-Group (2–4 Player) Synergy:** Solvane's single strongest force multiplier—**zero downtime** via **Cassindra's Mana Chorus**, fastest overland travel via **Selo's Accelerando**, emergency **AoE Mez (Lullaby)**, huge **Elemental Resist Chants** for *Frost-Thane* and *Vaelryx*, and **Melee/Spell Haste**.
@@ -465,7 +472,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 
 ## 11. Wizard
 
-* **Identity & Tradition:** **Ley-Arcana** (*Mirelle, Solarius, Malakor*) · Premier Arcane Burst DPS & **Way-Spire Teleporter** · **Primary Stats:** `INT`, `WIL`, `STA`
+* **Identity & Tradition:** **Ley-Arcana** (*Mirelle, Solarius, Malakor*) · Premier Arcane Burst DPS & **Way-Spire Teleporter** · **Primary Stats:** `RES`, `STR`
 * **Resource & Proficiencies:** **Mana** + **Ley-Charge** (3-stack harmonic resonance built by frost/lightning spells, detonated by fire/astral nukes for zero-resist crits). **Armor:** Cloth. **Weapons:** Staves, Wands, Daggers, Ley-Compasses.
 * **Solo Combat Loop:** Surgical, exhilarating arcane kiting and burst! Open with **Glacial Shackles** (Root + Chill), weave **Spark-Lance** to build 3 *Ley-Charges*, unleash a blistering **Sunstrike / Ice Comet** shatter-crit that obliterates half the mob's bar, absorb stray hits with **Rune of the Spire** (arcane shield), keep Mana overflowing via **Harvest of the Ley**, and **Blink** backward if anything breaks Root.
 * **Small-Group (2–4 Player) Synergy:** Unrivaled burst to execute fleeing runners, burn Stage IV *Star-Ash Blooms*, and crush boss enrage phases; uses **Concussion** to drop threat cleanly; provides continent-spanning **Way-Spire Portals** and instant **Exodus (Evac)**.
@@ -496,7 +503,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 
 ## 12. Magician
 
-* **Identity & Tradition:** **Ley-Arcana / The Four Elemental Veils** (*Flame, Tide, Gale, Stone*) · Elemental Summoner & Group Quartermaster · **Primary Stats:** `INT`, `STA`, `WIL`
+* **Identity & Tradition:** **Ley-Arcana / The Four Elemental Veils** (*Flame, Tide, Gale, Stone*) · Elemental Summoner & Group Quartermaster · **Primary Stats:** `RES`, `STR`
 * **Resource & Proficiencies:** **Mana**. **Armor:** Cloth. **Weapons:** Staves, Wands, Daggers, Elemental Focus Orbs.
 * **Solo Combat Loop:** Effortlessly commanding! Summon the right **Elemental Pet** for the dungeon—**Earth** (durable root-tank for soloing Veteran bosses!), **Water** (backstabbing DPS), **Fire** (thorns-aura AoE clearer), or **Air** (invisible stunning caster-killer). Wrap your elemental in **Cinder-Mantle Damage Shield**, strip enemy resists with **Malaise**, mend your pet seamlessly with **Mend Elemental**, and rain **Elemental Bolt** volleys from safety.
 * **Small-Group (2–4 Player) Synergy:** Brings an instant extra tank or DPS pet to any duo/trio, summons **Modulation Rods** (free mana crystals for healers!), conjures **Magic/Silver weapons** & **weightless bags**, layers huge **Damage Shields** on tanks, and saves hours via **Call of the Hero**.
@@ -527,7 +534,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 
 ## 13. Enchanter
 
-* **Identity & Tradition:** **Ley-Arcana / Mind-Weave & Illusions** (*Mirelle, Nyssara, Sylvaris & Nyx-Vael Salons*) · Master Crowd Controller, Mana/Haste Engine & Diplomat · **Primary Stats:** `WIL`, `INT`, `STA`
+* **Identity & Tradition:** **Ley-Arcana / Mind-Weave & Illusions** (*Mirelle, Nyssara, Sylvaris & Nyx-Vael Salons*) · Master Crowd Controller, Mana/Haste Engine & Diplomat · **Primary Stats:** `DEX`, `RES`, `STR`
 * **Resource & Proficiencies:** **Mana**. **Armor:** Cloth. **Weapons:** Staves, Wands, Daggers, Scepters.
 * **Solo Combat Loop:** High-IQ, thrilling mind-craft! Classic EQ Enchanters had to pray Charm didn't break—Solvane keeps that exhilarating **Charm-Solo** power (turn the room's meanest bruiser into your hasted pet!) AND provides a reliable **Mirror-Thrall** (conjured animated silver-blade construct) for Charm-immune Golem/Boss fights. Lock extra mobs with **Mesmerize**, strip Magic Resist with **Tashania**, shatter minds with **Mind-Fracture** + **Color Flux** AoE stun, and protect yourself with **Mirror-Skin Rune**.
 * **Small-Group (2–4 Player) Synergy:** Turns a 2–4 player group into an unstoppable machine—**Clarity** doubles group mana pace, **Alacrity** gives the highest single-target **Melee Haste (`+45%`)** in Solvane, **Mesmerize** neutralizes 4-mob pulls effortlessly, and **Racial Illusions + Alliance** let hated races walk openly through rival capitals!
@@ -558,7 +565,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 
 ## 14. Necromancer
 
-* **Identity & Tradition:** **Shadow & Hollowing** (*Morvath, Nyssara, Malakor*) · Skeletal Master, DoT Sovereign & Corpse Summoner · **Primary Stats:** `INT`, `STA`, `WIL`
+* **Identity & Tradition:** **Shadow & Hollowing** (*Morvath, Nyssara, Malakor*) · Skeletal Master, DoT Sovereign & Corpse Summoner · **Primary Stats:** `RES`, `STR`
 * **Resource & Proficiencies:** **Mana** + **HP Conversion (*Lich Form*)**. **Armor:** Cloth. **Weapons:** Scythes, Staves, Daggers, Bone Reliquaries.
 * **Solo Combat Loop:** The classic king of solo dungeon conquest! Command a **multi-race anatomical skeletal minion** (`skeletal.ts` progressing across all 7 canonical bone palettes: `ivory` → `bleached` → `crypt` → `bog` → `charred` → `gilded` → `lich`!), toggle **Lich Form** for endless Mana regeneration, stack **Blood-Boil** + **Plague-Rot** DoTs, lock or **Fear-Kite** foes while your skeleton shreds them, offset Lich drain effortlessly with **Vampiric Lifetap**, and drop into **Feign Death** if a pull turns lethal.
 * **Small-Group (2–4 Player) Synergy:** Melts high-HP bosses via massive sustained DoT stacks, locks undead wings via **Undead Mez/Charm**, funnels spare mana straight into healers via **Mana Twitch**, and rescues wiped groups with **`Summon Remains`**!
@@ -615,7 +622,7 @@ Classic static boss drop tables create two fatal problems in a 1–4 player RPG:
 | :--- | :--- | :--- | :--- |
 | **Weapons (3)** | `MainHand`, `OffHand` *(or `TwoHand`)*, `Ranged` *(bows, crossbows, thrown)* | **1H/2H Sword**, **1H/2H Axe**, **1H/2H Mace/Hammer**, **Spear/Polearm**, **Dagger/Stiletto**, **Fist-Wraps**, **Staff**, **Wand/Scepter**, **Longbow/Recurve/Crossbow** *(Ranged)* | Defines Base DPS, Swing Delay (`1.8s–3.8s`), Damage Type (*Slash / Pierce / Blunt*—e.g. Blunt `+20%` vs. Skeletons/Golems), and `Magic / Silver` tag. |
 | **Shields (Off-Hand)** | `OffHand` | **Buckler** (high parry/dodge), **Kite Shield** (balanced AC/block), **Tower Shield** (max mitigation & Bash value) | Grants Block Chance (`10%–26%`), Block Value, and large flat Armor. |
-| **4 Armor Weights (8)** | `Head`, `Shoulders`, `Chest`, `Wrists`, `Hands`, `Waist`, `Legs`, `Feet` | **Cloth** *(Arcane/Mana)*, **Leather** *(Agility/Stealth/Monk Weight)*, **Chain / Scale** *(Hybrid/Resist)*, **Plate** *(Max AC/Poise)* | `Chest` (`24%`), `Legs` (`18%`), `Head` (`14%`), `Shoulders` (`12%`), `Hands/Feet/Waist/Wrists` (`8%` each) share total Armor Budget cleanly. |
+| **4 Armor Weights (8)** | `Head`, `Shoulders`, `Chest`, `Wrists`, `Hands`, `Waist`, `Legs`, `Feet` | **Cloth** *(Arcane/Mana)*, **Leather** *(Dexterity/Stealth/Monk Weight)*, **Chain / Scale** *(Hybrid/Resist)*, **Plate** *(Max AC/Poise)* | `Chest` (`24%`), `Legs` (`18%`), `Head` (`14%`), `Shoulders` (`12%`), `Hands/Feet/Waist/Wrists` (`8%` each) share total Armor Budget cleanly. |
 | **Jewelry & Cloak (5)** | `Neck`, `Ring1`, `Ring2`, `Trinket`, `Cloak` | **Amulet/Torc**, **Signet/Band**, **Reliquary/Charm**, **Weave Mantle / Pelt Cloak** | Stat-dense, high-resistance, and Behavioral Aspect carriers (`Cloak` integrates `costume.ts` & Dynamic Faction Heraldry). |
 | **Light Source (1)** | `LightSource` | **Hand Torch** *(off-hand alt)*, **Cinderwick Oil Lantern** *(belt)*, **Alabaster Lightstone**, **Relic Censer** | Directly governs nocturnal visibility radius (`6 m → 22 m`), warmth in *Frozen Crown*, stealth trade-off (toggle douse!), and passive stats. |
 | **Class Focus (1)** | `ClassFocus` | **Bard Instrument** *(Lute/Drum/Horn/Flute)*, **Ley-Compass**, **Elemental Focus Orb**, **Bone Reliquary**, **Primal Totem**, **Quiver / Venom Satchel** | Class-specific amplifier boosting pet scaling, song potency, venom charges, arrow speed, or spell focus. |
@@ -665,17 +672,17 @@ Every Loom-Forged item rolls one of **five canonical rarity tiers**, strictly ad
 | Prefix Family | Example Prefix Tokens | Primary Stat Payload |
 | :--- | :--- | :--- |
 | **Martial Might** | *Ironbound, Cleaving, Warlord's, Titan-Struck, Crag-Forged* | Flat Weapon DPS / Attack Power, `STR`, Armor Penetration |
-| **Skirmisher Finesse** | *Swift, Whispering, Shadow-Edged, Gale-Fletched, Razor* | Melee/Ranged Haste, Physical Crit Chance, `AGI`, Dodge |
-| **Bastion Bulwark** | *Stalwart, Bastion, Granite, Unyielding, Shield-Sworn* | Bonus Armor (`AC`), Max HP, `STA`, Block Value, Poise |
-| **Ley & Veil Arcana** | *Astral, Ley-Woven, Star-Touched, Prismatic, Runic* | Spell Power, Spell Crit, `INT`, Mana Pool, Spell Haste |
-| **Sacred & Primal Grace** | *Dawn-Blessed, Hearth-Lit, Living-Sap, Ancestral, Verdant* | Healing Power, `WIS`, Mana Regen/5s, Undead/Blight Bonus |
-| **Dread & Siphon** | *Hollowed, Veiled, Blood-Drinker's, Night-Veined, Ashen* | Shadow/DoT Power, Lifesteal %, `WIL`, Threat or Pet Power |
+| **Skirmisher Finesse** | *Swift, Whispering, Shadow-Edged, Gale-Fletched, Razor* | Melee/Ranged Haste, Physical Crit Chance, `DEX`, Dodge |
+| **Bastion Bulwark** | *Stalwart, Bastion, Granite, Unyielding, Shield-Sworn* | Bonus Armor (`AC`), Max HP, `STR`, Block Value, Poise |
+| **Ley & Veil Arcana** | *Astral, Ley-Woven, Star-Touched, Prismatic, Runic* | Spell Power, Spell Crit, `RES`, Mana Pool, Spell Haste |
+| **Sacred & Primal Grace** | *Dawn-Blessed, Hearth-Lit, Living-Sap, Ancestral, Verdant* | Healing Power, `RES`, Mana Regen/5s, Undead/Blight Bonus |
+| **Dread & Siphon** | *Hollowed, Veiled, Blood-Drinker's, Night-Veined, Ashen* | Shadow/DoT Power, Lifesteal %, `RES`, Threat or Pet Power |
 
 ### B. Suffix Families (Specialization, Resists & Utility)
 
 | Suffix Family | Example Suffix Tokens | Secondary Stat Payload |
 | :--- | :--- | :--- |
-| **Dual Attributes** | *of the Bear (`STA/STR`), of the Owl (`WIS/INT`), of the Wolf (`AGI/STA`), of the Sovereign (`WIL/INT`)* | Balanced dual primary stat pair for clean class itemization |
+| **Dual Attributes** | *of the Bear (`STR`), of the Lynx (`DEX`), of the Owl (`RES`), of the Wolf and the Boar (`STR/DEX`), of the Stag (`STR/RES`), of the Raven and the Sovereign (`DEX/RES`)* | Pure or paired primary attributes for clean class itemization |
 | **Elemental & Planar Wards** | *of the Hearth (`Fire Res`), of the Glacier (`Cold Res`), of Silver-Moss (`Disease/Blight Res`), of Venom-Ward (`Poison Res`), of the Mirror (`Arcane Res`), of Dusk-Guard (`Shadow Res`)* | High targeted Resistance (`+12` to `+48` by `iLvl`)—essential for preparing solo/small-group dungeon pushes! |
 | **Sustain & Recovery** | *of Renewal, of the Campfire, of Clarity, of Second Wind* | In-combat HP/Mana/Endurance Regen, `+10%` Bandage/Potion efficacy |
 | **Tactical Edge** | *of Keen Sight, of Silent Steps, of the Tracker, of Haste* | Night-vision radius, Stealth margin, Movement Speed (`+3–8%`), Interrupt bonus |
@@ -710,7 +717,7 @@ When a creature falls or a chest opens, the engine builds a **`BiomeLootBias` pr
 | **Veridia** *(Gnollcrag Warrens, Frontier)* | Frontier Iron, Veridian Steel, Dire-Wolf Hide | Martial Might, Bastion Bulwark, Skirmisher | Dual Attributes (`Bear/Wolf`), Campfire Sustain | *Alpha's Pack-Howl*, *Silver-Dawn Exorcism* | Riveted pine-keep iron, braided wolf-pelt trim, clean warm brass. |
 | **Emerald Reach** *(Sylvaris, Vael-Root)* | Heartwood, Ironbark, Living-Leaf Leather, Sylvaris Wool | Sacred & Primal Grace, Skirmisher Finesse | Keen Sight, Renewal, Silent Steps | *Spore-Maw Leech*, *Alpha's Pack-Howl* | Alabaster filigree, bark-textured matte guards, living leaf clasps. |
 | **The Under-Roots** *(Root-Maw Abyss, Nyx-Vael)* | Umbral Shadow-Silk, Bog-Drake Scale, Basalt | Dread & Siphon, Ley Arcana | `Poison Res`, `Shadow Res`, Silent Steps | *Dusk-Vein Siphon*, *Spore-Maw Leech* | Polished purple-black slate, recessed violet vein inlays (`≤ 0.15×`). |
-| **Ironspine / Sunken Forge of Bel-Khaz** | Bel-Khaz Deep-Iron, Runic Bronze | Bastion Bulwark, Martial Might | **`Fire Res`**, `STR/STA`, Armor Pen | *Cinder-Veil Ignition*, *Aegis of the Ironspine* | Hammered magma-darkened iron, Dwarven rune-channels, cooling coal fissures. |
+| **Ironspine / Sunken Forge of Bel-Khaz** | Bel-Khaz Deep-Iron, Runic Bronze | Bastion Bulwark, Martial Might | **`Fire Res`**, `STR`, Armor Pen | *Cinder-Veil Ignition*, *Aegis of the Ironspine* | Hammered magma-darkened iron, Dwarven rune-channels, cooling coal fissures. |
 | **Ashen Archipelago** *(Cinderwick, Ziggurat)* | Solkara Obsidian-Bronze, Brass, Wyvern/Basilisk Hide | Skirmisher, Dread & Siphon, Ley Arcana | **`Poison Res`**, **`Fire Res`**, Haste | *Clockwork Overdrive*, *Serpent-Fang Venom* | Riveted Cinderwick brass gauges, stepped bronze drake-scales, emerald inlays. |
 | **The Frozen Crown** *(Frost-Thane, Sky-Roost)* | Stoneborn Runesteel, Frost-Wyrm Scale, Glacier-Ashwood | Bastion Bulwark, Martial Might, Sacred Grace | **`Cold Res`**, **`Arcane Res`**, Max HP | *Glacial Rime-Shatter*, *Aegis of the Ironspine* | Frost-dusted rune steel, pale mammoth-ivory fittings, crystalline facets. |
 | **Hollowed Dead** *(Duskhollow Keep, 7 Palettes)* | Silvered Steel, Crypt-Bone, Gilded Bronze | Dread & Siphon, Sacred Grace (purified drops) | **`Shadow Res`**, `Disease Res`, Undead Bane | *Silver-Dawn Exorcism*, *Dusk-Vein Siphon* | Weathered ossuary lacquer (`ivory`/`crypt`/`gilded`/`lich` palette accents). |
@@ -738,55 +745,55 @@ When a creature falls or a chest opens, the engine builds a **`BiomeLootBias` pr
 
 2. **`Silvered Veridian Steel Dirk of the Wolf`** *(Lv 15 · Uncommon · iLvl 16 · Duskhollow Courtyard)*
    * **Slot:** 1H Dagger (Pierce) · `24.8 DPS` (`1.8s` delay) · **Tag:** `Magic / Silver` (`+10%` vs. Hollowed Dead)
-   * **Stats:** `+6 AGI`, `+5 STA`, `+8 Shadow Res`
+   * **Stats:** `+6 DEX`, `+5 STR`, `+8 Shadow Res`
    * **Visual:** Clean brushed silver-alloy blade reflecting torchlight crisply (`0.0` emissive).
 
 3. **`Ironmaw's Jagged Greatsword of Renewal`** *(Lv 16 · Rare Seeded Boss Drop · iLvl 18 · War-Chief Ironmaw, Gnollcrag Warrens)*
    * **Slot:** 2H Sword (Slash) · `36.4 DPS` (`3.4s` delay) · **Tag:** `Magic`
-   * **Stats:** `+11 STR`, `+9 STA`, `+14` Attack Power, `+4 HP/5s` *(Procedural Suffix: of Renewal)*
+   * **Stats:** `+20 STR`, `+14` Attack Power, `+4 HP/5s` *(Procedural Suffix: of Renewal)*
    * **Seeded Aspect — *Redjaw Pack-Cleave*:** *Sundering Cleave* and melee crits restore `5%` Endurance and trigger a minor bleed (`10s ICD`).
    * **Visual:** Scarred Silver Concord greatsword notched along the spine with bound wolf-fang pommel (`0.08×` subtle etched fuller sheen).
 
 4. **`Stalwart Bel-Khaz Deep-Iron Helm of the Hearth`** *(Lv 28 · Rare · iLvl 29 · The Sunken Forge of Bel-Khaz)*
    * **Slot:** Head (Plate) · `148 AC`
-   * **Stats:** `+14 STA`, `+10 STR`, `+34 Fire Res`, `+6%` Stun Poise
+   * **Stats:** `+24 STR`, `+34 Fire Res`, `+6%` Stun Poise
    * **Aspect — *Aegis of the Ironspine*:** Dropping below `45%` HP raises an `18%` Max HP granite absorb barrier (`45s ICD`).
    * **Visual:** Forged basalt-dark Dwarven barbute with inlaid hammered copper runes (`0.12×` pre-bloom rune glow).
 
 5. **`Cinder-Filter Waxed Coat of Silver-Moss`** *(Lv 32 · Exquisite · iLvl 34 · The Blighted Abbey of Saint Veyn)*
    * **Slot:** Chest (Leather) · `212 AC` · Weight: `6.5` stone *(Monk/Rogue/Druid friendly)*
-   * **Stats:** `+18 AGI`, `+16 WIS`, `+15 STA`, `+42 Disease/Blight Res`, `+12%` Potion Efficacy
+   * **Stats:** `+18 DEX`, `+16 RES`, `+15 STR`, `+42 Disease/Blight Res`, `+12%` Potion Efficacy
    * **Aspect — *Silver-Beak Filter*:** Neutralizes 1 *Ash-Choke* or Blight stack every `18s`, healing `4%` HP.
    * **Visual:** Oiled soot-black Plague-Doctor trenchcoat with riveted brass herbal canisters and weathered moss-green lining (`0.25×` warm amber belt-clasp glint).
 
 6. **`Whispering Umbral Silk Cowl of the Sovereign`** *(Lv 36 · Exquisite · iLvl 37 · The Root-Maw Abyss)*
    * **Slot:** Head (Cloth) · `86 AC`
-   * **Stats:** `+22 WIL`, `+19 INT`, `+14 STA`, `+28 Shadow Res`, `+6%` Spell Haste
+   * **Stats:** `+41 RES`, `+14 STR`, `+28 Shadow Res`, `+6%` Spell Haste
    * **Aspect — *Dusk-Vein Siphon*:** Landing an interrupt or Mez/Charm break restores `6%` HP & Mana (`10s ICD`).
    * **Visual:** Sleek Nyx-Vael charcoal-plum hood traced with faint violet subdermal-style silk embroidery (`0.65×` quiet vein sheen, zero neon bloom).
 
 7. **`Tinker-Forged Brass Pressure-Lantern of Keen Sight`** *(Lv 38 · Exquisite · iLvl 39 · Cinderwick Under-Vaults)*
    * **Slot:** `LightSource` (Belt-Clipped — Hands-Free!)
-   * **Stats:** `+16 AGI`, `+14 STA`, `+18 m` Warm `2600K` Light Radius, `+22 Fire Res`, `+8%` Trap/Stealth Detection *(Toggleable shutter for stealth!)*
+   * **Stats:** `+16 DEX`, `+14 STR`, `+18 m` Warm `2600K` Light Radius, `+22 Fire Res`, `+8%` Trap/Stealth Detection *(Toggleable shutter for stealth!)*
    * **Aspect — *Clockwork Overdrive*:** 3 consecutive hits vent micro-steam granting `+18%` Haste for `6s` (`20s ICD`).
    * **Visual:** Articulated brass-and-quartz pressure lantern with tiny spinning gears and warm flickering lamp light (`≤ 1.0×` HDR glass lens).
 
 8. **`Rift-Ebony Resonant Lute of the Mirror`** *(Lv 46 · Exquisite · iLvl 48 · Ziggurat of the Shattered Fang)*
    * **Slot:** `ClassFocus` (Bard String Instrument)
-   * **Stats:** `+26 WIL`, `+20 STA`, `+22%` String/Healing Song Potency, `+38 Arcane Res`, `+24 Poison Res`
+   * **Stats:** `+26 RES`, `+20 STR`, `+22%` String/Healing Song Potency, `+38 Arcane Res`, `+24 Poison Res`
    * **Aspect — *Serpent-Fang Venom*:** *Resonant Thrust* and offensive Chants apply stacking Poison + `25%` Snare (`14s ICD`).
    * **Visual:** Carved volcanic ebony bowl inlaid with emerald jade serpent-scales (`0.85×` localized jade refraction).
 
 9. **`Crown of the Frost-Thane of Clarity`** *(Lv 58 · Mythic Seeded Boss Drop · iLvl 61 · King Torvald, Hall of the Frost-Thane)*
    * **Slot:** Head (Plate) · `362 AC`
-   * **Stats:** `+34 STA`, `+28 STR`, `+22 WIL`, `+48 Cold Res`, `+18 Mana/End Regen` *(Procedural Suffix: of Clarity)*
+   * **Stats:** `+62 STR`, `+22 RES`, `+48 Cold Res`, `+18 Mana/End Regen` *(Procedural Suffix: of Clarity)*
    * **Signature Lore Aspect — *Jotun's Unyielding Poise*:** Grants Knockback immunity; blocking or taking a boss cleave triggers *Glacial Rime-Shatter* AoE frost nova (`12s ICD`).
    * **Loom-Socket:** `1 Open Aspect Imprint Slot`
    * **Visual:** Sculpted glacial Runesteel circlet with faceted frost-crystals and curling physical cold vapor (`≤ 1.4×` HDR cap, `14` micro-particles/sec).
 
 10. **`Vaelryx's Pale-Crowned Longbow of Star-Ash`** *(Lv 60 · Mythic Seeded Sovereign Drop · iLvl 64 · Vaelryx the Pale-Crowned, Sky-Roost of Vaelryx)*
     * **Slot:** Ranged Longbow (Pierce) · `118.5 DPS` (`2.6s` delay) · **Tag:** `Magic / Planar Pierce`
-    * **Stats:** `+38 AGI`, `+28 STA`, `+24 WIS`, `+8%` Crit Chance, `+40 Cold Res`, `+30 Arcane Res`
+    * **Stats:** `+38 DEX`, `+28 STR`, `+24 RES`, `+8%` Crit Chance, `+40 Cold Res`, `+30 Arcane Res`
     * **Signature Lore Aspect — *Tempest of the Pale Crown*:** Bow crits call down a hairline silver-cobalt lunar fleck dealing bonus Astral damage and resetting *Wind-Vault* CD by `4s` (`10s ICD`).
     * **Loom-Socket:** `1 Open Aspect Imprint Slot`
     * **Visual:** Dragon-rib and Star-Ash Damascus recurve trailing faint orbiting lunar motes and casting a soft `6800K` moonlight glint on the archer's gauntlets (`≤ 1.75×` HDR ceiling, `2.0 m` local GI).

@@ -92,10 +92,10 @@
       "safe_m": 6,
       "pct_per_m": 0.06,
       "lethal_m": 22,
-      "safe_fall_m_at_cap": 4
+      "safe_fall_m": 4
     },
     "speed_rule": "run × (1 + max(mount bonus, run buff)) × (1 + snares), never below 0",
-    "note": "Run-speed buffs (Spirit of the Wolf, Selo's) share the run_speed stacking group: the best one counts. A mount replaces them while ridden. Snares multiply on top. Sprinting is outside combat only and costs Endurance (classes without Endurance pay nothing). Breath runs out after 30 s under water; then 10% of max health every 2 s. Falls hurt from 6 m: 6% of max health per metre beyond, death at 22 m; Safe Fall at the cap adds 4 safe metres; the Elf's Sylvaris Step halves it."
+    "note": "Run-speed buffs (Spirit of the Wolf, Selo's) share the run_speed stacking group: the best one counts. A mount replaces them while ridden. Snares multiply on top. Sprinting is outside combat only and costs Endurance (classes without Endurance pay nothing). Breath runs out after 30 s under water; then 10% of max health every 2 s. Falls hurt from 6 m: 6% of max health per metre beyond, death at 22 m; Safe Fall adds 4 safe metres × the class skill; the Elf's Sylvaris Step halves it."
   },
   "mounts": {
     "from_level": 15,

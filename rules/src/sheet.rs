@@ -26,6 +26,8 @@ pub struct GearSum {
     pub weapon_type: DamageType,
     pub magic_weapon: bool,
     pub ranged_weapon: bool,
+    /// The weapon skill the weapon in use counts under (`progression.json` skills).
+    pub weapon_skill: String,
     /// A shield is worn: its size against a kite shield (1.0), which scales the class's block.
     pub shield: Option<f32>,
     /// Average item level (Heroic Over-Power reads it).
@@ -140,9 +142,84 @@ pub struct Sheet {
     /// Heroic Over-Power: effective levels added on the player's side of
     /// every level-delta lookup (`combat.over_power`).
     pub over_power: f32,
+    /// What one attribute point above the baseline gives this unit
+    /// (`AttrEffects::rates`); buffs on attributes use it. Empty for mobs and pets.
+    pub attr_rates: Vec<(Attr, Derived, f32)>,
+    /// Mez and Charm this unit casts last longer by this fraction (capped).
+    pub cc_duration: f32,
+    /// Hostile `cc.resisted` kinds land this much less often on it (capped).
+    pub cc_resist: f32,
+    /// Cast speed from the sheet (DEX, gear); buffs add on top.
+    pub spell_haste: f32,
+    /// Multiplier on every weapon hit: the class's weapon skill for the weapon in use.
+    pub weapon_skill: f32,
+    /// Multiplier on the spell-power part of spells: the class's spellcraft.
+    pub spellcraft: f32,
 }
 
 impl Rules {
+    /// What one attribute point above the baseline gives `class` at `level`: its
+    /// profile's rates (`AttrEffects::rates`), less what the class cannot use
+    /// (finesse attack power without a bow, two weapons or fists; mana without a
+    /// mana pool; parry for a class that never parries).
+    pub fn class_attr_rates(
+        &self,
+        class: &str,
+        level: u32,
+    ) -> Result<Vec<(Attr, Derived, f32)>, LoadError> {
+        let cl = self.class(class)?;
+        let finesse = matches!(
+            cl.weapon.style,
+            WeaponStyle::Ranged | WeaponStyle::DualWield | WeaponStyle::Unarmed
+        );
+        let has_mana = cl.pools.iter().any(|p| p.resource == Resource::Mana);
+        Ok(self
+            .combat
+            .attributes
+            .rates(&cl.attribute_profile, level)
+            .into_iter()
+            .filter(|(_, d, _)| match d {
+                Derived::FinesseAttackPower => finesse,
+                Derived::MaxMana => has_mana,
+                Derived::Parry => cl.parry > 0.0,
+                _ => true,
+            })
+            .collect())
+    }
+
+    /// What `points` of `attr` give `class` at `level`, effect by effect (for
+    /// tooltips: "+10 Strength: +150 health, +8 attack power").
+    pub fn attribute_worth(
+        &self,
+        class: &str,
+        level: u32,
+        attr: Attr,
+        points: f32,
+    ) -> Result<Vec<(Derived, f32)>, LoadError> {
+        Ok(self
+            .class_attr_rates(class, level)?
+            .into_iter()
+            .filter(|(a, _, _)| *a == attr)
+            .map(|(_, d, r)| (d, r * points))
+            .collect())
+    }
+
+    /// A class's fixed skill, with its race's `skill_bonus` on every skill the
+    /// class has above 0. Unknown skills are 0. The one place a skill value is made.
+    pub fn skill(&self, class: &str, race: &str, skill: &str) -> Result<f32, LoadError> {
+        let base = self.class(class)?.skills.get(skill).copied().unwrap_or(0.0);
+        if base <= 0.0 {
+            return Ok(0.0);
+        }
+        let bonus: f32 = self
+            .race(race)?
+            .perks
+            .iter()
+            .filter_map(|p| p.values.get("skill_bonus"))
+            .sum();
+        Ok(base + bonus)
+    }
+
     /// Armour value that gives mitigation `m` against an attacker of `level`.
     pub fn armor_for(&self, m: f32, level: f32) -> f32 {
         let c = &self.combat;
@@ -270,6 +347,7 @@ impl Rules {
             // Uncommon or better from iLvl 15 carries the Magic/Silver tag (06 §3.2).
             magic_weapon: gear.ilvl >= 15 && gear.rarity != Rarity::Common,
             ranged_weapon: matches!(cl.weapon.style, WeaponStyle::Ranged),
+            weapon_skill: cl.weapon.skill.clone(),
             shield: matches!(cl.weapon.style, WeaponStyle::OneHandShield).then_some(1.0),
             ilvl: gear.ilvl,
             stats: BTreeMap::new(),
@@ -304,43 +382,33 @@ impl Rules {
         let ae = &c.attributes;
         let above = |a: Attr| (attrs[&a] - ae.baseline).max(0.0);
         let stat = |s: S| gear.stats.get(&s).copied().unwrap_or(0.0);
+        let attr_rates = self.class_attr_rates(class, level)?;
+        let from = |d: Derived| -> f32 {
+            attr_rates
+                .iter()
+                .filter(|(_, g, _)| *g == d)
+                .map(|(a, _, r)| above(*a) * r)
+                .sum()
+        };
 
-        let max_hp = cl.hp_base
-            + cl.hp_per_level * (lv - 1.0)
-            + above(Attr::Sta) * ae.hp_per_sta.at(lv)
-            + stat(S::MaxHp);
+        let max_hp =
+            cl.hp_base + cl.hp_per_level * (lv - 1.0) + from(Derived::MaxHp) + stat(S::MaxHp);
         let mut pool_max = BTreeMap::new();
         for p in &cl.pools {
             let mut m = p.max + p.max_per_level * (lv - 1.0);
             if p.resource == Resource::Mana {
-                if let Some(a) = cl.mana_attr {
-                    m += above(a) * ae.mana_per_point.at(lv);
-                }
-                m += stat(S::MaxMana);
+                m += from(Derived::MaxMana) + stat(S::MaxMana);
             }
             pool_max.insert(p.resource, m);
         }
-        let finesse = matches!(
-            cl.weapon.style,
-            WeaponStyle::Ranged | WeaponStyle::DualWield | WeaponStyle::Unarmed
-        );
-        let attack_power = above(Attr::Str) * ae.ap_per_str
-            + if finesse {
-                above(Attr::Agi) * ae.ap_per_agi
-            } else {
-                0.0
-            }
-            + stat(S::AttackPower);
-        let spell_power = cl
-            .power_attr
-            .map(|a| above(a) * ae.sp_per_point)
-            .unwrap_or(0.0)
-            + stat(S::SpellPower);
-        let spell_crit = c.crit_base
-            + cl.power_attr
-                .map(|a| above(a) * ae.spell_crit_per_int)
-                .unwrap_or(0.0)
-            + stat(S::SpellCritPct) / 100.0;
+        let attack_power =
+            from(Derived::AttackPower) + from(Derived::FinesseAttackPower) + stat(S::AttackPower);
+        let spell_power = from(Derived::SpellPower) + stat(S::SpellPower);
+        let crit = c.crit_base + from(Derived::Crit);
+        let spell_crit = crit + stat(S::SpellCritPct) / 100.0;
+        let haste = from(Derived::Haste);
+        let res_all = from(Derived::ResistAll);
+        let cc = &c.cc;
 
         let mut abilities: Vec<Arc<Ability>> = cl
             .abilities
@@ -367,8 +435,8 @@ impl Rules {
             (S::ResArcane, ResistChannel::Arcane),
             (S::ResShadow, ResistChannel::Shadow),
         ] {
-            if stat(s) > 0.0 {
-                resist.insert(ch, stat(s));
+            if stat(s) + res_all > 0.0 {
+                resist.insert(ch, stat(s) + res_all);
             }
         }
         Ok(Sheet {
@@ -381,18 +449,18 @@ impl Rules {
             armor: gear.armor,
             resist,
             weapon_dps: gear.weapon_dps,
-            delay: gear.delay / (1.0 + stat(S::MeleeHastePct) / 100.0),
+            delay: gear.delay / (1.0 + haste + stat(S::MeleeHastePct) / 100.0),
             weapon_type: gear.weapon_type,
             magic_weapon: gear.magic_weapon,
             ranged_weapon: gear.ranged_weapon,
             attack_power,
             spell_power,
             spell_scale: 1.0,
-            crit: c.crit_base + above(Attr::Agi) * ae.crit_per_agi + stat(S::CritPct) / 100.0,
+            crit: crit + stat(S::CritPct) / 100.0,
             spell_crit,
-            dodge: cl.dodge + above(Attr::Agi) * ae.dodge_per_agi + stat(S::DodgePct) / 100.0,
+            dodge: cl.dodge + from(Derived::Dodge) + stat(S::DodgePct) / 100.0,
             parry: if cl.parry > 0.0 {
-                cl.parry + above(Attr::Agi) * ae.parry_per_agi + stat(S::ParryPct) / 100.0
+                cl.parry + from(Derived::Parry) + stat(S::ParryPct) / 100.0
             } else {
                 0.0
             },
@@ -400,7 +468,7 @@ impl Rules {
                 Some(size) => cl.block * size + stat(S::BlockPct) / 100.0,
                 None => 0.0,
             },
-            regen_pct: above(Attr::Wil) * ae.regen_per_wil,
+            regen_pct: 0.0,
             pools: cl.pools.clone(),
             pool_max,
             reach: c.melee_reach,
@@ -418,6 +486,12 @@ impl Rules {
             power: Power::default(),
             augments: BTreeMap::new(),
             over_power: self.combat.over_power.bonus(level, gear.ilvl),
+            cc_duration: from(Derived::CcDuration).min(cc.duration_cap),
+            cc_resist: from(Derived::CcResist).min(cc.resist_cap),
+            spell_haste: haste + stat(S::SpellHastePct) / 100.0,
+            weapon_skill: self.skill(class, race, &gear.weapon_skill)?,
+            spellcraft: self.skill(class, race, "spellcraft")?,
+            attr_rates,
             attrs,
         })
         .and_then(|mut s| {
@@ -531,6 +605,12 @@ impl Rules {
             power: Power::default(),
             augments: BTreeMap::new(),
             over_power: 0.0,
+            attr_rates: vec![],
+            cc_duration: 0.0,
+            cc_resist: 0.0,
+            spell_haste: 0.0,
+            weapon_skill: 1.0,
+            spellcraft: 1.0,
         };
         apply_power(&mut s, power);
         Ok(s)
@@ -601,6 +681,12 @@ impl Rules {
             power: Power::default(),
             augments: BTreeMap::new(),
             over_power: 0.0,
+            attr_rates: vec![],
+            cc_duration: 0.0,
+            cc_resist: 0.0,
+            spell_haste: 0.0,
+            weapon_skill: 1.0,
+            spellcraft: 1.0,
         })
     }
 }

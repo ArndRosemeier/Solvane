@@ -5,7 +5,8 @@
   "weapon": {
     "style": "one_hand_shield",
     "delay": 2.6,
-    "damage_type": "slash"
+    "damage_type": "slash",
+    "skill": "slash"
   },
   "pools": [
     {
@@ -21,21 +22,16 @@
       "decay_rest": 0.5
     }
   ],
+  "attribute_profile": "melee",
   "attributes": {
-    "str": 20,
-    "agi": 15,
-    "sta": 22,
-    "int": 8,
-    "wis": 8,
-    "wil": 12
+    "str": 32,
+    "dex": 15,
+    "res": 8
   },
   "attribute_growth": {
-    "str": 1.0,
-    "agi": 0.6,
-    "sta": 1.1,
-    "int": 0.2,
-    "wis": 0.2,
-    "wil": 0.4
+    "str": 2.1,
+    "dex": 0.6,
+    "res": 0.2
   },
   "hp_base": 80,
   "hp_per_level": 14,
@@ -43,12 +39,22 @@
   "parry": 0.06,
   "block": 0.15,
   "gear_weights": {
-    "str": 0.35,
-    "agi": 0.15,
-    "sta": 0.45,
-    "int": 0,
-    "wis": 0,
-    "wil": 0.05
+    "str": 0.8,
+    "dex": 0.15,
+    "res": 0.05
+  },
+  "skills": {
+    "slash": 1.0,
+    "pierce": 0.85,
+    "blunt": 0.85,
+    "hand_to_hand": 0.85,
+    "archery": 0.85,
+    "spellcraft": 0.0,
+    "first_aid": 1,
+    "safe_fall": 0.0,
+    "pick_locks": 0.0,
+    "tracking": 0.0,
+    "sneak": 0.0
   },
   "behaviour": {
     "preferred_range": 2.5

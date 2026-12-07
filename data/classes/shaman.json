@@ -5,7 +5,8 @@
   "weapon": {
     "style": "one_hand_shield",
     "delay": 2.8,
-    "damage_type": "blunt"
+    "damage_type": "blunt",
+    "skill": "blunt"
   },
   "pools": [
     {
@@ -17,35 +18,38 @@
       "regen_rest_pct": 0.02
     }
   ],
+  "attribute_profile": "caster",
   "attributes": {
-    "str": 14,
-    "agi": 10,
-    "sta": 18,
-    "int": 8,
-    "wis": 22,
-    "wil": 12
+    "str": 22,
+    "dex": 10,
+    "res": 22
   },
   "attribute_growth": {
-    "str": 0.5,
-    "agi": 0.3,
-    "sta": 0.9,
-    "int": 0.2,
-    "wis": 1.1,
-    "wil": 0.4
+    "str": 1.4,
+    "dex": 0.5,
+    "res": 1.1
   },
   "hp_base": 65,
   "hp_per_level": 11,
-  "mana_attr": "wis",
-  "power_attr": "wis",
   "dodge": 0.04,
   "block": 0.1,
   "gear_weights": {
-    "str": 0.1,
-    "agi": 0.05,
-    "sta": 0.35,
-    "int": 0,
-    "wis": 0.45,
-    "wil": 0.05
+    "str": 0.3,
+    "dex": 0.15,
+    "res": 0.55
+  },
+  "skills": {
+    "slash": 0.0,
+    "pierce": 0.85,
+    "blunt": 1.0,
+    "hand_to_hand": 0.5,
+    "archery": 0.0,
+    "spellcraft": 1.0,
+    "first_aid": 0.8,
+    "safe_fall": 0.0,
+    "pick_locks": 0.0,
+    "tracking": 0.0,
+    "sneak": 0.0
   },
   "behaviour": {
     "preferred_range": 26,
@@ -381,20 +385,14 @@
                 "stat": {
                   "attr": "str"
                 },
-                "value": 12
-              },
-              {
-                "stat": {
-                  "attr": "sta"
-                },
-                "value": 12
+                "value": 24
               }
             ],
             "group": "haste_spell"
           }
         ]
       },
-      "note": "+15% STR/STA/AGI approximated as flat +12."
+      "note": "+15% STR/STA/AGI (before 0.063) approximated as flat +24 STR."
     },
     {
       "id": "purge_blight",

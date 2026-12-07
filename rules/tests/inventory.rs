@@ -70,7 +70,7 @@ fn starting_kit_is_worn_and_makes_the_sheet() {
     assert!(
         dressed.tags.contains(&"shield".to_string()) && !naked.tags.contains(&"shield".to_string())
     );
-    assert!(dressed.attrs[&Attr::Sta] > naked.attrs[&Attr::Sta]);
+    assert!(dressed.attrs[&Attr::Str] > naked.attrs[&Attr::Str]);
 }
 
 #[test]

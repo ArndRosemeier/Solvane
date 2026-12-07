@@ -106,7 +106,7 @@ pub struct Fall {
     pub safe_m: f32,
     pub pct_per_m: f32,
     pub lethal_m: f32,
-    pub safe_fall_m_at_cap: f32,
+    pub safe_fall_m: f32,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]

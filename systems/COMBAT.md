@@ -29,7 +29,7 @@ All attacks resolve in this order (CMB-03, CMB-06):
 
 1. **Hit.** Weapons roll the con table's hit chance (`level_delta.hit`, 88% at even level). Spells roll the spell land chance `clamp(0.92 + 0.03·A − R/(R + 220 + 6·L), 0.10, 0.98)` (06 §1.2); direct damage spells use it without the resist part, because resist already reduces their damage.
 2. **Avoidance** (weapons only): dodge, then parry, then block. A defender facing someone else cannot parry or block, which is what lets a Rogue's Backstab land.
-3. **Crit:** 5% base plus agility (weapons) or the power attribute (spells), ×1.5 (heals ×1.45). Damage over time does not crit.
+3. **Crit:** 5% base plus DEX (weapons and spells), ×1.5 (heals ×1.45). Damage over time does not crit.
 4. **Block** removes 50% of the hit.
 5. **Level difference:** player hits are multiplied by `OutDmgMult`, mob hits by `InDmgMult` (06 §1.2 formulas; the table rounds them, the formulas win: CMB-05).
 6. **Defence:** physical damage by armour `AC/(AC + 420 + 28·attacker level)` (cap 72%), magic by the channel's resist `R/(R + 160 + 5·attacker level)` (cap 75%).
@@ -39,7 +39,9 @@ All attacks resolve in this order (CMB-03, CMB-06):
 
 **Damage types** (CMB-07): slash, pierce and blunt meet armour; fire, cold, poison, disease, arcane and shadow meet their resist; radiant, lightning, astral, psychic and spirit meet arcane; nature meets poison. Families add per-type weaknesses (skeletons take +20% blunt, CMB-08).
 
-**Attributes** (STA-01..03): baseline 10; every point above it gives the bible's per-point effects (06 §1.3). Each class has starting values and growth per level; each race adds a few points; gear adds attribute points from the item power budget (a full kit at the character's level; the rarity's `attribute_share` of its budget, 0.735 for Uncommon, split by the class's gear weights; since 0.009 the share is what the loot roller really makes, see [`LOOT.md`](./LOOT.md)). Health is class base + per level + STA above baseline × `(6 + 0.28·L)`; mana is pool base + INT or WIS above baseline × `(7 + 0.30·L)`.
+**Attributes** (STA-01..03, reworked 0.063): three, STR, DEX and Resonance (RES), baseline 10. Every point above the baseline gives what `combat.json` → `attributes.effects` lists (STR: health `3.3 + 0.154·L`, attack power 0.8; DEX: finesse attack power 1.4, crit, dodge, parry 0.06–0.08%, haste 0.01%, Mez/Charm duration 0.4%; RES: mana `7 + 0.3·L`, spell power 1.6, resist all `0.2 + 0.01·L`, CC resistance 0.1%), times the class's profile (`attribute_profile`: `caster` health ×1.9, attack power ×0.5, crit ×2.5; `melee` no mana or spell power, magic avoidance ×3; `hybrid` magic avoidance ×2). What a class cannot use is dropped (`Rules::class_attr_rates`, the one place): finesse attack power without a bow, two weapons or fists, mana without a mana pool, parry for a class that never parries. Buffs on an attribute go through the same rates in a fight. Each class has starting values and growth per level; each race adds a few points; gear adds attribute points from the item power budget (a full kit at the character's level; the rarity's `attribute_share` of its budget, 0.735 for Uncommon, split by the class's gear weights; the share is what the loot roller really makes, see [`LOOT.md`](./LOOT.md)). The 0.063 rework kept every class's health, attack power, spell power and mana within about 10% of the six-attribute numbers.
+
+**Skills** (reworked 0.063): fixed per class, 0–1, multipliers. The class weapon is always at 1.0; other weapons the class may use at 0.85; bare hands 0.5 (Monk 1.0). Spellcraft multiplies the spell-power part of spells (1.0 for every class that casts). A Human adds 0.02 to every skill the class has. The simulator uses the same values.
 
 **Armour** comes from the armour weight: cloth 21%, leather 32%, chain 44%, plate 57% mitigation against a same-level attacker (the middle of 06's bands).
 

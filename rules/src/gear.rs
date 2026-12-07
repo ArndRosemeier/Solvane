@@ -24,11 +24,8 @@ const REFERENCE_SHIELD_BLOCK: f32 = 0.18;
 fn attr_of(s: ItemStat) -> Option<Attr> {
     Some(match s {
         ItemStat::Str => Attr::Str,
-        ItemStat::Agi => Attr::Agi,
-        ItemStat::Sta => Attr::Sta,
-        ItemStat::Int => Attr::Int,
-        ItemStat::Wis => Attr::Wis,
-        ItemStat::Wil => Attr::Wil,
+        ItemStat::Dex => Attr::Dex,
+        ItemStat::Res => Attr::Res,
         _ => return None,
     })
 }
@@ -101,6 +98,16 @@ impl Rules {
             (_, Some(r), None) => (Some(r), true),
             _ => (None, false),
         };
+        let kind = match weapon {
+            Some(w) => Some(self.base(&w.base)?.kind.as_str()),
+            None => None,
+        };
+        let weapon_skill = self
+            .progression
+            .skills
+            .weapon_skill(kind)
+            .unwrap_or("hand_to_hand")
+            .to_string();
         let (mut dps, delay, dtype, magic) = match weapon {
             Some(w) => {
                 let ws = w.weapon.as_ref().expect("filtered on weapon");
@@ -135,6 +142,7 @@ impl Rules {
             weapon_type: dtype,
             magic_weapon: magic,
             ranged_weapon,
+            weapon_skill,
             shield,
             ilvl,
             stats,

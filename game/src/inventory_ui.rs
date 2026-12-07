@@ -3,7 +3,7 @@
 //! The screen (I or B): brass orrery rings around the live character (the
 //! camera turns to face them, so the paper doll is the real 3D body with its
 //! real weapons), the equipment slots riding the rings, the satchel and bags
-//! on a glass panel with coin and weight, and the character sheet under them
+//! on a glass panel with coin, and the character sheet under them
 //! from the player's fight sheet. Drag and drop moves things; a click wears
 //! a thing or takes it off. Tooltips compare with what is worn.
 //!
@@ -195,12 +195,6 @@ impl InventoryUi {
             Align2::LEFT_TOP,
             "Satchel and bags",
             "title",
-        );
-        ui.label(
-            pos2(x0, 170.0),
-            Align2::LEFT_TOP,
-            &v.weight,
-            if v.encumbered { "bad" } else { "quiet" },
         );
         ui.label(pos2(px + 594.0, 170.0), Align2::RIGHT_TOP, &v.coin, "quiet");
         for (n, (loc, c)) in v.cells.iter().enumerate() {

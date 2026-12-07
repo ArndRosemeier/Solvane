@@ -73,11 +73,8 @@ pub enum SlotGroup {
 #[serde(rename_all = "snake_case")]
 pub enum ItemStat {
     Str,
-    Agi,
-    Sta,
-    Int,
-    Wis,
-    Wil,
+    Dex,
+    Res,
     MaxHp,
     MaxMana,
     Armor,
@@ -121,15 +118,7 @@ pub enum ItemStat {
 
 impl ItemStat {
     pub fn is_attribute(self) -> bool {
-        matches!(
-            self,
-            ItemStat::Str
-                | ItemStat::Agi
-                | ItemStat::Sta
-                | ItemStat::Int
-                | ItemStat::Wis
-                | ItemStat::Wil
-        )
+        matches!(self, ItemStat::Str | ItemStat::Dex | ItemStat::Res)
     }
     pub fn is_resist(self) -> bool {
         matches!(
