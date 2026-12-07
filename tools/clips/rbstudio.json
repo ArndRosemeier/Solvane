@@ -1,0 +1,33 @@
+{
+  "note": "Townsfolk work clips from RBStudio's BUNDLE Survivors Animations (Fab, bought by Arnd, Fab Standard License). Source BVH in PrivateAssets fab-rbstudio-survivors (see its README); rbstudio_clips.py turns these into an Actors clip library, pack_clips seals it into assets/rbstudio/clips.pack. `from` is the clip's name in that manifest.json, `blend` the seconds at the end eased back to the first frame so a loop closes.",
+  "clips": [
+    {"name": "smith forge", "from": "AS_Heating_of_metal-Rest-1_1_2", "loop": true, "blend": 0.4},
+    {"name": "smith anvil", "from": "AS_Metal_work-1_2", "loop": true, "blend": 0.2},
+    {"name": "smith anvil 2", "from": "AS_Metal_work-1_4", "loop": true, "blend": 0.2},
+    {"name": "smith quench", "from": "AS_Metal_cooling-1_2", "loop": true, "blend": 0.4},
+    {"name": "smith bellows", "from": "AS_Blacksmith_bellows-Rest-1_1_2", "loop": true, "blend": 0.3},
+    {"name": "smith rest", "from": "AS_Metal_work-Rest-1_1_2", "loop": true, "blend": 0.3},
+    {"name": "kitchen work", "from": "AS_Kitchen-2", "loop": true, "blend": 0.3},
+    {"name": "kitchen chop", "from": "AS_Kitchen-3_1", "loop": true, "blend": 0.25},
+    {"name": "bench work", "from": "AS_Workbench-4_1", "loop": true, "blend": 0.3},
+    {"name": "bench lean", "from": "AS_Workbench-2", "loop": true, "blend": 0.3},
+    {"name": "axe chop", "from": "AS_Axe-3_1", "loop": true, "blend": 0.25},
+    {"name": "hoe", "from": "AS_Hoe-3", "loop": true, "blend": 0.25},
+    {"name": "shovel dig", "from": "AS_Shovel-3", "loop": true, "blend": 0.3},
+    {"name": "harvest crouch", "from": "AS_Harvest-2_2", "loop": true, "blend": 0.3},
+    {"name": "harvest reach", "from": "AS_Harvest-2_1", "loop": true, "blend": 0.3},
+    {"name": "plant seedlings", "from": "AS_Seedlings-4", "loop": true, "blend": 0.3},
+    {"name": "fishing rod", "from": "AS_FishingRod-2", "loop": true, "blend": 0.3},
+    {"name": "kneel craft", "from": "AS_Craft_Survival-2", "loop": true, "blend": 0.3},
+    {"name": "bench sit", "from": "AS_Log_Sit-1_2", "loop": true, "blend": 0.3},
+    {"name": "bench drink", "from": "AS_Log_Drinking-1_2", "loop": true, "blend": 0.3},
+    {"name": "bench eat", "from": "AS_Log_Eating_Soup-1_2", "loop": true, "blend": 0.3},
+    {"name": "bench craft", "from": "AS_Log_Craft-1_2", "loop": true, "blend": 0.3},
+    {"name": "stand drink", "from": "AS_Stand_Drink_Flask-1_2", "loop": true, "blend": 0.3},
+    {"name": "stand eat", "from": "AS_Stand_Eating_Fruits-1_2", "loop": true, "blend": 0.3},
+    {"name": "warm hands", "from": "AS_warming_up-1_1", "loop": true, "blend": 0.3},
+    {"name": "stand breathe", "from": "AS_breathing-1_1", "loop": true, "blend": 0.3},
+    {"name": "stand idle", "from": "AS_Baze", "loop": true, "blend": 0.3},
+    {"name": "collect", "from": "AS_Collecting-1", "loop": true, "blend": 0.3}
+  ]
+}

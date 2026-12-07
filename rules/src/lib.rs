@@ -14,6 +14,7 @@ pub mod items;
 pub mod load;
 pub mod loot;
 pub mod progress;
+pub mod quests;
 pub mod rng;
 pub mod save;
 pub mod sheet;

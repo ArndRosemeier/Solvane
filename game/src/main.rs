@@ -43,10 +43,13 @@ use solvane_game::items_check::ItemsCheck;
 use solvane_game::look::{LightFile, MoonLook, RegionLight};
 use solvane_game::nav::WalkMap;
 use solvane_game::portals::{self, PortalLooks, Portals, Stone};
+use solvane_game::quest_ui::QuestUi;
 use solvane_game::sky_clock::SkyClock;
 use solvane_game::space::LandSpace;
+use solvane_game::townsfolk::{Folk, FolkSpec};
 use solvane_game::{item_view, land, view};
 use solvane_rules::fight::FightEvent;
+use solvane_rules::quests::QuestBook;
 use solvane_rules::save::{default_save_root, now_s, CharacterSave, SaveDir, WorldSave};
 use solvane_rules::{Rules, UnitId};
 use std::collections::{BTreeMap, BTreeSet};
@@ -374,6 +377,8 @@ fn check_assets() -> EngineResult<()> {
     missing.extend(solvane_game::livestock::missing_files(&root()));
     missing.extend(solvane_game::town_cats::missing_files(&root()));
     missing.extend(solvane_game::wildlife::missing_files(&root()));
+    let folk = FolkSpec::load(&root()).map_err(bad)?;
+    missing.extend(solvane_game::townsfolk::missing_files(&root(), &folk));
     if missing.is_empty() {
         return Ok(());
     }
@@ -399,6 +404,38 @@ fn check_assets() -> EngineResult<()> {
 /// on machines without PrivateAssets; the player then fights without clips).
 fn clips_on() -> bool {
     setting("SOLVANE_CLIPS").as_deref() != Some("off")
+}
+
+/// The map places quests send players to, each with the ground it takes
+/// (an unknown place is an error: no quest step that can never be done).
+fn quest_places(
+    map: &solvane_areas::world::WorldMap,
+    book: &QuestBook,
+) -> EngineResult<Vec<solvane_game::host::QuestPlace>> {
+    book.places()
+        .into_iter()
+        .map(|id| {
+            let p = (map.places.iter().find(|p| p.id == id))
+                .ok_or_else(|| bad(format!("quests.json: no map place {id}")))?;
+            Ok(solvane_game::host::QuestPlace {
+                radius: p.footprint_m.unwrap_or(40.0).max(25.0),
+                at: p.at,
+                id,
+            })
+        })
+        .collect()
+}
+
+/// A town was drawn: its folk follow (an error if the town has no plan).
+fn folk_come(
+    folk: &mut Folk,
+    towns: &solvane_game::towns::NearTowns,
+    id: &str,
+) -> EngineResult<()> {
+    let planned = towns
+        .planned_of(id)
+        .ok_or_else(|| bad(format!("the town {id} was drawn without a plan")))?;
+    folk.town_drawn(id, planned).map_err(bad)
 }
 
 fn main() -> EngineResult<()> {
@@ -550,7 +587,7 @@ fn start_play(
     let creature_models =
         CreatureModels::load(&root().join("assets/creatures"), looks, &creatures)?;
     // Butterflies, songbirds, midges, fireflies and moths round the player.
-    let mut ambient = solvane_game::ambient::Ambient::new(area.clone(), continent.clone(), 0x5017_A2E)?;
+    let mut ambient = solvane_game::ambient::Ambient::new(area.clone(), continent.clone(), 0x0501_7A2E)?;
     // Deer, boar, foxes, rabbits and pheasants in the open land (data/wildlife.json).
     let mut wildlife =
         solvane_game::wildlife::Wildlife::load(&root(), area.clone(), continent.clone(), 0x3117_D11F)?;
@@ -567,6 +604,9 @@ fn start_play(
     // SOLVANE_DEMO=portal: a wizard who has touched the West Way-Spire opens
     // a portal to it and walks through (no fight).
     let portal_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "portal");
+    // SOLVANE_DEMO=quests: before a quest giver, hail, take the quest, the journal (quest_check.rs).
+    let quest_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "quests");
+    let mut quest_check = solvane_game::quest_check::QuestCheck::default();
     let mut hud_check = solvane_game::hud_check::HudCheck::default();
     let mut hud_ms = 0.0f32;
     if items_demo {
@@ -587,6 +627,35 @@ fn start_play(
         .unwrap_or(light.hour);
     // The world clock moves the sky (72 minutes a day); SOLVANE_CLOCK=stop holds it.
     let sky_speed = SkyClock::speed_from(setting("SOLVANE_CLOCK").as_deref()).map_err(bad)?;
+    // M4: the world's named people and their quests (host), the towns' folk
+    // going about their day (townsfolk.rs), talking and the journal (quest_ui.rs).
+    let world_dir = root().join("../data/world").join(
+        area.map
+            .continent
+            .as_deref()
+            .unwrap_or("veridia")
+            .to_lowercase(),
+    );
+    let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
+    host.set_quests(quest_book.clone());
+    host.set_quest_places(quest_places(&continent.map, &quest_book)?);
+    // Walks are timed in real seconds per game hour (the clock's mean pace).
+    let hour_s = rules.world.clock.day_s / 24.0 / if sky_speed > 0.0 { sky_speed } else { 1.0 };
+    let mut folk = Folk::new(
+        &root(),
+        FolkSpec::load(&root()).map_err(bad)?,
+        quest_book.clone(),
+        hour_s,
+    )
+    .map_err(bad)?;
+    let mut quest_ui = QuestUi::new(
+        &root().join("ui"),
+        rules,
+        (continent.map.places.iter())
+            .map(|p| (p.id.clone(), p.name.clone()))
+            .collect(),
+    )?;
+    let mut talk_near: Option<String> = None;
     let mut start = area
         .map
         .start
@@ -988,6 +1057,7 @@ fn start_play(
                 match towns.update(world, feet0)? {
                     Some(id) => {
                         eprintln!("solvane: drew the town {id}");
+                        folk_come(&mut folk, &towns, &id)?;
                         *drawn += 1;
                     }
                     None => break,
@@ -1067,6 +1137,7 @@ fn start_play(
             && esc
             && (paused || !targeting)
             && !inv_ui.open
+            && !quest_ui.open()
             && portal_menu.is_none()
         {
             paused = !paused;
@@ -1081,7 +1152,7 @@ fn start_play(
         for _ in 0..sim_steps {
             world.begin_sim_step();
             host.tick();
-            if demo && !items_demo && !hud_demo && !portal_demo {
+            if demo && !items_demo && !hud_demo && !portal_demo && !quest_demo {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
                     let at = v
                         .target
@@ -1137,6 +1208,9 @@ fn start_play(
         }
         if !demo && !paused {
             inv_ui.keys(&frame.input);
+            for i in quest_ui.keys(&frame.input, frame.ui.ctx(), talk_near.as_deref()) {
+                host.apply_intent(who, i);
+            }
         }
         let auto_attack = host.fight().unit(my_unit).auto_attacking();
         // The bar grows as levels bring abilities.
@@ -1213,6 +1287,32 @@ fn start_play(
         }
         if let Some(id) = towns.update(world, feet)? {
             eprintln!("solvane: drew the town {id}");
+            folk_come(&mut folk, &towns, &id)?;
+        }
+        // The towns' folk on the world clock; the named people stand where the host can find them.
+        {
+            let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);
+            folk.tick(world, day as f64 * 24.0 + hour as f64, &|x, z| {
+                continent.height(x, z)
+            })?;
+            for g in folk.givers() {
+                host.set_quest_person(&g.id, g.feet.to_array());
+            }
+            talk_near = (folk.givers().iter())
+                .map(|g| (g.feet.distance(feet), g))
+                .filter(|(d, _)| *d <= solvane_game::host::TALK_M)
+                .min_by(|a, b| a.0.total_cmp(&b.0))
+                .map(|(_, g)| g.id.clone());
+            let (people, drawn, walking) = folk.counts();
+            world.report(
+                "townsfolk",
+                format!("{people} people, {drawn} drawn, {walking} walking"),
+            );
+            world.report("quest_givers", folk.givers().len());
+            world.report("folk_towns", folk.towns().collect::<Vec<_>>().join(" "));
+            for (people, s) in &folk.dressed_s {
+                world.report(format!("folk_dressed_s {people}"), format!("{s:.1}"));
+            }
         }
         let (hour, _) = SkyClock::sky_of(&rules.world, clock_s);
         let daylight = solvane_game::town_cats::daylight(hour);
@@ -1364,6 +1464,7 @@ fn start_play(
         let events = host.take_events();
         for e in &events {
             doorways.on_event(world, &e.event, now)?;
+            quest_ui.on_event(&e.event, who, &quest_book, now);
         }
         for e in &events {
             let Event::Fight(fe) = &e.event else { continue };
@@ -1583,6 +1684,12 @@ fn start_play(
             cam.orbit = turn;
             cam.pitch = pitch;
         }
+        if let Some(turn) = quest_check
+            .cam_orbit()
+            .filter(|_| quest_demo && shot_view.is_none())
+        {
+            cam.orbit = turn;
+        }
         cam.follow(drawn_yaw, frame.dt, speed > 0.5);
         if inv_ui.open != lens_on {
             // Behind the inventory screen the world goes soft and the player stays sharp
@@ -1622,9 +1729,15 @@ fn start_play(
                     // neighbours.
                     let at: Vec<Vec2> = herds.animals(id).map(|a| a.at).collect();
                     let mid = at.iter().copied().sum::<Vec2>() / at.len().max(1) as f32;
-                    let one = at.iter().copied().min_by(|a, b| a.distance(mid).total_cmp(&b.distance(mid)))?;
+                    let one = at
+                        .iter()
+                        .copied()
+                        .min_by(|a, b| a.distance(mid).total_cmp(&b.distance(mid)))?;
                     let y = continent.height(one.x, one.y);
-                    Some((one.distance(Vec2::new(feet.x, feet.z)), Vec3::new(one.x, y, one.y)))
+                    Some((
+                        one.distance(Vec2::new(feet.x, feet.z)),
+                        Vec3::new(one.x, y, one.y),
+                    ))
                 })
                 .collect();
             near.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -1816,6 +1929,18 @@ fn start_play(
             for i in inv_ui.draw(frame, &v) {
                 host.apply_intent(who, i);
             }
+        }
+        if let Some(p) = host.player(who).filter(|_| !inv_ui.open) {
+            let (log, level) = (p.kit.quests.clone(), p.kit.level);
+            for i in quest_ui.draw(frame, &quest_book, &log, level, talk_near.as_deref()) {
+                host.apply_intent(who, i);
+            }
+        }
+        if quest_demo {
+            for i in quest_check.step(&mut host, who, &folk, &mut quest_ui, now) {
+                host.apply_intent(who, i);
+            }
+            quest_check.check(world, now);
         }
         let mut bot_done = bot.phase() == solvane_game::bot::FightPhase::Done;
         if hud_demo {

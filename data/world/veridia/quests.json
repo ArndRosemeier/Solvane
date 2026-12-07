@@ -1,0 +1,276 @@
+{
+  "note": "Veridia's named people and quests (alpha M4, rules/src/quests.rs). People stand at a post in their town (a building kind, a fixture kind, the market or a gate; the game finds it in the town's plan). Hail a person: [keywords] in their words lead on; a topic may offer a quest. Steps: kill, collect (from slain targets), explore (a place id of map.json), talk. Rewards come from quests.json rewards by size at the quest's level. Every kill target must stand somewhere in the world (game test: encounters.json camps). Directions are in the words: no markers.",
+  "lines": {
+    "too_low": "You have the right spirit, {name}, but come back when you have seen a little more of the road. (Level {level})",
+    "not_yet": "Not yet. There is something else that wants doing first.",
+    "on_it": "You are already about it, {name}. Go on, then.",
+    "unknown": "I can't say I know much about that."
+  },
+  "people": [
+    {
+      "id": "maren_holt",
+      "name": "Maren Holt",
+      "title": "Sergeant of the Valenport Yeomanry",
+      "people": "human",
+      "body": "f",
+      "town": "millwrights_crossing",
+      "post": "market",
+      "faction": "valenport_yeomanry",
+      "hail": "Hold there, {name}. The Yeomanry keeps the Crossing and the road both, though the road is the harder half these days. If you've a blade and a free afternoon, the [Redjaws] would like a word with it.",
+      "topics": {
+        "redjaws": {
+          "say": "Gnolls. Redjaw scouts out of the north, the ones with the rust-red manes and the laughs you can hear across a valley. They've a cookfire on the downs, east along the road past the old milestone, a little north of it where the grass is trampled flat. Four of them dead would tell the rest the road is ours. Will you see to it?",
+          "offer": "redjaws_by_the_road",
+          "after": "The scouts haven't come back to that cookfire since. But their [cacklers] still squat among the standing stones."
+        },
+        "cacklers": {
+          "say": "Bone-cacklers. Redjaw shamans, if a gnoll can be called a shaman. They sit among the standing stones further east along the downs, past the cookfire, and they rattle charms of finger-bones at the moon. Bring me two of those bone fetishes. I want to send them to the Dawnwarden in Valenport and see what the priests make of them.",
+          "offer": "the_cacklers_stones",
+          "after": "The priests in Valenport are still arguing over those fetishes. That's good work, {name}."
+        },
+        "road": {
+          "say": "The King's Causeway runs west to [Valenport] and east across the downs toward the Amber Riverlands. Keep to the stones and keep your eyes north. That's where the [Redjaws] come from."
+        },
+        "valenport": {
+          "say": "The white city on the bay, two hours west on foot. The Harbour-Warden there, Ysolde Varre, keeps the land gate. Tell her Maren sends her regards. She'll know what that means."
+        }
+      }
+    },
+    {
+      "id": "tobin_marsh",
+      "name": "Old Tobin Marsh",
+      "title": "Miller of the Crossing",
+      "people": "human",
+      "body": "m",
+      "town": "millwrights_crossing",
+      "post": "well",
+      "hail": "Eh? Oh, a traveller. Mind the water, it's cold and it's honest. I've lived at the Crossing sixty years and I still don't trust the [downs] after dark. And there's the [letter], if you're going west.",
+      "topics": {
+        "downs": {
+          "say": "Pretty by day. Barley gold to the sea. But the old Silver Concord left its bones up there: the [aqueduct], all broken arches and wisps, and the [beacon] on the hill that nobody lights. Walk up and look at both before you go chasing gnolls, and tell me if the wisps are still dancing. My eyes aren't what they were.",
+          "offer": "eyes_on_the_downs",
+          "after": "Wisps still dancing on the aqueduct, eh? Some things never change. Thank you for an old man's peace of mind."
+        },
+        "aqueduct": {
+          "say": "It carried water from the hills to Valenport once, before the Moon-Sundering. Now it carries ivy. South of the road, east of here, you can't miss the arches."
+        },
+        "beacon": {
+          "say": "Beacon Hill, south of the aqueduct, with the old watchtower on top. They say the Concord lit it when ships came in. Nobody's lit it in my lifetime."
+        },
+        "letter": {
+          "say": "My granddaughter's letter. She's a sailor's wife in Valenport, and the Harbour-Warden at the land gate, Ysolde Varre, knows every house in the harbour wards. Would you carry it to her? The roads aren't kind to an old man's knees.",
+          "offer": "a_letter_for_the_harbour",
+          "after": "Ysolde got it to her? Bless you. She writes back now and then, which is more than her father ever did."
+        }
+      }
+    },
+    {
+      "id": "ysolde_varre",
+      "name": "Ysolde Varre",
+      "title": "Harbour-Warden of the Land Gate",
+      "people": "human",
+      "body": "f",
+      "town": "valenport",
+      "post": "gate",
+      "faction": "valenport_admiralty",
+      "hail": "Welcome to Valenport, {name}. The Admiralty keeps the sea and I keep the gate. If you've business in the [harbour] wards, I'm the one to ask. Mind the [lighthouse] at dusk, it's a sight.",
+      "topics": {
+        "lighthouse": {
+          "say": "The Lighthouse of Solarius, out on the end of the Grand Sea-Wall, west past the harbour. The keepers sent no word this morning and the lamp was late last night. I can't leave the gate. Walk out and see that all is well, would you?",
+          "offer": "the_lighthouse_watch",
+          "after": "The lamp burns every night now. The keepers say a stranger came asking after them. That was you, I think."
+        },
+        "harbour": {
+          "say": "The harbour wards run from the land gate down to the Exchange Wharf. Galleons for Sylvaris and Cinderwick and far Kraghold, if you've the coin. And the Dawnwarden Basilica above it all, with its golden dome."
+        },
+        "maren": {
+          "say": "Maren Holt? She and I stood the same watch on the sea-wall, years ago. If she sent you, you'll do."
+        }
+      }
+    },
+    {
+      "id": "aldric_thorne",
+      "name": "Aldric Thorne",
+      "title": "Ranger-Captain of the Pineward",
+      "people": "human",
+      "body": "m",
+      "town": "oakhaven",
+      "post": "gate",
+      "faction": "pineward_rangers",
+      "hail": "Oakhaven, {name}. The last warm hearth before the pines close in. The Rangers watch the march from here to the crags, and lately we watch for [gnolls] more than wolves.",
+      "topics": {
+        "gnolls": {
+          "say": "Redjaws. They come down out of the [Gnollcrag] in packs, and they've been seen at [Split-Tooth] Ravine to the west. I need eyes there before I send my rangers. Go and look. Don't fight what you can't count.",
+          "offer": "trouble_at_split_tooth",
+          "after": "Split-Tooth is quieter since you walked it. But the Redjaws still pour out of the [Gnollcrag]."
+        },
+        "split-tooth": {
+          "say": "A cleft in the granite west of Oakhaven, half a day's walk through the pines. The old watch-road runs near it."
+        },
+        "gnollcrag": {
+          "say": "The Gnollcrag Warrens. The Redjaws have hollowed out the northern limestone tooth, far to the north-east, past the pines. Find its mouth and come back to me with what you saw: how many guard it, which way the paths run. Then we'll talk about going in.",
+          "offer": "the_gnollcrag_mouth",
+          "after": "You've seen the Warrens' mouth. When you're ready to go in, the Rangers will want to hear of it."
+        }
+      }
+    }
+  ],
+  "quests": [
+    {
+      "id": "redjaws_by_the_road",
+      "title": "Redjaws by the Road",
+      "level": 9,
+      "size": "normal",
+      "giver": "maren_holt",
+      "faction": "valenport_yeomanry",
+      "requires": { "level": 6 },
+      "summary": "Drive the Redjaw scouts from their cookfire on the downs.",
+      "offer": "Four of them dead would tell the rest the road is ours.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": ["redjaw_scout", "redjaw_pup"],
+          "count": 4,
+          "text": "Kill Redjaw scouts and pups at their cookfire, east of the Crossing along the road, past the old milestone and a little north."
+        }
+      ],
+      "back": "Return to Sergeant Maren Holt at the market of Millwright's Crossing.",
+      "done": "Four, and you're still standing. The road will breathe easier tonight. Here, the Yeomanry pays its debts. But keep an ear out for their [cacklers].",
+      "emblem": "gnoll"
+    },
+    {
+      "id": "the_cacklers_stones",
+      "title": "The Cacklers' Stones",
+      "level": 10,
+      "size": "normal",
+      "giver": "maren_holt",
+      "faction": "valenport_yeomanry",
+      "requires": { "level": 7, "done": ["redjaws_by_the_road"] },
+      "summary": "Take two bone fetishes from the Redjaw bone-cacklers among the standing stones.",
+      "offer": "Bring me two of those bone fetishes.",
+      "steps": [
+        {
+          "kind": "collect",
+          "targets": ["redjaw_bone_cackler"],
+          "item": "bone fetish",
+          "count": 2,
+          "text": "Take bone fetishes from the Redjaw bone-cacklers among the standing stones, further east along the downs past the cookfire."
+        }
+      ],
+      "back": "Bring the bone fetishes to Sergeant Maren Holt at Millwright's Crossing.",
+      "done": "Finger-bones, strung on gut. Ugh. The Dawnwarden will have these by tomorrow's coach. You've done the Yeomanry a real service, {name}.",
+      "emblem": "skull"
+    },
+    {
+      "id": "eyes_on_the_downs",
+      "title": "Eyes on the Downs",
+      "level": 3,
+      "size": "small",
+      "giver": "tobin_marsh",
+      "requires": { "level": 1 },
+      "summary": "Look at the Broken Aqueduct and Beacon Hill for old Tobin.",
+      "offer": "Walk up and look at both before you go chasing gnolls, and tell me if the wisps are still dancing.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "broken_aqueduct",
+          "text": "Find the Broken Aqueduct: ivy-choked arches south of the road, east of the Crossing."
+        },
+        {
+          "kind": "explore",
+          "place": "beacon_hill",
+          "text": "Climb Beacon Hill, south of the aqueduct, where the old watchtower stands."
+        }
+      ],
+      "back": "Tell old Tobin Marsh at the well of Millwright's Crossing what you saw.",
+      "done": "Arches still standing and the tower still dark. Good. Good. You've young legs, {name}. Here, for your trouble.",
+      "emblem": "eye"
+    },
+    {
+      "id": "a_letter_for_the_harbour",
+      "title": "A Letter for the Harbour",
+      "level": 4,
+      "size": "small",
+      "giver": "tobin_marsh",
+      "turn_in": "ysolde_varre",
+      "requires": { "level": 1 },
+      "summary": "Carry Tobin's letter to the Harbour-Warden at Valenport's land gate.",
+      "offer": "Would you carry it to her? The roads aren't kind to an old man's knees.",
+      "carries": "Tobin's letter",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "ysolde_varre",
+          "text": "Take the letter west along the King's Causeway to Valenport. The Harbour-Warden, Ysolde Varre, keeps the land gate.",
+          "reply": "A letter from old Tobin? For the Marsh girl down on Rope Street. I'll see her husband's ship gets it if she's not home."
+        }
+      ],
+      "back": "Hand the letter over to Ysolde Varre at Valenport's land gate.",
+      "done": "That's that, then. Tobin pays in kind, so take this from the Admiralty's purse with my thanks, and he can owe me a sack of flour. While you're here, look at the [lighthouse].",
+      "emblem": "letter"
+    },
+    {
+      "id": "the_lighthouse_watch",
+      "title": "The Lighthouse Watch",
+      "level": 5,
+      "size": "small",
+      "giver": "ysolde_varre",
+      "faction": "valenport_admiralty",
+      "requires": { "level": 2 },
+      "summary": "See that all is well at the Lighthouse of Solarius.",
+      "offer": "Walk out and see that all is well, would you?",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "lighthouse_of_solarius",
+          "text": "Walk out to the Lighthouse of Solarius at the end of the Grand Sea-Wall, west past the harbour."
+        }
+      ],
+      "back": "Tell Ysolde Varre at Valenport's land gate how the lighthouse fares.",
+      "done": "The keepers overslept? After a night of Mariners' rum, I'd wager. Well, the lamp is lit and nobody drowned. My thanks, {name}.",
+      "emblem": "tower"
+    },
+    {
+      "id": "trouble_at_split_tooth",
+      "title": "Trouble at Split-Tooth",
+      "level": 7,
+      "size": "small",
+      "giver": "aldric_thorne",
+      "faction": "pineward_rangers",
+      "requires": { "level": 4 },
+      "summary": "Scout Split-Tooth Ravine for the Pineward Rangers.",
+      "offer": "I need eyes there before I send my rangers. Go and look.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "split_tooth_ravine",
+          "text": "Scout Split-Tooth Ravine, a cleft in the granite half a day's walk west of Oakhaven, near the old watch-road."
+        }
+      ],
+      "back": "Report to Ranger-Captain Aldric Thorne at Oakhaven's gate.",
+      "done": "Tracks, old fires, gnawed bones. They camp there, then. Good eyes, {name}. Now the [Gnollcrag] itself.",
+      "emblem": "paw"
+    },
+    {
+      "id": "the_gnollcrag_mouth",
+      "title": "The Mouth of the Gnollcrag",
+      "level": 9,
+      "size": "normal",
+      "giver": "aldric_thorne",
+      "faction": "pineward_rangers",
+      "requires": { "level": 7, "done": ["trouble_at_split_tooth"] },
+      "summary": "Find the entrance of the Gnollcrag Warrens and report to the Ranger-Captain.",
+      "offer": "Find its mouth and come back to me with what you saw.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "gnollcrag_warrens",
+          "text": "Find the mouth of the Gnollcrag Warrens in the northern limestone tooth, far north-east of Oakhaven past the pines."
+        }
+      ],
+      "back": "Report to Ranger-Captain Aldric Thorne at Oakhaven's gate.",
+      "done": "So that's the Warrens' mouth. Guards at the door and smoke from the rock itself. You've earned the Rangers' trust, {name}, and their coin.",
+      "emblem": "gnoll"
+    }
+  ]
+}

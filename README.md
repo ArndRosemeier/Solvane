@@ -51,7 +51,7 @@ Start with the **[Master World Bible Index & Canonical Spine](./world_bible/READ
 
 **Content and the rest of the systems as data (0.024):** the bestiary and named bosses (`bestiary.json`), factions and deities (`factions.json`, `character.json`), crafting (`crafting.json`), the world's own rules (`world.json`), endgame (`endgame.json`) and controls and HUD (`ui.json`). See [`systems/BESTIARY.md`](./systems/BESTIARY.md), [`systems/SOCIETY.md`](./systems/SOCIETY.md), [`systems/CRAFTING.md`](./systems/CRAFTING.md), [`systems/PROGRESSION.md`](./systems/PROGRESSION.md) and [`systems/ENDGAME_UI.md`](./systems/ENDGAME_UI.md).
 
-**Music (0.097):** crate `song` improvises the bard's songs as parts of one piece and writes the pieces town musicians play, with its own synthesizer; rhythms, modes, instruments and the mix are in `data/music.json`. See [`systems/MUSIC.md`](./systems/MUSIC.md); listen on the page in `song/web/`.
+**Music (0.098):** crate `song` improvises the bard's songs as parts of one piece and writes the pieces town musicians play, with its own synthesizer; rhythms, modes, instruments and the mix are in `data/music.json`. See [`systems/MUSIC.md`](./systems/MUSIC.md); listen on the page in `song/web/`.
 
 **Co-op (0.030):** crate `coop` runs a host and up to three guests over [gamehub](https://github.com/ArndRosemeier/gamehub) (its Rust client): guests' intents in, the host's event stream out, snapshots, no host migration. See [`systems/WORLD.md`](./systems/WORLD.md#co-op-cop-0108-lot-12).
 
