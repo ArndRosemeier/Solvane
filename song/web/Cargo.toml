@@ -1,0 +1,16 @@
+[package]
+name = "solvane_song_web"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+description = "The song weaver as a WebAssembly module for the listening page (song/web/README.md): the page plays what the game plays"
+
+[lints]
+workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+solvane_song = { path = ".." }
+serde_json = "1"

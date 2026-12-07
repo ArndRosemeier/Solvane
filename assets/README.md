@@ -10,6 +10,7 @@ does not start without these files, and it has no stand-ins for them
 | [`metahuman/`](metahuman/LICENSE.md) | The player and the ten peoples' bodies (female and male), their hair and the garments fitted to them | **Epic Games MetaHuman content**, under the MetaHuman licence ([metahuman.com/license](https://www.metahuman.com/license)); the garments' patterns come from MakeHuman's CC0 assets through Actors |
 | [`wildmesh3d/`](wildmesh3d/LICENSE.md) | The farm animals in the towns (cows, calves, horses, donkeys, goats, sheep, swine, hens, roosters, geese, ducks, dogs) | **WildMesh3D** animal pack, royalty-free for Arnd's own projects: may not be resold or passed on as assets |
 | [`mixamo/`](mixamo/README.md) | The combat animation clips, as one encrypted file | **Adobe Mixamo** animations, under Adobe's Mixamo terms: for use in this game only, not to be extracted or passed on |
+| [`rbstudio/`](rbstudio/README.md) | The townsfolk's work clips (smithing, cooking, farm work, sitting and drinking), as one encrypted file | **RBStudio "BUNDLE Survivors Animations"**, bought on Fab under the Fab Standard License: shipped inside the game only, never as files on their own or in the open |
 
 These licences are not this project's licence. Do not reuse these files outside
 Solvane without checking the licence of each.

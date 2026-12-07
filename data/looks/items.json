@@ -1,110 +1,131 @@
 {
-  "about": "What items look like (alpha plan: item base + tier -> model + material row). Held items: an AssetGenerator model per base (`weapon_<model>_t<tier>.glb`, specs written by AssetGenerator tools/weapons/kit.py) carrying grip marks (grip, grip2, sheath, tip, nock, strap; see AssetGenerator assetkit/marks.py); tiers without a built model use the nearest built one. Armour: Actors garments on the character per weight and slot, coloured by the tier's material (items.json `tiers`); garments under the chest piece come first. Empty slots wear `base_outfit`. Icons: one per base (ui/icons/items/<base>.webp) and one per ability (ui/icons/abilities/<class>/<id>.webp), prompts in tools/icons/. Read by game/src/items_look.rs.",
+  "about": "What items look like (alpha plan: item base + tier -> model + material row). Held items: an AssetGenerator model per base (`<model>_t<tier>.glb`: weapons `weapon_*` from AssetGenerator tools/weapons/kit.py, bard instruments `instrument_*` from tools/weapons/instruments.py) carrying grip marks (grip, grip2, sheath, tip, nock, strap, mouth, chin; see AssetGenerator assetkit/marks.py); `props` are held things with no item base (inn bards' instruments); tiers without a built model use the nearest built one. Armour: Actors garments on the character per weight and slot, coloured by the tier's material (items.json `tiers`); garments under the chest piece come first. Empty slots wear `base_outfit`. Icons: one per base (ui/icons/items/<base>.webp) and one per ability (ui/icons/abilities/<class>/<id>.webp), prompts in tools/icons/. Read by game/src/items_look.rs.",
   "held": {
     "dir": "assets/items",
-    "file": "weapon_{model}_t{tier}.glb",
+    "file": "{model}_t{tier}.glb",
     "tiers_built": [
       1,
       2
     ],
     "bases": {
       "sword_1h": {
-        "model": "short_sword"
+        "model": "weapon_short_sword"
       },
       "longsword_1h": {
-        "model": "longsword"
+        "model": "weapon_longsword"
       },
       "axe_1h": {
-        "model": "hand_axe"
+        "model": "weapon_hand_axe"
       },
       "mace_1h": {
-        "model": "mace"
+        "model": "weapon_mace"
       },
       "hammer_1h": {
-        "model": "warhammer"
+        "model": "weapon_warhammer"
       },
       "dagger": {
-        "model": "dirk"
+        "model": "weapon_dirk"
       },
       "rapier": {
-        "model": "rapier"
+        "model": "weapon_rapier"
       },
       "scimitar": {
-        "model": "scimitar"
+        "model": "weapon_scimitar"
       },
       "club": {
-        "model": "club"
+        "model": "weapon_club"
       },
       "wand": {
-        "model": "wand"
+        "model": "weapon_wand"
       },
       "scepter": {
-        "model": "scepter"
+        "model": "weapon_scepter"
       },
       "tonfa": {
-        "model": "tonfa"
+        "model": "weapon_tonfa"
       },
       "greatsword": {
-        "model": "greatsword"
+        "model": "weapon_greatsword"
       },
       "greataxe": {
-        "model": "greataxe"
+        "model": "weapon_greataxe"
       },
       "maul": {
-        "model": "maul"
+        "model": "weapon_maul"
       },
       "spear": {
-        "model": "spear"
+        "model": "weapon_spear"
       },
       "polearm": {
-        "model": "halberd"
+        "model": "weapon_halberd"
       },
       "scythe": {
-        "model": "scythe"
+        "model": "weapon_scythe"
       },
       "staff": {
-        "model": "staff"
+        "model": "weapon_staff"
       },
       "quarterstaff": {
-        "model": "quarterstaff"
+        "model": "weapon_quarterstaff"
       },
       "fist_wraps": {
-        "model": "fist_wrap"
+        "model": "weapon_fist_wrap"
       },
       "longbow": {
-        "model": "longbow"
+        "model": "weapon_longbow"
       },
       "recurve": {
-        "model": "recurve"
+        "model": "weapon_recurve"
       },
       "crossbow": {
-        "model": "crossbow"
+        "model": "weapon_crossbow"
       },
       "light_crossbow": {
-        "model": "light_crossbow"
+        "model": "weapon_light_crossbow"
       },
       "throwing_knives": {
-        "model": "throwing_knife"
+        "model": "weapon_throwing_knife"
       },
       "throwing_axes": {
-        "model": "throwing_axe"
+        "model": "weapon_throwing_axe"
       },
       "shuriken": {
-        "model": "shuriken"
+        "model": "weapon_shuriken"
       },
       "buckler": {
-        "model": "buckler"
+        "model": "weapon_buckler"
       },
       "kite_shield": {
-        "model": "kite_shield"
+        "model": "weapon_kite_shield"
       },
       "tower_shield": {
-        "model": "tower_shield"
+        "model": "weapon_tower_shield"
       },
       "hand_torch": {
-        "model": "hand_torch"
+        "model": "weapon_hand_torch"
+      },
+      "lute": {
+        "model": "instrument_lute"
+      },
+      "drum": {
+        "model": "instrument_drum"
+      },
+      "brass_horn": {
+        "model": "instrument_brass_horn"
+      },
+      "wind_flute": {
+        "model": "instrument_wind_flute"
       }
-    }
+    },
+    "props": {
+      "lyre": {
+        "model": "instrument_lyre"
+      },
+      "fiddle": {
+        "model": "instrument_fiddle"
+      }
+    },
+    "props_note": "Held things that are no item base: the inn bards' lyre and fiddle (townsfolk). Instruments carry grip (playing hand), grip2 (other hand), sheath, and mouth (flute, horn) or chin (fiddle): the player's head frame while playing (+Y up, +Z facing). The drum's beater and the fiddle's bow are their own mesh node (beater, bow) with the grip on them. Specs: AssetGenerator tools/weapons/instruments.py; all procedural, no third-party assets."
   },
   "armour": {
     "base_outfit": [

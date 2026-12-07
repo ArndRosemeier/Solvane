@@ -796,7 +796,7 @@ dependencies = [
 [[package]]
 name = "engine"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=3637c4496233baac2dfbfd75365fead02bb2d0ab#3637c4496233baac2dfbfd75365fead02bb2d0ab"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=5f561380cfd8f0e8bc3695bdc4926d9ea4c6e680#5f561380cfd8f0e8bc3695bdc4926d9ea4c6e680"
 dependencies = [
  "bytemuck",
  "clipper2-rust",
@@ -3151,6 +3151,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "solvane_song"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "solvane_song_web"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "solvane_song",
+]
+
+[[package]]
 name = "spade"
 version = "2.15.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3923,7 +3939,7 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 [[package]]
 name = "wgpu"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=3637c4496233baac2dfbfd75365fead02bb2d0ab#3637c4496233baac2dfbfd75365fead02bb2d0ab"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=5f561380cfd8f0e8bc3695bdc4926d9ea4c6e680#5f561380cfd8f0e8bc3695bdc4926d9ea4c6e680"
 dependencies = [
  "arrayvec",
  "bitflags 2.13.2",
@@ -3950,7 +3966,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=3637c4496233baac2dfbfd75365fead02bb2d0ab#3637c4496233baac2dfbfd75365fead02bb2d0ab"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=5f561380cfd8f0e8bc3695bdc4926d9ea4c6e680#5f561380cfd8f0e8bc3695bdc4926d9ea4c6e680"
 dependencies = [
  "arrayvec",
  "bit-set",

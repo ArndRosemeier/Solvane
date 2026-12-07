@@ -44,10 +44,13 @@ use solvane_game::items_check::ItemsCheck;
 use solvane_game::look::{LightFile, MoonLook, RegionLight};
 use solvane_game::nav::WalkMap;
 use solvane_game::portals::{self, PortalLooks, Portals, Stone};
+use solvane_game::quest_ui::QuestUi;
 use solvane_game::sky_clock::SkyClock;
 use solvane_game::space::LandSpace;
+use solvane_game::townsfolk::{Folk, FolkSpec};
 use solvane_game::{item_view, land, view};
 use solvane_rules::fight::FightEvent;
+use solvane_rules::quests::QuestBook;
 use solvane_rules::save::{default_save_root, now_s, CharacterSave, SaveDir, WorldSave};
 use solvane_rules::{Rules, UnitId};
 use std::collections::{BTreeMap, BTreeSet};
@@ -373,7 +376,10 @@ fn check_assets() -> EngineResult<()> {
     let garments: Vec<String> = garments.into_iter().collect();
     let mut missing = solvane_game::character::missing_assets(&root(), &garments, clips_on());
     missing.extend(solvane_game::livestock::missing_files(&root()));
+    missing.extend(solvane_game::town_cats::missing_files(&root()));
     missing.extend(solvane_game::wildlife::missing_files(&root()));
+    let folk = FolkSpec::load(&root()).map_err(bad)?;
+    missing.extend(solvane_game::townsfolk::missing_files(&root(), &folk));
     if missing.is_empty() {
         return Ok(());
     }
@@ -399,6 +405,38 @@ fn check_assets() -> EngineResult<()> {
 /// on machines without PrivateAssets; the player then fights without clips).
 fn clips_on() -> bool {
     setting("SOLVANE_CLIPS").as_deref() != Some("off")
+}
+
+/// The map places quests send players to, each with the ground it takes
+/// (an unknown place is an error: no quest step that can never be done).
+fn quest_places(
+    map: &solvane_areas::world::WorldMap,
+    book: &QuestBook,
+) -> EngineResult<Vec<solvane_game::host::QuestPlace>> {
+    book.places()
+        .into_iter()
+        .map(|id| {
+            let p = (map.places.iter().find(|p| p.id == id))
+                .ok_or_else(|| bad(format!("quests.json: no map place {id}")))?;
+            Ok(solvane_game::host::QuestPlace {
+                radius: p.footprint_m.unwrap_or(40.0).max(25.0),
+                at: p.at,
+                id,
+            })
+        })
+        .collect()
+}
+
+/// A town was drawn: its folk follow (an error if the town has no plan).
+fn folk_come(
+    folk: &mut Folk,
+    towns: &solvane_game::towns::NearTowns,
+    id: &str,
+) -> EngineResult<()> {
+    let planned = towns
+        .planned_of(id)
+        .ok_or_else(|| bad(format!("the town {id} was drawn without a plan")))?;
+    folk.town_drawn(id, planned).map_err(bad)
 }
 
 fn main() -> EngineResult<()> {
@@ -553,6 +591,17 @@ fn start_play(
             host.add_gate(near, far, size);
         }
     }
+    // How each dungeon looks inside (data/looks/dungeons/<id>.json).
+    let dungeon_looks = continent
+        .dungeons
+        .iter()
+        .map(|w| {
+            solvane_game::dungeon::DungeonLooks::load(
+                &root().join("../data/looks/dungeons"),
+                w.id(),
+            )
+        })
+        .collect::<EngineResult<Vec<_>>>()?;
     let portal_stone = Stone::load(&land::textures_dir())?;
     let looks = CreatureLooks::load(&root().join("../data/looks/creatures.json")).map_err(bad)?;
     let encounters = EncountersFile::load(&root().join("../data/encounters.json")).map_err(bad)?;
@@ -576,7 +625,7 @@ fn start_play(
     let creature_models =
         CreatureModels::load(&root().join("assets/creatures"), looks, &creatures)?;
     // Butterflies, songbirds, midges, fireflies and moths round the player.
-    let mut ambient = solvane_game::ambient::Ambient::new(area.clone(), continent.clone(), 0x5017_A2E)?;
+    let mut ambient = solvane_game::ambient::Ambient::new(area.clone(), continent.clone(), 0x0501_7A2E)?;
     // Deer, boar, foxes, rabbits and pheasants in the open land (data/wildlife.json).
     let mut wildlife =
         solvane_game::wildlife::Wildlife::load(&root(), area.clone(), continent.clone(), 0x3117_D11F)?;
@@ -593,6 +642,9 @@ fn start_play(
     // SOLVANE_DEMO=portal: a wizard who has touched the West Way-Spire opens
     // a portal to it and walks through (no fight).
     let portal_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "portal");
+    // SOLVANE_DEMO=quests: before a quest giver, hail, take the quest, the journal (quest_check.rs).
+    let quest_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "quests");
+    let mut quest_check = solvane_game::quest_check::QuestCheck::default();
     let mut hud_check = solvane_game::hud_check::HudCheck::default();
     let mut hud_ms = 0.0f32;
     if items_demo {
@@ -613,6 +665,35 @@ fn start_play(
         .unwrap_or(light.hour);
     // The world clock moves the sky (72 minutes a day); SOLVANE_CLOCK=stop holds it.
     let sky_speed = SkyClock::speed_from(setting("SOLVANE_CLOCK").as_deref()).map_err(bad)?;
+    // M4: the world's named people and their quests (host), the towns' folk
+    // going about their day (townsfolk.rs), talking and the journal (quest_ui.rs).
+    let world_dir = root().join("../data/world").join(
+        area.map
+            .continent
+            .as_deref()
+            .unwrap_or("veridia")
+            .to_lowercase(),
+    );
+    let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
+    host.set_quests(quest_book.clone());
+    host.set_quest_places(quest_places(&continent.map, &quest_book)?);
+    // Walks are timed in real seconds per game hour (the clock's mean pace).
+    let hour_s = rules.world.clock.day_s / 24.0 / if sky_speed > 0.0 { sky_speed } else { 1.0 };
+    let mut folk = Folk::new(
+        &root(),
+        FolkSpec::load(&root()).map_err(bad)?,
+        quest_book.clone(),
+        hour_s,
+    )
+    .map_err(bad)?;
+    let mut quest_ui = QuestUi::new(
+        &root().join("ui"),
+        rules,
+        (continent.map.places.iter())
+            .map(|p| (p.id.clone(), p.name.clone()))
+            .collect(),
+    )?;
+    let mut talk_near: Option<String> = None;
     let mut start = area
         .map
         .start
@@ -906,6 +987,15 @@ fn start_play(
             Some((stock, n))
         }
     };
+    // SOLVANE_CAT=<n>: a shot of the n-th nearest town cat, 2.4 m off and 1.1 m up.
+    let shot_cat = match setting("SOLVANE_CAT") {
+        None => None,
+        Some(v) => Some(
+            v.trim()
+                .parse::<usize>()
+                .map_err(|_| bad(format!("SOLVANE_CAT={v:?}: use <n>")))?,
+        ),
+    };
     // SOLVANE_WILD=<n> or <kind>[:n]: a shot of a wild group (nearest first).
     let shot_wild: Option<(Option<String>, usize)> = match setting("SOLVANE_WILD") {
         None => None,
@@ -940,7 +1030,11 @@ fn start_play(
     let mut towns = solvane_game::towns::NearTowns::new(std::sync::Arc::new(
         solvane_game::towns::MapTowns::new(continent.clone()),
     ))
-    .with_livestock(solvane_game::livestock::Livestock::load(&root())?);
+    .with_livestock(solvane_game::livestock::Livestock::load(&root())?)
+    .with_cats(solvane_game::town_cats::TownCats::load(
+        &root(),
+        continent.clone(),
+    )?);
     let mut first = true;
     // Loading, a step per frame under the loading view (loading.rs): the
     // land (LandLoader), then the ground around the start, then the view fades.
@@ -1001,6 +1095,7 @@ fn start_play(
                 match towns.update(world, feet0)? {
                     Some(id) => {
                         eprintln!("solvane: drew the town {id}");
+                        folk_come(&mut folk, &towns, &id)?;
                         *drawn += 1;
                     }
                     None => break,
@@ -1020,6 +1115,14 @@ fn start_play(
                 |x, z| continent.height(x, z),
             )?;
             world.report("travel_nodes", built);
+            // The dungeons' own lights and still pools (the rock is the land's).
+            let mut lamps = 0;
+            for (w, looks) in continent.dungeons.iter().zip(&dungeon_looks) {
+                lamps += solvane_game::dungeon::spawn_dungeon(world, w, &looks.lights)?
+                    .lamps
+                    .len();
+            }
+            world.report("dungeon_lamps", lamps);
             let b = world.spawn_animated_shared(
                 rig.model.clone(),
                 Place::new(feet0.x, feet0.y, feet0.z)
@@ -1080,6 +1183,7 @@ fn start_play(
             && esc
             && (paused || !targeting)
             && !inv_ui.open
+            && !quest_ui.open()
             && portal_menu.is_none()
         {
             paused = !paused;
@@ -1094,7 +1198,7 @@ fn start_play(
         for _ in 0..sim_steps {
             world.begin_sim_step();
             host.tick();
-            if demo && !items_demo && !hud_demo && !portal_demo {
+            if demo && !items_demo && !hud_demo && !portal_demo && !quest_demo {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
                     let at = v
                         .target
@@ -1150,6 +1254,9 @@ fn start_play(
         }
         if !demo && !paused {
             inv_ui.keys(&frame.input);
+            for i in quest_ui.keys(&frame.input, frame.ui.ctx(), talk_near.as_deref()) {
+                host.apply_intent(who, i);
+            }
         }
         let auto_attack = host.fight().unit(my_unit).auto_attacking();
         // The bar grows as levels bring abilities.
@@ -1224,10 +1331,53 @@ fn start_play(
             crossed_at = Some(now);
             eprintln!("solvane: through a doorway to {:.0} {:.0}", feet.x, feet.z);
         }
+        // Inside a dungeon the eye opens up less than outside (its looks
+        // file), so the dark between two fires stays dark.
+        let inside = continent
+            .dungeons
+            .iter()
+            .zip(&dungeon_looks)
+            .find(|(w, _)| {
+                w.open((feet + Vec3::Y).to_array()) > 0.0
+                    && continent.height(feet.x, feet.z) - feet.y > 6.0
+            })
+            .map(|(_, looks)| looks.eye_brighter_stops);
+        if let (Some(cap), Some(eye)) = (inside, world.eye_adaptation()) {
+            let (darker, brighter) = eye.range_stops();
+            world.set_eye_adaptation(Some(eye.range(-darker, brighter.min(cap))?));
+        }
         if let Some(id) = towns.update(world, feet)? {
             eprintln!("solvane: drew the town {id}");
+            folk_come(&mut folk, &towns, &id)?;
         }
-        towns.tick_animals(world, frame.dt)?;
+        // The towns' folk on the world clock; the named people stand where the host can find them.
+        {
+            let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);
+            folk.tick(world, day as f64 * 24.0 + hour as f64, &|x, z| {
+                continent.height(x, z)
+            })?;
+            for g in folk.givers() {
+                host.set_quest_person(&g.id, g.feet.to_array());
+            }
+            talk_near = (folk.givers().iter())
+                .map(|g| (g.feet.distance(feet), g))
+                .filter(|(d, _)| *d <= solvane_game::host::TALK_M)
+                .min_by(|a, b| a.0.total_cmp(&b.0))
+                .map(|(_, g)| g.id.clone());
+            let (people, drawn, walking) = folk.counts();
+            world.report(
+                "townsfolk",
+                format!("{people} people, {drawn} drawn, {walking} walking"),
+            );
+            world.report("quest_givers", folk.givers().len());
+            world.report("folk_towns", folk.towns().collect::<Vec<_>>().join(" "));
+            for (people, s) in &folk.dressed_s {
+                world.report(format!("folk_dressed_s {people}"), format!("{s:.1}"));
+            }
+        }
+        let (hour, _) = SkyClock::sky_of(&rules.world, clock_s);
+        let daylight = solvane_game::town_cats::daylight(hour);
+        towns.tick_animals(world, frame.dt, feet, daylight)?;
         let wild = wildlife.update(world, &mut host, &[feet], frame.dt)?;
         world.report("wild groups", wild.groups as u32);
         world.report("wild animals", wild.animals as u32);
@@ -1251,6 +1401,18 @@ fn start_play(
             let (herds, animals) = l.herds().counts();
             world.report("herds", herds);
             world.report("farm animals", animals);
+        }
+        if let Some(c) = towns.cats() {
+            let all: Vec<CatView> = c.cats().cats().collect();
+            world.report("cats", all.len());
+            let perched = all.iter().filter(|v| v.perched.is_some()).count();
+            let asleep = (all.iter())
+                .filter(|v| v.activity == CatActivity::Sleeping)
+                .count();
+            world.report("cats perched", perched);
+            world.report("cats asleep", asleep);
+            let on_land = all.iter().all(|v| v.at.is_finite());
+            world.check("cats stand on the land", on_land);
         }
         world.set_place(
             me,
@@ -1363,6 +1525,7 @@ fn start_play(
         let events = host.take_events();
         for e in &events {
             doorways.on_event(world, &e.event, now)?;
+            quest_ui.on_event(&e.event, who, &quest_book, now);
         }
         for e in &events {
             let Event::Fight(fe) = &e.event else { continue };
@@ -1582,6 +1745,12 @@ fn start_play(
             cam.orbit = turn;
             cam.pitch = pitch;
         }
+        if let Some(turn) = quest_check
+            .cam_orbit()
+            .filter(|_| quest_demo && shot_view.is_none())
+        {
+            cam.orbit = turn;
+        }
         cam.follow(drawn_yaw, frame.dt, speed > 0.5);
         if inv_ui.open != lens_on {
             // Behind the inventory screen the world goes soft and the player stays sharp
@@ -1621,9 +1790,15 @@ fn start_play(
                     // neighbours.
                     let at: Vec<Vec2> = herds.animals(id).map(|a| a.at).collect();
                     let mid = at.iter().copied().sum::<Vec2>() / at.len().max(1) as f32;
-                    let one = at.iter().copied().min_by(|a, b| a.distance(mid).total_cmp(&b.distance(mid)))?;
+                    let one = at
+                        .iter()
+                        .copied()
+                        .min_by(|a, b| a.distance(mid).total_cmp(&b.distance(mid)))?;
                     let y = continent.height(one.x, one.y);
-                    Some((one.distance(Vec2::new(feet.x, feet.z)), Vec3::new(one.x, y, one.y)))
+                    Some((
+                        one.distance(Vec2::new(feet.x, feet.z)),
+                        Vec3::new(one.x, y, one.y),
+                    ))
                 })
                 .collect();
             near.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -1632,6 +1807,19 @@ fn start_play(
                 let eye = mid + side * 7.0;
                 let eye = eye.with_y(continent.height(eye.x, eye.z).max(mid.y) + 2.6);
                 world.look_at_up(eye, mid + Vec3::Y * 0.6, Vec3::Y);
+            }
+        }
+        if let (Some(n), Some(c)) = (shot_cat, towns.cats()) {
+            let mut near: Vec<CatView> = c.cats().cats().collect();
+            let d = |v: &CatView| (v.at - feet).with_y(0.0).length();
+            near.sort_by(|a, b| d(a).total_cmp(&d(b)));
+            if let Some(v) = near.get(n % near.len().max(1)) {
+                let side = (feet - v.at).with_y(0.0).normalize_or(Vec3::X);
+                let eye = v.at + side * 2.4;
+                let eye = eye.with_y(continent.height(eye.x, eye.z).max(v.at.y) + 1.1);
+                world.look_at_up(eye, v.at + Vec3::Y * 0.2, Vec3::Y);
+                let what = format!("{:?} perched {:?}", v.activity, v.perched);
+                world.report("shot cat", what);
             }
         }
         if let Some((kind, n)) = &shot_wild {
@@ -1803,6 +1991,18 @@ fn start_play(
                 host.apply_intent(who, i);
             }
         }
+        if let Some(p) = host.player(who).filter(|_| !inv_ui.open) {
+            let (log, level) = (p.kit.quests.clone(), p.kit.level);
+            for i in quest_ui.draw(frame, &quest_book, &log, level, talk_near.as_deref()) {
+                host.apply_intent(who, i);
+            }
+        }
+        if quest_demo {
+            for i in quest_check.step(&mut host, who, &folk, &mut quest_ui, now) {
+                host.apply_intent(who, i);
+            }
+            quest_check.check(world, now);
+        }
         let mut bot_done = bot.phase() == solvane_game::bot::FightPhase::Done;
         if hud_demo {
             for i in hud_check.step(&mut host, who, &slot_ids, now) {
@@ -1835,7 +2035,7 @@ fn start_play(
         let ground = continent.height(feet.x, feet.z);
         // (Not while SOLVANE_HERD holds the camera on a herd far off: the land streams
         // round the camera there, not round the player.)
-        if shot_herd.is_none() {
+        if shot_herd.is_none() && shot_cat.is_none() {
             world.check("the player stays on the land", feet.y > ground - 0.6);
         }
         if let Some(last) = last_feet {

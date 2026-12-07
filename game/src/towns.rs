@@ -279,6 +279,8 @@ pub struct NearTowns {
     drawn: Vec<bool>,
     /// The farm animals planted with each town drawn.
     livestock: Option<crate::livestock::Livestock>,
+    /// The cats let loose in each town drawn.
+    cats: Option<crate::town_cats::TownCats>,
 }
 
 impl NearTowns {
@@ -289,6 +291,7 @@ impl NearTowns {
             towns,
             drawn,
             livestock: None,
+            cats: None,
         }
     }
 
@@ -299,18 +302,46 @@ impl NearTowns {
         self
     }
 
-    /// Walks the towns' animals on by `dt`.
-    pub fn tick_animals(&mut self, world: &mut World, dt: f32) -> EngineResult<()> {
+    /// Lets each town's cats loose as it is drawn.
+    pub fn with_cats(mut self, cats: crate::town_cats::TownCats) -> NearTowns {
+        self.cats = Some(cats);
+        self
+    }
+
+    /// Walks the towns' animals on by `dt`; the cats watch the player's
+    /// `feet` and nap more in `daylight` (0..1).
+    pub fn tick_animals(
+        &mut self,
+        world: &mut World,
+        dt: f32,
+        feet: Vec3,
+        daylight: f32,
+    ) -> EngineResult<()> {
         let land = self.towns.land.clone();
         if let Some(l) = self.livestock.as_mut() {
             l.tick(world, dt, &|x, z| land.height(x, z))?;
         }
+        if let Some(c) = self.cats.as_mut() {
+            c.tick(world, dt, feet, daylight)?;
+        }
         Ok(())
+    }
+
+    /// The towns' cats, when let loose.
+    pub fn cats(&self) -> Option<&crate::town_cats::TownCats> {
+        self.cats.as_ref()
     }
 
     /// The towns' animals, when planted.
     pub fn livestock(&self) -> Option<&crate::livestock::Livestock> {
         self.livestock.as_ref()
+    }
+
+    /// The plan of the map town at `place` (a place id), planned once.
+    pub fn planned_of(&self, place: &str) -> Option<Arc<Planned>> {
+        let places = &self.towns.land.map.places;
+        let k = (self.towns.towns.iter()).position(|t| places[t.place].id == place)?;
+        self.towns.planned(k)
     }
 
     /// The towns, to paint into the ground ([`crate::land::spawn_land`]).
@@ -349,6 +380,9 @@ impl NearTowns {
         spawn_town_with(world, plan, &height, look)?;
         if let Some(l) = self.livestock.as_mut() {
             l.plant(world, plan, &|x, z| land.height(x, z))?;
+        }
+        if let Some(c) = self.cats.as_mut() {
+            c.plant(world, plan)?;
         }
         for (k, c) in chimney_tops(plan).into_iter().enumerate() {
             if k % 3 == 0 {
