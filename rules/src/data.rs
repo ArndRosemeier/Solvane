@@ -600,14 +600,20 @@ pub struct Effects {
 pub enum TravelNetwork {
     WaySpires,
     StarCircles,
+    /// The GM gate's list of places ready to test
+    /// (`data/world/<continent>/destinations.json`): open to game masters
+    /// only, nothing to attune, no monument.
+    Destinations,
 }
 
 impl TravelNetwork {
-    /// The map place kind of its nodes (`map.json` places).
-    pub fn place_kind(self) -> &'static str {
+    /// The map place kind of its nodes (`map.json` places); the GM gate's
+    /// destinations are not places of one kind.
+    pub fn place_kind(self) -> Option<&'static str> {
         match self {
-            TravelNetwork::WaySpires => "way_spire",
-            TravelNetwork::StarCircles => "star_circle",
+            TravelNetwork::WaySpires => Some("way_spire"),
+            TravelNetwork::StarCircles => Some("star_circle"),
+            TravelNetwork::Destinations => None,
         }
     }
 }
@@ -616,6 +622,7 @@ impl TravelNetwork {
 /// doorway opens in front of the user when the cast ends, showing the node,
 /// and stays open `open_s` seconds; whoever walks through comes out there.
 /// The fight only casts it; the host opens and closes the doorway.
+/// The GM gate (`gm.json`) is the same effect on the `destinations` network.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct PortalFx {
@@ -627,6 +634,15 @@ pub struct PortalFx {
 // ---------------------------------------------------------------------------
 // Abilities
 // ---------------------------------------------------------------------------
+
+/// `gm.json`: the game master's power pool, for testing. A player with the
+/// GM switch on has these on top of their class's abilities, at any level.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct GmFile {
+    pub note: String,
+    pub abilities: Vec<Ability>,
+}
 
 #[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "snake_case")]
