@@ -48,6 +48,15 @@ pub struct PartDef {
     /// Colour the texture is multiplied by (sRGB bytes); none keeps the texture's own.
     #[serde(default)]
     pub tint: Option<[u8; 3]>,
+    /// Built of cut blocks in relief near by (Engine masonry), in this look;
+    /// `material` stays the look from afar.
+    #[serde(default)]
+    pub masonry: Option<String>,
+    /// Ivy on a masonry piece: the chance that each standing face is climbed
+    /// from its foot, and that each top edge (a box's) or arch ring has
+    /// strands hanging from it.
+    #[serde(default)]
+    pub ivy: Option<[f32; 2]>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

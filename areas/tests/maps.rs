@@ -127,10 +127,16 @@ fn the_landmark_stands_above_the_land() {
 fn nothing_floats() {
     let a = patch();
     let piers: Vec<[f32; 3]> = a.all_pieces().filter(|p| p.part == "pier").map(|p| p.pos).collect();
+    let channels: Vec<[f32; 4]> = a.all_pieces().filter(|p| p.part == "channel").map(|p| [p.pos[0], p.pos[1], p.pos[2], p.scale[0]]).collect();
     for p in a.all_pieces() {
         let def = &a.parts.parts[&p.part];
         if def.shape == PartShape::Arch || ["channel", "tower_crown", "column", "capstone", "cornice"].contains(&p.part.as_str()) {
             continue; // stand on other pieces
+        }
+        // Bushes rooted in the silted channel stand on the deck.
+        let on_deck = |c: &[f32; 4]| (c[0] - p.pos[0]).hypot(c[2] - p.pos[2]) < c[3] * 0.5 + 0.8 && (p.pos[1] - c[1]).abs() < 3.0;
+        if p.part == "shrub" && channels.iter().any(on_deck) {
+            continue;
         }
         // Blocks left on a broken pier's top stand on the pier.
         if p.part == "block" && piers.iter().any(|q| (q[0] - p.pos[0]).hypot(q[2] - p.pos[2]) < 1.2) {

@@ -1,0 +1,12 @@
+{
+  "name": "hex",
+  "speed": 30,
+  "layers": [
+    {"phase": "cast", "at": "caster_hand", "delay": 0.2, "kind": "sound", "file": "sounds/mez.mp3", "volume": 0.8},
+    {"phase": "cast", "at": "caster_hand", "fade_out": 0.2, "kind": "volume", "look": "glow", "color": "#a8b8ff", "radius": [0.04, 0.12], "heat": [1, 3], "detail": 6},
+    {"phase": "cast", "at": "caster_hand", "fade_out": 0.2, "kind": "sigil", "shape": "lattice", "radius": [0.04, 0.1], "spin": 0.4, "width": 0.002, "color": "#d0dcff", "glow": [1, 4]},
+    {"phase": "impact", "at": "target", "duration": 0.4, "fade_out": 0.5, "kind": "volume", "look": "shimmer", "radius": [0.3, 0.6]},
+    {"phase": "impact", "at": "target", "kind": "particles", "burst": 40, "silhouette": "rune", "additive": true, "color": "#e0e8ff", "end_color": "#7f9cff", "size": 0.02, "lifetime": 0.9, "spread": [0.2, 0.3, 0.2], "jitter": [1.2, 1.2, 1.2], "drag": 1.5, "glow": 4, "size_over_life": "shrink"},
+    {"phase": "impact", "at": "target", "duration": 0.3, "fade_out": 0.5, "kind": "light", "color": "#a0b4ff", "intensity": [4, 1], "range": 4}
+  ]
+}

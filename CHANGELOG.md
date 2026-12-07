@@ -2,6 +2,35 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.052 (2026-12-07)
+- **A grazed sward on the downs.** The open grass is now low and dense (0.24 m, was 0.45), so the land reads as sheep-cropped downland. Long grass and wildflowers stay where the ground is wild: road verges, field strips and banks. Shots: `calibration/game/shots/sward1-*.png`.
+- Engine 0.118: sun shadows near and far (a far cascade to 1.5 km on High, so the aqueduct and big trees cast long shadows across the downs; contact shadows under small things).
+
+## 0.051 (2026-12-07)
+- **Far trees keep their shape** (Engine 0.117; Arnd: "from afar they all look spherical but that changes when I get closer"). A tree's far level is now a few hulls wrapped round clumps of its own leaf tufts instead of one smooth ball, so oaks stay lumpy with sky between the limbs, cypresses stay spindles, and the outline no longer changes as you walk up. Before/after: project files `calibration/trees/`.
+
+## 0.050 (2026-12-07)
+- **Ivy on the Broken Aqueduct** (Engine 0.116 `IvyGrowth`). Strands hang from the arch rings and the deck's edges, and mats climb some pier faces from the ground. The leaves are glossy evergreen sprigs that sway and cast shadows like the trees. Data: `"ivy": [climb, hang]` on a masonry part in `parts.json` is the chance that each face is climbed and each edge or ring is hung (pier 0.45 climb, arch 0.45 hang, channel 0.35 hang). Shots: `calibration/aqueduct/shots/ivy1-*.png`.
+- Pier feet: softer bare ground round the fallen blocks.
+- Engine 0.116 (also brings 0.114 settlements and 0.115 animation layers).
+
+## 0.049 (2026-12-07)
+- **Spell effects in the fight** (Arnd: "aim much higher", Hollywood-grade effects whose size follows the spell's power, with sound). Every spell now shows an effect from Engine 0.112's spell effects: a cast in the hand, a bolt that flies, an impact on the body, and sounds made with Seed Audio. Statuses show on the body for as long as they last: mez lattices, a stun star over the head, dread veins, root rings, rot mist, frost for snares, holy light for heals over time, a ward for shields.
+  - `data/fx.json` (new) says which effect each spell and status shows: by ability, else heal, else damage type, else hex; statuses by id, then tag. Power grows with the ability's unlock level (1 at level 1, 4 at level 60).
+  - `game/assets/fx/`: 21 effect files and 14 sounds (prompts in `sounds/README.md`).
+  - `fx::SpellFx` plays them from the staged combat events (cast bars start the cast, interrupts fizzle it, `StatusOn`/`StatusOff` start and end auras). A spell's hit now waits for its own bolt's flight (`SpellFx::travel_s`).
+- Engine 0.112 brings the spell effects (ray-marched fire, smoke, mist and frost; looks that grow on bodies; glowing sigils and lightning).
+
+## 0.048 (2026-12-07)
+- Engine 0.113: motion vectors for animated characters, so TAA and the render-scale upscale no longer leave a running or swinging character jagged or smeared. Nothing changes in the game code. `ENGINE_MOTION_VECTORS=0` turns it off to compare.
+
+## 0.047 (2026-12-06)
+- **The Broken Aqueduct is built of real blocks** (Arnd: "the aqueduct stones are still flat textures with nothing on it"). Piers, arches, the channel, the cornices and fallen blocks now use Engine 0.111 masonry near by (within 140 m): every block its own solid with worn and chipped edges, a little proud or sunk, deep joints, interlocking corners, arch rings of voussoirs with a keystone. From afar they keep the flat `concord_ashlar` look. A part opts in with `"masonry": "<look>"` in `parts.json`.
+  - New texture set `concord_face` (the face of one pale cream limestone block; the joints are geometry). Age on `concord_ashlar`: less lichen (0.35), more rain streaks (0.85).
+  - Every standing pier has fallen blocks and broken pieces at its foot, on trodden ground with thinner grass (`Area::rubble`). Bushes root in the silted channel along the deck.
+  - Shots and targets: `calibration/aqueduct/` (`shots/masonry1-compare.jpg`: before, now, paint-over). Still missing against the target: ivy, moss on the ledges, a crumbling top edge, bigger rubble heaps.
+- Engine 0.111 (masonry_box, masonry_arch).
+
 ## 0.046 (2026-12-06)
 - **Combat in the world** (alpha milestone M1, first pass). The Suncoast Downs have Redjaw gnolls: three camps north of the Valenport road (`data/encounters.json`, new), drawn with the rigged AssetGenerator gnolls (`data/looks/creatures.json`, `game/assets/creatures/`). The player is a level 10 paladin with the class's kit.
   - Rules: `Fight` works in 3D through a `Space` (distance and sight; the simulator keeps its line, and its output is byte-identical). Each unit has its own combat state; players are `controlled` (the fight never moves them or picks their abilities; auto-attack is a toggle); mobs notice by `ai.json` aggro radius, pull their camp, chase, leash home and respawn; hostile effects pull. An event stream (`FightEvent`: swings, hits, misses, casts, statuses, deaths) feeds the game.

@@ -28,9 +28,9 @@
       0.0
     ],
     "concord_ashlar": [
-      0.65,
-      0.75,
-      0.6
+      0.6,
+      0.35,
+      0.85
     ]
   },
   "parts": {
@@ -135,7 +135,8 @@
         0.6,
         0.6
       ],
-      "material": "concord_ashlar"
+      "material": "concord_ashlar",
+      "masonry": "concord_block"
     },
     "rubble": {
       "shape": "rock",
@@ -163,7 +164,12 @@
         1.0,
         2.2
       ],
-      "material": "concord_ashlar"
+      "material": "concord_ashlar",
+      "masonry": "concord_block",
+      "ivy": [
+        0.45,
+        0.0
+      ]
     },
     "arch": {
       "shape": "arch",
@@ -172,7 +178,12 @@
         1.0,
         2.2
       ],
-      "material": "concord_ashlar"
+      "material": "concord_ashlar",
+      "masonry": "concord_block",
+      "ivy": [
+        0.0,
+        0.45
+      ]
     },
     "channel": {
       "shape": "box",
@@ -181,7 +192,12 @@
         1.4,
         2.2
       ],
-      "material": "concord_ashlar"
+      "material": "concord_ashlar",
+      "masonry": "concord_block",
+      "ivy": [
+        0.0,
+        0.35
+      ]
     },
     "tower": {
       "shape": "cylinder",
@@ -270,7 +286,8 @@
         2.75
       ],
       "material": "concord_ashlar",
-      "note": "The impost ledge on a Concord pier where its arches spring: moss gathers on it."
+      "note": "The impost ledge on a Concord pier where its arches spring: moss gathers on it.",
+      "masonry": "concord_block"
     }
   }
 }

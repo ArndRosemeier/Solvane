@@ -1,0 +1,21 @@
+{
+  "name": "radiant bolt",
+  "speed": 20,
+  "layers": [
+    {"phase": "cast", "at": "caster_hand", "kind": "sound", "file": "sounds/magic_cast.mp3", "volume": 0.7},
+    {"phase": "impact", "at": "target", "kind": "sound", "file": "sounds/magic_impact.mp3"},
+    {"phase": "cast", "at": "caster_hand", "fade_out": 0.2, "kind": "volume", "look": "glow", "color": "#fff6d0", "radius": [0.04, 0.13], "heat": [1.5, 4], "flow": [0, 0.4, 0], "detail": 5},
+    {"phase": "cast", "at": "caster_hand", "fade_out": 0.2, "kind": "volume", "look": "mist", "color": "#ffd468", "radius": [0.06, 0.2], "heat": [1, 2.5], "flow": [0, 0.3, 0], "detail": 5, "turbulence": 1.2},
+    {"phase": "cast", "at": "caster_hand", "kind": "particles", "rate": 45, "silhouette": "orb", "additive": true, "color": "#fff6d0", "end_color": "#ffd468", "size": 0.009, "lifetime": 0.9, "spread": [0.14, 0.14, 0.14], "velocity": [0, 0.3, 0], "jitter": [0.25, 0.25, 0.25], "turbulence": 1.5, "glow": 5, "size_over_life": "shrink"},
+    {"phase": "cast", "at": "caster_hand", "kind": "light", "color": "#ffe09a", "intensity": [0.3, 2.5], "range": 3, "fade_out": 0.2},
+    {"phase": "travel", "at": "projectile", "kind": "volume", "look": "glow", "color": "#fff6d0", "radius": [0.08, 0.08], "heat": [6, 6], "detail": 6},
+    {"phase": "travel", "at": "projectile", "kind": "volume", "look": "mist", "color": "#ffd468", "radius": [0.17, 0.17], "length": 1.8, "shift": -0.5, "taper": 0.25, "heat": [3.5, 3.5], "flow": [0, 0, -1.5], "detail": 4, "turbulence": 1.4, "erosion": 0.7},
+    {"phase": "travel", "at": "projectile", "kind": "particles", "rate": 110, "silhouette": "orb", "additive": true, "color": "#fff6d0", "end_color": "#ffd468", "size": 0.01, "lifetime": 0.7, "spread": [0.07, 0.07, 0.07], "velocity": [0, 0, -1], "jitter": [0.45, 0.45, 0.45], "turbulence": 2, "glow": 5, "size_over_life": "shrink"},
+    {"phase": "travel", "at": "projectile", "kind": "light", "color": "#ffe09a", "intensity": [4, 4], "range": 5},
+    {"phase": "impact", "at": "target", "duration": 0.5, "fade_out": 0.7, "offset": [0, 0, -0.3], "kind": "volume", "look": "glow", "color": "#fff6d0", "radius": [0.25, 0.7], "heat": [6, 1], "detail": 5, "turbulence": 1.2, "erosion": 0.75},
+    {"phase": "impact", "at": "target", "duration": 0.6, "fade_out": 0.8, "kind": "volume", "look": "mist", "color": "#ffd468", "radius": [0.35, 1.0], "heat": [3, 0.8], "flow": [0, 0.3, 0], "detail": 5, "turbulence": 1.4, "erosion": 0.8},
+    {"phase": "impact", "at": "target", "kind": "particles", "burst": 60, "silhouette": "spark", "additive": true, "color": "#fff6d0", "end_color": "#ffd468", "size": 0.012, "stretch": 0.03, "lifetime": 0.8, "spread": [0.12, 0.12, 0.12], "jitter": [3, 3, 3], "velocity": [0, 0.8, -1], "acceleration": [0, -3, 0], "drag": 1.2, "glow": 5},
+    {"phase": "impact", "at": "target", "duration": 0.4, "fade_out": 0.6, "kind": "light", "color": "#ffe09a", "intensity": [9, 1], "range": 7},
+    {"phase": "impact", "at": "target", "duration": 0.6, "fade_out": 1.0, "kind": "body", "look": "holy", "amount": [0.7, 0.3]}
+  ]
+}

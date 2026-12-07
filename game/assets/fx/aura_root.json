@@ -1,0 +1,11 @@
+{
+  "name": "aura root",
+  "layers": [
+    {"kind": "sound", "file": "sounds/root.mp3", "volume": 0.8, "phase": "status", "at": "target"},
+    {"at": "target_feet", "offset": [0, 0.05, 0], "fade_in": 0.3, "fade_out": 0.6, "kind": "sigil", "shape": "polygon", "sides": 9, "radius": [0.55, 0.55], "spin": 0.03, "width": 0.01, "color": "#a8d870", "glow": [2.5, 2.5], "phase": "status"},
+    {"at": "target_feet", "offset": [0, 0.05, 0], "fade_in": 0.5, "fade_out": 0.6, "kind": "sigil", "shape": "star", "sides": 9, "step": 4, "radius": [0.5, 0.5], "spin": -0.02, "width": 0.005, "color": "#d0f0a0", "glow": [1.5, 1.5], "phase": "status"},
+    {"at": "target_feet", "offset": [0, 0.2, 0], "fade_in": 0.3, "fade_out": 0.6, "kind": "volume", "look": "smoke", "color": "#6a5a40", "radius": [0.5, 0.5], "density": 0.25, "flow": [0, 0.1, 0], "detail": 4, "turbulence": 1.2, "erosion": 0.8, "phase": "status"},
+    {"fade_out": 0.6, "kind": "body", "look": "glow", "color": "#90c050", "amount": [0.25, 0.4], "glow": 0.5, "phase": "status", "at": "target"},
+    {"at": "target_feet", "kind": "particles", "rate": 14, "silhouette": "chunk", "color": "#5a4a30", "size": 0.02, "lifetime": 1.2, "spread": [0.45, 0.02, 0.45], "velocity": [0, 1.2, 0], "jitter": [0.4, 0.4, 0.4], "acceleration": [0, -9, 0], "phase": "status"}
+  ]
+}

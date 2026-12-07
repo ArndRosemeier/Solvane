@@ -61,7 +61,7 @@ pub fn spawn_land(world: &mut World, area: &Arc<Area>, solid: bool) -> EngineRes
 }
 
 /// The grass on the streamed ground; past its distance a crop shows as its colour.
-const GRASS: Grass = Grass { height: 0.45, density: 2.0, distance: 60.0 };
+const GRASS: Grass = Grass { height: 0.24, density: 2.6, distance: 60.0 };
 
 /// The biome's paint roles as Engine ground layers, in the order of
 /// [`Area::paint`] (turf, verge, soil, field, road, bank); `None` when the
@@ -248,6 +248,8 @@ impl Looks {
             ("bark", "bark", 2.0, 0.9),
             // Field walls: single stones, so a plain stone surface at a stone's scale.
             ("fieldstone", "limestone", 1.1, 0.88),
+            // Cut blocks of Concord work: the plain stone, the joints are the masonry's own.
+            ("concord_block", "concord_face", 1.4, 0.85),
         ] {
             layers.insert(name.to_string(), (TextureLayer::load(dir.join(folder), tile)?, tile, rough));
         }
@@ -440,6 +442,11 @@ pub fn spawn_pieces(world: &mut World, area: &Area, models: &Models, looks: &Loo
                 }
                 continue;
             }
+            if let Some(look) = def.masonry.as_deref().filter(|_| p.roll_deg.abs() <= 45.0) {
+                spawn_masonry(world, area, looks, p, def, look, &material, (gi * 131 + k) as u32, solid)?;
+                meshes += 1;
+                continue;
+            }
             let mesh = by_material.entry(material).or_default();
             let color = rgb(235, 232, 226);
             match def.shape {
@@ -478,6 +485,121 @@ pub fn spawn_pieces(world: &mut World, area: &Area, models: &Models, looks: &Loo
         world.set_lod_places(model, &places)?;
     }
     Ok(meshes)
+}
+
+/// Distance (m) out to which masonry is drawn block by block.
+const MASONRY_NEAR_M: f32 = 140.0;
+
+/// A piece built of cut blocks near by (Engine masonry) and as its plain
+/// textured shape from afar, as one LOD entity at the piece's foot.
+#[allow(clippy::too_many_arguments)]
+fn spawn_masonry(
+    world: &mut World,
+    area: &Area,
+    looks: &Looks,
+    p: &Piece,
+    def: &PartDef,
+    look: &str,
+    material: &str,
+    seed: u32,
+    solid: bool,
+) -> EngineResult<()> {
+    let s = Vec3::from(p.scale) * Vec3::from(def.size);
+    // Few holes: from afar a missing block reads as a dark window.
+    let spec = Masonry { missing: 0.004, ..Masonry::default() };
+    let near = match def.shape {
+        PartShape::Arch => masonry_arch(s, &spec, seed)?,
+        _ => masonry_box(s, &spec, seed)?,
+    };
+    let mut far = Mesh::new();
+    let color = rgb(235, 232, 226);
+    match def.shape {
+        PartShape::Arch => add_arch(&mut far, &Mat4::IDENTITY, s, color)?,
+        _ => add_box(&mut far, &Mat4::IDENTITY, s, color)?,
+    }
+    let age = area.parts.age.get(material).map(|&[moss, lichen, stains]| Growth { moss, lichen, stains });
+    let mut near = looks.finish(near, look)?;
+    let mut far = looks.finish(far, material)?;
+    if let Some(g) = age {
+        near.set_growth(g)?;
+        far.set_growth(g)?;
+    }
+    let mut place = Place::new(p.pos[0], p.pos[1], p.pos[2])
+        .with_yaw_deg(p.yaw_deg)
+        .with_pitch_deg(p.pitch_deg)
+        .with_roll_deg(p.roll_deg);
+    if let Some([r, g, b]) = def.tint {
+        place = place.with_tint(rgb(r, g, b));
+    }
+    world.spawn_lod_at(vec![LodLevel::new(near, MASONRY_NEAR_M), LodLevel::new(far, 5000.0)], &[place])?;
+    if let Some([climb, hang]) = def.ivy {
+        if let Some(ivy) = masonry_ivy(def.shape, s, climb, hang, seed) {
+            let bare = Place::new(p.pos[0], p.pos[1], p.pos[2])
+                .with_yaw_deg(p.yaw_deg)
+                .with_pitch_deg(p.pitch_deg)
+                .with_roll_deg(p.roll_deg);
+            world.spawn_lod_at(ivy.lod_levels(), &[bare])?;
+        }
+    }
+    if solid && def.shape == PartShape::Box {
+        let mid = Mat4::from_rotation_y(p.yaw_deg.to_radians()) * Mat4::from_rotation_x(p.pitch_deg.to_radians());
+        let up = mid.transform_vector3(Vec3::Y * s.y * 0.5);
+        let at = Vec3::from(p.pos) + up;
+        world.add_collider_box(
+            Place::new(at.x, at.y, at.z).with_yaw_deg(p.yaw_deg).with_pitch_deg(p.pitch_deg).with_roll_deg(p.roll_deg),
+            s * 0.5,
+        )?;
+    }
+    Ok(())
+}
+
+/// Ivy on a masonry piece of size `s` (its own frame: foot at y = 0,
+/// centred): each standing face climbed with chance `climb`, each long top
+/// edge or arch ring hung with chance `hang`. None when nothing grows.
+fn masonry_ivy(shape: PartShape, s: Vec3, climb: f32, hang: f32, seed: u32) -> Option<IvyModel> {
+    let roll = |k: u32| (noise::hash3(seed as u64 ^ 0x1A7, k as i64, 0) % 10_000) as f32 / 10_000.0;
+    let mut ivy = IvyGrowth::new(Ivy::default(), seed);
+    let mut grown = false;
+    let (hw, hd) = (s.x * 0.5, s.z * 0.5);
+    let lift = 0.03;
+    if shape == PartShape::Box {
+        for (k, (foot, along, out, width)) in [
+            (Vec3::new(0.0, 0.0, hd + lift), Vec3::X, Vec3::Z, s.x),
+            (Vec3::new(0.0, 0.0, -hd - lift), -Vec3::X, -Vec3::Z, s.x),
+            (Vec3::new(hw + lift, 0.0, 0.0), -Vec3::Z, Vec3::X, s.z),
+            (Vec3::new(-hw - lift, 0.0, 0.0), Vec3::Z, -Vec3::X, s.z),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            if roll(k as u32) < climb {
+                ivy.climb(foot, along, out, width, s.y);
+                grown = true;
+            }
+            // Strands over the long top edges (a deck's parapets).
+            if out.z != 0.0 && roll(10 + k as u32) < hang {
+                let z = out.z * (hd + lift);
+                ivy.hang(&[Vec3::new(-hw, s.y, z), Vec3::new(hw, s.y, z)], out);
+                grown = true;
+            }
+        }
+    } else if shape == PartShape::Arch {
+        // From the ring near the crown, on either face.
+        for (k, out) in [Vec3::Z, -Vec3::Z].into_iter().enumerate() {
+            if roll(20 + k as u32) < hang {
+                let z = out.z * (hd - 0.15);
+                let ring: Vec<Vec3> = (0..=6)
+                    .map(|i| {
+                        let a = std::f32::consts::PI * (0.3 + 0.4 * i as f32 / 6.0);
+                        Vec3::new(a.cos() * hw, a.sin() * hw, z)
+                    })
+                    .collect();
+                ivy.hang(&ring, out);
+                grown = true;
+            }
+        }
+    }
+    grown.then(|| ivy.build().ok()).flatten()
 }
 
 /// Dry-stone wall sections for one wall part: a few seeds at each of a few

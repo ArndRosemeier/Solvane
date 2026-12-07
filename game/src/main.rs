@@ -9,7 +9,7 @@
 //! 3. Engine reports where everyone went (`report_motion`, `report_mob`);
 //! 4. the host's events start clips at once (swings, casts) and go on stage
 //!    ([`fx::Stage`]), which shows each blow when it lands: the log, sounds,
-//!    flinches, spell effects ([`fx::on_event`]);
+//!    flinches, spell effects ([`fx::SpellFx`]);
 //! 5. the camera follows; the HUD draws the view models.
 //!
 //! Run: `cargo run --release -p solvane_game`. Verify:
@@ -28,7 +28,7 @@ use solvane_game::bot::{angle_diff, FightBot};
 use solvane_game::clips::ClipBook;
 use solvane_game::combat_hud::CombatHud;
 use solvane_game::encounters::{CreatureLooks, EncountersFile};
-use solvane_game::fx::{self, Bodies, Body, Stage, Timing, BOLT_MPS};
+use solvane_game::fx::{Bodies, Body, SpellFx, Stage, Timing, BOLT_MPS};
 use solvane_game::host::{Event, Host, Motion, TICK_HZ};
 use solvane_game::intent::Intent;
 use solvane_game::look::{LightFile, RegionLight};
@@ -114,6 +114,7 @@ fn combat_intents(
 /// When blows land, for the stage: swing clips and spell flight.
 struct Blows<'a> {
     host: &'a Host,
+    fx: &'a SpellFx,
     swing: BTreeMap<UnitId, f32>,
 }
 
@@ -131,6 +132,9 @@ impl Timing for Blows<'_> {
             .abilities
             .iter()
             .find(|a| a.id == ability);
+        if let Some(s) = a.and_then(|a| self.fx.travel_s(a, distance_m)) {
+            return s.min(2.5);
+        }
         match a {
             Some(a) if a.target == solvane_rules::data::TargetKind::Caster => 0.0,
             Some(a) if a.range > 6.0 || a.spell => (distance_m / BOLT_MPS).min(1.5),
@@ -411,7 +415,9 @@ fn main() -> EngineResult<()> {
     host.set_walk_map(walk.clone());
     // The bot keeps a wider berth than mobs (its turns are not exact).
     let berth = WalkMap::from_area(&area, [b[0], b[1], b[2], b[3]], 0.9);
-    let route = berth.path(start.at, stop_at, 400_000).unwrap_or_else(|| vec![stop_at]);
+    let route = berth
+        .path(start.at, stop_at, 400_000)
+        .unwrap_or_else(|| vec![stop_at]);
     let mut bot = FightBot::new(route, camp);
     let has = |id: &str| slot_ids.iter().any(|s| s == id);
     bot.opener = has("flash_of_dawn").then(|| "flash_of_dawn".to_string());
@@ -429,6 +435,8 @@ fn main() -> EngineResult<()> {
     let mut body: Option<EntityId> = None;
     let mut mob_bodies: BTreeMap<UnitId, MobBody> = BTreeMap::new();
     let mut stage = Stage::default();
+    let mut spell_fx =
+        SpellFx::load(&root().join("../data/fx.json"), &root().join("assets/fx")).map_err(bad)?;
     let mut controls = Controls::default();
     let mut cam = Cam {
         orbit: 0.0,
@@ -681,6 +689,7 @@ fn main() -> EngineResult<()> {
             now,
             &Blows {
                 host: &host,
+                fx: &spell_fx,
                 swing: swing_times,
             },
         );
@@ -715,7 +724,7 @@ fn main() -> EngineResult<()> {
                 }
                 Event::Arrived { .. } => arrived += 1,
                 Event::Fight(fe) => {
-                    fx::on_event(world, fe, &bodies);
+                    spell_fx.on_event(world, fe, &bodies, host.fight());
                     match fe {
                         FightEvent::Hit {
                             target,
@@ -918,6 +927,7 @@ fn main() -> EngineResult<()> {
             world.check("the combat log has lines", combat_hud.log.len() >= 5);
         }
         world.report("feet", format!("{:.1} {:.1} {:.1}", feet.x, feet.y, feet.z));
+        world.report("spell_effects_played", spell_fx.played);
         world.report("speed", speed);
         world.report("moved_m", moved_m);
         world.report("anim_state", world.anim_state(me).unwrap_or("").to_string());
