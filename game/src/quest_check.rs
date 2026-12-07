@@ -116,7 +116,7 @@ impl QuestCheck {
     /// The camera turned off the player's back while they talk, so the
     /// person shows beside the player (over the shoulder, as in the concept).
     pub fn cam_orbit(&self) -> Option<f32> {
-        (1..=3).contains(&self.step).then_some(28.0)
+        (1..=3).contains(&self.step).then_some(-24.0)
     }
 
     /// The verify checks (each only once its step has had time).
