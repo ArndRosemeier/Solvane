@@ -2,12 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.110 (2026-12-07)
+## 0.111 (2026-12-07)
 - **Town musicians** (Arnd: ambient musicians, fitting the instrument they play; pieces, not endless music). Every town has a band of three: by day beside the market a lute, a pipe and a drum play calm market pieces, of an evening before the inn a lyre, a fiddle and a horn play livelier ones. A band plays a finished piece of the song crate (0.098), each player's part sounding from where that player stands, then rests 45 to 110 seconds before the next. A piece starts only when someone is within 30 m; they are heard quietly and not far, as part of the place (0.101's `pieces.world`).
 - **They hold and play their instruments.** No clips of people playing exist, so each instrument is held by its marks (`game/src/musicians.rs`, `data/townsfolk.json` `musicians.holds`, `systems/MUSICIANS.md`): the lute across the body, the lyre on the hip, the drum by its handle, pipe and horn at the mouth, the fiddle under the chin. Each hand is turned to what it holds with the fingers closed round neck, pipe, handle, beater or bow, and the note starts of the player's own part move it: the lute hand strums, the lyre hand plucks, the beater comes down on the skin and the bow changes direction with every note.
 - New calibration scene `musicians` (both bands on a green; `MUSICIANS_VIEW=tour` shoots all twelve close views in about four minutes) with concept views, a paint-over and the list of what still differs. `SOLVANE_DEMO=musicians` puts the player before the band of the start town.
 - No hitches (0.104's rule): a band comes out one player a frame, its piece is composed and rendered on a low-priority thread, and `musicians` is its own part in `hitch.log`. Not yet read on a real GPU.
 - Left for later, and said in `systems/MUSICIANS.md`: everyone stands (the lute player of the concept sits), in the townsfolk's wide standing pose; between pieces they stand still with the instrument up; no listeners gather; nobody plays inside the inn yet. How it sounds in a town is for ears to judge: the runs here have no speakers.
+
+## 0.110 (2026-12-07)
+- Damage and healing numbers rise 0.75 m instead of 1.1 m (`data/ui.json`). The first pictures of 0.106 showed a foe's numbers climbing into the target frame at the top of the screen, and the player's own reaching the foe's name; now they stop below both.
 
 ## 0.109 (2026-12-07)
 - **Letting a town's cats loose no longer holds a frame** (the main thread stays clear of heavy work). Finding the places a town's cats climb, above all its fence posts, took 20 ms at Oakhaven and 130 ms at Valenport, in the frame the town was drawn. They are now found with the town's plan, which is made on a loading thread; the frame itself spends under 1 ms on the cats, and the slow test of every town's cats holds that.
