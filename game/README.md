@@ -24,6 +24,7 @@ cargo run --release -p solvane_game
 | 1 .. 0 | the abilities on the arc (or click them) |
 | ` (backtick) | auto-attack on and off |
 | Escape | clear the target |
+| G | the Gate's list of places to test (with GM powers on: game menu, or `SOLVANE_GM=1`) |
 
 `SOLVANE_HOUR=<0..24>` sets the time of day (default 16.5). `SOLVANE_DEMO=1` lets the demo bot
 play (it always does in verify runs). `SOLVANE_NUMBERS=off` hides the damage and healing numbers

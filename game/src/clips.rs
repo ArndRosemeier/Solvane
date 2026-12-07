@@ -260,7 +260,8 @@ mod tests {
                     missing.push(format!("{} ({}): slot {slot}", class.id, style_key(style)));
                 }
             }
-            for a in &class.abilities {
+            // Every class can be a game master: the GM's powers need a clip in its style too.
+            for a in class.abilities.iter().chain(&rules.gm.abilities) {
                 match book.ability_slot(a) {
                     None => missing.push(format!("{}: ability {} matches no rule", class.id, a.id)),
                     Some(s) if book.slot(style, s).is_none() => {
@@ -271,7 +272,7 @@ mod tests {
             }
         }
         for id in book.abilities.keys() {
-            let known = rules.classes.values().any(|c| c.abilities.iter().any(|a| &a.id == id));
+            let known = rules.classes.values().any(|c| c.abilities.iter().any(|a| &a.id == id)) || rules.is_gm_power(id);
             if !known {
                 missing.push(format!("override for unknown ability {id}"));
             }

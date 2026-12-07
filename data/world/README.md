@@ -45,6 +45,30 @@ over their rivers, the patch is set in unchanged without a step, region and pain
 places are dry, and one can walk the roads from Valenport to Grom-Vash. The same example writes a
 shaded picture, `target/continent/veridia.ppm`; `calibration/continent` flies it in Engine.
 
+**Where characters are put down** (two more files beside the map, read by
+`solvane_areas::destinations`; the game works a spot out in `game/src/gate.rs`):
+
+- `starts.json`: the town each people's new characters begin in (a `Spot`, see below). Every people
+  of `races.json` needs one, and it must be a settlement the game builds as a town.
+- `destinations.json`: the GM gate's list, the places that are **ready to test**, under headings.
+  **Add a line when something new can be looked at on main** (a town, an open house, a dungeon room,
+  a camp, a herd, a landmark) and take it out when it is gone. A line is `id`, `name`, `group` and
+  `where`, a `Spot`:
+
+| `where` | Stands |
+| --- | --- |
+| `{"place": "<town>", "spot": "market"}` | Where a road comes into the town's market, looking at it. Other spots: `gate` (on a road outside the wall, looking back at the gate), `inn`, `temple`, `smithy`, `bakery`, `hall` (7 m before that open house's door, facing it). |
+| `{"place": "<place id>", "back_m": 40}` | 40 m before any other place of the map, looking at it. |
+| `{"camp": "<camp id>", "back_m": 30}` | Before a mob camp of `encounters.json`. |
+| `{"wildlife": "<kind>", "place": "<place id>"}` | Before the nearest group of that kind of `wildlife.json` within 1.5 km of the place (or of `at`). |
+| `{"at": [x, z], "y": 12.5}` | A bare point; `y` only under the land (a cave floor). |
+
+  `yaw_deg` is the way one faces on arrival (0 south, 90 east, 180 north, 270 west; north when left
+  out), and so the side one comes from: yaw 90 stands west of the thing. Tests: `areas/tests/destinations.rs`
+  (on every push: the map knows every place, ids once, headings known) and `game/src/gate.rs` (camps
+  and kinds exist, starts are built towns; slow, by hand: every destination resolves to open ground).
+  A destination the running game cannot work out shows in the Gate's list as not ready, with the reason.
+
 **Seeing it:** `python tools/world_map.py veridia target/world_map/veridia.html` draws the map with
 layers to switch (regions, coast, ridges, lakes, rivers, roads and bridges, footprints, places,
 grid, level bands, names); hover anything for its data.
