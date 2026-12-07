@@ -525,6 +525,11 @@ impl BotGuest {
         }
     }
 
+    /// The bot's copy of the host's world.
+    pub fn world(&self) -> &Host {
+        &self.copy
+    }
+
     /// One frame of `dt` seconds. `ground(x, z)`: the land's height.
     pub fn step(
         &mut self,

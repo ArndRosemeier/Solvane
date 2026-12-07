@@ -153,8 +153,20 @@ fn pin_every_class_can_interrupt_by_level_10() {
 fn pin_effects_are_applied_in_one_place() {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let mut defs = 0;
-    for e in std::fs::read_dir(&src).unwrap() {
-        let p = e.unwrap().path();
+    // Every source file, also in folders (fight/mirror.rs).
+    let mut files = vec![];
+    let mut dirs = vec![src];
+    while let Some(d) = dirs.pop() {
+        for e in std::fs::read_dir(&d).unwrap() {
+            let p = e.unwrap().path();
+            if p.is_dir() {
+                dirs.push(p);
+            } else {
+                files.push(p);
+            }
+        }
+    }
+    for p in files {
         let text = std::fs::read_to_string(&p).unwrap();
         let name = p.file_name().unwrap().to_string_lossy().to_string();
         defs += text.matches("fn apply_effects(").count();

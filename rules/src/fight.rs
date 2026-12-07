@@ -2653,6 +2653,24 @@ impl<'r> Fight<'r> {
     }
 
     fn auto_attack(&mut self, id: UnitId) {
+        // A player out of combat who swings at a foe in reach starts the
+        // fight (or joins one that is going: a busy mob notices nobody new).
+        let u = &self.units[id];
+        if !u.engaged && u.controlled && u.auto_attack && u.cast.is_none() {
+            let reach = if u.sheet.ranged_weapon {
+                30.0
+            } else {
+                u.sheet.reach
+            };
+            if let Some(t) = u
+                .target
+                .filter(|t| self.units[*t].alive && self.units[*t].side != u.side)
+            {
+                if self.distance(id, t) <= reach + 0.05 && self.sees(id, t) {
+                    self.aggro(t, id);
+                }
+            }
+        }
         let u = &self.units[id];
         if !u.engaged || !u.auto_attack || u.cast.is_some() || self.disabled(id) {
             return;

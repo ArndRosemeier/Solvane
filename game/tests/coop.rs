@@ -2,7 +2,7 @@
 //! gamehub's in-memory relay. The host runs the world; each guest's copy of
 //! it must show the same fight, and what a guest asks for must happen.
 
-use solvane_game::coop::{memory_hub, GuestSide, HostSide, Notice, Relay};
+use solvane_game::coop::{memory_hub, BotGuest, GuestSide, HostSide, Notice, Relay};
 use solvane_game::host::{Event, Host, Kit, OpenGround};
 use solvane_game::intent::{Intent, PlayerId};
 use solvane_rules::fight::FightEvent;
@@ -310,4 +310,56 @@ fn a_guest_of_another_build_is_refused() {
         "{notices:?}"
     );
     assert!(t.host.player(PlayerId(1)).is_none());
+}
+
+/// The friend of the co-op demo (`SOLVANE_DEMO=coop`): it joins beside the
+/// host, takes the host's foe and lands blows of its own, though the gnoll
+/// is busy with the host and never noticed it.
+#[test]
+fn the_demo_friend_joins_the_hosts_fight() {
+    let (mut t, gnoll) = Table::new();
+    let mut code = None;
+    for _ in 0..3 {
+        for n in t.step(&mut []) {
+            if let Notice::Opened { code: c } = n {
+                code = Some(c);
+            }
+        }
+    }
+    // The host fights the gnoll.
+    let lead = PlayerId(0);
+    t.host.report_motion(
+        lead,
+        solvane_game::host::Motion {
+            feet: [18.5, 0.0, 0.0],
+            grounded: true,
+            velocity: [0.0; 3],
+        },
+    );
+    t.host
+        .apply_intent(lead, Intent::Target(Some(gnoll as u32)));
+    t.host.apply_intent(lead, Intent::AutoAttack(true));
+    let mut bot = BotGuest::join(
+        memory_hub(&t.relay, "Bram"),
+        &code.unwrap(),
+        BUILD,
+        character("Bram", "human", "warrior", 10),
+        stand_in(),
+    );
+    for tick in 0..2400 {
+        t.step(&mut []);
+        for _ in 0..3 {
+            bot.step(1.0 / 60.0, |_, _| 0.0, make);
+        }
+        // Guests send at most 30 times a second by the clock on the wall:
+        // real time passes while the friend joins and picks its foe.
+        if tick < 40 {
+            std::thread::sleep(std::time::Duration::from_millis(35));
+        }
+        if bot.kills_seen > 0 {
+            break;
+        }
+    }
+    assert!(bot.hits_seen > 0, "the friend landed blows");
+    assert_eq!(bot.kills_seen, 1, "and saw the gnoll die");
 }
