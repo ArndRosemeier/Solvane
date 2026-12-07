@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.056 (2026-12-07)
+## 0.057 (2026-12-07)
 - **Items in the game (alpha M2, first pass).** What you wear is now real items, and kills drop things you can pick up and wear.
   - Rules: `Inventory::apply(ItemOp)` owns the paper doll (19 places), the satchel, bags and coin: move, split, equip, take off, loot, buy, sell, destroy, repair, death wear. Every refusal has a message (no room, wrong slot, needs level, two-hander and shield, ...). The character sheet comes from the worn items (`Rules::worn_gear`, `player_sheet_with`); a test pins it to the modelled kit (attributes within 8 %, armour 10 %, weapon damage 6 %). The combat simulator's output is unchanged.
   - The game: players start dressed in an uncommon kit for their class and level. A kill rolls the loot roller: coin straight into the purse, gear and trophies ("Gnoll Fang") wait on the corpse for 2 minutes. Equipping rebuilds the fighter's sheet mid-fight.
@@ -12,6 +12,9 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
   - Carrying: base 90 stone (was 60): the plate starting kit alone encumbered a level 10 paladin.
   - Armour on the body: the player is now the Actors-made MetaHuman (Lorenzo stays as the fallback), wearing Actors garments for each worn armour slot (Engine 0.122 outfits, `game/src/outfit.rs`): tinted by tier the way Actors recolours them (texture brightness times the tier colour), skin under a garment hidden, a tunic, hose and boots where nothing is worn.
   - Engine 0.122 outfits and 0.125 (glTF parts sharing one vertex buffer load compact); pinned at 0.126 like main.
+
+## 0.056 (2026-12-07)
+- Combat clips fit the armour-ready player model too (`SOLVANE_CHARACTER=actors-player.glb`, the Actors-exported MetaHuman with garments; lorenzo.glb stays the default until equipping switches over). Its hands have metacarpal joints, so the clip bake now aims a hand at its middle metacarpal where there is one, else at the middle finger. A full fight with the new model passes every check.
 
 ## 0.055 (2026-12-07)
 - **Lamp shadows right again** (Engine 0.126): since Engine 0.118 lamp shadows were drawn from the wrong shadow layer; the pin moves to 0.126, which fixes it.

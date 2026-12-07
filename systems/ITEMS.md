@@ -56,7 +56,7 @@ to check it, and what is still open. The numbers (budgets, rarities, loot tables
 
 ## Open
 
-- **Armour on the body:** done in 0.056, polish open. `game/src/outfit.rs` turns the worn items
+- **Armour on the body:** done in 0.057, polish open. `game/src/outfit.rs` turns the worn items
   into Actors garments (`data/looks/items.json`: weight and slot to garment ids, tier colours; the
   base outfit where nothing covers), binds them to the player's joints (Engine 0.122
   `AnimatedModel::attach_meshes`), tints them like Actors (the texture turned grey, rgb = tint ×
