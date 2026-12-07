@@ -44,6 +44,14 @@ pub enum Intent {
     StopCast,
     /// Take loot from a corpse (the mob's unit id): one thing, or all of it.
     Loot { corpse: u32, index: Option<u32> },
+    /// Speak to a named person (a quests.json id) standing near.
+    Hail { person: String },
+    /// Ask a person about a keyword of what they said.
+    Ask { person: String, keyword: String },
+    /// Take the quest a person offers.
+    AcceptQuest(String),
+    /// Give up a quest (it can be taken again).
+    AbandonQuest(String),
     /// Move, split, equip, unequip or destroy one of the player's things.
     Item(solvane_rules::inventory::ItemOp),
 }

@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.091 (2026-12-07)
+- **Towns come to life** (alpha M4): townsfolk go about their day on the world clock. Merchants, farmers, fishers, bakers, crafters, smiths, guards, priests and elders leave home in the morning, work at forges, ovens, benches, stalls, wells and fields, drink and talk at the inn of an evening and go home at night; guards keep watch. Up to three people of a look near the player are full MetaHumans (dressed from their people's bases in `assets/metahuman/peoples`, each role in its own clothes and colours), everyone beyond is drawn as a crowd. What they wear, which people lives in which town and which clip each kind of work plays is `data/townsfolk.json`.
+- **Work animations**: smithing at forge and anvil, quenching, kneading and chopping in kitchens, carpentry at the bench, chopping wood, hoeing, digging, harvesting, fishing, sitting on benches to drink and eat. They are RBStudio motion capture (Fab), converted by `tools/clips/rbstudio_clips.py` and shipped only inside the encrypted `assets/rbstudio/clips.pack`, as their licence asks (`assets/rbstudio/README.md`).
+- **Quest givers** stand at their posts: Sergeant Maren Holt in the market and Tobin Marsh at the well of Millwright's Crossing, Ysolde Varre inside Valenport's land gate, Aldric Thorne inside Oakhaven's gate, each in their own clothes, hair and face, with their name over them.
+- **Talking and quests**: walk up to a named person and press F. Their words write themselves onto a page in living ink; words in red are things to ask about (click them). When they have work, the page shows the quest, what it pays and *Take it* / *Not now*. Kill and explore steps count as you go, and the giver pays coin, standing and XP when you come back. J opens the journal: the quests under way on the left, the chosen one with its next step, giver and reward on the right, and *Give up*. Short notes show progress (2/4, quest done +XP).
+- The quests and the standing they earned are saved with the character.
+- Engine 0.167: ink text with clickable keywords (`SkinUi::ink_words`).
+- `SOLVANE_DEMO=quests` (with `SOLVANE_START=millwrights_crossing`, `SOLVANE_QUEST_GIVER=<person>`): a verify run that stands before a quest giver, hails them, asks about their keyword, takes the quest and opens the journal.
+- The game does not start without the work-clip pack or any garment the townsfolk wear (listed with the other missing files).
+
 ## 0.090 (2026-12-07)
 - **Real sheep and pigs** (Arnd: no placeholder looks): the farm sheep (a hornless lowland ewe) and pig (a ginger, black-spotted sow) are made with the creature pipeline (AssetGenerator `creature_farm_sheep`, `creature_farm_pig`, with walk, graze, lie down, lying and get up) and replace the bighorn and the boar that stood in for them. They live in `game/assets/creatures`.
 - **Every herd wears mixed coats**: white, brown and black sheep; ginger, pink and black pigs (AssetGenerator's recolour); black-and-white, brown-and-white and red cows and calves, grey, bay and chestnut horses, brown, white and black goats, brown, white and black hens (the library models recoloured with the same rules by `tools/animals/coats.py`). `data/animals.json` gives each stock its `coats` and the share of a herd that wears each.

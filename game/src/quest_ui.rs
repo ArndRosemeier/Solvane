@@ -1,0 +1,522 @@
+//! Talking to people and the quest journal, in living ink (the concept views
+//! in calibration/townsfolk/concept: the person's words in dark ink with red
+//! keywords to ask about, their name as the heading, ink buttons to take a
+//! quest; the journal a book with the quests on the left and the chosen one
+//! on the right). No markers float over anyone's head: who has work is found
+//! by talking.
+//!
+//! Keys: F talks to the named person standing near, J opens the journal,
+//! Escape (or walking away) closes the talk.
+
+use crate::host::Event;
+use crate::intent::{Intent, PlayerId};
+use engine::egui::{pos2, vec2, Align2, Rect};
+use engine::prelude::*;
+use engine::ui_skin::ButtonKind;
+use solvane_rules::quests::{News, QuestBook, QuestLog, QuestRefusal, Reply};
+use solvane_rules::Rules;
+use std::path::Path;
+
+/// A talk under way.
+#[derive(Clone, Debug)]
+struct Talk {
+    person: String,
+    reply: Reply,
+    /// When the words came (ink writes in from here).
+    since: f32,
+}
+
+/// One quest in the journal.
+#[derive(Clone, Debug)]
+pub struct JournalEntry {
+    pub id: String,
+    pub title: String,
+    pub giver: String,
+    pub town: String,
+    pub summary: String,
+    pub line: String,
+    pub emblem: String,
+}
+
+/// The quest screens.
+pub struct QuestUi {
+    skin: std::sync::Arc<UiSkin>,
+    rules: &'static Rules,
+    /// Map place names by id (for "asked of me by ..., <town>").
+    places: std::collections::BTreeMap<String, String>,
+    /// The talk page's height, from what it held last frame.
+    talk_h: f32,
+    talk: Option<Talk>,
+    pub journal: bool,
+    picked: Option<String>,
+    /// Short notes (quest taken, 2/4, done) and when they came.
+    notes: Vec<(String, f32)>,
+}
+
+/// Words for a quest that cannot be taken.
+fn refusal_text(why: &QuestRefusal) -> String {
+    why.message()
+}
+
+impl QuestUi {
+    pub fn new(
+        ui_dir: &Path,
+        rules: &'static Rules,
+        places: std::collections::BTreeMap<String, String>,
+    ) -> EngineResult<QuestUi> {
+        Ok(QuestUi {
+            places,
+            rules,
+            talk_h: 360.0,
+            skin: std::sync::Arc::new(UiSkin::load(ui_dir.join("skin.json"))?),
+            talk: None,
+            journal: false,
+            picked: None,
+            notes: vec![],
+        })
+    }
+
+    /// True while a talk or the journal is open (the game's keys wait).
+    pub fn open(&self) -> bool {
+        self.talk.is_some() || self.journal
+    }
+
+    pub fn talking_to(&self) -> Option<&str> {
+        self.talk.as_ref().map(|t| t.person.as_str())
+    }
+
+    /// The keywords of the person's last answer.
+    pub fn keywords(&self) -> &[String] {
+        self.talk
+            .as_ref()
+            .map_or(&[], |t| t.reply.keywords.as_slice())
+    }
+
+    /// The quest the person in the talk offers now.
+    pub fn offer(&self) -> Option<&str> {
+        self.talk.as_ref().and_then(|t| t.reply.offer.as_deref())
+    }
+
+    pub fn close_talk(&mut self) {
+        self.talk = None;
+    }
+
+    /// Follows the host's events for `me`: answers open the talk, quest news become notes.
+    pub fn on_event(&mut self, ev: &Event, me: PlayerId, book: &QuestBook, now: f32) {
+        let title = |q: &str| book.quest(q).map_or(q.to_string(), |q| q.title.clone());
+        match ev {
+            Event::Said { who, reply } if *who == me => {
+                self.talk = Some(Talk {
+                    person: reply.person.clone(),
+                    reply: reply.clone(),
+                    since: now,
+                });
+            }
+            Event::Quest { who, news } if *who == me => {
+                let text = match news {
+                    News::Accepted { quest } => format!("Quest taken: {}", title(quest)),
+                    News::Progress {
+                        quest, have, need, ..
+                    } if *need > 1 => format!("{}: {have}/{need}", title(quest)),
+                    News::Progress { .. } => return,
+                    News::Advanced { quest, .. } => {
+                        let line = book
+                            .quest(quest)
+                            .map(|q| q.title.clone())
+                            .unwrap_or_default();
+                        format!("{line}: the next step is in your journal")
+                    }
+                    News::Completed { quest, reward } => {
+                        if self.picked.as_deref() == Some(quest) {
+                            self.picked = None;
+                        }
+                        format!(
+                            "Quest done: {} (+{:.0} XP, {})",
+                            title(quest),
+                            reward.xp,
+                            coin_text(reward.coin)
+                        )
+                    }
+                    News::Abandoned { quest } => format!("Given up: {}", title(quest)),
+                };
+                self.notes.push((text, now));
+            }
+            Event::QuestRefused { who, why, .. } if *who == me => {
+                self.notes.push((refusal_text(why), now));
+            }
+            _ => {}
+        }
+    }
+
+    /// F talks to `near` (a person in reach), J toggles the journal, Escape closes.
+    pub fn keys(
+        &mut self,
+        input: &Input,
+        ctx: &engine::egui::Context,
+        near: Option<&str>,
+    ) -> Vec<Intent> {
+        let mut out = vec![];
+        if input.pressed(Key::J) {
+            self.journal = !self.journal;
+        }
+        if input.pressed(Key::F) {
+            if let Some(p) = near {
+                out.push(Intent::Hail {
+                    person: p.to_string(),
+                });
+            }
+        }
+        if ctx.input(|i| i.key_pressed(engine::egui::Key::Escape)) {
+            if self.talk.is_some() {
+                self.talk = None;
+            } else {
+                self.journal = false;
+            }
+        }
+        // Walking away ends the talk.
+        if let Some(t) = &self.talk {
+            if near != Some(t.person.as_str()) {
+                self.talk = None;
+            }
+        }
+        out
+    }
+
+    /// Draws the hint, the talk, the journal and the notes; returns intents.
+    pub fn draw(
+        &mut self,
+        frame: &Frame,
+        book: &QuestBook,
+        log: &QuestLog,
+        level: u32,
+        near: Option<&str>,
+    ) -> Vec<Intent> {
+        let mut out = vec![];
+        let now = frame.time;
+        let skin = self.skin.clone();
+        let ui = frame.ui.skin(&skin, now).design_height(900.0);
+        let size = ui.size();
+        // The hint: who can be talked to.
+        if let (Some(p), None) = (near.and_then(|p| book.person(p)), &self.talk) {
+            ui.label(
+                pos2(size.x * 0.5, size.y - 190.0),
+                Align2::CENTER_CENTER,
+                &format!("F  Talk to {}", p.name),
+                "tip",
+            );
+        }
+        if let Some(t) = self.talk.clone() {
+            self.talk_page(&ui, book, log, level, &t, now, &mut out);
+        }
+        if self.journal {
+            let click = frame.ui.ctx().input(|i| i.pointer.primary_clicked());
+            self.journal_book(&ui, book, log, click, &mut out);
+        }
+        // Notes, newest at the bottom, each for a few seconds.
+        self.notes.retain(|(_, at)| now - at < 5.0);
+        for (i, (text, at)) in self.notes.iter().rev().take(3).enumerate() {
+            ui.toast(pos2(size.x * 0.5, 150.0 + i as f32 * 34.0), text, now - at);
+        }
+        out
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn talk_page(
+        &mut self,
+        ui: &SkinUi,
+        book: &QuestBook,
+        log: &QuestLog,
+        level: u32,
+        t: &Talk,
+        now: f32,
+        out: &mut Vec<Intent>,
+    ) {
+        let Some(person) = book.person(&t.person) else {
+            return;
+        };
+        let size = ui.size();
+        let rect = Rect::from_min_size(pos2(size.x - 640.0, 110.0), vec2(560.0, self.talk_h));
+        ui.block("talk", rect.expand(16.0));
+        // A new answer opens a fresh page, so the ink writes in again.
+        let page = ui.book(
+            ("talk", t.person.as_str(), (t.since * 100.0) as i64),
+            rect,
+            false,
+        );
+        let l = rect.min + vec2(44.0, 40.0);
+        let w = rect.width() - 88.0;
+        ui.ink_label(
+            &page,
+            l,
+            Align2::LEFT_TOP,
+            &person.name,
+            "ink_title",
+            0.0,
+            0.0,
+        );
+        if !person.title.is_empty() {
+            ui.ink_label(
+                &page,
+                l + vec2(0.0, 44.0),
+                Align2::LEFT_TOP,
+                &person.title,
+                "ink_sub",
+                0.1,
+                0.0,
+            );
+        }
+        ui.ink_rule(&page, l + vec2(0.0, 80.0), l + vec2(w, 80.0), 0.15);
+        let said = ui.ink_words(
+            ("talk-words", t.since.to_bits()),
+            &page,
+            l + vec2(0.0, 98.0),
+            w,
+            &t.reply.text,
+            "ink_body",
+            "ink_red",
+            0.25,
+        );
+        if let Some(k) = said.clicked {
+            out.push(Intent::Ask {
+                person: t.person.clone(),
+                keyword: k.to_lowercase(),
+            });
+        }
+        let mut y = l.y + 98.0 + said.height + 22.0;
+        if let Some(q) = t.reply.offer.as_deref().and_then(|q| book.quest(q)) {
+            ui.ink_rule(&page, pos2(l.x, y), pos2(l.x + w, y), said.end);
+            y += 14.0;
+            ui.ink_label(
+                &page,
+                pos2(l.x, y),
+                Align2::LEFT_TOP,
+                &q.title,
+                "ink_label",
+                said.end,
+                0.0,
+            );
+            y += 34.0;
+            let (h, _) = ui.ink_text(
+                &page,
+                pos2(l.x, y),
+                w,
+                &q.summary,
+                "ink_note",
+                said.end + 0.1,
+            );
+            y += h + 10.0;
+            let reward = self.reward_text(book, q);
+            let (h, _) = ui.ink_text(&page, pos2(l.x, y), w, &reward, "ink_note", said.end + 0.2);
+            y += h + 18.0;
+            let can = book.can_take(log, &q.id, level);
+            let take = Rect::from_min_size(pos2(l.x, y), vec2(170.0, 44.0));
+            let later = Rect::from_min_size(pos2(l.x + 190.0, y), vec2(150.0, 44.0));
+            let ready = page.age > 0.4;
+            if ui
+                .button(
+                    ("take", q.id.as_str()),
+                    take,
+                    "Take it",
+                    ButtonKind::Primary,
+                    ready && can.is_ok(),
+                )
+                .clicked
+            {
+                out.push(Intent::AcceptQuest(q.id.clone()));
+                self.talk = None;
+            }
+            if ui
+                .button(
+                    ("later", q.id.as_str()),
+                    later,
+                    "Not now",
+                    ButtonKind::Normal,
+                    ready,
+                )
+                .clicked
+            {
+                self.talk = None;
+            }
+            y += 44.0;
+            if let Err(why) = can {
+                y += 40.0;
+                ui.ink_label(
+                    &page,
+                    pos2(l.x, y - 28.0),
+                    Align2::LEFT_TOP,
+                    &why.message(),
+                    "ink_note",
+                    said.end + 0.2,
+                    0.0,
+                );
+            }
+        }
+        // Next frame the page fits what it holds.
+        self.talk_h = (y - rect.min.y + 44.0).clamp(300.0, 680.0);
+        let close = ui.round_button(
+            ("talk-close", t.person.as_str()),
+            rect.right_top() + vec2(-6.0, 6.0),
+            18.0,
+            Glyph::Close,
+            "",
+        );
+        if close.clicked {
+            self.talk = None;
+        }
+        let _ = now;
+    }
+
+    fn journal_book(
+        &mut self,
+        ui: &SkinUi,
+        book: &QuestBook,
+        log: &QuestLog,
+        click: bool,
+        out: &mut Vec<Intent>,
+    ) {
+        let size = ui.size();
+        let rect = Rect::from_center_size(pos2(size.x * 0.5, 450.0), vec2(1100.0, 640.0));
+        ui.block("journal", rect.expand(16.0));
+        let page = ui.book("journal", rect, true);
+        let l = page.left.min + vec2(56.0, 44.0);
+        let lw = page.left.width() - 112.0;
+        ui.ink_label(&page, l, Align2::LEFT_TOP, "Quests", "ink_title", 0.0, 0.0);
+        ui.ink_label(
+            &page,
+            l + vec2(0.0, 44.0),
+            Align2::LEFT_TOP,
+            &format!("{} under way, {} done", log.active.len(), log.done.len()),
+            "ink_sub",
+            0.1,
+            0.0,
+        );
+        let ids: Vec<&String> = log.active.keys().collect();
+        if self
+            .picked
+            .as_ref()
+            .is_none_or(|p| !log.active.contains_key(p))
+        {
+            self.picked = ids.first().map(|s| s.to_string());
+        }
+        let mut y = l.y + 96.0;
+        for (i, id) in ids.iter().enumerate() {
+            let Some(q) = book.quest(id) else { continue };
+            let row = Rect::from_min_size(pos2(l.x, y - 4.0), vec2(lw, 40.0));
+            let picked = self.picked.as_deref() == Some(id.as_str());
+            let style = if picked { "ink_label" } else { "ink_body" };
+            ui.ink_label(
+                &page,
+                pos2(l.x + 8.0, y),
+                Align2::LEFT_TOP,
+                &q.title,
+                style,
+                0.15 + i as f32 * 0.1,
+                0.0,
+            );
+            ui.ink_rule(
+                &page,
+                pos2(l.x, y + 34.0),
+                pos2(l.x + lw, y + 34.0),
+                0.2 + i as f32 * 0.1,
+            );
+            // The whole row picks it (no button: the title stays ink on the page).
+            if click && ui.pointer().is_some_and(|p| row.contains(p)) {
+                self.picked = Some(id.to_string());
+            }
+            y += 46.0;
+        }
+        if ids.is_empty() {
+            ui.ink_text(
+                &page,
+                pos2(l.x, y),
+                lw,
+                "No quests yet. People in the towns have work for those who ask: talk to them (F).",
+                "ink_note",
+                0.2,
+            );
+        }
+        let r = page.right.min + vec2(56.0, 44.0);
+        let rw = page.right.width() - 112.0;
+        if let Some(q) = self.picked.as_deref().and_then(|p| book.quest(p)) {
+            let giver = book.person(&q.giver);
+            ui.ink_label(&page, r, Align2::LEFT_TOP, &q.title, "ink_title", 0.2, 0.0);
+            if let Some(g) = giver {
+                ui.ink_label(
+                    &page,
+                    r + vec2(0.0, 44.0),
+                    Align2::LEFT_TOP,
+                    &format!("Asked of me by {}, {}", g.name, self.place_name(&g.town)),
+                    "ink_sub",
+                    0.3,
+                    0.0,
+                );
+            }
+            let (h1, e1) = ui.ink_text(&page, r + vec2(0.0, 92.0), rw, &q.summary, "ink_body", 0.4);
+            let line = (book.journal_line(log, &q.id))
+                .unwrap_or_else(|| format!("{} is not under way", q.id));
+            ui.ink_rule(
+                &page,
+                r + vec2(0.0, 108.0 + h1),
+                r + vec2(rw, 108.0 + h1),
+                e1,
+            );
+            let (h2, e2) = ui.ink_text(&page, r + vec2(0.0, 122.0 + h1), rw, &line, "ink_note", e1);
+            let give_up =
+                Rect::from_min_size(pos2(r.x, page.right.max.y - 92.0), vec2(150.0, 40.0));
+            let reward = self.reward_text(book, q);
+            ui.ink_text(
+                &page,
+                r + vec2(0.0, 140.0 + h1 + h2),
+                rw,
+                &reward,
+                "ink_note",
+                e2,
+            );
+            if ui
+                .button(
+                    ("give-up", q.id.as_str()),
+                    give_up,
+                    "Give up",
+                    ButtonKind::Danger,
+                    page.age > 0.5,
+                )
+                .clicked
+            {
+                out.push(Intent::AbandonQuest(q.id.clone()));
+            }
+        }
+        let close = ui.round_button(
+            "journal-close",
+            rect.right_top() + vec2(-6.0, 6.0),
+            18.0,
+            Glyph::Close,
+            "",
+        );
+        if close.clicked {
+            self.journal = false;
+        }
+    }
+}
+
+impl QuestUi {
+    /// A map place's name ("Millwright's Crossing"); its id if the map has none.
+    fn place_name(&self, id: &str) -> String {
+        self.places
+            .get(id)
+            .cloned()
+            .unwrap_or_else(|| id.to_string())
+    }
+
+    /// "Reward: 1,200 XP, 3 silver 20 copper" (a data error shows as itself).
+    fn reward_text(&self, book: &QuestBook, q: &solvane_rules::quests::QuestDef) -> String {
+        match book.reward(self.rules, q) {
+            Ok(r) => format!("Reward: {:.0} XP, {}", r.xp, coin_text(r.coin)),
+            Err(e) => format!("Reward: {e}"),
+        }
+    }
+}
+
+/// Copper as gold, silver and copper.
+fn coin_text(c: u64) -> String {
+    solvane_rules::inventory::coin_text(c)
+}

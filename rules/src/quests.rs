@@ -231,17 +231,32 @@ pub struct Reward {
 /// Something that happened to a quest; the game shows it and pays rewards.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub enum News {
-    Accepted { quest: String },
+    Accepted {
+        quest: String,
+    },
     /// A count went up on the current step.
-    Progress { quest: String, step: usize, have: u32, need: u32 },
+    Progress {
+        quest: String,
+        step: usize,
+        have: u32,
+        need: u32,
+    },
     /// A step is done; `step` is the next one (`steps.len()`: back to the turn-in person).
-    Advanced { quest: String, step: usize },
-    Completed { quest: String, reward: Reward },
-    Abandoned { quest: String },
+    Advanced {
+        quest: String,
+        step: usize,
+    },
+    Completed {
+        quest: String,
+        reward: Reward,
+    },
+    Abandoned {
+        quest: String,
+    },
 }
 
 /// Who is talking to a person (filled into `{name}`, `{class}`, `{people}`).
-#[derive(Clone, Debug, PartialEq, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 pub struct Speaker {
     pub name: String,
     pub class: String,
@@ -250,7 +265,7 @@ pub struct Speaker {
 }
 
 /// A person's answer.
-#[derive(Clone, Debug, PartialEq, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 pub struct Reply {
     pub person: String,
     /// Their words, `[keywords]` kept in brackets.
@@ -340,10 +355,15 @@ impl QuestBook {
                 return err(format!("person `{}`: body must be \"f\" or \"m\"", p.id));
             }
             if !POSTS.contains(&p.post.as_str()) {
-                return err(format!("person `{}`: post `{}` is not one of {POSTS:?}", p.id, p.post));
+                return err(format!(
+                    "person `{}`: post `{}` is not one of {POSTS:?}",
+                    p.id, p.post
+                ));
             }
             if let Some(f) = &p.faction {
-                rules.faction(f).map_err(|e| LoadError(format!("person `{}`: {}", p.id, e.0)))?;
+                rules
+                    .faction(f)
+                    .map_err(|e| LoadError(format!("person `{}`: {}", p.id, e.0)))?;
             }
             for (k, t) in &p.topics {
                 if k.to_lowercase() != *k {
@@ -371,12 +391,17 @@ impl QuestBook {
             }
             for k in ["kill_equivalents", "coin_hours", "faction"] {
                 let has = match k {
-                    "kill_equivalents" => rules.quests.rewards.kill_equivalents.contains_key(&q.size),
+                    "kill_equivalents" => {
+                        rules.quests.rewards.kill_equivalents.contains_key(&q.size)
+                    }
                     "coin_hours" => rules.quests.rewards.coin_hours.contains_key(&q.size),
                     _ => rules.quests.rewards.faction.contains_key(&q.size),
                 };
                 if !has {
-                    return Err(at(format!("size `{}` has no quests.json rewards.{k}", q.size)));
+                    return Err(at(format!(
+                        "size `{}` has no quests.json rewards.{k}",
+                        q.size
+                    )));
                 }
             }
             if let Some(f) = &q.faction {
@@ -434,8 +459,15 @@ impl QuestBook {
             }
             // Every quest can be found: its giver has a topic that offers it.
             let g = &file.people[people[&q.giver]];
-            if !g.topics.values().any(|t| t.offer.as_deref() == Some(q.id.as_str())) {
-                return Err(at(format!("its giver `{}` has no topic that offers it", q.giver)));
+            if !g
+                .topics
+                .values()
+                .any(|t| t.offer.as_deref() == Some(q.id.as_str()))
+            {
+                return Err(at(format!(
+                    "its giver `{}` has no topic that offers it",
+                    q.giver
+                )));
             }
         }
         // Every keyword a person says is one of their topics; offers name quests of theirs.
@@ -447,7 +479,11 @@ impl QuestBook {
                 if q.turn_in.as_ref().unwrap_or(&q.giver) == &p.id {
                     texts.push(&q.done);
                 }
-                for s in q.steps.iter().filter(|s| s.to.as_deref() == Some(p.id.as_str())) {
+                for s in q
+                    .steps
+                    .iter()
+                    .filter(|s| s.to.as_deref() == Some(p.id.as_str()))
+                {
                     if let Some(r) = &s.reply {
                         texts.push(r);
                     }
@@ -468,9 +504,17 @@ impl QuestBook {
                     match quests.get(o) {
                         Some(&i) if file.quests[i].giver == p.id => {}
                         Some(_) => {
-                            return err(format!("person `{}` topic `{k}` offers `{o}`, which another gives", p.id))
+                            return err(format!(
+                                "person `{}` topic `{k}` offers `{o}`, which another gives",
+                                p.id
+                            ))
                         }
-                        None => return err(format!("person `{}` topic `{k}` offers unknown quest `{o}`", p.id)),
+                        None => {
+                            return err(format!(
+                                "person `{}` topic `{k}` offers unknown quest `{o}`",
+                                p.id
+                            ))
+                        }
                     }
                 }
             }
@@ -498,6 +542,11 @@ impl QuestBook {
     }
 
     /// The people of a town.
+    /// Every named person.
+    pub fn all_people(&self) -> impl Iterator<Item = &Person> {
+        self.file.people.iter()
+    }
+
     pub fn people_of<'a>(&'a self, town: &'a str) -> impl Iterator<Item = &'a Person> + 'a {
         self.file.people.iter().filter(move |p| p.town == town)
     }
@@ -633,7 +682,9 @@ impl QuestBook {
         p: &Person,
         id: &str,
     ) -> Result<Option<(String, News)>, LoadError> {
-        let Some(q) = self.quest(id) else { return Ok(None) };
+        let Some(q) = self.quest(id) else {
+            return Ok(None);
+        };
         let ready = log.active.get(id).is_some_and(|a| a.step >= q.steps.len());
         if !ready || self.turn_in_of(q) != p.id {
             return Ok(None);
@@ -686,7 +737,12 @@ impl QuestBook {
     }
 
     /// Takes `quest`.
-    pub fn accept(&self, log: &mut QuestLog, quest: &str, level: u32) -> Result<News, QuestRefusal> {
+    pub fn accept(
+        &self,
+        log: &mut QuestLog,
+        quest: &str,
+        level: u32,
+    ) -> Result<News, QuestRefusal> {
         self.can_take(log, quest, level)?;
         log.active.insert(quest.to_string(), Active::default());
         Ok(News::Accepted {
@@ -709,7 +765,9 @@ impl QuestBook {
         for id in ids {
             let Some(q) = self.quest(&id) else { continue };
             let a = &log.active[&id];
-            let Some(s) = q.steps.get(a.step) else { continue };
+            let Some(s) = q.steps.get(a.step) else {
+                continue;
+            };
             let counts = match s.kind {
                 StepKind::Kill => true,
                 StepKind::Collect => roll < s.chance,
@@ -729,7 +787,9 @@ impl QuestBook {
         for id in ids {
             let Some(q) = self.quest(&id) else { continue };
             let a = &log.active[&id];
-            let Some(s) = q.steps.get(a.step) else { continue };
+            let Some(s) = q.steps.get(a.step) else {
+                continue;
+            };
             if s.kind == StepKind::Explore && s.place.as_deref() == Some(place) {
                 news.extend(self.count(log, &id, s));
             }
