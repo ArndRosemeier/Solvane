@@ -163,9 +163,9 @@
       "trophy": 20
     },
     "carry": {
-      "base": 60,
+      "base": 90,
       "per_str": 0.5,
-      "note": "Stone. Worn and carried items count; coin does not."
+      "note": "Stone. Worn and carried items count; coin does not. Base 90 (was 60): a level 10 paladin in the plate starting kit weighed 81.5 of 77 and was encumbered before picking anything up."
     },
     "encumbered": {
       "over": 1.0,

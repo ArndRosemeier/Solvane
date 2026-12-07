@@ -351,6 +351,8 @@ pub struct Host {
     recent: Vec<Stamped>,
     log: Vec<Logged>,
     seed: u64,
+    /// What loot rolls start from (the game seed unless a demo sets it).
+    loot_seed: u64,
 }
 
 fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
@@ -391,6 +393,7 @@ impl Host {
             recent: vec![],
             log: vec![],
             seed: 0x0501_7A4E,
+            loot_seed: 0x0501_7A4E,
         }
     }
 

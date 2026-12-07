@@ -139,6 +139,33 @@ impl Host {
         self.corpses.iter().map(|(u, c)| (*u, c))
     }
 
+    /// Loot rolls from `seed` instead of the game seed (demos; the fight's
+    /// own rolls do not change).
+    pub fn set_loot_seed(&mut self, seed: u64) {
+        self.loot_seed = seed;
+    }
+
+    /// Demos and verify runs: a `creature` with one hit point `dist` metres
+    /// in front of the player, to kill for its loot (a real kill: the
+    /// fight, the death and the loot roller all run as usual).
+    pub fn spawn_test_prey(&mut self, who: PlayerId, creature: &str, dist: f32) -> Option<UnitId> {
+        let p = self.players.get(&who)?;
+        let (level, y) = (p.kit.level.saturating_sub(1).max(1), p.yaw_deg.to_radians());
+        let at = [
+            p.feet[0] + y.sin() * dist,
+            p.feet[1],
+            p.feet[2] + y.cos() * dist,
+        ];
+        let face = p.yaw_deg + 180.0;
+        let unit = self
+            .spawn_mob(creature, level, at, face, usize::MAX, 0)
+            .ok()?;
+        let mut sheet = self.fight.unit(unit).sheet().clone();
+        sheet.max_hp = 1.0;
+        self.fight.set_sheet(unit, sheet);
+        Some(unit)
+    }
+
     /// The corpse with loot for `who` within reach, nearest first.
     pub fn lootable_near(&self, who: PlayerId) -> Option<UnitId> {
         let p = self.players.get(&who)?;
@@ -177,7 +204,7 @@ impl Host {
         let family = ctx.family.clone();
         // Same game seed, same kill tick, same mob: same drop (replays, co-op).
         let seed = self
-            .seed
+            .loot_seed
             .wrapping_mul(0x9E37_79B9_7F4A_7C15)
             .wrapping_add(self.tick.wrapping_mul(1_000_003))
             .wrapping_add(unit as u64);
@@ -482,5 +509,30 @@ mod tests {
             }
         )));
         assert!(ev.iter().any(|e| matches!(e, Event::ItemRefused { .. })));
+    }
+
+    #[test]
+    fn test_prey_dies_to_a_real_kill_and_leaves_loot() {
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        stand(&mut h, me, [0.0, 0.0, 0.0]);
+        let mut looted = 0;
+        for _ in 0..12 {
+            let u = h.spawn_test_prey(me, "redjaw_scout", 1.8).unwrap();
+            h.apply_intent(me, Intent::Target(Some(u as u32)));
+            h.apply_intent(me, Intent::AutoAttack(true));
+            for _ in 0..400 {
+                h.tick();
+                stand(&mut h, me, [0.0, 0.0, 0.0]);
+                if h.mob(u).is_some_and(|m| m.dead_since.is_some()) {
+                    break;
+                }
+            }
+            assert!(h.mob(u).unwrap().dead_since.is_some(), "the prey dies");
+            if h.lootable_near(me).is_some() {
+                looted += 1;
+            }
+        }
+        assert!(looted > 0, "some of twelve kills leave loot in reach");
     }
 }

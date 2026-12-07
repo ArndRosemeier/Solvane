@@ -328,6 +328,14 @@ fn main() -> EngineResult<()> {
         CreatureModels::load(&root().join("assets/creatures"), looks, &creatures)?;
     let demo = setting("SOLVANE_DEMO")
         .map_or_else(|| std::env::var_os("ENGINE_VERIFY").is_some(), |v| v != "0");
+    // SOLVANE_DEMO=items: no walk and no long fight, only the items pass
+    // (a one-hit gnoll in front of the player, its loot, the inventory screen).
+    let items_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "items");
+    if items_demo {
+        // A loot seed whose first kill drops a rare mace: the weapon in the
+        // hand changes when it is worn (the hunt goes on if it does not).
+        host.set_loot_seed(88);
+    }
     let light = LightFile::load(&root().join("../data/looks/light.json")).map_err(bad)?;
     let light = light.region(&area.biome.id).map_err(bad)?.clone();
     let hour = setting("SOLVANE_HOUR")
@@ -472,7 +480,7 @@ fn main() -> EngineResult<()> {
         for _ in 0..frame.sim.steps {
             world.begin_sim_step();
             host.tick();
-            if demo {
+            if demo && !items_demo {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
                     let at = v
                         .target
@@ -814,7 +822,8 @@ fn main() -> EngineResult<()> {
         if let Some(v) = view::hud(&host, who) {
             hud::draw(frame.ui.ctx(), &v, host.time_s());
         }
-        if let Some(v) = view::combat(&host, who) {
+        // The inventory screen has the whole frame: no target frame or ability bar under it.
+        if let Some(v) = view::combat(&host, who).filter(|_| !inv_ui.open) {
             if let Some(i) = combat_hud.draw(frame, &v, &kit.class, &held) {
                 if let Some(id) = slot_ids.get(i) {
                     host.apply_intent(who, Intent::UseAbility(id.clone()));
@@ -827,7 +836,14 @@ fn main() -> EngineResult<()> {
                 host.apply_intent(who, i);
             }
         }
-        let bot_done = bot.phase() == solvane_game::bot::FightPhase::Done;
+        let mut bot_done = bot.phase() == solvane_game::bot::FightPhase::Done;
+        if items_demo {
+            let (intents, done) = items_check.hunt(&mut host, who, now);
+            for i in intents {
+                host.apply_intent(who, i);
+            }
+            bot_done = done;
+        }
         if demo {
             for i in items_check.demo(&host, who, &mut inv_ui, bot_done, now) {
                 host.apply_intent(who, i);

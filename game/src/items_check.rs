@@ -11,6 +11,7 @@ use crate::host::{upgrades, Host};
 use crate::intent::{Intent, PlayerId};
 use crate::inventory_ui::InventoryUi;
 use solvane_areas::Area;
+use solvane_rules::UnitId;
 
 /// Seconds between the demo's steps, so each shows for a moment.
 const STEP_S: f32 = 1.5;
@@ -36,6 +37,13 @@ pub struct ItemsCheck {
     looted: bool,
     equipped: bool,
     sheet_changed: bool,
+    /// Items-only demo: the one-hit-point foe being killed, kills tried, done.
+    prey: Option<UnitId>,
+    tries: u32,
+    hunted: bool,
+    /// Item events seen (for the report), and the last tick read.
+    seen: Vec<String>,
+    last_tick: Option<u64>,
 }
 
 fn print(host: &Host, who: PlayerId) -> Option<SheetPrint> {
@@ -75,6 +83,36 @@ impl ItemsCheck {
         let pitch = (to.y / to.length().max(0.01)).asin().to_degrees();
         // Turning right lowers yaw and moves what is ahead to the left.
         world.look_first_person(eye, look_yaw - LEFT_DEG, pitch);
+    }
+
+    /// The items-only demo (`SOLVANE_DEMO=items`, no walk and no long
+    /// fight): kill a one-hit-point gnoll in front of the player, again
+    /// until one leaves loot (at most twelve). Returns the intents and whether
+    /// the hunt is over.
+    pub fn hunt(&mut self, host: &mut Host, who: PlayerId, now: f32) -> (Vec<Intent>, bool) {
+        let mut out = vec![];
+        if self.hunted || now < 3.0 {
+            return (out, self.hunted);
+        }
+        if host.lootable_near(who).is_some() || self.tries >= 12 {
+            self.hunted = true;
+            return (out, true);
+        }
+        if let Some(u) = self.prey {
+            if host.mob(u).is_some_and(|m| m.dead_since.is_some()) {
+                self.seen
+                    .push(format!("t{} prey {u} died", host.tick_count()));
+                self.prey = None;
+            }
+            return (out, false);
+        }
+        if let Some(u) = host.spawn_test_prey(who, "redjaw_scout", 1.8) {
+            self.prey = Some(u);
+            self.tries += 1;
+            out.push(Intent::Target(Some(u as u32)));
+            out.push(Intent::AutoAttack(true));
+        }
+        (out, false)
     }
 
     /// The demo's item steps once the bot's fight is over.
@@ -176,7 +214,59 @@ impl ItemsCheck {
             world.report("sheet armour", p.armor);
             world.report("sheet weapon dps", p.dps);
         }
+        for e in host.recent_events() {
+            if self.last_tick.is_some_and(|t| e.tick <= t) {
+                continue;
+            }
+            use crate::host::Event as E;
+            let line = match &e.event {
+                E::LootReady { corpse, best, .. } => Some(format!("ready {corpse} {best:?}")),
+                E::Looted {
+                    corpse,
+                    coin,
+                    things,
+                    ..
+                } => Some(format!("looted {corpse} {coin}c {}", things.join("+"))),
+                E::LootEmpty { corpse } => Some(format!("empty {corpse}")),
+                E::Equipped { .. } => Some("equipped".into()),
+                E::ItemRefused { why, .. } => Some(format!("refused {why:?}")),
+                E::Refused { why, .. } => Some(format!("refused {why:?}")),
+                _ => None,
+            };
+            if let Some(l) = line {
+                self.seen.push(format!("t{} {l}", e.tick));
+            }
+        }
+        self.last_tick = host
+            .recent_events()
+            .last()
+            .map(|e| e.tick)
+            .or(self.last_tick);
+        world.report("item events", self.seen.join(" | "));
         world.report("held parts", held_parts);
+        if let Some(p) = host.player(who) {
+            let corpses: Vec<String> = host
+                .corpses()
+                .map(|(u, c)| {
+                    let d = host.mob(u).map_or(-1.0, |m| {
+                        (m.feet[0] - p.feet[0]).hypot(m.feet[2] - p.feet[2])
+                    });
+                    format!(
+                        "{u}: {} things at {d:.1} m (owner {})",
+                        c.things.len(),
+                        c.owner.0
+                    )
+                })
+                .collect();
+            world.report("corpses with loot", corpses.join(" | "));
+            world.report(
+                "hunt",
+                format!(
+                    "tries {} prey {:?} hunted {} who {}",
+                    self.tries, self.prey, self.hunted, who.0
+                ),
+            );
+        }
         if done && self.step >= 3 {
             world.check("the kill's loot went into the bags", self.looted);
             world.check("equipping changed the character sheet", self.sheet_changed);

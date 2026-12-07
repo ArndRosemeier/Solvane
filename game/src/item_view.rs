@@ -165,12 +165,12 @@ pub fn item_lines(
     if item.armor > 0.0 {
         out.push((format!("{:.0} armour", item.armor), "tip"));
     }
-    if item.block > 0.0 {
+    // A shield's size: how often it blocks next to a kite shield (said only when it differs).
+    let size = item.block / 0.18 - 1.0;
+    if item.block > 0.0 && size.abs() >= 0.05 {
+        let (pct, how) = (size.abs() * 100.0, if size > 0.0 { "more" } else { "less" });
         out.push((
-            format!(
-                "Blocks {:.0}% more than a kite shield",
-                (item.block / 0.18 - 1.0) * 100.0
-            ),
+            format!("Blocks {pct:.0}% {how} often than a kite shield"),
             "quiet",
         ));
     }
