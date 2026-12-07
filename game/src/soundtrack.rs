@@ -1,0 +1,1300 @@
+//! The background music (systems/SOUNDTRACK.md): recorded pieces that play quietly
+//! under the game, picked by where the player is, with silence between them.
+//!
+//! Two parts. The [`Director`] decides: which piece, when it begins, when a fight
+//! or live music makes it step aside, when it goes on. It knows nothing of Engine
+//! and is told the state of the game every frame ([`Now`]); like the bard's music
+//! it follows that state and not a memory of events. The [`Soundtrack`] plays what
+//! the director asks for: each piece is a file under `assets/music/`, read while
+//! it plays (Engine's `SoundStream`), on the music bus.
+//!
+//! Every rule is data (`data/soundtrack.json`): the lists of pieces for each land,
+//! hour, town and fight, the volumes, the fades, the silences.
+
+use engine::prelude::*;
+use serde::Deserialize;
+use solvane_areas::world::WorldMap;
+use solvane_rules::world::WorldFile;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{channel, Receiver, TryRecvError};
+use std::sync::Arc;
+
+/// The pieces, under `assets/`.
+pub const MUSIC_DIR: &str = "music";
+
+// ---------------------------------------------------------------------------
+// The data
+// ---------------------------------------------------------------------------
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct PlayRules {
+    pub volume: f32,
+    pub fade_in_s: f32,
+    pub fade_out_s: f32,
+    pub first_after_s: f32,
+    pub fresh_min: f32,
+    #[serde(rename = "note")]
+    _note: String,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Gaps {
+    pub wild: [f32; 2],
+    pub town: [f32; 2],
+    pub under: [f32; 2],
+    pub menu: [f32; 2],
+    #[serde(rename = "note")]
+    _note: String,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Change {
+    pub settle_s: f32,
+    pub under_settle_s: f32,
+    pub gap_s: f32,
+    #[serde(rename = "note")]
+    _note: String,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Combat {
+    pub volume: f32,
+    pub after_s: f32,
+    pub fade_in_s: f32,
+    pub hold_s: f32,
+    pub fade_out_s: f32,
+    pub resume_within_s: f32,
+    pub resume_fade_s: f32,
+    pub rewind_s: f32,
+    #[serde(rename = "note")]
+    _note: String,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Live {
+    pub silent_at: f32,
+    pub fade_s: f32,
+    pub resume_within_s: f32,
+    #[serde(rename = "note")]
+    _note: String,
+}
+
+/// The lists of pieces of one map region.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Land {
+    pub dawn: Vec<String>,
+    pub day: Vec<String>,
+    pub dusk: Vec<String>,
+    pub night: Vec<String>,
+    pub under: Vec<String>,
+    pub combat: Vec<String>,
+    pub under_combat: Vec<String>,
+}
+
+impl Land {
+    /// Every list it plays under the sky, at any hour.
+    fn open_air(&self) -> Vec<&str> {
+        [&self.dawn, &self.day, &self.dusk, &self.night]
+            .into_iter()
+            .flatten()
+            .map(String::as_str)
+            .collect()
+    }
+}
+
+/// The lists of pieces of the towns of one culture.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Town {
+    pub day: Vec<String>,
+    pub night: Vec<String>,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Places {
+    pub town_edge_m: f32,
+    pub lands: BTreeMap<String, Land>,
+    pub towns: BTreeMap<String, Town>,
+    pub menu: Vec<String>,
+    #[serde(rename = "note")]
+    _note: String,
+}
+
+/// One recorded piece: `assets/music/<id>.ogg`.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Track {
+    pub id: String,
+    pub title: String,
+    pub list: String,
+    pub seconds: f32,
+    /// How it was made (tools/music/make.py); the game does not read these.
+    #[serde(rename = "kind")]
+    _kind: String,
+    #[serde(rename = "prompt")]
+    _prompt: String,
+}
+
+/// `data/soundtrack.json`.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Rules {
+    #[serde(rename = "note")]
+    _note: String,
+    pub play: PlayRules,
+    pub gap_s: Gaps,
+    pub change: Change,
+    pub combat: Combat,
+    pub live: Live,
+    pub places: Places,
+    /// How the pieces were made; for the tool, not the game.
+    #[serde(rename = "made_with")]
+    _made_with: serde_json::Value,
+    pub tracks: Vec<Track>,
+}
+
+/// The four phases of the world's day the lists are written for.
+pub const PHASES: [&str; 4] = ["dawn", "day", "dusk", "night"];
+
+impl Rules {
+    /// Reads `data/soundtrack.json` (`root` is the game crate's folder) and
+    /// checks it against itself.
+    pub fn load(root: &Path) -> Result<Rules, String> {
+        let path = root.join("../data/soundtrack.json");
+        let text =
+            std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let rules: Rules =
+            serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+        rules
+            .check()
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+        Ok(rules)
+    }
+
+    /// Every list that is named has pieces, every piece is in a list that is
+    /// named, the numbers make sense.
+    pub fn check(&self) -> Result<(), String> {
+        let mut ids = BTreeSet::new();
+        for t in &self.tracks {
+            if !ids.insert(&t.id) {
+                return Err(format!("the piece {} is there twice", t.id));
+            }
+            if t.seconds.is_nan() || t.seconds < 30.0 {
+                return Err(format!("the piece {} is {} s long", t.id, t.seconds));
+            }
+        }
+        let have: BTreeSet<&str> = self.tracks.iter().map(|t| t.list.as_str()).collect();
+        let mut named: BTreeSet<String> = BTreeSet::new();
+        let mut name = |from: &str, lists: &[String]| -> Result<(), String> {
+            if lists.is_empty() {
+                return Err(format!("{from} names no list"));
+            }
+            for l in lists {
+                if !have.contains(l.as_str()) {
+                    return Err(format!("{from} names the list {l}, which has no piece"));
+                }
+                named.insert(l.clone());
+            }
+            Ok(())
+        };
+        for (id, l) in &self.places.lands {
+            for (part, lists) in [
+                ("dawn", &l.dawn),
+                ("day", &l.day),
+                ("dusk", &l.dusk),
+                ("night", &l.night),
+                ("under", &l.under),
+                ("combat", &l.combat),
+                ("under_combat", &l.under_combat),
+            ] {
+                name(&format!("lands.{id}.{part}"), lists)?;
+            }
+        }
+        for (id, t) in &self.places.towns {
+            name(&format!("towns.{id}.day"), &t.day)?;
+            name(&format!("towns.{id}.night"), &t.night)?;
+        }
+        name("menu", &self.places.menu)?;
+        if let Some(t) = self.tracks.iter().find(|t| !named.contains(&t.list)) {
+            return Err(format!(
+                "the piece {} is in the list {}, which no place plays",
+                t.id, t.list
+            ));
+        }
+        let unit = |name: &str, v: f32| {
+            if (0.0..=1.0).contains(&v) {
+                Ok(())
+            } else {
+                Err(format!("{name} is {v}, not in 0..1"))
+            }
+        };
+        unit("play.volume", self.play.volume)?;
+        unit("combat.volume", self.combat.volume)?;
+        unit("live.silent_at", self.live.silent_at)?;
+        let g = &self.gap_s;
+        for (name, [a, b]) in [
+            ("wild", g.wild),
+            ("town", g.town),
+            ("under", g.under),
+            ("menu", g.menu),
+        ] {
+            if a.is_nan() || b.is_nan() || a < 0.0 || b < a {
+                return Err(format!("gap_s.{name} is [{a}, {b}]"));
+            }
+        }
+        let (p, c, k, l) = (&self.play, &self.combat, &self.change, &self.live);
+        let times = [
+            p.fade_in_s,
+            p.fade_out_s,
+            p.first_after_s,
+            p.fresh_min,
+            k.settle_s,
+            k.under_settle_s,
+            k.gap_s,
+            c.after_s,
+            c.fade_in_s,
+            c.hold_s,
+            c.fade_out_s,
+            c.resume_within_s,
+            c.resume_fade_s,
+            c.rewind_s,
+            l.fade_s,
+            l.resume_within_s,
+            self.places.town_edge_m,
+        ];
+        if times.iter().any(|t| t.is_nan() || *t < 0.0) {
+            return Err("a time or distance is below 0".into());
+        }
+        Ok(())
+    }
+
+    /// Every region of the map has its music, and the world clock has no
+    /// phase the lists do not know.
+    pub fn check_world(&self, map: &WorldMap, world: &WorldFile) -> Result<(), String> {
+        for r in &map.regions {
+            if !self.places.lands.contains_key(&r.id) {
+                return Err(format!(
+                    "data/soundtrack.json has no music for the region {}",
+                    r.id
+                ));
+            }
+        }
+        for p in &world.clock.phases {
+            if !PHASES.contains(&p.id.as_str()) {
+                return Err(format!(
+                    "data/soundtrack.json knows no phase {} of the day",
+                    p.id
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// The pieces of a list, without `not`.
+    fn in_list<'a>(
+        &'a self,
+        list: &'a str,
+        not: Option<usize>,
+    ) -> impl Iterator<Item = usize> + 'a {
+        (self.tracks.iter().enumerate())
+            .filter(move |(i, t)| t.list == list && Some(*i) != not)
+            .map(|(i, _)| i)
+    }
+
+    /// The file of a piece, in the game crate's folder `root`.
+    pub fn file(&self, root: &Path, track: usize) -> PathBuf {
+        music_dir(root).join(format!("{}.ogg", self.tracks[track].id))
+    }
+}
+
+fn music_dir(root: &Path) -> PathBuf {
+    root.join("../assets").join(MUSIC_DIR)
+}
+
+/// The pieces of the data whose files are not there (the game does not start
+/// without them: no stand-ins).
+pub fn missing_files(root: &Path) -> Vec<PathBuf> {
+    let Ok(rules) = Rules::load(root) else {
+        return vec![root.join("../data/soundtrack.json")];
+    };
+    (0..rules.tracks.len())
+        .map(|i| rules.file(root, i))
+        .filter(|f| !f.is_file())
+        .collect()
+}
+
+// ---------------------------------------------------------------------------
+// What the game tells the music
+// ---------------------------------------------------------------------------
+
+/// Where the player is, as far as the music cares.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Spot {
+    /// The front end.
+    Menu,
+    /// In a settlement the map gives a culture with music of its own.
+    Town { region: String, culture: String },
+    /// Under a roof outside a town: a cave, a barrow, a dungeon.
+    Under { region: String },
+    /// Under the sky.
+    Wild { region: String },
+}
+
+impl Spot {
+    /// The spot at `feet` in `region` of the map: a settlement's ground (its
+    /// footprint and a little more) before the land round it.
+    pub fn at(rules: &Rules, map: &WorldMap, region: &str, feet: Vec3, roofed: bool) -> Spot {
+        let region = region.to_string();
+        let edge = rules.places.town_edge_m;
+        let town = (map.places.iter())
+            .filter(|p| p.kind == "settlement")
+            .filter_map(|p| {
+                let culture = p.culture.as_ref()?;
+                rules.places.towns.get(culture)?;
+                let d = (p.at[0] as f32 - feet.x).hypot(p.at[1] as f32 - feet.z);
+                (d < p.footprint_m? + edge).then_some((d, culture))
+            })
+            .min_by(|a, b| a.0.total_cmp(&b.0));
+        match town {
+            Some((_, culture)) => Spot::Town {
+                region,
+                culture: culture.clone(),
+            },
+            None if roofed => Spot::Under { region },
+            None => Spot::Wild { region },
+        }
+    }
+}
+
+/// The state of the game the music follows, each frame.
+#[derive(Clone, Debug)]
+pub struct Now<'a> {
+    pub spot: Spot,
+    /// The world clock's phase: dawn, day, dusk or night.
+    pub phase: &'a str,
+    /// The player is in a fight.
+    pub fight: bool,
+    pub dead: bool,
+    /// How much live music is heard at the player, 0..1: a bard's weave, a
+    /// town band close by. The background music makes room for it.
+    pub live_music: f32,
+}
+
+impl Now<'_> {
+    /// The front end.
+    pub fn menu() -> Now<'static> {
+        Now {
+            spot: Spot::Menu,
+            phase: "day",
+            fight: false,
+            dead: false,
+            live_music: 0.0,
+        }
+    }
+}
+
+/// The lists a spot plays.
+struct Scene<'a> {
+    /// At this phase of the day, in order of choice.
+    calm: &'a [String],
+    /// At any phase: a piece from one of these fits the place.
+    fits: Vec<&'a str>,
+    combat: &'a [String],
+    gap: [f32; 2],
+}
+
+impl Rules {
+    fn scene(&self, spot: &Spot, phase: &str) -> Scene<'_> {
+        // `check_world` saw to it that every region and phase is known; a
+        // spot from another map falls to the first land rather than a panic.
+        let land = |region: &str| {
+            (self.places.lands.get(region))
+                .or_else(|| self.places.lands.values().next())
+                .expect("checked: there is a land")
+        };
+        match spot {
+            Spot::Menu => Scene {
+                calm: &self.places.menu,
+                fits: self.places.menu.iter().map(String::as_str).collect(),
+                combat: &self.places.menu,
+                gap: self.gap_s.menu,
+            },
+            Spot::Town { region, culture } => {
+                let l = land(region);
+                match self.places.towns.get(culture) {
+                    Some(t) => Scene {
+                        calm: if phase == "night" { &t.night } else { &t.day },
+                        fits: t.day.iter().chain(&t.night).map(String::as_str).collect(),
+                        combat: &l.combat,
+                        gap: self.gap_s.town,
+                    },
+                    None => self.scene(
+                        &Spot::Wild {
+                            region: region.clone(),
+                        },
+                        phase,
+                    ),
+                }
+            }
+            Spot::Under { region } => {
+                let l = land(region);
+                Scene {
+                    calm: &l.under,
+                    fits: l.under.iter().map(String::as_str).collect(),
+                    combat: &l.under_combat,
+                    gap: self.gap_s.under,
+                }
+            }
+            Spot::Wild { region } => {
+                let l = land(region);
+                Scene {
+                    calm: match phase {
+                        "dawn" => &l.dawn,
+                        "dusk" => &l.dusk,
+                        "night" => &l.night,
+                        _ => &l.day,
+                    },
+                    fits: l.open_air(),
+                    combat: &l.combat,
+                    gap: self.gap_s.wild,
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The director
+// ---------------------------------------------------------------------------
+
+/// The two voices of the music: the piece of the place, and the battle piece.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Slot {
+    Calm,
+    Battle,
+}
+
+/// What plays the pieces (Engine in the game, a recorder in the tests).
+pub trait Deck {
+    /// Begin piece `track` of the rules at `from_s` seconds in, at `volume`,
+    /// fading in over `fade_s`. The slot is silent or was stopped before.
+    fn start(&mut self, slot: Slot, track: usize, from_s: f32, volume: f32, fade_s: f32);
+    /// Fade the slot's piece out over `fade_s`; the slot is silent at once.
+    fn stop(&mut self, slot: Slot, fade_s: f32);
+    fn set_volume(&mut self, slot: Slot, volume: f32);
+    /// Seconds into the slot's piece; `None` when it has ended or was stopped.
+    fn at(&self, slot: Slot) -> Option<f32>;
+}
+
+/// A piece that stepped aside and may go on.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Held {
+    track: usize,
+    at_s: f32,
+    /// The director's clock when it stopped.
+    since: f64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Calm {
+    /// Silence for this many seconds more, then the next piece.
+    Gap(f32),
+    Playing(usize),
+    Held(Held),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Battle {
+    Off,
+    Playing(usize),
+    Held(Held),
+}
+
+/// A piece that has less than this left does not come back after a fight.
+const WORTH_RESUMING_S: f32 = 20.0;
+
+/// Decides what plays. Engine-free: it is told the game's state ([`Now`])
+/// and tells a [`Deck`] what to do.
+pub struct Director {
+    rules: Arc<Rules>,
+    /// Seconds it has run.
+    clock: f64,
+    rng: u64,
+    /// When each piece last began, on `clock`.
+    heard: Vec<Option<f64>>,
+    /// The spot the music is in, and one the player has stood in for a while.
+    spot: Option<Spot>,
+    next_spot: Option<(Spot, f32)>,
+    fight_s: f32,
+    peace_s: f32,
+    battle_on: bool,
+    calm: Calm,
+    battle: Battle,
+    /// How much of its volume the live music leaves, eased.
+    room: f32,
+}
+
+impl Director {
+    pub fn new(rules: Arc<Rules>, seed: u64) -> Director {
+        Director {
+            calm: Calm::Gap(rules.play.first_after_s),
+            heard: vec![None; rules.tracks.len()],
+            rules,
+            clock: 0.0,
+            rng: seed | 1,
+            spot: None,
+            next_spot: None,
+            fight_s: 0.0,
+            peace_s: 0.0,
+            battle_on: false,
+            battle: Battle::Off,
+            room: 1.0,
+        }
+    }
+
+    fn chance(&mut self) -> f32 {
+        // xorshift64*: enough for picking a piece.
+        self.rng ^= self.rng >> 12;
+        self.rng ^= self.rng << 25;
+        self.rng ^= self.rng >> 27;
+        ((self.rng.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 40) as f32) / (1u64 << 24) as f32
+    }
+
+    /// The next piece from `lists`: the first list with a piece not begun in
+    /// the last `fresh_min` minutes gives one by chance; if all were heard
+    /// that recently, the one heard longest ago. Never `not` (the piece that
+    /// just played) while there is another.
+    fn pick(&mut self, lists: &[String], not: Option<usize>) -> Option<usize> {
+        let fresh_s = self.rules.play.fresh_min as f64 * 60.0;
+        let rules = self.rules.clone();
+        let of = |list: &String| rules.in_list(list, not).collect::<Vec<usize>>();
+        for list in lists {
+            let fresh: Vec<usize> = of(list)
+                .into_iter()
+                .filter(|i| self.heard[*i].is_none_or(|t| self.clock - t > fresh_s))
+                .collect();
+            if !fresh.is_empty() {
+                let k = (self.chance() * fresh.len() as f32) as usize;
+                return Some(fresh[k.min(fresh.len() - 1)]);
+            }
+        }
+        (lists.iter().flat_map(of))
+            .min_by(|a, b| self.heard[*a].partial_cmp(&self.heard[*b]).unwrap())
+            .or(not)
+    }
+
+    fn begin(&mut self, deck: &mut impl Deck, slot: Slot, track: usize, from_s: f32, fade_s: f32) {
+        let volume = self.volume(slot);
+        deck.start(slot, track, from_s, volume, fade_s);
+        if from_s == 0.0 {
+            self.heard[track] = Some(self.clock);
+        }
+    }
+
+    fn volume(&self, slot: Slot) -> f32 {
+        self.room
+            * match slot {
+                Slot::Calm => self.rules.play.volume,
+                Slot::Battle => self.rules.combat.volume,
+            }
+    }
+
+    /// One frame: `dt` seconds on, with the game as it is `now`.
+    pub fn step(&mut self, now: &Now, dt: f32, deck: &mut impl Deck) {
+        let rules = self.rules.clone();
+        let (play, combat, live) = (&rules.play, &rules.combat, &rules.live);
+        self.clock += dt as f64;
+
+        // Where the music is: the player's spot, once they have stayed.
+        let changed = match &self.spot {
+            None => {
+                self.spot = Some(now.spot.clone());
+                false
+            }
+            Some(s) if *s == now.spot => {
+                self.next_spot = None;
+                false
+            }
+            Some(old) => {
+                let stood = match &mut self.next_spot {
+                    Some((s, t)) if *s == now.spot => {
+                        *t += dt;
+                        *t
+                    }
+                    _ => {
+                        self.next_spot = Some((now.spot.clone(), 0.0));
+                        0.0
+                    }
+                };
+                // A roof for a moment (an arch, a doorway) is not a cave.
+                let under = |s: &Spot| matches!(s, Spot::Under { .. });
+                let need = if under(&now.spot) || under(old) {
+                    rules.change.under_settle_s
+                } else {
+                    rules.change.settle_s
+                };
+                let moved = stood >= need || *old == Spot::Menu;
+                // Other ground with the same music (a border between two
+                // lands that share their lists) is no change to the ear.
+                let other_music = moved
+                    && rules.scene(old, now.phase).fits != rules.scene(&now.spot, now.phase).fits;
+                if moved {
+                    self.spot = Some(now.spot.clone());
+                    self.next_spot = None;
+                }
+                other_music
+            }
+        };
+        let spot = self.spot.clone().expect("set above");
+        let scene = rules.scene(&spot, now.phase);
+        let fits = |track: usize| scene.fits.contains(&rules.tracks[track].list.as_str());
+
+        // The fight, with soft edges: not for one blow, and not gone in the
+        // breath between two pulls.
+        if now.fight {
+            self.fight_s += dt;
+            self.peace_s = 0.0;
+        } else {
+            self.peace_s += dt;
+            self.fight_s = 0.0;
+        }
+        if now.fight && self.fight_s >= combat.after_s {
+            self.battle_on = true;
+        }
+        if (!now.fight && self.peace_s >= combat.hold_s) || now.dead || spot == Spot::Menu {
+            self.battle_on = false;
+        }
+
+        // Live music comes first; the dead hear nothing.
+        let heard_live = now.live_music.clamp(0.0, 1.0);
+        let hushed = now.dead || heard_live >= live.silent_at;
+        let room = if hushed { 0.0 } else { 1.0 - heard_live };
+        let ease = 1.0 - (-dt * 3.0 / live.fade_s.max(0.1)).exp();
+        self.room += (room - self.room) * ease;
+
+        // The battle piece.
+        let battle_open = self.battle_on && !hushed;
+        match self.battle {
+            Battle::Playing(track) if !battle_open => {
+                self.battle = match deck.at(Slot::Battle) {
+                    Some(at_s) => Battle::Held(Held {
+                        track,
+                        at_s,
+                        since: self.clock,
+                    }),
+                    None => Battle::Off,
+                };
+                deck.stop(Slot::Battle, combat.fade_out_s);
+            }
+            Battle::Playing(track) => {
+                if deck.at(Slot::Battle).is_none() {
+                    // It ran out in a long fight: straight on with another.
+                    if let Some(next) = self.pick(scene.combat, Some(track)) {
+                        self.begin(deck, Slot::Battle, next, 0.0, 0.3);
+                        self.battle = Battle::Playing(next);
+                    }
+                }
+            }
+            Battle::Off | Battle::Held(_) if battle_open => {
+                // A fight soon after the last goes on with the same piece.
+                let again = match self.battle {
+                    Battle::Held(h)
+                        if self.clock - h.since <= combat.resume_within_s as f64
+                            && rules.tracks[h.track].seconds - h.at_s > WORTH_RESUMING_S =>
+                    {
+                        Some(h)
+                    }
+                    _ => None,
+                };
+                let not = match self.battle {
+                    Battle::Held(h) => Some(h.track),
+                    _ => None,
+                };
+                if let Some(h) = again {
+                    self.begin(deck, Slot::Battle, h.track, h.at_s, combat.fade_in_s);
+                    self.battle = Battle::Playing(h.track);
+                } else if let Some(next) = self.pick(scene.combat, not) {
+                    self.begin(deck, Slot::Battle, next, 0.0, combat.fade_in_s);
+                    self.battle = Battle::Playing(next);
+                }
+            }
+            _ => {}
+        }
+
+        // The piece of the place.
+        let calm_open = !self.battle_on && !hushed;
+        match self.calm {
+            Calm::Playing(track) => match deck.at(Slot::Calm) {
+                // It has ended: silence, then the next.
+                None => {
+                    let [a, b] = scene.gap;
+                    self.calm = Calm::Gap(a + (b - a) * self.chance());
+                }
+                // A fight or live music: it steps aside and waits.
+                Some(at_s) if !calm_open => {
+                    let fade = if self.battle_on {
+                        combat.fade_in_s
+                    } else {
+                        live.fade_s
+                    };
+                    deck.stop(Slot::Calm, fade);
+                    self.calm = Calm::Held(Held {
+                        track,
+                        at_s,
+                        since: self.clock,
+                    });
+                }
+                // The player has gone where it does not belong.
+                Some(_) if !fits(track) => {
+                    deck.stop(Slot::Calm, play.fade_out_s);
+                    self.calm = Calm::Gap(play.fade_out_s + rules.change.gap_s);
+                }
+                Some(_) => {}
+            },
+            Calm::Held(h) if calm_open => {
+                let goes_on = fits(h.track)
+                    && self.clock - h.since <= live.resume_within_s as f64
+                    && rules.tracks[h.track].seconds - h.at_s > WORTH_RESUMING_S;
+                if goes_on {
+                    let from = (h.at_s - combat.rewind_s).max(0.01);
+                    self.begin(deck, Slot::Calm, h.track, from, combat.resume_fade_s);
+                    self.calm = Calm::Playing(h.track);
+                } else {
+                    self.calm = Calm::Gap(rules.change.gap_s);
+                }
+            }
+            Calm::Gap(wait) if calm_open => {
+                // New ground has its music soon, not after the old ground's silence.
+                let wait = if changed {
+                    wait.min(rules.change.gap_s)
+                } else {
+                    wait
+                } - dt;
+                self.calm = Calm::Gap(wait);
+                if wait <= 0.0 {
+                    let not = (self.heard.iter().enumerate())
+                        .filter_map(|(i, t)| t.map(|t| (i, t)))
+                        .max_by(|a, b| a.1.total_cmp(&b.1))
+                        .map(|(i, _)| i);
+                    if let Some(next) = self.pick(scene.calm, not) {
+                        self.begin(deck, Slot::Calm, next, 0.0, play.fade_in_s);
+                        self.calm = Calm::Playing(next);
+                    }
+                }
+            }
+            _ => {}
+        }
+
+        deck.set_volume(Slot::Calm, self.volume(Slot::Calm));
+        deck.set_volume(Slot::Battle, self.volume(Slot::Battle));
+    }
+
+    /// The piece that sounds now.
+    pub fn playing(&self) -> Option<&Track> {
+        match (self.battle, self.calm) {
+            (Battle::Playing(t), _) | (_, Calm::Playing(t)) => Some(&self.rules.tracks[t]),
+            _ => None,
+        }
+    }
+
+    /// Whether the battle piece is the one that sounds.
+    pub fn in_battle(&self) -> bool {
+        matches!(self.battle, Battle::Playing(_))
+    }
+
+    /// How many different pieces have begun.
+    pub fn pieces_heard(&self) -> usize {
+        self.heard.iter().flatten().count()
+    }
+}
+
+// ---------------------------------------------------------------------------
+// On Engine
+// ---------------------------------------------------------------------------
+
+/// A slot's piece on Engine: being opened, or sounding.
+enum Voice {
+    /// The file is opened on a thread of its own (the frame never waits for
+    /// a disk), then it starts.
+    Opening {
+        stream: Receiver<EngineResult<SoundStream>>,
+        from_s: f32,
+        volume: f32,
+        fade_s: f32,
+    },
+    Sounding {
+        sound: SoundId,
+        clock: StreamClock,
+        volume: f32,
+    },
+}
+
+/// The background music in the game: the [`Director`], and Engine playing
+/// what it asks for.
+pub struct Soundtrack {
+    rules: Arc<Rules>,
+    root: PathBuf,
+    director: Director,
+    voices: [Option<Voice>; 2],
+}
+
+/// The director's deck for one frame: Engine's world and the voices.
+struct OnEngine<'a> {
+    world: &'a mut World,
+    rules: &'a Rules,
+    root: &'a Path,
+    voices: &'a mut [Option<Voice>; 2],
+}
+
+impl Deck for OnEngine<'_> {
+    fn start(&mut self, slot: Slot, track: usize, from_s: f32, volume: f32, fade_s: f32) {
+        self.stop(slot, 0.5);
+        let path = self.rules.file(self.root, track);
+        let (send, stream) = channel();
+        std::thread::spawn(move || {
+            send.send(SoundStream::open_at(&path, from_s)).ok();
+        });
+        self.voices[slot as usize] = Some(Voice::Opening {
+            stream,
+            from_s,
+            volume,
+            fade_s,
+        });
+    }
+
+    fn stop(&mut self, slot: Slot, fade_s: f32) {
+        // A piece still being opened is dropped unheard.
+        if let Some(Voice::Sounding { sound, .. }) = self.voices[slot as usize].take() {
+            self.world.stop_sound(sound, fade_s);
+        }
+    }
+
+    fn set_volume(&mut self, slot: Slot, to: f32) {
+        match &mut self.voices[slot as usize] {
+            Some(Voice::Opening { volume, .. }) => *volume = to,
+            Some(Voice::Sounding { sound, volume, .. }) if (*volume - to).abs() > 1e-3 => {
+                *volume = to;
+                self.world.audio_mut().set_volume(*sound, to);
+            }
+            _ => {}
+        }
+    }
+
+    fn at(&self, slot: Slot) -> Option<f32> {
+        match &self.voices[slot as usize] {
+            Some(Voice::Opening { from_s, .. }) => Some(*from_s),
+            Some(Voice::Sounding { sound, clock, .. }) => {
+                (self.world.audio().is_playing(*sound)).then(|| clock.seconds())
+            }
+            None => None,
+        }
+    }
+}
+
+impl Soundtrack {
+    /// `root` is the game crate's folder; `seed` makes each session's order its own.
+    pub fn load(root: &Path, seed: u64) -> Result<Soundtrack, String> {
+        let rules = Arc::new(Rules::load(root)?);
+        Ok(Soundtrack {
+            director: Director::new(rules.clone(), seed),
+            rules,
+            root: root.to_path_buf(),
+            voices: [None, None],
+        })
+    }
+
+    pub fn rules(&self) -> &Rules {
+        &self.rules
+    }
+
+    /// One frame. A piece whose file cannot be played is an error: the game
+    /// has no stand-in for its music.
+    pub fn update(&mut self, world: &mut World, now: &Now, dt: f32) -> EngineResult<()> {
+        // Pieces that were being opened begin.
+        for voice in &mut self.voices {
+            let Some(Voice::Opening {
+                stream,
+                volume,
+                fade_s,
+                ..
+            }) = voice
+            else {
+                continue;
+            };
+            let stream = match stream.try_recv() {
+                Ok(stream) => stream?,
+                Err(TryRecvError::Empty) => continue,
+                Err(TryRecvError::Disconnected) => {
+                    return Err(EngineError::Audio(
+                        "the thread opening a piece of music died".into(),
+                    ))
+                }
+            };
+            let clock = stream.clock();
+            let play = PlaySound::ambient()
+                .bus(Bus::Music)
+                .reverb(0.0)
+                .volume(*volume)
+                .fade_in(*fade_s);
+            *voice = Some(Voice::Sounding {
+                sound: world.play_live(stream, play),
+                clock,
+                volume: *volume,
+            });
+        }
+        let mut deck = OnEngine {
+            world,
+            rules: &self.rules,
+            root: &self.root,
+            voices: &mut self.voices,
+        };
+        self.director.step(now, dt, &mut deck);
+        Ok(())
+    }
+
+    /// Fade everything out (leaving the front end for the world).
+    pub fn stop(&mut self, world: &mut World, fade_s: f32) {
+        for voice in &mut self.voices {
+            if let Some(Voice::Sounding { sound, .. }) = voice.take() {
+                world.stop_sound(sound, fade_s);
+            }
+        }
+    }
+
+    /// The piece that sounds now, for the verify report.
+    pub fn playing(&self) -> Option<&Track> {
+        self.director.playing()
+    }
+
+    pub fn in_battle(&self) -> bool {
+        self.director.in_battle()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn root() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    }
+
+    /// A deck that plays in its head: pieces run by the clock and end.
+    struct Fake {
+        rules: Arc<Rules>,
+        slots: [Option<(usize, f32, f32)>; 2],
+        /// Seconds it has run, and every piece begun from its top with the time.
+        clock: f32,
+        log: Vec<(String, f32)>,
+    }
+
+    impl Fake {
+        fn tick(&mut self, dt: f32) {
+            self.clock += dt;
+            for s in &mut self.slots {
+                if let Some((track, at, _)) = s {
+                    *at += dt;
+                    if *at >= self.rules.tracks[*track].seconds {
+                        *s = None;
+                    }
+                }
+            }
+        }
+        fn id(&self, slot: Slot) -> Option<&str> {
+            self.slots[slot as usize].map(|(t, ..)| self.rules.tracks[t].id.as_str())
+        }
+        fn list(&self, slot: Slot) -> Option<&str> {
+            self.slots[slot as usize].map(|(t, ..)| self.rules.tracks[t].list.as_str())
+        }
+    }
+
+    impl Deck for Fake {
+        fn start(&mut self, slot: Slot, track: usize, from_s: f32, volume: f32, _fade_s: f32) {
+            assert!(self.slots[slot as usize].is_none(), "started over a piece");
+            self.slots[slot as usize] = Some((track, from_s, volume));
+            if from_s == 0.0 {
+                self.log
+                    .push((self.rules.tracks[track].id.clone(), self.clock));
+            }
+        }
+        fn stop(&mut self, slot: Slot, _fade_s: f32) {
+            self.slots[slot as usize] = None;
+        }
+        fn set_volume(&mut self, slot: Slot, volume: f32) {
+            if let Some(s) = &mut self.slots[slot as usize] {
+                s.2 = volume;
+            }
+        }
+        fn at(&self, slot: Slot) -> Option<f32> {
+            self.slots[slot as usize].map(|s| s.1)
+        }
+    }
+
+    struct Bench {
+        director: Director,
+        deck: Fake,
+    }
+
+    fn bench() -> Bench {
+        let rules = Arc::new(Rules::load(&root()).unwrap());
+        Bench {
+            director: Director::new(rules.clone(), 7),
+            deck: Fake {
+                rules,
+                slots: [None, None],
+                clock: 0.0,
+                log: vec![],
+            },
+        }
+    }
+
+    impl Bench {
+        /// `seconds` of the game in the state `now`, at ten frames a second.
+        fn run(&mut self, now: &Now, seconds: f32) {
+            for _ in 0..(seconds * 10.0) as usize {
+                self.deck.tick(0.1);
+                self.director.step(now, 0.1, &mut self.deck);
+            }
+        }
+    }
+
+    fn wild(region: &str, phase: &'static str) -> Now<'static> {
+        Now {
+            spot: Spot::Wild {
+                region: region.into(),
+            },
+            phase,
+            fight: false,
+            dead: false,
+            live_music: 0.0,
+        }
+    }
+
+    fn town(region: &str, culture: &str) -> Now<'static> {
+        Now {
+            spot: Spot::Town {
+                region: region.into(),
+                culture: culture.into(),
+            },
+            ..wild(region, "day")
+        }
+    }
+
+    const DOWNS: &str = "suncoast_downs";
+
+    #[test]
+    fn the_data_fits_the_map_the_clock_and_the_files() {
+        let rules = Rules::load(&root()).unwrap();
+        let map = WorldMap::load(&root().join("../data"), "veridia").unwrap();
+        let world = solvane_rules::Rules::load(&root().join("../data"))
+            .unwrap()
+            .world;
+        rules.check_world(&map, &world).unwrap();
+        assert_eq!(missing_files(&root()), Vec::<PathBuf>::new());
+        // Every culture a town of the map has is either given music or left
+        // to the land on purpose.
+        let quiet = ["camp", "ruin"];
+        for p in map.places.iter().filter(|p| p.kind == "settlement") {
+            let c = p.culture.as_deref().unwrap();
+            assert!(
+                rules.places.towns.contains_key(c) || quiet.contains(&c),
+                "{}: no music for the culture {c}",
+                p.id
+            );
+        }
+    }
+
+    #[test]
+    fn a_piece_of_the_land_begins_and_silence_follows_it() {
+        let mut b = bench();
+        let now = wild(DOWNS, "day");
+        b.run(&now, 1.0);
+        assert_eq!(b.deck.id(Slot::Calm), None, "the first seconds are silent");
+        b.run(&now, 4.0);
+        assert_eq!(b.deck.list(Slot::Calm), Some("suncoast"));
+        let volume = b.deck.slots[0].unwrap().2;
+        assert!((volume - b.deck.rules.play.volume).abs() < 1e-3);
+        // It plays out, then at least the shortest gap passes in silence.
+        b.run(&now, 181.0);
+        assert_eq!(b.deck.id(Slot::Calm), None);
+        b.run(&now, b.deck.rules.gap_s.wild[0] - 8.0);
+        assert_eq!(b.deck.id(Slot::Calm), None);
+        b.run(&now, b.deck.rules.gap_s.wild[1]);
+        assert!(b.deck.id(Slot::Calm).is_some());
+    }
+
+    #[test]
+    fn two_hours_on_the_downs_bring_no_piece_back_soon() {
+        let mut b = bench();
+        b.run(&wild(DOWNS, "day"), 7200.0);
+        let log = &b.deck.log;
+        assert!(log.len() >= 22, "only {} pieces in two hours", log.len());
+        // The land's own pieces come first, its neighbours' after.
+        assert!(log[..5].iter().all(|(id, _)| id.starts_with("suncoast_")));
+        assert!(!log[5].0.starts_with("suncoast_"), "{log:?}");
+        // No piece comes back before all the others have been heard.
+        for run in log.windows(13) {
+            let ids: BTreeSet<&String> = run.iter().map(|(id, _)| id).collect();
+            assert_eq!(ids.len(), 13, "a piece came back early: {run:?}");
+        }
+        // Everything the downs and their two neighbours have is heard.
+        let different: BTreeSet<&String> = log.iter().map(|(id, _)| id).collect();
+        assert_eq!(different.len(), 13, "{different:?}");
+    }
+
+    #[test]
+    fn a_fight_brings_battle_music_and_the_piece_goes_on_after() {
+        let mut b = bench();
+        let calm = wild(DOWNS, "day");
+        let fight = Now {
+            fight: true,
+            ..calm.clone()
+        };
+        b.run(&calm, 60.0);
+        let piece = b.deck.id(Slot::Calm).unwrap().to_string();
+        // One blow is not a fight.
+        b.run(&fight, 1.0);
+        assert_eq!(b.deck.id(Slot::Battle), None);
+        b.run(&fight, 20.0);
+        assert_eq!(b.deck.list(Slot::Battle), Some("combat"));
+        assert_eq!(b.deck.id(Slot::Calm), None, "the piece steps aside");
+        assert!(b.director.in_battle());
+        let battle = b.deck.id(Slot::Battle).unwrap().to_string();
+        // The breath between two pulls keeps the battle piece.
+        b.run(&calm, 3.0);
+        assert!(b.deck.id(Slot::Battle).is_some());
+        b.run(&calm, 10.0);
+        assert_eq!(b.deck.id(Slot::Battle), None);
+        assert_eq!(b.deck.id(Slot::Calm), Some(piece.as_str()));
+        // It goes on near where it stopped (about 58 s in), not from the top.
+        let at = b.deck.at(Slot::Calm).unwrap();
+        assert!((55.0..75.0).contains(&at), "went on at {at}");
+        // The next fight, soon after, goes on with the same battle piece.
+        b.run(&fight, 10.0);
+        assert_eq!(b.deck.id(Slot::Battle), Some(battle.as_str()));
+        assert!(b.deck.at(Slot::Battle).unwrap() > 20.0);
+        // A fight much later has a new one.
+        b.run(&calm, 300.0);
+        b.run(&fight, 10.0);
+        assert_ne!(b.deck.id(Slot::Battle), Some(battle.as_str()));
+    }
+
+    #[test]
+    fn a_town_has_its_music_after_a_while_and_a_short_visit_changes_nothing() {
+        let mut b = bench();
+        let downs = wild(DOWNS, "day");
+        let village = town(DOWNS, "human");
+        b.run(&downs, 30.0);
+        let piece = b.deck.id(Slot::Calm).unwrap().to_string();
+        b.run(&village, 5.0);
+        b.run(&downs, 5.0);
+        assert_eq!(b.deck.id(Slot::Calm), Some(piece.as_str()));
+        b.run(&village, 12.0);
+        assert_eq!(b.deck.id(Slot::Calm), None, "the land's piece fades");
+        b.run(&village, 12.0);
+        assert_eq!(b.deck.list(Slot::Calm), Some("town"));
+        // Night falls: the piece plays on, the next is a night piece.
+        let night = Now {
+            phase: "night",
+            ..village.clone()
+        };
+        b.run(&night, 20.0);
+        assert_eq!(b.deck.list(Slot::Calm), Some("town"));
+        b.run(&night, 300.0);
+        assert_eq!(b.deck.list(Slot::Calm), Some("town_night"));
+        // On the map: the village's ground is the town, a camp keeps the land's music.
+        let map = WorldMap::load(&root().join("../data"), "veridia").unwrap();
+        let at = |x: f32, z: f32, roofed| {
+            Spot::at(&b.deck.rules, &map, DOWNS, Vec3::new(x, 0.0, z), roofed)
+        };
+        assert_eq!(at(-1050.0, -230.0, true), village.spot);
+        assert!(matches!(at(-1050.0, -100.0, false), Spot::Wild { .. }));
+        assert!(matches!(at(-1050.0, -100.0, true), Spot::Under { .. }));
+        assert!(matches!(at(2050.0, 750.0, false), Spot::Wild { .. }));
+    }
+
+    #[test]
+    fn live_music_comes_first() {
+        let mut b = bench();
+        let downs = wild(DOWNS, "day");
+        b.run(&downs, 30.0);
+        let piece = b.deck.id(Slot::Calm).unwrap().to_string();
+        // A band some way off: quieter.
+        let band = Now {
+            live_music: 0.4,
+            ..downs.clone()
+        };
+        b.run(&band, 10.0);
+        let volume = b.deck.slots[0].unwrap().2;
+        assert!((volume - 0.6 * b.deck.rules.play.volume).abs() < 0.01);
+        // The bard plays: silence, also in a fight; the piece goes on after.
+        let bard = Now {
+            live_music: 1.0,
+            fight: true,
+            ..downs.clone()
+        };
+        b.run(&bard, 30.0);
+        assert_eq!(
+            (b.deck.id(Slot::Calm), b.deck.id(Slot::Battle)),
+            (None, None)
+        );
+        b.run(&downs, 15.0);
+        assert_eq!(b.deck.id(Slot::Calm), Some(piece.as_str()));
+        // The dead hear nothing.
+        let dead = Now {
+            dead: true,
+            ..downs.clone()
+        };
+        b.run(&dead, 5.0);
+        assert_eq!(b.deck.id(Slot::Calm), None);
+    }
+
+    /// The whole way on Engine without a sound card: the file is opened on
+    /// its thread, streamed, and mixed at the low level the data asks for.
+    #[test]
+    fn a_piece_reaches_the_speakers_quietly() {
+        let mut world = World::new();
+        let mut music = Soundtrack::load(&root(), 3).unwrap();
+        let now = wild(DOWNS, "day");
+        let mut out = vec![];
+        // 20 s of the game, mixed as it goes (48 kHz without a device).
+        for _ in 0..400 {
+            music.update(&mut world, &now, 0.05).unwrap();
+            world.tick_audio(0.05);
+            out.extend(world.audio_mut().render_offline(2400));
+            // The mix runs far faster than a clock here: let the reader keep up.
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
+        assert_eq!(music.playing().map(|t| t.list.as_str()), Some("suncoast"));
+        let rms = |s: &[f32]| (s.iter().map(|v| v * v).sum::<f32>() / s.len() as f32).sqrt();
+        let (first, last) = (rms(&out[..2 * 48_000 * 2]), rms(&out[10 * 48_000 * 2..]));
+        assert_eq!(first, 0.0, "the first seconds are silent");
+        // Levelled to -20 LUFS and played at 0.3: around -30 dB, never loud.
+        let db = 20.0 * last.log10();
+        assert!(
+            (-50.0..-24.0).contains(&db),
+            "the piece plays at {db:.1} dB"
+        );
+        let peak = out.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+        assert!(peak < 0.35, "peak {peak}");
+    }
+
+    #[test]
+    fn the_front_end_plays_the_theme_and_the_world_takes_over() {
+        let mut b = bench();
+        b.run(&Now::menu(), 10.0);
+        assert_eq!(b.deck.list(Slot::Calm), Some("theme"));
+        b.run(&wild(DOWNS, "day"), 0.2);
+        assert_eq!(b.deck.id(Slot::Calm), None);
+        b.run(&wild(DOWNS, "day"), 12.0);
+        assert_eq!(b.deck.list(Slot::Calm), Some("suncoast"));
+    }
+}
