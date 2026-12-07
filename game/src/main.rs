@@ -370,7 +370,8 @@ fn check_assets() -> EngineResult<()> {
         garments.extend(w.slots.values().flatten().cloned());
     }
     let garments: Vec<String> = garments.into_iter().collect();
-    let missing = solvane_game::character::missing_assets(&root(), &garments, clips_on());
+    let mut missing = solvane_game::character::missing_assets(&root(), &garments, clips_on());
+    missing.extend(solvane_game::livestock::missing_files(&root()));
     if missing.is_empty() {
         return Ok(());
     }
@@ -832,6 +833,14 @@ fn start_play(
                 .ok_or_else(|| bad(format!("SOLVANE_VIEW={v:?}: use turn,pitch in degrees")))?,
         ),
     };
+    let shot_herd = match setting("SOLVANE_HERD") {
+        None => None,
+        Some(v) => Some(
+            v.trim()
+                .parse::<usize>()
+                .map_err(|_| bad(format!("SOLVANE_HERD={v:?}: use a number")))?,
+        ),
+    };
     let mut drawn_yaw = start.yaw_deg;
     let step_dirt = Sound::stock(Stock::KnockSoft, 0);
     let step_stone = Sound::stock(Stock::KnockHard, 0);
@@ -847,7 +856,10 @@ fn start_play(
     let mut fight_s = 0.0f32;
     let mut done_at: Option<f32> = None;
     // The map's towns, drawn whole when the player comes near.
-    let mut towns = solvane_game::towns::NearTowns::new(std::sync::Arc::new(solvane_game::towns::MapTowns::new(continent.clone())));
+    let mut towns = solvane_game::towns::NearTowns::new(std::sync::Arc::new(
+        solvane_game::towns::MapTowns::new(continent.clone()),
+    ))
+    .with_livestock(solvane_game::livestock::Livestock::load(&root())?);
     let mut first = true;
     // Loading, a step per frame under the loading view (loading.rs): the
     // land (LandLoader), then the ground around the start, then the view fades.
@@ -862,9 +874,12 @@ fn start_play(
     );
     // Work per frame while loading: enough to keep the tunnel smooth; verify
     // runs (fixed 1/60 s frames, slow software GPU) take bigger steps.
-    let load_budget = std::time::Duration::from_millis(
-        if std::env::var_os("ENGINE_VERIFY").is_some() { 400 } else { 20 },
-    );
+    let load_budget =
+        std::time::Duration::from_millis(if std::env::var_os("ENGINE_VERIFY").is_some() {
+            400
+        } else {
+            20
+        });
     Ok(Box::new(move |world: &mut World, frame: &Frame| {
         if std::mem::take(&mut first) {
             world.set_view_distance(4000.0)?;
@@ -874,7 +889,12 @@ fn start_play(
             world.set_weathering(Weathering::new(0.6, 0.7)?.edge_width(0.05)?);
             world.set_camera_lens(FOV_Y, 0.1);
             world.set_sim_rate(Some(TICK_HZ))?;
-            land_loader = Some(land::LandLoader::new(area.clone(), Some(continent.clone()), Some(towns.map()), true));
+            land_loader = Some(land::LandLoader::new(
+                area.clone(),
+                Some(continent.clone()),
+                Some(towns.map()),
+                true,
+            ));
             world.play_sound(
                 &Sound::stock(Stock::WindLoop, 0),
                 PlaySound::ambient().looped().volume(0.2).fade_in(3.0),
@@ -882,7 +902,13 @@ fn start_play(
         }
         if let Some(l) = land_loader.as_mut() {
             let Some(stats) = l.step(world, load_budget)? else {
-                solvane_game::loading::draw(frame, &menu_skin, &enter_text, 0.85 * l.progress(), 1.0);
+                solvane_game::loading::draw(
+                    frame,
+                    &menu_skin,
+                    &enter_text,
+                    0.85 * l.progress(),
+                    1.0,
+                );
                 return Ok(());
             };
             land_loader = None;
@@ -1126,6 +1152,12 @@ fn start_play(
         }
         if let Some(id) = towns.update(world, feet)? {
             eprintln!("solvane: drew the town {id}");
+        }
+        towns.tick_animals(world, frame.dt)?;
+        if let Some(l) = towns.livestock() {
+            let (herds, animals) = l.herds().counts();
+            world.report("herds", herds);
+            world.report("farm animals", animals);
         }
         world.set_place(
             me,
@@ -1470,6 +1502,32 @@ fn start_play(
             items_check.doll_cam(world, &area, feet, drawn_yaw);
         } else {
             cam.place(world, &continent, me, feet);
+        }
+        // SOLVANE_HERD=<n>: a shot of the n-th planted herd (nearest first), from 14 m off on
+        // the player's side and 5 m up.
+        if let (Some(n), Some(l)) = (shot_herd, towns.livestock()) {
+            let herds = l.herds();
+            let mut near: Vec<(f32, Vec3)> = herds
+                .herd_ids()
+                .filter_map(|id| {
+                    let at: Vec<Vec2> = herds.animals(id).map(|a| a.at).collect();
+                    let mid = at.iter().copied().sum::<Vec2>() / at.len().max(1) as f32;
+                    (!at.is_empty()).then(|| {
+                        let y = continent.height(mid.x, mid.y);
+                        (
+                            mid.distance(Vec2::new(feet.x, feet.z)),
+                            Vec3::new(mid.x, y, mid.y),
+                        )
+                    })
+                })
+                .collect();
+            near.sort_by(|a, b| a.0.total_cmp(&b.0));
+            if let Some(&(_, mid)) = near.get(n % near.len().max(1)) {
+                let side = (feet - mid).with_y(0.0).normalize_or(Vec3::X);
+                let eye = mid + side * 14.0;
+                let eye = eye.with_y(continent.height(eye.x, eye.z).max(mid.y) + 5.0);
+                world.look_at_up(eye, mid + Vec3::Y * 0.6, Vec3::Y);
+            }
         }
         // The HUD (moon-glass skin). The inventory screen has the whole frame: no HUD under it.
         if let Some(v) = view::combat(&host, who).filter(|_| !inv_ui.open && !face_shot) {
