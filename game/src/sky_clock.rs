@@ -21,7 +21,9 @@ impl SkyClock {
                 .parse::<f64>()
                 .ok()
                 .filter(|s| s.is_finite() && *s >= 0.0)
-                .ok_or_else(|| format!("SOLVANE_CLOCK={v:?}: use stop or a speed (1 = the real day)")),
+                .ok_or_else(|| {
+                    format!("SOLVANE_CLOCK={v:?}: use stop or a speed (1 = the real day)")
+                }),
         }
     }
 
@@ -30,6 +32,32 @@ impl SkyClock {
     pub fn sky_of(world: &WorldFile, world_s: f64) -> (f32, f32) {
         let day = (world_s / world.clock.day_s).floor().max(0.0);
         (world.hour_of(world_s) as f32, day as f32)
+    }
+
+    /// The world time one sky hour after `world_s` (the F8 key: see dusk
+    /// and night without waiting for them). Hours run at each phase's own
+    /// pace, so this is not a fixed number of seconds.
+    pub fn hour_later(world: &WorldFile, world_s: f64) -> f64 {
+        let day_s = world.clock.day_s;
+        let day = (world_s / day_s).floor().max(0.0) as u64;
+        let hour = (world.hour_of(world_s) + 1.0).rem_euclid(24.0);
+        let mut at = world.world_s_at(day, hour);
+        while at <= world_s {
+            at += day_s;
+        }
+        at
+    }
+
+    /// The time of day for the HUD: `Day 3, 21:40` (days counted from 1).
+    pub fn label(world: &WorldFile, world_s: f64) -> String {
+        let (hour, day) = Self::sky_of(world, world_s);
+        let minutes = (hour as f64 * 60.0).floor() as u32 % (24 * 60);
+        format!(
+            "Day {}, {:02}:{:02}",
+            day as u32 + 1,
+            minutes / 60,
+            minutes % 60
+        )
     }
 }
 
@@ -59,5 +87,26 @@ mod tests {
         assert_eq!(SkyClock::speed_from(Some("60")), Ok(60.0));
         assert_eq!(SkyClock::speed_from(None), Ok(1.0));
         assert!(SkyClock::speed_from(Some("fast")).is_err());
+    }
+
+    #[test]
+    fn f8_skips_one_sky_hour_through_every_phase_and_midnight() {
+        let w = world();
+        for start in [6.0, 12.5, 16.4, 17.9, 18.3, 23.5, 4.9, 5.0] {
+            let t = w.world_s_at(2, start);
+            let later = SkyClock::hour_later(&w, t);
+            assert!(later > t, "{start}: time goes forward");
+            let (h, _) = SkyClock::sky_of(&w, later);
+            let want = (start + 1.0).rem_euclid(24.0);
+            assert!(
+                ((h as f64 - want + 12.0).rem_euclid(24.0) - 12.0).abs() < 1e-3,
+                "{start} -> {h}"
+            );
+            assert!(
+                later - t < w.clock.day_s / 6.0,
+                "{start}: not a whole day skipped"
+            );
+        }
+        assert_eq!(SkyClock::label(&w, w.world_s_at(2, 21.5)), "Day 3, 21:30");
     }
 }

@@ -2,9 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.082 (2026-12-07)
+## 0.083 (2026-12-07)
 - **A loading view** (Arnd): entering the world no longer shows a blank screen. A tunnel of pale moon-glass and bronze rings with golden runes turns slowly toward a light while the world loads, with the character's name and a progress line, and fades away over the world once the ground is there (`game/src/loading.rs`; concept and paint-over in `calibration/loading/`).
 - To keep it moving, loading is spread over frames: the trees, rocks, textures and bridges are made on a background thread, the area's pieces go in a group at a time (`land::LandLoader`), and the ground around the start streams in slices. Before, all of it ran in a single frame.
+
+## 0.082 (2026-12-07)
+- **See the time and skip to night** (Arnd: "Still no night", with an old and a new character): every character shares one world clock, so a world that was in its morning stays in its day for up to half an hour of play, and the sun moves only about 4° a minute. The time of day is now in the top right corner (`Day 3, 21:40`), and **F8** moves the clock one hour on (`SkyClock::hour_later`, which goes through dawn, dusk and midnight at each phase's own pace). Seven presses from midday reach the night.
+- **The clouds drift visibly**: Suncoast's wind is 38 m/s (`light.json` `cloud_shapes.wind_mps` [36, 11], was 17), so a cloud crosses the sky in a few minutes. Engine 0.157 also stops the cloud pattern from jumping every few minutes (the wind's drift wrapped at one cloud size while the wide weather pattern repeats far less often).
+- Engine pinned at 0.157.
 
 ## 0.081 (2026-12-07)
 - **Farmland round the towns, and their streets on the ground** (Engine 0.156): every town on the map now has its fields, meadows and farmsteads round it (strips of wheat, barley, beans and fallow with grass balks, ploughed furrows, fenced paddocks, haystacks, farmhouses with barns and stables). The town's streets, yards and fields are painted into the streamed ground: cobbles and gravel in the road texture, yards, tracks and ploughed land in trodden earth, ruts in mud (two new ground layers, `trodden_earth` and `mud`), standing grain as golden field with stalks near the eye, hay meadows left long. Wild trees and rocks keep off the farmland. One plan per town (`towns::MapTowns`, planned on first need) feeds both the ground and the drawing.
