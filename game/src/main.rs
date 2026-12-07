@@ -736,12 +736,10 @@ fn main() -> EngineResult<()> {
                                     c,
                                 );
                             }
-                            // A flinch for a heavy blow, when standing.
+                            // A flinch for a heavy blow, added over any stance.
                             let max = host.fight().max_hp(my_unit);
-                            let standing = matches!(world.anim_state(me), Some("ready" | "idle"));
                             if *target == my_unit
                                 && (*crit || *amount > max * 0.06)
-                                && standing
                                 && !rig.flinches.is_empty()
                                 && !dead
                             {
@@ -819,6 +817,11 @@ fn main() -> EngineResult<()> {
         }
         last_feet = Some(feet);
         was_airborne |= !state.grounded && feet.y > ground + 0.3;
+        for layer in [solvane_game::bodies::UPPER, solvane_game::bodies::FLINCH] {
+            if world.layer_weight(me, layer)? > 0.5 {
+                states_seen.insert(format!("layer:{layer}"));
+            }
+        }
         if let Some(s) = world.anim_state(me) {
             states_seen.insert(s.to_string());
         }
@@ -853,10 +856,7 @@ fn main() -> EngineResult<()> {
                 mob_states_seen.contains("attack") && mob_states_seen.contains("death"),
             );
             if rig.baked > 0 {
-                world.check(
-                    "the player swung",
-                    states_seen.iter().any(|s| s.starts_with("swing_")),
-                );
+                world.check("the player swung", states_seen.contains("layer:upper"));
                 world.check(
                     "the player fought from a fighting stance",
                     states_seen.contains("ready")

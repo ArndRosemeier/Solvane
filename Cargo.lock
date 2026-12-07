@@ -394,6 +394,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "clipper2-rust"
+version = "1.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c7c3c3fe8e9bfa8c206b418cfd99bb0e47ae6125b7370a0efeb6958514dd82e2"
+dependencies = [
+ "num-traits",
+]
+
+[[package]]
 name = "closeup"
 version = "0.1.0"
 dependencies = [
@@ -778,9 +787,10 @@ dependencies = [
 [[package]]
 name = "engine"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=d14afd0ae36b94e7e16ca5d69f66aa5be0f3c4d7#d14afd0ae36b94e7e16ca5d69f66aa5be0f3c4d7"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=ae477b9c383771a4f16d6c83ad09fff632f673a7#ae477b9c383771a4f16d6c83ad09fff632f673a7"
 dependencies = [
  "bytemuck",
+ "clipper2-rust",
  "egui",
  "egui-wgpu",
  "egui-winit",
@@ -3894,7 +3904,7 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 [[package]]
 name = "wgpu"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=d14afd0ae36b94e7e16ca5d69f66aa5be0f3c4d7#d14afd0ae36b94e7e16ca5d69f66aa5be0f3c4d7"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=ae477b9c383771a4f16d6c83ad09fff632f673a7#ae477b9c383771a4f16d6c83ad09fff632f673a7"
 dependencies = [
  "arrayvec",
  "bitflags 2.13.2",
@@ -3921,7 +3931,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=d14afd0ae36b94e7e16ca5d69f66aa5be0f3c4d7#d14afd0ae36b94e7e16ca5d69f66aa5be0f3c4d7"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=ae477b9c383771a4f16d6c83ad09fff632f673a7#ae477b9c383771a4f16d6c83ad09fff632f673a7"
 dependencies = [
  "arrayvec",
  "bit-set",
