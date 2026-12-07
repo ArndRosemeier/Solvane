@@ -587,7 +587,7 @@ fn start_play(
     let creature_models =
         CreatureModels::load(&root().join("assets/creatures"), looks, &creatures)?;
     // Butterflies, songbirds, midges, fireflies and moths round the player.
-    let mut ambient = solvane_game::ambient::Ambient::new(area.clone(), continent.clone(), 0x5017_A2E)?;
+    let mut ambient = solvane_game::ambient::Ambient::new(area.clone(), continent.clone(), 0x0501_7A2E)?;
     // Deer, boar, foxes, rabbits and pheasants in the open land (data/wildlife.json).
     let mut wildlife =
         solvane_game::wildlife::Wildlife::load(&root(), area.clone(), continent.clone(), 0x3117_D11F)?;

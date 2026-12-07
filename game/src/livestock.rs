@@ -47,7 +47,7 @@ impl StockSpec {
             None => Vec::new(),
         };
         let total: f32 = coats.iter().map(|c| c.share).sum();
-        if coats.iter().any(|c| !(c.share > 0.0)) || total >= 1.0 {
+        if coats.iter().any(|c| c.share.is_nan() || c.share <= 0.0) || total >= 1.0 {
             return Err(format!(
                 "stock {key}: coat shares must be above 0 and add up to less than 1"
             ));
