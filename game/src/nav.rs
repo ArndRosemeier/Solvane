@@ -28,9 +28,16 @@ impl WalkMap {
     pub fn from_area(area: &Area, rect: [f32; 4], radius_m: f32) -> Self {
         let nx = ((rect[2] - rect[0]) / CELL_M).ceil().max(1.0) as usize;
         let nz = ((rect[3] - rect[1]) / CELL_M).ceil().max(1.0) as usize;
-        let mut m = WalkMap { min: [rect[0], rect[1]], nx, nz, blocked: vec![false; nx * nz] };
+        let mut m = WalkMap {
+            min: [rect[0], rect[1]],
+            nx,
+            nz,
+            blocked: vec![false; nx * nz],
+        };
         for p in area.all_pieces() {
-            let Some(def) = area.parts.parts.get(&p.part) else { continue };
+            let Some(def) = area.parts.parts.get(&p.part) else {
+                continue;
+            };
             if matches!(def.shape, PartShape::Tree | PartShape::Rock) {
                 continue;
             }
@@ -47,7 +54,12 @@ impl WalkMap {
     pub fn open(rect: [f32; 4]) -> Self {
         let nx = ((rect[2] - rect[0]) / CELL_M).ceil().max(1.0) as usize;
         let nz = ((rect[3] - rect[1]) / CELL_M).ceil().max(1.0) as usize;
-        WalkMap { min: [rect[0], rect[1]], nx, nz, blocked: vec![false; nx * nz] }
+        WalkMap {
+            min: [rect[0], rect[1]],
+            nx,
+            nz,
+            blocked: vec![false; nx * nz],
+        }
     }
 
     /// Blocks a box of `half` (x, z) extents at `at`, turned by Engine `yaw_deg`.
@@ -71,24 +83,46 @@ impl WalkMap {
     }
 
     fn block_piece(&mut self, p: &Piece, size: [f32; 3], grow: f32) {
-        let s = [size[0] * p.scale[0], size[1] * p.scale[1], size[2] * p.scale[2]];
+        let s = [
+            size[0] * p.scale[0],
+            size[1] * p.scale[1],
+            size[2] * p.scale[2],
+        ];
         // A piece lying on its side shows its height along x.
-        let (w, d) = if p.roll_deg.abs() > 45.0 { (s[1], s[2]) } else { (s[0], s[2]) };
-        self.block_box([p.pos[0], p.pos[2]], [w * 0.5 + grow, d * 0.5 + grow], p.yaw_deg);
+        let (w, d) = if p.roll_deg.abs() > 45.0 {
+            (s[1], s[2])
+        } else {
+            (s[0], s[2])
+        };
+        self.block_box(
+            [p.pos[0], p.pos[2]],
+            [w * 0.5 + grow, d * 0.5 + grow],
+            p.yaw_deg,
+        );
     }
 
     fn cell(&self, x: f32, z: f32) -> (usize, usize) {
-        let i = ((x - self.min[0]) / CELL_M).floor().clamp(0.0, (self.nx - 1) as f32) as usize;
-        let j = ((z - self.min[1]) / CELL_M).floor().clamp(0.0, (self.nz - 1) as f32) as usize;
+        let i = ((x - self.min[0]) / CELL_M)
+            .floor()
+            .clamp(0.0, (self.nx - 1) as f32) as usize;
+        let j = ((z - self.min[1]) / CELL_M)
+            .floor()
+            .clamp(0.0, (self.nz - 1) as f32) as usize;
         (i, j)
     }
 
     fn centre(&self, i: usize, j: usize) -> (f32, f32) {
-        (self.min[0] + (i as f32 + 0.5) * CELL_M, self.min[1] + (j as f32 + 0.5) * CELL_M)
+        (
+            self.min[0] + (i as f32 + 0.5) * CELL_M,
+            self.min[1] + (j as f32 + 0.5) * CELL_M,
+        )
     }
 
     fn inside(&self, x: f32, z: f32) -> bool {
-        x >= self.min[0] && z >= self.min[1] && x < self.min[0] + self.nx as f32 * CELL_M && z < self.min[1] + self.nz as f32 * CELL_M
+        x >= self.min[0]
+            && z >= self.min[1]
+            && x < self.min[0] + self.nx as f32 * CELL_M
+            && z < self.min[1] + self.nz as f32 * CELL_M
     }
 
     /// Is the ground at (x, z) blocked? Outside the map is open.
@@ -145,7 +179,10 @@ impl WalkMap {
         let goal = self.open_near(to[0], to[1])?;
         let idx = |(i, j): (usize, usize)| j * self.nx + i;
         let h = |(i, j): (usize, usize)| {
-            let (dx, dz) = ((i as f32 - goal.0 as f32).abs(), (j as f32 - goal.1 as f32).abs());
+            let (dx, dz) = (
+                (i as f32 - goal.0 as f32).abs(),
+                (j as f32 - goal.1 as f32).abs(),
+            );
             (dx.max(dz) + (std::f32::consts::SQRT_2 - 1.0) * dx.min(dz)) * 10.0
         };
         let mut cost = std::collections::HashMap::new();
@@ -166,7 +203,16 @@ impl WalkMap {
             }
             let (i, j) = (c % self.nx, c / self.nx);
             let g = cost[&c];
-            for (di, dj, step) in [(1, 0, 10), (-1, 0, 10), (0, 1, 10), (0, -1, 10), (1, 1, 14), (1, -1, 14), (-1, 1, 14), (-1, -1, 14)] {
+            for (di, dj, step) in [
+                (1, 0, 10),
+                (-1, 0, 10),
+                (0, 1, 10),
+                (0, -1, 10),
+                (1, 1, 14),
+                (1, -1, 14),
+                (-1, 1, 14),
+                (-1, -1, 14),
+            ] {
                 let (ni, nj) = (i as i64 + di, j as i64 + dj);
                 if ni < 0 || nj < 0 || ni >= self.nx as i64 || nj >= self.nz as i64 {
                     continue;
@@ -177,7 +223,11 @@ impl WalkMap {
                     continue;
                 }
                 // No cutting corners between two blocked cells.
-                if di != 0 && dj != 0 && (self.blocked[j * self.nx + ni as usize] || self.blocked[nj as usize * self.nx + i]) {
+                if di != 0
+                    && dj != 0
+                    && (self.blocked[j * self.nx + ni as usize]
+                        || self.blocked[nj as usize * self.nx + i])
+                {
                     continue;
                 }
                 let ng = g + step;
@@ -233,14 +283,19 @@ mod tests {
         // A wall 20 m long across x = 0, from z = -10 to 10.
         m.block_box([0.0, 0.0], [0.5, 10.0], 0.0);
         assert!(!m.clear([-5.0, 0.0], [5.0, 0.0]));
-        let p = m.path([-5.0, 0.0], [5.0, 0.0], 50_000).expect("a way round");
+        let p = m
+            .path([-5.0, 0.0], [5.0, 0.0], 50_000)
+            .expect("a way round");
         assert_eq!(*p.last().unwrap(), [5.0, 0.0]);
         let mut at = [-5.0, 0.0];
         for q in &p {
             assert!(m.clear(at, *q), "each leg is clear: {at:?} -> {q:?}");
             at = *q;
         }
-        assert!(p.iter().any(|q| q[1].abs() > 9.9), "it goes past an end of the wall: {p:?}");
+        assert!(
+            p.iter().any(|q| q[1].abs() > 9.9),
+            "it goes past an end of the wall: {p:?}"
+        );
         // A turned wall blocks along its own length.
         let mut t = WalkMap::open([-20.0, -20.0, 20.0, 20.0]);
         t.block_box([0.0, 0.0], [10.0, 0.5], 90.0);

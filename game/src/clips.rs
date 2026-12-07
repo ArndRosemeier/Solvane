@@ -196,13 +196,17 @@ impl When {
 impl ClipBook {
     pub fn load(path: impl AsRef<Path>) -> Result<ClipBook, ClipError> {
         let path = path.as_ref();
-        let text = std::fs::read_to_string(path).map_err(|e| ClipError(format!("{}: {e}", path.display())))?;
+        let text = std::fs::read_to_string(path)
+            .map_err(|e| ClipError(format!("{}: {e}", path.display())))?;
         serde_json::from_str(&text).map_err(|e| ClipError(format!("{}: {e}", path.display())))
     }
 
     /// The clips of a slot for a weapon style: the style's own, else the shared ones.
     pub fn slot(&self, style: WeaponStyle, slot: &str) -> Option<&Clips> {
-        self.styles.get(style_key(style)).and_then(|s| s.get(slot)).or_else(|| self.shared.get(slot))
+        self.styles
+            .get(style_key(style))
+            .and_then(|s| s.get(slot))
+            .or_else(|| self.shared.get(slot))
     }
 
     /// The slot an ability plays: its override, else the first rule that matches.
@@ -210,7 +214,10 @@ impl ClipBook {
         if let Some(s) = self.abilities.get(&a.id) {
             return Some(s);
         }
-        self.rules.iter().find(|r| r.when.matches(a)).map(|r| r.play.as_str())
+        self.rules
+            .iter()
+            .find(|r| r.when.matches(a))
+            .map(|r| r.play.as_str())
     }
 
     /// The clips an ability plays for a weapon style.
@@ -262,15 +269,21 @@ mod tests {
             for a in &class.abilities {
                 match book.ability_slot(a) {
                     None => missing.push(format!("{}: ability {} matches no rule", class.id, a.id)),
-                    Some(s) if book.slot(style, s).is_none() => {
-                        missing.push(format!("{} ({}): ability {} plays {s}, which has no clip", class.id, style_key(style), a.id))
-                    }
+                    Some(s) if book.slot(style, s).is_none() => missing.push(format!(
+                        "{} ({}): ability {} plays {s}, which has no clip",
+                        class.id,
+                        style_key(style),
+                        a.id
+                    )),
                     _ => {}
                 }
             }
         }
         for id in book.abilities.keys() {
-            let known = rules.classes.values().any(|c| c.abilities.iter().any(|a| &a.id == id));
+            let known = rules
+                .classes
+                .values()
+                .any(|c| c.abilities.iter().any(|a| &a.id == id));
             if !known {
                 missing.push(format!("override for unknown ability {id}"));
             }
@@ -286,21 +299,39 @@ mod tests {
         for style in book.styles.keys() {
             assert!(book.holds.contains_key(style), "no holds for {style}");
         }
-        assert_eq!(book.holds["two_hand"].main, Some(Hold { tilt: 20.0, second: true, ..Hold::default() }));
+        assert_eq!(
+            book.holds["two_hand"].main,
+            Some(Hold {
+                tilt: 20.0,
+                second: true,
+                ..Hold::default()
+            })
+        );
         assert!(book.holds["one_hand_shield"].off.is_some_and(|h| h.strap));
     }
 
     #[test]
     fn clips_exist_in_the_private_library() {
         let book = book();
-        let root = std::env::var("PRIVATE_ASSETS").map(PathBuf::from).unwrap_or_else(|_| data().join("../../PrivateAssets"));
+        let root = std::env::var("PRIVATE_ASSETS")
+            .map(PathBuf::from)
+            .unwrap_or_else(|_| data().join("../../PrivateAssets"));
         let Ok(text) = std::fs::read_to_string(root.join(&book.library)) else {
             eprintln!("no private clip library at {}; skipped", root.display());
             return;
         };
         let index: serde_json::Value = serde_json::from_str(&text).unwrap();
-        let names: Vec<&str> = index["clips"].as_array().unwrap().iter().filter_map(|c| c["name"].as_str()).collect();
-        let unknown: Vec<&str> = book.clip_names().into_iter().filter(|n| !n.starts_with("pack:") && !names.contains(n)).collect();
+        let names: Vec<&str> = index["clips"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|c| c["name"].as_str())
+            .collect();
+        let unknown: Vec<&str> = book
+            .clip_names()
+            .into_iter()
+            .filter(|n| !n.starts_with("pack:") && !names.contains(n))
+            .collect();
         assert!(unknown.is_empty(), "not in the library: {unknown:?}");
     }
 }

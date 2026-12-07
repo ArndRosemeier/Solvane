@@ -29,9 +29,16 @@ fn a_poi_is_always_in_sight() {
     let c = a.sight_coverage();
     println!("{} POIs, coverage {:.3}", a.pois.len(), c);
     for r in &a.map.pois.recipes {
-        println!("  {r}: {}", a.pois.iter().filter(|p| &p.recipe == r).count());
+        println!(
+            "  {r}: {}",
+            a.pois.iter().filter(|p| &p.recipe == r).count()
+        );
     }
-    assert!(c >= a.map.pois.coverage, "only {:.1}% of the ground sees a POI", c * 100.0);
+    assert!(
+        c >= a.map.pois.coverage,
+        "only {:.1}% of the ground sees a POI",
+        c * 100.0
+    );
 }
 
 #[test]
@@ -77,10 +84,20 @@ fn roads_and_hand_spots_stay_clear() {
     let a = patch();
     for p in &a.pois {
         let (d, w, _) = a.road(p.at[0], p.at[1]).unwrap();
-        assert!(d > w * 0.5 + 2.0, "{} at {:?} stands on the road", p.recipe, p.at);
+        assert!(
+            d > w * 0.5 + 2.0,
+            "{} at {:?} stands on the road",
+            p.recipe,
+            p.at
+        );
         for piece in &p.pieces {
             let (d, w, _) = a.road(piece.pos[0], piece.pos[2]).unwrap();
-            assert!(d > w * 0.5, "a {} of {} stands on the road", piece.part, p.recipe);
+            assert!(
+                d > w * 0.5,
+                "a {} of {} stands on the road",
+                piece.part,
+                p.recipe
+            );
         }
     }
 }
@@ -96,7 +113,11 @@ fn the_road_is_level_across() {
         let (nx, nz) = (-dz / len, dx / len);
         let left = a.height(mid[0] + nx * 1.5, mid[1] + nz * 1.5);
         let right = a.height(mid[0] - nx * 1.5, mid[1] - nz * 1.5);
-        assert!((left - right).abs() < 0.3, "road tilts {:.2} m across at {mid:?}", left - right);
+        assert!(
+            (left - right).abs() < 0.3,
+            "road tilts {:.2} m across at {mid:?}",
+            left - right
+        );
     }
 }
 
@@ -120,30 +141,57 @@ fn the_landmark_stands_above_the_land() {
         }
         z += 25.0;
     }
-    assert!(higher * 100 < n * 3, "{higher} of {n} points are higher than the landmark's hill");
+    assert!(
+        higher * 100 < n * 3,
+        "{higher} of {n} points are higher than the landmark's hill"
+    );
 }
 
 #[test]
 fn nothing_floats() {
     let a = patch();
-    let piers: Vec<[f32; 3]> = a.all_pieces().filter(|p| p.part == "pier").map(|p| p.pos).collect();
-    let channels: Vec<[f32; 4]> = a.all_pieces().filter(|p| p.part == "channel").map(|p| [p.pos[0], p.pos[1], p.pos[2], p.scale[0]]).collect();
+    let piers: Vec<[f32; 3]> = a
+        .all_pieces()
+        .filter(|p| p.part == "pier")
+        .map(|p| p.pos)
+        .collect();
+    let channels: Vec<[f32; 4]> = a
+        .all_pieces()
+        .filter(|p| p.part == "channel")
+        .map(|p| [p.pos[0], p.pos[1], p.pos[2], p.scale[0]])
+        .collect();
     for p in a.all_pieces() {
         let def = &a.parts.parts[&p.part];
-        if def.shape == PartShape::Arch || ["channel", "tower_crown", "column", "capstone", "cornice"].contains(&p.part.as_str()) {
+        if def.shape == PartShape::Arch
+            || ["channel", "tower_crown", "column", "capstone", "cornice"]
+                .contains(&p.part.as_str())
+        {
             continue; // stand on other pieces
         }
         // Bushes rooted in the silted channel stand on the deck.
-        let on_deck = |c: &[f32; 4]| (c[0] - p.pos[0]).hypot(c[2] - p.pos[2]) < c[3] * 0.5 + 0.8 && (p.pos[1] - c[1]).abs() < 3.0;
+        let on_deck = |c: &[f32; 4]| {
+            (c[0] - p.pos[0]).hypot(c[2] - p.pos[2]) < c[3] * 0.5 + 0.8
+                && (p.pos[1] - c[1]).abs() < 3.0
+        };
         if p.part == "shrub" && channels.iter().any(on_deck) {
             continue;
         }
         // Blocks left on a broken pier's top stand on the pier.
-        if p.part == "block" && piers.iter().any(|q| (q[0] - p.pos[0]).hypot(q[2] - p.pos[2]) < 1.2) {
+        if p.part == "block"
+            && piers
+                .iter()
+                .any(|q| (q[0] - p.pos[0]).hypot(q[2] - p.pos[2]) < 1.2)
+        {
             continue;
         }
         let g = a.height(p.pos[0], p.pos[2]);
-        assert!(p.pos[1] <= g + 0.01, "{} at {:?} floats {:.2} m", p.part, p.pos, p.pos[1] - g);
+        assert!(
+            p.pos[1] <= g + 0.01,
+            "{} at {:?} floats {:.2} m",
+            p.part,
+            p.pos,
+            p.pos[1] - g
+        );
     }
 }
 
@@ -157,13 +205,27 @@ fn the_aqueduct_has_standing_and_broken_spans() {
     assert_eq!(piers, aq.spans as usize + 1);
     let standing = aq.spans as usize - aq.broken_spans.len();
     // Every standing span has its arch; in the valley a lower row as well.
-    assert!(arches > standing, "{arches} arches for {standing} standing spans");
+    assert!(
+        arches > standing,
+        "{arches} arches for {standing} standing spans"
+    );
     // The valley makes the piers differ: the tallest is far taller than the shortest.
-    let h: Vec<f32> = pieces.iter().filter(|p| p.part == "pier").map(|p| p.scale[1]).collect();
-    let (lo, hi) = (h.iter().cloned().fold(f32::MAX, f32::min), h.iter().cloned().fold(0.0, f32::max));
+    let h: Vec<f32> = pieces
+        .iter()
+        .filter(|p| p.part == "pier")
+        .map(|p| p.scale[1])
+        .collect();
+    let (lo, hi) = (
+        h.iter().cloned().fold(f32::MAX, f32::min),
+        h.iter().cloned().fold(0.0, f32::max),
+    );
     assert!(hi > lo + 10.0, "piers {lo:.1} to {hi:.1} m");
     // The deck is level: every channel at one height.
-    let ys: Vec<f32> = pieces.iter().filter(|p| p.part == "channel").map(|p| p.pos[1]).collect();
+    let ys: Vec<f32> = pieces
+        .iter()
+        .filter(|p| p.part == "channel")
+        .map(|p| p.pos[1])
+        .collect();
     assert!(ys.windows(2).all(|w| (w[0] - w[1]).abs() < 1e-3));
 }
 
@@ -184,22 +246,46 @@ fn fields_exist_but_do_not_cover_everything() {
     }
     let share = fields as f32 / n as f32;
     println!("fields cover {:.0}%", share * 100.0);
-    assert!(share > 0.08 && share < 0.45, "fields cover {:.0}%", share * 100.0);
+    assert!(
+        share > 0.08 && share < 0.45,
+        "fields cover {:.0}%",
+        share * 100.0
+    );
 }
 
 #[test]
 fn fields_have_walls_and_hedges_and_the_road_its_walls() {
     let a = patch();
-    let walls = a.bounds.iter().filter(|p| p.part == "drystone_wall").count();
+    let walls = a
+        .bounds
+        .iter()
+        .filter(|p| p.part == "drystone_wall")
+        .count();
     let hedges = a.bounds.iter().filter(|p| p.part == "shrub").count();
     println!("{walls} wall stretches, {hedges} hedge bushes");
-    assert!(walls > 300 && hedges > 200, "{walls} walls, {hedges} hedges");
+    assert!(
+        walls > 300 && hedges > 200,
+        "{walls} walls, {hedges} hedges"
+    );
     for p in &a.bounds {
         let (d, w, _) = a.road(p.pos[0], p.pos[2]).unwrap();
-        assert!(d > w * 0.5 + 1.5, "a {} stands on the road at {:?}", p.part, p.pos);
+        assert!(
+            d > w * 0.5 + 1.5,
+            "a {} stands on the road at {:?}",
+            p.part,
+            p.pos
+        );
     }
     // Walls along the road: some stretch lies about 5.5 m from its centre.
-    let by_road = a.bounds.iter().filter(|p| p.part == "drystone_wall" && a.road(p.pos[0], p.pos[2]).is_some_and(|(d, _, _)| (d - 5.5).abs() < 0.6)).count();
+    let by_road = a
+        .bounds
+        .iter()
+        .filter(|p| {
+            p.part == "drystone_wall"
+                && a.road(p.pos[0], p.pos[2])
+                    .is_some_and(|(d, _, _)| (d - 5.5).abs() < 0.6)
+        })
+        .count();
     assert!(by_road > 40, "{by_road} wall stretches by the road");
 }
 
@@ -215,7 +301,10 @@ fn the_ground_is_painted_whole_and_the_road_stays_clear_of_wild_grass() {
     // Everywhere the roles add up to the whole ground.
     let mut wild = 0;
     for i in 0..400 {
-        let (x, z) = (-480.0 + (i % 20) as f32 * 48.0, -480.0 + (i / 20) as f32 * 48.0);
+        let (x, z) = (
+            -480.0 + (i % 20) as f32 * 48.0,
+            -480.0 + (i / 20) as f32 * 48.0,
+        );
         let sum: f32 = a.paint(x, z).iter().sum();
         assert!((sum - 1.0).abs() < 1e-3, "paint at {x},{z} sums to {sum}");
         let w = a.wild(x, z);

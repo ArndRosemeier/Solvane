@@ -110,7 +110,9 @@ impl LightFile {
 
     /// The light of a region (by biome id).
     pub fn region(&self, id: &str) -> Result<&RegionLight, String> {
-        self.regions.get(id).ok_or_else(|| format!("data/looks/light.json has no region {id:?}"))
+        self.regions
+            .get(id)
+            .ok_or_else(|| format!("data/looks/light.json has no region {id:?}"))
     }
 }
 
