@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.085 (2026-12-07)
+## 0.086 (2026-12-07)
 - **Portal spells open real see-through doorways** (Arnd: "not a teleport like in EQ but a real see through portal"). Way-Spire Portal (wizard) and Star-Circle Portal (druid) ask where to go (a glass list of the nodes you have attuned), channel 4 s, then an oval doorway opens 3 m in front of the caster: you see the Way-Spire or Star-Circle through it, kilometres away, and walk through onto its meadow. It stays open 30 s; anyone can walk through (co-op guests get the same events). A wizard's doorway has a rim of woven ley light with crystal shards orbiting it; a druid's a rim of twisted roots grown from the ground with one bright vein; each has its own light and sound (Seed Audio), and a closing sound.
 - **Attuning**: touching a Way-Spire or Star-Circle attunes it (saved with the character, `Kit.attuned`); the broken Sundered Coast spire fails every portal aimed at it. `data/world.json` travel channel is 4 s (was 6).
 - **The four nodes stand in the world** (`data/world/veridia/map.json` places): the Way-Spires as white towers of cut blocks on round stepped plinths, iron bands, ley light up the corners, a glowing crystal over the top and fallen blocks round them; the Star-Circles as twelve standing stones round a carved star disc. The arrival doorway stands 40 m (spire) or 26 m (circle) in front of the node, facing it, so the landmark is framed in the portal. Looks are data: `data/looks/portals.json`.
