@@ -740,6 +740,21 @@ fn start_play(
     let mut fight_s = 0.0f32;
     let mut done_at: Option<f32> = None;
     let mut first = true;
+    // Loading, a step per frame under the loading view (loading.rs): the
+    // land (LandLoader), then the ground around the start, then the view fades.
+    let mut land_loader: Option<land::LandLoader> = None;
+    let mut ground_since: Option<f32> = None;
+    let mut shown_at: Option<f32> = None;
+    let enter_text = format!(
+        "{} enters {}...",
+        character.as_ref().map_or("Lorenzo", |c| c.name.as_str()),
+        front::WORLD
+    );
+    // Work per frame while loading: enough to keep the tunnel smooth; verify
+    // runs (fixed 1/60 s frames, slow software GPU) take bigger steps.
+    let load_budget = std::time::Duration::from_millis(
+        if std::env::var_os("ENGINE_VERIFY").is_some() { 400 } else { 20 },
+    );
     Ok(Box::new(move |world: &mut World, frame: &Frame| {
         if std::mem::take(&mut first) {
             world.set_view_distance(4000.0)?;
@@ -748,7 +763,18 @@ fn start_play(
             world.set_weathering(Weathering::new(0.6, 0.7)?.edge_width(0.05)?);
             world.set_camera_lens(FOV_Y, 0.1);
             world.set_sim_rate(Some(TICK_HZ))?;
-            let stats = land::spawn_land(world, &area, Some(&continent), true)?;
+            land_loader = Some(land::LandLoader::new(area.clone(), Some(continent.clone()), true));
+            world.play_sound(
+                &Sound::stock(Stock::WindLoop, 0),
+                PlaySound::ambient().looped().volume(0.2).fade_in(3.0),
+            );
+        }
+        if let Some(l) = land_loader.as_mut() {
+            let Some(stats) = l.step(world, load_budget)? else {
+                solvane_game::loading::draw(frame, &menu_skin, &enter_text, 0.85 * l.progress(), 1.0);
+                return Ok(());
+            };
+            land_loader = None;
             world.report("piece_meshes", stats.piece_meshes);
             let b = world.spawn_animated_shared(
                 rig.model.clone(),
@@ -757,19 +783,26 @@ fn start_play(
                     .with_scale(scale),
             )?;
             for (m, w) in &face_weights {
-                let _ = world.set_morph_weight(b, m, *w);
+                world.set_morph_weight(b, m, *w)?;
             }
             world.set_anim_graph(b, rig.graph())?;
             world.set_foot_ik(b, Some(FootIk::default()))?;
             body = Some(b);
-            world.play_sound(
-                &Sound::stock(Stock::WindLoop, 0),
-                PlaySound::ambient().looped().volume(0.2).fade_in(3.0),
-            );
             // The ground streams in around the camera: aim it first, load
             // the ground there, then let the character stand on it.
             cam.place(world, &continent, b, feet0);
-            world.prepare_stream(30.0);
+            ground_since = Some(frame.time);
+        }
+        if let (Some(since), Some(b)) = (ground_since, body) {
+            let ready = world.prepare_stream(load_budget.as_secs_f32());
+            // A stream that is never ready (far from any ground) still lets
+            // the game start after 30 s, as before.
+            if !ready && frame.time - since < 30.0 {
+                let k = ((frame.time - since) / 3.0).min(0.95);
+                solvane_game::loading::draw(frame, &menu_skin, &enter_text, 0.85 + 0.15 * k, 1.0);
+                return Ok(());
+            }
+            ground_since = None;
             world.add_character(
                 b,
                 Character {
@@ -780,6 +813,17 @@ fn start_play(
             world.report("character", rig.kind);
             world.report("combat_clips", rig.baked);
             world.report("clip_bake_s", rig.bake_s);
+            world.report("ground_ready", ready);
+            shown_at = Some(frame.time);
+        }
+        // The loading view fades away over the world.
+        if let Some(at) = shown_at {
+            let k = (frame.time - at) / solvane_game::loading::FADE_S;
+            if k < 1.0 {
+                solvane_game::loading::draw(frame, &menu_skin, &enter_text, 1.0, 1.0 - k);
+            } else {
+                shown_at = None;
+            }
         }
         let Some(me) = body else { return Ok(()) };
         let now = frame.time;

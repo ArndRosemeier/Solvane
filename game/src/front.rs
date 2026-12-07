@@ -352,15 +352,7 @@ impl Front {
 
     /// One frame of "entering the world" while the world loads.
     pub fn loading(&self, frame: &Frame, text: &str) {
-        let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
-        ui.dim(1.0);
-        let s = ui.size();
-        ui.label(
-            pos2(s.x * 0.5, s.y * 0.5),
-            Align2::CENTER_CENTER,
-            text,
-            "title",
-        );
+        crate::loading::draw(frame, &self.skin, text, 0.0, 1.0);
     }
 
     /// Back from the world (Save and quit to menu): the list again, newest first.
