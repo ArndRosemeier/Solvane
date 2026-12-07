@@ -2,13 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.114 (2026-12-07)
+## 0.115 (2026-12-07)
 - **The Warrens' mobs stand where they belong.** Mob bodies were drawn at the height of the Suncoast patch's own land formula, which means nothing outside the patch: the Gnollcrag camps stood far off their ground and nobody saw them. Bodies now stand on the continent's land, and inside a dungeon on its floor (`dungeon::ground_under`); a mob that stands still keeps its ground.
 - **The follow camera stays in the cave.** It lifted the eye above the land, which under a hill is the hilltop 60 m up. Under the land the rock itself (a collider) keeps the eye in the air. A saved character inside a dungeon comes back on its floor, not on the hill above.
 - **War-hyenas and rabid grey wolves** (Arnd, 2026-12-06: the Redjaw beasts): the WildMesh3D hyena and wolf (`assets/wildmesh3d/`, licence note there; converted with `tools/animals`), as creatures `war_hyena` and `grey_wolf` with idle, walk, run, bite and death clips. A creature model may now live under the repo's licensed `assets/` (`file`, `height_m` in `data/looks/creatures.json`). They stand at the yard fire, with Grizzak, in the east burrow and in the kennel.
 - **Light**: torches, braziers and fires burn lower and reach less far, and the eye opens up less (`eye_brighter_stops` 0.6): a chamber with four braziers was one orange wash in the game. A long chamber's braziers are bigger and reach further (`LightSpot::size`), so the War Hall keeps its light.
-- **Engine 0.187**: the cave lighting's land-top map is made ready on a worker (it was resampled on the main thread each 128 m walked).
+- **Engine 0.187** (in the pinned 0.188): the cave lighting's land-top map is made ready on a worker (it was resampled on the main thread each 128 m walked).
 - `SOLVANE_AT=<x>,<z>[,<yaw>]` or `<x>,<y>,<z>,<yaw>` starts at a spot of the map or on a dungeon's floor, for shots.
+
+## 0.114 (2026-12-07)
+- **A town that comes into view no longer freezes the game.** Walking up to a second town held one frame for 2.2 to 2.5 s and the next for 0.4 s (the hitch guard on 0.102), and a Gate cast to Valenport one for over 10 s: the town was built and spawned on the main thread. Now a town within 1800 m of the player or of an open portal's far end (`towns::PREPARE_M`) is planned and built on a thread of its own (Engine 0.188 `prepare_town`) and handed to the world a few pieces a frame, nearest first: its solid boxes, then its houses, insides and ivy, then on a frame each its lamps, farm animals, cats and smoke. So a town at the far end of a portal appears a second or two after the cast, not with it. The towns round the start are still drawn behind the loading screen (`NearTowns::draw_now`). Left for their thread: planting a town's farm animals still takes one long frame.
+- **A town takes gigabytes less memory** (Engine 0.188): each of its thousand pieces and every ivy carried its own copy of its textures. The game had stopped fitting into the cloud test machine; it runs there again.
+- `SOLVANE_TOWNS=arrive` lets the start's town come in the background way too; verify reports how many towns came in while playing, how many frames took a slice, the longest slice and the last steps in ms.
 
 ## 0.113 (2026-12-07)
 - **New characters begin in a town** (Arnd: "Players should start in a town or city now"). A character without a saved place is put down on the road at the market of its people's town: humans, elves, goblins, drakeborn and umbral in Valenport, halflings and sylvan in Brambleford, dwarves, giantkin and orcs in Oakhaven (orcs until Grom-Vash is built, the peoples of other continents until those exist). Which town is data: `data/world/veridia/starts.json`. A saved character still wakes where it was; `SOLVANE_START` and `SOLVANE_WILD` still win.
