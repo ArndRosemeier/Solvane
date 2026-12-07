@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.099 (2026-12-07)
+- **The bard is heard in the game.** A bard who keeps songs up plays: one improvised piece that follows the songs they have up, sparse on the road and full in a fight, with the lead on the instrument they wear; Resonant Thrust is a run on it, Vexing Chord a stab that resolves. The music reads the fight's state each frame (`game/src/bard_music.rs`), and the piece is made on the audio thread with Engine 0.175's new live sounds. Levels and reach are in `data/music.json` (`world`, `gestures`).
+- **Town musicians play quietly, as ambience** (Arnd: "not bad, but not stellar"): `pieces.world` in `data/music.json` gives their volume (0.35) and reach (full within 3 m, gone at 40 m).
+- Engine pinned at 0.175 (live sounds; 0.174 inns to be at home in).
+
 ## 0.098 (2026-12-07)
 - **The bard is a song weaver you can hear** (Arnd: "very special", each song an improvisation in a style, several at once, never boring or obnoxious). New crate `song`: every song the bard keeps up is a part of ONE improvised piece. All songs share a pulse (one bar is the 3 second song pulse), a key and a chord progression that move on every 16 to 24 bars; each song has a style and a lane (Chant of Flame: frame drums and a drone; Hymn of Restoration: a choir; Selo's Accelerando: a whistle reel; Anthem of Alacrity: horn calls; Psalm of the Four Veils: a harp canon). One song leads each phrase, on the instrument the bard holds (lute, wind flute, brass horn, drum); more songs make it richer, not louder; travel is sparse, a fight is full. Resonant Thrust is a run on the instrument, Vexing Chord a stab that resolves.
 - **Town musicians play pieces** (Arnd: fitting the instrument they play, not endless). `Piece::compose(music, players, mood, seed)` writes a piece for up to four players (lute, wind flute, brass horn, drum, lyre, fiddle) in a mood (`tavern_lively`, `market_calm`, `evening_slow`): an intro, a tune, often a second tune, and an ending that comes home; each part renders on its own for a sound at the player, with its length and note times known.

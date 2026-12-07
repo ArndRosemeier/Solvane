@@ -39,6 +39,22 @@
     "psalm_of_the_four_veils": { "style": "canon" }
   },
 
+  "gestures": {
+    "resonant_thrust": "run",
+    "vexing_chord": "stab",
+    "note": "Abilities that are heard in the weave when used: `run` is a run on the held instrument (a roll on a drum, nothing with empty hands), `stab` a dissonant chord that resolves."
+  },
+
+  "world": {
+    "volume": 0.8,
+    "others_volume": 1.0,
+    "near_m": 5,
+    "range_m": 80,
+    "ring_out_s": 6,
+    "fade_s": 2,
+    "note": "The weave in the game. Your own bard's music plays straight to the speakers at `volume`; another player's comes from where they stand at `others_volume`, full within `near_m` and gone beyond `range_m`. A weave goes on for `ring_out_s` seconds after its last song stops (a new song within that time continues the piece), then fades over `fade_s`."
+  },
+
   "styles": {
     "fire_dance": { "name": "Fire dance", "lane": "drums and a low drone", "text": "Frame drums improvise on a dance rhythm over a low drone. The downbeat is the song pulse." },
     "chorale": { "name": "Chorale", "lane": "middle, sustained", "text": "A choir breathes slow chords with suspensions and passing notes; in the spotlight it sings a hymn tune." },
@@ -63,6 +79,12 @@
     "ring_out": 3.0,
     "gain_db": -8,
     "rim_gain_db": -6,
+    "world": {
+      "volume": 0.35,
+      "near_m": 3,
+      "range_m": 40,
+      "note": "How town musicians are heard in the game: not loud, part of a place's ambience (Arnd, 2026-12-07). Each player's part plays from where they stand at `volume`, full within `near_m` and gone beyond `range_m`."
+    },
     "moods": {
       "tavern_lively": {
         "name": "Lively (a tavern in full swing)",
