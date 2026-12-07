@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.114 (2026-12-07)
+## 0.116 (2026-12-07)
 - **Three more causes of hitches gone from the main thread** (Arnd: "Main thread needs to stay clear of doing heavy work"), with Engine 0.189:
   - **A townsperson's first appearance** no longer stops a frame for about 30 ms. Townsfolk share most of their maps, and the renderer read through all of a person's maps (about 110 MB) again for every new one to find the shared copies. Each map is now read through once, on the thread that loads or dresses the model (`AnimatedModel::prepare`, called at the end of `character::dress`).
   - **Pictures of the HUD** (portraits, icons, panels) were opened and decoded on the main thread the first time a widget drew them. A background thread reads them now; a picture shows a frame or two after it is first asked for.
@@ -10,6 +10,11 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - **`hitch.log` says more**: every file the main thread read in a slow frame, by name (models, pictures, sounds, effects), how many cores the game and the whole machine kept busy, how long the main thread waited for its helper threads, and the parts of a model's first drawing.
 - **Changing weapons no longer stops a frame.** A weapon's or shield's model was read from disk on the main thread the first time someone held it (80 to 95 ms each, found by the new file guard). A background thread reads it now; the hands keep what they held for the few frames that takes. (`Held::settled` in `game/src/held.rs`; a verify run still reads at once.)
 - **`hitch.log` is empty after loading when nothing is wrong**: frames under the loading screen are no longer written to it (there the main thread is meant to load, and the screen has its own thread).
+
+## 0.114 (2026-12-07)
+- **A town that comes into view no longer freezes the game.** Walking up to a second town held one frame for 2.2 to 2.5 s and the next for 0.4 s (the hitch guard on 0.102), and a Gate cast to Valenport one for over 10 s: the town was built and spawned on the main thread. Now a town within 1800 m of the player or of an open portal's far end (`towns::PREPARE_M`) is planned and built on a thread of its own (Engine 0.188 `prepare_town`) and handed to the world a few pieces a frame, nearest first: its solid boxes, then its houses, insides and ivy, then on a frame each its lamps, farm animals, cats and smoke. So a town at the far end of a portal appears a second or two after the cast, not with it. The towns round the start are still drawn behind the loading screen (`NearTowns::draw_now`). Left for their thread: planting a town's farm animals still takes one long frame.
+- **A town takes gigabytes less memory** (Engine 0.188): each of its thousand pieces and every ivy carried its own copy of its textures. The game had stopped fitting into the cloud test machine; it runs there again.
+- `SOLVANE_TOWNS=arrive` lets the start's town come in the background way too; verify reports how many towns came in while playing, how many frames took a slice, the longest slice and the last steps in ms.
 
 ## 0.113 (2026-12-07)
 - **New characters begin in a town** (Arnd: "Players should start in a town or city now"). A character without a saved place is put down on the road at the market of its people's town: humans, elves, goblins, drakeborn and umbral in Valenport, halflings and sylvan in Brambleford, dwarves, giantkin and orcs in Oakhaven (orcs until Grom-Vash is built, the peoples of other continents until those exist). Which town is data: `data/world/veridia/starts.json`. A saved character still wakes where it was; `SOLVANE_START` and `SOLVANE_WILD` still win.

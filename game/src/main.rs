@@ -1697,6 +1697,7 @@ fn start_play(
     // land (LandLoader), then the ground around the start, then the view fades.
     let mut land_loader: Option<land::LandLoader> = None;
     let mut towns_near_start: Option<u32> = None;
+    let towns_arrive = setting("SOLVANE_TOWNS").as_deref() == Some("arrive");
     let mut ground_since: Option<f32> = None;
     let enter_text = enter_text(character.as_ref().map_or("Lorenzo", |c| c.name.as_str()));
     // Work per frame while loading. The loading screen has its own thread,
@@ -1874,8 +1875,10 @@ fn start_play(
         // the first frames), as many per frame as the budget allows.
         if let Some(drawn) = towns_near_start.as_mut() {
             let t = std::time::Instant::now();
-            loop {
-                match towns.update(world, feet0)? {
+            // SOLVANE_TOWNS=arrive: none behind the loading screen, so the
+            // start's town comes in the way a town does that one walks up to.
+            while !towns_arrive {
+                match towns.draw_now(world, feet0)? {
                     Some(id) => {
                         eprintln!("solvane: drew the town {id}");
                         folk_come(&mut folk, &towns, &id)?;
@@ -2190,16 +2193,28 @@ fn start_play(
             world.set_eye_adaptation(Some(eye.range(-darker, brighter.min(cap))?));
         }
         parts.mark(world, "moving");
-        if let Some(id) = towns.update(world, feet)? {
-            eprintln!("solvane: drew the town {id}");
+        // (A town at the far end of a portal is seen through it: it comes in the same way.)
+        let mut near_towns = vec![feet];
+        near_towns.extend(doorways.far_eyes());
+        if let Some(id) = towns.update(world, &near_towns)? {
+            let a = towns.arrivals();
+            eprintln!(
+                "solvane: the town {id} came in over {} frames, by {now:.1} s (worst slice {:.1} ms; lights, livestock, cats, smoke {:.1?} ms)",
+                a.frames, a.worst_slice_ms, a.last_steps_ms
+            );
             folk_come(&mut folk, &towns, &id)?;
         }
-        // A town at the far end of a portal is seen through it: drawn the same way.
-        let far_eyes: Vec<Vec3> = doorways.far_eyes().collect();
-        for eye in far_eyes {
-            if let Some(id) = towns.update(world, eye)? {
-                eprintln!("solvane: drew the town {id} at the far end of a portal");
-                folk_come(&mut folk, &towns, &id)?;
+        {
+            let a = towns.arrivals();
+            world.report("towns that came in while playing", a.towns);
+            world.report("frames that took a slice of a town", a.frames);
+            world.report("worst town slice (ms)", format!("{:.1}", a.worst_slice_ms));
+            world.report(
+                "town last steps: lights, livestock, cats, smoke (ms)",
+                format!("{:.1?}", a.last_steps_ms),
+            );
+            if towns_arrive && now > 4.6 {
+                world.check("the start's town came in while the game ran", a.towns >= 1);
             }
         }
         parts.mark(world, "towns");
