@@ -41,7 +41,7 @@
         "by": "road"
       }
     ],
-    "note": "Arnd's decision: one seamless world, no zone lines. Each continent is one streamed landmass; the Under-Roots are reached on foot from the Emerald Reach (the Chasm of Falling Roots). The 30 'zones' stay as named regions (level band, music, map page, factions) with no border you cross. Ships sail across streamed sea, so there is no loading screen; Way-Spires and Star-Circles stream the destination in during a 6 s channel. 'Train to zone' becomes 'train to a Sanctuary Threshold' (ai.json leash)."
+    "note": "Arnd's decision: one seamless world, no zone lines. Each continent is one streamed landmass; the Under-Roots are reached on foot from the Emerald Reach (the Chasm of Falling Roots). The 30 'zones' stay as named regions (level band, music, map page, factions) with no border you cross. Ships sail across streamed sea, so there is no loading screen; Way-Spires and Star-Circles stream the destination in during the 4 s cast, then open a real see-through doorway there (the portal abilities' `portal` effect). 'Train to zone' becomes 'train to a Sanctuary Threshold' (ai.json leash)."
   },
   "clock": {
     "day_s": 4320,
@@ -307,7 +307,7 @@
         "sundered_coast"
       ],
       "attune": "touch",
-      "channel_s": 6,
+      "channel_s": 4,
       "party": true,
       "stone_faction": "way_spire_keepers",
       "note": "Any character attunes a node by touching it once. A Wizard ports itself and its party to any node the Wizard has attuned; others buy a Spire-Stone (economy.json prices.spire_stone, Kindly with the Way-Spire Keepers) for a node they have attuned. The broken Sundered Coast spire fails every teleport aimed at it."
@@ -321,7 +321,7 @@
         "steam_vent_valleys"
       ],
       "attune": "touch",
-      "channel_s": 6,
+      "channel_s": 4,
       "party": true,
       "note": "Druids, the same way as Way-Spires; no stones are sold for circles."
     },

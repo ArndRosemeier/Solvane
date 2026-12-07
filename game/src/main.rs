@@ -42,6 +42,7 @@ use solvane_game::inventory_ui::InventoryUi;
 use solvane_game::items_check::ItemsCheck;
 use solvane_game::look::{LightFile, MoonLook, RegionLight};
 use solvane_game::nav::WalkMap;
+use solvane_game::portals::{self, PortalLooks, Portals, Stone};
 use solvane_game::sky_clock::SkyClock;
 use solvane_game::space::LandSpace;
 use solvane_game::{item_view, land, view};
@@ -55,6 +56,13 @@ use std::sync::Arc;
 const WIDTH: u32 = 1376;
 const HEIGHT: u32 = 768;
 const FOV_Y: f32 = 50.0;
+/// Where `SOLVANE_DEMO=portal` opens its doorway to.
+const PORTAL_DEMO_TO: &str = "west_way_spire";
+
+fn ground_at(land: &Continent, p: Vec3) -> f32 {
+    land.height(p.x, p.z)
+}
+
 /// The camp the demo bot fights at.
 const DEMO_CAMP: &str = "redjaw_lookout";
 
@@ -506,6 +514,17 @@ fn start_play(
         area.sites(),
     )
     .with_continent(area.map.continent.clone());
+    // Way-Spires and Star-Circles: the travel nodes the portal spells go to.
+    let portal_looks =
+        PortalLooks::load(&root().join("../data/looks/portals.json")).map_err(bad)?;
+    host.set_travel_nodes(portals::travel_nodes(
+        &continent.map,
+        rules,
+        &portal_looks,
+        |x, z| continent.height(x, z),
+    ));
+    let mut doorways = Portals::load(portal_looks, &root().join("assets/fx"))?;
+    let portal_stone = Stone::load(&land::textures_dir())?;
     let looks = CreatureLooks::load(&root().join("../data/looks/creatures.json")).map_err(bad)?;
     let camps = EncountersFile::load(&root().join("../data/encounters.json"))
         .map_err(bad)?
@@ -529,6 +548,9 @@ fn start_play(
     let items_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "items");
     // SOLVANE_DEMO=hud: companions and three Redjaws for the HUD (hud_check.rs).
     let hud_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "hud");
+    // SOLVANE_DEMO=portal: a wizard who has touched the West Way-Spire opens
+    // a portal to it and walks through (no fight).
+    let portal_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "portal");
     let mut hud_check = solvane_game::hud_check::HudCheck::default();
     let mut hud_ms = 0.0f32;
     if items_demo {
@@ -638,6 +660,12 @@ fn start_play(
         Some(c) => host
             .join_saved(c, feet0.to_array(), start.yaw_deg)
             .map_err(bad)?,
+        None if portal_demo => {
+            let mut kit = solvane_game::host::Kit::new("wizard", "human", 40);
+            kit.attuned.insert(PORTAL_DEMO_TO.to_string());
+            host.join_as("Lorenzo", kit, feet0.to_array(), start.yaw_deg)
+                .map_err(bad)?
+        }
         None => host.join("Lorenzo", feet0.to_array(), start.yaw_deg),
     };
     if character.is_some() {
@@ -690,6 +718,18 @@ fn start_play(
         .map(|a| a.id.clone())
         .collect();
     let style = rules.class(&kit.class).map_err(bad)?.weapon.style;
+    // Portal spells ask where to go before they are cast.
+    let portal_spells: BTreeSet<String> = rules
+        .class(&kit.class)
+        .map_err(bad)?
+        .abilities
+        .iter()
+        .filter(|a| a.effects.portal.is_some())
+        .map(|a| a.id.clone())
+        .collect();
+    let mut portal_menu: Option<String> = None;
+    let (mut crossed, mut crossed_at, mut portal_step) = (0u32, None::<f32>, 0u32);
+    let mut grounded_after_crossing = 0.0f32;
     let book = ClipBook::load(root().join("../data/looks/clips.json")).map_err(bad)?;
     // The whole kit, not only what is learned now: abilities that come with
     // a later level find their clips baked.
@@ -894,6 +934,14 @@ fn start_play(
             }
             world.report("towns_near_start", *drawn);
             towns_near_start = None;
+            let built = portals::spawn_monuments(
+                world,
+                doorways.looks(),
+                &portal_stone,
+                host.travel_nodes(),
+                |x, z| continent.height(x, z),
+            )?;
+            world.report("travel_nodes", built);
             let b = world.spawn_animated_shared(
                 rig.model.clone(),
                 Place::new(feet0.x, feet0.y, feet0.z)
@@ -954,7 +1002,12 @@ fn start_play(
             .ctx()
             .input(|i| i.key_pressed(engine::egui::Key::Escape));
         let targeting = view::combat(&host, who).is_some_and(|v| v.target.is_some());
-        if character.is_some() && esc && (paused || !targeting) && !inv_ui.open {
+        if character.is_some()
+            && esc
+            && (paused || !targeting)
+            && !inv_ui.open
+            && portal_menu.is_none()
+        {
             paused = !paused;
         }
         let frozen = paused && rules.session.pause.solo;
@@ -967,7 +1020,7 @@ fn start_play(
         for _ in 0..sim_steps {
             world.begin_sim_step();
             host.tick();
-            if demo && !items_demo && !hud_demo {
+            if demo && !items_demo && !hud_demo && !portal_demo {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
                     let at = v
                         .target
@@ -1040,7 +1093,11 @@ fn start_play(
                 combat_intents(&frame.input, frame.ui.ctx(), &slot_ids, auto_attack);
             held = h;
             for i in fight_keys {
-                host.apply_intent(who, i);
+                match i {
+                    // A portal spell: first the place it goes to.
+                    Intent::UseAbility(id) if portal_spells.contains(&id) => portal_menu = Some(id),
+                    i => host.apply_intent(who, i),
+                }
             }
             let scroll = frame.ui.ctx().input(|i| i.smooth_scroll_delta.y);
             cam.distance = (cam.distance * (-scroll * 0.003).exp()).clamp(2.0, 14.0);
@@ -1063,7 +1120,36 @@ fn start_play(
         // The body turns smoothly towards the facing (fast, but not a snap).
         let turn = angle_diff(order.yaw_deg, drawn_yaw);
         drawn_yaw += turn.clamp(-720.0 * frame.dt, 720.0 * frame.dt);
-        let feet = world.world_transform(me)?.w_axis.truncate();
+        let mut feet = world.world_transform(me)?.w_axis.truncate();
+        // Through an open doorway: Engine moves the walker (chest high, so the
+        // sill does not catch the feet) and turns it as the far end faces.
+        let mut chest = feet + Vec3::Y;
+        let mut turned = drawn_yaw;
+        if world.travel(&mut chest, &mut turned).is_some() {
+            let turn = angle_diff(turned, drawn_yaw);
+            // Out of the far end a step clear of its plane (one space: Engine
+            // sets no step back), still moving as before, turned with the door.
+            let y = turned.to_radians();
+            let moving =
+                Quat::from_rotation_y(turn.to_radians()) * Vec3::from_array(order.velocity);
+            let away = Vec3::new(moving.x, 0.0, moving.z)
+                .try_normalize()
+                .unwrap_or(Vec3::new(y.sin(), 0.0, y.cos()));
+            feet = chest - Vec3::Y + away * 0.5;
+            world.walk(me, moving)?;
+            drawn_yaw = turned;
+            cam.yaw += turn;
+            host.apply_intent(
+                who,
+                Intent::Face {
+                    yaw_deg: order.yaw_deg + turn,
+                },
+            );
+            last_feet = None;
+            crossed += 1;
+            crossed_at = Some(now);
+            eprintln!("solvane: through a doorway to {:.0} {:.0}", feet.x, feet.z);
+        }
         if let Some(id) = towns.update(world, feet)? {
             eprintln!("solvane: drew the town {id}");
         }
@@ -1178,6 +1264,9 @@ fn start_play(
         // 4. Events: clips start now; the rest goes on stage and shows
         // when the blow lands.
         let events = host.take_events();
+        for e in &events {
+            doorways.on_event(world, &e.event, now)?;
+        }
         for e in &events {
             let Event::Fight(fe) = &e.event else { continue };
             match fe {
@@ -1467,7 +1556,11 @@ fn start_play(
             hud_ms += (hud_t0.elapsed().as_secs_f32() * 1000.0 - hud_ms) * 0.05;
             world.report("hud_cpu_ms_avg", format!("{hud_ms:.2}"));
             if let Some(id) = out.ability.and_then(|i| slot_ids.get(i)) {
-                host.apply_intent(who, Intent::UseAbility(id.clone()));
+                if portal_spells.contains(id) {
+                    portal_menu = Some(id.clone());
+                } else {
+                    host.apply_intent(who, Intent::UseAbility(id.clone()));
+                }
             }
             if let Some(u) = out.target {
                 host.apply_intent(who, Intent::Target(Some(u as u32)));
@@ -1476,6 +1569,113 @@ fn start_play(
                 inv_ui.open = true;
             }
         }
+
+        // Doorways open, turn and close; a portal spell asks where to go.
+        doorways.update(world, now)?;
+        if let Some(ab) = portal_menu.clone() {
+            let choices: Vec<(String, String)> = host
+                .portal_choices(who, &ab)
+                .iter()
+                .map(|n| (n.id.clone(), n.name.clone()))
+                .collect();
+            if choices.is_empty() {
+                combat_hud.say(
+                    "No place this spell can reach: touch a node of its network first".into(),
+                    "bad",
+                );
+                portal_menu = None;
+            } else {
+                let title = rules
+                    .class(&kit.class)
+                    .ok()
+                    .and_then(|c| c.abilities.iter().find(|a| a.id == ab))
+                    .map_or(ab.clone(), |a| {
+                        a.name.split(" / ").next().unwrap_or(&a.name).to_string()
+                    });
+                let names: Vec<&str> = choices.iter().map(|(_, n)| n.as_str()).collect();
+                match place_menu(frame, &menu_skin, now, &title, &names) {
+                    Some(Some(i)) => {
+                        host.apply_intent(
+                            who,
+                            Intent::Portal {
+                                ability: ab,
+                                to: choices[i].0.clone(),
+                            },
+                        );
+                        portal_menu = None;
+                    }
+                    Some(None) => portal_menu = None,
+                    None => {}
+                }
+            }
+        }
+        if portal_demo {
+            // 3 s in: cast to the spire; once the doorway stands open, walk
+            // through it and on a few steps.
+            if portal_step == 0 && now > 3.0 {
+                host.apply_intent(
+                    who,
+                    Intent::Portal {
+                        ability: "way_spire_portal".into(),
+                        to: PORTAL_DEMO_TO.into(),
+                    },
+                );
+                portal_step = 1;
+            }
+            let open_since = host
+                .doorways()
+                .first()
+                .map(|d| d.until.unwrap_or(0.0) - 30.0);
+            if portal_step == 1 && open_since.is_some_and(|t| host.time_s() > t + 1.5) {
+                host.apply_intent(who, Intent::Walk(true));
+                host.apply_intent(
+                    who,
+                    Intent::Move {
+                        forward: 1.0,
+                        right: 0.0,
+                    },
+                );
+                portal_step = 2;
+            }
+            if portal_step == 2 && crossed_at.is_some_and(|t| now > t + 4.0) {
+                host.apply_intent(
+                    who,
+                    Intent::Move {
+                        forward: 0.0,
+                        right: 0.0,
+                    },
+                );
+                portal_step = 3;
+            }
+            if crossed > 0 && state.grounded {
+                grounded_after_crossing += frame.dt;
+            }
+            let spire = host.travel_nodes().iter().find(|n| n.id == PORTAL_DEMO_TO);
+            if let (Some(t), Some(n)) = (crossed_at, spire) {
+                if now > t + 4.5 {
+                    world.check("a portal doorway opened", doorways.opened >= 1);
+                    world.check("the player walked through the doorway", crossed >= 1);
+                    let d = Vec3::new(n.door[0], 0.0, n.door[2])
+                        .distance(Vec3::new(feet.x, 0.0, feet.z));
+                    world.check("the player came out at the West Way-Spire", d < 15.0);
+                    world.check(
+                        "solid ground under the player at the far end",
+                        grounded_after_crossing > 1.0 && feet.y > ground_at(&continent, feet) - 0.6,
+                    );
+                }
+            }
+            if now > 30.0 {
+                world.check(
+                    "the portal opened and was crossed by second 30",
+                    crossed >= 1,
+                );
+            }
+            world.report("portal_step", portal_step);
+        }
+        world.report("doorways_opened", doorways.opened);
+        world.report("doorways_open", doorways.open_count());
+        world.report("doorway_crossings", crossed);
+        world.report("far_views", world.far_views().len());
 
         if let Some(v) = item_view::inventory(&host, who) {
             for i in inv_ui.draw(frame, &v) {
@@ -1724,6 +1924,56 @@ fn start_play(
         }
         Ok(())
     }))
+}
+
+/// Where a portal goes: a glass panel with one button per place, and
+/// Cancel. `Some(Some(i))`: place `i`; `Some(None)`: cancelled.
+fn place_menu(
+    frame: &Frame,
+    skin: &UiSkin,
+    now: f32,
+    title: &str,
+    places: &[&str],
+) -> Option<Option<usize>> {
+    use engine::egui::{pos2, vec2, Rect};
+    let ui = frame.ui.skin(skin, now).design_height(900.0);
+    let s = ui.size();
+    let h = 150.0 + places.len() as f32 * 62.0;
+    let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.42), vec2(380.0, h));
+    ui.block("place_menu", panel);
+    ui.titled_panel(panel, title);
+    let b = |k: f32| {
+        Rect::from_min_size(
+            pos2(panel.min.x + 40.0, panel.min.y + 80.0 + k * 62.0),
+            vec2(300.0, 48.0),
+        )
+    };
+    let mut pick = None;
+    for (i, name) in places.iter().enumerate() {
+        if ui
+            .button(("pm", i), b(i as f32), name, ButtonKind::Primary, true)
+            .clicked
+        {
+            pick = Some(Some(i));
+        }
+    }
+    if ui
+        .button(
+            "pm_cancel",
+            b(places.len() as f32),
+            "Cancel",
+            ButtonKind::Normal,
+            true,
+        )
+        .clicked
+        || frame
+            .ui
+            .ctx()
+            .input(|i| i.key_pressed(engine::egui::Key::Escape))
+    {
+        pick = Some(None);
+    }
+    pick
 }
 
 /// What the game menu's buttons say.

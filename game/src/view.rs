@@ -595,6 +595,18 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
                 Tone::Taken,
             ));
         }
+        Event::Attuned { who: w, node } if *w == who => {
+            return Some((
+                format!("You attune to {}", node_name(host, node)),
+                Tone::Notice,
+            ));
+        }
+        Event::DoorOpened(d) if d.by == Some(who) => {
+            let to =
+                d.to.as_deref()
+                    .map_or("elsewhere".to_string(), |n| node_name(host, n));
+            return Some((format!("A doorway opens to {to}"), Tone::Notice));
+        }
         _ => return None,
     };
     let involves = |a: UnitId, b: UnitId| a == me || b == me;
@@ -775,4 +787,12 @@ mod tests {
         assert_eq!(arm_deg(&[3, 5, 8], 5), 0.0);
         assert_eq!(arm_deg(&[3, 5, 8], 8), 35.0);
     }
+}
+
+/// A travel node's name (its id if the map has none).
+fn node_name(host: &Host, id: &str) -> String {
+    host.travel_nodes()
+        .iter()
+        .find(|n| n.id == id)
+        .map_or_else(|| id.to_string(), |n| n.name.clone())
 }

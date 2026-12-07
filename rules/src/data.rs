@@ -590,6 +590,38 @@ pub struct Effects {
     pub cooldowns: Vec<CooldownFx>,
     /// Removes the user's own statuses with these ids (toggles off, ends a form).
     pub end_statuses: Vec<String>,
+    /// Opens a see-through doorway to a travel node (the world carries it out).
+    pub portal: Option<PortalFx>,
+}
+
+/// Which travel network a node belongs to (`world.json` `travel`).
+#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[serde(rename_all = "snake_case")]
+pub enum TravelNetwork {
+    WaySpires,
+    StarCircles,
+}
+
+impl TravelNetwork {
+    /// The map place kind of its nodes (`map.json` places).
+    pub fn place_kind(self) -> &'static str {
+        match self {
+            TravelNetwork::WaySpires => "way_spire",
+            TravelNetwork::StarCircles => "star_circle",
+        }
+    }
+}
+
+/// A portal to a node of a travel network the user has attuned: a real
+/// doorway opens in front of the user when the cast ends, showing the node,
+/// and stays open `open_s` seconds; whoever walks through comes out there.
+/// The fight only casts it; the host opens and closes the doorway.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct PortalFx {
+    pub network: TravelNetwork,
+    /// Seconds the doorway stays open.
+    pub open_s: f32,
 }
 
 // ---------------------------------------------------------------------------
