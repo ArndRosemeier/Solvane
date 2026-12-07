@@ -15,6 +15,8 @@
 use crate::character::{self, Base, Dice};
 use crate::clipbake;
 use crate::cliplib;
+use crate::items_look::ItemLooks;
+use crate::musicians::{self, Band, Instrument, MusicSpec, PlayerModel};
 use crate::outfit::{Wardrobe, Wear};
 use crate::towns::Planned;
 use actors_core::ClipLibraryClips;
@@ -25,6 +27,7 @@ use engine::townsfolk::plan_yaw_deg;
 use serde::Deserialize;
 use solvane_rules::quests::{Person, QuestBook};
 use solvane_rules::save::{Body, Look};
+use solvane_song::Music;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver};
@@ -77,6 +80,8 @@ pub struct FolkSpec {
     pub colours: BTreeMap<String, Vec<String>>,
     pub poses: BTreeMap<String, String>,
     pub givers: BTreeMap<String, GiverLook>,
+    /// The towns' bands (musicians.rs).
+    pub musicians: MusicSpec,
 }
 
 impl FolkSpec {
@@ -171,6 +176,51 @@ impl FolkSpec {
 /// (radians, atan2(z, x)). `None`: the town has no such place.
 pub fn post_spot(plan: &TownPlan, post: &str) -> Option<[f64; 3]> {
     post_spot_raw(plan, post).map(|s| clear_spot(plan, s))
+}
+
+/// Where a band of `n` stands `aside` metres beside a post: the nearest
+/// spot where every player (`musicians::standing`) and the listeners' place
+/// before them are off fixtures and out of houses, facing as the post does.
+pub fn band_spot(
+    plan: &TownPlan,
+    post: &str,
+    aside: f64,
+    n: usize,
+    spacing: f32,
+) -> Option<[f64; 3]> {
+    let s = post_spot_raw(plan, post)?;
+    let (sx, sz) = (-s[2].sin(), s[2].cos());
+    let want = [s[0] + sx * aside, s[1] + sz * aside, s[2]];
+    let free = |x: f64, z: f64| {
+        // A stall is wider than a well: keep well off every fixture.
+        let off_fixtures = (plan.fixtures.iter()).all(|f| (f.x - x).hypot(f.z - z) >= 2.6);
+        let off_houses = plan.buildings.iter().all(|b| {
+            let (dx, dz) = (x - b.cx, z - b.cz);
+            let (c, s) = (b.angle.cos(), b.angle.sin());
+            let (u, v) = (dx * c + dz * s, -dx * s + dz * c);
+            u.abs() > b.hu + 0.8 || v.abs() > b.hv + 0.8
+        });
+        off_fixtures && off_houses
+    };
+    let ok = |x: f64, z: f64| {
+        let (fx, fz) = (want[2].cos(), want[2].sin());
+        musicians::standing([x, z, want[2]], n, spacing)
+            .iter()
+            .all(|(px, pz, _)| free(*px as f64, *pz as f64))
+            && free(x + fx * 3.0, z + fz * 3.0)
+    };
+    for ring in 0..=10 {
+        let r = ring as f64;
+        let steps = if ring == 0 { 1 } else { 16 };
+        for k in 0..steps {
+            let a = k as f64 / steps as f64 * std::f64::consts::TAU;
+            let (x, z) = (want[0] + r * a.cos(), want[1] + r * a.sin());
+            if ok(x, z) {
+                return Some([x, z, want[2]]);
+            }
+        }
+    }
+    None
 }
 
 /// Where someone talking to a person at `spot` stands: this far in front.
@@ -289,6 +339,8 @@ struct Built {
     people: String,
     looks: Vec<BuiltLook>,
     givers: Vec<BuiltGiver>,
+    /// The band's players, in `musicians.players` order.
+    musicians: Vec<BuiltGiver>,
     seconds: f32,
 }
 
@@ -399,6 +451,7 @@ fn build(
     spec: Arc<FolkSpec>,
     people: String,
     givers: Vec<Person>,
+    instruments: Instruments,
 ) -> Result<Built, String> {
     let started = std::time::Instant::now();
     let assets = crate::bodies::assets(&root);
@@ -406,6 +459,8 @@ fn build(
     clips.remove("idle");
     let mut looks = vec![];
     let mut out_givers = vec![];
+    let mut players: Vec<Option<BuiltGiver>> =
+        spec.musicians.players.iter().map(|_| None).collect();
     for body in [Body::F, Body::M] {
         let base = Base::find(&root, &people, body).map_err(|e| e.to_string())?;
         let path = base.dir.join(&base.file);
@@ -457,13 +512,83 @@ fn build(
                 scale: base.scale(&look),
             });
         }
+        for (i, p) in spec.musicians.players.iter().enumerate() {
+            if p.body != body.id() {
+                continue;
+            }
+            let seed = Dice((people.len() as u64) << 32 ^ 0x5049_4550 ^ (i as u64) << 8).roll();
+            let wear = wear_of(&spec, &p.wear, &mut Dice(seed), &p.colours);
+            let mut m = wardrobe.dress(&wear).map_err(|e| e.to_string())?;
+            let look = rolled_look(&base, body, seed, None);
+            character::dress(&mut m, &base, &look).map_err(|e| e.to_string())?;
+            // The arms' pose for each instrument this player holds.
+            let scale = base.scale(&look);
+            for kind in spec
+                .musicians
+                .bands
+                .iter()
+                .filter_map(|b| b.instruments.get(i))
+            {
+                if m.clips
+                    .iter()
+                    .any(|c| c.name == musicians::hold_clip_name(kind))
+                {
+                    continue;
+                }
+                let (hold, inst) = (&spec.musicians.holds[kind], &instruments[kind]);
+                let posed = musicians::pose(&m, &inst.marks, hold, kind, scale)?;
+                m.clips.push(musicians::hold_clip(&m, kind, &posed)?);
+            }
+            players[i] = Some(BuiltGiver {
+                id: format!("musician {i}"),
+                model: m,
+                face: character::face_weights(&base, &look),
+                scale,
+            });
+        }
     }
     Ok(Built {
         people,
         looks,
         givers: out_givers,
+        musicians: players
+            .into_iter()
+            .collect::<Option<Vec<_>>>()
+            .ok_or("a musician has a body that is neither f nor m")?,
         seconds: started.elapsed().as_secs_f32(),
     })
+}
+
+/// A band of `people` dressed and its instruments, without a town (the
+/// `musicians` calibration scene). The spec is `data/townsfolk.json` as read.
+#[allow(clippy::type_complexity)]
+pub fn band_models(
+    root: &Path,
+    people: &str,
+) -> Result<(FolkSpec, Vec<PlayerModel>, Instruments), String> {
+    let spec = FolkSpec::load(root)?;
+    let music = Music::load(&root.join("../data/music.json"))?;
+    spec.musicians.check(&music)?;
+    let instruments = load_instruments(root, &spec.musicians)?;
+    // Only the band: no roles to dress, no work clips to bake.
+    let mut lean = spec.clone();
+    lean.roles.clear();
+    lean.poses.clear();
+    let built = build(
+        root.to_path_buf(),
+        Arc::new(lean),
+        people.to_string(),
+        vec![],
+        instruments.clone(),
+    )?;
+    let players = (built.musicians.into_iter())
+        .map(|m| PlayerModel {
+            model: Arc::new(m.model),
+            face: m.face,
+            scale: m.scale,
+        })
+        .collect();
+    Ok((spec, players, instruments))
 }
 
 /// Files the townsfolk need that are not there: the work clips' pack and
@@ -481,6 +606,16 @@ pub fn missing_files(root: &Path, spec: &FolkSpec) -> Vec<PathBuf> {
         .flat_map(|r| r.wear.iter().flatten())
         .collect();
     wear.extend(spec.givers.values().flat_map(|g| g.wear.iter()));
+    wear.extend(spec.musicians.players.iter().flat_map(|p| p.wear.iter()));
+    match instrument_files(root, &spec.musicians) {
+        Ok(files) => out.extend(
+            files
+                .values()
+                .map(|f| root.join(f))
+                .filter(|f| !f.is_file()),
+        ),
+        Err(_) => out.push(root.join("../data/looks/items.json")),
+    }
     let peoples: BTreeSet<&String> = spec.peoples.values().collect();
     for p in peoples {
         for b in ["f", "m"] {
@@ -501,6 +636,43 @@ pub fn missing_files(root: &Path, spec: &FolkSpec) -> Vec<PathBuf> {
     out
 }
 
+/// The bands' instruments by kind.
+pub type Instruments = Arc<BTreeMap<String, Arc<Instrument>>>;
+
+/// Loads every instrument the bands hold.
+fn load_instruments(root: &Path, spec: &MusicSpec) -> Result<Instruments, String> {
+    let mut out = BTreeMap::new();
+    for (kind, file) in instrument_files(root, spec)? {
+        let inst = Instrument::load(root, &file, &spec.holds[&kind]).map_err(|e| e.to_string())?;
+        out.insert(kind, Arc::new(inst));
+    }
+    Ok(Arc::new(out))
+}
+
+/// The model file of every instrument the bands hold (from the game folder).
+fn instrument_files(root: &Path, spec: &MusicSpec) -> Result<BTreeMap<String, String>, String> {
+    let looks = ItemLooks::load(root.join("../data/looks/items.json"))?;
+    spec.holds
+        .keys()
+        .map(|k| {
+            let file = (looks.held_model(k, spec.tier))
+                .or_else(|| looks.prop_model(k, spec.tier))
+                .ok_or_else(|| format!("data/looks/items.json: no model for a {k}"))?;
+            Ok((k.clone(), file))
+        })
+        .collect()
+}
+
+/// A band's place in a drawn town.
+struct BandSite {
+    town: String,
+    people: String,
+    /// Index into `musicians.bands`.
+    band: usize,
+    places: Vec<(Vec3, f32)>,
+    out: Option<Band>,
+}
+
 /// The towns' people and the quests' named people, in the world.
 pub struct Folk {
     root: PathBuf,
@@ -517,6 +689,11 @@ pub struct Folk {
     givers: Vec<Giver>,
     /// Seconds each people's looks took to dress (for the verify report).
     pub dressed_s: BTreeMap<String, f32>,
+    music: Arc<Music>,
+    instruments: Instruments,
+    /// The band's players ready, per people.
+    players: BTreeMap<String, Vec<PlayerModel>>,
+    bands: Vec<BandSite>,
 }
 
 impl Folk {
@@ -528,7 +705,15 @@ impl Folk {
         hour_s: f64,
     ) -> Result<Folk, String> {
         spec.check_givers(&book)?;
+        let music = Music::load(&root.join("../data/music.json"))?;
+        spec.musicians
+            .check(&music)
+            .map_err(|e| format!("data/townsfolk.json: {e}"))?;
         Ok(Folk {
+            music: Arc::new(music),
+            instruments: load_instruments(root, &spec.musicians)?,
+            players: BTreeMap::new(),
+            bands: vec![],
             root: root.to_path_buf(),
             spec: Arc::new(spec),
             book,
@@ -561,10 +746,11 @@ impl Folk {
                 .cloned()
                 .collect();
             let who = people.clone();
+            let instruments = self.instruments.clone();
             std::thread::Builder::new()
                 .name(format!("townsfolk {people}"))
                 .spawn(move || {
-                    let _ = tx.send(build(root, spec, who, givers));
+                    let _ = tx.send(build(root, spec, who, givers, instruments));
                 })
                 .map_err(|e| e.to_string())?;
             self.building.insert(people.clone(), rx);
@@ -629,6 +815,16 @@ impl Folk {
         self.dressed_s.insert(built.people.clone(), built.seconds);
         self.looks.insert(built.people.clone(), ids);
         self.giver_models.insert(built.people.clone(), built.givers);
+        self.players.insert(
+            built.people.clone(),
+            (built.musicians.into_iter())
+                .map(|m| PlayerModel {
+                    model: Arc::new(m.model),
+                    face: m.face,
+                    scale: m.scale,
+                })
+                .collect(),
+        );
         Ok(built.people)
     }
 
@@ -695,7 +891,80 @@ impl Folk {
                 town: w.place.clone(),
             });
         }
+        // Where the town's band plays: each band whose post the town has.
+        let m = &self.spec.musicians;
+        for (i, b) in m.bands.iter().enumerate() {
+            let n = b.instruments.len();
+            let Some(spot) = band_spot(plan, &b.post, b.aside_m as f64, n, m.spacing_m) else {
+                eprintln!(
+                    "solvane: {} has no free place by its {} for a band",
+                    w.place, b.post
+                );
+                continue;
+            };
+            let places = musicians::standing(spot, b.instruments.len(), m.spacing_m)
+                .into_iter()
+                .map(|(x, z, yaw)| (Vec3::new(x, ground(x, z), z), yaw))
+                .collect();
+            self.bands.push(BandSite {
+                town: w.place.clone(),
+                people: w.people.clone(),
+                band: i,
+                places,
+                out: None,
+            });
+        }
         Ok(())
+    }
+
+    /// The bands: out in their hours, playing pieces when someone is near
+    /// (`ears`), gone after their hours once the piece has ended. `hour`
+    /// is the hour of the day, `now` the world's seconds.
+    pub fn tick_music(
+        &mut self,
+        world: &mut World,
+        hour: f32,
+        now: f32,
+        ears: Vec3,
+    ) -> EngineResult<()> {
+        let spec = &self.spec.musicians;
+        for site in &mut self.bands {
+            let band = &spec.bands[site.band];
+            let on = MusicSpec::plays_at(band, hour);
+            if on && site.out.is_none() {
+                let players = self.players.get(&site.people).ok_or_else(|| {
+                    EngineError::InvalidValue(format!(
+                        "the {} musicians were not dressed",
+                        site.people
+                    ))
+                })?;
+                site.out = Some(Band::spawn(
+                    world,
+                    spec,
+                    band,
+                    &site.town,
+                    players,
+                    &self.instruments,
+                    &site.places,
+                    "idle",
+                    now,
+                )?);
+            }
+            if let Some(b) = site.out.as_mut() {
+                b.tick(world, spec, &self.music, now, ears, on)?;
+                if !on && !b.is_playing() {
+                    if let Some(b) = site.out.take() {
+                        b.despawn(world);
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// The bands that are out now.
+    pub fn bands(&self) -> impl Iterator<Item = &Band> {
+        self.bands.iter().filter_map(|s| s.out.as_ref())
     }
 
     /// The quest persons standing in the world.

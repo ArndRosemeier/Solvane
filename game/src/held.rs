@@ -86,7 +86,7 @@ fn g3(v: [f64; 3]) -> Vec3 {
 }
 
 /// A bone's rest-pose matrix in model space.
-fn rest(model: &AnimatedModel, bone: &str) -> Option<Mat4> {
+pub(crate) fn rest(model: &AnimatedModel, bone: &str) -> Option<Mat4> {
     let i = model.skeleton.joint_index(bone)?;
     Some(model.skeleton.inverse_bind.get(i)?.inverse())
 }
