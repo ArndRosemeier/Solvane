@@ -2,15 +2,31 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.091 (2026-12-07)
+## 0.094 (2026-12-07)
 - **Towns come to life** (alpha M4): townsfolk go about their day on the world clock. Merchants, farmers, fishers, bakers, crafters, smiths, guards, priests and elders leave home in the morning, work at forges, ovens, benches, stalls, wells and fields, drink and talk at the inn of an evening and go home at night; guards keep watch. Up to three people of a look near the player are full MetaHumans (dressed from their people's bases in `assets/metahuman/peoples`, each role in its own clothes and colours), everyone beyond is drawn as a crowd. What they wear, which people lives in which town and which clip each kind of work plays is `data/townsfolk.json`.
 - **Work animations**: smithing at forge and anvil, quenching, kneading and chopping in kitchens, carpentry at the bench, chopping wood, hoeing, digging, harvesting, fishing, sitting on benches to drink and eat. They are RBStudio motion capture (Fab), converted by `tools/clips/rbstudio_clips.py` and shipped only inside the encrypted `assets/rbstudio/clips.pack`, as their licence asks (`assets/rbstudio/README.md`).
 - **Quest givers** stand at their posts: Sergeant Maren Holt in the market and Tobin Marsh at the well of Millwright's Crossing, Ysolde Varre inside Valenport's land gate, Aldric Thorne inside Oakhaven's gate, each in their own clothes, hair and face, with their name over them.
 - **Talking and quests**: walk up to a named person and press F. Their words write themselves onto a page in living ink; words in red are things to ask about (click them). When they have work, the page shows the quest, what it pays and *Take it* / *Not now*. Kill and explore steps count as you go, and the giver pays coin, standing and XP when you come back. J opens the journal: the quests under way on the left, the chosen one with its next step, giver and reward on the right, and *Give up*. Short notes show progress (2/4, quest done +XP).
 - The quests and the standing they earned are saved with the character.
-- Engine 0.167: ink text with clickable keywords (`SkinUi::ink_words`).
+- Engine 0.167 (in the pinned 0.169): ink text with clickable keywords (`SkinUi::ink_words`).
 - `SOLVANE_DEMO=quests` (with `SOLVANE_START=millwrights_crossing`, `SOLVANE_QUEST_GIVER=<person>`): a verify run that stands before a quest giver, hails them, asks about their keyword, takes the quest and opens the journal.
 - The game does not start without the work-clip pack or any garment the townsfolk wear (listed with the other missing files).
+
+## 0.093 (2026-12-07)
+- **Wild animals live in the land** (Arnd: wild animals need combat behaviour, birds too, insects for ambience). Red deer (a stag and his hinds), wild boar, foxes, rabbits and pheasants graze, wander and lie down in groups at wood edges and on meadows, dealt round the player from `data/wildlife.json` (a group per cell, by kind, region and habitat). Deer, foxes, rabbits and pheasants watch you come, then bolt; a boar fights back once attacked and goes back to its group when calm. Anything killed falls: deer and boar play their death, rabbits and pheasants topple. Each is a real fight unit (bestiary `red_deer_stag`, `red_deer_hind`, `red_fox`, `wild_rabbit`, `pheasant`, `razorback_boar`; families `game` and `small_game` drop hides and pelts, no coin). Tab finds foes before game.
+- **Small life** (Engine 0.164 critters): butterflies over the meadows by day, songbird flocks that lift off when you come near or a blow lands, fireflies low over the grass at dusk, moths at night; where they live comes from the land (woods, wood edges, meadows, water, towns, roads).
+- The animals are WildMesh3D library models (licensed for Arnd's games, `assets/wildmesh3d/LICENSE.md`), converted by `tools/animals/convert.mjs`; the hinds wear the stag's red coat (new `textureFrom`), the library's hind is a spotted fallow deer.
+- Engine pinned at 0.169 (critters came in 0.164).
+- `SOLVANE_WILD=<kind>[:n]` starts near the nearest group of that kind and shoots it from 24 m. Shots in `calibration/wildlife/shots/`; Nightstar held 93 fps at Full HD with the deer about.
+
+## 0.092 (2026-12-07)
+- **Verify runs wait for the world to load.** Since the loading tunnel got its own thread (0.087), a verify run on a fast GPU could spend all its frames inside the tunnel and pass on an empty world. Engine 0.169 counts a run's frames only once the loading screen is gone, and fails the run if the screen stays up longer than `ENGINE_VERIFY_LOADING_S` (600 s by default).
+- `tools/verify.py` takes the window size from `--width`/`--height` first, then `ENGINE_WIDTH`/`ENGINE_HEIGHT`, then 1280x720, and prints the size it uses.
+- Engine pinned at 0.169.
+
+## 0.091 (2026-12-07)
+- **The land through a portal looks like the land you stand on**: the far side was plain, flat-lit ground. Now its roads and fields are painted (Engine 0.163), its meadow grows grass (Engine 0.165) and the sun casts shadows there (Engine 0.168), so the Way-Spire's meadow seen through the doorway matches the meadow you step out onto.
+- Engine pinned at 0.168.
 
 ## 0.090 (2026-12-07)
 - **Real sheep and pigs** (Arnd: no placeholder looks): the farm sheep (a hornless lowland ewe) and pig (a ginger, black-spotted sow) are made with the creature pipeline (AssetGenerator `creature_farm_sheep`, `creature_farm_pig`, with walk, graze, lie down, lying and get up) and replace the bighorn and the boar that stood in for them. They live in `game/assets/creatures`.

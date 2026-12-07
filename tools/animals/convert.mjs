@@ -48,6 +48,23 @@ for (const node of root.listNodes()) {
   }
 }
 
+// 1b. Textures from another model with the same UV layout (cfg.textureFrom = its
+// PrivateAssets folder): each material takes the colour texture (and normal map)
+// of the donor material with the same name. Any mismatch is an error.
+if (cfg.textureFrom) {
+  const donor = (await io.read(path.join(srcDir, cfg.textureFrom, `${cfg.textureFrom}.glb`))).getRoot();
+  const copy = (t) => doc.createTexture(t.getName()).setImage(t.getImage().slice()).setMimeType(t.getMimeType());
+  for (const m of root.listMaterials()) {
+    const d = donor.listMaterials().find((x) => x.getName() === m.getName());
+    if (!d) throw new Error(`textureFrom ${cfg.textureFrom}: no material ${m.getName()}`);
+    if (!d.getBaseColorTexture()) throw new Error(`textureFrom ${cfg.textureFrom}: ${m.getName()} has no colour texture`);
+    m.setBaseColorTexture(copy(d.getBaseColorTexture()));
+    if (d.getNormalTexture()) m.setNormalTexture(copy(d.getNormalTexture()));
+    else if (m.getNormalTexture()) throw new Error(`textureFrom ${cfg.textureFrom}: ${m.getName()} has a normal map, the donor none`);
+    log(`textures of ${m.getName()} from ${cfg.textureFrom}`);
+  }
+}
+
 // 2. One skin: remap meshes skinned to another skin onto the first.
 const skins = root.listSkins();
 const skin = skins[0];
