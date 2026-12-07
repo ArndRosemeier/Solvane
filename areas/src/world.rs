@@ -1,0 +1,476 @@
+//! A continent's macro map (`data/world/<continent>/map.json`): coast,
+//! regions, ridges, rivers, lakes, roads and places. The authored map says
+//! where things are; biome recipes, POI recipes and hand areas fill it in.
+//!
+//! Coordinates are metres in Engine's frame: x east, z south (north is -z),
+//! y up. The origin is the centre of the Suncoast patch, so its own map file
+//! keeps its coordinates.
+
+use serde::Deserialize;
+use std::path::Path;
+
+use crate::AreaError;
+
+pub type P2 = [f32; 2];
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct WorldMap {
+    pub id: String,
+    pub seed: u64,
+    /// min x, min z, max x, max z.
+    pub bounds: [f32; 4],
+    pub frame: Frame,
+    pub land: LandRules,
+    /// The coastline, one ring, land inside.
+    pub coast: Vec<P2>,
+    #[serde(default)]
+    pub islands: Vec<Vec<P2>>,
+    pub regions: Vec<Region>,
+    pub ridges: Vec<Ridge>,
+    pub rivers: Vec<River>,
+    pub lakes: Vec<Lake>,
+    pub roads: Vec<Road>,
+    pub maps: Vec<MapRef>,
+    pub places: Vec<Place>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Frame {
+    pub x: String,
+    pub z: String,
+    pub sea_level_m: f32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct LandRules {
+    pub blend_m: f32,
+    pub relief_scale_m: f32,
+    pub relief_octaves: u32,
+    pub shore_m: f32,
+    pub cliff_shore_m: f32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Region {
+    /// The bestiary zone id.
+    pub id: String,
+    pub name: String,
+    pub levels: [u32; 2],
+    pub biome: String,
+    /// The region's ground, sea included, as one or more rings.
+    pub outline: Vec<Vec<P2>>,
+    pub base_m: f32,
+    pub relief_m: f32,
+    pub cliffs: bool,
+    pub colour: String,
+    /// In the alpha slice.
+    pub alpha: bool,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Ridge {
+    pub id: String,
+    pub line: Vec<P2>,
+    pub height_m: f32,
+    pub half_width_m: f32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct River {
+    pub id: String,
+    pub name: String,
+    /// From the source to the mouth.
+    pub line: Vec<P2>,
+    pub width_m: f32,
+    pub depth_m: f32,
+    pub valley_m: f32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Lake {
+    pub id: String,
+    pub name: Option<String>,
+    pub kind: String,
+    pub outline: Vec<P2>,
+    pub level_m: f32,
+    pub depth_m: f32,
+    #[serde(default)]
+    pub island: Option<Island>,
+    #[serde(default)]
+    pub rivers: Option<LakeRivers>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Island {
+    pub at: P2,
+    pub radius_m: f32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct LakeRivers {
+    #[serde(rename = "in")]
+    pub inflow: Vec<String>,
+    pub out: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Road {
+    pub id: String,
+    pub name: String,
+    /// causeway, road or track.
+    pub class: String,
+    pub width_m: f32,
+    pub surface: String,
+    pub line: Vec<P2>,
+    #[serde(default)]
+    pub crossings: Vec<Crossing>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Crossing {
+    pub river: String,
+    pub at: P2,
+    /// bridge or ford.
+    pub kind: String,
+    #[serde(default)]
+    pub name: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct MapRef {
+    pub id: String,
+    pub file: String,
+    pub at: P2,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Place {
+    pub id: String,
+    pub name: String,
+    /// settlement, dungeon, way_spire, star_circle, landmark, hand_area, camp.
+    pub kind: String,
+    pub region: String,
+    pub at: P2,
+    /// Radius of the ground it takes; none when an authored map holds it.
+    #[serde(default)]
+    pub footprint_m: Option<f32>,
+    /// pad (levelled), raise, cut (into a slope), keep (as the land is), offshore.
+    pub ground: String,
+    /// capital, town or village, for settlements.
+    #[serde(default)]
+    pub size: Option<String>,
+    #[serde(default)]
+    pub culture: Option<String>,
+    /// The authored map that builds it (e.g. the Suncoast patch).
+    #[serde(default)]
+    pub in_map: Option<String>,
+}
+
+impl WorldMap {
+    /// Load `data/world/<continent>/map.json` from the data folder.
+    pub fn load(data: &Path, continent: &str) -> Result<WorldMap, AreaError> {
+        crate::read(&data.join("world").join(continent).join("map.json"))
+    }
+
+    pub fn region(&self, id: &str) -> Option<&Region> {
+        self.regions.iter().find(|r| r.id == id)
+    }
+
+    pub fn river(&self, id: &str) -> Option<&River> {
+        self.rivers.iter().find(|r| r.id == id)
+    }
+
+    /// Inside the coastline (or on an island).
+    pub fn on_land(&self, p: P2) -> bool {
+        inside(&self.coast, p) || self.islands.iter().any(|i| inside(i, p))
+    }
+
+    /// The region whose outline holds the point; beyond every outline, the nearest.
+    pub fn region_at(&self, p: P2) -> &Region {
+        if let Some(r) = self
+            .regions
+            .iter()
+            .find(|r| r.outline.iter().any(|ring| inside(ring, p)))
+        {
+            return r;
+        }
+        self.regions
+            .iter()
+            .min_by(|a, b| {
+                ring_set_distance(&a.outline, p).total_cmp(&ring_set_distance(&b.outline, p))
+            })
+            .expect("a map has regions")
+    }
+
+    /// Everything that is wrong with the map, as sentences; empty when it holds.
+    pub fn problems(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        let mut say = |s: String| out.push(s);
+        if self.frame.x != "east" || self.frame.z != "south" {
+            say(format!(
+                "frame must be x east, z south, not x {}, z {}",
+                self.frame.x, self.frame.z
+            ));
+        }
+        // Ids are unique within their kind.
+        fn dupes<'a>(kind: &str, ids: impl Iterator<Item = &'a str>, say: &mut impl FnMut(String)) {
+            let mut seen = std::collections::BTreeSet::new();
+            for id in ids {
+                if !seen.insert(id) {
+                    say(format!("two {kind} called {id}"));
+                }
+            }
+        }
+        dupes(
+            "regions",
+            self.regions.iter().map(|r| r.id.as_str()),
+            &mut say,
+        );
+        dupes(
+            "rivers",
+            self.rivers.iter().map(|r| r.id.as_str()),
+            &mut say,
+        );
+        dupes("lakes", self.lakes.iter().map(|r| r.id.as_str()), &mut say);
+        dupes("roads", self.roads.iter().map(|r| r.id.as_str()), &mut say);
+        dupes(
+            "places",
+            self.places.iter().map(|r| r.id.as_str()),
+            &mut say,
+        );
+
+        for r in &self.regions {
+            if r.levels[0] > r.levels[1] {
+                say(format!("{}: levels {:?} run backwards", r.id, r.levels));
+            }
+        }
+        // Places stand on land, inside their own region, and keep apart.
+        for p in &self.places {
+            if self.region(&p.region).is_none() {
+                say(format!("{}: unknown region {}", p.id, p.region));
+                continue;
+            }
+            if p.ground == "offshore" {
+                continue;
+            }
+            if !self.on_land(p.at) {
+                say(format!("{} stands in the sea at {:?}", p.id, p.at));
+            }
+            let got = &self.region_at(p.at).id;
+            if got != &p.region {
+                say(format!(
+                    "{} belongs to {} but stands in {}",
+                    p.id, p.region, got
+                ));
+            }
+            if let Some(m) = &p.in_map {
+                if !self.maps.iter().any(|r| &r.id == m) {
+                    say(format!("{}: unknown map {m}", p.id));
+                }
+            }
+        }
+        for (i, a) in self.places.iter().enumerate() {
+            for b in &self.places[i + 1..] {
+                if let (Some(ra), Some(rb)) = (a.footprint_m, b.footprint_m) {
+                    let d = dist(a.at, b.at);
+                    if d < ra + rb {
+                        say(format!(
+                            "{} and {} overlap ({d:.0} m apart, need {:.0})",
+                            a.id,
+                            b.id,
+                            ra + rb
+                        ));
+                    }
+                }
+            }
+        }
+        // Lakes lie on land; rivers run from a source to the sea, a lake or another river.
+        for l in &self.lakes {
+            if let Some(p) = l.outline.iter().find(|p| !self.on_land(**p)) {
+                say(format!("lake {} reaches the sea at {p:?}", l.id));
+            }
+            if let Some(rv) = &l.rivers {
+                for id in rv.inflow.iter().chain([&rv.out]) {
+                    if self.river(id).is_none() {
+                        say(format!("lake {}: unknown river {id}", l.id));
+                    }
+                }
+            }
+        }
+        for r in &self.rivers {
+            let (Some(src), Some(mouth)) = (r.line.first(), r.line.last()) else {
+                say(format!("river {} has no line", r.id));
+                continue;
+            };
+            if !self.on_land(*src) {
+                say(format!("river {} rises in the sea", r.id));
+            }
+            let ends_well = !self.on_land(*mouth)
+                || polyline_distance(&self.coast, *mouth, true) < 60.0
+                || self.lakes.iter().any(|l| {
+                    inside(&l.outline, *mouth) || polyline_distance(&l.outline, *mouth, true) < 30.0
+                })
+                || self
+                    .rivers
+                    .iter()
+                    .any(|o| o.id != r.id && polyline_distance(&o.line, *mouth, false) < o.width_m);
+            if !ends_well {
+                say(format!(
+                    "river {} ends at {mouth:?}, not at the sea, a lake or a river",
+                    r.id
+                ));
+            }
+        }
+        // Every road crossing a river does so on a listed bridge or ford.
+        for road in &self.roads {
+            for river in &self.rivers {
+                for at in crossings(&road.line, &river.line) {
+                    let listed = road
+                        .crossings
+                        .iter()
+                        .any(|c| c.river == river.id && dist(c.at, at) < 15.0);
+                    if !listed {
+                        say(format!(
+                            "{} crosses the {} at {at:?} with no bridge or ford",
+                            road.id, river.id
+                        ));
+                    }
+                }
+            }
+            for c in &road.crossings {
+                if c.kind != "bridge" && c.kind != "ford" {
+                    say(format!(
+                        "{}: crossing kind {} is neither bridge nor ford",
+                        road.id, c.kind
+                    ));
+                }
+            }
+        }
+        // Every settlement on a road, all on one network with the first town.
+        let net = road_networks(&self.roads);
+        let mut home = None;
+        for p in self
+            .places
+            .iter()
+            .filter(|p| p.kind == "settlement" && p.culture.as_deref() != Some("ruin"))
+        {
+            let reach = p.footprint_m.unwrap_or(0.0) + 20.0;
+            let on = self
+                .roads
+                .iter()
+                .position(|r| polyline_distance(&r.line, p.at, false) <= reach);
+            match on {
+                None => say(format!("{} is on no road", p.id)),
+                Some(i) => match home {
+                    None => home = Some((p.id.clone(), net[i])),
+                    Some((ref first, n)) if n != net[i] => {
+                        say(format!("{} has no road to {first}", p.id))
+                    }
+                    _ => {}
+                },
+            }
+        }
+        out
+    }
+}
+
+fn dist(a: P2, b: P2) -> f32 {
+    ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2)).sqrt()
+}
+
+/// Even-odd point in polygon.
+pub fn inside(ring: &[P2], p: P2) -> bool {
+    let mut c = false;
+    let n = ring.len();
+    for i in 0..n {
+        let (a, b) = (ring[i], ring[(i + n - 1) % n]);
+        if (a[1] > p[1]) != (b[1] > p[1])
+            && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]
+        {
+            c = !c;
+        }
+    }
+    c
+}
+
+fn segment_distance(a: P2, b: P2, p: P2) -> f32 {
+    let (vx, vz) = (b[0] - a[0], b[1] - a[1]);
+    let l2 = vx * vx + vz * vz;
+    let t = if l2 > 0.0 {
+        (((p[0] - a[0]) * vx + (p[1] - a[1]) * vz) / l2).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    dist(p, [a[0] + t * vx, a[1] + t * vz])
+}
+
+/// Distance from a point to a line (or to a closed ring's edge).
+pub fn polyline_distance(line: &[P2], p: P2, closed: bool) -> f32 {
+    let mut d = f32::MAX;
+    for w in line.windows(2) {
+        d = d.min(segment_distance(w[0], w[1], p));
+    }
+    if closed && line.len() > 2 {
+        d = d.min(segment_distance(line[line.len() - 1], line[0], p));
+    }
+    d
+}
+
+fn ring_set_distance(rings: &[Vec<P2>], p: P2) -> f32 {
+    rings
+        .iter()
+        .map(|r| polyline_distance(r, p, true))
+        .fold(f32::MAX, f32::min)
+}
+
+/// Where two polylines cross.
+pub fn crossings(a: &[P2], b: &[P2]) -> Vec<P2> {
+    let mut out = Vec::new();
+    for s in a.windows(2) {
+        for t in b.windows(2) {
+            let (p, r) = (s[0], [s[1][0] - s[0][0], s[1][1] - s[0][1]]);
+            let (q, w) = (t[0], [t[1][0] - t[0][0], t[1][1] - t[0][1]]);
+            let den = r[0] * w[1] - r[1] * w[0];
+            if den.abs() < 1e-9 {
+                continue;
+            }
+            let qp = [q[0] - p[0], q[1] - p[1]];
+            let u = (qp[0] * w[1] - qp[1] * w[0]) / den;
+            let v = (qp[0] * r[1] - qp[1] * r[0]) / den;
+            if (0.0..=1.0).contains(&u) && (0.0..=1.0).contains(&v) {
+                out.push([p[0] + u * r[0], p[1] + u * r[1]]);
+            }
+        }
+    }
+    out
+}
+
+/// Which network each road belongs to: roads join where one comes within
+/// 25 m of another.
+fn road_networks(roads: &[Road]) -> Vec<usize> {
+    let mut net: Vec<usize> = (0..roads.len()).collect();
+    fn root(net: &mut [usize], mut i: usize) -> usize {
+        while net[i] != i {
+            net[i] = net[net[i]];
+            i = net[i];
+        }
+        i
+    }
+    for i in 0..roads.len() {
+        for j in i + 1..roads.len() {
+            let touch = roads[i]
+                .line
+                .iter()
+                .any(|p| polyline_distance(&roads[j].line, *p, false) < 25.0)
+                || roads[j]
+                    .line
+                    .iter()
+                    .any(|p| polyline_distance(&roads[i].line, *p, false) < 25.0);
+            if touch {
+                let (a, b) = (root(&mut net, i), root(&mut net, j));
+                net[a] = b;
+            }
+        }
+    }
+    (0..roads.len()).map(|i| root(&mut net, i)).collect()
+}

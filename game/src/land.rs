@@ -523,6 +523,10 @@ fn spawn_masonry(
         _ => add_box(&mut far, &Mat4::IDENTITY, s, color)?,
     }
     let age = area.parts.age.get(material).map(|&[moss, lichen, stains]| Growth { moss, lichen, stains });
+    let ledge = match (def.shape, def.ledge) {
+        (PartShape::Box, Some(cover)) if cover > 0.0 => masonry_ledge(&near, s, cover, def.ledge_depth, seed),
+        _ => None,
+    };
     let mut near = looks.finish(near, look)?;
     let mut far = looks.finish(far, material)?;
     if let Some(g) = age {
@@ -546,6 +550,9 @@ fn spawn_masonry(
             world.spawn_lod_at(ivy.lod_levels(), &[bare])?;
         }
     }
+    if let Some(ledge) = ledge {
+        world.spawn_lod_at(ledge.lod_levels(), &[bare_place(p)])?;
+    }
     if solid && def.shape == PartShape::Box {
         let mid = Mat4::from_rotation_y(p.yaw_deg.to_radians()) * Mat4::from_rotation_x(p.pitch_deg.to_radians());
         let up = mid.transform_vector3(Vec3::Y * s.y * 0.5);
@@ -556,6 +563,46 @@ fn spawn_masonry(
         )?;
     }
     Ok(())
+}
+
+fn bare_place(p: &Piece) -> Place {
+    Place::new(p.pos[0], p.pos[1], p.pos[2]).with_yaw_deg(p.yaw_deg).with_pitch_deg(p.pitch_deg).with_roll_deg(p.roll_deg)
+}
+
+/// Moss over the lips and grass along the top edges of a masonry box of
+/// size `s` (its own frame: foot at y = 0, centred), rooted on its stone
+/// `near` so nothing stands over a fallen block. `depth`: how far the top
+/// runs back from each lip (an impost ledge round its pier); none: the
+/// whole top is open and only the two long edges grow.
+fn masonry_ledge(near: &Mesh, s: Vec3, cover: f32, depth: Option<f32>, seed: u32) -> Option<LedgeModel> {
+    let (hw, hd, y) = (s.x * 0.5, s.z * 0.5, s.y);
+    // A narrow ledge holds short grass; an open top holds weeds.
+    let (tuft_height, tufts_per_m) = if depth.is_some() { (0.3, 3.5) } else { (0.9, 6.0) };
+    let mut g =
+        LedgeGrowth::new(Ledge { cover: cover.min(1.0), tuft_height, tufts_per_m, ..Ledge::default() }, seed ^ 0x1ED6E);
+    let long = [
+        ([Vec3::new(-hw, y, hd), Vec3::new(hw, y, hd)], Vec3::Z, s.z),
+        ([Vec3::new(hw, y, -hd), Vec3::new(-hw, y, -hd)], -Vec3::Z, s.z),
+    ];
+    let short = [
+        ([Vec3::new(hw, y, hd), Vec3::new(hw, y, -hd)], Vec3::X, s.x),
+        ([Vec3::new(-hw, y, -hd), Vec3::new(-hw, y, hd)], -Vec3::X, s.x),
+    ];
+    match depth {
+        Some(d) => {
+            for (edge, out, _) in long.iter().chain(short.iter()) {
+                g.edge(edge, *out, d);
+            }
+        }
+        None => {
+            // Each long edge grows half the open top.
+            for (edge, out, across) in long.iter() {
+                g.edge(edge, *out, across * 0.5);
+            }
+        }
+    }
+    g.settle_on(near);
+    g.build().ok()
 }
 
 /// Ivy on a masonry piece of size `s` (its own frame: foot at y = 0,

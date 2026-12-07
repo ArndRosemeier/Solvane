@@ -1,5 +1,5 @@
 {
-  "note": "Where mobs stand in an area, per map id: camps of creatures from bestiary.json. A camp is pulled together (ai.json social: link by camp); `at` is metres in the map's frame (x east, z north), each mob's `at` is relative to the camp, `yaw_deg` the way it faces at rest. Levels must lie in the creature's bestiary range. Respawn times come from ai.json respawn by rank. First camps (alpha M1): a Redjaw scouting party east of Valenport, north of the road and in sight of it, so a Lv 10 character can pull them one camp at a time.",
+  "note": "Where mobs stand in an area, per map id: camps of creatures from bestiary.json. A camp is pulled together (ai.json social: link by camp); `at` is metres in the map's frame (Engine's: x east, z south), each mob's `at` is relative to the camp, `yaw_deg` the way it faces at rest. Levels must lie in the creature's bestiary range. Respawn times come from ai.json respawn by rank. First camps (alpha M1): a Redjaw scouting party east of Valenport, just south of the road and in sight of it, so a Lv 10 character can pull them one camp at a time.",
   "maps": {
     "suncoast_patch": {
       "camps": [

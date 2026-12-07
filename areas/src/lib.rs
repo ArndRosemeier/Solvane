@@ -12,6 +12,7 @@
 
 pub mod data;
 pub mod noise;
+pub mod world;
 
 use data::*;
 use noise::{fbm2, hash3, smoothstep, unit, Rng};

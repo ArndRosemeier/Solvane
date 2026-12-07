@@ -61,6 +61,15 @@ pub struct PartDef {
     /// fallen (Engine `Masonry::ruin`).
     #[serde(default)]
     pub ruin: Option<f32>,
+    /// What grows on a masonry box's top edges, 0 to 1: the share of each
+    /// edge with moss over its lip and grass tufts (Engine `LedgeGrowth`).
+    /// With `ledge_depth`, how far the top runs back from the lip before
+    /// something stands on it (an impost ledge round its pier); none: the
+    /// whole top is open.
+    #[serde(default)]
+    pub ledge: Option<f32>,
+    #[serde(default)]
+    pub ledge_depth: Option<f32>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
