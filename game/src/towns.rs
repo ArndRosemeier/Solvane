@@ -14,7 +14,7 @@
 //! `camp`, `ruin`) give no site.
 
 use engine::prelude::*;
-use engine::settlement::draw::{chimney_tops, spawn_town};
+use engine::settlement::draw::{chimney_tops, spawn_town_with, TownLook};
 use engine::settlement::farmland::farmland_reach;
 use engine::settlement::geom2::point_in_poly;
 use engine::settlement::ground::{TownGround, TownGroundStyle, TownPaint};
@@ -277,13 +277,40 @@ pub struct NearTowns {
     towns: Arc<MapTowns>,
     /// Whether each of `towns` is drawn.
     drawn: Vec<bool>,
+    /// The farm animals planted with each town drawn.
+    livestock: Option<crate::livestock::Livestock>,
 }
 
 impl NearTowns {
     /// Draws the towns of `towns` (shared with the ground that paints them).
     pub fn new(towns: Arc<MapTowns>) -> NearTowns {
         let drawn = vec![false; towns.towns.len()];
-        NearTowns { towns, drawn }
+        NearTowns {
+            towns,
+            drawn,
+            livestock: None,
+        }
+    }
+
+    /// Plants each town's farm animals as it is drawn (and leaves the
+    /// still hens of the dressing out: live ones walk there).
+    pub fn with_livestock(mut self, livestock: crate::livestock::Livestock) -> NearTowns {
+        self.livestock = Some(livestock);
+        self
+    }
+
+    /// Walks the towns' animals on by `dt`.
+    pub fn tick_animals(&mut self, world: &mut World, dt: f32) -> EngineResult<()> {
+        let land = self.towns.land.clone();
+        if let Some(l) = self.livestock.as_mut() {
+            l.tick(world, dt, &|x, z| land.height(x, z))?;
+        }
+        Ok(())
+    }
+
+    /// The towns' animals, when planted.
+    pub fn livestock(&self) -> Option<&crate::livestock::Livestock> {
+        self.livestock.as_ref()
     }
 
     /// The towns, to paint into the ground ([`crate::land::spawn_land`]).
@@ -315,7 +342,14 @@ impl NearTowns {
         let plan = &planned.plan;
         let land = &towns.land;
         let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
-        spawn_town(world, plan, &height)?;
+        let look = TownLook {
+            hens: self.livestock.is_none(),
+            ..TownLook::default()
+        };
+        spawn_town_with(world, plan, &height, look)?;
+        if let Some(l) = self.livestock.as_mut() {
+            l.plant(world, plan, &|x, z| land.height(x, z))?;
+        }
         for (k, c) in chimney_tops(plan).into_iter().enumerate() {
             if k % 3 == 0 {
                 let at = Vec3::new(c[0] as f32, c[1] as f32, c[2] as f32);

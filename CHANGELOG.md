@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.085 (2026-12-07)
+- **Farm animals round the towns** (Arnd: "a good time to plant farm animals"): every town now keeps livestock where its farmland has room for it: cattle and calves, horses and donkeys in fenced paddocks, sheep and goats on pasture, swine, hens with a rooster, geese and ducks in farm yards, a farm dog. They graze, wander, walk to water, stand about and lie down to rest and get up again, keep to their pens and stay together (Engine 0.159 `herd`, `settlement::livestock`). Oakhaven has 16 herds, 80 animals.
+- The animals are WildMesh3D library models (licensed for Arnd's projects), converted for Engine by `tools/animals/` and shipped in `assets/wildmesh3d/` with their licence note; which clips and speeds each kind uses is data (`data/animals.json`). A missing model stops the game at start with the file named, like the other assets. The static yard hens of the town dressing are switched off where real hens walk.
+- `SOLVANE_HERD=<n>` shows the n-th nearest herd (for shots). Concepts, shot and paint-over with its work list in `calibration/farm_animals/`.
+- Engine pinned at 0.159.
+
 ## 0.084 (2026-12-07)
 - **Gnolls run at you again** (Arnd: "it moved to me at a snail's pace, stuttering and not playing any animation"). Every frame the game wrote a mob's body place back into the fight, wiping the fight's step forward at each 20 Hz tick, so a chasing mob moved one frame in three (a third of its speed) and its animation flipped between idle and run. The fight now keeps its lead and only takes the body's ground height; the body's whole place goes back only where it walks round a wall. Test `a_chasing_gnoll_runs_smoothly_at_frame_rate` (60 fps frames, 20 Hz ticks) failed before at 1.7 m/s and passes now; in a full fight the scout runs at 5 m/s every frame with its run clip.
 
