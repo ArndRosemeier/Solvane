@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.069 (2026-12-07)
+- **The clouds drift** (Arnd: "clouds are not moving yet"): over the Suncoast a fresh sea breeze from the west (16 m/s east, 5 m/s south at the cloud bases) carries the clouds, so their shadows visibly sweep across the downs and the sun comes and goes. Data: light.json `cloud_shapes.wind_mps` (Engine's `VolumetricClouds::wind`; without it Engine's gentle default, about 6 m/s).
+
 ## 0.068 (2026-12-07)
 - **Real roots for the root spell** (Engine 0.148 `roots` effect layer): when something is rooted, gnarled roots burst out of the ground round it, overshoot, coil up its body and hold it, with broken root stumps round it, dirt clods, dust, cracked ground, a soft green sap light and rising sparks; they sink back into the soil when the root ends (`game/assets/fx/aura_root.json`, made against `vfx/concepts/root.webp`).
 - **Damage and healing over time show each tick**: a short pulse on the body every time a DoT or HoT ticks, by damage type: embers and char for fire, rime for cold, violet veins and ash for shadow and disease, green veins and dripping venom for poison and nature, blood spatter for bleeds, a violet flare for arcane, psychic, astral, lightning and spirit, gold motes for radiant and heals. Each has a quiet sound (one new: `sounds/tick_bleed.mp3`, Seed Audio). Data: `data/fx.json` `ticks`.
