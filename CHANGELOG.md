@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.059 (2026-12-07)
+- **Heal, rot and mez closer to their reference pictures** (project files `vfx/concepts/`). The heal is a narrow, bright golden updraft instead of a muddy column; the rot aura (damage over time) shows strong veins under the skin and more ash; the mez crystal cage is 1.75 times bigger, round the head. Same files as Engine 0.135's `spell_fx` example.
+
 ## 0.058 (2026-12-07)
 - **Glowing spell bolts read as light, not smoke.** In a verify run of the real fight, Flash of Dawn's trail and impact looked like a dirty grey puff with dark specks (the coloured part was an absorbing mist). The six element bolts (radiant, arcane, psychic, astral, nature, poison) now draw that part as soft emitting glow: a golden comet with light on the ground, a bright burst on the body. Checked in Engine's effects lab, side and target views.
 
