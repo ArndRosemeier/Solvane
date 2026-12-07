@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.048 (2026-12-07)
+- Engine 0.113: motion vectors for animated characters, so TAA and the render-scale upscale no longer leave a running or swinging character jagged or smeared. Nothing changes in the game code. `ENGINE_MOTION_VECTORS=0` turns it off to compare.
+
 ## 0.047 (2026-12-06)
 - **The Broken Aqueduct is built of real blocks** (Arnd: "the aqueduct stones are still flat textures with nothing on it"). Piers, arches, the channel, the cornices and fallen blocks now use Engine 0.111 masonry near by (within 140 m): every block its own solid with worn and chipped edges, a little proud or sunk, deep joints, interlocking corners, arch rings of voussoirs with a keystone. From afar they keep the flat `concord_ashlar` look. A part opts in with `"masonry": "<look>"` in `parts.json`.
   - New texture set `concord_face` (the face of one pale cream limestone block; the joints are geometry). Age on `concord_ashlar`: less lichen (0.35), more rain streaks (0.85).
