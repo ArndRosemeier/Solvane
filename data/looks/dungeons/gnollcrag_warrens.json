@@ -1,0 +1,203 @@
+{
+ "note": "How the Gnollcrag Warrens look in the game (not its shape: data/dungeons/gnollcrag_warrens.json). views: calibration cameras (absolute eye and look points), GNOLL_VIEW in calibration/gnollcrag. lights: colour (sRGB), strength and reach of each kind of flame; a torch lights about one tunnel width, so the rock between two torches stays dark. eye_brighter_stops: how far the eye opens up inside.",
+ "views": {
+  "approach": {
+   "eye": [
+    500.0,
+    278.0,
+    -2972.0
+   ],
+   "look": [
+    586.0,
+    290.0,
+    -3040.0
+   ]
+  },
+  "yard": {
+   "eye": [
+    551.5,
+    277.8,
+    -3012.1
+   ],
+   "look": [
+    586.2,
+    279.6,
+    -3042.2
+   ]
+  },
+  "bridge": {
+   "eye": [
+    564.3,
+    277.6,
+    -3023.2
+   ],
+   "look": [
+    586.9,
+    278.4,
+    -3042.9
+   ]
+  },
+  "gate": {
+   "eye": [
+    619.6,
+    396.0,
+    -3072.3
+   ],
+   "look": [
+    644.5,
+    380.0,
+    -3093.9
+   ]
+  },
+  "shaft_rim": {
+   "eye": [
+    632.5,
+    395.8,
+    -3083.4
+   ],
+   "look": [
+    643.0,
+    356.0,
+    -3092.6
+   ]
+  },
+  "shaft_up": {
+   "eye": [
+    648.8,
+    372.9,
+    -3097.6
+   ],
+   "look": [
+    637.7,
+    424.0,
+    -3088.0
+   ]
+  },
+  "shrine": {
+   "eye": [
+    630.9,
+    380.8,
+    -3082.1
+   ],
+   "look": [
+    619.6,
+    378.8,
+    -3072.3
+   ]
+  },
+  "cistern": {
+   "eye": [
+    661.1,
+    356.2,
+    -3108.4
+   ],
+   "look": [
+    692.8,
+    355.0,
+    -3135.9
+   ]
+  },
+  "vats": {
+   "eye": [
+    685.3,
+    356.4,
+    -3129.4
+   ],
+   "look": [
+    697.4,
+    354.0,
+    -3139.9
+   ]
+  },
+  "kennel": {
+   "eye": [
+    709.6,
+    348.2,
+    -3167.3
+   ],
+   "look": [
+    715.7,
+    345.2,
+    -3181.0
+   ]
+  },
+  "door_out": {
+   "eye": [
+    581.7,
+    277.4,
+    -3038.3
+   ],
+   "look": [
+    586.9,
+    278.2,
+    -3042.9
+   ]
+  },
+  "door_out_side": {
+   "eye": [
+    583.8,
+    276.6,
+    -3042.0
+   ],
+   "look": [
+    586.9,
+    278.0,
+    -3042.9
+   ]
+  },
+  "door_in": {
+   "eye": [
+    621.9,
+    395.8,
+    -3074.3
+   ],
+   "look": [
+    616.6,
+    396.6,
+    -3069.7
+   ]
+  },
+  "hall": {
+   "eye": [
+    739.1,
+    343.6,
+    -3192.4
+   ],
+   "look": [
+    769.6,
+    343.0,
+    -3207.3
+   ]
+  }
+ },
+ "lights": {
+  "torch": {
+   "color": [
+    255,
+    176,
+    104
+   ],
+   "strength": 2.4,
+   "reach_m": 9.0
+  },
+  "brazier": {
+   "color": [
+    255,
+    166,
+    92
+   ],
+   "strength": 4.5,
+   "reach_m": 13.0
+  },
+  "fire": {
+   "color": [
+    255,
+    158,
+    80
+   ],
+   "strength": 5.0,
+   "reach_m": 14.0
+  }
+ },
+ "eye_brighter_stops": 1.2
+}
