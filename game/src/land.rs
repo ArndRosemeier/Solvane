@@ -351,9 +351,11 @@ impl WorldGenerator for Downs {
         self.area.wild(x, z)
     }
 
-    fn paint(&self, x: f32, z: f32) -> [f32; 8] {
+    fn paint(&self, x: f32, z: f32) -> [f32; engine::ground_paint::MAX_GROUND_LAYERS] {
+        let mut out = [0.0; engine::ground_paint::MAX_GROUND_LAYERS];
         let p = self.area.paint(x, z);
-        [p[0], p[1], p[2], p[3], p[4], p[5], 0.0, 0.0]
+        out[..p.len()].copy_from_slice(&p);
+        out
     }
 
     fn has_water(&self) -> bool {

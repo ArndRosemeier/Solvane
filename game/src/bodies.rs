@@ -591,3 +591,39 @@ pub fn con_color(con: &str) -> Color {
     let [r, g, b] = con_rgb(con);
     rgb(r, g, b)
 }
+
+/// Who looks at whom: every living fighter with a living target turns its
+/// head (and a little of its upper spine) toward the target's face, within
+/// what a neck can turn (Engine look-at, after clips, layers and foot IK);
+/// without one the gaze eases back to the clip. Bodies whose skeleton has
+/// no head joint are remembered in `headless` and left alone after the
+/// first try. Returns how many are looking at someone.
+pub fn look_at_targets(
+    world: &mut World,
+    fight: &solvane_rules::fight::Fight,
+    bodies: &crate::fx::Bodies,
+    headless: &mut std::collections::BTreeSet<EntityId>,
+) -> usize {
+    let mut looking = 0;
+    for (u, b) in &bodies.units {
+        if headless.contains(&b.entity) {
+            continue;
+        }
+        let face = (b.alive)
+            .then(|| fight.unit(*u).target())
+            .flatten()
+            .and_then(|t| bodies.get(t))
+            .filter(|t| t.alive && t.entity != b.entity)
+            .and_then(|t| {
+                let feet = world.world_transform(t.entity).ok()?.w_axis.truncate();
+                Some(feet + Vec3::Y * t.height_m * 0.9)
+            });
+        let look = face.map(|p| LookAt::at(p).response(5.0));
+        if world.set_look_at(b.entity, look).is_err() {
+            headless.insert(b.entity);
+        } else if look.is_some() {
+            looking += 1;
+        }
+    }
+    looking
+}
