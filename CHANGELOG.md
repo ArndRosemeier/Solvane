@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.089 (2026-12-07)
+- **Real sheep and pigs** (Arnd: no placeholder looks): the farm sheep (a hornless lowland ewe) and pig (a ginger, black-spotted sow) are made with the creature pipeline (AssetGenerator `creature_farm_sheep`, `creature_farm_pig`, with walk, graze, lie down, lying and get up) and replace the bighorn and the boar that stood in for them. They live in `game/assets/creatures`.
+- **Every herd wears mixed coats**: white, brown and black sheep; ginger, pink and black pigs (AssetGenerator's recolour); black-and-white, brown-and-white and red cows and calves, grey, bay and chestnut horses, brown, white and black goats, brown, white and black hens (the library models recoloured with the same rules by `tools/animals/coats.py`). `data/animals.json` gives each stock its `coats` and the share of a herd that wears each.
+- Brighter cows: the white of their coats was a dull grey-brown.
+- Engine 0.162: paddock herds gather along their trough, paddocks are worn bare inside the gate and scuffed where the stock stands, and a herd starts as a group instead of scattered over its pasture. Sheep keep closer together.
+- `SOLVANE_HERD=<stock>[:<n>]` (sheep, swine, cattle, ...) shows the nearest herd of that stock from close by.
+- Engine pinned at 0.162.
+
 ## 0.088 (2026-12-07)
 - **Bigger houses in every town** (Arnd: "Nobody will complain about too big houses, but too small ones are always frustrating"). Engine 0.161 builds houses at game size: storeys 3.5 to 3.8 m (were 2.6 to 2.9), taprooms higher, the ruler's hall 4.3 to 4.7 m, temples 7 to 8 m; footprints, plots and lanes about 25% wider; doors and windows grow with the storey. Walking into inns, shops and temples comes next (Engine already plans and draws the insides, `settlement::interior`).
 - The map's `footprint_m` stays each town's radius, so a town now holds fewer, bigger houses; to keep the old number of houses its footprint would grow about 25%.

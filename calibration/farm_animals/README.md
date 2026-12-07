@@ -15,3 +15,8 @@
 3. Cows sit too dark and flat: sunlit fur sheen, contact shadows under hooves.
 4. Cow pats and clover in the paddock sward.
 5. Variety: per-animal tint (all cows share one coat now), horse coats.
+
+## Pass 2 (Solvane 0.089, Engine 0.162)
+- `shots/paddock_cows_coats.png` (`SOLVANE_HERD=0` at Oakhaven), `shots/sheep_oakhaven.png` (`SOLVANE_HERD=sheep`), `shots/pigs_brambleford.png` (`SOLVANE_START=brambleford SOLVANE_HERD=swine`).
+- Done from the work list: trough draws, trodden earth in paddocks, brighter cows, coats (2), real sheep and pigs.
+- Left: cow pats, sheep fleece reads tan in evening light (could be brightened like the cows), contact shadows under hooves.
