@@ -32,5 +32,6 @@ pub mod items_look;
 pub mod land;
 pub mod look;
 pub mod nav;
+pub mod outfit;
 pub mod space;
 pub mod view;

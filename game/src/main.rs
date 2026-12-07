@@ -382,10 +382,16 @@ fn main() -> EngineResult<()> {
     combat_hud.items = item_looks.clone();
     // Items (M2): weapons in hand from what is worn, the inventory screen and the loot window.
     let mut in_hand = item_looks.clone().map(|l| Held::new(&root(), l));
+    // Armour and clothes: the worn items as garments on the player (when the wardrobe export is there).
+    let outfit_looks = item_looks.clone();
+    let mut wardrobe = rig
+        .garments
+        .as_ref()
+        .map(|d| solvane_game::outfit::Wardrobe::new(d, rig.model.clone()));
     let mut inv_ui = InventoryUi::new(&root().join("ui"), item_looks)?;
     let style_holds = book.holds.get(style_key(style)).copied();
     let mut items_check = ItemsCheck::default();
-    if rig.kind == "metahuman" && root().join("ui/img/po_lorenzo.webp").exists() {
+    if rig.file == "lorenzo.glb" && root().join("ui/img/po_lorenzo.webp").exists() {
         combat_hud.portrait = "img/po_lorenzo.webp".into();
     }
     // Floating numbers: off by default (data/ui.json); SOLVANE_NUMBERS=subtle.
@@ -810,6 +816,11 @@ fn main() -> EngineResult<()> {
         }
 
         // 5. Camera and HUD (the inventory screen turns the camera to face the player).
+        if let (Some(w), Some(l), Some(inv)) =
+            (wardrobe.as_mut(), outfit_looks.as_ref(), host.inventory(who))
+        {
+            w.sync(world, me, rules, l, inv)?;
+        }
         if let (Some(h), Some(inv)) = (in_hand.as_mut(), host.inventory(who)) {
             h.sync(world, me, &rig.model, rules, inv, style_holds.as_ref())?;
         }
