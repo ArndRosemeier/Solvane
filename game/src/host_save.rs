@@ -167,6 +167,7 @@ mod tests {
             id: "redjaw_lookout".into(),
             name: "Redjaw lookout".into(),
             at: [40.0, 0.0],
+            y: None,
             mobs: vec![CampMob {
                 creature: "redjaw_scout".into(),
                 level: 9,
@@ -242,7 +243,7 @@ mod tests {
     #[test]
     fn dead_mobs_stay_dead_across_a_save() {
         let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
-        h.spawn_camps(vec![camp()], |_, _| 0.0).unwrap();
+        h.spawn_camps(vec![camp()], |_, _, _| Ok(0.0)).unwrap();
         let mut w = WorldSave::new("Veridia", "test", 1);
         w.dead.push(solvane_rules::save::DeadMob {
             camp: "redjaw_lookout".into(),

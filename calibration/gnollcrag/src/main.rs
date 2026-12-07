@@ -1,0 +1,185 @@
+//! Calibration scene: the Gnollcrag Warrens, the alpha's dungeon, carved into
+//! the continent's streamed voxel ground (`data/dungeons/gnollcrag_warrens.json`)
+//! with its lights and dressing (`solvane_game::dungeon`), shot from the
+//! named views in `data/looks/dungeons/gnollcrag_warrens.json`.
+//!
+//! `GNOLL_VIEW=<name>` holds one view; `GNOLL_VIEW=tour` (default) shows
+//! every view (`GNOLL_VIEW=tour:a,b,c` only those, in that order) for `GNOLL_FRAMES` (40) frames each (a software renderer
+//! needs about 40 to mesh a deep cave's rock: shoot the last frames), in the file's order, so
+//! one verify run with `--shots` takes them all (the run reports which view
+//! each frame range shows). `GNOLL_HOUR` sets the hour (15.5).
+//!
+//! Run: `cargo run --release -p gnollcrag`; shots: see `calibration/README.md`.
+use engine::glam::Vec2;
+use engine::prelude::*;
+use solvane_areas::continent::Continent;
+use solvane_areas::dungeon::Warren;
+use solvane_areas::world::WorldMap;
+use solvane_areas::Area;
+use solvane_game::dungeon::{gate_ends, spawn_dungeon, DungeonLooks};
+use solvane_game::host::Event;
+use solvane_game::host::{DoorLook, Doorway};
+use solvane_game::land::spawn_land;
+use solvane_game::portals::{PortalLooks, Portals};
+use std::path::PathBuf;
+use std::sync::Arc;
+
+const WIDTH: u32 = 1376;
+const HEIGHT: u32 = 768;
+const FOV_Y: f32 = 60.0;
+const ID: &str = "gnollcrag_warrens";
+
+fn root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+}
+
+fn setting(name: &str) -> Option<String> {
+    std::env::var(name).ok().filter(|v| !v.trim().is_empty())
+}
+
+fn bad(e: impl std::fmt::Display) -> EngineError {
+    EngineError::InvalidValue(e.to_string())
+}
+
+fn main() -> EngineResult<()> {
+    let data = root().join("../../data");
+    let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").map_err(bad)?);
+    let warrens: Vec<Arc<Warren>> = Warren::load_all(&data.join("dungeons"))
+        .map_err(bad)?
+        .into_iter()
+        .map(Arc::new)
+        .collect();
+    let warren = warrens
+        .iter()
+        .find(|w| w.id() == ID)
+        .cloned()
+        .ok_or_else(|| bad("no gnollcrag_warrens"))?;
+    let c = Arc::new(
+        Continent::new(
+            WorldMap::load(&data, "veridia").map_err(bad)?,
+            Some(area.clone()),
+            8.0,
+        )
+        .with_dungeons(warrens),
+    );
+    let looks = DungeonLooks::load(&data.join("looks/dungeons"), ID)?;
+    let all: Vec<(String, (Vec3, Vec3))> = looks
+        .views
+        .iter()
+        .map(|(k, v)| {
+            (
+                k.clone(),
+                (Vec3::from_array(v.eye), Vec3::from_array(v.look)),
+            )
+        })
+        .collect();
+    let view = setting("GNOLL_VIEW").unwrap_or_else(|| "tour".into());
+    let per: u64 = setting("GNOLL_FRAMES")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(40);
+    let hour: f32 = setting("GNOLL_HOUR")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(15.5);
+    let pick = |name: &str| {
+        all.iter()
+            .find(|(k, _)| k == name)
+            .cloned()
+            .ok_or_else(|| bad(format!("GNOLL_VIEW: no view {name}")))
+    };
+    // The views shown, in order: all of them, a list, or one held.
+    let (views, tour) = match view.strip_prefix("tour") {
+        Some("") => (all.clone(), true),
+        Some(list) => (
+            list.trim_start_matches(':')
+                .split(',')
+                .map(|n| pick(n.trim()))
+                .collect::<EngineResult<Vec<_>>>()?,
+            true,
+        ),
+        None => (vec![pick(&view)?], false),
+    };
+    let mut doorways = Portals::load(
+        PortalLooks::load(&data.join("looks/portals.json")).map_err(bad)?,
+        &root().join("../../game/assets/fx"),
+    )?;
+    let settings = Settings::default()
+        .window(WIDTH, HEIGHT)
+        .vsync(false)
+        .quality(Quality::High);
+    let mut frame_no = 0u64;
+    let mut shown_view = String::new();
+    Engine::run_with_settings(
+        "Solvane calibration: Gnollcrag Warrens",
+        settings,
+        move |world, frame| {
+            if frame.first {
+                world.set_physical_sky(Some(PhysicalSky::at_hour(hour)));
+                world.set_eye_adaptation(Some(EyeAdaptation::default()));
+                world.set_light_shafts(4.0)?;
+                world.set_view_distance(6000.0)?;
+                world.set_camera_lens(FOV_Y, 0.1);
+                spawn_land(world, &area, Some(&c), None, false)?;
+                let shown = spawn_dungeon(world, &warren)?;
+                world.report("dungeon_lamps", shown.lamps.len());
+                // The mouth: a doorway that stands open (the game's host makes
+                // the same one, `Host::add_gate`).
+                for (id, (near, far, size)) in gate_ends(&warren).into_iter().enumerate() {
+                    let door = Doorway {
+                        id: id as u32,
+                        look: DoorLook::Cave,
+                        near,
+                        far,
+                        by: None,
+                        to: None,
+                        until: None,
+                        size: Some(size),
+                    };
+                    doorways.on_event(world, &Event::DoorOpened(door), frame.time)?;
+                }
+                for (i, (k, _)) in views.iter().enumerate() {
+                    world.report(
+                        format!("view_{k}"),
+                        format!("frames {}..{}", i as u64 * per, (i as u64 + 1) * per),
+                    );
+                }
+            }
+            let (name, (eye, look)) = {
+                let i = if tour {
+                    ((frame_no / per) as usize).min(views.len() - 1)
+                } else {
+                    0
+                };
+                if tour && frame_no / per >= views.len() as u64 {
+                    world.request_exit();
+                }
+                views[i].clone()
+            };
+            frame_no += 1;
+            let d = look - eye;
+            let yaw = d.x.atan2(d.z).to_degrees();
+            let pitch = d.y.atan2(Vec2::new(d.x, d.z).length()).to_degrees();
+            world.look_first_person(eye, yaw, pitch);
+            if name != shown_view {
+                // Deep caves are many voxel chunks a column: give the stream
+                // time (a software renderer is slow), and say how long it took.
+                let t0 = std::time::Instant::now();
+                let ready = world.prepare_stream(300.0);
+                world.report(
+                    format!("stream_{name}"),
+                    format!("ready {ready} after {:.1} s", t0.elapsed().as_secs_f32()),
+                );
+                shown_view = name.clone();
+            }
+            doorways.update(world, frame.time)?;
+            world.report("view", &name);
+            // Water the land's water window holds at the eye (none is expected
+            // in the warren: its pools are still sheets).
+            let wet = world
+                .water()
+                .map(|w| (w.surface_at(eye), w.stats().wet_cells));
+            world.report(format!("water_{name}"), format!("{wet:?}"));
+            world.report("doorways_open", doorways.open_count());
+            Ok(())
+        },
+    )
+}

@@ -595,6 +595,10 @@ impl Land {
             if self.towns.as_ref().is_some_and(|t| t.farmed(x, z)) {
                 return false;
             }
+            // A dungeon's yard and gorge floor stay open.
+            if self.site_floor(x, z) > 0.05 {
+                return false;
+            }
             let Some((amount, _)) = share(rule, x, z) else { return false };
             noise::unit(noise::hash3(seed ^ rule.salt as u64, (x * 4.0) as i64, (z * 4.0) as i64)) < amount
         };
@@ -660,6 +664,13 @@ fn smoothstep(a: f32, b: f32, x: f32) -> f32 {
     noise::smoothstep(a, b, x)
 }
 
+impl Land {
+    /// How much of a dungeon site's trodden floor is at (x, z) (0 elsewhere).
+    fn site_floor(&self, x: f32, z: f32) -> f32 {
+        self.continent.as_ref().map_or(0.0, |c| c.dungeons.iter().map(|d| d.site_floor(x, z)).fold(0.0, f32::max))
+    }
+}
+
 impl WorldGenerator for Land {
     fn height(&self, x: f32, z: f32) -> f32 {
         match &self.continent {
@@ -668,13 +679,30 @@ impl WorldGenerator for Land {
         }
     }
 
+    fn density(&self, p: Vec3, ground: f32) -> f32 {
+        let d = ground - p.y;
+        match self.continent.as_ref().and_then(|c| c.dungeon_at(p.x, p.z)) {
+            Some(w) => w.carve([p.x, p.y, p.z], d),
+            None => d,
+        }
+    }
+
+    fn carved_below(&self, min: Vec2, max: Vec2) -> Option<f32> {
+        let c = self.continent.as_ref()?;
+        c.dungeons
+            .iter()
+            .filter_map(|w| w.carved_below([min.x, min.y], [max.x, max.y]))
+            .reduce(f32::min)
+    }
+
     fn ground_cover(&self, x: f32, z: f32) -> Option<GroundCover> {
         let green = match &self.continent {
             Some(c) if !self.in_patch(x, z) => c.look_at(x, z).0,
             _ => self.area.cover(x, z).green,
         };
         let town = self.town_paint(x, z).map_or(1.0, |t| t.green);
-        Some(GroundCover { green: green * town, snow_line: 1.0e4 })
+        let site = 1.0 - self.site_floor(x, z);
+        Some(GroundCover { green: green * town * site, snow_line: 1.0e4 })
     }
 
     fn grain(&self, x: f32, z: f32) -> f32 {
@@ -687,6 +715,7 @@ impl WorldGenerator for Land {
             Some(c) if !self.in_patch(x, z) => c.look_at(x, z).2,
             _ => self.area.wild(x, z),
         };
+        let own = own * (1.0 - self.site_floor(x, z));
         match self.town_paint(x, z) {
             // Hay meadows and fallow stand tall; the town's surfaces and
             // mown greens do not.
@@ -714,6 +743,17 @@ impl WorldGenerator for Land {
         if let Some(t) = self.town_paint(x, z) {
             lay_town(&mut w, &t);
         }
+        // A dungeon's yard and gorge: trodden earth, mud in the hollows.
+        let site = self.site_floor(x, z);
+        if site > 0.0 {
+            let mud = site * (0.5 + 0.5 * noise::fbm2(91, x * 0.12, z * 0.12, 2)).clamp(0.0, 0.6);
+            let earth = site - mud;
+            for v in w.iter_mut() {
+                *v *= 1.0 - site;
+            }
+            w[6] += earth;
+            w[7] += mud;
+        }
         w
     }
 
@@ -732,6 +772,8 @@ impl WorldGenerator for Land {
     }
 
     fn water_level(&self, x: f32, z: f32) -> Option<f32> {
+        // (A dungeon's pools are still water drawn by `spawn_dungeon`: the
+        // water window would pour them down its tunnels.)
         self.continent.as_ref().and_then(|c| c.water_level(x, z))
     }
 

@@ -467,6 +467,8 @@ pub struct CreatureModel {
     pub hit_s: f32,
     /// Head height (for labels and effects), metres.
     pub height_m: f32,
+    /// Its clip names (`creatures.json` model `clips`, else the file's).
+    pub clips: crate::encounters::CreatureClips,
 }
 
 /// Every creature model the camps need, by model id.
@@ -491,8 +493,20 @@ impl CreatureModels {
                     dir,
                     &EngineLimits::default(),
                 )?;
+                let clips = ml.clips.clone().unwrap_or_else(|| looks.clips.clone());
+                for name in [
+                    &clips.idle,
+                    &clips.walk,
+                    &clips.run,
+                    &clips.attack,
+                    &clips.death,
+                ] {
+                    if model.find_clip(name).is_none() {
+                        return Err(bad(format!("creature model {id} has no clip {name}")));
+                    }
+                }
                 let hit_s = model
-                    .find_clip(&looks.clips.attack)
+                    .find_clip(&clips.attack)
                     .map_or(0.4, |c| c.duration * looks.hit_at);
                 let height_m = model_height(&model) * ml.scale;
                 models.insert(
@@ -504,6 +518,7 @@ impl CreatureModels {
                         scale: ml.scale,
                         hit_s,
                         height_m,
+                        clips,
                     },
                 );
             }
@@ -513,8 +528,8 @@ impl CreatureModels {
 
     /// The graph for a creature: idle, walk, run, attack (trigger), death (flag).
     pub fn graph(&self, model: &str) -> AnimGraph {
-        let c = &self.looks.clips;
         let m = &self.models[model];
+        let c = &m.clips;
         let mut g = AnimGraph::new("idle")
             .state(AnimState::looped("idle", c.idle.clone()))
             .state(AnimState::looped("walk", c.walk.clone()).match_speed("speed", m.walk_mps))

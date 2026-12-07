@@ -26,7 +26,9 @@ use std::path::Path;
 
 /// How round the opening is: 2 is an ellipse, higher is fuller at the
 /// shoulders and the sill (room for the feet).
-const SQUARENESS: f32 = 2.6;
+/// The doorway outline (a superellipse power); a dungeon gate's rock is cut
+/// to the same outline (`solvane_areas::dungeon`).
+const SQUARENESS: f32 = solvane_areas::dungeon::DOOR_SQUARENESS;
 /// Points round the opening's edge.
 const EDGE_POINTS: usize = 72;
 
@@ -478,11 +480,20 @@ impl Portals {
 
     fn open(&mut self, world: &mut World, d: &Doorway, now: f32) -> EngineResult<()> {
         let size = &self.looks.doorway;
-        let (w, h) = (size.width_m, size.height_m);
+        let (w, h) = d
+            .size
+            .map_or((size.width_m, size.height_m), |s| (s[0], s[1]));
         let seed = d.id.wrapping_mul(2_654_435_761);
         let mut ends = vec![];
         for end in [&d.near, &d.far] {
-            let mid = Vec3::from_array(end.at) + Vec3::Y * (h * 0.5 - size.sunk_m);
+            // A dungeon's gate sits in rock cut to its outline at the
+            // dungeon's sink (solvane_areas::dungeon::GATE_SUNK_M).
+            let sunk = if d.look == DoorLook::Cave {
+                solvane_areas::dungeon::GATE_SUNK_M
+            } else {
+                size.sunk_m
+            };
+            let mid = Vec3::from_array(end.at) + Vec3::Y * (h * 0.5 - sunk);
             let place = Place::new(mid.x, mid.y, mid.z)
                 .with_yaw_deg(end.yaw_deg)
                 .with_scale(0.02);
@@ -491,13 +502,15 @@ impl Portals {
                 DoorLook::Grove => {
                     Some(world.place(grove_rim(&self.looks.looks.grove, w, h, seed)?, place)?)
                 }
-                DoorLook::Ley => None,
+                DoorLook::Ley | DoorLook::Cave => None,
             };
-            // The effect's light and sound, its motes at the sill.
+            // The effect's light and sound, its motes at the sill (a cave
+            // mouth has none).
             let at = Vec3::from_array(end.at) + Vec3::Y * 1.08;
-            let fx = world
-                .play_fx(&self.fx[d.look.key()], FxPlay::points(at, at).power(1.0))
-                .ok();
+            let fx = self
+                .fx
+                .get(d.look.key())
+                .and_then(|fx| world.play_fx(fx, FxPlay::points(at, at).power(1.0)).ok());
             ends.push(EndShown {
                 opening,
                 rim,
@@ -515,13 +528,19 @@ impl Portals {
             ends[1].opening,
             PortalSettings::TELEPORTING,
         )?;
-        // Not crossable until it has opened.
-        world.set_portal_teleport(portal, false)?;
+        // Not crossable until it has opened; a dungeon's mouth stands open
+        // from the start.
+        let standing = d.until.is_none() && d.look == DoorLook::Cave;
+        world.set_portal_teleport(portal, standing)?;
         self.shown.push(Shown {
             door: d.clone(),
             ends,
             portal,
-            born: now,
+            born: if standing {
+                now - self.looks.doorway.open_s
+            } else {
+                now
+            },
             closing: None,
             seed,
         });
@@ -615,6 +634,9 @@ impl Portals {
 /// The glowing lines of a doorway's rim in its own frame (the opening's
 /// middle at the origin, facing +Z), `age` seconds after it opened.
 fn rim_lines(looks: &PortalLooks, look: DoorLook, age: f32, scale: f32, seed: u32) -> Vec<FxLine> {
+    if look == DoorLook::Cave {
+        return vec![];
+    }
     let (w, h) = (looks.doorway.width_m, looks.doorway.height_m);
     let ring = |k: f32, wobble: f32, phase: f32| -> Vec<Vec3> {
         (0..EDGE_POINTS)
@@ -712,6 +734,7 @@ fn rim_lines(looks: &PortalLooks, look: DoorLook, age: f32, scale: f32, seed: u3
                 );
             }
         }
+        DoorLook::Cave => {}
     }
     out
 }

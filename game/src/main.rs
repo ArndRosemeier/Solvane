@@ -24,6 +24,7 @@
 use engine::prelude::*;
 use engine::ui_skin::ButtonKind;
 use solvane_areas::continent::Continent;
+use solvane_areas::dungeon::Warren;
 use solvane_areas::world::WorldMap;
 use solvane_areas::Area;
 use solvane_game::bodies::{self, con_color, CreatureModels, PlayerRig};
@@ -499,25 +500,38 @@ fn start_play(
 ) -> EngineResult<Play> {
     let area = Arc::new(Area::load(&land::areas_dir(), "suncoast_patch").map_err(bad)?);
     // The continent the patch is set into (world plan W1): the land beyond it.
-    let continent = Arc::new(Continent::new(
-        WorldMap::load(
-            &root().join("../data"),
-            // The map names it for the HUD ("Veridia"); its folder is lower case
-            // (Linux file names are case-sensitive).
-            &area
-                .map
-                .continent
-                .as_deref()
-                .unwrap_or("veridia")
-                .to_lowercase(),
+    let continent = Arc::new(
+        Continent::new(
+            WorldMap::load(
+                &root().join("../data"),
+                // The map names it for the HUD ("Veridia"); its folder is lower case
+                // (Linux file names are case-sensitive).
+                &area
+                    .map
+                    .continent
+                    .as_deref()
+                    .unwrap_or("veridia")
+                    .to_lowercase(),
+            )
+            .map_err(bad)?,
+            Some(area.clone()),
+            8.0,
         )
-        .map_err(bad)?,
-        Some(area.clone()),
-        8.0,
-    ));
+        // The dungeons carved into it (data/dungeons): the Gnollcrag Warrens.
+        .with_dungeons(
+            Warren::load_all(&root().join("../data/dungeons"))
+                .map_err(bad)?
+                .into_iter()
+                .map(Arc::new)
+                .collect(),
+        ),
+    );
     let mut host = Host::new(
         rules,
-        LandSpace { area: area.clone() },
+        LandSpace {
+            area: area.clone(),
+            continent: Some(continent.clone()),
+        },
         area.region_name(),
         area.sites(),
     )
@@ -532,19 +546,32 @@ fn start_play(
         |x, z| continent.height(x, z),
     ));
     let mut doorways = Portals::load(portal_looks, &root().join("assets/fx"))?;
+    // The dungeons' mouths: doorways that stand for good.
+    for w in &continent.dungeons {
+        for (near, far, size) in solvane_game::dungeon::gate_ends(w) {
+            host.add_gate(near, far, size);
+        }
+    }
     let portal_stone = Stone::load(&land::textures_dir())?;
     let looks = CreatureLooks::load(&root().join("../data/looks/creatures.json")).map_err(bad)?;
-    let camps = EncountersFile::load(&root().join("../data/encounters.json"))
-        .map_err(bad)?
+    let encounters = EncountersFile::load(&root().join("../data/encounters.json")).map_err(bad)?;
+    let mut camps = encounters
         .camps("suncoast_patch", rules, &looks)
         .map_err(bad)?;
+    // Every dungeon's camps (encounters.json maps by dungeon id).
+    for w in &continent.dungeons {
+        camps.extend(encounters.camps(w.id(), rules, &looks).map_err(bad)?);
+    }
     let creatures: Vec<String> = camps
         .iter()
         .flat_map(|c| c.mobs.iter().map(|m| m.creature.clone()))
         .collect();
     let demo_camp = camps.iter().find(|c| c.id == DEMO_CAMP).map(|c| c.at);
-    host.spawn_camps(camps, |x, z| area.height(x, z))
-        .map_err(bad)?;
+    host.spawn_camps(camps, |x, z, y| match y {
+        None => Ok(area.height(x, z)),
+        Some(y) => solvane_game::dungeon::camp_floor(&continent, x, z, y),
+    })
+    .map_err(bad)?;
     let creature_models =
         CreatureModels::load(&root().join("assets/creatures"), looks, &creatures)?;
     // The front-end demo plays no bot: it only enters, saves and loads back.
