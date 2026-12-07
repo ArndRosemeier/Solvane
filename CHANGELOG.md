@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.103 (2026-12-07)
+- **A guard on the main thread** (Arnd: the main thread stays clear of heavy work). The game now writes `hitch.log` beside itself: every frame of 25 ms or more of this session, with the step that took the time, the game's own parts by name (towns, townsfolk, animals, mobs, events and effects, camera and outfit, HUD, screens), what the GPU was sent, and how long the main thread itself was on a CPU in each phase (far less than the phase took: it waited). An offender shows up there by name; the rule and how to read the log are in AGENTS.md.
+- Engine 0.180 (pinned at d388ab7): two more loops off the shared thread pool (new LOD sets, ground meshes of uploaded meshes), which could still stall a frame for 15 to 33 ms on Windows; the hitch log's work-or-wait line. It also brings 0.178 (caves stay dark by day) and 0.179 (rays and sweeps hit collider boxes).
+
 ## 0.102 (2026-12-07)
 - **Cats keep to the houses** (Engine 0.177). The first shots in Oakhaven had every cat on the ground and two out in the meadow. Now about two in five of a town's cats start the day already up on a barrel lid, a well's rim, a bench or a fence post (sitting, loafing or asleep; on a post they only sit), the others within 5 m of one, and a cat that wanders over 10 m from every such place turns back. Barrels, rims and benches are liked far more than the hundreds of fence posts.
 - **Four coats**: tabby, silver grey, ginger and black with a white bib and paws (AssetGenerator recolour variants of the house cat: same shape, clips and speeds). Each cat's coat is drawn by the shares in `data/cats.json` (`coats`).
