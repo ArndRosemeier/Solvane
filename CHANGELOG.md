@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.089 (2026-12-07)
+## 0.090 (2026-12-07)
 - **Real sheep and pigs** (Arnd: no placeholder looks): the farm sheep (a hornless lowland ewe) and pig (a ginger, black-spotted sow) are made with the creature pipeline (AssetGenerator `creature_farm_sheep`, `creature_farm_pig`, with walk, graze, lie down, lying and get up) and replace the bighorn and the boar that stood in for them. They live in `game/assets/creatures`.
 - **Every herd wears mixed coats**: white, brown and black sheep; ginger, pink and black pigs (AssetGenerator's recolour); black-and-white, brown-and-white and red cows and calves, grey, bay and chestnut horses, brown, white and black goats, brown, white and black hens (the library models recoloured with the same rules by `tools/animals/coats.py`). `data/animals.json` gives each stock its `coats` and the share of a herd that wears each.
 - Brighter cows: the white of their coats was a dull grey-brown.
@@ -10,6 +10,7 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - `SOLVANE_HERD=<stock>[:<n>]` (sheep, swine, cattle, ...) shows the nearest herd of that stock from close by.
 - Engine pinned at 0.162.
 
+## 0.089 (2026-12-07)
 - **The portal rims move like magic** (Arnd: "Please make the outer decoration animate magically."). A wizard's doorway: light runs round the rim in crests, the inner edge shivers, the two lattice bands turn against each other and breathe in and out, the crystal shards orbit at their own speeds, bob and flare with comet tails behind them, small runes kindle round the rim, grow, turn and fade, and sparks spiral off it. A druid's doorway: slow waves of light round its vein, sap pulses rising up the roots out of the ground into the rim, and star motes drifting and twinkling round it. All in `game/src/portals.rs` (`rim_lines`), colours and speeds from `data/looks/portals.json`.
 
 ## 0.088 (2026-12-07)
