@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.078 (2026-12-07)
+- **Towns are drawn in the game** (`towns::NearTowns`): when the player comes within 900 m of a settlement on the map (outside the hand-made patch), the town is planned from its map place (`town_site`, with the continent's own height and water) and spawned whole by Engine: houses, streets, stalls, its wall or palisade with open gates, smoke from every third chimney, and fire, smoke and light on the palisade's beacon towers. One town per frame, each once. The `continent` calibration flyover draws them too and reports `towns_drawn`.
+- `SOLVANE_START=<town>` now starts on the road just outside the town, facing its gate (it used to start in the market, among the stalls).
+
 ## 0.077 (2026-12-07)
 - **No stand-ins, ever** (Arnd): the game no longer falls back to a stand-in body, to Lorenzo, or quietly skips a garment or hair piece it cannot load. At start it checks every file it needs (the player, all 20 people bases with their hair and garments, every garment of every armour tier, the clip library) and, if any is missing, stops with one error that lists them all. Later loads fail loudly too and name the file.
 - **The game ships its licensed assets** (`assets/`, see `systems/ASSETS.md`): the Epic MetaHuman player, the ten peoples' bodies (woman and man), their hair and fitted garments (`assets/metahuman/`, marked with the MetaHuman licence), so a checkout or `start.bat` has everything; PrivateAssets is no longer needed to play. The first update downloads about 1.7 GB.

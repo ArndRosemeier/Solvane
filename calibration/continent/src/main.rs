@@ -89,6 +89,9 @@ fn main() -> EngineResult<()> {
     let mut per_region: BTreeMap<String, Vec<f32>> = BTreeMap::new();
     let mut last_eye: Option<Vec3> = None;
     let mut frame_no = 0u64;
+    // The towns on the map, drawn when the camera comes near (the game's loader).
+    let mut towns = solvane_game::towns::NearTowns::new(c.clone());
+    let mut towns_drawn = 0usize;
     Engine::run_with_settings("Solvane calibration: Veridia", settings, move |world, frame| {
         if frame.first {
             world.set_physical_sky(Some(PhysicalSky::at_hour(hour)));
@@ -137,6 +140,10 @@ fn main() -> EngineResult<()> {
         };
         let (yaw, pitch) = yaw_pitch(eye, look);
         world.look_first_person(eye, yaw, pitch);
+        if towns.update(world, eye)?.is_some() {
+            towns_drawn += 1;
+        }
+        world.report("towns_drawn", towns_drawn);
         if last_eye.is_none_or(|l| (l - eye).length() > 200.0) {
             world.prepare_stream(30.0);
         }
