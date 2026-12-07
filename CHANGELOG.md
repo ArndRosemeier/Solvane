@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.109 (2026-12-07)
+- **Three more causes of hitches gone from the main thread** (Arnd: "Main thread needs to stay clear of doing heavy work"), with Engine 0.185:
+  - **A townsperson's first appearance** no longer stops a frame for about 30 ms. Townsfolk share most of their maps, and the renderer read through all of a person's maps (about 110 MB) again for every new one to find the shared copies. Each map is now read through once, on the thread that loads or dresses the model (`AnimatedModel::prepare`, called at the end of `character::dress`).
+  - **Pictures of the HUD** (portraits, icons, panels) were opened and decoded on the main thread the first time a widget drew them. A background thread reads them now; a picture shows a frame or two after it is first asked for.
+  - **The frame comes first**: the main thread and the frame's helper threads run one step above normal priority on Windows, so threads that load or build, and other programs, cannot take their core for a time slice while every core is busy. (`ENGINE_FRAME_PRIORITY=normal` turns it off for a comparison.)
+- **`hitch.log` says more**: every file the main thread read in a slow frame, by name (models, pictures, sounds, effects), how many cores the game and the whole machine kept busy, how long the main thread waited for its helper threads, and the parts of a model's first drawing.
+
 ## 0.108 (2026-12-07)
 - **The game no longer stops at a second town.** Since 0.102 a walk from Oakhaven to the next town could end the game with "no free ground for a cat near the home's spots or centre": Engine looked for a cat's start only beside one of the town's perches, and a perch behind walls or outside the town had none. Engine 0.182 (pinned at a8bc9f4) looks wider, and a town with no dry open ground simply has fewer cats. A slow test plants the cats of every town on the map.
 - **Cats stay up where they start.** In the second round of shots both perched cats were down again within 15 s. A cat that starts the day on a bench, lid or rim now holds it far longer (asleep 40 to 120 s, loafing 30 to 90 s, sitting 20 to 60 s) and settles again more often than it leaves.
