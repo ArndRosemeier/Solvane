@@ -26,6 +26,8 @@ use std::collections::BTreeMap;
 
 #[path = "host_items.rs"]
 mod items;
+#[path = "host_net.rs"]
+mod net;
 #[path = "host_portal.rs"]
 mod portal;
 #[path = "host_save.rs"]
@@ -35,6 +37,7 @@ mod xp;
 pub use items::{
     player_may, sheet_for, starting_inventory, upgrades, Corpse, CORPSE_LOOT_S, LOOT_RANGE_M,
 };
+pub use net::{follow, AvatarNet, Born, MobNet, NetTick, Publisher, Seen, WorldSnap};
 pub use portal::{DoorEnd, DoorLook, Doorway, TravelNode, ATTUNE_M, DOOR_AHEAD_M, HERE_M};
 pub use xp::XpFrom;
 
@@ -324,6 +327,16 @@ pub enum Event {
     DoorClosed {
         id: u32,
     },
+    /// `who` is put at `to` at once (they got up at home after dying).
+    PutAt {
+        who: PlayerId,
+        to: [f32; 3],
+    },
+    /// `who` left the world (a co-op guest went home).
+    PlayerLeft {
+        who: PlayerId,
+        name: String,
+    },
 }
 
 /// An event with the rules tick it happened on.
@@ -367,6 +380,16 @@ pub struct Avatar {
     portal: Option<portal::PortalAim>,
     /// The highest point since leaving the ground (for falls).
     peak_y: f32,
+    /// How they look (a made character's people and look; `None` for the
+    /// default demo character).
+    pub look: Option<PlayerLook>,
+}
+
+/// A made character's looks, for drawing them on other players' screens.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PlayerLook {
+    pub people: String,
+    pub look: solvane_rules::save::Look,
 }
 
 /// One mob as the host knows it.
@@ -397,6 +420,8 @@ pub struct Mob {
     /// Corners of the way around walls it follows, and where that way goes.
     pub route: Vec<[f32; 2]>,
     pub route_goal: [f32; 3],
+    /// How fast its last order moved it (m/s), for other players' screens.
+    pub speed_mps: f32,
 }
 
 /// What Engine must do with a player this frame.
@@ -459,6 +484,13 @@ pub struct Host {
     /// Doorways open now, and the next one's id.
     doorways: Vec<Doorway>,
     next_doorway: u32,
+    /// A co-op guest's copy of the host's world: it never ticks and takes
+    /// every unit's state from the host (`host_net.rs`).
+    mirror: bool,
+    /// Players who left; their units stay in the fight (ids never move).
+    departed: BTreeMap<UnitId, AvatarNet>,
+    /// A hosting host's events, kept for its guests until the next tick is sent.
+    net_events: Option<Vec<Stamped>>,
 }
 
 /// A move this long between two motion reports is a jump in place, not a walk.
@@ -507,6 +539,9 @@ impl Host {
             nodes: Vec::new(),
             doorways: Vec::new(),
             next_doorway: 1,
+            mirror: false,
+            departed: BTreeMap::new(),
+            net_events: None,
         }
     }
 
@@ -634,6 +669,7 @@ impl Host {
                 teleport: None,
                 portal: None,
                 peak_y: feet[1],
+                look: None,
             },
         );
         self.emit(Event::Joined { who, name });
@@ -701,6 +737,7 @@ impl Host {
                 hurt_at: -1e9,
                 route: vec![],
                 route_goal: [0.0; 3],
+                speed_mps: 0.0,
             },
         );
         self.emit(Event::MobSpawned { unit });
@@ -754,6 +791,26 @@ impl Host {
             Intent::Face { yaw_deg } => {
                 if yaw_deg.is_finite() {
                     p.yaw_deg = yaw_deg.rem_euclid(360.0);
+                }
+            }
+            Intent::Moved {
+                feet,
+                velocity,
+                grounded,
+                yaw_deg,
+            } => {
+                if feet.iter().chain(velocity.iter()).all(|v| v.is_finite()) {
+                    if yaw_deg.is_finite() {
+                        p.yaw_deg = yaw_deg.rem_euclid(360.0);
+                    }
+                    self.report_motion(
+                        who,
+                        Motion {
+                            feet,
+                            grounded,
+                            velocity,
+                        },
+                    );
                 }
             }
             Intent::Walk(on) => p.walk = on,
@@ -1000,6 +1057,27 @@ impl Host {
             return;
         };
         let was_grounded = p.grounded;
+        if self.mirror {
+            // A guest moves its own character; the host decides what that
+            // means (casts broken, places reached).
+            p.feet = m.feet;
+            p.grounded = m.grounded;
+            p.speed_mps = (m.velocity[0] * m.velocity[0] + m.velocity[2] * m.velocity[2]).sqrt();
+            if !m.grounded {
+                p.peak_y = if was_grounded {
+                    m.feet[1]
+                } else {
+                    p.peak_y.max(m.feet[1])
+                };
+            }
+            let (unit, peak) = (p.unit, p.peak_y);
+            self.fight.set_pos(unit, m.feet);
+            if m.grounded && !was_grounded {
+                let fall_m = (peak - m.feet[1]).max(0.0);
+                self.emit(Event::Landed { who, fall_m });
+            }
+            return;
+        }
         // A jump in place (through a portal, a revive): no fall from the old height.
         if flat(p.feet, m.feet) > TELEPORT_M {
             p.peak_y = m.feet[1];
@@ -1165,6 +1243,7 @@ impl Host {
         if let Some(m) = self.mobs.get_mut(&unit) {
             let turn = crate::bot::angle_diff(yaw, m.yaw_deg);
             m.yaw_deg += turn.clamp(-540.0 * dt, 540.0 * dt);
+            m.speed_mps = v[0].hypot(v[2]);
             return Some(MobOrder {
                 velocity: v,
                 yaw_deg: m.yaw_deg,
@@ -1177,6 +1256,9 @@ impl Host {
     /// One rules step: who notices whom, the fight, who gives up, deaths
     /// and respawns.
     pub fn tick(&mut self) {
+        if self.mirror {
+            return;
+        }
         self.tick += 1;
         let now = self.time_s();
         self.notice();
@@ -1315,10 +1397,14 @@ impl Host {
                     m.gone = true;
                     let base = r.outdoor.get(&m.rank).copied().unwrap_or(360.0);
                     m.respawn_at = t + base;
-                    self.events.push(Stamped {
+                    let s = Stamped {
                         tick: self.tick,
                         event: Event::MobGone { unit: m.unit },
-                    });
+                    };
+                    if let Some(n) = &mut self.net_events {
+                        n.push(s.clone());
+                    }
+                    self.events.push(s);
                 }
                 if m.gone && now >= m.respawn_at {
                     back.push(m.unit);
@@ -1347,11 +1433,16 @@ impl Host {
         }
         for unit in up {
             self.fight.revive(unit, 1.0);
-            if let Some(p) = self.players.values_mut().find(|p| p.unit == unit) {
+            let mut put = None;
+            if let Some((who, p)) = self.players.iter_mut().find(|(_, p)| p.unit == unit) {
                 p.dead_since = None;
                 p.teleport = Some(p.home);
                 p.forced = None;
                 self.fight.set_pos(unit, p.home);
+                put = Some((*who, p.home));
+            }
+            if let Some((who, to)) = put {
+                self.emit(Event::PutAt { who, to });
             }
             self.drain_fight();
         }
@@ -1448,6 +1539,9 @@ impl Host {
         if self.recent.len() > 256 {
             self.recent.remove(0);
         }
+        if let Some(n) = &mut self.net_events {
+            n.push(s.clone());
+        }
         self.events.push(s);
     }
 
@@ -1455,6 +1549,20 @@ impl Host {
     /// sound, the log and the HUD.
     pub fn take_events(&mut self) -> Vec<Stamped> {
         std::mem::take(&mut self.events)
+    }
+
+    /// Keep every event for co-op guests too (a hosting host), until
+    /// [`Host::take_net_events`].
+    pub fn enable_net_events(&mut self) {
+        self.net_events.get_or_insert_with(Vec::new);
+    }
+
+    /// The events since the last call, for the guests' next tick.
+    pub fn take_net_events(&mut self) -> Vec<Stamped> {
+        self.net_events
+            .as_mut()
+            .map(std::mem::take)
+            .unwrap_or_default()
     }
 
     /// The last events (kept after `take_events`), newest last.

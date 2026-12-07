@@ -14,7 +14,9 @@
 //!   fight. Abilities, procs, songs, auras and (later) augments all call it.
 //! - `Fight::step` is the ONLY way time passes.
 //!
-//! Unit state is private: mutate only through these three.
+//! Unit state is private: mutate only through these three. The one
+//! exception is a co-op guest's copy of the host's fight ([`mirror`]): it
+//! never steps and takes every unit's state from the host instead.
 
 use crate::data::*;
 use crate::load::Rules;
@@ -22,6 +24,8 @@ use crate::rng::Rng;
 use crate::sheet::Sheet;
 use std::collections::BTreeMap;
 use std::sync::Arc;
+
+pub mod mirror;
 
 pub type UnitId = usize;
 
@@ -239,6 +243,8 @@ pub struct Unit {
     threat: Vec<f32>,
     owner: Option<UnitId>,
     pet: Option<UnitId>,
+    /// The pet template it was summoned from (`pets` in `mobs.json`).
+    pet_kind: Option<String>,
     alive: bool,
     events: BTreeMap<u8, f32>,
     idle_until: f32,
@@ -280,6 +286,10 @@ impl Unit {
     }
     pub fn pet(&self) -> Option<UnitId> {
         self.pet
+    }
+    /// The pet template a summoned pet was made from.
+    pub fn pet_kind(&self) -> Option<&str> {
+        self.pet_kind.as_deref()
     }
     /// The ability being cast, its target, and the seconds done and in all.
     pub fn cast_bar(&self, now: f32) -> Option<(&Ability, UnitId, f32, f32)> {
@@ -665,6 +675,7 @@ impl<'r> Fight<'r> {
             threat: Vec::new(),
             owner: None,
             pet: None,
+            pet_kind: None,
             alive: true,
             events: BTreeMap::new(),
             idle_until: 0.0,
@@ -1605,6 +1616,7 @@ impl<'r> Fight<'r> {
         let side = self.units[owner].side;
         let pos = self.units[owner].pos;
         let id = self.add_unit_at(sheet, side, pos);
+        self.units[id].pet_kind = Some(pet.to_string());
         self.units[id].engaged |= self.units[owner].engaged;
         self.units[id].owner = Some(owner);
         self.units[id].target = self.units[owner].target;

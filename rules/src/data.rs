@@ -94,7 +94,7 @@ pub enum Defence {
 }
 
 /// Resource pools (Chapter 06 §1.3; Monk's pool is `ki`, Ranger's `focus`).
-#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[serde(rename_all = "snake_case")]
 pub enum Resource {
     Mana,

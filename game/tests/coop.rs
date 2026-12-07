@@ -1,0 +1,313 @@
+//! Co-op in the game without a GPU: a host and guests in one process over
+//! gamehub's in-memory relay. The host runs the world; each guest's copy of
+//! it must show the same fight, and what a guest asks for must happen.
+
+use solvane_game::coop::{memory_hub, GuestSide, HostSide, Notice, Relay};
+use solvane_game::host::{Event, Host, Kit, OpenGround};
+use solvane_game::intent::{Intent, PlayerId};
+use solvane_rules::fight::FightEvent;
+use solvane_rules::save::{Body, CharacterSave, Look, NewCharacter};
+use solvane_rules::{Rules, UnitId};
+use std::path::PathBuf;
+use std::sync::OnceLock;
+
+const BUILD: &str = "test";
+
+fn rules() -> &'static Rules {
+    static R: OnceLock<Rules> = OnceLock::new();
+    R.get_or_init(|| {
+        Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
+    })
+}
+
+fn character(name: &str, people: &str, class: &str, level: u32) -> CharacterSave {
+    let r = rules();
+    let deity = r.deities_of(people, class).unwrap()[0].clone();
+    let mut c = r
+        .new_character(
+            &NewCharacter {
+                name: name.into(),
+                people: people.into(),
+                class: class.into(),
+                deity,
+                look: Look {
+                    body: Body::F,
+                    // Humans stand 1.60 to 1.95 m (character.json).
+                    height_m: 1.75,
+                    face_seed: 1,
+                    face: Default::default(),
+                    skin_tone: 0.0,
+                    hair: String::new(),
+                    beard: String::new(),
+                    hair_colour: "#6b4a2f".into(),
+                    skin_colour: String::new(),
+                    eye_colour: "#4a6b8a".into(),
+                },
+                world: "Veridia".into(),
+                seed: 7,
+            },
+            BUILD,
+            0,
+        )
+        .unwrap();
+    // Bring it to `level` with the kit of that level.
+    if level != c.level {
+        let kit = solvane_game::host::starting_inventory(r, class, level, PlayerId(1), 7).unwrap();
+        c.inventory = kit;
+        c.level = level;
+    }
+    c
+}
+
+/// The host's world: one gnoll camp-mate, the host's paladin far off.
+fn world() -> (Host, UnitId) {
+    let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+    let gnoll = h
+        .spawn_mob("redjaw_scout", 4, [20.0, 0.0, 0.0], 270.0, 0, 0)
+        .unwrap();
+    h.join_as("Hostling", Kit::default(), [-60.0, 0.0, 0.0], 90.0)
+        .unwrap();
+    (h, gnoll)
+}
+
+fn make(snap: &solvane_game::host::WorldSnap, me: PlayerId) -> Result<Host, String> {
+    Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, snap, me)
+}
+
+/// A guest's world before the host's arrives.
+fn stand_in() -> Host {
+    Host::new(rules(), OpenGround, "Downs", vec![])
+}
+
+struct Table {
+    relay: Relay,
+    host: Host,
+    side: HostSide,
+    ticks: u64,
+}
+
+impl Table {
+    fn new() -> (Table, UnitId) {
+        let relay = Relay::new();
+        let (mut host, gnoll) = world();
+        let opts = solvane_game::coop::host_options(rules(), BUILD, "Veridia", "Hostling");
+        let side = HostSide::open(memory_hub(&relay, "Hostling"), opts, &mut host);
+        (
+            Table {
+                relay,
+                host,
+                side,
+                ticks: 0,
+            },
+            gnoll,
+        )
+    }
+
+    /// One rules tick on the host and a frame on every guest.
+    fn step(&mut self, guests: &mut [(&mut GuestSide, &mut Host)]) -> Vec<Notice> {
+        let mut out = self.side.poll(&mut self.host, |h, _| {
+            let p = h.player(PlayerId(0)).unwrap();
+            ([p.feet[0] + 2.0, p.feet[1], p.feet[2]], p.yaw_deg)
+        });
+        self.host.tick();
+        self.ticks += 1;
+        // Mobs walk where the fight puts them (no Engine here).
+        let units: Vec<UnitId> = self.host.mobs().map(|m| m.unit).collect();
+        for u in units {
+            if let Some(o) = self.host.mob_order(u, 0.05) {
+                let m = self.host.mob(u).unwrap().feet;
+                let f = [
+                    m[0] + o.velocity[0] * 0.05,
+                    m[1],
+                    m[2] + o.velocity[2] * 0.05,
+                ];
+                self.host.report_mob(u, o.teleport.unwrap_or(f));
+            }
+        }
+        self.side.publish(&mut self.host, 1000.0).unwrap();
+        for (g, copy) in guests.iter_mut() {
+            out.extend(g.poll(copy, make));
+            // A guest moves itself: it stays where it is and says so.
+            if copy.is_mirror() {
+                if let Some(me) = g.me() {
+                    let _ = copy.move_order(me);
+                }
+                g.report(copy, self.ticks as f32 / 20.0);
+            }
+        }
+        out
+    }
+}
+
+#[test]
+fn a_guest_joins_fights_and_sees_the_same_fight() {
+    let (mut t, gnoll) = Table::new();
+    let mut copy = stand_in();
+    // Open, then join with the code.
+    let mut code = None;
+    for _ in 0..3 {
+        for n in t.step(&mut []) {
+            if let Notice::Opened { code: c } = n {
+                code = Some(c);
+            }
+        }
+    }
+    let code = code.expect("the world opened");
+    let mut g = GuestSide::join(
+        memory_hub(&t.relay, "Bram"),
+        &code,
+        BUILD,
+        character("Bram", "human", "warrior", 10),
+    );
+    let mut notices = vec![];
+    for _ in 0..5 {
+        notices.extend(t.step(&mut [(&mut g, &mut copy)]));
+    }
+    assert!(
+        notices.iter().any(|n| matches!(
+            n,
+            Notice::Joined {
+                who: PlayerId(1),
+                ..
+            }
+        )),
+        "the host saw Bram join: {notices:?}"
+    );
+    assert!(
+        notices
+            .iter()
+            .any(|n| matches!(n, Notice::Welcome { who: PlayerId(1) })),
+        "Bram is in: {notices:?}"
+    );
+    let me = g.me().unwrap();
+    assert!(copy.is_mirror(), "the guest has the world");
+    let c = &mut copy;
+    assert_eq!(c.fight().units().len(), t.host.fight().units().len());
+    assert_eq!(c.player(me).unwrap().name, "Bram");
+    // Bram stands beside the host, as the host put him.
+    let feet = t.host.player(me).unwrap().feet;
+    assert!((feet[0] - -58.0).abs() < 0.01, "{feet:?}");
+
+    // Bram walks up to the gnoll (he moves himself), targets it and fights.
+    c.report_motion(
+        me,
+        solvane_game::host::Motion {
+            feet: [18.5, 0.0, 0.0],
+            grounded: true,
+            velocity: [0.0; 3],
+        },
+    );
+    g.act(c, Intent::Target(Some(gnoll as u32)));
+    g.act(c, Intent::AutoAttack(true));
+    let mut died = false;
+    let mut hits = 0;
+    for _ in 0..6000 {
+        t.step(&mut [(&mut g, &mut copy)]);
+        let c = &mut copy;
+        for e in c.take_events() {
+            match e.event {
+                Event::Fight(FightEvent::Hit { user, .. })
+                    if user == c.player(me).unwrap().unit =>
+                {
+                    hits += 1
+                }
+                Event::Fight(FightEvent::Died { unit, .. }) if unit == gnoll => died = true,
+                _ => {}
+            }
+        }
+        if died {
+            break;
+        }
+    }
+    let c = &copy;
+    assert!(hits > 0, "Bram's blows show on his screen");
+    assert!(died, "the gnoll died, and Bram saw it");
+    assert!(!c.fight().unit(gnoll).alive());
+    // The kill paid Bram (the host's word, on his copy).
+    let xp = c.player(me).unwrap().kit.xp;
+    assert!(xp > 0.0 || c.player(me).unwrap().kit.level > 10, "xp {xp}");
+    assert_eq!(xp, t.host.player(me).unwrap().kit.xp);
+    // Every unit is as the host has it.
+    for u in 0..t.host.fight().units().len() {
+        let mut a = t.host.fight().mirror(u);
+        let mut b = c.fight().mirror(u);
+        if c.player(me).is_some_and(|p| p.unit == u) {
+            // Bram's own place is his own.
+            a.pos = b.pos;
+        }
+        a.ready_at.clear();
+        b.ready_at.clear();
+        assert_eq!(a, b, "unit {u}");
+    }
+    // Inside the bandwidth budget (session.json: 16 KB/s per guest).
+    let seconds = t.ticks as f32 / 20.0;
+    let kb_s = t.side.bytes_out() as f32 / 1024.0 / seconds;
+    eprintln!("host sent {kb_s:.2} KB/s over {seconds:.0} s");
+    assert!(kb_s < 16.0, "{kb_s:.1} KB/s");
+
+    // Bram goes home; the host's world goes on without him.
+    g.leave();
+    let mut left = false;
+    for _ in 0..3 {
+        for n in t.step(&mut []) {
+            left |= matches!(
+                n,
+                Notice::Left {
+                    who: PlayerId(1),
+                    ..
+                }
+            );
+        }
+    }
+    assert!(left);
+    assert!(t.host.player(me).is_none());
+
+    // A second friend arrives later: the world she gets has Bram's old unit.
+    let mut g2 = GuestSide::join(
+        memory_hub(&t.relay, "Wren"),
+        &code,
+        BUILD,
+        character("Wren", "human", "cleric", 10),
+    );
+    let mut copy2 = stand_in();
+    for _ in 0..5 {
+        t.step(&mut [(&mut g2, &mut copy2)]);
+    }
+    assert!(copy2.is_mirror(), "Wren has the world");
+    let c2 = &copy2;
+    assert_eq!(g2.me(), Some(PlayerId(1)));
+    assert_eq!(c2.fight().units().len(), t.host.fight().units().len());
+    assert_eq!(c2.player(PlayerId(1)).unwrap().name, "Wren");
+}
+
+#[test]
+fn a_guest_of_another_build_is_refused() {
+    let (mut t, _) = Table::new();
+    let mut code = None;
+    for _ in 0..3 {
+        for n in t.step(&mut []) {
+            if let Notice::Opened { code: c } = n {
+                code = Some(c);
+            }
+        }
+    }
+    let mut g = GuestSide::join(
+        memory_hub(&t.relay, "Old"),
+        &code.unwrap(),
+        "0.001",
+        character("Old", "human", "warrior", 1),
+    );
+    let mut copy = stand_in();
+    let mut notices = vec![];
+    for _ in 0..5 {
+        notices.extend(t.step(&mut [(&mut g, &mut copy)]));
+    }
+    assert!(g.is_over());
+    assert!(
+        notices
+            .iter()
+            .any(|n| matches!(n, Notice::Over { reason } if reason.contains("version"))),
+        "{notices:?}"
+    );
+    assert!(t.host.player(PlayerId(1)).is_none());
+}

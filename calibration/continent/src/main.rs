@@ -45,7 +45,10 @@ fn num(name: &str, or: f32) -> f32 {
 
 fn yaw_pitch(from: Vec3, to: Vec3) -> (f32, f32) {
     let d = to - from;
-    (d.x.atan2(d.z).to_degrees(), d.y.atan2(Vec2::new(d.x, d.z).length()).to_degrees())
+    (
+        d.x.atan2(d.z).to_degrees(),
+        d.y.atan2(Vec2::new(d.x, d.z).length()).to_degrees(),
+    )
 }
 
 /// A point `s` metres along a polyline, clamped to its ends.
@@ -55,7 +58,10 @@ fn along(way: &[[f32; 2]], s: f32) -> [f32; 2] {
         let l = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
         if left <= l {
             let t = if l > 0.0 { left / l } else { 0.0 };
-            return [w[0][0] + (w[1][0] - w[0][0]) * t, w[0][1] + (w[1][1] - w[0][1]) * t];
+            return [
+                w[0][0] + (w[1][0] - w[0][0]) * t,
+                w[0][1] + (w[1][1] - w[0][1]) * t,
+            ];
         }
         left -= l;
     }
@@ -69,17 +75,36 @@ fn bad(e: impl std::fmt::Display) -> EngineError {
 fn main() -> EngineResult<()> {
     let data = root().join("../../data");
     let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").map_err(bad)?);
-    let c = Arc::new(Continent::new(WorldMap::load(&data, "veridia").map_err(bad)?, Some(area.clone()), 8.0));
+    let c = Arc::new(Continent::new(
+        WorldMap::load(&data, "veridia").map_err(bad)?,
+        Some(area.clone()),
+        8.0,
+    ));
     let view = setting("CONT_VIEW").unwrap_or_else(|| "fly".into());
     let from_id = setting("CONT_FROM").unwrap_or_else(|| "valenport".into());
     let to_id = setting("CONT_TO").unwrap_or_else(|| "grom_vash".into());
-    let at = |id: &str| c.map.places.iter().find(|p| p.id == id).map(|p| p.at).ok_or_else(|| bad(format!("no place {id}")));
+    let at = |id: &str| {
+        c.map
+            .places
+            .iter()
+            .find(|p| p.id == id)
+            .map(|p| p.at)
+            .ok_or_else(|| bad(format!("no place {id}")))
+    };
     let (from, to) = (at(&from_id)?, at(&to_id)?);
-    let way = c.route(from, to).ok_or_else(|| bad(format!("no road from {from_id} to {to_id}")))?;
-    let length: f32 = way.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum();
+    let way = c
+        .route(from, to)
+        .ok_or_else(|| bad(format!("no road from {from_id} to {to_id}")))?;
+    let length: f32 = way
+        .windows(2)
+        .map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]))
+        .sum();
     let (speed, height) = (num("CONT_SPEED", 40.0), num("CONT_HEIGHT", 8.0));
     let hour = num("CONT_HOUR", 15.5);
-    let settings = Settings::default().window(WIDTH, HEIGHT).vsync(false).quality(Quality::High);
+    let settings = Settings::default()
+        .window(WIDTH, HEIGHT)
+        .vsync(false)
+        .quality(Quality::High);
     let out = root().join("../../target/continent");
     std::fs::create_dir_all(&out).ok();
     let mut log = std::fs::File::create(out.join("frames.csv")).map_err(bad)?;
@@ -90,82 +115,100 @@ fn main() -> EngineResult<()> {
     let mut last_eye: Option<Vec3> = None;
     let mut frame_no = 0u64;
     // The towns on the map, drawn when the camera comes near (the game's loader).
-    let mut towns = solvane_game::towns::NearTowns::new(std::sync::Arc::new(solvane_game::towns::MapTowns::new(c.clone())));
+    let mut towns = solvane_game::towns::NearTowns::new(std::sync::Arc::new(
+        solvane_game::towns::MapTowns::new(c.clone()),
+    ));
     let mut towns_drawn = 0usize;
-    Engine::run_with_settings("Solvane calibration: Veridia", settings, move |world, frame| {
-        if frame.first {
-            world.set_physical_sky(Some(PhysicalSky::at_hour(hour)));
-            world.set_eye_adaptation(Some(EyeAdaptation::default()));
-            world.set_view_distance(6000.0)?;
-            world.set_camera_lens(FOV_Y, 0.1);
-            let meshes = spawn_land(world, &area, Some(&c), Some(towns.map()), false)?.piece_meshes;
-            world.report("piece_meshes", meshes);
-            world.report("route_m", length);
-            world.report("bridges", c.roads.iter().map(|r| r.bridges.len()).sum::<usize>());
-        }
-        let ms = last.elapsed().as_secs_f32() * 1000.0;
-        frame_no += 1;
-        last = Instant::now();
-        let ground = |p: [f32; 2]| c.height(p[0], p[1]);
-        let (eye, look) = match view.as_str() {
-            "fly" | "tour" => {
-                if view == "tour" {
-                    // CONT_STOPS stops spread along the way, CONT_STOP_FRAMES frames each.
-                    let stops = num("CONT_STOPS", 6.0).max(1.0);
-                    let k = (frame_no as f32 / num("CONT_STOP_FRAMES", 15.0)).floor().min(stops - 1.0);
-                    flown = length * (k + 0.5) / stops;
-                } else if !frame.first {
-                    flown += speed * frame.dt;
+    Engine::run_with_settings(
+        "Solvane calibration: Veridia",
+        settings,
+        move |world, frame| {
+            if frame.first {
+                world.set_physical_sky(Some(PhysicalSky::at_hour(hour)));
+                world.set_eye_adaptation(Some(EyeAdaptation::default()));
+                world.set_view_distance(6000.0)?;
+                world.set_camera_lens(FOV_Y, 0.1);
+                let meshes =
+                    spawn_land(world, &area, Some(&c), Some(towns.map()), false)?.piece_meshes;
+                world.report("piece_meshes", meshes);
+                world.report("route_m", length);
+                world.report(
+                    "bridges",
+                    c.roads.iter().map(|r| r.bridges.len()).sum::<usize>(),
+                );
+            }
+            let ms = last.elapsed().as_secs_f32() * 1000.0;
+            frame_no += 1;
+            last = Instant::now();
+            let ground = |p: [f32; 2]| c.height(p[0], p[1]);
+            let (eye, look) = match view.as_str() {
+                "fly" | "tour" => {
+                    if view == "tour" {
+                        // CONT_STOPS stops spread along the way, CONT_STOP_FRAMES frames each.
+                        let stops = num("CONT_STOPS", 6.0).max(1.0);
+                        let k = (frame_no as f32 / num("CONT_STOP_FRAMES", 15.0))
+                            .floor()
+                            .min(stops - 1.0);
+                        flown = length * (k + 0.5) / stops;
+                    } else if !frame.first {
+                        flown += speed * frame.dt;
+                    }
+                    let p = along(&way, flown);
+                    let q = along(&way, flown + 80.0);
+                    let eye = Vec3::new(p[0], ground(p).max(0.0) + height, p[1]);
+                    let look = Vec3::new(q[0], ground(q).max(0.0) + height * 0.6, q[1]);
+                    (eye, look)
                 }
-                let p = along(&way, flown);
-                let q = along(&way, flown + 80.0);
-                let eye = Vec3::new(p[0], ground(p).max(0.0) + height, p[1]);
-                let look = Vec3::new(q[0], ground(q).max(0.0) + height * 0.6, q[1]);
-                (eye, look)
+                _ => {
+                    let three = |name: &str| {
+                        setting(name).and_then(|s| {
+                            let n: Vec<f32> =
+                                s.split(',').filter_map(|t| t.trim().parse().ok()).collect();
+                            (n.len() == 3).then(|| [n[0], n[1], n[2]])
+                        })
+                    };
+                    let e = three("CONT_EYE").unwrap_or([way[0][0], way[0][1], 12.0]);
+                    let l = three("CONT_LOOK").unwrap_or([to[0], to[1], 10.0]);
+                    (
+                        Vec3::new(e[0], ground([e[0], e[1]]).max(0.0) + e[2], e[1]),
+                        Vec3::new(l[0], ground([l[0], l[1]]).max(0.0) + l[2], l[1]),
+                    )
+                }
+            };
+            let (yaw, pitch) = yaw_pitch(eye, look);
+            world.look_first_person(eye, yaw, pitch);
+            if towns.update(world, eye)?.is_some() {
+                towns_drawn += 1;
             }
-            _ => {
-                let three = |name: &str| {
-                    setting(name).and_then(|s| {
-                        let n: Vec<f32> = s.split(',').filter_map(|t| t.trim().parse().ok()).collect();
-                        (n.len() == 3).then(|| [n[0], n[1], n[2]])
-                    })
-                };
-                let e = three("CONT_EYE").unwrap_or([way[0][0], way[0][1], 12.0]);
-                let l = three("CONT_LOOK").unwrap_or([to[0], to[1], 10.0]);
-                (
-                    Vec3::new(e[0], ground([e[0], e[1]]).max(0.0) + e[2], e[1]),
-                    Vec3::new(l[0], ground([l[0], l[1]]).max(0.0) + l[2], l[1]),
-                )
+            world.report("towns_drawn", towns_drawn);
+            if last_eye.is_none_or(|l| (l - eye).length() > 200.0) {
+                world.prepare_stream(30.0);
             }
-        };
-        let (yaw, pitch) = yaw_pitch(eye, look);
-        world.look_first_person(eye, yaw, pitch);
-        if towns.update(world, eye)?.is_some() {
-            towns_drawn += 1;
-        }
-        world.report("towns_drawn", towns_drawn);
-        if last_eye.is_none_or(|l| (l - eye).length() > 200.0) {
-            world.prepare_stream(30.0);
-        }
-        last_eye = Some(eye);
+            last_eye = Some(eye);
 
-        let region = c.map.regions[c.region_index(eye.x, eye.z)].id.clone();
-        writeln!(log, "{:.3},{:.1},{:.1},{},{:.2}", frame.time, eye.x, eye.z, region, ms).ok();
-        if !frame.first {
-            per_region.entry(region.clone()).or_default().push(ms);
-        }
-        world.report("region", &region);
-        world.report("flown_m", flown);
-        world.check("camera above the ground", eye.y > ground([eye.x, eye.z]));
-        if view == "fly" && flown >= length {
-            for (r, v) in per_region.iter_mut() {
-                v.sort_by(f32::total_cmp);
-                let pick = |q: f32| v[((v.len() - 1) as f32 * q) as usize];
-                world.report(format!("ms_{r}_median"), pick(0.5));
-                world.report(format!("ms_{r}_p95"), pick(0.95));
+            let region = c.map.regions[c.region_index(eye.x, eye.z)].id.clone();
+            writeln!(
+                log,
+                "{:.3},{:.1},{:.1},{},{:.2}",
+                frame.time, eye.x, eye.z, region, ms
+            )
+            .ok();
+            if !frame.first {
+                per_region.entry(region.clone()).or_default().push(ms);
             }
-            world.request_exit();
-        }
-        Ok(())
-    })
+            world.report("region", &region);
+            world.report("flown_m", flown);
+            world.check("camera above the ground", eye.y > ground([eye.x, eye.z]));
+            if view == "fly" && flown >= length {
+                for (r, v) in per_region.iter_mut() {
+                    v.sort_by(f32::total_cmp);
+                    let pick = |q: f32| v[((v.len() - 1) as f32 * q) as usize];
+                    world.report(format!("ms_{r}_median"), pick(0.5));
+                    world.report(format!("ms_{r}_p95"), pick(0.95));
+                }
+                world.request_exit();
+            }
+            Ok(())
+        },
+    )
 }

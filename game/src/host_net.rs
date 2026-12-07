@@ -1,0 +1,747 @@
+//! Co-op (alpha M6): the host's world on its guests' screens.
+//!
+//! The host runs the world; a guest runs a copy of the same [`Host`] that
+//! never ticks (`mirror`). Both build every unit from the same data (a mob
+//! from the bestiary, a player from their class and things, a pet from its
+//! template), so only what changes travels:
+//!
+//! - [`WorldSnap`]: the whole world, when a guest arrives (and when the relay
+//!   asks for one). [`Host::from_snapshot`] builds the guest's copy from it.
+//! - [`NetTick`]: one rules tick: the event stream (the same one that drives
+//!   animation, effects, sound and the log on the host), units born, the fight
+//!   state of units that changed ([`UnitMirror`]), where bodies are
+//!   ([`Seen`]), and players' things, mobs' deaths and corpses' loot when
+//!   they change. [`Publisher`] makes them on the host from what it last
+//!   sent; [`Host::apply_tick`] puts them on the guest's copy.
+//!
+//! A guest moves its own character (`session.json` net: guests predict only
+//! their own movement) and says where it went ([`crate::intent::Intent::Moved`]);
+//! everything else it asks for goes to the host as intents. The host's word
+//! on its own character comes back as events: put at home after dying
+//! ([`Event::PutAt`]), a knockback or charge (`FightEvent::Moved`).
+//!
+//! Units far from every player (`session.json` net.near_radius) are sent
+//! less often (snapshot_hz_far); near ones every tick.
+
+use super::{flat, Avatar, Corpse, Doorway, Event, Host, Kit, Mob, MobOrder, PlayerLook, Stamped};
+use crate::intent::PlayerId;
+use serde::{Deserialize, Serialize};
+use solvane_areas::Site;
+use solvane_rules::fight::mirror::UnitMirror;
+use solvane_rules::fight::{FightEvent, Space};
+use solvane_rules::inventory::Inventory;
+use solvane_rules::{Rules, Side, UnitId};
+use std::collections::BTreeMap;
+
+/// A body further than this from where the host last said it is jumps there
+/// instead of running (metres).
+pub const FOLLOW_JUMP_M: f32 = 8.0;
+
+/// A player as other players need them: who they are, what they carry and
+/// wear, how they look.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct AvatarNet {
+    pub name: String,
+    pub kit: Kit,
+    pub inventory: Inventory,
+    pub home: [f32; 3],
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dead_since: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub site: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub look: Option<PlayerLook>,
+    /// The held move forward (backing up shows on other screens).
+    #[serde(default)]
+    pub forward: f32,
+}
+
+/// A mob as a guest needs it besides its fight state.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MobNet {
+    pub unit: UnitId,
+    pub creature: String,
+    pub level: u32,
+    pub camp: usize,
+    pub variant: usize,
+    pub home: [f32; 3],
+    pub home_yaw: f32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dead_since: Option<f32>,
+    #[serde(default)]
+    pub gone: bool,
+    #[serde(default)]
+    pub returning: bool,
+    #[serde(default)]
+    pub respawn_at: f32,
+}
+
+/// How a unit came into the world, so a guest makes the same one (in unit
+/// order: ids never move).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "k", rename_all = "snake_case")]
+pub enum Born {
+    Mob {
+        mob: MobNet,
+    },
+    Player {
+        who: PlayerId,
+        avatar: Box<AvatarNet>,
+    },
+    /// A player who has left: the unit stays (dead), the player is gone.
+    Departed {
+        avatar: Box<AvatarNet>,
+    },
+    Pet {
+        owner: UnitId,
+        kind: String,
+    },
+}
+
+/// Where a body stands, which way it faces and how fast it moves: x, y, z,
+/// yaw (degrees), speed (m/s).
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Seen(pub [f32; 5]);
+
+impl Seen {
+    fn new(feet: [f32; 3], yaw: f32, speed: f32) -> Self {
+        let q = |v: f32, s: f32| (v / s).round() * s;
+        Seen([
+            q(feet[0], 0.01),
+            q(feet[1], 0.01),
+            q(feet[2], 0.01),
+            q(yaw.rem_euclid(360.0), 1.0),
+            q(speed, 0.1),
+        ])
+    }
+    pub fn feet(&self) -> [f32; 3] {
+        [self.0[0], self.0[1], self.0[2]]
+    }
+    pub fn yaw(&self) -> f32 {
+        self.0[3]
+    }
+    pub fn speed(&self) -> f32 {
+        self.0[4]
+    }
+}
+
+/// The whole world, for a guest arriving.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct WorldSnap {
+    pub tick: u64,
+    pub fight_s: f32,
+    pub born: Vec<Born>,
+    pub units: Vec<UnitMirror>,
+    pub seen: Vec<(UnitId, Seen)>,
+    pub corpses: Vec<(UnitId, Corpse)>,
+    pub doorways: Vec<Doorway>,
+    /// The world clock (seconds of world time), for the sky.
+    pub clock_s: f64,
+}
+
+/// One rules tick of the host's world.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+pub struct NetTick {
+    #[serde(rename = "n")]
+    pub tick: u64,
+    #[serde(rename = "t")]
+    pub fight_s: f32,
+    #[serde(rename = "ev", default, skip_serializing_if = "Vec::is_empty")]
+    pub events: Vec<Stamped>,
+    #[serde(rename = "b", default, skip_serializing_if = "Vec::is_empty")]
+    pub born: Vec<Born>,
+    #[serde(rename = "u", default, skip_serializing_if = "Vec::is_empty")]
+    pub units: Vec<(UnitId, UnitMirror)>,
+    #[serde(rename = "s", default, skip_serializing_if = "Vec::is_empty")]
+    pub seen: Vec<(UnitId, Seen)>,
+    #[serde(rename = "m", default, skip_serializing_if = "Vec::is_empty")]
+    pub mobs: Vec<MobNet>,
+    #[serde(rename = "p", default, skip_serializing_if = "Vec::is_empty")]
+    pub players: Vec<(PlayerId, AvatarNet)>,
+    #[serde(rename = "l", default, skip_serializing_if = "Vec::is_empty")]
+    pub left: Vec<PlayerId>,
+    #[serde(rename = "c", default, skip_serializing_if = "Vec::is_empty")]
+    pub corpses: Vec<(UnitId, Option<Corpse>)>,
+    /// The world clock, about once a second.
+    #[serde(rename = "k", default, skip_serializing_if = "Option::is_none")]
+    pub clock_s: Option<f64>,
+}
+
+fn avatar_net(p: &Avatar) -> AvatarNet {
+    AvatarNet {
+        name: p.name.clone(),
+        kit: p.kit.clone(),
+        inventory: p.inventory.clone(),
+        home: p.home,
+        dead_since: p.dead_since,
+        site: p.site.clone(),
+        look: p.look.clone(),
+        forward: p.forward,
+    }
+}
+
+fn mob_net(m: &Mob) -> MobNet {
+    MobNet {
+        unit: m.unit,
+        creature: m.creature.clone(),
+        level: m.level,
+        camp: m.camp,
+        variant: m.variant,
+        home: m.home,
+        home_yaw: m.home_yaw,
+        dead_since: m.dead_since,
+        gone: m.gone,
+        returning: m.returning,
+        respawn_at: m.respawn_at,
+    }
+}
+
+/// A sent copy is due again: far units every `FAR_EVERY` ticks.
+const FAR_EVERY: u64 = 5;
+
+/// The host's side: what each tick sends, from what was sent before.
+#[derive(Default)]
+pub struct Publisher {
+    born: usize,
+    units: Vec<Option<UnitMirror>>,
+    seen: BTreeMap<UnitId, Seen>,
+    mobs: BTreeMap<UnitId, MobNet>,
+    players: BTreeMap<PlayerId, AvatarNet>,
+    corpses: BTreeMap<UnitId, Corpse>,
+    clock_sent: Option<u64>,
+}
+
+impl Publisher {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// The whole world now. What follows is sent from here on.
+    pub fn snapshot(&mut self, host: &Host, clock_s: f64) -> WorldSnap {
+        let n = host.fight.units().len();
+        let born: Vec<Born> = (0..n).map(|u| host.born_of(u)).collect();
+        let units: Vec<UnitMirror> = (0..n).map(|u| host.fight.mirror(u)).collect();
+        let seen: Vec<(UnitId, Seen)> = (0..n)
+            .filter_map(|u| host.seen_of(u).map(|s| (u, s)))
+            .collect();
+        self.born = n;
+        self.units = units.iter().cloned().map(Some).collect();
+        self.seen = seen.iter().copied().collect();
+        self.mobs = host.mobs.values().map(|m| (m.unit, mob_net(m))).collect();
+        self.players = host
+            .players
+            .iter()
+            .map(|(w, p)| (*w, avatar_net(p)))
+            .collect();
+        self.corpses = host.corpses.clone();
+        self.clock_sent = Some(host.tick);
+        WorldSnap {
+            tick: host.tick,
+            fight_s: host.fight.time(),
+            born,
+            units,
+            seen,
+            corpses: host.corpses.iter().map(|(u, c)| (*u, c.clone())).collect(),
+            doorways: host.doorways.clone(),
+            clock_s,
+        }
+    }
+
+    /// This tick: `events` (the host's stream since the last tick) and what
+    /// changed.
+    pub fn tick(&mut self, host: &Host, events: &[Stamped], clock_s: f64) -> NetTick {
+        let mut t = NetTick {
+            tick: host.tick,
+            fight_s: host.fight.time(),
+            events: events.to_vec(),
+            ..NetTick::default()
+        };
+        let n = host.fight.units().len();
+        for u in self.born..n {
+            t.born.push(host.born_of(u));
+        }
+        self.born = n;
+        self.units.resize(n, None);
+        let near_r = host.rules.session.net.near_radius;
+        let players: Vec<[f32; 3]> = host.players.values().map(|p| p.feet).collect();
+        let due_far = host.tick.is_multiple_of(FAR_EVERY);
+        for u in 0..n {
+            let m = host.fight.mirror(u);
+            let near = players.iter().any(|p| flat(*p, m.pos) <= near_r);
+            let fresh = self.units[u].is_none();
+            if (near || due_far || fresh) && self.units[u].as_ref() != Some(&m) {
+                self.units[u] = Some(m.clone());
+                t.units.push((u, m));
+            }
+            if let Some(s) = host.seen_of(u) {
+                let near = players.iter().any(|p| flat(*p, s.feet()) <= near_r);
+                if (near || due_far || fresh) && self.seen.get(&u) != Some(&s) {
+                    self.seen.insert(u, s);
+                    t.seen.push((u, s));
+                }
+            }
+        }
+        for m in host.mobs.values() {
+            let net = mob_net(m);
+            if self.mobs.get(&m.unit) != Some(&net) {
+                self.mobs.insert(m.unit, net.clone());
+                // A mob born this tick comes whole in `born`.
+                if !t
+                    .born
+                    .iter()
+                    .any(|b| matches!(b, Born::Mob { mob } if mob.unit == m.unit))
+                {
+                    t.mobs.push(net);
+                }
+            }
+        }
+        for (w, p) in &host.players {
+            let net = avatar_net(p);
+            if self.players.get(w) != Some(&net) {
+                self.players.insert(*w, net.clone());
+                t.players.push((*w, net));
+            }
+        }
+        let gone: Vec<PlayerId> = self
+            .players
+            .keys()
+            .filter(|w| !host.players.contains_key(w))
+            .copied()
+            .collect();
+        for w in gone {
+            self.players.remove(&w);
+            t.left.push(w);
+        }
+        for (u, c) in &host.corpses {
+            if self.corpses.get(u) != Some(c) {
+                self.corpses.insert(*u, c.clone());
+                t.corpses.push((*u, Some(c.clone())));
+            }
+        }
+        let emptied: Vec<UnitId> = self
+            .corpses
+            .keys()
+            .filter(|u| !host.corpses.contains_key(u))
+            .copied()
+            .collect();
+        for u in emptied {
+            self.corpses.remove(&u);
+            t.corpses.push((u, None));
+        }
+        if self
+            .clock_sent
+            .is_none_or(|at| host.tick >= at + super::TICK_HZ as u64)
+        {
+            self.clock_sent = Some(host.tick);
+            t.clock_s = Some(clock_s);
+        }
+        t
+    }
+}
+
+impl Host {
+    /// Whether this is a co-op guest's copy of a host's world.
+    pub fn is_mirror(&self) -> bool {
+        self.mirror
+    }
+
+    /// How unit `u` came into the world.
+    fn born_of(&self, u: UnitId) -> Born {
+        if let Some(m) = self.mobs.get(&u) {
+            return Born::Mob { mob: mob_net(m) };
+        }
+        if let Some((w, p)) = self.players.iter().find(|(_, p)| p.unit == u) {
+            return Born::Player {
+                who: *w,
+                avatar: Box::new(avatar_net(p)),
+            };
+        }
+        if let Some(a) = self.departed.get(&u) {
+            return Born::Departed {
+                avatar: Box::new(a.clone()),
+            };
+        }
+        let unit = self.fight.unit(u);
+        match (unit.owner(), unit.pet_kind()) {
+            (Some(owner), Some(kind)) => Born::Pet {
+                owner,
+                kind: kind.to_string(),
+            },
+            // Every unit the host makes is one of the above.
+            _ => panic!("unit {u} ({}) has no recipe", unit.sheet().name),
+        }
+    }
+
+    /// Where unit `u`'s body is, if it has one (mobs and players).
+    fn seen_of(&self, u: UnitId) -> Option<Seen> {
+        if let Some(m) = self.mobs.get(&u) {
+            if m.gone {
+                return None;
+            }
+            let speed = if m.dead_since.is_some() {
+                0.0
+            } else {
+                m.speed_mps
+            };
+            return Some(Seen::new(m.feet, m.yaw_deg, speed));
+        }
+        self.players
+            .values()
+            .find(|p| p.unit == u)
+            .map(|p| Seen::new(p.feet, p.yaw_deg, p.speed_mps))
+    }
+
+    /// A guest goes home: their player leaves the world. Their unit stays
+    /// (dead, so nobody fights it) and mobs that fought them give up.
+    pub fn leave(&mut self, who: PlayerId) -> bool {
+        let Some(p) = self.players.remove(&who) else {
+            return false;
+        };
+        let unit = p.unit;
+        self.fight.lay_dead(unit);
+        self.fight.disengage(unit);
+        for m in self.mobs.values() {
+            if self.fight.unit(m.unit).target() == Some(unit) {
+                self.fight.clear_target(m.unit);
+            }
+        }
+        self.corpses.retain(|_, c| c.owner != who);
+        self.departed.insert(unit, avatar_net(&p));
+        let _ = self.fight.take_events();
+        self.emit(Event::PlayerLeft { who, name: p.name });
+        true
+    }
+
+    /// The feet, facing and speed the world last saw of player `who` (for
+    /// drawing other players: a guest on the host, everyone else on a guest).
+    pub fn seen_player(&self, who: PlayerId) -> Option<([f32; 3], f32, f32)> {
+        self.players
+            .get(&who)
+            .map(|p| (p.feet, p.yaw_deg, p.speed_mps))
+    }
+
+    // -------------------------------------------------------------- guest
+
+    /// A guest's copy of the host's world from a snapshot. `me` is the
+    /// guest's own player: their character stands where the host put it
+    /// (taken as a teleport on the first move order).
+    #[allow(clippy::too_many_arguments)]
+    pub fn from_snapshot(
+        rules: &'static Rules,
+        space: impl Space + 'static,
+        region: impl Into<String>,
+        sites: Vec<Site>,
+        continent: Option<String>,
+        snap: &WorldSnap,
+        me: PlayerId,
+    ) -> Result<Host, String> {
+        let mut h = Host::new(rules, space, region, sites).with_continent(continent);
+        h.mirror = true;
+        h.tick = snap.tick;
+        h.fight.set_time(snap.fight_s);
+        let seen: BTreeMap<UnitId, Seen> = snap.seen.iter().copied().collect();
+        for b in &snap.born {
+            h.add_born(b, &seen)?;
+        }
+        if snap.units.len() != h.fight.units().len() {
+            return Err(format!(
+                "the snapshot has {} unit states for {} units",
+                snap.units.len(),
+                h.fight.units().len()
+            ));
+        }
+        for (u, m) in snap.units.iter().enumerate() {
+            h.fight.apply_mirror(u, m)?;
+        }
+        h.corpses = snap.corpses.iter().cloned().collect();
+        h.doorways = snap.doorways.clone();
+        h.next_doorway = snap.doorways.iter().map(|d| d.id + 1).max().unwrap_or(1);
+        let _ = h.fight.take_events();
+        h.events.clear();
+        h.recent.clear();
+        // The world as it stands: doorways open now show (their events came
+        // before this guest did).
+        for d in snap.doorways.clone() {
+            h.emit(Event::DoorOpened(d));
+        }
+        let p = h
+            .players
+            .get_mut(&me)
+            .ok_or_else(|| format!("the host's world has no player {}", me.0))?;
+        p.teleport = Some(p.feet);
+        Ok(h)
+    }
+
+    /// After a second snapshot: the guest's own character keeps moving as
+    /// it did in `old` (where it stands, the held keys, the facing).
+    pub fn keep_local(&mut self, old: &Host, me: PlayerId) {
+        let (Some(p), Some(o)) = (self.players.get_mut(&me), old.players.get(&me)) else {
+            return;
+        };
+        p.yaw_deg = o.yaw_deg;
+        p.forward = o.forward;
+        p.right = o.right;
+        p.walk = o.walk;
+        p.auto_run = o.auto_run;
+        p.feet = o.feet;
+        p.grounded = o.grounded;
+        p.speed_mps = o.speed_mps;
+        p.peak_y = o.peak_y;
+        p.teleport = o.teleport;
+        p.forced = o.forced;
+        let unit = p.unit;
+        let feet = p.feet;
+        self.fight.set_pos(unit, feet);
+        self.events.extend(old.events.iter().cloned());
+        self.recent = old.recent.clone();
+    }
+
+    /// Adds the unit `b` describes; it must get the next unit id.
+    fn add_born(&mut self, b: &Born, seen: &BTreeMap<UnitId, Seen>) -> Result<(), String> {
+        let id = self.fight.units().len();
+        let events = self.events.len();
+        let recent = self.recent.len();
+        match b {
+            Born::Mob { mob } => {
+                if mob.unit != id {
+                    return Err(format!("mob unit {} arrived as unit {id}", mob.unit));
+                }
+                self.spawn_mob(
+                    &mob.creature,
+                    mob.level,
+                    mob.home,
+                    mob.home_yaw,
+                    mob.camp,
+                    mob.variant,
+                )?;
+                if let Some(m) = self.mobs.get_mut(&id) {
+                    apply_mob(m, mob);
+                    if let Some(s) = seen.get(&id) {
+                        m.feet = s.feet();
+                        m.yaw_deg = s.yaw();
+                        m.speed_mps = s.speed();
+                    }
+                }
+            }
+            Born::Player { who, avatar } => {
+                let s = seen.get(&id);
+                let feet = s.map_or(avatar.home, |s| s.feet());
+                let yaw = s.map_or(0.0, |s| s.yaw());
+                let unit = self.add_player_unit(avatar, feet)?;
+                let mut p = avatar_from_net(avatar, unit, feet, yaw);
+                p.speed_mps = s.map_or(0.0, |s| s.speed());
+                self.players.insert(*who, p);
+            }
+            Born::Departed { avatar } => {
+                let unit = self.add_player_unit(avatar, avatar.home)?;
+                self.departed.insert(unit, (**avatar).clone());
+            }
+            Born::Pet { owner, kind } => {
+                if *owner >= id {
+                    return Err(format!("pet {kind} of unit {owner}, which is not there"));
+                }
+                self.fight.add_pet_mirror(*owner, kind)?;
+            }
+        }
+        // Nothing the copy does on its own is news: the host's events say it.
+        self.events.truncate(events);
+        self.recent.truncate(recent);
+        let _ = self.fight.take_events();
+        Ok(())
+    }
+
+    fn add_player_unit(&mut self, a: &AvatarNet, feet: [f32; 3]) -> Result<UnitId, String> {
+        let sheet = super::sheet_for(self.rules, &a.inventory, &a.kit.race, &a.name, false)?;
+        let unit = self.fight.add_unit_at(sheet, Side::Players, feet);
+        self.fight.set_controlled(unit, true);
+        Ok(unit)
+    }
+
+    /// One tick of the host's world on this copy. `me`: the guest's own
+    /// player, whose movement stays the guest's.
+    pub fn apply_tick(&mut self, t: &NetTick, me: PlayerId) -> Result<(), String> {
+        if !self.mirror {
+            return Err("only a guest's copy takes the host's ticks".into());
+        }
+        self.tick = t.tick;
+        self.fight.set_time(t.fight_s);
+        let seen: BTreeMap<UnitId, Seen> = t.seen.iter().copied().collect();
+        // Players' things first: their sheets are rebuilt before units are born.
+        for (w, a) in &t.players {
+            // A player born this tick is made by `born` below.
+            if let Some(p) = self.players.get_mut(w) {
+                let refit = p.kit != a.kit || p.inventory != a.inventory || p.name != a.name;
+                p.name = a.name.clone();
+                p.kit = a.kit.clone();
+                p.inventory = a.inventory.clone();
+                p.home = a.home;
+                p.dead_since = a.dead_since;
+                p.site = a.site.clone();
+                p.look = a.look.clone();
+                if *w != me {
+                    p.forward = a.forward;
+                }
+                if refit {
+                    let unit = p.unit;
+                    let sheet =
+                        super::sheet_for(self.rules, &a.inventory, &a.kit.race, &a.name, false)?;
+                    self.fight.set_sheet(unit, sheet);
+                }
+            }
+        }
+        for b in &t.born {
+            self.add_born(b, &seen)?;
+        }
+        for w in &t.left {
+            if let Some(p) = self.players.remove(w) {
+                self.departed.insert(p.unit, avatar_net(&p));
+            }
+        }
+        for (u, m) in &t.units {
+            // My own place is mine: the host's copy of it is a moment old.
+            let mine = self.players.get(&me).is_some_and(|p| p.unit == *u);
+            if mine {
+                let mut m = m.clone();
+                m.pos = self.fight.unit(*u).pos();
+                self.fight.apply_mirror(*u, &m)?;
+            } else {
+                self.fight.apply_mirror(*u, m)?;
+            }
+        }
+        for m in &t.mobs {
+            if let Some(mm) = self.mobs.get_mut(&m.unit) {
+                apply_mob(mm, m);
+            }
+        }
+        for (u, s) in &t.seen {
+            if let Some(m) = self.mobs.get_mut(u) {
+                m.feet = s.feet();
+                m.yaw_deg = s.yaw();
+                m.speed_mps = s.speed();
+            } else if let Some((w, p)) = self.players.iter_mut().find(|(_, p)| p.unit == *u) {
+                if *w != me {
+                    p.feet = s.feet();
+                    p.yaw_deg = s.yaw();
+                    p.speed_mps = s.speed();
+                }
+            }
+        }
+        for (u, c) in &t.corpses {
+            match c {
+                Some(c) => {
+                    self.corpses.insert(*u, c.clone());
+                }
+                None => {
+                    self.corpses.remove(u);
+                }
+            }
+        }
+        let my_unit = self.players.get(&me).map(|p| p.unit);
+        for e in &t.events {
+            match &e.event {
+                // My own jumps and landings I saw first.
+                Event::Jumped { who } | Event::Landed { who, .. } if *who == me => continue,
+                Event::PutAt { who, to } if *who == me => {
+                    if let Some(p) = self.players.get_mut(&me) {
+                        p.teleport = Some(*to);
+                        p.forced = None;
+                    }
+                }
+                Event::Fight(FightEvent::Moved { unit, .. }) if Some(*unit) == my_unit => {
+                    let to = self.fight.unit(*unit).pos();
+                    // The host's place for me came with this tick's state.
+                    if let Some(m) = t.units.iter().find(|(u, _)| *u == *unit) {
+                        if let Some(p) = self.players.get_mut(&me) {
+                            p.forced = Some(m.1.pos);
+                        }
+                    } else if let Some(p) = self.players.get_mut(&me) {
+                        p.forced = Some(to);
+                    }
+                }
+                Event::DoorOpened(d) => {
+                    self.doorways.retain(|o| o.id != d.id);
+                    self.doorways.push(d.clone());
+                }
+                Event::DoorClosed { id } => self.doorways.retain(|d| d.id != *id),
+                _ => {}
+            }
+            self.recent.push(e.clone());
+            if self.recent.len() > 256 {
+                self.recent.remove(0);
+            }
+            self.events.push(e.clone());
+        }
+        let _ = self.fight.take_events();
+        Ok(())
+    }
+
+    /// Where a body drawn at `body` should go now to follow unit `unit`'s
+    /// place as the host last said (mobs on a guest's screen).
+    pub fn follow_order(&self, unit: UnitId, body: [f32; 3], dt: f32) -> Option<MobOrder> {
+        let m = self.mobs.get(&unit)?;
+        Some(follow(body, m.feet, m.yaw_deg, m.speed_mps, dt))
+    }
+}
+
+/// Moves a body drawn at `body` towards `to` (where the world last saw it),
+/// at about the speed it was seen moving: smooth between ticks, a jump when
+/// far off.
+pub fn follow(body: [f32; 3], to: [f32; 3], yaw_deg: f32, speed: f32, dt: f32) -> MobOrder {
+    let d = flat(body, to);
+    if d > FOLLOW_JUMP_M {
+        return MobOrder {
+            velocity: [0.0; 3],
+            yaw_deg,
+            teleport: Some(to),
+        };
+    }
+    // Catch up within about a tick and a half, never slower than it moves.
+    let want = (d / 0.075).max(speed).min(d / dt.max(1e-3));
+    let v = if d > 0.01 {
+        [
+            (to[0] - body[0]) / d * want,
+            0.0,
+            (to[2] - body[2]) / d * want,
+        ]
+    } else {
+        [0.0; 3]
+    };
+    MobOrder {
+        velocity: v,
+        yaw_deg,
+        teleport: None,
+    }
+}
+
+fn apply_mob(m: &mut Mob, n: &MobNet) {
+    m.dead_since = n.dead_since;
+    m.gone = n.gone;
+    m.returning = n.returning;
+    m.respawn_at = n.respawn_at;
+}
+
+fn avatar_from_net(a: &AvatarNet, unit: UnitId, feet: [f32; 3], yaw_deg: f32) -> Avatar {
+    Avatar {
+        name: a.name.clone(),
+        kit: a.kit.clone(),
+        unit,
+        yaw_deg,
+        forward: a.forward,
+        right: 0.0,
+        walk: false,
+        auto_run: false,
+        jump: false,
+        feet,
+        grounded: true,
+        speed_mps: 0.0,
+        site: a.site.clone(),
+        inventory: a.inventory.clone(),
+        home: a.home,
+        dead_since: a.dead_since,
+        forced: None,
+        teleport: None,
+        portal: None,
+        peak_y: feet[1],
+        look: a.look.clone(),
+    }
+}

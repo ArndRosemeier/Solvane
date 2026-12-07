@@ -21,6 +21,20 @@ impl Host {
                 .find(|i| !self.players.contains_key(&PlayerId(*i)))
                 .unwrap_or(u8::MAX),
         );
+        self.join_saved_as(who, save, feet, yaw_deg)
+    }
+
+    /// A saved character joins as `who` (a co-op guest: its seat).
+    pub fn join_saved_as(
+        &mut self,
+        who: PlayerId,
+        save: &CharacterSave,
+        feet: [f32; 3],
+        yaw_deg: f32,
+    ) -> Result<PlayerId, String> {
+        if self.players.contains_key(&who) {
+            return Err(format!("player {} is already in the world", who.0));
+        }
         let mut kit = Kit::new(save.class.clone(), save.people.clone(), save.level);
         kit.xp = save.xp as f32;
         kit.debt = save.debt;
@@ -31,14 +45,21 @@ impl Host {
                 save.name, save.inventory.owner.class, save.class
             ));
         }
-        self.join_with(
+        let who = self.join_with(
             who,
             save.name.clone(),
             kit,
             save.inventory.clone(),
             feet,
             yaw_deg,
-        )
+        )?;
+        if let Some(p) = self.players.get_mut(&who) {
+            p.look = Some(super::PlayerLook {
+                people: save.people.clone(),
+                look: save.look.clone(),
+            });
+        }
+        Ok(who)
     }
 
     /// `save` brought up to date from the player now: things, place, time played.
