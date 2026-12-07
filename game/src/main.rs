@@ -81,6 +81,19 @@ fn setting(name: &str) -> Option<String> {
     std::env::var(name).ok().filter(|v| !v.trim().is_empty())
 }
 
+/// Whether this run is silent. Arnd (2026-12-08): test runs start mute.
+/// A demo (`SOLVANE_DEMO`) or verify run is mute, a played game is not;
+/// `SOLVANE_MUTE=1` mutes any run and `SOLVANE_MUTE=0` lets a test run be
+/// heard. Everything still plays (music, the bard, every sound), unheard.
+fn muted() -> EngineResult<bool> {
+    match setting("SOLVANE_MUTE").as_deref() {
+        Some("1") => Ok(true),
+        Some("0") => Ok(false),
+        Some(other) => Err(bad(format!("SOLVANE_MUTE is `{other}`: use 1 (mute) or 0 (heard)"))),
+        None => Ok(std::env::var_os("ENGINE_VERIFY").is_some() || setting("SOLVANE_DEMO").is_some()),
+    }
+}
+
 fn bad(e: impl std::fmt::Display) -> EngineError {
     EngineError::InvalidValue(e.to_string())
 }
@@ -652,8 +665,14 @@ fn main() -> EngineResult<()> {
         play = Some(start_play(rules, None, false, coop.clone())?);
     }
     let mut entering: Option<(CharacterSave, Coop, u32)> = None;
+    let mute = muted()?;
     Engine::run_with_settings("Solvane", settings, move |world, frame| {
         if frame.first {
+            // Test runs are silent (the front end and the world alike).
+            world.audio_mut().set_muted(mute);
+            if mute {
+                println!("solvane: muted (a test run; SOLVANE_MUTE=0 to hear it)");
+            }
             // Escape is the game's: it clears the target or opens the game menu.
             world.set_escape_quits(false);
             // The guard on the main thread: every frame of 25 ms or more is
@@ -1946,6 +1965,7 @@ fn start_play(
             world.report("fireflies", small.firefly_patches as u32);
             world.report("moths", small.moths as u32);
         }
+        parts.mark(world, "wildlife and small life");
         // The air of the place (its bed, birds, a forge near) and who calls.
         {
             use engine::critters::Habitat;
@@ -1980,7 +2000,10 @@ fn start_play(
             world.report("sounds_played", st.played);
             world.report("sound_beds", st.beds);
             world.report("sound_calls", st.calls + st.spots);
+            world.report("sounds_of_the_fight", st.fight);
+            world.report("muted", world.audio().muted());
         }
+        parts.mark(world, "sounds");
         if let Some(l) = towns.livestock() {
             let (herds, animals) = l.herds().counts();
             world.report("herds", herds);
@@ -2795,6 +2818,8 @@ fn start_play(
             world.check("the gnoll died", kills >= 1);
             world.check("the player lived", !player_died);
             world.check("blows landed", hits_seen > 5);
+            world.check("the fight was heard", sounds.stats.fight > 10);
+            world.check("the place has its air", sounds.stats.beds >= 1);
             world.check(
                 "the gnoll attacked and died on screen",
                 mob_states_seen.contains("attack") && mob_states_seen.contains("death"),

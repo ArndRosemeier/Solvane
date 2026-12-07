@@ -1391,6 +1391,8 @@ impl Bank {
         std::thread::Builder::new()
             .name("sounds".into())
             .spawn(move || {
+                // Decoding must never take a core from the frame.
+                engine::parallel::background_thread();
                 for file in asked {
                     let r = Sound::load(from.join(&file)).map_err(|e| e.to_string());
                     if give.send((file, r)).is_err() {
@@ -1494,6 +1496,8 @@ pub struct SoundStats {
     pub spots: u32,
     pub loops: u32,
     pub beds: u32,
+    /// Sounds the fight's events asked for.
+    pub fight: u32,
 }
 
 /// Plays the game's sounds.
@@ -1742,6 +1746,9 @@ impl Sounds {
                     None => continue, // no body in this world (not drawn here)
                 },
             };
+            if matches!(e, Event::Fight(_)) {
+                self.stats.fight += 1;
+            }
             if c.delay_s > 0.0 {
                 self.waiting.push((self.now + c.delay_s, c, at));
             } else {
