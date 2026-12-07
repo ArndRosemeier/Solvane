@@ -1,18 +1,94 @@
-//! The fighting HUD on Engine's moon-glass skin (`game/ui/skin.json`):
-//! the player's portrait with health and mana crescents and zeal pips, the
-//! target's astrolabe with its con colour, cast bar and target of target,
-//! buffs top right, the ability arc with cooldown frost, the cast bar, and
-//! the combat log. Drawn from [`CombatView`]; returns the clicked slot.
+//! The play screen's HUD on Engine's moon-glass skin (`game/ui/skin.json`,
+//! alpha M3): the player's portrait with health and mana crescents and zeal
+//! pips, the party frames under it, the armillary compass with the places
+//! ahead, the target's astrolabe (con colour, cast bar, target of target, an
+//! arm that swings as Tab moves along the foes), buffs top right, the ability
+//! arc with cooldown frost and the cast bar, the bags button, the combat log,
+//! the place name on arrival and refusals. Drawn from the view model
+//! ([`HudInput`]); answers with [`HudOut`].
+//!
+//! The idle motion is the skin's (`motion` in the skin file): slow ring
+//! ticks, moons orbiting portraits, motes off the glass, the compass sway,
+//! the pendulum arm, breathing buff auras. Nothing sweeps along the arc and
+//! buffs do not bob (Arnd, 2026-12-06).
 //!
 //! Icons: where `data/looks/items.json` says (`ui/icons/abilities/<class>/<id>.webp`),
 //! else the mock's `ui/img/ab_<id>.webp`, else the socket stays empty.
+//! Portraits: [`portrait_for`] (people), `img/portraits/creatures/<model>.webp`.
 
 use crate::bodies::con_rgb;
-use crate::view::CombatView;
-use engine::egui::{pos2, vec2, Color32, Rect};
+use crate::view::{CombatView, HudView, Pace, PartyView};
+use engine::egui::{pos2, vec2, Align2, Color32, Rect};
 use engine::prelude::*;
+use solvane_areas::SiteKind;
+use solvane_rules::UnitId;
 use std::collections::BTreeMap;
 use std::path::Path;
+
+/// What the HUD draws this frame: the view model and a few things only the
+/// screen knows (keys held, which model a mob wears).
+pub struct HudInput<'a> {
+    pub combat: &'a CombatView,
+    /// The walking part: heading, places, arrival banner, refusals.
+    pub walk: Option<&'a HudView>,
+    pub party: &'a [PartyView],
+    pub class_id: &'a str,
+    /// Ability keys held down (the sockets press in).
+    pub held: &'a [bool],
+    /// The model the target wears (`creature_redjaw_gnoll`), for its portrait.
+    pub target_model: Option<&'a str>,
+    /// Seconds since the game started (the controls line fades after 10 s).
+    pub time_s: f32,
+}
+
+/// What the player did on the HUD.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct HudOut {
+    /// An ability socket was clicked.
+    pub ability: Option<usize>,
+    /// A portrait was clicked: target that unit.
+    pub target: Option<UnitId>,
+    /// The bags button was clicked.
+    pub bags: bool,
+}
+
+/// A portrait for a player of `people` (`races.json` id): the painted one in
+/// `img/portraits/people/`, else the mock's. Relative to `ui_dir`.
+pub fn portrait_for(ui_dir: &Path, people: &str) -> String {
+    let made = format!("img/portraits/people/{people}.webp");
+    if ui_dir.join(&made).exists() {
+        made
+    } else {
+        "img/po_player.webp".into()
+    }
+}
+
+/// Engine yaw (0 faces +Z = south, 90 east) to a compass bearing (0 north, 90 east).
+fn bearing(yaw_deg: f32) -> f32 {
+    (180.0 - yaw_deg).rem_euclid(360.0)
+}
+
+/// Compass marks drawn with a name: the nearest big place within this many
+/// degrees of straight ahead.
+const NAME_WITHIN_DEG: f32 = 30.0;
+
+/// The experience bar: centred under the ability arc, in design units.
+const XP_BAR_Y: f32 = 884.0;
+const XP_BAR_W: f32 = 380.0;
+
+/// `12345.6` as `12,346`.
+fn thousands(v: f32) -> String {
+    let n = v.max(0.0).round() as u64;
+    let s = n.to_string();
+    let mut out = String::new();
+    for (i, c) in s.chars().enumerate() {
+        if i > 0 && (s.len() - i).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    out
+}
 
 const KEYS: [&str; 12] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="];
 
@@ -29,6 +105,19 @@ pub struct CombatHud {
     pub portrait: String,
     /// Where Solvane's icons are (`data/looks/items.json`).
     pub items: Option<crate::items_look::ItemLooks>,
+    /// HUD parts that hide out of combat (`data/ui.json` hud.hide_out_of_combat).
+    pub hide_out_of_combat: Vec<String>,
+}
+
+/// The HUD parts of `data/ui.json` that hide out of combat.
+fn hide_list(ui_dir: &Path) -> Vec<String> {
+    let path = ui_dir.join("../../data/ui.json");
+    let read = || -> Option<Vec<String>> {
+        let v: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).ok()?).ok()?;
+        serde_json::from_value(v.get("hud")?.get("hide_out_of_combat")?.clone()).ok()
+    };
+    read().unwrap_or_default()
 }
 
 impl CombatHud {
@@ -39,8 +128,9 @@ impl CombatHud {
             dir: ui_dir.to_path_buf(),
             log: vec![],
             calm_s: 99.0,
-            portrait: "img/po_player.webp".into(),
+            portrait: portrait_for(ui_dir, "human"),
             items: None,
+            hide_out_of_combat: hide_list(ui_dir),
         })
     }
 
@@ -62,22 +152,27 @@ impl CombatHud {
                 let base = ability.strip_suffix("_zeal").unwrap_or(ability);
                 made.and_then(|m| m.strip_prefix("ui/").map(str::to_string))
                     .into_iter()
-                    .chain([format!("img/ab_{ability}.webp"), format!("img/ab_{base}.webp")])
+                    .chain([
+                        format!("img/ab_{ability}.webp"),
+                        format!("img/ab_{base}.webp"),
+                    ])
                     .find(|p| dir.join(p).exists())
             })
             .clone()
     }
 
-    /// Draws the HUD; returns the ability slot clicked, if any.
-    pub fn draw(
-        &mut self,
-        frame: &Frame,
-        v: &CombatView,
-        class_id: &str,
-        held: &[bool],
-    ) -> Option<usize> {
+    /// Draws the HUD; returns what was clicked.
+    pub fn draw(&mut self, frame: &Frame, input: &HudInput) -> HudOut {
+        let v = input.combat;
+        let class_id = input.class_id;
+        let held = input.held;
+        let mut out = HudOut::default();
         let dt = frame.dt;
         self.calm_s = if v.in_combat { 0.0 } else { self.calm_s + dt };
+        // Parts `data/ui.json` hides out of combat stay a while after it.
+        let shown =
+            |part: &str| self.calm_s < 12.0 || !self.hide_out_of_combat.iter().any(|h| h == part);
+        let (show_party, show_tot) = (shown("party_frames"), shown("target_of_target"));
         let icons: Vec<Option<String>> = v
             .slots
             .iter()
@@ -93,13 +188,31 @@ impl CombatHud {
                     .unwrap_or_else(|| "img/ab_ward_of_courage.webp".into())
             })
             .collect();
+        let target_image = v.target.as_ref().map(|t| {
+            if let Some(model) = input.target_model {
+                let made = format!("img/portraits/creatures/{model}.webp");
+                if self.dir.join(&made).exists() {
+                    return made;
+                }
+            }
+            match (&t.people, t.foe) {
+                (Some(p), _) => portrait_for(&self.dir, p),
+                (None, true) => "img/po_gnoll.webp".into(),
+                (None, false) => self.portrait.clone(),
+            }
+        });
+        let party_images: Vec<String> = input
+            .party
+            .iter()
+            .map(|m| portrait_for(&self.dir, &m.people))
+            .collect();
         let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
         let w = ui.size().x;
         let cx = w * 0.5;
 
         // The player.
         let subtitle = format!("{} · level {}", v.class, v.level);
-        ui.portrait(
+        let me = ui.portrait(
             "me",
             pos2(104.0, 104.0),
             &Portrait {
@@ -113,8 +226,75 @@ impl CombatHud {
                 label: LabelSide::Below,
             },
         );
+        if me.clicked {
+            out.target = Some(v.unit);
+        }
         if let Some((lit, of)) = v.pips {
             ui.pips(pos2(104.0, 236.0), of, lit);
+        }
+
+        // The party under the player (F2..F5 order).
+        if show_party {
+            for (i, (m, img)) in input.party.iter().zip(&party_images).enumerate().take(5) {
+                let hit = ui.portrait(
+                    ("party", m.unit),
+                    pos2(80.0, 320.0 + i as f32 * 112.0),
+                    &Portrait {
+                        image: Some(img.as_str()),
+                        radius: 30.0,
+                        health: if m.dead { 0.0 } else { m.health },
+                        power: m.power,
+                        name: &m.name,
+                        subtitle: &m.subtitle,
+                        threat: m.threatened,
+                        label: LabelSide::Right,
+                    },
+                );
+                if hit.clicked {
+                    out.target = Some(m.unit);
+                }
+            }
+        }
+
+        // The compass, with the places ahead (only the nearest big one by name).
+        if let Some(w) = input.walk {
+            let yaw = bearing(w.heading_deg);
+            // With a target the astrolabe hangs under the compass: marks only, no names.
+            let named = w
+                .marks
+                .iter()
+                .filter(|_| v.target.is_none())
+                .filter(|m| m.kind != SiteKind::Poi)
+                .map(|m| (crate::bot::angle_diff(bearing(m.bearing_deg), yaw).abs(), m))
+                .filter(|(d, _)| *d < NAME_WITHIN_DEG)
+                .min_by(|a, b| a.0.total_cmp(&b.0))
+                .map(|(_, m)| format!("{}  {:.0} m", m.label, m.distance_m));
+            let mut marks: Vec<CompassMark> = [(0.0, "N"), (90.0, "E"), (180.0, "S"), (270.0, "W")]
+                .iter()
+                .map(|(b, l)| CompassMark {
+                    bearing: *b,
+                    label: l,
+                    icon: CompassIcon::None,
+                })
+                .collect();
+            let place = ui.skin().color("brass_hi");
+            let spot = ui.skin().color("text_dim");
+            for m in &w.marks {
+                let label = named
+                    .as_deref()
+                    .filter(|n| n.starts_with(m.label.as_str()))
+                    .unwrap_or("");
+                marks.push(CompassMark {
+                    bearing: bearing(m.bearing_deg),
+                    label,
+                    icon: CompassIcon::Dot(if m.kind == SiteKind::Landmark {
+                        place
+                    } else {
+                        spot
+                    }),
+                });
+            }
+            ui.compass(pos2(cx, 58.0), 150.0, yaw, &marks);
         }
 
         // The target.
@@ -132,15 +312,11 @@ impl CombatHud {
                     name: &t.name,
                     name_color: Some(Color32::from_rgb(r, g, b)),
                     subtitle: &sub,
-                    image: if t.foe {
-                        Some("img/po_gnoll.webp")
-                    } else {
-                        Some("img/po_player.webp")
-                    },
+                    image: target_image.as_deref(),
                     health: t.health,
                     cast: t.cast.as_ref().map(|(n, p)| (n.as_str(), *p)),
-                    target_of_target: t.target_of_target.as_deref(),
-                    arm_deg: 0.0,
+                    target_of_target: t.target_of_target.as_deref().filter(|_| show_tot),
+                    arm_deg: t.arm_deg,
                     dead: t.dead,
                 },
             );
@@ -195,6 +371,7 @@ impl CombatHud {
                 cast: v.cast.as_ref().map(|(n, p)| (n.as_str(), *p)),
             },
         );
+        out.ability = bar.clicked;
         if let Some(i) = bar.hovered {
             let s = &v.slots[i];
             let q = format!(
@@ -230,6 +407,53 @@ impl CombatHud {
                 },
             );
         }
+        // Experience under the arc: ten notches, a word for the Ashen debt
+        // beside it, the numbers on hover.
+        let xp_bar = Rect::from_center_size(pos2(cx, XP_BAR_Y), vec2(XP_BAR_W, 6.0));
+        ui.notched_bar(xp_bar, v.xp.fill(), 10);
+        if v.xp.debt > 0.5 {
+            ui.label_colored(
+                xp_bar.right_center() + vec2(10.0, 0.0),
+                Align2::LEFT_CENTER,
+                "Ashen debt",
+                "small",
+                ui.skin().color("bad"),
+            );
+        }
+        if ui
+            .pointer()
+            .is_some_and(|p| xp_bar.expand2(vec2(4.0, 8.0)).contains(p))
+        {
+            let title = format!("Level {}", v.xp.level);
+            let progress = if v.xp.need > 0.0 {
+                format!(
+                    "{} / {} experience ({:.0}%)",
+                    thousands(v.xp.xp),
+                    thousands(v.xp.need),
+                    v.xp.fill() * 100.0
+                )
+            } else {
+                "The highest level".into()
+            };
+            let debt = format!(
+                "Ashen debt: {} (half of every gain pays it)",
+                thousands(v.xp.debt)
+            );
+            let mut lines = vec![(progress.as_str(), "quiet")];
+            if v.xp.debt > 0.5 {
+                lines.push((debt.as_str(), "tip"));
+            }
+            ui.tooltip(
+                "xp",
+                pos2(cx - 140.0, XP_BAR_Y - 110.0),
+                &Tooltip {
+                    title: &title,
+                    title_color: None,
+                    lines: &lines,
+                    width: 280.0,
+                },
+            );
+        }
         if v.auto_attack {
             ui.label(
                 pos2(cx, 900.0 - 150.0),
@@ -239,8 +463,8 @@ impl CombatHud {
             );
         }
 
-        // The combat log: in combat and a while after.
-        if self.calm_s < 12.0 && !self.log.is_empty() {
+        // The combat log is always there (systems/ENDGAME_UI.md).
+        if !self.log.is_empty() {
             let tail: Vec<(&str, &str)> = self
                 .log
                 .iter()
@@ -254,6 +478,94 @@ impl CombatHud {
                 &tail,
             );
         }
-        bar.clicked
+
+        // The bags, bottom right (I or B opens them too).
+        let bags = ui.round_button(
+            "bags",
+            ui.at(Anchor::BottomRight, vec2(80.0, 96.0)),
+            40.0,
+            Glyph::Bag,
+            "Bags  I",
+        );
+        out.bags = bags.clicked;
+
+        // The place name as you arrive, a refusal, auto-run, the controls at first.
+        if let Some(w) = input.walk {
+            let fade = |c: Color32, a: f32| {
+                let a = a.clamp(0.0, 1.0);
+                Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), (c.a() as f32 * a) as u8)
+            };
+            if let Some(b) = &w.banner {
+                let a = b.alpha();
+                let title = b.title.to_uppercase();
+                let at = pos2(cx, 900.0 * 0.3);
+                ui.label_colored(
+                    at,
+                    Align2::CENTER_CENTER,
+                    &title,
+                    "banner",
+                    fade(ui.skin().color("brass_hi"), a),
+                );
+                if let Some(sub) = &b.subtitle {
+                    ui.label_colored(
+                        at + vec2(0.0, 34.0),
+                        Align2::CENTER_CENTER,
+                        sub,
+                        "banner_sub",
+                        fade(ui.skin().color("text"), a),
+                    );
+                }
+            }
+            if let Some((msg, age)) = w.refusal {
+                ui.toast(pos2(cx, 900.0 * 0.62), msg, age);
+            }
+            if w.pace == Pace::AutoRun {
+                ui.label(
+                    pos2(cx, 900.0 - 178.0),
+                    Align2::CENTER_CENTER,
+                    "Auto-run",
+                    "small",
+                );
+            }
+            let hint_a = (1.0 - (input.time_s - 10.0) / 2.0).clamp(0.0, 1.0);
+            if hint_a > 0.0 {
+                ui.label_colored(
+                    pos2(cx, 900.0 * 0.70),
+                    Align2::CENTER_CENTER,
+                    "W / S  run    A / D  turn    Q / E  step aside    Space  jump    R  auto-run    Shift  walk    Tab  target    I  bags",
+                    "small",
+                    fade(ui.skin().color("text"), hint_a),
+                );
+            }
+        }
+        out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn engine_yaw_turns_into_compass_bearings() {
+        // Engine's sky: noon sun at +Z (south), sunrise at +X (east).
+        assert_eq!(bearing(180.0), 0.0, "facing -Z is north");
+        assert_eq!(bearing(90.0), 90.0, "facing +X is east");
+        assert_eq!(bearing(0.0), 180.0, "facing +Z is south");
+        assert_eq!(bearing(270.0), 270.0, "facing -X is west");
+    }
+
+    #[test]
+    fn big_numbers_get_commas() {
+        assert_eq!(thousands(11825.4), "11,825");
+        assert_eq!(thousands(999.0), "999");
+        assert_eq!(thousands(1_234_567.0), "1,234,567");
+    }
+
+    #[test]
+    fn portraits_fall_back_to_the_mock() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("ui");
+        assert_eq!(portrait_for(&dir, "orc"), "img/portraits/people/orc.webp");
+        assert_eq!(portrait_for(&dir, "no_such_people"), "img/po_player.webp");
     }
 }

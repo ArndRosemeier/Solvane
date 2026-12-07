@@ -1,0 +1,1213 @@
+{
+  "format": 1,
+  "game": "0.065",
+  "saved_at": 1765100000,
+  "name": "Ysolde",
+  "people": "human",
+  "class": "cleric",
+  "deity": "aurelia",
+  "level": 10,
+  "xp": 0,
+  "look": {
+    "body": "f",
+    "height_m": 1.66,
+    "face_seed": 7,
+    "face": {},
+    "skin_tone": 0.0,
+    "hair": "Hair_L_Braids",
+    "beard": "",
+    "hair_colour": "#5a3b22",
+    "eye_colour": "#4f7a55"
+  },
+  "inventory": {
+    "owner": {
+      "class": "cleric",
+      "level": 10
+    },
+    "worn": [
+      {
+        "id": 281474976710657,
+        "thing": {
+          "Gear": {
+            "seed": 5139283748462763858,
+            "name": "Whispering Frontier Iron Warhammer of the Raven",
+            "base": "hammer_1h",
+            "slot": "main_hand",
+            "rarity": "uncommon",
+            "ilvl": 10,
+            "required_level": 9,
+            "material": "Frontier Iron",
+            "magic": false,
+            "quality": 0.979,
+            "budget": 4.6553826,
+            "armor": 0.0,
+            "block": 0.0,
+            "light_radius": 0.0,
+            "weapon": {
+              "dps": 18.2,
+              "delay": 2.8,
+              "min": 36.0,
+              "max": 66.0,
+              "damage_type": "blunt"
+            },
+            "stats": {
+              "str": 1.0,
+              "dex": 2.0,
+              "res": 1.0,
+              "stealth_rating": 1.0
+            },
+            "lines": [
+              {
+                "source": "implicit",
+                "points": 1.3966148,
+                "stats": {
+                  "str": 1.3966148
+                }
+              },
+              {
+                "source": "whispering",
+                "points": 1.7106999,
+                "stats": {
+                  "dex": 1.19749,
+                  "stealth_rating": 1.02642
+                }
+              },
+              {
+                "source": "of_the_raven",
+                "points": 1.5480679,
+                "stats": {
+                  "dex": 0.77403396,
+                  "res": 0.77403396
+                }
+              }
+            ],
+            "affixes": [
+              "whispering",
+              "of_the_raven"
+            ],
+            "aspect": null,
+            "socket": false,
+            "tempering": 0,
+            "weight": 4.0,
+            "value": 313,
+            "seeded": null
+          }
+        },
+        "count": 1,
+        "durability": 100.0
+      },
+      {
+        "id": 281474976710658,
+        "thing": {
+          "Gear": {
+            "seed": 701532786141963250,
+            "name": "Ley-Woven Frontier Iron Buckler of the Boar",
+            "base": "buckler",
+            "slot": "off_hand",
+            "rarity": "uncommon",
+            "ilvl": 10,
+            "required_level": 9,
+            "material": "Frontier Iron",
+            "magic": false,
+            "quality": 1.016,
+            "budget": 2.898067,
+            "armor": 56.0,
+            "block": 0.1,
+            "light_radius": 0.0,
+            "weapon": null,
+            "stats": {
+              "str": 1.0,
+              "dex": 1.0,
+              "res": 1.0,
+              "spell_power": 1.0
+            },
+            "lines": [
+              {
+                "source": "implicit",
+                "points": 0.8694201,
+                "stats": {
+                  "str": 0.43471006,
+                  "dex": 0.43471006
+                }
+              },
+              {
+                "source": "ley_woven",
+                "points": 1.0489906,
+                "stats": {
+                  "res": 0.5244953,
+                  "spell_power": 0.8741588
+                }
+              },
+              {
+                "source": "of_the_boar",
+                "points": 0.9796564,
+                "stats": {
+                  "str": 0.5877939,
+                  "dex": 0.39186257
+                }
+              }
+            ],
+            "affixes": [
+              "ley_woven",
+              "of_the_boar"
+            ],
+            "aspect": null,
+            "socket": false,
+            "tempering": 0,
+            "weight": 4.0,
+            "value": 313,
+            "seeded": null
+          }
+        },
+        "count": 1,
+        "durability": 100.0
+      },
+      null,
+      {
+        "id": 281474976710659,
+        "thing": {
+          "Gear": {
+            "seed": 4028864712777624925,
+            "name": "Cleaving Frontier Iron Helm of the Lynx",
+            "base": "plate_head",
+            "slot": "head",
+            "rarity": "uncommon",
+            "ilvl": 10,
+            "required_level": 9,
+            "material": "Frontier Iron",
+            "magic": false,
+            "quality": 0.979,
+            "budget": 6.517235,
+            "armor": 130.0,
+            "block": 0.0,
+            "light_radius": 0.0,
+            "weapon": null,
+            "stats": {
+              "str": 2.0,
+              "dex": 2.0,
+              "res": 1.0,
+              "attack_power": 2.0
+            },
+            "lines": [
+              {
+                "source": "implicit",
+                "points": 1.9551705,
+                "stats": {
+                  "str": 0.97758526,
+                  "res": 0.97758526
+                }
+              },
+              {
+                "source": "cleaving",
+                "points": 2.1928148,
+                "stats": {
+                  "str": 1.0964074,
+                  "attack_power": 1.8273456
+                }
+              },
+              {
+                "source": "of_the_lynx",
+                "points": 2.3692496,
+                "stats": {
+                  "dex": 2.3692496
+                }
+              }
+            ],
+            "affixes": [
+              "cleaving",
+              "of_the_lynx"
+            ],
+            "aspect": null,
+            "socket": false,
+            "tempering": 0,
+            "weight": 8.4,
+            "value": 313,
+            "seeded": null
+          }
+        },
+        "count": 1,
+        "durability": 100.0
+      },
+      {
+        "id": 281474976710660,
+        "thing": {
+          "Gear": {
+            "seed": 6270620877612482005,
+            "name": "Ashen Frontier Iron Pauldrons of the Bear",
+            "base": "plate_shoulders",
+            "slot": "shoulders",
+            "rarity": "uncommon",
+            "ilvl": 10,
+            "required_level": 9,
+            "material": "Frontier Iron",
+            "magic": false,
+            "quality": 0.962,
+            "budget": 5.489313,
+            "armor": 111.0,
+            "block": 0.0,
+            "light_radius": 0.0,
+            "weapon": null,
+            "stats": {
+              "str": 3.0,
+              "res": 3.0
+            },
+            "lines": [
+              {
+                "source": "implicit",
+                "points": 1.646794,
+                "stats": {
+                  "str": 0.823397,
+                  "res": 0.823397
+                }
+              },
+              {
+                "source": "ashen",
+                "points": 1.7389455,
+                "stats": {
+                  "res": 1.7389455
+                }
+              },
+              {
+                "source": "of_the_bear",
+                "points": 2.1035736,
+                "stats": {
+                  "str": 2.1035736
+                }
+              }
+            ],
+            "affixes": [
+              "ashen",
+              "of_the_bear"
+            ],
+            "aspect": null,
+            "socket": false,
+            "tempering": 0,
+            "weight": 7.2,
+            "value": 313,
+            "seeded": null
+          }
+        },
+        "count": 1,
+        "durability": 100.0
+      },
+      {
+        "id": 281474976710661,
+        "thing": {
+          "Gear": {
+            "seed": 3779771651426294207,
+            "name": "Ironbound Frontier Iron Breastplate of Renewal",
+            "base": "plate_chest",
+            "slot": "chest",
+            "rarity": "uncommon",
+            "ilvl": 10,
+            "required_level": 9,
+            "material": "Frontier Iron",
+            "magic": false,
+            "quality": 0.994,
+            "budget": 11.342581,
+            "armor": 223.0,
+            "block": 0.0,
+            "light_radius": 0.0,
+            "weapon": null,
+            "stats": {
+              "str": 7.0,
+              "hp_regen": 5.2
+            },
+            "lines": [
+              {
+                "source": "implicit",
+                "points": 3.4027743,
+                "stats": {
+                  "str": 3.4027743
+                }
+              },
+              {
+                "source": "ironbound",
+                "points": 3.8001628,
+                "stats": {
+                  "str": 3.8001628
+                }
+              },
+              {
+                "source": "of_renewal",
+                "points": 4.139644,
+                "stats": {
+                  "hp_regen": 5.1745553
+                }
+              }
+            ],
+            "affixes": [
+              "ironbound",
+              "of_renewal"
+            ],
+            "aspect": null,
+            "socket": false,
+            "tempering": 0,
+            "weight": 14.4,
+            "value": 313,
+            "seeded": null
+          }
+        },
+        "count": 1,
+        "durability": 100.0
+      },
+      {
+        "id": 281474976710662,
+        "thing": {
+          "Gear": {
+            "seed": 9470486766231111398,
+            "name": "Stalwart Frontier Iron Vambraces of Venom-Ward",
+            "base": "plate_wrists",
+            "slot": "wrists",
+            "rarity": "uncommon",
+            "ilvl": 10,
+            "required_level": 9,
+            "material": "Frontier Iron",
+            "magic": false,
+            "quality": 1.008,
+            "budget": 3.833338,
+            "armor": 74.0,
+            "block": 0.0,
+            "light_radius": 0.0,
+            "weapon": null,
+            "stats": {
+              "str": 2.0,
+              "res": 1.0,
+              "res_poison": 2.0
+            },
+            "lines": [
+              {
+                "source": "implicit",
+                "points": 1.1500014,
+                "stats": {
+                  "str": 0.5750007,
+                  "res": 0.5750007
+                }
+              },
+              {
+                "source": "stalwart",
+                "points": 1.2981169,
+                "stats": {
+                  "str": 1.2981169
+                }
+              },
+              {
+                "source": "of_venom_ward",
+                "points": 1.3852196,
+                "stats": {
+                  "res_poison": 2.3086991
+                }
+              }
+            ],
+            "affixes": [
+              "stalwart",
+              "of_venom_ward"
+            ],
+            "aspect": null,
+            "socket": false,
+            "tempering": 0,
+            "weight": 4.8,
+            "value": 313,
+            "seeded": null
+          }
+        },
+        "count": 1,
+        "durability": 100.0
+      },
+      {
+        "id": 281474976710663,
+        "thing": {
+          "Gear": {
+            "seed": 12270025419241524956,
+            "name": "Verdant Frontier Iron Gauntlets of the Raven",
+            "base": "plate_hands",
+            "slot": "hands",
+            "rarity": "uncommon",
+            "ilvl": 10,
+            "required_level": 9,
+            "material": "Frontier Iron",
+            "magic": false,
+            "quality": 1.028,
+            "budget": 3.9077797,
+            "armor": 74.0,
+            "block": 0.0,
+            "light_radius": 0.0,
+            "weapon": null,
+            "stats": {
+              "str": 1.0,
+              "dex": 1.0,
+              "res": 1.0,
+              "healing_power": 1.0
+            },
+            "lines": [
+              {
+                "source": "implicit",
+                "points": 1.172334,
+                "stats": {
+                  "str": 1.172334
+                }
+              },
+              {
+                "source": "verdant",
+                "points": 1.3230495,
+                "stats": {
+                  "res": 0.6615248,
+                  "healing_power": 1.3230495
+                }
+              },
+              {
+                "source": "of_the_raven",
+                "points": 1.4123962,
+                "stats": {
+                  "dex": 0.7061981,
+                  "res": 0.7061981
+                }
+              }
+            ],
+            "affixes": [
+              "verdant",
+              "of_the_raven"
+            ],
+            "aspect": null,
+            "socket": false,
+            "tempering": 0,
+            "weight": 4.8,
+            "value": 313,
+            "seeded": null
+          }
+        },
+        "count": 1,
+        "durability": 100.0
+      },
+      {
+        "id": 281474976710664,
+        "thing": {
+          "Gear": {
+            "seed": 1910607418205583989,
+            "name": "Ashen Frontier Iron Girdle of the Sovereign",
+            "base": "plate_waist",
+            "slot": "waist",
+            "rarity": "uncommon",
+            "ilvl": 10,
+            "required_level": 9,
+            "material": "Frontier Iron",
+            "magic": false,
+            "quality": 1.031,
+            "budget": 3.921385,
+            "armor": 74.0,
+            "block": 0.0,
+            "light_radius": 0.0,
+            "weapon": null,
+            "stats": {
+              "str": 1.0,
+              "dex": 1.0,
+              "res": 2.0
+            },
+            "lines": [
+              {
+                "source": "implicit",
+                "points": 1.1764156,
+                "stats": {
+                  "str": 1.1764156
+                }
+              },
+              {
+                "source": "ashen",
+                "points": 1.4190106,
+                "stats": {
+                  "res": 1.4190106
+                }
+              },
+              {
+                "source": "of_the_sovereign",
+                "points": 1.325959,
+                "stats": {
+                  "dex": 0.5303836,
+                  "res": 0.79557544
+                }
+              }
+            ],
+            "affixes": [
+              "ashen",
+              "of_the_sovereign"
+            ],
+            "aspect": null,
+            "socket": false,
+            "tempering": 0,
+            "weight": 4.8,
+            "value": 313,
+            "seeded": null
+          }
+        },
+        "count": 1,
+        "durability": 100.0
+      },
+      {
+        "id": 281474976710665,
+        "thing": {
+          "Gear": {
+            "seed": 1723436047706647047,
+            "name": "Granite Frontier Iron Greaves of the Stag",
+            "base": "plate_legs",
+            "slot": "legs",
+            "rarity": "uncommon",
+            "ilvl": 10,
+            "required_level": 9,
+            "material": "Frontier Iron",
+            "magic": false,
+            "quality": 1.012,
+            "budget": 8.66246,
+            "armor": 167.0,
+            "block": 0.0,
+            "light_radius": 0.0,
+            "weapon": null,
+            "stats": {
+              "str": 6.0,
+              "res": 2.0,
+              "armor": 12.0
+            },
+            "lines": [
+              {
+                "source": "implicit",
+                "points": 2.5987382,
+                "stats": {
+                  "str": 2.5987382
+                }
+              },
+              {
+                "source": "granite",
+                "points": 2.886485,
+                "stats": {
+                  "str": 1.4432425,
+                  "armor": 12.027021
+                }
+              },
+              {
+                "source": "of_the_stag",
+                "points": 3.177237,
+                "stats": {
+                  "str": 1.5886185,
+                  "res": 1.5886185
+                }
+              }
+            ],
+            "affixes": [
+              "granite",
+              "of_the_stag"
+            ],
+            "aspect": null,
+            "socket": false,
+            "tempering": 0,
+            "weight": 10.8,
+            "value": 313,
+            "seeded": null
+          }
+        },
+        "count": 1,
+        "durability": 100.0
+      },
+      {
+        "id": 281474976710666,
+        "thing": {
+          "Gear": {
+            "seed": 17659533654446416872,
+            "name": "Swift Frontier Iron Sabatons of the Lynx",
+            "base": "plate_feet",
+            "slot": "feet",
+            "rarity": "uncommon",
+            "ilvl": 10,
+            "required_level": 9,
+            "material": "Frontier Iron",
+            "magic": false,
+            "quality": 0.982,
+            "budget": 3.7351303,
+            "armor": 74.0,
+            "block": 0.0,
+            "light_radius": 0.0,
+            "weapon": null,
+            "stats": {
+              "str": 1.0,
+              "dex": 2.0,
+              "melee_haste_pct": 0.2
+            },
+            "lines": [
+              {
+                "source": "implicit",
+                "points": 1.1205392,
+                "stats": {
+                  "str": 1.1205392
+                }
+              },
+              {
+                "source": "swift",
+                "points": 1.3445047,
+                "stats": {
+                  "dex": 0.80670285,
+                  "melee_haste_pct": 0.1792673
+                }
+              },
+              {
+                "source": "of_the_lynx",
+                "points": 1.2700863,
+                "stats": {
+                  "dex": 1.2700863
+                }
+              }
+            ],
+            "affixes": [
+              "swift",
+              "of_the_lynx"
+            ],
+            "aspect": null,
+            "socket": false,
+            "tempering": 0,
+            "weight": 4.8,
+            "value": 313,
+            "seeded": null
+          }
+        },
+        "count": 1,
+        "durability": 100.0
+      },
+      {
+        "id": 281474976710667,
+        "thing": {
+          "Gear": {
+            "seed": 11064657849904403925,
+            "name": "Granite Frontier Iron Torc of the Bear",
+            "base": "torc",
+            "slot": "neck",
+            "rarity": "uncommon",
+            "ilvl": 10,
+            "required_level": 9,
+            "material": "Frontier Iron",
+            "magic": false,
+            "quality": 1.024,
+            "budget": 4.8666244,
+            "armor": 0.0,
+            "block": 0.0,
+            "light_radius": 0.0,
+            "weapon": null,
+            "stats": {
+              "str": 4.0,
+              "armor": 7.0
+            },
+            "lines": [
+              {
+                "source": "implicit",
+                "points": 1.4599874,
+                "stats": {
+                  "str": 1.4599874
+                }
+              },
+              {
+                "source": "granite",
+                "points": 1.7138734,
+                "stats": {
+                  "str": 0.8569367,
+                  "armor": 7.1411395
+                }
+              },
+              {
+                "source": "of_the_bear",
+                "points": 1.6927633,
+                "stats": {
+                  "str": 1.6927633
+                }
+              }
+            ],
+            "affixes": [
+              "granite",
+              "of_the_bear"
+            ],
+            "aspect": null,
+            "socket": false,
+            "tempering": 0,
+            "weight": 0.3,
+            "value": 313,
+            "seeded": null
+          }
+        },
+        "count": 1,
+        "durability": 100.0
+      },
+      {
+        "id": 281474976710668,
+        "thing": {
+          "Gear": {
+            "seed": 1368025501988796752,
+            "name": "Ironbound Frontier Iron Signet of the Hearth",
+            "base": "signet",
+            "slot": "ring",
+            "rarity": "uncommon",
+            "ilvl": 10,
+            "required_level": 9,
+            "material": "Frontier Iron",
+            "magic": false,
+            "quality": 1.029,
+            "budget": 4.4026523,
+            "armor": 0.0,
+            "block": 0.0,
+            "light_radius": 0.0,
+            "weapon": null,
+            "stats": {
+              "str": 2.0,
+              "res": 1.0,
+              "res_fire": 3.0
+            },
+            "lines": [
+              {
+                "source": "implicit",
+                "points": 1.3207958,
+                "stats": {
+                  "res": 1.3207958
+                }
+              },
+              {
+                "source": "ironbound",
+                "points": 1.5418587,
+                "stats": {
+                  "str": 1.5418587
+                }
+              },
+              {
+                "source": "of_the_hearth",
+                "points": 1.5399977,
+                "stats": {
+                  "res_fire": 2.5666628
+                }
+              }
+            ],
+            "affixes": [
+              "ironbound",
+              "of_the_hearth"
+            ],
+            "aspect": null,
+            "socket": false,
+            "tempering": 0,
+            "weight": 0.1,
+            "value": 313,
+            "seeded": null
+          }
+        },
+        "count": 1,
+        "durability": 100.0
+      },
+      {
+        "id": 281474976710669,
+        "thing": {
+          "Gear": {
+            "seed": 13687102363387602997,
+            "name": "Hollowed Frontier Iron Signet of the Mirror",
+            "base": "signet",
+            "slot": "ring",
+            "rarity": "uncommon",
+            "ilvl": 10,
+            "required_level": 9,
+            "material": "Frontier Iron",
+            "magic": false,
+            "quality": 0.973,
+            "budget": 4.1632996,
+            "armor": 0.0,
+            "block": 0.0,
+            "light_radius": 0.0,
+            "weapon": null,
+            "stats": {
+              "str": 1.0,
+              "res": 1.0,
+              "res_arcane": 3.0,
+              "dot_power_pct": 0.3
+            },
+            "lines": [
+              {
+                "source": "implicit",
+                "points": 1.2489899,
+                "stats": {
+                  "str": 0.62449497,
+                  "res": 0.62449497
+                }
+              },
+              {
+                "source": "hollowed",
+                "points": 1.3101314,
+                "stats": {
+                  "res": 0.6550657,
+                  "dot_power_pct": 0.32753286
+                }
+              },
+              {
+                "source": "of_the_mirror",
+                "points": 1.6041783,
+                "stats": {
+                  "res_arcane": 2.6736305
+                }
+              }
+            ],
+            "affixes": [
+              "hollowed",
+              "of_the_mirror"
+            ],
+            "aspect": null,
+            "socket": false,
+            "tempering": 0,
+            "weight": 0.1,
+            "value": 313,
+            "seeded": null
+          }
+        },
+        "count": 1,
+        "durability": 100.0
+      },
+      {
+        "id": 281474976710670,
+        "thing": {
+          "Gear": {
+            "seed": 17375492307696512263,
+            "name": "Cleaving Charm of the Boar",
+            "base": "charm",
+            "slot": "trinket",
+            "rarity": "uncommon",
+            "ilvl": 10,
+            "required_level": 9,
+            "material": "",
+            "magic": false,
+            "quality": 0.995,
+            "budget": 4.7322097,
+            "armor": 0.0,
+            "block": 0.0,
+            "light_radius": 0.0,
+            "weapon": null,
+            "stats": {
+              "str": 2.0,
+              "dex": 1.0,
+              "res": 1.0,
+              "attack_power": 1.0
+            },
+            "lines": [
+              {
+                "source": "implicit",
+                "points": 1.419663,
+                "stats": {
+                  "res": 1.419663
+                }
+              },
+              {
+                "source": "cleaving",
+                "points": 1.6908013,
+                "stats": {
+                  "str": 0.84540063,
+                  "attack_power": 1.409001
+                }
+              },
+              {
+                "source": "of_the_boar",
+                "points": 1.6217455,
+                "stats": {
+                  "str": 0.9730473,
+                  "dex": 0.6486982
+                }
+              }
+            ],
+            "affixes": [
+              "cleaving",
+              "of_the_boar"
+            ],
+            "aspect": null,
+            "socket": false,
+            "tempering": 0,
+            "weight": 0.2,
+            "value": 313,
+            "seeded": null
+          }
+        },
+        "count": 1,
+        "durability": 100.0
+      },
+      {
+        "id": 281474976710671,
+        "thing": {
+          "Gear": {
+            "seed": 14571235658746288501,
+            "name": "Ashen Boiled Frontier Hide Pelt Cloak of the Sovereign",
+            "base": "pelt_cloak",
+            "slot": "cloak",
+            "rarity": "uncommon",
+            "ilvl": 10,
+            "required_level": 9,
+            "material": "Boiled Frontier Hide",
+            "magic": false,
+            "quality": 1.029,
+            "budget": 4.89249,
+            "armor": 0.0,
+            "block": 0.0,
+            "light_radius": 0.0,
+            "weapon": null,
+            "stats": {
+              "str": 1.0,
+              "dex": 1.0,
+              "res": 3.0
+            },
+            "lines": [
+              {
+                "source": "implicit",
+                "points": 1.467747,
+                "stats": {
+                  "str": 1.467747
+                }
+              },
+              {
+                "source": "ashen",
+                "points": 1.6940783,
+                "stats": {
+                  "res": 1.6940783
+                }
+              },
+              {
+                "source": "of_the_sovereign",
+                "points": 1.7306646,
+                "stats": {
+                  "dex": 0.69226587,
+                  "res": 1.0383989
+                }
+              }
+            ],
+            "affixes": [
+              "ashen",
+              "of_the_sovereign"
+            ],
+            "aspect": null,
+            "socket": false,
+            "tempering": 0,
+            "weight": 2.5,
+            "value": 313,
+            "seeded": null
+          }
+        },
+        "count": 1,
+        "durability": 100.0
+      },
+      {
+        "id": 281474976710672,
+        "thing": {
+          "Gear": {
+            "seed": 11936788950001448093,
+            "name": "Ley-Woven Lightstone of Renewal",
+            "base": "lightstone",
+            "slot": "light_source",
+            "rarity": "uncommon",
+            "ilvl": 10,
+            "required_level": 9,
+            "material": "",
+            "magic": false,
+            "quality": 0.994,
+            "budget": 2.3616068,
+            "armor": 0.0,
+            "block": 0.0,
+            "light_radius": 9.0,
+            "weapon": null,
+            "stats": {
+              "res": 1.0,
+              "spell_power": 1.0,
+              "hp_regen": 1.0
+            },
+            "lines": [
+              {
+                "source": "implicit",
+                "points": 0.7084821,
+                "stats": {
+                  "res": 0.7084821
+                }
+              },
+              {
+                "source": "ley_woven",
+                "points": 0.8883616,
+                "stats": {
+                  "res": 0.4441808,
+                  "spell_power": 0.7403013
+                }
+              },
+              {
+                "source": "of_renewal",
+                "points": 0.7647633,
+                "stats": {
+                  "hp_regen": 0.95595413
+                }
+              }
+            ],
+            "affixes": [
+              "ley_woven",
+              "of_renewal"
+            ],
+            "aspect": null,
+            "socket": false,
+            "tempering": 0,
+            "weight": 0.3,
+            "value": 313,
+            "seeded": null
+          }
+        },
+        "count": 1,
+        "durability": 100.0
+      },
+      {
+        "id": 281474976710673,
+        "thing": {
+          "Gear": {
+            "seed": 11760337337117360725,
+            "name": "Ashen Holy Symbol of the Wolf",
+            "base": "holy_symbol",
+            "slot": "class_focus",
+            "rarity": "uncommon",
+            "ilvl": 10,
+            "required_level": 9,
+            "material": "",
+            "magic": false,
+            "quality": 0.981,
+            "budget": 4.663748,
+            "armor": 0.0,
+            "block": 0.0,
+            "light_radius": 0.0,
+            "weapon": null,
+            "stats": {
+              "str": 1.0,
+              "dex": 1.0,
+              "res": 3.0
+            },
+            "lines": [
+              {
+                "source": "implicit",
+                "points": 1.3991244,
+                "stats": {
+                  "res": 1.3991244
+                }
+              },
+              {
+                "source": "ashen",
+                "points": 1.6096108,
+                "stats": {
+                  "res": 1.6096108
+                }
+              },
+              {
+                "source": "of_the_wolf",
+                "points": 1.6550124,
+                "stats": {
+                  "str": 0.8275062,
+                  "dex": 0.8275062
+                }
+              }
+            ],
+            "affixes": [
+              "ashen",
+              "of_the_wolf"
+            ],
+            "aspect": null,
+            "socket": false,
+            "tempering": 0,
+            "weight": 1.0,
+            "value": 313,
+            "seeded": null
+          }
+        },
+        "count": 1,
+        "durability": 100.0
+      },
+      null
+    ],
+    "pack": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "bags": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "bag_cells": [
+      [],
+      [],
+      [],
+      []
+    ],
+    "coin": 0,
+    "id_base": 281474976710656,
+    "next": 17
+  },
+  "standing": {
+    "arcane_scholars_of_mirelle": 0.0,
+    "blood_fang_exiles": -1200.0,
+    "brambleford_shire_wardens": 1000.0,
+    "cinderwick_night_market": 0.0,
+    "cinderwick_trade_cartels": 0.0,
+    "cliff_bandits": -1200.0,
+    "cult_of_malakor": -1200.0,
+    "dawnwarden_inquisitors": 850.0,
+    "drakeborn_rim_rangers": -600.0,
+    "ember_blood_houses": -600.0,
+    "ferrymen_of_the_dark_sea": 0.0,
+    "hearth_clans_of_kraghold": 0.0,
+    "high_council_of_sylvaris": 300.0,
+    "high_thanes_of_khaz_durn": 300.0,
+    "house_drath": -1200.0,
+    "iron_tusk_clans": -499.0,
+    "ironspine_delvers": 300.0,
+    "kraghold_mammoth_hunters": 0.0,
+    "merchant_guild_of_veridia": 150.0,
+    "northern_druids_of_sylvara": 0.0,
+    "oakhaven_militia": 1000.0,
+    "order_of_the_dawnwarden": 850.0,
+    "order_of_the_silver_beak": 0.0,
+    "order_of_the_weeping_censer": -1200.0,
+    "ossuary_court": -1200.0,
+    "pineward_rangers": 850.0,
+    "quarantine_wardens": 0.0,
+    "red_briar_highwaymen": -1200.0,
+    "red_sail_corsairs": -900.0,
+    "redjaw_gnolls": -1200.0,
+    "rim_watch": 300.0,
+    "rime_vault_clans": -300.0,
+    "scalebound_broods": -300.0,
+    "shadow_houses_of_nyx_vael": -1200.0,
+    "shattered_conclave": -1200.0,
+    "shattered_fang_cult": -1200.0,
+    "singers_of_the_deep_root": 0.0,
+    "stoneborn_thanes": -300.0,
+    "valenport_admiralty": 850.0,
+    "valenport_guard": 850.0,
+    "valenport_mariners_guild": 0.0,
+    "valenport_merchant_senate": 850.0,
+    "valenport_undercroft": -300.0,
+    "valenport_yeomanry": 850.0,
+    "vanguard_of_solkara": -600.0,
+    "wardens_of_the_reach": 300.0,
+    "way_spire_keepers": 0.0
+  },
+  "home_world": "Veridia",
+  "place": {
+    "world": "Veridia",
+    "map": "suncoast_patch",
+    "feet": [
+      -120.0,
+      14.2,
+      30.5
+    ],
+    "yaw_deg": 180.0
+  },
+  "bind": null,
+  "played_s": 3600.0
+}

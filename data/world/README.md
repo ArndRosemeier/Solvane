@@ -20,14 +20,30 @@ of the Suncoast patch, so `data/areas/maps/suncoast_patch.json` keeps its own co
 | `lakes` | Outline, surface level, depth, island, the rivers that feed and drain it. |
 | `roads` | Line, class (causeway, road, track), width, surface, and every river crossing (bridge or ford). |
 | `maps` | Authored maps inside the continent (the Suncoast patch). |
-| `places` | Id, name, kind, region, where, footprint radius, ground rule (pad, raise, cut, keep, offshore), and for settlements size and culture. |
+| `places` | Id, name, kind, region, where, footprint radius, ground rule (pad, raise, cut, keep, offshore), and for settlements size, culture and optionally `wall` (`kind` palisade or stone, `height_m`, `towers_every_m`), `districts` (quarters of other peoples: `culture`, `bearing_deg` from the centre, 0 north, 90 east, `spread_deg` half the wedge, `from` as a share of the footprint) and `harbour` (`at` a shore point, `out` the unit way out to sea). Engine's town planner reads these: footprint = town radius, size capital 4, town 3, village 2, hamlet 1, waystation 0. |
 
 **Rules** (`areas/tests/world.rs`, on every push): the frame is x east, z south; ids are unique;
 every region is a bestiary zone with its levels; every place stands on land in its own region
 (unless offshore) and no two footprints overlap; lakes lie on land; rivers rise on land and end
 at the sea, a lake or another river; every road crossing a river does so on a listed bridge or
 ford; every settlement is on a road and all of them are on one network; every alpha region has a
-settlement; the Suncoast patch is Suncoast land.
+settlement; walls are palisade or stone; a harbour lies on the shore inside its footprint and faces the sea; the Suncoast patch is Suncoast land.
+
+**The land** (world plan W1, `solvane_areas::continent::Continent`): the map baked at load (8 m
+rasters, about half a second) into heights, water and region weights, in layers applied in a fixed
+order: region shape (base and relief blended over `blend_m`, plus ridges, easing into the Suncoast
+patch's own land within 400 m of it), the coast, river valleys, lakes (bed and lip), pads under
+settlements, roads (graded to 8% causeway, 12% road, 18% track, level across, an earthen causeway
+where a road runs over a lake), and river channels (shallow at a ford, a stone bridge where the map
+says bridge). Inside the patch the land is the patch's own, unchanged. A lake's `level_m` is what its
+land allows (a little under the lowest ground round it); when you move land or lakes, run
+`cargo run --release -p solvane_areas --example continent` and copy the levels it prints. Each
+region's `look` (green, dry, wild, trees, tree, rocks) is a placeholder until it has its biome recipe
+(W2). Rules (`areas/tests/continent.rs`, baked at 32 m): lakes sit in their land and hold their
+water, rivers only run downhill and hold water, roads keep their grades and stay dry, bridges are
+over their rivers, the patch is set in unchanged without a step, region and paint weights add up,
+places are dry, and one can walk the roads from Valenport to Grom-Vash. The same example writes a
+shaded picture, `target/continent/veridia.ppm`; `calibration/continent` flies it in Engine.
 
 **Seeing it:** `python tools/world_map.py veridia target/world_map/veridia.html` draws the map with
 layers to switch (regions, coast, ridges, lakes, rivers, roads and bridges, footprints, places,

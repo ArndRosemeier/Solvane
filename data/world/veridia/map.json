@@ -482,6 +482,7 @@
    "cliffs": false,
    "colour": "#c4baa0",
    "alpha": true,
+   "look": {"green": 0.85, "dry": 0.1, "wild": 0.35, "trees": 0.4, "tree": "oak", "rocks": 0.2},
    "area_km2": 2.9
   },
   {
@@ -558,6 +559,7 @@
    "cliffs": true,
    "colour": "#cdb469",
    "alpha": true,
+   "look": {"green": 0.85, "dry": 0.1, "wild": 0.4, "trees": 0.5, "tree": "cypress", "rocks": 0.5},
    "area_km2": 4.6
   },
   {
@@ -623,6 +625,7 @@
    "cliffs": false,
    "colour": "#80aa58",
    "alpha": true,
+   "look": {"green": 1.0, "dry": 0.03, "wild": 0.3, "trees": 0.9, "tree": "oak", "rocks": 0.1},
    "area_km2": 3.4
   },
   {
@@ -687,9 +690,10 @@
    ],
    "base_m": 200,
    "relief_m": 140,
-   "cliffs": false,
+   "cliffs": true,
    "colour": "#4e7052",
    "alpha": true,
+   "look": {"green": 0.85, "dry": 0.1, "wild": 0.6, "trees": 3.0, "tree": "pine", "rocks": 0.6},
    "area_km2": 5.7
   },
   {
@@ -762,6 +766,7 @@
    "cliffs": false,
    "colour": "#aaa05a",
    "alpha": true,
+   "look": {"green": 0.75, "dry": 0.08, "wild": 0.85, "trees": 0.6, "tree": "oak", "rocks": 0.1},
    "area_km2": 5.0
   },
   {
@@ -810,6 +815,7 @@
    "cliffs": false,
    "colour": "#b46246",
    "alpha": true,
+   "look": {"green": 0.2, "dry": 0.7, "wild": 0.3, "trees": 0.1, "tree": "pine", "rocks": 1.8},
    "area_km2": 3.9
   },
   {
@@ -878,6 +884,7 @@
    "cliffs": false,
    "colour": "#be825a",
    "alpha": true,
+   "look": {"green": 0.45, "dry": 0.3, "wild": 1.0, "trees": 0.05, "tree": "oak", "rocks": 0.4},
    "area_km2": 3.9
   },
   {
@@ -939,6 +946,7 @@
    "cliffs": false,
    "colour": "#5c6c60",
    "alpha": false,
+   "look": {"green": 0.7, "dry": 0.05, "wild": 1.0, "trees": 1.2, "tree": "cypress", "rocks": 0.05},
    "area_km2": 4.2
   },
   {
@@ -994,6 +1002,7 @@
    "cliffs": false,
    "colour": "#96948c",
    "alpha": false,
+   "look": {"green": 0.3, "dry": 0.55, "wild": 0.5, "trees": 0.3, "tree": "oak", "rocks": 0.9},
    "area_km2": 3.5
   },
   {
@@ -1042,6 +1051,7 @@
    "cliffs": true,
    "colour": "#788296",
    "alpha": false,
+   "look": {"green": 0.55, "dry": 0.35, "wild": 0.6, "trees": 0.2, "tree": "cypress", "rocks": 1.4},
    "area_km2": 1.7
   }
  ],
@@ -1309,8 +1319,6 @@
    "id": "mirrorfalls",
    "name": "Mirrormere falls",
    "line": [
-    [-984, -3168],
-    [-972, -3170],
     [-979, -3151],
     [-959, -3141],
     [-957, -3119],
@@ -1401,7 +1409,7 @@
     [-435, -2850],
     [-455, -2850]
    ],
-   "level_m": 210.5,
+   "level_m": 312.4,
    "depth_m": 18,
    "area_ha": 16.9,
    "rivers": {
@@ -1465,7 +1473,7 @@
     [1985, -1060],
     [1945, -1060]
    ],
-   "level_m": 1.5,
+   "level_m": 12.4,
    "depth_m": 3,
    "area_ha": 10.0,
    "island": {
@@ -1516,7 +1524,7 @@
     [1940, -1575],
     [1940, -1565]
    ],
-   "level_m": 10.4,
+   "level_m": 17.5,
    "depth_m": 3,
    "area_ha": 1.6
   },
@@ -1547,7 +1555,7 @@
     [1475, -520],
     [1465, -520]
    ],
-   "level_m": 9.5,
+   "level_m": 18.5,
    "depth_m": 3,
    "area_ha": 1.2
   },
@@ -1586,7 +1594,7 @@
     [845, -1460],
     [805, -1460]
    ],
-   "level_m": 1.5,
+   "level_m": 53.5,
    "depth_m": 3,
    "area_ha": 1.9,
    "island": {
@@ -1641,7 +1649,7 @@
     [1535, 1330],
     [1475, 1330]
    ],
-   "level_m": 5.5,
+   "level_m": 4.2,
    "depth_m": 3,
    "area_ha": 3.1
   },
@@ -1676,7 +1684,7 @@
     [1845, 1610],
     [1825, 1610]
    ],
-   "level_m": 6.0,
+   "level_m": 3.7,
    "depth_m": 3,
    "area_ha": 1.4
   },
@@ -1707,7 +1715,7 @@
     [1105, 2040],
     [1085, 2040]
    ],
-   "level_m": 3.3,
+   "level_m": 4.0,
    "depth_m": 3,
    "area_ha": 1.5
   },
@@ -1731,7 +1739,7 @@
     [1650, 2135],
     [1650, 2175]
    ],
-   "level_m": 4.2,
+   "level_m": 5.4,
    "depth_m": 14,
    "area_ha": 0.8
   },
@@ -1757,7 +1765,7 @@
     [4175, -230],
     [4155, -230]
    ],
-   "level_m": 90.4,
+   "level_m": 95.1,
    "depth_m": 3,
    "area_ha": 1.3
   },
@@ -1785,7 +1793,7 @@
     [3655, -2230],
     [3645, -2230]
    ],
-   "level_m": 198.0,
+   "level_m": 179.2,
    "depth_m": 3,
    "area_ha": 1.7
   }
@@ -1852,23 +1860,25 @@
     [-150, -2350],
     [550, -2050],
     [1250, -1650],
-    [1950, -1250],
+    [1700, -1400],
+    [1745, -1250],
+    [1745, -1050],
     [1800, -760]
    ],
-   "crossings": [
-    {
-     "river": "valen",
-     "at": [1819, -1325],
-     "kind": "bridge",
-     "name": null
-    },
-    {
-     "river": "valen",
-     "at": [1923, -1162],
-     "kind": "bridge",
-     "name": null
-    }
-   ]
+   "crossings": []
+  },
+  {
+   "id": "way_spire_causeway",
+   "name": "Way-Spire Causeway",
+   "class": "track",
+   "width_m": 3,
+   "surface": "gravel",
+   "note": "An earthen causeway over Way-Spire Mere to the island of the West Way-Spire.",
+   "line": [
+    [1745, -1250],
+    [1920, -1250]
+   ],
+   "crossings": []
   },
   {
    "id": "watch_road",
@@ -2052,6 +2062,12 @@
    "ground": "pad",
    "size": "capital",
    "culture": "coastal",
+   "wall": {"kind": "stone", "height_m": 9, "towers_every_m": 70},
+   "districts": [
+    {"culture": "dwarf", "bearing_deg": 60, "spread_deg": 30, "from": 0.45},
+    {"culture": "elf", "bearing_deg": 230, "spread_deg": 30, "from": 0.45}
+   ],
+   "harbour": {"at": [-2575, -600], "out": [-0.64, -0.77]},
    "features": [
     "Grand Sea-Wall",
     "Lighthouse of Solarius (own place)",
@@ -2070,6 +2086,7 @@
    "ground": "pad",
    "size": "town",
    "culture": "frontier",
+   "wall": {"kind": "palisade", "height_m": 4, "towers_every_m": 45},
    "features": [
     "Fort Oakhaven garrison",
     "rangers' lodge",
@@ -2100,6 +2117,7 @@
    "ground": "pad",
    "size": "town",
    "culture": "orc_fortress",
+   "wall": {"kind": "stone", "height_m": 8, "towers_every_m": 50},
    "features": [
     "Iron-Tusk Arena",
     "Hall of the Blood-Chant"

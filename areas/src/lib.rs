@@ -10,6 +10,7 @@
 //! in Engine. Placements use Engine's convention: metres, Y up, yaw in
 //! degrees where 0 faces +Z and 90 faces +X.
 
+pub mod continent;
 pub mod data;
 pub mod noise;
 pub mod world;

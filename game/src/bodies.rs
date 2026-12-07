@@ -87,11 +87,29 @@ pub fn player_rig(
     style: WeaponStyle,
     abilities: &[Ability],
 ) -> EngineResult<PlayerRig> {
+    player_rig_as(root, book, style, abilities, None)
+}
+
+/// [`player_rig`] for a made character: its people's base body
+/// ([`crate::character::Base`]) dressed in its look (hair and tints; the face
+/// sliders and height go on the entity). Without its own base, the stand-in.
+pub fn player_rig_as(
+    root: &Path,
+    book: &ClipBook,
+    style: WeaponStyle,
+    abilities: &[Ability],
+    character: Option<(&crate::character::Base, &solvane_rules::save::Look)>,
+) -> EngineResult<PlayerRig> {
     let private = private_assets(root);
-    let mh = private.join("metahuman/solvane");
-    let file = std::env::var("SOLVANE_CHARACTER")
-        .ok()
-        .filter(|v| !v.is_empty())
+    let own_base = character.filter(|(b, _)| b.own);
+    let mh = own_base.map_or_else(|| private.join("metahuman/solvane"), |(b, _)| b.dir.clone());
+    let file = own_base
+        .map(|(b, _)| b.file.clone())
+        .or_else(|| {
+            std::env::var("SOLVANE_CHARACTER")
+                .ok()
+                .filter(|v| !v.is_empty())
+        })
         // The Actors-made MetaHuman the wardrobe export fits garments to; Lorenzo before it.
         .unwrap_or_else(|| {
             if mh.join("actors-player.glb").exists() {
@@ -102,7 +120,7 @@ pub fn player_rig(
         });
     // The Actors player is tried first; one Engine cannot load (too many joints, WebP) falls back to Lorenzo.
     let mut loaded = None;
-    let file = if file == "actors-player.glb" {
+    let file = if file == "actors-player.glb" || own_base.is_some() {
         match AnimatedModel::load_with(mh.join(&file), &mh, &EngineLimits::default()) {
             Ok(m) => {
                 loaded = Some(m);
@@ -134,6 +152,9 @@ pub fn player_rig(
         Some(m) => m,
         None => AnimatedModel::load_with(dir.join(&file), &dir, &EngineLimits::default())?,
     };
+    if let (Some((base, look)), "metahuman") = (character, kind) {
+        crate::character::dress(&mut model, base, look)?;
+    }
     if kind == "metahuman" {
         // Engine's character looks: light through the skin, soft hair
         // cards with strand highlights, a sheen on the cloth.

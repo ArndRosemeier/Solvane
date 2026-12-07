@@ -99,7 +99,7 @@ fn main() -> EngineResult<()> {
             world.set_camera_lens(FOV_Y, 0.1);
             // The same land the game walks on (`solvane_game::land`); no
             // bodies, nobody walks here.
-            let meshes = spawn_land(world, &area, false)?.piece_meshes;
+            let meshes = spawn_land(world, &area, None, false)?.piece_meshes;
             world.report("pois", area.pois.len());
             world.report("piece_meshes", meshes);
             world.report("sight_coverage", area.sight_coverage());

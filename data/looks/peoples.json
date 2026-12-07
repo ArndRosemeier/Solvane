@@ -1,0 +1,249 @@
+{
+  "note": "How the peoples and classes are shown on the character creation screen: the lore line (world bible ch. 02 quotes), swatches for hair and eye colour (sRGB, chosen from the bible's descriptions), each class's role line (ch. 02 §3). Crest and sigil pictures: game/ui/img/crest_<people>.webp, sigil_<class>.webp.",
+  "peoples": {
+    "human": {
+      "name": "Human",
+      "lore": "Adaptable and ambitious, humans settle every climate and trade with every people. What they lack in innate gifts they make up for with sheer versatility.",
+      "hair_colours": [
+        "#1c1714",
+        "#3b2618",
+        "#6b4a2f",
+        "#a87b4f",
+        "#d9c08a",
+        "#8c3b1e"
+      ],
+      "eye_colours": [
+        "#5a3a1e",
+        "#7a5a2e",
+        "#4f7a55",
+        "#4a6a9a",
+        "#6a7480",
+        "#a8742e"
+      ]
+    },
+    "elf": {
+      "name": "Elf",
+      "lore": "Long-lived and graceful, elves remember the world before the cities. Keen senses and an old bond with the weave of magic make them peerless archers and enchanters.",
+      "hair_colours": [
+        "#e8e2d4",
+        "#c9c9d2",
+        "#d6b366",
+        "#141216",
+        "#8c3b1e",
+        "#b9c8de"
+      ],
+      "eye_colours": [
+        "#3a5ab0",
+        "#4f8a6a",
+        "#8a7ac0",
+        "#c9a04a",
+        "#6a8aa0",
+        "#3a3a3a"
+      ]
+    },
+    "dwarf": {
+      "name": "Dwarf",
+      "lore": "Stout delvers of stone and metal. Dwarven clans measure wealth in craft and grudges alike; their smiths are legend and their stubbornness more so.",
+      "hair_colours": [
+        "#8c3b1e",
+        "#a5552a",
+        "#3b2618",
+        "#7a5a32",
+        "#2a2624",
+        "#9a9a9a"
+      ],
+      "eye_colours": [
+        "#5a3a1e",
+        "#6a7480",
+        "#4a6a9a",
+        "#7a5a2e",
+        "#3a5a3a",
+        "#2a2a2a"
+      ]
+    },
+    "halfling": {
+      "name": "Halfling",
+      "lore": "Small, cheerful and far braver than they look. Halflings love good food and quiet hills, yet their luck and nimble fingers take them into every adventure.",
+      "hair_colours": [
+        "#5a3920",
+        "#9b7a4c",
+        "#a5552a",
+        "#d1a95e",
+        "#3b2618",
+        "#8a8a86"
+      ],
+      "eye_colours": [
+        "#5a3a1e",
+        "#7a5a2e",
+        "#4f7a55",
+        "#4a6a9a",
+        "#a8742e",
+        "#6a7480"
+      ]
+    },
+    "sylvan": {
+      "name": "Sylvan",
+      "lore": "Folk of the old forests, sylvans have bark-patterned skin and hair of living leaves that turns with their seasons. They speak with trees and heal with sap and song.",
+      "hair_colours": [
+        "#5f7d2e",
+        "#8a9a3c",
+        "#b5812e",
+        "#9c3a1e",
+        "#e0c25a",
+        "#4a5a3a"
+      ],
+      "eye_colours": [
+        "#c9a040",
+        "#7ab04a",
+        "#4a8a5a",
+        "#a0702e",
+        "#d0c070",
+        "#5a8a8a"
+      ]
+    },
+    "giantkin": {
+      "name": "Giantkin",
+      "lore": "Towering folk with giant blood, slow to anger and terrible when roused. Their skin often bears the hue of the mountains they came from.",
+      "hair_colours": [
+        "#2a2624",
+        "#5b4a3a",
+        "#c9c4ba",
+        "#7a2e1e",
+        "#8aa0b0",
+        "#3b2618"
+      ],
+      "eye_colours": [
+        "#6a8aa0",
+        "#4a6a9a",
+        "#5a3a1e",
+        "#8aa0b0",
+        "#a8742e",
+        "#3a3a3a"
+      ]
+    },
+    "orc": {
+      "name": "Orc",
+      "lore": "Fierce, proud and tribal, orcs value strength and honour above gold. Their war-chants carry for miles and their blood runs hot in battle.",
+      "hair_colours": [
+        "#141212",
+        "#3b2618",
+        "#7a2e1e",
+        "#d8d2c4",
+        "#5a4a3a",
+        "#2a2420"
+      ],
+      "eye_colours": [
+        "#e0b020",
+        "#c0281e",
+        "#e0701e",
+        "#8a5a1e",
+        "#d0c040",
+        "#3a2a1e"
+      ]
+    },
+    "goblin": {
+      "name": "Goblin",
+      "lore": "Wiry, clever and endlessly inventive, goblins scavenge, tinker and haggle. Big ears miss nothing; long noses smell every opportunity.",
+      "hair_colours": [
+        "#141212",
+        "#3b2618",
+        "#8c3b1e",
+        "#cfc8b8",
+        "#6a6a3a",
+        "#4a3a5a"
+      ],
+      "eye_colours": [
+        "#e0b020",
+        "#c0281e",
+        "#e0701e",
+        "#7ab04a",
+        "#d0c040",
+        "#8a5a1e"
+      ]
+    },
+    "drakeborn": {
+      "name": "Drakeborn",
+      "lore": "Scaled descendants of dragon-blood, horned and tailed, with slit-pupiled eyes that glow like embers. Proud warriors and fire-callers.",
+      "hair_colours": [
+        "#1c1714",
+        "#7a2e1e",
+        "#c9b48a",
+        "#3a3a44",
+        "#8a5a2a",
+        "#d8d2c4"
+      ],
+      "eye_colours": [
+        "#ff8a1e",
+        "#ffc02e",
+        "#e0401e",
+        "#c0e040",
+        "#a040e0",
+        "#40c0e0"
+      ]
+    },
+    "umbral": {
+      "name": "Umbral",
+      "lore": "Pale dwellers of the underworld whose veins shimmer with captured shadow. Their glowing eyes pierce darkness and their whispers bend minds.",
+      "hair_colours": [
+        "#e8e8f0",
+        "#b8b8c8",
+        "#141216",
+        "#6a5a8a",
+        "#3a3a5a",
+        "#c9a0d8"
+      ],
+      "eye_colours": [
+        "#b080ff",
+        "#80c0ff",
+        "#e0e0ff",
+        "#ff60a0",
+        "#60ffc0",
+        "#c0a0ff"
+      ]
+    }
+  },
+  "classes": {
+    "warrior": {
+      "role": "Premier Mitigation Tank · Physical Anchor · Frontline Bruiser"
+    },
+    "paladin": {
+      "role": "Defensive Hybrid Tank · Snap-Aggro Specialist · Undead Bane · Self-Sustaining Healer"
+    },
+    "shadowknight": {
+      "role": "Lifetap Hybrid Tank · Snap-Aggro Master · Feign-Death Puller · Solo Attrition Knight"
+    },
+    "cleric": {
+      "role": "Premier Healer · Resurrection Master · HP/Armor Buffer · Armored Undead-Bane"
+    },
+    "druid": {
+      "role": "Versatile Wild Healer · Sustained DoT/Nuke & Kite DPS · Star-Circle Porter · Outdoor Utility"
+    },
+    "shaman": {
+      "role": "Premier Debuffer (Slow/Malo) · Stat Buffer · HoT Healer · Master Alchemist"
+    },
+    "ranger": {
+      "role": "Sustained Archery & Dual-Wield DPS · Master Tracker · Snare & Outdoor Crowd Control"
+    },
+    "rogue": {
+      "role": "Premier Sustained Melee DPS · Lockpicker · Trap Disarmer · Stealth Corpse-Recovery"
+    },
+    "monk": {
+      "role": "Premier Dungeon Puller · Martial Burst/Sustained DPS · Avoidance Off-Tank"
+    },
+    "bard": {
+      "role": "Force-Multiplier Support (Song Weaving) · Active CC & Kiting · Speed, Mana & Haste"
+    },
+    "wizard": {
+      "role": "Premier Arcane Burst DPS · Way-Spire Teleporter · Emergency Evac & Snare/Root"
+    },
+    "magician": {
+      "role": "Premier Elemental Summoner · Sustained Pet & Nuke DPS · Logistics & Call of the Hero"
+    },
+    "enchanter": {
+      "role": "Premier Crowd Control (Mez/Charm) · Mana Clarity & Haste · Racial Illusions & Faction Diplomacy"
+    },
+    "necromancer": {
+      "role": "Premier Sustained DoT DPS · Anatomical Skeletal Minions · Mana Twitch & Corpse Summoning"
+    }
+  }
+}

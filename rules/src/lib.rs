@@ -13,7 +13,9 @@ pub mod inventory;
 pub mod items;
 pub mod load;
 pub mod loot;
+pub mod progress;
 pub mod rng;
+pub mod save;
 pub mod sheet;
 pub mod society;
 pub mod world;
@@ -27,4 +29,5 @@ pub use fight::{
 pub use inventory::{Inventory, ItemOp, Loc, Refusal as ItemRefusal};
 pub use load::{LoadError, Rules};
 pub use loot::{Drop, DropContext, Item, ItemSpec};
+pub use progress::{Gain, Progress};
 pub use sheet::{GearSpec, GearSum, Sheet};

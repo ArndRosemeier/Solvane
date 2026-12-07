@@ -1,0 +1,344 @@
+//! A character's look on Engine: the people's base body (made by Actors, one
+//! per people and body: `metahuman/solvane/peoples/<people>-<f|m>/`), with
+//! the player's choices mixed in live: face sliders as morph weights, height
+//! as a scale, hair as attached pieces, hair, skin and eye colour as tints.
+//!
+//! A people whose base is not there yet stands in the Actors player body
+//! (`actors-player.glb`), so creation works before every base exists.
+
+use crate::bodies::private_assets;
+use engine::glam::Vec4;
+use engine::prelude::*;
+use serde::Deserialize;
+use solvane_rules::save::{Body, Look};
+use solvane_rules::Rules;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+/// One face slider of a base: its morph target and how the people's faces spread on it.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+pub struct FaceSlider {
+    pub slider: String,
+    pub morph: String,
+    #[serde(default)]
+    pub mean: f32,
+    #[serde(default = "one")]
+    pub sd: f32,
+    /// The base face's own value on the slider (the morph's zero).
+    #[serde(default)]
+    pub base: f32,
+    /// The range the people's faces were seen in.
+    #[serde(default = "minus_one")]
+    pub min: f32,
+    #[serde(default = "one")]
+    pub max: f32,
+}
+
+fn minus_one() -> f32 {
+    -1.0
+}
+
+fn one() -> f32 {
+    1.0
+}
+
+/// A hair piece of a base: hair, brows, a beard, leaf hair, a crest.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+pub struct HairPiece {
+    pub id: String,
+    pub kind: String,
+    pub file: String,
+    #[serde(default)]
+    pub label: Option<String>,
+}
+
+/// A base's `look.json` (Actors' export writes it).
+#[derive(Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default)]
+pub struct BaseLook {
+    pub people: String,
+    pub body: String,
+    /// Height of the base as exported (top of the head), metres.
+    pub height_m: f32,
+    pub face: Vec<FaceSlider>,
+    pub hair: Vec<HairPiece>,
+    /// The colours the hair and iris textures have now (sRGB hex).
+    pub colours: BTreeMap<String, String>,
+    /// Material names by part: skin, hair, iris.
+    pub materials: BTreeMap<String, Vec<String>>,
+    /// The first look the screen shows: hair, eyebrows, beard ids.
+    pub default: BTreeMap<String, String>,
+    /// Colours the people come in, by part (skin, hair, iris), each with the
+    /// tint that turns the textures' own colour into it.
+    pub palettes: BTreeMap<String, Vec<Swatch>>,
+}
+
+/// One colour of a base's palette.
+#[derive(Deserialize, Clone, Debug, PartialEq, Default)]
+pub struct Swatch {
+    /// sRGB hex.
+    pub colour: String,
+    /// Linear tint on the texture's own colour.
+    pub factor: [f32; 3],
+}
+
+/// The base body a character of a people and body stands in.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Base {
+    /// Folder of `file` (its garments are in `garments/` beside it).
+    pub dir: PathBuf,
+    pub file: String,
+    pub look: BaseLook,
+    /// True when it is the people's own base, false for the stand-in.
+    pub own: bool,
+}
+
+/// Height the stand-in (the Actors human man) has, metres.
+const STAND_IN_HEIGHT_M: f32 = 1.81;
+
+impl Base {
+    /// The base of `people` and `body` in the private assets, or the stand-in.
+    pub fn find(root: &Path, people: &str, body: Body) -> Base {
+        let mh = private_assets(root).join("metahuman/solvane");
+        let dir = mh.join("peoples").join(format!("{people}-{}", body.id()));
+        if dir.join("character.glb").exists() {
+            let look = std::fs::read_to_string(dir.join("look.json"))
+                .ok()
+                .and_then(|t| {
+                    serde_json::from_str::<BaseLook>(&t)
+                        .map_err(|e| eprintln!("solvane: {}: {e}", dir.join("look.json").display()))
+                        .ok()
+                })
+                .unwrap_or_default();
+            return Base {
+                dir,
+                file: "character.glb".into(),
+                look,
+                own: true,
+            };
+        }
+        Base {
+            dir: mh,
+            file: "actors-player.glb".into(),
+            look: BaseLook {
+                people: "human".into(),
+                body: "m".into(),
+                height_m: STAND_IN_HEIGHT_M,
+                ..BaseLook::default()
+            },
+            own: false,
+        }
+    }
+
+    /// Exported height, or a guess from the people's range.
+    pub fn height_m(&self, rules: &Rules, people: &str) -> f32 {
+        if self.look.height_m > 0.1 {
+            return self.look.height_m;
+        }
+        rules
+            .character
+            .races
+            .get(people)
+            .map_or(STAND_IN_HEIGHT_M, |r| (r.height_m[0] + r.height_m[1]) * 0.5)
+    }
+
+    /// The uniform scale that makes this base `look.height_m` tall. The
+    /// stand-in only shows the people's size, so it scales to the people's
+    /// height range too.
+    pub fn scale(&self, rules: &Rules, people: &str, look: &Look) -> f32 {
+        (look.height_m / self.height_m(rules, people)).clamp(0.3, 2.5)
+    }
+
+    /// The palette colours of a part ("skin", "hair", "iris"), if the base has them.
+    pub fn palette(&self, part: &str) -> Vec<String> {
+        self.look
+            .palettes
+            .get(part)
+            .map(|p| p.iter().map(|s| s.colour.clone()).collect())
+            .unwrap_or_default()
+    }
+
+    /// The tint for `colour` of `part`: the palette's own factor, else the
+    /// ratio to the texture's colour (capped, so dark hair never turns to paint).
+    fn tint(&self, part: &str, colour: &str) -> Option<Vec3> {
+        if colour.is_empty() {
+            return None;
+        }
+        if let Some(s) = self
+            .look
+            .palettes
+            .get(part)
+            .and_then(|p| p.iter().find(|s| s.colour.eq_ignore_ascii_case(colour)))
+        {
+            return Some(Vec3::from_array(s.factor).clamp(Vec3::ZERO, Vec3::splat(32.0)));
+        }
+        let own = self
+            .look
+            .colours
+            .get(part)
+            .and_then(|h| linear(h))
+            .unwrap_or(Vec3::new(0.11, 0.06, 0.03));
+        let want = linear(colour)?;
+        Some((want / own.max(Vec3::splat(0.01))).min(Vec3::splat(6.0)))
+    }
+
+    /// Hair pieces of one kind.
+    pub fn pieces(&self, kind: &str) -> impl Iterator<Item = &HairPiece> {
+        let kind = kind.to_string();
+        self.look.hair.iter().filter(move |h| h.kind == kind)
+    }
+
+    pub fn garments(&self) -> PathBuf {
+        self.dir.join("garments")
+    }
+}
+
+/// An sRGB hex colour as linear RGB.
+pub fn linear(hex: &str) -> Option<Vec3> {
+    let h = hex.strip_prefix('#')?;
+    if h.len() < 6 {
+        return None;
+    }
+    let c = |i: usize| u8::from_str_radix(&h[i..i + 2], 16).ok();
+    let lin = |v: u8| {
+        let x = v as f32 / 255.0;
+        if x <= 0.04045 {
+            x / 12.92
+        } else {
+            ((x + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    Some(Vec3::new(lin(c(0)?), lin(c(2)?), lin(c(4)?)))
+}
+
+fn tint_materials(model: &mut AnimatedModel, names: &[String], k: Vec3) -> usize {
+    let mut n = 0;
+    for m in &mut model.meshes {
+        if names.iter().any(|x| m.material.starts_with(x.as_str())) {
+            if m.colors.len() != m.positions.len() {
+                m.colors = vec![Vec4::ONE; m.positions.len()];
+            }
+            for c in &mut m.colors {
+                *c = Vec4::new(c.x * k.x, c.y * k.y, c.z * k.z, c.w);
+            }
+            n += 1;
+        }
+    }
+    n
+}
+
+fn names(base: &Base, part: &str, fallback: &[&str]) -> Vec<String> {
+    base.look
+        .materials
+        .get(part)
+        .cloned()
+        .unwrap_or_else(|| fallback.iter().map(|s| s.to_string()).collect())
+}
+
+/// The base dressed in a look: the hair pieces attached and every tint
+/// applied (garments come later, from the wardrobe). Face sliders are morph
+/// weights on the spawned entity: [`face_weights`].
+pub fn dress(model: &mut AnimatedModel, base: &Base, look: &Look) -> EngineResult<()> {
+    let mut hair_mats: Vec<String> = names(
+        base,
+        "hair",
+        &["hair", "eyebrows", "beard", "mustache", "lashes"],
+    );
+    let mut wanted = vec![look.hair.clone(), look.beard.clone()];
+    if let Some(b) = base.look.default.get("eyebrows") {
+        wanted.push(b.clone());
+    }
+    for id in wanted.iter().filter(|w| !w.is_empty()) {
+        let Some(p) = base.look.hair.iter().find(|h| &h.id == id) else {
+            continue;
+        };
+        match AnimatedModel::load_with(base.dir.join(&p.file), &base.dir, &EngineLimits::default())
+        {
+            Ok(piece) => {
+                for m in &piece.meshes {
+                    hair_mats.push(m.material.clone());
+                }
+                model.attach_meshes(&piece)?;
+            }
+            Err(e) => eprintln!("solvane: hair {}: {e}", p.file),
+        }
+    }
+    for m in &mut model.meshes {
+        if hair_mats.iter().any(|x| m.material.starts_with(x.as_str())) {
+            m.maps.look = SurfaceLook::hair();
+        }
+    }
+    // Hair colour (every piece's materials, the scalp cap under the cards too).
+    if let Some(k) = base.tint("hair", &look.hair_colour) {
+        tint_materials(model, &hair_mats, k);
+    }
+    // Skin: a palette colour, then lighter or darker in one scale.
+    let skin = names(base, "skin", &["skin", "head", "body"]);
+    let s = 2f32.powf(look.skin_tone.clamp(-1.0, 1.0) * 0.9);
+    let k = base.tint("skin", &look.skin_colour).unwrap_or(Vec3::ONE) * s;
+    tint_materials(model, &skin, k);
+    // Eyes keep the people's own colour for now: the iris is a disc in the
+    // eyeball's texture, and tinting the whole eyeball would tint the white.
+    Ok(())
+}
+
+/// Morph weights for the face sliders the look sets (the base's sliders only).
+pub fn face_weights(base: &Base, look: &Look) -> Vec<(String, f32)> {
+    base.look
+        .face
+        .iter()
+        .map(|f| {
+            let v = look.face.get(&f.slider).copied().unwrap_or(f.base);
+            (f.morph.clone(), v - f.base)
+        })
+        .collect()
+}
+
+/// A small, seeded random source (SplitMix64).
+pub struct Dice(pub u64);
+
+impl Dice {
+    pub fn roll(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+
+    /// 0..1.
+    pub fn unit(&mut self) -> f32 {
+        (self.roll() >> 40) as f32 / (1u64 << 24) as f32
+    }
+
+    /// A normal draw (mean 0, sd 1), cut at 2.
+    pub fn normal(&mut self) -> f32 {
+        let (a, b) = (self.unit().max(1e-6), self.unit());
+        ((-2.0 * a.ln()).sqrt() * (std::f32::consts::TAU * b).cos()).clamp(-2.0, 2.0)
+    }
+
+    pub fn pick<'a, T>(&mut self, list: &'a [T]) -> Option<&'a T> {
+        if list.is_empty() {
+            None
+        } else {
+            Some(&list[(self.roll() % list.len() as u64) as usize])
+        }
+    }
+}
+
+/// A random, good-looking face: each slider drawn from the people's own
+/// spread, a little narrower than it (Arnd: Random always gives a
+/// well-rounded character; odd faces only through the sliders).
+pub fn random_face(base: &Base, dice: &mut Dice) -> BTreeMap<String, f32> {
+    base.look
+        .face
+        .iter()
+        .map(|f| {
+            let v = f.mean + f.sd * 0.7 * dice.normal();
+            (
+                f.slider.clone(),
+                v.clamp(f.min.min(f.max), f.max.max(f.min)),
+            )
+        })
+        .collect()
+}

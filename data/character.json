@@ -499,5 +499,9 @@
   "appearance": {
     "note": "Height may be chosen inside the race's height_m; scale and head ratios follow Actors (02 §1 roster). Every face, skin, hair and marking option Actors offers for the race is allowed; nothing is locked by class."
   },
-  "kill_on_sight_shift": -2400
+  "kill_on_sight_shift": -2400,
+  "start": {
+    "level": 10,
+    "note": "Alpha: new characters start at level 10, because the one playable map (the Suncoast patch east of Valenport) is a level 8 to 12 area. The real start is level 1 in each people's homeland once those maps exist."
+  }
 }

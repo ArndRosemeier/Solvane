@@ -65,6 +65,33 @@ pub struct Region {
     pub colour: String,
     /// In the alpha slice.
     pub alpha: bool,
+    /// A placeholder look until the region has its biome recipe (world plan W1).
+    #[serde(default)]
+    pub look: RegionLook,
+}
+
+/// A region's placeholder look: enough to tell the regions apart while
+/// walking, until each gets its biome recipe (W2).
+#[derive(Debug, Clone, Deserialize)]
+pub struct RegionLook {
+    /// 1 grass, 0 bare dry ground.
+    pub green: f32,
+    /// How much of the open ground is bare soil or rock.
+    pub dry: f32,
+    /// Long, uncut grass (0 grazed, 1 wild).
+    pub wild: f32,
+    /// Trees: 0 none, 1 groves and lone trees, 3 forest.
+    pub trees: f32,
+    /// cypress, oak or pine.
+    pub tree: String,
+    /// Rocks and boulders: 0 none, 1 some, 2 many.
+    pub rocks: f32,
+}
+
+impl Default for RegionLook {
+    fn default() -> Self {
+        RegionLook { green: 0.9, dry: 0.1, wild: 0.4, trees: 0.5, tree: "oak".into(), rocks: 0.3 }
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -164,12 +191,54 @@ pub struct Place {
     /// The authored map that builds it (e.g. the Suncoast patch).
     #[serde(default)]
     pub in_map: Option<String>,
+    /// A wall round a settlement.
+    #[serde(default)]
+    pub wall: Option<TownWall>,
+    /// Quarters where other peoples live, inside a settlement.
+    #[serde(default)]
+    pub districts: Vec<Quarter>,
+    /// Where a coastal settlement's harbour goes.
+    #[serde(default)]
+    pub harbour: Option<Harbour>,
+}
+
+/// A wall round a settlement.
+#[derive(Clone, Debug, Deserialize)]
+pub struct TownWall {
+    /// palisade or stone.
+    pub kind: String,
+    #[serde(default)]
+    pub height_m: Option<f32>,
+    #[serde(default)]
+    pub towers_every_m: Option<f32>,
+}
+
+/// A quarter of another people: a wedge round the settlement's centre, from
+/// `from` times its footprint outward.
+#[derive(Clone, Debug, Deserialize)]
+pub struct Quarter {
+    pub culture: String,
+    /// The wedge's middle as a compass bearing from the centre (0 north, 90 east).
+    pub bearing_deg: f32,
+    /// Half the wedge's angle.
+    pub spread_deg: f32,
+    /// Where it starts, as a share of the footprint radius.
+    pub from: f32,
+}
+
+/// A harbour: a point on the shore and the way out to sea (a unit vector, x east, z south).
+#[derive(Clone, Debug, Deserialize)]
+pub struct Harbour {
+    pub at: P2,
+    pub out: P2,
 }
 
 impl WorldMap {
-    /// Load `data/world/<continent>/map.json` from the data folder.
+    /// Load `data/world/<continent>/map.json` from the data folder. The
+    /// folder is lower case (`Veridia` reads `veridia/`), for every caller.
     pub fn load(data: &Path, continent: &str) -> Result<WorldMap, AreaError> {
-        crate::read(&data.join("world").join(continent).join("map.json"))
+        let folder = continent.to_lowercase();
+        crate::read(&data.join("world").join(folder).join("map.json"))
     }
 
     pub fn region(&self, id: &str) -> Option<&Region> {
@@ -325,6 +394,10 @@ impl WorldMap {
         for road in &self.roads {
             for river in &self.rivers {
                 for at in crossings(&road.line, &river.line) {
+                    // Inside a lake the road is a causeway over still water.
+                    if self.lakes.iter().any(|l| inside(&l.outline, at)) {
+                        continue;
+                    }
                     let listed = road
                         .crossings
                         .iter()
@@ -343,6 +416,39 @@ impl WorldMap {
                         "{}: crossing kind {} is neither bridge nor ford",
                         road.id, c.kind
                     ));
+                }
+            }
+        }
+        // Town walls, quarters and harbours say what Engine can build.
+        for p in &self.places {
+            if let Some(w) = &p.wall {
+                if w.kind != "palisade" && w.kind != "stone" {
+                    say(format!(
+                        "{}: wall kind {} is neither palisade nor stone",
+                        p.id, w.kind
+                    ));
+                }
+            }
+            for q in &p.districts {
+                if !(0.0..1.0).contains(&q.from) || !(0.0..=90.0).contains(&q.spread_deg) {
+                    say(format!(
+                        "{}: the {} quarter needs from in 0..1 and spread 0..90",
+                        p.id, q.culture
+                    ));
+                }
+            }
+            if let Some(h) = &p.harbour {
+                let len = (h.out[0] * h.out[0] + h.out[1] * h.out[1]).sqrt();
+                let out = |s: f32| [h.at[0] + h.out[0] * s, h.at[1] + h.out[1] * s];
+                if (len - 1.0).abs() > 0.02 {
+                    say(format!("{}: harbour out is not a unit vector", p.id));
+                } else if polyline_distance(&self.coast, h.at, true) > 30.0 {
+                    say(format!("{}: harbour is not on the shore", p.id));
+                } else if self.on_land(out(60.0)) || self.on_land(out(200.0)) {
+                    say(format!("{}: harbour does not face the sea", p.id));
+                }
+                if dist(h.at, p.at) > p.footprint_m.unwrap_or(0.0) {
+                    say(format!("{}: harbour lies outside its footprint", p.id));
                 }
             }
         }
