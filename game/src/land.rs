@@ -101,7 +101,6 @@ pub struct LandLoader {
     models: Option<Models>,
     pieces: Option<PieceSpawner>,
     stats: Option<LandStats>,
-    wait: bool,
 }
 
 impl LandLoader {
@@ -117,17 +116,7 @@ impl LandLoader {
             models: None,
             pieces: None,
             stats: None,
-            wait: false,
         }
-    }
-
-    /// Waits for the loading thread in [`LandLoader::step`] instead of
-    /// handing the frame back. For verify runs: their frames are counted,
-    /// so on a fast GPU they would all pass under the loading view while
-    /// the thread still works, and the run would check nothing.
-    pub fn waiting(mut self, wait: bool) -> LandLoader {
-        self.wait = wait;
-        self
     }
 
     /// How far along it is, 0 to 1.
@@ -147,7 +136,7 @@ impl LandLoader {
             return Ok(Some(stats));
         }
         if self.prepared.is_none() {
-            if !self.wait && !self.thread.as_ref().is_some_and(|t| t.is_finished()) {
+            if !self.thread.as_ref().is_some_and(|t| t.is_finished()) {
                 return Ok(None);
             }
             let p = self
@@ -1181,33 +1170,3 @@ pub fn spawn_road(world: &mut World, area: &Area, looks: &Looks) -> EngineResult
     Ok(())
 }
 
-
-/// How wooded the land is at a point, 0 (open) to 1 (in a wood), from the
-/// same clumps the scatter plants trees in: the patch's clumped tree rules
-/// inside it, the continent's forest and grove clumps outside. Wild
-/// animals and small life read their habitat from it.
-pub fn tree_cover(area: &Area, c: &Continent, x: f32, z: f32) -> f32 {
-    if c.patch_at(x, z).is_some() {
-        let mut v: f32 = 0.0;
-        for rule in &area.biome.scatter {
-            let tree = area.parts.parts.get(&rule.part).is_some_and(|p| p.shape == PartShape::Tree);
-            if !tree || rule.coverage >= 1.0 || rule.patch_m <= 0.0 {
-                continue;
-            }
-            // The clump field of `Land::in_clump`, kept soft at its edge.
-            let seed = area.seed() ^ (rule.id.len() as u64 * 0x9E37);
-            let n = noise::fbm2(seed, x / (rule.patch_m * 2.5), z / (rule.patch_m * 2.5), 3) * 0.5 + 0.5;
-            let edge = 1.0 - rule.coverage * 1.4;
-            v = v.max(smoothstep(edge - 0.02, edge + 0.04, n));
-        }
-        return v;
-    }
-    let look = &c.map.regions[c.scatter_region(x, z)].look;
-    let clump = |salt: u64, scale: f32, cover: f32| {
-        let n = noise::fbm2(c.map.seed ^ (salt * 0x51), x / scale, z / scale, 3) * 0.5 + 0.5;
-        smoothstep(1.0 - cover, 1.0 - cover + 0.08, n)
-    };
-    let forest = clump(1, 140.0, ((look.trees - 0.6) / 2.4).clamp(0.0, 0.95));
-    let grove = clump(2, 60.0, (look.trees * 0.25).min(0.6));
-    forest.max(grove * 0.7)
-}
