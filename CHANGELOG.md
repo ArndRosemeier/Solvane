@@ -2,11 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.094 (2026-12-07)
+## 0.095 (2026-12-07)
 - **Cats in every town** (Arnd: people know cats and look critically, so cat-typical things should happen). A new house cat made with AssetGenerator (`creature_house_cat`, 25 clips) lives in each town as it is drawn, one for every eight houses (2 to 8, `data/cats.json`). They wander, sit with the tail round their paws and groom, loaf, curl up for naps (more by day) and stretch after, stalk and pounce, and jump up onto barrels, well rims, benches and fence posts to sit or sleep there. Stand still near a friendly one and it trots over, tail up, rubs round your legs and sits beside you; run at one and it starts and darts off, up onto a perch when one is near. Engine 0.173 (`engine::cats`, `settlement::perches`).
 - `game/assets/creatures/LICENSE.md` says where the AssetGenerator creatures come from.
 - `SOLVANE_CAT=<n>` shoots the n-th nearest town cat from 2.4 m.
 - Engine pinned at 0.173.
+
+## 0.094 (2026-12-07)
+- Engine pinned at 0.171: feet no longer search every tree and prop in the world for the ground each frame (far groups are skipped), so the animation step costs less than half (3.3 to 1.3 ms in a cloud run of the Oakhaven walk). This targets the short stutter every few seconds at Oakhaven. Engine 0.170 brings verify reports with the real window size and the loading time.
 
 ## 0.093 (2026-12-07)
 - **Wild animals live in the land** (Arnd: wild animals need combat behaviour, birds too, insects for ambience). Red deer (a stag and his hinds), wild boar, foxes, rabbits and pheasants graze, wander and lie down in groups at wood edges and on meadows, dealt round the player from `data/wildlife.json` (a group per cell, by kind, region and habitat). Deer, foxes, rabbits and pheasants watch you come, then bolt; a boar fights back once attacked and goes back to its group when calm. Anything killed falls: deer and boar play their death, rabbits and pheasants topple. Each is a real fight unit (bestiary `red_deer_stag`, `red_deer_hind`, `red_fox`, `wild_rabbit`, `pheasant`, `razorback_boar`; families `game` and `small_game` drop hides and pelts, no coin). Tab finds foes before game.
