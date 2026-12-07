@@ -18,6 +18,7 @@ pub mod bodies;
 pub mod bot;
 pub mod character;
 pub mod clipbake;
+pub mod cliplib;
 pub mod clips;
 pub mod combat_hud;
 pub mod encounters;

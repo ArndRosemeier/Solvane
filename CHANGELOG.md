@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.077 (2026-12-07)
+- **No stand-ins, ever** (Arnd): the game no longer falls back to a stand-in body, to Lorenzo, or quietly skips a garment or hair piece it cannot load. At start it checks every file it needs (the player, all 20 people bases with their hair and garments, every garment of every armour tier, the clip library) and, if any is missing, stops with one error that lists them all. Later loads fail loudly too and name the file.
+- **The game ships its licensed assets** (`assets/`, see `systems/ASSETS.md`): the Epic MetaHuman player, the ten peoples' bodies (woman and man), their hair and fitted garments (`assets/metahuman/`, marked with the MetaHuman licence), so a checkout or `start.bat` has everything; PrivateAssets is no longer needed to play. The first update downloads about 1.7 GB.
+- **Mixamo clips, encrypted**: Adobe's terms forbid handing the clips out as files, so they ship as one encrypted file (`assets/mixamo/clips.pack`, ChaCha20-Poly1305) that the game opens in memory while loading; they are never on disk in the open. `pack_clips` (an example of the game crate) rebuilds it from the PrivateAssets library, byte for byte the same for the same clips.
+- CI checks out everything except the people bases (the tests load the player, its garments and the clip pack, which are now always there).
+
 ## 0.076 (2026-12-07)
 - **Engraved brass on the HUD** (Engine 0.154, from the HUD's paint-over target): rivets, scrolls and leaves round every portrait, the target portrait and the bags button; two armillary bands turn slowly round the player's portrait under a small crown; the target astrolabe has a star chart under its glass (tropics, ecliptic, twinkling constellations); leaves over each ability socket and capped ends with moon-glass beads on the arc. No game change: the skin's new `shape.filigree` and `shape.star_chart` come from Engine's moon-glass skin. Before/after: project files `ui-theme/game/engine-polish-before-after.jpg`.
 

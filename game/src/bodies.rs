@@ -1,5 +1,5 @@
 //! The bodies the fight is drawn with: the player's MetaHuman with combat
-//! clips baked from the private Mixamo library, and the creatures'
+//! clips baked from the Mixamo library, and the creatures'
 //! AssetGenerator models. Each body gets an Engine animation graph; the
 //! game drives it with a few values (speed, backwards), flags (in combat,
 //! dead) and triggers (one per swing, ability and flinch clip).
@@ -10,7 +10,7 @@
 use crate::clipbake;
 use crate::clips::ClipBook;
 use crate::encounters::CreatureLooks;
-use actors_core::{ClipLibraryClips, DirSource};
+use actors_core::ClipLibraryClips;
 use engine::prelude::*;
 use solvane_rules::data::{Ability, WeaponStyle};
 use std::collections::BTreeMap;
@@ -49,7 +49,7 @@ struct Loco {
 /// How a player body animates: the graph, and which triggers exist.
 pub struct PlayerRig {
     pub model: Arc<AnimatedModel>,
-    /// "metahuman" or "stand-in", for reports.
+    /// "metahuman", for reports.
     pub kind: &'static str,
     graph: AnimGraph,
     /// Trigger names of the swing variants, in order.
@@ -64,23 +64,31 @@ pub struct PlayerRig {
     /// How many clips were baked from the library, and how long it took.
     pub baked: usize,
     pub bake_s: f32,
-    /// The model file (`actors-player.glb`, `lorenzo.glb`, `character.glb`).
+    /// The model file (`actors-player.glb`, or `character.glb` of a people base).
     pub file: String,
     /// Where its garments are (`garments/` beside the MetaHuman), if any.
     pub garments: Option<PathBuf>,
 }
 
-/// Where the private assets are: `PRIVATE_ASSETS`, else next to the repo.
-pub fn private_assets(root: &Path) -> PathBuf {
-    std::env::var("PRIVATE_ASSETS")
-        .ok()
-        .filter(|v| !v.trim().is_empty())
-        .map(PathBuf::from)
-        .unwrap_or_else(|| root.join("../../PrivateAssets"))
+/// The licensed assets the game ships in this repo: `assets/` (see
+/// `systems/ASSETS.md`). `root` is the game crate's folder.
+pub fn assets(root: &Path) -> PathBuf {
+    root.join("../assets")
 }
 
-/// Loads the player's model (the MetaHuman, else the Actors stand-in) and
-/// bakes the combat clips of `style` and `abilities` onto it.
+/// Where the MetaHumans are: `assets/metahuman/` (the player, the people
+/// bases and their garments; Epic MetaHuman content, see the README there).
+pub fn metahumans(root: &Path) -> PathBuf {
+    assets(root).join("metahuman")
+}
+
+/// The encrypted Mixamo clip library ([`crate::cliplib`]).
+pub fn clip_pack(root: &Path) -> PathBuf {
+    assets(root).join(crate::cliplib::PACK)
+}
+
+/// Loads the player's model (the Actors-made MetaHuman) and bakes the
+/// combat clips of `style` and `abilities` onto it.
 pub fn player_rig(
     root: &Path,
     book: &ClipBook,
@@ -92,7 +100,8 @@ pub fn player_rig(
 
 /// [`player_rig`] for a made character: its people's base body
 /// ([`crate::character::Base`]) dressed in its look (hair and tints; the face
-/// sliders and height go on the entity). Without its own base, the stand-in.
+/// sliders and height go on the entity). No stand-in: a model that is missing
+/// or does not load is an error that names it.
 pub fn player_rig_as(
     root: &Path,
     book: &ClipBook,
@@ -100,59 +109,25 @@ pub fn player_rig_as(
     abilities: &[Ability],
     character: Option<(&crate::character::Base, &solvane_rules::save::Look)>,
 ) -> EngineResult<PlayerRig> {
-    let private = private_assets(root);
-    let own_base = character.filter(|(b, _)| b.own);
-    let mh = own_base.map_or_else(|| private.join("metahuman/solvane"), |(b, _)| b.dir.clone());
-    let file = own_base
-        .map(|(b, _)| b.file.clone())
-        .or_else(|| {
+    let (dir, file) = match character {
+        Some((b, _)) => (b.dir.clone(), b.file.clone()),
+        None => (
+            metahumans(root),
             std::env::var("SOLVANE_CHARACTER")
                 .ok()
                 .filter(|v| !v.is_empty())
-        })
-        // The Actors-made MetaHuman the wardrobe export fits garments to; Lorenzo before it.
-        .unwrap_or_else(|| {
-            if mh.join("actors-player.glb").exists() {
-                "actors-player.glb".into()
-            } else {
-                "lorenzo.glb".into()
-            }
-        });
-    // The Actors player is tried first; one Engine cannot load (too many joints, WebP) falls back to Lorenzo.
-    let mut loaded = None;
-    let file = if file == "actors-player.glb" || own_base.is_some() {
-        match AnimatedModel::load_with(mh.join(&file), &mh, &EngineLimits::default()) {
-            Ok(m) => {
-                loaded = Some(m);
-                file
-            }
-            Err(e) => {
-                eprintln!("solvane: {file}: {e}; using lorenzo.glb");
-                "lorenzo.glb".into()
-            }
-        }
-    } else {
-        file
+                .unwrap_or_else(|| "actors-player.glb".into()),
+        ),
     };
-    let (dir, file, kind) = if mh.join(&file).exists() {
-        (mh, file, "metahuman")
-    } else {
-        eprintln!(
-            "solvane: no {} in {}; using the stand-in character",
-            file,
-            mh.display()
-        );
-        (
-            root.join("../calibration/assets"),
-            "character.glb".to_string(),
-            "stand-in",
-        )
-    };
-    let mut model = match loaded {
-        Some(m) => m,
-        None => AnimatedModel::load_with(dir.join(&file), &dir, &EngineLimits::default())?,
-    };
-    if let (Some((base, look)), "metahuman") = (character, kind) {
+    if !dir.join(&file).is_file() {
+        return Err(EngineError::InvalidValue(format!(
+            "missing asset: {} (the player's body; see systems/ASSETS.md)",
+            dir.join(&file).display()
+        )));
+    }
+    let mut model = AnimatedModel::load_with(dir.join(&file), &dir, &EngineLimits::default())?;
+    let kind = "metahuman";
+    if let Some((base, look)) = character {
         crate::character::dress(&mut model, base, look)?;
     }
     if kind == "metahuman" {
@@ -170,9 +145,8 @@ pub fn player_rig_as(
         }
     }
 
-    // The combat clips: only on the MetaHuman (the library is fitted to its
-    // skeleton), and only when the private library is there.
-    let index = private.join("mixamo/clips/index.json");
+    // The combat clips, from the encrypted library (opened in memory only).
+    let pack = clip_pack(root);
     let mut speeds: BTreeMap<String, f32> = BTreeMap::new();
     let mut wanted: Vec<String> = vec![];
     let mut slot = |name: &str, n: usize| -> Vec<String> {
@@ -212,12 +186,18 @@ pub fn player_rig_as(
     }
     let started = std::time::Instant::now();
     let mut baked = 0;
-    let library = kind == "metahuman"
-        && index.exists()
-        && std::env::var("SOLVANE_CLIPS").map_or(true, |v| v != "off");
+    // SOLVANE_CLIPS=off leaves the library out on purpose (reported as
+    // `combat_clips` 0); otherwise a missing library is an error.
+    let library = std::env::var("SOLVANE_CLIPS").map_or(true, |v| v != "off");
+    if library && !pack.is_file() {
+        return Err(EngineError::InvalidValue(format!(
+            "missing asset: {} (the combat clip library; see systems/ASSETS.md)",
+            pack.display()
+        )));
+    }
     if library {
-        let mut lib = ClipLibraryClips::load(DirSource::new(index.parent().unwrap()), "index.json")
-            .map_err(bad)?;
+        let source = crate::cliplib::open(&pack).map_err(bad)?;
+        let mut lib = ClipLibraryClips::load(source, crate::cliplib::INDEX).map_err(bad)?;
         wanted.sort();
         wanted.dedup();
         let names: Vec<&str> = wanted.iter().map(String::as_str).collect();
@@ -227,11 +207,8 @@ pub fn player_rig_as(
             speeds.insert(name, mps);
             baked += 1;
         }
-    } else if kind == "metahuman" {
-        eprintln!(
-            "solvane: no clip library at {}; the player fights without combat clips",
-            index.display()
-        );
+    } else {
+        eprintln!("solvane: SOLVANE_CLIPS=off: the player fights without combat clips");
     }
     let has = |c: &str| model.find_clip(c).is_some();
     let first = |v: &[String]| v.first().filter(|c| has(c)).cloned();
@@ -444,9 +421,7 @@ pub fn player_rig_as(
         swing_hit_s: swing_hit_s.unwrap_or(0.35),
         baked,
         bake_s: started.elapsed().as_secs_f32(),
-        garments: (kind == "metahuman")
-            .then(|| dir.join("garments"))
-            .filter(|g| g.is_dir()),
+        garments: Some(dir.join("garments")),
         file,
     })
 }
