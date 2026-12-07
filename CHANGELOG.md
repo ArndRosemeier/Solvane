@@ -2,6 +2,21 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.061 (2026-12-07)
+- **Fighters look at each other** (Engine 0.132 look-at): every living fighter with a living target turns its head, neck and a little of its upper spine toward the target's face, within what a neck can turn, and eases back when the target dies or is dropped. Player and gnolls both do it (`bodies::look_at_targets`; skeletons without a head joint are skipped). A full fight passes every check, with both fighters looking.
+- Engine 0.136: held weapons and other moving meshes get TAA motion vectors (no smearing during swings), blend spaces in the anim graph (not used yet).
+
+## 0.060 (2026-12-07)
+- **Grass, clover and moss in the Concord road's joints** (Engine 0.133 `GroundLayers::with_joints`): short grass and clover root between the flags, and moss and dark earth fill the joints in patches, so the road reads as old and unmended. Data: `"joints": 0.75` on the biome's road paint set (`PaintSet.joints`, 0..1). Shots: `calibration/game/shots/joints1-close.png`, `joints1-f80.png`.
+- **Room for town ground**: Engine 0.129 paints up to 16 ground texture sets (was 8), and Engine 0.135 lays town surfaces from a town plan (cobbles, gravel lanes, rutted earth roads, trodden earth by doors and wells, level pads under houses). New texture sets for it: `trodden_earth`, `gravel`, `cobbles` (calibration/assets/textures).
+- Engine pin 0.135 (bcd7a86).
+
+## 0.059 (2026-12-07)
+- **Heal, rot and mez closer to their reference pictures** (project files `vfx/concepts/`). The heal is a narrow, bright golden updraft instead of a muddy column; the rot aura (damage over time) shows strong veins under the skin and more ash; the mez crystal cage is 1.75 times bigger, round the head. Same files as Engine 0.135's `spell_fx` example.
+
+## 0.058 (2026-12-07)
+- **Glowing spell bolts read as light, not smoke.** In a verify run of the real fight, Flash of Dawn's trail and impact looked like a dirty grey puff with dark specks (the coloured part was an absorbing mist). The six element bolts (radiant, arcane, psychic, astral, nature, poison) now draw that part as soft emitting glow: a golden comet with light on the ground, a bright burst on the body. Checked in Engine's effects lab, side and target views.
+
 ## 0.057 (2026-12-07)
 - **Items in the game (alpha M2, first pass).** What you wear is now real items, and kills drop things you can pick up and wear.
   - Rules: `Inventory::apply(ItemOp)` owns the paper doll (19 places), the satchel, bags and coin: move, split, equip, take off, loot, buy, sell, destroy, repair, death wear. Every refusal has a message (no room, wrong slot, needs level, two-hander and shield, ...). The character sheet comes from the worn items (`Rules::worn_gear`, `player_sheet_with`); a test pins it to the modelled kit (attributes within 8 %, armour 10 %, weapon damage 6 %). The combat simulator's output is unchanged.

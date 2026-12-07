@@ -95,7 +95,8 @@
       },
       "road": {
         "set": "road_flags",
-        "tile_m": 5.0
+        "tile_m": 5.0,
+        "joints": 0.75
       },
       "bank": {
         "set": "chalk_bank",

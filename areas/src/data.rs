@@ -187,6 +187,10 @@ pub struct PaintSet {
     /// colour it reads as past the grass distance, where no blades are drawn.
     #[serde(default)]
     pub crop: Option<[u8; 3]>,
+    /// How thickly grass and weeds grow in the joints of this set (0..1):
+    /// between a road's flags, a yard's cobbles. 0 for none.
+    #[serde(default)]
+    pub joints: f32,
 }
 
 /// One kind of thing scattered over the biome.
