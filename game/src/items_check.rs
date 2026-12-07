@@ -88,6 +88,19 @@ impl ItemsCheck {
         world.look_first_person(eye, look_yaw - LEFT_DEG, pitch);
     }
 
+    /// A close-up of the player's face for painting portraits
+    /// (`SOLVANE_SHOT=face`): the camera 0.75 m in front at eye height,
+    /// 25 degrees to the player's left, the face a little left of the middle.
+    pub fn face_cam(world: &mut World, feet: Vec3, yaw: f32, eye_m: f32) {
+        let y = (yaw + 25.0).to_radians();
+        let eye_at = feet + Vec3::Y * eye_m;
+        let cam = eye_at + Vec3::new(y.sin(), 0.0, y.cos()) * 0.75 + Vec3::Y * 0.03;
+        let to = eye_at - Vec3::Y * 0.08 - cam;
+        let look_yaw = to.x.atan2(to.z).to_degrees();
+        let pitch = (to.y / to.length().max(0.01)).asin().to_degrees();
+        world.look_first_person(cam, look_yaw, pitch);
+    }
+
     /// The items-only demo (`SOLVANE_DEMO=items`, no walk and no long
     /// fight): kill a one-hit-point gnoll in front of the player, again
     /// until one leaves loot (at most twelve). Returns the intents and whether

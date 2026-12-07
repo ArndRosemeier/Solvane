@@ -159,6 +159,8 @@ use solvane_rules::UnitId;
 /// What the combat HUD shows.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CombatView {
+    /// The player's own unit (a click on the portrait targets it).
+    pub unit: UnitId,
     pub name: String,
     pub class: String,
     pub level: u32,
@@ -220,6 +222,28 @@ pub struct TargetView {
     pub dead: bool,
     pub distance_m: f32,
     pub foe: bool,
+    /// Its portrait: a mob's creature and which of its models it wears, or
+    /// a player's people (`races.json` id).
+    pub creature: Option<(String, usize)>,
+    pub people: Option<String>,
+    /// Where the target astrolabe's arm points (degrees from straight up):
+    /// its place among the foes Tab goes through, so tabbing swings it.
+    pub arm_deg: f32,
+}
+
+/// Another player of the group, for the party frames.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PartyView {
+    pub unit: UnitId,
+    pub name: String,
+    /// "Cleric 14".
+    pub subtitle: String,
+    pub people: String,
+    pub health: f32,
+    pub power: Option<f32>,
+    /// A mob is on them.
+    pub threatened: bool,
+    pub dead: bool,
 }
 
 /// The combat HUD for `who`.
@@ -332,6 +356,12 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
             dead: !u.alive(),
             distance_m: f.distance(p.unit, t),
             foe: u.side() != me.side(),
+            creature: host.mob(t).map(|m| (m.creature.clone(), m.variant)),
+            people: host
+                .player_of(t)
+                .and_then(|w| host.player(w))
+                .map(|o| o.kit.race.clone()),
+            arm_deg: arm_deg(&host.tab_order(who), t),
         }
     });
     let threatened = host.mobs().any(|m| {
@@ -339,6 +369,7 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
         u.alive() && u.engaged() && u.target() == Some(p.unit)
     });
     Some(CombatView {
+        unit: p.unit,
         name: p.name.clone(),
         class: host
             .rules()
@@ -361,6 +392,57 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
         target,
         threatened,
     })
+}
+
+/// The astrolabe arm's angle for `t` among the foes in Tab order: spread
+/// over -35..35 degrees, upright for one alone or a target outside the list.
+pub fn arm_deg(order: &[UnitId], t: UnitId) -> f32 {
+    match order.iter().position(|u| *u == t) {
+        Some(i) if order.len() > 1 => -35.0 + 70.0 * i as f32 / (order.len() - 1) as f32,
+        _ => 0.0,
+    }
+}
+
+/// The rest of the group: every other player at the host, in join order.
+pub fn party(host: &Host, who: PlayerId) -> Vec<PartyView> {
+    let f = host.fight();
+    host.players()
+        .filter(|(w, _)| *w != who)
+        .map(|(_, p)| {
+            let u = f.unit(p.unit);
+            let sheet = u.sheet();
+            let power = sheet
+                .pools
+                .iter()
+                .find(|x| matches!(x.resource, Resource::Mana | Resource::Endurance))
+                .map(|x| {
+                    let max = sheet
+                        .pool_max
+                        .get(&x.resource)
+                        .copied()
+                        .unwrap_or(1.0)
+                        .max(1.0);
+                    (u.pool(x.resource) / max).clamp(0.0, 1.0)
+                });
+            let class = host
+                .rules()
+                .class(&p.kit.class)
+                .map_or(p.kit.class.clone(), |c| c.name.clone());
+            PartyView {
+                unit: p.unit,
+                name: p.name.clone(),
+                subtitle: format!("{class} {}", p.kit.level),
+                people: p.kit.race.clone(),
+                health: (u.hp() / f.max_hp(p.unit)).clamp(0.0, 1.0),
+                power,
+                threatened: host.mobs().any(|m| {
+                    let mu = f.unit(m.unit);
+                    mu.alive() && mu.engaged() && mu.target() == Some(p.unit)
+                }),
+                dead: !u.alive(),
+            }
+        })
+        .collect()
 }
 
 /// How a log line reads: the skin's palette names.
@@ -545,4 +627,49 @@ pub fn ability_or_status_name(host: &Host, id: &str) -> String {
         })
         .collect();
     words.join(" ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::host::OpenGround;
+    use solvane_rules::Rules;
+    use std::path::PathBuf;
+    use std::sync::OnceLock;
+
+    fn rules() -> &'static Rules {
+        static R: OnceLock<Rules> = OnceLock::new();
+        R.get_or_init(|| {
+            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
+        })
+    }
+
+    #[test]
+    fn the_party_frames_show_the_other_players() {
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        assert!(party(&h, me).is_empty(), "alone: no party frames");
+        let other = h.join("Brannoc", [2.0, 0.0, 0.0], 0.0);
+        let p = party(&h, me);
+        assert_eq!(p.len(), 1);
+        assert_eq!(p[0].name, "Brannoc");
+        assert_eq!(p[0].unit, h.player(other).unwrap().unit);
+        assert!(p[0].health > 0.99 && !p[0].dead);
+        assert_eq!(p[0].people, "human");
+        // The view knows its own unit, so a click on the portrait targets it.
+        assert_eq!(combat(&h, me).unwrap().unit, h.player(me).unwrap().unit);
+    }
+
+    #[test]
+    fn the_target_arm_swings_along_the_tab_order() {
+        assert_eq!(arm_deg(&[7], 7), 0.0);
+        assert_eq!(
+            arm_deg(&[3, 5], 9),
+            0.0,
+            "a target outside the list stands upright"
+        );
+        assert_eq!(arm_deg(&[3, 5, 8], 3), -35.0);
+        assert_eq!(arm_deg(&[3, 5, 8], 5), 0.0);
+        assert_eq!(arm_deg(&[3, 5, 8], 8), 35.0);
+    }
 }
