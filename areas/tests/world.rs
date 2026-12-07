@@ -85,3 +85,12 @@ fn every_alpha_region_has_a_settlement() {
         );
     }
 }
+
+#[test]
+fn valenport_has_its_harbour_and_quarters() {
+    let map = veridia();
+    let v = map.places.iter().find(|p| p.id == "valenport").unwrap();
+    assert!(v.harbour.is_some());
+    assert_eq!(v.districts.len(), 2);
+    assert_eq!(v.wall.as_ref().map(|w| w.kind.as_str()), Some("stone"));
+}

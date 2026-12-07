@@ -2,11 +2,17 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.069 (2026-12-07)
+## 0.071 (2026-12-07)
 - **The moon-glass HUD in the game** (alpha M3): the whole play screen is drawn on Engine's `UiSkin` (brass orrery rings holding cracked moon-glass, as in the mock Arnd chose). New: the armillary compass with the places ahead (a place's name and distance near the middle; marks only while a target hangs under it), party frames with portraits for every other player (click one to target them), the target astrolabe's arm swings as Tab moves along the foes, a bags button bottom right, the place name on arrival and refusals on the skin. The combat log is always there (systems/ENDGAME_UI.md). The old egui compass (`hud.rs`) is gone.
 - **Painted portraits** (Meta Muse, prompts in `game/ui/README.md`): the Actors-made player (from a face close-up in the game, `SOLVANE_SHOT=face`), one for each of the ten peoples (party frames, players as targets, `combat_hud::portrait_for` for character creation) and one for each Redjaw model (scout, ashpelt, pup, bone cackler) on the target frame. The HUD no longer shows the mock's Ysolde for the player.
 - `SOLVANE_DEMO=hud`: three companions join and three Redjaws stand ahead; the player tabs along them and fights. Checks: party frames, a Redjaw targeted, the arm swung, combat. The report has `hud_cpu_ms_avg` (3.4 ms on the cloud's 4-core software renderer).
 - Engine 0.146 (PR 206, in the pinned Engine): a label fading in a translucent colour no longer leaves a dark ghost of its outline.
+
+## 0.070 (2026-12-07)
+- **Town walls, Valenport's quarters and harbour on the map**, for the settlements loader (agreed with the town-planner work): a place may carry `wall` (palisade or stone, height, tower spacing), `districts` (quarters of other peoples as wedges round the centre) and `harbour` (a shore point and the way out to sea). Valenport gets a stone wall, a dwarf quarter to the north-east, an elf quarter to the south-west and its harbour at the Valen mouth facing north-west; Oakhaven a palisade; Grom-Vash a stone wall. The map tests check that walls are palisade or stone and that a harbour lies on the shore inside its town and faces the sea. The world map tool draws them in its footprints layer.
+
+## 0.069 (2026-12-07)
+- **The clouds drift** (Arnd: "clouds are not moving yet"): over the Suncoast a fresh sea breeze from the west (16 m/s east, 5 m/s south at the cloud bases) carries the clouds, so their shadows visibly sweep across the downs and the sun comes and goes. Data: light.json `cloud_shapes.wind_mps` (Engine's `VolumetricClouds::wind`; without it Engine's gentle default, about 6 m/s).
 
 ## 0.068 (2026-12-07)
 - **Real roots for the root spell** (Engine 0.148 `roots` effect layer): when something is rooted, gnarled roots burst out of the ground round it, overshoot, coil up its body and hold it, with broken root stumps round it, dirt clods, dust, cracked ground, a soft green sap light and rising sparks; they sink back into the soil when the root ends (`game/assets/fx/aura_root.json`, made against `vfx/concepts/root.webp`).
