@@ -177,7 +177,7 @@ fn main() -> EngineResult<()> {
             };
             let (yaw, pitch) = yaw_pitch(eye, look);
             world.look_first_person(eye, yaw, pitch);
-            if towns.update(world, eye)?.is_some() {
+            if towns.draw_now(world, eye)?.is_some() {
                 towns_drawn += 1;
             }
             world.report("towns_drawn", towns_drawn);

@@ -12,6 +12,7 @@
 
 pub mod continent;
 pub mod data;
+pub mod destinations;
 pub mod dungeon;
 pub mod noise;
 pub mod world;

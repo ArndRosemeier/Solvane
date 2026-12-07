@@ -70,14 +70,17 @@ pub fn starting_inventory(
     .map_err(|e| e.to_string())
 }
 
-/// The fight sheet of a player wearing what `inv` holds.
+/// The fight sheet of a player of `kit` wearing what `inv` holds: the
+/// class's abilities, and the GM's powers after them when the kit's GM
+/// switch is on.
 pub fn sheet_for(
     rules: &Rules,
     inv: &Inventory,
-    race: &str,
+    kit: &super::Kit,
     name: &str,
     fractured: bool,
 ) -> Result<Sheet, String> {
+    let race = kit.race.as_str();
     let gear = rules
         .worn_gear(&inv.owner.class, &inv.worn(), fractured)
         .map_err(|e| e.to_string())?;
@@ -85,6 +88,9 @@ pub fn sheet_for(
         .player_sheet_with(&inv.owner.class, race, inv.owner.level, &gear, "normal")
         .map_err(|e| e.to_string())?;
     s.name = name.to_string();
+    if kit.gm {
+        rules.add_gm_powers(&mut s);
+    }
     Ok(s)
 }
 
@@ -354,7 +360,7 @@ impl Host {
         let Some(p) = self.players.get(&who) else {
             return;
         };
-        match sheet_for(self.rules, &p.inventory, &p.kit.race, &p.name, false) {
+        match sheet_for(self.rules, &p.inventory, &p.kit, &p.name, false) {
             Ok(sheet) => {
                 let unit = p.unit;
                 self.fight.set_sheet(unit, sheet);

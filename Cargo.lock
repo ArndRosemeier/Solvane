@@ -796,7 +796,7 @@ dependencies = [
 [[package]]
 name = "engine"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=a8bc9f4f3aac6a4e8748cefb78dd07aa8c0f0601#a8bc9f4f3aac6a4e8748cefb78dd07aa8c0f0601"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=04211c40567ec66e80e45ae8c82e6ef85d23b4b5#04211c40567ec66e80e45ae8c82e6ef85d23b4b5"
 dependencies = [
  "bytemuck",
  "clipper2-rust",
@@ -1762,6 +1762,15 @@ name = "multiversion_no_op"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
+
+[[package]]
+name = "musicians"
+version = "0.1.0"
+dependencies = [
+ "engine",
+ "solvane_game",
+ "solvane_song",
+]
 
 [[package]]
 name = "naga"
@@ -3941,7 +3950,7 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 [[package]]
 name = "wgpu"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=a8bc9f4f3aac6a4e8748cefb78dd07aa8c0f0601#a8bc9f4f3aac6a4e8748cefb78dd07aa8c0f0601"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=04211c40567ec66e80e45ae8c82e6ef85d23b4b5#04211c40567ec66e80e45ae8c82e6ef85d23b4b5"
 dependencies = [
  "arrayvec",
  "bitflags 2.13.2",
@@ -3968,7 +3977,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=a8bc9f4f3aac6a4e8748cefb78dd07aa8c0f0601#a8bc9f4f3aac6a4e8748cefb78dd07aa8c0f0601"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=04211c40567ec66e80e45ae8c82e6ef85d23b4b5#04211c40567ec66e80e45ae8c82e6ef85d23b4b5"
 dependencies = [
  "arrayvec",
  "bit-set",

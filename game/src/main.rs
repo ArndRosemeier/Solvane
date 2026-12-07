@@ -24,10 +24,12 @@
 use engine::prelude::*;
 use engine::ui_skin::ButtonKind;
 use solvane_areas::continent::Continent;
+use solvane_areas::destinations::{Destinations, Starts};
 use solvane_areas::dungeon::Warren;
 use solvane_areas::world::WorldMap;
 use solvane_areas::Area;
 use solvane_game::bard_music::{BardMusic, Heard};
+use solvane_game::soundtrack::{self, Soundtrack, Spot};
 use solvane_game::bodies::{self, con_color, CreatureModels, PlayerRig};
 use solvane_game::bot::{angle_diff, FightBot};
 use solvane_game::character::Base;
@@ -38,6 +40,7 @@ use solvane_game::coop::{self as net, GuestSide, HostSide, HubConfig, Notice};
 use solvane_game::encounters::{CreatureLooks, EncountersFile};
 use solvane_game::front::{self, Front, FrontOut, Step};
 use solvane_game::fx::{Bodies, Body, SpellFx, Stage, Timing, BOLT_MPS};
+use solvane_game::gate::{Gate, GatePick};
 use solvane_game::held::Held;
 use solvane_game::host::{Event, Host, Motion, TICK_HZ};
 use solvane_game::intent::{Intent, PlayerId};
@@ -630,6 +633,7 @@ fn check_assets() -> EngineResult<()> {
     missing.extend(solvane_game::livestock::missing_files(&root()));
     missing.extend(solvane_game::town_cats::missing_files(&root()));
     missing.extend(solvane_game::wildlife::missing_files(&root()));
+    missing.extend(solvane_game::soundtrack::missing_files(&root()));
     let folk = FolkSpec::load(&root()).map_err(bad)?;
     missing.extend(solvane_game::townsfolk::missing_files(&root(), &folk));
     if missing.is_empty() {
@@ -786,6 +790,8 @@ fn main() -> EngineResult<()> {
         play = Some(start_play(rules, None, false, coop.clone())?);
     }
     let mut entering: Option<(CharacterSave, Coop, u32)> = None;
+    // The front end has the theme; the world's own music takes over inside.
+    let mut front_music = Soundtrack::load(&root(), now_s() ^ 0x5EED).map_err(bad)?;
     Engine::run_with_settings("Solvane", settings, move |world, frame| {
         if frame.first {
             // Escape is the game's: it clears the target or opens the game menu.
@@ -824,9 +830,13 @@ fn main() -> EngineResult<()> {
                 let (c, how) = (c.clone(), how.clone());
                 entering = None;
                 f.leave(world);
+                front_music.stop(world, 4.0);
                 play = Some(start_play(rules, Some(c), front_demo, how)?);
             }
             return Ok(());
+        }
+        if entering.is_none() {
+            front_music.update(world, &soundtrack::Now::menu(), frame.dt)?;
         }
         match f.frame(world, frame)? {
             FrontOut::Stay => {}
@@ -1001,12 +1011,29 @@ fn start_play(
     // SOLVANE_DEMO=portal: a wizard who has touched the West Way-Spire opens
     // a portal to it and walks through (no fight).
     let portal_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "portal");
+    // SOLVANE_DEMO=gate: a game master opens the Gate to a destination of
+    // destinations.json (SOLVANE_GATE_TO, else Oakhaven's market) and walks
+    // through: the portal demo with the GM's power.
+    let gate_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "gate");
+    let demo_to = if gate_demo {
+        solvane_game::host::gate_node_id(
+            &setting("SOLVANE_GATE_TO").unwrap_or_else(|| "oakhaven".into()),
+        )
+    } else {
+        PORTAL_DEMO_TO.to_string()
+    };
+    let demo_spell = if gate_demo { "gm_gate" } else { "way_spire_portal" };
+    let portal_demo = portal_demo || gate_demo;
     // SOLVANE_DEMO=inn with SOLVANE_START=<town>:inn (or another open
     // house): walk in through the door, no fight.
     let inn_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "inn");
     let mut inn_step = 0u8;
     // SOLVANE_DEMO=quests: before a quest giver, hail, take the quest, the journal (quest_check.rs).
     let quest_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "quests");
+    // SOLVANE_DEMO=musicians: before the town's band as soon as it is out
+    // (SOLVANE_HOUR picks the band: the market's by day, the inn's of an evening).
+    let music_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "musicians");
+    let mut music_stood: Option<f32> = None;
     let mut quest_check = solvane_game::quest_check::QuestCheck::default();
     let mut hud_check = solvane_game::hud_check::HudCheck::default();
     let mut hud_ms = 0.0f32;
@@ -1064,6 +1091,23 @@ fn start_play(
         .ok_or_else(|| bad("the map has no start"))?;
     // The map's towns (planned when first needed, drawn when the player comes near).
     let map_towns = Arc::new(solvane_game::towns::MapTowns::new(continent.clone()));
+    // Where characters are put down (gate.rs): a new character's home town
+    // (starts.json) and the GM gate's destinations (destinations.json).
+    let continent_id = continent.map.id.to_lowercase();
+    let spots = Arc::new(solvane_game::gate::Land::new(
+        continent.clone(),
+        map_towns.clone(),
+        &encounters,
+    ));
+    let data_dir = root().join("../data");
+    let starts = Starts::load(&data_dir, &continent_id).map_err(bad)?;
+    let destinations = Destinations::load(&data_dir, &continent_id).map_err(bad)?;
+    let mut wrong = starts.problems(&continent.map, rules.races.keys().map(String::as_str));
+    wrong.extend(destinations.problems(&continent.map));
+    if !wrong.is_empty() {
+        return Err(bad(wrong.join("; ")));
+    }
+    let mut gate = Gate::new(destinations, spots.clone());
     // SOLVANE_START=<place id> (valenport, grom_vash, ...): start there
     // instead, on the nearest road, facing along it.
     // SOLVANE_START=<town>:inn (or :temple, :smithy, :bakery, :hall): five
@@ -1156,6 +1200,31 @@ fn start_play(
         start.at = [at.x, at.y];
         start.yaw_deg = (site.x - at.x).atan2(site.y - at.y).to_degrees();
     }
+    // A new character begins in its people's town (starts.json); a saved
+    // one stands where it was, and SOLVANE_START and SOLVANE_WILD put the
+    // start elsewhere for development. (A guest arrives in the host's world.)
+    let new_here = character.as_ref().is_some_and(|c| {
+        let here = area.map.continent.as_deref().unwrap_or("veridia");
+        !c.place.as_ref().is_some_and(|p| p.map == here)
+    });
+    if new_here
+        && !joining
+        && setting("SOLVANE_START").is_none()
+        && setting("SOLVANE_WILD").is_none()
+    {
+        let people = &character.as_ref().expect("new_here").people;
+        let home = starts.of(people).map_err(bad)?;
+        // (Plans the town: behind the loading screen.)
+        let end = spots.start(home).map_err(|e| {
+            bad(format!("starts.json: the start of the people {people}: {e}"))
+        })?;
+        start.at = [end.at[0], end.at[2]];
+        start.yaw_deg = end.yaw_deg;
+        eprintln!(
+            "solvane: a new {people} begins in {}",
+            home.place.as_deref().unwrap_or("the world")
+        );
+    }
     // Stand on the middle of the road, if the start is by one.
     if let Some((d, w, q)) = area.road(start.at[0], start.at[1]) {
         if d < w && continent.patch_at(start.at[0], start.at[1]).is_some() {
@@ -1201,7 +1270,7 @@ fn start_play(
         Some(c) => host
             .join_saved(c, feet0.to_array(), start.yaw_deg)
             .map_err(bad)?,
-        None if portal_demo => {
+        None if portal_demo && !gate_demo => {
             let mut kit = solvane_game::host::Kit::new("wizard", "human", 40);
             kit.attuned.insert(PORTAL_DEMO_TO.to_string());
             host.join_as("Lorenzo", kit, feet0.to_array(), start.yaw_deg)
@@ -1215,6 +1284,11 @@ fn start_play(
             "solvane: world {} restored ({laid} mobs still dead)",
             world_save.name
         );
+    }
+    // SOLVANE_GM=1: the GM switch is on from the start (the game menu has
+    // it too): the game master's powers (data/gm.json) are on the bar.
+    if !joining && (gate_demo || setting("SOLVANE_GM").is_some_and(|v| v != "0")) {
+        host.apply_intent(who, Intent::Gm(true));
     }
     // The character's look: its people's base, face sliders and height.
     let base = character
@@ -1265,12 +1339,21 @@ fn start_play(
     };
     let style = rules.class(&kit.class).map_err(bad)?.weapon.style;
     // Portal spells ask where to go before they are cast.
+    // (The GM gate is one: its places are the destinations ready to test.)
     let portal_spells: BTreeSet<String> = rules
         .class(&kit.class)
         .map_err(bad)?
         .abilities
         .iter()
+        .chain(&rules.gm.abilities)
         .filter(|a| a.effects.portal.is_some())
+        .map(|a| a.id.clone())
+        .collect();
+    let gate_spells: BTreeSet<String> = (rules.gm.abilities.iter())
+        .filter(|a| {
+            (a.effects.portal.as_ref())
+                .is_some_and(|p| p.network == solvane_rules::data::TravelNetwork::Destinations)
+        })
         .map(|a| a.id.clone())
         .collect();
     let mut portal_menu: Option<String> = None;
@@ -1279,7 +1362,9 @@ fn start_play(
     let book = ClipBook::load(root().join("../data/looks/clips.json")).map_err(bad)?;
     // The whole kit, not only what is learned now: abilities that come with
     // a later level find their clips baked.
-    let abilities: Vec<_> = rules.class(&kit.class).map_err(bad)?.abilities.clone();
+    // (And the GM's powers: any character can be made a game master.)
+    let mut abilities: Vec<_> = rules.class(&kit.class).map_err(bad)?.abilities.clone();
+    abilities.extend(rules.gm.abilities.iter().cloned());
     let rig: PlayerRig = bodies::player_rig_as(
         &root(),
         &book,
@@ -1514,6 +1599,12 @@ fn start_play(
     // A bard who keeps songs up is heard: one improvised piece per bard (systems/MUSIC.md).
     let mut bard_music =
         BardMusic::load(&root().join("../data/music.json"), now_s() as u32).map_err(bad)?;
+    // Recorded pieces play quietly under the game, by land, hour, town and fight
+    // (systems/SOUNDTRACK.md); they make room for the bard.
+    let mut soundtrack = Soundtrack::load(&root(), now_s()).map_err(bad)?;
+    (soundtrack.rules())
+        .check_world(&continent.map, &rules.world)
+        .map_err(bad)?;
     let mut controls = Controls::default();
     let mut cam = Cam {
         orbit: 0.0,
@@ -1606,6 +1697,7 @@ fn start_play(
     // land (LandLoader), then the ground around the start, then the view fades.
     let mut land_loader: Option<land::LandLoader> = None;
     let mut towns_near_start: Option<u32> = None;
+    let towns_arrive = setting("SOLVANE_TOWNS").as_deref() == Some("arrive");
     let mut ground_since: Option<f32> = None;
     let enter_text = enter_text(character.as_ref().map_or("Lorenzo", |c| c.name.as_str()));
     // Work per frame while loading. The loading screen has its own thread,
@@ -1643,10 +1735,6 @@ fn start_play(
                     enter_text.clone(),
                 ));
             }
-            world.play_sound(
-                &Sound::stock(Stock::WindLoop, 0),
-                PlaySound::ambient().looped().volume(0.2).fade_in(3.0),
-            );
         }
         // Co-op: the session's news first (a guest's world arrives here, also
         // while loading), then a peer in this process (the co-op demos).
@@ -1787,8 +1875,10 @@ fn start_play(
         // the first frames), as many per frame as the budget allows.
         if let Some(drawn) = towns_near_start.as_mut() {
             let t = std::time::Instant::now();
-            loop {
-                match towns.update(world, feet0)? {
+            // SOLVANE_TOWNS=arrive: none behind the loading screen, so the
+            // start's town comes in the way a town does that one walks up to.
+            while !towns_arrive {
+                match towns.draw_now(world, feet0)? {
                     Some(id) => {
                         eprintln!("solvane: drew the town {id}");
                         folk_come(&mut folk, &towns, &id)?;
@@ -1907,7 +1997,14 @@ fn start_play(
                     combat_hud.say(format!("Friends could not be told: {e}"), "bad");
                 }
             }
-            if demo && !items_demo && !hud_demo && !portal_demo && !quest_demo && !inn_demo {
+            if demo
+                && !items_demo
+                && !hud_demo
+                && !portal_demo
+                && !quest_demo
+                && !inn_demo
+                && !music_demo
+            {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
                     let at = v
                         .target
@@ -2096,17 +2193,77 @@ fn start_play(
             world.set_eye_adaptation(Some(eye.range(-darker, brighter.min(cap))?));
         }
         parts.mark(world, "moving");
-        if let Some(id) = towns.update(world, feet)? {
-            eprintln!("solvane: drew the town {id}");
+        // (A town at the far end of a portal is seen through it: it comes in the same way.)
+        let mut near_towns = vec![feet];
+        near_towns.extend(doorways.far_eyes());
+        if let Some(id) = towns.update(world, &near_towns)? {
+            let a = towns.arrivals();
+            eprintln!(
+                "solvane: the town {id} came in over {} frames, by {now:.1} s (worst slice {:.1} ms; lights, livestock, cats, smoke {:.1?} ms)",
+                a.frames, a.worst_slice_ms, a.last_steps_ms
+            );
             folk_come(&mut folk, &towns, &id)?;
         }
+        {
+            let a = towns.arrivals();
+            world.report("towns that came in while playing", a.towns);
+            world.report("frames that took a slice of a town", a.frames);
+            world.report("worst town slice (ms)", format!("{:.1}", a.worst_slice_ms));
+            world.report(
+                "town last steps: lights, livestock, cats, smoke (ms)",
+                format!("{:.1?}", a.last_steps_ms),
+            );
+            if towns_arrive && now > 4.6 {
+                world.check("the start's town came in while the game ran", a.towns >= 1);
+            }
+        }
         parts.mark(world, "towns");
+        // The GM gate's destinations, as they are worked out.
+        gate.poll(&mut host, &wildlife).map_err(bad)?;
+        parts.mark(world, "gate");
         // The towns' folk on the world clock; the named people stand where the host can find them.
         {
             let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);
             folk.tick(world, day as f64 * 24.0 + hour as f64, &|x, z| {
                 continent.height(x, z)
             })?;
+            parts.mark(world, "townsfolk");
+            // The towns' bands: out in their hours, a piece when someone is near, then a rest.
+            folk.tick_music(world, hour, now, feet)?;
+            parts.mark(world, "musicians");
+            let bands: Vec<String> = (folk.bands())
+                .map(|b| {
+                    let state = if b.is_playing() { "playing" } else { "resting" };
+                    format!(
+                        "{} {}: {state}, {} pieces ({})",
+                        b.town, b.post, b.pieces, b.playing
+                    )
+                })
+                .collect();
+            world.report("bands", bands.join("; "));
+            if music_demo {
+                if let (None, Some(b)) = (music_stood, folk.bands().next()) {
+                    // Turned a little past them, so the player's own back
+                    // (the camera stands behind it) does not hide the band.
+                    let (at, yaw) = b.before(5.5, 0.0);
+                    host.put_player(who, at.to_array(), yaw + 22.0);
+                    eprintln!(
+                        "solvane: musicians demo stands before the {} band of {}",
+                        b.post, b.town
+                    );
+                    music_stood = Some(now);
+                }
+                // Dressed and out within a minute of play; a piece begun 20 s after that.
+                world.check(
+                    "the town's band came out",
+                    now < 60.0 || music_stood.is_some(),
+                );
+                world.check(
+                    "the band began a piece",
+                    music_stood.is_none_or(|t| now < t + 20.0)
+                        || folk.bands().any(|b| b.pieces > 0),
+                );
+            }
             for g in folk.givers() {
                 host.set_quest_person(&g.id, g.feet.to_array());
             }
@@ -2604,6 +2761,21 @@ fn start_play(
             .collect();
         bard_music.update(world, host.fight(), &heard, frame.dt);
         world.report("bard_weaves", bard_music.weaves());
+        {
+            let region = &continent.map.regions[continent.region_index(feet.x, feet.z)].id;
+            let now = soundtrack::Now {
+                spot: Spot::at(soundtrack.rules(), &continent.map, region, feet, cam.indoors > 0.5),
+                phase: rules.world.time_of(clock_s).1,
+                fight: in_fight,
+                dead,
+                // A bard's weave is the music while it plays; a town band
+                // by how much of it reaches the player.
+                live_music: if bard_music.weaves() > 0 { 1.0 } else { folk.band_heard(feet) },
+            };
+            soundtrack.update(world, &now, frame.dt)?;
+            world.report("music", soundtrack.playing().map_or("silence", |t| &t.id));
+            world.report("music_battle", soundtrack.in_battle());
+        }
         for e in world.take_anim_events() {
             if e.name == "footstep" && state.grounded && e.entity == me {
                 steps += 1;
@@ -2798,7 +2970,35 @@ fn start_play(
         parts.mark(world, "hud");
         // Doorways open, turn and close; a portal spell asks where to go.
         doorways.update(world, now)?;
-        if let Some(ab) = portal_menu.clone() {
+        // G opens the GM's Gate, like its place on the bar.
+        if !demo && !paused && portal_menu.is_none() && !inv_ui.open && !quest_ui.open() {
+            let typing = frame.ui.ctx().wants_keyboard_input();
+            let gate_on = (slot_ids.iter()).find(|id| gate_spells.contains(*id));
+            if let (Some(id), true, false) = (gate_on, frame.input.pressed(Key::G), typing) {
+                portal_menu = Some(id.clone());
+            }
+        }
+        if let Some(ab) = portal_menu.clone().filter(|ab| gate_spells.contains(ab)) {
+            // The GM gate: the list of places ready to test.
+            if !slot_ids.contains(&ab) {
+                portal_menu = None;
+            } else {
+                let reachable: Vec<String> = (host.portal_choices(who, &ab).iter())
+                    .map(|n| n.id.clone())
+                    .collect();
+                let title = (rules.gm.abilities.iter())
+                    .find(|a| a.id == ab)
+                    .map_or("Gate", |a| a.name.as_str());
+                match gate.menu(frame, &menu_skin, now, title, &reachable) {
+                    Some(GatePick::Go(to)) => {
+                        session.act(&mut host, who, Intent::Portal { ability: ab, to });
+                        portal_menu = None;
+                    }
+                    Some(GatePick::Cancel) => portal_menu = None,
+                    None => {}
+                }
+            }
+        } else if let Some(ab) = portal_menu.clone() {
             let choices: Vec<(String, String)> = host
                 .portal_choices(who, &ab)
                 .iter()
@@ -2876,21 +3076,28 @@ fn start_play(
         if portal_demo {
             // 3 s in: cast to the spire; once the doorway stands open, walk
             // through it and on a few steps.
-            if portal_step == 0 && now > 3.0 {
+            // (The Gate's destination is there once it has been worked out.)
+            let known = host.travel_nodes().iter().any(|n| n.id == demo_to);
+            // The Gate's list is up from second 1 to 3 (for a picture of it).
+            if gate_demo && portal_step == 0 {
+                portal_menu = (now > 1.0 && now <= 3.0).then(|| demo_spell.to_string());
+            }
+            if portal_step == 0 && now > 3.0 && known {
                 session.act(
                     &mut host,
                     who,
                     Intent::Portal {
-                        ability: "way_spire_portal".into(),
-                        to: PORTAL_DEMO_TO.into(),
+                        ability: demo_spell.into(),
+                        to: demo_to.clone(),
                     },
                 );
                 portal_step = 1;
             }
-            let open_since = host
-                .doorways()
-                .first()
-                .map(|d| d.until.unwrap_or(0.0) - 30.0);
+            let open_s = if gate_demo { 60.0 } else { 30.0 };
+            // (Not a dungeon's mouth, which stands for good.)
+            let open_since = (host.doorways().iter())
+                .find(|d| d.to.as_deref() == Some(demo_to.as_str()))
+                .map(|d| d.until.unwrap_or(0.0) - open_s);
             if portal_step == 1 && open_since.is_some_and(|t| host.time_s() > t + 1.5) {
                 session.act(&mut host, who, Intent::Walk(true));
                 session.act(
@@ -2917,14 +3124,21 @@ fn start_play(
             if crossed > 0 && state.grounded {
                 grounded_after_crossing += frame.dt;
             }
-            let spire = host.travel_nodes().iter().find(|n| n.id == PORTAL_DEMO_TO);
+            let spire = host.travel_nodes().iter().find(|n| n.id == demo_to);
             if let (Some(t), Some(n)) = (crossed_at, spire) {
                 if now > t + 4.5 {
                     world.check("a portal doorway opened", doorways.opened >= 1);
                     world.check("the player walked through the doorway", crossed >= 1);
                     let d = Vec3::new(n.door[0], 0.0, n.door[2])
                         .distance(Vec3::new(feet.x, 0.0, feet.z));
-                    world.check("the player came out at the West Way-Spire", d < 15.0);
+                    world.check(
+                        if gate_demo {
+                            "the player came out at the Gate's destination"
+                        } else {
+                            "the player came out at the West Way-Spire"
+                        },
+                        d < 15.0,
+                    );
                     world.check(
                         "solid ground under the player at the far end",
                         grounded_after_crossing > 1.0 && feet.y > ground_at(&continent, feet) - 0.6,
@@ -2936,6 +3150,22 @@ fn start_play(
                     "the portal opened and was crossed by second 30",
                     crossed >= 1,
                 );
+            }
+            if gate_demo {
+                let not_ready: Vec<String> = (gate.destinations().destinations.iter())
+                    .zip(gate.ready())
+                    .filter_map(|(d, r)| match r {
+                        solvane_game::gate::Ready::No(why) => Some(format!("{}: {why}", d.id)),
+                        _ => None,
+                    })
+                    .collect();
+                if now > 20.0 {
+                    world.check("the Gate is on the game master's bar", slot_ids.iter().any(|s| s == "gm_gate"));
+                    world.check("every destination of the Gate was worked out", gate.waiting() == 0);
+                    world.check("every destination of the Gate is ready", not_ready.is_empty());
+                }
+                world.report("gate_waiting", gate.waiting());
+                world.report("gate_not_ready", not_ready.join("; "));
             }
             world.report("portal_step", portal_step);
         }
@@ -3171,6 +3401,7 @@ fn start_play(
                     Session::Guest(_) => Some("You are a guest in a friend's world".to_string()),
                 };
                 let invite = matches!(session, Session::Solo);
+                let gm = host.player(who).is_some_and(|p| p.kit.gm);
                 match game_menu(
                     frame,
                     &menu_skin,
@@ -3179,7 +3410,20 @@ fn start_play(
                     saved_at,
                     invite,
                     line.as_deref(),
+                    gm,
                 ) {
+                    Some(MenuPick::Gm) => {
+                        session.act(&mut host, who, Intent::Gm(!gm));
+                        combat_hud.say(
+                            if gm {
+                                "GM powers are off".to_string()
+                            } else {
+                                "GM powers are on: the Gate is on your bar (G)".to_string()
+                            },
+                            "gold",
+                        );
+                        paused = false;
+                    }
                     Some(MenuPick::Invite) => {
                         match HubConfig::load(&root()) {
                             Ok(cfg) => {
@@ -3354,6 +3598,8 @@ fn place_menu(
 
 /// What the game menu's buttons say.
 enum MenuPick {
+    /// The GM switch (the game master's powers, for testing).
+    Gm,
     Invite,
     Resume,
     Save,
@@ -3372,12 +3618,13 @@ fn game_menu(
     saved_at: Option<f32>,
     invite: bool,
     coop: Option<&str>,
+    gm: bool,
 ) -> Option<MenuPick> {
     use engine::egui::{pos2, vec2, Align2, Rect};
     let ui = frame.ui.skin(skin, now).design_height(900.0);
     let s = ui.size();
     ui.dim(0.55);
-    let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.5), vec2(340.0, 500.0));
+    let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.5), vec2(340.0, 566.0));
     ui.block("game_menu", panel);
     ui.titled_panel(panel, "Paused");
     let b = |k: f32| {
@@ -3435,6 +3682,19 @@ fn game_menu(
             .clicked
     {
         pick = Some(MenuPick::Invite);
+    }
+    // The game master's powers, for testing (data/gm.json): the Gate to
+    // every place that is ready to test.
+    let gm_label = if gm {
+        "GM powers: on"
+    } else {
+        "GM powers: off"
+    };
+    if ui
+        .button("gm_gm", b(5.0), gm_label, ButtonKind::Normal, true)
+        .clicked
+    {
+        pick = Some(MenuPick::Gm);
     }
     if let Some(line) = coop {
         ui.label(
