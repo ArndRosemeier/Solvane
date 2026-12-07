@@ -873,9 +873,13 @@ fn start_play(
     // The map's towns, drawn whole when the player comes near.
     let mut towns = solvane_game::towns::NearTowns::new(std::sync::Arc::new(
         solvane_game::towns::MapTowns::new(continent.clone()),
-    ))
-    .with_livestock(solvane_game::livestock::Livestock::load(&root())?);
+    ));
+    if setting("SOLVANE_ANIMALS").as_deref() != Some("off") {
+        towns = towns.with_livestock(solvane_game::livestock::Livestock::load(&root())?);
+    }
     let mut first = true;
+    let anim_log = setting("SOLVANE_ANIM_LOG").is_some();
+    let mut anim_logged = 0.0f32;
     // Loading, a step per frame under the loading view (loading.rs): the
     // land (LandLoader), then the ground around the start, then the view fades.
     let mut land_loader: Option<land::LandLoader> = None;
@@ -1166,6 +1170,20 @@ fn start_play(
             let (herds, animals) = l.herds().counts();
             world.report("herds", herds);
             world.report("farm animals", animals);
+        }
+        // How many full animated characters the frame poses (player,
+        // mobs, near farm animals): `SOLVANE_ANIM_LOG=1` prints it every
+        // 2 s next to the CPU trace.
+        let animated = world.animated_entities().count();
+        world.report("animated", animated);
+        if anim_log && (now - anim_logged) >= 2.0 {
+            anim_logged = now;
+            eprintln!(
+                "solvane: {animated} animated, {} mobs, at {:.0} {:.0}",
+                host.mobs().count(),
+                feet.x,
+                feet.z
+            );
         }
         world.set_place(
             me,
