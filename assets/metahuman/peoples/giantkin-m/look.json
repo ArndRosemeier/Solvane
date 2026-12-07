@@ -1,0 +1,911 @@
+{
+ "people": "giantkin",
+ "body": "m",
+ "height_m": 2.901,
+ "face": [
+  {
+   "slider": "face.feminine",
+   "morph": "face:face.feminine",
+   "mean": 0,
+   "sd": 0.076,
+   "min": -0.158,
+   "max": 0.252
+  },
+  {
+   "slider": "face.width",
+   "morph": "face:face.width",
+   "mean": 0,
+   "sd": 0.197,
+   "min": -0.359,
+   "max": 0.343
+  },
+  {
+   "slider": "face.length",
+   "morph": "face:face.length",
+   "mean": 0,
+   "sd": 0.09,
+   "min": -0.242,
+   "max": 0.278
+  },
+  {
+   "slider": "jaw.width",
+   "morph": "face:jaw.width",
+   "mean": 0,
+   "sd": 0.131,
+   "min": -0.3,
+   "max": 0.402
+  },
+  {
+   "slider": "chin.length",
+   "morph": "face:chin.length",
+   "mean": 0,
+   "sd": 0.215,
+   "min": -0.326,
+   "max": 0.379
+  },
+  {
+   "slider": "chin.forward",
+   "morph": "face:chin.forward",
+   "mean": 0,
+   "sd": 0.152,
+   "min": -0.315,
+   "max": 0.388
+  },
+  {
+   "slider": "cheekbones",
+   "morph": "face:cheekbones",
+   "mean": 0,
+   "sd": 0.119,
+   "min": -0.344,
+   "max": 0.356
+  },
+  {
+   "slider": "cheeks",
+   "morph": "face:cheeks",
+   "mean": 0,
+   "sd": 0.177,
+   "min": -0.353,
+   "max": 0.35
+  },
+  {
+   "slider": "forehead.height",
+   "morph": "face:forehead.height",
+   "mean": 0,
+   "sd": 0.192,
+   "min": -0.358,
+   "max": 0.346
+  },
+  {
+   "slider": "eyes.size",
+   "morph": "face:eyes.size",
+   "mean": 0,
+   "sd": 0.149,
+   "min": -0.333,
+   "max": 0.368
+  },
+  {
+   "slider": "eyes.spacing",
+   "morph": "face:eyes.spacing",
+   "mean": 0,
+   "sd": 0.166,
+   "min": -0.354,
+   "max": 0.35
+  },
+  {
+   "slider": "eyes.height",
+   "morph": "face:eyes.height",
+   "mean": 0,
+   "sd": 0.293,
+   "min": -0.404,
+   "max": 0.368
+  },
+  {
+   "slider": "eyes.tilt",
+   "morph": "face:eyes.tilt",
+   "mean": 0,
+   "sd": 0.167,
+   "min": -0.35,
+   "max": 0.351
+  },
+  {
+   "slider": "brows.height",
+   "morph": "face:brows.height",
+   "mean": 0,
+   "sd": 0.282,
+   "min": -0.389,
+   "max": 0.345
+  },
+  {
+   "slider": "brows.ridge",
+   "morph": "face:brows.ridge",
+   "mean": 0,
+   "sd": 0.214,
+   "min": -0.338,
+   "max": 0.386
+  },
+  {
+   "slider": "nose.width",
+   "morph": "face:nose.width",
+   "mean": 0,
+   "sd": 0.172,
+   "min": -0.377,
+   "max": 0.326
+  },
+  {
+   "slider": "nose.length",
+   "morph": "face:nose.length",
+   "mean": 0,
+   "sd": 0.192,
+   "min": -0.32,
+   "max": 0.385
+  },
+  {
+   "slider": "nose.bridge",
+   "morph": "face:nose.bridge",
+   "mean": 0,
+   "sd": 0.246,
+   "min": -0.334,
+   "max": 0.416
+  },
+  {
+   "slider": "mouth.width",
+   "morph": "face:mouth.width",
+   "mean": 0,
+   "sd": 0.1,
+   "min": -0.345,
+   "max": 0.261
+  },
+  {
+   "slider": "lips.fullness",
+   "morph": "face:lips.fullness",
+   "mean": 0,
+   "sd": 0.202,
+   "min": -0.324,
+   "max": 0.383
+  },
+  {
+   "slider": "ears.size",
+   "morph": "face:ears.size",
+   "mean": 0,
+   "sd": 0.114,
+   "min": -0.346,
+   "max": 0.355
+  },
+  {
+   "slider": "ears.out",
+   "morph": "face:ears.out",
+   "mean": 0,
+   "sd": 0.19,
+   "min": -0.347,
+   "max": 0.357
+  }
+ ],
+ "expressions": [
+  "blink",
+  "mouthOpen",
+  "smile",
+  "laugh",
+  "sad",
+  "angry",
+  "surprise",
+  "fear",
+  "disgust",
+  "pain",
+  "shout"
+ ],
+ "hair": [
+  {
+   "id": "Hair_L_MessyClumps",
+   "kind": "hair",
+   "file": "hair/Hair_L_MessyClumps.glb"
+  },
+  {
+   "id": "Hair_S_Messy",
+   "kind": "hair",
+   "file": "hair/Hair_S_Messy.glb"
+  },
+  {
+   "id": "Hair_L_Straight",
+   "kind": "hair",
+   "file": "hair/Hair_L_Straight.glb"
+  },
+  {
+   "id": "Hair_L_StraightBangs",
+   "kind": "hair",
+   "file": "hair/Hair_L_StraightBangs.glb"
+  },
+  {
+   "id": "Hair_M_TwistedBraids",
+   "kind": "hair",
+   "file": "hair/Hair_M_TwistedBraids.glb"
+  },
+  {
+   "id": "Hair_S_Cornrows",
+   "kind": "hair",
+   "file": "hair/Hair_S_Cornrows.glb"
+  },
+  {
+   "id": "Eyebrows_M_Dense",
+   "kind": "eyebrows",
+   "file": "hair/Eyebrows_M_Dense.glb"
+  },
+  {
+   "id": "Eyebrows_M_Unruly",
+   "kind": "eyebrows",
+   "file": "hair/Eyebrows_M_Unruly.glb"
+  },
+  {
+   "id": "Eyebrows_M_Thick",
+   "kind": "eyebrows",
+   "file": "hair/Eyebrows_M_Thick.glb"
+  },
+  {
+   "id": "Beard_L_Full",
+   "kind": "beard",
+   "file": "hair/Beard_L_Full.glb"
+  },
+  {
+   "id": "Beard_M_Curly",
+   "kind": "beard",
+   "file": "hair/Beard_M_Curly.glb"
+  },
+  {
+   "id": "Beard_S_Full",
+   "kind": "beard",
+   "file": "hair/Beard_S_Full.glb"
+  }
+ ],
+ "default": {
+  "hair": "Hair_L_MessyClumps",
+  "eyebrows": "Eyebrows_M_Dense",
+  "beard": "Beard_L_Full"
+ },
+ "colours": {
+  "skin": "#7e8ca0",
+  "hair": "#090706",
+  "eyes": "#a0d5fb"
+ },
+ "materials": {
+  "skin": [
+   "skin_body",
+   "head"
+  ],
+  "hair": [
+   "hair",
+   "eyebrows",
+   "beard"
+  ],
+  "iris": [
+   "eyeL",
+   "eyeR"
+  ]
+ },
+ "palettes": {
+  "skin": [
+   {
+    "colour": "#94948f",
+    "factor": [
+     1.417,
+     1.128,
+     0.779
+    ]
+   },
+   {
+    "colour": "#808fa3",
+    "factor": [
+     1.026,
+     1.044,
+     1.045
+    ]
+   },
+   {
+    "colour": "#997a61",
+    "factor": [
+     1.527,
+     0.747,
+     0.339
+    ]
+   },
+   {
+    "colour": "#c7997a",
+    "factor": [
+     2.734,
+     1.215,
+     0.558
+    ]
+   },
+   {
+    "colour": "#abb4bc",
+    "factor": [
+     1.96,
+     1.733,
+     1.431
+    ]
+   },
+   {
+    "colour": "#6b6b6b",
+    "factor": [
+     0.706,
+     0.562,
+     0.419
+    ]
+   },
+   {
+    "colour": "#8c664d",
+    "factor": [
+     1.262,
+     0.507,
+     0.208
+    ]
+   }
+  ],
+  "hair": [
+   {
+    "colour": "#e0e0db",
+    "factor": [
+     273.969,
+     352.246,
+     390.172
+    ]
+   },
+   {
+    "colour": "#8c8a85",
+    "factor": [
+     96.376,
+     119.053,
+     127.952
+    ]
+   },
+   {
+    "colour": "#6b240f",
+    "factor": [
+     53.929,
+     8.184,
+     2.689
+    ]
+   },
+   {
+    "colour": "#090807",
+    "factor": [
+     0.992,
+     1.093,
+     1.19
+    ]
+   },
+   {
+    "colour": "#bfd9f2",
+    "factor": [
+     191.278,
+     325.728,
+     488.702
+    ]
+   },
+   {
+    "colour": "#9e4d1f",
+    "factor": [
+     125.338,
+     34.47,
+     7.364
+    ]
+   }
+  ],
+  "iris": [
+   {
+    "colour": "#99ccf2",
+    "factor": [
+     0.906,
+     0.907,
+     0.923
+    ]
+   },
+   {
+    "colour": "#75858f",
+    "factor": [
+     0.509,
+     0.35,
+     0.284
+    ]
+   },
+   {
+    "colour": "#946624",
+    "factor": [
+     0.841,
+     0.2,
+     0.018
+    ]
+   },
+   {
+    "colour": "#40240f",
+    "factor": [
+     0.145,
+     0.026,
+     0.005
+    ]
+   }
+  ]
+ },
+ "pattern": {
+  "kind": "tattoos",
+  "strength": 0.590297632315196,
+  "colour": "#454d58",
+  "glow": 0,
+  "seed": 568
+ },
+ "spec": {
+  "face": {
+   "cranium.up": 3.842421036666667,
+   "cranium.forward": -1.013839222333333,
+   "cranium.tilt": 3.185622196666667,
+   "cranium.shape1": -0.7074519756666661,
+   "cranium.shape2": 0.02606406899999998,
+   "cranium.shape3": 0.5269068596666667,
+   "cranium.shape4": 0.6825670479999997,
+   "cranium.shape5": 1.1350173746666663,
+   "cranium.shape6": -2.530055734666666,
+   "cranium.shape7": -0.7621661439999995,
+   "temples.apart": 1.4921885083333335,
+   "temples.up": 3.909921619999998,
+   "temples.forward": -2.0863350729999994,
+   "temples.tilt": 3.0838885023333327,
+   "temples.turn": 0.034939759666666695,
+   "temples.roll": 0.8063148586666664,
+   "temples.shape1": -0.3158373609999999,
+   "temples.shape2": -1.8836776153333321,
+   "temples.shape3": 0.5682729906666667,
+   "temples.shape4": -1.2535701569999997,
+   "temples.shape5": -1.2565626136666666,
+   "temples.shape6": -0.9439362663333332,
+   "temples.shape7": 0.8857502463333331,
+   "temples.shape8": -0.5129962936666663,
+   "temples.shape9": 0.3135820426666668,
+   "temples.shape10": 0.9836054609999999,
+   "temples.shape11": -0.0719076636666667,
+   "temples.shape12": -0.41673295400000004,
+   "back.up": 3.8703257953333323,
+   "back.forward": -3.154239469666666,
+   "back.tilt": 3.887529079333333,
+   "back.shape1": 2.002495604666666,
+   "back.shape2": 2.1746994606666665,
+   "back.shape3": -0.13824721700000023,
+   "back.shape4": 1.8921526983333332,
+   "back.shape5": 2.8360243360000004,
+   "back.shape6": 1.6214816726666657,
+   "forehead.up": 3.799368977333333,
+   "forehead.forward": -1.1236052116666666,
+   "forehead.tilt": 1.9439569719999994,
+   "forehead.shape1": -0.4668144079999998,
+   "forehead.shape2": -1.0855039026666664,
+   "forehead.shape3": 0.18889713699999996,
+   "forehead.shape4": 1.2413010016666663,
+   "forehead.shape5": 0.6667941493333334,
+   "forehead.shape6": 0.11427574033333326,
+   "brows.apart": 2.1821428283333324,
+   "brows.up": 2.8910356636666656,
+   "brows.forward": -1.6354566979999992,
+   "brows.tilt": 1.5865962523333326,
+   "brows.turn": -0.7964873683333334,
+   "brows.roll": 2.611989832666666,
+   "brows.shape1": -0.4079194823333338,
+   "brows.shape2": 0.37770586733333344,
+   "brows.shape3": -3.015338448333333,
+   "brows.shape4": -0.25915384100000016,
+   "brows.shape5": 0.733548752333333,
+   "brows.shape6": -1.3328656166666661,
+   "brows.shape7": 1.4559640853333329,
+   "brows.shape8": -0.5687520226666667,
+   "brows.shape9": 1.0760393566666666,
+   "brows.shape10": -0.32464241966666674,
+   "brows.shape11": -0.26993868166666657,
+   "brows.shape12": 1.4147456849999993,
+   "eyes.apart": 0.938358520333333,
+   "eyes.up": 2.688362157333333,
+   "eyes.forward": -1.6764690076666666,
+   "eyes.tilt": 3.635323167333333,
+   "eyes.turn": -0.1892201989999999,
+   "eyes.roll": 0.21163542533333338,
+   "eyes.shape1": -1.092710115,
+   "eyes.shape2": -0.7021604023333341,
+   "eyes.shape3": -1.0196298470000003,
+   "eyes.shape4": 0.3056541776666669,
+   "eyes.shape5": -0.7039215063333338,
+   "eyes.shape6": 1.484640848333333,
+   "eyes.shape7": -0.5231679539999998,
+   "eyes.shape8": -0.27395664266666636,
+   "eyes.shape9": -0.9379880103333336,
+   "eyes.shape10": -0.3862419519999998,
+   "eyes.shape11": -0.6777402720000001,
+   "cheekbones.apart": 2.526529745333332,
+   "cheekbones.up": 3.904136217333332,
+   "cheekbones.forward": -2.384569086333332,
+   "cheekbones.tilt": 3.2647827086666665,
+   "cheekbones.turn": 0.22453933100000012,
+   "cheekbones.roll": 2.5567684379999998,
+   "cheekbones.shape1": 1.6499163953333338,
+   "cheekbones.shape2": 0.6077957593333331,
+   "cheekbones.shape3": 2.2397050876666666,
+   "cheekbones.shape4": -0.8785296660000002,
+   "cheekbones.shape5": -0.6874230136666666,
+   "cheekbones.shape6": -0.5586320066666669,
+   "cheekbones.shape7": 0.48011044066666664,
+   "cheekbones.shape8": -0.39558317299999984,
+   "cheekbones.shape9": 0.2559495283333334,
+   "cheekbones.shape10": 0.1548503339999998,
+   "cheekbones.shape11": -0.30851091966666666,
+   "cheekbones.shape12": -0.06308238433333332,
+   "ears.apart": 2.5231806923333315,
+   "ears.up": 3.901928748333332,
+   "ears.forward": -3.183255203666666,
+   "ears.tilt": 2.735173847999999,
+   "ears.turn": -0.3082635523333335,
+   "ears.roll": 2.785926633333333,
+   "ears.shape1": 0.873632436666666,
+   "ears.shape2": -2.6268589780000005,
+   "ears.shape3": 1.4468852826666667,
+   "ears.shape4": 0.3960506456666667,
+   "ears.shape5": -1.515785345333333,
+   "ears.shape6": 0.02215239300000023,
+   "ears.shape7": 1.5396443119999998,
+   "ears.shape8": -1.8301746633333331,
+   "ears.shape9": 1.1756660656666662,
+   "ears.shape10": -0.1387119216666668,
+   "ears.shape11": 1.6365617869999995,
+   "ears.shape12": 0.37057730099999986,
+   "nose.up": 3.854259033333332,
+   "nose.forward": -2.6148283749999996,
+   "nose.tilt": 1.588011759333333,
+   "nose.shape1": 1.3613881733333333,
+   "nose.shape2": 1.3219701629999996,
+   "nose.shape3": -0.1302238286666664,
+   "nose.shape4": 0.3966071756666663,
+   "nose.shape5": 0.750133838,
+   "nose.shape6": -1.4143985149999996,
+   "nose.shape7": -0.2354462503333333,
+   "nose.shape8": 0.023991243999999846,
+   "nose.shape9": 0.6751081453333332,
+   "nose.shape10": -1.3791203933333331,
+   "nose.shape11": -0.6380092289999999,
+   "nose.shape12": 0.06030867566666656,
+   "cheeks.apart": 0.8108599036666663,
+   "cheeks.up": 3.9178918546666655,
+   "cheeks.forward": -3.4761676663333323,
+   "cheeks.tilt": 3.4666777176666668,
+   "cheeks.turn": 1.2256418766666666,
+   "cheeks.roll": 1.0631685183333333,
+   "cheeks.shape1": 0.5313046443333331,
+   "cheeks.shape2": 0.08750229966666671,
+   "cheeks.shape3": -0.050570615333333395,
+   "cheeks.shape4": 0.3138172343333332,
+   "cheeks.shape5": 0.1401424789999999,
+   "cheeks.shape6": 0.046330664666666674,
+   "cheeks.shape7": -0.21744897700000004,
+   "cheeks.shape8": 0.2622630986666666,
+   "mouth.up": 3.6501170506666663,
+   "mouth.forward": -2.3393664973333324,
+   "mouth.tilt": 2.950990913333331,
+   "mouth.shape1": 0.0917558686666667,
+   "mouth.shape2": 0.5172157649999998,
+   "mouth.shape3": 2.8845832669999987,
+   "mouth.shape4": -0.5235784293333332,
+   "mouth.shape5": -0.8799011889999996,
+   "mouth.shape6": 0.41647585899999984,
+   "mouth.shape7": 0.48007007866666657,
+   "mouth.shape8": -1.555346502333333,
+   "mouth.shape9": -0.07949526899999992,
+   "mouth.shape10": 1.5881684096666662,
+   "mouth.shape11": 0.5486716100000003,
+   "mouth.shape12": -0.04820647266666646,
+   "chin.up": 1.2444681223333336,
+   "chin.forward": -3.457598929,
+   "chin.tilt": 0.03252693833333326,
+   "chin.shape1": 0.29732559233333306,
+   "chin.shape2": -0.33949222233333315,
+   "chin.shape3": 0.851965346333333,
+   "chin.shape4": -1.7195692059999996,
+   "chin.shape5": 0.15651969699999987,
+   "chin.shape6": -1.0172874600000006,
+   "underchin.up": 3.8846434753333328,
+   "underchin.forward": -3.8560019543333324,
+   "underchin.tilt": 1.2780312886666665,
+   "underchin.shape1": 0.17723245833333345,
+   "underchin.shape2": -2.964217656999998,
+   "underchin.shape3": -2.012078657666666,
+   "underchin.shape4": 0.27638169366666604,
+   "underchin.shape5": -0.6778367896666665,
+   "neck.tilt": 0.5083158689999999,
+   "neck.shape1": 2.7778908469999997,
+   "neck.shape2": 3.9482375293333325,
+   "neck.shape3": -2.252982865333332,
+   "neck.shape4": 4.048889305333335,
+   "neck.shape5": -4.281715439333333,
+   "neck.shape6": -4.084896761666666,
+   "jaw.apart": 3.588404925333332,
+   "jaw.up": 3.8200495639999996,
+   "jaw.forward": -3.594161801999998,
+   "jaw.tilt": 1.2623256686666657,
+   "jaw.turn": -2.9800080679999996,
+   "jaw.roll": 2.0701307953333323,
+   "jaw.shape1": 0.40923833933333337,
+   "jaw.shape2": 2.282046842666666,
+   "jaw.shape3": -0.851070841333333,
+   "jaw.shape4": -1.005287657,
+   "jaw.shape5": -1.903429616666666,
+   "jaw.shape6": -2.176363453333332,
+   "jaw.shape7": 1.5600669633333328,
+   "jaw.shape8": -1.244430775333333,
+   "jaw.shape9": 0.261251238,
+   "jaw.shape10": 0.19666823533333336,
+   "cranium.up.lr": 0,
+   "cranium.forward.lr": 0,
+   "cranium.tilt.lr": 0,
+   "cranium.shape1.lr": 0,
+   "temples.apart.lr": 0,
+   "temples.up.lr": 0,
+   "temples.forward.lr": 0,
+   "temples.tilt.lr": 0,
+   "temples.turn.lr": 0,
+   "temples.roll.lr": 0,
+   "temples.shape1.lr": 0,
+   "back.up.lr": 0,
+   "back.forward.lr": 0,
+   "back.tilt.lr": 0,
+   "back.shape1.lr": 0,
+   "forehead.up.lr": 0,
+   "forehead.forward.lr": 0,
+   "forehead.tilt.lr": 0,
+   "forehead.shape1.lr": 0,
+   "brows.apart.lr": 0,
+   "brows.up.lr": 0,
+   "brows.forward.lr": 0,
+   "brows.tilt.lr": 0,
+   "brows.turn.lr": 0,
+   "brows.roll.lr": 0,
+   "brows.shape1.lr": 0,
+   "eyes.apart.lr": 0,
+   "eyes.up.lr": 0,
+   "eyes.forward.lr": 0,
+   "eyes.tilt.lr": 0,
+   "eyes.turn.lr": 0,
+   "eyes.roll.lr": 0,
+   "eyes.shape1.lr": 0,
+   "cheekbones.apart.lr": 0,
+   "cheekbones.up.lr": 0,
+   "cheekbones.forward.lr": 0,
+   "cheekbones.tilt.lr": 0,
+   "cheekbones.turn.lr": 0,
+   "cheekbones.roll.lr": 0,
+   "cheekbones.shape1.lr": 0,
+   "ears.apart.lr": 0,
+   "ears.up.lr": 0,
+   "ears.forward.lr": 0,
+   "ears.tilt.lr": 0,
+   "ears.turn.lr": 0,
+   "ears.roll.lr": 0,
+   "ears.shape1.lr": 0,
+   "nose.up.lr": 0,
+   "nose.forward.lr": 0,
+   "nose.tilt.lr": 0,
+   "nose.shape1.lr": 0,
+   "cheeks.apart.lr": 0,
+   "cheeks.up.lr": 0,
+   "cheeks.forward.lr": 0,
+   "cheeks.tilt.lr": 0,
+   "cheeks.turn.lr": 0,
+   "cheeks.roll.lr": 0,
+   "cheeks.shape1.lr": 0,
+   "mouth.up.lr": 0,
+   "mouth.forward.lr": 0,
+   "mouth.tilt.lr": 0,
+   "mouth.shape1.lr": 0,
+   "chin.up.lr": 0,
+   "chin.forward.lr": 0,
+   "chin.tilt.lr": 0,
+   "chin.shape1.lr": 0,
+   "underchin.up.lr": 0,
+   "underchin.forward.lr": 0,
+   "underchin.tilt.lr": 0,
+   "underchin.shape1.lr": 0,
+   "neck.tilt.lr": 0,
+   "neck.shape1.lr": 0,
+   "jaw.apart.lr": 0,
+   "jaw.up.lr": 0,
+   "jaw.forward.lr": 0,
+   "jaw.tilt.lr": 0,
+   "jaw.turn.lr": 0,
+   "jaw.roll.lr": 0,
+   "jaw.shape1.lr": 0
+  },
+  "body": {
+   "Height": 181,
+   "Chest": 87.094,
+   "Bust Span": 18.866,
+   "Underbust": 72.552,
+   "Waist": 66.851,
+   "Rise": 72.61,
+   "Inseam": 85.975,
+   "Hip": 98.876,
+   "High Hip": 84.706,
+   "Neck Base": 33.718,
+   "Neck": 30.469,
+   "Thigh": 53.977,
+   "Knee": 33.271,
+   "Calf": 34.26,
+   "Front Interscye Length": 32.057,
+   "Upper Arm Length": 33.941,
+   "Lower Arm Length": 25.568,
+   "Bicep": 26.705,
+   "Elbow": 23.297,
+   "Wrist": 14.067,
+   "Neck to Waist": 34.816,
+   "Across Shoulder": 30.104,
+   "Shoulder Height": 147.205,
+   "Shoulder to Apex": 27.047,
+   "Neck Length": 9.699,
+   "Forearm": 21.393,
+   "Hand Circumference": 19.904,
+   "Fat": -0.3,
+   "Masculine/Feminine": -1.1,
+   "Muscularity": 0.7
+  },
+  "race": {
+   "name": "Giantkin",
+   "height": 2.9000000000000004,
+   "bones": {
+    "hand_l": {
+     "len": 1.12,
+     "girth": 1.12
+    },
+    "hand_r": {
+     "len": 1.12,
+     "girth": 1.12
+    },
+    "upperarm_l": {
+     "len": 1.04,
+     "girth": 1.08
+    },
+    "lowerarm_l": {
+     "len": 1.04,
+     "girth": 1.08
+    },
+    "upperarm_r": {
+     "len": 1.04,
+     "girth": 1.08
+    },
+    "lowerarm_r": {
+     "len": 1.04,
+     "girth": 1.08
+    },
+    "spine_01": {
+     "len": 1,
+     "girth": 1.06
+    },
+    "spine_02": {
+     "len": 1,
+     "girth": 1.06
+    },
+    "spine_03": {
+     "len": 1,
+     "girth": 1.06
+    },
+    "spine_04": {
+     "len": 1,
+     "girth": 1.06
+    },
+    "spine_05": {
+     "len": 1,
+     "girth": 1.06
+    },
+    "neck_01": {
+     "len": 0.9,
+     "girth": 1.12
+    },
+    "neck_02": {
+     "len": 0.9,
+     "girth": 1.12
+    },
+    "head": {
+     "len": 0.9,
+     "girth": 0.9
+    }
+   },
+   "scale": 1.575,
+   "face": {
+    "brows.ridge": 0.84,
+    "jaw.width": 0.78,
+    "nose.length": 0.42,
+    "nose.width": 0.5599999999999999,
+    "chin.forward": 0.5,
+    "chin.length": 0.18,
+    "face.width": 0.25
+   },
+   "regions": {
+    "brows": {
+     "scale": [
+      1.05,
+      1.05,
+      1.08
+     ],
+     "pivot": [
+      0,
+      0,
+      -1
+     ],
+     "move": [
+      0,
+      0,
+      0.004
+     ]
+    },
+    "jaw": {
+     "scale": [
+      1.15,
+      1,
+      1.1
+     ],
+     "pivot": [
+      0,
+      1,
+      -1
+     ],
+     "move": [
+      0,
+      0,
+      0
+     ]
+    },
+    "nose": {
+     "scale": [
+      1.2,
+      1.05,
+      1.15
+     ],
+     "pivot": [
+      0,
+      0,
+      -1
+     ],
+     "move": [
+      0,
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "skin": {
+   "texture": "117",
+   "tone": 0.2,
+   "undertone": 0.5,
+   "tint": "#7e8ca0",
+   "pattern": {
+    "kind": "tattoos",
+    "strength": 0.590297632315196,
+    "colour": "#454d58",
+    "glow": 0,
+    "seed": 568
+   }
+  },
+  "eyes": {
+   "iris": "Tuya",
+   "colour": "#a0d5fb",
+   "glow": 0.1802376633742824,
+   "pupil": "round"
+  },
+  "outfit": false,
+  "parts": {
+   "seed": 0.48168009892106056,
+   "scale": 1,
+   "horns": "none",
+   "hornSize": 0,
+   "hornColor": [
+    0.78,
+    0.74,
+    0.64
+   ],
+   "tusks": 0,
+   "tail": "none",
+   "tailLength": 0,
+   "beard": "none",
+   "hair": "none"
+  }
+ }
+}
