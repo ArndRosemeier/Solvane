@@ -49,8 +49,9 @@ order differs every session.
   goes on with the same battle piece from where that stopped, so a chain of pulls is one
   piece of music and not eight beginnings.
 - **Live music comes first** (`live`). The game says how much live music is heard at the
-  player, 0 to 1 (`Now::live_music`): a bard's weave is 1 today; a town band should give
-  its nearness (the band's own reach is `pieces.world` in `data/music.json`). The
+  player, 0 to 1 (`Now::live_music`): a bard's weave is 1, a playing town band gives how much of it
+  reaches the player (`Folk::band_heard`: 1 within the band's `near_m`, 0 at its `range_m`,
+  `pieces.world` in `data/music.json`). The
   background music is turned down by that much, and from `live.silent_at` on it fades out
   and waits, to go on afterwards. The dead hear no music.
 
@@ -95,7 +96,6 @@ the listening page plays every piece by list.
 
 ## Not done
 
-- A town band's nearness is not yet given to the music (the townsfolk code has the bands).
 - In co-op another player's bard silences the music wherever they are; it should go by how
   far away they play.
 - Dungeons have no list of their own yet beyond cave, crypt and vault by land.

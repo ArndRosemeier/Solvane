@@ -44,6 +44,7 @@ pub mod livestock;
 pub mod loading;
 pub mod look;
 pub mod loot_click;
+pub mod musicians;
 pub mod nav;
 pub mod numbers;
 pub mod outfit;
