@@ -45,8 +45,9 @@ const HERD_REACH_M: f32 = 1500.0;
 pub struct Land {
     pub continent: Arc<Continent>,
     pub towns: Arc<MapTowns>,
-    /// Every camp of `encounters.json`, in the continent's frame.
-    pub camps: BTreeMap<String, [f32; 2]>,
+    /// Every camp of `encounters.json`, in the continent's frame, with the
+    /// height of its floor when it lies under the land (a dungeon's).
+    pub camps: BTreeMap<String, ([f32; 2], Option<f32>)>,
 }
 
 /// A herd still to be found: `back_m` before it, facing `yaw_deg`.
@@ -158,7 +159,7 @@ impl Land {
                 .find(|r| &r.id == map)
                 .map_or([0.0, 0.0], |r| r.at);
             for c in &m.camps {
-                camps.insert(c.id.clone(), [c.at[0] + off[0], c.at[1] + off[1]]);
+                camps.insert(c.id.clone(), ([c.at[0] + off[0], c.at[1] + off[1]], c.y));
             }
         }
         Land {
@@ -169,7 +170,8 @@ impl Land {
     }
 
     /// Standing on open ground at (x, z), facing `yaw_deg`; `y` puts the
-    /// feet under the land (a cave floor). Sea, lake and river are refused.
+    /// feet under the land, on the dungeon's floor near that height (an
+    /// error where there is none). Sea, lake and river are refused.
     pub fn on_ground(
         &self,
         x: f32,
@@ -181,12 +183,16 @@ impl Land {
         if !land.map.on_land([x, z]) {
             return Err(format!("{x:.0} {z:.0} is out at sea"));
         }
-        let ground = land.height(x, z);
+        let ground = match y {
+            // Under the land: the dungeon's floor there (the height is rough).
+            Some(y) => crate::dungeon::camp_floor(land, x, z, y)?,
+            None => land.height(x, z),
+        };
         if y.is_none() && land.water_level(x, z).is_some_and(|w| w > ground + 0.3) {
             return Err(format!("{x:.0} {z:.0} is under water"));
         }
         Ok(DoorEnd {
-            at: [x, y.unwrap_or(ground), z],
+            at: [x, ground, z],
             yaw_deg: yaw_deg.rem_euclid(360.0),
         })
     }
@@ -238,9 +244,9 @@ impl Land {
             }));
         }
         if let Some(id) = &spot.camp {
-            let at =
+            let (at, y) =
                 (self.camps.get(id)).ok_or_else(|| format!("no camp `{id}` in encounters.json"))?;
-            return (self.before(*at, None, spot.back_m.unwrap_or(30.0), yaw)).map(Stand::At);
+            return (self.before(*at, *y, spot.back_m.unwrap_or(30.0), yaw)).map(Stand::At);
         }
         if let Some(at) = spot.at {
             return (self.before(at, spot.y, spot.back_m.unwrap_or(0.0), yaw)).map(Stand::At);
@@ -574,7 +580,12 @@ mod tests {
 
     fn land() -> Land {
         let map = WorldMap::load(&data(), "veridia").expect("the Veridia map loads");
-        let continent = Arc::new(Continent::new(map, None, 16.0));
+        let dungeons = solvane_areas::dungeon::Warren::load_all(&data().join("dungeons"))
+            .expect("the dungeons load")
+            .into_iter()
+            .map(Arc::new)
+            .collect();
+        let continent = Arc::new(Continent::new(map, None, 16.0).with_dungeons(dungeons));
         let towns = Arc::new(MapTowns::new(continent.clone()));
         let encounters = EncountersFile::load(&data().join("encounters.json")).unwrap();
         Land::new(continent, towns, &encounters)
@@ -628,7 +639,7 @@ mod tests {
     fn one_stands_before_a_thing_looking_at_it() {
         let land = land();
         // 30 m before the Redjaw cookfire from the south, looking north.
-        let camp = land.camps["redjaw_cookfire"];
+        let camp = land.camps["redjaw_cookfire"].0;
         let Stand::At(end) = land
             .stand(&Spot {
                 camp: Some("redjaw_cookfire".into()),

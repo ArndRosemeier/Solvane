@@ -43,8 +43,8 @@ pub struct Spot {
     /// A bare point, x and z (metres, the map's frame).
     #[serde(default)]
     pub at: Option<[f32; 2]>,
-    /// The height of the feet, for a point under the land (a cave floor);
-    /// the ground's height when left out.
+    /// For a point under the land: the rough height of the dungeon floor
+    /// to stand on (the game finds the floor near it). Left out: the ground.
     #[serde(default)]
     pub y: Option<f32>,
     /// The way one faces on arrival (Engine yaw: 0 south, 90 east, 180

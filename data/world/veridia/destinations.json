@@ -30,6 +30,11 @@
     { "id": "brambleford_inn", "name": "Brambleford, the inn", "group": "houses", "where": { "place": "brambleford", "spot": "inn" } },
     { "id": "millwrights_inn", "name": "Millwright's Crossing, the inn", "group": "houses", "where": { "place": "millwrights_crossing", "spot": "inn" } },
 
+    { "id": "gnollcrag_yard", "name": "Gnollcrag Warrens, before the mouth", "group": "dungeons", "where": { "at": [586.9, -3042.9], "yaw_deg": 131, "back_m": 22, "note": "The mouth is the dungeon's own see-through doorway (data/dungeons/gnollcrag_warrens.json gates): walk in through it." } },
+    { "id": "gnollcrag_inside", "name": "Gnollcrag Warrens, inside the mouth", "group": "dungeons", "where": { "at": [620.4, -3073.0], "y": 394.0, "yaw_deg": 131 } },
+    { "id": "gnollcrag_cistern", "name": "Gnollcrag Warrens, flooded cistern", "group": "dungeons", "where": { "camp": "gnollcrag_cistern", "back_m": 6 } },
+    { "id": "gnollcrag_war_hall", "name": "Gnollcrag Warrens, War-Chief's Hall", "group": "dungeons", "where": { "camp": "gnollcrag_war_hall", "back_m": 10, "yaw_deg": 119 } },
+
     { "id": "redjaw_lookout", "name": "Redjaw lookout", "group": "camps", "where": { "camp": "redjaw_lookout", "back_m": 30 } },
     { "id": "redjaw_cookfire", "name": "Redjaw cookfire", "group": "camps", "where": { "camp": "redjaw_cookfire", "back_m": 30 } },
     { "id": "bone_cackler_stones", "name": "Bone-cackler's stones", "group": "camps", "where": { "camp": "bone_cackler_stones", "back_m": 30 } },

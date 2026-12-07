@@ -76,6 +76,9 @@ pub enum DoorLook {
     Ley,
     /// A druid's: a ring of living silver roots.
     Grove,
+    /// A dungeon's mouth: no rim and no glow, only the way in (the rock
+    /// round it is the mouth).
+    Cave,
 }
 
 impl DoorLook {
@@ -91,6 +94,7 @@ impl DoorLook {
         match self {
             DoorLook::Ley => "ley",
             DoorLook::Grove => "grove",
+            DoorLook::Cave => "cave",
         }
     }
 }
@@ -110,6 +114,10 @@ pub struct Doorway {
     pub to: Option<String>,
     /// Host time it closes (`None`: never).
     pub until: Option<f32>,
+    /// The opening's width and height (metres), if not the doorway size of
+    /// `looks/portals.json` (a dungeon mouth's).
+    #[serde(default)]
+    pub size: Option<[f32; 2]>,
 }
 
 /// Where a player asked a portal to go, until the cast ends.
@@ -151,6 +159,26 @@ impl Host {
     /// The doorways open now.
     pub fn doorways(&self) -> &[Doorway] {
         &self.doorways
+    }
+
+    /// A doorway that stands for good (a dungeon's mouth): `near` is the
+    /// end in the world, `far` the one inside. Returns its id.
+    pub fn add_gate(&mut self, near: DoorEnd, far: DoorEnd, size: [f32; 2]) -> u32 {
+        let id = self.next_doorway;
+        self.next_doorway += 1;
+        let door = Doorway {
+            id,
+            look: DoorLook::Cave,
+            near,
+            far,
+            by: None,
+            to: None,
+            until: None,
+            size: Some(size),
+        };
+        self.doorways.push(door.clone());
+        self.emit(Event::DoorOpened(door));
+        id
     }
 
     /// The nodes `who` could open a portal to with `ability` now (attuned,
@@ -291,6 +319,7 @@ impl Host {
                     by: Some(who),
                     to: Some(node.id.clone()),
                     until: Some(self.time_s() + fx.open_s),
+                    size: None,
                 };
                 self.players.get_mut(&who).expect("found above").portal = None;
                 self.doorways.push(door.clone());

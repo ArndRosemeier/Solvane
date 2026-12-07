@@ -48,10 +48,14 @@ to check it, and what is still open. The numbers (budgets, rarities, loot tables
   on two rings around the live player (the camera turns to face them while the screen is open),
   the bags as a glass panel of item cells, the character sheet below the rings, tooltips that
   compare with what is worn, a ▲ on upgrades. Drag and drop moves, a click on a bag cell wears it,
-  a click on a worn slot takes it off. The loot window opens beside a corpse in reach: click a
-  thing or "Take all".
-- **Checks:** the demo bot loots its kill, wears the best upgrade (or takes the helm off), opens the
-  screen; `game/src/items_check.rs` checks "the kill's loot went into the bags", "equipping changed
+  a click on a worn slot takes it off. The loot window opens with a click on the body
+  (`game/src/loot_click.rs`, fed by the world pick `game/src/pick.rs`; within `LOOT_RANGE_M`):
+  click a thing or "Take all"; it shuts when the loot is gone or the player walks off. A body
+  with loot for the player glints in the colour of its best thing; a click on a body with
+  nothing, someone else's loot or out of reach says so in the log. Coin never waits on the
+  body: it goes straight into the purse with a log line.
+- **Checks:** the demo bot clicks its kill's body, takes the loot, wears the best upgrade (or takes the helm off), opens the
+  screen; `game/src/items_check.rs` checks "clicking the kill's body opened its loot", "the kill's loot went into the bags", "equipping changed
   the character sheet", "a weapon is in the hand" in verify runs.
 
 ## Open
@@ -78,4 +82,4 @@ to check it, and what is still open. The numbers (budgets, rarities, loot tables
   modelled kit, because the gear model does not count the shield's armour; secondary stats (about a
   quarter of the item budget) also make real-item players a little stronger than the simulator's.
   Decide whether the model should count both, or the budgets shrink.
-- **Sheathing**, loot glow on corpses, vendors and the bank (M4), saving the inventory (M5).
+- **Sheathing**, vendors and the bank (M4), saving the inventory (M5).

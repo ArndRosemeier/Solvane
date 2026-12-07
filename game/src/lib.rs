@@ -8,8 +8,10 @@
 //!   one event stream; Engine carries out its move orders and reports back.
 //! - [`view`]: the view model the HUD draws from (the UI reads, never writes).
 //! - [`bot`]: the demo bot that plays through intents in verify runs.
+//! - [`pick`]: which unit a click lands on; [`numbers`]: the damage and healing
+//!   numbers that rise from whoever was hit.
 //!
-//! Those four are Engine-free (tested without a GPU; a guest runs the same
+//! Those are Engine-free (tested without a GPU; a guest runs the same
 //! code). The Engine side is [`land`] (the area drawn on the streamed world,
 //! shared with `calibration/patch`) and [`combat_hud`] (the HUD on the moon-glass skin);
 //! `main.rs` wires them into one per-frame closure.
@@ -24,6 +26,7 @@ pub mod cliplib;
 pub mod clips;
 pub mod combat_hud;
 pub mod coop;
+pub mod dungeon;
 pub mod encounters;
 pub mod face;
 pub mod front;
@@ -41,8 +44,11 @@ pub mod land;
 pub mod livestock;
 pub mod loading;
 pub mod look;
+pub mod loot_click;
 pub mod nav;
+pub mod numbers;
 pub mod outfit;
+pub mod pick;
 pub mod portals;
 pub mod quest_check;
 pub mod quest_ui;

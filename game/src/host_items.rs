@@ -541,4 +541,62 @@ mod tests {
         }
         assert!(looted > 0, "some of twelve kills leave loot in reach");
     }
+
+    #[test]
+    fn a_click_on_a_corpse_opens_its_loot_or_says_why_not() {
+        use crate::loot_click::{Clicked, LootClick};
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        stand(&mut h, me, [0.0, 0.0, 0.0]);
+        let (mut full, mut bare) = (None, None);
+        for _ in 0..24 {
+            let u = h.spawn_test_prey(me, "redjaw_scout", 1.8).unwrap();
+            h.apply_intent(me, Intent::Target(Some(u as u32)));
+            h.apply_intent(me, Intent::AutoAttack(true));
+            for _ in 0..400 {
+                h.tick();
+                stand(&mut h, me, [0.0, 0.0, 0.0]);
+                if h.mob(u).is_some_and(|m| m.dead_since.is_some()) {
+                    break;
+                }
+            }
+            match h.corpses().any(|(c, _)| c == u) {
+                true => full = full.or(Some(u)),
+                false => bare = bare.or(Some(u)),
+            }
+            if full.is_some() && bare.is_some() {
+                break;
+            }
+        }
+        let (full, bare) = (full.expect("a kill with loot"), bare.expect("one without"));
+        let mut click = LootClick::default();
+        // A body with nothing on it says so.
+        assert!(matches!(click.corpse(&h, me, bare), Clicked::Said(l) if l.contains("nothing")));
+        assert_eq!(click.open(), None);
+        // From afar the loot stays shut.
+        stand(&mut h, me, [40.0, 0.0, 0.0]);
+        assert!(matches!(click.corpse(&h, me, full), Clicked::Said(l) if l.contains("far")));
+        // In reach it opens, and shuts again when the player walks off.
+        stand(&mut h, me, [0.0, 0.0, 0.0]);
+        assert_eq!(click.corpse(&h, me, full), Clicked::Opened);
+        click.tick(&h, me);
+        assert_eq!(click.open(), Some(full));
+        assert!(crate::item_view::loot(&h, me, full).is_some_and(|l| !l.things.is_empty()));
+        stand(&mut h, me, [40.0, 0.0, 0.0]);
+        click.tick(&h, me);
+        assert_eq!(click.open(), None);
+        // Taking everything shuts it too.
+        stand(&mut h, me, [0.0, 0.0, 0.0]);
+        assert_eq!(click.corpse(&h, me, full), Clicked::Opened);
+        h.apply_intent(
+            me,
+            Intent::Loot {
+                corpse: full as u32,
+                index: None,
+            },
+        );
+        click.tick(&h, me);
+        assert_eq!(click.open(), None);
+        assert!(matches!(click.corpse(&h, me, full), Clicked::Said(_)));
+    }
 }

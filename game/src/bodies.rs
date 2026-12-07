@@ -467,6 +467,8 @@ pub struct CreatureModel {
     pub hit_s: f32,
     /// Head height (for labels and effects), metres.
     pub height_m: f32,
+    /// Its clip names (`creatures.json` model `clips`, else the file's).
+    pub clips: crate::encounters::CreatureClips,
 }
 
 /// Every creature model the camps need, by model id.
@@ -491,8 +493,20 @@ impl CreatureModels {
                     dir,
                     &EngineLimits::default(),
                 )?;
+                let clips = ml.clips.clone().unwrap_or_else(|| looks.clips.clone());
+                for name in [
+                    &clips.idle,
+                    &clips.walk,
+                    &clips.run,
+                    &clips.attack,
+                    &clips.death,
+                ] {
+                    if model.find_clip(name).is_none() {
+                        return Err(bad(format!("creature model {id} has no clip {name}")));
+                    }
+                }
                 let hit_s = model
-                    .find_clip(&looks.clips.attack)
+                    .find_clip(&clips.attack)
                     .map_or(0.4, |c| c.duration * looks.hit_at);
                 let height_m = model_height(&model) * ml.scale;
                 models.insert(
@@ -504,6 +518,7 @@ impl CreatureModels {
                         scale: ml.scale,
                         hit_s,
                         height_m,
+                        clips,
                     },
                 );
             }
@@ -513,8 +528,8 @@ impl CreatureModels {
 
     /// The graph for a creature: idle, walk, run, attack (trigger), death (flag).
     pub fn graph(&self, model: &str) -> AnimGraph {
-        let c = &self.looks.clips;
         let m = &self.models[model];
+        let c = &m.clips;
         let mut g = AnimGraph::new("idle")
             .state(AnimState::looped("idle", c.idle.clone()))
             .state(AnimState::looped("walk", c.walk.clone()).match_speed("speed", m.walk_mps))
@@ -560,14 +575,25 @@ impl CreatureModels {
 
 /// How tall a model stands in its bind pose, from its bounds (metres).
 fn model_height(model: &AnimatedModel) -> f32 {
+    model_extent(model).0
+}
+
+/// A model's bind pose bounds: how tall it stands and half its longer
+/// side on the ground (metres). For clicking it and for what rises over
+/// its head.
+pub fn model_extent(model: &AnimatedModel) -> (f32, f32) {
     let (lo, hi) = model
         .meshes
         .iter()
         .flat_map(|m| m.positions.iter())
-        .fold((f32::MAX, f32::MIN), |(lo, hi), p| {
-            (lo.min(p.y), hi.max(p.y))
+        .fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| {
+            (lo.min(*p), hi.max(*p))
         });
-    (hi - lo).max(0.5)
+    if lo.x > hi.x {
+        return (0.5, 0.25);
+    }
+    let d = hi - lo;
+    (d.y.max(0.5), (d.x.max(d.z) * 0.5).max(0.1))
 }
 
 /// The sRGB colour for a con name (`combat.json` level_delta).

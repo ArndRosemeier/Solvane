@@ -436,6 +436,10 @@ pub struct Mob {
     pub name: String,
     pub level: u32,
     pub rank: Rank,
+    /// A named boss (bestiary `bosses`): its own respawn time.
+    pub boss: bool,
+    /// In a dungeon (a camp with a floor height): dungeon respawn times.
+    pub underground: bool,
     pub unit: UnitId,
     /// Index into the host's camps.
     pub camp: usize,
@@ -738,16 +742,29 @@ impl Host {
     }
 
     /// Puts `camps` in the world; `height(x, z)` gives the ground.
+    /// Puts every camp's mobs in the world. `floor(x, z, y)` is the
+    /// height a mob stands at: the ground, or for a camp under the ground
+    /// (`Camp::y`) the floor found under `y` (an error if there is none).
     pub fn spawn_camps(
         &mut self,
         camps: Vec<Camp>,
-        height: impl Fn(f32, f32) -> f32,
+        floor: impl Fn(f32, f32, Option<f32>) -> Result<f32, String>,
     ) -> Result<(), String> {
         for camp in camps {
             let c = self.camps.len();
             for (i, m) in camp.mobs.iter().enumerate() {
                 let (x, z) = (camp.at[0] + m.at[0], camp.at[1] + m.at[1]);
-                self.spawn_mob(&m.creature, m.level, [x, height(x, z), z], m.yaw_deg, c, i)?;
+                let y = floor(x, z, camp.y).map_err(|e| format!("camp {}: {e}", camp.id))?;
+                self.spawn_mob(&m.creature, m.level, [x, y, z], m.yaw_deg, c, i)?;
+                if camp.y.is_some() {
+                    if let Some(u) = self
+                        .mobs
+                        .values_mut()
+                        .find(|u| u.camp == c && u.variant == i)
+                    {
+                        u.underground = true;
+                    }
+                }
             }
             self.camps.push(camp);
         }
@@ -764,13 +781,32 @@ impl Host {
         camp: usize,
         variant: usize,
     ) -> Result<UnitId, String> {
-        let def = self.rules.creature(creature).map_err(|e| e.to_string())?;
-        let mut sheet = self
-            .rules
-            .mob_sheet(&def.family, def.rank, level, "normal")
-            .map_err(|e| e.to_string())?;
-        sheet.name = def.name.clone();
-        if let Some(f) = &def.faction {
+        // A boss (bestiary `bosses`) has its own sheet: abilities, hit
+        // points, its level.
+        let (sheet, name, rank, faction, boss) = if let Ok(b) = self.rules.boss(creature) {
+            let sheet = self
+                .rules
+                .boss_sheet(creature, "normal")
+                .map_err(|e| e.to_string())?;
+            (sheet, b.name.clone(), b.rank, b.faction.clone(), true)
+        } else {
+            let def = self.rules.creature(creature).map_err(|e| e.to_string())?;
+            let mut sheet = self
+                .rules
+                .mob_sheet(&def.family, def.rank, level, "normal")
+                .map_err(|e| e.to_string())?;
+            sheet.name = def.name.clone();
+            (
+                sheet,
+                def.name.clone(),
+                def.rank,
+                def.faction.clone(),
+                false,
+            )
+        };
+        let level = sheet.level;
+        let mut sheet = sheet;
+        if let Some(f) = &faction {
             sheet.tags.push(format!("faction_{f}"));
         }
         let unit = self.fight.add_unit_at(sheet, Side::Mobs, home);
@@ -778,9 +814,11 @@ impl Host {
             unit,
             Mob {
                 creature: creature.into(),
-                name: def.name.clone(),
+                name,
                 level,
-                rank: def.rank,
+                rank,
+                boss,
+                underground: false,
                 unit,
                 camp,
                 variant,
@@ -860,6 +898,8 @@ impl Host {
                 name: def.name.clone(),
                 level,
                 rank: def.rank,
+                boss: false,
+                underground: false,
                 unit,
                 camp: usize::MAX,
                 variant: 0,
@@ -1630,7 +1670,13 @@ impl Host {
                 if !m.gone && now - t >= fade {
                     self.corpses.remove(&m.unit);
                     m.gone = true;
-                    let base = r.outdoor.get(&m.rank).copied().unwrap_or(360.0);
+                    let base = if m.boss {
+                        r.boss
+                    } else if m.underground {
+                        r.dungeon.get(&m.rank).copied().unwrap_or(1080.0)
+                    } else {
+                        r.outdoor.get(&m.rank).copied().unwrap_or(360.0)
+                    };
                     // Wild animals never come back where they fell: the
                     // game deals new herds, and this unit waits to be reused.
                     m.respawn_at = if m.wild.is_some() {
