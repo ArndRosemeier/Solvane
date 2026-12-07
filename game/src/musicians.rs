@@ -767,7 +767,98 @@ pub fn standing(spot: [f64; 3], n: usize, spacing: f32) -> Vec<(f32, f32, f32)> 
 }
 
 impl Band {
-    /// Puts the band out: each player at their place with their instrument.
+    /// A band about to come out: nobody stands yet ([`Self::add_next`]).
+    pub fn new(band: &BandSpec, town: &str, now: f32) -> Band {
+        let mut seed = town
+            .bytes()
+            .chain(band.post.bytes())
+            .fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
+                (h ^ b as u64).wrapping_mul(0x100_0000_01b3)
+            });
+        // The first piece soon after they are out, not the moment they appear.
+        let first = now + 2.0 + roll(&mut seed) * 4.0;
+        Band {
+            town: town.to_string(),
+            post: band.post.clone(),
+            mood: band.mood.clone(),
+            instruments: band.instruments.clone(),
+            musicians: vec![],
+            state: State::Rest(first),
+            seed,
+            pieces: 0,
+            playing: String::new(),
+        }
+    }
+
+    /// Everyone is out.
+    pub fn complete(&self) -> bool {
+        self.musicians.len() == self.instruments.len()
+    }
+
+    /// Puts the next player out at their place with their instrument. One a
+    /// frame: a body and its instrument's parts are enough work for one.
+    pub fn add_next(
+        &mut self,
+        world: &mut World,
+        spec: &MusicSpec,
+        players: &[PlayerModel],
+        instruments: &BTreeMap<String, Arc<Instrument>>,
+        places: &[(Vec3, f32)],
+        idle: &str,
+    ) -> EngineResult<()> {
+        let i = self.musicians.len();
+        let Some(kind) = self.instruments.get(i) else {
+            return Ok(());
+        };
+        if players.len() <= i || places.len() <= i {
+            return Err(bad(format!("no player or place for the band's {kind}")));
+        }
+        let (p, (feet, yaw)) = (&players[i], places[i]);
+        let hold = &spec.holds[kind];
+        let inst = instruments
+            .get(kind)
+            .ok_or_else(|| bad(format!("no model for a {kind}")))?;
+        let posed = pose(&p.model, &inst.marks, hold, kind, p.scale).map_err(bad)?;
+        let entity = world.spawn_animated_shared(
+            p.model.clone(),
+            Place::new(feet.x, feet.y, feet.z)
+                .with_yaw_deg(yaw)
+                .with_scale(p.scale),
+        )?;
+        for (m, w) in &p.face {
+            world.set_morph_weight(entity, m, *w)?;
+        }
+        world.play_animation(entity, idle)?;
+        world.play_layer(entity, HANDS, &hold_clip_name(kind), hold_play(&posed))?;
+        let mut parts = vec![];
+        for mesh in &inst.body {
+            let e = world.spawn(mesh.clone());
+            world.attach_to_bone(e, entity, posed.bone, place_of(posed.local))?;
+            parts.push(e);
+        }
+        let mut tool = vec![];
+        if let Some(local) = posed.tool {
+            for mesh in &inst.tool {
+                let e = world.spawn(mesh.clone());
+                world.attach_to_bone(e, entity, posed.bone, place_of(local))?;
+                parts.push(e);
+                tool.push(e);
+            }
+        }
+        let m = Musician {
+            entity,
+            parts,
+            tool,
+            posed,
+            feet,
+            yaw_deg: yaw,
+        };
+        m.hands(world, &[], 0.0)?;
+        self.musicians.push(m);
+        Ok(())
+    }
+
+    /// Puts the whole band out at once (a scene that is still loading).
     #[allow(clippy::too_many_arguments)]
     pub fn spawn(
         world: &mut World,
@@ -780,70 +871,11 @@ impl Band {
         idle: &str,
         now: f32,
     ) -> EngineResult<Band> {
-        let mut musicians = vec![];
-        for (i, kind) in band.instruments.iter().enumerate() {
-            let (p, (feet, yaw)) = (&players[i], places[i]);
-            let hold = &spec.holds[kind];
-            let inst = instruments
-                .get(kind)
-                .ok_or_else(|| bad(format!("no model for a {kind}")))?;
-            let posed = pose(&p.model, &inst.marks, hold, kind, p.scale).map_err(bad)?;
-            let entity = world.spawn_animated_shared(
-                p.model.clone(),
-                Place::new(feet.x, feet.y, feet.z)
-                    .with_yaw_deg(yaw)
-                    .with_scale(p.scale),
-            )?;
-            for (m, w) in &p.face {
-                world.set_morph_weight(entity, m, *w)?;
-            }
-            world.play_animation(entity, idle)?;
-            world.play_layer(entity, HANDS, &hold_clip_name(kind), hold_play(&posed))?;
-            let mut parts = vec![];
-            for mesh in &inst.body {
-                let e = world.spawn(mesh.clone());
-                world.attach_to_bone(e, entity, posed.bone, place_of(posed.local))?;
-                parts.push(e);
-            }
-            let mut tool = vec![];
-            if let Some(local) = posed.tool {
-                for mesh in &inst.tool {
-                    let e = world.spawn(mesh.clone());
-                    world.attach_to_bone(e, entity, posed.bone, place_of(local))?;
-                    parts.push(e);
-                    tool.push(e);
-                }
-            }
-            let m = Musician {
-                entity,
-                parts,
-                tool,
-                posed,
-                feet,
-                yaw_deg: yaw,
-            };
-            m.hands(world, &[], 0.0)?;
-            musicians.push(m);
+        let mut out = Band::new(band, town, now);
+        while !out.complete() {
+            out.add_next(world, spec, players, instruments, places, idle)?;
         }
-        let mut seed = town
-            .bytes()
-            .chain(band.post.bytes())
-            .fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
-                (h ^ b as u64).wrapping_mul(0x100_0000_01b3)
-            });
-        // The first piece soon after they are out, not the moment they appear.
-        let first = now + 2.0 + roll(&mut seed) * 4.0;
-        Ok(Band {
-            town: town.to_string(),
-            post: band.post.clone(),
-            mood: band.mood.clone(),
-            instruments: band.instruments.clone(),
-            musicians,
-            state: State::Rest(first),
-            seed,
-            pieces: 0,
-            playing: String::new(),
-        })
+        Ok(out)
     }
 
     /// Where the band stands (the middle of its players).
@@ -898,6 +930,9 @@ impl Band {
         ears: Vec3,
         on: bool,
     ) -> EngineResult<()> {
+        if !self.complete() {
+            return Ok(());
+        }
         match &self.state {
             State::Rest(until) => {
                 if on && now >= *until && ears.distance(self.at()) <= spec.start_m {
@@ -908,6 +943,8 @@ impl Band {
                     std::thread::Builder::new()
                         .name("town piece".into())
                         .spawn(move || {
+                            // Frames come first: the piece can take its time.
+                            engine::parallel::background_thread();
                             let _ = tx.send(make(&music, &players, &mood, seed));
                         })
                         .map_err(bad)?;

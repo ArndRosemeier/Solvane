@@ -14,6 +14,9 @@ move that player's hands.
   a piece on a thread (about a second per part), plays it, and rests `rest_s` seconds
   (a seeded pick in the range) before the next. Past its hours it ends its piece and goes.
 - Nothing plays when nobody is near: a piece starts only for a listener.
+- The main thread stays clear: one player comes out per frame (`Band::add_next`), the piece is
+  made on a thread marked `background_thread()`, and the bands are the part `musicians` in
+  `hitch.log`.
 
 ## How an instrument is held (`holds`)
 

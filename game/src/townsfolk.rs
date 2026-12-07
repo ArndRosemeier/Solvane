@@ -928,34 +928,39 @@ impl Folk {
         ears: Vec3,
     ) -> EngineResult<()> {
         let spec = &self.spec.musicians;
+        let mut came = false;
         for site in &mut self.bands {
             let band = &spec.bands[site.band];
             let on = MusicSpec::plays_at(band, hour);
             if on && site.out.is_none() {
-                let players = self.players.get(&site.people).ok_or_else(|| {
-                    EngineError::InvalidValue(format!(
-                        "the {} musicians were not dressed",
-                        site.people
-                    ))
-                })?;
-                site.out = Some(Band::spawn(
-                    world,
-                    spec,
-                    band,
-                    &site.town,
-                    players,
-                    &self.instruments,
-                    &site.places,
-                    "idle",
-                    now,
-                )?);
+                site.out = Some(Band::new(band, &site.town, now));
             }
-            if let Some(b) = site.out.as_mut() {
-                b.tick(world, spec, &self.music, now, ears, on)?;
-                if !on && !b.is_playing() {
-                    if let Some(b) = site.out.take() {
-                        b.despawn(world);
-                    }
+            let Some(b) = site.out.as_mut() else { continue };
+            if !b.complete() {
+                // One player a frame, over all towns: no frame carries a whole band.
+                if !came {
+                    let players = self.players.get(&site.people).ok_or_else(|| {
+                        EngineError::InvalidValue(format!(
+                            "the {} musicians were not dressed",
+                            site.people
+                        ))
+                    })?;
+                    b.add_next(
+                        world,
+                        spec,
+                        players,
+                        &self.instruments,
+                        &site.places,
+                        "idle",
+                    )?;
+                    came = true;
+                }
+                continue;
+            }
+            b.tick(world, spec, &self.music, now, ears, on)?;
+            if !on && !b.is_playing() {
+                if let Some(b) = site.out.take() {
+                    b.despawn(world);
                 }
             }
         }
@@ -964,7 +969,9 @@ impl Folk {
 
     /// The bands that are out now.
     pub fn bands(&self) -> impl Iterator<Item = &Band> {
-        self.bands.iter().filter_map(|s| s.out.as_ref())
+        (self.bands.iter())
+            .filter_map(|s| s.out.as_ref())
+            .filter(|b| b.complete())
     }
 
     /// The quest persons standing in the world.

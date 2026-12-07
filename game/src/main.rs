@@ -1873,8 +1873,10 @@ fn start_play(
             folk.tick(world, day as f64 * 24.0 + hour as f64, &|x, z| {
                 continent.height(x, z)
             })?;
+            parts.mark(world, "townsfolk");
             // The towns' bands: out in their hours, a piece when someone is near, then a rest.
             folk.tick_music(world, hour, now, feet)?;
+            parts.mark(world, "musicians");
             let bands: Vec<String> = (folk.bands())
                 .map(|b| {
                     let state = if b.is_playing() { "playing" } else { "resting" };
