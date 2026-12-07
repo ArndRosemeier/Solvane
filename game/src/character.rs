@@ -68,6 +68,18 @@ pub struct BaseLook {
     pub materials: BTreeMap<String, Vec<String>>,
     /// The first look the screen shows: hair, eyebrows, beard ids.
     pub default: BTreeMap<String, String>,
+    /// Colours the people come in, by part (skin, hair, iris), each with the
+    /// tint that turns the textures' own colour into it.
+    pub palettes: BTreeMap<String, Vec<Swatch>>,
+}
+
+/// One colour of a base's palette.
+#[derive(Deserialize, Clone, Debug, PartialEq, Default)]
+pub struct Swatch {
+    /// sRGB hex.
+    pub colour: String,
+    /// Linear tint on the texture's own colour.
+    pub factor: [f32; 3],
 }
 
 /// The base body a character of a people and body stands in.
@@ -135,6 +147,39 @@ impl Base {
     /// height range too.
     pub fn scale(&self, rules: &Rules, people: &str, look: &Look) -> f32 {
         (look.height_m / self.height_m(rules, people)).clamp(0.3, 2.5)
+    }
+
+    /// The palette colours of a part ("skin", "hair", "iris"), if the base has them.
+    pub fn palette(&self, part: &str) -> Vec<String> {
+        self.look
+            .palettes
+            .get(part)
+            .map(|p| p.iter().map(|s| s.colour.clone()).collect())
+            .unwrap_or_default()
+    }
+
+    /// The tint for `colour` of `part`: the palette's own factor, else the
+    /// ratio to the texture's colour (capped, so dark hair never turns to paint).
+    fn tint(&self, part: &str, colour: &str) -> Option<Vec3> {
+        if colour.is_empty() {
+            return None;
+        }
+        if let Some(s) = self
+            .look
+            .palettes
+            .get(part)
+            .and_then(|p| p.iter().find(|s| s.colour.eq_ignore_ascii_case(colour)))
+        {
+            return Some(Vec3::from_array(s.factor).clamp(Vec3::ZERO, Vec3::splat(32.0)));
+        }
+        let own = self
+            .look
+            .colours
+            .get(part)
+            .and_then(|h| linear(h))
+            .unwrap_or(Vec3::new(0.11, 0.06, 0.03));
+        let want = linear(colour)?;
+        Some((want / own.max(Vec3::splat(0.01))).min(Vec3::splat(6.0)))
     }
 
     /// Hair pieces of one kind.
@@ -223,21 +268,15 @@ pub fn dress(model: &mut AnimatedModel, base: &Base, look: &Look) -> EngineResul
             m.maps.look = SurfaceLook::hair();
         }
     }
-    // Hair colour: relative to what the texture has now.
-    let own = base
-        .look
-        .colours
-        .get("hair")
-        .and_then(|h| linear(h))
-        .unwrap_or(Vec3::new(0.11, 0.06, 0.03));
-    if let Some(want) = linear(&look.hair_colour) {
-        let k = (want / own.max(Vec3::splat(0.01))).min(Vec3::splat(6.0));
+    // Hair colour (every piece's materials, the scalp cap under the cards too).
+    if let Some(k) = base.tint("hair", &look.hair_colour) {
         tint_materials(model, &hair_mats, k);
     }
-    // Skin tone: lighter or darker than the people's own, in one scale.
+    // Skin: a palette colour, then lighter or darker in one scale.
     let skin = names(base, "skin", &["skin", "head", "body"]);
     let s = 2f32.powf(look.skin_tone.clamp(-1.0, 1.0) * 0.9);
-    tint_materials(model, &skin, Vec3::splat(s));
+    let k = base.tint("skin", &look.skin_colour).unwrap_or(Vec3::ONE) * s;
+    tint_materials(model, &skin, k);
     // Eyes keep the people's own colour for now: the iris is a disc in the
     // eyeball's texture, and tinting the whole eyeball would tint the white.
     Ok(())

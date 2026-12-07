@@ -192,6 +192,7 @@ mod tests {
                 beard: String::new(),
                 hair_colour: "#141212".into(),
                 eye_colour: "#e0b020".into(),
+                skin_colour: String::new(),
             },
             world: "Veridia".into(),
             seed: 5,

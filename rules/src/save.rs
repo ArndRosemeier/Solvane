@@ -64,6 +64,9 @@ pub struct Look {
     pub beard: String,
     /// sRGB hex colours ("#6b4a2f").
     pub hair_colour: String,
+    /// A colour from the base's skin palette ("" = the people's own).
+    #[serde(default)]
+    pub skin_colour: String,
     pub eye_colour: String,
 }
 

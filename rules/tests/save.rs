@@ -26,6 +26,7 @@ fn look(height_m: f32) -> Look {
         beard: String::new(),
         hair_colour: "#5a3b22".into(),
         eye_colour: "#4f7a55".into(),
+        skin_colour: String::new(),
     }
 }
 

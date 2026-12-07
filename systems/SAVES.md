@@ -26,7 +26,8 @@ with `character.glb`, `look.json`, hair and beard glbs). The game mixes the rest
 face sliders are morph targets `face:<slider>` (`world.set_morph_weight`), height is a uniform
 scale on the entity, hair and beard are attached meshes, colours are vertex tints
 (`game/src/character.rs`: `Base`, `dress`, `face_weights`). Until a people's base exists the
-Actors stand-in (`actors-player.glb`) is used, scaled to the chosen height.
+Actors stand-in (`actors-player.glb`) is used, scaled to the chosen height. Hair and skin colours come from the base's `palettes` (each colour with the tint that
+turns the texture into it); the figure on the dais wears the base outfit (`items.json` `base_outfit`).
 
 ## Save files (`rules/src/save.rs`)
 

@@ -12,4 +12,5 @@
 4. Class names under the sigils ran into each other: the picked calling is named under the grid with its main role. **Done**.
 5. Deity choice overflowed for classes with many deities: now a stepper. **Done**.
 6. Sky: the target's sky is darker and deeper blue with a crescent moon; ours is still bright (eye adaptation lifts it). **Open.**
-7. The figure is still the Actors stand-in (no hair, no face sliders) until the per-people bases arrive. **Open** (wardrobe thread).
+7. The figure was the Actors stand-in. **Done**: the 20 people bases arrived (orc and human in `../shots/create-3-*.jpg`), dressed in the base outfit.
+8. Open: the base outfit's hose reads grey and thin under the tunic; skin under the key light is still a little bright.

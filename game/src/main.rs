@@ -418,7 +418,14 @@ fn start_play(
     let continent = Arc::new(Continent::new(
         WorldMap::load(
             &root().join("../data"),
-            area.map.continent.as_deref().unwrap_or("veridia"),
+            // The map names it for the HUD ("Veridia"); its folder is lower case
+            // (Linux file names are case-sensitive).
+            &area
+                .map
+                .continent
+                .as_deref()
+                .unwrap_or("veridia")
+                .to_lowercase(),
         )
         .map_err(bad)?,
         Some(area.clone()),

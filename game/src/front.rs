@@ -14,6 +14,7 @@
 //! them and answers with a [`CharacterSave`].
 
 use crate::character::{self, Base, Dice};
+use crate::outfit::{Wardrobe, Wear};
 use engine::egui::{pos2, vec2, Align2, Color32, Rect};
 use engine::prelude::*;
 use engine::ui_skin::{ButtonKind, Glyph};
@@ -165,6 +166,8 @@ struct State {
     picked: usize,
     draft: Draft,
     looks: PeoplesFile,
+    /// Garments the figure wears on the dais (the game's base outfit).
+    base_outfit: Vec<String>,
     show: Showroom,
     note: Option<(String, f32)>,
     confirm_delete: bool,
@@ -204,13 +207,63 @@ const PEOPLES: [&str; 10] = [
     "umbral",
 ];
 
+/// A groom id as words: "Hair_S_UpdoBraids" -> "Updo braids".
+fn groom_name(id: &str) -> String {
+    let last = id.rsplit('_').next().unwrap_or(id);
+    let mut out = String::new();
+    for (i, ch) in last.chars().enumerate() {
+        if i > 0 && ch.is_uppercase() {
+            out.push(' ');
+            out.extend(ch.to_lowercase());
+        } else {
+            out.push(ch);
+        }
+    }
+    out
+}
+
 fn title_case(id: &str) -> String {
-    let mut s = id.replace('_', " ");
+    let mut s = id.replace(['_', '.'], " ");
     if let Some(f) = s.get(0..1) {
         let up = f.to_uppercase();
         s.replace_range(0..1, &up);
     }
     s
+}
+
+/// Hair colours to offer: the base's own palette (tints made for its
+/// texture), else the people's colours from `peoples.json`.
+fn hair_colours(base: &Base, people: Option<&PeopleLook>) -> Vec<String> {
+    let own = base.palette("hair");
+    if !own.is_empty() {
+        return own;
+    }
+    people.map(|p| p.hair_colours.clone()).unwrap_or_default()
+}
+
+/// The face sliders the screen shows (five that change a face most at a
+/// glance); Random face rolls all of them.
+fn shown_sliders(base: &Base) -> Vec<&character::FaceSlider> {
+    const FIRST: [&str; 5] = [
+        "face.width",
+        "jaw.width",
+        "cheekbones",
+        "nose.width",
+        "brows.ridge",
+    ];
+    let mut out: Vec<_> = FIRST
+        .iter()
+        .filter_map(|n| base.look.face.iter().find(|f| f.slider == *n))
+        .collect();
+    for f in &base.look.face {
+        if out.len() >= 5 {
+            break;
+        }
+        if !out.iter().any(|o| o.slider == f.slider) {
+            out.push(f);
+        }
+    }
+    out
 }
 
 fn hex(c: &str) -> Color32 {
@@ -262,10 +315,14 @@ impl Front {
                     beard: String::new(),
                     hair_colour: "#3b2618".into(),
                     eye_colour: String::new(),
+                    skin_colour: String::new(),
                 },
                 hair_colour: 1,
             },
             looks,
+            base_outfit: crate::items_look::ItemLooks::load(root.join("../data/looks/items.json"))
+                .map(|l| l.armour.base_outfit)
+                .unwrap_or_default(),
             show: Showroom::default(),
             note: None,
             confirm_delete: false,
@@ -439,14 +496,13 @@ impl State {
         d.look.hair = base.look.default.get("hair").cloned().unwrap_or_default();
         d.look.beard = base.look.default.get("beard").cloned().unwrap_or_default();
         if let Some(p) = self.looks.peoples.get(people) {
-            d.hair_colour = d.hair_colour.min(p.hair_colours.len().saturating_sub(1));
-            d.look.hair_colour = p
-                .hair_colours
-                .get(d.hair_colour)
-                .cloned()
-                .unwrap_or_default();
             d.look.eye_colour = p.eye_colours.first().cloned().unwrap_or_default();
         }
+        let hairs = hair_colours(&base, self.looks.peoples.get(people));
+        d.hair_colour = d.hair_colour.min(hairs.len().saturating_sub(1));
+        d.look.hair_colour = hairs.get(d.hair_colour).cloned().unwrap_or_default();
+        // The people's own skin first (palette entry 0 is the texture's own).
+        d.look.skin_colour = base.palette("skin").first().cloned().unwrap_or_default();
         let classes = self
             .rules
             .classes_of(people)
@@ -573,7 +629,7 @@ impl State {
                     (0.45, -0.62, -0.62),
                     38.0,
                     Color::rgb(255, 222, 178),
-                    70.0,
+                    42.0,
                     14.0,
                 )
                 .shadows(true),
@@ -596,7 +652,7 @@ impl State {
         self.show.lamps.push(world.add_lamp(Lamp::point(
             (0.0, 0.5, 0.0),
             Color::rgb(255, 170, 100),
-            1.6,
+            0.9,
             3.5,
         ))?);
         let mist = LocalFog::ground_mist((0.0, 0.25, -1.0), (9.0, 0.9, 7.0))
@@ -629,11 +685,12 @@ impl State {
             return Ok(());
         };
         let key = format!(
-            "{people}-{}|{}|{}|{}|{:.2}",
+            "{people}-{}|{}|{}|{}|{}|{:.2}",
             look.body.id(),
             look.hair,
             look.beard,
             look.hair_colour,
+            look.skin_colour,
             look.skin_tone
         );
         let changed = self.show.dressed.as_deref() != Some(key.as_str());
@@ -653,7 +710,21 @@ impl State {
             }
             let mut model = (*self.show.cache[&ck]).clone();
             character::dress(&mut model, &base, look)?;
-            let model = Arc::new(model);
+            // Dressed in the base outfit (the people's own garments, fitted by Actors).
+            let model = if base.garments().is_dir() && !self.base_outfit.is_empty() {
+                let wear: Vec<Wear> = self
+                    .base_outfit
+                    .iter()
+                    .map(|id| Wear {
+                        id: id.clone(),
+                        colour: None,
+                    })
+                    .collect();
+                let mut wardrobe = Wardrobe::new(&base.garments(), Arc::new(model));
+                Arc::new(wardrobe.dress(&wear)?)
+            } else {
+                Arc::new(model)
+            };
             match self.show.figure {
                 Some(f) if self.show.base.as_ref() == Some(&base) => {
                     world.set_animated_model(f, model)?
@@ -1031,7 +1102,7 @@ impl State {
             self.draft.look.height_m = h;
         }
         y += 54.0;
-        for f in base.look.face.iter().take(7) {
+        for f in shown_sliders(&base) {
             let mut v = self
                 .draft
                 .look
@@ -1053,6 +1124,32 @@ impl State {
                 self.draft.look.face.insert(f.slider.clone(), v);
             }
             y += 54.0;
+        }
+        // Skin: the people's palette, when its base has one.
+        let skins = base.palette("skin");
+        if !skins.is_empty() {
+            ui.label(
+                pos2(right.min.x + 30.0, y + 8.0),
+                Align2::LEFT_CENTER,
+                "Skin",
+                "caption",
+            );
+            for (i, c) in skins.iter().enumerate().take(7) {
+                let at = pos2(right.min.x + 110.0 + i as f32 * 34.0, y + 8.0);
+                if ui
+                    .swatch(
+                        ("skin", i),
+                        at,
+                        12.0,
+                        hex(c),
+                        self.draft.look.skin_colour == *c,
+                    )
+                    .clicked
+                {
+                    self.draft.look.skin_colour = c.clone();
+                }
+            }
+            y += 36.0;
         }
         let mut tone = self.draft.look.skin_tone;
         let word = if tone < -0.35 {
@@ -1089,7 +1186,7 @@ impl State {
             let shown = if opts[i].is_empty() {
                 "None".to_string()
             } else {
-                title_case(&opts[i].replace("Hair_", "").replace("Beard_", ""))
+                groom_name(&opts[i])
             };
             ui.label(
                 pos2(right.center().x + 30.0, y + 10.0),
@@ -1139,13 +1236,8 @@ impl State {
             "Hair colour",
             "caption",
         );
-        let colours = self
-            .looks
-            .peoples
-            .get(&self.draft.people)
-            .map(|p| p.hair_colours.clone())
-            .unwrap_or_default();
-        for (i, c) in colours.iter().enumerate() {
+        let colours = hair_colours(&base, self.looks.peoples.get(&self.draft.people));
+        for (i, c) in colours.iter().enumerate().take(6) {
             let at = pos2(right.min.x + 50.0 + i as f32 * 54.0, y + 42.0);
             if ui
                 .swatch(
@@ -1286,14 +1378,15 @@ impl State {
                 self.draft.look.beard = b.clone();
             }
         }
-        if let Some(pl) = self.looks.peoples.get(&p) {
-            let n = pl.hair_colours.len().max(1);
-            self.draft.hair_colour = (d.roll() % n as u64) as usize;
-            self.draft.look.hair_colour = pl
-                .hair_colours
-                .get(self.draft.hair_colour)
-                .cloned()
-                .unwrap_or_default();
+        let hairs = hair_colours(&base, self.looks.peoples.get(&p));
+        let n = hairs.len().max(1);
+        self.draft.hair_colour = (d.roll() % n as u64) as usize;
+        self.draft.look.hair_colour = hairs
+            .get(self.draft.hair_colour)
+            .cloned()
+            .unwrap_or_default();
+        if let Some(c) = d.pick(&base.palette("skin")) {
+            self.draft.look.skin_colour = c.clone();
         }
     }
 }
