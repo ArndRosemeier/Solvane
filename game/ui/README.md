@@ -15,3 +15,35 @@ The skin (`skin.json`) is Engine's moon-glass skin (Engine `examples/ui_skin/ui`
 
 Ability icons made for Solvane go in `icons/abilities/<class>/<ability id>.webp`; the HUD takes
 them before the mock's `img/ab_<id>.webp`.
+
+## Portraits (alpha M3)
+
+Painted with Meta Muse (`meta/muse-image` via OpenRouter, 2026-12-07), 1:1, scaled to 256 px. Each
+has two reference pictures: the subject, and the mock's `img/po_player.webp` (or `po_gnoll.webp`
+for creatures) for the painted style.
+
+- `img/portraits/player/actors-player.webp`: the Actors-made MetaHuman player
+  (`actors-player.glb`), from a face close-up in the game (`SOLVANE_SHOT=face SOLVANE_DEMO=0`, a
+  verify run). Prompt: "A painted fantasy game character portrait of THIS man from the first
+  picture (keep his face: young, light olive skin, short dark stubble beard, full lips, dark
+  eyes) as a paladin: an open-faced steel helmet with cheek guards, mail coif and dark steel
+  pauldrons, warm low sun from the side, soft dark painterly background. Head and shoulders,
+  three-quarter view, the face in the centre, in the same painterly style as the second picture.
+  Square. No text, no frame." The game picks `img/portraits/player/<model file>.webp` for the
+  player's model.
+- `img/portraits/people/<people>.webp`: one per people of `data/races.json`, from the head
+  renders of Actors 0.47 (project files `races/renders/races-0.47.0.jpg`). Prompt: "A painted
+  fantasy game character portrait of THIS person from the first picture, <a dwarf with a
+  braided grey beard, ...> (keep the face, skin colour, eyes, hair and features exactly), as an
+  adventurer in worn leather and a simple cloak, head and shoulders, three-quarter view, warm
+  low sun from the side, soft dark painterly background, in the same painterly style as the
+  second picture. Square, centred. No text, no frame." `combat_hud::portrait_for(people)` uses
+  them (party frames, a player as target, a player with no portrait of their own).
+- `img/portraits/creatures/<model>.webp`: one per creature model in `data/looks/creatures.json`,
+  from AssetGenerator's `assets/sources/<model>/concept.jpg`. Prompt: "A painted fantasy game
+  portrait of THIS creature from the first picture (keep its species, face, markings, ornaments
+  and colours exactly), head and shoulders, three-quarter view facing slightly left, warm low
+  light from the side, soft dark painterly background, in the same painterly style as the
+  second picture. Square, centred. No text, no frame." (Ashpelt adds its grey fur and slate-blue
+  paint; the bone cackler keeps its antlered skull.) The target frame shows the portrait of the
+  model the mob wears, else `img/po_gnoll.webp`. A new creature model needs one.

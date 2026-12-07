@@ -28,7 +28,7 @@ use solvane_areas::Area;
 use solvane_game::bodies::{self, con_color, CreatureModels, PlayerRig};
 use solvane_game::bot::{angle_diff, FightBot};
 use solvane_game::clips::ClipBook;
-use solvane_game::combat_hud::CombatHud;
+use solvane_game::combat_hud::{CombatHud, HudInput};
 use solvane_game::encounters::{CreatureLooks, EncountersFile};
 use solvane_game::fx::{Bodies, Body, SpellFx, Stage, Timing, BOLT_MPS};
 use solvane_game::host::{Event, Host, Motion, TICK_HZ};
@@ -40,7 +40,7 @@ use solvane_game::clips::style_key;
 use solvane_game::held::Held;
 use solvane_game::inventory_ui::InventoryUi;
 use solvane_game::items_check::ItemsCheck;
-use solvane_game::{hud, item_view, land, view};
+use solvane_game::{item_view, land, view};
 use solvane_rules::fight::FightEvent;
 use solvane_rules::{Rules, UnitId};
 use std::collections::{BTreeMap, BTreeSet};
@@ -347,6 +347,10 @@ fn main() -> EngineResult<()> {
     // SOLVANE_DEMO=items: no walk and no long fight, only the items pass
     // (a one-hit gnoll in front of the player, its loot, the inventory screen).
     let items_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "items");
+    // SOLVANE_DEMO=hud: companions and three Redjaws for the HUD (hud_check.rs).
+    let hud_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "hud");
+    let mut hud_check = solvane_game::hud_check::HudCheck::default();
+    let mut hud_ms = 0.0f32;
     if items_demo {
         // A loot seed whose first kill drops a rare mace: the weapon in the
         // hand changes when it is worn (the hunt goes on if it does not).
@@ -427,11 +431,20 @@ fn main() -> EngineResult<()> {
     let mut lens_on = false;
     let style_holds = book.holds.get(style_key(style)).copied();
     let mut items_check = ItemsCheck::default();
-    if rig.file == "lorenzo.glb" && root().join("ui/img/po_lorenzo.webp").exists() {
-        combat_hud.portrait = "img/po_lorenzo.webp".into();
-    }
+    // The player's painted portrait: one made from this model's face, else its people's.
+    let made = match rig.file.as_str() {
+        "lorenzo.glb" => Some("img/po_lorenzo.webp".to_string()),
+        f => f
+            .strip_suffix(".glb")
+            .map(|n| format!("img/portraits/player/{n}.webp")),
+    };
+    combat_hud.portrait = made
+        .filter(|p| root().join("ui").join(p).exists())
+        .unwrap_or_else(|| solvane_game::combat_hud::portrait_for(&root().join("ui"), &kit.race));
     // Floating numbers: off by default (data/ui.json); SOLVANE_NUMBERS=subtle.
     let numbers = setting("SOLVANE_NUMBERS").is_some_and(|v| v == "subtle");
+    // SOLVANE_SHOT=face: the camera on the player's face and no HUD, for painting portraits.
+    let face_shot = setting("SOLVANE_SHOT").is_some_and(|v| v == "face");
 
     // The demo: walk from the start towards the lookout, pull its gnoll
     // with Flash of Dawn, fight it with auto-attack and Sun-Lance Smite,
@@ -529,7 +542,7 @@ fn main() -> EngineResult<()> {
         for _ in 0..frame.sim.steps {
             world.begin_sim_step();
             host.tick();
-            if demo && !items_demo {
+            if demo && !items_demo && !hud_demo {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
                     let at = v
                         .target
@@ -886,20 +899,47 @@ fn main() -> EngineResult<()> {
                     .max_blur(14.0)
             }))?;
         }
-        if inv_ui.open {
+        if face_shot {
+            ItemsCheck::face_cam(world, feet, drawn_yaw, 1.64);
+        } else if inv_ui.open {
             items_check.doll_cam(world, &area, feet, drawn_yaw);
         } else {
             cam.place(world, &continent, me, feet);
         }
-        if let Some(v) = view::hud(&host, who) {
-            hud::draw(frame.ui.ctx(), &v, host.time_s());
-        }
-        // The inventory screen has the whole frame: no target frame or ability bar under it.
-        if let Some(v) = view::combat(&host, who).filter(|_| !inv_ui.open) {
-            if let Some(i) = combat_hud.draw(frame, &v, &kit.class, &held) {
-                if let Some(id) = slot_ids.get(i) {
-                    host.apply_intent(who, Intent::UseAbility(id.clone()));
-                }
+        // The HUD (moon-glass skin). The inventory screen has the whole frame: no HUD under it.
+        if let Some(v) = view::combat(&host, who).filter(|_| !inv_ui.open && !face_shot) {
+            let walk = view::hud(&host, who);
+            let party = view::party(&host, who);
+            let target_model = v
+                .target
+                .as_ref()
+                .and_then(|t| mob_bodies.get(&t.unit))
+                .map(|b| b.model.as_str());
+            let hud_t0 = std::time::Instant::now();
+            let out = combat_hud.draw(
+                frame,
+                &HudInput {
+                    combat: &v,
+                    walk: walk.as_ref(),
+                    party: &party,
+                    class_id: &kit.class,
+                    held: &held,
+                    target_model,
+                    time_s: host.time_s(),
+                },
+            );
+            // The HUD's own CPU time (building the egui shapes; a running
+            // average, so first-use picture loads fade out), for the perf floor.
+            hud_ms += (hud_t0.elapsed().as_secs_f32() * 1000.0 - hud_ms) * 0.05;
+            world.report("hud_cpu_ms_avg", format!("{hud_ms:.2}"));
+            if let Some(id) = out.ability.and_then(|i| slot_ids.get(i)) {
+                host.apply_intent(who, Intent::UseAbility(id.clone()));
+            }
+            if let Some(u) = out.target {
+                host.apply_intent(who, Intent::Target(Some(u as u32)));
+            }
+            if out.bags {
+                inv_ui.open = true;
             }
         }
 
@@ -909,6 +949,12 @@ fn main() -> EngineResult<()> {
             }
         }
         let mut bot_done = bot.phase() == solvane_game::bot::FightPhase::Done;
+        if hud_demo {
+            for i in hud_check.step(&mut host, who, &slot_ids, now) {
+                host.apply_intent(who, i);
+            }
+            hud_check.check(world, &host, who, now);
+        }
         if items_demo {
             let (intents, done) = items_check.hunt(&mut host, who, now);
             for i in intents {
