@@ -28,6 +28,29 @@
       "outline_width": 1.5,
       "shadow": "#000000@0.8"
     },
+    "float_number": {
+      "font": "bold",
+      "size": 22,
+      "color": "text",
+      "outline": "outline",
+      "outline_width": 1.6,
+      "shadow": "#000000@0.7"
+    },
+    "float_crit": {
+      "font": "bold",
+      "size": 31,
+      "color": "gold",
+      "outline": "outline",
+      "outline_width": 1.8,
+      "shadow": "#000000@0.8"
+    },
+    "float_cause": {
+      "font": "body",
+      "size": 13,
+      "color": "text_dim",
+      "outline": "outline",
+      "outline_width": 1.4
+    },
     "banner_sub": {
       "font": "body",
       "size": 17,
