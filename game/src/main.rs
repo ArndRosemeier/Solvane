@@ -2426,7 +2426,20 @@ fn start_play(
                 }
             }
         }
-        let _ = clicked_corpse;
+        // The items demo clicks its kill the way the mouse does: at the body on
+        // the screen, through the same pick.
+        if let Some(kill) = items_check.take_click() {
+            let targets = click_targets(world, &host, &bodies, &wildlife, my_unit);
+            let at = targets
+                .iter()
+                .find(|p| p.unit == kill)
+                .and_then(|p| world.screen_point(p.feet + Vec3::Y * 0.15, view_px.x, view_px.y));
+            clicked_corpse = at
+                .and_then(|at| click_pick(world, view_px, ppp, at, &targets, &bodies, me))
+                .filter(|p| !p.alive)
+                .map(|p| p.unit);
+            world.report("demo corpse click", format!("{kill} -> {clicked_corpse:?}"));
+        }
         // The demo clicks too: now and then on the chest of the bot's target,
         // which must pick that unit.
         if demo && ((frame.time * 60.0) as u64).is_multiple_of(20) {
@@ -2926,9 +2939,8 @@ fn start_play(
         world.report("doorway_crossings", crossed);
         world.report("far_views", world.far_views().len());
 
-        // Loot: a click on a body (the world pick; the demo clicks its kill) opens its
-        // loot window, and bodies with loot for this player glint.
-        let clicked_corpse: Option<UnitId> = items_check.take_click();
+        // Loot: a click on a body (`clicked_corpse`, from the world pick) opens its loot
+        // window, and bodies with loot for this player glint.
         if let Some(unit) = clicked_corpse {
             if let Clicked::Said(line) = loot_click.corpse(&host, who, unit) {
                 combat_hud.say(line, view::Tone::Quiet.style());
