@@ -794,6 +794,7 @@ fn start_play(
     // (With SOLVANE_COOP the demos use the real server and another process.)
     let in_process = matches!(coop, Coop::Solo);
     let demo_host_camps = (guest_demo && in_process).then(|| camps.clone());
+    let camp_sites: Vec<(String, [f32; 2])> = camps.iter().map(|c| (c.id.clone(), c.at)).collect();
     // Camps that are places (fire, lean-tos, totem): planned on the land
     // here, built in the world when it loads; the host's mobs live in them.
     let camp_plans = Arc::new(solvane_game::camps::plans(&camps, |x, z| area.height(x, z)));
@@ -960,6 +961,42 @@ fn start_play(
             way_in = Some(way);
         }
     }
+    // SOLVANE_CAMP=<camp id>[:<bearing>,<metres>,<height>]: a shot of that
+    // mob camp (encounters.json) from `metres` off on that compass bearing
+    // (yaw degrees: 0 from the south, 90 from the east), `height` above the
+    // ground. The player waits 30 m behind the camera, out of the camp's
+    // sight, and no bot plays: the camp goes about its life.
+    let camp_shot: Option<(Vec2, Vec3)> = match setting("SOLVANE_CAMP") {
+        None => None,
+        Some(v) => {
+            let (id, view) = match v.split_once(':') {
+                Some((id, view)) => (id.trim(), view),
+                None => (v.trim(), "200,13,3.2"),
+            };
+            let n: Vec<f32> = view
+                .split(',')
+                .filter_map(|t| t.trim().parse().ok())
+                .collect();
+            let (Some(site), [bearing, dist, height]) =
+                (camp_sites.iter().find(|c| c.0 == id), n.as_slice())
+            else {
+                return Err(bad(format!(
+                    "SOLVANE_CAMP={v:?}: use <camp id>[:<bearing>,<metres>,<height>], camps: {}",
+                    camp_sites
+                        .iter()
+                        .map(|c| c.0.as_str())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )));
+            };
+            let at = Vec2::from(site.1);
+            let away = Vec2::new(bearing.to_radians().sin(), bearing.to_radians().cos());
+            let stand = at + away * (dist + 30.0);
+            start.at = stand.to_array();
+            start.yaw_deg = (-away.x).atan2(-away.y).to_degrees();
+            Some((at, Vec3::new(away.x * dist, *height, away.y * dist)))
+        }
+    };
     if inn_demo && way_in.is_none() {
         return Err(bad("SOLVANE_DEMO=inn needs SOLVANE_START=<town>:inn"));
     }
@@ -1391,6 +1428,8 @@ fn start_play(
     let (mut was_airborne, mut moved_m, mut last_feet) = (false, 0.0f32, None::<Vec3>);
     let mut states_seen = BTreeSet::new();
     let mut mob_states_seen = BTreeSet::new();
+    let mut camp_acts_seen: BTreeSet<&'static str> = BTreeSet::new();
+    let mut camp_fires: Vec<Vec3> = vec![];
     let mut arrived = 0u32;
     let (mut swing_n, mut flinch_n, mut casting) = (0usize, 0usize, None::<String>);
     let (mut hits_seen, mut kills, mut player_died) = (0u32, 0u32, false);
@@ -1445,6 +1484,7 @@ fn start_play(
                 area.height(x as f32, z as f32) as f64
             })?;
             world.report("camp_fires", dressed.fires.len());
+            camp_fires = dressed.fires;
             // Up already when the front end sent us; a direct start shows it here.
             if !world.loading_shown() {
                 world.show_loading(solvane_game::loading::screen(
@@ -1704,7 +1744,14 @@ fn start_play(
                     combat_hud.say(format!("Friends could not be told: {e}"), "bad");
                 }
             }
-            if demo && !items_demo && !hud_demo && !portal_demo && !quest_demo && !inn_demo {
+            if demo
+                && !items_demo
+                && !hud_demo
+                && !portal_demo
+                && !quest_demo
+                && !inn_demo
+                && camp_shot.is_none()
+            {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
                     let at = v
                         .target
@@ -2044,6 +2091,16 @@ fn start_play(
             world.set_anim_flag(mb.entity, "dead", !host.fight().unit(u).alive())?;
             // What it is doing in its camp (sitting, sleeping, on watch).
             creature_models.show_act(world, mb.entity, &mb.model, o.act)?;
+            if !o.act.is_idle() {
+                camp_acts_seen.insert(o.act.id());
+            }
+            // Nobody walks through a cook fire.
+            if host.fight().unit(u).alive() {
+                world.check(
+                    "mobs keep out of the camp fires",
+                    camp_fires.iter().all(|c| c.distance(f) > 0.6),
+                );
+            }
             if let Some(s) = world.anim_state(mb.entity) {
                 mob_states_seen.insert(s.to_string());
             }
@@ -2444,6 +2501,39 @@ fn start_play(
                 let eye = mid + side * 24.0;
                 let eye = eye.with_y(continent.height(eye.x, eye.z).max(mid.y) + 3.0);
                 world.look_at_up(eye, mid + Vec3::Y * 0.6, Vec3::Y);
+            }
+        }
+        if let Some((camp, off)) = camp_shot {
+            let fire = Vec3::new(camp.x, area.height(camp.x, camp.y), camp.y);
+            let eye = fire + off.with_y(0.0);
+            let eye = eye.with_y(area.height(eye.x, eye.z).max(fire.y) + off.y);
+            world.look_at_up(eye, fire + Vec3::Y * 0.9, Vec3::Y);
+            // Who of the camp does what, and where (from its fire).
+            let people: Vec<String> = host
+                .mobs()
+                .filter(|m| m.life.is_some() && (Vec2::new(m.feet[0], m.feet[2]) - camp).length() < 30.0)
+                .map(|m| {
+                    format!(
+                        "{} {} at {:.1},{:.1}",
+                        m.creature,
+                        m.act.id(),
+                        m.feet[0] - camp.x,
+                        m.feet[2] - camp.y
+                    )
+                })
+                .collect();
+            world.report("camp_people", people.join("; "));
+            // The camp went about its life in front of the camera.
+            world.report(
+                "camp_acts_seen",
+                camp_acts_seen.iter().copied().collect::<Vec<_>>().join(" "),
+            );
+            if played_s > 25.0 {
+                world.check("the camp's people do more than stand", camp_acts_seen.len() >= 2);
+                world.check(
+                    "nobody of the camp was pulled",
+                    host.mobs().all(|m| !host.fight().unit(m.unit).engaged()),
+                );
             }
         }
         parts.mark(world, "camera, outfit, face");
