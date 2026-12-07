@@ -30,6 +30,8 @@ mod items;
 mod net;
 #[path = "host_portal.rs"]
 mod portal;
+#[path = "host_quests.rs"]
+mod quests;
 #[path = "host_save.rs"]
 mod save;
 #[path = "host_xp.rs"]
@@ -39,6 +41,7 @@ pub use items::{
 };
 pub use net::{follow, AvatarNet, Born, MobNet, NetTick, Publisher, Seen, WorldSnap};
 pub use portal::{DoorEnd, DoorLook, Doorway, TravelNode, ATTUNE_M, DOOR_AHEAD_M, HERE_M};
+pub use quests::{QuestPlace, TALK_M};
 pub use xp::XpFrom;
 
 /// The rules tick: the host steps 20 times a second (combat.json `tick`).
@@ -103,6 +106,12 @@ pub struct Kit {
     /// Way-Spires and Star-Circles touched (map place ids): portals go there.
     #[serde(default)]
     pub attuned: std::collections::BTreeSet<String>,
+    /// Quests taken and done.
+    #[serde(default)]
+    pub quests: solvane_rules::quests::QuestLog,
+    /// Faction standing, by faction id (quests change it).
+    #[serde(default)]
+    pub standing: BTreeMap<String, f32>,
 }
 
 impl Kit {
@@ -116,6 +125,8 @@ impl Kit {
             debt: 0.0,
             discovered: Default::default(),
             attuned: Default::default(),
+            quests: Default::default(),
+            standing: Default::default(),
         }
     }
 
@@ -166,11 +177,13 @@ pub enum Refused {
     NodeBroken,
     AlreadyThere,
     ChoosePlace,
+    NoOne,
 }
 
 impl Refused {
     pub fn message(self) -> &'static str {
         match self {
+            Refused::NoOne => "There is no one by that name here",
             Refused::InTheAir => "You are in the air",
             Refused::UnknownPlayer => "No such player",
             Refused::NoTarget => "You have no target",
@@ -302,6 +315,22 @@ pub enum Event {
         learned: Vec<String>,
     },
     /// `who` died and owes this much more Ashen XP Debt.
+    /// A named person answered `who` (hailed or asked about a keyword).
+    Said {
+        who: PlayerId,
+        reply: solvane_rules::quests::Reply,
+    },
+    /// Something happened to one of `who`'s quests (rewards are paid with Completed).
+    Quest {
+        who: PlayerId,
+        news: solvane_rules::quests::News,
+    },
+    /// A quest could not be taken.
+    QuestRefused {
+        who: PlayerId,
+        quest: String,
+        why: solvane_rules::quests::QuestRefusal,
+    },
     Debt {
         who: PlayerId,
         added: f32,
@@ -504,6 +533,11 @@ pub struct Host {
     departed: BTreeMap<UnitId, AvatarNet>,
     /// A hosting host's events, kept for its guests until the next tick is sent.
     net_events: Option<Vec<Stamped>>,
+    /// The quests of the world, the named people standing in it and the
+    /// places quests send players to (host_quests.rs).
+    quest_book: Option<std::sync::Arc<solvane_rules::quests::QuestBook>>,
+    quest_people: BTreeMap<String, [f32; 3]>,
+    quest_places: Vec<quests::QuestPlace>,
 }
 
 /// A move this long between two motion reports is a jump in place, not a walk.
@@ -555,6 +589,9 @@ impl Host {
             mirror: false,
             departed: BTreeMap::new(),
             net_events: None,
+            quest_book: None,
+            quest_people: BTreeMap::new(),
+            quest_places: vec![],
         }
     }
 
@@ -1065,6 +1102,10 @@ impl Host {
             Intent::Loot { corpse, index } => {
                 self.loot(who, corpse as UnitId, index.map(|i| i as usize))
             }
+            Intent::Hail { person } => self.hail(who, &person),
+            Intent::Ask { person, keyword } => self.ask(who, &person, &keyword),
+            Intent::AcceptQuest(quest) => self.accept_quest(who, &quest),
+            Intent::AbandonQuest(quest) => self.abandon_quest(who, &quest),
             Intent::Item(op) => {
                 if items::player_may(&op) {
                     self.item_op(who, op);
@@ -1111,6 +1152,17 @@ impl Host {
         match cur.and_then(|c| order.iter().position(|u| *u == c)) {
             Some(i) => order.get((i + 1) % order.len()).copied(),
             None => order.first().copied(),
+        }
+    }
+
+    /// Puts `who` at `feet`, facing `yaw_deg`, at once (demos and shots).
+    pub fn put_player(&mut self, who: PlayerId, feet: [f32; 3], yaw_deg: f32) {
+        if let Some(p) = self.players.get_mut(&who) {
+            p.feet = feet;
+            p.yaw_deg = yaw_deg;
+            p.teleport = Some(feet);
+            p.forced = None;
+            self.fight.set_pos(p.unit, feet);
         }
     }
 
@@ -1424,6 +1476,7 @@ impl Host {
         self.drain_fight();
         self.corpses_and_respawns(now);
         self.portal_tick(now);
+        self.quest_places_reached();
     }
 
     /// Mobs notice players within their aggro radius (ai.json), and pull
@@ -1661,6 +1714,7 @@ impl Host {
         for (unit, killer) in died {
             self.roll_loot(unit, killer);
             self.kill_xp(unit, killer);
+            self.quest_kill(unit, killer);
         }
         for who in fell {
             self.death_wear(who);

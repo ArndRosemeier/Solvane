@@ -3,8 +3,8 @@
 
     python tools/icons/make_item_icons.py [--only base ...] [--force] [--jobs 6] [--renders DIR]
 
-Reads tools/icons/items.json. Items with a `ref` (held weapons and shields) are painted over a
-studio render of their AssetGenerator model, `<renders>/weapon_<ref>_t1.png` (made by
+Reads tools/icons/items.json. Items with a `ref` (held weapons, shields, instruments) are painted
+over a studio render of their AssetGenerator model, `<renders>/<ref>_t1.png` (made by
 AssetGenerator's tools/weapons/render.py), so the icon keeps the model's shape; skipped when the
 render is missing. Writes the raw picture to $ICON_RAW/items/<base>.<ext> and the game icon
 (256 px WebP) to game/ui/icons/items/<base>.webp.
@@ -25,7 +25,7 @@ def make(base, item, spec, model, renders, force):
     raw.parent.mkdir(parents=True, exist_ok=True)
     cmd = [sys.executable, OR_PY, "image", "--model", model, "--out", str(raw), "--aspect", "1:1"]
     if "ref" in item:
-        render = Path(renders) / f"weapon_{item['ref']}_t1.png"
+        render = Path(renders) / f"{item['ref']}_t1.png"
         if not render.exists():
             return base, f"skipped (no render {render.name})"
         prompt = spec["ref_style"].format(subject=item["subject"])

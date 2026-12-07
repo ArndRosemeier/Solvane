@@ -104,6 +104,9 @@ pub struct CharacterSave {
     /// Named places already found (each pays discovery XP once).
     #[serde(default)]
     pub discovered: std::collections::BTreeSet<String>,
+    /// Quests under way and done (`quests.rs`).
+    #[serde(default)]
+    pub quests: crate::quests::QuestLog,
     pub look: Look,
     pub inventory: Inventory,
     /// Faction standing, by faction id.
@@ -297,6 +300,7 @@ impl Rules {
             xp: 0,
             debt: 0.0,
             discovered: Default::default(),
+            quests: Default::default(),
             look: n.look.clone(),
             inventory,
             standing,

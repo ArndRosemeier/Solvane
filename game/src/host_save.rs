@@ -39,6 +39,8 @@ impl Host {
         kit.xp = save.xp as f32;
         kit.debt = save.debt;
         kit.discovered = save.discovered.clone();
+        kit.quests = save.quests.clone();
+        kit.standing = save.standing.clone();
         if save.inventory.owner.class != save.class {
             return Err(format!(
                 "{}'s things belong to a {}, not a {}",
@@ -81,6 +83,8 @@ impl Host {
         out.xp = p.kit.xp.round().max(0.0) as u64;
         out.debt = p.kit.debt;
         out.discovered = p.kit.discovered.clone();
+        out.quests = p.kit.quests.clone();
+        out.standing = p.kit.standing.clone();
         // A dead player is saved where they get up.
         let feet = if p.dead_since.is_some() {
             p.home

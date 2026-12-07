@@ -1,12 +1,12 @@
-"""Copy AssetGenerator's weapon .glb files into the game, with lighter textures.
+"""Copy AssetGenerator's held-item .glb files (weapons, shields, instruments) into the game, with lighter textures.
 
 AssetGenerator bakes PNG textures up to 2048 px. The game ships them as JPEG at 1024 px
 (Engine's glTF loader reads PNG and JPEG, not WebP), which cuts each file to about a third.
 
     python tools/items/ship_weapons.py <AssetGenerator>/assets/out [--size 1024] [--quality 90]
 
-Writes game/assets/items/weapon_<model>_t<tier>.glb for every model and built tier that
-data/looks/items.json names, and fails if one is missing.
+Writes game/assets/items/<model>_t<tier>.glb for every model (bases and props) and built tier
+that data/looks/items.json names, and fails if one is missing.
 """
 
 from __future__ import annotations
@@ -82,7 +82,7 @@ def main() -> int:
     looks = json.loads((ROOT / "data/looks/items.json").read_text())["held"]
     dest = ROOT / "game" / looks["dir"]
     dest.mkdir(parents=True, exist_ok=True)
-    models = sorted({b["model"] for b in looks["bases"].values()})
+    models = sorted({b["model"] for b in [*looks["bases"].values(), *looks.get("props", {}).values()]})
     missing, total = [], 0
     for model in models:
         for tier in looks["tiers_built"]:
