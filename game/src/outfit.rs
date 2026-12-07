@@ -13,6 +13,7 @@
 use crate::items_look::ItemLooks;
 use engine::glam::Vec4;
 use engine::prelude::*;
+use engine::AlbedoMap;
 use serde::Deserialize;
 use solvane_rules::inventory::Inventory;
 use solvane_rules::Rules;
@@ -116,6 +117,42 @@ fn srgb_hex(hex: &str) -> Option<Vec3> {
     Some(Vec3::new(c(16), c(8), c(0)))
 }
 
+fn luminance(c: Vec3) -> f32 {
+    c.dot(Vec3::new(0.2126, 0.7152, 0.0722))
+}
+
+/// An sRGB texture turned to its own luminance (alpha kept), stretched so its brightest
+/// texel is white; returns that brightest linear luminance.
+fn grey(a: &mut AlbedoMap) -> f32 {
+    let to_lin = |v: u8| {
+        let x = v as f32 / 255.0;
+        if x <= 0.04045 {
+            x / 12.92
+        } else {
+            ((x + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    let to_srgb = |x: f32| {
+        let v = if x <= 0.003_130_8 {
+            x * 12.92
+        } else {
+            1.055 * x.powf(1.0 / 2.4) - 0.055
+        };
+        (v.clamp(0.0, 1.0) * 255.0).round() as u8
+    };
+    let mut px = a.rgba.to_vec();
+    let lum = |p: &[u8]| luminance(Vec3::new(to_lin(p[0]), to_lin(p[1]), to_lin(p[2])));
+    let peak = px.chunks_exact(4).map(lum).fold(0.0f32, f32::max).max(1e-4);
+    for p in px.chunks_exact_mut(4) {
+        let l = to_srgb(lum(p) / peak);
+        p[0] = l;
+        p[1] = l;
+        p[2] = l;
+    }
+    a.rgba = px.into();
+    peak
+}
+
 /// The player's body and the garments it can wear.
 pub struct Wardrobe {
     dir: PathBuf,
@@ -188,12 +225,18 @@ impl Wardrobe {
                 .and_then(srgb_hex)
                 .or_else(|| srgb_hex(&g.file.tint.colour));
             if let Some(t) = tint {
-                // Actors' recolour: keep the texture's pattern, move its mean to the tint's
-                // brightness and hue (rgb = tint * texel / meanLum), with a soft cap.
-                let scale = (t / g.file.tint.mean_lum.max(0.02)).min(Vec3::splat(3.0));
+                // Actors' recolour: the texture's brightness pattern in the tier's colour,
+                // rgb = tint * lum(texel) / meanLum (the texture goes grey, the vertex colour
+                // carries the tint), with a soft cap.
+                let mean = g.file.tint.mean_lum.max(0.02);
                 for m in &mut model.meshes[first..] {
+                    // The grey texture is stored stretched to its brightest texel (8 bits
+                    // keep the pattern); the vertex colour carries that scale back.
+                    let peak = m.albedo.as_mut().map_or(1.0, grey);
                     for c in &mut m.colors {
-                        *c = Vec4::new(c.x * scale.x, c.y * scale.y, c.z * scale.z, c.w);
+                        let k = luminance(Vec3::new(c.x, c.y, c.z)) * peak / mean;
+                        let rgb = (t * k).min(Vec3::splat(4.0));
+                        *c = Vec4::new(rgb.x, rgb.y, rgb.z, c.w);
                     }
                 }
             }
