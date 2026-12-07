@@ -10,7 +10,30 @@
   },
   "materials": {
     "vellum": [
-      {"colors": ["#ffffff"], "texture": "img/vellum.webp", "tile": 0}
+      {
+        "colors": [
+          "#ffffff"
+        ],
+        "texture": "img/vellum.webp",
+        "tile": 0
+      }
     ]
+  },
+  "text": {
+    "banner": {
+      "font": "title",
+      "size": 34,
+      "color": "brass_hi",
+      "outline": "outline",
+      "outline_width": 1.5,
+      "shadow": "#000000@0.8"
+    },
+    "banner_sub": {
+      "font": "body",
+      "size": 17,
+      "color": "text",
+      "outline": "outline",
+      "outline_width": 1.5
+    }
   }
 }

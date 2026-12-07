@@ -41,7 +41,7 @@ Any one sealed party member opens the portal. Unsealed friends enter as **Tether
 
 ## HUD and feedback (UI-03..05)
 
-- Frames are parchment and brass (05 §5.3): player, target (name, con colour, health, cast bar, buffs), target of target, party, pet, hotbars, cast bar, buffs, a diegetic compass (cardinal points and the bound campfire, no quest markers), chat in co-op only, XP bar. Most of it hides out of combat.
+- Frames are brass orrery rings holding cracked moon-glass (Arnd, 2026-12-06: the Pale Crown orrery for the HUD and play screens; frost on the glass is a cooldown or low health), drawn by Engine's `UiSkin` (`game/ui/skin.json`, `game/src/combat_hud.rs`); the map, journal and quest pages are living ink on vellum. Idle motion is slow and small (ring ticks, moons orbiting portraits, motes, a swaying compass, a pendulum target arm, breathing buff auras); nothing sweeps along the hotbar and buffs never bob. Player, target (name, con colour, health, cast bar, buffs), target of target, party, pet, hotbars, cast bar, buffs, a diegetic compass (cardinal points and the bound campfire, no quest markers), chat in co-op only, XP bar. Most of it hides out of combat.
 - **Floating damage numbers are off by default.** One option turns on subtle numbers (14 px, white, gold crits, at most 6 on screen). The combat log is always there. Hits read through a flash, the target frame and sound.
 - **Map**: drawn parchment, one page per named zone, inked in within 60 m of where the player has been. It shows the player, the party and the player's own notes. **No quest pins**: quests give directions in words.
 - **Threat rim**: a party member's frame gets a crimson rim when their threat on a mob reaches **90%** of what would make the mob switch to them.
