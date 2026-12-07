@@ -7,6 +7,9 @@ three and some have up to 676 joints. `convert.mjs` makes them plain:
 
 - decodes meshopt, dequantizes the geometry, makes animation keys float;
 - drops parts (`dropMaterials`, `dropNodes`: the horse's saddle, the bighorn's horns);
+- takes the colour texture (and normal map) from another model with the same UV layout
+  and material names (`textureFrom`: the red-deer hind wears the stag's red coat, not the
+  spotted fallow one its model comes with); any mismatch is an error;
 - merges a second skin into the first;
 - keeps the joints that move skin and their parents, then folds the lightest leaves
   into their parents until at most 128 are left (the horse: 547 -> 128);

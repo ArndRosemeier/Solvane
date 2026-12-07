@@ -1811,6 +1811,32 @@
         "preferred_range": 15
       },
       "note": "Order of the Weeping Censer zealots (the Cinder Purifiers, 04 §4.3): ground fire and mana-draining gas."
+    },
+    {
+      "id": "game",
+      "name": "Wild game",
+      "tags": [
+        "beast",
+        "animal",
+        "wild"
+      ],
+      "hp": 0.6,
+      "damage": 0.0,
+      "damage_type": "pierce",
+      "note": "Deer and foxes: they run and never fight back (data/wildlife.json, behaviour flee). The game drives them; damage 0 so a stray swing does nothing."
+    },
+    {
+      "id": "small_game",
+      "name": "Small game",
+      "tags": [
+        "beast",
+        "animal",
+        "wild"
+      ],
+      "hp": 0.08,
+      "damage": 0.0,
+      "damage_type": "pierce",
+      "note": "Rabbits and pheasants: one blow kills. They run when anyone comes near."
     }
   ],
   "pets": [
