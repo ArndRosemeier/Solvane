@@ -1,0 +1,1049 @@
+//! Dungeons carved into the ground: a [`Warren`] is a dungeon file
+//! (`data/dungeons/<id>.json`) turned into questions about space.
+//!
+//! The file lists simple pieces in the map's frame (metres, x east, z south,
+//! y up): tunnels (a floor line with a width and a height), chambers (a
+//! dome on a flat floor), shafts (a round well open to the sky, with a ramp
+//! spiralling down its wall), cuts (trenches open to the sky: ravines) and
+//! pools (still water at a level). The warren answers:
+//!
+//! - [`Warren::open`]: how far inside the carved air a point is (metres,
+//!   positive in the air, negative in the rock). The land's density takes
+//!   it away from the ground, so Engine's voxel ground has the caves;
+//! - [`Warren::shape_height`]: the site's open-air shaping of the ground
+//!   height (the gorge and the yard in front of the entrance), which the
+//!   continent applies like any other land layer, so far ground matches;
+//! - [`Warren::water_level`], [`Warren::carved_below`], [`Warren::floor_below`]
+//!   and [`Warren::problems`] (the checks a dungeon file must pass).
+//!
+//! Engine-free, like the rest of the crate.
+
+use crate::noise::{fbm2, hash3, smoothstep, unit};
+use serde::Deserialize;
+use std::path::Path;
+
+/// Carved air must stand at least this high over a walkable floor (metres):
+/// room for a big character and the camera behind it.
+pub const MIN_HEADROOM_M: f32 = 4.5;
+/// Rock over a closed piece's roof, at least (metres): thinner and the
+/// ground above breaks through, or light leaks in.
+pub const MIN_COVER_M: f32 = 8.0;
+/// The doorway outline's squareness (a superellipse power): the game's
+/// see-through doorways are drawn with it, and a gate's rock is cut to it.
+pub const DOOR_SQUARENESS: f32 = 2.6;
+/// How far a gate's opening is sunk under its sill (the game draws the
+/// doorway that much lower, so no gap shows at the floor).
+pub const GATE_SUNK_M: f32 = 0.15;
+/// How far the rock overlaps a gate's opening all round (metres).
+pub const GATE_OVERLAP_M: f32 = 0.12;
+/// The thickness of the rock collar cut exactly to a gate's opening.
+pub const GATE_COLLAR_M: f32 = 0.8;
+/// How far in front of and behind a gate its outline is kept clear.
+pub const GATE_THROAT_M: f32 = 3.0;
+/// How far a daylight tunnel (a cave mouth) may run in from the open air
+/// before it needs its rock cover.
+pub const DAYLIGHT_M: f32 = 10.0;
+/// The steepest a tunnel floor or ramp may climb (rise per metre).
+pub const MAX_FLOOR_GRADE: f32 = 0.36;
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct WarrenFile {
+    pub id: String,
+    pub name: String,
+    /// The map place this dungeon is (`map.json` `places`).
+    pub place: String,
+    #[serde(default)]
+    pub note: String,
+    pub seed: u64,
+    pub site: Site,
+    pub pieces: Vec<PieceDef>,
+    #[serde(default)]
+    pub pools: Vec<Pool>,
+    #[serde(default)]
+    pub gates: Vec<Gate>,
+    #[serde(default)]
+    pub wings: Vec<Wing>,
+}
+
+/// The open-air ground in front of the entrance.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Site {
+    /// A gorge from where the road comes in to the yard: its floor runs from
+    /// `from` (x, y, z) to `to`, `width_m` wide at each end, its walls
+    /// `wall_steep` rise per metre (2.5: about 68 degrees).
+    pub gorge: Gorge,
+    /// The yard: a level floor `radius_m` round `at` (x, y, z).
+    pub yard: Yard,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Gorge {
+    pub from: [f32; 3],
+    pub to: [f32; 3],
+    pub width_m: [f32; 2],
+    pub wall_steep: f32,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Yard {
+    pub at: [f32; 3],
+    pub radius_m: f32,
+    pub wall_steep: f32,
+}
+
+/// One carved piece.
+#[derive(Deserialize, Clone, Debug)]
+pub struct PieceDef {
+    pub id: String,
+    #[serde(flatten)]
+    pub kind: PieceKind,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum PieceKind {
+    /// A passage: its floor runs through `points` (x, y, z); `width_m`
+    /// across, `height_m` from floor to the top of its rounded roof.
+    Tunnel {
+        points: Vec<[f32; 3]>,
+        width_m: f32,
+        height_m: f32,
+        /// Its first point opens into the open air (a cave mouth): no rock
+        /// cover is asked for over its first [`DAYLIGHT_M`].
+        #[serde(default)]
+        daylight: bool,
+    },
+    /// A cave: a dome `size` (half width x, height, half depth z) on a flat
+    /// floor centred on `at` (x, floor y, z), turned by `yaw_deg`.
+    Chamber {
+        at: [f32; 3],
+        size: [f32; 3],
+        #[serde(default)]
+        yaw_deg: f32,
+    },
+    /// A round well, open from `at` (x, bottom y, z) up through the ground
+    /// to the sky, with a ramp `ramp_m` wide along its wall spiralling down
+    /// from `ramp_from_y` to `ramp_to_y` in `turns` turns, starting at
+    /// `start_deg` (compass of the map frame: 0 = +z) and running clockwise
+    /// seen from above when `turns` is positive.
+    Shaft {
+        at: [f32; 3],
+        radius_m: f32,
+        ramp_m: f32,
+        ramp_from_y: f32,
+        ramp_to_y: f32,
+        turns: f32,
+        start_deg: f32,
+        ramp_thick_m: f32,
+    },
+    /// A trench open to the sky: its floor runs through `points`.
+    Cut { points: Vec<[f32; 3]>, width_m: f32 },
+}
+
+/// Still water: inside the circle the water stands at `level`.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Pool {
+    pub id: String,
+    pub at: [f32; 2],
+    pub radius_m: f32,
+    pub level: f32,
+}
+
+/// A permanent see-through doorway: `outside` is the end you walk into from
+/// the world, `inside` the one deep in the warren. Each end: the middle of
+/// its sill (x, y, z) and the way its opening faces (yaw, 0 = +z).
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Gate {
+    pub id: String,
+    pub outside: GateEnd,
+    pub inside: GateEnd,
+    pub width_m: f32,
+    pub height_m: f32,
+}
+
+#[derive(Deserialize, Clone, Copy, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct GateEnd {
+    pub at: [f32; 3],
+    pub yaw_deg: f32,
+}
+
+/// A wing of the dungeon (bestiary `dungeons[].wings`), and its pieces.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Wing {
+    pub name: String,
+    pub levels: [u32; 2],
+    pub pieces: Vec<String>,
+}
+
+/// A light the warren's rules put somewhere (see [`Warren::light_spots`]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LightSpot {
+    /// A torch: its flame; a brazier or fire: the middle of its foot.
+    pub at: [f32; 3],
+    /// The way it faces (yaw, 0 = +z): a torch out of its wall.
+    pub yaw_deg: f32,
+    pub kind: LightKind,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LightKind {
+    Torch,
+    Brazier,
+    Fire,
+}
+
+/// Torches along tunnels: this far apart, this high over the floor.
+pub const TORCH_EVERY_M: f32 = 11.0;
+pub const TORCH_HIGH_M: f32 = 2.6;
+
+#[derive(Debug)]
+pub struct WarrenError(pub String);
+
+impl std::fmt::Display for WarrenError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for WarrenError {}
+
+/// A piece ready for questions: its kind and the box it carves.
+#[derive(Clone, Debug)]
+struct Piece {
+    kind: PieceKind,
+    min: [f32; 3],
+    max: [f32; 3],
+    /// Whether it opens to the sky (shafts and cuts).
+    open_top: bool,
+}
+
+/// A dungeon carved into the ground.
+#[derive(Clone, Debug)]
+pub struct Warren {
+    pub file: WarrenFile,
+    pieces: Vec<Piece>,
+    /// Everything carved, x z (min, max) and the lowest floor.
+    min: [f32; 3],
+    max: [f32; 3],
+}
+
+/// Wall roughness (metres) and how deep the floor noise goes.
+const WALL_ROUGH_M: f32 = 0.9;
+const FLOOR_ROUGH_M: f32 = 0.12;
+/// How far the site's shaping can reach from the yard or the gorge's start.
+const SITE_REACH_M: f32 = 260.0;
+/// How far round a piece the box reaches for its noise.
+const PAD_M: f32 = 2.0;
+
+impl Warren {
+    pub fn load(dir: &Path, id: &str) -> Result<Self, WarrenError> {
+        let path = dir.join(format!("{id}.json"));
+        let text = std::fs::read_to_string(&path)
+            .map_err(|e| WarrenError(format!("{}: {e}", path.display())))?;
+        let file: WarrenFile = serde_json::from_str(&text)
+            .map_err(|e| WarrenError(format!("{}: {e}", path.display())))?;
+        Self::new(file)
+    }
+
+    /// Every dungeon file in `dir` (`data/dungeons`), by file name.
+    pub fn load_all(dir: &Path) -> Result<Vec<Self>, WarrenError> {
+        let mut names: Vec<String> = std::fs::read_dir(dir)
+            .map_err(|e| WarrenError(format!("{}: {e}", dir.display())))?
+            .filter_map(|e| e.ok())
+            .filter_map(|e| {
+                e.file_name()
+                    .to_str()
+                    .and_then(|n| n.strip_suffix(".json"))
+                    .map(str::to_owned)
+            })
+            .collect();
+        names.sort();
+        names.iter().map(|n| Self::load(dir, n)).collect()
+    }
+
+    pub fn new(file: WarrenFile) -> Result<Self, WarrenError> {
+        let mut pieces = vec![];
+        let mut min = [f32::MAX; 3];
+        let mut max = [f32::MIN; 3];
+        for d in &file.pieces {
+            let (lo, hi, open_top) =
+                bounds(&d.kind).map_err(|e| WarrenError(format!("{}: {e}", d.id)))?;
+            for k in 0..3 {
+                min[k] = min[k].min(lo[k]);
+                max[k] = max[k].max(hi[k]);
+            }
+            pieces.push(Piece {
+                kind: d.kind.clone(),
+                min: lo,
+                max: hi,
+                open_top,
+            });
+        }
+        if pieces.is_empty() {
+            return Err(WarrenError(format!("{}: no pieces", file.id)));
+        }
+        Ok(Self {
+            file,
+            pieces,
+            min,
+            max,
+        })
+    }
+
+    pub fn id(&self) -> &str {
+        &self.file.id
+    }
+
+    /// The warren's file (pieces, pools, gates, wings).
+    pub fn file(&self) -> &WarrenFile {
+        &self.file
+    }
+
+    /// The box holding every carved piece: (x, y, z) min and max.
+    pub fn bounds(&self) -> ([f32; 3], [f32; 3]) {
+        (self.min, self.max)
+    }
+
+    /// Whether (x, z) lies over the warren (or its site).
+    pub fn covers(&self, x: f32, z: f32) -> bool {
+        x >= self.min[0] && x <= self.max[0] && z >= self.min[2] && z <= self.max[2]
+    }
+
+    /// How far inside the carved air `p` is (metres; negative in the rock).
+    /// Only the pieces: the open air above the ground is the land's.
+    pub fn open(&self, p: [f32; 3]) -> f32 {
+        if p[0] < self.min[0] || p[0] > self.max[0] || p[2] < self.min[2] || p[2] > self.max[2] {
+            return -100.0;
+        }
+        if p[1] < self.min[1] || p[1] > self.max[1] {
+            return -100.0;
+        }
+        let mut best = -100.0f32;
+        for pc in &self.pieces {
+            if (0..3).any(|k| p[k] < pc.min[k] || p[k] > pc.max[k]) {
+                continue;
+            }
+            best = best.max(open_in(&pc.kind, p, self.file.seed));
+        }
+        // At a gate's ends the rock is cut to the doorway's own outline.
+        for g in &self.file.gates {
+            for end in [&g.outside, &g.inside] {
+                if let Some(c) = gate_collar(g, end, p) {
+                    best = match c {
+                        Collar::Exact(o) => o,
+                        Collar::AtLeast(o) => best.max(o),
+                    };
+                }
+            }
+        }
+        best
+    }
+
+    /// The density with the warren carved out: `ground_density` is the
+    /// land's (positive in the ground).
+    pub fn carve(&self, p: [f32; 3], ground_density: f32) -> f32 {
+        ground_density.min(-self.open(p))
+    }
+
+    /// The deepest carved floor under the rectangle (x, z), for Engine's
+    /// `carved_below`: `None` when the warren does not reach it.
+    pub fn carved_below(&self, min: [f32; 2], max: [f32; 2]) -> Option<f32> {
+        let mut lo: Option<f32> = None;
+        for pc in &self.pieces {
+            if pc.max[0] < min[0] || pc.min[0] > max[0] || pc.max[2] < min[1] || pc.min[2] > max[1]
+            {
+                continue;
+            }
+            let y = pc.min[1] - 2.0;
+            lo = Some(lo.map_or(y, |l: f32| l.min(y)));
+        }
+        lo
+    }
+
+    /// The water's surface at (x, z) inside the warren's pools.
+    pub fn water_level(&self, x: f32, z: f32) -> Option<f32> {
+        self.file
+            .pools
+            .iter()
+            .find(|w| (x - w.at[0]).hypot(z - w.at[1]) < w.radius_m)
+            .map(|w| w.level)
+    }
+
+    /// The site's shaping of the ground height (gorge and yard), applied
+    /// after the roads.
+    pub fn shape_height(&self, x: f32, z: f32, h: f32) -> f32 {
+        let s = &self.file.site;
+        let (y0, g0) = (s.yard.at, s.gorge.from);
+        if (x - y0[0]).hypot(z - y0[2]) > SITE_REACH_M
+            && (x - g0[0]).hypot(z - g0[2]) > SITE_REACH_M
+        {
+            return h;
+        }
+        let g = &s.gorge;
+        let mut out = h;
+        // The gorge: a floor along from..to, walls rising off its sides.
+        let (a, b) = ([g.from[0], g.from[2]], [g.to[0], g.to[2]]);
+        let (t, d) = seg_t(a, b, [x, z]);
+        if d < 160.0 {
+            let floor = g.from[1] + (g.to[1] - g.from[1]) * t;
+            let half = 0.5 * (g.width_m[0] + (g.width_m[1] - g.width_m[0]) * t);
+            // Crags: the wall line wanders and the faces step.
+            let wander = fbm2(self.file.seed ^ 0x6a, x * 0.04, z * 0.04, 3) * half * 0.35;
+            let over = (d - half - wander).max(0.0);
+            let ledges = fbm2(self.file.seed ^ 0x6b, x * 0.09, z * 0.09, 2) * 3.0;
+            let wall = floor + over * g.wall_steep + ledges * smoothstep(0.0, 6.0, over);
+            // Only inside the gorge's length (eased at the mouth end).
+            let along = smoothstep(-0.08, 0.04, t) * (1.0 - smoothstep(1.0, 1.0, t));
+            if along > 0.0 && wall < out {
+                out = out + (wall - out) * along;
+            }
+        }
+        // The yard: level, with walls round it.
+        let y = &s.yard;
+        let r = (x - y.at[0]).hypot(z - y.at[2]);
+        let wander = fbm2(self.file.seed ^ 0x6c, x * 0.05, z * 0.05, 3) * y.radius_m * 0.25;
+        let over = (r - y.radius_m - wander).max(0.0);
+        let ledges = fbm2(self.file.seed ^ 0x6d, x * 0.08, z * 0.08, 2) * 3.0;
+        let wall = y.at[1] + over * y.wall_steep + ledges * smoothstep(0.0, 6.0, over);
+        out.min(wall)
+    }
+
+    /// How much of the site's trodden floor (the gorge's and the yard's) is
+    /// at (x, z): 1 on it, easing to 0 a few metres up its walls. Keep trees
+    /// and grass off it, lay trodden earth on it.
+    pub fn site_floor(&self, x: f32, z: f32) -> f32 {
+        let s = &self.file.site;
+        let (y0, g0) = (s.yard.at, s.gorge.from);
+        if (x - y0[0]).hypot(z - y0[2]) > SITE_REACH_M
+            && (x - g0[0]).hypot(z - g0[2]) > SITE_REACH_M
+        {
+            return 0.0;
+        }
+        let g = &s.gorge;
+        let (t, d) = seg_t([g.from[0], g.from[2]], [g.to[0], g.to[2]], [x, z]);
+        let half = 0.5 * (g.width_m[0] + (g.width_m[1] - g.width_m[0]) * t);
+        let wander = fbm2(self.file.seed ^ 0x6a, x * 0.04, z * 0.04, 3) * half * 0.35;
+        let gorge = (1.0 - smoothstep(half + wander - 1.0, half + wander + 4.0, d))
+            * smoothstep(-0.08, 0.04, t);
+        let r = (x - y0[0]).hypot(z - y0[2]);
+        let wy = fbm2(self.file.seed ^ 0x6c, x * 0.05, z * 0.05, 3) * s.yard.radius_m * 0.25;
+        let yard = 1.0 - smoothstep(s.yard.radius_m + wy - 1.0, s.yard.radius_m + wy + 4.0, r);
+        gorge.max(yard)
+    }
+
+    /// The floor under `p` inside the carved air (the first rock below it),
+    /// `None` if `p` is in rock or no floor is found within `reach`.
+    pub fn floor_below(&self, p: [f32; 3], reach: f32) -> Option<f32> {
+        if self.open(p) <= 0.0 {
+            return None;
+        }
+        let mut y = p[1];
+        let end = p[1] - reach;
+        while y > end {
+            let next = y - 0.25;
+            if self.open([p[0], next, p[2]]) <= 0.0 {
+                // Refine between next and y.
+                let (mut lo, mut hi) = (next, y);
+                for _ in 0..8 {
+                    let m = 0.5 * (lo + hi);
+                    if self.open([p[0], m, p[2]]) > 0.0 {
+                        hi = m;
+                    } else {
+                        lo = m;
+                    }
+                }
+                return Some(hi);
+            }
+            y = next;
+        }
+        None
+    }
+
+    /// Whether the straight line a..b stays in the carved air (eyes to eyes:
+    /// the caller adds eye height).
+    pub fn clear_line(&self, a: [f32; 3], b: [f32; 3]) -> bool {
+        let len = ((b[0] - a[0]).powi(2) + (b[1] - a[1]).powi(2) + (b[2] - a[2]).powi(2)).sqrt();
+        let steps = (len / 0.5).ceil().max(1.0) as usize;
+        (0..=steps).all(|i| {
+            let t = i as f32 / steps as f32;
+            self.open([
+                a[0] + (b[0] - a[0]) * t,
+                a[1] + (b[1] - a[1]) * t,
+                a[2] + (b[2] - a[2]) * t,
+            ]) > 0.05
+        })
+    }
+
+    /// Where the warren's own lights go, by rule: torches on the tunnel walls
+    /// every [`TORCH_EVERY_M`] (sides taking turns), braziers round each
+    /// chamber, fires on the shaft ramp's landings (where side burrows
+    /// open). Each spot is (point, the way it faces as a yaw, kind).
+    pub fn light_spots(&self) -> Vec<LightSpot> {
+        let mut out = vec![];
+        let seed = self.file.seed;
+        for d in &self.file.pieces {
+            match &d.kind {
+                PieceKind::Tunnel {
+                    points, width_m, ..
+                } => {
+                    let mut walked = 0.0f32;
+                    let mut side = 1.0f32;
+                    let mut next = TORCH_EVERY_M * 0.5;
+                    for w in points.windows(2) {
+                        let (dx, dz) = (w[1][0] - w[0][0], w[1][2] - w[0][2]);
+                        let len = dx.hypot(dz);
+                        if len < 0.01 {
+                            continue;
+                        }
+                        let (ux, uz) = (dx / len, dz / len);
+                        while next <= walked + len {
+                            let t = (next - walked) / len;
+                            let c = lerp3(w[0], w[1], t);
+                            let (sx, sz) = (-uz * side, ux * side);
+                            let y = c[1] + TORCH_HIGH_M;
+                            // March out to the wall, then a little back.
+                            let mut r = 0.0;
+                            while r < width_m * 0.5 + 3.0
+                                && self.open([c[0] + sx * r, y, c[2] + sz * r]) > 0.25
+                            {
+                                r += 0.2;
+                            }
+                            let r = (r - 0.35).max(0.0);
+                            let at = [c[0] + sx * r, y, c[2] + sz * r];
+                            let yaw = (-sx).atan2(-sz).to_degrees();
+                            if self.open(at) > 0.0 {
+                                out.push(LightSpot {
+                                    at,
+                                    yaw_deg: yaw,
+                                    kind: LightKind::Torch,
+                                });
+                            }
+                            side = -side;
+                            next += TORCH_EVERY_M;
+                        }
+                        walked += len;
+                    }
+                }
+                PieceKind::Chamber { at, size, yaw_deg } => {
+                    let n = if size[0].max(size[2]) > 12.0 { 4 } else { 2 };
+                    for k in 0..n {
+                        let a = yaw_deg.to_radians()
+                            + (k as f32 + 0.5) / n as f32 * TAU
+                            + (unit(hash3(seed, k as i64, (at[0] * 10.0) as i64)) - 0.5) * 0.6;
+                        let (lx, lz) = (a.sin() * size[0] * 0.62, a.cos() * size[2] * 0.62);
+                        let q = [at[0] + lx, at[1] + 2.0, at[2] + lz];
+                        if let Some(f) = self.floor_below(q, 4.0) {
+                            out.push(LightSpot {
+                                at: [q[0], f, q[2]],
+                                yaw_deg: (-lx).atan2(-lz).to_degrees(),
+                                kind: LightKind::Brazier,
+                            });
+                        }
+                    }
+                }
+                PieceKind::Shaft {
+                    at,
+                    radius_m,
+                    ramp_m,
+                    ramp_from_y,
+                    ramp_to_y,
+                    turns,
+                    start_deg,
+                    ..
+                } => {
+                    let halves = (turns.abs() * 2.0).floor() as i32;
+                    let drop = (ramp_from_y - ramp_to_y) / turns.abs();
+                    for k in 0..=halves {
+                        let f = k as f32 * 0.5;
+                        let a = (start_deg + f * 360.0 * turns.signum() + 14.0).to_radians();
+                        let r = radius_m - ramp_m * 0.3;
+                        let q = [
+                            at[0] + a.sin() * r,
+                            ramp_from_y - (f + 14.0 / 360.0) * drop + 1.0,
+                            at[2] + a.cos() * r,
+                        ];
+                        if let Some(fl) = self.floor_below(q, 3.0) {
+                            out.push(LightSpot {
+                                at: [q[0], fl, q[2]],
+                                yaw_deg: 0.0,
+                                kind: LightKind::Fire,
+                            });
+                        }
+                    }
+                }
+                PieceKind::Cut { .. } => {}
+            }
+        }
+        out
+    }
+
+    /// What is wrong with the file, given the land's height before the
+    /// warren: rock cover over closed pieces, headroom, floor grades, gate
+    /// ends in the air on a floor, wings naming real pieces.
+    pub fn problems(&self, height: impl Fn(f32, f32) -> f32) -> Vec<String> {
+        let mut out = vec![];
+        let ids: Vec<&str> = self.file.pieces.iter().map(|p| p.id.as_str()).collect();
+        for (d, pc) in self.file.pieces.iter().zip(&self.pieces) {
+            match &d.kind {
+                PieceKind::Tunnel {
+                    points,
+                    width_m,
+                    height_m,
+                    daylight,
+                } => {
+                    if *height_m < MIN_HEADROOM_M {
+                        out.push(format!(
+                            "{}: {height_m} m high, at least {MIN_HEADROOM_M}",
+                            d.id
+                        ));
+                    }
+                    if *width_m < 4.0 {
+                        out.push(format!("{}: {width_m} m wide, at least 4", d.id));
+                    }
+                    for w in points.windows(2) {
+                        let run = (w[1][0] - w[0][0]).hypot(w[1][2] - w[0][2]);
+                        let grade = (w[1][1] - w[0][1]).abs() / run.max(0.01);
+                        if grade > MAX_FLOOR_GRADE {
+                            out.push(format!("{}: floor grade {grade:.2} at {:?}", d.id, w[0]));
+                        }
+                    }
+                    let mut along = 0.0;
+                    for w in points.windows(2) {
+                        let run = (w[1][0] - w[0][0]).hypot(w[1][2] - w[0][2]);
+                        for k in 0..=4 {
+                            let t = k as f32 / 4.0;
+                            // A daylight tunnel's first metres are cut into
+                            // the cliff foot, open to the sky.
+                            if *daylight && along + t * run < DAYLIGHT_M {
+                                continue;
+                            }
+                            let q = lerp3(w[0], w[1], t);
+                            let roof = q[1] + height_m;
+                            let ground = height(q[0], q[2]);
+                            if ground - roof < MIN_COVER_M {
+                                out.push(format!(
+                                    "{}: {:.1} m of rock over the roof at ({:.0}, {:.0}), at least {MIN_COVER_M}",
+                                    d.id,
+                                    ground - roof,
+                                    q[0],
+                                    q[2]
+                                ));
+                                break;
+                            }
+                        }
+                        along += run;
+                    }
+                }
+                PieceKind::Chamber { at, size, .. } => {
+                    if size[1] < MIN_HEADROOM_M {
+                        out.push(format!(
+                            "{}: {} m high, at least {MIN_HEADROOM_M}",
+                            d.id, size[1]
+                        ));
+                    }
+                    let ground = [(0.0, 0.0), (1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)]
+                        .iter()
+                        .map(|(u, v)| height(at[0] + u * size[0] * 0.7, at[2] + v * size[2] * 0.7))
+                        .fold(f32::MAX, f32::min);
+                    if ground - (at[1] + size[1]) < MIN_COVER_M {
+                        out.push(format!(
+                            "{}: {:.1} m of rock over the roof, at least {MIN_COVER_M}",
+                            d.id,
+                            ground - (at[1] + size[1])
+                        ));
+                    }
+                }
+                PieceKind::Shaft {
+                    at,
+                    radius_m,
+                    ramp_m,
+                    ramp_from_y,
+                    ramp_to_y,
+                    turns,
+                    ..
+                } => {
+                    let run = TAU * (radius_m - ramp_m * 0.5) * turns.abs();
+                    let grade = (ramp_from_y - ramp_to_y) / run.max(0.01);
+                    if grade > MAX_FLOOR_GRADE {
+                        out.push(format!("{}: ramp grade {grade:.2}", d.id));
+                    }
+                    let top = height(at[0], at[2]);
+                    if top < ramp_from_y + MIN_HEADROOM_M {
+                        out.push(format!(
+                            "{}: the ground ({top:.0}) is below the ramp's top",
+                            d.id
+                        ));
+                    }
+                }
+                PieceKind::Cut { .. } => {}
+            }
+            let _ = pc.open_top;
+        }
+        for g in &self.file.gates {
+            for (name, end) in [("outside", g.outside), ("inside", g.inside)] {
+                let yaw = end.yaw_deg.to_radians();
+                // A step in front of the opening, at chest height.
+                let p = [
+                    end.at[0] + yaw.sin() * 1.5,
+                    end.at[1] + 1.2,
+                    end.at[2] + yaw.cos() * 1.5,
+                ];
+                let ground = height(p[0], p[2]);
+                let in_air = self.open(p) > 0.0 || p[1] > ground + 0.5;
+                if !in_air {
+                    out.push(format!("gate {} {name}: in front of it is rock", g.id));
+                }
+            }
+        }
+        for w in &self.file.wings {
+            for id in &w.pieces {
+                if !ids.contains(&id.as_str()) {
+                    out.push(format!("wing {}: no piece {id}", w.name));
+                }
+            }
+        }
+        out
+    }
+}
+
+const TAU: f32 = std::f32::consts::TAU;
+
+fn lerp3(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
+    [
+        a[0] + (b[0] - a[0]) * t,
+        a[1] + (b[1] - a[1]) * t,
+        a[2] + (b[2] - a[2]) * t,
+    ]
+}
+
+/// Where along a..b (0..1) the point is nearest, and how far it is.
+fn seg_t(a: [f32; 2], b: [f32; 2], p: [f32; 2]) -> (f32, f32) {
+    let (dx, dz) = (b[0] - a[0], b[1] - a[1]);
+    let len2 = (dx * dx + dz * dz).max(1e-6);
+    let t = (((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / len2).clamp(0.0, 1.0);
+    let (qx, qz) = (a[0] + dx * t, a[1] + dz * t);
+    (t, (p[0] - qx).hypot(p[1] - qz))
+}
+
+/// The box a piece carves (with room for its noise) and whether it opens to the sky.
+fn bounds(k: &PieceKind) -> Result<([f32; 3], [f32; 3], bool), String> {
+    let mut lo = [f32::MAX; 3];
+    let mut hi = [f32::MIN; 3];
+    let mut grow = |p: [f32; 3], r: [f32; 3]| {
+        for i in 0..3 {
+            lo[i] = lo[i].min(p[i] - r[i]);
+            hi[i] = hi[i].max(p[i] + r[i]);
+        }
+    };
+    let open_top = match k {
+        PieceKind::Tunnel {
+            points,
+            width_m,
+            height_m,
+            ..
+        } => {
+            if points.len() < 2 {
+                return Err("a tunnel needs two points".into());
+            }
+            for p in points {
+                grow(
+                    [p[0], p[1] + height_m * 0.5, p[2]],
+                    [
+                        width_m * 0.5 + PAD_M,
+                        height_m * 0.5 + PAD_M,
+                        width_m * 0.5 + PAD_M,
+                    ],
+                );
+            }
+            false
+        }
+        PieceKind::Chamber { at, size, .. } => {
+            let r = size[0].max(size[2]) + PAD_M;
+            grow(
+                [at[0], at[1] + size[1] * 0.5, at[2]],
+                [r, size[1] * 0.5 + PAD_M, r],
+            );
+            false
+        }
+        PieceKind::Shaft { at, radius_m, .. } => {
+            // Up to well above any ground: the land caps it.
+            grow(
+                [at[0], at[1] + 400.0, at[2]],
+                [radius_m + PAD_M, 400.0 + PAD_M, radius_m + PAD_M],
+            );
+            true
+        }
+        PieceKind::Cut { points, width_m } => {
+            if points.len() < 2 {
+                return Err("a cut needs two points".into());
+            }
+            for p in points {
+                grow(
+                    [p[0], p[1] + 200.0, p[2]],
+                    [width_m * 0.5 + PAD_M, 200.0 + PAD_M, width_m * 0.5 + PAD_M],
+                );
+            }
+            true
+        }
+    };
+    Ok((lo, hi, open_top))
+}
+
+/// What a gate's end does to the carved air at a point: inside the collar
+/// (a slab [`GATE_COLLAR_M`] thick at the opening) the hole is exactly the
+/// doorway's outline, less [`GATE_OVERLAP_M`] all round, so the rock covers
+/// the opening's edge everywhere; for [`GATE_THROAT_M`] in front and behind,
+/// the same outline is kept clear (no rough rock juts into the way).
+enum Collar {
+    Exact(f32),
+    AtLeast(f32),
+}
+
+fn gate_collar(g: &Gate, end: &GateEnd, p: [f32; 3]) -> Option<Collar> {
+    let yaw = end.yaw_deg.to_radians();
+    // The opening faces (sin yaw, cos yaw); across it is (cos yaw, -sin yaw).
+    let (dx, dz) = (p[0] - end.at[0], p[2] - end.at[2]);
+    let along = dx * yaw.sin() + dz * yaw.cos();
+    if along.abs() > GATE_THROAT_M {
+        return None;
+    }
+    let across = dx * yaw.cos() - dz * yaw.sin();
+    let (a, b) = (
+        g.width_m * 0.5 - GATE_OVERLAP_M,
+        g.height_m * 0.5 - GATE_OVERLAP_M,
+    );
+    if across.abs() > a + 3.0 {
+        return None;
+    }
+    let up = p[1] - end.at[1];
+    if up < -3.0 || up > g.height_m + 3.0 {
+        return None;
+    }
+    // The superellipse of the opening (Engine's doorway), centred where the
+    // game puts it: half its height up, less the sill it is sunk by.
+    let mid = g.height_m * 0.5 - GATE_SUNK_M;
+    let f = (across.abs() / a).powf(DOOR_SQUARENESS) + ((up - mid).abs() / b).powf(DOOR_SQUARENESS);
+    let inside = (1.0 - f.powf(1.0 / DOOR_SQUARENESS)) * a.min(b);
+    // The floor runs level through it at the sill.
+    let o = inside.min(up);
+    Some(if along.abs() <= GATE_COLLAR_M * 0.5 {
+        Collar::Exact(o)
+    } else {
+        Collar::AtLeast(o)
+    })
+}
+
+/// Value noise in 3D, about -1..1.
+fn noise3(seed: u64, x: f32, y: f32, z: f32) -> f32 {
+    let (fx, fy, fz) = (x.floor(), y.floor(), z.floor());
+    let (ix, iy, iz) = (fx as i64, fy as i64, fz as i64);
+    let (dx, dy, dz) = (x - fx, y - fy, z - fz);
+    let s = |v: f32| v * v * (3.0 - 2.0 * v);
+    let (u, v, w) = (s(dx), s(dy), s(dz));
+    let h = |a: i64, b: i64, c: i64| {
+        unit(hash3(
+            seed ^ (c as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15),
+            a,
+            b,
+        )) * 2.0
+            - 1.0
+    };
+    let l = |a: f32, b: f32, t: f32| a + (b - a) * t;
+    let x00 = l(h(ix, iy, iz), h(ix + 1, iy, iz), u);
+    let x10 = l(h(ix, iy + 1, iz), h(ix + 1, iy + 1, iz), u);
+    let x01 = l(h(ix, iy, iz + 1), h(ix + 1, iy, iz + 1), u);
+    let x11 = l(h(ix, iy + 1, iz + 1), h(ix + 1, iy + 1, iz + 1), u);
+    l(l(x00, x10, v), l(x01, x11, v), w)
+}
+
+/// Rough limestone: big lumps, strata (flatter in y), fine grain (metres).
+fn rough(seed: u64, p: [f32; 3]) -> f32 {
+    let big = noise3(seed, p[0] * 0.13, p[1] * 0.13, p[2] * 0.13);
+    let strata = noise3(seed ^ 0x51, p[0] * 0.05, p[1] * 0.7, p[2] * 0.05);
+    let fine = noise3(seed ^ 0x77, p[0] * 0.6, p[1] * 0.6, p[2] * 0.6);
+    WALL_ROUGH_M * (0.6 * big + 0.3 * strata + 0.12 * fine)
+}
+
+/// How far inside one piece's air `p` is (metres; negative outside).
+fn open_in(k: &PieceKind, p: [f32; 3], seed: u64) -> f32 {
+    match k {
+        PieceKind::Tunnel {
+            points,
+            width_m,
+            height_m,
+            ..
+        } => {
+            // The nearest segment in plan, the floor height there.
+            let mut best = (f32::MAX, 0.0f32);
+            for w in points.windows(2) {
+                let (t, d) = seg_t([w[0][0], w[0][2]], [w[1][0], w[1][2]], [p[0], p[2]]);
+                if d < best.0 {
+                    best = (d, w[0][1] + (w[1][1] - w[0][1]) * t);
+                }
+            }
+            let (u, floor) = best;
+            vault(u, p[1] - floor, width_m * 0.5, *height_m, seed, p)
+        }
+        PieceKind::Chamber { at, size, yaw_deg } => {
+            let yaw = yaw_deg.to_radians();
+            let (dx, dz) = (p[0] - at[0], p[2] - at[2]);
+            // Into the chamber's own frame.
+            let lx = dx * yaw.cos() - dz * yaw.sin();
+            let lz = dx * yaw.sin() + dz * yaw.cos();
+            let v = p[1] - at[1];
+            let q = ((lx / size[0]).powi(2) + (lz / size[2]).powi(2)).sqrt();
+            // A dome: the roof height falls off towards the walls; the walls
+            // stand fairly straight for the lowest third.
+            let r_eff = q;
+            let roof = size[1] * (1.0 - r_eff.powf(3.0)).max(0.0).powf(0.42);
+            let wall_in = (1.0 - q) * size[0].min(size[2]);
+            let floor_n = noise3(seed ^ 0x13, p[0] * 0.3, 0.0, p[2] * 0.3) * FLOOR_ROUGH_M;
+            let above = v - floor_n;
+            let under_roof = roof - v;
+            above.min(under_roof).min(wall_in) + rough(seed, p) * smoothstep(0.0, 1.5, above)
+        }
+        PieceKind::Shaft {
+            at,
+            radius_m,
+            ramp_m,
+            ramp_from_y,
+            ramp_to_y,
+            turns,
+            start_deg,
+            ramp_thick_m,
+        } => {
+            let (dx, dz) = (p[0] - at[0], p[2] - at[2]);
+            let r = dx.hypot(dz);
+            let above = p[1] - at[1];
+            let mut o = (radius_m - r).min(above) + rough(seed, p) * smoothstep(0.0, 1.5, above);
+            // The ramp: a shelf along the wall, solid below its walking face.
+            let inner = radius_m - ramp_m;
+            if r > inner - 0.5 && *turns != 0.0 {
+                // Angle round from the start, in the ramp's direction.
+                let a = dx.atan2(dz).to_degrees();
+                let dir = turns.signum();
+                let mut from_start = ((a - start_deg) * dir).rem_euclid(360.0) / 360.0;
+                let drop_per_turn = (ramp_from_y - ramp_to_y) / turns.abs();
+                // Each turn of the ramp passing this angle.
+                let mut best = f32::MAX;
+                while from_start <= turns.abs() + 1e-3 {
+                    let face = ramp_from_y - from_start * drop_per_turn;
+                    // Inside the shelf: below its face, above its underside.
+                    let inside = (face - p[1])
+                        .min(p[1] - (face - ramp_thick_m))
+                        .min(r - inner);
+                    best = best.min(-inside);
+                    from_start += 1.0;
+                }
+                o = o.min(best.max(-ramp_thick_m));
+                let _ = best;
+            }
+            o
+        }
+        PieceKind::Cut { points, width_m } => {
+            let mut best = (f32::MAX, 0.0f32);
+            for w in points.windows(2) {
+                let (t, d) = seg_t([w[0][0], w[0][2]], [w[1][0], w[1][2]], [p[0], p[2]]);
+                if d < best.0 {
+                    best = (d, w[0][1] + (w[1][1] - w[0][1]) * t);
+                }
+            }
+            let (u, floor) = best;
+            let above = p[1] - floor;
+            // Walls flaring a little towards the top.
+            let half = width_m * 0.5 + above.max(0.0) * 0.05;
+            (half - u).min(above) + rough(seed ^ 0x3c, p) * smoothstep(0.0, 1.5, above)
+        }
+    }
+}
+
+/// Inside a tunnel's cross-section: `u` across from the middle, `v` up from
+/// the floor; a flat floor, straight lower walls and a rounded roof.
+fn vault(u: f32, v: f32, half: f32, height: f32, seed: u64, p: [f32; 3]) -> f32 {
+    let floor_n = noise3(seed ^ 0x13, p[0] * 0.3, 0.0, p[2] * 0.3) * FLOOR_ROUGH_M;
+    let above = v - floor_n;
+    let wall_h = height * 0.45;
+    let side = half - u;
+    let roof = if v < wall_h {
+        side
+    } else {
+        // An ellipse from the top of the walls to the crown.
+        let ry = height - wall_h;
+        let e = ((u / half).powi(2) + ((v - wall_h) / ry).powi(2)).sqrt();
+        (1.0 - e) * half.min(ry)
+    };
+    above.min(roof) + rough(seed, p) * smoothstep(0.0, 1.5, above)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tunnel() -> Warren {
+        let file: WarrenFile = serde_json::from_value(serde_json::json!({
+            "id": "t", "name": "T", "place": "t", "seed": 7,
+            "site": {
+                "gorge": { "from": [0, 0, -100], "to": [0, 0, -60], "width_m": [10, 20], "wall_steep": 2.5 },
+                "yard": { "at": [0, 0, -60], "radius_m": 15, "wall_steep": 2.5 }
+            },
+            "pieces": [
+                { "id": "a", "kind": "tunnel", "points": [[0, -30, 0], [0, -30, 40]], "width_m": 6, "height_m": 5 },
+                { "id": "s", "kind": "shaft", "at": [0, -60, 60], "radius_m": 12, "ramp_m": 5,
+                  "ramp_from_y": -32, "ramp_to_y": -58, "turns": 1.5, "start_deg": 180, "ramp_thick_m": 1.5 }
+            ]
+        }))
+        .unwrap();
+        Warren::new(file).unwrap()
+    }
+
+    #[test]
+    fn a_tunnel_is_air_inside_and_rock_round_it() {
+        let w = tunnel();
+        assert!(w.open([0.0, -28.0, 20.0]) > 1.0, "middle of the tunnel");
+        assert!(w.open([0.0, -40.0, 20.0]) < 0.0, "under the floor");
+        assert!(w.open([8.0, -28.0, 20.0]) < 0.0, "beside the walls");
+        assert!(w.open([0.0, -23.0, 20.0]) < 0.0, "over the roof");
+        let f = w.floor_below([0.0, -27.0, 20.0], 10.0).unwrap();
+        assert!((f + 30.0).abs() < 0.3, "floor at {f}");
+    }
+
+    #[test]
+    fn the_ramp_is_solid_under_its_face_and_the_well_is_open() {
+        let w = tunnel();
+        // The middle of the well, between ramps: air.
+        assert!(w.open([0.0, -45.0, 60.0]) > 1.0);
+        // On the ramp's start (south side, compass 180 = -z): its face is at -32.
+        let at_start = [0.0, 0.0, 60.0 - 9.5];
+        assert!(
+            w.open([at_start[0], -32.5, at_start[2]]) < 0.0,
+            "inside the shelf"
+        );
+        assert!(
+            w.open([at_start[0], -30.0, at_start[2]]) > 0.0,
+            "above the shelf"
+        );
+        let f = w
+            .floor_below([at_start[0], -29.0, at_start[2]], 6.0)
+            .unwrap();
+        assert!((f + 32.0).abs() < 0.6, "ramp face at {f}");
+    }
+
+    #[test]
+    fn the_site_cuts_a_level_yard() {
+        let w = tunnel();
+        assert!((w.shape_height(0.0, -60.0, 50.0) - 0.0).abs() < 0.5);
+        assert!(
+            w.shape_height(0.0, -60.0, -5.0) <= -5.0,
+            "never raises the ground"
+        );
+        assert!(w.shape_height(60.0, -60.0, 50.0) > 20.0, "walls round it");
+    }
+}

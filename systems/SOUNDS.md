@@ -69,6 +69,13 @@ data. The files are levelled when they are made (one-shots to about -18 to -24 d
 loudest 300 ms, beds to about -27 to -31 dB), so a set's `volume` in the data is a small
 correction, not a rescue.
 
+## Mute
+
+Test runs are silent: a demo (`SOLVANE_DEMO`) or verify run mutes Engine's whole output at the
+first frame, music included; `SOLVANE_MUTE=1` mutes any run, `SOLVANE_MUTE=0` lets a test run
+be heard (`muted()` in `game/src/main.rs`; verify reports `muted`). Everything still loads and
+plays, so the checks on sounds hold in a mute run.
+
 ## Hooks for other systems
 
 `Sounds` lives in `game/src/main.rs` beside the other presenters:

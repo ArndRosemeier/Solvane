@@ -33,6 +33,14 @@ take 25 ms shows.
 - After a change that loads or builds anything while the game runs: play through it (or run a
   demo) on a real GPU and read `hitch.log`. After loading it should be empty.
 
+## Test runs start mute
+
+Arnd (2026-12-08): a test run of the game on his computers must not make a sound. A demo
+(`SOLVANE_DEMO=...`) or verify run is mute by itself; any other test run of the game sets
+`SOLVANE_MUTE=1`. `SOLVANE_MUTE=0` lets a test run be heard, when hearing it is the point and
+Arnd knows. The switch is Engine's own mute (`game/src/main.rs` `muted()`): music and sounds
+still load and play, unheard, so a missing file still fails. Do not mute in any other place.
+
 ## Tests and the CI budget
 
 - **CI test budget: 2 minutes.** The tests CI runs on every push and pull request
