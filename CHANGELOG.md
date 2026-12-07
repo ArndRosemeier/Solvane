@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.100 (2026-12-07)
+- **The stutter is gone from the animation step** (Engine 0.176, pinned at f94a63c). On Windows a single frame took 30 to 50 ms every few seconds at Oakhaven. Engine's frame work ran on a shared thread-pool library whose waiting threads give their core away, and Windows returned it 15 to 33 ms later; Engine now has frame worker threads of its own that never do that. Measured on PyrionDesktop (80 s demo runs at Full HD, two each): the animation step's worst frame fell from 41 to 53 ms to under 6 ms, and two-second windows holding a frame over 40 ms from 11 to 13 of 34 to 1 to 4. A few one-off render stalls of 27 to 41 ms are left and are looked at next.
+- Engine 0.174 to 0.176 come with the pin: town buildings as colliders and inn rooms (0.174), live sounds (0.175).
+
 ## 0.099 (2026-12-07)
 - **Co-op for up to four players** (alpha M6, over gamehub). In the game menu (Escape), **Invite friends** opens your world: the top of the screen shows a short code. A friend picks a character and presses **Join a friend** on the character list, types the code and arrives beside you in your world. The host's machine runs the world (mobs, fights, loot, XP, portals, the clock); each guest keeps a copy of it that follows the host 20 times a second and walks its own character, which the host takes on its word. Friends are drawn with their own people, face, hair, worn gear and weapons, a blue name over their heads, walk and fight clips; they see the same blows, casts, deaths and doorways as the host. A guest's character is saved on the guest's machine (the world stays the host's): on leaving, and when the host closes the game, which sends every guest home with a note on the character list.
 - Bandwidth: units that only moved are re-sent 4 times a second (their bodies' places go every tick in a small list), and a player's held move goes alone instead of with the whole kit (the first co-op verify run spent 754 KB on that). The host reports where its bytes go (`coop_kb_by_part`).
