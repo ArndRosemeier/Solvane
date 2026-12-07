@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.107 (2026-12-07)
+## 0.108 (2026-12-07)
 - **Background music.** 96 recorded pieces (4.5 hours, about three minutes each) play quietly under the game: a piece that fits where you are, then silence, then another. Each of the ten lands of Veridia has its own by day (the downs: flute, guitar, harp; the fen: bass clarinet and a detuned music box; the steppe: duduk over a drone) and shares its neighbours' as second choices, so an hour passes without a repeat. There are pieces for dawn, dusk and night, for towns by culture (human, harbour, halfling, frontier, orc) by day and by night, for caves, crypts and the arcane vault, 13 battle pieces and a theme in the front end.
 - **How it behaves** (all of it data, `data/soundtrack.json`): a piece plays to its end while you stay where it fits, and the hour never cuts one. A town, a cave or a land with other music takes over after ten seconds there. A fight of more than two seconds brings battle music in fast; afterwards the piece from before goes on where it stopped, and a new fight within two minutes goes on with the same battle piece, so a chain of pulls is one piece of music. The bard's weave comes first: while a bard plays, the background music is silent. The dead hear none.
 - **Quiet on purpose**: every file is levelled to the same loudness (-20 LUFS) and played at 0.30 (fights 0.38), on the music bus.
@@ -10,6 +10,13 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - The pieces were generated with Google's Lyria 3 Pro through OpenRouter from the prompts recorded with them; `tools/music/make.py` makes, levels and checks them, `tools/music/page.py` builds the listening page. They are in `assets/music/` (164 MB, Ogg Vorbis) with their note on where they come from; like every asset the game does not start without them.
 - Pieces are read while they play (Engine 0.181, `SoundStream`), each opened on a thread of its own: decoded they would be 6 GB, and the frame never waits for the disk.
 - Engine pinned at 0.181. See `systems/SOUNDTRACK.md`.
+
+## 0.107 (2026-12-07)
+- **Loot with a click** (Arnd: "Try to click on the corpse to loot. Nothing happens", "looting with mouseclick is better"). A left click on a dead mob's body opens its loot window when you stand within 5 m (click a thing or "Take all"; Escape or walking off shuts it). The window no longer pops up by itself. A click on a body with nothing on it, on someone else's loot or from too far says so in the log.
+- **Bodies with loot glint**: slow motes of light rise from a kill that holds something for you, pale gold for trophies and plain things, the rarity's colour for better gear.
+- **The log tells what you got**: "Redjaw scout left loot: click the body to take it", "You loot 10 copper", "You loot Gnoll Fang". Coin still goes straight into the purse (most gnolls carry only coin: an item drops from about one kill in seven).
+- Trophies (Gnoll Fang, pelts, bone shards) have an icon now; a click on the loot window does not reach the world behind it.
+- `game/src/loot_click.rs` (the open window, the click's answer, the glints) on the world pick of 0.106; the items demo clicks its kill on the screen through that pick (check "clicking the kill's body opened its loot").
 
 ## 0.106 (2026-12-07)
 - **Click a mob to target it** (Arnd). A left click on a unit in the world, on its body or on its name, makes it your target, alongside Tab: camp mobs, wild animals, other players. A click is a quick press and release without moving the mouse (under 0.4 s, 6 px), so holding the left button still turns the camera, and clicks on the HUD stay with the HUD. Small and far bodies stay wide enough to hit, the living win over a corpse they stand on, and a wall or a hill between you and a body stops the click (its name can still be clicked). Reach 80 m. A click on a dead mob is handed on as `clicked_corpse` in `main.rs`, for the loot click (items). The picking is `game/src/pick.rs`.
