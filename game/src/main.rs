@@ -44,6 +44,7 @@ use solvane_game::intent::{Intent, PlayerId};
 use solvane_game::inventory_ui::InventoryUi;
 use solvane_game::items_check::ItemsCheck;
 use solvane_game::look::{LightFile, MoonLook, RegionLight};
+use solvane_game::loot_click::{Clicked, LootClick};
 use solvane_game::nav::WalkMap;
 use solvane_game::numbers::{NumberKind, Numbers};
 use solvane_game::pick::{self, Pickable, Picked, Plate};
@@ -1305,6 +1306,7 @@ fn start_play(
         .as_ref()
         .map(|d| solvane_game::outfit::Wardrobe::new(d, rig.model.clone()));
     let mut inv_ui = InventoryUi::new(&root().join("ui"), item_looks.clone())?;
+    let mut loot_click = LootClick::default();
     // The player's face: blinks, and a wince when hit (morph targets of the Actors player).
     let mut face = solvane_game::face::Face::default();
     let mut lens_on = false;
@@ -1871,8 +1873,14 @@ fn start_play(
             .ctx()
             .input(|i| i.key_pressed(engine::egui::Key::Escape));
         let targeting = view::combat(&host, who).is_some_and(|v| v.target.is_some());
+        // Escape shuts an open loot window first.
+        let shut_loot = esc && loot_click.open().is_some();
+        if shut_loot {
+            loot_click.close();
+        }
         if character.is_some()
             && esc
+            && !shut_loot
             && (paused || !targeting)
             && !inv_ui.open
             && !quest_ui.open()
@@ -2418,7 +2426,20 @@ fn start_play(
                 }
             }
         }
-        let _ = clicked_corpse;
+        // The items demo clicks its kill the way the mouse does: at the body on
+        // the screen, through the same pick.
+        if let Some(kill) = items_check.take_click() {
+            let targets = click_targets(world, &host, &bodies, &wildlife, my_unit);
+            let at = targets
+                .iter()
+                .find(|p| p.unit == kill)
+                .and_then(|p| world.screen_point(p.feet + Vec3::Y * 0.15, view_px.x, view_px.y));
+            clicked_corpse = at
+                .and_then(|at| click_pick(world, view_px, ppp, at, &targets, &bodies, me))
+                .filter(|p| !p.alive)
+                .map(|p| p.unit);
+            world.report("demo corpse click", format!("{kill} -> {clicked_corpse:?}"));
+        }
         // The demo clicks too: now and then on the chest of the bot's target,
         // which must pick that unit.
         if demo && ((frame.time * 60.0) as u64).is_multiple_of(20) {
@@ -2918,7 +2939,17 @@ fn start_play(
         world.report("doorway_crossings", crossed);
         world.report("far_views", world.far_views().len());
 
-        if let Some(v) = item_view::inventory(&host, who) {
+        // Loot: a click on a body (`clicked_corpse`, from the world pick) opens its loot
+        // window, and bodies with loot for this player glint.
+        if let Some(unit) = clicked_corpse {
+            if let Clicked::Said(line) = loot_click.corpse(&host, who, unit) {
+                combat_hud.say(line, view::Tone::Quiet.style());
+            }
+        }
+        loot_click.tick(&host, who);
+        loot_click.glints(world, &host, who)?;
+        world.report("loot glints", loot_click.glinting());
+        if let Some(v) = item_view::inventory(&host, who, loot_click.open()) {
             for i in inv_ui.draw(frame, &v) {
                 session.act(&mut host, who, i);
             }
@@ -2950,7 +2981,8 @@ fn start_play(
             bot_done = done;
         }
         if demo {
-            for i in items_check.demo(&host, who, &mut inv_ui, bot_done, now) {
+            for i in items_check.demo(&host, who, &mut inv_ui, bot_done, loot_click.open(), now)
+            {
                 session.act(&mut host, who, i);
             }
         }
