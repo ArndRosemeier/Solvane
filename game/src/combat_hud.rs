@@ -17,6 +17,7 @@
 //! Portraits: [`portrait_for`] (people), `img/portraits/creatures/<model>.webp`.
 
 use crate::bodies::con_rgb;
+use crate::numbers::{NumberKind, Numbers};
 use crate::view::{CombatView, HudView, Pace, PartyView};
 use engine::egui::{pos2, vec2, Align2, Color32, Rect};
 use engine::prelude::*;
@@ -24,6 +25,12 @@ use solvane_areas::SiteKind;
 use solvane_rules::UnitId;
 use std::collections::BTreeMap;
 use std::path::Path;
+
+/// `c` at `a` of its strength (labels fade whole with their colour's alpha).
+fn fade(c: Color32, a: f32) -> Color32 {
+    let a = a.clamp(0.0, 1.0);
+    Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), (c.a() as f32 * a) as u8)
+}
 
 /// What the HUD draws this frame: the view model and a few things only the
 /// screen knows (keys held, which model a mob wears).
@@ -162,6 +169,61 @@ impl CombatHud {
     }
 
     /// Draws the HUD; returns what was clicked.
+    /// The numbers rising from whoever was hit or healed
+    /// ([`crate::numbers`]): the amount, and under it a short name of the
+    /// cause. `world` says where each is on the screen. Returns how many
+    /// were in view.
+    pub fn numbers(&self, frame: &Frame, world: &World, numbers: &Numbers) -> usize {
+        if numbers.is_empty() {
+            return 0;
+        }
+        let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
+        let size = ui.size();
+        let mut drawn = 0;
+        for s in numbers.now() {
+            let Some(p) = world.screen_point(s.at, size.x, size.y) else {
+                continue;
+            };
+            if p.x < -60.0 || p.x > size.x + 60.0 || p.y < -40.0 || p.y > size.y + 40.0 {
+                continue;
+            }
+            let n = s.number;
+            let (style, color) = match (n.kind, n.crit) {
+                (NumberKind::Heal, crit) => {
+                    (if crit { "float_crit" } else { "float_number" }, "good")
+                }
+                (NumberKind::Taken, crit) => {
+                    (if crit { "float_crit" } else { "float_number" }, "bad")
+                }
+                (NumberKind::Dealt, true) => ("float_crit", "gold"),
+                (NumberKind::Dealt, false) => ("float_number", "text"),
+            };
+            // Numbers that landed together stand beside each other, the
+            // outer ones a little higher.
+            let lane = n.lane as f32;
+            let at = pos2(p.x + lane * 74.0, p.y - lane.abs() * 12.0);
+            let color = ui.skin().color(color);
+            let r = ui.label_colored(
+                at,
+                Align2::CENTER_BOTTOM,
+                &n.amount,
+                style,
+                fade(color, s.alpha),
+            );
+            if !n.cause.is_empty() {
+                ui.label_colored(
+                    pos2(at.x, r.bottom() - 3.0),
+                    Align2::CENTER_TOP,
+                    &n.cause,
+                    "float_cause",
+                    fade(color, s.alpha * 0.9),
+                );
+            }
+            drawn += 1;
+        }
+        drawn
+    }
+
     pub fn draw(&mut self, frame: &Frame, input: &HudInput) -> HudOut {
         let v = input.combat;
         let class_id = input.class_id;
@@ -491,10 +553,6 @@ impl CombatHud {
 
         // The place name as you arrive, a refusal, auto-run, the controls at first.
         if let Some(w) = input.walk {
-            let fade = |c: Color32, a: f32| {
-                let a = a.clamp(0.0, 1.0);
-                Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), (c.a() as f32 * a) as u8)
-            };
             if let Some(b) = &w.banner {
                 let a = b.alpha();
                 let title = b.title.to_uppercase();

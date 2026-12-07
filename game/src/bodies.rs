@@ -560,14 +560,25 @@ impl CreatureModels {
 
 /// How tall a model stands in its bind pose, from its bounds (metres).
 fn model_height(model: &AnimatedModel) -> f32 {
+    model_extent(model).0
+}
+
+/// A model's bind pose bounds: how tall it stands and half its longer
+/// side on the ground (metres). For clicking it and for what rises over
+/// its head.
+pub fn model_extent(model: &AnimatedModel) -> (f32, f32) {
     let (lo, hi) = model
         .meshes
         .iter()
         .flat_map(|m| m.positions.iter())
-        .fold((f32::MAX, f32::MIN), |(lo, hi), p| {
-            (lo.min(p.y), hi.max(p.y))
+        .fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| {
+            (lo.min(*p), hi.max(*p))
         });
-    (hi - lo).max(0.5)
+    if lo.x > hi.x {
+        return (0.5, 0.25);
+    }
+    let d = hi - lo;
+    (d.y.max(0.5), (d.x.max(d.z) * 0.5).max(0.1))
 }
 
 /// The sRGB colour for a con name (`combat.json` level_delta).

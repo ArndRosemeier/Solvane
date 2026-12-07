@@ -1,5 +1,5 @@
 {
-  "note": "Controls and HUD (GAPS UI-01..05). Chapter 05 says what the HUD must not be (arcade numbers, clutter); this says what it is.",
+  "note": "Controls and HUD (GAPS UI-01..05). Chapter 05 says what the HUD must not be (arcade number explosions, clutter); this says what it is.",
   "controls": {
     "keyboard_mouse": {
       "move": "WASD",
@@ -131,14 +131,14 @@
     "note": "Frames are parchment and brass, not glass panels (05 §5.3). The HUD hides most of itself out of combat."
   },
   "damage_feedback": {
-    "floating_numbers": "off",
-    "floating_numbers_option": "subtle",
-    "subtle": {
-      "size_px": 14,
-      "colour": "white",
-      "crit": "same size, gold",
-      "max_on_screen": 6,
-      "note": "Small, short-lived numbers on the target only, no bouncing or stacking explosions."
+    "floating_numbers": "on",
+    "numbers": {
+      "life_s": 1.3,
+      "rise_m": 1.1,
+      "max_on_screen": 14,
+      "cause": true,
+      "cause_max_chars": 14,
+      "note": "A number rises once from the head of whoever was hit or healed, eases out and fades; under it a short name of what did it (the ability or status, 'Attack' for a weapon swing). Only the player's own fight: what they deal, what they take, what heals them and what they heal. Damage dealt is pale, a critical hit gold and larger, damage taken red, healing green with a plus. Numbers that land together stand beside each other. No bouncing, no bursts. The look is in game/ui/skin.json (float_* text styles)."
     },
     "combat_log": true,
     "hit_feedback": [
@@ -146,7 +146,7 @@
       "target_frame_health_tick",
       "sound"
     ],
-    "note": "Off by default; one option turns on subtle numbers. The combat log is always available (off screen by default)."
+    "note": "On by default (Arnd, 2026-12-07: damage and healing numbers rising from targets, each with a short name of the cause); SOLVANE_NUMBERS=off hides them until the options menu has the switch. The combat log is always available (off screen by default)."
   },
   "map": {
     "reveal": "explored",
