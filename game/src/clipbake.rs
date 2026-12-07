@@ -35,8 +35,9 @@ fn tail_child(name: &str) -> Option<String> {
         "clavicle" => "upperarm".to_string(),
         "upperarm" => "lowerarm".into(),
         "lowerarm" => "hand".into(),
-        // No metacarpals in the game's MetaHumans: the middle finger's root.
-        "hand" => "middle_01".into(),
+        // The middle finger's metacarpal where the rig has one (the Actors
+        // export), else the finger's root (lorenzo.glb); see `fit`.
+        "hand" => "middle_metacarpal".into(),
         "thigh" => "calf".into(),
         "calf" => "foot".into(),
         "foot" => "ball".into(),
@@ -109,8 +110,10 @@ fn fit(model: &AnimatedModel) -> Fit {
             let kids: Vec<usize> = (0..n)
                 .filter(|c| sk.parents[*c] == Some(*j) && index(*c).is_some())
                 .collect();
-            let want = tail_child(name)
-                .and_then(|w| kids.iter().find(|c| sk.joint_names[**c] == w).copied());
+            let named = |w: &str| kids.iter().find(|c| sk.joint_names[**c] == w).copied();
+            let want = tail_child(name).and_then(|w| {
+                named(&w).or_else(|| named(&w.replace("middle_metacarpal", "middle_01")))
+            });
             let child = want.or_else(|| kids.first().copied());
             if let Some(c) = child {
                 return heads[index(c).expect("filtered")];
