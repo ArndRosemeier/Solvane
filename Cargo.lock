@@ -3118,6 +3118,7 @@ version = "0.1.0"
 dependencies = [
  "actors-core",
  "engine",
+ "ring",
  "serde",
  "serde_json",
  "solvane_areas",

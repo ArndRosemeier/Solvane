@@ -21,12 +21,12 @@ rules for saving (when, who owns what, backups) are in `data/session.json` and
 
 ## Looks: how a made character reaches the world
 
-Actors bakes one base per people and body (20: `PrivateAssets/metahuman/solvane/peoples/<people>-<f|m>/`
+Actors bakes one base per people and body (20: `assets/metahuman/peoples/<people>-<f|m>/`, see `systems/ASSETS.md`
 with `character.glb`, `look.json`, hair and beard glbs). The game mixes the rest live:
 face sliders are morph targets `face:<slider>` (`world.set_morph_weight`), height is a uniform
 scale on the entity, hair and beard are attached meshes, colours are vertex tints
-(`game/src/character.rs`: `Base`, `dress`, `face_weights`). Until a people's base exists the
-Actors stand-in (`actors-player.glb`) is used, scaled to the chosen height. Hair and skin colours come from the base's `palettes` (each colour with the tint that
+(`game/src/character.rs`: `Base`, `dress`, `face_weights`). There is no stand-in: the game does
+not start while a base, hair piece or garment is missing. Hair and skin colours come from the base's `palettes` (each colour with the tint that
 turns the texture into it); the figure on the dais wears the base outfit (`items.json` `base_outfit`).
 
 ## Save files (`rules/src/save.rs`)

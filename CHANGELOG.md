@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.075 (2026-12-07)
+- **No stand-ins, ever** (Arnd): the game no longer falls back to a stand-in body, to Lorenzo, or quietly skips a garment or hair piece it cannot load. At start it checks every file it needs (the player, all 20 people bases with their hair and garments, every garment of every armour tier, the clip library) and, if any is missing, stops with one error that lists them all. Later loads fail loudly too and name the file.
+- **The game ships its licensed assets** (`assets/`, see `systems/ASSETS.md`): the Epic MetaHuman player, the ten peoples' bodies (woman and man), their hair and fitted garments (`assets/metahuman/`, marked with the MetaHuman licence), so a checkout or `start.bat` has everything; PrivateAssets is no longer needed to play. The first update downloads about 1.7 GB.
+- **Mixamo clips, encrypted**: Adobe's terms forbid handing the clips out as files, so they ship as one encrypted file (`assets/mixamo/clips.pack`, ChaCha20-Poly1305) that the game opens in memory while loading; they are never on disk in the open. `pack_clips` (an example of the game crate) rebuilds it from the PrivateAssets library, byte for byte the same for the same clips.
+- CI checks out everything except the people bases (the tests load the player, its garments and the clip pack, which are now always there).
+
 ## 0.074 (2026-12-07)
 - **Make a character and keep it** (alpha M5): the game opens on a character list and a creation screen on the moon-glass skin, around the character standing on a bronze dais with glowing runes in a misty night showroom. Pick one of the ten peoples (painted crests), woman or man, a calling (14 painted sigils; only those your people may follow are lit), a deity, then height, face, skin tone, hair and hair colour, and a name; Random face and Surprise me roll a new one. New characters start at level 10 with their class kit (`character.json` `start`).
 - **Saves**: one file per character (things, level, place, standing, look) and one per world (dead mobs stay dead, the world clock), in your user folder (`SOLVANE_SAVES` overrides). Versioned with forward migration, written safely (temp file and rename) with three backups. Escape with nothing targeted opens the game menu: Resume, Save, Save and quit to menu, Save and quit game; a solo game pauses under it. Autosave every two minutes when nobody is fighting. See `systems/SAVES.md`.

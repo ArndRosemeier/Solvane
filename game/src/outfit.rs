@@ -157,7 +157,7 @@ fn grey(a: &mut AlbedoMap) -> f32 {
 pub struct Wardrobe {
     dir: PathBuf,
     body: Arc<AnimatedModel>,
-    garments: BTreeMap<String, Option<Garment>>,
+    garments: BTreeMap<String, Garment>,
     /// What the player wears now.
     pub worn: Vec<Wear>,
 }
@@ -173,28 +173,28 @@ impl Wardrobe {
         }
     }
 
-    fn garment(&mut self, id: &str) -> Option<&Garment> {
-        let dir = self.dir.clone();
-        self.garments
-            .entry(id.to_string())
-            .or_insert_with(|| {
-                let load = || -> Result<Garment, String> {
-                    let model = AnimatedModel::load_with(
-                        dir.join(format!("{id}.glb")),
-                        &dir,
-                        &EngineLimits::default(),
-                    )
-                    .map_err(|e| e.to_string())?;
-                    let text = std::fs::read_to_string(dir.join(format!("{id}.json")))
-                        .map_err(|e| e.to_string())?;
-                    let file = serde_json::from_str(&text).map_err(|e| e.to_string())?;
-                    Ok(Garment { model, file })
-                };
-                load()
-                    .map_err(|e| eprintln!("solvane: garment {id}: {e}"))
-                    .ok()
-            })
-            .as_ref()
+    /// A garment of this body, loaded once. Missing or broken is an error
+    /// that names the file: the game never leaves a garment off quietly.
+    fn garment(&mut self, id: &str) -> EngineResult<&Garment> {
+        if !self.garments.contains_key(id) {
+            let glb = self.dir.join(format!("{id}.glb"));
+            let json = self.dir.join(format!("{id}.json"));
+            for p in [&glb, &json] {
+                if !p.is_file() {
+                    return Err(EngineError::InvalidValue(format!(
+                        "missing private asset: {} (a garment; see systems/ASSETS.md)",
+                        p.display()
+                    )));
+                }
+            }
+            let model = AnimatedModel::load_with(&glb, &self.dir, &EngineLimits::default())?;
+            let text = std::fs::read_to_string(&json)?;
+            let file = serde_json::from_str(&text)
+                .map_err(|e| EngineError::InvalidValue(format!("{}: {e}", json.display())))?;
+            self.garments
+                .insert(id.to_string(), Garment { model, file });
+        }
+        Ok(&self.garments[id])
     }
 
     /// The body dressed in `wear`: garments bound and tinted, covered skin dropped.
@@ -203,9 +203,8 @@ impl Wardrobe {
         let mut hidden: BTreeSet<u32> = BTreeSet::new();
         let mut layered: Vec<(f32, &Wear)> = vec![];
         for w in wear {
-            if let Some(g) = self.garment(&w.id) {
-                layered.push((g.file.layer, w));
-            }
+            let g = self.garment(&w.id)?;
+            layered.push((g.file.layer, w));
         }
         // Inner garments first: Engine draws meshes in order.
         layered.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -214,9 +213,7 @@ impl Wardrobe {
             .iter()
             .position(|m| m.material.starts_with(BODY_MATERIAL));
         for (_, w) in layered {
-            let Some(g) = self.garments.get(&w.id).and_then(|g| g.as_ref()) else {
-                continue;
-            };
+            let g = &self.garments[&w.id];
             let first = model.meshes.len();
             model.attach_meshes(&g.model)?;
             let tint = w
@@ -313,19 +310,13 @@ mod tests {
             !ids.iter().any(|i| i == "med-tunic"),
             "the cuirass covers the chest: {ids:?}"
         );
-        // Without the private wardrobe export the rest is checked on a machine that has it.
-        let dir = crate::bodies::private_assets(&game()).join("metahuman/solvane");
-        if !dir.join("actors-player.glb").exists() {
-            return;
-        }
-        // The game falls back to Lorenzo while the export is not one Engine loads.
-        let Ok(body) = AnimatedModel::load_with(
+        let dir = crate::bodies::metahumans(&game());
+        let body = AnimatedModel::load_with(
             dir.join("actors-player.glb"),
             &dir,
             &EngineLimits::default(),
-        ) else {
-            return;
-        };
+        )
+        .expect("the player body loads");
         let bare = body
             .meshes
             .iter()

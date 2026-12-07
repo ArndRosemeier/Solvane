@@ -15,11 +15,11 @@
 //! Run: `cargo run --release -p solvane_game`. Verify:
 //! `python <Engine>/tools/verify.py solvane_game --manifest-path Cargo.toml --frames 2700`.
 //!
-//! The player is the MetaHuman Lorenzo from the private PrivateAssets repo
-//! (`metahuman/solvane/`, next to this repo or where `PRIVATE_ASSETS`
-//! points), with combat clips baked from its Mixamo library
-//! (`mixamo/clips/`). Without them, the Actors stand-in from
-//! `calibration/assets/` with its own few clips.
+//! The player is an Actors-made MetaHuman from `assets/metahuman/` in this
+//! repo (the people bases, their hair and garments), with combat clips baked
+//! from the Mixamo library in PrivateAssets (`mixamo/clips/`). There is no
+//! stand-in: the game refuses to start while any of them is missing, with the
+//! list of missing files (see `systems/ASSETS.md`).
 
 use engine::prelude::*;
 use engine::ui_skin::ButtonKind;
@@ -324,10 +324,49 @@ fn version() -> &'static str {
 /// The play loop: one per-frame closure, made when a character enters the world.
 type Play = Box<dyn FnMut(&mut World, &Frame) -> EngineResult<()>>;
 
+/// Every asset file the game needs is there, or the game does not start:
+/// one error with the whole list (no stand-ins).
+fn check_assets() -> EngineResult<()> {
+    let looks = solvane_game::items_look::ItemLooks::load(root().join("../data/looks/items.json"))
+        .map_err(bad)?;
+    let mut garments: BTreeSet<String> = looks.armour.base_outfit.iter().cloned().collect();
+    for w in looks.armour.weights.values() {
+        garments.extend(w.slots.values().flatten().cloned());
+    }
+    let garments: Vec<String> = garments.into_iter().collect();
+    let missing = solvane_game::character::missing_assets(&root(), &garments, clips_on());
+    if missing.is_empty() {
+        return Ok(());
+    }
+    let shown: Vec<String> = missing
+        .iter()
+        .take(40)
+        .map(|p| format!("  {}", p.display()))
+        .collect();
+    let more = missing.len().saturating_sub(shown.len());
+    Err(bad(format!(
+        "{} asset files are missing (see systems/ASSETS.md for where they come from):\n{}{}",
+        missing.len(),
+        shown.join("\n"),
+        if more > 0 {
+            format!("\n  ... and {more} more")
+        } else {
+            String::new()
+        }
+    )))
+}
+
+/// The combat clip library is needed unless `SOLVANE_CLIPS=off` (test runs
+/// on machines without PrivateAssets; the player then fights without clips).
+fn clips_on() -> bool {
+    setting("SOLVANE_CLIPS").as_deref() != Some("off")
+}
+
 fn main() -> EngineResult<()> {
     // The rules live as long as the game (the fight borrows them).
     let rules: &'static Rules =
         Box::leak(Box::new(Rules::load(root().join("../data")).map_err(bad)?));
+    check_assets()?;
     let settings = Settings::default()
         .window(WIDTH, HEIGHT)
         .vsync(false)
@@ -552,9 +591,10 @@ fn start_play(
     // The character's look: its people's base, face sliders and height.
     let base = character
         .as_ref()
-        .map(|c| Base::find(&root(), &c.people, c.look.body));
+        .map(|c| Base::find(&root(), &c.people, c.look.body))
+        .transpose()?;
     let scale = match (&character, &base) {
-        (Some(c), Some(b)) => b.scale(rules, &c.people, &c.look),
+        (Some(c), Some(b)) => b.scale(&c.look),
         _ => 1.0,
     };
     let face_weights = match (&character, &base) {
@@ -595,8 +635,10 @@ fn start_play(
         rig.kind, rig.baked, rig.bake_s
     );
     let mut combat_hud = CombatHud::load(&root().join("ui"))?;
-    let item_looks =
-        solvane_game::items_look::ItemLooks::load(root().join("../data/looks/items.json")).ok();
+    let item_looks = Some(
+        solvane_game::items_look::ItemLooks::load(root().join("../data/looks/items.json"))
+            .map_err(bad)?,
+    );
     combat_hud.items = item_looks.clone();
     // Items (M2): weapons in hand from what is worn, the inventory screen and the loot window.
     let mut in_hand = item_looks.clone().map(|l| Held::new(&root(), l));
@@ -616,7 +658,6 @@ fn start_play(
     // A made character has its own face: its people's portrait.
     let made = match rig.file.as_str() {
         _ if character.is_some() => None,
-        "lorenzo.glb" => Some("img/po_lorenzo.webp".to_string()),
         f => f
             .strip_suffix(".glb")
             .map(|n| format!("img/portraits/player/{n}.webp")),

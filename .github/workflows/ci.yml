@@ -23,6 +23,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Everything but the people bases (1.6 GB; the tests don't load them, systems/ASSETS.md).
+          filter: blob:none
+          sparse-checkout: |
+            /*
+            !/assets/metahuman/peoples/
+          sparse-checkout-cone-mode: false
       - name: Linux packages Engine needs (audio, input)
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev
       - uses: dtolnay/rust-toolchain@stable
@@ -38,6 +45,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Everything but the people bases (1.6 GB; the tests don't load them, systems/ASSETS.md).
+          filter: blob:none
+          sparse-checkout: |
+            /*
+            !/assets/metahuman/peoples/
+          sparse-checkout-cone-mode: false
       - name: Linux packages Engine needs (audio, input)
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev
       - uses: dtolnay/rust-toolchain@stable
