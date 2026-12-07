@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.109 (2026-12-07)
+- **The Warrens' mobs stand where they belong.** Mob bodies were drawn at the height of the Suncoast patch's own land formula, which means nothing outside the patch: the Gnollcrag camps stood far off their ground and nobody saw them. Bodies now stand on the continent's land, and inside a dungeon on its floor (`dungeon::ground_under`); a mob that stands still keeps its ground.
+- **The follow camera stays in the cave.** It lifted the eye above the land, which under a hill is the hilltop 60 m up. Under the land the rock itself (a collider) keeps the eye in the air. A saved character inside a dungeon comes back on its floor, not on the hill above.
+- **War-hyenas and rabid grey wolves** (Arnd, 2026-12-06: the Redjaw beasts): the WildMesh3D hyena and wolf (`assets/wildmesh3d/`, licence note there; converted with `tools/animals`), as creatures `war_hyena` and `grey_wolf` with idle, walk, run, bite and death clips. A creature model may now live under the repo's licensed `assets/` (`file`, `height_m` in `data/looks/creatures.json`). They stand at the yard fire, with Grizzak, in the east burrow and in the kennel.
+- **Light**: torches, braziers and fires burn lower and reach less far, and the eye opens up less (`eye_brighter_stops` 0.6): a chamber with four braziers was one orange wash in the game.
+- **Engine 0.187**: the cave lighting's land-top map is made ready on a worker (it was resampled on the main thread each 128 m walked).
+- `SOLVANE_AT=<x>,<z>[,<yaw>]` or `<x>,<y>,<z>,<yaw>` starts at a spot of the map or on a dungeon's floor, for shots.
+
 ## 0.108 (2026-12-07)
 - **The game no longer stops at a second town.** Since 0.102 a walk from Oakhaven to the next town could end the game with "no free ground for a cat near the home's spots or centre": Engine looked for a cat's start only beside one of the town's perches, and a perch behind walls or outside the town had none. Engine 0.182 (pinned at a8bc9f4) looks wider, and a town with no dry open ground simply has fewer cats. A slow test plants the cats of every town on the map.
 - **Cats stay up where they start.** In the second round of shots both perched cats were down again within 15 s. A cat that starts the day on a bench, lid or rim now holds it far longer (asleep 40 to 120 s, loafing 30 to 90 s, sitting 20 to 60 s) and settles again more often than it leaves.

@@ -42,9 +42,10 @@ pub struct FireLight {
 }
 
 impl FireLight {
-    fn lamp(&self, at: Vec3, flicker: f32) -> Lamp {
+    /// The lamp of one fire, `size` times the usual one.
+    fn lamp(&self, at: Vec3, flicker: f32, size: f32) -> Lamp {
         let [r, g, b] = self.color;
-        Lamp::point(at, rgb(r, g, b), self.strength, self.reach_m).flicker(flicker)
+        Lamp::point(at, rgb(r, g, b), self.strength * size, self.reach_m * size).flicker(flicker)
     }
 }
 
@@ -136,7 +137,12 @@ pub fn spawn_dungeon(
         ..SurfaceMaterial::DEFAULT
     };
     for (k, s) in warren.light_spots().iter().enumerate() {
-        let LightSpot { at, yaw_deg, kind } = *s;
+        let LightSpot {
+            at,
+            yaw_deg,
+            kind,
+            size,
+        } = *s;
         let p = Vec3::from_array(at);
         let flicker = 0.35 + (k % 5) as f32 * 0.05;
         match kind {
@@ -149,7 +155,7 @@ pub fn spawn_dungeon(
                 stick.append_translated(&head, Vec3::ZERO)?;
                 let e = world.place(stick, Place::new(p.x, p.y, p.z).with_yaw_deg(yaw_deg))?;
                 shown.entities.push(e);
-                let lamp = lights.torch.lamp(p + Vec3::Y * 0.15, flicker);
+                let lamp = lights.torch.lamp(p + Vec3::Y * 0.15, flicker, size);
                 shown.lamps.push(world.add_lamp(lamp)?);
             }
             LightKind::Brazier => {
@@ -162,11 +168,11 @@ pub fn spawn_dungeon(
                     Shape::cylinder((0.0, 0.0, 0.0), Vec3::Y, 0.36, 0.06, 10, rgb(255, 120, 40))?;
                 coals.set_surface_material(glow(3.0));
                 bowl.append_translated(&coals, Vec3::new(0.0, 1.08, 0.0))?;
-                let e = world.place(bowl, Place::new(p.x, p.y, p.z))?;
+                let e = world.place(bowl, Place::new(p.x, p.y, p.z).with_scale(size))?;
                 shown.entities.push(e);
                 let lamp = lights
                     .brazier
-                    .lamp(p + Vec3::Y * 1.5, flicker)
+                    .lamp(p + Vec3::Y * 1.5 * size, flicker, size)
                     .shadows(k % 3 == 0);
                 shown.lamps.push(world.add_lamp(lamp)?);
             }
@@ -179,7 +185,10 @@ pub fn spawn_dungeon(
                 ring.append_translated(&coals, Vec3::new(0.0, 0.17, 0.0))?;
                 let e = world.place(ring, Place::new(p.x, p.y, p.z))?;
                 shown.entities.push(e);
-                let lamp = lights.fire.lamp(p + Vec3::Y * 0.9, flicker).shadows(true);
+                let lamp = lights
+                    .fire
+                    .lamp(p + Vec3::Y * 0.9, flicker, size)
+                    .shadows(true);
                 shown.lamps.push(world.add_lamp(lamp)?);
             }
         }
