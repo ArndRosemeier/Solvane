@@ -1,0 +1,544 @@
+//! Saves: one file per character (what its player owns, portable) and one per
+//! world (the host's), as `data/session.json` says. Every file names its
+//! `format`; an older file is migrated forward one step at a time, a newer
+//! one refuses to load and says which versions are involved.
+//!
+//! Writing keeps `session.json` save.backups rotating copies (`<file>.1` is
+//! the newest) and replaces the file in one rename, so a crash mid-write
+//! never leaves a broken save.
+//!
+//! Character creation lives here too ([`Rules::new_character`]): the one
+//! place the creation rules of `character.json` (which people may take which
+//! class, deity, height) are checked.
+
+use crate::inventory::{Inventory, Owner};
+use crate::load::{LoadError, Rules};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+/// The format this game writes. Raise it with every change to a save type,
+/// and add the step to [`migrate_character`] or [`migrate_world`] with a
+/// fixture test.
+pub const FORMAT: u32 = 1;
+
+/// Woman or man: which of the people's bodies (Actors' `f` and `m`).
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[serde(rename_all = "lowercase")]
+pub enum Body {
+    F,
+    M,
+}
+
+impl Body {
+    pub fn id(self) -> &'static str {
+        match self {
+            Body::F => "f",
+            Body::M => "m",
+        }
+    }
+}
+
+/// How a character looks. Everything here is data the game mixes onto the
+/// people's base body: nothing is locked by class (`character.json`
+/// appearance).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Look {
+    pub body: Body,
+    /// Metres, inside the people's `height_m`.
+    pub height_m: f32,
+    /// The seed the face was rolled from (Random face), kept so a face can
+    /// be rolled again the same way.
+    pub face_seed: u64,
+    /// Face sliders on top of the base face, by name ("brow", "jaw", ...),
+    /// in standard deviations of the people's faces (Actors' simple sliders).
+    #[serde(default)]
+    pub face: BTreeMap<String, f32>,
+    /// Lighter (+) or darker (-) than the people's skin, -1..1.
+    pub skin_tone: f32,
+    /// Hair, beard and brows: groom ids of the base ("" = none).
+    #[serde(default)]
+    pub hair: String,
+    #[serde(default)]
+    pub beard: String,
+    /// sRGB hex colours ("#6b4a2f").
+    pub hair_colour: String,
+    pub eye_colour: String,
+}
+
+/// Where a character stands.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Whereabouts {
+    /// The world (a host's save) and the map in it.
+    pub world: String,
+    pub map: String,
+    pub feet: [f32; 3],
+    pub yaw_deg: f32,
+}
+
+/// One character: everything its player owns (`session.json`
+/// ownership.character_keeps). It goes with the player into any host's world.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CharacterSave {
+    pub format: u32,
+    /// The game version that wrote it ("0.065").
+    pub game: String,
+    /// Seconds since 1970 when it was written.
+    pub saved_at: u64,
+    pub name: String,
+    pub people: String,
+    pub class: String,
+    pub deity: Option<String>,
+    pub level: u32,
+    pub xp: u64,
+    pub look: Look,
+    pub inventory: Inventory,
+    /// Faction standing, by faction id.
+    pub standing: BTreeMap<String, f32>,
+    /// The world it was made in (`session.json` save.home_world).
+    pub home_world: String,
+    /// Where it was last; `None` for a new character (it starts at the map's start).
+    pub place: Option<Whereabouts>,
+    /// Where it gets up after dying.
+    pub bind: Option<Whereabouts>,
+    /// Seconds played.
+    pub played_s: f64,
+}
+
+/// A mob that is dead in a host's world, and how long until it is back.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct DeadMob {
+    /// Camp id (`encounters.json`) and the mob's place in the camp.
+    pub camp: String,
+    pub slot: usize,
+    pub respawn_in_s: f32,
+}
+
+/// A host's world: what is alive, the clock (`session.json`
+/// ownership.world_keeps).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct WorldSave {
+    pub format: u32,
+    pub game: String,
+    pub saved_at: u64,
+    pub name: String,
+    /// World clock, seconds of play since the world was made.
+    pub clock_s: f64,
+    pub dead: Vec<DeadMob>,
+    /// Boss ids killed for good.
+    #[serde(default)]
+    pub bosses_killed: Vec<String>,
+}
+
+/// What a player picks on the creation screen.
+#[derive(Clone, Debug, PartialEq)]
+pub struct NewCharacter {
+    pub name: String,
+    pub people: String,
+    pub class: String,
+    pub deity: Option<String>,
+    pub look: Look,
+    pub world: String,
+    /// Seeds the starting kit (same seed, same kit).
+    pub seed: u64,
+}
+
+/// Why a save did not load or a character could not be made: one line for the player.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SaveError(pub String);
+
+impl std::fmt::Display for SaveError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for SaveError {}
+
+impl From<LoadError> for SaveError {
+    fn from(e: LoadError) -> Self {
+        SaveError(e.to_string())
+    }
+}
+
+fn err(s: impl Into<String>) -> SaveError {
+    SaveError(s.into())
+}
+
+/// A name a player may give: 3 to 16 letters, starting with a capital, with
+/// at most one apostrophe or hyphen inside ("Ysolde", "Kel'tha", "Ann-Mari").
+pub fn check_name(name: &str) -> Result<(), SaveError> {
+    let n = name.chars().count();
+    if !(3..=16).contains(&n) {
+        return Err(err("A name has 3 to 16 letters."));
+    }
+    let mut chars = name.chars();
+    let first = chars.next().unwrap_or(' ');
+    if !first.is_alphabetic() || !first.is_uppercase() {
+        return Err(err("A name starts with a capital letter."));
+    }
+    let marks = name.chars().filter(|c| *c == '\'' || *c == '-').count();
+    if marks > 1 || name.ends_with(['\'', '-']) {
+        return Err(err("A name has at most one ' or - inside it."));
+    }
+    if !name
+        .chars()
+        .all(|c| c.is_alphabetic() || c == '\'' || c == '-')
+    {
+        return Err(err("A name has letters only."));
+    }
+    Ok(())
+}
+
+impl Rules {
+    /// Classes `people` may take, in `character.json` order.
+    pub fn classes_of(&self, people: &str) -> Result<&[String], LoadError> {
+        Ok(&self.creation(people)?.classes)
+    }
+
+    /// Deities `people` may follow as `class`: the people's own, in the
+    /// class's triads. `None` first when the class may follow no one.
+    pub fn deities_of(&self, people: &str, class: &str) -> Result<Vec<Option<String>>, LoadError> {
+        let r = self.creation(people)?;
+        let cd =
+            self.character.class_deities.get(class).ok_or_else(|| {
+                LoadError(format!("character.json: class_deities has no `{class}`"))
+            })?;
+        let mut out = vec![];
+        if cd.agnostic {
+            out.push(None);
+        }
+        for d in &r.deities {
+            let def = self
+                .character
+                .deities
+                .iter()
+                .find(|x| &x.id == d)
+                .ok_or_else(|| LoadError(format!("character.json: unknown deity `{d}`")))?;
+            if cd.triads.contains(&def.triad) {
+                out.push(Some(d.clone()));
+            }
+        }
+        Ok(out)
+    }
+
+    fn creation(&self, people: &str) -> Result<&crate::society::RaceCreation, LoadError> {
+        self.character
+            .races
+            .get(people)
+            .ok_or_else(|| LoadError(format!("character.json: no people `{people}`")))
+    }
+
+    /// A new character from what the player picked, or why not. Its kit is
+    /// rolled at `character.json` start.level; standing comes from people,
+    /// class and deity ([`Rules::starting_standing`]).
+    pub fn new_character(
+        &self,
+        n: &NewCharacter,
+        game: &str,
+        now: u64,
+    ) -> Result<CharacterSave, SaveError> {
+        check_name(&n.name)?;
+        let r = self.creation(&n.people)?;
+        if !r.classes.contains(&n.class) {
+            return Err(err(format!("A {} cannot be a {}.", n.people, n.class)));
+        }
+        if !self.deities_of(&n.people, &n.class)?.contains(&n.deity) {
+            return Err(err(match &n.deity {
+                Some(d) => format!("A {} {} cannot follow {d}.", n.people, n.class),
+                None => format!("A {} must follow a deity.", n.class),
+            }));
+        }
+        let [lo, hi] = r.height_m;
+        let h = n.look.height_m;
+        if !(lo - 1e-4..=hi + 1e-4).contains(&h) {
+            return Err(err(format!(
+                "A {} stands {lo:.2} to {hi:.2} m tall.",
+                n.people
+            )));
+        }
+        let level = self.character.start.level;
+        let owner = Owner {
+            class: n.class.clone(),
+            level,
+        };
+        // Item ids start at 1 << 48; a host gives a joining guest its own range.
+        let inventory =
+            Inventory::starting(self, owner, 1 << 48, crate::data::Rarity::Uncommon, n.seed)?;
+        let mut standing = BTreeMap::new();
+        for f in &self.factions.factions {
+            let v = self.starting_standing(&n.people, &n.class, n.deity.as_deref(), &f.id)?;
+            standing.insert(f.id.clone(), v);
+        }
+        Ok(CharacterSave {
+            format: FORMAT,
+            game: game.into(),
+            saved_at: now,
+            name: n.name.clone(),
+            people: n.people.clone(),
+            class: n.class.clone(),
+            deity: n.deity.clone(),
+            level,
+            xp: 0,
+            look: n.look.clone(),
+            inventory,
+            standing,
+            home_world: n.world.clone(),
+            place: None,
+            bind: None,
+            played_s: 0.0,
+        })
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Formats and migrations
+// ---------------------------------------------------------------------------
+
+fn format_of(v: &serde_json::Value) -> Result<u32, SaveError> {
+    v.get("format")
+        .and_then(|f| f.as_u64())
+        .map(|f| f as u32)
+        .ok_or_else(|| err("This is not a Solvane save (it has no format number)."))
+}
+
+fn check_format(kind: &str, found: u32, game: &str) -> Result<(), SaveError> {
+    if found > FORMAT {
+        return Err(err(format!(
+            "This {kind} was saved by a newer Solvane (save format {found}); this game ({game}) reads up to format {FORMAT}."
+        )));
+    }
+    Ok(())
+}
+
+/// Brings a character file of any older format up to [`FORMAT`], one step
+/// per format change. Format 1 is the first: nothing to do yet.
+pub fn migrate_character(
+    mut v: serde_json::Value,
+    game: &str,
+) -> Result<serde_json::Value, SaveError> {
+    let f = format_of(&v)?;
+    check_format("character", f, game)?;
+    // Each future step: `if f < N { ...change v...; v["format"] = N.into(); }`
+    v["format"] = FORMAT.into();
+    Ok(v)
+}
+
+/// Brings a world file of any older format up to [`FORMAT`].
+pub fn migrate_world(mut v: serde_json::Value, game: &str) -> Result<serde_json::Value, SaveError> {
+    let f = format_of(&v)?;
+    check_format("world", f, game)?;
+    v["format"] = FORMAT.into();
+    Ok(v)
+}
+
+impl CharacterSave {
+    pub fn from_json(text: &str, game: &str) -> Result<Self, SaveError> {
+        let v: serde_json::Value =
+            serde_json::from_str(text).map_err(|e| err(format!("The save is damaged: {e}")))?;
+        serde_json::from_value(migrate_character(v, game)?)
+            .map_err(|e| err(format!("The save is damaged: {e}")))
+    }
+
+    pub fn to_json(&self) -> String {
+        serde_json::to_string_pretty(self).expect("a save always serialises")
+    }
+
+    /// The file name for this character (its name, lower case).
+    pub fn file_stem(&self) -> String {
+        slug(&self.name)
+    }
+}
+
+impl WorldSave {
+    pub fn new(name: &str, game: &str, now: u64) -> Self {
+        WorldSave {
+            format: FORMAT,
+            game: game.into(),
+            saved_at: now,
+            name: name.into(),
+            clock_s: 0.0,
+            dead: vec![],
+            bosses_killed: vec![],
+        }
+    }
+
+    pub fn from_json(text: &str, game: &str) -> Result<Self, SaveError> {
+        let v: serde_json::Value = serde_json::from_str(text)
+            .map_err(|e| err(format!("The world save is damaged: {e}")))?;
+        serde_json::from_value(migrate_world(v, game)?)
+            .map_err(|e| err(format!("The world save is damaged: {e}")))
+    }
+
+    pub fn to_json(&self) -> String {
+        serde_json::to_string_pretty(self).expect("a save always serialises")
+    }
+}
+
+/// A file name from a character or world name: lower case letters, `'` and
+/// `-` become `_`.
+pub fn slug(name: &str) -> String {
+    name.chars()
+        .map(|c| {
+            if c.is_alphanumeric() {
+                c.to_lowercase().next().unwrap_or(c)
+            } else {
+                '_'
+            }
+        })
+        .collect()
+}
+
+// ---------------------------------------------------------------------------
+// Files
+// ---------------------------------------------------------------------------
+
+/// Where saves live: `characters/` and `worlds/` under one folder.
+#[derive(Clone, Debug)]
+pub struct SaveDir {
+    pub root: PathBuf,
+    /// Rotating copies kept per file (`session.json` save.backups).
+    pub backups: u32,
+}
+
+/// The default save folder: `SOLVANE_SAVES` if set, else `%APPDATA%\Solvane`
+/// on Windows, `$XDG_DATA_HOME/solvane` or `~/.local/share/solvane` elsewhere.
+pub fn default_save_root() -> PathBuf {
+    if let Some(p) = std::env::var_os("SOLVANE_SAVES").filter(|p| !p.is_empty()) {
+        return PathBuf::from(p);
+    }
+    if let Some(p) = std::env::var_os("APPDATA").filter(|p| !p.is_empty()) {
+        return PathBuf::from(p).join("Solvane");
+    }
+    if let Some(p) = std::env::var_os("XDG_DATA_HOME").filter(|p| !p.is_empty()) {
+        return PathBuf::from(p).join("solvane");
+    }
+    let home = std::env::var_os("HOME").map_or_else(|| PathBuf::from("."), PathBuf::from);
+    home.join(".local/share/solvane")
+}
+
+/// One saved character as the menu lists it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Listed {
+    pub file: PathBuf,
+    /// The character, or why it does not load (the menu still shows the file).
+    pub save: Result<CharacterSave, SaveError>,
+}
+
+impl SaveDir {
+    pub fn new(root: impl Into<PathBuf>, rules: &Rules) -> Self {
+        SaveDir {
+            root: root.into(),
+            backups: rules.session.save.backups,
+        }
+    }
+
+    pub fn character_path(&self, stem: &str) -> PathBuf {
+        self.root.join("characters").join(format!("{stem}.json"))
+    }
+
+    pub fn world_path(&self, stem: &str) -> PathBuf {
+        self.root.join("worlds").join(format!("{stem}.json"))
+    }
+
+    /// Every character file, newest save first.
+    pub fn characters(&self, game: &str) -> Vec<Listed> {
+        let mut out = vec![];
+        let Ok(dir) = std::fs::read_dir(self.root.join("characters")) else {
+            return out;
+        };
+        for e in dir.flatten() {
+            let p = e.path();
+            if p.extension().is_some_and(|x| x == "json") {
+                let save = std::fs::read_to_string(&p)
+                    .map_err(|e| err(format!("Cannot read the save: {e}")))
+                    .and_then(|t| CharacterSave::from_json(&t, game));
+                out.push(Listed { file: p, save });
+            }
+        }
+        out.sort_by_key(|l| std::cmp::Reverse(l.save.as_ref().map_or(0, |s| s.saved_at)));
+        out
+    }
+
+    /// Is a character of this name saved already?
+    pub fn taken(&self, name: &str) -> bool {
+        self.character_path(&slug(name)).exists()
+    }
+
+    pub fn save_character(&self, c: &CharacterSave) -> Result<PathBuf, SaveError> {
+        let p = self.character_path(&c.file_stem());
+        write_rotating(&p, &c.to_json(), self.backups)?;
+        Ok(p)
+    }
+
+    pub fn load_character(&self, stem: &str, game: &str) -> Result<CharacterSave, SaveError> {
+        let p = self.character_path(stem);
+        let t = std::fs::read_to_string(&p)
+            .map_err(|e| err(format!("Cannot read {}: {e}", p.display())))?;
+        CharacterSave::from_json(&t, game)
+    }
+
+    pub fn save_world(&self, w: &WorldSave) -> Result<PathBuf, SaveError> {
+        let p = self.world_path(&slug(&w.name));
+        write_rotating(&p, &w.to_json(), self.backups)?;
+        Ok(p)
+    }
+
+    /// The world of that name, or `None` if it was never saved.
+    pub fn load_world(&self, name: &str, game: &str) -> Result<Option<WorldSave>, SaveError> {
+        let p = self.world_path(&slug(name));
+        if !p.exists() {
+            return Ok(None);
+        }
+        let t = std::fs::read_to_string(&p)
+            .map_err(|e| err(format!("Cannot read {}: {e}", p.display())))?;
+        WorldSave::from_json(&t, game).map(Some)
+    }
+
+    /// Deletes a character: its file moves to `<name>.json.deleted` (the
+    /// last one only), so a slip can still be undone by hand.
+    pub fn delete_character(&self, stem: &str) -> Result<(), SaveError> {
+        let p = self.character_path(stem);
+        let to = p.with_extension("json.deleted");
+        std::fs::rename(&p, &to).map_err(|e| err(format!("Cannot delete {}: {e}", p.display())))
+    }
+}
+
+/// Writes `text` to `path` through a temporary file and one rename, after
+/// shifting the old file into `path.1` (and `.1` into `.2` ...), keeping `backups` copies.
+pub fn write_rotating(path: &Path, text: &str, backups: u32) -> Result<(), SaveError> {
+    let fail = |e: std::io::Error| err(format!("Cannot save {}: {e}", path.display()));
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(fail)?;
+    }
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, text).map_err(fail)?;
+    let backup = |n: u32| {
+        let mut s = path.as_os_str().to_owned();
+        s.push(format!(".{n}"));
+        PathBuf::from(s)
+    };
+    if backups > 0 && path.exists() {
+        for n in (1..backups).rev() {
+            let from = backup(n);
+            if from.exists() {
+                std::fs::rename(&from, backup(n + 1)).map_err(fail)?;
+            }
+        }
+        std::fs::copy(path, backup(1)).map_err(fail)?;
+    }
+    std::fs::rename(&tmp, path).map_err(fail)?;
+    Ok(())
+}
+
+/// Seconds since 1970 (0 if the clock is before it).
+pub fn now_s() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}

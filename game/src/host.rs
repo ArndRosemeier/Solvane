@@ -26,6 +26,8 @@ use std::collections::BTreeMap;
 
 #[path = "host_items.rs"]
 mod items;
+#[path = "host_save.rs"]
+mod save;
 pub use items::{
     player_may, sheet_for, starting_inventory, upgrades, Corpse, CORPSE_LOOT_S, LOOT_RANGE_M,
 };
@@ -474,7 +476,6 @@ impl Host {
                 .find(|i| !self.players.contains_key(&PlayerId(*i)))
                 .unwrap_or(u8::MAX),
         );
-        let name = name.into();
         let inventory = starting_inventory(
             self.rules,
             &kit.class,
@@ -482,6 +483,20 @@ impl Host {
             who,
             self.seed ^ who.0 as u64,
         )?;
+        self.join_with(who, name, kit, inventory, feet, yaw_deg)
+    }
+
+    /// A player with their own things (a saved character), as `who`.
+    pub(crate) fn join_with(
+        &mut self,
+        who: PlayerId,
+        name: impl Into<String>,
+        kit: Kit,
+        inventory: Inventory,
+        feet: [f32; 3],
+        yaw_deg: f32,
+    ) -> Result<PlayerId, String> {
+        let name = name.into();
         let sheet = sheet_for(self.rules, &inventory, &kit.race, &name, false)?;
         let unit = self.fight.add_unit_at(sheet, Side::Players, feet);
         self.fight.set_controlled(unit, true);

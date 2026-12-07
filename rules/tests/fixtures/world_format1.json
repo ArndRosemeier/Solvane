@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "game": "0.065",
+  "saved_at": 1765100000,
+  "name": "Veridia",
+  "clock_s": 4000.0,
+  "dead": [
+    {
+      "camp": "redjaw_lookout",
+      "slot": 0,
+      "respawn_in_s": 95.5
+    }
+  ],
+  "bosses_killed": []
+}
