@@ -101,6 +101,7 @@ pub struct LandLoader {
     models: Option<Models>,
     pieces: Option<PieceSpawner>,
     stats: Option<LandStats>,
+    wait: bool,
 }
 
 impl LandLoader {
@@ -116,7 +117,17 @@ impl LandLoader {
             models: None,
             pieces: None,
             stats: None,
+            wait: false,
         }
+    }
+
+    /// Waits for the loading thread in [`LandLoader::step`] instead of
+    /// handing the frame back. For verify runs: their frames are counted,
+    /// so on a fast GPU they would all pass under the loading view while
+    /// the thread still works, and the run would check nothing.
+    pub fn waiting(mut self, wait: bool) -> LandLoader {
+        self.wait = wait;
+        self
     }
 
     /// How far along it is, 0 to 1.
@@ -136,7 +147,7 @@ impl LandLoader {
             return Ok(Some(stats));
         }
         if self.prepared.is_none() {
-            if !self.thread.as_ref().is_some_and(|t| t.is_finished()) {
+            if !self.wait && !self.thread.as_ref().is_some_and(|t| t.is_finished()) {
                 return Ok(None);
             }
             let p = self

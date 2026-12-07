@@ -921,7 +921,8 @@ fn start_play(
                 Some(continent.clone()),
                 Some(towns.map()),
                 true,
-            ));
+            )
+            .waiting(std::env::var_os("ENGINE_VERIFY").is_some()));
             // Up already when the front end sent us; a direct start shows it here.
             if !world.loading_shown() {
                 world.show_loading(solvane_game::loading::screen(
