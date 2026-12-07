@@ -2,13 +2,23 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.112 (2026-12-07)
+## 0.113 (2026-12-07)
 - **The Warrens' mobs stand where they belong.** Mob bodies were drawn at the height of the Suncoast patch's own land formula, which means nothing outside the patch: the Gnollcrag camps stood far off their ground and nobody saw them. Bodies now stand on the continent's land, and inside a dungeon on its floor (`dungeon::ground_under`); a mob that stands still keeps its ground.
 - **The follow camera stays in the cave.** It lifted the eye above the land, which under a hill is the hilltop 60 m up. Under the land the rock itself (a collider) keeps the eye in the air. A saved character inside a dungeon comes back on its floor, not on the hill above.
 - **War-hyenas and rabid grey wolves** (Arnd, 2026-12-06: the Redjaw beasts): the WildMesh3D hyena and wolf (`assets/wildmesh3d/`, licence note there; converted with `tools/animals`), as creatures `war_hyena` and `grey_wolf` with idle, walk, run, bite and death clips. A creature model may now live under the repo's licensed `assets/` (`file`, `height_m` in `data/looks/creatures.json`). They stand at the yard fire, with Grizzak, in the east burrow and in the kennel.
 - **Light**: torches, braziers and fires burn lower and reach less far, and the eye opens up less (`eye_brighter_stops` 0.6): a chamber with four braziers was one orange wash in the game. A long chamber's braziers are bigger and reach further (`LightSpot::size`), so the War Hall keeps its light.
 - **Engine 0.187**: the cave lighting's land-top map is made ready on a worker (it was resampled on the main thread each 128 m walked).
 - `SOLVANE_AT=<x>,<z>[,<yaw>]` or `<x>,<y>,<z>,<yaw>` starts at a spot of the map or on a dungeon's floor, for shots.
+
+## 0.112 (2026-12-07)
+- **Background music.** 96 recorded pieces (4.5 hours, about three minutes each) play quietly under the game: a piece that fits where you are, then silence, then another. Each of the ten lands of Veridia has its own by day (the downs: flute, guitar, harp; the fen: bass clarinet and a detuned music box; the steppe: duduk over a drone) and shares its neighbours' as second choices, so an hour passes without a repeat. There are pieces for dawn, dusk and night, for towns by culture (human, harbour, halfling, frontier, orc) by day and by night, for caves, crypts and the arcane vault, 13 battle pieces and a theme in the front end.
+- **How it behaves** (all of it data, `data/soundtrack.json`): a piece plays to its end while you stay where it fits, and the hour never cuts one. A town, a cave or a land with other music takes over after ten seconds there. A fight of more than two seconds brings battle music in fast; afterwards the piece from before goes on where it stopped, and a new fight within two minutes goes on with the same battle piece, so a chain of pulls is one piece of music. The bard's weave comes first: while a bard plays, the background music is silent. The dead hear none.
+- **Quiet on purpose**: every file is levelled to the same loudness (-20 LUFS) and played at 0.30 (fights 0.38), on the music bus.
+- **Live music comes first**: while a bard weaves, and near a town band that plays (0.111), the background piece fades out and waits; farther from the band it is only turned down.
+- **The wind is gone** (the looped wind bed that played everywhere).
+- The pieces were generated with Google's Lyria 3 Pro through OpenRouter from the prompts recorded with them; `tools/music/make.py` makes, levels and checks them, `tools/music/page.py` builds the listening page. They are in `assets/music/` (164 MB, Ogg Vorbis) with their note on where they come from; like every asset the game does not start without them.
+- Pieces are read while they play (Engine 0.181, `SoundStream`), each opened on a thread of its own: decoded they would be 6 GB, and the frame never waits for the disk.
+- See `systems/SOUNDTRACK.md`.
 
 ## 0.111 (2026-12-07)
 - **Town musicians** (Arnd: ambient musicians, fitting the instrument they play; pieces, not endless music). Every town has a band of three: by day beside the market a lute, a pipe and a drum play calm market pieces, of an evening before the inn a lyre, a fiddle and a horn play livelier ones. A band plays a finished piece of the song crate (0.098), each player's part sounding from where that player stands, then rests 45 to 110 seconds before the next. A piece starts only when someone is within 30 m; they are heard quietly and not far, as part of the place (0.101's `pieces.world`).

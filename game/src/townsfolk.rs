@@ -974,6 +974,19 @@ impl Folk {
             .filter(|b| b.complete())
     }
 
+    /// How much of a playing band is heard at `at`, 0 to 1, by the reach of
+    /// the bands' sound (`music.pieces.world`). The background music makes
+    /// way by this much (soundtrack.rs, `live`).
+    pub fn band_heard(&self, at: Vec3) -> f32 {
+        let heard = &self.music.pieces.world;
+        (self.bands().filter(|b| b.is_playing()))
+            .map(|b| {
+                let far = (b.at().distance(at) - heard.near_m) / (heard.range_m - heard.near_m);
+                1.0 - far.clamp(0.0, 1.0)
+            })
+            .fold(0.0, f32::max)
+    }
+
     /// The quest persons standing in the world.
     pub fn givers(&self) -> &[Giver] {
         &self.givers

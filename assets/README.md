@@ -11,6 +11,7 @@ does not start without these files, and it has no stand-ins for them
 | [`wildmesh3d/`](wildmesh3d/LICENSE.md) | The farm animals in the towns (cows, calves, horses, donkeys, goats, sheep, swine, hens, roosters, geese, ducks, dogs) | **WildMesh3D** animal pack, royalty-free for Arnd's own projects: may not be resold or passed on as assets |
 | [`mixamo/`](mixamo/README.md) | The combat animation clips, as one encrypted file | **Adobe Mixamo** animations, under Adobe's Mixamo terms: for use in this game only, not to be extracted or passed on |
 | [`rbstudio/`](rbstudio/README.md) | The townsfolk's work clips (smithing, cooking, farm work, sitting and drinking), as one encrypted file | **RBStudio "BUNDLE Survivors Animations"**, bought on Fab under the Fab Standard License: shipped inside the game only, never as files on their own or in the open |
+| [`music/`](music/README.md) | The background music: 96 instrumental pieces | **Generated with Google Lyria 3 Pro** through OpenRouter for this game; used under Google's Gemini API terms and OpenRouter's terms |
 
 These licences are not this project's licence. Do not reuse these files outside
 Solvane without checking the licence of each.
