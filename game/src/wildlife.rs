@@ -747,9 +747,11 @@ impl Wildlife {
             // Fighting (a boar that stood its ground).
             match host.mob_order(u, dt) {
                 Some(o) => {
-                    let mut f = o.teleport.map_or(b.feet, Vec3::from_array);
-                    f.x += o.velocity[0] * dt;
-                    f.z += o.velocity[2] * dt;
+                    // Round trunks and rocks, like the camps' mobs.
+                    let (mut f, held) = match o.teleport {
+                        Some(t) => (Vec3::from_array(t), false),
+                        None => crate::land::walk_body(world, b.feet, o.velocity, dt, crate::land::BODY_RADIUS_M),
+                    };
                     f.y = c.height(f.x, f.z);
                     b.feet = f;
                     b.yaw = o.yaw_deg;
@@ -757,7 +759,7 @@ impl Wildlife {
                         b.entity,
                         Place::new(f.x, f.y, f.z).with_yaw_deg(o.yaw_deg).with_scale(b.scale),
                     )?;
-                    host.report_mob(u, f.to_array());
+                    host.report_mob(u, f.to_array(), held);
                     world.set_anim_value(b.entity, "speed", o.velocity[0].hypot(o.velocity[2]))?;
                 }
                 None => {

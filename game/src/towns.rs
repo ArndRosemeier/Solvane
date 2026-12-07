@@ -15,7 +15,7 @@
 
 use engine::prelude::*;
 use engine::settlement::draw::{
-    chimney_tops, spawn_town_solids, spawn_town_with, TownLook, DAYLIGHT_GLOW_CHANNEL,
+    chimney_tops, spawn_town_solids_on, spawn_town_with, TownLook, DAYLIGHT_GLOW_CHANNEL,
 };
 use engine::settlement::farmland::farmland_reach;
 use engine::settlement::geom2::point_in_poly;
@@ -471,7 +471,8 @@ impl NearTowns {
             ..TownLook::default()
         };
         spawn_town_with(world, plan, &height, look)?;
-        spawn_town_solids(world, plan, true)?;
+        // (With the ground: the fences and hedges round the back yards too.)
+        spawn_town_solids_on(world, plan, true, &height)?;
         for b in open_buildings(plan) {
             light_inside(world, b)?;
         }

@@ -37,7 +37,8 @@ pub struct LandStats {
 /// Draw `area`: the pieces and roads once, then the streamed ground with
 /// its grass, barley and scattered models. With `solid`, the pieces get
 /// fixed bodies of their exact triangles, so characters walk into walls
-/// instead of through them.
+/// instead of through them, and the trees and rocks (placed and scattered)
+/// get Engine solids: trunks and rocks stop the player, mobs and animals.
 ///
 /// With a `continent`, the area is its authored patch: the ground, water and
 /// scatter outside the patch come from the continent (world plan W1), with
@@ -63,8 +64,24 @@ pub fn spawn_land(
     }
 }
 
-/// Tree and rock models as made: (kind, tree or rock, each variant's LOD levels).
-type ModelSets = Vec<(String, bool, Vec<Vec<LodLevel>>)>;
+/// What of a tree or rock model stops a walker, at the model's own size
+/// (Engine's cheap solids: a shape per placed model, no body).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Footing {
+    /// Walked through: a shrub.
+    None,
+    /// A tree: its trunk's radius, and how high the trunk counts (m).
+    Trunk { radius: f32, height: f32 },
+    /// A rock: how far it reaches from its middle near the ground, and its top (m).
+    Rock { foot: f32, height: f32 },
+}
+
+/// Rocks whose solid would stand lower than this are stepped over (m).
+const LOW_ROCK_M: f32 = 0.6;
+
+/// Tree and rock models as made: (kind, tree or rock, each variant's LOD
+/// levels and what of it is solid).
+type ModelSets = Vec<(String, bool, Vec<(Vec<LodLevel>, Footing)>)>;
 /// What the land keeps from the loading thread until the stream is made.
 type Kept = (Looks, Vec<(Mesh, Place)>, Option<GroundLayers>);
 
@@ -147,7 +164,12 @@ impl LandLoader {
                 .map_err(|_| EngineError::InvalidValue("the land loading thread panicked".into()))??;
             let mut m = Models::default();
             for (name, tree, set) in p.models {
-                let ids = set.into_iter().map(|l| world.spawn_lod(l)).collect::<EngineResult<Vec<_>>>()?;
+                let mut ids = vec![];
+                for (levels, footing) in set {
+                    let id = world.spawn_lod(levels)?;
+                    m.footing.insert(id, footing);
+                    ids.push(id);
+                }
                 if tree {
                     m.trees.insert(name, ids);
                 } else {
@@ -185,6 +207,7 @@ impl LandLoader {
             towns: self.towns.clone(),
             models: self.models.take().expect("models"),
             bridges,
+            solid: self.solid,
         };
         let stream = WorldStream::new(land, StreamSettings::default()).with_terrain(move |t| {
             // Steep banks break through to the chalk underneath.
@@ -419,9 +442,23 @@ impl Looks {
 pub struct Models {
     trees: BTreeMap<String, Vec<LodId>>,
     rocks: BTreeMap<String, Vec<LodId>>,
+    footing: BTreeMap<LodId, Footing>,
 }
 
 impl Models {
+    /// What stops a walker where `model` stands at `place`: a tree's trunk,
+    /// a rock (low ones are stepped over); `None` for shrubs.
+    pub fn solid(&self, model: LodId, place: &Place) -> Option<Solid> {
+        match *self.footing.get(&model)? {
+            Footing::None => None,
+            Footing::Trunk { radius, height } => Some(Solid::trunk(place, radius, height)),
+            Footing::Rock { foot, height } => {
+                let tall = height * place.scale * place.stretch.y.abs() * 0.8;
+                (tall >= LOW_ROCK_M).then(|| engine::rocks::rock_solid(foot, height, place))
+            }
+        }
+    }
+
     pub fn pick(&self, area: &Area, part: &str, k: u64) -> Option<LodId> {
         let def = area.parts.parts.get(part)?;
         let set = match def.shape {
@@ -439,6 +476,40 @@ impl Models {
     }
 }
 
+/// How wide a mob's body counts when it walks round solids (m).
+pub const BODY_RADIUS_M: f32 = 0.4;
+
+/// Where a body the game moves itself (a mob, a fighting animal) gets to in
+/// `dt` seconds at `velocity`: round the trunks, rocks, fences and walls in
+/// its way (Engine's solids). The height is left as it was: put it on the
+/// ground. Also says whether something held it back.
+///
+/// Stopped dead (a trunk straight ahead, the corner of a fence), it tries a
+/// step to the side, so it walks round the thing instead of leaning on it.
+pub fn walk_body(world: &World, feet: Vec3, velocity: [f32; 3], dt: f32, radius: f32) -> (Vec3, bool) {
+    let step = Vec3::new(velocity[0] * dt, 0.0, velocity[2] * dt);
+    let len = step.length();
+    let want = feet + step;
+    if len < 1e-6 {
+        return (want, false);
+    }
+    let got = world.slide(feet, want, radius);
+    if got == want {
+        return (got, false);
+    }
+    // Got less than a third of the way: to the side (always the same side,
+    // so it does not dither before a trunk).
+    if (got - feet).length() < len * 0.3 {
+        let (s, c) = 70f32.to_radians().sin_cos();
+        let aside = Vec3::new(step.x * c + step.z * s, 0.0, -step.x * s + step.z * c);
+        let round = world.slide(feet, feet + aside, radius);
+        if (round - feet).length() > (got - feet).length() {
+            return (round, true);
+        }
+    }
+    (got, true)
+}
+
 /// The tree and rock models (name, tree or rock, the LOD levels of each
 /// variant), made on every core; no `World` needed.
 fn generate_models() -> EngineResult<ModelSets> {
@@ -448,7 +519,14 @@ fn generate_models() -> EngineResult<ModelSets> {
     let shrub = build_all(&[0u32, 1, 2], |&k| shrub_model(k))?;
     let pine = build_all(&[0u32, 1, 2], |&k| tree_model(TreeSpecies::Pine, k))?;
     for (name, set) in [("cypress", cyp), ("oak", oak), ("shrub", shrub), ("pine", pine)] {
-        out.push((name.to_string(), true, set.iter().map(|t| t.lod_levels()).collect()));
+        let footing = |t: &TreeModel| match name {
+            "shrub" => Footing::None,
+            // A cypress is green to the ground: most of its column is solid.
+            "cypress" => Footing::Trunk { radius: t.trunk_radius.max(t.crown_radius * 0.6), height: t.height * 0.8 },
+            // The trunk up to the crown: one walks under the branches.
+            _ => Footing::Trunk { radius: t.trunk_radius, height: t.height * 0.6 },
+        };
+        out.push((name.to_string(), true, set.iter().map(|t| (t.lod_levels(), footing(t))).collect()));
     }
     for (name, shape) in [
         ("boulder", RockShape::Boulder),
@@ -457,7 +535,8 @@ fn generate_models() -> EngineResult<ModelSets> {
         ("spire", RockShape::Spire),
     ] {
         let set = build_all(&[0u32, 1, 2], |&k| rock_model(shape, k + 11))?;
-        out.push((name.to_string(), false, set.iter().map(|r| r.lod_levels()).collect()));
+        let footing = |r: &RockModel| Footing::Rock { foot: r.foot, height: r.height };
+        out.push((name.to_string(), false, set.iter().map(|r| (r.lod_levels(), footing(r))).collect()));
     }
     Ok(out)
 }
@@ -481,6 +560,8 @@ pub struct Land {
     pub models: Models,
     /// Bridge meshes and their places, spawned by the tile that holds them.
     bridges: Vec<(Mesh, Place)>,
+    /// Scattered trees and rocks stop walkers (Engine solids on each tile).
+    solid: bool,
 }
 
 /// How far outside the patch its ground paint fades into the continent's.
@@ -550,6 +631,9 @@ impl Land {
                     p
                 };
                 tile.place(model, place);
+                if let Some(solid) = self.models.solid(model, &place).filter(|_| self.solid) {
+                    tile.add_solid(solid);
+                }
             }
         }
         Ok(())
@@ -618,6 +702,9 @@ impl Land {
                     p
                 };
                 tile.place(model, place);
+                if let Some(solid) = self.models.solid(model, &place).filter(|_| self.solid) {
+                    tile.add_solid(solid);
+                }
             }
         }
         // The bridges whose middle lies in this tile.
@@ -804,6 +891,8 @@ pub struct PieceSpawner {
     model_places: BTreeMap<LodId, Vec<Place>>,
     walls: BTreeMap<String, WallSet>,
     meshes: usize,
+    /// What stops walkers at the placed trees and rocks.
+    solids: Vec<Solid>,
 }
 
 impl PieceSpawner {
@@ -822,7 +911,7 @@ impl PieceSpawner {
             tiles.entry(((p.pos[0] / 128.0).floor() as i32, (p.pos[2] / 128.0).floor() as i32)).or_default().push(p.clone());
         }
         groups.extend(tiles.into_values());
-        PieceSpawner { groups, next: 0, model_places: BTreeMap::new(), walls: BTreeMap::new(), meshes: 0 }
+        PieceSpawner { groups, next: 0, model_places: BTreeMap::new(), walls: BTreeMap::new(), meshes: 0, solids: Vec::new() }
     }
 
     pub fn done(&self) -> bool {
@@ -851,7 +940,11 @@ impl PieceSpawner {
             if matches!(def.shape, PartShape::Tree | PartShape::Rock) {
                 if let Some(model) = models.pick(area, &p.part, (gi * 31 + k) as u64) {
                     let size = if def.shape == PartShape::Tree { Vec3::ONE } else { size };
-                    self.model_places.entry(model).or_default().push(model_place(p, size));
+                    let place = model_place(p, size);
+                    self.model_places.entry(model).or_default().push(place);
+                    if solid {
+                        self.solids.extend(models.solid(model, &place));
+                    }
                 }
                 continue;
             }
@@ -914,6 +1007,11 @@ impl PieceSpawner {
     pub fn finish(&mut self, world: &mut World) -> EngineResult<usize> {
         for (model, places) in std::mem::take(&mut self.model_places) {
             world.set_lod_places(model, &places)?;
+        }
+        // The placed trees and rocks stop walkers, like the scattered ones.
+        let solids = std::mem::take(&mut self.solids);
+        if !solids.is_empty() {
+            world.add_solids(solids)?;
         }
         Ok(self.meshes)
     }
@@ -1199,4 +1297,46 @@ pub fn tree_cover(area: &Area, c: &Continent, x: f32, z: f32) -> f32 {
     let forest = clump(1, 140.0, ((look.trees - 0.6) / 2.4).clamp(0.0, 0.95));
     let grove = clump(2, 60.0, (look.trees * 0.25).min(0.6));
     forest.max(grove * 0.7)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A mob chasing someone behind a tree walked through the trunk (Arnd,
+    /// 2026-12-07). Now it goes round, even with the trunk dead ahead.
+    #[test]
+    fn a_body_walks_round_a_trunk_dead_ahead() {
+        let mut world = World::new();
+        world.add_solids(vec![Solid::post((0.0, -0.5, 5.0), 0.5, 6.0)]).unwrap();
+        let goal = Vec3::new(0.0, 0.0, 10.0);
+        let mut feet = Vec3::ZERO;
+        let (mut held_ever, mut closest) = (false, f32::MAX);
+        for _ in 0..360 {
+            let to = goal - feet;
+            if to.length() < 0.1 {
+                break;
+            }
+            let v = to.normalize() * 3.0;
+            let (next, held) = walk_body(&world, feet, v.to_array(), 1.0 / 60.0, BODY_RADIUS_M);
+            held_ever |= held;
+            feet = next;
+            closest = closest.min(Vec2::new(feet.x, feet.z - 5.0).length());
+        }
+        assert!(held_ever, "the trunk was in the way");
+        assert!(closest >= 0.5 + BODY_RADIUS_M - 1e-3, "never inside the trunk: {closest}");
+        assert!(feet.distance(goal) < 0.2, "it got there: {feet}");
+    }
+
+    /// A long fence across the way holds a body; it slides along it.
+    #[test]
+    fn a_fence_holds_a_body() {
+        let mut world = World::new();
+        world.add_solids(vec![Solid::cuboid((0.0, 0.6, 5.0), (0.07, 0.6, 40.0), 90.0)]).unwrap();
+        let mut feet = Vec3::ZERO;
+        for _ in 0..600 {
+            feet = walk_body(&world, feet, [0.0, 0.0, 3.0], 1.0 / 60.0, BODY_RADIUS_M).0;
+        }
+        assert!(feet.z < 5.0 - BODY_RADIUS_M + 0.01, "still this side of the fence: {feet}");
+    }
 }
