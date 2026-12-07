@@ -992,7 +992,7 @@ dependencies = [
 [[package]]
 name = "gamehub"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/gamehub?rev=249f7bba1210e87ffa0d3b94cc3f2df07efd7f0c#249f7bba1210e87ffa0d3b94cc3f2df07efd7f0c"
+source = "git+https://github.com/ArndRosemeier/gamehub?rev=433ecbc5669aa6c6390dc2a76414f00fee2002c4#433ecbc5669aa6c6390dc2a76414f00fee2002c4"
 dependencies = [
  "rustls",
  "serde",
@@ -3131,7 +3131,9 @@ dependencies = [
  "serde",
  "serde_json",
  "solvane_areas",
+ "solvane_coop",
  "solvane_rules",
+ "solvane_song",
 ]
 
 [[package]]

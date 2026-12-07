@@ -16,6 +16,8 @@ path = "src/main.rs"
 engine = { workspace = true }
 solvane_rules = { path = "../rules" }
 solvane_areas = { path = "../areas" }
+solvane_coop = { path = "../coop" }
+solvane_song = { path = "../song" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # Opens the encrypted Mixamo clip pack (ChaCha20-Poly1305; already in the tree through rustls).

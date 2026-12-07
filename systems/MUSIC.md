@@ -98,9 +98,27 @@ A piece for nobody, for an unknown instrument or an unknown mood is an error too
   prints a piece bar by bar.
 - Nobody but a person can say whether it sounds good: the listening page is for that.
 
+## In the game (`game/src/bard_music.rs`)
+
+- A player bard who keeps songs up is heard. Each frame the game reads what the music
+  should be doing from the state of the fight, not from a memory of events: the songs the
+  bard has on themselves (statuses with a style in `songs`, put there by the bard), whether
+  they fight, and the instrument they wear (`held`). A death or a loaded save cannot leave a
+  song sounding.
+- In the rules a song stays up until a newer one takes its slot (three slots, `combat.json`
+  `songs`), so a bard's music goes on while they travel, sparse, and fills out in a fight.
+- Resonant Thrust and Vexing Chord are heard when used (`gestures`).
+- Each bard has one weave. It is made on the audio thread as an Engine live sound
+  (`LiveSound`, Engine 0.175) and told what changed through a channel. Your own bard plays
+  straight to the speakers; another player's comes from where they stand (`world`: volumes,
+  reach, how long a weave rings on after its last song).
+- Town musicians are heard quietly, as part of a place: `pieces.world` has their volume and
+  reach. The townsfolk code plays each part at its player (`Sound::from_mono`,
+  `PlaySound::at`).
+
 ## Open
 
-- **In the game.** Engine plays finished sounds and looping music layers; the weave is made
-  as it plays, so it needs a live sound source in Engine. Until then the bard is silent in
-  the game. Pieces need nothing new (`Sound::from_mono`, `PlaySound::at`).
+- In co-op every screen makes its own improvisation of another player's bard from the
+  same songs: friends hear the same styles and intensity, not the same notes.
+- A weave starts on its own bar line, close to but not locked to the rules' song pulse.
 - Styles per people, a second bard joining the same frame, recorded instruments as an option.

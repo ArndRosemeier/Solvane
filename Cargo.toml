@@ -10,7 +10,7 @@ publish = false
 # One pinned Engine for the whole game. Move the rev on purpose, never implicitly.
 engine = { git = "https://github.com/ArndRosemeier/Engine", rev = "5f561380cfd8f0e8bc3695bdc4926d9ea4c6e680" }
 # Co-op relay client (gamehub's rust/ crate), pinned the same way.
-gamehub = { git = "https://github.com/ArndRosemeier/gamehub", rev = "249f7bba1210e87ffa0d3b94cc3f2df07efd7f0c" }
+gamehub = { git = "https://github.com/ArndRosemeier/gamehub", rev = "433ecbc5669aa6c6390dc2a76414f00fee2002c4" }
 
 [workspace.lints.rust]
 warnings = "deny"
@@ -20,6 +20,10 @@ opt-level = 1
 
 # The renderer and the generators are slow without optimisation.
 [profile.dev.package."*"]
+opt-level = 3
+
+# The bard's music is made on the audio thread, in time.
+[profile.dev.package.solvane_song]
 opt-level = 3
 
 # Engine patches wgpu 25 (it never frees render bundles; see Engine's third_party/README.md).

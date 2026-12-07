@@ -15,6 +15,7 @@
 //! `main.rs` wires them into one per-frame closure.
 
 pub mod ambient;
+pub mod bard_music;
 pub mod bodies;
 pub mod bot;
 pub mod character;
@@ -22,6 +23,7 @@ pub mod clipbake;
 pub mod cliplib;
 pub mod clips;
 pub mod combat_hud;
+pub mod coop;
 pub mod dungeon;
 pub mod encounters;
 pub mod face;
@@ -44,6 +46,7 @@ pub mod outfit;
 pub mod portals;
 pub mod quest_check;
 pub mod quest_ui;
+pub mod remote;
 pub mod sky_clock;
 pub mod space;
 pub mod town_cats;

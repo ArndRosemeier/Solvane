@@ -257,13 +257,53 @@ pub struct Mood {
     pub energy: f32,
 }
 
+/// How town musicians are heard in the game: quietly, as part of a place.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PiecesInWorld {
+    /// For each player's part, at the player.
+    pub volume: f32,
+    pub near_m: f32,
+    pub range_m: f32,
+    #[serde(rename = "note")]
+    _note: String,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Pieces {
     pub reverb: f32,
     pub ring_out: f32,
     pub gain_db: f32,
     pub rim_gain_db: f32,
+    pub world: PiecesInWorld,
     pub moods: Vec<Mood>,
+}
+
+/// What an ability sounds like in the weave when it is used.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Gesture {
+    /// A run on the held instrument.
+    Run,
+    /// A dissonant chord that resolves.
+    Stab,
+}
+
+/// The weave in the game's world.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct InWorld {
+    /// Your own bard's music, straight to the speakers.
+    pub volume: f32,
+    /// Another player's bard, from where they stand.
+    pub others_volume: f32,
+    pub near_m: f32,
+    pub range_m: f32,
+    /// Seconds a weave goes on after its last song stopped.
+    pub ring_out_s: f32,
+    pub fade_s: f32,
+    #[serde(rename = "note")]
+    _note: String,
 }
 
 /// Everything in `data/music.json`, checked.
@@ -275,6 +315,9 @@ pub struct Music {
     pub spotlight: Spotlight,
     /// Song (ability) id to its style.
     pub songs: BTreeMap<String, Style>,
+    /// Ability id to what it sounds like when used.
+    pub gestures: BTreeMap<String, Gesture>,
+    pub world: InWorld,
     /// By `Style as usize`.
     pub styles: Vec<StyleInfo>,
     pub held: Vec<Held>,
@@ -311,6 +354,14 @@ struct RawTempo {
 #[serde(deny_unknown_fields)]
 struct RawSong {
     style: Style,
+}
+
+#[derive(Deserialize)]
+struct RawGestures {
+    #[serde(rename = "note")]
+    _note: String,
+    #[serde(flatten)]
+    by_ability: BTreeMap<String, Gesture>,
 }
 
 #[derive(Deserialize)]
@@ -356,6 +407,7 @@ struct RawPieces {
     ring_out: f32,
     gain_db: f32,
     rim_gain_db: f32,
+    world: PiecesInWorld,
     moods: BTreeMap<String, RawMood>,
 }
 
@@ -449,6 +501,8 @@ struct RawMusic {
     movements: Movements,
     spotlight: Spotlight,
     songs: BTreeMap<String, RawSong>,
+    gestures: RawGestures,
+    world: InWorld,
     styles: RawStyles,
     #[serde(rename = "held_note")]
     _held_note: String,
@@ -767,6 +821,14 @@ impl Music {
         within("pieces ring_out", rp.ring_out, 0.5, 10.0)?;
         within("pieces rim_gain_db", rp.rim_gain_db, -60.0, 12.0)?;
         within("pieces gain_db", rp.gain_db, -60.0, 12.0)?;
+        within("pieces world volume", rp.world.volume, 0.0, 4.0)?;
+        within("pieces world near_m", rp.world.near_m, 0.5, 100.0)?;
+        within(
+            "pieces world range_m",
+            rp.world.range_m,
+            rp.world.near_m + 1.0,
+            2000.0,
+        )?;
         not_empty("pieces moods", &rp.moods.keys().collect::<Vec<_>>())?;
         let mut moods = Vec::new();
         for (id, m) in rp.moods {
@@ -861,6 +923,13 @@ impl Music {
         }
 
         not_empty("songs", &raw.songs.keys().collect::<Vec<_>>())?;
+        let w = raw.world;
+        within("world volume", w.volume, 0.0, 4.0)?;
+        within("world others_volume", w.others_volume, 0.0, 4.0)?;
+        within("world near_m", w.near_m, 0.5, 100.0)?;
+        within("world range_m", w.range_m, w.near_m + 1.0, 2000.0)?;
+        within("world ring_out_s", w.ring_out_s, 0.0, 60.0)?;
+        within("world fade_s", w.fade_s, 0.0, 30.0)?;
         let s = raw.styles;
         Ok(Music {
             bpm: raw.tempo.bpm,
@@ -872,6 +941,8 @@ impl Music {
                 .into_iter()
                 .map(|(id, song)| (id, song.style))
                 .collect(),
+            gestures: raw.gestures.by_ability,
+            world: w,
             styles: vec![s.fire_dance, s.chorale, s.reel, s.fanfare, s.canon],
             held,
             pieces: Pieces {
@@ -879,6 +950,7 @@ impl Music {
                 ring_out: rp.ring_out,
                 gain_db: rp.gain_db,
                 rim_gain_db: rp.rim_gain_db,
+                world: rp.world,
                 moods,
             },
             mix: raw.mix,
@@ -919,6 +991,12 @@ impl Music {
             .ok_or_else(|| {
                 format!("instrument item `{item}` has no entry in data/music.json (`held`)")
             })
+    }
+
+    /// The index of the instrument a bard holds, by the item's base id; `None` for anything
+    /// that is not an instrument to play (a sword, the inn's props).
+    pub fn held_of(&self, item: &str) -> Option<usize> {
+        self.held.iter().position(|h| h.item == item && !h.prop)
     }
 
     /// A mood of town musicians' pieces by id.
