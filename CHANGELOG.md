@@ -2,9 +2,17 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.100 (2026-12-07)
+## 0.101 (2026-12-07)
 - **The stutter is gone from the animation step** (Engine 0.176, pinned at f94a63c). On Windows a single frame took 30 to 50 ms every few seconds at Oakhaven. Engine's frame work ran on a shared thread-pool library whose waiting threads give their core away, and Windows returned it 15 to 33 ms later; Engine now has frame worker threads of its own that never do that. Measured on PyrionDesktop (80 s demo runs at Full HD, two each): the animation step's worst frame fell from 41 to 53 ms to under 6 ms, and two-second windows holding a frame over 40 ms from 11 to 13 of 34 to 1 to 4. A few one-off render stalls of 27 to 41 ms are left and are looked at next.
-- Engine 0.174 to 0.176 come with the pin: town buildings as colliders and inn rooms (0.174), live sounds (0.175).
+- Engine 0.175 (live sounds) comes with the pin.
+
+## 0.100 (2026-12-07)
+- **Inns, shops, temples and halls stand open** (Arnd: enterable buildings first). Every town draws them with their insides (Engine 0.174): the inn has its taproom with a wide fireplace, armchairs, round tables and stools, a counter and a kitchen behind it; shops, workshops and temples have theirs. A fire burns in every hearth, forge and oven, a lamp in every lantern under the beams, and the daylight in the window panes fades with the evening (`towns::set_window_daylight`).
+- **Towns are solid.** Houses, town walls and street fixtures (wells, stalls, troughs), and inside the open buildings the walls, floors, stairs and furniture stop the player (`spawn_town_solids`). Front steps are walked up like a ramp.
+- **Towns on high ground show their real houses.** Engine placed a town's pieces at height 0 and picked near or far meshes from there, so at Oakhaven (176 m up) the game drew only the distant version: no timber frames, no flower boxes, no ivy, flat doors. Fixed in Engine 0.174; every town in the game looks different from close by now.
+- The camera is ready to come close under a roof (3.2 m, eased), so that it stands in the room with the player and not out in the street looking in through the door. It needs Engine 0.175 (rays and the camera's sweep do not see a town's solid boxes yet, so the camera also still passes through house walls); until that is pinned the camera behaves as before.
+- `SOLVANE_START=<town>:inn` (or `:temple`, `:smithy`, `:bakery`, `:hall`) starts five metres before that house's door; `SOLVANE_DEMO=inn` then walks in and checks that the player stands on the floor inside.
+- Engine pinned at 0.174.
 
 ## 0.099 (2026-12-07)
 - **Co-op for up to four players** (alpha M6, over gamehub). In the game menu (Escape), **Invite friends** opens your world: the top of the screen shows a short code. A friend picks a character and presses **Join a friend** on the character list, types the code and arrives beside you in your world. The host's machine runs the world (mobs, fights, loot, XP, portals, the clock); each guest keeps a copy of it that follows the host 20 times a second and walks its own character, which the host takes on its word. Friends are drawn with their own people, face, hair, worn gear and weapons, a blue name over their heads, walk and fight clips; they see the same blows, casts, deaths and doorways as the host. A guest's character is saved on the guest's machine (the world stays the host's): on leaving, and when the host closes the game, which sends every guest home with a note on the character list.
