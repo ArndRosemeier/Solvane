@@ -28,12 +28,11 @@ cargo run --release -p solvane_game
 play (it always does in verify runs). `SOLVANE_NUMBERS=subtle` shows small damage numbers (off
 by default, `data/ui.json`); `SOLVANE_CLIPS=off` skips the combat clips.
 
-The player is Epic MetaHuman content, so it is **not in this repository**: it is read from the
-private PrivateAssets repo (`metahuman/solvane/lorenzo.glb`), checked out next to this one or
-wherever `PRIVATE_ASSETS` points. `SOLVANE_CHARACTER=celeste.glb` picks another file there.
-Without it the game uses the Actors stand-in from `calibration/assets/`. The combat clips are
-Mixamo mocap from the private clip library (`mixamo/clips/` in PrivateAssets), baked onto the
-MetaHuman at start (`clipbake`, a fraction of a second); which clip plays for what is
+The player and the peoples are Epic MetaHuman content in `assets/metahuman/`, marked with their
+licence; the combat clips are Mixamo mocap in `assets/mixamo/clips.pack`, encrypted because
+Adobe's terms forbid handing them out as files (see `systems/ASSETS.md`). The game does not
+start while any of them is missing; there are no stand-ins. `SOLVANE_CLIPS=off` (test runs only)
+leaves the clips out on purpose. The clips are baked onto the MetaHuman at start (`clipbake`, a fraction of a second); which clip plays for what is
 `data/looks/clips.json`.
 
 ## How it is put together

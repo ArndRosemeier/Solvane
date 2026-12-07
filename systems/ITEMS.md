@@ -62,8 +62,8 @@ to check it, and what is still open. The numbers (budgets, rarities, loot tables
   `AnimatedModel::attach_meshes`), tints them like Actors (the texture turned grey, rgb = tint ×
   texel luminance / meanLum), drops covered skin, and swaps the player's model on every change
   (`World::set_animated_model`). The player is the Actors-made MetaHuman the garments are fitted to
-  (`metahuman/solvane/actors-player.glb` and `garments/` in the private assets, the wardrobe
-  thread's game variant: 84 joints, JPEG); without it the game falls back to Lorenzo, unarmoured.
+  (`assets/metahuman/actors-player.glb` and `garments/`, the wardrobe thread's game variant: 84
+  joints, JPEG); the game does not start without them (`systems/ASSETS.md`).
   Open: metal garments with textures are matte (metallic 0 in the export), no HUD portrait of the
   new player yet.
 - **Fingers and the second hand:** the clip's fist holds the weapon; finger wrap and the left hand

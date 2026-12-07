@@ -223,16 +223,10 @@ fn add_sheet(rules: &Rules, spec: &DuelSpec) -> Result<Sheet, LoadError> {
 
 /// XP for killing the add (a Standard at the duel's mob level).
 fn add_xp(rules: &Rules, spec: &DuelSpec) -> f32 {
-    let delta = spec.mob_level as i32 - spec.level as i32;
-    rules.progression.kill_xp.at(spec.mob_level as f32)
-        * rules.mobs.ranks[&Rank::Standard].xp
-        * rules.delta_row(delta).xp
+    rules.kill_xp(spec.mob_level, Rank::Standard, spec.level)
 }
 
 /// XP for killing the duel's mob: `kill_xp(mob level) × rank xp × con xp`.
 pub fn kill_xp(rules: &Rules, spec: &DuelSpec) -> f32 {
-    let delta = spec.mob_level as i32 - spec.level as i32;
-    rules.progression.kill_xp.at(spec.mob_level as f32)
-        * rules.mobs.ranks[&spec.rank].xp
-        * rules.delta_row(delta).xp
+    rules.kill_xp(spec.mob_level, spec.rank, spec.level)
 }

@@ -1,0 +1,14 @@
+# Licensed assets the game ships
+
+Everything in this folder comes from outside this project and keeps its own licence.
+It is here so that a checkout of Solvane has everything the game needs: the game
+does not start without these files, and it has no stand-ins for them
+(`systems/ASSETS.md` says how they are made and replaced).
+
+| Folder | What | Licence |
+| --- | --- | --- |
+| [`metahuman/`](metahuman/LICENSE.md) | The player and the ten peoples' bodies (female and male), their hair and the garments fitted to them | **Epic Games MetaHuman content**, under the MetaHuman licence ([metahuman.com/license](https://www.metahuman.com/license)); the garments' patterns come from MakeHuman's CC0 assets through Actors |
+| [`mixamo/`](mixamo/README.md) | The combat animation clips, as one encrypted file | **Adobe Mixamo** animations, under Adobe's Mixamo terms: for use in this game only, not to be extracted or passed on |
+
+These licences are not this project's licence. Do not reuse these files outside
+Solvane without checking the licence of each.

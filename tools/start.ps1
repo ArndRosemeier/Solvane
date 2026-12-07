@@ -1,11 +1,10 @@
-# Starts the current Solvane game: updates this repo and PrivateAssets from GitHub's main,
-# builds the game in release and runs it. start.bat (repo root) calls this; double-click that.
+# Starts the current Solvane game: updates this repo from GitHub's main (the licensed assets the
+# game needs are in it, under assets/), builds the game in release and runs it. start.bat (repo root) calls this; double-click that.
 #
 # Never throws away anything: a checkout with uncommitted changes is not updated (it says so and
 # starts what is there), and local commits are left where they are.
 #
 # Settings (environment variables, all optional):
-#   PRIVATE_ASSETS   where the PrivateAssets checkout is (default: next to this repo)
 #   SOLVANE_NO_PULL  1 = do not update from GitHub, just build and start
 # Anything given to start.bat is passed on to the game.
 
@@ -71,29 +70,14 @@ function Update-Checkout([string] $dir, [string] $label, [bool] $detachIfDiverge
     }
 }
 
-$privateAssets = if ($env:PRIVATE_ASSETS -and $env:PRIVATE_ASSETS.Trim()) { $env:PRIVATE_ASSETS.Trim() }
-                 else { Join-Path (Split-Path $repo -Parent) 'PrivateAssets' }
-
 if ($env:SOLVANE_NO_PULL -eq '1') {
     Say "SOLVANE_NO_PULL=1: not updating from GitHub"
 } elseif (-not $git) {
     Warn "git is not installed or not on PATH, so nothing was updated."
 } else {
+    # A new set of character files is large (about 1.7 GB the first time): git shows its progress.
     Update-Checkout $repo 'Solvane' $true
-    if (Test-Path (Join-Path $privateAssets '.git')) {
-        Update-Checkout $privateAssets 'PrivateAssets' $false
-    } elseif (-not (Test-Path $privateAssets)) {
-        Say "PrivateAssets is missing; downloading it to $privateAssets (large, this takes a while)"
-        & $git clone https://github.com/ArndRosemeier/PrivateAssets $privateAssets
-        if ($LASTEXITCODE -ne 0) { Warn "Could not download PrivateAssets; the game uses the stand-in character." }
-    } else {
-        Warn "$privateAssets exists but is not a git checkout; it was not updated."
-    }
 }
-if (-not (Test-Path (Join-Path $privateAssets 'metahuman\solvane'))) {
-    Warn "No MetaHumans in $privateAssets\metahuman\solvane; the game uses the stand-in character."
-}
-$env:PRIVATE_ASSETS = $privateAssets
 
 Say "Building the game (release; the first build takes several minutes)"
 Push-Location $repo

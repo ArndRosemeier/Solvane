@@ -6,12 +6,24 @@
     "c": 0.35
   },
   "kills_per_level": {
-    "a": 8,
-    "b": 4.2
+    "a": 2.8,
+    "b": 1.47
   },
   "quest_share": 0.35,
   "pull_seconds": 15,
-  "target_hours": 110,
+  "target_hours": 38.5,
+  "level_up": {
+    "refill": true,
+    "note": "Reaching a level fills health and every pool (mana, endurance) at once: the level-up is a moment, and a fight that ends in one is won. Stats grow from the class curves (hp_per_level, pools, attributes) the moment the sheet is rebuilt; abilities whose `level` is reached go onto the bar."
+  },
+  "discovery": {
+    "kill_equivalents": {
+      "landmark": 1,
+      "spot": 0.7,
+      "poi": 0.35
+    },
+    "note": "The first time a character arrives at a named place it earns kill_xp(its level) × white XP × these kill equivalents, by the place's kind (a landmark seen from afar, a hand-made spot, a recipe point of interest). Each place pays once per character (the save keeps the list). Part of the 35% that quests and exploration are meant to give (quest_share)."
+  },
   "masteries": {
     "tier_levels": [
       20,
@@ -129,5 +141,5 @@
     ],
     "note": "Skills are fixed by class (Arnd, 2026-12-07): each class file has `skills`, a value from 0 to 1 per skill, and that value is simply a multiplier on what the skill covers. There are no skill-ups and nothing to raise. 0 = the class cannot do it. A race's `skill_bonus` perk value (Human) is added to every skill the class has above 0, so it can pass 1. Weapon skills multiply the whole weapon hit (auto-attacks and weapon-based abilities); the skill comes from the weapon's kind (`kinds`), bare hands use hand_to_hand. Tradeskills are separate (crafting.json, parked)."
   },
-  "note": "First pass (systems pass 1). Kills alone: about 7,900 even-con Standard kills from 1 to 60; at ~50 s per kill (fight, rest, pull) that is ~110 hours; quests and exploration are meant to supply 35% of all XP, shortening it to ~70 hours of killing. Group XP split and death debt come in pass 2."
+  "note": "Pace (Arnd, 2026-12-07: 'a lot faster than EQ', about 25 hours from 1 to 60). Kills alone: about 2,770 even-con Standard kills from 1 to 60 (kills_per_level is 0.35 of the first pass's 8 + 4.2 L); at ~50 s per kill (fight, rest, pull) that is ~38 hours; quests and exploration are meant to supply 35% of all XP, bringing it to ~25 hours. Level 1 to 2 is about 4 kills, Level 10 to 11 about 18, the alpha slice 1 to 16 about 220 kills (2 to 3 hours). Quest and discovery kill equivalents were scaled by the same 0.35, so they keep their share. Group XP split in session.json, death debt in death.json."
 }

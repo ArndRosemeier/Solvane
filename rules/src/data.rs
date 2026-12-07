@@ -1474,8 +1474,30 @@ pub struct Progression {
     pub pull_seconds: f32,
     /// Hours of play the curve is built for, from Lv 1 to the cap.
     pub target_hours: f32,
+    /// What reaching a level does at once.
+    pub level_up: LevelUpRules,
+    /// XP for finding named places.
+    pub discovery: DiscoveryRules,
     pub masteries: MasteryRules,
     pub skills: SkillRules,
+    pub note: String,
+}
+
+/// What reaching a level does at once.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct LevelUpRules {
+    /// Fill health and every pool.
+    pub refill: bool,
+    pub note: String,
+}
+
+/// XP for the first arrival at a named place, in kill equivalents at the
+/// character's level, by the place's kind (`landmark`, `spot`, `poi`).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct DiscoveryRules {
+    pub kill_equivalents: BTreeMap<String, f32>,
     pub note: String,
 }
 

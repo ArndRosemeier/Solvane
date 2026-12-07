@@ -13,7 +13,7 @@
 //! [`Rules::deities_of`], [`Rules::new_character`]); this screen only shows
 //! them and answers with a [`CharacterSave`].
 
-use crate::character::{self, Base, Dice};
+use crate::character::{self, Base, Dice, PEOPLES};
 use crate::outfit::{Wardrobe, Wear};
 use engine::egui::{pos2, vec2, Align2, Color32, Rect};
 use engine::prelude::*;
@@ -24,7 +24,7 @@ use solvane_rules::save::{
 };
 use solvane_rules::Rules;
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 
 /// Dark polished stone: a little gloss, faint large slabs.
@@ -157,7 +157,6 @@ struct Showroom {
 
 /// Everything but the skin (so the skin can be borrowed while this changes).
 struct State {
-    root: PathBuf,
     rules: &'static Rules,
     game: String,
     saves: SaveDir,
@@ -168,6 +167,8 @@ struct State {
     looks: PeoplesFile,
     /// Garments the figure wears on the dais (the game's base outfit).
     base_outfit: Vec<String>,
+    /// Every people's two base bodies, loaded at start (a missing one stops the game).
+    bases: BTreeMap<String, Base>,
     show: Showroom,
     note: Option<(String, f32)>,
     confirm_delete: bool,
@@ -193,19 +194,6 @@ pub struct Front {
     skin: UiSkin,
     st: State,
 }
-
-const PEOPLES: [&str; 10] = [
-    "human",
-    "elf",
-    "dwarf",
-    "halfling",
-    "sylvan",
-    "giantkin",
-    "orc",
-    "goblin",
-    "drakeborn",
-    "umbral",
-];
 
 /// A groom id as words: "Hair_S_UpdoBraids" -> "Updo braids".
 fn groom_name(id: &str) -> String {
@@ -292,7 +280,6 @@ impl Front {
             Screen::List
         };
         let mut st = State {
-            root: root.to_path_buf(),
             rules,
             game: game.into(),
             saves,
@@ -321,8 +308,10 @@ impl Front {
             },
             looks,
             base_outfit: crate::items_look::ItemLooks::load(root.join("../data/looks/items.json"))
-                .map(|l| l.armour.base_outfit)
-                .unwrap_or_default(),
+                .map_err(bad)?
+                .armour
+                .base_outfit,
+            bases: Base::all(root)?,
             show: Showroom::default(),
             note: None,
             confirm_delete: false,
@@ -472,7 +461,8 @@ impl State {
     }
 
     fn base(&self, people: &str, body: Body) -> Base {
-        Base::find(&self.root, people, body)
+        // Front::new loaded all of them, and people come from PEOPLES.
+        self.bases[&format!("{people}-{}", body.id())].clone()
     }
 
     /// A new people (or body): height in the middle of its range (women 7 %
@@ -734,7 +724,7 @@ impl State {
                         world.despawn(f);
                     }
                     let f = world.spawn_animated_shared(model, Place::new(0.0, 0.12, 0.0))?;
-                    let _ = world.play_animation(f, "idle");
+                    world.play_animation(f, "idle")?;
                     self.show.figure = Some(f);
                 }
             }
@@ -745,7 +735,7 @@ impl State {
         let (Some(f), Some(base)) = (self.show.figure, self.show.base.clone()) else {
             return Ok(());
         };
-        self.show.scale = base.scale(self.rules, people, look);
+        self.show.scale = base.scale(look);
         self.show.height = look.height_m;
         world.set_place(
             f,
@@ -754,9 +744,8 @@ impl State {
                 .with_scale(self.show.scale),
         )?;
         for (morph, w) in character::face_weights(&base, look) {
-            let _ = world.set_morph_weight(f, &morph, w);
+            world.set_morph_weight(f, &morph, w)?;
         }
-        world.report("front_figure_own_base", base.own);
         Ok(())
     }
 

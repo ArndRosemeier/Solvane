@@ -2,9 +2,25 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.075 (2026-12-07)
+## 0.078 (2026-12-07)
 - **Towns are drawn in the game** (`towns::NearTowns`): when the player comes within 900 m of a settlement on the map (outside the hand-made patch), the town is planned from its map place (`town_site`, with the continent's own height and water) and spawned whole by Engine: houses, streets, stalls, its wall or palisade with open gates, smoke from every third chimney, and fire, smoke and light on the palisade's beacon towers. One town per frame, each once. The `continent` calibration flyover draws them too and reports `towns_drawn`.
 - `SOLVANE_START=<town>` now starts on the road just outside the town, facing its gate (it used to start in the market, among the stalls).
+
+## 0.077 (2026-12-07)
+- **No stand-ins, ever** (Arnd): the game no longer falls back to a stand-in body, to Lorenzo, or quietly skips a garment or hair piece it cannot load. At start it checks every file it needs (the player, all 20 people bases with their hair and garments, every garment of every armour tier, the clip library) and, if any is missing, stops with one error that lists them all. Later loads fail loudly too and name the file.
+- **The game ships its licensed assets** (`assets/`, see `systems/ASSETS.md`): the Epic MetaHuman player, the ten peoples' bodies (woman and man), their hair and fitted garments (`assets/metahuman/`, marked with the MetaHuman licence), so a checkout or `start.bat` has everything; PrivateAssets is no longer needed to play. The first update downloads about 1.7 GB.
+- **Mixamo clips, encrypted**: Adobe's terms forbid handing the clips out as files, so they ship as one encrypted file (`assets/mixamo/clips.pack`, ChaCha20-Poly1305) that the game opens in memory while loading; they are never on disk in the open. `pack_clips` (an example of the game crate) rebuilds it from the PrivateAssets library, byte for byte the same for the same clips.
+- CI checks out everything except the people bases (the tests load the player, its garments and the clip pack, which are now always there).
+
+## 0.076 (2026-12-07)
+- **Engraved brass on the HUD** (Engine 0.154, from the HUD's paint-over target): rivets, scrolls and leaves round every portrait, the target portrait and the bags button; two armillary bands turn slowly round the player's portrait under a small crown; the target astrolabe has a star chart under its glass (tropics, ecliptic, twinkling constellations); leaves over each ability socket and capped ends with moon-glass beads on the arc. No game change: the skin's new `shape.filigree` and `shape.star_chart` come from Engine's moon-glass skin. Before/after: project files `ui-theme/game/engine-polish-before-after.jpg`.
+
+## 0.075 (2026-12-07)
+- **Levelling**: kills give experience (shared by the party within 100 m, conned from its highest member, grey mobs give none), and so does the first visit to each named place (a landmark, a spot, a point of interest; each pays once per character). A level-up rebuilds the character at the new level (more health, mana and attributes from the class curves), fills health and mana, and puts the abilities of that level on the ability bar. Dying adds Ashen XP debt (10% of the level, at most one level; half of every gain pays it off); you never lose a level. The one place XP changes is `rules/src/progress.rs`; quests will call `Host::grant_xp`.
+- **Faster pace** (Arnd: "a lot faster than EQ", about 25 hours from 1 to 60): `kills_per_level` is 0.35 of the first pass. Level 1 to 2 is about 4 even-con kills, 10 to 11 about 18, the alpha's 1 to 16 about 2 to 3 hours. Quest and discovery rewards scaled with it.
+- **On screen**: an experience bar with ten notches under the ability arc (hover for the numbers and the debt; "Ashen debt" beside it while you owe), "Level 12 / You learned Lay on Hands" across the screen, log lines for every gain, and the level-up moment: a column of warm light, a rune seal turning at your feet, a ring running out over the ground, sparks and a chime (`data/fx.json` moments, `game/assets/fx/level_up.json`, made against a paint-over in `calibration/level_up/`).
+- Saves keep XP, the debt and the places found (`debt` and `discovered` default for older saves).
+- `SOLVANE_XP_RATE=70` multiplies every gain, to see level-ups at once (a test knob, not a setting).
 
 ## 0.074 (2026-12-07)
 - **Make a character and keep it** (alpha M5): the game opens on a character list and a creation screen on the moon-glass skin, around the character standing on a bronze dais with glowing runes in a misty night showroom. Pick one of the ten peoples (painted crests), woman or man, a calling (14 painted sigils; only those your people may follow are lit), a deity, then height, face, skin tone, hair and hair colour, and a name; Random face and Surprise me roll a new one. New characters start at level 10 with their class kit (`character.json` `start`).

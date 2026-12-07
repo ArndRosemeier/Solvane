@@ -21,3 +21,4 @@ OpenRouter, 2026-12-06. Leading silence trimmed, loudness normalised to
 | stun.mp3 | The sound of a creature being stunned, a sharp dull thud followed by a brief dizzy ringing chime, no voices, no music |
 | root.mp3 | The sound of roots and vines bursting out of the earth and wrapping tight, creaking wood, cracking soil and rustling leaves, no voices |
 | tick_bleed.mp3 | The sound of a short wet flesh tear and a small spatter of blood drops, quiet and close, no voice (trimmed to 1.5 s, mono) |
+| level_up.mp3 | The sound of a hero reaching a new level in a fantasy game: a bright rising shimmer of glassy chimes and a warm bell swell that blooms and rings out softly, magical and uplifting, no voices, no melody (2026-12-07, the second of three takes; all three in project files levelling/) |

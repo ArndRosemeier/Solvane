@@ -15,11 +15,11 @@
 //! Run: `cargo run --release -p solvane_game`. Verify:
 //! `python <Engine>/tools/verify.py solvane_game --manifest-path Cargo.toml --frames 2700`.
 //!
-//! The player is the MetaHuman Lorenzo from the private PrivateAssets repo
-//! (`metahuman/solvane/`, next to this repo or where `PRIVATE_ASSETS`
-//! points), with combat clips baked from its Mixamo library
-//! (`mixamo/clips/`). Without them, the Actors stand-in from
-//! `calibration/assets/` with its own few clips.
+//! The player is an Actors-made MetaHuman from `assets/metahuman/` in this
+//! repo (the people bases, their hair and garments), with combat clips baked
+//! from the Mixamo library in PrivateAssets (`mixamo/clips/`). There is no
+//! stand-in: the game refuses to start while any of them is missing, with the
+//! list of missing files (see `systems/ASSETS.md`).
 
 use engine::prelude::*;
 use engine::ui_skin::ButtonKind;
@@ -324,10 +324,49 @@ fn version() -> &'static str {
 /// The play loop: one per-frame closure, made when a character enters the world.
 type Play = Box<dyn FnMut(&mut World, &Frame) -> EngineResult<()>>;
 
+/// Every asset file the game needs is there, or the game does not start:
+/// one error with the whole list (no stand-ins).
+fn check_assets() -> EngineResult<()> {
+    let looks = solvane_game::items_look::ItemLooks::load(root().join("../data/looks/items.json"))
+        .map_err(bad)?;
+    let mut garments: BTreeSet<String> = looks.armour.base_outfit.iter().cloned().collect();
+    for w in looks.armour.weights.values() {
+        garments.extend(w.slots.values().flatten().cloned());
+    }
+    let garments: Vec<String> = garments.into_iter().collect();
+    let missing = solvane_game::character::missing_assets(&root(), &garments, clips_on());
+    if missing.is_empty() {
+        return Ok(());
+    }
+    let shown: Vec<String> = missing
+        .iter()
+        .take(40)
+        .map(|p| format!("  {}", p.display()))
+        .collect();
+    let more = missing.len().saturating_sub(shown.len());
+    Err(bad(format!(
+        "{} asset files are missing (see systems/ASSETS.md for where they come from):\n{}{}",
+        missing.len(),
+        shown.join("\n"),
+        if more > 0 {
+            format!("\n  ... and {more} more")
+        } else {
+            String::new()
+        }
+    )))
+}
+
+/// The combat clip library is needed unless `SOLVANE_CLIPS=off` (test runs
+/// on machines without PrivateAssets; the player then fights without clips).
+fn clips_on() -> bool {
+    setting("SOLVANE_CLIPS").as_deref() != Some("off")
+}
+
 fn main() -> EngineResult<()> {
     // The rules live as long as the game (the fight borrows them).
     let rules: &'static Rules =
         Box::leak(Box::new(Rules::load(root().join("../data")).map_err(bad)?));
+    check_assets()?;
     let settings = Settings::default()
         .window(WIDTH, HEIGHT)
         .vsync(false)
@@ -468,6 +507,11 @@ fn start_play(
         // hand changes when it is worn (the hunt goes on if it does not).
         host.set_loot_seed(88);
     }
+    // SOLVANE_XP_RATE=50: every XP gain times 50, to see level-ups quickly
+    // (a test knob; the curve in progression.json is the game).
+    if let Some(r) = setting("SOLVANE_XP_RATE").and_then(|r| r.parse::<f32>().ok()) {
+        host.set_xp_rate(r);
+    }
     let light = LightFile::load(&root().join("../data/looks/light.json")).map_err(bad)?;
     let light = light.region(&area.biome.id).map_err(bad)?.clone();
     let hour = setting("SOLVANE_HOUR")
@@ -571,9 +615,10 @@ fn start_play(
     // The character's look: its people's base, face sliders and height.
     let base = character
         .as_ref()
-        .map(|c| Base::find(&root(), &c.people, c.look.body));
+        .map(|c| Base::find(&root(), &c.people, c.look.body))
+        .transpose()?;
     let scale = match (&character, &base) {
-        (Some(c), Some(b)) => b.scale(rules, &c.people, &c.look),
+        (Some(c), Some(b)) => b.scale(&c.look),
         _ => 1.0,
     };
     let face_weights = match (&character, &base) {
@@ -597,11 +642,19 @@ fn start_play(
         .player(who)
         .map(|p| p.kit.clone())
         .ok_or_else(|| bad("no player"))?;
-    let abilities = host.fight().unit(my_unit).sheet().abilities.clone();
-    let slot_ids: Vec<String> = abilities.iter().map(|a| a.id.clone()).collect();
+    let mut slot_ids: Vec<String> = host
+        .fight()
+        .unit(my_unit)
+        .sheet()
+        .abilities
+        .iter()
+        .map(|a| a.id.clone())
+        .collect();
     let style = rules.class(&kit.class).map_err(bad)?.weapon.style;
     let book = ClipBook::load(root().join("../data/looks/clips.json")).map_err(bad)?;
-    let abilities: Vec<_> = abilities.iter().map(|a| (**a).clone()).collect();
+    // The whole kit, not only what is learned now: abilities that come with
+    // a later level find their clips baked.
+    let abilities: Vec<_> = rules.class(&kit.class).map_err(bad)?.abilities.clone();
     let rig: PlayerRig = bodies::player_rig_as(
         &root(),
         &book,
@@ -614,8 +667,10 @@ fn start_play(
         rig.kind, rig.baked, rig.bake_s
     );
     let mut combat_hud = CombatHud::load(&root().join("ui"))?;
-    let item_looks =
-        solvane_game::items_look::ItemLooks::load(root().join("../data/looks/items.json")).ok();
+    let item_looks = Some(
+        solvane_game::items_look::ItemLooks::load(root().join("../data/looks/items.json"))
+            .map_err(bad)?,
+    );
     combat_hud.items = item_looks.clone();
     // Items (M2): weapons in hand from what is worn, the inventory screen and the loot window.
     let mut in_hand = item_looks.clone().map(|l| Held::new(&root(), l));
@@ -635,7 +690,6 @@ fn start_play(
     // A made character has its own face: its people's portrait.
     let made = match rig.file.as_str() {
         _ if character.is_some() => None,
-        "lorenzo.glb" => Some("img/po_lorenzo.webp".to_string()),
         f => f
             .strip_suffix(".glb")
             .map(|n| format!("img/portraits/player/{n}.webp")),
@@ -700,6 +754,7 @@ fn start_play(
     let mut arrived = 0u32;
     let (mut swing_n, mut flinch_n, mut casting) = (0usize, 0usize, None::<String>);
     let (mut hits_seen, mut kills, mut player_died) = (0u32, 0u32, false);
+    let mut levels_gained = 0u32;
     let mut fight_started: Option<f32> = None;
     let mut fight_s = 0.0f32;
     let mut done_at: Option<f32> = None;
@@ -795,6 +850,11 @@ fn start_play(
             inv_ui.keys(&frame.input);
         }
         let auto_attack = host.fight().unit(my_unit).auto_attacking();
+        // The bar grows as levels bring abilities.
+        let sheet = host.fight().unit(my_unit).sheet();
+        if sheet.abilities.len() != slot_ids.len() {
+            slot_ids = sheet.abilities.iter().map(|a| a.id.clone()).collect();
+        }
         let mut held = vec![];
         if !demo && !paused {
             let yaw = host.player(who).map_or(0.0, |p| p.yaw_deg);
@@ -1018,6 +1078,12 @@ fn start_play(
                     world.play_sound(&step_dirt, PlaySound::at(feet).volume(0.5).pitch(0.8));
                 }
                 Event::Arrived { .. } => arrived += 1,
+                Event::LevelUp { who: w, .. } if *w == who => {
+                    levels_gained += 1;
+                    if let Some(b) = bodies.get(my_unit) {
+                        spell_fx.moment(world, "level_up", b);
+                    }
+                }
                 Event::Fight(fe) => {
                     spell_fx.on_event(world, fe, &bodies, host.fight());
                     match fe {
@@ -1320,6 +1386,18 @@ fn start_play(
         world.report("bot_used", bot.used.join(" "));
         world.report("hits_seen", hits_seen);
         world.report("kills", kills);
+        if let Some(p) = host.player(who) {
+            world.report("level", p.kit.level);
+            world.report(
+                "xp",
+                format!("{:.0} / {:.0}", p.kit.xp, rules.xp_to_next(p.kit.level)),
+            );
+            world.report("xp_debt", format!("{:.0}", p.kit.debt));
+            world.report("levels_gained", levels_gained);
+            if kills > 0 && demo {
+                world.check("kills gave experience", p.kit.xp > 0.0 || levels_gained > 0);
+            }
+        }
         world.report("fight_s", fight_s);
         world.report("player_hp", host.fight().unit(my_unit).hp());
         world.report("most_looking_at_targets", most_looking);

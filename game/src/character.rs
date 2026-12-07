@@ -1,17 +1,16 @@
 //! A character's look on Engine: the people's base body (made by Actors, one
-//! per people and body: `metahuman/solvane/peoples/<people>-<f|m>/`), with
+//! per people and body: `assets/metahuman/peoples/<people>-<f|m>/`), with
 //! the player's choices mixed in live: face sliders as morph weights, height
 //! as a scale, hair as attached pieces, hair, skin and eye colour as tints.
 //!
-//! A people whose base is not there yet stands in the Actors player body
-//! (`actors-player.glb`), so creation works before every base exists.
+//! There is no stand-in: a missing base, hair piece or garment is an error
+//! that names the file ([`missing_assets`] lists them all at start).
 
-use crate::bodies::private_assets;
+use crate::bodies::{clip_pack, metahumans};
 use engine::glam::Vec4;
 use engine::prelude::*;
 use serde::Deserialize;
 use solvane_rules::save::{Body, Look};
-use solvane_rules::Rules;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -89,64 +88,77 @@ pub struct Base {
     pub dir: PathBuf,
     pub file: String,
     pub look: BaseLook,
-    /// True when it is the people's own base, false for the stand-in.
-    pub own: bool,
 }
 
-/// Height the stand-in (the Actors human man) has, metres.
-const STAND_IN_HEIGHT_M: f32 = 1.81;
+/// The ten peoples, in the order the creation screen rings them.
+pub const PEOPLES: [&str; 10] = [
+    "human",
+    "elf",
+    "dwarf",
+    "halfling",
+    "sylvan",
+    "giantkin",
+    "orc",
+    "goblin",
+    "drakeborn",
+    "umbral",
+];
+
+/// A private file the game needs and cannot find: an error that names it.
+fn missing(path: &Path, what: &str) -> EngineError {
+    EngineError::InvalidValue(format!(
+        "missing asset: {} ({what}; see systems/ASSETS.md)",
+        path.display()
+    ))
+}
 
 impl Base {
-    /// The base of `people` and `body` in the private assets, or the stand-in.
-    pub fn find(root: &Path, people: &str, body: Body) -> Base {
-        let mh = private_assets(root).join("metahuman/solvane");
-        let dir = mh.join("peoples").join(format!("{people}-{}", body.id()));
-        if dir.join("character.glb").exists() {
-            let look = std::fs::read_to_string(dir.join("look.json"))
-                .ok()
-                .and_then(|t| {
-                    serde_json::from_str::<BaseLook>(&t)
-                        .map_err(|e| eprintln!("solvane: {}: {e}", dir.join("look.json").display()))
-                        .ok()
-                })
-                .unwrap_or_default();
-            return Base {
-                dir,
-                file: "character.glb".into(),
-                look,
-                own: true,
-            };
+    /// The base of `people` and `body` in `assets/metahuman/`. There is no
+    /// stand-in: a missing or broken base is an error that names the file.
+    pub fn find(root: &Path, people: &str, body: Body) -> EngineResult<Base> {
+        let dir = metahumans(root)
+            .join("peoples")
+            .join(format!("{people}-{}", body.id()));
+        let glb = dir.join("character.glb");
+        if !glb.is_file() {
+            return Err(missing(&glb, "a people's base body, made by Actors"));
         }
-        Base {
-            dir: mh,
-            file: "actors-player.glb".into(),
-            look: BaseLook {
-                people: "human".into(),
-                body: "m".into(),
-                height_m: STAND_IN_HEIGHT_M,
-                ..BaseLook::default()
-            },
-            own: false,
+        let path = dir.join("look.json");
+        let text = std::fs::read_to_string(&path).map_err(|_| missing(&path, "the base's look"))?;
+        let look: BaseLook = serde_json::from_str(&text)
+            .map_err(|e| EngineError::InvalidValue(format!("{}: {e}", path.display())))?;
+        if look.height_m <= 0.1 {
+            return Err(EngineError::InvalidValue(format!(
+                "{}: height_m is missing",
+                path.display()
+            )));
         }
+        Ok(Base {
+            dir,
+            file: "character.glb".into(),
+            look,
+        })
     }
 
-    /// Exported height, or a guess from the people's range.
-    pub fn height_m(&self, rules: &Rules, people: &str) -> f32 {
-        if self.look.height_m > 0.1 {
-            return self.look.height_m;
+    /// Every people's two bases, keyed "<people>-<f|m>".
+    pub fn all(root: &Path) -> EngineResult<BTreeMap<String, Base>> {
+        let mut out = BTreeMap::new();
+        for p in PEOPLES {
+            for b in [Body::F, Body::M] {
+                out.insert(format!("{p}-{}", b.id()), Base::find(root, p, b)?);
+            }
         }
-        rules
-            .character
-            .races
-            .get(people)
-            .map_or(STAND_IN_HEIGHT_M, |r| (r.height_m[0] + r.height_m[1]) * 0.5)
+        Ok(out)
     }
 
-    /// The uniform scale that makes this base `look.height_m` tall. The
-    /// stand-in only shows the people's size, so it scales to the people's
-    /// height range too.
-    pub fn scale(&self, rules: &Rules, people: &str, look: &Look) -> f32 {
-        (look.height_m / self.height_m(rules, people)).clamp(0.3, 2.5)
+    /// Exported height of the base (top of the head), metres.
+    pub fn height_m(&self) -> f32 {
+        self.look.height_m
+    }
+
+    /// The uniform scale that makes this base `look.height_m` tall.
+    pub fn scale(&self, look: &Look) -> f32 {
+        (look.height_m / self.height_m()).clamp(0.3, 2.5)
     }
 
     /// The palette colours of a part ("skin", "hair", "iris"), if the base has them.
@@ -249,19 +261,21 @@ pub fn dress(model: &mut AnimatedModel, base: &Base, look: &Look) -> EngineResul
         wanted.push(b.clone());
     }
     for id in wanted.iter().filter(|w| !w.is_empty()) {
-        let Some(p) = base.look.hair.iter().find(|h| &h.id == id) else {
-            continue;
-        };
-        match AnimatedModel::load_with(base.dir.join(&p.file), &base.dir, &EngineLimits::default())
-        {
-            Ok(piece) => {
-                for m in &piece.meshes {
-                    hair_mats.push(m.material.clone());
-                }
-                model.attach_meshes(&piece)?;
-            }
-            Err(e) => eprintln!("solvane: hair {}: {e}", p.file),
+        let p = base.look.hair.iter().find(|h| &h.id == id).ok_or_else(|| {
+            EngineError::InvalidValue(format!(
+                "{}: no hair piece {id} in look.json",
+                base.dir.display()
+            ))
+        })?;
+        let path = base.dir.join(&p.file);
+        if !path.is_file() {
+            return Err(missing(&path, "a hair piece of a people's base"));
         }
+        let piece = AnimatedModel::load_with(&path, &base.dir, &EngineLimits::default())?;
+        for m in &piece.meshes {
+            hair_mats.push(m.material.clone());
+        }
+        model.attach_meshes(&piece)?;
     }
     for m in &mut model.meshes {
         if hair_mats.iter().any(|x| m.material.starts_with(x.as_str())) {
@@ -341,4 +355,43 @@ pub fn random_face(base: &Base, dice: &mut Dice) -> BTreeMap<String, f32> {
             )
         })
         .collect()
+}
+
+/// Every asset file the game needs that is not there (the people bases,
+/// their hair and garments, the default player and the clip library), so
+/// the game can refuse to start with one list instead of failing later.
+pub fn missing_assets(root: &Path, garments: &[String], clips: bool) -> Vec<PathBuf> {
+    let mh = metahumans(root);
+    let mut out = vec![];
+    let mut need = |p: PathBuf| {
+        if !p.is_file() {
+            out.push(p);
+        }
+    };
+    need(mh.join("actors-player.glb"));
+    if clips {
+        need(clip_pack(root));
+    }
+    for p in PEOPLES {
+        for b in [Body::F, Body::M] {
+            let dir = mh.join("peoples").join(format!("{p}-{}", b.id()));
+            need(dir.join("character.glb"));
+            need(dir.join("look.json"));
+            let look = std::fs::read_to_string(dir.join("look.json"))
+                .ok()
+                .and_then(|t| serde_json::from_str::<BaseLook>(&t).ok());
+            for h in look.iter().flat_map(|l| l.hair.iter()) {
+                need(dir.join(&h.file));
+            }
+            for g in garments {
+                need(dir.join("garments").join(format!("{g}.glb")));
+                need(dir.join("garments").join(format!("{g}.json")));
+            }
+        }
+    }
+    for g in garments {
+        need(mh.join("garments").join(format!("{g}.glb")));
+        need(mh.join("garments").join(format!("{g}.json")));
+    }
+    out
 }

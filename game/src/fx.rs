@@ -76,6 +76,9 @@ pub struct FxTable {
     /// type, and `heal` for healing over time.
     #[serde(default)]
     pub ticks: BTreeMap<String, String>,
+    /// Moments that are not spells, on the player's own body: `level_up`.
+    #[serde(default)]
+    pub moments: BTreeMap<String, String>,
 }
 
 impl FxTable {
@@ -93,6 +96,7 @@ impl FxTable {
             .chain(self.statuses.values())
             .chain(self.tags.iter().map(|(_, n)| n))
             .chain(self.ticks.values())
+            .chain(self.moments.values())
             .chain([&self.heal, &self.hex, &self.shield])
             .map(|s| s.as_str())
             .filter(|s| !s.is_empty())
@@ -203,6 +207,16 @@ impl SpellFx {
         let h = world.play_fx(fx, play).ok()?;
         self.played += 1;
         Some(h)
+    }
+
+    /// A moment (`data/fx.json` moments: `level_up`) on `body`; false when
+    /// the table names none.
+    pub fn moment(&mut self, world: &mut World, key: &str, body: Body) -> bool {
+        let Some(name) = self.table.moments.get(key).cloned() else {
+            return false;
+        };
+        let play = FxPlay::on(body.entity).height(body.height_m.max(0.3));
+        self.play(world, &name, play).is_some()
     }
 
     /// Effects for one staged event.
@@ -391,6 +405,9 @@ impl Stage {
     pub fn push(&mut self, events: Vec<Stamped>, now: f32, timing: &impl Timing) {
         // The delay for each (user, cause) set by the swing or use before it.
         let mut delays: BTreeMap<(UnitId, String), f32> = BTreeMap::new();
+        // XP for a kill shows with the death, a level-up with the XP that brought it.
+        let mut deaths: BTreeMap<UnitId, f32> = BTreeMap::new();
+        let mut last_xp = 0.0f32;
         for s in events {
             let delay = match &s.event {
                 Event::Fight(fe) => match fe {
@@ -422,13 +439,27 @@ impl Stage {
                             .fold(0.0, f32::max)
                     }
                     // A death waits for the blow that killed.
-                    FightEvent::Died { killer, .. } => delays
-                        .iter()
-                        .filter(|((u, _), _)| u == killer)
-                        .map(|(_, d)| *d)
-                        .fold(0.0, f32::max),
+                    FightEvent::Died { unit, killer } => {
+                        let d = delays
+                            .iter()
+                            .filter(|((u, _), _)| u == killer)
+                            .map(|(_, d)| *d)
+                            .fold(0.0, f32::max);
+                        deaths.insert(*unit, d);
+                        d
+                    }
                     _ => 0.0,
                 },
+                Event::Xp { from, .. } => {
+                    last_xp = match from {
+                        crate::host::XpFrom::Kill { unit } => {
+                            deaths.get(unit).copied().unwrap_or(0.0)
+                        }
+                        _ => 0.0,
+                    };
+                    last_xp
+                }
+                Event::LevelUp { .. } => last_xp,
                 _ => 0.0,
             };
             self.serial += 1;

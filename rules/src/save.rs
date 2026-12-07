@@ -96,7 +96,14 @@ pub struct CharacterSave {
     pub class: String,
     pub deity: Option<String>,
     pub level: u32,
+    /// XP into the current level (`progress.rs`).
     pub xp: u64,
+    /// Ashen XP Debt still owed (`death.json`).
+    #[serde(default)]
+    pub debt: f32,
+    /// Named places already found (each pays discovery XP once).
+    #[serde(default)]
+    pub discovered: std::collections::BTreeSet<String>,
     pub look: Look,
     pub inventory: Inventory,
     /// Faction standing, by faction id.
@@ -288,6 +295,8 @@ impl Rules {
             deity: n.deity.clone(),
             level,
             xp: 0,
+            debt: 0.0,
+            discovered: Default::default(),
             look: n.look.clone(),
             inventory,
             standing,
