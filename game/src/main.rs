@@ -505,6 +505,8 @@ fn main() -> EngineResult<()> {
     let mut fight_started: Option<f32> = None;
     let mut fight_s = 0.0f32;
     let mut done_at: Option<f32> = None;
+    // The map's towns, drawn whole when the player comes near.
+    let mut towns = solvane_game::towns::NearTowns::new(continent.clone());
     Engine::run_with_settings("Solvane", settings, move |world, frame| {
         if frame.first {
             world.set_view_distance(4000.0)?;
@@ -515,6 +517,13 @@ fn main() -> EngineResult<()> {
             world.set_sim_rate(Some(TICK_HZ))?;
             let stats = land::spawn_land(world, &area, Some(&continent), true)?;
             world.report("piece_meshes", stats.piece_meshes);
+            // Every town near the start at once (no pop-in on the first frames).
+            let mut drawn = 0;
+            while let Some(id) = towns.update(world, feet0)? {
+                eprintln!("solvane: drew the town {id}");
+                drawn += 1;
+            }
+            world.report("towns_near_start", drawn);
             let b = world.spawn_animated_shared(
                 rig.model.clone(),
                 Place::new(feet0.x, feet0.y, feet0.z).with_yaw_deg(start.yaw_deg),
@@ -591,6 +600,9 @@ fn main() -> EngineResult<()> {
         let turn = angle_diff(order.yaw_deg, drawn_yaw);
         drawn_yaw += turn.clamp(-720.0 * frame.dt, 720.0 * frame.dt);
         let feet = world.world_transform(me)?.w_axis.truncate();
+        if let Some(id) = towns.update(world, feet)? {
+            eprintln!("solvane: drew the town {id}");
+        }
         world.set_place(
             me,
             Place::new(feet.x, feet.y, feet.z).with_yaw_deg(drawn_yaw),

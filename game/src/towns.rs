@@ -16,6 +16,11 @@
 use engine::settlement::harbour::HarbourSite;
 use engine::settlement::town::{Culture, District, GroundFn, TownSite, WallRules};
 use engine::settlement::town_wall::Rampart;
+use engine::prelude::*;
+use engine::settlement::draw::{chimney_tops, spawn_town};
+use engine::settlement::town::plan_town;
+use engine::settlement::town_wall::beacons;
+use solvane_areas::continent::Continent;
 use solvane_areas::world::{Place, WorldMap};
 
 /// The Engine size of a size name.
@@ -154,6 +159,89 @@ pub fn town_site<'a>(map: &WorldMap, place: &Place, height: GroundFn<'a>) -> Opt
         dz: h.out[1] as f64,
     });
     Some(site)
+}
+
+/// How near (m) the player comes before a town is built and drawn.
+pub const NEAR_M: f32 = 900.0;
+
+/// The map's towns, drawn whole when the player comes near (one a frame;
+/// a town once drawn stays).
+pub struct NearTowns {
+    land: std::sync::Arc<Continent>,
+    /// Settlement places Engine builds, and whether each is drawn.
+    towns: Vec<(usize, bool)>,
+}
+
+impl NearTowns {
+    /// Every settlement of `land`'s map that Engine builds as a town.
+    pub fn new(land: std::sync::Arc<Continent>) -> NearTowns {
+        let flat = |_: f64, _: f64| 0.0;
+        let towns = land
+            .map
+            .places
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| p.in_map.is_none() && town_site(&land.map, p, &flat).is_some())
+            .map(|(i, _)| (i, false))
+            .collect();
+        NearTowns { land, towns }
+    }
+
+    /// Draws the nearest town within [`NEAR_M`] of `feet` not yet drawn
+    /// (its buildings, fixtures, wall, chimney smoke and beacons). Returns
+    /// its place id.
+    pub fn update(&mut self, world: &mut World, feet: Vec3) -> EngineResult<Option<String>> {
+        let land = self.land.clone();
+        let near = self
+            .towns
+            .iter_mut()
+            .filter(|(i, done)| {
+                let p = &land.map.places[*i];
+                !*done && (p.at[0] - feet.x).hypot(p.at[1] - feet.z) < NEAR_M
+            })
+            .min_by(|a, b| {
+                let d = |i: usize| {
+                    let p = &land.map.places[i];
+                    (p.at[0] - feet.x).hypot(p.at[1] - feet.z)
+                };
+                d(a.0).total_cmp(&d(b.0))
+            });
+        let Some((i, done)) = near else {
+            return Ok(None);
+        };
+        *done = true;
+        let place = &land.map.places[*i];
+        let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
+        let depth = |x: f64, z: f64| {
+            land.water_level(x as f32, z as f32)
+                .map_or(-1.0, |w| (w - land.height(x as f32, z as f32)) as f64)
+        };
+        let Some(mut site) = town_site(&land.map, place, &height) else {
+            return Ok(None);
+        };
+        site.water = Some(&depth);
+        let plan = plan_town(&site);
+        spawn_town(world, &plan, &height)?;
+        for (k, c) in chimney_tops(&plan).into_iter().enumerate() {
+            if k % 3 == 0 {
+                let at = Vec3::new(c[0] as f32, c[1] as f32, c[2] as f32);
+                world
+                    .particles_mut()
+                    .start(ParticleEmitter::smoke(at, 0.9).with_rate(6.0))?;
+            }
+        }
+        if let Some(w) = &plan.wall {
+            for b in beacons(w) {
+                let at = Vec3::new(b[0] as f32, b[1] as f32, b[2] as f32);
+                world.particles_mut().start(ParticleEmitter::flames(at, 0.8))?;
+                world
+                    .particles_mut()
+                    .start(ParticleEmitter::smoke(at + Vec3::Y * 0.8, 0.5))?;
+                world.add_lamp(Lamp::fire(at + Vec3::Y * 0.4))?;
+            }
+        }
+        Ok(Some(place.id.clone()))
+    }
 }
 
 #[cfg(test)]
