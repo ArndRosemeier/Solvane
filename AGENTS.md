@@ -12,6 +12,27 @@ shaders with looks as data. This file adds what is particular to Solvane.
   (`Cargo.toml`: the `engine` dependency and the `wgpu`/`wgpu-core` patches, bumped together).
   When Engine lacks something, add it to Engine as a general feature, not a Solvane workaround.
 
+## The main thread stays clear of heavy work
+
+Arnd (2026-12-07): no hitches. A frame at Oakhaven takes about 8 ms; anything that makes one
+take 25 ms shows.
+
+- **Nothing heavy on the main thread while the game plays**: no file reads or decoding, no mesh,
+  model or texture building, no town, herd or creature made in one go when the player comes
+  near. Prepare it on a background thread before it is needed (Engine: `Mesh::prepare`,
+  `World::spawn_lod_prepared`, the stream's own workers; mark your own thread with
+  `engine::parallel::background_thread()`), then hand it to the world in small pieces, a few
+  per frame. Loops over many things on the main thread go through Engine's frame threads,
+  never `rayon` (`par_iter` from the main thread can stall a frame for 15 to 33 ms on Windows).
+- **The guard:** the game writes `hitch.log` beside itself (the folder it runs from; this
+  session only): every frame of 25 ms or more with its slow steps, the game's own parts by
+  name (`Parts` in `game/src/main.rs`: give a new part of the update its own
+  `parts.mark(world, "<name>")`), and the main thread's CPU time per phase. Far less CPU time
+  than the phase took means it waited (another thread, a lock, the GPU driver, a core); about
+  the same means it worked, and that work is the offender.
+- After a change that loads or builds anything while the game runs: play through it (or run a
+  demo) on a real GPU and read `hitch.log`. After loading it should be empty.
+
 ## Tests and the CI budget
 
 - **CI test budget: 2 minutes.** The tests CI runs on every push and pull request
