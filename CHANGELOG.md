@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.070 (2026-12-07)
+- **Town walls, Valenport's quarters and harbour on the map**, for the settlements loader (agreed with the town-planner work): a place may carry `wall` (palisade or stone, height, tower spacing), `districts` (quarters of other peoples as wedges round the centre) and `harbour` (a shore point and the way out to sea). Valenport gets a stone wall, a dwarf quarter to the north-east, an elf quarter to the south-west and its harbour at the Valen mouth facing north-west; Oakhaven a palisade; Grom-Vash a stone wall. The map tests check that walls are palisade or stone and that a harbour lies on the shore inside its town and faces the sea. The world map tool draws them in its footprints layer.
+
 ## 0.069 (2026-12-07)
 - **The clouds drift** (Arnd: "clouds are not moving yet"): over the Suncoast a fresh sea breeze from the west (16 m/s east, 5 m/s south at the cloud bases) carries the clouds, so their shadows visibly sweep across the downs and the sun comes and goes. Data: light.json `cloud_shapes.wind_mps` (Engine's `VolumetricClouds::wind`; without it Engine's gentle default, about 6 m/s).
 
