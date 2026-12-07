@@ -23,8 +23,15 @@ fn bad(e: impl std::fmt::Display) -> EngineError {
 
 /// Below this ground speed (m/s) a body counts as standing.
 const STAND_MPS: f32 = 0.2;
-/// Above this a one-shot (a swing, a cast) gives way to walking.
+/// Above this getting up gives way to walking.
 const CANCEL_MPS: f32 = 0.9;
+/// Below this ground speed a swing or cast takes the whole body (feet too);
+/// faster, only the upper body, eased in between.
+const WHOLE_BODY_MPS: f32 = 0.6;
+/// The layer swings and ability clips play on.
+pub const UPPER: &str = "upper";
+/// The additive layer flinches play on.
+pub const FLINCH: &str = "flinch";
 /// Walking turns into running above this.
 const RUN_MPS: f32 = 2.6;
 
@@ -268,27 +275,27 @@ pub fn player_rig(
     if let Some(c) = &stand_fight {
         g = g.state(AnimState::looped("ready", c.clone()));
     }
-    let stand_after = if stand_fight.is_some() {
-        "ready"
-    } else {
-        "idle"
-    };
     for l in &locos {
         g = g.state(AnimState::looped(l.state, l.clip.clone()).match_speed("speed", l.mps));
     }
-    // One-shots: swings, abilities, flinches.
-    let mut once: Vec<String> = vec![];
+    // One-shots on layers over the stance (Engine animation layers): swings
+    // and abilities on "upper", so a running player keeps running while the
+    // arms swing; standing still the whole body takes the clip (footwork).
+    // Flinches add on top of whatever plays ("flinch", additive).
+    let upper = |clip: &str, trigger: &str| {
+        Overlay::new(UPPER, clip, When::trigger(trigger))
+            .play(LayerPlay::once().upper_body().fade_in(0.1).fade_out(0.25))
+            .whole_body_below("speed", WHOLE_BODY_MPS)
+    };
     let mut swings = vec![];
     for (i, c) in attacks.iter().filter(|c| has(c)).enumerate() {
         let s = format!("swing_{i}");
-        g = g.state(AnimState::once(s.clone(), c.clone()).then(stand_after));
-        swings.push(s.clone());
-        once.push(s);
+        g = g.overlay(upper(c, &s));
+        swings.push(s);
     }
     if swings.is_empty() && has("sword attack") {
-        g = g.state(AnimState::once("swing_0", "sword attack").then(stand_after));
+        g = g.overlay(upper("sword attack", "swing_0"));
         swings.push("swing_0".into());
-        once.push("swing_0".into());
     }
     let swing_hit_s = swings.first().and_then(|s| {
         let clip = if s == "swing_0" && attacks.is_empty() {
@@ -304,17 +311,18 @@ pub fn player_rig(
     for (id, c) in &ability_clips {
         if has(c) {
             let s = format!("ab_{id}");
-            g = g.state(AnimState::once(s.clone(), c.clone()).then(stand_after));
-            abilities_t.insert(id.clone(), s.clone());
-            once.push(s);
+            g = g.overlay(upper(c, &s));
+            abilities_t.insert(id.clone(), s);
         }
     }
     let mut flinches = vec![];
     for (i, c) in flinch.iter().filter(|c| has(c)).enumerate() {
         let s = format!("flinch_{i}");
-        g = g.state(AnimState::once(s.clone(), c.clone()).then(stand_after));
-        flinches.push(s.clone());
-        once.push(s);
+        g = g.overlay(
+            Overlay::new(FLINCH, c.clone(), When::trigger(s.clone()))
+                .play(LayerPlay::once().additive().weight(0.6).fade(0.1)),
+        );
+        flinches.push(s);
     }
     let death_clip = first(&death);
     let has_death = death_clip.is_some();
@@ -335,23 +343,17 @@ pub fn player_rig(
             )
             .blend(0.3);
     }
-    for t in &once {
-        g = g
-            .transition_any(t.clone(), When::trigger(t.clone()))
-            .blend(0.12);
-    }
     // Locomotion from every state but death: standing, then the moving ones.
     let mut from: Vec<String> = vec!["idle".into()];
     if stand_fight.is_some() {
         from.push("ready".into());
     }
     from.extend(locos.iter().map(|l| l.state.to_string()));
-    from.extend(once.iter().cloned());
     if has_death && first(&get_up).is_some() {
         from.push("get_up".into());
     }
     for f in &from {
-        let is_once = once.contains(f) || f == "get_up";
+        let is_once = f == "get_up";
         for l in &locos {
             if l.state == f.as_str() {
                 continue;
@@ -449,6 +451,11 @@ impl PlayerRig {
         let _ = world.set_anim_flag(body, "fight", fight);
         if self.has_death {
             world.set_anim_flag(body, "dead", dead)?;
+        }
+        if dead {
+            // A swing or flinch in flight must not play over the fall.
+            world.stop_layer(body, UPPER, 0.15)?;
+            world.stop_layer(body, FLINCH, 0.15)?;
         }
         Ok(())
     }

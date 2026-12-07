@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.053 (2026-12-07)
+## 0.056 (2026-12-07)
 - **Items in the game (alpha M2, first pass).** What you wear is now real items, and kills drop things you can pick up and wear.
   - Rules: `Inventory::apply(ItemOp)` owns the paper doll (19 places), the satchel, bags and coin: move, split, equip, take off, loot, buy, sell, destroy, repair, death wear. Every refusal has a message (no room, wrong slot, needs level, two-hander and shield, ...). The character sheet comes from the worn items (`Rules::worn_gear`, `player_sheet_with`); a test pins it to the modelled kit (attributes within 8 %, armour 10 %, weapon damage 6 %). The combat simulator's output is unchanged.
   - The game: players start dressed in an uncommon kit for their class and level. A kill rolls the loot roller: coin straight into the purse, gear and trophies ("Gnoll Fang") wait on the corpse for 2 minutes. Equipping rebuilds the fighter's sheet mid-fight.
@@ -10,8 +10,19 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
   - The inventory screen (I or B) in the moon-glass skin: worn things on the orrery's hex slots around the live player (the camera turns to face you), bags as glass cells, the character sheet, tooltips that compare with what you wear, ▲ on upgrades, drag and drop. The loot window opens beside a corpse: click a thing or "Take all".
   - `SOLVANE_DEMO=items`: a short demo for verify runs (kill a gnoll, loot it, wear the upgrade, open the screen) with checks "the kill's loot went into the bags", "equipping changed the character sheet", "a weapon is in the hand". Reference: `calibration/inventory/`.
   - Carrying: base 90 stone (was 60): the plate starting kit alone encumbered a level 10 paladin.
-  - Armour on the body is wired (Engine 0.122 outfits, `game/src/outfit.rs`: garments per worn slot, tinted by tier, covered skin hidden) and shows once the wardrobe export of the Actors-made player loads in Engine; until then the player stays Lorenzo in his T-shirt. Plate legs wear hose under the greaves.
-  - Engine 0.122 (outfits; also brings 0.119-0.121 villages).
+  - Armour on the body: the player is now the Actors-made MetaHuman (Lorenzo stays as the fallback), wearing Actors garments for each worn armour slot (Engine 0.122 outfits, `game/src/outfit.rs`): tinted by tier the way Actors recolours them (texture brightness times the tier colour), skin under a garment hidden, a tunic, hose and boots where nothing is worn.
+  - Engine 0.122 outfits and 0.125 (glTF parts sharing one vertex buffer load compact); pinned at 0.126 like main.
+
+## 0.055 (2026-12-07)
+- **Lamp shadows right again** (Engine 0.126): since Engine 0.118 lamp shadows were drawn from the wrong shadow layer; the pin moves to 0.126, which fixes it.
+
+## 0.054 (2026-12-07)
+- **Clover in the sward** (Engine 0.123): in patches of the grazed turf some blades are clover, dark trefoil leaves lying open under the grass. Shot: `calibration/game/shots/clover1-close.png`.
+- **A crumbling deck on the Broken Aqueduct** (Engine 0.124 `Masonry::ruin`): `"ruin": 0.4` on the channel part drops top blocks, so the skyline is ragged. Fallen blocks now show as recesses in shade, not black windows. Shot: `calibration/aqueduct/shots/ruin1-side.png`.
+- Data: `PartDef.ruin` (0..1) for masonry parts.
+
+## 0.053 (2026-12-07)
+- **Swings no longer slide while running.** Engine animation layers (0.115, pinned since 0.052 at 0.118): sword swings and ability clips play on an upper-body layer over the stance, so a moving player keeps running with the legs while the arms swing or cast; standing still the whole body takes the clip (footwork), eased in between below 0.6 m/s. Flinches are additive (60 %) over any stance, so a heavy blow now shows while moving too. Death stops both layers. The fight's one-shot states (`swing_N`, `ab_<id>`, `flinch_N`) are now graph overlays with the same trigger names.
 
 ## 0.052 (2026-12-07)
 - **A grazed sward on the downs.** The open grass is now low and dense (0.24 m, was 0.45), so the land reads as sheep-cropped downland. Long grass and wildflowers stay where the ground is wild: road verges, field strips and banks. Shots: `calibration/game/shots/sward1-*.png`.
