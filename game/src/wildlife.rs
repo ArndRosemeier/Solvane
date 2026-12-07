@@ -436,28 +436,64 @@ impl Wildlife {
         &c.map.regions[c.region_index(x, z)].id
     }
 
+    /// Where cell (cx, cz) holds a group of kind number `ki`, if it holds
+    /// one: the cell's hash and the pen's middle.
+    fn site(&self, cx: i32, cz: i32, ki: usize, k: &WildKind) -> Option<(u64, f32, f32)> {
+        let d = &self.file.deal;
+        let h = hash(self.seed, cx as i64, cz as i64, ki as u64 + 1);
+        if unit(h) >= k.per_km2 * (d.cell_m / 1000.0).powi(2) {
+            return None;
+        }
+        // Where in the cell, kept off its edge so pens stay in it.
+        let m = d.pen_m.min(d.cell_m * 0.3);
+        let x = cx as f32 * d.cell_m + m + unit(hash(h, 1, 0, 0)) * (d.cell_m - 2.0 * m);
+        let z = cz as f32 * d.cell_m + m + unit(hash(h, 2, 0, 0)) * (d.cell_m - 2.0 * m);
+        if !k.regions.iter().any(|r| r == self.region(x, z)) {
+            return None;
+        }
+        if !self.habitat(x, z).is_some_and(|w| k.habitat.contains(&w)) {
+            return None;
+        }
+        Some((h, x, z))
+    }
+
+    /// The nearest place within `max_m` of `from` where a group of `kind`
+    /// lives (for shots: start the player near one). An unknown kind is an
+    /// error; `None` when there is none that near.
+    pub fn find(&self, kind: &str, from: Vec2, max_m: f32) -> EngineResult<Option<Vec2>> {
+        let ki = (self.file.kinds.keys().position(|k| k == kind)).ok_or_else(|| {
+            let known: Vec<&String> = self.file.kinds.keys().collect();
+            EngineError::InvalidValue(format!("no wild kind {kind:?} (known: {known:?})"))
+        })?;
+        let k = &self.file.kinds[kind];
+        let cell = self.file.deal.cell_m;
+        let (c0x, c0z) = ((from.x / cell).floor() as i32, (from.y / cell).floor() as i32);
+        let reach = (max_m / cell).ceil() as i32;
+        let mut best: Option<(f32, Vec2)> = None;
+        for cx in c0x - reach..=c0x + reach {
+            for cz in c0z - reach..=c0z + reach {
+                if let Some((_, x, z)) = self.site(cx, cz, ki, k) {
+                    let at = Vec2::new(x, z);
+                    let dist = at.distance(from);
+                    if dist <= max_m && best.is_none_or(|b| dist < b.0) {
+                        best = Some((dist, at));
+                    }
+                }
+            }
+        }
+        Ok(best.map(|b| b.1))
+    }
+
     /// Deals the groups of cell (cx, cz).
     fn deal_cell(&mut self, world: &mut World, rules: &Rules, cx: i32, cz: i32) -> EngineResult<()> {
         let d = self.file.deal.clone();
-        let cell_km2 = (d.cell_m / 1000.0).powi(2);
         let kinds: Vec<(usize, String, WildKind)> = (self.file.kinds.iter().enumerate())
             .map(|(i, (id, k))| (i, id.clone(), k.clone()))
             .collect();
         for (ki, id, k) in kinds {
-            let h = hash(self.seed, cx as i64, cz as i64, ki as u64 + 1);
-            if unit(h) >= k.per_km2 * cell_km2 {
+            let Some((h, x, z)) = self.site(cx, cz, ki, &k) else {
                 continue;
-            }
-            // Where in the cell, kept off its edge so pens stay in it.
-            let m = d.pen_m.min(d.cell_m * 0.3);
-            let x = cx as f32 * d.cell_m + m + unit(hash(h, 1, 0, 0)) * (d.cell_m - 2.0 * m);
-            let z = cz as f32 * d.cell_m + m + unit(hash(h, 2, 0, 0)) * (d.cell_m - 2.0 * m);
-            if !k.regions.iter().any(|r| r == self.region(x, z)) {
-                continue;
-            }
-            if !self.habitat(x, z).is_some_and(|w| k.habitat.contains(&w)) {
-                continue;
-            }
+            };
             let pen: Vec<Vec2> = (0..10)
                 .map(|i| {
                     let a = i as f32 / 10.0 * std::f32::consts::TAU;
@@ -892,6 +928,25 @@ mod tests {
             }
         }
         assert_eq!(missing_files(root), Vec::<PathBuf>::new());
+    }
+
+    #[test]
+    fn every_kind_lives_within_reach_of_the_start() {
+        use solvane_areas::world::WorldMap;
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let data = root.join("../data");
+        let area = Arc::new(Area::load(&crate::land::areas_dir(), "suncoast_patch").expect("patch"));
+        let map = WorldMap::load(&data, "veridia").expect("map");
+        let start = area.map.start.clone().expect("a start").at;
+        let continent = Arc::new(Continent::new(map, Some(area.clone()), 16.0));
+        let wild = Wildlife::load(root, area, continent, 0x3117_D11F).expect("wildlife");
+        let from = Vec2::new(start[0], start[1]);
+        for kind in wild.file.kinds.keys() {
+            let at = wild.find(kind, from, 4000.0).expect("a known kind");
+            let at = at.unwrap_or_else(|| panic!("no {kind} within 4 km of the start"));
+            eprintln!("{kind}: {:.0} m from the start", at.distance(from));
+        }
+        assert!(wild.find("unicorns", from, 100.0).is_err());
     }
 
     #[test]

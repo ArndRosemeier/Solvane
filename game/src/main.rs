@@ -632,6 +632,22 @@ fn start_play(
             }
         }
     }
+    // SOLVANE_WILD=<kind>[:n]: start 45 m from the nearest group of that
+    // kind, facing it, so the shot below finds one (it is an error if
+    // none lives within 4 km).
+    if let Some(kind) = setting("SOLVANE_WILD")
+        .map(|v| v.split(':').next().unwrap_or_default().trim().to_string())
+        .filter(|k| !k.is_empty() && k.parse::<usize>().is_err())
+    {
+        let from = Vec2::new(start.at[0], start.at[1]);
+        let site = wildlife
+            .find(&kind, from, 4000.0)?
+            .ok_or_else(|| bad(format!("SOLVANE_WILD={kind}: no group within 4 km of the start")))?;
+        let back = (from - site).normalize_or(Vec2::X);
+        let at = site + back * 45.0;
+        start.at = [at.x, at.y];
+        start.yaw_deg = (site.x - at.x).atan2(site.y - at.y).to_degrees();
+    }
     // Stand on the middle of the road, if the start is by one.
     if let Some((d, w, q)) = area.road(start.at[0], start.at[1]) {
         if d < w && continent.patch_at(start.at[0], start.at[1]).is_some() {
