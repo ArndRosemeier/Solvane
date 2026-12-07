@@ -1,0 +1,39 @@
+# The world's macro maps
+
+One file per continent, `data/world/<continent>/map.json`, says where things are: the coast, the
+regions, ridges, rivers, lakes, roads with every bridge, and the places (towns, villages, dungeons,
+Way-Spires, Star-Circles, landmarks, hand areas, camps). The `areas` crate reads it
+(`solvane_areas::world::WorldMap`); biome recipes, POI recipes and hand areas (`data/areas/`) fill
+the land in. How the world is built, step by step: the world plan (W0 to W7, project Claude Doc
+"Building Veridia").
+
+**Frame:** metres in Engine's frame, x east, z south (north is -z), y up. The origin is the centre
+of the Suncoast patch, so `data/areas/maps/suncoast_patch.json` keeps its own coordinates.
+
+| Part | Holds |
+| --- | --- |
+| `coast`, `islands` | The coastline as rings, land inside. |
+| `regions` | One per bestiary zone (same id and levels): outline (sea included), biome, base height and relief, cliffs, map colour, whether it is in the alpha. |
+| `land` | How heights blend across region borders and fall to the sea. |
+| `ridges` | Lines of high ground: height and half width. |
+| `rivers` | Source to mouth: width, depth, valley width. |
+| `lakes` | Outline, surface level, depth, island, the rivers that feed and drain it. |
+| `roads` | Line, class (causeway, road, track), width, surface, and every river crossing (bridge or ford). |
+| `maps` | Authored maps inside the continent (the Suncoast patch). |
+| `places` | Id, name, kind, region, where, footprint radius, ground rule (pad, raise, cut, keep, offshore), and for settlements size and culture. |
+
+**Rules** (`areas/tests/world.rs`, on every push): the frame is x east, z south; ids are unique;
+every region is a bestiary zone with its levels; every place stands on land in its own region
+(unless offshore) and no two footprints overlap; lakes lie on land; rivers rise on land and end
+at the sea, a lake or another river; every road crossing a river does so on a listed bridge or
+ford; every settlement is on a road and all of them are on one network; every alpha region has a
+settlement; the Suncoast patch is Suncoast land.
+
+**Seeing it:** `python tools/world_map.py veridia target/world_map/veridia.html` draws the map with
+layers to switch (regions, coast, ridges, lakes, rivers, roads and bridges, footprints, places,
+grid, level bands, names); hover anything for its data.
+
+**Where it came from:** layout sketch v2 (reviewed by Arnd, 2026-12-07, with the GPT Image 2.6
+atlas he picked and ten region maps painted over this layout); the sketch tools and pictures are in
+the project files, `world/veridia/maps/`. Edit this file from now on, not the sketch. Lake names
+and some place names are proposals.
