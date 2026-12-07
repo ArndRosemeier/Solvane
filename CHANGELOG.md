@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.105 (2026-12-07)
+- **The game no longer stops at a second town.** Since 0.102 a walk from Oakhaven to the next town could end the game with "no free ground for a cat near the home's spots or centre": Engine looked for a cat's start only beside one of the town's perches, and a perch behind walls or outside the town had none. Engine 0.182 (pinned at a8bc9f4) looks wider, and a town with no dry open ground simply has fewer cats. A slow test plants the cats of every town on the map.
+- **Cats stay up where they start.** In the second round of shots both perched cats were down again within 15 s. A cat that starts the day on a bench, lid or rim now holds it far longer (asleep 40 to 120 s, loafing 30 to 90 s, sitting 20 to 60 s) and settles again more often than it leaves.
+- **A town's cats differ**: coats are dealt in turn by their shares, so four cats wear four coats instead of two gingers and two greys.
+- The cats' crowds are made under the loading screen (about 9 ms a coat), not when the first town is drawn (the main thread stays clear of heavy work).
+- Verify reports `shot cat @NNs` each second: what the shot cat was doing, so a run tells when it left its perch.
+- `calibration/town_cats`: the second round of game shots (0.102 on the PC) and what they showed.
+
 ## 0.104 (2026-12-07)
 - **A guard on the main thread** (Arnd: the main thread stays clear of heavy work). The game now writes `hitch.log` beside itself: every frame of 25 ms or more of this session, with the step that took the time, the game's own parts by name (towns, townsfolk, animals, mobs, events and effects, camera and outfit, HUD, screens), what the GPU was sent, and how long the main thread itself was on a CPU in each phase (far less than the phase took: it waited). An offender shows up there by name; the rule and how to read the log are in AGENTS.md.
 - Engine 0.180 (pinned at d388ab7): two more loops off the shared thread pool (new LOD sets, ground meshes of uploaded meshes), which could still stall a frame for 15 to 33 ms on Windows; the hitch log's work-or-wait line.
