@@ -72,6 +72,24 @@ fn bearing(yaw_deg: f32) -> f32 {
 /// degrees of straight ahead.
 const NAME_WITHIN_DEG: f32 = 30.0;
 
+/// The experience bar: centred under the ability arc, in design units.
+const XP_BAR_Y: f32 = 884.0;
+const XP_BAR_W: f32 = 380.0;
+
+/// `12345.6` as `12,346`.
+fn thousands(v: f32) -> String {
+    let n = v.max(0.0).round() as u64;
+    let s = n.to_string();
+    let mut out = String::new();
+    for (i, c) in s.chars().enumerate() {
+        if i > 0 && (s.len() - i).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    out
+}
+
 const KEYS: [&str; 12] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="];
 
 /// What the HUD keeps between frames.
@@ -389,6 +407,53 @@ impl CombatHud {
                 },
             );
         }
+        // Experience under the arc: ten notches, a word for the Ashen debt
+        // beside it, the numbers on hover.
+        let xp_bar = Rect::from_center_size(pos2(cx, XP_BAR_Y), vec2(XP_BAR_W, 6.0));
+        ui.notched_bar(xp_bar, v.xp.fill(), 10);
+        if v.xp.debt > 0.5 {
+            ui.label_colored(
+                xp_bar.right_center() + vec2(10.0, 0.0),
+                Align2::LEFT_CENTER,
+                "Ashen debt",
+                "small",
+                ui.skin().color("bad"),
+            );
+        }
+        if ui
+            .pointer()
+            .is_some_and(|p| xp_bar.expand2(vec2(4.0, 8.0)).contains(p))
+        {
+            let title = format!("Level {}", v.xp.level);
+            let progress = if v.xp.need > 0.0 {
+                format!(
+                    "{} / {} experience ({:.0}%)",
+                    thousands(v.xp.xp),
+                    thousands(v.xp.need),
+                    v.xp.fill() * 100.0
+                )
+            } else {
+                "The highest level".into()
+            };
+            let debt = format!(
+                "Ashen debt: {} (half of every gain pays it)",
+                thousands(v.xp.debt)
+            );
+            let mut lines = vec![(progress.as_str(), "quiet")];
+            if v.xp.debt > 0.5 {
+                lines.push((debt.as_str(), "tip"));
+            }
+            ui.tooltip(
+                "xp",
+                pos2(cx - 140.0, XP_BAR_Y - 110.0),
+                &Tooltip {
+                    title: &title,
+                    title_color: None,
+                    lines: &lines,
+                    width: 280.0,
+                },
+            );
+        }
         if v.auto_attack {
             ui.label(
                 pos2(cx, 900.0 - 150.0),
@@ -488,6 +553,13 @@ mod tests {
         assert_eq!(bearing(90.0), 90.0, "facing +X is east");
         assert_eq!(bearing(0.0), 180.0, "facing +Z is south");
         assert_eq!(bearing(270.0), 270.0, "facing -X is west");
+    }
+
+    #[test]
+    fn big_numbers_get_commas() {
+        assert_eq!(thousands(11825.4), "11,825");
+        assert_eq!(thousands(999.0), "999");
+        assert_eq!(thousands(1_234_567.0), "1,234,567");
     }
 
     #[test]

@@ -21,10 +21,10 @@
   },
   "rewards": {
     "kill_equivalents": {
-      "small": 3,
-      "normal": 6,
-      "big": 12,
-      "relic_stage": 25
+      "small": 1.05,
+      "normal": 2.1,
+      "big": 4.2,
+      "relic_stage": 8.75
     },
     "coin_hours": {
       "small": 0.05,

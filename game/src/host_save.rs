@@ -21,11 +21,10 @@ impl Host {
                 .find(|i| !self.players.contains_key(&PlayerId(*i)))
                 .unwrap_or(u8::MAX),
         );
-        let kit = Kit {
-            class: save.class.clone(),
-            race: save.people.clone(),
-            level: save.level,
-        };
+        let mut kit = Kit::new(save.class.clone(), save.people.clone(), save.level);
+        kit.xp = save.xp as f32;
+        kit.debt = save.debt;
+        kit.discovered = save.discovered.clone();
         if save.inventory.owner.class != save.class {
             return Err(format!(
                 "{}'s things belong to a {}, not a {}",
@@ -58,6 +57,9 @@ impl Host {
         let mut out = save.clone();
         out.inventory = p.inventory.clone();
         out.level = p.kit.level;
+        out.xp = p.kit.xp.round().max(0.0) as u64;
+        out.debt = p.kit.debt;
+        out.discovered = p.kit.discovered.clone();
         // A dead player is saved where they get up.
         let feet = if p.dead_since.is_some() {
             p.home
@@ -210,6 +212,31 @@ mod tests {
         assert_eq!(place.map, "suncoast_patch");
         assert_eq!(back.played_s, 12.5);
         assert_eq!(back.inventory, c.inventory);
+
+        // Level, XP and debt go into the save and come back with it.
+        let need = r.xp_to_next(c.level);
+        h.grant_xp(
+            me,
+            need + 7.0,
+            crate::host::XpFrom::Quest { id: "test".into() },
+        );
+        h.death_debt(me);
+        let back = h
+            .character_save(me, &c, "Veridia", "suncoast_patch", 13.0, 3, "test")
+            .unwrap();
+        assert_eq!((back.level, back.xp), (c.level + 1, 7));
+        assert!(back.debt > 0.0);
+        let mut h2 = Host::new(r, OpenGround, "Downs", vec![]);
+        let again = h2.join_saved(&back, [3.0, 0.0, 4.0], 90.0).unwrap();
+        let k = &h2.player(again).unwrap().kit;
+        assert_eq!((k.level, k.xp, k.debt), (c.level + 1, 7.0, back.debt));
+        assert_eq!(
+            h2.fight()
+                .unit(h2.player(again).unwrap().unit)
+                .sheet()
+                .level,
+            c.level + 1
+        );
     }
 
     #[test]
