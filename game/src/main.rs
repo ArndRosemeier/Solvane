@@ -25,19 +25,19 @@ use engine::prelude::*;
 use solvane_areas::Area;
 use solvane_game::bodies::{self, con_color, CreatureModels, PlayerRig};
 use solvane_game::bot::{angle_diff, FightBot};
-use solvane_game::clips::style_key;
 use solvane_game::clips::ClipBook;
 use solvane_game::combat_hud::CombatHud;
 use solvane_game::encounters::{CreatureLooks, EncountersFile};
 use solvane_game::fx::{Bodies, Body, SpellFx, Stage, Timing, BOLT_MPS};
-use solvane_game::held::Held;
 use solvane_game::host::{Event, Host, Motion, TICK_HZ};
 use solvane_game::intent::Intent;
-use solvane_game::inventory_ui::InventoryUi;
-use solvane_game::items_check::ItemsCheck;
 use solvane_game::look::{LightFile, RegionLight};
 use solvane_game::nav::WalkMap;
 use solvane_game::space::LandSpace;
+use solvane_game::clips::style_key;
+use solvane_game::held::Held;
+use solvane_game::inventory_ui::InventoryUi;
+use solvane_game::items_check::ItemsCheck;
 use solvane_game::{hud, item_view, land, view};
 use solvane_rules::fight::FightEvent;
 use solvane_rules::{Rules, UnitId};
@@ -724,8 +724,7 @@ fn main() -> EngineResult<()> {
                 },
             );
         }
-        let looking =
-            solvane_game::bodies::look_at_targets(world, host.fight(), &bodies, &mut headless);
+        let looking = solvane_game::bodies::look_at_targets(world, host.fight(), &bodies, &mut headless);
         most_looking = most_looking.max(looking);
         for e in stage.due(now) {
             if let Some((line, tone)) = view::log_line(&host, who, &e) {
@@ -839,11 +838,9 @@ fn main() -> EngineResult<()> {
         }
 
         // 5. Camera and HUD (the inventory screen turns the camera to face the player).
-        if let (Some(w), Some(l), Some(inv)) = (
-            wardrobe.as_mut(),
-            outfit_looks.as_ref(),
-            host.inventory(who),
-        ) {
+        if let (Some(w), Some(l), Some(inv)) =
+            (wardrobe.as_mut(), outfit_looks.as_ref(), host.inventory(who))
+        {
             w.sync(world, me, rules, l, inv)?;
         }
         face.update(world, me, frame.dt)?;
@@ -899,13 +896,7 @@ fn main() -> EngineResult<()> {
             }
         }
         world.report("face morphs", face.has_faces());
-        items_check.check(
-            world,
-            &host,
-            who,
-            in_hand.as_ref().map_or(0, Held::count),
-            demo && bot_done,
-        );
+        items_check.check(world, &host, who, in_hand.as_ref().map_or(0, Held::count), demo && bot_done);
 
         // Self-checks for verify runs.
         let ground = area.height(feet.x, feet.z);

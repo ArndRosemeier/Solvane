@@ -46,45 +46,31 @@ pub fn spawn_land(world: &mut World, area: &Arc<Area>, solid: bool) -> EngineRes
     let dry = area.dry_ground_rgb();
     let chalk = area.rock_rgb();
     let flowers = area.biome.ground.flowers;
-    let stream = WorldStream::new(
-        Downs {
-            area: area.clone(),
-            models,
+    let stream = WorldStream::new(Downs { area: area.clone(), models }, StreamSettings::default()).with_terrain(
+        move |t| {
+            // Steep banks break through to the chalk underneath.
+            t.with_color(rgb(chalk[0], chalk[1], chalk[2]))
+                .with_dry_ground(rgb(dry[0], dry[1], dry[2]))
+                .with_flowers(flowers)
+                .with_grass(Some(GRASS))
+                .with_ground_layers(ground_layers.clone())
         },
-        StreamSettings::default(),
-    )
-    .with_terrain(move |t| {
-        // Steep banks break through to the chalk underneath.
-        t.with_color(rgb(chalk[0], chalk[1], chalk[2]))
-            .with_dry_ground(rgb(dry[0], dry[1], dry[2]))
-            .with_flowers(flowers)
-            .with_grass(Some(GRASS))
-            .with_ground_layers(ground_layers.clone())
-    });
+    );
     world.set_stream(Some(stream))?;
     Ok(LandStats { piece_meshes })
 }
 
 /// The grass on the streamed ground; past its distance a crop shows as its colour.
-const GRASS: Grass = Grass {
-    height: 0.24,
-    density: 2.6,
-    distance: 60.0,
-};
+const GRASS: Grass = Grass { height: 0.24, density: 2.6, distance: 60.0 };
 
 /// The biome's paint roles as Engine ground layers, in the order of
 /// [`Area::paint`] (turf, verge, soil, field, road, bank); `None` when the
 /// biome paints nothing (then the road is a ribbon of flags instead).
 pub fn ground_layers(area: &Area) -> EngineResult<Option<GroundLayers>> {
-    let Some(p) = &area.biome.ground.paint else {
-        return Ok(None);
-    };
+    let Some(p) = &area.biome.ground.paint else { return Ok(None) };
     let dir = textures_dir();
     let roles = [&p.turf, &p.verge, &p.soil, &p.field, &p.road, &p.bank];
-    let sets = roles
-        .iter()
-        .map(|s| TextureLayer::load(dir.join(&s.set), s.tile_m))
-        .collect::<EngineResult<Vec<_>>>()?;
+    let sets = roles.iter().map(|s| TextureLayer::load(dir.join(&s.set), s.tile_m)).collect::<EngineResult<Vec<_>>>()?;
     let mut layers = GroundLayers::new(sets)?;
     for (i, s) in roles.iter().enumerate() {
         if let Some([r, g, b]) = s.crop {
@@ -104,11 +90,7 @@ pub fn quad(mesh: &mut Mesh, m: &Mat4, p: [Vec3; 4], want: Vec3, color: Color) -
     let w: Vec<Vec3> = p.iter().map(|v| m.transform_point3(*v)).collect();
     let n = m.transform_vector3(want).normalize_or_zero();
     let face = (w[1] - w[0]).cross(w[2] - w[0]);
-    let order: [usize; 4] = if face.dot(n) >= 0.0 {
-        [0, 1, 2, 3]
-    } else {
-        [3, 2, 1, 0]
-    };
+    let order: [usize; 4] = if face.dot(n) >= 0.0 { [0, 1, 2, 3] } else { [3, 2, 1, 0] };
     let mut ids = Vec::with_capacity(4);
     for &i in &order {
         let id = mesh.add_point(w[i])?;
@@ -124,48 +106,12 @@ pub fn add_box(mesh: &mut Mesh, m: &Mat4, s: Vec3, color: Color) -> EngineResult
     let (x, z) = (s.x * 0.5, s.z * 0.5);
     let c = |a: f32, b: f32, cc: f32| Vec3::new(a, b, cc);
     let y = s.y;
-    quad(
-        mesh,
-        m,
-        [c(-x, y, -z), c(x, y, -z), c(x, y, z), c(-x, y, z)],
-        Vec3::Y,
-        color,
-    )?;
-    quad(
-        mesh,
-        m,
-        [c(-x, 0.0, -z), c(x, 0.0, -z), c(x, 0.0, z), c(-x, 0.0, z)],
-        -Vec3::Y,
-        color,
-    )?;
-    quad(
-        mesh,
-        m,
-        [c(-x, 0.0, z), c(x, 0.0, z), c(x, y, z), c(-x, y, z)],
-        Vec3::Z,
-        color,
-    )?;
-    quad(
-        mesh,
-        m,
-        [c(-x, 0.0, -z), c(x, 0.0, -z), c(x, y, -z), c(-x, y, -z)],
-        -Vec3::Z,
-        color,
-    )?;
-    quad(
-        mesh,
-        m,
-        [c(x, 0.0, -z), c(x, 0.0, z), c(x, y, z), c(x, y, -z)],
-        Vec3::X,
-        color,
-    )?;
-    quad(
-        mesh,
-        m,
-        [c(-x, 0.0, -z), c(-x, 0.0, z), c(-x, y, z), c(-x, y, -z)],
-        -Vec3::X,
-        color,
-    )
+    quad(mesh, m, [c(-x, y, -z), c(x, y, -z), c(x, y, z), c(-x, y, z)], Vec3::Y, color)?;
+    quad(mesh, m, [c(-x, 0.0, -z), c(x, 0.0, -z), c(x, 0.0, z), c(-x, 0.0, z)], -Vec3::Y, color)?;
+    quad(mesh, m, [c(-x, 0.0, z), c(x, 0.0, z), c(x, y, z), c(-x, y, z)], Vec3::Z, color)?;
+    quad(mesh, m, [c(-x, 0.0, -z), c(x, 0.0, -z), c(x, y, -z), c(-x, y, -z)], -Vec3::Z, color)?;
+    quad(mesh, m, [c(x, 0.0, -z), c(x, 0.0, z), c(x, y, z), c(x, y, -z)], Vec3::X, color)?;
+    quad(mesh, m, [c(-x, 0.0, -z), c(-x, 0.0, z), c(-x, y, z), c(-x, y, -z)], -Vec3::X, color)
 }
 
 /// A cylinder along y from 0 to `s.y`, diameters `s.x` and `s.z`.
@@ -189,11 +135,7 @@ pub fn add_cylinder(mesh: &mut Mesh, m: &Mat4, s: Vec3, color: Color) -> EngineR
         let w: Vec<Vec3> = p.iter().map(|v| m.transform_point3(*v)).collect();
         let n = [nm * n0, nm * n1, nm * n1, nm * n0].map(|v| v.normalize_or_zero());
         let face = (w[1] - w[0]).cross(w[2] - w[0]);
-        let order: [usize; 4] = if face.dot(n[0] + n[1]) >= 0.0 {
-            [0, 1, 2, 3]
-        } else {
-            [3, 2, 1, 0]
-        };
+        let order: [usize; 4] = if face.dot(n[0] + n[1]) >= 0.0 { [0, 1, 2, 3] } else { [3, 2, 1, 0] };
         let mut ids = Vec::with_capacity(4);
         for &j in &order {
             let id = mesh.add_point(w[j])?;
@@ -203,11 +145,7 @@ pub fn add_cylinder(mesh: &mut Mesh, m: &Mat4, s: Vec3, color: Color) -> EngineR
         }
         mesh.add_face(&ids)?;
         for (y, want) in [(h, Vec3::Y), (0.0, -Vec3::Y)] {
-            let tri = [
-                Vec3::new(0.0, y, 0.0),
-                Vec3::new(x0, y, z0),
-                Vec3::new(x1, y, z1),
-            ];
+            let tri = [Vec3::new(0.0, y, 0.0), Vec3::new(x0, y, z0), Vec3::new(x1, y, z1)];
             let w: Vec<Vec3> = tri.iter().map(|v| m.transform_point3(*v)).collect();
             let n = m.transform_vector3(want).normalize_or_zero();
             let ids: Vec<PointId> = if (w[1] - w[0]).cross(w[2] - w[0]).dot(n) >= 0.0 {
@@ -236,9 +174,7 @@ pub fn add_arch(mesh: &mut Mesh, m: &Mat4, s: Vec3, color: Color) -> EngineResul
     let r = hw;
     // Angles from the left springing (pi) to the right (0), with the
     // corners of the block so its outline stays square.
-    let mut angles: Vec<f32> = (0..=24)
-        .map(|i| std::f32::consts::PI * (1.0 - i as f32 / 24.0))
-        .collect();
+    let mut angles: Vec<f32> = (0..=24).map(|i| std::f32::consts::PI * (1.0 - i as f32 / 24.0)).collect();
     angles.push(h.atan2(-hw));
     angles.push(h.atan2(hw));
     angles.sort_by(|a, b| b.total_cmp(a));
@@ -267,43 +203,15 @@ pub fn add_arch(mesh: &mut Mesh, m: &Mat4, s: Vec3, color: Color) -> EngineResul
         quad(
             mesh,
             m,
-            [
-                p0 + Vec3::Z * hd,
-                p1 + Vec3::Z * hd,
-                p1 - Vec3::Z * hd,
-                p0 - Vec3::Z * hd,
-            ],
+            [p0 + Vec3::Z * hd, p1 + Vec3::Z * hd, p1 - Vec3::Z * hd, p0 - Vec3::Z * hd],
             mid,
             color,
         )?;
     }
     let c = Vec3::new;
-    quad(
-        mesh,
-        m,
-        [c(-hw, h, -hd), c(hw, h, -hd), c(hw, h, hd), c(-hw, h, hd)],
-        Vec3::Y,
-        color,
-    )?;
-    quad(
-        mesh,
-        m,
-        [c(hw, 0.0, -hd), c(hw, 0.0, hd), c(hw, h, hd), c(hw, h, -hd)],
-        Vec3::X,
-        color,
-    )?;
-    quad(
-        mesh,
-        m,
-        [
-            c(-hw, 0.0, -hd),
-            c(-hw, 0.0, hd),
-            c(-hw, h, hd),
-            c(-hw, h, -hd),
-        ],
-        -Vec3::X,
-        color,
-    )
+    quad(mesh, m, [c(-hw, h, -hd), c(hw, h, -hd), c(hw, h, hd), c(-hw, h, hd)], Vec3::Y, color)?;
+    quad(mesh, m, [c(hw, 0.0, -hd), c(hw, 0.0, hd), c(hw, h, hd), c(hw, h, -hd)], Vec3::X, color)?;
+    quad(mesh, m, [c(-hw, 0.0, -hd), c(-hw, 0.0, hd), c(-hw, h, hd), c(-hw, h, -hd)], -Vec3::X, color)
 }
 
 /// The transform of a piece: foot at its place, turned, leaning, scaled.
@@ -317,9 +225,7 @@ pub fn piece_matrix(p: &Piece, size: Vec3, origin: Vec3) -> (Mat4, Vec3) {
     let foot = Vec3::from(p.pos) - origin;
     if p.roll_deg.abs() > 45.0 {
         let lift = Vec3::Y * (s.x * 0.5);
-        let m = Mat4::from_translation(foot + lift)
-            * rot
-            * Mat4::from_translation(-Vec3::Y * s.y * 0.5);
+        let m = Mat4::from_translation(foot + lift) * rot * Mat4::from_translation(-Vec3::Y * s.y * 0.5);
         (m, s)
     } else {
         (Mat4::from_translation(foot) * rot, s)
@@ -348,10 +254,7 @@ impl Looks {
             // Cut blocks of Concord work: the plain stone, the joints are the masonry's own.
             ("concord_block", "concord_face", 1.4, 0.85),
         ] {
-            layers.insert(
-                name.to_string(),
-                (TextureLayer::load(dir.join(folder), tile)?, tile, rough),
-            );
+            layers.insert(name.to_string(), (TextureLayer::load(dir.join(folder), tile)?, tile, rough));
         }
         Ok(Self { layers })
     }
@@ -359,10 +262,7 @@ impl Looks {
     pub fn finish(&self, mut mesh: Mesh, material: &str) -> EngineResult<Mesh> {
         if let Some((layer, tile, rough)) = self.layers.get(material) {
             layer.apply_scaled(&mut mesh, *tile)?;
-            mesh.set_surface_material(SurfaceMaterial {
-                roughness: *rough,
-                ..SurfaceMaterial::DEFAULT
-            });
+            mesh.set_surface_material(SurfaceMaterial { roughness: *rough, ..SurfaceMaterial::DEFAULT });
         }
         Ok(mesh)
     }
@@ -395,10 +295,7 @@ pub fn build_models(world: &mut World) -> EngineResult<Models> {
     let oak = build_all(&[0u32, 1], |&k| tree_model(TreeSpecies::Oak, k))?;
     let shrub = build_all(&[0u32, 1, 2], |&k| shrub_model(k))?;
     for (name, set) in [("cypress", cyp), ("oak", oak), ("shrub", shrub)] {
-        let ids = set
-            .iter()
-            .map(|t| world.spawn_lod(t.lod_levels()))
-            .collect::<EngineResult<Vec<_>>>()?;
+        let ids = set.iter().map(|t| world.spawn_lod(t.lod_levels())).collect::<EngineResult<Vec<_>>>()?;
         m.trees.insert(name.into(), ids);
     }
     for (name, shape) in [
@@ -408,10 +305,7 @@ pub fn build_models(world: &mut World) -> EngineResult<Models> {
         ("spire", RockShape::Spire),
     ] {
         let set = build_all(&[0u32, 1, 2], |&k| rock_model(shape, k + 11))?;
-        let ids = set
-            .iter()
-            .map(|r| world.spawn_lod(r.lod_levels()))
-            .collect::<EngineResult<Vec<_>>>()?;
+        let ids = set.iter().map(|r| world.spawn_lod(r.lod_levels())).collect::<EngineResult<Vec<_>>>()?;
         m.rocks.insert(name.into(), ids);
     }
     Ok(m)
@@ -438,8 +332,7 @@ impl Downs {
             return true;
         }
         let seed = self.area.seed() ^ (rule.id.len() as u64 * 0x9E37);
-        let v =
-            noise::fbm2(seed, x / (rule.patch_m * 2.5), z / (rule.patch_m * 2.5), 3) * 0.5 + 0.5;
+        let v = noise::fbm2(seed, x / (rule.patch_m * 2.5), z / (rule.patch_m * 2.5), 3) * 0.5 + 0.5;
         v > 1.0 - rule.coverage * 1.4
     }
 }
@@ -450,10 +343,7 @@ impl WorldGenerator for Downs {
     }
 
     fn ground_cover(&self, x: f32, z: f32) -> Option<GroundCover> {
-        Some(GroundCover {
-            green: self.area.cover(x, z).green,
-            snow_line: 1.0e4,
-        })
+        Some(GroundCover { green: self.area.cover(x, z).green, snow_line: 1.0e4 })
     }
 
     fn grain(&self, x: f32, z: f32) -> f32 {
@@ -490,19 +380,14 @@ impl WorldGenerator for Downs {
                 .only_where(|x, z| self.in_clump(rule, x, z) && area.allows(rule, x, z))
                 .places()?;
             for (i, p) in places.into_iter().enumerate() {
-                let Some(model) = self
-                    .models
-                    .pick(area, &rule.part, i as u64 ^ tile.seed() as u64)
-                else {
+                let Some(model) = self.models.pick(area, &rule.part, i as u64 ^ tile.seed() as u64) else {
                     continue;
                 };
                 let place = if def.shape == PartShape::Rock {
                     // Rocks are sized by their part and sunk a quarter.
                     let s = p.scale;
                     let at = p.position - Vec3::Y * size.y * s * 0.25;
-                    Place::new(at.x, at.y, at.z)
-                        .with_yaw_deg(p.yaw_degrees)
-                        .with_stretch(size * s)
+                    Place::new(at.x, at.y, at.z).with_yaw_deg(p.yaw_degrees).with_stretch(size * s)
                 } else {
                     p
                 };
@@ -516,13 +401,7 @@ impl WorldGenerator for Downs {
 /// The pieces that are built meshes (not trees or rocks), merged into one
 /// mesh per material and per group (a POI, a hand spot, a landmark), so
 /// each texture is held once per group.
-pub fn spawn_pieces(
-    world: &mut World,
-    area: &Area,
-    models: &Models,
-    looks: &Looks,
-    solid: bool,
-) -> EngineResult<usize> {
+pub fn spawn_pieces(world: &mut World, area: &Area, models: &Models, looks: &Looks, solid: bool) -> EngineResult<usize> {
     let mut groups: Vec<(&str, Vec<&Piece>)> = vec![];
     for (id, p) in area.landmark_pieces.iter().chain(area.hand_pieces.iter()) {
         groups.push((id, p.iter().collect()));
@@ -534,22 +413,14 @@ pub fn spawn_pieces(
     // mesh stays small enough to cull.
     let mut tiles: BTreeMap<(i32, i32), Vec<&Piece>> = BTreeMap::new();
     for p in &area.bounds {
-        tiles
-            .entry((
-                (p.pos[0] / 128.0).floor() as i32,
-                (p.pos[2] / 128.0).floor() as i32,
-            ))
-            .or_default()
-            .push(p);
+        tiles.entry(((p.pos[0] / 128.0).floor() as i32, (p.pos[2] / 128.0).floor() as i32)).or_default().push(p);
     }
     groups.extend(tiles.into_values().map(|v| ("bounds", v)));
     let mut model_places: BTreeMap<LodId, Vec<Place>> = BTreeMap::new();
     let mut walls: BTreeMap<String, WallSet> = BTreeMap::new();
     let mut meshes = 0;
     for (gi, (_, pieces)) in groups.iter().enumerate() {
-        let Some(first) = pieces.first() else {
-            continue;
-        };
+        let Some(first) = pieces.first() else { continue };
         let origin = Vec3::from(first.pos);
         let mut by_material: BTreeMap<String, Mesh> = BTreeMap::new();
         for (k, p) in pieces.iter().enumerate() {
@@ -557,50 +428,27 @@ pub fn spawn_pieces(
             let size = Vec3::from(def.size);
             if matches!(def.shape, PartShape::Tree | PartShape::Rock) {
                 if let Some(model) = models.pick(area, &p.part, (gi * 31 + k) as u64) {
-                    let size = if def.shape == PartShape::Tree {
-                        Vec3::ONE
-                    } else {
-                        size
-                    };
-                    model_places
-                        .entry(model)
-                        .or_default()
-                        .push(model_place(p, size));
+                    let size = if def.shape == PartShape::Tree { Vec3::ONE } else { size };
+                    model_places.entry(model).or_default().push(model_place(p, size));
                 }
                 continue;
             }
             let material = def.material.clone().unwrap_or_else(|| "limestone".into());
             if def.shape == PartShape::Wall {
                 if !walls.contains_key(&p.part) {
-                    walls.insert(
-                        p.part.clone(),
-                        WallSet::build(world, area, looks, def, &material)?,
-                    );
+                    walls.insert(p.part.clone(), WallSet::build(world, area, looks, def, &material)?);
                 }
                 let (model, place) = walls[&p.part].place(p, size, (gi * 31 + k) as u64);
                 model_places.entry(model).or_default().push(place);
                 if solid {
                     let s = Vec3::from(p.scale) * size;
                     let mid = Vec3::from(p.pos) + Vec3::Y * s.y * 0.5;
-                    world.add_collider_box(
-                        Place::new(mid.x, mid.y, mid.z).with_yaw_deg(p.yaw_deg),
-                        s * Vec3::new(0.5, 0.5, 0.42),
-                    )?;
+                    world.add_collider_box(Place::new(mid.x, mid.y, mid.z).with_yaw_deg(p.yaw_deg), s * Vec3::new(0.5, 0.5, 0.42))?;
                 }
                 continue;
             }
             if let Some(look) = def.masonry.as_deref().filter(|_| p.roll_deg.abs() <= 45.0) {
-                spawn_masonry(
-                    world,
-                    area,
-                    looks,
-                    p,
-                    def,
-                    look,
-                    &material,
-                    (gi * 131 + k) as u32,
-                    solid,
-                )?;
+                spawn_masonry(world, area, looks, p, def, look, &material, (gi * 131 + k) as u32, solid)?;
                 meshes += 1;
                 continue;
             }
@@ -628,11 +476,7 @@ pub fn spawn_pieces(
             }
             let mut mesh = looks.finish(mesh, &material)?;
             if let Some(&[moss, lichen, stains]) = area.parts.age.get(&material) {
-                mesh.set_growth(Growth {
-                    moss,
-                    lichen,
-                    stains,
-                })?;
+                mesh.set_growth(Growth { moss, lichen, stains })?;
             }
             let id = world.spawn(mesh);
             world.set_place(id, Place::new(origin.x, origin.y, origin.z))?;
@@ -667,11 +511,7 @@ fn spawn_masonry(
 ) -> EngineResult<()> {
     let s = Vec3::from(p.scale) * Vec3::from(def.size);
     // Few holes: from afar a missing block reads as a dark window.
-    let spec = Masonry {
-        missing: 0.004,
-        ruin: def.ruin.unwrap_or(0.0).clamp(0.0, 1.0),
-        ..Masonry::default()
-    };
+    let spec = Masonry { missing: 0.004, ruin: def.ruin.unwrap_or(0.0).clamp(0.0, 1.0), ..Masonry::default() };
     let near = match def.shape {
         PartShape::Arch => masonry_arch(s, &spec, seed)?,
         _ => masonry_box(s, &spec, seed)?,
@@ -682,19 +522,9 @@ fn spawn_masonry(
         PartShape::Arch => add_arch(&mut far, &Mat4::IDENTITY, s, color)?,
         _ => add_box(&mut far, &Mat4::IDENTITY, s, color)?,
     }
-    let age = area
-        .parts
-        .age
-        .get(material)
-        .map(|&[moss, lichen, stains]| Growth {
-            moss,
-            lichen,
-            stains,
-        });
+    let age = area.parts.age.get(material).map(|&[moss, lichen, stains]| Growth { moss, lichen, stains });
     let ledge = match (def.shape, def.ledge) {
-        (PartShape::Box, Some(cover)) if cover > 0.0 => {
-            masonry_ledge(&near, s, cover, def.ledge_depth, seed)
-        }
+        (PartShape::Box, Some(cover)) if cover > 0.0 => masonry_ledge(&near, s, cover, def.ledge_depth, seed),
         _ => None,
     };
     let mut near = looks.finish(near, look)?;
@@ -710,13 +540,7 @@ fn spawn_masonry(
     if let Some([r, g, b]) = def.tint {
         place = place.with_tint(rgb(r, g, b));
     }
-    world.spawn_lod_at(
-        vec![
-            LodLevel::new(near, MASONRY_NEAR_M),
-            LodLevel::new(far, 5000.0),
-        ],
-        &[place],
-    )?;
+    world.spawn_lod_at(vec![LodLevel::new(near, MASONRY_NEAR_M), LodLevel::new(far, 5000.0)], &[place])?;
     if let Some([climb, hang]) = def.ivy {
         if let Some(ivy) = masonry_ivy(def.shape, s, climb, hang, seed) {
             let bare = Place::new(p.pos[0], p.pos[1], p.pos[2])
@@ -730,15 +554,11 @@ fn spawn_masonry(
         world.spawn_lod_at(ledge.lod_levels(), &[bare_place(p)])?;
     }
     if solid && def.shape == PartShape::Box {
-        let mid = Mat4::from_rotation_y(p.yaw_deg.to_radians())
-            * Mat4::from_rotation_x(p.pitch_deg.to_radians());
+        let mid = Mat4::from_rotation_y(p.yaw_deg.to_radians()) * Mat4::from_rotation_x(p.pitch_deg.to_radians());
         let up = mid.transform_vector3(Vec3::Y * s.y * 0.5);
         let at = Vec3::from(p.pos) + up;
         world.add_collider_box(
-            Place::new(at.x, at.y, at.z)
-                .with_yaw_deg(p.yaw_deg)
-                .with_pitch_deg(p.pitch_deg)
-                .with_roll_deg(p.roll_deg),
+            Place::new(at.x, at.y, at.z).with_yaw_deg(p.yaw_deg).with_pitch_deg(p.pitch_deg).with_roll_deg(p.roll_deg),
             s * 0.5,
         )?;
     }
@@ -746,10 +566,7 @@ fn spawn_masonry(
 }
 
 fn bare_place(p: &Piece) -> Place {
-    Place::new(p.pos[0], p.pos[1], p.pos[2])
-        .with_yaw_deg(p.yaw_deg)
-        .with_pitch_deg(p.pitch_deg)
-        .with_roll_deg(p.roll_deg)
+    Place::new(p.pos[0], p.pos[1], p.pos[2]).with_yaw_deg(p.yaw_deg).with_pitch_deg(p.pitch_deg).with_roll_deg(p.roll_deg)
 }
 
 /// Moss over the lips and grass along the top edges of a masonry box of
@@ -757,44 +574,19 @@ fn bare_place(p: &Piece) -> Place {
 /// `near` so nothing stands over a fallen block. `depth`: how far the top
 /// runs back from each lip (an impost ledge round its pier); none: the
 /// whole top is open and only the two long edges grow.
-fn masonry_ledge(
-    near: &Mesh,
-    s: Vec3,
-    cover: f32,
-    depth: Option<f32>,
-    seed: u32,
-) -> Option<LedgeModel> {
+fn masonry_ledge(near: &Mesh, s: Vec3, cover: f32, depth: Option<f32>, seed: u32) -> Option<LedgeModel> {
     let (hw, hd, y) = (s.x * 0.5, s.z * 0.5, s.y);
     // A narrow ledge holds short grass; an open top holds weeds.
-    let (tuft_height, tufts_per_m) = if depth.is_some() {
-        (0.3, 3.5)
-    } else {
-        (0.9, 6.0)
-    };
-    let mut g = LedgeGrowth::new(
-        Ledge {
-            cover: cover.min(1.0),
-            tuft_height,
-            tufts_per_m,
-            ..Ledge::default()
-        },
-        seed ^ 0x1ED6E,
-    );
+    let (tuft_height, tufts_per_m) = if depth.is_some() { (0.3, 3.5) } else { (0.9, 6.0) };
+    let mut g =
+        LedgeGrowth::new(Ledge { cover: cover.min(1.0), tuft_height, tufts_per_m, ..Ledge::default() }, seed ^ 0x1ED6E);
     let long = [
         ([Vec3::new(-hw, y, hd), Vec3::new(hw, y, hd)], Vec3::Z, s.z),
-        (
-            [Vec3::new(hw, y, -hd), Vec3::new(-hw, y, -hd)],
-            -Vec3::Z,
-            s.z,
-        ),
+        ([Vec3::new(hw, y, -hd), Vec3::new(-hw, y, -hd)], -Vec3::Z, s.z),
     ];
     let short = [
         ([Vec3::new(hw, y, hd), Vec3::new(hw, y, -hd)], Vec3::X, s.x),
-        (
-            [Vec3::new(-hw, y, -hd), Vec3::new(-hw, y, hd)],
-            -Vec3::X,
-            s.x,
-        ),
+        ([Vec3::new(-hw, y, -hd), Vec3::new(-hw, y, hd)], -Vec3::X, s.x),
     ];
     match depth {
         Some(d) => {
@@ -875,13 +667,7 @@ impl WallSet {
     const HEIGHTS: [f32; 5] = [1.05, 1.35, 1.75, 2.3, 3.0];
     const SEEDS: u32 = 3;
 
-    pub fn build(
-        world: &mut World,
-        area: &Area,
-        looks: &Looks,
-        def: &PartDef,
-        material: &str,
-    ) -> EngineResult<Self> {
+    pub fn build(world: &mut World, area: &Area, looks: &Looks, def: &PartDef, material: &str) -> EngineResult<Self> {
         let length = 2.5;
         let size = def.size;
         let tint = def.tint.map_or(Color::WHITE, |[r, g, b]| rgb(r, g, b));
@@ -890,29 +676,19 @@ impl WallSet {
             .enumerate()
             .flat_map(|(hi, &h)| {
                 (0..Self::SEEDS).map(move |k| {
-                    let spec = WallSpec {
-                        base_width: size[2] * 1.1,
-                        top_width: size[2] * 0.72,
-                        tint,
-                        ..WallSpec::default()
-                    };
+                    let spec = WallSpec { base_width: size[2] * 1.1, top_width: size[2] * 0.72, tint, ..WallSpec::default() };
                     (spec.height(h).length(length), hi as u32 * 10 + k)
                 })
             })
             .collect();
         let models = build_all(&specs, |(spec, seed)| drystone_wall_with(spec, *seed, None))?;
-        let mut classes: Vec<(f32, Vec<LodId>)> =
-            Self::HEIGHTS.iter().map(|&h| (h, vec![])).collect();
+        let mut classes: Vec<(f32, Vec<LodId>)> = Self::HEIGHTS.iter().map(|&h| (h, vec![])).collect();
         for ((spec, _), mut m) in specs.iter().zip(models) {
             for level in m.levels_mut() {
                 let mesh = std::mem::take(level);
                 *level = looks.finish(mesh, material)?;
                 if let Some(&[moss, lichen, stains]) = area.parts.age.get(material) {
-                    level.set_growth(Growth {
-                        moss,
-                        lichen,
-                        stains,
-                    })?;
+                    level.set_growth(Growth { moss, lichen, stains })?;
                 }
             }
             let id = world.spawn_lod(m.lod_levels())?;
@@ -927,19 +703,10 @@ impl WallSet {
     /// needs no more than a little stretch, then stretched to fit exactly.
     pub fn place(&self, p: &Piece, size: Vec3, k: u64) -> (LodId, Place) {
         let s = Vec3::from(p.scale) * size;
-        let (h, ids) = self
-            .classes
-            .iter()
-            .find(|c| c.0 * 1.12 >= s.y)
-            .unwrap_or_else(|| self.classes.last().expect("classes"));
+        let (h, ids) = self.classes.iter().find(|c| c.0 * 1.12 >= s.y).unwrap_or_else(|| self.classes.last().expect("classes"));
         let id = ids[(k % ids.len() as u64) as usize];
         let stretch = Vec3::new(s.x / self.length, s.y / h, p.scale[2]);
-        (
-            id,
-            Place::new(p.pos[0], p.pos[1], p.pos[2])
-                .with_yaw_deg(p.yaw_deg)
-                .with_stretch(stretch),
-        )
+        (id, Place::new(p.pos[0], p.pos[1], p.pos[2]).with_yaw_deg(p.yaw_deg).with_stretch(stretch))
     }
 }
 
@@ -975,3 +742,4 @@ pub fn spawn_road(world: &mut World, area: &Area, looks: &Looks) -> EngineResult
     }
     Ok(())
 }
+

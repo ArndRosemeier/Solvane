@@ -81,17 +81,8 @@ impl ItemLooks {
     /// to `game/`; None for a base that is not held.
     pub fn held_model(&self, base: &str, tier: u32) -> Option<String> {
         let model = &self.held.bases.get(base)?.model;
-        let built = self
-            .held
-            .tiers_built
-            .iter()
-            .copied()
-            .min_by_key(|t| (t.abs_diff(tier), *t))?;
-        let file = self
-            .held
-            .file
-            .replace("{model}", model)
-            .replace("{tier}", &built.to_string());
+        let built = self.held.tiers_built.iter().copied().min_by_key(|t| (t.abs_diff(tier), *t))?;
+        let file = self.held.file.replace("{model}", model).replace("{tier}", &built.to_string());
         Some(format!("{}/{}", self.held.dir, file))
     }
 
@@ -99,11 +90,7 @@ impl ItemLooks {
     pub fn armour(&self, weight: &str, slot: &str, tier: u32) -> Option<(&[String], &str)> {
         let w = self.armour.weights.get(weight)?;
         let garments = w.slots.get(slot)?;
-        let colours = self
-            .armour
-            .tier_colours
-            .get(&tier.to_string())
-            .or_else(|| self.armour.tier_colours.values().last())?;
+        let colours = self.armour.tier_colours.get(&tier.to_string()).or_else(|| self.armour.tier_colours.values().last())?;
         Some((garments, colours.get(&w.finish)?.as_str()))
     }
 
@@ -112,10 +99,7 @@ impl ItemLooks {
     }
 
     pub fn ability_icon(&self, class: &str, id: &str) -> String {
-        self.icons
-            .abilities
-            .replace("{class}", class)
-            .replace("{id}", id)
+        self.icons.abilities.replace("{class}", class).replace("{id}", id)
     }
 }
 
@@ -140,36 +124,20 @@ mod tests {
         let rules = Rules::load(game().join("../data")).unwrap();
         let mut missing = Vec::new();
         for b in &rules.items.bases {
-            let held = matches!(
-                b.slot,
-                Slot::MainHand | Slot::OffHand | Slot::TwoHand | Slot::Ranged
-            );
+            let held = matches!(b.slot, Slot::MainHand | Slot::OffHand | Slot::TwoHand | Slot::Ranged);
             if held && looks.held_model(&b.id, 1).is_none() {
                 missing.push(format!("{}: no held model", b.id));
             }
             if let Some(w) = b.armor_weight {
-                let weight = serde_json::to_value(w)
-                    .unwrap()
-                    .as_str()
-                    .unwrap()
-                    .to_string();
-                let slot = serde_json::to_value(b.slot)
-                    .unwrap()
-                    .as_str()
-                    .unwrap()
-                    .to_string();
-                if looks.armour(&weight, &slot, 1).is_none()
-                    || looks.armour(&weight, &slot, 2).is_none()
-                {
+                let weight = serde_json::to_value(w).unwrap().as_str().unwrap().to_string();
+                let slot = serde_json::to_value(b.slot).unwrap().as_str().unwrap().to_string();
+                if looks.armour(&weight, &slot, 1).is_none() || looks.armour(&weight, &slot, 2).is_none() {
                     missing.push(format!("{}: no armour look for {weight} {slot}", b.id));
                 }
             }
         }
         assert!(missing.is_empty(), "{missing:#?}");
-        assert_eq!(
-            looks.held_model("sword_1h", 5).unwrap(),
-            "assets/items/weapon_short_sword_t2.glb"
-        );
+        assert_eq!(looks.held_model("sword_1h", 5).unwrap(), "assets/items/weapon_short_sword_t2.glb");
     }
 
     #[test]
@@ -209,32 +177,21 @@ mod tests {
 
     fn check_weapons(load: usize) {
         let looks = looks();
-        let mut models: Vec<&str> = looks
-            .held
-            .bases
-            .values()
-            .map(|b| b.model.as_str())
-            .collect();
+        let mut models: Vec<&str> = looks.held.bases.values().map(|b| b.model.as_str()).collect();
         models.sort_unstable();
         models.dedup();
         let mut bad = Vec::new();
         let mut loaded = 0;
         for model in models {
             for tier in &looks.held.tiers_built {
-                let file = looks
-                    .held
-                    .file
-                    .replace("{model}", model)
-                    .replace("{tier}", &tier.to_string());
+                let file = looks.held.file.replace("{model}", model).replace("{tier}", &tier.to_string());
                 let rel = format!("{}/{}", looks.held.dir, file);
                 let bytes = std::fs::read(game().join(&rel)).unwrap_or_default();
                 if !String::from_utf8_lossy(&bytes).contains("\"grip\"") {
                     bad.push(format!("{rel}: missing, or no grip node"));
                 } else if loaded < load {
                     loaded += 1;
-                    if let Err(e) =
-                        engine::prelude::Model::load_scene_with(&rel, game(), &Default::default())
-                    {
+                    if let Err(e) = engine::prelude::Model::load_scene_with(&rel, game(), &Default::default()) {
                         bad.push(format!("{rel}: {e}"));
                     }
                 }
