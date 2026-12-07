@@ -32,18 +32,20 @@ use solvane_game::character::Base;
 use solvane_game::clips::style_key;
 use solvane_game::clips::ClipBook;
 use solvane_game::combat_hud::{CombatHud, HudInput};
+use solvane_game::coop::{self as net, GuestSide, HostSide, HubConfig, Notice};
 use solvane_game::encounters::{CreatureLooks, EncountersFile};
 use solvane_game::front::{self, Front, FrontOut, Step};
 use solvane_game::fx::{Bodies, Body, SpellFx, Stage, Timing, BOLT_MPS};
 use solvane_game::held::Held;
 use solvane_game::host::{Event, Host, Motion, TICK_HZ};
-use solvane_game::intent::Intent;
+use solvane_game::intent::{Intent, PlayerId};
 use solvane_game::inventory_ui::InventoryUi;
 use solvane_game::items_check::ItemsCheck;
 use solvane_game::look::{LightFile, MoonLook, RegionLight};
 use solvane_game::nav::WalkMap;
 use solvane_game::portals::{self, PortalLooks, Portals, Stone};
 use solvane_game::quest_ui::QuestUi;
+use solvane_game::remote::Others;
 use solvane_game::sky_clock::SkyClock;
 use solvane_game::space::LandSpace;
 use solvane_game::townsfolk::{Folk, FolkSpec};
@@ -363,6 +365,108 @@ fn version() -> &'static str {
 /// The play loop: one per-frame closure, made when a character enters the world.
 type Play = Box<dyn FnMut(&mut World, &Frame) -> EngineResult<()>>;
 
+/// How the world is entered: alone (friends may be invited later), opened
+/// to friends at once, or as a friend's guest with their world's code.
+#[derive(Clone, Debug, PartialEq)]
+enum Coop {
+    Solo,
+    Host,
+    Join(String),
+}
+
+/// The co-op session in play (alpha M6, `coop.rs`).
+enum Session {
+    Solo,
+    Hosting(Box<HostSide>),
+    Guest(Box<GuestSide>),
+}
+
+impl Session {
+    fn active(&self) -> bool {
+        !matches!(self, Session::Solo)
+    }
+
+    fn guest(&self) -> bool {
+        matches!(self, Session::Guest(_))
+    }
+
+    /// What this screen's player wants: applied by the host, or sent to it.
+    fn act(&mut self, host: &mut Host, who: PlayerId, intent: Intent) {
+        match self {
+            Session::Guest(g) => g.act(host, intent),
+            _ => host.apply_intent(who, intent),
+        }
+    }
+}
+
+/// A friend or a host in this same process, for verify runs (`SOLVANE_DEMO=coop`, `coop-guest`).
+enum Peer {
+    Guest(Box<net::BotGuest>),
+    Host(Box<net::HeadlessHost>),
+}
+
+/// Starts the game again on its front end, with a line to show there
+/// (`SOLVANE_NOTICE`): back to the menu after a co-op session ended.
+fn relaunch(notice: Option<&str>) {
+    if let Ok(exe) = std::env::current_exe() {
+        let mut c = std::process::Command::new(exe);
+        c.env_remove("SOLVANE_PLAY").env_remove("SOLVANE_COOP");
+        if let Some(n) = notice {
+            c.env("SOLVANE_NOTICE", n);
+        }
+        let _ = c.spawn();
+    }
+}
+
+/// A made character for the co-op demos (the in-process friend, or this
+/// screen's player as a guest): a human of `class` at `level`.
+fn demo_character(
+    rules: &'static Rules,
+    name: &str,
+    class: &str,
+    level: u32,
+) -> EngineResult<CharacterSave> {
+    use solvane_rules::save::{Body, Look, NewCharacter};
+    let deity = rules
+        .deities_of("human", class)
+        .map_err(bad)?
+        .first()
+        .cloned()
+        .flatten();
+    let mut c = rules
+        .new_character(
+            &NewCharacter {
+                name: name.into(),
+                people: "human".into(),
+                class: class.into(),
+                deity,
+                look: Look {
+                    body: Body::F,
+                    height_m: 1.72,
+                    face_seed: 3,
+                    face: Default::default(),
+                    skin_tone: 0.0,
+                    hair: String::new(),
+                    beard: String::new(),
+                    hair_colour: "#5a3c26".into(),
+                    skin_colour: String::new(),
+                    eye_colour: "#4a6b8a".into(),
+                },
+                world: front::WORLD.into(),
+                seed: 11,
+            },
+            version(),
+            now_s(),
+        )
+        .map_err(|e| bad(e.0))?;
+    if level != c.level {
+        c.inventory = solvane_game::host::starting_inventory(rules, class, level, PlayerId(1), 11)
+            .map_err(bad)?;
+        c.level = level;
+    }
+    Ok(c)
+}
+
 /// Every asset file the game needs is there, or the game does not start:
 /// one error with the whole list (no stand-ins).
 fn check_assets() -> EngineResult<()> {
@@ -478,17 +582,34 @@ fn main() -> EngineResult<()> {
         Some(f)
     };
     let mut play: Option<Play> = None;
+    // SOLVANE_COOP=host opens the world to friends at once; join:<code>
+    // joins a friend's (with SOLVANE_PLAY's character), join-file:<path>
+    // reads the code from a file (two-process tests: the host writes it,
+    // SOLVANE_COOP_CODE_FILE).
+    let coop = match setting("SOLVANE_COOP") {
+        None => Coop::Solo,
+        Some(v) if v == "host" => Coop::Host,
+        Some(v) => match v.split_once(':') {
+            Some(("join", code)) => Coop::Join(code.trim().to_string()),
+            Some(("join-file", path)) => Coop::Join(wait_for_code(path)?),
+            _ => {
+                return Err(bad(format!(
+                    "SOLVANE_COOP={v}: use host, join:<code> or join-file:<path>"
+                )))
+            }
+        },
+    };
     if let Some(name) = setting("SOLVANE_PLAY") {
         let saves = SaveDir::new(default_save_root(), rules);
         let c = saves
             .load_character(&solvane_rules::save::slug(&name), version())
             .map_err(bad)?;
         front = None;
-        play = Some(start_play(rules, Some(c), false)?);
+        play = Some(start_play(rules, Some(c), false, coop.clone())?);
     } else if direct {
-        play = Some(start_play(rules, None, false)?);
+        play = Some(start_play(rules, None, false, coop.clone())?);
     }
-    let mut entering: Option<(CharacterSave, u32)> = None;
+    let mut entering: Option<(CharacterSave, Coop, u32)> = None;
     Engine::run_with_settings("Solvane", settings, move |world, frame| {
         if frame.first {
             // Escape is the game's: it clears the target or opens the game menu.
@@ -502,26 +623,48 @@ fn main() -> EngineResult<()> {
         };
         // Into the world: the loading screen goes up (its own thread, so it
         // keeps moving while start_play holds this one), the next frame loads.
-        if let Some((c, n)) = entering.as_mut() {
+        if let Some((c, how, n)) = entering.as_mut() {
             *n += 1;
             if *n == 1 {
-                f.show_loading(world, &enter_text(&c.name));
+                let text = match how {
+                    Coop::Join(code) => format!("{} joins the world {code}...", c.name),
+                    _ => enter_text(&c.name),
+                };
+                f.show_loading(world, &text);
             }
             if *n >= 2 {
-                let c = c.clone();
+                let (c, how) = (c.clone(), how.clone());
                 entering = None;
                 f.leave(world);
-                play = Some(start_play(rules, Some(c), front_demo)?);
+                play = Some(start_play(rules, Some(c), front_demo, how)?);
             }
             return Ok(());
         }
         match f.frame(world, frame)? {
             FrontOut::Stay => {}
             FrontOut::Quit => world.request_exit(),
-            FrontOut::Play(c) => entering = Some((*c, 0)),
+            FrontOut::Play(c) => entering = Some((*c, Coop::Solo, 0)),
+            FrontOut::Join(c, code) => entering = Some((*c, Coop::Join(code), 0)),
         }
         Ok(())
     })
+}
+
+/// A friend's world code from a file the host writes (two-process tests),
+/// waiting up to two minutes for it.
+fn wait_for_code(path: &str) -> EngineResult<String> {
+    let t = std::time::Instant::now();
+    loop {
+        if let Ok(code) = std::fs::read_to_string(path) {
+            if !code.trim().is_empty() {
+                return Ok(code.trim().to_string());
+            }
+        }
+        if t.elapsed().as_secs() > 120 {
+            return Err(bad(format!("no world code in {path} after two minutes")));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
 }
 
 /// The line under the loading tunnel.
@@ -535,7 +678,20 @@ fn start_play(
     rules: &'static Rules,
     character: Option<CharacterSave>,
     front_demo: bool,
+    coop: Coop,
 ) -> EngineResult<Play> {
+    // SOLVANE_DEMO=coop: a friend joins from this same process and fights
+    // beside the bot; coop-guest: this screen is the guest of a host world
+    // that runs in this process without a screen.
+    let coop_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "coop");
+    let guest_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "coop-guest");
+    let character = if guest_demo {
+        Some(demo_character(rules, "Wren", "paladin", 10)?)
+    } else {
+        character
+    };
+    // A guest's world is the host's: it arrives over the wire.
+    let joining = matches!(coop, Coop::Join(_)) || guest_demo;
     let area = Arc::new(Area::load(&land::areas_dir(), "suncoast_patch").map_err(bad)?);
     // The continent the patch is set into (world plan W1): the land beyond it.
     let continent = Arc::new(Continent::new(
@@ -582,15 +738,25 @@ fn start_play(
         .flat_map(|c| c.mobs.iter().map(|m| m.creature.clone()))
         .collect();
     let demo_camp = camps.iter().find(|c| c.id == DEMO_CAMP).map(|c| c.at);
-    host.spawn_camps(camps, |x, z| area.height(x, z))
-        .map_err(bad)?;
+    // The in-process host of the guest demo gets the same camps.
+    // (With SOLVANE_COOP the demos use the real server and another process.)
+    let in_process = matches!(coop, Coop::Solo);
+    let demo_host_camps = (guest_demo && in_process).then(|| camps.clone());
+    if !joining {
+        host.spawn_camps(camps, |x, z| area.height(x, z))
+            .map_err(bad)?;
+    }
     let creature_models =
         CreatureModels::load(&root().join("assets/creatures"), looks, &creatures)?;
     // Butterflies, songbirds, midges, fireflies and moths round the player.
     let mut ambient = solvane_game::ambient::Ambient::new(area.clone(), continent.clone(), 0x0501_7A2E)?;
     // Deer, boar, foxes, rabbits and pheasants in the open land (data/wildlife.json).
-    let mut wildlife =
-        solvane_game::wildlife::Wildlife::load(&root(), area.clone(), continent.clone(), 0x3117_D11F)?;
+    let mut wildlife = solvane_game::wildlife::Wildlife::load(
+        &root(),
+        area.clone(),
+        continent.clone(),
+        0x3117_D11F,
+    )?;
     wildlife.check(rules)?;
     // The front-end demo plays no bot: it only enters, saves and loads back.
     let demo = !front_demo
@@ -710,9 +876,11 @@ fn start_play(
         .filter(|k| !k.is_empty() && k.parse::<usize>().is_err())
     {
         let from = Vec2::new(start.at[0], start.at[1]);
-        let site = wildlife
-            .find(&kind, from, 4000.0)?
-            .ok_or_else(|| bad(format!("SOLVANE_WILD={kind}: no group within 4 km of the start")))?;
+        let site = wildlife.find(&kind, from, 4000.0)?.ok_or_else(|| {
+            bad(format!(
+                "SOLVANE_WILD={kind}: no group within 4 km of the start"
+            ))
+        })?;
         let back = (from - site).normalize_or(Vec2::X);
         let at = site + back * 45.0;
         start.at = [at.x, at.y];
@@ -738,11 +906,11 @@ fn start_play(
         .clone()
         .unwrap_or_else(|| "veridia".into());
     let mut world_save = match &character {
-        Some(_) => saves
+        Some(_) if !joining => saves
             .load_world(front::WORLD, version())
             .map_err(bad)?
             .unwrap_or_else(|| WorldSave::new(front::WORLD, version(), now_s())),
-        None => WorldSave::new(front::WORLD, version(), now_s()),
+        _ => WorldSave::new(front::WORLD, version(), now_s()),
     };
     let mut feet0 = feet0;
     if let Some(p) = character
@@ -758,6 +926,8 @@ fn start_play(
         start.yaw_deg = p.yaw_deg;
     }
     let who = match &character {
+        // A guest's player arrives with the host's world.
+        _ if joining => PlayerId(0),
         Some(c) => host
             .join_saved(c, feet0.to_array(), start.yaw_deg)
             .map_err(bad)?,
@@ -769,7 +939,7 @@ fn start_play(
         }
         None => host.join("Lorenzo", feet0.to_array(), start.yaw_deg),
     };
-    if character.is_some() {
+    if character.is_some() && !joining {
         let laid = host.restore_world(&world_save);
         eprintln!(
             "solvane: world {} restored ({laid} mobs still dead)",
@@ -802,22 +972,27 @@ fn start_play(
     let mut paused = false;
     let menu_skin = UiSkin::load(root().join("ui/skin.json"))?;
     let mut front_check = 0u32;
-    let my_unit = host
-        .player(who)
-        .map(|p| p.unit)
-        .ok_or_else(|| bad("no player"))?;
-    let kit = host
-        .player(who)
-        .map(|p| p.kit.clone())
-        .ok_or_else(|| bad("no player"))?;
-    let mut slot_ids: Vec<String> = host
-        .fight()
-        .unit(my_unit)
-        .sheet()
-        .abilities
-        .iter()
-        .map(|a| a.id.clone())
-        .collect();
+    let (mut who, mut my_unit, kit, mut slot_ids) = match &character {
+        // Known once the host's world is here.
+        Some(c) if joining => (
+            who,
+            0,
+            solvane_game::host::Kit::new(c.class.clone(), c.people.clone(), c.level),
+            vec![],
+        ),
+        _ => {
+            let p = host.player(who).ok_or_else(|| bad("no player"))?;
+            let slots: Vec<String> = host
+                .fight()
+                .unit(p.unit)
+                .sheet()
+                .abilities
+                .iter()
+                .map(|a| a.id.clone())
+                .collect();
+            (who, p.unit, p.kit.clone(), slots)
+        }
+    };
     let style = rules.class(&kit.class).map_err(bad)?.weapon.style;
     // Portal spells ask where to go before they are cast.
     let portal_spells: BTreeSet<String> = rules
@@ -860,7 +1035,7 @@ fn start_play(
         .garments
         .as_ref()
         .map(|d| solvane_game::outfit::Wardrobe::new(d, rig.model.clone()));
-    let mut inv_ui = InventoryUi::new(&root().join("ui"), item_looks)?;
+    let mut inv_ui = InventoryUi::new(&root().join("ui"), item_looks.clone())?;
     // The player's face: blinks, and a wince when hit (morph targets of the Actors player).
     let mut face = solvane_game::face::Face::default();
     let mut lens_on = false;
@@ -900,7 +1075,20 @@ fn start_play(
         .path(start.at, stop_at, 400_000)
         .unwrap_or_else(|| vec![stop_at]);
     let mut bot = FightBot::new(route, camp);
-    let has = |id: &str| slot_ids.iter().any(|s| s == id);
+    // A guest's bar comes with the host's world: its class's abilities of its level meanwhile.
+    let known: Vec<String> = if joining {
+        rules
+            .class(&kit.class)
+            .map_err(bad)?
+            .abilities
+            .iter()
+            .filter(|a| a.level <= kit.level)
+            .map(|a| a.id.clone())
+            .collect()
+    } else {
+        slot_ids.clone()
+    };
+    let has = |id: &str| known.iter().any(|s| s == id);
     bot.opener = has("flash_of_dawn").then(|| "flash_of_dawn".to_string());
     bot.strike = has("sun_lance_smite").then(|| "sun_lance_smite".to_string());
     bot.heals = ["hearth_light_mend_zeal", "hearth_light_mend"]
@@ -908,6 +1096,116 @@ fn start_play(
         .filter(|h| has(h))
         .map(|h| h.to_string())
         .collect();
+
+    // Co-op (alpha M6): the session, and for the co-op demos a peer in this process.
+    let relay = net::Relay::new();
+    let make = {
+        let area = area.clone();
+        move |snap: &solvane_game::host::WorldSnap, me: PlayerId| {
+            Host::from_snapshot(
+                rules,
+                LandSpace { area: area.clone() },
+                area.region_name(),
+                area.sites(),
+                area.map.continent.clone(),
+                snap,
+                me,
+            )
+        }
+    };
+    let stand_in = {
+        let area = area.clone();
+        move || {
+            Host::new(
+                rules,
+                LandSpace { area: area.clone() },
+                area.region_name(),
+                area.sites(),
+            )
+        }
+    };
+    let my_name = character
+        .as_ref()
+        .map_or_else(|| "Lorenzo".to_string(), |c| c.name.clone());
+    let options = |name: &str| net::host_options(rules, version(), front::WORLD, name);
+    let mut peer: Option<Peer> = None;
+    let mut session = if let Some(camps) = demo_host_camps {
+        // The host's world runs here without a screen; this screen joins it.
+        let mut h = stand_in().with_continent(area.map.continent.clone());
+        h.set_travel_nodes(host.travel_nodes().to_vec());
+        h.spawn_camps(camps, |x, z| area.height(x, z))
+            .map_err(bad)?;
+        h.join("Hostling", feet0.to_array(), start.yaw_deg);
+        let side = HostSide::open(
+            net::memory_hub(&relay, "Hostling"),
+            options("Hostling"),
+            &mut h,
+        );
+        let mut hh = net::HeadlessHost { host: h, side };
+        let ground = |x: f32, z: f32| continent.height(x, z);
+        let code = (0..5)
+            .find_map(|_| {
+                hh.step(0, 0.0, clock_s, ground)
+                    .into_iter()
+                    .find_map(|n| match n {
+                        Notice::Opened { code } => Some(code),
+                        _ => None,
+                    })
+            })
+            .ok_or_else(|| bad("the in-process host did not open its world"))?;
+        peer = Some(Peer::Host(Box::new(hh)));
+        let c = character
+            .clone()
+            .expect("the guest demo makes its character");
+        Session::Guest(Box::new(GuestSide::join(
+            net::memory_hub(&relay, &my_name),
+            &code,
+            version(),
+            c,
+        )))
+    } else if coop_demo && in_process {
+        Session::Hosting(Box::new(HostSide::open(
+            net::memory_hub(&relay, &my_name),
+            options(&my_name),
+            &mut host,
+        )))
+    } else {
+        match &coop {
+            Coop::Solo => Session::Solo,
+            Coop::Host => {
+                let cfg = HubConfig::load(&root()).map_err(bad)?;
+                Session::Hosting(Box::new(HostSide::open(
+                    cfg.connect(&my_name),
+                    options(&my_name),
+                    &mut host,
+                )))
+            }
+            Coop::Join(code) => {
+                let cfg = HubConfig::load(&root()).map_err(bad)?;
+                let c = character
+                    .clone()
+                    .ok_or_else(|| bad("joining a friend needs a made character"))?;
+                Session::Guest(Box::new(GuestSide::join(
+                    cfg.connect(&my_name),
+                    code,
+                    version(),
+                    c,
+                )))
+            }
+        }
+    };
+    let code_file = setting("SOLVANE_COOP_CODE_FILE");
+    // Other players' bodies.
+    let mut others = Others::new(
+        &root(),
+        book.clone(),
+        item_looks.ok_or_else(|| bad("no item looks"))?,
+    );
+    let (mut friends_joined, mut coop_code) = (0u32, None::<String>);
+    // What the in-process friend of the co-op demo saw: blows and kills.
+    let mut friend_seen = (0u32, 0u32);
+    let mut other_drawn = false;
+    let mut over: Option<String> = None;
 
     let mut body: Option<EntityId> = None;
     let mut mob_bodies: BTreeMap<UnitId, MobBody> = BTreeMap::new();
@@ -1040,6 +1338,126 @@ fn start_play(
                 PlaySound::ambient().looped().volume(0.2).fade_in(3.0),
             );
         }
+        // Co-op: the session's news first (a guest's world arrives here, also
+        // while loading), then a peer in this process (the co-op demos).
+        let mut notices = vec![];
+        match &mut session {
+            Session::Hosting(hs) => {
+                let lead = who;
+                notices.extend(hs.poll(&mut host, |h, w| {
+                    let p = h.player(lead).expect("the host plays");
+                    // Guests stand beside the host, left and right in turn.
+                    let side = if w.0 % 2 == 1 { 1.0 } else { -1.0 };
+                    let off = 2.2 * w.0.div_ceil(2) as f32 * side;
+                    let y = p.yaw_deg.to_radians();
+                    let (x, z) = (p.feet[0] - y.cos() * off, p.feet[2] + y.sin() * off);
+                    ([x, continent.height(x, z) + 0.05, z], p.yaw_deg)
+                }));
+            }
+            Session::Guest(g) => {
+                notices.extend(g.poll(&mut host, &make));
+                if let Some(c) = g.clock_s.take() {
+                    clock_s = c;
+                }
+            }
+            Session::Solo => {}
+        }
+        match peer.as_mut() {
+            Some(Peer::Host(hh)) => {
+                let steps = frame.sim.steps;
+                for n in hh.step(steps, frame.dt, clock_s, |x, z| continent.height(x, z)) {
+                    eprintln!("solvane: in-process host: {n:?}");
+                }
+            }
+            Some(Peer::Guest(bg)) => {
+                for n in bg.step(frame.dt, |x, z| continent.height(x, z), &make) {
+                    eprintln!("solvane: in-process friend: {n:?}");
+                }
+                world.report("friend_hits_seen", bg.hits_seen);
+                world.report("friend_kills_seen", bg.kills_seen);
+                friend_seen = (bg.hits_seen, bg.kills_seen);
+            }
+            None => {}
+        }
+        for n in notices {
+            match n {
+                Notice::Opened { code } => {
+                    combat_hud.say(
+                        format!("Friends can join your world with the code {code}"),
+                        "gold",
+                    );
+                    if let Some(f) = &code_file {
+                        if let Err(e) = std::fs::write(f, &code) {
+                            return Err(bad(format!("SOLVANE_COOP_CODE_FILE {f}: {e}")));
+                        }
+                    }
+                    if coop_demo && in_process && peer.is_none() {
+                        let c = demo_character(rules, "Bram", "warrior", 10)?;
+                        peer = Some(Peer::Guest(Box::new(net::BotGuest::join(
+                            net::memory_hub(&relay, "Bram"),
+                            &code,
+                            version(),
+                            c,
+                            stand_in(),
+                        ))));
+                    }
+                    eprintln!("solvane: the world is open to friends, code {code}");
+                    coop_code = Some(code);
+                }
+                Notice::Failed { reason } => {
+                    eprintln!("solvane: co-op: {reason}");
+                    combat_hud.say(reason, "bad");
+                }
+                Notice::Joined { name, .. } => {
+                    friends_joined += 1;
+                    combat_hud.say(format!("{name} joins the world"), "gold");
+                }
+                Notice::Left { name, .. } => {
+                    combat_hud.say(format!("{name} went home"), "quiet");
+                }
+                Notice::Welcome { who: me } => {
+                    let p = host
+                        .player(me)
+                        .ok_or_else(|| bad("the host's world has no place for us"))?;
+                    who = me;
+                    my_unit = p.unit;
+                    feet0 = Vec3::from_array(p.feet);
+                    start.yaw_deg = p.yaw_deg;
+                    cam.yaw = p.yaw_deg;
+                    drawn_yaw = p.yaw_deg;
+                    eprintln!("solvane: in the host's world as player {}", me.0);
+                }
+                Notice::HostClosing { seconds } => combat_hud.say(
+                    format!("The host is leaving: you go home in {seconds:.0} s"),
+                    "bad",
+                ),
+                Notice::Over { reason } => {
+                    eprintln!("solvane: co-op over: {reason}");
+                    over = Some(reason);
+                }
+            }
+        }
+        // The host is gone (or never let us in): our character is saved as
+        // our copy of the host's world has it, and we go home.
+        if let Some(reason) = over.take() {
+            if let (Some(c), true) = (character.as_ref(), host.is_mirror()) {
+                if let Some(new) =
+                    host.character_save(who, c, front::WORLD, &map_id, played_s, now_s(), version())
+                {
+                    saves.save_character(&new).map_err(|e| bad(e.0))?;
+                    character = Some(new);
+                }
+            }
+            if let Session::Guest(g) = &mut session {
+                g.leave();
+            }
+            if std::env::var_os("ENGINE_VERIFY").is_some() {
+                return Err(bad(format!("co-op: {reason}")));
+            }
+            relaunch(Some(&format!("Back from co-op: {reason}.")));
+            world.request_exit();
+            return Ok(());
+        }
         if let Some(l) = land_loader.as_mut() {
             let Some(stats) = l.step(world, load_budget)? else {
                 world.set_loading_progress(0.85 * l.progress());
@@ -1048,6 +1466,11 @@ fn start_play(
             land_loader = None;
             world.report("piece_meshes", stats.piece_meshes);
             towns_near_start = Some(0);
+        }
+        // A guest waits for the host's world before its ground loads.
+        if session.guest() && !host.is_mirror() && over.is_none() {
+            world.set_loading_progress(0.85);
+            return Ok(());
         }
         // Every town near the start before the world shows (no pop-in on
         // the first frames), as many per frame as the budget allows.
@@ -1142,7 +1565,8 @@ fn start_play(
         {
             paused = !paused;
         }
-        let frozen = paused && rules.session.pause.solo;
+        // Co-op never pauses (session.json pause).
+        let frozen = paused && rules.session.pause.solo && !session.active();
         let sim_steps = if frozen { 0 } else { frame.sim.steps };
         if !frozen {
             played_s += frame.dt as f64;
@@ -1152,6 +1576,11 @@ fn start_play(
         for _ in 0..sim_steps {
             world.begin_sim_step();
             host.tick();
+            if let Session::Hosting(hs) = &mut session {
+                if let Err(e) = hs.publish(&mut host, clock_s) {
+                    combat_hud.say(format!("Friends could not be told: {e}"), "bad");
+                }
+            }
             if demo && !items_demo && !hud_demo && !portal_demo && !quest_demo {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
                     let at = v
@@ -1160,7 +1589,7 @@ fn start_play(
                         .and_then(|t| host.mob(t.unit))
                         .map(|m| m.feet);
                     for i in bot.step(host.time_s(), frame.sim.dt, &p, &v, at) {
-                        host.apply_intent(who, i);
+                        session.act(&mut host, who, i);
                     }
                 }
             }
@@ -1179,6 +1608,34 @@ fn start_play(
             15.0,
             rgb(225, 220, 205),
         );
+        // Co-op: the code friends join with, and who is here.
+        let coop_line = match &session {
+            Session::Hosting(hs) => hs.code().map(|c| {
+                let n = hs.guests().len();
+                let max = rules.session.party.max_players.saturating_sub(1);
+                format!("Co-op code {c}   {n} of {max} friends here")
+            }),
+            Session::Guest(_) => Some("Guest in a friend's world".to_string()),
+            Session::Solo => None,
+        };
+        if let Some(line) = coop_line {
+            frame
+                .ui
+                .text_styled(Anchor::Top, line, 14.0, rgb(150, 210, 255));
+        }
+        if let Session::Hosting(hs) = &session {
+            world.report("coop_guests", hs.guests().len());
+            let kb_s = hs.bytes_out() as f32 / 1024.0 / host.time_s().max(1.0);
+            world.report("coop_kb_per_s", format!("{kb_s:.2}"));
+            let parts: Vec<String> = hs
+                .bytes_by_part()
+                .iter()
+                .map(|(k, b)| format!("{k} {:.1}", *b as f32 / 1024.0))
+                .collect();
+            world.report("coop_kb_by_part", parts.join(", "));
+        }
+        world.report("coop_code", coop_code.clone().unwrap_or_default());
+        world.report("friends_joined", friends_joined);
         // The sky follows the world clock.
         if let Some(mut sky) = world.physical_sky() {
             let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);
@@ -1209,7 +1666,7 @@ fn start_play(
         if !demo && !paused {
             inv_ui.keys(&frame.input);
             for i in quest_ui.keys(&frame.input, frame.ui.ctx(), talk_near.as_deref()) {
-                host.apply_intent(who, i);
+                session.act(&mut host, who, i);
             }
         }
         let auto_attack = host.fight().unit(my_unit).auto_attacking();
@@ -1222,7 +1679,7 @@ fn start_play(
         if !demo && !paused {
             let yaw = host.player(who).map_or(0.0, |p| p.yaw_deg);
             for i in controls.intents(&frame.input, frame.dt, yaw, &mut cam) {
-                host.apply_intent(who, i);
+                session.act(&mut host, who, i);
             }
             let (fight_keys, h) =
                 combat_intents(&frame.input, frame.ui.ctx(), &slot_ids, auto_attack);
@@ -1231,7 +1688,7 @@ fn start_play(
                 match i {
                     // A portal spell: first the place it goes to.
                     Intent::UseAbility(id) if portal_spells.contains(&id) => portal_menu = Some(id),
-                    i => host.apply_intent(who, i),
+                    i => session.act(&mut host, who, i),
                 }
             }
             let scroll = frame.ui.ctx().input(|i| i.smooth_scroll_delta.y);
@@ -1274,7 +1731,8 @@ fn start_play(
             world.walk(me, moving)?;
             drawn_yaw = turned;
             cam.yaw += turn;
-            host.apply_intent(
+            session.act(
+                &mut host,
                 who,
                 Intent::Face {
                     yaw_deg: order.yaw_deg + turn,
@@ -1317,7 +1775,19 @@ fn start_play(
         let (hour, _) = SkyClock::sky_of(&rules.world, clock_s);
         let daylight = solvane_game::town_cats::daylight(hour);
         towns.tick_animals(world, frame.dt, feet, daylight)?;
-        let wild = wildlife.update(world, &mut host, &[feet], frame.dt)?;
+        // The host's machine runs the herds (round its own player; animals
+        // near any player are in the fight); a guest draws the host's.
+        let wild = if session.guest() {
+            wildlife.update_guest(world, &host, frame.dt)?
+        } else {
+            let mut all = vec![feet];
+            all.extend(
+                host.players()
+                    .filter(|(w, _)| *w != who)
+                    .map(|(_, p)| Vec3::from_array(p.feet)),
+            );
+            wildlife.update(world, &mut host, &all, frame.dt)?
+        };
         world.report("wild groups", wild.groups as u32);
         world.report("wild animals", wild.animals as u32);
         world.report("wild units", wild.units as u32);
@@ -1331,7 +1801,10 @@ fn start_play(
             let hour = SkyClock::sky_of(&rules.world, clock_s).0;
             let small = ambient.update(world, feet, hour, &movers, frame.dt)?;
             world.report("butterflies", small.butterflies as u32);
-            world.report("songbirds", (small.birds_on_ground + small.birds_flying) as u32);
+            world.report(
+                "songbirds",
+                (small.birds_on_ground + small.birds_flying) as u32,
+            );
             world.report("bird takeoffs", small.takeoffs as u32);
             world.report("fireflies", small.firefly_patches as u32);
             world.report("moths", small.moths as u32);
@@ -1407,7 +1880,14 @@ fn start_play(
                 });
             }
             let play_dt = if frozen { 0.0 } else { frame.dt };
-            let Some(o) = host.mob_order(u, play_dt) else {
+            // A guest's mobs run where the host says they are.
+            let o = if host.is_mirror() {
+                let at = mob_bodies.get(&u).expect("spawned above").feet.to_array();
+                host.follow_order(u, at, frame.dt)
+            } else {
+                host.mob_order(u, play_dt)
+            };
+            let Some(o) = o else {
                 continue;
             };
             let mb = mob_bodies.get_mut(&u).expect("spawned above");
@@ -1423,13 +1903,22 @@ fn start_play(
                     .with_yaw_deg(o.yaw_deg)
                     .with_scale(scale),
             )?;
-            host.report_mob(u, f.to_array());
+            if !host.is_mirror() {
+                host.report_mob(u, f.to_array());
+            }
             let speed = o.velocity[0].hypot(o.velocity[2]);
             world.set_anim_value(mb.entity, "speed", speed)?;
             world.set_anim_flag(mb.entity, "dead", !host.fight().unit(u).alive())?;
             if let Some(s) = world.anim_state(mb.entity) {
                 mob_states_seen.insert(s.to_string());
             }
+        }
+
+        // ... and the other players (co-op), where the world last saw them.
+        if session.active() {
+            others.update(world, rules, &host, who, frame.dt)?;
+            world.report("other_players_drawn", others.count());
+            world.report("other_players_made", others.made);
         }
 
         // 3. ... and reports back.
@@ -1442,6 +1931,21 @@ fn start_play(
                 velocity: state.velocity.to_array(),
             },
         );
+        match &mut session {
+            // A guest says where it went; the host's other players are where they say.
+            Session::Guest(g) => g.report(&host, now),
+            Session::Hosting(_) => {
+                let guests: Vec<PlayerId> = host
+                    .players()
+                    .map(|(w, _)| w)
+                    .filter(|w| *w != who)
+                    .collect();
+                for w in guests {
+                    let _ = host.move_order(w);
+                }
+            }
+            Session::Solo => {}
+        }
         let speed = Vec3::new(state.velocity.x, 0.0, state.velocity.z).length();
         let back = host.player(who).is_some_and(|p| p.forward < 0.0);
         let me_unit = host.fight().unit(my_unit);
@@ -1468,6 +1972,7 @@ fn start_play(
         }
         for e in &events {
             let Event::Fight(fe) = &e.event else { continue };
+            others.on_fight_event(world, fe)?;
             match fe {
                 FightEvent::Swing { unit, .. } if *unit == my_unit => {
                     if !rig.swings.is_empty() && speed < 0.9 {
@@ -1524,6 +2029,16 @@ fn start_play(
                 height_m,
             },
         );
+        for (u, e, h) in others.units() {
+            bodies.units.insert(
+                u,
+                Body {
+                    entity: e,
+                    alive: host.fight().unit(u).alive(),
+                    height_m: h,
+                },
+            );
+        }
         for (u, b) in &mob_bodies {
             let alive = host.fight().unit(*u).alive();
             bodies.units.insert(
@@ -1543,7 +2058,7 @@ fn start_play(
                 combat_hud.say(line, tone.style());
             }
             match &e {
-                Event::Landed { fall_m, .. } if *fall_m > 0.2 => {
+                Event::Landed { who: w, fall_m } if *w == who && *fall_m > 0.2 => {
                     world.play_sound(&step_dirt, PlaySound::at(feet).volume(0.5).pitch(0.8));
                 }
                 Event::Arrived { .. } => arrived += 1,
@@ -1807,11 +2322,11 @@ fn start_play(
                 if portal_spells.contains(id) {
                     portal_menu = Some(id.clone());
                 } else {
-                    host.apply_intent(who, Intent::UseAbility(id.clone()));
+                    session.act(&mut host, who, Intent::UseAbility(id.clone()));
                 }
             }
             if let Some(u) = out.target {
-                host.apply_intent(who, Intent::Target(Some(u as u32)));
+                session.act(&mut host, who, Intent::Target(Some(u as u32)));
             }
             if out.bags {
                 inv_ui.open = true;
@@ -1843,7 +2358,8 @@ fn start_play(
                 let names: Vec<&str> = choices.iter().map(|(_, n)| n.as_str()).collect();
                 match place_menu(frame, &menu_skin, now, &title, &names) {
                     Some(Some(i)) => {
-                        host.apply_intent(
+                        session.act(
+                            &mut host,
                             who,
                             Intent::Portal {
                                 ability: ab,
@@ -1861,7 +2377,8 @@ fn start_play(
             // 3 s in: cast to the spire; once the doorway stands open, walk
             // through it and on a few steps.
             if portal_step == 0 && now > 3.0 {
-                host.apply_intent(
+                session.act(
+                    &mut host,
                     who,
                     Intent::Portal {
                         ability: "way_spire_portal".into(),
@@ -1875,8 +2392,9 @@ fn start_play(
                 .first()
                 .map(|d| d.until.unwrap_or(0.0) - 30.0);
             if portal_step == 1 && open_since.is_some_and(|t| host.time_s() > t + 1.5) {
-                host.apply_intent(who, Intent::Walk(true));
-                host.apply_intent(
+                session.act(&mut host, who, Intent::Walk(true));
+                session.act(
+                    &mut host,
                     who,
                     Intent::Move {
                         forward: 1.0,
@@ -1886,7 +2404,8 @@ fn start_play(
                 portal_step = 2;
             }
             if portal_step == 2 && crossed_at.is_some_and(|t| now > t + 4.0) {
-                host.apply_intent(
+                session.act(
+                    &mut host,
                     who,
                     Intent::Move {
                         forward: 0.0,
@@ -1927,38 +2446,38 @@ fn start_play(
 
         if let Some(v) = item_view::inventory(&host, who) {
             for i in inv_ui.draw(frame, &v) {
-                host.apply_intent(who, i);
+                session.act(&mut host, who, i);
             }
         }
         if let Some(p) = host.player(who).filter(|_| !inv_ui.open) {
             let (log, level) = (p.kit.quests.clone(), p.kit.level);
             for i in quest_ui.draw(frame, &quest_book, &log, level, talk_near.as_deref()) {
-                host.apply_intent(who, i);
+                session.act(&mut host, who, i);
             }
         }
         if quest_demo {
             for i in quest_check.step(&mut host, who, &folk, &mut quest_ui, now) {
-                host.apply_intent(who, i);
+                session.act(&mut host, who, i);
             }
             quest_check.check(world, now);
         }
         let mut bot_done = bot.phase() == solvane_game::bot::FightPhase::Done;
         if hud_demo {
             for i in hud_check.step(&mut host, who, &slot_ids, now) {
-                host.apply_intent(who, i);
+                session.act(&mut host, who, i);
             }
             hud_check.check(world, &host, who, now);
         }
         if items_demo {
             let (intents, done) = items_check.hunt(&mut host, who, now);
             for i in intents {
-                host.apply_intent(who, i);
+                session.act(&mut host, who, i);
             }
             bot_done = done;
         }
         if demo {
             for i in items_check.demo(&host, who, &mut inv_ui, bot_done, now) {
-                host.apply_intent(who, i);
+                session.act(&mut host, who, i);
             }
         }
         world.report("face morphs", face.has_faces());
@@ -2032,6 +2551,32 @@ fn start_play(
             }
             world.check("the combat log has lines", combat_hud.log.len() >= 5);
         }
+        // With another process as the guest, the host stays a while longer,
+        // so the guest's own checks run before its host is gone.
+        let linger = if coop_demo && !in_process { 8.0 } else { 1.0 };
+        if (coop_demo || guest_demo) && done_at.is_some_and(|t| now > t + linger) {
+            // (Seen at any time: a guest in another process may be home again by now.)
+            world.check("the other player is drawn", other_drawn);
+            if coop_demo {
+                world.check("a friend joined", friends_joined >= 1);
+                if in_process {
+                    world.check("the friend saw the blows", friend_seen.0 > 5);
+                    world.check("the friend saw the kill", friend_seen.1 >= 1);
+                }
+            } else {
+                world.check(
+                    "the guest plays in the host's world",
+                    host.is_mirror() && who != PlayerId(0),
+                );
+            }
+            // Loading takes a varying number of frames: a co-op verify run
+            // asks for plenty and ends here, once its checks have run.
+            if std::env::var_os("ENGINE_VERIFY").is_some() {
+                world.request_exit();
+            }
+        }
+        other_drawn |= others.count() >= 1;
+        world.report("others_drawn", others.count());
         world.report("feet", format!("{:.1} {:.1} {:.1}", feet.x, feet.y, feet.z));
         world.report("spell_effects_played", spell_fx.played);
         world.report("speed", speed);
@@ -2095,7 +2640,38 @@ fn start_play(
             let mut save_now = autosave;
             let mut leave = None;
             if paused {
-                match game_menu(frame, &menu_skin, now, host.calm(), saved_at) {
+                let line = match &session {
+                    Session::Solo => None,
+                    Session::Hosting(hs) => Some(match hs.code() {
+                        Some(c) => format!("Friends join with the code {c}"),
+                        None => "Opening the world to friends...".to_string(),
+                    }),
+                    Session::Guest(_) => Some("You are a guest in a friend's world".to_string()),
+                };
+                let invite = matches!(session, Session::Solo);
+                match game_menu(
+                    frame,
+                    &menu_skin,
+                    now,
+                    host.calm(),
+                    saved_at,
+                    invite,
+                    line.as_deref(),
+                ) {
+                    Some(MenuPick::Invite) => {
+                        match HubConfig::load(&root()) {
+                            Ok(cfg) => {
+                                session = Session::Hosting(Box::new(HostSide::open(
+                                    cfg.connect(&my_name),
+                                    options(&my_name),
+                                    &mut host,
+                                )));
+                                combat_hud.say("Opening your world to friends...".into(), "gold");
+                            }
+                            Err(e) => combat_hud.say(format!("Co-op is not set up: {e}"), "bad"),
+                        }
+                        paused = false;
+                    }
                     Some(MenuPick::Resume) => paused = false,
                     Some(MenuPick::Save) => save_now = true,
                     Some(MenuPick::ToMenu) => {
@@ -2126,10 +2702,15 @@ fn start_play(
                     version(),
                 ) {
                     Some(new) => {
+                        // A guest saves its character; the world is the host's.
+                        let guest = session.guest();
                         let wrote = saves.save_character(&new).and_then(|_| {
+                            if guest {
+                                return Ok(());
+                            }
                             world_save =
                                 host.world_save(world_save.clone(), clock_s, now_s(), version());
-                            saves.save_world(&world_save)
+                            saves.save_world(&world_save).map(|_| ())
                         });
                         match wrote {
                             Ok(_) => {
@@ -2171,13 +2752,22 @@ fn start_play(
                     saves.character_path(&stem).display().to_string(),
                 );
             }
+            // Leaving: friends are told (they save and go home), a guest leaves the host.
+            if leave.is_some() {
+                match &mut session {
+                    Session::Hosting(hs) => {
+                        hs.close();
+                        hs.leave();
+                    }
+                    Session::Guest(g) => g.leave(),
+                    Session::Solo => {}
+                }
+            }
             match leave {
                 // Back to the menu: the game starts again on its list (Engine
                 // has no world reset yet, so a fresh start is the clean way).
                 Some(true) => {
-                    if let Ok(exe) = std::env::current_exe() {
-                        let _ = std::process::Command::new(exe).spawn();
-                    }
+                    relaunch(None);
                     world.request_exit();
                 }
                 Some(false) => world.request_exit(),
@@ -2242,6 +2832,7 @@ fn place_menu(
 
 /// What the game menu's buttons say.
 enum MenuPick {
+    Invite,
     Resume,
     Save,
     ToMenu,
@@ -2249,18 +2840,22 @@ enum MenuPick {
 }
 
 /// The game menu (Escape): a narrow glass panel over the dimmed world.
+/// `invite`: offer to open the world to friends; `coop`: a line about the
+/// co-op session (the code friends join with).
 fn game_menu(
     frame: &Frame,
     skin: &UiSkin,
     now: f32,
     calm: bool,
     saved_at: Option<f32>,
+    invite: bool,
+    coop: Option<&str>,
 ) -> Option<MenuPick> {
     use engine::egui::{pos2, vec2, Align2, Rect};
     let ui = frame.ui.skin(skin, now).design_height(900.0);
     let s = ui.size();
     ui.dim(0.55);
-    let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.5), vec2(340.0, 430.0));
+    let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.5), vec2(340.0, 500.0));
     ui.block("game_menu", panel);
     ui.titled_panel(panel, "Paused");
     let b = |k: f32| {
@@ -2305,6 +2900,27 @@ fn game_menu(
         .clicked
     {
         pick = Some(MenuPick::Quit);
+    }
+    if invite
+        && ui
+            .button(
+                "gm_invite",
+                b(4.0),
+                "Invite friends",
+                ButtonKind::Normal,
+                true,
+            )
+            .clicked
+    {
+        pick = Some(MenuPick::Invite);
+    }
+    if let Some(line) = coop {
+        ui.label(
+            pos2(panel.center().x, b(4.0).center().y),
+            Align2::CENTER_CENTER,
+            line,
+            "body",
+        );
     }
     let when = match saved_at {
         Some(t) if now - t < 60.0 => "Saved just now".to_string(),

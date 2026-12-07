@@ -1,0 +1,340 @@
+//! Other players' bodies (co-op, alpha M6): the guests on the host's
+//! screen, and on a guest's screen the host and the other guests.
+//!
+//! Each is drawn the way a player's own body is: their people's base in
+//! their look (or the default player for the demo character), their class's
+//! combat clips, what they wear and hold. Their clips are baked on a thread
+//! (a second or two), so a friend arriving never stalls the frame; the body
+//! appears when it is ready. It stands where the world last saw the player
+//! and runs there between ticks ([`crate::host::Host::seen_player`],
+//! `host_net::follow`).
+
+use crate::bodies::{player_rig_as, PlayerRig};
+use crate::character::Base;
+use crate::clips::{style_key, ClipBook};
+use crate::held::Held;
+use crate::host::Host;
+use crate::intent::PlayerId;
+use crate::items_look::ItemLooks;
+use crate::outfit::Wardrobe;
+use engine::prelude::*;
+use solvane_rules::fight::FightEvent;
+use solvane_rules::{Rules, UnitId};
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{channel, Receiver};
+
+/// What the thread makes for one player.
+struct Built {
+    rig: PlayerRig,
+    scale: f32,
+    face: Vec<(String, f32)>,
+    height_m: f32,
+}
+
+/// One other player's body.
+struct Other {
+    entity: EntityId,
+    rig: PlayerRig,
+    scale: f32,
+    face: Vec<(String, f32)>,
+    height_m: f32,
+    unit: UnitId,
+    wardrobe: Option<Wardrobe>,
+    held: Held,
+    holds: Option<crate::clips::StyleHolds>,
+    feet: Vec3,
+    yaw: f32,
+    swing_n: usize,
+    casting: Option<String>,
+}
+
+/// Every other player's body.
+pub struct Others {
+    root: PathBuf,
+    book: ClipBook,
+    looks: ItemLooks,
+    bodies: BTreeMap<PlayerId, Other>,
+    building: BTreeMap<PlayerId, Receiver<Result<Built, String>>>,
+    /// Bodies made so far (for reports).
+    pub made: u32,
+}
+
+impl Others {
+    pub fn new(root: &Path, book: ClipBook, looks: ItemLooks) -> Self {
+        Others {
+            root: root.to_path_buf(),
+            book,
+            looks,
+            bodies: BTreeMap::new(),
+            building: BTreeMap::new(),
+            made: 0,
+        }
+    }
+
+    /// How many other players are drawn now.
+    pub fn count(&self) -> usize {
+        self.bodies.len()
+    }
+
+    /// The body of player unit `unit`, if drawn: its entity and height.
+    pub fn body_of(&self, unit: UnitId) -> Option<(EntityId, f32)> {
+        self.bodies
+            .values()
+            .find(|o| o.unit == unit)
+            .map(|o| (o.entity, o.height_m))
+    }
+
+    /// Every drawn body: unit, entity, height.
+    pub fn units(&self) -> Vec<(UnitId, EntityId, f32)> {
+        self.bodies
+            .values()
+            .map(|o| (o.unit, o.entity, o.height_m))
+            .collect()
+    }
+
+    fn start(&mut self, rules: &'static Rules, host: &Host, who: PlayerId) -> EngineResult<()> {
+        let Some(p) = host.player(who) else {
+            return Ok(());
+        };
+        let class = rules
+            .class(&p.kit.class)
+            .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
+        let style = class.weapon.style;
+        let abilities = class.abilities.clone();
+        let look = p.look.clone();
+        let (root, book) = (self.root.clone(), self.book.clone());
+        let (tx, rx) = channel();
+        std::thread::spawn(move || {
+            let made = (|| -> EngineResult<Built> {
+                let base = look
+                    .as_ref()
+                    .map(|l| Base::find(&root, &l.people, l.look.body))
+                    .transpose()?;
+                let character = base.as_ref().zip(look.as_ref().map(|l| &l.look));
+                let rig = player_rig_as(&root, &book, style, &abilities, character)?;
+                let (scale, face, height_m) = match (&base, &look) {
+                    (Some(b), Some(l)) => (
+                        b.scale(&l.look),
+                        crate::character::face_weights(b, &l.look),
+                        l.look.height_m,
+                    ),
+                    _ => (1.0, vec![], 1.8),
+                };
+                Ok(Built {
+                    rig,
+                    scale,
+                    face,
+                    height_m,
+                })
+            })();
+            let _ = tx.send(made.map_err(|e| e.to_string()));
+        });
+        self.building.insert(who, rx);
+        Ok(())
+    }
+
+    /// Once a frame: bodies for players who came, gone for those who left,
+    /// each moved, dressed and animated as the world last saw them. `me` is
+    /// this screen's own player (drawn by the game itself).
+    pub fn update(
+        &mut self,
+        world: &mut World,
+        rules: &'static Rules,
+        host: &Host,
+        me: PlayerId,
+        dt: f32,
+    ) -> EngineResult<()> {
+        let others: Vec<PlayerId> = host
+            .players()
+            .map(|(w, _)| w)
+            .filter(|w| *w != me)
+            .collect();
+        // Gone: their bodies go.
+        let gone: Vec<PlayerId> = self
+            .bodies
+            .keys()
+            .chain(self.building.keys())
+            .filter(|w| !others.contains(w))
+            .copied()
+            .collect();
+        for w in gone {
+            if let Some(o) = self.bodies.remove(&w) {
+                o.held.clear(world);
+                world.despawn(o.entity);
+            }
+            self.building.remove(&w);
+        }
+        for w in &others {
+            // A seat taken by someone else since: a new body.
+            if let (Some(o), Some(p)) = (self.bodies.get(w), host.player(*w)) {
+                if o.unit != p.unit {
+                    if let Some(o) = self.bodies.remove(w) {
+                        o.held.clear(world);
+                        world.despawn(o.entity);
+                    }
+                }
+            }
+            if !self.bodies.contains_key(w) && !self.building.contains_key(w) {
+                self.start(rules, host, *w)?;
+            }
+        }
+        // Finished bakes become bodies.
+        let ready: Vec<PlayerId> = self.building.keys().copied().collect();
+        for w in ready {
+            let got = match self.building.get(&w).map(|rx| rx.try_recv()) {
+                Some(Ok(r)) => r,
+                Some(Err(std::sync::mpsc::TryRecvError::Empty)) => continue,
+                _ => Err("the body thread stopped".to_string()),
+            };
+            self.building.remove(&w);
+            let b = got.map_err(|e| {
+                EngineError::InvalidValue(format!("another player's body could not be made: {e}"))
+            })?;
+            let Some((feet, yaw, _)) = host.seen_player(w) else {
+                continue;
+            };
+            let Some(p) = host.player(w) else { continue };
+            let at = Vec3::from_array(feet);
+            let e = world.spawn_animated_shared(
+                b.rig.model.clone(),
+                Place::new(at.x, at.y, at.z)
+                    .with_yaw_deg(yaw)
+                    .with_scale(b.scale),
+            )?;
+            for (m, v) in &b.face {
+                world.set_morph_weight(e, m, *v)?;
+            }
+            world.set_anim_graph(e, b.rig.graph())?;
+            world.set_foot_ik(e, Some(FootIk::default()))?;
+            world.set_label(
+                e,
+                Label::new(p.name.clone())
+                    .size(15.0)
+                    .color(rgb(150, 210, 255))
+                    .above(b.height_m + 0.3)
+                    .max_distance(60.0),
+            )?;
+            let style = rules
+                .class(&p.kit.class)
+                .map_err(|e| EngineError::InvalidValue(e.to_string()))?
+                .weapon
+                .style;
+            let wardrobe = b
+                .rig
+                .garments
+                .as_ref()
+                .map(|d| Wardrobe::new(d, b.rig.model.clone()));
+            self.made += 1;
+            eprintln!(
+                "solvane: {} is drawn ({} clips baked in {:.1} s)",
+                p.name, b.rig.baked, b.rig.bake_s
+            );
+            self.bodies.insert(
+                w,
+                Other {
+                    entity: e,
+                    holds: self.book.holds.get(style_key(style)).copied(),
+                    rig: b.rig,
+                    scale: b.scale,
+                    face: b.face,
+                    height_m: b.height_m,
+                    unit: p.unit,
+                    wardrobe,
+                    held: Held::new(&self.root, self.looks.clone()),
+                    feet: at,
+                    yaw,
+                    swing_n: 0,
+                    casting: None,
+                },
+            );
+        }
+        // Each body: where the world saw it, dressed, animated.
+        for (w, o) in self.bodies.iter_mut() {
+            let (Some(p), Some((feet, yaw, speed))) = (host.player(*w), host.seen_player(*w))
+            else {
+                continue;
+            };
+            let order = crate::host::follow(o.feet.to_array(), feet, yaw, speed, dt);
+            let mut f = order.teleport.map_or(o.feet, Vec3::from_array);
+            f.x += order.velocity[0] * dt;
+            f.z += order.velocity[2] * dt;
+            // Height: towards where it was seen (the owner's own ground).
+            f.y += (feet[1] - f.y) * (1.0 - (-dt * 12.0).exp());
+            if order.teleport.is_some() {
+                f.y = feet[1];
+            }
+            o.feet = f;
+            let turn = crate::bot::angle_diff(yaw, o.yaw);
+            o.yaw += turn.clamp(-720.0 * dt, 720.0 * dt);
+            world.set_place(
+                o.entity,
+                Place::new(f.x, f.y, f.z)
+                    .with_yaw_deg(o.yaw)
+                    .with_scale(o.scale),
+            )?;
+            let u = host.fight().unit(p.unit);
+            o.rig.drive(
+                world,
+                o.entity,
+                speed,
+                p.forward < 0.0,
+                u.engaged(),
+                !u.alive(),
+            )?;
+            if let Some(wd) = o.wardrobe.as_mut() {
+                if wd.sync(world, o.entity, rules, &self.looks, &p.inventory)? {
+                    for (m, v) in &o.face {
+                        let _ = world.set_morph_weight(o.entity, m, *v);
+                    }
+                }
+            }
+            o.held.sync(
+                world,
+                o.entity,
+                &o.rig.model,
+                rules,
+                &p.inventory,
+                o.holds.as_ref(),
+            )?;
+        }
+        Ok(())
+    }
+
+    /// Swings and casts of other players start their clips at once (as the
+    /// game does for its own player).
+    pub fn on_fight_event(&mut self, world: &mut World, fe: &FightEvent) -> EngineResult<()> {
+        let unit = match fe {
+            FightEvent::Swing { unit, .. }
+            | FightEvent::CastStarted { unit, .. }
+            | FightEvent::Used { unit, .. }
+            | FightEvent::CastStopped { unit, .. } => *unit,
+            _ => return Ok(()),
+        };
+        let Some(o) = self.bodies.values_mut().find(|o| o.unit == unit) else {
+            return Ok(());
+        };
+        match fe {
+            FightEvent::Swing { .. } if !o.rig.swings.is_empty() => {
+                world.anim_trigger(o.entity, &o.rig.swings[o.swing_n % o.rig.swings.len()])?;
+                o.swing_n += 1;
+            }
+            FightEvent::CastStarted { ability, .. } => {
+                if let Some(t) = o.rig.abilities.get(ability) {
+                    world.anim_trigger(o.entity, t)?;
+                }
+                o.casting = Some(ability.clone());
+            }
+            FightEvent::Used { ability, .. } => {
+                if o.casting.take().as_deref() != Some(ability.as_str()) {
+                    if let Some(t) = o.rig.abilities.get(ability) {
+                        world.anim_trigger(o.entity, t)?;
+                    }
+                }
+            }
+            FightEvent::CastStopped { .. } => o.casting = None,
+            _ => {}
+        }
+        Ok(())
+    }
+}
