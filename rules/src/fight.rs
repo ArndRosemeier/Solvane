@@ -820,6 +820,26 @@ impl<'r> Fight<'r> {
         }
     }
 
+    /// Fills health and the pools that start full (mana, endurance); counted
+    /// pools that build up in a fight (zeal) keep what they have. A level-up.
+    pub fn refill(&mut self, id: UnitId) {
+        if !self.units[id].alive {
+            return;
+        }
+        self.units[id].hp = self.max_hp(id);
+        let full: Vec<Resource> = self.units[id]
+            .sheet
+            .pools
+            .iter()
+            .filter(|p| p.starts_full)
+            .map(|p| p.resource)
+            .collect();
+        for r in full {
+            let m = self.pool_max(id, r);
+            self.units[id].pools.insert(r, m);
+        }
+    }
+
     /// Seconds of resting (no campfire) to refill health and mana after a fight.
     pub fn rest_seconds(&self, id: UnitId) -> f32 {
         let u = &self.units[id];

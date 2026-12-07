@@ -2,8 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.075 (2026-12-07)
+## 0.076 (2026-12-07)
 - **Engraved brass on the HUD** (Engine 0.154, from the HUD's paint-over target): rivets, scrolls and leaves round every portrait, the target portrait and the bags button; two armillary bands turn slowly round the player's portrait under a small crown; the target astrolabe has a star chart under its glass (tropics, ecliptic, twinkling constellations); leaves over each ability socket and capped ends with moon-glass beads on the arc. No game change: the skin's new `shape.filigree` and `shape.star_chart` come from Engine's moon-glass skin. Before/after: project files `ui-theme/game/engine-polish-before-after.jpg`.
+
+## 0.075 (2026-12-07)
+- **Levelling**: kills give experience (shared by the party within 100 m, conned from its highest member, grey mobs give none), and so does the first visit to each named place (a landmark, a spot, a point of interest; each pays once per character). A level-up rebuilds the character at the new level (more health, mana and attributes from the class curves), fills health and mana, and puts the abilities of that level on the ability bar. Dying adds Ashen XP debt (10% of the level, at most one level; half of every gain pays it off); you never lose a level. The one place XP changes is `rules/src/progress.rs`; quests will call `Host::grant_xp`.
+- **Faster pace** (Arnd: "a lot faster than EQ", about 25 hours from 1 to 60): `kills_per_level` is 0.35 of the first pass. Level 1 to 2 is about 4 even-con kills, 10 to 11 about 18, the alpha's 1 to 16 about 2 to 3 hours. Quest and discovery rewards scaled with it.
+- **On screen**: an experience bar with ten notches under the ability arc (hover for the numbers and the debt; "Ashen debt" beside it while you owe), "Level 12 / You learned Lay on Hands" across the screen, log lines for every gain, and the level-up moment: a column of warm light, a rune seal turning at your feet, a ring running out over the ground, sparks and a chime (`data/fx.json` moments, `game/assets/fx/level_up.json`, made against a paint-over in `calibration/level_up/`).
+- Saves keep XP, the debt and the places found (`debt` and `discovered` default for older saves).
+- `SOLVANE_XP_RATE=70` multiplies every gain, to see level-ups at once (a test knob, not a setting).
 
 ## 0.074 (2026-12-07)
 - **Make a character and keep it** (alpha M5): the game opens on a character list and a creation screen on the moon-glass skin, around the character standing on a bronze dais with glowing runes in a misty night showroom. Pick one of the ten peoples (painted crests), woman or man, a calling (14 painted sigils; only those your people may follow are lit), a deity, then height, face, skin tone, hair and hair colour, and a name; Random face and Surprise me roll a new one. New characters start at level 10 with their class kit (`character.json` `start`).
