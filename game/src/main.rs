@@ -2368,7 +2368,7 @@ fn start_play(
                                     NumberKind::Dealt
                                 };
                                 let cause = cause_name(&host, cause);
-                                numbers.push(*target, head, *amount, &cause, kind, *crit);
+                                numbers.push(*target, *target == my_unit, head, *amount, &cause, kind, *crit);
                             }
                             // A flinch for a heavy blow, added over any stance.
                             let max = host.fight().max_hp(my_unit);
@@ -2396,7 +2396,15 @@ fn start_play(
                         } if *user == my_unit || *target == my_unit => {
                             let head = head_of(world, &host, &bodies, &wildlife, *target);
                             let cause = cause_name(&host, cause);
-                            numbers.push(*target, head, *amount, &cause, NumberKind::Heal, *crit);
+                            numbers.push(
+                                *target,
+                                *target == my_unit,
+                                head,
+                                *amount,
+                                &cause,
+                                NumberKind::Heal,
+                                *crit,
+                            );
                         }
                         FightEvent::Died { unit, .. } => {
                             if *unit == my_unit {

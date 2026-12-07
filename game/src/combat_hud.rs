@@ -201,7 +201,7 @@ impl CombatHud {
             // Numbers that landed together stand beside each other, the
             // outer ones a little higher.
             let lane = n.lane as f32;
-            let at = pos2(p.x + lane * 74.0, p.y - lane.abs() * 12.0);
+            let at = pos2(p.x + lane * 80.0, p.y - lane.abs() * 12.0);
             let color = ui.skin().color(color);
             let r = ui.label_colored(
                 at,

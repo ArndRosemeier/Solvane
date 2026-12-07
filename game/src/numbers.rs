@@ -35,8 +35,11 @@ pub struct Number {
     pub kind: NumberKind,
     pub crit: bool,
     pub age_s: f32,
-    /// Sideways shift so numbers landing together stand beside each other
-    /// (0, 1, -1, 2, ...), in number widths.
+    /// Sideways shift in number widths, so numbers landing together stand
+    /// beside each other (0, 1, -1, 2, ...). On the player's own body they
+    /// keep to the sides: what hurt to the left (-1, -2, ...), what healed
+    /// to the right (1, 2, ...). Seen from behind, the player stands in
+    /// front of the foe, and the middle belongs to what the foe takes.
     pub lane: i32,
 }
 
@@ -74,11 +77,14 @@ impl Numbers {
         }
     }
 
-    /// A hit or a heal on `unit`, whose head is at `head`. `cause` is the
-    /// full name of what did it; it is shortened here.
+    /// A hit or a heal on `unit`, whose head is at `head` (`own`: it is
+    /// the player's own body). `cause` is the full name of what did it; it
+    /// is shortened here.
+    #[allow(clippy::too_many_arguments)]
     pub fn push(
         &mut self,
         unit: UnitId,
+        own: bool,
         head: Vec3,
         amount: f32,
         cause: &str,
@@ -101,7 +107,12 @@ impl Numbers {
             .map(|o| o.lane)
             .collect();
         let lane = (0..)
-            .map(|i: i32| if i % 2 == 1 { (i + 1) / 2 } else { -i / 2 })
+            .map(|i: i32| match (own, kind) {
+                (true, NumberKind::Heal) => i + 1,
+                (true, _) => -i - 1,
+                _ if i % 2 == 1 => (i + 1) / 2,
+                _ => -i / 2,
+            })
             .find(|l| !taken.contains(l))
             .unwrap_or(0);
         self.list.push(Number {
@@ -238,11 +249,27 @@ mod tests {
     fn numbers_rise_fade_and_stand_beside_each_other() {
         let mut n = Numbers::new(&rules(), true);
         let head = Vec3::new(1.0, 1.8, 2.0);
-        n.push(7, head, 104.4, "Sun-Lance Smite", NumberKind::Dealt, true);
-        n.push(7, head, 43.0, "Attack", NumberKind::Dealt, false);
-        n.push(7, head, 12.0, "Burning", NumberKind::Dealt, false);
-        n.push(3, head, 52.0, "Hearth-Light Mend", NumberKind::Heal, false);
-        n.push(3, head, 0.2, "Graze", NumberKind::Taken, false);
+        n.push(
+            7,
+            false,
+            head,
+            104.4,
+            "Sun-Lance Smite",
+            NumberKind::Dealt,
+            true,
+        );
+        n.push(7, false, head, 43.0, "Attack", NumberKind::Dealt, false);
+        n.push(7, false, head, 12.0, "Burning", NumberKind::Dealt, false);
+        n.push(
+            3,
+            false,
+            head,
+            52.0,
+            "Hearth-Light Mend",
+            NumberKind::Heal,
+            false,
+        );
+        n.push(3, false, head, 0.2, "Graze", NumberKind::Taken, false);
         assert_eq!(n.len(), 4, "less than 1 shows nothing");
         let v: Vec<_> = n.now().map(|s| s.number.clone()).collect();
         assert_eq!(
@@ -260,7 +287,7 @@ mod tests {
         assert!(s.at.y > head.y + 0.7 && s.at.y < head.y + 1.0, "{}", s.at.y);
         assert_eq!(s.alpha, 1.0);
         // A later hit on the same body takes the middle lane again.
-        n.push(7, head, 20.0, "Attack", NumberKind::Dealt, false);
+        n.push(7, false, head, 20.0, "Attack", NumberKind::Dealt, false);
         assert_eq!(n.now().last().unwrap().number.lane, 0);
         assert_eq!(n.len(), 4, "the oldest made room (4 at most)");
         // Near the end: fading; then gone.
@@ -272,14 +299,58 @@ mod tests {
     }
 
     #[test]
+    fn on_the_players_own_body_numbers_keep_to_the_sides() {
+        let mut n = Numbers::new(&rules(), true);
+        let head = Vec3::new(0.0, 1.6, 0.0);
+        n.push(1, true, head, 14.0, "Attack", NumberKind::Taken, false);
+        n.push(
+            1,
+            true,
+            head,
+            25.0,
+            "Hamstring Bite",
+            NumberKind::Taken,
+            true,
+        );
+        n.push(
+            1,
+            true,
+            head,
+            60.0,
+            "Hearth-Light Mend",
+            NumberKind::Heal,
+            false,
+        );
+        n.push(1, true, head, 8.0, "Renewal", NumberKind::Heal, false);
+        let lanes: Vec<i32> = n.now().map(|s| s.number.lane).collect();
+        assert_eq!(lanes, [-1, -2, 1, 2]);
+    }
+
+    #[test]
     fn switched_off_shows_nothing() {
         let mut n = Numbers::new(&rules(), false);
-        n.push(1, Vec3::ZERO, 50.0, "Attack", NumberKind::Dealt, false);
+        n.push(
+            1,
+            false,
+            Vec3::ZERO,
+            50.0,
+            "Attack",
+            NumberKind::Dealt,
+            false,
+        );
         assert!(n.is_empty());
         let mut r = rules();
         r.cause = false;
         let mut n = Numbers::new(&r, true);
-        n.push(1, Vec3::ZERO, 50.0, "Attack", NumberKind::Dealt, false);
+        n.push(
+            1,
+            false,
+            Vec3::ZERO,
+            50.0,
+            "Attack",
+            NumberKind::Dealt,
+            false,
+        );
         assert_eq!(n.now().next().unwrap().number.cause, "");
     }
 }
