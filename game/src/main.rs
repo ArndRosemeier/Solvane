@@ -73,7 +73,7 @@ const FOV_Y: f32 = 50.0;
 const PORTAL_DEMO_TO: &str = "west_way_spire";
 
 fn ground_at(land: &Continent, p: Vec3) -> f32 {
-    land.height(p.x, p.z)
+    solvane_game::dungeon::ground_under(land, p)
 }
 
 /// The camp the demo bot fights at.
@@ -413,7 +413,11 @@ impl Cam {
             .cast_sphere_ignoring(pivot, -forward, 0.25, want, me)
             .map_or(want, |hit| (hit.distance - 0.1).max(0.6));
         let mut eye = pivot - forward * room;
-        eye.y = eye.y.max(land.height(eye.x, eye.z) + 0.5);
+        // Over the land the eye never dips into it; in a cave under the
+        // land the rock around (the sweep above) keeps it in.
+        if !solvane_game::dungeon::under_land(land, feet) {
+            eye.y = eye.y.max(land.height(eye.x, eye.z) + 0.5);
+        }
         world.look_first_person(eye, self.yaw, self.pitch);
     }
 }
@@ -3144,7 +3148,7 @@ fn start_play(
 
         parts.mark(world, "doorways and screens");
         // Self-checks for verify runs.
-        let ground = continent.height(feet.x, feet.z);
+        let ground = ground_at(&continent, feet);
         // (Not while SOLVANE_HERD holds the camera on a herd far off: the land streams
         // round the camera there, not round the player.)
         if shot_herd.is_none() && shot_cat.is_none() {
