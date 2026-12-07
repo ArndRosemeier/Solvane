@@ -1,0 +1,14 @@
+[package]
+name = "continent"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+description = "Calibration scene: the whole continent of Veridia from its map (world plan W1), flown along the roads from Valenport to Grom-Vash, with a frame-time log"
+
+[lints]
+workspace = true
+
+[dependencies]
+engine = { workspace = true }
+solvane_areas = { path = "../../areas" }
+solvane_game = { path = "../../game" }
