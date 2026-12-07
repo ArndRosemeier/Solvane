@@ -254,6 +254,18 @@
       "trophy": "Purifier Sigil",
       "coin": true,
       "trophy_chance": 0.0
+    },
+    "game": {
+      "trophy": "Hide",
+      "coin": false,
+      "trophy_chance": 0.8,
+      "item_mult": 0.0
+    },
+    "small_game": {
+      "trophy": "Small pelt",
+      "coin": false,
+      "trophy_chance": 0.7,
+      "item_mult": 0.0
     }
   },
   "trophy_value": 0.6,

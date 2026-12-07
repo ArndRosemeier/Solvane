@@ -397,6 +397,18 @@ pub struct Mob {
     /// Corners of the way around walls it follows, and where that way goes.
     pub route: Vec<[f32; 2]>,
     pub route_goal: [f32; 3],
+    /// A wild animal (game/src/wildlife.rs moves it), and how it meets people.
+    pub wild: Option<WildWay>,
+}
+
+/// How a wild animal meets people (`data/wildlife.json` behaviour).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WildWay {
+    /// Never fights back: the game runs it away; the fight never moves it.
+    Flee,
+    /// Stands its ground: once attacked it is a mob like any other until
+    /// it wins, dies or gives up.
+    Defend,
 }
 
 /// What Engine must do with a player this frame.
@@ -701,10 +713,116 @@ impl Host {
                 hurt_at: -1e9,
                 route: vec![],
                 route_goal: [0.0; 3],
+                wild: None,
             },
         );
         self.emit(Event::MobSpawned { unit });
         Ok(unit)
+    }
+
+    /// A wild animal of bestiary `creature` where the game's herd has it.
+    /// It never notices anyone by itself, never respawns (the game deals
+    /// new herds), and while `Flee` (or `Defend` and not yet attacked) the
+    /// game moves it and tells the host with [`Self::report_wild`]. A
+    /// parked wild unit of an earlier herd is used again when there is one.
+    pub fn spawn_wild(
+        &mut self,
+        creature: &str,
+        level: u32,
+        at: [f32; 3],
+        yaw_deg: f32,
+        way: WildWay,
+    ) -> Result<UnitId, String> {
+        let def = self.rules.creature(creature).map_err(|e| e.to_string())?;
+        let mut sheet = self
+            .rules
+            .mob_sheet(&def.family, def.rank, level, "normal")
+            .map_err(|e| e.to_string())?;
+        sheet.name = def.name.clone();
+        let parked = self
+            .mobs
+            .values()
+            .find(|m| m.wild.is_some() && m.gone && m.respawn_at.is_infinite())
+            .map(|m| m.unit);
+        let unit = match parked {
+            Some(u) => {
+                self.fight.set_sheet(u, sheet);
+                self.fight.revive(u, 1.0);
+                self.fight.set_pos(u, at);
+                u
+            }
+            None => self.fight.add_unit_at(sheet, Side::Mobs, at),
+        };
+        // The fight never walks or swings for one that runs.
+        self.fight.set_controlled(unit, way == WildWay::Flee);
+        self.fight.set_auto_attack(unit, false);
+        self.mobs.insert(
+            unit,
+            Mob {
+                creature: creature.into(),
+                name: def.name.clone(),
+                level,
+                rank: def.rank,
+                unit,
+                camp: usize::MAX,
+                variant: 0,
+                home: at,
+                home_yaw: yaw_deg,
+                feet: at,
+                yaw_deg,
+                returning: false,
+                dead_since: None,
+                gone: false,
+                respawn_at: 0.0,
+                hurt_at: -1e9,
+                route: vec![],
+                route_goal: [0.0; 3],
+                wild: Some(way),
+            },
+        );
+        self.emit(Event::MobSpawned { unit });
+        Ok(unit)
+    }
+
+    /// Where the game's herd has a wild animal now (it moves the animal
+    /// while it is not a mob in a fight): its fight place, and its home
+    /// (where it goes back to when it gives up a fight).
+    pub fn report_wild(&mut self, unit: UnitId, feet: [f32; 3], yaw_deg: f32) {
+        let Some(m) = self.mobs.get_mut(&unit) else {
+            return;
+        };
+        if m.wild.is_none() || m.gone {
+            return;
+        }
+        m.feet = feet;
+        m.yaw_deg = yaw_deg;
+        if m.wild == Some(WildWay::Flee) {
+            // One that ran off and got away just carries on (no walk home).
+            m.returning = false;
+        }
+        if !self.fight.unit(unit).engaged() && !m.returning {
+            m.home = feet;
+            m.home_yaw = yaw_deg;
+        }
+        self.fight.set_pos(unit, feet);
+    }
+
+    /// The game let a wild animal go (its herd went out of reach, or its
+    /// corpse is gone): nobody sees it, and its unit waits to be used again.
+    pub fn park_wild(&mut self, unit: UnitId) {
+        let Some(m) = self.mobs.get_mut(&unit) else {
+            return;
+        };
+        if m.wild.is_none() || (m.gone && m.respawn_at.is_infinite()) {
+            return;
+        }
+        m.gone = true;
+        m.dead_since.get_or_insert(0.0);
+        m.respawn_at = f32::INFINITY;
+        m.returning = false;
+        self.corpses.remove(&unit);
+        self.fight.lay_dead(unit);
+        self.emit(Event::MobGone { unit });
     }
 
     pub fn player(&self, who: PlayerId) -> Option<&Avatar> {
@@ -855,6 +973,16 @@ impl Host {
                     }
                 }
                 self.fight.set_auto_attack(unit, on);
+                // Swinging at a wild animal starts the fight with it (a camp
+                // mob has noticed the player long before it is in reach).
+                if on {
+                    if let Some(t) = self.fight.unit(unit).target() {
+                        let wild = self.mobs.get(&t).is_some_and(|m| m.wild.is_some());
+                        if wild && !self.fight.unit(t).engaged() && self.fight.unit(t).alive() {
+                            self.fight.aggro(t, unit);
+                        }
+                    }
+                }
             }
             Intent::Portal { ability, to } => self.aim_portal(who, ability, to),
             Intent::StopCast => {
@@ -882,7 +1010,9 @@ impl Host {
         let Some(p) = self.players.get(&who) else {
             return vec![];
         };
-        let mut v: Vec<(UnitId, bool, f32)> = self
+        // Foes first (in front, then nearest), then wild animals not in a
+        // fight: Tab looks for trouble before it looks for game.
+        let mut v: Vec<(UnitId, bool, bool, f32)> = self
             .mobs
             .values()
             .filter(|m| self.fight.unit(m.unit).alive() && !m.returning)
@@ -890,11 +1020,12 @@ impl Host {
                 let d = self.fight.distance(p.unit, m.unit);
                 (d <= TAB_RANGE_M && self.fight.sees(p.unit, m.unit)).then(|| {
                     let rel = crate::bot::angle_diff(yaw_to(p.feet, m.feet), p.yaw_deg).abs();
-                    (m.unit, rel <= 75.0, d)
+                    let foe = m.wild.is_none() || self.fight.unit(m.unit).engaged();
+                    (m.unit, foe, rel <= 75.0, d)
                 })
             })
             .collect();
-        v.sort_by(|a, b| b.1.cmp(&a.1).then(a.2.total_cmp(&b.2)));
+        v.sort_by(|a, b| b.1.cmp(&a.1).then(b.2.cmp(&a.2)).then(a.3.total_cmp(&b.3)));
         v.into_iter().map(|x| x.0).collect()
     }
 
@@ -1071,6 +1202,14 @@ impl Host {
             });
         }
         let u = self.fight.unit(unit);
+        // The game moves wild animals, except one that stood its ground
+        // and is in a fight (or walking back from one).
+        match m.wild {
+            Some(WildWay::Flee) => return None,
+            Some(WildWay::Defend) if !u.engaged() && !m.returning => return None,
+            _ => {}
+        }
+        let u = self.fight.unit(unit);
         if !u.alive() {
             return Some(MobOrder {
                 velocity: [0.0; 3],
@@ -1201,7 +1340,7 @@ impl Host {
         let mut pulls = vec![];
         for m in self.mobs.values() {
             let u = self.fight.unit(m.unit);
-            if !u.alive() || u.engaged() || m.returning || m.gone {
+            if !u.alive() || u.engaged() || m.returning || m.gone || m.wild.is_some() {
                 continue;
             }
             for (pu, level) in &players {
@@ -1243,10 +1382,14 @@ impl Host {
                 out.push((mob, who));
             }
             let me = &self.mobs[&mob];
+            if me.wild.is_some() {
+                // A wild animal fights alone: its kind runs (the game sees to it).
+                continue;
+            }
             let family = self.fight.unit(mob).sheet().tags.clone();
             for o in self.mobs.values() {
                 let ou = self.fight.unit(o.unit);
-                if o.unit == mob || !ou.alive() || ou.engaged() || o.returning || o.gone {
+                if o.unit == mob || !ou.alive() || ou.engaged() || o.returning || o.gone || o.wild.is_some() {
                     continue;
                 }
                 let kin = o.creature == me.creature
@@ -1314,7 +1457,9 @@ impl Host {
                     self.corpses.remove(&m.unit);
                     m.gone = true;
                     let base = r.outdoor.get(&m.rank).copied().unwrap_or(360.0);
-                    m.respawn_at = t + base;
+                    // Wild animals never come back where they fell: the
+                    // game deals new herds, and this unit waits to be reused.
+                    m.respawn_at = if m.wild.is_some() { f32::INFINITY } else { t + base };
                     self.events.push(Stamped {
                         tick: self.tick,
                         event: Event::MobGone { unit: m.unit },
@@ -2100,5 +2245,113 @@ mod tests {
         let ran = (start[2] - end[2]).abs();
         assert!(ran > speed * 0.8, "ran {ran} m in 1 s at {speed} m/s");
         assert_eq!(stalls, 0, "frames standing still mid-chase");
+    }
+
+    fn stand_still(h: &mut Host, who: PlayerId) {
+        h.report_motion(
+            who,
+            Motion {
+                feet: [0.0; 3],
+                grounded: true,
+                velocity: [0.0; 3],
+            },
+        );
+    }
+
+    /// Ticks with the player standing at the origin swinging, until `done`.
+    fn fight_on(h: &mut Host, who: PlayerId, ticks: usize, done: impl Fn(&Host) -> bool) -> Vec<Event> {
+        let mut seen = vec![];
+        for _ in 0..ticks {
+            h.tick();
+            stand_still(h, who);
+            seen.extend(h.take_events().into_iter().map(|s| s.event));
+            if done(h) {
+                break;
+            }
+        }
+        seen
+    }
+
+    #[test]
+    fn wild_game_never_notices_anyone_and_runs_instead_of_fighting() {
+        let mut h = host();
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        let my = h.player(me).unwrap().unit;
+        let deer = h
+            .spawn_wild("red_deer_hind", 5, [0.0, 0.0, 1.8], 180.0, WildWay::Flee)
+            .unwrap();
+        fight_on(&mut h, me, 20, |_| false);
+        assert!(!h.fight().unit(deer).engaged(), "a deer close by never pulls");
+        assert_eq!(h.mob_order(deer, 0.05), None, "the game moves it");
+        // Shot at: it is in the fight, but the fight never moves it or
+        // swings for it, and it does no harm.
+        h.apply_intent(me, Intent::Target(Some(deer as u32)));
+        h.apply_intent(me, Intent::AutoAttack(true));
+        let hp = h.fight().unit(my).hp();
+        let mut hit = false;
+        for _ in 0..(4.0 * TICK_HZ) as usize {
+            let ev = fight_on(&mut h, me, 1, |_| false);
+            hit |= ev.iter().any(|e| matches!(e, Event::Fight(FightEvent::Hit { target, .. }) if *target == deer));
+            assert_eq!(h.mob_order(deer, 1.0 / TICK_HZ), None);
+        }
+        assert!(hit, "the player hit the deer");
+        assert_eq!(h.fight().unit(my).hp(), hp, "a deer never hurts anyone");
+    }
+
+    #[test]
+    fn tab_finds_foes_before_game_and_small_game_dies_to_one_blow() {
+        let mut h = host();
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        let rabbit = h
+            .spawn_wild("wild_rabbit", 3, [0.0, 0.0, 1.8], 0.0, WildWay::Flee)
+            .unwrap();
+        let gnoll = h
+            .spawn_mob("redjaw_scout", 9, [0.0, 0.0, 25.0], 180.0, 0, 0)
+            .unwrap();
+        assert_eq!(h.tab_order(me), vec![gnoll, rabbit], "the foe first");
+        h.apply_intent(me, Intent::Target(Some(rabbit as u32)));
+        h.apply_intent(me, Intent::AutoAttack(true));
+        let ev = fight_on(&mut h, me, 400, |h| !h.fight().unit(rabbit).alive());
+        let blows = ev
+            .iter()
+            .filter(|e| matches!(e, Event::Fight(FightEvent::Hit { target, .. }) if *target == rabbit))
+            .count();
+        assert!(!h.fight().unit(rabbit).alive(), "the rabbit died");
+        assert_eq!(blows, 1, "to one blow");
+    }
+
+    #[test]
+    fn a_boar_charges_once_attacked_and_a_parked_unit_is_used_again() {
+        let mut h = host();
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        let boar = h
+            .spawn_wild("razorback_boar", 5, [0.0, 0.0, 1.8], 180.0, WildWay::Defend)
+            .unwrap();
+        fight_on(&mut h, me, 10, |_| false);
+        assert!(!h.fight().unit(boar).engaged(), "it watches, it does not start it");
+        assert_eq!(h.mob_order(boar, 0.05), None);
+        h.apply_intent(me, Intent::Target(Some(boar as u32)));
+        h.apply_intent(me, Intent::AutoAttack(true));
+        let ev = fight_on(&mut h, me, 400, |h| h.fight().unit(boar).engaged());
+        assert!(h.fight().unit(boar).engaged(), "{ev:?}");
+        assert!(h.mob_order(boar, 0.05).is_some(), "in a fight the host moves it");
+        let ev = fight_on(&mut h, me, (6.0 * TICK_HZ) as usize, |_| false);
+        let swung = ev.iter().any(|e| {
+            matches!(e, Event::Fight(FightEvent::Swing { unit, .. } | FightEvent::Used { unit, .. }) if *unit == boar)
+        });
+        assert!(swung, "the boar fought back: {ev:?}");
+        // Its herd went out of reach: parked, and the next wild animal
+        // takes its unit (the fight's unit list does not grow).
+        h.apply_intent(me, Intent::AutoAttack(false));
+        h.park_wild(boar);
+        assert!(!h.fight().unit(boar).alive());
+        let n = h.fight().units().len();
+        let fox = h
+            .spawn_wild("red_fox", 4, [30.0, 0.0, 30.0], 0.0, WildWay::Flee)
+            .unwrap();
+        assert_eq!(fox, boar);
+        assert_eq!(h.fight().units().len(), n);
+        assert_eq!(h.mob(fox).unwrap().name, "Red fox");
+        assert!(h.fight().unit(fox).alive());
     }
 }

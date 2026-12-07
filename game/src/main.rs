@@ -372,6 +372,7 @@ fn check_assets() -> EngineResult<()> {
     let garments: Vec<String> = garments.into_iter().collect();
     let mut missing = solvane_game::character::missing_assets(&root(), &garments, clips_on());
     missing.extend(solvane_game::livestock::missing_files(&root()));
+    missing.extend(solvane_game::wildlife::missing_files(&root()));
     if missing.is_empty() {
         return Ok(());
     }
@@ -547,6 +548,12 @@ fn start_play(
         .map_err(bad)?;
     let creature_models =
         CreatureModels::load(&root().join("assets/creatures"), looks, &creatures)?;
+    // Butterflies, songbirds, midges, fireflies and moths round the player.
+    let mut ambient = solvane_game::ambient::Ambient::new(area.clone(), continent.clone(), 0x5017_A2E)?;
+    // Deer, boar, foxes, rabbits and pheasants in the open land (data/wildlife.json).
+    let mut wildlife =
+        solvane_game::wildlife::Wildlife::load(&root(), area.clone(), continent.clone(), 0x3117_D11F)?;
+    wildlife.check(rules)?;
     // The front-end demo plays no bot: it only enters, saves and loads back.
     let demo = !front_demo
         && setting("SOLVANE_DEMO")
@@ -848,6 +855,22 @@ fn start_play(
                 .parse::<usize>()
                 .map_err(|_| bad(format!("SOLVANE_HERD={v:?}: use a number")))?,
         ),
+    };
+    // SOLVANE_WILD=<n> or <kind>[:n]: a shot of a wild group (nearest first).
+    let shot_wild: Option<(Option<String>, usize)> = match setting("SOLVANE_WILD") {
+        None => None,
+        Some(v) => {
+            let (kind, n) = match v.split_once(':') {
+                Some((k, n)) => (Some(k.to_string()), n),
+                None if v.trim().parse::<usize>().is_ok() => (None, v.as_str()),
+                None => (Some(v.clone()), "0"),
+            };
+            let n = n
+                .trim()
+                .parse::<usize>()
+                .map_err(|_| bad(format!("SOLVANE_WILD={v:?}: use <kind>[:n] or a number")))?;
+            Some((kind, n))
+        }
     };
     let mut drawn_yaw = start.yaw_deg;
     let step_dirt = Sound::stock(Stock::KnockSoft, 0);
@@ -1155,6 +1178,25 @@ fn start_play(
             eprintln!("solvane: drew the town {id}");
         }
         towns.tick_animals(world, frame.dt)?;
+        let wild = wildlife.update(world, &mut host, &[feet], frame.dt)?;
+        world.report("wild groups", wild.groups as u32);
+        world.report("wild animals", wild.animals as u32);
+        world.report("wild units", wild.units as u32);
+        world.report("wild alarms", wild.alarms as u32);
+        world.report("wild dead", wild.dead as u32);
+        {
+            let movers: Vec<Vec3> = std::iter::once(feet)
+                .chain(mob_bodies.values().map(|b| b.feet))
+                .chain(wildlife.movers())
+                .collect();
+            let hour = SkyClock::sky_of(&rules.world, clock_s).0;
+            let small = ambient.update(world, feet, hour, &movers, frame.dt)?;
+            world.report("butterflies", small.butterflies as u32);
+            world.report("songbirds", (small.birds_on_ground + small.birds_flying) as u32);
+            world.report("bird takeoffs", small.takeoffs as u32);
+            world.report("fireflies", small.firefly_patches as u32);
+            world.report("moths", small.moths as u32);
+        }
         if let Some(l) = towns.livestock() {
             let (herds, animals) = l.herds().counts();
             world.report("herds", herds);
@@ -1173,6 +1215,10 @@ fn start_play(
             let Some(m) = host.mob(u).cloned() else {
                 continue;
             };
+            if m.wild.is_some() {
+                // Wild animals are drawn by the wildlife (their herds).
+                continue;
+            }
             if m.gone {
                 if let Some(b) = mob_bodies.remove(&u) {
                     world.despawn(b.entity);
@@ -1357,6 +1403,7 @@ fn start_play(
                 }
                 Event::Fight(fe) => {
                     spell_fx.on_event(world, fe, &bodies, host.fight());
+                    wildlife.on_fight_event(world, fe)?;
                     match fe {
                         FightEvent::Hit {
                             target,
@@ -1372,6 +1419,7 @@ fn start_play(
                                     .map_or(feet, |m| m.w_axis.truncate())
                                     + Vec3::Y * b.height_m * 0.7
                             });
+                            ambient.startle(at, 14.0);
                             let pitch = if *crit {
                                 0.7
                             } else {
@@ -1527,6 +1575,22 @@ fn start_play(
                 let side = (feet - mid).with_y(0.0).normalize_or(Vec3::X);
                 let eye = mid + side * 14.0;
                 let eye = eye.with_y(continent.height(eye.x, eye.z).max(mid.y) + 5.0);
+                world.look_at_up(eye, mid + Vec3::Y * 0.6, Vec3::Y);
+            }
+        }
+        if let Some((kind, n)) = &shot_wild {
+            let mut near: Vec<(f32, Vec3)> = wildlife
+                .groups()
+                .into_iter()
+                .filter(|(k, _)| kind.as_ref().is_none_or(|w| w == k))
+                .map(|(_, mid)| ((mid - feet).with_y(0.0).length(), mid))
+                .collect();
+            near.sort_by(|a, b| a.0.total_cmp(&b.0));
+            world.report("wild shot groups", near.len() as u32);
+            if let Some(&(_, mid)) = near.get(n % near.len().max(1)) {
+                let side = (feet - mid).with_y(0.0).normalize_or(Vec3::X);
+                let eye = mid + side * 24.0;
+                let eye = eye.with_y(continent.height(eye.x, eye.z).max(mid.y) + 3.0);
                 world.look_at_up(eye, mid + Vec3::Y * 0.6, Vec3::Y);
             }
         }

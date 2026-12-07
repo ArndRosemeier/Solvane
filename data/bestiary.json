@@ -1683,6 +1683,92 @@
       "where": [
         "sky_roost_of_vaelryx"
       ]
+    },
+    {
+      "id": "red_deer_stag",
+      "name": "Red deer stag",
+      "family": "game",
+      "levels": [
+        2,
+        18
+      ],
+      "rank": "standard",
+      "where": [
+        "suncoast_downs",
+        "brambleford_vale",
+        "oakhaven_the_pineward_march",
+        "the_amber_riverlands"
+      ],
+      "note": "Wild game (data/wildlife.json): keeps watch over the hinds and leads them away."
+    },
+    {
+      "id": "red_deer_hind",
+      "name": "Red deer hind",
+      "family": "game",
+      "levels": [
+        1,
+        16
+      ],
+      "rank": "minion",
+      "where": [
+        "suncoast_downs",
+        "brambleford_vale",
+        "oakhaven_the_pineward_march",
+        "the_amber_riverlands"
+      ],
+      "note": "Wild game: grazes at wood edges in groups of 3-6, runs at the first alarm."
+    },
+    {
+      "id": "red_fox",
+      "name": "Red fox",
+      "family": "game",
+      "levels": [
+        1,
+        14
+      ],
+      "rank": "minion",
+      "where": [
+        "suncoast_downs",
+        "brambleford_vale",
+        "oakhaven_the_pineward_march",
+        "the_amber_riverlands"
+      ],
+      "note": "Wild game: alone, at wood edges; slinks off, then runs."
+    },
+    {
+      "id": "wild_rabbit",
+      "name": "Wild rabbit",
+      "family": "small_game",
+      "levels": [
+        1,
+        10
+      ],
+      "rank": "minion",
+      "where": [
+        "valenport_the_harbor_wards",
+        "suncoast_downs",
+        "brambleford_vale",
+        "oakhaven_the_pineward_march",
+        "the_amber_riverlands"
+      ],
+      "note": "Small game: one blow; bolts for cover."
+    },
+    {
+      "id": "pheasant",
+      "name": "Pheasant",
+      "family": "small_game",
+      "levels": [
+        1,
+        12
+      ],
+      "rank": "minion",
+      "where": [
+        "suncoast_downs",
+        "brambleford_vale",
+        "oakhaven_the_pineward_march",
+        "the_amber_riverlands"
+      ],
+      "note": "Small game: one blow; runs through the grass when disturbed."
     }
   ],
   "bosses": [
