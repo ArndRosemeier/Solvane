@@ -8,6 +8,9 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - `SOLVANE_HERD=<n>` shows the n-th nearest herd (for shots). Concepts, shot and paint-over with its work list in `calibration/farm_animals/`.
 - Engine pinned at 0.159.
 
+## 0.084 (2026-12-07)
+- **Gnolls run at you again** (Arnd: "it moved to me at a snail's pace, stuttering and not playing any animation"). Every frame the game wrote a mob's body place back into the fight, wiping the fight's step forward at each 20 Hz tick, so a chasing mob moved one frame in three (a third of its speed) and its animation flipped between idle and run. The fight now keeps its lead and only takes the body's ground height; the body's whole place goes back only where it walks round a wall. Test `a_chasing_gnoll_runs_smoothly_at_frame_rate` (60 fps frames, 20 Hz ticks) failed before at 1.7 m/s and passes now; in a full fight the scout runs at 5 m/s every frame with its run clip.
+
 ## 0.083 (2026-12-07)
 - **A loading view** (Arnd): entering the world no longer shows a blank screen. A tunnel of pale moon-glass and bronze rings with golden runes turns slowly toward a light while the world loads, with the character's name and a progress line, and fades away over the world once the ground is there (`game/src/loading.rs`; concept and paint-over in `calibration/loading/`).
 - To keep it moving, loading is spread over frames: the trees, rocks, textures and bridges are made on a background thread, the area's pieces go in a group at a time (`land::LandLoader`), and the ground around the start streams in slices. Before, all of it ran in a single frame.
