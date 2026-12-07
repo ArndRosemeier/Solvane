@@ -68,6 +68,20 @@ fn every_bard_song_has_a_style() {
             }
         }
     }
+    // what is heard when used is a bard ability
+    let abilities: Vec<&str> = bard["abilities"]
+        .as_array()
+        .expect("abilities")
+        .iter()
+        .filter_map(|a| a["id"].as_str())
+        .collect();
+    assert!(!music.gestures.is_empty(), "gestures");
+    for ability in music.gestures.keys() {
+        assert!(
+            abilities.contains(&ability.as_str()),
+            "gesture `{ability}` is not a bard ability"
+        );
+    }
     assert!(songs >= 5, "the bard has songs");
     assert_eq!(
         songs,

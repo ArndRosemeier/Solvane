@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.101 (2026-12-07)
+- **The bard is heard in the game.** A bard who keeps songs up plays: one improvised piece that follows the songs they have up, sparse on the road and full in a fight, with the lead on the instrument they wear; Resonant Thrust is a run on it, Vexing Chord a stab that resolves. The music reads the fight's state each frame (`game/src/bard_music.rs`), and the piece is made on the audio thread with Engine 0.175's new live sounds. Levels and reach are in `data/music.json` (`world`, `gestures`).
+- **Town musicians play quietly, as ambience** (Arnd: "not bad, but not stellar"): `pieces.world` in `data/music.json` gives their volume (0.35) and reach (full within 3 m, gone at 40 m).
+- Engine pinned at 0.176 (live sounds came in 0.175; 0.176 ends the frame stalls on Windows).
+
 ## 0.100 (2026-12-07)
 - **Inns, shops, temples and halls stand open** (Arnd: enterable buildings first). Every town draws them with their insides (Engine 0.174): the inn has its taproom with a wide fireplace, armchairs, round tables and stools, a counter and a kitchen behind it; shops, workshops and temples have theirs. A fire burns in every hearth, forge and oven, a lamp in every lantern under the beams, and the daylight in the window panes fades with the evening (`towns::set_window_daylight`).
 - **Towns are solid.** Houses, town walls and street fixtures (wells, stalls, troughs), and inside the open buildings the walls, floors, stairs and furniture stop the player (`spawn_town_solids`). Front steps are walked up like a ramp.
