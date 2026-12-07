@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.051 (2026-12-07)
+- **Far trees keep their shape** (Engine 0.117; Arnd: "from afar they all look spherical but that changes when I get closer"). A tree's far level is now a few hulls wrapped round clumps of its own leaf tufts instead of one smooth ball, so oaks stay lumpy with sky between the limbs, cypresses stay spindles, and the outline no longer changes as you walk up. Before/after: project files `calibration/trees/`.
+
 ## 0.050 (2026-12-07)
 - **Ivy on the Broken Aqueduct** (Engine 0.116 `IvyGrowth`). Strands hang from the arch rings and the deck's edges, and mats climb some pier faces from the ground. The leaves are glossy evergreen sprigs that sway and cast shadows like the trees. Data: `"ivy": [climb, hang]` on a masonry part in `parts.json` is the chance that each face is climbed and each edge or ring is hung (pier 0.45 climb, arch 0.45 hang, channel 0.35 hang). Shots: `calibration/aqueduct/shots/ivy1-*.png`.
 - Pier feet: softer bare ground round the fallen blocks.
