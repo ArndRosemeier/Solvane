@@ -2,10 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.100 (2026-12-07)
+## 0.101 (2026-12-07)
 - **The bard is heard in the game.** A bard who keeps songs up plays: one improvised piece that follows the songs they have up, sparse on the road and full in a fight, with the lead on the instrument they wear; Resonant Thrust is a run on it, Vexing Chord a stab that resolves. The music reads the fight's state each frame (`game/src/bard_music.rs`), and the piece is made on the audio thread with Engine 0.175's new live sounds. Levels and reach are in `data/music.json` (`world`, `gestures`).
 - **Town musicians play quietly, as ambience** (Arnd: "not bad, but not stellar"): `pieces.world` in `data/music.json` gives their volume (0.35) and reach (full within 3 m, gone at 40 m).
-- Engine pinned at 0.175 (live sounds; 0.174 inns to be at home in).
+- Engine pinned at 0.176 (live sounds came in 0.175; 0.176 ends the frame stalls on Windows).
+
+## 0.100 (2026-12-07)
+- **Inns, shops, temples and halls stand open** (Arnd: enterable buildings first). Every town draws them with their insides (Engine 0.174): the inn has its taproom with a wide fireplace, armchairs, round tables and stools, a counter and a kitchen behind it; shops, workshops and temples have theirs. A fire burns in every hearth, forge and oven, a lamp in every lantern under the beams, and the daylight in the window panes fades with the evening (`towns::set_window_daylight`).
+- **Towns are solid.** Houses, town walls and street fixtures (wells, stalls, troughs), and inside the open buildings the walls, floors, stairs and furniture stop the player (`spawn_town_solids`). Front steps are walked up like a ramp.
+- **Towns on high ground show their real houses.** Engine placed a town's pieces at height 0 and picked near or far meshes from there, so at Oakhaven (176 m up) the game drew only the distant version: no timber frames, no flower boxes, no ivy, flat doors. Fixed in Engine 0.174; every town in the game looks different from close by now.
+- The camera is ready to come close under a roof (3.2 m, eased), so that it stands in the room with the player and not out in the street looking in through the door. It needs Engine 0.175 (rays and the camera's sweep do not see a town's solid boxes yet, so the camera also still passes through house walls); until that is pinned the camera behaves as before.
+- `SOLVANE_START=<town>:inn` (or `:temple`, `:smithy`, `:bakery`, `:hall`) starts five metres before that house's door; `SOLVANE_DEMO=inn` then walks in and checks that the player stands on the floor inside.
+- Engine pinned at 0.174.
 
 ## 0.099 (2026-12-07)
 - **Co-op for up to four players** (alpha M6, over gamehub). In the game menu (Escape), **Invite friends** opens your world: the top of the screen shows a short code. A friend picks a character and presses **Join a friend** on the character list, types the code and arrives beside you in your world. The host's machine runs the world (mobs, fights, loot, XP, portals, the clock); each guest keeps a copy of it that follows the host 20 times a second and walks its own character, which the host takes on its word. Friends are drawn with their own people, face, hair, worn gear and weapons, a blue name over their heads, walk and fight clips; they see the same blows, casts, deaths and doorways as the host. A guest's character is saved on the guest's machine (the world stays the host's): on leaving, and when the host closes the game, which sends every guest home with a note on the character list.
