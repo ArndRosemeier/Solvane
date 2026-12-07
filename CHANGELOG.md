@@ -2,8 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.067 (2026-12-07)
+## 0.068 (2026-12-07)
 - **Town walls, Valenport's quarters and harbour on the map**, for the settlements loader (agreed with the town-planner work): a place may carry `wall` (palisade or stone, height, tower spacing), `districts` (quarters of other peoples as wedges round the centre) and `harbour` (a shore point and the way out to sea). Valenport gets a stone wall, a dwarf quarter to the north-east, an elf quarter to the south-west and its harbour at the Valen mouth facing north-west; Oakhaven a palisade; Grom-Vash a stone wall. The map tests check that walls are palisade or stone and that a harbour lies on the shore inside its town and faces the sea. The world map tool draws them in its footprints layer.
+
+## 0.067 (2026-12-07)
+- **Clouds that cover the sun** (Engine 0.147): the volumetric clouds now cast shadows. A cloud passing in front of the sun dims the sunlight on the land, softens the wall and tree shadows under thin cloud, and its shadow drifts across the hills with the wind, so a sunny valley next to a shaded one is common. The sun disc and its glare hide behind cloud, the air below a cloud darkens a little (light shafts show where the sun stands behind broken cloud), and haze and ground mist lose their sunlit glow in cloud shade. No data change: light.json's clouds cast shadows at full strength by default (`VolumetricClouds::shadows`, 0..1). To compare, start with `ENGINE_CLOUD_SHADOWS=0`. References and shots: `calibration/cloud_shadows/` (concept views, two paint-overs, before/after).
 
 ## 0.066 (2026-12-07)
 - **Veridia's map as data** (world plan W0, Arnd's OK 2026-12-07): `data/world/veridia/map.json` holds the coast, the ten regions (bestiary zone ids and levels, outlines, biome, base height and relief), five ridges, four rivers, eleven lakes (Mirrormere, Way-Spire Mere, two oxbows, Brambleford's Mill-Pond, fen meres and the Drowning Sink, the Caravan Pool, the Cinder Pool), eleven roads with every bridge, and 42 places, ten of them placed from the region maps (Sea-Cliff Roosts, Briar-Hollow Thicket, Ash-Well Cisterns, Hyena Gulch, Red-Scrub Flats, Drowned Causeway, Pyre-Fields, Siren's Arch, the Silver Sovereign wreck, the Tidal Causeway). The Valen now meets the King's Causeway at the Three-Arches Toll Bridge, with Wayfarer's Rest on the far bank, as the Amber region map shows; the lower Valen is the border between Brambleford Vale and the Suncoast Downs.
