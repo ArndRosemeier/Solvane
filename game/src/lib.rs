@@ -11,7 +11,7 @@
 //!
 //! Those four are Engine-free (tested without a GPU; a guest runs the same
 //! code). The Engine side is [`land`] (the area drawn on the streamed world,
-//! shared with `calibration/patch`) and [`hud`] (the view drawn with egui);
+//! shared with `calibration/patch`) and [`combat_hud`] (the HUD on the moon-glass skin);
 //! `main.rs` wires them into one per-frame closure.
 
 pub mod bodies;
@@ -24,7 +24,7 @@ pub mod face;
 pub mod fx;
 pub mod held;
 pub mod host;
-pub mod hud;
+pub mod hud_check;
 pub mod intent;
 pub mod inventory_ui;
 pub mod item_view;
