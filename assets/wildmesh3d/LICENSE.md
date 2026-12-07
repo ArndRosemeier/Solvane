@@ -3,8 +3,9 @@
 The farm animals here (`cow`, `calf`, `horse`, `donkey`, `goat`, `bighorn-sheep` (the
 game's sheep), `boar` (the game's swine), `chicken`, `rooster`, `goose`, `duck`,
 `labrador`) and the wild animals (`red-deer-stag`, `red-deer-hind`, `wild-boar`, `fox`,
-`rabbit`, `pheasant`, `crow`) come from the **WildMesh3D** animal pack, bought by Arnd
-Rosemeier.
+`rabbit`, `pheasant`, `crow`) and the beasts of the Gnollcrag Warrens (`hyena`,
+`grey-wolf` (WildMesh3D's Wolf 1)) come from the **WildMesh3D** animal pack, bought by
+Arnd Rosemeier.
 
 Licence: royalty-free. They may be used, changed and used commercially in Arnd's own
 projects (this game), and shared within the team. **The asset files themselves may not
