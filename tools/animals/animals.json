@@ -162,6 +162,118 @@
     "idle_to_idle_lay_01": "",
     "idle_lay_to_idle_01": ""
    }
+  },
+  "red-deer-stag": {
+   "from": "red-deer-male",
+   "clips": {
+    "Idle": "",
+    "Idle_2": "",
+    "Idle_3": "",
+    "Idle_Eating": "",
+    "WalkSlow": "",
+    "Walk": "",
+    "Trot": "",
+    "Run": "",
+    "Sprint": "",
+    "Hit_Stand_L01": "",
+    "Death_Stand_R01": "",
+    "Lying_Idle_01": "",
+    "Trans_Stand_to_Lying": "",
+    "Trans_Lying_to_Stand": ""
+   }
+  },
+  "red-deer-hind": {
+   "from": "female-deer",
+   "clips": {
+    "Idle": "",
+    "Idle_Idle_02": "",
+    "Idle_Eating_01": "",
+    "WalkSlow": "",
+    "Walk": "",
+    "Trot": "",
+    "Run": "",
+    "Sprint": "",
+    "Hit_Stand_L01": "",
+    "Death_Stand_R01": "",
+    "Lying_Idle_01": "",
+    "Trans_Stand_to_Lying": "",
+    "Trans_Lying_to_Stand": ""
+   }
+  },
+  "wild-boar": {
+   "clips": {
+    "Idle": "",
+    "idle_eat_grazing_01": "",
+    "idle_eat_look_around_01": "",
+    "idle_shake_head_01": "",
+    "idle_alerted_bark_01": "",
+    "walk_fwd_01": "",
+    "trot_fwd_01": "",
+    "run_fwd_01": "",
+    "sprint_fwd_01": "",
+    "attack_02": "",
+    "hit_hip_lft_01": "",
+    "dead_reaction_lft_01": "",
+    "idle_pose_01_to_idle_alerted_pose_01": ""
+   }
+  },
+  "fox": {
+   "from": "fox-1",
+   "clips": {
+    "Idle": "",
+    "Idle_2": "",
+    "Idle_3": "",
+    "Walk": "",
+    "WalkSlow": "",
+    "Trot": "",
+    "Run": "",
+    "Sprint": "",
+    "Attack_StandAngry_01_Low": "",
+    "Hit_Stand_R01": "",
+    "Death_Stand_L01": "",
+    "Sitting_Idle_01": "",
+    "Lying_Idle_01": "",
+    "Trans_Stand_to_Lying": "",
+    "Trans_Lying_to_Stand": ""
+   }
+  },
+  "rabbit": {
+   "clips": {
+    "Idle": "",
+    "GrazingOnSpot_1": "",
+    "GrazingSteps": "",
+    "HoppingSlow_F": "",
+    "RunSlow_F": "",
+    "RunFast_F": "",
+    "Idle2GrazingOnSpot": "",
+    "GrazingOnSpot2Idle": ""
+   }
+  },
+  "pheasant": {
+   "clips": {
+    "Idle": "",
+    "Idle_Breathing": "",
+    "StandGrazingA": "",
+    "StandGrazingB": "",
+    "WalkGrazing_NoRootMotion": "",
+    "WalkMedium_NoRootMotion": "",
+    "RunFast_NoRootMotion": "",
+    "TakeOff_RunUp": "",
+    "FlyFlapping_NoRootMotion": "",
+    "FlyGliding_NoRootMotion": "",
+    "Landing_Touch": "",
+    "PheasantM_Call_Common_1": ""
+   }
+  },
+  "crow": {
+   "clips": {
+    "Walk": "",
+    "Look": "",
+    "Look2": "",
+    "Fly": "",
+    "FlyUp": "",
+    "Jump": ""
+   }
   }
  }
 }
