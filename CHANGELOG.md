@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.066 (2026-12-07)
+- **Clouds that cover the sun** (Engine 0.147): the volumetric clouds now cast shadows. A cloud passing in front of the sun dims the sunlight on the land, softens the wall and tree shadows under thin cloud, and its shadow drifts across the hills with the wind, so a sunny valley next to a shaded one is common. The sun disc and its glare hide behind cloud, the air below a cloud darkens a little (light shafts show where the sun stands behind broken cloud), and haze and ground mist lose their sunlit glow in cloud shade. No data change: light.json's clouds cast shadows at full strength by default (`VolumetricClouds::shadows`, 0..1). To compare, start with `ENGINE_CLOUD_SHADOWS=0`. References and shots: `calibration/cloud_shadows/` (concept views, two paint-overs, before/after).
+
 ## 0.065 (2026-12-07)
 - **Moss and grass on the aqueduct's ledges and deck** (Engine 0.145 `LedgeGrowth`, from the aqueduct paint-overs): moss cushions creep over the lips of the impost ledges and hang a little down their faces; the deck's top grows grass and weeds along both edges, a ragged fringe against the sky that still shows from the side view (broad blades far off). Everything is rooted on the stone itself, so nothing stands over a fallen block. Data: parts.json `"ledge"` (share of each edge grown; cornice 0.75, channel 0.9) and `"ledge_depth"` (cornice 0.275 m, the ledge round its pier); `land.rs` `masonry_ledge`. Compare: `calibration/aqueduct/shots/ledge1-compare.jpg`.
 
