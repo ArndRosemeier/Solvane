@@ -41,8 +41,8 @@ use solvane_game::intent::Intent;
 use solvane_game::inventory_ui::InventoryUi;
 use solvane_game::items_check::ItemsCheck;
 use solvane_game::look::{LightFile, MoonLook, RegionLight};
-use solvane_game::sky_clock::SkyClock;
 use solvane_game::nav::WalkMap;
+use solvane_game::sky_clock::SkyClock;
 use solvane_game::space::LandSpace;
 use solvane_game::{item_view, land, view};
 use solvane_rules::fight::FightEvent;
@@ -580,7 +580,10 @@ fn start_play(
                     let (a, b) = (far(&s[0]), far(&s[1]));
                     (a <= reach && b > reach).then(|| {
                         let t = (reach - a) / (b - a);
-                        [s[0][0] + (s[1][0] - s[0][0]) * t, s[0][1] + (s[1][1] - s[0][1]) * t]
+                        [
+                            s[0][0] + (s[1][0] - s[0][0]) * t,
+                            s[0][1] + (s[1][1] - s[0][1]) * t,
+                        ]
                     })
                 });
                 if let Some(q) = cross {
@@ -783,7 +786,9 @@ fn start_play(
         None => None,
         Some(v) => Some(
             v.split_once(',')
-                .and_then(|(a, b)| Some((a.trim().parse::<f32>().ok()?, b.trim().parse::<f32>().ok()?)))
+                .and_then(|(a, b)| {
+                    Some((a.trim().parse::<f32>().ok()?, b.trim().parse::<f32>().ok()?))
+                })
                 .ok_or_else(|| bad(format!("SOLVANE_VIEW={v:?}: use turn,pitch in degrees")))?,
         ),
     };
@@ -890,6 +895,20 @@ fn start_play(
                 }
             }
         }
+        // F8 skips an hour of the world clock: dusk and night without waiting.
+        if frame
+            .ui
+            .ctx()
+            .input(|i| i.key_pressed(engine::egui::Key::F8))
+        {
+            clock_s = SkyClock::hour_later(&rules.world, clock_s);
+        }
+        frame.ui.text_styled(
+            Anchor::TopRight,
+            SkyClock::label(&rules.world, clock_s),
+            15.0,
+            rgb(225, 220, 205),
+        );
         // The sky follows the world clock.
         if let Some(mut sky) = world.physical_sky() {
             let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);
@@ -898,13 +917,22 @@ fn start_play(
             world.set_physical_sky(Some(sky));
             world.report("sky_hour", hour);
             let l = world.light().clone();
-            world.report("sky_light", format!("{:.3} {:.3} {:.3} amb {:.3}", l.color.x, l.color.y, l.color.z, l.ambient));
+            world.report(
+                "sky_light",
+                format!(
+                    "{:.3} {:.3} {:.3} amb {:.3}",
+                    l.color.x, l.color.y, l.color.z, l.ambient
+                ),
+            );
             world.report("sky_exposure", world.bloom().exposure());
             world.report("eye_stops", world.eye_adaptation_stops());
             for (i, v) in sky.moon_views(world.moons()).iter().enumerate() {
                 let d = v.moon.dir;
                 let bearing = d.x.atan2(-d.z).to_degrees().rem_euclid(360.0);
-                world.report(format!("moon_{i}"), format!("el {:.0} bearing {:.0}", d.y.asin().to_degrees(), bearing));
+                world.report(
+                    format!("moon_{i}"),
+                    format!("el {:.0} bearing {:.0}", d.y.asin().to_degrees(), bearing),
+                );
             }
             apply_grade(world, &light)?;
         }
