@@ -255,7 +255,7 @@ The bible is strong on identity and flavour, and parts of Chapter 06 are real ma
 |---|---|---|---|---|---|
 | UI-01 | Control scheme: keyboard and mouse (WASD, click-to-move), controller support, hotbar count and size, keybinding. | Missing → **Filled 0.024** | 05 §5.3 | P0 | design decision |
 | UI-02 | HUD contents: which elements exist (party frames, target, Target-of-Target, buffs, cast bar, combat log, chat for co-op, compass, map) and which are diegetic. 05 says what the HUD must not be, not what it is. | Vague → **Filled 0.024** | 04 §4.7; 05 §5.3 | P1 | `hud` |
-| UI-03 | Damage feedback: 05 bans "arcade floating damage-number explosions"; are there any damage numbers (Engine has floating text), and is there a combat log? | Vague → **Filled 0.024**; numbers on by default with a cause name since 0.105 | 05 §5.3 | P1 | `hud` |
+| UI-03 | Damage feedback: 05 bans "arcade floating damage-number explosions"; are there any damage numbers (Engine has floating text), and is there a combat log? | Vague → **Filled 0.024**; numbers on by default with a cause name since 0.106 | 05 §5.3 | P1 | `hud` |
 | UI-04 | Map and wayfinding: "drawn parchment maps" — does the map reveal as you explore, show the player's position, mark quest targets? | Vague → **Filled 0.024** | 05 §5.3 | P2 | `hud` |
 | UI-05 | Threat tells: the nameplate "crimson rim" warning has no threshold (at what % of the tank's threat). | Vague → **Filled 0.024** | 04 §4.7 | P2 | `threat` |
 

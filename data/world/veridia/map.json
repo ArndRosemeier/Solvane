@@ -1892,7 +1892,7 @@
     [-750, -1700],
     [-150, -2350],
     [400, -2900],
-    [750, -3150]
+    [545, -3008]
    ],
    "crossings": [
     {
@@ -2220,7 +2220,7 @@
    "name": "Gnollcrag Warrens",
    "kind": "dungeon",
    "region": "oakhaven_the_pineward_march",
-   "at": [750, -3150],
+   "at": [556, -3016],
    "footprint_m": 40,
    "ground": "cut"
   },

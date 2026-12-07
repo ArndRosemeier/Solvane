@@ -24,6 +24,7 @@
 use engine::prelude::*;
 use engine::ui_skin::ButtonKind;
 use solvane_areas::continent::Continent;
+use solvane_areas::dungeon::Warren;
 use solvane_areas::world::WorldMap;
 use solvane_areas::Area;
 use solvane_game::bard_music::{BardMusic, Heard};
@@ -880,25 +881,38 @@ fn start_play(
     let joining = matches!(coop, Coop::Join(_)) || guest_demo;
     let area = Arc::new(Area::load(&land::areas_dir(), "suncoast_patch").map_err(bad)?);
     // The continent the patch is set into (world plan W1): the land beyond it.
-    let continent = Arc::new(Continent::new(
-        WorldMap::load(
-            &root().join("../data"),
-            // The map names it for the HUD ("Veridia"); its folder is lower case
-            // (Linux file names are case-sensitive).
-            &area
-                .map
-                .continent
-                .as_deref()
-                .unwrap_or("veridia")
-                .to_lowercase(),
+    let continent = Arc::new(
+        Continent::new(
+            WorldMap::load(
+                &root().join("../data"),
+                // The map names it for the HUD ("Veridia"); its folder is lower case
+                // (Linux file names are case-sensitive).
+                &area
+                    .map
+                    .continent
+                    .as_deref()
+                    .unwrap_or("veridia")
+                    .to_lowercase(),
+            )
+            .map_err(bad)?,
+            Some(area.clone()),
+            8.0,
         )
-        .map_err(bad)?,
-        Some(area.clone()),
-        8.0,
-    ));
+        // The dungeons carved into it (data/dungeons): the Gnollcrag Warrens.
+        .with_dungeons(
+            Warren::load_all(&root().join("../data/dungeons"))
+                .map_err(bad)?
+                .into_iter()
+                .map(Arc::new)
+                .collect(),
+        ),
+    );
     let mut host = Host::new(
         rules,
-        LandSpace { area: area.clone() },
+        LandSpace {
+            area: area.clone(),
+            continent: Some(continent.clone()),
+        },
         area.region_name(),
         area.sites(),
     )
@@ -913,12 +927,33 @@ fn start_play(
         |x, z| continent.height(x, z),
     ));
     let mut doorways = Portals::load(portal_looks, &root().join("assets/fx"))?;
+    // The dungeons' mouths: doorways that stand for good.
+    for w in &continent.dungeons {
+        for (near, far, size) in solvane_game::dungeon::gate_ends(w) {
+            host.add_gate(near, far, size);
+        }
+    }
+    // How each dungeon looks inside (data/looks/dungeons/<id>.json).
+    let dungeon_looks = continent
+        .dungeons
+        .iter()
+        .map(|w| {
+            solvane_game::dungeon::DungeonLooks::load(
+                &root().join("../data/looks/dungeons"),
+                w.id(),
+            )
+        })
+        .collect::<EngineResult<Vec<_>>>()?;
     let portal_stone = Stone::load(&land::textures_dir())?;
     let looks = CreatureLooks::load(&root().join("../data/looks/creatures.json")).map_err(bad)?;
-    let camps = EncountersFile::load(&root().join("../data/encounters.json"))
-        .map_err(bad)?
+    let encounters = EncountersFile::load(&root().join("../data/encounters.json")).map_err(bad)?;
+    let mut camps = encounters
         .camps("suncoast_patch", rules, &looks)
         .map_err(bad)?;
+    // Every dungeon's camps (encounters.json maps by dungeon id).
+    for w in &continent.dungeons {
+        camps.extend(encounters.camps(w.id(), rules, &looks).map_err(bad)?);
+    }
     let creatures: Vec<String> = camps
         .iter()
         .flat_map(|c| c.mobs.iter().map(|m| m.creature.clone()))
@@ -928,9 +963,17 @@ fn start_play(
     // (With SOLVANE_COOP the demos use the real server and another process.)
     let in_process = matches!(coop, Coop::Solo);
     let demo_host_camps = (guest_demo && in_process).then(|| camps.clone());
+    // Where a camp's mob stands: on the land, or on a dungeon's floor when
+    // the camp names its height.
+    let camp_ground = {
+        let (area, continent) = (area.clone(), continent.clone());
+        move |x: f32, z: f32, y: Option<f32>| match y {
+            None => Ok(area.height(x, z)),
+            Some(y) => solvane_game::dungeon::camp_floor(&continent, x, z, y),
+        }
+    };
     if !joining {
-        host.spawn_camps(camps, |x, z| area.height(x, z))
-            .map_err(bad)?;
+        host.spawn_camps(camps, &camp_ground).map_err(bad)?;
     }
     let creature_models =
         CreatureModels::load(&root().join("assets/creatures"), looks, &creatures)?;
@@ -1340,10 +1383,14 @@ fn start_play(
     let relay = net::Relay::new();
     let make = {
         let area = area.clone();
+        let continent = continent.clone();
         move |snap: &solvane_game::host::WorldSnap, me: PlayerId| {
             Host::from_snapshot(
                 rules,
-                LandSpace { area: area.clone() },
+                LandSpace {
+                    area: area.clone(),
+                    continent: Some(continent.clone()),
+                },
                 area.region_name(),
                 area.sites(),
                 area.map.continent.clone(),
@@ -1354,10 +1401,14 @@ fn start_play(
     };
     let stand_in = {
         let area = area.clone();
+        let continent = continent.clone();
         move || {
             Host::new(
                 rules,
-                LandSpace { area: area.clone() },
+                LandSpace {
+                    area: area.clone(),
+                    continent: Some(continent.clone()),
+                },
                 area.region_name(),
                 area.sites(),
             )
@@ -1372,8 +1423,12 @@ fn start_play(
         // The host's world runs here without a screen; this screen joins it.
         let mut h = stand_in().with_continent(area.map.continent.clone());
         h.set_travel_nodes(host.travel_nodes().to_vec());
-        h.spawn_camps(camps, |x, z| area.height(x, z))
-            .map_err(bad)?;
+        h.spawn_camps(camps, &camp_ground).map_err(bad)?;
+        for w in &continent.dungeons {
+            for (near, far, size) in solvane_game::dungeon::gate_ends(w) {
+                h.add_gate(near, far, size);
+            }
+        }
         h.join("Hostling", feet0.to_array(), start.yaw_deg);
         let side = HostSide::open(
             net::memory_hub(&relay, "Hostling"),
@@ -1751,6 +1806,14 @@ fn start_play(
                 |x, z| continent.height(x, z),
             )?;
             world.report("travel_nodes", built);
+            // The dungeons' own lights and still pools (the rock is the land's).
+            let mut lamps = 0;
+            for (w, looks) in continent.dungeons.iter().zip(&dungeon_looks) {
+                lamps += solvane_game::dungeon::spawn_dungeon(world, w, &looks.lights)?
+                    .lamps
+                    .len();
+            }
+            world.report("dungeon_lamps", lamps);
             let b = world.spawn_animated_shared(
                 rig.model.clone(),
                 Place::new(feet0.x, feet0.y, feet0.z)
@@ -2005,6 +2068,21 @@ fn start_play(
             crossed += 1;
             crossed_at = Some(now);
             eprintln!("solvane: through a doorway to {:.0} {:.0}", feet.x, feet.z);
+        }
+        // Inside a dungeon the eye opens up less than outside (its looks
+        // file), so the dark between two fires stays dark.
+        let inside = continent
+            .dungeons
+            .iter()
+            .zip(&dungeon_looks)
+            .find(|(w, _)| {
+                w.open((feet + Vec3::Y).to_array()) > 0.0
+                    && continent.height(feet.x, feet.z) - feet.y > 6.0
+            })
+            .map(|(_, looks)| looks.eye_brighter_stops);
+        if let (Some(cap), Some(eye)) = (inside, world.eye_adaptation()) {
+            let (darker, brighter) = eye.range_stops();
+            world.set_eye_adaptation(Some(eye.range(-darker, brighter.min(cap))?));
         }
         parts.mark(world, "moving");
         if let Some(id) = towns.update(world, feet)? {

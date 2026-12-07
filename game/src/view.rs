@@ -386,9 +386,11 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
         let kind = host.mob(t).map_or_else(
             || p.kit.class.clone(),
             |m| {
-                host.rules()
-                    .creature(&m.creature)
-                    .map_or(String::new(), |c| c.family.clone())
+                let r = host.rules();
+                r.creature(&m.creature)
+                    .map(|c| c.family.clone())
+                    .or_else(|_| r.boss(&m.creature).map(|b| b.family.clone()))
+                    .unwrap_or_default()
             },
         );
         TargetView {
