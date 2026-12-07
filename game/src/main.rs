@@ -1007,6 +1007,10 @@ fn start_play(
     let mut inn_step = 0u8;
     // SOLVANE_DEMO=quests: before a quest giver, hail, take the quest, the journal (quest_check.rs).
     let quest_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "quests");
+    // SOLVANE_DEMO=musicians: before the town's band as soon as it is out
+    // (SOLVANE_HOUR picks the band: the market's by day, the inn's of an evening).
+    let music_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "musicians");
+    let mut music_stood: Option<f32> = None;
     let mut quest_check = solvane_game::quest_check::QuestCheck::default();
     let mut hud_check = solvane_game::hud_check::HudCheck::default();
     let mut hud_ms = 0.0f32;
@@ -1907,7 +1911,14 @@ fn start_play(
                     combat_hud.say(format!("Friends could not be told: {e}"), "bad");
                 }
             }
-            if demo && !items_demo && !hud_demo && !portal_demo && !quest_demo && !inn_demo {
+            if demo
+                && !items_demo
+                && !hud_demo
+                && !portal_demo
+                && !quest_demo
+                && !inn_demo
+                && !music_demo
+            {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
                     let at = v
                         .target
@@ -2107,6 +2118,43 @@ fn start_play(
             folk.tick(world, day as f64 * 24.0 + hour as f64, &|x, z| {
                 continent.height(x, z)
             })?;
+            parts.mark(world, "townsfolk");
+            // The towns' bands: out in their hours, a piece when someone is near, then a rest.
+            folk.tick_music(world, hour, now, feet)?;
+            parts.mark(world, "musicians");
+            let bands: Vec<String> = (folk.bands())
+                .map(|b| {
+                    let state = if b.is_playing() { "playing" } else { "resting" };
+                    format!(
+                        "{} {}: {state}, {} pieces ({})",
+                        b.town, b.post, b.pieces, b.playing
+                    )
+                })
+                .collect();
+            world.report("bands", bands.join("; "));
+            if music_demo {
+                if let (None, Some(b)) = (music_stood, folk.bands().next()) {
+                    // Turned a little past them, so the player's own back
+                    // (the camera stands behind it) does not hide the band.
+                    let (at, yaw) = b.before(5.5, 0.0);
+                    host.put_player(who, at.to_array(), yaw + 22.0);
+                    eprintln!(
+                        "solvane: musicians demo stands before the {} band of {}",
+                        b.post, b.town
+                    );
+                    music_stood = Some(now);
+                }
+                // Dressed and out within a minute of play; a piece begun 20 s after that.
+                world.check(
+                    "the town's band came out",
+                    now < 60.0 || music_stood.is_some(),
+                );
+                world.check(
+                    "the band began a piece",
+                    music_stood.is_none_or(|t| now < t + 20.0)
+                        || folk.bands().any(|b| b.pieces > 0),
+                );
+            }
             for g in folk.givers() {
                 host.set_quest_person(&g.id, g.feet.to_array());
             }
