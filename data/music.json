@@ -1,0 +1,418 @@
+{
+  "note": "The bard's music (systems/MUSIC.md). Every song the bard keeps up is a part of ONE improvised piece: a shared pulse, key and chord progression, a style and a lane per song. The `song` crate reads this file; the rhythms, modes, instruments and mix are data, how a style improvises is code.",
+
+  "tempo": {
+    "bpm": 80,
+    "note": "4 beats a bar, so one bar is 3 s: the downbeat is the song pulse. Songs enter and leave on a bar line."
+  },
+
+  "intensity": {
+    "travel": 0.35,
+    "combat": 1.0,
+    "approach": 0.55,
+    "note": "How hard the weave plays, 0..1. Each bar it moves `approach` of the way to its target."
+  },
+
+  "movements": {
+    "bars_calm": [16, 24],
+    "bars_combat": [16],
+    "home_keys": [2, 4, 9, 7],
+    "key_change": 0.45,
+    "key_moves": [5, 7, -2, 2, 3],
+    "note": "A movement is one key, mode, 8-bar chord progression and set of motifs. Keys are pitch classes (0 = C); the first movement starts on a home key (D, E, A, G), later ones move by `key_moves` semitones with chance `key_change`."
+  },
+
+  "spotlight": {
+    "nobody_calm": 0.2,
+    "nobody_combat": 0.08,
+    "second_in_line": 0.25,
+    "thinning": 0.55,
+    "backing_floor": 0.45,
+    "note": "One melodic song leads each 4-bar phrase, on the bard's own instrument; the one that waited longest (or the second, with chance `second_in_line`), and now and then nobody. The others thin out: with n melodic songs each plays 1 / (1 + thinning * (n - 1)) of itself; a song that only accompanies (the fire dance) never drops below `backing_floor`."
+  },
+
+  "songs": {
+    "chant_of_flame": { "style": "fire_dance" },
+    "hymn_of_restoration": { "style": "chorale" },
+    "selos_accelerando": { "style": "reel" },
+    "anthem_of_alacrity": { "style": "fanfare" },
+    "psalm_of_the_four_veils": { "style": "canon" }
+  },
+
+  "styles": {
+    "fire_dance": { "name": "Fire dance", "lane": "drums and a low drone", "text": "Frame drums improvise on a dance rhythm over a low drone. The downbeat is the song pulse." },
+    "chorale": { "name": "Chorale", "lane": "middle, sustained", "text": "A choir breathes slow chords with suspensions and passing notes; in the spotlight it sings a hymn tune." },
+    "reel": { "name": "Reel", "lane": "high, fast", "text": "Quick running figures, turns and grace notes, high and light." },
+    "fanfare": { "name": "Fanfare", "lane": "low-middle, calls", "text": "Horn calls in dotted rhythms and triplets, answered by held notes." },
+    "canon": { "name": "Harp canon", "lane": "middle-high, plucked", "text": "A broken-chord figure enters in up to four voices, one after another." }
+  },
+
+  "held_note": "An instrument in someone's hands, by item id (data/items.json, kind `instrument`; `prop` marks the ones only town musicians play). The bard's song in the spotlight plays its line on it, between `low` and `high` (MIDI notes). A drum (an instrument with a fixed note) has no range and plays no line: it answers the dance, and its `rim` is the second sound a drummer has. `backing` is how the instrument accompanies in a town musicians' piece: strum (bass and chords), arpeggio, drone (a bowed fifth), long (held notes), beat (a drum).",
+  "held": {
+    "lute": { "instrument": "lute", "low": 52, "high": 81, "backing": "strum" },
+    "wind_flute": { "instrument": "flute", "low": 62, "high": 91, "backing": "long" },
+    "brass_horn": { "instrument": "hunting_horn", "low": 48, "high": 72, "backing": "long" },
+    "drum": { "instrument": "hand_drum", "rim": "frame_tek", "backing": "beat" },
+    "lyre": { "instrument": "lyre", "low": 55, "high": 84, "backing": "arpeggio", "prop": true },
+    "fiddle": { "instrument": "fiddle", "low": 55, "high": 88, "backing": "drone", "prop": true }
+  },
+
+  "pieces": {
+    "note": "What town musicians play (inns, markets): a finished piece with a beginning and an end, for one to four players, each on what they hold. A mood sets the tempo range (bpm), the modes it may be in, the form (intro and end are 2 bars, a and b are 8-bar tunes), the rhythm cells of the tune (as in `reel`), `hold` (the chance a beat only holds the note before it) and `energy` (0..1: how busy the accompaniment and how firm the touch). `reverb` is the little room baked into a part, `gain_db` the level of a part (headroom for the loudest strokes), `rim_gain_db` a drum's rim against its skin; `ring_out` is the seconds the last notes ring after the last bar.",
+    "reverb": 0.14,
+    "ring_out": 3.0,
+    "gain_db": -8,
+    "rim_gain_db": -6,
+    "moods": {
+      "tavern_lively": {
+        "name": "Lively (a tavern in full swing)",
+        "bpm": [104, 118],
+        "modes": ["major", "mixolydian", "dorian"],
+        "form": ["intro", "a", "a", "b", "a", "end"],
+        "cells": { "xxxx": 2, "x.xx": 2.5, "xx.x": 1, "x.x.": 3, "x...": 1 },
+        "hold": 0.05,
+        "energy": 0.9
+      },
+      "market_calm": {
+        "name": "Calm (a market corner, an afternoon)",
+        "bpm": [84, 96],
+        "modes": ["major", "mixolydian", "dorian", "minor"],
+        "form": ["intro", "a", "b", "a", "end"],
+        "cells": { "x.x.": 3, "x...": 2.5, "x.xx": 1, "xxxx": 0.3 },
+        "hold": 0.15,
+        "energy": 0.55
+      },
+      "evening_slow": {
+        "name": "Slow (the hearth, late in the evening)",
+        "bpm": [60, 70],
+        "modes": ["dorian", "minor", "mixolydian", "harmonic minor"],
+        "form": ["intro", "a", "b", "a", "end"],
+        "cells": { "x...": 4, "x.x.": 1.5, "x..x": 0.6 },
+        "hold": 0.3,
+        "energy": 0.25
+      }
+    }
+  },
+
+  "mix": {
+    "volume_db": -4,
+    "space": 0.55,
+    "reverb_size": 0.72,
+    "reverb_damping": 0.5,
+    "echo_beats": 0.75,
+    "echo_feedback": 0.25,
+    "glue_threshold_db": -10,
+    "glue_ratio": 2,
+    "note": "`space` is the return level of reverb and echo. Lane levels below were set by measurement (song-render prints each lane's level while it sounds)."
+  },
+
+  "lanes_note": "One mixer channel per lane: gain in dB, pan -1..1, reverb and echo sends 0..1. `held` has no instrument of its own: it plays what the bard holds.",
+  "lanes": {
+    "dum": { "instrument": "frame_dum", "gain_db": -4, "pan": 0, "reverb": 0.18, "echo": 0 },
+    "tek": { "instrument": "frame_tek", "gain_db": -6, "pan": 0.12, "reverb": 0.22, "echo": 0 },
+    "jingles": { "instrument": "jingles", "gain_db": -10, "pan": -0.35, "reverb": 0.2, "echo": 0 },
+    "stab": { "instrument": "stab", "gain_db": -8, "pan": 0, "reverb": 0.45, "echo": 0.1 },
+    "drone": { "instrument": "drone", "gain_db": -15, "pan": 0, "reverb": 0.35, "echo": 0 },
+    "horns": { "instrument": "horns", "gain_db": -8, "pan": -0.3, "reverb": 0.5, "echo": 0.05 },
+    "choir": { "instrument": "choir", "gain_db": -15, "pan": 0, "reverb": 0.6, "echo": 0 },
+    "harp": { "instrument": "harp", "gain_db": -7, "pan": 0.35, "reverb": 0.45, "echo": 0.08 },
+    "whistle": { "instrument": "whistle", "gain_db": -8, "pan": 0.22, "reverb": 0.35, "echo": 0.06 },
+    "held": { "gain_db": 0, "pan": 0.05, "reverb": 0.38, "echo": 0.06 }
+  },
+
+  "modes": [
+    { "name": "dorian", "cadence": 6, "scale": [0, 2, 3, 5, 7, 9, 10], "calm": 0.7, "progressions": [[0, 0, 6, 6, 0, 0, 3, 6], [0, 3, 0, 6, 0, 3, 6, 0], [0, 6, 3, 0, 0, 6, 4, 0]] },
+    { "name": "minor", "cadence": 6, "scale": [0, 2, 3, 5, 7, 8, 10], "calm": 0.4, "progressions": [[0, 5, 6, 0, 0, 5, 3, 4], [0, 6, 5, 6, 0, 6, 5, 4], [0, 3, 6, 2, 5, 3, 4, 0]] },
+    { "name": "mixolydian", "cadence": 6, "scale": [0, 2, 4, 5, 7, 9, 10], "calm": 0.8, "progressions": [[0, 6, 0, 6, 0, 3, 6, 0], [0, 0, 6, 3, 0, 6, 3, 0], [0, 3, 6, 0, 3, 0, 6, 0]] },
+    { "name": "major", "cadence": 4, "scale": [0, 2, 4, 5, 7, 9, 11], "calm": 0.9, "progressions": [[0, 3, 4, 0, 0, 5, 3, 4], [0, 4, 5, 3, 0, 3, 4, 0], [0, 5, 3, 4, 0, 5, 1, 4]] },
+    { "name": "phrygian", "cadence": 1, "scale": [0, 1, 3, 5, 7, 8, 10], "calm": 0.1, "progressions": [[0, 1, 0, 1, 0, 6, 1, 0], [0, 0, 1, 6, 0, 5, 1, 0]] },
+    { "name": "harmonic minor", "cadence": 4, "scale": [0, 2, 3, 5, 7, 8, 11], "calm": 0.2, "progressions": [[0, 3, 4, 0, 0, 5, 4, 0], [0, 5, 3, 4, 0, 3, 4, 4]] }
+  ],
+  "modes_note": "`calm` says how much a mode suits travel (1) or a fight (0). A progression is 8 bars of scale degrees (0 = the key note), one chord a bar. `cadence` is the degree whose chord leads home at the end of a piece.",
+
+  "fire_dance": {
+    "note": "Drum rhythms on a 16-step bar: D = dum (deep), d = soft dum, t = tek (rim), . = rest. Step 0 is always the pulse. `calm_grooves` are the ones a movement may pick outside a fight; `resting` is played when the dance only accompanies quietly.",
+    "grooves": {
+      "maqsum": "D.t...t.D...t...",
+      "baladi": "D.D...t.D...t...",
+      "saidi": "D.t...D.D...t...",
+      "ayoub": "D..tD.t.D..tD.t.",
+      "march": "D...t.t.D...t.tt",
+      "sixeight": "D..t..D..t..t.t."
+    },
+    "calm_grooves": ["maqsum", "baladi", "sixeight", "saidi"],
+    "resting": "D.......d......."
+  },
+
+  "reel": {
+    "note": "Rhythm cells for one beat (4 sixteenths, x = a note) with how often each is drawn, in a fight and outside one.",
+    "cells": { "xxxx": 3, "x.xx": 2, "xx.x": 1, "x.x.": 1.5, "x...": 0.6, "xxx.": 1 },
+    "cells_calm": { "x.x.": 3, "x...": 2, "x.xx": 1.5, "xxxx": 0.5 }
+  },
+
+  "fanfare": {
+    "note": "Call rhythms: note lengths in beats, 4 beats in all.",
+    "calls": [
+      [0.75, 0.25, 1, 2],
+      [0.3333333, 0.3333333, 0.3333334, 1, 2],
+      [1, 0.75, 0.25, 2],
+      [2, 1, 1],
+      [0.5, 0.5, 1, 1, 1],
+      [0.75, 0.25, 0.75, 0.25, 2]
+    ]
+  },
+
+  "chorale": {
+    "note": "Hymn tune rhythms: note lengths in beats, 4 beats in all.",
+    "tunes": [[2, 1, 1], [1, 1, 2], [1, 1, 1, 1], [3, 1], [2, 2]],
+    "cadence": [3, 1]
+  },
+
+  "canon": {
+    "note": "Harp figures: eight eighths as steps through the chord's tones (0 = lowest). `veils` is the lowest note of each voice; voices enter two beats apart.",
+    "figures": [
+      [0, 1, 2, 3, 2, 1, 2, 1],
+      [0, 2, 1, 3, 2, 4, 3, 1],
+      [0, 1, 2, 1, 3, 2, 4, 2],
+      [0, 2, 4, 2, 3, 1, 2, 0]
+    ],
+    "veils": [62, 50, 70, 57]
+  },
+
+  "instruments": {
+    "frame_dum": {
+      "name": "Frame drum (dum)",
+      "description": "The deep centre stroke of a large frame drum: a soft boom with the skin ringing a little after it.",
+      "poly": 3,
+      "fixed_note": 38,
+      "oscillators": [
+        { "type": "wave", "wave": "sine", "level": 1 },
+        { "type": "fm", "ratio": 1.59, "index": 0.4, "level": 0.22, "fade": 0.35 },
+        { "type": "wave", "wave": "sine", "semi": 14, "level": 0.12, "fade": 0.12 },
+        { "type": "noise", "level": 0.22, "pink": true, "fade": 0.035 }
+      ],
+      "pitch_env": [3.5, 0.06],
+      "filter": { "mode": "lowpass", "cutoff": 1600, "resonance": 0.05 },
+      "amp": [0.002, 0.9, 0, 0.35],
+      "drive": 0.12,
+      "level": 0.85,
+      "velocity": 0.7
+    },
+    "frame_tek": {
+      "name": "Frame drum (tek)",
+      "description": "A finger on the rim of the frame drum: a dry, high knock with a short skin tone.",
+      "poly": 4,
+      "oscillators": [
+        { "type": "wave", "wave": "sine", "level": 0.7, "fade": 0.09 },
+        { "type": "fm", "ratio": 2.31, "index": 1.2, "level": 0.35, "fade": 0.04 },
+        { "type": "noise", "level": 0.5, "fade": 0.018 }
+      ],
+      "pitch_env": [5, 0.012],
+      "filter": { "mode": "bandpass", "cutoff": 1900, "resonance": 0.25, "key_track": 0.3 },
+      "amp": [0.001, 0.14, 0, 0.06],
+      "level": 2.4,
+      "velocity": 0.8
+    },
+    "jingles": {
+      "name": "Tambourine jingles",
+      "description": "Little brass jingles in the frame, shaken on the off-beats.",
+      "poly": 3,
+      "fixed_note": 80,
+      "oscillators": [
+        { "type": "fm", "ratio": 3.73, "index": 5, "level": 0.4, "fade": 0.12 },
+        { "type": "fm", "ratio": 5.11, "index": 4, "level": 0.3, "fade": 0.09 },
+        { "type": "noise", "level": 0.6, "fade": 0.07 }
+      ],
+      "filter": { "mode": "highpass", "cutoff": 5200, "resonance": 0.15 },
+      "amp": [0.003, 0.16, 0, 0.08],
+      "level": 1.0
+    },
+    "drone": {
+      "name": "Hurdy drone",
+      "description": "A bowed drone like a hurdy-gurdy wheel: the key note and its fifth, soft and reedy.",
+      "poly": 3,
+      "oscillators": [
+        { "type": "wave", "wave": "saw", "level": 0.55, "unison": 3, "spread": 9 },
+        { "type": "wave", "wave": "triangle", "level": 0.6, "octave": -1 }
+      ],
+      "filter": { "mode": "lowpass", "cutoff": 1100, "resonance": 0.12 },
+      "formant": { "peaks": [[480, 1], [1350, 0.45]], "resonance": 0.55, "dry": 0.55 },
+      "lfo": { "rate": 0.23, "amp": 0.08, "cutoff": 0.15 },
+      "amp": [1.4, 1, 1, 2.2],
+      "level": 0.32,
+      "velocity": 0.3
+    },
+    "choir": {
+      "name": "Choir (ooh)",
+      "description": "A small choir singing \"ooh\": rounder and softer than \"aah\", so it sits under everything.",
+      "poly": 8,
+      "oscillators": [
+        { "type": "wave", "wave": "saw", "level": 0.6, "unison": 5, "spread": 16 },
+        { "type": "wave", "wave": "triangle", "level": 0.7, "unison": 3, "spread": 10 },
+        { "type": "noise", "level": 0.025, "pink": true }
+      ],
+      "filter": { "mode": "lowpass", "cutoff": 2400, "resonance": 0.05 },
+      "formant": { "peaks": [[380, 1], [820, 0.55], [2500, 0.12]], "resonance": 0.78, "dry": 0.06 },
+      "lfo": { "rate": 5.1, "pitch": 0.1, "delay": 0.9 },
+      "amp": [0.75, 1, 0.92, 2],
+      "level": 0.75,
+      "velocity": 0.6
+    },
+    "harp": {
+      "name": "Bardic harp",
+      "description": "Gut strings on a wooden soundbox: a round pluck that rings on.",
+      "poly": 12,
+      "oscillators": [
+        { "type": "pluck", "level": 1, "decay": 3.6, "brightness": 0.58 },
+        { "type": "wave", "wave": "sine", "level": 0.22, "fade": 1.6 }
+      ],
+      "formant": { "peaks": [[260, 0.9], [1150, 0.5]], "resonance": 0.45, "dry": 0.85 },
+      "amp": [0.001, 4.5, 0, 1.4],
+      "level": 0.95,
+      "velocity": 0.7
+    },
+    "whistle": {
+      "name": "Tin whistle",
+      "description": "A high, pure whistle with a little breath and a quick chiff on each note.",
+      "poly": 2,
+      "oscillators": [
+        { "type": "wave", "wave": "sine", "level": 1 },
+        { "type": "wave", "wave": "triangle", "level": 0.25, "octave": 1 },
+        { "type": "noise", "level": 0.05, "pink": true },
+        { "type": "noise", "level": 0.3, "fade": 0.05 }
+      ],
+      "filter": { "mode": "lowpass", "cutoff": 4200, "resonance": 0.05, "key_track": 0.4 },
+      "lfo": { "rate": 5.6, "pitch": 0.09, "delay": 0.35 },
+      "amp": [0.018, 0.2, 0.85, 0.09],
+      "level": 0.4,
+      "velocity": 0.5
+    },
+    "flute": {
+      "name": "Wooden flute",
+      "description": "A wooden transverse flute: warm, breathy, a soft chiff and vibrato that comes in late.",
+      "poly": 2,
+      "oscillators": [
+        { "type": "wave", "wave": "triangle", "level": 1 },
+        { "type": "wave", "wave": "sine", "level": 0.45, "octave": 1 },
+        { "type": "noise", "level": 0.09, "pink": true },
+        { "type": "noise", "level": 0.35, "pink": true, "fade": 0.06 }
+      ],
+      "filter": { "mode": "lowpass", "cutoff": 2800, "resonance": 0.08, "key_track": 0.5, "env_amount": 0.6, "env": [0.04, 0.3, 0.5, 0.2] },
+      "formant": { "peaks": [[1600, 0.6]], "resonance": 0.4, "dry": 0.9 },
+      "lfo": { "rate": 5, "pitch": 0.12, "amp": 0.06, "delay": 0.45 },
+      "amp": [0.035, 0.25, 0.82, 0.14],
+      "level": 0.22,
+      "velocity": 0.5
+    },
+    "horns": {
+      "name": "Horns",
+      "description": "Two natural horns: they scoop into each note and open up as they get louder.",
+      "poly": 6,
+      "oscillators": [
+        { "type": "wave", "wave": "saw", "level": 0.65 },
+        { "type": "wave", "wave": "square", "level": 0.3, "pw": 0.42, "detune": 5 },
+        { "type": "wave", "wave": "sine", "level": 0.35, "octave": -1 }
+      ],
+      "pitch_env": [-0.7, 0.07],
+      "filter": { "mode": "lowpass", "cutoff": 700, "resonance": 0.08, "env_amount": 1.6, "env": [0.06, 0.45, 0.6, 0.3], "velocity": 1 },
+      "formant": { "peaks": [[520, 1], [1250, 0.5]], "resonance": 0.5, "dry": 0.5 },
+      "lfo": { "rate": 5, "pitch": 0.06, "delay": 0.6 },
+      "amp": [0.06, 0.4, 0.85, 0.3],
+      "level": 0.5,
+      "velocity": 0.6
+    },
+    "hunting_horn": {
+      "name": "Hunting horn",
+      "description": "The bard's own horn: one bright natural horn with a firm attack.",
+      "poly": 3,
+      "oscillators": [
+        { "type": "wave", "wave": "saw", "level": 0.7 },
+        { "type": "wave", "wave": "square", "level": 0.35, "pw": 0.35 },
+        { "type": "noise", "level": 0.12, "fade": 0.05 }
+      ],
+      "pitch_env": [-0.5, 0.05],
+      "filter": { "mode": "lowpass", "cutoff": 1000, "resonance": 0.1, "env_amount": 1.8, "env": [0.04, 0.35, 0.65, 0.25], "velocity": 1.2 },
+      "formant": { "peaks": [[650, 1], [1500, 0.55]], "resonance": 0.5, "dry": 0.45 },
+      "lfo": { "rate": 5.3, "pitch": 0.07, "delay": 0.5 },
+      "amp": [0.03, 0.35, 0.85, 0.22],
+      "level": 0.9,
+      "velocity": 0.6
+    },
+    "lute": {
+      "name": "Lute",
+      "description": "Paired gut strings (courses) on a round wooden body: a warm, slightly doubled pluck.",
+      "poly": 8,
+      "oscillators": [
+        { "type": "pluck", "level": 0.8, "decay": 1.7, "brightness": 0.5 },
+        { "type": "pluck", "level": 0.55, "decay": 1.4, "brightness": 0.4, "detune": 5 }
+      ],
+      "formant": { "peaks": [[210, 0.8], [560, 0.6], [1700, 0.3]], "resonance": 0.5, "dry": 0.75 },
+      "amp": [0.001, 2.2, 0.25, 0.3],
+      "level": 1.55,
+      "velocity": 0.7
+    },
+    "hand_drum": {
+      "name": "Hand drum",
+      "description": "The bard's own frame drum: a big boom with a hand slap on top.",
+      "poly": 3,
+      "fixed_note": 36,
+      "oscillators": [
+        { "type": "wave", "wave": "sine", "level": 1 },
+        { "type": "fm", "ratio": 1.59, "index": 0.5, "level": 0.25, "fade": 0.4 },
+        { "type": "noise", "level": 0.45, "pink": true, "fade": 0.05 }
+      ],
+      "pitch_env": [5, 0.07],
+      "filter": { "mode": "lowpass", "cutoff": 2600, "resonance": 0.08 },
+      "amp": [0.001, 1.1, 0, 0.35],
+      "drive": 0.25,
+      "level": 0.4,
+      "velocity": 0.6
+    },
+    "lyre": {
+      "name": "Lyre",
+      "description": "A small hand lyre: a bright, short pluck on a light frame, drier than the harp.",
+      "poly": 10,
+      "oscillators": [
+        { "type": "pluck", "level": 1, "decay": 2.2, "brightness": 0.72 },
+        { "type": "wave", "wave": "sine", "octave": 1, "level": 0.1, "fade": 0.5 }
+      ],
+      "formant": { "peaks": [[340, 0.8], [1400, 0.55], [2900, 0.2]], "resonance": 0.45, "dry": 0.8 },
+      "amp": [0.001, 3, 0, 0.7],
+      "level": 1.2,
+      "velocity": 0.7
+    },
+    "fiddle": {
+      "name": "Fiddle",
+      "description": "A bowed fiddle: the bow bites, the note swells a little and the hand adds vibrato on notes it stays on.",
+      "poly": 4,
+      "oscillators": [
+        { "type": "wave", "wave": "saw", "level": 0.8 },
+        { "type": "wave", "wave": "square", "level": 0.12, "pw": 0.3, "detune": 3 },
+        { "type": "noise", "level": 0.035, "pink": true },
+        { "type": "noise", "level": 0.2, "fade": 0.04 }
+      ],
+      "pitch_env": [-0.25, 0.04],
+      "filter": { "mode": "lowpass", "cutoff": 2600, "resonance": 0.1, "key_track": 0.5, "env_amount": 0.7, "env": [0.05, 0.4, 0.6, 0.2], "velocity": 0.6 },
+      "formant": { "peaks": [[290, 0.9], [470, 0.8], [1100, 0.35], [2700, 0.5]], "resonance": 0.6, "dry": 0.3 },
+      "lfo": { "rate": 5.7, "pitch": 0.16, "delay": 0.22 },
+      "amp": [0.045, 0.3, 0.88, 0.12],
+      "level": 0.3,
+      "velocity": 0.6
+    },
+    "stab": {
+      "name": "Vexing chord",
+      "description": "A harsh brass blast that bites, then sinks into the harmony.",
+      "poly": 8,
+      "oscillators": [
+        { "type": "wave", "wave": "saw", "level": 0.7, "unison": 3, "spread": 18 },
+        { "type": "wave", "wave": "square", "level": 0.3, "pw": 0.3 },
+        { "type": "noise", "level": 0.2, "fade": 0.06 }
+      ],
+      "pitch_env": [-1.5, 0.08],
+      "filter": { "mode": "lowpass", "cutoff": 900, "resonance": 0.2, "env_amount": 2.4, "env": [0.01, 0.3, 0.4, 0.3], "velocity": 1 },
+      "amp": [0.01, 0.4, 0.6, 0.35],
+      "drive": 0.35,
+      "level": 0.45
+    }
+  }
+}
