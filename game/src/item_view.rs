@@ -149,7 +149,7 @@ pub fn item_lines(
     let mut head = format!("{} · {}", rarity_name(item.rarity), slot_kind(item.slot));
     if let Some(b) = base {
         if let Some(w) = b.armor_weight {
-            head += &format!(" · {}", format!("{w:?}"));
+            head += &format!(" · {w:?}");
         } else if b.weapon.is_some() || b.shield.is_some() {
             head += &format!(" · {}", capital(&b.kind));
         }

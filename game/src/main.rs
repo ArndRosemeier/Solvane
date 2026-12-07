@@ -434,6 +434,9 @@ fn main() -> EngineResult<()> {
         .quality(Quality::High);
     let mut body: Option<EntityId> = None;
     let mut mob_bodies: BTreeMap<UnitId, MobBody> = BTreeMap::new();
+    // Bodies whose skeleton has no head joint (no look-at for them).
+    let mut headless = BTreeSet::new();
+    let mut most_looking = 0usize;
     let mut stage = Stage::default();
     let mut spell_fx =
         SpellFx::load(&root().join("../data/fx.json"), &root().join("assets/fx")).map_err(bad)?;
@@ -714,6 +717,8 @@ fn main() -> EngineResult<()> {
                 },
             );
         }
+        let looking = solvane_game::bodies::look_at_targets(world, host.fight(), &bodies, &mut headless);
+        most_looking = most_looking.max(looking);
         for e in stage.due(now) {
             if let Some((line, tone)) = view::log_line(&host, who, &e) {
                 combat_hud.say(line, tone.style());
@@ -917,6 +922,7 @@ fn main() -> EngineResult<()> {
             );
             if rig.baked > 0 {
                 world.check("the player swung", states_seen.contains("layer:upper"));
+                world.check("fighters looked at their targets", most_looking >= 1);
                 world.check(
                     "the player fought from a fighting stance",
                     states_seen.contains("ready")
@@ -958,6 +964,7 @@ fn main() -> EngineResult<()> {
         world.report("kills", kills);
         world.report("fight_s", fight_s);
         world.report("player_hp", host.fight().unit(my_unit).hp());
+        world.report("most_looking_at_targets", most_looking);
         world.report("in_combat", in_fight);
         world.report(
             "log_tail",

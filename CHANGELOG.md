@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.061 (2026-12-07)
+- **Fighters look at each other** (Engine 0.132 look-at): every living fighter with a living target turns its head, neck and a little of its upper spine toward the target's face, within what a neck can turn, and eases back when the target dies or is dropped. Player and gnolls both do it (`bodies::look_at_targets`; skeletons without a head joint are skipped). A full fight passes every check, with both fighters looking.
+- Engine 0.136: held weapons and other moving meshes get TAA motion vectors (no smearing during swings), blend spaces in the anim graph (not used yet).
+
 ## 0.060 (2026-12-07)
 - **Grass, clover and moss in the Concord road's joints** (Engine 0.133 `GroundLayers::with_joints`): short grass and clover root between the flags, and moss and dark earth fill the joints in patches, so the road reads as old and unmended. Data: `"joints": 0.75` on the biome's road paint set (`PaintSet.joints`, 0..1). Shots: `calibration/game/shots/joints1-close.png`, `joints1-f80.png`.
 - **Room for town ground**: Engine 0.129 paints up to 16 ground texture sets (was 8), and Engine 0.135 lays town surfaces from a town plan (cobbles, gravel lanes, rutted earth roads, trodden earth by doors and wells, level pads under houses). New texture sets for it: `trodden_earth`, `gravel`, `cobbles` (calibration/assets/textures).
