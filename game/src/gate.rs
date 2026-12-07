@@ -1,0 +1,736 @@
+//! Where characters are put down: a new character's home town and the GM
+//! gate's destinations.
+//!
+//! The data says *where* with a [`Spot`] (`areas::destinations`: a town's
+//! market, the door of its inn, a mob camp, a herd, a point). [`Land`] turns
+//! a spot into feet and a facing: it knows the ground, the town plans and
+//! the camps. A new character begins on its people's spot of `starts.json`.
+//!
+//! The [`Gate`] is the GM power `gm_gate` (`data/gm.json`) on the game's
+//! side: it works out where every destination of `destinations.json` is and
+//! hands each to the host as a travel node of the `destinations` network,
+//! and it draws the list to pick from. Picking sends the same
+//! [`Intent::Portal`](crate::intent::Intent::Portal) a wizard's portal does,
+//! so the Gate opens the real see-through doorway.
+//!
+//! A town's spots need its plan, and planning a town takes a second or
+//! more: the destinations are worked out on a background thread, a town at
+//! a time, and arrive over the next seconds (the list shows which are still
+//! on their way). The herds are found on the main thread (the herds live
+//! there), one a frame.
+
+use crate::encounters::EncountersFile;
+use crate::host::{gate_node_id, DoorEnd, Host, TravelNode};
+use crate::towns::{way_in, MapTowns};
+use crate::wildlife::Wildlife;
+use engine::prelude::*;
+use engine::settlement::geom2::point_in_poly;
+use engine::settlement::town::{dist_to_poly, BuildingKind, StreetKind, TownPlan};
+use engine::ui_skin::ButtonKind;
+use solvane_areas::continent::Continent;
+use solvane_areas::destinations::{Destinations, Spot};
+use solvane_rules::data::TravelNetwork;
+use std::collections::{BTreeMap, VecDeque};
+use std::sync::mpsc::{channel, Receiver};
+use std::sync::Arc;
+
+/// How far before a house's door one arrives (metres).
+const BEFORE_DOOR_M: f64 = 7.0;
+/// How far outside a town's wall or edge its `gate` spot lies (metres).
+const BEFORE_GATE_M: f64 = 18.0;
+/// A herd is looked for this far round its place (metres).
+const HERD_REACH_M: f32 = 1500.0;
+
+/// The ground, the towns and the camps: what a [`Spot`] is worked out on.
+pub struct Land {
+    pub continent: Arc<Continent>,
+    pub towns: Arc<MapTowns>,
+    /// Every camp of `encounters.json`, in the continent's frame, with the
+    /// height of its floor when it lies under the land (a dungeon's).
+    pub camps: BTreeMap<String, ([f32; 2], Option<f32>)>,
+}
+
+/// A herd still to be found: `back_m` before it, facing `yaw_deg`.
+pub struct Herd {
+    pub kind: String,
+    pub from: [f32; 2],
+    pub back_m: f32,
+    pub yaw_deg: f32,
+}
+
+/// What working out a spot gave.
+pub enum Stand {
+    At(DoorEnd),
+    /// The herds live on the main thread: [`Land::before_herd`] there.
+    Herd(Herd),
+}
+
+/// Walks a street's centre line in steps of about a metre.
+fn along(pts: &[f64]) -> impl Iterator<Item = [f64; 2]> + '_ {
+    pts.chunks_exact(2)
+        .zip(pts.chunks_exact(2).skip(1))
+        .flat_map(|(a, b)| {
+            let len = (b[0] - a[0]).hypot(b[1] - a[1]);
+            let n = len.ceil().max(1.0) as usize;
+            (0..n).map(move |i| {
+                let t = i as f64 / n as f64;
+                [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+            })
+        })
+        .chain(pts.chunks_exact(2).last().map(|p| [p[0], p[1]]))
+}
+
+/// The roads of a town (its lanes and tracks when it has none).
+fn roads(plan: &TownPlan) -> Vec<&[f64]> {
+    let of = |kind: StreetKind| -> Vec<&[f64]> {
+        (plan.streets.iter())
+            .filter(|s| s.kind == kind && s.pts.len() >= 4)
+            .map(|s| s.pts.as_slice())
+            .collect()
+    };
+    let roads = of(StreetKind::Road);
+    if roads.is_empty() {
+        of(StreetKind::Lane)
+    } else {
+        roads
+    }
+}
+
+/// Where a road comes into the market, x and z, and the yaw that faces the
+/// market's middle from there.
+pub fn market_spot(plan: &TownPlan) -> Result<([f64; 2], f32), String> {
+    let [cx, cz] = plan.centre;
+    let far = |p: &[f64; 2]| (p[0] - cx).hypot(p[1] - cz);
+    // Just outside the market place, on the road.
+    let edge = (plan.market.chunks_exact(2))
+        .map(|p| (p[0] - cx).hypot(p[1] - cz))
+        .fold(0.0, f64::max)
+        + 4.0;
+    let at = roads(plan)
+        .into_iter()
+        .flat_map(along)
+        .min_by(|a, b| (far(a) - edge).abs().total_cmp(&(far(b) - edge).abs()))
+        .ok_or("the town has no road")?;
+    if (far(&at) - edge).abs() > 25.0 {
+        return Err("no road comes to the market".into());
+    }
+    Ok((at, ((cx - at[0]).atan2(cz - at[1])).to_degrees() as f32))
+}
+
+/// A spot on a road outside the town's wall (its edge, when it has no
+/// wall), and the yaw that looks back along the road at the gate.
+pub fn gate_spot(plan: &TownPlan) -> Result<([f64; 2], f32), String> {
+    let ring: &[f64] = match &plan.wall {
+        Some(w) => &w.ring,
+        None => &plan.outline,
+    };
+    let [cx, cz] = plan.centre;
+    for road in roads(plan) {
+        // Outward: from the end nearer the middle.
+        let mut pts: Vec<[f64; 2]> = along(road).collect();
+        let far = |p: &[f64; 2]| (p[0] - cx).hypot(p[1] - cz);
+        if far(&pts[0]) > far(&pts[pts.len() - 1]) {
+            pts.reverse();
+        }
+        let out = (pts.iter()).position(|p| {
+            !point_in_poly(ring, p[0], p[1]) && dist_to_poly(ring, p[0], p[1]) >= BEFORE_GATE_M
+        });
+        if let Some(i) = out {
+            let (at, back) = (pts[i], pts[i.saturating_sub(6)]);
+            let yaw = ((back[0] - at[0]).atan2(back[1] - at[1])).to_degrees() as f32;
+            return Ok((at, yaw));
+        }
+    }
+    Err("no road leaves the town".into())
+}
+
+impl Land {
+    /// The ground, the towns and every camp of `encounters`.
+    pub fn new(
+        continent: Arc<Continent>,
+        towns: Arc<MapTowns>,
+        encounters: &EncountersFile,
+    ) -> Land {
+        let mut camps = BTreeMap::new();
+        for (map, m) in &encounters.maps {
+            // A camp is placed in its map's frame; an authored map sits at
+            // its `at` on the continent.
+            let off = (continent.map.maps.iter())
+                .find(|r| &r.id == map)
+                .map_or([0.0, 0.0], |r| r.at);
+            for c in &m.camps {
+                camps.insert(c.id.clone(), ([c.at[0] + off[0], c.at[1] + off[1]], c.y));
+            }
+        }
+        Land {
+            continent,
+            towns,
+            camps,
+        }
+    }
+
+    /// Standing on open ground at (x, z), facing `yaw_deg`; `y` puts the
+    /// feet under the land, on the dungeon's floor near that height (an
+    /// error where there is none). Sea, lake and river are refused.
+    pub fn on_ground(
+        &self,
+        x: f32,
+        z: f32,
+        y: Option<f32>,
+        yaw_deg: f32,
+    ) -> Result<DoorEnd, String> {
+        let land = &self.continent;
+        if !land.map.on_land([x, z]) {
+            return Err(format!("{x:.0} {z:.0} is out at sea"));
+        }
+        let ground = match y {
+            // Under the land: the dungeon's floor there (the height is rough).
+            Some(y) => crate::dungeon::camp_floor(land, x, z, y)?,
+            None => land.height(x, z),
+        };
+        if y.is_none() && land.water_level(x, z).is_some_and(|w| w > ground + 0.3) {
+            return Err(format!("{x:.0} {z:.0} is under water"));
+        }
+        Ok(DoorEnd {
+            at: [x, ground, z],
+            yaw_deg: yaw_deg.rem_euclid(360.0),
+        })
+    }
+
+    /// `back_m` before the thing at `at`, looking at it along `yaw_deg`.
+    pub fn before(
+        &self,
+        at: [f32; 2],
+        y: Option<f32>,
+        back_m: f32,
+        yaw_deg: f32,
+    ) -> Result<DoorEnd, String> {
+        let r = yaw_deg.to_radians();
+        self.on_ground(
+            at[0] - r.sin() * back_m,
+            at[1] - r.cos() * back_m,
+            y,
+            yaw_deg,
+        )
+    }
+
+    /// Before the herd found at `site`.
+    pub fn before_herd(&self, herd: &Herd, site: Vec2) -> Result<DoorEnd, String> {
+        self.before([site.x, site.y], None, herd.back_m, herd.yaw_deg)
+    }
+
+    /// Where `spot` is. A town's spot plans the town when nobody has yet,
+    /// which takes a second or more: off the main thread while the game
+    /// plays (at the start, behind the loading screen, it is fine).
+    pub fn stand(&self, spot: &Spot) -> Result<Stand, String> {
+        let map = &self.continent.map;
+        let yaw = spot.yaw_deg.unwrap_or(180.0);
+        let place = match &spot.place {
+            Some(id) => Some(
+                (map.places.iter())
+                    .find(|p| &p.id == id)
+                    .ok_or_else(|| format!("no place `{id}` on the map"))?,
+            ),
+            None => None,
+        };
+        if let Some(kind) = &spot.wildlife {
+            let from = (place.map(|p| p.at).or(spot.at))
+                .ok_or("wildlife needs a place or at to look from")?;
+            return Ok(Stand::Herd(Herd {
+                kind: kind.clone(),
+                from,
+                back_m: spot.back_m.unwrap_or(40.0),
+                yaw_deg: yaw,
+            }));
+        }
+        if let Some(id) = &spot.camp {
+            let (at, y) =
+                (self.camps.get(id)).ok_or_else(|| format!("no camp `{id}` in encounters.json"))?;
+            return (self.before(*at, *y, spot.back_m.unwrap_or(30.0), yaw)).map(Stand::At);
+        }
+        if let Some(at) = spot.at {
+            return (self.before(at, spot.y, spot.back_m.unwrap_or(0.0), yaw)).map(Stand::At);
+        }
+        let place = place.ok_or("needs a place, a camp, a herd or a point")?;
+        let town = self.towns.plan_of(&place.id);
+        let Some(town) = town else {
+            if let Some(s) = &spot.spot {
+                return Err(format!(
+                    "{} is not a town the game builds yet (spot `{s}`)",
+                    place.name
+                ));
+            }
+            let back = (spot.back_m).unwrap_or(place.footprint_m.unwrap_or(30.0) + 10.0);
+            return self.before(place.at, None, back, yaw).map(Stand::At);
+        };
+        let plan = &town.plan;
+        let on_street =
+            |(at, yaw): ([f64; 2], f32)| self.on_ground(at[0] as f32, at[1] as f32, None, yaw);
+        let house = |kind: BuildingKind, name: &str| {
+            let way = way_in(plan, kind, BEFORE_DOOR_M)
+                .ok_or_else(|| format!("{} has no open {name}", place.name))?;
+            Ok(DoorEnd {
+                at: way.start,
+                yaw_deg: way.yaw_deg.rem_euclid(360.0),
+            })
+        };
+        let end: Result<DoorEnd, String> = match spot.spot.as_deref().unwrap_or("market") {
+            "market" => market_spot(plan).and_then(on_street),
+            "gate" => gate_spot(plan).and_then(on_street),
+            "inn" => house(BuildingKind::Inn, "inn"),
+            "temple" => house(BuildingKind::Temple, "temple"),
+            "smithy" => house(BuildingKind::Smithy, "smithy"),
+            "bakery" => house(BuildingKind::Bakery, "bakery"),
+            "hall" => house(BuildingKind::Hall, "hall"),
+            other => Err(format!("unknown spot `{other}`")),
+        };
+        end.map(Stand::At)
+    }
+
+    /// Where a new character begins: a spot that needs no herd.
+    pub fn start(&self, spot: &Spot) -> Result<DoorEnd, String> {
+        match self.stand(spot)? {
+            Stand::At(end) => Ok(end),
+            Stand::Herd(_) => Err("a start cannot be a herd".into()),
+        }
+    }
+}
+
+/// How far a destination is.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Ready {
+    /// Still being worked out.
+    Waiting,
+    Yes,
+    /// Why it cannot be reached.
+    No(String),
+}
+
+/// What the list's panel did this frame.
+#[derive(Clone, Debug, PartialEq)]
+pub enum GatePick {
+    /// A destination: the id of its travel node on the host.
+    Go(String),
+    Cancel,
+}
+
+/// The GM gate on the game's side: the destinations worked out, and the
+/// list to pick from.
+pub struct Gate {
+    list: Destinations,
+    land: Arc<Land>,
+    ready: Vec<Ready>,
+    started: bool,
+    results: Option<Receiver<(usize, Result<Stand, String>)>>,
+    herds: VecDeque<(usize, Herd)>,
+    /// The heading shown and its page.
+    group: usize,
+    page: usize,
+}
+
+/// Destinations a page of the list holds (two columns).
+const PAGE: usize = 16;
+
+impl Gate {
+    pub fn new(list: Destinations, land: Arc<Land>) -> Gate {
+        let ready = vec![Ready::Waiting; list.destinations.len()];
+        Gate {
+            list,
+            land,
+            ready,
+            started: false,
+            results: None,
+            herds: VecDeque::new(),
+            group: 0,
+            page: 0,
+        }
+    }
+
+    pub fn destinations(&self) -> &Destinations {
+        &self.list
+    }
+
+    /// How far each destination is, in the file's order.
+    pub fn ready(&self) -> &[Ready] {
+        &self.ready
+    }
+
+    /// Destinations still being worked out.
+    pub fn waiting(&self) -> usize {
+        (self.ready.iter())
+            .filter(|r| **r == Ready::Waiting)
+            .count()
+    }
+
+    /// Starts working the destinations out, on a thread of its own.
+    fn start(&mut self) -> Result<(), String> {
+        self.started = true;
+        let (tx, rx) = channel();
+        self.results = Some(rx);
+        let (land, spots) = (self.land.clone(), self.list.destinations.clone());
+        std::thread::Builder::new()
+            .name("gate destinations".into())
+            .spawn(move || {
+                engine::parallel::background_thread();
+                for (i, d) in spots.iter().enumerate() {
+                    if tx.send((i, land.stand(&d.spot))).is_err() {
+                        return;
+                    }
+                }
+            })
+            .map_err(|e| format!("cannot start the gate's thread: {e}"))?;
+        Ok(())
+    }
+
+    fn settle(&mut self, host: &mut Host, i: usize, end: Result<DoorEnd, String>) {
+        let d = &self.list.destinations[i];
+        self.ready[i] = match end {
+            Ok(end) => {
+                host.add_travel_node(TravelNode {
+                    id: gate_node_id(&d.id),
+                    name: d.name.clone(),
+                    network: TravelNetwork::Destinations,
+                    at: [end.at[0], end.at[2]],
+                    door: end.at,
+                    door_yaw: end.yaw_deg,
+                    broken: false,
+                });
+                Ready::Yes
+            }
+            Err(why) => {
+                eprintln!("solvane: gate destination {} is not ready: {why}", d.id);
+                Ready::No(why)
+            }
+        };
+    }
+
+    /// Every frame: starts the work when a game master is in the world,
+    /// takes what the thread worked out and finds one herd.
+    pub fn poll(&mut self, host: &mut Host, wildlife: &Wildlife) -> Result<(), String> {
+        if !self.started {
+            if !host.players().any(|(_, p)| p.kit.gm) {
+                return Ok(());
+            }
+            self.start()?;
+        }
+        let got: Vec<_> = (self.results.iter()).flat_map(|rx| rx.try_iter()).collect();
+        for (i, stand) in got {
+            match stand {
+                Ok(Stand::At(end)) => self.settle(host, i, Ok(end)),
+                Ok(Stand::Herd(h)) => self.herds.push_back((i, h)),
+                Err(why) => self.settle(host, i, Err(why)),
+            }
+        }
+        if let Some((i, herd)) = self.herds.pop_front() {
+            let from = Vec2::new(herd.from[0], herd.from[1]);
+            let end = match wildlife.find(&herd.kind, from, HERD_REACH_M) {
+                Ok(Some(site)) => self.land.before_herd(&herd, site),
+                Ok(None) => Err(format!(
+                    "no {} within {HERD_REACH_M:.0} m",
+                    herd.kind.replace('_', " ")
+                )),
+                Err(e) => Err(e.to_string()),
+            };
+            self.settle(host, i, end);
+        }
+        Ok(())
+    }
+
+    /// The list: headings on the left, the heading's destinations on the
+    /// right. `reachable` holds the travel node ids the host would open a
+    /// doorway to now (all that are ready but the one stood on).
+    pub fn menu(
+        &mut self,
+        frame: &Frame,
+        skin: &UiSkin,
+        now: f32,
+        title: &str,
+        reachable: &[String],
+    ) -> Option<GatePick> {
+        use engine::egui::{pos2, vec2, Align2, Key, Rect};
+        let ui = frame.ui.skin(skin, now).design_height(900.0);
+        let s = ui.size();
+        let groups: Vec<usize> = (0..self.list.groups.len())
+            .filter(|g| {
+                self.list
+                    .of_group(&self.list.groups[*g].id)
+                    .next()
+                    .is_some()
+            })
+            .collect();
+        if !groups.contains(&self.group) {
+            self.group = groups.first().copied().unwrap_or(0);
+            self.page = 0;
+        }
+        let rows = (groups.len().max(PAGE / 2)) as f32;
+        let panel = Rect::from_center_size(
+            pos2(s.x * 0.5, s.y * 0.45),
+            vec2(1010.0, 190.0 + rows * 54.0),
+        );
+        ui.block("gate_menu", panel);
+        ui.titled_panel(panel, title);
+        let top = panel.min.y + 84.0;
+        let mut pick = None;
+        for (k, g) in groups.iter().enumerate() {
+            let r = Rect::from_min_size(
+                pos2(panel.min.x + 34.0, top + k as f32 * 54.0),
+                vec2(250.0, 44.0),
+            );
+            let kind = if *g == self.group {
+                ButtonKind::Primary
+            } else {
+                ButtonKind::Normal
+            };
+            let name = &self.list.groups[*g].name;
+            if ui.button(("gate_group", k), r, name, kind, true).clicked {
+                self.group = *g;
+                self.page = 0;
+            }
+        }
+        let group = self.list.groups.get(self.group).map(|g| g.id.clone());
+        let lines: Vec<usize> = (self.list.destinations.iter().enumerate())
+            .filter(|(_, d)| Some(&d.group) == group.as_ref())
+            .map(|(i, _)| i)
+            .collect();
+        let pages = lines.len().div_ceil(PAGE).max(1);
+        self.page = self.page.min(pages - 1);
+        let mut not_ready = vec![];
+        for (k, i) in lines.iter().skip(self.page * PAGE).take(PAGE).enumerate() {
+            let d = &self.list.destinations[*i];
+            let (col, row) = ((k % 2) as f32, (k / 2) as f32);
+            let r = Rect::from_min_size(
+                pos2(panel.min.x + 310.0 + col * 338.0, top + row * 54.0),
+                vec2(326.0, 44.0),
+            );
+            let here = self.ready[*i] == Ready::Yes && !reachable.contains(&gate_node_id(&d.id));
+            let label = match (&self.ready[*i], here) {
+                (Ready::Waiting, _) => format!("{} ...", d.name),
+                (Ready::No(why), _) => {
+                    not_ready.push(format!("{}: {why}", d.name));
+                    format!("{} (not ready)", d.name)
+                }
+                (Ready::Yes, true) => format!("{} (here)", d.name),
+                (Ready::Yes, false) => d.name.clone(),
+            };
+            let open = self.ready[*i] == Ready::Yes && !here;
+            if ui
+                .button(("gate_to", *i), r, &label, ButtonKind::Normal, open)
+                .clicked
+            {
+                pick = Some(GatePick::Go(gate_node_id(&d.id)));
+            }
+        }
+        // What is still on its way, and why a place is not ready.
+        let foot = panel.max.y - 86.0;
+        let waiting = self.waiting();
+        let mut note = not_ready.join("   ");
+        if waiting > 0 {
+            note = format!("Finding {waiting} more places ...   {note}");
+        }
+        if !note.is_empty() {
+            ui.label(
+                pos2(panel.min.x + 310.0, foot - 12.0),
+                Align2::LEFT_BOTTOM,
+                &note,
+                "body",
+            );
+        }
+        let low = |x: f32, w: f32| Rect::from_min_size(pos2(panel.min.x + x, foot), vec2(w, 46.0));
+        if pages > 1 {
+            let label = format!("More ({} of {pages})", self.page + 1);
+            if (ui.button(
+                "gate_page",
+                low(310.0, 326.0),
+                &label,
+                ButtonKind::Normal,
+                true,
+            ))
+            .clicked
+            {
+                self.page = (self.page + 1) % pages;
+            }
+        }
+        let esc = frame.ui.ctx().input(|i| i.key_pressed(Key::Escape));
+        if (ui.button(
+            "gate_cancel",
+            low(648.0, 326.0),
+            "Cancel",
+            ButtonKind::Normal,
+            true,
+        ))
+        .clicked
+            || esc
+        {
+            pick = Some(GatePick::Cancel);
+        }
+        pick
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use solvane_areas::destinations::Starts;
+    use solvane_areas::world::WorldMap;
+    use std::path::{Path, PathBuf};
+
+    fn data() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")
+    }
+
+    fn land() -> Land {
+        let map = WorldMap::load(&data(), "veridia").expect("the Veridia map loads");
+        let dungeons = solvane_areas::dungeon::Warren::load_all(&data().join("dungeons"))
+            .expect("the dungeons load")
+            .into_iter()
+            .map(Arc::new)
+            .collect();
+        let continent = Arc::new(Continent::new(map, None, 16.0).with_dungeons(dungeons));
+        let towns = Arc::new(MapTowns::new(continent.clone()));
+        let encounters = EncountersFile::load(&data().join("encounters.json")).unwrap();
+        Land::new(continent, towns, &encounters)
+    }
+
+    /// The camps and wild kinds the destinations name exist, and every
+    /// start is a town the game builds (no plan needed: fast).
+    #[test]
+    fn destinations_name_real_camps_and_kinds_and_starts_are_built_towns() {
+        let encounters = EncountersFile::load(&data().join("encounters.json")).unwrap();
+        let camps: Vec<&String> = (encounters.maps.values())
+            .flat_map(|m| m.camps.iter().map(|c| &c.id))
+            .collect();
+        let text = std::fs::read_to_string(data().join("wildlife.json")).unwrap();
+        let wild: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let list = Destinations::load(&data(), "veridia").unwrap();
+        for d in &list.destinations {
+            if let Some(c) = &d.spot.camp {
+                assert!(camps.contains(&c), "{}: no camp {c}", d.id);
+            }
+            if let Some(k) = &d.spot.wildlife {
+                assert!(wild["kinds"].get(k).is_some(), "{}: no wild kind {k}", d.id);
+            }
+        }
+        let map = WorldMap::load(&data(), "veridia").unwrap();
+        let flat = |_: f64, _: f64| 0.0;
+        let built = |id: &str| {
+            (map.places.iter())
+                .find(|p| p.id == id)
+                .is_some_and(|p| crate::towns::town_site(&map, p, &flat).is_some())
+        };
+        let starts = Starts::load(&data(), "veridia").unwrap();
+        for (people, spot) in &starts.peoples {
+            let place = spot.place.as_deref().unwrap_or_default();
+            assert!(
+                built(place),
+                "{people} starts in {place}, which the game does not build"
+            );
+        }
+        for d in list.destinations.iter().filter(|d| d.spot.spot.is_some()) {
+            let place = d.spot.place.as_deref().unwrap_or_default();
+            assert!(
+                built(place),
+                "{}: {place} is not a town the game builds",
+                d.id
+            );
+        }
+    }
+
+    #[test]
+    fn one_stands_before_a_thing_looking_at_it() {
+        let land = land();
+        // 30 m before the Redjaw cookfire from the south, looking north.
+        let camp = land.camps["redjaw_cookfire"].0;
+        let Stand::At(end) = land
+            .stand(&Spot {
+                camp: Some("redjaw_cookfire".into()),
+                back_m: Some(30.0),
+                ..Spot::default()
+            })
+            .unwrap()
+        else {
+            panic!("a camp is a spot at once");
+        };
+        assert!((end.at[0] - camp[0]).abs() < 0.01 && (end.at[2] - camp[1] - 30.0).abs() < 0.01);
+        assert_eq!(end.yaw_deg, 180.0);
+        assert!((end.at[1] - land.continent.height(end.at[0], end.at[2])).abs() < 0.01);
+        // From the west, looking east.
+        let Stand::At(east) = land
+            .stand(&Spot {
+                place: Some("west_way_spire".into()),
+                back_m: Some(40.0),
+                yaw_deg: Some(90.0),
+                ..Spot::default()
+            })
+            .unwrap()
+        else {
+            panic!("a place is a spot at once");
+        };
+        assert!((east.at[0] - (1950.0 - 40.0)).abs() < 0.01 && (east.at[2] + 1250.0).abs() < 0.01);
+        // A herd is found later, on the main thread.
+        let herd = land.stand(&Spot {
+            wildlife: Some("red_deer".into()),
+            place: Some("oakhaven".into()),
+            ..Spot::default()
+        });
+        assert!(matches!(herd, Ok(Stand::Herd(h)) if h.from == [-150.0, -2350.0]));
+        // The sea is no place to stand, and a camp nobody made is said so.
+        assert!(land.on_ground(-6000.0, 0.0, None, 0.0).is_err());
+        let none = land.stand(&Spot {
+            camp: Some("picnic".into()),
+            ..Spot::default()
+        });
+        assert!(none.is_err_and(|e| e.contains("no camp `picnic`")));
+        // A town Engine does not build yet has no market.
+        let orc = land.stand(&Spot {
+            place: Some("grom_vash".into()),
+            spot: Some("market".into()),
+            ..Spot::default()
+        });
+        assert!(orc.is_err_and(|e| e.contains("not a town")));
+    }
+
+    /// Every destination and every start resolves to open ground (plans
+    /// every town: slow). The herds need the game running; the GM gate's
+    /// list shows those that fail.
+    #[test]
+    #[ignore = "slow"]
+    fn every_destination_and_start_is_open_ground() {
+        let land = land();
+        let list = Destinations::load(&data(), "veridia").unwrap();
+        let mut bad = vec![];
+        for d in &list.destinations {
+            match land.stand(&d.spot) {
+                Ok(Stand::At(end)) => println!("{}: {:?} yaw {:.0}", d.id, end.at, end.yaw_deg),
+                Ok(Stand::Herd(_)) => {}
+                Err(why) => bad.push(format!("{}: {why}", d.id)),
+            }
+        }
+        let starts = Starts::load(&data(), "veridia").unwrap();
+        for (people, spot) in &starts.peoples {
+            match land.start(spot) {
+                Ok(end) => println!("{people} starts at {:?} yaw {:.0}", end.at, end.yaw_deg),
+                Err(why) => bad.push(format!("start of {people}: {why}")),
+            }
+        }
+        assert!(bad.is_empty(), "{bad:#?}");
+    }
+
+    #[test]
+    #[ignore = "slow"]
+    fn a_towns_market_and_gate_spots_lie_on_its_roads() {
+        let land = land();
+        let town = land.towns.plan_of("oakhaven").expect("Oakhaven is built");
+        let plan = &town.plan;
+        let (m, yaw) = market_spot(plan).unwrap();
+        let from_middle = (m[0] - plan.centre[0]).hypot(m[1] - plan.centre[1]);
+        assert!(from_middle < plan.radius, "{from_middle}");
+        // Looking at the middle of the market.
+        let r = (yaw as f64).to_radians();
+        let ahead = [m[0] + r.sin() * from_middle, m[1] + r.cos() * from_middle];
+        assert!((ahead[0] - plan.centre[0]).hypot(ahead[1] - plan.centre[1]) < 0.5);
+        let (g, _) = gate_spot(plan).unwrap();
+        let wall = plan.wall.as_ref().expect("Oakhaven has a palisade");
+        assert!(!point_in_poly(&wall.ring, g[0], g[1]));
+        assert!(dist_to_poly(&wall.ring, g[0], g[1]) >= BEFORE_GATE_M - 1.5);
+    }
+}
