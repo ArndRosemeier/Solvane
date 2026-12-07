@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.062 (2026-12-07)
+- **The player blinks and winces** (Engine 0.139 loads a glTF's named morph targets): the Actors-made player blinks every 2 to 6 seconds, now and then twice, and screws up the face when hit, harder the bigger the blow (`game/src/face.rs`; the export's faces are blink, mouthOpen, smile, laugh, sad, angry, surprise, fear, disgust, pain, shout). Lorenzo has no faces and stays as he was.
+- **The world goes soft behind the inventory screen** (Engine 0.138 depth of field): the player stays sharp, the land behind and anything between camera and player blur, as in the screen's paint-over target.
+- Engine 0.139 (also brings 0.137 spell effects pass and 0.138 depth of field and motion blur, both off unless set).
+
 ## 0.061 (2026-12-07)
 - **Fighters look at each other** (Engine 0.132 look-at): every living fighter with a living target turns its head, neck and a little of its upper spine toward the target's face, within what a neck can turn, and eases back when the target dies or is dropped. Player and gnolls both do it (`bodies::look_at_targets`; skeletons without a head joint are skipped). A full fight passes every check, with both fighters looking.
 - Engine 0.136: held weapons and other moving meshes get TAA motion vectors (no smearing during swings), blend spaces in the anim graph (not used yet).

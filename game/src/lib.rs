@@ -20,6 +20,7 @@ pub mod clipbake;
 pub mod clips;
 pub mod combat_hud;
 pub mod encounters;
+pub mod face;
 pub mod fx;
 pub mod held;
 pub mod host;

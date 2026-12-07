@@ -393,6 +393,9 @@ fn main() -> EngineResult<()> {
         .as_ref()
         .map(|d| solvane_game::outfit::Wardrobe::new(d, rig.model.clone()));
     let mut inv_ui = InventoryUi::new(&root().join("ui"), item_looks)?;
+    // The player's face: blinks, and a wince when hit (morph targets of the Actors player).
+    let mut face = solvane_game::face::Face::default();
+    let mut lens_on = false;
     let style_holds = book.holds.get(style_key(style)).copied();
     let mut items_check = ItemsCheck::default();
     if rig.file == "lorenzo.glb" && root().join("ui/img/po_lorenzo.webp").exists() {
@@ -770,6 +773,9 @@ fn main() -> EngineResult<()> {
                             }
                             // A flinch for a heavy blow, added over any stance.
                             let max = host.fight().max_hp(my_unit);
+                            if *target == my_unit && !dead {
+                                face.hurt(0.35 + 6.0 * amount / max.max(1.0));
+                            }
                             if *target == my_unit
                                 && (*crit || *amount > max * 0.06)
                                 && !rig.flinches.is_empty()
@@ -833,10 +839,23 @@ fn main() -> EngineResult<()> {
         {
             w.sync(world, me, rules, l, inv)?;
         }
+        face.update(world, me, frame.dt)?;
         if let (Some(h), Some(inv)) = (in_hand.as_mut(), host.inventory(who)) {
             h.sync(world, me, &rig.model, rules, inv, style_holds.as_ref())?;
         }
         cam.follow(drawn_yaw, frame.dt, speed > 0.5);
+        if inv_ui.open != lens_on {
+            // Behind the inventory screen the world goes soft and the player stays sharp
+            // (the doll camera stands 3.2 m off); the near side blurs too, so a corpse
+            // between camera and player does not take the eye.
+            lens_on = inv_ui.open;
+            world.set_depth_of_field(lens_on.then(|| {
+                DepthOfField::at(solvane_game::items_check::DOLL_CAM_M)
+                    .range(0.7)
+                    .falloff(1.5)
+                    .max_blur(14.0)
+            }))?;
+        }
         if inv_ui.open {
             items_check.doll_cam(world, &area, feet, drawn_yaw);
         } else {
@@ -872,6 +891,7 @@ fn main() -> EngineResult<()> {
                 host.apply_intent(who, i);
             }
         }
+        world.report("face morphs", face.has_faces());
         items_check.check(world, &host, who, in_hand.as_ref().map_or(0, Held::count), demo && bot_done);
 
         // Self-checks for verify runs.

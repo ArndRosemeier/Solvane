@@ -63,6 +63,9 @@ fn carried(host: &Host, who: PlayerId) -> Option<(usize, u64)> {
     Some((things, inv.coin()))
 }
 
+/// How far the inventory screen's camera stands from the player, in metres.
+pub const DOLL_CAM_M: f32 = 3.2;
+
 impl ItemsCheck {
     /// The camera while the inventory is open: in front of the player,
     /// looking back at them, turned so they stand in the orrery on the
@@ -71,7 +74,7 @@ impl ItemsCheck {
         // Horizontal half-view at 50 degrees vertical on a 16:9 screen is
         // about 40 degrees; the orrery's middle sits at 29 % of the width,
         // about 19 degrees left of the view's middle.
-        const DIST: f32 = 3.2;
+        const DIST: f32 = DOLL_CAM_M;
         const LEFT_DEG: f32 = 19.0;
         let y = yaw.to_radians();
         let ahead = Vec3::new(y.sin(), 0.0, y.cos());
