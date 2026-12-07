@@ -1,7 +1,10 @@
 {
-  "note": "What spells look and sound like. Each name is an effect file in game/assets/fx/ (Engine Fx JSON: cast, travel, impact and status layers; sounds beside them). A spell shows its ability override, else heal, else its damage type, else hex (a spell at a foe without direct damage). A status shows an aura for as long as it lasts: by status id, else the first matching tag, else shield for absorbs. Each tick of damage over time pulses on the body (ticks, by damage type; heal for healing over time). Power grows with the ability's unlock level: bigger, brighter spells later on.",
+  "note": "What spells look and sound like. Each name is an effect file in game/assets/fx/ (Engine Fx JSON: cast, travel, impact and status layers; sounds beside them). A spell shows its ability override, else heal, else its damage type, else hex (a spell at a foe without direct damage). A status shows an aura for as long as it lasts: by status id, else the first matching tag, else shield for absorbs. Each tick of damage over time pulses on the body (ticks, by damage type; heal for healing over time). Power grows with the ability's unlock level: bigger, brighter spells later on. Moments are not spells: `level_up` plays on the player's body when they reach a level.",
   "levels": [1, 60],
   "power": [1.0, 4.0],
+  "moments": {
+    "level_up": "level_up"
+  },
   "abilities": {
     "clinging_darkness": "shadow_bolt",
     "disease_cloud": "shadow_bolt",

@@ -61,11 +61,7 @@ impl HudCheck {
                     p.feet[1],
                     p.feet[2] + ahead[1] * back,
                 ];
-                let kit = Kit {
-                    class: class.to_string(),
-                    race: people.to_string(),
-                    level: *level,
-                };
+                let kit = Kit::new(*class, *people, *level);
                 if let Err(e) = host.join_as(*name, kit, at, p.yaw_deg) {
                     eprintln!("solvane: hud demo: {name} could not join: {e}");
                 }

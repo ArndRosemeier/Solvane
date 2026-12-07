@@ -356,6 +356,11 @@ fn main() -> EngineResult<()> {
         // hand changes when it is worn (the hunt goes on if it does not).
         host.set_loot_seed(88);
     }
+    // SOLVANE_XP_RATE=50: every XP gain times 50, to see level-ups quickly
+    // (a test knob; the curve in progression.json is the game).
+    if let Some(r) = setting("SOLVANE_XP_RATE").and_then(|r| r.parse::<f32>().ok()) {
+        host.set_xp_rate(r);
+    }
     let light = LightFile::load(&root().join("../data/looks/light.json")).map_err(bad)?;
     let light = light.region(&area.biome.id).map_err(bad)?.clone();
     let hour = setting("SOLVANE_HOUR")
@@ -403,11 +408,19 @@ fn main() -> EngineResult<()> {
         .player(who)
         .map(|p| p.kit.clone())
         .ok_or_else(|| bad("no player"))?;
-    let abilities = host.fight().unit(my_unit).sheet().abilities.clone();
-    let slot_ids: Vec<String> = abilities.iter().map(|a| a.id.clone()).collect();
+    let mut slot_ids: Vec<String> = host
+        .fight()
+        .unit(my_unit)
+        .sheet()
+        .abilities
+        .iter()
+        .map(|a| a.id.clone())
+        .collect();
     let style = rules.class(&kit.class).map_err(bad)?.weapon.style;
     let book = ClipBook::load(root().join("../data/looks/clips.json")).map_err(bad)?;
-    let abilities: Vec<_> = abilities.iter().map(|a| (**a).clone()).collect();
+    // The whole kit, not only what is learned now: abilities that come with
+    // a later level find their clips baked.
+    let abilities: Vec<_> = rules.class(&kit.class).map_err(bad)?.abilities.clone();
     let rig: PlayerRig = bodies::player_rig(&root(), &book, style, &abilities)?;
     eprintln!(
         "solvane: player {} with {} combat clips baked in {:.1} s",
@@ -502,6 +515,7 @@ fn main() -> EngineResult<()> {
     let mut arrived = 0u32;
     let (mut swing_n, mut flinch_n, mut casting) = (0usize, 0usize, None::<String>);
     let (mut hits_seen, mut kills, mut player_died) = (0u32, 0u32, false);
+    let mut levels_gained = 0u32;
     let mut fight_started: Option<f32> = None;
     let mut fight_s = 0.0f32;
     let mut done_at: Option<f32> = None;
@@ -559,6 +573,11 @@ fn main() -> EngineResult<()> {
             inv_ui.keys(&frame.input);
         }
         let auto_attack = host.fight().unit(my_unit).auto_attacking();
+        // The bar grows as levels bring abilities.
+        let sheet = host.fight().unit(my_unit).sheet();
+        if sheet.abilities.len() != slot_ids.len() {
+            slot_ids = sheet.abilities.iter().map(|a| a.id.clone()).collect();
+        }
         let mut held = vec![];
         if !demo {
             let yaw = host.player(who).map_or(0.0, |p| p.yaw_deg);
@@ -773,6 +792,12 @@ fn main() -> EngineResult<()> {
                     world.play_sound(&step_dirt, PlaySound::at(feet).volume(0.5).pitch(0.8));
                 }
                 Event::Arrived { .. } => arrived += 1,
+                Event::LevelUp { who: w, .. } if *w == who => {
+                    levels_gained += 1;
+                    if let Some(b) = bodies.get(my_unit) {
+                        spell_fx.moment(world, "level_up", b);
+                    }
+                }
                 Event::Fight(fe) => {
                     spell_fx.on_event(world, fe, &bodies, host.fight());
                     match fe {
@@ -1058,6 +1083,18 @@ fn main() -> EngineResult<()> {
         world.report("bot_used", bot.used.join(" "));
         world.report("hits_seen", hits_seen);
         world.report("kills", kills);
+        if let Some(p) = host.player(who) {
+            world.report("level", p.kit.level);
+            world.report("xp", format!("{:.0} / {:.0}", p.kit.xp, rules.xp_to_next(p.kit.level)));
+            world.report("xp_debt", format!("{:.0}", p.kit.debt));
+            world.report("levels_gained", levels_gained);
+            if kills > 0 && demo {
+                world.check(
+                    "kills gave experience",
+                    p.kit.xp > 0.0 || levels_gained > 0,
+                );
+            }
+        }
         world.report("fight_s", fight_s);
         world.report("player_hp", host.fight().unit(my_unit).hp());
         world.report("most_looking_at_targets", most_looking);

@@ -130,6 +130,25 @@ pub fn hud(host: &Host, who: PlayerId) -> Option<HudView> {
                     age_s: a,
                 });
             }
+            Event::LevelUp {
+                who: w,
+                level,
+                learned,
+            } if *w == who && banner.is_none() => {
+                let names: Vec<String> = learned
+                    .iter()
+                    .map(|id| ability_or_status_name(host, id))
+                    .collect();
+                banner = Some(Banner {
+                    title: format!("Level {level}"),
+                    subtitle: Some(if names.is_empty() {
+                        "You grow stronger".into()
+                    } else {
+                        format!("You learned {}", names.join(", "))
+                    }),
+                    age_s: a,
+                });
+            }
             Event::Refused { who: w, why } if *w == who && refusal.is_none() && a < 2.0 => {
                 refusal = Some((why.message(), a));
             }
@@ -183,6 +202,39 @@ pub struct CombatView {
     pub target: Option<TargetView>,
     /// Foes with the player as their target.
     pub threatened: bool,
+    /// Where the player stands on the XP curve.
+    pub xp: XpView,
+}
+
+/// The XP bar: the level, how far into it, and the Ashen XP Debt.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct XpView {
+    pub level: u32,
+    /// XP into the level and XP the level needs (0 at the cap).
+    pub xp: f32,
+    pub need: f32,
+    /// Debt still owed, in XP.
+    pub debt: f32,
+}
+
+impl XpView {
+    /// 0..1 along the bar (full at the cap).
+    pub fn fill(&self) -> f32 {
+        if self.need <= 0.0 {
+            1.0
+        } else {
+            (self.xp / self.need).clamp(0.0, 1.0)
+        }
+    }
+
+    /// Debt as a share of the level, 0..1.
+    pub fn debt_share(&self) -> f32 {
+        if self.need <= 0.0 {
+            0.0
+        } else {
+            (self.debt / self.need).clamp(0.0, 1.0)
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -391,6 +443,12 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
         buffs,
         target,
         threatened,
+        xp: XpView {
+            level: p.kit.level,
+            xp: p.kit.xp,
+            need: host.rules().xp_to_next(p.kit.level),
+            debt: p.kit.debt,
+        },
     })
 }
 
@@ -455,6 +513,8 @@ pub enum Tone {
     Heal,
     Quiet,
     Notice,
+    /// XP and other rewards.
+    Reward,
 }
 
 impl Tone {
@@ -465,6 +525,7 @@ impl Tone {
             Tone::Heal => "good",
             Tone::Quiet => "text_quiet",
             Tone::Notice => "gold",
+            Tone::Reward => "good",
         }
     }
 }
@@ -491,6 +552,45 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
                 format!("{} gives up the chase", host.unit_name(*unit)),
                 Tone::Quiet,
             ))
+        }
+        Event::Xp {
+            who: w,
+            earned,
+            paid,
+            from,
+        } if *w == who => {
+            let (earned, paid) = (earned.round() as i64, paid.round() as i64);
+            let what = match from {
+                crate::host::XpFrom::Discovery { site } => format!("You discover {site}. "),
+                _ => String::new(),
+            };
+            let line = if paid > 0 {
+                format!("{what}You gain {earned} experience ({paid} pays off your Ashen debt)")
+            } else {
+                format!("{what}You gain {earned} experience")
+            };
+            return Some((line, Tone::Reward));
+        }
+        Event::LevelUp {
+            who: w,
+            level,
+            learned,
+        } if *w == who => {
+            let mut line = format!("You have reached level {level}!");
+            for id in learned {
+                line.push_str(&format!(" You learned {}.", ability_or_status_name(host, id)));
+            }
+            return Some((line, Tone::Notice));
+        }
+        Event::Debt { who: w, added } if *w == who => {
+            let owed = host.player(who).map_or(*added, |p| p.kit.debt.max(*added));
+            return Some((
+                format!(
+                    "Death leaves an Ashen debt: {} experience to work off",
+                    owed.round() as i64
+                ),
+                Tone::Taken,
+            ));
         }
         _ => return None,
     };

@@ -60,7 +60,7 @@ All five load strictly with the rest of the rules (`Rules::load`); the formulas 
 
 - **Types**: kill, collect, deliver, turn-in, bounty, explore, escort. A journal lists quests with the giver's words; no floating markers (05); the map pins only places you discovered and named NPCs.
 - **Talking**: hail an NPC; its answer has clickable [keywords] (typing them works too). Turn-ins go through the NPC's give window.
-- **Rewards**: quest XP = `kill_xp(quest level) × white × kill equivalents` (small 3, normal 6, big 12, relic stage 25); coin 0.05–0.5 h of wage; normal and big quests offer a choice of 3 items rolled for your class (Uncommon, Rare). To supply the planned 35% of all XP, each level needs quests worth about 0.54 × that level's kills: about 4–5 normal quests per level at Lv 10. Bounty boards repeat once per Solvanic day.
+- **Rewards**: quest XP = `kill_xp(quest level) × white × kill equivalents` (small 1.05, normal 2.1, big 4.2, relic stage 8.75: scaled with the faster curve of 0.074); coin 0.05–0.5 h of wage; normal and big quests offer a choice of 3 items rolled for your class (Uncommon, Rare). To supply the planned 35% of all XP, each level needs quests worth about 0.54 × that level's kills: about 4–5 normal quests per level at Lv 10. Bounty boards repeat once per Solvanic day.
 - **Trainers** (QST-04): class abilities are bought from guild trainers at their unlock level (0.4 h of wage, Kindly or better with the guild). Rare level 30–60 grimoires come from spell research and drops.
 - **Relics** (QST-03): handed over at the end of the first stage at Lv 45 (Exquisite iLvl 48, signature at half strength) and upgraded at 50, 55 and 60, ending as 06 §3.7's Mythic iLvl 64; soulbound. Steps and places come with the content pass.
 

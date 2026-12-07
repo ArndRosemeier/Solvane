@@ -16,3 +16,8 @@ plays them from the combat events (`game/src/fx.rs`, `SpellFx`).
 
 Sounds: `sounds/README.md` (Seed Audio prompts). To try one effect on its own, copy it into
 Engine's `examples/spell_fx/fx/` and run that example with `SPELL_FX=<name>`.
+
+Moments (`data/fx.json` moments, played on the player's own body by `SpellFx::moment`):
+`level_up` is a column of warm light, a ring that runs out over the ground, a turning
+twelve-point seal at the feet, rising motes, holy light on the body and a chime
+(`sounds/level_up.mp3`, Seed Audio 1.5, prompt in `sounds/README.md`).
