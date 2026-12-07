@@ -1,0 +1,995 @@
+//! Portals in Engine: the see-through doorways the portal spells open, and
+//! the Way-Spire and Star-Circle monuments they lead to.
+//!
+//! The host decides (`host::Doorway`, events `PortalChannel`, `DoorOpened`,
+//! `DoorClosed`); this draws it. A doorway is two Engine openings made one
+//! portal (`World::create_portal`): you see the far end through it and walk
+//! through onto it (`World::travel`, in main.rs). While a portal is cast
+//! and while it stands open, its far end is a far view
+//! (`World::set_far_views`): the ground, the trees and their detail stream
+//! in there, a few hundred metres round it, not the whole distance.
+//!
+//! The doorway piece knows nothing about spells: a dungeon entrance is the
+//! same `Doorway` with `until: None`. Looks are data:
+//! `data/looks/portals.json`.
+
+use crate::host::{DoorEnd, DoorLook, Doorway, Event, TravelNode};
+use engine::glam::Vec2;
+use engine::prelude::*;
+use serde::Deserialize;
+use solvane_areas::world::WorldMap;
+use solvane_rules::data::TravelNetwork;
+use solvane_rules::Rules;
+use std::collections::BTreeMap;
+use std::f32::consts::{PI, TAU};
+use std::path::Path;
+
+/// How round the opening is: 2 is an ellipse, higher is fuller at the
+/// shoulders and the sill (room for the feet).
+const SQUARENESS: f32 = 2.6;
+/// Points round the opening's edge.
+const EDGE_POINTS: usize = 72;
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct PortalLooks {
+    pub doorway: DoorwaySize,
+    pub looks: Looks,
+    pub nodes: NodeLooks,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct DoorwaySize {
+    pub width_m: f32,
+    pub height_m: f32,
+    /// How far the opening reaches below the sill (into uneven ground).
+    pub sunk_m: f32,
+    pub open_s: f32,
+    pub close_s: f32,
+    pub close_sound: String,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct Looks {
+    pub ley: LeyLook,
+    pub grove: GroveLook,
+}
+
+/// A wizard's doorway: rings of ley light, a turning lattice and crystal
+/// shards orbiting outside it.
+#[derive(Clone, Debug, Deserialize)]
+pub struct LeyLook {
+    pub fx: String,
+    pub rim: [u8; 3],
+    pub rim_glow: f32,
+    pub core: [u8; 3],
+    pub core_glow: f32,
+    pub lattice: [u8; 3],
+    pub lattice_glow: f32,
+    pub zigs: usize,
+    pub shards: usize,
+    pub shard_m: f32,
+    pub shard_glow: f32,
+    pub turn_dps: f32,
+}
+
+/// A druid's doorway: a rim of twisted roots grown from the ground, one
+/// bright vein of light inside it.
+#[derive(Clone, Debug, Deserialize)]
+pub struct GroveLook {
+    pub fx: String,
+    pub bark: [u8; 3],
+    pub bark_light: [u8; 3],
+    pub rim_m: f32,
+    pub roots: usize,
+    pub vein: [u8; 3],
+    pub vein_glow: f32,
+    pub turn_dps: f32,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct NodeLooks {
+    pub way_spire: SpireLook,
+    pub star_circle: CircleLook,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct SpireLook {
+    /// The arrival doorway stands this far south of the spire, facing it.
+    pub door_m: f32,
+    pub stone: [u8; 3],
+    pub iron: [u8; 3],
+    pub ley: [u8; 3],
+    pub ley_glow: f32,
+    pub crystal: [u8; 3],
+    pub crystal_glow: f32,
+    pub lamp: f32,
+    /// Round steps: radius and height, from the bottom.
+    pub plinth: Vec<[f32; 2]>,
+    /// Square tiers of the tower: width and height, from the bottom.
+    pub tiers: Vec<[f32; 2]>,
+    /// Fallen blocks in the grass round it.
+    pub fallen: usize,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct CircleLook {
+    pub door_m: f32,
+    pub stones: usize,
+    pub ring_m: f32,
+    pub stone_m: [f32; 2],
+    pub disc_m: f32,
+    pub disc: [u8; 3],
+    pub star: [u8; 3],
+    pub star_glow: f32,
+    pub lamp: f32,
+}
+
+impl PortalLooks {
+    pub fn load(path: &Path) -> Result<Self, String> {
+        let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
+    }
+}
+
+fn col(c: [u8; 3]) -> Color {
+    rgb(c[0], c[1], c[2])
+}
+
+fn mix(a: [u8; 3], b: [u8; 3], t: f32) -> Color {
+    let m = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * t.clamp(0.0, 1.0)).round() as u8;
+    rgb(m(a[0], b[0]), m(a[1], b[1]), m(a[2], b[2]))
+}
+
+/// A small repeatable hash, 0..1.
+fn hash(n: u32) -> f32 {
+    let mut h = n.wrapping_mul(0x9E37_79B9) ^ 0x85EB_CA6B;
+    h ^= h >> 15;
+    h = h.wrapping_mul(0x2C1B_3C6D);
+    h ^= h >> 12;
+    (h & 0xFFFF) as f32 / 65535.0
+}
+
+/// The map's Way-Spires and Star-Circles as travel nodes: each with its
+/// arrival doorway `door_m` south of it, facing it (concept lesson: the
+/// caster sees the landmark framed in the portal).
+pub fn travel_nodes(
+    map: &WorldMap,
+    rules: &Rules,
+    looks: &PortalLooks,
+    height: impl Fn(f32, f32) -> f32,
+) -> Vec<TravelNode> {
+    let travel = &rules.world.travel;
+    map.places
+        .iter()
+        .filter_map(|p| {
+            let (network, door_m, net) = match p.kind.as_str() {
+                "way_spire" => (
+                    TravelNetwork::WaySpires,
+                    looks.nodes.way_spire.door_m,
+                    &travel.way_spires,
+                ),
+                "star_circle" => (
+                    TravelNetwork::StarCircles,
+                    looks.nodes.star_circle.door_m,
+                    &travel.star_circles,
+                ),
+                _ => return None,
+            };
+            let region = p.region.strip_prefix("the_").unwrap_or(&p.region);
+            let (x, z) = (p.at[0], p.at[1] + door_m);
+            Some(TravelNode {
+                id: p.id.clone(),
+                name: p.name.clone(),
+                network,
+                at: [p.at[0], p.at[1]],
+                door: [x, height(x, z), z],
+                // Faces north (-Z), towards the node.
+                door_yaw: 180.0,
+                broken: net.broken.iter().any(|b| b == region),
+            })
+        })
+        .collect()
+}
+
+// ------------------------------------------------------------------ shapes
+
+/// A point on the opening's edge, `t` radians round from the right, scaled.
+fn edge(w: f32, h: f32, t: f32, scale: f32) -> Vec2 {
+    let e = 2.0 / SQUARENESS;
+    let (c, s) = (t.cos(), t.sin());
+    Vec2::new(
+        c.signum() * c.abs().powf(e) * w * 0.5 * scale,
+        s.signum() * s.abs().powf(e) * h * 0.5 * scale,
+    )
+}
+
+/// The outward direction of the edge at `t` (in the opening's plane).
+fn edge_out(w: f32, h: f32, t: f32) -> Vec2 {
+    let a = edge(w, h, t - 0.01, 1.0);
+    let b = edge(w, h, t + 0.01, 1.0);
+    let along = (b - a).normalize_or_zero();
+    Vec2::new(along.y, -along.x)
+}
+
+/// The opening: a flat fan facing local +Z, its middle at the origin.
+fn opening_mesh(w: f32, h: f32) -> EngineResult<Mesh> {
+    let mut m = Mesh::new();
+    let mid = m.add_point((0.0, 0.0, 0.0))?;
+    m.set_point_color(mid, rgb(0, 0, 0))?;
+    let ring: Vec<_> = (0..EDGE_POINTS)
+        .map(|i| {
+            let p = edge(w, h, i as f32 / EDGE_POINTS as f32 * TAU, 1.0);
+            let id = m.add_point((p.x, p.y, 0.0))?;
+            m.set_point_color(id, rgb(0, 0, 0))?;
+            Ok(id)
+        })
+        .collect::<EngineResult<_>>()?;
+    for i in 0..EDGE_POINTS {
+        // Counter-clockwise seen from +Z: the front.
+        m.add_triangle(mid, ring[i], ring[(i + 1) % EDGE_POINTS])?;
+    }
+    Ok(m)
+}
+
+/// A quad whose front faces `out`, whatever order its corners come in.
+fn quad_out(m: &mut Mesh, p: [Vec3; 4], c: [Color; 4], out: Vec3) -> EngineResult<()> {
+    let n = (p[1] - p[0]).cross(p[2] - p[0]);
+    let order = if n.dot(out) >= 0.0 {
+        [0, 1, 2, 3]
+    } else {
+        [3, 2, 1, 0]
+    };
+    let mut ids = [None; 4];
+    for (k, &i) in order.iter().enumerate() {
+        let id = m.add_point(p[i])?;
+        m.set_point_color(id, c[i])?;
+        ids[k] = Some(id);
+    }
+    let [a, b, cc, d] = ids.map(|i| i.expect("set above"));
+    m.add_quad(a, b, cc, d)
+}
+
+/// A tube along `path` with a radius per point (`closed`: joined round).
+fn tube(
+    m: &mut Mesh,
+    path: &[Vec3],
+    radii: &[f32],
+    closed: bool,
+    sides: usize,
+    color: impl Fn(usize, usize) -> Color,
+) -> EngineResult<()> {
+    let n = path.len();
+    let tangent = |i: usize| {
+        let (a, b) = if closed {
+            (path[(i + n - 1) % n], path[(i + 1) % n])
+        } else {
+            (path[i.saturating_sub(1)], path[(i + 1).min(n - 1)])
+        };
+        (b - a).normalize_or(Vec3::Y)
+    };
+    let rings: Vec<Vec<Vec3>> = (0..n)
+        .map(|i| {
+            let t = tangent(i);
+            let up = if t.y.abs() > 0.9 { Vec3::X } else { Vec3::Y };
+            let b = t.cross(up).normalize();
+            let nn = b.cross(t);
+            (0..sides)
+                .map(|j| {
+                    let a = j as f32 / sides as f32 * TAU;
+                    path[i] + (nn * a.cos() + b * a.sin()) * radii[i]
+                })
+                .collect()
+        })
+        .collect();
+    let segs = if closed { n } else { n - 1 };
+    for i in 0..segs {
+        let k = (i + 1) % n;
+        for j in 0..sides {
+            let l = (j + 1) % sides;
+            let p = [rings[i][j], rings[i][l], rings[k][l], rings[k][j]];
+            let mid = (path[i] + path[k]) * 0.5;
+            let out = (p[0] + p[1] + p[2] + p[3]) * 0.25 - mid;
+            let c = color(i, j);
+            quad_out(m, p, [c, c, color(k, l), color(k, j)], out)?;
+        }
+    }
+    Ok(())
+}
+
+/// The druid's rim: two roots twisted round the edge, and roots that run
+/// from its lower half down into the ground. In the opening's frame.
+fn grove_rim(look: &GroveLook, w: f32, h: f32, seed: u32) -> EngineResult<Mesh> {
+    let mut m = Mesh::new();
+    let n = 120;
+    for strand in 0..2 {
+        let mut path = Vec::with_capacity(n);
+        let mut radii = Vec::with_capacity(n);
+        for i in 0..n {
+            let t = i as f32 / n as f32 * TAU;
+            let e = edge(w, h, t, 1.0);
+            let o = edge_out(w, h, t);
+            let twist = t * 5.0 + strand as f32 * PI;
+            let reach = look.rim_m * 0.75;
+            let p = e + o * (look.rim_m * 0.9 + twist.cos() * reach);
+            path.push(Vec3::new(p.x, p.y, twist.sin() * reach));
+            let knot = 1.0 + 0.35 * (t * 7.0 + strand as f32 * 2.0 + seed as f32).sin().max(0.0);
+            radii.push(look.rim_m * 0.55 * knot);
+        }
+        tube(&mut m, &path, &radii, true, 7, |i, _| {
+            mix(
+                look.bark,
+                look.bark_light,
+                hash(seed ^ (i as u32 * 7 + strand)) * 0.5,
+            )
+        })?;
+    }
+    // Roots from the lower half into the ground (the sill is at -h/2).
+    for r in 0..look.roots {
+        let side = if r % 2 == 0 { 1.0 } else { -1.0 };
+        let k = hash(seed.wrapping_add(r as u32 * 31));
+        let t = -PI * 0.5 + side * (0.25 + 0.9 * k);
+        let start = edge(w, h, t, 1.0) + edge_out(w, h, t) * look.rim_m;
+        let away = Vec2::new(side * (0.6 + 1.1 * hash(r as u32 + 99)), 0.0);
+        let depth = (hash(r as u32 + 7) - 0.5) * 1.6;
+        let steps = 14;
+        let mut path = vec![];
+        let mut radii = vec![];
+        for s in 0..=steps {
+            let f = s as f32 / steps as f32;
+            let p = start + away * f;
+            let y = start.y + (-h * 0.5 - 0.35 - start.y) * f.powf(0.7);
+            path.push(Vec3::new(
+                p.x,
+                y,
+                depth * f + (f * 9.0 + r as f32).sin() * 0.06,
+            ));
+            radii.push(look.rim_m * (0.75 - 0.55 * f));
+        }
+        tube(&mut m, &path, &radii, false, 6, |i, _| {
+            mix(
+                look.bark,
+                look.bark_light,
+                hash(seed ^ (i as u32 * 13 + r as u32)) * 0.4,
+            )
+        })?;
+    }
+    m.set_surface_material(SurfaceMaterial {
+        roughness: 0.92,
+        ..SurfaceMaterial::DEFAULT
+    });
+    Ok(m)
+}
+
+// ---------------------------------------------------------------- doorways
+
+/// One end of a doorway in Engine.
+struct EndShown {
+    opening: EntityId,
+    rim: Option<EntityId>,
+    lines: Vec<FxLineId>,
+    fx: Option<FxHandle>,
+    /// The opening's middle and yaw.
+    mid: Vec3,
+    yaw: f32,
+}
+
+struct Shown {
+    door: Doorway,
+    ends: [EndShown; 2],
+    portal: PortalId,
+    born: f32,
+    closing: Option<f32>,
+    seed: u32,
+}
+
+/// The doorways in Engine, and the far ends being loaded.
+pub struct Portals {
+    looks: PortalLooks,
+    fx: BTreeMap<&'static str, Fx>,
+    close: Sound,
+    shown: Vec<Shown>,
+    /// The far end of a portal being cast (its eye point).
+    channel: Option<Vec3>,
+    /// Doorways opened and crossings, for verify reports.
+    pub opened: u32,
+    pub closed: u32,
+}
+
+impl Portals {
+    /// `fx_dir`: game/assets/fx (the effect files and their sounds).
+    pub fn load(looks: PortalLooks, fx_dir: &Path) -> EngineResult<Self> {
+        let mut fx = BTreeMap::new();
+        fx.insert(
+            DoorLook::Ley.key(),
+            Fx::load(fx_dir.join(format!("{}.json", looks.looks.ley.fx)))?,
+        );
+        fx.insert(
+            DoorLook::Grove.key(),
+            Fx::load(fx_dir.join(format!("{}.json", looks.looks.grove.fx)))?,
+        );
+        let close = Sound::load(fx_dir.join(&looks.doorway.close_sound))?;
+        Ok(Self {
+            looks,
+            fx,
+            close,
+            shown: vec![],
+            channel: None,
+            opened: 0,
+            closed: 0,
+        })
+    }
+
+    pub fn looks(&self) -> &PortalLooks {
+        &self.looks
+    }
+
+    /// Doorways standing in Engine now.
+    pub fn open_count(&self) -> usize {
+        self.shown.len()
+    }
+
+    /// Where the far ends load: the eye of someone just through each one.
+    fn far_eye(end: &DoorEnd) -> Vec3 {
+        let y = end.yaw_deg.to_radians();
+        Vec3::from_array(end.at) + Vec3::new(y.sin(), 0.0, y.cos()) * 2.0 + Vec3::Y * 1.7
+    }
+
+    fn set_far_views(&self, world: &mut World) -> EngineResult<()> {
+        let mut eyes: Vec<Vec3> = self.channel.into_iter().collect();
+        for s in &self.shown {
+            eyes.push(Self::far_eye(&s.door.far));
+        }
+        eyes.truncate(engine::MAX_FAR_VIEWS);
+        world.set_far_views(&eyes)
+    }
+
+    /// The host's portal events.
+    pub fn on_event(&mut self, world: &mut World, e: &Event, now: f32) -> EngineResult<()> {
+        match e {
+            Event::PortalChannel { far, .. } => {
+                self.channel = Some(Self::far_eye(far));
+                self.set_far_views(world)?;
+            }
+            Event::PortalFizzled { .. } => {
+                self.channel = None;
+                self.set_far_views(world)?;
+            }
+            Event::DoorOpened(d) => {
+                self.channel = None;
+                self.open(world, d, now)?;
+                self.set_far_views(world)?;
+            }
+            Event::DoorClosed { id } => {
+                if let Some(s) = self.shown.iter_mut().find(|s| s.door.id == *id) {
+                    if s.closing.is_none() {
+                        s.closing = Some(now);
+                        // Nobody crosses a closing door.
+                        world.set_portal_teleport(s.portal, false)?;
+                        for end in &s.ends {
+                            world.play_sound(&self.close, PlaySound::at(end.mid).volume(0.8));
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn open(&mut self, world: &mut World, d: &Doorway, now: f32) -> EngineResult<()> {
+        let size = &self.looks.doorway;
+        let (w, h) = (size.width_m, size.height_m);
+        let seed = d.id.wrapping_mul(2_654_435_761);
+        let mut ends = vec![];
+        for end in [&d.near, &d.far] {
+            let mid = Vec3::from_array(end.at) + Vec3::Y * (h * 0.5 - size.sunk_m);
+            let place = Place::new(mid.x, mid.y, mid.z)
+                .with_yaw_deg(end.yaw_deg)
+                .with_scale(0.02);
+            let opening = world.place(opening_mesh(w, h)?, place)?;
+            let rim = match d.look {
+                DoorLook::Grove => {
+                    Some(world.place(grove_rim(&self.looks.looks.grove, w, h, seed)?, place)?)
+                }
+                DoorLook::Ley => None,
+            };
+            // The effect's light and sound, its motes at the sill.
+            let at = Vec3::from_array(end.at) + Vec3::Y * 1.08;
+            let fx = world
+                .play_fx(&self.fx[d.look.key()], FxPlay::points(at, at).power(1.0))
+                .ok();
+            ends.push(EndShown {
+                opening,
+                rim,
+                lines: vec![],
+                fx,
+                mid,
+                yaw: end.yaw_deg,
+            });
+        }
+        let ends: [EndShown; 2] = ends
+            .try_into()
+            .map_err(|_| EngineError::InvalidValue("two ends".into()))?;
+        let portal = world.create_portal(
+            ends[0].opening,
+            ends[1].opening,
+            PortalSettings::TELEPORTING,
+        )?;
+        // Not crossable until it has opened.
+        world.set_portal_teleport(portal, false)?;
+        self.shown.push(Shown {
+            door: d.clone(),
+            ends,
+            portal,
+            born: now,
+            closing: None,
+            seed,
+        });
+        self.opened += 1;
+        Ok(())
+    }
+
+    /// Opens and closes the doorways and turns their rims (every frame).
+    pub fn update(&mut self, world: &mut World, now: f32) -> EngineResult<()> {
+        let size = self.looks.doorway.clone();
+        let mut gone = vec![];
+        for (k, s) in self.shown.iter_mut().enumerate() {
+            let grow = ((now - s.born) / size.open_s.max(0.01)).clamp(0.0, 1.0);
+            let shrink = s.closing.map_or(1.0, |c| {
+                1.0 - ((now - c) / size.close_s.max(0.01)).clamp(0.0, 1.0)
+            });
+            if shrink <= 0.0 {
+                gone.push(k);
+                continue;
+            }
+            // Ease out on opening (a fast start that settles), in on closing.
+            let g = 1.0 - (1.0 - grow).powi(3);
+            let scale = (g * shrink * shrink).max(0.02);
+            if grow >= 1.0 && s.closing.is_none() {
+                world.set_portal_teleport(s.portal, true)?;
+            }
+            for end in &mut s.ends {
+                let place = Place::new(end.mid.x, end.mid.y, end.mid.z)
+                    .with_yaw_deg(end.yaw)
+                    .with_scale(scale);
+                world.set_place(end.opening, place)?;
+                if let Some(r) = end.rim {
+                    world.set_place(r, place)?;
+                }
+            }
+            let lines = rim_lines(&self.looks, s.door.look, now - s.born, scale, s.seed);
+            for end in &mut s.ends {
+                let frame =
+                    Mat4::from_translation(end.mid) * Mat4::from_rotation_y(end.yaw.to_radians());
+                let world_lines: Vec<FxLine> = lines
+                    .iter()
+                    .map(|l| {
+                        let mut l = l.clone();
+                        for p in &mut l.points {
+                            *p = frame.transform_point3(*p);
+                        }
+                        l.opacity *= (g * shrink).clamp(0.0, 1.0);
+                        l.width = l.width.max(0.0006);
+                        l
+                    })
+                    .collect();
+                let fl = world.fx_lines_mut();
+                if end.lines.len() != world_lines.len() {
+                    for id in end.lines.drain(..) {
+                        fl.remove(id);
+                    }
+                    for l in world_lines {
+                        end.lines.push(fl.spawn(l)?);
+                    }
+                } else {
+                    for (id, l) in end.lines.iter().zip(world_lines) {
+                        if let Some(slot) = fl.get_mut(*id) {
+                            *slot = l;
+                        }
+                    }
+                }
+            }
+        }
+        for k in gone.into_iter().rev() {
+            let s = self.shown.remove(k);
+            world.destroy_portal(s.portal)?;
+            for end in s.ends {
+                world.despawn(end.opening);
+                if let Some(r) = end.rim {
+                    world.despawn(r);
+                }
+                for id in end.lines {
+                    world.fx_lines_mut().remove(id);
+                }
+                if let Some(h) = end.fx {
+                    world.stop_fx(h);
+                }
+            }
+            self.closed += 1;
+            self.set_far_views(world)?;
+        }
+        Ok(())
+    }
+}
+
+/// The glowing lines of a doorway's rim in its own frame (the opening's
+/// middle at the origin, facing +Z), `age` seconds after it opened.
+fn rim_lines(looks: &PortalLooks, look: DoorLook, age: f32, scale: f32, seed: u32) -> Vec<FxLine> {
+    let (w, h) = (looks.doorway.width_m, looks.doorway.height_m);
+    let ring = |k: f32, wobble: f32, phase: f32| -> Vec<Vec3> {
+        (0..EDGE_POINTS)
+            .map(|i| {
+                let t = i as f32 / EDGE_POINTS as f32 * TAU;
+                let k = k + wobble * (t * 6.0 + phase).sin();
+                let p = edge(w, h, t, k * scale);
+                Vec3::new(p.x, p.y, 0.0)
+            })
+            .collect()
+    };
+    let mut out = vec![];
+    match look {
+        DoorLook::Ley => {
+            let l = &looks.looks.ley;
+            out.push(
+                FxLine::closed(ring(1.03, 0.0, 0.0), col(l.rim))
+                    .width(0.03 * scale)
+                    .glow(l.rim_glow),
+            );
+            out.push(
+                FxLine::closed(ring(0.995, 0.004, age * 3.0), col(l.core))
+                    .width(0.012 * scale)
+                    .glow(l.core_glow),
+            );
+            // Two lattice bands turning against each other: a diamond weave.
+            let turn = (l.turn_dps * age).to_radians();
+            for (dir, phase) in [(1.0f32, 0.0f32), (-1.0, PI / l.zigs.max(1) as f32)] {
+                let pts: Vec<Vec3> = (0..l.zigs * 2)
+                    .map(|i| {
+                        let t = i as f32 / (l.zigs * 2) as f32 * TAU + phase + dir * turn;
+                        let k = if i % 2 == 0 { 1.04 } else { 1.095 };
+                        let p = edge(w, h, t, k * scale);
+                        Vec3::new(p.x, p.y, 0.01 * dir)
+                    })
+                    .collect();
+                out.push(
+                    FxLine::closed(pts, col(l.lattice))
+                        .width(0.005 * scale)
+                        .glow(l.lattice_glow),
+                );
+            }
+            // Crystal shards orbiting outside the rim.
+            for k in 0..l.shards {
+                let t = k as f32 / l.shards as f32 * TAU + turn * 1.8 + hash(seed + k as u32) * 0.4;
+                let e = edge(w, h, t, 1.0);
+                let o = edge_out(w, h, t);
+                let bob = (age * 1.3 + k as f32).sin() * 0.05;
+                let c = (e + o * (0.32 + bob)) * scale;
+                let c = Vec3::new(c.x, c.y, (age * 0.9 + k as f32 * 1.7).sin() * 0.12 * scale);
+                let (r, len) = (l.shard_m * scale, l.shard_m * 2.4 * scale);
+                let spin = age * 2.0 + k as f32;
+                let along = Vec3::new(o.x, o.y, 0.0);
+                let side = Vec3::new(-o.y, o.x, 0.0) * spin.cos() + Vec3::Z * spin.sin();
+                let flat = Vec3::new(-o.y, o.x, 0.0) * spin.sin() - Vec3::Z * spin.cos();
+                for across in [side, flat] {
+                    let pts = vec![
+                        c + along * len,
+                        c + across * r,
+                        c - along * len * 0.6,
+                        c - across * r,
+                    ];
+                    out.push(
+                        FxLine::closed(pts, col(l.core))
+                            .width(0.007 * scale)
+                            .glow(l.shard_glow),
+                    );
+                }
+            }
+        }
+        DoorLook::Grove => {
+            let g = &looks.looks.grove;
+            out.push(
+                FxLine::closed(ring(0.99, 0.003, age * 2.0), col(g.vein))
+                    .width(0.014 * scale)
+                    .glow(g.vein_glow),
+            );
+            // Faint star motes running round the rim.
+            let turn = (g.turn_dps * age).to_radians();
+            for k in 0..9 {
+                let t = k as f32 / 9.0 * TAU + turn * if k % 2 == 0 { 1.0 } else { -1.3 };
+                let e = edge(w, h, t, (1.0 + g.rim_m * 0.6) * scale);
+                let o = edge_out(w, h, t) * 0.05 * scale;
+                let c = Vec3::new(e.x, e.y, 0.18 * scale);
+                let pts = vec![
+                    c + Vec3::new(o.x, o.y, 0.0),
+                    c + Vec3::new(-o.y, o.x, 0.0),
+                    c - Vec3::new(o.x, o.y, 0.0),
+                    c - Vec3::new(-o.y, o.x, 0.0),
+                ];
+                out.push(
+                    FxLine::closed(pts, col(g.vein))
+                        .width(0.01 * scale)
+                        .glow(g.vein_glow * 1.4),
+                );
+            }
+        }
+    }
+    out
+}
+
+// ---------------------------------------------------------------- monuments
+
+/// Stone for the monuments: the concord stone, near and far.
+pub struct Stone {
+    face: TextureLayer,
+    ashlar: TextureLayer,
+}
+
+impl Stone {
+    pub fn load(textures: &Path) -> EngineResult<Self> {
+        Ok(Self {
+            face: TextureLayer::load(textures.join("concord_face"), 1.4)?,
+            ashlar: TextureLayer::load(textures.join("concord_ashlar"), 4.5)?,
+        })
+    }
+}
+
+fn finish(mut m: Mesh, layer: &TextureLayer, tile: f32, rough: f32) -> EngineResult<Mesh> {
+    layer.apply_scaled(&mut m, tile)?;
+    m.set_surface_material(SurfaceMaterial {
+        roughness: rough,
+        ..SurfaceMaterial::DEFAULT
+    });
+    Ok(m)
+}
+
+/// The monuments of every node, solid. Returns how many were built.
+pub fn spawn_monuments(
+    world: &mut World,
+    looks: &PortalLooks,
+    stone: &Stone,
+    nodes: &[TravelNode],
+    height: impl Fn(f32, f32) -> f32,
+) -> EngineResult<usize> {
+    let spires: Vec<RockModel> =
+        build_all(&[0u32, 1, 2], |&k| rock_model(RockShape::Spire, 40 + k))?;
+    let mut n = 0;
+    for node in nodes {
+        let ground = height(node.at[0], node.at[1]);
+        let at = Vec3::new(node.at[0], ground, node.at[1]);
+        match node.network {
+            TravelNetwork::WaySpires => {
+                way_spire(world, &looks.nodes.way_spire, stone, at, node.broken)?
+            }
+            TravelNetwork::StarCircles => {
+                star_circle(world, &looks.nodes.star_circle, stone, &spires, at, &height)?
+            }
+        }
+        n += 1;
+    }
+    Ok(n)
+}
+
+fn way_spire(
+    world: &mut World,
+    l: &SpireLook,
+    stone: &Stone,
+    at: Vec3,
+    broken: bool,
+) -> EngineResult<()> {
+    let white = col(l.stone);
+    // Round stepped plinth; the lowest step reaches down into the ground.
+    let mut y = 0.0;
+    for (i, &[r, h]) in l.plinth.iter().enumerate() {
+        let below = if i == 0 { 1.5 } else { 0.0 };
+        let mesh = Shape::cylinder(
+            (0.0, y + (h - below) * 0.5, 0.0),
+            (0.0, 1.0, 0.0),
+            r,
+            h + below,
+            64,
+            white,
+        )?;
+        let e = world.place(
+            finish(mesh, &stone.ashlar, 4.5, 0.8)?,
+            Place::new(at.x, at.y, at.z),
+        )?;
+        world.add_body(e, Body::fixed())?;
+        y += h;
+    }
+    // Square tiers of cut blocks, dark iron bands between them.
+    let spec = Masonry {
+        missing: 0.0,
+        ruin: if broken { 0.6 } else { 0.0 },
+        chipped: 0.25,
+        ..Masonry::default()
+    };
+    let mut top = 0.0;
+    for (i, &[w, h]) in l.tiers.iter().enumerate() {
+        let size = Vec3::new(w, h, w);
+        let near = finish(
+            masonry_box(size, &spec, 70 + i as u32)?,
+            &stone.face,
+            1.4,
+            0.8,
+        )?;
+        let mut far = Mesh::new();
+        far.add_box((0.0, h * 0.5, 0.0), size, white)?;
+        let far = finish(far, &stone.ashlar, 4.5, 0.85)?;
+        let foot = Place::new(at.x, at.y + y, at.z).with_tint(white);
+        world.spawn_lod_at(
+            vec![LodLevel::new(near, 160.0), LodLevel::new(far, 6000.0)],
+            &[foot],
+        )?;
+        world.add_collider_box(Place::new(at.x, at.y + y + h * 0.5, at.z), size * 0.5)?;
+        // Ley light running up the four corners.
+        for (cx, cz) in [(1.0, 1.0), (-1.0, 1.0), (-1.0, -1.0), (1.0, -1.0)] {
+            let c = Vec3::new(cx * (w * 0.5 + 0.04), 0.0, cz * (w * 0.5 + 0.04));
+            let pts: Vec<Vec3> = (0..=8)
+                .map(|k| at + c + Vec3::Y * (y + 0.3 + (h - 0.6) * k as f32 / 8.0))
+                .collect();
+            world
+                .fx_lines_mut()
+                .spawn(FxLine::open(pts, col(l.ley)).width(0.05).glow(l.ley_glow))?;
+        }
+        y += h;
+        top = y;
+        if i + 1 < l.tiers.len() {
+            let band = Vec3::new(w + 0.3, 0.5, w + 0.3);
+            let mut m = Mesh::new();
+            m.add_box((0.0, 0.0, 0.0), band, col(l.iron))?;
+            m.set_surface_material(SurfaceMaterial {
+                roughness: 0.45,
+                metallic: 0.85,
+                ..SurfaceMaterial::DEFAULT
+            });
+            world.place(m, Place::new(at.x, at.y + y, at.z))?;
+            let ring = shapes::polygon(
+                at + Vec3::Y * (y + 0.27),
+                Vec3::Y,
+                (w + 0.32) * 0.5 * 2f32.sqrt(),
+                4,
+                PI / 4.0,
+            );
+            world.fx_lines_mut().spawn(
+                FxLine::closed(ring, col(l.ley))
+                    .width(0.035)
+                    .glow(l.ley_glow),
+            )?;
+        }
+    }
+    // The crown: a crystal over the top (none on a broken spire).
+    if !broken {
+        let mut m = Mesh::new();
+        let (r, hh) = (0.8, 1.6);
+        let c = Vec3::new(0.0, top + 2.6, 0.0);
+        let tips = [c + Vec3::Y * hh, c - Vec3::Y * hh];
+        let waist: Vec<Vec3> = (0..6)
+            .map(|k| {
+                c + Vec3::new(
+                    (k as f32 * TAU / 6.0).cos() * r,
+                    0.0,
+                    (k as f32 * TAU / 6.0).sin() * r,
+                )
+            })
+            .collect();
+        for tip in tips {
+            for k in 0..6 {
+                let (a, b) = (waist[k], waist[(k + 1) % 6]);
+                let out = (a + b + tip) / 3.0 - c;
+                let n = (b - a).cross(tip - a);
+                let (p, q) = if n.dot(out) >= 0.0 { (a, b) } else { (b, a) };
+                let ids = [p, q, tip].map(|v| {
+                    let id = m.add_point(v).expect("finite");
+                    m.set_point_color(id, col(l.crystal)).expect("just added");
+                    id
+                });
+                m.add_triangle(ids[0], ids[1], ids[2])?;
+            }
+        }
+        m.set_surface_material(SurfaceMaterial {
+            roughness: 0.15,
+            emission: l.crystal_glow,
+            ..SurfaceMaterial::DEFAULT
+        });
+        world.place(m, Place::new(at.x, at.y, at.z))?;
+        world.add_lamp(Lamp::point(at + c, col(l.crystal), l.lamp, 30.0))?;
+    }
+    // Fallen blocks in the grass, none on the path to the south.
+    for k in 0..l.fallen {
+        let a = PI * 0.25 + hash(k as u32 * 17 + 3) * PI * 1.5 + PI * 0.5;
+        let d = 8.0 + hash(k as u32 * 5 + 1) * 3.5;
+        let size = Vec3::new(
+            1.2 + hash(k as u32) * 0.8,
+            0.7 + hash(k as u32 + 50) * 0.4,
+            0.8 + hash(k as u32 + 9) * 0.5,
+        );
+        let block = finish(
+            masonry_box(size, &spec, 90 + k as u32)?,
+            &stone.face,
+            1.4,
+            0.85,
+        )?;
+        let (x, z) = (at.x + a.sin() * d, at.z - a.cos() * d);
+        world.place(
+            block,
+            Place::new(x, at.y - 0.25, z)
+                .with_yaw_deg(hash(k as u32 + 77) * 360.0)
+                .with_roll_deg((hash(k as u32 + 11) - 0.5) * 30.0)
+                .with_tint(white),
+        )?;
+    }
+    Ok(())
+}
+
+fn star_circle(
+    world: &mut World,
+    l: &CircleLook,
+    stone: &Stone,
+    spires: &[RockModel],
+    at: Vec3,
+    height: &impl Fn(f32, f32) -> f32,
+) -> EngineResult<()> {
+    // Standing stones round the ring, a half step turned so none blocks the
+    // door's view from the south.
+    let mut by_model: Vec<Vec<Place>> = vec![vec![]; spires.len()];
+    for k in 0..l.stones {
+        let a = (k as f32 + 0.5) / l.stones as f32 * TAU;
+        let (x, z) = (at.x + a.sin() * l.ring_m, at.z + a.cos() * l.ring_m);
+        let m = k % spires.len();
+        let rock = &spires[m];
+        let want = l.stone_m[0] + (l.stone_m[1] - l.stone_m[0]) * hash(k as u32 * 3 + 5);
+        let s = want / rock.height.max(0.1);
+        let y = height(x, z) - 0.4;
+        let yaw = a.to_degrees() + 180.0 + (hash(k as u32) - 0.5) * 30.0;
+        by_model[m].push(
+            Place::new(x, y, z)
+                .with_yaw_deg(yaw)
+                .with_roll_deg((hash(k as u32 + 40) - 0.5) * 8.0)
+                .with_scale(s),
+        );
+        let r = rock.radius * s * 0.55;
+        world.add_collider_box(
+            Place::new(x, y + want * 0.5, z).with_yaw_deg(yaw),
+            Vec3::new(r, want * 0.5, r),
+        )?;
+    }
+    for (m, places) in by_model.iter().enumerate() {
+        if !places.is_empty() {
+            world.spawn_lod_at(spires[m].lod_levels(), places)?;
+        }
+    }
+    // The carved star disc in the middle.
+    let disc = Shape::cylinder(
+        (0.0, -0.1, 0.0),
+        (0.0, 1.0, 0.0),
+        l.disc_m,
+        0.8,
+        64,
+        col(l.disc),
+    )?;
+    let e = world.place(
+        finish(disc, &stone.face, 1.4, 0.85)?,
+        Place::new(at.x, at.y, at.z),
+    )?;
+    world.add_body(e, Body::fixed())?;
+    let top = at + Vec3::Y * 0.32;
+    let fl = world.fx_lines_mut();
+    fl.spawn(
+        FxLine::closed(
+            shapes::star(top, Vec3::Y, l.disc_m * 0.82, 7, 3, 0.0),
+            col(l.star),
+        )
+        .width(0.03)
+        .glow(l.star_glow),
+    )?;
+    fl.spawn(
+        FxLine::closed(
+            shapes::polygon(top, Vec3::Y, l.disc_m * 0.93, 64, 0.0),
+            col(l.star),
+        )
+        .width(0.025)
+        .glow(l.star_glow),
+    )?;
+    world.add_lamp(Lamp::point(at + Vec3::Y * 1.2, col(l.star), l.lamp, 12.0))?;
+    Ok(())
+}

@@ -1,0 +1,8 @@
+{
+  "name": "portal grove",
+  "layers": [
+    {"phase": "status", "at": "target", "kind": "sound", "file": "sounds/portal_grove_open.mp3", "volume": 0.8},
+    {"phase": "status", "at": "target", "kind": "light", "color": "#cdf2d6", "intensity": [3.0, 3.0], "range": 7.0, "fade_out": 0.6},
+    {"phase": "status", "at": "target_feet", "kind": "particles", "rate": 18, "silhouette": "orb", "additive": true, "color": "#f4fff0", "end_color": "#a8e6b8", "size": 0.008, "lifetime": 3.0, "spread": [1.4, 1.2, 0.3], "velocity": [0, 0.25, 0], "jitter": [0.2, 0.2, 0.1], "turbulence": 1.2, "glow": 5, "size_over_life": "fade_in_out"}
+  ]
+}

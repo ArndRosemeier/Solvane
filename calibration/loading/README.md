@@ -1,9 +1,10 @@
 # The loading view (entering the world)
 
 Arnd (2026-12-07): instead of a blank screen with "entering", a swirling tunnel while the world
-loads. Code: `game/src/loading.rs` (the view, egui painted over everything), `game/src/land.rs`
-`LandLoader` (the land a step per frame), `game/src/main.rs` (land, then the ground stream in
-slices, then the view fades over the world).
+loads. Code: `game/src/loading.rs` (the view: an Engine loading screen, painted and presented by
+a thread of its own since 0.087, so loading steps never hold it), `game/src/land.rs` `LandLoader`
+(the land in steps), `game/src/main.rs` (land, then the ground stream, then the view fades over
+the world).
 
 ## concept/ (from the description alone, Meta Muse via OpenRouter)
 

@@ -26,6 +26,8 @@ use std::collections::BTreeMap;
 
 #[path = "host_items.rs"]
 mod items;
+#[path = "host_portal.rs"]
+mod portal;
 #[path = "host_save.rs"]
 mod save;
 #[path = "host_xp.rs"]
@@ -33,6 +35,7 @@ mod xp;
 pub use items::{
     player_may, sheet_for, starting_inventory, upgrades, Corpse, CORPSE_LOOT_S, LOOT_RANGE_M,
 };
+pub use portal::{DoorEnd, DoorLook, Doorway, TravelNode, ATTUNE_M, DOOR_AHEAD_M, HERE_M};
 pub use xp::XpFrom;
 
 /// The rules tick: the host steps 20 times a second (combat.json `tick`).
@@ -94,6 +97,9 @@ pub struct Kit {
     /// Named places already found (each pays discovery XP once).
     #[serde(default)]
     pub discovered: std::collections::BTreeSet<String>,
+    /// Way-Spires and Star-Circles touched (map place ids): portals go there.
+    #[serde(default)]
+    pub attuned: std::collections::BTreeSet<String>,
 }
 
 impl Kit {
@@ -106,6 +112,7 @@ impl Kit {
             xp: 0.0,
             debt: 0.0,
             discovered: Default::default(),
+            attuned: Default::default(),
         }
     }
 
@@ -151,6 +158,11 @@ pub enum Refused {
     NothingToLoot,
     NotYours,
     TooFar,
+    UnknownPlace,
+    NotAttuned,
+    NodeBroken,
+    AlreadyThere,
+    ChoosePlace,
 }
 
 impl Refused {
@@ -172,6 +184,11 @@ impl Refused {
             Refused::NothingToLoot => "There is nothing to loot",
             Refused::NotYours => "That is not your loot",
             Refused::TooFar => "You are too far away",
+            Refused::UnknownPlace => "There is no such place",
+            Refused::NotAttuned => "You have not attuned that place",
+            Refused::NodeBroken => "That node is broken; nothing answers",
+            Refused::AlreadyThere => "You are already there",
+            Refused::ChoosePlace => "Choose where the portal goes",
         }
     }
 
@@ -286,6 +303,27 @@ pub enum Event {
         who: PlayerId,
         added: f32,
     },
+    /// `who` touched a travel node: portals can go there now.
+    Attuned {
+        who: PlayerId,
+        node: String,
+    },
+    /// `who` began casting a portal to `to`: load the far end now.
+    PortalChannel {
+        who: PlayerId,
+        to: String,
+        far: DoorEnd,
+    },
+    /// A doorway opened (a portal spell's, or one placed in the world).
+    DoorOpened(Doorway),
+    /// A portal cast ended without a doorway.
+    PortalFizzled {
+        who: PlayerId,
+    },
+    /// A doorway closed.
+    DoorClosed {
+        id: u32,
+    },
 }
 
 /// An event with the rules tick it happened on.
@@ -325,6 +363,8 @@ pub struct Avatar {
     forced: Option<[f32; 3]>,
     /// Put them here at once (revived at home).
     teleport: Option<[f32; 3]>,
+    /// Where the portal they are casting goes.
+    portal: Option<portal::PortalAim>,
     /// The highest point since leaving the ground (for falls).
     peak_y: f32,
 }
@@ -414,7 +454,15 @@ pub struct Host {
     loot_seed: u64,
     /// Multiplies every XP gain (1; a test knob, `SOLVANE_XP_RATE`).
     xp_rate: f32,
+    /// Way-Spires and Star-Circles of the map.
+    nodes: Vec<TravelNode>,
+    /// Doorways open now, and the next one's id.
+    doorways: Vec<Doorway>,
+    next_doorway: u32,
 }
+
+/// A move this long between two motion reports is a jump in place, not a walk.
+const TELEPORT_M: f32 = 30.0;
 
 fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
     (a[0] - b[0]).hypot(a[2] - b[2])
@@ -456,6 +504,9 @@ impl Host {
             seed: 0x0501_7A4E,
             loot_seed: 0x0501_7A4E,
             xp_rate: 1.0,
+            nodes: Vec::new(),
+            doorways: Vec::new(),
+            next_doorway: 1,
         }
     }
 
@@ -581,6 +632,7 @@ impl Host {
                 dead_since: None,
                 forced: None,
                 teleport: None,
+                portal: None,
                 peak_y: feet[1],
             },
         );
@@ -757,6 +809,14 @@ impl Host {
                     .iter()
                     .find(|a| a.id == id)
                 {
+                    // A portal spell needs a place to go: Intent::Portal.
+                    if ab.effects.portal.is_some() {
+                        self.emit(Event::Refused {
+                            who,
+                            why: Refused::ChoosePlace,
+                        });
+                        return;
+                    }
                     if ab.target == TargetKind::Enemy {
                         if let Some(t) = target {
                             if self.fight.unit(t).side() == Side::Players {
@@ -796,6 +856,7 @@ impl Host {
                 }
                 self.fight.set_auto_attack(unit, on);
             }
+            Intent::Portal { ability, to } => self.aim_portal(who, ability, to),
             Intent::StopCast => {
                 self.fight.stop_cast(unit);
                 self.drain_fight();
@@ -939,6 +1000,10 @@ impl Host {
             return;
         };
         let was_grounded = p.grounded;
+        // A jump in place (through a portal, a revive): no fall from the old height.
+        if flat(p.feet, m.feet) > TELEPORT_M {
+            p.peak_y = m.feet[1];
+        }
         p.feet = m.feet;
         p.grounded = m.grounded;
         p.speed_mps = (m.velocity[0] * m.velocity[0] + m.velocity[2] * m.velocity[2]).sqrt();
@@ -973,8 +1038,18 @@ impl Host {
     pub fn report_mob(&mut self, unit: UnitId, feet: [f32; 3]) {
         if let Some(m) = self.mobs.get_mut(&unit) {
             m.feet = feet;
+            // The body follows the fight's place; it only leads where it
+            // walks round a wall the fight would go through. Writing the
+            // body's x and z back every frame wiped the fight's step at each
+            // tick, so a chasing mob ran one frame in three (Arnd, 0.077).
             if !m.gone && m.dead_since.is_none() {
-                self.fight.set_pos(unit, feet);
+                let p = self.fight.unit(unit).pos();
+                if m.route.is_empty() {
+                    // Keep the fight's lead, on the ground the body stands on.
+                    self.fight.set_pos(unit, [p[0], feet[1], p[2]]);
+                } else {
+                    self.fight.set_pos(unit, feet);
+                }
             }
         }
     }
@@ -1111,6 +1186,7 @@ impl Host {
         self.fight.calm();
         self.drain_fight();
         self.corpses_and_respawns(now);
+        self.portal_tick(now);
     }
 
     /// Mobs notice players within their aggro radius (ai.json), and pull
@@ -1317,7 +1393,8 @@ impl Host {
                 }
                 _ => {}
             }
-            self.emit(Event::Fight(e));
+            self.emit(Event::Fight(e.clone()));
+            self.portal_fight_event(&e);
         }
         for (unit, killer) in died {
             self.roll_loot(unit, killer);
@@ -1790,6 +1867,120 @@ mod tests {
     }
 
     #[test]
+    fn a_wizard_attunes_a_spire_and_opens_a_doorway_to_it_that_closes_again() {
+        let mut h = host();
+        let spire = TravelNode {
+            id: "west_way_spire".into(),
+            name: "West Way-Spire".into(),
+            network: solvane_rules::data::TravelNetwork::WaySpires,
+            at: [1000.0, 0.0],
+            door: [1000.0, 2.0, 18.0],
+            door_yaw: 180.0,
+            broken: false,
+        };
+        h.set_travel_nodes(vec![spire]);
+        let me = h
+            .join_as(
+                "Ava",
+                Kit::new("wizard", "human", 40),
+                [0.0, 0.0, 0.0],
+                90.0,
+            )
+            .unwrap();
+        let portal = |h: &mut Host| {
+            h.apply_intent(
+                me,
+                Intent::Portal {
+                    ability: "way_spire_portal".into(),
+                    to: "west_way_spire".into(),
+                },
+            )
+        };
+        let walk_to = |h: &mut Host, x: f32| {
+            h.report_motion(
+                me,
+                Motion {
+                    feet: [x, 0.0, 0.0],
+                    grounded: true,
+                    velocity: [0.0; 3],
+                },
+            )
+        };
+        let events = |h: &mut Host| {
+            h.take_events()
+                .into_iter()
+                .map(|e| e.event)
+                .collect::<Vec<_>>()
+        };
+        events(&mut h);
+        // Not attuned yet: refused, and no cast.
+        portal(&mut h);
+        let ev = events(&mut h);
+        assert!(
+            ev.contains(&Event::Refused {
+                who: me,
+                why: Refused::NotAttuned
+            }),
+            "{ev:?}"
+        );
+        assert!(h.portal_choices(me, "way_spire_portal").is_empty());
+        // Touching the spire attunes it; standing there, there is nowhere to go.
+        walk_to(&mut h, 996.0);
+        h.tick();
+        let ev = events(&mut h);
+        assert!(
+            ev.contains(&Event::Attuned {
+                who: me,
+                node: "west_way_spire".into()
+            }),
+            "{ev:?}"
+        );
+        portal(&mut h);
+        assert!(events(&mut h).contains(&Event::Refused {
+            who: me,
+            why: Refused::AlreadyThere
+        }));
+        // Far away: the cast starts (load the far end), lands, a doorway opens
+        // in front of the wizard facing her, the far end at the spire's door.
+        walk_to(&mut h, 0.0);
+        assert_eq!(h.portal_choices(me, "way_spire_portal").len(), 1);
+        portal(&mut h);
+        let ev = events(&mut h);
+        assert!(
+            ev.iter()
+                .any(|e| matches!(e, Event::PortalChannel { to, .. } if to == "west_way_spire")),
+            "{ev:?}"
+        );
+        let mut opened = None;
+        for _ in 0..(5.0 * TICK_HZ) as usize {
+            h.tick();
+            for e in events(&mut h) {
+                if let Event::DoorOpened(d) = e {
+                    opened = Some(d);
+                }
+            }
+        }
+        let door = opened.expect("the doorway opened when the cast landed");
+        assert!((door.near.at[0] - DOOR_AHEAD_M).abs() < 0.01, "{door:?}");
+        assert!(
+            (door.near.yaw_deg - 270.0).abs() < 0.01,
+            "faces the wizard: {door:?}"
+        );
+        assert_eq!(door.far.at, [1000.0, 2.0, 18.0]);
+        assert_eq!(door.look, DoorLook::Ley);
+        assert_eq!(h.doorways().len(), 1);
+        // After open_s it closes.
+        let mut closed = false;
+        for _ in 0..(31.0 * TICK_HZ) as usize {
+            h.tick();
+            closed |= events(&mut h).contains(&Event::DoorClosed { id: door.id });
+        }
+        assert!(closed && h.doorways().is_empty());
+        // The attunement is part of the kit (saved with the character).
+        assert!(h.player(me).unwrap().kit.attuned.contains("west_way_spire"));
+    }
+
+    #[test]
     fn the_fight_bot_pulls_and_kills_a_scout_through_intents() {
         let mut h = host();
         let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
@@ -1877,5 +2068,37 @@ mod tests {
         }
         let d = h.fight().distance(h.player(me).unwrap().unit, gnoll);
         assert!(d < 3.5, "it got round to the player: {d} m");
+    }
+
+    #[test]
+    fn a_chasing_gnoll_runs_smoothly_at_frame_rate() {
+        // Frames at 60 Hz, fight ticks at 20 Hz: the body must keep the
+        // fight's pace every frame, not catch up in one and stand for two.
+        let mut h = host();
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        let gnoll = h
+            .spawn_mob("redjaw_scout", 9, [0.0, 0.0, 30.0], 180.0, 0, 0)
+            .unwrap();
+        h.fight.aggro(gnoll, h.player(me).unwrap().unit);
+        let frame = 1.0 / 60.0;
+        let per_tick = (60.0 / TICK_HZ).round() as usize;
+        let start = h.mob(gnoll).unwrap().feet;
+        let mut stalls = 0;
+        for f in 0..60 {
+            if f % per_tick == 0 {
+                h.tick();
+            }
+            let before = h.mob(gnoll).unwrap().feet;
+            carry_out(&mut h, frame);
+            let after = h.mob(gnoll).unwrap().feet;
+            if f >= per_tick && (after[2] - before[2]).abs() < 1e-4 {
+                stalls += 1;
+            }
+        }
+        let end = h.mob(gnoll).unwrap().feet;
+        let speed = h.fight().speed(gnoll);
+        let ran = (start[2] - end[2]).abs();
+        assert!(ran > speed * 0.8, "ran {ran} m in 1 s at {speed} m/s");
+        assert_eq!(stalls, 0, "frames standing still mid-chase");
     }
 }
