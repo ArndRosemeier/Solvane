@@ -1,0 +1,241 @@
+{
+ "_about": "Coat variants of the converted animals (coats.py): each writes assets/wildmesh3d/<name>.glb from `from` with its base colour texture recoloured. Rules as in AssetGenerator's assetkit/recolour.py; pick ranges with `coats.py --palette <file>`.",
+ "coats": {
+  "cow-brown": {
+   "from": "cow.glb",
+   "recolour": [
+    {
+     "hue": [
+      20,
+      48
+     ],
+     "sat_range": [
+      0.0,
+      0.36
+     ],
+     "shift": 0,
+     "value": 1.3,
+     "saturation": 0.8,
+     "min_saturation": 0.0
+    }
+   ]
+  },
+  "cow-black": {
+   "from": "cow.glb",
+   "recolour": [
+    {
+     "hue": [
+      20,
+      48
+     ],
+     "sat_range": [
+      0.0,
+      0.36
+     ],
+     "shift": 0,
+     "value": 1.3,
+     "saturation": 0.8,
+     "min_saturation": 0.0
+    },
+    {
+     "hue": [
+      10,
+      28
+     ],
+     "sat_range": [
+      0.42,
+      1.0
+     ],
+     "to": "#221e1c"
+    }
+   ]
+  },
+  "cow-red": {
+   "from": "cow.glb",
+   "recolour": [
+    {
+     "hue": [
+      20,
+      48
+     ],
+     "sat_range": [
+      0.0,
+      0.36
+     ],
+     "shift": 0,
+     "value": 1.3,
+     "saturation": 0.8,
+     "min_saturation": 0.0
+    },
+    {
+     "hue": [
+      10,
+      28
+     ],
+     "sat_range": [
+      0.42,
+      1.0
+     ],
+     "to": "#6e3622"
+    }
+   ]
+  },
+  "calf-brown": {
+   "from": "calf.glb",
+   "recolour": [
+    {
+     "hue": [
+      20,
+      48
+     ],
+     "sat_range": [
+      0.0,
+      0.36
+     ],
+     "shift": 0,
+     "value": 1.3,
+     "saturation": 0.8,
+     "min_saturation": 0.0
+    }
+   ]
+  },
+  "calf-black": {
+   "from": "calf.glb",
+   "recolour": [
+    {
+     "hue": [
+      20,
+      48
+     ],
+     "sat_range": [
+      0.0,
+      0.36
+     ],
+     "shift": 0,
+     "value": 1.3,
+     "saturation": 0.8,
+     "min_saturation": 0.0
+    },
+    {
+     "hue": [
+      16,
+      30
+     ],
+     "sat_range": [
+      0.4,
+      1.0
+     ],
+     "to": "#221e1c"
+    }
+   ]
+  },
+  "calf-red": {
+   "from": "calf.glb",
+   "recolour": [
+    {
+     "hue": [
+      20,
+      48
+     ],
+     "sat_range": [
+      0.0,
+      0.36
+     ],
+     "shift": 0,
+     "value": 1.3,
+     "saturation": 0.8,
+     "min_saturation": 0.0
+    },
+    {
+     "hue": [
+      16,
+      30
+     ],
+     "sat_range": [
+      0.4,
+      1.0
+     ],
+     "to": "#6e3622"
+    }
+   ]
+  },
+  "horse-bay": {
+   "from": "horse.glb",
+   "images": {
+    "0": {
+     "tint": "#6e4529"
+    },
+    "2": {
+     "tint": "#1e1a18"
+    }
+   }
+  },
+  "horse-chestnut": {
+   "from": "horse.glb",
+   "images": {
+    "0": {
+     "tint": "#8a5129"
+    },
+    "2": {
+     "tint": "#6b3b1d"
+    }
+   }
+  },
+  "goat-white": {
+   "from": "goat.glb",
+   "recolour": [
+    {
+     "hue": [
+      10,
+      35
+     ],
+     "to": "#cfc5b6"
+    }
+   ]
+  },
+  "goat-black": {
+   "from": "goat.glb",
+   "recolour": [
+    {
+     "hue": [
+      10,
+      35
+     ],
+     "to": "#2c2725"
+    }
+   ]
+  },
+  "chicken-white": {
+   "from": "chicken.glb",
+   "recolour": [
+    {
+     "hue": [
+      16,
+      34
+     ],
+     "sat_range": [
+      0.2,
+      1.0
+     ],
+     "to": "#e3dccf"
+    }
+   ]
+  },
+  "chicken-black": {
+   "from": "chicken.glb",
+   "recolour": [
+    {
+     "hue": [
+      16,
+      34
+     ],
+     "sat_range": [
+      0.2,
+      1.0
+     ],
+     "to": "#272422"
+    }
+   ]
+  }
+ }
+}

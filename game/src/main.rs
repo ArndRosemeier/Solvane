@@ -864,13 +864,20 @@ fn start_play(
                 .ok_or_else(|| bad(format!("SOLVANE_VIEW={v:?}: use turn,pitch in degrees")))?,
         ),
     };
+    // SOLVANE_HERD=<n> or <stock>[:<n>] (sheep, swine:1, ...): a shot of a planted herd.
     let shot_herd = match setting("SOLVANE_HERD") {
         None => None,
-        Some(v) => Some(
-            v.trim()
+        Some(v) => {
+            let (stock, n) = match v.split_once(':') {
+                Some((s, n)) => (Some(s.trim().to_string()), n.trim()),
+                None if v.trim().parse::<usize>().is_ok() => (None, v.trim()),
+                None => (Some(v.trim().to_string()), "0"),
+            };
+            let n = n
                 .parse::<usize>()
-                .map_err(|_| bad(format!("SOLVANE_HERD={v:?}: use a number")))?,
-        ),
+                .map_err(|_| bad(format!("SOLVANE_HERD={v:?}: use <n> or <stock>[:<n>]")))?;
+            Some((stock, n))
+        }
     };
     // SOLVANE_WILD=<n> or <kind>[:n]: a shot of a wild group (nearest first).
     let shot_wild: Option<(Option<String>, usize)> = match setting("SOLVANE_WILD") {
@@ -1569,29 +1576,35 @@ fn start_play(
         } else {
             cam.place(world, &continent, me, feet);
         }
-        // SOLVANE_HERD=<n>: a shot of the n-th planted herd (nearest first), from 14 m off on
-        // the player's side and 5 m up.
-        if let (Some(n), Some(l)) = (shot_herd, towns.livestock()) {
+        // SOLVANE_HERD: a shot of the n-th planted herd (nearest first; of one stock when
+        // named), from 7 m off on the player's side and 2.6 m up, aimed at its middle animal.
+        if let (Some((stock, n)), Some(l)) = (shot_herd.as_ref(), towns.livestock()) {
+            let n = *n;
             let herds = l.herds();
             let mut near: Vec<(f32, Vec3)> = herds
                 .herd_ids()
+                .filter(|&id| {
+                    stock.as_ref().is_none_or(|s| {
+                        herds
+                            .animals(id)
+                            .any(|a| l.stock_of(a.kind).is_some_and(|k| k.key() == s))
+                    })
+                })
                 .filter_map(|id| {
+                    // The animal nearest the herd's middle: the camera frames it and its
+                    // neighbours.
                     let at: Vec<Vec2> = herds.animals(id).map(|a| a.at).collect();
                     let mid = at.iter().copied().sum::<Vec2>() / at.len().max(1) as f32;
-                    (!at.is_empty()).then(|| {
-                        let y = continent.height(mid.x, mid.y);
-                        (
-                            mid.distance(Vec2::new(feet.x, feet.z)),
-                            Vec3::new(mid.x, y, mid.y),
-                        )
-                    })
+                    let one = at.iter().copied().min_by(|a, b| a.distance(mid).total_cmp(&b.distance(mid)))?;
+                    let y = continent.height(one.x, one.y);
+                    Some((one.distance(Vec2::new(feet.x, feet.z)), Vec3::new(one.x, y, one.y)))
                 })
                 .collect();
             near.sort_by(|a, b| a.0.total_cmp(&b.0));
             if let Some(&(_, mid)) = near.get(n % near.len().max(1)) {
                 let side = (feet - mid).with_y(0.0).normalize_or(Vec3::X);
-                let eye = mid + side * 14.0;
-                let eye = eye.with_y(continent.height(eye.x, eye.z).max(mid.y) + 5.0);
+                let eye = mid + side * 7.0;
+                let eye = eye.with_y(continent.height(eye.x, eye.z).max(mid.y) + 2.6);
                 world.look_at_up(eye, mid + Vec3::Y * 0.6, Vec3::Y);
             }
         }
@@ -1794,7 +1807,11 @@ fn start_play(
 
         // Self-checks for verify runs.
         let ground = continent.height(feet.x, feet.z);
-        world.check("the player stays on the land", feet.y > ground - 0.6);
+        // (Not while SOLVANE_HERD holds the camera on a herd far off: the land streams
+        // round the camera there, not round the player.)
+        if shot_herd.is_none() {
+            world.check("the player stays on the land", feet.y > ground - 0.6);
+        }
         if let Some(last) = last_feet {
             moved_m += Vec3::new(feet.x - last.x, 0.0, feet.z - last.z).length();
         }
