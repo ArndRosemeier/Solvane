@@ -2,9 +2,20 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.053 (2026-12-07)
+- **Swings no longer slide while running.** Engine animation layers (0.115, pinned since 0.052 at 0.118): sword swings and ability clips play on an upper-body layer over the stance, so a moving player keeps running with the legs while the arms swing or cast; standing still the whole body takes the clip (footwork), eased in between below 0.6 m/s. Flinches are additive (60 %) over any stance, so a heavy blow now shows while moving too. Death stops both layers. The fight's one-shot states (`swing_N`, `ab_<id>`, `flinch_N`) are now graph overlays with the same trigger names.
+
+## 0.052 (2026-12-07)
+- **A grazed sward on the downs.** The open grass is now low and dense (0.24 m, was 0.45), so the land reads as sheep-cropped downland. Long grass and wildflowers stay where the ground is wild: road verges, field strips and banks. Shots: `calibration/game/shots/sward1-*.png`.
+- Engine 0.118: sun shadows near and far (a far cascade to 1.5 km on High, so the aqueduct and big trees cast long shadows across the downs; contact shadows under small things).
+
+## 0.051 (2026-12-07)
+- **Far trees keep their shape** (Engine 0.117; Arnd: "from afar they all look spherical but that changes when I get closer"). A tree's far level is now a few hulls wrapped round clumps of its own leaf tufts instead of one smooth ball, so oaks stay lumpy with sky between the limbs, cypresses stay spindles, and the outline no longer changes as you walk up. Before/after: project files `calibration/trees/`.
+
 ## 0.050 (2026-12-07)
-- **Swings no longer slide while running.** Engine 0.115 animation layers: sword swings and ability clips play on an upper-body layer over the stance, so a moving player keeps running with the legs while the arms swing or cast; standing still the whole body takes the clip (footwork), eased in between below 0.6 m/s. Flinches are additive (60 %) over any stance, so a heavy blow now shows while moving too. Death stops both layers. The fight's one-shot states (`swing_N`, `ab_<id>`, `flinch_N`) are now graph overlays with the same trigger names.
-- Engine 0.115 (animation layers).
+- **Ivy on the Broken Aqueduct** (Engine 0.116 `IvyGrowth`). Strands hang from the arch rings and the deck's edges, and mats climb some pier faces from the ground. The leaves are glossy evergreen sprigs that sway and cast shadows like the trees. Data: `"ivy": [climb, hang]` on a masonry part in `parts.json` is the chance that each face is climbed and each edge or ring is hung (pier 0.45 climb, arch 0.45 hang, channel 0.35 hang). Shots: `calibration/aqueduct/shots/ivy1-*.png`.
+- Pier feet: softer bare ground round the fallen blocks.
+- Engine 0.116 (also brings 0.114 settlements and 0.115 animation layers).
 
 ## 0.049 (2026-12-07)
 - **Spell effects in the fight** (Arnd: "aim much higher", Hollywood-grade effects whose size follows the spell's power, with sound). Every spell now shows an effect from Engine 0.112's spell effects: a cast in the hand, a bolt that flies, an impact on the body, and sounds made with Seed Audio. Statuses show on the body for as long as they last: mez lattices, a stun star over the head, dread veins, root rings, rot mist, frost for snares, holy light for heals over time, a ward for shields.

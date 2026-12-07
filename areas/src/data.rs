@@ -52,6 +52,11 @@ pub struct PartDef {
     /// `material` stays the look from afar.
     #[serde(default)]
     pub masonry: Option<String>,
+    /// Ivy on a masonry piece: the chance that each standing face is climbed
+    /// from its foot, and that each top edge (a box's) or arch ring has
+    /// strands hanging from it.
+    #[serde(default)]
+    pub ivy: Option<[f32; 2]>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

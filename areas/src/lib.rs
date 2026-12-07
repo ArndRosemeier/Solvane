@@ -530,7 +530,7 @@ impl Area {
         let verge = verge.min(flat - field);
         let open = flat - field - verge;
         let worn = noise::smoothstep(0.35, 0.75, noise::fbm2(seed + 2, x / 11.0, z / 11.0, 3)) * p.worn.clamp(0.0, 1.0);
-        let worn = worn.max(self.rubble(x, z) * 0.55);
+        let worn = worn.max(self.rubble(x, z) * 0.35);
         let soil = open * worn;
         let turf = open - soil;
         [turf.max(0.0), verge.max(0.0), soil.max(0.0), field.max(0.0), road.max(0.0), bank.max(0.0)]

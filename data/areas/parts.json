@@ -165,7 +165,11 @@
         2.2
       ],
       "material": "concord_ashlar",
-      "masonry": "concord_block"
+      "masonry": "concord_block",
+      "ivy": [
+        0.45,
+        0.0
+      ]
     },
     "arch": {
       "shape": "arch",
@@ -175,7 +179,11 @@
         2.2
       ],
       "material": "concord_ashlar",
-      "masonry": "concord_block"
+      "masonry": "concord_block",
+      "ivy": [
+        0.0,
+        0.45
+      ]
     },
     "channel": {
       "shape": "box",
@@ -185,7 +193,11 @@
         2.2
       ],
       "material": "concord_ashlar",
-      "masonry": "concord_block"
+      "masonry": "concord_block",
+      "ivy": [
+        0.0,
+        0.35
+      ]
     },
     "tower": {
       "shape": "cylinder",
