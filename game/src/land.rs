@@ -61,7 +61,7 @@ pub fn spawn_land(world: &mut World, area: &Arc<Area>, solid: bool) -> EngineRes
 }
 
 /// The grass on the streamed ground; past its distance a crop shows as its colour.
-const GRASS: Grass = Grass { height: 0.45, density: 2.0, distance: 60.0 };
+const GRASS: Grass = Grass { height: 0.24, density: 2.6, distance: 60.0 };
 
 /// The biome's paint roles as Engine ground layers, in the order of
 /// [`Area::paint`] (turf, verge, soil, field, road, bank); `None` when the

@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.052 (2026-12-07)
+- **A grazed sward on the downs.** The open grass is now low and dense (0.24 m, was 0.45), so the land reads as sheep-cropped downland. Long grass and wildflowers stay where the ground is wild: road verges, field strips and banks. Shots: `calibration/game/shots/sward1-*.png`.
+- Engine 0.118: sun shadows near and far (a far cascade to 1.5 km on High, so the aqueduct and big trees cast long shadows across the downs; contact shadows under small things).
+
 ## 0.051 (2026-12-07)
 - **Far trees keep their shape** (Engine 0.117; Arnd: "from afar they all look spherical but that changes when I get closer"). A tree's far level is now a few hulls wrapped round clumps of its own leaf tufts instead of one smooth ball, so oaks stay lumpy with sky between the limbs, cypresses stay spindles, and the outline no longer changes as you walk up. Before/after: project files `calibration/trees/`.
 
