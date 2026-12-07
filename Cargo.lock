@@ -3124,6 +3124,7 @@ dependencies = [
  "solvane_areas",
  "solvane_coop",
  "solvane_rules",
+ "solvane_song",
 ]
 
 [[package]]

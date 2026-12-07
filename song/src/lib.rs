@@ -14,6 +14,6 @@ pub mod theory;
 pub mod voice;
 pub mod weaver;
 
-pub use data::{Lane, Music, Style, LANES, STYLES};
+pub use data::{Gesture, Lane, Music, Style, LANES, STYLES};
 pub use piece::{Part, PartNote, Piece};
 pub use weaver::{Event, Note, Weaver};

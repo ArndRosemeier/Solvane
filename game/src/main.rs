@@ -26,6 +26,7 @@ use engine::ui_skin::ButtonKind;
 use solvane_areas::continent::Continent;
 use solvane_areas::world::WorldMap;
 use solvane_areas::Area;
+use solvane_game::bard_music::{BardMusic, Heard};
 use solvane_game::bodies::{self, con_color, CreatureModels, PlayerRig};
 use solvane_game::bot::{angle_diff, FightBot};
 use solvane_game::character::Base;
@@ -761,7 +762,8 @@ fn start_play(
     let creature_models =
         CreatureModels::load(&root().join("assets/creatures"), looks, &creatures)?;
     // Butterflies, songbirds, midges, fireflies and moths round the player.
-    let mut ambient = solvane_game::ambient::Ambient::new(area.clone(), continent.clone(), 0x0501_7A2E)?;
+    let mut ambient =
+        solvane_game::ambient::Ambient::new(area.clone(), continent.clone(), 0x0501_7A2E)?;
     // Deer, boar, foxes, rabbits and pheasants in the open land (data/wildlife.json).
     let mut wildlife = solvane_game::wildlife::Wildlife::load(
         &root(),
@@ -1266,6 +1268,9 @@ fn start_play(
     let mut stage = Stage::default();
     let mut spell_fx =
         SpellFx::load(&root().join("../data/fx.json"), &root().join("assets/fx")).map_err(bad)?;
+    // A bard who keeps songs up is heard: one improvised piece per bard (systems/MUSIC.md).
+    let mut bard_music =
+        BardMusic::load(&root().join("../data/music.json"), now_s() as u32).map_err(bad)?;
     let mut controls = Controls::default();
     let mut cam = Cam {
         orbit: 0.0,
@@ -2132,6 +2137,7 @@ fn start_play(
                 }
                 Event::Fight(fe) => {
                     spell_fx.on_event(world, fe, &bodies, host.fight());
+                    bard_music.on_event(fe);
                     wildlife.on_fight_event(world, fe)?;
                     match fe {
                         FightEvent::Hit {
@@ -2218,6 +2224,17 @@ fn start_play(
                 _ => {}
             }
         }
+        let heard: Vec<Heard> = host
+            .players()
+            .map(|(id, p)| Heard {
+                unit: p.unit,
+                inventory: &p.inventory,
+                body: bodies.get(p.unit).map(|b| b.entity),
+                own: id == who,
+            })
+            .collect();
+        bard_music.update(world, host.fight(), &heard, frame.dt);
+        world.report("bard_weaves", bard_music.weaves());
         for e in world.take_anim_events() {
             if e.name == "footstep" && state.grounded && e.entity == me {
                 steps += 1;

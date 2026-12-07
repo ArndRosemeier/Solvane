@@ -2,12 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.101 (2026-12-07)
+## 0.102 (2026-12-07)
 - **Cats keep to the houses** (Engine 0.177). The first shots in Oakhaven had every cat on the ground and two out in the meadow. Now about two in five of a town's cats start the day already up on a barrel lid, a well's rim, a bench or a fence post (sitting, loafing or asleep; on a post they only sit), the others within 5 m of one, and a cat that wanders over 10 m from every such place turns back. Barrels, rims and benches are liked far more than the hundreds of fence posts.
 - **Four coats**: tabby, silver grey, ginger and black with a white bib and paws (AssetGenerator recolour variants of the house cat: same shape, clips and speeds). Each cat's coat is drawn by the shares in `data/cats.json` (`coats`).
 - `SOLVANE_CAT=perched[:n]` shoots the n-th nearest cat that is up on something; verify reports `cat coats` and the shot cat's coat.
 - `calibration/town_cats`: the first game shots (shrunk) and what this pass does about them.
-- Engine 0.175 to 0.177 come with the pin: live sounds, the frame's own worker threads (no more 30 ms stalls on Windows), the cats.
+
+## 0.101 (2026-12-07)
+- **The bard is heard in the game.** A bard who keeps songs up plays: one improvised piece that follows the songs they have up, sparse on the road and full in a fight, with the lead on the instrument they wear; Resonant Thrust is a run on it, Vexing Chord a stab that resolves. The music reads the fight's state each frame (`game/src/bard_music.rs`), and the piece is made on the audio thread with Engine 0.175's new live sounds. Levels and reach are in `data/music.json` (`world`, `gestures`).
+- **Town musicians play quietly, as ambience** (Arnd: "not bad, but not stellar"): `pieces.world` in `data/music.json` gives their volume (0.35) and reach (full within 3 m, gone at 40 m).
+- Engine pinned at 0.176 (live sounds came in 0.175; 0.176 ends the frame stalls on Windows).
 
 ## 0.100 (2026-12-07)
 - **Inns, shops, temples and halls stand open** (Arnd: enterable buildings first). Every town draws them with their insides (Engine 0.174): the inn has its taproom with a wide fireplace, armchairs, round tables and stools, a counter and a kitchen behind it; shops, workshops and temples have theirs. A fire burns in every hearth, forge and oven, a lamp in every lantern under the beams, and the daylight in the window panes fades with the evening (`towns::set_window_daylight`).
