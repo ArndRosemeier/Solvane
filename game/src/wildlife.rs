@@ -272,6 +272,8 @@ pub struct Wildlife {
     graphs: BTreeMap<String, AnimGraph>,
     groups: BTreeMap<(i32, i32, usize), Group>,
     bodies: BTreeMap<UnitId, Body>,
+    /// Each animal's height and half length (its model's bounds), metres.
+    sizes: BTreeMap<String, (f32, f32)>,
     /// Cells dealt (some hold no group), so each is dealt once while near.
     dealt: BTreeSet<(i32, i32)>,
     seed: u64,
@@ -332,6 +334,7 @@ impl Wildlife {
             graphs: BTreeMap::new(),
             groups: BTreeMap::new(),
             bodies: BTreeMap::new(),
+            sizes: BTreeMap::new(),
             dealt: BTreeSet::new(),
             seed,
             alarms: 0,
@@ -375,6 +378,8 @@ impl Wildlife {
         }
         let spec = self.file.animals[animal].herd.clone();
         let model = self.model(&spec.file)?;
+        self.sizes
+            .insert(animal.into(), crate::bodies::model_extent(&model));
         let k = self.herds.add_animal(spec.animal(animal, model))?;
         self.kinds.insert(animal.into(), k);
         Ok(k)
@@ -1034,6 +1039,23 @@ impl Wildlife {
     /// Is this unit one of the wild animals (drawn here, not as a camp mob)?
     pub fn draws(&self, unit: UnitId) -> bool {
         self.bodies.contains_key(&unit)
+    }
+
+    /// How tall a wild animal's unit stands and half its length, metres
+    /// (for clicking it and for the numbers over its head). `None` when the
+    /// unit is not one of the animals drawn here.
+    pub fn unit_size(&self, unit: UnitId) -> Option<(f32, f32)> {
+        let (animal, scale) = match self.bodies.get(&unit) {
+            Some(b) => (b.animal.as_str(), b.scale),
+            None => self
+                .groups
+                .values()
+                .flat_map(|g| g.beasts.iter())
+                .find(|b| b.unit == Some(unit))
+                .map(|b| (b.animal.as_str(), 1.0))?,
+        };
+        let (h, half) = *self.sizes.get(animal)?;
+        Some((h * scale, half * scale))
     }
 
     /// A body's place (for effects and the target ring).

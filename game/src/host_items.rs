@@ -70,14 +70,17 @@ pub fn starting_inventory(
     .map_err(|e| e.to_string())
 }
 
-/// The fight sheet of a player wearing what `inv` holds.
+/// The fight sheet of a player of `kit` wearing what `inv` holds: the
+/// class's abilities, and the GM's powers after them when the kit's GM
+/// switch is on.
 pub fn sheet_for(
     rules: &Rules,
     inv: &Inventory,
-    race: &str,
+    kit: &super::Kit,
     name: &str,
     fractured: bool,
 ) -> Result<Sheet, String> {
+    let race = kit.race.as_str();
     let gear = rules
         .worn_gear(&inv.owner.class, &inv.worn(), fractured)
         .map_err(|e| e.to_string())?;
@@ -85,6 +88,9 @@ pub fn sheet_for(
         .player_sheet_with(&inv.owner.class, race, inv.owner.level, &gear, "normal")
         .map_err(|e| e.to_string())?;
     s.name = name.to_string();
+    if kit.gm {
+        rules.add_gm_powers(&mut s);
+    }
     Ok(s)
 }
 
@@ -339,7 +345,7 @@ impl Host {
         let Some(p) = self.players.get(&who) else {
             return;
         };
-        match sheet_for(self.rules, &p.inventory, &p.kit.race, &p.name, false) {
+        match sheet_for(self.rules, &p.inventory, &p.kit, &p.name, false) {
             Ok(sheet) => {
                 let unit = p.unit;
                 self.fight.set_sheet(unit, sheet);
@@ -534,5 +540,63 @@ mod tests {
             }
         }
         assert!(looted > 0, "some of twelve kills leave loot in reach");
+    }
+
+    #[test]
+    fn a_click_on_a_corpse_opens_its_loot_or_says_why_not() {
+        use crate::loot_click::{Clicked, LootClick};
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        stand(&mut h, me, [0.0, 0.0, 0.0]);
+        let (mut full, mut bare) = (None, None);
+        for _ in 0..24 {
+            let u = h.spawn_test_prey(me, "redjaw_scout", 1.8).unwrap();
+            h.apply_intent(me, Intent::Target(Some(u as u32)));
+            h.apply_intent(me, Intent::AutoAttack(true));
+            for _ in 0..400 {
+                h.tick();
+                stand(&mut h, me, [0.0, 0.0, 0.0]);
+                if h.mob(u).is_some_and(|m| m.dead_since.is_some()) {
+                    break;
+                }
+            }
+            match h.corpses().any(|(c, _)| c == u) {
+                true => full = full.or(Some(u)),
+                false => bare = bare.or(Some(u)),
+            }
+            if full.is_some() && bare.is_some() {
+                break;
+            }
+        }
+        let (full, bare) = (full.expect("a kill with loot"), bare.expect("one without"));
+        let mut click = LootClick::default();
+        // A body with nothing on it says so.
+        assert!(matches!(click.corpse(&h, me, bare), Clicked::Said(l) if l.contains("nothing")));
+        assert_eq!(click.open(), None);
+        // From afar the loot stays shut.
+        stand(&mut h, me, [40.0, 0.0, 0.0]);
+        assert!(matches!(click.corpse(&h, me, full), Clicked::Said(l) if l.contains("far")));
+        // In reach it opens, and shuts again when the player walks off.
+        stand(&mut h, me, [0.0, 0.0, 0.0]);
+        assert_eq!(click.corpse(&h, me, full), Clicked::Opened);
+        click.tick(&h, me);
+        assert_eq!(click.open(), Some(full));
+        assert!(crate::item_view::loot(&h, me, full).is_some_and(|l| !l.things.is_empty()));
+        stand(&mut h, me, [40.0, 0.0, 0.0]);
+        click.tick(&h, me);
+        assert_eq!(click.open(), None);
+        // Taking everything shuts it too.
+        stand(&mut h, me, [0.0, 0.0, 0.0]);
+        assert_eq!(click.corpse(&h, me, full), Clicked::Opened);
+        h.apply_intent(
+            me,
+            Intent::Loot {
+                corpse: full as u32,
+                index: None,
+            },
+        );
+        click.tick(&h, me);
+        assert_eq!(click.open(), None);
+        assert!(matches!(click.corpse(&h, me, full), Clicked::Said(_)));
     }
 }

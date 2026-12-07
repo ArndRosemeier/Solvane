@@ -15,7 +15,8 @@
 
 use engine::prelude::*;
 use engine::settlement::draw::{
-    chimney_tops, spawn_town_solids_on, spawn_town_with, TownLook, DAYLIGHT_GLOW_CHANNEL,
+    chimney_tops, prepare_town, spawn_town_solids_on, spawn_town_with, HandOver, PreparedTown,
+    SpawnedTown, TownLook, DAYLIGHT_GLOW_CHANNEL,
 };
 use engine::settlement::farmland::farmland_reach;
 use engine::settlement::geom2::point_in_poly;
@@ -175,8 +176,11 @@ pub fn town_site<'a>(map: &WorldMap, place: &Place, height: GroundFn<'a>) -> Opt
     Some(site)
 }
 
-/// How near (m) the player comes before a town is built and drawn.
+/// How near (m) the player starts for a town to be drawn behind the loading screen.
 pub const NEAR_M: f32 = 900.0;
+/// How near (m) the player comes before a town starts to be built in the
+/// background while the game runs; it is drawn as soon as it is ready.
+pub const PREPARE_M: f32 = 2.0 * NEAR_M;
 
 /// A town of the map, planned once (by whoever asks first: the ground
 /// streaming in or the town being drawn) and shared after.
@@ -184,6 +188,10 @@ pub struct Planned {
     pub plan: TownPlan,
     /// Its streets, yards and fields as ground paint.
     pub ground: TownGround,
+    /// Where its cats climb ([`crate::town_cats::spots`]): found with the
+    /// plan, since going through a big town's fence posts takes over
+    /// 100 ms, too long for the frame that lets the cats loose.
+    pub cat_spots: Vec<engine::cats::CatSpot>,
 }
 
 struct MapTown {
@@ -241,7 +249,12 @@ impl MapTowns {
                 site.water = Some(&depth);
                 let plan = plan_town(&site);
                 let ground = TownGround::new(&plan, TownGroundStyle::for_plan(&plan));
-                Some(Arc::new(Planned { plan, ground }))
+                let cat_spots = crate::town_cats::spots(&plan, land);
+                Some(Arc::new(Planned {
+                    plan,
+                    ground,
+                    cat_spots,
+                }))
             })
             .clone()
     }
@@ -334,25 +347,51 @@ pub fn way_in(plan: &TownPlan, kind: BuildingKind, out_m: f64) -> Option<WayIn> 
 
 /// The light inside an open building: a fire in every hearth, forge and
 /// oven, and a lamp in each lantern hung from the beams.
-fn light_inside(world: &mut World, b: &TownBuilding) -> EngineResult<()> {
-    let inside = plan_interior(b, InteriorUse::Own);
-    for f in inside.fixtures.iter().filter(|f| {
-        matches!(
-            f.kind,
-            InteriorFixtureKind::Hearth | InteriorFixtureKind::Forge | InteriorFixtureKind::Oven
-        )
-    }) {
-        let at = in_building(b, f.a, inside.storeys[f.storey].y + 0.35, f.b);
+fn light_inside(world: &mut World, lights: &InsideLights) -> EngineResult<()> {
+    for &at in &lights.fires {
         world.add_lamp(Lamp::fire(at).intensity(6.0).range(9.0))?;
         world
             .particles_mut()
             .start(ParticleEmitter::flames(at, 0.35))?;
     }
-    for (storey, l) in interior_lamps(&inside) {
-        let at = in_building(b, l[0], inside.storeys[storey].y + l[1], l[2]);
+    for &at in &lights.lanterns {
         world.add_lamp(Lamp::point(at, Color::rgb(255, 212, 170), 3.5, 9.0).flicker(0.15))?;
     }
     Ok(())
+}
+
+/// Where the fires burn and the lanterns hang in a town's open buildings
+/// (world metres). Working it out furnishes every open building again, so
+/// it is done where the town is built, not on the frame that lights it.
+#[derive(Clone, Debug, Default)]
+pub struct InsideLights {
+    pub fires: Vec<Vec3>,
+    pub lanterns: Vec<Vec3>,
+}
+
+impl InsideLights {
+    pub fn of(plan: &TownPlan) -> InsideLights {
+        let mut out = InsideLights::default();
+        for b in open_buildings(plan) {
+            let inside = plan_interior(b, InteriorUse::Own);
+            for f in inside.fixtures.iter().filter(|f| {
+                matches!(
+                    f.kind,
+                    InteriorFixtureKind::Hearth
+                        | InteriorFixtureKind::Forge
+                        | InteriorFixtureKind::Oven
+                )
+            }) {
+                out.fires
+                    .push(in_building(b, f.a, inside.storeys[f.storey].y + 0.35, f.b));
+            }
+            for (storey, l) in interior_lamps(&inside) {
+                out.lanterns
+                    .push(in_building(b, l[0], inside.storeys[storey].y + l[1], l[2]));
+            }
+        }
+        out
+    }
 }
 
 /// The daylight that falls in through the windows of the open buildings:
@@ -361,12 +400,63 @@ pub fn set_window_daylight(world: &mut World, daylight: f32) -> EngineResult<()>
     world.set_glow_channel(DAYLIGHT_GLOW_CHANNEL, daylight.clamp(0.02, 1.0), None)
 }
 
-/// The map's towns, drawn whole when the player comes near (one a frame;
-/// a town once drawn stays).
+/// A town built on its own thread: its plan and the town ready to spawn
+/// (none where the map's place gives no town).
+type TownBuild = std::thread::JoinHandle<EngineResult<Option<Built>>>;
+
+/// What a town's thread hands back.
+struct Built {
+    planned: Arc<Planned>,
+    town: PreparedTown,
+    lights: InsideLights,
+}
+
+/// The last steps of a town coming in, one a frame.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Last {
+    Lights,
+    Livestock,
+    Cats,
+    Smoke,
+}
+
+/// Where a map town stands on its way into the world.
+enum Stage {
+    /// Not near yet.
+    Far,
+    /// Being built on a thread of its own.
+    Building(TownBuild),
+    /// Built: coming into the world a few pieces a frame.
+    Arriving(Box<Built>, SpawnedTown),
+    /// Its houses stand: lamps, animals and smoke follow, a step a frame.
+    Finishing(Box<Built>, Last),
+    Drawn,
+}
+
+/// What the hand-over of towns has cost the frames so far ([`NearTowns::arrivals`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Arrivals {
+    /// Towns that came in while the game ran.
+    pub towns: u32,
+    /// Frames that took a slice of a town in.
+    pub frames: u32,
+    /// The longest of those slices, ms.
+    pub worst_slice_ms: f32,
+    /// The longest of the last steps, ms: lighting the open buildings,
+    /// planting the farm animals, letting the cats loose, smoke and beacons.
+    pub last_steps_ms: [f32; 4],
+}
+
+/// The map's towns: those near the start drawn behind the loading screen
+/// ([`NearTowns::draw_now`]), the others built in the background as the
+/// player comes near and handed to the world a few pieces a frame
+/// ([`NearTowns::update`]), so that no frame waits for a town. A town once
+/// drawn stays.
 pub struct NearTowns {
     towns: Arc<MapTowns>,
-    /// Whether each of `towns` is drawn.
-    drawn: Vec<bool>,
+    /// How far each of `towns` is.
+    stage: Vec<Stage>,
+    arrivals: Arrivals,
     /// The farm animals planted with each town drawn.
     livestock: Option<crate::livestock::Livestock>,
     /// The cats let loose in each town drawn.
@@ -376,10 +466,11 @@ pub struct NearTowns {
 impl NearTowns {
     /// Draws the towns of `towns` (shared with the ground that paints them).
     pub fn new(towns: Arc<MapTowns>) -> NearTowns {
-        let drawn = vec![false; towns.towns.len()];
+        let stage = towns.towns.iter().map(|_| Stage::Far).collect();
         NearTowns {
             towns,
-            drawn,
+            stage,
+            arrivals: Arrivals::default(),
             livestock: None,
             cats: None,
         }
@@ -417,6 +508,15 @@ impl NearTowns {
         Ok(())
     }
 
+    /// What the towns' animals need made before the first town is drawn:
+    /// call it while loading.
+    pub fn prepare_animals(&mut self, world: &mut World) -> EngineResult<()> {
+        match self.cats.as_mut() {
+            Some(c) => c.prepare(world),
+            None => Ok(()),
+        }
+    }
+
     /// The towns' cats, when let loose.
     pub fn cats(&self) -> Option<&crate::town_cats::TownCats> {
         self.cats.as_ref()
@@ -439,70 +539,217 @@ impl NearTowns {
         self.towns.clone()
     }
 
-    /// Draws the nearest town within [`NEAR_M`] of `feet` not yet drawn
-    /// (its buildings, fixtures, wall, chimney smoke and beacons). Returns
-    /// its place id.
-    pub fn update(&mut self, world: &mut World, feet: Vec3) -> EngineResult<Option<String>> {
-        let towns = self.towns.clone();
-        let places = &towns.land.map.places;
+    /// How a town is drawn: inns, shops, temples and halls stand open,
+    /// furnished inside (and every house, wall and piece of furniture is solid).
+    fn look(&self) -> TownLook {
+        TownLook {
+            hens: self.livestock.is_none(),
+            interiors: true,
+            ..TownLook::default()
+        }
+    }
+
+    /// The town nearest to any of `near` (within `reach`) that is still far.
+    fn nearest_far(&self, near: &[Vec3], reach: f32) -> Option<usize> {
+        let places = &self.towns.land.map.places;
         let dist = |k: usize| {
-            let p = &places[towns.towns[k].place];
-            (p.at[0] - feet.x).hypot(p.at[1] - feet.z)
+            let p = &places[self.towns.towns[k].place];
+            (near.iter())
+                .map(|n| (p.at[0] - n.x).hypot(p.at[1] - n.z))
+                .fold(f32::MAX, f32::min)
         };
-        let near = (0..self.drawn.len())
-            .filter(|&k| !self.drawn[k] && dist(k) < NEAR_M)
-            .min_by(|&a, &b| dist(a).total_cmp(&dist(b)));
-        let Some(k) = near else {
+        (0..self.stage.len())
+            .filter(|&k| matches!(self.stage[k], Stage::Far) && dist(k) < reach)
+            .min_by(|&a, &b| dist(a).total_cmp(&dist(b)))
+    }
+
+    /// Draws the nearest town within [`NEAR_M`] of `feet` not yet drawn, in
+    /// one go (a second or two: for behind the loading screen). Returns its
+    /// place id.
+    pub fn draw_now(&mut self, world: &mut World, feet: Vec3) -> EngineResult<Option<String>> {
+        let Some(k) = self.nearest_far(&[feet], NEAR_M) else {
             return Ok(None);
         };
-        self.drawn[k] = true;
-        let place = &places[towns.towns[k].place];
+        self.stage[k] = Stage::Drawn;
+        let towns = self.towns.clone();
         let Some(planned) = towns.planned(k) else {
             return Ok(None);
         };
         let plan = &planned.plan;
         let land = &towns.land;
         let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
-        // Inns, shops, temples and halls stand open, furnished inside; every
-        // house, wall and piece of furniture is solid.
-        let look = TownLook {
-            hens: self.livestock.is_none(),
-            interiors: true,
-            ..TownLook::default()
-        };
-        spawn_town_with(world, plan, &height, look)?;
+        spawn_town_with(world, plan, &height, self.look())?;
         // (With the ground: the fences and hedges round the back yards too.)
         spawn_town_solids_on(world, plan, true, &height)?;
-        for b in open_buildings(plan) {
-            light_inside(world, b)?;
+        let lights = InsideLights::of(plan);
+        for step in [Last::Lights, Last::Livestock, Last::Cats, Last::Smoke] {
+            self.finish(world, &planned, &lights, step)?;
         }
-        if let Some(l) = self.livestock.as_mut() {
-            l.plant(world, plan, &|x, z| land.height(x, z))?;
+        Ok(Some(towns.land.map.places[towns.towns[k].place].id.clone()))
+    }
+
+    /// Brings the towns within [`PREPARE_M`] of any of `near` (the player,
+    /// the far ends of open portals) into the world without holding a frame
+    /// up: one at a time, the nearest first, built on a thread of its own
+    /// and then handed over a few pieces a frame. Call it once a frame.
+    /// Returns a town's place id on the frame its last piece is in.
+    pub fn update(&mut self, world: &mut World, near: &[Vec3]) -> EngineResult<Option<String>> {
+        let busy = (self.stage.iter()).position(|s| {
+            matches!(
+                s,
+                Stage::Building(_) | Stage::Arriving(..) | Stage::Finishing(..)
+            )
+        });
+        let Some(k) = busy else {
+            if let Some(k) = self.nearest_far(near, PREPARE_M) {
+                let (towns, look) = (self.towns.clone(), self.look());
+                let build = std::thread::Builder::new()
+                    .name("solvane-town".into())
+                    .spawn(move || {
+                        engine::parallel::background_thread();
+                        let Some(planned) = towns.planned(k) else {
+                            return Ok(None);
+                        };
+                        let land = &towns.land;
+                        let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
+                        let town = prepare_town(&planned.plan, &height, look, true)?;
+                        let lights = InsideLights::of(&planned.plan);
+                        Ok(Some(Built {
+                            planned,
+                            town,
+                            lights,
+                        }))
+                    })
+                    .map_err(|e| EngineError::InvalidValue(format!("a town's thread: {e}")))?;
+                self.stage[k] = Stage::Building(build);
+            }
+            return Ok(None);
+        };
+        match std::mem::replace(&mut self.stage[k], Stage::Drawn) {
+            Stage::Building(build) if !build.is_finished() => {
+                self.stage[k] = Stage::Building(build);
+            }
+            Stage::Building(build) => {
+                let built = build.join().map_err(|_| {
+                    EngineError::InvalidValue("a town's thread panicked".to_string())
+                })??;
+                // (No town at this place: it stays as drawn, with nothing to draw.)
+                if let Some(mut built) = built {
+                    // From whoever is nearest to it.
+                    let at = self.towns.land.map.places[self.towns.towns[k].place].at;
+                    let from = (near.iter().copied())
+                        .min_by(|p, q| {
+                            let d = |n: &Vec3| (at[0] - n.x).hypot(at[1] - n.z);
+                            d(p).total_cmp(&d(q))
+                        })
+                        .unwrap_or_default();
+                    built.town.nearest_first(from.x as f64, from.z as f64);
+                    self.stage[k] = Stage::Arriving(Box::new(built), SpawnedTown::default());
+                }
+            }
+            Stage::Arriving(mut built, mut spawned) => {
+                let t = std::time::Instant::now();
+                let done = built
+                    .town
+                    .spawn_some(world, &mut spawned, HandOver::default())?;
+                let ms = t.elapsed().as_secs_f32() * 1000.0;
+                self.arrivals.frames += 1;
+                self.arrivals.worst_slice_ms = self.arrivals.worst_slice_ms.max(ms);
+                self.stage[k] = if done {
+                    Stage::Finishing(built, Last::Lights)
+                } else {
+                    Stage::Arriving(built, spawned)
+                };
+            }
+            Stage::Finishing(built, step) => {
+                let t = std::time::Instant::now();
+                self.finish(world, &built.planned, &built.lights, step)?;
+                let ms = t.elapsed().as_secs_f32() * 1000.0;
+                let worst = &mut self.arrivals.last_steps_ms[step as usize];
+                *worst = worst.max(ms);
+                self.arrivals.frames += 1;
+                let next = match step {
+                    Last::Lights => Last::Livestock,
+                    Last::Livestock => Last::Cats,
+                    Last::Cats => Last::Smoke,
+                    Last::Smoke => {
+                        self.arrivals.towns += 1;
+                        let towns = &self.towns;
+                        return Ok(Some(
+                            towns.land.map.places[towns.towns[k].place].id.clone(),
+                        ));
+                    }
+                };
+                self.stage[k] = Stage::Finishing(built, next);
+            }
+            Stage::Far | Stage::Drawn => {}
         }
-        if let Some(c) = self.cats.as_mut() {
-            c.plant(world, plan)?;
-        }
-        for (k, c) in chimney_tops(plan).into_iter().enumerate() {
-            if k % 3 == 0 {
-                let at = Vec3::new(c[0] as f32, c[1] as f32, c[2] as f32);
-                world
-                    .particles_mut()
-                    .start(ParticleEmitter::smoke(at, 0.9).with_rate(6.0))?;
+        Ok(None)
+    }
+
+    /// What towns coming in while the game ran have cost its frames.
+    pub fn arrivals(&self) -> Arrivals {
+        self.arrivals
+    }
+
+    /// True while a town is being built or handed over.
+    pub fn busy(&self) -> bool {
+        (self.stage.iter()).any(|s| {
+            matches!(
+                s,
+                Stage::Building(_) | Stage::Arriving(..) | Stage::Finishing(..)
+            )
+        })
+    }
+
+    /// One of the things a town gets once its houses stand: the fires and
+    /// lamps in its open buildings, its farm animals, its cats, chimney
+    /// smoke and the wall's beacons.
+    fn finish(
+        &mut self,
+        world: &mut World,
+        planned: &Planned,
+        lights: &InsideLights,
+        step: Last,
+    ) -> EngineResult<()> {
+        let plan = &planned.plan;
+        match step {
+            Last::Lights => light_inside(world, lights)?,
+            Last::Livestock => {
+                let land = self.towns.land.clone();
+                if let Some(l) = self.livestock.as_mut() {
+                    l.plant(world, plan, &|x, z| land.height(x, z))?;
+                }
+            }
+            Last::Cats => {
+                if let Some(c) = self.cats.as_mut() {
+                    c.plant(world, plan, &planned.cat_spots)?;
+                }
+            }
+            Last::Smoke => {
+                for (k, c) in chimney_tops(plan).into_iter().enumerate() {
+                    if k % 3 == 0 {
+                        let at = Vec3::new(c[0] as f32, c[1] as f32, c[2] as f32);
+                        world
+                            .particles_mut()
+                            .start(ParticleEmitter::smoke(at, 0.9).with_rate(6.0))?;
+                    }
+                }
+                if let Some(w) = &plan.wall {
+                    for b in beacons(w) {
+                        let at = Vec3::new(b[0] as f32, b[1] as f32, b[2] as f32);
+                        world
+                            .particles_mut()
+                            .start(ParticleEmitter::flames(at, 0.8))?;
+                        world
+                            .particles_mut()
+                            .start(ParticleEmitter::smoke(at + Vec3::Y * 0.8, 0.5))?;
+                        world.add_lamp(Lamp::fire(at + Vec3::Y * 0.4))?;
+                    }
+                }
             }
         }
-        if let Some(w) = &plan.wall {
-            for b in beacons(w) {
-                let at = Vec3::new(b[0] as f32, b[1] as f32, b[2] as f32);
-                world
-                    .particles_mut()
-                    .start(ParticleEmitter::flames(at, 0.8))?;
-                world
-                    .particles_mut()
-                    .start(ParticleEmitter::smoke(at + Vec3::Y * 0.8, 0.5))?;
-                world.add_lamp(Lamp::fire(at + Vec3::Y * 0.4))?;
-            }
-        }
-        Ok(Some(place.id.clone()))
+        Ok(())
     }
 }
 

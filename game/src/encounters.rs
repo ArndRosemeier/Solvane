@@ -30,13 +30,18 @@ pub struct Camp {
     pub name: String,
     /// Metres in the map's frame (x, z).
     pub at: [f32; 2],
+    /// A camp under the ground (a dungeon's): the height of the floor it
+    /// stands on, roughly; each mob stands on the floor found under it.
+    #[serde(default)]
+    pub y: Option<f32>,
     pub mobs: Vec<CampMob>,
 }
 
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct CampMob {
-    /// `bestiary.json` creature id.
+    /// `bestiary.json` creature id, or a boss id (`bosses`; its level is
+    /// the boss's own).
     pub creature: String,
     pub level: u32,
     /// Relative to the camp.
@@ -80,14 +85,23 @@ impl EncountersFile {
         };
         for c in &m.camps {
             for mob in &c.mobs {
-                let def = rules
-                    .creature(&mob.creature)
-                    .map_err(|e| EncounterError(format!("camp {}: {e}", c.id)))?;
-                if mob.level < def.levels[0] || mob.level > def.levels[1] {
-                    return Err(EncounterError(format!(
-                        "camp {}: {} at level {} is outside its range {:?}",
-                        c.id, mob.creature, mob.level, def.levels
-                    )));
+                if let Ok(b) = rules.boss(&mob.creature) {
+                    if mob.level != b.level {
+                        return Err(EncounterError(format!(
+                            "camp {}: boss {} is level {}, not {}",
+                            c.id, mob.creature, b.level, mob.level
+                        )));
+                    }
+                } else {
+                    let def = rules
+                        .creature(&mob.creature)
+                        .map_err(|e| EncounterError(format!("camp {}: {e}", c.id)))?;
+                    if mob.level < def.levels[0] || mob.level > def.levels[1] {
+                        return Err(EncounterError(format!(
+                            "camp {}: {} at level {} is outside its range {:?}",
+                            c.id, mob.creature, mob.level, def.levels
+                        )));
+                    }
                 }
                 looks.models_of(&mob.creature)?;
             }
@@ -103,6 +117,10 @@ pub struct ModelLook {
     pub run_mps: f32,
     #[serde(default = "one")]
     pub scale: f32,
+    /// This model's own clip names, where they are not the file's `clips`
+    /// (an ooze that has no run uses its walk faster).
+    #[serde(default)]
+    pub clips: Option<CreatureClips>,
 }
 
 fn one() -> f32 {

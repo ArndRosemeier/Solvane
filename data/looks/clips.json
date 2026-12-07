@@ -334,6 +334,7 @@
     "dual_wield": { "main": { "tilt": 20 }, "off": { "tilt": 20 } }
   },
   "abilities": {
+    "gm_gate": "cast.portal",
     "feign_death": "react.feign_death",
     "pick_locks": "kneel.inspect",
     "master_tracking": "kneel.look",

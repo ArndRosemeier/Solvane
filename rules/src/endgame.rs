@@ -157,22 +157,29 @@ pub struct Hud {
     pub note: String,
 }
 
+/// Damage and healing numbers that rise from whoever was hit or healed
+/// (Arnd, 2026-12-07). How they look is in the game's UI skin.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct SubtleNumbers {
-    pub size_px: f32,
-    pub colour: String,
-    pub crit: String,
+pub struct FloatingNumbers {
+    /// Seconds a number lives.
+    pub life_s: f32,
+    /// Metres it rises in that time.
+    pub rise_m: f32,
     pub max_on_screen: u32,
+    /// A short name of what did it under the number ("Smite", "Attack").
+    pub cause: bool,
+    /// Longer names are cut at a word.
+    pub cause_max_chars: u32,
     pub note: String,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct DamageFeedback {
+    /// "on" or "off".
     pub floating_numbers: String,
-    pub floating_numbers_option: String,
-    pub subtle: SubtleNumbers,
+    pub numbers: FloatingNumbers,
     pub combat_log: bool,
     pub hit_feedback: Vec<String>,
     pub note: String,
@@ -275,6 +282,15 @@ impl Rules {
         let u = &self.ui;
         if !(0.0..1.0).contains(&u.threat.warn_at) || u.threat.warn_at <= 0.0 {
             return e("ui.json: threat.warn_at must be in (0, 1)".into());
+        }
+        let n = &u.damage_feedback.numbers;
+        if !["on", "off"].contains(&u.damage_feedback.floating_numbers.as_str()) {
+            return e("ui.json: damage_feedback.floating_numbers must be on or off".into());
+        }
+        if !(n.life_s > 0.0 && n.rise_m >= 0.0 && n.max_on_screen >= 1 && n.cause_max_chars >= 3) {
+            return e(
+                "ui.json: damage_feedback.numbers has a bad life, rise, count or length".into(),
+            );
         }
         let slots = (u.controls.hotbars.bars * u.controls.hotbars.slots) as usize;
         for (id, c) in &self.classes {

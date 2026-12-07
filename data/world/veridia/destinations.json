@@ -1,0 +1,58 @@
+{
+  "note": "The GM gate's list (data/gm.json `gm_gate`): places that are READY TO TEST, grouped. The Gate opens a real see-through doorway to the place picked, so each use also tests the portals. ADD A LINE when something new can be looked at on main (a town, an open house, a dungeon room, a camp, a herd, a landmark), and take a line out when it is gone. `where` is a Spot (areas/src/destinations.rs): `place` (a map.json place id; for a town add `spot`: market, gate, inn, temple, smithy, bakery or hall, which is before that house's door), `camp` (an encounters.json camp id), `wildlife` (a wildlife.json kind: the nearest group to `place` or `at`), or a bare point `at` [x, z] with `y` when it is under the land (a cave floor). One arrives `back_m` before the thing, looking the way `yaw_deg` says (Engine yaw: 0 south, 90 east, 180 north, 270 west; north when left out), so yaw_deg 90 comes from the west. Tests: areas/tests/destinations.rs (the map knows every place) and game/src/gate.rs (camps and kinds exist; slow: every destination resolves to open ground). A destination the game cannot resolve shows in the list as not ready, with the reason.",
+  "groups": [
+    { "id": "towns", "name": "Towns" },
+    { "id": "houses", "name": "Inns and houses" },
+    { "id": "dungeons", "name": "Dungeons" },
+    { "id": "camps", "name": "Mob camps" },
+    { "id": "wildlife", "name": "Wildlife" },
+    { "id": "travel", "name": "Spires and circles" },
+    { "id": "land", "name": "Land and landmarks" }
+  ],
+  "destinations": [
+    { "id": "valenport", "name": "Valenport, market", "group": "towns", "where": { "place": "valenport", "spot": "market" } },
+    { "id": "valenport_gate", "name": "Valenport, before the gate", "group": "towns", "where": { "place": "valenport", "spot": "gate" } },
+    { "id": "oakhaven", "name": "Oakhaven, market", "group": "towns", "where": { "place": "oakhaven", "spot": "market" } },
+    { "id": "oakhaven_gate", "name": "Oakhaven, before the gate", "group": "towns", "where": { "place": "oakhaven", "spot": "gate" } },
+    { "id": "brambleford", "name": "Brambleford, market", "group": "towns", "where": { "place": "brambleford", "spot": "market" } },
+    { "id": "millwrights_crossing", "name": "Millwright's Crossing", "group": "towns", "where": { "place": "millwrights_crossing", "spot": "market" } },
+    { "id": "wayfarers_rest", "name": "Wayfarer's Rest", "group": "towns", "where": { "place": "wayfarers_rest", "spot": "market" } },
+    { "id": "cider_press_commons", "name": "Cider-Press Commons", "group": "towns", "where": { "place": "cider_press_commons", "spot": "market" } },
+    { "id": "ashbury", "name": "Ashbury", "group": "towns", "where": { "place": "ashbury", "spot": "market" } },
+
+    { "id": "oakhaven_inn", "name": "Oakhaven, the inn", "group": "houses", "where": { "place": "oakhaven", "spot": "inn" } },
+    { "id": "oakhaven_smithy", "name": "Oakhaven, the smithy", "group": "houses", "where": { "place": "oakhaven", "spot": "smithy" } },
+    { "id": "oakhaven_temple", "name": "Oakhaven, the temple", "group": "houses", "where": { "place": "oakhaven", "spot": "temple" } },
+    { "id": "valenport_inn", "name": "Valenport, an inn", "group": "houses", "where": { "place": "valenport", "spot": "inn" } },
+    { "id": "valenport_temple", "name": "Valenport, a temple", "group": "houses", "where": { "place": "valenport", "spot": "temple" } },
+    { "id": "valenport_hall", "name": "Valenport, the hall", "group": "houses", "where": { "place": "valenport", "spot": "hall" } },
+    { "id": "valenport_bakery", "name": "Valenport, a bakery", "group": "houses", "where": { "place": "valenport", "spot": "bakery" } },
+    { "id": "brambleford_inn", "name": "Brambleford, the inn", "group": "houses", "where": { "place": "brambleford", "spot": "inn" } },
+    { "id": "millwrights_inn", "name": "Millwright's Crossing, the inn", "group": "houses", "where": { "place": "millwrights_crossing", "spot": "inn" } },
+
+    { "id": "gnollcrag_yard", "name": "Gnollcrag Warrens, before the mouth", "group": "dungeons", "where": { "at": [586.9, -3042.9], "yaw_deg": 131, "back_m": 22, "note": "The mouth is the dungeon's own see-through doorway (data/dungeons/gnollcrag_warrens.json gates): walk in through it." } },
+    { "id": "gnollcrag_inside", "name": "Gnollcrag Warrens, inside the mouth", "group": "dungeons", "where": { "at": [620.4, -3073.0], "y": 394.0, "yaw_deg": 131 } },
+    { "id": "gnollcrag_cistern", "name": "Gnollcrag Warrens, flooded cistern", "group": "dungeons", "where": { "camp": "gnollcrag_cistern", "back_m": 6 } },
+    { "id": "gnollcrag_war_hall", "name": "Gnollcrag Warrens, War-Chief's Hall", "group": "dungeons", "where": { "camp": "gnollcrag_war_hall", "back_m": 10, "yaw_deg": 119 } },
+
+    { "id": "redjaw_lookout", "name": "Redjaw lookout", "group": "camps", "where": { "camp": "redjaw_lookout", "back_m": 30 } },
+    { "id": "redjaw_cookfire", "name": "Redjaw cookfire", "group": "camps", "where": { "camp": "redjaw_cookfire", "back_m": 30 } },
+    { "id": "bone_cackler_stones", "name": "Bone-cackler's stones", "group": "camps", "where": { "camp": "bone_cackler_stones", "back_m": 30 } },
+
+    { "id": "red_deer", "name": "Red deer, Suncoast Downs", "group": "wildlife", "where": { "wildlife": "red_deer", "place": "millwrights_crossing", "back_m": 45 } },
+    { "id": "wild_boar", "name": "Wild boar, Pineward March", "group": "wildlife", "where": { "wildlife": "wild_boar", "place": "oakhaven", "back_m": 45 } },
+    { "id": "fox", "name": "A fox, Brambleford Vale", "group": "wildlife", "where": { "wildlife": "fox", "place": "brambleford", "back_m": 30 } },
+    { "id": "rabbits", "name": "Rabbits, Suncoast Downs", "group": "wildlife", "where": { "wildlife": "rabbits", "place": "millwrights_crossing", "back_m": 25 } },
+    { "id": "pheasants", "name": "Pheasants, Amber Riverlands", "group": "wildlife", "where": { "wildlife": "pheasants", "place": "wayfarers_rest", "back_m": 25 } },
+
+    { "id": "west_way_spire", "name": "West Way-Spire", "group": "travel", "where": { "place": "west_way_spire", "back_m": 40 } },
+    { "id": "bloodsteppe_way_spire", "name": "Bloodsteppe Way-Spire", "group": "travel", "where": { "place": "bloodsteppe_way_spire", "back_m": 40 } },
+    { "id": "whispering_meadow_star_circle", "name": "Whispering Meadow Star-Circle", "group": "travel", "where": { "place": "whispering_meadow_star_circle", "back_m": 26 } },
+    { "id": "blight_edged_star_circle", "name": "Blight-Edged Star-Circle", "group": "travel", "where": { "place": "blight_edged_star_circle", "back_m": 26 } },
+
+    { "id": "suncoast_start", "name": "Suncoast patch, the old start", "group": "land", "where": { "at": [-190, -36], "yaw_deg": 0 } },
+    { "id": "broken_aqueduct", "name": "Broken Aqueduct", "group": "land", "where": { "place": "broken_aqueduct", "back_m": 60 } },
+    { "id": "beacon_hill", "name": "Beacon Hill", "group": "land", "where": { "place": "beacon_hill", "back_m": 50 } },
+    { "id": "three_arches_toll_bridge", "name": "Three-Arches Toll Bridge", "group": "land", "where": { "place": "three_arches_toll_bridge", "back_m": 70, "yaw_deg": 90 } }
+  ]
+}

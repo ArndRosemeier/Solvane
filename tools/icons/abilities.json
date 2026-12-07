@@ -1,5 +1,5 @@
 {
-  "note": "Ability icon prompts (moon-glass UI). One motif and one light colour per ability; the style line in tools/icons/make_icons.py wraps them. Paladin icons came from the UI mock (ui-theme/mock/img) and keep their look.",
+  "note": "Ability icon prompts (moon-glass UI). One motif and one light colour per ability; the style line in tools/icons/make_icons.py wraps them. Paladin icons came from the UI mock (ui-theme/mock/img) and keep their look. The class `gm` is the GM power pool (data/gm.json).",
   "classes": {
     "bard": {
       "palette": "warm silver and rose-gold",
@@ -704,6 +704,19 @@
         "hearth_light_mend_zeal": [
           "two open hands cradling a hearth flame, with two small sun-sparks of zeal orbiting it",
           "warm gold"
+        ]
+      }
+    },
+    "gm": {
+      "palette": "moonlit silver and cobalt with a thread of gold",
+      "abilities": {
+        "gm_gate": [
+          "a tall arched doorway of woven silver-blue light standing alone, a different sunlit landscape of green hills and a small town seen through it, a tiny golden compass star above the arch",
+          "silver-cobalt and warm gold"
+        ],
+        "gm_windstride": [
+          "a winged sandal of silver light leaping forward over three streaming wind lines, small golden stars trailing behind it",
+          "bright silver-blue and gold"
         ]
       }
     }

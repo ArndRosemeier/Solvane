@@ -297,6 +297,21 @@ impl Rules {
         Ok(())
     }
 
+    /// Adds the game master's powers (`gm.json`) to a player's sheet, after
+    /// the class's own abilities.
+    pub fn add_gm_powers(&self, sheet: &mut Sheet) {
+        for a in &self.gm.abilities {
+            if !sheet.abilities.iter().any(|b| b.id == a.id) {
+                sheet.abilities.push(Arc::new(a.clone()));
+            }
+        }
+    }
+
+    /// True for an ability of the GM pool.
+    pub fn is_gm_power(&self, id: &str) -> bool {
+        self.gm.abilities.iter().any(|a| a.id == id)
+    }
+
     pub fn player_sheet(
         &self,
         class: &str,

@@ -40,7 +40,10 @@ pub use items::{
     player_may, sheet_for, starting_inventory, upgrades, Corpse, CORPSE_LOOT_S, LOOT_RANGE_M,
 };
 pub use net::{follow, AvatarNet, Born, MobNet, NetTick, Publisher, Seen, WorldSnap};
-pub use portal::{DoorEnd, DoorLook, Doorway, TravelNode, ATTUNE_M, DOOR_AHEAD_M, HERE_M};
+pub use portal::{
+    gate_node_id, DoorEnd, DoorLook, Doorway, TravelNode, ATTUNE_M, DOOR_AHEAD_M, GATE_HERE_M,
+    HERE_M,
+};
 pub use quests::{QuestPlace, TALK_M};
 pub use xp::XpFrom;
 
@@ -115,6 +118,10 @@ pub struct Kit {
     /// Faction standing, by faction id (quests change it).
     #[serde(default)]
     pub standing: BTreeMap<String, f32>,
+    /// The GM switch: the game master's powers (`gm.json`) are on the bar,
+    /// for testing ([`crate::intent::Intent::Gm`]).
+    #[serde(default)]
+    pub gm: bool,
 }
 
 impl Kit {
@@ -130,6 +137,7 @@ impl Kit {
             attuned: Default::default(),
             quests: Default::default(),
             standing: Default::default(),
+            gm: false,
         }
     }
 
@@ -431,6 +439,10 @@ pub struct Mob {
     pub name: String,
     pub level: u32,
     pub rank: Rank,
+    /// A named boss (bestiary `bosses`): its own respawn time.
+    pub boss: bool,
+    /// In a dungeon (a camp with a floor height): dungeon respawn times.
+    pub underground: bool,
     pub unit: UnitId,
     /// Index into the host's camps.
     pub camp: usize,
@@ -696,7 +708,7 @@ impl Host {
         yaw_deg: f32,
     ) -> Result<PlayerId, String> {
         let name = name.into();
-        let sheet = sheet_for(self.rules, &inventory, &kit.race, &name, false)?;
+        let sheet = sheet_for(self.rules, &inventory, &kit, &name, false)?;
         let unit = self.fight.add_unit_at(sheet, Side::Players, feet);
         self.fight.set_controlled(unit, true);
         self.players.insert(
@@ -733,16 +745,29 @@ impl Host {
     }
 
     /// Puts `camps` in the world; `height(x, z)` gives the ground.
+    /// Puts every camp's mobs in the world. `floor(x, z, y)` is the
+    /// height a mob stands at: the ground, or for a camp under the ground
+    /// (`Camp::y`) the floor found under `y` (an error if there is none).
     pub fn spawn_camps(
         &mut self,
         camps: Vec<Camp>,
-        height: impl Fn(f32, f32) -> f32,
+        floor: impl Fn(f32, f32, Option<f32>) -> Result<f32, String>,
     ) -> Result<(), String> {
         for camp in camps {
             let c = self.camps.len();
             for (i, m) in camp.mobs.iter().enumerate() {
                 let (x, z) = (camp.at[0] + m.at[0], camp.at[1] + m.at[1]);
-                self.spawn_mob(&m.creature, m.level, [x, height(x, z), z], m.yaw_deg, c, i)?;
+                let y = floor(x, z, camp.y).map_err(|e| format!("camp {}: {e}", camp.id))?;
+                self.spawn_mob(&m.creature, m.level, [x, y, z], m.yaw_deg, c, i)?;
+                if camp.y.is_some() {
+                    if let Some(u) = self
+                        .mobs
+                        .values_mut()
+                        .find(|u| u.camp == c && u.variant == i)
+                    {
+                        u.underground = true;
+                    }
+                }
             }
             self.camps.push(camp);
         }
@@ -759,13 +784,32 @@ impl Host {
         camp: usize,
         variant: usize,
     ) -> Result<UnitId, String> {
-        let def = self.rules.creature(creature).map_err(|e| e.to_string())?;
-        let mut sheet = self
-            .rules
-            .mob_sheet(&def.family, def.rank, level, "normal")
-            .map_err(|e| e.to_string())?;
-        sheet.name = def.name.clone();
-        if let Some(f) = &def.faction {
+        // A boss (bestiary `bosses`) has its own sheet: abilities, hit
+        // points, its level.
+        let (sheet, name, rank, faction, boss) = if let Ok(b) = self.rules.boss(creature) {
+            let sheet = self
+                .rules
+                .boss_sheet(creature, "normal")
+                .map_err(|e| e.to_string())?;
+            (sheet, b.name.clone(), b.rank, b.faction.clone(), true)
+        } else {
+            let def = self.rules.creature(creature).map_err(|e| e.to_string())?;
+            let mut sheet = self
+                .rules
+                .mob_sheet(&def.family, def.rank, level, "normal")
+                .map_err(|e| e.to_string())?;
+            sheet.name = def.name.clone();
+            (
+                sheet,
+                def.name.clone(),
+                def.rank,
+                def.faction.clone(),
+                false,
+            )
+        };
+        let level = sheet.level;
+        let mut sheet = sheet;
+        if let Some(f) = &faction {
             sheet.tags.push(format!("faction_{f}"));
         }
         let unit = self.fight.add_unit_at(sheet, Side::Mobs, home);
@@ -773,9 +817,11 @@ impl Host {
             unit,
             Mob {
                 creature: creature.into(),
-                name: def.name.clone(),
+                name,
                 level,
-                rank: def.rank,
+                rank,
+                boss,
+                underground: false,
                 unit,
                 camp,
                 variant,
@@ -855,6 +901,8 @@ impl Host {
                 name: def.name.clone(),
                 level,
                 rank: def.rank,
+                boss: false,
+                underground: false,
                 unit,
                 camp: usize::MAX,
                 variant: 0,
@@ -1098,6 +1146,15 @@ impl Host {
                 }
             }
             Intent::Portal { ability, to } => self.aim_portal(who, ability, to),
+            Intent::Gm(on) => {
+                if let Some(p) = self.players.get_mut(&who) {
+                    if p.kit.gm != on {
+                        p.kit.gm = on;
+                        // The GM's powers come onto the bar, or leave it.
+                        self.refit(who);
+                    }
+                }
+            }
             Intent::StopCast => {
                 self.fight.stop_cast(unit);
                 self.drain_fight();
@@ -1621,7 +1678,13 @@ impl Host {
                 if !m.gone && now - t >= fade {
                     self.corpses.remove(&m.unit);
                     m.gone = true;
-                    let base = r.outdoor.get(&m.rank).copied().unwrap_or(360.0);
+                    let base = if m.boss {
+                        r.boss
+                    } else if m.underground {
+                        r.dungeon.get(&m.rank).copied().unwrap_or(1080.0)
+                    } else {
+                        r.outdoor.get(&m.rank).copied().unwrap_or(360.0)
+                    };
                     // Wild animals never come back where they fell: the
                     // game deals new herds, and this unit waits to be reused.
                     m.respawn_at = if m.wild.is_some() {
@@ -2319,6 +2382,117 @@ mod tests {
         assert!(closed && h.doorways().is_empty());
         // The attunement is part of the kit (saved with the character).
         assert!(h.player(me).unwrap().kit.attuned.contains("west_way_spire"));
+    }
+
+    #[test]
+    fn the_gm_switch_puts_the_gate_on_any_bar_and_it_opens_a_doorway_to_a_destination() {
+        let mut h = host();
+        let market = TravelNode {
+            id: gate_node_id("oakhaven"),
+            name: "Oakhaven, market".into(),
+            network: solvane_rules::data::TravelNetwork::Destinations,
+            at: [-150.0, -2350.0],
+            door: [-150.0, 176.0, -2350.0],
+            door_yaw: 40.0,
+            broken: false,
+        };
+        let inn = TravelNode {
+            id: gate_node_id("oakhaven_inn"),
+            name: "Oakhaven, the inn".into(),
+            at: [-120.0, -2330.0],
+            door: [-120.0, 176.0, -2330.0],
+            ..market.clone()
+        };
+        h.add_travel_node(market.clone());
+        h.add_travel_node(inn);
+        // The same destination again replaces the first.
+        h.add_travel_node(market);
+        assert_eq!(h.travel_nodes().len(), 2);
+        // A warrior of the first level: no portal of their own.
+        let me = h
+            .join_as("Ava", Kit::new("warrior", "human", 1), [0.0; 3], 90.0)
+            .unwrap();
+        let unit = h.player(me).unwrap().unit;
+        let bar = |h: &Host| -> Vec<String> {
+            (h.fight().unit(unit).sheet().abilities.iter())
+                .map(|a| a.id.clone())
+                .collect()
+        };
+        let events = |h: &mut Host| {
+            h.take_events()
+                .into_iter()
+                .map(|e| e.event)
+                .collect::<Vec<_>>()
+        };
+        let own = bar(&h);
+        assert!(!own.iter().any(|a| a == "gm_gate"));
+        assert!(h.portal_choices(me, "gm_gate").is_empty());
+        let gate = |h: &mut Host, to: &str| {
+            h.apply_intent(
+                me,
+                Intent::Portal {
+                    ability: "gm_gate".into(),
+                    to: gate_node_id(to),
+                },
+            )
+        };
+        gate(&mut h, "oakhaven");
+        assert!(events(&mut h).contains(&Event::Refused {
+            who: me,
+            why: Refused::UnknownAbility
+        }));
+        // The switch: the class's abilities stay first, the GM's come after.
+        h.apply_intent(me, Intent::Gm(true));
+        let with = bar(&h);
+        assert_eq!(&with[..own.len()], &own[..]);
+        assert!(with.iter().any(|a| a == "gm_gate"), "{with:?}");
+        assert!(h.player(me).unwrap().kit.gm);
+        // Nothing to attune: every destination can be reached at once.
+        assert_eq!(h.portal_choices(me, "gm_gate").len(), 2);
+        // Used like a plain ability it asks for a place.
+        h.apply_intent(me, Intent::UseAbility("gm_gate".into()));
+        assert!(events(&mut h).contains(&Event::Refused {
+            who: me,
+            why: Refused::ChoosePlace
+        }));
+        gate(&mut h, "oakhaven");
+        let ev = events(&mut h);
+        assert!(
+            ev.iter()
+                .any(|e| matches!(e, Event::PortalChannel { far, .. } if far.yaw_deg == 40.0)),
+            "{ev:?}"
+        );
+        let mut opened = None;
+        for _ in 0..(3.0 * TICK_HZ) as usize {
+            h.tick();
+            for e in events(&mut h) {
+                if let Event::DoorOpened(d) = e {
+                    opened = Some(d);
+                }
+            }
+        }
+        let door = opened.expect("the gate opened a doorway when the cast landed");
+        assert_eq!(door.far.at, [-150.0, 176.0, -2350.0]);
+        assert_eq!(door.to.as_deref(), Some("gate:oakhaven"));
+        // Standing at a destination: that one is "here", its neighbour is not.
+        h.report_motion(
+            me,
+            Motion {
+                feet: [-150.0, 176.0, -2352.0],
+                grounded: true,
+                velocity: [0.0; 3],
+            },
+        );
+        let near: Vec<String> = (h.portal_choices(me, "gm_gate").iter())
+            .map(|n| n.id.clone())
+            .collect();
+        assert_eq!(near, vec![gate_node_id("oakhaven_inn")]);
+        // No destination is attuned by standing on it.
+        h.tick();
+        assert!(h.player(me).unwrap().kit.attuned.is_empty());
+        // Off again: the bar is the class's own.
+        h.apply_intent(me, Intent::Gm(false));
+        assert_eq!(bar(&h), own);
     }
 
     #[test]
