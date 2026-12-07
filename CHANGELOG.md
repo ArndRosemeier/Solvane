@@ -2,6 +2,22 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.090 (2026-12-07)
+- **Real sheep and pigs** (Arnd: no placeholder looks): the farm sheep (a hornless lowland ewe) and pig (a ginger, black-spotted sow) are made with the creature pipeline (AssetGenerator `creature_farm_sheep`, `creature_farm_pig`, with walk, graze, lie down, lying and get up) and replace the bighorn and the boar that stood in for them. They live in `game/assets/creatures`.
+- **Every herd wears mixed coats**: white, brown and black sheep; ginger, pink and black pigs (AssetGenerator's recolour); black-and-white, brown-and-white and red cows and calves, grey, bay and chestnut horses, brown, white and black goats, brown, white and black hens (the library models recoloured with the same rules by `tools/animals/coats.py`). `data/animals.json` gives each stock its `coats` and the share of a herd that wears each.
+- Brighter cows: the white of their coats was a dull grey-brown.
+- Engine 0.162: paddock herds gather along their trough, paddocks are worn bare inside the gate and scuffed where the stock stands, and a herd starts as a group instead of scattered over its pasture. Sheep keep closer together.
+- `SOLVANE_HERD=<stock>[:<n>]` (sheep, swine, cattle, ...) shows the nearest herd of that stock from close by.
+- Engine pinned at 0.162.
+
+## 0.089 (2026-12-07)
+- **The portal rims move like magic** (Arnd: "Please make the outer decoration animate magically."). A wizard's doorway: light runs round the rim in crests, the inner edge shivers, the two lattice bands turn against each other and breathe in and out, the crystal shards orbit at their own speeds, bob and flare with comet tails behind them, small runes kindle round the rim, grow, turn and fade, and sparks spiral off it. A druid's doorway: slow waves of light round its vein, sap pulses rising up the roots out of the ground into the rim, and star motes drifting and twinkling round it. All in `game/src/portals.rs` (`rim_lines`), colours and speeds from `data/looks/portals.json`.
+
+## 0.088 (2026-12-07)
+- **Bigger houses in every town** (Arnd: "Nobody will complain about too big houses, but too small ones are always frustrating"). Engine 0.161 builds houses at game size: storeys 3.5 to 3.8 m (were 2.6 to 2.9), taprooms higher, the ruler's hall 4.3 to 4.7 m, temples 7 to 8 m; footprints, plots and lanes about 25% wider; doors and windows grow with the storey. Walking into inns, shops and temples comes next (Engine already plans and draws the insides, `settlement::interior`).
+- The map's `footprint_m` stays each town's radius, so a town now holds fewer, bigger houses; to keep the old number of houses its footprint would grow about 25%.
+- Engine pinned at 0.161.
+
 ## 0.087 (2026-12-07)
 - **The loading tunnel no longer stutters** (Arnd: "The tunnel stutters. I guess it and the game prep are on the same thread. That should not be so."). He was right: the tunnel was painted by the thread that loads the world, so it stood still whenever a loading step took longer than a frame, and for the whole of the second-long start of the game. It is now an Engine loading screen (Engine 0.160, `World::show_loading`): a thread of its own paints and presents it at the display's rate, however long the loading holds the game. It goes up when Begin is pressed and fades out over the world as before. Loading also takes bigger steps now (100 ms instead of 20), since they no longer cost the tunnel anything.
 - Engine pinned at 0.160.
