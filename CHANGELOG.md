@@ -2,15 +2,30 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.094 (2026-12-07)
+## 0.097 (2026-12-07)
 - **Towns come to life** (alpha M4): townsfolk go about their day on the world clock. Merchants, farmers, fishers, bakers, crafters, smiths, guards, priests and elders leave home in the morning, work at forges, ovens, benches, stalls, wells and fields, drink and talk at the inn of an evening and go home at night; guards keep watch. Up to three people of a look near the player are full MetaHumans (dressed from their people's bases in `assets/metahuman/peoples`, each role in its own clothes and colours), everyone beyond is drawn as a crowd. What they wear, which people lives in which town and which clip each kind of work plays is `data/townsfolk.json`.
 - **Work animations**: smithing at forge and anvil, quenching, kneading and chopping in kitchens, carpentry at the bench, chopping wood, hoeing, digging, harvesting, fishing, sitting on benches to drink and eat. They are RBStudio motion capture (Fab), converted by `tools/clips/rbstudio_clips.py` and shipped only inside the encrypted `assets/rbstudio/clips.pack`, as their licence asks (`assets/rbstudio/README.md`).
 - **Quest givers** stand at their posts: Sergeant Maren Holt in the market and Tobin Marsh at the well of Millwright's Crossing, Ysolde Varre inside Valenport's land gate, Aldric Thorne inside Oakhaven's gate, each in their own clothes, hair and face, with their name over them.
 - **Talking and quests**: walk up to a named person and press F. Their words write themselves onto a page in living ink; words in red are things to ask about (click them). When they have work, the page shows the quest, what it pays and *Take it* / *Not now*. Kill and explore steps count as you go, and the giver pays coin, standing and XP when you come back. J opens the journal: the quests under way on the left, the chosen one with its next step, giver and reward on the right, and *Give up*. Short notes show progress (2/4, quest done +XP).
 - The quests and the standing they earned are saved with the character.
-- Engine 0.167 (in the pinned 0.169): ink text with clickable keywords (`SkinUi::ink_words`).
+- Engine 0.167 (in the pinned Engine): ink text with clickable keywords (`SkinUi::ink_words`).
 - `SOLVANE_DEMO=quests` (with `SOLVANE_START=millwrights_crossing`, `SOLVANE_QUEST_GIVER=<person>`): a verify run that stands before a quest giver, hails them, asks about their keyword, takes the quest and opens the journal.
 - The game does not start without the work-clip pack or any garment the townsfolk wear (listed with the other missing files).
+## 0.096 (2026-12-07)
+- **Bard instruments** (Arnd: the bard class had no instrument props). Twelve models made with AssetGenerator (`tools/weapons/instruments.py`, PR 247): lute, wind-flute, drum with its beater and brass horn for the bard's four instrument items, plus a lyre and a fiddle with its bow for inn bards, each in tier I (workshop wood, gut, dull brass) and tier II (heartwood, inlay, silver strings, bright brass). They are in `game/assets/items/instrument_<kind>_t<tier>.glb`.
+- Held like the weapons: `grip` is the playing hand, `grip2` the other hand, `sheath` where it hangs. New marks `mouth` (flute, horn) and `chin` (fiddle) are the player's head frame while playing, so the instrument sits as it is played. The drum's `beater` and the fiddle's `bow` are their own mesh node with the grip on them.
+- `data/looks/items.json`: the four instrument bases have a model, and `held.props` names held things with no item base (lyre, fiddle; `ItemLooks::prop_model`). Model names now carry their prefix (`weapon_*`, `instrument_*`).
+- The four instrument icons are repainted over the renders of the models. `game/assets/items/README.md` says where the held models come from (all made by us, no third-party assets).
+- Not yet: nobody plays them. Instruments are the bard's class focus, which is not shown in the hand, and there are no playing clips.
+
+## 0.095 (2026-12-07)
+- **Cats in every town** (Arnd: people know cats and look critically, so cat-typical things should happen). A new house cat made with AssetGenerator (`creature_house_cat`, 25 clips) lives in each town as it is drawn, one for every eight houses (2 to 8, `data/cats.json`). They wander, sit with the tail round their paws and groom, loaf, curl up for naps (more by day) and stretch after, stalk and pounce, and jump up onto barrels, well rims, benches and fence posts to sit or sleep there. Stand still near a friendly one and it trots over, tail up, rubs round your legs and sits beside you; run at one and it starts and darts off, up onto a perch when one is near. Engine 0.173 (`engine::cats`, `settlement::perches`).
+- `game/assets/creatures/LICENSE.md` says where the AssetGenerator creatures come from.
+- `SOLVANE_CAT=<n>` shoots the n-th nearest town cat from 2.4 m.
+- Engine pinned at 0.173.
+
+## 0.094 (2026-12-07)
+- Engine pinned at 0.171: feet no longer search every tree and prop in the world for the ground each frame (far groups are skipped), so the animation step costs less than half (3.3 to 1.3 ms in a cloud run of the Oakhaven walk). This targets the short stutter every few seconds at Oakhaven. Engine 0.170 brings verify reports with the real window size and the loading time.
 
 ## 0.093 (2026-12-07)
 - **Wild animals live in the land** (Arnd: wild animals need combat behaviour, birds too, insects for ambience). Red deer (a stag and his hinds), wild boar, foxes, rabbits and pheasants graze, wander and lie down in groups at wood edges and on meadows, dealt round the player from `data/wildlife.json` (a group per cell, by kind, region and habitat). Deer, foxes, rabbits and pheasants watch you come, then bolt; a boar fights back once attacked and goes back to its group when calm. Anything killed falls: deer and boar play their death, rabbits and pheasants topple. Each is a real fight unit (bestiary `red_deer_stag`, `red_deer_hind`, `red_fox`, `wild_rabbit`, `pheasant`, `razorback_boar`; families `game` and `small_game` drop hides and pelts, no coin). Tab finds foes before game.

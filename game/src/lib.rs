@@ -45,6 +45,7 @@ pub mod quest_check;
 pub mod quest_ui;
 pub mod sky_clock;
 pub mod space;
+pub mod town_cats;
 pub mod towns;
 pub mod townsfolk;
 pub mod view;
