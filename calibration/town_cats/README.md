@@ -18,7 +18,7 @@ What the first game shots showed, and what 0.100 does about it:
 - Still open: a soft black blot (the contact shadow) drawn on the grass blades in front of a cat; the run clip is slow for a dart (2 m/s); no slow blink (the model has no eyelids).
 - `SOLVANE_CAT=perched[:n]` shoots the n-th nearest cat that is up on a spot; the report names its coat.
 
-What the second game shots (0.102) showed, and what 0.105 does about it:
+What the second game shots (0.102) showed, and what 0.106 does about it:
 - Cats are up on things and among the houses: a bench and a fence post in three runs. No barrel lid or well rim came into a shot.
 - Both perched cats were down within 15 s of the game's start, so a walk through town met few of them up: a cat that starts on a perch now holds it far longer (a sleeper 40 to 120 s, a loaf 30 to 90 s, a sit 20 to 60 s), and settles again more often than it leaves.
 - All four cats of the run were ginger and grey (two each): coats are now dealt so a town's cats differ (four cats, four coats).

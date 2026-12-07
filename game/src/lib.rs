@@ -24,6 +24,7 @@ pub mod cliplib;
 pub mod clips;
 pub mod combat_hud;
 pub mod coop;
+pub mod dungeon;
 pub mod encounters;
 pub mod face;
 pub mod front;

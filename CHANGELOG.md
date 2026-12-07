@@ -2,13 +2,21 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.105 (2026-12-07)
+## 0.106 (2026-12-07)
 - **The game no longer stops at a second town.** Since 0.102 a walk from Oakhaven to the next town could end the game with "no free ground for a cat near the home's spots or centre": Engine looked for a cat's start only beside one of the town's perches, and a perch behind walls or outside the town had none. Engine 0.182 (pinned at a8bc9f4) looks wider, and a town with no dry open ground simply has fewer cats. A slow test plants the cats of every town on the map.
 - **Cats stay up where they start.** In the second round of shots both perched cats were down again within 15 s. A cat that starts the day on a bench, lid or rim now holds it far longer (asleep 40 to 120 s, loafing 30 to 90 s, sitting 20 to 60 s) and settles again more often than it leaves.
 - **A town's cats differ**: coats are dealt in turn by their shares, so four cats wear four coats instead of two gingers and two greys.
 - The cats' crowds are made under the loading screen (about 9 ms a coat), not when the first town is drawn (the main thread stays clear of heavy work).
 - Verify reports `shot cat @NNs` each second: what the shot cat was doing, so a run tells when it left its perch.
 - `calibration/town_cats`: the second round of game shots (0.102 on the PC) and what they showed.
+
+## 0.105 (2026-12-07)
+- **The Gnollcrag Warrens, the alpha's first dungeon** (world plan W6, levels 8 to 16): the Redjaw lair is carved into the limestone crag north-east of the Split-Tooth ravine. A gorge leads to a yard under the cliff; the mouth is a see-through doorway that stands open for good and fits the opening in the rock exactly (Arnd: "the portal needs to fit EXACTLY"). Inside: the burrow tunnels, the Spiral Watch-Shaft with its ramp and side burrows, Fang-Caller Grizzak's shrine, the Cistern Vats (an old Silver Concord cistern, half flooded) with Master Brewer Snarltooth's pit, the kennels, and the Deep Hall of War-Chief Ironmaw. 24 pieces of shape in `data/dungeons/gnollcrag_warrens.json`, cut out of the streamed voxel ground by the land's density (`areas::dungeon::Warren`, `game/src/dungeon.rs`); nothing is a separate level.
+- **Its dwellers**: 15 camps in `data/encounters.json` (Redjaw scouts, pups, bone-cacklers and guards, cavern rats, cistern oozes) and the three bosses Fang-Caller Grizzak, Master Brewer Snarltooth and War-Chief Ironmaw from the bestiary; dungeon mobs and bosses have their own respawn times in `data/ai.json`. Mobs stand on the cave floor under their camp, not on the hill above.
+- **Light**: torches along the tunnels, braziers round the chambers, fires on the shaft's landings, placed by rule and lit from `data/looks/dungeons/gnollcrag_warrens.json` (`lights`: colour, strength, reach). Inside, the eye opens up less than outside (`eye_brighter_stops`), so the dark between two fires stays dark. Still pools in the shaft and the cistern.
+- **Engine 0.178** (in the pinned 0.180): caves show bare rock and keep dry (0.168 to 0.172), and they are dark by day: no sun through the hill, no open-sky light and no daylight haze under the land (found here: the hall 60 m under the crag was lit like a foggy day).
+- **Start there**: `SOLVANE_START=gnollcrag_warrens`. Calibration views: `calibration/gnollcrag` (`GNOLL_VIEW`, 14 cameras), with concept views and paint-over targets in `calibration/gnollcrag/concept` and `reference` (work list in the README).
+- Not yet: the timber, bone and hide dressing (shapes are drawn: palisade, tunnel frames, totems, banners, cages, vats, scaffolds, torches, the throne), war-hyenas and grey wolves (models converted, not wired), mob paths that know the caves' floors.
 
 ## 0.104 (2026-12-07)
 - **A guard on the main thread** (Arnd: the main thread stays clear of heavy work). The game now writes `hitch.log` beside itself: every frame of 25 ms or more of this session, with the step that took the time, the game's own parts by name (towns, townsfolk, animals, mobs, events and effects, camera and outfit, HUD, screens), what the GPU was sent, and how long the main thread itself was on a CPU in each phase (far less than the phase took: it waited). An offender shows up there by name; the rule and how to read the log are in AGENTS.md.
