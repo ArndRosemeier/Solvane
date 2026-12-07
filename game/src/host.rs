@@ -28,9 +28,12 @@ use std::collections::BTreeMap;
 mod items;
 #[path = "host_save.rs"]
 mod save;
+#[path = "host_xp.rs"]
+mod xp;
 pub use items::{
     player_may, sheet_for, starting_inventory, upgrades, Corpse, CORPSE_LOOT_S, LOOT_RANGE_M,
 };
+pub use xp::XpFrom;
 
 /// The rules tick: the host steps 20 times a second (combat.json `tick`).
 pub const TICK_HZ: f32 = 20.0;
@@ -74,21 +77,57 @@ impl Speeds {
     }
 }
 
-/// Who a player is in the rules: class, race, level.
+/// Who a player is in the rules: class, race, level, and how far along the
+/// level they are. The host keeps it current (XP, level-ups, debt), so a
+/// save of the kit keeps the character's progress.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Kit {
     pub class: String,
     pub race: String,
     pub level: u32,
+    /// XP into the current level.
+    #[serde(default)]
+    pub xp: f32,
+    /// Ashen XP Debt still owed (death.json).
+    #[serde(default)]
+    pub debt: f32,
+    /// Named places already found (each pays discovery XP once).
+    #[serde(default)]
+    pub discovered: std::collections::BTreeSet<String>,
+}
+
+impl Kit {
+    /// A new character of `class` and `race` at `level`, with no XP yet.
+    pub fn new(class: impl Into<String>, race: impl Into<String>, level: u32) -> Self {
+        Kit {
+            class: class.into(),
+            race: race.into(),
+            level,
+            xp: 0.0,
+            debt: 0.0,
+            discovered: Default::default(),
+        }
+    }
+
+    /// Level, XP and debt as the rules count them.
+    pub fn progress(&self) -> solvane_rules::Progress {
+        solvane_rules::Progress {
+            level: self.level,
+            xp: self.xp,
+            debt: self.debt,
+        }
+    }
+
+    pub fn set_progress(&mut self, p: solvane_rules::Progress) {
+        self.level = p.level;
+        self.xp = p.xp;
+        self.debt = p.debt;
+    }
 }
 
 impl Default for Kit {
     fn default() -> Self {
-        Kit {
-            class: "paladin".into(),
-            race: "human".into(),
-            level: 10,
-        }
+        Kit::new("paladin", "human", 10)
     }
 }
 
@@ -229,6 +268,24 @@ pub enum Event {
         who: PlayerId,
         why: ItemRefusal,
     },
+    /// `who` earned XP (`paid`: the part that paid off debt instead).
+    Xp {
+        who: PlayerId,
+        earned: f32,
+        paid: f32,
+        from: XpFrom,
+    },
+    /// `who` reached `level` and learned these abilities (ids).
+    LevelUp {
+        who: PlayerId,
+        level: u32,
+        learned: Vec<String>,
+    },
+    /// `who` died and owes this much more Ashen XP Debt.
+    Debt {
+        who: PlayerId,
+        added: f32,
+    },
 }
 
 /// An event with the rules tick it happened on.
@@ -355,6 +412,8 @@ pub struct Host {
     seed: u64,
     /// What loot rolls start from (the game seed unless a demo sets it).
     loot_seed: u64,
+    /// Multiplies every XP gain (1; a test knob, `SOLVANE_XP_RATE`).
+    xp_rate: f32,
 }
 
 fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
@@ -396,6 +455,7 @@ impl Host {
             log: vec![],
             seed: 0x0501_7A4E,
             loot_seed: 0x0501_7A4E,
+            xp_rate: 1.0,
         }
     }
 
@@ -1261,9 +1321,11 @@ impl Host {
         }
         for (unit, killer) in died {
             self.roll_loot(unit, killer);
+            self.kill_xp(unit, killer);
         }
         for who in fell {
             self.death_wear(who);
+            self.death_debt(who);
         }
     }
 
@@ -1288,7 +1350,12 @@ impl Host {
             self.emit(Event::Left { who, site });
         }
         if let Some((site, kind)) = here.clone() {
-            self.emit(Event::Arrived { who, site, kind });
+            self.emit(Event::Arrived {
+                who,
+                site: site.clone(),
+                kind,
+            });
+            self.discover(who, &site, kind);
         }
         if let Some(p) = self.players.get_mut(&who) {
             p.site = here.map(|h| h.0);
@@ -1440,7 +1507,12 @@ mod tests {
                 velocity: [0.0; 3],
             },
         );
-        let ev: Vec<_> = h.take_events().into_iter().map(|e| e.event).collect();
+        let ev: Vec<_> = h
+            .take_events()
+            .into_iter()
+            .map(|e| e.event)
+            .filter(|e| !matches!(e, Event::Xp { .. }))
+            .collect();
         assert!(
             matches!(&ev[0], Event::Arrived { site, .. } if site == "Barrow"),
             "{ev:?}"
@@ -1583,6 +1655,89 @@ mod tests {
         assert!(ev
             .iter()
             .any(|e| matches!(e, Event::Fight(FightEvent::Died { unit, .. }) if *unit == gnoll)));
+    }
+
+    #[test]
+    fn kills_and_first_visits_give_xp_and_levels_rebuild_the_sheet() {
+        let mut h = host();
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        let prey = h.spawn_test_prey(me, "redjaw_scout", 1.5).unwrap();
+        h.apply_intent(me, Intent::Target(Some(prey as u32)));
+        h.apply_intent(me, Intent::AutoAttack(true));
+        let mut t = 0;
+        while h.fight().unit(prey).alive() && t < 400 {
+            h.tick();
+            t += 1;
+        }
+        let ev: Vec<_> = h.take_events().into_iter().map(|e| e.event).collect();
+        let want = rules().kill_xp(9, Rank::Standard, 10);
+        assert!(
+            ev.iter().any(
+                |e| matches!(e, Event::Xp { who, earned, from: XpFrom::Kill { unit }, .. }
+                if *who == me && *unit == prey && (earned - want).abs() < 0.01)
+            ),
+            "the kill paid {want} XP: {ev:?}"
+        );
+        assert!((h.player(me).unwrap().kit.xp - want).abs() < 0.01);
+
+        // Enough XP for two levels: the sheet grows and Lv 12 brings abilities.
+        let unit = h.player(me).unwrap().unit;
+        let (hp_before, n_before) = (
+            h.fight().max_hp(unit),
+            h.fight().unit(unit).sheet().abilities.len(),
+        );
+        let need = rules().xp_to_next(10) + rules().xp_to_next(11);
+        h.grant_xp(me, need, XpFrom::Quest { id: "test".into() });
+        let p = h.player(me).unwrap();
+        assert_eq!((p.kit.level, p.inventory.owner.level), (12, 12));
+        let sheet = h.fight().unit(unit).sheet();
+        assert_eq!(sheet.level, 12);
+        assert!(
+            h.fight().max_hp(unit) > hp_before,
+            "health grows with the level"
+        );
+        assert!(
+            sheet.abilities.len() > n_before,
+            "Lv 12 abilities are on the bar"
+        );
+        assert_eq!(
+            h.fight().unit(unit).hp(),
+            h.fight().max_hp(unit),
+            "a level-up refills"
+        );
+        let ups: Vec<_> = h
+            .take_events()
+            .into_iter()
+            .filter_map(|e| match e.event {
+                Event::LevelUp { level, learned, .. } => Some((level, learned)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(ups.len(), 2);
+        assert_eq!(ups[1], (12, rules().unlocked_at("paladin", 12)));
+
+        // A death adds debt; the first visit to a place pays once.
+        h.death_debt(me);
+        assert!(h.player(me).unwrap().kit.debt > 0.0);
+        for _ in 0..2 {
+            for x in [10.0, 0.0] {
+                h.report_motion(
+                    me,
+                    Motion {
+                        feet: [x, 0.0, 0.0],
+                        grounded: true,
+                        velocity: [0.0; 3],
+                    },
+                );
+            }
+        }
+        let found = h
+            .take_events()
+            .iter()
+            .filter(|e| matches!(&e.event, Event::Xp { from: XpFrom::Discovery { site }, .. } if site == "Barrow"))
+            .count();
+        assert_eq!(found, 1, "the Barrow pays once");
+        assert!(h.player(me).unwrap().kit.discovered.contains("Barrow"));
     }
 
     #[test]

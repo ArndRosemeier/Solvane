@@ -234,9 +234,11 @@ pub struct Harbour {
 }
 
 impl WorldMap {
-    /// Load `data/world/<continent>/map.json` from the data folder.
+    /// Load `data/world/<continent>/map.json` from the data folder. The
+    /// folder is lower case (`Veridia` reads `veridia/`), for every caller.
     pub fn load(data: &Path, continent: &str) -> Result<WorldMap, AreaError> {
-        crate::read(&data.join("world").join(continent).join("map.json"))
+        let folder = continent.to_lowercase();
+        crate::read(&data.join("world").join(folder).join("map.json"))
     }
 
     pub fn region(&self, id: &str) -> Option<&Region> {
