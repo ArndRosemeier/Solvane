@@ -12,7 +12,6 @@
 
 pub mod data;
 pub mod noise;
-pub mod world;
 
 use data::*;
 use noise::{fbm2, hash3, smoothstep, unit, Rng};
@@ -36,8 +35,8 @@ fn bad<T>(msg: impl Into<String>) -> Result<T, AreaError> {
 }
 
 fn read<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, AreaError> {
-    let text =
-        std::fs::read_to_string(path).map_err(|e| AreaError(format!("{}: {e}", path.display())))?;
+    let text = std::fs::read_to_string(path)
+        .map_err(|e| AreaError(format!("{}: {e}", path.display())))?;
     serde_json::from_str(&text).map_err(|e| AreaError(format!("{}: {e}", path.display())))
 }
 
@@ -169,9 +168,7 @@ impl Area {
             if parts.parts.contains_key(name) {
                 Ok(())
             } else {
-                bad(format!(
-                    "{what} uses part '{name}', which parts.json does not have"
-                ))
+                bad(format!("{what} uses part '{name}', which parts.json does not have"))
             }
         };
         for s in &biome.scatter {
@@ -217,10 +214,7 @@ impl Area {
         };
         area.plan_hand_spots()?;
         area.plan_landmarks()?;
-        area.field_cells = area
-            .cell_range()
-            .filter(|&(u, v)| area.field_cell(u, v))
-            .collect();
+        area.field_cells = area.cell_range().filter(|&(u, v)| area.field_cell(u, v)).collect();
         let f = &area.biome.ground.fields;
         let forced: Vec<(i64, i64)> = area
             .map
@@ -228,10 +222,7 @@ impl Area {
             .iter()
             .map(|p| {
                 let (u, v) = area.field_uv(p[0], p[1]);
-                (
-                    (u / f.cell_m[0]).floor() as i64,
-                    (v / f.cell_m[1]).floor() as i64,
-                )
+                ((u / f.cell_m[0]).floor() as i64, (v / f.cell_m[1]).floor() as i64)
             })
             .collect();
         area.field_cells.extend(forced);
@@ -256,23 +247,9 @@ impl Area {
         let t = &self.biome.terrain;
         let s = self.map.seed;
         t.base_m
-            + t.swell.amp_m
-                * fbm2(
-                    s ^ 0x51,
-                    x / t.swell.scale_m,
-                    z / t.swell.scale_m,
-                    t.swell.octaves,
-                )
-            + t.roll.amp_m
-                * fbm2(
-                    s ^ 0xA3,
-                    x / t.roll.scale_m,
-                    z / t.roll.scale_m,
-                    t.roll.octaves,
-                )
-            + t.hills.as_ref().map_or(0.0, |o| {
-                o.amp_m * fbm2(s ^ 0x6B, x / o.scale_m, z / o.scale_m, o.octaves)
-            })
+            + t.swell.amp_m * fbm2(s ^ 0x51, x / t.swell.scale_m, z / t.swell.scale_m, t.swell.octaves)
+            + t.roll.amp_m * fbm2(s ^ 0xA3, x / t.roll.scale_m, z / t.roll.scale_m, t.roll.octaves)
+            + t.hills.as_ref().map_or(0.0, |o| o.amp_m * fbm2(s ^ 0x6B, x / o.scale_m, z / o.scale_m, o.octaves))
     }
 
     /// Landmark hills on top of the natural land.
@@ -304,10 +281,7 @@ impl Area {
             for w in r.points.windows(2) {
                 let (d, t) = seg_dist([x, z], w[0], w[1]);
                 if best.is_none_or(|b| d < b.0) {
-                    let q = [
-                        w[0][0] + (w[1][0] - w[0][0]) * t,
-                        w[0][1] + (w[1][1] - w[0][1]) * t,
-                    ];
+                    let q = [w[0][0] + (w[1][0] - w[0][0]) * t, w[0][1] + (w[1][1] - w[0][1]) * t];
                     best = Some((d, r.width_m, q));
                 }
             }
@@ -407,23 +381,11 @@ impl Area {
         let f = &self.biome.ground.fields;
         let b = self.map.bounds;
         let pad = f.warp_m + 1.0;
-        let corners = [
-            [b[0] - pad, b[1] - pad],
-            [b[2] + pad, b[1] - pad],
-            [b[0] - pad, b[3] + pad],
-            [b[2] + pad, b[3] + pad],
-        ];
+        let corners = [[b[0] - pad, b[1] - pad], [b[2] + pad, b[1] - pad], [b[0] - pad, b[3] + pad], [b[2] + pad, b[3] + pad]];
         let (s, c) = f.turn_deg.to_radians().sin_cos();
-        let uv: Vec<(f32, f32)> = corners
-            .iter()
-            .map(|p| (p[0] * c - p[1] * s, p[0] * s + p[1] * c))
-            .collect();
-        let lo = |k: fn(&(f32, f32)) -> f32, size: f32| {
-            (uv.iter().map(k).fold(f32::MAX, f32::min) / size).floor() as i64 - 1
-        };
-        let hi = |k: fn(&(f32, f32)) -> f32, size: f32| {
-            (uv.iter().map(k).fold(f32::MIN, f32::max) / size).ceil() as i64 + 1
-        };
+        let uv: Vec<(f32, f32)> = corners.iter().map(|p| (p[0] * c - p[1] * s, p[0] * s + p[1] * c)).collect();
+        let lo = |k: fn(&(f32, f32)) -> f32, size: f32| (uv.iter().map(k).fold(f32::MAX, f32::min) / size).floor() as i64 - 1;
+        let hi = |k: fn(&(f32, f32)) -> f32, size: f32| (uv.iter().map(k).fold(f32::MIN, f32::max) / size).ceil() as i64 + 1;
         let (u0, u1) = (lo(|p| p.0, f.cell_m[0]), hi(|p| p.0, f.cell_m[0]));
         let (v0, v1) = (lo(|p| p.1, f.cell_m[1]), hi(|p| p.1, f.cell_m[1]));
         (u0..=u1).flat_map(move |u| (v0..=v1).map(move |v| (u, v)))
@@ -434,10 +396,7 @@ impl Area {
     fn field_cell(&self, cu: i64, cv: i64) -> bool {
         let f = &self.biome.ground.fields;
         let seed = self.map.seed;
-        let centre = self.field_point(
-            (cu as f32 + 0.5) * f.cell_m[0],
-            (cv as f32 + 0.5) * f.cell_m[1],
-        );
+        let centre = self.field_point((cu as f32 + 0.5) * f.cell_m[0], (cv as f32 + 0.5) * f.cell_m[1]);
         // Farms keep near the roads.
         let road_d = self.road(centre[0], centre[1]).map_or(f32::MAX, |r| r.0);
         let near = 1.0 - smoothstep(f.near_road_m * 0.6, f.near_road_m, road_d);
@@ -492,10 +451,7 @@ impl Area {
             }
             let n = aq.spans as f32;
             let i = (t * n).round();
-            let at = [
-                aq.from[0] + (aq.to[0] - aq.from[0]) * i / n,
-                aq.from[1] + (aq.to[1] - aq.from[1]) * i / n,
-            ];
+            let at = [aq.from[0] + (aq.to[0] - aq.from[0]) * i / n, aq.from[1] + (aq.to[1] - aq.from[1]) * i / n];
             let r = dist2([x, z], at).sqrt();
             let edge = 3.6 + 1.4 * noise::fbm2(self.map.seed ^ 0x5B, x / 2.5, z / 2.5, 2);
             best = best.max(1.0 - smoothstep(edge - 1.5, edge, r));
@@ -521,6 +477,7 @@ impl Area {
         Cover { green, in_field }
     }
 
+
     /// Uncut ground at a point, 0..1: the long grass and wildflowers of the
     /// road verges, the grass strips between fields and the banks the sheep
     /// leave alone; patches of it on the open downs.
@@ -533,10 +490,7 @@ impl Area {
             let half = width * 0.5;
             off_road = noise::smoothstep(half + 0.1, half + 0.6, d);
             let reach = 3.5 + 1.5 * noise::fbm2(seed, x / 9.0, z / 9.0, 2);
-            w = w.max(
-                noise::smoothstep(half, half + 0.5, d)
-                    * (1.0 - noise::smoothstep(half + reach - 1.0, half + reach, d)),
-            );
+            w = w.max(noise::smoothstep(half, half + 0.5, d) * (1.0 - noise::smoothstep(half + reach - 1.0, half + reach, d)));
         }
         // The grass strips round the fields.
         let f = &self.biome.ground.fields;
@@ -556,9 +510,7 @@ impl Area {
     /// verge, soil, field, road, bank (see [`data::Paint`]); all 0 when the
     /// biome paints nothing. They add up to 1.
     pub fn paint(&self, x: f32, z: f32) -> [f32; 6] {
-        let Some(p) = &self.biome.ground.paint else {
-            return [0.0; 6];
-        };
+        let Some(p) = &self.biome.ground.paint else { return [0.0; 6] };
         let seed = self.map.seed ^ 0x5041_494E;
         let mut road = 0.0;
         let mut verge = 0.0;
@@ -574,35 +526,21 @@ impl Area {
         let slope = self.slope(x, z);
         let bank = rest * noise::smoothstep(p.bank_slope[0], p.bank_slope[1], slope);
         let flat = rest - bank;
-        let field = if self.in_field(x, z) {
-            flat - verge.min(flat)
-        } else {
-            0.0
-        };
+        let field = if self.in_field(x, z) { flat - verge.min(flat) } else { 0.0 };
         let verge = verge.min(flat - field);
         let open = flat - field - verge;
-        let worn = noise::smoothstep(0.35, 0.75, noise::fbm2(seed + 2, x / 11.0, z / 11.0, 3))
-            * p.worn.clamp(0.0, 1.0);
+        let worn = noise::smoothstep(0.35, 0.75, noise::fbm2(seed + 2, x / 11.0, z / 11.0, 3)) * p.worn.clamp(0.0, 1.0);
         let worn = worn.max(self.rubble(x, z) * 0.35);
         let soil = open * worn;
         let turf = open - soil;
-        [
-            turf.max(0.0),
-            verge.max(0.0),
-            soil.max(0.0),
-            field.max(0.0),
-            road.max(0.0),
-            bank.max(0.0),
-        ]
+        [turf.max(0.0), verge.max(0.0), soil.max(0.0), field.max(0.0), road.max(0.0), bank.max(0.0)]
     }
 
     // ---------------------------------------------------------------- bounds
 
     /// Walls and hedgerows along every field edge, walls along the roads.
     fn plan_bounds(&mut self) -> Result<(), AreaError> {
-        let Some(b) = self.biome.ground.bounds.clone() else {
-            return Ok(());
-        };
+        let Some(b) = self.biome.ground.bounds.clone() else { return Ok(()) };
         if b.segment_m <= 0.2 || b.hedge_spacing_m <= 0.2 {
             return bad("bounds: segment_m and hedge_spacing_m must be positive");
         }
@@ -612,21 +550,12 @@ impl Area {
         // Each edge of the grid once: (cell, cell across it, along u?).
         let mut edges = vec![];
         for &(u, v) in &self.field_cells {
-            for (nu, nv, vertical) in [
-                (u + 1, v, true),
-                (u, v + 1, false),
-                (u - 1, v, true),
-                (u, v - 1, false),
-            ] {
+            for (nu, nv, vertical) in [(u + 1, v, true), (u, v + 1, false), (u - 1, v, true), (u, v - 1, false)] {
                 // An edge between two fields is visited from both: keep one.
                 if self.field_cells.contains(&(nu, nv)) && (nu, nv) < (u, v) {
                     continue;
                 }
-                let (eu, ev) = if vertical {
-                    (u.max(nu), v)
-                } else {
-                    (u, v.max(nv))
-                };
+                let (eu, ev) = if vertical { (u.max(nu), v) } else { (u, v.max(nv)) };
                 edges.push((eu, ev, vertical));
             }
         }
@@ -639,11 +568,7 @@ impl Area {
             }
         };
         for (eu, ev, vertical) in edges {
-            let (a, c) = if vertical {
-                ((eu - 1, ev), (eu, ev))
-            } else {
-                ((eu, ev - 1), (eu, ev))
-            };
+            let (a, c) = if vertical { ((eu - 1, ev), (eu, ev)) } else { ((eu, ev - 1), (eu, ev)) };
             if self.field_cells.contains(&a) && self.field_cells.contains(&c) && one_field(a, c) {
                 continue;
             }
@@ -653,18 +578,10 @@ impl Area {
             // The edge in grid units, then walked in steps on the ground.
             let (u0, v0) = (eu as f32 * f.cell_m[0], ev as f32 * f.cell_m[1]);
             let len = if vertical { f.cell_m[1] } else { f.cell_m[0] };
-            let gate = rng
-                .chance(b.gate_chance)
-                .then(|| rng.range([0.2, 0.8]) * len);
+            let gate = rng.chance(b.gate_chance).then(|| rng.range([0.2, 0.8]) * len);
             let step = if wall { b.segment_m } else { b.hedge_spacing_m };
             let n = (len / step).ceil().max(1.0) as usize;
-            let at = |t: f32| {
-                if vertical {
-                    self.field_point(u0, v0 + t)
-                } else {
-                    self.field_point(u0 + t, v0)
-                }
-            };
+            let at = |t: f32| if vertical { self.field_point(u0, v0 + t) } else { self.field_point(u0 + t, v0) };
             for i in 0..n {
                 let (t0, t1) = (i as f32 * len / n as f32, (i + 1) as f32 * len / n as f32);
                 let tm = (t0 + t1) * 0.5;
@@ -679,10 +596,7 @@ impl Area {
                 if wall {
                     out.push(self.wall_piece(&b, p0, p1, &mut rng));
                 } else {
-                    let j = [
-                        mid[0] + rng.range([-0.4, 0.4]),
-                        mid[1] + rng.range([-0.4, 0.4]),
-                    ];
+                    let j = [mid[0] + rng.range([-0.4, 0.4]), mid[1] + rng.range([-0.4, 0.4])];
                     let k = rng.range([b.hedge_scale[0], b.hedge_scale[1]]);
                     out.push(Piece {
                         part: b.hedge_part.clone(),
@@ -708,10 +622,7 @@ impl Area {
                         if len < 1e-3 {
                             continue;
                         }
-                        let (nx, nz) = (
-                            -dz / len * side * rw.offset_m,
-                            dx / len * side * rw.offset_m,
-                        );
+                        let (nx, nz) = (-dz / len * side * rw.offset_m, dx / len * side * rw.offset_m);
                         let n = (len / b.segment_m).ceil() as usize;
                         for i in 0..n {
                             let (t0, t1) = (i as f32 / n as f32, (i + 1) as f32 / n as f32);
@@ -722,17 +633,11 @@ impl Area {
                                 // A run ends: walls follow gaps and gaps walls, in the shares asked.
                                 on = !on;
                                 let run = rng.range([rw.run_m[0], rw.run_m[1]]);
-                                left = if on {
-                                    run
-                                } else {
-                                    run * (1.0 - rw.share) / rw.share.max(0.05)
-                                };
+                                left = if on { run } else { run * (1.0 - rw.share) / rw.share.max(0.05) };
                             }
                             let mid = [(p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5];
                             // Not across another stretch of road (at bends) nor at the places.
-                            let clear_of_road = self
-                                .road(mid[0], mid[1])
-                                .is_some_and(|(d, w, _)| d > w * 0.5 + 2.0);
+                            let clear_of_road = self.road(mid[0], mid[1]).is_some_and(|(d, w, _)| d > w * 0.5 + 2.0);
                             if on && clear_of_road && self.bound_allowed(mid, 0.0) {
                                 out.push(self.wall_piece(&b, p0, p1, &mut rng));
                             }
@@ -749,15 +654,10 @@ impl Area {
     /// from its edge), on ground that is not too steep, clear of the places?
     fn bound_allowed(&self, p: [f32; 2], road_m: f32) -> bool {
         self.in_bounds(p[0], p[1])
-            && self
-                .road(p[0], p[1])
-                .is_none_or(|(d, w, _)| d > w * 0.5 + road_m)
+            && self.road(p[0], p[1]).is_none_or(|(d, w, _)| d > w * 0.5 + road_m)
             && self.slope(p[0], p[1]) < 0.6
             && !self.blocked_by_places(p[0], p[1], 2.0)
-            && self
-                .pois
-                .iter()
-                .all(|q| dist2(q.at, p) > (q.clear_m + 2.0).powi(2))
+            && self.pois.iter().all(|q| dist2(q.at, p) > (q.clear_m + 2.0).powi(2))
     }
 
     /// One stretch of dry-stone wall from p0 to p1, sunk at its low end and
@@ -768,22 +668,14 @@ impl Area {
         let len = (dx * dx + dz * dz).sqrt();
         let tall = rng.range([b.wall_height_m[0], b.wall_height_m[1]]);
         let low = h0.min(h1) - 0.15;
-        let size = self
-            .parts
-            .parts
-            .get(&b.wall_part)
-            .map_or([1.0, 1.0, 0.65], |p| p.size);
+        let size = self.parts.parts.get(&b.wall_part).map_or([1.0, 1.0, 0.65], |p| p.size);
         Piece {
             part: b.wall_part.clone(),
             pos: [(p0[0] + p1[0]) * 0.5, low, (p0[1] + p1[1]) * 0.5],
             yaw_deg: yaw_along(dx / len.max(1e-3), dz / len.max(1e-3)),
             pitch_deg: 0.0,
             roll_deg: 0.0,
-            scale: [
-                (len + 0.15) / size[0],
-                (tall + (h0 - h1).abs() + 0.15) / size[1],
-                rng.range([0.9, 1.1]),
-            ],
+            scale: [(len + 0.15) / size[0], (tall + (h0 - h1).abs() + 0.15) / size[1], rng.range([0.9, 1.1])],
         }
     }
 
@@ -816,10 +708,7 @@ impl Area {
         if rule.max_slope.is_some_and(|m| slope > m) || rule.min_slope.is_some_and(|m| slope < m) {
             return false;
         }
-        if self
-            .road(x, z)
-            .is_some_and(|(d, w, _)| d < w * 0.5 + 1.0 + rule.clear_m)
-        {
+        if self.road(x, z).is_some_and(|(d, w, _)| d < w * 0.5 + 1.0 + rule.clear_m) {
             return false;
         }
         if rule.not_in_fields && self.in_field(x, z) {
@@ -852,9 +741,7 @@ impl Area {
             let mut spots: Vec<([f32; 2], f32, Option<f32>)> = Vec::new();
             let centre = rule.centre.unwrap_or([0.0, 0.0]);
             if let Some(row) = &rule.row {
-                let n = row.count[0]
-                    + ((row_step * (row.count[1] - row.count[0] + 1) as f32) as u32)
-                        .min(row.count[1] - row.count[0]);
+                let n = row.count[0] + ((row_step * (row.count[1] - row.count[0] + 1) as f32) as u32).min(row.count[1] - row.count[0]);
                 let step = row.step_m[0] + (row.step_m[1] - row.step_m[0]) * row_step;
                 let mut list = vec![];
                 for i in 0..n {
@@ -872,26 +759,16 @@ impl Area {
                 let n = rng.count(sp.count);
                 let start = rng.f32() * std::f32::consts::TAU;
                 for i in 0..n {
-                    let a = start
-                        + i as f32 / n.max(1) as f32 * std::f32::consts::TAU
-                        + (rng.f32() - 0.5) * 0.35;
+                    let a = start + i as f32 / n.max(1) as f32 * std::f32::consts::TAU + (rng.f32() - 0.5) * 0.35;
                     let r = rng.range(sp.radius_m);
-                    spots.push((
-                        [centre[0] + a.sin() * r, centre[1] + a.cos() * r],
-                        0.0,
-                        Some(a.to_degrees()),
-                    ));
+                    spots.push(([centre[0] + a.sin() * r, centre[1] + a.cos() * r], 0.0, Some(a.to_degrees())));
                 }
             } else if let Some(sp) = &rule.scatter {
                 let n = rng.count(sp.count);
                 for _ in 0..n {
                     let a = rng.f32() * std::f32::consts::TAU;
                     let r = rng.range(sp.radius_m);
-                    spots.push((
-                        [centre[0] + a.sin() * r, centre[1] + a.cos() * r],
-                        0.0,
-                        Some(rng.f32() * 360.0),
-                    ));
+                    spots.push(([centre[0] + a.sin() * r, centre[1] + a.cos() * r], 0.0, Some(rng.f32() * 360.0)));
                 }
             } else {
                 let mut p = rule.at.unwrap_or(centre);
@@ -932,22 +809,10 @@ impl Area {
                 }
                 let w = to_world(at, yaw, local);
                 let ground = self.height(w[0], w[1]);
-                let size = self
-                    .parts
-                    .parts
-                    .get(&rule.part)
-                    .map_or([1.0; 3], |p| p.size);
-                let is_rock = self
-                    .parts
-                    .parts
-                    .get(&rule.part)
-                    .is_some_and(|p| p.shape == PartShape::Rock);
+                let size = self.parts.parts.get(&rule.part).map_or([1.0; 3], |p| p.size);
+                let is_rock = self.parts.parts.get(&rule.part).is_some_and(|p| p.shape == PartShape::Rock);
                 // Sink the foot a little so no edge floats on a slope.
-                let sink = if is_rock {
-                    0.25 * size[1] * s
-                } else {
-                    0.06 + 0.04 * size[1] * s * hs + 0.01 * tilt
-                };
+                let sink = if is_rock { 0.25 * size[1] * s } else { 0.06 + 0.04 * size[1] * s * hs + 0.01 * tilt };
                 out.push(Piece {
                     part: rule.part.clone(),
                     pos: [w[0], ground - sink + rule.lift_m + lift, w[1]],
@@ -972,12 +837,7 @@ impl Area {
             let mut rng = Rng::new(self.map.seed ^ hash3(0xAD, i as i64, 0));
             pieces.extend(self.expand(&spot.parts, [0.0, 0.0], 0.0, &mut rng, None));
             for p in &pieces {
-                if self
-                    .parts
-                    .parts
-                    .get(&p.part)
-                    .is_some_and(|d| d.shape != PartShape::Tree)
-                {
+                if self.parts.parts.get(&p.part).is_some_and(|d| d.shape != PartShape::Tree) {
                     self.sights.push([p.pos[0], p.pos[2]]);
                 }
             }
@@ -1046,10 +906,7 @@ impl Area {
             if aq.broken_spans.contains(&(j as u32)) {
                 continue;
             }
-            let mid = [
-                (stations[j][0] + stations[j + 1][0]) * 0.5,
-                (stations[j][1] + stations[j + 1][1]) * 0.5,
-            ];
+            let mid = [(stations[j][0] + stations[j + 1][0]) * 0.5, (stations[j][1] + stations[j + 1][1]) * 0.5];
             out.push(Piece {
                 part: "arch".into(),
                 pos: [mid[0], pier_top - arch_h, mid[1]],
@@ -1081,22 +938,14 @@ impl Area {
             });
             // Bushes and grass rooted in the silted channel along the deck.
             if self.parts.parts.contains_key("shrub") {
-                let mut rng = Rng::new(hash3(
-                    self.map.seed ^ 0xDEC4,
-                    aq.from[0].to_bits() as i64,
-                    j as i64,
-                ));
+                let mut rng = Rng::new(hash3(self.map.seed ^ 0xDEC4, aq.from[0].to_bits() as i64, j as i64));
                 let (ux, uz) = (dx / len, dz / len);
                 for _ in 0..rng.count([0, 3]) {
                     let t = rng.range([-0.45, 0.45]) * step;
                     let side = rng.range([-0.5, 0.5]);
                     out.push(Piece {
                         part: "shrub".into(),
-                        pos: [
-                            mid[0] + ux * t - uz * side,
-                            pier_top + channel_h - 0.1,
-                            mid[1] + uz * t + ux * side,
-                        ],
+                        pos: [mid[0] + ux * t - uz * side, pier_top + channel_h - 0.1, mid[1] + uz * t + ux * side],
                         yaw_deg: rng.range([0.0, 360.0]),
                         pitch_deg: 0.0,
                         roll_deg: 0.0,
@@ -1115,9 +964,7 @@ impl Area {
         let mut rng = Rng::new(hash3(self.map.seed ^ 0xF007, seed as i64, 1));
         let mut out = vec![];
         let mut drop = |part: &str, n: [u32; 2], d: [f32; 2], sink: f32, tilt: f32, s: [f32; 2]| {
-            let Some(def) = self.parts.parts.get(part) else {
-                return;
-            };
+            let Some(def) = self.parts.parts.get(part) else { return };
             // Heaped on one side more than the other.
             let side = rng.range([0.0, std::f32::consts::TAU]);
             for _ in 0..rng.count(n) {
@@ -1144,9 +991,7 @@ impl Area {
     /// A broken pier's ragged top (a few blocks left standing at odd angles)
     /// and the heap of fallen blocks round its foot.
     fn crumble(&self, at: [f32; 2], top: f32, ground: f32, yaw: f32, seed: u64) -> Vec<Piece> {
-        let Some(block) = self.parts.parts.get("block") else {
-            return vec![];
-        };
+        let Some(block) = self.parts.parts.get("block") else { return vec![] };
         let mut rng = Rng::new(hash3(self.map.seed ^ 0xC2B1, seed as i64, 0));
         let mut out = vec![];
         for _ in 0..rng.count([3, 6]) {
@@ -1157,11 +1002,7 @@ impl Area {
                 yaw_deg: yaw + rng.range([-25.0, 25.0]),
                 pitch_deg: rng.range([-8.0, 8.0]),
                 roll_deg: rng.range([-8.0, 8.0]),
-                scale: [
-                    rng.range([0.6, 1.0]),
-                    rng.range([0.8, 1.3]),
-                    rng.range([0.7, 1.0]),
-                ],
+                scale: [rng.range([0.6, 1.0]), rng.range([0.8, 1.3]), rng.range([0.7, 1.0])],
             });
         }
         for _ in 0..rng.count([10, 18]) {
@@ -1175,11 +1016,7 @@ impl Area {
                 yaw_deg: rng.range([0.0, 360.0]),
                 pitch_deg: rng.range([-25.0, 25.0]),
                 roll_deg: rng.range([-25.0, 25.0]),
-                scale: [
-                    rng.range([0.7, 1.1]),
-                    rng.range([0.8, 1.2]),
-                    rng.range([0.8, 1.1]),
-                ],
+                scale: [rng.range([0.7, 1.1]), rng.range([0.8, 1.2]), rng.range([0.8, 1.1])],
             });
         }
         out
@@ -1238,30 +1075,17 @@ impl Area {
                 let radius = rng.range(rr);
                 let height = rng.range(hr);
                 mound = Some(radius);
-                self.stamps.push(StampAt {
-                    at,
-                    kind: StampKind::Mound { radius, height },
-                });
+                self.stamps.push(StampAt { at, kind: StampKind::Mound { radius, height } });
             }
             if let Some(fr) = st.flatten_radius_m {
                 let radius = rng.range(fr);
                 let level = self.base(at[0], at[1]);
-                self.stamps.push(StampAt {
-                    at,
-                    kind: StampKind::Flatten { radius, level },
-                });
+                self.stamps.push(StampAt { at, kind: StampKind::Flatten { radius, level } });
             }
         }
         let pieces = self.expand(&r.parts, at, yaw, &mut rng, mound);
         self.sights.push(at);
-        self.pois.push(Poi {
-            recipe: recipe.into(),
-            at,
-            yaw_deg: yaw,
-            seed,
-            clear_m: r.clear_m,
-            pieces,
-        });
+        self.pois.push(Poi { recipe: recipe.into(), at, yaw_deg: yaw, seed, clear_m: r.clear_m, pieces });
     }
 
     /// Can a POI of this recipe stand here?
@@ -1280,10 +1104,7 @@ impl Area {
             }
         }
         if let Some(away) = w.away_from_road_m {
-            if self
-                .road(at[0], at[1])
-                .is_some_and(|(d, _, _)| d < away + r.clear_m)
-            {
+            if self.road(at[0], at[1]).is_some_and(|(d, _, _)| d < away + r.clear_m) {
                 return false;
             }
         }
@@ -1304,10 +1125,7 @@ impl Area {
                 if r.where_.on != "road_side" {
                     continue;
                 }
-                let every = r
-                    .where_
-                    .every_m
-                    .ok_or_else(|| AreaError(format!("{id}: road_side needs every_m")))?;
+                let every = r.where_.every_m.ok_or_else(|| AreaError(format!("{id}: road_side needs every_m")))?;
                 let offset = r.where_.offset_m.unwrap_or([4.0, 5.0]);
                 let mut rng = Rng::new(seed ^ hash3(0x0AD, ri as i64, id.len() as i64));
                 let mut next = rng.range([every[0] * 0.3, every[0]]);
@@ -1341,12 +1159,7 @@ impl Area {
         let open: Vec<(String, f32)> = ids
             .iter()
             .filter(|id| self.recipes[*id].where_.on == "open")
-            .map(|id| {
-                (
-                    id.clone(),
-                    self.map.pois.open_share.get(id).copied().unwrap_or(1.0),
-                )
-            })
+            .map(|id| (id.clone(), self.map.pois.open_share.get(id).copied().unwrap_or(1.0)))
             .collect();
         let total: f32 = open.iter().map(|o| o.1).sum();
         if open.is_empty() || total <= 0.0 {
@@ -1361,42 +1174,23 @@ impl Area {
                 let h = hash3(seed ^ 0xC0DE, ix, iz);
                 let jx = unit(h);
                 let jz = unit(h.rotate_left(21));
-                candidates.push((
-                    h,
-                    [
-                        b[0] + (ix as f32 + 0.15 + 0.7 * jx) * cell,
-                        b[1] + (iz as f32 + 0.15 + 0.7 * jz) * cell,
-                    ],
-                ));
+                candidates.push((h, [b[0] + (ix as f32 + 0.15 + 0.7 * jx) * cell, b[1] + (iz as f32 + 0.15 + 0.7 * jz) * cell]));
             }
         }
         candidates.sort_by_key(|c| c.0);
         let samples = self.sight_samples();
         let r2 = self.map.pois.sight_m * self.map.pois.sight_m;
-        let mut seen: Vec<bool> = samples
-            .iter()
-            .map(|s| self.sights.iter().any(|p| dist2(*s, *p) <= r2))
-            .collect();
+        let mut seen: Vec<bool> = samples.iter().map(|s| self.sights.iter().any(|p| dist2(*s, *p) <= r2)).collect();
         for (h, at) in candidates {
             // Only where it brings something into sight that was not.
-            let helps = samples
-                .iter()
-                .zip(&seen)
-                .any(|(s, v)| !v && dist2(*s, at) <= r2 * 0.6);
+            let helps = samples.iter().zip(&seen).any(|(s, v)| !v && dist2(*s, at) <= r2 * 0.6);
             if !helps {
                 continue;
             }
             let mut pick = unit(h.rotate_left(7)) * total;
             let mut order = open.clone();
             // Try the drawn recipe first, then the others.
-            order.rotate_left(
-                open.iter()
-                    .position(|(_, w)| {
-                        pick -= w;
-                        pick < 0.0
-                    })
-                    .unwrap_or(0),
-            );
+            order.rotate_left(open.iter().position(|(_, w)| { pick -= w; pick < 0.0 }).unwrap_or(0));
             for (id, _) in order {
                 let r = self.recipes[&id].clone();
                 if self.fits(&r, at) {
@@ -1424,10 +1218,7 @@ impl Area {
 
     /// The region's name, for the HUD.
     pub fn region_name(&self) -> String {
-        self.biome
-            .name
-            .clone()
-            .unwrap_or_else(|| title_case(&self.biome.id))
+        self.biome.name.clone().unwrap_or_else(|| title_case(&self.biome.id))
     }
 
     /// Every named place of the map (landmarks, hand spots, POIs): where it
@@ -1445,9 +1236,7 @@ impl Area {
             });
         }
         for spot in &self.map.hand_spots {
-            let Some(pieces) = self.hand_pieces.get(&spot.id).filter(|p| !p.is_empty()) else {
-                continue;
-            };
+            let Some(pieces) = self.hand_pieces.get(&spot.id).filter(|p| !p.is_empty()) else { continue };
             let n = pieces.len() as f32;
             let at = [
                 pieces.iter().map(|p| p.pos[0]).sum::<f32>() / n,
@@ -1456,26 +1245,13 @@ impl Area {
             // A long spot (an aqueduct) is near wherever one of its built
             // pieces is (not the trees that frame it from afar).
             let built = |p: &&Piece| {
-                self.parts
-                    .parts
-                    .get(&p.part)
-                    .is_some_and(|d| !matches!(d.shape, PartShape::Tree | PartShape::Rock))
+                self.parts.parts.get(&p.part).is_some_and(|d| !matches!(d.shape, PartShape::Tree | PartShape::Rock))
             };
-            let points: Vec<[f32; 2]> = pieces
-                .iter()
-                .filter(built)
-                .map(|p| [p.pos[0], p.pos[2]])
-                .collect();
+            let points: Vec<[f32; 2]> = pieces.iter().filter(built).map(|p| [p.pos[0], p.pos[2]]).collect();
             if points.is_empty() {
                 continue;
             }
-            out.push(Site {
-                name: name(&spot.name, &spot.id),
-                kind: SiteKind::Spot,
-                at,
-                radius_m: spot.clear_m + 6.0,
-                points,
-            });
+            out.push(Site { name: name(&spot.name, &spot.id), kind: SiteKind::Spot, at, radius_m: spot.clear_m + 6.0, points });
         }
         for p in &self.pois {
             let r = &self.recipes[&p.recipe];
@@ -1492,12 +1268,7 @@ impl Area {
 
     /// The colour of the rock on steep banks as sRGB bytes.
     pub fn rock_rgb(&self) -> [u8; 3] {
-        self.biome
-            .ground
-            .chalk
-            .as_deref()
-            .and_then(hex)
-            .unwrap_or([150, 140, 128])
+        self.biome.ground.chalk.as_deref().and_then(hex).unwrap_or([150, 140, 128])
     }
 
     /// The biome's dry ground colour as sRGB bytes.
@@ -1523,10 +1294,7 @@ pub struct Site {
 impl Site {
     /// Distance from (x, z) to the nearest of its points, metres.
     pub fn distance(&self, x: f32, z: f32) -> f32 {
-        self.points
-            .iter()
-            .map(|p| dist2(*p, [x, z]).sqrt())
-            .fold(f32::MAX, f32::min)
+        self.points.iter().map(|p| dist2(*p, [x, z]).sqrt()).fold(f32::MAX, f32::min)
     }
 }
 
@@ -1547,9 +1315,7 @@ pub fn title_case(id: &str) -> String {
         .filter(|w| !w.is_empty())
         .map(|w| {
             let mut c = w.chars();
-            c.next()
-                .map(|f| f.to_uppercase().chain(c).collect::<String>())
-                .unwrap_or_default()
+            c.next().map(|f| f.to_uppercase().chain(c).collect::<String>()).unwrap_or_default()
         })
         .collect::<Vec<_>>()
         .join(" ")
