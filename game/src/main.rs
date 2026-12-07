@@ -759,7 +759,7 @@ fn start_play(
     let mut fight_s = 0.0f32;
     let mut done_at: Option<f32> = None;
     // The map's towns, drawn whole when the player comes near.
-    let mut towns = solvane_game::towns::NearTowns::new(continent.clone());
+    let mut towns = solvane_game::towns::NearTowns::new(std::sync::Arc::new(solvane_game::towns::MapTowns::new(continent.clone())));
     let mut first = true;
     Ok(Box::new(move |world: &mut World, frame: &Frame| {
         if std::mem::take(&mut first) {
@@ -769,7 +769,7 @@ fn start_play(
             world.set_weathering(Weathering::new(0.6, 0.7)?.edge_width(0.05)?);
             world.set_camera_lens(FOV_Y, 0.1);
             world.set_sim_rate(Some(TICK_HZ))?;
-            let stats = land::spawn_land(world, &area, Some(&continent), true)?;
+            let stats = land::spawn_land(world, &area, Some(&continent), Some(towns.map()), true)?;
             world.report("piece_meshes", stats.piece_meshes);
             // Every town near the start at once (no pop-in on the first frames).
             let mut drawn = 0;

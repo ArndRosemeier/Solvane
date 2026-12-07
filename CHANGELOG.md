@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.079 (2026-12-07)
+- **Farmland round the towns, and their streets on the ground** (Engine 0.156): every town on the map now has its fields, meadows and farmsteads round it (strips of wheat, barley, beans and fallow with grass balks, ploughed furrows, fenced paddocks, haystacks, farmhouses with barns and stables). The town's streets, yards and fields are painted into the streamed ground: cobbles and gravel in the road texture, trodden earth and ruts as soil, standing grain as golden field with stalks near the eye, hay meadows left long. Wild trees and rocks keep off the farmland. One plan per town (`towns::MapTowns`, planned on first need) feeds both the ground and the drawing.
+- Older town walls (Engine 0.156): moss, lichen and stains on wall stone, broken and missing merlons, weathered and leaning palisade logs with broken tips, weeds along the foot and round the towers, fallen blocks outside stone walls.
+- Engine pinned at 0.156 (also brings 0.155, night under broken moons).
+
 ## 0.078 (2026-12-07)
 - **Towns are drawn in the game** (`towns::NearTowns`): when the player comes within 900 m of a settlement on the map (outside the hand-made patch), the town is planned from its map place (`town_site`, with the continent's own height and water) and spawned whole by Engine: houses, streets, stalls, its wall or palisade with open gates, smoke from every third chimney, and fire, smoke and light on the palisade's beacon towers. One town per frame, each once. The `continent` calibration flyover draws them too and reports `towns_drawn`.
 - `SOLVANE_START=<town>` now starts on the road just outside the town, facing its gate (it used to start in the market, among the stalls).
