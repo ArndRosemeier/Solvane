@@ -94,6 +94,8 @@ pub enum FrontOut {
     Stay,
     /// Into the world with this character (already saved).
     Play(Box<CharacterSave>),
+    /// Into a friend's world with this character: the invite code the host was given.
+    Join(Box<CharacterSave>, String),
     Quit,
 }
 
@@ -171,6 +173,11 @@ struct State {
     bases: BTreeMap<String, Base>,
     show: Showroom,
     note: Option<(String, f32)>,
+    /// Why the last game ended (a co-op session closed, a join failed), shown on the list
+    /// until another character is played.
+    notice: Option<String>,
+    /// The "Join a friend" row is open, with the code typed so far.
+    joining: Option<String>,
     confirm_delete: bool,
     dice: Dice,
     /// A scripted front end for verify runs: (seconds, what to do).
@@ -314,6 +321,10 @@ impl Front {
             bases: Base::all(root)?,
             show: Showroom::default(),
             note: None,
+            notice: std::env::var("SOLVANE_NOTICE")
+                .ok()
+                .filter(|n| !n.is_empty()),
+            joining: None,
             confirm_delete: false,
             dice: Dice(now_s()),
             script: vec![],
@@ -812,7 +823,12 @@ impl State {
             self.picked = i;
             self.confirm_delete = false;
         }
-        let right = Rect::from_min_size(pos2(w - 340.0, 300.0), vec2(300.0, 330.0));
+        if let Some(n) = &self.notice {
+            let r = Rect::from_min_size(pos2(w * 0.5 - 260.0, 96.0), vec2(520.0, 86.0));
+            ui.card("notice", r, false);
+            ui.paragraph(r.min + vec2(16.0, 14.0), r.width() - 32.0, n, "body");
+        }
+        let right = Rect::from_min_size(pos2(w - 340.0, 260.0), vec2(300.0, 400.0));
         ui.titled_panel(right, "");
         let b = |k: f32| {
             Rect::from_min_size(
@@ -836,7 +852,56 @@ impl State {
             }
         }
         if ui
-            .button("new", b(1.0), "New character", ButtonKind::Normal, true)
+            .button(
+                "join",
+                b(1.0),
+                "Join a friend",
+                ButtonKind::Normal,
+                playable,
+            )
+            .clicked
+        {
+            self.joining = match self.joining {
+                Some(_) => None,
+                None => Some(String::new()),
+            };
+        }
+        if let Some(code) = &mut self.joining {
+            let row = Rect::from_min_size(
+                pos2(right.min.x - 30.0, right.max.y + 16.0),
+                vec2(330.0, 120.0),
+            );
+            ui.card("join_row", row, false);
+            ui.label(
+                row.min + vec2(16.0, 12.0),
+                Align2::LEFT_TOP,
+                "Your friend's invite code",
+                "quiet",
+            );
+            let field = ui.text_field(
+                "code",
+                Rect::from_min_size(row.min + vec2(16.0, 52.0), vec2(180.0, 44.0)),
+                code,
+                "Code",
+                12,
+            );
+            let ok = !code.trim().is_empty() && playable;
+            let go = ui.button(
+                "join_go",
+                Rect::from_min_size(row.min + vec2(210.0, 50.0), vec2(104.0, 48.0)),
+                "Join",
+                ButtonKind::Primary,
+                ok,
+            );
+            if ok && (go.clicked || field.submitted) {
+                let code = code.trim().to_uppercase();
+                if let Some(Ok(s)) = self.list.get(self.picked).map(|l| &l.save) {
+                    self.out = Some(FrontOut::Join(Box::new(s.clone()), code));
+                }
+            }
+        }
+        if ui
+            .button("new", b(2.0), "New character", ButtonKind::Normal, true)
             .clicked
         {
             self.screen = Screen::Create;
@@ -851,7 +916,7 @@ impl State {
         if ui
             .button(
                 "delete",
-                b(2.0),
+                b(3.0),
                 del,
                 ButtonKind::Danger,
                 !self.list.is_empty(),
@@ -878,7 +943,7 @@ impl State {
             }
         }
         if ui
-            .button("quit", b(3.0), "Quit", ButtonKind::Normal, true)
+            .button("quit", b(4.0), "Quit", ButtonKind::Normal, true)
             .clicked
         {
             self.out = Some(FrontOut::Quit);

@@ -169,3 +169,40 @@ fn abilities_need_sight_and_a_hostile_one_pulls() {
     f.reset(a);
     assert!(!f.unit(a).engaged() && f.unit(a).hp() >= f.max_hp(a) - 0.01);
 }
+
+#[test]
+fn a_second_player_joins_a_fight_by_swinging() {
+    let r = rules();
+    let (mut f, me, a, _) = setup(&r);
+    // The mob is busy with the first player.
+    f.aggro(a, me);
+    let p = r
+        .player_sheet(
+            "warrior",
+            "human",
+            5,
+            GearSpec {
+                ilvl: 5,
+                rarity: Rarity::Uncommon,
+            },
+            "normal",
+        )
+        .unwrap();
+    let friend = f.add_unit_at(p, Side::Players, [6.0, 0.0, 6.5]);
+    f.set_controlled(friend, true);
+    f.set_target(friend, a);
+    f.set_auto_attack(friend, true);
+    let mut swung = false;
+    for _ in 0..100 {
+        f.step();
+        swung |= f
+            .take_events()
+            .iter()
+            .any(|e| matches!(e, FightEvent::Swing { unit, .. } if *unit == friend));
+    }
+    assert!(
+        f.unit(friend).engaged(),
+        "swinging put the friend in the fight"
+    );
+    assert!(swung, "the friend's auto-attack swings");
+}

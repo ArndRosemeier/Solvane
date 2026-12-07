@@ -118,7 +118,7 @@ A piece for nobody, for an unknown instrument or an unknown mood is an error too
 
 ## Open
 
-- Other players' bards are placed at their body, but this client does not draw other
-  players yet, so only your own bard is heard for now.
+- In co-op every screen makes its own improvisation of another player's bard from the
+  same songs: friends hear the same styles and intensity, not the same notes.
 - A weave starts on its own bar line, close to but not locked to the rules' song pulse.
 - Styles per people, a second bard joining the same frame, recorded instruments as an option.

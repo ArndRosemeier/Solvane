@@ -185,6 +185,15 @@ impl Held {
         Ok(m)
     }
 
+    /// Takes everything out of the hands (the body goes away).
+    pub fn clear(self, world: &mut World) {
+        for (_, _, parts) in self.shown {
+            for p in parts {
+                world.despawn(p);
+            }
+        }
+    }
+
     /// How many items are in hand now.
     pub fn count(&self) -> usize {
         self.shown.len()
