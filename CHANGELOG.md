@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.072 (2026-12-07)
+- **Towns from the world map** (`game/src/towns.rs`): every settlement place of `data/world/veridia/map.json` becomes an Engine `TownSite`: its size name an Engine size, its footprint the town's radius, its culture how its people build (human, halfling, coastal, frontier, dwarf, elf), its gates facing the map's roads (`road_dirs`: where each road line crosses the footprint), its `wall` a stone wall or a palisade, its `districts` quarters of other peoples, its `harbour` the shore. Cultures Engine does not build as towns yet (orc fortress, orc camp, camp, ruin) give no site. A fast test checks every town of a known people gets a site with its roads (Oakhaven: frontier, palisade; Valenport: stone wall, quarters, harbour); a slow one plans them all.
+- Engine pinned at 0.149 (town walls: stone and palisade, `Culture::frontier`).
+
 ## 0.071 (2026-12-07)
 - **The moon-glass HUD in the game** (alpha M3): the whole play screen is drawn on Engine's `UiSkin` (brass orrery rings holding cracked moon-glass, as in the mock Arnd chose). New: the armillary compass with the places ahead (a place's name and distance near the middle; marks only while a target hangs under it), party frames with portraits for every other player (click one to target them), the target astrolabe's arm swings as Tab moves along the foes, a bags button bottom right, the place name on arrival and refusals on the skin. The combat log is always there (systems/ENDGAME_UI.md). The old egui compass (`hud.rs`) is gone.
 - **Painted portraits** (Meta Muse, prompts in `game/ui/README.md`): the Actors-made player (from a face close-up in the game, `SOLVANE_SHOT=face`), one for each of the ten peoples (party frames, players as targets, `combat_hud::portrait_for` for character creation) and one for each Redjaw model (scout, ashpelt, pup, bone cackler) on the target frame. The HUD no longer shows the mock's Ysolde for the player.
