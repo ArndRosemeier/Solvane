@@ -22,6 +22,15 @@ pub enum Intent {
     /// Face this way: degrees, 0 faces +Z, 90 faces +X (Engine's yaw; turning
     /// right lowers it).
     Face { yaw_deg: f32 },
+    /// A co-op guest moved its own character (guests move themselves and
+    /// say where they went, `session.json` net): the host takes it as
+    /// Engine's motion report for that player. Never sent in solo play.
+    Moved {
+        feet: [f32; 3],
+        velocity: [f32; 3],
+        grounded: bool,
+        yaw_deg: f32,
+    },
     /// Walk instead of run while on.
     Walk(bool),
     /// Keep running forward without holding a key, until a forward move
@@ -44,6 +53,14 @@ pub enum Intent {
     StopCast,
     /// Take loot from a corpse (the mob's unit id): one thing, or all of it.
     Loot { corpse: u32, index: Option<u32> },
+    /// Speak to a named person (a quests.json id) standing near.
+    Hail { person: String },
+    /// Ask a person about a keyword of what they said.
+    Ask { person: String, keyword: String },
+    /// Take the quest a person offers.
+    AcceptQuest(String),
+    /// Give up a quest (it can be taken again).
+    AbandonQuest(String),
     /// Move, split, equip, unequip or destroy one of the player's things.
     Item(solvane_rules::inventory::ItemOp),
 }

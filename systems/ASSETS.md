@@ -11,15 +11,16 @@ lists every missing file (`game/src/main.rs` `check_assets`, `character::missing
 | `assets/metahuman/garments/<id>.glb/.json` | the garments fitted to that player | Actors `mh-export.mjs` | Epic MetaHuman (fitted to it) |
 | `assets/metahuman/peoples/<people>-<f\|m>/` | the 20 people bases: `character.glb`, `look.json`, `hair/`, `garments/` | Actors (wardrobe thread) | Epic MetaHuman |
 | `assets/mixamo/clips.pack` | the combat clips, encrypted | `pack_clips` from PrivateAssets `mixamo/clips/` | Adobe Mixamo, game use only |
+| `assets/rbstudio/clips.pack` | the townsfolk's work clips, encrypted | `tools/clips/rbstudio_clips.py` + `pack_clips` from PrivateAssets `fab-rbstudio-survivors/` | RBStudio on Fab (Standard License), inside the game only |
 
 Licence notes: [`assets/README.md`](../assets/README.md), `assets/metahuman/LICENSE.md`,
-`assets/mixamo/README.md`.
+`assets/mixamo/README.md`, `assets/rbstudio/README.md`.
 
 ## What the game checks at start
 
 Every people base (`character.glb`, `look.json`, each hair file its `look.json` lists), every
 garment of `data/looks/items.json` (base outfit and all armour tiers) for each base and for the
-player, the player's body and the clip pack. Later loads fail loudly too: a garment, hair piece
+player, the player's body and the clip pack; the townsfolk's work-clip pack and every garment `data/townsfolk.json` dresses them in (`townsfolk::missing_files`). Later loads fail loudly too: a garment, hair piece
 or morph that does not load is an error that names the file, never a skip.
 
 `SOLVANE_CLIPS=off` leaves the clip pack out on purpose (for test runs); the game says so.
@@ -31,6 +32,13 @@ is in the repo only as `clips.pack`: ChaCha20-Poly1305 over the library's files,
 memory while the player is built (`game/src/cliplib.rs`). The key is in the source, so this is a
 lock against taking the files, not against reading the code. A damaged pack fails to open
 (the cipher checks every byte).
+
+## The RBStudio work clips
+
+The Fab Standard License lets a game ship the clips inside it, but never as files on their own or
+in a public repository in the open. So they go the same way as the Mixamo clips: one encrypted
+`clips.pack`, opened in memory while the townsfolk are dressed. The townsfolk use the RBStudio
+clips for work and the Mixamo library for a few stances (talking, kneeling, praying, on guard).
 
 ## Replacing files
 

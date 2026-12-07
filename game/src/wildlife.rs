@@ -846,6 +846,138 @@ impl Wildlife {
         Ok(())
     }
 
+    /// A co-op guest's frame. The host's machine runs the herds; a guest
+    /// draws the animals the host has as units (those near a player), each
+    /// with a body of its own that follows where the host last saw it.
+    pub fn update_guest(
+        &mut self,
+        world: &mut World,
+        host: &Host,
+        dt: f32,
+    ) -> EngineResult<WildStats> {
+        let c = self.land.continent.clone();
+        let wild: Vec<UnitId> = host
+            .mobs()
+            .filter(|m| m.wild.is_some())
+            .map(|m| m.unit)
+            .collect();
+        for u in wild {
+            let Some(m) = host.mob(u) else { continue };
+            // The animal that draws this creature (data/wildlife.json members).
+            let animal = self
+                .file
+                .kinds
+                .values()
+                .flat_map(|k| k.members.iter())
+                .find(|x| x.creature == m.creature)
+                .map(|x| x.animal.clone())
+                .ok_or_else(|| {
+                    EngineError::InvalidValue(format!(
+                        "data/wildlife.json: no kind has the creature {} the host sent",
+                        m.creature
+                    ))
+                })?;
+            // Gone, or made over into another animal: the old body goes.
+            if self
+                .bodies
+                .get(&u)
+                .is_some_and(|b| m.gone || b.animal != animal)
+            {
+                if let Some(b) = self.bodies.remove(&u) {
+                    world.despawn(b.entity);
+                }
+            }
+            if m.gone {
+                continue;
+            }
+            let (to, yaw) = (Vec3::from_array(m.feet), m.yaw_deg);
+            if !self.bodies.contains_key(&u) {
+                let file = self.file.animals[&animal].herd.file.clone();
+                let model = self.model(&file)?;
+                let graph = self.graph(&animal)?;
+                let feet = Vec3::new(to.x, c.height(to.x, to.z), to.z);
+                let e = world.spawn_animated_shared(
+                    model,
+                    Place::new(feet.x, feet.y, feet.z).with_yaw_deg(yaw),
+                )?;
+                world.set_anim_graph(e, graph)?;
+                self.bodies.insert(
+                    u,
+                    Body {
+                        entity: e,
+                        animal: animal.clone(),
+                        cell: (i32::MIN, i32::MIN),
+                        index: 0,
+                        feet,
+                        yaw,
+                        scale: 1.0,
+                        dead_s: None,
+                    },
+                );
+            }
+            let alive = host.fight().unit(u).alive();
+            let b = self.bodies.get_mut(&u).expect("made above");
+            if !alive {
+                let first = b.dead_s.is_none();
+                let t = b.dead_s.get_or_insert(0.0);
+                *t += dt;
+                if self.file.animals[&b.animal].topple {
+                    let roll = (*t / 0.35).min(1.0) * 88.0;
+                    world.set_place(
+                        b.entity,
+                        Place::new(b.feet.x, b.feet.y, b.feet.z)
+                            .with_yaw_deg(b.yaw)
+                            .with_roll_deg(roll)
+                            .with_scale(b.scale),
+                    )?;
+                    world.set_anim_value(b.entity, "speed", 0.0)?;
+                } else if first {
+                    world.set_anim_value(b.entity, "speed", 0.0)?;
+                    world.set_anim_flag(b.entity, "dead", true)?;
+                }
+                continue;
+            }
+            if b.dead_s.take().is_some() {
+                world.set_anim_flag(b.entity, "dead", false)?;
+            }
+            let Some(o) = host.follow_order(u, b.feet.to_array(), dt) else {
+                continue;
+            };
+            let mut f = o.teleport.map_or(b.feet, Vec3::from_array);
+            f.x += o.velocity[0] * dt;
+            f.z += o.velocity[2] * dt;
+            f.y = c.height(f.x, f.z);
+            b.feet = f;
+            b.yaw = o.yaw_deg;
+            world.set_place(
+                b.entity,
+                Place::new(f.x, f.y, f.z)
+                    .with_yaw_deg(o.yaw_deg)
+                    .with_scale(b.scale),
+            )?;
+            world.set_anim_value(b.entity, "speed", o.velocity[0].hypot(o.velocity[2]))?;
+        }
+        // Units the host no longer has at all (a new world arrived).
+        let stale: Vec<UnitId> = self
+            .bodies
+            .keys()
+            .copied()
+            .filter(|u| host.mob(*u).is_none())
+            .collect();
+        for u in stale {
+            if let Some(b) = self.bodies.remove(&u) {
+                world.despawn(b.entity);
+            }
+        }
+        let dead = self.bodies.values().filter(|b| b.dead_s.is_some()).count();
+        Ok(WildStats {
+            animals: self.bodies.len(),
+            units: self.bodies.len() - dead,
+            dead,
+            ..Default::default()
+        })
+    }
+
     /// Swings and hits on the animals this file draws.
     pub fn on_fight_event(&mut self, world: &mut World, e: &FightEvent) -> EngineResult<()> {
         match e {
