@@ -42,5 +42,6 @@ pub mod outfit;
 pub mod portals;
 pub mod sky_clock;
 pub mod space;
+pub mod town_cats;
 pub mod towns;
 pub mod view;
