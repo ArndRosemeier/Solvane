@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.053 (2026-12-07)
+- **Swings no longer slide while running.** Engine animation layers (0.115, pinned since 0.052 at 0.118): sword swings and ability clips play on an upper-body layer over the stance, so a moving player keeps running with the legs while the arms swing or cast; standing still the whole body takes the clip (footwork), eased in between below 0.6 m/s. Flinches are additive (60 %) over any stance, so a heavy blow now shows while moving too. Death stops both layers. The fight's one-shot states (`swing_N`, `ab_<id>`, `flinch_N`) are now graph overlays with the same trigger names.
+
 ## 0.052 (2026-12-07)
 - **A grazed sward on the downs.** The open grass is now low and dense (0.24 m, was 0.45), so the land reads as sheep-cropped downland. Long grass and wildflowers stay where the ground is wild: road verges, field strips and banks. Shots: `calibration/game/shots/sward1-*.png`.
 - Engine 0.118: sun shadows near and far (a far cascade to 1.5 km on High, so the aqueduct and big trees cast long shadows across the downs; contact shadows under small things).
