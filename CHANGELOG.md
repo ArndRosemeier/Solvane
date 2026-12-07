@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.114 (2026-12-07)
+- **A town that comes into view no longer freezes the game.** Walking up to a second town held one frame for 2.2 to 2.5 s and the next for 0.4 s (the hitch guard on 0.102), and a Gate cast to Valenport one for over 10 s: the town was built and spawned on the main thread. Now a town within 1800 m of the player or of an open portal's far end (`towns::PREPARE_M`) is planned and built on a thread of its own (Engine 0.188 `prepare_town`) and handed to the world a few pieces a frame, nearest first: its solid boxes, then its houses, insides and ivy, then on a frame each its lamps, farm animals, cats and smoke. So a town at the far end of a portal appears a second or two after the cast, not with it. The towns round the start are still drawn behind the loading screen (`NearTowns::draw_now`). Left for their thread: planting a town's farm animals still takes one long frame.
+- **A town takes gigabytes less memory** (Engine 0.188): each of its thousand pieces and every ivy carried its own copy of its textures. The game had stopped fitting into the cloud test machine; it runs there again.
+- `SOLVANE_TOWNS=arrive` lets the start's town come in the background way too; verify reports how many towns came in while playing, how many frames took a slice, the longest slice and the last steps in ms.
+
 ## 0.113 (2026-12-07)
 - **New characters begin in a town** (Arnd: "Players should start in a town or city now"). A character without a saved place is put down on the road at the market of its people's town: humans, elves, goblins, drakeborn and umbral in Valenport, halflings and sylvan in Brambleford, dwarves, giantkin and orcs in Oakhaven (orcs until Grom-Vash is built, the peoples of other continents until those exist). Which town is data: `data/world/veridia/starts.json`. A saved character still wakes where it was; `SOLVANE_START` and `SOLVANE_WILD` still win.
 - **GM powers** (Arnd: "a GM power pool, for testing purposes"). The game menu (Escape) has "GM powers: on/off"; `SOLVANE_GM=1` turns them on at start. They are abilities like any other, in `data/gm.json`, added to the bar of whoever has the switch on, at any level and for any class, and saved with the character.
