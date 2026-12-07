@@ -22,26 +22,30 @@
 //! `calibration/assets/` with its own few clips.
 
 use engine::prelude::*;
+use engine::ui_skin::ButtonKind;
 use solvane_areas::continent::Continent;
 use solvane_areas::world::WorldMap;
 use solvane_areas::Area;
 use solvane_game::bodies::{self, con_color, CreatureModels, PlayerRig};
 use solvane_game::bot::{angle_diff, FightBot};
+use solvane_game::character::Base;
+use solvane_game::clips::style_key;
 use solvane_game::clips::ClipBook;
 use solvane_game::combat_hud::{CombatHud, HudInput};
 use solvane_game::encounters::{CreatureLooks, EncountersFile};
+use solvane_game::front::{self, Front, FrontOut, Step};
 use solvane_game::fx::{Bodies, Body, SpellFx, Stage, Timing, BOLT_MPS};
+use solvane_game::held::Held;
 use solvane_game::host::{Event, Host, Motion, TICK_HZ};
 use solvane_game::intent::Intent;
+use solvane_game::inventory_ui::InventoryUi;
+use solvane_game::items_check::ItemsCheck;
 use solvane_game::look::{LightFile, RegionLight};
 use solvane_game::nav::WalkMap;
 use solvane_game::space::LandSpace;
-use solvane_game::clips::style_key;
-use solvane_game::held::Held;
-use solvane_game::inventory_ui::InventoryUi;
-use solvane_game::items_check::ItemsCheck;
 use solvane_game::{item_view, land, view};
 use solvane_rules::fight::FightEvent;
+use solvane_rules::save::{default_save_root, now_s, CharacterSave, SaveDir, WorldSave};
 use solvane_rules::{Rules, UnitId};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -310,17 +314,118 @@ fn apply_light(world: &mut World, l: &RegionLight, hour: f32) -> EngineResult<()
     Ok(())
 }
 
+/// The game's version (the `VERSION` file), written into every save.
+const VERSION: &str = include_str!("../../VERSION");
+
+fn version() -> &'static str {
+    VERSION.trim()
+}
+
+/// The play loop: one per-frame closure, made when a character enters the world.
+type Play = Box<dyn FnMut(&mut World, &Frame) -> EngineResult<()>>;
+
 fn main() -> EngineResult<()> {
     // The rules live as long as the game (the fight borrows them).
     let rules: &'static Rules =
         Box::leak(Box::new(Rules::load(root().join("../data")).map_err(bad)?));
+    let settings = Settings::default()
+        .window(WIDTH, HEIGHT)
+        .vsync(false)
+        .quality(Quality::High);
+    // Verify runs and the demos go straight into the world with the default
+    // character; SOLVANE_DEMO=front scripts the front end instead (create a
+    // character, enter the world, save). SOLVANE_PLAY=<name> enters with a
+    // saved character.
+    let demo = setting("SOLVANE_DEMO");
+    let front_demo = demo.as_deref() == Some("front");
+    let direct = (std::env::var_os("ENGINE_VERIFY").is_some() || demo.is_some()) && !front_demo;
+    let mut front = if direct {
+        None
+    } else {
+        let mut f = Front::new(&root(), rules, version())?;
+        if front_demo {
+            let name: String = format!(
+                "Grakka{}",
+                ["a", "o", "u", "ash", "ul"][(now_s() % 5) as usize]
+            );
+            f.script(
+                vec![
+                    (0.5, Step::NewCharacter),
+                    (1.0, Step::People("orc".into())),
+                    (1.5, Step::Class("shaman".into())),
+                    (2.0, Step::RandomFace),
+                    (2.5, Step::Name(name)),
+                    (3.0, Step::Begin),
+                ],
+                7,
+            );
+        }
+        Some(f)
+    };
+    let mut play: Option<Play> = None;
+    if let Some(name) = setting("SOLVANE_PLAY") {
+        let saves = SaveDir::new(default_save_root(), rules);
+        let c = saves
+            .load_character(&solvane_rules::save::slug(&name), version())
+            .map_err(bad)?;
+        front = None;
+        play = Some(start_play(rules, Some(c), false)?);
+    } else if direct {
+        play = Some(start_play(rules, None, false)?);
+    }
+    let mut entering: Option<(CharacterSave, u32)> = None;
+    Engine::run_with_settings("Solvane", settings, move |world, frame| {
+        if frame.first {
+            // Escape is the game's: it clears the target or opens the game menu.
+            world.set_escape_quits(false);
+        }
+        if let Some(p) = play.as_mut() {
+            return p(world, frame);
+        }
+        let Some(f) = front.as_mut() else {
+            return Ok(());
+        };
+        // Into the world: one frame says so, the next loads it.
+        if let Some((c, n)) = entering.as_mut() {
+            *n += 1;
+            f.loading(frame, &format!("{} enters {}...", c.name, front::WORLD));
+            if *n >= 3 {
+                let c = c.clone();
+                entering = None;
+                f.leave(world);
+                play = Some(start_play(rules, Some(c), front_demo)?);
+            }
+            return Ok(());
+        }
+        match f.frame(world, frame)? {
+            FrontOut::Stay => {}
+            FrontOut::Quit => world.request_exit(),
+            FrontOut::Play(c) => entering = Some((*c, 0)),
+        }
+        Ok(())
+    })
+}
+
+/// The world with `character` in it (the default paladin when `None`).
+/// `front_demo`: a scripted run checks the save and leaves.
+fn start_play(
+    rules: &'static Rules,
+    character: Option<CharacterSave>,
+    front_demo: bool,
+) -> EngineResult<Play> {
     let area = Arc::new(Area::load(&land::areas_dir(), "suncoast_patch").map_err(bad)?);
     // The continent the patch is set into (world plan W1): the land beyond it.
     let continent = Arc::new(Continent::new(
-        // (The map names it "Veridia"; its folder is lower case, which matters off Windows.)
         WorldMap::load(
             &root().join("../data"),
-            &area.map.continent.as_deref().unwrap_or("veridia").to_lowercase(),
+            // The map names it for the HUD ("Veridia"); its folder is lower case
+            // (Linux file names are case-sensitive).
+            &area
+                .map
+                .continent
+                .as_deref()
+                .unwrap_or("veridia")
+                .to_lowercase(),
         )
         .map_err(bad)?,
         Some(area.clone()),
@@ -347,8 +452,10 @@ fn main() -> EngineResult<()> {
         .map_err(bad)?;
     let creature_models =
         CreatureModels::load(&root().join("assets/creatures"), looks, &creatures)?;
-    let demo = setting("SOLVANE_DEMO")
-        .map_or_else(|| std::env::var_os("ENGINE_VERIFY").is_some(), |v| v != "0");
+    // The front-end demo plays no bot: it only enters, saves and loads back.
+    let demo = !front_demo
+        && setting("SOLVANE_DEMO")
+            .map_or_else(|| std::env::var_os("ENGINE_VERIFY").is_some(), |v| v != "0");
     // SOLVANE_DEMO=items: no walk and no long fight, only the items pass
     // (a one-hit gnoll in front of the player, its loot, the inventory screen).
     let items_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "items");
@@ -384,7 +491,9 @@ fn main() -> EngineResult<()> {
         if let Some(way) = continent.route(place.at, [0.0, 0.0]) {
             if way.len() > 1 {
                 start.at = way[0];
-                start.yaw_deg = (way[1][0] - way[0][0]).atan2(way[1][1] - way[0][1]).to_degrees();
+                start.yaw_deg = (way[1][0] - way[0][0])
+                    .atan2(way[1][1] - way[0][1])
+                    .to_degrees();
             }
             // A town: start out on that road past its wall, facing the gate,
             // not in the market among the stalls.
@@ -418,7 +527,68 @@ fn main() -> EngineResult<()> {
         continent.height(start.at[0], start.at[1]) + 0.05,
         start.at[1],
     );
-    let who = host.join("Lorenzo", feet0.to_array(), start.yaw_deg);
+    // A saved character stands where it was (on this map), else at the start.
+    let saves = SaveDir::new(default_save_root(), rules);
+    // The whole continent is one walkable map: a place on it is a place in Veridia.
+    let map_id = area
+        .map
+        .continent
+        .clone()
+        .unwrap_or_else(|| "veridia".into());
+    let mut world_save = match &character {
+        Some(_) => saves
+            .load_world(front::WORLD, version())
+            .map_err(bad)?
+            .unwrap_or_else(|| WorldSave::new(front::WORLD, version(), now_s())),
+        None => WorldSave::new(front::WORLD, version(), now_s()),
+    };
+    let mut feet0 = feet0;
+    if let Some(p) = character
+        .as_ref()
+        .and_then(|c| c.place.as_ref())
+        .filter(|p| p.map == map_id)
+    {
+        feet0 = Vec3::new(
+            p.feet[0],
+            continent.height(p.feet[0], p.feet[2]) + 0.05,
+            p.feet[2],
+        );
+        start.yaw_deg = p.yaw_deg;
+    }
+    let who = match &character {
+        Some(c) => host
+            .join_saved(c, feet0.to_array(), start.yaw_deg)
+            .map_err(bad)?,
+        None => host.join("Lorenzo", feet0.to_array(), start.yaw_deg),
+    };
+    if character.is_some() {
+        let laid = host.restore_world(&world_save);
+        eprintln!(
+            "solvane: world {} restored ({laid} mobs still dead)",
+            world_save.name
+        );
+    }
+    // The character's look: its people's base, face sliders and height.
+    let base = character
+        .as_ref()
+        .map(|c| Base::find(&root(), &c.people, c.look.body));
+    let scale = match (&character, &base) {
+        (Some(c), Some(b)) => b.scale(rules, &c.people, &c.look),
+        _ => 1.0,
+    };
+    let face_weights = match (&character, &base) {
+        (Some(c), Some(b)) => solvane_game::character::face_weights(b, &c.look),
+        _ => vec![],
+    };
+    let height_m = character.as_ref().map_or(1.8, |c| c.look.height_m);
+    let mut character = character;
+    let mut played_s = character.as_ref().map_or(0.0, |c| c.played_s);
+    let mut clock_s = world_save.clock_s;
+    let mut since_save = 0.0f32;
+    let mut saved_at: Option<f32> = None;
+    let mut paused = false;
+    let menu_skin = UiSkin::load(root().join("ui/skin.json"))?;
+    let mut front_check = 0u32;
     let my_unit = host
         .player(who)
         .map(|p| p.unit)
@@ -432,7 +602,13 @@ fn main() -> EngineResult<()> {
     let style = rules.class(&kit.class).map_err(bad)?.weapon.style;
     let book = ClipBook::load(root().join("../data/looks/clips.json")).map_err(bad)?;
     let abilities: Vec<_> = abilities.iter().map(|a| (**a).clone()).collect();
-    let rig: PlayerRig = bodies::player_rig(&root(), &book, style, &abilities)?;
+    let rig: PlayerRig = bodies::player_rig_as(
+        &root(),
+        &book,
+        style,
+        &abilities,
+        base.as_ref().zip(character.as_ref().map(|c| &c.look)),
+    )?;
     eprintln!(
         "solvane: player {} with {} combat clips baked in {:.1} s",
         rig.kind, rig.baked, rig.bake_s
@@ -456,7 +632,9 @@ fn main() -> EngineResult<()> {
     let style_holds = book.holds.get(style_key(style)).copied();
     let mut items_check = ItemsCheck::default();
     // The player's painted portrait: one made from this model's face, else its people's.
+    // A made character has its own face: its people's portrait.
     let made = match rig.file.as_str() {
+        _ if character.is_some() => None,
         "lorenzo.glb" => Some("img/po_lorenzo.webp".to_string()),
         f => f
             .strip_suffix(".glb")
@@ -497,10 +675,6 @@ fn main() -> EngineResult<()> {
         .map(|h| h.to_string())
         .collect();
 
-    let settings = Settings::default()
-        .window(WIDTH, HEIGHT)
-        .vsync(false)
-        .quality(Quality::High);
     let mut body: Option<EntityId> = None;
     let mut mob_bodies: BTreeMap<UnitId, MobBody> = BTreeMap::new();
     // Bodies whose skeleton has no head joint (no look-at for them).
@@ -531,8 +705,9 @@ fn main() -> EngineResult<()> {
     let mut done_at: Option<f32> = None;
     // The map's towns, drawn whole when the player comes near.
     let mut towns = solvane_game::towns::NearTowns::new(continent.clone());
-    Engine::run_with_settings("Solvane", settings, move |world, frame| {
-        if frame.first {
+    let mut first = true;
+    Ok(Box::new(move |world: &mut World, frame: &Frame| {
+        if std::mem::take(&mut first) {
             world.set_view_distance(4000.0)?;
             apply_light(world, &light, hour)?;
             world.set_eye_adaptation(Some(EyeAdaptation::default()));
@@ -550,8 +725,13 @@ fn main() -> EngineResult<()> {
             world.report("towns_near_start", drawn);
             let b = world.spawn_animated_shared(
                 rig.model.clone(),
-                Place::new(feet0.x, feet0.y, feet0.z).with_yaw_deg(start.yaw_deg),
+                Place::new(feet0.x, feet0.y, feet0.z)
+                    .with_yaw_deg(start.yaw_deg)
+                    .with_scale(scale),
             )?;
+            for (m, w) in &face_weights {
+                let _ = world.set_morph_weight(b, m, *w);
+            }
             world.set_anim_graph(b, rig.graph())?;
             world.set_foot_ik(b, Some(FootIk::default()))?;
             body = Some(b);
@@ -563,7 +743,13 @@ fn main() -> EngineResult<()> {
             // the ground there, then let the character stand on it.
             cam.place(world, &continent, b, feet0);
             world.prepare_stream(30.0);
-            world.add_character(b, Character::default())?;
+            world.add_character(
+                b,
+                Character {
+                    height: Character::default().height * scale,
+                    ..Character::default()
+                },
+            )?;
             world.report("character", rig.kind);
             world.report("combat_clips", rig.baked);
             world.report("clip_bake_s", rig.bake_s);
@@ -572,7 +758,24 @@ fn main() -> EngineResult<()> {
         let now = frame.time;
 
         // 1. Intents: the bot on the rules tick, or the keys once a frame.
-        for _ in 0..frame.sim.steps {
+        // Escape with nothing targeted opens the game menu; a solo game pauses
+        // under it (session.json pause), co-op never does.
+        let esc = frame
+            .ui
+            .ctx()
+            .input(|i| i.key_pressed(engine::egui::Key::Escape));
+        let targeting = view::combat(&host, who).is_some_and(|v| v.target.is_some());
+        if character.is_some() && esc && (paused || !targeting) && !inv_ui.open {
+            paused = !paused;
+        }
+        let frozen = paused && rules.session.pause.solo;
+        let sim_steps = if frozen { 0 } else { frame.sim.steps };
+        if !frozen {
+            played_s += frame.dt as f64;
+            clock_s += frame.dt as f64;
+            since_save += frame.dt;
+        }
+        for _ in 0..sim_steps {
             world.begin_sim_step();
             host.tick();
             if demo && !items_demo && !hud_demo {
@@ -588,12 +791,12 @@ fn main() -> EngineResult<()> {
                 }
             }
         }
-        if !demo {
+        if !demo && !paused {
             inv_ui.keys(&frame.input);
         }
         let auto_attack = host.fight().unit(my_unit).auto_attacking();
         let mut held = vec![];
-        if !demo {
+        if !demo && !paused {
             let yaw = host.player(who).map_or(0.0, |p| p.yaw_deg);
             for i in controls.intents(&frame.input, frame.dt, yaw, &mut cam) {
                 host.apply_intent(who, i);
@@ -613,7 +816,9 @@ fn main() -> EngineResult<()> {
         if let Some(to) = order.teleport {
             world.set_place(
                 me,
-                Place::new(to[0], to[1] + 0.05, to[2]).with_yaw_deg(order.yaw_deg),
+                Place::new(to[0], to[1] + 0.05, to[2])
+                    .with_yaw_deg(order.yaw_deg)
+                    .with_scale(scale),
             )?;
         }
         world.walk(me, Vec3::from_array(order.velocity))?;
@@ -629,7 +834,9 @@ fn main() -> EngineResult<()> {
         }
         world.set_place(
             me,
-            Place::new(feet.x, feet.y, feet.z).with_yaw_deg(drawn_yaw),
+            Place::new(feet.x, feet.y, feet.z)
+                .with_yaw_deg(drawn_yaw)
+                .with_scale(scale),
         )?;
 
         // ... and the mobs, on the land (they never fall through it).
@@ -674,7 +881,8 @@ fn main() -> EngineResult<()> {
                     feet: at,
                 });
             }
-            let Some(o) = host.mob_order(u, frame.dt) else {
+            let play_dt = if frozen { 0.0 } else { frame.dt };
+            let Some(o) = host.mob_order(u, play_dt) else {
                 continue;
             };
             let mb = mob_bodies.get_mut(&u).expect("spawned above");
@@ -784,7 +992,7 @@ fn main() -> EngineResult<()> {
             Body {
                 entity: me,
                 alive: !dead,
-                height_m: 1.8,
+                height_m,
             },
         );
         for (u, b) in &mob_bodies {
@@ -798,7 +1006,8 @@ fn main() -> EngineResult<()> {
                 },
             );
         }
-        let looking = solvane_game::bodies::look_at_targets(world, host.fight(), &bodies, &mut headless);
+        let looking =
+            solvane_game::bodies::look_at_targets(world, host.fight(), &bodies, &mut headless);
         most_looking = most_looking.max(looking);
         for e in stage.due(now) {
             if let Some((line, tone)) = view::log_line(&host, who, &e) {
@@ -899,8 +1108,12 @@ fn main() -> EngineResult<()> {
             if e.name == "footstep" && state.grounded && e.entity == me {
                 steps += 1;
                 let on_road = match continent.patch_at(feet.x, feet.z) {
-                    Some(_) => area.road(feet.x, feet.z).is_some_and(|(d, w, _)| d < w * 0.5),
-                    None => continent.road_at(feet.x, feet.z).is_some_and(|r| r.distance < r.width_m * 0.5),
+                    Some(_) => area
+                        .road(feet.x, feet.z)
+                        .is_some_and(|(d, w, _)| d < w * 0.5),
+                    None => continent
+                        .road_at(feet.x, feet.z)
+                        .is_some_and(|r| r.distance < r.width_m * 0.5),
                 };
                 let (sound, volume) = if on_road {
                     (&step_stone, 0.12)
@@ -913,10 +1126,17 @@ fn main() -> EngineResult<()> {
         }
 
         // 5. Camera and HUD (the inventory screen turns the camera to face the player).
-        if let (Some(w), Some(l), Some(inv)) =
-            (wardrobe.as_mut(), outfit_looks.as_ref(), host.inventory(who))
-        {
-            w.sync(world, me, rules, l, inv)?;
+        if let (Some(w), Some(l), Some(inv)) = (
+            wardrobe.as_mut(),
+            outfit_looks.as_ref(),
+            host.inventory(who),
+        ) {
+            if w.sync(world, me, rules, l, inv)? {
+                // A new model: its face sliders again.
+                for (m, w) in &face_weights {
+                    let _ = world.set_morph_weight(me, m, *w);
+                }
+            }
         }
         face.update(world, me, frame.dt)?;
         if let (Some(h), Some(inv)) = (in_hand.as_mut(), host.inventory(who)) {
@@ -1004,7 +1224,13 @@ fn main() -> EngineResult<()> {
             }
         }
         world.report("face morphs", face.has_faces());
-        items_check.check(world, &host, who, in_hand.as_ref().map_or(0, Held::count), demo && bot_done);
+        items_check.check(
+            world,
+            &host,
+            who,
+            in_hand.as_ref().map_or(0, Held::count),
+            demo && bot_done,
+        );
 
         // Self-checks for verify runs.
         let ground = continent.height(feet.x, feet.z);
@@ -1109,6 +1335,184 @@ fn main() -> EngineResult<()> {
                 .collect::<Vec<_>>()
                 .join(" | "),
         );
+        // The game menu and saves (alpha M5).
+        if character.is_some() {
+            let autosave = since_save >= rules.session.save.autosave_seconds && host.calm();
+            let mut save_now = autosave;
+            let mut leave = None;
+            if paused {
+                match game_menu(frame, &menu_skin, now, host.calm(), saved_at) {
+                    Some(MenuPick::Resume) => paused = false,
+                    Some(MenuPick::Save) => save_now = true,
+                    Some(MenuPick::ToMenu) => {
+                        save_now = true;
+                        leave = Some(true);
+                    }
+                    Some(MenuPick::Quit) => {
+                        save_now = true;
+                        leave = Some(false);
+                    }
+                    None => {}
+                }
+            }
+            // SOLVANE_DEMO=front: save once the world has run a few seconds.
+            if front_demo && now > 8.0 && front_check == 0 {
+                save_now = true;
+                front_check = 1;
+            }
+            if save_now {
+                let c = character.as_ref().expect("checked above");
+                match host.character_save(
+                    who,
+                    c,
+                    front::WORLD,
+                    &map_id,
+                    played_s,
+                    now_s(),
+                    version(),
+                ) {
+                    Some(new) => {
+                        let wrote = saves.save_character(&new).and_then(|_| {
+                            world_save =
+                                host.world_save(world_save.clone(), clock_s, now_s(), version());
+                            saves.save_world(&world_save)
+                        });
+                        match wrote {
+                            Ok(_) => {
+                                saved_at = Some(now);
+                                since_save = 0.0;
+                                if !autosave {
+                                    combat_hud.say("Saved.".into(), "gold");
+                                }
+                            }
+                            Err(e) => combat_hud.say(format!("Not saved: {}", e.0), "bad"),
+                        }
+                        character = Some(new);
+                    }
+                    None => combat_hud.say("Nothing to save: the character left.".into(), "bad"),
+                }
+            }
+            if front_demo && front_check == 1 {
+                front_check = 2;
+                let c = character.as_ref().expect("checked above");
+                let stem = solvane_rules::save::slug(&c.name);
+                let back = saves.load_character(&stem, version());
+                world.check(
+                    "the made character saves and loads back the same",
+                    back.as_ref().is_ok_and(|b| b == c),
+                );
+                world.check(
+                    "the made character is an orc shaman",
+                    c.people == "orc" && c.class == "shaman",
+                );
+                world.check(
+                    "the saved place is where the character stands",
+                    c.place.as_ref().is_some_and(|p| {
+                        Vec3::from_array(p.feet).distance(feet) < 1.0 && p.map == map_id
+                    }),
+                );
+                world.report("front_demo_character", c.name.clone());
+                world.report(
+                    "front_demo_save",
+                    saves.character_path(&stem).display().to_string(),
+                );
+            }
+            match leave {
+                // Back to the menu: the game starts again on its list (Engine
+                // has no world reset yet, so a fresh start is the clean way).
+                Some(true) => {
+                    if let Ok(exe) = std::env::current_exe() {
+                        let _ = std::process::Command::new(exe).spawn();
+                    }
+                    world.request_exit();
+                }
+                Some(false) => world.request_exit(),
+                None => {}
+            }
+            world.report("paused", paused);
+            world.report("played_s", played_s);
+        }
         Ok(())
-    })
+    }))
+}
+
+/// What the game menu's buttons say.
+enum MenuPick {
+    Resume,
+    Save,
+    ToMenu,
+    Quit,
+}
+
+/// The game menu (Escape): a narrow glass panel over the dimmed world.
+fn game_menu(
+    frame: &Frame,
+    skin: &UiSkin,
+    now: f32,
+    calm: bool,
+    saved_at: Option<f32>,
+) -> Option<MenuPick> {
+    use engine::egui::{pos2, vec2, Align2, Rect};
+    let ui = frame.ui.skin(skin, now).design_height(900.0);
+    let s = ui.size();
+    ui.dim(0.55);
+    let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.5), vec2(340.0, 430.0));
+    ui.block("game_menu", panel);
+    ui.titled_panel(panel, "Paused");
+    let b = |k: f32| {
+        Rect::from_min_size(
+            pos2(panel.min.x + 40.0, panel.min.y + 80.0 + k * 66.0),
+            vec2(260.0, 50.0),
+        )
+    };
+    let mut pick = None;
+    if ui
+        .button("gm_resume", b(0.0), "Resume", ButtonKind::Primary, true)
+        .clicked
+    {
+        pick = Some(MenuPick::Resume);
+    }
+    if ui
+        .button("gm_save", b(1.0), "Save", ButtonKind::Normal, calm)
+        .clicked
+    {
+        pick = Some(MenuPick::Save);
+    }
+    if ui
+        .button(
+            "gm_menu",
+            b(2.0),
+            "Save and quit to menu",
+            ButtonKind::Normal,
+            true,
+        )
+        .clicked
+    {
+        pick = Some(MenuPick::ToMenu);
+    }
+    if ui
+        .button(
+            "gm_quit",
+            b(3.0),
+            "Save and quit game",
+            ButtonKind::Danger,
+            true,
+        )
+        .clicked
+    {
+        pick = Some(MenuPick::Quit);
+    }
+    let when = match saved_at {
+        Some(t) if now - t < 60.0 => "Saved just now".to_string(),
+        Some(t) => format!("Saved {} min ago", ((now - t) / 60.0).round() as i64),
+        None if calm => "Not saved yet this session".to_string(),
+        None => "Can't save in a fight".to_string(),
+    };
+    ui.label(
+        pos2(panel.center().x, panel.max.y - 30.0),
+        Align2::CENTER_CENTER,
+        &when,
+        "caption",
+    );
+    pick
 }

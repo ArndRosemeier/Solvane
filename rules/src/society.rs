@@ -169,6 +169,15 @@ pub struct CharacterFile {
     pub appearance: Note,
     /// The shift the bible's "(Kill-on-Sight)" deity penalties stand for.
     pub kill_on_sight_shift: f32,
+    pub start: Start,
+}
+
+/// Where a new character starts.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Start {
+    pub level: u32,
+    pub note: String,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
