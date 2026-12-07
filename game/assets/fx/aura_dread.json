@@ -1,0 +1,8 @@
+{
+  "name": "aura dread",
+  "layers": [
+    {"offset": [0, -0.1, 0], "fade_in": 0.4, "fade_out": 0.8, "kind": "volume", "look": "mist", "color": "#4a2a5a", "radius": [0.6, 0.6], "heat": [0.8, 0.8], "density": 0.8, "flow": [0, 0.4, 0], "detail": 4, "turbulence": 1.8, "erosion": 0.85, "phase": "status", "at": "target"},
+    {"fade_out": 0.8, "kind": "body", "look": "veins", "color": "#c02040", "amount": [0.3, 0.7], "phase": "status", "at": "target"},
+    {"fade_out": 0.8, "kind": "light", "color": "#802040", "intensity": [0.5, 0.5], "range": 2.5, "flicker": 0.4, "phase": "status", "at": "target"}
+  ]
+}

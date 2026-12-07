@@ -1,0 +1,11 @@
+{
+  "name": "aura mez",
+  "layers": [
+    {"phase": "status", "at": "target", "fade_in": 0.35, "fade_out": 0.8, "offset": [0, 0.55, 0], "kind": "sigil", "shape": "lattice", "radius": [0.3, 0.34], "spin": 0.08, "width": 0.0035, "color": "#c8d6ff", "glow": [5, 4]},
+    {"phase": "status", "at": "target", "fade_in": 0.6, "fade_out": 0.8, "offset": [0, 0.55, 0], "kind": "sigil", "shape": "lattice", "radius": [0.38, 0.42], "spin": -0.05, "width": 0.002, "color": "#7f9cff", "glow": [2.5, 2]},
+    {"phase": "status", "at": "target", "fade_in": 0.3, "fade_out": 0.8, "offset": [0, 0.55, 0], "kind": "volume", "look": "shimmer", "radius": [0.4, 0.45]},
+    {"phase": "status", "at": "target", "fade_out": 0.8, "kind": "body", "look": "glow", "color": "#8fa8ff", "amount": [0.4, 0.6], "glow": 0.6},
+    {"phase": "status", "at": "target", "kind": "particles", "rate": 18, "silhouette": "orb", "additive": true, "color": "#e0e8ff", "end_color": "#6080ff", "size": 0.008, "lifetime": 2.0, "spread": [0.35, 0.3, 0.35], "offset": [0, 0.55, 0], "velocity": [0, 0.05, 0], "jitter": [0.08, 0.08, 0.08], "glow": 4, "size_over_life": "fade_in_out"},
+    {"phase": "status", "at": "target", "fade_out": 0.8, "offset": [0, 0.55, 0], "kind": "light", "color": "#a0b4ff", "intensity": [0.5, 0.5], "range": 2.5}
+  ]
+}

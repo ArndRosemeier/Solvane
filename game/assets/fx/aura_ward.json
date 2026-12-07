@@ -1,0 +1,8 @@
+{
+  "name": "aura ward",
+  "layers": [
+    {"fade_in": 0.3, "fade_out": 0.5, "kind": "body", "look": "glow", "color": "#9fd0ff", "amount": [0.5, 0.5], "glow": 0.9, "phase": "status", "at": "target"},
+    {"fade_in": 0.3, "fade_out": 0.5, "kind": "sigil", "shape": "lattice", "radius": [0.62, 0.62], "spin": 0.05, "width": 0.0025, "color": "#bfe0ff", "glow": [1.8, 1.8], "phase": "status", "at": "target"},
+    {"fade_out": 0.5, "kind": "light", "color": "#a0c8ff", "intensity": [0.4, 0.4], "range": 2.5, "phase": "status", "at": "target"}
+  ]
+}
