@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.058 (2026-12-07)
+- **Glowing spell bolts read as light, not smoke.** In a verify run of the real fight, Flash of Dawn's trail and impact looked like a dirty grey puff with dark specks (the coloured part was an absorbing mist). The six element bolts (radiant, arcane, psychic, astral, nature, poison) now draw that part as soft emitting glow: a golden comet with light on the ground, a bright burst on the body. Checked in Engine's effects lab, side and target views.
+
 ## 0.057 (2026-12-07)
 - **Items in the game (alpha M2, first pass).** What you wear is now real items, and kills drop things you can pick up and wear.
   - Rules: `Inventory::apply(ItemOp)` owns the paper doll (19 places), the satchel, bags and coin: move, split, equip, take off, loot, buy, sell, destroy, repair, death wear. Every refusal has a message (no room, wrong slot, needs level, two-hander and shield, ...). The character sheet comes from the worn items (`Rules::worn_gear`, `player_sheet_with`); a test pins it to the modelled kit (attributes within 8 %, armour 10 %, weapon damage 6 %). The combat simulator's output is unchanged.
