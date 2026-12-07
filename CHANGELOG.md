@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.097 (2026-12-07)
+- **The bard is a song weaver you can hear** (Arnd: "very special", each song an improvisation in a style, several at once, never boring or obnoxious). New crate `song`: every song the bard keeps up is a part of ONE improvised piece. All songs share a pulse (one bar is the 3 second song pulse), a key and a chord progression that move on every 16 to 24 bars; each song has a style and a lane (Chant of Flame: frame drums and a drone; Hymn of Restoration: a choir; Selo's Accelerando: a whistle reel; Anthem of Alacrity: horn calls; Psalm of the Four Veils: a harp canon). One song leads each phrase, on the instrument the bard holds (lute, wind flute, brass horn, drum); more songs make it richer, not louder; travel is sparse, a fight is full. Resonant Thrust is a run on the instrument, Vexing Chord a stab that resolves.
+- **Town musicians play pieces** (Arnd: fitting the instrument they play, not endless). `Piece::compose(music, players, mood, seed)` writes a piece for up to four players (lute, wind flute, brass horn, drum, lyre, fiddle) in a mood (`tavern_lively`, `market_calm`, `evening_slow`): an intro, a tune, often a second tune, and an ending that comes home; each part renders on its own for a sound at the player, with its length and note times known.
+- Everything is synthesized by the crate (one voice, instruments as data, reverb, echo, limiter); rhythms, modes, instruments and the mix are in `data/music.json`, read strictly. See `systems/MUSIC.md`.
+- **Listen:** https://claude.ai/artifact/MHj2gF9WvcAKc2FV4LDUrR runs this crate and data in the browser (`song/web/`, a WebAssembly build). `song-render` writes WAV files with measurements.
+- Not in the game yet: the weave is made as it plays, which needs a live sound source in Engine (next). CI runs the `song` tests (13, about 3 seconds).
+
 ## 0.096 (2026-12-07)
 - **Bard instruments** (Arnd: the bard class had no instrument props). Twelve models made with AssetGenerator (`tools/weapons/instruments.py`, PR 247): lute, wind-flute, drum with its beater and brass horn for the bard's four instrument items, plus a lyre and a fiddle with its bow for inn bards, each in tier I (workshop wood, gut, dull brass) and tier II (heartwood, inlay, silver strings, bright brass). They are in `game/assets/items/instrument_<kind>_t<tier>.glb`.
 - Held like the weapons: `grip` is the playing hand, `grip2` the other hand, `sheath` where it hangs. New marks `mouth` (flute, horn) and `chin` (fiddle) are the player's head frame while playing, so the instrument sits as it is played. The drum's `beater` and the fiddle's `bow` are their own mesh node with the grip on them.

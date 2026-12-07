@@ -1,6 +1,6 @@
 name: ci
 
-# The tests of the game crates (rules, sims, co-op, areas, the game) on every push and pull request.
+# The tests of the game crates (rules, sims, co-op, areas, the game, the music) on every push and pull request.
 # CI test budget: they finish within 2 minutes of running (building them does not count);
 # see "Tests and the CI budget" in AGENTS.md. Slow tests are #[ignore = "slow"] and run in
 # the slow job, only when this workflow is started by hand ("Run workflow").
@@ -16,7 +16,7 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  CRATES: -p solvane_rules -p solvane_sim -p solvane_coop -p solvane_areas -p solvane_game
+  CRATES: -p solvane_rules -p solvane_sim -p solvane_coop -p solvane_areas -p solvane_game -p solvane_song
 
 jobs:
   tests:

@@ -3150,6 +3150,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "solvane_song_web"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "solvane_song",
+]
+
+[[package]]
 name = "spade"
 version = "2.15.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
