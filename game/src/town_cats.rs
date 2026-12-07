@@ -1,12 +1,16 @@
-//! The towns' cats: AssetGenerator's house cat (`game/assets/creatures`),
-//! set up by `data/cats.json`, let loose in every town as it is drawn.
+//! The towns' cats: AssetGenerator's house cat in its coats (tabby, grey,
+//! ginger, black; `game/assets/creatures`), set up by `data/cats.json`, let
+//! loose in every town as it is drawn, each cat's coat drawn by its share.
 //! Engine's `Cats` gives them their lives: they wander, sit and groom, loaf,
 //! nap (more by day), stalk and pounce, climb barrels, well rims, benches
 //! and fence posts (`settlement::perches`), trot over to a player who stands
 //! still and rub round their legs, and dart off, up onto a perch when they
 //! can, from a player who rushes at them.
 //!
-//! No stand-ins: without its model file the game does not start
+//! Cats keep to the houses: some start the day up on a barrel, a bench or a
+//! post, the others close by (Engine's `Cats`).
+//!
+//! No stand-ins: without its model files the game does not start
 //! ([`missing_files`] feeds the start-up check).
 
 use engine::prelude::*;
@@ -22,8 +26,8 @@ use std::sync::Arc;
 pub struct CatsFile {
     #[serde(rename = "_about", default)]
     _about: String,
-    /// The model, relative to the repository.
-    pub file: String,
+    /// The coats: one model each (the same cat, recoloured) and its share.
+    pub coats: Vec<Coat>,
     /// Ground speeds of its walk, trot, run and stalk (m/s).
     pub walk_mps: f32,
     pub trot_mps: f32,
@@ -39,19 +43,42 @@ pub struct CatsFile {
     pub max: usize,
 }
 
+/// One coat of the house cat.
+#[derive(Clone, Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Coat {
+    pub name: String,
+    /// The model, relative to the repository.
+    pub file: String,
+    /// How common it is against the other coats (any positive number).
+    pub share: f32,
+}
+
 /// `root` is the game crate's folder; data and assets lie beside it.
 fn load_file(root: &Path) -> Result<CatsFile, String> {
     let path = root.join("../data/cats.json");
     let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-    serde_json::from_str(&text).map_err(|e| format!("data/cats.json: {e}"))
+    let f: CatsFile = serde_json::from_str(&text).map_err(|e| format!("data/cats.json: {e}"))?;
+    if f.coats.is_empty()
+        || f.coats
+            .iter()
+            .any(|c| !(c.share.is_finite() && c.share > 0.0))
+    {
+        return Err(
+            "data/cats.json: coats needs at least one coat, each with a share above 0".into(),
+        );
+    }
+    Ok(f)
 }
 
-/// The model file the towns' cats need, if it is missing.
+/// The model files the towns' cats need that are missing.
 pub fn missing_files(root: &Path) -> Vec<PathBuf> {
     match load_file(root) {
-        Ok(f) => Some(root.join("..").join(&f.file))
+        Ok(f) => f
+            .coats
+            .iter()
+            .map(|c| root.join("..").join(&c.file))
             .filter(|p| !p.is_file())
-            .into_iter()
             .collect(),
         Err(_) => vec![root.join("../data/cats.json")],
     }
@@ -65,9 +92,11 @@ pub fn cats_for(f: &CatsFile, buildings: usize) -> usize {
 /// The towns' cats.
 pub struct TownCats {
     file: CatsFile,
-    model: Arc<AnimatedModel>,
+    /// One model per coat, in the file's order.
+    models: Vec<Arc<AnimatedModel>>,
     cats: Cats,
-    kind: Option<CatKind>,
+    /// The coats as kinds with their shares, once the first town is planted.
+    kinds: Vec<(CatKind, f32)>,
     land: Arc<Continent>,
     /// The towns planted (for the walkable test).
     plans: Vec<Arc<TownPlan>>,
@@ -77,21 +106,24 @@ pub struct TownCats {
 }
 
 impl TownCats {
-    /// Reads `data/cats.json` and the model.
+    /// Reads `data/cats.json` and the coats' models.
     pub fn load(root: &Path, land: Arc<Continent>) -> EngineResult<TownCats> {
         let file = load_file(root).map_err(EngineError::InvalidValue)?;
-        let path = root.join("..").join(&file.file);
-        let dir = path.parent().unwrap_or(root).to_path_buf();
-        let model = Arc::new(AnimatedModel::load_with(
-            &path,
-            &dir,
-            &EngineLimits::default(),
-        )?);
+        let mut models = Vec::new();
+        for coat in &file.coats {
+            let path = root.join("..").join(&coat.file);
+            let dir = path.parent().unwrap_or(root).to_path_buf();
+            models.push(Arc::new(AnimatedModel::load_with(
+                &path,
+                &dir,
+                &EngineLimits::default(),
+            )?));
+        }
         Ok(TownCats {
             file,
-            model,
+            models,
             cats: Cats::new(),
-            kind: None,
+            kinds: Vec::new(),
             land,
             plans: Vec::new(),
             last: None,
@@ -99,25 +131,26 @@ impl TownCats {
         })
     }
 
-    fn kind(&mut self) -> EngineResult<CatKind> {
-        if let Some(k) = self.kind {
-            return Ok(k);
+    fn kinds(&mut self) -> EngineResult<Vec<(CatKind, f32)>> {
+        if self.kinds.is_empty() {
+            let f = &self.file;
+            for (coat, model) in f.coats.iter().zip(&self.models) {
+                let k = self.cats.add_kind(
+                    Cat::new(format!("{} cat", coat.name), model.clone())
+                        .speeds(f.walk_mps, f.trot_mps, f.run_mps)
+                        .stalk_speed(f.stalk_mps)
+                        .scale(f.scale[0], f.scale[1])
+                        .friendly(f.friendly),
+                )?;
+                self.kinds.push((k, coat.share));
+            }
         }
-        let f = &self.file;
-        let k = self.cats.add_kind(
-            Cat::new("house cat", self.model.clone())
-                .speeds(f.walk_mps, f.trot_mps, f.run_mps)
-                .stalk_speed(f.stalk_mps)
-                .scale(f.scale[0], f.scale[1])
-                .friendly(f.friendly),
-        )?;
-        self.kind = Some(k);
-        Ok(k)
+        Ok(self.kinds.clone())
     }
 
     /// Lets a town's cats loose (a town just drawn); returns how many.
     pub fn plant(&mut self, world: &mut World, plan: &TownPlan) -> EngineResult<usize> {
-        let kind = self.kind()?;
+        let kinds = self.kinds()?;
         let land = self.land.clone();
         let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
         let ground = |x: f32, z: f32| land.height(x, z);
@@ -130,7 +163,7 @@ impl TownCats {
         let n = cats_for(&self.file, plan.buildings.len());
         let free = |x: f32, z: f32| cat_ground(plan, x as f64, z as f64) && dry(&land, x, z);
         self.cats
-            .add_town(world, kind, home, n, plan.seed, &ground, &free)?;
+            .add_town_of(world, &kinds, home, n, plan.seed, &ground, &free)?;
         self.plans.push(Arc::new(plan.clone()));
         Ok(n)
     }
@@ -189,6 +222,14 @@ impl TownCats {
     pub fn cats(&self) -> &Cats {
         &self.cats
     }
+
+    /// A cat's coat by name ("tabby", "ginger").
+    pub fn coat(&self, cat: &CatView) -> &str {
+        self.kinds
+            .iter()
+            .position(|k| k.0 == cat.kind)
+            .map_or("?", |i| self.file.coats[i].name.as_str())
+    }
 }
 
 /// Not under water.
@@ -207,10 +248,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_cat_set_up_reads_and_its_model_is_in_the_assets() {
+    fn the_cat_set_up_reads_and_its_models_are_in_the_assets() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));
         let f = load_file(root).expect("data/cats.json reads");
         assert_eq!(missing_files(root), Vec::<PathBuf>::new());
+        assert!(f.coats.len() >= 3, "a town's cats differ");
+        let mut names: Vec<&str> = f.coats.iter().map(|c| c.name.as_str()).collect();
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), f.coats.len(), "coat names are told apart");
         assert_eq!(cats_for(&f, 0), f.min);
         assert_eq!(cats_for(&f, 10_000), f.max);
         assert_eq!(daylight(12.0), 1.0);

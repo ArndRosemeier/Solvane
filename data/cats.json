@@ -1,6 +1,11 @@
 {
- "_about": "The towns' cats (game/src/town_cats.rs, Engine engine::cats). The model is AssetGenerator's creature_house_cat with its 25 cat clips; speeds are its clips' ground speeds (walk, trot, run measured from the foot slide; stalk is a creep). One cat for every houses_per_cat buildings of a town, between min and max. friendly: share of cats that come to a player who stands still.",
- "file": "game/assets/creatures/creature_house_cat.glb",
+ "_about": "The towns' cats (game/src/town_cats.rs, Engine engine::cats). The model is AssetGenerator's creature_house_cat with its 25 cat clips; coats are its recolour variants (same shape, clips and speeds), each cat's coat drawn by share. Speeds are the clips' ground speeds (walk, trot, run measured from the foot slide; stalk is a creep). One cat for every houses_per_cat buildings of a town, between min and max. friendly: share of cats that come to a player who stands still.",
+ "coats": [
+  {"name": "tabby", "file": "game/assets/creatures/creature_house_cat.glb", "share": 3},
+  {"name": "grey", "file": "game/assets/creatures/creature_house_cat_grey.glb", "share": 3},
+  {"name": "ginger", "file": "game/assets/creatures/creature_house_cat_ginger.glb", "share": 2},
+  {"name": "black", "file": "game/assets/creatures/creature_house_cat_black.glb", "share": 2}
+ ],
  "walk_mps": 0.354,
  "trot_mps": 0.68,
  "run_mps": 2.0,

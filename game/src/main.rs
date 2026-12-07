@@ -1306,14 +1306,22 @@ fn start_play(
             Some((stock, n))
         }
     };
-    // SOLVANE_CAT=<n>: a shot of the n-th nearest town cat, 2.4 m off and 1.1 m up.
-    let shot_cat = match setting("SOLVANE_CAT") {
+    // SOLVANE_CAT=<n> or perched[:n]: a shot of the n-th nearest town cat (of
+    // those up on a barrel, bench or post), 2.4 m off and 1.1 m up.
+    let shot_cat: Option<(bool, usize)> = match setting("SOLVANE_CAT") {
         None => None,
-        Some(v) => Some(
-            v.trim()
+        Some(v) => {
+            let t = v.trim();
+            let (up, n) = match t.strip_prefix("perched") {
+                Some("") => (true, "0"),
+                Some(rest) => (true, rest.strip_prefix(':').unwrap_or("?")),
+                None => (false, t),
+            };
+            let n = n
                 .parse::<usize>()
-                .map_err(|_| bad(format!("SOLVANE_CAT={v:?}: use <n>")))?,
-        ),
+                .map_err(|_| bad(format!("SOLVANE_CAT={v:?}: use <n> or perched[:n]")))?;
+            Some((up, n))
+        }
     };
     // SOLVANE_WILD=<n> or <kind>[:n]: a shot of a wild group (nearest first).
     let shot_wild: Option<(Option<String>, usize)> = match setting("SOLVANE_WILD") {
@@ -1887,6 +1895,9 @@ fn start_play(
                 .count();
             world.report("cats perched", perched);
             world.report("cats asleep", asleep);
+            let mut coats: Vec<&str> = all.iter().map(|v| c.coat(v)).collect();
+            coats.sort_unstable();
+            world.report("cat coats", coats.join(" "));
             let on_land = all.iter().all(|v| v.at.is_finite());
             world.check("cats stand on the land", on_land);
         }
@@ -2340,8 +2351,10 @@ fn start_play(
                 world.look_at_up(eye, mid + Vec3::Y * 0.6, Vec3::Y);
             }
         }
-        if let (Some(n), Some(c)) = (shot_cat, towns.cats()) {
-            let mut near: Vec<CatView> = c.cats().cats().collect();
+        if let (Some((up, n)), Some(c)) = (shot_cat, towns.cats()) {
+            let mut near: Vec<CatView> = (c.cats().cats())
+                .filter(|v| !up || v.perched.is_some())
+                .collect();
             let d = |v: &CatView| (v.at - feet).with_y(0.0).length();
             near.sort_by(|a, b| d(a).total_cmp(&d(b)));
             if let Some(v) = near.get(n % near.len().max(1)) {
@@ -2349,7 +2362,7 @@ fn start_play(
                 let eye = v.at + side * 2.4;
                 let eye = eye.with_y(continent.height(eye.x, eye.z).max(v.at.y) + 1.1);
                 world.look_at_up(eye, v.at + Vec3::Y * 0.2, Vec3::Y);
-                let what = format!("{:?} perched {:?}", v.activity, v.perched);
+                let what = format!("{} {:?} perched {:?}", c.coat(v), v.activity, v.perched);
                 world.report("shot cat", what);
             }
         }
