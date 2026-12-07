@@ -1,5 +1,5 @@
 {
-  "note": "What spells look and sound like. Each name is an effect file in game/assets/fx/ (Engine Fx JSON: cast, travel, impact and status layers; sounds beside them). A spell shows its ability override, else heal, else its damage type, else hex (a spell at a foe without direct damage). A status shows an aura for as long as it lasts: by status id, else the first matching tag, else shield for absorbs. Power grows with the ability's unlock level: bigger, brighter spells later on.",
+  "note": "What spells look and sound like. Each name is an effect file in game/assets/fx/ (Engine Fx JSON: cast, travel, impact and status layers; sounds beside them). A spell shows its ability override, else heal, else its damage type, else hex (a spell at a foe without direct damage). A status shows an aura for as long as it lasts: by status id, else the first matching tag, else shield for absorbs. Each tick of damage over time pulses on the body (ticks, by damage type; heal for healing over time). Power grows with the ability's unlock level: bigger, brighter spells later on.",
   "levels": [1, 60],
   "power": [1.0, 4.0],
   "abilities": {
@@ -48,5 +48,23 @@
     ["slow", "aura_chill"],
     ["hot", "aura_holy"]
   ],
-  "shield": "aura_ward"
+  "shield": "aura_ward",
+  "ticks": {
+    "fire": "tick_fire",
+    "cold": "tick_frost",
+    "shadow": "tick_shadow",
+    "disease": "tick_shadow",
+    "poison": "tick_poison",
+    "nature": "tick_poison",
+    "slash": "tick_bleed",
+    "pierce": "tick_bleed",
+    "blunt": "tick_bleed",
+    "arcane": "tick_arcane",
+    "psychic": "tick_arcane",
+    "astral": "tick_arcane",
+    "lightning": "tick_arcane",
+    "spirit": "tick_arcane",
+    "radiant": "tick_light",
+    "heal": "tick_light"
+  }
 }

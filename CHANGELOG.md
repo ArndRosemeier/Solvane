@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.068 (2026-12-07)
+- **Real roots for the root spell** (Engine 0.148 `roots` effect layer): when something is rooted, gnarled roots burst out of the ground round it, overshoot, coil up its body and hold it, with broken root stumps round it, dirt clods, dust, cracked ground, a soft green sap light and rising sparks; they sink back into the soil when the root ends (`game/assets/fx/aura_root.json`, made against `vfx/concepts/root.webp`).
+- **Damage and healing over time show each tick**: a short pulse on the body every time a DoT or HoT ticks, by damage type: embers and char for fire, rime for cold, violet veins and ash for shadow and disease, green veins and dripping venom for poison and nature, blood spatter for bleeds, a violet flare for arcane, psychic, astral, lightning and spirit, gold motes for radiant and heals. Each has a quiet sound (one new: `sounds/tick_bleed.mp3`, Seed Audio). Data: `data/fx.json` `ticks`.
+
 ## 0.067 (2026-12-07)
 - **Clouds that cover the sun** (Engine 0.147): the volumetric clouds now cast shadows. A cloud passing in front of the sun dims the sunlight on the land, softens the wall and tree shadows under thin cloud, and its shadow drifts across the hills with the wind, so a sunny valley next to a shaded one is common. The sun disc and its glare hide behind cloud, the air below a cloud darkens a little (light shafts show where the sun stands behind broken cloud), and haze and ground mist lose their sunlit glow in cloud shade. No data change: light.json's clouds cast shadows at full strength by default (`VolumetricClouds::shadows`, 0..1). To compare, start with `ENGINE_CLOUD_SHADOWS=0`. References and shots: `calibration/cloud_shadows/` (concept views, two paint-overs, before/after).
 

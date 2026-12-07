@@ -72,6 +72,10 @@ pub struct FxTable {
     pub tags: Vec<(String, String)>,
     /// Aura of a status that absorbs damage (a ward).
     pub shield: String,
+    /// A pulse on the body for each tick of damage over time, by damage
+    /// type, and `heal` for healing over time.
+    #[serde(default)]
+    pub ticks: BTreeMap<String, String>,
 }
 
 impl FxTable {
@@ -88,6 +92,7 @@ impl FxTable {
             .chain(self.damage.values())
             .chain(self.statuses.values())
             .chain(self.tags.iter().map(|(_, n)| n))
+            .chain(self.ticks.values())
             .chain([&self.heal, &self.hex, &self.shield])
             .map(|s| s.as_str())
             .filter(|s| !s.is_empty())
@@ -123,6 +128,22 @@ impl FxTable {
             },
         };
         (!name.is_empty()).then_some(name)
+    }
+
+    /// The pulse for one tick of damage over time of `dtype`.
+    pub fn tick(&self, dtype: solvane_rules::data::DamageType) -> Option<&str> {
+        self.ticks
+            .get(&damage_key(dtype))
+            .map(String::as_str)
+            .filter(|n| !n.is_empty())
+    }
+
+    /// The pulse for one tick of healing over time.
+    pub fn heal_tick(&self) -> Option<&str> {
+        self.ticks
+            .get("heal")
+            .map(String::as_str)
+            .filter(|n| !n.is_empty())
     }
 
     /// Effect power for an ability that unlocks at `level`.
@@ -279,6 +300,36 @@ impl SpellFx {
                     self.auras.insert((*unit, status.clone()), h);
                 }
             }
+            // Damage and healing over time: a pulse on the body each tick.
+            FightEvent::Hit {
+                target,
+                cause: Cause::Status(_),
+                dtype,
+                ..
+            } => {
+                let name = self.table.tick(*dtype).map(str::to_string);
+                if let (Some(name), Some(body)) = (name, bodies.get(*target)) {
+                    self.play(
+                        world,
+                        &name,
+                        FxPlay::on(body.entity).height(body.height_m.max(0.3)),
+                    );
+                }
+            }
+            FightEvent::Healed {
+                target,
+                cause: Cause::Status(_),
+                ..
+            } => {
+                let name = self.table.heal_tick().map(str::to_string);
+                if let (Some(name), Some(body)) = (name, bodies.get(*target)) {
+                    self.play(
+                        world,
+                        &name,
+                        FxPlay::on(body.entity).height(body.height_m.max(0.3)),
+                    );
+                }
+            }
             FightEvent::StatusOff { unit, status } => {
                 if let Some(h) = self.auras.remove(&(*unit, status.clone())) {
                     world.stop_fx(h);
@@ -410,6 +461,7 @@ fn delay_of(delays: &BTreeMap<(UnitId, String), f32>, user: UnitId, cause: &Caus
 #[cfg(test)]
 mod tests {
     use super::*;
+    use solvane_rules::data::Periodic;
     use solvane_rules::fight::MissKind;
     use solvane_rules::Rules;
     use std::path::PathBuf;
@@ -450,6 +502,13 @@ mod tests {
                     }
                 }
                 for s in &a.effects.statuses {
+                    // Damage over time pulses on the body each tick.
+                    if let Some(Periodic::Damage { dtype, .. }) = &s.periodic {
+                        assert!(t.tick(*dtype).is_some(), "no tick pulse for {dtype:?}");
+                    }
+                    if matches!(s.periodic, Some(Periodic::Heal { .. })) {
+                        assert!(t.heal_tick().is_some(), "no tick pulse for healing");
+                    }
                     if ["mez", "stun", "root", "fear", "dot"]
                         .iter()
                         .any(|g| s.tags.iter().any(|t| t == g))
