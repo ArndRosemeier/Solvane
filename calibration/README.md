@@ -13,6 +13,7 @@ and with which prompts is in the README there); the rest uses Engine's generated
 | --- | --- | --- |
 | `plate07` | `07_torchlit_dungeon_delve.jpg` | night, rain, wet stone, torch and cold lamps with shadows, the Pale Crown, fog |
 | `patch` | none: a generated 1 km² of the Suncoast Downs from `data/areas/` | the area method: generated land, POI recipes, hand spots; grass and barley on streamed ground; the hero view and the walking audit (`PATCH_VIEW=hero|audit`) against `patch/concept/` and `patch/reference/` |
+| `continent` | none: Veridia from `data/world/veridia/map.json` with the Suncoast patch set in | the walkable continent (world plan W1): `CONT_VIEW=fly` along the roads from `CONT_FROM` to `CONT_TO` (Valenport to Grom-Vash) with a frame log (`target/continent/frames.csv`, frame time per region), `tour` (stops along the way, for shots), `place` (`CONT_EYE`/`CONT_LOOK`) |
 | `game` | none: the game itself (`game/`, `solvane_game`) | the third-person game camera on the Suncoast patch: concept views from the description (`game/concept/`), paint-overs of the game's own frames (`game/reference/`), shots per pass (`game/shots/`) |
 | `closeup` | none (Engine's `materials_up_close` scene) | stone from across a court and from half a metre; `CLOSEUP_TEXTURES=texgen` swaps in Engine's textures for a side-by-side |
 

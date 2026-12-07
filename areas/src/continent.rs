@@ -1,0 +1,1097 @@
+//! A continent's land, made from its macro map ([`WorldMap`]): the height,
+//! the water and the region weights at any point, in layers applied in a
+//! fixed order (world plan W1, "How the land is made"):
+//!
+//! 1. region shape: each region's base height and relief, blended into its
+//!    neighbours' over `land.blend_m` (weights `exp(-d / blend_m)` from its
+//!    outline), plus the ridges; near an authored map (the Suncoast patch)
+//!    the land eases into that map's own height;
+//! 2. the coast: land falls to the sea over `shore_m` (`cliff_shore_m` where
+//!    the region has cliffs), the sea floor shelves away;
+//! 3. river valleys: banks and shoulders down to the river's surface, which
+//!    only ever falls from source to mouth;
+//! 4. lakes: a bed under the surface and a lip round it, so the water holds;
+//! 5. places: flat pads under towns and camps;
+//! 6. roads: graded to their class's steepest slope and level across;
+//! 7. river channels: cut last, so a road crosses on a bridge, or through a
+//!    shallow ford where the map says so.
+//!
+//! Inside an authored map's bounds the land is that map's own ([`Area`]),
+//! unchanged. Everything is a pure function of the map file: the same file
+//! gives the same world. The slow parts (region weights and the coast's
+//! distance) are baked once into rasters.
+
+use std::sync::Arc;
+
+use crate::noise::{fbm2, smoothstep};
+use crate::world::{inside, polyline_distance, WorldMap, P2};
+use crate::Area;
+
+/// The steepest a road of a class may climb (rise per metre).
+pub fn max_grade(class: &str) -> f32 {
+    match class {
+        "causeway" => 0.08,
+        "road" => 0.12,
+        _ => 0.18,
+    }
+}
+
+/// How far from the patch's edge the land outside eases into the patch's own.
+const PATCH_EASE_M: f32 = 400.0;
+/// The lip round a lake: how far out it reaches and how high over the water.
+const LAKE_LIP_M: f32 = 30.0;
+const LAKE_LIP_RISE: f32 = 1.2;
+/// A river's bank top over its surface, and how wide the bank is.
+const BANK_RISE: f32 = 0.8;
+const BANK_M: f32 = 6.0;
+/// How deep a ford is.
+const FORD_DEPTH: f32 = 0.35;
+/// Spacing of the densified river and road lines.
+const STEP_M: f32 = 10.0;
+
+/// A raster over the continent's bounds.
+#[derive(Clone, Copy, Debug)]
+struct Grid {
+    x0: f32,
+    z0: f32,
+    cell: f32,
+    nx: usize,
+    nz: usize,
+}
+
+impl Grid {
+    fn new(bounds: [f32; 4], cell: f32) -> Grid {
+        let nx = ((bounds[2] - bounds[0]) / cell).ceil() as usize + 1;
+        let nz = ((bounds[3] - bounds[1]) / cell).ceil() as usize + 1;
+        Grid { x0: bounds[0], z0: bounds[1], cell, nx, nz }
+    }
+
+    fn len(&self) -> usize {
+        self.nx * self.nz
+    }
+
+    /// Bilinear sample, clamped at the edges.
+    fn sample(&self, v: &[f32], x: f32, z: f32) -> f32 {
+        let fx = ((x - self.x0) / self.cell).clamp(0.0, (self.nx - 1) as f32 - 1e-3);
+        let fz = ((z - self.z0) / self.cell).clamp(0.0, (self.nz - 1) as f32 - 1e-3);
+        let (i, j) = (fx as usize, fz as usize);
+        let (u, w) = (fx - i as f32, fz - j as f32);
+        let k = j * self.nx + i;
+        let a = v[k] + (v[k + 1] - v[k]) * u;
+        let b = v[k + self.nx] + (v[k + self.nx + 1] - v[k + self.nx]) * u;
+        a + (b - a) * w
+    }
+
+    /// The nearest cell's index.
+    fn nearest(&self, x: f32, z: f32) -> usize {
+        let i = ((x - self.x0) / self.cell).round().clamp(0.0, (self.nx - 1) as f32) as usize;
+        let j = ((z - self.z0) / self.cell).round().clamp(0.0, (self.nz - 1) as f32) as usize;
+        j * self.nx + i
+    }
+
+    /// Cells inside rings (even-odd), by scanlines.
+    fn fill(&self, rings: &[Vec<P2>]) -> Vec<bool> {
+        let mut out = vec![false; self.len()];
+        let mut xs = Vec::new();
+        for j in 0..self.nz {
+            let z = self.z0 + j as f32 * self.cell;
+            xs.clear();
+            for ring in rings {
+                let n = ring.len();
+                for k in 0..n {
+                    let (a, b) = (ring[k], ring[(k + 1) % n]);
+                    if (a[1] > z) != (b[1] > z) {
+                        xs.push(a[0] + (z - a[1]) / (b[1] - a[1]) * (b[0] - a[0]));
+                    }
+                }
+            }
+            xs.sort_by(f32::total_cmp);
+            for pair in xs.chunks_exact(2) {
+                let i0 = ((pair[0] - self.x0) / self.cell).ceil().max(0.0) as isize;
+                let i1 = (((pair[1] - self.x0) / self.cell).floor() as isize).min(self.nx as isize - 1);
+                for i in i0..=i1 {
+                    out[j * self.nx + i as usize] = true;
+                }
+            }
+        }
+        out
+    }
+
+    /// Distance in metres from every cell to the nearest `true` cell
+    /// (0 on them): an exact Euclidean distance transform.
+    fn distance(&self, mask: &[bool]) -> Vec<f32> {
+        const FAR: f64 = 1.0e20;
+        let mut f: Vec<f64> = mask.iter().map(|&m| if m { 0.0 } else { FAR }).collect();
+        let n = self.nx.max(self.nz);
+        let (mut line, mut out) = (vec![0.0f64; n], vec![0.0f64; n]);
+        let (mut v, mut z) = (vec![0usize; n], vec![0.0f64; n + 1]);
+        for i in 0..self.nx {
+            for j in 0..self.nz {
+                line[j] = f[j * self.nx + i];
+            }
+            edt_1d(&line[..self.nz], &mut out[..self.nz], &mut v, &mut z);
+            for j in 0..self.nz {
+                f[j * self.nx + i] = out[j];
+            }
+        }
+        for j in 0..self.nz {
+            let row = &mut f[j * self.nx..(j + 1) * self.nx];
+            line[..self.nx].copy_from_slice(row);
+            edt_1d(&line[..self.nx], &mut out[..self.nx], &mut v, &mut z);
+            row.copy_from_slice(&out[..self.nx]);
+        }
+        f.iter().map(|d| (d.sqrt() as f32) * self.cell).collect()
+    }
+}
+
+/// Felzenszwalb and Huttenlocher's squared distance transform of one line.
+fn edt_1d(f: &[f64], d: &mut [f64], v: &mut [usize], z: &mut [f64]) {
+    let n = f.len();
+    if n == 0 {
+        return;
+    }
+    let meet = |q: usize, p: usize| ((f[q] + (q * q) as f64) - (f[p] + (p * p) as f64)) / (2.0 * (q as f64 - p as f64));
+    let mut k = 0usize;
+    v[0] = 0;
+    z[0] = f64::NEG_INFINITY;
+    z[1] = f64::INFINITY;
+    for q in 1..n {
+        let mut s = meet(q, v[k]);
+        while s <= z[k] {
+            k -= 1;
+            s = meet(q, v[k]);
+        }
+        k += 1;
+        v[k] = q;
+        z[k] = s;
+        z[k + 1] = f64::INFINITY;
+    }
+    k = 0;
+    for (q, dq) in d.iter_mut().enumerate().take(n) {
+        while z[k + 1] < q as f64 {
+            k += 1;
+        }
+        let dx = q as f64 - v[k] as f64;
+        *dq = dx * dx + f[v[k]];
+    }
+}
+
+/// Segments of lines sorted into square buckets, for nearest-line queries.
+struct Buckets {
+    x0: f32,
+    z0: f32,
+    cell: f32,
+    nx: usize,
+    nz: usize,
+    /// (line, segment) per bucket.
+    items: Vec<Vec<(u16, u32)>>,
+}
+
+impl Buckets {
+    fn new(bounds: [f32; 4], cell: f32) -> Buckets {
+        let nx = ((bounds[2] - bounds[0]) / cell).ceil() as usize + 1;
+        let nz = ((bounds[3] - bounds[1]) / cell).ceil() as usize + 1;
+        Buckets { x0: bounds[0], z0: bounds[1], cell, nx, nz, items: vec![Vec::new(); nx * nz] }
+    }
+
+    fn cell_of(&self, x: f32, z: f32) -> (isize, isize) {
+        (((x - self.x0) / self.cell).floor() as isize, ((z - self.z0) / self.cell).floor() as isize)
+    }
+
+    /// File each segment of `line` under every bucket within `reach` of it.
+    fn add(&mut self, id: u16, line: &[P2], reach: f32) {
+        for (s, w) in line.windows(2).enumerate() {
+            let (a, b) = (w[0], w[1]);
+            let (i0, j0) = self.cell_of(a[0].min(b[0]) - reach, a[1].min(b[1]) - reach);
+            let (i1, j1) = self.cell_of(a[0].max(b[0]) + reach, a[1].max(b[1]) + reach);
+            for j in j0.max(0)..=j1.min(self.nz as isize - 1) {
+                for i in i0.max(0)..=i1.min(self.nx as isize - 1) {
+                    self.items[j as usize * self.nx + i as usize].push((id, s as u32));
+                }
+            }
+        }
+    }
+
+    fn at(&self, x: f32, z: f32) -> &[(u16, u32)] {
+        let (i, j) = self.cell_of(x, z);
+        if i < 0 || j < 0 || i >= self.nx as isize || j >= self.nz as isize {
+            return &[];
+        }
+        &self.items[j as usize * self.nx + i as usize]
+    }
+}
+
+/// Distance from p to segment ab and the parameter along it.
+fn seg(p: P2, a: P2, b: P2) -> (f32, f32) {
+    let (vx, vz) = (b[0] - a[0], b[1] - a[1]);
+    let l2 = vx * vx + vz * vz;
+    let t = if l2 > 0.0 { (((p[0] - a[0]) * vx + (p[1] - a[1]) * vz) / l2).clamp(0.0, 1.0) } else { 0.0 };
+    let (dx, dz) = (p[0] - a[0] - vx * t, p[1] - a[1] - vz * t);
+    ((dx * dx + dz * dz).sqrt(), t)
+}
+
+/// A line with points no further apart than `step`.
+fn densify(line: &[P2], step: f32) -> Vec<P2> {
+    let mut out = vec![];
+    for w in line.windows(2) {
+        let (a, b) = (w[0], w[1]);
+        let n = ((((b[0] - a[0]).powi(2) + (b[1] - a[1]).powi(2)).sqrt() / step).ceil() as usize).max(1);
+        for k in 0..n {
+            let t = k as f32 / n as f32;
+            out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+        }
+    }
+    if let Some(last) = line.last() {
+        out.push(*last);
+    }
+    out
+}
+
+fn bbox(pts: &[P2], margin: f32) -> [f32; 4] {
+    let mut b = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
+    for p in pts {
+        b = [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])];
+    }
+    [b[0] - margin, b[1] - margin, b[2] + margin, b[3] + margin]
+}
+
+fn in_box(b: &[f32; 4], x: f32, z: f32) -> bool {
+    x >= b[0] && z >= b[1] && x <= b[2] && z <= b[3]
+}
+
+/// A river as the land sees it: its line, densified, and the water's surface
+/// at every point, falling from source to mouth.
+pub struct RiverLine {
+    pub id: String,
+    pub line: Vec<P2>,
+    pub surface: Vec<f32>,
+    /// The point lies in a lake (the lake shapes the ground there).
+    pub in_lake: Vec<bool>,
+    pub width_m: f32,
+    pub depth_m: f32,
+    pub valley_m: f32,
+}
+
+/// A road as the land sees it: its line, densified, and its graded height.
+pub struct RoadLine {
+    pub id: String,
+    pub class: String,
+    pub line: Vec<P2>,
+    pub profile: Vec<f32>,
+    pub width_m: f32,
+    /// Fords on it: (point, river index).
+    pub fords: Vec<P2>,
+    /// Bridges on it: (point, river index).
+    pub bridges: Vec<(P2, usize)>,
+}
+
+/// A lake as the land sees it, with its surface as baked.
+pub struct LakeShape {
+    pub id: String,
+    pub outline: Vec<P2>,
+    pub level: f32,
+    pub depth_m: f32,
+    island: Option<(P2, f32)>,
+    bbox: [f32; 4],
+}
+
+/// Where water rises: a river's source.
+#[derive(Clone, Copy, Debug)]
+pub struct Spring {
+    pub at: P2,
+    pub level: f32,
+    /// Cubic metres a second.
+    pub flow: f32,
+}
+
+/// The nearest river to a point.
+#[derive(Clone, Copy, Debug)]
+pub struct RiverNear {
+    pub river: usize,
+    pub distance: f32,
+    pub surface: f32,
+    pub width_m: f32,
+    pub in_lake: bool,
+}
+
+/// The nearest road to a point.
+#[derive(Clone, Copy, Debug)]
+pub struct RoadNear {
+    pub road: usize,
+    pub distance: f32,
+    pub height: f32,
+    pub width_m: f32,
+}
+
+/// An authored map set into the continent.
+struct Patch {
+    area: Arc<Area>,
+    /// min x, min z, max x, max z in the continent's frame.
+    bounds: [f32; 4],
+}
+
+impl Patch {
+    /// How far a point lies outside the patch (0 inside).
+    fn outside(&self, x: f32, z: f32) -> f32 {
+        let b = self.bounds;
+        let dx = (b[0] - x).max(x - b[2]).max(0.0);
+        let dz = (b[1] - z).max(z - b[3]).max(0.0);
+        (dx * dx + dz * dz).sqrt()
+    }
+}
+
+/// The land of a whole continent.
+pub struct Continent {
+    pub map: WorldMap,
+    patch: Option<Patch>,
+    grid: Grid,
+    /// Blended base height and relief, cliffs weight (0..1), and the signed
+    /// distance to the coast (positive on land).
+    base: Vec<f32>,
+    relief: Vec<f32>,
+    cliff: Vec<f32>,
+    coast: Vec<f32>,
+    /// The three heaviest regions per cell: (region, weight 0..255).
+    top: Vec<[(u8, u8); 3]>,
+    ridges: Vec<(Vec<P2>, f32, f32, [f32; 4])>,
+    pub lakes: Vec<LakeShape>,
+    pub rivers: Vec<RiverLine>,
+    pub roads: Vec<RoadLine>,
+    river_index: Buckets,
+    road_index: Buckets,
+}
+
+impl Continent {
+    /// Bake the continent from its map at `cell_m` (8 m in the game, coarser
+    /// in fast tests), with the authored map at the origin (the Suncoast
+    /// patch) set in unchanged.
+    pub fn new(map: WorldMap, patch: Option<Arc<Area>>, cell_m: f32) -> Continent {
+        let grid = Grid::new(map.bounds, cell_m);
+        let n = grid.len();
+        let blend = map.land.blend_m;
+        let (mut sum_w, mut base, mut relief, mut cliff) = (vec![0.0f32; n], vec![0.0f32; n], vec![0.0f32; n], vec![0.0f32; n]);
+        let mut top = vec![[(0u8, 0u8); 3]; n];
+        let mut topw = vec![[0.0f32; 3]; n];
+        for (ri, r) in map.regions.iter().enumerate() {
+            let d = grid.distance(&grid.fill(&r.outline));
+            for k in 0..n {
+                let w = (-d[k] / blend).exp();
+                if w < 1e-4 {
+                    continue;
+                }
+                sum_w[k] += w;
+                base[k] += w * r.base_m;
+                relief[k] += w * r.relief_m;
+                cliff[k] += w * if r.cliffs { 1.0 } else { 0.0 };
+                // Keep the three heaviest.
+                let (t, tw) = (&mut top[k], &mut topw[k]);
+                if let Some(s) = tw.iter().position(|&v| w > v) {
+                    for m in (s + 1..3).rev() {
+                        tw[m] = tw[m - 1];
+                        t[m] = t[m - 1];
+                    }
+                    tw[s] = w;
+                    t[s] = (ri as u8, 0);
+                }
+            }
+        }
+        for k in 0..n {
+            let s = sum_w[k].max(1e-6);
+            base[k] /= s;
+            relief[k] /= s;
+            cliff[k] /= s;
+            let tsum: f32 = topw[k].iter().sum::<f32>().max(1e-6);
+            for m in 0..3 {
+                top[k][m].1 = (topw[k][m] / tsum * 255.0).round() as u8;
+            }
+        }
+        let land = grid.fill(std::slice::from_ref(&map.coast));
+        let to_land = grid.distance(&land);
+        let sea: Vec<bool> = land.iter().map(|l| !l).collect();
+        let to_sea = grid.distance(&sea);
+        let coast = (0..n)
+            .map(|k| if land[k] { to_sea[k] - cell_m * 0.5 } else { -(to_land[k] - cell_m * 0.5) })
+            .collect();
+        let ridges = map
+            .ridges
+            .iter()
+            .map(|r| (r.line.clone(), r.height_m, r.half_width_m, bbox(&r.line, r.half_width_m * 2.5)))
+            .collect();
+        let patch = patch.map(|area| {
+            let at = map.maps.first().map_or([0.0, 0.0], |m| m.at);
+            let b = area.map.bounds;
+            Patch { bounds: [b[0] + at[0], b[1] + at[1], b[2] + at[0], b[3] + at[1]], area }
+        });
+        let mut c = Continent {
+            river_index: Buckets::new(map.bounds, 128.0),
+            road_index: Buckets::new(map.bounds, 128.0),
+            map,
+            patch,
+            grid,
+            base,
+            relief,
+            cliff,
+            coast,
+            top,
+            ridges,
+            lakes: vec![],
+            rivers: vec![],
+            roads: vec![],
+        };
+        c.bake_lakes();
+        c.bake_rivers();
+        c.bake_roads();
+        c
+    }
+
+    // ------------------------------------------------------------ layers
+
+    /// Layer 1: the regions' blended shape and the ridges.
+    fn shape(&self, x: f32, z: f32) -> f32 {
+        let g = &self.grid;
+        let l = &self.map.land;
+        let n = fbm2(self.map.seed ^ 0x5EED, x / l.relief_scale_m, z / l.relief_scale_m, l.relief_octaves);
+        let mut h = g.sample(&self.base, x, z) + g.sample(&self.relief, x, z) * n;
+        for (line, height, hw, b) in &self.ridges {
+            if in_box(b, x, z) {
+                let d = polyline_distance(line, [x, z], false);
+                h += height * (-(d / hw) * (d / hw)).exp();
+            }
+        }
+        if let Some(p) = &self.patch {
+            let out = p.outside(x, z);
+            if out < PATCH_EASE_M {
+                let w = smoothstep(0.0, PATCH_EASE_M, out);
+                h = p.area.height(x, z) + (h - p.area.height(x, z)) * w;
+            }
+        }
+        h
+    }
+
+    /// Layer 2: the coast.
+    fn shored(&self, x: f32, z: f32) -> f32 {
+        let g = &self.grid;
+        let dc = g.sample(&self.coast, x, z);
+        let beach = 0.6;
+        if dc < 0.0 {
+            return (beach + dc * 0.08).max(-35.0);
+        }
+        let l = &self.map.land;
+        let cliff = g.sample(&self.cliff, x, z);
+        let shore = l.shore_m + (l.cliff_shore_m - l.shore_m) * cliff;
+        let h = self.shape(x, z);
+        let s = smoothstep(0.0, shore, dc);
+        let low = beach + dc * 0.02;
+        low + (h - low) * s
+    }
+
+    /// Layer 3: river valleys (not the channels).
+    fn valleyed(&self, x: f32, z: f32) -> f32 {
+        let mut h = self.shored(x, z);
+        if let Some(r) = self.river_at(x, z) {
+            if !r.in_lake {
+                let river = &self.rivers[r.river];
+                let ch = river.width_m * 0.5;
+                let bank = ch + BANK_M;
+                let hw = (river.valley_m * 0.5).max(bank + 1.0);
+                let floor = r.surface + BANK_RISE;
+                if r.distance < hw {
+                    let target = floor + (h - floor) * smoothstep(bank, hw, r.distance);
+                    h = h.min(target);
+                }
+                // Banks hold the water where the land lies low.
+                if r.distance < bank + 4.0 {
+                    let levee = r.surface + 0.4 * (1.0 - smoothstep(bank, bank + 4.0, r.distance)).max(0.5);
+                    h = h.max(levee);
+                }
+            }
+        }
+        h
+    }
+
+    /// Layer 4: lakes, after the valleys, so no valley cuts through a lake's lip.
+    fn laked(&self, x: f32, z: f32) -> f32 {
+        let mut h = self.valleyed(x, z);
+        for l in &self.lakes {
+            h = l.shape(h, x, z);
+        }
+        h
+    }
+
+    /// Layer 5: pads under settlements and camps.
+    fn padded(&self, x: f32, z: f32) -> f32 {
+        let mut h = self.laked(x, z);
+        for p in &self.map.places {
+            if p.ground != "pad" || p.in_map.is_some() {
+                continue;
+            }
+            let Some(r) = p.footprint_m else { continue };
+            let (dx, dz) = (x - p.at[0], z - p.at[1]);
+            let d2 = dx * dx + dz * dz;
+            let outer = r * 1.5;
+            if d2 < outer * outer {
+                let level = self.laked(p.at[0], p.at[1]);
+                let w = 0.85 * (1.0 - smoothstep(r * 0.8, outer, d2.sqrt()));
+                h += (level - h) * w;
+            }
+        }
+        h
+    }
+
+    /// Layer 6: roads, graded and level across.
+    fn roaded(&self, x: f32, z: f32) -> f32 {
+        let h = self.padded(x, z);
+        match self.road_at(x, z) {
+            Some(r) => {
+                let flat = r.width_m * 0.5 + 1.0;
+                let w = 1.0 - smoothstep(flat, flat + shoulder(&self.roads[r.road].class), r.distance);
+                h + (r.height - h) * w
+            }
+            None => h,
+        }
+    }
+
+    /// The continent's own land at a point, outside any authored map.
+    fn open_height(&self, x: f32, z: f32) -> f32 {
+        let mut h = self.roaded(x, z);
+        // Layer 7: river channels.
+        if let Some(r) = self.river_at(x, z) {
+            if !r.in_lake {
+                let ch = r.width_m * 0.5;
+                if r.distance < ch + BANK_M {
+                    let depth = if self.ford_near(x, z) { FORD_DEPTH } else { self.rivers[r.river].depth_m };
+                    let bed = if r.distance < ch {
+                        let t = r.distance / ch;
+                        r.surface - depth * (1.0 - t * t) - 0.1
+                    } else {
+                        r.surface - 0.1 + BANK_RISE * smoothstep(ch, ch + BANK_M, r.distance)
+                    };
+                    h = h.min(bed);
+                }
+            }
+        }
+        h
+    }
+
+    // ------------------------------------------------------------ queries
+
+    /// The height after each layer, for tools and debugging: shape, coast,
+    /// valleys, lakes, pads, roads, channels.
+    pub fn layers(&self, x: f32, z: f32) -> [f32; 7] {
+        [
+            self.shape(x, z),
+            self.shored(x, z),
+            self.valleyed(x, z),
+            self.laked(x, z),
+            self.padded(x, z),
+            self.roaded(x, z),
+            self.open_height(x, z),
+        ]
+    }
+
+    /// Ground height at a point: what the terrain draws and walkers stand on.
+    pub fn height(&self, x: f32, z: f32) -> f32 {
+        match self.patch_at(x, z) {
+            Some(a) => a.height(x, z),
+            None => self.open_height(x, z),
+        }
+    }
+
+    /// The authored map whose bounds hold the point.
+    pub fn patch_at(&self, x: f32, z: f32) -> Option<&Arc<Area>> {
+        self.patch.as_ref().filter(|p| in_box(&p.bounds, x, z)).map(|p| &p.area)
+    }
+
+    /// Distance outside the authored map (0 inside, f32::MAX without one).
+    pub fn outside_patch(&self, x: f32, z: f32) -> f32 {
+        self.patch.as_ref().map_or(f32::MAX, |p| p.outside(x, z))
+    }
+
+    /// Rise per metre at a point.
+    pub fn slope(&self, x: f32, z: f32) -> f32 {
+        let dx = self.height(x + 1.0, z) - self.height(x - 1.0, z);
+        let dz = self.height(x, z + 1.0) - self.height(x, z - 1.0);
+        (dx * dx + dz * dz).sqrt() * 0.5
+    }
+
+    /// Signed distance to the coast, metres (positive on land).
+    pub fn coast_distance(&self, x: f32, z: f32) -> f32 {
+        self.grid.sample(&self.coast, x, z)
+    }
+
+    /// The water's surface at a point (sea, lake or river), `None` on dry land.
+    pub fn water_level(&self, x: f32, z: f32) -> Option<f32> {
+        if self.patch_at(x, z).is_some() {
+            return None;
+        }
+        for l in &self.lakes {
+            if in_box(&l.bbox, x, z) && inside(&l.outline, [x, z]) {
+                return Some(l.level);
+            }
+        }
+        if let Some(r) = self.river_at(x, z) {
+            if !r.in_lake && r.distance < r.width_m * 0.5 + BANK_M {
+                return Some(r.surface);
+            }
+        }
+        (self.coast_distance(x, z) < 20.0).then_some(self.map.frame.sea_level_m)
+    }
+
+    /// The three heaviest regions at a point and their weights (summing to 1),
+    /// across a noise-warped border so it never runs in a straight line.
+    pub fn regions_at(&self, x: f32, z: f32) -> [(usize, f32); 3] {
+        let s = self.map.seed ^ 0xB0DE;
+        let wx = x + 70.0 * fbm2(s, x / 260.0, z / 260.0, 3);
+        let wz = z + 70.0 * fbm2(s ^ 0x77, x / 260.0, z / 260.0, 3);
+        let t = self.top[self.grid.nearest(wx, wz)];
+        t.map(|(r, w)| (r as usize, w as f32 / 255.0))
+    }
+
+    /// The region a point belongs to most.
+    pub fn region_index(&self, x: f32, z: f32) -> usize {
+        self.regions_at(x, z)[0].0
+    }
+
+    /// The nearest river within its valley.
+    pub fn river_at(&self, x: f32, z: f32) -> Option<RiverNear> {
+        let mut best: Option<RiverNear> = None;
+        for &(ri, s) in self.river_index.at(x, z) {
+            let r = &self.rivers[ri as usize];
+            let s = s as usize;
+            let (d, t) = seg([x, z], r.line[s], r.line[s + 1]);
+            if best.is_none_or(|b| d < b.distance) {
+                best = Some(RiverNear {
+                    river: ri as usize,
+                    distance: d,
+                    surface: r.surface[s] + (r.surface[s + 1] - r.surface[s]) * t,
+                    width_m: r.width_m,
+                    in_lake: r.in_lake[s] && r.in_lake[s + 1],
+                });
+            }
+        }
+        best
+    }
+
+    /// The nearest road within its shoulders.
+    pub fn road_at(&self, x: f32, z: f32) -> Option<RoadNear> {
+        let mut best: Option<RoadNear> = None;
+        for &(ri, s) in self.road_index.at(x, z) {
+            let r = &self.roads[ri as usize];
+            let s = s as usize;
+            let (d, t) = seg([x, z], r.line[s], r.line[s + 1]);
+            if best.is_none_or(|b| d < b.distance) {
+                best = Some(RoadNear {
+                    road: ri as usize,
+                    distance: d,
+                    height: r.profile[s] + (r.profile[s + 1] - r.profile[s]) * t,
+                    width_m: r.width_m,
+                });
+            }
+        }
+        best
+    }
+
+    fn ford_near(&self, x: f32, z: f32) -> bool {
+        self.roads.iter().any(|r| r.fords.iter().any(|f| (f[0] - x).hypot(f[1] - z) < r.width_m + 8.0))
+    }
+
+    /// River sources inside a rectangle, to feed the rivers that flow.
+    pub fn springs(&self, min: P2, max: P2) -> Vec<Spring> {
+        self.rivers
+            .iter()
+            .filter(|r| !r.in_lake[0])
+            .filter_map(|r| {
+                let at = r.line[0];
+                (at[0] >= min[0] && at[1] >= min[1] && at[0] <= max[0] && at[1] <= max[1]).then(|| Spring {
+                    at,
+                    level: r.surface[0],
+                    flow: r.width_m * r.depth_m * 0.5,
+                })
+            })
+            .collect()
+    }
+
+    // ------------------------------------------------------------ looks
+
+    /// The regions' placeholder looks blended at a point: (green, dry, wild).
+    pub fn look_at(&self, x: f32, z: f32) -> (f32, f32, f32) {
+        let mut out = (0.0, 0.0, 0.0);
+        for (r, w) in self.regions_at(x, z) {
+            let l = &self.map.regions[r].look;
+            out.0 += l.green * w;
+            out.1 += l.dry * w;
+            out.2 += l.wild * w;
+        }
+        out
+    }
+
+    /// The region whose scatter rules hold at a point: one of the heaviest,
+    /// picked by a seeded dither, so trees thin out across a border instead
+    /// of shrinking into it.
+    pub fn scatter_region(&self, x: f32, z: f32) -> usize {
+        let t = self.regions_at(x, z);
+        let u = crate::noise::unit(crate::noise::hash3(self.map.seed ^ 0xD17, (x * 0.5) as i64, (z * 0.5) as i64));
+        let mut acc = 0.0;
+        for (r, w) in t {
+            acc += w;
+            if u <= acc {
+                return r;
+            }
+        }
+        t[0].0
+    }
+
+    /// Ground paint weights outside the authored maps, in the roles of
+    /// [`Area::paint`]: turf, verge, soil, field, road, bank (summing to 1).
+    pub fn paint(&self, x: f32, z: f32) -> [f32; 6] {
+        let (_, dry, _) = self.look_at(x, z);
+        let h = self.height(x, z);
+        let mut w = [0.0f32; 6];
+        // Roads, with a verge either side.
+        let mut road = 0.0;
+        let mut verge = 0.0;
+        if let Some(r) = self.road_at(x, z) {
+            let half = r.width_m * 0.5;
+            road = 1.0 - smoothstep(half - 1.0, half + 0.8, r.distance);
+            verge = (1.0 - smoothstep(half + 1.0, half + 3.0, r.distance)) * (1.0 - road);
+        }
+        // Banks: by rivers and lakes and on the beach.
+        let mut bank: f32 = 0.0;
+        if let Some(r) = self.river_at(x, z) {
+            bank = bank.max(1.0 - smoothstep(r.width_m * 0.5 + 2.0, r.width_m * 0.5 + BANK_M + 4.0, r.distance));
+        }
+        for l in &self.lakes {
+            if in_box(&l.bbox, x, z) {
+                bank = bank.max(1.0 - smoothstep(l.level + 0.6, l.level + 1.6, h));
+            }
+        }
+        bank = bank.max(1.0 - smoothstep(1.2, 2.5, h));
+        // Bare soil where the region is dry and on steep ground, in patches.
+        let n = fbm2(self.map.seed ^ 0x501, x / 45.0, z / 45.0, 3) * 0.5 + 0.5;
+        let soil = (smoothstep(1.0 - dry, 1.0 - dry + 0.25, n) + smoothstep(0.45, 0.8, self.slope(x, z))).min(1.0);
+        let rest = (1.0 - road) * (1.0 - bank.min(1.0 - road));
+        w[4] = road;
+        w[5] = bank.min(1.0 - road);
+        w[1] = verge * rest;
+        w[2] = soil * rest * (1.0 - verge);
+        w[0] = (rest - w[1] - w[2]).max(0.0);
+        let sum: f32 = w.iter().sum();
+        w.map(|v| v / sum.max(1e-6))
+    }
+
+    // ------------------------------------------------------------ routes
+
+    /// The way along the roads from one point to another (shortest over the
+    /// road network; roads join where they come within 25 m), as the road
+    /// lines' points from the nearest road point to each end.
+    pub fn route(&self, from: P2, to: P2) -> Option<Vec<P2>> {
+        use std::cmp::Ordering;
+        use std::collections::BinaryHeap;
+        let mut nodes: Vec<P2> = vec![];
+        let mut start = vec![];
+        for r in &self.roads {
+            start.push(nodes.len());
+            nodes.extend_from_slice(&r.line);
+        }
+        let mut edges: Vec<Vec<(usize, f32)>> = vec![vec![]; nodes.len()];
+        let d = |a: P2, b: P2| (a[0] - b[0]).hypot(a[1] - b[1]);
+        for (ri, r) in self.roads.iter().enumerate() {
+            for k in 1..r.line.len() {
+                let (a, b) = (start[ri] + k - 1, start[ri] + k);
+                let w = d(nodes[a], nodes[b]);
+                edges[a].push((b, w));
+                edges[b].push((a, w));
+            }
+        }
+        for ri in 0..self.roads.len() {
+            for rj in ri + 1..self.roads.len() {
+                for (a, pa) in self.roads[ri].line.iter().enumerate() {
+                    for (b, pb) in self.roads[rj].line.iter().enumerate() {
+                        let w = d(*pa, *pb);
+                        if w < 25.0 {
+                            edges[start[ri] + a].push((start[rj] + b, w));
+                            edges[start[rj] + b].push((start[ri] + a, w));
+                        }
+                    }
+                }
+            }
+        }
+        let nearest = |p: P2| (0..nodes.len()).min_by(|&a, &b| d(nodes[a], p).total_cmp(&d(nodes[b], p)));
+        let (s, t) = (nearest(from)?, nearest(to)?);
+        #[derive(PartialEq)]
+        struct Q(f32, usize);
+        impl Eq for Q {}
+        impl PartialOrd for Q {
+            fn partial_cmp(&self, o: &Self) -> Option<Ordering> {
+                Some(self.cmp(o))
+            }
+        }
+        impl Ord for Q {
+            fn cmp(&self, o: &Self) -> Ordering {
+                o.0.total_cmp(&self.0)
+            }
+        }
+        let mut dist = vec![f32::MAX; nodes.len()];
+        let mut prev = vec![usize::MAX; nodes.len()];
+        let mut heap = BinaryHeap::new();
+        dist[s] = 0.0;
+        heap.push(Q(0.0, s));
+        while let Some(Q(dn, n)) = heap.pop() {
+            if n == t {
+                break;
+            }
+            if dn > dist[n] {
+                continue;
+            }
+            for &(m, w) in &edges[n] {
+                if dn + w < dist[m] {
+                    dist[m] = dn + w;
+                    prev[m] = n;
+                    heap.push(Q(dist[m], m));
+                }
+            }
+        }
+        if dist[t] == f32::MAX {
+            return None;
+        }
+        let mut path = vec![nodes[t]];
+        let mut n = t;
+        while n != s {
+            n = prev[n];
+            path.push(nodes[n]);
+        }
+        path.reverse();
+        Some(path)
+    }
+
+    // ------------------------------------------------------------ baking
+
+    fn bake_lakes(&mut self) {
+        let mut lakes = vec![];
+        for l in &self.map.lakes {
+            lakes.push(LakeShape {
+                id: l.id.clone(),
+                bbox: bbox(&l.outline, LAKE_LIP_M + 2.0),
+                outline: l.outline.clone(),
+                level: l.level_m,
+                depth_m: l.depth_m,
+                island: l.island.as_ref().map(|i| (i.at, i.radius_m)),
+            });
+        }
+        self.lakes = lakes;
+    }
+
+    /// The surface each lake's shore allows: a little under the lowest
+    /// ground round it (the map's `level_m` should agree; a test holds it).
+    pub fn lake_level_from_land(&self, lake: usize) -> f32 {
+        let l = &self.lakes[lake];
+        densify(&l.outline, STEP_M)
+            .iter()
+            .map(|p| self.shored(p[0], p[1]))
+            .fold(f32::MAX, f32::min)
+            - 0.6
+    }
+
+    fn bake_rivers(&mut self) {
+        // Rivers ending in another river come after it.
+        let mut order: Vec<usize> = (0..self.map.rivers.len()).collect();
+        let ends_in = |i: usize| -> Option<usize> {
+            let r = &self.map.rivers[i];
+            let mouth = *r.line.last()?;
+            self.map
+                .rivers
+                .iter()
+                .position(|o| o.id != r.id && polyline_distance(&o.line, mouth, false) < o.width_m)
+        };
+        order.sort_by_key(|&i| ends_in(i).is_some());
+        let mut rivers: Vec<Option<RiverLine>> = (0..self.map.rivers.len()).map(|_| None).collect();
+        for &i in &order {
+            let r = &self.map.rivers[i];
+            let line = densify(&r.line, STEP_M);
+            let lake_of = |p: P2| self.lakes.iter().position(|l| in_box(&l.bbox, p[0], p[1]) && inside(&l.outline, p));
+            let mut surface = Vec::with_capacity(line.len());
+            let mut in_lake = Vec::with_capacity(line.len());
+            // A river that leaves a lake starts at its surface.
+            let from_lake = line.first().and_then(|s| {
+                self.lakes.iter().find(|l| in_box(&l.bbox, s[0], s[1]) && polyline_distance(&l.outline, *s, true) < 60.0)
+            });
+            let mut prev = from_lake.map_or(f32::MAX, |l| l.level);
+            for (k, p) in line.iter().enumerate() {
+                let lake = lake_of(*p);
+                let ground = match lake {
+                    Some(li) => self.lakes[li].level,
+                    None => self.shored(p[0], p[1]) - if k == 0 { 1.0 } else { BANK_RISE + 0.4 },
+                };
+                prev = prev.min(ground);
+                surface.push(prev);
+                in_lake.push(lake.is_some());
+            }
+            // The mouth: a lake, the river it joins, or the sea.
+            let mouth = *line.last().unwrap_or(&[0.0, 0.0]);
+            let into_lake = self
+                .lakes
+                .iter()
+                .find(|l| in_box(&l.bbox, mouth[0], mouth[1]) && inside(&l.outline, mouth))
+                .map(|l| l.level);
+            let end = match ends_in(i).and_then(|j| rivers[j].as_ref()) {
+                _ if into_lake.is_some() => into_lake.unwrap_or(0.0),
+                Some(o) => {
+                    let m = *line.last().unwrap_or(&[0.0, 0.0]);
+                    let k = (0..o.line.len())
+                        .min_by(|&a, &b| {
+                            let da = (o.line[a][0] - m[0]).hypot(o.line[a][1] - m[1]);
+                            let db = (o.line[b][0] - m[0]).hypot(o.line[b][1] - m[1]);
+                            da.total_cmp(&db)
+                        })
+                        .unwrap_or(0);
+                    o.surface[k]
+                }
+                None => self.map.frame.sea_level_m,
+            };
+            for s in &mut surface {
+                *s = s.max(end);
+            }
+            rivers[i] = Some(RiverLine {
+                id: r.id.clone(),
+                line,
+                surface,
+                in_lake,
+                width_m: r.width_m,
+                depth_m: r.depth_m,
+                valley_m: r.valley_m,
+            });
+        }
+        self.rivers = rivers.into_iter().flatten().collect();
+        let mut idx = Buckets::new(self.map.bounds, 128.0);
+        for (i, r) in self.rivers.iter().enumerate() {
+            let reach = (r.valley_m * 0.5).max(r.width_m * 0.5 + BANK_M + 4.0) + 2.0;
+            idx.add(i as u16, &r.line, reach);
+        }
+        self.river_index = idx;
+    }
+
+    fn bake_roads(&mut self) {
+        let mut roads = vec![];
+        for r in &self.map.roads {
+            let line = densify(&r.line, STEP_M);
+            // Over a lake the road runs on an earthen causeway above the water.
+            let raw: Vec<f32> = line
+                .iter()
+                .map(|p| {
+                    let h = self.padded(p[0], p[1]);
+                    match self.lakes.iter().find(|l| in_box(&l.bbox, p[0], p[1]) && polyline_distance(&l.outline, *p, true) < 12.0 || in_box(&l.bbox, p[0], p[1]) && inside(&l.outline, *p)) {
+                        Some(l) => h.max(l.level + 0.9),
+                        None => h,
+                    }
+                })
+                .collect();
+            let profile = grade(&line, &raw, max_grade(&r.class));
+            let river_of = |id: &str| self.rivers.iter().position(|v| v.id == id);
+            roads.push(RoadLine {
+                id: r.id.clone(),
+                class: r.class.clone(),
+                line,
+                profile,
+                width_m: r.width_m,
+                fords: r.crossings.iter().filter(|c| c.kind == "ford").map(|c| c.at).collect(),
+                bridges: r
+                    .crossings
+                    .iter()
+                    .filter(|c| c.kind == "bridge")
+                    .filter_map(|c| Some((c.at, river_of(&c.river)?)))
+                    .collect(),
+            });
+        }
+        let mut idx = Buckets::new(self.map.bounds, 128.0);
+        for (i, r) in roads.iter().enumerate() {
+            idx.add(i as u16, &r.line, r.width_m * 0.5 + 1.0 + shoulder(&r.class) + 2.0);
+        }
+        self.roads = roads;
+        self.road_index = idx;
+    }
+}
+
+/// How far a road's cut or fill reaches past its edge.
+fn shoulder(class: &str) -> f32 {
+    match class {
+        "causeway" => 14.0,
+        "road" => 11.0,
+        _ => 8.0,
+    }
+}
+
+/// A road's height along its line: the land smoothed, then held to `max`
+/// rise per metre both ways.
+fn grade(line: &[P2], raw: &[f32], max: f32) -> Vec<f32> {
+    let n = raw.len();
+    let mut p: Vec<f32> = (0..n)
+        .map(|i| {
+            let (a, b) = (i.saturating_sub(3), (i + 3).min(n - 1));
+            raw[a..=b].iter().sum::<f32>() / (b - a + 1) as f32
+        })
+        .collect();
+    let ds = |i: usize| (line[i][0] - line[i - 1][0]).hypot(line[i][1] - line[i - 1][1]);
+    // Two passes each way settle cuts and fills on both sides.
+    for _ in 0..2 {
+        for i in 1..n {
+            let lim = max * ds(i) * 0.98;
+            p[i] = p[i].clamp(p[i - 1] - lim, p[i - 1] + lim);
+        }
+        for i in (1..n).rev() {
+            let lim = max * ds(i) * 0.98;
+            p[i - 1] = p[i - 1].clamp(p[i] - lim, p[i] + lim);
+        }
+    }
+    p
+}
+
+impl LakeShape {
+    /// The ground at a point with this lake's bed and lip.
+    fn shape(&self, h: f32, x: f32, z: f32) -> f32 {
+        if !in_box(&self.bbox, x, z) {
+            return h;
+        }
+        let p = [x, z];
+        let d = polyline_distance(&self.outline, p, true);
+        if inside(&self.outline, p) {
+            if let Some((at, r)) = self.island {
+                let di = (x - at[0]).hypot(z - at[1]);
+                if di < r {
+                    return h.max(self.level + 1.5 * (1.0 - di / r));
+                }
+            }
+            let slope = (self.depth_m * 4.0).max(30.0);
+            let bed = self.level - 0.4 - (self.depth_m - 0.4) * smoothstep(0.0, slope, d);
+            h.min(bed)
+        } else if d < LAKE_LIP_M {
+            h.max(self.level + LAKE_LIP_RISE * (1.0 - smoothstep(0.0, LAKE_LIP_M, d)))
+        } else {
+            h
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn distance_transform_is_exact_on_a_point() {
+        let g = Grid::new([0.0, 0.0, 10.0, 10.0], 1.0);
+        let mut m = vec![false; g.len()];
+        m[5 * g.nx + 5] = true;
+        let d = g.distance(&m);
+        assert!((d[5 * g.nx + 8] - 3.0).abs() < 1e-4);
+        assert!((d[9 * g.nx + 8] - 5.0).abs() < 1e-4);
+    }
+
+    #[test]
+    fn grading_holds_the_limit() {
+        let line: Vec<P2> = (0..50).map(|i| [i as f32 * 10.0, 0.0]).collect();
+        let raw: Vec<f32> = (0..50).map(|i| if i < 25 { 0.0 } else { 40.0 }).collect();
+        let p = grade(&line, &raw, 0.08);
+        for w in p.windows(2) {
+            assert!((w[1] - w[0]).abs() <= 0.8 + 1e-3);
+        }
+    }
+}

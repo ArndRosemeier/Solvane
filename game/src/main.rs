@@ -22,6 +22,8 @@
 //! `calibration/assets/` with its own few clips.
 
 use engine::prelude::*;
+use solvane_areas::continent::Continent;
+use solvane_areas::world::WorldMap;
 use solvane_areas::Area;
 use solvane_game::bodies::{self, con_color, CreatureModels, PlayerRig};
 use solvane_game::bot::{angle_diff, FightBot};
@@ -233,7 +235,7 @@ impl Cam {
         self.yaw += angle_diff(want, self.yaw) * (1.0 - (-dt * 6.0).exp());
     }
 
-    fn place(&self, world: &mut World, area: &Area, me: EntityId, feet: Vec3) {
+    fn place(&self, world: &mut World, land: &Continent, me: EntityId, feet: Vec3) {
         let (y, p) = (self.yaw.to_radians(), self.pitch.to_radians());
         let forward = Vec3::new(y.sin() * p.cos(), p.sin(), y.cos() * p.cos());
         // The pivot sits above the head, so the player stands low in the frame.
@@ -242,7 +244,7 @@ impl Cam {
             .cast_sphere_ignoring(pivot, -forward, 0.25, self.distance, me)
             .map_or(self.distance, |hit| (hit.distance - 0.1).max(0.6));
         let mut eye = pivot - forward * room;
-        eye.y = eye.y.max(area.height(eye.x, eye.z) + 0.5);
+        eye.y = eye.y.max(land.height(eye.x, eye.z) + 0.5);
         world.look_first_person(eye, self.yaw, self.pitch);
     }
 }
@@ -313,6 +315,12 @@ fn main() -> EngineResult<()> {
     let rules: &'static Rules =
         Box::leak(Box::new(Rules::load(root().join("../data")).map_err(bad)?));
     let area = Arc::new(Area::load(&land::areas_dir(), "suncoast_patch").map_err(bad)?);
+    // The continent the patch is set into (world plan W1): the land beyond it.
+    let continent = Arc::new(Continent::new(
+        WorldMap::load(&root().join("../data"), area.map.continent.as_deref().unwrap_or("veridia")).map_err(bad)?,
+        Some(area.clone()),
+        8.0,
+    ));
     let mut host = Host::new(
         rules,
         LandSpace { area: area.clone() },
@@ -358,15 +366,32 @@ fn main() -> EngineResult<()> {
         .start
         .clone()
         .ok_or_else(|| bad("the map has no start"))?;
+    // SOLVANE_START=<place id> (valenport, grom_vash, ...): start there
+    // instead, on the nearest road, facing along it.
+    if let Some(id) = setting("SOLVANE_START") {
+        let place = continent
+            .map
+            .places
+            .iter()
+            .find(|p| p.id == id)
+            .ok_or_else(|| bad(format!("SOLVANE_START: no place {id} on the map")))?;
+        start.at = place.at;
+        if let Some(way) = continent.route(place.at, [0.0, 0.0]) {
+            if way.len() > 1 {
+                start.at = way[0];
+                start.yaw_deg = (way[1][0] - way[0][0]).atan2(way[1][1] - way[0][1]).to_degrees();
+            }
+        }
+    }
     // Stand on the middle of the road, if the start is by one.
     if let Some((d, w, q)) = area.road(start.at[0], start.at[1]) {
-        if d < w {
+        if d < w && continent.patch_at(start.at[0], start.at[1]).is_some() {
             start.at = q;
         }
     }
     let feet0 = Vec3::new(
         start.at[0],
-        area.height(start.at[0], start.at[1]) + 0.05,
+        continent.height(start.at[0], start.at[1]) + 0.05,
         start.at[1],
     );
     let who = host.join("Lorenzo", feet0.to_array(), start.yaw_deg);
@@ -488,7 +513,7 @@ fn main() -> EngineResult<()> {
             world.set_weathering(Weathering::new(0.6, 0.7)?.edge_width(0.05)?);
             world.set_camera_lens(FOV_Y, 0.1);
             world.set_sim_rate(Some(TICK_HZ))?;
-            let stats = land::spawn_land(world, &area, true)?;
+            let stats = land::spawn_land(world, &area, Some(&continent), true)?;
             world.report("piece_meshes", stats.piece_meshes);
             let b = world.spawn_animated_shared(
                 rig.model.clone(),
@@ -503,7 +528,7 @@ fn main() -> EngineResult<()> {
             );
             // The ground streams in around the camera: aim it first, load
             // the ground there, then let the character stand on it.
-            cam.place(world, &area, b, feet0);
+            cam.place(world, &continent, b, feet0);
             world.prepare_stream(30.0);
             world.add_character(b, Character::default())?;
             world.report("character", rig.kind);
@@ -837,9 +862,10 @@ fn main() -> EngineResult<()> {
         for e in world.take_anim_events() {
             if e.name == "footstep" && state.grounded && e.entity == me {
                 steps += 1;
-                let on_road = area
-                    .road(feet.x, feet.z)
-                    .is_some_and(|(d, w, _)| d < w * 0.5);
+                let on_road = match continent.patch_at(feet.x, feet.z) {
+                    Some(_) => area.road(feet.x, feet.z).is_some_and(|(d, w, _)| d < w * 0.5),
+                    None => continent.road_at(feet.x, feet.z).is_some_and(|r| r.distance < r.width_m * 0.5),
+                };
                 let (sound, volume) = if on_road {
                     (&step_stone, 0.12)
                 } else {
@@ -878,7 +904,7 @@ fn main() -> EngineResult<()> {
         } else if inv_ui.open {
             items_check.doll_cam(world, &area, feet, drawn_yaw);
         } else {
-            cam.place(world, &area, me, feet);
+            cam.place(world, &continent, me, feet);
         }
         // The HUD (moon-glass skin). The inventory screen has the whole frame: no HUD under it.
         if let Some(v) = view::combat(&host, who).filter(|_| !inv_ui.open && !face_shot) {
@@ -945,7 +971,7 @@ fn main() -> EngineResult<()> {
         items_check.check(world, &host, who, in_hand.as_ref().map_or(0, Held::count), demo && bot_done);
 
         // Self-checks for verify runs.
-        let ground = area.height(feet.x, feet.z);
+        let ground = continent.height(feet.x, feet.z);
         world.check("the player stays on the land", feet.y > ground - 0.6);
         if let Some(last) = last_feet {
             moved_m += Vec3::new(feet.x - last.x, 0.0, feet.z - last.z).length();
