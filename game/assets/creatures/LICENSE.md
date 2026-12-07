@@ -1,6 +1,6 @@
 # Creatures made with AssetGenerator
 
-The `creature_*.glb` files here (farm sheep and pigs, the Redjaw gnolls, the house cat) were
+The `creature_*.glb` files here (farm sheep and pigs, the Redjaw gnolls, the house cat and its coats) were
 made for Solvane with [ArndRosemeier/AssetGenerator](https://github.com/ArndRosemeier/AssetGenerator):
 a concept picture drawn by an image model (Meta Muse through OpenRouter), turned into a mesh by
 Hunyuan3D v3 (through fal.ai, whose terms give the outputs to the user for any use), then rigged
