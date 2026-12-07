@@ -1,5 +1,5 @@
 {
- "_about": "WildMesh3D animals the game uses, converted for Engine by convert.mjs: clips kept (old name: new name, empty keeps it), parts dropped (dropMaterials/dropNodes regexes), texture size (default 1024). Key = output file name; `from` = the PrivateAssets folder when it differs.",
+ "_about": "WildMesh3D animals the game uses, converted for Engine by convert.mjs: clips kept (old name: new name, empty keeps it), parts dropped (dropMaterials/dropNodes regexes), texture size (default 1024), `textureFrom` = a PrivateAssets folder whose model has the same UV layout and material names: its colour texture and normal map replace ours (the hind wears the stag's red coat instead of the spotted fallow one). Key = output file name; `from` = the PrivateAssets folder when it differs.",
  "animals": {
   "cow": {
    "clips": {
@@ -184,6 +184,7 @@
   },
   "red-deer-hind": {
    "from": "female-deer",
+   "textureFrom": "red-deer-male",
    "clips": {
     "Idle": "",
     "Idle_Idle_02": "",
