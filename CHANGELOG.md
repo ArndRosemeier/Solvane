@@ -2,6 +2,17 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.053 (2026-12-07)
+- **Items in the game (alpha M2, first pass).** What you wear is now real items, and kills drop things you can pick up and wear.
+  - Rules: `Inventory::apply(ItemOp)` owns the paper doll (19 places), the satchel, bags and coin: move, split, equip, take off, loot, buy, sell, destroy, repair, death wear. Every refusal has a message (no room, wrong slot, needs level, two-hander and shield, ...). The character sheet comes from the worn items (`Rules::worn_gear`, `player_sheet_with`); a test pins it to the modelled kit (attributes within 8 %, armour 10 %, weapon damage 6 %). The combat simulator's output is unchanged.
+  - The game: players start dressed in an uncommon kit for their class and level. A kill rolls the loot roller: coin straight into the purse, gear and trophies ("Gnoll Fang") wait on the corpse for 2 minutes. Equipping rebuilds the fighter's sheet mid-fight.
+  - Weapons and shields in the hands from what is worn (AssetGenerator models placed by Actors' grip maths on the hand bones).
+  - The inventory screen (I or B) in the moon-glass skin: worn things on the orrery's hex slots around the live player (the camera turns to face you), bags as glass cells, the character sheet, tooltips that compare with what you wear, ▲ on upgrades, drag and drop. The loot window opens beside a corpse: click a thing or "Take all".
+  - `SOLVANE_DEMO=items`: a short demo for verify runs (kill a gnoll, loot it, wear the upgrade, open the screen) with checks "the kill's loot went into the bags", "equipping changed the character sheet", "a weapon is in the hand". Reference: `calibration/inventory/`.
+  - Carrying: base 90 stone (was 60): the plate starting kit alone encumbered a level 10 paladin.
+  - Armour on the body is wired (Engine 0.122 outfits, `game/src/outfit.rs`: garments per worn slot, tinted by tier, covered skin hidden) and shows once the wardrobe export of the Actors-made player loads in Engine; until then the player stays Lorenzo in his T-shirt. Plate legs wear hose under the greaves.
+  - Engine 0.122 (outfits; also brings 0.119-0.121 villages).
+
 ## 0.052 (2026-12-07)
 - **A grazed sward on the downs.** The open grass is now low and dense (0.24 m, was 0.45), so the land reads as sheep-cropped downland. Long grass and wildflowers stay where the ground is wild: road verges, field strips and banks. Shots: `calibration/game/shots/sward1-*.png`.
 - Engine 0.118: sun shadows near and far (a far cascade to 1.5 km on High, so the aqueduct and big trees cast long shadows across the downs; contact shadows under small things).

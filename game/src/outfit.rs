@@ -33,7 +33,7 @@ struct Tint {
 #[derive(Deserialize, Debug, Clone)]
 struct GarmentFile {
     #[serde(default)]
-    layer: i32,
+    layer: f32,
     tint: Tint,
     #[serde(rename = "hidesBodyVertices", default)]
     hides: Vec<u32>,
@@ -164,14 +164,14 @@ impl Wardrobe {
     pub fn dress(&mut self, wear: &[Wear]) -> EngineResult<AnimatedModel> {
         let mut model = (*self.body).clone();
         let mut hidden: BTreeSet<u32> = BTreeSet::new();
-        let mut layered: Vec<(i32, &Wear)> = vec![];
+        let mut layered: Vec<(f32, &Wear)> = vec![];
         for w in wear {
             if let Some(g) = self.garment(&w.id) {
                 layered.push((g.file.layer, w));
             }
         }
         // Inner garments first: Engine draws meshes in order.
-        layered.sort_by_key(|(l, _)| *l);
+        layered.sort_by(|a, b| a.0.total_cmp(&b.0));
         let body_index = model
             .meshes
             .iter()
@@ -198,7 +198,7 @@ impl Wardrobe {
                 }
             }
             if let Some(b) = body_index {
-                if g.file.body_vertices == model.meshes[b].positions.len() {
+                if g.file.body_vertices <= model.meshes[b].positions.len() {
                     hidden.extend(g.file.hides.iter().copied());
                 }
             }

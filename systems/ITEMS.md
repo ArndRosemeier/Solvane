@@ -56,9 +56,15 @@ to check it, and what is still open. The numbers (budgets, rarities, loot tables
 
 ## Open
 
-- **Armour on the body:** the player still wears the MetaHuman's T-shirt and shorts. Armour looks
-  wait on the garment .glb files from the wardrobe work (Actors garments fitted to MetaHumans);
-  `data/looks/items.json` already maps armour weight and slot to garments and tier colours.
+- **Armour on the body:** wired, not yet seen. `game/src/outfit.rs` turns the worn items into
+  Actors garments (`data/looks/items.json`: weight and slot to garment ids, tier colours; the base
+  outfit where nothing covers), binds them to the player's joints (Engine 0.122
+  `AnimatedModel::attach_meshes`), tints them like Actors (rgb = tint × texel / meanLum), drops
+  covered skin, and swaps the player's model on every change (`World::set_animated_model`). It
+  needs the player to be the Actors-made MetaHuman the garments are fitted to
+  (`metahuman/solvane/actors-player.glb` and `garments/` in the private assets). The first export
+  does not load in Engine yet (653 skinned joints, Engine takes 128; WebP textures; null material
+  factors), so the game falls back to Lorenzo; the wardrobe work is making a game variant.
 - **Fingers and the second hand:** the clip's fist holds the weapon; finger wrap and the left hand
   on a two-hander's second grip need per-bone pose edits after the animation, which Engine does not
   offer yet (an Engine feature: bone overrides after sampling).
