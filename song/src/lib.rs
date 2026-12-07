@@ -8,10 +8,12 @@ pub mod dsp;
 pub mod measure;
 pub mod mixer;
 pub mod patch;
+pub mod piece;
 pub mod rng;
 pub mod theory;
 pub mod voice;
 pub mod weaver;
 
 pub use data::{Lane, Music, Style, LANES, STYLES};
+pub use piece::{Part, PartNote, Piece};
 pub use weaver::{Event, Note, Weaver};

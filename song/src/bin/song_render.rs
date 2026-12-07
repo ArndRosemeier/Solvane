@@ -1,11 +1,11 @@
 //! Renders the weave offline and measures it:
-//!   cargo run -p solvane_song --release -- <out dir> [--data data/music.json]
+//!   cargo run -p solvane_song --release -- <out dir> [--pieces] [--data data/music.json]
 //! Writes a WAV per listening scenario and prints, per scenario: loudness, peak, notes a
 //! bar per lane, semitone rubs between songs on the beats, who had the spotlight, the
 //! keys, and each lane's level while it sounds (what the lane gains in the data are set by).
 
-use solvane_song::measure::{clashes, loudness, wav16};
-use solvane_song::{Event, Lane, Music, Style, Weaver, LANES};
+use solvane_song::measure::{clashes, loudness, piece_rubs, wav16};
+use solvane_song::{Event, Lane, Music, Piece, Style, Weaver, LANES};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -166,9 +166,12 @@ fn scenarios() -> Vec<Scenario> {
     list
 }
 
-fn run(out: &std::path::Path, data: &std::path::Path) -> Result<(), String> {
+fn run(out: &std::path::Path, data: &std::path::Path, only_pieces: bool) -> Result<(), String> {
     let music = Arc::new(Music::load(data)?);
     std::fs::create_dir_all(out).map_err(|e| format!("{}: {e}", out.display()))?;
+    if only_pieces {
+        return pieces(out, &music);
+    }
     for sc in scenarios() {
         let mut w = Weaver::new(music.clone(), SR as f32, sc.seed);
         w.listen();
@@ -264,6 +267,62 @@ fn run(out: &std::path::Path, data: &std::path::Path) -> Result<(), String> {
                 .map_err(|e| format!("{}: {e}", path.display()))?;
         }
     }
+    pieces(out, &music)
+}
+
+/// Town musicians' pieces: each instrument alone, and some groups, in every mood.
+fn pieces(out: &std::path::Path, music: &Music) -> Result<(), String> {
+    let solos: Vec<Vec<&str>> = music.held.iter().map(|h| vec![h.item.as_str()]).collect();
+    let groups: Vec<Vec<&str>> = vec![
+        vec!["lute", "drum"],
+        vec!["fiddle", "lyre", "drum"],
+        vec!["wind_flute", "lute"],
+        vec!["brass_horn", "drum"],
+        vec!["fiddle", "wind_flute", "lute", "drum"],
+    ];
+    println!();
+    for (m, mood) in music.pieces.moods.iter().enumerate() {
+        for (g, players) in solos.iter().chain(&groups).enumerate() {
+            let seed = (m * 100 + g) as u32 + 1;
+            let piece = Piece::compose(music, players, &mood.id, seed)?;
+            let started = std::time::Instant::now();
+            let parts: Vec<Vec<f32>> = (0..players.len())
+                .map(|i| piece.render_part(music, i, SR as f32))
+                .collect();
+            let took = started.elapsed().as_secs_f32();
+            let (rubs, checks) = piece_rubs(music, &piece);
+            let levels: Vec<String> = parts
+                .iter()
+                .zip(players)
+                .zip(&piece.parts)
+                .map(|((samples, name), part)| {
+                    let loud: Vec<f32> =
+                        samples.iter().copied().filter(|s| s.abs() > 1e-4).collect();
+                    let (rms, peak) = loudness(&loud, &loud);
+                    format!(
+                        "{name} {} notes {rms:.0} dB peak {peak:.2}",
+                        part.notes.len()
+                    )
+                })
+                .collect();
+            println!(
+                "{:<14} {:<32} {} at {} bpm, {} bars, {:.0} s (rendered in {took:.2} s)  rubs {rubs}/{checks}  {}",
+                mood.id,
+                players.join("+"),
+                piece.key,
+                piece.bpm,
+                piece.bars,
+                piece.seconds(),
+                levels.join("; ")
+            );
+            if players.len() != 1 || m == 1 {
+                let (l, r) = piece.render_mix(music, SR as f32);
+                let path = out.join(format!("piece-{}-{}.wav", mood.id, players.join("-")));
+                std::fs::write(&path, wav16(&l, &r, SR))
+                    .map_err(|e| format!("{}: {e}", path.display()))?;
+            }
+        }
+    }
     Ok(())
 }
 
@@ -271,6 +330,7 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut out: Option<PathBuf> = None;
     let mut data = PathBuf::from("data/music.json");
+    let mut only_pieces = false;
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match (a.as_str(), out.is_some()) {
@@ -281,18 +341,19 @@ fn main() -> ExitCode {
                     return ExitCode::FAILURE;
                 }
             },
+            ("--pieces", _) => only_pieces = true,
             (dir, false) if !dir.starts_with("--") => out = Some(PathBuf::from(dir)),
             _ => {
-                eprintln!("usage: song-render <out dir> [--data data/music.json]");
+                eprintln!("usage: song-render <out dir> [--pieces] [--data data/music.json]");
                 return ExitCode::FAILURE;
             }
         }
     }
     let Some(out) = out else {
-        eprintln!("usage: song-render <out dir> [--data data/music.json]");
+        eprintln!("usage: song-render <out dir> [--pieces] [--data data/music.json]");
         return ExitCode::FAILURE;
     };
-    match run(&out, &data) {
+    match run(&out, &data, only_pieces) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("error: {e}");

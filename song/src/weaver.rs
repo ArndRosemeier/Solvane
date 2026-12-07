@@ -1168,11 +1168,12 @@ impl Weaver {
                 if k == 0 && beat % 2 == 0 && !tones.is_empty() {
                     p = nearest(&tones, p);
                 } else {
+                    // a run that would leave the range turns round
                     p = match gesture {
-                        Gesture::Up => scale.step(p, 1),
-                        Gesture::Down => scale.step(p, -1),
-                        Gesture::Turn => scale.step(p, if k % 2 == 1 { 1 } else { -1 }),
-                        Gesture::Arp => scale.step(p, if k % 2 == 0 { 2 } else { -1 }),
+                        Gesture::Up => scale.walk(p, 1, lo, hi),
+                        Gesture::Down => scale.walk(p, -1, lo, hi),
+                        Gesture::Turn => scale.walk(p, if k % 2 == 1 { 1 } else { -1 }, lo, hi),
+                        Gesture::Arp => scale.walk(p, if k % 2 == 0 { 2 } else { -1 }, lo, hi),
                         Gesture::Cut => p,
                     };
                 }

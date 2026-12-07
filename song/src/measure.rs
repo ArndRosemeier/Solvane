@@ -1,7 +1,8 @@
 //! Measurements of what was composed and rendered: what the tests pin and what
 //! `song-render` prints, since nobody can listen in CI.
 
-use crate::data::Lane;
+use crate::data::{Lane, Music};
+use crate::piece::Piece;
 use crate::weaver::Note;
 
 /// Semitone rubs between notes of different tuned lanes sounding on a beat:
@@ -32,6 +33,39 @@ pub fn clashes(notes: &[Note], beats: f64) -> (usize, usize) {
             }
         }
         b += 1.0;
+    }
+    (rubs, checks)
+}
+
+/// The same for a town musicians' piece: semitone rubs between the tuned players' notes
+/// sounding on a beat, (rubs, pairs checked).
+pub fn piece_rubs(music: &Music, piece: &Piece) -> (usize, usize) {
+    let tuned: Vec<(usize, &crate::piece::PartNote)> = piece
+        .parts
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| music.held[p.held].range.is_some())
+        .flat_map(|(i, p)| p.notes.iter().map(move |n| (i, n)))
+        .collect();
+    let (mut rubs, mut checks) = (0, 0);
+    for beat in 0..piece.beats() {
+        let b = beat as f32;
+        let sounding: Vec<&(usize, &crate::piece::PartNote)> = tuned
+            .iter()
+            .filter(|(_, n)| n.start <= b + 0.02 && n.start + n.dur > b + 0.05)
+            .collect();
+        for (i, a) in sounding.iter().enumerate() {
+            for c in &sounding[i + 1..] {
+                if a.0 == c.0 {
+                    continue;
+                }
+                checks += 1;
+                let iv = (a.1.pitch - c.1.pitch).rem_euclid(12);
+                if iv == 1 || iv == 11 {
+                    rubs += 1;
+                }
+            }
+        }
     }
     (rubs, checks)
 }

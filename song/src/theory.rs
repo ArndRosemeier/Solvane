@@ -98,6 +98,23 @@ impl ChordType {
     }
 }
 
+impl Scale {
+    /// `steps` scale steps from a note, staying in [low, high]: a line that would leave
+    /// the range turns round instead (an octave jump in the middle of a run is not a line).
+    pub fn walk(&self, midi: i32, steps: i32, low: i32, high: i32) -> i32 {
+        let to = self.step(midi, steps);
+        if (low..=high).contains(&to) {
+            return to;
+        }
+        let back = self.step(midi, -steps);
+        if (low..=high).contains(&back) {
+            back
+        } else {
+            fold_into(to, low, high)
+        }
+    }
+}
+
 /// A chord built by stacking scale steps on a degree.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Chord {

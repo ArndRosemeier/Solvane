@@ -92,9 +92,10 @@ fn every_instrument_item_can_be_held() {
         music.held_index(id).unwrap_or_else(|e| panic!("{e}"));
     }
     for h in &music.held {
+        let is_item = instruments.contains(&h.item.as_str());
         assert!(
-            instruments.contains(&h.item.as_str()),
-            "data/music.json holds `{}`, which is not an instrument item",
+            is_item != h.prop,
+            "data/music.json: `{}` is an instrument item or a `prop` of town musicians, one of the two",
             h.item
         );
     }
@@ -299,4 +300,153 @@ fn wrong_data_is_an_error_that_names_it() {
         .style_of("kelins_lullaby")
         .unwrap_err()
         .contains("kelins_lullaby"));
+}
+
+// ------------------------------------------------------------------ town musicians' pieces
+
+use solvane_song::measure::piece_rubs;
+use solvane_song::Piece;
+
+#[test]
+fn a_piece_has_a_beginning_and_an_end() {
+    let music = music();
+    for mood in &music.pieces.moods {
+        for players in [
+            vec!["lute"],
+            vec!["drum"],
+            vec!["fiddle", "lyre", "drum"],
+            vec!["wind_flute", "brass_horn", "lute", "drum"],
+        ] {
+            let piece =
+                Piece::compose(&music, &players, &mood.id, 7).unwrap_or_else(|e| panic!("{e}"));
+            let what = format!("{} for {players:?}", mood.id);
+            assert_eq!(piece.parts.len(), players.len());
+            assert!(
+                (45.0..150.0).contains(&piece.seconds()),
+                "{what} lasts {} s",
+                piece.seconds()
+            );
+            let beats = piece.beats() as f32;
+            for (part, name) in piece.parts.iter().zip(&players) {
+                assert!(
+                    part.notes.len() > 20,
+                    "{what}: {name} plays {} notes",
+                    part.notes.len()
+                );
+                // every player is there for the last chord, and nobody plays past the last bar
+                let last_bar = part
+                    .notes
+                    .iter()
+                    .filter(|n| n.start >= beats - 4.05)
+                    .count();
+                assert!(last_bar >= 1, "{what}: {name} is missing from the last bar");
+                let end = part
+                    .notes
+                    .iter()
+                    .map(|n| n.start + n.dur)
+                    .fold(0.0, f32::max);
+                assert!(
+                    end <= beats,
+                    "{what}: {name} plays until beat {end} of {beats}"
+                );
+                assert_eq!(part.onsets(&piece).len(), part.notes.len());
+            }
+            // the tune comes home: the last note of the first tuned player is the key note
+            let tuned = piece
+                .parts
+                .iter()
+                .find(|p| music.held[p.held].range.is_some());
+            if let Some(lead) = tuned {
+                let last = lead
+                    .notes
+                    .iter()
+                    .filter(|n| n.start >= beats - 4.05)
+                    .map(|n| n.pitch.rem_euclid(12))
+                    .collect::<Vec<_>>();
+                let key_note = solvane_song::theory::PITCH_NAMES
+                    .iter()
+                    .position(|n| piece.key.starts_with(&format!("{n} ")))
+                    .unwrap() as i32;
+                assert!(
+                    last.contains(&key_note),
+                    "{what} in {}: the last bar {last:?} has no key note",
+                    piece.key
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn a_piece_is_the_same_for_the_same_seed_and_fades_to_silence() {
+    let music = music();
+    let players = ["fiddle", "drum"];
+    let a = Piece::compose(&music, &players, "tavern_lively", 3).unwrap();
+    assert_eq!(
+        a,
+        Piece::compose(&music, &players, "tavern_lively", 3).unwrap()
+    );
+    assert_ne!(
+        a.parts[0].notes,
+        Piece::compose(&music, &players, "tavern_lively", 4)
+            .unwrap()
+            .parts[0]
+            .notes
+    );
+    let rate = 8000.0;
+    for (i, name) in players.iter().enumerate() {
+        let samples = a.render_part(&music, i, rate);
+        assert_eq!(samples.len(), (a.seconds() * rate).ceil() as usize);
+        assert!(
+            samples == a.render_part(&music, i, rate),
+            "same piece, same samples"
+        );
+        assert!(samples.iter().all(|s| s.is_finite() && s.abs() <= 1.0));
+        let (rms, _) = loudness(&samples, &samples);
+        assert!((-45.0..-12.0).contains(&rms), "{} plays at {rms} dB", name);
+        let tail = &samples[samples.len() - (0.2 * rate) as usize..];
+        assert!(
+            tail.iter().all(|s| s.abs() < 0.01),
+            "{} has rung out when the piece is over",
+            name
+        );
+    }
+}
+
+#[test]
+fn players_of_a_piece_rarely_rub_against_each_other() {
+    let music = music();
+    let (mut rubs, mut checks) = (0, 0);
+    for mood in &music.pieces.moods {
+        for seed in 0..12 {
+            let piece = Piece::compose(
+                &music,
+                &["fiddle", "wind_flute", "lute", "lyre"],
+                &mood.id,
+                seed,
+            )
+            .unwrap();
+            let (r, c) = piece_rubs(&music, &piece);
+            rubs += r;
+            checks += c;
+        }
+    }
+    assert!(checks > 5000, "players sound together: {checks} pairs");
+    assert!(
+        (rubs as f32) < 0.015 * checks as f32,
+        "{rubs} semitone rubs in {checks} pairs on the beats"
+    );
+}
+
+#[test]
+fn a_piece_for_nobody_or_an_unknown_mood_is_an_error() {
+    let music = music();
+    assert!(Piece::compose(&music, &[], "tavern_lively", 1)
+        .unwrap_err()
+        .contains("1 to 4 players"));
+    assert!(Piece::compose(&music, &["kazoo"], "tavern_lively", 1)
+        .unwrap_err()
+        .contains("kazoo"));
+    let e = Piece::compose(&music, &["lute"], "funeral", 1).unwrap_err();
+    assert!(e.contains("funeral") && e.contains("evening_slow"), "{e}");
 }

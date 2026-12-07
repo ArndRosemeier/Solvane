@@ -177,6 +177,8 @@ pub struct StyleInfo {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Mode {
     pub name: String,
+    /// The degree whose chord leads home at the end of a piece.
+    pub cadence: i32,
     pub scale: Vec<i32>,
     /// How much it suits travel (1) or a fight (0).
     pub calm: f32,
@@ -192,6 +194,76 @@ pub struct Held {
     pub patch: Arc<Patch>,
     /// The notes a line is played in; none for a drum, which plays no line.
     pub range: Option<(i32, i32)>,
+    /// A drum's second sound (the rim).
+    pub rim: Option<Arc<Patch>>,
+    /// How it accompanies in a town musicians' piece.
+    pub backing: Backing,
+    /// Only town musicians play it: not an item.
+    pub prop: bool,
+}
+
+/// How an instrument accompanies a tune.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Backing {
+    /// Bass notes and strummed chords (a lute).
+    Strum,
+    /// Broken chords (a lyre).
+    Arpeggio,
+    /// A bowed fifth (a fiddle).
+    Drone,
+    /// Held notes (a flute, a horn).
+    Long,
+    /// A drum.
+    Beat,
+}
+
+/// A part of a piece's form.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Section {
+    /// 2 bars that set the key and the pace.
+    Intro,
+    /// The 8-bar tune.
+    A,
+    /// The 8-bar second tune.
+    B,
+    /// 2 bars: the cadence and the last chord.
+    End,
+}
+
+impl Section {
+    pub fn bars(self) -> u32 {
+        match self {
+            Section::Intro | Section::End => 2,
+            Section::A | Section::B => 8,
+        }
+    }
+}
+
+/// What kind of piece town musicians play.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Mood {
+    pub id: String,
+    pub name: String,
+    pub bpm: (f32, f32),
+    /// Indices into `Music::modes`.
+    pub modes: Vec<usize>,
+    pub form: Vec<Section>,
+    pub cells: Vec<([bool; 4], f32)>,
+    /// The chance a beat only holds the note before it.
+    pub hold: f32,
+    /// 0..1: how busy the accompaniment and how firm the touch.
+    pub energy: f32,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Pieces {
+    pub reverb: f32,
+    pub ring_out: f32,
+    pub gain_db: f32,
+    pub rim_gain_db: f32,
+    pub moods: Vec<Mood>,
 }
 
 /// Everything in `data/music.json`, checked.
@@ -206,6 +278,7 @@ pub struct Music {
     /// By `Style as usize`.
     pub styles: Vec<StyleInfo>,
     pub held: Vec<Held>,
+    pub pieces: Pieces,
     pub mix: Mix,
     /// By `Lane as usize`.
     pub lanes: [ChannelSettings; LANES],
@@ -256,6 +329,34 @@ struct RawHeld {
     instrument: String,
     low: Option<i32>,
     high: Option<i32>,
+    rim: Option<String>,
+    backing: Backing,
+    #[serde(default)]
+    prop: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawMood {
+    name: String,
+    bpm: (f32, f32),
+    modes: Vec<String>,
+    form: Vec<Section>,
+    cells: BTreeMap<String, f32>,
+    hold: f32,
+    energy: f32,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawPieces {
+    #[serde(rename = "note")]
+    _note: String,
+    reverb: f32,
+    ring_out: f32,
+    gain_db: f32,
+    rim_gain_db: f32,
+    moods: BTreeMap<String, RawMood>,
 }
 
 #[derive(Deserialize)]
@@ -287,6 +388,7 @@ struct RawLanes {
 #[serde(deny_unknown_fields)]
 struct RawMode {
     name: String,
+    cadence: i32,
     scale: Vec<i32>,
     calm: f32,
     progressions: Vec<Vec<i32>>,
@@ -351,6 +453,7 @@ struct RawMusic {
     #[serde(rename = "held_note")]
     _held_note: String,
     held: BTreeMap<String, RawHeld>,
+    pieces: RawPieces,
     mix: Mix,
     #[serde(rename = "lanes_note")]
     _lanes_note: String,
@@ -581,6 +684,16 @@ impl Music {
         for (item, h) in raw.held {
             let what = format!("held `{item}`");
             let patch = take(&what, &h.instrument)?;
+            let drum = patch.fixed_note.is_some();
+            if drum != (h.backing == Backing::Beat) {
+                return Err(format!("{what}: backing `beat` is for drums (instruments with a fixed note), and only for them"));
+            }
+            let rim = match (&h.rim, drum) {
+                (Some(id), true) => Some(take(&what, id)?),
+                (None, false) => None,
+                (None, true) => return Err(format!("{what} is a drum and needs a `rim` sound")),
+                (Some(_), false) => return Err(format!("{what} is not a drum and takes no `rim`")),
+            };
             let range = match (h.low, h.high, patch.fixed_note) {
                 (None, None, Some(_)) => None,
                 (Some(low), Some(high), None) => {
@@ -599,7 +712,14 @@ impl Music {
                 }
                 (_, _, None) => return Err(format!("{what} needs low and high")),
             };
-            held.push(Held { item, patch, range });
+            held.push(Held {
+                item,
+                patch,
+                range,
+                rim,
+                backing: h.backing,
+                prop: h.prop,
+            });
         }
         if let Some((id, _)) = instruments.iter().find(|(_, (_, used))| !used) {
             return Err(format!(
@@ -627,11 +747,70 @@ impl Music {
                     ));
                 }
             }
+            if !(0..7).contains(&m.cadence) {
+                return Err(format!(
+                    "{what}: cadence {} is not a scale degree 0..6",
+                    m.cadence
+                ));
+            }
             modes.push(Mode {
                 name: m.name,
+                cadence: m.cadence,
                 scale: m.scale,
                 calm: m.calm,
                 progressions: m.progressions,
+            });
+        }
+
+        let rp = raw.pieces;
+        within("pieces reverb", rp.reverb, 0.0, 1.0)?;
+        within("pieces ring_out", rp.ring_out, 0.5, 10.0)?;
+        within("pieces rim_gain_db", rp.rim_gain_db, -60.0, 12.0)?;
+        within("pieces gain_db", rp.gain_db, -60.0, 12.0)?;
+        not_empty("pieces moods", &rp.moods.keys().collect::<Vec<_>>())?;
+        let mut moods = Vec::new();
+        for (id, m) in rp.moods {
+            let what = format!("mood `{id}`");
+            within(&format!("{what} bpm"), m.bpm.0, 40.0, 200.0)?;
+            within(&format!("{what} bpm"), m.bpm.1, m.bpm.0, 200.0)?;
+            within(&format!("{what} hold"), m.hold, 0.0, 0.8)?;
+            within(&format!("{what} energy"), m.energy, 0.0, 1.0)?;
+            not_empty(&format!("{what} modes"), &m.modes)?;
+            let mood_modes = m
+                .modes
+                .iter()
+                .map(|name| {
+                    modes
+                        .iter()
+                        .position(|x| &x.name == name)
+                        .ok_or(format!("{what}: no mode `{name}`"))
+                })
+                .collect::<Result<Vec<_>, String>>()?;
+            if m.form.last() != Some(&Section::End)
+                || m.form.iter().filter(|s| **s == Section::End).count() != 1
+            {
+                return Err(format!(
+                    "{what}: a form ends with `end`, once: a piece has a real ending"
+                ));
+            }
+            if !m.form.contains(&Section::A) || m.form.iter().skip(1).any(|s| *s == Section::Intro)
+            {
+                return Err(format!(
+                    "{what}: a form has the tune `a`, and `intro` only at the start"
+                ));
+            }
+            if m.form.len() > 12 {
+                return Err(format!("{what}: a form has at most 12 sections"));
+            }
+            moods.push(Mood {
+                cells: cells(&format!("{what} cell"), &m.cells)?,
+                id,
+                name: m.name,
+                bpm: m.bpm,
+                modes: mood_modes,
+                form: m.form,
+                hold: m.hold,
+                energy: m.energy,
             });
         }
 
@@ -695,6 +874,13 @@ impl Music {
                 .collect(),
             styles: vec![s.fire_dance, s.chorale, s.reel, s.fanfare, s.canon],
             held,
+            pieces: Pieces {
+                reverb: rp.reverb,
+                ring_out: rp.ring_out,
+                gain_db: rp.gain_db,
+                rim_gain_db: rp.rim_gain_db,
+                moods,
+            },
             mix: raw.mix,
             lanes,
             lane_patches,
@@ -732,6 +918,21 @@ impl Music {
             .position(|h| h.item == item)
             .ok_or_else(|| {
                 format!("instrument item `{item}` has no entry in data/music.json (`held`)")
+            })
+    }
+
+    /// A mood of town musicians' pieces by id.
+    pub fn mood(&self, id: &str) -> Result<&Mood, String> {
+        self.pieces
+            .moods
+            .iter()
+            .find(|m| m.id == id)
+            .ok_or_else(|| {
+                let known: Vec<&str> = self.pieces.moods.iter().map(|m| m.id.as_str()).collect();
+                format!(
+                    "no mood `{id}` in data/music.json (`pieces.moods`: {})",
+                    known.join(", ")
+                )
             })
     }
 
