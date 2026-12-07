@@ -2432,7 +2432,10 @@ fn start_play(
             }
             world.check("the combat log has lines", combat_hud.log.len() >= 5);
         }
-        if (coop_demo || guest_demo) && done_at.is_some_and(|t| now > t + 1.0) {
+        // With another process as the guest, the host stays a while longer,
+        // so the guest's own checks run before its host is gone.
+        let linger = if coop_demo && !in_process { 8.0 } else { 1.0 };
+        if (coop_demo || guest_demo) && done_at.is_some_and(|t| now > t + linger) {
             world.check("the other player is drawn", others.count() >= 1);
             if coop_demo {
                 world.check("a friend joined", friends_joined >= 1);
