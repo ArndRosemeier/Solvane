@@ -1,0 +1,14 @@
+[package]
+name = "gnollcrag"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+description = "Calibration scene: the Gnollcrag Warrens (alpha dungeon) carved into the streamed land, shot from named views"
+
+[lints]
+workspace = true
+
+[dependencies]
+engine = { workspace = true }
+solvane_areas = { path = "../../areas" }
+solvane_game = { path = "../../game" }

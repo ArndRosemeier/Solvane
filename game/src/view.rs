@@ -386,9 +386,11 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
         let kind = host.mob(t).map_or_else(
             || p.kit.class.clone(),
             |m| {
-                host.rules()
-                    .creature(&m.creature)
-                    .map_or(String::new(), |c| c.family.clone())
+                let r = host.rules();
+                r.creature(&m.creature)
+                    .map(|c| c.family.clone())
+                    .or_else(|_| r.boss(&m.creature).map(|b| b.family.clone()))
+                    .unwrap_or_default()
             },
         );
         TargetView {
@@ -594,6 +596,32 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
                 ),
                 Tone::Taken,
             ));
+        }
+        Event::LootReady {
+            who: w, corpse, ..
+        } if *w == who => {
+            return Some((
+                format!(
+                    "{} left loot: click the body to take it",
+                    host.unit_name(*corpse)
+                ),
+                Tone::Reward,
+            ));
+        }
+        Event::Looted {
+            who: w,
+            coin,
+            things,
+            ..
+        } if *w == who => {
+            let mut got: Vec<String> = things.clone();
+            if *coin > 0 {
+                got.insert(0, solvane_rules::inventory::coin_text(*coin));
+            }
+            if got.is_empty() {
+                return None;
+            }
+            return Some((format!("You loot {}", got.join(", ")), Tone::Reward));
         }
         Event::Attuned { who: w, node } if *w == who => {
             return Some((

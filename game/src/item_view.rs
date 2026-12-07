@@ -7,6 +7,7 @@
 use crate::host::{Host, LOOT_RANGE_M};
 use crate::intent::PlayerId;
 use solvane_rules::data::{Attr, Rarity};
+use solvane_rules::fight::UnitId;
 use solvane_rules::inventory::{coin_text, ItemId, Loc, Stack, Thing, PAPERDOLL};
 use solvane_rules::items::{ItemStat, Slot};
 use solvane_rules::loot::Item;
@@ -432,8 +433,13 @@ fn sheet_stats(host: &Host, who: PlayerId) -> Vec<(String, String)> {
     out
 }
 
-/// The inventory screen of `who`.
-pub fn inventory(host: &Host, who: PlayerId) -> Option<InventoryView> {
+/// The inventory screen of `who`, with the loot window of the corpse they
+/// opened (`looting`, see [`crate::loot_click`]).
+pub fn inventory(
+    host: &Host,
+    who: PlayerId,
+    looting: Option<UnitId>,
+)  -> Option<InventoryView> {
     let rules = host.rules();
     let p = host.player(who)?;
     let inv = host.inventory(who)?;
@@ -457,14 +463,16 @@ pub fn inventory(host: &Host, who: PlayerId) -> Option<InventoryView> {
         cells,
         coin: coin_text(inv.coin()),
         stats: sheet_stats(host, who),
-        loot: loot(host, who),
+        loot: looting.and_then(|c| loot(host, who, c)),
     })
 }
 
-/// The loot window, when `who` stands by a corpse with their loot.
-pub fn loot(host: &Host, who: PlayerId) -> Option<LootView> {
-    let corpse = host.lootable_near(who)?;
-    let c = host.corpses().find(|(u, _)| *u == corpse)?.1;
+/// The loot window of `corpse`, while it holds loot for `who`.
+pub fn loot(host: &Host, who: PlayerId, corpse: UnitId) -> Option<LootView> {
+    let c = host
+        .corpses()
+        .find(|(u, c)| *u == corpse && c.owner == who)?
+        .1;
     let rules = host.rules();
     let inv = host.inventory(who)?;
     let things = c
@@ -502,5 +510,5 @@ pub fn loot(host: &Host, who: PlayerId) -> Option<LootView> {
     })
 }
 
-/// Loot within this distance shows its window.
+/// Loot can be opened within this distance.
 pub const LOOT_WINDOW_M: f32 = LOOT_RANGE_M;

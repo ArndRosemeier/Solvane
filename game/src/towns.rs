@@ -188,6 +188,10 @@ pub struct Planned {
     pub plan: TownPlan,
     /// Its streets, yards and fields as ground paint.
     pub ground: TownGround,
+    /// Where its cats climb ([`crate::town_cats::spots`]): found with the
+    /// plan, since going through a big town's fence posts takes over
+    /// 100 ms, too long for the frame that lets the cats loose.
+    pub cat_spots: Vec<engine::cats::CatSpot>,
 }
 
 struct MapTown {
@@ -245,7 +249,12 @@ impl MapTowns {
                 site.water = Some(&depth);
                 let plan = plan_town(&site);
                 let ground = TownGround::new(&plan, TownGroundStyle::for_plan(&plan));
-                Some(Arc::new(Planned { plan, ground }))
+                let cat_spots = crate::town_cats::spots(&plan, land);
+                Some(Arc::new(Planned {
+                    plan,
+                    ground,
+                    cat_spots,
+                }))
             })
             .clone()
     }
@@ -499,6 +508,15 @@ impl NearTowns {
         Ok(())
     }
 
+    /// What the towns' animals need made before the first town is drawn:
+    /// call it while loading.
+    pub fn prepare_animals(&mut self, world: &mut World) -> EngineResult<()> {
+        match self.cats.as_mut() {
+            Some(c) => c.prepare(world),
+            None => Ok(()),
+        }
+    }
+
     /// The towns' cats, when let loose.
     pub fn cats(&self) -> Option<&crate::town_cats::TownCats> {
         self.cats.as_ref()
@@ -562,7 +580,7 @@ impl NearTowns {
         spawn_town_solids(world, plan, true)?;
         let lights = InsideLights::of(plan);
         for step in [Last::Lights, Last::Livestock, Last::Cats, Last::Smoke] {
-            self.finish(world, plan, &lights, step)?;
+            self.finish(world, &planned, &lights, step)?;
         }
         Ok(Some(towns.land.map.places[towns.towns[k].place].id.clone()))
     }
@@ -633,7 +651,7 @@ impl NearTowns {
             }
             Stage::Finishing(built, step) => {
                 let t = std::time::Instant::now();
-                self.finish(world, &built.planned.plan, &built.lights, step)?;
+                self.finish(world, &built.planned, &built.lights, step)?;
                 let ms = t.elapsed().as_secs_f32() * 1000.0;
                 let worst = &mut self.arrivals.last_steps_ms[step as usize];
                 *worst = worst.max(ms);
@@ -678,10 +696,11 @@ impl NearTowns {
     fn finish(
         &mut self,
         world: &mut World,
-        plan: &TownPlan,
+        planned: &Planned,
         lights: &InsideLights,
         step: Last,
     ) -> EngineResult<()> {
+        let plan = &planned.plan;
         match step {
             Last::Lights => light_inside(world, lights)?,
             Last::Livestock => {
@@ -692,7 +711,7 @@ impl NearTowns {
             }
             Last::Cats => {
                 if let Some(c) = self.cats.as_mut() {
-                    c.plant(world, plan)?;
+                    c.plant(world, plan, &planned.cat_spots)?;
                 }
             }
             Last::Smoke => {

@@ -24,6 +24,7 @@
 use engine::prelude::*;
 use engine::ui_skin::ButtonKind;
 use solvane_areas::continent::Continent;
+use solvane_areas::dungeon::Warren;
 use solvane_areas::world::WorldMap;
 use solvane_areas::Area;
 use solvane_game::bard_music::{BardMusic, Heard};
@@ -43,15 +44,19 @@ use solvane_game::intent::{Intent, PlayerId};
 use solvane_game::inventory_ui::InventoryUi;
 use solvane_game::items_check::ItemsCheck;
 use solvane_game::look::{LightFile, MoonLook, RegionLight};
+use solvane_game::loot_click::{Clicked, LootClick};
 use solvane_game::nav::WalkMap;
+use solvane_game::numbers::{NumberKind, Numbers};
+use solvane_game::pick::{self, Pickable, Picked, Plate};
 use solvane_game::portals::{self, PortalLooks, Portals, Stone};
 use solvane_game::quest_ui::QuestUi;
 use solvane_game::remote::Others;
 use solvane_game::sky_clock::SkyClock;
 use solvane_game::space::LandSpace;
 use solvane_game::townsfolk::{Folk, FolkSpec};
+use solvane_game::wildlife::Wildlife;
 use solvane_game::{item_view, land, view};
-use solvane_rules::fight::FightEvent;
+use solvane_rules::fight::{Cause, FightEvent};
 use solvane_rules::quests::QuestBook;
 use solvane_rules::save::{default_save_root, now_s, CharacterSave, SaveDir, WorldSave};
 use solvane_rules::{Rules, UnitId};
@@ -82,6 +87,137 @@ fn setting(name: &str) -> Option<String> {
 
 fn bad(e: impl std::fmt::Display) -> EngineError {
     EngineError::InvalidValue(e.to_string())
+}
+
+/// Where the numbers for `unit` start: where its name stands (0.35 m over
+/// its head; the HUD lifts them over the text), on the player's `own` body
+/// the chest. Its body, else a wild animal still in its herd, else where
+/// the fight has it.
+fn head_of(
+    world: &World,
+    host: &Host,
+    bodies: &Bodies,
+    wildlife: &Wildlife,
+    unit: UnitId,
+    own: bool,
+) -> Vec3 {
+    let up = |h: f32| if own { h * 0.85 } else { h + 0.35 };
+    let body = bodies.get(unit).and_then(|b| {
+        let m = world.world_transform(b.entity).ok()?;
+        Some(m.w_axis.truncate() + Vec3::Y * up(b.height_m))
+    });
+    body.unwrap_or_else(|| {
+        let h = wildlife.unit_size(unit).map_or(1.0, |s| s.0);
+        let feet = wildlife
+            .body_feet(unit)
+            .unwrap_or(Vec3::from_array(host.fight().unit(unit).pos()));
+        feet + Vec3::Y * up(h)
+    })
+}
+
+/// The full name of what dealt a blow or a heal ("Sun-Lance Smite",
+/// "Attack" for a weapon swing); the numbers shorten it.
+fn cause_name(host: &Host, cause: &Cause) -> String {
+    match cause {
+        Cause::Swing => "Attack".into(),
+        Cause::Ability(id) | Cause::Status(id) => view::ability_or_status_name(host, id),
+    }
+}
+
+/// A click reaches this far, metres (past it only Tab picks, at `TAB_RANGE_M`).
+const CLICK_RANGE_M: f32 = 80.0;
+
+/// What a click can land on this frame: the other players, the camp mobs
+/// (their bodies too while they lie dead, for looting) and the wild animals
+/// near the player. Not the player.
+fn click_targets(
+    world: &World,
+    host: &Host,
+    bodies: &Bodies,
+    wildlife: &Wildlife,
+    my_unit: UnitId,
+) -> Vec<Pickable> {
+    let mut v = vec![];
+    for (u, b) in &bodies.units {
+        let Ok(m) = world.world_transform(b.entity) else {
+            continue;
+        };
+        if *u != my_unit {
+            v.push(Pickable {
+                unit: *u,
+                feet: m.w_axis.truncate(),
+                height_m: b.height_m,
+                radius_m: (b.height_m * 0.22).clamp(0.3, 0.8),
+                alive: b.alive,
+            });
+        }
+    }
+    for m in host.mobs() {
+        if m.wild.is_none() || m.gone || bodies.units.contains_key(&m.unit) {
+            continue;
+        }
+        let (h, half) = wildlife.unit_size(m.unit).unwrap_or((0.8, 0.4));
+        v.push(Pickable {
+            unit: m.unit,
+            feet: wildlife
+                .body_feet(m.unit)
+                .unwrap_or(Vec3::from_array(m.feet)),
+            height_m: h,
+            radius_m: half.clamp(0.25, (h * 0.5).max(0.25)),
+            alive: host.fight().unit(m.unit).alive(),
+        });
+    }
+    v
+}
+
+/// The unit a click at `cursor` lands on (pixels from the top left of a
+/// `size` view, `ppp` pixels to an egui point): the body under it unless a
+/// wall or a hill stands between, else the nameplate under it.
+fn click_pick(
+    world: &World,
+    size: Vec2,
+    ppp: f32,
+    cursor: Vec2,
+    targets: &[Pickable],
+    bodies: &Bodies,
+    me: EntityId,
+) -> Option<Picked> {
+    let (eye, dir) = world
+        .camera()
+        .ray_through(cursor.x, cursor.y, size.x, size.y);
+    let body = pick::ray(eye, dir, CLICK_RANGE_M, targets).filter(|p| {
+        let own = bodies.get(p.unit).map(|b| b.entity);
+        !world
+            .cast_ray_ignoring(eye, dir, p.distance, me)
+            .is_some_and(|wall| wall.distance < p.distance - 1.5 && wall.entity != own)
+    });
+    if body.is_some() {
+        return body;
+    }
+    // Engine draws a body's label above it, smaller far away (world_labels.rs).
+    let plates: Vec<Plate> = targets
+        .iter()
+        .filter_map(|t| {
+            let label = world.get::<Label>(bodies.get(t.unit)?.entity)?;
+            let at = t.feet + Vec3::Y * label.above;
+            let distance = at.distance(eye);
+            let p = world.screen_point(at, size.x, size.y)?;
+            let px = label.size * (12.0 / distance.max(1.0)).clamp(0.7, 1.0) * ppp;
+            (distance <= label.max_distance).then(|| Plate {
+                unit: t.unit,
+                at: Vec2::new(p.x, p.y - px * 0.55),
+                half: Vec2::new(label.text.chars().count() as f32 * px * 0.27 + 4.0, px * 0.7),
+                distance,
+            })
+        })
+        .collect();
+    let unit = pick::plate(cursor, &plates)?;
+    let t = targets.iter().find(|t| t.unit == unit)?;
+    Some(Picked {
+        unit,
+        alive: t.alive,
+        distance: t.feet.distance(eye),
+    })
 }
 
 /// The fight keys: Tab targets the next foe, 1..0 use the abilities on the
@@ -746,25 +882,38 @@ fn start_play(
     let joining = matches!(coop, Coop::Join(_)) || guest_demo;
     let area = Arc::new(Area::load(&land::areas_dir(), "suncoast_patch").map_err(bad)?);
     // The continent the patch is set into (world plan W1): the land beyond it.
-    let continent = Arc::new(Continent::new(
-        WorldMap::load(
-            &root().join("../data"),
-            // The map names it for the HUD ("Veridia"); its folder is lower case
-            // (Linux file names are case-sensitive).
-            &area
-                .map
-                .continent
-                .as_deref()
-                .unwrap_or("veridia")
-                .to_lowercase(),
+    let continent = Arc::new(
+        Continent::new(
+            WorldMap::load(
+                &root().join("../data"),
+                // The map names it for the HUD ("Veridia"); its folder is lower case
+                // (Linux file names are case-sensitive).
+                &area
+                    .map
+                    .continent
+                    .as_deref()
+                    .unwrap_or("veridia")
+                    .to_lowercase(),
+            )
+            .map_err(bad)?,
+            Some(area.clone()),
+            8.0,
         )
-        .map_err(bad)?,
-        Some(area.clone()),
-        8.0,
-    ));
+        // The dungeons carved into it (data/dungeons): the Gnollcrag Warrens.
+        .with_dungeons(
+            Warren::load_all(&root().join("../data/dungeons"))
+                .map_err(bad)?
+                .into_iter()
+                .map(Arc::new)
+                .collect(),
+        ),
+    );
     let mut host = Host::new(
         rules,
-        LandSpace { area: area.clone() },
+        LandSpace {
+            area: area.clone(),
+            continent: Some(continent.clone()),
+        },
         area.region_name(),
         area.sites(),
     )
@@ -779,12 +928,33 @@ fn start_play(
         |x, z| continent.height(x, z),
     ));
     let mut doorways = Portals::load(portal_looks, &root().join("assets/fx"))?;
+    // The dungeons' mouths: doorways that stand for good.
+    for w in &continent.dungeons {
+        for (near, far, size) in solvane_game::dungeon::gate_ends(w) {
+            host.add_gate(near, far, size);
+        }
+    }
+    // How each dungeon looks inside (data/looks/dungeons/<id>.json).
+    let dungeon_looks = continent
+        .dungeons
+        .iter()
+        .map(|w| {
+            solvane_game::dungeon::DungeonLooks::load(
+                &root().join("../data/looks/dungeons"),
+                w.id(),
+            )
+        })
+        .collect::<EngineResult<Vec<_>>>()?;
     let portal_stone = Stone::load(&land::textures_dir())?;
     let looks = CreatureLooks::load(&root().join("../data/looks/creatures.json")).map_err(bad)?;
-    let camps = EncountersFile::load(&root().join("../data/encounters.json"))
-        .map_err(bad)?
+    let encounters = EncountersFile::load(&root().join("../data/encounters.json")).map_err(bad)?;
+    let mut camps = encounters
         .camps("suncoast_patch", rules, &looks)
         .map_err(bad)?;
+    // Every dungeon's camps (encounters.json maps by dungeon id).
+    for w in &continent.dungeons {
+        camps.extend(encounters.camps(w.id(), rules, &looks).map_err(bad)?);
+    }
     let creatures: Vec<String> = camps
         .iter()
         .flat_map(|c| c.mobs.iter().map(|m| m.creature.clone()))
@@ -794,9 +964,17 @@ fn start_play(
     // (With SOLVANE_COOP the demos use the real server and another process.)
     let in_process = matches!(coop, Coop::Solo);
     let demo_host_camps = (guest_demo && in_process).then(|| camps.clone());
+    // Where a camp's mob stands: on the land, or on a dungeon's floor when
+    // the camp names its height.
+    let camp_ground = {
+        let (area, continent) = (area.clone(), continent.clone());
+        move |x: f32, z: f32, y: Option<f32>| match y {
+            None => Ok(area.height(x, z)),
+            Some(y) => solvane_game::dungeon::camp_floor(&continent, x, z, y),
+        }
+    };
     if !joining {
-        host.spawn_camps(camps, |x, z| area.height(x, z))
-            .map_err(bad)?;
+        host.spawn_camps(camps, &camp_ground).map_err(bad)?;
     }
     let creature_models =
         CreatureModels::load(&root().join("assets/creatures"), looks, &creatures)?;
@@ -829,6 +1007,10 @@ fn start_play(
     let mut inn_step = 0u8;
     // SOLVANE_DEMO=quests: before a quest giver, hail, take the quest, the journal (quest_check.rs).
     let quest_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "quests");
+    // SOLVANE_DEMO=musicians: before the town's band as soon as it is out
+    // (SOLVANE_HOUR picks the band: the market's by day, the inn's of an evening).
+    let music_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "musicians");
+    let mut music_stood: Option<f32> = None;
     let mut quest_check = solvane_game::quest_check::QuestCheck::default();
     let mut hud_check = solvane_game::hud_check::HudCheck::default();
     let mut hud_ms = 0.0f32;
@@ -1128,6 +1310,7 @@ fn start_play(
         .as_ref()
         .map(|d| solvane_game::outfit::Wardrobe::new(d, rig.model.clone()));
     let mut inv_ui = InventoryUi::new(&root().join("ui"), item_looks.clone())?;
+    let mut loot_click = LootClick::default();
     // The player's face: blinks, and a wince when hit (morph targets of the Actors player).
     let mut face = solvane_game::face::Face::default();
     let mut lens_on = false;
@@ -1144,8 +1327,21 @@ fn start_play(
     combat_hud.portrait = made
         .filter(|p| root().join("ui").join(p).exists())
         .unwrap_or_else(|| solvane_game::combat_hud::portrait_for(&root().join("ui"), &kit.race));
-    // Floating numbers: off by default (data/ui.json); SOLVANE_NUMBERS=subtle.
-    let numbers = setting("SOLVANE_NUMBERS").is_some_and(|v| v == "subtle");
+    // Damage and healing numbers rising from whoever was hit (data/ui.json:
+    // on by default); SOLVANE_NUMBERS=off hides them, =on shows them.
+    let feedback = &rules.ui.damage_feedback;
+    let mut numbers = Numbers::new(
+        &feedback.numbers,
+        match setting("SOLVANE_NUMBERS").as_deref() {
+            Some("off") => false,
+            Some("on") => true,
+            _ => feedback.floating_numbers == "on",
+        },
+    );
+    let mut numbers_seen = 0usize;
+    // A left click on a unit targets it (a held left button turns the camera).
+    let mut click = pick::Click::default();
+    let (mut clicks_tried, mut clicks_right) = (0usize, 0usize);
     // SOLVANE_SHOT=face: the camera on the player's face and no HUD, for painting portraits.
     let face_shot = setting("SOLVANE_SHOT").is_some_and(|v| v == "face");
 
@@ -1193,10 +1389,14 @@ fn start_play(
     let relay = net::Relay::new();
     let make = {
         let area = area.clone();
+        let continent = continent.clone();
         move |snap: &solvane_game::host::WorldSnap, me: PlayerId| {
             Host::from_snapshot(
                 rules,
-                LandSpace { area: area.clone() },
+                LandSpace {
+                    area: area.clone(),
+                    continent: Some(continent.clone()),
+                },
                 area.region_name(),
                 area.sites(),
                 area.map.continent.clone(),
@@ -1207,10 +1407,14 @@ fn start_play(
     };
     let stand_in = {
         let area = area.clone();
+        let continent = continent.clone();
         move || {
             Host::new(
                 rules,
-                LandSpace { area: area.clone() },
+                LandSpace {
+                    area: area.clone(),
+                    continent: Some(continent.clone()),
+                },
                 area.region_name(),
                 area.sites(),
             )
@@ -1225,8 +1429,12 @@ fn start_play(
         // The host's world runs here without a screen; this screen joins it.
         let mut h = stand_in().with_continent(area.map.continent.clone());
         h.set_travel_nodes(host.travel_nodes().to_vec());
-        h.spawn_camps(camps, |x, z| area.height(x, z))
-            .map_err(bad)?;
+        h.spawn_camps(camps, &camp_ground).map_err(bad)?;
+        for w in &continent.dungeons {
+            for (near, far, size) in solvane_game::dungeon::gate_ends(w) {
+                h.add_gate(near, far, size);
+            }
+        }
         h.join("Hostling", feet0.to_array(), start.yaw_deg);
         let side = HostSide::open(
             net::memory_hub(&relay, "Hostling"),
@@ -1424,6 +1632,9 @@ fn start_play(
             world.set_weathering(Weathering::new(0.6, 0.7)?.edge_width(0.05)?);
             world.set_camera_lens(FOV_Y, 0.1);
             world.set_sim_rate(Some(TICK_HZ))?;
+            // The cats' crowds (a far model per coat) are made here, under
+            // the loading screen, not when the first town is drawn.
+            towns.prepare_animals(world)?;
             land_loader = Some(land::LandLoader::new(
                 area.clone(),
                 Some(continent.clone()),
@@ -1607,6 +1818,14 @@ fn start_play(
                 |x, z| continent.height(x, z),
             )?;
             world.report("travel_nodes", built);
+            // The dungeons' own lights and still pools (the rock is the land's).
+            let mut lamps = 0;
+            for (w, looks) in continent.dungeons.iter().zip(&dungeon_looks) {
+                lamps += solvane_game::dungeon::spawn_dungeon(world, w, &looks.lights)?
+                    .lamps
+                    .len();
+            }
+            world.report("dungeon_lamps", lamps);
             let b = world.spawn_animated_shared(
                 rig.model.clone(),
                 Place::new(feet0.x, feet0.y, feet0.z)
@@ -1664,8 +1883,14 @@ fn start_play(
             .ctx()
             .input(|i| i.key_pressed(engine::egui::Key::Escape));
         let targeting = view::combat(&host, who).is_some_and(|v| v.target.is_some());
+        // Escape shuts an open loot window first.
+        let shut_loot = esc && loot_click.open().is_some();
+        if shut_loot {
+            loot_click.close();
+        }
         if character.is_some()
             && esc
+            && !shut_loot
             && (paused || !targeting)
             && !inv_ui.open
             && !quest_ui.open()
@@ -1689,7 +1914,14 @@ fn start_play(
                     combat_hud.say(format!("Friends could not be told: {e}"), "bad");
                 }
             }
-            if demo && !items_demo && !hud_demo && !portal_demo && !quest_demo && !inn_demo {
+            if demo
+                && !items_demo
+                && !hud_demo
+                && !portal_demo
+                && !quest_demo
+                && !inn_demo
+                && !music_demo
+            {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
                     let at = v
                         .target
@@ -1785,11 +2017,20 @@ fn start_play(
             slot_ids = sheet.abilities.iter().map(|a| a.id.clone()).collect();
         }
         let mut held = vec![];
+        // Where a left click landed this frame (resolved once the bodies are known).
+        let mut click_at: Option<Vec2> = None;
         if !demo && !paused {
             let yaw = host.player(who).map_or(0.0, |p| p.yaw_deg);
             for i in controls.intents(&frame.input, frame.dt, yaw, &mut cam) {
                 session.act(&mut host, who, i);
             }
+            click_at = click.update(
+                frame.input.mouse_clicked(MouseButton::Left),
+                frame.input.mouse_down(MouseButton::Left),
+                frame.input.mouse_down(MouseButton::Right),
+                frame.input.cursor(),
+                frame.dt,
+            );
             let (fight_keys, h) =
                 combat_intents(&frame.input, frame.ui.ctx(), &slot_ids, auto_attack);
             held = h;
@@ -1853,6 +2094,21 @@ fn start_play(
             crossed_at = Some(now);
             eprintln!("solvane: through a doorway to {:.0} {:.0}", feet.x, feet.z);
         }
+        // Inside a dungeon the eye opens up less than outside (its looks
+        // file), so the dark between two fires stays dark.
+        let inside = continent
+            .dungeons
+            .iter()
+            .zip(&dungeon_looks)
+            .find(|(w, _)| {
+                w.open((feet + Vec3::Y).to_array()) > 0.0
+                    && continent.height(feet.x, feet.z) - feet.y > 6.0
+            })
+            .map(|(_, looks)| looks.eye_brighter_stops);
+        if let (Some(cap), Some(eye)) = (inside, world.eye_adaptation()) {
+            let (darker, brighter) = eye.range_stops();
+            world.set_eye_adaptation(Some(eye.range(-darker, brighter.min(cap))?));
+        }
         parts.mark(world, "moving");
         if let Some(id) = towns.update(world, feet)? {
             let a = towns.arrivals();
@@ -1882,6 +2138,43 @@ fn start_play(
             folk.tick(world, day as f64 * 24.0 + hour as f64, &|x, z| {
                 continent.height(x, z)
             })?;
+            parts.mark(world, "townsfolk");
+            // The towns' bands: out in their hours, a piece when someone is near, then a rest.
+            folk.tick_music(world, hour, now, feet)?;
+            parts.mark(world, "musicians");
+            let bands: Vec<String> = (folk.bands())
+                .map(|b| {
+                    let state = if b.is_playing() { "playing" } else { "resting" };
+                    format!(
+                        "{} {}: {state}, {} pieces ({})",
+                        b.town, b.post, b.pieces, b.playing
+                    )
+                })
+                .collect();
+            world.report("bands", bands.join("; "));
+            if music_demo {
+                if let (None, Some(b)) = (music_stood, folk.bands().next()) {
+                    // Turned a little past them, so the player's own back
+                    // (the camera stands behind it) does not hide the band.
+                    let (at, yaw) = b.before(5.5, 0.0);
+                    host.put_player(who, at.to_array(), yaw + 22.0);
+                    eprintln!(
+                        "solvane: musicians demo stands before the {} band of {}",
+                        b.post, b.town
+                    );
+                    music_stood = Some(now);
+                }
+                // Dressed and out within a minute of play; a piece begun 20 s after that.
+                world.check(
+                    "the town's band came out",
+                    now < 60.0 || music_stood.is_some(),
+                );
+                world.check(
+                    "the band began a piece",
+                    music_stood.is_none_or(|t| now < t + 20.0)
+                        || folk.bands().any(|b| b.pieces > 0),
+                );
+            }
             for g in folk.givers() {
                 host.set_quest_person(&g.id, g.feet.to_array());
             }
@@ -2188,6 +2481,59 @@ fn start_play(
                 },
             );
         }
+        // A click on a unit: the living become the target; a dead mob is
+        // `clicked_corpse` (looting it is the items' side).
+        let view_px = Vec2::new(frame.width as f32, frame.height as f32);
+        let ppp = frame.ui.ctx().pixels_per_point();
+        let mut clicked_corpse: Option<UnitId> = None;
+        if let Some(at) = click_at {
+            let targets = click_targets(world, &host, &bodies, &wildlife, my_unit);
+            if let Some(p) = click_pick(world, view_px, ppp, at, &targets, &bodies, me) {
+                if p.alive || host.mob(p.unit).is_none() {
+                    session.act(&mut host, who, Intent::Target(Some(p.unit as u32)));
+                } else {
+                    // loot: dead unit clicked
+                    clicked_corpse = Some(p.unit);
+                }
+            }
+        }
+        // The items demo clicks its kill the way the mouse does: at the body on
+        // the screen, through the same pick.
+        if let Some(kill) = items_check.take_click() {
+            let targets = click_targets(world, &host, &bodies, &wildlife, my_unit);
+            let at = targets
+                .iter()
+                .find(|p| p.unit == kill)
+                .and_then(|p| world.screen_point(p.feet + Vec3::Y * 0.15, view_px.x, view_px.y));
+            clicked_corpse = at
+                .and_then(|at| click_pick(world, view_px, ppp, at, &targets, &bodies, me))
+                .filter(|p| !p.alive)
+                .map(|p| p.unit);
+            world.report("demo corpse click", format!("{kill} -> {clicked_corpse:?}"));
+        }
+        // The demo clicks too: now and then on the chest of the bot's target,
+        // which must pick that unit.
+        if demo && ((frame.time * 60.0) as u64).is_multiple_of(20) {
+            let target = host.fight().unit(my_unit).target();
+            if let Some(t) = target.filter(|t| host.fight().unit(*t).alive()) {
+                let targets = click_targets(world, &host, &bodies, &wildlife, my_unit);
+                let chest = targets
+                    .iter()
+                    .find(|p| p.unit == t)
+                    .map(|p| p.feet + Vec3::Y * p.height_m * 0.6);
+                let on_screen = chest
+                    .filter(|c| c.distance(world.camera().eye()) < CLICK_RANGE_M - 5.0)
+                    .and_then(|c| world.screen_point(c, view_px.x, view_px.y))
+                    .filter(|p| p.x > 0.0 && p.y > 0.0 && p.x < view_px.x && p.y < view_px.y);
+                if let Some(at) = on_screen {
+                    clicks_tried += 1;
+                    let got = click_pick(world, view_px, ppp, at, &targets, &bodies, me);
+                    if got.map(|p| p.unit) == Some(t) {
+                        clicks_right += 1;
+                    }
+                }
+            }
+        }
         let looking =
             solvane_game::bodies::look_at_targets(world, host.fight(), &bodies, &mut headless);
         most_looking = most_looking.max(looking);
@@ -2216,6 +2562,7 @@ fn start_play(
                             amount,
                             crit,
                             user,
+                            cause,
                             ..
                         } => {
                             hits_seen += 1;
@@ -2237,17 +2584,16 @@ fn start_play(
                                     .volume(if *crit { 0.55 } else { 0.35 })
                                     .pitch(pitch),
                             );
-                            if numbers && (*user == my_unit || *target == my_unit) {
-                                let c = if *crit {
-                                    rgb(236, 213, 154)
+                            if *user == my_unit || *target == my_unit {
+                                let own = *target == my_unit;
+                            let head = head_of(world, &host, &bodies, &wildlife, *target, own);
+                                let kind = if *target == my_unit {
+                                    NumberKind::Taken
                                 } else {
-                                    rgb(240, 240, 240)
+                                    NumberKind::Dealt
                                 };
-                                world.float_text(
-                                    at + Vec3::Y * 0.3,
-                                    format!("{}", amount.round() as i64),
-                                    c,
-                                );
+                                let cause = cause_name(&host, cause);
+                                numbers.push(*target, own, head, *amount, &cause, kind, *crit);
                             }
                             // A flinch for a heavy blow, added over any stance.
                             let max = host.fight().max_hp(my_unit);
@@ -2265,6 +2611,26 @@ fn start_play(
                                 )?;
                                 flinch_n += 1;
                             }
+                        }
+                        FightEvent::Healed {
+                            user,
+                            target,
+                            amount,
+                            crit,
+                            cause,
+                        } if *user == my_unit || *target == my_unit => {
+                            let own = *target == my_unit;
+                            let head = head_of(world, &host, &bodies, &wildlife, *target, own);
+                            let cause = cause_name(&host, cause);
+                            numbers.push(
+                                *target,
+                                own,
+                                head,
+                                *amount,
+                                &cause,
+                                NumberKind::Heal,
+                                *crit,
+                            );
                         }
                         FightEvent::Died { unit, .. } => {
                             if *unit == my_unit {
@@ -2427,6 +2793,8 @@ fn start_play(
                 let eye = eye.with_y(continent.height(eye.x, eye.z).max(v.at.y) + 1.1);
                 world.look_at_up(eye, v.at + Vec3::Y * 0.2, Vec3::Y);
                 let what = format!("{} {:?} perched {:?}", c.coat(v), v.activity, v.perched);
+                // What it did second by second, to read beside the shots.
+                world.report(format!("shot cat @{:02}s", now as u32), what.clone());
                 world.report("shot cat", what);
             }
         }
@@ -2447,6 +2815,13 @@ fn start_play(
             }
         }
         parts.mark(world, "camera, outfit, face");
+        // The numbers rising from whoever was hit or healed, under the HUD.
+        if !frozen {
+            numbers.tick(frame.dt);
+        }
+        if !inv_ui.open && !face_shot {
+            numbers_seen = numbers_seen.max(combat_hud.numbers(frame, world, &numbers));
+        }
         // The HUD (moon-glass skin). The inventory screen has the whole frame: no HUD under it.
         if let Some(v) = view::combat(&host, who).filter(|_| !inv_ui.open && !face_shot) {
             let walk = view::hud(&host, who);
@@ -2637,7 +3012,17 @@ fn start_play(
         world.report("doorway_crossings", crossed);
         world.report("far_views", world.far_views().len());
 
-        if let Some(v) = item_view::inventory(&host, who) {
+        // Loot: a click on a body (`clicked_corpse`, from the world pick) opens its loot
+        // window, and bodies with loot for this player glint.
+        if let Some(unit) = clicked_corpse {
+            if let Clicked::Said(line) = loot_click.corpse(&host, who, unit) {
+                combat_hud.say(line, view::Tone::Quiet.style());
+            }
+        }
+        loot_click.tick(&host, who);
+        loot_click.glints(world, &host, who)?;
+        world.report("loot glints", loot_click.glinting());
+        if let Some(v) = item_view::inventory(&host, who, loot_click.open()) {
             for i in inv_ui.draw(frame, &v) {
                 session.act(&mut host, who, i);
             }
@@ -2669,7 +3054,8 @@ fn start_play(
             bot_done = done;
         }
         if demo {
-            for i in items_check.demo(&host, who, &mut inv_ui, bot_done, now) {
+            for i in items_check.demo(&host, who, &mut inv_ui, bot_done, loot_click.open(), now)
+            {
                 session.act(&mut host, who, i);
             }
         }
@@ -2744,6 +3130,16 @@ fn start_play(
                 );
             }
             world.check("the combat log has lines", combat_hud.log.len() >= 5);
+            world.check(
+                "damage numbers rose from the fighters",
+                numbers.shown > 5 && numbers_seen >= 1,
+            );
+            world.check(
+                "a click on the target picks it",
+                clicks_tried >= 3 && clicks_right * 10 >= clicks_tried * 7,
+            );
+            world.report("numbers shown", numbers.shown);
+            world.report("clicks on the target", format!("{clicks_right} of {clicks_tried}"));
         }
         // With another process as the guest, the host stays a while longer,
         // so the guest's own checks run before its host is gone.
