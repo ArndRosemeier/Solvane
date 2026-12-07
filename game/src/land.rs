@@ -506,7 +506,7 @@ fn spawn_masonry(
 ) -> EngineResult<()> {
     let s = Vec3::from(p.scale) * Vec3::from(def.size);
     // Few holes: from afar a missing block reads as a dark window.
-    let spec = Masonry { missing: 0.004, ..Masonry::default() };
+    let spec = Masonry { missing: 0.004, ruin: def.ruin.unwrap_or(0.0).clamp(0.0, 1.0), ..Masonry::default() };
     let near = match def.shape {
         PartShape::Arch => masonry_arch(s, &spec, seed)?,
         _ => masonry_box(s, &spec, seed)?,

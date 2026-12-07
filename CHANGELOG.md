@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.054 (2026-12-07)
+- **Clover in the sward** (Engine 0.123): in patches of the grazed turf some blades are clover, dark trefoil leaves lying open under the grass. Shot: `calibration/game/shots/clover1-close.png`.
+- **A crumbling deck on the Broken Aqueduct** (Engine 0.124 `Masonry::ruin`): `"ruin": 0.4` on the channel part drops top blocks, so the skyline is ragged. Fallen blocks now show as recesses in shade, not black windows. Shot: `calibration/aqueduct/shots/ruin1-side.png`.
+- Data: `PartDef.ruin` (0..1) for masonry parts.
+
 ## 0.053 (2026-12-07)
 - **Swings no longer slide while running.** Engine animation layers (0.115, pinned since 0.052 at 0.118): sword swings and ability clips play on an upper-body layer over the stance, so a moving player keeps running with the legs while the arms swing or cast; standing still the whole body takes the clip (footwork), eased in between below 0.6 m/s. Flinches are additive (60 %) over any stance, so a heavy blow now shows while moving too. Death stops both layers. The fight's one-shot states (`swing_N`, `ab_<id>`, `flinch_N`) are now graph overlays with the same trigger names.
 

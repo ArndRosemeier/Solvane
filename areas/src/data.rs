@@ -57,6 +57,10 @@ pub struct PartDef {
     /// strands hanging from it.
     #[serde(default)]
     pub ivy: Option<[f32; 2]>,
+    /// A masonry piece's ruined top, 0 to 1: the share of its top blocks
+    /// fallen (Engine `Masonry::ruin`).
+    #[serde(default)]
+    pub ruin: Option<f32>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
