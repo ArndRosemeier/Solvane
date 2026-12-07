@@ -532,7 +532,7 @@ impl CombatHud {
                 ui.label_colored(
                     pos2(cx, 900.0 * 0.70),
                     Align2::CENTER_CENTER,
-                    "W / S  run    A / D  turn    Q / E  step aside    Space  jump    R  auto-run    Shift  walk    Tab  target    I  bags",
+                    "W / S  run    A / D  turn    Q / E  step aside    Space  jump    R  auto-run    Shift  walk    Tab  target    I  bags    F8  an hour later",
                     "small",
                     fade(ui.skin().color("text"), hint_a),
                 );

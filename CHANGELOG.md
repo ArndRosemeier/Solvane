@@ -2,6 +2,31 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.085 (2026-12-07)
+- **Portal spells open real see-through doorways** (Arnd: "not a teleport like in EQ but a real see through portal"). Way-Spire Portal (wizard) and Star-Circle Portal (druid) ask where to go (a glass list of the nodes you have attuned), channel 4 s, then an oval doorway opens 3 m in front of the caster: you see the Way-Spire or Star-Circle through it, kilometres away, and walk through onto its meadow. It stays open 30 s; anyone can walk through (co-op guests get the same events). A wizard's doorway has a rim of woven ley light with crystal shards orbiting it; a druid's a rim of twisted roots grown from the ground with one bright vein; each has its own light and sound (Seed Audio), and a closing sound.
+- **Attuning**: touching a Way-Spire or Star-Circle attunes it (saved with the character, `Kit.attuned`); the broken Sundered Coast spire fails every portal aimed at it. `data/world.json` travel channel is 4 s (was 6).
+- **The four nodes stand in the world** (`data/world/veridia/map.json` places): the Way-Spires as white towers of cut blocks on round stepped plinths, iron bands, ley light up the corners, a glowing crystal over the top and fallen blocks round them; the Star-Circles as twelve standing stones round a carved star disc. The arrival doorway stands 40 m (spire) or 26 m (circle) in front of the node, facing it, so the landmark is framed in the portal. Looks are data: `data/looks/portals.json`.
+- Engine 0.158: while a portal is cast and while it stands open, its far end loads like a second camera, a few hundred metres round it (ground, trees, detail), so there is solid ground to walk onto.
+- Rules: a new effect `portal` (`network`, `open_s`) for abilities; the host carries it out (`game/src/host_portal.rs`, events `PortalChannel`, `DoorOpened`, `DoorClosed`, `Attuned`, intent `Portal`). The doorway piece is general: a dungeon entrance is the same `Doorway` with no end time.
+- `SOLVANE_DEMO=portal`: a level 40 wizard who has touched the West Way-Spire casts a portal to it and walks through (verify checks: the doorway opened, the player crossed, came out at the spire, stands on solid ground). Concepts and paint-over targets: project files `calibration/portals/`. Known gap (next Engine step): through the portal the far meadow has no grass, ground paint or sun shadows yet; standing there it has.
+
+## 0.084 (2026-12-07)
+- **Gnolls run at you again** (Arnd: "it moved to me at a snail's pace, stuttering and not playing any animation"). Every frame the game wrote a mob's body place back into the fight, wiping the fight's step forward at each 20 Hz tick, so a chasing mob moved one frame in three (a third of its speed) and its animation flipped between idle and run. The fight now keeps its lead and only takes the body's ground height; the body's whole place goes back only where it walks round a wall. Test `a_chasing_gnoll_runs_smoothly_at_frame_rate` (60 fps frames, 20 Hz ticks) failed before at 1.7 m/s and passes now; in a full fight the scout runs at 5 m/s every frame with its run clip.
+
+## 0.083 (2026-12-07)
+- **A loading view** (Arnd): entering the world no longer shows a blank screen. A tunnel of pale moon-glass and bronze rings with golden runes turns slowly toward a light while the world loads, with the character's name and a progress line, and fades away over the world once the ground is there (`game/src/loading.rs`; concept and paint-over in `calibration/loading/`).
+- To keep it moving, loading is spread over frames: the trees, rocks, textures and bridges are made on a background thread, the area's pieces go in a group at a time (`land::LandLoader`), and the ground around the start streams in slices. Before, all of it ran in a single frame.
+
+## 0.082 (2026-12-07)
+- **See the time and skip to night** (Arnd: "Still no night", with an old and a new character): every character shares one world clock, so a world that was in its morning stays in its day for up to half an hour of play, and the sun moves only about 4° a minute. The time of day is now in the top right corner (`Day 3, 21:40`), and **F8** moves the clock one hour on (`SkyClock::hour_later`, which goes through dawn, dusk and midnight at each phase's own pace). Seven presses from midday reach the night.
+- **The clouds drift visibly**: Suncoast's wind is 38 m/s (`light.json` `cloud_shapes.wind_mps` [36, 11], was 17), so a cloud crosses the sky in a few minutes. Engine 0.157 also stops the cloud pattern from jumping every few minutes (the wind's drift wrapped at one cloud size while the wide weather pattern repeats far less often).
+- Engine pinned at 0.157.
+
+## 0.081 (2026-12-07)
+- **Farmland round the towns, and their streets on the ground** (Engine 0.156): every town on the map now has its fields, meadows and farmsteads round it (strips of wheat, barley, beans and fallow with grass balks, ploughed furrows, fenced paddocks, haystacks, farmhouses with barns and stables). The town's streets, yards and fields are painted into the streamed ground: cobbles and gravel in the road texture, yards, tracks and ploughed land in trodden earth, ruts in mud (two new ground layers, `trodden_earth` and `mud`), standing grain as golden field with stalks near the eye, hay meadows left long. Wild trees and rocks keep off the farmland. One plan per town (`towns::MapTowns`, planned on first need) feeds both the ground and the drawing.
+- Older town walls (Engine 0.156): moss, lichen and stains on wall stone, broken and missing merlons, weathered and leaning palisade logs with broken tips, weeds along the foot and round the towers, fallen blocks outside stone walls.
+- Engine pinned at 0.156.
+
 ## 0.080 (2026-12-07)
 - `SOLVANE_CLOCK` and `SOLVANE_VIEW` refuse a value they cannot read (an error naming the setting) instead of quietly running the real day or the usual camera (Arnd's rule: no silent fallbacks).
 
