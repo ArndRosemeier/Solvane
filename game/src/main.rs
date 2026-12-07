@@ -372,6 +372,7 @@ fn check_assets() -> EngineResult<()> {
     let garments: Vec<String> = garments.into_iter().collect();
     let mut missing = solvane_game::character::missing_assets(&root(), &garments, clips_on());
     missing.extend(solvane_game::livestock::missing_files(&root()));
+    missing.extend(solvane_game::town_cats::missing_files(&root()));
     missing.extend(solvane_game::wildlife::missing_files(&root()));
     if missing.is_empty() {
         return Ok(());
@@ -879,6 +880,15 @@ fn start_play(
             Some((stock, n))
         }
     };
+    // SOLVANE_CAT=<n>: a shot of the n-th nearest town cat, 2.4 m off and 1.1 m up.
+    let shot_cat = match setting("SOLVANE_CAT") {
+        None => None,
+        Some(v) => Some(
+            v.trim()
+                .parse::<usize>()
+                .map_err(|_| bad(format!("SOLVANE_CAT={v:?}: use <n>")))?,
+        ),
+    };
     // SOLVANE_WILD=<n> or <kind>[:n]: a shot of a wild group (nearest first).
     let shot_wild: Option<(Option<String>, usize)> = match setting("SOLVANE_WILD") {
         None => None,
@@ -913,7 +923,11 @@ fn start_play(
     let mut towns = solvane_game::towns::NearTowns::new(std::sync::Arc::new(
         solvane_game::towns::MapTowns::new(continent.clone()),
     ))
-    .with_livestock(solvane_game::livestock::Livestock::load(&root())?);
+    .with_livestock(solvane_game::livestock::Livestock::load(&root())?)
+    .with_cats(solvane_game::town_cats::TownCats::load(
+        &root(),
+        continent.clone(),
+    )?);
     let mut first = true;
     // Loading, a step per frame under the loading view (loading.rs): the
     // land (LandLoader), then the ground around the start, then the view fades.
@@ -1200,7 +1214,9 @@ fn start_play(
         if let Some(id) = towns.update(world, feet)? {
             eprintln!("solvane: drew the town {id}");
         }
-        towns.tick_animals(world, frame.dt)?;
+        let (hour, _) = SkyClock::sky_of(&rules.world, clock_s);
+        let daylight = solvane_game::town_cats::daylight(hour);
+        towns.tick_animals(world, frame.dt, feet, daylight)?;
         let wild = wildlife.update(world, &mut host, &[feet], frame.dt)?;
         world.report("wild groups", wild.groups as u32);
         world.report("wild animals", wild.animals as u32);
@@ -1224,6 +1240,18 @@ fn start_play(
             let (herds, animals) = l.herds().counts();
             world.report("herds", herds);
             world.report("farm animals", animals);
+        }
+        if let Some(c) = towns.cats() {
+            let all: Vec<CatView> = c.cats().cats().collect();
+            world.report("cats", all.len());
+            let perched = all.iter().filter(|v| v.perched.is_some()).count();
+            let asleep = (all.iter())
+                .filter(|v| v.activity == CatActivity::Sleeping)
+                .count();
+            world.report("cats perched", perched);
+            world.report("cats asleep", asleep);
+            let on_land = all.iter().all(|v| v.at.is_finite());
+            world.check("cats stand on the land", on_land);
         }
         world.set_place(
             me,
@@ -1607,6 +1635,19 @@ fn start_play(
                 world.look_at_up(eye, mid + Vec3::Y * 0.6, Vec3::Y);
             }
         }
+        if let (Some(n), Some(c)) = (shot_cat, towns.cats()) {
+            let mut near: Vec<CatView> = c.cats().cats().collect();
+            let d = |v: &CatView| (v.at - feet).with_y(0.0).length();
+            near.sort_by(|a, b| d(a).total_cmp(&d(b)));
+            if let Some(v) = near.get(n % near.len().max(1)) {
+                let side = (feet - v.at).with_y(0.0).normalize_or(Vec3::X);
+                let eye = v.at + side * 2.4;
+                let eye = eye.with_y(continent.height(eye.x, eye.z).max(v.at.y) + 1.1);
+                world.look_at_up(eye, v.at + Vec3::Y * 0.2, Vec3::Y);
+                let what = format!("{:?} perched {:?}", v.activity, v.perched);
+                world.report("shot cat", what);
+            }
+        }
         if let Some((kind, n)) = &shot_wild {
             let mut near: Vec<(f32, Vec3)> = wildlife
                 .groups()
@@ -1808,7 +1849,7 @@ fn start_play(
         let ground = continent.height(feet.x, feet.z);
         // (Not while SOLVANE_HERD holds the camera on a herd far off: the land streams
         // round the camera there, not round the player.)
-        if shot_herd.is_none() {
+        if shot_herd.is_none() && shot_cat.is_none() {
             world.check("the player stays on the land", feet.y > ground - 0.6);
         }
         if let Some(last) = last_feet {

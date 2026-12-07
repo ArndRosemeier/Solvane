@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.095 (2026-12-07)
+- **Cats in every town** (Arnd: people know cats and look critically, so cat-typical things should happen). A new house cat made with AssetGenerator (`creature_house_cat`, 25 clips) lives in each town as it is drawn, one for every eight houses (2 to 8, `data/cats.json`). They wander, sit with the tail round their paws and groom, loaf, curl up for naps (more by day) and stretch after, stalk and pounce, and jump up onto barrels, well rims, benches and fence posts to sit or sleep there. Stand still near a friendly one and it trots over, tail up, rubs round your legs and sits beside you; run at one and it starts and darts off, up onto a perch when one is near. Engine 0.173 (`engine::cats`, `settlement::perches`).
+- `game/assets/creatures/LICENSE.md` says where the AssetGenerator creatures come from.
+- `SOLVANE_CAT=<n>` shoots the n-th nearest town cat from 2.4 m.
+- Engine pinned at 0.173.
+
 ## 0.094 (2026-12-07)
 - Engine pinned at 0.171: feet no longer search every tree and prop in the world for the ground each frame (far groups are skipped), so the animation step costs less than half (3.3 to 1.3 ms in a cloud run of the Oakhaven walk). This targets the short stutter every few seconds at Oakhaven. Engine 0.170 brings verify reports with the real window size and the loading time.
 
