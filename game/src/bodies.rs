@@ -479,8 +479,14 @@ pub struct CreatureModels {
 
 impl CreatureModels {
     /// Loads the models `looks` names for `creatures` from `dir`
-    /// (game/assets/creatures).
-    pub fn load(dir: &Path, looks: CreatureLooks, creatures: &[String]) -> EngineResult<Self> {
+    /// (game/assets/creatures), or from `licensed` (the repository's
+    /// `assets/`) for a model that names its `file` there.
+    pub fn load(
+        dir: &Path,
+        licensed: &Path,
+        looks: CreatureLooks,
+        creatures: &[String],
+    ) -> EngineResult<Self> {
         let mut models = BTreeMap::new();
         for c in creatures {
             for id in looks.models_of(c).map_err(bad)? {
@@ -488,11 +494,9 @@ impl CreatureModels {
                     continue;
                 }
                 let ml = &looks.models[id];
-                let model = AnimatedModel::load_with(
-                    dir.join(format!("{id}.glb")),
-                    dir,
-                    &EngineLimits::default(),
-                )?;
+                let path = ml.path(id, dir, licensed);
+                let root = if ml.file.is_some() { licensed } else { dir };
+                let model = AnimatedModel::load_with(&path, root, &EngineLimits::default())?;
                 let clips = ml.clips.clone().unwrap_or_else(|| looks.clips.clone());
                 for name in [
                     &clips.idle,
@@ -508,7 +512,7 @@ impl CreatureModels {
                 let hit_s = model
                     .find_clip(&clips.attack)
                     .map_or(0.4, |c| c.duration * looks.hit_at);
-                let height_m = model_height(&model) * ml.scale;
+                let height_m = ml.height_m.unwrap_or_else(|| model_height(&model)) * ml.scale;
                 models.insert(
                     id.clone(),
                     CreatureModel {

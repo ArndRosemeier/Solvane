@@ -94,6 +94,24 @@ pub fn camp_floor(continent: &Continent, x: f32, z: f32, y: f32) -> Result<f32, 
         .ok_or_else(|| format!("no floor near ({x:.1}, {y:.1}, {z:.1})"))
 }
 
+/// The ground under a mob at `(x, z)` whose feet were at `y`: a warren's
+/// floor when it stands in one, else the land when that lies at its feet,
+/// else where it stood (a ledge the walk left the floor of).
+pub fn ground_under(continent: &Continent, x: f32, z: f32, y: f32) -> f32 {
+    let Some(w) = continent.dungeon_at(x, z) else {
+        return continent.height(x, z);
+    };
+    if let Some(floor) = w.floor_below([x, y + 1.5, z], 5.0) {
+        return floor;
+    }
+    let land = continent.height(x, z);
+    if (land - y).abs() < 5.0 {
+        land
+    } else {
+        y
+    }
+}
+
 /// What a dungeon put into Engine.
 pub struct DungeonShown {
     pub lamps: Vec<LampId>,
