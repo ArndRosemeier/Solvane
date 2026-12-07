@@ -91,7 +91,11 @@ pub fn ground_layers(area: &Area) -> EngineResult<Option<GroundLayers>> {
     let Some(p) = &area.biome.ground.paint else { return Ok(None) };
     let dir = textures_dir();
     let roles = [&p.turf, &p.verge, &p.soil, &p.field, &p.road, &p.bank];
-    let sets = roles.iter().map(|s| TextureLayer::load(dir.join(&s.set), s.tile_m)).collect::<EngineResult<Vec<_>>>()?;
+    let mut sets = roles.iter().map(|s| TextureLayer::load(dir.join(&s.set), s.tile_m)).collect::<EngineResult<Vec<_>>>()?;
+    // The towns' trodden earth (yards, tracks, ploughed land) and the mud
+    // in their ruts ([`lay_town`]).
+    sets.push(TextureLayer::load(dir.join("trodden_earth"), 3.0)?);
+    sets.push(TextureLayer::load(dir.join("mud"), 2.5)?);
     let mut layers = GroundLayers::new(sets)?;
     for (i, s) in roles.iter().enumerate() {
         if let Some([r, g, b]) = s.crop {
@@ -515,19 +519,22 @@ impl Land {
 }
 
 /// Lays a town's surfaces over the land's paint (roles turf, verge, soil,
-/// field, road, bank): cobbles and gravel as road, trodden earth and ruts
-/// as soil, standing grain as field.
+/// field, road, bank, then the towns' earth and mud): cobbles and gravel as
+/// road, trodden earth and ploughed land as earth, ruts as mud, standing
+/// grain as field.
 fn lay_town(w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS], t: &engine::settlement::ground::TownPaint) {
     let road = (t.paved + t.gravel).min(1.0);
-    let soil = (t.earth + t.ruts).min(1.0 - road);
-    let field = t.grain.min(1.0 - road - soil);
-    let rest = (1.0 - road - soil - field).max(0.0);
+    let earth = t.earth.min(1.0 - road);
+    let mud = t.ruts.min(1.0 - road - earth);
+    let field = t.grain.min(1.0 - road - earth - mud);
+    let rest = (1.0 - road - earth - mud - field).max(0.0);
     for v in w.iter_mut().take(6) {
         *v *= rest;
     }
     w[4] += road;
-    w[2] += soil;
     w[3] += field;
+    w[6] += earth;
+    w[7] += mud;
 }
 
 fn smoothstep(a: f32, b: f32, x: f32) -> f32 {

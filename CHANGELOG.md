@@ -2,10 +2,20 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.079 (2026-12-07)
+## 0.081 (2026-12-07)
 - **Farmland round the towns, and their streets on the ground** (Engine 0.156): every town on the map now has its fields, meadows and farmsteads round it (strips of wheat, barley, beans and fallow with grass balks, ploughed furrows, fenced paddocks, haystacks, farmhouses with barns and stables). The town's streets, yards and fields are painted into the streamed ground: cobbles and gravel in the road texture, trodden earth and ruts as soil, standing grain as golden field with stalks near the eye, hay meadows left long. Wild trees and rocks keep off the farmland. One plan per town (`towns::MapTowns`, planned on first need) feeds both the ground and the drawing.
 - Older town walls (Engine 0.156): moss, lichen and stains on wall stone, broken and missing merlons, weathered and leaning palisade logs with broken tips, weeds along the foot and round the towers, fallen blocks outside stone walls.
-- Engine pinned at 0.156 (also brings 0.155, night under broken moons).
+- Engine pinned at 0.156.
+
+## 0.080 (2026-12-07)
+- `SOLVANE_CLOCK` and `SOLVANE_VIEW` refuse a value they cannot read (an error naming the setting) instead of quietly running the real day or the usual camera (Arnd's rule: no silent fallbacks).
+
+## 0.079 (2026-12-07)
+- **The day runs, and night comes** (Arnd: "Any reason to not do night now?"): the world clock from the bible (72 real minutes a day, `data/world.json` `clock`) now moves the sky. A new world starts at 16:24 and a saved one goes on where it was (the save's `clock_s`); the sun sets about 2 minutes in, blue hour follows, and after 10 minutes it is night for 20 minutes, then dawn. Each clock phase names the sky's hours it runs through (`hours`: dawn 5.4–7, day 7–17, dusk 17–18.6, night 18.6–5.4), so the short dawn and dusk move the sun faster. `solvane_rules::world::WorldFile::hour_of` / `world_s_at`; `game::sky_clock::SkyClock`. The clock stops with the game (a solo pause stops it).
+- **Vespera and the Pale Crown** in the sky (world bible 01 §2.1, 05 §2.1; `light.json` `moons`): Vespera, the whole pearl-gold moon, and the Pale Crown, Orelis's cracked silver-ivory core with a band of its debris (shards, boulders near the core, fine dust) arching overhead from horizon to horizon. Night 0 sees the Crown rise in the east-south-east as the night begins. Their `shine` draws them bright in the sky without lighting the land like day (Engine 0.155 `MoonSpec::shine`).
+- **A dark night** (paint-over targets in `calibration/night`): the region's grade has a `night` part (`light.json` `grade.night`: 2.6 stops darker, half the colour, moonlight blue in the darks and lights) blended in as the sun goes down, and the eye opens up at most 0.75 stops at full night instead of 3, so the night stays dark: pale road slabs and grass tips catch the moonlight, the rest falls towards black under a navy sky with stars. Engine 0.155 also stops cloud shadows from taking the moonlight a second time.
+- Engine 0.150 works out the atmosphere's new sky on a background thread, so the moving sun costs no frame time (it was 20–40 ms once a second).
+- For shots: `SOLVANE_CLOCK=stop` holds the sky, `SOLVANE_CLOCK=60` runs a day in 72 seconds, `SOLVANE_HOUR=22` starts at that hour, `SOLVANE_VIEW=turn,pitch` holds the camera turned and tilted; the verify report says where the moons stand (`moon_0`, `moon_1`). Work list in `calibration/night/README.md` (night sky still a little bright against the land, clouds at night, blue hour's copper rim, lamps).
 
 ## 0.078 (2026-12-07)
 - **Towns are drawn in the game** (`towns::NearTowns`): when the player comes within 900 m of a settlement on the map (outside the hand-made patch), the town is planned from its map place (`town_site`, with the continent's own height and water) and spawned whole by Engine: houses, streets, stalls, its wall or palisade with open gates, smoke from every third chimney, and fire, smoke and light on the palisade's beacon towers. One town per frame, each once. The `continent` calibration flyover draws them too and reports `towns_drawn`.
