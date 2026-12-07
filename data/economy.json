@@ -160,7 +160,8 @@
       "consumable": 20,
       "material": 100,
       "ammo": 200,
-      "trophy": 20
+      "trophy": 20,
+      "quest": 20
     }
   },
   "bank": {

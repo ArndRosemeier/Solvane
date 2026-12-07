@@ -178,22 +178,27 @@ impl Host {
             .map(|(u, _)| u)
     }
 
-    /// A mob died: roll its drop for the player who killed it (or a pet's
-    /// owner, or whoever it hated most). Coin goes into the purse at once.
-    pub(super) fn roll_loot(&mut self, unit: UnitId, killer: UnitId) {
-        let Some(m) = self.mobs.get(&unit) else {
-            return;
-        };
+    /// Whose loot the kill of `unit` is: the player who killed it (or a
+    /// pet's owner, or whoever it hated most).
+    pub(super) fn loot_owner(&self, unit: UnitId, killer: UnitId) -> Option<PlayerId> {
         let killer = self.fight.unit(killer).owner().unwrap_or(killer);
-        let who = self.player_of(killer).or_else(|| {
+        self.player_of(killer).or_else(|| {
             self.players
                 .iter()
                 .map(|(w, p)| (*w, self.fight.unit(unit).threat_on(p.unit)))
                 .filter(|(_, t)| *t > 0.0)
                 .max_by(|a, b| a.1.total_cmp(&b.1))
                 .map(|(w, _)| w)
-        });
-        let Some(who) = who else {
+        })
+    }
+
+    /// A mob died: roll its drop for the player whose loot it is
+    /// ([`Host::loot_owner`]). Coin goes into the purse at once.
+    pub(super) fn roll_loot(&mut self, unit: UnitId, killer: UnitId) {
+        let Some(m) = self.mobs.get(&unit) else {
+            return;
+        };
+        let Some(who) = self.loot_owner(unit, killer) else {
             return;
         };
         let Ok(mut ctx) = self.rules.drop_context(&m.creature, Some(m.level)) else {
@@ -201,7 +206,7 @@ impl Host {
         };
         let class = self.players[&who].kit.class.clone();
         ctx.looter_class = Some(class);
-        let family = ctx.family.clone();
+        let (family, creature) = (ctx.family.clone(), m.creature.clone());
         // Same game seed, same kill tick, same mob: same drop (replays, co-op).
         let seed = self
             .loot_seed
@@ -228,6 +233,14 @@ impl Host {
             .collect();
         for v in drop.trophies {
             let t = Thing::Goods(self.rules.trophy(&family, v));
+            match things.iter_mut().find(|(x, _)| *x == t) {
+                Some((_, n)) => *n += 1,
+                None => things.push((t, 1)),
+            }
+        }
+        // What a quest of theirs wants from this creature lies on the body too.
+        for g in self.quest_drops(who, unit, &creature) {
+            let t = Thing::Goods(g);
             match things.iter_mut().find(|(x, _)| *x == t) {
                 Some((_, n)) => *n += 1,
                 None => things.push((t, 1)),
@@ -317,6 +330,7 @@ impl Host {
         } else if let Some(c) = self.corpses.get_mut(&corpse) {
             c.things = left;
         }
+        self.quest_items(who);
     }
 
     /// One op on `who`'s things; refits them when something worn changed.
@@ -329,6 +343,7 @@ impl Host {
                 if done.worn_changed {
                     self.refit(who);
                 }
+                self.quest_items(who);
             }
             Err(why) => self.emit(Event::ItemRefused { who, why }),
         }
