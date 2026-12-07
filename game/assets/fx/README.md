@@ -11,7 +11,7 @@ plays them from the combat events (`game/src/fx.rs`, `SpellFx`).
   status part. The glowing bolts (`radiant_bolt`, `arcane_bolt`, `psychic_bolt`, `astral_bolt`,
   `nature_bolt`, `poison_bolt`) share one recipe in their own colours.
 - Auras (`aura_*`, status phase only, no duration): they last until the status ends.
-  mez lattices, stun star, dread mist and veins, root ring and soil, silence seal, rot mist and
+  mez lattices, stun star, dread mist and veins, real roots that burst from the soil and coil round the body (Engine `roots` layer), silence seal, rot mist and
   veins, chill frost, holy light, ward lattice.
 
 Sounds: `sounds/README.md` (Seed Audio prompts). To try one effect on its own, copy it into

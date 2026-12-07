@@ -1,0 +1,72 @@
+{
+ "name": "tick_arcane",
+ "layers": [
+  {
+   "phase": "impact",
+   "at": "target",
+   "kind": "sound",
+   "file": "sounds/magic_impact.mp3",
+   "volume": 0.2,
+   "pitch": 1.4
+  },
+  {
+   "phase": "impact",
+   "at": "target",
+   "duration": 0.35,
+   "fade_in": 0.06,
+   "fade_out": 0.6,
+   "kind": "body",
+   "look": "glow",
+   "amount": [
+    0.5,
+    0.1
+   ],
+   "color": "#a888ff",
+   "glow": 1.5
+  },
+  {
+   "phase": "impact",
+   "at": "target",
+   "duration": 0.15,
+   "kind": "particles",
+   "burst": 18,
+   "silhouette": "orb",
+   "additive": true,
+   "color": "#e8e0ff",
+   "end_color": "#7a50ff",
+   "size": 0.009,
+   "lifetime": 0.9,
+   "spread": [
+    0.25,
+    0.35,
+    0.25
+   ],
+   "velocity": [
+    0,
+    0.6,
+    0
+   ],
+   "jitter": [
+    0.25,
+    0.25,
+    0.25
+   ],
+   "turbulence": 1.2,
+   "glow": 4,
+   "size_over_life": "shrink"
+  },
+  {
+   "phase": "impact",
+   "at": "target",
+   "duration": 0.15,
+   "fade_out": 0.45,
+   "kind": "light",
+   "color": "#a080ff",
+   "intensity": [
+    1.5,
+    1.5
+   ],
+   "range": 2.5
+  }
+ ]
+}

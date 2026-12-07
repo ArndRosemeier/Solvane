@@ -20,3 +20,4 @@ OpenRouter, 2026-12-06. Leading silence trimmed, loudness normalised to
 | magic_impact.mp3 | The sound of a magic bolt striking a creature, a punchy energetic burst with a ringing magical shimmer that fades, no voices, no music |
 | stun.mp3 | The sound of a creature being stunned, a sharp dull thud followed by a brief dizzy ringing chime, no voices, no music |
 | root.mp3 | The sound of roots and vines bursting out of the earth and wrapping tight, creaking wood, cracking soil and rustling leaves, no voices |
+| tick_bleed.mp3 | The sound of a short wet flesh tear and a small spatter of blood drops, quiet and close, no voice (trimmed to 1.5 s, mono) |

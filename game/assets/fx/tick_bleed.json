@@ -1,0 +1,45 @@
+{
+ "name": "tick_bleed",
+ "layers": [
+  {
+   "phase": "impact",
+   "at": "target",
+   "kind": "sound",
+   "file": "sounds/tick_bleed.mp3",
+   "volume": 0.35,
+   "pitch": 1.0
+  },
+  {
+   "phase": "impact",
+   "at": "target",
+   "duration": 0.15,
+   "kind": "particles",
+   "burst": 16,
+   "silhouette": "orb",
+   "color": "#7a0c0c",
+   "end_color": "#3a0606",
+   "size": 0.011,
+   "lifetime": 0.8,
+   "spread": [
+    0.2,
+    0.3,
+    0.2
+   ],
+   "velocity": [
+    0,
+    0.9,
+    0
+   ],
+   "jitter": [
+    0.6,
+    0.4,
+    0.6
+   ],
+   "acceleration": [
+    0,
+    -9.8,
+    0
+   ]
+  }
+ ]
+}
