@@ -184,6 +184,10 @@ pub struct Planned {
     pub plan: TownPlan,
     /// Its streets, yards and fields as ground paint.
     pub ground: TownGround,
+    /// Where its cats climb ([`crate::town_cats::spots`]): found with the
+    /// plan, since going through a big town's fence posts takes over
+    /// 100 ms, too long for the frame that lets the cats loose.
+    pub cat_spots: Vec<engine::cats::CatSpot>,
 }
 
 struct MapTown {
@@ -241,7 +245,12 @@ impl MapTowns {
                 site.water = Some(&depth);
                 let plan = plan_town(&site);
                 let ground = TownGround::new(&plan, TownGroundStyle::for_plan(&plan));
-                Some(Arc::new(Planned { plan, ground }))
+                let cat_spots = crate::town_cats::spots(&plan, land);
+                Some(Arc::new(Planned {
+                    plan,
+                    ground,
+                    cat_spots,
+                }))
             })
             .clone()
     }
@@ -488,7 +497,7 @@ impl NearTowns {
             l.plant(world, plan, &|x, z| land.height(x, z))?;
         }
         if let Some(c) = self.cats.as_mut() {
-            c.plant(world, plan)?;
+            c.plant(world, plan, &planned.cat_spots)?;
         }
         for (k, c) in chimney_tops(plan).into_iter().enumerate() {
             if k % 3 == 0 {

@@ -154,18 +154,20 @@ impl TownCats {
         self.cats.prepare(world)
     }
 
-    /// Lets a town's cats loose (a town just drawn); returns how many: fewer
-    /// than its houses call for where the town has no dry open ground for
-    /// them (Engine leaves those out; it is not an error).
-    pub fn plant(&mut self, world: &mut World, plan: &TownPlan) -> EngineResult<usize> {
+    /// Lets a town's cats loose (a town just drawn) among `spots` (the
+    /// town's own, from [`spots`]); returns how many: fewer than its houses
+    /// call for where the town has no dry open ground for them (Engine
+    /// leaves those out; it is not an error).
+    pub fn plant(
+        &mut self,
+        world: &mut World,
+        plan: &TownPlan,
+        spots: &[CatSpot],
+    ) -> EngineResult<usize> {
         let kinds = self.kinds()?;
         let land = self.land.clone();
-        let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
         let ground = |x: f32, z: f32| land.height(x, z);
-        let spots: Vec<CatSpot> = cat_spots(plan, &height)
-            .into_iter()
-            .filter(|s| dry(&land, s.at.x, s.at.z))
-            .collect();
+        let spots = spots.to_vec();
         let [cx, cz] = plan.centre;
         let home = CatHome::new(Vec2::new(cx as f32, cz as f32), plan.radius as f32).spots(spots);
         let n = cats_for(&self.file, plan.buildings.len());
@@ -241,6 +243,17 @@ impl TownCats {
     }
 }
 
+/// The dry raised places of a planned town its cats climb: barrel lids, well
+/// rims, benches, fence posts. Slow in a big town (Valenport's 1600 take
+/// 130 ms): made with the town's plan, off the main thread.
+pub fn spots(plan: &TownPlan, land: &Continent) -> Vec<CatSpot> {
+    let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
+    cat_spots(plan, &height)
+        .into_iter()
+        .filter(|s| dry(land, s.at.x, s.at.z))
+        .collect()
+}
+
 /// Not under water.
 fn dry(land: &Continent, x: f32, z: f32) -> bool {
     land.water_level(x, z)
@@ -293,12 +306,16 @@ mod tests {
                 continue;
             };
             let want = cats_for(&cats.file, town.plan.buildings.len());
+            let t0 = std::time::Instant::now();
             let got = cats
-                .plant(&mut world, &town.plan)
+                .plant(&mut world, &town.plan, &town.cat_spots)
                 .unwrap_or_else(|e| panic!("{id}: {e}"));
+            // On the main thread, in one frame: it must stay small.
+            let ms = t0.elapsed().as_secs_f32() * 1000.0;
+            assert!(ms < 5.0, "{id}: letting the cats loose took {ms:.1} ms");
             assert!(got <= want, "{id}: {got} cats for {want}");
             assert!(got > 0, "{id} has room for no cat at all");
-            println!("{id}: {got} of {want} cats");
+            println!("{id}: {got} of {want} cats in {ms:.2} ms");
             planted += 1;
             total += got;
         }
