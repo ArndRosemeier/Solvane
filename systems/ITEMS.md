@@ -63,8 +63,8 @@ to check it, and what is still open. The numbers (budgets, rarities, loot tables
 - **Bard instruments in the hand:** the models are there since 0.096 (`game/assets/items/instrument_*`,
   `data/looks/items.json`; marks `grip`, `grip2`, `sheath`, `mouth`, `chin`, see
   `game/assets/items/README.md`), but the class focus slot is not shown on the body and there
-  are no playing clips yet. Inn bards (townsfolk) can use them as props, lyre and fiddle too
-  (`ItemLooks::prop_model`).
+  are no playing clips yet. The towns' bands hold and play all six by their marks
+  (`systems/MUSICIANS.md`); a bard player could use the same holds.
 - **Armour on the body:** done in 0.057, polish open. `game/src/outfit.rs` turns the worn items
   into Actors garments (`data/looks/items.json`: weight and slot to garment ids, tier colours; the
   base outfit where nothing covers), binds them to the player's joints (Engine 0.122

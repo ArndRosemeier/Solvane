@@ -29,6 +29,7 @@ use solvane_areas::dungeon::Warren;
 use solvane_areas::world::WorldMap;
 use solvane_areas::Area;
 use solvane_game::bard_music::{BardMusic, Heard};
+use solvane_game::soundtrack::{self, Soundtrack, Spot};
 use solvane_game::bodies::{self, con_color, CreatureModels, PlayerRig};
 use solvane_game::bot::{angle_diff, FightBot};
 use solvane_game::character::Base;
@@ -632,6 +633,7 @@ fn check_assets() -> EngineResult<()> {
     missing.extend(solvane_game::livestock::missing_files(&root()));
     missing.extend(solvane_game::town_cats::missing_files(&root()));
     missing.extend(solvane_game::wildlife::missing_files(&root()));
+    missing.extend(solvane_game::soundtrack::missing_files(&root()));
     let folk = FolkSpec::load(&root()).map_err(bad)?;
     missing.extend(solvane_game::townsfolk::missing_files(&root(), &folk));
     if missing.is_empty() {
@@ -788,6 +790,8 @@ fn main() -> EngineResult<()> {
         play = Some(start_play(rules, None, false, coop.clone())?);
     }
     let mut entering: Option<(CharacterSave, Coop, u32)> = None;
+    // The front end has the theme; the world's own music takes over inside.
+    let mut front_music = Soundtrack::load(&root(), now_s() ^ 0x5EED).map_err(bad)?;
     Engine::run_with_settings("Solvane", settings, move |world, frame| {
         if frame.first {
             // Escape is the game's: it clears the target or opens the game menu.
@@ -826,9 +830,13 @@ fn main() -> EngineResult<()> {
                 let (c, how) = (c.clone(), how.clone());
                 entering = None;
                 f.leave(world);
+                front_music.stop(world, 4.0);
                 play = Some(start_play(rules, Some(c), front_demo, how)?);
             }
             return Ok(());
+        }
+        if entering.is_none() {
+            front_music.update(world, &soundtrack::Now::menu(), frame.dt)?;
         }
         match f.frame(world, frame)? {
             FrontOut::Stay => {}
@@ -1022,6 +1030,10 @@ fn start_play(
     let mut inn_step = 0u8;
     // SOLVANE_DEMO=quests: before a quest giver, hail, take the quest, the journal (quest_check.rs).
     let quest_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "quests");
+    // SOLVANE_DEMO=musicians: before the town's band as soon as it is out
+    // (SOLVANE_HOUR picks the band: the market's by day, the inn's of an evening).
+    let music_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "musicians");
+    let mut music_stood: Option<f32> = None;
     let mut quest_check = solvane_game::quest_check::QuestCheck::default();
     let mut hud_check = solvane_game::hud_check::HudCheck::default();
     let mut hud_ms = 0.0f32;
@@ -1587,6 +1599,12 @@ fn start_play(
     // A bard who keeps songs up is heard: one improvised piece per bard (systems/MUSIC.md).
     let mut bard_music =
         BardMusic::load(&root().join("../data/music.json"), now_s() as u32).map_err(bad)?;
+    // Recorded pieces play quietly under the game, by land, hour, town and fight
+    // (systems/SOUNDTRACK.md); they make room for the bard.
+    let mut soundtrack = Soundtrack::load(&root(), now_s()).map_err(bad)?;
+    (soundtrack.rules())
+        .check_world(&continent.map, &rules.world)
+        .map_err(bad)?;
     let mut controls = Controls::default();
     let mut cam = Cam {
         orbit: 0.0,
@@ -1716,10 +1734,6 @@ fn start_play(
                     enter_text.clone(),
                 ));
             }
-            world.play_sound(
-                &Sound::stock(Stock::WindLoop, 0),
-                PlaySound::ambient().looped().volume(0.2).fade_in(3.0),
-            );
         }
         // Co-op: the session's news first (a guest's world arrives here, also
         // while loading), then a peer in this process (the co-op demos).
@@ -1980,7 +1994,14 @@ fn start_play(
                     combat_hud.say(format!("Friends could not be told: {e}"), "bad");
                 }
             }
-            if demo && !items_demo && !hud_demo && !portal_demo && !quest_demo && !inn_demo {
+            if demo
+                && !items_demo
+                && !hud_demo
+                && !portal_demo
+                && !quest_demo
+                && !inn_demo
+                && !music_demo
+            {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
                     let at = v
                         .target
@@ -2191,6 +2212,43 @@ fn start_play(
             folk.tick(world, day as f64 * 24.0 + hour as f64, &|x, z| {
                 continent.height(x, z)
             })?;
+            parts.mark(world, "townsfolk");
+            // The towns' bands: out in their hours, a piece when someone is near, then a rest.
+            folk.tick_music(world, hour, now, feet)?;
+            parts.mark(world, "musicians");
+            let bands: Vec<String> = (folk.bands())
+                .map(|b| {
+                    let state = if b.is_playing() { "playing" } else { "resting" };
+                    format!(
+                        "{} {}: {state}, {} pieces ({})",
+                        b.town, b.post, b.pieces, b.playing
+                    )
+                })
+                .collect();
+            world.report("bands", bands.join("; "));
+            if music_demo {
+                if let (None, Some(b)) = (music_stood, folk.bands().next()) {
+                    // Turned a little past them, so the player's own back
+                    // (the camera stands behind it) does not hide the band.
+                    let (at, yaw) = b.before(5.5, 0.0);
+                    host.put_player(who, at.to_array(), yaw + 22.0);
+                    eprintln!(
+                        "solvane: musicians demo stands before the {} band of {}",
+                        b.post, b.town
+                    );
+                    music_stood = Some(now);
+                }
+                // Dressed and out within a minute of play; a piece begun 20 s after that.
+                world.check(
+                    "the town's band came out",
+                    now < 60.0 || music_stood.is_some(),
+                );
+                world.check(
+                    "the band began a piece",
+                    music_stood.is_none_or(|t| now < t + 20.0)
+                        || folk.bands().any(|b| b.pieces > 0),
+                );
+            }
             for g in folk.givers() {
                 host.set_quest_person(&g.id, g.feet.to_array());
             }
@@ -2688,6 +2746,21 @@ fn start_play(
             .collect();
         bard_music.update(world, host.fight(), &heard, frame.dt);
         world.report("bard_weaves", bard_music.weaves());
+        {
+            let region = &continent.map.regions[continent.region_index(feet.x, feet.z)].id;
+            let now = soundtrack::Now {
+                spot: Spot::at(soundtrack.rules(), &continent.map, region, feet, cam.indoors > 0.5),
+                phase: rules.world.time_of(clock_s).1,
+                fight: in_fight,
+                dead,
+                // A bard's weave is the music while it plays; a town band
+                // by how much of it reaches the player.
+                live_music: if bard_music.weaves() > 0 { 1.0 } else { folk.band_heard(feet) },
+            };
+            soundtrack.update(world, &now, frame.dt)?;
+            world.report("music", soundtrack.playing().map_or("silence", |t| &t.id));
+            world.report("music_battle", soundtrack.in_battle());
+        }
         for e in world.take_anim_events() {
             if e.name == "footstep" && state.grounded && e.entity == me {
                 steps += 1;
