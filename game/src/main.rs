@@ -317,7 +317,12 @@ fn main() -> EngineResult<()> {
     let area = Arc::new(Area::load(&land::areas_dir(), "suncoast_patch").map_err(bad)?);
     // The continent the patch is set into (world plan W1): the land beyond it.
     let continent = Arc::new(Continent::new(
-        WorldMap::load(&root().join("../data"), area.map.continent.as_deref().unwrap_or("veridia")).map_err(bad)?,
+        // (The map names it "Veridia"; its folder is lower case, which matters off Windows.)
+        WorldMap::load(
+            &root().join("../data"),
+            &area.map.continent.as_deref().unwrap_or("veridia").to_lowercase(),
+        )
+        .map_err(bad)?,
         Some(area.clone()),
         8.0,
     ));
@@ -380,6 +385,25 @@ fn main() -> EngineResult<()> {
             if way.len() > 1 {
                 start.at = way[0];
                 start.yaw_deg = (way[1][0] - way[0][0]).atan2(way[1][1] - way[0][1]).to_degrees();
+            }
+            // A town: start out on that road past its wall, facing the gate,
+            // not in the market among the stalls.
+            if let Some(r) = place.footprint_m {
+                let reach = r + 30.0;
+                let far = |q: &[f32; 2]| (q[0] - place.at[0]).hypot(q[1] - place.at[1]);
+                // Where the road first crosses the circle `reach` round the town.
+                let cross = way.windows(2).find_map(|s| {
+                    let (a, b) = (far(&s[0]), far(&s[1]));
+                    (a <= reach && b > reach).then(|| {
+                        let t = (reach - a) / (b - a);
+                        [s[0][0] + (s[1][0] - s[0][0]) * t, s[0][1] + (s[1][1] - s[0][1]) * t]
+                    })
+                });
+                if let Some(q) = cross {
+                    start.at = q;
+                    let (dx, dz) = (place.at[0] - q[0], place.at[1] - q[1]);
+                    start.yaw_deg = dx.atan2(dz).to_degrees();
+                }
             }
         }
     }

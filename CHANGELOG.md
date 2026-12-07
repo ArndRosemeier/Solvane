@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.074 (2026-12-07)
+- **Towns are drawn in the game** (`towns::NearTowns`): when the player comes within 900 m of a settlement on the map (outside the hand-made patch), the town is planned from its map place (`town_site`, with the continent's own height and water) and spawned whole by Engine: houses, streets, stalls, its wall or palisade with open gates, smoke from every third chimney, and fire, smoke and light on the palisade's beacon towers. One town per frame, each once. The `continent` calibration flyover draws them too and reports `towns_drawn`.
+- `SOLVANE_START=<town>` now starts on the road just outside the town, facing its gate (it used to start in the market, among the stalls).
+- Fix: the game loads `data/world/veridia` whatever the case of the map's name (it failed off Windows).
+
 ## 0.073 (2026-12-07)
 - **Towns from the world map** (`game/src/towns.rs`): every settlement place of `data/world/veridia/map.json` becomes an Engine `TownSite`: its size name an Engine size, its footprint the town's radius, its culture how its people build (human, halfling, coastal, frontier, dwarf, elf), its gates facing the map's roads (`road_dirs`: where each road line crosses the footprint), its `wall` a stone wall or a palisade, its `districts` quarters of other peoples, its `harbour` the shore. Cultures Engine does not build as towns yet (orc fortress, orc camp, camp, ruin) give no site. A fast test checks every town of a known people gets a site with its roads (Oakhaven: frontier, palisade; Valenport: stone wall, quarters, harbour); a slow one plans them all.
 - Engine pinned at 0.149 (town walls: stone and palisade, `Culture::frontier`).

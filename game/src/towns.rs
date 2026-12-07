@@ -13,13 +13,13 @@
 //! water function, when it lands). Cultures Engine does not build as towns yet (`orc_fortress`, `orc_camp`,
 //! `camp`, `ruin`) give no site.
 
-use engine::settlement::harbour::HarbourSite;
-use engine::settlement::town::{Culture, District, GroundFn, TownSite, WallRules};
-use engine::settlement::town_wall::Rampart;
 use engine::prelude::*;
 use engine::settlement::draw::{chimney_tops, spawn_town};
+use engine::settlement::harbour::HarbourSite;
 use engine::settlement::town::plan_town;
+use engine::settlement::town::{Culture, District, GroundFn, TownSite, WallRules};
 use engine::settlement::town_wall::beacons;
+use engine::settlement::town_wall::Rampart;
 use solvane_areas::continent::Continent;
 use solvane_areas::world::{Place, WorldMap};
 
@@ -233,7 +233,9 @@ impl NearTowns {
         if let Some(w) = &plan.wall {
             for b in beacons(w) {
                 let at = Vec3::new(b[0] as f32, b[1] as f32, b[2] as f32);
-                world.particles_mut().start(ParticleEmitter::flames(at, 0.8))?;
+                world
+                    .particles_mut()
+                    .start(ParticleEmitter::flames(at, 0.8))?;
                 world
                     .particles_mut()
                     .start(ParticleEmitter::smoke(at + Vec3::Y * 0.8, 0.5))?;
