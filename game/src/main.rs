@@ -556,6 +556,33 @@ fn folk_come(
     folk.town_drawn(id, planned).map_err(bad)
 }
 
+/// Where the frames that took too long are listed (in the folder the game runs from).
+const HITCH_LOG: &str = "hitch.log";
+
+/// What each part of the game's own update cost this frame, for Engine's
+/// hitch log: a slow frame names the part that was slow. The main thread
+/// stays clear of heavy work, and this is how an offender is found.
+struct Parts {
+    since: std::time::Instant,
+}
+
+impl Parts {
+    fn start() -> Parts {
+        Parts { since: std::time::Instant::now() }
+    }
+
+    /// The time since the last mark belongs to `name`.
+    fn mark(&mut self, world: &mut World, name: &'static str) {
+        let now = std::time::Instant::now();
+        let ms = (now - self.since).as_secs_f32() * 1000.0;
+        self.since = now;
+        // (Engine prints these only for a frame that hitched.)
+        if ms >= 0.5 {
+            world.hitch_span(name, ms, "");
+        }
+    }
+}
+
 fn main() -> EngineResult<()> {
     // The rules live as long as the game (the fight borrows them).
     let rules: &'static Rules =
@@ -628,6 +655,18 @@ fn main() -> EngineResult<()> {
         if frame.first {
             // Escape is the game's: it clears the target or opens the game menu.
             world.set_escape_quits(false);
+            // The guard on the main thread: every frame of 25 ms or more is
+            // written here with the step that took the time (the game's own
+            // parts by name, see `Parts`), and whether the main thread
+            // worked or waited. The file holds this session's hitches.
+            let log = std::path::PathBuf::from(HITCH_LOG);
+            match std::fs::remove_file(&log) {
+                Ok(()) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => return Err(EngineError::Io(e)),
+            }
+            world.set_hitch_ms(25.0);
+            world.set_hitch_log(Some(log));
         }
         if let Some(p) = play.as_mut() {
             return p(world, frame);
@@ -1377,6 +1416,7 @@ fn start_play(
             100
         });
     Ok(Box::new(move |world: &mut World, frame: &Frame| {
+        let mut parts = Parts::start();
         if std::mem::take(&mut first) {
             world.set_view_distance(4000.0)?;
             apply_light(world, &light, hour)?;
@@ -1532,6 +1572,7 @@ fn start_play(
             world.report("piece_meshes", stats.piece_meshes);
             towns_near_start = Some(0);
         }
+        parts.mark(world, "session");
         // A guest waits for the host's world before its ground loads.
         if session.guest() && !host.is_mirror() && over.is_none() {
             world.set_loading_progress(0.85);
@@ -1613,6 +1654,7 @@ fn start_play(
         let Some(me) = body else { return Ok(()) };
         let now = frame.time;
 
+        parts.mark(world, "land and towns loading");
         // 1. Intents: the bot on the rules tick, or the keys once a frame.
         // Escape with nothing targeted opens the game menu; a solo game pauses
         // under it (session.json pause), co-op never does.
@@ -1707,6 +1749,7 @@ fn start_play(
         }
         world.report("coop_code", coop_code.clone().unwrap_or_default());
         world.report("friends_joined", friends_joined);
+        parts.mark(world, "intents and rules");
         // The sky follows the world clock.
         if let Some(mut sky) = world.physical_sky() {
             let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);
@@ -1766,6 +1809,7 @@ fn start_play(
             cam.distance = (cam.distance * (-scroll * 0.003).exp()).clamp(2.0, 14.0);
         }
 
+        parts.mark(world, "sky and ability bar");
         // 2. Engine carries out the host's move orders: the player...
         let order = host.move_order(who).ok_or_else(|| bad("the player left"))?;
         if let Some(to) = order.teleport {
@@ -1814,10 +1858,12 @@ fn start_play(
             crossed_at = Some(now);
             eprintln!("solvane: through a doorway to {:.0} {:.0}", feet.x, feet.z);
         }
+        parts.mark(world, "moving");
         if let Some(id) = towns.update(world, feet)? {
             eprintln!("solvane: drew the town {id}");
             folk_come(&mut folk, &towns, &id)?;
         }
+        parts.mark(world, "towns");
         // The towns' folk on the world clock; the named people stand where the host can find them.
         {
             let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);
@@ -1847,6 +1893,7 @@ fn start_play(
         let daylight = solvane_game::town_cats::daylight(hour);
         towns.tick_animals(world, frame.dt, feet, daylight)?;
         solvane_game::towns::set_window_daylight(world, daylight)?;
+        parts.mark(world, "townsfolk");
         // The host's machine runs the herds (round its own player; animals
         // near any player are in the fight); a guest draws the host's.
         let wild = if session.guest() {
@@ -1908,6 +1955,7 @@ fn start_play(
                 .with_scale(scale),
         )?;
 
+        parts.mark(world, "animals");
         // ... and the mobs, on the land (they never fall through it).
         let units: Vec<UnitId> = host.mobs().map(|m| m.unit).collect();
         for u in units {
@@ -1989,6 +2037,7 @@ fn start_play(
             }
         }
 
+        parts.mark(world, "mobs");
         // ... and the other players (co-op), where the world last saw them.
         if session.active() {
             others.update(world, rules, &host, who, frame.dt)?;
@@ -1996,6 +2045,7 @@ fn start_play(
             world.report("other_players_made", others.made);
         }
 
+        parts.mark(world, "other players");
         // 3. ... and reports back.
         let state = world.character(me).unwrap_or_default();
         host.report_motion(
@@ -2038,6 +2088,7 @@ fn start_play(
             dead,
         )?;
 
+        parts.mark(world, "reports");
         // 4. Events: clips start now; the rest goes on stage and shows
         // when the blow lands.
         let events = host.take_events();
@@ -2264,6 +2315,7 @@ fn start_play(
             }
         }
 
+        parts.mark(world, "events, effects, music");
         // 5. Camera and HUD (the inventory screen turns the camera to face the player).
         if let (Some(w), Some(l), Some(inv)) = (
             wardrobe.as_mut(),
@@ -2382,6 +2434,7 @@ fn start_play(
                 world.look_at_up(eye, mid + Vec3::Y * 0.6, Vec3::Y);
             }
         }
+        parts.mark(world, "camera, outfit, face");
         // The HUD (moon-glass skin). The inventory screen has the whole frame: no HUD under it.
         if let Some(v) = view::combat(&host, who).filter(|_| !inv_ui.open && !face_shot) {
             let walk = view::hud(&host, who);
@@ -2423,6 +2476,7 @@ fn start_play(
             }
         }
 
+        parts.mark(world, "hud");
         // Doorways open, turn and close; a portal spell asks where to go.
         doorways.update(world, now)?;
         if let Some(ab) = portal_menu.clone() {
@@ -2628,6 +2682,7 @@ fn start_play(
             demo && bot_done,
         );
 
+        parts.mark(world, "doorways and screens");
         // Self-checks for verify runs.
         let ground = continent.height(feet.x, feet.z);
         // (Not while SOLVANE_HERD holds the camera on a herd far off: the land streams

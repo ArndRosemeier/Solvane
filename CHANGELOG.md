@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.104 (2026-12-07)
+- **A guard on the main thread** (Arnd: the main thread stays clear of heavy work). The game now writes `hitch.log` beside itself: every frame of 25 ms or more of this session, with the step that took the time, the game's own parts by name (towns, townsfolk, animals, mobs, events and effects, camera and outfit, HUD, screens), what the GPU was sent, and how long the main thread itself was on a CPU in each phase (far less than the phase took: it waited). An offender shows up there by name; the rule and how to read the log are in AGENTS.md.
+- Engine 0.180 (pinned at d388ab7): two more loops off the shared thread pool (new LOD sets, ground meshes of uploaded meshes), which could still stall a frame for 15 to 33 ms on Windows; the hitch log's work-or-wait line.
+
 ## 0.103 (2026-12-07)
 - **The camera comes inside with the player** (Engine 0.179). Under a roof it closes in to 3.2 m and stands in the room, and it stops at house walls instead of passing through them: Engine's rays and the camera's sweep now see a town's solid boxes. The walk into Oakhaven's inn (`SOLVANE_START=oakhaven:inn SOLVANE_DEMO=inn`) reports `camera under a roof 1.00`.
 - **The inn's second pass** comes with it: a fieldstone chimney up to the ceiling, a pelt on the floor before the fire, fur throws over turned armchairs, barrels, sacks and a chest along the free walls.
