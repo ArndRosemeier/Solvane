@@ -2,13 +2,20 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.107 (2026-12-07)
+## 0.108 (2026-12-07)
 - **The game no longer stops at a second town.** Since 0.102 a walk from Oakhaven to the next town could end the game with "no free ground for a cat near the home's spots or centre": Engine looked for a cat's start only beside one of the town's perches, and a perch behind walls or outside the town had none. Engine 0.182 (pinned at a8bc9f4) looks wider, and a town with no dry open ground simply has fewer cats. A slow test plants the cats of every town on the map.
 - **Cats stay up where they start.** In the second round of shots both perched cats were down again within 15 s. A cat that starts the day on a bench, lid or rim now holds it far longer (asleep 40 to 120 s, loafing 30 to 90 s, sitting 20 to 60 s) and settles again more often than it leaves.
 - **A town's cats differ**: coats are dealt in turn by their shares, so four cats wear four coats instead of two gingers and two greys.
 - The cats' crowds are made under the loading screen (about 9 ms a coat), not when the first town is drawn (the main thread stays clear of heavy work).
 - Verify reports `shot cat @NNs` each second: what the shot cat was doing, so a run tells when it left its perch.
 - `calibration/town_cats`: the second round of game shots (0.102 on the PC) and what they showed.
+
+## 0.107 (2026-12-07)
+- **Loot with a click** (Arnd: "Try to click on the corpse to loot. Nothing happens", "looting with mouseclick is better"). A left click on a dead mob's body opens its loot window when you stand within 5 m (click a thing or "Take all"; Escape or walking off shuts it). The window no longer pops up by itself. A click on a body with nothing on it, on someone else's loot or from too far says so in the log.
+- **Bodies with loot glint**: slow motes of light rise from a kill that holds something for you, pale gold for trophies and plain things, the rarity's colour for better gear.
+- **The log tells what you got**: "Redjaw scout left loot: click the body to take it", "You loot 10 copper", "You loot Gnoll Fang". Coin still goes straight into the purse (most gnolls carry only coin: an item drops from about one kill in seven).
+- Trophies (Gnoll Fang, pelts, bone shards) have an icon now; a click on the loot window does not reach the world behind it.
+- `game/src/loot_click.rs` (the open window, the click's answer, the glints) on the world pick of 0.106; the items demo clicks its kill on the screen through that pick (check "clicking the kill's body opened its loot").
 
 ## 0.106 (2026-12-07)
 - **Click a mob to target it** (Arnd). A left click on a unit in the world, on its body or on its name, makes it your target, alongside Tab: camp mobs, wild animals, other players. A click is a quick press and release without moving the mouse (under 0.4 s, 6 px), so holding the left button still turns the camera, and clicks on the HUD stay with the HUD. Small and far bodies stay wide enough to hit, the living win over a corpse they stand on, and a wall or a hill between you and a body stops the click (its name can still be clicked). Reach 80 m. A click on a dead mob is handed on as `clicked_corpse` in `main.rs`, for the loot click (items). The picking is `game/src/pick.rs`.

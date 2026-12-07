@@ -41,6 +41,11 @@ pub struct ItemsCheck {
     prey: Option<UnitId>,
     tries: u32,
     hunted: bool,
+    /// The corpse the demo clicks this frame, whether it clicked one, and
+    /// whether the click opened the loot window.
+    click: Option<UnitId>,
+    clicked: bool,
+    opened: bool,
     /// Item events seen (for the report), and the last tick read.
     seen: Vec<String>,
     last_tick: Option<u64>,
@@ -138,6 +143,7 @@ impl ItemsCheck {
         who: PlayerId,
         ui: &mut InventoryUi,
         fight_done: bool,
+        looting: Option<UnitId>,
         now: f32,
     ) -> Vec<Intent> {
         let mut out = vec![];
@@ -153,21 +159,28 @@ impl ItemsCheck {
             return out;
         };
         match self.step {
-            // Loot everything on the kill.
+            // Click the kill's body, as a player would: its loot window opens.
             0 => {
                 self.carried_before = carried(host, who);
                 self.sheet_before = print(host, who);
-                match host.lootable_near(who) {
-                    Some(corpse) => out.push(Intent::Loot {
+                self.click = host.lootable_near(who);
+                self.clicked = self.click.is_some();
+                self.step += if self.clicked { 1 } else { 2 };
+            }
+            // Take everything from the open window.
+            1 => {
+                self.opened = looting.is_some();
+                if let Some(corpse) = looting.or(host.lootable_near(who)) {
+                    out.push(Intent::Loot {
                         corpse: corpse as u32,
                         index: None,
-                    }),
-                    None => self.step += 1,
+                    });
                 }
+                self.step += 1;
             }
             // Wear the best upgrade; with none, take the helm off so the
             // sheet still has to change.
-            1 => {
+            2 => {
                 let op = match upgrades(host.rules(), inv).first() {
                     Some(from) => ItemOp::Equip { from: *from },
                     None => {
@@ -188,16 +201,18 @@ impl ItemsCheck {
                 self.step += 1;
             }
             // Open the screen for the shot.
-            2 => {
+            3 => {
                 ui.open = true;
                 self.step += 1;
             }
             _ => {}
         }
-        if self.step == 0 && host.lootable_near(who).is_none() {
-            self.step = 1;
-        }
         out
+    }
+
+    /// The corpse the demo clicked since the last call.
+    pub fn take_click(&mut self) -> Option<UnitId> {
+        self.click.take()
     }
 
     /// Checks and values for verify runs; `done` once the demo's fight is over.
@@ -283,7 +298,10 @@ impl ItemsCheck {
                 ),
             );
         }
-        if done && self.step >= 3 {
+        if self.clicked && self.step >= 2 {
+            world.check("clicking the kill's body opened its loot", self.opened);
+        }
+        if done && self.step >= 4 {
             world.check("the kill's loot went into the bags", self.looted);
             world.check("equipping changed the character sheet", self.sheet_changed);
         }
