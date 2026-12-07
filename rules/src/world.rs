@@ -66,6 +66,10 @@ pub struct Clock {
 pub struct Phase {
     pub id: String,
     pub s: f64,
+    /// The hours of the sky this phase runs through, from and to (the
+    /// second may pass 24: night runs on into the next morning). The sun
+    /// moves evenly within a phase, so a short dawn moves it faster.
+    pub hours: [f64; 2],
 }
 
 #[derive(Deserialize, Clone, Copy, Debug, PartialEq)]
@@ -377,6 +381,38 @@ impl WorldFile {
         (day, &c.phases[c.phases.len() - 1].id)
     }
 
+    /// The sky's hour (0..24) at `world_s` seconds of world time: where
+    /// the sun and the moons stand.
+    pub fn hour_of(&self, world_s: f64) -> f64 {
+        let c = &self.clock;
+        let mut t = world_s.rem_euclid(c.day_s);
+        for p in &c.phases {
+            if t < p.s {
+                let [from, to] = p.hours;
+                return (from + (to - from) * t / p.s).rem_euclid(24.0);
+            }
+            t -= p.s;
+        }
+        c.phases[c.phases.len() - 1].hours[1].rem_euclid(24.0)
+    }
+
+    /// Seconds of world time at `hour` (0..24) of world day `day`: the
+    /// inverse of [`WorldFile::hour_of`], for a game that starts at an hour.
+    pub fn world_s_at(&self, day: u64, hour: f64) -> f64 {
+        let c = &self.clock;
+        let mut before = 0.0;
+        for p in &c.phases {
+            let [from, to] = p.hours;
+            // The hour as this phase counts it (night runs past 24).
+            let h = if hour < from { hour + 24.0 } else { hour };
+            if h >= from && h < to {
+                return day as f64 * c.day_s + before + p.s * (h - from) / (to - from);
+            }
+            before += p.s;
+        }
+        day as f64 * c.day_s
+    }
+
     /// The calendar date of world day `day`.
     pub fn date(&self, day: u64) -> Date {
         let c = &self.clock;
@@ -442,6 +478,20 @@ impl Rules {
                 "clock.phases add up to {total} s, not day_s {}",
                 w.clock.day_s
             ));
+        }
+        let first = w.clock.phases.first().map_or(0.0, |p| p.hours[0]);
+        let mut at = first;
+        for p in &w.clock.phases {
+            if (p.hours[0] - at).abs() > 1e-6 || p.hours[1] <= p.hours[0] {
+                return e(format!(
+                    "clock.phases {}: hours {:?} must start where the last ended ({at}) and run forward",
+                    p.id, p.hours
+                ));
+            }
+            at = p.hours[1];
+        }
+        if (at - first - 24.0).abs() > 1e-6 {
+            return e(format!("clock.phases run {} hours, not 24", at - first));
         }
         if !w.clock.phases.iter().any(|p| p.id == "night") {
             return e("clock.phases needs a `night`".into());

@@ -599,6 +599,15 @@ fn pin_clock_and_star_ash_over_110_hours() {
     let w = &r.world;
     assert_eq!(w.time_of(0.0), (0, "dawn"));
     assert_eq!(w.time_of(72.0 * 60.0 - 1.0).1, "night");
+    // The sky's hour: dawn at 5.4, the day through to 17, midnight inside the night.
+    assert!((w.hour_of(0.0) - 5.4).abs() < 1e-9);
+    assert!((w.hour_of(480.0) - 7.0).abs() < 1e-9);
+    let midnight = w.world_s_at(0, 0.0);
+    assert!(w.time_of(midnight).1 == "night" && w.hour_of(midnight).abs() < 1e-6);
+    for h in [0.0, 5.5, 12.0, 16.4, 18.0, 23.9] {
+        let back = w.hour_of(w.world_s_at(3, h));
+        assert!((back - h).abs() < 1e-6, "{h} came back as {back}");
+    }
     let days = (110.0 * 3600.0 / w.clock.day_s) as u64; // 91 days
     let tides = (0..days).filter(|d| w.is_crown_tide(*d)).count();
     assert!(

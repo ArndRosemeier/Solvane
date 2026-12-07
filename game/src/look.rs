@@ -12,6 +12,46 @@ pub struct LightFile {
     #[serde(default)]
     pub note: String,
     pub regions: BTreeMap<String, RegionLight>,
+    /// The moons over every region (Engine's `MoonSpec`): Vespera and the
+    /// Pale Crown (world bible 01 §2.1, 05 §2.1).
+    #[serde(default)]
+    pub moons: Vec<MoonLook>,
+}
+
+/// Engine's `MoonSpec`, as data.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MoonLook {
+    pub id: String,
+    #[serde(default)]
+    pub note: String,
+    /// Disc size, times the usual moon.
+    pub size: f32,
+    /// World days from one new moon to the next.
+    pub period_days: f32,
+    /// Where in its cycle it stands on world day 0 (0 new, 0.5 full).
+    pub phase: f32,
+    /// Its path turned about the east-west line, degrees (+ towards the north).
+    #[serde(default)]
+    pub tilt_deg: f32,
+    #[serde(default = "one")]
+    pub brightness: f32,
+    /// Surface colour (sRGB 0..255).
+    pub color: [u8; 3],
+    /// 0 whole .. 1 split, chunks off its rim.
+    #[serde(default)]
+    pub cracks: f32,
+    /// The debris ribbon along its path: density 0..1 and width (degrees).
+    #[serde(default)]
+    pub debris: Option<[f32; 2]>,
+    /// How bright its disc and debris are drawn, apart from the light it
+    /// throws on the land (`brightness`).
+    #[serde(default = "one")]
+    pub shine: f32,
+}
+
+fn one() -> f32 {
+    1.0
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -93,6 +133,65 @@ pub struct Grade {
     pub shadows: [f32; 3],
     pub highlights: [f32; 3],
     pub vignette: f32,
+    /// What changes at full night (blended in as the sun goes down).
+    #[serde(default)]
+    pub night: Option<NightGrade>,
+}
+
+/// The grade's night: added to the day grade at full night.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NightGrade {
+    /// Stops added (negative: darker).
+    #[serde(default)]
+    pub exposure: f32,
+    /// Times the day's saturation.
+    #[serde(default = "one")]
+    pub saturation: f32,
+    /// Added to the temperature (negative: cooler).
+    #[serde(default)]
+    pub temperature: f32,
+    /// Added to the contrast.
+    #[serde(default)]
+    pub contrast: f32,
+    /// Times the day's dark and bright tones (moonlight's blue).
+    #[serde(default = "white")]
+    pub shadows: [f32; 3],
+    #[serde(default = "white")]
+    pub highlights: [f32; 3],
+    /// How far the eye may open up in the dark at full night, in stops
+    /// (Engine's default 3); less keeps the night dark.
+    #[serde(default)]
+    pub eye_brighter_stops: Option<f32>,
+}
+
+fn white() -> [f32; 3] {
+    [1.0; 3]
+}
+
+impl Grade {
+    /// This grade with `night` (0 day .. 1 full night) of its night in it.
+    /// How far the eye may open up in the dark, in stops, at `night`.
+    pub fn eye_brighter_at_night(&self, night: f32) -> f32 {
+        let full = self.night.as_ref().and_then(|n| n.eye_brighter_stops).unwrap_or(3.0);
+        3.0 + (full - 3.0) * night.clamp(0.0, 1.0)
+    }
+
+    pub fn at_night(&self, night: f32) -> Grade {
+        let mut g = self.clone();
+        if let Some(n) = &self.night {
+            let t = night.clamp(0.0, 1.0);
+            g.exposure += n.exposure * t;
+            g.saturation *= 1.0 + (n.saturation - 1.0) * t;
+            g.temperature += n.temperature * t;
+            g.contrast += n.contrast * t;
+            for i in 0..3 {
+                g.shadows[i] *= 1.0 + (n.shadows[i] - 1.0) * t;
+                g.highlights[i] *= 1.0 + (n.highlights[i] - 1.0) * t;
+            }
+        }
+        g
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]

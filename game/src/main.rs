@@ -31,7 +31,8 @@ use solvane_game::encounters::{CreatureLooks, EncountersFile};
 use solvane_game::fx::{Bodies, Body, SpellFx, Stage, Timing, BOLT_MPS};
 use solvane_game::host::{Event, Host, Motion, TICK_HZ};
 use solvane_game::intent::Intent;
-use solvane_game::look::{LightFile, RegionLight};
+use solvane_game::look::{LightFile, MoonLook, RegionLight};
+use solvane_game::sky_clock::SkyClock;
 use solvane_game::nav::WalkMap;
 use solvane_game::space::LandSpace;
 use solvane_game::clips::style_key;
@@ -247,6 +248,21 @@ impl Cam {
     }
 }
 
+/// A moon of `data/looks/light.json` on Engine.
+fn moon_spec(m: &MoonLook) -> MoonSpec {
+    let [r, g, b] = m.color;
+    let spec = MoonSpec::new(m.size, m.period_days, m.phase)
+        .tilt(m.tilt_deg)
+        .brightness(m.brightness)
+        .color(rgb(r, g, b))
+        .cracked(m.cracks)
+        .shine(m.shine);
+    match m.debris {
+        Some([density, width]) => spec.debris(density, width),
+        None => spec,
+    }
+}
+
 /// The region's light and air (`data/looks/light.json`) on Engine.
 fn apply_light(world: &mut World, l: &RegionLight, hour: f32) -> EngineResult<()> {
     // SOLVANE_AIR=off shows the analytic sky, for before/after shots.
@@ -290,7 +306,24 @@ fn apply_light(world: &mut World, l: &RegionLight, hour: f32) -> EngineResult<()
             None => clouds,
         }
     }))?;
-    let g = &l.grade;
+    apply_grade(world, l)?;
+    world.set_ambient_occlusion(Some(AmbientOcclusion::new(
+        l.ambient_occlusion.radius_m,
+        l.ambient_occlusion.intensity,
+    )?));
+    Ok(())
+}
+
+/// The region's colour grade, blended towards its night grade as the sun
+/// goes down (`data/looks/light.json` `grade.night`). Called every frame.
+fn apply_grade(world: &mut World, l: &RegionLight) -> EngineResult<()> {
+    let night = world.physical_sky().map_or(0.0, |s| s.lighting().night);
+    let g = l.grade.at_night(night);
+    // The eye opens up less at night, so the night grade stays dark.
+    if world.eye_adaptation().is_some() {
+        let eye = EyeAdaptation::default().range(1.0, l.grade.eye_brighter_at_night(night))?;
+        world.set_eye_adaptation(Some(eye));
+    }
     world.set_color_grade(ColorGrade {
         exposure: g.exposure,
         contrast: g.contrast,
@@ -300,12 +333,7 @@ fn apply_light(world: &mut World, l: &RegionLight, hour: f32) -> EngineResult<()
         shadows: Vec3::from_array(g.shadows),
         highlights: Vec3::from_array(g.highlights),
         vignette: g.vignette,
-    })?;
-    world.set_ambient_occlusion(Some(AmbientOcclusion::new(
-        l.ambient_occlusion.radius_m,
-        l.ambient_occlusion.intensity,
-    )?));
-    Ok(())
+    })
 }
 
 fn main() -> EngineResult<()> {
@@ -345,10 +373,17 @@ fn main() -> EngineResult<()> {
         host.set_loot_seed(88);
     }
     let light = LightFile::load(&root().join("../data/looks/light.json")).map_err(bad)?;
+    let moons = light.moons.clone();
     let light = light.region(&area.biome.id).map_err(bad)?.clone();
     let hour = setting("SOLVANE_HOUR")
         .and_then(|h| h.parse::<f32>().ok())
         .unwrap_or(light.hour);
+    // The world clock moves the sky (72 minutes a day); SOLVANE_CLOCK=stop holds it.
+    let sky_clock = SkyClock::starting_at(
+        &rules.world,
+        hour as f64,
+        SkyClock::speed_from(setting("SOLVANE_CLOCK").as_deref()),
+    );
     let mut start = area
         .map
         .start
@@ -454,6 +489,10 @@ fn main() -> EngineResult<()> {
         distance: 6.2,
         yaw: start.yaw_deg,
     };
+    let shot_view = setting("SOLVANE_VIEW").and_then(|v| {
+        let (a, b) = v.split_once(',')?;
+        Some((a.trim().parse::<f32>().ok()?, b.trim().parse::<f32>().ok()?))
+    });
     let mut drawn_yaw = start.yaw_deg;
     let step_dirt = Sound::stock(Stock::KnockSoft, 0);
     let step_stone = Sound::stock(Stock::KnockHard, 0);
@@ -471,6 +510,7 @@ fn main() -> EngineResult<()> {
         if frame.first {
             world.set_view_distance(4000.0)?;
             apply_light(world, &light, hour)?;
+            world.set_moons(moons.iter().map(moon_spec).collect())?;
             world.set_eye_adaptation(Some(EyeAdaptation::default()));
             world.set_weathering(Weathering::new(0.6, 0.7)?.edge_width(0.05)?);
             world.set_camera_lens(FOV_Y, 0.1);
@@ -516,6 +556,24 @@ fn main() -> EngineResult<()> {
                     }
                 }
             }
+        }
+        // The sky follows the world clock.
+        if let Some(mut sky) = world.physical_sky() {
+            let (hour, day) = sky_clock.sky_at(&rules.world, host.time_s() as f64);
+            sky.hour = hour;
+            sky.day = day;
+            world.set_physical_sky(Some(sky));
+            world.report("sky_hour", hour);
+            let l = world.light().clone();
+            world.report("sky_light", format!("{:.3} {:.3} {:.3} amb {:.3}", l.color.x, l.color.y, l.color.z, l.ambient));
+            world.report("sky_exposure", world.bloom().exposure());
+            world.report("eye_stops", world.eye_adaptation_stops());
+            for (i, v) in sky.moon_views(world.moons()).iter().enumerate() {
+                let d = v.moon.dir;
+                let bearing = d.x.atan2(-d.z).to_degrees().rem_euclid(360.0);
+                world.report(format!("moon_{i}"), format!("el {:.0} bearing {:.0}", d.y.asin().to_degrees(), bearing));
+            }
+            apply_grade(world, &light)?;
         }
         if !demo {
             inv_ui.keys(&frame.input);
@@ -846,6 +904,11 @@ fn main() -> EngineResult<()> {
         face.update(world, me, frame.dt)?;
         if let (Some(h), Some(inv)) = (in_hand.as_mut(), host.inventory(who)) {
             h.sync(world, me, &rig.model, rules, inv, style_holds.as_ref())?;
+        }
+        // SOLVANE_VIEW=turn,pitch holds the camera turned and tilted (sky shots).
+        if let Some((turn, pitch)) = shot_view {
+            cam.orbit = turn;
+            cam.pitch = pitch;
         }
         cam.follow(drawn_yaw, frame.dt, speed > 0.5);
         if inv_ui.open != lens_on {
