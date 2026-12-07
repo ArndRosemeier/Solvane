@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.087 (2026-12-07)
+- **Bigger houses in every town** (Arnd: "Nobody will complain about too big houses, but too small ones are always frustrating"). Engine 0.161 builds houses at game size: storeys 3.5 to 3.8 m (were 2.6 to 2.9), taprooms higher, the ruler's hall 4.3 to 4.7 m, temples 7 to 8 m; footprints, plots and lanes about 25% wider; doors and windows grow with the storey. Walking into inns, shops and temples comes next (Engine already plans and draws the insides, `settlement::interior`).
+- The map's `footprint_m` stays each town's radius, so a town now holds fewer, bigger houses; to keep the old number of houses its footprint would grow about 25%.
+- Engine pinned at 0.161.
+
 ## 0.086 (2026-12-07)
 - **Portal spells open real see-through doorways** (Arnd: "not a teleport like in EQ but a real see through portal"). Way-Spire Portal (wizard) and Star-Circle Portal (druid) ask where to go (a glass list of the nodes you have attuned), channel 4 s, then an oval doorway opens 3 m in front of the caster: you see the Way-Spire or Star-Circle through it, kilometres away, and walk through onto its meadow. It stays open 30 s; anyone can walk through (co-op guests get the same events). A wizard's doorway has a rim of woven ley light with crystal shards orbiting it; a druid's a rim of twisted roots grown from the ground with one bright vein; each has its own light and sound (Seed Audio), and a closing sound.
 - **Attuning**: touching a Way-Spire or Star-Circle attunes it (saved with the character, `Kit.attuned`); the broken Sundered Coast spire fails every portal aimed at it. `data/world.json` travel channel is 4 s (was 6).
