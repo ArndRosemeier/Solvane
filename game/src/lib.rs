@@ -35,4 +35,5 @@ pub mod look;
 pub mod nav;
 pub mod outfit;
 pub mod space;
+pub mod towns;
 pub mod view;
