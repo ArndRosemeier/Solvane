@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.109 (2026-12-07)
+- **Letting a town's cats loose no longer holds a frame** (the main thread stays clear of heavy work). Finding the places a town's cats climb, above all its fence posts, took 20 ms at Oakhaven and 130 ms at Valenport, in the frame the town was drawn. They are now found with the town's plan, which is made on a loading thread; the frame itself spends under 1 ms on the cats, and the slow test of every town's cats holds that.
+- `calibration/town_cats`: the third round of game shots (a black cat on a bench, a tabby on a fence post, a ginger stalking on the cobbles) and what they showed.
+
 ## 0.108 (2026-12-07)
 - **The game no longer stops at a second town.** Since 0.102 a walk from Oakhaven to the next town could end the game with "no free ground for a cat near the home's spots or centre": Engine looked for a cat's start only beside one of the town's perches, and a perch behind walls or outside the town had none. Engine 0.182 (pinned at a8bc9f4) looks wider, and a town with no dry open ground simply has fewer cats. A slow test plants the cats of every town on the map.
 - **Cats stay up where they start.** In the second round of shots both perched cats were down again within 15 s. A cat that starts the day on a bench, lid or rim now holds it far longer (asleep 40 to 120 s, loafing 30 to 90 s, sitting 20 to 60 s) and settles again more often than it leaves.
