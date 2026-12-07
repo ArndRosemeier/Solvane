@@ -1,3 +1,4 @@
 # Licensed binary assets (assets/README.md)
 *.glb binary
 *.pack binary
+*.ogg binary
