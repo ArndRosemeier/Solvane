@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.087 (2026-12-07)
+- **The loading tunnel no longer stutters** (Arnd: "The tunnel stutters. I guess it and the game prep are on the same thread. That should not be so."). He was right: the tunnel was painted by the thread that loads the world, so it stood still whenever a loading step took longer than a frame, and for the whole of the second-long start of the game. It is now an Engine loading screen (Engine 0.160, `World::show_loading`): a thread of its own paints and presents it at the display's rate, however long the loading holds the game. It goes up when Begin is pressed and fades out over the world as before. Loading also takes bigger steps now (100 ms instead of 20), since they no longer cost the tunnel anything.
+- Engine pinned at 0.160.
+
 ## 0.086 (2026-12-07)
 - **Portal spells open real see-through doorways** (Arnd: "not a teleport like in EQ but a real see through portal"). Way-Spire Portal (wizard) and Star-Circle Portal (druid) ask where to go (a glass list of the nodes you have attuned), channel 4 s, then an oval doorway opens 3 m in front of the caster: you see the Way-Spire or Star-Circle through it, kilometres away, and walk through onto its meadow. It stays open 30 s; anyone can walk through (co-op guests get the same events). A wizard's doorway has a rim of woven ley light with crystal shards orbiting it; a druid's a rim of twisted roots grown from the ground with one bright vein; each has its own light and sound (Seed Audio), and a closing sound.
 - **Attuning**: touching a Way-Spire or Star-Circle attunes it (saved with the character, `Kit.attuned`); the broken Sundered Coast spire fails every portal aimed at it. `data/world.json` travel channel is 4 s (was 6).
