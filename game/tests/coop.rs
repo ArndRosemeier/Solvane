@@ -363,3 +363,81 @@ fn the_demo_friend_joins_the_hosts_fight() {
     assert!(bot.hits_seen > 0, "the friend landed blows");
     assert_eq!(bot.kills_seen, 1, "and saw the gnoll die");
 }
+
+/// Wild animals are the host's: a guest gets the ones the host has as
+/// units, and a parked unit made over into another animal arrives as that.
+#[test]
+fn wild_animals_reach_a_guest() {
+    use solvane_game::host::WildWay;
+    let (mut t, _) = Table::new();
+    let mut code = None;
+    for _ in 0..3 {
+        for n in t.step(&mut []) {
+            if let Notice::Opened { code: c } = n {
+                code = Some(c);
+            }
+        }
+    }
+    let hind = t
+        .host
+        .spawn_wild("red_deer_hind", 8, [-50.0, 0.0, 5.0], 10.0, WildWay::Flee)
+        .unwrap();
+    let mut g = GuestSide::join(
+        memory_hub(&t.relay, "Bram"),
+        &code.unwrap(),
+        BUILD,
+        character("Bram", "human", "warrior", 10),
+    );
+    let mut copy = stand_in();
+    for _ in 0..5 {
+        t.step(&mut [(&mut g, &mut copy)]);
+    }
+    assert!(copy.is_mirror());
+    let m = copy.mob(hind).expect("the hind is in the guest's world");
+    assert_eq!(m.creature, "red_deer_hind");
+    assert_eq!(m.wild, Some(WildWay::Flee));
+    // The herd walks it (the game's report on the host); the guest sees where.
+    t.host.report_wild(hind, [-44.0, 0.0, 9.0], 80.0);
+    for _ in 0..6 {
+        t.step(&mut [(&mut g, &mut copy)]);
+    }
+    assert_eq!(copy.mob(hind).unwrap().feet, [-44.0, 0.0, 9.0]);
+    // Its herd goes out of reach: parked. Then a boar takes the unit, and
+    // a second animal gets a new one.
+    t.host.park_wild(hind);
+    for _ in 0..3 {
+        t.step(&mut [(&mut g, &mut copy)]);
+    }
+    assert!(copy.mob(hind).unwrap().gone);
+    let boar = t
+        .host
+        .spawn_wild("razorback_boar", 9, [-40.0, 0.0, 0.0], 0.0, WildWay::Defend)
+        .unwrap();
+    assert_eq!(boar, hind, "the parked unit is used again");
+    let fox = t
+        .host
+        .spawn_wild("red_fox", 6, [-30.0, 0.0, 0.0], 0.0, WildWay::Flee)
+        .unwrap();
+    for _ in 0..6 {
+        t.step(&mut [(&mut g, &mut copy)]);
+    }
+    let m = copy.mob(boar).unwrap();
+    assert_eq!(
+        (m.creature.as_str(), m.level, m.gone),
+        ("razorback_boar", 9, false)
+    );
+    assert_eq!(m.wild, Some(WildWay::Defend));
+    assert!(copy.fight().unit(boar).alive());
+    assert_eq!(
+        copy.fight().unit(boar).sheet().name,
+        t.host.fight().unit(boar).sheet().name
+    );
+    assert_eq!(copy.mob(fox).unwrap().creature, "red_fox");
+    for u in [boar, fox] {
+        let mut a = t.host.fight().mirror(u);
+        let mut b = copy.fight().mirror(u);
+        a.ready_at.clear();
+        b.ready_at.clear();
+        assert_eq!(a, b, "unit {u}");
+    }
+}

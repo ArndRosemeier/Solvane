@@ -1,0 +1,1094 @@
+//! Wild animals in the open land: red deer at the wood edges, wild boar in
+//! the woods, foxes, rabbits and pheasants in the grass. `data/wildlife.json`
+//! says which kinds live where and how they meet people; Engine's `Herds`
+//! walks, grazes and rests them, and runs them off when alarmed.
+//!
+//! Each animal near a player is also a unit in the host's fight
+//! ([`Host::spawn_wild`]), so it can be targeted and hunted:
+//!
+//! - `flee` (deer, foxes, rabbits, pheasants): they lift their heads when
+//!   someone comes near (`alert_m`), run at `flee_m`, and a blow sends the
+//!   whole group off. They never fight back. Small game dies to one blow.
+//! - `defend` (wild boar): they watch, and stand their ground; the one that
+//!   is attacked charges (it leaves the herd and the host fights it like a
+//!   mob) while the rest run. When it gives up it walks back and rejoins.
+//!
+//! A dying animal leaves the herd for its own body, which plays its death
+//! clip (or, for the ones without one, topples over) and lies there as a
+//! corpse to loot. No stand-ins: every model and clip named in the data
+//! must be there, or the game does not start ([`missing_files`]).
+
+use crate::ambient::CritterLand;
+use crate::host::{Host, WildWay};
+use engine::glam::Vec2;
+use engine::prelude::*;
+use serde::Deserialize;
+use solvane_areas::continent::Continent;
+use solvane_areas::Area;
+use solvane_rules::{FightEvent, Rules, UnitId};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+/// `data/wildlife.json`.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct WildFile {
+    #[serde(rename = "_about", default)]
+    pub about: String,
+    pub deal: Deal,
+    pub kinds: BTreeMap<String, WildKind>,
+    pub animals: BTreeMap<String, WildAnimal>,
+}
+
+/// How herds are dealt round the player.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Deal {
+    /// Square cells: each may hold one group of each kind.
+    pub cell_m: f32,
+    /// Cells within this are dealt...
+    pub near_m: f32,
+    /// ... and dropped beyond this.
+    pub far_m: f32,
+    /// Radius of the ground a group roams.
+    pub pen_m: f32,
+    /// Animals this close to a player are units in the fight (targetable).
+    pub unit_m: f32,
+}
+
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Behaviour {
+    Flee,
+    Defend,
+}
+
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Where {
+    Meadow,
+    WoodEdge,
+    Wood,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct WildKind {
+    /// Map region ids (`data/world/veridia/map.json`).
+    pub regions: Vec<String>,
+    pub habitat: Vec<Where>,
+    /// Groups per square kilometre of land that fits.
+    pub per_km2: f32,
+    pub members: Vec<Member>,
+    pub behaviour: Behaviour,
+    pub alert_m: f32,
+    pub flee_m: f32,
+    /// How far an alarmed animal runs.
+    pub run_m: f32,
+    #[serde(default)]
+    pub group: Option<[u32; 2]>,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Member {
+    /// `bestiary.json` creature id.
+    pub creature: String,
+    /// Key in `animals`.
+    pub animal: String,
+    /// How many of it (inclusive range).
+    pub count: [u32; 2],
+}
+
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct WildAnimal {
+    pub herd: AnimalSpec,
+    /// The charge of one that stands its ground (defaults to the herd run).
+    #[serde(default)]
+    pub run_fight: Option<String>,
+    #[serde(default)]
+    pub attack: Option<String>,
+    #[serde(default)]
+    pub hit: Option<String>,
+    #[serde(default)]
+    pub death: Option<String>,
+    /// No death clip: the body tips over on its side.
+    #[serde(default)]
+    pub topple: bool,
+}
+
+fn data_path(root: &Path) -> PathBuf {
+    root.join("../data/wildlife.json")
+}
+
+fn models_dir(root: &Path) -> PathBuf {
+    root.join("../assets/wildmesh3d")
+}
+
+impl WildFile {
+    pub fn load(root: &Path) -> Result<Self, String> {
+        let path = data_path(root);
+        let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let file: WildFile =
+            serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+        file.check().map_err(|e| format!("{}: {e}", path.display()))?;
+        Ok(file)
+    }
+
+    /// Everything the file says must hang together.
+    fn check(&self) -> Result<(), String> {
+        let d = &self.deal;
+        if !(d.cell_m > 10.0 && d.near_m > 0.0 && d.far_m > d.near_m && d.pen_m > 5.0 && d.unit_m > 0.0) {
+            return Err("deal: cell_m > 10, 0 < near_m < far_m, pen_m > 5 and unit_m > 0".into());
+        }
+        for (id, k) in &self.kinds {
+            if k.members.is_empty() || k.regions.is_empty() || k.habitat.is_empty() {
+                return Err(format!("kind {id} needs members, regions and a habitat"));
+            }
+            if !(k.per_km2 >= 0.0 && k.flee_m > 0.0 && k.alert_m >= k.flee_m && k.run_m > 0.0) {
+                return Err(format!("kind {id}: per_km2 >= 0, 0 < flee_m <= alert_m, run_m > 0"));
+            }
+            for m in &k.members {
+                if m.count[0] > m.count[1] {
+                    return Err(format!("kind {id}: member {} count is backwards", m.animal));
+                }
+                if !self.animals.contains_key(&m.animal) {
+                    return Err(format!("kind {id}: no animal {}", m.animal));
+                }
+            }
+            if k.members.iter().all(|m| m.count[1] == 0) {
+                return Err(format!("kind {id} can never have an animal"));
+            }
+            if k.behaviour == Behaviour::Defend {
+                for m in &k.members {
+                    if self.animals[&m.animal].attack.is_none() {
+                        return Err(format!("kind {id} defends, but {} has no attack clip", m.animal));
+                    }
+                }
+            }
+        }
+        for (id, a) in &self.animals {
+            if a.death.is_some() == a.topple {
+                return Err(format!("animal {id}: give it a death clip or topple: true (one of them)"));
+            }
+        }
+        Ok(())
+    }
+
+    /// Every clip the data names, by model file.
+    fn clips(&self) -> Vec<(String, String)> {
+        let mut v = vec![];
+        for a in self.animals.values() {
+            let h = &a.herd;
+            let mut names: Vec<&String> = vec![&h.idle, &h.walk];
+            names.extend(h.idles.iter());
+            names.extend(h.graze.iter());
+            names.extend(h.graze_walk.iter());
+            names.extend(h.run.iter());
+            if let Some(r) = &h.rest {
+                names.push(&r.lying);
+                names.extend(r.down.iter());
+                names.extend(r.up.iter());
+            }
+            names.extend(a.run_fight.iter());
+            names.extend(a.attack.iter());
+            names.extend(a.hit.iter());
+            names.extend(a.death.iter());
+            for n in names {
+                v.push((h.file.clone(), n.clone()));
+            }
+        }
+        v
+    }
+}
+
+/// The model files the wildlife needs that are not there (and the data file
+/// when it cannot be read or does not hang together).
+pub fn missing_files(root: &Path) -> Vec<PathBuf> {
+    let Ok(file) = WildFile::load(root) else {
+        return vec![data_path(root)];
+    };
+    let dir = models_dir(root);
+    let mut files: Vec<PathBuf> = file.animals.values().map(|a| dir.join(&a.herd.file)).collect();
+    files.sort();
+    files.dedup();
+    files.retain(|f| !f.is_file());
+    files
+}
+
+/// One animal of a dealt group.
+struct Beast {
+    index: usize,
+    animal: String,
+    creature: String,
+    level: u32,
+    unit: Option<UnitId>,
+    /// Out of the herd: fighting, dying or dead (drawn by [`Body`]).
+    taken: bool,
+}
+
+struct Group {
+    kind: String,
+    herd: HerdId,
+    beasts: Vec<Beast>,
+    /// Seconds until the next alert or alarm may sound.
+    calm_s: f32,
+}
+
+/// A taken animal's own body.
+struct Body {
+    entity: EntityId,
+    animal: String,
+    cell: (i32, i32),
+    index: usize,
+    feet: Vec3,
+    yaw: f32,
+    scale: f32,
+    /// Seconds since it died (it topples or plays its death clip).
+    dead_s: Option<f32>,
+}
+
+/// What [`Wildlife::update`] reports.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct WildStats {
+    pub groups: usize,
+    pub animals: usize,
+    pub units: usize,
+    pub alarms: usize,
+    pub fighting: usize,
+    pub dead: usize,
+}
+
+/// The wild animals round the players.
+pub struct Wildlife {
+    file: WildFile,
+    dir: PathBuf,
+    land: CritterLand,
+    herds: Herds,
+    kinds: BTreeMap<String, AnimalKind>,
+    models: BTreeMap<String, Arc<AnimatedModel>>,
+    graphs: BTreeMap<String, AnimGraph>,
+    groups: BTreeMap<(i32, i32, usize), Group>,
+    bodies: BTreeMap<UnitId, Body>,
+    /// Cells dealt (some hold no group), so each is dealt once while near.
+    dealt: BTreeSet<(i32, i32)>,
+    seed: u64,
+    alarms: usize,
+}
+
+fn hash(seed: u64, a: i64, b: i64, c: u64) -> u64 {
+    let mut x = seed
+        ^ (a as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
+        ^ (b as u64).wrapping_mul(0xC2B2_AE3D_27D4_EB4F)
+        ^ c.wrapping_mul(0x1656_67B1_9E37_79F9);
+    x ^= x >> 30;
+    x = x.wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    x ^= x >> 27;
+    x = x.wrapping_mul(0x94D0_49BB_1331_11EB);
+    x ^ (x >> 31)
+}
+
+fn unit(h: u64) -> f32 {
+    (h >> 40) as f32 / (1u64 << 24) as f32
+}
+
+/// A level for `creature` in `zone`: inside both ranges (the creature's
+/// own when they do not meet).
+fn level(rules: &Rules, creature: &str, zone: &str, h: u64) -> EngineResult<u32> {
+    let def = rules
+        .creature(creature)
+        .map_err(|e| EngineError::InvalidValue(format!("data/wildlife.json: {e}")))?;
+    let (mut lo, mut hi) = (def.levels[0], def.levels[1]);
+    if let Some(z) = rules.bestiary.zones.iter().find(|z| z.id == zone) {
+        let (a, b) = (lo.max(z.levels[0]), hi.min(z.levels[1]));
+        if a <= b {
+            (lo, hi) = (a, b);
+        }
+    }
+    Ok(lo + (h % (hi - lo + 1) as u64) as u32)
+}
+
+fn flat(a: Vec3, b: Vec3) -> f32 {
+    (a.x - b.x).hypot(a.z - b.z)
+}
+
+impl Wildlife {
+    pub fn load(
+        root: &Path,
+        area: Arc<Area>,
+        continent: Arc<Continent>,
+        seed: u64,
+    ) -> EngineResult<Self> {
+        let file = WildFile::load(root).map_err(EngineError::InvalidValue)?;
+        Ok(Self {
+            file,
+            dir: models_dir(root),
+            land: CritterLand { area, continent },
+            herds: Herds::new(),
+            kinds: BTreeMap::new(),
+            models: BTreeMap::new(),
+            graphs: BTreeMap::new(),
+            groups: BTreeMap::new(),
+            bodies: BTreeMap::new(),
+            dealt: BTreeSet::new(),
+            seed,
+            alarms: 0,
+        })
+    }
+
+    /// Checks the data against the rules (every creature in the bestiary)
+    /// and every clip it names against its model (loads them all).
+    pub fn check(&mut self, rules: &Rules) -> EngineResult<()> {
+        for (id, k) in &self.file.kinds {
+            for m in &k.members {
+                rules.creature(&m.creature).map_err(|e| {
+                    EngineError::InvalidValue(format!("data/wildlife.json kind {id}: {e}"))
+                })?;
+            }
+        }
+        for (file, clip) in self.file.clips() {
+            let m = self.model(&file)?;
+            if m.find_clip(&clip).is_none() {
+                return Err(EngineError::InvalidValue(format!(
+                    "data/wildlife.json: {file} has no clip {clip:?}"
+                )));
+            }
+        }
+        Ok(())
+    }
+
+    fn model(&mut self, file: &str) -> EngineResult<Arc<AnimatedModel>> {
+        if let Some(m) = self.models.get(file) {
+            return Ok(m.clone());
+        }
+        let m = AnimatedModel::load_with(self.dir.join(file), &self.dir, &EngineLimits::default())?;
+        let m = Arc::new(m);
+        self.models.insert(file.into(), m.clone());
+        Ok(m)
+    }
+
+    fn kind(&mut self, animal: &str) -> EngineResult<AnimalKind> {
+        if let Some(k) = self.kinds.get(animal) {
+            return Ok(*k);
+        }
+        let spec = self.file.animals[animal].herd.clone();
+        let model = self.model(&spec.file)?;
+        let k = self.herds.add_animal(spec.animal(animal, model))?;
+        self.kinds.insert(animal.into(), k);
+        Ok(k)
+    }
+
+    /// The body graph of a taken animal: idle, run (matched to its speed),
+    /// attack (trigger), hit (trigger) and death (flag).
+    fn graph(&mut self, animal: &str) -> EngineResult<AnimGraph> {
+        if let Some(g) = self.graphs.get(animal) {
+            return Ok(g.clone());
+        }
+        let a = self.file.animals[animal].clone();
+        let model = self.model(&a.herd.file)?;
+        let run = a.run_fight.clone().or(a.herd.run.clone()).unwrap_or(a.herd.walk.clone());
+        let run_mps = model.stance_speed(&run).unwrap_or(4.0).max(0.5);
+        let mut g = AnimGraph::new("idle")
+            .state(AnimState::looped("idle", a.herd.idle.clone()))
+            .state(AnimState::looped("run", run).match_speed("speed", run_mps))
+            .transition("idle", "run", When::above("speed", 0.6))
+            .blend(0.2)
+            .transition("run", "idle", When::below("speed", 0.3))
+            .blend(0.25);
+        if let Some(c) = &a.attack {
+            g = g
+                .state(AnimState::once("attack", c.clone()).then("idle"))
+                .transition_any("attack", When::trigger("attack"))
+                .blend(0.1)
+                .transition("attack", "run", When::above("speed", 1.2))
+                .blend(0.2);
+        }
+        if let Some(c) = &a.hit {
+            g = g
+                .state(AnimState::once("hit", c.clone()).then("idle"))
+                .transition_any("hit", When::trigger("hit"))
+                .blend(0.1);
+        }
+        if let Some(c) = &a.death {
+            g = g
+                .state(AnimState::once("death", c.clone()))
+                .transition_any("death", When::flag("dead", true))
+                .blend(0.15);
+        }
+        self.graphs.insert(animal.into(), g.clone());
+        Ok(g)
+    }
+
+    fn habitat(&self, x: f32, z: f32) -> Option<Where> {
+        match self.land.habitat(x, z) {
+            Habitat::Meadow => Some(Where::Meadow),
+            Habitat::WoodEdge => Some(Where::WoodEdge),
+            Habitat::Wood => Some(Where::Wood),
+            _ => None,
+        }
+    }
+
+    /// The region id at a point.
+    fn region(&self, x: f32, z: f32) -> &str {
+        let c = &self.land.continent;
+        &c.map.regions[c.region_index(x, z)].id
+    }
+
+    /// Where cell (cx, cz) holds a group of kind number `ki`, if it holds
+    /// one: the cell's hash and the pen's middle.
+    fn site(&self, cx: i32, cz: i32, ki: usize, k: &WildKind) -> Option<(u64, f32, f32)> {
+        let d = &self.file.deal;
+        let h = hash(self.seed, cx as i64, cz as i64, ki as u64 + 1);
+        if unit(h) >= k.per_km2 * (d.cell_m / 1000.0).powi(2) {
+            return None;
+        }
+        // Where in the cell, kept off its edge so pens stay in it.
+        let m = d.pen_m.min(d.cell_m * 0.3);
+        let x = cx as f32 * d.cell_m + m + unit(hash(h, 1, 0, 0)) * (d.cell_m - 2.0 * m);
+        let z = cz as f32 * d.cell_m + m + unit(hash(h, 2, 0, 0)) * (d.cell_m - 2.0 * m);
+        if !k.regions.iter().any(|r| r == self.region(x, z)) {
+            return None;
+        }
+        if !self.habitat(x, z).is_some_and(|w| k.habitat.contains(&w)) {
+            return None;
+        }
+        Some((h, x, z))
+    }
+
+    /// The nearest place within `max_m` of `from` where a group of `kind`
+    /// lives (for shots: start the player near one). An unknown kind is an
+    /// error; `None` when there is none that near.
+    pub fn find(&self, kind: &str, from: Vec2, max_m: f32) -> EngineResult<Option<Vec2>> {
+        let ki = (self.file.kinds.keys().position(|k| k == kind)).ok_or_else(|| {
+            let known: Vec<&String> = self.file.kinds.keys().collect();
+            EngineError::InvalidValue(format!("no wild kind {kind:?} (known: {known:?})"))
+        })?;
+        let k = &self.file.kinds[kind];
+        let cell = self.file.deal.cell_m;
+        let (c0x, c0z) = ((from.x / cell).floor() as i32, (from.y / cell).floor() as i32);
+        let reach = (max_m / cell).ceil() as i32;
+        let mut best: Option<(f32, Vec2)> = None;
+        for cx in c0x - reach..=c0x + reach {
+            for cz in c0z - reach..=c0z + reach {
+                if let Some((_, x, z)) = self.site(cx, cz, ki, k) {
+                    let at = Vec2::new(x, z);
+                    let dist = at.distance(from);
+                    if dist <= max_m && best.is_none_or(|b| dist < b.0) {
+                        best = Some((dist, at));
+                    }
+                }
+            }
+        }
+        Ok(best.map(|b| b.1))
+    }
+
+    /// Deals the groups of cell (cx, cz).
+    fn deal_cell(&mut self, world: &mut World, rules: &Rules, cx: i32, cz: i32) -> EngineResult<()> {
+        let d = self.file.deal.clone();
+        let kinds: Vec<(usize, String, WildKind)> = (self.file.kinds.iter().enumerate())
+            .map(|(i, (id, k))| (i, id.clone(), k.clone()))
+            .collect();
+        for (ki, id, k) in kinds {
+            let Some((h, x, z)) = self.site(cx, cz, ki, &k) else {
+                continue;
+            };
+            let pen: Vec<Vec2> = (0..10)
+                .map(|i| {
+                    let a = i as f32 / 10.0 * std::f32::consts::TAU;
+                    let r = d.pen_m * (0.8 + 0.3 * unit(hash(h, 3, i, 0)));
+                    Vec2::new(x + a.cos() * r, z + a.sin() * r)
+                })
+                .collect();
+            let mut herd = Herd::new(pen).seed(h as u32);
+            let mut beasts = vec![];
+            let zone = self.region(x, z).to_string();
+            for (mi, mem) in k.members.iter().enumerate() {
+                let span = mem.count[1] - mem.count[0] + 1;
+                let n = mem.count[0] + (hash(h, 4, mi as i64, 0) % span as u64) as u32;
+                if n == 0 {
+                    continue;
+                }
+                let kind = self.kind(&mem.animal)?;
+                herd = herd.animals(kind, n as usize);
+                for _ in 0..n {
+                    beasts.push(Beast {
+                        index: 0,
+                        animal: mem.animal.clone(),
+                        creature: mem.creature.clone(),
+                        level: 1,
+                        unit: None,
+                        taken: false,
+                    });
+                }
+            }
+            if beasts.is_empty() {
+                continue;
+            }
+            let c = self.land.continent.clone();
+            let id_ = self.herds.add_herd(world, herd, &|x, z| c.height(x, z))?;
+            // The herd lists its animals in the order they were added.
+            for (b, v) in beasts.iter_mut().zip(self.herds.animals(id_)) {
+                b.index = v.index;
+            }
+            for (bi, b) in beasts.iter_mut().enumerate() {
+                b.level = level(rules, &b.creature, &zone, hash(h, 5, bi as i64, 0))?;
+            }
+            self.groups.insert(
+                (cx, cz, ki),
+                Group {
+                    kind: id,
+                    herd: id_,
+                    beasts,
+                    calm_s: 0.0,
+                },
+            );
+        }
+        Ok(())
+    }
+
+    fn drop_group(&mut self, world: &mut World, host: &mut Host, key: (i32, i32, usize)) {
+        let Some(g) = self.groups.remove(&key) else {
+            return;
+        };
+        for b in &g.beasts {
+            if let Some(u) = b.unit {
+                host.park_wild(u);
+                if let Some(body) = self.bodies.remove(&u) {
+                    world.despawn(body.entity);
+                }
+            }
+        }
+        self.herds.remove_herd(world, g.herd);
+    }
+
+    /// Every frame. `players` are the players' feet (the first is the one
+    /// this machine draws).
+    pub fn update(
+        &mut self,
+        world: &mut World,
+        host: &mut Host,
+        players: &[Vec3],
+        dt: f32,
+    ) -> EngineResult<WildStats> {
+        let Some(&me) = players.first() else {
+            return Ok(WildStats::default());
+        };
+        let d = self.file.deal.clone();
+        // 1. Deal the cells near the player, drop the far ones.
+        let (lo_x, hi_x) = (((me.x - d.near_m) / d.cell_m).floor() as i32, ((me.x + d.near_m) / d.cell_m).floor() as i32);
+        let (lo_z, hi_z) = (((me.z - d.near_m) / d.cell_m).floor() as i32, ((me.z + d.near_m) / d.cell_m).floor() as i32);
+        let centre = |cx: i32, cz: i32| Vec3::new((cx as f32 + 0.5) * d.cell_m, 0.0, (cz as f32 + 0.5) * d.cell_m);
+        for cx in lo_x..=hi_x {
+            for cz in lo_z..=hi_z {
+                if !self.dealt.contains(&(cx, cz)) && flat(centre(cx, cz), me) <= d.near_m {
+                    self.deal_cell(world, host.rules(), cx, cz)?;
+                    self.dealt.insert((cx, cz));
+                }
+            }
+        }
+        let far: Vec<(i32, i32, usize)> = self
+            .groups
+            .keys()
+            .filter(|k| flat(centre(k.0, k.1), me) > d.far_m)
+            .copied()
+            .collect();
+        for k in far {
+            // Not while one of them is in a fight.
+            let busy = self.groups[&k].beasts.iter().any(|b| b.unit.is_some_and(|u| host.fight().unit(u).engaged()));
+            if !busy {
+                self.drop_group(world, host, k);
+            }
+        }
+        self.dealt.retain(|(cx, cz)| flat(centre(*cx, *cz), me) <= d.far_m);
+
+        // 2. Walk them.
+        let c = self.land.continent.clone();
+        let ground = |x: f32, z: f32| c.height(x, z);
+        self.herds.tick(world, dt, &ground)?;
+
+        // 3. They notice people.
+        let keys: Vec<(i32, i32, usize)> = self.groups.keys().copied().collect();
+        for key in &keys {
+            let g = self.groups.get_mut(key).expect("listed");
+            g.calm_s = (g.calm_s - dt).max(0.0);
+            let k = &self.file.kinds[&g.kind];
+            let centre = self
+                .herds
+                .animals(g.herd)
+                .fold((Vec2::ZERO, 0), |(s, n), v| (s + v.at, n + 1));
+            if centre.1 == 0 {
+                continue;
+            }
+            let mid = centre.0 / centre.1 as f32;
+            let near = players
+                .iter()
+                .map(|p| (Vec2::new(p.x, p.z), Vec2::new(p.x, p.z).distance(mid)))
+                .min_by(|a, b| a.1.total_cmp(&b.1));
+            let Some((from, dist)) = near else { continue };
+            if g.calm_s > 0.0 {
+                continue;
+            }
+            if dist < k.flee_m && k.behaviour == Behaviour::Flee {
+                self.herds.alarm(g.herd, from, k.alert_m + d.pen_m, k.run_m);
+                g.calm_s = 3.0;
+                self.alarms += 1;
+            } else if dist < k.alert_m {
+                self.herds.alert(g.herd, from, k.alert_m + d.pen_m);
+                g.calm_s = 4.0;
+            }
+        }
+
+        // 4. Units in the fight for the animals near a player.
+        let mut views: HashMap<(HerdId, usize), AnimalView> = HashMap::new();
+        for g in self.groups.values() {
+            for v in self.herds.animals(g.herd) {
+                views.insert((g.herd, v.index), v);
+            }
+        }
+        for key in &keys {
+            let Some(g) = self.groups.get_mut(key) else { continue };
+            let way = match self.file.kinds[&g.kind].behaviour {
+                Behaviour::Flee => WildWay::Flee,
+                Behaviour::Defend => WildWay::Defend,
+            };
+            for b in &mut g.beasts {
+                if b.taken {
+                    continue;
+                }
+                let Some(v) = views.get(&(g.herd, b.index)) else { continue };
+                let at = Vec3::new(v.at.x, c.height(v.at.x, v.at.y), v.at.y);
+                let close = players.iter().map(|p| flat(*p, at)).fold(f32::MAX, f32::min);
+                match b.unit {
+                    None if close < d.unit_m => {
+                        let u = host
+                            .spawn_wild(&b.creature, b.level, at.to_array(), v.yaw, way)
+                            .map_err(EngineError::InvalidValue)?;
+                        b.unit = Some(u);
+                    }
+                    Some(u) if close > d.unit_m + 15.0 && !host.fight().unit(u).engaged() => {
+                        host.park_wild(u);
+                        b.unit = None;
+                    }
+                    Some(u) => host.report_wild(u, at.to_array(), v.yaw),
+                    None => {}
+                }
+            }
+        }
+
+        // 5. Blows and deaths: the hit one and its group react.
+        for key in &keys {
+            let Some(g) = self.groups.get(key) else { continue };
+            let k = self.file.kinds[&g.kind].clone();
+            let herd = g.herd;
+            let mut take = vec![];
+            let mut alarm_from = None;
+            for b in &g.beasts {
+                let Some(u) = b.unit else { continue };
+                if b.taken {
+                    continue;
+                }
+                let fu = host.fight().unit(u);
+                let attacker = fu.target().map(|t| host.fight().unit(t).pos());
+                if !fu.alive() {
+                    take.push((b.index, u));
+                    alarm_from = alarm_from.or(attacker).or(Some(fu.pos()));
+                } else if fu.engaged() {
+                    alarm_from = alarm_from.or(attacker);
+                    if k.behaviour == Behaviour::Defend {
+                        take.push((b.index, u));
+                    }
+                }
+            }
+            if let Some(p) = alarm_from {
+                self.herds.alarm(herd, Vec2::new(p[0], p[2]), 1e4, k.run_m);
+                self.alarms += 1;
+            }
+            for (index, u) in take {
+                self.take(world, host, *key, index, u)?;
+            }
+        }
+
+        // 6. The taken ones: fighting boar move as the host says; the dead
+        // lie, then go when the host lets the corpse fade.
+        let units: Vec<UnitId> = self.bodies.keys().copied().collect();
+        for u in units {
+            let alive = host.fight().unit(u).alive();
+            let gone = host.mob(u).is_none_or(|m| m.gone);
+            let b = self.bodies.get_mut(&u).expect("listed");
+            if gone {
+                world.despawn(b.entity);
+                self.bodies.remove(&u);
+                continue;
+            }
+            if !alive {
+                let first = b.dead_s.is_none();
+                let t = b.dead_s.get_or_insert(0.0);
+                *t += dt;
+                let a = &self.file.animals[&b.animal];
+                if a.topple {
+                    // Onto its side over 0.35 s, then still.
+                    let roll = (*t / 0.35).min(1.0) * 88.0;
+                    world.set_place(
+                        b.entity,
+                        Place::new(b.feet.x, b.feet.y, b.feet.z)
+                            .with_yaw_deg(b.yaw)
+                            .with_roll_deg(roll)
+                            .with_scale(b.scale),
+                    )?;
+                    world.set_anim_value(b.entity, "speed", 0.0)?;
+                } else if first {
+                    world.set_anim_value(b.entity, "speed", 0.0)?;
+                    world.set_anim_flag(b.entity, "dead", true)?;
+                }
+                continue;
+            }
+            // Fighting (a boar that stood its ground).
+            match host.mob_order(u, dt) {
+                Some(o) => {
+                    let mut f = o.teleport.map_or(b.feet, Vec3::from_array);
+                    f.x += o.velocity[0] * dt;
+                    f.z += o.velocity[2] * dt;
+                    f.y = c.height(f.x, f.z);
+                    b.feet = f;
+                    b.yaw = o.yaw_deg;
+                    world.set_place(
+                        b.entity,
+                        Place::new(f.x, f.y, f.z).with_yaw_deg(o.yaw_deg).with_scale(b.scale),
+                    )?;
+                    host.report_mob(u, f.to_array());
+                    world.set_anim_value(b.entity, "speed", o.velocity[0].hypot(o.velocity[2]))?;
+                }
+                None => {
+                    // Back home and calm: it rejoins its herd.
+                    let (cell, index, at, yaw) = (b.cell, b.index, b.feet, b.yaw);
+                    world.despawn(b.entity);
+                    self.bodies.remove(&u);
+                    if let Some(g) = self.groups.iter_mut().find_map(|(k, g)| {
+                        ((k.0, k.1) == cell && g.beasts.iter().any(|x| x.unit == Some(u))).then_some(g)
+                    }) {
+                        self.herds.put_back(world, g.herd, index, Vec2::new(at.x, at.z), yaw, &ground)?;
+                        if let Some(x) = g.beasts.iter_mut().find(|x| x.unit == Some(u)) {
+                            x.taken = false;
+                        }
+                    }
+                }
+            }
+        }
+
+        let mut s = WildStats {
+            groups: self.groups.len(),
+            alarms: self.alarms,
+            ..Default::default()
+        };
+        for g in self.groups.values() {
+            for b in &g.beasts {
+                s.animals += 1;
+                if b.unit.is_some() && !b.taken {
+                    s.units += 1;
+                }
+            }
+        }
+        for (u, b) in &self.bodies {
+            if b.dead_s.is_some() || !host.fight().unit(*u).alive() {
+                s.dead += 1;
+            } else {
+                s.fighting += 1;
+            }
+        }
+        Ok(s)
+    }
+
+    /// Takes an animal out of its herd for its own body (to fight or die).
+    fn take(
+        &mut self,
+        world: &mut World,
+        host: &mut Host,
+        key: (i32, i32, usize),
+        index: usize,
+        u: UnitId,
+    ) -> EngineResult<()> {
+        let herd = self.groups[&key].herd;
+        let Some(v) = self.herds.take(world, herd, index) else {
+            return Ok(());
+        };
+        let animal = {
+            let g = self.groups.get_mut(&key).expect("checked");
+            let b = g.beasts.iter_mut().find(|b| b.index == index).expect("in its group");
+            b.taken = true;
+            b.animal.clone()
+        };
+        let file = self.file.animals[&animal].herd.file.clone();
+        let model = self.model(&file)?;
+        let graph = self.graph(&animal)?;
+        let c = &self.land.continent;
+        let feet = Vec3::new(v.at.x, c.height(v.at.x, v.at.y), v.at.y);
+        let e = world.spawn_animated_shared(
+            model,
+            Place::new(feet.x, feet.y, feet.z).with_yaw_deg(v.yaw).with_scale(v.scale),
+        )?;
+        world.set_anim_graph(e, graph)?;
+        host.report_wild(u, feet.to_array(), v.yaw);
+        self.bodies.insert(
+            u,
+            Body {
+                entity: e,
+                animal,
+                cell: (key.0, key.1),
+                index,
+                feet,
+                yaw: v.yaw,
+                scale: v.scale,
+                dead_s: None,
+            },
+        );
+        Ok(())
+    }
+
+    /// A co-op guest's frame. The host's machine runs the herds; a guest
+    /// draws the animals the host has as units (those near a player), each
+    /// with a body of its own that follows where the host last saw it.
+    pub fn update_guest(
+        &mut self,
+        world: &mut World,
+        host: &Host,
+        dt: f32,
+    ) -> EngineResult<WildStats> {
+        let c = self.land.continent.clone();
+        let wild: Vec<UnitId> = host
+            .mobs()
+            .filter(|m| m.wild.is_some())
+            .map(|m| m.unit)
+            .collect();
+        for u in wild {
+            let Some(m) = host.mob(u) else { continue };
+            // The animal that draws this creature (data/wildlife.json members).
+            let animal = self
+                .file
+                .kinds
+                .values()
+                .flat_map(|k| k.members.iter())
+                .find(|x| x.creature == m.creature)
+                .map(|x| x.animal.clone())
+                .ok_or_else(|| {
+                    EngineError::InvalidValue(format!(
+                        "data/wildlife.json: no kind has the creature {} the host sent",
+                        m.creature
+                    ))
+                })?;
+            // Gone, or made over into another animal: the old body goes.
+            if self
+                .bodies
+                .get(&u)
+                .is_some_and(|b| m.gone || b.animal != animal)
+            {
+                if let Some(b) = self.bodies.remove(&u) {
+                    world.despawn(b.entity);
+                }
+            }
+            if m.gone {
+                continue;
+            }
+            let (to, yaw) = (Vec3::from_array(m.feet), m.yaw_deg);
+            if !self.bodies.contains_key(&u) {
+                let file = self.file.animals[&animal].herd.file.clone();
+                let model = self.model(&file)?;
+                let graph = self.graph(&animal)?;
+                let feet = Vec3::new(to.x, c.height(to.x, to.z), to.z);
+                let e = world.spawn_animated_shared(
+                    model,
+                    Place::new(feet.x, feet.y, feet.z).with_yaw_deg(yaw),
+                )?;
+                world.set_anim_graph(e, graph)?;
+                self.bodies.insert(
+                    u,
+                    Body {
+                        entity: e,
+                        animal: animal.clone(),
+                        cell: (i32::MIN, i32::MIN),
+                        index: 0,
+                        feet,
+                        yaw,
+                        scale: 1.0,
+                        dead_s: None,
+                    },
+                );
+            }
+            let alive = host.fight().unit(u).alive();
+            let b = self.bodies.get_mut(&u).expect("made above");
+            if !alive {
+                let first = b.dead_s.is_none();
+                let t = b.dead_s.get_or_insert(0.0);
+                *t += dt;
+                if self.file.animals[&b.animal].topple {
+                    let roll = (*t / 0.35).min(1.0) * 88.0;
+                    world.set_place(
+                        b.entity,
+                        Place::new(b.feet.x, b.feet.y, b.feet.z)
+                            .with_yaw_deg(b.yaw)
+                            .with_roll_deg(roll)
+                            .with_scale(b.scale),
+                    )?;
+                    world.set_anim_value(b.entity, "speed", 0.0)?;
+                } else if first {
+                    world.set_anim_value(b.entity, "speed", 0.0)?;
+                    world.set_anim_flag(b.entity, "dead", true)?;
+                }
+                continue;
+            }
+            if b.dead_s.take().is_some() {
+                world.set_anim_flag(b.entity, "dead", false)?;
+            }
+            let Some(o) = host.follow_order(u, b.feet.to_array(), dt) else {
+                continue;
+            };
+            let mut f = o.teleport.map_or(b.feet, Vec3::from_array);
+            f.x += o.velocity[0] * dt;
+            f.z += o.velocity[2] * dt;
+            f.y = c.height(f.x, f.z);
+            b.feet = f;
+            b.yaw = o.yaw_deg;
+            world.set_place(
+                b.entity,
+                Place::new(f.x, f.y, f.z)
+                    .with_yaw_deg(o.yaw_deg)
+                    .with_scale(b.scale),
+            )?;
+            world.set_anim_value(b.entity, "speed", o.velocity[0].hypot(o.velocity[2]))?;
+        }
+        // Units the host no longer has at all (a new world arrived).
+        let stale: Vec<UnitId> = self
+            .bodies
+            .keys()
+            .copied()
+            .filter(|u| host.mob(*u).is_none())
+            .collect();
+        for u in stale {
+            if let Some(b) = self.bodies.remove(&u) {
+                world.despawn(b.entity);
+            }
+        }
+        let dead = self.bodies.values().filter(|b| b.dead_s.is_some()).count();
+        Ok(WildStats {
+            animals: self.bodies.len(),
+            units: self.bodies.len() - dead,
+            dead,
+            ..Default::default()
+        })
+    }
+
+    /// Swings and hits on the animals this file draws.
+    pub fn on_fight_event(&mut self, world: &mut World, e: &FightEvent) -> EngineResult<()> {
+        match e {
+            FightEvent::Swing { unit, .. } | FightEvent::Used { unit, .. } => {
+                if let Some(b) = self.bodies.get(unit) {
+                    if self.file.animals[&b.animal].attack.is_some() {
+                        world.anim_trigger(b.entity, "attack")?;
+                    }
+                }
+            }
+            FightEvent::Hit { target, .. } => {
+                if let Some(b) = self.bodies.get(target) {
+                    if self.file.animals[&b.animal].hit.is_some() && b.dead_s.is_none() {
+                        world.anim_trigger(b.entity, "hit")?;
+                    }
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    /// Where the wild animals near the player are (for the small life:
+    /// running deer flush birds too).
+    pub fn movers(&self) -> Vec<Vec3> {
+        let c = &self.land.continent;
+        let mut v: Vec<Vec3> = vec![];
+        for g in self.groups.values() {
+            for a in self.herds.animals(g.herd) {
+                if a.state == AnimalState::Fleeing {
+                    v.push(Vec3::new(a.at.x, c.height(a.at.x, a.at.y), a.at.y));
+                }
+            }
+        }
+        v.extend(self.bodies.values().map(|b| b.feet));
+        v
+    }
+
+    /// Each group's kind and middle, for shots.
+    pub fn groups(&self) -> Vec<(String, Vec3)> {
+        let c = &self.land.continent;
+        self.groups
+            .values()
+            .filter_map(|g| {
+                let at: Vec<Vec2> = self.herds.animals(g.herd).map(|a| a.at).collect();
+                let mid = at.iter().copied().sum::<Vec2>() / at.len().max(1) as f32;
+                (!at.is_empty()).then(|| (g.kind.clone(), Vec3::new(mid.x, c.height(mid.x, mid.y), mid.y)))
+            })
+            .collect()
+    }
+
+    /// Is this unit one of the wild animals (drawn here, not as a camp mob)?
+    pub fn draws(&self, unit: UnitId) -> bool {
+        self.bodies.contains_key(&unit)
+    }
+
+    /// A body's place (for effects and the target ring).
+    pub fn body_feet(&self, unit: UnitId) -> Option<Vec3> {
+        self.bodies.get(&unit).map(|b| b.feet)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_wildlife_data_hangs_together_and_its_models_are_there() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let file = WildFile::load(root).expect("data/wildlife.json reads");
+        let rules = Rules::load(root.join("../data")).expect("rules load");
+        for k in file.kinds.values() {
+            for m in &k.members {
+                let def = rules.creature(&m.creature).expect("a bestiary creature");
+                assert!(
+                    k.regions.iter().any(|r| def.r#where.contains(r)),
+                    "{} lives in none of its kind's regions",
+                    m.creature
+                );
+            }
+        }
+        assert_eq!(missing_files(root), Vec::<PathBuf>::new());
+    }
+
+    #[test]
+    fn every_kind_lives_within_reach_of_the_start() {
+        use solvane_areas::world::WorldMap;
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let data = root.join("../data");
+        let area = Arc::new(Area::load(&crate::land::areas_dir(), "suncoast_patch").expect("patch"));
+        let map = WorldMap::load(&data, "veridia").expect("map");
+        let start = area.map.start.clone().expect("a start").at;
+        let continent = Arc::new(Continent::new(map, Some(area.clone()), 16.0));
+        let wild = Wildlife::load(root, area, continent, 0x3117_D11F).expect("wildlife");
+        let from = Vec2::new(start[0], start[1]);
+        for kind in wild.file.kinds.keys() {
+            let at = wild.find(kind, from, 4000.0).expect("a known kind");
+            let at = at.unwrap_or_else(|| panic!("no {kind} within 4 km of the start"));
+            eprintln!("{kind}: {:.0} m from the start", at.distance(from));
+        }
+        assert!(wild.find("unicorns", from, 100.0).is_err());
+    }
+
+    #[test]
+    fn levels_stay_inside_the_creature_and_the_zone() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let rules = Rules::load(root.join("../data")).expect("rules load");
+        for h in 0..50 {
+            let l = level(&rules, "red_deer_hind", "suncoast_downs", h).unwrap();
+            assert!((1..=10).contains(&l), "{l}");
+        }
+        assert!(level(&rules, "no_such_beast", "suncoast_downs", 0).is_err());
+    }
+}

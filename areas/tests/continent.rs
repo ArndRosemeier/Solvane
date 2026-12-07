@@ -20,8 +20,7 @@ fn veridia() -> &'static Continent {
 }
 
 fn near_a_river(c: &Continent, p: [f32; 2], margin: f32) -> bool {
-    c.river_at(p[0], p[1])
-        .is_some_and(|r| r.distance < r.width_m * 0.5 + margin)
+    c.river_at(p[0], p[1]).is_some_and(|r| r.distance < r.width_m * 0.5 + margin)
 }
 
 #[test]
@@ -29,12 +28,7 @@ fn lakes_sit_in_their_land() {
     let c = veridia();
     for (i, l) in c.lakes.iter().enumerate() {
         let land = c.lake_level_from_land(i);
-        assert!(
-            (l.level - land).abs() < 2.0,
-            "{}: map level {} but the land allows {land:.1}",
-            l.id,
-            l.level
-        );
+        assert!((l.level - land).abs() < 2.0, "{}: map level {} but the land allows {land:.1}", l.id, l.level);
     }
 }
 
@@ -47,19 +41,11 @@ fn lakes_hold_their_water() {
             for k in 0..8 {
                 let a = k as f32 * std::f32::consts::FRAC_PI_4;
                 let q = [p[0] + 8.0 * a.cos(), p[1] + 8.0 * a.sin()];
-                if inside(&l.outline, q)
-                    || polyline_distance(&l.outline, q, true) < 5.0
-                    || near_a_river(c, q, 12.0)
-                {
+                if inside(&l.outline, q) || polyline_distance(&l.outline, q, true) < 5.0 || near_a_river(c, q, 12.0) {
                     continue; // in the lake, on its edge, or where a river comes in or goes out
                 }
                 let h = c.height(q[0], q[1]);
-                assert!(
-                    h >= l.level - 0.05,
-                    "{}: the shore at {q:?} is {h:.2}, under the water at {:.2}",
-                    l.id,
-                    l.level
-                );
+                assert!(h >= l.level - 0.05, "{}: the shore at {q:?} is {h:.2}, under the water at {:.2}", l.id, l.level);
             }
         }
     }
@@ -72,25 +58,13 @@ fn rivers_run_downhill_and_hold_water() {
         for w in r.surface.windows(2) {
             assert!(w[1] <= w[0] + 1e-4, "{} rises", r.id);
         }
-        assert!(
-            *r.surface.last().unwrap() >= 0.0,
-            "{} ends under the sea",
-            r.id
-        );
+        assert!(*r.surface.last().unwrap() >= 0.0, "{} ends under the sea", r.id);
         for (k, p) in r.line.iter().enumerate().step_by(3) {
-            if r.in_lake[k]
-                || c.patch_at(p[0], p[1]).is_some()
-                || c.coast_distance(p[0], p[1]) < 40.0
-            {
+            if r.in_lake[k] || c.patch_at(p[0], p[1]).is_some() || c.coast_distance(p[0], p[1]) < 40.0 {
                 continue;
             }
             let h = c.height(p[0], p[1]);
-            assert!(
-                h < r.surface[k],
-                "{}: the bed at {p:?} ({h:.2}) is not under the water ({:.2})",
-                r.id,
-                r.surface[k]
-            );
+            assert!(h < r.surface[k], "{}: the bed at {p:?} ({h:.2}) is not under the water ({:.2})", r.id, r.surface[k]);
         }
     }
 }
@@ -102,22 +76,12 @@ fn roads_keep_their_grades_and_stay_dry() {
         let limit = max_grade(&r.class) + 0.01;
         for w in r.line.windows(2) {
             let (a, b) = (w[0], w[1]);
-            if c.patch_at(a[0], a[1]).is_some()
-                || c.patch_at(b[0], b[1]).is_some()
-                || near_a_river(c, b, 14.0)
-                || near_a_river(c, a, 14.0)
-            {
+            if c.patch_at(a[0], a[1]).is_some() || c.patch_at(b[0], b[1]).is_some() || near_a_river(c, b, 14.0) || near_a_river(c, a, 14.0) {
                 continue; // the patch has its own road; bridges and fords span the rivers
             }
             let ds = (b[0] - a[0]).hypot(b[1] - a[1]);
             let g = (c.height(b[0], b[1]) - c.height(a[0], a[1])).abs() / ds;
-            assert!(
-                g <= limit,
-                "{} climbs {:.1}% at {a:?} (limit {:.0}%)",
-                r.id,
-                g * 100.0,
-                limit * 100.0
-            );
+            assert!(g <= limit, "{} climbs {:.1}% at {a:?} (limit {:.0}%)", r.id, g * 100.0, limit * 100.0);
             if let Some(level) = c.water_level(b[0], b[1]) {
                 let h = c.height(b[0], b[1]);
                 assert!(h > level, "{} is under water at {b:?}", r.id);
@@ -132,17 +96,8 @@ fn every_crossing_is_over_its_river() {
     for r in &c.roads {
         for (at, river) in &r.bridges {
             let n = c.river_at(at[0], at[1]).expect("a river under the bridge");
-            assert_eq!(
-                n.river, *river,
-                "{}: the bridge at {at:?} is over another river",
-                r.id
-            );
-            assert!(
-                n.distance < n.width_m,
-                "{}: the bridge at {at:?} is {:.0} m off its river",
-                r.id,
-                n.distance
-            );
+            assert_eq!(n.river, *river, "{}: the bridge at {at:?} is over another river", r.id);
+            assert!(n.distance < n.width_m, "{}: the bridge at {at:?} is {:.0} m off its river", r.id, n.distance);
         }
     }
 }
@@ -158,21 +113,12 @@ fn the_patch_is_set_in_unchanged_and_seamless() {
     // Across the patch's edge the ground climbs no more than just inside it.
     for k in 0..40 {
         let t = -500.0 + k as f32 * 25.0;
-        let edges = [
-            ([t, -499.5], [t, -500.5], [t, -498.5]),
-            ([t, 499.5], [t, 500.5], [t, 498.5]),
-        ];
-        let sides = [
-            ([-499.5, t], [-500.5, t], [-498.5, t]),
-            ([499.5, t], [500.5, t], [498.5, t]),
-        ];
+        let edges = [([t, -499.5], [t, -500.5], [t, -498.5]), ([t, 499.5], [t, 500.5], [t, 498.5])];
+        let sides = [([-499.5, t], [-500.5, t], [-498.5, t]), ([499.5, t], [500.5, t], [498.5, t])];
         for (a, b, inner) in edges.into_iter().chain(sides) {
             let h = |p: [f32; 2]| c.height(p[0], p[1]);
             let (step, within) = ((h(a) - h(b)).abs(), (h(inner) - h(a)).abs());
-            assert!(
-                step < within * 2.0 + 0.1,
-                "the ground steps {step:.2} m at the patch edge, {a:?} (inside {within:.2})"
-            );
+            assert!(step < within * 2.0 + 0.1, "the ground steps {step:.2} m at the patch edge, {a:?} (inside {within:.2})");
         }
     }
 }
@@ -181,15 +127,9 @@ fn the_patch_is_set_in_unchanged_and_seamless() {
 fn region_weights_add_up() {
     let c = veridia();
     for k in 0..200 {
-        let (x, z) = (
-            -3500.0 + (k * 431 % 9000) as f32,
-            -3900.0 + (k * 277 % 7000) as f32,
-        );
+        let (x, z) = (-3500.0 + (k * 431 % 9000) as f32, -3900.0 + (k * 277 % 7000) as f32);
         let s: f32 = c.regions_at(x, z).iter().map(|r| r.1).sum();
-        assert!(
-            (s - 1.0).abs() < 0.02,
-            "weights add up to {s} at ({x}, {z})"
-        );
+        assert!((s - 1.0).abs() < 0.02, "weights add up to {s} at ({x}, {z})");
     }
 }
 
@@ -197,11 +137,7 @@ fn region_weights_add_up() {
 fn the_sea_is_sea_and_the_land_is_land() {
     let c = veridia();
     let on_a_crossing = |at: [f32; 2]| {
-        c.map
-            .roads
-            .iter()
-            .flat_map(|r| r.crossings.iter())
-            .any(|x| (x.at[0] - at[0]).hypot(x.at[1] - at[1]) < 20.0)
+        c.map.roads.iter().flat_map(|r| r.crossings.iter()).any(|x| (x.at[0] - at[0]).hypot(x.at[1] - at[1]) < 20.0)
     };
     for p in &c.map.places {
         if p.ground == "offshore" || on_a_crossing(p.at) {
@@ -212,34 +148,20 @@ fn the_sea_is_sea_and_the_land_is_land() {
         assert!(!wet, "{} at {:?} is under water", p.id, p.at);
     }
     let b = c.map.bounds;
-    assert!(
-        c.height(b[0] + 50.0, b[1] + 50.0) < -5.0,
-        "the corner of the map is not sea"
-    );
+    assert!(c.height(b[0] + 50.0, b[1] + 50.0) < -5.0, "the corner of the map is not sea");
 }
 
 #[test]
 fn one_can_walk_from_valenport_to_grom_vash() {
     let c = veridia();
     let at = |id: &str| c.map.places.iter().find(|p| p.id == id).expect("place").at;
-    let way = c
-        .route(at("valenport"), at("grom_vash"))
-        .expect("a road from Valenport to Grom-Vash");
-    let length: f32 = way
-        .windows(2)
-        .map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]))
-        .sum();
-    assert!(
-        length > 6000.0 && length < 16000.0,
-        "the way is {length:.0} m"
-    );
+    let way = c.route(at("valenport"), at("grom_vash")).expect("a road from Valenport to Grom-Vash");
+    let length: f32 = way.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum();
+    assert!(length > 6000.0 && length < 16000.0, "the way is {length:.0} m");
     for p in &way {
         let h = c.height(p[0], p[1]);
         let wet = c.water_level(p[0], p[1]).is_some_and(|l| l > h);
-        assert!(
-            !wet || near_a_river(c, *p, 14.0),
-            "the way is under water at {p:?}"
-        );
+        assert!(!wet || near_a_river(c, *p, 14.0), "the way is under water at {p:?}");
     }
 }
 
@@ -247,10 +169,7 @@ fn one_can_walk_from_valenport_to_grom_vash() {
 fn paint_weights_add_up() {
     let c = veridia();
     for k in 0..100 {
-        let (x, z) = (
-            -2500.0 + (k * 613 % 7000) as f32,
-            -3000.0 + (k * 389 % 5500) as f32,
-        );
+        let (x, z) = (-2500.0 + (k * 613 % 7000) as f32, -3000.0 + (k * 389 % 5500) as f32);
         let s: f32 = c.paint(x, z).iter().sum();
         assert!((s - 1.0).abs() < 1e-3, "paint adds up to {s} at ({x}, {z})");
     }

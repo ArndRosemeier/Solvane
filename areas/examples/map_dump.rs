@@ -12,10 +12,7 @@ fn main() {
     let a = Area::load(&dir, &map).unwrap();
     let b = a.map.bounds;
     let step = 2.0;
-    let (w, h) = (
-        ((b[2] - b[0]) / step) as usize,
-        ((b[3] - b[1]) / step) as usize,
-    );
+    let (w, h) = (((b[2] - b[0]) / step) as usize, ((b[3] - b[1]) / step) as usize);
     let mut f = std::io::BufWriter::new(std::fs::File::create(out.join("grid.bin")).unwrap());
     for j in 0..h {
         // North up: the first row is the largest z.
@@ -30,24 +27,14 @@ fn main() {
     }
     let mut places = vec![];
     for p in &a.pois {
-        places.push(format!(
-            "{{\"kind\":\"{}\",\"x\":{},\"z\":{}}}",
-            p.recipe, p.at[0], p.at[1]
-        ));
+        places.push(format!("{{\"kind\":\"{}\",\"x\":{},\"z\":{}}}", p.recipe, p.at[0], p.at[1]));
     }
     for (id, pieces) in a.hand_pieces.iter().chain(a.landmark_pieces.iter()) {
         for p in pieces {
-            places.push(format!(
-                "{{\"kind\":\"{}\",\"part\":\"{}\",\"x\":{},\"z\":{}}}",
-                id, p.part, p.pos[0], p.pos[2]
-            ));
+            places.push(format!("{{\"kind\":\"{}\",\"part\":\"{}\",\"x\":{},\"z\":{}}}", id, p.part, p.pos[0], p.pos[2]));
         }
     }
-    let road: Vec<String> = a.map.roads[0]
-        .points
-        .iter()
-        .map(|p| format!("[{},{}]", p[0], p[1]))
-        .collect();
+    let road: Vec<String> = a.map.roads[0].points.iter().map(|p| format!("[{},{}]", p[0], p[1])).collect();
     std::fs::write(
         out.join("places.json"),
         format!(
@@ -56,9 +43,5 @@ fn main() {
         ),
     )
     .unwrap();
-    println!(
-        "{} POIs, sight coverage {:.3}",
-        a.pois.len(),
-        a.sight_coverage()
-    );
+    println!("{} POIs, sight coverage {:.3}", a.pois.len(), a.sight_coverage());
 }

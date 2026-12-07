@@ -1,0 +1,161 @@
+{
+ "_about": "Wild animals in the open land (game/src/wildlife.rs). `kinds`: a herd of the bestiary `creature`s that lives in a habitat of some regions; how many per square kilometre of that habitat; how it meets people: `flee` (alert at alert_m, runs at flee_m, never fights back: a hit sends the whole group off) or `defend` (alert, then stands its ground: attacked, it charges; the rest of its group runs). `animals`: how each model moves (Engine engine::herd::AnimalSpec in `herd`) and the clips it fights and dies with. Models are in assets/wildmesh3d (made by tools/animals).",
+ "deal": {
+  "cell_m": 160,
+  "near_m": 260,
+  "far_m": 360,
+  "pen_m": 45,
+  "unit_m": 55
+ },
+ "kinds": {
+  "red_deer": {
+   "regions": ["suncoast_downs", "brambleford_vale", "oakhaven_the_pineward_march", "the_amber_riverlands"],
+   "habitat": ["wood_edge", "meadow"],
+   "per_km2": 3.0,
+   "group": [3, 6],
+   "members": [
+    {"creature": "red_deer_stag", "animal": "red-deer-stag", "count": [0, 1]},
+    {"creature": "red_deer_hind", "animal": "red-deer-hind", "count": [3, 5]}
+   ],
+   "behaviour": "flee",
+   "alert_m": 55,
+   "flee_m": 32,
+   "run_m": 90
+  },
+  "wild_boar": {
+   "regions": ["suncoast_downs", "brambleford_vale", "grom_vash_the_red_crags"],
+   "habitat": ["wood", "wood_edge"],
+   "per_km2": 2.0,
+   "members": [
+    {"creature": "razorback_boar", "animal": "wild-boar", "count": [2, 4]}
+   ],
+   "behaviour": "defend",
+   "alert_m": 30,
+   "flee_m": 12,
+   "run_m": 40
+  },
+  "fox": {
+   "regions": ["suncoast_downs", "brambleford_vale", "oakhaven_the_pineward_march", "the_amber_riverlands"],
+   "habitat": ["wood_edge"],
+   "per_km2": 2.0,
+   "members": [
+    {"creature": "red_fox", "animal": "fox", "count": [1, 1]}
+   ],
+   "behaviour": "flee",
+   "alert_m": 35,
+   "flee_m": 20,
+   "run_m": 60
+  },
+  "rabbits": {
+   "regions": ["valenport_the_harbor_wards", "suncoast_downs", "brambleford_vale", "oakhaven_the_pineward_march", "the_amber_riverlands"],
+   "habitat": ["meadow", "wood_edge"],
+   "per_km2": 6.0,
+   "members": [
+    {"creature": "wild_rabbit", "animal": "rabbit", "count": [2, 5]}
+   ],
+   "behaviour": "flee",
+   "alert_m": 22,
+   "flee_m": 12,
+   "run_m": 25
+  },
+  "pheasants": {
+   "regions": ["suncoast_downs", "brambleford_vale", "the_amber_riverlands"],
+   "habitat": ["meadow", "wood_edge"],
+   "per_km2": 3.0,
+   "members": [
+    {"creature": "pheasant", "animal": "pheasant", "count": [1, 3]}
+   ],
+   "behaviour": "flee",
+   "alert_m": 20,
+   "flee_m": 10,
+   "run_m": 30
+  }
+ },
+ "animals": {
+  "red-deer-stag": {
+   "herd": {
+    "file": "red-deer-stag.glb",
+    "idle": "Idle",
+    "walk": "WalkSlow",
+    "idles": ["Idle_2", "Idle_3"],
+    "graze": ["Idle_Eating"],
+    "rest": {"lying": "Lying_Idle_01", "down": "Trans_Stand_to_Lying", "up": "Trans_Lying_to_Stand"},
+    "run": "Sprint",
+    "space_m": 3.5,
+    "grazing": 0.4
+   },
+   "hit": "Hit_Stand_L01",
+   "death": "Death_Stand_R01"
+  },
+  "red-deer-hind": {
+   "herd": {
+    "file": "red-deer-hind.glb",
+    "idle": "Idle",
+    "walk": "WalkSlow",
+    "idles": ["Idle_Idle_02"],
+    "graze": ["Idle_Eating_01"],
+    "rest": {"lying": "Lying_Idle_01", "down": "Trans_Stand_to_Lying", "up": "Trans_Lying_to_Stand"},
+    "run": "Sprint",
+    "space_m": 3.0,
+    "grazing": 0.6
+   },
+   "hit": "Hit_Stand_L01",
+   "death": "Death_Stand_R01"
+  },
+  "wild-boar": {
+   "herd": {
+    "file": "wild-boar.glb",
+    "idle": "Idle",
+    "walk": "walk_fwd_01",
+    "idles": ["idle_eat_look_around_01", "idle_shake_head_01"],
+    "graze": ["idle_eat_grazing_01"],
+    "run": "run_fwd_01",
+    "space_m": 2.2,
+    "grazing": 0.7
+   },
+   "run_fight": "run_fwd_01",
+   "attack": "attack_02",
+   "hit": "hit_hip_lft_01",
+   "death": "dead_reaction_lft_01"
+  },
+  "fox": {
+   "herd": {
+    "file": "fox.glb",
+    "idle": "Idle",
+    "walk": "WalkSlow",
+    "idles": ["Idle_2", "Idle_3", "Sitting_Idle_01"],
+    "rest": {"lying": "Lying_Idle_01", "down": "Trans_Stand_to_Lying", "up": "Trans_Lying_to_Stand"},
+    "run": "Sprint",
+    "space_m": 2.0,
+    "grazing": 0.0
+   },
+   "hit": "Hit_Stand_R01",
+   "death": "Death_Stand_L01"
+  },
+  "rabbit": {
+   "herd": {
+    "file": "rabbit.glb",
+    "idle": "Idle",
+    "walk": "HoppingSlow_F",
+    "graze": ["GrazingOnSpot_1"],
+    "run": "RunFast_F",
+    "space_m": 1.0,
+    "grazing": 0.7
+   },
+   "topple": true
+  },
+  "pheasant": {
+   "herd": {
+    "file": "pheasant.glb",
+    "idle": "Idle",
+    "walk": "WalkMedium_NoRootMotion",
+    "idles": ["Idle_Breathing", "PheasantM_Call_Common_1"],
+    "graze": ["StandGrazingA", "StandGrazingB"],
+    "run": "RunFast_NoRootMotion",
+    "space_m": 1.2,
+    "grazing": 0.6
+   },
+   "topple": true
+  }
+ }
+}

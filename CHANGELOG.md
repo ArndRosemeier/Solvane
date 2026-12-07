@@ -2,13 +2,47 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.090 (2026-12-07)
+## 0.096 (2026-12-07)
 - **Co-op for up to four players** (alpha M6, over gamehub). In the game menu (Escape), **Invite friends** opens your world: the top of the screen shows a short code. A friend picks a character and presses **Join a friend** on the character list, types the code and arrives beside you in your world. The host's machine runs the world (mobs, fights, loot, XP, portals, the clock); each guest keeps a copy of it that follows the host 20 times a second and walks its own character, which the host takes on its word. Friends are drawn with their own people, face, hair, worn gear and weapons, a blue name over their heads, walk and fight clips; they see the same blows, casts, deaths and doorways as the host. A guest's character is saved on the guest's machine (the world stays the host's): on leaving, and when the host closes the game, which sends every guest home with a note on the character list.
 - Bandwidth: units that only moved are re-sent 4 times a second (their bodies' places go every tick in a small list), and a player's held move goes alone instead of with the whole kit (the first co-op verify run spent 754 KB on that). The host reports where its bytes go (`coop_kb_by_part`).
 - The game ships `game/coop.json`: the server (games.futuremagic.de) and the Solvane app key Arnd minted. If the server cannot be reached or refuses, Invite and Join say why on screen; nothing pretends to work.
+- **Wild animals in co-op**: the host's machine runs the herds, round the host. The animals near any player (55 m, where they become targets) are sent to guests, who see each as a body of its own following the host's; the far herds only the host sees for now.
+- Rules fix found by the co-op demo: a player who turns on auto-attack beside a foe that is already fighting someone else now joins that fight (before, only a mob noticing you or an ability started one, so a friend's blows never came).
 - Rules: `Fight::mirror`/`apply_mirror` (`rules/src/fight/mirror.rs`) copy a unit's state (health, pools, cast, statuses with their sources, cooldowns) onto a guest's copy; pets remember their kind. gamehub client pinned at a rev with boxed transports (a game picks the server or an in-memory relay at run time).
 - Game: `game/src/coop.rs` (host side, guest side, in-memory bots for tests and demos), `game/src/host_net.rs` (snapshot and per-tick frames of the host), `game/src/remote.rs` (other players' bodies). Tests `game/tests/coop.rs`: a guest joins, fights a gnoll beside the host and sees the same fight unit by unit, gets the same XP, leaves; a guest of another build is refused.
 - Verify demos: `SOLVANE_DEMO=coop` (a friend joins from the same process and fights beside the bot) and `SOLVANE_DEMO=coop-guest` (this screen is the guest of a host world running in the same process). Two real machines: `SOLVANE_COOP=host` / `SOLVANE_COOP=join:<code>` skip the menus.
+## 0.095 (2026-12-07)
+- **Cats in every town** (Arnd: people know cats and look critically, so cat-typical things should happen). A new house cat made with AssetGenerator (`creature_house_cat`, 25 clips) lives in each town as it is drawn, one for every eight houses (2 to 8, `data/cats.json`). They wander, sit with the tail round their paws and groom, loaf, curl up for naps (more by day) and stretch after, stalk and pounce, and jump up onto barrels, well rims, benches and fence posts to sit or sleep there. Stand still near a friendly one and it trots over, tail up, rubs round your legs and sits beside you; run at one and it starts and darts off, up onto a perch when one is near. Engine 0.173 (`engine::cats`, `settlement::perches`).
+- `game/assets/creatures/LICENSE.md` says where the AssetGenerator creatures come from.
+- `SOLVANE_CAT=<n>` shoots the n-th nearest town cat from 2.4 m.
+- Engine pinned at 0.173.
+
+## 0.094 (2026-12-07)
+- Engine pinned at 0.171: feet no longer search every tree and prop in the world for the ground each frame (far groups are skipped), so the animation step costs less than half (3.3 to 1.3 ms in a cloud run of the Oakhaven walk). This targets the short stutter every few seconds at Oakhaven. Engine 0.170 brings verify reports with the real window size and the loading time.
+
+## 0.093 (2026-12-07)
+- **Wild animals live in the land** (Arnd: wild animals need combat behaviour, birds too, insects for ambience). Red deer (a stag and his hinds), wild boar, foxes, rabbits and pheasants graze, wander and lie down in groups at wood edges and on meadows, dealt round the player from `data/wildlife.json` (a group per cell, by kind, region and habitat). Deer, foxes, rabbits and pheasants watch you come, then bolt; a boar fights back once attacked and goes back to its group when calm. Anything killed falls: deer and boar play their death, rabbits and pheasants topple. Each is a real fight unit (bestiary `red_deer_stag`, `red_deer_hind`, `red_fox`, `wild_rabbit`, `pheasant`, `razorback_boar`; families `game` and `small_game` drop hides and pelts, no coin). Tab finds foes before game.
+- **Small life** (Engine 0.164 critters): butterflies over the meadows by day, songbird flocks that lift off when you come near or a blow lands, fireflies low over the grass at dusk, moths at night; where they live comes from the land (woods, wood edges, meadows, water, towns, roads).
+- The animals are WildMesh3D library models (licensed for Arnd's games, `assets/wildmesh3d/LICENSE.md`), converted by `tools/animals/convert.mjs`; the hinds wear the stag's red coat (new `textureFrom`), the library's hind is a spotted fallow deer.
+- Engine pinned at 0.169 (critters came in 0.164).
+- `SOLVANE_WILD=<kind>[:n]` starts near the nearest group of that kind and shoots it from 24 m. Shots in `calibration/wildlife/shots/`; Nightstar held 93 fps at Full HD with the deer about.
+
+## 0.092 (2026-12-07)
+- **Verify runs wait for the world to load.** Since the loading tunnel got its own thread (0.087), a verify run on a fast GPU could spend all its frames inside the tunnel and pass on an empty world. Engine 0.169 counts a run's frames only once the loading screen is gone, and fails the run if the screen stays up longer than `ENGINE_VERIFY_LOADING_S` (600 s by default).
+- `tools/verify.py` takes the window size from `--width`/`--height` first, then `ENGINE_WIDTH`/`ENGINE_HEIGHT`, then 1280x720, and prints the size it uses.
+- Engine pinned at 0.169.
+
+## 0.091 (2026-12-07)
+- **The land through a portal looks like the land you stand on**: the far side was plain, flat-lit ground. Now its roads and fields are painted (Engine 0.163), its meadow grows grass (Engine 0.165) and the sun casts shadows there (Engine 0.168), so the Way-Spire's meadow seen through the doorway matches the meadow you step out onto.
+- Engine pinned at 0.168.
+
+## 0.090 (2026-12-07)
+- **Real sheep and pigs** (Arnd: no placeholder looks): the farm sheep (a hornless lowland ewe) and pig (a ginger, black-spotted sow) are made with the creature pipeline (AssetGenerator `creature_farm_sheep`, `creature_farm_pig`, with walk, graze, lie down, lying and get up) and replace the bighorn and the boar that stood in for them. They live in `game/assets/creatures`.
+- **Every herd wears mixed coats**: white, brown and black sheep; ginger, pink and black pigs (AssetGenerator's recolour); black-and-white, brown-and-white and red cows and calves, grey, bay and chestnut horses, brown, white and black goats, brown, white and black hens (the library models recoloured with the same rules by `tools/animals/coats.py`). `data/animals.json` gives each stock its `coats` and the share of a herd that wears each.
+- Brighter cows: the white of their coats was a dull grey-brown.
+- Engine 0.162: paddock herds gather along their trough, paddocks are worn bare inside the gate and scuffed where the stock stands, and a herd starts as a group instead of scattered over its pasture. Sheep keep closer together.
+- `SOLVANE_HERD=<stock>[:<n>]` (sheep, swine, cattle, ...) shows the nearest herd of that stock from close by.
+- Engine pinned at 0.162.
 
 ## 0.089 (2026-12-07)
 - **The portal rims move like magic** (Arnd: "Please make the outer decoration animate magically."). A wizard's doorway: light runs round the rim in crests, the inner edge shivers, the two lattice bands turn against each other and breathe in and out, the crystal shards orbit at their own speeds, bob and flare with comet tails behind them, small runes kindle round the rim, grow, turn and fade, and sparks spiral off it. A druid's doorway: slow waves of light round its vein, sap pulses rising up the roots out of the ground into the rim, and star motes drifting and twinkling round it. All in `game/src/portals.rs` (`rim_lines`), colours and speeds from `data/looks/portals.json`.

@@ -1,0 +1,13 @@
+{
+ "_about": "The towns' cats (game/src/town_cats.rs, Engine engine::cats). The model is AssetGenerator's creature_house_cat with its 25 cat clips; speeds are its clips' ground speeds (walk, trot, run measured from the foot slide; stalk is a creep). One cat for every houses_per_cat buildings of a town, between min and max. friendly: share of cats that come to a player who stands still.",
+ "file": "game/assets/creatures/creature_house_cat.glb",
+ "walk_mps": 0.354,
+ "trot_mps": 0.68,
+ "run_mps": 2.0,
+ "stalk_mps": 0.1,
+ "scale": [0.9, 1.1],
+ "friendly": 0.6,
+ "houses_per_cat": 8,
+ "min": 2,
+ "max": 8
+}

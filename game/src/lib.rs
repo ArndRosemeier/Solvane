@@ -14,6 +14,7 @@
 //! shared with `calibration/patch`) and [`combat_hud`] (the HUD on the moon-glass skin);
 //! `main.rs` wires them into one per-frame closure.
 
+pub mod ambient;
 pub mod bodies;
 pub mod bot;
 pub mod character;
@@ -44,5 +45,7 @@ pub mod portals;
 pub mod remote;
 pub mod sky_clock;
 pub mod space;
+pub mod town_cats;
 pub mod towns;
 pub mod view;
+pub mod wildlife;

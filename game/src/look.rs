@@ -173,11 +173,7 @@ impl Grade {
     /// This grade with `night` (0 day .. 1 full night) of its night in it.
     /// How far the eye may open up in the dark, in stops, at `night`.
     pub fn eye_brighter_at_night(&self, night: f32) -> f32 {
-        let full = self
-            .night
-            .as_ref()
-            .and_then(|n| n.eye_brighter_stops)
-            .unwrap_or(3.0);
+        let full = self.night.as_ref().and_then(|n| n.eye_brighter_stops).unwrap_or(3.0);
         3.0 + (full - 3.0) * night.clamp(0.0, 1.0)
     }
 
@@ -213,9 +209,7 @@ impl LightFile {
 
     /// The light of a region (by biome id).
     pub fn region(&self, id: &str) -> Result<&RegionLight, String> {
-        self.regions
-            .get(id)
-            .ok_or_else(|| format!("data/looks/light.json has no region {id:?}"))
+        self.regions.get(id).ok_or_else(|| format!("data/looks/light.json has no region {id:?}"))
     }
 }
 

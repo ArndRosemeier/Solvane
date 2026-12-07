@@ -90,14 +90,7 @@ pub struct RegionLook {
 
 impl Default for RegionLook {
     fn default() -> Self {
-        RegionLook {
-            green: 0.9,
-            dry: 0.1,
-            wild: 0.4,
-            trees: 0.5,
-            tree: "oak".into(),
-            rocks: 0.3,
-        }
+        RegionLook { green: 0.9, dry: 0.1, wild: 0.4, trees: 0.5, tree: "oak".into(), rocks: 0.3 }
     }
 }
 

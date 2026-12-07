@@ -23,7 +23,9 @@
 //! Units far from every player (`session.json` net.near_radius) are sent
 //! less often (snapshot_hz_far); near ones every tick.
 
-use super::{flat, Avatar, Corpse, Doorway, Event, Host, Kit, Mob, MobOrder, PlayerLook, Stamped};
+use super::{
+    flat, Avatar, Corpse, Doorway, Event, Host, Kit, Mob, MobOrder, PlayerLook, Stamped, WildWay,
+};
 use crate::intent::PlayerId;
 use serde::{Deserialize, Serialize};
 use solvane_areas::Site;
@@ -74,6 +76,9 @@ pub struct MobNet {
     pub returning: bool,
     #[serde(default)]
     pub respawn_at: f32,
+    /// A wild animal (the host's herds move it), and how it meets people.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wild: Option<WildWay>,
 }
 
 /// How a unit came into the world, so a guest makes the same one (in unit
@@ -190,14 +195,25 @@ fn mob_net(m: &Mob) -> MobNet {
         level: m.level,
         camp: m.camp,
         variant: m.variant,
-        home: m.home,
-        home_yaw: m.home_yaw,
+        // A wild animal's home moves with its herd all the time: a guest
+        // has no use for it (its place comes in `seen`).
+        home: if m.wild.is_some() { [0.0; 3] } else { m.home },
+        home_yaw: if m.wild.is_some() { 0.0 } else { m.home_yaw },
         dead_since: m.dead_since,
         gone: m.gone,
         returning: m.returning,
-        respawn_at: m.respawn_at,
+        // (Infinite while a wild animal's unit is parked: JSON has no such number.)
+        respawn_at: if m.respawn_at.is_finite() {
+            m.respawn_at
+        } else {
+            PARKED
+        },
+        wild: m.wild,
     }
 }
+
+/// `respawn_at` of a parked wild unit on the wire.
+const PARKED: f32 = -1.0;
 
 /// A sent copy is due again: far units every `FAR_EVERY` ticks.
 const FAR_EVERY: u64 = 5;
@@ -549,14 +565,28 @@ impl Host {
                 if mob.unit != id {
                     return Err(format!("mob unit {} arrived as unit {id}", mob.unit));
                 }
-                self.spawn_mob(
-                    &mob.creature,
-                    mob.level,
-                    mob.home,
-                    mob.home_yaw,
-                    mob.camp,
-                    mob.variant,
-                )?;
+                match mob.wild {
+                    Some(way) => {
+                        self.wild_unit(
+                            None,
+                            &mob.creature,
+                            mob.level,
+                            mob.home,
+                            mob.home_yaw,
+                            way,
+                        )?;
+                    }
+                    None => {
+                        self.spawn_mob(
+                            &mob.creature,
+                            mob.level,
+                            mob.home,
+                            mob.home_yaw,
+                            mob.camp,
+                            mob.variant,
+                        )?;
+                    }
+                }
                 if let Some(m) = self.mobs.get_mut(&id) {
                     apply_mob(m, mob);
                     if let Some(s) = seen.get(&id) {
@@ -643,6 +673,17 @@ impl Host {
         for w in &t.left {
             if let Some(p) = self.players.remove(w) {
                 self.departed.insert(p.unit, avatar_net(&p));
+            }
+        }
+        // A parked wild unit made over into another animal (before its
+        // fight state, which is the new animal's).
+        for m in &t.mobs {
+            let made_over = self
+                .mobs
+                .get(&m.unit)
+                .is_some_and(|mm| mm.creature != m.creature || mm.level != m.level);
+            if let (true, Some(way)) = (made_over, m.wild) {
+                self.wild_unit(Some(m.unit), &m.creature, m.level, m.home, m.home_yaw, way)?;
             }
         }
         for (u, m) in &t.units {
@@ -765,7 +806,11 @@ fn apply_mob(m: &mut Mob, n: &MobNet) {
     m.dead_since = n.dead_since;
     m.gone = n.gone;
     m.returning = n.returning;
-    m.respawn_at = n.respawn_at;
+    m.respawn_at = if n.wild.is_some() && n.respawn_at == PARKED {
+        f32::INFINITY
+    } else {
+        n.respawn_at
+    };
 }
 
 fn avatar_from_net(a: &AvatarNet, unit: UnitId, feet: [f32; 3], yaw_deg: f32) -> Avatar {

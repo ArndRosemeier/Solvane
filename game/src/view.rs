@@ -744,14 +744,6 @@ pub fn ability_or_status_name(host: &Host, id: &str) -> String {
     words.join(" ")
 }
 
-/// A travel node's name (its id if the map has none).
-fn node_name(host: &Host, id: &str) -> String {
-    host.travel_nodes()
-        .iter()
-        .find(|n| n.id == id)
-        .map_or_else(|| id.to_string(), |n| n.name.clone())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -795,4 +787,12 @@ mod tests {
         assert_eq!(arm_deg(&[3, 5, 8], 5), 0.0);
         assert_eq!(arm_deg(&[3, 5, 8], 8), 35.0);
     }
+}
+
+/// A travel node's name (its id if the map has none).
+fn node_name(host: &Host, id: &str) -> String {
+    host.travel_nodes()
+        .iter()
+        .find(|n| n.id == id)
+        .map_or_else(|| id.to_string(), |n| n.name.clone())
 }
