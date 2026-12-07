@@ -1,0 +1,63 @@
+{
+  "note": "How portals look in the game (game/src/portals.rs): the see-through doorways the portal spells open, and the Way-Spire and Star-Circle monuments they lead to. Colours are sRGB; glow is linear light (bloom shows from about 1, 3-5 reads as clearly glowing). Concepts: calibration/portals/concept.",
+  "doorway": {
+    "width_m": 2.5,
+    "height_m": 3.6,
+    "sunk_m": 0.15,
+    "open_s": 0.9,
+    "close_s": 0.7,
+    "close_sound": "sounds/portal_close.mp3"
+  },
+  "looks": {
+    "ley": {
+      "fx": "portal_ley",
+      "rim": [150, 182, 255],
+      "rim_glow": 4.0,
+      "core": [232, 240, 255],
+      "core_glow": 6.0,
+      "lattice": [120, 150, 255],
+      "lattice_glow": 2.2,
+      "zigs": 64,
+      "shards": 7,
+      "shard_m": 0.09,
+      "shard_glow": 5.0,
+      "turn_dps": 14.0
+    },
+    "grove": {
+      "fx": "portal_grove",
+      "bark": [92, 74, 56],
+      "bark_light": [150, 136, 112],
+      "rim_m": 0.15,
+      "roots": 6,
+      "vein": [206, 236, 168],
+      "vein_glow": 3.4,
+      "turn_dps": 6.0
+    }
+  },
+  "nodes": {
+    "way_spire": {
+      "door_m": 40.0,
+      "stone": [236, 232, 222],
+      "iron": [46, 48, 56],
+      "ley": [128, 162, 255],
+      "ley_glow": 2.6,
+      "crystal": [170, 200, 255],
+      "crystal_glow": 3.5,
+      "lamp": 6.0,
+      "plinth": [[7.5, 0.9], [6.0, 0.8], [4.6, 0.8]],
+      "tiers": [[4.4, 8.0], [3.7, 7.0], [3.0, 6.0], [2.3, 4.0]],
+      "fallen": 12
+    },
+    "star_circle": {
+      "door_m": 26.0,
+      "stones": 12,
+      "ring_m": 9.0,
+      "stone_m": [3.2, 4.6],
+      "disc_m": 3.2,
+      "disc": [170, 168, 158],
+      "star": [200, 236, 170],
+      "star_glow": 2.4,
+      "lamp": 3.0
+    }
+  }
+}

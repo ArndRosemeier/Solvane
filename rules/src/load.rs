@@ -540,6 +540,35 @@ impl Rules {
     }
 
     fn validate_world(&self) -> Result<(), LoadError> {
+        // Portal spells: cast on the user, the network's channel long, and
+        // the doorway open a while.
+        for cl in self.classes.values() {
+            for a in &cl.abilities {
+                let Some(p) = &a.effects.portal else { continue };
+                let net = match p.network {
+                    crate::data::TravelNetwork::WaySpires => &self.world.travel.way_spires,
+                    crate::data::TravelNetwork::StarCircles => &self.world.travel.star_circles,
+                };
+                if a.target != crate::data::TargetKind::Caster {
+                    return err(format!(
+                        "{}: portal ability `{}` must target self",
+                        cl.id, a.id
+                    ));
+                }
+                if (a.cast - net.channel_s).abs() > 1e-3 {
+                    return err(format!(
+                        "{}: portal ability `{}` casts {} s but world.json travel channel_s is {} s",
+                        cl.id, a.id, a.cast, net.channel_s
+                    ));
+                }
+                if p.open_s <= 0.0 {
+                    return err(format!(
+                        "{}: portal ability `{}` needs open_s > 0",
+                        cl.id, a.id
+                    ));
+                }
+            }
+        }
         let e = &self.economy;
         if !(0.0..1.0).contains(&e.sell_ratio) {
             return err("economy.json: sell_ratio must be in 0..1");

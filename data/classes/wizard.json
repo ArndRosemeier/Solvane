@@ -348,8 +348,13 @@
       "cooldown": 60,
       "target": "self",
       "spell": true,
-      "effects": {},
-      "sim_unsupported": "travel or utility; nothing to simulate in a 1v1 fight"
+      "effects": {
+        "portal": {
+          "network": "way_spires",
+          "open_s": 30
+        }
+      },
+      "note": "Opens a real see-through doorway to an attuned Way-Spire in front of the wizard; it stays open 30 s and anyone who walks through comes out at the spire. The host opens it (game/src/host_portal.rs); the 1v1 simulator never casts it."
     },
     {
       "id": "ice_comet",

@@ -22,3 +22,6 @@ OpenRouter, 2026-12-06. Leading silence trimmed, loudness normalised to
 | root.mp3 | The sound of roots and vines bursting out of the earth and wrapping tight, creaking wood, cracking soil and rustling leaves, no voices |
 | tick_bleed.mp3 | The sound of a short wet flesh tear and a small spatter of blood drops, quiet and close, no voice (trimmed to 1.5 s, mono) |
 | level_up.mp3 | The sound of a hero reaching a new level in a fantasy game: a bright rising shimmer of glassy chimes and a warm bell swell that blooms and rings out softly, magical and uplifting, no voices, no melody (2026-12-07, the second of three takes; all three in project files levelling/) |
+| portal_ley_open.mp3 | The sound of a magical gateway tearing open in the air: a rising crystalline shimmer, a deep resonant hum swelling, glassy chimes and a soft whoosh of air, then a steady humming of ley energy (Seed Audio 1.5, 2026-12-07, leading silence trimmed) |
+| portal_grove_open.mp3 | The sound of a druid's living portal opening: wooden roots creaking and growing, leaves rustling, a soft airy breath, then gentle silvery wind chimes and a deep calm hum (Seed Audio 1.5, 2026-12-07) |
+| portal_close.mp3 | The sound of a magical portal collapsing shut: a descending glassy shimmer, a soft implosion of air and a fading hum (Seed Audio 1.5, 2026-12-07) |

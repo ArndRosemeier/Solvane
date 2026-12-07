@@ -37,6 +37,9 @@ pub enum Intent {
     UseAbility(String),
     /// Swing at the target whenever it is in reach, or stop.
     AutoAttack(bool),
+    /// Cast a portal spell (an ability with a `portal` effect) to a travel
+    /// node the player has attuned (its map place id).
+    Portal { ability: String, to: String },
     /// Stop the cast in progress.
     StopCast,
     /// Take loot from a corpse (the mob's unit id): one thing, or all of it.
