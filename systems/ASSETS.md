@@ -12,15 +12,16 @@ lists every missing file (`game/src/main.rs` `check_assets`, `character::missing
 | `assets/metahuman/peoples/<people>-<f\|m>/` | the 20 people bases: `character.glb`, `look.json`, `hair/`, `garments/` | Actors (wardrobe thread) | Epic MetaHuman |
 | `assets/mixamo/clips.pack` | the combat clips, encrypted | `pack_clips` from PrivateAssets `mixamo/clips/` | Adobe Mixamo, game use only |
 | `assets/rbstudio/clips.pack` | the townsfolk's work clips, encrypted | `tools/clips/rbstudio_clips.py` + `pack_clips` from PrivateAssets `fab-rbstudio-survivors/` | RBStudio on Fab (Standard License), inside the game only |
+| `assets/sounds/<set>_<n>.ogg` (+ `manifest.json`) | every sound effect, in sets of variants | `tools/sounds/make.py` (Seed Audio through OpenRouter); see [`SOUNDS.md`](SOUNDS.md) | generated for this project, provider's terms |
 
 Licence notes: [`assets/README.md`](../assets/README.md), `assets/metahuman/LICENSE.md`,
-`assets/mixamo/README.md`, `assets/rbstudio/README.md`.
+`assets/mixamo/README.md`, `assets/rbstudio/README.md`, `assets/sounds/README.md`.
 
 ## What the game checks at start
 
 Every people base (`character.glb`, `look.json`, each hair file its `look.json` lists), every
 garment of `data/looks/items.json` (base outfit and all armour tiers) for each base and for the
-player, the player's body and the clip pack; the townsfolk's work-clip pack and every garment `data/townsfolk.json` dresses them in (`townsfolk::missing_files`). Later loads fail loudly too: a garment, hair piece
+player, the player's body and the clip pack; the townsfolk's work-clip pack and every garment `data/townsfolk.json` dresses them in (`townsfolk::missing_files`); every sound file `data/sounds.json` names (`sounds::missing_files`). Later loads fail loudly too: a garment, hair piece
 or morph that does not load is an error that names the file, never a skip.
 
 `SOLVANE_CLIPS=off` leaves the clip pack out on purpose (for test runs); the game says so.

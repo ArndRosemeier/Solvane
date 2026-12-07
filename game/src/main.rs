@@ -48,6 +48,7 @@ use solvane_game::portals::{self, PortalLooks, Portals, Stone};
 use solvane_game::quest_ui::QuestUi;
 use solvane_game::remote::Others;
 use solvane_game::sky_clock::SkyClock;
+use solvane_game::sounds::Sounds;
 use solvane_game::space::LandSpace;
 use solvane_game::townsfolk::{Folk, FolkSpec};
 use solvane_game::{item_view, land, view};
@@ -494,6 +495,7 @@ fn check_assets() -> EngineResult<()> {
     missing.extend(solvane_game::livestock::missing_files(&root()));
     missing.extend(solvane_game::town_cats::missing_files(&root()));
     missing.extend(solvane_game::wildlife::missing_files(&root()));
+    missing.extend(solvane_game::sounds::missing_files(&root()));
     let folk = FolkSpec::load(&root()).map_err(bad)?;
     missing.extend(solvane_game::townsfolk::missing_files(&root(), &folk));
     if missing.is_empty() {
@@ -1268,6 +1270,15 @@ fn start_play(
     let mut stage = Stage::default();
     let mut spell_fx =
         SpellFx::load(&root().join("../data/fx.json"), &root().join("assets/fx")).map_err(bad)?;
+    // Every sound that is not music (systems/SOUNDS.md): the fight, steps, the HUD,
+    // animals and the air of a place, from data/sounds.json. A book that names a
+    // set, a family or a weapon it has no sound for stops the game here.
+    let mut sounds = Sounds::load(&root())?;
+    let wrong = (sounds.book()).problems(rules, Some(&solvane_game::sounds::sounds_dir(&root())));
+    if !wrong.is_empty() {
+        return Err(bad(format!("data/sounds.json:\n  {}", wrong.join("\n  "))));
+    }
+    let mut ui_open = false;
     // A bard who keeps songs up is heard: one improvised piece per bard (systems/MUSIC.md).
     let mut bard_music =
         BardMusic::load(&root().join("../data/music.json"), now_s() as u32).map_err(bad)?;
@@ -1338,8 +1349,6 @@ fn start_play(
         }
     };
     let mut drawn_yaw = start.yaw_deg;
-    let step_dirt = Sound::stock(Stock::KnockSoft, 0);
-    let step_stone = Sound::stock(Stock::KnockHard, 0);
     let mut steps = 0u32;
     let (mut was_airborne, mut moved_m, mut last_feet) = (false, 0.0f32, None::<Vec3>);
     let mut states_seen = BTreeSet::new();
@@ -1383,6 +1392,7 @@ fn start_play(
             world.set_weathering(Weathering::new(0.6, 0.7)?.edge_width(0.05)?);
             world.set_camera_lens(FOV_Y, 0.1);
             world.set_sim_rate(Some(TICK_HZ))?;
+            sounds.mix(world);
             land_loader = Some(land::LandLoader::new(
                 area.clone(),
                 Some(continent.clone()),
@@ -1544,6 +1554,9 @@ fn start_play(
                     Some(id) => {
                         eprintln!("solvane: drew the town {id}");
                         folk_come(&mut folk, &towns, &id)?;
+                        if let Some(p) = towns.planned_of(&id) {
+                            sounds.town_drawn(&p.plan, &|x, z| continent.height(x, z));
+                        }
                         *drawn += 1;
                     }
                     None => break,
@@ -1563,6 +1576,10 @@ fn start_play(
                 |x, z| continent.height(x, z),
             )?;
             world.report("travel_nodes", built);
+            for node in host.travel_nodes() {
+                let (x, z) = (node.at[0], node.at[1]);
+                sounds.add_emitter("travel_node", Vec3::new(x, continent.height(x, z) + 1.5, z));
+            }
             let b = world.spawn_animated_shared(
                 rig.model.clone(),
                 Place::new(feet0.x, feet0.y, feet0.z)
@@ -1582,6 +1599,11 @@ fn start_play(
         }
         if let (Some(since), Some(b)) = (ground_since, body) {
             let ready = world.prepare_stream(load_budget.as_secs_f32());
+            // The short sounds are decoded by now, or nearly (a worker
+            // thread does it while the land loads).
+            if sounds.loading()?.is_some() {
+                return Ok(());
+            }
             // A stream that is never ready (far from any ground) still lets
             // the game start after 30 s, as before.
             if !ready && frame.time - since < 30.0 {
@@ -1804,11 +1826,15 @@ fn start_play(
             last_feet = None;
             crossed += 1;
             crossed_at = Some(now);
+            sounds.portal_step(world, feet + Vec3::Y)?;
             eprintln!("solvane: through a doorway to {:.0} {:.0}", feet.x, feet.z);
         }
         if let Some(id) = towns.update(world, feet)? {
             eprintln!("solvane: drew the town {id}");
             folk_come(&mut folk, &towns, &id)?;
+            if let Some(p) = towns.planned_of(&id) {
+                sounds.town_drawn(&p.plan, &|x, z| continent.height(x, z));
+            }
         }
         // The towns' folk on the world clock; the named people stand where the host can find them.
         {
@@ -1872,6 +1898,41 @@ fn start_play(
             world.report("bird takeoffs", small.takeoffs as u32);
             world.report("fireflies", small.firefly_patches as u32);
             world.report("moths", small.moths as u32);
+        }
+        // The air of the place (its bed, birds, a forge near) and who calls.
+        {
+            use engine::critters::Habitat;
+            let (town, room) = sounds.town_at(feet);
+            let land = match ambient.habitat(feet.x, feet.z) {
+                Habitat::Water => "water",
+                Habitat::Wood | Habitat::WoodEdge => "wood",
+                _ if continent.coast_distance(feet.x, feet.z).abs() < 60.0 => "shore",
+                _ => "open",
+            };
+            let roofed = cam.indoors > 0.5;
+            let place = solvane_game::sounds::Place {
+                hour,
+                roofed,
+                town,
+                room: room.filter(|_| roofed),
+                land,
+            };
+            sounds.update(world, feet, &place, frame.dt)?;
+            if sounds.calls_due(frame.dt) {
+                let callers = solvane_game::sounds::callers(
+                    &host,
+                    &towns,
+                    &wildlife,
+                    sounds.book(),
+                    feet,
+                    &|x, z| continent.height(x, z),
+                );
+                sounds.calls(world, feet, &callers)?;
+            }
+            let st = sounds.stats;
+            world.report("sounds_played", st.played);
+            world.report("sound_beds", st.beds);
+            world.report("sound_calls", st.calls + st.spots);
         }
         if let Some(l) = towns.livestock() {
             let (herds, animals) = l.herds().counts();
@@ -2120,14 +2181,21 @@ fn start_play(
         let looking =
             solvane_game::bodies::look_at_targets(world, host.fight(), &bodies, &mut headless);
         most_looking = most_looking.max(looking);
+        // Where each unit's body is, for the sounds of this frame's events.
+        let heard_at: BTreeMap<UnitId, Vec3> = (bodies.units.iter())
+            .filter_map(|(u, b)| {
+                let m = world.world_transform(b.entity).ok()?;
+                Some((*u, m.w_axis.truncate() + Vec3::Y * b.height_m * 0.6))
+            })
+            .collect();
         for e in stage.due(now) {
             if let Some((line, tone)) = view::log_line(&host, who, &e) {
                 combat_hud.say(line, tone.style());
             }
+            sounds.on_event(world, &e, &host, who, &|u| {
+                (heard_at.get(&u).copied()).or_else(|| wildlife.body_feet(u).map(|f| f + Vec3::Y * 0.5))
+            })?;
             match &e {
-                Event::Landed { who: w, fall_m } if *w == who && *fall_m > 0.2 => {
-                    world.play_sound(&step_dirt, PlaySound::at(feet).volume(0.5).pitch(0.8));
-                }
                 Event::Arrived { .. } => arrived += 1,
                 Event::LevelUp { who: w, .. } if *w == who => {
                     levels_gained += 1;
@@ -2155,17 +2223,6 @@ fn start_play(
                                     + Vec3::Y * b.height_m * 0.7
                             });
                             ambient.startle(at, 14.0);
-                            let pitch = if *crit {
-                                0.7
-                            } else {
-                                0.95 + (hits_seen % 4) as f32 * 0.05
-                            };
-                            world.play_sound(
-                                &step_stone,
-                                PlaySound::at(at)
-                                    .volume(if *crit { 0.55 } else { 0.35 })
-                                    .pitch(pitch),
-                            );
                             if numbers && (*user == my_unit || *target == my_unit) {
                                 let c = if *crit {
                                     rgb(236, 213, 154)
@@ -2203,14 +2260,6 @@ fn start_play(
                                 if let Some(b) = bodies.get(*unit) {
                                     world.remove_label(b.entity);
                                 }
-                                let at = bodies
-                                    .get(*unit)
-                                    .and_then(|b| world.world_transform(b.entity).ok())
-                                    .map_or(feet, |m| m.w_axis.truncate());
-                                world.play_sound(
-                                    &step_dirt,
-                                    PlaySound::at(at).volume(0.6).pitch(0.6),
-                                );
                             }
                         }
                         FightEvent::Disengaged { unit } if *unit == my_unit => {
@@ -2246,13 +2295,50 @@ fn start_play(
                         .road_at(feet.x, feet.z)
                         .is_some_and(|r| r.distance < r.width_m * 0.5),
                 };
-                let (sound, volume) = if on_road {
-                    (&step_stone, 0.12)
+                // What the foot comes down on: a floor, water, a street, a
+                // road, else the land's own cover.
+                use engine::critters::Habitat;
+                let paint = towns.map().paint(feet.x, feet.z);
+                let wet = (continent.water_level(feet.x, feet.z)).is_some_and(|l| l > feet.y + 0.03);
+                let ground = if cam.indoors > 0.5 && sounds.town_at(feet).1.is_some() {
+                    "wood"
+                } else if cam.indoors > 0.5 {
+                    "stone"
+                } else if wet {
+                    "water"
+                } else if paint.as_ref().is_some_and(|p| p.paved > 0.5) {
+                    "stone"
+                } else if paint.as_ref().is_some_and(|p| p.gravel > 0.5) || on_road {
+                    "gravel"
+                } else if paint.as_ref().is_some_and(|p| p.earth > 0.5) {
+                    "dirt"
                 } else {
-                    (&step_dirt, 0.18)
+                    match ambient.habitat(feet.x, feet.z) {
+                        Habitat::Wood => "leaves",
+                        Habitat::Bare => "dirt",
+                        _ if continent.coast_distance(feet.x, feet.z).abs() < 12.0 => "sand",
+                        _ => "grass",
+                    }
                 };
-                let pitch = 0.9 + (steps % 5) as f32 * 0.05;
-                world.play_sound(sound, PlaySound::at(feet).volume(volume).pitch(pitch));
+                let armour = {
+                    use solvane_game::sounds::Cast;
+                    let cast = solvane_game::sounds::HostCast { host: &host, book: sounds.book() };
+                    cast.voice(my_unit).map_or("none".to_string(), |v| v.armour)
+                };
+                sounds.step(world, feet, ground, &armour, 1.0)?;
+            }
+        }
+
+        // The HUD's own sounds: a click on it, a window opening or closing.
+        {
+            let ctx = frame.ui.ctx();
+            if ctx.input(|i| i.pointer.primary_clicked()) && ctx.wants_pointer_input() {
+                sounds.ui(world, "click")?;
+            }
+            let open = inv_ui.open || quest_ui.open() || paused;
+            if open != ui_open {
+                sounds.ui(world, if open { "open" } else { "close" })?;
+                ui_open = open;
             }
         }
 
