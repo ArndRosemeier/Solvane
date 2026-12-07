@@ -198,7 +198,8 @@
         0.0,
         0.35
       ],
-      "ruin": 0.4
+      "ruin": 0.4,
+      "ledge": 0.9
     },
     "tower": {
       "shape": "cylinder",
@@ -288,7 +289,9 @@
       ],
       "material": "concord_ashlar",
       "note": "The impost ledge on a Concord pier where its arches spring: moss gathers on it.",
-      "masonry": "concord_block"
+      "masonry": "concord_block",
+      "ledge": 0.75,
+      "ledge_depth": 0.275
     }
   }
 }
