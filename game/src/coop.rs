@@ -170,6 +170,11 @@ impl HostSide {
         self.hub.bytes_out()
     }
 
+    /// Where the bytes went: each part of the ticks, and snapshots.
+    pub fn bytes_by_part(&self) -> &BTreeMap<&'static str, u64> {
+        &self.publisher.parts
+    }
+
     /// Once a frame, before the rules ticks: who came and went, and the
     /// guests' intents, applied. `beside(who)` says where a new guest stands.
     pub fn poll(
@@ -289,6 +294,10 @@ pub struct GuestSide {
     sent: Option<Intent>,
     sent_at: f32,
     over: bool,
+    /// Snapshots that came before the host had seated us (the room's last
+    /// one, handed out on joining). The next one has us; a few more without
+    /// us mean the host lost us.
+    early: u32,
 }
 
 impl GuestSide {
@@ -301,6 +310,7 @@ impl GuestSide {
             sent: None,
             sent_at: -1.0,
             over: false,
+            early: 0,
         }
     }
 
@@ -334,6 +344,16 @@ impl GuestSide {
                 }
                 GuestEvent::Snapshot { snapshot, .. } => {
                     let Some(me) = self.me else { continue };
+                    if !host.is_mirror() && !snapshot.has_player(me) {
+                        self.early += 1;
+                        if self.early > 3 {
+                            self.over = true;
+                            out.push(Notice::Over {
+                                reason: "the host's world has no place for us".into(),
+                            });
+                        }
+                        continue;
+                    }
                     self.clock_s = Some(snapshot.clock_s);
                     match make(&snapshot, me) {
                         Ok(mut new) => {

@@ -160,6 +160,9 @@ pub struct NetTick {
     pub players: Vec<(PlayerId, AvatarNet)>,
     #[serde(rename = "l", default, skip_serializing_if = "Vec::is_empty")]
     pub left: Vec<PlayerId>,
+    /// Players whose held move changed (and nothing else about them).
+    #[serde(rename = "f", default, skip_serializing_if = "Vec::is_empty")]
+    pub forward: Vec<(PlayerId, f32)>,
     #[serde(rename = "c", default, skip_serializing_if = "Vec::is_empty")]
     pub corpses: Vec<(UnitId, Option<Corpse>)>,
     /// The world clock, about once a second.
@@ -209,9 +212,17 @@ pub struct Publisher {
     players: BTreeMap<PlayerId, AvatarNet>,
     corpses: BTreeMap<UnitId, Corpse>,
     clock_sent: Option<u64>,
+    /// Bytes sent so far in each part of the ticks (`ev`, `u`, `s`, ...),
+    /// and in snapshots (`snap`): where the bandwidth goes.
+    pub parts: BTreeMap<&'static str, u64>,
 }
 
 impl Publisher {
+    fn count(&mut self, part: &'static str, v: &impl Serialize) {
+        let n = serde_json::to_vec(v).map_or(0, |b| b.len()) as u64;
+        *self.parts.entry(part).or_default() += n;
+    }
+
     pub fn new() -> Self {
         Self::default()
     }
@@ -235,7 +246,7 @@ impl Publisher {
             .collect();
         self.corpses = host.corpses.clone();
         self.clock_sent = Some(host.tick);
-        WorldSnap {
+        let snap = WorldSnap {
             tick: host.tick,
             fight_s: host.fight.time(),
             born,
@@ -244,7 +255,9 @@ impl Publisher {
             corpses: host.corpses.iter().map(|(u, c)| (*u, c.clone())).collect(),
             doorways: host.doorways.clone(),
             clock_s,
-        }
+        };
+        self.count("snap", &snap);
+        snap
     }
 
     /// This tick: `events` (the host's stream since the last tick) and what
@@ -269,6 +282,16 @@ impl Publisher {
             let m = host.fight.mirror(u);
             let near = players.iter().any(|p| flat(*p, m.pos) <= near_r);
             let fresh = self.units[u].is_none();
+            // A unit that only moved goes at the far rate: its body's place
+            // comes every tick in `seen`.
+            let moved_only = self.units[u].as_ref().is_some_and(|o| {
+                o.pos != m.pos
+                    && UnitMirror {
+                        pos: m.pos,
+                        ..o.clone()
+                    } == m
+            });
+            let near = near && !moved_only;
             if (near || due_far || fresh) && self.units[u].as_ref() != Some(&m) {
                 self.units[u] = Some(m.clone());
                 t.units.push((u, m));
@@ -297,10 +320,22 @@ impl Publisher {
         }
         for (w, p) in &host.players {
             let net = avatar_net(p);
-            if self.players.get(w) != Some(&net) {
-                self.players.insert(*w, net.clone());
-                t.players.push((*w, net));
+            // The held move changes often and alone: it goes by itself,
+            // the rest (kit, things worn) only when it changes.
+            let sent = self.players.get(w);
+            if sent.is_some_and(|s| s.forward != net.forward) {
+                t.forward.push((*w, net.forward));
             }
+            let same = sent.is_some_and(|s| {
+                AvatarNet {
+                    forward: net.forward,
+                    ..s.clone()
+                } == net
+            });
+            if !same {
+                t.players.push((*w, net.clone()));
+            }
+            self.players.insert(*w, net);
         }
         let gone: Vec<PlayerId> = self
             .players
@@ -335,6 +370,14 @@ impl Publisher {
             self.clock_sent = Some(host.tick);
             t.clock_s = Some(clock_s);
         }
+        self.count("ev", &t.events);
+        self.count("b", &t.born);
+        self.count("u", &t.units);
+        self.count("s", &t.seen);
+        self.count("m", &t.mobs);
+        self.count("p", &t.players);
+        self.count("f", &t.forward);
+        self.count("c", &t.corpses);
         t
     }
 }
@@ -566,6 +609,11 @@ impl Host {
         self.tick = t.tick;
         self.fight.set_time(t.fight_s);
         let seen: BTreeMap<UnitId, Seen> = t.seen.iter().copied().collect();
+        for (w, f) in &t.forward {
+            if let Some(p) = self.players.get_mut(w).filter(|_| *w != me) {
+                p.forward = *f;
+            }
+        }
         // Players' things first: their sheets are rebuilt before units are born.
         for (w, a) in &t.players {
             // A player born this tick is made by `born` below.
@@ -743,5 +791,15 @@ fn avatar_from_net(a: &AvatarNet, unit: UnitId, feet: [f32; 3], yaw_deg: f32) ->
         portal: None,
         peak_y: feet[1],
         look: a.look.clone(),
+    }
+}
+
+impl WorldSnap {
+    /// Whether `who` plays in this world (a snapshot taken before a guest was
+    /// seated does not have the guest yet).
+    pub fn has_player(&self, who: PlayerId) -> bool {
+        self.born
+            .iter()
+            .any(|b| matches!(b, Born::Player { who: w, .. } if *w == who))
     }
 }

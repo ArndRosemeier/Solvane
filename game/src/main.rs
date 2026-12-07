@@ -700,7 +700,9 @@ fn start_play(
         .collect();
     let demo_camp = camps.iter().find(|c| c.id == DEMO_CAMP).map(|c| c.at);
     // The in-process host of the guest demo gets the same camps.
-    let demo_host_camps = guest_demo.then(|| camps.clone());
+    // (With SOLVANE_COOP the demos use the real server and another process.)
+    let in_process = matches!(coop, Coop::Solo);
+    let demo_host_camps = (guest_demo && in_process).then(|| camps.clone());
     if !joining {
         host.spawn_camps(camps, |x, z| area.height(x, z))
             .map_err(bad)?;
@@ -1062,7 +1064,7 @@ fn start_play(
             version(),
             c,
         )))
-    } else if coop_demo {
+    } else if coop_demo && in_process {
         Session::Hosting(Box::new(HostSide::open(
             net::memory_hub(&relay, &my_name),
             options(&my_name),
@@ -1253,7 +1255,7 @@ fn start_play(
                             return Err(bad(format!("SOLVANE_COOP_CODE_FILE {f}: {e}")));
                         }
                     }
-                    if coop_demo && peer.is_none() {
+                    if coop_demo && in_process && peer.is_none() {
                         let c = demo_character(rules, "Bram", "warrior", 10)?;
                         peer = Some(Peer::Guest(Box::new(net::BotGuest::join(
                             net::memory_hub(&relay, "Bram"),
@@ -1487,6 +1489,12 @@ fn start_play(
             world.report("coop_guests", hs.guests().len());
             let kb_s = hs.bytes_out() as f32 / 1024.0 / host.time_s().max(1.0);
             world.report("coop_kb_per_s", format!("{kb_s:.2}"));
+            let parts: Vec<String> = hs
+                .bytes_by_part()
+                .iter()
+                .map(|(k, b)| format!("{k} {:.1}", *b as f32 / 1024.0))
+                .collect();
+            world.report("coop_kb_by_part", parts.join(", "));
         }
         world.report("coop_code", coop_code.clone().unwrap_or_default());
         world.report("friends_joined", friends_joined);
@@ -2262,13 +2270,20 @@ fn start_play(
             world.check("the other player is drawn", others.count() >= 1);
             if coop_demo {
                 world.check("a friend joined", friends_joined >= 1);
-                world.check("the friend saw the blows", friend_seen.0 > 5);
-                world.check("the friend saw the kill", friend_seen.1 >= 1);
+                if in_process {
+                    world.check("the friend saw the blows", friend_seen.0 > 5);
+                    world.check("the friend saw the kill", friend_seen.1 >= 1);
+                }
             } else {
                 world.check(
                     "the guest plays in the host's world",
                     host.is_mirror() && who != PlayerId(0),
                 );
+            }
+            // Loading takes a varying number of frames: a co-op verify run
+            // asks for plenty and ends here, once its checks have run.
+            if std::env::var_os("ENGINE_VERIFY").is_some() {
+                world.request_exit();
             }
         }
         world.report("others_drawn", others.count());
