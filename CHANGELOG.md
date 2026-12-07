@@ -2,12 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.078 (2026-12-07)
+## 0.079 (2026-12-07)
 - **The day runs, and night comes** (Arnd: "Any reason to not do night now?"): the world clock from the bible (72 real minutes a day, `data/world.json` `clock`) now moves the sky. A new world starts at 16:24 and a saved one goes on where it was (the save's `clock_s`); the sun sets about 2 minutes in, blue hour follows, and after 10 minutes it is night for 20 minutes, then dawn. Each clock phase names the sky's hours it runs through (`hours`: dawn 5.4–7, day 7–17, dusk 17–18.6, night 18.6–5.4), so the short dawn and dusk move the sun faster. `solvane_rules::world::WorldFile::hour_of` / `world_s_at`; `game::sky_clock::SkyClock`. The clock stops with the game (a solo pause stops it).
 - **Vespera and the Pale Crown** in the sky (world bible 01 §2.1, 05 §2.1; `light.json` `moons`): Vespera, the whole pearl-gold moon, and the Pale Crown, Orelis's cracked silver-ivory core with a band of its debris (shards, boulders near the core, fine dust) arching overhead from horizon to horizon. Night 0 sees the Crown rise in the east-south-east as the night begins. Their `shine` draws them bright in the sky without lighting the land like day (Engine 0.155 `MoonSpec::shine`).
 - **A dark night** (paint-over targets in `calibration/night`): the region's grade has a `night` part (`light.json` `grade.night`: 2.6 stops darker, half the colour, moonlight blue in the darks and lights) blended in as the sun goes down, and the eye opens up at most 0.75 stops at full night instead of 3, so the night stays dark: pale road slabs and grass tips catch the moonlight, the rest falls towards black under a navy sky with stars. Engine 0.155 also stops cloud shadows from taking the moonlight a second time.
 - Engine 0.150 works out the atmosphere's new sky on a background thread, so the moving sun costs no frame time (it was 20–40 ms once a second).
 - For shots: `SOLVANE_CLOCK=stop` holds the sky, `SOLVANE_CLOCK=60` runs a day in 72 seconds, `SOLVANE_HOUR=22` starts at that hour, `SOLVANE_VIEW=turn,pitch` holds the camera turned and tilted; the verify report says where the moons stand (`moon_0`, `moon_1`). Work list in `calibration/night/README.md` (night sky still a little bright against the land, clouds at night, blue hour's copper rim, lamps).
+
+## 0.078 (2026-12-07)
+- **Towns are drawn in the game** (`towns::NearTowns`): when the player comes within 900 m of a settlement on the map (outside the hand-made patch), the town is planned from its map place (`town_site`, with the continent's own height and water) and spawned whole by Engine: houses, streets, stalls, its wall or palisade with open gates, smoke from every third chimney, and fire, smoke and light on the palisade's beacon towers. One town per frame, each once. The `continent` calibration flyover draws them too and reports `towns_drawn`.
+- `SOLVANE_START=<town>` now starts on the road just outside the town, facing its gate (it used to start in the market, among the stalls).
 
 ## 0.077 (2026-12-07)
 - **No stand-ins, ever** (Arnd): the game no longer falls back to a stand-in body, to Lorenzo, or quietly skips a garment or hair piece it cannot load. At start it checks every file it needs (the player, all 20 people bases with their hair and garments, every garment of every armour tier, the clip library) and, if any is missing, stops with one error that lists them all. Later loads fail loudly too and name the file.

@@ -570,6 +570,25 @@ fn start_play(
                     .atan2(way[1][1] - way[0][1])
                     .to_degrees();
             }
+            // A town: start out on that road past its wall, facing the gate,
+            // not in the market among the stalls.
+            if let Some(r) = place.footprint_m {
+                let reach = r + 30.0;
+                let far = |q: &[f32; 2]| (q[0] - place.at[0]).hypot(q[1] - place.at[1]);
+                // Where the road first crosses the circle `reach` round the town.
+                let cross = way.windows(2).find_map(|s| {
+                    let (a, b) = (far(&s[0]), far(&s[1]));
+                    (a <= reach && b > reach).then(|| {
+                        let t = (reach - a) / (b - a);
+                        [s[0][0] + (s[1][0] - s[0][0]) * t, s[0][1] + (s[1][1] - s[0][1]) * t]
+                    })
+                });
+                if let Some(q) = cross {
+                    start.at = q;
+                    let (dx, dz) = (place.at[0] - q[0], place.at[1] - q[1]);
+                    start.yaw_deg = dx.atan2(dz).to_degrees();
+                }
+            }
         }
     }
     // Stand on the middle of the road, if the start is by one.
@@ -778,6 +797,8 @@ fn start_play(
     let mut fight_started: Option<f32> = None;
     let mut fight_s = 0.0f32;
     let mut done_at: Option<f32> = None;
+    // The map's towns, drawn whole when the player comes near.
+    let mut towns = solvane_game::towns::NearTowns::new(continent.clone());
     let mut first = true;
     Ok(Box::new(move |world: &mut World, frame: &Frame| {
         if std::mem::take(&mut first) {
@@ -790,6 +811,13 @@ fn start_play(
             world.set_sim_rate(Some(TICK_HZ))?;
             let stats = land::spawn_land(world, &area, Some(&continent), true)?;
             world.report("piece_meshes", stats.piece_meshes);
+            // Every town near the start at once (no pop-in on the first frames).
+            let mut drawn = 0;
+            while let Some(id) = towns.update(world, feet0)? {
+                eprintln!("solvane: drew the town {id}");
+                drawn += 1;
+            }
+            world.report("towns_near_start", drawn);
             let b = world.spawn_animated_shared(
                 rig.model.clone(),
                 Place::new(feet0.x, feet0.y, feet0.z)
@@ -919,6 +947,9 @@ fn start_play(
         let turn = angle_diff(order.yaw_deg, drawn_yaw);
         drawn_yaw += turn.clamp(-720.0 * frame.dt, 720.0 * frame.dt);
         let feet = world.world_transform(me)?.w_axis.truncate();
+        if let Some(id) = towns.update(world, feet)? {
+            eprintln!("solvane: drew the town {id}");
+        }
         world.set_place(
             me,
             Place::new(feet.x, feet.y, feet.z)
