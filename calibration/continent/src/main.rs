@@ -90,7 +90,7 @@ fn main() -> EngineResult<()> {
     let mut last_eye: Option<Vec3> = None;
     let mut frame_no = 0u64;
     // The towns on the map, drawn when the camera comes near (the game's loader).
-    let mut towns = solvane_game::towns::NearTowns::new(c.clone());
+    let mut towns = solvane_game::towns::NearTowns::new(std::sync::Arc::new(solvane_game::towns::MapTowns::new(c.clone())));
     let mut towns_drawn = 0usize;
     Engine::run_with_settings("Solvane calibration: Veridia", settings, move |world, frame| {
         if frame.first {
@@ -98,7 +98,7 @@ fn main() -> EngineResult<()> {
             world.set_eye_adaptation(Some(EyeAdaptation::default()));
             world.set_view_distance(6000.0)?;
             world.set_camera_lens(FOV_Y, 0.1);
-            let meshes = spawn_land(world, &area, Some(&c), false)?.piece_meshes;
+            let meshes = spawn_land(world, &area, Some(&c), Some(towns.map()), false)?.piece_meshes;
             world.report("piece_meshes", meshes);
             world.report("route_m", length);
             world.report("bridges", c.roads.iter().map(|r| r.bridges.len()).sum::<usize>());

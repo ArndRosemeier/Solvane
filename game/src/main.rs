@@ -802,11 +802,12 @@ fn start_play(
     let mut fight_s = 0.0f32;
     let mut done_at: Option<f32> = None;
     // The map's towns, drawn whole when the player comes near.
-    let mut towns = solvane_game::towns::NearTowns::new(continent.clone());
+    let mut towns = solvane_game::towns::NearTowns::new(std::sync::Arc::new(solvane_game::towns::MapTowns::new(continent.clone())));
     let mut first = true;
     // Loading, a step per frame under the loading view (loading.rs): the
     // land (LandLoader), then the ground around the start, then the view fades.
     let mut land_loader: Option<land::LandLoader> = None;
+    let mut towns_near_start: Option<u32> = None;
     let mut ground_since: Option<f32> = None;
     let mut shown_at: Option<f32> = None;
     let enter_text = format!(
@@ -828,7 +829,7 @@ fn start_play(
             world.set_weathering(Weathering::new(0.6, 0.7)?.edge_width(0.05)?);
             world.set_camera_lens(FOV_Y, 0.1);
             world.set_sim_rate(Some(TICK_HZ))?;
-            land_loader = Some(land::LandLoader::new(area.clone(), Some(continent.clone()), true));
+            land_loader = Some(land::LandLoader::new(area.clone(), Some(continent.clone()), Some(towns.map()), true));
             world.play_sound(
                 &Sound::stock(Stock::WindLoop, 0),
                 PlaySound::ambient().looped().volume(0.2).fade_in(3.0),
@@ -841,13 +842,27 @@ fn start_play(
             };
             land_loader = None;
             world.report("piece_meshes", stats.piece_meshes);
-            // Every town near the start at once (no pop-in on the first frames).
-            let mut drawn = 0;
-            while let Some(id) = towns.update(world, feet0)? {
-                eprintln!("solvane: drew the town {id}");
-                drawn += 1;
+            towns_near_start = Some(0);
+        }
+        // Every town near the start before the world shows (no pop-in on
+        // the first frames), as many per frame as the budget allows.
+        if let Some(drawn) = towns_near_start.as_mut() {
+            let t = std::time::Instant::now();
+            loop {
+                match towns.update(world, feet0)? {
+                    Some(id) => {
+                        eprintln!("solvane: drew the town {id}");
+                        *drawn += 1;
+                    }
+                    None => break,
+                }
+                if t.elapsed() >= load_budget {
+                    solvane_game::loading::draw(frame, &menu_skin, &enter_text, 0.85, 1.0);
+                    return Ok(());
+                }
             }
-            world.report("towns_near_start", drawn);
+            world.report("towns_near_start", *drawn);
+            towns_near_start = None;
             let b = world.spawn_animated_shared(
                 rig.model.clone(),
                 Place::new(feet0.x, feet0.y, feet0.z)

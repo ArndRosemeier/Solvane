@@ -6,6 +6,11 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - **A loading view** (Arnd): entering the world no longer shows a blank screen. A tunnel of pale moon-glass and bronze rings with golden runes turns slowly toward a light while the world loads, with the character's name and a progress line, and fades away over the world once the ground is there (`game/src/loading.rs`; concept and paint-over in `calibration/loading/`).
 - To keep it moving, loading is spread over frames: the trees, rocks, textures and bridges are made on a background thread, the area's pieces go in a group at a time (`land::LandLoader`), and the ground around the start streams in slices. Before, all of it ran in a single frame.
 
+## 0.081 (2026-12-07)
+- **Farmland round the towns, and their streets on the ground** (Engine 0.156): every town on the map now has its fields, meadows and farmsteads round it (strips of wheat, barley, beans and fallow with grass balks, ploughed furrows, fenced paddocks, haystacks, farmhouses with barns and stables). The town's streets, yards and fields are painted into the streamed ground: cobbles and gravel in the road texture, yards, tracks and ploughed land in trodden earth, ruts in mud (two new ground layers, `trodden_earth` and `mud`), standing grain as golden field with stalks near the eye, hay meadows left long. Wild trees and rocks keep off the farmland. One plan per town (`towns::MapTowns`, planned on first need) feeds both the ground and the drawing.
+- Older town walls (Engine 0.156): moss, lichen and stains on wall stone, broken and missing merlons, weathered and leaning palisade logs with broken tips, weeds along the foot and round the towers, fallen blocks outside stone walls.
+- Engine pinned at 0.156.
+
 ## 0.080 (2026-12-07)
 - `SOLVANE_CLOCK` and `SOLVANE_VIEW` refuse a value they cannot read (an error naming the setting) instead of quietly running the real day or the usual camera (Arnd's rule: no silent fallbacks).
 
