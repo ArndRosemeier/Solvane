@@ -94,28 +94,6 @@ pub fn camp_floor(continent: &Continent, x: f32, z: f32, y: f32) -> Result<f32, 
         .ok_or_else(|| format!("no floor near ({x:.1}, {y:.1}, {z:.1})"))
 }
 
-/// How far under the land's top a walker's feet are before it counts as
-/// inside the land (in a cave), m.
-const UNDER_LAND_M: f32 = 2.0;
-
-/// True when `p` lies under the land's top: in a dungeon's carved air.
-pub fn under_land(continent: &Continent, p: Vec3) -> bool {
-    p.y < continent.height(p.x, p.z) - UNDER_LAND_M
-}
-
-/// The ground a walker at `p` stands on: the land, or a dungeon's floor
-/// under it when `p` is in the dungeon's carved air under the land.
-pub fn ground_under(continent: &Continent, p: Vec3) -> f32 {
-    let land = continent.height(p.x, p.z);
-    if !under_land(continent, p) {
-        return land;
-    }
-    continent
-        .dungeon_at(p.x, p.z)
-        .and_then(|w| w.floor_below([p.x, p.y + 1.0, p.z], 8.0))
-        .unwrap_or(land)
-}
-
 /// What a dungeon put into Engine.
 pub struct DungeonShown {
     pub lamps: Vec<LampId>,
@@ -316,52 +294,5 @@ mod tests {
                 }
             }
         }
-    }
-
-    /// In a cave the ground is the cave's floor, not the land far above
-    /// (the camera and the game's checks go by it); on the land it is the land.
-    #[test]
-    fn the_ground_in_a_cave_is_its_floor() {
-        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let warrens: Vec<Arc<Warren>> = Warren::load_all(&data.join("dungeons"))
-            .unwrap()
-            .into_iter()
-            .map(Arc::new)
-            .collect();
-        let c = Continent::new(WorldMap::load(&data, "veridia").unwrap(), None, 32.0)
-            .with_dungeons(warrens.clone());
-        let file = EncountersFile::load(&data.join("encounters.json")).unwrap();
-        let mut deep = 0;
-        for w in &warrens {
-            for camp in &file.maps[w.id()].camps {
-                let (x, z) = (camp.at[0], camp.at[1]);
-                let y = camp.y.unwrap();
-                let Ok(floor) = camp_floor(&c, x, z, y) else {
-                    continue;
-                };
-                let feet = Vec3::new(x, floor, z);
-                let land = c.height(x, z);
-                if under_land(&c, feet) {
-                    deep += 1;
-                    let g = ground_under(&c, feet);
-                    assert!(
-                        (g - floor).abs() < 0.3,
-                        "{}: ground {g}, floor {floor}",
-                        camp.id
-                    );
-                    assert!(
-                        g < land - 1.5,
-                        "{}: the cave's floor lies under the land",
-                        camp.id
-                    );
-                } else {
-                    assert_eq!(ground_under(&c, feet), land, "{}", camp.id);
-                }
-            }
-        }
-        assert!(deep >= 3, "only {deep} camps lie under the land");
-        // High over the land the ground is still the land.
-        let p = Vec3::new(0.0, 5000.0, 0.0);
-        assert_eq!(ground_under(&c, p), c.height(0.0, 0.0));
     }
 }
