@@ -1,8 +1,10 @@
 //! What items look like: `data/looks/items.json`.
 //!
-//! A held item (weapon, shield, torch) is an AssetGenerator model per item base and material
-//! tier, `assets/items/weapon_<model>_t<tier>.glb`, carrying the grip marks Actors' grip
-//! system attaches it by (`grip`, `grip2`, `sheath`, `tip`, `nock`, `strap`). Armour is Actors
+//! A held item (weapon, shield, torch, bard instrument) is an AssetGenerator model per item
+//! base and material tier, `assets/items/<model>_t<tier>.glb` (`weapon_*`, `instrument_*`),
+//! carrying the grip marks Actors' grip system attaches it by (`grip`, `grip2`, `sheath`,
+//! `tip`, `nock`, `strap`; instruments also `mouth` or `chin`, the player's head frame while
+//! playing). `props` are held things with no item base (the inn bards' lyre and fiddle). Armour is Actors
 //! garments per armour weight and slot, coloured by the tier's material. Every item base and
 //! every ability has an icon under `game/ui/icons/`.
 //!
@@ -31,6 +33,11 @@ pub struct Held {
     /// Tiers that have their own model; others use the nearest of these.
     pub tiers_built: Vec<u32>,
     pub bases: BTreeMap<String, HeldBase>,
+    /// Held things with no item base (townsfolk props), by name.
+    #[serde(default)]
+    pub props: BTreeMap<String, HeldBase>,
+    #[serde(default)]
+    pub props_note: String,
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -80,7 +87,15 @@ impl ItemLooks {
     /// The model file of a held item base at a material tier (the nearest built tier), relative
     /// to `game/`; None for a base that is not held.
     pub fn held_model(&self, base: &str, tier: u32) -> Option<String> {
-        let model = &self.held.bases.get(base)?.model;
+        self.model_file(&self.held.bases.get(base)?.model, tier)
+    }
+
+    /// The model file of a held prop (`props`: an inn bard's lyre or fiddle) at a tier.
+    pub fn prop_model(&self, name: &str, tier: u32) -> Option<String> {
+        self.model_file(&self.held.props.get(name)?.model, tier)
+    }
+
+    fn model_file(&self, model: &str, tier: u32) -> Option<String> {
         let built = self.held.tiers_built.iter().copied().min_by_key(|t| (t.abs_diff(tier), *t))?;
         let file = self.held.file.replace("{model}", model).replace("{tier}", &built.to_string());
         Some(format!("{}/{}", self.held.dir, file))
@@ -138,6 +153,8 @@ mod tests {
         }
         assert!(missing.is_empty(), "{missing:#?}");
         assert_eq!(looks.held_model("sword_1h", 5).unwrap(), "assets/items/weapon_short_sword_t2.glb");
+        assert_eq!(looks.held_model("lute", 1).unwrap(), "assets/items/instrument_lute_t1.glb");
+        assert_eq!(looks.prop_model("fiddle", 2).unwrap(), "assets/items/instrument_fiddle_t2.glb");
     }
 
     #[test]
@@ -162,6 +179,24 @@ mod tests {
         assert!(missing.is_empty(), "{missing:#?}");
     }
 
+    /// Every bard instrument base has a model with a grip, wind instruments a mouth frame, the
+    /// two-handed ones a second grip, and the parts a hand takes away (the drum's beater, the
+    /// fiddle's bow) are their own node.
+    #[test]
+    fn bard_instruments_have_models_with_hands_and_mouths() {
+        let looks = looks();
+        let rules = Rules::load(game().join("../data")).unwrap();
+        let read = |rel: String| String::from_utf8_lossy(&std::fs::read(game().join(&rel)).unwrap_or_default()).into_owned();
+        for b in rules.items.bases.iter().filter(|b| b.kind == "instrument") {
+            let text = read(looks.held_model(&b.id, 1).unwrap_or_else(|| panic!("{}: no model", b.id)));
+            assert!(text.contains("\"grip\"") && text.contains("\"sheath\""), "{}: no grip and sheath", b.id);
+        }
+        for (base, node) in [("wind_flute", "mouth"), ("brass_horn", "mouth"), ("drum", "beater"), ("lute", "grip2")] {
+            assert!(read(looks.held_model(base, 2).unwrap()).contains(&format!("\"{node}\"")), "{base}: no {node}");
+        }
+        assert!(read(looks.prop_model("fiddle", 1).unwrap()).contains("\"bow\""));
+    }
+
     /// Every weapon file carries a grip node, and one loads through Engine's own glTF loader
     /// (JPEG textures, not WebP). The slow test below loads them all.
     #[test]
@@ -177,7 +212,8 @@ mod tests {
 
     fn check_weapons(load: usize) {
         let looks = looks();
-        let mut models: Vec<&str> = looks.held.bases.values().map(|b| b.model.as_str()).collect();
+        let mut models: Vec<&str> =
+            looks.held.bases.values().chain(looks.held.props.values()).map(|b| b.model.as_str()).collect();
         models.sort_unstable();
         models.dedup();
         let mut bad = Vec::new();

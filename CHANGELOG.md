@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.096 (2026-12-07)
+- **Bard instruments** (Arnd: the bard class had no instrument props). Twelve models made with AssetGenerator (`tools/weapons/instruments.py`, PR 247): lute, wind-flute, drum with its beater and brass horn for the bard's four instrument items, plus a lyre and a fiddle with its bow for inn bards, each in tier I (workshop wood, gut, dull brass) and tier II (heartwood, inlay, silver strings, bright brass). They are in `game/assets/items/instrument_<kind>_t<tier>.glb`.
+- Held like the weapons: `grip` is the playing hand, `grip2` the other hand, `sheath` where it hangs. New marks `mouth` (flute, horn) and `chin` (fiddle) are the player's head frame while playing, so the instrument sits as it is played. The drum's `beater` and the fiddle's `bow` are their own mesh node with the grip on them.
+- `data/looks/items.json`: the four instrument bases have a model, and `held.props` names held things with no item base (lyre, fiddle; `ItemLooks::prop_model`). Model names now carry their prefix (`weapon_*`, `instrument_*`).
+- The four instrument icons are repainted over the renders of the models. `game/assets/items/README.md` says where the held models come from (all made by us, no third-party assets).
+- Not yet: nobody plays them. Instruments are the bard's class focus, which is not shown in the hand, and there are no playing clips.
+
 ## 0.095 (2026-12-07)
 - **Cats in every town** (Arnd: people know cats and look critically, so cat-typical things should happen). A new house cat made with AssetGenerator (`creature_house_cat`, 25 clips) lives in each town as it is drawn, one for every eight houses (2 to 8, `data/cats.json`). They wander, sit with the tail round their paws and groom, loaf, curl up for naps (more by day) and stretch after, stalk and pounce, and jump up onto barrels, well rims, benches and fence posts to sit or sleep there. Stand still near a friendly one and it trots over, tail up, rubs round your legs and sits beside you; run at one and it starts and darts off, up onto a perch when one is near. Engine 0.173 (`engine::cats`, `settlement::perches`).
 - `game/assets/creatures/LICENSE.md` says where the AssetGenerator creatures come from.
