@@ -794,8 +794,11 @@ fn start_play(
     // (With SOLVANE_COOP the demos use the real server and another process.)
     let in_process = matches!(coop, Coop::Solo);
     let demo_host_camps = (guest_demo && in_process).then(|| camps.clone());
+    // Camps that are places (fire, lean-tos, totem): planned on the land
+    // here, built in the world when it loads; the host's mobs live in them.
+    let camp_plans = Arc::new(solvane_game::camps::plans(&camps, |x, z| area.height(x, z)));
     if !joining {
-        host.spawn_camps(camps, |x, z| area.height(x, z))
+        solvane_game::camps::spawn(&mut host, camps, &looks, |x, z| area.height(x, z))
             .map_err(bad)?;
     }
     let creature_models =
@@ -1159,10 +1162,13 @@ fn start_play(
     let stop_at = [start.at[0] + dx / len * stop, start.at[1] + dz / len * stop];
     // Around the field walls, not into them.
     let b = area.map.bounds;
-    let walk = Arc::new(WalkMap::from_area(&area, [b[0], b[1], b[2], b[3]], 0.5));
+    let mut walk = WalkMap::from_area(&area, [b[0], b[1], b[2], b[3]], 0.5);
+    solvane_game::camps::block(&mut walk, &camp_plans);
+    let walk = Arc::new(walk);
     host.set_walk_map(walk.clone());
     // The bot keeps a wider berth than mobs (its turns are not exact).
-    let berth = WalkMap::from_area(&area, [b[0], b[1], b[2], b[3]], 0.9);
+    let mut berth = WalkMap::from_area(&area, [b[0], b[1], b[2], b[3]], 0.9);
+    solvane_game::camps::block(&mut berth, &camp_plans);
     let route = berth
         .path(start.at, stop_at, 400_000)
         .unwrap_or_else(|| vec![stop_at]);
@@ -1225,8 +1231,10 @@ fn start_play(
         // The host's world runs here without a screen; this screen joins it.
         let mut h = stand_in().with_continent(area.map.continent.clone());
         h.set_travel_nodes(host.travel_nodes().to_vec());
-        h.spawn_camps(camps, |x, z| area.height(x, z))
-            .map_err(bad)?;
+        solvane_game::camps::spawn(&mut h, camps, &creature_models.looks, |x, z| {
+            area.height(x, z)
+        })
+        .map_err(bad)?;
         h.join("Hostling", feet0.to_array(), start.yaw_deg);
         let side = HostSide::open(
             net::memory_hub(&relay, "Hostling"),
@@ -1423,12 +1431,20 @@ fn start_play(
             world.set_weathering(Weathering::new(0.6, 0.7)?.edge_width(0.05)?);
             world.set_camera_lens(FOV_Y, 0.1);
             world.set_sim_rate(Some(TICK_HZ))?;
-            land_loader = Some(land::LandLoader::new(
-                area.clone(),
-                Some(continent.clone()),
-                Some(towns.map()),
-                true,
-            ));
+            land_loader = Some(
+                land::LandLoader::new(
+                    area.clone(),
+                    Some(continent.clone()),
+                    Some(towns.map()),
+                    true,
+                )
+                .with_camps(Arc::new(solvane_game::camps::CampGrounds::new(&camp_plans))),
+            );
+            // The mob camps: fire, lean-tos, totems, stones.
+            let dressed = solvane_game::camps::dress(world, &camp_plans, &|x, z| {
+                area.height(x as f32, z as f32) as f64
+            })?;
+            world.report("camp_fires", dressed.fires.len());
             // Up already when the front end sent us; a direct start shows it here.
             if !world.loading_shown() {
                 world.show_loading(solvane_game::loading::screen(
@@ -1678,6 +1694,8 @@ fn start_play(
             clock_s += frame.dt as f64 * sky_speed;
             since_save += frame.dt;
         }
+        // Camps live by the hour of the day (who sleeps, who keeps watch).
+        host.set_hour(SkyClock::sky_of(&rules.world, clock_s).0);
         for _ in 0..sim_steps {
             world.begin_sim_step();
             host.tick();
@@ -2024,6 +2042,8 @@ fn start_play(
             let speed = o.velocity[0].hypot(o.velocity[2]);
             world.set_anim_value(mb.entity, "speed", speed)?;
             world.set_anim_flag(mb.entity, "dead", !host.fight().unit(u).alive())?;
+            // What it is doing in its camp (sitting, sleeping, on watch).
+            creature_models.show_act(world, mb.entity, &mb.model, o.act)?;
             if let Some(s) = world.anim_state(mb.entity) {
                 mob_states_seen.insert(s.to_string());
             }

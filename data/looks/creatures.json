@@ -1,10 +1,10 @@
 {
-  "note": "How each bestiary creature looks in the game: its AssetGenerator model (game/assets/creatures/<model>.glb, built by `ag.py generate <model>` in AssetGenerator and copied here), the clip names in that file, and how fast the walk and run clips move (m/s, from AssetGenerator's catalogue) so their feet match the ground. `scale` resizes the model; `hit_at` is the share of the attack clip where the blow lands.",
+  "note": "How each bestiary creature looks in the game: its AssetGenerator model (game/assets/creatures/<model>.glb, built by `ag.py generate <model>` in AssetGenerator and copied here), the clip names in that file, and how fast the walk and run clips move (m/s, from AssetGenerator's catalogue) so their feet match the ground. `scale` resizes the model; `hit_at` is the share of the attack clip where the blow lands. `life` names a model's clips for camp life (ai.json camp_life acts: sit, eat, talk, laugh, watch, chant, sleep): it only goes to the spots of a camp where it can do something (the shaman's staff is too tall to sit or lie down with, the pup's arms too short to eat).",
   "models": {
-    "creature_redjaw_gnoll": { "walk_mps": 0.806, "run_mps": 3.373 },
-    "creature_redjaw_gnoll_ashpelt": { "walk_mps": 0.81, "run_mps": 3.39 },
-    "creature_redjaw_pup": { "walk_mps": 0.487, "run_mps": 2.04 },
-    "creature_redjaw_shaman": { "walk_mps": 0.769, "run_mps": 2.734 }
+    "creature_redjaw_gnoll": { "walk_mps": 0.806, "run_mps": 3.373, "life": { "sit": "Sit", "eat": "Eat", "talk": "Talk", "laugh": "Laugh", "watch": "Watch", "chant": "Chant", "sleep": "Sleep" } },
+    "creature_redjaw_gnoll_ashpelt": { "walk_mps": 0.81, "run_mps": 3.39, "life": { "sit": "Sit", "eat": "Eat", "talk": "Talk", "laugh": "Laugh", "watch": "Watch", "chant": "Chant", "sleep": "Sleep" } },
+    "creature_redjaw_pup": { "walk_mps": 0.487, "run_mps": 2.04, "life": { "sit": "Sit", "talk": "Talk", "laugh": "Laugh", "watch": "Watch", "sleep": "Sleep" } },
+    "creature_redjaw_shaman": { "walk_mps": 0.769, "run_mps": 2.734, "life": { "watch": "Watch", "chant": "Chant" } }
   },
   "creatures": {
     "redjaw_scout": { "models": ["creature_redjaw_gnoll", "creature_redjaw_gnoll_ashpelt"] },

@@ -5,6 +5,7 @@
 //! the models [`CreatureLooks`] names.
 
 use serde::Deserialize;
+use solvane_rules::world_rules::LifeAct;
 use solvane_rules::Rules;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -30,7 +31,27 @@ pub struct Camp {
     pub name: String,
     /// Metres in the map's frame (x, z).
     pub at: [f32; 2],
+    /// A camp that is a place (fire, shelters, totem): its people live at
+    /// the spots it has for them (`ai.json` camp_life) and take no `at`.
+    #[serde(default)]
+    pub site: Option<CampSite>,
     pub mobs: Vec<CampMob>,
+}
+
+/// What stands at a camp (Engine's `settlement::camp` builds it from the seed).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields, tag = "kind", rename_all = "snake_case")]
+pub enum CampSite {
+    /// An open camp round a cook fire: hide lean-tos (two beds each), logs
+    /// to sit on, gear, and at will a bone totem with standing stones behind.
+    Bivouac {
+        seed: u32,
+        shelters: usize,
+        #[serde(default)]
+        totem: bool,
+        #[serde(default)]
+        stones: usize,
+    },
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -39,10 +60,19 @@ pub struct CampMob {
     /// `bestiary.json` creature id.
     pub creature: String,
     pub level: u32,
-    /// Relative to the camp.
+    /// Relative to the camp (not in a camp with a `site`: there it takes
+    /// a spot of the camp).
+    #[serde(default)]
     pub at: [f32; 2],
     #[serde(default)]
     pub yaw_deg: f32,
+    /// Its part in the life of a camp with a `site` (`ai.json` camp_life roles).
+    #[serde(default = "folk")]
+    pub role: String,
+}
+
+fn folk() -> String {
+    "folk".into()
 }
 
 #[derive(Debug)]
@@ -90,6 +120,33 @@ impl EncountersFile {
                     )));
                 }
                 looks.models_of(&mob.creature)?;
+                if c.site.is_some() {
+                    if !rules.ai.camp_life.roles.contains_key(&mob.role) {
+                        return Err(EncounterError(format!(
+                            "camp {}: {} has role {}, which ai.json camp_life does not know",
+                            c.id, mob.creature, mob.role
+                        )));
+                    }
+                    if mob.at != [0.0, 0.0] || mob.yaw_deg != 0.0 {
+                        return Err(EncounterError(format!(
+                            "camp {}: {} has a place of its own, but the camp's site places its people",
+                            c.id, mob.creature
+                        )));
+                    }
+                } else if mob.role != folk() {
+                    return Err(EncounterError(format!(
+                        "camp {}: {} has a role, but the camp has no site to live in",
+                        c.id, mob.creature
+                    )));
+                }
+            }
+            if let Some(CampSite::Bivouac { shelters, stones, totem, .. }) = &c.site {
+                if !(1..=6).contains(shelters) || *stones > 9 || (*stones > 0 && !totem) {
+                    return Err(EncounterError(format!(
+                        "camp {}: a bivouac has 1 to 6 shelters and up to 9 stones behind a totem",
+                        c.id
+                    )));
+                }
             }
         }
         Ok(m.camps.clone())
@@ -103,6 +160,11 @@ pub struct ModelLook {
     pub run_mps: f32,
     #[serde(default = "one")]
     pub scale: f32,
+    /// What it can do in a camp besides standing and walking: the clip in
+    /// its file for each act (`ai.json` camp_life). A creature only goes
+    /// where its model can do something.
+    #[serde(default)]
+    pub life: BTreeMap<LifeAct, String>,
 }
 
 fn one() -> f32 {
@@ -141,6 +203,17 @@ pub struct CreatureLooks {
 impl CreatureLooks {
     pub fn load(path: &Path) -> Result<Self, EncounterError> {
         let looks: CreatureLooks = read(path)?;
+        for (id, m) in &looks.models {
+            if let Some(a) = [LifeAct::Idle, LifeAct::Walk]
+                .iter()
+                .find(|a| m.life.contains_key(a))
+            {
+                return Err(EncounterError(format!(
+                    "model look {id}: {} is not a life clip (the file's `clips` name it)",
+                    a.id()
+                )));
+            }
+        }
         for (id, c) in &looks.creatures {
             if c.models.is_empty() {
                 return Err(EncounterError(format!("creature look {id} has no model")));

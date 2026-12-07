@@ -540,6 +540,7 @@ impl Rules {
     }
 
     fn validate_world(&self) -> Result<(), LoadError> {
+        self.ai.camp_life.validate()?;
         // Portal spells: cast on the user, the network's channel long, and
         // the doorway open a while.
         for cl in self.classes.values() {

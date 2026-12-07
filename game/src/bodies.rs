@@ -13,6 +13,7 @@ use crate::encounters::CreatureLooks;
 use actors_core::ClipLibraryClips;
 use engine::prelude::*;
 use solvane_rules::data::{Ability, WeaponStyle};
+use solvane_rules::world_rules::LifeAct;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -467,6 +468,8 @@ pub struct CreatureModel {
     pub hit_s: f32,
     /// Head height (for labels and effects), metres.
     pub height_m: f32,
+    /// Its clips for camp life (`creatures.json` model `life`), by act.
+    pub life: Vec<(LifeAct, String)>,
 }
 
 /// Every creature model the camps need, by model id.
@@ -491,6 +494,15 @@ impl CreatureModels {
                     dir,
                     &EngineLimits::default(),
                 )?;
+                // A life clip the file names must be in the model.
+                for (act, clip) in &ml.life {
+                    if model.find_clip(clip).is_none() {
+                        return Err(bad(format!(
+                            "creature model {id} has no clip {clip} (its {} in looks/creatures.json)",
+                            act.id()
+                        )));
+                    }
+                }
                 let hit_s = model
                     .find_clip(&looks.clips.attack)
                     .map_or(0.4, |c| c.duration * looks.hit_at);
@@ -504,6 +516,7 @@ impl CreatureModels {
                         scale: ml.scale,
                         hit_s,
                         height_m,
+                        life: ml.life.iter().map(|(a, c)| (*a, c.clone())).collect(),
                     },
                 );
             }
@@ -511,7 +524,10 @@ impl CreatureModels {
         Ok(CreatureModels { models, looks })
     }
 
-    /// The graph for a creature: idle, walk, run, attack (trigger), death (flag).
+    /// The graph for a creature: idle, walk, run, attack (trigger), death
+    /// (flag), and a state per camp-life act its model has a clip for
+    /// (named as the act, entered while the flag of that name is set and it
+    /// stands still; see [`CreatureModels::show_act`]).
     pub fn graph(&self, model: &str) -> AnimGraph {
         let c = &self.looks.clips;
         let m = &self.models[model];
@@ -527,8 +543,26 @@ impl CreatureModels {
             .blend(0.1)
             .transition_any("attack", When::trigger("attack"))
             .blend(0.1);
+        // Into an act from anywhere (also from another act: sitting to
+        // talking without standing up), out of it to idle when it ends.
+        for (act, clip) in &m.life {
+            let name = act.id();
+            g = g
+                .state(AnimState::looped(name, clip.clone()))
+                .transition_any(
+                    name,
+                    When::all([When::flag(name, true), When::below("speed", STAND_MPS)]),
+                )
+                .blend(0.45);
+        }
+        for (act, _) in &m.life {
+            g = g
+                .transition(act.id(), "idle", When::flag(act.id(), false))
+                .blend(0.4);
+        }
+        let life: Vec<&'static str> = m.life.iter().map(|(a, _)| a.id()).collect();
         let run_at = (m.walk_mps + m.run_mps) * 0.5;
-        for from in ["idle", "walk", "run", "attack"] {
+        for from in ["idle", "walk", "run", "attack"].into_iter().chain(life) {
             let moving = if from == "attack" {
                 CANCEL_MPS * 1.5
             } else {
@@ -548,13 +582,29 @@ impl CreatureModels {
                     .transition(from, "run", When::above("speed", run_at.max(moving)))
                     .blend(0.2);
             }
-            if from != "idle" && from != "attack" {
+            if from == "walk" || from == "run" {
                 g = g
                     .transition(from, "idle", When::below("speed", STAND_MPS))
                     .blend(0.25);
             }
         }
         g
+    }
+
+    /// Shows what a mob is doing in its camp: sets the flag of its act
+    /// (and clears the others), which the graph of [`CreatureModels::graph`]
+    /// turns into the clip.
+    pub fn show_act(
+        &self,
+        world: &mut World,
+        entity: EntityId,
+        model: &str,
+        act: LifeAct,
+    ) -> EngineResult<()> {
+        for (a, _) in &self.models[model].life {
+            world.set_anim_flag(entity, a.id(), *a == act)?;
+        }
+        Ok(())
     }
 }
 

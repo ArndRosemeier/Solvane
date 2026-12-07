@@ -28,6 +28,7 @@ use super::{
 };
 use crate::intent::PlayerId;
 use serde::{Deserialize, Serialize};
+use solvane_rules::world_rules::LifeAct;
 use solvane_areas::Site;
 use solvane_rules::fight::mirror::UnitMirror;
 use solvane_rules::fight::{FightEvent, Space};
@@ -79,6 +80,9 @@ pub struct MobNet {
     /// A wild animal (the host's herds move it), and how it meets people.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wild: Option<WildWay>,
+    /// What it is doing in its camp (sitting, sleeping, on watch).
+    #[serde(default, skip_serializing_if = "LifeAct::is_idle")]
+    pub act: LifeAct,
 }
 
 /// How a unit came into the world, so a guest makes the same one (in unit
@@ -209,6 +213,7 @@ fn mob_net(m: &Mob) -> MobNet {
             PARKED
         },
         wild: m.wild,
+        act: m.act,
     }
 }
 
@@ -768,7 +773,9 @@ impl Host {
     /// place as the host last said (mobs on a guest's screen).
     pub fn follow_order(&self, unit: UnitId, body: [f32; 3], dt: f32) -> Option<MobOrder> {
         let m = self.mobs.get(&unit)?;
-        Some(follow(body, m.feet, m.yaw_deg, m.speed_mps, dt))
+        let mut o = follow(body, m.feet, m.yaw_deg, m.speed_mps, dt);
+        o.act = m.act;
+        Some(o)
     }
 }
 
@@ -782,6 +789,7 @@ pub fn follow(body: [f32; 3], to: [f32; 3], yaw_deg: f32, speed: f32, dt: f32) -
             velocity: [0.0; 3],
             yaw_deg,
             teleport: Some(to),
+            act: LifeAct::Idle,
         };
     }
     // Catch up within about a tick and a half, never slower than it moves.
@@ -799,10 +807,12 @@ pub fn follow(body: [f32; 3], to: [f32; 3], yaw_deg: f32, speed: f32, dt: f32) -
         velocity: v,
         yaw_deg,
         teleport: None,
+        act: LifeAct::Idle,
     }
 }
 
 fn apply_mob(m: &mut Mob, n: &MobNet) {
+    m.act = n.act;
     m.dead_since = n.dead_since;
     m.gone = n.gone;
     m.returning = n.returning;

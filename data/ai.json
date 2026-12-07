@@ -117,5 +117,165 @@
     "keep_in_combat": true,
     "sight": 60,
     "note": "Spawn points hold a day, a night, or an always population. At dusk and dawn mobs of the wrong half despawn when no player is within 60 m and not in combat, and the other half spawns. A fight in progress is never interrupted. A Solvanic day is 72 real minutes (01 §2.3)."
+  },
+  "camp_life": {
+    "night": [
+      21.0,
+      5.5
+    ],
+    "turn_within_s": 25,
+    "stay_s": {
+      "sit": [
+        45,
+        120
+      ],
+      "cook": [
+        30,
+        70
+      ],
+      "guard": [
+        50,
+        130
+      ],
+      "stand": [
+        12,
+        30
+      ],
+      "chant": [
+        30,
+        75
+      ],
+      "sleep": [
+        240,
+        600
+      ]
+    },
+    "acts": {
+      "sit": {
+        "sit": 4,
+        "eat": 2,
+        "talk": 3,
+        "laugh": 1.5
+      },
+      "cook": {
+        "eat": 3,
+        "sit": 1
+      },
+      "guard": {
+        "watch": 5,
+        "idle": 1
+      },
+      "stand": {
+        "watch": 2,
+        "idle": 1
+      },
+      "chant": {
+        "chant": 4,
+        "watch": 1
+      },
+      "sleep": {
+        "sleep": 1
+      }
+    },
+    "act_s": {
+      "idle": [
+        3,
+        8
+      ],
+      "sit": [
+        6,
+        14
+      ],
+      "eat": [
+        8,
+        16
+      ],
+      "talk": [
+        5,
+        10
+      ],
+      "laugh": [
+        3,
+        6
+      ],
+      "watch": [
+        9,
+        27
+      ],
+      "chant": [
+        8,
+        24
+      ],
+      "sleep": [
+        60,
+        120
+      ]
+    },
+    "aggro_mult": {
+      "idle": 1.0,
+      "walk": 1.0,
+      "sit": 0.8,
+      "eat": 0.7,
+      "talk": 0.8,
+      "laugh": 0.7,
+      "watch": 1.25,
+      "chant": 0.7,
+      "sleep": 0.45
+    },
+    "company": [
+      "talk",
+      "laugh"
+    ],
+    "company_m": 7,
+    "roles": {
+      "folk": {
+        "day": {
+          "sit": 6,
+          "cook": 2,
+          "stand": 2,
+          "sleep": 0.5
+        },
+        "night": {
+          "sleep": 8,
+          "sit": 1
+        }
+      },
+      "guard": {
+        "day": {
+          "guard": 8,
+          "stand": 1,
+          "sit": 1
+        },
+        "night": {
+          "guard": 9,
+          "sit": 1
+        }
+      },
+      "shaman": {
+        "day": {
+          "chant": 6,
+          "stand": 2,
+          "sit": 2
+        },
+        "night": {
+          "chant": 3,
+          "stand": 1,
+          "sleep": 4
+        }
+      },
+      "young": {
+        "day": {
+          "sit": 4,
+          "stand": 4,
+          "cook": 1,
+          "sleep": 1
+        },
+        "night": {
+          "sleep": 9,
+          "sit": 1
+        }
+      }
+    },
+    "note": "What the people of a camp do while nobody fights them (encounters.json: a camp with a `site`, each mob's `role`). Each picks a free spot of its camp by its role's weights (day or night; night is from, until in hours of the day), walks there, stays `stay_s` seconds and does what the spot is for (`acts`, each lasting `act_s`), then moves on. A creature only goes where its model can do something (looks/creatures.json `life`). Talking and laughing need company sitting within `company_m`. `aggro_mult` scales the aggro radius by what a mob is doing: a sleeper notices late, a guard early. At dusk and dawn everyone moves on within `turn_within_s`."
   }
 }

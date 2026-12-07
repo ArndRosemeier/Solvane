@@ -1,0 +1,317 @@
+//! Camp life without a GPU: the camps of the game settle on the spots
+//! Engine plans for them, their people go about their day and night, notice
+//! players sooner or later by what they are doing, go back to their spot
+//! after a fight, and a co-op guest sees what each one does.
+
+use solvane_game::camps;
+use solvane_game::encounters::{Camp, CreatureLooks, EncountersFile};
+use solvane_game::host::{Host, OpenGround, Publisher};
+use solvane_game::intent::PlayerId;
+use solvane_game::nav::WalkMap;
+use solvane_rules::world_rules::{LifeAct, SpotKind};
+use solvane_rules::{Rules, UnitId};
+use std::collections::BTreeSet;
+use std::path::PathBuf;
+use std::sync::OnceLock;
+
+fn data() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
+}
+
+fn rules() -> &'static Rules {
+    static R: OnceLock<Rules> = OnceLock::new();
+    R.get_or_init(|| Rules::load(data()).unwrap())
+}
+
+fn looks() -> CreatureLooks {
+    CreatureLooks::load(&data().join("looks/creatures.json")).unwrap()
+}
+
+/// Rolling ground, as camps stand on.
+fn ground(x: f32, z: f32) -> f32 {
+    1.5 * (x / 30.0).sin() + (z / 40.0).cos()
+}
+
+fn camp(json: &str) -> Camp {
+    serde_json::from_str(json).unwrap()
+}
+
+/// The game's own camps (the Redjaw scouting party), settled.
+fn game_camps() -> (Host, Vec<Camp>) {
+    let looks = looks();
+    let camps = EncountersFile::load(&data().join("encounters.json"))
+        .unwrap()
+        .camps("suncoast_patch", rules(), &looks)
+        .unwrap();
+    let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+    camps::spawn(&mut h, camps.clone(), &looks, ground).unwrap();
+    (h, camps)
+}
+
+/// A host with one camp of `mobs` (JSON) at the origin.
+fn one_camp(mobs: &str) -> Host {
+    let c = camp(&format!(
+        r#"{{ "id": "test", "name": "Test camp", "at": [0.0, 0.0],
+             "site": {{ "kind": "bivouac", "seed": 5, "shelters": 2, "totem": true }},
+             "mobs": {mobs} }}"#
+    ));
+    let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+    camps::spawn(&mut h, vec![c], &looks(), ground).unwrap();
+    h
+}
+
+/// One frame of every mob's body, as the game's main loop carries it out.
+fn frame(h: &mut Host, dt: f32) {
+    let units: Vec<UnitId> = h.mobs().map(|m| m.unit).collect();
+    for u in units {
+        let feet = h.mob(u).unwrap().feet;
+        if let Some(o) = h.mob_order(u, dt) {
+            let f = o.teleport.unwrap_or(feet);
+            let (x, z) = (f[0] + o.velocity[0] * dt, f[2] + o.velocity[2] * dt);
+            h.report_mob(u, [x, ground(x, z), z]);
+        }
+    }
+}
+
+/// `seconds` of the world: rules ticks at 20 Hz, bodies at 60.
+fn run(h: &mut Host, seconds: f32, mut each: impl FnMut(&Host)) {
+    for _ in 0..(seconds * 20.0) as usize {
+        h.tick();
+        for _ in 0..3 {
+            frame(h, 1.0 / 60.0);
+        }
+        each(h);
+    }
+}
+
+fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
+    (a[0] - b[0]).hypot(a[2] - b[2])
+}
+
+#[test]
+fn the_games_camps_settle_on_their_spots() {
+    let (h, camps) = game_camps();
+    let cl = &rules().ai.camp_life;
+    let mut walk = WalkMap::open([-400.0, -400.0, 400.0, 400.0]);
+    camps::block(&mut walk, &camps::plans(&camps, ground));
+    for (c, def) in camps.iter().enumerate() {
+        assert!(def.site.is_some(), "{} is a place", def.id);
+        let spots = h.camp_spots(c);
+        let mut held = BTreeSet::new();
+        for m in h.mobs().filter(|m| m.camp == c) {
+            let life = m.life.as_ref().expect("lives in its camp");
+            let s = &spots[life.spot];
+            assert_eq!(s.by, Some(m.unit));
+            assert!(held.insert(life.spot), "{}: two on one spot", def.id);
+            assert_eq!(m.home, s.at);
+            assert!(flat(m.feet, s.at) < 1e-3);
+            assert!(
+                cl.roles[&life.role].day[&s.kind] > 0.0,
+                "{}: a {} on a {:?} spot",
+                def.id,
+                life.role,
+                s.kind
+            );
+        }
+        assert_eq!(held.len(), def.mobs.len());
+        // Mobs can walk to every spot: none lies in what blocks them.
+        for s in spots {
+            assert!(
+                !walk.blocked(s.at[0], s.at[2]),
+                "{}: a {:?} spot is walled in",
+                def.id,
+                s.kind
+            );
+        }
+    }
+}
+
+#[test]
+fn a_camp_goes_about_its_day() {
+    let (mut h, _) = game_camps();
+    h.set_hour(13.0);
+    let units: Vec<UnitId> = h.mobs().map(|m| m.unit).collect();
+    let first: Vec<usize> = units
+        .iter()
+        .map(|u| h.mob(*u).unwrap().life.as_ref().unwrap().spot)
+        .collect();
+    let mut acts = BTreeSet::new();
+    let mut moved = vec![false; units.len()];
+    let mut fastest: f32 = 0.0;
+    let mut before: Vec<[f32; 3]> = units.iter().map(|u| h.mob(*u).unwrap().feet).collect();
+    run(&mut h, 420.0, |h| {
+        for (i, u) in units.iter().enumerate() {
+            let m = h.mob(*u).unwrap();
+            let life = m.life.as_ref().unwrap();
+            acts.insert(m.act);
+            moved[i] |= life.spot != first[i];
+            // It strolls: never faster than its walk (a tick is 0.05 s).
+            let step = flat(m.feet, before[i]);
+            fastest = fastest.max(step / 0.05 / life.walk_mps);
+            before[i] = m.feet;
+            // Whatever it does but walk, it does on its spot.
+            if m.act != LifeAct::Walk {
+                assert!(
+                    flat(m.feet, m.home) < 0.45,
+                    "{} does {:?} {} m off its spot",
+                    m.creature,
+                    m.act,
+                    flat(m.feet, m.home)
+                );
+            }
+            assert!(life.can.contains(&m.act) || matches!(m.act, LifeAct::Idle | LifeAct::Walk));
+        }
+        // Nobody shares a spot.
+        for c in 0..h.camps().len() {
+            let mut held = BTreeSet::new();
+            for m in h.mobs().filter(|m| m.camp == c) {
+                assert!(held.insert(m.life.as_ref().unwrap().spot));
+            }
+        }
+    });
+    assert!(moved.iter().all(|m| *m), "everyone moved on once: {moved:?}");
+    assert!(fastest < 1.05, "walked at {fastest} of its walk speed");
+    for a in [LifeAct::Walk, LifeAct::Sit, LifeAct::Watch, LifeAct::Chant] {
+        assert!(acts.contains(&a), "nobody did {a:?} in seven minutes: {acts:?}");
+    }
+    assert!(!acts.contains(&LifeAct::Sleep) || acts.len() > 4);
+}
+
+#[test]
+fn at_night_the_camp_sleeps_and_the_watch_stands() {
+    let mut h = one_camp(
+        r#"[ { "creature": "redjaw_scout", "level": 9, "role": "folk" },
+             { "creature": "redjaw_scout", "level": 9, "role": "folk" },
+             { "creature": "redjaw_pup", "level": 8, "role": "young" },
+             { "creature": "redjaw_scout", "level": 9, "role": "guard" },
+             { "creature": "redjaw_bone_cackler", "level": 9, "role": "shaman" } ]"#,
+    );
+    h.set_hour(14.0);
+    run(&mut h, 30.0, |_| {});
+    h.set_hour(23.5);
+    // Dusk turns everyone in within turn_within_s, then the walk to bed.
+    run(&mut h, 150.0, |_| {});
+    let mut asleep = 0;
+    for m in h.mobs() {
+        let life = m.life.as_ref().unwrap();
+        let kind = h.camp_spots(0)[life.spot].kind;
+        match life.role.as_str() {
+            "guard" => {
+                assert_ne!(kind, SpotKind::Sleep);
+                assert_ne!(m.act, LifeAct::Sleep);
+            }
+            // Its staff is too tall to lie down with: it has no sleep clip.
+            "shaman" => assert_ne!(m.act, LifeAct::Sleep),
+            _ => asleep += (m.act == LifeAct::Sleep && kind == SpotKind::Sleep) as usize,
+        }
+    }
+    assert!(asleep >= 2, "{asleep} of 3 asleep at half past eleven");
+}
+
+#[test]
+fn a_sleeper_notices_late_and_a_guard_early() {
+    // A Lv 9 scout notices a Lv 10 player at 11.5 m (ai.json aggro): asleep
+    // at 0.45 of that, on watch at 1.25.
+    let mut h = one_camp(r#"[ { "creature": "redjaw_scout", "level": 9, "role": "folk" } ]"#);
+    h.set_hour(1.0);
+    let gnoll = h.mobs().next().unwrap().unit;
+    let mut slept = false;
+    for _ in 0..40 {
+        run(&mut h, 10.0, |_| {});
+        if h.mob_act(gnoll) == LifeAct::Sleep {
+            slept = true;
+            break;
+        }
+    }
+    assert!(slept, "it went to bed");
+    let at = h.mob(gnoll).unwrap().feet;
+    let me = h.join("Ava", [at[0] + 8.0, at[1], at[2]], 0.0);
+    run(&mut h, 2.0, |_| {});
+    assert!(!h.fight().unit(gnoll).engaged(), "8 m from a sleeper is safe");
+    h.put_player(me, [at[0] + 4.0, at[1], at[2]], 0.0);
+    run(&mut h, 0.5, |_| {});
+    assert!(h.fight().unit(gnoll).engaged(), "4 m wakes it");
+    assert_eq!(h.mob_act(gnoll), LifeAct::Idle, "a fight ends its sleep");
+
+    let mut h = one_camp(r#"[ { "creature": "redjaw_scout", "level": 9, "role": "guard" } ]"#);
+    h.set_hour(13.0);
+    let gnoll = h.mobs().next().unwrap().unit;
+    let mut watching = false;
+    for _ in 0..600 {
+        run(&mut h, 1.0, |_| {});
+        if h.mob_act(gnoll) == LifeAct::Watch {
+            watching = true;
+            break;
+        }
+    }
+    assert!(watching, "the guard stood watch");
+    let at = h.mob(gnoll).unwrap().feet;
+    h.join("Ava", [at[0] + 13.0, at[1], at[2]], 0.0);
+    run(&mut h, 0.2, |_| {});
+    assert!(h.fight().unit(gnoll).engaged(), "a guard on watch sees 13 m");
+}
+
+#[test]
+fn after_a_fight_it_goes_back_to_its_spot_and_its_life() {
+    let mut h = one_camp(r#"[ { "creature": "redjaw_scout", "level": 9, "role": "folk" } ]"#);
+    h.set_hour(13.0);
+    run(&mut h, 20.0, |_| {});
+    let gnoll = h.mobs().next().unwrap().unit;
+    let at = h.mob(gnoll).unwrap().home;
+    let me: PlayerId = h.join("Ava", [at[0] + 3.0, at[1], at[2]], 0.0);
+    run(&mut h, 0.5, |_| {});
+    assert!(h.fight().unit(gnoll).engaged());
+    // The player is gone in a blink: it runs after, gives up and walks home.
+    h.put_player(me, [at[0] + 400.0, at[1], at[2]], 0.0);
+    let mut left_home: f32 = 0.0;
+    let mut back = false;
+    for _ in 0..240 {
+        run(&mut h, 1.0, |_| {});
+        let m = h.mob(gnoll).unwrap();
+        left_home = left_home.max(flat(m.feet, at));
+        let settled = !matches!(m.act, LifeAct::Idle | LifeAct::Walk);
+        if left_home > 20.0 && settled {
+            back = true;
+            break;
+        }
+    }
+    let m = h.mob(gnoll).unwrap();
+    assert!(back, "it took up its life again (ran {left_home} m, now {:?})", m.act);
+    assert!(flat(m.feet, m.home) < 0.45, "on its spot");
+    assert!(!m.returning && !h.fight().unit(gnoll).engaged());
+}
+
+#[test]
+fn a_guest_sees_what_each_one_does() {
+    let (mut h, _) = game_camps();
+    h.set_hour(13.0);
+    h.join("Hostling", [300.0, 0.0, 300.0], 0.0);
+    let guest = h.join("Guest", [300.0, 0.0, 302.0], 0.0);
+    h.enable_net_events();
+    let mut publisher = Publisher::new();
+    let snap = publisher.snapshot(&h, 0.0);
+    let mut mirror =
+        Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, &snap, guest).unwrap();
+    let same = |h: &Host, mirror: &Host| {
+        h.mobs()
+            .all(|m| mirror.mob(m.unit).is_some_and(|g| g.act == m.act))
+    };
+    assert!(same(&h, &mirror));
+    let mut seen = BTreeSet::new();
+    for _ in 0..(120 * 20) {
+        h.tick();
+        for _ in 0..3 {
+            frame(&mut h, 1.0 / 60.0);
+        }
+        let events = h.take_net_events();
+        let t = publisher.tick(&h, &events, 0.0);
+        mirror.apply_tick(&t, guest).unwrap();
+        assert!(same(&h, &mirror), "the guest's copy fell behind");
+        for m in mirror.mobs() {
+            seen.insert(m.act);
+            let o = mirror.follow_order(m.unit, m.feet, 1.0 / 60.0).unwrap();
+            assert_eq!(o.act, m.act);
+        }
+    }
+    assert!(seen.len() >= 3, "the guest saw only {seen:?}");
+}
