@@ -2,12 +2,22 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.122 (2026-12-08)
+## 0.123 (2026-12-08)
 - **People in the inns** (Arnd: "when you populate that inn, make a populated reference shot first"). Inns, temples and shops stand open since 0.100, but whoever went inside vanished at the door, so the rooms stood empty. Now they walk in through the door, up the steps, to a place of their own and stay there: of an evening an inn's guests fill its seats (the game table in twos, the tables by the fire first, the corner stool, the counter, the armchairs), its keeper serves behind the counter and carries to the tables until the last guest has gone, the others of the house cook; at dawn a temple's visitors sit in its pews; by day a shop's keeper stands at the counter (Engine 0.191, `TownLife::open_rooms`, in the pinned Engine).
 - **The evening band plays by the inn's hearth**, in a row from the bard's place, clear of the seats and the keeper's ways; where a town has no open inn it stands before the door as before (`data/townsfolk.json` `inside`, `spacing_inside_m`).
 - **No stall when a town's people appear**: the town's day plan is made on its own thread, quest people come out one a frame, and Engine puts out at most 8 people and makes at most 2 full characters a frame (another thread measured one frame of half a second at a Gate).
 - Pictures: project files `townsfolk/game/inn-people/` (game shot of Oakhaven's inn at 20:33, its paint-over target and the work list: warmer light, people sitting on their stools with something in hand, food on the tables).
 - `SOLVANE_DEMO=inn` with `SOLVANE_HOUR` of an evening checks that people are in the inn; reports `townsfolk seen indoors`.
+
+## 0.122 (2026-12-07)
+- **Three more causes of hitches gone from the main thread** (Arnd: "Main thread needs to stay clear of doing heavy work"), with Engine 0.194:
+  - **A townsperson's first appearance** no longer stops a frame for about 30 ms. Townsfolk share most of their maps, and the renderer read through all of a person's maps (about 110 MB) again for every new one to find the shared copies. Each map is now read through once, on the thread that loads or dresses the model (`AnimatedModel::prepare`, called at the end of `character::dress`).
+  - **Pictures of the HUD** (portraits, icons, panels) were opened and decoded on the main thread the first time a widget drew them. A background thread reads them now; a picture shows a frame or two after it is first asked for.
+  - **The frame comes first**: the main thread and the frame's helper threads run one step above normal priority on Windows, so threads that load or build, and other programs, cannot take their core for a time slice while every core is busy. (`ENGINE_FRAME_PRIORITY=normal` turns it off for a comparison.)
+- **`hitch.log` says more**: every file the main thread read in a slow frame, by name (models, pictures, sounds, effects), how many cores the game and the whole machine kept busy, how long the main thread waited for its helper threads, and the parts of a model's first drawing.
+- **Changing weapons no longer stops a frame.** A weapon's or shield's model was read from disk on the main thread the first time someone held it (80 to 95 ms each, found by the new file guard). A background thread reads it now; the hands keep what they held for the few frames that takes. (`Held::settled` in `game/src/held.rs`; a verify run still reads at once.)
+- **`hitch.log` is empty after loading when nothing is wrong**: frames under the loading screen are no longer written to it (there the main thread is meant to load, and the screen has its own thread).
+- **New townsfolk and crowds no longer stop a frame** when they first come into view (40 to 370 ms on PyrionDesktop): their vertices, morph tables and baked clips are made on a background thread (Engine 0.194), and a person shows a frame or two later.
 
 ## 0.121 (2026-12-08)
 - **Farm animals come into a town without a long frame.** Planting a town's herds took 190-375 ms in one frame: the animal models were read from disk on the main thread and each new kind's far model was made in the frame of its first herd. Now the town's build thread reads the models and makes them ready (`livestock::Shelf`, Engine 0.193 `Animal::prepare_far`), and the herds go down 3 a frame. Cloud run: Oakhaven's animals cost at most 3.9 ms a frame.
