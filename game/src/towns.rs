@@ -409,7 +409,13 @@ struct Built {
     planned: Arc<Planned>,
     town: PreparedTown,
     lights: InsideLights,
+    /// Its farm animals, read and made ready on the thread too.
+    herds: Option<crate::livestock::Planting>,
 }
+
+/// Herds put down a frame while a town comes in (each is a few animals
+/// added to their crowds: well under a millisecond).
+const HERDS_A_FRAME: usize = 3;
 
 /// The last steps of a town coming in, one a frame.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -602,6 +608,7 @@ impl NearTowns {
         let Some(k) = busy else {
             if let Some(k) = self.nearest_far(near, PREPARE_M) {
                 let (towns, look) = (self.towns.clone(), self.look());
+                let shelf = self.livestock.as_ref().map(|l| l.shelf());
                 let build = std::thread::Builder::new()
                     .name("solvane-town".into())
                     .spawn(move || {
@@ -613,10 +620,15 @@ impl NearTowns {
                         let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
                         let town = prepare_town(&planned.plan, &height, look, true)?;
                         let lights = InsideLights::of(&planned.plan);
+                        // The animal models are read here, not in a frame.
+                        let herds = (shelf.as_ref())
+                            .map(|s| s.prepare(&planned.plan))
+                            .transpose()?;
                         Ok(Some(Built {
                             planned,
                             town,
                             lights,
+                            herds,
                         }))
                     })
                     .map_err(|e| EngineError::InvalidValue(format!("a town's thread: {e}")))?;
@@ -660,13 +672,26 @@ impl NearTowns {
                     Stage::Arriving(built, spawned)
                 };
             }
-            Stage::Finishing(built, step) => {
+            Stage::Finishing(mut built, step) => {
                 let t = std::time::Instant::now();
-                self.finish(world, &built.planned, &built.lights, step)?;
+                let mut more = false;
+                match (step, built.herds.as_mut(), self.livestock.as_mut()) {
+                    // A few herds a frame, all made ready on the town's thread.
+                    (Last::Livestock, Some(herds), Some(l)) => {
+                        let land = self.towns.land.clone();
+                        let ground = |x: f32, z: f32| land.height(x, z);
+                        more = !l.plant_some(world, herds, &ground, HERDS_A_FRAME)?;
+                    }
+                    _ => self.finish(world, &built.planned, &built.lights, step)?,
+                }
                 let ms = t.elapsed().as_secs_f32() * 1000.0;
                 let worst = &mut self.arrivals.last_steps_ms[step as usize];
                 *worst = worst.max(ms);
                 self.arrivals.frames += 1;
+                if more {
+                    self.stage[k] = Stage::Finishing(built, step);
+                    return Ok(None);
+                }
                 let next = match step {
                     Last::Lights => Last::Livestock,
                     Last::Livestock => Last::Cats,
