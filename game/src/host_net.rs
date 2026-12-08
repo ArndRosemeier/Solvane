@@ -28,11 +28,11 @@ use super::{
 };
 use crate::intent::PlayerId;
 use serde::{Deserialize, Serialize};
-use solvane_rules::world_rules::LifeAct;
 use solvane_areas::Site;
 use solvane_rules::fight::mirror::UnitMirror;
 use solvane_rules::fight::{FightEvent, Space};
 use solvane_rules::inventory::Inventory;
+use solvane_rules::world_rules::LifeAct;
 use solvane_rules::{Rules, Side, UnitId};
 use std::collections::BTreeMap;
 
@@ -57,6 +57,13 @@ pub struct AvatarNet {
     /// The held move forward (backing up shows on other screens).
     #[serde(default)]
     pub forward: f32,
+    /// On a wall or pulling up onto a ledge (their clips on other screens).
+    #[serde(default, skip_serializing_if = "is_still")]
+    pub climb: super::Climbing,
+}
+
+fn is_still(c: &super::Climbing) -> bool {
+    !c.holding()
 }
 
 /// A mob as a guest needs it besides its fight state.
@@ -189,6 +196,7 @@ fn avatar_net(p: &Avatar) -> AvatarNet {
         site: p.site.clone(),
         look: p.look.clone(),
         forward: p.forward,
+        climb: p.climb,
     }
 }
 
@@ -548,6 +556,7 @@ impl Host {
         p.walk = o.walk;
         p.auto_run = o.auto_run;
         p.feet = o.feet;
+        p.climb = o.climb;
         p.grounded = o.grounded;
         p.speed_mps = o.speed_mps;
         p.peak_y = o.peak_y;
@@ -663,11 +672,11 @@ impl Host {
                 p.look = a.look.clone();
                 if *w != me {
                     p.forward = a.forward;
+                    p.climb = a.climb;
                 }
                 if refit {
                     let unit = p.unit;
-                    let sheet =
-                        super::sheet_for(self.rules, &a.inventory, &a.kit, &a.name, false)?;
+                    let sheet = super::sheet_for(self.rules, &a.inventory, &a.kit, &a.name, false)?;
                     self.fight.set_sheet(unit, sheet);
                 }
             }
@@ -845,6 +854,8 @@ fn avatar_from_net(a: &AvatarNet, unit: UnitId, feet: [f32; 3], yaw_deg: f32) ->
         teleport: None,
         portal: None,
         peak_y: feet[1],
+        swim: Default::default(),
+        climb: a.climb,
         look: a.look.clone(),
     }
 }

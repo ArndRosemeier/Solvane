@@ -24,14 +24,16 @@ use solvane_rules::world_rules::{AggroInput, LifeAct};
 use solvane_rules::{Fight, Rules, Side, UnitId};
 use std::collections::BTreeMap;
 
+#[path = "host_climb.rs"]
+mod climb;
 #[path = "host_items.rs"]
 mod items;
 #[path = "host_life.rs"]
 mod life;
-#[path = "host_patrol.rs"]
-mod patrol;
 #[path = "host_net.rs"]
 mod net;
+#[path = "host_patrol.rs"]
+mod patrol;
 #[path = "host_portal.rs"]
 mod portal;
 #[path = "host_quests.rs"]
@@ -40,19 +42,23 @@ mod quests;
 mod save;
 #[path = "host_sleep.rs"]
 mod sleep;
+#[path = "host_swim.rs"]
+mod swim;
 #[path = "host_xp.rs"]
 mod xp;
+pub use climb::{yaw_into_wall, Climbing};
 pub use items::{
     player_may, sheet_for, starting_inventory, upgrades, Corpse, CORPSE_LOOT_S, LOOT_RANGE_M,
 };
 pub use life::{Life, LifeLook, Spot};
-pub use patrol::PatrolWalk;
 pub use net::{follow, AvatarNet, Born, MobNet, NetTick, Publisher, Seen, WorldSnap};
+pub use patrol::PatrolWalk;
 pub use portal::{
     gate_node_id, DoorEnd, DoorLook, Doorway, TravelNode, ATTUNE_M, DOOR_AHEAD_M, GATE_HERE_M,
     HERE_M,
 };
 pub use quests::{QuestPlace, TALK_M};
+pub use swim::{breath_left, breath_step, Swimming, WaterChange};
 pub use xp::XpFrom;
 
 /// The rules tick: the host steps 20 times a second (combat.json `tick`).
@@ -271,6 +277,11 @@ pub enum Event {
         who: PlayerId,
         fall_m: f32,
     },
+    /// A player went into or out of deep water, under or up (host_swim.rs).
+    Water {
+        who: PlayerId,
+        change: WaterChange,
+    },
     Refused {
         who: PlayerId,
         why: Refused,
@@ -428,6 +439,10 @@ pub struct Avatar {
     portal: Option<portal::PortalAim>,
     /// The highest point since leaving the ground (for falls).
     peak_y: f32,
+    /// Afloat, under, breath (host_swim.rs).
+    pub swim: Swimming,
+    /// On a wall, pulling up onto a ledge (host_climb.rs).
+    pub climb: Climbing,
     /// How they look (a made character's people and look; `None` for the
     /// default demo character).
     pub look: Option<PlayerLook>,
@@ -497,7 +512,7 @@ pub enum WildWay {
 /// What Engine must do with a player this frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MoveOrder {
-    /// Wanted velocity over the ground, m/s (y is 0).
+    /// Wanted velocity over the ground, m/s (y is 0, except afloat: rise or dive).
     pub velocity: [f32; 3],
     pub yaw_deg: f32,
     /// Take off with this upward speed (once).
@@ -507,11 +522,16 @@ pub struct MoveOrder {
 }
 
 /// What Engine reports back after moving a player.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Motion {
     pub feet: [f32; 3],
     pub grounded: bool,
     pub velocity: [f32; 3],
+    /// Afloat in deep water, and the head under (Engine's swimming).
+    pub swimming: bool,
+    pub under: bool,
+    /// On a wall or pulling up onto a ledge (Engine's climbing).
+    pub climb: Climbing,
 }
 
 /// What Engine must do with a mob this frame.
@@ -764,6 +784,8 @@ impl Host {
                 teleport: None,
                 portal: None,
                 peak_y: feet[1],
+                swim: Swimming::default(),
+                climb: Climbing::default(),
                 look: None,
             },
         );
@@ -1053,6 +1075,9 @@ impl Host {
                 velocity,
                 grounded,
                 yaw_deg,
+                swimming,
+                under,
+                climb,
             } => {
                 if feet.iter().chain(velocity.iter()).all(|v| v.is_finite()) {
                     if yaw_deg.is_finite() {
@@ -1064,8 +1089,18 @@ impl Host {
                             feet,
                             grounded,
                             velocity,
+                            swimming,
+                            under,
+                            climb,
                         },
                     );
+                }
+            }
+            Intent::Rise(up) => {
+                p.swim.up = if up.is_finite() {
+                    up.clamp(-1.0, 1.0)
+                } else {
+                    0.0
                 }
             }
             Intent::Walk(on) => p.walk = on,
@@ -1076,8 +1111,14 @@ impl Host {
                         who,
                         why: Refused::Dead,
                     });
-                } else if p.grounded {
+                } else if p.grounded
+                    || p.climb.climbing
+                    || (p.swim.swimming && !p.swim.under && p.forward > 0.0)
+                {
+                    // Afloat at the surface, swimming at the bank: a jump climbs out.
                     p.jump = true;
+                } else if p.swim.swimming {
+                    // In open water Space rises (Intent::Rise); no hop.
                 } else {
                     self.emit(Event::Refused {
                         who,
@@ -1318,16 +1359,36 @@ impl Host {
         // Backing up is slower than running forward; slows and haste count.
         let run = speeds.run_mps * self.fight.speed(p.unit)
             / self.fight.unit(p.unit).sheet().move_speed.max(0.1);
-        let pace = if p.walk {
+        let swimming = p.swim.swimming;
+        let run = if swimming {
+            run * swim::swim_share(self.rules, &p.kit.race)
+        } else {
+            run
+        };
+        let climbing = p.climb.climbing;
+        let run = if climbing {
+            run * self.rules.world.movement.climb_mult
+        } else {
+            run
+        };
+        let pace = if p.climb.mantling {
+            0.0
+        } else if climbing {
+            run
+        } else if p.walk && !swimming {
             speeds.walk_mps
+        } else if p.walk {
+            run * 0.5
         } else if forward < 0.0 {
             run * 0.6
         } else {
             run
         };
+        // Afloat: rise or dive as held, a little slower than swimming on.
+        let up = if swimming { p.swim.up * run * 0.8 } else { 0.0 };
         let jump = std::mem::take(&mut p.jump);
         let order = MoveOrder {
-            velocity: [v[0] * pace, 0.0, v[2] * pace],
+            velocity: [v[0] * pace, up, v[2] * pace],
             yaw_deg: p.yaw_deg,
             jump_mps: None,
             teleport: None,
@@ -1349,6 +1410,17 @@ impl Host {
             return;
         };
         let was_grounded = p.grounded;
+        let (swimming, under) = (m.swimming, m.under);
+        self.water_report(who, swimming, under);
+        let Some(p) = self.players.get_mut(&who) else {
+            return;
+        };
+        // On a wall: facing it, and no fall counted for the height climbed.
+        p.climb = m.climb;
+        if m.climb.holding() {
+            p.yaw_deg = m.climb.wall_yaw_deg;
+            p.peak_y = m.feet[1];
+        }
         if self.mirror {
             // A guest moves its own character; the host decides what that
             // means (casts broken, places reached).
@@ -1586,6 +1658,7 @@ impl Host {
         let now = self.time_s();
         self.notice();
         self.fight.step();
+        self.breath_tick(1.0 / TICK_HZ);
         self.leash(now);
         self.drain_fight();
         self.fight.calm();
@@ -2016,6 +2089,7 @@ mod tests {
                 feet: [0.0, 1.0, 0.0],
                 grounded: false,
                 velocity: [0.0; 3],
+                ..Default::default()
             },
         );
         h.apply_intent(me, Intent::Jump);
@@ -2040,6 +2114,7 @@ mod tests {
                 feet: [9.0, 0.0, 1.0],
                 grounded: true,
                 velocity: [0.0; 3],
+                ..Default::default()
             },
         );
         h.report_motion(
@@ -2048,6 +2123,7 @@ mod tests {
                 feet: [30.0, 0.0, 1.0],
                 grounded: true,
                 velocity: [0.0; 3],
+                ..Default::default()
             },
         );
         let ev: Vec<_> = h
@@ -2142,6 +2218,7 @@ mod tests {
                 feet: [0.0, 0.0, 19.0],
                 grounded: true,
                 velocity: [0.0; 3],
+                ..Default::default()
             },
         );
         h.tick();
@@ -2176,6 +2253,7 @@ mod tests {
                 feet: [at[0], 0.0, at[2] - 1.6],
                 grounded: true,
                 velocity: [0.0; 3],
+                ..Default::default()
             },
         );
         h.apply_intent(me, Intent::AutoAttack(true));
@@ -2270,6 +2348,7 @@ mod tests {
                         feet: [x, 0.0, 0.0],
                         grounded: true,
                         velocity: [0.0; 3],
+                        ..Default::default()
                     },
                 );
             }
@@ -2319,6 +2398,7 @@ mod tests {
                 feet: [0.0, 0.0, 38.5],
                 grounded: true,
                 velocity: [0.0; 3],
+                ..Default::default()
             },
         );
         h.apply_intent(me, Intent::UseAbility(melee.clone()));
@@ -2369,6 +2449,7 @@ mod tests {
                     feet: [x, 0.0, 0.0],
                     grounded: true,
                     velocity: [0.0; 3],
+                    ..Default::default()
                 },
             )
         };
@@ -2543,6 +2624,7 @@ mod tests {
                 feet: [-150.0, 176.0, -2352.0],
                 grounded: true,
                 velocity: [0.0; 3],
+                ..Default::default()
             },
         );
         let near: Vec<String> = (h.portal_choices(me, "gm_gate").iter())
@@ -2576,6 +2658,7 @@ mod tests {
                     feet: [0.0, 0.0, z],
                     grounded: true,
                     velocity: [0.0; 3],
+                    ..Motion::default()
                 },
             );
             h.tick();
@@ -2641,6 +2724,7 @@ mod tests {
                     feet: f,
                     grounded: true,
                     velocity: o.velocity,
+                    ..Default::default()
                 },
             );
             carry_out(&mut h, dt);
@@ -2734,6 +2818,7 @@ mod tests {
                 feet: [0.0; 3],
                 grounded: true,
                 velocity: [0.0; 3],
+                ..Default::default()
             },
         );
     }

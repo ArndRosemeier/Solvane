@@ -88,7 +88,11 @@ impl DungeonProps {
     /// `dir`: the game's `assets/props`.
     pub fn load(looks: &DungeonLooks, dir: &Path) -> EngineResult<Self> {
         let d = &looks.dressing;
-        for (what, name) in [("torch", &d.torch), ("brazier", &d.brazier), ("frame", &d.frame)] {
+        for (what, name) in [
+            ("torch", &d.torch),
+            ("brazier", &d.brazier),
+            ("frame", &d.frame),
+        ] {
             if !d.props.contains_key(name) {
                 return Err(bad(format!("dressing: {what} names no prop ({name:?})")));
             }
@@ -271,12 +275,16 @@ pub fn spawn_dungeon(
     let mut stands: BTreeMap<&str, Vec<Place>> = BTreeMap::new();
     let mut solids: Vec<(Place, Vec3)> = vec![];
     let mut stand = |name: &'_ str, at: Vec3, yaw_deg: f32, scale: f32| {
-        let (name, look) = dress.props.get_key_value(name).expect("checked by DungeonProps::load");
+        let (name, look) = dress
+            .props
+            .get_key_value(name)
+            .expect("checked by DungeonProps::load");
         let s = look.scale * scale;
-        stands
-            .entry(name.as_str())
-            .or_default()
-            .push(Place::new(at.x, at.y, at.z).with_yaw_deg(yaw_deg).with_scale(s));
+        stands.entry(name.as_str()).or_default().push(
+            Place::new(at.x, at.y, at.z)
+                .with_yaw_deg(yaw_deg)
+                .with_scale(s),
+        );
         if let Some(h) = look.solid {
             let half = Vec3::from_array(h) * s;
             solids.push((
@@ -302,7 +310,10 @@ pub fn spawn_dungeon(
             LightKind::Torch => {
                 // A torch on a pole at the wall's foot, leaning into the tunnel.
                 let foot = warren.floor_below(at, 4.0).ok_or_else(|| {
-                    bad(format!("{}: no floor under the torch at {at:?}", warren.id()))
+                    bad(format!(
+                        "{}: no floor under the torch at {at:?}",
+                        warren.id()
+                    ))
                 })?;
                 let s = stand(&dress.torch, p.with_y(foot), yaw_deg, size);
                 let (flame, lamp) = torch_fire(lights, p.with_y(foot), yaw_deg, s, size, flicker);
@@ -547,7 +558,10 @@ mod tests {
             let frames = w.frame_spots();
             assert!(frames.len() >= 8, "{}: {} frames", w.id(), frames.len());
             for f in frames {
-                assert!(w.open([f.at[0], f.at[1] + 1.0, f.at[2]]) > 0.0, "{f:?} in rock");
+                assert!(
+                    w.open([f.at[0], f.at[1] + 1.0, f.at[2]]) > 0.0,
+                    "{f:?} in rock"
+                );
             }
         }
     }

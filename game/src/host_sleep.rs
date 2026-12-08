@@ -35,7 +35,10 @@ impl Host {
 
     /// How many of the camps that may sleep are awake now, of how many.
     pub fn camps_awake(&self) -> (usize, usize) {
-        (self.sleepy.values().filter(|a| !**a).count(), self.sleepy.len())
+        (
+            self.sleepy.values().filter(|a| !**a).count(),
+            self.sleepy.len(),
+        )
     }
 
     /// Whether mob `unit` is put away with its sleeping camp.

@@ -76,11 +76,20 @@ const FOV_Y: f32 = 50.0;
 const PORTAL_DEMO_TO: &str = "west_way_spire";
 
 /// How the player walks: Engine's character, at the player's size.
+/// The player's character controller: sized to the body; it floats and
+/// swims in deep water (Engine's `Swim`, sized to the same height) and
+/// climbs walls and cliffs it walks into (Engine's `Climb`, its pull-ups
+/// timed to the clips: `bodies::MANTLE_S`).
 fn walker(scale: f32) -> Character {
     Character {
         height: Character::default().height * scale,
         ..Character::default()
     }
+    .swims()
+    .climb(Climb {
+        mantle_s: bodies::MANTLE_S,
+        ..Climb::default()
+    })
 }
 
 fn ground_at(land: &Continent, p: Vec3) -> f32 {
@@ -386,6 +395,7 @@ struct Controls {
     sent: Option<(f32, f32)>,
     walk: bool,
     auto_run: bool,
+    rise: f32,
 }
 
 impl Controls {
@@ -435,6 +445,12 @@ impl Controls {
         }
         if input.pressed(Key::Space) {
             out.push(Intent::Jump);
+        }
+        // In deep water: Space rises, C dives (the host uses it only afloat).
+        let rise = f32::from(input.down(Key::Space)) - f32::from(input.down(Key::C));
+        if rise != self.rise {
+            out.push(Intent::Rise(rise));
+            self.rise = rise;
         }
         out
     }
@@ -1256,6 +1272,14 @@ fn start_play(
     let mut solids_check =
         solvane_game::solids_check::SolidsCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
     let solids_demo = solids_check.is_some();
+    // SOLVANE_DEMO=swim: walk into deep water, swim, dive, come back (swim_check.rs).
+    let mut swim_check =
+        solvane_game::swim_check::SwimCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
+    let swim_demo = swim_check.is_some();
+    // SOLVANE_DEMO=climb: walk into the nearest tall wall, climb, come down (climb_check.rs).
+    let mut climb_check =
+        solvane_game::climb_check::ClimbCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
+    let climb_demo = climb_check.is_some();
     let mut hud_check = solvane_game::hud_check::HudCheck::default();
     let mut hud_ms = 0.0f32;
     if items_demo {
@@ -2398,6 +2422,8 @@ fn start_play(
                 && !inn_demo
                 && camp_shot.is_none()
                 && !solids_demo
+                && !swim_demo
+                && !climb_demo
                 && !music_demo
             {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
@@ -2929,6 +2955,9 @@ fn start_play(
             // A mob that stands still keeps its ground.
             if f.x != mb.feet.x || f.z != mb.feet.z || o.teleport.is_some() {
                 f.y = solvane_game::dungeon::ground_under(&continent, f.x, f.z, f.y);
+                // In deep water it swims after you, back and head out.
+                let tall = creature_models.models[&mb.model].height_m;
+                f.y = land::afloat_y(continent.water_level(f.x, f.z), f.y, tall);
             }
             mb.feet = f;
             let scale = creature_models.models[&mb.model].scale;
@@ -2973,13 +3002,29 @@ fn start_play(
 
         parts.mark(world, "other players");
         // 3. ... and reports back.
-        let state = world.character(me).unwrap_or_default();
+        let mut state = world.character(me).unwrap_or_default();
+        // On a wall is out of the water (Engine keeps the last swim report).
+        if state.climbing || state.mantling {
+            state.swimming = false;
+            state.head_under = false;
+        }
+        host.guest_breath(frame.dt);
         host.report_motion(
             who,
             Motion {
                 feet: feet.to_array(),
                 grounded: state.grounded,
                 velocity: state.velocity.to_array(),
+                swimming: state.swimming,
+                under: state.head_under,
+                climb: solvane_game::host::Climbing {
+                    climbing: state.climbing,
+                    mantling: state.mantling,
+                    wall_yaw_deg: solvane_game::host::yaw_into_wall(
+                        state.wall_normal.x,
+                        state.wall_normal.z,
+                    ),
+                },
             },
         );
         match &mut session {
@@ -3012,6 +3057,11 @@ fn start_play(
             back,
             in_fight,
             dead,
+            bodies::Afloat {
+                swimming: state.swimming,
+                under: state.head_under,
+            },
+            bodies::OnWall::of(&state),
         )?;
 
         parts.mark(world, "reports");
@@ -3019,6 +3069,9 @@ fn start_play(
         // when the blow lands.
         let events = host.take_events();
         for e in &events {
+            if let Some(c) = swim_check.as_mut() {
+                c.saw(&e.event, who);
+            }
             doorways.on_event(world, &e.event, now)?;
             quest_ui.on_event(&e.event, who, &quest_book, now);
         }
@@ -3308,6 +3361,12 @@ fn start_play(
             world.report("music_battle", soundtrack.in_battle());
         }
         for e in world.take_anim_events() {
+            if e.name == "stroke" && e.entity == me {
+                sounds.stroke(world, feet + Vec3::Y * 1.3, 1.0)?;
+                if let Some(c) = swim_check.as_mut() {
+                    c.stroke();
+                }
+            }
             if e.name == "footstep" && state.grounded && e.entity == me {
                 steps += 1;
                 let on_road = match continent.patch_at(feet.x, feet.z) {
@@ -3714,6 +3773,19 @@ fn start_play(
                     None => {}
                 }
             }
+        }
+        if let Some(c) = climb_check.as_mut() {
+            let ground = |x: f32, z: f32| continent.height(x, z);
+            for i in c.step(world, &mut host, who, me, feet, &ground, now) {
+                host.apply_intent(who, i);
+            }
+            c.check(world);
+        }
+        if let Some(c) = swim_check.as_mut() {
+            for i in c.step(&mut host, who, feet, &*continent, now) {
+                host.apply_intent(who, i);
+            }
+            c.check(world);
         }
         if let Some(c) = solids_check.as_mut() {
             let ground = |x: f32, z: f32| continent.height(x, z);

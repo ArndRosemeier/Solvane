@@ -1624,6 +1624,39 @@ impl<'r> Fight<'r> {
     }
 
     /// The unit stops its cast (it moved, or its player cancelled it).
+    /// Harm from the world, not from a foe (drowning): `amount` of health
+    /// off at once, no mitigation, shown as a hit of the unit on itself
+    /// with `cause` (`Cause::Status("drowning")` reads "Drowning"). It can kill.
+    pub fn harm(&mut self, id: UnitId, amount: f32, cause: Cause) {
+        if !self.units[id].alive || amount.is_nan() || amount <= 0.0 {
+            return;
+        }
+        let dealt = amount.min(self.units[id].hp.max(0.0));
+        self.units[id].hp -= amount;
+        self.units[id].metrics.damage_taken += dealt as f64;
+        let c = cause.clone();
+        self.emit(move |_| FightEvent::Hit {
+            user: id,
+            target: id,
+            amount: dealt,
+            crit: false,
+            blocked: false,
+            cause: c,
+            dtype: DamageType::Blunt,
+        });
+        if self.units[id].hp <= 0.0 {
+            self.units[id].alive = false;
+            self.units[id].cast = None;
+            self.units[id].statuses.clear();
+            let n = self.units[id].sheet.name.clone();
+            self.say(|| format!("{n} dies ({cause:?})"));
+            self.emit(|_| FightEvent::Died {
+                unit: id,
+                killer: id,
+            });
+        }
+    }
+
     pub fn stop_cast(&mut self, id: UnitId) {
         if let Some(c) = self.units[id].cast.take() {
             let ability = c.ability.id.clone();

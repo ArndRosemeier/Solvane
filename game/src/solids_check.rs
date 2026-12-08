@@ -81,7 +81,12 @@ impl SolidsCheck {
 
     /// A place [`RUN_UP_M`] before `s`, on the side `feet` is on, with a
     /// clear way to it; and the yaw that faces it from there.
-    fn run_up(world: &World, s: &Solid, feet: Vec3, ground: &dyn Fn(f32, f32) -> f32) -> Option<(Vec3, f32)> {
+    fn run_up(
+        world: &World,
+        s: &Solid,
+        feet: Vec3,
+        ground: &dyn Fn(f32, f32) -> f32,
+    ) -> Option<(Vec3, f32)> {
         let mid = middle(s);
         let away = match *s {
             Solid::Post { .. } => (feet - mid).with_y(0.0).try_normalize()?,
@@ -123,7 +128,10 @@ impl SolidsCheck {
         ground: &dyn Fn(f32, f32) -> f32,
         now: f32,
     ) -> Vec<Intent> {
-        let go = |forward: f32| Intent::Move { forward, right: 0.0 };
+        let go = |forward: f32| Intent::Move {
+            forward,
+            right: 0.0,
+        };
         if let (2, Some(s)) = (self.step, &self.thing) {
             self.closest = self.closest.min(gap(s, feet));
         }
@@ -168,16 +176,31 @@ impl SolidsCheck {
         world.report("solids", all);
         world.report("solid colliders near bodies", colliders);
         let Some(s) = &self.thing else {
-            world.check(format!("a {name} with a clear way to it stands near the start"), self.step < 3);
+            world.check(
+                format!("a {name} with a clear way to it stands near the start"),
+                self.step < 3,
+            );
             return;
         };
-        world.report(format!("metres from the {name}"), format!("{:.2}", gap(s, feet)));
-        world.report(format!("nearest to the {name} (m)"), format!("{:.2}", self.closest));
+        world.report(
+            format!("metres from the {name}"),
+            format!("{:.2}", gap(s, feet)),
+        );
+        world.report(
+            format!("nearest to the {name} (m)"),
+            format!("{:.2}", self.closest),
+        );
         if self.step == 3 {
             // Walked straight at its middle: the body came up against it and
             // never into it (it may slide off round a trunk and go on).
-            world.check(format!("the player walked up to the {name}"), self.closest < BODY_M + 0.3);
-            world.check(format!("the {name} stopped the player"), self.closest > BODY_M - 0.12);
+            world.check(
+                format!("the player walked up to the {name}"),
+                self.closest < BODY_M + 0.3,
+            );
+            world.check(
+                format!("the {name} stopped the player"),
+                self.closest > BODY_M - 0.12,
+            );
         }
     }
 }
