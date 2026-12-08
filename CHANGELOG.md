@@ -2,10 +2,19 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.116 (2026-12-07)
+## 0.117 (2026-12-08)
 - **The Gnollcrag Warrens are dressed.** The Redjaw built with timber lashed with rope, bone and red-dyed hide: a palisade with a gate across the gorge and a watch platform behind it, bone totems at the mouth, a cage in the yard; a timber frame at each end of every tunnel and about every 9 m between (as wide and high as the tunnel); a torch on a pole where each tunnel light burns and an iron brazier on a tripod in each chamber, bigger in long chambers; Grizzak's shrine of totems and banners, Snarltooth's vats and brewing platform, the kennel's cages, and Ironmaw's throne between two braziers under his banners. Ten props from AssetGenerator (`game/assets/props/gnoll/`, README there), placed by rule (`Warren::frame_spots`, `light_spots`) and by hand (`dressing.places` in `data/looks/dungeons/gnollcrag_warrens.json`, in a chamber's own frame). They are read and made ready while loading and handed to the world as one LOD set per prop; the solid ones (palisade, totems, cages, vats, braziers, the throne) stop walkers with collider boxes.
 - Braziers round a chamber stood in the map's frame, not the chamber's: they now go round the chamber as it is turned.
 - Torch flames are smaller and less hot: close by they burned out to white.
+
+## 0.116 (2026-12-07)
+- **Collection quests are real: what a quest asks for lies in your bags, and the quest giver takes it** (Arnd: "Collection quests make looting that stuff more interesting"). Until now the one collect quest only counted kills; nothing ever lay on a body or in a bag.
+  - **Quest things on bodies:** while you are on Maren Holt's "The Cacklers' Stones", every Redjaw bone-cackler you kill carries a Bone Fetish (its own icon). Click the body and take it: the journal counts what your bags hold, and Maren takes the two fetishes when you hand the quest in. Nobody buys a quest thing, and it leaves your bags if you give the quest up.
+  - **A bounty on ordinary loot:** new quest "Fangs for the Yeomanry" (Maren Holt, Millwright's Crossing, ask her about [fangs]; level 6 and up): bring three Gnoll Fangs. Fangs drop as always (about 3 Redjaw gnolls in 10), and the ones already in your bags count the moment you take the quest. She takes three; spare ones stay yours.
+  - **"Quest item" mark** (Arnd: "so the player at least considers to find a quest giver before selling them"): loot a quest takes says so in gold in its tooltip, in the loot window and on its bag cell: "Quest item: Fangs for the Yeomanry (2/3)" on a quest you are on, "Quest item: someone is asking for these" when you have not found the giver yet. Once the quest is done the mark is gone.
+  - Sold or destroyed things open the step again, also after the journal already said "return". In a party the body holds the looter's quest thing and the others on the quest get theirs straight into the bags.
+  - Quest notes ("Fangs for the Yeomanry: 2/3") now show below the target's frame instead of on top of it.
+- For builders: `rules/src/quests.rs` (`Step.trophy`, `Step::quest_thing`/`takes`, `QuestBook::drops`, `on_items`, `takes`, `wanted`; `on_kill` no longer takes a roll and counts kill steps only), goods kind `quest`, `ItemOp::Give`, `Host::quest_items` after every change to a player's things, `Card.quest`. The items demo is on both quests and kills a bone-cackler (two new checks). Seams: `systems/WORLD.md`, `systems/ITEMS.md`.
 
 ## 0.115 (2026-12-07)
 - **The Warrens' mobs stand where they belong.** Mob bodies were drawn at the height of the Suncoast patch's own land formula, which means nothing outside the patch: the Gnollcrag camps stood far off their ground and nobody saw them. Bodies now stand on the continent's land, and inside a dungeon on its floor (`dungeon::ground_under`); a mob that stands still keeps its ground.
