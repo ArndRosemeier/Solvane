@@ -655,6 +655,8 @@ fn generate_models() -> EngineResult<ModelSets> {
     let oak_log = build_all(&[0u32, 1], |&k| log_model(TreeSpecies::Oak, k))?;
     // Bracken on the forest floor.
     let fern = build_all(&[0u32, 1, 2], |&k| fern_model(k))?;
+    // Reeds in the shallows of lakes and slow rivers.
+    let reed = build_all(&[0u32, 1, 2], |&k| reed_model(k))?;
     for (name, set) in [
         ("cypress", cyp),
         ("oak", oak),
@@ -669,10 +671,11 @@ fn generate_models() -> EngineResult<ModelSets> {
         ("oak_stump", oak_stump),
         ("oak_log", oak_log),
         ("fern", fern),
+        ("reed", reed),
     ] {
         let footing = |t: &TreeModel| match name {
             // One steps over a log (and the trunk solid is upright).
-            "shrub" | "dry_shrub" | "rust_shrub" | "pine_log" | "oak_log" | "fern" => Footing::None,
+            "shrub" | "dry_shrub" | "rust_shrub" | "pine_log" | "oak_log" | "fern" | "reed" => Footing::None,
             "pine_stump" | "oak_stump" => Footing::Trunk { radius: t.trunk_radius, height: t.height },
             // A cypress is green to the ground: most of its column is solid.
             "cypress" => Footing::Trunk { radius: t.trunk_radius.max(t.crown_radius * 0.6), height: t.height * 0.8 },
@@ -803,6 +806,11 @@ const MONOLITH: OpenRule = OpenRule { salt: 8, spacing: 28.0, density: 0.5, scal
 const SPRIG: OpenRule = OpenRule { salt: 11, spacing: 2.8, density: 0.65, scale: [0.18, 0.42], max_slope: 0.7, clear: 1.5, sink: 0.0 };
 /// Ferns on the floor of the woods (recipe `ferns`).
 const FERN: OpenRule = OpenRule { salt: 12, spacing: 1.5, density: 0.8, scale: [0.6, 1.3], max_slope: 0.8, clear: 1.5, sink: 0.0 };
+/// Reeds where still water is shallow, 0 to 0.5 m deep, and on the wet edge just above it.
+const REED: OpenRule = OpenRule { salt: 13, spacing: 1.6, density: 0.85, scale: [0.75, 1.2], max_slope: 0.5, clear: 1.0, sink: 0.0 };
+/// How far above the water reeds still stand (the wet edge), and how deep in it, m.
+const REED_BANK_M: f32 = 0.15;
+const REED_DEPTH_M: f32 = 0.5;
 /// Stumps among the trees (recipe `deadwood`).
 const STUMP: OpenRule = OpenRule { salt: 9, spacing: 7.0, density: 0.55, scale: [0.8, 1.25], max_slope: 0.6, clear: 3.0, sink: 0.0 };
 /// Fallen logs among the trees (recipe `deadwood`); only on gentle ground, so both ends rest on it.
@@ -940,6 +948,11 @@ impl Land {
                     shrub,
                 ),
                 8 => (recipe.map_or(0.0, |r| r.monoliths) * (0.35 + 0.65 * clump(180.0, 0.5)), ["boulder", "block", "slab"][((x * 7.0 + z * 13.0).abs() as usize) % 3]),
+                13 => (
+                    // Wherever the land is not dry, in beds along the shore.
+                    (1.0 - look.dry).clamp(0.0, 1.0) * (0.3 + 0.7 * clump(30.0, 0.6)),
+                    "reed",
+                ),
                 12 => {
                     // Thick in the woods' shade, in patches; a few out in the open.
                     let shade = woods(x, z, look.trees);
@@ -979,13 +992,20 @@ impl Land {
                 return false;
             }
             let h = c.height(x, z);
-            if c.water_level(x, z).is_some_and(|l| l > h - 0.3) || h < 1.0 || c.slope(x, z) > rule.max_slope {
+            let reed = rule.salt == REED.salt;
+            if reed {
+                // Only in the shallows and on the wet edge of fresh water (no sea).
+                let shallow = c.water_level(x, z).is_some_and(|l| l >= 1.0 && (-REED_BANK_M..=REED_DEPTH_M).contains(&(l - h)));
+                if !shallow || c.slope(x, z) > rule.max_slope {
+                    return false;
+                }
+            } else if c.water_level(x, z).is_some_and(|l| l > h - 0.3) || h < 1.0 || c.slope(x, z) > rule.max_slope {
                 return false;
             }
             if c.road_at(x, z).is_some_and(|r| r.distance < r.width_m * 0.5 + rule.clear) {
                 return false;
             }
-            if c.river_at(x, z).is_some_and(|r| r.distance < r.width_m * 0.5 + rule.clear + 2.0) {
+            if !reed && c.river_at(x, z).is_some_and(|r| r.distance < r.width_m * 0.5 + rule.clear + 2.0) {
                 return false;
             }
             if c.map.places.iter().any(|p| p.kind == "settlement" && (p.at[0] - x).hypot(p.at[1] - z) < p.footprint_m.unwrap_or(0.0)) {
@@ -1002,7 +1022,7 @@ impl Land {
             let Some((amount, _)) = share(rule, x, z) else { return false };
             noise::unit(noise::hash3(seed ^ rule.salt as u64, (x * 4.0) as i64, (z * 4.0) as i64)) < amount
         };
-        for rule in [&FOREST, &GROVE, &LONE, &SHRUB, &BRUSH, &ROCK, &TALUS, &MONOLITH, &STUMP, &LOG, &SPRIG, &FERN] {
+        for rule in [&FOREST, &GROVE, &LONE, &SHRUB, &BRUSH, &ROCK, &TALUS, &MONOLITH, &STUMP, &LOG, &SPRIG, &FERN, &REED] {
             let places = Scatter::new(tile.seed() ^ rule.salt.wrapping_mul(0x2F6B_3A1D))
                 .rect(min.x, min.y, max.x, max.y)
                 .spacing(rule.spacing)
