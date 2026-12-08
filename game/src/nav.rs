@@ -4,8 +4,10 @@
 //! with it.
 //!
 //! Engine-free, built from the same pieces `land::spawn_pieces` makes solid
-//! (boxes, cylinders and low arches; trees and rocks are drawn without
-//! bodies), so it agrees with what the player bumps into.
+//! (boxes, cylinders and low arches), so it agrees with what the player
+//! bumps into there. Trees and rocks are not on it (the scattered ones
+//! stream in with their tiles): they are Engine solids, and a body slides
+//! round them step by step (`land::walk_body`).
 
 use solvane_areas::data::PartShape;
 use solvane_areas::{Area, Piece};

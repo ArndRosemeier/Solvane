@@ -662,7 +662,7 @@ impl HeadlessHost {
             f[0] += o.velocity[0] * dt;
             f[2] += o.velocity[2] * dt;
             f[1] = ground(f[0], f[2]);
-            self.host.report_mob(u, f);
+            self.host.report_mob(u, f, false);
         }
         // Its own player stands where it is.
         let _ = self.host.move_order(PlayerId(0));

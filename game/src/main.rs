@@ -1074,6 +1074,12 @@ fn start_play(
     let music_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "musicians");
     let mut music_stood: Option<f32> = None;
     let mut quest_check = solvane_game::quest_check::QuestCheck::default();
+    // SOLVANE_DEMO=tree or fence: walk at the nearest trunk or fence (solids_check.rs).
+    // Times the player was found inside a solid and put beside it.
+    let mut stepped_out = 0u32;
+    let mut solids_check =
+        solvane_game::solids_check::SolidsCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
+    let solids_demo = solids_check.is_some();
     let mut hud_check = solvane_game::hud_check::HudCheck::default();
     let mut hud_ms = 0.0f32;
     if items_demo {
@@ -2101,6 +2107,7 @@ fn start_play(
                 && !portal_demo
                 && !quest_demo
                 && !inn_demo
+                && !solids_demo
                 && !music_demo
             {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
@@ -2230,6 +2237,10 @@ fn start_play(
         // 2. Engine carries out the host's move orders: the player...
         let order = host.move_order(who).ok_or_else(|| bad("the player left"))?;
         if let Some(to) = order.teleport {
+            // (Beside the trunk or rock, should the way end inside one.)
+            let to = world
+                .free_place(Vec3::from_array(to), land::BODY_RADIUS_M)
+                .to_array();
             world.set_place(
                 me,
                 Place::new(to[0], to[1] + 0.05, to[2])
@@ -2245,6 +2256,13 @@ fn start_play(
         let turn = angle_diff(order.yaw_deg, drawn_yaw);
         drawn_yaw += turn.clamp(-720.0 * frame.dt, 720.0 * frame.dt);
         let mut feet = world.world_transform(me)?.w_axis.truncate();
+        // Never inside a trunk, a rock or a fence (one that streamed in
+        // round the player): out beside it.
+        if world.solid_blocks(feet, 0.05) {
+            feet = world.free_place(feet, land::BODY_RADIUS_M);
+            stepped_out += 1;
+        }
+        world.report("stepped out of solids", stepped_out);
         // Through an open doorway: Engine moves the walker (chest high, so the
         // sill does not catch the feet) and turns it as the far end faces.
         let mut chest = feet + Vec3::Y;
@@ -2503,6 +2521,7 @@ fn start_play(
 
         parts.mark(world, "animals");
         // ... and the mobs, on the land (they never fall through it).
+        let mut mobs_held = 0u32;
         let units: Vec<UnitId> = host.mobs().map(|m| m.unit).collect();
         for u in units {
             let Some(m) = host.mob(u).cloned() else {
@@ -2567,9 +2586,15 @@ fn start_play(
                 continue;
             };
             let mb = mob_bodies.get_mut(&u).expect("spawned above");
-            let mut f = o.teleport.map_or(mb.feet, Vec3::from_array);
-            f.x += o.velocity[0] * frame.dt;
-            f.z += o.velocity[2] * frame.dt;
+            // Round trunks, rocks, fences and walls (a guest's mobs go
+            // where the host's already went).
+            let step = Vec3::new(o.velocity[0], 0.0, o.velocity[2]) * frame.dt;
+            let (mut f, held) = match o.teleport {
+                Some(t) => (Vec3::from_array(t) + step, false),
+                None if host.is_mirror() => (mb.feet + step, false),
+                None => land::walk_body(world, mb.feet, o.velocity, frame.dt, land::BODY_RADIUS_M),
+            };
+            mobs_held += held as u32;
             // A mob that stands still keeps its ground.
             if f.x != mb.feet.x || f.z != mb.feet.z || o.teleport.is_some() {
                 f.y = solvane_game::dungeon::ground_under(&continent, f.x, f.z, f.y);
@@ -2583,7 +2608,7 @@ fn start_play(
                     .with_scale(scale),
             )?;
             if !host.is_mirror() {
-                host.report_mob(u, f.to_array());
+                host.report_mob(u, f.to_array(), held);
             }
             let speed = o.velocity[0].hypot(o.velocity[2]);
             world.set_anim_value(mb.entity, "speed", speed)?;
@@ -2594,6 +2619,8 @@ fn start_play(
         }
 
         parts.mark(world, "mobs");
+        world.report("mobs held by solids", mobs_held);
+
         // ... and the other players (co-op), where the world last saw them.
         if session.active() {
             others.update(world, rules, &host, who, frame.dt)?;
@@ -3222,6 +3249,13 @@ fn start_play(
                     None => {}
                 }
             }
+        }
+        if let Some(c) = solids_check.as_mut() {
+            let ground = |x: f32, z: f32| continent.height(x, z);
+            for i in c.step(world, &mut host, who, feet, &ground, now) {
+                host.apply_intent(who, i);
+            }
+            c.check(world, feet);
         }
         if let (true, Some(way)) = (inn_demo, way_in.as_ref()) {
             // 2 s in: walk straight at the door, up its steps and inside;
