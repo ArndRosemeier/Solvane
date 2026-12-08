@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.141 (2026-12-08)
+- **New title music** (Arnd picked B and C of four new pieces): the title screen and character screens play "The Orrery" (celesta, harp and pizzicato ticking like the orrery's gears under a horn theme, growing to a full orchestral climax), then after a short pause "Frontier Overture" (a bold heroic overture), and on in turn. Both are new Google Lyria pieces, levelled like the rest; the two old front-end themes are gone.
+
 ## 0.140 (2026-12-08)
 - **A new, animated title screen: the astronomer's orrery** (Arnd picked concept 2 with the moon-glass shatter). A night in the Way-Spire observatory: the dome's shutters open on the live sky with Vespera and the Pale Crown low together, candles light one by one, and a brass orrery turns with both moons on its rings. The menu stands on moon-glass plates on the orrery's band, which turns to the chosen plate (mouse or arrow keys). A house cat sleeps on the band, wakes, stretches, grooms, and sits up when the cursor rests. Continue shatters its plate into shards; New character opens the rings and dives into the globe. Then the familiar character screens follow. Demo `SOLVANE_DEMO=title` (`SOLVANE_TITLE_PICK=continue`); references in `calibration/title/`.
 
