@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.160 (2026-12-08)
+- **The character screens stand before a scrying mirror** (Arnd: "it has an empty background"; he picked the scrying mirror of five concepts). Choosing Characters or New Character on the title dives toward the globe and turns round to an alcove of the observatory, where the figure stands on its rune dais before a great cracked moon-glass mirror in a brass astrolabe frame. The mirror shows the chosen people's homeland (ten painted capitals: Valenport, Sylvaris, Khaz-Dûrn, Brambleford, Vael-Root, Kraghold, Grom-Vash, Cinderwick, Solkara, Nyx-Vael); picking another people mists it over and turns it to the new land. Its light, coloured by the land, falls on the figure's back and the polished floor; candles burn on brass stands either side, dust drifts in the mirror light, the room's candles, cat and griffin go on behind. The select screen shows the picked character's homeland. How: `game/src/scrying.rs`; concepts, paint-over and shots: `calibration/front_end/` (scry-*). Shot recipe: `SOLVANE_DEMO=front SOLVANE_FRONT_SHOT=orc,elf`.
+
 ## 0.159 (2026-12-08)
 - **The title's griffin flies like an animal** (Arnd). Its speed comes from its height (it dives fast and climbs slow), it banks into its turns as hard as the turn needs, beats its wings only off the ledge, to climb or when slow, sweeps them back in a dive, glides between, and flares to land, slowing into the ledge before it steps round. It comes back across the opening instead of hidden behind the wall. New griffin clips Dive and Flare (AssetGenerator). Shots: `calibration/title/shots/pass7_flight.jpg`.
 - **What's new shows Solvane first** (Arnd): the button names Solvane's version, and its list has Solvane's changes, with Engine's folded below (Engine 0.213 `World::set_game_changelog`).
