@@ -1088,6 +1088,11 @@ pub(crate) fn check_effects(
             return err(format!("{what}: ability `{id}` summons unknown pet `{p}`"));
         }
     }
+    if fx.switch && !fx.statuses.iter().any(|s| s.toggle && s.on == Who::Caster) {
+        return err(format!(
+            "{what}: ability `{id}` is a switch but puts no toggle status on its user"
+        ));
+    }
     for s in &fx.statuses {
         if !s.toggle && s.duration <= 0.0 {
             return err(format!(

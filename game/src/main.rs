@@ -2613,13 +2613,21 @@ fn start_play(
         let wild = if session.guest() {
             wildlife.update_guest(world, &host, frame.dt)?
         } else {
+            let others: Vec<&solvane_game::host::Avatar> = host
+                .players()
+                .filter(|(w, _)| *w != who)
+                .map(|(_, p)| p)
+                .collect();
             let mut all = vec![feet];
-            all.extend(
-                host.players()
-                    .filter(|(w, _)| *w != who)
-                    .map(|(_, p)| Vec3::from_array(p.feet)),
-            );
-            wildlife.update(world, &mut host, &all, frame.dt)?
+            all.extend(others.iter().map(|p| Vec3::from_array(p.feet)));
+            // Who walks past unnoticed (the GM power Aggro Off).
+            let unseen = |unit| {
+                host.fight()
+                    .has_tag(unit, solvane_rules::fight::UNNOTICED_TAG)
+            };
+            let mut unnoticed = vec![host.player(who).is_some_and(|p| unseen(p.unit))];
+            unnoticed.extend(others.iter().map(|p| unseen(p.unit)));
+            wildlife.update(world, &mut host, &all, &unnoticed, frame.dt)?
         };
         world.report("wild groups", wild.groups as u32);
         world.report("wild animals", wild.animals as u32);

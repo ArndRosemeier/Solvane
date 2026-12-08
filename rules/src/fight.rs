@@ -25,6 +25,11 @@ use crate::sheet::Sheet;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+/// A unit carrying this tag (a status's id or tag, e.g. the GM power
+/// Aggro Off) is not noticed: mobs and wild animals do not react to it
+/// coming near. It can still start a fight itself.
+pub const UNNOTICED_TAG: &str = "unnoticed";
+
 pub mod mirror;
 
 pub type UnitId = usize;
@@ -739,6 +744,24 @@ impl<'r> Fight<'r> {
             .map(|p| p.id.clone())
             .collect();
         self.units[id].statuses.retain(|s| !old.contains(&s.def.id));
+        // A toggle of an ability the new sheet no longer has (an on/off power
+        // taken off the bar) comes off with it.
+        let toggles = |sh: &Sheet| -> Vec<String> {
+            sh.abilities
+                .iter()
+                .flat_map(|a| a.effects.statuses.iter())
+                .filter(|s| s.toggle && s.on == Who::Caster)
+                .map(|s| s.id.clone())
+                .collect()
+        };
+        let kept = toggles(&sheet);
+        let gone: Vec<String> = toggles(&self.units[id].sheet)
+            .into_iter()
+            .filter(|t| !kept.contains(t))
+            .collect();
+        self.units[id]
+            .statuses
+            .retain(|s| !gone.contains(&s.def.id));
         self.units[id].sheet = sheet;
         let mut pools = BTreeMap::new();
         for p in self.units[id].sheet.pools.clone() {
@@ -908,7 +931,20 @@ impl<'r> Fight<'r> {
             .unwrap_or(0.0)
     }
 
-    fn has_tag(&self, id: UnitId, tag: &str) -> bool {
+    /// True when the user holds every toggle status an on/off power
+    /// (`Effects::switch`) puts on the user, so using it again turns it off.
+    fn switch_is_on(&self, user: UnitId, fx: &Effects) -> bool {
+        let mut own = fx
+            .statuses
+            .iter()
+            .filter(|s| s.toggle && s.on == Who::Caster)
+            .peekable();
+        own.peek().is_some()
+            && own.all(|s| self.units[user].statuses.iter().any(|h| h.def.id == s.id))
+    }
+
+    /// True when the unit carries `tag`: on its sheet, or as a status's id or tag.
+    pub fn has_tag(&self, id: UnitId, tag: &str) -> bool {
         let u = &self.units[id];
         u.sheet.tags.iter().any(|t| t == tag)
             || u.statuses
@@ -1394,7 +1430,18 @@ impl<'r> Fight<'r> {
                 self.heal(user, rec, v, ctx, true);
             }
         }
-        for s in &fx.statuses {
+        // An on/off power that is on goes off (`Effects::switch`).
+        let switched_off = fx.switch && self.switch_is_on(user, fx);
+        if switched_off {
+            self.units[user].statuses.retain(|h| {
+                !fx.statuses
+                    .iter()
+                    .any(|s| s.toggle && s.on == Who::Caster && s.id == h.def.id)
+            });
+            let name = self.units[user].sheet.name.clone();
+            self.say(|| format!("{name} switches a power off"));
+        }
+        for s in fx.statuses.iter().filter(|_| !switched_off) {
             if let Some(holder) = self.who(user, target, s.on) {
                 self.apply_status(user, holder, s);
             }
