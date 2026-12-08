@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.118 (2026-12-08)
+- **Towns no longer cost frame rate before you reach them.** 0.114 drew every town within 1800 m as soon as it was built in the background; on the PC the demo walk fell from 104 to 64 fps (54 to 27 later on), with 3272 draw batches instead of 2006. A town is still built ahead from 1800 m (`towns::PREPARE_M`), but now waits until the player or a portal's far end is within 900 m (`NEAR_M`), as before 0.114, and is handed over then. One built town waits at most, and one nobody came near is let go past 2100 m to free its memory. Cloud run: 2006 batches again, worst slice 2.0 ms.
+
 ## 0.117 (2026-12-08)
 - **The Gnollcrag Warrens are dressed.** The Redjaw built with timber lashed with rope, bone and red-dyed hide: a palisade with a gate across the gorge and a watch platform behind it, bone totems at the mouth, a cage in the yard; a timber frame at each end of every tunnel and about every 9 m between (as wide and high as the tunnel); a torch on a pole where each tunnel light burns and an iron brazier on a tripod in each chamber, bigger in long chambers; Grizzak's shrine of totems and banners, Snarltooth's vats and brewing platform, the kennel's cages, and Ironmaw's throne between two braziers under his banners. Ten props from AssetGenerator (`game/assets/props/gnoll/`, README there), placed by rule (`Warren::frame_spots`, `light_spots`) and by hand (`dressing.places` in `data/looks/dungeons/gnollcrag_warrens.json`, in a chamber's own frame). They are read and made ready while loading and handed to the world as one LOD set per prop; the solid ones (palisade, totems, cages, vats, braziers, the throne) stop walkers with collider boxes.
 - Braziers round a chamber stood in the map's frame, not the chamber's: they now go round the chamber as it is turned.
