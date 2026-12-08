@@ -1,0 +1,66 @@
+{
+  "id": "oakhaven_the_pineward_march",
+  "note": "Oakhaven & The Pineward March (world bible ch03 section 4; concept views calibration/regions/pineward/concept): old-growth ponderosa pine forest on an open floor of needle litter with patches of grass and moss; grey granite crags breaking out above the trees; granite boulders and scree; rivers over rounded cobbles. Texture sets in calibration/assets/textures (README).",
+  "ground": {
+    "floor": {
+      "set": "pine_litter",
+      "tile_m": 2.5
+    },
+    "scrub": {
+      "set": "pine_moss",
+      "tile_m": 2.5
+    },
+    "scrub_share": 0.45,
+    "scrub_m": 22.0,
+    "tufts": 0.5,
+    "top": {
+      "set": "granite",
+      "tile_m": 5.0
+    },
+    "outcrops": 0.06,
+    "cliff": {
+      "set": "granite",
+      "tile_m": 5.0
+    },
+    "talus": {
+      "set": "granite_scree",
+      "tile_m": 3.0
+    },
+    "road": {
+      "set": "forest_track",
+      "tile_m": 3.0
+    },
+    "verge": {
+      "set": "pine_moss",
+      "tile_m": 2.5
+    },
+    "bank": {
+      "set": "river_stones",
+      "tile_m": 2.5
+    },
+    "steep": [
+      0.6,
+      1.2
+    ]
+  },
+  "mesas": {
+    "seed": 29,
+    "scale_m": 340.0,
+    "cover": 0.12,
+    "height_m": 38.0,
+    "tiers": 3,
+    "cliff": 0.55,
+    "cliff_m": 4.0,
+    "talus_m": 22.0,
+    "ragged": 1.0,
+    "clear_m": 35.0
+  },
+  "scatter": {
+    "tree": "pine",
+    "shrub": "shrub",
+    "rock_tint": "#D6D4CC",
+    "talus_rocks": 0.9,
+    "brush": 0.15,
+    "deadwood": 0.9
+  }
+}

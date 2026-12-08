@@ -2,6 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.149 (2026-12-08)
+- **Stumps and fallen logs in the Pineward woods** (Engine 0.210 `stump_model`, `log_model`: deadwood in the tree's own bark, growth rings on the cut ends). Region recipe field `deadwood` scatters them where the woods stand; stumps are solid, logs one steps over. Fix: the Bloodsteppe's standing stones no longer appear as stretched rocks in every other region (they follow the recipe's `monoliths` only).
+
+## 0.148 (2026-12-08)
+- **The Pineward March round Oakhaven has its own land** (world plan W2, third region). Old pine forest on a floor of brown needle litter with patches of grass and moss; grey granite crags breaking out above the trees, granite scree and pale boulders; rivers banked with rounded cobbles; a brown dirt forest road. Six new texture sets (`pine_litter`, `pine_moss`, `granite`, `granite_scree`, `river_stones`, `forest_track`). Concept views, paint-over references and the open work list (stumps and fallen logs next, ferns, ponderosa shape, the gorge before Gnollcrag) in `calibration/regions/pineward/`.
+
+## 0.147 (2026-12-08)
+- **Grass tufts no longer sit on a chess grid** (Arnd). Engine 0.208: tufts are irregular clumps on a lattice turned off the world axes and bent by noise, they gather their blades more or less tightly, and some blades stand loose between them, so the sward has no rows or squares. Shot: `calibration/grass_fade/shots/after-tufts-near.jpg`.
+
+## 0.146 (2026-12-08)
+- **Grass fades into the distance** (Arnd: the ground foliage stopped hard and streamed in as he moved). Engine 0.207: over the far half of the grass the blades thin out one by one, the ground under and beyond them takes the grass's own colour and slowly returns to its painted colours further out, and the grass map is built about twice as fast and ahead of where the player is going, so it no longer ends in a line or pops in while running. Reference and before/after shots: `calibration/grass_fade/`. Measured on PyrionDesktop: same fps and GPU time as before, no hitches after loading.
+
 ## 0.145 (2026-12-08)
 - **Room for 64 ground texture sets** (was 16; Arnd asked why the limit was there). Engine 0.206 keeps only the 4 heaviest sets per paint map cell, so the ground can hold many more sets without costing more per pixel; the regions still to come (fen, pine woods, riverlands, coast) get their own sets. The land looks the same as before.
 - Engine pinned at 0.206.

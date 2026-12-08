@@ -56,6 +56,9 @@ pub struct ScatterRecipe {
     /// Lone standing stones (tall weathered monoliths) in loose groups, 0..1.
     #[serde(default)]
     pub monoliths: f32,
+    /// Stumps and fallen logs among the trees (of the region's tree kind), 0..1.
+    #[serde(default)]
+    pub deadwood: f32,
 }
 
 /// The texture sets of a region's ground, by role.

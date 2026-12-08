@@ -693,7 +693,7 @@
    "cliffs": true,
    "colour": "#4e7052",
    "alpha": true,
-   "look": {"green": 0.85, "dry": 0.1, "wild": 0.6, "trees": 3.0, "tree": "pine", "rocks": 0.6},
+   "look": {"green": 0.45, "dry": 0.12, "wild": 0.5, "trees": 3.0, "tree": "pine", "rocks": 0.9},
    "area_km2": 5.7
   },
   {

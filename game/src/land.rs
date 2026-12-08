@@ -634,6 +634,11 @@ fn generate_models() -> EngineResult<ModelSets> {
     })?;
     // Rust-red steppe brush (the Bloodsteppe).
     let rust_shrub = build_all(&[0u32, 1, 2], |&k| shrub_model_in_bloom(k + 6, Bloom::new(rgb(168, 74, 46), 0.9)))?;
+    // Deadwood: stumps and fallen logs in the bark of the trees round them.
+    let pine_stump = build_all(&[0u32, 1, 2], |&k| stump_model(TreeSpecies::Pine, k))?;
+    let pine_log = build_all(&[0u32, 1, 2], |&k| log_model(TreeSpecies::Pine, k))?;
+    let oak_stump = build_all(&[0u32, 1], |&k| stump_model(TreeSpecies::Oak, k))?;
+    let oak_log = build_all(&[0u32, 1], |&k| log_model(TreeSpecies::Oak, k))?;
     for (name, set) in [
         ("cypress", cyp),
         ("oak", oak),
@@ -643,9 +648,15 @@ fn generate_models() -> EngineResult<ModelSets> {
         ("acacia", acacia),
         ("dry_shrub", dry_shrub),
         ("rust_shrub", rust_shrub),
+        ("pine_stump", pine_stump),
+        ("pine_log", pine_log),
+        ("oak_stump", oak_stump),
+        ("oak_log", oak_log),
     ] {
         let footing = |t: &TreeModel| match name {
-            "shrub" | "dry_shrub" | "rust_shrub" => Footing::None,
+            // One steps over a log (and the trunk solid is upright).
+            "shrub" | "dry_shrub" | "rust_shrub" | "pine_log" | "oak_log" => Footing::None,
+            "pine_stump" | "oak_stump" => Footing::Trunk { radius: t.trunk_radius, height: t.height },
             // A cypress is green to the ground: most of its column is solid.
             "cypress" => Footing::Trunk { radius: t.trunk_radius.max(t.crown_radius * 0.6), height: t.height * 0.8 },
             // The trunk up to the crown: one walks under the branches.
@@ -767,6 +778,10 @@ const BRUSH: OpenRule = OpenRule {
 };
 /// Standing stones: tall weathered monoliths in loose groups (recipe `monoliths`).
 const MONOLITH: OpenRule = OpenRule { salt: 8, spacing: 28.0, density: 0.5, scale: [1.6, 3.0], max_slope: 0.3, clear: 6.0, sink: 0.3 };
+/// Stumps among the trees (recipe `deadwood`).
+const STUMP: OpenRule = OpenRule { salt: 9, spacing: 7.0, density: 0.55, scale: [0.8, 1.25], max_slope: 0.6, clear: 3.0, sink: 0.0 };
+/// Fallen logs among the trees (recipe `deadwood`); only on gentle ground, so both ends rest on it.
+const LOG: OpenRule = OpenRule { salt: 10, spacing: 10.0, density: 0.5, scale: [0.85, 1.15], max_slope: 0.3, clear: 3.0, sink: 0.0 };
 /// Fallen blocks on the talus under cliffs (regions with landforms).
 const TALUS: OpenRule = OpenRule {
     salt: 6,
@@ -882,6 +897,21 @@ impl Land {
                     recipe.map_or(0.0, |r| r.brush) * c.scrub_at(region, x, z),
                     shrub,
                 ),
+                8 => (recipe.map_or(0.0, |r| r.monoliths) * (0.35 + 0.65 * clump(180.0, 0.5)), rock()),
+                9 | 10 => {
+                    // Where the woods stand: the forest's own clumps, thinner among groves.
+                    let v = noise::fbm2(seed ^ 0x51, x / 140.0, z / 140.0, 3) * 0.5 + 0.5;
+                    let cover = ((look.trees - 0.6) / 2.4).clamp(0.0, 0.95);
+                    let woods = smoothstep(1.0 - cover, 1.0 - cover + 0.08, v).max((look.trees * 0.15).min(0.3));
+                    let oak = tree == "oak";
+                    let kind = match (rule.salt, oak) {
+                        (9, true) => "oak_stump",
+                        (9, false) => "pine_stump",
+                        (_, true) => "oak_log",
+                        _ => "pine_log",
+                    };
+                    (recipe.map_or(0.0, |r| r.deadwood) * woods, kind)
+                }
                 _ => ((look.rocks * 0.45 + c.slope(x, z) * 0.8).min(1.0), rock()),
             };
             (amount > 0.0).then_some((amount, kind))
@@ -928,7 +958,7 @@ impl Land {
             let Some((amount, _)) = share(rule, x, z) else { return false };
             noise::unit(noise::hash3(seed ^ rule.salt as u64, (x * 4.0) as i64, (z * 4.0) as i64)) < amount
         };
-        for rule in [&FOREST, &GROVE, &LONE, &SHRUB, &BRUSH, &ROCK, &TALUS, &MONOLITH] {
+        for rule in [&FOREST, &GROVE, &LONE, &SHRUB, &BRUSH, &ROCK, &TALUS, &MONOLITH, &STUMP, &LOG] {
             let places = Scatter::new(tile.seed() ^ rule.salt.wrapping_mul(0x2F6B_3A1D))
                 .rect(min.x, min.y, max.x, max.y)
                 .spacing(rule.spacing)
