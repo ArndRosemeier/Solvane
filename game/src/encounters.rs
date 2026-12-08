@@ -44,6 +44,10 @@ pub struct Camp {
     #[serde(default)]
     pub patrol: Option<Patrol>,
     pub mobs: Vec<CampMob>,
+    /// A camp of the world's plan (`life_camps.rs`): it sleeps while no
+    /// player is near (`host_sleep.rs`). Hand-placed camps are always awake.
+    #[serde(skip)]
+    pub sleeps: bool,
 }
 
 /// The way a patrol walks. Its mobs' `at` is their place in the file:
@@ -131,6 +135,18 @@ impl EncountersFile {
             return Ok(vec![]);
         };
         for c in &m.camps {
+            check_camp(c, rules, looks)?;
+        }
+        Ok(m.camps.clone())
+    }
+}
+
+/// Checks camp `c` against the bestiary (creature known, level in its
+/// range), the looks (every creature has a model) and its own rules (roles
+/// only at a site, a patrol's route, a bivouac's size).
+pub fn check_camp(c: &Camp, rules: &Rules, looks: &CreatureLooks) -> Result<(), EncounterError> {
+    {
+        {
             for mob in &c.mobs {
                 if let Ok(b) = rules.boss(&mob.creature) {
                     if mob.level != b.level {
@@ -177,9 +193,13 @@ impl EncountersFile {
                     why.push("walks on the land, without a site or a `y`");
                 }
                 if p.route.len() < 2
-                    || p.route.windows(2).any(|w| (w[0][0] - w[1][0]).hypot(w[0][1] - w[1][1]) < 1.0)
+                    || p.route
+                        .windows(2)
+                        .any(|w| (w[0][0] - w[1][0]).hypot(w[0][1] - w[1][1]) < 1.0)
                 {
-                    why.push("needs a route of two or more points, each a metre or more from the last");
+                    why.push(
+                        "needs a route of two or more points, each a metre or more from the last",
+                    );
                 }
                 if !(p.pause_s[0] >= 0.0 && p.pause_s[0] <= p.pause_s[1]) {
                     why.push("pauses from..to seconds");
@@ -201,7 +221,13 @@ impl EncountersFile {
                     c.id
                 )));
             }
-            if let Some(CampSite::Bivouac { shelters, stones, totem, .. }) = &c.site {
+            if let Some(CampSite::Bivouac {
+                shelters,
+                stones,
+                totem,
+                ..
+            }) = &c.site
+            {
                 if !(1..=6).contains(shelters) || *stones > 9 || (*stones > 0 && !totem) {
                     return Err(EncounterError(format!(
                         "camp {}: a bivouac has 1 to 6 shelters and up to 9 stones behind a totem",
@@ -210,8 +236,8 @@ impl EncountersFile {
                 }
             }
         }
-        Ok(m.camps.clone())
     }
+    Ok(())
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]

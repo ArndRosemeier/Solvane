@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.135 (2026-12-08)
+- **Mobs over the whole alpha land (W4 "Life").** Each alpha region has a spawn table (`data/world/veridia/regions/`) and the camps come from recipes (`data/areas/camps/`: Redjaw camps, lookouts, prowlers and hyena handlers; hyena packs, wolf packs, rabid wolves). A level field per region (lowest at its town, rising to its far edge, pulled by anchors such as Hyena Gulch) sets their levels: inside the region's band and the field ±2. The plan puts 33 camps on gentle land 120 m or more from a town's edge, off roads and rivers, apart from each other, in the woods or meadows their recipe wants. Camps sleep (no bodies, no fight) until a player comes within 220 m and sleep again past 300 m; the dead keep their respawn time. Packs on the move walk rounds over the land. The world map shows the level field and the camps (`world_camps` example, `tools/world_map.py --life`). Valenport and the Bloodsteppe have no camps yet: no creature fits their levels.
+
 ## 0.134 (2026-12-08)
 - **No hitch when the world first shows, or when the player changes armour.** PyrionDesktop's hitch log showed 486 ms in the first frame after the loading screen: the player's 12 garment files were read (111 ms) and the outfit dressed (260 ms together) on the main thread. A thread now reads the garments and dresses the player while the land loads (the loading screen waits for it), and after a change of gear the old outfit stays on until the new one is ready. A verify run still dresses at once.
 
