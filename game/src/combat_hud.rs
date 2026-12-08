@@ -82,6 +82,9 @@ const NAME_WITHIN_DEG: f32 = 30.0;
 /// The experience bar: centred under the ability arc, in design units.
 const XP_BAR_Y: f32 = 884.0;
 const XP_BAR_W: f32 = 380.0;
+/// The breath bar, well over the ability arc (design units).
+const BREATH_BAR_Y: f32 = 560.0;
+const BREATH_BAR_W: f32 = 260.0;
 
 /// `12345.6` as `12,346`.
 fn thousands(v: f32) -> String {
@@ -473,6 +476,19 @@ impl CombatHud {
                     lines: &lines,
                     width: 280.0,
                 },
+            );
+        }
+        // Breath, while it is not full: a bar over the ability arc that
+        // empties under water and turns red as it runs out.
+        if let Some(b) = v.breath {
+            let r = Rect::from_center_size(pos2(cx, BREATH_BAR_Y), vec2(BREATH_BAR_W, 8.0));
+            ui.notched_bar(r, b, 10);
+            ui.label_colored(
+                r.left_center() - vec2(10.0, 0.0),
+                Align2::RIGHT_CENTER,
+                "Breath",
+                "small",
+                ui.skin().color(if b < 0.25 { "bad" } else { "good" }),
             );
         }
         // Experience under the arc: ten notches, a word for the Ashen debt

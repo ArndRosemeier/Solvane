@@ -587,6 +587,17 @@ impl Models {
 /// How wide a mob's body counts when it walks round solids (m).
 pub const BODY_RADIUS_M: f32 = 0.4;
 
+/// The height a body the game moves itself (a mob, an animal) stands at:
+/// on the ground `ground_y`, or afloat where the water (`level`) is deeper
+/// than most of its `height_m`, swimming with its head and back out (as
+/// Engine floats a swimming character: feet 0.75 of the height under).
+pub fn afloat_y(level: Option<f32>, ground_y: f32, height_m: f32) -> f32 {
+    match level {
+        Some(l) => ground_y.max(l - height_m * 0.75),
+        None => ground_y,
+    }
+}
+
 /// Where a body the game moves itself (a mob, a fighting animal) gets to in
 /// `dt` seconds at `velocity`: round the trunks, rocks, fences and walls in
 /// its way (Engine's solids). The height is left as it was: put it on the

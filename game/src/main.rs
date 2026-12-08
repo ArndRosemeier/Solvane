@@ -338,6 +338,7 @@ struct Controls {
     sent: Option<(f32, f32)>,
     walk: bool,
     auto_run: bool,
+    rise: f32,
 }
 
 impl Controls {
@@ -387,6 +388,12 @@ impl Controls {
         }
         if input.pressed(Key::Space) {
             out.push(Intent::Jump);
+        }
+        // In deep water: Space rises, C dives (the host uses it only afloat).
+        let rise = f32::from(input.down(Key::Space)) - f32::from(input.down(Key::C));
+        if rise != self.rise {
+            out.push(Intent::Rise(rise));
+            self.rise = rise;
         }
         out
     }
@@ -2197,12 +2204,14 @@ fn start_play(
                 return Ok(());
             }
             ground_since = None;
+            // Floats and swims in deep water (Engine's Swim, sized to the body).
             world.add_character(
                 b,
                 Character {
                     height: Character::default().height * scale,
                     ..Character::default()
-                },
+                }
+                .swims(),
             )?;
             world.report("character", rig.kind);
             world.report("combat_clips", rig.baked);
@@ -2768,6 +2777,9 @@ fn start_play(
             // A mob that stands still keeps its ground.
             if f.x != mb.feet.x || f.z != mb.feet.z || o.teleport.is_some() {
                 f.y = solvane_game::dungeon::ground_under(&continent, f.x, f.z, f.y);
+                // In deep water it swims after you, back and head out.
+                let tall = creature_models.models[&mb.model].height_m;
+                f.y = land::afloat_y(continent.water_level(f.x, f.z), f.y, tall);
             }
             mb.feet = f;
             let scale = creature_models.models[&mb.model].scale;
@@ -2813,12 +2825,15 @@ fn start_play(
         parts.mark(world, "other players");
         // 3. ... and reports back.
         let state = world.character(me).unwrap_or_default();
+        host.guest_breath(frame.dt);
         host.report_motion(
             who,
             Motion {
                 feet: feet.to_array(),
                 grounded: state.grounded,
                 velocity: state.velocity.to_array(),
+                swimming: state.swimming,
+                under: state.head_under,
             },
         );
         match &mut session {
@@ -2851,6 +2866,10 @@ fn start_play(
             back,
             in_fight,
             dead,
+            bodies::Afloat {
+                swimming: state.swimming,
+                under: state.head_under,
+            },
         )?;
 
         parts.mark(world, "reports");
@@ -3147,6 +3166,9 @@ fn start_play(
             world.report("music_battle", soundtrack.in_battle());
         }
         for e in world.take_anim_events() {
+            if e.name == "stroke" && e.entity == me {
+                sounds.stroke(world, feet + Vec3::Y * 1.3, 1.0)?;
+            }
             if e.name == "footstep" && state.grounded && e.entity == me {
                 steps += 1;
                 let on_road = match continent.patch_at(feet.x, feet.z) {

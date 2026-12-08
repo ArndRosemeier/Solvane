@@ -757,7 +757,8 @@ impl Wildlife {
                         Some(t) => (Vec3::from_array(t), false),
                         None => crate::land::walk_body(world, b.feet, o.velocity, dt, crate::land::BODY_RADIUS_M),
                     };
-                    f.y = c.height(f.x, f.z);
+                    // Afloat in deep water (about a metre of beast: back and head out).
+                    f.y = crate::land::afloat_y(c.water_level(f.x, f.z), c.height(f.x, f.z), 1.0 * b.scale);
                     b.feet = f;
                     b.yaw = o.yaw_deg;
                     world.set_place(

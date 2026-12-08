@@ -845,6 +845,7 @@ fn avatar_from_net(a: &AvatarNet, unit: UnitId, feet: [f32; 3], yaw_deg: f32) ->
         teleport: None,
         portal: None,
         peak_y: feet[1],
+        swim: Default::default(),
         look: a.look.clone(),
     }
 }

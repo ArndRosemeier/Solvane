@@ -30,7 +30,14 @@ pub enum Intent {
         velocity: [f32; 3],
         grounded: bool,
         yaw_deg: f32,
+        /// Afloat, and the head under (Engine's swimming).
+        #[serde(default)]
+        swimming: bool,
+        #[serde(default)]
+        under: bool,
     },
+    /// In deep water: hold rise (+1, Space) or dive (-1, C); 0 floats.
+    Rise(f32),
     /// Walk instead of run while on.
     Walk(bool),
     /// Keep running forward without holding a key, until a forward move

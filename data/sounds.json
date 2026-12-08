@@ -123,6 +123,10 @@
     "step/sand": {"n": 6, "volume": 0.32, "range_m": 30},
     "step/mud": {"n": 5, "volume": 0.32, "range_m": 30},
     "step/water": {"n": 6, "volume": 0.4, "range_m": 30},
+    "step/splash_in": {"n": 4, "volume": 0.8, "range_m": 40},
+    "step/swim_stroke": {"n": 6, "volume": 0.35, "range_m": 25},
+    "step/dive": {"n": 3, "volume": 0.5, "range_m": 25},
+    "step/surface": {"n": 3, "volume": 0.5, "range_m": 25},
     "step/snow": {"n": 5, "volume": 0.32, "range_m": 30},
     "step/leaves": {"n": 6, "volume": 0.32, "range_m": 30},
     "step/gear_chain": {"n": 5, "volume": 0.16, "range_m": 30},
@@ -499,7 +503,13 @@
     "jump": "step/jump",
     "land_soft": "step/land_soft",
     "land_hard": "step/land_hard",
-    "hard_fall_m": 2.5
+    "hard_fall_m": 2.5,
+    "water": {
+      "splash_in": "step/splash_in",
+      "stroke": "step/swim_stroke",
+      "dive": "step/dive",
+      "surface": "step/surface"
+    }
   },
   "ui": {
     "click": "ui/click",

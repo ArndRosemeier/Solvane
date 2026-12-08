@@ -1,7 +1,7 @@
 {
   "about": "Which animation clip a character plays for what (alpha plan: combat animations per weapon style). Clips are Mixamo mocap in the private clip library (PrivateAssets, `library`); names starting `pack:` are clips of the Actors human pack. Slots: a style's own entry wins, else `shared`. Several clips in a slot are variants: swings take turns, deaths and hits pick one. Abilities get a slot from `rules` (first match), `abilities` overrides. Read by game/src/clips.rs. Ranged shots: the shot slot draws the arrow, the game holds `shot.hold` for the rest of the aim time and ends with `shot.release`. Blocks: `block.start`, `block.hold` (loop), `block.hit`. Casts: the cast slot plays once, `cast.hold` (loop) fills the rest of a cast bar longer than the clip, `cast.channel` (loop) runs for channelled spells.",
   "library": "mixamo/clips/index.json",
-  "required": ["idle", "idle.fidget", "walk.forward", "walk.back", "walk.left", "walk.right", "run.forward", "run.back", "run.left", "run.right", "turn.left", "turn.right", "jump", "draw", "sheathe", "combat.idle", "attack", "strike", "heavy", "sweep", "kick", "charge", "shout", "power_up", "block.start", "block.hold", "block.hit", "parry", "dodge", "hit.light", "hit.heavy", "death", "cast.quick", "cast.bolt", "cast.long", "cast.area", "cast.buff", "cast.heal", "cast.curse", "cast.summon", "cast.portal", "react.knockdown", "react.get_up", "react.stun", "react.feign_death", "hurt.idle", "hurt.walk", "hurt.run", "sneak.forward", "sneak.idle", "sit.down", "sit", "sit.up", "drink", "kneel.inspect", "kneel.pray", "loot", "throw"],
+  "required": ["idle", "idle.fidget", "walk.forward", "walk.back", "walk.left", "walk.right", "run.forward", "run.back", "run.left", "run.right", "turn.left", "turn.right", "jump", "draw", "sheathe", "combat.idle", "attack", "strike", "heavy", "sweep", "kick", "charge", "shout", "power_up", "block.start", "block.hold", "block.hit", "parry", "dodge", "hit.light", "hit.heavy", "death", "cast.quick", "cast.bolt", "cast.long", "cast.area", "cast.buff", "cast.heal", "cast.curse", "cast.summon", "cast.portal", "react.knockdown", "react.get_up", "react.stun", "react.feign_death", "hurt.idle", "hurt.walk", "hurt.run", "sneak.forward", "sneak.idle", "sit.down", "sit", "sit.up", "drink", "kneel.inspect", "kneel.pray", "loot", "throw", "swim.tread", "swim.forward", "swim.under"],
   "styles": {
     "one_hand_shield": {
       "idle": ["sns idle", "sns idle (2)"],
@@ -296,7 +296,10 @@
     "throw": "throw",
     "wave": "injured wave idle",
     "cast.hold": ["cast loop spell casting", "cast loop two hand"],
-    "duck": "dodge duck"
+    "duck": "dodge duck",
+    "swim.tread": "swim tread water",
+    "swim.forward": "swim breaststroke",
+    "swim.under": "swim underwater"
   },
   "rules": [
     { "when": { "has": ["summon"] }, "play": "cast.summon" },

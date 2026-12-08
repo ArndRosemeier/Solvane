@@ -274,6 +274,13 @@ impl Others {
                     .with_scale(o.scale),
             )?;
             let u = host.fight().unit(p.unit);
+            // Afloat as Engine floats a swimmer of this size (its Swim).
+            let swim = engine::physics::Swim::for_height(1.8 * o.scale);
+            let level = world.water_level_at(f.x, f.y, f.z);
+            let water = crate::bodies::Afloat {
+                swimming: level.is_some_and(|l| l - f.y > swim.float_depth - 0.15),
+                under: level.is_some_and(|l| f.y + swim.eye_height < l),
+            };
             o.rig.drive(
                 world,
                 o.entity,
@@ -281,6 +288,7 @@ impl Others {
                 p.forward < 0.0,
                 u.engaged(),
                 !u.alive(),
+                water,
             )?;
             if let Some(wd) = o.wardrobe.as_mut() {
                 if wd.sync(world, o.entity, rules, &self.looks, &p.inventory)? {

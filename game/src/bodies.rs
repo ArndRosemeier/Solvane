@@ -35,6 +35,8 @@ pub const UPPER: &str = "upper";
 pub const FLINCH: &str = "flinch";
 /// Walking turns into running above this.
 const RUN_MPS: f32 = 2.6;
+/// Afloat and slower than this (m/s), the body treads water.
+const SWIM_MOVE_MPS: f32 = 0.35;
 
 /// A locomotion state: which clip, how fast it moves as recorded, and when
 /// it plays (in combat or not, backwards or not, walking or running).
@@ -174,6 +176,10 @@ pub fn player_rig_as(
     let flinch = slot("hit.light", 2);
     let death = slot("death", 1);
     let get_up = slot("react.get_up", 1);
+    // In deep water: treading at the surface, swimming on, swimming under.
+    let tread = slot("swim.tread", 1);
+    let swim_on = slot("swim.forward", 1);
+    let swim_under = slot("swim.under", 1);
     let mut ability_clips: BTreeMap<String, String> = BTreeMap::new();
     for a in abilities {
         if let Some(c) = book
@@ -357,7 +363,7 @@ pub fn player_rig_as(
             if l.state == f.as_str() {
                 continue;
             }
-            let mut when = vec![When::flag("back", l.back)];
+            let mut when = vec![When::flag("back", l.back), When::flag("swim", false)];
             if let Some(fight) = l.fight {
                 when.push(When::flag("fight", fight));
             }
@@ -380,7 +386,11 @@ pub fn player_rig_as(
                         .transition(
                             f.clone(),
                             "ready",
-                            When::all([When::below("speed", STAND_MPS), When::flag("fight", true)]),
+                            When::all([
+                                When::below("speed", STAND_MPS),
+                                When::flag("fight", true),
+                                When::flag("swim", false),
+                            ]),
                         )
                         .blend(0.3);
                 }
@@ -392,15 +402,80 @@ pub fn player_rig_as(
                             When::all([
                                 When::below("speed", STAND_MPS),
                                 When::flag("fight", false),
+                                When::flag("swim", false),
                             ]),
                         )
                         .blend(0.4);
                 }
             } else if f != "idle" {
                 g = g
-                    .transition(f.clone(), "idle", When::below("speed", STAND_MPS))
+                    .transition(
+                        f.clone(),
+                        "idle",
+                        When::all([When::below("speed", STAND_MPS), When::flag("swim", false)]),
+                    )
                     .blend(0.25);
             }
+        }
+    }
+    // Swimming: from any state but death into the water's own, and back to
+    // standing where the bottom comes up (the stand rules above take over).
+    let swims = [
+        ("tread", first(&tread)),
+        ("swim", first(&swim_on)),
+        ("dive", first(&swim_under)),
+    ];
+    if swims.iter().any(|(_, c)| c.is_none()) && library {
+        return Err(EngineError::InvalidValue(format!(
+            "the clip library lacks a swim clip (swim.tread, swim.forward, swim.under in data/looks/clips.json): {:?}",
+            swims.iter().map(|(s, c)| (s, c.is_some())).collect::<Vec<_>>()
+        )));
+    }
+    if swims.iter().all(|(_, c)| c.is_some()) {
+        for (state, clip) in &swims {
+            let clip = clip.clone().expect("checked");
+            let m = mps(&clip, 0.6);
+            g = g.state(if *state == "tread" {
+                AnimState::looped(*state, clip)
+            } else {
+                AnimState::looped(*state, clip).match_speed("speed", m)
+            });
+        }
+        let into = |state: &str| -> When {
+            match state {
+                "tread" => When::all([When::flag("swim", true), When::below("speed", SWIM_MOVE_MPS)]),
+                "swim" => When::all([
+                    When::flag("swim", true),
+                    When::flag("under", false),
+                    When::above("speed", SWIM_MOVE_MPS),
+                ]),
+                _ => When::all([
+                    When::flag("swim", true),
+                    When::flag("under", true),
+                    When::above("speed", SWIM_MOVE_MPS),
+                ]),
+            }
+        };
+        let mut all = from.clone();
+        all.extend(swims.iter().map(|(s, _)| s.to_string()));
+        for f in &all {
+            for (to, _) in &swims {
+                if f != to {
+                    g = g.transition(f.clone(), *to, into(to)).blend(0.35);
+                }
+            }
+        }
+        for (s, _) in &swims {
+            g = g
+                .transition(*s, "idle", When::flag("swim", false))
+                .blend(0.35);
+        }
+        // A stroke sound twice per loop of the swimming clips.
+        for (state, clip) in &swims[1..] {
+            let _ = state;
+            let clip = clip.clone().expect("checked");
+            let half = model.find_clip(&clip).map_or(0.6, |c| c.duration * 0.5);
+            g = g.event(clip.clone(), 0.1, "stroke").event(clip, half + 0.1, "stroke");
         }
     }
     // Footsteps: twice per loop of every locomotion clip.
@@ -427,6 +502,13 @@ pub fn player_rig_as(
     })
 }
 
+/// A body in deep water, for its clips: afloat, and the head under.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Afloat {
+    pub swimming: bool,
+    pub under: bool,
+}
+
 impl PlayerRig {
     pub fn graph(&self) -> AnimGraph {
         self.graph.clone()
@@ -441,9 +523,12 @@ impl PlayerRig {
         back: bool,
         fight: bool,
         dead: bool,
+        water: Afloat,
     ) -> EngineResult<()> {
         world.set_anim_value(body, "speed", speed)?;
         world.set_anim_flag(body, "back", back)?;
+        let _ = world.set_anim_flag(body, "swim", water.swimming);
+        let _ = world.set_anim_flag(body, "under", water.under);
         // The flags exist only when their states do.
         let _ = world.set_anim_flag(body, "fight", fight);
         if self.has_death {
