@@ -1312,6 +1312,9 @@ mod tests {
         // Turned a quarter: it faces +X.
         let (east, west) = (mid + Vec3::X * 2.0, mid - Vec3::X * 2.0);
         assert_eq!(view_through(mid, 90.0, size, east, west), Some(true));
-        assert_eq!(view_through(mid, 90.0, size, front, behind), None);
+        assert_eq!(
+            view_through(mid, 90.0, size, front + Vec3::X, behind + Vec3::X),
+            None
+        );
     }
 }
