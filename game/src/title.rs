@@ -2292,7 +2292,7 @@ impl Title {
         let age = self.age(now);
         self.animate(world, now, age, frame.dt.min(0.1))?;
         self.cat(world, now)?;
-        let flying = self.griffin_fly(world, now)?;
+        let flying = self.griffin_fly(world, now, frame.dt.min(0.1))?;
         self.cat_eyes(world, frame, now, flying)?;
         Ok(())
     }
