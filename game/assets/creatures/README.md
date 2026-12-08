@@ -20,6 +20,7 @@ outputs to the project.
 | `creature_gnoll_grizzak.glb` | boss fang_caller_grizzak | AssetGenerator main cc872e2, built 2026-12-07 |
 | `creature_gnoll_snarltooth.glb` | boss master_brewer_snarltooth | AssetGenerator main cc872e2, built 2026-12-07 |
 | `creature_gnoll_ironmaw.glb` | boss war_chief_ironmaw | AssetGenerator main cc872e2, built 2026-12-07 |
+| `creature_adult_griffin.glb` | none: the griffin nesting on the title screen's observatory | AssetGenerator spec with Glide, Preen, Rouse clips, built 2026-12-08 |
 
 To replace one: build it in AssetGenerator, copy the `.glb` here, and copy its walk and run
 speeds from AssetGenerator's `assets/catalogue/creatures.json` into `creatures.json`.

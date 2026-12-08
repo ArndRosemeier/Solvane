@@ -32,6 +32,21 @@ pub struct RegionRecipe {
     pub mesas: Option<MesaSpec>,
     #[serde(default)]
     pub scatter: Option<ScatterRecipe>,
+    /// Road cuts through high ground stand as rock walls over a talus
+    /// apron instead of laying back (crags, canyon and granite country).
+    #[serde(default)]
+    pub cuts: Option<CutSpec>,
+}
+
+/// How a road cut stands in a region with [`RegionRecipe::cuts`].
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct CutSpec {
+    /// Share of the cut's depth the talus apron at the wall's foot rises, 0..1.
+    pub talus: f32,
+    /// Widest the talus apron gets, metres.
+    pub talus_m: f32,
+    /// Horizontal reach of the wall per metre of depth (0.15: nearly sheer).
+    pub batter: f32,
 }
 
 /// What stands on a region's open ground, beyond the map's `look` amounts.
@@ -47,6 +62,10 @@ pub struct ScatterRecipe {
     /// Colour laid on the region's rocks, "#rrggbb" (sRGB).
     #[serde(default)]
     pub rock_tint: Option<String>,
+    /// The stone of its rocks: "granite" (grey rock face, the default) or
+    /// "sandstone" (warm banded beds, like the region's cliffs).
+    #[serde(default)]
+    pub stone: Option<String>,
     /// Fallen blocks on the talus at the foot of cliffs, 0..1.
     #[serde(default)]
     pub talus_rocks: f32,
@@ -89,6 +108,9 @@ pub struct GroundRecipe {
     pub verge: PaintSet,
     /// River, lake and sea banks.
     pub bank: PaintSet,
+    /// Two wheel ruts along its roads, in this set (none: plain road).
+    #[serde(default)]
+    pub ruts: Option<PaintSet>,
     /// Slope (rise per metre) where talus starts and where cliffs start,
     /// for steep ground that is not a mesa (valley sides, road cuts).
     pub steep: [f32; 2],
@@ -206,7 +228,7 @@ impl RegionRecipes {
 
 /// The roles of a region's ground, in the order [`GroundRecipe::sets`]
 /// lists them.
-pub const ROLES: usize = 8;
+pub const ROLES: usize = 9;
 pub const FLOOR: usize = 0;
 pub const SCRUB: usize = 1;
 pub const TOP: usize = 2;
@@ -215,9 +237,11 @@ pub const TALUS: usize = 4;
 pub const ROAD: usize = 5;
 pub const VERGE: usize = 6;
 pub const BANK: usize = 7;
+pub const RUTS: usize = 8;
 
 impl GroundRecipe {
-    /// The sets by role: floor, scrub, top, cliff, talus, road, verge, bank.
+    /// The sets by role: floor, scrub, top, cliff, talus, road, verge,
+    /// bank, ruts (the road's own set where it has none).
     pub fn sets(&self) -> [&PaintSet; ROLES] {
         [
             &self.floor,
@@ -228,6 +252,7 @@ impl GroundRecipe {
             &self.road,
             &self.verge,
             &self.bank,
+            self.ruts.as_ref().unwrap_or(&self.road),
         ]
     }
 }
@@ -258,6 +283,7 @@ impl Palette {
                 crop: None,
                 joints: 0.0,
                 strata: None,
+                stones: None,
             });
         }
         let mut index: BTreeMap<(String, u32), usize> = BTreeMap::new();
@@ -278,6 +304,9 @@ impl Palette {
                             Some(&i) => {
                                 if sets[i].strata.is_none() && s.strata.is_some() {
                                     sets[i].strata = s.strata.clone();
+                                }
+                                if sets[i].stones.is_none() && s.stones.is_some() {
+                                    sets[i].stones = s.stones.clone();
                                 }
                                 i
                             }

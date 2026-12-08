@@ -296,6 +296,9 @@ pub fn ground_layers(palette: &Palette) -> EngineResult<GroundLayers> {
             strata.on_slopes = st.on_slopes;
             layers = layers.with_strata(i, strata)?;
         }
+        if let Some(st) = &s.stones {
+            layers = layers.with_stones(i, Stones::new(st.amount, st.size, hex_rgb(&st.color)?))?;
+        }
     }
     Ok(layers)
 }
@@ -670,9 +673,12 @@ fn generate_models() -> EngineResult<ModelSets> {
         ("slab", RockShape::Slab),
         ("spire", RockShape::Spire),
     ] {
-        let set = build_all(&[0u32, 1, 2], |&k| rock_model(shape, k + 11))?;
         let footing = |r: &RockModel| Footing::Rock { foot: r.foot, height: r.height };
+        let set = build_all(&[0u32, 1, 2], |&k| rock_model(shape, k + 11))?;
         out.push((name.to_string(), false, set.iter().map(|r| (r.lod_levels(), footing(r))).collect()));
+        // The same shapes in warm banded sandstone (recipe `stone`).
+        let set = build_all(&[0u32, 1, 2], |&k| rock_model_with(shape, k + 11, Some(NaturalLayer::CliffStrata)))?;
+        out.push((format!("sand_{name}"), false, set.iter().map(|r| (r.lod_levels(), footing(r))).collect()));
     }
     Ok(out)
 }
@@ -867,7 +873,11 @@ impl Land {
                 let v = noise::fbm2(seed ^ (rule.salt as u64 * 0x51), x / scale, z / scale, 3) * 0.5 + 0.5;
                 smoothstep(1.0 - cover, 1.0 - cover + 0.08, v)
             };
-            let rock = || ["boulder", "block", "slab"][((x * 7.0 + z * 13.0).abs() as usize) % 3];
+            let sand = recipe.and_then(|r| r.stone.as_deref()) == Some("sandstone");
+            let rock = || {
+                let i = ((x * 7.0 + z * 13.0).abs() as usize) % 3;
+                if sand { ["sand_boulder", "sand_block", "sand_slab"][i] } else { ["boulder", "block", "slab"][i] }
+            };
             let (amount, kind) = match rule.salt {
                 1 => (
                     clump(140.0, ((look.trees - 0.6) / 2.4).clamp(0.0, 0.95)),
@@ -886,18 +896,21 @@ impl Land {
                 ),
                 4 => (0.25 + 0.35 * look.trees.min(1.0) * (1.0 - look.dry), shrub),
                 6 => {
-                    let talus = c.landform_at(region, x, z).map_or(0.0, |l| l.talus);
+                    let talus = c.landform_at(region, x, z).map_or(0.0, |l| l.talus).max(c.cut_talus(x, z));
                     (
                         recipe.map_or(0.0, |r| r.talus_rocks) * smoothstep(0.05, 0.6, talus),
-                        ["block", "slab", "block", "boulder"]
-                            [((x * 5.0 + z * 11.0).abs() as usize) % 4],
+                        if sand {
+                            ["sand_block", "sand_slab", "sand_block", "sand_boulder"]
+                        } else {
+                            ["block", "slab", "block", "boulder"]
+                        }[((x * 5.0 + z * 11.0).abs() as usize) % 4],
                     )
                 }
                 7 => (
                     recipe.map_or(0.0, |r| r.brush) * c.scrub_at(region, x, z),
                     shrub,
                 ),
-                8 => (recipe.map_or(0.0, |r| r.monoliths) * (0.35 + 0.65 * clump(180.0, 0.5)), rock()),
+                8 => (recipe.map_or(0.0, |r| r.monoliths) * (0.35 + 0.65 * clump(180.0, 0.5)), ["boulder", "block", "slab"][((x * 7.0 + z * 13.0).abs() as usize) % 3]),
                 9 | 10 => {
                     // Where the woods stand: the forest's own clumps, thinner among groves.
                     let v = noise::fbm2(seed ^ 0x51, x / 140.0, z / 140.0, 3) * 0.5 + 0.5;

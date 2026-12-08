@@ -717,6 +717,10 @@
         "gm_windstride": [
           "a winged sandal of silver light leaping forward over three streaming wind lines, small golden stars trailing behind it",
           "bright silver-blue and gold"
+        ],
+        "gm_aggro_off": [
+          "a calm closed eye of silver light with a soft cobalt veil drawn across it, faint golden motes drifting past, a quiet hidden feeling",
+          "silver-cobalt and soft gold"
         ]
       }
     }
