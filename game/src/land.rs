@@ -10,6 +10,8 @@ use engine::glam::{Mat3, Vec2};
 use engine::prelude::*;
 use engine::stream::{StreamSettings, Tile, WorldGenerator, WorldStream};
 use solvane_areas::continent::Continent;
+use solvane_areas::recipes::{self, Landform, LandformSample, Palette, RegionRecipes};
+use solvane_areas::world::WorldMap;
 
 use crate::towns::MapTowns;
 use solvane_areas::{data::PartDef, data::PartShape, data::ScatterRule, noise, Area, Piece};
@@ -100,8 +102,16 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<P
         Some(c) => bridges(c, &looks)?,
         None => vec![],
     };
-    let ground_layers = ground_layers(&area)?;
-    Ok(Prepared { looks, models, bridges, ground_layers })
+    let ground_layers = match palette(&area, continent.as_deref())? {
+        Some(p) => Some(ground_layers(&p)?),
+        None => None,
+    };
+    Ok(Prepared {
+        looks,
+        models,
+        bridges,
+        ground_layers,
+    })
 }
 
 /// Puts the land into the world a step at a time, so a loading view can
@@ -218,6 +228,7 @@ impl LandLoader {
             models: self.models.take().expect("models"),
             bridges,
             solid: self.solid,
+            roles: palette(area, self.continent.as_deref())?.map_or(vec![], |p| p.roles),
         };
         let stream = WorldStream::new(land, StreamSettings::default()).with_terrain(move |t| {
             // Steep banks break through to the chalk underneath.
@@ -236,28 +247,115 @@ impl LandLoader {
 /// The grass on the streamed ground; past its distance a crop shows as its colour.
 const GRASS: Grass = Grass { height: 0.24, density: 2.6, distance: 60.0 };
 
-/// The biome's paint roles as Engine ground layers, in the order of
-/// [`Area::paint`] (turf, verge, soil, field, road, bank); `None` when the
-/// biome paints nothing (then the road is a ribbon of flags instead).
-pub fn ground_layers(area: &Area) -> EngineResult<Option<GroundLayers>> {
-    let Some(p) = &area.biome.ground.paint else { return Ok(None) };
+/// The ground's texture sets: the authored map's paint roles (turf, verge,
+/// soil, field, road, bank), the towns' trodden earth and mud, then the
+/// sets the continent's region recipes name ([`Palette`]). `None` when the
+/// map paints nothing (then the road is a ribbon of flags instead).
+pub fn palette(area: &Area, continent: Option<&Continent>) -> EngineResult<Option<Palette>> {
+    let Some(p) = &area.biome.ground.paint else {
+        return Ok(None);
+    };
+    let first = [
+        p.turf.clone(),
+        p.verge.clone(),
+        p.soil.clone(),
+        p.field.clone(),
+        p.road.clone(),
+        p.bank.clone(),
+    ];
+    let none = RegionRecipes::default();
+    let recipes = continent.map_or(&none, |c| &c.recipes);
+    Palette::new(first, recipes)
+        .map(Some)
+        .map_err(|e| EngineError::InvalidValue(e.to_string()))
+}
+
+/// The palette's sets as Engine ground layers, in its order.
+pub fn ground_layers(palette: &Palette) -> EngineResult<GroundLayers> {
     let dir = textures_dir();
-    let roles = [&p.turf, &p.verge, &p.soil, &p.field, &p.road, &p.bank];
-    let mut sets = roles.iter().map(|s| TextureLayer::load(dir.join(&s.set), s.tile_m)).collect::<EngineResult<Vec<_>>>()?;
-    // The towns' trodden earth (yards, tracks, ploughed land) and the mud
-    // in their ruts ([`lay_town`]).
-    sets.push(TextureLayer::load(dir.join("trodden_earth"), 3.0)?);
-    sets.push(TextureLayer::load(dir.join("mud"), 2.5)?);
+    let sets = palette
+        .sets
+        .iter()
+        .map(|s| TextureLayer::load(dir.join(&s.set), s.tile_m))
+        .collect::<EngineResult<Vec<_>>>()?;
     let mut layers = GroundLayers::new(sets)?;
-    for (i, s) in roles.iter().enumerate() {
+    for (i, s) in palette.sets.iter().enumerate() {
         if let Some([r, g, b]) = s.crop {
             layers = layers.with_crop(i, rgb(r, g, b), GRASS.distance)?;
         }
         if s.joints > 0.0 {
             layers = layers.with_joints(i, s.joints.min(1.0))?;
         }
+        if let Some(st) = &s.strata {
+            let mut beds = [rgb(0, 0, 0); 4];
+            for (k, hex) in st.beds.iter().enumerate() {
+                beds[k] = hex_rgb(hex)?;
+            }
+            let mut strata = Strata::new(beds, st.bed_m);
+            strata.strength = st.strength;
+            strata.on_slopes = st.on_slopes;
+            layers = layers.with_strata(i, strata)?;
+        }
     }
-    Ok(Some(layers))
+    Ok(layers)
+}
+
+/// "#rrggbb" as a colour.
+fn hex_rgb(hex: &str) -> EngineResult<Color> {
+    let h = hex.trim_start_matches('#');
+    let byte = |i: usize| u8::from_str_radix(h.get(i..i + 2).unwrap_or("zz"), 16);
+    match (h.len(), byte(0), byte(2), byte(4)) {
+        (6, Ok(r), Ok(g), Ok(b)) => Ok(rgb(r, g, b)),
+        _ => Err(EngineError::InvalidValue(format!(
+            "colour {hex}: give #rrggbb"
+        ))),
+    }
+}
+
+/// Every region's recipe for a continent (`data/world/<continent>/biomes/`),
+/// with Engine's mesas as the landforms of those that have them.
+pub fn region_recipes(data: &Path, continent: &str, map: &WorldMap) -> EngineResult<RegionRecipes> {
+    RegionRecipes::load(data, continent, map, |m| {
+        Arc::new(MesaLandform(
+            Mesas::new(m.seed)
+                .scale(m.scale_m)
+                .cover(m.cover)
+                .height(m.height_m)
+                .tiers(m.tiers)
+                .cliff(m.cliff, m.cliff_m)
+                .talus(m.talus_m)
+                .ragged(m.ragged),
+        )) as Arc<dyn Landform>
+    })
+    .map_err(|e| EngineError::InvalidValue(e.to_string()))
+}
+
+/// A continent with its region recipes: the land the game walks on.
+pub fn continent(
+    data: &Path,
+    name: &str,
+    patch: Option<Arc<Area>>,
+    cell_m: f32,
+) -> EngineResult<Continent> {
+    let map = WorldMap::load(data, name).map_err(|e| EngineError::InvalidValue(e.to_string()))?;
+    let recipes = region_recipes(data, name, &map)?;
+    Ok(Continent::with_recipes(map, patch, cell_m, recipes))
+}
+
+/// Engine's mesas as a region's landform.
+struct MesaLandform(Mesas);
+
+impl Landform for MesaLandform {
+    fn sample(&self, x: f32, z: f32, bias: &dyn Fn(f32, f32) -> f32) -> LandformSample {
+        let s = self.0.sample_biased(x, z, bias);
+        LandformSample {
+            rise: s.rise,
+            cliff: s.cliff,
+            talus: s.talus,
+            top: s.top,
+            edge_m: s.edge_m,
+        }
+    }
 }
 
 // ------------------------------------------------------------------ meshes
@@ -528,9 +626,23 @@ fn generate_models() -> EngineResult<ModelSets> {
     let oak = build_all(&[0u32, 1], |&k| tree_model(TreeSpecies::Oak, k))?;
     let shrub = build_all(&[0u32, 1, 2], |&k| shrub_model(k))?;
     let pine = build_all(&[0u32, 1, 2], |&k| tree_model(TreeSpecies::Pine, k))?;
-    for (name, set) in [("cypress", cyp), ("oak", oak), ("shrub", shrub), ("pine", pine)] {
+    let juniper = build_all(&[0u32, 1, 2], |&k| tree_model(TreeSpecies::Juniper, k))?;
+    let acacia = build_all(&[0u32, 1], |&k| tree_model(TreeSpecies::Acacia, k))?;
+    // Saltbush and sage: dusty grey-green and straw (dry regions' recipes).
+    let dry_shrub = build_all(&[0u32, 1, 2], |&k| {
+        shrub_model_in_bloom(k + 3, Bloom::new(rgb(176, 178, 146), 1.0))
+    })?;
+    for (name, set) in [
+        ("cypress", cyp),
+        ("oak", oak),
+        ("shrub", shrub),
+        ("pine", pine),
+        ("juniper", juniper),
+        ("acacia", acacia),
+        ("dry_shrub", dry_shrub),
+    ] {
         let footing = |t: &TreeModel| match name {
-            "shrub" => Footing::None,
+            "shrub" | "dry_shrub" => Footing::None,
             // A cypress is green to the ground: most of its column is solid.
             "cypress" => Footing::Trunk { radius: t.trunk_radius.max(t.crown_radius * 0.6), height: t.height * 0.8 },
             // The trunk up to the crown: one walks under the branches.
@@ -574,6 +686,8 @@ pub struct Land {
     bridges: Vec<(Mesh, Place)>,
     /// Scattered trees and rocks stop walkers (Engine solids on each tile).
     solid: bool,
+    /// Per region with a recipe: its ground roles' places in the palette.
+    roles: Vec<Option<[usize; recipes::ROLES]>>,
 }
 
 /// How far outside the patch its ground paint fades into the continent's.
@@ -593,11 +707,71 @@ struct OpenRule {
     sink: f32,
 }
 
-const FOREST: OpenRule = OpenRule { salt: 1, spacing: 6.5, density: 0.9, scale: [0.8, 1.3], max_slope: 0.6, clear: 4.0, sink: 0.0 };
-const GROVE: OpenRule = OpenRule { salt: 2, spacing: 14.0, density: 0.6, scale: [0.8, 1.2], max_slope: 0.5, clear: 4.0, sink: 0.0 };
-const LONE: OpenRule = OpenRule { salt: 3, spacing: 55.0, density: 0.55, scale: [0.9, 1.3], max_slope: 0.4, clear: 6.0, sink: 0.0 };
-const SHRUB: OpenRule = OpenRule { salt: 4, spacing: 10.0, density: 0.4, scale: [0.7, 1.3], max_slope: 0.6, clear: 2.0, sink: 0.0 };
-const ROCK: OpenRule = OpenRule { salt: 5, spacing: 16.0, density: 0.5, scale: [0.5, 2.2], max_slope: 9.0, clear: 2.0, sink: 0.25 };
+const FOREST: OpenRule = OpenRule {
+    salt: 1,
+    spacing: 6.5,
+    density: 0.9,
+    scale: [0.8, 1.3],
+    max_slope: 0.6,
+    clear: 4.0,
+    sink: 0.0,
+};
+const GROVE: OpenRule = OpenRule {
+    salt: 2,
+    spacing: 14.0,
+    density: 0.6,
+    scale: [0.8, 1.2],
+    max_slope: 0.5,
+    clear: 4.0,
+    sink: 0.0,
+};
+const LONE: OpenRule = OpenRule {
+    salt: 3,
+    spacing: 55.0,
+    density: 0.55,
+    scale: [0.9, 1.3],
+    max_slope: 0.4,
+    clear: 6.0,
+    sink: 0.0,
+};
+const SHRUB: OpenRule = OpenRule {
+    salt: 4,
+    spacing: 10.0,
+    density: 0.4,
+    scale: [0.7, 1.3],
+    max_slope: 0.6,
+    clear: 2.0,
+    sink: 0.0,
+};
+const ROCK: OpenRule = OpenRule {
+    salt: 5,
+    spacing: 16.0,
+    density: 0.5,
+    scale: [0.5, 2.2],
+    max_slope: 9.0,
+    clear: 2.0,
+    sink: 0.25,
+};
+/// Close-set shrubs in a region's scrub patches (recipe `brush`).
+const BRUSH: OpenRule = OpenRule {
+    salt: 7,
+    spacing: 4.5,
+    density: 0.6,
+    scale: [0.35, 0.85],
+    max_slope: 0.6,
+    clear: 2.5,
+    sink: 0.0,
+};
+/// Fallen blocks on the talus under cliffs (regions with landforms).
+const TALUS: OpenRule = OpenRule {
+    salt: 6,
+    spacing: 6.0,
+    density: 0.85,
+    scale: [0.7, 3.2],
+    max_slope: 9.0,
+    clear: 3.0,
+    sink: 0.3,
+};
 
 impl Land {
     /// Is the point in one of this rule's clumps?
@@ -657,19 +831,69 @@ impl Land {
         let seed = c.map.seed;
         // A rule's share at a point for the region that holds it there.
         let share = |rule: &OpenRule, x: f32, z: f32| -> Option<(f32, &str)> {
-            let look = &c.map.regions[c.scatter_region(x, z)].look;
+            let region = c.scatter_region(x, z);
+            let look = &c.map.regions[region].look;
+            let recipe = c
+                .recipes
+                .recipes
+                .get(region)
+                .and_then(|r| r.as_ref())
+                .and_then(|r| r.scatter.as_ref());
+            let tree = recipe
+                .and_then(|r| r.tree.as_deref())
+                .unwrap_or(look.tree.as_str());
+            let shrub = recipe.and_then(|r| r.shrub.as_deref()).unwrap_or("shrub");
             let clump = |scale: f32, cover: f32| {
                 let v = noise::fbm2(seed ^ (rule.salt as u64 * 0x51), x / scale, z / scale, 3) * 0.5 + 0.5;
                 smoothstep(1.0 - cover, 1.0 - cover + 0.08, v)
             };
+            let rock = || ["boulder", "block", "slab"][((x * 7.0 + z * 13.0).abs() as usize) % 3];
             let (amount, kind) = match rule.salt {
-                1 => (clump(140.0, ((look.trees - 0.6) / 2.4).clamp(0.0, 0.95)), look.tree.as_str()),
-                2 => (clump(60.0, (look.trees * 0.25).min(0.6)), look.tree.as_str()),
-                3 => ((look.trees * 0.8).min(1.0), if look.tree == "pine" { "pine" } else { "oak" }),
-                4 => (0.25 + 0.35 * look.trees.min(1.0) * (1.0 - look.dry), "shrub"),
-                _ => ((look.rocks * 0.45 + c.slope(x, z) * 0.8).min(1.0), ["boulder", "block", "slab"][((x * 7.0 + z * 13.0).abs() as usize) % 3]),
+                1 => (
+                    clump(140.0, ((look.trees - 0.6) / 2.4).clamp(0.0, 0.95)),
+                    tree,
+                ),
+                2 => (clump(60.0, (look.trees * 0.25).min(0.6)), tree),
+                3 => (
+                    (look.trees * 0.8).min(1.0),
+                    if recipe.and_then(|r| r.tree.as_deref()).is_some() {
+                        tree
+                    } else if look.tree == "pine" {
+                        "pine"
+                    } else {
+                        "oak"
+                    },
+                ),
+                4 => (0.25 + 0.35 * look.trees.min(1.0) * (1.0 - look.dry), shrub),
+                6 => {
+                    let talus = c.landform_at(region, x, z).map_or(0.0, |l| l.talus);
+                    (
+                        recipe.map_or(0.0, |r| r.talus_rocks) * smoothstep(0.05, 0.6, talus),
+                        ["block", "slab", "block", "boulder"]
+                            [((x * 5.0 + z * 11.0).abs() as usize) % 4],
+                    )
+                }
+                7 => (
+                    recipe.map_or(0.0, |r| r.brush) * c.scrub_at(region, x, z),
+                    shrub,
+                ),
+                _ => ((look.rocks * 0.45 + c.slope(x, z) * 0.8).min(1.0), rock()),
             };
             (amount > 0.0).then_some((amount, kind))
+        };
+        // The colour a region lays on its rocks.
+        let tint = |x: f32, z: f32| -> Option<Color> {
+            let region = c.scatter_region(x, z);
+            let hex = c
+                .recipes
+                .recipes
+                .get(region)?
+                .as_ref()?
+                .scatter
+                .as_ref()?
+                .rock_tint
+                .as_deref()?;
+            hex_rgb(hex).ok()
         };
         let allowed = |rule: &OpenRule, x: f32, z: f32| -> bool {
             if self.in_patch(x, z) {
@@ -699,7 +923,7 @@ impl Land {
             let Some((amount, _)) = share(rule, x, z) else { return false };
             noise::unit(noise::hash3(seed ^ rule.salt as u64, (x * 4.0) as i64, (z * 4.0) as i64)) < amount
         };
-        for rule in [&FOREST, &GROVE, &LONE, &SHRUB, &ROCK] {
+        for rule in [&FOREST, &GROVE, &LONE, &SHRUB, &BRUSH, &ROCK, &TALUS] {
             let places = Scatter::new(tile.seed() ^ rule.salt.wrapping_mul(0x2F6B_3A1D))
                 .rect(min.x, min.y, max.x, max.y)
                 .spacing(rule.spacing)
@@ -714,7 +938,13 @@ impl Land {
                 let place = if rule.sink > 0.0 {
                     let s = p.scale * 1.4;
                     let at = p.position - Vec3::Y * s * rule.sink;
-                    Place::new(at.x, at.y, at.z).with_yaw_deg(p.yaw_degrees).with_stretch(Vec3::new(s, s * 0.7, s))
+                    let place = Place::new(at.x, at.y, at.z)
+                        .with_yaw_deg(p.yaw_degrees)
+                        .with_stretch(Vec3::new(s, s * 0.7, s));
+                    match tint(at.x, at.z) {
+                        Some(t) => place.with_tint(t),
+                        None => place,
+                    }
                 } else {
                     p
                 };
@@ -756,7 +986,7 @@ fn lay_camp(w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS], worn: f32) {
     for v in w.iter_mut() {
         *v *= 1.0 - worn;
     }
-    w[6] += worn;
+    w[recipes::EARTH] += worn;
 }
 
 /// Lays a town's surfaces over the land's paint (roles turf, verge, soil,
@@ -769,13 +999,13 @@ fn lay_town(w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS], t: &engine::
     let mud = t.ruts.min(1.0 - road - earth);
     let field = t.grain.min(1.0 - road - earth - mud);
     let rest = (1.0 - road - earth - mud - field).max(0.0);
-    for v in w.iter_mut().take(6) {
+    for v in w.iter_mut() {
         *v *= rest;
     }
     w[4] += road;
     w[3] += field;
-    w[6] += earth;
-    w[7] += mud;
+    w[recipes::EARTH] += earth;
+    w[recipes::MUD] += mud;
 }
 
 fn smoothstep(a: f32, b: f32, x: f32) -> f32 {
@@ -847,16 +1077,25 @@ impl WorldGenerator for Land {
     fn paint(&self, x: f32, z: f32) -> [f32; engine::ground_paint::MAX_GROUND_LAYERS] {
         let p = match &self.continent {
             Some(c) if !self.in_patch(x, z) => {
-                let open = c.paint(x, z);
+                let mut open = c.paint(x, z, &self.roles);
                 let t = smoothstep(0.0, PAINT_EASE_M, c.outside_patch(x, z));
                 if t < 1.0 {
                     let own = self.area.paint(x, z);
-                    std::array::from_fn(|i| own[i] + (open[i] - own[i]) * t)
-                } else {
-                    open
+                    for (i, v) in open.iter_mut().enumerate() {
+                        *v *= t;
+                        if i < own.len() {
+                            *v += own[i] * (1.0 - t);
+                        }
+                    }
                 }
+                open
             }
-            _ => self.area.paint(x, z),
+            _ => {
+                let own = self.area.paint(x, z);
+                let mut p = [0.0; recipes::MAX_SETS];
+                p[..own.len()].copy_from_slice(&own);
+                p
+            }
         };
         let mut w = [0.0; engine::ground_paint::MAX_GROUND_LAYERS];
         w[..p.len()].copy_from_slice(&p);
@@ -871,8 +1110,8 @@ impl WorldGenerator for Land {
             for v in w.iter_mut() {
                 *v *= 1.0 - site;
             }
-            w[6] += earth;
-            w[7] += mud;
+            w[recipes::EARTH] += earth;
+            w[recipes::MUD] += mud;
         }
         let worn = self.camp_worn(x, z);
         if worn > 0.0 {
