@@ -75,7 +75,8 @@ const FOV_Y: f32 = 50.0;
 const PORTAL_DEMO_TO: &str = "west_way_spire";
 
 fn ground_at(land: &Continent, p: Vec3) -> f32 {
-    land.height(p.x, p.z)
+    // (Under the land, in a dungeon: its floor.)
+    solvane_game::dungeon::ground_under(land, p.x, p.z, p.y)
 }
 
 /// The camp the demo bot fights at.
@@ -428,7 +429,12 @@ impl Cam {
             .cast_sphere_ignoring(pivot, -forward, 0.25, want, me)
             .map_or(want, |hit| (hit.distance - 0.1).max(0.6));
         let mut eye = pivot - forward * room;
-        eye.y = eye.y.max(land.height(eye.x, eye.z) + 0.5);
+        // On the land the eye stays above it (a slope behind the player).
+        // Under it, in a dungeon, the rock is a collider and the sweep above
+        // has kept the eye in the air.
+        if feet.y > land.height(feet.x, feet.z) - 1.0 {
+            eye.y = eye.y.max(land.height(eye.x, eye.z) + 0.5);
+        }
         world.look_first_person(eye, self.yaw, self.pitch);
     }
 }
@@ -1008,7 +1014,12 @@ fn start_play(
         host.spawn_camps(camps, &camp_ground).map_err(bad)?;
     }
     let creature_models =
-        CreatureModels::load(&root().join("assets/creatures"), looks, &creatures)?;
+        CreatureModels::load(
+            &root().join("assets/creatures"),
+            &root().join("../assets"),
+            looks,
+            &creatures,
+        )?;
     // Butterflies, songbirds, midges, fireflies and moths round the player.
     let mut ambient =
         solvane_game::ambient::Ambient::new(area.clone(), continent.clone(), 0x0501_7A2E)?;
@@ -1200,6 +1211,37 @@ fn start_play(
             way_in = Some(way);
         }
     }
+    // SOLVANE_AT=<x>,<z>[,<yaw>]: start at that spot of the map, for a shot
+    // of something that stands there (a camp, a doorway). With
+    // <x>,<y>,<z>,<yaw> the start is a dungeon's floor near that height.
+    let mut start_floor = None;
+    if let Some(v) = setting("SOLVANE_AT") {
+        let n: Vec<f32> = v
+            .split(',')
+            .map(|s| s.trim().parse::<f32>())
+            .collect::<Result<_, _>>()
+            .map_err(|e| bad(format!("SOLVANE_AT={v}: {e}")))?;
+        match n[..] {
+            [x, z] => start.at = [x, z],
+            [x, z, yaw] => {
+                start.at = [x, z];
+                start.yaw_deg = yaw;
+            }
+            [x, y, z, yaw] => {
+                start.at = [x, z];
+                start.yaw_deg = yaw;
+                start_floor = Some(
+                    solvane_game::dungeon::camp_floor(&continent, x, z, y)
+                        .map_err(|e| bad(format!("SOLVANE_AT={v}: {e}")))?,
+                );
+            }
+            _ => {
+                return Err(bad(format!(
+                    "SOLVANE_AT={v}: use x,z or x,z,yaw or x,y,z,yaw"
+                )))
+            }
+        }
+    }
     if inn_demo && way_in.is_none() {
         return Err(bad("SOLVANE_DEMO=inn needs SOLVANE_START=<town>:inn"));
     }
@@ -1254,7 +1296,7 @@ fn start_play(
     }
     let feet0 = Vec3::new(
         start.at[0],
-        continent.height(start.at[0], start.at[1]) + 0.05,
+        start_floor.unwrap_or_else(|| continent.height(start.at[0], start.at[1])) + 0.05,
         start.at[1],
     );
     // A saved character stands where it was (on this map), else at the start.
@@ -1278,9 +1320,11 @@ fn start_play(
         .and_then(|c| c.place.as_ref())
         .filter(|p| p.map == map_id)
     {
+        // (In a dungeon: on its floor, not on the hill above.)
         feet0 = Vec3::new(
             p.feet[0],
-            continent.height(p.feet[0], p.feet[2]) + 0.05,
+            solvane_game::dungeon::ground_under(&continent, p.feet[0], p.feet[2], p.feet[1])
+                + 0.05,
             p.feet[2],
         );
         start.yaw_deg = p.yaw_deg;
@@ -2454,7 +2498,14 @@ fn start_play(
                 let models = creature_models.looks.models_of(&m.creature).map_err(bad)?;
                 let model = models[m.variant % models.len()].clone();
                 let cm = &creature_models.models[&model];
-                let at = Vec3::new(m.feet[0], area.height(m.feet[0], m.feet[2]), m.feet[2]);
+                // On the land, or on a dungeon's floor (the host knows the height).
+                let at = Vec3::new(
+                    m.feet[0],
+                    solvane_game::dungeon::ground_under(
+                        &continent, m.feet[0], m.feet[2], m.feet[1],
+                    ),
+                    m.feet[2],
+                );
                 let e = world.spawn_animated_shared(
                     cm.model.clone(),
                     Place::new(at.x, at.y, at.z)
@@ -2495,7 +2546,10 @@ fn start_play(
             let mut f = o.teleport.map_or(mb.feet, Vec3::from_array);
             f.x += o.velocity[0] * frame.dt;
             f.z += o.velocity[2] * frame.dt;
-            f.y = area.height(f.x, f.z);
+            // A mob that stands still keeps its ground.
+            if f.x != mb.feet.x || f.z != mb.feet.z || o.teleport.is_some() {
+                f.y = solvane_game::dungeon::ground_under(&continent, f.x, f.z, f.y);
+            }
             mb.feet = f;
             let scale = creature_models.models[&mb.model].scale;
             world.set_place(
@@ -3345,7 +3399,14 @@ fn start_play(
         // (Not while SOLVANE_HERD holds the camera on a herd far off: the land streams
         // round the camera there, not round the player.)
         if shot_herd.is_none() && shot_cat.is_none() {
-            world.check("the player stays on the land", feet.y > ground - 0.6);
+            // (On it, or under it in a dungeon's air.)
+            let in_dungeon = continent
+                .dungeon_at(feet.x, feet.z)
+                .is_some_and(|w| w.open((feet + Vec3::Y).to_array()) > 0.0);
+            world.check(
+                "the player stays on the land",
+                feet.y > ground - 0.6 || in_dungeon,
+            );
         }
         if let Some(last) = last_feet {
             moved_m += Vec3::new(feet.x - last.x, 0.0, feet.z - last.z).length();
@@ -3362,9 +3423,14 @@ fn start_play(
         }
         for b in mob_bodies.values() {
             let p = world.world_transform(b.entity)?.w_axis.truncate();
+            // On the land, or under it on a dungeon's floor.
+            let land = continent.height(p.x, p.z);
+            let floor = continent
+                .dungeon_at(p.x, p.z)
+                .and_then(|w| w.floor_below([p.x, p.y + 1.5, p.z], 5.0));
             world.check(
                 "mobs stand on the land",
-                (p.y - area.height(p.x, p.z)).abs() < 0.3,
+                (p.y - land).abs() < 0.3 || floor.is_some_and(|f| (p.y - f).abs() < 0.3),
             );
         }
         if bot.phase() == solvane_game::bot::FightPhase::Done {
