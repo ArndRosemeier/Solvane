@@ -43,7 +43,10 @@ impl CritterGround for CritterLand {
         if self.town(x, z) {
             return Habitat::Town;
         }
-        if c.slope(x, z) > 0.7 || c.road_at(x, z).is_some_and(|r| r.distance < r.width_m * 0.5) {
+        if c.slope(x, z) > 0.7
+            || c.road_at(x, z)
+                .is_some_and(|r| r.distance < r.width_m * 0.5)
+        {
             return Habitat::Bare;
         }
         let here = tree_cover(&self.area, c, x, z);

@@ -264,6 +264,7 @@ impl Others {
             if order.teleport.is_some() {
                 f.y = feet[1];
             }
+            let rose_mps = (f.y - o.feet.y) / dt.max(1e-3);
             o.feet = f;
             let turn = crate::bot::angle_diff(yaw, o.yaw);
             o.yaw += turn.clamp(-720.0 * dt, 720.0 * dt);
@@ -274,6 +275,13 @@ impl Others {
                     .with_scale(o.scale),
             )?;
             let u = host.fight().unit(p.unit);
+            // Afloat as Engine floats a swimmer of this size (its Swim).
+            let swim = engine::physics::Swim::for_height(1.8 * o.scale);
+            let level = world.water_level_at(f.x, f.y, f.z);
+            let water = crate::bodies::Afloat {
+                swimming: level.is_some_and(|l| l - f.y > swim.float_depth - 0.15),
+                under: level.is_some_and(|l| f.y + swim.eye_height < l),
+            };
             o.rig.drive(
                 world,
                 o.entity,
@@ -281,6 +289,13 @@ impl Others {
                 p.forward < 0.0,
                 u.engaged(),
                 !u.alive(),
+                water,
+                crate::bodies::OnWall {
+                    climbing: p.climb.climbing,
+                    mantling: p.climb.mantling,
+                    up_mps: if p.climb.climbing { rose_mps } else { 0.0 },
+                    right_mps: 0.0,
+                },
             )?;
             if let Some(wd) = o.wardrobe.as_mut() {
                 if wd.sync(world, o.entity, rules, &self.looks, &p.inventory)? {

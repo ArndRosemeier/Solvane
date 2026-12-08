@@ -18,13 +18,21 @@ fn main() {
     let cell: f32 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(8.0);
     let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
     let map = WorldMap::load(&data, id).expect("map");
-    let patch = map.maps.first().map(|m| Arc::new(Area::load(&data.join("areas"), &m.id).expect("patch")));
+    let patch = map
+        .maps
+        .first()
+        .map(|m| Arc::new(Area::load(&data.join("areas"), &m.id).expect("patch")));
     let t = Instant::now();
     let c = Continent::new(map, patch, cell);
     println!("baked at {cell} m in {:.2} s", t.elapsed().as_secs_f32());
 
     for (i, l) in c.lakes.iter().enumerate() {
-        println!("lake {:<14} map level {:>7.1}  land allows {:>7.1}", l.id, l.level, c.lake_level_from_land(i));
+        println!(
+            "lake {:<14} map level {:>7.1}  land allows {:>7.1}",
+            l.id,
+            l.level,
+            c.lake_level_from_land(i)
+        );
     }
     for r in &c.rivers {
         let s = &r.surface;
@@ -47,12 +55,20 @@ fn main() {
             }
             let ds = (b[0] - a[0]).hypot(b[1] - a[1]);
             let g = (c.height(b[0], b[1]) - c.height(a[0], a[1])).abs() / ds;
-            if g > worst && c.river_at(b[0], b[1]).is_none_or(|n| n.distance > n.width_m) {
+            if g > worst
+                && c.river_at(b[0], b[1])
+                    .is_none_or(|n| n.distance > n.width_m)
+            {
                 worst = g;
                 at = a;
             }
         }
-        println!("road {:<22} worst grade {:>5.1}% (limit {:.0}%) at {at:?}", r.id, worst * 100.0, max_grade(&r.class) * 100.0);
+        println!(
+            "road {:<22} worst grade {:>5.1}% (limit {:.0}%) at {at:?}",
+            r.id,
+            worst * 100.0,
+            max_grade(&r.class) * 100.0
+        );
     }
 
     // A shaded picture, 4 m a pixel.
@@ -78,7 +94,10 @@ fn main() {
             let col: [f32; 3] = if let Some(l) = c.water_level(x, z).filter(|l| *l > hh) {
                 let d = (l - hh).min(20.0) / 20.0;
                 [60.0 - 30.0 * d, 120.0 - 50.0 * d, 160.0 - 40.0 * d]
-            } else if c.road_at(x, z).is_some_and(|r| r.distance < r.width_m * 0.5 + 1.0) {
+            } else if c
+                .road_at(x, z)
+                .is_some_and(|r| r.distance < r.width_m * 0.5 + 1.0)
+            {
                 [90.0, 70.0, 45.0]
             } else {
                 let t = (hh / 260.0).clamp(0.0, 1.0);

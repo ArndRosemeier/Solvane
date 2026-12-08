@@ -1318,7 +1318,15 @@ mod tests {
                 }
             }
         }
-        assert_eq!(order[..4], ["title_orrery", "title_heroic", "title_orrery", "title_heroic"]);
+        assert_eq!(
+            order[..4],
+            [
+                "title_orrery",
+                "title_heroic",
+                "title_orrery",
+                "title_heroic"
+            ]
+        );
         b.run(&wild(DOWNS, "day"), 0.2);
         assert_eq!(b.deck.id(Slot::Calm), None);
         b.run(&wild(DOWNS, "day"), 12.0);

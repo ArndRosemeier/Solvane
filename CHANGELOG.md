@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.162 (2026-12-08)
+- **Swimming** (Arnd: "swimming is not in yet"). Walk into deep water and you swim: tread water when still, crawl when moving (Mixamo swim clips), Space or the rise key comes up, walking down dives. Under water a breath bar runs out in 30 s, then you drown slowly until you surface. Swimming is 0.6 of the run speed. Splash in, strokes, dive and surface sounds; small wakes and rings spread behind a swimmer or wader, and no grass grows under water (Engine 0.215, 0.218, 0.219). Mobs that follow you into water float with their heads out; co-op guests see you swim. Demo: `SOLVANE_DEMO=swim` (finds a shore, 13 checks).
+- **Climbing** (Arnd: "we will also need climbing"). Walk into a steep wall, cliff, palisade or tower for a moment and you take hold: walking into it climbs up, away from it climbs down, sideways shimmies; at the top you pull yourself over, onto a low wall or box you pull straight up, and Space pushes off (Engine 0.217 `Character::climbs`). Climbing is 0.3 of the run speed (`climb_mult` in data/world.json), you face the wall, and height climbed never counts as a fall. Mixamo climb clips (hang, up, down, left, right, ledge pull-up, onto a box); co-op guests see you climb. Demo: `SOLVANE_DEMO=climb SOLVANE_START=oakhaven` (finds a tall wall, 10 checks).
+- Concepts and paint-over targets with their work lists: `calibration/swim/`, `calibration/climb/`.
+
 ## 0.161 (2026-12-08)
 - **Ferns on the Pineward's forest floor** (Arnd: "pinewards is lacking other details too"). Knee-high bracken (Engine 0.216 `fern_model`) grows thick under the woods and in patches out in the open; recipe field `ferns` (Pineward 1.0). Shots: `calibration/regions/pineward/shots/tour*-v3.png`.
 - **No rocks hanging in the air on steep walls.** Loose rocks and talus blocks were set on ground of any steepness, and on the Gnollcrag gorge walls (drawn smoother than their height) they hung in mid-air. They now keep to ground no steeper than 1.4 (about 55°).

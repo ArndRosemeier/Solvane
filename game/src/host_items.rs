@@ -404,6 +404,7 @@ mod tests {
                 feet: at,
                 grounded: true,
                 velocity: [0.0; 3],
+                ..Default::default()
             },
         );
     }

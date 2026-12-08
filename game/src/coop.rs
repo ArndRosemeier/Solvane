@@ -123,6 +123,7 @@ pub fn steers(intent: &Intent) -> bool {
             | Intent::Walk(_)
             | Intent::AutoRun(_)
             | Intent::Jump
+            | Intent::Rise(_)
     )
 }
 
@@ -457,6 +458,9 @@ impl GuestSide {
             velocity: [q(y.sin() * s), 0.0, q(y.cos() * s)],
             grounded: p.grounded,
             yaw_deg: p.yaw_deg.round(),
+            swimming: p.swim.swimming,
+            under: p.swim.under,
+            climb: p.climb,
         };
         if self.sent.as_ref() == Some(&moved) {
             return;
@@ -614,6 +618,7 @@ impl BotGuest {
                     feet,
                     grounded: true,
                     velocity: o.velocity,
+                    ..Default::default()
                 },
             );
         }

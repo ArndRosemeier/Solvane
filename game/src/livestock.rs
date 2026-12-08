@@ -156,7 +156,10 @@ impl Shelf {
             &EngineLimits::default(),
         )?);
         let mut models = self.models.lock().expect("shelf");
-        Ok(models.entry(file.to_string()).or_insert((model, None)).clone())
+        Ok(models
+            .entry(file.to_string())
+            .or_insert((model, None))
+            .clone())
     }
 
     /// The animal of a stock in a coat, read and prepared now if it is not
@@ -316,7 +319,10 @@ impl Livestock {
         ground: &dyn Fn(f32, f32) -> f32,
         herds: usize,
     ) -> EngineResult<bool> {
-        let end = planting.next.saturating_add(herds).min(planting.herds.len());
+        let end = planting
+            .next
+            .saturating_add(herds)
+            .min(planting.herds.len());
         for k in planting.next..end {
             let p = &planting.herds[k];
             let mut herd = Herd::new(p.pen.clone()).seed(p.seed);
@@ -344,7 +350,10 @@ impl Livestock {
 
     /// Which stock an animal kind is (any coat).
     pub fn stock_of(&self, kind: AnimalKind) -> Option<Stock> {
-        self.kinds.iter().find(|(_, k)| **k == kind).map(|((s, _), _)| *s)
+        self.kinds
+            .iter()
+            .find(|(_, k)| **k == kind)
+            .map(|((s, _), _)| *s)
     }
 
     /// The herds (to read where the animals are).

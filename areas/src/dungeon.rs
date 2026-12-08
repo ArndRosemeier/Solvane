@@ -562,8 +562,10 @@ impl Warren {
                         let a = (k as f32 + 0.5) / n as f32 * TAU
                             + (unit(hash3(seed, k as i64, (at[0] * 10.0) as i64)) - 0.5) * 0.6;
                         // (Round the chamber in its own, turned frame.)
-                        let (dx, dz) =
-                            chamber_to_map(*yaw_deg, [a.sin() * size[0] * 0.62, a.cos() * size[2] * 0.62]);
+                        let (dx, dz) = chamber_to_map(
+                            *yaw_deg,
+                            [a.sin() * size[0] * 0.62, a.cos() * size[2] * 0.62],
+                        );
                         let q = [at[0] + dx, at[1] + 2.0, at[2] + dz];
                         if let Some(f) = self.floor_below(q, 4.0) {
                             out.push(LightSpot {

@@ -195,6 +195,7 @@ fn a_guest_joins_fights_and_sees_the_same_fight() {
             feet: [18.5, 0.0, 0.0],
             grounded: true,
             velocity: [0.0; 3],
+            ..Default::default()
         },
     );
     g.act(c, Intent::Target(Some(gnoll as u32)));
@@ -334,6 +335,7 @@ fn the_demo_friend_joins_the_hosts_fight() {
             feet: [18.5, 0.0, 0.0],
             grounded: true,
             velocity: [0.0; 3],
+            ..Default::default()
         },
     );
     t.host

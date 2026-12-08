@@ -234,6 +234,17 @@ pub struct StepSounds {
     pub land_hard: String,
     /// Falls from this height land hard, m.
     pub hard_fall_m: f32,
+    /// Swimming: in, each stroke, under, up.
+    pub water: WaterSounds,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct WaterSounds {
+    pub splash_in: String,
+    pub stroke: String,
+    pub dive: String,
+    pub surface: String,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -641,6 +652,10 @@ impl SoundBook {
             &self.steps.jump,
             &self.steps.land_soft,
             &self.steps.land_hard,
+            &self.steps.water.splash_in,
+            &self.steps.water.stroke,
+            &self.steps.water.dive,
+            &self.steps.water.surface,
         ] {
             w!("steps", s);
         }
@@ -857,6 +872,17 @@ impl SoundBook {
         match e {
             Event::Fight(fe) => self.fight_cues(fe, cast, own, &mut out),
             Event::Jumped { who } => out.extend(at_player(*who, &self.steps.jump)),
+            Event::Water { who, change } => {
+                use crate::host::WaterChange as W;
+                let w = &self.steps.water;
+                let set = match change {
+                    W::Entered => Some(&w.splash_in),
+                    W::Dived => Some(&w.dive),
+                    W::Surfaced => Some(&w.surface),
+                    W::Left => None,
+                };
+                out.extend(set.and_then(|s| at_player(*who, s)));
+            }
             Event::Landed { who, fall_m } if *fall_m > 0.2 => {
                 let set = if *fall_m >= self.steps.hard_fall_m {
                     &self.steps.land_hard
@@ -1789,6 +1815,13 @@ impl Sounds {
         if let Some(gear) = self.book.steps.gear.get(armour).cloned() {
             self.play(world, &gear, Some(at + Vec3::Y), gain, 1.0)?;
         }
+        Ok(())
+    }
+
+    /// One swimming stroke at `at` (the swim clips' `stroke` events).
+    pub fn stroke(&mut self, world: &mut World, at: Vec3, gain: f32) -> EngineResult<()> {
+        let set = self.book.steps.water.stroke.clone();
+        self.play(world, &set, Some(at), gain, 1.0)?;
         Ok(())
     }
 
