@@ -72,6 +72,9 @@ pub const FORCED_MPS: f32 = 24.0;
 /// Mobs keep their centre this far from whoever they fight, so bodies don't
 /// overlap (well inside melee reach).
 pub const PERSONAL_M: f32 = 1.3;
+/// A body held back by something solid leads the fight once the fight's
+/// place is this far ahead of it (m).
+pub const HELD_LEAD_M: f32 = 1.5;
 
 /// How fast players move, from the rules (`combat.json` run_speed and
 /// `world.json` movement).
@@ -1393,8 +1396,9 @@ impl Host {
         self.update_site(who);
     }
 
-    /// Engine's report of where a mob is.
-    pub fn report_mob(&mut self, unit: UnitId, feet: [f32; 3]) {
+    /// Engine's report of where a mob is. `held`: something solid in its
+    /// way (a trunk, a rock, a fence) kept its body from the step it was told.
+    pub fn report_mob(&mut self, unit: UnitId, feet: [f32; 3], held: bool) {
         if let Some(m) = self.mobs.get_mut(&unit) {
             m.feet = feet;
             // The body follows the fight's place; it only leads where it
@@ -1404,12 +1408,16 @@ impl Host {
             if !m.gone && m.dead_since.is_none() {
                 let u = self.fight.unit(unit);
                 let p = u.pos();
-                // In its camp, out of any fight, the body is all there is:
-                // the fight learns where it went.
+                // In its camp or on its round, out of any fight, the body is
+                // all there is: the fight learns where it went.
                 let own_way = (m.life.is_some() || self.patrols.contains_key(&m.camp))
                     && !u.engaged()
                     && !m.returning;
-                if m.route.is_empty() && !own_way {
+                // Held back until the fight's place is well ahead (the far
+                // side of a fence): the body leads, so nothing fights
+                // through what it cannot walk through.
+                let behind = held && flat(p, feet) > HELD_LEAD_M;
+                if m.route.is_empty() && !own_way && !behind {
                     // Keep the fight's lead, on the ground the body stands on.
                     self.fight.set_pos(unit, [p[0], feet[1], p[2]]);
                 } else {
@@ -2087,7 +2095,7 @@ mod tests {
                 let mut f = o.teleport.unwrap_or(m.feet);
                 f[0] += o.velocity[0] * dt;
                 f[2] += o.velocity[2] * dt;
-                h.report_mob(u, f);
+                h.report_mob(u, f, false);
             }
         }
     }

@@ -75,7 +75,7 @@ fn frame(h: &mut Host, dt: f32) {
         if let Some(o) = h.mob_order(u, dt) {
             let f = o.teleport.unwrap_or(feet);
             let (x, z) = (f[0] + o.velocity[0] * dt, f[2] + o.velocity[2] * dt);
-            h.report_mob(u, [x, ground(x, z), z]);
+            h.report_mob(u, [x, ground(x, z), z], false);
         }
     }
 }
