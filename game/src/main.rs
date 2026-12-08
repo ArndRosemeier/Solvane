@@ -470,10 +470,30 @@ struct Cam {
     /// close, so it stands in the room with the player and not out in the
     /// street looking in through the door.
     indoors: f32,
+    /// 0 on land, 1 swimming (eased): the camera comes down and close,
+    /// just over the water, so the swimmer fills the frame.
+    swim: f32,
+    /// 0 above, 1 with the head under (eased): the camera follows the
+    /// diver under the surface.
+    under: f32,
+    /// 0 on the ground, 1 on a wall (eased): the camera comes in and looks
+    /// up the wall a little.
+    wall: f32,
+    /// The water surface at the player this frame, when in water.
+    surface: Option<f32>,
 }
 
 /// How far behind the player the camera stays under a roof, m.
 const INDOOR_CAM_M: f32 = 3.2;
+/// How far behind a swimmer the camera stays, m.
+const SWIM_CAM_M: f32 = 4.0;
+/// The swimmer's pivot above the water, m (the head is at the surface).
+const SWIM_PIVOT_M: f32 = 0.6;
+/// How far behind a climber the camera stays, m.
+const CLIMB_CAM_M: f32 = 4.4;
+/// The eye keeps this far off the surface on either side, so the waterline
+/// never cuts through the view.
+const WATERLINE_GAP_M: f32 = 0.3;
 
 impl Cam {
     /// Ease towards the player's facing (`dt` seconds on); the orbit eases
@@ -486,27 +506,64 @@ impl Cam {
         self.yaw += angle_diff(want, self.yaw) * (1.0 - (-dt * 6.0).exp());
     }
 
+    /// The player's water and wall this frame (`feet` y, Engine's state).
+    fn body(&mut self, feet_y: f32, state: &CharacterState, dt: f32) {
+        let ease = |v: &mut f32, to: bool| {
+            *v += (f32::from(u8::from(to)) - *v) * (1.0 - (-dt * 3.0).exp());
+        };
+        let holding = state.climbing || state.mantling;
+        ease(&mut self.swim, state.swimming && !holding);
+        ease(&mut self.under, state.head_under && !holding);
+        ease(&mut self.wall, state.climbing);
+        self.surface = (state.water_depth > 0.0 && !holding).then(|| feet_y + state.water_depth);
+    }
+
     fn place(&mut self, world: &mut World, land: &Continent, me: EntityId, feet: Vec3, dt: f32) {
-        let (y, p) = (self.yaw.to_radians(), self.pitch.to_radians());
+        // Swimming the view flattens out over the water; under it, it looks
+        // down on the diver a little; on a wall it looks up the wall.
+        let mut pitch = self.pitch + (-4.0 - self.pitch) * self.swim;
+        pitch += (-14.0 - pitch) * self.under;
+        pitch += (6.0 - pitch) * self.wall;
+        let (y, p) = (self.yaw.to_radians(), pitch.to_radians());
         let forward = Vec3::new(y.sin() * p.cos(), p.sin(), y.cos() * p.cos());
         // The pivot sits above the head, so the player stands low in the frame.
-        let pivot = feet + Vec3::Y * 2.15;
+        // A swimmer's head is at the surface: the pivot comes down to just over
+        // it, and under it to the diver's back; a climber's to the shoulders.
+        let mut lift = 2.15;
+        if let Some(s) = self.surface {
+            lift += (s + SWIM_PIVOT_M - feet.y - lift) * self.swim;
+            lift += (1.2 - lift) * self.under;
+        }
+        lift += (1.6 - lift) * self.wall;
+        let pivot = feet + Vec3::Y * lift;
         // A roof overhead (a ceiling, a cave): come close.
         let roofed = world.cast_ray_ignoring(pivot, Vec3::Y, 9.0, me).is_some();
         let to = if roofed { 1.0 } else { 0.0 };
         self.indoors += (to - self.indoors) * (1.0 - (-dt * 4.0).exp());
-        let want = self.distance + (self.distance.min(INDOOR_CAM_M) - self.distance) * self.indoors;
+        let mut want = self.distance + (self.distance.min(INDOOR_CAM_M) - self.distance) * self.indoors;
+        want += (want.min(SWIM_CAM_M) - want) * self.swim.max(self.under);
+        want += (want.min(CLIMB_CAM_M) - want) * self.wall;
         let room = world
             .cast_sphere_ignoring(pivot, -forward, 0.25, want, me)
             .map_or(want, |hit| (hit.distance - 0.1).max(0.6));
         let mut eye = pivot - forward * room;
+        // In water the eye is clearly over the surface, or, once the head
+        // has gone under, clearly below it (Engine draws the view from under
+        // the water there).
+        if let Some(s) = self.surface {
+            eye.y = if self.under > 0.5 {
+                eye.y.min(s - WATERLINE_GAP_M)
+            } else {
+                eye.y.max(s + WATERLINE_GAP_M)
+            };
+        }
         // On the land the eye stays above it (a slope behind the player).
         // Under it, in a dungeon, the rock is a collider and the sweep above
         // has kept the eye in the air.
         if feet.y > land.height(feet.x, feet.z) - 1.0 {
             eye.y = eye.y.max(land.height(eye.x, eye.z) + 0.5);
         }
-        world.look_first_person(eye, self.yaw, self.pitch);
+        world.look_first_person(eye, self.yaw, pitch);
     }
 }
 
@@ -1956,6 +2013,10 @@ fn start_play(
         distance: 6.2,
         yaw: start.yaw_deg,
         indoors: 0.0,
+        swim: 0.0,
+        under: 0.0,
+        wall: 0.0,
+        surface: None,
     };
     let shot_view = match setting("SOLVANE_VIEW") {
         None => None,
@@ -3453,6 +3514,7 @@ fn start_play(
         } else if inv_ui.open {
             items_check.doll_cam(world, &area, feet, drawn_yaw);
         } else {
+            cam.body(feet.y, &state, frame.dt);
             cam.place(world, &continent, me, feet, frame.dt);
             world.report("camera under a roof", format!("{:.2}", cam.indoors));
         }
