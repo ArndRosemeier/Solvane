@@ -59,6 +59,7 @@ use solvane_game::space::LandSpace;
 use solvane_game::title::{Title, TitleOut};
 use solvane_game::townsfolk::{Folk, FolkSpec};
 use solvane_game::wildlife::Wildlife;
+use solvane_game::world_map::{Charting, MapUi, MapView};
 use solvane_game::{item_view, land, view};
 use solvane_rules::fight::{Cause, FightEvent};
 use solvane_rules::quests::QuestBook;
@@ -1577,6 +1578,20 @@ fn start_play(
         .as_ref()
         .map(|d| solvane_game::outfit::Wardrobe::new(d, rig.model.clone()));
     let mut inv_ui = InventoryUi::new(&root().join("ui"), item_looks.clone())?;
+    // The world map (M) and the minimap: the land as far as the character
+    // has charted it (systems/MAP.md). SOLVANE_MAP=open opens the map at
+    // the start (shots), =<zoom> opens it that close (1..6).
+    let mut charting = Charting::new(&continent.map, &root().join("../data")).map_err(bad)?;
+    if let Some(c) = &character {
+        charting.load(&c.chart);
+    }
+    let mut map_ui = MapUi::new(
+        &root().join("../assets"),
+        &continent.map.id,
+        UiSkin::load(root().join("ui/skin.json"))?,
+    )
+    .map_err(bad)?;
+    let map_shot = setting("SOLVANE_MAP");
     let mut loot_click = LootClick::default();
     // The player's face: blinks, and a wince when hit (morph targets of the Actors player).
     let mut face = solvane_game::face::Face::default();
@@ -2060,6 +2075,8 @@ fn start_play(
                 if let Some(new) =
                     host.character_save(who, c, front::WORLD, &map_id, played_s, now_s(), version())
                 {
+                    let mut new = new;
+                    new.chart = charting.save();
                     saves.save_character(&new).map_err(|e| bad(e.0))?;
                     character = Some(new);
                 }
@@ -2238,6 +2255,7 @@ fn start_play(
             && (paused || !targeting)
             && !inv_ui.open
             && !quest_ui.open()
+            && !map_ui.open
             && portal_menu.is_none()
         {
             paused = !paused;
@@ -2290,12 +2308,7 @@ fn start_play(
         {
             clock_s = SkyClock::hour_later(&rules.world, clock_s);
         }
-        frame.ui.text_styled(
-            Anchor::TopRight,
-            SkyClock::label(&rules.world, clock_s),
-            15.0,
-            rgb(225, 220, 205),
-        );
+        // The day and hour are on the minimap's plaque (world_map.rs).
         // Co-op: the code friends join with, and who is here.
         let coop_line = match &session {
             Session::Hosting(hs) => hs.code().map(|c| {
@@ -2353,6 +2366,8 @@ fn start_play(
             apply_grade(world, &light, cam.indoors)?;
         }
         if !demo && !paused {
+            let me_xz = world.world_transform(me)?.w_axis.truncate();
+            map_ui.keys(frame, [me_xz.x, me_xz.z]);
             inv_ui.keys(&frame.input);
             for i in quest_ui.keys(&frame.input, frame.ui.ctx(), talk_near.as_deref()) {
                 session.act(&mut host, who, i);
@@ -3201,7 +3216,7 @@ fn start_play(
             if ctx.input(|i| i.pointer.primary_clicked()) && ctx.wants_pointer_input() {
                 sounds.ui(world, "click")?;
             }
-            let open = inv_ui.open || quest_ui.open() || paused;
+            let open = inv_ui.open || quest_ui.open() || paused || map_ui.open;
             if open != ui_open {
                 sounds.ui(world, if open { "open" } else { "close" })?;
                 ui_open = open;
@@ -3396,7 +3411,20 @@ fn start_play(
             numbers_seen = numbers_seen.max(combat_hud.numbers(frame, world, &numbers));
         }
         // The HUD (moon-glass skin). The inventory screen has the whole frame: no HUD under it.
-        if let Some(v) = view::combat(&host, who).filter(|_| !inv_ui.open && !face_shot) {
+        // The chart grows round every player; the map's art arrives from its thread.
+        let players: Vec<(u8, [f32; 2])> =
+            host.players().map(|(p, a)| (p.0, [a.feet[0], a.feet[2]])).collect();
+        for name in charting.update(&players) {
+            combat_hud.say(format!("{name} is added to your map."), "gold");
+        }
+        map_ui.upload(frame.ui.ctx());
+        if let Some(z) = map_shot.as_deref().filter(|_| !map_ui.open) {
+            map_ui.set_open(true, now, [feet.x, feet.z]);
+            map_ui.zoom_to(z.parse().unwrap_or(1.0));
+        }
+        world.report("chart_cells", charting.chart.seen_count());
+        world.report("chart_places", charting.chart.places.len());
+        if let Some(v) = view::combat(&host, who).filter(|_| !inv_ui.open && !face_shot && !map_ui.open) {
             let walk = view::hud(&host, who);
             let party = view::party(&host, who);
             let target_model = v
@@ -3434,6 +3462,40 @@ fn start_play(
             if out.bags {
                 inv_ui.open = true;
             }
+        }
+        // The minimap over the HUD, or the map screen instead of it.
+        if !inv_ui.open && !face_shot {
+            let party: Vec<[f32; 2]> = host
+                .players()
+                .filter(|(p, _)| *p != who)
+                .map(|(_, a)| [a.feet[0], a.feet[2]])
+                .collect();
+            let foes: Vec<[f32; 2]> = host
+                .mobs()
+                .filter(|m| !m.gone && m.dead_since.is_none() && !m.underground)
+                .map(|m| [m.feet[0], m.feet[2]])
+                .filter(|f| (f[0] - feet.x).hypot(f[1] - feet.z) < 520.0)
+                .collect();
+            let walk = view::hud(&host, who);
+            let mv = MapView {
+                me: [feet.x, feet.z],
+                yaw_deg: drawn_yaw,
+                party: &party,
+                foes: &foes,
+                region: walk.as_ref().map_or("", |w| w.region.as_str()),
+                site: walk.as_ref().and_then(|w| w.site.as_deref()),
+                hour: SkyClock::sky_of(&rules.world, clock_s).0,
+                day: SkyClock::sky_of(&rules.world, clock_s).1 as u32 + 1,
+            };
+            if map_ui.open {
+                map_ui.screen(frame, &charting, &mv);
+                if map_shot.is_some() && now > 0.5 {
+                    world.check("the world map shows its land", map_ui.tiles_shown() > 0);
+                }
+            } else if view::combat(&host, who).is_some() {
+                map_ui.minimap(frame, &charting, &mv);
+            }
+            world.report("map_tiles_shown", map_ui.tiles_shown());
         }
 
         parts.mark(world, "hud");
@@ -3968,7 +4030,8 @@ fn start_play(
                     now_s(),
                     version(),
                 ) {
-                    Some(new) => {
+                    Some(mut new) => {
+                        new.chart = charting.save();
                         // A guest saves its character; the world is the host's.
                         let guest = session.guest();
                         let wrote = saves.save_character(&new).and_then(|_| {

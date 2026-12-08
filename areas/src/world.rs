@@ -55,6 +55,9 @@ pub struct Region {
     /// The bestiary zone id.
     pub id: String,
     pub name: String,
+    /// Where the world map writes its name.
+    #[serde(default)]
+    pub label_at: Option<P2>,
     pub levels: [u32; 2],
     pub biome: String,
     /// The region's ground, sea included, as one or more rings.

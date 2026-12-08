@@ -17,6 +17,7 @@
 //! `main.rs` wires them into one per-frame closure.
 
 pub mod ambient;
+pub mod atlas;
 pub mod bard_music;
 pub mod bodies;
 pub mod bot;
@@ -66,4 +67,5 @@ pub mod town_cats;
 pub mod towns;
 pub mod townsfolk;
 pub mod view;
+pub mod world_map;
 pub mod wildlife;
