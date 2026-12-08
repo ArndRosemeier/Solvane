@@ -88,6 +88,45 @@ fn ground_at(land: &Continent, p: Vec3) -> f32 {
     solvane_game::dungeon::ground_under(land, p.x, p.z, p.y)
 }
 
+/// The way round a doorway and in from behind (the portal demo): beside
+/// it, behind it, and a point through it.
+fn round_doorway(at: Vec3, yaw_deg: f32) -> [Vec3; 3] {
+    let y = yaw_deg.to_radians();
+    let (out, right) = (
+        Vec3::new(y.sin(), 0.0, y.cos()),
+        Vec3::new(y.cos(), 0.0, -y.sin()),
+    );
+    [at + right * 3.4 + out * 0.5, at - out * 5.0, at + out * 3.0]
+}
+
+/// Whether a walker gets from `from` along `way` with nothing in it: no
+/// wall, trunk or rock, no step in the ground.
+fn way_is_free(world: &World, land: &Continent, me: EntityId, from: Vec3, way: &[Vec3]) -> bool {
+    let on_ground = |p: Vec3| Vec3::new(p.x, ground_at(land, p), p.z);
+    let mut a = on_ground(from);
+    for &b in way {
+        let b = on_ground(Vec3::new(b.x, a.y, b.z));
+        let steps = (a.distance(b) / 0.4).ceil().max(1.0) as usize;
+        let mut last = a.y;
+        for k in 0..=steps {
+            let p = on_ground(a.lerp(b, k as f32 / steps as f32));
+            if (p.y - last).abs() > 0.35 || world.solid_blocks(p, 0.5) {
+                return false;
+            }
+            last = p.y;
+        }
+        let (c, d) = (a + Vec3::Y * 1.1, b + Vec3::Y * 1.1);
+        if world
+            .cast_sphere_ignoring(c, (d - c).normalize_or_zero(), 0.35, c.distance(d), me)
+            .is_some()
+        {
+            return false;
+        }
+        a = b;
+    }
+    true
+}
+
 /// The camp the demo bot fights at.
 const DEMO_CAMP: &str = "redjaw_lookout";
 
@@ -1137,6 +1176,9 @@ fn start_play(
         "way_spire_portal"
     };
     let portal_demo = portal_demo || gate_demo;
+    // SOLVANE_PORTAL_SIDE=back: the portal demo walks round its doorway and
+    // goes in from behind (a spell's doorway has two faces).
+    let portal_from_behind = setting("SOLVANE_PORTAL_SIDE").is_some_and(|v| v == "back");
     // SOLVANE_DEMO=inn with SOLVANE_START=<town>:inn (or another open
     // house): walk in through the door, no fight.
     let inn_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "inn");
@@ -3305,6 +3347,8 @@ fn start_play(
             cam.place(world, &continent, me, feet, frame.dt);
             world.report("camera under a roof", format!("{:.2}", cam.indoors));
         }
+        // No doorway face between the camera and its player.
+        doorways.clear_view(world, feet + Vec3::Y)?;
         // SOLVANE_HERD: a shot of the n-th planted herd (nearest first; of one stock when
         // named), from 7 m off on the player's side and 2.6 m up, aimed at its middle animal.
         if let (Some((stock, n)), Some(l)) = (shot_herd.as_ref(), towns.livestock()) {
@@ -3652,7 +3696,27 @@ fn start_play(
             if gate_demo && portal_step == 0 {
                 portal_menu = (now > 1.0 && now <= 3.0).then(|| demo_spell.to_string());
             }
-            if portal_step == 0 && now > 3.0 && known {
+            // From behind: first turn to where the way round the doorway
+            // will be free (it opens ahead of the caster, and a field wall
+            // may run there).
+            if portal_from_behind && portal_step == 0 && now > 2.0 {
+                let free = [180.0, 90.0, 270.0, 135.0, 225.0, 45.0, 315.0, 0.0]
+                    .into_iter()
+                    .map(|turn| order.yaw_deg + turn)
+                    .find(|yaw: &f32| {
+                        let y = yaw.to_radians();
+                        let at = feet
+                            + Vec3::new(y.sin(), 0.0, y.cos()) * solvane_game::host::DOOR_AHEAD_M;
+                        way_is_free(world, &continent, me, feet, &round_doorway(at, yaw + 180.0))
+                    });
+                world.check("a free way round the doorway", free.is_some());
+                if let Some(yaw_deg) = free {
+                    session.act(&mut host, who, Intent::Face { yaw_deg });
+                }
+                portal_step = 20;
+            }
+            let start = if portal_from_behind { 20 } else { 0 };
+            if portal_step == start && now > 3.0 && known {
                 session.act(
                     &mut host,
                     who,
@@ -3668,8 +3732,35 @@ fn start_play(
             let open_since = (host.doorways().iter())
                 .find(|d| d.to.as_deref() == Some(demo_to.as_str()))
                 .map(|d| d.until.unwrap_or(0.0) - open_s);
+            // Round the doorway first (beside it, then behind it), then in
+            // through its back face.
+            let near = (host.doorways().iter())
+                .find(|d| d.to.as_deref() == Some(demo_to.as_str()))
+                .map(|d| d.near.clone());
+            if let (10..=12, Some(near)) = (portal_step, &near) {
+                let way = round_doorway(Vec3::from_array(near.at), near.yaw_deg);
+                let to = way[portal_step as usize - 10];
+                let d = Vec3::new(to.x - feet.x, 0.0, to.z - feet.z);
+                if crossed > 0 {
+                    portal_step = 2;
+                } else if portal_step < 12 && d.length() < 0.5 {
+                    portal_step += 1;
+                    // Round it at a run, in through its back at a walk.
+                    if portal_step == 12 {
+                        session.act(&mut host, who, Intent::Walk(true));
+                    }
+                } else if angle_diff(d.x.atan2(d.z).to_degrees(), order.yaw_deg).abs() > 1.0 {
+                    session.act(
+                        &mut host,
+                        who,
+                        Intent::Face {
+                            yaw_deg: d.x.atan2(d.z).to_degrees(),
+                        },
+                    );
+                }
+            }
             if portal_step == 1 && open_since.is_some_and(|t| host.time_s() > t + 1.5) {
-                session.act(&mut host, who, Intent::Walk(true));
+                session.act(&mut host, who, Intent::Walk(!portal_from_behind));
                 session.act(
                     &mut host,
                     who,
@@ -3678,7 +3769,7 @@ fn start_play(
                         right: 0.0,
                     },
                 );
-                portal_step = 2;
+                portal_step = if portal_from_behind { 10 } else { 2 };
             }
             if portal_step == 2 && crossed_at.is_some_and(|t| now > t + 4.0) {
                 session.act(
@@ -3699,6 +3790,15 @@ fn start_play(
                 if now > t + 4.5 {
                     world.check("a portal doorway opened", doorways.opened >= 1);
                     world.check("the player walked through the doorway", crossed >= 1);
+                    if portal_from_behind {
+                        // In from behind comes out behind the far end.
+                        let y = n.door_yaw.to_radians();
+                        let out = Vec3::new(y.sin(), 0.0, y.cos());
+                        world.check(
+                            "in from behind the doorway, out behind its far end",
+                            (feet - Vec3::from_array(n.door)).dot(out) < -0.5,
+                        );
+                    }
                     let d = Vec3::new(n.door[0], 0.0, n.door[2])
                         .distance(Vec3::new(feet.x, 0.0, feet.z));
                     world.check(
