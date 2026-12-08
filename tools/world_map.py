@@ -1,17 +1,21 @@
 """Draw a continent's macro map (data/world/<continent>/map.json) as a page with layers to switch.
 
-    python tools/world_map.py veridia target/world_map/veridia.html
+    python tools/world_map.py veridia target/world_map/veridia.html [--life target/world_camps.json]
 
 Layers: regions (with level bands), coast, ridges, rivers, lakes, roads with their bridges, places by
 kind, the Suncoast patch, a 1 km grid and the labels. North is up (Engine's -z). The page needs no
 network and no build; open it in a browser. Relief and the baked land come with W1, from the areas
 crate.
+
+With --life (the game's `world_camps` example writes it) the page also has the level field and the
+mob camps the game plans (W4): sites, patrols with their rounds, packs.
 """
 import html, json, math, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 continent, out = sys.argv[1], Path(sys.argv[2])
+LIFE = json.loads(Path(sys.argv[sys.argv.index("--life") + 1]).read_text()) if "--life" in sys.argv else None
 M = json.loads((ROOT / "data/world" / continent / "map.json").read_text())
 x0, z0, x1, z1 = M["bounds"]
 S = 0.1  # px per metre: 10 m a pixel
@@ -136,10 +140,35 @@ for gz in range(int(z0 // 1000) * 1000, int(z1) + 1, 1000):
     grid.append(f'<text x="3" y="{(gz - z0) * S - 3:.1f}" font-size="9">z {gz}</text>')
 add("grid", '<g stroke="#000" stroke-opacity="0.15" fill="#000" fill-opacity="0.45">' + "".join(grid) + "</g>")
 
-ORDER = ["sea", "regions", "coast", "ridges", "lakes", "rivers", "footprints", "roads", "patch", "places", "grid", "levels", "labels"]
+if LIFE:
+    lv = LIFE["levels"]
+    step, (ox, oz) = lv["step_m"], lv["origin"]
+    for j, row in enumerate(lv["rows"]):
+        for i, v in enumerate(row):
+            if v < 0:
+                continue
+            t = max(0.0, min(1.0, (v - 1) / 59))
+            hue = 120 - 120 * min(1.0, t * 4)  # green at level 1 .. red at 16 and above
+            add("life_levels", f'<rect x="{(ox + (i - 0.5) * step - x0) * S:.1f}" y="{(oz + (j - 0.5) * step - z0) * S:.1f}" '
+                               f'width="{step * S:.1f}" height="{step * S:.1f}" fill="hsl({hue:.0f},70%,48%)" fill-opacity="0.38">'
+                               f'<title>level {v}</title></rect>')
+    for c in LIFE["camps"]:
+        cx, cy = ((c["at"][0] - x0) * S, (c["at"][1] - z0) * S)
+        tip = f'{esc(c["name"])} ({esc(c["id"])}) · {c["kind"]} · ' + esc(", ".join(c["mobs"]))
+        if c.get("route"):
+            add("camps", f'<path d="{path(c["route"])}" fill="none" stroke="#7a1010" stroke-width="1.4" stroke-dasharray="3 2"/>')
+        colour = {"site": "#b3261e", "patrol": "#e0702a", "pack": "#6a3d9a"}[c["kind"]]
+        add("camps", f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="5" fill="{colour}" stroke="#fff" stroke-width="1.4"><title>{tip}</title></circle>')
+        lvls = [int(m.rsplit(" ", 1)[1]) for m in c["mobs"]]
+        add("camps", f'<text x="{cx + 7:.1f}" y="{cy + 3.5:.1f}" font-size="9" class="lbl">{min(lvls)}–{max(lvls)}</text>'
+                     if min(lvls) != max(lvls) else f'<text x="{cx + 7:.1f}" y="{cy + 3.5:.1f}" font-size="9" class="lbl">{lvls[0]}</text>')
+
+ORDER = ["sea", "regions", "coast", "ridges", "lakes", "rivers", "footprints", "roads", "patch", "life_levels", "places", "camps", "grid", "levels", "labels"]
 NAMES = {"regions": "Regions", "coast": "Coast", "ridges": "Ridges", "lakes": "Lakes", "rivers": "Rivers",
          "footprints": "Footprints, walls, quarters, harbours", "roads": "Roads and bridges", "patch": "Suncoast patch", "places": "Places",
          "grid": "1 km grid", "levels": "Level bands", "labels": "Names"}
+if LIFE:
+    NAMES.update({"life_levels": "Level field", "camps": f'Mob camps ({len(LIFE["camps"])})'})
 OFF = {"footprints", "grid"}
 svg = [f'<svg id="map" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:.0f} {H:.0f}" font-family="Georgia, serif">',
        '<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">'

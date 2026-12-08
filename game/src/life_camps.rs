@@ -1,0 +1,91 @@
+//! The world's life (W4): camps the plan puts over the alpha regions.
+//!
+//! `solvane_areas::life` reads the regions' spawn tables and the camp
+//! recipes (`data/world/<map>/regions/`, `data/areas/camps/`), lays a level
+//! field over the map and plans the camps on the land; this file turns that
+//! plan into the game's [`Camp`]s, checked like the hand-placed ones, with
+//! the land's habitat (meadow, wood's edge, wood) from the critters' ground.
+//! The host lets them sleep while no player is near (`host_sleep.rs`).
+
+use crate::ambient::CritterLand;
+use crate::encounters::{check_camp, Camp, CampMob, CampSite, CreatureLooks, Patrol};
+use engine::prelude::{CritterGround, Habitat};
+use solvane_areas::life::{plan_camps, LevelField, LifeData, LifeLand, PlannedCamp};
+use solvane_rules::Rules;
+use std::path::Path;
+
+/// The seed of the world's camps (the same world for everyone).
+pub const SEED: u64 = 0x1F_E5EE_D004;
+
+impl LifeLand for CritterLand {
+    fn habitat(&self, x: f32, z: f32) -> Option<&'static str> {
+        match CritterGround::habitat(self, x, z) {
+            Habitat::Meadow => Some("meadow"),
+            Habitat::WoodEdge => Some("wood_edge"),
+            Habitat::Wood => Some("wood"),
+            _ => None,
+        }
+    }
+}
+
+/// The planned camps of the land's map, as the game's camps, and the
+/// level field they were planned on.
+pub fn camps(
+    data: &Path,
+    land: &CritterLand,
+    rules: &Rules,
+    looks: &CreatureLooks,
+) -> Result<(Vec<Camp>, LevelField), String> {
+    let continent = &land.continent;
+    let life = LifeData::load(data, &continent.map).map_err(|e| e.to_string())?;
+    let field = LevelField::new(&continent.map, &life);
+    let levels = |id: &str| rules.creature(id).ok().map(|c| c.levels);
+    let planned =
+        plan_camps(continent, &life, &field, land, &levels, SEED).map_err(|e| e.to_string())?;
+    // Only what the bestiary lets live in the region (its `where`).
+    for c in &planned {
+        for m in &c.mobs {
+            let def = rules.creature(&m.creature).map_err(|e| e.to_string())?;
+            if !def.r#where.contains(&c.region) {
+                return Err(format!(
+                    "planned camp {} ({}): {} does not live in {} (bestiary `where`)",
+                    c.id, c.recipe, m.creature, c.region
+                ));
+            }
+        }
+    }
+    let camps: Vec<Camp> = planned.into_iter().map(camp_of).collect();
+    for c in &camps {
+        check_camp(c, rules, looks).map_err(|e| format!("planned {e}"))?;
+    }
+    Ok((camps, field))
+}
+
+/// A planned camp as the game keeps camps.
+pub fn camp_of(p: PlannedCamp) -> Camp {
+    Camp {
+        id: p.id,
+        name: p.name,
+        at: p.at,
+        site: p.site.map(|(shelters, totem, stones)| CampSite::Bivouac {
+            seed: p.seed,
+            shelters,
+            totem,
+            stones,
+        }),
+        y: None,
+        sleeps: true,
+        patrol: p.patrol.map(|(route, pause_s)| Patrol { route, pause_s }),
+        mobs: p
+            .mobs
+            .into_iter()
+            .map(|m| CampMob {
+                creature: m.creature,
+                level: m.level,
+                at: m.at,
+                yaw_deg: m.yaw_deg,
+                role: m.role.unwrap_or_else(|| "folk".into()),
+            })
+            .collect(),
+    }
+}
