@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.140 (2026-12-08)
+- **A new, animated title screen: the astronomer's orrery** (Arnd picked concept 2 with the moon-glass shatter). A night in the Way-Spire observatory: the dome's shutters open on the live sky with Vespera and the Pale Crown low together, candles light one by one, and a brass orrery turns with both moons on its rings. The menu stands on moon-glass plates on the orrery's band, which turns to the chosen plate (mouse or arrow keys). A house cat sleeps on the band, wakes, stretches, grooms, and sits up when the cursor rests. Continue shatters its plate into shards; New character opens the rings and dives into the globe. Then the familiar character screens follow. Demo `SOLVANE_DEMO=title` (`SOLVANE_TITLE_PICK=continue`); references in `calibration/title/`.
+
 ## 0.139 (2026-12-08)
 - **The Red Crags have their own land: mesas** (world plan W2, Arnd: "mesas are more dramatic"). Flat-topped mesas and buttes with sheer cliffs on talus aprons, in two tiers, from Engine 0.203's `landform::Mesas`; the cliffs show layered beds of rust red, ochre and cream (`GroundLayers::with_strata`), near and far. The floor is pale red dust with scrub patches, dry tussocks and saltbush; bare slickrock on the tops and breaking through; fallen blocks on the talus; junipers; a red dirt track. Mesas keep off the roads, places, rivers, lakes, coast and region borders, and the road through them lays its cut sides back.
 - **Region recipes** (`data/world/veridia/biomes/<biome>.json`, `areas::recipes`): each region names its ground sets by role (floor, scrub, top, cliff, talus, road, verge, bank), its landform and its scatter; regions without one keep the Suncoast's look. Six new texture sets (`red_*`). Concept views and paint-over references in `calibration/regions/red_crags/`, with the open work list.
