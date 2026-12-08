@@ -26,3 +26,6 @@ ground, grass map made ahead of the camera).
 
 Still different from the reference: the near blades are paler and sparser than the painted
 sward (rows of tufts show), and the far meadow is smoother than the painted one.
+
+`after-tufts-near.jpg` (Engine 0.208): the same near view with the tufts off the chess grid
+(irregular tuft cells on a turned, noise-bent lattice; some blades loose between tufts).
