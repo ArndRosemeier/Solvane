@@ -15,6 +15,7 @@
 
 use crate::character::{self, Base, Dice, PEOPLES};
 use crate::outfit::{Wardrobe, Wear};
+use crate::scrying::{Anchor, Chamber, Homelands};
 use engine::egui::{pos2, vec2, Align2, Color32, Rect};
 use engine::prelude::*;
 use engine::ui_skin::{ButtonKind, Glyph};
@@ -26,24 +27,6 @@ use solvane_rules::Rules;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
-
-/// Dark polished stone: a little gloss, faint large slabs.
-const FLOOR_WGSL: &str = r#"
-fn hash2(p: vec2<f32>) -> f32 {
-    return fract(sin(dot(p, vec2<f32>(127.1, 311.7))) * 43758.5453);
-}
-fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
-    var o = base;
-    let cell = floor(m.world_pos.xz / 2.4);
-    let f = fract(m.world_pos.xz / 2.4);
-    let seam = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
-    let shade = 0.8 + 0.35 * hash2(cell);
-    o.color = vec4<f32>(base.color.rgb * shade * mix(0.55, 1.0, smoothstep(0.0, 0.012, seam)), 1.0);
-    o.roughness = 0.55 + 0.2 * hash2(cell + 7.0);
-    o.metallic = 0.0;
-    return o;
-}
-"#;
 
 /// Aged bronze with engraved rings and a band of glowing runes on top
 /// (params[0].x: how bright the runes are).
@@ -163,7 +146,19 @@ struct Showroom {
     yaw: f32,
     /// Loaded bases, by "people-body".
     cache: BTreeMap<String, Arc<AnimatedModel>>,
+    /// The scrying chamber round the dais, and where it stands.
+    chamber: Option<Chamber>,
+    anchor: Anchor,
+    /// The camera glides in from the title's: from (eye, target) since when.
+    glide: Option<(Vec3, Vec3, f32, f32)>,
+    /// Frames in a row with every material compiled (the room shows at 2).
+    ready_frames: u32,
 }
+
+/// Seconds of the glide from the title's camera to the dais.
+const GLIDE_S: f32 = 2.6;
+/// The camera's distance from the figure (the lens widens for tall ones).
+const CAM_D: f32 = 4.6;
 
 /// Everything but the skin (so the skin can be borrowed while this changes).
 struct State {
@@ -179,6 +174,7 @@ struct State {
     base_outfit: Vec<String>,
     /// Every people's two base bodies, loaded at start (a missing one stops the game).
     bases: BTreeMap<String, Base>,
+    homelands: Homelands,
     show: Showroom,
     note: Option<(String, f32)>,
     /// Why the last game ended (a co-op session closed, a join failed), shown on the list
@@ -327,6 +323,7 @@ impl Front {
                 .armour
                 .base_outfit,
             bases: Base::all(root)?,
+            homelands: Homelands::load(root, &PEOPLES)?,
             show: Showroom::default(),
             note: None,
             notice: std::env::var("SOLVANE_NOTICE")
@@ -378,6 +375,33 @@ impl Front {
         }
     }
 
+    /// The chamber stands in the title room's alcove (the room turned by
+    /// `turn` degrees, [`crate::title::Title::room_turn`]).
+    pub fn set_room(&mut self, turn: f32) {
+        self.st.show.anchor = Anchor::in_room(turn);
+    }
+
+    /// Builds the chamber and dresses the figure ahead of time (while the
+    /// title shows), so its materials compile and the figure loads before
+    /// the camera turns to them.
+    pub fn prepare(&mut self, world: &mut World, now: f32) -> EngineResult<()> {
+        let st = &mut self.st;
+        if st.show.chamber.is_none() {
+            st.build_room(world, now)?;
+        }
+        let look = st.shown_look();
+        st.figure(world, now, look.as_ref())
+    }
+
+    /// The camera glides over from where it is now (the title's).
+    pub fn glide_from(&mut self, world: &World, now: f32) {
+        let c = world.camera();
+        self.st.show.glide = Some((c.eye(), c.target(), now, c.fov_y_degrees()));
+        // The title held its view until every material (the chamber's too)
+        // had compiled.
+        self.st.show.ready_frames = 2;
+    }
+
     /// Where the saves are.
     pub fn save_dir(&self) -> &SaveDir {
         &self.st.saves
@@ -395,6 +419,9 @@ impl Front {
         let s = &mut self.st.show;
         for e in s.ground.drain(..).chain(s.figure.take()) {
             world.despawn(e);
+        }
+        if let Some(mut c) = s.chamber.take() {
+            c.leave(world);
         }
         for l in s.lamps.drain(..) {
             world.remove_lamp(l);
@@ -421,26 +448,41 @@ impl Front {
 
     pub fn frame(&mut self, world: &mut World, frame: &Frame) -> EngineResult<FrontOut> {
         let st = &mut self.st;
-        if st.show.ground.is_empty() {
-            st.build_room(world)?;
+        if st.show.chamber.is_none() {
+            st.build_room(world, frame.time)?;
+        }
+        // Black until every material has compiled (they compile on worker
+        // threads; a thing wearing one is not drawn until then), so the room
+        // shows whole. Coming from the title it already has.
+        if st.show.ready_frames < 2 {
+            st.show.ready_frames = if world.materials_ready() {
+                st.show.ready_frames + 1
+            } else {
+                0
+            };
+            let ctx = frame.ui.ctx();
+            ctx.layer_painter(engine::egui::LayerId::new(
+                engine::egui::Order::Foreground,
+                engine::egui::Id::new("front_black"),
+            ))
+            .rect_filled(ctx.screen_rect(), 0.0, Color32::BLACK);
+            if st.show.ready_frames < 2 {
+                return Ok(FrontOut::Stay);
+            }
         }
         st.run_script(frame.time);
         // The figure: the look being made, or the picked save's.
-        let look = match st.screen {
-            Screen::Create => Some((st.draft.people.clone(), st.draft.look.clone())),
-            Screen::List => st
-                .list
-                .get(st.picked)
-                .and_then(|l| l.save.as_ref().ok())
-                .map(|s| (s.people.clone(), s.look.clone())),
-        };
+        let look = st.shown_look();
         st.figure(world, frame.time, look.as_ref())?;
+        if let Some(c) = st.show.chamber.as_mut() {
+            c.frame(world, frame.time, look.as_ref().map(|l| l.0.as_str()))?;
+        }
         // Drag in the middle turns the figure.
         let over_ui = frame.ui.ctx().is_pointer_over_area();
         if frame.input.mouse_down(MouseButton::Left) && !over_ui {
             st.show.yaw += frame.input.look_delta(0.35).0;
         }
-        st.camera(world);
+        let glide = st.camera(world, frame.time);
         let esc = frame
             .ui
             .ctx()
@@ -448,7 +490,8 @@ impl Front {
         if esc && st.screen == Screen::Create && !st.list.is_empty() {
             st.screen = Screen::List;
         }
-        {
+        // The panels come in as the glide settles.
+        if glide > 0.8 {
             let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
             ui.vignette(0.9);
             match st.screen {
@@ -609,101 +652,41 @@ impl State {
 
     // ------------------------------------------------------------- the room
 
-    fn build_room(&mut self, world: &mut World) -> EngineResult<()> {
-        // Paint-over (calibration/front_end/reference): deep blue dusk, a dark
-        // bronze dais with a ring of glowing runes, mist curling round it on a
-        // dark stone floor, misty hills far off instead of a hard horizon.
-        world.set_physical_sky(Some(PhysicalSky::at_hour(20.95)));
-        world.set_atmosphere(None)?;
-        world.set_volumetric_clouds(None)?;
-        world.set_camera_lens(32.0, 0.05);
-        let stone = world.add_material(CustomMaterial::new("front_floor", FLOOR_WGSL))?;
+    fn build_room(&mut self, world: &mut World, now: f32) -> EngineResult<()> {
+        // The scrying chamber (calibration/front_end/concept/b_mirror.webp):
+        // the dark bronze dais with its ring of runes before a great
+        // moon-glass mirror showing the chosen people's homeland, in an
+        // alcove of the title's observatory (its sky, grade and lens stay).
+        let a = self.show.anchor;
         let bronze = world.add_material(
-            CustomMaterial::new("front_dais", DAIS_WGSL).param(0, [1.3, 0.0, 0.0, 0.0]),
+            CustomMaterial::new("front_dais", crate::title::lit(DAIS_WGSL))
+                .param(0, [1.3, 0.0, 0.0, 0.0]),
         )?;
-        let floor = world.spawn(Shape::cylinder(
-            (0.0, -0.05, 0.0),
-            (0.0, 1.0, 0.0),
-            400.0,
-            0.1,
-            96,
-            rgb(16, 18, 24),
-        )?);
-        world.set_custom_material(floor, stone)?;
         let dais = world.spawn(Shape::cylinder(
-            (0.0, 0.06, 0.0),
+            (0.0, 0.0, 0.0),
             (0.0, 1.0, 0.0),
             1.7,
             0.12,
             96,
             rgb(48, 35, 24),
         )?);
+        world.set_place(dais, a.place(Vec3::new(0.0, 0.06, 0.0), 0.0))?;
         world.set_custom_material(dais, bronze)?;
-        self.show.ground = vec![floor, dais];
-        // Low hills far behind, dark against the sky, softened by a fog bank.
-        for (i, (x, z, w, h)) in [
-            (-160.0, -260.0, 150.0, 26.0),
-            (40.0, -320.0, 220.0, 34.0),
-            (230.0, -280.0, 170.0, 22.0),
-            (-30.0, -200.0, 120.0, 12.0),
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            let hill = world.spawn(Shape::ball((0.0, 0.0, 0.0), 1.0, rgb(22, 28, 42))?);
-            world.set_place(
-                hill,
-                Place::new(x, -h * 0.35, z)
-                    .with_stretch(Vec3::new(w, h, w * 0.45))
-                    .with_yaw_deg(i as f32 * 23.0),
-            )?;
-            self.show.ground.push(hill);
-        }
-        // Warm key from the front left, cool rim from behind, a soft fill.
-        self.show.lamps.push(
-            world.add_lamp(
-                Lamp::spot(
-                    (-2.6, 4.2, 4.0),
-                    (0.45, -0.62, -0.62),
-                    38.0,
-                    Color::rgb(255, 222, 178),
-                    42.0,
-                    14.0,
-                )
-                .shadows(true),
-            )?,
-        );
-        self.show.lamps.push(world.add_lamp(Lamp::spot(
-            (2.4, 3.6, -3.4),
-            (-0.45, -0.5, 0.75),
-            40.0,
-            Color::rgb(150, 182, 255),
-            55.0,
-            12.0,
-        ))?);
-        self.show.lamps.push(world.add_lamp(Lamp::point(
-            (2.8, 1.6, 3.2),
-            Color::rgb(190, 205, 240),
-            3.0,
-            9.0,
-        ))?);
-        self.show.lamps.push(world.add_lamp(Lamp::point(
-            (0.0, 0.5, 0.0),
-            Color::rgb(255, 170, 100),
-            0.9,
-            3.5,
-        ))?);
-        let mist = LocalFog::ground_mist((0.0, 0.25, -1.0), (9.0, 0.9, 7.0))
-            .color(Color::rgb(150, 170, 210))
-            .density(0.9)
-            .patchiness(0.7)
-            .patch_size(1.6)
-            .wind((0.15, 0.0, 0.05));
-        self.show.fog.push(world.local_fog_mut().spawn(mist)?);
-        let bank =
-            LocalFog::bank((0.0, 8.0, -150.0), (400.0, 18.0, 90.0)).color(Color::rgb(70, 86, 120));
-        self.show.fog.push(world.local_fog_mut().spawn(bank)?);
+        self.show.ground = vec![dais];
+        self.show.chamber = Some(Chamber::build(world, a, &self.homelands, now)?);
         Ok(())
+    }
+
+    /// The figure's look: the one being made, or the picked save's.
+    fn shown_look(&self) -> Option<(String, Look)> {
+        match self.screen {
+            Screen::Create => Some((self.draft.people.clone(), self.draft.look.clone())),
+            Screen::List => self
+                .list
+                .get(self.picked)
+                .and_then(|l| l.save.as_ref().ok())
+                .map(|s| (s.people.clone(), s.look.clone())),
+        }
     }
 
     /// The figure on the dais: rebuilt when its people, hair or colours
@@ -771,7 +754,10 @@ impl State {
                     if let Some(f) = self.show.figure.take() {
                         world.despawn(f);
                     }
-                    let f = world.spawn_animated_shared(model, Place::new(0.0, 0.12, 0.0))?;
+                    let f = world.spawn_animated_shared(
+                        model,
+                        self.show.anchor.place(Vec3::new(0.0, 0.12, 0.0), 0.0),
+                    )?;
                     world.play_animation(f, "idle")?;
                     self.show.figure = Some(f);
                 }
@@ -787,8 +773,9 @@ impl State {
         self.show.height = look.height_m;
         world.set_place(
             f,
-            Place::new(0.0, 0.12, 0.0)
-                .with_yaw_deg(self.show.yaw)
+            self.show
+                .anchor
+                .place(Vec3::new(0.0, 0.12, 0.0), self.show.yaw)
                 .with_scale(self.show.scale),
         )?;
         for (morph, w) in character::face_weights(&base, look) {
@@ -797,18 +784,61 @@ impl State {
         Ok(())
     }
 
-    /// Chest-height camera that keeps the whole figure in frame, whatever its height.
-    fn camera(&self, world: &mut World) {
+    /// Chest-height camera that keeps the whole figure in frame, whatever
+    /// its height: a fixed distance (the orrery stands behind it), the lens
+    /// widening for tall figures. After the title it glides in from the
+    /// title's camera, turning from the orrery to the dais. Returns how far
+    /// the glide has come (1 when there is none).
+    fn camera(&mut self, world: &mut World, now: f32) -> f32 {
         let h = if self.show.height > 0.5 {
             self.show.height
         } else {
             1.8
         };
         let target_y = 0.12 + h * 0.52;
-        // 32° lens: the figure fills about 80 % of the height.
-        let dist = (h * 1.05 + 0.6) / (16f32.to_radians().tan() * 2.0) + 0.4;
-        let eye = Vec3::new(0.0, target_y + h * 0.04, dist);
-        world.look_first_person(eye, 180.0, -(h * 0.04 / dist).atan().to_degrees());
+        // The figure (and a little air) fills about 80 % of the height.
+        let fov = 2.0 * ((h * 1.05 + 0.6) * 0.5 / (CAM_D - 0.4)).atan().to_degrees();
+        let fov = fov.max(32.0);
+        let a = self.show.anchor;
+        let eye = a.p(Vec3::new(0.0, target_y + h * 0.04, CAM_D));
+        let target = a.p(Vec3::new(0.0, target_y, 0.0));
+        let mut k = 1.0;
+        let (eye, target, fov) = match self.show.glide {
+            Some((e0, t0, since, f0)) => {
+                k = ((now - since) / GLIDE_S).clamp(0.0, 1.0);
+                if k >= 1.0 {
+                    self.show.glide = None;
+                }
+                let e = crate::title::ease(k);
+                // Back out of the orrery while turning round to the dais:
+                // the direction turns through the side away from the orrery.
+                let d0 = (t0 - e0).normalize_or_zero();
+                let d1 = (target - eye).normalize_or_zero();
+                let y0 = d0.x.atan2(d0.z);
+                let mut y1 = d1.x.atan2(d1.z);
+                while y1 - y0 > std::f32::consts::PI {
+                    y1 -= std::f32::consts::TAU;
+                }
+                while y1 - y0 < -std::f32::consts::PI {
+                    y1 += std::f32::consts::TAU;
+                }
+                let yaw = y0 + (y1 - y0) * e;
+                let pitch = d0.y.asin() + (d1.y.asin() - d0.y.asin()) * e;
+                let dir = Vec3::new(
+                    yaw.sin() * pitch.cos(),
+                    pitch.sin(),
+                    yaw.cos() * pitch.cos(),
+                );
+                // A little lift in the middle of the move.
+                let p = e0.lerp(eye, e) + Vec3::Y * 0.35 * (std::f32::consts::PI * e).sin();
+                (p, p + dir, f0 + (fov - f0) * e)
+            }
+            None => (eye, target, fov),
+        };
+        world.set_camera_lens(fov, 0.05);
+        let d = (target - eye).normalize_or_zero();
+        world.look_first_person(eye, d.x.atan2(d.z).to_degrees(), d.y.asin().to_degrees());
+        k
     }
 
     // ------------------------------------------------------------- screens

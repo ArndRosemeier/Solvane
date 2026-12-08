@@ -822,8 +822,17 @@ fn main() -> EngineResult<()> {
                 "Grakka{}",
                 ["a", "o", "u", "ash", "ul"][(now_s() % 5) as usize]
             );
-            f.script(
-                vec![
+            // SOLVANE_FRONT_SHOT=<people>[,<people>...]: creation shows each
+            // people for 3 s and never begins (calibration shots of the room).
+            let steps = match setting("SOLVANE_FRONT_SHOT") {
+                Some(list) => {
+                    let mut steps = vec![(0.5, Step::NewCharacter)];
+                    for (i, p) in list.split(',').enumerate() {
+                        steps.push((1.0 + 3.0 * i as f32, Step::People(p.trim().into())));
+                    }
+                    steps
+                }
+                None => vec![
                     (0.5, Step::NewCharacter),
                     (1.0, Step::People("orc".into())),
                     (1.5, Step::Class("shaman".into())),
@@ -831,17 +840,26 @@ fn main() -> EngineResult<()> {
                     (2.5, Step::Name(name)),
                     (3.0, Step::Begin),
                 ],
-                7,
-            );
+            };
+            f.script(steps, 7);
         }
         Some(f)
     };
     // The title screen comes first whenever the front end does, except in
     // the scripted front end demo.
     let light = LightFile::load(&root().join("../data/looks/light.json")).map_err(bad)?;
-    let mut title = match &front {
-        Some(f) if !front_demo => {
+    // The front end stands in an alcove of the title's room: the room lives
+    // on behind it (in the scripted front end demo too).
+    let mut in_front = front_demo;
+    let mut title = match front.as_mut() {
+        Some(f) if front_demo => {
+            let t = Title::new(&root(), &light, false)?;
+            f.set_room(t.room_turn());
+            Some(t)
+        }
+        Some(f) => {
             let mut t = Title::new(&root(), &light, f.has_characters() || title_demo)?;
+            f.set_room(t.room_turn());
             if title_demo {
                 let pick = match setting("SOLVANE_TITLE_PICK").as_deref() {
                     Some("continue") => TitleOut::Continue,
@@ -935,6 +953,9 @@ fn main() -> EngineResult<()> {
                 let (c, how) = (c.clone(), how.clone());
                 entering = None;
                 f.leave(world);
+                if let Some(mut t) = title.take() {
+                    t.leave(world);
+                }
                 front_music.stop(world, 4.0);
                 play = Some(start_play(rules, Some(c), front_demo, how)?);
             }
@@ -944,23 +965,46 @@ fn main() -> EngineResult<()> {
             front_music.update(world, &soundtrack::Now::menu(), frame.dt)?;
         }
         if let Some(t) = title.as_mut() {
-            let out = t.frame(world, frame, &light)?;
-            if out == TitleOut::Stay {
+            if in_front {
+                t.ambient(world, frame, &light)?;
+            } else {
+                // The front end's chamber is built (and its figure dressed)
+                // while the title shows, so the glide finds it ready.
+                f.prepare(world, frame.time)?;
+                let out = t.frame(world, frame, &light)?;
+                if out == TitleOut::Stay {
+                    return Ok(());
+                }
+                let open = match out {
+                    TitleOut::Quit => {
+                        world.request_exit();
+                        None
+                    }
+                    TitleOut::Continue => match f.newest() {
+                        Some(c) => {
+                            entering = Some((c, Coop::Solo, 0));
+                            None
+                        }
+                        None => Some(Open::Create),
+                    },
+                    TitleOut::Characters => Some(Open::List),
+                    TitleOut::Join => Some(Open::Join),
+                    TitleOut::NewCharacter | TitleOut::Stay => Some(Open::Create),
+                };
+                match open {
+                    // The room stays; the camera turns from the orrery to the dais.
+                    Some(at) => {
+                        f.open(at);
+                        f.glide_from(world, frame.time);
+                        in_front = true;
+                    }
+                    None => {
+                        t.leave(world);
+                        title = None;
+                    }
+                }
                 return Ok(());
             }
-            t.leave(world);
-            title = None;
-            match out {
-                TitleOut::Quit => world.request_exit(),
-                TitleOut::Continue => match f.newest() {
-                    Some(c) => entering = Some((c, Coop::Solo, 0)),
-                    None => f.open(Open::Create),
-                },
-                TitleOut::Characters => f.open(Open::List),
-                TitleOut::Join => f.open(Open::Join),
-                TitleOut::NewCharacter | TitleOut::Stay => f.open(Open::Create),
-            }
-            return Ok(());
         }
         match f.frame(world, frame)? {
             FrontOut::Stay => {}
