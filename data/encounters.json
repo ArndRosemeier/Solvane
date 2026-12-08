@@ -54,7 +54,7 @@
           "mobs": [
             { "creature": "redjaw_scout", "level": 9, "at": [-2.0, 1.0], "yaw_deg": 300.0 },
             { "creature": "redjaw_scout", "level": 10, "at": [2.0, -1.5], "yaw_deg": 320.0 },
-            { "creature": "redjaw_pup", "level": 9, "at": [0.5, 2.5], "yaw_deg": 280.0 },
+            { "creature": "war_hyena", "level": 9, "at": [0.5, 2.5], "yaw_deg": 280.0 },
             { "creature": "redjaw_bone_cackler", "level": 10, "at": [-1.0, -2.5], "yaw_deg": 311.0 }
           ]
         },
@@ -85,7 +85,7 @@
           "y": 386.4,
           "mobs": [
             { "creature": "redjaw_scout", "level": 11, "at": [0.0, 0.0], "yaw_deg": 0.0 },
-            { "creature": "redjaw_pup", "level": 10, "at": [2.0, 1.0], "yaw_deg": 20.0 },
+            { "creature": "grey_wolf", "level": 10, "at": [2.0, 1.0], "yaw_deg": 20.0 },
             { "creature": "redjaw_pup", "level": 10, "at": [-2.0, 1.0], "yaw_deg": 340.0 }
           ]
         },
@@ -96,8 +96,8 @@
           "y": 378.8,
           "mobs": [
             { "creature": "fang_caller_grizzak", "level": 13, "at": [0.0, 0.0], "yaw_deg": 131.0 },
-            { "creature": "redjaw_bone_cackler", "level": 12, "at": [-2.5, 1.0], "yaw_deg": 131.0 },
-            { "creature": "redjaw_bone_cackler", "level": 12, "at": [2.5, -1.0], "yaw_deg": 131.0 }
+            { "creature": "war_hyena", "level": 12, "at": [-2.5, 1.0], "yaw_deg": 131.0 },
+            { "creature": "war_hyena", "level": 12, "at": [2.5, -1.0], "yaw_deg": 131.0 }
           ]
         },
         {
@@ -169,8 +169,8 @@
           "y": 345.2,
           "mobs": [
             { "creature": "redjaw_guard", "level": 14, "at": [0.0, 0.0], "yaw_deg": 330.0 },
-            { "creature": "redjaw_pup", "level": 11, "at": [2.5, 1.0], "yaw_deg": 300.0 },
-            { "creature": "redjaw_pup", "level": 11, "at": [-2.5, 1.0], "yaw_deg": 0.0 }
+            { "creature": "war_hyena", "level": 13, "at": [2.5, 1.0], "yaw_deg": 300.0 },
+            { "creature": "grey_wolf", "level": 12, "at": [-2.5, 1.0], "yaw_deg": 0.0 }
           ]
         },
         {

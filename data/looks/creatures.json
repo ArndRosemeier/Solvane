@@ -1,5 +1,5 @@
 {
-  "note": "How each bestiary creature looks in the game: its AssetGenerator model (game/assets/creatures/<model>.glb, built by `ag.py generate <model>` in AssetGenerator and copied here), the clip names in that file, and how fast the walk and run clips move (m/s, from AssetGenerator's catalogue) so their feet match the ground. `scale` resizes the model; `hit_at` is the share of the attack clip where the blow lands. `life` names a model's clips for camp life (ai.json camp_life acts: sit, eat, talk, laugh, watch, chant, sleep): it only goes to the spots of a camp where it can do something (the shaman's staff is too tall to sit or lie down with, the pup's arms too short to eat). A model may name its own `clips` (the cistern ooze has no run: it plays its walk faster). Bosses (bestiary `bosses`) are listed by their boss id.",
+  "note": "How each bestiary creature looks in the game: its AssetGenerator model (game/assets/creatures/<model>.glb, built by `ag.py generate <model>` in AssetGenerator and copied here), the clip names in that file, and how fast the walk and run clips move (m/s, from AssetGenerator's catalogue) so their feet match the ground. `scale` resizes the model; `hit_at` is the share of the attack clip where the blow lands. `life` names a model's clips for camp life (ai.json camp_life acts: sit, eat, talk, laugh, watch, chant, sleep): it only goes to the spots of a camp where it can do something (the shaman's staff is too tall to sit or lie down with, the pup's arms too short to eat). A model may name its own `clips` (the cistern ooze has no run: it plays its walk faster). Bosses (bestiary `bosses`) are listed by their boss id. A model with a `file` is a licensed animal kept under the repository's assets/ (WildMesh3D in assets/wildmesh3d, see its LICENSE.md); it names its own clips and its standing height (`height_m`).",
   "models": {
     "creature_redjaw_gnoll": { "walk_mps": 0.806, "run_mps": 3.373, "life": { "sit": "Sit", "eat": "Eat", "talk": "Talk", "laugh": "Laugh", "watch": "Watch", "chant": "Chant", "sleep": "Sleep" } },
     "creature_redjaw_gnoll_ashpelt": { "walk_mps": 0.81, "run_mps": 3.39, "life": { "sit": "Sit", "eat": "Eat", "talk": "Talk", "laugh": "Laugh", "watch": "Watch", "chant": "Chant", "sleep": "Sleep" } },
@@ -10,7 +10,9 @@
     "creature_gnoll_grizzak": { "walk_mps": 0.703, "run_mps": 2.94 },
     "creature_gnoll_snarltooth": { "walk_mps": 0.731, "run_mps": 3.06 },
     "creature_gnoll_ironmaw": { "walk_mps": 0.844, "run_mps": 2.825 },
-    "creature_cistern_ooze": { "walk_mps": 0.6, "run_mps": 0.6, "clips": { "idle": "Idle", "walk": "Walk", "run": "Walk", "attack": "Attack", "death": "Death" } }
+    "creature_cistern_ooze": { "walk_mps": 0.6, "run_mps": 0.6, "clips": { "idle": "Idle", "walk": "Walk", "run": "Walk", "attack": "Attack", "death": "Death" } },
+    "hyena": { "walk_mps": 1.1, "run_mps": 6.0, "scale": 1.3, "file": "wildmesh3d/hyena.glb", "height_m": 0.95, "clips": { "idle": "Idle_Breathing", "walk": "WalkMedium_F", "run": "RunFast_F", "attack": "GrazingOnSpotA2IdleThreat", "death": "WalkSlowWounded2Lying" } },
+    "grey-wolf": { "walk_mps": 1.2, "run_mps": 6.5, "scale": 1.15, "file": "wildmesh3d/grey-wolf.glb", "height_m": 0.9, "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack_BiteForward", "death": "Death_Stand_L01" } }
   },
   "creatures": {
     "redjaw_scout": { "models": ["creature_redjaw_gnoll", "creature_redjaw_gnoll_ashpelt"] },
@@ -21,7 +23,9 @@
     "cistern_ooze": { "models": ["creature_cistern_ooze"] },
     "fang_caller_grizzak": { "models": ["creature_gnoll_grizzak"] },
     "master_brewer_snarltooth": { "models": ["creature_gnoll_snarltooth"] },
-    "war_chief_ironmaw": { "models": ["creature_gnoll_ironmaw"] }
+    "war_chief_ironmaw": { "models": ["creature_gnoll_ironmaw"] },
+    "war_hyena": { "models": ["hyena"] },
+    "grey_wolf": { "models": ["grey-wolf"] }
   },
   "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack", "death": "Death" },
   "hit_at": 0.45

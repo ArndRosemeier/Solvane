@@ -74,7 +74,8 @@ const FOV_Y: f32 = 50.0;
 const PORTAL_DEMO_TO: &str = "west_way_spire";
 
 fn ground_at(land: &Continent, p: Vec3) -> f32 {
-    land.height(p.x, p.z)
+    // (Under the land, in a dungeon: its floor.)
+    solvane_game::dungeon::ground_under(land, p.x, p.z, p.y)
 }
 
 /// The camp the demo bot fights at.
@@ -414,7 +415,12 @@ impl Cam {
             .cast_sphere_ignoring(pivot, -forward, 0.25, want, me)
             .map_or(want, |hit| (hit.distance - 0.1).max(0.6));
         let mut eye = pivot - forward * room;
-        eye.y = eye.y.max(land.height(eye.x, eye.z) + 0.5);
+        // On the land the eye stays above it (a slope behind the player).
+        // Under it, in a dungeon, the rock is a collider and the sweep above
+        // has kept the eye in the air.
+        if feet.y > land.height(feet.x, feet.z) - 1.0 {
+            eye.y = eye.y.max(land.height(eye.x, eye.z) + 0.5);
+        }
         world.look_first_person(eye, self.yaw, self.pitch);
     }
 }
@@ -977,13 +983,13 @@ fn start_play(
     let camp_sites: Vec<(String, [f32; 2])> = camps.iter().map(|c| (c.id.clone(), c.at)).collect();
     // Camps that are places (fire, lean-tos, totem): planned on the land
     // here, built in the world when it loads; the host's mobs live in them.
-    let camp_plans = Arc::new(solvane_game::camps::plans(&camps, |x, z| area.height(x, z)));
+    let camp_plans = Arc::new(solvane_game::camps::plans(&camps, |x, z| continent.height(x, z)));
     // Where a camp's mob stands: on the land, or on a dungeon's floor when
     // the camp names its height.
     let camp_ground = {
-        let (area, continent) = (area.clone(), continent.clone());
+        let continent = continent.clone();
         move |x: f32, z: f32, y: Option<f32>| match y {
-            None => Ok(area.height(x, z)),
+            None => Ok(continent.height(x, z)),
             Some(y) => solvane_game::dungeon::camp_floor(&continent, x, z, y),
         }
     };
@@ -992,13 +998,18 @@ fn start_play(
             &mut host,
             camps,
             &looks,
-            |x, z| area.height(x, z),
+            |x, z| continent.height(x, z),
             &camp_ground,
         )
         .map_err(bad)?;
     }
     let creature_models =
-        CreatureModels::load(&root().join("assets/creatures"), looks, &creatures)?;
+        CreatureModels::load(
+            &root().join("assets/creatures"),
+            &root().join("../assets"),
+            looks,
+            &creatures,
+        )?;
     // Butterflies, songbirds, midges, fireflies and moths round the player.
     let mut ambient =
         solvane_game::ambient::Ambient::new(area.clone(), continent.clone(), 0x0501_7A2E)?;
@@ -1226,6 +1237,37 @@ fn start_play(
             Some((at, Vec3::new(away.x * dist, *height, away.y * dist)))
         }
     };
+    // SOLVANE_AT=<x>,<z>[,<yaw>]: start at that spot of the map, for a shot
+    // of something that stands there (a camp, a doorway). With
+    // <x>,<y>,<z>,<yaw> the start is a dungeon's floor near that height.
+    let mut start_floor = None;
+    if let Some(v) = setting("SOLVANE_AT") {
+        let n: Vec<f32> = v
+            .split(',')
+            .map(|s| s.trim().parse::<f32>())
+            .collect::<Result<_, _>>()
+            .map_err(|e| bad(format!("SOLVANE_AT={v}: {e}")))?;
+        match n[..] {
+            [x, z] => start.at = [x, z],
+            [x, z, yaw] => {
+                start.at = [x, z];
+                start.yaw_deg = yaw;
+            }
+            [x, y, z, yaw] => {
+                start.at = [x, z];
+                start.yaw_deg = yaw;
+                start_floor = Some(
+                    solvane_game::dungeon::camp_floor(&continent, x, z, y)
+                        .map_err(|e| bad(format!("SOLVANE_AT={v}: {e}")))?,
+                );
+            }
+            _ => {
+                return Err(bad(format!(
+                    "SOLVANE_AT={v}: use x,z or x,z,yaw or x,y,z,yaw"
+                )))
+            }
+        }
+    }
     if inn_demo && way_in.is_none() {
         return Err(bad("SOLVANE_DEMO=inn needs SOLVANE_START=<town>:inn"));
     }
@@ -1280,7 +1322,7 @@ fn start_play(
     }
     let feet0 = Vec3::new(
         start.at[0],
-        continent.height(start.at[0], start.at[1]) + 0.05,
+        start_floor.unwrap_or_else(|| continent.height(start.at[0], start.at[1])) + 0.05,
         start.at[1],
     );
     // A saved character stands where it was (on this map), else at the start.
@@ -1304,9 +1346,11 @@ fn start_play(
         .and_then(|c| c.place.as_ref())
         .filter(|p| p.map == map_id)
     {
+        // (In a dungeon: on its floor, not on the hill above.)
         feet0 = Vec3::new(
             p.feet[0],
-            continent.height(p.feet[0], p.feet[2]) + 0.05,
+            solvane_game::dungeon::ground_under(&continent, p.feet[0], p.feet[2], p.feet[1])
+                + 0.05,
             p.feet[2],
         );
         start.yaw_deg = p.yaw_deg;
@@ -1564,7 +1608,7 @@ fn start_play(
             &mut h,
             camps,
             &creature_models.looks,
-            |x, z| area.height(x, z),
+            |x, z| continent.height(x, z),
             &camp_ground,
         )
         .map_err(bad)?;
@@ -1756,6 +1800,7 @@ fn start_play(
     // land (LandLoader), then the ground around the start, then the view fades.
     let mut land_loader: Option<land::LandLoader> = None;
     let mut towns_near_start: Option<u32> = None;
+    let towns_arrive = setting("SOLVANE_TOWNS").as_deref() == Some("arrive");
     let mut ground_since: Option<f32> = None;
     let enter_text = enter_text(character.as_ref().map_or("Lorenzo", |c| c.name.as_str()));
     // Work per frame while loading. The loading screen has its own thread,
@@ -1791,7 +1836,7 @@ fn start_play(
             );
             // The mob camps: fire, lean-tos, totems, stones.
             let dressed = solvane_game::camps::dress(world, &camp_plans, &|x, z| {
-                area.height(x as f32, z as f32) as f64
+                continent.height(x as f32, z as f32) as f64
             })?;
             world.report("camp_fires", dressed.fires.len());
             camp_fires = dressed.fires;
@@ -1942,8 +1987,10 @@ fn start_play(
         // the first frames), as many per frame as the budget allows.
         if let Some(drawn) = towns_near_start.as_mut() {
             let t = std::time::Instant::now();
-            loop {
-                match towns.update(world, feet0)? {
+            // SOLVANE_TOWNS=arrive: none behind the loading screen, so the
+            // start's town comes in the way a town does that one walks up to.
+            while !towns_arrive {
+                match towns.draw_now(world, feet0)? {
                     Some(id) => {
                         eprintln!("solvane: drew the town {id}");
                         folk_come(&mut folk, &towns, &id)?;
@@ -2261,16 +2308,28 @@ fn start_play(
             world.set_eye_adaptation(Some(eye.range(-darker, brighter.min(cap))?));
         }
         parts.mark(world, "moving");
-        if let Some(id) = towns.update(world, feet)? {
-            eprintln!("solvane: drew the town {id}");
+        // (A town at the far end of a portal is seen through it: it comes in the same way.)
+        let mut near_towns = vec![feet];
+        near_towns.extend(doorways.far_eyes());
+        if let Some(id) = towns.update(world, &near_towns)? {
+            let a = towns.arrivals();
+            eprintln!(
+                "solvane: the town {id} came in over {} frames, by {now:.1} s (worst slice {:.1} ms; lights, livestock, cats, smoke {:.1?} ms)",
+                a.frames, a.worst_slice_ms, a.last_steps_ms
+            );
             folk_come(&mut folk, &towns, &id)?;
         }
-        // A town at the far end of a portal is seen through it: drawn the same way.
-        let far_eyes: Vec<Vec3> = doorways.far_eyes().collect();
-        for eye in far_eyes {
-            if let Some(id) = towns.update(world, eye)? {
-                eprintln!("solvane: drew the town {id} at the far end of a portal");
-                folk_come(&mut folk, &towns, &id)?;
+        {
+            let a = towns.arrivals();
+            world.report("towns that came in while playing", a.towns);
+            world.report("frames that took a slice of a town", a.frames);
+            world.report("worst town slice (ms)", format!("{:.1}", a.worst_slice_ms));
+            world.report(
+                "town last steps: lights, livestock, cats, smoke (ms)",
+                format!("{:.1?}", a.last_steps_ms),
+            );
+            if towns_arrive && now > 4.6 {
+                world.check("the start's town came in while the game ran", a.towns >= 1);
             }
         }
         parts.mark(world, "towns");
@@ -2426,7 +2485,14 @@ fn start_play(
                 let models = creature_models.looks.models_of(&m.creature).map_err(bad)?;
                 let model = models[m.variant % models.len()].clone();
                 let cm = &creature_models.models[&model];
-                let at = Vec3::new(m.feet[0], area.height(m.feet[0], m.feet[2]), m.feet[2]);
+                // On the land, or on a dungeon's floor (the host knows the height).
+                let at = Vec3::new(
+                    m.feet[0],
+                    solvane_game::dungeon::ground_under(
+                        &continent, m.feet[0], m.feet[2], m.feet[1],
+                    ),
+                    m.feet[2],
+                );
                 let e = world.spawn_animated_shared(
                     cm.model.clone(),
                     Place::new(at.x, at.y, at.z)
@@ -2467,7 +2533,10 @@ fn start_play(
             let mut f = o.teleport.map_or(mb.feet, Vec3::from_array);
             f.x += o.velocity[0] * frame.dt;
             f.z += o.velocity[2] * frame.dt;
-            f.y = area.height(f.x, f.z);
+            // A mob that stands still keeps its ground.
+            if f.x != mb.feet.x || f.z != mb.feet.z || o.teleport.is_some() {
+                f.y = solvane_game::dungeon::ground_under(&continent, f.x, f.z, f.y);
+            }
             mb.feet = f;
             let scale = creature_models.models[&mb.model].scale;
             world.set_place(
@@ -2987,9 +3056,9 @@ fn start_play(
             }
         }
         if let Some((camp, off)) = camp_shot {
-            let fire = Vec3::new(camp.x, area.height(camp.x, camp.y), camp.y);
+            let fire = Vec3::new(camp.x, continent.height(camp.x, camp.y), camp.y);
             let eye = fire + off.with_y(0.0);
-            let eye = eye.with_y(area.height(eye.x, eye.z).max(fire.y) + off.y);
+            let eye = eye.with_y(continent.height(eye.x, eye.z).max(fire.y) + off.y);
             world.look_at_up(eye, fire + Vec3::Y * 0.9, Vec3::Y);
             // Who of the camp does what, and where (from its fire).
             let people: Vec<String> = host
@@ -3337,7 +3406,14 @@ fn start_play(
         // (Not while SOLVANE_HERD holds the camera on a herd far off: the land streams
         // round the camera there, not round the player.)
         if shot_herd.is_none() && shot_cat.is_none() {
-            world.check("the player stays on the land", feet.y > ground - 0.6);
+            // (On it, or under it in a dungeon's air.)
+            let in_dungeon = continent
+                .dungeon_at(feet.x, feet.z)
+                .is_some_and(|w| w.open((feet + Vec3::Y).to_array()) > 0.0);
+            world.check(
+                "the player stays on the land",
+                feet.y > ground - 0.6 || in_dungeon,
+            );
         }
         if let Some(last) = last_feet {
             moved_m += Vec3::new(feet.x - last.x, 0.0, feet.z - last.z).length();
@@ -3354,9 +3430,14 @@ fn start_play(
         }
         for b in mob_bodies.values() {
             let p = world.world_transform(b.entity)?.w_axis.truncate();
+            // On the land, or under it on a dungeon's floor.
+            let land = continent.height(p.x, p.z);
+            let floor = continent
+                .dungeon_at(p.x, p.z)
+                .and_then(|w| w.floor_below([p.x, p.y + 1.5, p.z], 5.0));
             world.check(
                 "mobs stand on the land",
-                (p.y - area.height(p.x, p.z)).abs() < 0.3,
+                (p.y - land).abs() < 0.3 || floor.is_some_and(|f| (p.y - f).abs() < 0.3),
             );
         }
         if bot.phase() == solvane_game::bot::FightPhase::Done {

@@ -191,6 +191,9 @@ pub struct LightSpot {
     /// The way it faces (yaw, 0 = +z): a torch out of its wall.
     pub yaw_deg: f32,
     pub kind: LightKind,
+    /// How big it is against the usual one (1): the braziers of a great
+    /// hall are bigger, burn brighter and reach further.
+    pub size: f32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -203,6 +206,8 @@ pub enum LightKind {
 /// Torches along tunnels: this far apart, this high over the floor.
 pub const TORCH_EVERY_M: f32 = 11.0;
 pub const TORCH_HIGH_M: f32 = 2.6;
+/// A chamber this long has braziers of the usual size; a longer one bigger ones.
+pub const BRAZIER_ROOM_M: f32 = 12.0;
 
 #[derive(Debug)]
 pub struct WarrenError(pub String);
@@ -524,6 +529,7 @@ impl Warren {
                                     at,
                                     yaw_deg: yaw,
                                     kind: LightKind::Torch,
+                                    size: 1.0,
                                 });
                             }
                             side = -side;
@@ -545,6 +551,7 @@ impl Warren {
                                 at: [q[0], f, q[2]],
                                 yaw_deg: (-lx).atan2(-lz).to_degrees(),
                                 kind: LightKind::Brazier,
+                                size: (size[0].max(size[2]) / BRAZIER_ROOM_M).clamp(1.0, 1.8),
                             });
                         }
                     }
@@ -575,6 +582,7 @@ impl Warren {
                                 at: [q[0], fl, q[2]],
                                 yaw_deg: 0.0,
                                 kind: LightKind::Fire,
+                                size: 1.0,
                             });
                         }
                     }
