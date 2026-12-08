@@ -83,6 +83,36 @@ fn find_wall(
             best = Some((hit.distance, stand, yaw));
         }
     }
+    // Walls drawn as cheap solids (a palisade, a town wall) have colliders
+    // only near a body, so rays from afar miss them: ask the index.
+    for solid in world.solids_near(feet, SEARCH_M) {
+        let Solid::Box { center, half, yaw_deg } = solid else {
+            continue;
+        };
+        let (sn, cs) = yaw_deg.to_radians().sin_cos();
+        let (own_x, own_z) = (Vec3::new(cs, 0.0, -sn), Vec3::new(sn, 0.0, cs));
+        for (n, depth, width) in [
+            (own_x, half.x, half.z),
+            (-own_x, half.x, half.z),
+            (own_z, half.z, half.x),
+            (-own_z, half.z, half.x),
+        ] {
+            if width < 0.6 {
+                continue; // a post's side, not a wall
+            }
+            let face = center + n * depth;
+            let stand = face + n * RUN_UP_M;
+            let stand = Vec3::new(stand.x, ground(stand.x, stand.z), stand.z);
+            let (bottom, top) = (center.y - half.y, center.y + half.y);
+            if bottom > stand.y + 0.3 || top < stand.y + TALL_M || world.solid_blocks(stand, 0.5) {
+                continue;
+            }
+            let d = (face - feet).with_y(0.0).length();
+            if best.is_none_or(|(b, ..)| d < b) {
+                best = Some((d, stand, (-n.x).atan2(-n.z).to_degrees()));
+            }
+        }
+    }
     best.map(|(_, s, y)| (s, y))
 }
 
