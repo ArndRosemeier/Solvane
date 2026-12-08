@@ -776,6 +776,16 @@ struct Griffin {
     clip: &'static str,
     /// Flights so far (each takes a slightly different line).
     flights: u32,
+    /// The flight: its path (points a few cm apart, by distance), how far
+    /// along it is and how fast, its smoothed heading, climb and bank, and
+    /// when the clip last changed.
+    path: Vec<Vec3>,
+    along: f32,
+    speed: f32,
+    yaw: f32,
+    pitch: f32,
+    roll: f32,
+    clip_since: f32,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -785,8 +795,14 @@ enum Flight {
     Flying,
 }
 
-/// Seconds a swoop takes, from the perch and back.
-const FLIGHT_S: f32 = 15.0;
+/// Gravity, for the flight's speed from height (m/s²).
+const GRAVITY: f32 = 9.81;
+/// The flight's speed at the height of the ledge, and its range (m/s).
+const CRUISE: f32 = 8.5;
+const SLOWEST: f32 = 5.5;
+const FASTEST: f32 = 15.0;
+/// Metres between the path's samples.
+const PATH_STEP: f32 = 0.05;
 /// Where the nest is: on a stone ledge that juts into the opening from its
 /// right edge (seen from the room, clear of the logo), the griffin facing in.
 const NEST_AZ: f32 = OPEN_AZ - OPEN_HALF + 3.0;
@@ -810,40 +826,100 @@ fn at_az(az: f32, r: f32, y: f32) -> Vec3 {
     Vec3::new(a.sin() * r, y, a.cos() * r)
 }
 
-/// The swoop as a closed loop of points (bearing, distance out, height):
-/// off the nest, out and down across the opening in front of the moons,
-/// a wide turn out of sight, back high across the sky and in to land.
-fn flight_points(k: u32) -> [Vec3; 8] {
+/// The heading the griffin keeps on its ledge: along the wall towards the
+/// middle of the opening (it looks into the room over its shoulder).
+fn perch_yaw() -> f32 {
+    let a = NEST_AZ.to_radians();
+    let along = Vec3::new(a.cos(), 0.0, -a.sin());
+    along.x.atan2(along.z).to_degrees()
+}
+
+/// The flight as points (bearing, distance out, height): it drops off the
+/// ledge along the wall, sweeps down and out across the opening low in
+/// front of the moons, runs out over the land in a wide climbing turn,
+/// comes back high on the far side and glides in to land from outside.
+fn flight_points(k: u32) -> Vec<Vec3> {
     let w = (k % 3) as f32 - 1.0;
-    [
+    vec![
         perch(),
-        at_az(NEST_AZ + 4.0, ROOM_R + 4.0, NEST_Y - 1.2),
-        at_az(
-            OPEN_AZ + 6.0 + 3.0 * w,
-            ROOM_R + 11.0,
-            NEST_Y - 1.8 + 0.6 * w,
-        ),
-        at_az(OPEN_AZ - 16.0, ROOM_R + 20.0, NEST_Y - 0.5),
-        at_az(OPEN_AZ - 40.0, ROOM_R + 34.0, NEST_Y + 3.0),
-        at_az(OPEN_AZ - 4.0 - 4.0 * w, ROOM_R + 30.0, NEST_Y + 4.0 + w),
-        at_az(OPEN_AZ + 8.0, ROOM_R + 14.0, NEST_Y + 2.5),
-        at_az(NEST_AZ - 2.0, ROOM_R + 3.0, NEST_Y + 1.4),
+        at_az(152.0, ROOM_R + 1.8, NEST_Y - 1.0),
+        at_az(160.0 + 2.0 * w, ROOM_R + 7.0, NEST_Y - 2.3 + 0.4 * w),
+        at_az(176.0, ROOM_R + 17.0, NEST_Y - 2.1),
+        at_az(188.0 + 3.0 * w, ROOM_R + 32.0, NEST_Y + 0.6),
+        at_az(172.0, ROOM_R + 48.0, NEST_Y + 4.1 + w),
+        at_az(158.0, ROOM_R + 36.0, NEST_Y + 5.1),
+        at_az(170.0 - 2.0 * w, ROOM_R + 20.0, NEST_Y + 3.6),
+        at_az(162.0, ROOM_R + 9.0, NEST_Y + 1.9),
+        at_az(151.0, ROOM_R + 2.5, NEST_Y + 0.8),
+        perch(),
     ]
 }
 
-/// Catmull-Rom through a closed loop of points, `t` 0..1 round it.
-fn loop_spline(p: &[Vec3], t: f32) -> Vec3 {
+/// A centripetal Catmull-Rom curve through `p` (open: the ends are
+/// continued straight), sampled evenly by distance every `step` metres.
+fn even_path(p: &[Vec3], step: f32) -> Vec<Vec3> {
     let n = p.len();
-    let f = t.rem_euclid(1.0) * n as f32;
-    let i = f.floor() as usize;
-    let u = f - i as f32;
-    let (p0, p1, p2, p3) = (p[(i + n - 1) % n], p[i % n], p[(i + 1) % n], p[(i + 2) % n]);
-    let u2 = u * u;
-    let u3 = u2 * u;
-    0.5 * (2.0 * p1
-        + (p2 - p0) * u
-        + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * u2
-        + (3.0 * p1 - p0 - 3.0 * p2 + p3) * u3)
+    let get = |i: isize| -> Vec3 {
+        if i < 0 {
+            2.0 * p[0] - p[1]
+        } else if i as usize >= n {
+            2.0 * p[n - 1] - p[n - 2]
+        } else {
+            p[i as usize]
+        }
+    };
+    let mut dense = Vec::new();
+    for i in 0..n - 1 {
+        let (p0, p1, p2, p3) = (
+            get(i as isize - 1),
+            get(i as isize),
+            get(i as isize + 1),
+            get(i as isize + 2),
+        );
+        let knot = |a: Vec3, b: Vec3| a.distance(b).max(1e-3).sqrt();
+        let t1 = knot(p0, p1);
+        let t2 = t1 + knot(p1, p2);
+        let t3 = t2 + knot(p2, p3);
+        for k in 0..200 {
+            let t = t1 + (t2 - t1) * k as f32 / 200.0;
+            let a1 = p0 * ((t1 - t) / t1) + p1 * (t / t1);
+            let a2 = p1 * ((t2 - t) / (t2 - t1)) + p2 * ((t - t1) / (t2 - t1));
+            let a3 = p2 * ((t3 - t) / (t3 - t2)) + p3 * ((t - t2) / (t3 - t2));
+            let b1 = a1 * ((t2 - t) / t2) + a2 * (t / t2);
+            let b2 = a2 * ((t3 - t) / (t3 - t1)) + a3 * ((t - t1) / (t3 - t1));
+            dense.push(b1 * ((t2 - t) / (t2 - t1)) + b2 * ((t - t1) / (t2 - t1)));
+        }
+    }
+    dense.push(p[n - 1]);
+    let mut out = vec![dense[0]];
+    let mut carry = 0.0;
+    for w in dense.windows(2) {
+        let mut seg = w[0].distance(w[1]);
+        let mut from = w[0];
+        while carry + seg >= step {
+            let k = (step - carry) / seg;
+            from = from.lerp(w[1], k);
+            out.push(from);
+            seg -= step - carry;
+            carry = 0.0;
+        }
+        carry += seg;
+    }
+    out.push(p[n - 1]);
+    out
+}
+
+/// The point `d` metres along an even path.
+fn path_at(path: &[Vec3], d: f32) -> Vec3 {
+    let f = (d / PATH_STEP).clamp(0.0, (path.len() - 1) as f32);
+    let i = (f.floor() as usize).min(path.len() - 2);
+    path[i].lerp(path[i + 1], f - i as f32)
+}
+
+/// Turn `from` towards `to` (degrees, the short way) at `rate` per second.
+fn ease_angle(from: f32, to: f32, rate: f32, dt: f32) -> f32 {
+    let d = ((to - from + 540.0) % 360.0) - 180.0;
+    from + d * (1.0 - (-rate * dt).exp())
 }
 
 fn rot(turn: f32, v: Vec3) -> Vec3 {
@@ -2108,7 +2184,15 @@ impl Title {
                 next_clip: 6.0,
                 clip: "Idle",
                 flights: 0,
+                path: vec![],
+                along: 0.0,
+                speed: 0.0,
+                yaw: perch_yaw(),
+                pitch: 0.0,
+                roll: 0.0,
+                clip_since: 0.0,
             });
+            world.set_animation_blend(id, 0.45)?;
         }
         self.built = true;
         Ok(())
@@ -2259,7 +2343,7 @@ impl Title {
         self.animate(world, now, age, dt)?;
         let out = self.menu(world, frame, now, age)?;
         self.cat(world, now)?;
-        let flying = self.griffin_fly(world, now)?;
+        let flying = self.griffin_fly(world, now, dt)?;
         self.cat_eyes(world, frame, now, flying)?;
         world.report("title_age", age);
         world.report(
@@ -2694,97 +2778,161 @@ impl Title {
     /// back to sleep. A still cursor for a while wakes it to sit and watch.
     /// While the cat is up it follows the pointer with its head, and now
     /// and then, sitting, swipes a front paw at a little moon swinging past.
-    /// The griffin: perched life on its ledge, and now and then a swoop
-    /// out past the opening and back. Returns where it is while it flies.
-    fn griffin_fly(&mut self, world: &mut World, now: f32) -> EngineResult<Option<Vec3>> {
+    /// The griffin: perched life on its ledge, and now and then a flight
+    /// out past the opening and back. Its speed comes from its height (it
+    /// dives fast and climbs slow), it banks into its turns as hard as the
+    /// turn needs, beats its wings only to climb or to keep its speed, and
+    /// flares to land. Returns where it is while it flies.
+    fn griffin_fly(&mut self, world: &mut World, now: f32, dt: f32) -> EngineResult<Option<Vec3>> {
         let turn = self.turn;
         let Some(g) = &mut self.griffin else {
             return Ok(None);
         };
         let rest = rot(turn, perch());
-        let facing_in = (-rest.x).atan2(-rest.z).to_degrees();
+        let rest_yaw = perch_yaw() + turn;
         let mut flying_at = None;
+        let set_clip = |world: &mut World,
+                        g: &mut Griffin,
+                        clip: &'static str,
+                        speed: f32|
+         -> EngineResult<()> {
+            if clip != g.clip {
+                g.clip = clip;
+                g.clip_since = now;
+                world.play_animation(g.id, clip)?;
+            }
+            world.set_animation_speed(g.id, speed)
+        };
         match g.state {
             Flight::Perched | Flight::Rousing => {
+                // Just landed facing the way it came: it steps round on
+                // the ledge to its usual heading.
+                let off = (((rest_yaw - g.yaw + 540.0) % 360.0) - 180.0).abs();
+                g.yaw = ease_angle(g.yaw, rest_yaw, 1.4, dt);
+                g.pitch *= (-4.0 * dt).exp();
+                g.roll *= (-4.0 * dt).exp();
                 world.set_place(
                     g.id,
-                    Place::new(rest.x, rest.y, rest.z).with_yaw_deg(facing_in),
+                    Place::new(rest.x, rest.y, rest.z)
+                        .with_yaw_deg(g.yaw)
+                        .with_pitch_deg(g.pitch)
+                        .with_roll_deg(g.roll),
                 )?;
                 if g.state == Flight::Rousing {
-                    if now - g.since >= 1.5 {
+                    if now - g.since >= 1.3 {
                         g.state = Flight::Flying;
                         g.since = now;
-                        g.clip = "Fly";
-                        world.play_animation(g.id, "Fly")?;
+                        g.path = even_path(
+                            &flight_points(g.flights)
+                                .iter()
+                                .map(|&p| rot(turn, p))
+                                .collect::<Vec<_>>(),
+                            PATH_STEP,
+                        );
+                        g.along = 0.0;
+                        g.speed = 1.5;
+                        set_clip(world, g, "Fly", 1.35)?;
                     }
                 } else if now >= g.next_flight {
                     g.state = Flight::Rousing;
                     g.since = now;
+                    g.clip = "Rouse";
+                    world.set_animation_speed(g.id, 1.0)?;
                     world.play_animation_once(g.id, "Rouse")?;
                     world.report("title_griffin_flight", g.flights + 1);
-                } else if now >= g.next_clip {
+                } else if off > 12.0 {
+                    set_clip(world, g, "Walk", 0.6)?;
+                    g.next_clip = now + 0.5;
+                } else if now >= g.next_clip || g.clip == "Walk" {
                     // Mostly still, looking down into the room; a preen
                     // now and then.
                     let preen = g.clip == "Idle" && chance(now) < 0.45;
-                    g.clip = if preen { "Preen" } else { "Idle" };
+                    let clip = if preen { "Preen" } else { "Idle" };
                     g.next_clip = now
                         + if preen {
                             8.0
                         } else {
                             7.0 + 8.0 * chance(now + 1.0)
                         };
-                    world.play_animation(g.id, g.clip)?;
+                    set_clip(world, g, clip, 1.0)?;
                 }
             }
             Flight::Flying => {
-                let t = (now - g.since) / FLIGHT_S;
-                if t >= 1.0 {
+                let total = (g.path.len() - 1) as f32 * PATH_STEP;
+                let left = total - g.along;
+                if left <= 0.05 {
                     g.state = Flight::Perched;
                     g.flights += 1;
                     g.next_flight = now + 28.0 + 24.0 * chance(now);
                     g.next_clip = now + 6.0;
-                    g.clip = "Idle";
-                    world.play_animation(g.id, "Idle")?;
+                    set_clip(world, g, "Idle", 1.0)?;
                     world.set_place(
                         g.id,
-                        Place::new(rest.x, rest.y, rest.z).with_yaw_deg(facing_in),
+                        Place::new(rest.x, rest.y, rest.z)
+                            .with_yaw_deg(g.yaw)
+                            .with_pitch_deg(g.pitch)
+                            .with_roll_deg(g.roll),
                     )?;
                 } else {
-                    let pts = flight_points(g.flights).map(|p| rot(turn, p));
-                    // Slow off the ledge and into the landing, fast between.
-                    let u = t - 0.035 * (std::f32::consts::TAU * t).sin();
-                    let here = loop_spline(&pts, u);
-                    let ahead = loop_spline(&pts, u + 0.004) - here;
-                    let behind = here - loop_spline(&pts, u - 0.004);
-                    let dir = ahead.normalize_or_zero();
-                    let yaw = dir.x.atan2(dir.z).to_degrees();
-                    let yaw_was = behind.x.atan2(behind.z).to_degrees();
-                    let swing = ((yaw - yaw_was + 540.0) % 360.0) - 180.0;
-                    let bank = (swing * 9.0).clamp(-35.0, 35.0);
-                    let climb = -dir.y.clamp(-1.0, 1.0).asin().to_degrees() * 0.6;
-                    // Ease the turn from the perch and back into it.
-                    let edge = ((t / 0.06).min((1.0 - t) / 0.06)).clamp(0.0, 1.0);
-                    let yaw = if t < 0.5 {
-                        facing_in + (((yaw - facing_in + 540.0) % 360.0) - 180.0) * edge
+                    let here = path_at(&g.path, g.along);
+                    // Speed from height: what it gains diving it spends
+                    // climbing; slowest off the ledge and into the landing.
+                    let energy = CRUISE * CRUISE + 2.0 * GRAVITY * 0.55 * (rest.y - here.y);
+                    let mut want = energy.max(0.0).sqrt().clamp(SLOWEST, FASTEST);
+                    let flown = now - g.since;
+                    want *= 0.35 + 0.65 * (flown / 1.4).clamp(0.0, 1.0);
+                    let landing = (left / 11.0).clamp(0.0, 1.0);
+                    want = want * (0.2 + 0.8 * landing * landing.sqrt()).max(0.0);
+                    g.speed += (want - g.speed) * (1.0 - (-1.6 * dt).exp());
+                    g.along = (g.along + g.speed.max(0.8) * dt).min(total);
+                    let ahead = path_at(&g.path, g.along + 1.0);
+                    let back = path_at(&g.path, (g.along - 1.0).max(0.0));
+                    let dir = (ahead - back).normalize_or_zero();
+                    // The turn: how hard the path bends here, as a sideways
+                    // pull, and the bank that balances it.
+                    let a_dir = (path_at(&g.path, g.along + 3.0) - here).normalize_or_zero();
+                    let b_dir =
+                        (here - path_at(&g.path, (g.along - 3.0).max(0.0))).normalize_or_zero();
+                    let curve = (a_dir - b_dir) / 3.0;
+                    let flat = Vec3::new(dir.x, 0.0, dir.z).normalize_or_zero();
+                    let right = Vec3::new(-flat.z, 0.0, flat.x);
+                    let pull = curve.dot(right) * g.speed * g.speed;
+                    let bank = (pull / GRAVITY).atan().to_degrees().clamp(-55.0, 55.0);
+                    let climb = dir.y.clamp(-1.0, 1.0).asin().to_degrees();
+                    let flare = 1.0 - landing;
+                    let want_yaw = if flat.length() > 0.1 {
+                        flat.x.atan2(flat.z).to_degrees()
                     } else {
-                        let back = facing_in + (((yaw - facing_in + 540.0) % 360.0) - 180.0);
-                        facing_in + (back - facing_in) * edge
+                        g.yaw
                     };
+                    g.yaw = ease_angle(g.yaw, want_yaw, 3.5, dt);
+                    let want_pitch = -climb * 0.7 - 28.0 * flare * flare;
+                    g.pitch += (want_pitch - g.pitch) * (1.0 - (-3.0 * dt).exp());
+                    g.roll += (bank * (1.0 - flare) - g.roll) * (1.0 - (-2.5 * dt).exp());
                     world.set_place(
                         g.id,
                         Place::new(here.x, here.y, here.z)
-                            .with_yaw_deg(yaw)
-                            .with_pitch_deg(climb * edge)
-                            .with_roll_deg(-bank * edge),
+                            .with_yaw_deg(g.yaw)
+                            .with_pitch_deg(g.pitch)
+                            .with_roll_deg(g.roll),
                     )?;
-                    let clip = if t < 0.12 || t > 0.86 || (0.5..0.58).contains(&t) {
-                        "Fly"
+                    // Wings: beat off the ledge, to climb or when slow;
+                    // sweep back in a dive; held out to glide; flare in.
+                    let rising = dir.y > 0.07;
+                    let held = now - g.clip_since > 0.7;
+                    let (clip, rate) = if left < 9.0 {
+                        ("Flare", 1.0)
+                    } else if flown < 1.6 {
+                        ("Fly", 1.35)
+                    } else if rising || g.speed < SLOWEST + 0.5 {
+                        ("Fly", 0.85 + 0.6 * dir.y.max(0.0))
+                    } else if dir.y < -0.28 {
+                        ("Dive", 1.0)
                     } else {
-                        "Glide"
+                        ("Glide", 1.0)
                     };
-                    if clip != g.clip {
-                        g.clip = clip;
-                        world.play_animation(g.id, clip)?;
+                    if clip == g.clip || held || clip == "Flare" {
+                        set_clip(world, g, clip, rate)?;
                     }
                     flying_at = Some(here + Vec3::Y * 0.8);
                 }
