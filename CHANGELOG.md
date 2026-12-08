@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.130 (2026-12-08)
+- **The Gnollcrag Warrens run fast again deep inside.** The dungeon mouth was drawn with the whole outdoor land behind it on every frame, even 150 m away through solid rock: 13 ms of a 24 ms frame in the deep kennel (40 fps on an RTX 5070, yard 91 fps). Engine 0.196 (0.198) asks the GPU whether a doorway shows at all and skips its far side when it does not. Engine 0.195 comes along too: far shadow cascades keep swaying trees in their still cache (a forest no longer halves the frame rate).
+
 ## 0.129 (2026-12-08)
 - **No hitch when a new people's town comes in.** The hitches thread measured the game part "townsfolk" at 203 ms in one frame on PyrionDesktop when Brambleford came in (and 290 ms after the loading screen): each of a people's dressed looks (about 14) was simplified for distance in the frame it was added. Now each look is simplified on the thread that dresses it (Engine 0.197, `PersonLook::prepare_far`) and the looks go into the world one a frame; the town's people come out once all are in.
 
