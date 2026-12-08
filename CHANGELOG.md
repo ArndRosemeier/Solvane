@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.132 (2026-12-08)
+- **Another try at the woods frame rate** (Engine 0.200). 0.131 did not fix it: on PyrionDesktop the sun's shadow drawing in the woods was still 9-10 ms, against 5.5 ms with the shadow cache off. Streamed land and rewritten tree batches kept changing what the cache holds, and each change refilled it (every still tree drawn twice). A shadow map now fills its cache only when nothing changed since its last draw; otherwise it is drawn once, plainly. `hitch.log` now counts cache fills and plain draws.
+
 ## 0.131 (2026-12-08)
 - **Walking through woods keeps its frame rate** (Engine 0.199). On PyrionDesktop the demo walk from Oakhaven fell from 115 to 54 fps where it enters woods: the sun's shadow maps refilled their cache of still things every frame while the camera moved, drawing every tree twice (shadow drawing 10.4 ms; 5.6 ms with the cache off). A shadow map that moved is now drawn once, plainly; the cache is used again when the view holds still.
 
