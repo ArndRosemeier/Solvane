@@ -796,11 +796,7 @@ dependencies = [
 [[package]]
 name = "engine"
 version = "0.1.0"
-<<<<<<< HEAD
 source = "git+https://github.com/ArndRosemeier/Engine?rev=aed2ef1f347213c1845ca1a9c2713e04b90c86ac#aed2ef1f347213c1845ca1a9c2713e04b90c86ac"
-=======
-source = "git+https://github.com/ArndRosemeier/Engine?rev=827000cb5912db24a815e8fe283428b5c71ce52f#827000cb5912db24a815e8fe283428b5c71ce52f"
->>>>>>> origin/main
 dependencies = [
  "bytemuck",
  "clipper2-rust",
@@ -3954,11 +3950,7 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 [[package]]
 name = "wgpu"
 version = "25.0.2"
-<<<<<<< HEAD
 source = "git+https://github.com/ArndRosemeier/Engine?rev=aed2ef1f347213c1845ca1a9c2713e04b90c86ac#aed2ef1f347213c1845ca1a9c2713e04b90c86ac"
-=======
-source = "git+https://github.com/ArndRosemeier/Engine?rev=827000cb5912db24a815e8fe283428b5c71ce52f#827000cb5912db24a815e8fe283428b5c71ce52f"
->>>>>>> origin/main
 dependencies = [
  "arrayvec",
  "bitflags 2.13.2",
@@ -3985,11 +3977,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core"
 version = "25.0.2"
-<<<<<<< HEAD
 source = "git+https://github.com/ArndRosemeier/Engine?rev=aed2ef1f347213c1845ca1a9c2713e04b90c86ac#aed2ef1f347213c1845ca1a9c2713e04b90c86ac"
-=======
-source = "git+https://github.com/ArndRosemeier/Engine?rev=827000cb5912db24a815e8fe283428b5c71ce52f#827000cb5912db24a815e8fe283428b5c71ce52f"
->>>>>>> origin/main
 dependencies = [
  "arrayvec",
  "bit-set",
