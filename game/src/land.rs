@@ -642,6 +642,8 @@ fn generate_models() -> EngineResult<ModelSets> {
     let pine_log = build_all(&[0u32, 1, 2], |&k| log_model(TreeSpecies::Pine, k))?;
     let oak_stump = build_all(&[0u32, 1], |&k| stump_model(TreeSpecies::Oak, k))?;
     let oak_log = build_all(&[0u32, 1], |&k| log_model(TreeSpecies::Oak, k))?;
+    // Bracken on the forest floor.
+    let fern = build_all(&[0u32, 1, 2], |&k| fern_model(k))?;
     for (name, set) in [
         ("cypress", cyp),
         ("oak", oak),
@@ -655,10 +657,11 @@ fn generate_models() -> EngineResult<ModelSets> {
         ("pine_log", pine_log),
         ("oak_stump", oak_stump),
         ("oak_log", oak_log),
+        ("fern", fern),
     ] {
         let footing = |t: &TreeModel| match name {
             // One steps over a log (and the trunk solid is upright).
-            "shrub" | "dry_shrub" | "rust_shrub" | "pine_log" | "oak_log" => Footing::None,
+            "shrub" | "dry_shrub" | "rust_shrub" | "pine_log" | "oak_log" | "fern" => Footing::None,
             "pine_stump" | "oak_stump" => Footing::Trunk { radius: t.trunk_radius, height: t.height },
             // A cypress is green to the ground: most of its column is solid.
             "cypress" => Footing::Trunk { radius: t.trunk_radius.max(t.crown_radius * 0.6), height: t.height * 0.8 },
@@ -768,7 +771,8 @@ const ROCK: OpenRule = OpenRule {
     spacing: 16.0,
     density: 0.5,
     scale: [0.5, 2.2],
-    max_slope: 9.0,
+    // Steeper ground is drawn smoother than its height (voxel walls): a rock there hangs in the air.
+    max_slope: 1.4,
     clear: 2.0,
     sink: 0.25,
 };
@@ -786,6 +790,8 @@ const BRUSH: OpenRule = OpenRule {
 const MONOLITH: OpenRule = OpenRule { salt: 8, spacing: 28.0, density: 0.5, scale: [1.6, 3.0], max_slope: 0.3, clear: 6.0, sink: 0.3 };
 /// Low shrubs over all the open ground (recipe `sprigs`).
 const SPRIG: OpenRule = OpenRule { salt: 11, spacing: 2.8, density: 0.65, scale: [0.18, 0.42], max_slope: 0.7, clear: 1.5, sink: 0.0 };
+/// Ferns on the floor of the woods (recipe `ferns`).
+const FERN: OpenRule = OpenRule { salt: 12, spacing: 1.5, density: 0.8, scale: [0.6, 1.3], max_slope: 0.8, clear: 1.5, sink: 0.0 };
 /// Stumps among the trees (recipe `deadwood`).
 const STUMP: OpenRule = OpenRule { salt: 9, spacing: 7.0, density: 0.55, scale: [0.8, 1.25], max_slope: 0.6, clear: 3.0, sink: 0.0 };
 /// Fallen logs among the trees (recipe `deadwood`); only on gentle ground, so both ends rest on it.
@@ -796,7 +802,7 @@ const TALUS: OpenRule = OpenRule {
     spacing: 6.0,
     density: 0.85,
     scale: [0.7, 3.2],
-    max_slope: 9.0,
+    max_slope: 1.4,
     clear: 3.0,
     sink: 0.3,
 };
@@ -857,6 +863,12 @@ impl Land {
     fn populate_open(&self, c: &Continent, tile: &mut Tile) -> EngineResult<()> {
         let (min, max) = (tile.min(), tile.max());
         let seed = c.map.seed;
+        // Where the woods stand: the forest's own clumps, thinner among groves.
+        let woods = |x: f32, z: f32, trees: f32| {
+            let v = noise::fbm2(seed ^ 0x51, x / 140.0, z / 140.0, 3) * 0.5 + 0.5;
+            let cover = ((trees - 0.6) / 2.4).clamp(0.0, 0.95);
+            smoothstep(1.0 - cover, 1.0 - cover + 0.08, v).max((trees * 0.15).min(0.3))
+        };
         // A rule's share at a point for the region that holds it there.
         let share = |rule: &OpenRule, x: f32, z: f32| -> Option<(f32, &str)> {
             let region = c.scatter_region(x, z);
@@ -917,11 +929,13 @@ impl Land {
                     shrub,
                 ),
                 8 => (recipe.map_or(0.0, |r| r.monoliths) * (0.35 + 0.65 * clump(180.0, 0.5)), ["boulder", "block", "slab"][((x * 7.0 + z * 13.0).abs() as usize) % 3]),
+                12 => {
+                    // Thick in the woods' shade, in patches; a few out in the open.
+                    let shade = woods(x, z, look.trees);
+                    (recipe.map_or(0.0, |r| r.ferns) * (0.1 + 0.9 * shade) * (0.45 + 0.55 * clump(25.0, 0.55)), "fern")
+                }
                 9 | 10 => {
-                    // Where the woods stand: the forest's own clumps, thinner among groves.
-                    let v = noise::fbm2(seed ^ 0x51, x / 140.0, z / 140.0, 3) * 0.5 + 0.5;
-                    let cover = ((look.trees - 0.6) / 2.4).clamp(0.0, 0.95);
-                    let woods = smoothstep(1.0 - cover, 1.0 - cover + 0.08, v).max((look.trees * 0.15).min(0.3));
+                    let woods = woods(x, z, look.trees);
                     let oak = tree == "oak";
                     let kind = match (rule.salt, oak) {
                         (9, true) => "oak_stump",
@@ -977,7 +991,7 @@ impl Land {
             let Some((amount, _)) = share(rule, x, z) else { return false };
             noise::unit(noise::hash3(seed ^ rule.salt as u64, (x * 4.0) as i64, (z * 4.0) as i64)) < amount
         };
-        for rule in [&FOREST, &GROVE, &LONE, &SHRUB, &BRUSH, &ROCK, &TALUS, &MONOLITH, &STUMP, &LOG, &SPRIG] {
+        for rule in [&FOREST, &GROVE, &LONE, &SHRUB, &BRUSH, &ROCK, &TALUS, &MONOLITH, &STUMP, &LOG, &SPRIG, &FERN] {
             let places = Scatter::new(tile.seed() ^ rule.salt.wrapping_mul(0x2F6B_3A1D))
                 .rect(min.x, min.y, max.x, max.y)
                 .spacing(rule.spacing)
