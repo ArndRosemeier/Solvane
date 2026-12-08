@@ -2462,14 +2462,17 @@ fn start_play(
             })?;
             parts.mark(world, "townsfolk");
             // The towns' bands: out in their hours, a piece when someone is near, then a rest.
-            folk.tick_music(world, hour, now, feet)?;
+            folk.tick_music(world, hour, day as u64, now, feet, music_demo)?;
             parts.mark(world, "musicians");
             let bands: Vec<String> = (folk.bands())
                 .map(|b| {
-                    let state = if b.is_playing() { "playing" } else { "resting" };
                     format!(
-                        "{} {}: {state}, {} pieces ({})",
-                        b.town, b.post, b.pieces, b.playing
+                        "{} {}: {}, {} pieces ({})",
+                        b.town,
+                        b.post,
+                        b.doing(),
+                        b.pieces,
+                        b.playing
                     )
                 })
                 .collect();

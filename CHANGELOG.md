@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.137 (2026-12-08)
+- **A musician at the inn is rare, and nobody stands about holding an instrument.** Arnd saw three players at the inn standing idle with instruments in hand, then starting like coin-operated robots. The inn now gets one player (lyre, fiddle or lute) on about three nights in ten, the same nights every time for a town. Every band now rests with the instruments laid on the floor beside them, drinking, warming their hands or standing about; before a piece they crouch, take the instrument up and stand, after it they lay it down again (`musicians.handling`, `rest_clips`, `alone`, `days` in data/townsfolk.json; systems/MUSICIANS.md).
+
 ## 0.136 (2026-12-08)
 - **No insects indoors** (Arnd, playing at night: "butterflies appear indoors"). They were moths: at night every lit lamp near the player drew six, the lamps in inns, shops and houses too, and nothing checked for a roof. Engine 0.202 looks straight up from every spot (`World::roof_over`, the same idea as the camera's roof test): lamps under a roof draw no moths, butterflies are not dealt indoors and turn back at walls and eaves, songbirds do not hop, land or start in a house, fireflies and midges stay out of cells a building stands in, and flocks fly over a town's roofs instead of through them. Dungeons and caves count as roofed.
 - Butterflies were already day-only (a new test pins the hours: night 19 to 5 h, day 7 to 17 h, dusk and dawn between).
