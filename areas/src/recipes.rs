@@ -75,6 +75,10 @@ pub struct ScatterRecipe {
     /// Lone standing stones (tall weathered monoliths) in loose groups, 0..1.
     #[serde(default)]
     pub monoliths: f32,
+    /// Low shrubs (the `shrub` kind, small) spread over all the open ground,
+    /// not only the scrub patches, 0..1.
+    #[serde(default)]
+    pub sprigs: f32,
     /// Stumps and fallen logs among the trees (of the region's tree kind), 0..1.
     #[serde(default)]
     pub deadwood: f32,

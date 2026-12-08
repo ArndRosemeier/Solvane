@@ -101,7 +101,8 @@
     "stone": "sandstone",
     "rock_tint": "#F2B496",
     "talus_rocks": 0.9,
-    "brush": 0.55
+    "brush": 0.55,
+    "sprigs": 1.0
   },
   "cuts": {
     "talus": 0.3,

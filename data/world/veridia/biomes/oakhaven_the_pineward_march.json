@@ -85,7 +85,8 @@
     "rock_tint": "#D6D4CC",
     "talus_rocks": 0.9,
     "brush": 0.15,
-    "deadwood": 0.9
+    "deadwood": 0.9,
+    "sprigs": 0.3
   },
   "cuts": {
     "talus": 0.25,
