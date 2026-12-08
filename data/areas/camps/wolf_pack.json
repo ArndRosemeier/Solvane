@@ -1,0 +1,9 @@
+{
+  "note": "Timber wolves on the prowl, resting a while at each stop (bible 03: wild wolves on the Suncoast, timber wolves in the Pineward).",
+  "id": "wolf_pack",
+  "name": "Wolf pack",
+  "patrol": { "legs": [2, 3], "leg_m": [60, 120], "pause_s": [12, 30] },
+  "mobs": [
+    { "creature": "grey_timber_wolf", "count": [2, 3] }
+  ]
+}

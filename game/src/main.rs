@@ -1003,6 +1003,17 @@ fn start_play(
     for w in &continent.dungeons {
         camps.extend(encounters.camps(w.id(), rules, &looks).map_err(bad)?);
     }
+    // The world's life (W4): camps planned over the alpha regions from
+    // their spawn tables; they sleep until a player comes near.
+    let life_land = solvane_game::ambient::CritterLand {
+        area: area.clone(),
+        continent: continent.clone(),
+    };
+    let (planned_camps, _level_field) =
+        solvane_game::life_camps::camps(&root().join("../data"), &life_land, rules, &looks)
+            .map_err(bad)?;
+    let planned_camp_count = planned_camps.len();
+    camps.extend(planned_camps);
     let creatures: Vec<String> = camps
         .iter()
         .flat_map(|c| c.mobs.iter().map(|m| m.creature.clone()))
@@ -2087,6 +2098,7 @@ fn start_play(
                     sounds.add_emitter(kind, at);
                 }
             }
+            world.report("planned_camps", planned_camp_count);
             world.report("dungeon_lamps", lamps);
             world.report("dungeon_props", props);
             let b = world.spawn_animated_shared(
@@ -2621,6 +2633,8 @@ fn start_play(
         )?;
 
         parts.mark(world, "animals");
+        let (awake, sleepy) = host.camps_awake();
+        world.report("world_camps_awake", format!("{awake} of {sleepy}"));
         // ... and the mobs, on the land (they never fall through it).
         let mut mobs_held = 0u32;
         let units: Vec<UnitId> = host.mobs().map(|m| m.unit).collect();

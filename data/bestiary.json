@@ -710,9 +710,11 @@
       ],
       "rank": "standard",
       "where": [
+        "brambleford_vale",
         "gnollcrag_warrens",
         "oakhaven_the_pineward_march",
-        "suncoast_downs"
+        "suncoast_downs",
+        "grom_vash_the_red_crags"
       ],
       "faction": "redjaw_gnolls",
       "note": "Tagged runner (ai.json flee): fetches 4–6 allies at 20% health."
@@ -756,7 +758,8 @@
       ],
       "rank": "standard",
       "where": [
-        "gnollcrag_warrens"
+        "gnollcrag_warrens",
+        "grom_vash_the_red_crags"
       ],
       "faction": "redjaw_gnolls",
       "note": "The Redjaws' kept beasts: the chained beasts at the palisade and Grizzak's hound-guards are war-hyenas (Arnd, 2026-12-06)."
