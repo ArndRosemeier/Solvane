@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.119 (2026-12-08)
+- **Towns no longer cost frame rate before you reach them.** 0.114 drew every town within 1800 m as soon as it was built in the background; on the PC the demo walk fell from 104 to 64 fps (54 to 27 later on), with 3272 draw batches instead of 2006. A town is still built ahead from 1800 m (`towns::PREPARE_M`), but now waits until the player or a portal's far end is within 900 m (`NEAR_M`), as before 0.114, and is handed over then. One built town waits at most, and one nobody came near is let go past 2100 m to free its memory. Cloud run: 2006 batches again, worst slice 2.0 ms.
+
 ## 0.118 (2026-12-08)
 - **The game has its sounds** (Arnd: sound effects through OpenRouter, generous with variants). 853 sounds in 281 sets, `assets/sounds/` (20 MB), every one generated from a prompt with ByteDance Seed Audio 1.5 and cut and levelled by `tools/sounds/make.py`. A kind of sound is a set of variants and the game never plays the same file of a set twice in a row, so a fight or a walk does not repeat itself.
   - **Fights**: a swing by weapon, a blow by weapon on what it lands on (flesh, leather, chain, plate, bone, stone, wood, ooze, ghosts), blocks on wooden and metal shields, parries, dodges, crits, the players' efforts and cries (female and male), every creature family's voice, bodies falling. Spells gather, strike and tick by damage type; stuns, roots, fears, wards and the other statuses have their own sounds; a cast hums while it lasts.
