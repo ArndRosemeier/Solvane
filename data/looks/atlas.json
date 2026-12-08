@@ -1,0 +1,20 @@
+{
+  "note": "Colours of the painted world map (the map screen and the minimap), sRGB hex. regions: per map.json region, the wash from lit to shaded ground, rock, and its tree crowns. A change needs the map art baked again: cargo run --release -p solvane_game --example atlas (systems/MAP.md).",
+  "regions": {
+    "valenport_the_harbor_wards":         { "light": "#c9cf92", "dark": "#7d9154", "rock": "#bdb7a6", "trees": "#4d7438" },
+    "suncoast_downs":                     { "light": "#dcd680", "dark": "#8e9a4f", "rock": "#e4dccb", "trees": "#3e5f2c" },
+    "brambleford_vale":                   { "light": "#b2d071", "dark": "#5f8f3e", "rock": "#b9b29a", "trees": "#3a7433" },
+    "oakhaven_the_pineward_march":        { "light": "#93ad78", "dark": "#4a6447", "rock": "#a7a69e", "trees": "#2b4a32" },
+    "the_amber_riverlands":               { "light": "#e0c56c", "dark": "#97843f", "rock": "#c4b494", "trees": "#b4772c" },
+    "grom_vash_the_red_crags":            { "light": "#d9895c", "dark": "#7e3b29", "rock": "#b8603f", "trees": "#4d5a35" },
+    "the_eastern_bloodsteppe":            { "light": "#dfa76a", "dark": "#9b5c38", "rock": "#b9744c", "trees": "#6b7a38" },
+    "duskhollow_fen":                     { "light": "#98a283", "dark": "#4c5848", "rock": "#7a7e72", "trees": "#47533f" },
+    "the_ashen_marches":                  { "light": "#d3cfc3", "dark": "#88857c", "rock": "#a9a69d", "trees": "#a8a78a" },
+    "the_sundered_coast_shattered_shoals": { "light": "#b5bcb7", "dark": "#5f6a70", "rock": "#9aa0a4", "trees": "#56684a" }
+  },
+  "water": { "shallow": "#86d3c8", "deep": "#2b7b98", "lake": "#5fb0b4", "foam": "#eef5ea", "shore_ink": "#2f4a4e" },
+  "roofs": { "thatch": "#c9a45e", "tile": "#b65a3a", "shingle": "#7d5c42", "slate": "#5b636e", "turf": "#728c4a", "copper": "#5f9e8a" },
+  "roads": { "flagstone": "#dfd3b4", "gravel": "#d0bb92", "earth": "#b8976a", "edge": "#5a4630" },
+  "town": { "paved": "#cfc4ab", "earth": "#b39a72", "grain": "#e8cf6c", "wall": "#a8a196", "wall_dark": "#5e5850" },
+  "paper": { "base": "#eadcb8", "stain": "#c9ae7c", "ink": "#3b2f22", "water_ink": "#35525a" }
+}

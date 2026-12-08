@@ -377,6 +377,9 @@ fn grove_rim(look: &GroveLook, w: f32, h: f32, seed: u32) -> EngineResult<Mesh> 
 /// One end of a doorway in Engine.
 struct EndShown {
     opening: EntityId,
+    /// The opening's other face (a doorway that stands free: Engine's
+    /// openings have one face each).
+    back: Option<EntityId>,
     rim: Option<EntityId>,
     lines: Vec<FxLineId>,
     fx: Option<FxHandle>,
@@ -389,6 +392,13 @@ struct Shown {
     door: Doorway,
     ends: [EndShown; 2],
     portal: PortalId,
+    /// The portal of the two back faces: in from behind one end, out behind
+    /// the other.
+    back: Option<PortalId>,
+    /// The front and back portals stepped aside for the camera (`clear_view`).
+    aside: [bool; 2],
+    /// The opening's width and height.
+    size: (f32, f32),
     born: f32,
     closing: Option<f32>,
     seed: u32,
@@ -402,6 +412,8 @@ pub struct Portals {
     shown: Vec<Shown>,
     /// The far end of a portal being cast (its eye point).
     channel: Option<Vec3>,
+    /// The far views Engine has now (`set_far_views`).
+    far_views: Vec<Vec3>,
     /// Doorways opened and crossings, for verify reports.
     pub opened: u32,
     pub closed: u32,
@@ -426,6 +438,7 @@ impl Portals {
             close,
             shown: vec![],
             channel: None,
+            far_views: vec![],
             opened: 0,
             closed: 0,
         })
@@ -452,13 +465,34 @@ impl Portals {
         (self.channel.into_iter()).chain(self.shown.iter().map(|s| Self::far_eye(&s.door.far)))
     }
 
-    fn set_far_views(&self, world: &mut World) -> EngineResult<()> {
+    /// Tells Engine where the camera can see to through the doorways: a
+    /// portal being cast first, then each doorway's other end as seen from
+    /// the camera's side, the nearest doorway first. Engine paints the
+    /// ground, grows grass and casts sun shadows round the first far view
+    /// only, and a dungeon's mouth far off stands for good: it must not
+    /// take that place from the doorway one is looking through.
+    fn set_far_views(&mut self, world: &mut World) -> EngineResult<()> {
+        let eye = world.camera().eye();
+        let mut doors: Vec<(f32, Vec3)> = (self.shown.iter())
+            .map(|s| {
+                let [near, far] = [&s.door.near, &s.door.far]
+                    .map(|end| (eye.distance(Vec3::from_array(end.at)), Self::far_eye(end)));
+                if near.0 <= far.0 {
+                    (near.0, far.1)
+                } else {
+                    (far.0, near.1)
+                }
+            })
+            .collect();
+        doors.sort_by(|a, b| a.0.total_cmp(&b.0));
         let mut eyes: Vec<Vec3> = self.channel.into_iter().collect();
-        for s in &self.shown {
-            eyes.push(Self::far_eye(&s.door.far));
-        }
+        eyes.extend(doors.into_iter().map(|d| d.1));
         eyes.truncate(engine::MAX_FAR_VIEWS);
-        world.set_far_views(&eyes)
+        if eyes != self.far_views {
+            world.set_far_views(&eyes)?;
+            self.far_views = eyes;
+        }
+        Ok(())
     }
 
     /// The host's portal events.
@@ -483,6 +517,9 @@ impl Portals {
                         s.closing = Some(now);
                         // Nobody crosses a closing door.
                         world.set_portal_teleport(s.portal, false)?;
+                        if let Some(back) = s.back {
+                            world.set_portal_teleport(back, false)?;
+                        }
                         for end in &s.ends {
                             world.play_sound(&self.close, PlaySound::at(end.mid).volume(0.8));
                         }
@@ -514,6 +551,14 @@ impl Portals {
                 .with_yaw_deg(end.yaw_deg)
                 .with_scale(0.02);
             let opening = world.place(opening_mesh(w, h)?, place)?;
+            // A spell's doorway stands free, so it has a back: a second
+            // opening facing the other way. A dungeon's mouth sits in rock.
+            let back = match d.look {
+                DoorLook::Ley | DoorLook::Grove => Some(
+                    world.place(opening_mesh(w, h)?, place.with_yaw_deg(end.yaw_deg + 180.0))?,
+                ),
+                DoorLook::Cave => None,
+            };
             let rim = match d.look {
                 DoorLook::Grove => {
                     Some(world.place(grove_rim(&self.looks.looks.grove, w, h, seed)?, place)?)
@@ -529,6 +574,7 @@ impl Portals {
                 .and_then(|fx| world.play_fx(fx, FxPlay::points(at, at).power(1.0)).ok());
             ends.push(EndShown {
                 opening,
+                back,
                 rim,
                 lines: vec![],
                 fx,
@@ -548,10 +594,21 @@ impl Portals {
         // from the start.
         let standing = d.until.is_none() && d.look == DoorLook::Cave;
         world.set_portal_teleport(portal, standing)?;
+        let back = match (ends[0].back, ends[1].back) {
+            (Some(a), Some(b)) => {
+                let back = world.create_portal(a, b, PortalSettings::TELEPORTING)?;
+                world.set_portal_teleport(back, standing)?;
+                Some(back)
+            }
+            _ => None,
+        };
         self.shown.push(Shown {
             door: d.clone(),
             ends,
             portal,
+            back,
+            aside: [false; 2],
+            size: (w, h),
             born: if standing {
                 now - self.looks.doorway.open_s
             } else {
@@ -582,12 +639,18 @@ impl Portals {
             let scale = (g * shrink * shrink).max(0.02);
             if grow >= 1.0 && s.closing.is_none() {
                 world.set_portal_teleport(s.portal, true)?;
+                if let Some(back) = s.back {
+                    world.set_portal_teleport(back, true)?;
+                }
             }
             for end in &mut s.ends {
                 let place = Place::new(end.mid.x, end.mid.y, end.mid.z)
                     .with_yaw_deg(end.yaw)
                     .with_scale(scale);
                 world.set_place(end.opening, place)?;
+                if let Some(b) = end.back {
+                    world.set_place(b, place.with_yaw_deg(end.yaw + 180.0))?;
+                }
                 if let Some(r) = end.rim {
                     world.set_place(r, place)?;
                 }
@@ -628,8 +691,14 @@ impl Portals {
         for k in gone.into_iter().rev() {
             let s = self.shown.remove(k);
             world.destroy_portal(s.portal)?;
+            if let Some(back) = s.back {
+                world.destroy_portal(back)?;
+            }
             for end in s.ends {
                 world.despawn(end.opening);
+                if let Some(b) = end.back {
+                    world.despawn(b);
+                }
                 if let Some(r) = end.rim {
                     world.despawn(r);
                 }
@@ -641,10 +710,63 @@ impl Portals {
                 }
             }
             self.closed += 1;
-            self.set_far_views(world)?;
+        }
+        // (Every frame: the camera moves, and with it which doorway is near.)
+        self.set_far_views(world)
+    }
+
+    /// Keeps the camera's own player in sight (every frame, after the
+    /// camera is placed). The camera follows on foot: just after a crossing
+    /// it still stands behind the doorway the player came out of, and the
+    /// face of the doorway turned to it would show the other end's land
+    /// instead of the player. That face steps aside until the camera has
+    /// come through too.
+    pub fn clear_view(&mut self, world: &mut World, chest: Vec3) -> EngineResult<()> {
+        let eye = world.camera().eye();
+        for s in &mut self.shown {
+            // The side of the doorway the eye is on, when the player is
+            // seen through it.
+            let eye_in_front =
+                (s.ends.iter()).find_map(|end| view_through(end.mid, end.yaw, s.size, eye, chest));
+            let portals = [(Some(s.portal), true), (s.back, false)];
+            for (k, (portal, front)) in portals.into_iter().enumerate() {
+                let Some(portal) = portal else { continue };
+                let aside = eye_in_front == Some(front);
+                if aside != s.aside[k] {
+                    world.set_portal_enabled(portal, !aside)?;
+                    s.aside[k] = aside;
+                }
+            }
         }
         Ok(())
     }
+}
+
+/// Whether the line from `eye` to `target` goes through a doorway (its
+/// middle `mid`, facing `yaw_deg`, `size` wide and high, with room for a
+/// body round the line): `Some(true)` when the eye is on the doorway's
+/// front side, `Some(false)` behind it. `None` when both are on one side or
+/// the line passes beside it.
+fn view_through(
+    mid: Vec3,
+    yaw_deg: f32,
+    size: (f32, f32),
+    eye: Vec3,
+    target: Vec3,
+) -> Option<bool> {
+    /// Half a body beside the line, and a body's length above and below.
+    const BESIDE_M: f32 = 0.6;
+    const ABOVE_M: f32 = 1.1;
+    let y = yaw_deg.to_radians();
+    let out = Vec3::new(y.sin(), 0.0, y.cos());
+    let right = Vec3::new(y.cos(), 0.0, -y.sin());
+    let (a, b) = ((eye - mid).dot(out), (target - mid).dot(out));
+    if (a > 0.0) == (b > 0.0) {
+        return None;
+    }
+    let hit = eye + (target - eye) * (a / (a - b)) - mid;
+    (hit.dot(right).abs() <= size.0 * 0.5 + BESIDE_M && hit.y.abs() <= size.1 * 0.5 + ABOVE_M)
+        .then_some(a > 0.0)
 }
 
 /// Light running round a ring: bright crests that travel, `0.25..1`.
@@ -1166,4 +1288,33 @@ fn star_circle(
     )?;
     world.add_lamp(Lamp::point(at + Vec3::Y * 1.2, col(l.star), l.lamp, 12.0))?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_doorway_between_camera_and_player_is_found_from_either_side() {
+        let (mid, size) = (Vec3::new(10.0, 1.5, 5.0), (2.4, 3.4));
+        let front = mid + Vec3::Z * 3.0;
+        let behind = mid - Vec3::Z * 0.5;
+        // The doorway faces +Z (yaw 0).
+        assert_eq!(view_through(mid, 0.0, size, front, behind), Some(true));
+        assert_eq!(view_through(mid, 0.0, size, behind, front), Some(false));
+        // Both on one side, or the line passes beside the doorway.
+        assert_eq!(view_through(mid, 0.0, size, front, front + Vec3::X), None);
+        let beside = Vec3::X * 4.0;
+        assert_eq!(
+            view_through(mid, 0.0, size, front + beside, behind + beside),
+            None
+        );
+        // Turned a quarter: it faces +X.
+        let (east, west) = (mid + Vec3::X * 2.0, mid - Vec3::X * 2.0);
+        assert_eq!(view_through(mid, 90.0, size, east, west), Some(true));
+        assert_eq!(
+            view_through(mid, 90.0, size, front + Vec3::X, behind + Vec3::X),
+            None
+        );
+    }
 }

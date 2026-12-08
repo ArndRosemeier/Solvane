@@ -1,0 +1,43 @@
+# The world map and the minimap
+
+The map starts as what every citizen of Veridia knows, drawn in ink on vellum, and is painted
+in colour wherever the player has walked. Press **M** for the world map; the minimap sits in
+the top right corner while playing (click it to open the map, + and − zoom it).
+
+## What every citizen knows
+
+`data/world/veridia/knowledge.json` lists it: the coast, every region's name, the big ridges,
+rivers, lakes and forests, the main roads, and the places everyone has heard of (the cities and
+towns, the Way-Spires, the lighthouse, the toll bridge...). Everything else on the map (small
+places, dungeons, camps, the land itself in colour) shows only once the player has been near.
+
+## The chart (fog of discovery)
+
+- `rules/src/chart.rs`: `Chart`, a bit grid of 16 m cells over the map, kept in the character's
+  save (`CharacterSave.chart`, run lengths) with the names of the places found.
+- Charting (`game/src/world_map.rs` `Charting::update`) reveals `sight_m` (190 m) round every
+  player each time one moves 8 m, and a place's whole footprint once the player comes within
+  `place_m` of it; a toast says "<place> is added to your map."
+- **Co-op:** every client charts round every player it sees, so a party walking together fills
+  the same map; each player keeps it in their own save. (Default chosen 2026-12-08; one place to
+  change it: `Charting::update` takes the list of players.)
+
+## The art
+
+- Two baked layers in 512 px JPEG tiles, `assets/map/veridia/{painted,ink}/z<level>_<c>_<r>.jpg`,
+  two levels (2 and 4 m per pixel), and `atlas.json`. The baker is
+  `cargo run --release -p solvane_game --example atlas` (about 25 s; `--preview` also writes
+  whole-map JPEGs to `target/atlas/`). Colours are data: `data/looks/atlas.json`.
+- A test (`the_map_art_is_baked_from_the_current_map`) fails when map.json, knowledge.json or
+  atlas.json changed since the bake: rebake and commit the tiles.
+- The game blends the two by the chart with a ragged, drying watercolour edge, on a background
+  thread (`MapArt`), and uploads at most two textures a frame.
+- Place symbols are engraved icons, `game/ui/img/map/*.webp` (made with the image model; prompt
+  in the README there). Widgets (round window, brass dial, compass rose, pins, page edges) are
+  Engine's UiSkin (`ui_skin/maps.rs`, Engine 0.214).
+- Concept views and shots: `calibration/worldmap/`.
+
+## Checking it
+
+`SOLVANE_MAP=open` (or a zoom 1..6, e.g. `SOLVANE_MAP=4`) opens the map at once in a verify run;
+the check "the world map shows its land" needs tiles drawn.
