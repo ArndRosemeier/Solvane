@@ -1,5 +1,5 @@
 {
-  "note": "How each bestiary creature looks in the game: its AssetGenerator model (game/assets/creatures/<model>.glb, built by `ag.py generate <model>` in AssetGenerator and copied here), the clip names in that file, and how fast the walk and run clips move (m/s, from AssetGenerator's catalogue) so their feet match the ground. `scale` resizes the model; `hit_at` is the share of the attack clip where the blow lands. `life` names a model's clips for camp life (ai.json camp_life acts: sit, eat, talk, laugh, watch, chant, sleep): it only goes to the spots of a camp where it can do something (the shaman's staff is too tall to sit or lie down with, the pup's arms too short to eat). A model may name its own `clips` (the cistern ooze has no run: it plays its walk faster). Bosses (bestiary `bosses`) are listed by their boss id. A model with a `file` is a licensed animal kept under the repository's assets/ (WildMesh3D in assets/wildmesh3d, see its LICENSE.md); it names its own clips and its standing height (`height_m`).",
+  "note": "How each bestiary creature looks in the game: its AssetGenerator model (game/assets/creatures/<model>.glb, built by `ag.py generate <model>` in AssetGenerator and copied here), the clip names in that file, and how fast the walk and run clips move (m/s, from AssetGenerator's catalogue) so their feet match the ground. `scale` resizes the model; `hit_at` is the share of the attack clip where the blow lands. `life` names a model's clips for camp life (ai.json camp_life acts: sit, eat, talk, laugh, watch, chant, sleep): it only goes to the spots of a camp where it can do something (the shaman's staff is too tall to sit or lie down with, the pup's arms too short to eat). A model may name its own `clips` (the cistern ooze has no run: it plays its walk faster). Bosses (bestiary `bosses`) are listed by their boss id. A model with a `file` is a licensed animal kept under the repository's assets/ (WildMesh3D in assets/wildmesh3d, see its LICENSE.md); it names its own clips and its standing height (`height_m`). A model with a `glb` is another model's file of game/assets/creatures drawn at its own scale (the wharf rat is the cavern rat, smaller).",
   "models": {
     "creature_redjaw_gnoll": { "walk_mps": 0.806, "run_mps": 3.373, "life": { "sit": "Sit", "eat": "Eat", "talk": "Talk", "laugh": "Laugh", "watch": "Watch", "chant": "Chant", "sleep": "Sleep" } },
     "creature_redjaw_gnoll_ashpelt": { "walk_mps": 0.81, "run_mps": 3.39, "life": { "sit": "Sit", "eat": "Eat", "talk": "Talk", "laugh": "Laugh", "watch": "Watch", "chant": "Chant", "sleep": "Sleep" } },
@@ -12,6 +12,63 @@
     "creature_gnoll_ironmaw": { "walk_mps": 0.844, "run_mps": 2.825 },
     "creature_cistern_ooze": { "walk_mps": 0.6, "run_mps": 0.6, "clips": { "idle": "Idle", "walk": "Walk", "run": "Walk", "attack": "Attack", "death": "Death" } },
     "hyena": { "walk_mps": 1.1, "run_mps": 6.0, "scale": 1.3, "file": "wildmesh3d/hyena.glb", "height_m": 0.95, "clips": { "idle": "Idle_Breathing", "walk": "WalkMedium_F", "run": "RunFast_F", "attack": "GrazingOnSpotA2IdleThreat", "death": "WalkSlowWounded2Lying" } },
+    "wild-boar": {
+      "walk_mps": 1.0,
+      "run_mps": 5.5,
+      "file": "wildmesh3d/wild-boar.glb",
+      "height_m": 0.9,
+      "clips": { "idle": "Idle", "walk": "walk_fwd_01", "run": "run_fwd_01", "attack": "attack_02", "death": "dead_reaction_lft_01" }
+    },
+    "brown-bear": {
+      "walk_mps": 1.3,
+      "run_mps": 7.0,
+      "file": "wildmesh3d/brown-bear.glb",
+      "height_m": 1.2,
+      "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack_Run_01_AttackF", "death": "Death_Idle_R01" }
+    },
+    "lynx": {
+      "walk_mps": 1.0,
+      "run_mps": 7.0,
+      "file": "wildmesh3d/lynx.glb",
+      "height_m": 0.6,
+      "clips": { "idle": "Idle", "walk": "walk_fwd_01", "run": "run_fwd_01", "attack": "hunting_success", "death": "dead_reaction_lft_01" }
+    },
+    "warthog": {
+      "walk_mps": 1.0,
+      "run_mps": 5.5,
+      "file": "wildmesh3d/warthog.glb",
+      "height_m": 0.75,
+      "clips": { "idle": "Idle", "walk": "WalkMedium_F", "run": "RunFast_F", "attack": "GrazingOnSpotA2IdleThreat", "death": "WalkSlowWounded2Lying" }
+    },
+    "lion": {
+      "walk_mps": 1.3,
+      "run_mps": 8.0,
+      "file": "wildmesh3d/lion.glb",
+      "height_m": 1.15,
+      "clips": { "idle": "Idle", "walk": "walk_fwd_01", "run": "run_fwd_01", "attack": "attack_fwd_01", "death": "dead_trot_01" }
+    },
+    "lioness": {
+      "walk_mps": 1.2,
+      "run_mps": 8.0,
+      "file": "wildmesh3d/lioness.glb",
+      "height_m": 1.0,
+      "clips": { "idle": "Idle", "walk": "walk_fwd_01", "run": "run_fwd_01", "attack": "attack_fwd_01", "death": "dead_trot_01" }
+    },
+    "puma": {
+      "walk_mps": 1.2,
+      "run_mps": 8.0,
+      "file": "wildmesh3d/puma.glb",
+      "height_m": 0.75,
+      "clips": { "idle": "Idle", "walk": "walk_fwd", "run": "run_fwd", "attack": "attack_fwd", "death": "dead_trot" }
+    },
+    "wharf_rat": { "walk_mps": 0.523, "run_mps": 2.75, "scale": 0.6, "glb": "creature_cavern_rat" },
+    "bilge_ooze": {
+      "walk_mps": 0.45,
+      "run_mps": 0.45,
+      "scale": 0.75,
+      "glb": "creature_cistern_ooze",
+      "clips": { "idle": "Idle", "walk": "Walk", "run": "Walk", "attack": "Attack", "death": "Death" }
+    },
     "grey-wolf": { "walk_mps": 1.2, "run_mps": 6.5, "scale": 1.15, "file": "wildmesh3d/grey-wolf.glb", "height_m": 0.9, "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack_BiteForward", "death": "Death_Stand_L01" } }
   },
   "creatures": {
@@ -26,7 +83,16 @@
     "war_chief_ironmaw": { "models": ["creature_gnoll_ironmaw"] },
     "war_hyena": { "models": ["hyena"] },
     "grey_wolf": { "models": ["grey-wolf"] },
-    "grey_timber_wolf": { "models": ["grey-wolf"] }
+    "grey_timber_wolf": { "models": ["grey-wolf"] },
+    "razorback_boar": { "models": ["wild-boar"] },
+    "wharf_rat": { "models": ["wharf_rat"] },
+    "bilge_ooze": { "models": ["bilge_ooze"] },
+    "highland_brown_bear": { "models": ["brown-bear"] },
+    "pine_lynx": { "models": ["lynx"] },
+    "crag_warthog": { "models": ["warthog"] },
+    "steppe_lion": { "models": ["lion"] },
+    "steppe_lioness": { "models": ["lioness"] },
+    "crownlands_puma": { "models": ["puma"] }
   },
   "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack", "death": "Death" },
   "hit_at": 0.45

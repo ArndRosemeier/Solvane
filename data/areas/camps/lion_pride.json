@@ -1,0 +1,37 @@
+{
+  "note": "A pride on the move: lionesses and the male a step behind (bible 03: Bloodsteppe lions).",
+  "id": "lion_pride",
+  "name": "Lion pride",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      70,
+      140
+    ],
+    "pause_s": [
+      15,
+      40
+    ],
+    "file_m": 5.0
+  },
+  "mobs": [
+    {
+      "creature": "steppe_lioness",
+      "count": [
+        2,
+        3
+      ]
+    },
+    {
+      "creature": "steppe_lion",
+      "count": [
+        1,
+        1
+      ],
+      "level": 1
+    }
+  ]
+}

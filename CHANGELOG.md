@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.143 (2026-12-08)
+- **Low-level creatures where the land had none (W4b).** Valenport gets its first camps: wharf rat packs (Lv 1-5, the cavern rat smaller) and bilge oozes. Boar sounders root through the Downs, the vale and the Red Crags. Six more licensed WildMesh3D animals: brown bears and lynx in the Pineward woods (lynx also at the vale's edges), warthog sounders in the Red Crags, lion prides and pumas on the Bloodsteppe (its first camps) and pumas in the Amber Riverlands. 60 planned camps in all. Packs keep their own spacing on the move (`file_m`: lion prides wide, rats close). The animal converter now binds rigid parts that hang on a joint (the warthog's tusks) to that joint. A model in looks/creatures.json can reuse another's file at its own scale (`glb`).
+
 ## 0.142 (2026-12-08)
 - **The Eastern Bloodsteppe has its own land** (world plan W2, second region). A wind-scoured red-ochre steppe: thick tussocks of dry straw grass over bare red earth and grass litter, rust-red brush, lone acacias, tall weathered standing stones in loose groups, and a few low mesas far apart on the skyline. Long grass on ground that is not green now stands as straw instead of green, and wildflowers keep to green ground (Engine 0.204); the Red Crags' tussocks turn straw too.
 - Recipes gain `monoliths` (standing stones); `tufts` now sets how thick the tussocks stand. Two new texture sets (`red_earth`, `steppe_litter`). Concept views, paint-over references and the open work list in `calibration/regions/bloodsteppe/`.
