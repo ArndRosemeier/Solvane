@@ -300,4 +300,4 @@ impl Palette {
 }
 
 /// Engine's `ground_paint::MAX_GROUND_LAYERS`.
-pub const MAX_SETS: usize = 16;
+pub const MAX_SETS: usize = 64;

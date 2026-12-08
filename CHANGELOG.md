@@ -2,8 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.146 (2026-12-08)
+- **Grass fades into the distance** (Arnd: the ground foliage stopped hard and streamed in as he moved). Engine 0.207: over the far half of the grass the blades thin out one by one, the ground under and beyond them takes the grass's own colour and slowly returns to its painted colours further out, and the grass map is built about twice as fast and ahead of where the player is going, so it no longer ends in a line or pops in while running. Reference and before/after shots: `calibration/grass_fade/`. Measured on PyrionDesktop: same fps and GPU time as before, no hitches after loading.
+
 ## 0.145 (2026-12-08)
-- **Grass fades into the distance** (Arnd: the ground foliage stopped hard and streamed in as he moved). Engine 0.207: over the far half of the grass the blades thin out one by one, the ground under and beyond them takes the grass's own colour and slowly returns to its painted colours further out, and the grass map is built about twice as fast and ahead of where the player is going, so it no longer ends in a line or pops in while running. Also brings Engine 0.206 (up to 64 ground texture sets). Reference and before/after shots: `calibration/grass_fade/`. Measured on PyrionDesktop: same fps and GPU time as before, no hitches after loading.
+- **Room for 64 ground texture sets** (was 16; Arnd asked why the limit was there). Engine 0.206 keeps only the 4 heaviest sets per paint map cell, so the ground can hold many more sets without costing more per pixel; the regions still to come (fen, pine woods, riverlands, coast) get their own sets. The land looks the same as before.
+- Engine pinned at 0.206.
 
 ## 0.144 (2026-12-08)
 - **Title screen quality pass** (Arnd's review of 0.140). The room no longer appears in pieces: the screen stays black until every shader is compiled (Engine 0.205 `World::materials_ready`), then the opening plays whole. The menu words are engraved in the moon-glass plates instead of floating over them: the chosen plate springs out with a wobble, its word lights gold with a sweep of light and a few sparks. Candles have small teardrop flames on wax with drips, and their light breathes slowly instead of flickering. The night through the dome is deeper, with moonlit clouds drifting past, and the opening has stone jambs, a frame and a sill.
