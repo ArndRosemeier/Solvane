@@ -52,3 +52,14 @@ atlas with quill and ink), not the sounds. What changed (`shots/pass5.jpg`, `pas
 - a round oak table (`WOOD_WGSL`: streaks, grain, worn rim, cup rings, old wax) on a turned
   pedestal with three swept feet; an open atlas, ink pot and quill, the astrolabe on a stand
 - `SOLVANE_TITLE_CAM="ex,ey,ez,lx,ly,lz"` holds the camera still for close shots
+
+## Pass 6 (2026-12-08)
+Arnd: the moonbeam sat wrong, drop it; let a flying creature from outside take part (a griffin
+nesting on the building, swooping down now and then); the cat is far too obedient to the
+pointer. What changed (`shots/pass6.jpg`):
+- moonbeam and its dust removed
+- a griffin (AssetGenerator `creature_adult_griffin` with new Glide, Preen, Rouse clips) on a
+  stone ledge with a nest at the opening's right edge, moonlit; every 30 to 50 s it rouses and
+  swoops out across the opening in front of the moons and back (`flight_points`, 15 s)
+- the cat ignores the pointer: now and then a slow glance at where it was, never following;
+  it watches the griffin fly; it swats only some passing moons, with a long rest between
