@@ -212,10 +212,10 @@ impl QuestUi {
             let click = frame.ui.ctx().input(|i| i.pointer.primary_clicked());
             self.journal_book(&ui, book, log, click, &mut out);
         }
-        // Notes, newest at the bottom, each for a few seconds.
+        // Notes, newest at the bottom, each for a few seconds, below the target's frame.
         self.notes.retain(|(_, at)| now - at < 5.0);
         for (i, (text, at)) in self.notes.iter().rev().take(3).enumerate() {
-            ui.toast(pos2(size.x * 0.5, 150.0 + i as f32 * 34.0), text, now - at);
+            ui.toast(pos2(size.x * 0.5, 252.0 + i as f32 * 34.0), text, now - at);
         }
         out
     }

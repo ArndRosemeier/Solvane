@@ -4,14 +4,6 @@
   {
    "phase": "impact",
    "at": "target",
-   "kind": "sound",
-   "file": "sounds/tick_bleed.mp3",
-   "volume": 0.35,
-   "pitch": 1.0
-  },
-  {
-   "phase": "impact",
-   "at": "target",
    "duration": 0.15,
    "kind": "particles",
    "burst": 16,

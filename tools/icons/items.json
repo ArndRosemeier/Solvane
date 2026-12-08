@@ -96,6 +96,7 @@
     "saddle": {"subject": "a leather riding saddle with bridle and stirrups"},
     "war_barding": {"subject": "a horse's war barding of quilted cloth and steel plates, laid out"},
     "saddlebags": {"subject": "a pair of leather saddlebags with buckles"},
-    "trophy": {"subject": "small hunter's trophy bundle: three yellowed fangs, a curved claw and a scrap of coarse fur tied together with a leather cord"}
+    "trophy": {"subject": "small hunter's trophy bundle: three yellowed fangs, a curved claw and a scrap of coarse fur tied together with a leather cord"},
+    "quest_bone_fetish": {"subject": "a tribal shaman's charm: small weathered animal bones, two feathers and a tuft of rust-red fur strung on a knotted gut cord"}
   }
 }

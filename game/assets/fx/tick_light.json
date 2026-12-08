@@ -4,14 +4,6 @@
   {
    "phase": "impact",
    "at": "target",
-   "kind": "sound",
-   "file": "sounds/heal.mp3",
-   "volume": 0.18,
-   "pitch": 1.5
-  },
-  {
-   "phase": "impact",
-   "at": "target",
    "duration": 0.35,
    "fade_in": 0.06,
    "fade_out": 0.6,

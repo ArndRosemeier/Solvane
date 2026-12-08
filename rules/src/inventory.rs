@@ -65,7 +65,8 @@ pub struct Goods {
     /// What it is (`trophy_gnoll`); equal ids stack.
     pub id: String,
     pub name: String,
-    /// Stack class (`economy.json` → `inventory.stack`: trophy, consumable, material, ammo).
+    /// Stack class (`economy.json` → `inventory.stack`: trophy, consumable, material, ammo,
+    /// quest). A `quest` thing exists only for its quest and no vendor takes it.
     pub kind: String,
     /// Copper a vendor charges for one.
     pub value: u64,
@@ -191,6 +192,12 @@ pub enum ItemOp {
     Destroy {
         from: Loc,
     },
+    /// Handed over for a quest: `count` off the stack, for nothing in return
+    /// (the quest pays).
+    Give {
+        from: Loc,
+        count: u32,
+    },
     /// Repair one worn or carried item for its cost ([`Inventory::repair_cost`]).
     Repair {
         at: Loc,
@@ -216,6 +223,7 @@ pub enum Refusal {
     BagInsideItself,
     NothingToRepair,
     SamePlace,
+    QuestThing,
 }
 
 impl Refusal {
@@ -233,6 +241,7 @@ impl Refusal {
             Refusal::BagInsideItself => "A bag cannot hold itself".into(),
             Refusal::NothingToRepair => "Nothing needs repair".into(),
             Refusal::SamePlace => "It is already there".into(),
+            Refusal::QuestThing => "Nobody buys that: it is for a quest".into(),
         }
     }
 }
@@ -660,6 +669,11 @@ impl Inventory {
                 if matches!(from, Loc::Worn(_) | Loc::BagSlot(_)) {
                     return Err(Refusal::WrongSlot);
                 }
+                if let Some(Thing::Goods(g)) = self.get(from).map(|s| &s.thing) {
+                    if g.kind == crate::quests::QUEST_KIND {
+                        return Err(Refusal::QuestThing);
+                    }
+                }
                 self.remove(from, count)?;
                 self.coin += price;
                 Ok(Done {
@@ -680,6 +694,13 @@ impl Inventory {
                     worn_changed: worn_touch(from),
                     ..Done::default()
                 })
+            }
+            ItemOp::Give { from, count } => {
+                if matches!(from, Loc::Worn(_) | Loc::BagSlot(_)) {
+                    return Err(Refusal::WrongSlot);
+                }
+                self.remove(from, count)?;
+                Ok(Done::default())
             }
             ItemOp::Repair { at } => {
                 let cost = self.repair_cost(rules, at);
