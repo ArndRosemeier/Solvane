@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.145 (2026-12-08)
+- **Room for 64 ground texture sets** (was 16; Arnd asked why the limit was there). Engine 0.206 keeps only the 4 heaviest sets per paint map cell, so the ground can hold many more sets without costing more per pixel; the regions still to come (fen, pine woods, riverlands, coast) get their own sets. The land looks the same as before.
+- Engine pinned at 0.206.
+
 ## 0.144 (2026-12-08)
 - **Title screen quality pass** (Arnd's review of 0.140). The room no longer appears in pieces: the screen stays black until every shader is compiled (Engine 0.205 `World::materials_ready`), then the opening plays whole. The menu words are engraved in the moon-glass plates instead of floating over them: the chosen plate springs out with a wobble, its word lights gold with a sweep of light and a few sparks. Candles have small teardrop flames on wax with drips, and their light breathes slowly instead of flickering. The night through the dome is deeper, with moonlit clouds drifting past, and the opening has stone jambs, a frame and a sill.
 
