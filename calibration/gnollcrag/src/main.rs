@@ -16,7 +16,7 @@ use solvane_areas::continent::Continent;
 use solvane_areas::dungeon::Warren;
 use solvane_areas::world::WorldMap;
 use solvane_areas::Area;
-use solvane_game::dungeon::{gate_ends, spawn_dungeon, DungeonLooks};
+use solvane_game::dungeon::{gate_ends, spawn_dungeon, DungeonLooks, DungeonProps};
 use solvane_game::host::Event;
 use solvane_game::host::{DoorLook, Doorway};
 use solvane_game::land::spawn_land;
@@ -63,6 +63,7 @@ fn main() -> EngineResult<()> {
         .with_dungeons(warrens),
     );
     let looks = DungeonLooks::load(&data.join("looks/dungeons"), ID)?;
+    let props = DungeonProps::load(&looks, &root().join("../../game/assets/props"))?;
     let all: Vec<(String, (Vec3, Vec3))> = looks
         .views
         .iter()
@@ -129,8 +130,9 @@ fn main() -> EngineResult<()> {
                     world.set_debug_shading(flags.parse().map_err(bad)?);
                 }
                 spawn_land(world, &area, Some(&c), None, false)?;
-                let shown = spawn_dungeon(world, &warren, &looks.lights)?;
+                let shown = spawn_dungeon(world, &warren, &looks, &props, &|x, z| c.height(x, z))?;
                 world.report("dungeon_lamps", shown.lamps.len());
+                world.report("dungeon_props", shown.props);
                 // The mouth: a doorway that stands open (the game's host makes
                 // the same one, `Host::add_gate`).
                 for (id, (near, far, size)) in gate_ends(&warren).into_iter().enumerate() {

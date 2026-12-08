@@ -199,5 +199,440 @@
    "reach_m": 10.0
   }
  },
- "eye_brighter_stops": 0.6
+ "eye_brighter_stops": 0.6,
+ "dressing": {
+  "props": {
+   "torch": {
+    "file": "gnoll/torch.glb",
+    "scale": 1.15
+   },
+   "brazier": {
+    "file": "gnoll/brazier.glb",
+    "solid": [
+     0.4,
+     0.6,
+     0.4
+    ]
+   },
+   "frame": {
+    "file": "gnoll/tunnel_frame.glb"
+   },
+   "palisade": {
+    "file": "gnoll/palisade.glb",
+    "solid": [
+     2.0,
+     2.2,
+     0.3
+    ]
+   },
+   "totem": {
+    "file": "gnoll/totem.glb",
+    "solid": [
+     0.35,
+     1.5,
+     0.25
+    ]
+   },
+   "banner": {
+    "file": "gnoll/banner.glb"
+   },
+   "cage": {
+    "file": "gnoll/cage.glb",
+    "solid": [
+     1.4,
+     1.0,
+     1.3
+    ]
+   },
+   "vat": {
+    "file": "gnoll/vat.glb",
+    "solid": [
+     1.0,
+     0.85,
+     1.0
+    ]
+   },
+   "scaffold": {
+    "file": "gnoll/scaffold.glb"
+   },
+   "throne": {
+    "file": "gnoll/throne.glb",
+    "solid": [
+     1.5,
+     1.6,
+     0.9
+    ]
+   }
+  },
+  "torch": "torch",
+  "brazier": "brazier",
+  "frame": "frame",
+  "seen_m": 160.0,
+  "places": [
+   {
+    "prop": "palisade",
+    "at": [
+     530.7,
+     -3012.9
+    ],
+    "yaw_deg": 307.6
+   },
+   {
+    "prop": "palisade",
+    "at": [
+     533.2,
+     -3009.6
+    ],
+    "yaw_deg": 307.6
+   },
+   {
+    "prop": "palisade",
+    "at": [
+     535.7,
+     -3006.3
+    ],
+    "yaw_deg": 307.6
+   },
+   {
+    "prop": "palisade",
+    "at": [
+     541.3,
+     -2999.1
+    ],
+    "yaw_deg": 307.6
+   },
+   {
+    "prop": "palisade",
+    "at": [
+     543.8,
+     -2995.8
+    ],
+    "yaw_deg": 307.6
+   },
+   {
+    "prop": "palisade",
+    "at": [
+     546.3,
+     -2992.5
+    ],
+    "yaw_deg": 307.6
+   },
+   {
+    "prop": "torch",
+    "at": [
+     536.1,
+     -3004.5
+    ],
+    "yaw_deg": 307.6
+   },
+   {
+    "prop": "torch",
+    "at": [
+     539.6,
+     -2999.9
+    ],
+    "yaw_deg": 307.6
+   },
+   {
+    "prop": "scaffold",
+    "at": [
+     535.9,
+     -3011.4
+    ],
+    "yaw_deg": 307.6
+   },
+   {
+    "prop": "banner",
+    "at": [
+     545.0,
+     -2997.6
+    ],
+    "yaw_deg": 307.6,
+    "scale": 1.3
+   },
+   {
+    "prop": "totem",
+    "at": [
+     577.1,
+     -3028.2
+    ],
+    "yaw_deg": 311.2,
+    "scale": 1.3
+   },
+   {
+    "prop": "totem",
+    "at": [
+     571.1,
+     -3035.2
+    ],
+    "yaw_deg": 311.2,
+    "scale": 1.3
+   },
+   {
+    "prop": "cage",
+    "at": [
+     560.0,
+     -3026.0
+    ],
+    "yaw_deg": 20.0
+   },
+   {
+    "prop": "totem",
+    "in": "watch_shrine",
+    "at": [
+     0.0,
+     0.66
+    ],
+    "yaw_deg": 180,
+    "scale": 1.5
+   },
+   {
+    "prop": "totem",
+    "in": "watch_shrine",
+    "at": [
+     -0.5,
+     0.42
+    ],
+    "yaw_deg": 160
+   },
+   {
+    "prop": "totem",
+    "in": "watch_shrine",
+    "at": [
+     0.5,
+     0.42
+    ],
+    "yaw_deg": 200
+   },
+   {
+    "prop": "banner",
+    "in": "watch_shrine",
+    "at": [
+     -0.7,
+     0.0
+    ],
+    "yaw_deg": 90,
+    "scale": 1.2
+   },
+   {
+    "prop": "banner",
+    "in": "watch_shrine",
+    "at": [
+     0.7,
+     0.0
+    ],
+    "yaw_deg": -90,
+    "scale": 1.2
+   },
+   {
+    "prop": "totem",
+    "in": "bone_alcove",
+    "at": [
+     0.0,
+     0.55
+    ],
+    "yaw_deg": 180
+   },
+   {
+    "prop": "cage",
+    "in": "bone_alcove",
+    "at": [
+     -0.5,
+     0.0
+    ],
+    "yaw_deg": 90,
+    "scale": 0.8
+   },
+   {
+    "prop": "vat",
+    "in": "brewers_pit",
+    "at": [
+     -0.5,
+     -0.3
+    ],
+    "scale": 1.25
+   },
+   {
+    "prop": "vat",
+    "in": "brewers_pit",
+    "at": [
+     -0.55,
+     0.3
+    ],
+    "yaw_deg": 40,
+    "scale": 1.25
+   },
+   {
+    "prop": "vat",
+    "in": "brewers_pit",
+    "at": [
+     0.5,
+     -0.4
+    ],
+    "yaw_deg": 110,
+    "scale": 1.25
+   },
+   {
+    "prop": "scaffold",
+    "in": "brewers_pit",
+    "at": [
+     0.55,
+     0.2
+    ],
+    "yaw_deg": -90
+   },
+   {
+    "prop": "banner",
+    "in": "brewers_pit",
+    "at": [
+     0.0,
+     -0.75
+    ],
+    "scale": 1.2
+   },
+   {
+    "prop": "cage",
+    "in": "deep_kennel",
+    "at": [
+     0.62,
+     -0.25
+    ],
+    "yaw_deg": -90
+   },
+   {
+    "prop": "cage",
+    "in": "deep_kennel",
+    "at": [
+     0.66,
+     0.25
+    ],
+    "yaw_deg": -90
+   },
+   {
+    "prop": "cage",
+    "in": "deep_kennel",
+    "at": [
+     0.25,
+     0.68
+    ],
+    "yaw_deg": 180
+   },
+   {
+    "prop": "totem",
+    "in": "deep_kennel",
+    "at": [
+     -0.55,
+     -0.5
+    ],
+    "yaw_deg": 60
+   },
+   {
+    "prop": "throne",
+    "in": "war_hall",
+    "at": [
+     0.0,
+     0.66
+    ],
+    "yaw_deg": 180,
+    "scale": 1.3
+   },
+   {
+    "prop": "brazier",
+    "in": "war_hall",
+    "at": [
+     -0.22,
+     0.5
+    ],
+    "scale": 1.4
+   },
+   {
+    "prop": "brazier",
+    "in": "war_hall",
+    "at": [
+     0.22,
+     0.5
+    ],
+    "scale": 1.4
+   },
+   {
+    "prop": "banner",
+    "in": "war_hall",
+    "at": [
+     -0.3,
+     0.82
+    ],
+    "yaw_deg": 180,
+    "scale": 1.8
+   },
+   {
+    "prop": "banner",
+    "in": "war_hall",
+    "at": [
+     0.3,
+     0.82
+    ],
+    "yaw_deg": 180,
+    "scale": 1.8
+   },
+   {
+    "prop": "banner",
+    "in": "war_hall",
+    "at": [
+     -0.8,
+     0.1
+    ],
+    "yaw_deg": 90,
+    "scale": 1.6
+   },
+   {
+    "prop": "banner",
+    "in": "war_hall",
+    "at": [
+     0.8,
+     0.1
+    ],
+    "yaw_deg": -90,
+    "scale": 1.6
+   },
+   {
+    "prop": "totem",
+    "in": "war_hall",
+    "at": [
+     -0.3,
+     -0.72
+    ],
+    "yaw_deg": 180,
+    "scale": 1.4
+   },
+   {
+    "prop": "totem",
+    "in": "war_hall",
+    "at": [
+     0.3,
+     -0.72
+    ],
+    "yaw_deg": 180,
+    "scale": 1.4
+   },
+   {
+    "prop": "cage",
+    "in": "war_hall",
+    "at": [
+     -0.62,
+     0.45
+    ],
+    "yaw_deg": 70
+   },
+   {
+    "prop": "scaffold",
+    "in": "war_hall",
+    "at": [
+     0.66,
+     -0.2
+    ],
+    "yaw_deg": -90,
+    "scale": 1.2
+   }
+  ]
+ }
 }

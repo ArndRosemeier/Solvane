@@ -4,7 +4,7 @@
 //! faces the player while the screen is open (the live paper doll).
 
 use engine::prelude::*;
-use solvane_rules::inventory::{ItemOp, PAPERDOLL};
+use solvane_rules::inventory::{ItemOp, Thing, PAPERDOLL};
 use solvane_rules::items::Slot;
 
 use crate::host::{upgrades, Host};
@@ -46,6 +46,13 @@ pub struct ItemsCheck {
     click: Option<UnitId>,
     clicked: bool,
     opened: bool,
+    /// Items-only demo: the player was put on the fang bounty with two Gnoll
+    /// Fangs in the bags, and on the quest for the bone-cacklers' fetishes.
+    /// Whether the kill's loot window showed its Bone Fetish as a quest
+    /// item, and whether the bags screen marked fangs and fetish.
+    on_quests: bool,
+    fetish_on_body: Option<bool>,
+    bags_marked: Option<bool>,
     /// Item events seen (for the report), and the last tick read.
     seen: Vec<String>,
     last_tick: Option<u64>,
@@ -107,13 +114,30 @@ impl ItemsCheck {
     }
 
     /// The items-only demo (`SOLVANE_DEMO=items`, no walk and no long
-    /// fight): kill a one-hit-point gnoll in front of the player, again
-    /// until one leaves loot (at most twelve). Returns the intents and whether
+    /// fight): kill a one-hit-point Redjaw bone-cackler in front of the
+    /// player, again until one leaves loot (at most twelve; the first does:
+    /// the fetish of the quest the demo is on). Returns the intents and whether
     /// the hunt is over.
     pub fn hunt(&mut self, host: &mut Host, who: PlayerId, now: f32) -> (Vec<Intent>, bool) {
         let mut out = vec![];
         if self.hunted || now < 3.0 {
             return (out, self.hunted);
+        }
+        if !self.on_quests {
+            // On Maren Holt's fang bounty with two fangs looted earlier (as a
+            // scout of the prey's level drops them), and on her quest for
+            // the bone-cacklers' fetishes: the prey carries one.
+            self.on_quests = true;
+            let r = host.rules();
+            let level = host
+                .player(who)
+                .map_or(1, |p| p.kit.level.saturating_sub(1).max(1));
+            let value = (r.drop_context("redjaw_scout", Some(level)).ok()).map_or(1.0, |c| {
+                r.loot.coin.at(c.mob_level as f32) * r.loot.ranks[&c.rank].coin
+            }) * r.loot.trophy_value;
+            let fang = Thing::Goods(r.trophy("gnoll", value.round().max(1.0) as u64));
+            host.demo_quest(who, "fangs_for_the_yeomanry", vec![(fang, 2)]);
+            host.demo_quest(who, "the_cacklers_stones", vec![]);
         }
         if host.lootable_near(who).is_some() || self.tries >= 12 {
             self.hunted = true;
@@ -127,7 +151,7 @@ impl ItemsCheck {
             }
             return (out, false);
         }
-        if let Some(u) = host.spawn_test_prey(who, "redjaw_scout", 1.8) {
+        if let Some(u) = host.spawn_test_prey(who, "redjaw_bone_cackler", 1.8) {
             self.prey = Some(u);
             self.tries += 1;
             out.push(Intent::Target(Some(u as u32)));
@@ -170,6 +194,11 @@ impl ItemsCheck {
             // Take everything from the open window.
             1 => {
                 self.opened = looting.is_some();
+                if self.on_quests {
+                    self.fetish_on_body = looting
+                        .and_then(|c| crate::item_view::loot(host, who, c))
+                        .map(|l| (l.things.iter()).any(|c| c.name == "Bone Fetish" && c.quest));
+                }
                 if let Some(corpse) = looting.or(host.lootable_near(who)) {
                     out.push(Intent::Loot {
                         corpse: corpse as u32,
@@ -300,6 +329,23 @@ impl ItemsCheck {
         }
         if self.clicked && self.step >= 2 {
             world.check("clicking the kill's body opened its loot", self.opened);
+        }
+        if self.on_quests && self.step >= 4 && self.bags_marked.is_none() {
+            self.bags_marked = crate::item_view::inventory(host, who, None).map(|v| {
+                ["Gnoll Fang", "Bone Fetish"].iter().all(|name| {
+                    (v.cells.iter().filter_map(|(_, c)| c.as_ref()))
+                        .any(|c| c.name == *name && c.quest)
+                })
+            });
+        }
+        if let Some(shown) = self.fetish_on_body {
+            world.check("the body's Bone Fetish is shown as a quest item", shown);
+        }
+        if let Some(marked) = self.bags_marked {
+            world.check(
+                "fang and fetish in the bags are marked as quest items",
+                marked,
+            );
         }
         if done && self.step >= 4 {
             world.check("the kill's loot went into the bags", self.looted);
