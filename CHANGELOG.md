@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.155 (2026-12-08)
+- **Loose stones and wheel ruts on the ground near the player** (Arnd: the regions were smooth and boring next to their targets). Engine 0.212 `GroundLayers::with_stones`: real little stones lying on a texture set near the camera, made on the GPU like the grass. Ground sets in a recipe take `stones` {amount, size, color}: red sandstone grit and chips on the Red Crags' sand, scrub and tops, a scree of them on the talus; fewer on the Bloodsteppe; grey stones on the Pineward's track, scree and banks. Recipe ground `ruts` paints two wheel tracks along a region's roads in a darker set (new textures `red_ruts`, `forest_ruts`). Shots `calibration/regions/red_crags/shots/road*-v4.png`.
+
 ## 0.154 (2026-12-08)
 - **A griffin nests by the title screen's opening** (Arnd). It sits on a stone ledge at the opening's right edge, moonlit, preens and looks into the room; every half minute or so it rouses and swoops out across the opening in front of the moons and comes back to land. The moonbeam is gone. The cat no longer follows the pointer: it glances now and then at where the pointer was, watches the griffin fly, and swats a passing moon only when it feels like it. AssetGenerator `creature_adult_griffin` gained Glide, Preen and Rouse clips. Shot: `calibration/title/shots/pass6.jpg`.
 

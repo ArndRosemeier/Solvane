@@ -296,6 +296,9 @@ pub fn ground_layers(palette: &Palette) -> EngineResult<GroundLayers> {
             strata.on_slopes = st.on_slopes;
             layers = layers.with_strata(i, strata)?;
         }
+        if let Some(st) = &s.stones {
+            layers = layers.with_stones(i, Stones::new(st.amount, st.size, hex_rgb(&st.color)?))?;
+        }
     }
     Ok(layers)
 }
