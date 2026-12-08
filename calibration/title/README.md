@@ -63,3 +63,12 @@ pointer. What changed (`shots/pass6.jpg`):
   swoops out across the opening in front of the moons and back (`flight_points`, 15 s)
 - the cat ignores the pointer: now and then a slow glance at where it was, never following;
   it watches the griffin fly; it swats only some passing moons, with a long rest between
+
+## Pass 7 (2026-12-08)
+Arnd: the griffin did not move naturally; its path looked cheap. Now (`shots/pass7_flight.jpg`,
+frames 400 to 1600 of `SOLVANE_DEMO=title SOLVANE_TITLE_PICK=none`): an evenly sampled
+centripetal spline, speed from height (energy: dives fast, climbs slow, 5.5 to 15 m/s), bank
+from the turn's pull (atan(v²κ/g)), nose along the path, heavy beats off the ledge, Fly only to
+climb or when slow, Dive when steep, Glide between, Flare for the last 9 m while it slows, then
+it steps round on the ledge (Walk). It comes back across the opening, not hidden behind the
+wall. Clips cross-fade over 0.45 s. New AssetGenerator clips Dive and Flare.

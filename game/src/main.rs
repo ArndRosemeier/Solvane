@@ -807,7 +807,11 @@ fn main() -> EngineResult<()> {
                     Some("continue") => TitleOut::Continue,
                     _ => TitleOut::NewCharacter,
                 };
-                t.script(vec![(8.0, None), (12.0, Some(pick))]);
+                // SOLVANE_TITLE_PICK=none: no pick, the room plays on
+                // (to shoot the griffin's whole flight).
+                if setting("SOLVANE_TITLE_PICK").as_deref() != Some("none") {
+                    t.script(vec![(8.0, None), (12.0, Some(pick))]);
+                }
                 t.cat_awake();
             }
             Some(t)
@@ -855,6 +859,8 @@ fn main() -> EngineResult<()> {
             }
             // Escape is the game's: it clears the target or opens the game menu.
             world.set_escape_quits(false);
+            // "What's new" lists Solvane's own changes first, Engine's below.
+            world.set_game_changelog("Solvane", include_str!("../../CHANGELOG.md"));
             // The guard on the main thread: every frame of 25 ms or more is
             // written here with the step that took the time (the game's own
             // parts by name, see `Parts`), and whether the main thread
