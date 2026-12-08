@@ -2,6 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.116 (2026-12-07)
+- **Collection quests are real: what a quest asks for lies in your bags, and the quest giver takes it** (Arnd: "Collection quests make looting that stuff more interesting"). Until now the one collect quest only counted kills; nothing ever lay on a body or in a bag.
+  - **Quest things on bodies:** while you are on Maren Holt's "The Cacklers' Stones", every Redjaw bone-cackler you kill carries a Bone Fetish (its own icon). Click the body and take it: the journal counts what your bags hold, and Maren takes the two fetishes when you hand the quest in. Nobody buys a quest thing, and it leaves your bags if you give the quest up.
+  - **A bounty on ordinary loot:** new quest "Fangs for the Yeomanry" (Maren Holt, Millwright's Crossing, ask her about [fangs]; level 6 and up): bring three Gnoll Fangs. Fangs drop as always (about 3 Redjaw gnolls in 10), and the ones already in your bags count the moment you take the quest. She takes three; spare ones stay yours.
+  - **"Quest item" mark** (Arnd: "so the player at least considers to find a quest giver before selling them"): loot a quest takes says so in gold in its tooltip, in the loot window and on its bag cell: "Quest item: Fangs for the Yeomanry (2/3)" on a quest you are on, "Quest item: someone is asking for these" when you have not found the giver yet. Once the quest is done the mark is gone.
+  - Sold or destroyed things open the step again, also after the journal already said "return". In a party the body holds the looter's quest thing and the others on the quest get theirs straight into the bags.
+  - Quest notes ("Fangs for the Yeomanry: 2/3") now show below the target's frame instead of on top of it.
+- For builders: `rules/src/quests.rs` (`Step.trophy`, `Step::quest_thing`/`takes`, `QuestBook::drops`, `on_items`, `takes`, `wanted`; `on_kill` no longer takes a roll and counts kill steps only), goods kind `quest`, `ItemOp::Give`, `Host::quest_items` after every change to a player's things, `Card.quest`. The items demo is on both quests and kills a bone-cackler (two new checks). Seams: `systems/WORLD.md`, `systems/ITEMS.md`.
+
 ## 0.115 (2026-12-07)
 - **The Warrens' mobs stand where they belong.** Mob bodies were drawn at the height of the Suncoast patch's own land formula, which means nothing outside the patch: the Gnollcrag camps stood far off their ground and nobody saw them. Bodies now stand on the continent's land, and inside a dungeon on its floor (`dungeon::ground_under`); a mob that stands still keeps its ground.
 - **The follow camera stays in the cave.** It lifted the eye above the land, which under a hill is the hilltop 60 m up. Under the land the rock itself (a collider) keeps the eye in the air. A saved character inside a dungeon comes back on its floor, not on the hill above.
