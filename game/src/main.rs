@@ -497,7 +497,7 @@ fn apply_light(world: &mut World, l: &RegionLight, hour: f32) -> EngineResult<()
             None => clouds,
         }
     }))?;
-    apply_grade(world, l)?;
+    apply_grade(world, l, 0.0)?;
     world.set_ambient_occlusion(Some(AmbientOcclusion::new(
         l.ambient_occlusion.radius_m,
         l.ambient_occlusion.intensity,
@@ -507,8 +507,11 @@ fn apply_light(world: &mut World, l: &RegionLight, hour: f32) -> EngineResult<()
 
 /// The region's colour grade, blended towards its night grade as the sun
 /// goes down (`data/looks/light.json` `grade.night`). Called every frame.
-fn apply_grade(world: &mut World, l: &RegionLight) -> EngineResult<()> {
-    let night = world.physical_sky().map_or(0.0, |s| s.lighting().night);
+/// Under a roof (`roofed` 0..1, the camera's) the night grade mostly gives
+/// way: a lamp-lit room at night is warm and readable, not moonlit grey.
+fn apply_grade(world: &mut World, l: &RegionLight, roofed: f32) -> EngineResult<()> {
+    let night = world.physical_sky().map_or(0.0, |s| s.lighting().night)
+        * (1.0 - ROOFED_NIGHT_LIFT * roofed.clamp(0.0, 1.0));
     let g = l.grade.at_night(night);
     // The eye opens up less at night, so the night grade stays dark.
     if world.eye_adaptation().is_some() {
@@ -526,6 +529,9 @@ fn apply_grade(world: &mut World, l: &RegionLight) -> EngineResult<()> {
         vignette: g.vignette,
     })
 }
+
+/// How much of the night grade a room under a roof takes away (1: all).
+const ROOFED_NIGHT_LIFT: f32 = 0.8;
 
 /// The game's version (the `VERSION` file), written into every save.
 const VERSION: &str = include_str!("../../VERSION");
@@ -2188,7 +2194,7 @@ fn start_play(
                     format!("el {:.0} bearing {:.0}", d.y.asin().to_degrees(), bearing),
                 );
             }
-            apply_grade(world, &light)?;
+            apply_grade(world, &light, cam.indoors)?;
         }
         if !demo && !paused {
             inv_ui.keys(&frame.input);

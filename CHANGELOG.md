@@ -4,6 +4,7 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 
 ## 0.122 (2026-12-08)
 - **Houses light their windows at night.** Three houses in four have someone home, and from dusk a little over half of their windows glow warm, close by and across the land (Engine 0.192 `TownLook::lit_windows`; `towns::set_window_daylight` turns them up as the daylight goes). Shot: `SOLVANE_START=oakhaven:inn SOLVANE_HOUR=22 SOLVANE_VIEW=180,3`.
+- **A room at night is lamp-lit, not moonlit.** The night grade (2.6 stops darker, half the colour, cooler) also fell on rooms under a roof, so the inn at 22:00 was grey and nearly black inside. Under a roof (the camera's `indoors`) it now mostly gives way (`ROOFED_NIGHT_LIFT` 0.8 in `game/src/main.rs`): the lanterns and the hearth read warm.
 - **Inns look used** (Engine 0.192): the lime wash is worn through in patches, dirty at the foot and sooted over the fire, the ceiling is darkened by years of smoke, the windows have frames, mullions and transoms, and sacks stand by the counter.
 
 ## 0.121 (2026-12-08)
