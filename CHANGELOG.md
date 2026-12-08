@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.159 (2026-12-08)
+- **The title's griffin flies like an animal** (Arnd). Its speed comes from its height (it dives fast and climbs slow), it banks into its turns as hard as the turn needs, beats its wings only off the ledge, to climb or when slow, sweeps them back in a dive, glides between, and flares to land, slowing into the ledge before it steps round. It comes back across the opening instead of hidden behind the wall. New griffin clips Dive and Flare (AssetGenerator). Shots: `calibration/title/shots/pass7_flight.jpg`.
+- **What's new shows Solvane first** (Arnd): the button names Solvane's version, and its list has Solvane's changes, with Engine's folded below (Engine 0.213 `World::set_game_changelog`).
+
 ## 0.158 (2026-12-08)
 - **Portal doorways look right from both sides** (Arnd: "portals visually only work from one side, they are transparent from the other"). A wizard's or druid's doorway stands free, and Engine's openings have one face each, so from behind one saw straight through the ring. Each end now has a second opening facing the other way, and the two backs are their own portal (Engine 0.211: two portals back to back): from behind a doorway one sees the land behind its far end, and walking in from behind comes out behind the far end. A dungeon's mouth sits in rock and keeps its one face. The follow camera still stands behind the doorway just after a crossing; the face turned to it steps aside until the camera has come through, so the player is never hidden behind it (`Portals::clear_view`). Fix: the land seen through a spell's doorway has its painted ground, grass, water and sun shadows again. Engine gives those to the first far view only, and since dungeon mouths came in (doorways that stand for good) a mouth far away held that place; now the doorway nearest the camera comes first, seen from the camera's side, so looking back through a doorway one has crossed is right too. `SOLVANE_PORTAL_SIDE=back` makes the portal demo walk round its doorway (it opens where the way round is free) and in from behind.
 
