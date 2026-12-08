@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.128 (2026-12-08)
+- **Walking into woods no longer halves the frame rate** (Engine 0.195). On PyrionDesktop the demo walk from Oakhaven fell from 115 to 53 fps where it enters woods: every swaying tree was drawn into every sun shadow map every frame (shadow drawing 2 to 10 ms on the graphics card). From 40 m on, trees now go into the still-shadow cache; their sway there is smaller than a shadow texel. `ENGINE_SHADOW_STILL_SWAY_FROM=4` gives the old way for a comparison.
+
 ## 0.127 (2026-12-08)
 - **The Gnollcrag Warrens' fires are heard**: every torch hisses and every brazier and shaft fire crackles where it burns (the `torch` and `campfire` emitters of `data/sounds.json`); the nearest few in earshot play.
 
