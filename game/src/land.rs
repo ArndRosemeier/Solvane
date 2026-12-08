@@ -751,8 +751,16 @@ pub const GROUND_COVER_M: [f32; 3] = [14.0, 40.0, 90.0];
 /// Reeds stand taller (1 to 2 m) and line the water, so they show farther.
 pub const REED_M: [f32; 3] = [20.0, 60.0, 150.0];
 
+/// The ponderosa pine (Pineward, 0.163) is three times the pine's
+/// triangles (28k near, 14k mid) and, at 22 to 28 m, got 1.5 times its
+/// ranges from Engine (mid to 180 m, far to 1350 m): about seven times the
+/// pine forest's triangles, mostly in the shadow pass. At these ranges a
+/// ponderosa wood costs about what the pine wood did.
+pub const PONDEROSA_M: [f32; 3] = [30.0, 90.0, 900.0];
+
 /// The LOD levels a scattered model kind draws with: ground cover near,
-/// everything else at Engine's distances for its height.
+/// the heavy ponderosa closer, everything else at Engine's distances for
+/// its height.
 fn lod_levels(name: &str, t: &TreeModel) -> Vec<LodLevel> {
     match lod_range(name) {
         Some([near, mid, far]) => t.lod_levels_at(near, mid, far),
@@ -760,11 +768,12 @@ fn lod_levels(name: &str, t: &TreeModel) -> Vec<LodLevel> {
     }
 }
 
-/// The ground cover's own LOD distances (`None`: Engine's for its height).
+/// A kind's own LOD distances (`None`: Engine's for its height).
 pub fn lod_range(name: &str) -> Option<[f32; 3]> {
     match name {
         "fern" => Some(GROUND_COVER_M),
         "reed" => Some(REED_M),
+        "ponderosa" => Some(PONDEROSA_M),
         n if n.starts_with("sprig_") => Some(GROUND_COVER_M),
         _ => None,
     }
