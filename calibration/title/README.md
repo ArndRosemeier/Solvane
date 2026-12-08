@@ -39,3 +39,16 @@ light flickered on the floor. What changed (`shots/pass4.jpg`):
   materials raised to match), moonlit cumulus drift past, the Crown's debris is left out (its
   stones read as snow this close), and the opening has stone jambs, a sill and a frame
 Still open: a visible moonbeam, the walls darker than the target, the floor inlay too bright.
+
+## Pass 5 (Arnd's review of 0.144, 2026-12-08)
+Arnd: keep the hover glow but lose the wiggle; artistic, consistent lettering from an image
+model; walls with more definition and age; a round, aged table. He also took the extra ideas
+(moonbeam, cat that watches the cursor and swats a moon, clickable globe and telescope, star
+atlas with quill and ink), not the sounds. What changed (`shots/pass5.jpg`, `pass5_table.jpg`):
+- the plate words come from one Sunburst sheet (`tools/title/lettering.png`, prompt in
+  `plates.py`), star-atlas capitals; a hovered plate glides out without overshoot or roll
+- `STONE_WGSL`: chipped, pillowed blocks, per-block tint, mottling, lime bloom, grime low down,
+  rain streaks under the opening; a plinth and a string course
+- a round oak table (`WOOD_WGSL`: streaks, grain, worn rim, cup rings, old wax) on a turned
+  pedestal with three swept feet; an open atlas, ink pot and quill, the astrolabe on a stand
+- `SOLVANE_TITLE_CAM="ex,ey,ez,lx,ly,lz"` holds the camera still for close shots

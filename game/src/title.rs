@@ -85,22 +85,161 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
 /// Cut stone in courses round the room (walls) and big slabs (floor).
 const STONE_WGSL: &str = r#"
 fn h2(p: vec2<f32>) -> f32 { return fract(sin(dot(p, vec2<f32>(127.1, 311.7))) * 43758.5453); }
+fn vn(p: vec2<f32>) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(h2(i), h2(i + vec2<f32>(1.0, 0.0)), u.x),
+               mix(h2(i + vec2<f32>(0.0, 1.0)), h2(i + vec2<f32>(1.0, 1.0)), u.x), u.y);
+}
+fn fbm(p: vec2<f32>) -> f32 {
+    var a = 0.5;
+    var q = p;
+    var s = 0.0;
+    for (var i = 0; i < 5; i = i + 1) {
+        s = s + a * vn(q);
+        q = q * 2.03 + vec2<f32>(17.1, 9.2);
+        a = a * 0.5;
+    }
+    return s;
+}
+// Old ashlar: blocks of uneven tint with pillowed, chipped edges, deep
+// mortar, mottling, lime bloom, grime low down and rain streaks under the
+// opening (params[0].w: the opening's bearing, radians).
 fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
     var o = base;
     let p = m.world_pos - m.params[0].xyz;
+    let wall = abs(m.normal.y) < 0.6;
     var uv = p.xz / 2.2;
-    if (abs(m.normal.y) < 0.6) {
+    var surf = p.xz;
+    if (wall) {
         let arc = atan2(p.z, p.x) * length(p.xz);
         let row = floor(p.y / 0.62);
-        uv = vec2<f32>(arc / 1.3 + 0.5 * (row % 2.0), p.y / 0.62);
+        uv = vec2<f32>(arc / 1.3 + 0.5 * (row % 2.0) + 0.17 * h2(vec2<f32>(row, 4.0)), p.y / 0.62);
+        surf = vec2<f32>(arc, p.y);
     }
     let cell = floor(uv);
     let f = fract(uv);
-    let seam = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
-    let shade = 0.72 + 0.4 * h2(cell);
-    let mortar = mix(0.45, 1.0, smoothstep(0.0, 0.025, seam));
-    o.color = vec4<f32>(base.color.rgb * shade * mortar, 1.0);
-    o.roughness = 0.6 + 0.25 * h2(cell + 3.0);
+    // Chipped edges: the seam wanders with noise.
+    let chip = (fbm(surf * 7.0 + cell * 3.1) - 0.5) * 0.05;
+    let ex = min(f.x, 1.0 - f.x) + chip;
+    let ey = min(f.y, 1.0 - f.y) * (1.3 / 0.62) * 0.5 + chip;
+    let seam = min(ex, ey);
+    let mortar = smoothstep(0.004, 0.03, seam);
+    // Each block its own tint and wear.
+    let tint = mix(vec3<f32>(0.92, 0.88, 0.82), vec3<f32>(1.08, 1.02, 0.94), h2(cell));
+    let mottle = fbm(surf * 2.4 + cell * 1.7);
+    let fine = fbm(surf * 18.0);
+    var c = base.color.rgb * tint * (0.62 + 0.55 * mottle) * (0.85 + 0.3 * fine);
+    // Lime bloom: pale patches, more on some blocks.
+    let bloom = smoothstep(0.62, 0.8, fbm(surf * 1.1 + 31.0)) * h2(cell + 7.0);
+    c = mix(c, vec3<f32>(0.62, 0.6, 0.55), bloom * 0.35);
+    // Grime: darker towards the floor and in the mortar.
+    let low = 1.0 - smoothstep(0.0, 1.6, p.y);
+    c = c * (1.0 - 0.35 * low * (0.6 + 0.4 * mottle));
+    // Rain streaks running down from the opening.
+    if (wall) {
+        let bearing = atan2(p.x, p.z);
+        let d = abs(atan2(sin(bearing - m.params[0].w), cos(bearing - m.params[0].w)));
+        let near = 1.0 - smoothstep(0.25, 0.5, d);
+        let streak = smoothstep(0.55, 0.85, vn(vec2<f32>(surf.x * 9.0, surf.y * 0.25)));
+        c = c * (1.0 - 0.4 * near * streak * smoothstep(1.0, 4.0, p.y));
+    }
+    c = mix(c * 0.35, c, mortar);
+    o.color = vec4<f32>(c, 1.0);
+    // Pillowed blocks and a rough face catch the candle light.
+    if (wall) {
+        let n = normalize(m.normal);
+        let t = normalize(cross(vec3<f32>(0.0, 1.0, 0.0), n));
+        let b = vec3<f32>(0.0, 1.0, 0.0);
+        let px = select(1.0, -1.0, f.x > 0.5) * (1.0 - smoothstep(0.0, 0.08, min(f.x, 1.0 - f.x)));
+        let py = select(1.0, -1.0, f.y > 0.5) * (1.0 - smoothstep(0.0, 0.12, min(f.y, 1.0 - f.y)));
+        let e = 0.02;
+        let gx = fbm((surf + vec2<f32>(e, 0.0)) * 6.0) - fbm((surf - vec2<f32>(e, 0.0)) * 6.0);
+        let gy = fbm((surf + vec2<f32>(0.0, e)) * 6.0) - fbm((surf - vec2<f32>(0.0, e)) * 6.0);
+        o.normal = normalize(n + t * (0.35 * px - 2.5 * gx) + b * (0.35 * py - 2.5 * gy));
+    }
+    o.roughness = 0.72 + 0.2 * fine;
+    o.metallic = 0.0;
+    return o;
+}
+"#;
+
+/// A shaft of moonlight: brightest where its sides face the eye, soft at
+/// its edges, fading towards the floor, with slow drifting dust in it.
+/// params[0].x: how far the shutters are open (0..1).
+const BEAM_WGSL: &str = r#"
+fn bh(p: vec3<f32>) -> f32 { return fract(sin(dot(p, vec3<f32>(127.1, 311.7, 74.7))) * 43758.5453); }
+fn bn(p: vec3<f32>) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let u = f * f * (3.0 - 2.0 * f);
+    return mix(
+        mix(mix(bh(i), bh(i + vec3<f32>(1.0, 0.0, 0.0)), u.x), mix(bh(i + vec3<f32>(0.0, 1.0, 0.0)), bh(i + vec3<f32>(1.0, 1.0, 0.0)), u.x), u.y),
+        mix(mix(bh(i + vec3<f32>(0.0, 0.0, 1.0)), bh(i + vec3<f32>(1.0, 0.0, 1.0)), u.x), mix(bh(i + vec3<f32>(0.0, 1.0, 1.0)), bh(i + vec3<f32>(1.0, 1.0, 1.0)), u.x), u.y),
+        u.z);
+}
+fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
+    var o = base;
+    // From the opening (v 0, 7.2 m up) to the floor (v 1). The shaft is a
+    // soft cylinder round its axis (params[1] a point on it, params[2] its
+    // direction): bright where the view passes near the axis, fading to
+    // nothing at its edge.
+    let v = clamp((7.2 - m.world_pos.y) / 7.17, 0.0, 1.0);
+    let across = cross(m.view_dir, m.params[2].xyz);
+    let miss = abs(dot(m.world_pos - m.params[1].xyz, across / max(length(across), 1e-4)));
+    let radius = mix(0.55, 0.75, v);
+    let soft = pow(clamp(1.0 - (miss / radius) * (miss / radius), 0.0, 1.0), 1.5);
+    let fade = smoothstep(0.0, 0.2, v) * (1.0 - 0.6 * v) * (1.0 - smoothstep(0.9, 1.0, v));
+    let drift = vec3<f32>(m.time * 0.04, -m.time * 0.06, m.time * 0.03);
+    let dust = 0.7 + 0.6 * bn(m.world_pos * 1.8 + drift) * bn(m.world_pos * 5.0 - drift * 2.0);
+    let a = soft * fade * dust * m.params[0].x;
+    let cool = vec3<f32>(0.62, 0.72, 1.0);
+    // Blending scales the light by alpha too, so the shaft's own light
+    // is strong and its alpha low: a soft, mostly additive veil.
+    o.color = vec4<f32>(cool * 0.05, clamp(a * 0.2, 0.0, 1.0));
+    o.roughness = 1.0;
+    o.metallic = 0.0;
+    o.emission = cool * 2.0 * min(a, 1.0);
+    return o;
+}
+"#;
+
+/// Old oak: grain along X, darker in the pores, the edge and the top worn
+/// pale, cup rings and wax spots on the top.
+const WOOD_WGSL: &str = r#"
+fn wh(p: vec2<f32>) -> f32 { return fract(sin(dot(p, vec2<f32>(127.1, 311.7))) * 43758.5453); }
+fn wn(p: vec2<f32>) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(wh(i), wh(i + vec2<f32>(1.0, 0.0)), u.x), mix(wh(i + vec2<f32>(0.0, 1.0)), wh(i + vec2<f32>(1.0, 1.0)), u.x), u.y);
+}
+fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
+    var o = base;
+    let p = m.object_pos;
+    let warp = wn(p.xz * vec2<f32>(1.5, 6.0)) * 0.6 + wn(p.xz * vec2<f32>(4.0, 20.0)) * 0.2;
+    let grain = 0.5 + 0.5 * sin((p.z + p.y * 0.3) * 160.0 + warp * 9.0);
+    let pores = smoothstep(0.75, 1.0, wn(vec2<f32>(p.x * 60.0, p.z * 400.0 + p.y * 300.0)));
+    // Broad streaks of lighter and darker wood, then the fine grain.
+    let streak = 0.75 + 0.5 * wn(vec2<f32>(p.x * 0.9, p.z * 9.0 + warp * 2.0));
+    var c = base.color.rgb * streak * (0.86 + 0.22 * grain) * (1.0 - 0.4 * pores);
+    let r = length(p.xz);
+    let top = smoothstep(0.88, 0.9, p.y) * step(0.5, m.normal.y);
+    // Worn: the rim and the edge rubbed pale and smooth.
+    let worn = smoothstep(0.6, 0.78, r) * (0.6 + 0.4 * wn(p.xz * 30.0));
+    c = mix(c, c * 1.3 + vec3<f32>(0.015, 0.01, 0.006), worn * 0.5);
+    // Cup rings and dark stains on the top.
+    let ring1 = 1.0 - smoothstep(0.004, 0.012, abs(length(p.xz - vec2<f32>(0.3, -0.22)) - 0.045));
+    let ring2 = 1.0 - smoothstep(0.004, 0.014, abs(length(p.xz - vec2<f32>(-0.42, 0.05)) - 0.05));
+    let stain = smoothstep(0.6, 0.85, wn(p.xz * 3.5 + 5.0));
+    let grime = wn(p.xz * 1.7 + 11.0);
+    c = c * (1.0 - top * (0.55 * max(ring1, ring2 * 0.8) + 0.45 * stain)) * (0.7 + 0.3 * grime);
+    // Old wax spots, pale and smooth.
+    let wax = smoothstep(0.9, 0.93, wn(p.xz * 11.0 + 2.0)) * smoothstep(0.55, 0.75, wn(p.xz * 2.3 + 7.0)) * top;
+    c = mix(c, vec3<f32>(0.42, 0.36, 0.26), wax * 0.8);
+    o.color = vec4<f32>(c * 0.75, 1.0);
+    o.roughness = mix(0.82, 0.6, max(worn, wax)) - 0.08 * grain;
     o.metallic = 0.0;
     return o;
 }
@@ -239,7 +378,11 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
 
 /// Adds a face whose front looks along `facing` (order fixed if needed).
 fn face(m: &mut Mesh, ids: &[PointId], pts: &[Vec3], facing: Vec3) -> EngineResult<()> {
-    let n = (pts[1] - pts[0]).cross(pts[2] - pts[0]);
+    // Newell's normal: right even when two corners meet (a lathe's centre).
+    let mut n = Vec3::ZERO;
+    for (i, p) in pts.iter().enumerate() {
+        n += p.cross(pts[(i + 1) % pts.len()]);
+    }
     if n.dot(facing) >= 0.0 {
         m.add_face(ids)
     } else {
@@ -510,6 +653,13 @@ const ROOM_R: f32 = 10.0;
 /// The opening in the dome: half its width round the room (degrees) and
 /// the height of its sill.
 const OPEN_HALF: f32 = 22.5;
+const OPEN_AZ: f32 = 165.0;
+/// The telescope's tripod (on the floor) and its tube's aim at rest (yaw,
+/// pitch in Place's terms: negative pitch looks up), out of the opening.
+const TEL_AT: Vec3 = Vec3::new(4.6, 0.0, 1.8);
+const TEL_AIM: (f32, f32) = (164.6, -27.0);
+/// The round table with the candles (its centre on the floor).
+const TABLE: Vec3 = Vec3::new(-3.0, 0.0, 3.3);
 const SILL_Y: f32 = 3.4;
 const WALL_H: f32 = 8.0;
 const DOME_H: f32 = 7.0;
@@ -541,7 +691,7 @@ struct Plate {
     gone: bool,
     /// Its seat on the band (degrees round the band).
     phi: f32,
-    /// How far it stands out of the band (a spring, 0 at rest).
+    /// How far it stands out of the band (a damped spring, 0 at rest).
     pop: f32,
     pop_vel: f32,
     /// The light sweep's run since the hover began.
@@ -588,6 +738,17 @@ pub struct Title {
     shutters: Vec<(EntityId, f32)>,
     candles: Vec<Candle>,
     cat: Option<Cat>,
+    /// The telescope's tube, and since when it pans (clicked).
+    telescope: Option<EntityId>,
+    tel_pan: Option<f32>,
+    /// The globe's turn and the extra spin a click gives it (deg, deg/s).
+    globe_yaw: f32,
+    globe_spin: f32,
+    /// The moonbeam's material.
+    beam: Option<CustomMaterialId>,
+    cat_sits: bool,
+    /// The little moons on the orrery's rings (the cat swipes at them).
+    moons: Vec<EntityId>,
     cat_model: Option<AnimatedModel>,
     pictures: Pictures,
     hovered: Option<usize>,
@@ -616,6 +777,10 @@ struct Cat {
     since: f32,
     /// Seconds the current clip runs before the next.
     hold: f32,
+    /// A swipe at a passing moon: until when it reaches, and when the next
+    /// may come.
+    swat_until: f32,
+    next_swat: f32,
 }
 
 fn rot(turn: f32, v: Vec3) -> Vec3 {
@@ -704,6 +869,13 @@ impl Title {
             shutters: vec![],
             candles: vec![],
             cat: None,
+            moons: vec![],
+            cat_sits: false,
+            telescope: None,
+            tel_pan: None,
+            globe_yaw: 0.0,
+            globe_spin: 0.0,
+            beam: None,
             cat_model: Some(cat_model),
             hovered: None,
             selected: 0,
@@ -717,6 +889,11 @@ impl Title {
             still_since: 0.0,
             script: vec![],
         })
+    }
+
+    /// For verify runs: the cat starts up, sitting (to shoot its swipes).
+    pub fn cat_awake(&mut self) {
+        self.cat_sits = true;
     }
 
     /// A scripted title screen for verify runs.
@@ -783,8 +960,10 @@ impl Title {
         })?;
 
         // ---- the room
-        let stone = world
-            .add_material(CustomMaterial::new("title_stone", STONE_WGSL).param(0, [0.0; 4]))?;
+        let stone = world.add_material(
+            CustomMaterial::new("title_stone", STONE_WGSL)
+                .param(0, [0.0, 0.0, 0.0, (OPEN_AZ + self.turn).to_radians()]),
+        )?;
         let brass = world.add_material(
             CustomMaterial::new("title_brass", BRASS_WGSL).param(0, [72.0, 0.0, 0.0, 0.0]),
         )?;
@@ -851,7 +1030,7 @@ impl Title {
         // wide enough for both moons, from 3.4 m up over the dome's crown.
         // Its edges fall on the shell's own segments (96 round: 3.75 deg),
         // so the jambs meet them exactly.
-        let open_az = 165.0;
+        let open_az = OPEN_AZ;
         let keep = move |a: f32, y: f32| {
             let d = ((a - open_az + 540.0) % 360.0 - 180.0).abs();
             !(d < OPEN_HALF && y > SILL_Y)
@@ -864,6 +1043,48 @@ impl Title {
         let shell = lathe(&profile, 96, rgb(112, 106, 100), Facing::In, &keep)?;
         let shell = self.spawn(world, shell, Vec3::ZERO, 0.0)?;
         world.set_custom_material(shell, stone)?;
+        // A plinth round the foot of the wall and a moulded string course at
+        // the sill's height (broken by the opening), so the wall reads in
+        // courses rather than as one plain drum.
+        {
+            let all = |_: f32, _: f32| true;
+            let open =
+                move |a: f32, _: f32| ((a - open_az + 540.0) % 360.0 - 180.0).abs() > OPEN_HALF;
+            let c = rgb(128, 120, 110);
+            let mut trim = lathe(
+                &[(ROOM_R - 0.16, 0.0), (ROOM_R - 0.16, 0.55)],
+                96,
+                c,
+                Facing::In,
+                &all,
+            )?;
+            for (prof, facing, keep) in [
+                (
+                    vec![(ROOM_R - 0.16, 0.55), (ROOM_R, 0.62)],
+                    Facing::Up,
+                    &all as &dyn Fn(f32, f32) -> bool,
+                ),
+                (
+                    vec![(ROOM_R - 0.2, SILL_Y - 0.18), (ROOM_R - 0.2, SILL_Y)],
+                    Facing::In,
+                    &open,
+                ),
+                (
+                    vec![(ROOM_R - 0.2, SILL_Y), (ROOM_R, SILL_Y)],
+                    Facing::Up,
+                    &open,
+                ),
+                (
+                    vec![(ROOM_R, SILL_Y - 0.26), (ROOM_R - 0.2, SILL_Y - 0.18)],
+                    Facing::Down,
+                    &open,
+                ),
+            ] {
+                trim.append_translated(&lathe(&prof, 96, c, facing, keep)?, Vec3::ZERO)?;
+            }
+            let trim = self.spawn(world, trim, Vec3::ZERO, 0.0)?;
+            world.set_custom_material(trim, stone)?;
+        }
         // The opening's depth: the shell is 0.9 m thick there, with stone
         // jambs down both sides and a sill at the foot, so the sky reads as
         // seen through a wall, not as a picture on it.
@@ -1155,12 +1376,14 @@ impl Title {
                     world.attach(m, ring, Place::new(r, 0.0, 0.0))?;
                     world.set_custom_material(m, vespera)?;
                     self.entities.push(m);
+                    self.moons.push(m);
                 }
                 2 => {
                     let m = world.spawn(Shape::ball((0.0, 0.0, 0.0), 0.15, rgb(210, 220, 235))?);
                     world.attach(m, ring, Place::new(0.0, 0.0, r))?;
                     world.set_custom_material(m, crown)?;
                     self.entities.push(m);
+                    self.moons.push(m);
                     // Its debris: beads trailing along the ring.
                     let mut beads = Mesh::new();
                     for k in 1..26 {
@@ -1313,37 +1536,224 @@ impl Title {
             });
         }
 
-        // ---- the desk, candles, telescope
-        let wood = rgb(58, 38, 24);
-        let mut desk = Mesh::new();
-        desk.add_box(Vec3::new(0.0, 0.86, 0.0), Vec3::new(2.4, 0.08, 1.1), wood)?;
-        for (x, z) in [(-1.1, -0.48), (1.1, -0.48), (-1.1, 0.48), (1.1, 0.48)] {
-            desk.add_box(Vec3::new(x, 0.43, z), Vec3::new(0.09, 0.86, 0.09), wood)?;
+        // ---- the round table, candles, telescope
+        // An old round table on a turned pedestal: worn edge, cup rings,
+        // wax spots (WOOD_WGSL). On it an open star atlas, an ink pot with a
+        // quill, the astrolabe and three candles.
+        let wood = rgb(64, 40, 24);
+        let table_at = Vec3::new(TABLE.x, 0.0, TABLE.z);
+        let wood_mat = world.add_material(CustomMaterial::new("title_wood", WOOD_WGSL))?;
+        {
+            let all = |_: f32, _: f32| true;
+            let r = 0.78;
+            let mut t = lathe(
+                &[(r - 0.02, 0.9), (r, 0.885), (r, 0.855), (r - 0.03, 0.84)],
+                64,
+                wood,
+                Facing::Out,
+                &all,
+            )?;
+            t.append_translated(
+                &lathe(&[(0.0, 0.9), (r - 0.02, 0.9)], 64, wood, Facing::Up, &all)?,
+                Vec3::ZERO,
+            )?;
+            t.append_translated(
+                &lathe(
+                    &[(0.0, 0.84), (r - 0.03, 0.84)],
+                    64,
+                    wood,
+                    Facing::Down,
+                    &all,
+                )?,
+                Vec3::ZERO,
+            )?;
+            // The pedestal: a turned column with a collar and a bulb.
+            let col: Vec<(f32, f32)> = vec![
+                (0.06, 0.84),
+                (0.09, 0.8),
+                (0.07, 0.74),
+                (0.06, 0.6),
+                (0.1, 0.45),
+                (0.11, 0.38),
+                (0.07, 0.28),
+                (0.09, 0.2),
+                (0.12, 0.14),
+            ];
+            t.append_translated(&lathe(&col, 24, wood, Facing::Out, &all)?, Vec3::ZERO)?;
+            // Three curved feet: a tapered strip swept out and down from
+            // the pedestal's foot, ending in a small pad.
+            for k in 0..3 {
+                let a = (k as f32 * 120.0 + 20.0).to_radians();
+                let d = Vec3::new(a.sin(), 0.0, a.cos());
+                let side = Vec3::Y.cross(d);
+                let steps = 10;
+                let mut rings = vec![];
+                for j in 0..=steps {
+                    let s = j as f32 / steps as f32;
+                    let out = 0.06 + 0.36 * s;
+                    let y = 0.2 * (1.0 - s).powf(1.8) + 0.015 + 0.02 * (1.0 - s);
+                    let half_w = 0.04 - 0.015 * s;
+                    let half_h = 0.035 - 0.018 * s;
+                    let c = d * out + Vec3::Y * y;
+                    rings.push([
+                        c - side * half_w + Vec3::Y * half_h,
+                        c + side * half_w + Vec3::Y * half_h,
+                        c + side * half_w - Vec3::Y * half_h,
+                        c - side * half_w - Vec3::Y * half_h,
+                    ]);
+                }
+                let mut foot = Mesh::new();
+                for w in rings.windows(2) {
+                    let mid = (w[0][0] + w[0][2] + w[1][0] + w[1][2]) * 0.25;
+                    for e in 0..4 {
+                        let q = [w[0][e], w[0][(e + 1) % 4], w[1][(e + 1) % 4], w[1][e]];
+                        let centre = (q[0] + q[1] + q[2] + q[3]) * 0.25;
+                        let mut ids = vec![];
+                        for p in &q {
+                            let id = foot.add_point(*p)?;
+                            foot.set_point_color(id, wood)?;
+                            ids.push(id);
+                        }
+                        face(&mut foot, &ids, &q, centre - mid)?;
+                    }
+                }
+                let end = rings[steps];
+                let mut ids = vec![];
+                for p in &end {
+                    let id = foot.add_point(*p)?;
+                    foot.set_point_color(id, wood)?;
+                    ids.push(id);
+                }
+                face(&mut foot, &ids, &end, d)?;
+                t.append_translated(&foot, Vec3::ZERO)?;
+            }
+            let id = self.spawn(world, t, table_at, 0.0)?;
+            world.set_custom_material(id, wood_mat)?;
         }
-        // Books and a star atlas.
-        desk.add_box(
-            Vec3::new(-0.6, 0.93, 0.1),
-            Vec3::new(0.5, 0.06, 0.36),
-            rgb(90, 30, 26),
-        )?;
-        desk.add_box(
-            Vec3::new(-0.6, 0.99, 0.1),
-            Vec3::new(0.46, 0.06, 0.34),
-            rgb(30, 46, 70),
-        )?;
-        desk.add_box(
-            Vec3::new(0.3, 0.905, 0.05),
-            Vec3::new(0.7, 0.01, 0.5),
-            rgb(196, 176, 132),
-        )?;
-        self.spawn(world, desk, Vec3::new(-3.0, 0.0, 4.0), 18.0)?;
+        // The atlas, open: a leather cover and two pages of the star chart,
+        // the pages bowed up a little at the spine.
+        {
+            let at = table_at + Vec3::new(0.02, 0.9, 0.12);
+            let mut cover = Mesh::new();
+            cover.add_box(
+                Vec3::new(0.0, 0.006, 0.0),
+                Vec3::new(0.62, 0.012, 0.42),
+                rgb(86, 30, 24),
+            )?;
+            self.spawn(world, cover, at, 12.0)?;
+            for side in [-1.0f32, 1.0] {
+                let page = self.spawn(
+                    world,
+                    panel(0.29, 0.39, &self.pictures.chart, 0.0)?,
+                    at,
+                    0.0,
+                )?;
+                let c = self.at(at + rot(12.0, Vec3::new(side * 0.15, 0.03, 0.0)));
+                world.set_place(
+                    page,
+                    Place::new(c.x, c.y, c.z)
+                        .with_yaw_deg(12.0 + self.turn)
+                        .with_pitch_deg(-90.0)
+                        .with_roll_deg(side * 6.0),
+                )?;
+            }
+        }
+        // The ink pot and its quill.
+        {
+            let at = table_at + Vec3::new(0.38, 0.9, 0.3);
+            let all = |_: f32, _: f32| true;
+            let glass = rgb(24, 30, 40);
+            let mut pot = lathe(
+                &[
+                    (0.04, 0.0),
+                    (0.042, 0.04),
+                    (0.03, 0.06),
+                    (0.018, 0.07),
+                    (0.02, 0.08),
+                ],
+                20,
+                glass,
+                Facing::Out,
+                &all,
+            )?;
+            pot.append_translated(
+                &lathe(
+                    &[(0.0, 0.075), (0.018, 0.075)],
+                    12,
+                    rgb(8, 8, 12),
+                    Facing::Up,
+                    &all,
+                )?,
+                Vec3::ZERO,
+            )?;
+            self.spawn(world, pot, at, 0.0)?;
+            // The quill: a shaft leaning out of the pot, a vane down one side.
+            let lean = Vec3::new(-0.35, 1.0, 0.25).normalize();
+            let mut quill = Shape::cylinder(lean * 0.16, lean, 0.003, 0.32, 6, rgb(200, 190, 170))?;
+            let side = lean.cross(Vec3::Y).normalize();
+            let mut vane = Mesh::new();
+            let mut pts = vec![];
+            for j in 0..=8 {
+                let t = j as f32 / 8.0;
+                let along = lean * (0.1 + t * 0.21);
+                let w = 0.03 * (std::f32::consts::PI * t).sin().max(0.0).powf(0.7);
+                pts.push((along, along + side * w + lean * 0.015));
+            }
+            for w in pts.windows(2) {
+                let q = [w[0].0, w[1].0, w[1].1, w[0].1];
+                let mut ids = vec![];
+                let mut back = vec![];
+                for p in &q {
+                    let id = vane.add_point(*p)?;
+                    vane.set_point_color(id, rgb(236, 230, 216))?;
+                    ids.push(id);
+                    let id2 = vane.add_point(*p)?;
+                    vane.set_point_color(id2, rgb(236, 230, 216))?;
+                    back.push(id2);
+                }
+                let n = side.cross(lean);
+                face(&mut vane, &ids, &q, n)?;
+                face(&mut vane, &back, &q, -n)?;
+            }
+            quill.append_translated(&vane, Vec3::ZERO)?;
+            self.spawn(world, quill, at + Vec3::Y * 0.02, 0.0)?;
+        }
+        // The astrolabe's stand: a turned brass foot and a short post.
+        {
+            let all = |_: f32, _: f32| true;
+            let mut stand = lathe(
+                &[
+                    (0.08, 0.9),
+                    (0.08, 0.915),
+                    (0.05, 0.925),
+                    (0.012, 0.93),
+                    (0.012, 0.95),
+                ],
+                24,
+                brass_colour(),
+                Facing::Out,
+                &all,
+            )?;
+            stand.append_translated(
+                &lathe(
+                    &[(0.0, 0.925), (0.05, 0.925)],
+                    24,
+                    brass_colour(),
+                    Facing::Up,
+                    &all,
+                )?,
+                Vec3::ZERO,
+            )?;
+            let id = self.spawn(world, stand, TABLE + Vec3::new(-0.45, 0.0, -0.3), 0.0)?;
+            world.set_custom_material(id, brass)?;
+        }
         let astro = self.spawn(
             world,
             torus(0.22, 0.015, 48, 6, brass_colour())?,
-            Vec3::new(-3.55, 1.16, 3.75),
+            TABLE + Vec3::new(-0.45, 1.17, -0.3),
             0.0,
         )?;
-        let q = self.at(Vec3::new(-3.55, 1.16, 3.75));
+        let q = self.at(TABLE + Vec3::new(-0.45, 1.17, -0.3));
         world.set_place(
             astro,
             Place::new(q.x, q.y, q.z)
@@ -1364,9 +1774,9 @@ impl Title {
             lathe(&prof, 20, Color::WHITE, Facing::Out, &|_, _| true)?
         };
         for (k, (x, z, h)) in [
-            (-3.9f32, 4.25f32, 0.28f32),
-            (-2.2, 3.6, 0.2),
-            (-2.0, 3.95, 0.34),
+            (TABLE.x - 0.5f32, TABLE.z + 0.38f32, 0.28f32),
+            (TABLE.x + 0.42, TABLE.z - 0.38, 0.2),
+            (TABLE.x + 0.58, TABLE.z - 0.08, 0.34),
             (3.9, 5.2, 0.3),
         ]
         .into_iter()
@@ -1444,7 +1854,7 @@ impl Title {
             });
         }
         // The telescope on its tripod, aimed out of the opening.
-        let tel_at = Vec3::new(4.6, 0.0, 1.8);
+        let tel_at = TEL_AT;
         for k in 0..3 {
             let a = (k as f32 * 120.0).to_radians();
             let foot = Vec3::new(a.sin() * 0.55, 0.0, a.cos() * 0.55);
@@ -1454,17 +1864,42 @@ impl Title {
             let leg = Shape::cylinder(mid, dir, 0.03, dir.length(), 8, wood)?;
             self.spawn(world, leg, tel_at, 0.0)?;
         }
-        let aim = Vec3::new((-16.0f32).to_radians().sin() * -1.0, 0.55, -1.0).normalize();
-        let tube = Shape::cylinder(
-            Vec3::new(0.0, 1.55, 0.0) + aim * 0.4,
-            aim,
+        // The tube is built along +Z round its mount and turned there, so it
+        // can pan across the sky when clicked.
+        let mut tube = Shape::cylinder(
+            (0.0, 0.0, 0.4),
+            (0.0, 0.0, 1.0),
             0.11,
             1.6,
             20,
             brass_colour(),
         )?;
-        let tube = self.spawn(world, tube, tel_at, 0.0)?;
+        tube.append_translated(
+            &Shape::cylinder(
+                (0.0, 0.0, 0.0),
+                (0.0, 0.0, 1.0),
+                0.13,
+                0.22,
+                20,
+                brass_colour(),
+            )?,
+            Vec3::new(0.0, 0.0, 1.12),
+        )?;
+        tube.append_translated(
+            &Shape::cylinder(
+                (0.0, 0.0, 0.0),
+                (0.0, 0.0, 1.0),
+                0.04,
+                0.18,
+                12,
+                brass_colour(),
+            )?,
+            Vec3::new(0.0, 0.0, -0.48),
+        )?;
+        let tube = world.spawn(tube);
+        self.entities.push(tube);
         world.set_custom_material(tube, brass_plain)?;
+        self.telescope = Some(tube);
 
         // ---- light: moonlight through the opening, a dim cool fill
         let beam_from = self.at(Vec3::new(3.0, 12.0, -9.0));
@@ -1506,12 +1941,64 @@ impl Title {
             1.2 * LAMP_GAIN,
             14.0,
         ))?);
+        // The moonbeam: a soft shaft from the opening down through the
+        // orrery to the floor (BEAM_WGSL), dust drifting in it.
+        let beam_top = {
+            let a = OPEN_AZ.to_radians();
+            Vec3::new(a.sin() * 9.4, 7.2, a.cos() * 9.4)
+        };
+        let beam_foot = Vec3::new(0.35, 0.03, -0.4);
+        {
+            let axis = (beam_foot - beam_top).normalize();
+            let across = axis.cross(Vec3::Y).normalize();
+            let deep = across.cross(axis).normalize();
+            let ring = |c: Vec3, w: f32, d: f32| {
+                [
+                    c - across * w + deep * d,
+                    c + across * w + deep * d,
+                    c + across * w - deep * d,
+                    c - across * w - deep * d,
+                ]
+            };
+            let top = ring(beam_top, 1.3, 0.55);
+            let foot = ring(beam_foot, 1.05, 0.8);
+            let mut m = Mesh::new();
+            for k in 0..4 {
+                let (a, b) = (k, (k + 1) % 4);
+                let quad = [top[a], top[b], foot[b], foot[a]];
+                let uvs = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
+                let mid = (quad[0] + quad[2]) * 0.5;
+                let centre = (beam_top + beam_foot) * 0.5;
+                let out = (mid - centre).reject_from(axis).normalize_or_zero();
+                let mut ids = Vec::with_capacity(4);
+                for (q, uv) in quad.iter().zip(uvs) {
+                    let id = m.add_point(*q)?;
+                    m.set_point_color(id, Color::WHITE)?;
+                    m.set_point_uv(id, uv)?;
+                    // Round normals: the shaft shades like a soft cylinder.
+                    let radial = (*q - beam_top).reject_from(axis).normalize_or_zero();
+                    m.set_point_normal(id, radial)?;
+                    ids.push(id);
+                }
+                face(&mut m, &ids, &quad, out)?;
+            }
+            let mat = world.add_material(
+                CustomMaterial::new("title_beam", lit(BEAM_WGSL))
+                    .param(0, [0.0; 4])
+                    .param(1, self.at(beam_top).extend(0.0).to_array())
+                    .param(2, self.at(axis).extend(0.0).to_array())
+                    .see_through(),
+            )?;
+            let id = self.spawn(world, m, Vec3::ZERO, 0.0)?;
+            world.set_custom_material(id, mat)?;
+            self.beam = Some(mat);
+        }
         // Star-Ash motes drifting in the moonbeam.
-        let motes = ParticleEmitter::new(self.at(HEART + Vec3::new(0.6, 1.4, 0.5)))
+        let motes = ParticleEmitter::new(self.at((beam_top + beam_foot) * 0.5))
             .with_mode(engine::particles::ParticleMode::Continuous)
             .with_rate(10.0)
             .with_shape(engine::particles::ParticleShape::Sphere)
-            .with_spread(Vec3::new(2.6, 2.0, 2.6))
+            .with_spread(Vec3::new(1.4, 3.2, 3.4))
             .with_velocity(Vec3::new(0.02, -0.05, 0.0))
             .with_velocity_jitter(Vec3::splat(0.03))
             .with_silhouette(engine::particles::ParticleSilhouette::SoftOrb)
@@ -1542,13 +2029,16 @@ impl Title {
                     .with_yaw_deg(phi - 90.0)
                     .with_scale(1.2),
             )?;
-            world.play_animation(id, "Sleep")?;
+            let first = if self.cat_sits { "Sit" } else { "Sleep" };
+            world.play_animation(id, first)?;
             self.entities.push(id);
             self.cat = Some(Cat {
                 id,
-                clip: "Sleep",
+                clip: first,
                 since: 0.0,
                 hold: 14.0,
+                swat_until: 0.0,
+                next_swat: 0.0,
             });
         }
         self.built = true;
@@ -1570,6 +2060,9 @@ impl Title {
         let ids: Vec<_> = self.emitters.drain(..).collect();
         world.particles_mut().stop_all(&ids);
         self.candles.clear();
+        self.moons.clear();
+        self.telescope = None;
+        self.beam = None;
         self.plates.clear();
         self.shutters.clear();
         let _ = world.set_moons(vec![]);
@@ -1641,6 +2134,7 @@ impl Title {
         self.animate(world, now, age, dt)?;
         let out = self.menu(world, frame, now, age)?;
         self.cat(world, now)?;
+        self.cat_eyes(world, frame, now)?;
         world.report("title_age", age);
         world.report(
             "title_sky",
@@ -1723,13 +2217,44 @@ impl Title {
             )?;
             world.set_place(g.ring, Place::new(0.0, 0.0, 0.0).with_yaw_deg(g.spin))?;
         }
+        // The globe turns slowly; a click sets it spinning, and it slows.
+        self.globe_spin *= (-1.1 * dt).exp();
+        self.globe_yaw += (4.0 + self.globe_spin) * dt;
         if let Some(globe) = self.globe {
             world.set_place(
                 globe,
                 Place::new(center.x, center.y, center.z)
-                    .with_yaw_deg(self.turn + now * 4.0)
+                    .with_yaw_deg(self.turn + self.globe_yaw)
                     .with_roll_deg(-12.0),
             )?;
+        }
+        // The telescope: aimed out of the opening; a click pans it across
+        // the sky and back in five seconds.
+        if let Some(tube) = self.telescope {
+            let (yaw, pitch) = TEL_AIM;
+            let (mut dy, mut dp) = (0.0, 0.0);
+            if let Some(since) = self.tel_pan {
+                let t = (now - since) / 5.0;
+                if t >= 1.0 {
+                    self.tel_pan = None;
+                } else {
+                    let env = (std::f32::consts::PI * t).sin();
+                    dy = 24.0 * (std::f32::consts::TAU * t).sin() * env;
+                    dp = -7.0 * env;
+                }
+            }
+            let at = self.at(TEL_AT + Vec3::Y * 1.55);
+            world.set_place(
+                tube,
+                Place::new(at.x, at.y, at.z)
+                    .with_yaw_deg(yaw + dy + self.turn)
+                    .with_pitch_deg(pitch + dp),
+            )?;
+        }
+        // The moonbeam comes in with the shutters.
+        if let Some(beam) = self.beam {
+            let open = ease((age - 2.2) / 2.5);
+            world.set_material_param(beam, 0, [open, 0.0, 0.0, 0.0])?;
         }
         // The camera: in from the dark at the start, a slow breath at rest,
         // towards the globe when leaving.
@@ -1747,12 +2272,21 @@ impl Title {
             eye = eye.lerp(HEART + Vec3::new(0.0, 0.1, 1.1), k * dive);
             look = look.lerp(HEART, k);
         }
+        // SOLVANE_TITLE_CAM="ex,ey,ez,lx,ly,lz": a still camera for close
+        // shots of the room's details (calibration only).
+        if let Some(v) = std::env::var("SOLVANE_TITLE_CAM").ok().and_then(|s| {
+            let v: Vec<f32> = s.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+            (v.len() == 6).then_some(v)
+        }) {
+            eye = Vec3::new(v[0], v[1], v[2]);
+            look = Vec3::new(v[3], v[4], v[5]);
+        }
         let d = (look - eye).normalize();
         let yaw = d.x.atan2(d.z).to_degrees() + self.turn;
         let pitch = d.y.asin().to_degrees();
         world.look_first_person(self.at(eye), yaw, pitch);
-        // The plates: the chosen one lights up, springs out of the band with
-        // a little bounce and a wobble, and a light runs over its word.
+        // The plates: the chosen one lights up, glides a little out of the
+        // band, and a light runs over its word.
         let words = ease((age - 3.6) / 1.4);
         let mut sparkle = None;
         for (i, p) in self.plates.iter_mut().enumerate() {
@@ -1768,14 +2302,12 @@ impl Title {
             p.glow += (want - p.glow) * (dt * 7.0).min(1.0);
             p.sweep += dt;
             let target = if focus { 0.09 } else { 0.0 } * words;
-            p.pop_vel += ((target - p.pop) * 260.0 - p.pop_vel * 13.0) * dt;
+            // Critically damped: it glides out and back, no bounce or wobble.
+            p.pop_vel += ((target - p.pop) * 160.0 - p.pop_vel * 25.3) * dt;
             p.pop += p.pop_vel * dt;
-            let wobble = p.pop_vel * 40.0;
             world.set_place(
                 p.entity,
-                plate_seat(p.phi, p.pop)
-                    .with_roll_deg(wobble.clamp(-6.0, 6.0))
-                    .with_scale(1.0 + p.pop * 0.6),
+                plate_seat(p.phi, p.pop).with_scale(1.0 + p.pop * 0.6),
             )?;
             world.set_material_param(
                 p.material,
@@ -1811,7 +2343,7 @@ impl Title {
         let n = self.plates.len() as f32;
         let focus = self.hovered.unwrap_or(self.selected) as f32;
         let target = -0.5 * (focus - (n - 1.0) * 0.5) * PLATE_STEP;
-        self.band_vel += (target - self.band_yaw) * 30.0 * dt - self.band_vel * 7.0 * dt;
+        self.band_vel += (target - self.band_yaw) * 30.0 * dt - self.band_vel * 11.0 * dt;
         self.band_yaw += self.band_vel * dt;
         if let Some(b) = self.band {
             let p = self.at(Vec3::new(HEART.x, BAND_Y, HEART.z));
@@ -1925,7 +2457,33 @@ impl Title {
                     }
                 }
             }
-            let clicked = input.mouse_clicked(MouseButton::Left) && hovered.is_some();
+            let click = input.mouse_clicked(MouseButton::Left);
+            let clicked = click && hovered.is_some();
+            if click && hovered.is_none() {
+                if let Some(q) = pointer {
+                    let hit = |world: &World, id: Option<EntityId>, r: f32| -> bool {
+                        let Some(t) = id.and_then(|i| world.world_transform(i).ok()) else {
+                            return false;
+                        };
+                        let c = t.w_axis.truncate();
+                        let (Some(a), Some(b)) = (
+                            world.screen_point(c, size.x, size.y),
+                            world.screen_point(c + Vec3::Y * r, size.x, size.y),
+                        ) else {
+                            return false;
+                        };
+                        let rad = (a - b).length().max(30.0);
+                        (vec2(q.x, q.y) - vec2(a.x, a.y)).length() < rad
+                    };
+                    if hit(world, self.globe, 0.72) {
+                        self.globe_spin += 420.0;
+                        world.report("title_globe_spun", now);
+                    } else if self.tel_pan.is_none() && hit(world, self.telescope, 0.5) {
+                        self.tel_pan = Some(now);
+                        world.report("title_telescope_panned", now);
+                    }
+                }
+            }
             if enter || clicked {
                 chosen = Some(self.plates[self.selected].item);
             }
@@ -2011,6 +2569,58 @@ impl Title {
 
     /// The cat's day on the band: asleep, then up to groom and look about,
     /// back to sleep. A still cursor for a while wakes it to sit and watch.
+    /// While the cat is up it follows the pointer with its head, and now
+    /// and then, sitting, swipes a front paw at a little moon swinging past.
+    fn cat_eyes(&mut self, world: &mut World, frame: &Frame, now: f32) -> EngineResult<()> {
+        let Some(c) = &mut self.cat else {
+            return Ok(());
+        };
+        let awake = matches!(c.clip, "Sit" | "Groom" | "Loaf" | "Stretch" | "Startle");
+        let head = world.world_transform(c.id)?.w_axis.truncate() + Vec3::Y * 0.3;
+        // The nearest little moon, and whether it is close enough to swipe at.
+        let moon = self
+            .moons
+            .iter()
+            .filter_map(|&m| world.world_transform(m).ok())
+            .map(|t| t.w_axis.truncate())
+            .min_by(|a, b| a.distance(head).total_cmp(&b.distance(head)));
+        if c.clip == "Sit" && now >= c.next_swat && now - c.since > 1.5 {
+            if let Some(m) = moon.filter(|m| m.distance(head) < 1.7) {
+                c.swat_until = now + 0.45;
+                c.next_swat = now + 6.0 + 5.0 * (now * 0.37).sin().abs();
+                let reach = head - Vec3::Y * 0.12 + (m - head).normalize_or_zero() * 0.24;
+                world.set_hand_ik(
+                    c.id,
+                    Hand::Right,
+                    Some(HandIk::to_point(reach).response(14.0)),
+                )?;
+                world.report("title_cat_swat", now);
+            }
+        }
+        let swatting = now < c.swat_until;
+        if !swatting && c.swat_until > 0.0 {
+            world.set_hand_ik(c.id, Hand::Right, None)?;
+            c.swat_until = 0.0;
+        }
+        let target = if swatting {
+            moon
+        } else if awake && self.last_pointer.is_some() {
+            let (o, d) = world.cursor_ray(frame);
+            Some(o + d * o.distance(head))
+        } else {
+            None
+        };
+        world.set_look_at(
+            c.id,
+            target.map(|t| {
+                LookAt::at(t)
+                    .limits(70.0, 40.0)
+                    .response(if swatting { 10.0 } else { 3.0 })
+            }),
+        )?;
+        Ok(())
+    }
+
     fn cat(&mut self, world: &mut World, now: f32) -> EngineResult<()> {
         let still = now - self.still_since;
         let Some(c) = &mut self.cat else {

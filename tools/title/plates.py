@@ -5,31 +5,54 @@ PLATE_WGSL), not a picture to show as it is:
   red   the engraved letters (1 inside, a soft bevel at the edge),
   green a soft halo round the letters (the glow on hover),
   blue  the silver filigree border (a double line with small stars at the corners).
-Letters are Cinzel Bold (game/ui/fonts, OFL). Run: python3 tools/title/plates.py
+The letters come from `lettering.png` beside this script: one sheet with the five words, one per
+line, painted by openai/gpt-image-2.6-sunburst (quality high, 2:3; prompt in LETTERING_PROMPT
+below), so the lettering is artistic but one style for all. Run: python3 tools/title/plates.py
 """
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageChops
+from PIL import Image, ImageDraw, ImageFilter, ImageChops
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "game/assets/title"
-FONT = ROOT / "game/ui/fonts/Cinzel-Bold.ttf"
+SHEET = Path(__file__).with_name("lettering.png")
+LETTERING_PROMPT = (
+    "Typography sheet for a fantasy game's main menu. Pure flat black background, nothing else. "
+    "Exactly five lines of text, one word group per line, centered, generous even spacing between lines, "
+    "every line the same letter height and the same style: line 1 'CONTINUE', line 2 'CHARACTERS', "
+    "line 3 'NEW CHARACTER', line 4 'JOIN A FRIEND', line 5 'QUIT'. Spell every word exactly. "
+    "Artistic fantasy lettering in the style of an old star atlas title: refined copperplate-engraved serif "
+    "capitals, slightly curved crescent-moon terminals on some strokes, small stars and dots as accents inside "
+    "the letters. Solid white letters on black only, no glow, no texture, no frame, no other decoration.")
 W, H = 1024, 256
 ITEMS = {"continue": "Continue", "characters": "Characters", "new": "New Character",
          "join": "Join a Friend", "quit": "Quit"}
 
 
-def letters(word):
-    size = 132
-    while True:
-        font = ImageFont.truetype(str(FONT), size)
-        l, t, r, b = font.getbbox(word)
-        if r - l <= W * 0.78 and b - t <= H * 0.52:
-            break
-        size -= 4
+def sheet_lines():
+    """The sheet's lines of lettering, top to bottom, as greyscale crops."""
+    im = Image.open(SHEET).convert("L")
+    w, h = im.size
+    px = im.load()
+    rows = [sum(1 for x in range(0, w, 2) if px[x, y] > 60) for y in range(h)]
+    lines, start = [], None
+    for y, n in enumerate(rows + [0]):
+        if n > 1 and start is None:
+            start = y
+        elif n <= 1 and start is not None:
+            if y - start > 8:
+                lines.append(im.crop((0, start, w, y)))
+            start = None
+    if len(lines) != len(ITEMS):
+        raise SystemExit(f"{SHEET.name}: {len(lines)} lines of lettering, expected {len(ITEMS)}")
+    return [l.crop(l.getbbox()) for l in lines]
+
+
+def letters(crop):
+    """One word, fitted into the middle of the plate."""
+    k = min(W * 0.8 / crop.width, H * 0.56 / crop.height)
+    word = crop.resize((max(1, round(crop.width * k)), max(1, round(crop.height * k))), Image.LANCZOS)
     m = Image.new("L", (W, H), 0)
-    d = ImageDraw.Draw(m)
-    l, t, r, b = font.getbbox(word)
-    d.text(((W - (r - l)) / 2 - l, (H - (b - t)) / 2 - t + 4), word, fill=255, font=font)
+    m.paste(word, ((W - word.width) // 2, (H - word.height) // 2 + 2))
     return m
 
 
@@ -55,8 +78,8 @@ def border():
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     b = border()
-    for key, word in ITEMS.items():
-        m = letters(word)
+    for (key, _), crop in zip(ITEMS.items(), sheet_lines()):
+        m = letters(crop)
         bevel = m.filter(ImageFilter.GaussianBlur(2.2))
         engraved = ImageChops.lighter(bevel, m.filter(ImageFilter.MinFilter(3)))
         halo = m.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(18))
