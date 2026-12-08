@@ -52,7 +52,7 @@ GROUPS = [
         ("combat_dry", "Fights in the crags and on the steppe"),
         ("combat_dark", "Fights in dark lands and under the ground"),
     ]),
-    ("Front end", [("theme", "Choosing and making a character")]),
+    ("Front end", [("title_orrery", "Title screen, first"), ("title_heroic", "Title screen, after a short pause")]),
 ]
 
 

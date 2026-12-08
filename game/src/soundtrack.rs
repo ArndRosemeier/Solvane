@@ -1307,7 +1307,18 @@ mod tests {
     fn the_front_end_plays_the_theme_and_the_world_takes_over() {
         let mut b = bench();
         b.run(&Now::menu(), 10.0);
-        assert_eq!(b.deck.list(Slot::Calm), Some("theme"));
+        assert_eq!(b.deck.id(Slot::Calm), Some("title_orrery"));
+        // Arnd (2026-12-08): the orrery, a short pause, the overture, the orrery again.
+        let mut order = vec!["title_orrery".to_string()];
+        for _ in 0..(12 * 60 * 10) {
+            b.run(&Now::menu(), 0.1);
+            if let Some(id) = b.deck.id(Slot::Calm) {
+                if order.last().map(String::as_str) != Some(id) {
+                    order.push(id.to_string());
+                }
+            }
+        }
+        assert_eq!(order[..4], ["title_orrery", "title_heroic", "title_orrery", "title_heroic"]);
         b.run(&wild(DOWNS, "day"), 0.2);
         assert_eq!(b.deck.id(Slot::Calm), None);
         b.run(&wild(DOWNS, "day"), 12.0);
