@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.128 (2026-12-08)
+- **The Gnollcrag Warrens run fast again deep inside.** The dungeon mouth was drawn with the whole outdoor land behind it on every frame, even 150 m away through solid rock: 13 ms of a 24 ms frame in the deep kennel (40 fps on an RTX 5070, yard 91 fps). Engine 0.196 asks the GPU whether a doorway shows at all and skips its far side when it does not. Engine 0.195 comes along: far shadow cascades keep swaying trees in their still cache (a forest no longer halves the frame rate).
+
 ## 0.127 (2026-12-08)
 - **The Gnollcrag Warrens' fires are heard**: every torch hisses and every brazier and shaft fire crackles where it burns (the `torch` and `campfire` emitters of `data/sounds.json`); the nearest few in earshot play.
 
