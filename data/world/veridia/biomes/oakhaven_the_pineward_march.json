@@ -60,6 +60,7 @@
     "shrub": "shrub",
     "rock_tint": "#D6D4CC",
     "talus_rocks": 0.9,
-    "brush": 0.15
+    "brush": 0.15,
+    "deadwood": 0.9
   }
 }

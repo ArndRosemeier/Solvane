@@ -28,7 +28,7 @@ Done in pass 2 (`../shots/tour*-v2.png`): a brown dirt forest road (`forest_trac
 5 m, pale boulders.
 
 Open:
-1. Stumps and fallen logs (no Engine model yet: next, as an Engine feature).
+1. Stumps and fallen logs: done (Engine 0.210 `stump_model`, `log_model`; recipe `deadwood`, shots v3_deadwood_*). Logs read grey and weathered from above; their bark plates are big.
 2. Ferns on the floor.
 3. Ponderosa shape: tall straight trunks bare to high crowns (Engine's pine reads as a stone pine).
 4. The gorge before Gnollcrag: broken granite with boulders and trees on its sides instead of
