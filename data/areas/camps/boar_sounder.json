@@ -1,0 +1,28 @@
+{
+  "note": "Razorback boars rooting through scrub and orchard edges, moving on between feeding spots (bible 03: orchard-raiding boars in Brambleford, boars on the Downs and in the Red Crags).",
+  "id": "boar_sounder",
+  "name": "Boar sounder",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      80
+    ],
+    "pause_s": [
+      14,
+      32
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "razorback_boar",
+      "count": [
+        2,
+        3
+      ]
+    }
+  ]
+}

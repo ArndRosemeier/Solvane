@@ -1,0 +1,28 @@
+{
+  "note": "Wharf rats from the harbour drains, scurrying between middens (bible 03: Valenport's wharf-rats).",
+  "id": "rat_pack",
+  "name": "Rat pack",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      20,
+      45
+    ],
+    "pause_s": [
+      6,
+      16
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "wharf_rat",
+      "count": [
+        3,
+        5
+      ]
+    }
+  ]
+}

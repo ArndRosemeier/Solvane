@@ -1,0 +1,28 @@
+{
+  "note": "A lynx on its round of the wood's edges.",
+  "id": "lynx_hunting",
+  "name": "Lynx",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      50,
+      100
+    ],
+    "pause_s": [
+      10,
+      25
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "pine_lynx",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

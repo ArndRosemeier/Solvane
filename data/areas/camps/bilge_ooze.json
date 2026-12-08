@@ -1,0 +1,15 @@
+{
+  "note": "Oozes that crept out of the cisterns and drains and sit in damp hollows (bible 03: Valenport's sewer oozes).",
+  "id": "bilge_ooze",
+  "name": "Bilge oozes",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "bilge_ooze",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

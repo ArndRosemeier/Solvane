@@ -261,6 +261,10 @@ pub struct ModelLook {
     /// `game/assets/creatures/<id>.glb`.
     #[serde(default)]
     pub file: Option<String>,
+    /// Another model's file of game/assets/creatures, drawn as this one at
+    /// this entry's scale (the wharf rat is the cavern rat, smaller).
+    #[serde(default)]
+    pub glb: Option<String>,
     /// How tall it stands (m, before `scale`), for a model whose mesh does
     /// not say (a licensed animal's mesh is stored in its own packed units);
     /// otherwise the mesh is measured.
@@ -272,9 +276,10 @@ impl ModelLook {
     /// Where model `id`'s file is: `creatures` is game/assets/creatures,
     /// `licensed` the repository's `assets/`.
     pub fn path(&self, id: &str, creatures: &Path, licensed: &Path) -> std::path::PathBuf {
-        match &self.file {
-            Some(f) => licensed.join(f),
-            None => creatures.join(format!("{id}.glb")),
+        match (&self.file, &self.glb) {
+            (Some(f), _) => licensed.join(f),
+            (None, Some(g)) => creatures.join(format!("{g}.glb")),
+            (None, None) => creatures.join(format!("{id}.glb")),
         }
     }
 }

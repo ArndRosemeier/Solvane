@@ -1,0 +1,28 @@
+{
+  "note": "Warthogs rooting through the Red Crags' scrub (bible 03).",
+  "id": "warthog_sounder",
+  "name": "Warthog sounder",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      80
+    ],
+    "pause_s": [
+      14,
+      32
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "crag_warthog",
+      "count": [
+        2,
+        4
+      ]
+    }
+  ]
+}
