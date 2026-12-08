@@ -32,6 +32,21 @@ pub struct RegionRecipe {
     pub mesas: Option<MesaSpec>,
     #[serde(default)]
     pub scatter: Option<ScatterRecipe>,
+    /// Road cuts through high ground stand as rock walls over a talus
+    /// apron instead of laying back (crags, canyon and granite country).
+    #[serde(default)]
+    pub cuts: Option<CutSpec>,
+}
+
+/// How a road cut stands in a region with [`RegionRecipe::cuts`].
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct CutSpec {
+    /// Share of the cut's depth the talus apron at the wall's foot rises, 0..1.
+    pub talus: f32,
+    /// Widest the talus apron gets, metres.
+    pub talus_m: f32,
+    /// Horizontal reach of the wall per metre of depth (0.15: nearly sheer).
+    pub batter: f32,
 }
 
 /// What stands on a region's open ground, beyond the map's `look` amounts.
@@ -47,6 +62,10 @@ pub struct ScatterRecipe {
     /// Colour laid on the region's rocks, "#rrggbb" (sRGB).
     #[serde(default)]
     pub rock_tint: Option<String>,
+    /// The stone of its rocks: "granite" (grey rock face, the default) or
+    /// "sandstone" (warm banded beds, like the region's cliffs).
+    #[serde(default)]
+    pub stone: Option<String>,
     /// Fallen blocks on the talus at the foot of cliffs, 0..1.
     #[serde(default)]
     pub talus_rocks: f32,

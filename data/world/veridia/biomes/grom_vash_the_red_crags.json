@@ -69,8 +69,14 @@
   "scatter": {
     "tree": "juniper",
     "shrub": "dry_shrub",
-    "rock_tint": "#C0603F",
+    "stone": "sandstone",
+    "rock_tint": "#F2B496",
     "talus_rocks": 0.9,
     "brush": 0.55
+  },
+  "cuts": {
+    "talus": 0.3,
+    "talus_m": 14.0,
+    "batter": 0.12
   }
 }

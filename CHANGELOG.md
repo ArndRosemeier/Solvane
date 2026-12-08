@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.150 (2026-12-08)
+- **Road cuts in rock country stand as cliff walls** (Arnd: the Red Crags road was smooth and boring). Where a road cuts deep through high ground in a region whose recipe has `cuts` (Red Crags, Pineward March), the sides rise as near-sheer walls in the region's banded cliff rock over a ragged talus apron, instead of laying back as smooth slopes; fallen blocks gather on the apron (`Continent::cut_talus`). Recipe field `stone: "sandstone"` gives a region warm banded sandstone rocks instead of grey (Red Crags, Bloodsteppe); the standing stones stay grey. Shots `calibration/regions/red_crags/shots/road*-v3.png`.
+
 ## 0.149 (2026-12-08)
 - **Stumps and fallen logs in the Pineward woods** (Engine 0.210 `stump_model`, `log_model`: deadwood in the tree's own bark, growth rings on the cut ends). Region recipe field `deadwood` scatters them where the woods stand; stumps are solid, logs one steps over. Fix: the Bloodsteppe's standing stones no longer appear as stretched rocks in every other region (they follow the recipe's `monoliths` only).
 

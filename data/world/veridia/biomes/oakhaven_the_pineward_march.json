@@ -62,5 +62,10 @@
     "talus_rocks": 0.9,
     "brush": 0.15,
     "deadwood": 0.9
+  },
+  "cuts": {
+    "talus": 0.25,
+    "talus_m": 10.0,
+    "batter": 0.2
   }
 }
