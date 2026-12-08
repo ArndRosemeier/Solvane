@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.135 (2026-12-08)
+- **No insects indoors** (Arnd, playing at night: "butterflies appear indoors"). They were moths: at night every lit lamp near the player drew six, the lamps in inns, shops and houses too, and nothing checked for a roof. Engine 0.202 looks straight up from every spot (`World::roof_over`, the same idea as the camera's roof test): lamps under a roof draw no moths, butterflies are not dealt indoors and turn back at walls and eaves, songbirds do not hop, land or start in a house, fireflies and midges stay out of cells a building stands in, and flocks fly over a town's roofs instead of through them. Dungeons and caves count as roofed.
+- Butterflies were already day-only (a new test pins the hours: night 19 to 5 h, day 7 to 17 h, dusk and dawn between).
+- Engine pinned at 0.202.
+
 ## 0.134 (2026-12-08)
 - **No hitch when the world first shows, or when the player changes armour.** PyrionDesktop's hitch log showed 486 ms in the first frame after the loading screen: the player's 12 garment files were read (111 ms) and the outfit dressed (260 ms together) on the main thread. A thread now reads the garments and dresses the player while the land loads (the loading screen waits for it), and after a change of gear the old outfit stays on until the new one is ready. A verify run still dresses at once.
 
