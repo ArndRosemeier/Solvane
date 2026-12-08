@@ -58,8 +58,10 @@ fn find_wall(
         let Some(hit) = world.cast_ray_ignoring(chest, dir, SEARCH_M, me) else {
             continue;
         };
-        if hit.normal.y.abs() > 0.3 || hit.entity.is_some() {
-            continue; // the ground or a moving body
+        // Not the ground (a house, a town wall or a cliff stands still;
+        // Engine never climbs moving bodies).
+        if hit.normal.y.abs() > 0.3 {
+            continue;
         }
         let face = Vec3::new(hit.normal.x, 0.0, hit.normal.z).normalize_or_zero();
         let stand = hit.point + face * RUN_UP_M;
@@ -113,7 +115,7 @@ impl ClimbCheck {
         if let Some(v) = crate::view::combat(host, who) {
             self.least_health = self.least_health.min(v.health);
         }
-        if self.step >= 2 {
+        if (2..=4).contains(&self.step) {
             self.took_hold |= state.climbing;
             self.pulled_up |= state.mantling;
             self.highest_m = self.highest_m.max(feet.y - self.start_y);
