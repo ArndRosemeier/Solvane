@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.149 (2026-12-08)
+- **Stumps and fallen logs in the Pineward woods** (Engine 0.210 `stump_model`, `log_model`: deadwood in the tree's own bark, growth rings on the cut ends). Region recipe field `deadwood` scatters them where the woods stand; stumps are solid, logs one steps over. Fix: the Bloodsteppe's standing stones no longer appear as stretched rocks in every other region (they follow the recipe's `monoliths` only).
+
 ## 0.148 (2026-12-08)
 - **The Pineward March round Oakhaven has its own land** (world plan W2, third region). Old pine forest on a floor of brown needle litter with patches of grass and moss; grey granite crags breaking out above the trees, granite scree and pale boulders; rivers banked with rounded cobbles; a brown dirt forest road. Six new texture sets (`pine_litter`, `pine_moss`, `granite`, `granite_scree`, `river_stones`, `forest_track`). Concept views, paint-over references and the open work list (stumps and fallen logs next, ferns, ponderosa shape, the gorge before Gnollcrag) in `calibration/regions/pineward/`.
 
