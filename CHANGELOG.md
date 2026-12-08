@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.126 (2026-12-08)
+- **Houses light their windows at night.** Three houses in four have someone home, and from dusk a little over half of their windows glow warm, close by and across the land (Engine 0.192 `TownLook::lit_windows`; `towns::set_window_daylight` turns them up as the daylight goes). Shot: `SOLVANE_START=oakhaven:inn SOLVANE_HOUR=22 SOLVANE_VIEW=180,3`.
+- **A room at night is lamp-lit, not moonlit.** The night grade (2.6 stops darker, half the colour, cooler) also fell on rooms under a roof, so the inn at 22:00 was grey and nearly black inside. Under a roof (the camera's `indoors`) it now mostly gives way (`ROOFED_NIGHT_LIFT` 0.8 in `game/src/main.rs`): the lanterns and the hearth read warm.
+- **Inns look used** (Engine 0.192): the lime wash is worn through in patches, dirty at the foot and sooted over the fire, the ceiling is darkened by years of smoke, the windows have frames, mullions and transoms, and sacks stand by the counter.
+
 ## 0.125 (2026-12-08)
 - **Mob camps that live** (Arnd: "gnolls are just scattered in the landscape, unmoving"). The three Redjaw camps east of Valenport are places now, built by Engine 0.186 from a seed (`data/encounters.json` camp `site`): a cook fire with a spit, hide lean-tos with beds, logs to sit on, a bone totem, standing stones at the bone-cackler's camp; trodden earth without trees or rocks; flames, smoke, firelight and the campfire sound. Posts and stones are solid, mobs walk round them.
 - **Their people go about their day**: each gnoll holds a spot of its camp by its role (folk, guard, shaman, young), sits, eats, talks, laughs, keeps watch, chants or sleeps there, and moves to another after a while; at night the camp sleeps and the watch stands (`data/ai.json` `camp_life`; new clips in the gnoll models, named per model in `data/looks/creatures.json` `life`). A sleeper notices a player late (0.45 of the radius), a guard on watch early (1.25). After a fight it walks back to its spot and picks its life up again. Co-op guests see what each one does.

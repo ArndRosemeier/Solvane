@@ -16,7 +16,7 @@
 use engine::prelude::*;
 use engine::settlement::draw::{
     chimney_tops, prepare_town, spawn_town_solids_on, spawn_town_with, HandOver, PreparedTown,
-    SpawnedTown, TownLook, DAYLIGHT_GLOW_CHANNEL,
+    SpawnedTown, TownLook, DAYLIGHT_GLOW_CHANNEL, NIGHT_WINDOW_GLOW_CHANNEL,
 };
 use engine::settlement::farmland::farmland_reach;
 use engine::settlement::geom2::point_in_poly;
@@ -399,9 +399,17 @@ impl InsideLights {
 }
 
 /// The daylight that falls in through the windows of the open buildings:
-/// their panes glow with the day and go dark at night (`daylight` 0..1).
+/// their panes glow with the day and go dark at night; and the lamp light
+/// in the windows of the houses, which comes on as the day goes
+/// (`daylight` 0..1).
 pub fn set_window_daylight(world: &mut World, daylight: f32) -> EngineResult<()> {
-    world.set_glow_channel(DAYLIGHT_GLOW_CHANNEL, daylight.clamp(0.02, 1.0), None)
+    let daylight = daylight.clamp(0.0, 1.0);
+    world.set_glow_channel(DAYLIGHT_GLOW_CHANNEL, daylight.max(0.02), None)?;
+    world.set_glow_channel(
+        NIGHT_WINDOW_GLOW_CHANNEL,
+        1.0 - daylight,
+        Some(Color::rgb(255, 178, 102)),
+    )
 }
 
 /// A town built on its own thread: its plan and the town ready to spawn
@@ -557,6 +565,7 @@ impl NearTowns {
         TownLook {
             hens: self.livestock.is_none(),
             interiors: true,
+            lit_windows: true,
             ..TownLook::default()
         }
     }
@@ -734,9 +743,7 @@ impl NearTowns {
                     Last::Smoke => {
                         self.arrivals.towns += 1;
                         let towns = &self.towns;
-                        return Ok(Some(
-                            towns.land.map.places[towns.towns[k].place].id.clone(),
-                        ));
+                        return Ok(Some(towns.land.map.places[towns.towns[k].place].id.clone()));
                     }
                 };
                 self.stage[k] = Stage::Finishing(built, next);
