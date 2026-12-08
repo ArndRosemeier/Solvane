@@ -293,6 +293,11 @@ pub fn dress(model: &mut AnimatedModel, base: &Base, look: &Look) -> EngineResul
     tint_materials(model, &skin, k);
     // Eyes keep the people's own colour for now: the iris is a disc in the
     // eyeball's texture, and tinting the whole eyeball would tint the white.
+    //
+    // The renderer shares textures by their bytes' hash. Work the hashes out
+    // here (recoloured garments are new bytes; the townsfolk are dressed on a
+    // thread), so the first drawing does not read megabytes on the main thread.
+    model.prepare();
     Ok(())
 }
 

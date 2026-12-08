@@ -1,5 +1,5 @@
 {
-  "note": "Where mobs stand in an area, per map id: camps of creatures from bestiary.json. A camp is pulled together (ai.json social: link by camp); `at` is metres in the map's frame (Engine's: x east, z south), each mob's `at` is relative to the camp, `yaw_deg` the way it faces at rest. Levels must lie in the creature's bestiary range. Respawn times come from ai.json respawn by rank. First camps (alpha M1): a Redjaw scouting party east of Valenport, just south of the road and in sight of it, so a Lv 10 character can pull them one camp at a time. A dungeon's camps (map id = the dungeon's id) give `y`, the rough height of the floor they stand on; each mob stands on the warren floor found under it. A camp mob may be a boss (bestiary `bosses`) at its own level.",
+  "note": "Where mobs stand in an area, per map id: camps of creatures from bestiary.json. A camp is pulled together (ai.json social: link by camp); `at` is metres in the map's frame (Engine's: x east, z south). A camp with a `site` is a place (a bivouac: cook fire, lean-tos, at will a totem and standing stones, built by Engine from the seed): its mobs live there by their `role` (ai.json camp_life: sitting by the fire, eating, talking, sleeping, keeping watch) and take no place of their own. In a camp without a site each mob's `at` is relative to the camp and `yaw_deg` the way it faces at rest. Levels must lie in the creature's bestiary range. Respawn times come from ai.json respawn by rank. First camps (alpha M1): a Redjaw scouting party east of Valenport, just south of the road and in sight of it, so a Lv 10 character can pull them one camp at a time. A dungeon's camps (map id = the dungeon's id) give `y`, the rough height of the floor they stand on; each mob stands on the warren floor found under it. A camp mob may be a boss (bestiary `bosses`) at its own level. A camp with a `patrol` walks: from the first point of its `route` (relative to `at`) to the last and back, stopping `pause_s` seconds at each to look round; its mobs' `at` is their place in the file (metres right of and behind the head), and wherever the file is, is home.",
   "maps": {
     "suncoast_patch": {
       "camps": [
@@ -7,26 +7,42 @@
           "id": "redjaw_lookout",
           "name": "Redjaw lookout",
           "at": [-158.0, 6.0],
+          "site": { "kind": "bivouac", "seed": 11, "shelters": 1 },
           "mobs": [
-            { "creature": "redjaw_scout", "level": 9, "at": [0.0, 0.0], "yaw_deg": 200.0 }
+            { "creature": "redjaw_scout", "level": 9, "role": "guard" }
           ]
         },
         {
           "id": "redjaw_cookfire",
           "name": "Redjaw cookfire",
           "at": [-120.0, 34.0],
+          "site": { "kind": "bivouac", "seed": 23, "shelters": 2, "totem": true },
           "mobs": [
-            { "creature": "redjaw_scout", "level": 10, "at": [-1.5, 0.5], "yaw_deg": 150.0 },
-            { "creature": "redjaw_pup", "level": 8, "at": [1.8, -1.0], "yaw_deg": 230.0 }
+            { "creature": "redjaw_scout", "level": 10, "role": "folk" },
+            { "creature": "redjaw_pup", "level": 8, "role": "young" }
           ]
         },
         {
           "id": "bone_cackler_stones",
           "name": "Bone-cackler's stones",
           "at": [-92.0, 62.0],
+          "site": { "kind": "bivouac", "seed": 37, "shelters": 1, "totem": true, "stones": 5 },
           "mobs": [
-            { "creature": "redjaw_bone_cackler", "level": 9, "at": [0.0, 0.0], "yaw_deg": 190.0 },
-            { "creature": "redjaw_scout", "level": 9, "at": [2.5, -2.0], "yaw_deg": 170.0 }
+            { "creature": "redjaw_bone_cackler", "level": 9, "role": "shaman" },
+            { "creature": "redjaw_scout", "level": 9, "role": "guard" }
+          ]
+        },
+        {
+          "id": "redjaw_prowlers",
+          "name": "Redjaw prowlers",
+          "at": [-150.0, -5.0],
+          "patrol": {
+            "route": [[0.0, 0.0], [38.0, 28.0], [66.0, 56.0], [110.0, 63.0], [140.0, 67.0]],
+            "pause_s": [6.0, 16.0]
+          },
+          "mobs": [
+            { "creature": "redjaw_scout", "level": 10 },
+            { "creature": "redjaw_scout", "level": 9, "at": [1.2, 2.2] }
           ]
         }
       ]

@@ -112,6 +112,7 @@ pub struct LandLoader {
     area: Arc<Area>,
     continent: Option<Arc<Continent>>,
     towns: Option<Arc<MapTowns>>,
+    camps: Option<Arc<crate::camps::CampGrounds>>,
     solid: bool,
     thread: Option<std::thread::JoinHandle<EngineResult<Prepared>>>,
     prepared: Option<Kept>,
@@ -127,6 +128,7 @@ impl LandLoader {
             area,
             continent,
             towns,
+            camps: None,
             solid,
             thread: Some(std::thread::spawn(move || prepare(a, c))),
             prepared: None,
@@ -134,6 +136,13 @@ impl LandLoader {
             pieces: None,
             stats: None,
         }
+    }
+
+    /// The mob camps' ground: worn bare where it is trodden, no wild trees
+    /// or rocks on it.
+    pub fn with_camps(mut self, camps: Arc<crate::camps::CampGrounds>) -> LandLoader {
+        self.camps = Some(camps);
+        self
     }
 
     /// How far along it is, 0 to 1.
@@ -205,6 +214,7 @@ impl LandLoader {
             area: area.clone(),
             continent: self.continent.clone(),
             towns: self.towns.clone(),
+            camps: self.camps.clone(),
             models: self.models.take().expect("models"),
             bridges,
             solid: self.solid,
@@ -557,6 +567,8 @@ pub struct Land {
     pub continent: Option<Arc<Continent>>,
     /// The map's towns, painted into the ground.
     pub towns: Option<Arc<MapTowns>>,
+    /// The mob camps' ground (trodden earth, kept clear of scatter).
+    pub camps: Option<Arc<crate::camps::CampGrounds>>,
     pub models: Models,
     /// Bridge meshes and their places, spawned by the tile that holds them.
     bridges: Vec<(Mesh, Place)>,
@@ -616,7 +628,7 @@ impl Land {
                 .density(rule.density)
                 .scale_range(rule.scale[0], rule.scale[1])
                 .on_ground(|x, z| area.height(x, z) - 0.15)
-                .only_where(|x, z| self.in_patch(x, z) && self.in_clump(rule, x, z) && area.allows(rule, x, z))
+                .only_where(|x, z| self.in_patch(x, z) && self.in_clump(rule, x, z) && area.allows(rule, x, z) && !self.camp_clear(x, z))
                 .places()?;
             for (i, p) in places.into_iter().enumerate() {
                 let Some(model) = self.models.pick(area, &rule.part, i as u64 ^ tile.seed() as u64) else {
@@ -676,7 +688,7 @@ impl Land {
             if c.map.places.iter().any(|p| p.kind == "settlement" && (p.at[0] - x).hypot(p.at[1] - z) < p.footprint_m.unwrap_or(0.0)) {
                 return false;
             }
-            if self.towns.as_ref().is_some_and(|t| t.farmed(x, z)) {
+            if self.towns.as_ref().is_some_and(|t| t.farmed(x, z)) || self.camp_clear(x, z) {
                 return false;
             }
             // A dungeon's yard and gorge floor stay open, and nothing
@@ -727,6 +739,24 @@ impl Land {
     fn town_paint(&self, x: f32, z: f32) -> Option<engine::settlement::ground::TownPaint> {
         self.towns.as_ref()?.paint(x, z)
     }
+
+    /// How bare a mob camp has worn the ground at (x, z): 0 .. 1.
+    fn camp_worn(&self, x: f32, z: f32) -> f32 {
+        self.camps.as_ref().map_or(0.0, |c| c.worn(x, z))
+    }
+
+    /// Whether (x, z) is a mob camp's own ground.
+    fn camp_clear(&self, x: f32, z: f32) -> bool {
+        self.camps.as_ref().is_some_and(|c| c.clear(x, z))
+    }
+}
+
+/// Lays a camp's trodden earth over the paint (the towns' earth layer).
+fn lay_camp(w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS], worn: f32) {
+    for v in w.iter_mut() {
+        *v *= 1.0 - worn;
+    }
+    w[6] += worn;
 }
 
 /// Lays a town's surfaces over the land's paint (roles turf, verge, soil,
@@ -790,12 +820,13 @@ impl WorldGenerator for Land {
         };
         let town = self.town_paint(x, z).map_or(1.0, |t| t.green);
         let site = 1.0 - self.site_floor(x, z);
-        Some(GroundCover { green: green * town * site, snow_line: 1.0e4 })
+        let camp = 1.0 - self.camp_worn(x, z);
+        Some(GroundCover { green: green * town * site * camp, snow_line: 1.0e4 })
     }
 
     fn grain(&self, x: f32, z: f32) -> f32 {
         let own = if self.in_patch(x, z) { self.area.grain(x, z) } else { 0.0 };
-        own.max(self.town_paint(x, z).map_or(0.0, |t| t.grain))
+        own.max(self.town_paint(x, z).map_or(0.0, |t| t.grain)) * (1.0 - self.camp_worn(x, z))
     }
 
     fn wild(&self, x: f32, z: f32) -> f32 {
@@ -804,12 +835,13 @@ impl WorldGenerator for Land {
             _ => self.area.wild(x, z),
         };
         let own = own * (1.0 - self.site_floor(x, z));
-        match self.town_paint(x, z) {
+        let wild = match self.town_paint(x, z) {
             // Hay meadows and fallow stand tall; the town's surfaces and
             // mown greens do not.
             Some(t) => (own * t.green).max(t.wild),
             None => own,
-        }
+        };
+        wild * (1.0 - self.camp_worn(x, z))
     }
 
     fn paint(&self, x: f32, z: f32) -> [f32; engine::ground_paint::MAX_GROUND_LAYERS] {
@@ -841,6 +873,10 @@ impl WorldGenerator for Land {
             }
             w[6] += earth;
             w[7] += mud;
+        }
+        let worn = self.camp_worn(x, z);
+        if worn > 0.0 {
+            lay_camp(&mut w, worn);
         }
         w
     }

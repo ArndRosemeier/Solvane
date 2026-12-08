@@ -20,6 +20,7 @@ pub mod ambient;
 pub mod bard_music;
 pub mod bodies;
 pub mod bot;
+pub mod camps;
 pub mod character;
 pub mod clipbake;
 pub mod cliplib;
