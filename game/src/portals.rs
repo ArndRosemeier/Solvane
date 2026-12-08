@@ -412,6 +412,8 @@ pub struct Portals {
     shown: Vec<Shown>,
     /// The far end of a portal being cast (its eye point).
     channel: Option<Vec3>,
+    /// The far views Engine has now (`set_far_views`).
+    far_views: Vec<Vec3>,
     /// Doorways opened and crossings, for verify reports.
     pub opened: u32,
     pub closed: u32,
@@ -436,6 +438,7 @@ impl Portals {
             close,
             shown: vec![],
             channel: None,
+            far_views: vec![],
             opened: 0,
             closed: 0,
         })
@@ -462,13 +465,34 @@ impl Portals {
         (self.channel.into_iter()).chain(self.shown.iter().map(|s| Self::far_eye(&s.door.far)))
     }
 
-    fn set_far_views(&self, world: &mut World) -> EngineResult<()> {
+    /// Tells Engine where the camera can see to through the doorways: a
+    /// portal being cast first, then each doorway's other end as seen from
+    /// the camera's side, the nearest doorway first. Engine paints the
+    /// ground, grows grass and casts sun shadows round the first far view
+    /// only, and a dungeon's mouth far off stands for good: it must not
+    /// take that place from the doorway one is looking through.
+    fn set_far_views(&mut self, world: &mut World) -> EngineResult<()> {
+        let eye = world.camera().eye();
+        let mut doors: Vec<(f32, Vec3)> = (self.shown.iter())
+            .map(|s| {
+                let [near, far] = [&s.door.near, &s.door.far]
+                    .map(|end| (eye.distance(Vec3::from_array(end.at)), Self::far_eye(end)));
+                if near.0 <= far.0 {
+                    (near.0, far.1)
+                } else {
+                    (far.0, near.1)
+                }
+            })
+            .collect();
+        doors.sort_by(|a, b| a.0.total_cmp(&b.0));
         let mut eyes: Vec<Vec3> = self.channel.into_iter().collect();
-        for s in &self.shown {
-            eyes.push(Self::far_eye(&s.door.far));
-        }
+        eyes.extend(doors.into_iter().map(|d| d.1));
         eyes.truncate(engine::MAX_FAR_VIEWS);
-        world.set_far_views(&eyes)
+        if eyes != self.far_views {
+            world.set_far_views(&eyes)?;
+            self.far_views = eyes;
+        }
+        Ok(())
     }
 
     /// The host's portal events.
@@ -686,9 +710,9 @@ impl Portals {
                 }
             }
             self.closed += 1;
-            self.set_far_views(world)?;
         }
-        Ok(())
+        // (Every frame: the camera moves, and with it which doorway is near.)
+        self.set_far_views(world)
     }
 
     /// Keeps the camera's own player in sight (every frame, after the
