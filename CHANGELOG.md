@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.138 (2026-12-08)
+- **Quiet, plain ambience; sounds come from their sources; no chatter.** Arnd walked the start village: too loud, a loop with dog barks that came back every round and then went off, and inn chatter that reads as failed speech. Every place now has a plain bed (`ambience/bed_<place>`: even air at -34 dB, no voice, animal or single event), kept only when it measures calm and an audio model heard nothing in it (`tools/sounds/listen.py`). The "then off" was a 2 to 4 s silence at the end of the generated takes, now cut from every loop. Barks come only from yard dogs (rarer), chopping, sawing and the well from townsfolk working there, the temple bell from temples, crackling from the fires in open buildings; sounds from nowhere (dogs, cats, tools, bells, mugs, wolves, hawks) are gone. Birds and animal calls moved to the ambience bus, which is quieter (0.45). A check of all 825 sounds for words found two, both remade.
+
 ## 0.137 (2026-12-08)
 - **A musician at the inn is rare, and nobody stands about holding an instrument.** Arnd saw three players at the inn standing idle with instruments in hand, then starting like coin-operated robots. The inn now gets one player (lyre, fiddle or lute) on about three nights in ten, the same nights every time for a town. Every band now rests with the instruments laid on the floor beside them, drinking, warming their hands or standing about; before a piece they crouch, take the instrument up and stand, after it they lay it down again (`musicians.handling`, `rest_clips`, `alone`, `days` in data/townsfolk.json; systems/MUSICIANS.md).
 
