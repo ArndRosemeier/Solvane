@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.147 (2026-12-08)
+- **Grass tufts no longer sit on a chess grid** (Arnd). Engine 0.208: tufts are irregular clumps on a lattice turned off the world axes and bent by noise, they gather their blades more or less tightly, and some blades stand loose between them, so the sward has no rows or squares. Shot: `calibration/grass_fade/shots/after-tufts-near.jpg`.
+
 ## 0.146 (2026-12-08)
 - **Grass fades into the distance** (Arnd: the ground foliage stopped hard and streamed in as he moved). Engine 0.207: over the far half of the grass the blades thin out one by one, the ground under and beyond them takes the grass's own colour and slowly returns to its painted colours further out, and the grass map is built about twice as fast and ahead of where the player is going, so it no longer ends in a line or pops in while running. Reference and before/after shots: `calibration/grass_fade/`. Measured on PyrionDesktop: same fps and GPU time as before, no hitches after loading.
 
