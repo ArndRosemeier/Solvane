@@ -398,7 +398,8 @@ struct BuiltLook {
     role: String,
     body: Body,
     variant: usize,
-    model: AnimatedModel,
+    /// Ready to add: its far model is simplified on the dressing thread.
+    look: PersonLook,
 }
 
 struct BuiltGiver {
@@ -573,11 +574,18 @@ fn build(
                 let mut m = wardrobe.dress(&wear).map_err(|e| e.to_string())?;
                 let look = rolled_look(&base, body, seed, None);
                 character::dress(&mut m, &base, &look).map_err(|e| e.to_string())?;
+                let mut look = PersonLook::new(Arc::new(m), "idle", "walk")
+                    .walk_speed(spec.walk_mps)
+                    .near(spec.near.metres, spec.near.per_look)
+                    .far(spec.far_m);
+                for p in spec.poses.keys() {
+                    look = look.pose(p.clone(), spec.clip_of(p));
+                }
                 looks.push(BuiltLook {
                     role: role.clone(),
                     body,
                     variant: v,
-                    model: m,
+                    look: look.prepare_far(),
                 });
             }
         }
@@ -766,6 +774,9 @@ pub struct Folk {
     engine: Townsfolk,
     /// Looks ready, per people: (role, body, variant) -> look.
     looks: BTreeMap<String, BTreeMap<(String, Body, usize), LookId>>,
+    /// Dressed looks on their way into the world, per people.
+    #[allow(clippy::type_complexity)]
+    adding: Vec<(String, Vec<BuiltLook>, BTreeMap<(String, Body, usize), LookId>)>,
     /// Givers' models ready, per people.
     giver_models: BTreeMap<String, Vec<BuiltGiver>>,
     building: BTreeMap<String, Receiver<Result<Built, String>>>,
@@ -806,6 +817,7 @@ impl Folk {
             book,
             engine: Townsfolk::new(hour_s),
             looks: BTreeMap::new(),
+            adding: vec![],
             giver_models: BTreeMap::new(),
             building: BTreeMap::new(),
             waiting: vec![],
@@ -826,7 +838,8 @@ impl Folk {
         let people = self.spec.peoples.get(&culture).cloned().ok_or_else(|| {
             format!("townsfolk.json: no people dresses the folk of {culture} towns ({place})")
         })?;
-        if !self.looks.contains_key(&people) && !self.building.contains_key(&people) {
+        let adding = self.adding.iter().any(|a| a.0 == people);
+        if !self.looks.contains_key(&people) && !self.building.contains_key(&people) && !adding {
             let (tx, rx) = channel();
             let (root, spec) = (self.root.clone(), self.spec.clone());
             let givers: Vec<Person> = (self.book.all_people())
@@ -890,8 +903,9 @@ impl Folk {
         for (p, r) in done {
             self.building.remove(&p);
             let built = r.map_err(EngineError::InvalidValue)?;
-            self.take(world, built)?;
+            self.take(built)?;
         }
+        self.add_looks(world)?;
         let mut i = 0;
         while i < self.waiting.len() {
             let w = &mut self.waiting[i];
@@ -921,21 +935,29 @@ impl Folk {
         self.engine.tick(world, hours, ground)
     }
 
-    fn take(&mut self, world: &mut World, built: Built) -> EngineResult<String> {
-        let mut ids = BTreeMap::new();
-        for l in built.looks {
-            let mut look = PersonLook::new(Arc::new(l.model), "idle", "walk")
-                .walk_speed(self.spec.walk_mps)
-                .near(self.spec.near.metres, self.spec.near.per_look)
-                .far(self.spec.far_m);
-            for p in self.spec.poses.keys() {
-                look = look.pose(p.clone(), self.spec.clip_of(p));
-            }
-            let id = self.engine.add_look(world, look)?;
+    /// Adds one dressed look to the world a frame (each is a crowd); a
+    /// people whose looks are all in is ready for its towns.
+    fn add_looks(&mut self, world: &mut World) -> EngineResult<()> {
+        let Some((_, waiting, ids)) = self.adding.first_mut() else {
+            return Ok(());
+        };
+        if let Some(l) = waiting.pop() {
+            let id = self.engine.add_look(world, l.look)?;
             ids.insert((l.role, l.body, l.variant), id);
         }
+        if waiting.is_empty() {
+            let (people, _, ids) = self.adding.remove(0);
+            self.looks.insert(people, ids);
+        }
+        Ok(())
+    }
+
+    fn take(&mut self, built: Built) -> EngineResult<String> {
+        // The looks go to the world one a frame (`add_looks`); the town's
+        // people come out once all are in.
+        self.adding
+            .push((built.people.clone(), built.looks, BTreeMap::new()));
         self.dressed_s.insert(built.people.clone(), built.seconds);
-        self.looks.insert(built.people.clone(), ids);
         self.giver_models.insert(built.people.clone(), built.givers);
         self.players.insert(
             built.people.clone(),
