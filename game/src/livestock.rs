@@ -16,7 +16,7 @@ use engine::settlement::livestock::{plan_livestock, Stock};
 use engine::settlement::town::TownPlan;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 /// `data/animals.json`.
 #[derive(serde::Deserialize)]
@@ -130,32 +130,40 @@ pub fn missing_files(root: &Path) -> Vec<PathBuf> {
     files
 }
 
-/// The towns' animals.
-pub struct Livestock {
+/// The animals ready to be put down: models read and far models made, on
+/// whatever thread asks first (a town's build thread), so planting in a
+/// frame of play only adds what is here. Shared by all towns.
+pub struct Shelf {
     specs: BTreeMap<String, StockSpec>,
     dir: PathBuf,
-    herds: Herds,
     /// By stock and coat (0 = the stock's own model).
-    kinds: HashMap<(Stock, usize), AnimalKind>,
-    models: HashMap<String, Arc<AnimatedModel>>,
+    animals: Mutex<HashMap<(Stock, usize), Animal>>,
+    /// Each model file read, with its far model (coats of two stocks may
+    /// share a file).
+    models: Mutex<HashMap<String, (Arc<AnimatedModel>, Option<FarModel>)>>,
 }
 
-impl Livestock {
-    /// Reads `data/animals.json` (models load when a town first needs them).
-    pub fn load(root: &Path) -> EngineResult<Livestock> {
-        let specs = load_specs(root).map_err(EngineError::InvalidValue)?;
-        Ok(Livestock {
-            specs,
-            dir: models_dir(root),
-            herds: Herds::new(),
-            kinds: HashMap::new(),
-            models: HashMap::new(),
-        })
+impl Shelf {
+    /// A model file, read on first use (with its far model once made).
+    fn model(&self, file: &str) -> EngineResult<(Arc<AnimatedModel>, Option<FarModel>)> {
+        if let Some(m) = self.models.lock().expect("shelf").get(file) {
+            return Ok(m.clone());
+        }
+        let path = self.dir.join(file);
+        let model = Arc::new(AnimatedModel::load_with(
+            &path,
+            &self.dir,
+            &EngineLimits::default(),
+        )?);
+        let mut models = self.models.lock().expect("shelf");
+        Ok(models.entry(file.to_string()).or_insert((model, None)).clone())
     }
 
-    fn kind(&mut self, stock: Stock, coat: usize) -> EngineResult<AnimalKind> {
-        if let Some(k) = self.kinds.get(&(stock, coat)) {
-            return Ok(*k);
+    /// The animal of a stock in a coat, read and prepared now if it is not
+    /// yet (a model file a coat shares is read once).
+    fn animal(&self, stock: Stock, coat: usize) -> EngineResult<Animal> {
+        if let Some(a) = self.animals.lock().expect("shelf").get(&(stock, coat)) {
+            return Ok(a.clone());
         }
         let s = self.specs.get(stock.key()).ok_or_else(|| {
             EngineError::InvalidValue(format!("data/animals.json has no stock {:?}", stock.key()))
@@ -164,39 +172,36 @@ impl Livestock {
         if coat > 0 {
             spec.file = s.coats[coat - 1].file.clone();
         }
-        let model = match self.models.get(&spec.file) {
-            Some(m) => m.clone(),
-            None => {
-                let path = self.dir.join(&spec.file);
-                let m = AnimatedModel::load_with(&path, &self.dir, &EngineLimits::default())?;
-                let m = Arc::new(m);
-                self.models.insert(spec.file.clone(), m.clone());
-                m
-            }
-        };
         let name = if coat == 0 {
             stock.key().to_string()
         } else {
             format!("{}#{coat}", stock.key())
         };
-        let kind = self.herds.add_animal(spec.animal(&name, model))?;
-        self.kinds.insert((stock, coat), kind);
-        Ok(kind)
+        let (model, far) = self.model(&spec.file)?;
+        let mut animal = spec.animal(&name, model);
+        match far {
+            Some(f) => animal.far = Some(f),
+            None => {
+                animal = animal.prepare_far();
+                let mut models = self.models.lock().expect("shelf");
+                if let Some(m) = models.get_mut(&spec.file) {
+                    m.1 = animal.far.clone();
+                }
+            }
+        }
+        let mut shelf = self.animals.lock().expect("shelf");
+        Ok(shelf.entry((stock, coat)).or_insert(animal).clone())
     }
 
-    /// Puts down the herds of a town just drawn; returns how many animals.
-    pub fn plant(
-        &mut self,
-        world: &mut World,
-        plan: &TownPlan,
-        ground: &dyn Fn(f32, f32) -> f32,
-    ) -> EngineResult<usize> {
-        let mut n = 0;
+    /// Which herds a town gets, with every animal they need made ready:
+    /// read and simplified here, so call it off the main thread.
+    pub fn prepare(&self, plan: &TownPlan) -> EngineResult<Planting> {
+        let mut herds = Vec::new();
         for p in plan_livestock(plan) {
             let pen: Vec<Vec2> = (p.pen.chunks(2))
                 .map(|c| Vec2::new(c[0] as f32, c[1] as f32))
                 .collect();
-            let mut herd = Herd::new(pen).seed(p.seed);
+            let mut animals = Vec::new();
             for (j, &(stock, count)) in p.stock.iter().enumerate() {
                 let spec = &self.specs[stock.key()];
                 let mut per_coat = vec![0usize; spec.coats.len() + 1];
@@ -206,16 +211,125 @@ impl Livestock {
                         1;
                 }
                 for (coat, c) in per_coat.into_iter().enumerate().filter(|(_, c)| *c > 0) {
-                    herd = herd.animals(self.kind(stock, coat)?, c);
+                    self.animal(stock, coat)?;
+                    animals.push((stock, coat, c));
                 }
-                n += count;
+            }
+            let draws = (p.draws.iter())
+                .map(|d| Vec2::new(d[0] as f32, d[1] as f32))
+                .collect();
+            herds.push(PlantHerd {
+                pen,
+                seed: p.seed,
+                animals,
+                draws,
+            });
+        }
+        Ok(Planting { herds, next: 0 })
+    }
+}
+
+/// One herd to put down.
+struct PlantHerd {
+    pen: Vec<Vec2>,
+    seed: u32,
+    /// Stock, coat and how many.
+    animals: Vec<(Stock, usize, usize)>,
+    draws: Vec<Vec2>,
+}
+
+/// A town's herds, ready ([`Shelf::prepare`]) and put down a few a frame
+/// ([`Livestock::plant_some`]).
+pub struct Planting {
+    herds: Vec<PlantHerd>,
+    next: usize,
+}
+
+impl Planting {
+    /// How many animals in all.
+    pub fn animals(&self) -> usize {
+        (self.herds.iter())
+            .flat_map(|h| h.animals.iter().map(|a| a.2))
+            .sum()
+    }
+}
+
+/// The towns' animals.
+pub struct Livestock {
+    shelf: Arc<Shelf>,
+    herds: Herds,
+    /// By stock and coat (0 = the stock's own model).
+    kinds: HashMap<(Stock, usize), AnimalKind>,
+}
+
+impl Livestock {
+    /// Reads `data/animals.json` (models load when a town first needs them,
+    /// on the thread that prepares it: [`Shelf::prepare`]).
+    pub fn load(root: &Path) -> EngineResult<Livestock> {
+        let specs = load_specs(root).map_err(EngineError::InvalidValue)?;
+        Ok(Livestock {
+            shelf: Arc::new(Shelf {
+                specs,
+                dir: models_dir(root),
+                animals: Mutex::new(HashMap::new()),
+                models: Mutex::new(HashMap::new()),
+            }),
+            herds: Herds::new(),
+            kinds: HashMap::new(),
+        })
+    }
+
+    /// The animals' shelf, to prepare a town's herds on another thread.
+    pub fn shelf(&self) -> Arc<Shelf> {
+        self.shelf.clone()
+    }
+
+    fn kind(&mut self, stock: Stock, coat: usize) -> EngineResult<AnimalKind> {
+        if let Some(k) = self.kinds.get(&(stock, coat)) {
+            return Ok(*k);
+        }
+        let kind = self.herds.add_animal(self.shelf.animal(stock, coat)?)?;
+        self.kinds.insert((stock, coat), kind);
+        Ok(kind)
+    }
+
+    /// Puts down a town's herds in one go (behind the loading screen: it
+    /// reads the models it lacks); returns how many animals.
+    pub fn plant(
+        &mut self,
+        world: &mut World,
+        plan: &TownPlan,
+        ground: &dyn Fn(f32, f32) -> f32,
+    ) -> EngineResult<usize> {
+        let mut planting = self.shelf.prepare(plan)?;
+        while !self.plant_some(world, &mut planting, ground, usize::MAX)? {}
+        Ok(planting.animals())
+    }
+
+    /// Puts down up to `herds` more of a prepared town's herds; true when
+    /// all are down. Cheap: everything was read and made in
+    /// [`Shelf::prepare`].
+    pub fn plant_some(
+        &mut self,
+        world: &mut World,
+        planting: &mut Planting,
+        ground: &dyn Fn(f32, f32) -> f32,
+        herds: usize,
+    ) -> EngineResult<bool> {
+        let end = planting.next.saturating_add(herds).min(planting.herds.len());
+        for k in planting.next..end {
+            let p = &planting.herds[k];
+            let mut herd = Herd::new(p.pen.clone()).seed(p.seed);
+            for &(stock, coat, c) in &p.animals {
+                herd = herd.animals(self.kind(stock, coat)?, c);
             }
             for d in &p.draws {
-                herd = herd.draw_to(Vec2::new(d[0] as f32, d[1] as f32));
+                herd = herd.draw_to(*d);
             }
             self.herds.add_herd(world, herd, ground)?;
         }
-        Ok(n)
+        planting.next = end;
+        Ok(end == planting.herds.len())
     }
 
     /// Walks every animal on by `dt`.
