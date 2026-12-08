@@ -113,6 +113,7 @@ impl Host {
         base.dead = self
             .mobs
             .values()
+            .filter(|m| !self.dozing.contains(&m.unit))
             .filter_map(|m| {
                 let died = m.dead_since?;
                 let camp = self.camps.get(m.camp)?;
@@ -154,6 +155,9 @@ impl Host {
                 continue;
             };
             let left = d.respawn_in_s;
+            // Dead, not put away: its time runs (and it dozes when it is up
+            // while its camp sleeps).
+            self.dozing.remove(&u);
             self.fight.lay_dead(u);
             if let Some(m) = self.mobs.get_mut(&u) {
                 m.dead_since = Some(t);
@@ -197,6 +201,7 @@ mod tests {
             site: None,
             y: None,
             patrol: None,
+            sleeps: false,
             mobs: vec![CampMob {
                 creature: "redjaw_scout".into(),
                 level: 9,

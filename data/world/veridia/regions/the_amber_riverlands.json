@@ -1,0 +1,10 @@
+{
+  "note": "The Amber Riverlands (bible 03: Lv 10-18; Red-Briar highwaymen, river crocodiles, Orcish outriders, hill giants, mist-wraiths at night). Only timber wolves have a model yet, so the valley is thin until the highwaymen and crocodiles come.",
+  "camps": {
+    "count": 4,
+    "gap_m": 400,
+    "spawns": [
+      { "recipe": "wolf_pack", "weight": 1, "habitat": ["meadow", "wood_edge", "wood"] }
+    ]
+  }
+}

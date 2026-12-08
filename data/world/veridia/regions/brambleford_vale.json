@@ -1,0 +1,11 @@
+{
+  "note": "Brambleford Vale (bible 03: Lv 1-10; orchard-raiding boars (wildlife), briar-spriggans, wandering Redjaw gnoll scouts, snapping turtles in the mill-pond, barrow skeletons at night). Only the Redjaw scouts have models yet; they keep to the vale's far side, towards the Pineward.",
+  "camps": {
+    "count": 5,
+    "gap_m": 350,
+    "spawns": [
+      { "recipe": "redjaw_prowl", "weight": 2, "habitat": ["meadow", "wood_edge"] },
+      { "recipe": "redjaw_watch", "weight": 1, "habitat": ["meadow", "wood_edge"] }
+    ]
+  }
+}

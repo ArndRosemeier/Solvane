@@ -1,0 +1,317 @@
+{
+ "ambience/bed_cave.t1": {
+  "verdict": "EVENTS",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0.0–8.0s: Continuous low-frequency wind/air drone.\n- 0.2–0.8s: Brief low rumble and faint crackle.\n- 1.8–3.0s: Distinct breathy wind gust/whoosh swelling up and fading.\n- 5.5–7.2s: Heavy low rumble/gust swell with a faint muffled thump around 6.0s.\n\nVERDICT: EVENTS (wind gusts/whooshes, low rumbles, muffled thump)"
+ },
+ "ambience/bed_cave.t2": {
+  "verdict": "EVENTS",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 00:00–00:10: Continuous broadband air hiss and low-frequency rumble.\n- 00:00–00:02 & 00:05–00:08: Swelling low-mid whoosh/rumble (wind gust or distant passing vehicle).\n- 00:03: Faint, muffled low thump/bump.\n\nVERDICT: EVENTS (wind gusts/passing vehicle swells, muffled thump)"
+ },
+ "ambience/bed_cave.t3": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0:00–0:10: Continuous, even broadband ambient noise (steady air/wind-like hiss and low rumble) with no distinct foreground events.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_cave.t4": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0.0–8.0s: Continuous, muffled low-frequency rumble and steady rushing air/wind texture with slight natural swells (around 4.5–6.0s), no distinct isolated events.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_cave.t5": {
+  "verdict": "EVENTS",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 00:00–00:11: Loud, uneven rushing and gurgling water (drain/plumbing/fountain noise), not quiet or even air.\n- 00:00–00:02: Loud initial surge/whoosh and splashing burst.\n- 00:02–00:11: Distinct intermittent gurgles, splashes, and bubbling bursts (e.g., ~00:04, ~00:06–00:07, ~00:09).\n\nVERDICT: EVENTS (loud rushing/gurgling water, initial surge/splash, intermittent splashes and gurgles)"
+ },
+ "ambience/bed_evening.t1": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 00:00–00:10: Steady, continuous rushing water / waterfall roar with no distinct single events.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_evening.t2": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0.0–9.0s: Continuous, steady rushing water / heavy waterfall-like broadband noise with minor natural splash texture; no distinct single events, voices, or impacts.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_evening.t3": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0.0–8.5s: Continuous, uniform broadband rushing sound (resembling rushing water, heavy rain, or steady air/wind noise) with no distinct individual events.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_evening.t4": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "0:00–0:10: Continuous rushing water / heavy rain ambience with slight natural swells and no distinct isolated sounds.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_evening.t5": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0.0–9.0s: Continuous, steady heavy rain and rushing water (uniform broadband ambience with no distinct single events).\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_hall.t1": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 00:00–00:10: Continuous, steady low-frequency air/wind rumble and broadband background noise; no distinct events stand out.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_hall.t2": {
+  "verdict": "EVENTS",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0:00–0:02: Distinct low engine/rumble of a passing vehicle fading out.\n- 0:00–0:08: Continuous low ambient wind and distant rumble.\n\nVERDICT: EVENTS (passing vehicle)"
+ },
+ "ambience/bed_hall.t3": {
+  "verdict": "EVENTS",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0.0–10.0s: Continuous low-frequency background rumble and airy hiss.\n- 1.0–2.5s: Faint distant tonal murmur / low rumble fluctuation.\n- 2.5–5.5s: Distinct passing vehicle / traffic whoosh (peaking around 3.5–4.5s) with a faint rattle/creak around 3.5s.\n- 7.5–9.0s: Soft low-frequency thump / bump.\n\nVERDICT: EVENTS (passing vehicle, faint rattle/creak, low thump)"
+ },
+ "ambience/bed_hall.t4": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0.0–10.0s: Continuous low-level ambient air/wind noise and steady low-frequency rumble (like distant traffic or HVAC hum), with slight natural volume swells around 1.0–3.0s and 6.0–7.5s.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_hall.t5": {
+  "verdict": "EVENTS",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0.0–9.0s: Continuous heavy rushing air / road rumble.\n- 2.0–4.0s: Distinct swelling whoosh of a passing vehicle.\n- 5.0–7.5s: Second louder swell / passing vehicle roar.\n\nVERDICT: EVENTS (vehicles)"
+ },
+ "ambience/bed_hall.t6": {
+  "verdict": "EVENTS",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0.0–11.0s: Continuous low-frequency air/traffic rumble.\n- 1.0–4.0s: Distinct vehicle pass-by / engine whoosh peaking around 2.0s.\n- 4.0–6.0s: Faint muffled voice / murmur.\n- 6.5–9.5s: Subtle clicks, taps, and faint rattling.\n\nVERDICT: EVENTS (vehicle pass-by, muffled voice/murmur, clicks/rattling)"
+ },
+ "ambience/bed_hall.t7": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0.0–10.0s: Steady, even broadband wind/air ambience with no distinct single events.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_hall.t8": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0:00–0:11: Continuous, steady broadband wind and low ambient air rumble with gentle, even swells throughout; no distinct isolated sounds or foreground events.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_hall.t9": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0:00–0:10: Continuous, steady rushing wind/water-like background noise with no distinct individual events.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_night.t1": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0:00–0:10: Continuous, even rushing water (waterfall/stream) ambience with steady high-frequency spray/hiss. No distinct single events, voices, or transients occur.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_night.t2": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0:00–0:10: Continuous, steady insect/cicada buzzing chorus. No distinct events.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_night.t3": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "00:00–00:10: Continuous, steady broadband rushing sound (resembling rushing water, waterfall, or heavy air/hiss) with no distinct single events.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_night.t4": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0.0–10.0 s: Continuous, steady rushing water (waterfall or heavy stream) ambience with no distinct single events or interruptions.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_night.t5": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "0.0s–7.4s: Continuous, steady rushing water (waterfall or heavy fountain ambience) with no distinct single events or interruptions.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_open_day.t1": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "0:00–0:09: Continuous, steady sound of rushing and splashing water (similar to heavy rain, a fountain, or a waterfall), with no distinct single events standing out.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_open_day.t2": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0.0–9.6s: Continuous rushing and splashing water (steady stream, fountain, or waterfall ambience) with no distinct single events.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_open_day.t3": {
+  "verdict": "EVENTS",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0.0–10.0s: Continuous rushing water / rain-like background noise.\n- 1.5–3.2s, 4.0–5.3s, 6.1–7.8s, 8.1–9.8s: Distinct low buzzing / revving motor or vehicle-like sound rising and falling in pitch and volume.\n\nVERDICT: EVENTS (buzzing/revving motor or vehicle sounds)"
+ },
+ "ambience/bed_open_day.t4": {
+  "verdict": "EVENTS",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 00:00–00:09: Continuous rushing and splashing water (fountain or stream).\n- 00:03–00:08: Faint muffled background voices / speech murmur beneath the water noise.\n\nVERDICT: EVENTS (muffled background speech/murmur, loud rushing water)"
+ },
+ "ambience/bed_open_day.t5": {
+  "verdict": "EVENTS",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0.0–10.0s: Continuous loud rushing water / fountain noise.\n- 0.7–1.6s: Muffled voice / indistinct speech.\n- 5.5–7.5s: Faint muffled voice / murmur and irregular splashing.\n\nVERDICT: EVENTS (voices, water splashes)"
+ },
+ "ambience/bed_room.t1": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "0.0–10.0s: Continuous, steady rushing water (stream/waterfall ambience) with even texture and no distinct foreground events.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_room.t2": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0:00–0:10: Continuous, steady rushing water / heavy rain noise with consistent broadband hiss and low-frequency churning; no distinct single events stand out.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_room.t3": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 00:00–00:10: Continuous, steady rushing water / waterfall noise with slight natural turbulence and no distinct standalone events.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_room.t4": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0.0–9.5s: Steady, continuous rain pattering on surfaces with light water dripping throughout.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_room.t5": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0:00–0:11: Continuous, steady rushing water (stream/waterfall ambience) with subtle, uniform bubbling/splashing texture and no distinct single events.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_shore.t1": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0:00–0:10: Continuous, steady rushing water (waterfall/rapids or heavy rain). No distinct single events, voices, or abrupt changes stand out.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_shore.t2": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0.0–10.0s: Steady, continuous rushing and bubbling water (stream or small waterfall), with no distinct single events standing out.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_shore.t3": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0:00–0:10: Continuous loud rushing water / waterfall with steady splashing and turbulence throughout (no distinct single events, voices, birds, or mechanical sounds).\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_shore.t4": {
+  "verdict": "EVENTS",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0:00–0:02.5: Loud ocean wave crashing and surging onto shore.\n- 0:02.5–0:05.5: Receding water / steady surf hiss.\n- 0:05.5–0:07.5: Second distinct ocean wave crashing and splashing.\n- 0:07.5–0:10: Receding surf rumble with a milder surge around 0:08.5–0:09.5.\n\nVERDICT: EVENTS (distinct wave crashes/surges)"
+ },
+ "ambience/bed_shore.t5": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0:00–0:10: Continuous, steady sound of rushing water (a stream or small waterfall) with even broadband splash and flow texture throughout and no distinct or isolated sounds.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_town_day.t1": {
+  "verdict": "EVENTS",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0:00–0:10: Continuous outdoor wind, traffic/water background ambience, and crowd murmur\n- 0:00–0:01: Distinct voice speaking nearby\n- 0:01–0:02: Loud rustling/handling noise\n- 0:04–0:09: Distinct overlapping voices and speech\n\nVERDICT: EVENTS (voices, speech, rustling/handling noise)"
+ },
+ "ambience/bed_town_day.t2": {
+  "verdict": "EVENTS",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0:00–0:11: Continuous loud rushing water / heavy outdoor ambience\n- 0:00–0:01: Distant muffled voice / murmur\n- 0:03–0:08: Distinct bird calls / squawks (most prominent around 0:03–0:05 and 0:07)\n- 0:08–0:10: Distant voices / murmur and low thumps\n\nVERDICT: EVENTS (bird calls, voices/murmur, thumps)"
+ },
+ "ambience/bed_town_day.t3": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0.0–10.0s: Continuous, steady sound of heavy rain / rushing water with no distinct single events.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_town_day.t4": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0:00–0:10: Steady, continuous rushing water / stream ambience with even texture and no distinct foreground events.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_town_day.t5": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0:00–0:10: Continuous, steady rushing water (stream or waterfall) with no distinct single events.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_town_night.t1": {
+  "verdict": "EVENTS",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- Continuous insect/cricket chirping and ambient air (0.0–10.0 s)\n- Loud snoring/heavy breathing bursts (0.1–1.7 s, 2.3–4.0 s, 5.2–6.8 s, 8.0–9.8 s)\n\nVERDICT: EVENTS (snoring)"
+ },
+ "ambience/bed_town_night.t10": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0.0–10.0s: Continuous steady rain / rushing water noise with an even, consistent texture and no distinct events.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_town_night.t11": {
+  "verdict": "EVENTS",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0:00–0:10: Continuous background ambience (flowing water/stream, cicada/insect buzz, light wind).\n- 0:01.1, 0:02.0, 0:03.7, 0:04.1, 0:08.0, 0:08.4: Distinct dog barks / sharp animal calls.\n- 0:05.5–0:07.0: Faint low vocalization/murmur or throat-like sound in the background.\n\nVERDICT: EVENTS (dog barks, faint vocalization)"
+ },
+ "ambience/bed_town_night.t12": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0.0–5.0s: Continuous, even cricket/insect chorus and steady low-level ambient air/hiss. No distinct single events.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_town_night.t13": {
+  "verdict": "EVENTS",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0.0–3.5s: Loud buzzing/whirring sound (close flying insect or small engine/vehicle) modulation and fade-out.\n- 0.0–8.0s: Steady background insect chorus (crickets/cicadas) and light ambient air.\n\nVERDICT: EVENTS (loud buzzing/whirring pass-by)"
+ },
+ "ambience/bed_town_night.t14": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0.0–10.0s: Continuous, steady rushing water / waterfall ambience with light splashing texture; no distinct events stand out.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_town_night.t2": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0.0–9.0 s: Steady, continuous broadband rushing water / heavy rain ambience with no distinct single events.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_town_night.t3": {
+  "verdict": "EVENTS",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0.0–8.0s: Continuous loud broadband rushing noise (like heavy wind, rushing water, or distant traffic).\n- 1.5–5.0s: A distinct swelling roar/whoosh rises and fades (sounds like a passing vehicle on a wet road or a strong wind/water surge).\n\nVERDICT: EVENTS (passing vehicle/wind surge whoosh)"
+ },
+ "ambience/bed_town_night.t4": {
+  "verdict": "EVENTS",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 00:00–00:03: Loud rushing whoosh (resembling a passing vehicle on a wet road or heavy wave/wind surge), peaking around 00:01–00:02.\n- 00:03–00:05: Lower background roar/hiss.\n- 00:05–00:09: Second rising rushing whoosh / passing vehicle sound building toward the end.\n\nVERDICT: EVENTS (passing vehicle / loud rushing whooshes)"
+ },
+ "ambience/bed_town_night.t5": {
+  "verdict": "EVENTS",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 00:00–00:10: Continuous dense rushing water / heavy rain / broadband noise.\n- 00:01–00:02: Distinct low-frequency muffled thump/rumble.\n- 00:04–00:06: Swelling whoosh/surge in the background noise (like a splash or passing vehicle on wet pavement).\n\nVERDICT: EVENTS (low-frequency rumble/thump at 00:01–00:02, rushing surge/possible vehicle whoosh at 00:04–00:06)"
+ },
+ "ambience/bed_town_night.t6": {
+  "verdict": "EVENTS",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- **0:00–0:03.5:** Loud rushing/whooshing roar (like a passing vehicle or strong wind/machinery blast) that fades down.\n- **0:00–0:10:** Continuous steady mechanical/motor hum and high-pitched electrical/insect-like buzz and hiss.\n- **0:03.5–0:10:** Subtle uneven low rumble/rattling beneath the hum.\n\nVERDICT: EVENTS (loud rushing/whooshing roar 0:00–0:03.5, prominent mechanical hum/buzz)"
+ },
+ "ambience/bed_town_night.t7": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0.0–5.0s: Continuous, steady broadband rushing sound resembling heavy wind, rain, or rushing water/waterfall, with no distinct events standing out.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_town_night.t8": {
+  "verdict": "EVENTS",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 00:00–00:10: Continuous loud rushing noise (heavy rain, water, or wind/mic noise).\n- 00:00–00:02: Noticeable loud swell/whoosh in the rushing noise.\n- 00:04.5–00:07.5: Low-frequency thumps and muffled mic-handling rumble/resonance.\n- 00:09.5: Brief low thump/cutoff at the end.\n\nVERDICT: EVENTS (loud rushing noise swells, low-frequency thumps, muffled handling rumble)"
+ },
+ "ambience/bed_town_night.t9": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0.0–8.0s: Continuous, steady rushing water (waterfall or stream) with no distinct single events.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_wood_day.t1": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "00:00–00:09: Continuous, steady sound of rushing water (like a waterfall or fast stream), with no distinct single events standing out.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_wood_day.t2": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0:00–0:08: Continuous, even rushing water / waterfall ambience with steady splash and broadband noise; no distinct single events stand out.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_wood_day.t3": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- **0:00–0:10:** Continuous, steady rushing and splashing water (like a fountain or waterfall) with no distinct foreground sounds or single events.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_wood_day.t4": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 00:00–00:10: Continuous, steady rushing water (stream/waterfall ambience) with no distinct interruptions or single events.\n\nVERDICT: PLAIN"
+ },
+ "ambience/bed_wood_day.t5": {
+  "verdict": "PLAIN",
+  "model": "google/gemini-4-hydrogen",
+  "heard": "- 0:00–0:10: Continuous, steady sound of heavy rain or rushing water with no distinct single events or interruptions.\n\nVERDICT: PLAIN"
+ }
+}

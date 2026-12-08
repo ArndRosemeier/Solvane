@@ -1,8 +1,10 @@
 # Town musicians (`game/src/musicians.rs`, `data/townsfolk.json` `musicians`)
 
 A town has a band: three people who play finished pieces and rest between them (Arnd: pieces,
-never endless music). By day they stand beside the market, of an evening by the inn's hearth (`inside`; before the
-inn where it does not stand open or has no place for a bard). The
+never endless music). By day they stand beside the market. Of an evening one player (`alone`,
+with one of the band's instruments, picked by the day) comes to the inn's hearth on some
+nights only (`days` 0.3: Arnd 2026-12-08, a musician in an inn should feel special), indoors
+(`inside`; before the inn where it does not stand open or has no place for a bard). The
 music is the `song` crate's (`systems/MUSIC.md`, "Pieces for town musicians"): each player's
 part is its own sound at the place where that player stands, and the note starts of the part
 move that player's hands.
@@ -11,9 +13,17 @@ move that player's hands.
 
 - `Folk` (townsfolk.rs) dresses the band's players with each people's looks and puts a
   `Band` out at every post a town has (`bands`: post, `aside_m`, hours, mood, instruments).
-- A band out in its hours waits until someone is within `start_m`, then composes and renders
-  a piece on a thread (about a second per part), plays it, and rests `rest_s` seconds
-  (a seeded pick in the range) before the next. Past its hours it ends its piece and goes.
+- Which days a band comes is fixed by the town, the post and the world's day
+  (`BandSpec::who`), so a night with music stays one when asked again.
+- A band comes out resting: the instruments lie on the floor beside the players
+  (`handling.down_at`, on their flattest side) and each player does one of the band's
+  `rest_clips` (drinks, warms their hands, stands about). Nobody stands holding an instrument
+  without playing it (Arnd 2026-12-08).
+- When someone is within `start_m` and the rest is over, the players crouch to their
+  instruments (`handling.clip`), take them up at `swap_s`, stand at `seconds`, and the piece
+  (composed and rendered on a thread meanwhile, about a second per part) starts. After it they
+  crouch again, lay the instruments down and rest `rest_s` seconds (a seeded pick in the
+  range). Past its hours a band ends its piece, puts the instruments down and goes.
 - Nothing plays when nobody is near: a piece starts only for a listener.
 - The main thread stays clear: one player comes out per frame (`Band::add_next`), the piece is
   made on a thread marked `background_thread()`, and the bands are the part `musicians` in

@@ -1,0 +1,9 @@
+{
+  "note": "A Redjaw lookout: one lean-to and a fire, one or two scouts on watch over a road or a valley.",
+  "id": "redjaw_watch",
+  "name": "Redjaw lookout",
+  "site": { "shelters": [1, 1] },
+  "mobs": [
+    { "creature": "redjaw_scout", "count": [1, 2], "role": "guard" }
+  ]
+}

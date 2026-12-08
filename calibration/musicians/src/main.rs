@@ -11,6 +11,9 @@
 //! round all twelve of those, 0.2 s each from second 1.5 (verify shots at
 //! frames 96, 108, .. 228: front and side of each player in band order).
 //! `MUSICIANS_PEOPLE=<people>` dresses another people (default `human`).
+//! `MUSICIANS_RESTING=1`: they never start, so they rest between pieces
+//! with their instruments on the floor (the first second shows them
+//! taking nothing up).
 use engine::prelude::*;
 use solvane_game::musicians::{standing, Band};
 use solvane_game::townsfolk;
@@ -28,6 +31,7 @@ fn main() -> EngineResult<()> {
     let root = PathBuf::from(GAME);
     let view = std::env::var("MUSICIANS_VIEW").unwrap_or_else(|_| "all".into());
     let people = std::env::var("MUSICIANS_PEOPLE").unwrap_or_else(|_| "human".into());
+    let resting = std::env::var("MUSICIANS_RESTING").is_ok_and(|v| v == "1");
     let (spec, players, instruments) = townsfolk::band_models(&root, &people).map_err(bad)?;
     let music = Arc::new(Music::load(&root.join("../data/music.json")).map_err(bad)?);
     let spec = spec.musicians;
@@ -61,22 +65,25 @@ fn main() -> EngineResult<()> {
                 for (kind, (feet, yaw)) in band.instruments.iter().zip(&places) {
                     who.push((kind.clone(), *feet, *yaw));
                 }
-                // Out since a while: the first piece is due.
+                // Out since a while: the first piece is due. Every player
+                // of the band, also of one that comes alone in a town.
                 bands.push(Band::spawn(
                     world,
                     &spec,
                     band,
                     "calibration",
+                    (0..band.instruments.len()).collect(),
                     &players,
                     &instruments,
                     &places,
-                    "idle",
                     -8.0,
                 )?);
             }
         }
+        // MUSICIANS_RESTING=1: nobody near, so they rest, instruments down.
+        let ears = if resting { Vec3::splat(1.0e4) } else { Vec3::ZERO };
         for band in &mut bands {
-            band.tick(world, &spec, &music, frame.time, Vec3::ZERO, true)?;
+            band.tick(world, &spec, &music, frame.time, ears, true)?;
         }
         let touring;
         let view = if view == "tour" {
@@ -108,6 +115,13 @@ fn main() -> EngineResult<()> {
         );
         for band in &bands {
             world.report(format!("{} band", band.post), &band.playing);
+            world.report(format!("{} band does", band.post), band.doing());
+        }
+        if !resting && frame.time > 4.0 {
+            world.check(
+                "the bands took their instruments up",
+                bands.iter().all(|b| b.holds_instruments()),
+            );
         }
         Ok(())
     })

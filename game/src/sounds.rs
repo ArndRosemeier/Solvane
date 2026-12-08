@@ -666,10 +666,24 @@ impl SoundBook {
         }
         for (k, c) in &self.animals.calls {
             w!(format!("animals.calls.{k}"), &c.set);
+            if let Some(f) = k.strip_prefix("work/") {
+                if !WORK_PLACES.iter().any(|w| fixture_key(*w) == f) {
+                    out.push(format!(
+                        "animals.calls.{k}: `{f}` is not a town fixture one works at"
+                    ));
+                }
+            }
         }
         let a = &self.ambience;
         for (k, b) in &a.beds {
             w!(format!("ambience.beds.{k}"), &b.set);
+            // Beds are plain air, named so: never a sound with an event in it.
+            if !b.set.starts_with("ambience/bed_") {
+                out.push(format!(
+                    "ambience.beds.{k}: `{}` is not a bed (beds are ambience/bed_<place>)",
+                    b.set
+                ));
+            }
             if self.sets.get(&b.set).is_some_and(|s| !s.looped) {
                 out.push(format!("ambience.beds.{k}: `{}` is not a loop", b.set));
             }
@@ -692,7 +706,7 @@ impl SoundBook {
                 w!(format!("ambience.emitters.{k}.spots"), &s.set);
             }
         }
-        for k in ["forge", "oven", "campfire"] {
+        for k in ["forge", "oven", "campfire", "hearth", "bell"] {
             if !a.emitters.contains_key(k) {
                 out.push(format!("ambience.emitters: no line for `{k}`"));
             }
@@ -1484,6 +1498,37 @@ struct TownSounds {
     centre: [f32; 2],
     radius: f32,
     rooms: Vec<Room>,
+    /// Work places that sound when worked: (`work/<fixture>`, where).
+    work: Vec<(String, Vec3)>,
+}
+
+/// A temple's bell hangs this high over the ground, m.
+const BELL_M: f32 = 14.0;
+/// Someone standing still this close to a work place works it, m.
+pub const AT_WORK_M: f32 = 2.5;
+
+/// The town fixtures someone may stand at and work.
+pub const WORK_PLACES: [engine::settlement::town::FixtureKind; 12] = {
+    use engine::settlement::town::FixtureKind as F;
+    [
+        F::Well,
+        F::Forge,
+        F::Anvil,
+        F::Quench,
+        F::Oven,
+        F::Workbench,
+        F::Trough,
+        F::Woodpile,
+        F::Chopblock,
+        F::Garden,
+        F::Washline,
+        F::Nets,
+    ]
+};
+
+/// A town fixture's name in `work/<fixture>` keys: `well`, `chopblock`.
+pub fn fixture_key(kind: engine::settlement::town::FixtureKind) -> String {
+    format!("{kind:?}").to_lowercase()
 }
 
 /// What [`Sounds`] did, for reports and checks.
@@ -1498,6 +1543,10 @@ pub struct SoundStats {
     pub beds: u32,
     /// Sounds the fight's events asked for.
     pub fight: u32,
+    /// Things that sound where they stand (fires, forges, temple bells).
+    pub sources: u32,
+    /// Townsfolk heard at work (most at once).
+    pub workers: u32,
 }
 
 /// Plays the game's sounds.
@@ -1617,6 +1666,21 @@ impl Sounds {
         gain: f32,
         pitch: f32,
     ) -> EngineResult<bool> {
+        self.play_on(world, set, at, gain, pitch, false)
+    }
+
+    /// [`Sounds::play`], on the ambience bus when `ambient` (life round
+    /// the player: birds, animals, work; quieter than the fight, under one
+    /// knob with the beds).
+    fn play_on(
+        &mut self,
+        world: &mut World,
+        set: &str,
+        at: Option<Vec3>,
+        gain: f32,
+        pitch: f32,
+        ambient: bool,
+    ) -> EngineResult<bool> {
         let def = self.def(set)?;
         if let Some((_, t)) = self.last.get(set) {
             if self.now - t < self.book.hearing.same_set_gap_s {
@@ -1632,10 +1696,17 @@ impl Sounds {
         let volume = def.volume * gain * (0.88 + 0.12 * self.rand());
         let pitch = pitch * self.between(def.pitch);
         let play = match at {
-            Some(p) => PlaySound::at(p).range(
-                def.near_m.unwrap_or(self.book.hearing.near_m),
-                def.range_m.unwrap_or(self.book.hearing.range_m),
-            ),
+            Some(p) => {
+                let play = PlaySound::at(p).range(
+                    def.near_m.unwrap_or(self.book.hearing.near_m),
+                    def.range_m.unwrap_or(self.book.hearing.range_m),
+                );
+                if ambient {
+                    play.bus(Bus::Ambience)
+                } else {
+                    play
+                }
+            }
             None => PlaySound::ui(),
         };
         world.play_sound(&sound, play.volume(volume).pitch(pitch));
@@ -1861,11 +1932,15 @@ impl Sounds {
     }
 
     /// A town was drawn: its open buildings are rooms with their own bed,
-    /// its forges and ovens sound where they stand. `ground` gives the
-    /// height of the land.
+    /// its forges and ovens sound where they stand, the fires inside its
+    /// open buildings (`fires`, world metres) crackle, a bell tolls from
+    /// each temple now and then, and its work places (`animals.calls`
+    /// `work/<fixture>`) wait for someone to work them ([`Sounds::workers`]).
+    /// `ground` gives the height of the land.
     pub fn town_drawn(
         &mut self,
         plan: &engine::settlement::town::TownPlan,
+        fires: &[Vec3],
         ground: &dyn Fn(f32, f32) -> f32,
     ) {
         use engine::settlement::town::{BuildingKind as K, FixtureKind as F};
@@ -1894,25 +1969,79 @@ impl Sounds {
         }
         let centre = [(lo[0] + hi[0]) * 0.5, (lo[1] + hi[1]) * 0.5];
         let radius = (hi[0] - lo[0]).hypot(hi[1] - lo[1]) * 0.5 + 10.0;
-        self.towns.push(TownSounds {
-            centre,
-            radius,
-            rooms,
-        });
+        let mut work = Vec::new();
         for f in &plan.fixtures {
+            let (x, z) = (f.x as f32, f.z as f32);
+            let at = Vec3::new(x, ground(x, z) + 0.8, z);
+            let kind = format!("work/{}", fixture_key(f.kind));
+            if self.book.animals.calls.contains_key(&kind) {
+                work.push((kind, at));
+            }
             let kind = match f.kind {
                 F::Forge => "forge",
                 F::Oven => "oven",
                 _ => continue,
             };
-            let (x, z) = (f.x as f32, f.z as f32);
-            self.add_emitter(kind, Vec3::new(x, ground(x, z) + 1.0, z));
+            self.add_emitter(kind, at + Vec3::Y * 0.2);
         }
+        self.towns.push(TownSounds {
+            centre,
+            radius,
+            rooms,
+            work,
+        });
+        for &at in fires {
+            self.add_emitter("hearth", at);
+        }
+        for b in plan.buildings.iter().filter(|b| b.kind == K::Temple) {
+            let (x, z) = (b.cx as f32, b.cz as f32);
+            self.add_emitter("bell", Vec3::new(x, ground(x, z) + BELL_M, z));
+        }
+    }
+
+    /// Townsfolk at work near `ear`: someone standing still by a work
+    /// place of a town drawn here (within [`AT_WORK_M`]), out of doors and
+    /// at work or chores, works it; it sounds there now and then
+    /// ([`Sounds::calls`]). Nobody there, no sound.
+    pub fn workers(&mut self, folk: &crate::townsfolk::Folk, ear: Vec3) -> Vec<Caller> {
+        use engine::settlement::life::Doing;
+        let hear = self.book.animals.hear_m;
+        let mut out = Vec::new();
+        let towns: Vec<&TownSounds> = (self.towns.iter())
+            .filter(|t| {
+                let d = (ear.x - t.centre[0]).hypot(ear.z - t.centre[1]);
+                d < t.radius + hear && !t.work.is_empty()
+            })
+            .collect();
+        if towns.is_empty() {
+            return out;
+        }
+        for name in folk.towns() {
+            let Some(id) = folk.town(name) else { continue };
+            for p in folk.engine().people(id) {
+                let working = matches!(p.doing, Doing::Work | Doing::Chores | Doing::Well);
+                if !working || p.walking || p.inside || p.at.distance(ear) > hear {
+                    continue;
+                }
+                let place = (towns.iter().flat_map(|t| t.work.iter()))
+                    .find(|(_, at)| (at.x - p.at.x).hypot(at.z - p.at.z) < AT_WORK_M);
+                if let Some((kind, at)) = place {
+                    out.push(Caller {
+                        kind: kind.clone(),
+                        at: *at,
+                        pitch: 1.0,
+                    });
+                }
+            }
+        }
+        self.stats.workers = self.stats.workers.max(out.len() as u32);
+        out
     }
 
     /// Something that sounds where it stands (`ambience.emitters` kinds:
     /// `forge`, `oven`, `campfire`).
     pub fn add_emitter(&mut self, kind: &str, at: Vec3) {
+        self.stats.sources += 1;
         self.emitters.push(Emitter {
             kind: kind.to_string(),
             at,
@@ -2052,7 +2181,7 @@ impl Sounds {
                     self.between(spot.height_m),
                     bearing.cos() * d,
                 );
-            if self.play(world, &spot.set, Some(at), 1.0, 1.0)? {
+            if self.play_on(world, &spot.set, Some(at), 1.0, 1.0, true)? {
                 self.stats.spots += 1;
             }
         }
@@ -2106,7 +2235,7 @@ impl Sounds {
                 if spot.hours.is_some_and(|h| !in_hours(hour, h)) {
                     continue;
                 }
-                if self.play(world, &spot.set, Some(at), 1.0, 1.0)? {
+                if self.play_on(world, &spot.set, Some(at), 1.0, 1.0, true)? {
                     self.stats.spots += 1;
                 }
             }
@@ -2143,7 +2272,7 @@ impl Sounds {
             if self.rand() >= call.per_min * 0.5 / 60.0 {
                 continue;
             }
-            if self.play(world, &call.set, Some(c.at), 1.0, c.pitch)? {
+            if self.play_on(world, &call.set, Some(c.at), 1.0, c.pitch, true)? {
                 self.stats.calls += 1;
                 self.next_call = self.now + self.between(a.gap_s);
                 break;
@@ -2597,11 +2726,11 @@ mod tests {
         };
         assert_eq!(
             b.bed(&place(12.0, false, false, None, "open")),
-            Some("meadow_day")
+            Some("open_day")
         );
         assert_eq!(
             b.bed(&place(12.0, false, false, None, "wood")),
-            Some("forest_day")
+            Some("wood_day")
         );
         assert_eq!(
             b.bed(&place(23.0, false, false, None, "open")),
@@ -2609,9 +2738,12 @@ mod tests {
         );
         assert_eq!(
             b.bed(&place(2.0, false, false, None, "water")),
-            Some("night_pond")
+            Some("night_water")
         );
-        assert_eq!(b.bed(&place(6.0, false, false, None, "open")), Some("dawn"));
+        assert_eq!(
+            b.bed(&place(6.0, false, false, None, "open")),
+            Some("dawn_open")
+        );
         assert_eq!(
             b.bed(&place(12.0, false, true, None, "open")),
             Some("town_day")
@@ -2622,7 +2754,7 @@ mod tests {
         );
         assert_eq!(
             b.bed(&place(12.0, true, true, Some("inn"), "open")),
-            Some("inn")
+            Some("room")
         );
         assert_eq!(b.bed(&place(12.0, true, false, None, "wood")), Some("cave"));
         assert!(
