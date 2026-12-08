@@ -542,6 +542,9 @@ fn build(
     let started = std::time::Instant::now();
     let assets = crate::bodies::assets(&root);
     let mut clips: BTreeSet<String> = spec.poses.values().cloned().collect();
+    // The musicians' own: putting the instrument down, resting.
+    clips.insert(spec.musicians.handling.clip.clone());
+    clips.extend(spec.musicians.bands.iter().flat_map(|b| b.rest_clips.iter().cloned()));
     clips.remove("idle");
     let mut looks = vec![];
     let mut out_givers = vec![];
@@ -764,6 +767,8 @@ struct BandSite {
     band: usize,
     places: Vec<(Vec3, f32)>,
     out: Option<Band>,
+    /// The day last decided, and who of the band comes that day.
+    day: Option<(u64, Option<Vec<usize>>)>,
 }
 
 /// The towns' people and the quests' named people, in the world.
@@ -1050,7 +1055,7 @@ impl Folk {
         // Where the town's band plays: each band whose post the town has.
         let m = &self.spec.musicians;
         for (i, b) in m.bands.iter().enumerate() {
-            let n = b.instruments.len();
+            let n = b.size();
             // By the hearth where the house stands open, else before it.
             let inside = (b.inside)
                 .then(|| band_inside(plan, n, m.spacing_inside_m))
@@ -1062,6 +1067,7 @@ impl Folk {
                     band: i,
                     places,
                     out: None,
+                    day: None,
                 });
                 continue;
             }
@@ -1072,7 +1078,7 @@ impl Folk {
                 );
                 continue;
             };
-            let places = musicians::standing(spot, b.instruments.len(), m.spacing_m)
+            let places = musicians::standing(spot, n, m.spacing_m)
                 .into_iter()
                 .map(|(x, z, yaw)| (Vec3::new(x, ground(x, z), z), yaw))
                 .collect();
@@ -1082,20 +1088,25 @@ impl Folk {
                 band: i,
                 places,
                 out: None,
+                day: None,
             });
         }
         Ok(())
     }
 
-    /// The bands: out in their hours, playing pieces when someone is near
-    /// (`ears`), gone after their hours once the piece has ended. `hour`
-    /// is the hour of the day, `now` the world's seconds.
+    /// The bands: out in their hours on the days they come, playing pieces
+    /// when someone is near (`ears`), gone after their hours once the
+    /// instruments are down. `hour` is the hour of the day, `day` the
+    /// world's day, `now` the world's seconds. `every_day`: every band
+    /// comes whatever the day (the musicians demo).
     pub fn tick_music(
         &mut self,
         world: &mut World,
         hour: f32,
+        day: u64,
         now: f32,
         ears: Vec3,
+        every_day: bool,
     ) -> EngineResult<()> {
         let spec = &self.spec.musicians;
         let mut came = false;
@@ -1103,7 +1114,21 @@ impl Folk {
             let band = &spec.bands[site.band];
             let on = MusicSpec::plays_at(band, hour);
             if on && site.out.is_none() {
-                site.out = Some(Band::new(band, &site.town, now));
+                if site.day.as_ref().is_none_or(|(d, _)| *d != day) {
+                    let who = if every_day {
+                        let all = musicians::BandSpec {
+                            days: 1.0,
+                            ..band.clone()
+                        };
+                        all.who(&site.town, day)
+                    } else {
+                        band.who(&site.town, day)
+                    };
+                    site.day = Some((day, who));
+                }
+                if let Some((_, Some(who))) = &site.day {
+                    site.out = Some(Band::new(band, &site.town, now, who.clone()));
+                }
             }
             let Some(b) = site.out.as_mut() else { continue };
             if !b.complete() {
@@ -1115,20 +1140,13 @@ impl Folk {
                             site.people
                         ))
                     })?;
-                    b.add_next(
-                        world,
-                        spec,
-                        players,
-                        &self.instruments,
-                        &site.places,
-                        "idle",
-                    )?;
+                    b.add_next(world, spec, players, &self.instruments, &site.places)?;
                     came = true;
                 }
                 continue;
             }
             b.tick(world, spec, &self.music, now, ears, on)?;
-            if !on && !b.is_playing() {
+            if !on && b.is_resting() {
                 if let Some(b) = site.out.take() {
                     b.despawn(world);
                 }
@@ -1250,7 +1268,7 @@ mod tests {
             if let Some(room) = open_inn {
                 let bard = (room.spots.iter()).any(|s| s.kind == InteriorSpotKind::Play);
                 let n = (m.bands.iter().filter(|b| b.inside))
-                    .map(|b| b.instruments.len())
+                    .map(|b| b.size())
                     .max()
                     .unwrap_or(0);
                 let places = band_inside(&plan, n, m.spacing_inside_m);

@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.135 (2026-12-08)
+- **A musician at the inn is rare, and nobody stands about holding an instrument.** Arnd saw three players at the inn standing idle with instruments in hand, then starting like coin-operated robots. The inn now gets one player (lyre, fiddle or lute) on about three nights in ten, the same nights every time for a town. Every band now rests with the instruments laid on the floor beside them, drinking, warming their hands or standing about; before a piece they crouch, take the instrument up and stand, after it they lay it down again (`musicians.handling`, `rest_clips`, `alone`, `days` in data/townsfolk.json; systems/MUSICIANS.md).
+
 ## 0.134 (2026-12-08)
 - **No hitch when the world first shows, or when the player changes armour.** PyrionDesktop's hitch log showed 486 ms in the first frame after the loading screen: the player's 12 garment files were read (111 ms) and the outfit dressed (260 ms together) on the main thread. A thread now reads the garments and dresses the player while the land loads (the loading screen waits for it), and after a change of gear the old outfit stays on until the new one is ready. A verify run still dresses at once.
 

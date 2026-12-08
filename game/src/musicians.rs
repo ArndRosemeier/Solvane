@@ -47,6 +47,9 @@ pub struct MusicSpec {
     pub bands: Vec<BandSpec>,
     /// Seconds of rest between two pieces (from, to).
     pub rest_s: [f32; 2],
+    /// How a player puts the instrument down after a piece and takes it up
+    /// again before the next.
+    pub handling: Handling,
     /// The band starts a piece only with a listener this near (m).
     pub start_m: f32,
     /// The instruments' tier (1 plain workshop wood, 2 inlaid).
@@ -57,6 +60,23 @@ pub struct MusicSpec {
     pub spacing_inside_m: f32,
     /// How each instrument is held and played.
     pub holds: BTreeMap<String, HoldSpec>,
+}
+
+/// Putting an instrument down and taking it up: a clip that bends down to
+/// the floor, the moment the instrument leaves or reaches the hands, and how
+/// long the whole move takes.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Handling {
+    /// A clip of the townsfolk's work clips (`poses`' clip names).
+    pub clip: String,
+    /// Seconds into the clip when the hands are at the floor.
+    pub swap_s: f32,
+    /// Seconds the whole move takes.
+    pub seconds: f32,
+    /// Where an instrument lies while its player rests: metres to the
+    /// player's left and in front of their feet.
+    pub down_at: [f32; 2],
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -89,6 +109,57 @@ pub struct BandSpec {
     /// before it as `post` and `aside_m` say.
     #[serde(default)]
     pub inside: bool,
+    /// The share of days the band comes (0 to 1). Which days is fixed by
+    /// the town and the day, so a night with music stays one.
+    #[serde(default = "every_day")]
+    pub days: f32,
+    /// Only one player comes, with one of `instruments` (picked by the day).
+    #[serde(default)]
+    pub alone: bool,
+    /// What the players do between pieces, the instrument put down
+    /// (work clip names; each rest one of them).
+    pub rest_clips: Vec<String>,
+}
+
+fn every_day() -> f32 {
+    1.0
+}
+
+/// Dice for one town, post and day (FNV and splitmix).
+fn day_dice(town: &str, post: &str, day: u64) -> u64 {
+    let mut seed = (town.bytes().chain([0]).chain(post.bytes()))
+        .fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
+            (h ^ b as u64).wrapping_mul(0x100_0000_01b3)
+        })
+        ^ day.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    roll(&mut seed);
+    seed
+}
+
+impl BandSpec {
+    /// How many play (the places a town keeps for them).
+    pub fn size(&self) -> usize {
+        if self.alone {
+            1
+        } else {
+            self.instruments.len()
+        }
+    }
+
+    /// Who of the band comes to `town` on `day` (indices into `instruments`
+    /// and the players), or `None` on a day without them.
+    pub fn who(&self, town: &str, day: u64) -> Option<Vec<usize>> {
+        let mut seed = day_dice(town, &self.post, day);
+        if roll(&mut seed) >= self.days {
+            return None;
+        }
+        Some(if self.alone {
+            let n = self.instruments.len();
+            vec![((roll(&mut seed) * n as f32) as usize).min(n - 1)]
+        } else {
+            (0..self.instruments.len()).collect()
+        })
+    }
 }
 
 #[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
@@ -231,8 +302,28 @@ impl MusicSpec {
                 }
             }
             let players: Vec<&str> = b.instruments.iter().map(String::as_str).collect();
-            Piece::compose(music, &players, &b.mood, 1)
-                .map_err(|e| format!("musicians: the {} band: {e}", b.post))?;
+            let groups: Vec<Vec<&str>> = if b.alone {
+                players.iter().map(|p| vec![*p]).collect()
+            } else {
+                vec![players]
+            };
+            for g in groups {
+                Piece::compose(music, &g, &b.mood, 1)
+                    .map_err(|e| format!("musicians: the {} band: {e}", b.post))?;
+            }
+            if !(0.0..=1.0).contains(&b.days) {
+                return Err(format!("musicians: days {} of the {} band", b.days, b.post));
+            }
+            if b.rest_clips.is_empty() {
+                return Err(format!("musicians: the {} band has no rest_clips", b.post));
+            }
+        }
+        let h = &self.handling;
+        if !(h.swap_s > 0.0 && h.swap_s < h.seconds) {
+            return Err(format!(
+                "musicians.handling: swap_s {} within the {} s",
+                h.swap_s, h.seconds
+            ));
         }
         if self.rest_s[0] < 0.0 || self.rest_s[1] < self.rest_s[0] {
             return Err(format!("musicians.rest_s {:?}", self.rest_s));
@@ -646,8 +737,8 @@ pub fn hold_clip(
 }
 
 /// The hold clip on the arms that hold.
-fn hold_play(posed: &Posed) -> LayerPlay {
-    let mut play = LayerPlay::looped().fade(0.0);
+fn hold_play(posed: &Posed, fade: f32) -> LayerPlay {
+    let mut play = LayerPlay::looped().fade(fade);
     for (side, hand) in [("r", &posed.right), ("l", &posed.left)] {
         if hand.is_some() {
             play = play.from_joint(format!("upperarm_{side}"));
@@ -704,14 +795,23 @@ struct Made {
 }
 
 enum State {
-    /// Resting until then (the world's seconds).
+    /// The instruments down, resting until then (the world's seconds).
     Rest(f32),
-    Making(Receiver<Result<Made, String>>),
+    /// Taking the instruments up while the piece is made.
+    TakingUp {
+        since: f32,
+        made: Receiver<Result<Made, String>>,
+        ready: Option<Made>,
+        held: bool,
+        stood: bool,
+    },
     Playing {
         since: f32,
         seconds: f32,
         onsets: Vec<Vec<f32>>,
     },
+    /// Putting the instruments down after a piece.
+    PuttingDown { since: f32, down: bool },
 }
 
 /// A model for one musician (dressed by `townsfolk`).
@@ -721,9 +821,19 @@ pub struct PlayerModel {
     pub scale: f32,
 }
 
+/// A part of an instrument: its place on the player's bone while held and
+/// in the world while it lies on the floor.
+struct Part {
+    entity: EntityId,
+    held: Mat4,
+    down: Mat4,
+}
+
 struct Musician {
     entity: EntityId,
-    parts: Vec<EntityId>,
+    /// The instrument.
+    kind: String,
+    parts: Vec<Part>,
     /// The beater's or bow's parts (among `parts`).
     tool: Vec<EntityId>,
     posed: Posed,
@@ -736,7 +846,10 @@ pub struct Band {
     pub town: String,
     pub post: String,
     mood: String,
+    /// Indices into the band's instruments and the players: who came.
+    who: Vec<usize>,
     instruments: Vec<String>,
+    rest_clips: Vec<String>,
     musicians: Vec<Musician>,
     state: State,
     seed: u64,
@@ -774,22 +887,57 @@ pub fn standing(spot: [f64; 3], n: usize, spacing: f32) -> Vec<(f32, f32, f32)> 
         .collect()
 }
 
+/// How an instrument lies on the floor (its own space to the world): its
+/// thinnest side down, lengthwise across the player's facing, `at` (left,
+/// front) metres from the feet.
+pub fn lying(meshes: &[Mesh], feet: Vec3, yaw_deg: f32, at: [f32; 2]) -> Mat4 {
+    let (mut lo, mut hi) = (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN));
+    for m in meshes {
+        if let Some((a, b)) = m.bounds() {
+            lo = lo.min(a);
+            hi = hi.max(b);
+        }
+    }
+    if lo.x > hi.x {
+        return Mat4::from_translation(feet);
+    }
+    let size = hi - lo;
+    // The thinnest axis goes up, the longest across the facing (+X here).
+    let mut axes = [0usize, 1, 2];
+    axes.sort_by(|a, b| size[*a].total_cmp(&size[*b]));
+    let unit = |i: usize| Vec3::from_array([0, 1, 2].map(|k| if k == i { 1.0 } else { 0.0 }));
+    let (up, long) = (unit(axes[0]), unit(axes[2]));
+    let third = long.cross(up);
+    // Columns: where the world's x, y, z come from, inverted (a rotation).
+    let lay = engine::glam::Mat3::from_cols(long, up, third).transpose();
+    let lay = Mat4::from_mat3(lay);
+    let middle = (lo + hi) * 0.5;
+    let lift = size[axes[0]] * 0.5;
+    let yaw = Mat4::from_rotation_y(yaw_deg.to_radians());
+    // Left of a body facing +Z is +X.
+    let spot = feet + yaw.transform_vector3(Vec3::new(at[0], 0.0, at[1]));
+    Mat4::from_translation(spot + Vec3::Y * lift) * yaw * lay * Mat4::from_translation(-middle)
+}
+
 impl Band {
     /// A band about to come out: nobody stands yet ([`Self::add_next`]).
-    pub fn new(band: &BandSpec, town: &str, now: f32) -> Band {
+    /// `who`: which of its players came ([`BandSpec::who`]).
+    pub fn new(band: &BandSpec, town: &str, now: f32, who: Vec<usize>) -> Band {
         let mut seed = town
             .bytes()
             .chain(band.post.bytes())
             .fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
                 (h ^ b as u64).wrapping_mul(0x100_0000_01b3)
             });
-        // The first piece soon after they are out, not the moment they appear.
+        // The first piece a while after they are out, not the moment they appear.
         let first = now + 2.0 + roll(&mut seed) * 4.0;
         Band {
             town: town.to_string(),
             post: band.post.clone(),
             mood: band.mood.clone(),
-            instruments: band.instruments.clone(),
+            instruments: who.iter().map(|i| band.instruments[*i].clone()).collect(),
+            who,
+            rest_clips: band.rest_clips.clone(),
             musicians: vec![],
             state: State::Rest(first),
             seed,
@@ -803,8 +951,9 @@ impl Band {
         self.musicians.len() == self.instruments.len()
     }
 
-    /// Puts the next player out at their place with their instrument. One a
-    /// frame: a body and its instrument's parts are enough work for one.
+    /// Puts the next player out at their place, resting, the instrument on
+    /// the floor beside them. One a frame: a body and its instrument's parts
+    /// are enough work for one.
     pub fn add_next(
         &mut self,
         world: &mut World,
@@ -812,21 +961,21 @@ impl Band {
         players: &[PlayerModel],
         instruments: &BTreeMap<String, Arc<Instrument>>,
         places: &[(Vec3, f32)],
-        idle: &str,
     ) -> EngineResult<()> {
         let i = self.musicians.len();
-        let Some(kind) = self.instruments.get(i) else {
+        let Some(kind) = self.instruments.get(i).cloned() else {
             return Ok(());
         };
-        if players.len() <= i || places.len() <= i {
+        let who = self.who[i];
+        if players.len() <= who || places.len() <= i {
             return Err(bad(format!("no player or place for the band's {kind}")));
         }
-        let (p, (feet, yaw)) = (&players[i], places[i]);
-        let hold = &spec.holds[kind];
+        let (p, (feet, yaw)) = (&players[who], places[i]);
+        let hold = &spec.holds[&kind];
         let inst = instruments
-            .get(kind)
+            .get(&kind)
             .ok_or_else(|| bad(format!("no model for a {kind}")))?;
-        let posed = pose(&p.model, &inst.marks, hold, kind, p.scale).map_err(bad)?;
+        let posed = pose(&p.model, &inst.marks, hold, &kind, p.scale).map_err(bad)?;
         let entity = world.spawn_animated_shared(
             p.model.clone(),
             Place::new(feet.x, feet.y, feet.z)
@@ -836,33 +985,43 @@ impl Band {
         for (m, w) in &p.face {
             world.set_morph_weight(entity, m, *w)?;
         }
-        world.play_animation(entity, idle)?;
-        world.play_layer(entity, HANDS, &hold_clip_name(kind), hold_play(&posed))?;
+        let clip = self.rest_clip();
+        world.play_animation(entity, &clip)?;
+        // Every part lies where the instrument lies; the tool on it as held.
+        let down = lying(&inst.body, feet, yaw, spec.handling.down_at);
         let mut parts = vec![];
         for mesh in &inst.body {
             let e = world.spawn(mesh.clone());
-            world.attach_to_bone(e, entity, posed.bone, place_of(posed.local))?;
-            parts.push(e);
+            world.set_place(e, place_of(down))?;
+            parts.push(Part {
+                entity: e,
+                held: posed.local,
+                down,
+            });
         }
         let mut tool = vec![];
         if let Some(local) = posed.tool {
+            let on = down * posed.local.inverse() * local;
             for mesh in &inst.tool {
                 let e = world.spawn(mesh.clone());
-                world.attach_to_bone(e, entity, posed.bone, place_of(local))?;
-                parts.push(e);
+                world.set_place(e, place_of(on))?;
+                parts.push(Part {
+                    entity: e,
+                    held: local,
+                    down: on,
+                });
                 tool.push(e);
             }
         }
-        let m = Musician {
+        self.musicians.push(Musician {
             entity,
+            kind,
             parts,
             tool,
             posed,
             feet,
             yaw_deg: yaw,
-        };
-        m.hands(world, &[], 0.0)?;
-        self.musicians.push(m);
+        });
         Ok(())
     }
 
@@ -873,17 +1032,23 @@ impl Band {
         spec: &MusicSpec,
         band: &BandSpec,
         town: &str,
+        who: Vec<usize>,
         players: &[PlayerModel],
         instruments: &BTreeMap<String, Arc<Instrument>>,
         places: &[(Vec3, f32)],
-        idle: &str,
         now: f32,
     ) -> EngineResult<Band> {
-        let mut out = Band::new(band, town, now);
+        let mut out = Band::new(band, town, now, who);
         while !out.complete() {
-            out.add_next(world, spec, players, instruments, places, idle)?;
+            out.add_next(world, spec, players, instruments, places)?;
         }
         Ok(out)
+    }
+
+    fn rest_clip(&mut self) -> String {
+        let n = self.rest_clips.len();
+        let k = ((roll(&mut self.seed) * n as f32) as usize).min(n.saturating_sub(1));
+        self.rest_clips.get(k).cloned().unwrap_or_else(|| "idle".into())
     }
 
     /// Where the band stands (the middle of its players).
@@ -911,6 +1076,32 @@ impl Band {
         matches!(self.state, State::Playing { .. })
     }
 
+    /// Resting, the instruments down (a band past its hours may go now).
+    pub fn is_resting(&self) -> bool {
+        matches!(self.state, State::Rest(_))
+    }
+
+    /// The instruments are in the players' hands (taking them up, playing,
+    /// about to put them down).
+    pub fn holds_instruments(&self) -> bool {
+        match &self.state {
+            State::Rest(_) => false,
+            State::TakingUp { held, .. } => *held,
+            State::Playing { .. } => true,
+            State::PuttingDown { down, .. } => !*down,
+        }
+    }
+
+    /// What the band does now, in a word (for reports).
+    pub fn doing(&self) -> &'static str {
+        match self.state {
+            State::Rest(_) => "resting",
+            State::TakingUp { .. } => "taking up",
+            State::Playing { .. } => "playing",
+            State::PuttingDown { .. } => "putting down",
+        }
+    }
+
     /// The musicians' entities (for cameras and checks).
     pub fn entities(&self) -> Vec<EntityId> {
         self.musicians.iter().map(|m| m.entity).collect()
@@ -920,15 +1111,16 @@ impl Band {
     pub fn despawn(self, world: &mut World) {
         for m in self.musicians {
             for p in m.parts {
-                world.despawn(p);
+                world.despawn(p.entity);
             }
             world.despawn(m.entity);
         }
     }
 
-    /// Moves the band on: starts a piece when rested and someone is near
-    /// (`ears`), plays the hands along, rests when it ends. `on`: they are
-    /// in their hours (a band past its hours ends its piece and starts no other).
+    /// Moves the band on: takes the instruments up when rested and someone
+    /// is near (`ears`), plays a piece, puts them down when it ends and
+    /// rests. `on`: they are in their hours (a band past its hours ends its
+    /// piece and starts no other).
     pub fn tick(
         &mut self,
         world: &mut World,
@@ -941,7 +1133,8 @@ impl Band {
         if !self.complete() {
             return Ok(());
         }
-        match &self.state {
+        let handling = &spec.handling;
+        match &mut self.state {
             State::Rest(until) => {
                 if on && now >= *until && ears.distance(self.at()) <= spec.start_m {
                     let seed = (roll(&mut self.seed) * 16_777_216.0) as u64;
@@ -956,12 +1149,49 @@ impl Band {
                             let _ = tx.send(make(&music, &players, &mood, seed));
                         })
                         .map_err(bad)?;
-                    self.state = State::Making(rx);
+                    for m in &self.musicians {
+                        world.play_animation(m.entity, &handling.clip)?;
+                    }
+                    self.state = State::TakingUp {
+                        since: now,
+                        made: rx,
+                        ready: None,
+                        held: false,
+                        stood: false,
+                    };
                 }
             }
-            State::Making(rx) => match rx.try_recv() {
-                Ok(made) => {
-                    let made = made.map_err(bad)?;
+            State::TakingUp {
+                since,
+                made,
+                ready,
+                held,
+                stood,
+            } => {
+                let t = now - *since;
+                if !*held && t >= handling.swap_s {
+                    for m in &self.musicians {
+                        m.take_up(world)?;
+                    }
+                    *held = true;
+                }
+                if !*stood && t >= handling.seconds {
+                    for m in &self.musicians {
+                        world.play_animation(m.entity, "idle")?;
+                    }
+                    *stood = true;
+                }
+                if ready.is_none() {
+                    match made.try_recv() {
+                        Ok(m) => *ready = Some(m.map_err(bad)?),
+                        Err(TryRecvError::Empty) => {}
+                        Err(TryRecvError::Disconnected) => {
+                            return Err(bad("making a town piece stopped"));
+                        }
+                    }
+                }
+                if *stood && ready.is_some() {
+                    let made = ready.take().expect("checked");
                     // Quiet, part of the place (music.json `pieces.world`).
                     let heard = &music.pieces.world;
                     for (m, part) in self.musicians.iter().zip(made.parts) {
@@ -982,28 +1212,46 @@ impl Band {
                         onsets: made.onsets,
                     };
                 }
-                Err(TryRecvError::Empty) => {}
-                Err(TryRecvError::Disconnected) => {
-                    return Err(bad("making a town piece stopped"));
-                }
-            },
+            }
             State::Playing {
                 since,
                 seconds,
                 onsets,
             } => {
-                let t = now - since;
+                let t = now - *since;
                 if t >= *seconds {
                     for m in &self.musicians {
                         m.hands(world, &[], 0.0)?;
+                        m.let_go(world)?;
+                        world.play_animation(m.entity, &handling.clip)?;
+                    }
+                    self.state = State::PuttingDown {
+                        since: now,
+                        down: false,
+                    };
+                } else {
+                    for (m, o) in self.musicians.iter().zip(onsets.iter()) {
+                        m.hands(world, o, t)?;
+                    }
+                }
+            }
+            State::PuttingDown { since, down } => {
+                let t = now - *since;
+                if !*down && t >= handling.swap_s {
+                    for m in &self.musicians {
+                        m.put_down(world)?;
+                    }
+                    *down = true;
+                }
+                if t >= handling.seconds {
+                    let ids = self.entities();
+                    for e in ids {
+                        let clip = self.rest_clip();
+                        world.play_animation(e, &clip)?;
                     }
                     let rest =
                         spec.rest_s[0] + (spec.rest_s[1] - spec.rest_s[0]) * roll(&mut self.seed);
                     self.state = State::Rest(now + rest);
-                } else {
-                    for (m, o) in self.musicians.iter().zip(onsets) {
-                        m.hands(world, o, t)?;
-                    }
                 }
             }
         }
@@ -1012,6 +1260,39 @@ impl Band {
 }
 
 impl Musician {
+    /// The instrument from the floor into the hands: on the bone, the arms'
+    /// hold faded in, the hands to their places.
+    fn take_up(&self, world: &mut World) -> EngineResult<()> {
+        for p in &self.parts {
+            world.attach_to_bone(p.entity, self.entity, self.posed.bone, place_of(p.held))?;
+        }
+        world.play_layer(
+            self.entity,
+            HANDS,
+            &hold_clip_name(&self.kind),
+            hold_play(&self.posed, 0.35),
+        )?;
+        self.hands(world, &[], 0.0)
+    }
+
+    /// The hands let go of the instrument (it is still on the body).
+    fn let_go(&self, world: &mut World) -> EngineResult<()> {
+        world.stop_layer(self.entity, HANDS, 0.35)?;
+        for hand in [Hand::Right, Hand::Left] {
+            world.set_hand_ik(self.entity, hand, None)?;
+        }
+        Ok(())
+    }
+
+    /// The instrument down on the floor beside the player.
+    fn put_down(&self, world: &mut World) -> EngineResult<()> {
+        for p in &self.parts {
+            world.detach(p.entity)?;
+            world.set_place(p.entity, place_of(p.down))?;
+        }
+        Ok(())
+    }
+
     /// Both hands to their places on the instrument, moved by the part's notes.
     fn hands(&self, world: &mut World, onsets: &[f32], t: f32) -> EngineResult<()> {
         if let (Some(local), Some(r)) = (self.posed.tool, &self.posed.right) {
@@ -1197,5 +1478,67 @@ mod tests {
         }
         let d = (places[0].1 - places[2].1).abs();
         assert!((d - 2.4).abs() < 0.01, "{d}");
+    }
+
+    /// The inn's player comes alone and on some nights only, the same
+    /// nights every time it is asked; the market band every day, whole.
+    #[test]
+    fn the_inn_has_one_player_on_some_nights() {
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let spec = crate::townsfolk::FolkSpec::load(&root)
+            .expect("townsfolk.json loads")
+            .musicians;
+        let inn = spec.bands.iter().find(|b| b.post == "inn").unwrap();
+        let market = spec.bands.iter().find(|b| b.post == "market").unwrap();
+        let days = 400u64;
+        let mut nights = 0;
+        let mut played = std::collections::BTreeSet::new();
+        for day in 0..days {
+            if let Some(who) = inn.who("oakhaven", day) {
+                assert_eq!(who.len(), 1);
+                played.insert(who[0]);
+                nights += 1;
+            }
+            assert_eq!(inn.who("oakhaven", day), inn.who("oakhaven", day));
+            assert_eq!(market.who("oakhaven", day).map(|w| w.len()), Some(3));
+        }
+        let share = nights as f32 / days as f32;
+        assert!((share - inn.days).abs() < 0.07, "{share}");
+        assert_eq!(played.len(), inn.instruments.len(), "every instrument comes some night");
+        // Another town has its own nights.
+        let same = (0..days)
+            .filter(|d| inn.who("oakhaven", *d).is_some() == inn.who("valenport", *d).is_some())
+            .count();
+        assert!(same < days as usize * 9 / 10);
+    }
+
+    /// An instrument put down lies on the floor beside its player, on its
+    /// flattest side.
+    #[test]
+    fn an_instrument_lies_on_the_floor_beside_its_player() {
+        let mut lute = Mesh::new();
+        lute.add_box(Vec3::new(0.0, 0.4, 0.0), Vec3::new(0.35, 0.9, 0.1), rgb(120, 80, 40))
+            .unwrap();
+        let feet = Vec3::new(3.0, 1.5, -2.0);
+        let m = lying(&[lute.clone()], feet, 90.0, [0.5, 0.25]);
+        let (lo, hi) = lute.bounds().unwrap();
+        let corners: Vec<Vec3> = (0..8)
+            .map(|i| {
+                let c = Vec3::new(
+                    if i & 1 == 0 { lo.x } else { hi.x },
+                    if i & 2 == 0 { lo.y } else { hi.y },
+                    if i & 4 == 0 { lo.z } else { hi.z },
+                );
+                m.transform_point3(c)
+            })
+            .collect();
+        let low = corners.iter().map(|c| c.y).fold(f32::MAX, f32::min);
+        let high = corners.iter().map(|c| c.y).fold(f32::MIN, f32::max);
+        assert!((low - feet.y).abs() < 1e-3, "on the floor: {low}");
+        assert!((high - low - 0.1).abs() < 1e-3, "flat: {}", high - low);
+        let mid = corners.iter().sum::<Vec3>() / 8.0;
+        let off = mid - feet;
+        // Facing +X (yaw 90): left is -Z, in front is +X.
+        assert!((off.x - 0.25).abs() < 1e-3 && (off.z + 0.5).abs() < 1e-3, "{off}");
     }
 }
