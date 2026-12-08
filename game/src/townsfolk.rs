@@ -21,6 +21,7 @@ use crate::outfit::{Wardrobe, Wear};
 use crate::towns::Planned;
 use actors_core::ClipLibraryClips;
 use engine::prelude::*;
+use engine::settlement::interior::{plan_interior, InteriorFloor, InteriorSpotKind, InteriorUse};
 use engine::settlement::life::{pose, Job, TownLife};
 use engine::settlement::town::{BuildingKind, FixtureKind, TownPlan};
 use engine::townsfolk::plan_yaw_deg;
@@ -223,6 +224,78 @@ pub fn band_spot(
     None
 }
 
+/// Where a band of `n` plays inside the town's inn, if it stands open and
+/// has a place for a bard: the first by the hearth (the room's `Play`
+/// spot), the others on free floor beside, `spacing` apart, clear of the
+/// seats and of the keeper's ways to the tables, all facing the room.
+/// Feet in the world and the yaw (degrees) of each.
+pub fn band_inside(plan: &TownPlan, n: usize, spacing: f32) -> Option<Vec<(Vec3, f32)>> {
+    let b = crate::towns::open_buildings(plan).find(|b| b.kind == BuildingKind::Inn)?;
+    let room = plan_interior(b, InteriorUse::Own);
+    let play = (room.spots.iter())
+        .find(|s| s.storey == 0 && s.kind == InteriorSpotKind::Play)
+        .copied()?;
+    let floor = InteriorFloor::new(&room, 0);
+    let g = room.storeys[0];
+    let mid = [(g.a0 + g.a1) / 2.0, (g.b0 + g.b1) / 2.0];
+    let seg = |p: [f64; 2], a: [f64; 2], c: [f64; 2]| {
+        let (vx, vz) = (c[0] - a[0], c[1] - a[1]);
+        let t = (((p[0] - a[0]) * vx + (p[1] - a[1]) * vz) / (vx * vx + vz * vz).max(1e-9))
+            .clamp(0.0, 1.0);
+        (p[0] - a[0] - vx * t).hypot(p[1] - a[1] - vz * t)
+    };
+    // Room for a body with an instrument, away from where others sit,
+    // stand and walk.
+    let ok = |a: f64, bb: f64| {
+        (0..8).all(|k| {
+            let t = k as f64 * std::f64::consts::FRAC_PI_4;
+            floor.free(a + 0.25 * t.cos(), bb + 0.25 * t.sin())
+        }) && (room.spots.iter()).all(|s| {
+            s.storey != 0 || s.kind == InteriorSpotKind::Play || (s.a - a).hypot(s.b - bb) >= 0.9
+        }) && (room.routes.iter().filter(|r| r.storey == 0))
+            .all(|r| r.points.windows(2).all(|w| seg([a, bb], w[0], w[1]) >= 0.6))
+    };
+    let mut free: Vec<[f64; 2]> = vec![];
+    let reach = 4.0;
+    let steps = (reach / 0.2) as i64;
+    for i in -steps..=steps {
+        for j in -steps..=steps {
+            let (a, bb) = (play.a + i as f64 * 0.2, play.b + j as f64 * 0.2);
+            if (a - play.a).hypot(bb - play.b) <= reach && ok(a, bb) {
+                free.push([a, bb]);
+            }
+        }
+    }
+    free.sort_by(|p, q| {
+        (p[0] - play.a)
+            .hypot(p[1] - play.b)
+            .total_cmp(&(q[0] - play.a).hypot(q[1] - play.b))
+    });
+    let mut at: Vec<[f64; 2]> = vec![];
+    for p in free {
+        if at.len() < n && (at.iter()).all(|q| (p[0] - q[0]).hypot(p[1] - q[1]) >= spacing as f64) {
+            at.push(p);
+        }
+    }
+    if at.len() < n {
+        return None;
+    }
+    let (ux, uz) = (b.angle.cos(), b.angle.sin());
+    Some(
+        at.into_iter()
+            .map(|[a, bb]| {
+                // Facing the middle of the room.
+                let (da, db) = (mid[0] - a, mid[1] - bb);
+                let (dx, dz) = (ux * da + b.vx * db, uz * da + b.vz * db);
+                (
+                    crate::towns::in_building(b, a, g.y, bb),
+                    (dx.atan2(dz)).to_degrees() as f32,
+                )
+            })
+            .collect(),
+    )
+}
+
 /// Where someone talking to a person at `spot` stands: this far in front.
 pub const TALK_FRONT_M: f64 = 2.2;
 
@@ -355,11 +428,23 @@ pub struct Giver {
     pub town: String,
 }
 
-/// A drawn town waiting for its people's looks.
+/// A drawn town waiting for its people's looks and its day plan.
 struct Waiting {
     place: String,
     people: String,
     planned: Arc<Planned>,
+    /// Who lives there and the streets they walk, from its own thread.
+    life: Receiver<TownLife>,
+    ready: Option<TownLife>,
+}
+
+/// A quest person about to be put at their post (one a frame).
+struct Coming {
+    person: Person,
+    people: String,
+    town: String,
+    feet: Vec3,
+    yaw_deg: f32,
 }
 
 /// Opens a clip pack as an Actors clip library.
@@ -685,6 +770,8 @@ pub struct Folk {
     giver_models: BTreeMap<String, Vec<BuiltGiver>>,
     building: BTreeMap<String, Receiver<Result<Built, String>>>,
     waiting: Vec<Waiting>,
+    /// Quest people on their way to their posts.
+    coming: Vec<Coming>,
     towns: BTreeMap<String, LifeTownId>,
     givers: Vec<Giver>,
     /// Seconds each people's looks took to dress (for the verify report).
@@ -722,6 +809,7 @@ impl Folk {
             giver_models: BTreeMap::new(),
             building: BTreeMap::new(),
             waiting: vec![],
+            coming: vec![],
             towns: BTreeMap::new(),
             givers: vec![],
             dressed_s: BTreeMap::new(),
@@ -755,10 +843,27 @@ impl Folk {
                 .map_err(|e| e.to_string())?;
             self.building.insert(people.clone(), rx);
         }
+        // Who lives in the town, the streets as ways and its open rooms:
+        // planned beside the game, never in a frame.
+        let (tx, life) = channel();
+        let (plan, share) = (planned.clone(), self.spec.share);
+        std::thread::Builder::new()
+            .name(format!("town life {place}"))
+            .spawn(move || {
+                engine::parallel::background_thread();
+                let mut life = TownLife::new(&plan.plan, plan.plan.seed, share);
+                // Open buildings are drawn with their insides: the people
+                // who go in are seen at their places.
+                life.open_rooms(&plan.plan);
+                let _ = tx.send(life);
+            })
+            .map_err(|e| e.to_string())?;
         self.waiting.push(Waiting {
             place: place.to_string(),
             people,
             planned,
+            life,
+            ready: None,
         });
         Ok(())
     }
@@ -789,12 +894,29 @@ impl Folk {
         }
         let mut i = 0;
         while i < self.waiting.len() {
-            if self.looks.contains_key(&self.waiting[i].people) {
+            let w = &mut self.waiting[i];
+            if w.ready.is_none() {
+                match w.life.try_recv() {
+                    Ok(life) => w.ready = Some(life),
+                    Err(std::sync::mpsc::TryRecvError::Empty) => {}
+                    Err(_) => {
+                        return Err(EngineError::InvalidValue(format!(
+                            "planning the people of {} stopped",
+                            w.place
+                        )))
+                    }
+                }
+            }
+            if w.ready.is_some() && self.looks.contains_key(&w.people) {
                 let w = self.waiting.remove(i);
                 self.put_out(world, w, ground)?;
             } else {
                 i += 1;
             }
+        }
+        // One quest person a frame: each is a full character.
+        if let Some(c) = self.coming.pop() {
+            self.stand_giver(world, c)?;
         }
         self.engine.tick(world, hours, ground)
     }
@@ -828,6 +950,42 @@ impl Folk {
         Ok(built.people)
     }
 
+    /// Puts a quest person at their post.
+    fn stand_giver(&mut self, world: &mut World, c: Coming) -> EngineResult<()> {
+        let p = &c.person;
+        let models = self.giver_models.get(&c.people);
+        let g = models
+            .and_then(|m| m.iter().find(|g| g.id == p.id))
+            .ok_or_else(|| EngineError::InvalidValue(format!("{} was not dressed", p.id)))?;
+        let feet = c.feet;
+        let e = world.spawn_animated(
+            g.model.clone(),
+            Place::new(feet.x, feet.y, feet.z)
+                .with_yaw_deg(c.yaw_deg)
+                .with_scale(g.scale),
+        )?;
+        for (m, wgt) in &g.face {
+            world.set_morph_weight(e, m, *wgt)?;
+        }
+        let clip = self.spec.clip_of(&self.spec.givers[&p.id].pose);
+        world.play_animation(e, &clip)?;
+        world.set_label(
+            e,
+            Label::new(p.name.clone())
+                .size(15.0)
+                .color(rgb(240, 222, 180)),
+        )?;
+        self.givers.push(Giver {
+            id: p.id.clone(),
+            name: p.name.clone(),
+            entity: e,
+            feet,
+            yaw_deg: c.yaw_deg,
+            town: c.town,
+        });
+        Ok(())
+    }
+
     fn put_out(
         &mut self,
         world: &mut World,
@@ -835,7 +993,7 @@ impl Folk {
         ground: &dyn Fn(f32, f32) -> f32,
     ) -> EngineResult<()> {
         let plan = &w.planned.plan;
-        let life = TownLife::new(plan, plan.seed, self.spec.share);
+        let life = w.ready.expect("put out once its life is planned");
         let ids = &self.looks[&w.people];
         let looks = (life.residents.iter())
             .map(|r| {
@@ -858,43 +1016,33 @@ impl Folk {
                     p.id, p.post, w.place
                 ))
             })?;
-            let models = self.giver_models.get(&w.people);
-            let g = models
-                .and_then(|m| m.iter().find(|g| g.id == p.id))
-                .ok_or_else(|| EngineError::InvalidValue(format!("{} was not dressed", p.id)))?;
             let (x, z) = (spot[0] as f32, spot[1] as f32);
-            let feet = Vec3::new(x, ground(x, z), z);
-            let yaw = plan_yaw_deg(spot[2]);
-            let e = world.spawn_animated(
-                g.model.clone(),
-                Place::new(feet.x, feet.y, feet.z)
-                    .with_yaw_deg(yaw)
-                    .with_scale(g.scale),
-            )?;
-            for (m, wgt) in &g.face {
-                world.set_morph_weight(e, m, *wgt)?;
-            }
-            let clip = self.spec.clip_of(&self.spec.givers[&p.id].pose);
-            world.play_animation(e, &clip)?;
-            world.set_label(
-                e,
-                Label::new(p.name.clone())
-                    .size(15.0)
-                    .color(rgb(240, 222, 180)),
-            )?;
-            self.givers.push(Giver {
-                id: p.id.clone(),
-                name: p.name.clone(),
-                entity: e,
-                feet,
-                yaw_deg: yaw,
+            self.coming.push(Coming {
+                person: p,
+                people: w.people.clone(),
                 town: w.place.clone(),
+                feet: Vec3::new(x, ground(x, z), z),
+                yaw_deg: plan_yaw_deg(spot[2]),
             });
         }
         // Where the town's band plays: each band whose post the town has.
         let m = &self.spec.musicians;
         for (i, b) in m.bands.iter().enumerate() {
             let n = b.instruments.len();
+            // By the hearth where the house stands open, else before it.
+            let inside = (b.inside)
+                .then(|| band_inside(plan, n, m.spacing_inside_m))
+                .flatten();
+            if let Some(places) = inside {
+                self.bands.push(BandSite {
+                    town: w.place.clone(),
+                    people: w.people.clone(),
+                    band: i,
+                    places,
+                    out: None,
+                });
+                continue;
+            }
             let Some(spot) = band_spot(plan, &b.post, b.aside_m as f64, n, m.spacing_m) else {
                 eprintln!(
                     "solvane: {} has no free place by its {} for a band",
@@ -998,6 +1146,15 @@ impl Folk {
     }
 
     /// The towns whose folk are out.
+    /// How many people are seen inside open buildings (at a seat in the
+    /// inn, behind a counter, in a pew).
+    pub fn seen_indoors(&self) -> usize {
+        (self.towns.values())
+            .flat_map(|t| self.engine.people(*t))
+            .filter(|p| p.building.is_some() && !p.inside)
+            .count()
+    }
+
     pub fn towns(&self) -> impl Iterator<Item = &str> {
         self.towns.keys().map(String::as_str)
     }
@@ -1061,6 +1218,26 @@ mod tests {
                     p.id,
                     p.post
                 );
+            }
+            // An inn that stands open has room for the band by its hearth,
+            // each player on free floor of their own.
+            let m = &spec.musicians;
+            let open_inn = crate::towns::open_buildings(&plan)
+                .find(|b| b.kind == BuildingKind::Inn)
+                .map(|b| plan_interior(b, InteriorUse::Own));
+            if let Some(room) = open_inn {
+                let bard = (room.spots.iter()).any(|s| s.kind == InteriorSpotKind::Play);
+                let n = (m.bands.iter().filter(|b| b.inside))
+                    .map(|b| b.instruments.len())
+                    .max()
+                    .unwrap_or(0);
+                let places = band_inside(&plan, n, m.spacing_inside_m);
+                assert_eq!(places.is_some(), bard, "{town}: the band by the hearth");
+                for (i, a) in places.iter().flatten().enumerate() {
+                    for b in places.iter().flatten().skip(i + 1) {
+                        assert!(a.0.distance(b.0) >= m.spacing_inside_m - 0.01);
+                    }
+                }
             }
         }
     }

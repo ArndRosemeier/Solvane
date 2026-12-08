@@ -4,8 +4,10 @@
 //! with it.
 //!
 //! Engine-free, built from the same pieces `land::spawn_pieces` makes solid
-//! (boxes, cylinders and low arches; trees and rocks are drawn without
-//! bodies), so it agrees with what the player bumps into.
+//! (boxes, cylinders and low arches), so it agrees with what the player
+//! bumps into there. Trees and rocks are not on it (the scattered ones
+//! stream in with their tiles): they are Engine solids, and a body slides
+//! round them step by step (`land::walk_body`).
 
 use solvane_areas::data::PartShape;
 use solvane_areas::{Area, Piece};
@@ -89,6 +91,15 @@ impl WalkMap {
 
     fn inside(&self, x: f32, z: f32) -> bool {
         x >= self.min[0] && z >= self.min[1] && x < self.min[0] + self.nx as f32 * CELL_M && z < self.min[1] + self.nz as f32 * CELL_M
+    }
+
+    /// Opens the cell at (x, z): a place made to be stood on (a camp's
+    /// spot beside a post) stays reachable whatever was blocked round it.
+    pub fn open_at(&mut self, x: f32, z: f32) {
+        if self.inside(x, z) {
+            let (i, j) = self.cell(x, z);
+            self.blocked[j * self.nx + i] = false;
+        }
     }
 
     /// Is the ground at (x, z) blocked? Outside the map is open.

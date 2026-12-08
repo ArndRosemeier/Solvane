@@ -15,8 +15,8 @@
 
 use engine::prelude::*;
 use engine::settlement::draw::{
-    chimney_tops, prepare_town, spawn_town_solids, spawn_town_with, HandOver, PreparedTown,
-    SpawnedTown, TownLook, DAYLIGHT_GLOW_CHANNEL,
+    chimney_tops, prepare_town, spawn_town_solids_on, spawn_town_with, HandOver, PreparedTown,
+    SpawnedTown, TownLook, DAYLIGHT_GLOW_CHANNEL, NIGHT_WINDOW_GLOW_CHANNEL,
 };
 use engine::settlement::farmland::farmland_reach;
 use engine::settlement::geom2::point_in_poly;
@@ -399,9 +399,17 @@ impl InsideLights {
 }
 
 /// The daylight that falls in through the windows of the open buildings:
-/// their panes glow with the day and go dark at night (`daylight` 0..1).
+/// their panes glow with the day and go dark at night; and the lamp light
+/// in the windows of the houses, which comes on as the day goes
+/// (`daylight` 0..1).
 pub fn set_window_daylight(world: &mut World, daylight: f32) -> EngineResult<()> {
-    world.set_glow_channel(DAYLIGHT_GLOW_CHANNEL, daylight.clamp(0.02, 1.0), None)
+    let daylight = daylight.clamp(0.0, 1.0);
+    world.set_glow_channel(DAYLIGHT_GLOW_CHANNEL, daylight.max(0.02), None)?;
+    world.set_glow_channel(
+        NIGHT_WINDOW_GLOW_CHANNEL,
+        1.0 - daylight,
+        Some(Color::rgb(255, 178, 102)),
+    )
 }
 
 /// A town built on its own thread: its plan and the town ready to spawn
@@ -413,7 +421,13 @@ struct Built {
     planned: Arc<Planned>,
     town: PreparedTown,
     lights: InsideLights,
+    /// Its farm animals, read and made ready on the thread too.
+    herds: Option<crate::livestock::Planting>,
 }
+
+/// Herds put down a frame while a town comes in (each is a few animals
+/// added to their crowds: well under a millisecond).
+const HERDS_A_FRAME: usize = 3;
 
 /// The last steps of a town coming in, one a frame.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -551,6 +565,7 @@ impl NearTowns {
         TownLook {
             hens: self.livestock.is_none(),
             interiors: true,
+            lit_windows: true,
             ..TownLook::default()
         }
     }
@@ -586,7 +601,8 @@ impl NearTowns {
         let land = &towns.land;
         let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
         spawn_town_with(world, plan, &height, self.look())?;
-        spawn_town_solids(world, plan, true)?;
+        // (With the ground: the fences and hedges round the back yards too.)
+        spawn_town_solids_on(world, plan, true, &height)?;
         let lights = InsideLights::of(plan);
         for step in [Last::Lights, Last::Livestock, Last::Cats, Last::Smoke] {
             self.finish(world, &planned, &lights, step)?;
@@ -645,6 +661,7 @@ impl NearTowns {
             let reach = if waiting { NEAR_M } else { PREPARE_M };
             if let Some(k) = self.nearest_far(near, reach) {
                 let (towns, look) = (self.towns.clone(), self.look());
+                let shelf = self.livestock.as_ref().map(|l| l.shelf());
                 let build = std::thread::Builder::new()
                     .name("solvane-town".into())
                     .spawn(move || {
@@ -656,10 +673,15 @@ impl NearTowns {
                         let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
                         let town = prepare_town(&planned.plan, &height, look, true)?;
                         let lights = InsideLights::of(&planned.plan);
+                        // The animal models are read here, not in a frame.
+                        let herds = (shelf.as_ref())
+                            .map(|s| s.prepare(&planned.plan))
+                            .transpose()?;
                         Ok(Some(Built {
                             planned,
                             town,
                             lights,
+                            herds,
                         }))
                     })
                     .map_err(|e| EngineError::InvalidValue(format!("a town's thread: {e}")))?;
@@ -694,13 +716,26 @@ impl NearTowns {
                     Stage::Arriving(built, spawned)
                 };
             }
-            Stage::Finishing(built, step) => {
+            Stage::Finishing(mut built, step) => {
                 let t = std::time::Instant::now();
-                self.finish(world, &built.planned, &built.lights, step)?;
+                let mut more = false;
+                match (step, built.herds.as_mut(), self.livestock.as_mut()) {
+                    // A few herds a frame, all made ready on the town's thread.
+                    (Last::Livestock, Some(herds), Some(l)) => {
+                        let land = self.towns.land.clone();
+                        let ground = |x: f32, z: f32| land.height(x, z);
+                        more = !l.plant_some(world, herds, &ground, HERDS_A_FRAME)?;
+                    }
+                    _ => self.finish(world, &built.planned, &built.lights, step)?,
+                }
                 let ms = t.elapsed().as_secs_f32() * 1000.0;
                 let worst = &mut self.arrivals.last_steps_ms[step as usize];
                 *worst = worst.max(ms);
                 self.arrivals.frames += 1;
+                if more {
+                    self.stage[k] = Stage::Finishing(built, step);
+                    return Ok(None);
+                }
                 let next = match step {
                     Last::Lights => Last::Livestock,
                     Last::Livestock => Last::Cats,
@@ -708,9 +743,7 @@ impl NearTowns {
                     Last::Smoke => {
                         self.arrivals.towns += 1;
                         let towns = &self.towns;
-                        return Ok(Some(
-                            towns.land.map.places[towns.towns[k].place].id.clone(),
-                        ));
+                        return Ok(Some(towns.land.map.places[towns.towns[k].place].id.clone()));
                     }
                 };
                 self.stage[k] = Stage::Finishing(built, next);

@@ -5,6 +5,7 @@
 //! the models [`CreatureLooks`] names.
 
 use serde::Deserialize;
+use solvane_rules::world_rules::LifeAct;
 use solvane_rules::Rules;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -30,11 +31,48 @@ pub struct Camp {
     pub name: String,
     /// Metres in the map's frame (x, z).
     pub at: [f32; 2],
+    /// A camp that is a place (fire, shelters, totem): its people live at
+    /// the spots it has for them (`ai.json` camp_life) and take no `at`.
+    #[serde(default)]
+    pub site: Option<CampSite>,
     /// A camp under the ground (a dungeon's): the height of the floor it
     /// stands on, roughly; each mob stands on the floor found under it.
     #[serde(default)]
     pub y: Option<f32>,
+    /// A camp on the move: its mobs walk this way together and are at
+    /// home wherever they are on it.
+    #[serde(default)]
+    pub patrol: Option<Patrol>,
     pub mobs: Vec<CampMob>,
+}
+
+/// The way a patrol walks. Its mobs' `at` is their place in the file:
+/// metres to the right of and behind the one in front ([1.5, 2] walks
+/// on the right, two steps back).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Patrol {
+    /// The points it walks through, relative to the camp's `at`, from the
+    /// first to the last and back.
+    pub route: Vec<[f32; 2]>,
+    /// How long it stops at each point to look round (seconds, from..to).
+    pub pause_s: [f32; 2],
+}
+
+/// What stands at a camp (Engine's `settlement::camp` builds it from the seed).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields, tag = "kind", rename_all = "snake_case")]
+pub enum CampSite {
+    /// An open camp round a cook fire: hide lean-tos (two beds each), logs
+    /// to sit on, gear, and at will a bone totem with standing stones behind.
+    Bivouac {
+        seed: u32,
+        shelters: usize,
+        #[serde(default)]
+        totem: bool,
+        #[serde(default)]
+        stones: usize,
+    },
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -44,10 +82,19 @@ pub struct CampMob {
     /// the boss's own).
     pub creature: String,
     pub level: u32,
-    /// Relative to the camp.
+    /// Relative to the camp (not in a camp with a `site`: there it takes
+    /// a spot of the camp).
+    #[serde(default)]
     pub at: [f32; 2],
     #[serde(default)]
     pub yaw_deg: f32,
+    /// Its part in the life of a camp with a `site` (`ai.json` camp_life roles).
+    #[serde(default = "folk")]
+    pub role: String,
+}
+
+fn folk() -> String {
+    "folk".into()
 }
 
 #[derive(Debug)]
@@ -104,6 +151,63 @@ impl EncountersFile {
                     }
                 }
                 looks.models_of(&mob.creature)?;
+                if c.site.is_some() {
+                    if !rules.ai.camp_life.roles.contains_key(&mob.role) {
+                        return Err(EncounterError(format!(
+                            "camp {}: {} has role {}, which ai.json camp_life does not know",
+                            c.id, mob.creature, mob.role
+                        )));
+                    }
+                    if mob.at != [0.0, 0.0] || mob.yaw_deg != 0.0 {
+                        return Err(EncounterError(format!(
+                            "camp {}: {} has a place of its own, but the camp's site places its people",
+                            c.id, mob.creature
+                        )));
+                    }
+                } else if mob.role != folk() {
+                    return Err(EncounterError(format!(
+                        "camp {}: {} has a role, but the camp has no site to live in",
+                        c.id, mob.creature
+                    )));
+                }
+            }
+            if let Some(p) = &c.patrol {
+                let mut why = Vec::new();
+                if c.site.is_some() || c.y.is_some() {
+                    why.push("walks on the land, without a site or a `y`");
+                }
+                if p.route.len() < 2
+                    || p.route.windows(2).any(|w| (w[0][0] - w[1][0]).hypot(w[0][1] - w[1][1]) < 1.0)
+                {
+                    why.push("needs a route of two or more points, each a metre or more from the last");
+                }
+                if !(p.pause_s[0] >= 0.0 && p.pause_s[0] <= p.pause_s[1]) {
+                    why.push("pauses from..to seconds");
+                }
+                if c.mobs.iter().any(|m| m.yaw_deg != 0.0) {
+                    why.push("faces the way it walks (no `yaw_deg`)");
+                }
+                if !why.is_empty() {
+                    return Err(EncounterError(format!(
+                        "camp {}: a patrol {}",
+                        c.id,
+                        why.join("; ")
+                    )));
+                }
+            }
+            if c.site.is_some() && c.y.is_some() {
+                return Err(EncounterError(format!(
+                    "camp {}: a site is built on the land, not under the ground (it has a `y`)",
+                    c.id
+                )));
+            }
+            if let Some(CampSite::Bivouac { shelters, stones, totem, .. }) = &c.site {
+                if !(1..=6).contains(shelters) || *stones > 9 || (*stones > 0 && !totem) {
+                    return Err(EncounterError(format!(
+                        "camp {}: a bivouac has 1 to 6 shelters and up to 9 stones behind a totem",
+                        c.id
+                    )));
+                }
             }
         }
         Ok(m.camps.clone())
@@ -117,6 +221,11 @@ pub struct ModelLook {
     pub run_mps: f32,
     #[serde(default = "one")]
     pub scale: f32,
+    /// What it can do in a camp besides standing and walking: the clip in
+    /// its file for each act (`ai.json` camp_life). A creature only goes
+    /// where its model can do something.
+    #[serde(default)]
+    pub life: BTreeMap<LifeAct, String>,
     /// This model's own clip names, where they are not the file's `clips`
     /// (an ooze that has no run uses its walk faster).
     #[serde(default)]
@@ -180,6 +289,17 @@ pub struct CreatureLooks {
 impl CreatureLooks {
     pub fn load(path: &Path) -> Result<Self, EncounterError> {
         let looks: CreatureLooks = read(path)?;
+        for (id, m) in &looks.models {
+            if let Some(a) = [LifeAct::Idle, LifeAct::Walk]
+                .iter()
+                .find(|a| m.life.contains_key(a))
+            {
+                return Err(EncounterError(format!(
+                    "model look {id}: {} is not a life clip (the file's `clips` name it)",
+                    a.id()
+                )));
+            }
+        }
         for (id, c) in &looks.creatures {
             if c.models.is_empty() {
                 return Err(EncounterError(format!("creature look {id} has no model")));

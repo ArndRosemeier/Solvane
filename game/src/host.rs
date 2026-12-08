@@ -20,12 +20,16 @@ use solvane_areas::{Site, SiteKind};
 use solvane_rules::data::{Rank, TargetKind};
 use solvane_rules::fight::{FightEvent, Pos, Space};
 use solvane_rules::inventory::{Inventory, Refusal as ItemRefusal};
-use solvane_rules::world_rules::AggroInput;
+use solvane_rules::world_rules::{AggroInput, LifeAct};
 use solvane_rules::{Fight, Rules, Side, UnitId};
 use std::collections::BTreeMap;
 
 #[path = "host_items.rs"]
 mod items;
+#[path = "host_life.rs"]
+mod life;
+#[path = "host_patrol.rs"]
+mod patrol;
 #[path = "host_net.rs"]
 mod net;
 #[path = "host_portal.rs"]
@@ -39,6 +43,8 @@ mod xp;
 pub use items::{
     player_may, sheet_for, starting_inventory, upgrades, Corpse, CORPSE_LOOT_S, LOOT_RANGE_M,
 };
+pub use life::{Life, LifeLook, Spot};
+pub use patrol::PatrolWalk;
 pub use net::{follow, AvatarNet, Born, MobNet, NetTick, Publisher, Seen, WorldSnap};
 pub use portal::{
     gate_node_id, DoorEnd, DoorLook, Doorway, TravelNode, ATTUNE_M, DOOR_AHEAD_M, GATE_HERE_M,
@@ -66,6 +72,9 @@ pub const FORCED_MPS: f32 = 24.0;
 /// Mobs keep their centre this far from whoever they fight, so bodies don't
 /// overlap (well inside melee reach).
 pub const PERSONAL_M: f32 = 1.3;
+/// A body held back by something solid leads the fight once the fight's
+/// place is this far ahead of it (m).
+pub const HELD_LEAD_M: f32 = 1.5;
 
 /// How fast players move, from the rules (`combat.json` run_speed and
 /// `world.json` movement).
@@ -465,6 +474,11 @@ pub struct Mob {
     pub speed_mps: f32,
     /// A wild animal (game/src/wildlife.rs moves it), and how it meets people.
     pub wild: Option<WildWay>,
+    /// What it is doing in its camp (host_life.rs); `Idle` in a fight,
+    /// walking home, dead, or with no camp life.
+    pub act: LifeAct,
+    /// Its life in a camp that is a place (the host's own; guests see `act`).
+    pub life: Option<Life>,
 }
 
 /// How a wild animal meets people (`data/wildlife.json` behaviour).
@@ -505,6 +519,8 @@ pub struct MobOrder {
     pub yaw_deg: f32,
     /// Put it here at once (a respawn).
     pub teleport: Option<[f32; 3]>,
+    /// What it is doing in its camp, for its animation.
+    pub act: LifeAct,
 }
 
 pub struct Host {
@@ -517,6 +533,12 @@ pub struct Host {
     fight: Fight<'static>,
     mobs: BTreeMap<UnitId, Mob>,
     camps: Vec<Camp>,
+    /// The spots of each camp that is a place (by camp index), and the
+    /// hour of the day its people live by (host_life.rs).
+    camp_spots: Vec<Vec<Spot>>,
+    hour: f32,
+    /// The camps that walk a route, by camp index (host_patrol.rs).
+    patrols: BTreeMap<usize, PatrolWalk>,
     /// Where feet can go (walls block); None walks straight.
     walk: Option<std::sync::Arc<crate::nav::WalkMap>>,
     /// Mobs that respawned and must be put back by Engine.
@@ -585,6 +607,9 @@ impl Host {
             fight,
             mobs: BTreeMap::new(),
             camps: vec![],
+            camp_spots: vec![],
+            patrols: BTreeMap::new(),
+            hour: 12.0,
             walk: None,
             respawned: vec![],
             corpses: BTreeMap::new(),
@@ -741,7 +766,6 @@ impl Host {
         Ok(who)
     }
 
-    /// Puts `camps` in the world; `height(x, z)` gives the ground.
     /// Puts every camp's mobs in the world. `floor(x, z, y)` is the
     /// height a mob stands at: the ground, or for a camp under the ground
     /// (`Camp::y`) the floor found under `y` (an error if there is none).
@@ -835,6 +859,8 @@ impl Host {
                 route_goal: [0.0; 3],
                 speed_mps: 0.0,
                 wild: None,
+                act: LifeAct::Idle,
+                life: None,
             },
         );
         self.emit(Event::MobSpawned { unit });
@@ -916,6 +942,8 @@ impl Host {
                 route_goal: [0.0; 3],
                 speed_mps: 0.0,
                 wild: Some(way),
+                act: LifeAct::Idle,
+                life: None,
             },
         );
         self.emit(Event::MobSpawned { unit });
@@ -1368,8 +1396,9 @@ impl Host {
         self.update_site(who);
     }
 
-    /// Engine's report of where a mob is.
-    pub fn report_mob(&mut self, unit: UnitId, feet: [f32; 3]) {
+    /// Engine's report of where a mob is. `held`: something solid in its
+    /// way (a trunk, a rock, a fence) kept its body from the step it was told.
+    pub fn report_mob(&mut self, unit: UnitId, feet: [f32; 3], held: bool) {
         if let Some(m) = self.mobs.get_mut(&unit) {
             m.feet = feet;
             // The body follows the fight's place; it only leads where it
@@ -1377,8 +1406,18 @@ impl Host {
             // body's x and z back every frame wiped the fight's step at each
             // tick, so a chasing mob ran one frame in three (Arnd, 0.077).
             if !m.gone && m.dead_since.is_none() {
-                let p = self.fight.unit(unit).pos();
-                if m.route.is_empty() {
+                let u = self.fight.unit(unit);
+                let p = u.pos();
+                // In its camp or on its round, out of any fight, the body is
+                // all there is: the fight learns where it went.
+                let own_way = (m.life.is_some() || self.patrols.contains_key(&m.camp))
+                    && !u.engaged()
+                    && !m.returning;
+                // Held back until the fight's place is well ahead (the far
+                // side of a fence): the body leads, so nothing fights
+                // through what it cannot walk through.
+                let behind = held && flat(p, feet) > HELD_LEAD_M;
+                if m.route.is_empty() && !own_way && !behind {
                     // Keep the fight's lead, on the ground the body stands on.
                     self.fight.set_pos(unit, [p[0], feet[1], p[2]]);
                 } else {
@@ -1402,6 +1441,7 @@ impl Host {
                 velocity: [0.0; 3],
                 yaw_deg: m.home_yaw,
                 teleport: Some(m.home),
+                act: LifeAct::Idle,
             });
         }
         let u = self.fight.unit(unit);
@@ -1418,11 +1458,21 @@ impl Host {
                 velocity: [0.0; 3],
                 yaw_deg: m.yaw_deg,
                 teleport: None,
+                act: LifeAct::Idle,
             });
         }
         let speed = self.fight.speed(unit).max(0.5);
+        let stroll = if u.engaged() {
+            None
+        } else {
+            self.life_walk(m).or_else(|| self.patrol_walk(m, speed))
+        };
         let (want, pace) = if m.returning {
             (m.home, speed)
+        } else if let Some(to) = stroll {
+            // Camp life: on its way to another spot, at its walk; a
+            // patrol: at its place in the file.
+            to
         } else {
             let p = u.pos();
             // A jump in its fight place is a forced move (knockback, pull).
@@ -1512,6 +1562,7 @@ impl Host {
                 velocity: v,
                 yaw_deg: m.yaw_deg,
                 teleport: None,
+                act: m.act,
             });
         }
         None
@@ -1532,6 +1583,8 @@ impl Host {
         self.fight.calm();
         self.drain_fight();
         self.corpses_and_respawns(now);
+        self.life_tick(now);
+        self.patrol_tick(now);
         self.portal_tick(now);
         self.quest_places_reached();
     }
@@ -1565,7 +1618,8 @@ impl Host {
                     detection: 0.0,
                     perks: vec![],
                 };
-                let r = self.rules.aggro_radius(&input);
+                // What it is doing in its camp: a sleeper notices late.
+                let r = self.rules.aggro_radius(&input) * self.life_aggro_mult(m);
                 if r > 0.0 && self.fight.distance(m.unit, *pu) <= r && self.fight.sees(m.unit, *pu)
                 {
                     pulls.push((m.unit, *pu));
@@ -2041,7 +2095,7 @@ mod tests {
                 let mut f = o.teleport.unwrap_or(m.feet);
                 f[0] += o.velocity[0] * dt;
                 f[2] += o.velocity[2] * dt;
-                h.report_mob(u, f);
+                h.report_mob(u, f, false);
             }
         }
     }

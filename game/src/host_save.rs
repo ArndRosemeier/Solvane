@@ -194,12 +194,15 @@ mod tests {
             id: "redjaw_lookout".into(),
             name: "Redjaw lookout".into(),
             at: [40.0, 0.0],
+            site: None,
             y: None,
+            patrol: None,
             mobs: vec![CampMob {
                 creature: "redjaw_scout".into(),
                 level: 9,
                 at: [0.0, 0.0],
                 yaw_deg: 0.0,
+                role: "folk".into(),
             }],
         }
     }
