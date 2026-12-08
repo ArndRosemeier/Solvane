@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.131 (2026-12-08)
+- **Walking through woods keeps its frame rate** (Engine 0.199). On PyrionDesktop the demo walk from Oakhaven fell from 115 to 54 fps where it enters woods: the sun's shadow maps refilled their cache of still things every frame while the camera moved, drawing every tree twice (shadow drawing 10.4 ms; 5.6 ms with the cache off). A shadow map that moved is now drawn once, plainly; the cache is used again when the view holds still.
+
 ## 0.130 (2026-12-08)
 - **The Gnollcrag Warrens run fast again deep inside.** The dungeon mouth was drawn with the whole outdoor land behind it on every frame, even 150 m away through solid rock: 13 ms of a 24 ms frame in the deep kennel (40 fps on an RTX 5070, yard 91 fps). Engine 0.196 (0.198) asks the GPU whether a doorway shows at all and skips its far side when it does not. Engine 0.195 comes along too: far shadow cascades keep swaying trees in their still cache (a forest no longer halves the frame rate).
 
