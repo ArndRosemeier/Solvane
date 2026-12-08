@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.157 (2026-12-08)
+- **A world map and a minimap** (Arnd: both start with what every citizen knows and fill out as you discover things). **M** opens the map of Veridia: an inked vellum map of the coast, the regions, the great ridges, rivers, lakes, forests, main roads and the places everyone has heard of (cities, towns, Way-Spires, the lighthouse, the toll bridge), with engraved symbols, a legend, a compass rose and a scale; wheel zooms, drag moves. Wherever you walk the ink gives way to a painted map of the real land (hills, woods, fields, roofs, roads, the sea), with a watercolour edge; small places appear once you come near and "<place> is added to your map." The minimap sits in a brass ring top right with the place, the day and the hour on its plaque (the old clock line moved there); + and − zoom it, a click opens the map. What you have charted is kept in your character's save. In co-op the party fills one map together: every player charts round everyone they see. Engine 0.214 (map widgets on the UI skin). How it works: `systems/MAP.md`; concepts and shots: `calibration/worldmap/`.
+
 ## 0.156 (2026-12-08)
 - **Low sage and scrub spread over all the open ground**, not only the scrub patches: recipe scatter `sprigs` (Red Crags 1.0, Bloodsteppe 0.4, Pineward 0.3), small shrubs of the region's kind every few metres in loose drifts. The dry regions' saltbush and sage are pale grey-green now instead of dark green. Shots `calibration/regions/red_crags/shots/road*-v5.png`.
 

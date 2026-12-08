@@ -104,6 +104,9 @@ pub struct CharacterSave {
     /// Named places already found (each pays discovery XP once).
     #[serde(default)]
     pub discovered: std::collections::BTreeSet<String>,
+    /// The land seen and the places found, for the world map (`chart.rs`).
+    #[serde(default)]
+    pub chart: crate::chart::Chart,
     /// Quests under way and done (`quests.rs`).
     #[serde(default)]
     pub quests: crate::quests::QuestLog,
@@ -303,6 +306,7 @@ impl Rules {
             xp: 0,
             debt: 0.0,
             discovered: Default::default(),
+            chart: Default::default(),
             quests: Default::default(),
             look: n.look.clone(),
             inventory,

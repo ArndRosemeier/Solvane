@@ -1,0 +1,24 @@
+{
+  "note": "Baked by `cargo run --release -p solvane_game --example atlas` (systems/MAP.md); do not edit.",
+  "bounds": [
+    -3600.0,
+    -4000.0,
+    5600.0,
+    3200.0
+  ],
+  "tile_px": 512,
+  "levels": [
+    {
+      "m_per_px": 2.0,
+      "cols": 9,
+      "rows": 8
+    },
+    {
+      "m_per_px": 4.0,
+      "cols": 5,
+      "rows": 4
+    }
+  ],
+  "source": "38b5881d21a01a08",
+  "baker": 1
+}
