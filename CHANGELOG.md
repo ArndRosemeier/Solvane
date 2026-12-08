@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.148 (2026-12-08)
+- **The Pineward March round Oakhaven has its own land** (world plan W2, third region). Old pine forest on a floor of brown needle litter with patches of grass and moss; grey granite crags breaking out above the trees, granite scree and pale boulders; rivers banked with rounded cobbles; a brown dirt forest road. Six new texture sets (`pine_litter`, `pine_moss`, `granite`, `granite_scree`, `river_stones`, `forest_track`). Concept views, paint-over references and the open work list (stumps and fallen logs next, ferns, ponderosa shape, the gorge before Gnollcrag) in `calibration/regions/pineward/`.
+
 ## 0.147 (2026-12-08)
 - **Grass tufts no longer sit on a chess grid** (Arnd). Engine 0.208: tufts are irregular clumps on a lattice turned off the world axes and bent by noise, they gather their blades more or less tightly, and some blades stand loose between them, so the sward has no rows or squares. Shot: `calibration/grass_fade/shots/after-tufts-near.jpg`.
 
