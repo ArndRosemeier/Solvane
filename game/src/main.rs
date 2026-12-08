@@ -2057,7 +2057,7 @@ fn start_play(
                         eprintln!("solvane: drew the town {id}");
                         folk_come(&mut folk, &towns, &id)?;
                         if let Some(p) = towns.planned_of(&id) {
-                            sounds.town_drawn(&p.plan, &|x, z| continent.height(x, z));
+                            sounds.town_drawn(&p.plan, towns.fires_inside(&id), &|x, z| continent.height(x, z));
                         }
                         *drawn += 1;
                     }
@@ -2434,7 +2434,7 @@ fn start_play(
             );
             folk_come(&mut folk, &towns, &id)?;
             if let Some(p) = towns.planned_of(&id) {
-                sounds.town_drawn(&p.plan, &|x, z| continent.height(x, z));
+                sounds.town_drawn(&p.plan, towns.fires_inside(&id), &|x, z| continent.height(x, z));
             }
         }
         {
@@ -2590,7 +2590,7 @@ fn start_play(
             };
             sounds.update(world, feet, &place, frame.dt)?;
             if sounds.calls_due(frame.dt) {
-                let callers = solvane_game::sounds::callers(
+                let mut callers = solvane_game::sounds::callers(
                     &host,
                     &towns,
                     &wildlife,
@@ -2598,6 +2598,7 @@ fn start_play(
                     feet,
                     &|x, z| continent.height(x, z),
                 );
+                callers.extend(sounds.workers(&folk, feet));
                 sounds.calls(world, feet, &callers)?;
             }
             let st = sounds.stats;
@@ -2605,6 +2606,8 @@ fn start_play(
             world.report("sound_beds", st.beds);
             world.report("sound_calls", st.calls + st.spots);
             world.report("sounds_of_the_fight", st.fight);
+            world.report("sound_sources", st.sources);
+            world.report("sound_workers", st.workers);
             world.report("muted", world.audio().muted());
         }
         parts.mark(world, "sounds");
