@@ -1,7 +1,8 @@
 # Town musicians (`game/src/musicians.rs`, `data/townsfolk.json` `musicians`)
 
 A town has a band: three people who play finished pieces and rest between them (Arnd: pieces,
-never endless music). By day they stand beside the market, of an evening before the inn. The
+never endless music). By day they stand beside the market, of an evening by the inn's hearth (`inside`; before the
+inn where it does not stand open or has no place for a bard). The
 music is the `song` crate's (`systems/MUSIC.md`, "Pieces for town musicians"): each player's
 part is its own sound at the place where that player stands, and the note starts of the part
 move that player's hands.
@@ -54,6 +55,7 @@ crate's `music.pieces.world` (`data/music.json`), one place for every band.
   concept views sits. Faces look ahead, not at the instrument or the listeners.
 - Between pieces the players keep their instruments up and stand still.
 - No listeners gather, no hat with coins (see `calibration/musicians/concept`).
-- Inside the inn (open since 0.100) nobody plays yet: the evening band stands before its door.
+- Indoors (0.114) the band stands in a row from the hearth's bard place (`townsfolk::band_inside`:
+  free floor 1.1 m apart, clear of seats and of the keeper's ways), no one sits on a stool to play.
 - A horn or a pipe is not seen to be blown (no cheeks, no breath); the fingers on a pipe do
   not move.

@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.124 (2026-12-08)
+- The music's speaker test (`a_piece_reaches_the_speakers_quietly`) no longer depends on how fast the machine is: it failed once when every core was busy, because the file reader fell behind the offline mix and the stream gave silence. It now judges the level on the stretches that hold sound and asks for at least two seconds of them (25 runs with every core busy passed).
+
+## 0.123 (2026-12-08)
+- **People in the inns** (Arnd: "when you populate that inn, make a populated reference shot first"). Inns, temples and shops stand open since 0.100, but whoever went inside vanished at the door, so the rooms stood empty. Now they walk in through the door, up the steps, to a place of their own and stay there: of an evening an inn's guests fill its seats (the game table in twos, the tables by the fire first, the corner stool, the counter, the armchairs), its keeper serves behind the counter and carries to the tables until the last guest has gone, the others of the house cook; at dawn a temple's visitors sit in its pews; by day a shop's keeper stands at the counter (Engine 0.191, `TownLife::open_rooms`, in the pinned Engine).
+- **The evening band plays by the inn's hearth**, in a row from the bard's place, clear of the seats and the keeper's ways; where a town has no open inn it stands before the door as before (`data/townsfolk.json` `inside`, `spacing_inside_m`).
+- **No stall when a town's people appear**: the town's day plan is made on its own thread, quest people come out one a frame, and Engine puts out at most 8 people and makes at most 2 full characters a frame (another thread measured one frame of half a second at a Gate).
+- Pictures: project files `townsfolk/game/inn-people/` (game shot of Oakhaven's inn at 20:33, its paint-over target and the work list: warmer light, people sitting on their stools with something in hand, food on the tables).
+- `SOLVANE_DEMO=inn` with `SOLVANE_HOUR` of an evening checks that people are in the inn; reports `townsfolk seen indoors`.
+
 ## 0.122 (2026-12-07)
 - **Three more causes of hitches gone from the main thread** (Arnd: "Main thread needs to stay clear of doing heavy work"), with Engine 0.194:
   - **A townsperson's first appearance** no longer stops a frame for about 30 ms. Townsfolk share most of their maps, and the renderer read through all of a person's maps (about 110 MB) again for every new one to find the shared copies. Each map is now read through once, on the thread that loads or dresses the model (`AnimatedModel::prepare`, called at the end of `character::dress`).

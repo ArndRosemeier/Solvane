@@ -1264,25 +1264,41 @@ mod tests {
         let mut world = World::new();
         let mut music = Soundtrack::load(&root(), 3).unwrap();
         let now = wild(DOWNS, "day");
-        let mut out = vec![];
-        // 20 s of the game, mixed as it goes (48 kHz without a device).
+        // 20 s of the game, mixed as it goes (48 kHz without a device), in
+        // blocks of one step (0.05 s, 2400 frames, stereo).
+        let mut blocks: Vec<Vec<f32>> = vec![];
         for _ in 0..400 {
             music.update(&mut world, &now, 0.05).unwrap();
             world.tick_audio(0.05);
-            out.extend(world.audio_mut().render_offline(2400));
-            // The mix runs far faster than a clock here: let the reader keep up.
+            blocks.push(world.audio_mut().render_offline(2400));
+            // The mix runs far faster than a clock here: give the reader time.
             std::thread::sleep(std::time::Duration::from_millis(2));
         }
         assert_eq!(music.playing().map(|t| t.list.as_str()), Some("suncoast"));
         let rms = |s: &[f32]| (s.iter().map(|v| v * v).sum::<f32>() / s.len() as f32).sqrt();
-        let (first, last) = (rms(&out[..2 * 48_000 * 2]), rms(&out[10 * 48_000 * 2..]));
-        assert_eq!(first, 0.0, "the first seconds are silent");
+        // `first_after_s` (3 s) of silence before the first piece.
+        let first = blocks[..40].concat();
+        assert_eq!(rms(&first), 0.0, "the first seconds are silent");
+        // A busy machine can let the reader fall behind the offline mix, and
+        // a stream that has nothing read yet gives silence: judge the level
+        // on the blocks that hold sound, not on the clock.
+        let heard: Vec<f32> = (blocks[40..].iter())
+            .filter(|b| b.iter().any(|v| *v != 0.0))
+            .flatten()
+            .copied()
+            .collect();
+        assert!(
+            heard.len() >= 2 * 48_000 * 2,
+            "only {:.1} s of sound came through",
+            heard.len() as f32 / 96_000.0
+        );
         // Levelled to -20 LUFS and played at 0.3: around -30 dB, never loud.
-        let db = 20.0 * last.log10();
+        let db = 20.0 * rms(&heard).log10();
         assert!(
             (-50.0..-24.0).contains(&db),
             "the piece plays at {db:.1} dB"
         );
+        let out = blocks.concat();
         let peak = out.iter().fold(0.0f32, |m, v| m.max(v.abs()));
         assert!(peak < 0.35, "peak {peak}");
     }

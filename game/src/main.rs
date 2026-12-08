@@ -1075,6 +1075,8 @@ fn start_play(
     // SOLVANE_DEMO=inn with SOLVANE_START=<town>:inn (or another open
     // house): walk in through the door, no fight.
     let inn_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "inn");
+    // Frames since a town's people came out (the inn demo's evening check).
+    let mut inn_folk_frames = 0u32;
     let mut inn_step = 0u8;
     // SOLVANE_DEMO=quests: before a quest giver, hail, take the quest, the journal (quest_check.rs).
     let quest_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "quests");
@@ -2469,6 +2471,17 @@ fn start_play(
                 "townsfolk",
                 format!("{people} people, {drawn} drawn, {walking} walking"),
             );
+            let indoors = folk.seen_indoors();
+            world.report("townsfolk seen indoors", indoors as u32);
+            if inn_demo {
+                // Two seconds after the town's people are out, of an
+                // evening, some sit in the inn and its keeper serves.
+                inn_folk_frames += u32::from(people > 0);
+                world.check(
+                    "people are in the open inn of an evening",
+                    !(19.5..=22.5).contains(&hour) || inn_folk_frames < 120 || indoors >= 2,
+                );
+            }
             world.report("quest_givers", folk.givers().len());
             world.report("folk_towns", folk.towns().collect::<Vec<_>>().join(" "));
             for (people, s) in &folk.dressed_s {
