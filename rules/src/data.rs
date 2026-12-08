@@ -592,6 +592,9 @@ pub struct Effects {
     pub end_statuses: Vec<String>,
     /// Opens a see-through doorway to a travel node (the world carries it out).
     pub portal: Option<PortalFx>,
+    /// An on/off power: used while the user holds every toggle status it puts
+    /// on the user, it takes them off instead of putting them on again.
+    pub switch: bool,
 }
 
 /// Which travel network a node belongs to (`world.json` `travel`).

@@ -443,7 +443,10 @@ pub fn player_rig_as(
         }
         let into = |state: &str| -> When {
             match state {
-                "tread" => When::all([When::flag("swim", true), When::below("speed", SWIM_MOVE_MPS)]),
+                "tread" => When::all([
+                    When::flag("swim", true),
+                    When::below("speed", SWIM_MOVE_MPS),
+                ]),
                 "swim" => When::all([
                     When::flag("swim", true),
                     When::flag("under", false),
@@ -475,7 +478,9 @@ pub fn player_rig_as(
             let _ = state;
             let clip = clip.clone().expect("checked");
             let half = model.find_clip(&clip).map_or(0.6, |c| c.duration * 0.5);
-            g = g.event(clip.clone(), 0.1, "stroke").event(clip, half + 0.1, "stroke");
+            g = g
+                .event(clip.clone(), 0.1, "stroke")
+                .event(clip, half + 0.1, "stroke");
         }
     }
     // Footsteps: twice per loop of every locomotion clip.

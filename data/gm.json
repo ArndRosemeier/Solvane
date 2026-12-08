@@ -44,6 +44,29 @@
         ]
       },
       "note": "Three times the run speed for an hour, to cross a town or a region quickly while testing. Shares the run_speed group with Spirit of the Wolf and its kin."
+    },
+    {
+      "id": "gm_aggro_off",
+      "name": "Aggro Off",
+      "level": 1,
+      "target": "self",
+      "spell": true,
+      "gcd": false,
+      "effects": {
+        "statuses": [
+          {
+            "id": "gm_aggro_off",
+            "on": "self",
+            "toggle": true,
+            "tags": [
+              "buff",
+              "unnoticed"
+            ]
+          }
+        ],
+        "switch": true
+      },
+      "note": "On and off (Arnd: \"aggro off as a GM power so i can explore things\"): while it is on, mobs do not notice the GM coming near and wild animals do not run, so camps, dungeons and herds can be walked through and looked at. A mob the GM attacks fights back as usual, and so does its camp. The `unnoticed` tag is what the host and the wildlife look for (rules fight::UNNOTICED_TAG)."
     }
   ]
 }

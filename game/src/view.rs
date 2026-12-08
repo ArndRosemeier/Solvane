@@ -603,9 +603,7 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
                 Tone::Taken,
             ));
         }
-        Event::LootReady {
-            who: w, corpse, ..
-        } if *w == who => {
+        Event::LootReady { who: w, corpse, .. } if *w == who => {
             return Some((
                 format!(
                     "{} left loot: click the body to take it",

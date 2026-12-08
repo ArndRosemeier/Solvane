@@ -18,7 +18,7 @@ use crate::intent::{Intent, Logged, PlayerId};
 use serde::{Deserialize, Serialize};
 use solvane_areas::{Site, SiteKind};
 use solvane_rules::data::{Rank, TargetKind};
-use solvane_rules::fight::{FightEvent, Pos, Space};
+use solvane_rules::fight::{FightEvent, Pos, Space, UNNOTICED_TAG};
 use solvane_rules::inventory::{Inventory, Refusal as ItemRefusal};
 use solvane_rules::world_rules::{AggroInput, LifeAct};
 use solvane_rules::{Fight, Rules, Side, UnitId};
@@ -28,10 +28,10 @@ use std::collections::BTreeMap;
 mod items;
 #[path = "host_life.rs"]
 mod life;
-#[path = "host_patrol.rs"]
-mod patrol;
 #[path = "host_net.rs"]
 mod net;
+#[path = "host_patrol.rs"]
+mod patrol;
 #[path = "host_portal.rs"]
 mod portal;
 #[path = "host_quests.rs"]
@@ -48,14 +48,14 @@ pub use items::{
     player_may, sheet_for, starting_inventory, upgrades, Corpse, CORPSE_LOOT_S, LOOT_RANGE_M,
 };
 pub use life::{Life, LifeLook, Spot};
-pub use swim::{breath_left, breath_step, Swimming, WaterChange};
-pub use patrol::PatrolWalk;
 pub use net::{follow, AvatarNet, Born, MobNet, NetTick, Publisher, Seen, WorldSnap};
+pub use patrol::PatrolWalk;
 pub use portal::{
     gate_node_id, DoorEnd, DoorLook, Doorway, TravelNode, ATTUNE_M, DOOR_AHEAD_M, GATE_HERE_M,
     HERE_M,
 };
 pub use quests::{QuestPlace, TALK_M};
+pub use swim::{breath_left, breath_step, Swimming, WaterChange};
 pub use xp::XpFrom;
 
 /// The rules tick: the host steps 20 times a second (combat.json `tick`).
@@ -1086,7 +1086,13 @@ impl Host {
                     );
                 }
             }
-            Intent::Rise(up) => p.swim.up = if up.is_finite() { up.clamp(-1.0, 1.0) } else { 0.0 },
+            Intent::Rise(up) => {
+                p.swim.up = if up.is_finite() {
+                    up.clamp(-1.0, 1.0)
+                } else {
+                    0.0
+                }
+            }
             Intent::Walk(on) => p.walk = on,
             Intent::AutoRun(on) => p.auto_run = on,
             Intent::Jump => {
@@ -1643,6 +1649,8 @@ impl Host {
             .players
             .values()
             .filter(|p| p.dead_since.is_none())
+            // A player with Aggro Off (GM) walks past unnoticed.
+            .filter(|p| !self.fight.has_tag(p.unit, UNNOTICED_TAG))
             .map(|p| (p.unit, p.kit.level))
             .collect();
         let mut pulls = vec![];
@@ -2600,6 +2608,54 @@ mod tests {
         // Off again: the bar is the class's own.
         h.apply_intent(me, Intent::Gm(false));
         assert_eq!(bar(&h), own);
+    }
+
+    /// Aggro Off (GM): switched on, a gnoll lets the GM walk up to it; used
+    /// again it is off and the gnoll notices. Taking the GM powers away takes
+    /// it off too.
+    #[test]
+    fn aggro_off_lets_the_gm_walk_up_to_a_gnoll_unnoticed() {
+        let mut h = host();
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        let unit = h.player(me).unwrap().unit;
+        let gnoll = h
+            .spawn_mob("redjaw_scout", 9, [0.0, 0.0, 30.0], 180.0, 0, 0)
+            .unwrap();
+        let unnoticed = |h: &Host| h.fight().has_tag(unit, UNNOTICED_TAG);
+        let walk = |h: &mut Host, z: f32| {
+            h.report_motion(
+                me,
+                Motion {
+                    feet: [0.0, 0.0, z],
+                    grounded: true,
+                    velocity: [0.0; 3],
+                },
+            );
+            h.tick();
+        };
+        h.apply_intent(me, Intent::Gm(true));
+        h.apply_intent(me, Intent::UseAbility("gm_aggro_off".into()));
+        h.tick();
+        assert!(unnoticed(&h), "switched on");
+        // 11 m and then 3 m away: it notices the GM at neither.
+        walk(&mut h, 19.0);
+        walk(&mut h, 27.0);
+        assert!(
+            !h.fight().unit(gnoll).engaged(),
+            "Aggro Off: not noticed at 3 m"
+        );
+        // The same power again switches it off, and the gnoll turns on the GM.
+        h.apply_intent(me, Intent::UseAbility("gm_aggro_off".into()));
+        h.tick();
+        assert!(!unnoticed(&h), "switched off");
+        walk(&mut h, 27.0);
+        assert!(h.fight().unit(gnoll).engaged(), "noticed once it is off");
+        // On again, then the GM powers go: Aggro Off goes with them.
+        h.apply_intent(me, Intent::UseAbility("gm_aggro_off".into()));
+        h.tick();
+        assert!(unnoticed(&h));
+        h.apply_intent(me, Intent::Gm(false));
+        assert!(!unnoticed(&h), "no GM powers, no Aggro Off");
     }
 
     #[test]

@@ -28,11 +28,11 @@ use super::{
 };
 use crate::intent::PlayerId;
 use serde::{Deserialize, Serialize};
-use solvane_rules::world_rules::LifeAct;
 use solvane_areas::Site;
 use solvane_rules::fight::mirror::UnitMirror;
 use solvane_rules::fight::{FightEvent, Space};
 use solvane_rules::inventory::Inventory;
+use solvane_rules::world_rules::LifeAct;
 use solvane_rules::{Rules, Side, UnitId};
 use std::collections::BTreeMap;
 
@@ -666,8 +666,7 @@ impl Host {
                 }
                 if refit {
                     let unit = p.unit;
-                    let sheet =
-                        super::sheet_for(self.rules, &a.inventory, &a.kit, &a.name, false)?;
+                    let sheet = super::sheet_for(self.rules, &a.inventory, &a.kit, &a.name, false)?;
                     self.fight.set_sheet(unit, sheet);
                 }
             }

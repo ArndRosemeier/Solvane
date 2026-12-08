@@ -97,7 +97,10 @@ impl Host {
             (!was.swimming && swimming, WaterChange::Entered),
             (was.swimming && !swimming, WaterChange::Left),
             (!was.under && p.swim.under, WaterChange::Dived),
-            (was.under && !p.swim.under && long_dive, WaterChange::Surfaced),
+            (
+                was.under && !p.swim.under && long_dive,
+                WaterChange::Surfaced,
+            ),
         ];
         for (happened, change) in changes {
             if happened {
@@ -136,8 +139,11 @@ impl Host {
         }
         for (_, unit) in drowning {
             let most = self.fight.max_hp(unit);
-            self.fight
-                .harm(unit, most * m.drown_pct_per_tick, Cause::Status("drowning".into()));
+            self.fight.harm(
+                unit,
+                most * m.drown_pct_per_tick,
+                Cause::Status("drowning".into()),
+            );
         }
         self.drain_fight();
     }
@@ -179,13 +185,26 @@ mod tests {
     fn swimmers_swim_slower_dive_and_drown_without_air() {
         let (mut h, me) = host();
         report(&mut h, me, true, false);
-        h.apply_intent(me, Intent::Move { forward: 1.0, right: 0.0 });
+        h.apply_intent(
+            me,
+            Intent::Move {
+                forward: 1.0,
+                right: 0.0,
+            },
+        );
         h.apply_intent(me, Intent::Rise(-1.0));
         let o = h.move_order(me).unwrap();
         let swim = h.swim_mps(me);
         assert!(swim > 0.5 && swim < h.speeds().run_mps, "{swim}");
-        assert!((o.velocity[2] - swim).abs() < 1e-3 && o.velocity[1] < -0.5, "{o:?}");
-        assert!(h.take_events().iter().any(|e| e.event == Event::Water { who: me, change: WaterChange::Entered }));
+        assert!(
+            (o.velocity[2] - swim).abs() < 1e-3 && o.velocity[1] < -0.5,
+            "{o:?}"
+        );
+        assert!(h.take_events().iter().any(|e| e.event
+            == Event::Water {
+                who: me,
+                change: WaterChange::Entered
+            }));
         // Head under: no harm until the breath runs out.
         report(&mut h, me, true, true);
         let unit = h.player(me).unwrap().unit;

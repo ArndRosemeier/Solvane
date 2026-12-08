@@ -155,7 +155,11 @@ impl CombatHud {
         let dir = self.dir.clone();
         // A GM power's icon is in the GM pool's folder, whatever the class
         // (gm.json: its ids start with `gm_`).
-        let class = if ability.starts_with("gm_") { "gm" } else { class };
+        let class = if ability.starts_with("gm_") {
+            "gm"
+        } else {
+            class
+        };
         let made = self.items.as_ref().map(|l| l.ability_icon(class, ability));
         self.icons
             .entry(ability.to_string())

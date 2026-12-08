@@ -569,14 +569,23 @@ impl Wildlife {
     }
 
     /// Every frame. `players` are the players' feet (the first is the one
-    /// this machine draws).
+    /// this machine draws); `unnoticed[i]` is true for a player the animals
+    /// do not notice (the GM power Aggro Off).
     pub fn update(
         &mut self,
         world: &mut World,
         host: &mut Host,
         players: &[Vec3],
+        unnoticed: &[bool],
         dt: f32,
     ) -> EngineResult<WildStats> {
+        if unnoticed.len() != players.len() {
+            return Err(EngineError::InvalidValue(format!(
+                "wildlife: {} players but {} unnoticed flags",
+                players.len(),
+                unnoticed.len()
+            )));
+        }
         let Some(&me) = players.first() else {
             return Ok(WildStats::default());
         };
@@ -627,8 +636,12 @@ impl Wildlife {
                 continue;
             }
             let mid = centre.0 / centre.1 as f32;
+            // A player with Aggro Off (GM) does not alarm them.
             let near = players
                 .iter()
+                .enumerate()
+                .filter(|(i, _)| !unnoticed[*i])
+                .map(|(_, p)| p)
                 .map(|p| (Vec2::new(p.x, p.z), Vec2::new(p.x, p.z).distance(mid)))
                 .min_by(|a, b| a.1.total_cmp(&b.1));
             let Some((from, dist)) = near else { continue };

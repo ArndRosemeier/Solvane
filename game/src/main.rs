@@ -74,6 +74,17 @@ const FOV_Y: f32 = 50.0;
 /// Where `SOLVANE_DEMO=portal` opens its doorway to.
 const PORTAL_DEMO_TO: &str = "west_way_spire";
 
+/// How the player walks: Engine's character, at the player's size.
+/// The player's character controller: sized to the body, and it floats
+/// and swims in deep water (Engine's `Swim`, sized to the same height).
+fn walker(scale: f32) -> Character {
+    Character {
+        height: Character::default().height * scale,
+        ..Character::default()
+    }
+    .swims()
+}
+
 fn ground_at(land: &Continent, p: Vec3) -> f32 {
     // (Under the land, in a dungeon: its floor.)
     solvane_game::dungeon::ground_under(land, p.x, p.z, p.y)
@@ -1154,6 +1165,10 @@ fn start_play(
     let mut solids_check =
         solvane_game::solids_check::SolidsCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
     let solids_demo = solids_check.is_some();
+    // SOLVANE_DEMO=swim: walk into deep water, swim, dive, come back (swim_check.rs).
+    let mut swim_check =
+        solvane_game::swim_check::SwimCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
+    let swim_demo = swim_check.is_some();
     let mut hud_check = solvane_game::hud_check::HudCheck::default();
     let mut hud_ms = 0.0f32;
     if items_demo {
@@ -1884,6 +1899,9 @@ fn start_play(
         }
     };
     let mut drawn_yaw = start.yaw_deg;
+    // A body put down far away waits for the ground there (game/src/arrival.rs).
+    let mut arrival = solvane_game::arrival::Arrival::default();
+    let mut ground_waits = 0u32;
     let mut steps = 0u32;
     let (mut was_airborne, mut moved_m, mut last_feet) = (false, 0.0f32, None::<Vec3>);
     let mut states_seen = BTreeSet::new();
@@ -2204,15 +2222,7 @@ fn start_play(
                 return Ok(());
             }
             ground_since = None;
-            // Floats and swims in deep water (Engine's Swim, sized to the body).
-            world.add_character(
-                b,
-                Character {
-                    height: Character::default().height * scale,
-                    ..Character::default()
-                }
-                .swims(),
-            )?;
+            world.add_character(b, walker(scale))?;
             world.report("character", rig.kind);
             world.report("combat_clips", rig.baked);
             world.report("clip_bake_s", rig.bake_s);
@@ -2277,6 +2287,7 @@ fn start_play(
                 && !inn_demo
                 && camp_shot.is_none()
                 && !solids_demo
+                && !swim_demo
                 && !music_demo
             {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
@@ -2416,10 +2427,29 @@ fn start_play(
                     .with_yaw_deg(order.yaw_deg)
                     .with_scale(scale),
             )?;
+            // Far away (got up at home after dying): its ground may not be
+            // loaded yet, and a character there would fall through the world.
+            let at = Vec3::from_array(to);
+            let ground = solvane_game::arrival::ground_loaded(world, at);
+            if !ground {
+                ground_waits += 1;
+                eprintln!(
+                    "solvane: put down at {:.0} {:.0}: waiting for the ground there",
+                    at.x, at.z
+                );
+            }
+            arrival.put(world, me, at, ground, walker(scale))?;
         }
-        world.walk(me, Vec3::from_array(order.velocity))?;
-        if let Some(up) = order.jump_mps {
-            world.jump(me, up)?;
+        if let Some(at) = arrival.held_at() {
+            let ground = solvane_game::arrival::ground_loaded(world, at);
+            arrival.tick(world, me, ground, frame.dt)?;
+        }
+        world.report("waits for the ground after being put down", ground_waits);
+        if !arrival.waiting() {
+            world.walk(me, Vec3::from_array(order.velocity))?;
+            if let Some(up) = order.jump_mps {
+                world.jump(me, up)?;
+            }
         }
         // The body turns smoothly towards the facing (fast, but not a snap).
         let turn = angle_diff(order.yaw_deg, drawn_yaw);
@@ -2436,7 +2466,7 @@ fn start_play(
         // sill does not catch the feet) and turns it as the far end faces.
         let mut chest = feet + Vec3::Y;
         let mut turned = drawn_yaw;
-        if world.travel(&mut chest, &mut turned).is_some() {
+        if !arrival.waiting() && world.travel(&mut chest, &mut turned).is_some() {
             let turn = angle_diff(turned, drawn_yaw);
             // Out of the far end a step clear of its plane (one space: Engine
             // sets no step back), still moving as before, turned with the door.
@@ -2598,13 +2628,21 @@ fn start_play(
         let wild = if session.guest() {
             wildlife.update_guest(world, &host, frame.dt)?
         } else {
+            let others: Vec<&solvane_game::host::Avatar> = host
+                .players()
+                .filter(|(w, _)| *w != who)
+                .map(|(_, p)| p)
+                .collect();
             let mut all = vec![feet];
-            all.extend(
-                host.players()
-                    .filter(|(w, _)| *w != who)
-                    .map(|(_, p)| Vec3::from_array(p.feet)),
-            );
-            wildlife.update(world, &mut host, &all, frame.dt)?
+            all.extend(others.iter().map(|p| Vec3::from_array(p.feet)));
+            // Who walks past unnoticed (the GM power Aggro Off).
+            let unseen = |unit| {
+                host.fight()
+                    .has_tag(unit, solvane_rules::fight::UNNOTICED_TAG)
+            };
+            let mut unnoticed = vec![host.player(who).is_some_and(|p| unseen(p.unit))];
+            unnoticed.extend(others.iter().map(|p| unseen(p.unit)));
+            wildlife.update(world, &mut host, &all, &unnoticed, frame.dt)?
         };
         world.report("wild groups", wild.groups as u32);
         world.report("wild animals", wild.animals as u32);
@@ -2877,6 +2915,9 @@ fn start_play(
         // when the blow lands.
         let events = host.take_events();
         for e in &events {
+            if let Some(c) = swim_check.as_mut() {
+                c.saw(&e.event, who);
+            }
             doorways.on_event(world, &e.event, now)?;
             quest_ui.on_event(&e.event, who, &quest_book, now);
         }
@@ -3168,6 +3209,9 @@ fn start_play(
         for e in world.take_anim_events() {
             if e.name == "stroke" && e.entity == me {
                 sounds.stroke(world, feet + Vec3::Y * 1.3, 1.0)?;
+                if let Some(c) = swim_check.as_mut() {
+                    c.stroke();
+                }
             }
             if e.name == "footstep" && state.grounded && e.entity == me {
                 steps += 1;
@@ -3526,6 +3570,12 @@ fn start_play(
                     None => {}
                 }
             }
+        }
+        if let Some(c) = swim_check.as_mut() {
+            for i in c.step(&mut host, who, feet, &*continent, now) {
+                host.apply_intent(who, i);
+            }
+            c.check(world);
         }
         if let Some(c) = solids_check.as_mut() {
             let ground = |x: f32, z: f32| continent.height(x, z);
