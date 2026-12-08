@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.150 (2026-12-08)
+- **Title screen, third pass** (Arnd). The words on the plates are hand-lettered (one sheet of star-atlas capitals from the image model, `tools/title/lettering.png`); a hovered plate still glows but glides out without the wiggle. The walls are old stone: chipped, pillowed blocks, lime bloom, grime low down, rain streaks under the opening, a plinth and a string course. The candle table is a round, worn oak table on a turned pedestal, with an open star atlas, an ink pot and quill, and the astrolabe on a stand. A soft moonbeam falls through the opening onto the orrery, the cat watches the pointer and swats at a passing moon (Engine 0.209: hand IK on front paws), the globe spins when clicked and the telescope pans the sky. Shots: `calibration/title/shots/pass5.jpg`, `pass5_table.jpg`.
+
 ## 0.149 (2026-12-08)
 - **Stumps and fallen logs in the Pineward woods** (Engine 0.210 `stump_model`, `log_model`: deadwood in the tree's own bark, growth rings on the cut ends). Region recipe field `deadwood` scatters them where the woods stand; stumps are solid, logs one steps over. Fix: the Bloodsteppe's standing stones no longer appear as stretched rocks in every other region (they follow the recipe's `monoliths` only).
 
