@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.133 (2026-12-08)
+- **Woods: shadow drawing from 9 to about 5 ms** (Engine 0.201). PyrionDesktop showed in 0.132 that the sun's cache of still shadows was used almost every frame in the woods and still cost 9.1 ms of shadow drawing, against 5.3 ms with it off (2.20 against 2.05 ms in open land). The cache never measured cheaper, so Engine now leaves it off by default.
+
 ## 0.132 (2026-12-08)
 - **Another try at the woods frame rate** (Engine 0.200). 0.131 did not fix it: on PyrionDesktop the sun's shadow drawing in the woods was still 9-10 ms, against 5.5 ms with the shadow cache off. Streamed land and rewritten tree batches kept changing what the cache holds, and each change refilled it (every still tree drawn twice). A shadow map now fills its cache only when nothing changed since its last draw; otherwise it is drawn once, plainly. `hitch.log` now counts cache fills and plain draws.
 
