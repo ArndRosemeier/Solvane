@@ -26,7 +26,6 @@ use engine::ui_skin::ButtonKind;
 use solvane_areas::continent::Continent;
 use solvane_areas::destinations::{Destinations, Starts};
 use solvane_areas::dungeon::Warren;
-use solvane_areas::world::WorldMap;
 use solvane_areas::Area;
 use solvane_game::bard_music::{BardMusic, Heard};
 use solvane_game::soundtrack::{self, Soundtrack, Spot};
@@ -926,22 +925,19 @@ fn start_play(
     let area = Arc::new(Area::load(&land::areas_dir(), "suncoast_patch").map_err(bad)?);
     // The continent the patch is set into (world plan W1): the land beyond it.
     let continent = Arc::new(
-        Continent::new(
-            WorldMap::load(
-                &root().join("../data"),
-                // The map names it for the HUD ("Veridia"); its folder is lower case
-                // (Linux file names are case-sensitive).
-                &area
-                    .map
-                    .continent
-                    .as_deref()
-                    .unwrap_or("veridia")
-                    .to_lowercase(),
-            )
-            .map_err(bad)?,
+        land::continent(
+            &root().join("../data"),
+            // The map names it for the HUD ("Veridia"); its folder is lower case
+            // (Linux file names are case-sensitive).
+            &area
+                .map
+                .continent
+                .as_deref()
+                .unwrap_or("veridia")
+                .to_lowercase(),
             Some(area.clone()),
             8.0,
-        )
+        )?
         // The dungeons carved into it (data/dungeons): the Gnollcrag Warrens.
         .with_dungeons(
             Warren::load_all(&root().join("../data/dungeons"))

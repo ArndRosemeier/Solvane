@@ -25,6 +25,7 @@ use std::sync::Arc;
 
 use crate::dungeon::Warren;
 use crate::noise::{fbm2, smoothstep};
+use crate::recipes::{self, LandformSample, RegionRecipes, MAX_SETS};
 use crate::world::{inside, polyline_distance, WorldMap, P2};
 use crate::Area;
 
@@ -363,21 +364,62 @@ pub struct Continent {
     /// Dungeons carved into the land (`data/dungeons`): their sites shape
     /// the ground after the roads (gorges, yards).
     pub dungeons: Vec<Arc<Warren>>,
+    /// The regions' recipes (W2) and their landforms.
+    pub recipes: RegionRecipes,
+    /// The regions with a landform: where it may rise.
+    mesas: Vec<MesaField>,
 }
+
+/// Where one region's landform may rise: a raster of the bias added to its
+/// mass (strongly negative outside the region and round roads, rivers,
+/// lakes, places and the coast), over the region's box.
+struct MesaField {
+    region: usize,
+    bbox: [f32; 4],
+    bias: Vec<f32>,
+}
+
+/// A bias that clears any point of a landform.
+const CLEAR_BIAS: f32 = -1.5;
 
 impl Continent {
     /// Bake the continent from its map at `cell_m` (8 m in the game, coarser
     /// in fast tests), with the authored map at the origin (the Suncoast
     /// patch) set in unchanged.
     pub fn new(map: WorldMap, patch: Option<Arc<Area>>, cell_m: f32) -> Continent {
+        let n = map.regions.len();
+        Continent::with_recipes(
+            map,
+            patch,
+            cell_m,
+            RegionRecipes {
+                recipes: vec![None; n],
+                landforms: vec![None; n],
+            },
+        )
+    }
+
+    /// [`Self::new`] with the regions' recipes (W2): their ground sets and
+    /// their landforms (mesas), which rise in the first layer.
+    pub fn with_recipes(
+        map: WorldMap,
+        patch: Option<Arc<Area>>,
+        cell_m: f32,
+        recipes: RegionRecipes,
+    ) -> Continent {
         let grid = Grid::new(map.bounds, cell_m);
         let n = grid.len();
         let blend = map.land.blend_m;
         let (mut sum_w, mut base, mut relief, mut cliff) = (vec![0.0f32; n], vec![0.0f32; n], vec![0.0f32; n], vec![0.0f32; n]);
         let mut top = vec![[(0u8, 0u8); 3]; n];
         let mut topw = vec![[0.0f32; 3]; n];
+        let shaped = |ri: usize| recipes.landforms.get(ri).is_some_and(|l| l.is_some());
+        let mut own: Vec<(usize, Vec<f32>)> = vec![];
         for (ri, r) in map.regions.iter().enumerate() {
             let d = grid.distance(&grid.fill(&r.outline));
+            if shaped(ri) {
+                own.push((ri, d.iter().map(|d| (-d / blend).exp()).collect()));
+            }
             for k in 0..n {
                 let w = (-d[k] / blend).exp();
                 if w < 1e-4 {
@@ -409,12 +451,23 @@ impl Continent {
                 top[k][m].1 = (topw[k][m] / tsum * 255.0).round() as u8;
             }
         }
+        for (_, w) in own.iter_mut() {
+            for k in 0..n {
+                w[k] /= sum_w[k].max(1e-6);
+            }
+        }
         let land = grid.fill(std::slice::from_ref(&map.coast));
         let to_land = grid.distance(&land);
         let sea: Vec<bool> = land.iter().map(|l| !l).collect();
         let to_sea = grid.distance(&sea);
-        let coast = (0..n)
-            .map(|k| if land[k] { to_sea[k] - cell_m * 0.5 } else { -(to_land[k] - cell_m * 0.5) })
+        let coast: Vec<f32> = (0..n)
+            .map(|k| {
+                if land[k] {
+                    to_sea[k] - cell_m * 0.5
+                } else {
+                    -(to_land[k] - cell_m * 0.5)
+                }
+            })
             .collect();
         let ridges = map
             .ridges
@@ -426,7 +479,16 @@ impl Continent {
             let b = area.map.bounds;
             Patch { bounds: [b[0] + at[0], b[1] + at[1], b[2] + at[0], b[3] + at[1]], area }
         });
+        let mesas = own
+            .into_iter()
+            .filter_map(|(ri, w)| {
+                let spec = recipes.recipes.get(ri)?.as_ref()?.mesas.clone()?;
+                Some(mesa_field(&map, &grid, &coast, ri, &w, &spec))
+            })
+            .collect();
         let mut c = Continent {
+            recipes,
+            mesas,
             river_index: Buckets::new(map.bounds, 128.0),
             road_index: Buckets::new(map.bounds, 128.0),
             dungeons: vec![],
@@ -461,6 +523,11 @@ impl Continent {
             if in_box(b, x, z) {
                 let d = polyline_distance(line, [x, z], false);
                 h += height * (-(d / hw) * (d / hw)).exp();
+            }
+        }
+        for f in &self.mesas {
+            if in_box(&f.bbox, x, z) {
+                h += self.landform(f, x, z).rise;
             }
         }
         if let Some(p) = &self.patch {
@@ -549,7 +616,13 @@ impl Continent {
         match self.road_at(x, z) {
             Some(r) => {
                 let flat = r.width_m * 0.5 + 1.0;
-                let w = 1.0 - smoothstep(flat, flat + shoulder(&self.roads[r.road].class), r.distance);
+                // A deep cut or a high fill lays back its sides (about 1 in
+                // 1.5) instead of standing as a wall beside the road.
+                // (Not near an authored map: its roads meet ours as they are.)
+                let lay = smoothstep(0.0, PATCH_EASE_M, self.outside_patch(x, z));
+                let side = (shoulder(&self.roads[r.road].class) + (h - r.height).abs() * 1.5 * lay)
+                    .min(CUT_REACH_M);
+                let w = 1.0 - smoothstep(flat, flat + side, r.distance);
                 h + (r.height - h) * w
             }
             None => h,
@@ -738,11 +811,35 @@ impl Continent {
         let mut out = (0.0, 0.0, 0.0);
         for (r, w) in self.regions_at(x, z) {
             let l = &self.map.regions[r].look;
+            let wild = match self.recipes.recipes.get(r).and_then(|r| r.as_ref()) {
+                Some(rc) if rc.ground.tufts > 0.0 => {
+                    let g = &rc.ground;
+                    let seed = self.map.seed ^ (r as u64 * 0x9E37);
+                    // Tussocks a few metres apart inside the scrub patches.
+                    let c = fbm2(seed ^ 0x7F1, x / 3.5, z / 3.5, 2) * 0.5 + 0.5;
+                    g.tufts * self.scrub_patch(g, seed, x, z) * smoothstep(0.5, 0.62, c)
+                }
+                _ => l.wild,
+            };
             out.0 += l.green * w;
             out.1 += l.dry * w;
-            out.2 += l.wild * w;
+            out.2 += wild * w;
         }
         out
+    }
+
+    /// Where a region's scrub patches lie, 0..1 (0 for a region without a recipe).
+    pub fn scrub_at(&self, region: usize, x: f32, z: f32) -> f32 {
+        let Some(Some(rc)) = self.recipes.recipes.get(region) else {
+            return 0.0;
+        };
+        self.scrub_patch(&rc.ground, self.map.seed ^ (region as u64 * 0x9E37), x, z)
+    }
+
+    /// Where a recipe's scrub patches lie, 0..1.
+    fn scrub_patch(&self, g: &recipes::GroundRecipe, seed: u64, x: f32, z: f32) -> f32 {
+        let n = fbm2(seed ^ 0x5C2, x / g.scrub_m, z / g.scrub_m, 3) * 0.5 + 0.5;
+        smoothstep(1.0 - g.scrub_share - 0.08, 1.0 - g.scrub_share + 0.08, n)
     }
 
     /// The region whose scatter rules hold at a point: one of the heaviest,
@@ -761,12 +858,47 @@ impl Continent {
         t[0].0
     }
 
-    /// Ground paint weights outside the authored maps, in the roles of
-    /// [`Area::paint`]: turf, verge, soil, field, road, bank (summing to 1).
-    pub fn paint(&self, x: f32, z: f32) -> [f32; 6] {
-        let (_, dry, _) = self.look_at(x, z);
+    /// A region's landform at a point (nothing outside its field).
+    fn landform(&self, f: &MesaField, x: f32, z: f32) -> LandformSample {
+        let Some(Some(lf)) = self.recipes.landforms.get(f.region) else {
+            return LandformSample::default();
+        };
+        let g = &self.grid;
+        let bias = |x: f32, z: f32| {
+            if in_box(&f.bbox, x, z) {
+                g.sample(&f.bias, x, z)
+            } else {
+                CLEAR_BIAS
+            }
+        };
+        if bias(x, z) <= CLEAR_BIAS + 0.05 {
+            return LandformSample::default();
+        }
+        lf.sample(x, z, &bias)
+    }
+
+    /// The landform of region `region` at a point (cliff, talus, top), if it has one.
+    pub fn landform_at(&self, region: usize, x: f32, z: f32) -> Option<LandformSample> {
+        let f = self.mesas.iter().find(|f| f.region == region)?;
+        Some(if in_box(&f.bbox, x, z) {
+            self.landform(f, x, z)
+        } else {
+            LandformSample::default()
+        })
+    }
+
+    /// Ground paint weights outside the authored maps, over the regions'
+    /// [`recipes::Palette`]: the Suncoast roles (turf, verge, soil, field,
+    /// road, bank) where a region has no recipe, its own sets where it has
+    /// (`roles`, from the palette), blended across borders. Sums to 1.
+    pub fn paint(
+        &self,
+        x: f32,
+        z: f32,
+        roles: &[Option<[usize; recipes::ROLES]>],
+    ) -> [f32; MAX_SETS] {
         let h = self.height(x, z);
-        let mut w = [0.0f32; 6];
+        let slope = self.slope(x, z);
         // Roads, with a verge either side.
         let mut road = 0.0;
         let mut verge = 0.0;
@@ -786,17 +918,91 @@ impl Continent {
             }
         }
         bank = bank.max(1.0 - smoothstep(1.2, 2.5, h));
-        // Bare soil where the region is dry and on steep ground, in patches.
+        let bank = bank.min(1.0 - road);
+        let rest = (1.0 - road) * (1.0 - bank);
+        let mut out = [0.0f32; MAX_SETS];
+        for (r, w) in self.regions_at(x, z) {
+            if w <= 0.0 {
+                continue;
+            }
+            let recipe = self.recipes.recipes.get(r).and_then(|r| r.as_ref());
+            match (recipe, roles.get(r).copied().flatten()) {
+                (Some(rc), Some(idx)) => {
+                    let g = &rc.ground;
+                    let lf = self.landform_at(r, x, z).unwrap_or_default();
+                    // The cliff set reaches a few metres over the lip and
+                    // down onto the talus head, so a coarse paint map (6 m
+                    // far off) still holds it on the face.
+                    let face = match rc.mesas.as_ref() {
+                        Some(m) if lf.edge_m.is_finite() => {
+                            let e = lf.edge_m;
+                            smoothstep(-(m.cliff_m + 9.0), -(m.cliff_m + 4.0), e)
+                                * (1.0 - smoothstep(1.0, 4.0, e))
+                        }
+                        _ => 0.0,
+                    };
+                    let cliff =
+                        lf.cliff
+                            .max(face)
+                            .max(smoothstep(g.steep[1] * 0.8, g.steep[1], slope));
+                    let talus =
+                        (lf.talus
+                            .powf(0.7)
+                            .max(smoothstep(g.steep[0], g.steep[0] * 1.3, slope)))
+                            * (1.0 - cliff);
+                    let top = (lf.top * (1.0 - cliff - talus)).max(0.0);
+                    let open = (1.0 - cliff - talus - top).max(0.0);
+                    let seed = self.map.seed ^ (r as u64 * 0x9E37);
+                    let scrub = self.scrub_patch(g, seed, x, z);
+                    let o = fbm2(seed ^ 0x0C7, x / 23.0, z / 23.0, 3) * 0.5 + 0.5;
+                    let outcrop = smoothstep(1.0 - g.outcrops, 1.0 - g.outcrops + 0.06, o);
+                    let mut role = [0.0f32; recipes::ROLES];
+                    role[recipes::CLIFF] = cliff;
+                    role[recipes::TALUS] = talus;
+                    role[recipes::TOP] = top + open * outcrop;
+                    let soft = open * (1.0 - outcrop);
+                    role[recipes::SCRUB] = soft * scrub;
+                    role[recipes::FLOOR] = soft * (1.0 - scrub);
+                    for v in role.iter_mut() {
+                        *v *= rest * (1.0 - verge);
+                    }
+                    role[recipes::VERGE] = verge * rest;
+                    role[recipes::ROAD] = road;
+                    role[recipes::BANK] = bank;
+                    for (k, v) in role.iter().enumerate() {
+                        out[idx[k]] += v * w;
+                    }
+                }
+                _ => {
+                    for (k, v) in self
+                        .suncoast_paint(r, x, z, slope, [road, verge, bank, rest])
+                        .iter()
+                        .enumerate()
+                    {
+                        out[k] += v * w;
+                    }
+                }
+            }
+        }
+        let sum: f32 = out.iter().sum();
+        out.map(|v| v / sum.max(1e-6))
+    }
+
+    /// The placeholder paint of a region without a recipe, in the Suncoast
+    /// roles: turf, bare soil where the region is dry and on steep ground.
+    fn suncoast_paint(&self, region: usize, x: f32, z: f32, slope: f32, rvb: [f32; 4]) -> [f32; 6] {
+        let [road, verge, bank, rest] = rvb;
+        let dry = self.map.regions[region].look.dry;
         let n = fbm2(self.map.seed ^ 0x501, x / 45.0, z / 45.0, 3) * 0.5 + 0.5;
-        let soil = (smoothstep(1.0 - dry, 1.0 - dry + 0.25, n) + smoothstep(0.45, 0.8, self.slope(x, z))).min(1.0);
-        let rest = (1.0 - road) * (1.0 - bank.min(1.0 - road));
+        let soil =
+            (smoothstep(1.0 - dry, 1.0 - dry + 0.25, n) + smoothstep(0.45, 0.8, slope)).min(1.0);
+        let mut w = [0.0f32; 6];
         w[4] = road;
-        w[5] = bank.min(1.0 - road);
+        w[5] = bank;
         w[1] = verge * rest;
         w[2] = soil * rest * (1.0 - verge);
         w[0] = (rest - w[1] - w[2]).max(0.0);
-        let sum: f32 = w.iter().sum();
-        w.map(|v| v / sum.max(1e-6))
+        w
     }
 
     // ------------------------------------------------------------ routes
@@ -1024,14 +1230,81 @@ impl Continent {
         }
         let mut idx = Buckets::new(self.map.bounds, 128.0);
         for (i, r) in roads.iter().enumerate() {
-            idx.add(i as u16, &r.line, r.width_m * 0.5 + 1.0 + shoulder(&r.class) + 2.0);
+            idx.add(i as u16, &r.line, r.width_m * 0.5 + 1.0 + CUT_REACH_M + 2.0);
         }
         self.roads = roads;
         self.road_index = idx;
     }
 }
 
+/// The farthest a deep road cut or fill lays its sides back, metres.
+const CUT_REACH_M: f32 = 45.0;
+
 /// How far a road's cut or fill reaches past its edge.
+/// Bake where a region's landform may rise ([`MesaField`]): the region's
+/// own weight (it fades out well inside the border), and clear ground round
+/// roads, rivers, lakes, places and the coast.
+fn mesa_field(
+    map: &WorldMap,
+    grid: &Grid,
+    coast: &[f32],
+    region: usize,
+    w: &[f32],
+    spec: &recipes::MesaSpec,
+) -> MesaField {
+    let r = &map.regions[region];
+    let pts: Vec<P2> = r.outline.iter().flatten().copied().collect();
+    let bbox = bbox(&pts, 50.0);
+    let clear = spec.clear_m;
+    // Over a wide fade, so the mesas' own outlines bend away from what they
+    // keep clear of: a road runs along a canyon floor, not through a trench.
+    let away = |d: f32, near: f32| -(1.0 - smoothstep(near, near + clear * 3.0, d));
+    let roads: Vec<(&[P2], f32)> = map
+        .roads
+        .iter()
+        .map(|r| (r.line.as_slice(), r.width_m * 0.5 + clear))
+        .collect();
+    let rivers: Vec<(&[P2], f32)> = map
+        .rivers
+        .iter()
+        .map(|r| (r.line.as_slice(), r.valley_m * 0.5 + clear))
+        .collect();
+    let mut bias = vec![CLEAR_BIAS; grid.len()];
+    for j in 0..grid.nz {
+        let z = grid.z0 + j as f32 * grid.cell;
+        if z < bbox[1] || z > bbox[3] {
+            continue;
+        }
+        for i in 0..grid.nx {
+            let x = grid.x0 + i as f32 * grid.cell;
+            if x < bbox[0] || x > bbox[2] {
+                continue;
+            }
+            let k = j * grid.nx + i;
+            let mut b = CLEAR_BIAS * (1.0 - smoothstep(0.5, 0.85, w[k]));
+            if b <= CLEAR_BIAS + 0.01 {
+                continue;
+            }
+            b += away(coast[k], clear * 2.0);
+            for (line, near) in roads.iter().chain(rivers.iter()) {
+                b += away(polyline_distance(line, [x, z], false), *near);
+            }
+            for l in &map.lakes {
+                b += away(polyline_distance(&l.outline, [x, z], true), clear);
+            }
+            for p in &map.places {
+                // Towns and camps stand on open ground; hunting grounds
+                // (a gulch, the flats) are the land itself.
+                let built = p.ground == "pad" || p.size.is_some();
+                let near = p.footprint_m.unwrap_or(30.0) * if built { 1.1 } else { 0.3 };
+                b += away((p.at[0] - x).hypot(p.at[1] - z), near);
+            }
+            bias[k] = b.max(CLEAR_BIAS);
+        }
+    }
+    MesaField { region, bbox, bias }
+}
+
 fn shoulder(class: &str) -> f32 {
     match class {
         "causeway" => 14.0,

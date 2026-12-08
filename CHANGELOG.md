@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.137 (2026-12-08)
+- **The Red Crags have their own land: mesas** (world plan W2, Arnd: "mesas are more dramatic"). Flat-topped mesas and buttes with sheer cliffs on talus aprons, in two tiers, from Engine 0.203's `landform::Mesas`; the cliffs show layered beds of rust red, ochre and cream (`GroundLayers::with_strata`), near and far. The floor is pale red dust with scrub patches, dry tussocks and saltbush; bare slickrock on the tops and breaking through; fallen blocks on the talus; junipers; a red dirt track. Mesas keep off the roads, places, rivers, lakes, coast and region borders, and the road through them lays its cut sides back.
+- **Region recipes** (`data/world/veridia/biomes/<biome>.json`, `areas::recipes`): each region names its ground sets by role (floor, scrub, top, cliff, talus, road, verge, bank), its landform and its scatter; regions without one keep the Suncoast's look. Six new texture sets (`red_*`). Concept views and paint-over references in `calibration/regions/red_crags/`, with the open work list.
+- The foot of a cliff no longer paints as cave, and wildflowers keep off bare ground (Engine 0.203). Engine pinned at 0.203.
+
 ## 0.136 (2026-12-08)
 - **No insects indoors** (Arnd, playing at night: "butterflies appear indoors"). They were moths: at night every lit lamp near the player drew six, the lamps in inns, shops and houses too, and nothing checked for a roof. Engine 0.202 looks straight up from every spot (`World::roof_over`, the same idea as the camera's roof test): lamps under a roof draw no moths, butterflies are not dealt indoors and turn back at walls and eaves, songbirds do not hop, land or start in a house, fireflies and midges stay out of cells a building stands in, and flocks fly over a town's roofs instead of through them. Dungeons and caves count as roofed.
 - Butterflies were already day-only (a new test pins the hours: night 19 to 5 h, day 7 to 17 h, dusk and dawn between).
