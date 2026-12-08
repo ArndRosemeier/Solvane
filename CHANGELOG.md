@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.120 (2026-12-08)
+- **People in the inns** (Arnd: "when you populate that inn, make a populated reference shot first"). Inns, temples and shops stand open since 0.100, but whoever went inside vanished at the door, so the rooms stood empty. Now they walk in through the door, up the steps, to a place of their own and stay there: of an evening an inn's guests fill its seats (the game table in twos, the tables by the fire first, the corner stool, the counter, the armchairs), its keeper serves behind the counter and carries to the tables until the last guest has gone, the others of the house cook; at dawn a temple's visitors sit in its pews; by day a shop's keeper stands at the counter (Engine 0.191, `TownLife::open_rooms`).
+- **The evening band plays by the inn's hearth**, in a row from the bard's place, clear of the seats and the keeper's ways; where a town has no open inn it stands before the door as before (`data/townsfolk.json` `inside`, `spacing_inside_m`).
+- **No stall when a town's people appear**: the town's day plan is made on its own thread, quest people come out one a frame, and Engine puts out at most 8 people and makes at most 2 full characters a frame (another thread measured one frame of half a second at a Gate).
+- Pictures: project files `townsfolk/game/inn-people/` (game shot of Oakhaven's inn at 20:33, its paint-over target and the work list: warmer light, people sitting on their stools with something in hand, food on the tables).
+- `SOLVANE_DEMO=inn` with `SOLVANE_HOUR` of an evening checks that people are in the inn; reports `townsfolk seen indoors`.
+
 ## 0.119 (2026-12-08)
 - **Towns no longer cost frame rate before you reach them.** 0.114 drew every town within 1800 m as soon as it was built in the background; on the PC the demo walk fell from 104 to 64 fps (54 to 27 later on), with 3272 draw batches instead of 2006. A town is still built ahead from 1800 m (`towns::PREPARE_M`), but now waits until the player or a portal's far end is within 900 m (`NEAR_M`), as before 0.114, and is handed over then. One built town waits at most, and one nobody came near is let go past 2100 m to free its memory. Cloud run: 2006 batches again, worst slice 2.0 ms.
 
