@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.127 (2026-12-08)
+- **The Gnollcrag Warrens' fires are heard**: every torch hisses and every brazier and shaft fire crackles where it burns (the `torch` and `campfire` emitters of `data/sounds.json`); the nearest few in earshot play.
+
 ## 0.126 (2026-12-08)
 - **Houses light their windows at night.** Three houses in four have someone home, and from dusk a little over half of their windows glow warm, close by and across the land (Engine 0.192 `TownLook::lit_windows`; `towns::set_window_daylight` turns them up as the daylight goes). Shot: `SOLVANE_START=oakhaven:inn SOLVANE_HOUR=22 SOLVANE_VIEW=180,3`.
 - **A room at night is lamp-lit, not moonlit.** The night grade (2.6 stops darker, half the colour, cooler) also fell on rooms under a roof, so the inn at 22:00 was grey and nearly black inside. Under a roof (the camera's `indoors`) it now mostly gives way (`ROOFED_NIGHT_LIFT` 0.8 in `game/src/main.rs`): the lanterns and the hearth read warm.

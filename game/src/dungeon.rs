@@ -204,6 +204,8 @@ pub struct DungeonShown {
     pub entities: Vec<EntityId>,
     /// How many props stand in it.
     pub props: usize,
+    /// Its flames, for the sound: (emitter kind of `data/sounds.json`, where).
+    pub fires: Vec<(&'static str, Vec3)>,
 }
 
 /// The frame prop's own width (between the posts' outsides) and height, m.
@@ -262,6 +264,7 @@ pub fn spawn_dungeon(
         lamps: vec![],
         entities: vec![],
         props: 0,
+        fires: vec![],
     };
     let (lights, dress) = (&looks.lights, &looks.dressing);
     // Where each prop stands, and the boxes that stop walkers.
@@ -303,12 +306,14 @@ pub fn spawn_dungeon(
                 })?;
                 let s = stand(&dress.torch, p.with_y(foot), yaw_deg, size);
                 let (flame, lamp) = torch_fire(lights, p.with_y(foot), yaw_deg, s, size, flicker);
+                shown.fires.push(("torch", flame.position));
                 flames.push(flame);
                 shown.lamps.push(world.add_lamp(lamp)?);
             }
             LightKind::Brazier => {
                 let s = stand(&dress.brazier, p, k as f32 * 47.0, size);
                 let (coal, lamp) = brazier_fire(lights, p, s, size, flicker);
+                shown.fires.push(("campfire", coal.position));
                 coals.push(coal);
                 shown.lamps.push(world.add_lamp(lamp.shadows(k % 3 == 0))?);
             }
@@ -321,6 +326,7 @@ pub fn spawn_dungeon(
                 ring.append_translated(&embers, Vec3::new(0.0, 0.17, 0.0))?;
                 let e = world.place(ring, Place::new(p.x, p.y, p.z))?;
                 shown.entities.push(e);
+                shown.fires.push(("campfire", p + Vec3::Y * 0.5));
                 let lamp = lights
                     .fire
                     .lamp(p + Vec3::Y * 0.9, flicker, size)
@@ -363,10 +369,12 @@ pub fn spawn_dungeon(
         // A torch or brazier placed by hand burns like the rules' ones.
         if d.prop == dress.torch {
             let (flame, lamp) = torch_fire(lights, at, yaw, s, d.scale, 0.4);
+            shown.fires.push(("torch", flame.position));
             flames.push(flame);
             shown.lamps.push(world.add_lamp(lamp)?);
         } else if d.prop == dress.brazier {
             let (coal, lamp) = brazier_fire(lights, at, s, d.scale, 0.45);
+            shown.fires.push(("campfire", coal.position));
             coals.push(coal);
             shown.lamps.push(world.add_lamp(lamp)?);
         }

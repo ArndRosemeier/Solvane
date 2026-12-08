@@ -2082,6 +2082,10 @@ fn start_play(
                 })?;
                 lamps += shown.lamps.len();
                 props += shown.props;
+                // Torches hiss, braziers and fires crackle where they burn.
+                for (kind, at) in shown.fires {
+                    sounds.add_emitter(kind, at);
+                }
             }
             world.report("dungeon_lamps", lamps);
             world.report("dungeon_props", props);
