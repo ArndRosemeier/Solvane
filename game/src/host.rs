@@ -24,6 +24,8 @@ use solvane_rules::world_rules::{AggroInput, LifeAct};
 use solvane_rules::{Fight, Rules, Side, UnitId};
 use std::collections::BTreeMap;
 
+#[path = "host_climb.rs"]
+mod climb;
 #[path = "host_items.rs"]
 mod items;
 #[path = "host_life.rs"]
@@ -44,6 +46,7 @@ mod sleep;
 mod swim;
 #[path = "host_xp.rs"]
 mod xp;
+pub use climb::{yaw_into_wall, Climbing};
 pub use items::{
     player_may, sheet_for, starting_inventory, upgrades, Corpse, CORPSE_LOOT_S, LOOT_RANGE_M,
 };
@@ -438,6 +441,8 @@ pub struct Avatar {
     peak_y: f32,
     /// Afloat, under, breath (host_swim.rs).
     pub swim: Swimming,
+    /// On a wall, pulling up onto a ledge (host_climb.rs).
+    pub climb: Climbing,
     /// How they look (a made character's people and look; `None` for the
     /// default demo character).
     pub look: Option<PlayerLook>,
@@ -525,6 +530,8 @@ pub struct Motion {
     /// Afloat in deep water, and the head under (Engine's swimming).
     pub swimming: bool,
     pub under: bool,
+    /// On a wall or pulling up onto a ledge (Engine's climbing).
+    pub climb: Climbing,
 }
 
 /// What Engine must do with a mob this frame.
@@ -778,6 +785,7 @@ impl Host {
                 portal: None,
                 peak_y: feet[1],
                 swim: Swimming::default(),
+                climb: Climbing::default(),
                 look: None,
             },
         );
@@ -1069,6 +1077,7 @@ impl Host {
                 yaw_deg,
                 swimming,
                 under,
+                climb,
             } => {
                 if feet.iter().chain(velocity.iter()).all(|v| v.is_finite()) {
                     if yaw_deg.is_finite() {
@@ -1082,6 +1091,7 @@ impl Host {
                             velocity,
                             swimming,
                             under,
+                            climb,
                         },
                     );
                 }
@@ -1101,7 +1111,10 @@ impl Host {
                         who,
                         why: Refused::Dead,
                     });
-                } else if p.grounded || (p.swim.swimming && !p.swim.under && p.forward > 0.0) {
+                } else if p.grounded
+                    || p.climb.climbing
+                    || (p.swim.swimming && !p.swim.under && p.forward > 0.0)
+                {
                     // Afloat at the surface, swimming at the bank: a jump climbs out.
                     p.jump = true;
                 } else if p.swim.swimming {
@@ -1352,7 +1365,17 @@ impl Host {
         } else {
             run
         };
-        let pace = if p.walk && !swimming {
+        let climbing = p.climb.climbing;
+        let run = if climbing {
+            run * self.rules.world.movement.climb_mult
+        } else {
+            run
+        };
+        let pace = if p.climb.mantling {
+            0.0
+        } else if climbing {
+            run
+        } else if p.walk && !swimming {
             speeds.walk_mps
         } else if p.walk {
             run * 0.5
@@ -1392,6 +1415,12 @@ impl Host {
         let Some(p) = self.players.get_mut(&who) else {
             return;
         };
+        // On a wall: facing it, and no fall counted for the height climbed.
+        p.climb = m.climb;
+        if m.climb.holding() {
+            p.yaw_deg = m.climb.wall_yaw_deg;
+            p.peak_y = m.feet[1];
+        }
         if self.mirror {
             // A guest moves its own character; the host decides what that
             // means (casts broken, places reached).
@@ -2629,6 +2658,7 @@ mod tests {
                     feet: [0.0, 0.0, z],
                     grounded: true,
                     velocity: [0.0; 3],
+                    ..Motion::default()
                 },
             );
             h.tick();

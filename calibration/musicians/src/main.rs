@@ -81,7 +81,11 @@ fn main() -> EngineResult<()> {
             }
         }
         // MUSICIANS_RESTING=1: nobody near, so they rest, instruments down.
-        let ears = if resting { Vec3::splat(1.0e4) } else { Vec3::ZERO };
+        let ears = if resting {
+            Vec3::splat(1.0e4)
+        } else {
+            Vec3::ZERO
+        };
         for band in &mut bands {
             band.tick(world, &spec, &music, frame.time, ears, true)?;
         }

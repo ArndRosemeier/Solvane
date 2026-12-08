@@ -127,11 +127,10 @@ fn every_day() -> f32 {
 
 /// Dice for one town, post and day (FNV and splitmix).
 fn day_dice(town: &str, post: &str, day: u64) -> u64 {
-    let mut seed = (town.bytes().chain([0]).chain(post.bytes()))
-        .fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
+    let mut seed =
+        (town.bytes().chain([0]).chain(post.bytes())).fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
             (h ^ b as u64).wrapping_mul(0x100_0000_01b3)
-        })
-        ^ day.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        }) ^ day.wrapping_mul(0x9E37_79B9_7F4A_7C15);
     roll(&mut seed);
     seed
 }
@@ -1048,7 +1047,10 @@ impl Band {
     fn rest_clip(&mut self) -> String {
         let n = self.rest_clips.len();
         let k = ((roll(&mut self.seed) * n as f32) as usize).min(n.saturating_sub(1));
-        self.rest_clips.get(k).cloned().unwrap_or_else(|| "idle".into())
+        self.rest_clips
+            .get(k)
+            .cloned()
+            .unwrap_or_else(|| "idle".into())
     }
 
     /// Where the band stands (the middle of its players).
@@ -1504,7 +1506,11 @@ mod tests {
         }
         let share = nights as f32 / days as f32;
         assert!((share - inn.days).abs() < 0.07, "{share}");
-        assert_eq!(played.len(), inn.instruments.len(), "every instrument comes some night");
+        assert_eq!(
+            played.len(),
+            inn.instruments.len(),
+            "every instrument comes some night"
+        );
         // Another town has its own nights.
         let same = (0..days)
             .filter(|d| inn.who("oakhaven", *d).is_some() == inn.who("valenport", *d).is_some())
@@ -1517,8 +1523,12 @@ mod tests {
     #[test]
     fn an_instrument_lies_on_the_floor_beside_its_player() {
         let mut lute = Mesh::new();
-        lute.add_box(Vec3::new(0.0, 0.4, 0.0), Vec3::new(0.35, 0.9, 0.1), rgb(120, 80, 40))
-            .unwrap();
+        lute.add_box(
+            Vec3::new(0.0, 0.4, 0.0),
+            Vec3::new(0.35, 0.9, 0.1),
+            rgb(120, 80, 40),
+        )
+        .unwrap();
         let feet = Vec3::new(3.0, 1.5, -2.0);
         let m = lying(&[lute.clone()], feet, 90.0, [0.5, 0.25]);
         let (lo, hi) = lute.bounds().unwrap();
@@ -1539,6 +1549,9 @@ mod tests {
         let mid = corners.iter().sum::<Vec3>() / 8.0;
         let off = mid - feet;
         // Facing +X (yaw 90): left is -Z, in front is +X.
-        assert!((off.x - 0.25).abs() < 1e-3 && (off.z + 0.5).abs() < 1e-3, "{off}");
+        assert!(
+            (off.x - 0.25).abs() < 1e-3 && (off.z + 0.5).abs() < 1e-3,
+            "{off}"
+        );
     }
 }

@@ -1628,7 +1628,7 @@ impl<'r> Fight<'r> {
     /// off at once, no mitigation, shown as a hit of the unit on itself
     /// with `cause` (`Cause::Status("drowning")` reads "Drowning"). It can kill.
     pub fn harm(&mut self, id: UnitId, amount: f32, cause: Cause) {
-        if !self.units[id].alive || !(amount > 0.0) {
+        if !self.units[id].alive || amount.is_nan() || amount <= 0.0 {
             return;
         }
         let dealt = amount.min(self.units[id].hp.max(0.0));

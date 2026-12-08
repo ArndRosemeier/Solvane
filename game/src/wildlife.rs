@@ -130,17 +130,24 @@ fn models_dir(root: &Path) -> PathBuf {
 impl WildFile {
     pub fn load(root: &Path) -> Result<Self, String> {
         let path = data_path(root);
-        let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let text =
+            std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         let file: WildFile =
             serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-        file.check().map_err(|e| format!("{}: {e}", path.display()))?;
+        file.check()
+            .map_err(|e| format!("{}: {e}", path.display()))?;
         Ok(file)
     }
 
     /// Everything the file says must hang together.
     fn check(&self) -> Result<(), String> {
         let d = &self.deal;
-        if !(d.cell_m > 10.0 && d.near_m > 0.0 && d.far_m > d.near_m && d.pen_m > 5.0 && d.unit_m > 0.0) {
+        if !(d.cell_m > 10.0
+            && d.near_m > 0.0
+            && d.far_m > d.near_m
+            && d.pen_m > 5.0
+            && d.unit_m > 0.0)
+        {
             return Err("deal: cell_m > 10, 0 < near_m < far_m, pen_m > 5 and unit_m > 0".into());
         }
         for (id, k) in &self.kinds {
@@ -148,7 +155,9 @@ impl WildFile {
                 return Err(format!("kind {id} needs members, regions and a habitat"));
             }
             if !(k.per_km2 >= 0.0 && k.flee_m > 0.0 && k.alert_m >= k.flee_m && k.run_m > 0.0) {
-                return Err(format!("kind {id}: per_km2 >= 0, 0 < flee_m <= alert_m, run_m > 0"));
+                return Err(format!(
+                    "kind {id}: per_km2 >= 0, 0 < flee_m <= alert_m, run_m > 0"
+                ));
             }
             for m in &k.members {
                 if m.count[0] > m.count[1] {
@@ -164,14 +173,19 @@ impl WildFile {
             if k.behaviour == Behaviour::Defend {
                 for m in &k.members {
                     if self.animals[&m.animal].attack.is_none() {
-                        return Err(format!("kind {id} defends, but {} has no attack clip", m.animal));
+                        return Err(format!(
+                            "kind {id} defends, but {} has no attack clip",
+                            m.animal
+                        ));
                     }
                 }
             }
         }
         for (id, a) in &self.animals {
             if a.death.is_some() == a.topple {
-                return Err(format!("animal {id}: give it a death clip or topple: true (one of them)"));
+                return Err(format!(
+                    "animal {id}: give it a death clip or topple: true (one of them)"
+                ));
             }
         }
         Ok(())
@@ -211,7 +225,11 @@ pub fn missing_files(root: &Path) -> Vec<PathBuf> {
         return vec![data_path(root)];
     };
     let dir = models_dir(root);
-    let mut files: Vec<PathBuf> = file.animals.values().map(|a| dir.join(&a.herd.file)).collect();
+    let mut files: Vec<PathBuf> = file
+        .animals
+        .values()
+        .map(|a| dir.join(&a.herd.file))
+        .collect();
     files.sort();
     files.dedup();
     files.retain(|f| !f.is_file());
@@ -393,7 +411,11 @@ impl Wildlife {
         }
         let a = self.file.animals[animal].clone();
         let model = self.model(&a.herd.file)?;
-        let run = a.run_fight.clone().or(a.herd.run.clone()).unwrap_or(a.herd.walk.clone());
+        let run = a
+            .run_fight
+            .clone()
+            .or(a.herd.run.clone())
+            .unwrap_or(a.herd.walk.clone());
         let run_mps = model.stance_speed(&run).unwrap_or(4.0).max(0.5);
         let mut g = AnimGraph::new("idle")
             .state(AnimState::looped("idle", a.herd.idle.clone()))
@@ -472,7 +494,10 @@ impl Wildlife {
         })?;
         let k = &self.file.kinds[kind];
         let cell = self.file.deal.cell_m;
-        let (c0x, c0z) = ((from.x / cell).floor() as i32, (from.y / cell).floor() as i32);
+        let (c0x, c0z) = (
+            (from.x / cell).floor() as i32,
+            (from.y / cell).floor() as i32,
+        );
         let reach = (max_m / cell).ceil() as i32;
         let mut best: Option<(f32, Vec2)> = None;
         for cx in c0x - reach..=c0x + reach {
@@ -490,7 +515,13 @@ impl Wildlife {
     }
 
     /// Deals the groups of cell (cx, cz).
-    fn deal_cell(&mut self, world: &mut World, rules: &Rules, cx: i32, cz: i32) -> EngineResult<()> {
+    fn deal_cell(
+        &mut self,
+        world: &mut World,
+        rules: &Rules,
+        cx: i32,
+        cz: i32,
+    ) -> EngineResult<()> {
         let d = self.file.deal.clone();
         let kinds: Vec<(usize, String, WildKind)> = (self.file.kinds.iter().enumerate())
             .map(|(i, (id, k))| (i, id.clone(), k.clone()))
@@ -591,9 +622,21 @@ impl Wildlife {
         };
         let d = self.file.deal.clone();
         // 1. Deal the cells near the player, drop the far ones.
-        let (lo_x, hi_x) = (((me.x - d.near_m) / d.cell_m).floor() as i32, ((me.x + d.near_m) / d.cell_m).floor() as i32);
-        let (lo_z, hi_z) = (((me.z - d.near_m) / d.cell_m).floor() as i32, ((me.z + d.near_m) / d.cell_m).floor() as i32);
-        let centre = |cx: i32, cz: i32| Vec3::new((cx as f32 + 0.5) * d.cell_m, 0.0, (cz as f32 + 0.5) * d.cell_m);
+        let (lo_x, hi_x) = (
+            ((me.x - d.near_m) / d.cell_m).floor() as i32,
+            ((me.x + d.near_m) / d.cell_m).floor() as i32,
+        );
+        let (lo_z, hi_z) = (
+            ((me.z - d.near_m) / d.cell_m).floor() as i32,
+            ((me.z + d.near_m) / d.cell_m).floor() as i32,
+        );
+        let centre = |cx: i32, cz: i32| {
+            Vec3::new(
+                (cx as f32 + 0.5) * d.cell_m,
+                0.0,
+                (cz as f32 + 0.5) * d.cell_m,
+            )
+        };
         for cx in lo_x..=hi_x {
             for cz in lo_z..=hi_z {
                 if !self.dealt.contains(&(cx, cz)) && flat(centre(cx, cz), me) <= d.near_m {
@@ -610,12 +653,16 @@ impl Wildlife {
             .collect();
         for k in far {
             // Not while one of them is in a fight.
-            let busy = self.groups[&k].beasts.iter().any(|b| b.unit.is_some_and(|u| host.fight().unit(u).engaged()));
+            let busy = self.groups[&k]
+                .beasts
+                .iter()
+                .any(|b| b.unit.is_some_and(|u| host.fight().unit(u).engaged()));
             if !busy {
                 self.drop_group(world, host, k);
             }
         }
-        self.dealt.retain(|(cx, cz)| flat(centre(*cx, *cz), me) <= d.far_m);
+        self.dealt
+            .retain(|(cx, cz)| flat(centre(*cx, *cz), me) <= d.far_m);
 
         // 2. Walk them.
         let c = self.land.continent.clone();
@@ -666,7 +713,9 @@ impl Wildlife {
             }
         }
         for key in &keys {
-            let Some(g) = self.groups.get_mut(key) else { continue };
+            let Some(g) = self.groups.get_mut(key) else {
+                continue;
+            };
             let way = match self.file.kinds[&g.kind].behaviour {
                 Behaviour::Flee => WildWay::Flee,
                 Behaviour::Defend => WildWay::Defend,
@@ -675,9 +724,14 @@ impl Wildlife {
                 if b.taken {
                     continue;
                 }
-                let Some(v) = views.get(&(g.herd, b.index)) else { continue };
+                let Some(v) = views.get(&(g.herd, b.index)) else {
+                    continue;
+                };
                 let at = Vec3::new(v.at.x, c.height(v.at.x, v.at.y), v.at.y);
-                let close = players.iter().map(|p| flat(*p, at)).fold(f32::MAX, f32::min);
+                let close = players
+                    .iter()
+                    .map(|p| flat(*p, at))
+                    .fold(f32::MAX, f32::min);
                 match b.unit {
                     None if close < d.unit_m => {
                         let u = host
@@ -697,7 +751,9 @@ impl Wildlife {
 
         // 5. Blows and deaths: the hit one and its group react.
         for key in &keys {
-            let Some(g) = self.groups.get(key) else { continue };
+            let Some(g) = self.groups.get(key) else {
+                continue;
+            };
             let k = self.file.kinds[&g.kind].clone();
             let herd = g.herd;
             let mut take = vec![];
@@ -768,15 +824,27 @@ impl Wildlife {
                     // Round trunks and rocks, like the camps' mobs.
                     let (mut f, held) = match o.teleport {
                         Some(t) => (Vec3::from_array(t), false),
-                        None => crate::land::walk_body(world, b.feet, o.velocity, dt, crate::land::BODY_RADIUS_M),
+                        None => crate::land::walk_body(
+                            world,
+                            b.feet,
+                            o.velocity,
+                            dt,
+                            crate::land::BODY_RADIUS_M,
+                        ),
                     };
                     // Afloat in deep water (about a metre of beast: back and head out).
-                    f.y = crate::land::afloat_y(c.water_level(f.x, f.z), c.height(f.x, f.z), 1.0 * b.scale);
+                    f.y = crate::land::afloat_y(
+                        c.water_level(f.x, f.z),
+                        c.height(f.x, f.z),
+                        1.0 * b.scale,
+                    );
                     b.feet = f;
                     b.yaw = o.yaw_deg;
                     world.set_place(
                         b.entity,
-                        Place::new(f.x, f.y, f.z).with_yaw_deg(o.yaw_deg).with_scale(b.scale),
+                        Place::new(f.x, f.y, f.z)
+                            .with_yaw_deg(o.yaw_deg)
+                            .with_scale(b.scale),
                     )?;
                     host.report_mob(u, f.to_array(), held);
                     world.set_anim_value(b.entity, "speed", o.velocity[0].hypot(o.velocity[2]))?;
@@ -787,9 +855,17 @@ impl Wildlife {
                     world.despawn(b.entity);
                     self.bodies.remove(&u);
                     if let Some(g) = self.groups.iter_mut().find_map(|(k, g)| {
-                        ((k.0, k.1) == cell && g.beasts.iter().any(|x| x.unit == Some(u))).then_some(g)
+                        ((k.0, k.1) == cell && g.beasts.iter().any(|x| x.unit == Some(u)))
+                            .then_some(g)
                     }) {
-                        self.herds.put_back(world, g.herd, index, Vec2::new(at.x, at.z), yaw, &ground)?;
+                        self.herds.put_back(
+                            world,
+                            g.herd,
+                            index,
+                            Vec2::new(at.x, at.z),
+                            yaw,
+                            &ground,
+                        )?;
                         if let Some(x) = g.beasts.iter_mut().find(|x| x.unit == Some(u)) {
                             x.taken = false;
                         }
@@ -836,7 +912,11 @@ impl Wildlife {
         };
         let animal = {
             let g = self.groups.get_mut(&key).expect("checked");
-            let b = g.beasts.iter_mut().find(|b| b.index == index).expect("in its group");
+            let b = g
+                .beasts
+                .iter_mut()
+                .find(|b| b.index == index)
+                .expect("in its group");
             b.taken = true;
             b.animal.clone()
         };
@@ -847,7 +927,9 @@ impl Wildlife {
         let feet = Vec3::new(v.at.x, c.height(v.at.x, v.at.y), v.at.y);
         let e = world.spawn_animated_shared(
             model,
-            Place::new(feet.x, feet.y, feet.z).with_yaw_deg(v.yaw).with_scale(v.scale),
+            Place::new(feet.x, feet.y, feet.z)
+                .with_yaw_deg(v.yaw)
+                .with_scale(v.scale),
         )?;
         world.set_anim_graph(e, graph)?;
         host.report_wild(u, feet.to_array(), v.yaw);
@@ -1045,7 +1127,12 @@ impl Wildlife {
             .filter_map(|g| {
                 let at: Vec<Vec2> = self.herds.animals(g.herd).map(|a| a.at).collect();
                 let mid = at.iter().copied().sum::<Vec2>() / at.len().max(1) as f32;
-                (!at.is_empty()).then(|| (g.kind.clone(), Vec3::new(mid.x, c.height(mid.x, mid.y), mid.y)))
+                (!at.is_empty()).then(|| {
+                    (
+                        g.kind.clone(),
+                        Vec3::new(mid.x, c.height(mid.x, mid.y), mid.y),
+                    )
+                })
             })
             .collect()
     }
@@ -1105,7 +1192,8 @@ mod tests {
         use solvane_areas::world::WorldMap;
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));
         let data = root.join("../data");
-        let area = Arc::new(Area::load(&crate::land::areas_dir(), "suncoast_patch").expect("patch"));
+        let area =
+            Arc::new(Area::load(&crate::land::areas_dir(), "suncoast_patch").expect("patch"));
         let map = WorldMap::load(&data, "veridia").expect("map");
         let start = area.map.start.clone().expect("a start").at;
         let continent = Arc::new(Continent::new(map, Some(area.clone()), 16.0));

@@ -460,6 +460,7 @@ impl GuestSide {
             yaw_deg: p.yaw_deg.round(),
             swimming: p.swim.swimming,
             under: p.swim.under,
+            climb: p.climb,
         };
         if self.sent.as_ref() == Some(&moved) {
             return;

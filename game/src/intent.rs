@@ -35,6 +35,9 @@ pub enum Intent {
         swimming: bool,
         #[serde(default)]
         under: bool,
+        /// On a wall or pulling up onto a ledge (Engine's climbing).
+        #[serde(default)]
+        climb: crate::host::Climbing,
     },
     /// In deep water: hold rise (+1, Space) or dive (-1, C); 0 floats.
     Rise(f32),

@@ -75,14 +75,20 @@ const FOV_Y: f32 = 50.0;
 const PORTAL_DEMO_TO: &str = "west_way_spire";
 
 /// How the player walks: Engine's character, at the player's size.
-/// The player's character controller: sized to the body, and it floats
-/// and swims in deep water (Engine's `Swim`, sized to the same height).
+/// The player's character controller: sized to the body; it floats and
+/// swims in deep water (Engine's `Swim`, sized to the same height) and
+/// climbs walls and cliffs it walks into (Engine's `Climb`, its pull-ups
+/// timed to the clips: `bodies::MANTLE_S`).
 fn walker(scale: f32) -> Character {
     Character {
         height: Character::default().height * scale,
         ..Character::default()
     }
     .swims()
+    .climb(Climb {
+        mantle_s: bodies::MANTLE_S,
+        ..Climb::default()
+    })
 }
 
 fn ground_at(land: &Continent, p: Vec3) -> f32 {
@@ -1169,6 +1175,10 @@ fn start_play(
     let mut swim_check =
         solvane_game::swim_check::SwimCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
     let swim_demo = swim_check.is_some();
+    // SOLVANE_DEMO=climb: walk into the nearest tall wall, climb, come down (climb_check.rs).
+    let mut climb_check =
+        solvane_game::climb_check::ClimbCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
+    let climb_demo = climb_check.is_some();
     let mut hud_check = solvane_game::hud_check::HudCheck::default();
     let mut hud_ms = 0.0f32;
     if items_demo {
@@ -2288,6 +2298,7 @@ fn start_play(
                 && camp_shot.is_none()
                 && !solids_demo
                 && !swim_demo
+                && !climb_demo
                 && !music_demo
             {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
@@ -2862,7 +2873,12 @@ fn start_play(
 
         parts.mark(world, "other players");
         // 3. ... and reports back.
-        let state = world.character(me).unwrap_or_default();
+        let mut state = world.character(me).unwrap_or_default();
+        // On a wall is out of the water (Engine keeps the last swim report).
+        if state.climbing || state.mantling {
+            state.swimming = false;
+            state.head_under = false;
+        }
         host.guest_breath(frame.dt);
         host.report_motion(
             who,
@@ -2872,6 +2888,14 @@ fn start_play(
                 velocity: state.velocity.to_array(),
                 swimming: state.swimming,
                 under: state.head_under,
+                climb: solvane_game::host::Climbing {
+                    climbing: state.climbing,
+                    mantling: state.mantling,
+                    wall_yaw_deg: solvane_game::host::yaw_into_wall(
+                        state.wall_normal.x,
+                        state.wall_normal.z,
+                    ),
+                },
             },
         );
         match &mut session {
@@ -2908,6 +2932,7 @@ fn start_play(
                 swimming: state.swimming,
                 under: state.head_under,
             },
+            bodies::OnWall::of(&state),
         )?;
 
         parts.mark(world, "reports");
@@ -3570,6 +3595,13 @@ fn start_play(
                     None => {}
                 }
             }
+        }
+        if let Some(c) = climb_check.as_mut() {
+            let ground = |x: f32, z: f32| continent.height(x, z);
+            for i in c.step(world, &mut host, who, me, feet, &ground, now) {
+                host.apply_intent(who, i);
+            }
+            c.check(world);
         }
         if let Some(c) = swim_check.as_mut() {
             for i in c.step(&mut host, who, feet, &*continent, now) {

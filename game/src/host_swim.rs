@@ -175,6 +175,7 @@ mod tests {
                 velocity: [0.0; 3],
                 swimming,
                 under,
+                ..Motion::default()
             },
         );
     }

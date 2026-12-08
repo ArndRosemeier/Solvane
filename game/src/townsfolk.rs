@@ -544,7 +544,12 @@ fn build(
     let mut clips: BTreeSet<String> = spec.poses.values().cloned().collect();
     // The musicians' own: putting the instrument down, resting.
     clips.insert(spec.musicians.handling.clip.clone());
-    clips.extend(spec.musicians.bands.iter().flat_map(|b| b.rest_clips.iter().cloned()));
+    clips.extend(
+        spec.musicians
+            .bands
+            .iter()
+            .flat_map(|b| b.rest_clips.iter().cloned()),
+    );
     clips.remove("idle");
     let mut looks = vec![];
     let mut out_givers = vec![];
@@ -781,7 +786,11 @@ pub struct Folk {
     looks: BTreeMap<String, BTreeMap<(String, Body, usize), LookId>>,
     /// Dressed looks on their way into the world, per people.
     #[allow(clippy::type_complexity)]
-    adding: Vec<(String, Vec<BuiltLook>, BTreeMap<(String, Body, usize), LookId>)>,
+    adding: Vec<(
+        String,
+        Vec<BuiltLook>,
+        BTreeMap<(String, Body, usize), LookId>,
+    )>,
     /// Givers' models ready, per people.
     giver_models: BTreeMap<String, Vec<BuiltGiver>>,
     building: BTreeMap<String, Receiver<Result<Built, String>>>,

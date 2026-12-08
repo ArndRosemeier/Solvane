@@ -95,6 +95,8 @@ pub struct Movement {
     pub sprint_mult: f32,
     pub sprint_cost_per_s: f32,
     pub swim_mult: f32,
+    /// Climbing speed as a share of running speed.
+    pub climb_mult: f32,
     pub breath_s: f32,
     pub drown_pct_per_tick: f32,
     pub drown_tick_s: f32,

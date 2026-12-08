@@ -88,6 +88,7 @@
     "sprint_mult": 1.3,
     "sprint_cost_per_s": 6,
     "swim_mult": 0.6,
+    "climb_mult": 0.3,
     "breath_s": 30,
     "drown_pct_per_tick": 0.1,
     "drown_tick_s": 2,

@@ -180,6 +180,14 @@ pub fn player_rig_as(
     let tread = slot("swim.tread", 1);
     let swim_on = slot("swim.forward", 1);
     let swim_under = slot("swim.under", 1);
+    // On a wall: hanging, up, down, along; pulling up onto a ledge or a box.
+    let climb_hang = slot("climb.hang", 1);
+    let climb_up = slot("climb.up", 1);
+    let climb_down = slot("climb.down", 1);
+    let climb_left = slot("climb.left", 1);
+    let climb_right = slot("climb.right", 1);
+    let climb_over = slot("climb.over", 1);
+    let climb_onto = slot("climb.onto", 1);
     let mut ability_clips: BTreeMap<String, String> = BTreeMap::new();
     for a in abilities {
         if let Some(c) = book
@@ -363,7 +371,11 @@ pub fn player_rig_as(
             if l.state == f.as_str() {
                 continue;
             }
-            let mut when = vec![When::flag("back", l.back), When::flag("swim", false)];
+            let mut when = vec![
+                When::flag("back", l.back),
+                When::flag("swim", false),
+                When::flag("hold", false),
+            ];
             if let Some(fight) = l.fight {
                 when.push(When::flag("fight", fight));
             }
@@ -390,6 +402,7 @@ pub fn player_rig_as(
                                 When::below("speed", STAND_MPS),
                                 When::flag("fight", true),
                                 When::flag("swim", false),
+                                When::flag("hold", false),
                             ]),
                         )
                         .blend(0.3);
@@ -403,6 +416,7 @@ pub fn player_rig_as(
                                 When::below("speed", STAND_MPS),
                                 When::flag("fight", false),
                                 When::flag("swim", false),
+                                When::flag("hold", false),
                             ]),
                         )
                         .blend(0.4);
@@ -412,7 +426,11 @@ pub fn player_rig_as(
                     .transition(
                         f.clone(),
                         "idle",
-                        When::all([When::below("speed", STAND_MPS), When::flag("swim", false)]),
+                        When::all([
+                            When::below("speed", STAND_MPS),
+                            When::flag("swim", false),
+                            When::flag("hold", false),
+                        ]),
                     )
                     .blend(0.25);
             }
@@ -420,6 +438,7 @@ pub fn player_rig_as(
     }
     // Swimming: from any state but death into the water's own, and back to
     // standing where the bottom comes up (the stand rules above take over).
+    let mut every = from.clone();
     let swims = [
         ("tread", first(&tread)),
         ("swim", first(&swim_on)),
@@ -461,6 +480,7 @@ pub fn player_rig_as(
         };
         let mut all = from.clone();
         all.extend(swims.iter().map(|(s, _)| s.to_string()));
+        every = all.clone();
         for f in &all {
             for (to, _) in &swims {
                 if f != to {
@@ -481,6 +501,94 @@ pub fn player_rig_as(
             g = g
                 .event(clip.clone(), 0.1, "stroke")
                 .event(clip, half + 0.1, "stroke");
+        }
+    }
+    // Climbing: on a wall from any state but death (out of the water too);
+    // the pull-up from the wall over the top, or straight onto a box from
+    // the ground; standing again when Engine lets go.
+    let on_wall = [
+        ("hang", first(&climb_hang)),
+        ("climb_up", first(&climb_up)),
+        ("climb_down", first(&climb_down)),
+        ("climb_left", first(&climb_left)),
+        ("climb_right", first(&climb_right)),
+    ];
+    let pulls = [
+        ("climb_over", first(&climb_over)),
+        ("climb_onto", first(&climb_onto)),
+    ];
+    let missing = on_wall.iter().chain(&pulls).any(|(_, c)| c.is_none());
+    if missing && library {
+        return Err(EngineError::InvalidValue(format!(
+            "the clip library lacks a climb clip (climb.* in data/looks/clips.json): {:?}",
+            on_wall
+                .iter()
+                .chain(&pulls)
+                .map(|(s, c)| (s, c.is_some()))
+                .collect::<Vec<_>>()
+        )));
+    }
+    if !missing {
+        for (state, clip) in &on_wall {
+            g = g.state(AnimState::looped(*state, clip.clone().expect("checked")));
+        }
+        for (state, clip) in &pulls {
+            let clip = clip.clone().expect("checked");
+            let len = model.find_clip(&clip).map_or(MANTLE_S, |c| c.duration);
+            g = g.state(AnimState::once(*state, clip).speed(len / MANTLE_S));
+        }
+        let still = |v: &str| {
+            When::all([
+                When::below(v, CLIMB_MOVE_MPS),
+                When::above(v, -CLIMB_MOVE_MPS),
+            ])
+        };
+        let into = |state: &str| -> When {
+            let on = When::flag("climb", true);
+            match state {
+                "climb_up" => When::all([on, When::above("climb_up", CLIMB_MOVE_MPS)]),
+                "climb_down" => When::all([on, When::below("climb_up", -CLIMB_MOVE_MPS)]),
+                "climb_right" => When::all([
+                    on,
+                    still("climb_up"),
+                    When::above("climb_side", CLIMB_MOVE_MPS),
+                ]),
+                "climb_left" => When::all([
+                    on,
+                    still("climb_up"),
+                    When::below("climb_side", -CLIMB_MOVE_MPS),
+                ]),
+                _ => When::all([on, still("climb_up"), still("climb_side")]),
+            }
+        };
+        let walls: Vec<String> = on_wall.iter().map(|(s, _)| s.to_string()).collect();
+        let mut sources = every.clone();
+        sources.extend(walls.iter().cloned());
+        for f in &sources {
+            for (to, _) in &on_wall {
+                if f != to {
+                    g = g.transition(f.clone(), *to, into(to)).blend(0.25);
+                }
+            }
+        }
+        for f in &walls {
+            g = g
+                .transition(f.clone(), "climb_over", When::flag("mantle", true))
+                .blend(0.2);
+        }
+        for f in &every {
+            g = g
+                .transition(f.clone(), "climb_onto", When::flag("mantle", true))
+                .blend(0.2);
+        }
+        for s in walls
+            .iter()
+            .map(String::as_str)
+            .chain(["climb_over", "climb_onto"])
+        {
+            g = g
+                .transition(s, "idle", When::flag("hold", false))
+                .blend(0.3);
         }
     }
     // Footsteps: twice per loop of every locomotion clip.
@@ -514,12 +622,43 @@ pub struct Afloat {
     pub under: bool,
 }
 
+/// A body on a wall, for its clips: holding on or pulling up, and how fast
+/// it climbs up (m/s, down below 0) and to its right.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct OnWall {
+    pub climbing: bool,
+    pub mantling: bool,
+    pub up_mps: f32,
+    pub right_mps: f32,
+}
+
+impl OnWall {
+    /// From Engine's character state.
+    pub fn of(s: &engine::physics::CharacterState) -> OnWall {
+        // Facing the wall (-normal), its right is up x normal.
+        let right = Vec3::Y.cross(s.wall_normal);
+        OnWall {
+            climbing: s.climbing,
+            mantling: s.mantling,
+            up_mps: s.velocity.y,
+            right_mps: s.velocity.dot(right),
+        }
+    }
+}
+
+/// Seconds a pull-up onto a ledge takes (the player's `Climb::mantle_s`;
+/// the pull-up clips are played to fit it).
+pub const MANTLE_S: f32 = 1.5;
+/// On a wall and slower than this (m/s) up and along, the body hangs.
+const CLIMB_MOVE_MPS: f32 = 0.15;
+
 impl PlayerRig {
     pub fn graph(&self) -> AnimGraph {
         self.graph.clone()
     }
 
     /// Sets the graph's inputs for this frame.
+    #[allow(clippy::too_many_arguments)]
     pub fn drive(
         &self,
         world: &mut World,
@@ -529,11 +668,17 @@ impl PlayerRig {
         fight: bool,
         dead: bool,
         water: Afloat,
+        wall: OnWall,
     ) -> EngineResult<()> {
         world.set_anim_value(body, "speed", speed)?;
         world.set_anim_flag(body, "back", back)?;
         let _ = world.set_anim_flag(body, "swim", water.swimming);
         let _ = world.set_anim_flag(body, "under", water.under);
+        let _ = world.set_anim_flag(body, "climb", wall.climbing);
+        let _ = world.set_anim_flag(body, "mantle", wall.mantling);
+        let _ = world.set_anim_flag(body, "hold", wall.climbing || wall.mantling);
+        let _ = world.set_anim_value(body, "climb_up", wall.up_mps);
+        let _ = world.set_anim_value(body, "climb_side", wall.right_mps);
         // The flags exist only when their states do.
         let _ = world.set_anim_flag(body, "fight", fight);
         if self.has_death {
