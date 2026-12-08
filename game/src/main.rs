@@ -982,6 +982,11 @@ fn start_play(
             )
         })
         .collect::<EngineResult<Vec<_>>>()?;
+    // ... and what stands in it: the prop models, made ready here.
+    let dungeon_props = dungeon_looks
+        .iter()
+        .map(|l| solvane_game::dungeon::DungeonProps::load(l, &root().join("assets/props")))
+        .collect::<EngineResult<Vec<_>>>()?;
     let portal_stone = Stone::load(&land::textures_dir())?;
     let looks = CreatureLooks::load(&root().join("../data/looks/creatures.json")).map_err(bad)?;
     let encounters = EncountersFile::load(&root().join("../data/encounters.json")).map_err(bad)?;
@@ -1981,14 +1986,20 @@ fn start_play(
                 let (x, z) = (node.at[0], node.at[1]);
                 sounds.add_emitter("travel_node", Vec3::new(x, continent.height(x, z) + 1.5, z));
             }
-            // The dungeons' own lights and still pools (the rock is the land's).
-            let mut lamps = 0;
-            for (w, looks) in continent.dungeons.iter().zip(&dungeon_looks) {
-                lamps += solvane_game::dungeon::spawn_dungeon(world, w, &looks.lights)?
-                    .lamps
-                    .len();
+            // The dungeons' own lights, dressing and still pools (the rock is the land's).
+            let (mut lamps, mut props) = (0, 0);
+            for ((w, looks), models) in (continent.dungeons.iter())
+                .zip(&dungeon_looks)
+                .zip(&dungeon_props)
+            {
+                let shown = solvane_game::dungeon::spawn_dungeon(world, w, looks, models, &|x, z| {
+                    continent.height(x, z)
+                })?;
+                lamps += shown.lamps.len();
+                props += shown.props;
             }
             world.report("dungeon_lamps", lamps);
+            world.report("dungeon_props", props);
             let b = world.spawn_animated_shared(
                 rig.model.clone(),
                 Place::new(feet0.x, feet0.y, feet0.z)

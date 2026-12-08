@@ -11,6 +11,7 @@ use solvane_rules::fight::UnitId;
 use solvane_rules::inventory::{coin_text, ItemId, Loc, Stack, Thing, PAPERDOLL};
 use solvane_rules::items::{ItemStat, Slot};
 use solvane_rules::loot::Item;
+use solvane_rules::quests::{Wanted, QUEST_KIND};
 use solvane_rules::Rules;
 
 /// Chapter 06 nameplate colours (sRGB) by rarity.
@@ -86,6 +87,9 @@ pub struct Card {
     /// Where it can be worn (a paperdoll index), for highlighting slots while dragged.
     pub wear: Vec<u8>,
     pub broken: bool,
+    /// A quest takes it (one under way, or one not taken yet): marked, so
+    /// the player thinks of its giver before selling it.
+    pub quest: bool,
 }
 
 /// The inventory screen.
@@ -352,30 +356,47 @@ fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
                 upgrade,
                 wear: wear_indices(rules, class, item.slot),
                 broken: s.durability <= rules.items.durability.broken_at,
+                quest: false,
             }
         }
-        Thing::Goods(g) => Card {
-            id: s.id,
-            name: g.name.clone(),
-            icon: g.id.clone(),
-            rarity: None,
-            count: s.count,
-            lines: vec![
-                (capital(&g.kind), "quiet"),
-                (
-                    format!(
-                        "Sells for {}",
-                        coin_text(
-                            ((g.value as f32 * rules.economy.sell_ratio).round() as u64).max(1)
-                        )
-                    ),
-                    "quiet",
-                ),
-            ],
-            upgrade: false,
-            wear: vec![],
-            broken: false,
-        },
+        Thing::Goods(g) => {
+            let wanted = (host.quests().zip(host.player(who)))
+                .and_then(|(book, p)| book.wanted(&p.kit.quests, g));
+            let only_quest = g.kind == QUEST_KIND;
+            let mut lines: Vec<Line> = vec![];
+            if !only_quest {
+                lines.push((capital(&g.kind), "quiet"));
+            }
+            match &wanted {
+                Some(Wanted::Now { title, have, need }) => {
+                    lines.push((format!("Quest item: {title} ({have}/{need})"), "gold"));
+                }
+                Some(Wanted::Someone) => {
+                    lines.push(("Quest item: someone is asking for these".into(), "gold"));
+                    lines.push(("Ask around before you sell them".into(), "quiet"));
+                }
+                None if only_quest => lines.push(("Quest item".into(), "gold")),
+                None => {}
+            }
+            lines.push(if only_quest {
+                ("No vendor buys this".into(), "quiet")
+            } else {
+                let sells = (g.value as f32 * rules.economy.sell_ratio).round() as u64;
+                (format!("Sells for {}", coin_text(sells.max(1))), "quiet")
+            });
+            Card {
+                id: s.id,
+                name: g.name.clone(),
+                icon: g.id.clone(),
+                rarity: None,
+                count: s.count,
+                lines,
+                upgrade: false,
+                wear: vec![],
+                broken: false,
+                quest: wanted.is_some() || only_quest,
+            }
+        }
         Thing::Bag(b) => Card {
             id: s.id,
             name: b.name.clone(),
@@ -386,6 +407,7 @@ fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
             upgrade: false,
             wear: vec![],
             broken: false,
+            quest: false,
         },
     })
 }
@@ -435,11 +457,7 @@ fn sheet_stats(host: &Host, who: PlayerId) -> Vec<(String, String)> {
 
 /// The inventory screen of `who`, with the loot window of the corpse they
 /// opened (`looting`, see [`crate::loot_click`]).
-pub fn inventory(
-    host: &Host,
-    who: PlayerId,
-    looting: Option<UnitId>,
-)  -> Option<InventoryView> {
+pub fn inventory(host: &Host, who: PlayerId, looting: Option<UnitId>) -> Option<InventoryView> {
     let rules = host.rules();
     let p = host.player(who)?;
     let inv = host.inventory(who)?;

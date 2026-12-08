@@ -2,7 +2,7 @@
 //! quest runs from hail to hand-in with its rewards.
 
 use solvane_rules::quests::{
-    keywords, News, QuestBook, QuestFile, QuestLog, QuestRefusal, Speaker,
+    keywords, News, QuestBook, QuestFile, QuestLog, QuestRefusal, Speaker, Wanted, QUEST_KIND,
 };
 use solvane_rules::Rules;
 use std::path::{Path, PathBuf};
@@ -74,11 +74,11 @@ fn a_kill_quest_runs_from_hail_to_hand_in() {
         Err(QuestRefusal::OnIt)
     );
     // A wrong creature does not count; four right ones finish the step.
-    assert!(b.on_kill(&mut log, "grey_wolf", 0.0).is_empty());
+    assert!(b.on_kill(&mut log, "grey_wolf").is_empty());
     for _ in 0..3 {
-        b.on_kill(&mut log, "redjaw_pup", 0.5);
+        b.on_kill(&mut log, "redjaw_pup");
     }
-    let last = b.on_kill(&mut log, "redjaw_scout", 0.5);
+    let last = b.on_kill(&mut log, "redjaw_scout");
     assert!(last.contains(&News::Advanced {
         quest: "redjaws_by_the_road".into(),
         step: 1
@@ -108,18 +108,111 @@ fn a_kill_quest_runs_from_hail_to_hand_in() {
 }
 
 #[test]
-fn collect_steps_count_only_lucky_kills_and_explore_counts_places() {
+fn a_quest_thing_drops_only_for_its_step_and_counts_in_the_bags() {
     let b = book();
     let mut log = QuestLog::default();
+    let step = b.quest("the_cacklers_stones").unwrap().steps[0].clone();
+    let fetish = step.quest_thing().expect("a quest thing");
+    assert_eq!((fetish.kind.as_str(), fetish.value), (QUEST_KIND, 0));
+    assert!(step.takes(&fetish) && !step.takes(&rules().trophy("gnoll", 7)));
+    // Not on the quest: nothing drops.
+    assert!(b.drops(&log, "redjaw_bone_cackler", &|_| 0).is_empty());
     log.done.insert("redjaws_by_the_road".into());
     b.accept(&mut log, "the_cacklers_stones", 10).unwrap();
-    let chance = b.quest("the_cacklers_stones").unwrap().steps[0].chance;
-    if chance < 1.0 {
-        assert!(b.on_kill(&mut log, "redjaw_bone_cackler", 0.999).is_empty());
-    }
-    b.on_kill(&mut log, "redjaw_bone_cackler", 0.0);
-    assert_eq!(log.active["the_cacklers_stones"].have, 1);
+    assert!(
+        b.on_kill(&mut log, "redjaw_bone_cackler").is_empty(),
+        "a kill alone counts nothing: the fetish must be looted"
+    );
+    let drops = b.drops(&log, "redjaw_bone_cackler", &|_| 0);
+    assert_eq!(drops.len(), 1);
+    assert_eq!(drops[0].thing, fetish);
+    assert!(b.drops(&log, "redjaw_scout", &|_| 0).is_empty());
+    // One in the bags: counted. Both: the step is done and no more drop.
+    let news = b.on_items(&mut log, &|_| 1);
+    assert_eq!(
+        news,
+        vec![News::Progress {
+            quest: "the_cacklers_stones".into(),
+            step: 0,
+            have: 1,
+            need: 2
+        }]
+    );
+    assert!(b.on_items(&mut log, &|_| 1).is_empty(), "nothing changed");
+    let news = b.on_items(&mut log, &|_| 2);
+    assert!(news.contains(&News::Advanced {
+        quest: "the_cacklers_stones".into(),
+        step: 1
+    }));
+    assert!(b.drops(&log, "redjaw_bone_cackler", &|_| 2).is_empty());
+    // One destroyed again: the step is open again, and they drop again.
+    b.on_items(&mut log, &|_| 1);
+    let a = &log.active["the_cacklers_stones"];
+    assert_eq!((a.step, a.have), (0, 1));
+    assert_eq!(b.drops(&log, "redjaw_bone_cackler", &|_| 1).len(), 1);
+}
 
+#[test]
+fn trophies_a_quest_takes_are_wanted_before_and_while_it_runs() {
+    let (r, b) = (rules(), book());
+    let mut log = QuestLog::default();
+    let fang = r.trophy("gnoll", 12);
+    let pelt = r.trophy("beast", 12);
+    // Before the quest is taken: someone wants fangs; nobody wants pelts.
+    assert_eq!(b.wanted(&log, &fang), Some(Wanted::Someone));
+    assert_eq!(b.wanted(&log, &pelt), None);
+    // Fangs never drop for the quest: they are ordinary loot.
+    b.accept(&mut log, "fangs_for_the_yeomanry", 9).unwrap();
+    assert!(b.drops(&log, "redjaw_scout", &|_| 0).is_empty());
+    let step = &b.takes("fangs_for_the_yeomanry")[0];
+    assert!(step.takes(&fang) && step.takes(&r.trophy("gnoll", 3)) && !step.takes(&pelt));
+    // Two fangs already in the bags count at once.
+    b.on_items(&mut log, &|s| if s.takes(&fang) { 2 } else { 0 });
+    assert_eq!(
+        b.wanted(&log, &fang),
+        Some(Wanted::Now {
+            title: "Fangs for the Yeomanry".into(),
+            have: 2,
+            need: 3
+        })
+    );
+    assert!(b
+        .journal_line(&log, "fangs_for_the_yeomanry")
+        .unwrap()
+        .ends_with("(2/3)"));
+    // Not handed in before all three are there; then it is, and nobody wants fangs any more.
+    let early = b.hail(r, &mut log, "maren_holt", &me(9)).unwrap();
+    assert!(early.news.is_empty(), "{early:?}");
+    b.on_items(&mut log, &|s| if s.takes(&fang) { 5 } else { 0 });
+    let done = b.hail(r, &mut log, "maren_holt", &me(9)).unwrap();
+    assert!(matches!(done.news.first(), Some(News::Completed { .. })));
+    assert_eq!(b.wanted(&log, &fang), None);
+}
+
+#[test]
+fn a_trophy_step_must_name_what_its_family_drops() {
+    let mut file = book().file;
+    let q = file
+        .quests
+        .iter_mut()
+        .find(|q| q.id == "fangs_for_the_yeomanry")
+        .unwrap();
+    q.steps[0].item = Some("Gnoll Tooth".into());
+    let e = QuestBook::new(file.clone(), rules()).unwrap_err();
+    assert!(e.0.contains("Gnoll Fang"), "{}", e.0);
+    let q = file
+        .quests
+        .iter_mut()
+        .find(|q| q.id == "fangs_for_the_yeomanry")
+        .unwrap();
+    q.steps[0].trophy = Some("dragonkin_of_nowhere".into());
+    assert!(QuestBook::new(file, rules()).is_err());
+}
+
+#[test]
+fn explore_steps_count_places_in_order() {
+    let b = book();
+    let mut log = QuestLog::default();
     b.accept(&mut log, "eyes_on_the_downs", 3).unwrap();
     assert!(
         b.on_reach(&mut log, "beacon_hill").is_empty(),
