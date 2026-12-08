@@ -23,3 +23,19 @@ Work list from the comparison (pass 3 against po_sunburst):
 - the desk and its candle holder in view at lower left
 - the band: darker brass, plates in ornate brass frames, cream frosted glass
 - bookshelves framed in wood, the telescope in polished brass
+
+## Pass 4 (Arnd's review of 0.140, 2026-12-08)
+Arnd: the title popped in before it was ready, the floating labels looked slapped on, the
+candles flared like fireworks, the view out read as a flat badly lit picture, and the candle
+light flickered on the floor. What changed (`shots/pass4.jpg`):
+- held black until every custom material is compiled (Engine 0.205 `World::materials_ready`)
+  and the UI pictures are read; the opening then plays as one piece
+- the words are engraved in the plates (`tools/title/plates.py` bakes masks; `PLATE_WGSL`
+  lights them, runs a sweep of light over the chosen word, the plate springs out with a wobble
+  and a few sparks)
+- teardrop flames on wax candles with drips; the lamps breathe slowly (about 6 %, under 2 Hz)
+  and sit 20 cm above the wick, still, so shadows do not swim
+- the night is held 2.2 stops darker than the land's night grade (room lights and glowing
+  materials raised to match), moonlit cumulus drift past, the Crown's debris is left out (its
+  stones read as snow this close), and the opening has stone jambs, a sill and a frame
+Still open: a visible moonbeam, the walls darker than the target, the floor inlay too bright.

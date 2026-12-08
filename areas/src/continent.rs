@@ -817,7 +817,8 @@ impl Continent {
                     let seed = self.map.seed ^ (r as u64 * 0x9E37);
                     // Tussocks a few metres apart inside the scrub patches.
                     let c = fbm2(seed ^ 0x7F1, x / 3.5, z / 3.5, 2) * 0.5 + 0.5;
-                    g.tufts * self.scrub_patch(g, seed, x, z) * smoothstep(0.5, 0.62, c)
+                    let t = g.tufts.min(1.0);
+                    (t * 1.3).min(1.0) * self.scrub_patch(g, seed, x, z) * smoothstep(0.62 - 0.22 * t, 0.74 - 0.22 * t, c)
                 }
                 _ => l.wild,
             };

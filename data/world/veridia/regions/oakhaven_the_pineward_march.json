@@ -1,19 +1,78 @@
 {
-  "note": "Oakhaven & the Pineward March (bible 03: Lv 1-12; Redjaw raiding packs, grizzlies, timber wolves, giant forest spiders, young griffins, highland spirits). The Redjaw are strongest round the Gnollcrag Warrens. Grizzlies, spiders, griffins and spirits have no models yet.",
+  "note": "Oakhaven & the Pineward March (bible 03: Lv 1-12; Redjaw raiding packs, grizzlies, timber wolves, giant forest spiders, young griffins, highland spirits). The Redjaw are strongest round the Gnollcrag Warrens. Grizzlies, spiders, griffins and spirits have no models yet. Brown bears and lynx keep to the woods.",
   "levels": {
     "anchors": [
-      { "at": [556, -3016], "level": 11, "radius_m": 900, "note": "round the Gnollcrag Warrens" }
+      {
+        "at": [
+          556,
+          -3016
+        ],
+        "level": 11,
+        "radius_m": 900,
+        "note": "round the Gnollcrag Warrens"
+      }
     ]
   },
   "camps": {
-    "count": 10,
+    "count": 12,
     "gap_m": 320,
     "spawns": [
-      { "recipe": "redjaw_bivouac", "weight": 3, "habitat": ["meadow", "wood_edge"] },
-      { "recipe": "redjaw_prowl", "weight": 2, "habitat": ["meadow", "wood_edge", "wood"] },
-      { "recipe": "redjaw_watch", "weight": 1, "habitat": ["meadow", "wood_edge"] },
-      { "recipe": "wolf_pack", "weight": 2, "habitat": ["wood", "wood_edge"] },
-      { "recipe": "rabid_wolves", "weight": 1, "habitat": ["wood"] }
+      {
+        "recipe": "redjaw_bivouac",
+        "weight": 3,
+        "habitat": [
+          "meadow",
+          "wood_edge"
+        ]
+      },
+      {
+        "recipe": "redjaw_prowl",
+        "weight": 2,
+        "habitat": [
+          "meadow",
+          "wood_edge",
+          "wood"
+        ]
+      },
+      {
+        "recipe": "redjaw_watch",
+        "weight": 1,
+        "habitat": [
+          "meadow",
+          "wood_edge"
+        ]
+      },
+      {
+        "recipe": "wolf_pack",
+        "weight": 2,
+        "habitat": [
+          "wood",
+          "wood_edge"
+        ]
+      },
+      {
+        "recipe": "rabid_wolves",
+        "weight": 1,
+        "habitat": [
+          "wood"
+        ]
+      },
+      {
+        "recipe": "bear_roaming",
+        "weight": 2,
+        "habitat": [
+          "wood",
+          "wood_edge"
+        ]
+      },
+      {
+        "recipe": "lynx_hunting",
+        "weight": 2,
+        "habitat": [
+          "wood",
+          "wood_edge"
+        ]
+      }
     ]
   }
 }

@@ -2,6 +2,23 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.145 (2026-12-08)
+- **Grass fades into the distance** (Arnd: the ground foliage stopped hard and streamed in as he moved). Engine 0.207: over the far half of the grass the blades thin out one by one, the ground under and beyond them takes the grass's own colour and slowly returns to its painted colours further out, and the grass map is built about twice as fast and ahead of where the player is going, so it no longer ends in a line or pops in while running. Also brings Engine 0.206 (up to 64 ground texture sets). Reference and before/after shots: `calibration/grass_fade/`. Measured on PyrionDesktop: same fps and GPU time as before, no hitches after loading.
+
+## 0.144 (2026-12-08)
+- **Title screen quality pass** (Arnd's review of 0.140). The room no longer appears in pieces: the screen stays black until every shader is compiled (Engine 0.205 `World::materials_ready`), then the opening plays whole. The menu words are engraved in the moon-glass plates instead of floating over them: the chosen plate springs out with a wobble, its word lights gold with a sweep of light and a few sparks. Candles have small teardrop flames on wax with drips, and their light breathes slowly instead of flickering. The night through the dome is deeper, with moonlit clouds drifting past, and the opening has stone jambs, a frame and a sill.
+
+## 0.143 (2026-12-08)
+- **Low-level creatures where the land had none (W4b).** Valenport gets its first camps: wharf rat packs (Lv 1-5, the cavern rat smaller) and bilge oozes. Boar sounders root through the Downs, the vale and the Red Crags. Six more licensed WildMesh3D animals: brown bears and lynx in the Pineward woods (lynx also at the vale's edges), warthog sounders in the Red Crags, lion prides and pumas on the Bloodsteppe (its first camps) and pumas in the Amber Riverlands. 60 planned camps in all. Packs keep their own spacing on the move (`file_m`: lion prides wide, rats close). The animal converter now binds rigid parts that hang on a joint (the warthog's tusks) to that joint. A model in looks/creatures.json can reuse another's file at its own scale (`glb`).
+
+## 0.142 (2026-12-08)
+- **The Eastern Bloodsteppe has its own land** (world plan W2, second region). A wind-scoured red-ochre steppe: thick tussocks of dry straw grass over bare red earth and grass litter, rust-red brush, lone acacias, tall weathered standing stones in loose groups, and a few low mesas far apart on the skyline. Long grass on ground that is not green now stands as straw instead of green, and wildflowers keep to green ground (Engine 0.204); the Red Crags' tussocks turn straw too.
+- Recipes gain `monoliths` (standing stones); `tufts` now sets how thick the tussocks stand. Two new texture sets (`red_earth`, `steppe_litter`). Concept views, paint-over references and the open work list in `calibration/regions/bloodsteppe/`.
+- Engine pinned at 0.204.
+
+## 0.141 (2026-12-08)
+- **New title music** (Arnd picked B and C of four new pieces): the title screen and character screens play "The Orrery" (celesta, harp and pizzicato ticking like the orrery's gears under a horn theme, growing to a full orchestral climax), then after a short pause "Frontier Overture" (a bold heroic overture), and on in turn. Both are new Google Lyria pieces, levelled like the rest; the two old front-end themes are gone.
+
 ## 0.140 (2026-12-08)
 - **A new, animated title screen: the astronomer's orrery** (Arnd picked concept 2 with the moon-glass shatter). A night in the Way-Spire observatory: the dome's shutters open on the live sky with Vespera and the Pale Crown low together, candles light one by one, and a brass orrery turns with both moons on its rings. The menu stands on moon-glass plates on the orrery's band, which turns to the chosen plate (mouse or arrow keys). A house cat sleeps on the band, wakes, stretches, grooms, and sits up when the cursor rests. Continue shatters its plate into shards; New character opens the rings and dives into the globe. Then the familiar character screens follow. Demo `SOLVANE_DEMO=title` (`SOLVANE_TITLE_PICK=continue`); references in `calibration/title/`.
 

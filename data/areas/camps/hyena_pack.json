@@ -2,8 +2,28 @@
   "note": "Pack hyenas roaming a gulch or the scrub flats (bible 03, Grom-Vash: Hyena Gulch, Red-Scrub Flats).",
   "id": "hyena_pack",
   "name": "Hyena pack",
-  "patrol": { "legs": [2, 3], "leg_m": [50, 110], "pause_s": [10, 26] },
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      50,
+      110
+    ],
+    "pause_s": [
+      10,
+      26
+    ],
+    "file_m": 3.6
+  },
   "mobs": [
-    { "creature": "war_hyena", "count": [2, 4] }
+    {
+      "creature": "war_hyena",
+      "count": [
+        2,
+        4
+      ]
+    }
   ]
 }

@@ -1,17 +1,61 @@
 {
-  "note": "Suncoast Downs (bible 03: Lv 1-10; wild wolves, coastal harpies, Cliff-Bandit highwaymen, wisps along the aqueduct, barrow skeletons after sunset). The field is lowest at Millwright's Crossing; the Redjaw scouting party east of Valenport (encounters.json, the authored patch) stands at 9-10. Harpies, highwaymen, wisps and skeletons have no models yet.",
+  "note": "Suncoast Downs (bible 03: Lv 1-10; wild wolves, coastal harpies, Cliff-Bandit highwaymen, wisps along the aqueduct, barrow skeletons after sunset). The field is lowest at Millwright's Crossing; the Redjaw scouting party east of Valenport (encounters.json, the authored patch) stands at 9-10. Boar sounders and rat packs give the low levels near the town. Harpies, highwaymen, wisps and skeletons have no models yet.",
   "levels": {
     "anchors": [
-      { "at": [-120, 34], "level": 9.5, "radius_m": 650, "note": "the Redjaw scouting party (authored camps)" }
+      {
+        "at": [
+          -120,
+          34
+        ],
+        "level": 9.5,
+        "radius_m": 650,
+        "note": "the Redjaw scouting party (authored camps)"
+      }
     ]
   },
   "camps": {
-    "count": 8,
+    "count": 10,
     "gap_m": 300,
     "spawns": [
-      { "recipe": "wolf_pack", "weight": 3, "habitat": ["meadow", "wood_edge"] },
-      { "recipe": "redjaw_prowl", "weight": 1, "habitat": ["meadow", "wood_edge"] },
-      { "recipe": "redjaw_watch", "weight": 1, "habitat": ["meadow", "wood_edge"] }
+      {
+        "recipe": "wolf_pack",
+        "weight": 3,
+        "habitat": [
+          "meadow",
+          "wood_edge"
+        ]
+      },
+      {
+        "recipe": "redjaw_prowl",
+        "weight": 1,
+        "habitat": [
+          "meadow",
+          "wood_edge"
+        ]
+      },
+      {
+        "recipe": "redjaw_watch",
+        "weight": 1,
+        "habitat": [
+          "meadow",
+          "wood_edge"
+        ]
+      },
+      {
+        "recipe": "boar_sounder",
+        "weight": 2,
+        "habitat": [
+          "meadow",
+          "wood_edge"
+        ]
+      },
+      {
+        "recipe": "rat_pack",
+        "weight": 1,
+        "habitat": [
+          "meadow"
+        ]
+      }
     ]
   }
 }

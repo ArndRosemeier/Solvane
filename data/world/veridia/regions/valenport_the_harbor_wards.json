@@ -1,0 +1,26 @@
+{
+  "note": "Valenport & the Harbor Wards (bible 03: Lv 1-5; wharf-rats, sewer oozes, cutpurses, skeletons in the old crypts). The first steps out of the city: rats and oozes on the wards' edges; cutpurses and skeletons have no models yet.",
+  "camps": {
+    "count": 6,
+    "gap_m": 260,
+    "spawns": [
+      {
+        "recipe": "rat_pack",
+        "weight": 3,
+        "habitat": [
+          "meadow",
+          "wood_edge"
+        ]
+      },
+      {
+        "recipe": "bilge_ooze",
+        "weight": 2,
+        "habitat": [
+          "meadow",
+          "wood_edge",
+          "wood"
+        ]
+      }
+    ]
+  }
+}

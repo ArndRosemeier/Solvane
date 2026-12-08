@@ -11,6 +11,8 @@ three and some have up to 676 joints. `convert.mjs` makes them plain:
   and material names (`textureFrom`: the red-deer hind wears the stag's red coat, not the
   spotted fallow one its model comes with); any mismatch is an error;
 - merges a second skin into the first;
+- binds rigid parts that hang on a joint node (the warthog's tusks) to that joint at full
+  weight, in the body's mesh, since Engine moves a model's meshes only through its skin;
 - keeps the joints that move skin and their parents, then folds the lightest leaves
   into their parents until at most 128 are left (the horse: 547 -> 128);
 - keeps only the clips listed (the others cost file size and memory);

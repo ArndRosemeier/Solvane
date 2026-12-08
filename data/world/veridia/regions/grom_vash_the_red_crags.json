@@ -23,7 +23,7 @@
     ]
   },
   "camps": {
-    "count": 5,
+    "count": 8,
     "gap_m": 320,
     "spawns": [
       {
@@ -33,6 +33,14 @@
       {
         "recipe": "redjaw_hyena_handlers",
         "weight": 1
+      },
+      {
+        "recipe": "boar_sounder",
+        "weight": 1
+      },
+      {
+        "recipe": "warthog_sounder",
+        "weight": 3
       }
     ],
     "at_places": [
