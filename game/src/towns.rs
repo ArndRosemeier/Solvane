@@ -15,7 +15,7 @@
 
 use engine::prelude::*;
 use engine::settlement::draw::{
-    chimney_tops, prepare_town, spawn_town_solids, spawn_town_with, HandOver, PreparedTown,
+    chimney_tops, prepare_town, spawn_town_solids_on, spawn_town_with, HandOver, PreparedTown,
     SpawnedTown, TownLook, DAYLIGHT_GLOW_CHANNEL,
 };
 use engine::settlement::farmland::farmland_reach;
@@ -179,8 +179,12 @@ pub fn town_site<'a>(map: &WorldMap, place: &Place, height: GroundFn<'a>) -> Opt
 /// How near (m) the player starts for a town to be drawn behind the loading screen.
 pub const NEAR_M: f32 = 900.0;
 /// How near (m) the player comes before a town starts to be built in the
-/// background while the game runs; it is drawn as soon as it is ready.
+/// background while the game runs. Once built it waits until the player is
+/// within [`NEAR_M`]: drawn earlier, its thousand pieces only cost frames
+/// (Solvane 0.114 drew towns from 1800 m: 104 fps fell to 64 on the PC).
 pub const PREPARE_M: f32 = 2.0 * NEAR_M;
+/// A built town nobody came near is let go past this (m), to free its memory.
+const FORGET_M: f32 = PREPARE_M + 300.0;
 
 /// A town of the map, planned once (by whoever asks first: the ground
 /// streaming in or the town being drawn) and shared after.
@@ -409,7 +413,13 @@ struct Built {
     planned: Arc<Planned>,
     town: PreparedTown,
     lights: InsideLights,
+    /// Its farm animals, read and made ready on the thread too.
+    herds: Option<crate::livestock::Planting>,
 }
+
+/// Herds put down a frame while a town comes in (each is a few animals
+/// added to their crowds: well under a millisecond).
+const HERDS_A_FRAME: usize = 3;
 
 /// The last steps of a town coming in, one a frame.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -426,6 +436,8 @@ enum Stage {
     Far,
     /// Being built on a thread of its own.
     Building(TownBuild),
+    /// Built: waiting for someone to come within [`NEAR_M`].
+    Ready(Box<Built>),
     /// Built: coming into the world a few pieces a frame.
     Arriving(Box<Built>, SpawnedTown),
     /// Its houses stand: lamps, animals and smoke follow, a step a frame.
@@ -549,18 +561,19 @@ impl NearTowns {
         }
     }
 
+    /// How far town `k` is from the nearest of `near` (m, on the map).
+    fn dist(&self, near: &[Vec3], k: usize) -> f32 {
+        let p = &self.towns.land.map.places[self.towns.towns[k].place];
+        (near.iter())
+            .map(|n| (p.at[0] - n.x).hypot(p.at[1] - n.z))
+            .fold(f32::MAX, f32::min)
+    }
+
     /// The town nearest to any of `near` (within `reach`) that is still far.
     fn nearest_far(&self, near: &[Vec3], reach: f32) -> Option<usize> {
-        let places = &self.towns.land.map.places;
-        let dist = |k: usize| {
-            let p = &places[self.towns.towns[k].place];
-            (near.iter())
-                .map(|n| (p.at[0] - n.x).hypot(p.at[1] - n.z))
-                .fold(f32::MAX, f32::min)
-        };
         (0..self.stage.len())
-            .filter(|&k| matches!(self.stage[k], Stage::Far) && dist(k) < reach)
-            .min_by(|&a, &b| dist(a).total_cmp(&dist(b)))
+            .filter(|&k| matches!(self.stage[k], Stage::Far) && self.dist(near, k) < reach)
+            .min_by(|&a, &b| self.dist(near, a).total_cmp(&self.dist(near, b)))
     }
 
     /// Draws the nearest town within [`NEAR_M`] of `feet` not yet drawn, in
@@ -579,7 +592,8 @@ impl NearTowns {
         let land = &towns.land;
         let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
         spawn_town_with(world, plan, &height, self.look())?;
-        spawn_town_solids(world, plan, true)?;
+        // (With the ground: the fences and hedges round the back yards too.)
+        spawn_town_solids_on(world, plan, true, &height)?;
         let lights = InsideLights::of(plan);
         for step in [Last::Lights, Last::Livestock, Last::Cats, Last::Smoke] {
             self.finish(world, &planned, &lights, step)?;
@@ -587,10 +601,11 @@ impl NearTowns {
         Ok(Some(towns.land.map.places[towns.towns[k].place].id.clone()))
     }
 
-    /// Brings the towns within [`PREPARE_M`] of any of `near` (the player,
+    /// Brings the towns within [`NEAR_M`] of any of `near` (the player,
     /// the far ends of open portals) into the world without holding a frame
     /// up: one at a time, the nearest first, built on a thread of its own
-    /// and then handed over a few pieces a frame. Call it once a frame.
+    /// (ahead of time, from [`PREPARE_M`]; one built town waits at most) and
+    /// then handed over a few pieces a frame. Call it once a frame.
     /// Returns a town's place id on the frame its last piece is in.
     pub fn update(&mut self, world: &mut World, near: &[Vec3]) -> EngineResult<Option<String>> {
         let busy = (self.stage.iter()).position(|s| {
@@ -600,8 +615,44 @@ impl NearTowns {
             )
         });
         let Some(k) = busy else {
-            if let Some(k) = self.nearest_far(near, PREPARE_M) {
+            // A built town comes in once someone is near; one nobody came
+            // near is let go.
+            let ready: Vec<usize> = (0..self.stage.len())
+                .filter(|&k| matches!(self.stage[k], Stage::Ready(_)))
+                .collect();
+            if let Some(&k) = (ready.iter())
+                .filter(|&&k| self.dist(near, k) < NEAR_M)
+                .min_by(|&&a, &&b| self.dist(near, a).total_cmp(&self.dist(near, b)))
+            {
+                let Stage::Ready(mut built) = std::mem::replace(&mut self.stage[k], Stage::Drawn)
+                else {
+                    unreachable!("a ready town")
+                };
+                // From whoever is nearest to it.
+                let at = self.towns.land.map.places[self.towns.towns[k].place].at;
+                let from = (near.iter().copied())
+                    .min_by(|p, q| {
+                        let d = |n: &Vec3| (at[0] - n.x).hypot(at[1] - n.z);
+                        d(p).total_cmp(&d(q))
+                    })
+                    .unwrap_or_default();
+                built.town.nearest_first(from.x as f64, from.z as f64);
+                self.stage[k] = Stage::Arriving(built, SpawnedTown::default());
+                return Ok(None);
+            }
+            let mut waiting = false;
+            for k in ready {
+                if self.dist(near, k) > FORGET_M {
+                    self.stage[k] = Stage::Far;
+                } else {
+                    waiting = true;
+                }
+            }
+            // With a town waiting, only one that is near already is built.
+            let reach = if waiting { NEAR_M } else { PREPARE_M };
+            if let Some(k) = self.nearest_far(near, reach) {
                 let (towns, look) = (self.towns.clone(), self.look());
+                let shelf = self.livestock.as_ref().map(|l| l.shelf());
                 let build = std::thread::Builder::new()
                     .name("solvane-town".into())
                     .spawn(move || {
@@ -613,10 +664,15 @@ impl NearTowns {
                         let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
                         let town = prepare_town(&planned.plan, &height, look, true)?;
                         let lights = InsideLights::of(&planned.plan);
+                        // The animal models are read here, not in a frame.
+                        let herds = (shelf.as_ref())
+                            .map(|s| s.prepare(&planned.plan))
+                            .transpose()?;
                         Ok(Some(Built {
                             planned,
                             town,
                             lights,
+                            herds,
                         }))
                     })
                     .map_err(|e| EngineError::InvalidValue(format!("a town's thread: {e}")))?;
@@ -633,17 +689,8 @@ impl NearTowns {
                     EngineError::InvalidValue("a town's thread panicked".to_string())
                 })??;
                 // (No town at this place: it stays as drawn, with nothing to draw.)
-                if let Some(mut built) = built {
-                    // From whoever is nearest to it.
-                    let at = self.towns.land.map.places[self.towns.towns[k].place].at;
-                    let from = (near.iter().copied())
-                        .min_by(|p, q| {
-                            let d = |n: &Vec3| (at[0] - n.x).hypot(at[1] - n.z);
-                            d(p).total_cmp(&d(q))
-                        })
-                        .unwrap_or_default();
-                    built.town.nearest_first(from.x as f64, from.z as f64);
-                    self.stage[k] = Stage::Arriving(Box::new(built), SpawnedTown::default());
+                if let Some(built) = built {
+                    self.stage[k] = Stage::Ready(Box::new(built));
                 }
             }
             Stage::Arriving(mut built, mut spawned) => {
@@ -660,13 +707,26 @@ impl NearTowns {
                     Stage::Arriving(built, spawned)
                 };
             }
-            Stage::Finishing(built, step) => {
+            Stage::Finishing(mut built, step) => {
                 let t = std::time::Instant::now();
-                self.finish(world, &built.planned, &built.lights, step)?;
+                let mut more = false;
+                match (step, built.herds.as_mut(), self.livestock.as_mut()) {
+                    // A few herds a frame, all made ready on the town's thread.
+                    (Last::Livestock, Some(herds), Some(l)) => {
+                        let land = self.towns.land.clone();
+                        let ground = |x: f32, z: f32| land.height(x, z);
+                        more = !l.plant_some(world, herds, &ground, HERDS_A_FRAME)?;
+                    }
+                    _ => self.finish(world, &built.planned, &built.lights, step)?,
+                }
                 let ms = t.elapsed().as_secs_f32() * 1000.0;
                 let worst = &mut self.arrivals.last_steps_ms[step as usize];
                 *worst = worst.max(ms);
                 self.arrivals.frames += 1;
+                if more {
+                    self.stage[k] = Stage::Finishing(built, step);
+                    return Ok(None);
+                }
                 let next = match step {
                     Last::Lights => Last::Livestock,
                     Last::Livestock => Last::Cats,
@@ -681,7 +741,7 @@ impl NearTowns {
                 };
                 self.stage[k] = Stage::Finishing(built, next);
             }
-            Stage::Far | Stage::Drawn => {}
+            Stage::Far | Stage::Ready(_) | Stage::Drawn => {}
         }
         Ok(None)
     }

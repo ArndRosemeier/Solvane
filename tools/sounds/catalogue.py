@@ -1,0 +1,401 @@
+"""Every sound effect of the game: what to ask the sound model for.
+
+A set is one kind of sound in several variants, so the game never plays the
+same file twice in a row. `S(id, prompt, n)` asks for n takes of one sound;
+`split` sets ask for a row of events (steps, hammer blows) and cut them apart;
+`loop` sets become seamless beds. See make.py for the modes.
+
+The game does not read this file: it plays what data/sounds.json names. A new
+set here needs a line there before anything is heard.
+"""
+
+FX = ", no voices, no music"
+VOICE = ", no words, no speech, no music"
+TONE = ", no voices, no melody, no music"
+
+_sets = []
+
+
+def S(id, prompt, n=3, cap=2.0, level=-18.0, tail="", end=FX, tail_db=-42.0):
+    """n takes of one sound."""
+    _sets.append(dict(id=id, prompt="The sound of " + prompt + tail + end, mode="one", n_takes=n,
+                      want=n, cap=cap, level_db=level, tail_db=tail_db))
+
+
+def SPLIT(id, prompt, want, takes=3, cap=0.6, level=-22.0, end=FX, **_):
+    """Several events per take, cut apart."""
+    _sets.append(dict(id=id, prompt="The sound of " + prompt + end, mode="split", n_takes=takes,
+                      want=want, cap=cap, level_db=level))
+
+
+def LOOP(id, prompt, n=2, level=-27.0, stereo=True, end=FX):
+    """A steady bed that loops."""
+    _sets.append(dict(id=id, prompt="The sound of " + prompt + ", a steady continuous ambience" + end,
+                      mode="loop", n_takes=n, want=n, cap=0.0, level_db=level, stereo=stereo))
+
+
+# ------------------------------------------------------------------ combat
+# Swings: the weapon through the air, before anything is hit.
+S("combat/swing_blade_light", "a thin light blade whipping very fast through the air, a single quick high swish", 4, cap=0.6, level=-22)
+S("combat/swing_blade", "a sword swung hard through the air, a single sharp whoosh", 5, cap=0.8, level=-22)
+S("combat/swing_blade_heavy", "a huge two-handed sword swung through the air, a single deep heavy whoosh", 4, cap=1.0, level=-22)
+S("combat/swing_blunt", "a wooden club swung hard through the air, a single dull low whoosh", 4, cap=0.8, level=-22)
+S("combat/swing_blunt_heavy", "a massive war hammer swung slowly through the air, a single very deep heavy whoosh", 3, cap=1.1, level=-22)
+S("combat/swing_staff", "a long wooden staff swung fast through the air, a single hollow whoosh", 3, cap=0.8, level=-22)
+S("combat/swing_fist", "a fast punch thrown through the air, a single short snap of cloth and a swish", 4, cap=0.5, level=-23)
+S("combat/swing_claw", "a beast's claws swiping fast through the air, a single quick raking swish", 4, cap=0.6, level=-22)
+S("combat/bow_shot", "a longbow released, a string twang and an arrow whistling away", 4, cap=1.2, level=-20)
+S("combat/crossbow_shot", "a crossbow fired, a hard mechanical clack and a bolt whizzing away", 3, cap=1.2, level=-20)
+S("combat/throw", "a throwing knife thrown, spinning away through the air, a single short whirring swish", 3, cap=0.8, level=-22)
+
+# Hits: what the blow does to what it lands on.
+S("combat/hit_slash_flesh", "a sword blade slashing into flesh, a single wet cutting slice with a soft thud", 4, cap=0.9)
+S("combat/hit_pierce_flesh", "a dagger stabbing into flesh, a single short wet stab", 4, cap=0.8)
+S("combat/hit_blunt_flesh", "a heavy club hitting a body, a single dull meaty thud", 4, cap=0.8)
+S("combat/hit_slash_leather", "a blade slashing across hardened leather armour, a single tearing scrape and a thump", 3, cap=0.9)
+S("combat/hit_pierce_leather", "a blade point punching through leather armour, a single short tough pop and thud", 3, cap=0.8)
+S("combat/hit_blunt_leather", "a mace hitting leather armour, a single muffled heavy thump with a creak", 3, cap=0.8)
+S("combat/hit_slash_chain", "a sword striking chainmail armour, a single harsh metallic crunch with jingling rings", 3, cap=1.0)
+S("combat/hit_pierce_chain", "a spear point striking chainmail armour, a single sharp metallic chink and a rattle of rings", 3, cap=0.9)
+S("combat/hit_blunt_chain", "a mace smashing into chainmail armour, a single heavy thud with jingling rings", 3, cap=0.9)
+S("combat/hit_slash_plate", "a sword clanging against steel plate armour, a single loud ringing metal clang", 4, cap=1.2)
+S("combat/hit_pierce_plate", "a blade point glancing off steel plate armour, a single sharp screech and clink", 3, cap=1.0)
+S("combat/hit_blunt_plate", "a war hammer smashing into steel plate armour, a single deep metal bang", 3, cap=1.1)
+S("combat/hit_bone", "a weapon cracking against dry old bones, a single hard clack with splintering bone", 4, cap=0.9)
+S("combat/hit_stone", "a metal weapon striking solid stone, a single sharp crack with falling stone chips", 4, cap=0.9)
+S("combat/hit_wood", "an axe chopping into thick living wood, a single hard woody chop", 4, cap=0.9)
+S("combat/hit_ooze", "a weapon plunging into thick slime, a single wet squelching splat", 3, cap=0.9)
+S("combat/hit_spectral", "a blade cutting through a ghost, a single cold airy hiss with a faint hollow moan", 3, cap=1.2)
+S("combat/hit_bite", "a beast's jaws biting hard into flesh, a single snapping crunch and a wet tear", 4, cap=0.8)
+S("combat/hit_claw", "sharp claws raking across flesh, a single quick tearing scratch", 4, cap=0.7)
+S("combat/hit_fist", "a hard punch landing on a body, a single tight smacking thud", 4, cap=0.6)
+S("combat/hit_arrow_flesh", "an arrow striking deep into flesh, a single short thwack", 3, cap=0.6)
+S("combat/hit_arrow_armour", "an arrow striking steel armour and glancing off, a single sharp tick and clatter", 3, cap=0.8)
+S("combat/crit", "a brutal bone crunching heavy impact, a single deep boom with a crack", 3, cap=1.0, level=-17)
+
+# Blows that do not land.
+S("combat/block_wood", "a sword blow blocked by a wooden shield, a single hard wooden knock", 3, cap=0.8)
+S("combat/block_metal", "a heavy blow blocked by a steel shield, a single loud dull metal bong", 4, cap=1.1)
+S("combat/parry", "two sword blades clashing, a single bright ring of steel on steel and a short scrape", 5, cap=1.1)
+S("combat/parry_wood", "a wooden staff blocking a blade, a single sharp wooden clack", 3, cap=0.7)
+S("combat/dodge", "a fighter dodging quickly aside, a rustle of cloth and leather and a scuff of boots on dirt", 3, cap=0.8, level=-23)
+S("combat/resist", "a magic spell fizzling out harmlessly, a short sputtering fizz and a fading shimmer", 3, cap=1.0, level=-22)
+S("combat/immune", "a blow glancing off harmlessly, a single dull hollow tonk", 2, cap=0.7, level=-21)
+
+# Bodies and moves.
+S("combat/body_fall", "a body collapsing onto the ground, a single heavy soft thud with a rustle of clothing", 4, cap=1.2, level=-20)
+S("combat/body_fall_armour", "an armoured warrior collapsing to the ground, a heavy thud and a clatter of metal", 3, cap=1.5, level=-20)
+S("combat/body_fall_bones", "a skeleton collapsing into a heap of dry rattling bones", 3, cap=1.6, level=-20)
+S("combat/body_fall_beast", "a large animal collapsing heavily onto dry grass, a single heavy thud", 3, cap=1.2, level=-20)
+S("combat/charge", "a warrior rushing forward very fast, a rush of air and three pounding steps", 2, cap=1.0, level=-21)
+S("combat/knockback", "a body thrown back by a heavy force, a whump of air and a tumbling thud", 2, cap=1.1, level=-20)
+S("combat/draw_blade", "a sword drawn from a scabbard, a single ringing slide of steel", 3, cap=1.0, level=-22)
+S("combat/sheathe_blade", "a sword pushed back into a leather scabbard, a single slide and a soft click", 2, cap=1.0, level=-24)
+S("combat/ready_blunt", "a heavy wooden weapon lifted and gripped, a single creak of leather and a low thump into the palm", 2, cap=0.8, level=-24)
+
+# ------------------------------------------------------------------- voice
+for who, word in (("m", "a man"), ("f", "a woman")):
+    S("voice/human_%s_hurt" % who, word + " grunting sharply in pain when hit, a single short grunt", 5, cap=0.9, level=-21, end=VOICE)
+    S("voice/human_%s_effort" % who, word + " giving a single short forceful battle grunt while swinging a weapon", 4, cap=0.8, level=-23, end=VOICE)
+    S("voice/human_%s_death" % who, word + " dying, a pained groan that fades into a last breath", 3, cap=2.2, level=-21, end=VOICE)
+    S("voice/human_%s_shout" % who, word + " shouting a fierce wordless war cry, a single short roar", 3, cap=1.5, level=-19, end=VOICE)
+
+S("voice/gnoll_attack", "a hyena-like beast man snarling and snapping as it attacks, a single short vicious guttural snarl", 5, cap=1.1, level=-20, end=VOICE)
+S("voice/gnoll_hurt", "a hyena-like beast man yelping in pain when hit, a single sharp hoarse yelp", 5, cap=0.9, level=-20, end=VOICE)
+S("voice/gnoll_death", "a hyena-like beast man dying, a gurgling whining howl that fades away", 4, cap=2.4, level=-20, end=VOICE)
+S("voice/gnoll_aggro", "a hyena-like beast man spotting an enemy, an angry harsh whooping bark", 4, cap=1.4, level=-19, end=VOICE)
+S("voice/gnoll_idle", "a hyena cackling and giggling quietly to itself, a short low chattering laugh", 5, cap=2.0, level=-23, end=VOICE)
+S("voice/gnoll_howl", "a hyena whooping in the distance at night, one long rising whoop", 3, cap=2.5, level=-23, end=VOICE)
+
+S("voice/wolf_growl", "a wolf growling low and threatening, a single short growl", 4, cap=1.6, level=-21, end=VOICE)
+S("voice/wolf_attack", "a wolf snarling and snapping its jaws as it lunges, a single short snarl", 3, cap=1.0, level=-20, end=VOICE)
+S("voice/wolf_hurt", "a wolf yelping in pain, a single sharp yelp", 3, cap=0.8, level=-20, end=VOICE)
+S("voice/wolf_death", "a wolf dying, a pained whine that fades", 3, cap=2.0, level=-21, end=VOICE)
+S("voice/wolf_howl", "a lone wolf howling far away at night, one long howl", 3, cap=4.0, level=-23, end=VOICE)
+
+S("voice/boar_grunt", "a wild boar grunting and snuffling, a short low grunt", 4, cap=1.2, level=-22, end=VOICE)
+S("voice/boar_attack", "an angry wild boar charging, a single harsh squealing roar", 3, cap=1.2, level=-20, end=VOICE)
+S("voice/boar_hurt", "a wild boar squealing in pain, a single sharp squeal", 3, cap=1.0, level=-20, end=VOICE)
+S("voice/boar_death", "a wild boar dying, a long squeal that fades into a wheeze", 2, cap=2.2, level=-20, end=VOICE)
+
+S("voice/bear_growl", "a large bear growling, a single deep rumbling growl", 3, cap=1.8, level=-20, end=VOICE)
+S("voice/bear_roar", "a large bear roaring in anger, a single mighty roar", 3, cap=2.2, level=-18, end=VOICE)
+S("voice/bear_hurt", "a large bear bellowing in pain, a single short deep bellow", 3, cap=1.4, level=-19, end=VOICE)
+S("voice/bear_death", "a large bear dying, a deep groaning moan that fades", 2, cap=2.6, level=-20, end=VOICE)
+
+S("voice/cat_big_growl", "a large wild cat, a mountain lion, snarling, a single raspy snarl", 3, cap=1.5, level=-20, end=VOICE)
+S("voice/cat_big_hurt", "a mountain lion screaming in pain, a single sharp yowl", 2, cap=1.2, level=-20, end=VOICE)
+S("voice/cat_big_death", "a mountain lion dying, a hoarse fading yowl", 2, cap=2.2, level=-20, end=VOICE)
+
+S("voice/deer_alarm", "a deer giving a sharp barking alarm snort, a single short bark", 3, cap=0.9, level=-22, end=VOICE)
+S("voice/deer_hurt", "a deer bleating in pain, a single short bleat", 2, cap=0.9, level=-21, end=VOICE)
+S("voice/deer_death", "a deer dying, a weak bleat and a heavy breath out", 2, cap=1.8, level=-22, end=VOICE)
+S("voice/stag_bellow", "a red deer stag bellowing in autumn, one deep roaring bellow", 3, cap=2.6, level=-22, end=VOICE)
+S("voice/fox_bark", "a fox barking, a single sharp raspy yap", 3, cap=0.9, level=-23, end=VOICE)
+S("voice/fox_hurt", "a fox yelping in pain, a single high yelp", 2, cap=0.8, level=-21, end=VOICE)
+S("voice/rabbit_squeal", "a rabbit squealing in fright, a single short high squeal", 2, cap=0.8, level=-23, end=VOICE)
+S("voice/pheasant_call", "a pheasant crowing, a single loud hoarse double call followed by a whirr of wings", 3, cap=1.4, level=-22, end=VOICE)
+S("voice/pheasant_flush", "a pheasant bursting up out of the grass, a loud clatter of wings and a cackle", 2, cap=1.6, level=-21, end=VOICE)
+
+S("voice/skeleton_attack", "an undead skeleton attacking, a dry rattling hiss and a clatter of bones", 3, cap=1.2, level=-21, end=VOICE)
+S("voice/skeleton_hurt", "an undead skeleton struck, a hollow rattle and a dry rasping gasp", 3, cap=0.9, level=-21, end=VOICE)
+S("voice/spider_attack", "a giant spider hissing and clicking its fangs, a single short chittering hiss", 3, cap=1.0, level=-21, end=VOICE)
+S("voice/spider_hurt", "a giant spider screeching in pain, a single thin shrill screech", 2, cap=0.9, level=-21, end=VOICE)
+S("voice/spider_death", "a giant spider dying, a shrill screech that crumples into wet clicking", 2, cap=1.8, level=-21, end=VOICE)
+S("voice/ghost_wail", "a ghost wailing as it attacks, a single cold hollow moaning wail", 3, cap=2.0, level=-21, end=VOICE)
+S("voice/ghost_hurt", "a ghost shrieking as it is struck, a single thin airy shriek", 2, cap=1.2, level=-21, end=VOICE)
+S("voice/ghost_death", "a ghost dissolving, a long fading sigh that thins into nothing", 2, cap=2.6, level=-22, end=VOICE)
+S("voice/ooze_attack", "a large blob of slime lunging, a thick bubbling gurgling slurp", 2, cap=1.2, level=-21, end=VOICE)
+S("voice/ooze_death", "a large blob of slime bursting apart, a wet splatter and bubbling that dies away", 2, cap=1.8, level=-21, end=VOICE)
+S("voice/giant_roar", "a huge giant roaring, a single enormous deep bellowing roar", 3, cap=2.4, level=-18, end=VOICE)
+S("voice/giant_hurt", "a huge giant grunting in pain, a single very deep grunt", 2, cap=1.2, level=-19, end=VOICE)
+S("voice/giant_death", "a huge giant dying, a very deep groan that fades", 2, cap=2.8, level=-19, end=VOICE)
+S("voice/dragon_roar", "a dragon roaring, a single fierce rasping reptilian roar", 3, cap=2.4, level=-18, end=VOICE)
+S("voice/dragon_hurt", "a dragon shrieking in pain, a single harsh reptilian screech", 2, cap=1.3, level=-19, end=VOICE)
+S("voice/dragon_death", "a dragon dying, a long rasping groan that fades with a hiss", 2, cap=3.0, level=-19, end=VOICE)
+S("voice/reptile_hiss", "a large lizard hissing in threat, a single long harsh hiss", 3, cap=1.5, level=-21, end=VOICE)
+S("voice/reptile_hurt", "a large lizard struck, a single short raspy croaking hiss", 2, cap=0.9, level=-21, end=VOICE)
+S("voice/treant_groan", "an ancient living tree moving, a deep groaning creak of thick wood", 3, cap=2.2, level=-20, end=VOICE)
+S("voice/elemental_roar", "a creature of living fire and stone roaring, a deep rumbling roar with a rush of flames", 3, cap=2.0, level=-19, end=VOICE)
+S("voice/elemental_death", "a creature of living fire and stone falling apart, crumbling rock and a dying rush of flames", 2, cap=2.4, level=-20, end=VOICE)
+S("voice/construct_attack", "a stone golem attacking, grinding stone and a heavy mechanical groan", 3, cap=1.6, level=-20, end=VOICE)
+S("voice/construct_death", "a stone golem breaking down, grinding stone that crumbles into rubble", 2, cap=2.4, level=-20, end=VOICE)
+S("voice/monster_growl", "a savage monster growling as it attacks, a single short deep snarl", 4, cap=1.3, level=-20, end=VOICE)
+S("voice/monster_hurt", "a savage monster grunting in pain when struck, a single short harsh grunt", 3, cap=0.9, level=-20, end=VOICE)
+S("voice/monster_death", "a savage monster dying, a deep rattling groan that fades", 3, cap=2.4, level=-20, end=VOICE)
+S("voice/harpy_screech", "a harpy screeching, a single piercing bird-like woman's shriek", 3, cap=1.5, level=-20, end=VOICE)
+
+# ---------------------------------------------------------------- footsteps
+STEP = "slow separate footsteps of leather boots walking on %s, one single step every second, close up"
+SPLIT("step/grass", STEP % "short dry grass", 8)
+SPLIT("step/dirt", STEP % "a hard dirt path", 8)
+SPLIT("step/gravel", STEP % "a gravel road", 6)
+SPLIT("step/stone", STEP % "stone cobbles", 6)
+SPLIT("step/wood", STEP % "a wooden plank floor indoors", 6)
+SPLIT("step/sand", STEP % "soft beach sand", 6)
+SPLIT("step/mud", STEP % "wet squelching mud", 5, takes=2)
+SPLIT("step/water", STEP % "shallow water, splashing through a ford", 6, cap=0.8)
+SPLIT("step/snow", STEP % "crunching snow", 5, takes=2)
+SPLIT("step/leaves", STEP % "a forest floor of dry leaves and twigs", 6)
+SPLIT("step/paws", "the soft padded paws of a large beast trotting on dry dirt, separate quick steps, close up", 5, takes=2, level=-25)
+SPLIT("step/hooves", "the hooves of a deer walking on firm earth, separate steps, close up", 5, takes=2, level=-25)
+SPLIT("step/gear_chain", "chainmail armour jingling softly with each step of a walking warrior, one soft jingle every second", 5, takes=2, level=-27)
+SPLIT("step/gear_plate", "steel plate armour clanking softly with each step of a walking knight, one soft clank every second", 5, takes=2, level=-27)
+SPLIT("step/gear_leather", "leather armour and straps creaking softly with each step of a walking ranger, one soft creak every second", 4, takes=2, level=-28)
+S("step/jump", "a person jumping up, a single short push off the ground with a rustle of clothes", 2, cap=0.6, level=-24)
+S("step/land_soft", "a person landing on grass after a jump, a single soft double thud", 3, cap=0.7, level=-21)
+S("step/land_hard", "a person landing hard on the ground after a long fall, a single heavy thud and a scuff", 3, cap=0.9, level=-19)
+
+# ---------------------------------------------------------------------- ui
+# The moon-glass HUD: glass, crystal, soft and short.
+UI = dict(level=-24.0, end=TONE)
+S("ui/click", "a single soft glassy user interface click, a tiny crystal tick, very short", 3, cap=0.35, **UI)
+S("ui/hover", "a single extremely soft tiny glass tick, barely there, very short", 2, cap=0.25, level=-28, end=TONE)
+S("ui/open", "a soft glassy panel sliding open in a user interface, a short airy rising shimmer", 2, cap=0.9, **UI)
+S("ui/close", "a soft glassy panel sliding shut in a user interface, a short airy falling shimmer", 2, cap=0.9, **UI)
+S("ui/tab", "a single paper page flick with a faint glass ting, very short", 2, cap=0.5, **UI)
+S("ui/error", "a soft low muted double knock on thick glass, a gentle refusal, short", 2, cap=0.6, **UI)
+S("ui/target", "a single soft quick glass ping, a clean short select tone", 2, cap=0.5, **UI)
+S("ui/not_ready", "a single dull soft click of a lever that will not move, very short", 2, cap=0.4, **UI)
+S("ui/item_pick", "a small object picked up from a wooden table, a single quick soft lift and rustle", 2, cap=0.5, **UI)
+S("ui/item_metal", "a metal weapon set down on a wooden table, a single short clank", 3, cap=0.7, **UI)
+S("ui/item_leather", "a piece of leather armour dropped on a wooden table, a single soft flop and creak", 2, cap=0.7, **UI)
+S("ui/item_cloth", "folded cloth dropped on a table, a single soft rustling flop", 2, cap=0.6, **UI)
+S("ui/item_wood", "a wooden staff set down on a wooden table, a single hollow knock", 2, cap=0.6, **UI)
+S("ui/item_jewel", "a small ring dropped into a dish, a single tiny bright tinkle", 2, cap=0.6, **UI)
+S("ui/item_potion", "a small glass bottle of liquid set down, a single clink and a slosh", 2, cap=0.7, **UI)
+S("ui/equip_plate", "a piece of steel plate armour buckled on, a short metallic clatter and a strap pulled tight", 2, cap=1.0, **UI)
+S("ui/equip_chain", "a chainmail shirt pulled on, a short cascade of jingling rings", 2, cap=1.0, **UI)
+S("ui/equip_leather", "leather armour pulled on and buckled, a short creak and a strap pulled tight", 2, cap=1.0, **UI)
+S("ui/equip_cloth", "a cloth robe thrown on, a single soft swish of fabric", 2, cap=0.8, **UI)
+S("ui/coins", "a few gold coins dropping into a leather pouch, a short bright jingle", 4, cap=0.9, **UI)
+S("ui/loot_open", "a leather bag opened and rummaged through, a short rustle", 2, cap=0.8, **UI)
+S("ui/loot_uncommon", "a small treasure found, a single short soft sparkle chime", 2, cap=1.2, **UI)
+S("ui/loot_rare", "a rare treasure found, a short bright glassy sparkle rising with a clear bell tone", 2, cap=1.6, **UI)
+S("ui/loot_exquisite", "an exquisite treasure found, a rich shimmering cascade of crystal chimes with a warm swell", 2, cap=2.2, **UI)
+S("ui/loot_mythic", "a legendary treasure found, a deep resonant bell and a grand shimmering swell of crystal chimes", 2, cap=3.0, **UI)
+S("ui/quest_accept", "a quill signing parchment followed by a single soft warm chime", 2, cap=1.5, **UI)
+S("ui/quest_progress", "a single soft glass bell ting, small and clear", 2, cap=0.9, **UI)
+S("ui/quest_complete", "a quest fulfilled, a short warm triumphant swell of glassy chimes over a deep soft bell", 2, cap=2.6, **UI)
+S("ui/learn", "a page turning and a bright rising magical shimmer, a new skill learned, short", 2, cap=1.6, **UI)
+S("ui/death", "a deep sorrowful bell toll fading into a low hollow drone", 2, cap=4.0, level=-22, end=TONE)
+S("ui/revive", "life returning, a gentle swelling shimmer of light and a soft rush of breath", 2, cap=2.5, **UI)
+S("ui/discover", "a new place discovered, a short soft swelling tone like a far horn with a glassy shimmer", 2, cap=2.4, **UI)
+S("ui/attune", "a crystal resonating and locking in, a rising glass hum ending in a clear ping", 2, cap=2.2, **UI)
+S("ui/combat_start", "a single low taut drum hit with a short dark swell, danger near", 2, cap=1.2, level=-23, end=TONE)
+S("ui/said", "a tiny soft rustle of parchment with a single small chime, very short", 2, cap=0.5, **UI)
+S("ui/buy", "coins counted onto a wooden counter, a short clinking slide", 2, cap=0.9, **UI)
+
+# ------------------------------------------------------------------- spells
+# cast: the spell gathering in the hand. impact: it strikes.
+ELEMENTS = {
+    "fire": ("a fire spell igniting in a hand, a short rising whoosh of flames with crackling",
+             "a fireball exploding against a creature, a deep fiery boom followed by crackling flames"),
+    "frost": ("ice crystals forming in the air, a crackling glassy shimmer and a cold breathy hiss",
+              "an ice bolt shattering on impact, a sharp crystalline crack and tinkling ice shards"),
+    "lightning": ("electricity gathering in a hand, a rising crackling buzz of sparks",
+                  "a lightning bolt striking close by, a violent electric crack and a short thunder boom"),
+    "shadow": ("a dark curse being cast, a low ominous rushing whisper of air and a deep droning hum",
+               "a shadow curse striking a creature, a deep muffled thump and a dark hissing swirl that fades"),
+    "radiant": ("holy light gathering in a hand, a bright warm rising choir-like shimmer",
+                "a bolt of holy light striking a creature, a bright ringing burst and a warm fading glow"),
+    "arcane": ("an arcane spell gathering in a hand, a bright humming magical charge rising in pitch with sparkling crackles",
+               "an arcane bolt striking a creature, a punchy energetic burst with a ringing magical shimmer that fades"),
+    "psychic": ("a mind spell gathering, an eerie warbling whine that rises with whispering echoes",
+                "a mind blast striking, a sharp warping pulse and a dizzy ringing that fades"),
+    "astral": ("starlight gathering in a hand, a high glittering shimmer with a deep soft cosmic hum",
+               "a bolt of starlight striking, a sparkling burst with a deep echoing boom"),
+    "nature": ("nature magic gathering, a rustle of growing leaves and vines with a soft woody hum",
+               "a nature spell striking, a whipping crack of vines and a burst of leaves"),
+    "poison": ("a poison spell gathering, a bubbling sickly hiss with a wet gurgle",
+               "a glob of poison striking a creature, a wet splat and a sizzling acid hiss"),
+    "disease": ("a plague spell gathering, a buzzing swarm of flies with a low sick moaning drone",
+                "a plague spell striking, a wet rotten thump and a buzzing swarm that fades"),
+    "spirit": ("spirits being called, a breathy ghostly whisper rising with a hollow drum-like pulse",
+               "a spirit bolt striking, a hollow howling rush and a ghostly thump"),
+}
+for el, (cast, impact) in ELEMENTS.items():
+    S("spell/cast_" + el, cast, 3, cap=1.7, level=-21)
+    S("spell/impact_" + el, impact, 3, cap=1.9, level=-18)
+    S("spell/tick_" + el, impact.split(",")[0] + ", but very small and soft, a single brief pulse", 2, cap=0.7, level=-24)
+
+S("spell/heal", "a warm healing spell, a soft shimmering bell-like chime swelling upward with a gentle airy hum", 4, cap=2.0, level=-21, end=TONE)
+S("spell/heal_big", "a mighty healing spell, a deep warm swell of light with rich shimmering chimes blooming and fading", 2, cap=3.0, level=-20, end=TONE)
+S("spell/tick_heal", "a small healing pulse, a single soft warm chime, very short", 3, cap=0.7, level=-25, end=TONE)
+S("spell/tick_bleed", "a short wet flesh tear and a small spatter of blood drops, quiet and close", 3, cap=0.8, level=-24)
+S("spell/buff", "a blessing settling on a warrior, a warm soft rising shimmer and a gentle hum", 3, cap=1.6, level=-22, end=TONE)
+S("spell/debuff", "a curse settling on a creature, a sour sinking tone with a dark whisper of air", 3, cap=1.6, level=-22, end=TONE)
+S("spell/buff_fade", "a magical blessing fading away, a soft falling shimmer that thins out", 2, cap=1.2, level=-25, end=TONE)
+S("spell/cure", "an affliction being cleansed away, a bright airy sweep and a light tinkle", 2, cap=1.4, level=-22, end=TONE)
+S("spell/shield_on", "a magical barrier forming around a warrior, a rising glassy hum that locks with a soft thrum", 2, cap=1.6, level=-21, end=TONE)
+S("spell/shield_hit", "a blow absorbed by a magical barrier, a single deep glassy thrum", 3, cap=0.9, level=-20)
+S("spell/shield_break", "a magical barrier shattering, a burst of breaking glass with a falling hum", 2, cap=1.4, level=-19)
+S("spell/fear", "a terrifying spectral shriek rushing past with a dark rumble", 2, cap=1.8, level=-20)
+S("spell/silence", "all sound suddenly sucked away, a muffled reverse whoosh ending in a low thump", 2, cap=1.2, level=-21)
+S("spell/snare", "limbs slowed by a heavy cold weight, a low dragging groan of ice and chains", 2, cap=1.5, level=-21)
+S("spell/stun", "a creature being stunned, a sharp dull thud followed by a brief dizzy ringing", 3, cap=1.2, level=-20, end=TONE)
+S("spell/mez", "a hypnotic enchantment spell, delicate glassy ringing tones and a soft resonant shimmering hum", 3, cap=2.4, level=-22, end=TONE)
+S("spell/root", "roots and vines bursting out of the earth and wrapping tight, creaking wood and cracking soil", 3, cap=2.0, level=-20)
+S("spell/fizzle", "a spell interrupted and collapsing, a short sputtering crackle that falls in pitch and dies", 3, cap=1.0, level=-22)
+S("spell/summon", "a creature summoned out of the ether, a deep swirling rush ending in a heavy thud", 2, cap=2.2, level=-20)
+S("spell/resurrect", "a fallen hero called back to life, a deep bell-like swell rising into bright shimmering light", 2, cap=3.0, level=-20, end=TONE)
+S("spell/shout", "a thunderous battle roar shockwave, a booming blast of air rolling outward", 3, cap=1.5, level=-18)
+S("spell/stealth", "a rogue vanishing into shadow, a quick soft whoosh of cloth and a fading hush", 2, cap=1.0, level=-24)
+S("spell/haste", "a burst of speed, a quick rising rush of air with a bright flutter", 2, cap=1.2, level=-22)
+LOOP("spell/channel_elemental", "a wizard holding a charge of raw elemental energy, a humming crackling magical charge", 2, level=-26, stereo=False)
+LOOP("spell/channel_holy", "a priest holding a prayer of light, a warm soft glowing choir-like hum", 2, level=-27, stereo=False, end=TONE)
+LOOP("spell/channel_dark", "a necromancer holding a dark spell, a low droning hum with whispering air", 2, level=-27, stereo=False)
+LOOP("spell/channel_nature", "a druid holding a spell of growth, a soft woody hum with rustling leaves", 2, level=-27, stereo=False)
+LOOP("spell/flight_frost", "an ice bolt flying through the air, a cold hissing rush with a glassy ring", 1, level=-24, stereo=False)
+LOOP("spell/flight_shadow", "a bolt of shadow flying through the air, a dark hollow rushing whisper", 1, level=-24, stereo=False)
+LOOP("spell/flight_magic", "a bolt of magic flying through the air, a bright humming shimmering rush", 1, level=-24, stereo=False)
+
+# ------------------------------------------------------------------ animals
+AN = dict(level=-22.0, end=VOICE)
+S("animal/sheep", "a sheep bleating once, a single baa, outdoors", 6, cap=1.6, **AN)
+S("animal/pig", "a pig grunting and oinking, a single short oink", 6, cap=1.2, **AN)
+S("animal/cow", "a cow mooing once, a single long moo, outdoors", 5, cap=2.6, **AN)
+S("animal/calf", "a young calf calling once, a single short high moo", 3, cap=1.6, **AN)
+S("animal/horse_neigh", "a horse neighing once, a single whinny", 3, cap=2.4, **AN)
+S("animal/horse_snort", "a horse snorting and blowing through its lips, a single short snort", 4, cap=1.2, **AN)
+S("animal/donkey", "a donkey braying once, a single hee-haw", 3, cap=2.4, **AN)
+S("animal/goat", "a goat bleating once, a single short nasal bleat", 5, cap=1.4, **AN)
+S("animal/hen", "a hen clucking quietly, a few soft clucks", 6, cap=1.6, **AN)
+S("animal/rooster", "a rooster crowing once at dawn, a single cock-a-doodle-doo", 3, cap=2.8, **AN)
+S("animal/goose", "a goose honking, a single loud double honk", 4, cap=1.4, **AN)
+S("animal/duck", "a duck quacking, a few short quacks", 4, cap=1.4, **AN)
+S("animal/dog_bark", "a farm dog barking, two short barks", 5, cap=1.4, **AN)
+S("animal/dog_whine", "a dog whining softly, a single short whine", 2, cap=1.2, **AN)
+S("animal/cat_meow", "a house cat meowing once, a single meow", 6, cap=1.3, **AN)
+S("animal/cat_trill", "a house cat giving a short friendly chirping trill", 3, cap=0.9, **AN)
+S("animal/cat_hiss", "a house cat hissing and spitting, a single short hiss", 3, cap=1.0, **AN)
+LOOP("animal/cat_purr", "a house cat purring contentedly, close up", 2, level=-28, stereo=False, end=VOICE)
+S("animal/blackbird", "a blackbird singing one short melodious phrase", 4, cap=3.0, **AN)
+S("animal/robin", "a robin singing one short bright warbling phrase", 3, cap=3.0, **AN)
+S("animal/finch", "a finch giving a few quick cheerful chirps", 4, cap=1.8, **AN)
+S("animal/sparrow", "a sparrow chirping a few times", 3, cap=1.6, **AN)
+S("animal/lark", "a skylark singing high above a field, one short stream of trills", 2, cap=3.5, **AN)
+S("animal/cuckoo", "a cuckoo calling twice in the distance", 2, cap=2.4, **AN)
+S("animal/dove", "a wood pigeon cooing softly, one short phrase", 3, cap=3.0, **AN)
+S("animal/woodpecker", "a woodpecker drumming on a tree trunk, one short burst", 3, cap=1.6, **AN)
+S("animal/crow", "a crow cawing, two harsh caws", 4, cap=1.8, **AN)
+S("animal/gull", "a seagull crying over the sea, a single long mewing cry", 5, cap=2.4, **AN)
+S("animal/hawk", "a hawk crying high in the sky, a single piercing descending scream", 3, cap=1.8, **AN)
+S("animal/owl", "an owl hooting at night, a single soft hoot hoo-hoo", 4, cap=2.6, **AN)
+S("animal/wings", "a small flock of songbirds taking off, a quick flutter of many wings", 4, cap=1.4, level=-23, end=FX)
+S("animal/frog", "a frog croaking, a single short croak", 4, cap=0.9, **AN)
+S("animal/bee", "a bumblebee flying past close by, a short buzzing pass", 2, cap=1.6, level=-26, end=FX)
+
+# ----------------------------------------------------------------- ambience
+# Beds: no wind in any of them (the land is calm; music carries the mood).
+LOOP("ambience/meadow_day", "a calm summer meadow in the morning, many songbirds singing near and far, no wind", 3)
+LOOP("ambience/forest_day", "a deep quiet forest by day, scattered birdsong among tall trees, a far woodpecker, no wind", 3)
+LOOP("ambience/dawn", "a dawn chorus, very many birds singing together at first light, no wind", 2)
+LOOP("ambience/dusk", "a quiet evening in the countryside, a few last birds and the first crickets, no wind", 2)
+LOOP("ambience/night", "a warm still summer night in the countryside, crickets chirping steadily, no wind", 3)
+LOOP("ambience/night_pond", "a pond at night, frogs croaking and crickets chirping, no wind", 2)
+LOOP("ambience/shore", "a calm sea shore, small waves lapping on sand, a few far seagulls, no wind", 2)
+LOOP("ambience/harbour", "a quiet medieval harbour, water lapping against wooden piers, ropes creaking, far seagulls, no wind", 2)
+LOOP("ambience/cave", "the inside of a large damp cave, slow dripping water with echoes and a deep hollow air tone", 2, level=-30)
+LOOP("ambience/town_day", "a medieval village by day heard from its square, a far murmur of people, hens, a cart rolling, a distant hammer, no clear words", 3, level=-29)
+LOOP("ambience/market", "a busy medieval market, a crowd of people murmuring and bartering, no clear words", 2, level=-29)
+LOOP("ambience/town_night", "a sleeping medieval village at night, stillness, crickets, a far dog barking once, no wind", 2, level=-30)
+LOOP("ambience/inn", "the inside of a cosy medieval tavern, a crowd murmuring and laughing, mugs clinking, no clear words", 3, level=-28)
+LOOP("ambience/temple", "the inside of a great stone temple, deep stillness with a soft echoing air and faint far footsteps", 2, level=-31)
+LOOP("ambience/shop", "the inside of a quiet medieval shop, a clock-less stillness, soft creaks of wood and faint street sounds from outside", 2, level=-31)
+# Sources that stand in the world (mono, heard from where they are).
+LOOP("ambience/fire_camp", "a campfire burning, crackling and popping wood", 3, level=-25, stereo=False)
+LOOP("ambience/fire_hearth", "a fire burning in a stone fireplace indoors, a soft roar and crackle", 2, level=-26, stereo=False)
+LOOP("ambience/fire_forge", "a blacksmith's forge fire roaring, with slow bellows breathing", 2, level=-25, stereo=False)
+LOOP("ambience/torch", "a single burning torch, the flame fluttering softly", 2, level=-28, stereo=False)
+LOOP("ambience/fountain", "a small stone fountain, water trickling and splashing into a basin", 2, level=-26, stereo=False)
+LOOP("ambience/brook", "a small brook babbling over stones", 2, level=-26, stereo=False)
+LOOP("ambience/cookpot", "a stew bubbling in an iron pot over a fire", 1, level=-28, stereo=False)
+SPLIT("ambience/smith_hammer", "a blacksmith hammering hot iron on an anvil, separate ringing blows, one blow every second", 6, takes=3, per_take=3, cap=0.9, level=-20)
+SPLIT("ambience/wood_chop", "an axe chopping firewood on a block, separate chops, one chop every two seconds", 5, takes=3, per_take=2, cap=0.9, level=-20)
+SPLIT("ambience/drip", "single drops of water falling into a pool in a cave, one drop every second, with echo", 6, takes=3, per_take=3, cap=1.0, level=-26)
+S("ambience/bell", "a bronze temple bell tolling once over a town, a single deep toll ringing out", 3, cap=5.0, level=-22, end=TONE, tail_db=-50.0)
+S("ambience/well", "a wooden well winch cranked and a bucket splashing into water below", 2, cap=3.0, level=-23)
+S("ambience/mugs", "two pewter mugs knocked together in a toast, a single dull clink", 3, cap=0.7, level=-24)
+S("ambience/saw", "a hand saw cutting through a plank, three strokes", 2, cap=2.4, level=-24)
+S("ambience/broom", "a broom sweeping a stone floor, two strokes", 2, cap=2.0, level=-27)
+
+# ------------------------------------------------------------------ portals
+S("portal/open_ley", "a magical gateway tearing open in the air, a rising crystalline shimmer, a deep resonant hum swelling and a soft whoosh of air", 2, cap=3.5, level=-20, end=TONE)
+S("portal/open_grove", "a druid's living portal opening, wooden roots creaking and growing, leaves rustling, then gentle silvery chimes and a deep calm hum", 2, cap=4.0, level=-20, end=TONE)
+S("portal/close", "a magical portal collapsing shut, a descending glassy shimmer, a soft implosion of air and a fading hum", 3, cap=2.2, level=-20, end=TONE)
+S("portal/step", "someone stepping through a magical portal, a single quick deep whoosh ending in a glassy pop", 3, cap=1.2, level=-20, end=TONE)
+S("portal/fizzle", "a portal spell collapsing before it opens, a sputtering falling shimmer and a soft thud", 2, cap=1.4, level=-21, end=TONE)
+LOOP("portal/hum_ley", "an open magical gateway of ley energy, a deep steady resonant hum with a slow glassy shimmer", 2, level=-27, stereo=False, end=TONE)
+LOOP("portal/hum_grove", "an open living portal of roots and leaves, a deep calm woody hum with soft rustling and faint chimes", 2, level=-27, stereo=False, end=TONE)
+LOOP("portal/channel", "a portal being woven, a rising layered glass hum with a slow pulsing throb", 2, level=-26, stereo=False, end=TONE)
+LOOP("portal/node", "an ancient standing stone humming with quiet power, a very low soft resonant drone", 1, level=-30, stereo=False, end=TONE)
+
+
+# Sets whose take is one hard event: a short gap already parts two events.
+TIGHT = ("combat/swing_", "combat/hit_", "combat/block", "combat/parry", "combat/immune", "combat/crit",
+         "ui/click", "ui/hover", "ui/tab", "ui/target", "ui/not_ready", "ui/item_", "step/", "ambience/mugs")
+# Sets whose take is used whole (several parts belong together).
+WHOLE = {"ui/quest_accept", "ui/quest_complete", "ui/learn", "ui/death", "ui/coins", "ui/buy", "ui/equip_plate",
+         "ui/equip_chain", "ui/equip_leather", "ui/loot_open", "ambience/well", "ambience/saw", "ambience/broom",
+         "animal/hen", "animal/duck", "animal/crow", "animal/dog_bark", "animal/cuckoo", "animal/finch",
+         "animal/sparrow", "animal/goose", "animal/woodpecker", "animal/wings", "animal/owl", "animal/donkey",
+         "animal/rooster", "animal/blackbird", "animal/robin", "animal/lark", "animal/dove",
+         "combat/knockback", "combat/charge", "combat/body_fall_armour", "combat/body_fall_bones", "combat/dodge",
+         "voice/pheasant_call", "voice/pheasant_flush", "voice/gnoll_idle", "portal/open_ley", "portal/open_grove",
+         "spell/root", "spell/summon", "spell/resurrect", "spell/stun"}
+
+
+def sets():
+    out = []
+    for s in _sets:
+        s = dict(s)
+        s["takes"] = [dict(id="%s.t%d" % (s["id"], k), prompt=s["prompt"]) for k in range(1, s["n_takes"] + 1)]
+        s["gap_s"] = 0.12 if s["id"].startswith(TIGHT) else 0.35
+        s["whole"] = s["id"] in WHOLE
+        out.append(s)
+    return out
+
+
+def takes():
+    return [t for s in sets() for t in s["takes"]]
