@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.120 (2026-12-08)
+- **The Gnollcrag Warrens' fires are heard**: every torch hisses and every brazier and shaft fire crackles where it burns (the `torch` and `campfire` emitters of `data/sounds.json`); the nearest few in earshot play.
+
 ## 0.119 (2026-12-08)
 - **Towns no longer cost frame rate before you reach them.** 0.114 drew every town within 1800 m as soon as it was built in the background; on the PC the demo walk fell from 104 to 64 fps (54 to 27 later on), with 3272 draw batches instead of 2006. A town is still built ahead from 1800 m (`towns::PREPARE_M`), but now waits until the player or a portal's far end is within 900 m (`NEAR_M`), as before 0.114, and is handed over then. One built town waits at most, and one nobody came near is let go past 2100 m to free its memory. Cloud run: 2006 batches again, worst slice 2.0 ms.
 
