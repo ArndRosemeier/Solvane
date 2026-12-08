@@ -79,6 +79,9 @@ pub struct ScatterRecipe {
     /// not only the scrub patches, 0..1.
     #[serde(default)]
     pub sprigs: f32,
+    /// Ferns (bracken) on the floor of the woods, thinner in the open, 0..1.
+    #[serde(default)]
+    pub ferns: f32,
     /// Stumps and fallen logs among the trees (of the region's tree kind), 0..1.
     #[serde(default)]
     pub deadwood: f32,
