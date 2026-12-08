@@ -53,6 +53,8 @@ pub struct MusicSpec {
     pub tier: u32,
     /// Metres between two players of a band.
     pub spacing_m: f32,
+    /// Metres between two players indoors, where room is short.
+    pub spacing_inside_m: f32,
     /// How each instrument is held and played.
     pub holds: BTreeMap<String, HoldSpec>,
 }
@@ -81,6 +83,12 @@ pub struct BandSpec {
     /// Metres to the left of the post's own spot (someone else may stand there).
     #[serde(default)]
     pub aside_m: f32,
+    /// They play indoors where the post's house stands open and has a
+    /// place for a bard (an inn's hearth): `townsfolk::band_inside`. Where
+    /// it does not (a people that builds no walk-in inns), they stand
+    /// before it as `post` and `aside_m` say.
+    #[serde(default)]
+    pub inside: bool,
 }
 
 #[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
@@ -238,8 +246,8 @@ impl MusicSpec {
                 self.start_m
             ));
         }
-        if self.spacing_m < 0.6 {
-            return Err("musicians: spacing_m at least 0.6".into());
+        if self.spacing_m < 0.6 || self.spacing_inside_m < 0.6 {
+            return Err("musicians: spacing_m and spacing_inside_m at least 0.6".into());
         }
         for (k, h) in &self.holds {
             if h.anchor == Anchor::Body && (h.up.is_none() || h.front.is_none()) {
