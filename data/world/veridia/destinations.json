@@ -38,6 +38,7 @@
     { "id": "redjaw_lookout", "name": "Redjaw lookout", "group": "camps", "where": { "camp": "redjaw_lookout", "back_m": 30 } },
     { "id": "redjaw_cookfire", "name": "Redjaw cookfire", "group": "camps", "where": { "camp": "redjaw_cookfire", "back_m": 30 } },
     { "id": "bone_cackler_stones", "name": "Bone-cackler's stones", "group": "camps", "where": { "camp": "bone_cackler_stones", "back_m": 30 } },
+    { "id": "redjaw_prowlers", "name": "Redjaw prowlers (where their round starts)", "group": "camps", "where": { "camp": "redjaw_prowlers", "back_m": 30 } },
 
     { "id": "red_deer", "name": "Red deer, Suncoast Downs", "group": "wildlife", "where": { "wildlife": "red_deer", "place": "millwrights_crossing", "back_m": 45 } },
     { "id": "wild_boar", "name": "Wild boar, Pineward March", "group": "wildlife", "where": { "wildlife": "wild_boar", "place": "oakhaven", "back_m": 45 } },

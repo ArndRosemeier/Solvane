@@ -4,7 +4,7 @@
 
 use crate::data::{Curve, Rank, Rarity};
 use crate::load::{LoadError, Rules};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 // ---------------------------------------------------------------------------
@@ -380,6 +380,190 @@ pub struct DayNight {
     pub note: String,
 }
 
+/// What a mob does while nobody fights it (`ai.json` → `camp_life`).
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "snake_case")]
+pub enum LifeAct {
+    /// Standing at rest (also: fighting, walking home, dead).
+    #[default]
+    Idle,
+    /// On its way to another spot of its camp.
+    Walk,
+    Sit,
+    Eat,
+    Talk,
+    Laugh,
+    /// Standing guard, looking about.
+    Watch,
+    Chant,
+    Sleep,
+}
+
+impl LifeAct {
+    pub const ALL: [LifeAct; 9] = [
+        LifeAct::Idle,
+        LifeAct::Walk,
+        LifeAct::Sit,
+        LifeAct::Eat,
+        LifeAct::Talk,
+        LifeAct::Laugh,
+        LifeAct::Watch,
+        LifeAct::Chant,
+        LifeAct::Sleep,
+    ];
+
+    /// Its name in the data files and as an animation state.
+    pub fn id(self) -> &'static str {
+        match self {
+            LifeAct::Idle => "idle",
+            LifeAct::Walk => "walk",
+            LifeAct::Sit => "sit",
+            LifeAct::Eat => "eat",
+            LifeAct::Talk => "talk",
+            LifeAct::Laugh => "laugh",
+            LifeAct::Watch => "watch",
+            LifeAct::Chant => "chant",
+            LifeAct::Sleep => "sleep",
+        }
+    }
+
+    pub fn is_idle(&self) -> bool {
+        *self == LifeAct::Idle
+    }
+}
+
+/// A place in a camp made for one of its people.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "snake_case")]
+pub enum SpotKind {
+    /// By a fire, facing it.
+    Sit,
+    /// At the spit.
+    Cook,
+    /// At the camp's edge, looking out.
+    Guard,
+    /// Free ground to stand about on.
+    Stand,
+    /// Before the totem.
+    Chant,
+    /// On a bed.
+    Sleep,
+}
+
+impl SpotKind {
+    pub const ALL: [SpotKind; 6] = [
+        SpotKind::Sit,
+        SpotKind::Cook,
+        SpotKind::Guard,
+        SpotKind::Stand,
+        SpotKind::Chant,
+        SpotKind::Sleep,
+    ];
+}
+
+/// Where a role likes to be, by day and by night: weights per spot kind.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RoleLife {
+    pub day: BTreeMap<SpotKind, f32>,
+    pub night: BTreeMap<SpotKind, f32>,
+}
+
+/// The daily round of a camp (`ai.json` → `camp_life`).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CampLife {
+    /// Night, in hours of the day: from, until.
+    pub night: [f32; 2],
+    /// At dusk and dawn everyone moves on within this many seconds.
+    pub turn_within_s: f32,
+    /// Seconds one stays at a spot of each kind: least, most.
+    pub stay_s: BTreeMap<SpotKind, [f32; 2]>,
+    /// What one does at a spot of each kind: weights per act.
+    pub acts: BTreeMap<SpotKind, BTreeMap<LifeAct, f32>>,
+    /// Seconds one act lasts: least, most.
+    pub act_s: BTreeMap<LifeAct, [f32; 2]>,
+    /// Aggro radius while doing it (a sleeper notices late, a guard early).
+    pub aggro_mult: BTreeMap<LifeAct, f32>,
+    /// Acts that need someone of the camp sitting within `company_m`.
+    pub company: Vec<LifeAct>,
+    pub company_m: f32,
+    pub roles: BTreeMap<String, RoleLife>,
+    pub note: String,
+}
+
+impl CampLife {
+    pub fn is_night(&self, hour: f32) -> bool {
+        let [from, until] = self.night;
+        if from <= until {
+            hour >= from && hour < until
+        } else {
+            hour >= from || hour < until
+        }
+    }
+
+    pub(crate) fn validate(&self) -> Result<(), LoadError> {
+        let bad = |m: String| Err(LoadError(format!("ai.json: camp_life: {m}")));
+        let span = |what: &str, r: [f32; 2]| {
+            if r[0] > 0.0 && r[1] >= r[0] {
+                Ok(())
+            } else {
+                Err(LoadError(format!(
+                    "ai.json: camp_life: {what} {r:?} must be least, most (above 0)"
+                )))
+            }
+        };
+        for k in SpotKind::ALL {
+            let Some(stay) = self.stay_s.get(&k) else {
+                return bad(format!("stay_s has no {k:?}"));
+            };
+            span("stay_s", *stay)?;
+            match self.acts.get(&k) {
+                Some(a) if a.values().any(|w| *w > 0.0) => {
+                    if a.values().any(|w| *w < 0.0) {
+                        return bad(format!("acts of {k:?} has a negative weight"));
+                    }
+                    if a.contains_key(&LifeAct::Walk) {
+                        return bad(format!("acts of {k:?}: walk is not done at a spot"));
+                    }
+                }
+                _ => return bad(format!("acts has nothing to do at {k:?}")),
+            }
+        }
+        for a in LifeAct::ALL {
+            let Some(m) = self.aggro_mult.get(&a) else {
+                return bad(format!("aggro_mult has no {}", a.id()));
+            };
+            if !(0.0..=3.0).contains(m) {
+                return bad(format!("aggro_mult of {} is {m}", a.id()));
+            }
+            if a != LifeAct::Walk {
+                let Some(s) = self.act_s.get(&a) else {
+                    return bad(format!("act_s has no {}", a.id()));
+                };
+                span("act_s", *s)?;
+            }
+        }
+        if self.roles.is_empty() {
+            return bad("no roles".into());
+        }
+        for (id, r) in &self.roles {
+            for (half, w) in [("day", &r.day), ("night", &r.night)] {
+                if !w.values().any(|v| *v > 0.0) || w.values().any(|v| *v < 0.0) {
+                    return bad(format!("role {id} has no place to be by {half}"));
+                }
+            }
+        }
+        if !(0.0..24.0).contains(&self.night[0]) || !(0.0..24.0).contains(&self.night[1]) {
+            return bad(format!("night {:?} is not hours of the day", self.night));
+        }
+        if self.turn_within_s <= 0.0 || self.company_m <= 0.0 {
+            return bad("turn_within_s and company_m must be above 0".into());
+        }
+        Ok(())
+    }
+}
+
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Ai {
@@ -393,6 +577,7 @@ pub struct Ai {
     pub flee: Flee,
     pub respawn: Respawn,
     pub day_night: DayNight,
+    pub camp_life: CampLife,
 }
 
 // ---------------------------------------------------------------------------

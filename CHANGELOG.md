@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.125 (2026-12-08)
+- **Mob camps that live** (Arnd: "gnolls are just scattered in the landscape, unmoving"). The three Redjaw camps east of Valenport are places now, built by Engine 0.186 from a seed (`data/encounters.json` camp `site`): a cook fire with a spit, hide lean-tos with beds, logs to sit on, a bone totem, standing stones at the bone-cackler's camp; trodden earth without trees or rocks; flames, smoke, firelight and the campfire sound. Posts and stones are solid, mobs walk round them.
+- **Their people go about their day**: each gnoll holds a spot of its camp by its role (folk, guard, shaman, young), sits, eats, talks, laughs, keeps watch, chants or sleeps there, and moves to another after a while; at night the camp sleeps and the watch stands (`data/ai.json` `camp_life`; new clips in the gnoll models, named per model in `data/looks/creatures.json` `life`). A sleeper notices a player late (0.45 of the radius), a guard on watch early (1.25). After a fight it walks back to its spot and picks its life up again. Co-op guests see what each one does.
+- **Patrols**: a camp with a `patrol` walks a route and back in file, wheels round corners, stops at each point to look about, and waits for one of its own that fights; wherever it is, is home. The first: two Redjaw prowlers on a round beside the three camps, in sight of the road.
+- `SOLVANE_CAMP=<camp id>[:<bearing>,<metres>,<height>]` looks at a camp (or a patrol's start) without the bot. Gate: "Redjaw prowlers" in the camps group. Concept views, game shots and a paint-over target with its work list in `calibration/camps/`.
+
 ## 0.124 (2026-12-08)
 - The music's speaker test (`a_piece_reaches_the_speakers_quietly`) no longer depends on how fast the machine is: it failed once when every core was busy, because the file reader fell behind the offline mix and the stream gave silence. It now judges the level on the stretches that hold sound and asks for at least two seconds of them (25 runs with every core busy passed).
 
