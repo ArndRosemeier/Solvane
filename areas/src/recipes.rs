@@ -75,6 +75,10 @@ pub struct ScatterRecipe {
     /// Lone standing stones (tall weathered monoliths) in loose groups, 0..1.
     #[serde(default)]
     pub monoliths: f32,
+    /// Low shrubs (the `shrub` kind, small) spread over all the open ground,
+    /// not only the scrub patches, 0..1.
+    #[serde(default)]
+    pub sprigs: f32,
     /// Stumps and fallen logs among the trees (of the region's tree kind), 0..1.
     #[serde(default)]
     pub deadwood: f32,
@@ -108,6 +112,9 @@ pub struct GroundRecipe {
     pub verge: PaintSet,
     /// River, lake and sea banks.
     pub bank: PaintSet,
+    /// Two wheel ruts along its roads, in this set (none: plain road).
+    #[serde(default)]
+    pub ruts: Option<PaintSet>,
     /// Slope (rise per metre) where talus starts and where cliffs start,
     /// for steep ground that is not a mesa (valley sides, road cuts).
     pub steep: [f32; 2],
@@ -225,7 +232,7 @@ impl RegionRecipes {
 
 /// The roles of a region's ground, in the order [`GroundRecipe::sets`]
 /// lists them.
-pub const ROLES: usize = 8;
+pub const ROLES: usize = 9;
 pub const FLOOR: usize = 0;
 pub const SCRUB: usize = 1;
 pub const TOP: usize = 2;
@@ -234,9 +241,11 @@ pub const TALUS: usize = 4;
 pub const ROAD: usize = 5;
 pub const VERGE: usize = 6;
 pub const BANK: usize = 7;
+pub const RUTS: usize = 8;
 
 impl GroundRecipe {
-    /// The sets by role: floor, scrub, top, cliff, talus, road, verge, bank.
+    /// The sets by role: floor, scrub, top, cliff, talus, road, verge,
+    /// bank, ruts (the road's own set where it has none).
     pub fn sets(&self) -> [&PaintSet; ROLES] {
         [
             &self.floor,
@@ -247,6 +256,7 @@ impl GroundRecipe {
             &self.road,
             &self.verge,
             &self.bank,
+            self.ruts.as_ref().unwrap_or(&self.road),
         ]
     }
 }
@@ -277,6 +287,7 @@ impl Palette {
                 crop: None,
                 joints: 0.0,
                 strata: None,
+                stones: None,
             });
         }
         let mut index: BTreeMap<(String, u32), usize> = BTreeMap::new();
@@ -297,6 +308,9 @@ impl Palette {
                             Some(&i) => {
                                 if sets[i].strata.is_none() && s.strata.is_some() {
                                     sets[i].strata = s.strata.clone();
+                                }
+                                if sets[i].stones.is_none() && s.stones.is_some() {
+                                    sets[i].stones = s.stones.clone();
                                 }
                                 i
                             }
