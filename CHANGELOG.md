@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.155 (2026-12-08)
+- **Portal doorways look right from both sides** (Arnd: "portals visually only work from one side, they are transparent from the other"). A wizard's or druid's doorway stands free, and Engine's openings have one face each, so from behind one saw straight through the ring. Each end now has a second opening facing the other way, and the two backs are their own portal (Engine 0.211, pinned now: two portals back to back): from behind a doorway one sees the land behind its far end, and walking in from behind comes out behind the far end. A dungeon's mouth sits in rock and keeps its one face. The follow camera still stands behind the doorway just after a crossing; the face turned to it steps aside until the camera has come through, so the player is never hidden behind it (`Portals::clear_view`). `SOLVANE_PORTAL_SIDE=back` makes the portal demo walk round its doorway and in from behind.
+
 ## 0.154 (2026-12-08)
 - **A griffin nests by the title screen's opening** (Arnd). It sits on a stone ledge at the opening's right edge, moonlit, preens and looks into the room; every half minute or so it rouses and swoops out across the opening in front of the moons and comes back to land. The moonbeam is gone. The cat no longer follows the pointer: it glances now and then at where the pointer was, watches the griffin fly, and swats a passing moon only when it feels like it. AssetGenerator `creature_adult_griffin` gained Glide, Preen and Rouse clips. Shot: `calibration/title/shots/pass6.jpg`.
 

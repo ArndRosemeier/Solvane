@@ -1136,6 +1136,9 @@ fn start_play(
         "way_spire_portal"
     };
     let portal_demo = portal_demo || gate_demo;
+    // SOLVANE_PORTAL_SIDE=back: the portal demo walks round its doorway and
+    // goes in from behind (a spell's doorway has two faces).
+    let portal_from_behind = setting("SOLVANE_PORTAL_SIDE").is_some_and(|v| v == "back");
     // SOLVANE_DEMO=inn with SOLVANE_START=<town>:inn (or another open
     // house): walk in through the door, no fight.
     let inn_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "inn");
@@ -3290,6 +3293,8 @@ fn start_play(
             cam.place(world, &continent, me, feet, frame.dt);
             world.report("camera under a roof", format!("{:.2}", cam.indoors));
         }
+        // No doorway face between the camera and its player.
+        doorways.clear_view(world, feet + Vec3::Y)?;
         // SOLVANE_HERD: a shot of the n-th planted herd (nearest first; of one stock when
         // named), from 7 m off on the player's side and 2.6 m up, aimed at its middle animal.
         if let (Some((stock, n)), Some(l)) = (shot_herd.as_ref(), towns.livestock()) {
@@ -3606,6 +3611,38 @@ fn start_play(
             let open_since = (host.doorways().iter())
                 .find(|d| d.to.as_deref() == Some(demo_to.as_str()))
                 .map(|d| d.until.unwrap_or(0.0) - open_s);
+            // Round the doorway first (beside it, then behind it), then in
+            // through its back face.
+            let near = (host.doorways().iter())
+                .find(|d| d.to.as_deref() == Some(demo_to.as_str()))
+                .map(|d| d.near.clone());
+            if let (10..=12, Some(near)) = (portal_step, &near) {
+                let y = near.yaw_deg.to_radians();
+                let (out, right) = (
+                    Vec3::new(y.sin(), 0.0, y.cos()),
+                    Vec3::new(y.cos(), 0.0, -y.sin()),
+                );
+                let at = Vec3::from_array(near.at);
+                let to = match portal_step {
+                    10 => at + right * 3.4 + out * 0.5,
+                    11 => at - out * 5.0,
+                    _ => at + out * 3.0,
+                };
+                let d = Vec3::new(to.x - feet.x, 0.0, to.z - feet.z);
+                if crossed > 0 {
+                    portal_step = 2;
+                } else if portal_step < 12 && d.length() < 0.5 {
+                    portal_step += 1;
+                } else if angle_diff(d.x.atan2(d.z).to_degrees(), order.yaw_deg).abs() > 1.0 {
+                    session.act(
+                        &mut host,
+                        who,
+                        Intent::Face {
+                            yaw_deg: d.x.atan2(d.z).to_degrees(),
+                        },
+                    );
+                }
+            }
             if portal_step == 1 && open_since.is_some_and(|t| host.time_s() > t + 1.5) {
                 session.act(&mut host, who, Intent::Walk(true));
                 session.act(
@@ -3616,7 +3653,7 @@ fn start_play(
                         right: 0.0,
                     },
                 );
-                portal_step = 2;
+                portal_step = if portal_from_behind { 10 } else { 2 };
             }
             if portal_step == 2 && crossed_at.is_some_and(|t| now > t + 4.0) {
                 session.act(
@@ -3637,6 +3674,15 @@ fn start_play(
                 if now > t + 4.5 {
                     world.check("a portal doorway opened", doorways.opened >= 1);
                     world.check("the player walked through the doorway", crossed >= 1);
+                    if portal_from_behind {
+                        // In from behind comes out behind the far end.
+                        let y = n.door_yaw.to_radians();
+                        let out = Vec3::new(y.sin(), 0.0, y.cos());
+                        world.check(
+                            "in from behind the doorway, out behind its far end",
+                            (feet - Vec3::from_array(n.door)).dot(out) < -0.5,
+                        );
+                    }
                     let d = Vec3::new(n.door[0], 0.0, n.door[2])
                         .distance(Vec3::new(feet.x, 0.0, feet.z));
                     world.check(
