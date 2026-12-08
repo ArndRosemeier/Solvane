@@ -481,6 +481,9 @@ pub struct NearTowns {
     livestock: Option<crate::livestock::Livestock>,
     /// The cats let loose in each town drawn.
     cats: Option<crate::town_cats::TownCats>,
+    /// Where fires burn inside each drawn town's open buildings, by town
+    /// ([`NearTowns::fires_inside`]).
+    fires: std::collections::HashMap<usize, Vec<Vec3>>,
 }
 
 impl NearTowns {
@@ -493,7 +496,18 @@ impl NearTowns {
             arrivals: Arrivals::default(),
             livestock: None,
             cats: None,
+            fires: Default::default(),
         }
+    }
+
+    /// Where fires burn inside the open buildings of a drawn town (world
+    /// metres): its hearths, forges and ovens; empty before it is drawn.
+    pub fn fires_inside(&self, place: &str) -> &[Vec3] {
+        let places = &self.towns.land.map.places;
+        (self.towns.towns.iter())
+            .position(|t| places[t.place].id == place)
+            .and_then(|k| self.fires.get(&k))
+            .map_or(&[], Vec::as_slice)
     }
 
     /// Plants each town's farm animals as it is drawn (and leaves the
@@ -607,6 +621,7 @@ impl NearTowns {
         for step in [Last::Lights, Last::Livestock, Last::Cats, Last::Smoke] {
             self.finish(world, &planned, &lights, step)?;
         }
+        self.fires.insert(k, lights.fires);
         Ok(Some(towns.land.map.places[towns.towns[k].place].id.clone()))
     }
 
@@ -742,6 +757,7 @@ impl NearTowns {
                     Last::Cats => Last::Smoke,
                     Last::Smoke => {
                         self.arrivals.towns += 1;
+                        self.fires.insert(k, built.lights.fires.clone());
                         let towns = &self.towns;
                         return Ok(Some(towns.land.map.places[towns.towns[k].place].id.clone()));
                     }

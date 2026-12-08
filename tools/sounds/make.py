@@ -253,8 +253,24 @@ def cut_split(mono, cap):
     return out
 
 
+def trim_quiet(x, below_db=12.0):
+    """Cuts off the head and tail where a take has gone quiet (the model
+    often stops a few seconds before the file ends): a loop with that in
+    it would go silent once a round."""
+    mono = x if x.ndim == 1 else x.mean(axis=1)
+    w = int(RATE * 0.1)
+    n = len(mono) // w
+    if n < 3:
+        return x
+    db = 20 * np.log10(np.maximum(np.sqrt(np.mean(mono[: n * w].reshape(n, w) ** 2, axis=1)), 1e-6))
+    loud = np.nonzero(db >= np.median(db) - below_db)[0]
+    return x[loud[0] * w : (loud[-1] + 1) * w]
+
+
 def cut_loop(x, cross_s=1.2):
-    """A seamless loop: the tail crossfaded into the head (equal power)."""
+    """A seamless loop: the quiet ends cut off, the tail crossfaded into the
+    head (equal power)."""
+    x = trim_quiet(x)
     skip = int(0.35 * RATE)
     x = x[skip : len(x) - skip]
     c = min(int(cross_s * RATE), len(x) // 4)
@@ -275,9 +291,29 @@ def measure(x):
     }
 
 
+# A bed is calm when its loudest moments stand at most this far above its
+# middle level, dB: [95th percentile, the loudest] of 100 ms windows; and
+# its quietest at most CALM_DIP_DB below it (no hole in the loop).
+CALM_DB = (4.0, 8.0)
+CALM_DIP_DB = 8.0
+
+
+def calm_db(x):
+    """How far a loop's loud moments stand out: [p95, max] of its 100 ms
+    levels above their median, and how far its quietest falls below, dB."""
+    mono = x if x.ndim == 1 else x.mean(axis=1)
+    w = int(RATE * 0.1)
+    n = len(mono) // w
+    rms = np.sqrt(np.mean(mono[: n * w].reshape(n, w) ** 2, axis=1))
+    db = 20 * np.log10(np.maximum(rms, 1e-6))
+    med = np.median(db)
+    return [round(float(np.percentile(db, 95) - med), 1), round(float(db.max() - med), 1),
+            round(float(med - db.min()), 1)]
+
+
 def process_set(job):
     """Cuts, levels and writes the sounds of one set. Returns (files, problems)."""
-    s, raw_dir = job
+    s, raw_dir, heard = job
     made, per_take, files, problems, unused = [], [], {}, [], []
     for t in s["takes"]:
         raw = os.path.join(raw_dir, t["id"] + ".mp3")
@@ -288,6 +324,15 @@ def process_set(job):
         if s["mode"] == "loop":
             cut = cut_loop(x if s.get("stereo", True) else x.mean(axis=1))
             cuts = [cut] if cut is not None else []
+            if s.get("calm") and cuts:
+                c = calm_db(cut)
+                h = heard.get(t["id"], {}).get("verdict", "not listened to (listen.py)")
+                if c[0] > CALM_DB[0] or c[1] > CALM_DB[1] or c[2] > CALM_DIP_DB:
+                    cuts = []  # something stands out: not a bed
+                    t = dict(t, id="%s (not calm: %s dB)" % (t["id"], c))
+                elif h != "PLAIN":
+                    cuts = []  # the listener heard something in it
+                    t = dict(t, id="%s (heard: %s)" % (t["id"], h))
         elif s["mode"] == "split":
             cuts = cut_split(x.mean(axis=1), s["cap"])
         else:
@@ -297,6 +342,9 @@ def process_set(job):
             unused.append(t["id"])
         per_take.append([(c, t) for c in cuts])
     # Take turns between the takes, so the variants differ as much as they can.
+    if s.get("calm"):
+        # The calmest takes first.
+        per_take.sort(key=lambda cuts: sum(calm_db(cuts[0][0])) if cuts else 99.0)
     while any(per_take):
         for cuts in per_take:
             if cuts:
@@ -309,6 +357,8 @@ def process_set(job):
         name = "%s_%d.ogg" % (s["id"], i)
         encode(c, os.path.join(OUT, name), 4 if s["mode"] != "loop" else 3)
         files[name] = dict(measure(c), prompt=t["prompt"], take=t["id"], mode=s["mode"])
+        if s.get("calm"):
+            files[name]["calm_db"] = calm_db(c)
     return files, problems
 
 
@@ -321,6 +371,9 @@ def process(args):
     if os.path.exists(manifest_path) and args.only:
         manifest = json.load(open(manifest_path))["files"]
     problems, jobs, known = [], [], set()
+    # What the listener heard in each take of a bed (listen.py).
+    heard_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "heard.json")
+    heard = json.load(open(heard_path)) if os.path.exists(heard_path) else {}
     for s in catalogue.sets():
         known.add(s["id"])
         if s["id"] not in book or not s["id"].startswith(args.only or ""):
@@ -329,7 +382,7 @@ def process(args):
             problems.append("%s: the book says %d sounds, the catalogue %d" % (s["id"], book[s["id"]]["n"], s["want"]))
         if bool(book[s["id"]].get("looped")) != (s["mode"] == "loop"):
             problems.append("%s: a loop in one of the book and the catalogue, not in the other" % s["id"])
-        jobs.append((s, args.raw))
+        jobs.append((s, args.raw, heard))
     problems += ["%s: in the book, not in the catalogue" % k for k in book if k not in known]
     os.makedirs(OUT, exist_ok=True)
     with cf.ProcessPoolExecutor(max_workers=args.jobs) as pool:

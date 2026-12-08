@@ -12,9 +12,7 @@
 //! Run: `cargo run --release -p gnollcrag`; shots: see `calibration/README.md`.
 use engine::glam::Vec2;
 use engine::prelude::*;
-use solvane_areas::continent::Continent;
 use solvane_areas::dungeon::Warren;
-use solvane_areas::world::WorldMap;
 use solvane_areas::Area;
 use solvane_game::dungeon::{gate_ends, spawn_dungeon, DungeonLooks, DungeonProps};
 use solvane_game::host::Event;
@@ -55,12 +53,8 @@ fn main() -> EngineResult<()> {
         .cloned()
         .ok_or_else(|| bad("no gnollcrag_warrens"))?;
     let c = Arc::new(
-        Continent::new(
-            WorldMap::load(&data, "veridia").map_err(bad)?,
-            Some(area.clone()),
-            8.0,
-        )
-        .with_dungeons(warrens),
+        solvane_game::land::continent(&data, "veridia", Some(area.clone()), 8.0)?
+            .with_dungeons(warrens),
     );
     let looks = DungeonLooks::load(&data.join("looks/dungeons"), ID)?;
     let props = DungeonProps::load(&looks, &root().join("../../game/assets/props"))?;

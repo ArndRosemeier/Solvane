@@ -44,16 +44,26 @@ soundtrack) and is only mixed here.
   with the creak or clink of the armour worn; jumps and landings.
 - **HUD**: clicks, windows, loot by rarity, coins, equipping by armour weight, quests, errors.
   Only for the player at this screen.
-- **Animals and idle mobs** call now and then when in earshot (`animals.calls`): farm stock,
-  cats by what they are doing, wild animals, a gnoll camp's noises and its far howl.
-- **Places**: one bed per kind of place and time of day (`ambience.scenes`: meadow, forest,
-  shore and water at dawn, day, dusk and night; town by day and night; inn, temple, shop; cave),
-  crossfaded as you move, with `spots`: single sounds from somewhere around (a blackbird, an
-  owl, a dog far off, mugs in the inn). The beds have no wind in them: wind is not a sound of
-  this world unless the weather says so.
+- **Animals and idle mobs** call now and then when in earshot (`animals.calls`): farm stock
+  (the yard dog too: barks come only from a dog that is there), cats by what they are doing,
+  wild animals, a gnoll camp's noises and its far howl.
+- **Townsfolk at work** (`animals.calls` `work/<fixture>`): someone standing still at a
+  chopping block, a workbench or a well, at work or chores, is heard chopping, sawing or
+  drawing water there (`Sounds::workers`). Nobody there, no sound.
+- **Places**: one **bed** per kind of place and time of day (`ambience.scenes`: open land,
+  wood, shore and water at dawn, day, dusk and night; town by day and night; a room (inn, shop),
+  a hall (temple); cave), crossfaded as you move. A bed is only the plain, even air of the place,
+  quiet: no voice, no animal call, no bell, no single event (Arnd, 2026-12-08: a bark baked
+  into a loop comes back every round, and when the loop stops the rest of its air goes too).
+  Beds are named `ambience/bed_<place>` and nothing else is. Over the bed, `spots`: small
+  unseen life from somewhere around, now and then (a blackbird, an owl, a frog, a drip in a
+  cave). Anything that is a thing in the world (a dog, a hen, a smith, a bell) sounds from where
+  it is, never as a spot. No speech or chatter anywhere (Arnd, 2026-12-08: no attempts at
+  speech unless it is done well). The beds have no wind in them.
 - **Things that sound where they stand** (`ambience.emitters`): forge (with hammer blows in
-  working hours), oven, hearth, campfire, cookpot, torch, fountain, brook, travel node. The
-  nearest few in earshot play.
+  working hours), oven, hearth (the fires inside a town's open buildings, the inn's too), the
+  temple bell (a toll now and then by day), campfire, cookpot, torch, fountain, brook, travel
+  node. The nearest few in earshot play.
 - **Portals**: the channel, the doorway's hum at both ends, the step through, a fizzle.
 
 An effect file (`game/assets/fx/`) plays only what belongs to that one effect: the fireball's
@@ -66,8 +76,9 @@ Engine has four buses. Everything here plays on effects, ambience and ui; the so
 bard's weave and the town bands play on music. `mix` in `data/sounds.json` sets all four bus
 volumes at start (`Sounds::mix`), so the balance between music and the rest is one line of
 data. The files are levelled when they are made (one-shots to about -18 to -24 dB over their
-loudest 300 ms, beds to about -27 to -31 dB), so a set's `volume` in the data is a small
-correction, not a rescue.
+loudest 300 ms, beds to -34 dB), so a set's `volume` in the data is a small correction, not
+a rescue. The life round the player (beds, spots, animal calls, work, things that sound where
+they stand) is all on the ambience bus, which sits well under the fight (`mix.ambience`).
 
 ## Mute
 
@@ -84,10 +95,12 @@ plays, so the checks on sounds hold in a mute run.
 - `sounds.step(world, feet, ground, armour, gain)` when a foot lands.
 - `sounds.ui(world, "click")` for a HUD moment by name (`UI_SOUNDS` lists them).
 - `sounds.add_emitter("campfire", at)` for something that sounds where it stands (a camp's
-  fire and cookpot, a hearth, a torch, a fountain). `sounds.town_drawn(plan, ground)` adds a
-  town's forges and ovens and learns its rooms.
+  fire and cookpot, a hearth, a torch, a fountain). `sounds.town_drawn(plan, fires, ground)`
+  adds a town's forges, ovens, inside fires (`NearTowns::fires_inside`) and temple bells, and
+  learns its rooms and work places.
 - `sounds.update(world, ear, &place, dt)` every frame: the bed of the place, spots, emitters.
-- `sounds::callers(...)` and `sounds.calls(...)`: who may call, twice a second.
+- `sounds::callers(...)`, `sounds.workers(&folk, ear)` and `sounds.calls(...)`: who may call
+  or is heard at work, twice a second.
 
 Decoding never happens on the main thread: a worker decodes every short sound while the
 loading screen is up (`Sounds::loading`), and loops when they are first wanted. A file that
@@ -96,17 +109,27 @@ does not decode is an error that names it.
 ## Adding or changing a sound
 
 1. Add or change its line in `tools/sounds/catalogue.py`: `S` (one sound per take), `SPLIT`
-   (several events in a take, cut apart: footsteps, hammer blows) or `LOOP` (a bed). The prompt
-   says what is heard, one event, and what must not be in it.
+   (several events in a take, cut apart: footsteps, hammer blows), `LOOP` (a loop that stands
+   somewhere: a fire, a brook) or `BED` (the air of a place). The prompt says what is heard, one
+   event, and what must not be in it.
 2. `python3 tools/sounds/make.py generate --raw <a folder for the takes> --only <set>` (needs
    `OPEN_ROUTER_KEY`; about 1 to 2 cents a take), then
    `python3 tools/sounds/make.py process --raw <that folder>`. To replace a take you do not
    like, delete its `.mp3` and generate again. The takes of 0.105 are in project files
    `sounds/raw/`.
+   A bed needs more: `make.py` cuts the model's quiet tail off every loop (it often stops a
+   few seconds early; a loop with that in it goes silent once a round), and keeps a bed's take
+   only when it is calm (`CALM_DB`: nothing more than 4 dB over its middle level most of the
+   time, 8 dB at most, no dip deeper than 8 dB) and when `python3 tools/sounds/listen.py --raw
+   <folder>` heard it as plain: an audio-understanding model listens to each take as the loop
+   will be and names any voice, bark, bell or other event (answers in
+   `tools/sounds/heard.json`). Ask for more takes than you need (`BED(..., takes=9)`).
 3. Give the set a line in `data/sounds.json` `sets` (`n` files, `volume`, a `pitch` range, how
    far it carries) and name it where it should play. `process` writes only sets the data
    names, and says when the data and the catalogue disagree.
 4. `cargo test -p solvane_game sounds::` checks the data against the rules and the files.
 
 The catalogue has more sets than the game plays yet (a crossbow, paws and hooves, item sounds
-by kind, a market, a harbour, a cat's purr): their takes exist, they need a place to play.
+by kind, a cat's purr): their takes exist, they need a place to play. The old beds with life
+baked in (meadow, forest, village, inn chatter, market) are gone from the game; their takes
+stay in the raw folder only.

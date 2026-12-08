@@ -110,3 +110,19 @@ mod tests {
         assert_eq!(SkyClock::label(&w, w.world_s_at(2, 21.5)), "Day 3, 21:30");
     }
 }
+
+/// A moon of `data/looks/light.json` on Engine.
+pub fn moon_spec(m: &crate::look::MoonLook) -> engine::prelude::MoonSpec {
+    use engine::prelude::{rgb, MoonSpec};
+    let [r, g, b] = m.color;
+    let spec = MoonSpec::new(m.size, m.period_days, m.phase)
+        .tilt(m.tilt_deg)
+        .brightness(m.brightness)
+        .color(rgb(r, g, b))
+        .cracked(m.cracks)
+        .shine(m.shine);
+    match m.debris {
+        Some([density, width]) => spec.debris(density, width),
+        None => spec,
+    }
+}

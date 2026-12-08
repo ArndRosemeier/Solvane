@@ -169,8 +169,79 @@ fn one_can_walk_from_valenport_to_grom_vash() {
 fn paint_weights_add_up() {
     let c = veridia();
     for k in 0..100 {
-        let (x, z) = (-2500.0 + (k * 613 % 7000) as f32, -3000.0 + (k * 389 % 5500) as f32);
-        let s: f32 = c.paint(x, z).iter().sum();
+        let (x, z) = (
+            -2500.0 + (k * 613 % 7000) as f32,
+            -3000.0 + (k * 389 % 5500) as f32,
+        );
+        let s: f32 = c.paint(x, z, &[]).iter().sum();
         assert!((s - 1.0).abs() < 1e-3, "paint adds up to {s} at ({x}, {z})");
     }
+}
+
+/// A cone landform: lets the region recipes be tested without Engine.
+struct Cone;
+
+impl solvane_areas::recipes::Landform for Cone {
+    fn sample(
+        &self,
+        x: f32,
+        z: f32,
+        bias: &dyn Fn(f32, f32) -> f32,
+    ) -> solvane_areas::recipes::LandformSample {
+        let mass = 1.0 - (x - 4000.0).hypot(z - 3000.0) / 300.0 + bias(x, z);
+        let mut s = solvane_areas::recipes::LandformSample {
+            edge_m: mass * 300.0,
+            ..Default::default()
+        };
+        if mass > 0.0 {
+            s.rise = 40.0;
+            s.top = 1.0;
+        }
+        s
+    }
+}
+
+#[test]
+fn region_recipes_load_and_paint_their_own_sets() {
+    use solvane_areas::recipes::{Palette, RegionRecipes, MAX_SETS};
+    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let map = WorldMap::load(&data, "veridia").expect("map");
+    let recipes = RegionRecipes::load(&data, "veridia", &map, |_| {
+        Arc::new(Cone) as Arc<dyn solvane_areas::recipes::Landform>
+    })
+    .expect("recipes");
+    let crags = map
+        .regions
+        .iter()
+        .position(|r| r.biome == "grom_vash_the_red_crags")
+        .expect("crags");
+    assert!(
+        recipes.recipes[crags].is_some(),
+        "the Red Crags have a recipe"
+    );
+    let patch = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").expect("patch"));
+    let p = patch.biome.ground.paint.as_ref().expect("painted");
+    let first = [
+        p.turf.clone(),
+        p.verge.clone(),
+        p.soil.clone(),
+        p.field.clone(),
+        p.road.clone(),
+        p.bank.clone(),
+    ];
+    let palette = Palette::new(first, &recipes).expect("palette");
+    assert!(palette.sets.len() <= MAX_SETS);
+    let c = Continent::with_recipes(map, Some(patch), 32.0, recipes);
+    // In the crags the ground is the region's own sets.
+    let own = palette.roles[crags].expect("roles");
+    let (x, z) = (3800.0, -2400.0);
+    let w = c.paint(x, z, &palette.roles);
+    assert!((w.iter().sum::<f32>() - 1.0).abs() < 1e-3);
+    let mine: f32 = own
+        .iter()
+        .collect::<std::collections::BTreeSet<_>>()
+        .iter()
+        .map(|&&i| w[i])
+        .sum();
+    assert!(mine > 0.9, "Red Crags paint their own sets: {mine}");
 }

@@ -61,6 +61,7 @@ pub mod solids_check;
 pub mod sounds;
 pub mod soundtrack;
 pub mod space;
+pub mod title;
 pub mod town_cats;
 pub mod towns;
 pub mod townsfolk;

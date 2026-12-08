@@ -1,0 +1,303 @@
+//! Region recipes (world plan W2): how each region of a continent looks,
+//! keyed by the region's biome id. One file per biome in
+//! `data/world/<continent>/biomes/<biome>.json`; a region without one keeps
+//! the continent's placeholder look (the Suncoast's roles and the map's
+//! `look`).
+//!
+//! A recipe names the region's ground texture sets by role (floor, scrub,
+//! flat rock tops, cliffs with their strata, talus, road, verge, bank) and,
+//! where the land is canyon country, its mesas: flat tops, sheer cliffs and
+//! talus aprons. The mesas' shape comes from a [`Landform`] the game makes
+//! (Engine's `landform::Mesas`); this crate stays free of Engine, so it
+//! only knows the trait.
+
+use std::collections::BTreeMap;
+use std::path::Path;
+use std::sync::Arc;
+
+use serde::Deserialize;
+
+use crate::data::PaintSet;
+use crate::AreaError;
+
+/// One region's recipe.
+#[derive(Debug, Clone, Deserialize)]
+pub struct RegionRecipe {
+    /// The biome id it is for (the region's `biome`).
+    pub id: String,
+    #[serde(default)]
+    pub note: Option<String>,
+    pub ground: GroundRecipe,
+    #[serde(default)]
+    pub mesas: Option<MesaSpec>,
+    #[serde(default)]
+    pub scatter: Option<ScatterRecipe>,
+}
+
+/// What stands on a region's open ground, beyond the map's `look` amounts.
+#[derive(Debug, Clone, Deserialize)]
+pub struct ScatterRecipe {
+    /// The tree kind of its groves and lone trees (a model kind the game
+    /// makes: oak, pine, cypress, juniper, acacia), instead of `look.tree`.
+    #[serde(default)]
+    pub tree: Option<String>,
+    /// The shrub kind (shrub, dry_shrub).
+    #[serde(default)]
+    pub shrub: Option<String>,
+    /// Colour laid on the region's rocks, "#rrggbb" (sRGB).
+    #[serde(default)]
+    pub rock_tint: Option<String>,
+    /// Fallen blocks on the talus at the foot of cliffs, 0..1.
+    #[serde(default)]
+    pub talus_rocks: f32,
+    /// Close-set shrubs (the `shrub` kind) in the scrub patches, 0..1.
+    #[serde(default)]
+    pub brush: f32,
+    /// Lone standing stones (tall weathered monoliths) in loose groups, 0..1.
+    #[serde(default)]
+    pub monoliths: f32,
+}
+
+/// The texture sets of a region's ground, by role.
+#[derive(Debug, Clone, Deserialize)]
+pub struct GroundRecipe {
+    /// The open ground between everything else.
+    pub floor: PaintSet,
+    /// A second open ground in patches (scrub, grass tufts).
+    pub scrub: PaintSet,
+    /// Share of the open ground under `scrub`, 0..1.
+    pub scrub_share: f32,
+    /// Size of the scrub patches, metres.
+    pub scrub_m: f32,
+    /// Tall dry grass in the scrub patches, gathered into tussocks, 0..1
+    /// (0: the region's `look.wild` everywhere instead).
+    #[serde(default)]
+    pub tufts: f32,
+    /// Bare flat rock: mesa tops, and outcrops breaking through the floor.
+    pub top: PaintSet,
+    /// Share of the open floor where rock breaks through, 0..1.
+    #[serde(default)]
+    pub outcrops: f32,
+    /// Cliffs and any steep face (with `strata` for layered rock).
+    pub cliff: PaintSet,
+    /// Fallen rock at the foot of cliffs and on steep slopes.
+    pub talus: PaintSet,
+    pub road: PaintSet,
+    pub verge: PaintSet,
+    /// River, lake and sea banks.
+    pub bank: PaintSet,
+    /// Slope (rise per metre) where talus starts and where cliffs start,
+    /// for steep ground that is not a mesa (valley sides, road cuts).
+    pub steep: [f32; 2],
+}
+
+/// A region's mesas: the numbers for Engine's `landform::Mesas`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct MesaSpec {
+    pub seed: u32,
+    /// Typical size of a mesa and the gaps between them, metres.
+    pub scale_m: f32,
+    /// Share of the region's land on a first-tier top.
+    pub cover: f32,
+    /// Rise of the first tier, metres.
+    pub height_m: f32,
+    pub tiers: u32,
+    /// Share of a tier's rise that is sheer cliff, and the cliff's width.
+    pub cliff: f32,
+    pub cliff_m: f32,
+    /// Reach of the talus apron, metres.
+    pub talus_m: f32,
+    /// How notched the outlines are, 0..1.
+    pub ragged: f32,
+    /// Clear ground kept round roads, rivers, lakes, places and the coast,
+    /// metres (the mesas stand back that far, then rise).
+    pub clear_m: f32,
+}
+
+/// What a landform makes at a point.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LandformSample {
+    /// Height added to the ground.
+    pub rise: f32,
+    /// 1 on a cliff face.
+    pub cliff: f32,
+    /// 1 at the top of a talus apron, 0 where it runs out.
+    pub talus: f32,
+    /// 1 on a flat top.
+    pub top: f32,
+    /// Signed distance to the nearest cliff top, metres (positive on a top).
+    pub edge_m: f32,
+}
+
+impl Default for LandformSample {
+    /// Open land: nothing risen, far from any edge.
+    fn default() -> Self {
+        LandformSample {
+            rise: 0.0,
+            cliff: 0.0,
+            talus: 0.0,
+            top: 0.0,
+            edge_m: -1.0e6,
+        }
+    }
+}
+
+/// A shape laid on a region's land (the game gives Engine's mesas).
+/// `bias(x, z)` is added to the landform's mass: negative keeps it away.
+pub trait Landform: Send + Sync {
+    fn sample(&self, x: f32, z: f32, bias: &dyn Fn(f32, f32) -> f32) -> LandformSample;
+}
+
+/// Every region's recipe and landform, in the map's region order.
+#[derive(Clone, Default)]
+pub struct RegionRecipes {
+    pub recipes: Vec<Option<RegionRecipe>>,
+    pub landforms: Vec<Option<Arc<dyn Landform>>>,
+}
+
+impl RegionRecipes {
+    /// The recipes in `data/world/<continent>/biomes/` for the map's
+    /// regions (by biome id), with the landform `make` builds for each
+    /// recipe that has mesas.
+    pub fn load(
+        data: &Path,
+        continent: &str,
+        map: &crate::world::WorldMap,
+        make: impl Fn(&MesaSpec) -> Arc<dyn Landform>,
+    ) -> Result<RegionRecipes, AreaError> {
+        let dir = data
+            .join("world")
+            .join(continent.to_lowercase())
+            .join("biomes");
+        let mut recipes = vec![];
+        let mut landforms = vec![];
+        for r in &map.regions {
+            let path = dir.join(format!("{}.json", r.biome));
+            let recipe: Option<RegionRecipe> = if path.exists() {
+                Some(crate::read(&path)?)
+            } else {
+                None
+            };
+            if let Some(rc) = &recipe {
+                if rc.id != r.biome {
+                    return Err(AreaError(format!(
+                        "{}: id {} is not the biome {}",
+                        path.display(),
+                        rc.id,
+                        r.biome
+                    )));
+                }
+            }
+            landforms.push(recipe.as_ref().and_then(|rc| rc.mesas.as_ref()).map(&make));
+            recipes.push(recipe);
+        }
+        Ok(RegionRecipes { recipes, landforms })
+    }
+
+    /// Recipes without landforms (tools and tests that need no Engine).
+    pub fn flat(recipes: Vec<Option<RegionRecipe>>) -> RegionRecipes {
+        let landforms = vec![None; recipes.len()];
+        RegionRecipes { recipes, landforms }
+    }
+}
+
+/// The roles of a region's ground, in the order [`GroundRecipe::sets`]
+/// lists them.
+pub const ROLES: usize = 8;
+pub const FLOOR: usize = 0;
+pub const SCRUB: usize = 1;
+pub const TOP: usize = 2;
+pub const CLIFF: usize = 3;
+pub const TALUS: usize = 4;
+pub const ROAD: usize = 5;
+pub const VERGE: usize = 6;
+pub const BANK: usize = 7;
+
+impl GroundRecipe {
+    /// The sets by role: floor, scrub, top, cliff, talus, road, verge, bank.
+    pub fn sets(&self) -> [&PaintSet; ROLES] {
+        [
+            &self.floor,
+            &self.scrub,
+            &self.top,
+            &self.cliff,
+            &self.talus,
+            &self.road,
+            &self.verge,
+            &self.bank,
+        ]
+    }
+}
+
+/// The ground sets a continent paints with: the Suncoast roles first (turf,
+/// verge, soil, field, road, bank: what an authored map paints), then the
+/// towns' trodden earth and mud, then every set a region recipe names that
+/// is not there yet. A set is one folder at one tile size.
+#[derive(Debug, Clone)]
+pub struct Palette {
+    pub sets: Vec<PaintSet>,
+    /// Per region with a recipe: its roles' places in `sets`.
+    pub roles: Vec<Option<[usize; ROLES]>>,
+}
+
+/// Places in [`Palette::sets`] fixed for everyone.
+pub const EARTH: usize = 6;
+pub const MUD: usize = 7;
+
+impl Palette {
+    /// `first` are the authored map's six roles; `recipes` the regions'.
+    pub fn new(first: [PaintSet; 6], recipes: &RegionRecipes) -> Result<Palette, AreaError> {
+        let mut sets: Vec<PaintSet> = first.into();
+        for (set, tile_m) in [("trodden_earth", 3.0), ("mud", 2.5)] {
+            sets.push(PaintSet {
+                set: set.into(),
+                tile_m,
+                crop: None,
+                joints: 0.0,
+                strata: None,
+            });
+        }
+        let mut index: BTreeMap<(String, u32), usize> = BTreeMap::new();
+        for (i, s) in sets.iter().enumerate() {
+            index
+                .entry((s.set.clone(), s.tile_m.to_bits()))
+                .or_insert(i);
+        }
+        let mut roles = vec![];
+        for r in &recipes.recipes {
+            roles.push(match r {
+                None => None,
+                Some(r) => {
+                    let mut out = [0; ROLES];
+                    for (k, s) in r.ground.sets().iter().enumerate() {
+                        let key = (s.set.clone(), s.tile_m.to_bits());
+                        out[k] = match index.get(&key) {
+                            Some(&i) => {
+                                if sets[i].strata.is_none() && s.strata.is_some() {
+                                    sets[i].strata = s.strata.clone();
+                                }
+                                i
+                            }
+                            None => {
+                                sets.push((*s).clone());
+                                index.insert(key, sets.len() - 1);
+                                sets.len() - 1
+                            }
+                        };
+                    }
+                    Some(out)
+                }
+            });
+        }
+        if sets.len() > MAX_SETS {
+            return Err(AreaError(format!(
+                "the regions' ground needs {} texture sets; Engine blends at most {MAX_SETS}",
+                sets.len()
+            )));
+        }
+        Ok(Palette { sets, roles })
+    }
+}
+
+/// Engine's `ground_paint::MAX_GROUND_LAYERS`.
+pub const MAX_SETS: usize = 16;

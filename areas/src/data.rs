@@ -200,6 +200,32 @@ pub struct PaintSet {
     /// between a road's flags, a yard's cobbles. 0 for none.
     #[serde(default)]
     pub joints: f32,
+    /// Level beds of rock on this set's steep faces (a mesa's cliffs).
+    #[serde(default)]
+    pub strata: Option<StrataSpec>,
+}
+
+/// Level beds of rock on a set's steep faces: Engine's `ground_paint::Strata`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct StrataSpec {
+    /// Four bed colours, "#rrggbb" (sRGB); repeat one to make it commoner.
+    pub beds: [String; 4],
+    /// Mean thickness of a bed, metres.
+    pub bed_m: f32,
+    /// How fully the beds colour the face, 0..1.
+    #[serde(default = "strata_strength")]
+    pub strength: f32,
+    /// How much they show on gentle slopes too, 0..1.
+    #[serde(default = "strata_on_slopes")]
+    pub on_slopes: f32,
+}
+
+fn strata_strength() -> f32 {
+    0.85
+}
+
+fn strata_on_slopes() -> f32 {
+    0.35
 }
 
 /// One kind of thing scattered over the biome.

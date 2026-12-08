@@ -26,7 +26,6 @@ use engine::ui_skin::ButtonKind;
 use solvane_areas::continent::Continent;
 use solvane_areas::destinations::{Destinations, Starts};
 use solvane_areas::dungeon::Warren;
-use solvane_areas::world::WorldMap;
 use solvane_areas::Area;
 use solvane_game::bard_music::{BardMusic, Heard};
 use solvane_game::soundtrack::{self, Soundtrack, Spot};
@@ -38,7 +37,8 @@ use solvane_game::clips::ClipBook;
 use solvane_game::combat_hud::{CombatHud, HudInput};
 use solvane_game::coop::{self as net, GuestSide, HostSide, HubConfig, Notice};
 use solvane_game::encounters::{CreatureLooks, EncountersFile};
-use solvane_game::front::{self, Front, FrontOut, Step};
+use solvane_game::front::{self, Front, FrontOut, Open, Step};
+use solvane_game::title::{Title, TitleOut};
 use solvane_game::fx::{Bodies, Body, SpellFx, Stage, Timing, BOLT_MPS};
 use solvane_game::gate::{Gate, GatePick};
 use solvane_game::held::Held;
@@ -46,7 +46,7 @@ use solvane_game::host::{Event, Host, Motion, TICK_HZ};
 use solvane_game::intent::{Intent, PlayerId};
 use solvane_game::inventory_ui::InventoryUi;
 use solvane_game::items_check::ItemsCheck;
-use solvane_game::look::{LightFile, MoonLook, RegionLight};
+use solvane_game::look::{LightFile, RegionLight};
 use solvane_game::loot_click::{Clicked, LootClick};
 use solvane_game::nav::WalkMap;
 use solvane_game::numbers::{NumberKind, Numbers};
@@ -54,7 +54,7 @@ use solvane_game::pick::{self, Pickable, Picked, Plate};
 use solvane_game::portals::{self, PortalLooks, Portals, Stone};
 use solvane_game::quest_ui::QuestUi;
 use solvane_game::remote::Others;
-use solvane_game::sky_clock::SkyClock;
+use solvane_game::sky_clock::{moon_spec, SkyClock};
 use solvane_game::sounds::Sounds;
 use solvane_game::space::LandSpace;
 use solvane_game::townsfolk::{Folk, FolkSpec};
@@ -439,21 +439,6 @@ impl Cam {
     }
 }
 
-/// A moon of `data/looks/light.json` on Engine.
-fn moon_spec(m: &MoonLook) -> MoonSpec {
-    let [r, g, b] = m.color;
-    let spec = MoonSpec::new(m.size, m.period_days, m.phase)
-        .tilt(m.tilt_deg)
-        .brightness(m.brightness)
-        .color(rgb(r, g, b))
-        .cracked(m.cracks)
-        .shine(m.shine);
-    match m.debris {
-        Some([density, width]) => spec.debris(density, width),
-        None => spec,
-    }
-}
-
 /// The region's light and air (`data/looks/light.json`) on Engine.
 fn apply_light(world: &mut World, l: &RegionLight, hour: f32) -> EngineResult<()> {
     // SOLVANE_AIR=off shows the analytic sky, for before/after shots.
@@ -764,7 +749,13 @@ fn main() -> EngineResult<()> {
     // saved character.
     let demo = setting("SOLVANE_DEMO");
     let front_demo = demo.as_deref() == Some("front");
-    let direct = (std::env::var_os("ENGINE_VERIFY").is_some() || demo.is_some()) && !front_demo;
+    // SOLVANE_DEMO=title: the title screen, a plate picked by key at 8 s and
+    // New Character chosen at 12 s (verify shots of the opening and the way
+    // out); SOLVANE_TITLE_PICK=continue shoots the shatter instead.
+    let title_demo = demo.as_deref() == Some("title");
+    let direct = (std::env::var_os("ENGINE_VERIFY").is_some() || demo.is_some())
+        && !front_demo
+        && !title_demo;
     let mut front = if direct {
         None
     } else {
@@ -787,6 +778,23 @@ fn main() -> EngineResult<()> {
             );
         }
         Some(f)
+    };
+    // The title screen comes first whenever the front end does, except in
+    // the scripted front end demo.
+    let light = LightFile::load(&root().join("../data/looks/light.json")).map_err(bad)?;
+    let mut title = match &front {
+        Some(f) if !front_demo => {
+            let mut t = Title::new(&root(), &light, f.has_characters() || title_demo)?;
+            if title_demo {
+                let pick = match setting("SOLVANE_TITLE_PICK").as_deref() {
+                    Some("continue") => TitleOut::Continue,
+                    _ => TitleOut::NewCharacter,
+                };
+                t.script(vec![(8.0, None), (12.0, Some(pick))]);
+            }
+            Some(t)
+        }
+        _ => None,
     };
     let mut play: Option<Play> = None;
     // SOLVANE_COOP=host opens the world to friends at once; join:<code>
@@ -871,6 +879,25 @@ fn main() -> EngineResult<()> {
         if entering.is_none() {
             front_music.update(world, &soundtrack::Now::menu(), frame.dt)?;
         }
+        if let Some(t) = title.as_mut() {
+            let out = t.frame(world, frame, &light)?;
+            if out == TitleOut::Stay {
+                return Ok(());
+            }
+            t.leave(world);
+            title = None;
+            match out {
+                TitleOut::Quit => world.request_exit(),
+                TitleOut::Continue => match f.newest() {
+                    Some(c) => entering = Some((c, Coop::Solo, 0)),
+                    None => f.open(Open::Create),
+                },
+                TitleOut::Characters => f.open(Open::List),
+                TitleOut::Join => f.open(Open::Join),
+                TitleOut::NewCharacter | TitleOut::Stay => f.open(Open::Create),
+            }
+            return Ok(());
+        }
         match f.frame(world, frame)? {
             FrontOut::Stay => {}
             FrontOut::Quit => world.request_exit(),
@@ -926,22 +953,19 @@ fn start_play(
     let area = Arc::new(Area::load(&land::areas_dir(), "suncoast_patch").map_err(bad)?);
     // The continent the patch is set into (world plan W1): the land beyond it.
     let continent = Arc::new(
-        Continent::new(
-            WorldMap::load(
-                &root().join("../data"),
-                // The map names it for the HUD ("Veridia"); its folder is lower case
-                // (Linux file names are case-sensitive).
-                &area
-                    .map
-                    .continent
-                    .as_deref()
-                    .unwrap_or("veridia")
-                    .to_lowercase(),
-            )
-            .map_err(bad)?,
+        land::continent(
+            &root().join("../data"),
+            // The map names it for the HUD ("Veridia"); its folder is lower case
+            // (Linux file names are case-sensitive).
+            &area
+                .map
+                .continent
+                .as_deref()
+                .unwrap_or("veridia")
+                .to_lowercase(),
             Some(area.clone()),
             8.0,
-        )
+        )?
         // The dungeons carved into it (data/dungeons): the Gnollcrag Warrens.
         .with_dungeons(
             Warren::load_all(&root().join("../data/dungeons"))
@@ -2057,7 +2081,7 @@ fn start_play(
                         eprintln!("solvane: drew the town {id}");
                         folk_come(&mut folk, &towns, &id)?;
                         if let Some(p) = towns.planned_of(&id) {
-                            sounds.town_drawn(&p.plan, &|x, z| continent.height(x, z));
+                            sounds.town_drawn(&p.plan, towns.fires_inside(&id), &|x, z| continent.height(x, z));
                         }
                         *drawn += 1;
                     }
@@ -2434,7 +2458,7 @@ fn start_play(
             );
             folk_come(&mut folk, &towns, &id)?;
             if let Some(p) = towns.planned_of(&id) {
-                sounds.town_drawn(&p.plan, &|x, z| continent.height(x, z));
+                sounds.town_drawn(&p.plan, towns.fires_inside(&id), &|x, z| continent.height(x, z));
             }
         }
         {
@@ -2462,14 +2486,17 @@ fn start_play(
             })?;
             parts.mark(world, "townsfolk");
             // The towns' bands: out in their hours, a piece when someone is near, then a rest.
-            folk.tick_music(world, hour, now, feet)?;
+            folk.tick_music(world, hour, day as u64, now, feet, music_demo)?;
             parts.mark(world, "musicians");
             let bands: Vec<String> = (folk.bands())
                 .map(|b| {
-                    let state = if b.is_playing() { "playing" } else { "resting" };
                     format!(
-                        "{} {}: {state}, {} pieces ({})",
-                        b.town, b.post, b.pieces, b.playing
+                        "{} {}: {}, {} pieces ({})",
+                        b.town,
+                        b.post,
+                        b.doing(),
+                        b.pieces,
+                        b.playing
                     )
                 })
                 .collect();
@@ -2587,7 +2614,7 @@ fn start_play(
             };
             sounds.update(world, feet, &place, frame.dt)?;
             if sounds.calls_due(frame.dt) {
-                let callers = solvane_game::sounds::callers(
+                let mut callers = solvane_game::sounds::callers(
                     &host,
                     &towns,
                     &wildlife,
@@ -2595,6 +2622,7 @@ fn start_play(
                     feet,
                     &|x, z| continent.height(x, z),
                 );
+                callers.extend(sounds.workers(&folk, feet));
                 sounds.calls(world, feet, &callers)?;
             }
             let st = sounds.stats;
@@ -2602,6 +2630,8 @@ fn start_play(
             world.report("sound_beds", st.beds);
             world.report("sound_calls", st.calls + st.spots);
             world.report("sounds_of_the_fight", st.fight);
+            world.report("sound_sources", st.sources);
+            world.report("sound_workers", st.workers);
             world.report("muted", world.audio().muted());
         }
         parts.mark(world, "sounds");

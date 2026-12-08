@@ -2,6 +2,33 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.142 (2026-12-08)
+- **The Eastern Bloodsteppe has its own land** (world plan W2, second region). A wind-scoured red-ochre steppe: thick tussocks of dry straw grass over bare red earth and grass litter, rust-red brush, lone acacias, tall weathered standing stones in loose groups, and a few low mesas far apart on the skyline. Long grass on ground that is not green now stands as straw instead of green, and wildflowers keep to green ground (Engine 0.204); the Red Crags' tussocks turn straw too.
+- Recipes gain `monoliths` (standing stones); `tufts` now sets how thick the tussocks stand. Two new texture sets (`red_earth`, `steppe_litter`). Concept views, paint-over references and the open work list in `calibration/regions/bloodsteppe/`.
+- Engine pinned at 0.204.
+
+## 0.141 (2026-12-08)
+- **New title music** (Arnd picked B and C of four new pieces): the title screen and character screens play "The Orrery" (celesta, harp and pizzicato ticking like the orrery's gears under a horn theme, growing to a full orchestral climax), then after a short pause "Frontier Overture" (a bold heroic overture), and on in turn. Both are new Google Lyria pieces, levelled like the rest; the two old front-end themes are gone.
+
+## 0.140 (2026-12-08)
+- **A new, animated title screen: the astronomer's orrery** (Arnd picked concept 2 with the moon-glass shatter). A night in the Way-Spire observatory: the dome's shutters open on the live sky with Vespera and the Pale Crown low together, candles light one by one, and a brass orrery turns with both moons on its rings. The menu stands on moon-glass plates on the orrery's band, which turns to the chosen plate (mouse or arrow keys). A house cat sleeps on the band, wakes, stretches, grooms, and sits up when the cursor rests. Continue shatters its plate into shards; New character opens the rings and dives into the globe. Then the familiar character screens follow. Demo `SOLVANE_DEMO=title` (`SOLVANE_TITLE_PICK=continue`); references in `calibration/title/`.
+
+## 0.139 (2026-12-08)
+- **The Red Crags have their own land: mesas** (world plan W2, Arnd: "mesas are more dramatic"). Flat-topped mesas and buttes with sheer cliffs on talus aprons, in two tiers, from Engine 0.203's `landform::Mesas`; the cliffs show layered beds of rust red, ochre and cream (`GroundLayers::with_strata`), near and far. The floor is pale red dust with scrub patches, dry tussocks and saltbush; bare slickrock on the tops and breaking through; fallen blocks on the talus; junipers; a red dirt track. Mesas keep off the roads, places, rivers, lakes, coast and region borders, and the road through them lays its cut sides back.
+- **Region recipes** (`data/world/veridia/biomes/<biome>.json`, `areas::recipes`): each region names its ground sets by role (floor, scrub, top, cliff, talus, road, verge, bank), its landform and its scatter; regions without one keep the Suncoast's look. Six new texture sets (`red_*`). Concept views and paint-over references in `calibration/regions/red_crags/`, with the open work list.
+- The foot of a cliff no longer paints as cave, and wildflowers keep off bare ground (Engine 0.203). Engine pinned at 0.203.
+
+## 0.138 (2026-12-08)
+- **Quiet, plain ambience; sounds come from their sources; no chatter.** Arnd walked the start village: too loud, a loop with dog barks that came back every round and then went off, and inn chatter that reads as failed speech. Every place now has a plain bed (`ambience/bed_<place>`: even air at -34 dB, no voice, animal or single event), kept only when it measures calm and an audio model heard nothing in it (`tools/sounds/listen.py`). The "then off" was a 2 to 4 s silence at the end of the generated takes, now cut from every loop. Barks come only from yard dogs (rarer), chopping, sawing and the well from townsfolk working there, the temple bell from temples, crackling from the fires in open buildings; sounds from nowhere (dogs, cats, tools, bells, mugs, wolves, hawks) are gone. Birds and animal calls moved to the ambience bus, which is quieter (0.45). A check of all 825 sounds for words found two, both remade.
+
+## 0.137 (2026-12-08)
+- **A musician at the inn is rare, and nobody stands about holding an instrument.** Arnd saw three players at the inn standing idle with instruments in hand, then starting like coin-operated robots. The inn now gets one player (lyre, fiddle or lute) on about three nights in ten, the same nights every time for a town. Every band now rests with the instruments laid on the floor beside them, drinking, warming their hands or standing about; before a piece they crouch, take the instrument up and stand, after it they lay it down again (`musicians.handling`, `rest_clips`, `alone`, `days` in data/townsfolk.json; systems/MUSICIANS.md).
+
+## 0.136 (2026-12-08)
+- **No insects indoors** (Arnd, playing at night: "butterflies appear indoors"). They were moths: at night every lit lamp near the player drew six, the lamps in inns, shops and houses too, and nothing checked for a roof. Engine 0.202 looks straight up from every spot (`World::roof_over`, the same idea as the camera's roof test): lamps under a roof draw no moths, butterflies are not dealt indoors and turn back at walls and eaves, songbirds do not hop, land or start in a house, fireflies and midges stay out of cells a building stands in, and flocks fly over a town's roofs instead of through them. Dungeons and caves count as roofed.
+- Butterflies were already day-only (a new test pins the hours: night 19 to 5 h, day 7 to 17 h, dusk and dawn between).
+- Engine pinned at 0.202.
+
 ## 0.135 (2026-12-08)
 - **Mobs over the whole alpha land (W4 "Life").** Each alpha region has a spawn table (`data/world/veridia/regions/`) and the camps come from recipes (`data/areas/camps/`: Redjaw camps, lookouts, prowlers and hyena handlers; hyena packs, wolf packs, rabid wolves). A level field per region (lowest at its town, rising to its far edge, pulled by anchors such as Hyena Gulch) sets their levels: inside the region's band and the field ±2. The plan puts 33 camps on gentle land 120 m or more from a town's edge, off roads and rivers, apart from each other, in the woods or meadows their recipe wants. Camps sleep (no bodies, no fight) until a player comes within 220 m and sleep again past 300 m; the dead keep their respawn time. Packs on the move walk rounds over the land. The world map shows the level field and the camps (`world_camps` example, `tools/world_map.py --life`). Valenport and the Bloodsteppe have no camps yet: no creature fits their levels.
 

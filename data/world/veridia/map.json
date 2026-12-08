@@ -811,11 +811,11 @@
     ]
    ],
    "base_m": 150,
-   "relief_m": 90,
+   "relief_m": 35,
    "cliffs": false,
    "colour": "#b46246",
    "alpha": true,
-   "look": {"green": 0.2, "dry": 0.7, "wild": 0.3, "trees": 0.1, "tree": "pine", "rocks": 1.8},
+   "look": {"green": 0.06, "dry": 0.8, "wild": 0.14, "trees": 0.35, "tree": "pine", "rocks": 1.2},
    "area_km2": 3.9
   },
   {
@@ -884,7 +884,7 @@
    "cliffs": false,
    "colour": "#be825a",
    "alpha": true,
-   "look": {"green": 0.45, "dry": 0.3, "wild": 1.0, "trees": 0.05, "tree": "oak", "rocks": 0.4},
+   "look": {"green": 0.12, "dry": 0.75, "wild": 1.0, "trees": 0.12, "tree": "acacia", "rocks": 0.3},
    "area_km2": 3.9
   },
   {
@@ -1793,7 +1793,7 @@
     [3655, -2230],
     [3645, -2230]
    ],
-   "level_m": 179.2,
+   "level_m": 172.2,
    "depth_m": 3,
    "area_ha": 1.7
   }

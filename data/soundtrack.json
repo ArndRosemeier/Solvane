@@ -159,7 +159,7 @@
         "night": ["town_orc", "night_dry"]
       }
     },
-    "menu": ["theme"]
+    "menu": ["title_orrery", "title_heroic"]
   },
   "made_with": {
     "model": "google/lyria-3-pro-preview",
@@ -168,9 +168,9 @@
     "loudness_lufs": -20,
     "vorbis_quality": 2,
     "frames": {
+      "title": ["Instrumental orchestral main title music for a fantasy role-playing game called Solvane, about three minutes long, recorded by a large orchestra in a concert hall, cinematic and epic, a clear memorable main melody that returns. No lyrics, no spoken words, no sound effects, no synthesizers, no electric guitars.", ""],
       "calm": ["Instrumental background music for a fantasy role-playing game, about three minutes long.", "Understated, spacious and unhurried, with room between the phrases, so that it can play quietly under a game for a long time without tiring. Acoustic instruments in a natural room. No vocals, no choir, no lyrics, no spoken words, no sound effects. It begins softly and ends gently, fading out."],
-      "combat": ["Instrumental battle music for a fantasy role-playing game, about two and a half minutes long.", "It starts at once with full drive, with no slow introduction, keeps its energy all the way and ends on a firm final hit. Acoustic orchestral and folk instruments only, no electric guitars, no synthesizers. No vocals, no choir, no lyrics, no spoken words, no sound effects."],
-      "theme": ["Instrumental orchestral music, about three minutes long.", "A clear, singable melody that returns. Acoustic orchestral instruments in a warm hall. No vocals, no choir, no lyrics, no spoken words, no sound effects. It begins softly, grows to a warm climax and ends gently."]
+      "combat": ["Instrumental battle music for a fantasy role-playing game, about two and a half minutes long.", "It starts at once with full drive, with no slow introduction, keeps its energy all the way and ends on a firm final hit. Acoustic orchestral and folk instruments only, no electric guitars, no synthesizers. No vocals, no choir, no lyrics, no spoken words, no sound effects."]
     },
     "note": "How the pieces were made (tools/music/make.py): a piece's prompt is its `prompt` between the two halves of its kind's frame. Each file is levelled to `loudness_lufs` with one gain (its own dynamics stay) and stored as Ogg Vorbis at `vorbis_quality`. `list` puts a piece in one list; the lists are named in `lands`, `towns` and `menu`."
   },
@@ -363,9 +363,9 @@
       "prompt": "Battle music of the orc clans, proud and savage. Moderately fast, 124 bpm, D phrygian dominant. Massive war drums, deep horns, a fierce oud riff, hand cymbals." },
     { "id": "combat_dry_2", "title": "Dust Devils", "list": "combat_dry", "seconds": 147.5, "kind": "combat",
       "prompt": "Battle music on a burning steppe, fast and whirling. Fast, 9/8 time, 146 bpm, A hijaz. A darbuka and frame drums, a wild ney flute, santur runs, low strings." },
-    { "id": "theme_1", "title": "Solvane", "list": "theme", "seconds": 179.6, "kind": "theme",
-      "prompt": "The main theme of a fantasy role-playing game set in a sunlit heartland under a silver ring in the sky: noble, wistful and hopeful. Slow, 66 bpm, D major. A solo horn states the melody, strings take it up, harp and flute decorate it, a full but gentle orchestral swell in the middle." },
-    { "id": "theme_2", "title": "A New Tale", "list": "theme", "seconds": 175.8, "kind": "theme",
-      "prompt": "Music for choosing a hero before an adventure begins: expectant, warm, a little mysterious. Slow, 60 bpm, G major to E minor. A harp and a solo cello begin, woodwinds join, soft strings carry a calm melody." }
+    { "id": "title_orrery", "title": "The Orrery", "list": "title_orrery", "seconds": 176.6, "kind": "title",
+      "prompt": "Celestial and wondrous. Begins with a ticking ostinato of celesta, harp and pizzicato like the gears of a great brass orrery turning, a solo horn sings the main theme over it, the ostinato grows into driving strings and timpani, full orchestra and brass take the melody to an epic, shimmering climax with glockenspiel and cymbal swells, then the celesta ticks quietly at the end." },
+    { "id": "title_heroic", "title": "Frontier Overture", "list": "title_heroic", "seconds": 178.2, "kind": "title",
+      "prompt": "Heroic adventure overture, bright and soaring, B-flat major. Driving strings and snare from the start, horns in unison play a bold, singable theme, trumpets answer, a lyrical middle section for strings and woodwinds, then the theme returns huge with full brass, percussion and cymbals, ending on a powerful final chord." }
   ]
 }
