@@ -6,7 +6,7 @@ use crate::host::DoorEnd;
 use engine::prelude::*;
 use serde::Deserialize;
 use solvane_areas::continent::Continent;
-use solvane_areas::dungeon::{LightKind, LightSpot, Pool, Warren};
+use solvane_areas::dungeon::{FrameSpot, LightKind, LightSpot, Pool, Warren};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -22,6 +22,91 @@ pub struct DungeonLooks {
     /// How far the eye may open up inside, in stops: low, so the dark
     /// between two fires stays dark.
     pub eye_brighter_stops: f32,
+    /// What its dwellers built and left in it.
+    pub dressing: Dressing,
+}
+
+/// A dungeon's dressing: the prop models, which of them the rules use
+/// (a torch at each tunnel light, a brazier at each chamber light, a frame
+/// across the tunnels), and the pieces placed by hand.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Dressing {
+    /// Prop models by name.
+    pub props: BTreeMap<String, PropLook>,
+    pub torch: String,
+    pub brazier: String,
+    pub frame: String,
+    /// Props are drawn up to this far away, m.
+    pub seen_m: f32,
+    pub places: Vec<Dress>,
+}
+
+/// One prop model: a glb under `game/assets/props/`, feet at its origin,
+/// front +z.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct PropLook {
+    pub file: String,
+    #[serde(default = "one")]
+    pub scale: f32,
+    /// Half extents (x, y, z; before `scale`) of the box that stops
+    /// walkers, standing on the prop's foot. None: one walks through.
+    #[serde(default)]
+    pub solid: Option<[f32; 3]>,
+}
+
+fn one() -> f32 {
+    1.0
+}
+
+/// One prop placed by hand. With `in` (a chamber's id) `at` is in the
+/// chamber's own frame, as fractions of its half width and half depth
+/// (-1..1, +z the way the chamber points), and `yaw_deg` turns from the
+/// chamber's own yaw. Without, `at` is (x, z) on the land and `yaw_deg`
+/// the map's.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Dress {
+    pub prop: String,
+    #[serde(default, rename = "in")]
+    pub chamber: Option<String>,
+    pub at: [f32; 2],
+    #[serde(default)]
+    pub yaw_deg: f32,
+    #[serde(default = "one")]
+    pub scale: f32,
+}
+
+/// The dressing's models, read and made ready for the GPU (call it while
+/// loading, off the frame).
+pub struct DungeonProps {
+    meshes: BTreeMap<String, PreparedMesh>,
+}
+
+impl DungeonProps {
+    /// `dir`: the game's `assets/props`.
+    pub fn load(looks: &DungeonLooks, dir: &Path) -> EngineResult<Self> {
+        let d = &looks.dressing;
+        for (what, name) in [("torch", &d.torch), ("brazier", &d.brazier), ("frame", &d.frame)] {
+            if !d.props.contains_key(name) {
+                return Err(bad(format!("dressing: {what} names no prop ({name:?})")));
+            }
+        }
+        if let Some(p) = d.places.iter().find(|p| !d.props.contains_key(&p.prop)) {
+            return Err(bad(format!("dressing: no prop {:?}", p.prop)));
+        }
+        let mut meshes = BTreeMap::new();
+        for (name, look) in &d.props {
+            let mesh = Model::load_with(dir.join(&look.file), dir, &EngineLimits::default())?;
+            meshes.insert(name.clone(), mesh.prepare());
+        }
+        Ok(Self { meshes })
+    }
+}
+
+fn bad(e: impl std::fmt::Display) -> EngineError {
+    EngineError::InvalidValue(e.to_string())
 }
 
 #[derive(Deserialize, Clone, Copy, Debug)]
@@ -117,25 +202,90 @@ pub fn ground_under(continent: &Continent, x: f32, z: f32, y: f32) -> f32 {
 pub struct DungeonShown {
     pub lamps: Vec<LampId>,
     pub entities: Vec<EntityId>,
+    /// How many props stand in it.
+    pub props: usize,
 }
 
-/// Lights the warren by its rules (torches, braziers, fires) and puts a
-/// simple body under each flame.
+/// The frame prop's own width (between the posts' outsides) and height, m.
+const FRAME_WIDE_M: f32 = 5.32;
+const FRAME_HIGH_M: f32 = 4.87;
+
+/// A torch prop's flame (where the glowing shape goes) and its lamp: the
+/// prop's foot, yaw and drawn scale; `size` scales the light.
+fn torch_fire(
+    lights: &Lights,
+    foot: Vec3,
+    yaw_deg: f32,
+    scale: f32,
+    size: f32,
+    flicker: f32,
+) -> (Place, Lamp) {
+    let yaw = yaw_deg.to_radians();
+    let flame = foot + Vec3::new(yaw.sin() * 0.18, 2.3, yaw.cos() * 0.18) * scale;
+    (
+        Place::new(flame.x, flame.y, flame.z)
+            .with_stretch(Vec3::new(1.0, 1.9, 1.0))
+            .with_scale(scale),
+        lights.torch.lamp(flame + Vec3::Y * 0.1, flicker, size),
+    )
+}
+
+/// A brazier prop's coals and its lamp.
+fn brazier_fire(lights: &Lights, foot: Vec3, scale: f32, size: f32, flicker: f32) -> (Place, Lamp) {
+    (
+        Place::new(foot.x, foot.y + 1.2 * scale, foot.z).with_scale(scale),
+        lights
+            .brazier
+            .lamp(foot + Vec3::Y * (1.2 * scale + 0.3), flicker, size),
+    )
+}
+
+fn glow(e: f32) -> SurfaceMaterial {
+    SurfaceMaterial {
+        emission: e,
+        ..SurfaceMaterial::DEFAULT
+    }
+}
+
+/// Lights the warren by its rules (torches, braziers, fires) and dresses
+/// it: a torch prop at each tunnel light, a brazier at each chamber light,
+/// timber frames across the tunnels and the pieces placed by hand.
+/// `land`: the land's height, for pieces that stand outside.
 pub fn spawn_dungeon(
     world: &mut World,
     warren: &Warren,
-    lights: &Lights,
+    looks: &DungeonLooks,
+    props: &DungeonProps,
+    land: &dyn Fn(f32, f32) -> f32,
 ) -> EngineResult<DungeonShown> {
     let mut shown = DungeonShown {
         lamps: vec![],
         entities: vec![],
+        props: 0,
     };
-    let wood = rgb(58, 40, 26);
-    let iron = rgb(46, 44, 42);
-    let glow = |e: f32| SurfaceMaterial {
-        emission: e,
-        ..SurfaceMaterial::DEFAULT
+    let (lights, dress) = (&looks.lights, &looks.dressing);
+    // Where each prop stands, and the boxes that stop walkers.
+    let mut stands: BTreeMap<&str, Vec<Place>> = BTreeMap::new();
+    let mut solids: Vec<(Place, Vec3)> = vec![];
+    let mut stand = |name: &'_ str, at: Vec3, yaw_deg: f32, scale: f32| {
+        let (name, look) = dress.props.get_key_value(name).expect("checked by DungeonProps::load");
+        let s = look.scale * scale;
+        stands
+            .entry(name.as_str())
+            .or_default()
+            .push(Place::new(at.x, at.y, at.z).with_yaw_deg(yaw_deg).with_scale(s));
+        if let Some(h) = look.solid {
+            let half = Vec3::from_array(h) * s;
+            solids.push((
+                Place::new(at.x, at.y + half.y, at.z).with_yaw_deg(yaw_deg),
+                half,
+            ));
+        }
+        s
     };
+    // The flames' and coals' glow: one small shape, many places.
+    let mut flames: Vec<Place> = vec![];
+    let mut coals: Vec<Place> = vec![];
     for (k, s) in warren.light_spots().iter().enumerate() {
         let LightSpot {
             at,
@@ -147,42 +297,28 @@ pub fn spawn_dungeon(
         let flicker = 0.35 + (k % 5) as f32 * 0.05;
         match kind {
             LightKind::Torch => {
-                // A stick leaning out of the wall, the flame on its end.
-                let mut stick =
-                    Shape::cylinder((0.0, -0.35, -0.12), (0.0, 0.94, 0.34), 0.035, 0.75, 6, wood)?;
-                let mut head = Shape::ball((0.0, 0.0, 0.0), 0.09, rgb(255, 170, 80))?;
-                head.set_surface_material(glow(4.0));
-                stick.append_translated(&head, Vec3::ZERO)?;
-                let e = world.place(stick, Place::new(p.x, p.y, p.z).with_yaw_deg(yaw_deg))?;
-                shown.entities.push(e);
-                let lamp = lights.torch.lamp(p + Vec3::Y * 0.15, flicker, size);
+                // A torch on a pole at the wall's foot, leaning into the tunnel.
+                let foot = warren.floor_below(at, 4.0).ok_or_else(|| {
+                    bad(format!("{}: no floor under the torch at {at:?}", warren.id()))
+                })?;
+                let s = stand(&dress.torch, p.with_y(foot), yaw_deg, size);
+                let (flame, lamp) = torch_fire(lights, p.with_y(foot), yaw_deg, s, size, flicker);
+                flames.push(flame);
                 shown.lamps.push(world.add_lamp(lamp)?);
             }
             LightKind::Brazier => {
-                let mut bowl = Shape::cylinder((0.0, 0.45, 0.0), Vec3::Y, 0.06, 0.9, 6, iron)?;
-                bowl.append_translated(
-                    &Shape::cylinder((0.0, 0.0, 0.0), Vec3::Y, 0.42, 0.22, 10, iron)?,
-                    Vec3::new(0.0, 0.95, 0.0),
-                )?;
-                let mut coals =
-                    Shape::cylinder((0.0, 0.0, 0.0), Vec3::Y, 0.36, 0.06, 10, rgb(255, 120, 40))?;
-                coals.set_surface_material(glow(3.0));
-                bowl.append_translated(&coals, Vec3::new(0.0, 1.08, 0.0))?;
-                let e = world.place(bowl, Place::new(p.x, p.y, p.z).with_scale(size))?;
-                shown.entities.push(e);
-                let lamp = lights
-                    .brazier
-                    .lamp(p + Vec3::Y * 1.5 * size, flicker, size)
-                    .shadows(k % 3 == 0);
-                shown.lamps.push(world.add_lamp(lamp)?);
+                let s = stand(&dress.brazier, p, k as f32 * 47.0, size);
+                let (coal, lamp) = brazier_fire(lights, p, s, size, flicker);
+                coals.push(coal);
+                shown.lamps.push(world.add_lamp(lamp.shadows(k % 3 == 0))?);
             }
             LightKind::Fire => {
                 let mut ring =
                     Shape::cylinder((0.0, 0.08, 0.0), Vec3::Y, 0.7, 0.16, 12, rgb(90, 86, 80))?;
-                let mut coals =
+                let mut embers =
                     Shape::cylinder((0.0, 0.0, 0.0), Vec3::Y, 0.5, 0.05, 10, rgb(255, 120, 40))?;
-                coals.set_surface_material(glow(3.0));
-                ring.append_translated(&coals, Vec3::new(0.0, 0.17, 0.0))?;
+                embers.set_surface_material(glow(3.0));
+                ring.append_translated(&embers, Vec3::new(0.0, 0.17, 0.0))?;
                 let e = world.place(ring, Place::new(p.x, p.y, p.z))?;
                 shown.entities.push(e);
                 let lamp = lights
@@ -193,6 +329,64 @@ pub fn spawn_dungeon(
             }
         }
     }
+    // Timber frames across the tunnels, as wide as the tunnel and no
+    // higher than it; the posts' feet a little in the floor.
+    let frame = &dress.props[&dress.frame];
+    for f in warren.frame_spots() {
+        let FrameSpot {
+            at,
+            yaw_deg,
+            width_m,
+            height_m,
+        } = f;
+        let fit = ((width_m + 0.5) / FRAME_WIDE_M).min((height_m - 0.1) / FRAME_HIGH_M);
+        stand(
+            &dress.frame,
+            Vec3::from_array(at) - Vec3::Y * 0.15,
+            yaw_deg,
+            fit / frame.scale,
+        );
+    }
+    // The pieces placed by hand.
+    for d in &dress.places {
+        let (at, yaw) = match &d.chamber {
+            Some(c) => {
+                let (at, yaw) = warren.chamber_spot(c, d.at).map_err(bad)?;
+                (Vec3::from_array(at), yaw + d.yaw_deg)
+            }
+            None => (
+                Vec3::new(d.at[0], land(d.at[0], d.at[1]), d.at[1]),
+                d.yaw_deg,
+            ),
+        };
+        let s = stand(&d.prop, at, yaw, d.scale);
+        // A torch or brazier placed by hand burns like the rules' ones.
+        if d.prop == dress.torch {
+            let (flame, lamp) = torch_fire(lights, at, yaw, s, d.scale, 0.4);
+            flames.push(flame);
+            shown.lamps.push(world.add_lamp(lamp)?);
+        } else if d.prop == dress.brazier {
+            let (coal, lamp) = brazier_fire(lights, at, s, d.scale, 0.45);
+            coals.push(coal);
+            shown.lamps.push(world.add_lamp(lamp)?);
+        }
+    }
+    for (name, places) in stands {
+        let mesh = props.meshes[name].clone();
+        let lod = world.spawn_lod_prepared(vec![(mesh, dress.seen_m)])?;
+        world.set_lod_places(lod, &places)?;
+        shown.props += places.len();
+    }
+    for (place, half) in solids {
+        world.add_collider_box(place, half)?;
+    }
+    // (Small and not too hot: close by, a brighter one burns out to white.)
+    let mut flame = Shape::ball((0.0, 0.0, 0.0), 0.06, rgb(255, 150, 60))?;
+    flame.set_surface_material(glow(2.2));
+    world.spawn_lod_at(vec![LodLevel::new(flame, dress.seen_m)], &flames)?;
+    let mut ember = Shape::cylinder((0.0, 0.0, 0.0), Vec3::Y, 0.3, 0.04, 10, rgb(255, 120, 40))?;
+    ember.set_surface_material(glow(3.0));
+    world.spawn_lod_at(vec![LodLevel::new(ember, dress.seen_m)], &coals)?;
     // Still water in the pools (the land's water window would pour it down
     // the tunnels): a dark, glassy sheet over the carved air at the pool's
     // level. (Engine's water material on a free mesh draws stray triangles
@@ -319,6 +513,33 @@ mod tests {
                     let f = camp_floor(&c, x, z, y).unwrap_or_else(|e| panic!("{}: {e}", camp.id));
                     assert!((f - y).abs() < 6.0, "{}: floor {f} far from {y}", camp.id);
                 }
+            }
+        }
+    }
+
+    /// Every dungeon's dressing names props that exist, every piece placed
+    /// in a chamber finds the chamber's floor, and the rules stand timber
+    /// frames in the tunnels (in the air, on a floor).
+    #[test]
+    fn dungeon_dressing_finds_its_floors() {
+        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let props = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/props");
+        for w in Warren::load_all(&data.join("dungeons")).unwrap() {
+            let looks = DungeonLooks::load(&data.join("looks/dungeons"), w.id()).unwrap();
+            let d = &looks.dressing;
+            for (name, look) in &d.props {
+                assert!(props.join(&look.file).exists(), "{name}: no {}", look.file);
+            }
+            for p in &d.places {
+                assert!(d.props.contains_key(&p.prop), "no prop {:?}", p.prop);
+                if let Some(c) = &p.chamber {
+                    w.chamber_spot(c, p.at).unwrap();
+                }
+            }
+            let frames = w.frame_spots();
+            assert!(frames.len() >= 8, "{}: {} frames", w.id(), frames.len());
+            for f in frames {
+                assert!(w.open([f.at[0], f.at[1] + 1.0, f.at[2]]) > 0.0, "{f:?} in rock");
             }
         }
     }

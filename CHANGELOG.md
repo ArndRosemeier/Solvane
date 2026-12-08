@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.116 (2026-12-07)
+- **The Gnollcrag Warrens are dressed.** The Redjaw built with timber lashed with rope, bone and red-dyed hide: a palisade with a gate across the gorge and a watch platform behind it, bone totems at the mouth, a cage in the yard; a timber frame at each end of every tunnel and about every 9 m between (as wide and high as the tunnel); a torch on a pole where each tunnel light burns and an iron brazier on a tripod in each chamber, bigger in long chambers; Grizzak's shrine of totems and banners, Snarltooth's vats and brewing platform, the kennel's cages, and Ironmaw's throne between two braziers under his banners. Ten props from AssetGenerator (`game/assets/props/gnoll/`, README there), placed by rule (`Warren::frame_spots`, `light_spots`) and by hand (`dressing.places` in `data/looks/dungeons/gnollcrag_warrens.json`, in a chamber's own frame). They are read and made ready while loading and handed to the world as one LOD set per prop; the solid ones (palisade, totems, cages, vats, braziers, the throne) stop walkers with collider boxes.
+- Braziers round a chamber stood in the map's frame, not the chamber's: they now go round the chamber as it is turned.
+- Torch flames are smaller and less hot: close by they burned out to white.
+
 ## 0.115 (2026-12-07)
 - **The Warrens' mobs stand where they belong.** Mob bodies were drawn at the height of the Suncoast patch's own land formula, which means nothing outside the patch: the Gnollcrag camps stood far off their ground and nobody saw them. Bodies now stand on the continent's land, and inside a dungeon on its floor (`dungeon::ground_under`); a mob that stands still keeps its ground.
 - **The follow camera stays in the cave.** It lifted the eye above the land, which under a hill is the hilltop 60 m up. Under the land the rock itself (a collider) keeps the eye in the air. A saved character inside a dungeon comes back on its floor, not on the hill above.
