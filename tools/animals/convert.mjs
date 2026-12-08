@@ -95,6 +95,81 @@ function remapJoints(mesh, f) {
     J.setArray(a);
   });
 }
+// 2b. Rigid parts that hang on a joint node (a warthog's tusks): Engine draws a
+// model's meshes through its one skin, so a mesh below a joint would stay put
+// while the joint moves. Bind each to its nearest joint ancestor at full weight:
+// mesh-space position = inverse(IBM[j]) * inverse(world(j)) * world(node) * v.
+{
+  const body = root.listNodes().find((n) => n.getSkin() === skin && n.getMesh());
+  const ibmAcc = skin.getInverseBindMatrices();
+  for (const node of root.listNodes()) {
+    const mesh = node.getMesh();
+    if (!mesh || node.getSkin()) continue;
+    let jn = node.getParentNode(); while (jn && !jIndex.has(jn)) jn = jn.getParentNode();
+    if (!jn) continue; // not on the skeleton: leave it as it is
+    const j = jIndex.get(jn);
+    const ibm = []; if (ibmAcc) ibmAcc.getElement(j, ibm); else ibm.push(...m4id());
+    const m = m4mul(m4inv(ibm), m4mul(m4inv(jn.getWorldMatrix()), node.getWorldMatrix()));
+    const nm = m4normal(m), flip = m4det3(m) < 0;
+    for (const p of mesh.listPrimitives()) {
+      const q = p.clone();
+      const xf = (name, f, size) => {
+        const a = p.getAttribute(name); if (!a) return;
+        const out = new Float32Array(a.getCount() * size), el = [];
+        for (let i = 0; i < a.getCount(); i++) { a.getElement(i, el); out.set(f(el), i * size); }
+        q.setAttribute(name, doc.createAccessor().setType(a.getType()).setArray(out).setBuffer(a.getBuffer()));
+      };
+      xf('POSITION', (v) => m4point(m, v), 3);
+      xf('NORMAL', (v) => norm3(m4dir(nm, v)), 3);
+      xf('TANGENT', (v) => [...norm3(m4dir(m, v)), (v[3] ?? 1) * (flip ? -1 : 1)], 4);
+      const n = p.getAttribute('POSITION').getCount();
+      const J = new Uint16Array(n * 4), W = new Float32Array(n * 4);
+      for (let i = 0; i < n; i++) { J[i * 4] = j; W[i * 4] = 1; }
+      q.setAttribute('JOINTS_0', doc.createAccessor().setType('VEC4').setArray(J).setBuffer(ibmAcc?.getBuffer() ?? null));
+      q.setAttribute('WEIGHTS_0', doc.createAccessor().setType('VEC4').setArray(W).setBuffer(ibmAcc?.getBuffer() ?? null));
+      if (flip) {
+        const ix = p.getIndices();
+        if (ix) { const a = ix.getArray().slice(); for (let i = 0; i + 2 < a.length; i += 3) { const t = a[i + 1]; a[i + 1] = a[i + 2]; a[i + 2] = t; } q.setIndices(doc.createAccessor().setType('SCALAR').setArray(a).setBuffer(ix.getBuffer())); }
+      }
+      body.getMesh().addPrimitive(q);
+    }
+    node.setMesh(null);
+    log(`bound rigid ${node.getName()} to joint ${jn.getName()}`);
+  }
+}
+function m4id() { return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; }
+function m4mul(a, b) { // column-major a*b
+  const o = new Array(16).fill(0);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k];
+  return o;
+}
+function m4inv(m) {
+  const a = m, inv = new Array(16);
+  inv[0] = a[5] * a[10] * a[15] - a[5] * a[11] * a[14] - a[9] * a[6] * a[15] + a[9] * a[7] * a[14] + a[13] * a[6] * a[11] - a[13] * a[7] * a[10];
+  inv[4] = -a[4] * a[10] * a[15] + a[4] * a[11] * a[14] + a[8] * a[6] * a[15] - a[8] * a[7] * a[14] - a[12] * a[6] * a[11] + a[12] * a[7] * a[10];
+  inv[8] = a[4] * a[9] * a[15] - a[4] * a[11] * a[13] - a[8] * a[5] * a[15] + a[8] * a[7] * a[13] + a[12] * a[5] * a[11] - a[12] * a[7] * a[9];
+  inv[12] = -a[4] * a[9] * a[14] + a[4] * a[10] * a[13] + a[8] * a[5] * a[14] - a[8] * a[6] * a[13] - a[12] * a[5] * a[10] + a[12] * a[6] * a[9];
+  inv[1] = -a[1] * a[10] * a[15] + a[1] * a[11] * a[14] + a[9] * a[2] * a[15] - a[9] * a[3] * a[14] - a[13] * a[2] * a[11] + a[13] * a[3] * a[10];
+  inv[5] = a[0] * a[10] * a[15] - a[0] * a[11] * a[14] - a[8] * a[2] * a[15] + a[8] * a[3] * a[14] + a[12] * a[2] * a[11] - a[12] * a[3] * a[10];
+  inv[9] = -a[0] * a[9] * a[15] + a[0] * a[11] * a[13] + a[8] * a[1] * a[15] - a[8] * a[3] * a[13] - a[12] * a[1] * a[11] + a[12] * a[3] * a[9];
+  inv[13] = a[0] * a[9] * a[14] - a[0] * a[10] * a[13] - a[8] * a[1] * a[14] + a[8] * a[2] * a[13] + a[12] * a[1] * a[10] - a[12] * a[2] * a[9];
+  inv[2] = a[1] * a[6] * a[15] - a[1] * a[7] * a[14] - a[5] * a[2] * a[15] + a[5] * a[3] * a[14] + a[13] * a[2] * a[7] - a[13] * a[3] * a[6];
+  inv[6] = -a[0] * a[6] * a[15] + a[0] * a[7] * a[14] + a[4] * a[2] * a[15] - a[4] * a[3] * a[14] - a[12] * a[2] * a[7] + a[12] * a[3] * a[6];
+  inv[10] = a[0] * a[5] * a[15] - a[0] * a[7] * a[13] - a[4] * a[1] * a[15] + a[4] * a[3] * a[13] + a[12] * a[1] * a[7] - a[12] * a[3] * a[5];
+  inv[14] = -a[0] * a[5] * a[14] + a[0] * a[6] * a[13] + a[4] * a[1] * a[14] - a[4] * a[2] * a[13] - a[12] * a[1] * a[6] + a[12] * a[2] * a[5];
+  inv[3] = -a[1] * a[6] * a[11] + a[1] * a[7] * a[10] + a[5] * a[2] * a[11] - a[5] * a[3] * a[10] - a[9] * a[2] * a[7] + a[9] * a[3] * a[6];
+  inv[7] = a[0] * a[6] * a[11] - a[0] * a[7] * a[10] - a[4] * a[2] * a[11] + a[4] * a[3] * a[10] + a[8] * a[2] * a[7] - a[8] * a[3] * a[6];
+  inv[11] = -a[0] * a[5] * a[11] + a[0] * a[7] * a[9] + a[4] * a[1] * a[11] - a[4] * a[3] * a[9] - a[8] * a[1] * a[7] + a[8] * a[3] * a[5];
+  inv[15] = a[0] * a[5] * a[10] - a[0] * a[6] * a[9] - a[4] * a[1] * a[10] + a[4] * a[2] * a[9] + a[8] * a[1] * a[6] - a[8] * a[2] * a[5];
+  const det = a[0] * inv[0] + a[1] * inv[4] + a[2] * inv[8] + a[3] * inv[12];
+  return inv.map((x) => x / det);
+}
+function m4det3(m) { return m[0] * (m[5] * m[10] - m[9] * m[6]) - m[4] * (m[1] * m[10] - m[9] * m[2]) + m[8] * (m[1] * m[6] - m[5] * m[2]); }
+function m4normal(m) { const i = m4inv(m); return [i[0], i[4], i[8], 0, i[1], i[5], i[9], 0, i[2], i[6], i[10], 0, 0, 0, 0, 1]; } // inverse transpose
+function m4point(m, v) { return [0, 1, 2].map((r) => m[r] * v[0] + m[4 + r] * v[1] + m[8 + r] * v[2] + m[12 + r]); }
+function m4dir(m, v) { return [0, 1, 2].map((r) => m[r] * v[0] + m[4 + r] * v[1] + m[8 + r] * v[2]); }
+function norm3(v) { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
+
 const skinned = root.listNodes().filter((n) => n.getSkin() === skin && n.getMesh());
 
 // 3. Joint weights; collapse to at most MAX_JOINTS: keep weighted joints and
