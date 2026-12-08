@@ -64,7 +64,7 @@ impl Item {
 
 /// Polished brass with fine engraved ticks round its rings (object frame:
 /// rings lie in XZ round the origin). params[0].x: tick count.
-const BRASS_WGSL: &str = r#"
+pub(crate) const BRASS_WGSL: &str = r#"
 fn n1(x: f32) -> f32 { return fract(sin(x * 12.9898) * 43758.5453); }
 fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
     var o = base;
@@ -83,7 +83,7 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
 "#;
 
 /// Cut stone in courses round the room (walls) and big slabs (floor).
-const STONE_WGSL: &str = r#"
+pub(crate) const STONE_WGSL: &str = r#"
 fn h2(p: vec2<f32>) -> f32 { return fract(sin(dot(p, vec2<f32>(127.1, 311.7))) * 43758.5453); }
 fn vn(p: vec2<f32>) -> f32 {
     let i = floor(p);
@@ -167,7 +167,7 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
 
 /// Old oak: grain along X, darker in the pores, the edge and the top worn
 /// pale, cup rings and wax spots on the top.
-const WOOD_WGSL: &str = r#"
+pub(crate) const WOOD_WGSL: &str = r#"
 fn wh(p: vec2<f32>) -> f32 { return fract(sin(dot(p, vec2<f32>(127.1, 311.7))) * 43758.5453); }
 fn wn(p: vec2<f32>) -> f32 {
     let i = floor(p);
@@ -207,7 +207,7 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
 
 /// Frosted moon-glass with fine cracks that hold a little light.
 /// params[0].x: glow (0 rest, 1 chosen), params[0].y: seed.
-const CRACKS_WGSL: &str = r#"
+pub(crate) const CRACKS_WGSL: &str = r#"
 fn hh(p: vec2<f32>) -> vec2<f32> {
     let q = vec2<f32>(dot(p, vec2<f32>(127.1, 311.7)), dot(p, vec2<f32>(269.5, 183.3)));
     return fract(sin(q) * 43758.5453);
@@ -286,7 +286,7 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
 
 /// A candle flame: a teardrop that glows from a blue foot through gold to a
 /// white core, soft at its edge. params[0].x: lit (0..1).
-const FLAME_WGSL: &str = r#"
+pub(crate) const FLAME_WGSL: &str = r#"
 fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
     var o = base;
     let h = clamp(m.object_pos.y / 0.07, 0.0, 1.0);
@@ -337,7 +337,7 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
 // ------------------------------------------------------------ meshes
 
 /// Adds a face whose front looks along `facing` (order fixed if needed).
-fn face(m: &mut Mesh, ids: &[PointId], pts: &[Vec3], facing: Vec3) -> EngineResult<()> {
+pub(crate) fn face(m: &mut Mesh, ids: &[PointId], pts: &[Vec3], facing: Vec3) -> EngineResult<()> {
     // Newell's normal: right even when two corners meet (a lathe's centre).
     let mut n = Vec3::ZERO;
     for (i, p) in pts.iter().enumerate() {
@@ -353,7 +353,13 @@ fn face(m: &mut Mesh, ids: &[PointId], pts: &[Vec3], facing: Vec3) -> EngineResu
 }
 
 /// A torus in the XZ plane: radius `big`, tube `small`.
-fn torus(big: f32, small: f32, around: u32, tube: u32, color: Color) -> EngineResult<Mesh> {
+pub(crate) fn torus(
+    big: f32,
+    small: f32,
+    around: u32,
+    tube: u32,
+    color: Color,
+) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     let mut ids = Vec::new();
     let mut pos = Vec::new();
@@ -385,7 +391,7 @@ fn torus(big: f32, small: f32, around: u32, tube: u32, color: Color) -> EngineRe
 
 /// Which way a lathe's faces look.
 #[derive(Clone, Copy)]
-enum Facing {
+pub(crate) enum Facing {
     Out,
     In,
     Up,
@@ -395,7 +401,7 @@ enum Facing {
 /// A surface of revolution round Y from a profile of (radius, height)
 /// points, its faces turned by `facing`. `keep(angle_deg, y)` leaves out
 /// the quads it returns false for (the dome's opening).
-fn lathe(
+pub(crate) fn lathe(
     profile: &[(f32, f32)],
     around: u32,
     color: Color,
@@ -467,14 +473,14 @@ fn band(r: f32, width: f32, height: f32, color: Color) -> EngineResult<Mesh> {
 
 /// A picture (RGBA8) for a textured mesh.
 #[derive(Clone)]
-struct Picture {
-    w: u32,
-    h: u32,
-    rgba: Vec<u8>,
+pub(crate) struct Picture {
+    pub(crate) w: u32,
+    pub(crate) h: u32,
+    pub(crate) rgba: Vec<u8>,
 }
 
 impl Picture {
-    fn load(path: &Path) -> EngineResult<Picture> {
+    pub(crate) fn load(path: &Path) -> EngineResult<Picture> {
         let (w, h, rgba) = engine::texture::load_rgba8_png(path)?;
         Ok(Picture { w, h, rgba })
     }
@@ -482,7 +488,7 @@ impl Picture {
 
 /// A flat picture `w` x `h` metres, centred, facing +Z; `pointed` drops
 /// the bottom to a point (a banner).
-fn panel(w: f32, h: f32, pic: &Picture, pointed: f32) -> EngineResult<Mesh> {
+pub(crate) fn panel(w: f32, h: f32, pic: &Picture, pointed: f32) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     let add = |m: &mut Mesh, x: f32, y: f32| -> EngineResult<PointId> {
         let id = m.add_point(Vec3::new(x, y, 0.0))?;
@@ -597,7 +603,7 @@ struct Pictures {
 
 // --------------------------------------------------------------- scene
 
-fn brass_colour() -> Color {
+pub(crate) fn brass_colour() -> Color {
     rgb(168, 136, 86)
 }
 /// The menu band: radius, height of its foot and its height.
@@ -609,11 +615,11 @@ const PLATE_STEP: f32 = 23.0;
 /// The globe's centre (the orrery's heart).
 const HEART: Vec3 = Vec3::new(0.0, 2.45, -1.0);
 /// The room: radius, wall height, dome height above the wall.
-const ROOM_R: f32 = 10.0;
+pub(crate) const ROOM_R: f32 = 10.0;
 /// The opening in the dome: half its width round the room (degrees) and
 /// the height of its sill.
 const OPEN_HALF: f32 = 22.5;
-const OPEN_AZ: f32 = 165.0;
+pub(crate) const OPEN_AZ: f32 = 165.0;
 /// The telescope's tripod (on the floor) and its tube's aim at rest (yaw,
 /// pitch in Place's terms: negative pitch looks up), out of the opening.
 const TEL_AT: Vec3 = Vec3::new(4.6, 0.0, 1.8);
@@ -686,6 +692,13 @@ pub struct Title {
     /// The colour grade of a Veridian night (`data/looks/light.json`).
     grade: crate::look::Grade,
     built: bool,
+    /// The room lives on behind the front end: no menu, and the camera is
+    /// the front end's.
+    ambient: bool,
+    /// The room's soft fill lights (dimmed behind the front end, whose
+    /// alcove is lit by its own candles and mirror), and since when.
+    fills: Vec<engine::lamps::LampId>,
+    dimmed: Option<(f32, Vec<Lamp>)>,
     entities: Vec<EntityId>,
     lamps: Vec<engine::lamps::LampId>,
     emitters: Vec<engine::particles::EmitterId>,
@@ -837,7 +850,7 @@ fn rot(turn: f32, v: Vec3) -> Vec3 {
     Quat::from_rotation_y(turn.to_radians()) * v
 }
 
-fn ease(t: f32) -> f32 {
+pub(crate) fn ease(t: f32) -> f32 {
     let t = t.clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
 }
@@ -913,6 +926,9 @@ impl Title {
                     EngineError::InvalidValue("data/looks/light.json has no region".into())
                 })?,
             built: false,
+            ambient: false,
+            fills: vec![],
+            dimmed: None,
             entities: vec![],
             lamps: vec![],
             emitters: vec![],
@@ -1974,25 +1990,25 @@ impl Title {
                 .shadows(true),
             )?,
         );
-        self.lamps.push(world.add_lamp(Lamp::point(
+        self.fills.push(world.add_lamp(Lamp::point(
             self.at(Vec3::new(0.0, 6.0, 2.0)),
             rgb(120, 140, 200),
             1.6 * LAMP_GAIN,
             24.0,
         ))?);
-        self.lamps.push(world.add_lamp(Lamp::point(
+        self.fills.push(world.add_lamp(Lamp::point(
             self.at(Vec3::new(-5.5, 3.5, 2.0)),
             rgb(255, 170, 110),
             1.4 * LAMP_GAIN,
             14.0,
         ))?);
-        self.lamps.push(world.add_lamp(Lamp::point(
+        self.fills.push(world.add_lamp(Lamp::point(
             self.at(Vec3::new(6.0, 3.0, -2.0)),
             rgb(255, 170, 110),
             0.9 * LAMP_GAIN,
             12.0,
         ))?);
-        self.lamps.push(world.add_lamp(Lamp::point(
+        self.fills.push(world.add_lamp(Lamp::point(
             self.at(Vec3::new(-2.0, 5.5, -7.0)),
             rgb(150, 165, 210),
             1.2 * LAMP_GAIN,
@@ -2107,9 +2123,10 @@ impl Title {
             world.despawn(g.ring);
             world.despawn(g.pivot);
         }
-        for l in self.lamps.drain(..) {
+        for l in self.lamps.drain(..).chain(self.fills.drain(..)) {
             world.remove_lamp(l);
         }
+        self.dimmed = None;
         let ids: Vec<_> = self.emitters.drain(..).collect();
         world.particles_mut().stop_all(&ids);
         self.candles.clear();
@@ -2134,12 +2151,17 @@ impl Title {
         }
     }
 
-    pub fn frame(
+    /// The room's turn about Y (degrees): a thing at `local` in the room
+    /// stands at `local` turned by this.
+    pub fn room_turn(&self) -> f32 {
+        self.turn
+    }
+
+    fn ensure_built(
         &mut self,
         world: &mut World,
-        frame: &Frame,
         light: &crate::look::LightFile,
-    ) -> EngineResult<TitleOut> {
+    ) -> EngineResult<()> {
         if !self.built {
             let moons = light
                 .moons
@@ -2148,6 +2170,56 @@ impl Title {
                 .collect();
             self.build(world, moons)?;
         }
+        Ok(())
+    }
+
+    /// The room behind the front end: candles, cat and griffin go on, the
+    /// menu and the title's camera do not (the front end has the camera).
+    pub fn ambient(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        light: &crate::look::LightFile,
+    ) -> EngineResult<()> {
+        self.ensure_built(world, light)?;
+        self.ambient = true;
+        let now = frame.time;
+        if self.start.is_none() {
+            self.skip = true;
+            self.start = Some(now);
+        }
+        // The fills fade to a sixth over two seconds.
+        if self.dimmed.is_none() {
+            let full = self
+                .fills
+                .iter()
+                .filter_map(|&l| world.lamp(l).copied())
+                .collect();
+            self.dimmed = Some((now, full));
+        }
+        if let Some((since, full)) = &self.dimmed {
+            let k = 1.0 - 0.85 * ease((now - since) / 2.0);
+            for (&id, lamp) in self.fills.iter().zip(full) {
+                let mut l = *lamp;
+                l.intensity = lamp.intensity * k;
+                world.set_lamp(id, l)?;
+            }
+        }
+        let age = self.age(now);
+        self.animate(world, now, age, frame.dt.min(0.1))?;
+        self.cat(world, now)?;
+        let flying = self.griffin_fly(world, now)?;
+        self.cat_eyes(world, frame, now, flying)?;
+        Ok(())
+    }
+
+    pub fn frame(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        light: &crate::look::LightFile,
+    ) -> EngineResult<TitleOut> {
+        self.ensure_built(world, light)?;
         let now = frame.time;
         if self.start.is_none() {
             // Black until the whole room can show at once: every custom
@@ -2333,7 +2405,9 @@ impl Title {
         let d = (look - eye).normalize();
         let yaw = d.x.atan2(d.z).to_degrees() + self.turn;
         let pitch = d.y.asin().to_degrees();
-        world.look_first_person(self.at(eye), yaw, pitch);
+        if !self.ambient {
+            world.look_first_person(self.at(eye), yaw, pitch);
+        }
         // The plates: the chosen one lights up, glides a little out of the
         // band, and a light runs over its word.
         let words = ease((age - 3.6) / 1.4);
@@ -2834,16 +2908,16 @@ impl Title {
 
 /// The night grade darkens everything by about two stops; the room's lamps
 /// are that much brighter so the candlelit room reads.
-const LAMP_GAIN: f32 = 10.0 * GLOW_GAIN;
+pub(crate) const LAMP_GAIN: f32 = 10.0 * GLOW_GAIN;
 /// The title's night is held SKY_DIM_STOPS darker than the land's night
 /// grade, so the sky through the opening is deep, not pale; whatever gives
 /// light in the room (lamps, glowing materials, sparks) is that much
 /// stronger, so the room looks as it would under the land's grade.
 const SKY_DIM_STOPS: f32 = 2.2;
-const GLOW_GAIN: f32 = 4.595; // 2^SKY_DIM_STOPS
+pub(crate) const GLOW_GAIN: f32 = 4.595; // 2^SKY_DIM_STOPS
 
 /// A material's WGSL with its emission raised by GLOW_GAIN.
-fn lit(code: &str) -> String {
+pub(crate) fn lit(code: &str) -> String {
     let end = "    return o;\n}";
     assert!(code.contains(end), "a title material ends with `return o;`");
     format!(
@@ -2854,13 +2928,13 @@ fn lit(code: &str) -> String {
         )
     )
 }
-const CANDLE: f32 = 2.2 * LAMP_GAIN;
+pub(crate) const CANDLE: f32 = 2.2 * LAMP_GAIN;
 
 /// Seconds of the opening (candles, shutters, logo, words).
 const INTRO_S: f32 = 5.2;
 /// A candle's slow breath, about -1..1: a flame on still air swells and
 /// shrinks a little, once or twice a second, never a strobe.
-fn candle_breath(t: f32, seed: f32) -> f32 {
+pub(crate) fn candle_breath(t: f32, seed: f32) -> f32 {
     0.6 * (t * 4.1 + seed).sin()
         + 0.3 * (t * 7.3 + seed * 1.7).sin()
         + 0.1 * (t * 12.9 + seed * 2.9).sin()

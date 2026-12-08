@@ -57,6 +57,7 @@ pub mod portals;
 pub mod quest_check;
 pub mod quest_ui;
 pub mod remote;
+pub mod scrying;
 pub mod sky_clock;
 pub mod solids_check;
 pub mod sounds;
