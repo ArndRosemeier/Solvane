@@ -89,6 +89,14 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
 /// The world every character is made in (the alpha has one).
 pub const WORLD: &str = "Veridia";
 
+/// Where the title screen opens the front end.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Open {
+    List,
+    Join,
+    Create,
+}
+
 /// What the front end decided this frame.
 pub enum FrontOut {
     Stay,
@@ -332,6 +340,42 @@ impl Front {
         };
         st.set_people("human", Body::F);
         Ok(Front { skin, st })
+    }
+
+    /// Whether any character is saved (the title screen offers Continue).
+    pub fn has_characters(&self) -> bool {
+        self.st.list.iter().any(|l| l.save.is_ok())
+    }
+
+    /// The newest character that loads (the title screen's Continue).
+    pub fn newest(&self) -> Option<CharacterSave> {
+        self.st
+            .list
+            .iter()
+            .find_map(|l| l.save.as_ref().ok().cloned())
+    }
+
+    /// Opened from the title screen: the list, the list with "Join a
+    /// friend" open, or creation (always creation when nobody is saved).
+    pub fn open(&mut self, at: Open) {
+        self.st.joining = None;
+        self.st.picked = 0;
+        self.st.screen = if self.st.list.is_empty() {
+            Screen::Create
+        } else {
+            match at {
+                Open::List => Screen::List,
+                Open::Join => {
+                    self.st.joining = Some(String::new());
+                    Screen::List
+                }
+                Open::Create => Screen::Create,
+            }
+        };
+        if self.st.screen == Screen::Create {
+            self.st.draft.name.clear();
+            self.st.random_face();
+        }
     }
 
     /// Where the saves are.
