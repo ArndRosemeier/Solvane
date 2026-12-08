@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.164 (2026-12-08)
+- **The camera swims and climbs with you.** Swimming, it comes down close over the water behind you; when you dive it follows you under, and you see the lake from below (green-blue water, the lit bed). On a wall it comes in behind you and looks up the wall. `Cam` in game/src/main.rs.
+- **Reeds in the shallows.** Clumps of reeds with brown bulrush heads stand where lakes and slow rivers are up to half a metre deep and on the wet edge above them, thick in beds along the shore, none where the land is dry (Engine 0.221 `reed_model`). Shots: `calibration/swim/shots/pass5`.
+
 ## 0.163 (2026-12-08)
 - **Haze that changes with the region** (Arnd: the land "lacks almost all the details from the reference"). Each region of the continent has its own air in `data/looks/light.json` (`air`, by biome id): warm red dust over the Red Crags and the Bloodsteppe, so far mesas fade into it; a low, damp blue haze in the Pineward. Where regions meet the airs blend, and the air eases over as the camera crosses (`look::AirFollow`; Engine gets a new atmosphere only for a change one would see, at most about once a second). The continent calibration scene now shows the game's air and day grade, so its shots look like the game.
 - **Ponderosa pines in the Pineward.** The Pineward's pines were the Mediterranean stone pine and a conical pine; now they are ponderosas (Engine 0.220 `TreeSpecies::Ponderosa`): tall orange-plated stems, bare for half their height, under open crowns of needle tufts. Shots: `calibration/regions/pineward/shots/tour*-v4.png`.
