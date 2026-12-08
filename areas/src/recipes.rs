@@ -53,6 +53,9 @@ pub struct ScatterRecipe {
     /// Close-set shrubs (the `shrub` kind) in the scrub patches, 0..1.
     #[serde(default)]
     pub brush: f32,
+    /// Lone standing stones (tall weathered monoliths) in loose groups, 0..1.
+    #[serde(default)]
+    pub monoliths: f32,
 }
 
 /// The texture sets of a region's ground, by role.
