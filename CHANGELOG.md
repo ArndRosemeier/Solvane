@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.121 (2026-12-08)
+- **Farm animals come into a town without a long frame.** Planting a town's herds took 190-375 ms in one frame: the animal models were read from disk on the main thread and each new kind's far model was made in the frame of its first herd. Now the town's build thread reads the models and makes them ready (`livestock::Shelf`, Engine 0.193 `Animal::prepare_far`), and the herds go down 3 a frame. Cloud run: Oakhaven's animals cost at most 3.9 ms a frame.
+- **Engine 0.193** (pinned): herd far models made ahead of time on any thread; also 0.189-0.192 (quiet hitch log under the loading screen, cheap solid trees and fences, people seen in open buildings, inns look used, lit windows).
+
+## 0.120 (2026-12-08)
+- **Trees, rocks and fences are solid** (Arnd: "collision seems to be off for things that SHOULD have it. Fences, trees..."). The player, mobs and wild animals no longer walk through tree trunks, rocks taller than 0.6 m, paddock fences, yard fences, hedges and haystacks. Engine 0.190 cheap solids: each tree and rock on the land adds a post or box to an index (no physics work); a collider exists only near a body, so a forest costs the frame nothing. Mobs and animals slide round them (`land::walk_body`, a sidestep when stopped dead); a mob held by a tree leads its fight once the fight is 1.5 m ahead. A teleport lands on free ground, and a player found inside a solid is stepped out. Shrubs stay walk-through.
+- `SOLVANE_DEMO=tree` and `SOLVANE_DEMO=fence SOLVANE_START=oakhaven` walk the player at the nearest tree or fence and check it stops (both stop 0.37 m short).
+
 ## 0.119 (2026-12-08)
 - **Towns no longer cost frame rate before you reach them.** 0.114 drew every town within 1800 m as soon as it was built in the background; on the PC the demo walk fell from 104 to 64 fps (54 to 27 later on), with 3272 draw batches instead of 2006. A town is still built ahead from 1800 m (`towns::PREPARE_M`), but now waits until the player or a portal's far end is within 900 m (`NEAR_M`), as before 0.114, and is handed over then. One built town waits at most, and one nobody came near is let go past 2100 m to free its memory. Cloud run: 2006 batches again, worst slice 2.0 ms.
 

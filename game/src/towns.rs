@@ -15,7 +15,7 @@
 
 use engine::prelude::*;
 use engine::settlement::draw::{
-    chimney_tops, prepare_town, spawn_town_solids, spawn_town_with, HandOver, PreparedTown,
+    chimney_tops, prepare_town, spawn_town_solids_on, spawn_town_with, HandOver, PreparedTown,
     SpawnedTown, TownLook, DAYLIGHT_GLOW_CHANNEL,
 };
 use engine::settlement::farmland::farmland_reach;
@@ -592,7 +592,8 @@ impl NearTowns {
         let land = &towns.land;
         let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
         spawn_town_with(world, plan, &height, self.look())?;
-        spawn_town_solids(world, plan, true)?;
+        // (With the ground: the fences and hedges round the back yards too.)
+        spawn_town_solids_on(world, plan, true, &height)?;
         let lights = InsideLights::of(plan);
         for step in [Last::Lights, Last::Livestock, Last::Cats, Last::Smoke] {
             self.finish(world, &planned, &lights, step)?;

@@ -121,7 +121,7 @@ impl Table {
                     m[1],
                     m[2] + o.velocity[2] * 0.05,
                 ];
-                self.host.report_mob(u, o.teleport.unwrap_or(f));
+                self.host.report_mob(u, o.teleport.unwrap_or(f), false);
             }
         }
         self.side.publish(&mut self.host, 1000.0).unwrap();
