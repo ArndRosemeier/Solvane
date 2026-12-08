@@ -9,6 +9,8 @@
 //! The dressed model is the player's model (clips baked in) with the garments bound to its
 //! joints (Engine `AnimatedModel::attach_meshes`), the hidden skin dropped and each garment
 //! tinted; `World::set_animated_model` puts it on the player while the animation goes on.
+//! Reading the garments and dressing take 100 to 300 ms: a thread does it beside the frames
+//! (the main thread stays clear of heavy work), and the player wears the old outfit meanwhile.
 
 use crate::items_look::ItemLooks;
 use engine::glam::Vec4;
@@ -19,7 +21,8 @@ use solvane_rules::inventory::Inventory;
 use solvane_rules::Rules;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::mpsc::{channel, Receiver, TryRecvError};
+use std::sync::{Arc, Mutex};
 
 /// The material name of the body mesh the garments' hide lists index.
 const BODY_MATERIAL: &str = "skin_body";
@@ -155,24 +158,116 @@ fn grey(a: &mut AlbedoMap) -> f32 {
 
 /// The player's body and the garments it can wear.
 pub struct Wardrobe {
+    closet: Arc<Mutex<Closet>>,
+    /// What the player wears now.
+    pub worn: Vec<Wear>,
+    /// An outfit a thread is dressing now, and where the model will come.
+    dressing: Option<(Vec<Wear>, Receiver<Dressed>)>,
+}
+
+/// What a dressing thread sends back.
+type Dressed = Result<AnimatedModel, String>;
+
+/// The body and the garments read so far (shared with the dressing thread).
+struct Closet {
     dir: PathBuf,
     body: Arc<AnimatedModel>,
     garments: BTreeMap<String, Garment>,
-    /// What the player wears now.
-    pub worn: Vec<Wear>,
 }
 
 impl Wardrobe {
     /// `dir`: the garments folder; `body`: the player's model with its clips.
     pub fn new(dir: &Path, body: Arc<AnimatedModel>) -> Self {
         Wardrobe {
-            dir: dir.to_path_buf(),
-            body,
-            garments: BTreeMap::new(),
+            closet: Arc::new(Mutex::new(Closet {
+                dir: dir.to_path_buf(),
+                body,
+                garments: BTreeMap::new(),
+            })),
             worn: vec![],
+            dressing: None,
         }
     }
 
+    /// The body dressed in `wear`, here and now (tests; the game dresses beside the frames).
+    pub fn dress(&mut self, wear: &[Wear]) -> EngineResult<AnimatedModel> {
+        self.closet
+            .lock()
+            .expect("the wardrobe's closet is not poisoned")
+            .dress(wear)
+    }
+
+    /// Starts dressing what `inv` wears on a thread when it differs from what is worn and
+    /// from what is being dressed. The loading screen calls it early, so the first outfit
+    /// is ready when the world shows.
+    pub fn begin(&mut self, rules: &Rules, looks: &ItemLooks, inv: &Inventory) -> EngineResult<()> {
+        let want = outfit(rules, looks, inv);
+        let under_way = self.dressing.as_ref().is_some_and(|(w, _)| *w == want);
+        if want == self.worn || under_way {
+            return Ok(());
+        }
+        let (tx, rx) = channel();
+        let closet = self.closet.clone();
+        let wear = want.clone();
+        std::thread::Builder::new()
+            .name("wardrobe".into())
+            .spawn(move || {
+                engine::parallel::background_thread();
+                let dressed = closet
+                    .lock()
+                    .map_err(|_| "a dressing thread panicked".to_string())
+                    .and_then(|mut c| c.dress(&wear).map_err(|e| e.to_string()));
+                // (A newer outfit may be wanted by now: then nobody takes this one.)
+                let _ = tx.send(dressed);
+            })?;
+        self.dressing = Some((want, rx));
+        Ok(())
+    }
+
+    /// Whether an outfit is still being dressed.
+    pub fn busy(&self) -> bool {
+        self.dressing.is_some()
+    }
+
+    /// Puts what `inv` wears on `player` once it is dressed; true in the frame it changed.
+    /// A verify run dresses at once, so its frames stay the same.
+    pub fn sync(
+        &mut self,
+        world: &mut World,
+        player: EntityId,
+        rules: &Rules,
+        looks: &ItemLooks,
+        inv: &Inventory,
+    ) -> EngineResult<bool> {
+        if std::env::var_os("ENGINE_VERIFY").is_some_and(|v| !v.is_empty()) {
+            let want = outfit(rules, looks, inv);
+            if want == self.worn {
+                return Ok(false);
+            }
+            let dressed = self.dress(&want)?;
+            world.set_animated_model(player, Arc::new(dressed))?;
+            self.worn = want;
+            return Ok(true);
+        }
+        self.begin(rules, looks, inv)?;
+        let Some((_, rx)) = self.dressing.as_ref() else {
+            return Ok(false);
+        };
+        let dressed = match rx.try_recv() {
+            Ok(d) => d,
+            Err(TryRecvError::Empty) => return Ok(false),
+            Err(TryRecvError::Disconnected) => Err("the dressing thread stopped".to_string()),
+        };
+        let (want, _) = self.dressing.take().expect("an outfit was being dressed");
+        let dressed = dressed
+            .map_err(|e| EngineError::InvalidValue(format!("dressing the player failed: {e}")))?;
+        world.set_animated_model(player, Arc::new(dressed))?;
+        self.worn = want;
+        Ok(true)
+    }
+}
+
+impl Closet {
     /// A garment of this body, loaded once. Missing or broken is an error
     /// that names the file: the game never leaves a garment off quietly.
     fn garment(&mut self, id: &str) -> EngineResult<&Garment> {
@@ -254,26 +349,9 @@ impl Wardrobe {
                 .collect();
             body.indices = kept;
         }
+        // The shared maps' hashes, here and not on the main thread.
+        model.prepare();
         Ok(model)
-    }
-
-    /// Puts what `inv` wears on `player` when it changed; true when it did.
-    pub fn sync(
-        &mut self,
-        world: &mut World,
-        player: EntityId,
-        rules: &Rules,
-        looks: &ItemLooks,
-        inv: &Inventory,
-    ) -> EngineResult<bool> {
-        let want = outfit(rules, looks, inv);
-        if want == self.worn {
-            return Ok(false);
-        }
-        let dressed = self.dress(&want)?;
-        world.set_animated_model(player, Arc::new(dressed))?;
-        self.worn = want;
-        Ok(true)
     }
 }
 
