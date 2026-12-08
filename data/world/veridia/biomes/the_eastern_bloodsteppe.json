@@ -92,6 +92,7 @@
     "rock_tint": "#E8A888",
     "talus_rocks": 0.8,
     "brush": 0.3,
-    "monoliths": 0.6
+    "monoliths": 0.6,
+    "sprigs": 0.4
   }
 }

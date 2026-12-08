@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.156 (2026-12-08)
+- **Low sage and scrub spread over all the open ground**, not only the scrub patches: recipe scatter `sprigs` (Red Crags 1.0, Bloodsteppe 0.4, Pineward 0.3), small shrubs of the region's kind every few metres in loose drifts. The dry regions' saltbush and sage are pale grey-green now instead of dark green. Shots `calibration/regions/red_crags/shots/road*-v5.png`.
+
 ## 0.155 (2026-12-08)
 - **Loose stones and wheel ruts on the ground near the player** (Arnd: the regions were smooth and boring next to their targets). Engine 0.212 `GroundLayers::with_stones`: real little stones lying on a texture set near the camera, made on the GPU like the grass. Ground sets in a recipe take `stones` {amount, size, color}: red sandstone grit and chips on the Red Crags' sand, scrub and tops, a scree of them on the talus; fewer on the Bloodsteppe; grey stones on the Pineward's track, scree and banks. Recipe ground `ruts` paints two wheel tracks along a region's roads in a darker set (new textures `red_ruts`, `forest_ruts`). Shots `calibration/regions/red_crags/shots/road*-v4.png`.
 
