@@ -55,6 +55,7 @@ use solvane_game::portals::{self, PortalLooks, Portals, Stone};
 use solvane_game::quest_ui::QuestUi;
 use solvane_game::remote::Others;
 use solvane_game::sky_clock::SkyClock;
+use solvane_game::sounds::Sounds;
 use solvane_game::space::LandSpace;
 use solvane_game::townsfolk::{Folk, FolkSpec};
 use solvane_game::wildlife::Wildlife;
@@ -74,7 +75,8 @@ const FOV_Y: f32 = 50.0;
 const PORTAL_DEMO_TO: &str = "west_way_spire";
 
 fn ground_at(land: &Continent, p: Vec3) -> f32 {
-    land.height(p.x, p.z)
+    // (Under the land, in a dungeon: its floor.)
+    solvane_game::dungeon::ground_under(land, p.x, p.z, p.y)
 }
 
 /// The camp the demo bot fights at.
@@ -86,6 +88,19 @@ fn root() -> PathBuf {
 
 fn setting(name: &str) -> Option<String> {
     std::env::var(name).ok().filter(|v| !v.trim().is_empty())
+}
+
+/// Whether this run is silent. Arnd (2026-12-08): test runs start mute.
+/// A demo (`SOLVANE_DEMO`) or verify run is mute, a played game is not;
+/// `SOLVANE_MUTE=1` mutes any run and `SOLVANE_MUTE=0` lets a test run be
+/// heard. Everything still plays (music, the bard, every sound), unheard.
+fn muted() -> EngineResult<bool> {
+    match setting("SOLVANE_MUTE").as_deref() {
+        Some("1") => Ok(true),
+        Some("0") => Ok(false),
+        Some(other) => Err(bad(format!("SOLVANE_MUTE is `{other}`: use 1 (mute) or 0 (heard)"))),
+        None => Ok(std::env::var_os("ENGINE_VERIFY").is_some() || setting("SOLVANE_DEMO").is_some()),
+    }
 }
 
 fn bad(e: impl std::fmt::Display) -> EngineError {
@@ -414,7 +429,12 @@ impl Cam {
             .cast_sphere_ignoring(pivot, -forward, 0.25, want, me)
             .map_or(want, |hit| (hit.distance - 0.1).max(0.6));
         let mut eye = pivot - forward * room;
-        eye.y = eye.y.max(land.height(eye.x, eye.z) + 0.5);
+        // On the land the eye stays above it (a slope behind the player).
+        // Under it, in a dungeon, the rock is a collider and the sweep above
+        // has kept the eye in the air.
+        if feet.y > land.height(feet.x, feet.z) - 1.0 {
+            eye.y = eye.y.max(land.height(eye.x, eye.z) + 0.5);
+        }
         world.look_first_person(eye, self.yaw, self.pitch);
     }
 }
@@ -633,6 +653,7 @@ fn check_assets() -> EngineResult<()> {
     missing.extend(solvane_game::livestock::missing_files(&root()));
     missing.extend(solvane_game::town_cats::missing_files(&root()));
     missing.extend(solvane_game::wildlife::missing_files(&root()));
+    missing.extend(solvane_game::sounds::missing_files(&root()));
     missing.extend(solvane_game::soundtrack::missing_files(&root()));
     let folk = FolkSpec::load(&root()).map_err(bad)?;
     missing.extend(solvane_game::townsfolk::missing_files(&root(), &folk));
@@ -790,10 +811,16 @@ fn main() -> EngineResult<()> {
         play = Some(start_play(rules, None, false, coop.clone())?);
     }
     let mut entering: Option<(CharacterSave, Coop, u32)> = None;
+    let mute = muted()?;
     // The front end has the theme; the world's own music takes over inside.
     let mut front_music = Soundtrack::load(&root(), now_s() ^ 0x5EED).map_err(bad)?;
     Engine::run_with_settings("Solvane", settings, move |world, frame| {
         if frame.first {
+            // Test runs are silent (the front end and the world alike).
+            world.audio_mut().set_muted(mute);
+            if mute {
+                println!("solvane: muted (a test run; SOLVANE_MUTE=0 to hear it)");
+            }
             // Escape is the game's: it clears the target or opens the game menu.
             world.set_escape_quits(false);
             // The guard on the main thread: every frame of 25 ms or more is
@@ -955,6 +982,11 @@ fn start_play(
             )
         })
         .collect::<EngineResult<Vec<_>>>()?;
+    // ... and what stands in it: the prop models, made ready here.
+    let dungeon_props = dungeon_looks
+        .iter()
+        .map(|l| solvane_game::dungeon::DungeonProps::load(l, &root().join("assets/props")))
+        .collect::<EngineResult<Vec<_>>>()?;
     let portal_stone = Stone::load(&land::textures_dir())?;
     let looks = CreatureLooks::load(&root().join("../data/looks/creatures.json")).map_err(bad)?;
     let encounters = EncountersFile::load(&root().join("../data/encounters.json")).map_err(bad)?;
@@ -987,7 +1019,12 @@ fn start_play(
         host.spawn_camps(camps, &camp_ground).map_err(bad)?;
     }
     let creature_models =
-        CreatureModels::load(&root().join("assets/creatures"), looks, &creatures)?;
+        CreatureModels::load(
+            &root().join("assets/creatures"),
+            &root().join("../assets"),
+            looks,
+            &creatures,
+        )?;
     // Butterflies, songbirds, midges, fireflies and moths round the player.
     let mut ambient =
         solvane_game::ambient::Ambient::new(area.clone(), continent.clone(), 0x0501_7A2E)?;
@@ -1179,6 +1216,37 @@ fn start_play(
             way_in = Some(way);
         }
     }
+    // SOLVANE_AT=<x>,<z>[,<yaw>]: start at that spot of the map, for a shot
+    // of something that stands there (a camp, a doorway). With
+    // <x>,<y>,<z>,<yaw> the start is a dungeon's floor near that height.
+    let mut start_floor = None;
+    if let Some(v) = setting("SOLVANE_AT") {
+        let n: Vec<f32> = v
+            .split(',')
+            .map(|s| s.trim().parse::<f32>())
+            .collect::<Result<_, _>>()
+            .map_err(|e| bad(format!("SOLVANE_AT={v}: {e}")))?;
+        match n[..] {
+            [x, z] => start.at = [x, z],
+            [x, z, yaw] => {
+                start.at = [x, z];
+                start.yaw_deg = yaw;
+            }
+            [x, y, z, yaw] => {
+                start.at = [x, z];
+                start.yaw_deg = yaw;
+                start_floor = Some(
+                    solvane_game::dungeon::camp_floor(&continent, x, z, y)
+                        .map_err(|e| bad(format!("SOLVANE_AT={v}: {e}")))?,
+                );
+            }
+            _ => {
+                return Err(bad(format!(
+                    "SOLVANE_AT={v}: use x,z or x,z,yaw or x,y,z,yaw"
+                )))
+            }
+        }
+    }
     if inn_demo && way_in.is_none() {
         return Err(bad("SOLVANE_DEMO=inn needs SOLVANE_START=<town>:inn"));
     }
@@ -1233,7 +1301,7 @@ fn start_play(
     }
     let feet0 = Vec3::new(
         start.at[0],
-        continent.height(start.at[0], start.at[1]) + 0.05,
+        start_floor.unwrap_or_else(|| continent.height(start.at[0], start.at[1])) + 0.05,
         start.at[1],
     );
     // A saved character stands where it was (on this map), else at the start.
@@ -1257,9 +1325,11 @@ fn start_play(
         .and_then(|c| c.place.as_ref())
         .filter(|p| p.map == map_id)
     {
+        // (In a dungeon: on its floor, not on the hill above.)
         feet0 = Vec3::new(
             p.feet[0],
-            continent.height(p.feet[0], p.feet[2]) + 0.05,
+            solvane_game::dungeon::ground_under(&continent, p.feet[0], p.feet[2], p.feet[1])
+                + 0.05,
             p.feet[2],
         );
         start.yaw_deg = p.yaw_deg;
@@ -1596,6 +1666,15 @@ fn start_play(
     let mut stage = Stage::default();
     let mut spell_fx =
         SpellFx::load(&root().join("../data/fx.json"), &root().join("assets/fx")).map_err(bad)?;
+    // Every sound that is not music (systems/SOUNDS.md): the fight, steps, the HUD,
+    // animals and the air of a place, from data/sounds.json. A book that names a
+    // set, a family or a weapon it has no sound for stops the game here.
+    let mut sounds = Sounds::load(&root())?;
+    let wrong = (sounds.book()).problems(rules, Some(&solvane_game::sounds::sounds_dir(&root())));
+    if !wrong.is_empty() {
+        return Err(bad(format!("data/sounds.json:\n  {}", wrong.join("\n  "))));
+    }
+    let mut ui_open = false;
     // A bard who keeps songs up is heard: one improvised piece per bard (systems/MUSIC.md).
     let mut bard_music =
         BardMusic::load(&root().join("../data/music.json"), now_s() as u32).map_err(bad)?;
@@ -1672,8 +1751,6 @@ fn start_play(
         }
     };
     let mut drawn_yaw = start.yaw_deg;
-    let step_dirt = Sound::stock(Stock::KnockSoft, 0);
-    let step_stone = Sound::stock(Stock::KnockHard, 0);
     let mut steps = 0u32;
     let (mut was_airborne, mut moved_m, mut last_feet) = (false, 0.0f32, None::<Vec3>);
     let mut states_seen = BTreeSet::new();
@@ -1719,6 +1796,7 @@ fn start_play(
             world.set_weathering(Weathering::new(0.6, 0.7)?.edge_width(0.05)?);
             world.set_camera_lens(FOV_Y, 0.1);
             world.set_sim_rate(Some(TICK_HZ))?;
+            sounds.mix(world);
             // The cats' crowds (a far model per coat) are made here, under
             // the loading screen, not when the first town is drawn.
             towns.prepare_animals(world)?;
@@ -1882,6 +1960,9 @@ fn start_play(
                     Some(id) => {
                         eprintln!("solvane: drew the town {id}");
                         folk_come(&mut folk, &towns, &id)?;
+                        if let Some(p) = towns.planned_of(&id) {
+                            sounds.town_drawn(&p.plan, &|x, z| continent.height(x, z));
+                        }
                         *drawn += 1;
                     }
                     None => break,
@@ -1901,14 +1982,24 @@ fn start_play(
                 |x, z| continent.height(x, z),
             )?;
             world.report("travel_nodes", built);
-            // The dungeons' own lights and still pools (the rock is the land's).
-            let mut lamps = 0;
-            for (w, looks) in continent.dungeons.iter().zip(&dungeon_looks) {
-                lamps += solvane_game::dungeon::spawn_dungeon(world, w, &looks.lights)?
-                    .lamps
-                    .len();
+            for node in host.travel_nodes() {
+                let (x, z) = (node.at[0], node.at[1]);
+                sounds.add_emitter("travel_node", Vec3::new(x, continent.height(x, z) + 1.5, z));
+            }
+            // The dungeons' own lights, dressing and still pools (the rock is the land's).
+            let (mut lamps, mut props) = (0, 0);
+            for ((w, looks), models) in (continent.dungeons.iter())
+                .zip(&dungeon_looks)
+                .zip(&dungeon_props)
+            {
+                let shown = solvane_game::dungeon::spawn_dungeon(world, w, looks, models, &|x, z| {
+                    continent.height(x, z)
+                })?;
+                lamps += shown.lamps.len();
+                props += shown.props;
             }
             world.report("dungeon_lamps", lamps);
+            world.report("dungeon_props", props);
             let b = world.spawn_animated_shared(
                 rig.model.clone(),
                 Place::new(feet0.x, feet0.y, feet0.z)
@@ -1928,6 +2019,11 @@ fn start_play(
         }
         if let (Some(since), Some(b)) = (ground_since, body) {
             let ready = world.prepare_stream(load_budget.as_secs_f32());
+            // The short sounds are decoded by now, or nearly (a worker
+            // thread does it while the land loads).
+            if sounds.loading()?.is_some() {
+                return Ok(());
+            }
             // A stream that is never ready (far from any ground) still lets
             // the game start after 30 s, as before.
             if !ready && frame.time - since < 30.0 {
@@ -2175,6 +2271,7 @@ fn start_play(
             last_feet = None;
             crossed += 1;
             crossed_at = Some(now);
+            sounds.portal_step(world, feet + Vec3::Y)?;
             eprintln!("solvane: through a doorway to {:.0} {:.0}", feet.x, feet.z);
         }
         // Inside a dungeon the eye opens up less than outside (its looks
@@ -2203,6 +2300,9 @@ fn start_play(
                 a.frames, a.worst_slice_ms, a.last_steps_ms
             );
             folk_come(&mut folk, &towns, &id)?;
+            if let Some(p) = towns.planned_of(&id) {
+                sounds.town_drawn(&p.plan, &|x, z| continent.height(x, z));
+            }
         }
         {
             let a = towns.arrivals();
@@ -2322,6 +2422,45 @@ fn start_play(
             world.report("fireflies", small.firefly_patches as u32);
             world.report("moths", small.moths as u32);
         }
+        parts.mark(world, "wildlife and small life");
+        // The air of the place (its bed, birds, a forge near) and who calls.
+        {
+            use engine::critters::Habitat;
+            let (town, room) = sounds.town_at(feet);
+            let land = match ambient.habitat(feet.x, feet.z) {
+                Habitat::Water => "water",
+                Habitat::Wood | Habitat::WoodEdge => "wood",
+                _ if continent.coast_distance(feet.x, feet.z).abs() < 60.0 => "shore",
+                _ => "open",
+            };
+            let roofed = cam.indoors > 0.5;
+            let place = solvane_game::sounds::Place {
+                hour,
+                roofed,
+                town,
+                room: room.filter(|_| roofed),
+                land,
+            };
+            sounds.update(world, feet, &place, frame.dt)?;
+            if sounds.calls_due(frame.dt) {
+                let callers = solvane_game::sounds::callers(
+                    &host,
+                    &towns,
+                    &wildlife,
+                    sounds.book(),
+                    feet,
+                    &|x, z| continent.height(x, z),
+                );
+                sounds.calls(world, feet, &callers)?;
+            }
+            let st = sounds.stats;
+            world.report("sounds_played", st.played);
+            world.report("sound_beds", st.beds);
+            world.report("sound_calls", st.calls + st.spots);
+            world.report("sounds_of_the_fight", st.fight);
+            world.report("muted", world.audio().muted());
+        }
+        parts.mark(world, "sounds");
         if let Some(l) = towns.livestock() {
             let (herds, animals) = l.herds().counts();
             world.report("herds", herds);
@@ -2370,7 +2509,14 @@ fn start_play(
                 let models = creature_models.looks.models_of(&m.creature).map_err(bad)?;
                 let model = models[m.variant % models.len()].clone();
                 let cm = &creature_models.models[&model];
-                let at = Vec3::new(m.feet[0], area.height(m.feet[0], m.feet[2]), m.feet[2]);
+                // On the land, or on a dungeon's floor (the host knows the height).
+                let at = Vec3::new(
+                    m.feet[0],
+                    solvane_game::dungeon::ground_under(
+                        &continent, m.feet[0], m.feet[2], m.feet[1],
+                    ),
+                    m.feet[2],
+                );
                 let e = world.spawn_animated_shared(
                     cm.model.clone(),
                     Place::new(at.x, at.y, at.z)
@@ -2411,7 +2557,10 @@ fn start_play(
             let mut f = o.teleport.map_or(mb.feet, Vec3::from_array);
             f.x += o.velocity[0] * frame.dt;
             f.z += o.velocity[2] * frame.dt;
-            f.y = area.height(f.x, f.z);
+            // A mob that stands still keeps its ground.
+            if f.x != mb.feet.x || f.z != mb.feet.z || o.teleport.is_some() {
+                f.y = solvane_game::dungeon::ground_under(&continent, f.x, f.z, f.y);
+            }
             mb.feet = f;
             let scale = creature_models.models[&mb.model].scale;
             world.set_place(
@@ -2626,14 +2775,21 @@ fn start_play(
         let looking =
             solvane_game::bodies::look_at_targets(world, host.fight(), &bodies, &mut headless);
         most_looking = most_looking.max(looking);
+        // Where each unit's body is, for the sounds of this frame's events.
+        let heard_at: BTreeMap<UnitId, Vec3> = (bodies.units.iter())
+            .filter_map(|(u, b)| {
+                let m = world.world_transform(b.entity).ok()?;
+                Some((*u, m.w_axis.truncate() + Vec3::Y * b.height_m * 0.6))
+            })
+            .collect();
         for e in stage.due(now) {
             if let Some((line, tone)) = view::log_line(&host, who, &e) {
                 combat_hud.say(line, tone.style());
             }
+            sounds.on_event(world, &e, &host, who, &|u| {
+                (heard_at.get(&u).copied()).or_else(|| wildlife.body_feet(u).map(|f| f + Vec3::Y * 0.5))
+            })?;
             match &e {
-                Event::Landed { who: w, fall_m } if *w == who && *fall_m > 0.2 => {
-                    world.play_sound(&step_dirt, PlaySound::at(feet).volume(0.5).pitch(0.8));
-                }
                 Event::Arrived { .. } => arrived += 1,
                 Event::LevelUp { who: w, .. } if *w == who => {
                     levels_gained += 1;
@@ -2662,17 +2818,6 @@ fn start_play(
                                     + Vec3::Y * b.height_m * 0.7
                             });
                             ambient.startle(at, 14.0);
-                            let pitch = if *crit {
-                                0.7
-                            } else {
-                                0.95 + (hits_seen % 4) as f32 * 0.05
-                            };
-                            world.play_sound(
-                                &step_stone,
-                                PlaySound::at(at)
-                                    .volume(if *crit { 0.55 } else { 0.35 })
-                                    .pitch(pitch),
-                            );
                             if *user == my_unit || *target == my_unit {
                                 let own = *target == my_unit;
                             let head = head_of(world, &host, &bodies, &wildlife, *target, own);
@@ -2729,14 +2874,6 @@ fn start_play(
                                 if let Some(b) = bodies.get(*unit) {
                                     world.remove_label(b.entity);
                                 }
-                                let at = bodies
-                                    .get(*unit)
-                                    .and_then(|b| world.world_transform(b.entity).ok())
-                                    .map_or(feet, |m| m.w_axis.truncate());
-                                world.play_sound(
-                                    &step_dirt,
-                                    PlaySound::at(at).volume(0.6).pitch(0.6),
-                                );
                             }
                         }
                         FightEvent::Disengaged { unit } if *unit == my_unit => {
@@ -2787,13 +2924,50 @@ fn start_play(
                         .road_at(feet.x, feet.z)
                         .is_some_and(|r| r.distance < r.width_m * 0.5),
                 };
-                let (sound, volume) = if on_road {
-                    (&step_stone, 0.12)
+                // What the foot comes down on: a floor, water, a street, a
+                // road, else the land's own cover.
+                use engine::critters::Habitat;
+                let paint = towns.map().paint(feet.x, feet.z);
+                let wet = (continent.water_level(feet.x, feet.z)).is_some_and(|l| l > feet.y + 0.03);
+                let ground = if cam.indoors > 0.5 && sounds.town_at(feet).1.is_some() {
+                    "wood"
+                } else if cam.indoors > 0.5 {
+                    "stone"
+                } else if wet {
+                    "water"
+                } else if paint.as_ref().is_some_and(|p| p.paved > 0.5) {
+                    "stone"
+                } else if paint.as_ref().is_some_and(|p| p.gravel > 0.5) || on_road {
+                    "gravel"
+                } else if paint.as_ref().is_some_and(|p| p.earth > 0.5) {
+                    "dirt"
                 } else {
-                    (&step_dirt, 0.18)
+                    match ambient.habitat(feet.x, feet.z) {
+                        Habitat::Wood => "leaves",
+                        Habitat::Bare => "dirt",
+                        _ if continent.coast_distance(feet.x, feet.z).abs() < 12.0 => "sand",
+                        _ => "grass",
+                    }
                 };
-                let pitch = 0.9 + (steps % 5) as f32 * 0.05;
-                world.play_sound(sound, PlaySound::at(feet).volume(volume).pitch(pitch));
+                let armour = {
+                    use solvane_game::sounds::Cast;
+                    let cast = solvane_game::sounds::HostCast { host: &host, book: sounds.book() };
+                    cast.voice(my_unit).map_or("none".to_string(), |v| v.armour)
+                };
+                sounds.step(world, feet, ground, &armour, 1.0)?;
+            }
+        }
+
+        // The HUD's own sounds: a click on it, a window opening or closing.
+        {
+            let ctx = frame.ui.ctx();
+            if ctx.input(|i| i.pointer.primary_clicked()) && ctx.wants_pointer_input() {
+                sounds.ui(world, "click")?;
+            }
+            let open = inv_ui.open || quest_ui.open() || paused;
+            if open != ui_open {
+                sounds.ui(world, if open { "open" } else { "close" })?;
+                ui_open = open;
             }
         }
 
@@ -3236,7 +3410,14 @@ fn start_play(
         // (Not while SOLVANE_HERD holds the camera on a herd far off: the land streams
         // round the camera there, not round the player.)
         if shot_herd.is_none() && shot_cat.is_none() {
-            world.check("the player stays on the land", feet.y > ground - 0.6);
+            // (On it, or under it in a dungeon's air.)
+            let in_dungeon = continent
+                .dungeon_at(feet.x, feet.z)
+                .is_some_and(|w| w.open((feet + Vec3::Y).to_array()) > 0.0);
+            world.check(
+                "the player stays on the land",
+                feet.y > ground - 0.6 || in_dungeon,
+            );
         }
         if let Some(last) = last_feet {
             moved_m += Vec3::new(feet.x - last.x, 0.0, feet.z - last.z).length();
@@ -3253,9 +3434,14 @@ fn start_play(
         }
         for b in mob_bodies.values() {
             let p = world.world_transform(b.entity)?.w_axis.truncate();
+            // On the land, or under it on a dungeon's floor.
+            let land = continent.height(p.x, p.z);
+            let floor = continent
+                .dungeon_at(p.x, p.z)
+                .and_then(|w| w.floor_below([p.x, p.y + 1.5, p.z], 5.0));
             world.check(
                 "mobs stand on the land",
-                (p.y - area.height(p.x, p.z)).abs() < 0.3,
+                (p.y - land).abs() < 0.3 || floor.is_some_and(|f| (p.y - f).abs() < 0.3),
             );
         }
         if bot.phase() == solvane_game::bot::FightPhase::Done {
@@ -3277,6 +3463,8 @@ fn start_play(
             world.check("the gnoll died", kills >= 1);
             world.check("the player lived", !player_died);
             world.check("blows landed", hits_seen > 5);
+            world.check("the fight was heard", sounds.stats.fight > 10);
+            world.check("the place has its air", sounds.stats.beds >= 1);
             world.check(
                 "the gnoll attacked and died on screen",
                 mob_states_seen.contains("attack") && mob_states_seen.contains("death"),

@@ -1,7 +1,6 @@
 {
   "name": "lightning",
   "layers": [
-    { "phase": "impact", "at": "between", "kind": "sound", "file": "sounds/lightning.mp3" },
     { "phase": "cast", "at": "caster_hand", "fade_out": 0.1,
       "kind": "volume", "look": "glow", "color": "#cfe0ff", "radius": [0.04, 0.14], "heat": [1, 5], "detail": 7 },
     { "phase": "cast", "at": "caster_hand", "kind": "particles", "rate": 60,

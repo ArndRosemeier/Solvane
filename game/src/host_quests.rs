@@ -1,15 +1,17 @@
 //! Quests on the host: talking to the named people of `quests.json`, taking
 //! and giving up quests, kills and places counting towards them, and the
 //! rewards (XP through [`Host::grant_xp`], coin into the purse, faction
-//! standing). The rules are `solvane_rules::quests`; this decides who may talk
+//! standing). Collecting is real: quest things drop onto bodies
+//! ([`Host::quest_drops`]), collect steps count the bags after every change
+//! to them ([`Host::quest_items`]), and handing in takes the things. The rules are `solvane_rules::quests`; this decides who may talk
 //! to whom (near enough, alive) and tells the world ([`Event::Said`],
 //! [`Event::Quest`]).
 
 use super::{flat, Event, Host, Refused};
 use crate::host::XpFrom;
 use crate::intent::PlayerId;
-use solvane_rules::inventory::ItemOp;
-use solvane_rules::quests::{News, QuestBook, Reply, Speaker};
+use solvane_rules::inventory::{Goods, Inventory, ItemOp, Loc, Thing};
+use solvane_rules::quests::{News, QuestBook, Reply, Speaker, Step};
 use solvane_rules::UnitId;
 use std::sync::Arc;
 
@@ -22,6 +24,15 @@ pub struct QuestPlace {
     pub id: String,
     pub at: [f32; 2],
     pub radius: f32,
+}
+
+/// How many of the things the collect step `s` takes are in `inv`'s bags.
+pub fn held(inv: &Inventory, s: &Step) -> u32 {
+    (inv.cells().into_iter())
+        .filter_map(|(_, st)| st)
+        .filter(|st| matches!(&st.thing, Thing::Goods(g) if s.takes(g)))
+        .map(|st| st.count)
+        .sum()
 }
 
 impl Host {
@@ -102,6 +113,8 @@ impl Host {
         let (Some(book), Some(speaker)) = (self.quest_book.clone(), self.speaker(who)) else {
             return;
         };
+        // What is handed in must be in the bags now.
+        self.quest_items(who);
         let rules = self.rules;
         let p = self.players.get_mut(&who).expect("checked in may_talk");
         let r = match keyword {
@@ -140,7 +153,11 @@ impl Host {
             return;
         };
         match book.accept(&mut p.kit.quests, quest, p.kit.level) {
-            Ok(news) => self.quest_news(who, news),
+            Ok(news) => {
+                self.quest_news(who, news);
+                // Fangs looted before the quest was taken count from the start.
+                self.quest_items(who);
+            }
             Err(why) => self.emit(Event::QuestRefused {
                 who,
                 quest: quest.to_string(),
@@ -159,6 +176,20 @@ impl Host {
         if let Some(news) = book.abandon(&mut p.kit.quests, quest) {
             self.quest_news(who, news);
         }
+    }
+
+    /// Demos and verify runs: `who` is on `quest` at once (no giver near),
+    /// with `things` in the bags.
+    pub fn demo_quest(&mut self, who: PlayerId, quest: &str, things: Vec<(Thing, u32)>) {
+        let rules = self.rules;
+        let Some(p) = self.players.get_mut(&who) else {
+            return;
+        };
+        for (thing, count) in things {
+            let _ = p.inventory.apply(rules, ItemOp::Take { thing, count });
+        }
+        (p.kit.quests.active).insert(quest.to_string(), Default::default());
+        self.quest_items(who);
     }
 
     /// A mob died: it counts for everyone who shares its XP (the party in range).
@@ -181,20 +212,131 @@ impl Host {
             .filter(|(_, p)| flat(p.feet, at) <= range)
             .map(|(w, _)| *w)
             .collect();
+        // The body holds the quest things of the player whose loot it is
+        // (`roll_loot`). The others who share the kill get theirs straight
+        // into their bags: collect credit goes to everyone on the quest.
+        let owner = self.loot_owner(unit, killer);
+        let rules = self.rules;
         for w in who {
-            // One roll per kill and player, from the loot seed and the unit.
-            let roll = {
-                let mut z = self.loot_seed
-                    ^ (unit as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
-                    ^ (w.0 as u64) << 56
-                    ^ self.tick;
-                z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-                z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-                ((z ^ (z >> 31)) >> 40) as f32 / (1u64 << 24) as f32
-            };
             let p = self.players.get_mut(&w).expect("listed above");
-            for n in book.on_kill(&mut p.kit.quests, &creature, roll) {
+            for n in book.on_kill(&mut p.kit.quests, &creature) {
                 self.quest_news(w, n);
+            }
+            if Some(w) == owner {
+                continue;
+            }
+            let mut taken = vec![];
+            for g in self.quest_drops(w, unit, &creature) {
+                let (name, thing) = (g.name.clone(), Thing::Goods(g));
+                let p = self.players.get_mut(&w).expect("listed above");
+                match p.inventory.apply(rules, ItemOp::Take { thing, count: 1 }) {
+                    Ok(_) => taken.push(name),
+                    Err(why) => self.emit(Event::ItemRefused { who: w, why }),
+                }
+            }
+            if !taken.is_empty() {
+                self.emit(Event::Looted {
+                    who: w,
+                    corpse: unit,
+                    coin: 0,
+                    things: taken,
+                });
+                self.quest_items(w);
+            }
+        }
+    }
+
+    /// The quest things the kill of `unit` (a `creature`) leaves on its body
+    /// for `who`, whose loot it is: one for each collect step they are on
+    /// that names the creature, by the step's chance. One roll per kill,
+    /// player and step, from the loot seed (replays, co-op).
+    pub(super) fn quest_drops(&self, who: PlayerId, unit: UnitId, creature: &str) -> Vec<Goods> {
+        let (Some(book), Some(p)) = (self.quest_book.as_deref(), self.players.get(&who)) else {
+            return vec![];
+        };
+        // What lies unlooted on their other kills counts as had: two bodies
+        // never hold three fetishes for a quest that asks for two.
+        let lying = |s: &Step| -> u32 {
+            (self.corpses.values())
+                .filter(|c| c.owner == who)
+                .flat_map(|c| &c.things)
+                .filter(|(t, _)| matches!(t, Thing::Goods(g) if s.takes(g)))
+                .map(|(_, n)| *n)
+                .sum()
+        };
+        let roll = |salt: u64| {
+            let mut z = self.loot_seed
+                ^ (unit as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
+                ^ (who.0 as u64) << 56
+                ^ salt << 40
+                ^ self.tick;
+            z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+            ((z ^ (z >> 31)) >> 40) as f32 / (1u64 << 24) as f32
+        };
+        (book.drops(&p.kit.quests, creature, &|s| {
+            held(&p.inventory, s) + lying(s)
+        }))
+        .into_iter()
+        .enumerate()
+        .filter(|(i, d)| roll(*i as u64) < d.chance)
+        .map(|(_, d)| d.thing)
+        .collect()
+    }
+
+    /// `who`'s bags changed, or they took a quest: collect steps count what
+    /// the bags hold now. Called after every change to a player's things.
+    pub(super) fn quest_items(&mut self, who: PlayerId) {
+        let Some(book) = self.quest_book.clone() else {
+            return;
+        };
+        let Some(p) = self.players.get_mut(&who) else {
+            return;
+        };
+        if p.kit.quests.active.is_empty() {
+            return;
+        }
+        let inv = &p.inventory;
+        let news = book.on_items(&mut p.kit.quests, &|s| held(inv, s));
+        for n in news {
+            self.quest_news(who, n);
+        }
+    }
+
+    /// The things of `quest`'s collect steps leave `who`'s bags: handed in
+    /// (what each step asked for), or the quest given up. A quest thing has
+    /// no other use, so none of it stays behind either way; trophies are
+    /// ordinary loot and stay unless handed in.
+    fn quest_things_leave(&mut self, who: PlayerId, quest: &str, handed_in: bool) {
+        let Some(book) = self.quest_book.clone() else {
+            return;
+        };
+        let rules = self.rules;
+        let Some(p) = self.players.get_mut(&who) else {
+            return;
+        };
+        for s in book.takes(quest) {
+            let mut left = match (s.trophy.is_some(), handed_in) {
+                (true, true) => s.count,
+                (true, false) => 0,
+                (false, _) => u32::MAX,
+            };
+            let stacks: Vec<(Loc, u32)> = (p.inventory.cells().into_iter())
+                .filter_map(|(l, st)| st.map(|st| (l, st)))
+                .filter(|(_, st)| matches!(&st.thing, Thing::Goods(g) if s.takes(g)))
+                .map(|(l, st)| (l, st.count))
+                .collect();
+            for (from, n) in stacks {
+                let count = n.min(left);
+                if count == 0 {
+                    break;
+                }
+                if p.inventory
+                    .apply(rules, ItemOp::Give { from, count })
+                    .is_ok()
+                {
+                    left -= count;
+                }
             }
         }
     }
@@ -229,8 +371,12 @@ impl Host {
 
     /// Tells the world and pays what a quest finished brings.
     fn quest_news(&mut self, who: PlayerId, news: News) {
+        if let News::Abandoned { quest } = &news {
+            self.quest_things_leave(who, &quest.clone(), false);
+        }
         if let News::Completed { quest, reward } = &news {
             let (quest, reward) = (quest.clone(), reward.clone());
+            self.quest_things_leave(who, &quest, true);
             if let Some(p) = self.players.get_mut(&who) {
                 if reward.coin > 0 {
                     let _ = p.inventory.apply(self.rules, ItemOp::Coin(reward.coin));
@@ -241,6 +387,8 @@ impl Host {
             }
             self.emit(Event::Quest { who, news });
             self.grant_xp(who, reward.xp, XpFrom::Quest { id: quest });
+            // Another quest may have counted the same things.
+            self.quest_items(who);
             return;
         }
         self.emit(Event::Quest { who, news });
@@ -393,6 +541,244 @@ mod tests {
         assert!(p.kit.xp > xp0 || p.kit.level > 10, "XP paid");
         assert!(p.kit.quests.done.contains("redjaws_by_the_road"));
         assert!(!p.kit.standing.is_empty(), "standing changed");
+    }
+
+    /// Kills a one-hit `creature` in front of `me`; returns its unit.
+    fn kill(h: &mut Host, me: PlayerId, creature: &str) -> UnitId {
+        let prey = h.spawn_test_prey(me, creature, 1.5).unwrap();
+        h.apply_intent(me, Intent::Target(Some(prey as u32)));
+        h.apply_intent(me, Intent::AutoAttack(true));
+        for _ in 0..400 {
+            if !h.fight().unit(prey).alive() {
+                break;
+            }
+            h.tick();
+        }
+        assert!(!h.fight().unit(prey).alive());
+        prey
+    }
+
+    fn count_of(h: &Host, me: PlayerId, name: &str) -> u32 {
+        (h.inventory(me).unwrap().cells().into_iter())
+            .filter_map(|(_, s)| s)
+            .filter(|s| s.thing.name() == name)
+            .map(|s| s.count)
+            .sum()
+    }
+
+    fn quest_news(ev: &[Event]) -> Vec<News> {
+        (ev.iter())
+            .filter_map(|e| match e {
+                Event::Quest { news, .. } => Some(news.clone()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn bone_fetishes_lie_on_the_cacklers_and_the_sergeant_takes_them() {
+        let mut h = host();
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        h.set_quest_person("maren_holt", [2.0, 0.0, 0.0]);
+        // Without the quest a cackler carries no fetish.
+        let first = kill(&mut h, me, "redjaw_bone_cackler");
+        let fetish_on = |h: &Host, u: UnitId| {
+            h.corpses()
+                .find(|(c, _)| *c == u)
+                .is_some_and(|(_, c)| c.things.iter().any(|(t, _)| t.name() == "Bone Fetish"))
+        };
+        assert!(!fetish_on(&h, first));
+        let p = h.players.get_mut(&me).unwrap();
+        p.kit.quests.done.insert("redjaws_by_the_road".into());
+        h.apply_intent(me, Intent::AcceptQuest("the_cacklers_stones".into()));
+        events(&mut h);
+        // With it, each body holds one until two are had: kills alone count nothing.
+        let a = kill(&mut h, me, "redjaw_bone_cackler");
+        let b = kill(&mut h, me, "redjaw_bone_cackler");
+        let c = kill(&mut h, me, "redjaw_bone_cackler");
+        assert!(fetish_on(&h, a) && fetish_on(&h, b));
+        assert!(!fetish_on(&h, c), "two lie unlooted already: no third");
+        assert!(quest_news(&events(&mut h)).is_empty());
+        // The loot window marks it as a quest item.
+        let view = crate::item_view::loot(&h, me, a).unwrap();
+        let card = view
+            .things
+            .iter()
+            .find(|c| c.name == "Bone Fetish")
+            .unwrap();
+        assert!(
+            card.quest
+                && card
+                    .lines
+                    .iter()
+                    .any(|(l, _)| l.contains("The Cacklers' Stones"))
+        );
+        h.apply_intent(
+            me,
+            Intent::Loot {
+                corpse: a as u32,
+                index: None,
+            },
+        );
+        assert!(quest_news(&events(&mut h)).contains(&News::Progress {
+            quest: "the_cacklers_stones".into(),
+            step: 0,
+            have: 1,
+            need: 2
+        }));
+        // Not handed in with one.
+        h.apply_intent(
+            me,
+            Intent::Hail {
+                person: "maren_holt".into(),
+            },
+        );
+        assert!(quest_news(&events(&mut h)).is_empty());
+        h.apply_intent(
+            me,
+            Intent::Loot {
+                corpse: b as u32,
+                index: None,
+            },
+        );
+        assert!(quest_news(&events(&mut h)).contains(&News::Advanced {
+            quest: "the_cacklers_stones".into(),
+            step: 1
+        }));
+        assert_eq!(count_of(&h, me, "Bone Fetish"), 2);
+        h.apply_intent(
+            me,
+            Intent::Hail {
+                person: "maren_holt".into(),
+            },
+        );
+        let news = quest_news(&events(&mut h));
+        assert!(
+            news.iter().any(|n| matches!(n, News::Completed { .. })),
+            "{news:?}"
+        );
+        assert_eq!(count_of(&h, me, "Bone Fetish"), 0, "she took them");
+    }
+
+    #[test]
+    fn a_friend_on_the_quest_gets_a_fetish_from_the_same_kill() {
+        let mut h = host();
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        let friend = h.join("Bram", [3.0, 0.0, 0.0], 0.0);
+        let far = h.join("Cade", [900.0, 0.0, 0.0], 0.0);
+        for w in [me, friend, far] {
+            let log = &mut h.players.get_mut(&w).unwrap().kit.quests;
+            log.active
+                .insert("the_cacklers_stones".into(), Default::default());
+        }
+        let body = kill(&mut h, me, "redjaw_bone_cackler");
+        // Mine lies on the body; my friend's is in their bags and counts; far away, nothing.
+        assert!(h.corpses().any(|(u, c)| u == body && c.owner == me));
+        assert_eq!(count_of(&h, me, "Bone Fetish"), 0);
+        assert_eq!(count_of(&h, friend, "Bone Fetish"), 1);
+        assert_eq!(count_of(&h, far, "Bone Fetish"), 0);
+        assert_eq!(
+            h.player(friend).unwrap().kit.quests.active["the_cacklers_stones"].have,
+            1
+        );
+    }
+
+    #[test]
+    fn fangs_in_the_bags_count_for_the_bounty_and_three_are_handed_over() {
+        let mut h = host();
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        h.set_quest_person("maren_holt", [2.0, 0.0, 0.0]);
+        let give = |h: &mut Host, n: u32| {
+            let fang = Thing::Goods(rules().trophy("gnoll", 9));
+            let p = h.players.get_mut(&me).unwrap();
+            (p.inventory.apply(
+                rules(),
+                ItemOp::Take {
+                    thing: fang,
+                    count: n,
+                },
+            ))
+            .unwrap();
+        };
+        let fang_card = |h: &Host| {
+            let v = crate::item_view::inventory(h, me, None).unwrap();
+            (v.cells.into_iter())
+                .filter_map(|(l, c)| c.map(|c| (l, c)))
+                .find(|(_, c)| c.name == "Gnoll Fang")
+                .unwrap()
+        };
+        // Two fangs looted before anyone asked: marked, so they are not sold blindly.
+        give(&mut h, 2);
+        let (at, card) = fang_card(&h);
+        assert!(card.quest);
+        assert!(
+            card.lines
+                .iter()
+                .any(|(l, _)| l.contains("someone is asking")),
+            "{:?}",
+            card.lines
+        );
+        // Taking the bounty counts them at once.
+        h.apply_intent(me, Intent::AcceptQuest("fangs_for_the_yeomanry".into()));
+        assert!(quest_news(&events(&mut h)).contains(&News::Progress {
+            quest: "fangs_for_the_yeomanry".into(),
+            step: 0,
+            have: 2,
+            need: 3
+        }));
+        assert!(
+            (fang_card(&h).1.lines.iter()).any(|(l, _)| l.contains("Fangs for the Yeomanry (2/3)"))
+        );
+        // Two more: done. Throwing the stack away opens the step again.
+        give(&mut h, 2);
+        h.quest_items(me);
+        assert_eq!(
+            h.player(me).unwrap().kit.quests.active["fangs_for_the_yeomanry"].step,
+            1
+        );
+        h.apply_intent(me, Intent::Item(ItemOp::Destroy { from: at }));
+        let a = h.player(me).unwrap().kit.quests.active["fangs_for_the_yeomanry"].clone();
+        assert_eq!((a.step, a.have), (0, 0));
+        h.apply_intent(
+            me,
+            Intent::Hail {
+                person: "maren_holt".into(),
+            },
+        );
+        assert!(!quest_news(&events(&mut h))
+            .iter()
+            .any(|n| matches!(n, News::Completed { .. })));
+        // Four in the bags: she takes three, one stays, and it is no quest item any more.
+        give(&mut h, 4);
+        h.quest_items(me);
+        h.apply_intent(
+            me,
+            Intent::Hail {
+                person: "maren_holt".into(),
+            },
+        );
+        assert!(quest_news(&events(&mut h))
+            .iter()
+            .any(|n| matches!(n, News::Completed { .. })));
+        assert_eq!(count_of(&h, me, "Gnoll Fang"), 1);
+        assert!(!fang_card(&h).1.quest);
+    }
+
+    #[test]
+    fn every_quest_thing_has_an_icon() {
+        let h = host();
+        let icons = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("ui/icons/items");
+        for q in &h.quests().unwrap().file.quests {
+            for t in q.steps.iter().filter_map(|s| s.quest_thing()) {
+                let icon = icons.join(format!("{}.webp", t.id));
+                assert!(
+                    icon.exists(),
+                    "quest `{}`: no icon {}",
+                    q.id,
+                    icon.display()
+                );
+            }
+        }
     }
 
     #[test]

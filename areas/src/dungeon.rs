@@ -191,6 +191,9 @@ pub struct LightSpot {
     /// The way it faces (yaw, 0 = +z): a torch out of its wall.
     pub yaw_deg: f32,
     pub kind: LightKind,
+    /// How big it is against the usual one (1): the braziers of a great
+    /// hall are bigger, burn brighter and reach further.
+    pub size: f32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -203,6 +206,26 @@ pub enum LightKind {
 /// Torches along tunnels: this far apart, this high over the floor.
 pub const TORCH_EVERY_M: f32 = 11.0;
 pub const TORCH_HIGH_M: f32 = 2.6;
+/// A chamber this long has braziers of the usual size; a longer one bigger ones.
+pub const BRAZIER_ROOM_M: f32 = 12.0;
+/// Timber frames in tunnels: this far from a tunnel's ends, about this far apart.
+pub const FRAME_FROM_END_M: f32 = 1.2;
+pub const FRAME_EVERY_M: f32 = 9.0;
+/// No frame this near a gate's end: the doorway has its own.
+pub const FRAME_OFF_GATE_M: f32 = 3.0;
+
+/// A timber frame the warren's rules stand across a tunnel (see
+/// [`Warren::frame_spots`]): two posts at the walls and a lintel.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FrameSpot {
+    /// The middle of its foot, on the floor.
+    pub at: [f32; 3],
+    /// The way the tunnel runs there (yaw, 0 = +z).
+    pub yaw_deg: f32,
+    /// The tunnel's width and height there.
+    pub width_m: f32,
+    pub height_m: f32,
+}
 
 #[derive(Debug)]
 pub struct WarrenError(pub String);
@@ -524,6 +547,7 @@ impl Warren {
                                     at,
                                     yaw_deg: yaw,
                                     kind: LightKind::Torch,
+                                    size: 1.0,
                                 });
                             }
                             side = -side;
@@ -535,16 +559,18 @@ impl Warren {
                 PieceKind::Chamber { at, size, yaw_deg } => {
                     let n = if size[0].max(size[2]) > 12.0 { 4 } else { 2 };
                     for k in 0..n {
-                        let a = yaw_deg.to_radians()
-                            + (k as f32 + 0.5) / n as f32 * TAU
+                        let a = (k as f32 + 0.5) / n as f32 * TAU
                             + (unit(hash3(seed, k as i64, (at[0] * 10.0) as i64)) - 0.5) * 0.6;
-                        let (lx, lz) = (a.sin() * size[0] * 0.62, a.cos() * size[2] * 0.62);
-                        let q = [at[0] + lx, at[1] + 2.0, at[2] + lz];
+                        // (Round the chamber in its own, turned frame.)
+                        let (dx, dz) =
+                            chamber_to_map(*yaw_deg, [a.sin() * size[0] * 0.62, a.cos() * size[2] * 0.62]);
+                        let q = [at[0] + dx, at[1] + 2.0, at[2] + dz];
                         if let Some(f) = self.floor_below(q, 4.0) {
                             out.push(LightSpot {
                                 at: [q[0], f, q[2]],
-                                yaw_deg: (-lx).atan2(-lz).to_degrees(),
+                                yaw_deg: (-dx).atan2(-dz).to_degrees(),
                                 kind: LightKind::Brazier,
+                                size: (size[0].max(size[2]) / BRAZIER_ROOM_M).clamp(1.0, 1.8),
                             });
                         }
                     }
@@ -575,6 +601,7 @@ impl Warren {
                                 at: [q[0], fl, q[2]],
                                 yaw_deg: 0.0,
                                 kind: LightKind::Fire,
+                                size: 1.0,
                             });
                         }
                     }
@@ -583,6 +610,101 @@ impl Warren {
             }
         }
         out
+    }
+
+    /// Where timber frames stand in the tunnels, by rule: one near each end
+    /// and more about every [`FRAME_EVERY_M`] between, where both posts
+    /// meet rock (not where a narrow tunnel runs on inside a wider one) and
+    /// not at a gate's end.
+    pub fn frame_spots(&self) -> Vec<FrameSpot> {
+        let mut out = vec![];
+        for d in &self.file.pieces {
+            let PieceKind::Tunnel {
+                points,
+                width_m,
+                height_m,
+                ..
+            } = &d.kind
+            else {
+                continue;
+            };
+            let lens: Vec<f32> = points
+                .windows(2)
+                .map(|w| (w[1][0] - w[0][0]).hypot(w[1][2] - w[0][2]))
+                .collect();
+            let total: f32 = lens.iter().sum();
+            let span = total - 2.0 * FRAME_FROM_END_M;
+            let stops: Vec<f32> = if span < 2.0 {
+                vec![total * 0.5]
+            } else {
+                let n = (span / FRAME_EVERY_M).round().max(1.0) as usize;
+                (0..=n)
+                    .map(|i| FRAME_FROM_END_M + span * i as f32 / n as f32)
+                    .collect()
+            };
+            for s in stops {
+                // The point `s` metres along, and the way the tunnel runs there.
+                let (mut walked, mut found) = (0.0f32, None);
+                for (w, len) in points.windows(2).zip(&lens) {
+                    if *len > 0.01 && s <= walked + len + 1e-3 {
+                        let c = lerp3(w[0], w[1], ((s - walked) / len).clamp(0.0, 1.0));
+                        found = Some((c, (w[1][0] - w[0][0]) / len, (w[1][2] - w[0][2]) / len));
+                        break;
+                    }
+                    walked += len;
+                }
+                let Some((c, ux, uz)) = found else { continue };
+                let near_gate = self.file.gates.iter().any(|g| {
+                    [&g.outside, &g.inside].iter().any(|e| {
+                        (e.at[0] - c[0]).hypot(e.at[2] - c[2]) < FRAME_OFF_GATE_M
+                            && (e.at[1] - c[1]).abs() < 4.0
+                    })
+                });
+                // Both posts in rock a little outside the tunnel's width.
+                let r = width_m * 0.5 + 0.6;
+                let posts_in_rock = [-1.0f32, 1.0].iter().all(|side| {
+                    self.open([c[0] - uz * side * r, c[1] + 1.2, c[2] + ux * side * r]) <= 0.0
+                });
+                let floor = self.floor_below([c[0], c[1] + 1.5, c[2]], 4.0);
+                if let (false, true, Some(floor)) = (near_gate, posts_in_rock, floor) {
+                    out.push(FrameSpot {
+                        at: [c[0], floor, c[2]],
+                        yaw_deg: ux.atan2(uz).to_degrees(),
+                        width_m: *width_m,
+                        height_m: *height_m,
+                    });
+                }
+            }
+        }
+        out
+    }
+
+    /// A spot on a chamber's floor, for its dressing: `at` in the chamber's
+    /// own frame as fractions of its half width and half depth (-1..1; +z
+    /// is the way its `yaw_deg` points). Gives the point on the floor and
+    /// the chamber's yaw. An error names what is wrong (no such chamber, a
+    /// spot in the rock).
+    pub fn chamber_spot(&self, piece: &str, at: [f32; 2]) -> Result<([f32; 3], f32), String> {
+        let d = (self.file.pieces.iter())
+            .find(|d| d.id == piece)
+            .ok_or_else(|| format!("{}: no piece {piece:?}", self.file.id))?;
+        let PieceKind::Chamber {
+            at: mid,
+            size,
+            yaw_deg,
+        } = &d.kind
+        else {
+            return Err(format!("{}: {piece:?} is not a chamber", self.file.id));
+        };
+        let (dx, dz) = chamber_to_map(*yaw_deg, [at[0] * size[0], at[1] * size[2]]);
+        let q = [mid[0] + dx, mid[1] + 2.0, mid[2] + dz];
+        let floor = self.floor_below(q, 5.0).ok_or_else(|| {
+            format!(
+                "{}: the spot {at:?} of {piece:?} is in the rock",
+                self.file.id
+            )
+        })?;
+        Ok(([q[0], floor, q[2]], *yaw_deg))
     }
 
     /// What is wrong with the file, given the land's height before the
@@ -715,6 +837,13 @@ impl Warren {
 }
 
 const TAU: f32 = std::f32::consts::TAU;
+
+/// A chamber's own (x, z) offset on the map (the other way round from
+/// what `open_in` does to a point).
+fn chamber_to_map(yaw_deg: f32, l: [f32; 2]) -> (f32, f32) {
+    let (s, c) = yaw_deg.to_radians().sin_cos();
+    (l[0] * c + l[1] * s, -l[0] * s + l[1] * c)
+}
 
 fn lerp3(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
     [
