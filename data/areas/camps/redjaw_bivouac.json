@@ -1,0 +1,12 @@
+{
+  "note": "A Redjaw gnoll camp in the open: a cook fire, one or two hide lean-tos, at times a bone totem with standing stones; folk round the fire, a guard, pups, now and then a bone-cackler (bible 03: Redjaw raiding packs in the Pineward, wandering scouts in Brambleford, the scouting party east of Valenport).",
+  "id": "redjaw_bivouac",
+  "name": "Redjaw camp",
+  "site": { "shelters": [1, 2], "totem": 0.5, "stones": [0, 5] },
+  "mobs": [
+    { "creature": "redjaw_scout", "count": [1, 2], "role": "folk" },
+    { "creature": "redjaw_scout", "count": [1, 1], "role": "guard" },
+    { "creature": "redjaw_pup", "count": [0, 2], "role": "young", "level": -1 },
+    { "creature": "redjaw_bone_cackler", "count": [0, 1], "role": "shaman", "level": 1 }
+  ]
+}

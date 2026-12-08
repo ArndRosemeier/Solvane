@@ -1,0 +1,10 @@
+{
+  "note": "A Redjaw scout walking two war-hyenas (bible 03: pack hyenas of the Red Crags; the Redjaw breed them).",
+  "id": "redjaw_hyena_handlers",
+  "name": "Redjaw hyena handlers",
+  "patrol": { "legs": [2, 3], "leg_m": [50, 110], "pause_s": [8, 20] },
+  "mobs": [
+    { "creature": "redjaw_scout", "count": [1, 1] },
+    { "creature": "war_hyena", "count": [2, 2], "level": -1 }
+  ]
+}

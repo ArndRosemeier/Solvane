@@ -1003,6 +1003,17 @@ fn start_play(
     for w in &continent.dungeons {
         camps.extend(encounters.camps(w.id(), rules, &looks).map_err(bad)?);
     }
+    // The world's life (W4): camps planned over the alpha regions from
+    // their spawn tables; they sleep until a player comes near.
+    let life_land = solvane_game::ambient::CritterLand {
+        area: area.clone(),
+        continent: continent.clone(),
+    };
+    let (planned_camps, _level_field) =
+        solvane_game::life_camps::camps(&root().join("../data"), &life_land, rules, &looks)
+            .map_err(bad)?;
+    let planned_camp_count = planned_camps.len();
+    camps.extend(planned_camps);
     let creatures: Vec<String> = camps
         .iter()
         .flat_map(|c| c.mobs.iter().map(|m| m.creature.clone()))
@@ -1246,7 +1257,7 @@ fn start_play(
     // (yaw degrees: 0 from the south, 90 from the east), `height` above the
     // ground. The player waits 30 m behind the camera, out of the camp's
     // sight, and no bot plays: the camp goes about its life.
-    let camp_shot: Option<(Vec2, Vec3)> = match setting("SOLVANE_CAMP") {
+    let camp_shot: Option<(Vec2, Vec3, String)> = match setting("SOLVANE_CAMP") {
         None => None,
         Some(v) => {
             let (id, view) = match v.split_once(':') {
@@ -1274,7 +1285,7 @@ fn start_play(
             let stand = at + away * (dist + 30.0);
             start.at = stand.to_array();
             start.yaw_deg = (-away.x).atan2(-away.y).to_degrees();
-            Some((at, Vec3::new(away.x * dist, *height, away.y * dist)))
+            Some((at, Vec3::new(away.x * dist, *height, away.y * dist), id.to_string()))
         }
     };
     // SOLVANE_AT=<x>,<z>[,<yaw>]: start at that spot of the map, for a shot
@@ -2087,6 +2098,7 @@ fn start_play(
                     sounds.add_emitter(kind, at);
                 }
             }
+            world.report("planned_camps", planned_camp_count);
             world.report("dungeon_lamps", lamps);
             world.report("dungeon_props", props);
             let b = world.spawn_animated_shared(
@@ -2450,14 +2462,17 @@ fn start_play(
             })?;
             parts.mark(world, "townsfolk");
             // The towns' bands: out in their hours, a piece when someone is near, then a rest.
-            folk.tick_music(world, hour, now, feet)?;
+            folk.tick_music(world, hour, day as u64, now, feet, music_demo)?;
             parts.mark(world, "musicians");
             let bands: Vec<String> = (folk.bands())
                 .map(|b| {
-                    let state = if b.is_playing() { "playing" } else { "resting" };
                     format!(
-                        "{} {}: {state}, {} pieces ({})",
-                        b.town, b.post, b.pieces, b.playing
+                        "{} {}: {}, {} pieces ({})",
+                        b.town,
+                        b.post,
+                        b.doing(),
+                        b.pieces,
+                        b.playing
                     )
                 })
                 .collect();
@@ -2624,6 +2639,8 @@ fn start_play(
         )?;
 
         parts.mark(world, "animals");
+        let (awake, sleepy) = host.camps_awake();
+        world.report("world_camps_awake", format!("{awake} of {sleepy}"));
         // ... and the mobs, on the land (they never fall through it).
         let mut mobs_held = 0u32;
         let units: Vec<UnitId> = host.mobs().map(|m| m.unit).collect();
@@ -3248,7 +3265,25 @@ fn start_play(
                 world.look_at_up(eye, mid + Vec3::Y * 0.6, Vec3::Y);
             }
         }
-        if let Some((camp, off)) = camp_shot {
+        if let Some((site, off, id)) = &camp_shot {
+            let off = *off;
+            // A camp that is no place (a pack, a patrol) is shot where its
+            // mobs are now: the middle of the living ones.
+            let ci = host.camps().iter().position(|c| &c.id == id);
+            let placed = ci.is_some_and(|c| host.camps()[c].site.is_some());
+            let living: Vec<Vec2> = host
+                .mobs()
+                .filter(|m| Some(m.camp) == ci && !m.gone)
+                .map(|m| Vec2::new(m.feet[0], m.feet[2]))
+                .collect();
+            let camp = if placed || living.is_empty() {
+                *site
+            } else {
+                living.iter().copied().sum::<Vec2>() / living.len() as f32
+            };
+            if ci.is_some_and(|c| host.camps()[c].sleeps) && played_s > 5.0 {
+                world.check("the camp in front of the camera woke", !living.is_empty());
+            }
             let fire = Vec3::new(camp.x, continent.height(camp.x, camp.y), camp.y);
             let eye = fire + off.with_y(0.0);
             let eye = eye.with_y(continent.height(eye.x, eye.z).max(fire.y) + off.y);
@@ -3256,7 +3291,7 @@ fn start_play(
             // Who of the camp does what, and where (from its fire).
             let people: Vec<String> = host
                 .mobs()
-                .filter(|m| m.life.is_some() && (Vec2::new(m.feet[0], m.feet[2]) - camp).length() < 30.0)
+                .filter(|m| !m.gone && (Some(m.camp) == ci || m.life.is_some()) && (Vec2::new(m.feet[0], m.feet[2]) - camp).length() < 30.0)
                 .map(|m| {
                     format!(
                         "{} {} at {:.1},{:.1}",

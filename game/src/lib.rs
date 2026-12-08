@@ -42,6 +42,7 @@ pub mod item_view;
 pub mod items_check;
 pub mod items_look;
 pub mod land;
+pub mod life_camps;
 pub mod livestock;
 pub mod loading;
 pub mod look;

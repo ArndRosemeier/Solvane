@@ -1,0 +1,9 @@
+{
+  "note": "Two Redjaw scouts on a round, stopping to look about.",
+  "id": "redjaw_prowl",
+  "name": "Redjaw prowlers",
+  "patrol": { "legs": [2, 4], "leg_m": [40, 90], "pause_s": [6, 18] },
+  "mobs": [
+    { "creature": "redjaw_scout", "count": [2, 2] }
+  ]
+}

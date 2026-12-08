@@ -133,4 +133,16 @@ mod tests {
         let dusk = daylight(18.3);
         assert!(dusk > 0.0 && dusk < 1.0, "{dusk}");
     }
+
+    /// Engine's critters fly butterflies and birds above 0.45 daylight and
+    /// bring out fireflies and moths below 0.3.
+    #[test]
+    fn butterflies_by_day_only_moths_by_night_only() {
+        for h in [19.0, 20.0, 22.0, 0.0, 2.0, 4.0, 5.0] {
+            assert!(daylight(h) < 0.3, "{h} h is night: {}", daylight(h));
+        }
+        for h in [7.0, 9.0, 12.0, 15.0, 17.0] {
+            assert!(daylight(h) > 0.45, "{h} h is day: {}", daylight(h));
+        }
+    }
 }
