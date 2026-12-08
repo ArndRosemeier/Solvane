@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.118 (2026-12-08)
+- The music's speaker test (`a_piece_reaches_the_speakers_quietly`) no longer depends on how fast the machine is: it failed once when every core was busy, because the file reader fell behind the offline mix and the stream gave silence. It now judges the level on the stretches that hold sound and asks for at least two seconds of them (25 runs with every core busy passed).
+
 ## 0.117 (2026-12-08)
 - **The Gnollcrag Warrens are dressed.** The Redjaw built with timber lashed with rope, bone and red-dyed hide: a palisade with a gate across the gorge and a watch platform behind it, bone totems at the mouth, a cage in the yard; a timber frame at each end of every tunnel and about every 9 m between (as wide and high as the tunnel); a torch on a pole where each tunnel light burns and an iron brazier on a tripod in each chamber, bigger in long chambers; Grizzak's shrine of totems and banners, Snarltooth's vats and brewing platform, the kennel's cages, and Ironmaw's throne between two braziers under his banners. Ten props from AssetGenerator (`game/assets/props/gnoll/`, README there), placed by rule (`Warren::frame_spots`, `light_spots`) and by hand (`dressing.places` in `data/looks/dungeons/gnollcrag_warrens.json`, in a chamber's own frame). They are read and made ready while loading and handed to the world as one LOD set per prop; the solid ones (palisade, totems, cages, vats, braziers, the throne) stop walkers with collider boxes.
 - Braziers round a chamber stood in the map's frame, not the chamber's: they now go round the chamber as it is turned.
