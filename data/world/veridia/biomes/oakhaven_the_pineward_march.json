@@ -4,7 +4,12 @@
   "ground": {
     "floor": {
       "set": "pine_litter",
-      "tile_m": 2.5
+      "tile_m": 2.5,
+      "stones": {
+        "amount": 0.1,
+        "size": 0.25,
+        "color": "#8E8C86"
+      }
     },
     "scrub": {
       "set": "pine_moss",
@@ -24,11 +29,21 @@
     },
     "talus": {
       "set": "granite_scree",
-      "tile_m": 3.0
+      "tile_m": 3.0,
+      "stones": {
+        "amount": 1.0,
+        "size": 0.6,
+        "color": "#B4B2AA"
+      }
     },
     "road": {
       "set": "forest_track",
-      "tile_m": 3.0
+      "tile_m": 3.0,
+      "stones": {
+        "amount": 0.3,
+        "size": 0.2,
+        "color": "#8A857C"
+      }
     },
     "verge": {
       "set": "pine_moss",
@@ -36,12 +51,21 @@
     },
     "bank": {
       "set": "river_stones",
-      "tile_m": 2.5
+      "tile_m": 2.5,
+      "stones": {
+        "amount": 0.5,
+        "size": 0.4,
+        "color": "#A09C94"
+      }
     },
     "steep": [
       0.6,
       1.2
-    ]
+    ],
+    "ruts": {
+      "set": "forest_ruts",
+      "tile_m": 3.0
+    }
   },
   "mesas": {
     "seed": 29,
@@ -61,7 +85,8 @@
     "rock_tint": "#D6D4CC",
     "talus_rocks": 0.9,
     "brush": 0.15,
-    "deadwood": 0.9
+    "deadwood": 0.9,
+    "sprigs": 0.3
   },
   "cuts": {
     "talus": 0.25,

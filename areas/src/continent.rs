@@ -970,7 +970,14 @@ impl Continent {
         // Roads, with a verge either side.
         let mut road = 0.0;
         let mut verge = 0.0;
+        let mut ruts = 0.0;
         if let Some(r) = self.road_at(x, z) {
+            // Two wheel tracks a cart's gauge apart, wandering a little.
+            let s = self.map.seed ^ 0x2075;
+            let gauge = 0.8 + 0.1 * fbm2(s, x / 30.0, z / 30.0, 2);
+            let width = 0.5 + 0.1 * fbm2(s ^ 0x3, x / 17.0, z / 17.0, 2);
+            let worn = 0.6 + 0.4 * (fbm2(s ^ 0x7, x / 23.0, z / 23.0, 2) * 0.5 + 0.5);
+            ruts = (1.0 - smoothstep(width * 0.5, width, (r.distance - gauge).abs())) * worn;
             let half = r.width_m * 0.5;
             road = 1.0 - smoothstep(half - 1.0, half + 0.8, r.distance);
             verge = (1.0 - smoothstep(half + 1.0, half + 3.0, r.distance)) * (1.0 - road);
@@ -1036,7 +1043,9 @@ impl Continent {
                         *v *= rest * (1.0 - verge);
                     }
                     role[recipes::VERGE] = verge * rest;
-                    role[recipes::ROAD] = road;
+                    let rut = if g.ruts.is_some() { road * ruts } else { 0.0 };
+                    role[recipes::ROAD] = road - rut;
+                    role[recipes::RUTS] = rut;
                     role[recipes::BANK] = bank;
                     for (k, v) in role.iter().enumerate() {
                         out[idx[k]] += v * w;

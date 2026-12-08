@@ -296,6 +296,9 @@ pub fn ground_layers(palette: &Palette) -> EngineResult<GroundLayers> {
             strata.on_slopes = st.on_slopes;
             layers = layers.with_strata(i, strata)?;
         }
+        if let Some(st) = &s.stones {
+            layers = layers.with_stones(i, Stones::new(st.amount, st.size, hex_rgb(&st.color)?))?;
+        }
     }
     Ok(layers)
 }
@@ -630,7 +633,7 @@ fn generate_models() -> EngineResult<ModelSets> {
     let acacia = build_all(&[0u32, 1], |&k| tree_model(TreeSpecies::Acacia, k))?;
     // Saltbush and sage: dusty grey-green and straw (dry regions' recipes).
     let dry_shrub = build_all(&[0u32, 1, 2], |&k| {
-        shrub_model_in_bloom(k + 3, Bloom::new(rgb(176, 178, 146), 1.0))
+        shrub_model_in_bloom(k + 3, Bloom::new(rgb(222, 224, 196), 1.0))
     })?;
     // Rust-red steppe brush (the Bloodsteppe).
     let rust_shrub = build_all(&[0u32, 1, 2], |&k| shrub_model_in_bloom(k + 6, Bloom::new(rgb(168, 74, 46), 0.9)))?;
@@ -781,6 +784,8 @@ const BRUSH: OpenRule = OpenRule {
 };
 /// Standing stones: tall weathered monoliths in loose groups (recipe `monoliths`).
 const MONOLITH: OpenRule = OpenRule { salt: 8, spacing: 28.0, density: 0.5, scale: [1.6, 3.0], max_slope: 0.3, clear: 6.0, sink: 0.3 };
+/// Low shrubs over all the open ground (recipe `sprigs`).
+const SPRIG: OpenRule = OpenRule { salt: 11, spacing: 2.8, density: 0.65, scale: [0.18, 0.42], max_slope: 0.7, clear: 1.5, sink: 0.0 };
 /// Stumps among the trees (recipe `deadwood`).
 const STUMP: OpenRule = OpenRule { salt: 9, spacing: 7.0, density: 0.55, scale: [0.8, 1.25], max_slope: 0.6, clear: 3.0, sink: 0.0 };
 /// Fallen logs among the trees (recipe `deadwood`); only on gentle ground, so both ends rest on it.
@@ -907,6 +912,10 @@ impl Land {
                     recipe.map_or(0.0, |r| r.brush) * c.scrub_at(region, x, z),
                     shrub,
                 ),
+                11 => (
+                    recipe.map_or(0.0, |r| r.sprigs) * (0.4 + 0.6 * clump(35.0, 0.6)),
+                    shrub,
+                ),
                 8 => (recipe.map_or(0.0, |r| r.monoliths) * (0.35 + 0.65 * clump(180.0, 0.5)), ["boulder", "block", "slab"][((x * 7.0 + z * 13.0).abs() as usize) % 3]),
                 9 | 10 => {
                     // Where the woods stand: the forest's own clumps, thinner among groves.
@@ -968,7 +977,7 @@ impl Land {
             let Some((amount, _)) = share(rule, x, z) else { return false };
             noise::unit(noise::hash3(seed ^ rule.salt as u64, (x * 4.0) as i64, (z * 4.0) as i64)) < amount
         };
-        for rule in [&FOREST, &GROVE, &LONE, &SHRUB, &BRUSH, &ROCK, &TALUS, &MONOLITH, &STUMP, &LOG] {
+        for rule in [&FOREST, &GROVE, &LONE, &SHRUB, &BRUSH, &ROCK, &TALUS, &MONOLITH, &STUMP, &LOG, &SPRIG] {
             let places = Scatter::new(tile.seed() ^ rule.salt.wrapping_mul(0x2F6B_3A1D))
                 .rect(min.x, min.y, max.x, max.y)
                 .spacing(rule.spacing)

@@ -4,7 +4,12 @@
   "ground": {
     "floor": {
       "set": "red_earth",
-      "tile_m": 3.0
+      "tile_m": 3.0,
+      "stones": {
+        "amount": 0.25,
+        "size": 0.25,
+        "color": "#A85C3E"
+      }
     },
     "scrub": {
       "set": "steppe_litter",
@@ -35,11 +40,21 @@
     },
     "talus": {
       "set": "red_talus",
-      "tile_m": 3.5
+      "tile_m": 3.5,
+      "stones": {
+        "amount": 0.9,
+        "size": 0.6,
+        "color": "#A85E3E"
+      }
     },
     "road": {
       "set": "red_track",
-      "tile_m": 3.0
+      "tile_m": 3.0,
+      "stones": {
+        "amount": 0.15,
+        "size": 0.14,
+        "color": "#9C5A40"
+      }
     },
     "verge": {
       "set": "steppe_litter",
@@ -52,7 +67,11 @@
     "steep": [
       0.55,
       1.3
-    ]
+    ],
+    "ruts": {
+      "set": "red_ruts",
+      "tile_m": 3.0
+    }
   },
   "mesas": {
     "seed": 73,
@@ -73,6 +92,7 @@
     "rock_tint": "#E8A888",
     "talus_rocks": 0.8,
     "brush": 0.3,
-    "monoliths": 0.6
+    "monoliths": 0.6,
+    "sprigs": 0.4
   }
 }

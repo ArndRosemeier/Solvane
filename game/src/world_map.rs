@@ -1,0 +1,921 @@
+//! The world map (M) and the minimap (`systems/MAP.md`).
+//!
+//! - [`Charting`]: what the character knows of the land. A new character
+//!   knows what every citizen knows (`knowledge.json`: the great towns,
+//!   roads and rivers, the coast); walking charts the land around the
+//!   party (`sight_m`) and the places it comes to. Kept in the character's
+//!   save (`CharacterSave::chart`). In co-op every client charts round every
+//!   player it sees, so a party shares its chart.
+//! - [`MapArt`]: a background thread that reads the baked tiles
+//!   (`assets/map/<world>/`, [`crate::atlas`]) and blends ink and painted
+//!   land by the chart, for the map's tiles and the minimap's window. The
+//!   main thread only uploads finished pictures, a few a frame.
+//! - [`MapUi`]: the map screen (a vellum page in brass: the land, names,
+//!   you and your party) and the minimap in its brass dial, on the skin.
+
+use crate::atlas::{self, AtlasMeta, Knowledge, TilePixels, TILE_PX};
+use engine::egui::{self, pos2, vec2, Align2, Pos2, Rect, Vec2};
+use engine::prelude::*;
+use engine::ui_skin::Glyph;
+use solvane_areas::world::WorldMap;
+use solvane_rules::chart::Chart;
+use std::collections::{HashMap, VecDeque};
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::Arc;
+
+// ------------------------------------------------------------------ chart
+
+/// A named place of the map, as the map shows it.
+#[derive(Clone, Debug)]
+pub struct MapPlace {
+    pub id: String,
+    pub name: String,
+    pub kind: String,
+    pub size: Option<String>,
+    pub at: [f32; 2],
+    pub footprint_m: f32,
+}
+
+impl MapPlace {
+    /// How big its name is written: 0 a capital .. 3 a small spot.
+    pub fn rank(&self) -> u8 {
+        match (self.kind.as_str(), self.size.as_deref()) {
+            ("settlement", Some("capital")) => 0,
+            ("settlement", Some("town")) => 1,
+            ("settlement", _) | ("dungeon", _) | ("way_spire", _) => 2,
+            _ => 3,
+        }
+    }
+}
+
+/// What a character knows of the land (see the module doc).
+pub struct Charting {
+    pub chart: Chart,
+    pub know: Knowledge,
+    pub places: Vec<MapPlace>,
+    /// Region names and where they are written.
+    pub regions: Vec<(String, String, [f32; 2])>,
+    /// Bumped whenever the chart changes.
+    pub gen: u64,
+    /// Map rectangles (min x, min z, max x, max z) charted since a
+    /// generation, for redrawing only the tiles they touch.
+    changes: VecDeque<(u64, [f32; 4])>,
+    /// Where each player was last charted from.
+    last: HashMap<u8, [f32; 2]>,
+}
+
+impl Charting {
+    pub fn new(map: &WorldMap, data: &Path) -> Result<Charting, String> {
+        let know = Knowledge::load(data, &map.id)?;
+        let chart = Chart::new(&map.id, map.bounds, know.chart.cell_m);
+        let places = map
+            .places
+            .iter()
+            .filter(|p| p.in_map.is_none() || p.kind == "landmark" || p.kind == "hand_area")
+            .map(|p| MapPlace {
+                id: p.id.clone(),
+                name: p.name.clone(),
+                kind: p.kind.clone(),
+                size: p.size.clone(),
+                at: p.at,
+                footprint_m: p.footprint_m.unwrap_or(40.0),
+            })
+            .collect();
+        let regions = map
+            .regions
+            .iter()
+            .map(|r| {
+                let at = r.label_at.unwrap_or_else(|| {
+                    let o = &r.outline[0];
+                    let n = o.len().max(1) as f32;
+                    [o.iter().map(|p| p[0]).sum::<f32>() / n, o.iter().map(|p| p[1]).sum::<f32>() / n]
+                });
+                (r.id.clone(), r.name.clone(), at)
+            })
+            .collect();
+        Ok(Charting { chart, know, places, regions, gen: 1, changes: VecDeque::new(), last: HashMap::new() })
+    }
+
+    /// The character's saved chart, laid over this (empty) one.
+    pub fn load(&mut self, saved: &Chart) {
+        self.chart.merge_saved(saved);
+        self.gen += 1;
+        self.changes.push_back((self.gen, [f32::MIN, f32::MIN, f32::MAX, f32::MAX]));
+    }
+
+    /// The chart to keep in the character's save.
+    pub fn save(&self) -> Chart {
+        self.chart.to_save()
+    }
+
+    /// Whether the character knows `place` (common knowledge or found).
+    pub fn knows(&self, place: &MapPlace) -> bool {
+        self.know.knows_place(&place.id) || self.chart.places.contains(&place.id)
+    }
+
+    /// Whether `place` was found by walking there (not only heard of).
+    pub fn found(&self, place: &MapPlace) -> bool {
+        self.chart.places.contains(&place.id)
+    }
+
+    /// Charts the land round each player (`who`, feet x and z); returns the
+    /// names of places found now.
+    pub fn update(&mut self, players: &[(u8, [f32; 2])]) -> Vec<String> {
+        let rules = self.know.chart.clone();
+        let mut found = vec![];
+        for &(who, at) in players {
+            // Every 8 m is enough: the sight circle is far wider.
+            if self.last.get(&who).is_some_and(|l| (l[0] - at[0]).hypot(l[1] - at[1]) < 8.0) {
+                continue;
+            }
+            self.last.insert(who, at);
+            let new = self.chart.reveal_disc(at[0], at[1], rules.sight_m);
+            if !new.is_empty() {
+                let r = rules.sight_m + rules.cell_m;
+                self.changed([at[0] - r, at[1] - r, at[0] + r, at[1] + r]);
+            }
+            for p in &self.places {
+                if self.chart.places.contains(&p.id) {
+                    continue;
+                }
+                let d = (p.at[0] - at[0]).hypot(p.at[1] - at[1]);
+                if d <= p.footprint_m + rules.place_m {
+                    found.push((p.id.clone(), p.name.clone(), p.at, p.footprint_m));
+                }
+            }
+        }
+        let mut names = vec![];
+        for (id, name, at, r) in found {
+            if self.chart.places.insert(id) {
+                self.chart.reveal_disc(at[0], at[1], r);
+                let r = r + self.know.chart.cell_m;
+                self.changed([at[0] - r, at[1] - r, at[0] + r, at[1] + r]);
+                names.push(name);
+            }
+        }
+        names
+    }
+
+    fn changed(&mut self, rect: [f32; 4]) {
+        self.gen += 1;
+        self.changes.push_back((self.gen, rect));
+        while self.changes.len() > 512 {
+            self.changes.pop_front();
+        }
+    }
+
+    /// Whether anything charted after `gen` touches the map rectangle.
+    pub fn touched_since(&self, gen: u64, rect: [f32; 4]) -> bool {
+        if self.changes.front().is_some_and(|c| c.0 > gen + 1) && gen + (self.changes.len() as u64) < self.gen {
+            return true; // older than what is remembered
+        }
+        self.changes.iter().rev().take_while(|c| c.0 > gen).any(|(_, r)| {
+            r[0] <= rect[2] && r[2] >= rect[0] && r[1] <= rect[3] && r[3] >= rect[1]
+        })
+    }
+}
+
+// ------------------------------------------------------------------ art
+
+enum Job {
+    Tile { level: usize, col: usize, row: usize, chart: Arc<Chart>, gen: u64 },
+    Window { level: usize, centre: [f32; 2], chart: Arc<Chart>, gen: u64 },
+}
+
+/// A finished picture from the art thread.
+pub enum Done {
+    Tile { level: usize, col: usize, row: usize, gen: u64, rgba: Vec<u8> },
+    Window { level: usize, centre: [f32; 2], gen: u64, rgba: Vec<u8> },
+}
+
+/// Pixels on a side of the minimap's window.
+pub const WINDOW_PX: usize = 512;
+
+/// The map's art: baked tiles read and blended on a background thread.
+pub struct MapArt {
+    pub meta: AtlasMeta,
+    jobs: Sender<Job>,
+    done: Receiver<Done>,
+}
+
+impl MapArt {
+    /// Starts the art thread for the atlas in `dir`.
+    pub fn start(dir: PathBuf) -> Result<MapArt, String> {
+        let meta = AtlasMeta::load(&dir)?;
+        // Every tile must be there (no silent gaps in the map).
+        for (level, l) in meta.levels.iter().enumerate() {
+            for r in 0..l.rows {
+                for c in 0..l.cols {
+                    for layer in ["painted", "ink"] {
+                        let p = atlas::tile_path(&dir, layer, level, c, r);
+                        if !p.exists() {
+                            return Err(format!("world map tile missing: {}", p.display()));
+                        }
+                    }
+                }
+            }
+        }
+        let (jobs, rx) = channel::<Job>();
+        let (tx, done) = channel::<Done>();
+        let m = meta.clone();
+        std::thread::Builder::new()
+            .name("world map art".into())
+            .spawn(move || {
+                engine::parallel::background_thread();
+                let mut cache = TileCache::new(dir, 64);
+                while let Ok(job) = rx.recv() {
+                    // Only the newest window matters: skip the stale ones.
+                    let out = match job {
+                        Job::Tile { level, col, row, chart, gen } => {
+                            let (ink, painted) = match (cache.get("ink", level, col, row), cache.get("painted", level, col, row)) {
+                                (Ok(a), Ok(b)) => (a, b),
+                                (Err(e), _) | (_, Err(e)) => {
+                                    eprintln!("solvane: world map: {e}");
+                                    continue;
+                                }
+                            };
+                            let rgba = compose_fast(&m, level, col, row, &ink, &painted, &chart);
+                            Done::Tile { level, col, row, gen, rgba }
+                        }
+                        Job::Window { level, centre, chart, gen } => {
+                            let rgba = window(&m, &mut cache, level, centre, &chart);
+                            Done::Window { level, centre, gen, rgba }
+                        }
+                    };
+                    if tx.send(out).is_err() {
+                        break;
+                    }
+                }
+            })
+            .map_err(|e| format!("world map thread: {e}"))?;
+        Ok(MapArt { meta, jobs, done })
+    }
+
+    pub fn tile(&self, level: usize, col: usize, row: usize, chart: Arc<Chart>, gen: u64) {
+        let _ = self.jobs.send(Job::Tile { level, col, row, chart, gen });
+    }
+
+    pub fn window(&self, level: usize, centre: [f32; 2], chart: Arc<Chart>, gen: u64) {
+        let _ = self.jobs.send(Job::Window { level, centre, chart, gen });
+    }
+
+    pub fn finished(&self) -> Vec<Done> {
+        self.done.try_iter().collect()
+    }
+
+    /// A level's tile's map rectangle (min x, min z, max x, max z).
+    pub fn tile_rect(&self, level: usize, col: usize, row: usize) -> [f32; 4] {
+        let m = self.meta.levels[level].m_per_px * TILE_PX as f32;
+        let (x, z) = (self.meta.bounds[0] + col as f32 * m, self.meta.bounds[1] + row as f32 * m);
+        [x, z, x + m, z + m]
+    }
+}
+
+struct TileCache {
+    dir: PathBuf,
+    cap: usize,
+    tiles: HashMap<(&'static str, usize, usize, usize), Arc<TilePixels>>,
+    order: VecDeque<(&'static str, usize, usize, usize)>,
+}
+
+impl TileCache {
+    fn new(dir: PathBuf, cap: usize) -> Self {
+        TileCache { dir, cap, tiles: HashMap::new(), order: VecDeque::new() }
+    }
+
+    fn get(&mut self, layer: &'static str, level: usize, col: usize, row: usize) -> Result<Arc<TilePixels>, String> {
+        let key = (layer, level, col, row);
+        if let Some(t) = self.tiles.get(&key) {
+            return Ok(t.clone());
+        }
+        let t = Arc::new(atlas::read_tile(&atlas::tile_path(&self.dir, layer, level, col, row))?);
+        self.tiles.insert(key, t.clone());
+        self.order.push_back(key);
+        while self.order.len() > self.cap {
+            if let Some(k) = self.order.pop_front() {
+                self.tiles.remove(&k);
+            }
+        }
+        Ok(t)
+    }
+}
+
+/// [`atlas::compose`], but a tile with nothing charted near it is its ink.
+fn compose_fast(meta: &AtlasMeta, level: usize, col: usize, row: usize, ink: &TilePixels, painted: &TilePixels, chart: &Chart) -> Vec<u8> {
+    let m = meta.levels[level].m_per_px * TILE_PX as f32;
+    let (x0, z0) = (meta.bounds[0] + col as f32 * m, meta.bounds[1] + row as f32 * m);
+    let pad = chart.cell_m * 2.0;
+    let (c0, r0) = chart.cell_of(x0 - pad, z0 - pad);
+    let (c1, r1) = chart.cell_of(x0 + m + pad, z0 + m + pad);
+    let any = (r0..=r1).any(|r| (c0..=c1).any(|c| chart.seen(c, r)));
+    if !any {
+        let mut out = vec![255u8; TILE_PX * TILE_PX * 4];
+        for (k, px) in ink.chunks(3).enumerate() {
+            out[k * 4..k * 4 + 3].copy_from_slice(px);
+        }
+        return out;
+    }
+    atlas::compose(meta, level, col, row, ink, painted, chart)
+}
+
+/// The minimap's window: `WINDOW_PX` square of a level round `centre`.
+fn window(meta: &AtlasMeta, cache: &mut TileCache, level: usize, centre: [f32; 2], chart: &Chart) -> Vec<u8> {
+    let l = &meta.levels[level];
+    let m = l.m_per_px;
+    let half = WINDOW_PX as f32 * 0.5 * m;
+    let (ox, oz) = (centre[0] - half, centre[1] - half);
+    let mut out = vec![255u8; WINDOW_PX * WINDOW_PX * 4];
+    let mut tiles: HashMap<(usize, usize), Option<(Arc<TilePixels>, Arc<TilePixels>)>> = HashMap::new();
+    for j in 0..WINDOW_PX {
+        let z = oz + (j as f32 + 0.5) * m;
+        for i in 0..WINDOW_PX {
+            let x = ox + (i as f32 + 0.5) * m;
+            let (px, py) = ((x - meta.bounds[0]) / m, (z - meta.bounds[1]) / m);
+            let k = (j * WINDOW_PX + i) * 4;
+            if px < 0.0 || py < 0.0 {
+                out[k..k + 3].copy_from_slice(&[40, 70, 80]);
+                continue;
+            }
+            let (px, py) = (px as usize, py as usize);
+            let (c, r) = (px / TILE_PX, py / TILE_PX);
+            if c >= l.cols || r >= l.rows {
+                out[k..k + 3].copy_from_slice(&[40, 70, 80]);
+                continue;
+            }
+            let t = tiles.entry((c, r)).or_insert_with(|| {
+                match (cache.get("ink", level, c, r), cache.get("painted", level, c, r)) {
+                    (Ok(a), Ok(b)) => Some((a, b)),
+                    _ => None,
+                }
+            });
+            let Some((ink, painted)) = t else { continue };
+            let s = ((py % TILE_PX) * TILE_PX + px % TILE_PX) * 3;
+            let a = [ink[s], ink[s + 1], ink[s + 2]];
+            let b = [painted[s], painted[s + 1], painted[s + 2]];
+            let v = atlas::reveal(chart, x, z);
+            out[k..k + 3].copy_from_slice(&atlas::blend(a, b, v));
+        }
+    }
+    out
+}
+
+// ------------------------------------------------------------------ ui
+
+/// What the map and minimap draw this frame besides the land.
+pub struct MapView<'a> {
+    /// The player's feet (x, z) and heading (Engine yaw, degrees).
+    pub me: [f32; 2],
+    pub yaw_deg: f32,
+    /// The party's other members (x, z).
+    pub party: &'a [[f32; 2]],
+    /// Hostile creatures near (x, z).
+    pub foes: &'a [[f32; 2]],
+    /// The region and named place the player is in.
+    pub region: &'a str,
+    pub site: Option<&'a str>,
+    /// The hour of the day (0..24).
+    pub hour: f32,
+    /// The day, counted from 1.
+    pub day: u32,
+}
+
+/// The minimap's zoom steps: metres from its middle to its rim.
+const MINI_RADII_M: [f32; 3] = [140.0, 260.0, 480.0];
+
+struct Shown {
+    tex: egui::TextureHandle,
+    gen: u64,
+}
+
+/// The map screen and the minimap.
+pub struct MapUi {
+    pub art: MapArt,
+    pub open: bool,
+    skin: Arc<UiSkin>,
+    tiles: HashMap<(usize, usize, usize), Shown>,
+    /// Tiles asked for and not back yet.
+    asked: HashMap<(usize, usize, usize), u64>,
+    mini: Option<(egui::TextureHandle, usize, [f32; 2], u64)>,
+    mini_asked: Option<([f32; 2], u64, f32)>,
+    mini_zoom: usize,
+    /// The map screen's view: middle (map x, z) and metres per design unit.
+    centre: [f32; 2],
+    zoom: f32,
+    /// The chart as the art thread last got it.
+    chart_shared: Option<(u64, Arc<Chart>)>,
+    pending: VecDeque<Done>,
+    opened_at: f32,
+}
+
+impl MapUi {
+    pub fn new(assets: &Path, world: &str, skin: UiSkin) -> Result<MapUi, String> {
+        let art = MapArt::start(atlas::atlas_dir(assets, world))?;
+        let b = art.meta.bounds;
+        Ok(MapUi {
+            art,
+            open: false,
+            skin: Arc::new(skin),
+            tiles: HashMap::new(),
+            asked: HashMap::new(),
+            mini: None,
+            mini_asked: None,
+            mini_zoom: 0,
+            centre: [(b[0] + b[2]) * 0.5, (b[1] + b[3]) * 0.5],
+            zoom: 1.0,
+            chart_shared: None,
+            pending: VecDeque::new(),
+            opened_at: 0.0,
+        })
+    }
+
+    /// M opens and shuts the map; Escape shuts it. Returns whether Escape was used.
+    pub fn keys(&mut self, frame: &Frame, me: [f32; 2]) -> bool {
+        let ctx = frame.ui.ctx();
+        if ctx.wants_keyboard_input() {
+            return false;
+        }
+        if frame.input.pressed(Key::M) {
+            self.set_open(!self.open, frame.time, me);
+        }
+        if self.open && ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+            self.set_open(false, frame.time, me);
+            return true;
+        }
+        false
+    }
+
+    pub fn set_open(&mut self, open: bool, now: f32, me: [f32; 2]) {
+        if open && !self.open {
+            self.opened_at = now;
+            self.centre = me;
+            self.zoom = 1.0;
+        }
+        self.open = open;
+    }
+
+    /// Sets the map screen's zoom (1 the whole map .. 6).
+    pub fn zoom_to(&mut self, zoom: f32) {
+        self.zoom = zoom.clamp(1.0, 6.0);
+    }
+
+    /// How many map tiles have arrived (verify runs check it).
+    pub fn tiles_shown(&self) -> usize {
+        self.tiles.len()
+    }
+
+    fn shared(&mut self, charting: &Charting) -> Arc<Chart> {
+        match &self.chart_shared {
+            Some((g, c)) if *g == charting.gen => c.clone(),
+            _ => {
+                let c = Arc::new(charting.chart.clone());
+                self.chart_shared = Some((charting.gen, c.clone()));
+                c
+            }
+        }
+    }
+
+    /// Takes the art thread's finished pictures and uploads a few (call
+    /// once a frame, before drawing).
+    pub fn upload(&mut self, ctx: &egui::Context) {
+        self.pending.extend(self.art.finished());
+        // At most two pictures a frame (a 1 MB copy each).
+        for _ in 0..2 {
+            let Some(d) = self.pending.pop_front() else { break };
+            match d {
+                Done::Tile { level, col, row, gen, rgba } => {
+                    let key = (level, col, row);
+                    self.asked.remove(&key);
+                    let img = egui::ColorImage::from_rgba_unmultiplied([TILE_PX, TILE_PX], &rgba);
+                    match self.tiles.get_mut(&key) {
+                        Some(s) => {
+                            s.tex.set(img, egui::TextureOptions::LINEAR);
+                            s.gen = gen;
+                        }
+                        None => {
+                            let tex = ctx.load_texture(format!("worldmap-{level}-{col}-{row}"), img, egui::TextureOptions::LINEAR);
+                            self.tiles.insert(key, Shown { tex, gen });
+                        }
+                    }
+                }
+                Done::Window { level, centre, gen, rgba } => {
+                    self.mini_asked = None;
+                    let img = egui::ColorImage::from_rgba_unmultiplied([WINDOW_PX, WINDOW_PX], &rgba);
+                    match &mut self.mini {
+                        Some((tex, l, c, g)) => {
+                            tex.set(img, egui::TextureOptions::LINEAR);
+                            *l = level;
+                            *c = centre;
+                            *g = gen;
+                        }
+                        None => {
+                            let tex = ctx.load_texture("minimap", img, egui::TextureOptions::LINEAR);
+                            self.mini = Some((tex, level, centre, gen));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Asks for a tile when it is missing or older than the chart there.
+    fn want_tile(&mut self, charting: &Charting, level: usize, col: usize, row: usize) {
+        let key = (level, col, row);
+        if self.asked.contains_key(&key) || self.asked.len() > 6 {
+            return;
+        }
+        let stale = match self.tiles.get(&key) {
+            None => true,
+            Some(s) => {
+                let r = self.art.tile_rect(level, col, row);
+                let pad = charting.know.chart.cell_m * 2.0;
+                charting.touched_since(s.gen, [r[0] - pad, r[1] - pad, r[2] + pad, r[3] + pad])
+            }
+        };
+        if stale {
+            let chart = self.shared(charting);
+            self.art.tile(level, col, row, chart, charting.gen);
+            self.asked.insert(key, charting.gen);
+        }
+    }
+
+    /// The minimap: a round window onto the charted land in a brass dial,
+    /// top right; you, the party and foes near on it, the place and hour on
+    /// a plaque under it. A click on it opens the map.
+    pub fn minimap(&mut self, frame: &Frame, charting: &Charting, v: &MapView) {
+        let level = 0;
+        let m = self.art.meta.levels[level].m_per_px;
+        let snap = 48.0;
+        let want = [(v.me[0] / snap).round() * snap, (v.me[1] / snap).round() * snap];
+        let fresh = self.mini.as_ref().is_some_and(|(_, l, c, g)| {
+            *l == level
+                && (c[0] - v.me[0]).abs() < snap * 1.5
+                && (c[1] - v.me[1]).abs() < snap * 1.5
+                && (*g == charting.gen || !charting.touched_since(*g, [c[0] - 600.0, c[1] - 600.0, c[0] + 600.0, c[1] + 600.0]))
+        });
+        let asked_ok = self.mini_asked.is_some_and(|(c, _, t)| (c[0] - want[0]).abs() < 1.0 && (c[1] - want[1]).abs() < 1.0 || frame.time - t < 0.4);
+        if !fresh && !asked_ok {
+            let chart = self.shared(charting);
+            self.art.window(level, want, chart, charting.gen);
+            self.mini_asked = Some((want, charting.gen, frame.time));
+        }
+        let skin = self.skin.clone();
+        let ui = frame.ui.skin(&skin, frame.time).design_height(900.0);
+        let w = ui.size().x;
+        let c = pos2(w - 132.0, 128.0);
+        let r = 88.0;
+        let rm = MINI_RADII_M[self.mini_zoom];
+        if let Some((tex, _, centre, _)) = &self.mini {
+            let span = WINDOW_PX as f32 * m;
+            let uv = pos2(0.5 + (v.me[0] - centre[0]) / span, 0.5 + (v.me[1] - centre[1]) / span);
+            ui.texture_disc(c, r, tex.id(), uv, Vec2::splat(rm / span), 0.0, 1.0);
+        } else {
+            ui.texture_disc(c, r, egui::TextureId::default(), pos2(0.0, 0.0), Vec2::ZERO, 0.0, 0.0);
+        }
+        let to = |p: [f32; 2]| -> Option<Pos2> {
+            let d = vec2(p[0] - v.me[0], p[1] - v.me[1]) / rm * r;
+            (d.length() < r - 6.0).then(|| c + d)
+        };
+        for f in v.foes {
+            if let Some(p) = to(*f) {
+                ui.map_pin(p, MapPin::Foe, 0.9);
+            }
+        }
+        for f in v.party {
+            if let Some(p) = to(*f) {
+                ui.map_pin(p, MapPin::Friend, 1.0);
+            }
+        }
+        ui.map_pin(c, MapPin::You(bearing(v.yaw_deg)), 1.0);
+        ui.dial("minimap", c, r, 0.0);
+        // Zoom studs on the rim, lower right.
+        let zin = ui.round_button("mini+", c + vec2(78.0, 64.0), 11.0, Glyph::Text("+"), "");
+        let zout = ui.round_button("mini-", c + vec2(96.0, 36.0), 11.0, Glyph::Text("-"), "");
+        if zin.clicked && self.mini_zoom > 0 {
+            self.mini_zoom -= 1;
+        }
+        if zout.clicked && self.mini_zoom + 1 < MINI_RADII_M.len() {
+            self.mini_zoom += 1;
+        }
+        // The plaque: where you are and the hour.
+        let plaque = Rect::from_center_size(c + vec2(0.0, r + 40.0), vec2(196.0, 44.0));
+        ui.glass_panel(plaque, [6.0; 4]);
+        let name = v.site.unwrap_or(v.region);
+        ui.label(plaque.center() + vec2(0.0, -8.0), Align2::CENTER_CENTER, name, "name");
+        let (h, mi) = (v.hour.floor() as u32 % 24, ((v.hour.fract()) * 60.0) as u32);
+        ui.label(plaque.center() + vec2(0.0, 11.0), Align2::CENTER_CENTER, &format!("Day {} · {} · {h:02}:{mi:02}", v.day, part_of_day(v.hour)), "small");
+        // A click inside the window opens the map.
+        let clicked = frame.ui.ctx().input(|i| i.pointer.primary_clicked());
+        if clicked && ui.pointer().is_some_and(|p| (p - c).length() < r - 4.0) {
+            self.set_open(true, frame.time, v.me);
+        }
+        let _ = charting;
+    }
+
+    /// The map screen. Returns true while it is open.
+    pub fn screen(&mut self, frame: &Frame, charting: &Charting, v: &MapView) -> bool {
+        if !self.open {
+            return false;
+        }
+        let b = self.art.meta.bounds;
+        let skin = self.skin.clone();
+        let ui = frame.ui.skin(&skin, frame.time).design_height(900.0);
+        let size = ui.size();
+        ui.dim(1.0);
+        ui.block("worldmap", Rect::from_min_size(pos2(0.0, 0.0), size));
+        // The page has the map's shape; the legend stands to its right.
+        let aspect = (b[2] - b[0]) / (b[3] - b[1]);
+        let ph = 780.0;
+        let pw = ph * aspect;
+        let legend_w = 230.0;
+        let left = (size.x - (pw + 34.0 + legend_w)) * 0.5;
+        let page = Rect::from_min_size(pos2(left, 66.0), vec2(pw, ph));
+        let book = ui.book("worldmap", page, false);
+        let vp = page.shrink(4.0);
+        // The view: whole map at zoom 1, up to 6x.
+        let fit = ((b[2] - b[0]) / vp.width()).max((b[3] - b[1]) / vp.height());
+        let ctx = frame.ui.ctx().clone();
+        let hover = ui.pointer().filter(|p| vp.contains(*p));
+        if let Some(p) = hover {
+            let scroll = ctx.input(|i| i.smooth_scroll_delta.y + i.raw_scroll_delta.y * 0.0);
+            if scroll.abs() > 0.1 {
+                let before = self.to_map(p, vp, fit);
+                self.zoom = (self.zoom * (1.0 + scroll * 0.0025)).clamp(1.0, 6.0);
+                let after = self.to_map(p, vp, fit);
+                self.centre[0] += before[0] - after[0];
+                self.centre[1] += before[1] - after[1];
+            }
+            if ctx.input(|i| i.pointer.primary_down()) {
+                let d = ctx.input(|i| i.pointer.delta()) / (frame.ui.ctx().screen_rect().height() / 900.0);
+                let mpu = fit / self.zoom;
+                self.centre[0] -= d.x * mpu;
+                self.centre[1] -= d.y * mpu;
+            }
+        }
+        let mpu = fit / self.zoom;
+        let zoom = self.zoom;
+        // Keep the land in view.
+        let (hw, hh) = (vp.width() * 0.5 * mpu, vp.height() * 0.5 * mpu);
+        let clamp = |c: f32, lo: f32, hi: f32, half: f32| if hi - lo <= 2.0 * half { (lo + hi) * 0.5 } else { c.clamp(lo + half, hi - half) };
+        self.centre[0] = clamp(self.centre[0], b[0], b[2], hw);
+        self.centre[1] = clamp(self.centre[1], b[1], b[3], hh);
+        let centre = self.centre;
+        let to_ui = |p: [f32; 2]| vp.center() + vec2(p[0] - centre[0], p[1] - centre[1]) / mpu;
+        // The land: the coarse level, the fine one when close.
+        let screen_px_per_unit = ctx.screen_rect().height() / 900.0 * ctx.pixels_per_point();
+        let level = if mpu / screen_px_per_unit < 2.6 { 0 } else { 1 };
+        let lm = self.art.meta.levels[level].clone();
+        let tile_m = lm.m_per_px * TILE_PX as f32;
+        let view = [centre[0] - hw, centre[1] - hh, centre[0] + hw, centre[1] + hh];
+        let c0 = ((view[0] - b[0]) / tile_m).floor().max(0.0) as usize;
+        let r0 = ((view[1] - b[1]) / tile_m).floor().max(0.0) as usize;
+        let c1 = (((view[2] - b[0]) / tile_m).ceil() as usize).min(lm.cols);
+        let r1 = (((view[3] - b[1]) / tile_m).ceil() as usize).min(lm.rows);
+        for row in r0..r1 {
+            for col in c0..c1 {
+                self.want_tile(charting, level, col, row);
+                let rect = self.art.tile_rect(level, col, row);
+                let r = Rect::from_min_max(to_ui([rect[0], rect[1]]), to_ui([rect[2], rect[3]]));
+                let full = egui::Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+                if let Some(s) = self.tiles.get(&(level, col, row)) {
+                    ui.texture(r, s.tex.id(), full, Some(vp), 1.0);
+                } else if level == 0 {
+                    // The coarse tile under it until the fine one is here.
+                    let tm1 = self.art.meta.levels[1].m_per_px * TILE_PX as f32;
+                    let (cc, rr) = (((rect[0] - b[0]) / tm1) as usize, ((rect[1] - b[1]) / tm1) as usize);
+                    self.want_tile(charting, 1, cc, rr);
+                    if let Some(s) = self.tiles.get(&(1, cc, rr)) {
+                        let o = self.art.tile_rect(1, cc, rr);
+                        let uv = Rect::from_min_max(
+                            pos2((rect[0] - o[0]) / tm1, (rect[1] - o[1]) / tm1),
+                            pos2((rect[2] - o[0]) / tm1, (rect[3] - o[1]) / tm1),
+                        );
+                        ui.texture(r, s.tex.id(), uv, Some(vp), 1.0);
+                    }
+                }
+            }
+        }
+        ui.page_edges(page, 1.0);
+        let age = frame.time - self.opened_at;
+        let fade = |start: f32| ((age - start) / 0.5).clamp(0.0, 1.0);
+        // Places, biggest first: work out where symbols and names go, so the
+        // region names can keep clear of them.
+        struct Mark<'p> {
+            place: &'p MapPlace,
+            at: Pos2,
+            icon: Rect,
+            name_at: Pos2,
+            align: Align2,
+            name: Rect,
+            style: &'static str,
+            alpha: f32,
+        }
+        let mut marks: Vec<Mark> = Vec::new();
+        for rank in 0..4u8 {
+            for place in charting.places.iter().filter(|p| p.rank() == rank && charting.knows(p)) {
+                let p = to_ui(place.at);
+                if !vp.shrink(10.0).contains(p) {
+                    continue;
+                }
+                // Small places only once the map is close enough.
+                if rank == 3 && zoom < 1.8 {
+                    continue;
+                }
+                let s = [64.0, 50.0, 38.0, 30.0][rank as usize] * (1.0 + (zoom - 1.0) * 0.08).min(1.4);
+                let icon_rect = Rect::from_min_size(p - vec2(s * 0.5, s * 0.78), vec2(s, s));
+                let style = ["ink_place", "ink_place_small", "ink_minor_map", "ink_small_map"][rank as usize];
+                // Names to the right, or to the left near the page's right edge.
+                let w = ui.text_width(&place.name, style);
+                let h = [24.0, 20.0, 16.0, 15.0][rank as usize];
+                let (name_at, align, name) = if p.x + s * 0.5 + 3.0 + w > vp.max.x - 8.0 {
+                    let at = p + vec2(-s * 0.5 - 3.0, -s * 0.3);
+                    (at, Align2::RIGHT_CENTER, Rect::from_min_size(at - vec2(w, h * 0.5), vec2(w, h)))
+                } else {
+                    let at = p + vec2(s * 0.5 + 3.0, -s * 0.3);
+                    (at, Align2::LEFT_CENTER, Rect::from_min_size(at - vec2(0.0, h * 0.5), vec2(w, h)))
+                };
+                let alpha = fade(0.25 + rank as f32 * 0.12);
+                marks.push(Mark { place, at: p, icon: icon_rect.shrink(s * 0.15), name_at, align, name, style, alpha });
+            }
+        }
+        // Region names (known to all): moved up or down off any place's name
+        // and the compass.
+        let compass_at = page.right_bottom() + vec2(-78.0, -82.0);
+        let compass = Rect::from_center_size(compass_at, vec2(140.0, 140.0));
+        for (id, name, at) in &charting.regions {
+            if !charting.know.knows_region(id) {
+                continue;
+            }
+            let text = spaced(name);
+            let w = ui.text_width(&text, "ink_region_map");
+            let p0 = to_ui(*at);
+            let free = |p: Pos2| {
+                let r = Rect::from_center_size(p, vec2(w, 22.0));
+                vp.shrink(6.0).contains_rect(r) && !compass.intersects(r) && !marks.iter().any(|m| m.name.intersects(r) || m.icon.intersects(r))
+            };
+            let p = [0.0, -26.0, 26.0, -52.0, 52.0, -78.0, 78.0]
+                .iter()
+                .map(|dy| p0 + vec2(0.0, *dy))
+                .find(|p| free(*p));
+            if let Some(p) = p {
+                ui.label_faded(p, Align2::CENTER_CENTER, &text, "ink_region_map", 0.8 * fade(0.1));
+            }
+        }
+        let mut hovered: Option<&MapPlace> = None;
+        for m in &marks {
+            ui.picture(m.icon.expand(m.icon.width() * 0.15 / 0.7), icon(m.place), m.alpha);
+            ui.label_faded(m.name_at, m.align, &m.place.name, m.style, m.alpha);
+            if hover.is_some_and(|h| (h - m.at).length() < 10.0 || m.name.contains(h)) {
+                hovered = Some(m.place);
+            }
+        }
+        // The party and you.
+        for f in v.party {
+            let p = to_ui(*f);
+            if vp.contains(p) {
+                ui.map_pin(p, MapPin::Friend, 1.0);
+            }
+        }
+        let me = to_ui(v.me);
+        if vp.contains(me) {
+            ui.map_pin(me, MapPin::You(bearing(v.yaw_deg)), 1.0);
+        }
+        // Title, hint and the scale.
+        ui.label(page.min + vec2(34.0, 40.0), Align2::LEFT_CENTER, "Veridia", "ink_title");
+        ui.label(
+            page.min + vec2(36.0, 76.0),
+            Align2::LEFT_CENTER,
+            "Inked as you walk; the rest is what every citizen knows.",
+            "ink_sub",
+        );
+        // The legend: a glass pane right of the page.
+        let lg = Rect::from_min_size(pos2(page.max.x + 34.0, page.min.y + 40.0), vec2(legend_w, 470.0));
+        ui.book("worldmap-legend", lg, false);
+        ui.label(pos2(lg.center().x, lg.min.y + 30.0), Align2::CENTER_CENTER, "Legend", "ink_label");
+        let rows: [(&str, &str); 8] = [
+            ("img/map/capital.webp", "City"),
+            ("img/map/town.webp", "Town"),
+            ("img/map/village.webp", "Village"),
+            ("img/map/dungeon.webp", "Dungeon"),
+            ("img/map/way_spire.webp", "Way-Spire"),
+            ("img/map/star_circle.webp", "Star-Circle"),
+            ("img/map/landmark.webp", "Landmark"),
+            ("", "You"),
+        ];
+        for (k, (img, name)) in rows.iter().enumerate() {
+            let y = lg.min.y + 74.0 + k as f32 * 48.0;
+            let at = pos2(lg.min.x + 46.0, y);
+            if img.is_empty() {
+                ui.map_pin(at, MapPin::You(0.0), 1.0);
+            } else {
+                ui.picture(Rect::from_center_size(at + vec2(0.0, -2.0), vec2(40.0, 40.0)), img, 1.0);
+            }
+            ui.label(pos2(lg.min.x + 84.0, y), Align2::LEFT_CENTER, name, "ink_minor");
+        }
+        // The compass: the minimap's brass ring, north up.
+        ui.compass_rose("worldmap-compass", compass_at, 44.0, 0.0);
+        // The scale: two steps of a round length that keeps the bar near 220 px.
+        let step_m = [50.0, 100.0, 250.0, 500.0, 1000.0, 2000.0]
+            .into_iter()
+            .find(|m| m / mpu >= 100.0)
+            .unwrap_or(2000.0);
+        let px = step_m / mpu;
+        let bar = page.left_bottom() + vec2(40.0, -38.0);
+        let (unit, per) = if step_m >= 1000.0 { ("km", 1000.0) } else { ("m", 1.0) };
+        for k in 0..=2 {
+            let n = k as f32 * step_m / per;
+            ui.label(bar + vec2(k as f32 * px, -14.0), Align2::CENTER_CENTER, &format!("{n}"), "ink_small");
+        }
+        ui.label(bar + vec2(2.0 * px + 26.0, -14.0), Align2::LEFT_CENTER, unit, "ink_small");
+        ui.ink_rule(&book, bar, bar + vec2(2.0 * px, 0.0), 0.0);
+        for k in 0..=2 {
+            ui.ink_rule(&book, bar + vec2(k as f32 * px, -5.0), bar + vec2(k as f32 * px, 5.0), 0.0);
+        }
+        if let Some(p) = hovered {
+            let kind = place_kind(p);
+            let state = if charting.found(p) { "Visited" } else { "Known to all, not yet visited" };
+            let lines = [(kind.as_str(), "tip"), (state, "quiet")];
+            ui.tooltip(("map-tip", p.id.as_str()), to_ui(p.at) + vec2(16.0, 12.0), &engine::ui_skin::Tooltip { title: &p.name, title_color: None, lines: &lines, width: 260.0 });
+        }
+        let close = ui.round_button("map-close", ui.at(Anchor::TopRight, vec2(42.0, 38.0)), 22.0, Glyph::Close, "");
+        ui.label(ui.at(Anchor::Bottom, vec2(0.0, 22.0)), Align2::CENTER_CENTER, "M or Escape closes · wheel zooms · drag moves", "caption");
+        if close.clicked {
+            self.open = false;
+        }
+        self.open
+    }
+
+    fn to_map(&self, p: Pos2, vp: Rect, fit: f32) -> [f32; 2] {
+        let mpu = fit / self.zoom;
+        let d = (p - vp.center()) * mpu;
+        [self.centre[0] + d.x, self.centre[1] + d.y]
+    }
+}
+
+/// A map arrow's turn (0 up = north, clockwise) from Engine's yaw (0 faces
+/// south, 90 east).
+pub fn bearing(yaw_deg: f32) -> f32 {
+    (180.0 - yaw_deg).rem_euclid(360.0)
+}
+
+fn part_of_day(h: f32) -> &'static str {
+    match h as u32 {
+        5..=7 => "Dawn",
+        8..=11 => "Morning",
+        12..=13 => "Midday",
+        14..=16 => "Afternoon",
+        17..=19 => "Evening",
+        20..=21 => "Dusk",
+        _ => "Night",
+    }
+}
+
+/// "Brambleford Vale" as a map writes a region: in spaced capitals.
+fn spaced(name: &str) -> String {
+    // "Oakhaven & the Pineward March": the town has its own name on the map.
+    let name = match name.split_once(" & ") {
+        Some((_, rest)) if rest.to_lowercase().starts_with("the ") => rest.to_string(),
+        Some((first, _)) => first.to_string(),
+        None => name.to_string(),
+    };
+    name.to_uppercase()
+        .chars()
+        .map(|c| if c == ' ' { "   ".to_string() } else { format!("{c}\u{2009}") })
+        .collect::<String>()
+        .trim_end()
+        .to_string()
+}
+
+/// The ink symbol of a place (`game/ui/img/map/`).
+pub fn icon(p: &MapPlace) -> &'static str {
+    match (p.kind.as_str(), p.size.as_deref(), p.id.as_str()) {
+        ("settlement", Some("capital"), _) => "img/map/capital.webp",
+        ("settlement", _, "grom_vash") => "img/map/fortress.webp",
+        ("settlement", Some("town"), _) => "img/map/town.webp",
+        ("settlement", _, "hanging_tree_crossroads" | "scholars_cliff_camp" | "nomad_caravan_oasis") => "img/map/camp.webp",
+        ("settlement", _, "vanes_crossing") => "img/map/ruin.webp",
+        ("settlement", _, _) => "img/map/village.webp",
+        ("dungeon", _, _) => "img/map/dungeon.webp",
+        ("way_spire", _, _) => "img/map/way_spire.webp",
+        ("star_circle", _, _) => "img/map/star_circle.webp",
+        ("camp", _, _) => "img/map/camp.webp",
+        (_, _, "lighthouse_of_solarius") => "img/map/lighthouse.webp",
+        (_, _, id) if id.contains("bridge") => "img/map/bridge.webp",
+        (_, _, id) if id.contains("fort") || id.contains("aqueduct") || id.contains("wall") || id.contains("wreck") || id.contains("barrow") => "img/map/ruin.webp",
+        _ => "img/map/landmark.webp",
+    }
+}
+
+fn place_kind(p: &MapPlace) -> String {
+    match (p.kind.as_str(), p.size.as_deref()) {
+        ("settlement", Some("capital")) => "City".into(),
+        ("settlement", Some("town")) => "Town".into(),
+        ("settlement", _) => "Village".into(),
+        ("dungeon", _) => "Dungeon".into(),
+        ("way_spire", _) => "Way-Spire".into(),
+        ("star_circle", _) => "Star-Circle".into(),
+        ("camp", _) => "Camp".into(),
+        ("landmark", _) => "Landmark".into(),
+        _ => "Place".into(),
+    }
+}
