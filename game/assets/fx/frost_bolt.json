@@ -2,8 +2,6 @@
   "name": "frost bolt",
   "speed": 18,
   "layers": [
-    {"phase": "cast", "at": "caster_hand", "kind": "sound", "file": "sounds/frost_cast.mp3", "volume": 0.8},
-    {"phase": "impact", "at": "target", "kind": "sound", "file": "sounds/frost_impact.mp3"},
     {"phase": "cast", "at": "caster_hand", "fade_out": 0.15, "kind": "volume", "look": "frost", "radius": [0.05, 0.16], "flow": [0, -0.2, 0], "detail": 5},
     {"phase": "cast", "at": "caster_hand", "kind": "particles", "rate": 40, "silhouette": "shard", "additive": true, "color": "#e0f4ff", "end_color": "#80c0ff", "size": 0.012, "lifetime": 0.8, "spread": [0.12, 0.12, 0.12], "velocity": [0, -0.2, 0], "jitter": [0.25, 0.25, 0.25], "glow": 3, "size_over_life": "shrink"},
     {"phase": "cast", "at": "caster_hand", "kind": "light", "color": "#a8d8ff", "intensity": [0.3, 2.5], "range": 3},

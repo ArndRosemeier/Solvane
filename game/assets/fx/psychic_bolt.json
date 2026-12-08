@@ -2,8 +2,6 @@
   "name": "psychic bolt",
   "speed": 20,
   "layers": [
-    {"phase": "cast", "at": "caster_hand", "kind": "sound", "file": "sounds/magic_cast.mp3", "volume": 0.7},
-    {"phase": "impact", "at": "target", "kind": "sound", "file": "sounds/magic_impact.mp3"},
     {"phase": "cast", "at": "caster_hand", "fade_out": 0.2, "kind": "volume", "look": "glow", "color": "#ffd8f4", "radius": [0.04, 0.13], "heat": [1.5, 4], "flow": [0, 0.4, 0], "detail": 5},
     {"phase": "cast", "at": "caster_hand", "fade_out": 0.2, "kind": "volume", "look": "glow", "color": "#e070d0", "radius": [0.06, 0.2], "heat": [0.8, 1.8], "density": 0.5, "flow": [0, 0.3, 0], "detail": 5, "turbulence": 1.2},
     {"phase": "cast", "at": "caster_hand", "kind": "particles", "rate": 45, "silhouette": "orb", "additive": true, "color": "#ffd8f4", "end_color": "#e070d0", "size": 0.009, "lifetime": 0.9, "spread": [0.14, 0.14, 0.14], "velocity": [0, 0.3, 0], "jitter": [0.25, 0.25, 0.25], "turbulence": 1.5, "glow": 5, "size_over_life": "shrink"},

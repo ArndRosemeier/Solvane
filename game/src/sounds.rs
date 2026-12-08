@@ -1,0 +1,2663 @@
+//! Every sound of the game that is not music: the fight, spells, steps, the
+//! HUD, animals and the air of a place.
+//!
+//! `data/sounds.json` (the [`SoundBook`]) says what is heard. A *set* is one
+//! kind of sound in several variants (`assets/sounds/<set>_<n>.ogg`, made by
+//! `tools/sounds`), so nothing plays the same file twice in a row; the
+//! tables say which set a sword, a gnoll, a fire spell, a step on gravel or
+//! a click of the HUD plays.
+//!
+//! Two layers:
+//! - [`SoundBook::cues`] turns one staged [`Event`] into [`Cue`]s (which
+//!   set, where, how loud). It asks a [`Cast`] who the units are. No Engine,
+//!   no chance: tested without a sound device.
+//! - [`Sounds`] plays cues through Engine (`World::play_sound`), keeps the
+//!   loops (a held cast, an open portal, a forge, the bed of a place) and
+//!   lets animals call. Files are decoded on a worker thread: the short
+//!   ones while the loading screen is up, the long beds when a place first
+//!   wants them.
+//!
+//! Mixing: everything here is on Engine's Effects, Ambience and Ui buses;
+//! music (soundtrack, the bard, town bands) is on the Music bus. The four
+//! bus volumes are `mix` in the data.
+
+use crate::host::{Event, Host};
+use crate::intent::PlayerId;
+use engine::prelude::*;
+use serde::Deserialize;
+use solvane_rules::data::DamageType;
+use solvane_rules::fight::{Cause, FightEvent, MissKind, MoveKind, Side};
+use solvane_rules::inventory::{paperdoll_index, MAIN_HAND, OFF_HAND};
+use solvane_rules::items::Slot;
+use solvane_rules::{Rules, UnitId};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{channel, Receiver, Sender};
+
+// ------------------------------------------------------------------ data
+
+/// The four bus volumes (Engine's `Bus`).
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Mix {
+    pub effects: f32,
+    pub ambience: f32,
+    pub ui: f32,
+    pub music: f32,
+}
+
+/// How far sounds carry when a set says nothing else, and how soon the
+/// same set may sound again (so an area spell is one blow, not twelve).
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Hearing {
+    pub near_m: f32,
+    pub range_m: f32,
+    pub same_set_gap_s: f32,
+    /// How often a swing comes with a voice, and a hit with a cry.
+    pub attack_voice: f32,
+    pub hurt_voice: f32,
+}
+
+/// One set: `n` variants named `<set>_<1..n>.ogg`.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SetDef {
+    pub n: u32,
+    #[serde(default = "one")]
+    pub volume: f32,
+    /// Each play is tuned at random inside this range.
+    #[serde(default = "pitch_range")]
+    pub pitch: [f32; 2],
+    #[serde(default)]
+    pub near_m: Option<f32>,
+    #[serde(default)]
+    pub range_m: Option<f32>,
+    /// A loop (a bed, a fire, a held spell): decoded when first wanted.
+    #[serde(default)]
+    pub looped: bool,
+}
+
+fn one() -> f32 {
+    1.0
+}
+
+fn pitch_range() -> [f32; 2] {
+    [0.96, 1.04]
+}
+
+/// What a weapon sounds like: through the air, and (for claws, jaws and
+/// fists) what it always lands as, whatever it hits.
+#[derive(Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(deny_unknown_fields)]
+pub struct WeaponSounds {
+    pub swing: String,
+    #[serde(default)]
+    pub hit: Option<String>,
+    /// Drawn or readied when a fight starts.
+    #[serde(default)]
+    pub ready: Option<String>,
+    /// How it sounds when it parries a blow, if not like steel (`misses.parry`).
+    #[serde(default)]
+    pub parry: Option<String>,
+}
+
+/// What a blow sounds like on one surface, by the weapon's damage type.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SurfaceHits {
+    pub slash: String,
+    pub pierce: String,
+    pub blunt: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Misses {
+    pub dodge: String,
+    pub parry: String,
+    pub resist: String,
+    pub immune: String,
+    pub passes_through: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Moves {
+    pub charge: String,
+    pub retreat: String,
+    pub behind: String,
+    pub pulled: String,
+    pub knockback: String,
+}
+
+/// A player's voice (by body: "f", "m").
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct PersonVoice {
+    pub effort: String,
+    pub hurt: String,
+    pub death: String,
+    pub shout: String,
+}
+
+/// How a family of creatures fights and sounds (`bestiary.json` families).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct FamilySounds {
+    pub swing: String,
+    #[serde(default)]
+    pub hit: Option<String>,
+    /// What a blow lands on (`surfaces`).
+    pub surface: String,
+    #[serde(default)]
+    pub attack: Option<String>,
+    #[serde(default)]
+    pub hurt: Option<String>,
+    #[serde(default)]
+    pub death: Option<String>,
+    /// When it turns on someone.
+    #[serde(default)]
+    pub aggro: Option<String>,
+    pub fall: String,
+    #[serde(default = "one")]
+    pub pitch: f32,
+}
+
+/// One creature that differs from its family (a pup's high voice).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CreatureSounds {
+    /// Sound like this family instead of its own.
+    #[serde(default)]
+    pub family: Option<String>,
+    #[serde(default)]
+    pub pitch: Option<f32>,
+}
+
+/// One ability that sounds its own way.
+#[derive(Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(deny_unknown_fields)]
+pub struct AbilitySounds {
+    #[serde(default)]
+    pub cast: Option<String>,
+    #[serde(default)]
+    pub impact: Option<String>,
+    /// The user's shout goes with it (a war cry, a taunt).
+    #[serde(default)]
+    pub shout: bool,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SpellSounds {
+    /// By damage type: the spell gathering, striking, and one tick of it.
+    pub cast: BTreeMap<String, String>,
+    pub impact: BTreeMap<String, String>,
+    pub tick: BTreeMap<String, String>,
+    /// A held cast's loop, by damage type (only casts of `channel_min_s` or longer).
+    pub channel: BTreeMap<String, String>,
+    pub channel_min_s: f32,
+    /// A spell without damage: a heal, a blessing, a curse.
+    pub cast_heal: String,
+    pub cast_other: String,
+    pub heal: String,
+    /// A heal of this share of the target's health or more.
+    pub heal_big: String,
+    pub heal_big_share: f32,
+    pub tick_heal: String,
+    /// An ability that cleanses, one that summons, and someone brought back.
+    pub cure: String,
+    pub summon: String,
+    pub revive: String,
+    /// A status coming on, by its first tag in this list.
+    pub tags: Vec<(String, String)>,
+    pub shield: String,
+    pub buff: String,
+    pub debuff: String,
+    /// Statuses with one of these tags come on silently (songs have their own music).
+    pub quiet_tags: Vec<String>,
+    pub fizzle: String,
+    #[serde(default)]
+    pub abilities: BTreeMap<String, AbilitySounds>,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct StepSounds {
+    /// By ground: grass, dirt, gravel, stone, wood, sand, mud, water, snow, leaves.
+    pub grounds: BTreeMap<String, String>,
+    /// What worn armour adds to each step, by armour weight.
+    pub gear: BTreeMap<String, String>,
+    pub jump: String,
+    pub land_soft: String,
+    pub land_hard: String,
+    /// Falls from this height land hard, m.
+    pub hard_fall_m: f32,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct PortalSounds {
+    /// While a portal is being cast.
+    pub channel: String,
+    /// While a doorway stands open, by its look (`ley`, `grove`).
+    pub hum: BTreeMap<String, String>,
+    pub fizzle: String,
+    /// Someone steps through a doorway.
+    pub step: String,
+}
+
+/// Something that calls now and then: farm stock, a cat, an idle gnoll.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Call {
+    pub set: String,
+    /// Calls a minute, for each one of them in earshot.
+    pub per_min: f32,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct AnimalSounds {
+    /// Who calls: `stock/<key>` (animals.json), `cat/<activity>`, `wild/<kind>`
+    /// (wildlife.json), `mob/<family>` (an idle mob); `/loud` after a stock or mob
+    /// key is its rarer far call. No line, no call.
+    pub calls: BTreeMap<String, Call>,
+    pub hear_m: f32,
+    /// The shortest and longest pause between any two calls, s.
+    pub gap_s: [f32; 2],
+}
+
+/// A sound now and then from somewhere round the listener (a bird, an owl).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Spot {
+    pub set: String,
+    pub every_s: [f32; 2],
+    #[serde(default = "spot_distance")]
+    pub distance_m: [f32; 2],
+    #[serde(default = "spot_height")]
+    pub height_m: [f32; 2],
+    /// Only between these hours (start may be after end: over midnight).
+    #[serde(default)]
+    pub hours: Option<[f32; 2]>,
+}
+
+fn spot_distance() -> [f32; 2] {
+    [12.0, 45.0]
+}
+
+fn spot_height() -> [f32; 2] {
+    [2.0, 9.0]
+}
+
+/// The bed of a place: one loop and what is heard over it now and then.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct BedDef {
+    pub set: String,
+    #[serde(default)]
+    pub spots: Vec<Spot>,
+}
+
+/// Something in the world that sounds where it stands (a forge, an oven).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct EmitterDef {
+    #[serde(default)]
+    pub r#loop: Option<String>,
+    /// The loop plays inside this distance, m.
+    pub hear_m: f32,
+    /// Only between these hours (a smith works by day).
+    #[serde(default)]
+    pub hours: Option<[f32; 2]>,
+    #[serde(default)]
+    pub spots: Vec<Spot>,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Ambience {
+    /// Beds cross over this long, s.
+    pub fade_s: f32,
+    /// A bed swaps to another variant of itself after this long, s.
+    pub swap_s: [f32; 2],
+    /// Hours: [dawn starts, day starts, dusk starts, night starts].
+    pub hours: [f32; 4],
+    pub beds: BTreeMap<String, BedDef>,
+    /// Which bed a place has: `cave`, `indoors/<inn|temple|other>`,
+    /// `town/<day|night>`, `wild/<dawn|day|dusk|night>/<open|wood|shore|water>`.
+    pub scenes: BTreeMap<String, String>,
+    /// By kind: `forge`, `oven` (town fixtures), `campfire`.
+    pub emitters: BTreeMap<String, EmitterDef>,
+}
+
+/// `data/sounds.json`.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SoundBook {
+    #[serde(default)]
+    pub note: String,
+    pub mix: Mix,
+    pub hearing: Hearing,
+    pub sets: BTreeMap<String, SetDef>,
+    /// By item base kind (`sword`), or `<kind>:two_hand` for a two-hander
+    /// that sounds different.
+    pub weapons: BTreeMap<String, WeaponSounds>,
+    pub unarmed: WeaponSounds,
+    pub surfaces: BTreeMap<String, SurfaceHits>,
+    /// Armour weight worn on the chest (`cloth`..`plate`, `none`) to surface.
+    pub armour: BTreeMap<String, String>,
+    pub block: String,
+    /// Shields that do not sound like `block`, by item base id.
+    pub shields: BTreeMap<String, String>,
+    pub crit: String,
+    pub misses: Misses,
+    pub moves: Moves,
+    pub people: BTreeMap<String, PersonVoice>,
+    pub person_fall: String,
+    pub families: BTreeMap<String, FamilySounds>,
+    #[serde(default)]
+    pub creatures: BTreeMap<String, CreatureSounds>,
+    pub spells: SpellSounds,
+    pub steps: StepSounds,
+    /// The HUD's sounds, by name ([`UI_SOUNDS`]).
+    pub ui: BTreeMap<String, String>,
+    pub portals: PortalSounds,
+    pub animals: AnimalSounds,
+    pub ambience: Ambience,
+}
+
+/// Every HUD sound the game asks for by name.
+pub const UI_SOUNDS: &[&str] = &[
+    "click",
+    "open",
+    "close",
+    "error",
+    "not_ready",
+    "target",
+    "coins",
+    "item_pick",
+    "loot_open",
+    "loot_uncommon",
+    "loot_rare",
+    "loot_exquisite",
+    "loot_mythic",
+    "equip_none",
+    "equip_cloth",
+    "equip_leather",
+    "equip_chain",
+    "equip_plate",
+    "quest_accept",
+    "quest_progress",
+    "quest_complete",
+    "said",
+    "learn",
+    "attune",
+    "discover",
+    "combat_start",
+    "death",
+    "revive",
+];
+
+/// The grounds a step can fall on.
+pub const GROUNDS: &[&str] = &[
+    "grass", "dirt", "gravel", "stone", "wood", "sand", "mud", "water", "snow", "leaves",
+];
+
+/// The places a bed is chosen for.
+pub const WILD_TIMES: &[&str] = &["dawn", "day", "dusk", "night"];
+pub const WILD_LANDS: &[&str] = &["open", "wood", "shore", "water"];
+pub const ROOMS: &[&str] = &["inn", "temple", "other"];
+
+fn dtype_key(d: DamageType) -> String {
+    format!("{d:?}").to_lowercase()
+}
+
+fn physical(d: DamageType) -> bool {
+    matches!(
+        d,
+        DamageType::Slash | DamageType::Pierce | DamageType::Blunt
+    )
+}
+
+/// All damage types, for the checks.
+const DTYPES: [DamageType; 15] = [
+    DamageType::Slash,
+    DamageType::Pierce,
+    DamageType::Blunt,
+    DamageType::Fire,
+    DamageType::Cold,
+    DamageType::Poison,
+    DamageType::Disease,
+    DamageType::Arcane,
+    DamageType::Shadow,
+    DamageType::Radiant,
+    DamageType::Nature,
+    DamageType::Lightning,
+    DamageType::Astral,
+    DamageType::Psychic,
+    DamageType::Spirit,
+];
+
+impl SoundBook {
+    pub fn load(root: &Path) -> Result<Self, String> {
+        let path = root.join("../data/sounds.json");
+        let text =
+            std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
+    }
+
+    /// The files of a set, relative to `assets/sounds/`.
+    pub fn files(&self, set: &str) -> Vec<String> {
+        let n = self.sets.get(set).map_or(0, |s| s.n);
+        (1..=n).map(|k| format!("{set}_{k}.ogg")).collect()
+    }
+
+    /// What is wrong with the book against the rules and the files in
+    /// `assets/sounds/`: unknown sets, missing files, creature families,
+    /// weapons, damage types or places without a sound. Empty when sound.
+    pub fn problems(&self, rules: &Rules, sounds_dir: Option<&Path>) -> Vec<String> {
+        let mut out = Vec::new();
+        let want = |place: &str, set: &str, used: &mut BTreeSet<String>, out: &mut Vec<String>| {
+            if !self.sets.contains_key(set) {
+                out.push(format!("{place}: unknown set `{set}`"));
+            }
+            used.insert(set.to_string());
+        };
+        let mut seen: BTreeSet<String> = BTreeSet::new();
+        macro_rules! w {
+            ($place:expr, $set:expr) => {
+                want(&$place, $set, &mut seen, &mut out)
+            };
+        }
+        for (k, ws) in self
+            .weapons
+            .iter()
+            .chain([(&"unarmed".to_string(), &self.unarmed)])
+        {
+            w!(format!("weapons.{k}.swing"), &ws.swing);
+            for s in ws.hit.iter().chain(ws.ready.iter()).chain(ws.parry.iter()) {
+                w!(format!("weapons.{k}"), s);
+            }
+        }
+        for (k, s) in &self.surfaces {
+            for set in [&s.slash, &s.pierce, &s.blunt] {
+                w!(format!("surfaces.{k}"), set);
+            }
+        }
+        for (k, surface) in &self.armour {
+            if !self.surfaces.contains_key(surface) {
+                out.push(format!("armour.{k}: unknown surface `{surface}`"));
+            }
+        }
+        for k in ["none", "cloth", "leather", "chain", "plate"] {
+            if !self.armour.contains_key(k) {
+                out.push(format!("armour: no line for `{k}`"));
+            }
+            if !self.steps.gear.contains_key(k) && k != "none" && k != "cloth" {
+                out.push(format!("steps.gear: no line for `{k}`"));
+            }
+        }
+        w!("block", &self.block);
+        for (k, set) in &self.shields {
+            w!(format!("shields.{k}"), set);
+            if !rules.base(k).is_ok_and(|b| b.shield.is_some()) {
+                out.push(format!("shields.{k}: not a shield in data/items.json"));
+            }
+        }
+        w!("crit", &self.crit);
+        w!("person_fall", &self.person_fall);
+        let m = &self.misses;
+        for s in [&m.dodge, &m.parry, &m.resist, &m.immune, &m.passes_through] {
+            w!("misses", s);
+        }
+        let m = &self.moves;
+        for s in [&m.charge, &m.retreat, &m.behind, &m.pulled, &m.knockback] {
+            w!("moves", s);
+        }
+        for body in ["f", "m"] {
+            match self.people.get(body) {
+                Some(p) => {
+                    for s in [&p.effort, &p.hurt, &p.death, &p.shout] {
+                        w!(format!("people.{body}"), s);
+                    }
+                }
+                None => out.push(format!("people: no voice for body `{body}`")),
+            }
+        }
+        for (k, f) in &self.families {
+            w!(format!("families.{k}.swing"), &f.swing);
+            w!(format!("families.{k}.fall"), &f.fall);
+            for s in [&f.hit, &f.attack, &f.hurt, &f.death, &f.aggro]
+                .into_iter()
+                .flatten()
+            {
+                w!(format!("families.{k}"), s);
+            }
+            if !self.surfaces.contains_key(&f.surface) {
+                out.push(format!("families.{k}: unknown surface `{}`", f.surface));
+            }
+        }
+        for (k, c) in &self.creatures {
+            if let Some(f) = &c.family {
+                if !self.families.contains_key(f) {
+                    out.push(format!("creatures.{k}: unknown family `{f}`"));
+                }
+            }
+            if rules.creature(k).is_err() {
+                out.push(format!("creatures.{k}: not in bestiary.json"));
+            }
+        }
+        // Every creature of the bestiary sounds like some family here.
+        let mut families: BTreeSet<&str> = BTreeSet::new();
+        for c in &rules.bestiary.creatures {
+            families.insert(self.family_of(&c.id, &c.family));
+        }
+        for b in &rules.bestiary.bosses {
+            families.insert(&b.family);
+        }
+        for f in families {
+            if !self.families.contains_key(f) {
+                out.push(format!("families: no line for the bestiary family `{f}`"));
+            }
+        }
+        // Every weapon a hand can hold has a line.
+        for b in &rules.items.bases {
+            if b.weapon.is_some()
+                && matches!(b.slot, Slot::MainHand | Slot::TwoHand)
+                && self.weapon(&b.kind, b.slot).is_none()
+            {
+                out.push(format!("weapons: no line for `{}` ({})", b.kind, b.id));
+            }
+        }
+        let sp = &self.spells;
+        for d in DTYPES {
+            let k = dtype_key(d);
+            if physical(d) {
+                continue;
+            }
+            for (name, table) in [
+                ("cast", &sp.cast),
+                ("impact", &sp.impact),
+                ("tick", &sp.tick),
+                ("channel", &sp.channel),
+            ] {
+                if !table.contains_key(&k) {
+                    out.push(format!("spells.{name}: no line for `{k}`"));
+                }
+            }
+        }
+        for (name, table) in [
+            ("cast", &sp.cast),
+            ("impact", &sp.impact),
+            ("tick", &sp.tick),
+            ("channel", &sp.channel),
+        ] {
+            for (k, s) in table {
+                w!(format!("spells.{name}.{k}"), s);
+            }
+        }
+        for d in ["slash", "pierce", "blunt"] {
+            if !sp.tick.contains_key(d) {
+                out.push(format!("spells.tick: no line for `{d}` (bleeds)"));
+            }
+        }
+        for s in [
+            &sp.cast_heal,
+            &sp.cast_other,
+            &sp.heal,
+            &sp.heal_big,
+            &sp.tick_heal,
+            &sp.cure,
+            &sp.summon,
+            &sp.revive,
+            &sp.shield,
+            &sp.buff,
+            &sp.debuff,
+            &sp.fizzle,
+        ] {
+            w!("spells", s);
+        }
+        for (t, s) in &sp.tags {
+            w!(format!("spells.tags.{t}"), s);
+        }
+        for (k, a) in &sp.abilities {
+            for s in a.cast.iter().chain(a.impact.iter()) {
+                w!(format!("spells.abilities.{k}"), s);
+            }
+        }
+        for g in GROUNDS {
+            match self.steps.grounds.get(*g) {
+                Some(s) => w!(format!("steps.grounds.{g}"), s),
+                None => out.push(format!("steps.grounds: no line for `{g}`")),
+            }
+        }
+        for (k, s) in &self.steps.gear {
+            w!(format!("steps.gear.{k}"), s);
+        }
+        for s in [
+            &self.steps.jump,
+            &self.steps.land_soft,
+            &self.steps.land_hard,
+        ] {
+            w!("steps", s);
+        }
+        for name in UI_SOUNDS {
+            match self.ui.get(*name) {
+                Some(s) => w!(format!("ui.{name}"), s),
+                None => out.push(format!("ui: no line for `{name}`")),
+            }
+        }
+        for k in self.ui.keys() {
+            if !UI_SOUNDS.contains(&k.as_str()) {
+                out.push(format!("ui.{k}: the game never asks for it"));
+            }
+        }
+        w!("portals.channel", &self.portals.channel);
+        w!("portals.fizzle", &self.portals.fizzle);
+        w!("portals.step", &self.portals.step);
+        for look in ["ley", "grove"] {
+            match self.portals.hum.get(look) {
+                Some(s) => w!(format!("portals.hum.{look}"), s),
+                None => out.push(format!("portals.hum: no line for `{look}`")),
+            }
+        }
+        for (k, c) in &self.animals.calls {
+            w!(format!("animals.calls.{k}"), &c.set);
+        }
+        let a = &self.ambience;
+        for (k, b) in &a.beds {
+            w!(format!("ambience.beds.{k}"), &b.set);
+            if self.sets.get(&b.set).is_some_and(|s| !s.looped) {
+                out.push(format!("ambience.beds.{k}: `{}` is not a loop", b.set));
+            }
+            for s in &b.spots {
+                w!(format!("ambience.beds.{k}.spots"), &s.set);
+            }
+        }
+        for key in scene_keys() {
+            match a.scenes.get(&key) {
+                Some(b) if a.beds.contains_key(b) => {}
+                Some(b) => out.push(format!("ambience.scenes.{key}: unknown bed `{b}`")),
+                None => out.push(format!("ambience.scenes: no line for `{key}`")),
+            }
+        }
+        for (k, e) in &a.emitters {
+            for s in e.r#loop.iter() {
+                w!(format!("ambience.emitters.{k}.loop"), s);
+            }
+            for s in &e.spots {
+                w!(format!("ambience.emitters.{k}.spots"), &s.set);
+            }
+        }
+        for k in ["forge", "oven", "campfire"] {
+            if !a.emitters.contains_key(k) {
+                out.push(format!("ambience.emitters: no line for `{k}`"));
+            }
+        }
+        // Loop sets are the ones played as loops.
+        for name in [&self.portals.channel]
+            .into_iter()
+            .chain(self.portals.hum.values())
+            .chain(sp.channel.values())
+        {
+            if self.sets.get(name).is_some_and(|s| !s.looped) {
+                out.push(format!(
+                    "`{name}` is played as a loop but is not marked `looped`"
+                ));
+            }
+        }
+        for (name, def) in &self.sets {
+            if def.n == 0 {
+                out.push(format!("sets.{name}: n is 0"));
+            }
+            if !seen.contains(name) {
+                out.push(format!("sets.{name}: nothing plays it"));
+            }
+        }
+        if let Some(dir) = sounds_dir {
+            let missing = self.missing_files(dir);
+            if !missing.is_empty() {
+                out.push(format!(
+                    "{} sound files are missing, the first: {}",
+                    missing.len(),
+                    missing[0].display()
+                ));
+            }
+        }
+        out
+    }
+
+    /// The files the sets name that are not in `dir` (`assets/sounds`).
+    pub fn missing_files(&self, dir: &Path) -> Vec<PathBuf> {
+        self.sets
+            .keys()
+            .flat_map(|s| self.files(s))
+            .map(|f| dir.join(f))
+            .filter(|p| !p.is_file())
+            .collect()
+    }
+
+    /// The family a creature sounds like.
+    pub fn family_of<'a>(&'a self, creature: &str, family: &'a str) -> &'a str {
+        self.creatures
+            .get(creature)
+            .and_then(|c| c.family.as_deref())
+            .unwrap_or(family)
+    }
+
+    /// A weapon's sounds by its base kind and slot.
+    pub fn weapon(&self, kind: &str, slot: Slot) -> Option<&WeaponSounds> {
+        if slot == Slot::TwoHand {
+            if let Some(w) = self.weapons.get(&format!("{kind}:two_hand")) {
+                return Some(w);
+            }
+        }
+        self.weapons.get(kind)
+    }
+
+    /// How a creature of the bestiary sounds.
+    pub fn creature_voice(&self, creature: &str, family: &str) -> Option<Voice> {
+        let f = self.families.get(self.family_of(creature, family))?;
+        let pitch = self
+            .creatures
+            .get(creature)
+            .and_then(|c| c.pitch)
+            .unwrap_or(f.pitch);
+        Some(Voice {
+            swing: f.swing.clone(),
+            hit: f.hit.clone(),
+            ready: None,
+            parry: None,
+            block: None,
+            surface: f.surface.clone(),
+            attack: f.attack.clone(),
+            hurt: f.hurt.clone(),
+            death: f.death.clone(),
+            aggro: f.aggro.clone(),
+            shout: f.aggro.clone().or(f.attack.clone()),
+            fall: f.fall.clone(),
+            pitch,
+            player: false,
+            armour: "none".into(),
+        })
+    }
+
+    /// How a player sounds: their body's voice, the weapon in their hand
+    /// (`kind` and slot of its base) and the armour on their chest.
+    pub fn player_voice(
+        &self,
+        body: &str,
+        weapon: Option<(&str, Slot)>,
+        shield: Option<&str>,
+        armour: &str,
+    ) -> Option<Voice> {
+        let p = self.people.get(body)?;
+        let w = match weapon {
+            Some((kind, slot)) => self.weapon(kind, slot)?,
+            None => &self.unarmed,
+        };
+        Some(Voice {
+            swing: w.swing.clone(),
+            hit: w.hit.clone(),
+            ready: w.ready.clone(),
+            parry: w.parry.clone(),
+            block: shield.and_then(|id| self.shields.get(id)).cloned(),
+            surface: self.armour.get(armour)?.clone(),
+            attack: Some(p.effort.clone()),
+            hurt: Some(p.hurt.clone()),
+            death: Some(p.death.clone()),
+            aggro: None,
+            shout: Some(p.shout.clone()),
+            fall: self.person_fall.clone(),
+            pitch: 1.0,
+            player: true,
+            armour: armour.to_string(),
+        })
+    }
+
+    /// The bed of a place.
+    pub fn bed(&self, place: &Place) -> Option<&str> {
+        self.ambience
+            .scenes
+            .get(&place.key(&self.ambience.hours))
+            .map(String::as_str)
+    }
+
+    fn cast_set(&self, a: &AbilityInfo) -> &str {
+        let sp = &self.spells;
+        match a.dtype {
+            Some(d) if !physical(d) => sp.cast.get(&dtype_key(d)).map_or(&sp.cast_other, |s| s),
+            _ if a.heals => &sp.cast_heal,
+            _ => &sp.cast_other,
+        }
+    }
+
+    /// The sounds of one staged event. `own` is the player at this screen.
+    pub fn cues(&self, e: &Event, cast: &dyn Cast, own: PlayerId) -> Vec<Cue> {
+        let mut out = Vec::new();
+        let ui = |name: &str| Cue::ui(self.ui.get(name).map_or("", |s| s));
+        let at_player = |who: PlayerId, set: &str| cast.unit_of(who).map(|u| Cue::at(set, u));
+        match e {
+            Event::Fight(fe) => self.fight_cues(fe, cast, own, &mut out),
+            Event::Jumped { who } => out.extend(at_player(*who, &self.steps.jump)),
+            Event::Landed { who, fall_m } if *fall_m > 0.2 => {
+                let set = if *fall_m >= self.steps.hard_fall_m {
+                    &self.steps.land_hard
+                } else {
+                    &self.steps.land_soft
+                };
+                out.extend(at_player(*who, set));
+            }
+            Event::Refused { who, why } if *who == own => {
+                use crate::host::Refused as R;
+                out.push(ui(if matches!(why, R::NotReady | R::Casting) {
+                    "not_ready"
+                } else {
+                    "error"
+                }));
+            }
+            Event::ItemRefused { who, .. } | Event::QuestRefused { who, .. } if *who == own => {
+                out.push(ui("error"));
+            }
+            Event::Targeted {
+                who,
+                target: Some(_),
+            } if *who == own => out.push(ui("target")),
+            Event::LootReady { who, best, .. } if *who == own => {
+                // A find worth a chime, else the bag opening.
+                let name = best.map(|r| format!("loot_{}", format!("{r:?}").to_lowercase()));
+                out.push(match name.filter(|n| self.ui.contains_key(n)) {
+                    Some(n) => ui(&n),
+                    None => ui("loot_open"),
+                });
+            }
+            Event::Looted {
+                who, coin, things, ..
+            } if *who == own => {
+                if *coin > 0 {
+                    out.push(ui("coins"));
+                }
+                if !things.is_empty() {
+                    out.push(ui("item_pick").after(0.12));
+                }
+            }
+            Event::Equipped { who } if *who == own => {
+                let armour = cast
+                    .unit_of(own)
+                    .and_then(|u| cast.voice(u))
+                    .map_or("none".to_string(), |v| v.armour);
+                out.push(ui(&format!("equip_{armour}")));
+            }
+            Event::LevelUp { who, learned, .. } if *who == own && !learned.is_empty() => {
+                out.push(ui("learn").after(1.6));
+            }
+            Event::Said { who, .. } if *who == own => out.push(ui("said")),
+            Event::Quest { who, news } if *who == own => {
+                use solvane_rules::quests::News;
+                out.push(ui(match news {
+                    News::Accepted { .. } => "quest_accept",
+                    News::Progress { .. } | News::Advanced { .. } => "quest_progress",
+                    News::Completed { .. } => "quest_complete",
+                    News::Abandoned { .. } => "close",
+                }));
+            }
+            Event::Attuned { who, .. } if *who == own => out.push(ui("attune")),
+            Event::EnteredRegion { who, .. } if *who == own => out.push(ui("discover")),
+            Event::PortalFizzled { who } => out.extend(at_player(*who, &self.portals.fizzle)),
+            _ => {}
+        }
+        out.retain(|c| !c.set.is_empty());
+        out
+    }
+
+    fn fight_cues(&self, fe: &FightEvent, cast: &dyn Cast, own: PlayerId, out: &mut Vec<Cue>) {
+        let own_unit = cast.unit_of(own);
+        let is_own = |u: UnitId| own_unit == Some(u);
+        let h = &self.hearing;
+        let sp = &self.spells;
+        match fe {
+            FightEvent::Engaged { unit } => {
+                let Some(v) = cast.voice(*unit) else { return };
+                if is_own(*unit) {
+                    out.extend(self.ui.get("combat_start").map(|s| Cue::ui(s)));
+                    out.extend(v.ready.as_deref().map(|s| Cue::at(s, *unit).after(0.25)));
+                } else if !v.player {
+                    out.extend(v.aggro.as_deref().map(|s| Cue::at(s, *unit).tuned(v.pitch)));
+                }
+            }
+            FightEvent::Swing { unit, .. } => {
+                let Some(v) = cast.voice(*unit) else { return };
+                out.push(Cue::at(&v.swing, *unit));
+                out.extend(
+                    v.attack
+                        .as_deref()
+                        .map(|s| Cue::at(s, *unit).tuned(v.pitch).sometimes(h.attack_voice)),
+                );
+            }
+            FightEvent::CastStarted { unit, ability, .. } => {
+                // A spell gathers; a bow drawn or a blow wound up is heard at its release.
+                if let Some(a) = cast.ability(*unit, ability).filter(|a| a.spell) {
+                    out.push(Cue::at(self.cast_set(&a), *unit));
+                }
+            }
+            FightEvent::Used { unit, ability, .. } => {
+                let (Some(a), Some(v)) = (cast.ability(*unit, ability), cast.voice(*unit)) else {
+                    return;
+                };
+                let over = sp.abilities.get(ability);
+                if over.is_some_and(|o| o.shout) {
+                    out.extend(v.shout.as_deref().map(|s| Cue::at(s, *unit).tuned(v.pitch)));
+                }
+                if a.summons {
+                    out.push(Cue::at(&sp.summon, *unit));
+                }
+                if a.cleanses {
+                    out.push(Cue::at(&sp.cure, *unit));
+                }
+                if let Some(set) = over.and_then(|o| o.cast.as_deref()) {
+                    out.push(Cue::at(set, *unit));
+                } else if a.spell {
+                    if a.cast_s <= 0.0 {
+                        out.push(Cue::at(self.cast_set(&a), *unit));
+                    } // else heard when the cast began
+                } else if a.hits {
+                    // A martial blow: the weapon through the air, with effort.
+                    out.push(Cue::at(&v.swing, *unit).gain(1.15));
+                    out.extend(
+                        v.attack
+                            .as_deref()
+                            .map(|s| Cue::at(s, *unit).tuned(v.pitch).sometimes(0.7)),
+                    );
+                }
+            }
+            FightEvent::Hit {
+                user,
+                target,
+                crit,
+                blocked,
+                cause,
+                dtype,
+                ..
+            } => {
+                let (Some(uv), Some(tv)) = (cast.voice(*user), cast.voice(*target)) else {
+                    return;
+                };
+                let key = dtype_key(*dtype);
+                let blow = |out: &mut Vec<Cue>, gain: f32| {
+                    let set = match (&uv.hit, self.surfaces.get(&tv.surface)) {
+                        (Some(s), _) => s.as_str(),
+                        (None, Some(s)) => match dtype {
+                            DamageType::Slash => &s.slash,
+                            DamageType::Pierce => &s.pierce,
+                            _ => &s.blunt,
+                        },
+                        (None, None) => return,
+                    };
+                    if *blocked {
+                        out.push(Cue::at(tv.block.as_ref().unwrap_or(&self.block), *target));
+                    }
+                    out.push(Cue::at(set, *target).gain(if *blocked { 0.5 * gain } else { gain }));
+                    if *crit {
+                        out.push(Cue::at(&self.crit, *target));
+                    }
+                };
+                match cause {
+                    Cause::Status(_) => {
+                        out.extend(sp.tick.get(&key).map(|s| Cue::at(s, *target)));
+                        return;
+                    }
+                    Cause::Swing if physical(*dtype) => blow(out, 1.0),
+                    Cause::Swing => {
+                        out.extend(sp.impact.get(&key).map(|s| Cue::at(s, *target).gain(0.7)))
+                    }
+                    Cause::Ability(id) => {
+                        let over = sp.abilities.get(id).and_then(|o| o.impact.as_deref());
+                        match (over, physical(*dtype)) {
+                            (Some(s), _) => out.push(Cue::at(s, *target)),
+                            (None, true) => blow(out, 1.1),
+                            (None, false) => {
+                                out.extend(sp.impact.get(&key).map(|s| Cue::at(s, *target)))
+                            }
+                        }
+                    }
+                }
+                let chance = if *crit { 1.0 } else { h.hurt_voice };
+                out.extend(tv.hurt.as_deref().map(|s| {
+                    Cue::at(s, *target)
+                        .tuned(tv.pitch)
+                        .sometimes(chance)
+                        .after(0.05)
+                }));
+            }
+            FightEvent::Missed { target, kind, .. } => {
+                let m = &self.misses;
+                let set = match kind {
+                    MissKind::Miss => return,
+                    MissKind::Dodge => &m.dodge,
+                    MissKind::Parry => {
+                        let with = cast.voice(*target).and_then(|v| v.parry);
+                        out.push(Cue::at(with.as_ref().unwrap_or(&m.parry), *target));
+                        return;
+                    }
+                    MissKind::Resist => &m.resist,
+                    MissKind::Immune => &m.immune,
+                    MissKind::PassesThrough => &m.passes_through,
+                };
+                out.push(Cue::at(set, *target));
+            }
+            FightEvent::Healed {
+                target,
+                amount,
+                cause,
+                ..
+            } => {
+                let set = match cause {
+                    Cause::Status(_) => &sp.tick_heal,
+                    _ if *amount >= sp.heal_big_share * cast.max_hp(*target) => &sp.heal_big,
+                    _ => &sp.heal,
+                };
+                out.push(Cue::at(set, *target));
+            }
+            FightEvent::StatusOn { unit, status, from } => {
+                let Some(s) = cast.status(*from, status) else {
+                    return;
+                };
+                if s.tags.iter().any(|t| sp.quiet_tags.contains(t)) {
+                    return;
+                }
+                let set = match sp.tags.iter().find(|(t, _)| s.tags.contains(t)) {
+                    Some((_, set)) => set,
+                    None if s.absorbs => &sp.shield,
+                    None if cast.foes(*from, *unit) => &sp.debuff,
+                    None => &sp.buff,
+                };
+                out.push(Cue::at(set, *unit).once_per(format!("{unit}/{status}"), 3.0));
+            }
+            FightEvent::Interrupted { unit, .. } => out.push(Cue::at(&sp.fizzle, *unit)),
+            FightEvent::Moved { unit, kind } => {
+                let m = &self.moves;
+                let set = match kind {
+                    MoveKind::Charge => &m.charge,
+                    MoveKind::Retreat => &m.retreat,
+                    MoveKind::Behind => &m.behind,
+                    MoveKind::Pulled => &m.pulled,
+                    MoveKind::Knockback => &m.knockback,
+                };
+                out.push(Cue::at(set, *unit));
+            }
+            FightEvent::Died { unit, .. } => {
+                let Some(v) = cast.voice(*unit) else { return };
+                out.extend(v.death.as_deref().map(|s| Cue::at(s, *unit).tuned(v.pitch)));
+                out.push(Cue::at(&v.fall, *unit).after(0.45));
+                if is_own(*unit) {
+                    out.extend(self.ui.get("death").map(|s| Cue::ui(s).after(0.6)));
+                }
+            }
+            FightEvent::Revived { unit } => {
+                out.push(Cue::at(&sp.revive, *unit));
+                if is_own(*unit) {
+                    out.extend(self.ui.get("revive").map(|s| Cue::ui(s)));
+                }
+            }
+            FightEvent::Disengaged { .. }
+            | FightEvent::CastStopped { .. }
+            | FightEvent::StatusOff { .. } => {}
+        }
+    }
+}
+
+/// Every place key a bed must exist for.
+pub fn scene_keys() -> Vec<String> {
+    let mut v = vec!["cave".to_string(), "town/day".into(), "town/night".into()];
+    v.extend(ROOMS.iter().map(|r| format!("indoors/{r}")));
+    for t in WILD_TIMES {
+        for l in WILD_LANDS {
+            v.push(format!("wild/{t}/{l}"));
+        }
+    }
+    v
+}
+
+/// Is `hour` inside `[from, to)`, which may run over midnight?
+pub fn in_hours(hour: f32, span: [f32; 2]) -> bool {
+    if span[0] <= span[1] {
+        (span[0]..span[1]).contains(&hour)
+    } else {
+        hour >= span[0] || hour < span[1]
+    }
+}
+
+/// Where the listener is, as far as the bed goes.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Place {
+    pub hour: f32,
+    /// A roof overhead.
+    pub roofed: bool,
+    /// Inside a town's streets.
+    pub town: bool,
+    /// The room of an open building (`inn`, `temple`, `other`), when in one.
+    pub room: Option<&'static str>,
+    /// The land outside: `open`, `wood`, `shore`, `water`.
+    pub land: &'static str,
+}
+
+impl Place {
+    fn key(&self, hours: &[f32; 4]) -> String {
+        if let Some(room) = self.room {
+            return format!("indoors/{room}");
+        }
+        if self.roofed && !self.town {
+            return "cave".into();
+        }
+        let time = if in_hours(self.hour, [hours[0], hours[1]]) {
+            "dawn"
+        } else if in_hours(self.hour, [hours[1], hours[2]]) {
+            "day"
+        } else if in_hours(self.hour, [hours[2], hours[3]]) {
+            "dusk"
+        } else {
+            "night"
+        };
+        if self.town {
+            return format!("town/{}", if time == "night" { "night" } else { "day" });
+        }
+        format!("wild/{time}/{}", self.land)
+    }
+}
+
+// ------------------------------------------------------------------ cues
+
+/// How a unit sounds in a fight.
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct Voice {
+    pub swing: String,
+    pub hit: Option<String>,
+    pub ready: Option<String>,
+    /// A parry with what it holds, a block with its shield, where they do
+    /// not sound like steel.
+    pub parry: Option<String>,
+    pub block: Option<String>,
+    pub surface: String,
+    pub attack: Option<String>,
+    pub hurt: Option<String>,
+    pub death: Option<String>,
+    pub aggro: Option<String>,
+    pub shout: Option<String>,
+    pub fall: String,
+    pub pitch: f32,
+    pub player: bool,
+    /// The armour weight on a player's chest (`none` for creatures).
+    pub armour: String,
+}
+
+/// What the sounds need to know about an ability.
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct AbilityInfo {
+    pub id: String,
+    pub spell: bool,
+    pub cast_s: f32,
+    pub dtype: Option<DamageType>,
+    pub heals: bool,
+    /// It strikes (damage), as opposed to a stance or a call.
+    pub hits: bool,
+    pub cleanses: bool,
+    pub summons: bool,
+}
+
+/// What the sounds need to know about a status.
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct StatusInfo {
+    pub tags: Vec<String>,
+    pub absorbs: bool,
+}
+
+/// Who is who, for [`SoundBook::cues`].
+pub trait Cast {
+    fn unit_of(&self, who: PlayerId) -> Option<UnitId>;
+    fn voice(&self, unit: UnitId) -> Option<Voice>;
+    fn ability(&self, user: UnitId, id: &str) -> Option<AbilityInfo>;
+    fn status(&self, from: UnitId, id: &str) -> Option<StatusInfo>;
+    fn max_hp(&self, unit: UnitId) -> f32;
+    /// Are the two on different sides?
+    fn foes(&self, a: UnitId, b: UnitId) -> bool;
+}
+
+/// Where a cue sounds.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum At {
+    /// Straight to the speakers (the HUD).
+    Ui,
+    /// At a unit's body.
+    Unit(UnitId),
+}
+
+/// One sound to play.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Cue {
+    pub set: String,
+    pub at: At,
+    pub gain: f32,
+    pub pitch: f32,
+    /// Played this often (1 = always).
+    pub chance: f32,
+    pub delay_s: f32,
+    /// Not again within the seconds for this key (a status refreshed every pulse).
+    pub once: Option<(String, f32)>,
+}
+
+impl Cue {
+    pub fn at(set: &str, unit: UnitId) -> Cue {
+        Cue {
+            set: set.to_string(),
+            at: At::Unit(unit),
+            gain: 1.0,
+            pitch: 1.0,
+            chance: 1.0,
+            delay_s: 0.0,
+            once: None,
+        }
+    }
+    pub fn ui(set: &str) -> Cue {
+        Cue {
+            at: At::Ui,
+            ..Cue::at(set, 0)
+        }
+    }
+    fn gain(mut self, g: f32) -> Cue {
+        self.gain = g;
+        self
+    }
+    fn tuned(mut self, pitch: f32) -> Cue {
+        self.pitch = pitch;
+        self
+    }
+    fn sometimes(mut self, chance: f32) -> Cue {
+        self.chance = chance;
+        self
+    }
+    fn after(mut self, s: f32) -> Cue {
+        self.delay_s = s;
+        self
+    }
+    fn once_per(mut self, key: String, s: f32) -> Cue {
+        self.once = Some((key, s));
+        self
+    }
+}
+
+/// The [`Cast`] of a running game: the host's players and mobs.
+pub struct HostCast<'a> {
+    pub host: &'a Host,
+    pub book: &'a SoundBook,
+}
+
+impl Cast for HostCast<'_> {
+    fn unit_of(&self, who: PlayerId) -> Option<UnitId> {
+        self.host.player(who).map(|p| p.unit)
+    }
+
+    fn voice(&self, unit: UnitId) -> Option<Voice> {
+        let rules = self.host.rules();
+        if let Some(who) = self.host.player_of(unit) {
+            let p = self.host.player(who)?;
+            let body = p.look.as_ref().map_or("m", |l| l.look.body.id());
+            let base_of = |i: u8| {
+                let item = p.inventory.worn_at(i)?.thing.gear()?;
+                rules.base(&item.base).ok()
+            };
+            let weapon = base_of(MAIN_HAND).filter(|b| b.weapon.is_some());
+            let armour = base_of(paperdoll_index(Slot::Chest))
+                .and_then(|b| b.armor_weight)
+                .map_or("none".to_string(), |w| format!("{w:?}").to_lowercase());
+            let shield = base_of(OFF_HAND).filter(|b| b.shield.is_some());
+            return self.book.player_voice(
+                body,
+                weapon.map(|b| (b.kind.as_str(), b.slot)),
+                shield.map(|b| b.id.as_str()),
+                &armour,
+            );
+        }
+        let mob = self.host.mob(unit)?;
+        let family = &rules.creature(&mob.creature).ok()?.family;
+        self.book.creature_voice(&mob.creature, family)
+    }
+
+    fn ability(&self, user: UnitId, id: &str) -> Option<AbilityInfo> {
+        let fight = self.host.fight();
+        let unit = fight.units().get(user)?;
+        let a = unit.sheet().abilities.iter().find(|a| a.id == id)?;
+        Some(AbilityInfo {
+            id: a.id.clone(),
+            spell: a.spell,
+            cast_s: a.cast,
+            dtype: a.effects.damage.as_ref().map(|d| d.dtype),
+            heals: a.effects.heal.is_some(),
+            hits: a.effects.damage.is_some(),
+            cleanses: a.effects.cleanse.is_some(),
+            summons: a.effects.summon.is_some(),
+        })
+    }
+
+    fn status(&self, from: UnitId, id: &str) -> Option<StatusInfo> {
+        let fight = self.host.fight();
+        let find = |u: &solvane_rules::fight::Unit| {
+            u.sheet()
+                .abilities
+                .iter()
+                .flat_map(|a| a.effects.statuses.iter())
+                .find(|s| s.id == id)
+                .map(|s| StatusInfo {
+                    tags: s.tags.clone(),
+                    absorbs: s.absorb.is_some(),
+                })
+        };
+        fight
+            .units()
+            .get(from)
+            .and_then(find)
+            .or_else(|| fight.units().iter().find_map(find))
+    }
+
+    fn max_hp(&self, unit: UnitId) -> f32 {
+        self.host.fight().max_hp(unit)
+    }
+
+    fn foes(&self, a: UnitId, b: UnitId) -> bool {
+        let f = self.host.fight();
+        let side = |u: UnitId| f.units().get(u).map(|u| u.side() == Side::Players);
+        side(a) != side(b)
+    }
+}
+
+// ---------------------------------------------------------------- playing
+
+/// Decodes sound files on a worker thread.
+struct Bank {
+    dir: PathBuf,
+    ask: Sender<String>,
+    got: Receiver<(String, Result<Sound, String>)>,
+    sounds: HashMap<String, Option<Sound>>,
+    pending: usize,
+}
+
+impl Bank {
+    fn new(dir: PathBuf) -> Bank {
+        let (ask, asked) = channel::<String>();
+        let (give, got) = channel();
+        let from = dir.clone();
+        std::thread::Builder::new()
+            .name("sounds".into())
+            .spawn(move || {
+                // Decoding must never take a core from the frame.
+                engine::parallel::background_thread();
+                for file in asked {
+                    let r = Sound::load(from.join(&file)).map_err(|e| e.to_string());
+                    if give.send((file, r)).is_err() {
+                        break;
+                    }
+                }
+            })
+            .expect("the sound loader thread starts");
+        Bank {
+            dir,
+            ask,
+            got,
+            sounds: HashMap::new(),
+            pending: 0,
+        }
+    }
+
+    /// Asks for a file (once).
+    fn want(&mut self, file: &str) {
+        if !self.sounds.contains_key(file) {
+            self.sounds.insert(file.to_string(), None);
+            self.pending += 1;
+            // The worker lives as long as the bank: a send cannot fail.
+            let _ = self.ask.send(file.to_string());
+        }
+    }
+
+    /// Takes what the worker has decoded. A file that does not decode is
+    /// an error: the game stops and says which.
+    fn poll(&mut self) -> EngineResult<()> {
+        while let Ok((file, r)) = self.got.try_recv() {
+            self.pending -= 1;
+            match r {
+                Ok(s) => {
+                    self.sounds.insert(file, Some(s));
+                }
+                Err(e) => {
+                    return Err(EngineError::Audio(format!(
+                        "{}: {e}",
+                        self.dir.join(file).display()
+                    )))
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn get(&self, file: &str) -> Option<&Sound> {
+        self.sounds.get(file).and_then(|s| s.as_ref())
+    }
+}
+
+/// An animal (or an idle mob) in earshot that may call.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Caller {
+    /// The key of its line in `animals.calls`.
+    pub kind: String,
+    pub at: Vec3,
+    pub pitch: f32,
+}
+
+struct Bed {
+    name: String,
+    file: String,
+    sound: Option<SoundId>,
+    swap_at: f32,
+    /// When each spot of the bed sounds next.
+    spots: Vec<f32>,
+}
+
+struct Emitter {
+    kind: String,
+    at: Vec3,
+    file: Option<String>,
+    sound: Option<SoundId>,
+    spots: Vec<f32>,
+}
+
+/// One open building of a town, for "which room am I in".
+struct Room {
+    kind: &'static str,
+    centre: [f32; 2],
+    u: [f32; 2],
+    v: [f32; 2],
+    half: [f32; 2],
+}
+
+struct TownSounds {
+    centre: [f32; 2],
+    radius: f32,
+    rooms: Vec<Room>,
+}
+
+/// What [`Sounds`] did, for reports and checks.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SoundStats {
+    pub played: u32,
+    pub ui: u32,
+    pub steps: u32,
+    pub calls: u32,
+    pub spots: u32,
+    pub loops: u32,
+    pub beds: u32,
+    /// Sounds the fight's events asked for.
+    pub fight: u32,
+}
+
+/// Plays the game's sounds.
+pub struct Sounds {
+    book: SoundBook,
+    bank: Bank,
+    rng: u64,
+    now: f32,
+    /// Per set: the variant last played and when.
+    last: HashMap<String, (u32, f32)>,
+    waiting: Vec<(f32, Cue, Option<Vec3>)>,
+    once: HashMap<String, f32>,
+    casts: BTreeMap<UnitId, SoundId>,
+    doors: BTreeMap<u32, Vec<SoundId>>,
+    portal_casts: BTreeMap<PlayerId, SoundId>,
+    bed: Option<Bed>,
+    emitters: Vec<Emitter>,
+    towns: Vec<TownSounds>,
+    next_call: f32,
+    call_clock: f32,
+    pub stats: SoundStats,
+}
+
+impl Sounds {
+    /// Reads the book and starts decoding every short sound. Loops (beds,
+    /// fires, held spells) are decoded when first wanted.
+    pub fn load(root: &Path) -> EngineResult<Sounds> {
+        let book = SoundBook::load(root).map_err(EngineError::InvalidValue)?;
+        let mut bank = Bank::new(sounds_dir(root));
+        for (name, def) in &book.sets {
+            if !def.looped {
+                for f in book.files(name) {
+                    bank.want(&f);
+                }
+            }
+        }
+        Ok(Sounds {
+            book,
+            bank,
+            rng: 0x5eed_50f7_a11d_0001,
+            now: 0.0,
+            last: HashMap::new(),
+            waiting: Vec::new(),
+            once: HashMap::new(),
+            casts: BTreeMap::new(),
+            doors: BTreeMap::new(),
+            portal_casts: BTreeMap::new(),
+            bed: None,
+            emitters: Vec::new(),
+            towns: Vec::new(),
+            next_call: 4.0,
+            call_clock: 0.0,
+            stats: SoundStats::default(),
+        })
+    }
+
+    pub fn book(&self) -> &SoundBook {
+        &self.book
+    }
+
+    /// Sets the four bus volumes from the book (once, at the start).
+    pub fn mix(&self, world: &mut World) {
+        let m = self.book.mix;
+        let audio = world.audio_mut();
+        audio.set_bus_volume(Bus::Effects, m.effects);
+        audio.set_bus_volume(Bus::Ambience, m.ambience);
+        audio.set_bus_volume(Bus::Ui, m.ui);
+        audio.set_bus_volume(Bus::Music, m.music);
+    }
+
+    /// Are the short sounds all decoded? (The loading screen waits for it.)
+    /// Returns how much is left to do, 0..1 done.
+    pub fn loading(&mut self) -> EngineResult<Option<f32>> {
+        self.bank.poll()?;
+        if self.bank.pending == 0 {
+            return Ok(None);
+        }
+        let total = self.bank.sounds.len().max(1) as f32;
+        Ok(Some(1.0 - self.bank.pending as f32 / total))
+    }
+
+    fn rand(&mut self) -> f32 {
+        // xorshift64*: enough for picking variants.
+        self.rng ^= self.rng >> 12;
+        self.rng ^= self.rng << 25;
+        self.rng ^= self.rng >> 27;
+        ((self.rng.wrapping_mul(0x2545_f491_4f6c_dd1d) >> 40) as f32) / (1u64 << 24) as f32
+    }
+
+    fn between(&mut self, r: [f32; 2]) -> f32 {
+        r[0] + (r[1] - r[0]) * self.rand()
+    }
+
+    /// Picks a variant of a set, not the one played last.
+    fn pick(&mut self, set: &str, n: u32) -> u32 {
+        let last = self.last.get(set).map(|l| l.0);
+        let mut k = 1 + (self.rand() * n as f32) as u32 % n.max(1);
+        if n > 1 && Some(k) == last {
+            k = 1 + k % n;
+        }
+        k
+    }
+
+    fn def(&self, set: &str) -> EngineResult<SetDef> {
+        self.book.sets.get(set).cloned().ok_or_else(|| {
+            EngineError::InvalidValue(format!("sounds: unknown set `{set}` (data/sounds.json)"))
+        })
+    }
+
+    /// Plays one variant of `set` at a point (`None`: straight to the
+    /// speakers). Too soon after the same set, or not decoded yet: nothing.
+    fn play(
+        &mut self,
+        world: &mut World,
+        set: &str,
+        at: Option<Vec3>,
+        gain: f32,
+        pitch: f32,
+    ) -> EngineResult<bool> {
+        let def = self.def(set)?;
+        if let Some((_, t)) = self.last.get(set) {
+            if self.now - t < self.book.hearing.same_set_gap_s {
+                return Ok(false);
+            }
+        }
+        let k = self.pick(set, def.n);
+        let file = format!("{set}_{k}.ogg");
+        let Some(sound) = self.bank.get(&file).cloned() else {
+            self.bank.want(&file);
+            return Ok(false);
+        };
+        let volume = def.volume * gain * (0.88 + 0.12 * self.rand());
+        let pitch = pitch * self.between(def.pitch);
+        let play = match at {
+            Some(p) => PlaySound::at(p).range(
+                def.near_m.unwrap_or(self.book.hearing.near_m),
+                def.range_m.unwrap_or(self.book.hearing.range_m),
+            ),
+            None => PlaySound::ui(),
+        };
+        world.play_sound(&sound, play.volume(volume).pitch(pitch));
+        self.last.insert(set.to_string(), (k, self.now));
+        self.stats.played += 1;
+        Ok(true)
+    }
+
+    /// Starts a loop of `set` at a point (`None`: all round, a bed) once
+    /// its file is decoded; `None` until then.
+    fn start_loop(
+        &mut self,
+        world: &mut World,
+        file: &str,
+        set: &str,
+        at: Option<Vec3>,
+        fade_s: f32,
+    ) -> EngineResult<Option<SoundId>> {
+        let def = self.def(set)?;
+        let Some(sound) = self.bank.get(file).cloned() else {
+            self.bank.want(file);
+            return Ok(None);
+        };
+        let play = match at {
+            Some(p) => PlaySound::at(p)
+                .range(
+                    def.near_m.unwrap_or(self.book.hearing.near_m),
+                    def.range_m.unwrap_or(self.book.hearing.range_m),
+                )
+                .bus(Bus::Ambience),
+            None => PlaySound::ambient(),
+        };
+        self.stats.loops += 1;
+        Ok(Some(world.play_sound(
+            &sound,
+            play.looped().volume(def.volume).fade_in(fade_s),
+        )))
+    }
+
+    /// A HUD sound by name ([`UI_SOUNDS`]).
+    pub fn ui(&mut self, world: &mut World, name: &str) -> EngineResult<()> {
+        let set = self.book.ui.get(name).cloned().ok_or_else(|| {
+            EngineError::InvalidValue(format!("sounds: no ui sound `{name}` (data/sounds.json)"))
+        })?;
+        if self.play(world, &set, None, 1.0, 1.0)? {
+            self.stats.ui += 1;
+        }
+        Ok(())
+    }
+
+    /// Someone stepped through a doorway at `at`.
+    pub fn portal_step(&mut self, world: &mut World, at: Vec3) -> EngineResult<()> {
+        let set = self.book.portals.step.clone();
+        self.play(world, &set, Some(at), 1.0, 1.0).map(|_| ())
+    }
+
+    /// A footstep on `ground` ([`GROUNDS`]), with what the armour adds.
+    pub fn step(
+        &mut self,
+        world: &mut World,
+        at: Vec3,
+        ground: &str,
+        armour: &str,
+        gain: f32,
+    ) -> EngineResult<()> {
+        let set = self
+            .book
+            .steps
+            .grounds
+            .get(ground)
+            .cloned()
+            .ok_or_else(|| {
+                EngineError::InvalidValue(format!(
+                    "sounds: no steps on `{ground}` (data/sounds.json)"
+                ))
+            })?;
+        if self.play(world, &set, Some(at), gain, 1.0)? {
+            self.stats.steps += 1;
+        }
+        if let Some(gear) = self.book.steps.gear.get(armour).cloned() {
+            self.play(world, &gear, Some(at + Vec3::Y), gain, 1.0)?;
+        }
+        Ok(())
+    }
+
+    /// The sounds of one staged event. `place` says where a unit's body is.
+    pub fn on_event(
+        &mut self,
+        world: &mut World,
+        e: &Event,
+        host: &Host,
+        own: PlayerId,
+        place: &dyn Fn(UnitId) -> Option<Vec3>,
+    ) -> EngineResult<()> {
+        let cues = self.book.cues(
+            e,
+            &HostCast {
+                host,
+                book: &self.book,
+            },
+            own,
+        );
+        for c in cues {
+            let at = match c.at {
+                At::Ui => None,
+                At::Unit(u) => match place(u) {
+                    Some(p) => Some(p),
+                    None => continue, // no body in this world (not drawn here)
+                },
+            };
+            if matches!(e, Event::Fight(_)) {
+                self.stats.fight += 1;
+            }
+            if c.delay_s > 0.0 {
+                self.waiting.push((self.now + c.delay_s, c, at));
+            } else {
+                self.cue(world, c, at)?;
+            }
+        }
+        // The loops an event starts or ends.
+        match e {
+            Event::Fight(FightEvent::CastStarted {
+                unit,
+                ability,
+                seconds,
+                ..
+            }) => {
+                let cast = HostCast {
+                    host,
+                    book: &self.book,
+                };
+                let set = cast.ability(*unit, ability).and_then(|a| {
+                    let key = a.dtype.filter(|d| !physical(*d)).map(dtype_key);
+                    let table = &self.book.spells.channel;
+                    key.and_then(|k| table.get(&k))
+                        .or(table.get(if a.heals { "radiant" } else { "arcane" }))
+                        .cloned()
+                });
+                if let (Some(set), Some(at), true) = (
+                    set,
+                    place(*unit),
+                    *seconds >= self.book.spells.channel_min_s,
+                ) {
+                    self.stop_cast(world, *unit);
+                    let file = format!("{set}_{}.ogg", self.pick(&set, self.def(&set)?.n));
+                    if let Some(id) = self.start_loop(world, &file, &set, Some(at), 0.3)? {
+                        self.casts.insert(*unit, id);
+                    }
+                }
+            }
+            Event::Fight(
+                FightEvent::CastStopped { unit, .. }
+                | FightEvent::Used { unit, .. }
+                | FightEvent::Interrupted { unit, .. }
+                | FightEvent::Died { unit, .. },
+            ) => self.stop_cast(world, *unit),
+            Event::PortalChannel { who, .. } => {
+                let at = host.player(*who).and_then(|p| place(p.unit));
+                let set = self.book.portals.channel.clone();
+                let file = format!("{set}_{}.ogg", self.pick(&set, self.def(&set)?.n));
+                if let Some(old) = self.portal_casts.remove(who) {
+                    world.stop_sound(old, 0.3);
+                }
+                if let (Some(at), Some(id)) = (at, self.start_loop(world, &file, &set, at, 0.4)?) {
+                    let _ = at;
+                    self.portal_casts.insert(*who, id);
+                }
+            }
+            Event::PortalFizzled { who } => {
+                if let Some(old) = self.portal_casts.remove(who) {
+                    world.stop_sound(old, 0.2);
+                }
+            }
+            Event::DoorOpened(door) => {
+                if let Some(who) = door.by {
+                    if let Some(old) = self.portal_casts.remove(&who) {
+                        world.stop_sound(old, 0.6);
+                    }
+                }
+                let look = format!("{:?}", door.look).to_lowercase();
+                if let Some(set) = self.book.portals.hum.get(&look).cloned() {
+                    let n = self.def(&set)?.n;
+                    let mut ids = Vec::new();
+                    for end in [&door.near, &door.far] {
+                        let file = format!("{set}_{}.ogg", self.pick(&set, n));
+                        let at = Vec3::from(end.at) + Vec3::Y * 1.5;
+                        ids.extend(self.start_loop(world, &file, &set, Some(at), 1.5)?);
+                    }
+                    self.doors.insert(door.id, ids);
+                }
+            }
+            Event::DoorClosed { id } => {
+                for s in self.doors.remove(id).unwrap_or_default() {
+                    world.stop_sound(s, 0.8);
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn stop_cast(&mut self, world: &mut World, unit: UnitId) {
+        if let Some(id) = self.casts.remove(&unit) {
+            world.stop_sound(id, 0.25);
+        }
+    }
+
+    fn cue(&mut self, world: &mut World, c: Cue, at: Option<Vec3>) -> EngineResult<()> {
+        if c.chance < 1.0 && self.rand() >= c.chance {
+            return Ok(());
+        }
+        if let Some((key, s)) = &c.once {
+            if self.once.get(key).is_some_and(|t| self.now - t < *s) {
+                return Ok(());
+            }
+            self.once.insert(key.clone(), self.now);
+        }
+        let ui = at.is_none();
+        if self.play(world, &c.set, at, c.gain, c.pitch)? && ui {
+            self.stats.ui += 1;
+        }
+        Ok(())
+    }
+
+    /// A town was drawn: its open buildings are rooms with their own bed,
+    /// its forges and ovens sound where they stand. `ground` gives the
+    /// height of the land.
+    pub fn town_drawn(
+        &mut self,
+        plan: &engine::settlement::town::TownPlan,
+        ground: &dyn Fn(f32, f32) -> f32,
+    ) {
+        use engine::settlement::town::{BuildingKind as K, FixtureKind as F};
+        let mut rooms = Vec::new();
+        let (mut lo, mut hi) = ([f32::MAX; 2], [f32::MIN; 2]);
+        for b in &plan.buildings {
+            let (x, z) = (b.cx as f32, b.cz as f32);
+            lo = [lo[0].min(x), lo[1].min(z)];
+            hi = [hi[0].max(x), hi[1].max(z)];
+        }
+        for b in crate::towns::open_buildings(plan) {
+            rooms.push(Room {
+                kind: match b.kind {
+                    K::Inn => "inn",
+                    K::Temple => "temple",
+                    _ => "other",
+                },
+                centre: [b.cx as f32, b.cz as f32],
+                u: [b.angle.cos() as f32, b.angle.sin() as f32],
+                v: [b.vx as f32, b.vz as f32],
+                half: [b.hu as f32, b.hv as f32],
+            });
+        }
+        if lo[0] > hi[0] {
+            return;
+        }
+        let centre = [(lo[0] + hi[0]) * 0.5, (lo[1] + hi[1]) * 0.5];
+        let radius = (hi[0] - lo[0]).hypot(hi[1] - lo[1]) * 0.5 + 10.0;
+        self.towns.push(TownSounds {
+            centre,
+            radius,
+            rooms,
+        });
+        for f in &plan.fixtures {
+            let kind = match f.kind {
+                F::Forge => "forge",
+                F::Oven => "oven",
+                _ => continue,
+            };
+            let (x, z) = (f.x as f32, f.z as f32);
+            self.add_emitter(kind, Vec3::new(x, ground(x, z) + 1.0, z));
+        }
+    }
+
+    /// Something that sounds where it stands (`ambience.emitters` kinds:
+    /// `forge`, `oven`, `campfire`).
+    pub fn add_emitter(&mut self, kind: &str, at: Vec3) {
+        self.emitters.push(Emitter {
+            kind: kind.to_string(),
+            at,
+            file: None,
+            sound: None,
+            spots: Vec::new(),
+        });
+    }
+
+    /// Is `at` inside a town drawn here, and in which room of it?
+    pub fn town_at(&self, at: Vec3) -> (bool, Option<&'static str>) {
+        for t in &self.towns {
+            let d = [at.x - t.centre[0], at.z - t.centre[1]];
+            if d[0].hypot(d[1]) > t.radius {
+                continue;
+            }
+            let room = t.rooms.iter().find(|r| {
+                let d = [at.x - r.centre[0], at.z - r.centre[1]];
+                (d[0] * r.u[0] + d[1] * r.u[1]).abs() <= r.half[0]
+                    && (d[0] * r.v[0] + d[1] * r.v[1]).abs() <= r.half[1]
+            });
+            return (true, room.map(|r| r.kind));
+        }
+        (false, None)
+    }
+
+    /// Once a frame: delayed cues, the bed of the place, what stands and
+    /// sounds near `ear`.
+    pub fn update(
+        &mut self,
+        world: &mut World,
+        ear: Vec3,
+        place: &Place,
+        dt: f32,
+    ) -> EngineResult<()> {
+        self.now += dt;
+        self.bank.poll()?;
+        let now = self.now;
+        // Cues whose time has come.
+        let mut due = Vec::new();
+        self.waiting.retain(|(t, c, at)| {
+            if *t <= now {
+                due.push((c.clone(), *at));
+                false
+            } else {
+                true
+            }
+        });
+        for (c, at) in due {
+            self.cue(world, c, at)?;
+        }
+        self.update_bed(world, ear, place)?;
+        self.update_emitters(world, ear, place.hour)?;
+        if self.once.len() > 256 {
+            self.once.retain(|_, t| now - *t < 10.0);
+        }
+        Ok(())
+    }
+
+    fn update_bed(&mut self, world: &mut World, ear: Vec3, place: &Place) -> EngineResult<()> {
+        let a = self.book.ambience.clone();
+        let want = self.book.bed(place).map(str::to_string).ok_or_else(|| {
+            EngineError::InvalidValue(format!(
+                "sounds: no bed for `{}` (data/sounds.json ambience.scenes)",
+                place.key(&a.hours)
+            ))
+        })?;
+        let def = a.beds.get(&want).cloned().ok_or_else(|| {
+            EngineError::InvalidValue(format!("sounds: unknown bed `{want}` (data/sounds.json)"))
+        })?;
+        let swap = self
+            .bed
+            .as_ref()
+            .is_some_and(|b| b.name == want && b.sound.is_some() && self.now >= b.swap_at);
+        if self.bed.as_ref().is_none_or(|b| b.name != want) || swap {
+            if let Some(old) = self.bed.take() {
+                if let Some(id) = old.sound {
+                    world.stop_sound(id, a.fade_s);
+                }
+            }
+            let n = self.def(&def.set)?.n;
+            let file = format!("{}_{}.ogg", def.set, self.pick(&def.set, n));
+            self.bank.want(&file);
+            let spots = def
+                .spots
+                .iter()
+                .map(|s| {
+                    self.now + 0.5 * s.every_s[0] + (s.every_s[1] - s.every_s[0]) * self.rand()
+                })
+                .collect();
+            let swap_at = self.now + self.between(a.swap_s);
+            self.bed = Some(Bed {
+                name: want,
+                file,
+                sound: None,
+                swap_at,
+                spots,
+            });
+        }
+        // The bed starts when its file is decoded.
+        if let Some((file, true)) = self
+            .bed
+            .as_ref()
+            .map(|b| (b.file.clone(), b.sound.is_none()))
+        {
+            if let Some(id) = self.start_loop(world, &file, &def.set, None, a.fade_s)? {
+                self.last
+                    .insert(def.set.clone(), (variant_of(&file), self.now));
+                self.stats.beds += 1;
+                if let Some(b) = self.bed.as_mut() {
+                    b.sound = Some(id);
+                }
+            }
+        }
+        // Birds and the like, now and then, from somewhere around.
+        let times: Vec<f32> = self
+            .bed
+            .as_ref()
+            .map(|b| b.spots.clone())
+            .unwrap_or_default();
+        for (i, spot) in def.spots.iter().enumerate() {
+            if times.get(i).is_none_or(|t| self.now < *t) {
+                continue;
+            }
+            let next = self.now + self.between(spot.every_s);
+            if let Some(b) = self.bed.as_mut() {
+                b.spots[i] = next;
+            }
+            if spot.hours.is_some_and(|h| !in_hours(place.hour, h)) {
+                continue;
+            }
+            let bearing = self.rand() * std::f32::consts::TAU;
+            let d = self.between(spot.distance_m);
+            let at = ear
+                + Vec3::new(
+                    bearing.sin() * d,
+                    self.between(spot.height_m),
+                    bearing.cos() * d,
+                );
+            if self.play(world, &spot.set, Some(at), 1.0, 1.0)? {
+                self.stats.spots += 1;
+            }
+        }
+        Ok(())
+    }
+
+    fn update_emitters(&mut self, world: &mut World, ear: Vec3, hour: f32) -> EngineResult<()> {
+        for i in 0..self.emitters.len() {
+            let (kind, at) = (self.emitters[i].kind.clone(), self.emitters[i].at);
+            let def = self
+                .book
+                .ambience
+                .emitters
+                .get(&kind)
+                .cloned()
+                .ok_or_else(|| {
+                    EngineError::InvalidValue(format!(
+                        "sounds: unknown emitter `{kind}` (data/sounds.json)"
+                    ))
+                })?;
+            let d = at.distance(ear);
+            let on = d < def.hear_m && def.hours.is_none_or(|h| in_hours(hour, h));
+            if !on {
+                if d > def.hear_m * 1.15 || !def.hours.is_none_or(|h| in_hours(hour, h)) {
+                    if let Some(id) = self.emitters[i].sound.take() {
+                        world.stop_sound(id, 1.5);
+                    }
+                }
+                continue;
+            }
+            if let (Some(set), None) = (&def.r#loop, self.emitters[i].sound) {
+                let file = match self.emitters[i].file.clone() {
+                    Some(f) => f,
+                    None => {
+                        let f = format!("{set}_{}.ogg", 1 + (i as u32) % self.def(set)?.n);
+                        self.emitters[i].file = Some(f.clone());
+                        f
+                    }
+                };
+                self.emitters[i].sound = self.start_loop(world, &file, set, Some(at), 1.5)?;
+            }
+            if self.emitters[i].spots.len() != def.spots.len() {
+                self.emitters[i].spots =
+                    def.spots.iter().map(|s| self.now + s.every_s[0]).collect();
+            }
+            for (k, spot) in def.spots.iter().enumerate() {
+                if self.now < self.emitters[i].spots[k] {
+                    continue;
+                }
+                self.emitters[i].spots[k] = self.now + self.between(spot.every_s);
+                if spot.hours.is_some_and(|h| !in_hours(hour, h)) {
+                    continue;
+                }
+                if self.play(world, &spot.set, Some(at), 1.0, 1.0)? {
+                    self.stats.spots += 1;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Is it time to look who may call? (Twice a second: gathering the
+    /// animals in earshot every frame would be wasted work.)
+    pub fn calls_due(&mut self, dt: f32) -> bool {
+        self.call_clock += dt;
+        if self.call_clock < 0.5 {
+            return false;
+        }
+        self.call_clock = 0.0;
+        true
+    }
+
+    /// Lets one of `callers` call, if it is time and chance has it. Call
+    /// it when [`Sounds::calls_due`] says so.
+    pub fn calls(&mut self, world: &mut World, ear: Vec3, callers: &[Caller]) -> EngineResult<()> {
+        let a = self.book.animals.clone();
+        if self.now < self.next_call {
+            return Ok(());
+        }
+        for c in callers {
+            let Some(call) = a.calls.get(&c.kind) else {
+                continue; // no line: this kind keeps quiet
+            };
+            if c.at.distance(ear) > a.hear_m {
+                continue;
+            }
+            // Half a second has passed since the last look.
+            if self.rand() >= call.per_min * 0.5 / 60.0 {
+                continue;
+            }
+            if self.play(world, &call.set, Some(c.at), 1.0, c.pitch)? {
+                self.stats.calls += 1;
+                self.next_call = self.now + self.between(a.gap_s);
+                break;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Who may call near `ear`: farm stock, the towns' cats, wild herds and
+/// mobs standing idle. `height` is the land's.
+pub fn callers(
+    host: &Host,
+    towns: &crate::towns::NearTowns,
+    wildlife: &crate::wildlife::Wildlife,
+    book: &SoundBook,
+    ear: Vec3,
+    height: &dyn Fn(f32, f32) -> f32,
+) -> Vec<Caller> {
+    use engine::cats::CatActivity;
+    use engine::herd::AnimalState;
+    let hear = book.animals.hear_m;
+    let near = |x: f32, z: f32| (x - ear.x).hypot(z - ear.z) < hear;
+    let mut out = Vec::new();
+    if let Some(l) = towns.livestock() {
+        let herds = l.herds();
+        for id in herds.herd_ids() {
+            for a in herds.animals(id) {
+                if !near(a.at.x, a.at.y) || a.state == AnimalState::Resting {
+                    continue;
+                }
+                let Some(stock) = l.stock_of(a.kind) else {
+                    continue;
+                };
+                let at = Vec3::new(a.at.x, height(a.at.x, a.at.y) + 0.8, a.at.y);
+                // Small animals of a kind sound higher.
+                let pitch = (1.0 / a.scale.max(0.1)).clamp(0.8, 1.3);
+                for kind in [
+                    format!("stock/{}", stock.key()),
+                    format!("stock/{}/loud", stock.key()),
+                ] {
+                    out.push(Caller { kind, at, pitch });
+                }
+            }
+        }
+    }
+    if let Some(c) = towns.cats() {
+        for v in c.cats().cats() {
+            let kind = match v.activity {
+                CatActivity::Sleeping => continue,
+                CatActivity::Greeting => "cat/greeting",
+                CatActivity::Fleeing => "cat/fleeing",
+                _ => "cat/idle",
+            };
+            if near(v.at.x, v.at.z) {
+                out.push(Caller {
+                    kind: kind.into(),
+                    at: v.at + Vec3::Y * 0.2,
+                    pitch: 1.0,
+                });
+            }
+        }
+    }
+    for (kind, at) in wildlife.groups() {
+        if near(at.x, at.z) {
+            out.push(Caller {
+                kind: format!("wild/{kind}"),
+                at: at + Vec3::Y * 0.8,
+                pitch: 1.0,
+            });
+        }
+    }
+    let rules = host.rules();
+    let fight = host.fight();
+    for m in host.mobs() {
+        let u = fight.unit(m.unit);
+        if m.gone || m.wild.is_some() || !u.alive() || u.engaged() || !near(m.feet[0], m.feet[2]) {
+            continue;
+        }
+        let Ok(c) = rules.creature(&m.creature) else {
+            continue;
+        };
+        let pitch = book
+            .creature_voice(&m.creature, &c.family)
+            .map_or(1.0, |v| v.pitch);
+        // Its idle noises, and now and then a call that carries (a howl).
+        let family = book.family_of(&m.creature, &c.family);
+        for kind in [format!("mob/{family}"), format!("mob/{family}/loud")] {
+            out.push(Caller {
+                kind,
+                at: Vec3::from_array(m.feet) + Vec3::Y * 1.2,
+                pitch,
+            });
+        }
+    }
+    out
+}
+
+fn variant_of(file: &str) -> u32 {
+    file.rsplit('_')
+        .next()
+        .and_then(|s| s.strip_suffix(".ogg"))
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(1)
+}
+
+/// Where the sound files are (`assets/sounds` of the repository).
+pub fn sounds_dir(root: &Path) -> PathBuf {
+    root.join("../assets/sounds")
+}
+
+/// The sound files the book names that are missing, for the start check.
+pub fn missing_files(root: &Path) -> Vec<PathBuf> {
+    match SoundBook::load(root) {
+        Ok(book) => book.missing_files(&sounds_dir(root)),
+        Err(_) => vec![root.join("../data/sounds.json")],
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::OnceLock;
+
+    fn root() -> &'static Path {
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+    }
+
+    fn rules() -> &'static Rules {
+        static R: OnceLock<Rules> = OnceLock::new();
+        R.get_or_init(|| Rules::load(root().join("../data")).expect("rules load"))
+    }
+
+    fn book() -> SoundBook {
+        SoundBook::load(root()).expect("data/sounds.json reads")
+    }
+
+    /// A fight of a few known units.
+    struct Table {
+        book: SoundBook,
+    }
+
+    const ME: UnitId = 1;
+    const KNIGHT: UnitId = 2;
+    const GNOLL: UnitId = 3;
+    const PUP: UnitId = 4;
+    const GHOST: UnitId = 5;
+
+    impl Cast for Table {
+        fn unit_of(&self, who: PlayerId) -> Option<UnitId> {
+            (who == PlayerId(0)).then_some(ME)
+        }
+        fn voice(&self, unit: UnitId) -> Option<Voice> {
+            let b = &self.book;
+            match unit {
+                ME => b.player_voice(
+                    "f",
+                    Some(("sword", Slot::MainHand)),
+                    Some("buckler"),
+                    "leather",
+                ),
+                KNIGHT => b.player_voice("m", Some(("hammer", Slot::TwoHand)), None, "plate"),
+                GNOLL => b.creature_voice("redjaw_scout", "gnoll"),
+                PUP => b.creature_voice("redjaw_pup", "gnoll"),
+                GHOST => b.creature_voice("some_ghost", "spectral"),
+                _ => None,
+            }
+        }
+        fn ability(&self, _: UnitId, id: &str) -> Option<AbilityInfo> {
+            let a = |spell, cast_s, dtype, heals| AbilityInfo {
+                id: id.to_string(),
+                spell,
+                cast_s,
+                dtype,
+                heals,
+                hits: dtype.is_some(),
+                ..AbilityInfo::default()
+            };
+            Some(match id {
+                "fireball" => a(true, 2.5, Some(DamageType::Fire), false),
+                "smite" => a(true, 0.0, Some(DamageType::Radiant), false),
+                "mend" => a(true, 2.0, None, true),
+                "cleave" => a(false, 0.0, Some(DamageType::Slash), false),
+                "piercing_volley" => a(false, 1.4, Some(DamageType::Pierce), false),
+                "warlords_roar" => a(false, 0.0, None, false),
+                _ => return None,
+            })
+        }
+        fn status(&self, _: UnitId, id: &str) -> Option<StatusInfo> {
+            Some(StatusInfo {
+                tags: match id {
+                    "daze" => vec!["stun".into()],
+                    "tune" => vec!["song".into(), "buff".into()],
+                    _ => vec![],
+                },
+                absorbs: id == "bubble",
+            })
+        }
+        fn max_hp(&self, _: UnitId) -> f32 {
+            1000.0
+        }
+        fn foes(&self, a: UnitId, b: UnitId) -> bool {
+            (a <= KNIGHT) != (b <= KNIGHT)
+        }
+    }
+
+    fn sets(cues: &[Cue]) -> Vec<&str> {
+        cues.iter().map(|c| c.set.as_str()).collect()
+    }
+
+    fn heard(e: FightEvent) -> Vec<Cue> {
+        let t = Table { book: book() };
+        t.book.cues(&Event::Fight(e), &t, PlayerId(0))
+    }
+
+    fn hit(user: UnitId, target: UnitId, cause: Cause, dtype: DamageType) -> FightEvent {
+        FightEvent::Hit {
+            user,
+            target,
+            amount: 40.0,
+            crit: false,
+            blocked: false,
+            cause,
+            dtype,
+        }
+    }
+
+    #[test]
+    fn the_book_names_only_what_exists_and_leaves_nothing_silent() {
+        let dir = sounds_dir(root());
+        let wrong = book().problems(rules(), Some(&dir));
+        assert!(
+            wrong.is_empty(),
+            "data/sounds.json:\n  {}",
+            wrong.join("\n  ")
+        );
+    }
+
+    #[test]
+    fn a_blow_sounds_like_the_weapon_on_what_it_lands_on() {
+        // My sword on a gnoll's hide, a gnoll's blade on my leather, a hammer on a ghost.
+        let c = heard(hit(ME, GNOLL, Cause::Swing, DamageType::Slash));
+        assert_eq!(sets(&c)[0], "combat/hit_slash_leather");
+        assert_eq!(c[1].set, "voice/gnoll_hurt");
+        assert!(c[1].chance < 1.0, "not every hit draws a cry");
+        let c = heard(hit(KNIGHT, GHOST, Cause::Swing, DamageType::Blunt));
+        assert_eq!(sets(&c)[0], "combat/hit_spectral");
+        let c = heard(hit(GNOLL, KNIGHT, Cause::Swing, DamageType::Slash));
+        assert_eq!(sets(&c), ["combat/hit_slash_plate", "voice/human_m_hurt"]);
+        // A crit adds its crunch and always a cry; a block is heard on the shield.
+        let c = heard(FightEvent::Hit {
+            user: GNOLL,
+            target: ME,
+            amount: 90.0,
+            crit: true,
+            blocked: true,
+            cause: Cause::Swing,
+            dtype: DamageType::Slash,
+        });
+        assert_eq!(
+            sets(&c),
+            [
+                "combat/block_wood",
+                "combat/hit_slash_leather",
+                "combat/crit",
+                "voice/human_f_hurt"
+            ]
+        );
+        assert!(c[1].gain < 1.0 && c[3].chance >= 1.0);
+    }
+
+    #[test]
+    fn swings_and_voices_follow_weapon_and_creature() {
+        let c = heard(FightEvent::Swing {
+            unit: KNIGHT,
+            target: GNOLL,
+        });
+        assert_eq!(
+            sets(&c),
+            ["combat/swing_blunt_heavy", "voice/human_m_effort"]
+        );
+        let c = heard(FightEvent::Swing {
+            unit: PUP,
+            target: ME,
+        });
+        assert_eq!(c[1].set, "voice/gnoll_attack");
+        assert!(c[1].pitch > 1.2, "a pup yaps higher than a grown gnoll");
+        // A gnoll that turns on someone barks; my own fight starts with a sting and a drawn blade.
+        assert_eq!(
+            sets(&heard(FightEvent::Engaged { unit: GNOLL })),
+            ["voice/gnoll_aggro"]
+        );
+        let c = heard(FightEvent::Engaged { unit: ME });
+        assert_eq!(sets(&c), ["ui/combat_start", "combat/draw_blade"]);
+        assert_eq!(c[0].at, At::Ui);
+        // Dying: the voice, then the body.
+        let c = heard(FightEvent::Died {
+            unit: GNOLL,
+            killer: ME,
+        });
+        assert_eq!(sets(&c), ["voice/gnoll_death", "combat/body_fall"]);
+        assert!(c[1].delay_s > 0.0);
+    }
+
+    #[test]
+    fn spells_sound_by_their_element_and_once() {
+        let cast = |ability: &str, seconds| FightEvent::CastStarted {
+            unit: ME,
+            ability: ability.into(),
+            target: GNOLL,
+            seconds,
+        };
+        let used = |ability: &str| FightEvent::Used {
+            unit: ME,
+            ability: ability.into(),
+            target: GNOLL,
+            distance: 10.0,
+        };
+        // A cast spell is heard gathering, not again at its release; an instant at once.
+        assert_eq!(sets(&heard(cast("fireball", 2.5))), ["spell/cast_fire"]);
+        assert!(heard(used("fireball")).is_empty());
+        assert_eq!(sets(&heard(used("smite"))), ["spell/cast_radiant"]);
+        assert_eq!(sets(&heard(cast("mend", 2.0))), ["spell/cast_radiant"]);
+        // It strikes as its element; a tick is the small one.
+        let c = heard(hit(
+            ME,
+            GNOLL,
+            Cause::Ability("fireball".into()),
+            DamageType::Fire,
+        ));
+        assert_eq!(sets(&c)[0], "spell/impact_fire");
+        let c = heard(hit(
+            ME,
+            GNOLL,
+            Cause::Status("burn".into()),
+            DamageType::Fire,
+        ));
+        assert_eq!(sets(&c), ["spell/tick_fire"]);
+        // A martial ability is the weapon; a bow is heard at the release, not the draw.
+        assert_eq!(
+            sets(&heard(used("cleave"))),
+            ["combat/swing_blade", "voice/human_f_effort"]
+        );
+        assert!(heard(cast("piercing_volley", 1.4)).is_empty());
+        assert_eq!(sets(&heard(used("piercing_volley"))), ["combat/bow_shot"]);
+        assert_eq!(
+            sets(&heard(used("warlords_roar"))),
+            ["voice/human_f_shout", "spell/shout"]
+        );
+        // Heals: small, big, and the tick of one over time.
+        let heal = |amount, cause| FightEvent::Healed {
+            user: ME,
+            target: KNIGHT,
+            amount,
+            crit: false,
+            cause,
+        };
+        assert_eq!(
+            sets(&heard(heal(80.0, Cause::Ability("mend".into())))),
+            ["spell/heal"]
+        );
+        assert_eq!(
+            sets(&heard(heal(500.0, Cause::Ability("mend".into())))),
+            ["spell/heal_big"]
+        );
+        assert_eq!(
+            sets(&heard(heal(20.0, Cause::Status("regrowth".into())))),
+            ["spell/tick_heal"]
+        );
+    }
+
+    #[test]
+    fn statuses_and_misses_have_their_sounds() {
+        let on = |unit, status: &str, from| FightEvent::StatusOn {
+            unit,
+            status: status.into(),
+            from,
+        };
+        assert_eq!(sets(&heard(on(GNOLL, "daze", ME))), ["spell/stun"]);
+        assert_eq!(sets(&heard(on(ME, "bubble", ME))), ["spell/shield_on"]);
+        assert_eq!(sets(&heard(on(GNOLL, "hex", ME))), ["spell/debuff"]);
+        assert_eq!(sets(&heard(on(KNIGHT, "bless", ME))), ["spell/buff"]);
+        assert!(
+            heard(on(ME, "tune", ME)).is_empty(),
+            "songs are the bard's music"
+        );
+        let miss = |kind| FightEvent::Missed {
+            user: GNOLL,
+            target: ME,
+            kind,
+            cause: Cause::Swing,
+        };
+        assert!(
+            heard(miss(MissKind::Miss)).is_empty(),
+            "a miss is only the swing"
+        );
+        assert_eq!(sets(&heard(miss(MissKind::Parry))), ["combat/parry"]);
+        assert_eq!(sets(&heard(miss(MissKind::Dodge))), ["combat/dodge"]);
+    }
+
+    #[test]
+    fn the_hud_sounds_only_for_the_player_at_this_screen() {
+        let t = Table { book: book() };
+        let own = PlayerId(0);
+        let looted = |who| Event::Looted {
+            who,
+            corpse: GNOLL,
+            coin: 12,
+            things: vec!["Fang".into()],
+        };
+        assert_eq!(
+            sets(&t.book.cues(&looted(own), &t, own)),
+            ["ui/coins", "ui/item_pick"]
+        );
+        assert!(t.book.cues(&looted(PlayerId(1)), &t, own).is_empty());
+        let ready = |best| Event::LootReady {
+            who: own,
+            corpse: GNOLL,
+            best,
+        };
+        use solvane_rules::data::Rarity;
+        assert_eq!(
+            sets(&t.book.cues(&ready(Some(Rarity::Rare)), &t, own)),
+            ["ui/loot_rare"]
+        );
+        assert_eq!(
+            sets(&t.book.cues(&ready(Some(Rarity::Common)), &t, own)),
+            ["ui/loot_open"]
+        );
+        assert_eq!(sets(&t.book.cues(&ready(None), &t, own)), ["ui/loot_open"]);
+        assert_eq!(
+            sets(&t.book.cues(&Event::Equipped { who: own }, &t, own)),
+            ["ui/equip_leather"]
+        );
+        // A landing is heard where the player is, soft or hard.
+        let land = |fall_m| t.book.cues(&Event::Landed { who: own, fall_m }, &t, own);
+        assert_eq!(sets(&land(0.8)), ["step/land_soft"]);
+        assert_eq!(sets(&land(4.0)), ["step/land_hard"]);
+        assert!(land(0.1).is_empty());
+    }
+
+    #[test]
+    fn every_place_has_a_bed() {
+        let b = book();
+        let place = |hour, roofed, town, room, land| Place {
+            hour,
+            roofed,
+            town,
+            room,
+            land,
+        };
+        assert_eq!(
+            b.bed(&place(12.0, false, false, None, "open")),
+            Some("meadow_day")
+        );
+        assert_eq!(
+            b.bed(&place(12.0, false, false, None, "wood")),
+            Some("forest_day")
+        );
+        assert_eq!(
+            b.bed(&place(23.0, false, false, None, "open")),
+            Some("night")
+        );
+        assert_eq!(
+            b.bed(&place(2.0, false, false, None, "water")),
+            Some("night_pond")
+        );
+        assert_eq!(b.bed(&place(6.0, false, false, None, "open")), Some("dawn"));
+        assert_eq!(
+            b.bed(&place(12.0, false, true, None, "open")),
+            Some("town_day")
+        );
+        assert_eq!(
+            b.bed(&place(23.0, false, true, None, "open")),
+            Some("town_night")
+        );
+        assert_eq!(
+            b.bed(&place(12.0, true, true, Some("inn"), "open")),
+            Some("inn")
+        );
+        assert_eq!(b.bed(&place(12.0, true, false, None, "wood")), Some("cave"));
+        assert!(
+            in_hours(23.0, [20.5, 5.0])
+                && in_hours(3.0, [20.5, 5.0])
+                && !in_hours(12.0, [20.5, 5.0])
+        );
+    }
+
+    #[test]
+    fn every_player_weapon_and_bestiary_creature_has_a_voice() {
+        let b = book();
+        for base in &rules().items.bases {
+            if base.weapon.is_some() && matches!(base.slot, Slot::MainHand | Slot::TwoHand) {
+                for body in ["f", "m"] {
+                    assert!(
+                        b.player_voice(
+                            body,
+                            Some((&base.kind, base.slot)),
+                            Some("kite_shield"),
+                            "chain"
+                        )
+                        .is_some(),
+                        "{} has no sound",
+                        base.id
+                    );
+                }
+            }
+        }
+        for c in &rules().bestiary.creatures {
+            assert!(
+                b.creature_voice(&c.id, &c.family).is_some(),
+                "{} has no sound",
+                c.id
+            );
+        }
+    }
+}

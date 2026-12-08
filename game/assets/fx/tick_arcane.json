@@ -4,14 +4,6 @@
   {
    "phase": "impact",
    "at": "target",
-   "kind": "sound",
-   "file": "sounds/magic_impact.mp3",
-   "volume": 0.2,
-   "pitch": 1.4
-  },
-  {
-   "phase": "impact",
-   "at": "target",
    "duration": 0.35,
    "fade_in": 0.06,
    "fade_out": 0.6,
