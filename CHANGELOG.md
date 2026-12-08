@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.124 (2026-12-08)
+- The music's speaker test (`a_piece_reaches_the_speakers_quietly`) no longer depends on how fast the machine is: it failed once when every core was busy, because the file reader fell behind the offline mix and the stream gave silence. It now judges the level on the stretches that hold sound and asks for at least two seconds of them (25 runs with every core busy passed).
+
 ## 0.123 (2026-12-08)
 - **People in the inns** (Arnd: "when you populate that inn, make a populated reference shot first"). Inns, temples and shops stand open since 0.100, but whoever went inside vanished at the door, so the rooms stood empty. Now they walk in through the door, up the steps, to a place of their own and stay there: of an evening an inn's guests fill its seats (the game table in twos, the tables by the fire first, the corner stool, the counter, the armchairs), its keeper serves behind the counter and carries to the tables until the last guest has gone, the others of the house cook; at dawn a temple's visitors sit in its pews; by day a shop's keeper stands at the counter (Engine 0.191, `TownLife::open_rooms`, in the pinned Engine).
 - **The evening band plays by the inn's hearth**, in a row from the bard's place, clear of the seats and the keeper's ways; where a town has no open inn it stands before the door as before (`data/townsfolk.json` `inside`, `spacing_inside_m`).
