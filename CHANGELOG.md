@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.134 (2026-12-08)
+- **No hitch when the world first shows, or when the player changes armour.** PyrionDesktop's hitch log showed 486 ms in the first frame after the loading screen: the player's 12 garment files were read (111 ms) and the outfit dressed (260 ms together) on the main thread. A thread now reads the garments and dresses the player while the land loads (the loading screen waits for it), and after a change of gear the old outfit stays on until the new one is ready. A verify run still dresses at once.
+
 ## 0.133 (2026-12-08)
 - **Woods: shadow drawing from 9 to about 5 ms** (Engine 0.201). PyrionDesktop showed in 0.132 that the sun's cache of still shadows was used almost every frame in the woods and still cost 9.1 ms of shadow drawing, against 5.3 ms with it off (2.20 against 2.05 ms in open land). The cache never measured cheaper, so Engine now leaves it off by default.
 

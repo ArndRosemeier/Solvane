@@ -2113,6 +2113,23 @@ fn start_play(
             if sounds.loading()?.is_some() {
                 return Ok(());
             }
+            // The player's outfit: dressed on a thread while the land loads
+            // (reading the garments and dressing took 260 ms in the first
+            // frame after the loading screen).
+            if let (Some(w), Some(l), Some(inv)) = (
+                wardrobe.as_mut(),
+                outfit_looks.as_ref(),
+                host.inventory(who),
+            ) {
+                if w.sync(world, b, rules, l, inv)? {
+                    for (m, wt) in &face_weights {
+                        let _ = world.set_morph_weight(b, m, *wt);
+                    }
+                }
+                if w.busy() {
+                    return Ok(());
+                }
+            }
             // A stream that is never ready (far from any ground) still lets
             // the game start after 30 s, as before.
             if !ready && frame.time - since < 30.0 {
