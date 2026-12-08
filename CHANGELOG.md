@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.122 (2026-12-07)
+- **Three more causes of hitches gone from the main thread** (Arnd: "Main thread needs to stay clear of doing heavy work"), with Engine 0.194:
+  - **A townsperson's first appearance** no longer stops a frame for about 30 ms. Townsfolk share most of their maps, and the renderer read through all of a person's maps (about 110 MB) again for every new one to find the shared copies. Each map is now read through once, on the thread that loads or dresses the model (`AnimatedModel::prepare`, called at the end of `character::dress`).
+  - **Pictures of the HUD** (portraits, icons, panels) were opened and decoded on the main thread the first time a widget drew them. A background thread reads them now; a picture shows a frame or two after it is first asked for.
+  - **The frame comes first**: the main thread and the frame's helper threads run one step above normal priority on Windows, so threads that load or build, and other programs, cannot take their core for a time slice while every core is busy. (`ENGINE_FRAME_PRIORITY=normal` turns it off for a comparison.)
+- **`hitch.log` says more**: every file the main thread read in a slow frame, by name (models, pictures, sounds, effects), how many cores the game and the whole machine kept busy, how long the main thread waited for its helper threads, and the parts of a model's first drawing.
+- **Changing weapons no longer stops a frame.** A weapon's or shield's model was read from disk on the main thread the first time someone held it (80 to 95 ms each, found by the new file guard). A background thread reads it now; the hands keep what they held for the few frames that takes. (`Held::settled` in `game/src/held.rs`; a verify run still reads at once.)
+- **`hitch.log` is empty after loading when nothing is wrong**: frames under the loading screen are no longer written to it (there the main thread is meant to load, and the screen has its own thread).
+- **New townsfolk and crowds no longer stop a frame** when they first come into view (40 to 370 ms on PyrionDesktop): their vertices, morph tables and baked clips are made on a background thread (Engine 0.194), and a person shows a frame or two later.
+
 ## 0.121 (2026-12-08)
 - **Farm animals come into a town without a long frame.** Planting a town's herds took 190-375 ms in one frame: the animal models were read from disk on the main thread and each new kind's far model was made in the frame of its first herd. Now the town's build thread reads the models and makes them ready (`livestock::Shelf`, Engine 0.193 `Animal::prepare_far`), and the herds go down 3 a frame. Cloud run: Oakhaven's animals cost at most 3.9 ms a frame.
 - **Engine 0.193** (pinned): herd far models made ahead of time on any thread; also 0.189-0.192 (quiet hitch log under the loading screen, cheap solid trees and fences, people seen in open buildings, inns look used, lit windows).
