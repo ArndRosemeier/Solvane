@@ -28,6 +28,14 @@ def SPLIT(id, prompt, want, takes=3, cap=0.6, level=-22.0, end=FX, **_):
                       want=want, cap=cap, level_db=level))
 
 
+def BED(id, prompt, n=2, takes=5, level=-34.0, end=", no voices, no music, no wind"):
+    """A bed: the plain, even air of a place, under everything else. Nothing
+    in it may stand out (no call, no voice, no single event: those come from
+    their sources in the world), so make.py keeps only calm takes (CALM_DB)."""
+    _sets.append(dict(id=id, prompt="The sound of " + prompt + ", very quiet, a steady even background ambience where nothing stands out" + end,
+                      mode="loop", n_takes=takes, want=n, cap=0.0, level_db=level, stereo=True, calm=True))
+
+
 def LOOP(id, prompt, n=2, level=-27.0, stereo=True, end=FX):
     """A steady bed that loops."""
     _sets.append(dict(id=id, prompt="The sound of " + prompt + ", a steady continuous ambience" + end,
@@ -283,7 +291,7 @@ S("spell/shout", "a thunderous battle roar shockwave, a booming blast of air rol
 S("spell/stealth", "a rogue vanishing into shadow, a quick soft whoosh of cloth and a fading hush", 2, cap=1.0, level=-24)
 S("spell/haste", "a burst of speed, a quick rising rush of air with a bright flutter", 2, cap=1.2, level=-22)
 LOOP("spell/channel_elemental", "a wizard holding a charge of raw elemental energy, a humming crackling magical charge", 2, level=-26, stereo=False)
-LOOP("spell/channel_holy", "a priest holding a prayer of light, a warm soft glowing choir-like hum", 2, level=-27, stereo=False, end=TONE)
+LOOP("spell/channel_holy", "a prayer of light being held, a warm soft glowing shimmer, a gentle airy hum like a ringing crystal bowl", 2, level=-27, stereo=False, end=TONE)
 LOOP("spell/channel_dark", "a necromancer holding a dark spell, a low droning hum with whispering air", 2, level=-27, stereo=False)
 LOOP("spell/channel_nature", "a druid holding a spell of growth, a soft woody hum with rustling leaves", 2, level=-27, stereo=False)
 LOOP("spell/flight_frost", "an ice bolt flying through the air, a cold hissing rush with a glassy ring", 1, level=-24, stereo=False)
@@ -327,22 +335,19 @@ S("animal/frog", "a frog croaking, a single short croak", 4, cap=0.9, **AN)
 S("animal/bee", "a bumblebee flying past close by, a short buzzing pass", 2, cap=1.6, level=-26, end=FX)
 
 # ----------------------------------------------------------------- ambience
-# Beds: no wind in any of them (the land is calm; music carries the mood).
-LOOP("ambience/meadow_day", "a calm summer meadow in the morning, many songbirds singing near and far, no wind", 3)
-LOOP("ambience/forest_day", "a deep quiet forest by day, scattered birdsong among tall trees, a far woodpecker, no wind", 3)
-LOOP("ambience/dawn", "a dawn chorus, very many birds singing together at first light, no wind", 2)
-LOOP("ambience/dusk", "a quiet evening in the countryside, a few last birds and the first crickets, no wind", 2)
-LOOP("ambience/night", "a warm still summer night in the countryside, crickets chirping steadily, no wind", 3)
-LOOP("ambience/night_pond", "a pond at night, frogs croaking and crickets chirping, no wind", 2)
-LOOP("ambience/shore", "a calm sea shore, small waves lapping on sand, a few far seagulls, no wind", 2)
-LOOP("ambience/harbour", "a quiet medieval harbour, water lapping against wooden piers, ropes creaking, far seagulls, no wind", 2)
-LOOP("ambience/cave", "the inside of a large damp cave, slow dripping water with echoes and a deep hollow air tone", 2, level=-30)
-LOOP("ambience/town_day", "a medieval village by day heard from its square, a far murmur of people, hens, a cart rolling, a distant hammer, no clear words", 3, level=-29)
-LOOP("ambience/market", "a busy medieval market, a crowd of people murmuring and bartering, no clear words", 2, level=-29)
-LOOP("ambience/town_night", "a sleeping medieval village at night, stillness, crickets, a far dog barking once, no wind", 2, level=-30)
-LOOP("ambience/inn", "the inside of a cosy medieval tavern, a crowd murmuring and laughing, mugs clinking, no clear words", 3, level=-28)
-LOOP("ambience/temple", "the inside of a great stone temple, deep stillness with a soft echoing air and faint far footsteps", 2, level=-31)
-LOOP("ambience/shop", "the inside of a quiet medieval shop, a clock-less stillness, soft creaks of wood and faint street sounds from outside", 2, level=-31)
+# Beds (`ambience/bed_<place>`): plain even air, quiet, no wind. Birds, barks,
+# bells and work come from their sources in the world, never from a bed.
+NOBODY = ", no voices, no people, no animals, no birds, no music, no wind"
+BED("ambience/bed_open_day", "open countryside on a calm summer day, a faint far even hum of insects in the grass", end=", no voices, no people, no birds, no music, no wind")
+BED("ambience/bed_wood_day", "the inside of a still forest by day, a soft deep even hush of the woods", end=NOBODY)
+BED("ambience/bed_evening", "a still summer evening in the countryside, a far soft even chirping of crickets", end=", no voices, no people, no birds, no music, no wind")
+BED("ambience/bed_night", "a warm still summer night in the countryside, a far soft even chorus of crickets", end=", no voices, no people, no birds, no music, no wind")
+BED("ambience/bed_shore", "a calm sea shore, small waves lapping softly and evenly on sand", end=NOBODY)
+BED("ambience/bed_cave", "the inside of a large cave, a deep soft hollow air tone", end=", no dripping, no voices, no animals, no music, no wind")
+BED("ambience/bed_town_day", "a quiet village lane on a calm day, soft even open air", end=NOBODY)
+BED("ambience/bed_town_night", "a sleeping village at night, still air with a far faint even chirping of crickets", takes=14, end=", no voices, no people, no birds, no dogs, no music, no wind")
+BED("ambience/bed_room", "the inside of a quiet wooden house, a soft even room tone", end=NOBODY)
+BED("ambience/bed_hall", "the inside of a great empty stone hall, a soft even hollow air", takes=9, end=", no footsteps" + NOBODY)
 # Sources that stand in the world (mono, heard from where they are).
 LOOP("ambience/fire_camp", "a campfire burning, crackling and popping wood", 3, level=-25, stereo=False)
 LOOP("ambience/fire_hearth", "a fire burning in a stone fireplace indoors, a soft roar and crackle", 2, level=-26, stereo=False)

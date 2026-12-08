@@ -1,6 +1,6 @@
 {
   "note": "Every sound of the game that is not music (game/src/sounds.rs; systems/SOUNDS.md says how it works). `sets`: a kind of sound in `n` variants, files assets/sounds/<set>_<1..n>.ogg made by tools/sounds (the same file never twice in a row; `volume`, a random `pitch` range, `near_m` full volume inside and `range_m` silent beyond, `looped` for beds and other loops). The tables below say which set each thing plays: a weapon by its item base kind, a blow by the surface it lands on (the armour on a player's chest, a creature family's hide) and the weapon's damage type, a creature by its bestiary family, a spell by its damage type, a status by its tags, a step by the ground, the HUD by name. `ambience`: the bed of a place (one loop, and `spots`: sounds now and then from somewhere around), which bed each kind of place has (`scenes`), and things that sound where they stand (`emitters`). `animals.calls`: who calls now and then, per animal in earshot. `mix`: the volume of Engine's four buses; music (the soundtrack, the bard, town bands) is on `music`, everything here on the other three.",
-  "mix": {"effects": 1.0, "ambience": 0.55, "ui": 0.7, "music": 1.0},
+  "mix": {"effects": 1.0, "ambience": 0.45, "ui": 0.7, "music": 1.0},
   "hearing": {"near_m": 7.0, "range_m": 60.0, "same_set_gap_s": 0.06, "attack_voice": 0.4, "hurt_voice": 0.55},
   "sets": {
     "combat/swing_blade_light": {"n": 4, "volume": 0.45},
@@ -68,7 +68,6 @@
     "voice/wolf_attack": {"n": 3, "volume": 0.7},
     "voice/wolf_hurt": {"n": 3, "volume": 0.7},
     "voice/wolf_death": {"n": 3, "volume": 0.7},
-    "voice/wolf_howl": {"n": 3, "volume": 0.5, "near_m": 20, "range_m": 220},
     "voice/boar_grunt": {"n": 4, "volume": 0.5, "near_m": 5, "range_m": 80},
     "voice/boar_attack": {"n": 3, "volume": 0.7},
     "voice/boar_hurt": {"n": 3, "volume": 0.7},
@@ -245,24 +244,18 @@
     "animal/woodpecker": {"n": 3, "volume": 0.55, "near_m": 5, "range_m": 80},
     "animal/crow": {"n": 4, "volume": 0.55, "near_m": 5, "range_m": 80},
     "animal/gull": {"n": 5, "volume": 0.55, "near_m": 5, "range_m": 80},
-    "animal/hawk": {"n": 3, "volume": 0.55, "near_m": 5, "range_m": 80},
     "animal/owl": {"n": 4, "volume": 0.55, "near_m": 5, "range_m": 80},
-    "animal/wings": {"n": 4, "volume": 0.5, "near_m": 5, "range_m": 80},
     "animal/frog": {"n": 4, "volume": 0.55, "near_m": 5, "range_m": 80},
-    "animal/bee": {"n": 2, "volume": 0.35, "near_m": 5, "range_m": 80},
-    "ambience/meadow_day": {"n": 3, "volume": 0.8, "looped": true, "pitch": [1.0, 1.0]},
-    "ambience/forest_day": {"n": 3, "volume": 0.8, "looped": true, "pitch": [1.0, 1.0]},
-    "ambience/dawn": {"n": 2, "volume": 0.8, "looped": true, "pitch": [1.0, 1.0]},
-    "ambience/dusk": {"n": 2, "volume": 0.8, "looped": true, "pitch": [1.0, 1.0]},
-    "ambience/night": {"n": 3, "volume": 0.8, "looped": true, "pitch": [1.0, 1.0]},
-    "ambience/night_pond": {"n": 2, "volume": 0.8, "looped": true, "pitch": [1.0, 1.0]},
-    "ambience/shore": {"n": 2, "volume": 0.8, "looped": true, "pitch": [1.0, 1.0]},
-    "ambience/cave": {"n": 2, "volume": 0.8, "looped": true, "pitch": [1.0, 1.0]},
-    "ambience/town_day": {"n": 3, "volume": 0.8, "looped": true, "pitch": [1.0, 1.0]},
-    "ambience/town_night": {"n": 2, "volume": 0.8, "looped": true, "pitch": [1.0, 1.0]},
-    "ambience/inn": {"n": 3, "volume": 0.8, "looped": true, "pitch": [1.0, 1.0]},
-    "ambience/temple": {"n": 2, "volume": 0.8, "looped": true, "pitch": [1.0, 1.0]},
-    "ambience/shop": {"n": 2, "volume": 0.8, "looped": true, "pitch": [1.0, 1.0]},
+    "ambience/bed_open_day": {"n": 2, "volume": 0.7, "looped": true, "pitch": [1.0, 1.0]},
+    "ambience/bed_wood_day": {"n": 2, "volume": 0.7, "looped": true, "pitch": [1.0, 1.0]},
+    "ambience/bed_evening": {"n": 2, "volume": 0.7, "looped": true, "pitch": [1.0, 1.0]},
+    "ambience/bed_night": {"n": 2, "volume": 0.7, "looped": true, "pitch": [1.0, 1.0]},
+    "ambience/bed_shore": {"n": 2, "volume": 0.7, "looped": true, "pitch": [1.0, 1.0]},
+    "ambience/bed_cave": {"n": 2, "volume": 0.7, "looped": true, "pitch": [1.0, 1.0]},
+    "ambience/bed_town_day": {"n": 2, "volume": 0.7, "looped": true, "pitch": [1.0, 1.0]},
+    "ambience/bed_town_night": {"n": 2, "volume": 0.7, "looped": true, "pitch": [1.0, 1.0]},
+    "ambience/bed_room": {"n": 2, "volume": 0.7, "looped": true, "pitch": [1.0, 1.0]},
+    "ambience/bed_hall": {"n": 2, "volume": 0.7, "looped": true, "pitch": [1.0, 1.0]},
     "ambience/fire_camp": {"n": 3, "volume": 0.8, "near_m": 2.5, "range_m": 28, "looped": true, "pitch": [1.0, 1.0]},
     "ambience/fire_hearth": {"n": 2, "volume": 0.8, "near_m": 2.5, "range_m": 28, "looped": true, "pitch": [1.0, 1.0]},
     "ambience/fire_forge": {"n": 2, "volume": 0.8, "near_m": 2.5, "range_m": 28, "looped": true, "pitch": [1.0, 1.0]},
@@ -274,10 +267,8 @@
     "ambience/wood_chop": {"n": 5, "volume": 0.55},
     "ambience/drip": {"n": 6, "volume": 0.5},
     "ambience/bell": {"n": 3, "volume": 0.7, "near_m": 40, "range_m": 600, "pitch": [0.98, 1.02]},
-    "ambience/well": {"n": 2, "volume": 0.5},
-    "ambience/mugs": {"n": 3, "volume": 0.45},
+    "ambience/well": {"n": 2, "volume": 0.6},
     "ambience/saw": {"n": 2, "volume": 0.45},
-    "ambience/broom": {"n": 2, "volume": 0.35},
     "portal/step": {"n": 3, "volume": 0.8, "pitch": [1.0, 1.0]},
     "portal/fizzle": {"n": 2, "volume": 0.8, "pitch": [1.0, 1.0]},
     "portal/hum_ley": {"n": 2, "volume": 0.6, "near_m": 3, "range_m": 30, "pitch": [1.0, 1.0], "looped": true},
@@ -563,7 +554,7 @@
       "stock/rooster": {"set": "animal/rooster", "per_min": 0.25},
       "stock/geese": {"set": "animal/goose", "per_min": 0.4},
       "stock/ducks": {"set": "animal/duck", "per_min": 0.4},
-      "stock/dog": {"set": "animal/dog_bark", "per_min": 0.3},
+      "stock/dog": {"set": "animal/dog_bark", "per_min": 0.15},
       "cat/idle": {"set": "animal/cat_meow", "per_min": 0.3},
       "cat/greeting": {"set": "animal/cat_trill", "per_min": 6.0},
       "cat/fleeing": {"set": "animal/cat_hiss", "per_min": 10.0},
@@ -574,7 +565,10 @@
       "mob/gnoll": {"set": "voice/gnoll_idle", "per_min": 1.2},
       "mob/gnoll/loud": {"set": "voice/gnoll_howl", "per_min": 0.08},
       "mob/beast": {"set": "voice/wolf_growl", "per_min": 0.5},
-      "mob/ursine": {"set": "voice/bear_growl", "per_min": 0.4}
+      "mob/ursine": {"set": "voice/bear_growl", "per_min": 0.4},
+      "work/chopblock": {"set": "ambience/wood_chop", "per_min": 8.0},
+      "work/workbench": {"set": "ambience/saw", "per_min": 2.0},
+      "work/well": {"set": "ambience/well", "per_min": 1.5}
     },
     "hear_m": 70.0,
     "gap_s": [2.5, 7.0]
@@ -584,144 +578,126 @@
     "swap_s": [80, 140],
     "hours": [5.0, 7.5, 18.5, 20.5],
     "beds": {
-      "meadow_day": {
-        "set": "ambience/meadow_day",
+      "open_day": {
+        "set": "ambience/bed_open_day",
         "spots": [
-          {"set": "animal/blackbird", "every_s": [14, 40]},
-          {"set": "animal/robin", "every_s": [16, 45]},
-          {"set": "animal/finch", "every_s": [10, 30]},
-          {"set": "animal/sparrow", "every_s": [12, 34]},
-          {"set": "animal/lark", "every_s": [40, 110], "distance_m": [30, 70], "height_m": [25, 60]},
-          {"set": "animal/hawk", "every_s": [120, 300], "distance_m": [60, 140], "height_m": [40, 90]},
-          {"set": "animal/crow", "every_s": [50, 140], "distance_m": [30, 90]},
-          {"set": "animal/bee", "every_s": [45, 120], "distance_m": [2, 6], "height_m": [0.5, 1.6]},
-          {"set": "animal/wings", "every_s": [70, 180], "distance_m": [8, 25], "height_m": [1, 5]}
+          {"set": "animal/blackbird", "every_s": [30, 90]},
+          {"set": "animal/robin", "every_s": [35, 100]},
+          {"set": "animal/finch", "every_s": [30, 90]},
+          {"set": "animal/lark", "every_s": [60, 160], "distance_m": [30, 70], "height_m": [25, 60]},
+          {"set": "animal/crow", "every_s": [120, 300], "distance_m": [40, 100]}
         ]
       },
-      "forest_day": {
-        "set": "ambience/forest_day",
+      "wood_day": {
+        "set": "ambience/bed_wood_day",
         "spots": [
-          {"set": "animal/blackbird", "every_s": [14, 40]},
-          {"set": "animal/robin", "every_s": [16, 45]},
-          {"set": "animal/finch", "every_s": [10, 30]},
-          {"set": "animal/sparrow", "every_s": [12, 34]},
-          {"set": "animal/woodpecker", "every_s": [30, 90], "distance_m": [25, 70]},
-          {"set": "animal/cuckoo", "every_s": [60, 180], "distance_m": [50, 120]},
-          {"set": "animal/dove", "every_s": [40, 110], "distance_m": [15, 50]},
-          {"set": "animal/crow", "every_s": [70, 170], "distance_m": [30, 90]}
+          {"set": "animal/blackbird", "every_s": [30, 90]},
+          {"set": "animal/robin", "every_s": [35, 100]},
+          {"set": "animal/finch", "every_s": [30, 90]},
+          {"set": "animal/woodpecker", "every_s": [90, 240], "distance_m": [30, 80]},
+          {"set": "animal/cuckoo", "every_s": [150, 360], "distance_m": [60, 130]},
+          {"set": "animal/dove", "every_s": [90, 220], "distance_m": [20, 60]}
         ]
       },
-      "dawn": {
-        "set": "ambience/dawn",
+      "dawn_open": {
+        "set": "ambience/bed_open_day",
         "spots": [
-          {"set": "animal/blackbird", "every_s": [8, 22]},
-          {"set": "animal/robin", "every_s": [9, 24]},
-          {"set": "animal/dove", "every_s": [30, 80]},
-          {"set": "animal/cuckoo", "every_s": [50, 140], "distance_m": [50, 120]}
+          {"set": "animal/blackbird", "every_s": [15, 45]},
+          {"set": "animal/robin", "every_s": [18, 50]},
+          {"set": "animal/dove", "every_s": [60, 160], "distance_m": [20, 60]}
         ]
       },
-      "dusk": {
-        "set": "ambience/dusk",
+      "dawn_wood": {
+        "set": "ambience/bed_wood_day",
         "spots": [
-          {"set": "animal/blackbird", "every_s": [25, 70]},
-          {"set": "animal/owl", "every_s": [70, 160], "distance_m": [30, 90]},
-          {"set": "animal/crow", "every_s": [60, 150], "distance_m": [40, 100]}
+          {"set": "animal/blackbird", "every_s": [15, 45]},
+          {"set": "animal/robin", "every_s": [18, 50]},
+          {"set": "animal/cuckoo", "every_s": [120, 300], "distance_m": [60, 130]}
+        ]
+      },
+      "evening": {
+        "set": "ambience/bed_evening",
+        "spots": [
+          {"set": "animal/blackbird", "every_s": [50, 140]},
+          {"set": "animal/owl", "every_s": [150, 360], "distance_m": [40, 100]}
         ]
       },
       "night": {
-        "set": "ambience/night",
+        "set": "ambience/bed_night",
         "spots": [
-          {"set": "animal/owl", "every_s": [45, 130], "distance_m": [30, 90]},
-          {"set": "voice/wolf_howl", "every_s": [150, 420], "distance_m": [120, 200], "height_m": [0, 5]},
-          {"set": "voice/fox_bark", "every_s": [120, 300], "distance_m": [50, 120], "height_m": [0, 1]}
+          {"set": "animal/owl", "every_s": [120, 300], "distance_m": [40, 100]}
         ]
       },
-      "night_pond": {
-        "set": "ambience/night_pond",
+      "night_water": {
+        "set": "ambience/bed_night",
         "spots": [
-          {"set": "animal/frog", "every_s": [6, 20], "distance_m": [5, 25], "height_m": [0, 0.3]},
-          {"set": "animal/owl", "every_s": [60, 160], "distance_m": [30, 90]}
+          {"set": "animal/frog", "every_s": [12, 40], "distance_m": [8, 30], "height_m": [0, 0.3]}
         ]
       },
       "shore": {
-        "set": "ambience/shore",
+        "set": "ambience/bed_shore",
         "spots": [
-          {"set": "animal/gull", "every_s": [12, 40], "distance_m": [25, 90], "height_m": [10, 40], "hours": [5, 20.5]}
+          {"set": "animal/gull", "every_s": [40, 120], "distance_m": [40, 110], "height_m": [15, 45], "hours": [5, 20.5]}
         ]
       },
       "water_day": {
-        "set": "ambience/meadow_day",
+        "set": "ambience/bed_open_day",
         "spots": [
-          {"set": "animal/duck", "every_s": [25, 70], "distance_m": [10, 40], "height_m": [0, 0.5]},
-          {"set": "animal/frog", "every_s": [30, 80], "distance_m": [5, 25], "height_m": [0, 0.3]},
-          {"set": "animal/blackbird", "every_s": [14, 40]},
-          {"set": "animal/robin", "every_s": [16, 45]}
+          {"set": "animal/frog", "every_s": [40, 120], "distance_m": [8, 30], "height_m": [0, 0.3]},
+          {"set": "animal/blackbird", "every_s": [40, 110]}
         ]
       },
       "cave": {
-        "set": "ambience/cave",
+        "set": "ambience/bed_cave",
         "spots": [
-          {"set": "ambience/drip", "every_s": [3, 11], "distance_m": [4, 18], "height_m": [0, 1]}
+          {"set": "ambience/drip", "every_s": [4, 14], "distance_m": [4, 18], "height_m": [0, 1]}
         ]
       },
       "town_day": {
-        "set": "ambience/town_day",
+        "set": "ambience/bed_town_day",
         "spots": [
-          {"set": "ambience/wood_chop", "every_s": [30, 90], "distance_m": [20, 50], "height_m": [0.5, 1], "hours": [7, 18]},
-          {"set": "ambience/saw", "every_s": [50, 130], "distance_m": [20, 50], "height_m": [0.5, 1], "hours": [7, 18]},
-          {"set": "ambience/broom", "every_s": [60, 150], "distance_m": [8, 20], "height_m": [0.2, 0.5], "hours": [6, 10]},
-          {"set": "ambience/well", "every_s": [90, 240], "distance_m": [15, 40], "height_m": [0.5, 1], "hours": [6, 19]},
-          {"set": "ambience/bell", "every_s": [300, 700], "distance_m": [80, 160], "height_m": [15, 25], "hours": [6, 20]},
-          {"set": "animal/sparrow", "every_s": [15, 45], "distance_m": [8, 30]},
-          {"set": "animal/dove", "every_s": [40, 110], "distance_m": [10, 30], "height_m": [5, 10]},
-          {"set": "animal/crow", "every_s": [80, 200], "distance_m": [30, 80], "height_m": [8, 20]}
+          {"set": "animal/sparrow", "every_s": [40, 110], "distance_m": [10, 30]},
+          {"set": "animal/dove", "every_s": [90, 220], "distance_m": [12, 35], "height_m": [5, 10]}
         ]
       },
       "town_night": {
-        "set": "ambience/town_night",
+        "set": "ambience/bed_town_night",
         "spots": [
-          {"set": "animal/owl", "every_s": [70, 180], "distance_m": [40, 100]},
-          {"set": "animal/dog_bark", "every_s": [90, 260], "distance_m": [60, 140], "height_m": [0, 1]},
-          {"set": "animal/cat_meow", "every_s": [120, 300], "distance_m": [15, 40], "height_m": [0, 3]}
+          {"set": "animal/owl", "every_s": [150, 360], "distance_m": [50, 110]}
         ]
       },
-      "inn": {
-        "set": "ambience/inn",
-        "spots": [
-          {"set": "ambience/mugs", "every_s": [8, 30], "distance_m": [2, 7], "height_m": [0.8, 1.2]}
-        ]
-      },
-      "temple": {"set": "ambience/temple"},
-      "shop": {"set": "ambience/shop"}
+      "room": {"set": "ambience/bed_room"},
+      "hall": {"set": "ambience/bed_hall"}
     },
     "scenes": {
       "cave": "cave",
-      "indoors/inn": "inn",
-      "indoors/temple": "temple",
-      "indoors/other": "shop",
+      "indoors/inn": "room",
+      "indoors/temple": "hall",
+      "indoors/other": "room",
       "town/day": "town_day",
       "town/night": "town_night",
-      "wild/dawn/open": "dawn",
-      "wild/dawn/wood": "dawn",
+      "wild/dawn/open": "dawn_open",
+      "wild/dawn/wood": "dawn_wood",
       "wild/dawn/shore": "shore",
-      "wild/dawn/water": "dawn",
-      "wild/day/open": "meadow_day",
-      "wild/day/wood": "forest_day",
+      "wild/dawn/water": "dawn_open",
+      "wild/day/open": "open_day",
+      "wild/day/wood": "wood_day",
       "wild/day/shore": "shore",
       "wild/day/water": "water_day",
-      "wild/dusk/open": "dusk",
-      "wild/dusk/wood": "dusk",
+      "wild/dusk/open": "evening",
+      "wild/dusk/wood": "evening",
       "wild/dusk/shore": "shore",
-      "wild/dusk/water": "night_pond",
+      "wild/dusk/water": "night_water",
       "wild/night/open": "night",
       "wild/night/wood": "night",
       "wild/night/shore": "shore",
-      "wild/night/water": "night_pond"
+      "wild/night/water": "night_water"
     },
     "emitters": {
       "forge": {"loop": "ambience/fire_forge", "hear_m": 30, "spots": [{"set": "ambience/smith_hammer", "every_s": [0.9, 5.0], "hours": [7, 18]}]},
       "oven": {"loop": "ambience/fire_hearth", "hear_m": 30, "hours": [4, 20]},
-      "hearth": {"loop": "ambience/fire_hearth", "hear_m": 30},
+      "hearth": {"loop": "ambience/fire_hearth", "hear_m": 16},
+      "bell": {"hear_m": 400, "spots": [{"set": "ambience/bell", "every_s": [900, 1800], "hours": [7, 19]}]},
       "campfire": {"loop": "ambience/fire_camp", "hear_m": 30},
       "cookpot": {"loop": "ambience/cookpot", "hear_m": 12},
       "torch": {"loop": "ambience/torch", "hear_m": 12},
