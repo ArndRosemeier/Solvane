@@ -196,6 +196,7 @@ mod tests {
             at: [40.0, 0.0],
             site: None,
             y: None,
+            patrol: None,
             mobs: vec![CampMob {
                 creature: "redjaw_scout".into(),
                 level: 9,

@@ -28,6 +28,8 @@ use std::collections::BTreeMap;
 mod items;
 #[path = "host_life.rs"]
 mod life;
+#[path = "host_patrol.rs"]
+mod patrol;
 #[path = "host_net.rs"]
 mod net;
 #[path = "host_portal.rs"]
@@ -42,6 +44,7 @@ pub use items::{
     player_may, sheet_for, starting_inventory, upgrades, Corpse, CORPSE_LOOT_S, LOOT_RANGE_M,
 };
 pub use life::{Life, LifeLook, Spot};
+pub use patrol::PatrolWalk;
 pub use net::{follow, AvatarNet, Born, MobNet, NetTick, Publisher, Seen, WorldSnap};
 pub use portal::{
     gate_node_id, DoorEnd, DoorLook, Doorway, TravelNode, ATTUNE_M, DOOR_AHEAD_M, GATE_HERE_M,
@@ -531,6 +534,8 @@ pub struct Host {
     /// hour of the day its people live by (host_life.rs).
     camp_spots: Vec<Vec<Spot>>,
     hour: f32,
+    /// The camps that walk a route, by camp index (host_patrol.rs).
+    patrols: BTreeMap<usize, PatrolWalk>,
     /// Where feet can go (walls block); None walks straight.
     walk: Option<std::sync::Arc<crate::nav::WalkMap>>,
     /// Mobs that respawned and must be put back by Engine.
@@ -600,6 +605,7 @@ impl Host {
             mobs: BTreeMap::new(),
             camps: vec![],
             camp_spots: vec![],
+            patrols: BTreeMap::new(),
             hour: 12.0,
             walk: None,
             respawned: vec![],
@@ -1400,7 +1406,9 @@ impl Host {
                 let p = u.pos();
                 // In its camp, out of any fight, the body is all there is:
                 // the fight learns where it went.
-                let own_way = m.life.is_some() && !u.engaged() && !m.returning;
+                let own_way = (m.life.is_some() || self.patrols.contains_key(&m.camp))
+                    && !u.engaged()
+                    && !m.returning;
                 if m.route.is_empty() && !own_way {
                     // Keep the fight's lead, on the ground the body stands on.
                     self.fight.set_pos(unit, [p[0], feet[1], p[2]]);
@@ -1446,11 +1454,16 @@ impl Host {
             });
         }
         let speed = self.fight.speed(unit).max(0.5);
-        let stroll = if u.engaged() { None } else { self.life_walk(m) };
+        let stroll = if u.engaged() {
+            None
+        } else {
+            self.life_walk(m).or_else(|| self.patrol_walk(m, speed))
+        };
         let (want, pace) = if m.returning {
             (m.home, speed)
         } else if let Some(to) = stroll {
-            // Camp life: on its way to another spot, at its walk.
+            // Camp life: on its way to another spot, at its walk; a
+            // patrol: at its place in the file.
             to
         } else {
             let p = u.pos();
@@ -1563,6 +1576,7 @@ impl Host {
         self.drain_fight();
         self.corpses_and_respawns(now);
         self.life_tick(now);
+        self.patrol_tick(now);
         self.portal_tick(now);
         self.quest_places_reached();
     }

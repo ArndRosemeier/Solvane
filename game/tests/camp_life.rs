@@ -1,7 +1,8 @@
 //! Camp life without a GPU: the camps of the game settle on the spots
 //! Engine plans for them, their people go about their day and night, notice
 //! players sooner or later by what they are doing, go back to their spot
-//! after a fight, and a co-op guest sees what each one does.
+//! after a fight, and a co-op guest sees what each one does. Patrols walk
+//! their round in file, stop to look about and wait for one that fights.
 
 use solvane_game::camps;
 use solvane_game::encounters::{Camp, CreatureLooks, EncountersFile};
@@ -101,6 +102,9 @@ fn the_games_camps_settle_on_their_spots() {
     let mut walk = WalkMap::open([-400.0, -400.0, 400.0, 400.0]);
     camps::block(&mut walk, &camps::plans(&camps, ground));
     for (c, def) in camps.iter().enumerate() {
+        if def.patrol.is_some() {
+            continue;
+        }
         assert!(def.site.is_some(), "{} is a place", def.id);
         let spots = h.camp_spots(c);
         let mut held = BTreeSet::new();
@@ -142,7 +146,11 @@ fn the_games_camps_settle_on_their_spots() {
 fn a_camp_goes_about_its_day() {
     let (mut h, _) = game_camps();
     h.set_hour(13.0);
-    let units: Vec<UnitId> = h.mobs().map(|m| m.unit).collect();
+    let units: Vec<UnitId> = h
+        .mobs()
+        .filter(|m| m.life.is_some())
+        .map(|m| m.unit)
+        .collect();
     let first: Vec<usize> = units
         .iter()
         .map(|u| h.mob(*u).unwrap().life.as_ref().unwrap().spot)
@@ -176,7 +184,7 @@ fn a_camp_goes_about_its_day() {
         // Nobody shares a spot.
         for c in 0..h.camps().len() {
             let mut held = BTreeSet::new();
-            for m in h.mobs().filter(|m| m.camp == c) {
+            for m in h.mobs().filter(|m| m.camp == c && m.life.is_some()) {
                 assert!(held.insert(m.life.as_ref().unwrap().spot));
             }
         }
@@ -342,4 +350,163 @@ fn a_guest_sees_what_each_one_does() {
         }
     }
     assert!(seen.len() >= 3, "the guest saw only {seen:?}");
+}
+
+/// A patrol of two scouts on a three-point round over rolling ground.
+fn one_patrol() -> Host {
+    let c = camp(
+        r#"{ "id": "prowl", "name": "Prowl", "at": [0.0, 0.0],
+             "patrol": { "route": [[0.0, 0.0], [30.0, 0.0], [30.0, 40.0]], "pause_s": [4.0, 6.0] },
+             "mobs": [ { "creature": "redjaw_scout", "level": 9 },
+                       { "creature": "redjaw_scout", "level": 9, "at": [1.2, 2.2] } ] }"#,
+    );
+    let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+    camps::spawn(&mut h, vec![c], &looks(), ground, |x, z, _| {
+        Ok(ground(x, z))
+    })
+    .unwrap();
+    h
+}
+
+#[test]
+fn the_games_patrols_walk_their_round_on_open_ground() {
+    let (h, camps) = game_camps();
+    let walk = WalkMap::from_area(
+        &solvane_areas::Area::load(&data().join("areas"), "suncoast_patch").unwrap(),
+        [-500.0, -500.0, 500.0, 500.0],
+        0.5,
+    );
+    let mut walk = walk;
+    let plans = camps::plans(&camps, ground);
+    camps::block(&mut walk, &plans);
+    let mut patrols = 0;
+    for (c, def) in camps.iter().enumerate() {
+        let Some(p) = h.patrol(c) else { continue };
+        patrols += 1;
+        assert_eq!(p.file.len(), def.mobs.len());
+        for w in p.route.windows(2) {
+            assert!(
+                walk.clear([w[0][0], w[0][2]], [w[1][0], w[1][2]]),
+                "{}: a wall or a camp across its way from {:?} to {:?}",
+                def.id,
+                w[0],
+                w[1]
+            );
+        }
+        // Not through a camp: clear of its ground by a few metres.
+        for (site, plan) in camps.iter().filter(|s| s.site.is_some()).zip(&plans) {
+            for w in p.route.windows(2) {
+                let (a, b) = ([w[0][0], w[0][2]], [w[1][0], w[1][2]]);
+                let d = seg_dist(a, b, [plan.centre[0] as f32, plan.centre[1] as f32]);
+                assert!(
+                    d >= plan.radius as f32 + 3.0,
+                    "{} walks {d:.1} m from the middle of {} (its ground: {:.1} m)",
+                    def.id,
+                    site.id,
+                    plan.radius
+                );
+            }
+        }
+    }
+    assert!(patrols > 0, "the Downs have a patrol");
+}
+
+fn seg_dist(a: [f32; 2], b: [f32; 2], p: [f32; 2]) -> f32 {
+    let (dx, dz) = (b[0] - a[0], b[1] - a[1]);
+    let t = (((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz)).clamp(0.0, 1.0);
+    (a[0] + dx * t - p[0]).hypot(a[1] + dz * t - p[1])
+}
+
+#[test]
+fn a_patrol_walks_its_round_in_file_and_looks_about() {
+    let mut h = one_patrol();
+    let route = h.patrol(0).unwrap().route.clone();
+    let units: Vec<UnitId> = h.patrol(0).unwrap().file.iter().map(|f| f.0).collect();
+    let mut reached = vec![false; route.len()];
+    let mut back_at_start = false;
+    let mut acts = BTreeSet::new();
+    let mut worst_gap: f32 = 0.0;
+    run(&mut h, 220.0, |h| {
+        let p = h.patrol(0).unwrap();
+        for (i, r) in route.iter().enumerate() {
+            if flat(p.at, *r) < 0.05 {
+                reached[i] = true;
+                if i == 0 && reached[2] {
+                    back_at_start = true;
+                }
+            }
+        }
+        for u in &units {
+            let m = h.mob(*u).unwrap();
+            acts.insert(m.act);
+            worst_gap = worst_gap.max(flat(m.feet, m.home));
+        }
+        // The two walk side by side, not on top of each other.
+        let (a, b) = (h.mob(units[0]).unwrap(), h.mob(units[1]).unwrap());
+        assert!(flat(a.feet, b.feet) > 1.0, "they walk into each other");
+    });
+    assert!(
+        reached.iter().all(|r| *r),
+        "it reached every point: {reached:?}"
+    );
+    assert!(back_at_start, "it turned at the end and came back");
+    assert!(
+        acts.contains(&LifeAct::Walk) && acts.contains(&LifeAct::Watch),
+        "{acts:?}"
+    );
+    assert!(worst_gap < 1.5, "a mob fell {worst_gap} m behind its place");
+}
+
+#[test]
+fn a_patrol_waits_for_its_fight_and_goes_on_after() {
+    let mut h = one_patrol();
+    run(&mut h, 12.0, |_| {});
+    let units: Vec<UnitId> = h.patrol(0).unwrap().file.iter().map(|f| f.0).collect();
+    let at = h.mob(units[0]).unwrap().feet;
+    let me: PlayerId = h.join("Ava", [at[0] + 3.0, at[1], at[2] + 3.0], 0.0);
+    run(&mut h, 0.5, |_| {});
+    assert!(
+        units.iter().all(|u| h.fight().unit(*u).engaged()),
+        "pulling one pulls the patrol"
+    );
+    let held = h.patrol(0).unwrap().at;
+    run(&mut h, 3.0, |_| {});
+    assert!(
+        flat(h.patrol(0).unwrap().at, held) < 1e-3,
+        "it waits while they fight"
+    );
+    // The player is gone: they give up, walk back to their places, go on.
+    h.put_player(me, [at[0] + 400.0, at[1], at[2]], 0.0);
+    let mut on = false;
+    for _ in 0..240 {
+        run(&mut h, 1.0, |_| {});
+        if flat(h.patrol(0).unwrap().at, held) > 5.0 {
+            on = true;
+            break;
+        }
+    }
+    assert!(on, "the patrol went on after the fight");
+    for u in &units {
+        assert!(!h.fight().unit(*u).engaged() && !h.mob(*u).unwrap().returning);
+    }
+}
+
+#[test]
+fn a_patrol_with_a_site_or_no_way_is_refused() {
+    let file = |patrol: &str, extra: &str| -> String {
+        let f: EncountersFile = serde_json::from_str(&format!(
+            r#"{{ "note": "", "maps": {{ "m": {{ "camps": [ {{ "id": "p", "name": "P", "at": [0.0, 0.0], {extra}
+                 "patrol": {patrol},
+                 "mobs": [ {{ "creature": "redjaw_scout", "level": 9 }} ] }} ] }} }} }}"#
+        ))
+        .unwrap();
+        f.camps("m", rules(), &looks()).unwrap_err().0
+    };
+    let e = file(r#"{ "route": [[0.0, 0.0]], "pause_s": [1.0, 2.0] }"#, "");
+    assert!(e.contains("route"), "{e}");
+    let e = file(
+        r#"{ "route": [[0.0, 0.0], [9.0, 0.0]], "pause_s": [1.0, 2.0] }"#,
+        r#""site": { "kind": "bivouac", "seed": 1, "shelters": 1 },"#,
+    );
+    assert!(e.contains("without a site"), "{e}");
 }

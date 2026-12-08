@@ -9,7 +9,7 @@
 //! and the world gets its meshes, colliders, flames, smoke, light and
 //! crackle ([`dress`]).
 
-use crate::encounters::{Camp, CampSite, CreatureLooks};
+use crate::encounters::{Camp, CampSite, CreatureLooks, Patrol};
 use crate::host::{Host, LifeLook, Mob, Spot};
 use crate::nav::WalkMap;
 use engine::prelude::*;
@@ -87,8 +87,8 @@ pub fn plans(camps: &[Camp], height: impl Fn(f32, f32) -> f32 + Sync) -> Vec<Cam
     camps.iter().filter_map(|c| plan(c, &ground)).collect()
 }
 
-/// Puts `camps` in the host's world and settles the mobs of every camp
-/// that is a place on its spots. `height(x, z)` is the land the places
+/// Puts `camps` in the host's world, settles the mobs of every camp that
+/// is a place on its spots and sets the patrols on their way. `height(x, z)` is the land the places
 /// are built on; `floor(x, z, y)` is where a mob stands (`Host::spawn_camps`).
 pub fn spawn(
     host: &mut Host,
@@ -100,10 +100,21 @@ pub fn spawn(
     let ground = |x: f64, z: f64| height(x as f32, z as f32) as f64;
     let plans: Vec<Option<CampPlan>> = camps.iter().map(|c| plan(c, &ground)).collect();
     let first = host.camps().len();
-    host.spawn_camps(camps, floor)?;
+    let patrols: Vec<Option<Patrol>> = camps.iter().map(|c| c.patrol.clone()).collect();
+    host.spawn_camps(camps, &floor)?;
     for (i, p) in plans.iter().enumerate() {
         if let Some(p) = p {
             host.settle_camp(first + i, spots(p), |m| life_look(looks, m))?;
+        }
+    }
+    for (i, p) in patrols.iter().enumerate() {
+        if let Some(p) = p {
+            host.start_patrol(
+                first + i,
+                p,
+                |x, z| floor(x, z, None),
+                |m| life_look(looks, m),
+            )?;
         }
     }
     Ok(())

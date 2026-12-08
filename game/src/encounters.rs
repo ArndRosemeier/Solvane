@@ -39,7 +39,24 @@ pub struct Camp {
     /// stands on, roughly; each mob stands on the floor found under it.
     #[serde(default)]
     pub y: Option<f32>,
+    /// A camp on the move: its mobs walk this way together and are at
+    /// home wherever they are on it.
+    #[serde(default)]
+    pub patrol: Option<Patrol>,
     pub mobs: Vec<CampMob>,
+}
+
+/// The way a patrol walks. Its mobs' `at` is their place in the file:
+/// metres to the right of and behind the one in front ([1.5, 2] walks
+/// on the right, two steps back).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Patrol {
+    /// The points it walks through, relative to the camp's `at`, from the
+    /// first to the last and back.
+    pub route: Vec<[f32; 2]>,
+    /// How long it stops at each point to look round (seconds, from..to).
+    pub pause_s: [f32; 2],
 }
 
 /// What stands at a camp (Engine's `settlement::camp` builds it from the seed).
@@ -151,6 +168,30 @@ impl EncountersFile {
                     return Err(EncounterError(format!(
                         "camp {}: {} has a role, but the camp has no site to live in",
                         c.id, mob.creature
+                    )));
+                }
+            }
+            if let Some(p) = &c.patrol {
+                let mut why = Vec::new();
+                if c.site.is_some() || c.y.is_some() {
+                    why.push("walks on the land, without a site or a `y`");
+                }
+                if p.route.len() < 2
+                    || p.route.windows(2).any(|w| (w[0][0] - w[1][0]).hypot(w[0][1] - w[1][1]) < 1.0)
+                {
+                    why.push("needs a route of two or more points, each a metre or more from the last");
+                }
+                if !(p.pause_s[0] >= 0.0 && p.pause_s[0] <= p.pause_s[1]) {
+                    why.push("pauses from..to seconds");
+                }
+                if c.mobs.iter().any(|m| m.yaw_deg != 0.0) {
+                    why.push("faces the way it walks (no `yaw_deg`)");
+                }
+                if !why.is_empty() {
+                    return Err(EncounterError(format!(
+                        "camp {}: a patrol {}",
+                        c.id,
+                        why.join("; ")
                     )));
                 }
             }
