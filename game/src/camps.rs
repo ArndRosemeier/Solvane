@@ -88,7 +88,8 @@ pub fn plans(camps: &[Camp], height: impl Fn(f32, f32) -> f32 + Sync) -> Vec<Cam
 }
 
 /// Puts `camps` in the host's world, settles the mobs of every camp that
-/// is a place on its spots and sets the patrols on their way. `height(x, z)` is the land the places
+/// is a place on its spots, sets the patrols on their way and lets the
+/// camps that may sleep (`Camp::sleeps`) sleep while nobody is near. `height(x, z)` is the land the places
 /// are built on; `floor(x, z, y)` is where a mob stands (`Host::spawn_camps`).
 pub fn spawn(
     host: &mut Host,
@@ -101,6 +102,10 @@ pub fn spawn(
     let plans: Vec<Option<CampPlan>> = camps.iter().map(|c| plan(c, &ground)).collect();
     let first = host.camps().len();
     let patrols: Vec<Option<Patrol>> = camps.iter().map(|c| c.patrol.clone()).collect();
+    let sleepy: Vec<usize> = (camps.iter().enumerate())
+        .filter(|(_, c)| c.sleeps)
+        .map(|(i, _)| first + i)
+        .collect();
     host.spawn_camps(camps, &floor)?;
     for (i, p) in plans.iter().enumerate() {
         if let Some(p) = p {
@@ -117,6 +122,8 @@ pub fn spawn(
             )?;
         }
     }
+    // The world plan's camps sleep until a player comes near.
+    host.let_camps_sleep(sleepy);
     Ok(())
 }
 

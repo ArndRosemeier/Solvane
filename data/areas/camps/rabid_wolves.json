@@ -1,0 +1,9 @@
+{
+  "note": "Rabid grey wolves that keep to one spot in the woods.",
+  "id": "rabid_wolves",
+  "name": "Rabid wolves",
+  "spread_m": 6,
+  "mobs": [
+    { "creature": "grey_wolf", "count": [2, 3] }
+  ]
+}

@@ -38,6 +38,8 @@ mod portal;
 mod quests;
 #[path = "host_save.rs"]
 mod save;
+#[path = "host_sleep.rs"]
+mod sleep;
 #[path = "host_xp.rs"]
 mod xp;
 pub use items::{
@@ -572,6 +574,10 @@ pub struct Host {
     quest_book: Option<std::sync::Arc<solvane_rules::quests::QuestBook>>,
     quest_people: BTreeMap<String, [f32; 3]>,
     quest_places: Vec<quests::QuestPlace>,
+    /// Camps that sleep while no player is near, and whether they sleep
+    /// now (host_sleep.rs); the mobs put away with them.
+    sleepy: BTreeMap<usize, bool>,
+    dozing: std::collections::BTreeSet<UnitId>,
 }
 
 /// A move this long between two motion reports is a jump in place, not a walk.
@@ -629,6 +635,8 @@ impl Host {
             quest_book: None,
             quest_people: BTreeMap::new(),
             quest_places: vec![],
+            sleepy: BTreeMap::new(),
+            dozing: Default::default(),
         }
     }
 
@@ -1585,6 +1593,7 @@ impl Host {
         self.corpses_and_respawns(now);
         self.life_tick(now);
         self.patrol_tick(now);
+        self.sleep_tick();
         self.portal_tick(now);
         self.quest_places_reached();
     }
@@ -1753,6 +1762,11 @@ impl Host {
             }
         }
         for unit in back {
+            // One whose camp sleeps comes back when the camp wakes.
+            if self.camp_asleep(self.mobs[&unit].camp) {
+                self.doze(unit, now);
+                continue;
+            }
             let home = self.mobs[&unit].home;
             self.fight.revive(unit, 1.0);
             self.fight.set_pos(unit, home);

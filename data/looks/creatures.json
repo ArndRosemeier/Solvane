@@ -25,7 +25,8 @@
     "master_brewer_snarltooth": { "models": ["creature_gnoll_snarltooth"] },
     "war_chief_ironmaw": { "models": ["creature_gnoll_ironmaw"] },
     "war_hyena": { "models": ["hyena"] },
-    "grey_wolf": { "models": ["grey-wolf"] }
+    "grey_wolf": { "models": ["grey-wolf"] },
+    "grey_timber_wolf": { "models": ["grey-wolf"] }
   },
   "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack", "death": "Death" },
   "hit_at": 0.45
