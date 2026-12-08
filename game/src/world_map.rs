@@ -738,7 +738,10 @@ impl MapUi {
                 marks.push(Mark { place, at: p, icon: icon_rect.shrink(s * 0.15), name_at, align, name, style, alpha });
             }
         }
-        // Region names (known to all): moved up or down off any place's name.
+        // Region names (known to all): moved up or down off any place's name
+        // and the compass.
+        let compass_at = page.right_bottom() + vec2(-78.0, -82.0);
+        let compass = Rect::from_center_size(compass_at, vec2(140.0, 140.0));
         for (id, name, at) in &charting.regions {
             if !charting.know.knows_region(id) {
                 continue;
@@ -748,7 +751,7 @@ impl MapUi {
             let p0 = to_ui(*at);
             let free = |p: Pos2| {
                 let r = Rect::from_center_size(p, vec2(w, 22.0));
-                vp.shrink(6.0).contains_rect(r) && !marks.iter().any(|m| m.name.intersects(r) || m.icon.intersects(r))
+                vp.shrink(6.0).contains_rect(r) && !compass.intersects(r) && !marks.iter().any(|m| m.name.intersects(r) || m.icon.intersects(r))
             };
             let p = [0.0, -26.0, 26.0, -52.0, 52.0, -78.0, 78.0]
                 .iter()
@@ -810,7 +813,7 @@ impl MapUi {
             ui.label(pos2(lg.min.x + 84.0, y), Align2::LEFT_CENTER, name, "ink_minor");
         }
         // The compass: the minimap's brass ring, north up.
-        ui.dial("worldmap-compass", page.right_bottom() + vec2(-78.0, -82.0), 44.0, 0.0);
+        ui.compass_rose("worldmap-compass", compass_at, 44.0, 0.0);
         // The scale: two steps of a round length that keeps the bar near 220 px.
         let step_m = [50.0, 100.0, 250.0, 500.0, 1000.0, 2000.0]
             .into_iter()

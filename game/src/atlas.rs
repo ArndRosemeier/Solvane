@@ -431,24 +431,3 @@ mod tests {
         assert!(edge.iter().any(|m| *m > 0.05 && *m < 0.95), "a soft edge");
     }
 }
-
-#[cfg(test)]
-mod debug_tests {
-    use super::*;
-    #[test]
-    #[ignore = "debug"]
-    fn compose_shows_paint() {
-        let assets = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../assets");
-        let dir = atlas_dir(&assets, "veridia");
-        let meta = AtlasMeta::load(&dir).unwrap();
-        let mut c = solvane_rules::chart::Chart::new("veridia", meta.bounds, 16.0);
-        c.reveal_disc(0.0, 0.0, 190.0);
-        let (px, py) = meta.px(1, 0.0, 0.0);
-        let (col, row) = (px as usize / TILE_PX, py as usize / TILE_PX);
-        let ink = read_tile(&tile_path(&dir, "ink", 1, col, row)).unwrap();
-        let painted = read_tile(&tile_path(&dir, "painted", 1, col, row)).unwrap();
-        let out = compose(&meta, 1, col, row, &ink, &painted, &c);
-        let k = (py as usize % TILE_PX) * TILE_PX + px as usize % TILE_PX;
-        println!("{col} {row} reveal {} ink {:?} painted {:?} out {:?}", reveal(&c, 0.0, 0.0), &ink[k*3..k*3+3], &painted[k*3..k*3+3], &out[k*4..k*4+3]);
-    }
-}
