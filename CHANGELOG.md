@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.139 (2026-12-08)
+- **The Red Crags have their own land: mesas** (world plan W2, Arnd: "mesas are more dramatic"). Flat-topped mesas and buttes with sheer cliffs on talus aprons, in two tiers, from Engine 0.203's `landform::Mesas`; the cliffs show layered beds of rust red, ochre and cream (`GroundLayers::with_strata`), near and far. The floor is pale red dust with scrub patches, dry tussocks and saltbush; bare slickrock on the tops and breaking through; fallen blocks on the talus; junipers; a red dirt track. Mesas keep off the roads, places, rivers, lakes, coast and region borders, and the road through them lays its cut sides back.
+- **Region recipes** (`data/world/veridia/biomes/<biome>.json`, `areas::recipes`): each region names its ground sets by role (floor, scrub, top, cliff, talus, road, verge, bank), its landform and its scatter; regions without one keep the Suncoast's look. Six new texture sets (`red_*`). Concept views and paint-over references in `calibration/regions/red_crags/`, with the open work list.
+- The foot of a cliff no longer paints as cave, and wildflowers keep off bare ground (Engine 0.203). Engine pinned at 0.203.
+
 ## 0.138 (2026-12-08)
 - **Quiet, plain ambience; sounds come from their sources; no chatter.** Arnd walked the start village: too loud, a loop with dog barks that came back every round and then went off, and inn chatter that reads as failed speech. Every place now has a plain bed (`ambience/bed_<place>`: even air at -34 dB, no voice, animal or single event), kept only when it measures calm and an audio model heard nothing in it (`tools/sounds/listen.py`). The "then off" was a 2 to 4 s silence at the end of the generated takes, now cut from every loop. Barks come only from yard dogs (rarer), chopping, sawing and the well from townsfolk working there, the temple bell from temples, crackling from the fires in open buildings; sounds from nowhere (dogs, cats, tools, bells, mugs, wolves, hawks) are gone. Birds and animal calls moved to the ambience bus, which is quieter (0.45). A check of all 825 sounds for words found two, both remade.
 

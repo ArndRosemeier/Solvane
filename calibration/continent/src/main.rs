@@ -17,8 +17,6 @@
 //! `cargo run --release -p continent` and read `target/continent/frames.csv`.
 use engine::glam::Vec2;
 use engine::prelude::*;
-use solvane_areas::continent::Continent;
-use solvane_areas::world::WorldMap;
 use solvane_areas::Area;
 use solvane_game::land::spawn_land;
 use std::collections::BTreeMap;
@@ -75,11 +73,12 @@ fn bad(e: impl std::fmt::Display) -> EngineError {
 fn main() -> EngineResult<()> {
     let data = root().join("../../data");
     let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").map_err(bad)?);
-    let c = Arc::new(Continent::new(
-        WorldMap::load(&data, "veridia").map_err(bad)?,
+    let c = Arc::new(solvane_game::land::continent(
+        &data,
+        "veridia",
         Some(area.clone()),
         8.0,
-    ));
+    )?);
     let view = setting("CONT_VIEW").unwrap_or_else(|| "fly".into());
     let from_id = setting("CONT_FROM").unwrap_or_else(|| "valenport".into());
     let to_id = setting("CONT_TO").unwrap_or_else(|| "grom_vash".into());

@@ -44,6 +44,8 @@ bark from one shared generated atlas, so a tree species with its own bark needs 
 | `road_flags` | Seamless tileable texture, orthographic top-down photograph of an ancient road paved with worn pale cream limestone flagstones, irregular rounded slabs of mixed sizes, smooth polished tops, narrow joints filled with soil, small grass tufts and moss in the joints, E |
 | `chalk_bank` | Seamless tileable texture, orthographic straight-on photograph of an eroded white chalk bank face, crumbly chalk with embedded grey flint nodules, small cracks, faint thin grass roots, E |
 | `bark` | Seamless tileable texture, orthographic straight-on photograph of old Scots pine tree bark, deep vertical fissures between thick reddish-brown and grey plates, E |
+| `red_track` | Seamless tileable texture, orthographic straight-down photograph of a packed reddish-brown dirt cart track in a red sandstone desert, compacted rust-brown dust, darker trodden patches, scattered small angular red and ochre pebbles and grit, fine cracks and scuffs, no footprints, no plants, no direction, E |
+| `red_sand`, `red_scrub`, `red_slickrock`, `red_talus`, `red_sandstone` | The Red Crags sets (2026-12-08), same model, seed and ending: pale tan-orange desert dust; the same with dry grass and saltbush litter; bare cracked red slickrock slab; fallen red sandstone blocks and grit; a rust-red sandstone cliff face with horizontal bedding and vertical joints (straight-on). Their exact prompts were not kept; the source pictures are beside the maps. |
 
 A first `mud` picture showed modern boot treads; "no footprints, no tracks" fixed that. The
 puddles in `mud` keep some baked sky reflection in the albedo.
