@@ -1873,6 +1873,9 @@ fn start_play(
                 continent.height(x as f32, z as f32) as f64
             })?;
             world.report("camp_fires", dressed.fires.len());
+            for f in &dressed.fires {
+                sounds.add_emitter("campfire", *f);
+            }
             camp_fires = dressed.fires;
             // Up already when the front end sent us; a direct start shows it here.
             if !world.loading_shown() {

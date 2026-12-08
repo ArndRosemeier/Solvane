@@ -186,7 +186,8 @@ pub struct CampDress {
 }
 
 /// Builds the camps in the world: meshes (near and far), colliders, and at
-/// each fire flames, smoke that shows from afar, firelight and a crackle.
+/// each fire flames, smoke that shows from afar and firelight (its sound:
+/// `Sounds::add_emitter("campfire", ..)` at each of `CampDress::fires`).
 pub fn dress(
     world: &mut World,
     plans: &[CampPlan],
@@ -205,10 +206,6 @@ pub fn dress(
                 .particles_mut()
                 .start(ParticleEmitter::smoke(at + Vec3::Y * 0.7, 0.5))?;
             world.add_lamp(Lamp::fire(at + Vec3::Y * 0.8).intensity(7.0).range(11.0))?;
-            world.play_sound(
-                &Sound::stock(Stock::FireLoop, 0),
-                PlaySound::at(at).looped().volume(0.7).range(2.0, 28.0),
-            );
             out.fires.push(at);
         }
     }
