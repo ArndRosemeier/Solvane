@@ -165,46 +165,6 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
 }
 "#;
 
-/// A shaft of moonlight: brightest where its sides face the eye, soft at
-/// its edges, fading towards the floor, with slow drifting dust in it.
-/// params[0].x: how far the shutters are open (0..1).
-const BEAM_WGSL: &str = r#"
-fn bh(p: vec3<f32>) -> f32 { return fract(sin(dot(p, vec3<f32>(127.1, 311.7, 74.7))) * 43758.5453); }
-fn bn(p: vec3<f32>) -> f32 {
-    let i = floor(p);
-    let f = fract(p);
-    let u = f * f * (3.0 - 2.0 * f);
-    return mix(
-        mix(mix(bh(i), bh(i + vec3<f32>(1.0, 0.0, 0.0)), u.x), mix(bh(i + vec3<f32>(0.0, 1.0, 0.0)), bh(i + vec3<f32>(1.0, 1.0, 0.0)), u.x), u.y),
-        mix(mix(bh(i + vec3<f32>(0.0, 0.0, 1.0)), bh(i + vec3<f32>(1.0, 0.0, 1.0)), u.x), mix(bh(i + vec3<f32>(0.0, 1.0, 1.0)), bh(i + vec3<f32>(1.0, 1.0, 1.0)), u.x), u.y),
-        u.z);
-}
-fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
-    var o = base;
-    // From the opening (v 0, 7.2 m up) to the floor (v 1). The shaft is a
-    // soft cylinder round its axis (params[1] a point on it, params[2] its
-    // direction): bright where the view passes near the axis, fading to
-    // nothing at its edge.
-    let v = clamp((7.2 - m.world_pos.y) / 7.17, 0.0, 1.0);
-    let across = cross(m.view_dir, m.params[2].xyz);
-    let miss = abs(dot(m.world_pos - m.params[1].xyz, across / max(length(across), 1e-4)));
-    let radius = mix(0.55, 0.75, v);
-    let soft = pow(clamp(1.0 - (miss / radius) * (miss / radius), 0.0, 1.0), 1.5);
-    let fade = smoothstep(0.0, 0.2, v) * (1.0 - 0.6 * v) * (1.0 - smoothstep(0.9, 1.0, v));
-    let drift = vec3<f32>(m.time * 0.04, -m.time * 0.06, m.time * 0.03);
-    let dust = 0.7 + 0.6 * bn(m.world_pos * 1.8 + drift) * bn(m.world_pos * 5.0 - drift * 2.0);
-    let a = soft * fade * dust * m.params[0].x;
-    let cool = vec3<f32>(0.62, 0.72, 1.0);
-    // Blending scales the light by alpha too, so the shaft's own light
-    // is strong and its alpha low: a soft, mostly additive veil.
-    o.color = vec4<f32>(cool * 0.05, clamp(a * 0.2, 0.0, 1.0));
-    o.roughness = 1.0;
-    o.metallic = 0.0;
-    o.emission = cool * 2.0 * min(a, 1.0);
-    return o;
-}
-"#;
-
 /// Old oak: grain along X, darker in the pores, the edge and the top worn
 /// pale, cup rings and wax spots on the top.
 const WOOD_WGSL: &str = r#"
@@ -744,8 +704,9 @@ pub struct Title {
     /// The globe's turn and the extra spin a click gives it (deg, deg/s).
     globe_yaw: f32,
     globe_spin: f32,
-    /// The moonbeam's material.
-    beam: Option<CustomMaterialId>,
+    griffin_model: Option<AnimatedModel>,
+    /// The griffin that nests on the dome.
+    griffin: Option<Griffin>,
     cat_sits: bool,
     /// The little moons on the orrery's rings (the cat swipes at them).
     moons: Vec<EntityId>,
@@ -781,6 +742,95 @@ struct Cat {
     /// may come.
     swat_until: f32,
     next_swat: f32,
+    /// A glance it chose to take (at where the pointer was, not following
+    /// it): until when, the next one, and where it looks.
+    glance_until: f32,
+    next_glance: f32,
+    glance_at: Option<Vec3>,
+}
+
+/// The griffin that nests on the dome beside the opening. It sits there,
+/// preens and looks down into the room; now and then it rouses, drops off
+/// and swoops out past the opening across the moons, and comes back.
+struct Griffin {
+    id: EntityId,
+    /// What it is doing and since when.
+    state: Flight,
+    since: f32,
+    /// When it next flies, and its next perched clip change.
+    next_flight: f32,
+    next_clip: f32,
+    clip: &'static str,
+    /// Flights so far (each takes a slightly different line).
+    flights: u32,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Flight {
+    Perched,
+    Rousing,
+    Flying,
+}
+
+/// Seconds a swoop takes, from the perch and back.
+const FLIGHT_S: f32 = 15.0;
+/// Where the nest is: on a stone ledge that juts into the opening from its
+/// right edge (seen from the room, clear of the logo), the griffin facing in.
+const NEST_AZ: f32 = OPEN_AZ - OPEN_HALF + 3.0;
+const NEST_Y: f32 = 6.9;
+const NEST_R: f32 = ROOM_R + 0.1;
+
+/// Where the griffin stands on its ledge.
+fn perch() -> Vec3 {
+    at_az(NEST_AZ, NEST_R, NEST_Y)
+}
+
+/// A little noise from a number (0..1), for choices that should not repeat
+/// in step.
+fn chance(x: f32) -> f32 {
+    ((x * 12.9898).sin() * 43758.547).fract().abs()
+}
+
+/// A point on the room's circle at bearing `az` degrees, `r` out, `y` up.
+fn at_az(az: f32, r: f32, y: f32) -> Vec3 {
+    let a = az.to_radians();
+    Vec3::new(a.sin() * r, y, a.cos() * r)
+}
+
+/// The swoop as a closed loop of points (bearing, distance out, height):
+/// off the nest, out and down across the opening in front of the moons,
+/// a wide turn out of sight, back high across the sky and in to land.
+fn flight_points(k: u32) -> [Vec3; 8] {
+    let w = (k % 3) as f32 - 1.0;
+    [
+        perch(),
+        at_az(NEST_AZ + 4.0, ROOM_R + 4.0, NEST_Y - 1.2),
+        at_az(
+            OPEN_AZ + 6.0 + 3.0 * w,
+            ROOM_R + 11.0,
+            NEST_Y - 1.8 + 0.6 * w,
+        ),
+        at_az(OPEN_AZ - 16.0, ROOM_R + 20.0, NEST_Y - 0.5),
+        at_az(OPEN_AZ - 40.0, ROOM_R + 34.0, NEST_Y + 3.0),
+        at_az(OPEN_AZ - 4.0 - 4.0 * w, ROOM_R + 30.0, NEST_Y + 4.0 + w),
+        at_az(OPEN_AZ + 8.0, ROOM_R + 14.0, NEST_Y + 2.5),
+        at_az(NEST_AZ - 2.0, ROOM_R + 3.0, NEST_Y + 1.4),
+    ]
+}
+
+/// Catmull-Rom through a closed loop of points, `t` 0..1 round it.
+fn loop_spline(p: &[Vec3], t: f32) -> Vec3 {
+    let n = p.len();
+    let f = t.rem_euclid(1.0) * n as f32;
+    let i = f.floor() as usize;
+    let u = f - i as f32;
+    let (p0, p1, p2, p3) = (p[(i + n - 1) % n], p[i % n], p[(i + 1) % n], p[(i + 2) % n]);
+    let u2 = u * u;
+    let u3 = u2 * u;
+    0.5 * (2.0 * p1
+        + (p2 - p0) * u
+        + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * u2
+        + (3.0 * p1 - p0 - 3.0 * p2 + p3) * u3)
 }
 
 fn rot(turn: f32, v: Vec3) -> Vec3 {
@@ -816,6 +866,12 @@ impl Title {
         let cat_model = AnimatedModel::load_with(
             &cat_path,
             cat_path.parent().unwrap_or(root),
+            &EngineLimits::default(),
+        )?;
+        let griffin_path = root.join("assets/creatures/creature_adult_griffin.glb");
+        let griffin_model = AnimatedModel::load_with(
+            &griffin_path,
+            griffin_path.parent().unwrap_or(root),
             &EngineLimits::default(),
         )?;
         let pic = |name: &str| Picture::load(&root.join("assets/title").join(name));
@@ -875,7 +931,8 @@ impl Title {
             tel_pan: None,
             globe_yaw: 0.0,
             globe_spin: 0.0,
-            beam: None,
+            griffin_model: Some(griffin_model),
+            griffin: None,
             cat_model: Some(cat_model),
             hovered: None,
             selected: 0,
@@ -1941,76 +1998,6 @@ impl Title {
             1.2 * LAMP_GAIN,
             14.0,
         ))?);
-        // The moonbeam: a soft shaft from the opening down through the
-        // orrery to the floor (BEAM_WGSL), dust drifting in it.
-        let beam_top = {
-            let a = OPEN_AZ.to_radians();
-            Vec3::new(a.sin() * 9.4, 7.2, a.cos() * 9.4)
-        };
-        let beam_foot = Vec3::new(0.35, 0.03, -0.4);
-        {
-            let axis = (beam_foot - beam_top).normalize();
-            let across = axis.cross(Vec3::Y).normalize();
-            let deep = across.cross(axis).normalize();
-            let ring = |c: Vec3, w: f32, d: f32| {
-                [
-                    c - across * w + deep * d,
-                    c + across * w + deep * d,
-                    c + across * w - deep * d,
-                    c - across * w - deep * d,
-                ]
-            };
-            let top = ring(beam_top, 1.3, 0.55);
-            let foot = ring(beam_foot, 1.05, 0.8);
-            let mut m = Mesh::new();
-            for k in 0..4 {
-                let (a, b) = (k, (k + 1) % 4);
-                let quad = [top[a], top[b], foot[b], foot[a]];
-                let uvs = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
-                let mid = (quad[0] + quad[2]) * 0.5;
-                let centre = (beam_top + beam_foot) * 0.5;
-                let out = (mid - centre).reject_from(axis).normalize_or_zero();
-                let mut ids = Vec::with_capacity(4);
-                for (q, uv) in quad.iter().zip(uvs) {
-                    let id = m.add_point(*q)?;
-                    m.set_point_color(id, Color::WHITE)?;
-                    m.set_point_uv(id, uv)?;
-                    // Round normals: the shaft shades like a soft cylinder.
-                    let radial = (*q - beam_top).reject_from(axis).normalize_or_zero();
-                    m.set_point_normal(id, radial)?;
-                    ids.push(id);
-                }
-                face(&mut m, &ids, &quad, out)?;
-            }
-            let mat = world.add_material(
-                CustomMaterial::new("title_beam", lit(BEAM_WGSL))
-                    .param(0, [0.0; 4])
-                    .param(1, self.at(beam_top).extend(0.0).to_array())
-                    .param(2, self.at(axis).extend(0.0).to_array())
-                    .see_through(),
-            )?;
-            let id = self.spawn(world, m, Vec3::ZERO, 0.0)?;
-            world.set_custom_material(id, mat)?;
-            self.beam = Some(mat);
-        }
-        // Star-Ash motes drifting in the moonbeam.
-        let motes = ParticleEmitter::new(self.at((beam_top + beam_foot) * 0.5))
-            .with_mode(engine::particles::ParticleMode::Continuous)
-            .with_rate(10.0)
-            .with_shape(engine::particles::ParticleShape::Sphere)
-            .with_spread(Vec3::new(1.4, 3.2, 3.4))
-            .with_velocity(Vec3::new(0.02, -0.05, 0.0))
-            .with_velocity_jitter(Vec3::splat(0.03))
-            .with_silhouette(engine::particles::ParticleSilhouette::SoftOrb)
-            .with_blend(engine::particles::ParticleBlend::Additive)
-            .with_color(Color::rgba(200, 215, 255, 200))
-            .with_size(0.018)
-            .with_size_variation(0.5)
-            .with_size_over_life(engine::particles::SizeOverLife::FadeInOut)
-            .with_lifetime(9.0)
-            .with_turbulence(0.15)
-            .with_emissive_intensity(2.5 * GLOW_GAIN);
-        self.emitters.push(world.particles_mut().start(motes)?);
 
         // ---- the cat, asleep on the band to the right of the plates
         if let Some(model) = self.cat_model.take() {
@@ -2039,6 +2026,72 @@ impl Title {
                 hold: 14.0,
                 swat_until: 0.0,
                 next_swat: 0.0,
+                glance_until: 0.0,
+                next_glance: 4.0,
+                glance_at: None,
+            });
+        }
+        // ---- the griffin on its nest above the opening
+        if let Some(model) = self.griffin_model.take() {
+            let id = world.spawn_animated(model, Place::new(0.0, 0.0, 0.0))?;
+            world.play_animation(id, "Idle")?;
+            self.entities.push(id);
+            // The ledge: a rough stone slab jutting into the opening.
+            let ledge = self.spawn(
+                world,
+                {
+                    // A slab on two stepped corbels.
+                    let c = rgb(104, 98, 92);
+                    let mut m = Shape::box_at((0.0, -0.12, 0.0), (1.5, 0.24, 1.8), c)?;
+                    m.append_translated(
+                        &Shape::box_at((0.0, 0.0, 0.0), (1.1, 0.3, 1.1), c)?,
+                        Vec3::new(0.0, -0.39, 0.25),
+                    )?;
+                    m.append_translated(
+                        &Shape::box_at((0.0, 0.0, 0.0), (0.7, 0.35, 0.6), c)?,
+                        Vec3::new(0.0, -0.7, 0.45),
+                    )?;
+                    m
+                },
+                at_az(NEST_AZ - 1.0, ROOM_R + 0.2, NEST_Y),
+                NEST_AZ - 1.0,
+            )?;
+            world.set_custom_material(ledge, stone)?;
+            // The nest: a rough ring of sticks on the ledge behind it.
+            let mut nest = Mesh::new();
+            for k in 0..26 {
+                let a = k as f32 * 0.83;
+                let len = 0.7 + 0.5 * chance(k as f32);
+                let r = 0.5 + 0.15 * chance(k as f32 + 9.0);
+                let c = Vec3::new(
+                    a.cos() * r,
+                    0.08 + 0.1 * chance(k as f32 + 3.0),
+                    a.sin() * r,
+                );
+                let along = Vec3::new(-a.sin(), 0.15 * (chance(k as f32 + 5.0) - 0.5), a.cos());
+                let stick = Shape::cylinder(Vec3::ZERO, along, 0.025, len, 5, rgb(70, 52, 36))?;
+                nest.append_translated(&stick, c)?;
+            }
+            let behind = at_az(NEST_AZ - 1.0, ROOM_R + 0.55, NEST_Y);
+            self.spawn(world, nest, behind, 0.0)?;
+            // Moonlight on the ledge, so the griffin is more than a
+            // shape against the sky when it sits.
+            let glow = at_az(NEST_AZ, ROOM_R - 2.0, NEST_Y + 1.5);
+            self.lamps.push(world.add_lamp(Lamp::point(
+                self.at(glow),
+                rgb(150, 170, 230),
+                1.6 * LAMP_GAIN,
+                6.0,
+            ))?);
+            let start = if self.cat_sits { 4.5 } else { 22.0 };
+            self.griffin = Some(Griffin {
+                id,
+                state: Flight::Perched,
+                since: 0.0,
+                next_flight: start,
+                next_clip: 6.0,
+                clip: "Idle",
+                flights: 0,
             });
         }
         self.built = true;
@@ -2062,7 +2115,7 @@ impl Title {
         self.candles.clear();
         self.moons.clear();
         self.telescope = None;
-        self.beam = None;
+        self.griffin = None;
         self.plates.clear();
         self.shutters.clear();
         let _ = world.set_moons(vec![]);
@@ -2134,7 +2187,8 @@ impl Title {
         self.animate(world, now, age, dt)?;
         let out = self.menu(world, frame, now, age)?;
         self.cat(world, now)?;
-        self.cat_eyes(world, frame, now)?;
+        let flying = self.griffin_fly(world, now)?;
+        self.cat_eyes(world, frame, now, flying)?;
         world.report("title_age", age);
         world.report(
             "title_sky",
@@ -2250,11 +2304,6 @@ impl Title {
                     .with_yaw_deg(yaw + dy + self.turn)
                     .with_pitch_deg(pitch + dp),
             )?;
-        }
-        // The moonbeam comes in with the shutters.
-        if let Some(beam) = self.beam {
-            let open = ease((age - 2.2) / 2.5);
-            world.set_material_param(beam, 0, [open, 0.0, 0.0, 0.0])?;
         }
         // The camera: in from the dark at the start, a slow breath at rest,
         // towards the globe when leaving.
@@ -2571,7 +2620,117 @@ impl Title {
     /// back to sleep. A still cursor for a while wakes it to sit and watch.
     /// While the cat is up it follows the pointer with its head, and now
     /// and then, sitting, swipes a front paw at a little moon swinging past.
-    fn cat_eyes(&mut self, world: &mut World, frame: &Frame, now: f32) -> EngineResult<()> {
+    /// The griffin: perched life on its ledge, and now and then a swoop
+    /// out past the opening and back. Returns where it is while it flies.
+    fn griffin_fly(&mut self, world: &mut World, now: f32) -> EngineResult<Option<Vec3>> {
+        let turn = self.turn;
+        let Some(g) = &mut self.griffin else {
+            return Ok(None);
+        };
+        let rest = rot(turn, perch());
+        let facing_in = (-rest.x).atan2(-rest.z).to_degrees();
+        let mut flying_at = None;
+        match g.state {
+            Flight::Perched | Flight::Rousing => {
+                world.set_place(
+                    g.id,
+                    Place::new(rest.x, rest.y, rest.z).with_yaw_deg(facing_in),
+                )?;
+                if g.state == Flight::Rousing {
+                    if now - g.since >= 1.5 {
+                        g.state = Flight::Flying;
+                        g.since = now;
+                        g.clip = "Fly";
+                        world.play_animation(g.id, "Fly")?;
+                    }
+                } else if now >= g.next_flight {
+                    g.state = Flight::Rousing;
+                    g.since = now;
+                    world.play_animation_once(g.id, "Rouse")?;
+                    world.report("title_griffin_flight", g.flights + 1);
+                } else if now >= g.next_clip {
+                    // Mostly still, looking down into the room; a preen
+                    // now and then.
+                    let preen = g.clip == "Idle" && chance(now) < 0.45;
+                    g.clip = if preen { "Preen" } else { "Idle" };
+                    g.next_clip = now
+                        + if preen {
+                            8.0
+                        } else {
+                            7.0 + 8.0 * chance(now + 1.0)
+                        };
+                    world.play_animation(g.id, g.clip)?;
+                }
+            }
+            Flight::Flying => {
+                let t = (now - g.since) / FLIGHT_S;
+                if t >= 1.0 {
+                    g.state = Flight::Perched;
+                    g.flights += 1;
+                    g.next_flight = now + 28.0 + 24.0 * chance(now);
+                    g.next_clip = now + 6.0;
+                    g.clip = "Idle";
+                    world.play_animation(g.id, "Idle")?;
+                    world.set_place(
+                        g.id,
+                        Place::new(rest.x, rest.y, rest.z).with_yaw_deg(facing_in),
+                    )?;
+                } else {
+                    let pts = flight_points(g.flights).map(|p| rot(turn, p));
+                    // Slow off the ledge and into the landing, fast between.
+                    let u = t - 0.035 * (std::f32::consts::TAU * t).sin();
+                    let here = loop_spline(&pts, u);
+                    let ahead = loop_spline(&pts, u + 0.004) - here;
+                    let behind = here - loop_spline(&pts, u - 0.004);
+                    let dir = ahead.normalize_or_zero();
+                    let yaw = dir.x.atan2(dir.z).to_degrees();
+                    let yaw_was = behind.x.atan2(behind.z).to_degrees();
+                    let swing = ((yaw - yaw_was + 540.0) % 360.0) - 180.0;
+                    let bank = (swing * 9.0).clamp(-35.0, 35.0);
+                    let climb = -dir.y.clamp(-1.0, 1.0).asin().to_degrees() * 0.6;
+                    // Ease the turn from the perch and back into it.
+                    let edge = ((t / 0.06).min((1.0 - t) / 0.06)).clamp(0.0, 1.0);
+                    let yaw = if t < 0.5 {
+                        facing_in + (((yaw - facing_in + 540.0) % 360.0) - 180.0) * edge
+                    } else {
+                        let back = facing_in + (((yaw - facing_in + 540.0) % 360.0) - 180.0);
+                        facing_in + (back - facing_in) * edge
+                    };
+                    world.set_place(
+                        g.id,
+                        Place::new(here.x, here.y, here.z)
+                            .with_yaw_deg(yaw)
+                            .with_pitch_deg(climb * edge)
+                            .with_roll_deg(-bank * edge),
+                    )?;
+                    let clip = if t < 0.12 || t > 0.86 || (0.5..0.58).contains(&t) {
+                        "Fly"
+                    } else {
+                        "Glide"
+                    };
+                    if clip != g.clip {
+                        g.clip = clip;
+                        world.play_animation(g.id, clip)?;
+                    }
+                    flying_at = Some(here + Vec3::Y * 0.8);
+                }
+            }
+        }
+        Ok(flying_at)
+    }
+
+    /// The cat does as it likes. Most of the time it ignores the pointer;
+    /// now and then it turns its head, slowly, to where the pointer was, or
+    /// watches the griffin go by, and it swipes at a passing moon only when
+    /// it feels like it.
+    fn cat_eyes(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        now: f32,
+        griffin: Option<Vec3>,
+    ) -> EngineResult<()> {
+        let pointer_moved = now - self.still_since < 2.0 && self.last_pointer.is_some();
         let Some(c) = &mut self.cat else {
             return Ok(());
         };
@@ -2586,15 +2745,19 @@ impl Title {
             .min_by(|a, b| a.distance(head).total_cmp(&b.distance(head)));
         if c.clip == "Sit" && now >= c.next_swat && now - c.since > 1.5 {
             if let Some(m) = moon.filter(|m| m.distance(head) < 1.7) {
-                c.swat_until = now + 0.45;
-                c.next_swat = now + 6.0 + 5.0 * (now * 0.37).sin().abs();
-                let reach = head - Vec3::Y * 0.12 + (m - head).normalize_or_zero() * 0.24;
-                world.set_hand_ik(
-                    c.id,
-                    Hand::Right,
-                    Some(HandIk::to_point(reach).response(14.0)),
-                )?;
-                world.report("title_cat_swat", now);
+                // Only some passing moons are worth the effort.
+                c.next_swat = now + 2.0;
+                if chance(now) < 0.3 {
+                    c.swat_until = now + 0.5;
+                    c.next_swat = now + 14.0 + 16.0 * chance(now + 2.0);
+                    let reach = head - Vec3::Y * 0.12 + (m - head).normalize_or_zero() * 0.24;
+                    world.set_hand_ik(
+                        c.id,
+                        Hand::Right,
+                        Some(HandIk::to_point(reach).response(9.0)),
+                    )?;
+                    world.report("title_cat_swat", now);
+                }
             }
         }
         let swatting = now < c.swat_until;
@@ -2602,21 +2765,33 @@ impl Title {
             world.set_hand_ik(c.id, Hand::Right, None)?;
             c.swat_until = 0.0;
         }
-        let target = if swatting {
-            moon
-        } else if awake && self.last_pointer.is_some() {
-            let (o, d) = world.cursor_ray(frame);
-            Some(o + d * o.distance(head))
+        // A glance of its own choosing: at where the pointer is when it
+        // decides to look (it does not follow it), rarely and briefly.
+        if awake && now >= c.next_glance {
+            c.next_glance = now + 6.0 + 10.0 * chance(now + 3.0);
+            if pointer_moved && chance(now + 4.0) < 0.4 {
+                let (o, d) = world.cursor_ray(frame);
+                c.glance_at = Some(o + d * o.distance(head));
+                c.glance_until = now + 1.2 + 1.5 * chance(now + 5.0);
+            }
+        }
+        if now >= c.glance_until {
+            c.glance_at = None;
+        }
+        // The griffin going by is worth watching, unless it is asleep.
+        let watch = griffin.filter(|_| awake);
+        let (target, response) = if swatting {
+            (moon, 8.0)
+        } else if let Some(g) = watch {
+            (Some(g), 2.5)
+        } else if awake {
+            (c.glance_at, 1.4)
         } else {
-            None
+            (None, 1.0)
         };
         world.set_look_at(
             c.id,
-            target.map(|t| {
-                LookAt::at(t)
-                    .limits(70.0, 40.0)
-                    .response(if swatting { 10.0 } else { 3.0 })
-            }),
+            target.map(|t| LookAt::at(t).limits(60.0, 35.0).response(response)),
         )?;
         Ok(())
     }
