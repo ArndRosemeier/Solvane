@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.153 (2026-12-08)
+- **Aggro Off**, a new GM power (Arnd: "Lets have aggro off as a GM power so i can explore things"). Use it once and it is on, again and it is off; it shows among the buffs while it is on. Mobs do not notice the game master coming near and wild animals do not run, so camps, dungeons and herds can be walked through and looked at. A mob you attack still fights back, and its camp with it. Switching the GM powers off takes it off too.
+- Rules: an ability can be an on/off power (`effects.switch`): used while its toggle is on, it takes it off. A unit with a status tagged `unnoticed` is not noticed by mobs or wild animals.
+
 ## 0.152 (2026-12-08)
 - **No more falling through the world after dying** (Arnd). A slain player gets up at home (where they entered the world); when that is far from where they fell, its ground had not streamed in yet and they dropped below the world. Now a player put down far away waits in place, out of the physics, until the solid ground under them is loaded, then walks again (`game/src/arrival.rs`, with a regression test). Ground that never loads within 60 s stops the game with an error instead of an endless fall. Verify reports count `waits for the ground after being put down`.
 
