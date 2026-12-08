@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solvane sound effects</title>
+<meta name="claude:search" content="A listening page for the sound effects of the game Solvane: combat, voices, spells, footsteps, HUD, animals, places and portals, each kind of sound in several variants. Click a variant to hear it, or play a set the way the game does with its volume and pitch. Flag the ones that sound wrong, add a note and copy the list. A sound board or audio review sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Marcellus&display=swap">
+<style>
+/* Layout idea: a mixing desk's cue sheet. One row per kind of sound; its variants are numbered
+   keys in the row, the set's "as in the game" key sits at the right edge. A sticky bar holds
+   the desk controls (search, level, stop, the flagged list). */
+:root {
+  --paper: #eef1f6;
+  --panel: #f9fafc;
+  --ink: #1b2233;
+  --muted: #5a6477;
+  --line: #d2d8e3;
+  --accent: #2c5a9c;
+  --accent-ink: #ffffff;
+  --mark: #b23c2a;
+  --gold: #8c6a1c;
+  --key: #e4e9f1;
+  --display: "Marcellus", "Palatino Linotype", Palatino, Georgia, serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f131d; --panel: #161c29; --ink: #e2e7f1; --muted: #8d98ad; --line: #2a3446;
+    --accent: #8db6ef; --accent-ink: #0f131d; --mark: #f08c78; --gold: #d8b45c; --key: #212a3b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f131d; --panel: #161c29; --ink: #e2e7f1; --muted: #8d98ad; --line: #2a3446;
+  --accent: #8db6ef; --accent-ink: #0f131d; --mark: #f08c78; --gold: #d8b45c; --key: #212a3b;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 9.5rem; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 15px/1.5 var(--body); }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+header.top { padding: 28px 0 14px; }
+h1 { font: 400 2rem/1.15 var(--display); margin: 0 0 8px; letter-spacing: .01em; text-wrap: balance; }
+.lede { max-width: 68ch; margin: 0; color: var(--muted); }
+.lede b { color: var(--ink); font-weight: 600; }
+.desk { position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: 1px solid var(--line); padding: 10px 0; }
+.desk .wrap { display: flex; flex-direction: column; gap: 10px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.controls label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .87rem; }
+input[type="search"] { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; width: 15rem; max-width: 100%; }
+input[type="range"] { accent-color: var(--accent); width: 7rem; }
+input[type="checkbox"] { accent-color: var(--accent); width: 1rem; height: 1rem; }
+button { font: inherit; color: var(--ink); cursor: pointer; }
+.btn { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 500; }
+.btn:disabled { opacity: .5; cursor: default; }
+.flagged-count { font-variant-numeric: tabular-nums; color: var(--mark); font-weight: 600; }
+.spacer { flex: 1 1 0; }
+nav.folders { display: flex; flex-wrap: wrap; gap: 6px; }
+nav.folders a { text-decoration: none; color: var(--ink); background: var(--key); border-radius: 999px; padding: 3px 12px; font-size: .87rem; }
+nav.folders a:hover { background: var(--accent); color: var(--accent-ink); }
+nav.folders a span { color: var(--muted); font-variant-numeric: tabular-nums; margin-left: 4px; }
+nav.folders a:hover span { color: inherit; }
+main { padding: 8px 0 60px; }
+section.folder { padding-top: 26px; }
+section.folder > h2 { font: 400 1.45rem/1.2 var(--display); margin: 0; }
+section.folder > p { margin: 2px 0 10px; color: var(--muted); max-width: 68ch; }
+.set { display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 1fr) auto; gap: 6px 16px; align-items: start; padding: 9px 0; border-top: 1px solid var(--line); }
+.set .name { font: 500 .87rem/1.4 var(--mono); overflow-wrap: anywhere; }
+.set .uses { color: var(--muted); font-size: .8rem; line-height: 1.35; margin-top: 2px; overflow-wrap: anywhere; }
+.badge { font: 500 .68rem/1 var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--gold); border: 1px solid currentColor; border-radius: 3px; padding: 2px 4px; margin-left: 6px; vertical-align: 1px; }
+.keys { display: flex; flex-wrap: wrap; gap: 6px; }
+.key { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--key); }
+.key button { border: 0; background: transparent; padding: 5px 9px; font-variant-numeric: tabular-nums; }
+.key .play { min-width: 4.9rem; text-align: left; }
+.key .play b { font-weight: 600; margin-right: 6px; }
+.key .play small { color: var(--muted); font-size: .8rem; }
+.key .play:hover, .key .flag:hover { background: var(--panel); }
+.key .flag { border-left: 1px solid var(--line); color: var(--muted); padding: 5px 7px; }
+.key .flag[aria-pressed="true"] { background: var(--mark); color: #fff; }
+.key.bad { border-color: var(--mark); }
+.key.playing { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.game.playing { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.set .note { grid-column: 2 / -1; }
+.set .note input { font: inherit; font-size: .87rem; width: 100%; max-width: 34rem; color: var(--ink); background: var(--panel); border: 1px solid var(--mark); border-radius: 6px; padding: 5px 9px; }
+details.prompt { grid-column: 1 / -1; color: var(--muted); font-size: .8rem; }
+details.prompt summary { cursor: pointer; width: max-content; }
+details.prompt p { margin: 4px 0 0; max-width: 80ch; }
+details.prompt code { font-family: var(--mono); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.panel { margin-top: 34px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+.panel h2 { font: 400 1.2rem/1.2 var(--display); margin: 0 0 6px; }
+.panel p { margin: 0 0 10px; color: var(--muted); max-width: 68ch; }
+textarea { width: 100%; min-height: 9rem; font: .85rem/1.45 var(--mono); color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 10px; resize: vertical; }
+.status { color: var(--muted); font-size: .87rem; min-height: 1.3em; }
+.status.error { color: var(--mark); }
+.hidden { display: none !important; }
+@media (max-width: 760px) {
+  .set { grid-template-columns: minmax(0, 1fr) auto; }
+  .set .keys { grid-column: 1 / -1; grid-row: 2; }
+  .set .note { grid-column: 1 / -1; }
+  html { scroll-padding-top: 13rem; }
+  h1 { font-size: 1.6rem; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Solvane sound effects</h1>
+    <p class="lede" id="lede">Every sound of the game that is not music. A kind of sound is a <b>set</b> of variants, so that a fight or a walk does not repeat itself. Click a number to hear that variant. <b>As in the game</b> plays the set the way the game does: a different variant each time, at a slightly different pitch. Flag (⚑) what sounds wrong, say why if you like, and copy the list.</p>
+  </header>
+</div>
+<div class="desk">
+  <div class="wrap">
+    <div class="controls">
+      <label for="search">Find <input type="search" id="search" placeholder="sword, gnoll, fire, grass ..." autocomplete="off"></label>
+      <label for="level">Level <input type="range" id="level" min="0" max="1.5" step="0.01" value="1"></label>
+      <label for="game-levels" title="On: each set at the volume the game gives it. Off: every file as loud as it was made."><input type="checkbox" id="game-levels" checked> Game volumes</label>
+      <label for="only-flagged"><input type="checkbox" id="only-flagged"> Flagged only</label>
+      <button class="btn" id="stop" type="button">Stop all</button>
+      <span class="spacer"></span>
+      <span><span class="flagged-count" id="count">0</span> flagged</span>
+      <button class="btn primary" id="copy" type="button">Copy flagged list</button>
+    </div>
+    <nav class="folders" id="folders" aria-label="Kinds of sound"></nav>
+    <div class="status" id="status" role="status">Loading the list ...</div>
+  </div>
+</div>
+<main class="wrap">
+  <div id="sections"></div>
+  <div class="panel" id="flag-panel">
+    <h2>Flagged sounds</h2>
+    <p>What you flagged, with your notes, kept in this browser. Copy it into the chat and the flagged sounds get made again.</p>
+    <textarea id="flag-text" readonly aria-label="Flagged sounds"></textarea>
+    <div class="controls" style="margin-top:10px">
+      <button class="btn" id="clear" type="button">Clear all flags</button>
+    </div>
+  </div>
+</main>
+<script>
+const FOLDERS = /*FOLDERS*/[];
+const GAME = /*MIX*/{};
+const STORE = "solvane-sfx-flags-v1";
+const $ = (id) => document.getElementById(id);
+
+// ---------------------------------------------------------------- flags (this browser only)
+let flags = { bad: {}, notes: {} };
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE) || "null");
+  if (saved && saved.bad && saved.notes) flags = saved;
+} catch (e) { /* no storage here: flags last until the page closes */ }
+function saveFlags() {
+  try { localStorage.setItem(STORE, JSON.stringify(flags)); } catch (e) { /* see above */ }
+  const names = Object.keys(flags.bad).sort();
+  $("count").textContent = names.length;
+  const lines = names.map((n) => {
+    const note = flags.notes[setOf(n)];
+    return note ? n + "  (" + note + ")" : n;
+  });
+  $("flag-text").value = lines.length ? lines.join("\n") : "Nothing flagged yet.";
+}
+const setOf = (name) => name.replace(/_\d+\.ogg$/, "");
+
+// ---------------------------------------------------------------- sound
+let ctx = null, master = null;
+const buffers = new Map();
+const live = new Set();
+function audio() {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain();
+    master.gain.value = Number($("level").value);
+    master.connect(ctx.destination);
+  }
+  if (ctx.state === "suspended") ctx.resume();
+  return ctx;
+}
+function load(file) {
+  if (!buffers.has(file)) {
+    const got = fetch(file)
+      .then((r) => { if (!r.ok) throw new Error(file + ": " + r.status); return r.arrayBuffer(); })
+      .then((bytes) => audio().decodeAudioData(bytes));
+    got.catch(() => buffers.delete(file));
+    buffers.set(file, got);
+  }
+  return buffers.get(file);
+}
+function busOf(set) {
+  const bus = GAME.bus[set.folder] || "effects";
+  return GAME.mix[bus];
+}
+function gainFor(set, vary) {
+  if (!$("game-levels").checked) return 1;
+  return set.volume * busOf(set) * (vary ? 0.88 + 0.12 * Math.random() : 1);
+}
+function start(buffer, opts, el) {
+  const c = audio();
+  const src = c.createBufferSource();
+  const g = c.createGain();
+  src.buffer = buffer;
+  src.playbackRate.value = opts.rate || 1;
+  g.gain.value = opts.gain;
+  src.connect(g).connect(master);
+  const voice = { src, g, el };
+  if (opts.loop) {
+    src.loop = true;
+    src.loopStart = opts.from;
+    src.loopEnd = opts.to;
+    src.start(0, opts.from);
+  } else {
+    src.start(0, opts.from, opts.seconds);
+  }
+  live.add(voice);
+  if (el) el.classList.add("playing");
+  src.onended = () => {
+    live.delete(voice);
+    if (el && ![...live].some((v) => v.el === el)) el.classList.remove("playing");
+  };
+  return voice;
+}
+function stop(voice) {
+  const t = ctx.currentTime;
+  voice.g.gain.setTargetAtTime(0, t, 0.04);
+  voice.src.stop(t + 0.25);
+}
+function stopAll() { for (const v of [...live]) stop(v); }
+
+// Where a loop's sound starts and ends in its decoded file (a decoder may leave
+// a few milliseconds of silence at either end, which would be heard as a gap).
+function soundingSpan(buffer) {
+  const n = buffer.length, quiet = 1e-3;
+  const chans = [];
+  for (let c = 0; c < buffer.numberOfChannels; c++) chans.push(buffer.getChannelData(c));
+  const loud = (i) => chans.some((d) => Math.abs(d[i]) > quiet);
+  let a = 0, b = n - 1;
+  while (a < n && !loud(a)) a++;
+  while (b > a && !loud(b)) b--;
+  return [a / buffer.sampleRate, (b + 1) / buffer.sampleRate];
+}
+
+function fail(e) {
+  $("status").textContent = "That sound did not load (" + e.message + "). Try once more.";
+  $("status").classList.add("error");
+}
+async function playVariant(set, i, el, asGame) {
+  try {
+    const s = set.sounds[i];
+    const rate = asGame ? set.pitch[0] + Math.random() * (set.pitch[1] - set.pitch[0]) : 1;
+    if (set.looped) {
+      const playing = [...live].find((v) => v.el === el);
+      if (playing) { stop(playing); return; }
+      const buffer = await load(s.file);
+      const [from, to] = soundingSpan(buffer);
+      start(buffer, { loop: true, from, to, gain: gainFor(set, false), rate: 1 }, el);
+    } else {
+      const buffer = await load(set.file);
+      start(buffer, { from: s.at, seconds: s.seconds + 0.09, gain: gainFor(set, asGame), rate }, el);
+    }
+  } catch (e) { fail(e); }
+}
+const lastPick = new Map();
+function playAsGame(set, el, keys) {
+  if (set.looped) {
+    // A place keeps one of its beds for a while; hear the next one each click.
+    const playing = keys.findIndex((k) => [...live].some((v) => v.el === k));
+    if (playing >= 0) { stop([...live].find((v) => v.el === keys[playing])); }
+    const next = ((lastPick.get(set.id) ?? -1) + 1) % set.sounds.length;
+    if (playing >= 0 && set.sounds.length === 1) return;
+    lastPick.set(set.id, next);
+    playVariant(set, next, keys[next], true);
+    return;
+  }
+  let i = Math.floor(Math.random() * set.sounds.length);
+  if (set.sounds.length > 1 && i === lastPick.get(set.id)) i = (i + 1) % set.sounds.length;
+  lastPick.set(set.id, i);
+  playVariant(set, i, keys[i], true);
+}
+
+// ---------------------------------------------------------------- the sheet
+const rows = [];
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function seconds(s) { return s >= 10 ? s.toFixed(0) + " s" : s.toFixed(s < 1 ? 2 : 1) + " s"; }
+function plain(use) { return use.replace(/_/g, " "); }
+
+function buildRow(set) {
+  const row = el("div", "set");
+  const head = el("div");
+  const name = el("div", "name", set.id.split("/")[1]);
+  if (set.looped) name.append(el("span", "badge", "loop"));
+  head.append(name);
+  if (set.uses.length) {
+    const shown = set.uses.slice(0, 6).map(plain).join(" · ") + (set.uses.length > 6 ? " · and " + (set.uses.length - 6) + " more" : "");
+    head.append(el("div", "uses", shown));
+  }
+  const keys = el("div", "keys");
+  const keyEls = [];
+  const noteWrap = el("div", "note hidden");
+  const note = el("input");
+  note.type = "text";
+  note.id = "note-" + set.id.replace("/", "-");
+  note.placeholder = "What is wrong with it? (optional)";
+  note.setAttribute("aria-label", "Note on " + set.id);
+  note.value = flags.notes[set.id] || "";
+  note.addEventListener("input", () => {
+    if (note.value.trim()) flags.notes[set.id] = note.value.trim(); else delete flags.notes[set.id];
+    saveFlags();
+  });
+  noteWrap.append(note);
+  const showNote = () => noteWrap.classList.toggle("hidden", !set.sounds.some((s) => flags.bad[s.name]));
+  set.sounds.forEach((s, i) => {
+    const key = el("span", "key");
+    const play = el("button", "play");
+    play.type = "button";
+    play.append(el("b", null, String(i + 1)), el("small", null, seconds(s.seconds)));
+    play.title = set.looped ? "Play or stop this loop" : "Play variant " + (i + 1);
+    play.addEventListener("click", () => playVariant(set, i, key, false));
+    const flag = el("button", "flag", "⚑");
+    flag.type = "button";
+    flag.title = "Flag this one as wrong";
+    flag.setAttribute("aria-label", "Flag " + s.name);
+    const paint = () => {
+      const bad = !!flags.bad[s.name];
+      flag.setAttribute("aria-pressed", String(bad));
+      key.classList.toggle("bad", bad);
+    };
+    flag.addEventListener("click", () => {
+      if (flags.bad[s.name]) delete flags.bad[s.name]; else flags.bad[s.name] = 1;
+      paint(); showNote(); saveFlags(); applyFilter();
+    });
+    paint();
+    key.append(play, flag);
+    keys.append(key);
+    keyEls.push(key);
+  });
+  const game = el("button", "btn game", set.looped ? "Next bed" : "As in the game");
+  game.type = "button";
+  game.title = set.looped ? "Play the next variant of this loop at the game's volume" : "A different variant each click, with the game's volume and pitch";
+  game.addEventListener("click", () => playAsGame(set, game, keyEls));
+  const prompt = el("details", "prompt");
+  prompt.append(el("summary", null, "How it was made"));
+  const seen = new Set();
+  for (const s of set.sounds) {
+    if (seen.has(s.prompt)) continue;
+    seen.add(s.prompt);
+    prompt.append(el("p", null, s.prompt));
+  }
+  const facts = el("p");
+  facts.append("Game volume " + set.volume + (set.looped ? "" : ", pitch " + set.pitch[0] + " to " + set.pitch[1]) + ". Files: ");
+  facts.append(el("code", null, "assets/sounds/" + set.id + "_<n>.ogg"));
+  prompt.append(facts);
+  showNote();
+  row.append(head, keys, game, noteWrap, prompt);
+  rows.push({ set, row, text: (set.id + " " + set.uses.join(" ") + " " + set.sounds[0].prompt).toLowerCase() });
+  return row;
+}
+
+function applyFilter() {
+  const q = $("search").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const only = $("only-flagged").checked;
+  const shownIn = {};
+  for (const r of rows) {
+    const hit = q.every((w) => r.text.includes(w)) && (!only || r.set.sounds.some((s) => flags.bad[s.name]));
+    r.row.classList.toggle("hidden", !hit);
+    if (hit) shownIn[r.set.folder] = (shownIn[r.set.folder] || 0) + 1;
+  }
+  for (const f of FOLDERS) $(f.id).classList.toggle("hidden", !shownIn[f.id]);
+}
+
+function build(sets) {
+  const total = sets.reduce((n, s) => n + s.sounds.length, 0);
+  const nav = $("folders"), sections = $("sections");
+  for (const f of FOLDERS) {
+    const mine = sets.filter((s) => s.folder === f.id);
+    const n = mine.reduce((k, s) => k + s.sounds.length, 0);
+    const a = el("a", null, f.title);
+    a.href = "#" + f.id;
+    a.append(el("span", null, String(n)));
+    a.addEventListener("click", (e) => { e.preventDefault(); $(f.id).scrollIntoView(); try { location.hash = f.id; } catch (err) { /* stays in the page */ } });
+    nav.append(a);
+    const sec = el("section", "folder");
+    sec.id = f.id;
+    sec.append(el("h2", null, f.title), el("p", null, f.about + ". " + mine.length + " sets, " + n + " sounds."));
+    for (const s of mine) sec.append(buildRow(s));
+    sections.append(sec);
+  }
+  $("status").textContent = total + " sounds in " + sets.length + " sets, generated with " + GAME.model + " and cut and levelled for the game.";
+  saveFlags();
+  applyFilter();
+  const at = location.hash.slice(1);
+  if (at && $(at)) $(at).scrollIntoView();
+}
+
+$("search").addEventListener("input", applyFilter);
+$("only-flagged").addEventListener("change", applyFilter);
+$("level").addEventListener("input", () => { if (master) master.gain.value = Number($("level").value); });
+$("stop").addEventListener("click", () => { if (ctx) stopAll(); });
+$("copy").addEventListener("click", async () => {
+  const text = $("flag-text").value;
+  try {
+    await navigator.clipboard.writeText(text);
+    $("status").textContent = "Copied. Paste it into the chat.";
+    $("status").classList.remove("error");
+  } catch (e) {
+    $("flag-panel").scrollIntoView();
+    $("flag-text").focus();
+    $("flag-text").select();
+    $("status").textContent = "Copying is not allowed here. The list is selected below: copy it with Ctrl+C.";
+  }
+});
+$("clear").addEventListener("click", () => {
+  flags = { bad: {}, notes: {} };
+  saveFlags();
+  for (const k of document.querySelectorAll(".key.bad")) k.classList.remove("bad");
+  for (const b of document.querySelectorAll('.flag[aria-pressed="true"]')) b.setAttribute("aria-pressed", "false");
+  for (const n of document.querySelectorAll(".set .note")) { n.classList.add("hidden"); n.firstChild.value = ""; }
+  applyFilter();
+});
+window.addEventListener("hashchange", () => { const at = location.hash.slice(1); if (at && $(at)) $(at).scrollIntoView(); });
+
+fetch("sounds.json")
+  .then((r) => { if (!r.ok) throw new Error("sounds.json: " + r.status); return r.json(); })
+  .then(build)
+  .catch((e) => { $("status").textContent = "The list of sounds did not load (" + e.message + "). Reload the page."; $("status").classList.add("error"); });
+</script>
+</body>
+</html>
