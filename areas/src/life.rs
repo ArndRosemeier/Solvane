@@ -782,8 +782,8 @@ fn make(
             // Its places in the file: two abreast, a step and a half apart.
             for (i, m) in mobs.iter_mut().enumerate() {
                 m.at = [
-                    if i % 2 == 1 { 1.4 } else { 0.0 },
-                    (i / 2) as f32 * 2.2 + (i % 2) as f32 * 0.6,
+                    if i % 2 == 1 { 2.0 } else { 0.0 },
+                    (i / 2) as f32 * 3.2 + (i % 2) as f32 * 1.0,
                 ];
             }
             Some((round(continent, at, p, &mut rng, home)?, p.pause_s))
