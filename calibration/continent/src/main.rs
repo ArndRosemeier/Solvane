@@ -118,6 +118,17 @@ fn main() -> EngineResult<()> {
         solvane_game::towns::MapTowns::new(c.clone()),
     ));
     let mut towns_drawn = 0usize;
+    // The game's air (data/looks/light.json): the start region's, and each
+    // continent region's own, following the camera. CONT_AIR=off: none.
+    let light = solvane_game::look::LightFile::load(&root().join("../../data/looks/light.json")).map_err(bad)?;
+    let base_air = light
+        .region("suncoast_downs")
+        .map_err(bad)?
+        .atmosphere
+        .clone()
+        .filter(|_| std::env::var("CONT_AIR").map_or(true, |v| v != "off"));
+    let mut air_follow: Option<solvane_game::look::AirFollow> = None;
+    let grade = light.region("suncoast_downs").map_err(bad)?.grade.at_night(0.0);
     Engine::run_with_settings(
         "Solvane calibration: Veridia",
         settings,
@@ -125,6 +136,19 @@ fn main() -> EngineResult<()> {
             if frame.first {
                 world.set_physical_sky(Some(PhysicalSky::at_hour(hour)));
                 world.set_eye_adaptation(Some(EyeAdaptation::default()));
+                // The game's day grade, so shots look as the game does.
+                if base_air.is_some() {
+                    world.set_color_grade(ColorGrade {
+                        exposure: grade.exposure,
+                        contrast: grade.contrast,
+                        saturation: grade.saturation,
+                        temperature: grade.temperature,
+                        tint: 0.0,
+                        shadows: Vec3::from_array(grade.shadows),
+                        highlights: Vec3::from_array(grade.highlights),
+                        vignette: grade.vignette,
+                    })?;
+                }
                 world.set_view_distance(6000.0)?;
                 world.set_camera_lens(FOV_Y, 0.1);
                 let meshes =
@@ -176,6 +200,18 @@ fn main() -> EngineResult<()> {
             };
             let (yaw, pitch) = yaw_pitch(eye, look);
             world.look_first_person(eye, yaw, pitch);
+            if let Some(base) = &base_air {
+                let parts = c.regions_at(eye.x, eye.z).map(|(r, w)| (light.air.get(&c.map.regions[r].biome).unwrap_or(base), w));
+                let want = solvane_game::look::Air::mix(parts).unwrap_or_else(|| base.clone());
+                // A jump between tour stops (or the first frame) shows the new air at once.
+                let jumped = last_eye.is_none_or(|l| l.distance(eye) > 50.0);
+                if jumped {
+                    air_follow = Some(solvane_game::look::AirFollow::new(want.clone()));
+                    world.set_atmosphere(Some(atmosphere(&want)))?;
+                } else if let Some(a) = air_follow.as_mut().and_then(|f| f.step(&want, frame.dt)) {
+                    world.set_atmosphere(Some(atmosphere(a)))?;
+                }
+            }
             if towns.draw_now(world, eye)?.is_some() {
                 towns_drawn += 1;
             }
@@ -210,4 +246,16 @@ fn main() -> EngineResult<()> {
             Ok(())
         },
     )
+}
+
+/// Engine's atmosphere for an air from `data/looks/light.json` (as the game makes it).
+fn atmosphere(a: &solvane_game::look::Air) -> Atmosphere {
+    let mut air = Atmosphere::earth().haze(a.haze).distance_scale(a.distance_scale);
+    if let Some(h) = a.haze_height_m {
+        air = air.haze_height(h);
+    }
+    if let Some([r, g, b]) = a.ground {
+        air = air.ground_albedo(rgb(r, g, b));
+    }
+    air
 }

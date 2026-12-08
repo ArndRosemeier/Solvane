@@ -509,18 +509,7 @@ fn apply_light(world: &mut World, l: &RegionLight, hour: f32) -> EngineResult<()
         ..SkyWeather::CLEAR
     };
     world.set_physical_sky(Some(PhysicalSky::at_hour(hour).with_weather(weather)));
-    world.set_atmosphere(air.map(|a| {
-        let mut air = Atmosphere::earth()
-            .haze(a.haze)
-            .distance_scale(a.distance_scale);
-        if let Some(h) = a.haze_height_m {
-            air = air.haze_height(h);
-        }
-        if let Some([r, g, b]) = a.ground {
-            air = air.ground_albedo(rgb(r, g, b));
-        }
-        air
-    }))?;
+    world.set_atmosphere(air.map(atmosphere))?;
     let shapes = l
         .cloud_shapes
         .as_ref()
@@ -543,6 +532,25 @@ fn apply_light(world: &mut World, l: &RegionLight, hour: f32) -> EngineResult<()
         l.ambient_occlusion.intensity,
     )?));
     Ok(())
+}
+
+/// Engine's atmosphere for an air from `data/looks/light.json`.
+fn atmosphere(a: &solvane_game::look::Air) -> Atmosphere {
+    let mut air = Atmosphere::earth().haze(a.haze).distance_scale(a.distance_scale);
+    if let Some(h) = a.haze_height_m {
+        air = air.haze_height(h);
+    }
+    if let Some([r, g, b]) = a.ground {
+        air = air.ground_albedo(rgb(r, g, b));
+    }
+    air
+}
+
+/// The air where the camera is: the continent's regions round it, each
+/// with its own air (`light.json` `air`) or the start's (`base`).
+fn air_at(c: &Continent, airs: &std::collections::BTreeMap<String, solvane_game::look::Air>, base: &solvane_game::look::Air, x: f32, z: f32) -> solvane_game::look::Air {
+    let parts = c.regions_at(x, z).map(|(r, w)| (airs.get(&c.map.regions[r].biome).unwrap_or(base), w));
+    solvane_game::look::Air::mix(parts).unwrap_or_else(|| base.clone())
 }
 
 /// The region's colour grade, blended towards its night grade as the sun
@@ -1262,7 +1270,14 @@ fn start_play(
     }
     let light = LightFile::load(&root().join("../data/looks/light.json")).map_err(bad)?;
     let moons = light.moons.clone();
+    let region_airs = light.air.clone();
     let light = light.region(&area.biome.id).map_err(bad)?.clone();
+    // The air follows the camera from region to region (SOLVANE_AIR=off: none).
+    let mut air_follow = light
+        .atmosphere
+        .clone()
+        .filter(|_| std::env::var("SOLVANE_AIR").map_or(true, |v| v != "off"))
+        .map(solvane_game::look::AirFollow::new);
     let hour = setting("SOLVANE_HOUR")
         .and_then(|h| h.parse::<f32>().ok())
         .unwrap_or(light.hour);
@@ -2461,6 +2476,13 @@ fn start_play(
                 );
             }
             apply_grade(world, &light, cam.indoors)?;
+            if let (Some(follow), Some(base)) = (air_follow.as_mut(), light.atmosphere.as_ref()) {
+                let eye = world.camera().eye();
+                let want = air_at(&continent, &region_airs, base, eye.x, eye.z);
+                if let Some(a) = follow.step(&want, frame.dt) {
+                    world.set_atmosphere(Some(atmosphere(a)))?;
+                }
+            }
         }
         if !demo && !paused {
             let me_xz = world.world_transform(me)?.w_axis.truncate();

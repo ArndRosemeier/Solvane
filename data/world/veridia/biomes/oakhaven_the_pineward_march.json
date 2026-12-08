@@ -80,7 +80,7 @@
     "clear_m": 35.0
   },
   "scatter": {
-    "tree": "pine",
+    "tree": "ponderosa",
     "shrub": "shrub",
     "rock_tint": "#D6D4CC",
     "talus_rocks": 0.9,

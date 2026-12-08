@@ -629,6 +629,7 @@ fn generate_models() -> EngineResult<ModelSets> {
     let oak = build_all(&[0u32, 1], |&k| tree_model(TreeSpecies::Oak, k))?;
     let shrub = build_all(&[0u32, 1, 2], |&k| shrub_model(k))?;
     let pine = build_all(&[0u32, 1, 2], |&k| tree_model(TreeSpecies::Pine, k))?;
+    let ponderosa = build_all(&[0u32, 1, 2], |&k| tree_model(TreeSpecies::Ponderosa, k))?;
     let juniper = build_all(&[0u32, 1, 2], |&k| tree_model(TreeSpecies::Juniper, k))?;
     let acacia = build_all(&[0u32, 1], |&k| tree_model(TreeSpecies::Acacia, k))?;
     // Saltbush and sage: dusty grey-green and straw (dry regions' recipes).
@@ -649,6 +650,7 @@ fn generate_models() -> EngineResult<ModelSets> {
         ("oak", oak),
         ("shrub", shrub),
         ("pine", pine),
+        ("ponderosa", ponderosa),
         ("juniper", juniper),
         ("acacia", acacia),
         ("dry_shrub", dry_shrub),

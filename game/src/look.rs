@@ -16,6 +16,11 @@ pub struct LightFile {
     /// Pale Crown (world bible 01 §2.1, 05 §2.1).
     #[serde(default)]
     pub moons: Vec<MoonLook>,
+    /// The air over the continent's regions, by biome id: the dust, haze
+    /// and depth each lays over the far land. Blended across region borders
+    /// as the camera goes; a region without one keeps the light's own.
+    #[serde(default)]
+    pub air: BTreeMap<String, Air>,
 }
 
 /// Engine's `MoonSpec`, as data.
@@ -97,7 +102,7 @@ pub struct CloudShapes {
 }
 
 /// Engine's `Atmosphere`, as data: Earth's air with more dust and water.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Air {
     /// Dust and water in the air: 1 very clear, 5 to 15 a summer haze.
@@ -111,6 +116,96 @@ pub struct Air {
     /// Light the ground throws back up (sRGB 0..255).
     #[serde(default)]
     pub ground: Option<[u8; 3]>,
+}
+
+impl Air {
+    /// The air of several regions mixed by weight (weights need not add
+    /// to 1). Haze mixes in log space, so a clear and a dusty region meet
+    /// half way to the eye, not with the dust winning.
+    pub fn mix<'a>(parts: impl IntoIterator<Item = (&'a Air, f32)>) -> Option<Air> {
+        let (mut w, mut haze, mut top, mut scale, mut ground) = (0.0f32, 0.0f32, 0.0f32, 0.0f32, [0.0f32; 3]);
+        let mut any_ground = None;
+        for (a, k) in parts {
+            if k <= 0.0 {
+                continue;
+            }
+            w += k;
+            haze += k * a.haze.max(0.01).ln();
+            top += k * a.haze_height_m.unwrap_or(1200.0);
+            scale += k * a.distance_scale;
+            let g = a.ground.unwrap_or([90, 90, 80]);
+            any_ground = any_ground.or(a.ground);
+            for i in 0..3 {
+                ground[i] += k * g[i] as f32;
+            }
+        }
+        (w > 0.0).then(|| Air {
+            haze: (haze / w).exp(),
+            haze_height_m: Some(top / w),
+            distance_scale: scale / w,
+            ground: any_ground.map(|_| ground.map(|g| (g / w).round().clamp(0.0, 255.0) as u8)),
+        })
+    }
+
+    /// How far apart two airs are, for deciding when to tell Engine (a new
+    /// atmosphere costs a recompute): the largest relative step of any part.
+    pub fn change(&self, other: &Air) -> f32 {
+        let rel = |a: f32, b: f32| (a - b).abs() / a.abs().max(b.abs()).max(1e-3);
+        let g = match (self.ground, other.ground) {
+            (Some(a), Some(b)) => (0..3).map(|i| (a[i] as f32 - b[i] as f32).abs() / 255.0).fold(0.0, f32::max),
+            (None, None) => 0.0,
+            _ => 1.0,
+        };
+        rel(self.haze, other.haze)
+            .max(rel(self.haze_height_m.unwrap_or(1200.0), other.haze_height_m.unwrap_or(1200.0)))
+            .max(rel(self.distance_scale, other.distance_scale))
+            .max(g)
+    }
+}
+
+/// The air that follows the camera over region borders: eases towards the
+/// air of where it is, and says when the change is worth a new atmosphere.
+#[derive(Debug, Clone)]
+pub struct AirFollow {
+    shown: Air,
+    now: Air,
+    /// `now`'s ground light unrounded, so slow easing still moves it.
+    ground: [f32; 3],
+    since: f32,
+}
+
+impl AirFollow {
+    /// The air Engine was last given.
+    pub fn shown(&self) -> &Air {
+        &self.shown
+    }
+
+    pub fn new(start: Air) -> Self {
+        let ground = start.ground.unwrap_or([90, 90, 80]).map(f32::from);
+        AirFollow { shown: start.clone(), now: start, ground, since: 0.0 }
+    }
+
+    /// One step towards `want` (`dt` seconds); `Some` when Engine should
+    /// get a new atmosphere (at most about once a second, and only for a
+    /// change one would see).
+    pub fn step(&mut self, want: &Air, dt: f32) -> Option<&Air> {
+        let k = 1.0 - (-dt / 6.0).exp();
+        self.now = Air::mix([(&self.now, 1.0 - k), (want, k)]).unwrap_or_else(|| want.clone());
+        if let Some(g) = want.ground {
+            for i in 0..3 {
+                self.ground[i] += (g[i] as f32 - self.ground[i]) * k;
+            }
+            self.now.ground = Some(self.ground.map(|v| v.round() as u8));
+        }
+        self.since += dt;
+        let far = self.now.change(&self.shown);
+        if (far > 0.04 && self.since > 1.0) || (far > 0.0 && self.now.change(want) < 0.01 && self.since > 1.0) {
+            self.shown = self.now.clone();
+            self.since = 0.0;
+            return Some(&self.shown);
+        }
+        None
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -221,5 +316,28 @@ mod tests {
         let f = super::LightFile::load(&dir.join("looks/light.json")).unwrap();
         let r = f.region("suncoast_downs").unwrap();
         assert!((0.0..24.0).contains(&r.hour) && (0.0..=1.0).contains(&r.air));
+        let map = solvane_areas::world::WorldMap::load(&dir, "veridia").unwrap();
+        for id in f.air.keys() {
+            assert!(map.regions.iter().any(|g| &g.biome == id), "light.json air names no region: {id}");
+        }
+    }
+
+    #[test]
+    fn air_mixes_across_a_border_and_settles() {
+        use super::{Air, AirFollow};
+        let clear = Air { haze: 4.0, haze_height_m: Some(1000.0), distance_scale: 10.0, ground: Some([100, 100, 100]) };
+        let dusty = Air { haze: 25.0, haze_height_m: Some(2000.0), distance_scale: 14.0, ground: Some([200, 100, 60]) };
+        let half = Air::mix([(&clear, 1.0), (&dusty, 1.0)]).unwrap();
+        assert!((half.haze - 10.0).abs() < 0.1, "haze meets half way in log space: {}", half.haze);
+        assert_eq!(half.ground, Some([150, 100, 80]));
+        let mut f = AirFollow::new(clear.clone());
+        let mut sent = 0;
+        for _ in 0..60 * 40 {
+            sent += f.step(&dusty, 1.0 / 60.0).is_some() as u32;
+        }
+        assert!(sent >= 3 && sent <= 40, "a few new atmospheres on the way, not one a frame: {sent}");
+        let last = f.step(&dusty, 1.0 / 60.0);
+        assert!(last.is_none());
+        assert!(f.shown().change(&dusty) < 0.02);
     }
 }
