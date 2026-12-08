@@ -232,6 +232,15 @@ impl InventoryUi {
                         "good",
                     );
                 }
+                if c.quest {
+                    // A quest takes these: think of its giver before selling.
+                    ui.label(
+                        rect.left_top() + vec2(5.0, 2.0),
+                        Align2::LEFT_TOP,
+                        "quest",
+                        "key",
+                    );
+                }
                 if c.broken {
                     ui.label(
                         rect.left_bottom() + vec2(6.0, -2.0),
@@ -347,13 +356,22 @@ impl InventoryUi {
             let colour = c.rarity.map_or(Color32::from_rgb(0xD8, 0xD4, 0xCC), |r| {
                 rgb32(rarity_rgb(r))
             });
+            let name_y = if c.quest { top + 18.0 } else { top + 27.0 };
             ui.label_colored(
-                pos2(x + 86.0, top + 27.0),
+                pos2(x + 86.0, name_y),
                 Align2::LEFT_CENTER,
                 &c.name,
                 "body",
                 colour,
             );
+            if c.quest {
+                ui.label(
+                    pos2(x + 86.0, top + 38.0),
+                    Align2::LEFT_CENTER,
+                    "Quest item",
+                    "key",
+                );
+            }
             if hit.clicked {
                 out.push(Intent::Loot {
                     corpse: l.corpse,

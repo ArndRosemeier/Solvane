@@ -1,5 +1,5 @@
 {
-  "note": "Veridia's named people and quests (alpha M4, rules/src/quests.rs). People stand at a post in their town (a building kind, a fixture kind, the market or a gate; the game finds it in the town's plan). Hail a person: [keywords] in their words lead on; a topic may offer a quest. Steps: kill, collect (from slain targets), explore (a place id of map.json), talk. Rewards come from quests.json rewards by size at the quest's level. Every kill target must stand somewhere in the world (game test: encounters.json camps). Directions are in the words: no markers.",
+  "note": "Veridia's named people and quests (alpha M4, rules/src/quests.rs). People stand at a post in their town (a building kind, a fixture kind, the market or a gate; the game finds it in the town's plan). Hail a person: [keywords] in their words lead on; a topic may offer a quest. Steps: kill, collect (real things in the bags, taken at the hand-in: a quest thing `item` that `targets` drop with `chance` while the step is open, or with `trophy` a mob family's ordinary trophies, named as loot.json names them), explore (a place id of map.json), talk. Rewards come from quests.json rewards by size at the quest's level. Every kill target must stand somewhere in the world (game test: encounters.json camps). Directions are in the words: no markers.",
   "lines": {
     "too_low": "You have the right spirit, {name}, but come back when you have seen a little more of the road. (Level {level})",
     "not_yet": "Not yet. There is something else that wants doing first.",
@@ -16,7 +16,7 @@
       "town": "millwrights_crossing",
       "post": "market",
       "faction": "valenport_yeomanry",
-      "hail": "Hold there, {name}. The Yeomanry keeps the Crossing and the road both, though the road is the harder half these days. If you've a blade and a free afternoon, the [Redjaws] would like a word with it.",
+      "hail": "Hold there, {name}. The Yeomanry keeps the Crossing and the road both, though the road is the harder half these days. If you've a blade and a free afternoon, the [Redjaws] would like a word with it. And if you've had words with them already, the Yeomanry pays for their [fangs].",
       "topics": {
         "redjaws": {
           "say": "Gnolls. Redjaw scouts out of the north, the ones with the rust-red manes and the laughs you can hear across a valley. They've a cookfire on the downs, east along the road past the old milestone, a little north of it where the grass is trampled flat. Four of them dead would tell the rest the road is ours. Will you see to it?",
@@ -27,6 +27,11 @@
           "say": "Bone-cacklers. Redjaw shamans, if a gnoll can be called a shaman. They sit among the standing stones further east along the downs, past the cookfire, and they rattle charms of finger-bones at the moon. Bring me two of those bone fetishes. I want to send them to the Dawnwarden in Valenport and see what the priests make of them.",
           "offer": "the_cacklers_stones",
           "after": "The priests in Valenport are still arguing over those fetishes. That's good work, {name}."
+        },
+        "fangs": {
+          "say": "A standing bounty, {name}. Every Redjaw fang on my tally-board is a gnoll that won't trouble the road again, and the Captain in Valenport likes a number he can count. Their scouts, pups and guards all carry them, though not every jaw gives up a clean one. Bring me three Gnoll Fangs and the Yeomanry will pay better than any pedlar would.",
+          "offer": "fangs_for_the_yeomanry",
+          "after": "Your fangs hang on the tally-board with the rest. The Captain was pleased to have something to count."
         },
         "road": {
           "say": "The King's Causeway runs west to [Valenport] and east across the downs toward the Amber Riverlands. Keep to the stones and keep your eyes north. That's where the [Redjaws] come from."
@@ -139,6 +144,29 @@
       "emblem": "gnoll"
     },
     {
+      "id": "fangs_for_the_yeomanry",
+      "title": "Fangs for the Yeomanry",
+      "level": 9,
+      "size": "normal",
+      "giver": "maren_holt",
+      "faction": "valenport_yeomanry",
+      "requires": { "level": 6 },
+      "summary": "Bring three Gnoll Fangs to Sergeant Maren Holt for the Yeomanry's tally-board.",
+      "offer": "Bring me three Gnoll Fangs and the Yeomanry will pay better than any pedlar would.",
+      "steps": [
+        {
+          "kind": "collect",
+          "trophy": "gnoll",
+          "item": "Gnoll Fang",
+          "count": 3,
+          "text": "Loot Gnoll Fangs from the bodies of Redjaw gnolls. Scouts, pups and guards carry them, though not every jaw gives up a clean one."
+        }
+      ],
+      "back": "Bring the Gnoll Fangs to Sergeant Maren Holt at the market of Millwright's Crossing.",
+      "done": "Three clean ones. Up on the tally-board they go. Here is the bounty, {name}, and the road's thanks with it.",
+      "emblem": "gnoll"
+    },
+    {
       "id": "the_cacklers_stones",
       "title": "The Cacklers' Stones",
       "level": 10,
@@ -152,7 +180,7 @@
         {
           "kind": "collect",
           "targets": ["redjaw_bone_cackler"],
-          "item": "bone fetish",
+          "item": "Bone Fetish",
           "count": 2,
           "text": "Take bone fetishes from the Redjaw bone-cacklers among the standing stones, further east along the downs past the cookfire."
         }

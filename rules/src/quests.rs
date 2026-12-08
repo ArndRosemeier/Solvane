@@ -2,6 +2,15 @@
 //! hailed, the keywords that lead on, the quests they offer, each quest's
 //! steps (kill, collect, explore, talk) and its rewards.
 //!
+//! Collecting is real: what a collect step asks for lies in the bags. A quest
+//! thing ("Bone Fetish") drops onto the bodies of the step's targets while a
+//! character is on the step ([`QuestBook::drops`]); ordinary loot a step takes
+//! (a family's trophies, "Gnoll Fang") drops as it always does and counts once
+//! the quest is taken. The count is what the bags hold ([`QuestBook::on_items`],
+//! after every change to them); handing the quest in takes the things
+//! ([`QuestBook::takes`]). Loot a quest takes is marked for the player
+//! ([`QuestBook::wanted`]) before they sell it.
+//!
 //! Classic EverQuest talk (`quests.json` → `dialogue`): a hail gets an answer
 //! whose `[keywords]` lead on; saying a keyword gets that topic. A topic may
 //! offer a quest; taking it is one choice. There are no floating markers: the
@@ -18,6 +27,7 @@
 //! [`Rules::quest_xp`], [`Rules::wage`] and [`Rules::standing_changes`].
 //! Engine-free: the game, saves, co-op and tests share it.
 
+use crate::inventory::Goods;
 use crate::load::{LoadError, Rules};
 use crate::society::FactionEvent;
 use serde::{Deserialize, Serialize};
@@ -89,7 +99,9 @@ pub struct Requires {
 pub enum StepKind {
     /// Kill `count` of the `targets`.
     Kill,
-    /// Take `count` of `item` from slain `targets` (each kill drops one with `chance`).
+    /// Bring `count` of `item`. It drops from slain `targets` while the step is
+    /// open (each kill one with `chance`), or, with `trophy`, is ordinary loot.
+    /// The count is what the bags hold; handing the quest in takes them.
     Collect,
     /// Find the place `place`.
     Explore,
@@ -108,12 +120,18 @@ pub struct Step {
     pub targets: Vec<String>,
     #[serde(default = "one")]
     pub count: u32,
-    /// What a collect step takes ("Redjaw fetish").
+    /// What a collect step takes, as the bags name it ("Bone Fetish").
     #[serde(default)]
     pub item: Option<String>,
-    /// Chance a kill of a target gives one `item`.
+    /// Chance a kill of a target leaves one `item` on its body.
     #[serde(default = "full")]
     pub chance: f32,
+    /// A collect step that takes ordinary loot: the trophies of this mob family
+    /// (`loot.json` → `mob_families`; "gnoll": Gnoll Fangs). They drop at their
+    /// usual odds whether or not the quest is taken. Without it, `item` is a
+    /// quest thing that exists only for this step.
+    #[serde(default)]
+    pub trophy: Option<String>,
     /// An explore step's place (a place id of the continent's map).
     #[serde(default)]
     pub place: Option<String>,
@@ -130,6 +148,54 @@ pub struct Step {
 
 fn one() -> u32 {
     1
+}
+
+/// The goods kind of things that exist only for a quest (never sold).
+pub const QUEST_KIND: &str = "quest";
+
+impl Step {
+    /// The quest thing this step drops: a collect step without `trophy`.
+    pub fn quest_thing(&self) -> Option<Goods> {
+        let name = self.item.as_ref()?;
+        if self.kind != StepKind::Collect || self.trophy.is_some() {
+            return None;
+        }
+        let slug: String = (name.chars())
+            .map(|c| {
+                if c.is_ascii_alphanumeric() {
+                    c.to_ascii_lowercase()
+                } else {
+                    '_'
+                }
+            })
+            .collect();
+        Some(Goods {
+            id: format!("quest_{slug}"),
+            name: name.clone(),
+            kind: QUEST_KIND.into(),
+            value: 0,
+            weight: 0.1,
+        })
+    }
+
+    /// Whether this step is a collect step that takes `g` from the bags.
+    pub fn takes(&self, g: &Goods) -> bool {
+        if self.kind != StepKind::Collect {
+            return false;
+        }
+        match &self.trophy {
+            // A family's trophies are `trophy_<family>_<value>` (`Rules::trophy`).
+            Some(f) => {
+                g.kind == "trophy"
+                    && g.id
+                        .strip_prefix("trophy_")
+                        .and_then(|r| r.strip_prefix(f.as_str()))
+                        .and_then(|r| r.strip_prefix('_'))
+                        .is_some_and(|v| !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit()))
+            }
+            None => self.quest_thing().is_some_and(|t| t.id == g.id),
+        }
+    }
 }
 
 fn full() -> f32 {
@@ -204,7 +270,8 @@ pub struct QuestFile {
 pub struct Active {
     /// The step it is on (`steps.len()`: every step done, back to the turn-in person).
     pub step: usize,
-    /// Kills, items or places counted on this step.
+    /// Kills or places counted on this step; on a collect step, how many of
+    /// its things the bags held when last looked at.
     pub have: u32,
 }
 
@@ -234,7 +301,8 @@ pub enum News {
     Accepted {
         quest: String,
     },
-    /// A count went up on the current step.
+    /// The count of the current step changed (a collect step's can fall:
+    /// things sold or destroyed).
     Progress {
         quest: String,
         step: usize,
@@ -253,6 +321,25 @@ pub enum News {
     Abandoned {
         quest: String,
     },
+}
+
+/// A quest thing a kill may leave on the body ([`QuestBook::drops`]).
+#[derive(Clone, Debug, PartialEq)]
+pub struct QuestDrop {
+    pub quest: String,
+    pub thing: Goods,
+    /// Chance in (0, 1].
+    pub chance: f32,
+}
+
+/// Why loot matters to a quest ([`QuestBook::wanted`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Wanted {
+    /// A quest the character is on takes it: its title, how many of them
+    /// count for it so far and how many it asks.
+    Now { title: String, have: u32, need: u32 },
+    /// A quest the character has not taken yet takes it: someone wants these.
+    Someone,
 }
 
 /// Who is talking to a person (filled into `{name}`, `{class}`, `{people}`).
@@ -423,9 +510,13 @@ impl QuestBook {
                 if s.count == 0 {
                     return Err(at("count 0"));
                 }
+                if s.trophy.is_some() && s.kind != StepKind::Collect {
+                    return Err(at("only a collect step takes trophies"));
+                }
                 match s.kind {
                     StepKind::Kill | StepKind::Collect => {
-                        if s.targets.is_empty() {
+                        // Trophies drop from their whole family; targets are for the rest.
+                        if s.targets.is_empty() && s.trophy.is_none() {
                             return Err(at("no targets"));
                         }
                         if let Some(t) = s.targets.iter().find(|t| !creature(t)) {
@@ -436,6 +527,23 @@ impl QuestBook {
                         }
                         if !(s.chance > 0.0 && s.chance <= 1.0) {
                             return Err(at("chance must be in (0, 1]"));
+                        }
+                        if let Some(f) = &s.trophy {
+                            // The journal and the bags name the same thing.
+                            let name = rules.loot.mob_families.get(f).map(|x| x.trophy.as_str());
+                            match name {
+                                Some(n) if !n.is_empty() && Some(n) == s.item.as_deref() => {}
+                                Some(n) if !n.is_empty() => {
+                                    return Err(at(&format!(
+                                        "family `{f}` drops `{n}`: the item must be named so"
+                                    )))
+                                }
+                                _ => {
+                                    return Err(at(&format!(
+                                        "`{f}` is not a loot.json mob family with a trophy"
+                                    )))
+                                }
+                            }
                         }
                     }
                     StepKind::Explore => {
@@ -757,9 +865,9 @@ impl QuestBook {
         })
     }
 
-    /// The character killed (or helped kill) a `creature`. `roll` in [0, 1)
-    /// decides collect drops (one roll per kill).
-    pub fn on_kill(&self, log: &mut QuestLog, creature: &str, roll: f32) -> Vec<News> {
+    /// The character killed (or helped kill) a `creature`: kill steps count.
+    /// (Collect steps count what the bags hold: [`QuestBook::on_items`].)
+    pub fn on_kill(&self, log: &mut QuestLog, creature: &str) -> Vec<News> {
         let ids: Vec<String> = log.active.keys().cloned().collect();
         let mut news = vec![];
         for id in ids {
@@ -768,16 +876,121 @@ impl QuestBook {
             let Some(s) = q.steps.get(a.step) else {
                 continue;
             };
-            let counts = match s.kind {
-                StepKind::Kill => true,
-                StepKind::Collect => roll < s.chance,
-                _ => false,
-            };
-            if counts && s.targets.iter().any(|t| t == creature) {
+            if s.kind == StepKind::Kill && s.targets.iter().any(|t| t == creature) {
                 news.extend(self.count(log, &id, s));
             }
         }
         news
+    }
+
+    /// The quest things a slain `creature` may leave for a character with
+    /// `log`: one for each collect step they are on that names it and still
+    /// lacks things (`held`: how many of a step's things they have).
+    pub fn drops(
+        &self,
+        log: &QuestLog,
+        creature: &str,
+        held: &dyn Fn(&Step) -> u32,
+    ) -> Vec<QuestDrop> {
+        let mut out = vec![];
+        for (id, a) in &log.active {
+            let Some(s) = self.quest(id).and_then(|q| q.steps.get(a.step)) else {
+                continue;
+            };
+            let Some(thing) = s.quest_thing() else {
+                continue;
+            };
+            if s.targets.iter().any(|t| t == creature) && held(s) < s.count {
+                out.push(QuestDrop {
+                    quest: id.clone(),
+                    thing,
+                    chance: s.chance,
+                });
+            }
+        }
+        out
+    }
+
+    /// The character's bags changed (or a quest was taken): collect steps
+    /// count what the bags hold now (`held`: how many of a step's things).
+    /// A step with enough is done; one whose things are gone again (sold,
+    /// destroyed) is open again, even when the quest had moved on.
+    pub fn on_items(&self, log: &mut QuestLog, held: &dyn Fn(&Step) -> u32) -> Vec<News> {
+        let ids: Vec<String> = log.active.keys().cloned().collect();
+        let mut news = vec![];
+        for id in ids {
+            let Some(q) = self.quest(&id) else { continue };
+            loop {
+                let a = log.active.get_mut(&id).expect("listed above");
+                let lost = (q.steps.iter().take(a.step))
+                    .position(|s| s.kind == StepKind::Collect && held(s) < s.count);
+                if let Some(i) = lost {
+                    (a.step, a.have) = (i, held(&q.steps[i]));
+                    news.push(News::Progress {
+                        quest: id.clone(),
+                        step: i,
+                        have: a.have,
+                        need: q.steps[i].count,
+                    });
+                    break;
+                }
+                let Some(s) = q.steps.get(a.step) else { break };
+                if s.kind != StepKind::Collect {
+                    break;
+                }
+                let have = held(s).min(s.count);
+                if have != a.have {
+                    a.have = have;
+                    news.push(News::Progress {
+                        quest: id.clone(),
+                        step: a.step,
+                        have,
+                        need: s.count,
+                    });
+                }
+                if have < s.count {
+                    break;
+                }
+                // Done; the next step may be one the bags already answer.
+                news.extend(self.advance(log, &id));
+            }
+        }
+        news
+    }
+
+    /// The collect steps of `quest`: what handing it in takes from the bags
+    /// (`count` of what each [`Step::takes`]).
+    pub fn takes(&self, quest: &str) -> Vec<&Step> {
+        (self.quest(quest).into_iter())
+            .flat_map(|q| q.steps.iter())
+            .filter(|s| s.kind == StepKind::Collect)
+            .collect()
+    }
+
+    /// Why `g` matters to a quest, for a character with `log`: a quest they
+    /// are on takes it, or one they have not taken yet does (worth finding
+    /// its giver before selling). `None` when no quest takes it any more.
+    pub fn wanted(&self, log: &QuestLog, g: &Goods) -> Option<Wanted> {
+        let mut someone = false;
+        for q in &self.file.quests {
+            let Some((i, s)) = q.steps.iter().enumerate().find(|(_, s)| s.takes(g)) else {
+                continue;
+            };
+            if let Some(a) = log.active.get(&q.id) {
+                let have = match a.step.cmp(&i) {
+                    std::cmp::Ordering::Less => 0,
+                    std::cmp::Ordering::Equal => a.have.min(s.count),
+                    std::cmp::Ordering::Greater => s.count,
+                };
+                return Some(Wanted::Now {
+                    title: q.title.clone(),
+                    have,
+                    need: s.count,
+                });
+            }
+            someone |= !log.done.contains(&q.id);
+        }
+        someone.then_some(Wanted::Someone)
     }
 
     /// The character came to `place`.
