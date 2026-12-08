@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.152 (2026-12-08)
+- **No more falling through the world after dying** (Arnd). A slain player gets up at home (where they entered the world); when that is far from where they fell, its ground had not streamed in yet and they dropped below the world. Now a player put down far away waits in place, out of the physics, until the solid ground under them is loaded, then walks again (`game/src/arrival.rs`, with a regression test). Ground that never loads within 60 s stops the game with an error instead of an endless fall. Verify reports count `waits for the ground after being put down`.
+
+## 0.151 (2026-12-08)
+- **Road cuts in rock country stand as cliff walls** (Arnd: the Red Crags road was smooth and boring). Where a road cuts deep through high ground in a region whose recipe has `cuts` (Red Crags, Pineward March), the sides rise as near-sheer walls in the region's banded cliff rock over a ragged talus apron, instead of laying back as smooth slopes; fallen blocks gather on the apron (`Continent::cut_talus`). Recipe field `stone: "sandstone"` gives a region warm banded sandstone rocks instead of grey (Red Crags, Bloodsteppe); the standing stones stay grey. Shots `calibration/regions/red_crags/shots/road*-v3.png`.
+
 ## 0.150 (2026-12-08)
 - **Title screen, third pass** (Arnd). The words on the plates are hand-lettered (one sheet of star-atlas capitals from the image model, `tools/title/lettering.png`); a hovered plate still glows but glides out without the wiggle. The walls are old stone: chipped, pillowed blocks, lime bloom, grime low down, rain streaks under the opening, a plinth and a string course. The candle table is a round, worn oak table on a turned pedestal, with an open star atlas, an ink pot and quill, and the astrolabe on a stand. A soft moonbeam falls through the opening onto the orrery, the cat watches the pointer and swats at a passing moon (Engine 0.209: hand IK on front paws), the globe spins when clicked and the telescope pans the sky. Shots: `calibration/title/shots/pass5.jpg`, `pass5_table.jpg`.
 

@@ -17,6 +17,7 @@
 //! `main.rs` wires them into one per-frame closure.
 
 pub mod ambient;
+pub mod arrival;
 pub mod bard_music;
 pub mod bodies;
 pub mod bot;
