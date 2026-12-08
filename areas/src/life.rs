@@ -149,6 +149,14 @@ pub struct PatrolRecipe {
     /// Length of each leg (m).
     pub leg_m: [f32; 2],
     pub pause_s: [f32; 2],
+    /// How far one walks behind the one in front of it (m): about two
+    /// body lengths (a rat pack close, a lion pride wide).
+    #[serde(default = "file_m")]
+    pub file_m: f32,
+}
+
+fn file_m() -> f32 {
+    3.2
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -306,6 +314,11 @@ impl LifeData {
                 {
                     why.push(format!(
                         "camp recipe {id}: a patrol has 1 or more legs of 10 m or more"
+                    ));
+                }
+                if !(0.8..=10.0).contains(&p.file_m) {
+                    why.push(format!(
+                        "camp recipe {id}: file_m is 0.8 to 10 m between walkers"
                     ));
                 }
             }
@@ -779,11 +792,12 @@ fn make(
     });
     let patrol = match &recipe.patrol {
         Some(p) => {
-            // Its places in the file: two abreast, a step and a half apart.
+            // Its places in the file: two abreast, staggered, `file_m` apart.
+            let f = p.file_m;
             for (i, m) in mobs.iter_mut().enumerate() {
                 m.at = [
-                    if i % 2 == 1 { 2.0 } else { 0.0 },
-                    (i / 2) as f32 * 3.2 + (i % 2) as f32 * 1.0,
+                    if i % 2 == 1 { f * 0.65 } else { 0.0 },
+                    (i / 2) as f32 * f + (i % 2) as f32 * f * 0.35,
                 ];
             }
             Some((round(continent, at, p, &mut rng, home)?, p.pause_s))

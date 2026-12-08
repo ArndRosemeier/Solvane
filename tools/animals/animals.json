@@ -309,6 +309,90 @@
     "Lying_Breathing_01": "",
     "Sitting_Idle_01": ""
    }
+  },
+  "brown-bear": {
+   "clips": {
+    "Idle": "",
+    "Idle_Breathing_01": "",
+    "Walk": "",
+    "Trot": "",
+    "Run": "",
+    "Attack_Run_01_AttackF": "",
+    "Attack_IdleAngry_01_High": "",
+    "Hit_Idle_F01": "",
+    "Death_Idle_R01": "",
+    "Sitting_Idle_01": "",
+    "Lying_Idle_01": ""
+   }
+  },
+  "lynx": {
+   "clips": {
+    "Idle": "",
+    "idle_shake_01": "",
+    "walk_fwd_01": "",
+    "trot_fwd_01": "",
+    "run_fwd_01": "",
+    "hunting_success": "",
+    "hit_chest_lft_01": "",
+    "dead_reaction_lft_01": "",
+    "idle_stretching_01": ""
+   }
+  },
+  "warthog": {
+   "clips": {
+    "Idle": "",
+    "Idle_Breathing": "",
+    "WalkMedium_F": "",
+    "TrotFast_F": "",
+    "RunFast_F": "",
+    "GrazingOnSpotA2IdleThreat": "",
+    "GrazingOnSpotA_1": "",
+    "WalkSlowWounded2Lying": "",
+    "Lying_Breathing": "",
+    "Sitting_1": ""
+   }
+  },
+  "lion": {
+   "clips": {
+    "Idle": "",
+    "walk_fwd_01": "",
+    "trot_fwd_01": "",
+    "run_fwd_01": "",
+    "attack_fwd_01": "",
+    "hit_chest_lft_01": "",
+    "dead_trot_01": "",
+    "roar": "",
+    "idle_rest_grooming_01": "",
+    "idle_rest_yawn_01": ""
+   }
+  },
+  "lioness": {
+   "from": "lioness-1",
+   "clips": {
+    "Idle": "",
+    "walk_fwd_01": "",
+    "trot_fwd_01": "",
+    "run_fwd_01": "",
+    "attack_fwd_01": "",
+    "hit_chest_lft_01": "",
+    "dead_trot_01": "",
+    "roar": "",
+    "idle_rest_grooming_01": "",
+    "idle_rest_yawn_01": ""
+   }
+  },
+  "puma": {
+   "clips": {
+    "Idle": "",
+    "walk_fwd": "",
+    "trot_fwd": "",
+    "run_fwd": "",
+    "attack_fwd": "",
+    "hit_chest_lft": "",
+    "dead_trot": "",
+    "idle_rest_grooming": "",
+    "idle_smell_air": ""
+   }
   }
  }
 }

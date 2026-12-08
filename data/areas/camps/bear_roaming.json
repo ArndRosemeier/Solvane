@@ -1,0 +1,28 @@
+{
+  "note": "A lone brown bear working its way through the woods (bible 03: grizzlies in the Pineward).",
+  "id": "bear_roaming",
+  "name": "Brown bear",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      90
+    ],
+    "pause_s": [
+      20,
+      45
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "highland_brown_bear",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

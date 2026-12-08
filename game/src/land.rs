@@ -632,6 +632,8 @@ fn generate_models() -> EngineResult<ModelSets> {
     let dry_shrub = build_all(&[0u32, 1, 2], |&k| {
         shrub_model_in_bloom(k + 3, Bloom::new(rgb(176, 178, 146), 1.0))
     })?;
+    // Rust-red steppe brush (the Bloodsteppe).
+    let rust_shrub = build_all(&[0u32, 1, 2], |&k| shrub_model_in_bloom(k + 6, Bloom::new(rgb(168, 74, 46), 0.9)))?;
     for (name, set) in [
         ("cypress", cyp),
         ("oak", oak),
@@ -640,9 +642,10 @@ fn generate_models() -> EngineResult<ModelSets> {
         ("juniper", juniper),
         ("acacia", acacia),
         ("dry_shrub", dry_shrub),
+        ("rust_shrub", rust_shrub),
     ] {
         let footing = |t: &TreeModel| match name {
-            "shrub" | "dry_shrub" => Footing::None,
+            "shrub" | "dry_shrub" | "rust_shrub" => Footing::None,
             // A cypress is green to the ground: most of its column is solid.
             "cypress" => Footing::Trunk { radius: t.trunk_radius.max(t.crown_radius * 0.6), height: t.height * 0.8 },
             // The trunk up to the crown: one walks under the branches.
@@ -762,6 +765,8 @@ const BRUSH: OpenRule = OpenRule {
     clear: 2.5,
     sink: 0.0,
 };
+/// Standing stones: tall weathered monoliths in loose groups (recipe `monoliths`).
+const MONOLITH: OpenRule = OpenRule { salt: 8, spacing: 28.0, density: 0.5, scale: [1.6, 3.0], max_slope: 0.3, clear: 6.0, sink: 0.3 };
 /// Fallen blocks on the talus under cliffs (regions with landforms).
 const TALUS: OpenRule = OpenRule {
     salt: 6,
@@ -923,7 +928,7 @@ impl Land {
             let Some((amount, _)) = share(rule, x, z) else { return false };
             noise::unit(noise::hash3(seed ^ rule.salt as u64, (x * 4.0) as i64, (z * 4.0) as i64)) < amount
         };
-        for rule in [&FOREST, &GROVE, &LONE, &SHRUB, &BRUSH, &ROCK, &TALUS] {
+        for rule in [&FOREST, &GROVE, &LONE, &SHRUB, &BRUSH, &ROCK, &TALUS, &MONOLITH] {
             let places = Scatter::new(tile.seed() ^ rule.salt.wrapping_mul(0x2F6B_3A1D))
                 .rect(min.x, min.y, max.x, max.y)
                 .spacing(rule.spacing)
@@ -935,7 +940,13 @@ impl Land {
             for (i, p) in places.into_iter().enumerate() {
                 let Some((_, kind)) = share(rule, p.position.x, p.position.z) else { continue };
                 let Some(model) = self.models.by_kind(kind, i as u64 ^ tile.seed() as u64) else { continue };
-                let place = if rule.sink > 0.0 {
+                let place = if rule.salt == MONOLITH.salt {
+                    // Stood on end, grey (no region tint), leaning a little.
+                    let s = p.scale;
+                    let at = p.position - Vec3::Y * s * rule.sink;
+                    let lean = (p.yaw_degrees * 7.3).sin() * 4.0;
+                    Place::new(at.x, at.y, at.z).with_yaw_deg(p.yaw_degrees).with_roll_deg(lean).with_stretch(Vec3::new(s * 0.75, s * 3.6, s * 0.65))
+                } else if rule.sink > 0.0 {
                     let s = p.scale * 1.4;
                     let at = p.position - Vec3::Y * s * rule.sink;
                     let place = Place::new(at.x, at.y, at.z)

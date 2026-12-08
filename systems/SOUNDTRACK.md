@@ -22,7 +22,7 @@ of choice (`places`):
 | Under a roof outside a town: a cave, a barrow, a dungeon (`lands.<region>.under`) | cave, crypt, vault |
 | A settlement, by its culture (`towns`), within its footprint and `town_edge_m` more | day and night |
 | A fight (`lands.<region>.combat`, `under_combat`) | combat, combat_dark, combat_dry |
-| The front end (`menu`) | theme |
+| The front end (`menu`) | title_orrery, then title_heroic after a short pause (`gap_s.menu`), and on in turn (each list holds one piece, so the freshest-first rule alternates them) |
 
 The lands share pieces with their neighbours as second choices (the downs play their own
 five, then the riverlands' and the vale's), so a land sounds like itself first and still

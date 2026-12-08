@@ -759,7 +759,8 @@
       "rank": "standard",
       "where": [
         "gnollcrag_warrens",
-        "grom_vash_the_red_crags"
+        "grom_vash_the_red_crags",
+        "the_eastern_bloodsteppe"
       ],
       "faction": "redjaw_gnolls",
       "note": "The Redjaws' kept beasts: the chained beasts at the palisade and Grizzak's hound-guards are war-hyenas (Arnd, 2026-12-06)."
@@ -792,6 +793,21 @@
       ]
     },
     {
+      "id": "wharf_rat",
+      "name": "Wharf rat",
+      "family": "beast",
+      "levels": [
+        1,
+        5
+      ],
+      "rank": "minion",
+      "where": [
+        "valenport_the_harbor_wards",
+        "suncoast_downs"
+      ],
+      "note": "Packs of 3-5 from the harbour drains; the cavern rat's smaller kin."
+    },
+    {
       "id": "cistern_ooze",
       "name": "Cistern ooze",
       "family": "ooze",
@@ -803,6 +819,20 @@
       "where": [
         "gnollcrag_warrens"
       ]
+    },
+    {
+      "id": "bilge_ooze",
+      "name": "Bilge ooze",
+      "family": "ooze",
+      "levels": [
+        2,
+        6
+      ],
+      "rank": "standard",
+      "where": [
+        "valenport_the_harbor_wards"
+      ],
+      "note": "Crept out of Valenport's drains; slow, sits in damp hollows."
     },
     {
       "id": "ivory_skeleton",
@@ -865,6 +895,20 @@
       ]
     },
     {
+      "id": "crag_warthog",
+      "name": "Crag warthog",
+      "family": "ursine",
+      "levels": [
+        2,
+        8
+      ],
+      "rank": "standard",
+      "where": [
+        "grom_vash_the_red_crags"
+      ],
+      "note": "Sounders of the Red Crags' scrub (bible 03: warthogs)."
+    },
+    {
       "id": "crownlands_puma",
       "name": "Crownlands puma",
       "family": "feline",
@@ -878,6 +922,49 @@
         "the_eastern_bloodsteppe",
         "the_ironspine_highlands"
       ]
+    },
+    {
+      "id": "pine_lynx",
+      "name": "Pineward lynx",
+      "family": "feline",
+      "levels": [
+        3,
+        9
+      ],
+      "rank": "standard",
+      "where": [
+        "oakhaven_the_pineward_march",
+        "brambleford_vale"
+      ],
+      "note": "A lone hunter of the pine woods and the vale's edges."
+    },
+    {
+      "id": "steppe_lion",
+      "name": "Steppe lion",
+      "family": "feline",
+      "levels": [
+        12,
+        22
+      ],
+      "rank": "standard",
+      "where": [
+        "the_eastern_bloodsteppe"
+      ],
+      "note": "Leads a pride on the Bloodsteppe (bible 03: lions)."
+    },
+    {
+      "id": "steppe_lioness",
+      "name": "Steppe lioness",
+      "family": "feline",
+      "levels": [
+        10,
+        20
+      ],
+      "rank": "standard",
+      "where": [
+        "the_eastern_bloodsteppe"
+      ],
+      "note": "The pride's hunters."
     },
     {
       "id": "mire_alligator",
