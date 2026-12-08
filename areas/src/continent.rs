@@ -623,10 +623,77 @@ impl Continent {
                 let side = (shoulder(&self.roads[r.road].class) + (h - r.height).abs() * 1.5 * lay)
                     .min(CUT_REACH_M);
                 let w = 1.0 - smoothstep(flat, flat + side, r.distance);
-                h + (r.height - h) * w
+                let laid = h + (r.height - h) * w;
+                // In rock country a deep cut stands as a wall over a talus apron.
+                match self.cut_wall(x, z, h, &r) {
+                    Some((walled, k)) => laid + (walled.min(h).max(r.height) - laid) * k * lay,
+                    None => laid,
+                }
             }
             None => h,
         }
+    }
+
+    /// The cut spec that holds at a point and how much (region blend).
+    fn cut_spec(&self, x: f32, z: f32) -> Option<(recipes::CutSpec, f32)> {
+        let mut spec = None;
+        let mut k = 0.0;
+        for (r, w) in self.regions_at(x, z) {
+            if let Some(c) = self.recipes.recipes.get(r).and_then(|r| r.as_ref()).and_then(|r| r.cuts) {
+                spec.get_or_insert(c);
+                k += w;
+            }
+        }
+        spec.map(|s| (s, k.min(1.0)))
+    }
+
+    /// A walled road cut at a point: the height the wall profile gives and
+    /// how much it holds (0 where the region lays its cuts back or the cut
+    /// is shallow). `h` is the land before the road.
+    fn cut_wall(&self, x: f32, z: f32, h: f32, r: &RoadNear) -> Option<(f32, f32)> {
+        let depth = h - r.height;
+        if depth < 1.5 {
+            return None;
+        }
+        let (spec, k) = self.cut_spec(x, z)?;
+        let k = k * smoothstep(1.5, 4.0, depth);
+        let (apron, wall) = self.cut_profile(x, z, depth, &spec);
+        let d = (r.distance - r.width_m * 0.5 - 1.5).max(0.0);
+        let rise = if d < apron {
+            // Concave: steepest under the wall.
+            let t = d / apron;
+            spec.talus * t * t
+        } else {
+            spec.talus + (1.0 - spec.talus) * smoothstep(0.0, 1.0, (d - apron) / wall)
+        };
+        Some((r.height + depth * rise, k))
+    }
+
+    /// Width of a cut's talus apron and wall at a point, ragged along the road.
+    fn cut_profile(&self, x: f32, z: f32, depth: f32, spec: &recipes::CutSpec) -> (f32, f32) {
+        let s = self.map.seed ^ 0xC07;
+        let n = fbm2(s, x / 19.0, z / 19.0, 3);
+        let m = fbm2(s ^ 0x55, x / 7.0, z / 7.0, 2);
+        let apron = (depth * 0.7).min(spec.talus_m) * (0.75 + 0.5 * (n * 0.5 + 0.5)) + 0.5;
+        let wall = depth * spec.batter * (0.6 + 0.8 * (m * 0.5 + 0.5)) + 0.6;
+        (apron, wall)
+    }
+
+    /// How much a point lies on the talus apron of a walled road cut, 0..1
+    /// (fallen blocks gather there).
+    pub fn cut_talus(&self, x: f32, z: f32) -> f32 {
+        let Some(r) = self.road_at(x, z) else { return 0.0 };
+        let h = self.padded(x, z);
+        let depth = h - r.height;
+        if depth < 3.0 {
+            return 0.0;
+        }
+        let Some((spec, k)) = self.cut_spec(x, z) else { return 0.0 };
+        let (apron, _) = self.cut_profile(x, z, depth, &spec);
+        let d = r.distance - r.width_m * 0.5 - 1.5;
+        let lay = smoothstep(0.0, PATCH_EASE_M, self.outside_patch(x, z));
+        // Thickest just under the wall, thin out towards the road.
+        k * lay * smoothstep(0.0, apron * 0.5, d) * (1.0 - smoothstep(apron * 0.8, apron + 0.3, d))
     }
 
     /// The continent's own land at a point, outside any authored map.
@@ -949,7 +1016,8 @@ impl Continent {
                     let talus =
                         (lf.talus
                             .powf(0.7)
-                            .max(smoothstep(g.steep[0], g.steep[0] * 1.3, slope)))
+                            .max(smoothstep(g.steep[0], g.steep[0] * 1.3, slope))
+                            .max(if rc.cuts.is_some() { self.cut_talus(x, z) } else { 0.0 }))
                             * (1.0 - cliff);
                     let top = (lf.top * (1.0 - cliff - talus)).max(0.0);
                     let open = (1.0 - cliff - talus - top).max(0.0);
