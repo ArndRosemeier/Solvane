@@ -57,6 +57,46 @@
       "color": "text",
       "outline": "outline",
       "outline_width": 1.5
+    },
+    "ink_region_map": {
+      "font": "ink_caps",
+      "size": 17,
+      "color": "ink_soft"
+    },
+    "ink_place": {
+      "font": "ink_caps",
+      "size": 23,
+      "color": "ink",
+      "outline": "#f3e7c6@0.55",
+      "outline_width": 2.0
+    },
+    "ink_place_small": {
+      "font": "ink_caps",
+      "size": 19,
+      "color": "ink",
+      "outline": "#f3e7c6@0.55",
+      "outline_width": 1.8
+    },
+    "ink_minor_map": {
+      "font": "ink_caps",
+      "size": 15,
+      "color": "ink",
+      "outline": "#f3e7c6@0.5",
+      "outline_width": 1.6
+    },
+    "ink_small_map": {
+      "font": "ink_italic",
+      "size": 14,
+      "color": "ink",
+      "outline": "#f3e7c6@0.5",
+      "outline_width": 1.5
+    },
+    "legend": {
+      "font": "title",
+      "size": 14,
+      "color": "brass_hi",
+      "outline": "outline",
+      "outline_width": 1.2
     }
   }
 }

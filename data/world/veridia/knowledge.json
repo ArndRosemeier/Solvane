@@ -1,0 +1,22 @@
+{
+  "note": "What every citizen of Veridia knows of the land: drawn in ink on a new character's map (world map and minimap). Everything else is charted as the character (or their party) goes there. Ids are map.json ids. A change here needs the map art baked again: cargo run --release -p solvane_game --example atlas (systems/MAP.md).",
+  "coast": true,
+  "regions": "all",
+  "ridges": ["pineward_crest", "gnollcrag_tooth", "griffin_hills", "grom_vash_mesa"],
+  "rivers": ["valen", "dusk"],
+  "lakes": ["mirrormere", "waymere", "fen_a"],
+  "roads": ["kings_causeway", "shire_road", "steppe_highway", "watch_road", "crag_road", "fen_road", "blight_road", "coastal_spur"],
+  "forests": ["oakhaven_the_pineward_march", "brambleford_vale", "duskhollow_fen"],
+  "places": [
+    "valenport", "oakhaven", "brambleford", "grom_vash",
+    "millwrights_crossing", "wayfarers_rest", "ashbury", "cider_press_commons",
+    "three_arches_toll_bridge", "lighthouse_of_solarius",
+    "west_way_spire", "bloodsteppe_way_spire", "iron_quarantine_wall"
+  ],
+  "chart": {
+    "note": "cell_m: size of one charted cell; sight_m: how far around a player the land is charted; place_m: how near (beyond its footprint) a place must be to be charted, which also charts its whole footprint.",
+    "cell_m": 16,
+    "sight_m": 190,
+    "place_m": 60
+  }
+}

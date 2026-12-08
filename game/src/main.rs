@@ -59,6 +59,7 @@ use solvane_game::space::LandSpace;
 use solvane_game::title::{Title, TitleOut};
 use solvane_game::townsfolk::{Folk, FolkSpec};
 use solvane_game::wildlife::Wildlife;
+use solvane_game::world_map::{Charting, MapUi, MapView};
 use solvane_game::{item_view, land, view};
 use solvane_rules::fight::{Cause, FightEvent};
 use solvane_rules::quests::QuestBook;
@@ -94,6 +95,45 @@ fn walker(scale: f32) -> Character {
 fn ground_at(land: &Continent, p: Vec3) -> f32 {
     // (Under the land, in a dungeon: its floor.)
     solvane_game::dungeon::ground_under(land, p.x, p.z, p.y)
+}
+
+/// The way round a doorway and in from behind (the portal demo): beside
+/// it, behind it, and a point through it.
+fn round_doorway(at: Vec3, yaw_deg: f32) -> [Vec3; 3] {
+    let y = yaw_deg.to_radians();
+    let (out, right) = (
+        Vec3::new(y.sin(), 0.0, y.cos()),
+        Vec3::new(y.cos(), 0.0, -y.sin()),
+    );
+    [at + right * 3.4 + out * 0.5, at - out * 5.0, at + out * 3.0]
+}
+
+/// Whether a walker gets from `from` along `way` with nothing in it: no
+/// wall, trunk or rock, no step in the ground.
+fn way_is_free(world: &World, land: &Continent, me: EntityId, from: Vec3, way: &[Vec3]) -> bool {
+    let on_ground = |p: Vec3| Vec3::new(p.x, ground_at(land, p), p.z);
+    let mut a = on_ground(from);
+    for &b in way {
+        let b = on_ground(Vec3::new(b.x, a.y, b.z));
+        let steps = (a.distance(b) / 0.4).ceil().max(1.0) as usize;
+        let mut last = a.y;
+        for k in 0..=steps {
+            let p = on_ground(a.lerp(b, k as f32 / steps as f32));
+            if (p.y - last).abs() > 0.35 || world.solid_blocks(p, 0.5) {
+                return false;
+            }
+            last = p.y;
+        }
+        let (c, d) = (a + Vec3::Y * 1.1, b + Vec3::Y * 1.1);
+        if world
+            .cast_sphere_ignoring(c, (d - c).normalize_or_zero(), 0.35, c.distance(d), me)
+            .is_some()
+        {
+            return false;
+        }
+        a = b;
+    }
+    true
 }
 
 /// The camp the demo bot fights at.
@@ -798,8 +838,17 @@ fn main() -> EngineResult<()> {
                 "Grakka{}",
                 ["a", "o", "u", "ash", "ul"][(now_s() % 5) as usize]
             );
-            f.script(
-                vec![
+            // SOLVANE_FRONT_SHOT=<people>[,<people>...]: creation shows each
+            // people for 3 s and never begins (calibration shots of the room).
+            let steps = match setting("SOLVANE_FRONT_SHOT") {
+                Some(list) => {
+                    let mut steps = vec![(0.5, Step::NewCharacter)];
+                    for (i, p) in list.split(',').enumerate() {
+                        steps.push((1.0 + 3.0 * i as f32, Step::People(p.trim().into())));
+                    }
+                    steps
+                }
+                None => vec![
                     (0.5, Step::NewCharacter),
                     (1.0, Step::People("orc".into())),
                     (1.5, Step::Class("shaman".into())),
@@ -807,23 +856,36 @@ fn main() -> EngineResult<()> {
                     (2.5, Step::Name(name)),
                     (3.0, Step::Begin),
                 ],
-                7,
-            );
+            };
+            f.script(steps, 7);
         }
         Some(f)
     };
     // The title screen comes first whenever the front end does, except in
     // the scripted front end demo.
     let light = LightFile::load(&root().join("../data/looks/light.json")).map_err(bad)?;
-    let mut title = match &front {
-        Some(f) if !front_demo => {
+    // The front end stands in an alcove of the title's room: the room lives
+    // on behind it (in the scripted front end demo too).
+    let mut in_front = front_demo;
+    let mut title = match front.as_mut() {
+        Some(f) if front_demo => {
+            let t = Title::new(&root(), &light, false)?;
+            f.set_room(t.room_turn());
+            Some(t)
+        }
+        Some(f) => {
             let mut t = Title::new(&root(), &light, f.has_characters() || title_demo)?;
+            f.set_room(t.room_turn());
             if title_demo {
                 let pick = match setting("SOLVANE_TITLE_PICK").as_deref() {
                     Some("continue") => TitleOut::Continue,
                     _ => TitleOut::NewCharacter,
                 };
-                t.script(vec![(8.0, None), (12.0, Some(pick))]);
+                // SOLVANE_TITLE_PICK=none: no pick, the room plays on
+                // (to shoot the griffin's whole flight).
+                if setting("SOLVANE_TITLE_PICK").as_deref() != Some("none") {
+                    t.script(vec![(8.0, None), (12.0, Some(pick))]);
+                }
                 t.cat_awake();
             }
             Some(t)
@@ -871,6 +933,8 @@ fn main() -> EngineResult<()> {
             }
             // Escape is the game's: it clears the target or opens the game menu.
             world.set_escape_quits(false);
+            // "What's new" lists Solvane's own changes first, Engine's below.
+            world.set_game_changelog("Solvane", include_str!("../../CHANGELOG.md"));
             // The guard on the main thread: every frame of 25 ms or more is
             // written here with the step that took the time (the game's own
             // parts by name, see `Parts`), and whether the main thread
@@ -905,6 +969,9 @@ fn main() -> EngineResult<()> {
                 let (c, how) = (c.clone(), how.clone());
                 entering = None;
                 f.leave(world);
+                if let Some(mut t) = title.take() {
+                    t.leave(world);
+                }
                 front_music.stop(world, 4.0);
                 play = Some(start_play(rules, Some(c), front_demo, how)?);
             }
@@ -914,23 +981,46 @@ fn main() -> EngineResult<()> {
             front_music.update(world, &soundtrack::Now::menu(), frame.dt)?;
         }
         if let Some(t) = title.as_mut() {
-            let out = t.frame(world, frame, &light)?;
-            if out == TitleOut::Stay {
+            if in_front {
+                t.ambient(world, frame, &light)?;
+            } else {
+                // The front end's chamber is built (and its figure dressed)
+                // while the title shows, so the glide finds it ready.
+                f.prepare(world, frame.time)?;
+                let out = t.frame(world, frame, &light)?;
+                if out == TitleOut::Stay {
+                    return Ok(());
+                }
+                let open = match out {
+                    TitleOut::Quit => {
+                        world.request_exit();
+                        None
+                    }
+                    TitleOut::Continue => match f.newest() {
+                        Some(c) => {
+                            entering = Some((c, Coop::Solo, 0));
+                            None
+                        }
+                        None => Some(Open::Create),
+                    },
+                    TitleOut::Characters => Some(Open::List),
+                    TitleOut::Join => Some(Open::Join),
+                    TitleOut::NewCharacter | TitleOut::Stay => Some(Open::Create),
+                };
+                match open {
+                    // The room stays; the camera turns from the orrery to the dais.
+                    Some(at) => {
+                        f.open(at);
+                        f.glide_from(world, frame.time);
+                        in_front = true;
+                    }
+                    None => {
+                        t.leave(world);
+                        title = None;
+                    }
+                }
                 return Ok(());
             }
-            t.leave(world);
-            title = None;
-            match out {
-                TitleOut::Quit => world.request_exit(),
-                TitleOut::Continue => match f.newest() {
-                    Some(c) => entering = Some((c, Coop::Solo, 0)),
-                    None => f.open(Open::Create),
-                },
-                TitleOut::Characters => f.open(Open::List),
-                TitleOut::Join => f.open(Open::Join),
-                TitleOut::NewCharacter | TitleOut::Stay => f.open(Open::Create),
-            }
-            return Ok(());
         }
         match f.frame(world, frame)? {
             FrontOut::Stay => {}
@@ -1152,6 +1242,9 @@ fn start_play(
         "way_spire_portal"
     };
     let portal_demo = portal_demo || gate_demo;
+    // SOLVANE_PORTAL_SIDE=back: the portal demo walks round its doorway and
+    // goes in from behind (a spell's doorway has two faces).
+    let portal_from_behind = setting("SOLVANE_PORTAL_SIDE").is_some_and(|v| v == "back");
     // SOLVANE_DEMO=inn with SOLVANE_START=<town>:inn (or another open
     // house): walk in through the door, no fight.
     let inn_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "inn");
@@ -1609,6 +1702,20 @@ fn start_play(
         .as_ref()
         .map(|d| solvane_game::outfit::Wardrobe::new(d, rig.model.clone()));
     let mut inv_ui = InventoryUi::new(&root().join("ui"), item_looks.clone())?;
+    // The world map (M) and the minimap: the land as far as the character
+    // has charted it (systems/MAP.md). SOLVANE_MAP=open opens the map at
+    // the start (shots), =<zoom> opens it that close (1..6).
+    let mut charting = Charting::new(&continent.map, &root().join("../data")).map_err(bad)?;
+    if let Some(c) = &character {
+        charting.load(&c.chart);
+    }
+    let mut map_ui = MapUi::new(
+        &root().join("../assets"),
+        &continent.map.id,
+        UiSkin::load(root().join("ui/skin.json"))?,
+    )
+    .map_err(bad)?;
+    let map_shot = setting("SOLVANE_MAP");
     let mut loot_click = LootClick::default();
     // The player's face: blinks, and a wince when hit (morph targets of the Actors player).
     let mut face = solvane_game::face::Face::default();
@@ -2095,6 +2202,8 @@ fn start_play(
                 if let Some(new) =
                     host.character_save(who, c, front::WORLD, &map_id, played_s, now_s(), version())
                 {
+                    let mut new = new;
+                    new.chart = charting.save();
                     saves.save_character(&new).map_err(|e| bad(e.0))?;
                     character = Some(new);
                 }
@@ -2267,6 +2376,7 @@ fn start_play(
             && (paused || !targeting)
             && !inv_ui.open
             && !quest_ui.open()
+            && !map_ui.open
             && portal_menu.is_none()
         {
             paused = !paused;
@@ -2321,12 +2431,7 @@ fn start_play(
         {
             clock_s = SkyClock::hour_later(&rules.world, clock_s);
         }
-        frame.ui.text_styled(
-            Anchor::TopRight,
-            SkyClock::label(&rules.world, clock_s),
-            15.0,
-            rgb(225, 220, 205),
-        );
+        // The day and hour are on the minimap's plaque (world_map.rs).
         // Co-op: the code friends join with, and who is here.
         let coop_line = match &session {
             Session::Hosting(hs) => hs.code().map(|c| {
@@ -2384,6 +2489,8 @@ fn start_play(
             apply_grade(world, &light, cam.indoors)?;
         }
         if !demo && !paused {
+            let me_xz = world.world_transform(me)?.w_axis.truncate();
+            map_ui.keys(frame, [me_xz.x, me_xz.z]);
             inv_ui.keys(&frame.input);
             for i in quest_ui.keys(&frame.input, frame.ui.ctx(), talk_near.as_deref()) {
                 session.act(&mut host, who, i);
@@ -3292,7 +3399,7 @@ fn start_play(
             if ctx.input(|i| i.pointer.primary_clicked()) && ctx.wants_pointer_input() {
                 sounds.ui(world, "click")?;
             }
-            let open = inv_ui.open || quest_ui.open() || paused;
+            let open = inv_ui.open || quest_ui.open() || paused || map_ui.open;
             if open != ui_open {
                 sounds.ui(world, if open { "open" } else { "close" })?;
                 ui_open = open;
@@ -3349,6 +3456,8 @@ fn start_play(
             cam.place(world, &continent, me, feet, frame.dt);
             world.report("camera under a roof", format!("{:.2}", cam.indoors));
         }
+        // No doorway face between the camera and its player.
+        doorways.clear_view(world, feet + Vec3::Y)?;
         // SOLVANE_HERD: a shot of the n-th planted herd (nearest first; of one stock when
         // named), from 7 m off on the player's side and 2.6 m up, aimed at its middle animal.
         if let (Some((stock, n)), Some(l)) = (shot_herd.as_ref(), towns.livestock()) {
@@ -3487,7 +3596,20 @@ fn start_play(
             numbers_seen = numbers_seen.max(combat_hud.numbers(frame, world, &numbers));
         }
         // The HUD (moon-glass skin). The inventory screen has the whole frame: no HUD under it.
-        if let Some(v) = view::combat(&host, who).filter(|_| !inv_ui.open && !face_shot) {
+        // The chart grows round every player; the map's art arrives from its thread.
+        let players: Vec<(u8, [f32; 2])> =
+            host.players().map(|(p, a)| (p.0, [a.feet[0], a.feet[2]])).collect();
+        for name in charting.update(&players) {
+            combat_hud.say(format!("{name} is added to your map."), "gold");
+        }
+        map_ui.upload(frame.ui.ctx());
+        if let Some(z) = map_shot.as_deref().filter(|_| !map_ui.open) {
+            map_ui.set_open(true, now, [feet.x, feet.z]);
+            map_ui.zoom_to(z.parse().unwrap_or(1.0));
+        }
+        world.report("chart_cells", charting.chart.seen_count());
+        world.report("chart_places", charting.chart.places.len());
+        if let Some(v) = view::combat(&host, who).filter(|_| !inv_ui.open && !face_shot && !map_ui.open) {
             let walk = view::hud(&host, who);
             let party = view::party(&host, who);
             let target_model = v
@@ -3525,6 +3647,40 @@ fn start_play(
             if out.bags {
                 inv_ui.open = true;
             }
+        }
+        // The minimap over the HUD, or the map screen instead of it.
+        if !inv_ui.open && !face_shot {
+            let party: Vec<[f32; 2]> = host
+                .players()
+                .filter(|(p, _)| *p != who)
+                .map(|(_, a)| [a.feet[0], a.feet[2]])
+                .collect();
+            let foes: Vec<[f32; 2]> = host
+                .mobs()
+                .filter(|m| !m.gone && m.dead_since.is_none() && !m.underground)
+                .map(|m| [m.feet[0], m.feet[2]])
+                .filter(|f| (f[0] - feet.x).hypot(f[1] - feet.z) < 520.0)
+                .collect();
+            let walk = view::hud(&host, who);
+            let mv = MapView {
+                me: [feet.x, feet.z],
+                yaw_deg: drawn_yaw,
+                party: &party,
+                foes: &foes,
+                region: walk.as_ref().map_or("", |w| w.region.as_str()),
+                site: walk.as_ref().and_then(|w| w.site.as_deref()),
+                hour: SkyClock::sky_of(&rules.world, clock_s).0,
+                day: SkyClock::sky_of(&rules.world, clock_s).1 as u32 + 1,
+            };
+            if map_ui.open {
+                map_ui.screen(frame, &charting, &mv);
+                if map_shot.is_some() && now > 0.5 {
+                    world.check("the world map shows its land", map_ui.tiles_shown() > 0);
+                }
+            } else if view::combat(&host, who).is_some() {
+                map_ui.minimap(frame, &charting, &mv);
+            }
+            world.report("map_tiles_shown", map_ui.tiles_shown());
         }
 
         parts.mark(world, "hud");
@@ -3662,7 +3818,27 @@ fn start_play(
             if gate_demo && portal_step == 0 {
                 portal_menu = (now > 1.0 && now <= 3.0).then(|| demo_spell.to_string());
             }
-            if portal_step == 0 && now > 3.0 && known {
+            // From behind: first turn to where the way round the doorway
+            // will be free (it opens ahead of the caster, and a field wall
+            // may run there).
+            if portal_from_behind && portal_step == 0 && now > 2.0 {
+                let free = [180.0, 90.0, 270.0, 135.0, 225.0, 45.0, 315.0, 0.0]
+                    .into_iter()
+                    .map(|turn| order.yaw_deg + turn)
+                    .find(|yaw: &f32| {
+                        let y = yaw.to_radians();
+                        let at = feet
+                            + Vec3::new(y.sin(), 0.0, y.cos()) * solvane_game::host::DOOR_AHEAD_M;
+                        way_is_free(world, &continent, me, feet, &round_doorway(at, yaw + 180.0))
+                    });
+                world.check("a free way round the doorway", free.is_some());
+                if let Some(yaw_deg) = free {
+                    session.act(&mut host, who, Intent::Face { yaw_deg });
+                }
+                portal_step = 20;
+            }
+            let start = if portal_from_behind { 20 } else { 0 };
+            if portal_step == start && now > 3.0 && known {
                 session.act(
                     &mut host,
                     who,
@@ -3678,8 +3854,35 @@ fn start_play(
             let open_since = (host.doorways().iter())
                 .find(|d| d.to.as_deref() == Some(demo_to.as_str()))
                 .map(|d| d.until.unwrap_or(0.0) - open_s);
+            // Round the doorway first (beside it, then behind it), then in
+            // through its back face.
+            let near = (host.doorways().iter())
+                .find(|d| d.to.as_deref() == Some(demo_to.as_str()))
+                .map(|d| d.near.clone());
+            if let (10..=12, Some(near)) = (portal_step, &near) {
+                let way = round_doorway(Vec3::from_array(near.at), near.yaw_deg);
+                let to = way[portal_step as usize - 10];
+                let d = Vec3::new(to.x - feet.x, 0.0, to.z - feet.z);
+                if crossed > 0 {
+                    portal_step = 2;
+                } else if portal_step < 12 && d.length() < 0.5 {
+                    portal_step += 1;
+                    // Round it at a run, in through its back at a walk.
+                    if portal_step == 12 {
+                        session.act(&mut host, who, Intent::Walk(true));
+                    }
+                } else if angle_diff(d.x.atan2(d.z).to_degrees(), order.yaw_deg).abs() > 1.0 {
+                    session.act(
+                        &mut host,
+                        who,
+                        Intent::Face {
+                            yaw_deg: d.x.atan2(d.z).to_degrees(),
+                        },
+                    );
+                }
+            }
             if portal_step == 1 && open_since.is_some_and(|t| host.time_s() > t + 1.5) {
-                session.act(&mut host, who, Intent::Walk(true));
+                session.act(&mut host, who, Intent::Walk(!portal_from_behind));
                 session.act(
                     &mut host,
                     who,
@@ -3688,7 +3891,7 @@ fn start_play(
                         right: 0.0,
                     },
                 );
-                portal_step = 2;
+                portal_step = if portal_from_behind { 10 } else { 2 };
             }
             if portal_step == 2 && crossed_at.is_some_and(|t| now > t + 4.0) {
                 session.act(
@@ -3709,6 +3912,15 @@ fn start_play(
                 if now > t + 4.5 {
                     world.check("a portal doorway opened", doorways.opened >= 1);
                     world.check("the player walked through the doorway", crossed >= 1);
+                    if portal_from_behind {
+                        // In from behind comes out behind the far end.
+                        let y = n.door_yaw.to_radians();
+                        let out = Vec3::new(y.sin(), 0.0, y.cos());
+                        world.check(
+                            "in from behind the doorway, out behind its far end",
+                            (feet - Vec3::from_array(n.door)).dot(out) < -0.5,
+                        );
+                    }
                     let d = Vec3::new(n.door[0], 0.0, n.door[2])
                         .distance(Vec3::new(feet.x, 0.0, feet.z));
                     world.check(
@@ -4072,7 +4284,8 @@ fn start_play(
                     now_s(),
                     version(),
                 ) {
-                    Some(new) => {
+                    Some(mut new) => {
+                        new.chart = charting.save();
                         // A guest saves its character; the world is the host's.
                         let guest = session.guest();
                         let wrote = saves.save_character(&new).and_then(|_| {

@@ -18,6 +18,7 @@
 
 pub mod ambient;
 pub mod arrival;
+pub mod atlas;
 pub mod bard_music;
 pub mod bodies;
 pub mod bot;
@@ -58,6 +59,7 @@ pub mod portals;
 pub mod quest_check;
 pub mod quest_ui;
 pub mod remote;
+pub mod scrying;
 pub mod sky_clock;
 pub mod solids_check;
 pub mod sounds;
@@ -69,4 +71,5 @@ pub mod town_cats;
 pub mod towns;
 pub mod townsfolk;
 pub mod view;
+pub mod world_map;
 pub mod wildlife;

@@ -22,3 +22,17 @@ What they teach (composition, not a spec):
    moon-glass cards (portrait, name, people, class, level), actions in their own column, Delete small and red.
 4. Pause: one narrow panel in a ring, the world blurred behind (Engine depth of field), "Saved N minutes ago".
 5. Too much: the gears and the frame around the whole screen. Chapter 05 wants thin frames; keep the gears out.
+
+## The scrying chamber (2026-12-08, Arnd's pick of five backdrops)
+
+The old backdrop (a dais on an empty dusk plain) was too empty. Five directions were painted (Muse, prompts in
+the project files `front-backdrop/jobs.sh`); Arnd picked **B, the scrying mirror**:
+
+- `b_mirror.webp`: creation in a chamber of the title observatory, a great cracked moon-glass mirror in a brass
+  astrolabe frame behind the figure, showing the chosen people's homeland.
+- `e_select_alcove.webp`: the select screen in the same observatory.
+
+What they teach: the mirror is the backdrop's one big idea and frames the figure's head and shoulders; candles
+either side give warm pools against the mirror's cool light; the rest of the room stays in shadow; no gears.
+The homelands (`game/assets/front/homeland_<people>.webp`, Muse, 1:1, one per capital from world bible ch. 02;
+prompts in `front-backdrop/homelands.sh`) are the pictures in the mirror.

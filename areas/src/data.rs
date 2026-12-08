@@ -203,6 +203,20 @@ pub struct PaintSet {
     /// Level beds of rock on this set's steep faces (a mesa's cliffs).
     #[serde(default)]
     pub strata: Option<StrataSpec>,
+    /// Loose stones lying on this set near the camera.
+    #[serde(default)]
+    pub stones: Option<StonesSpec>,
+}
+
+/// Loose stones on a set near the camera: Engine's `ground_paint::Stones`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct StonesSpec {
+    /// How many, 0..1 (0.15 a scatter, 0.5 a stony floor, 1 a scree).
+    pub amount: f32,
+    /// The largest stones' size across, metres.
+    pub size: f32,
+    /// Their colour, "#rrggbb" (sRGB).
+    pub color: String,
 }
 
 /// Level beds of rock on a set's steep faces: Engine's `ground_paint::Strata`.
