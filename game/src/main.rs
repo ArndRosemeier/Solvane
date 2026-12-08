@@ -540,7 +540,8 @@ impl Cam {
         let roofed = world.cast_ray_ignoring(pivot, Vec3::Y, 9.0, me).is_some();
         let to = if roofed { 1.0 } else { 0.0 };
         self.indoors += (to - self.indoors) * (1.0 - (-dt * 4.0).exp());
-        let mut want = self.distance + (self.distance.min(INDOOR_CAM_M) - self.distance) * self.indoors;
+        let mut want =
+            self.distance + (self.distance.min(INDOOR_CAM_M) - self.distance) * self.indoors;
         want += (want.min(SWIM_CAM_M) - want) * self.swim.max(self.under);
         want += (want.min(CLIMB_CAM_M) - want) * self.wall;
         let room = world
@@ -609,7 +610,9 @@ fn apply_light(world: &mut World, l: &RegionLight, hour: f32) -> EngineResult<()
 
 /// Engine's atmosphere for an air from `data/looks/light.json`.
 fn atmosphere(a: &solvane_game::look::Air) -> Atmosphere {
-    let mut air = Atmosphere::earth().haze(a.haze).distance_scale(a.distance_scale);
+    let mut air = Atmosphere::earth()
+        .haze(a.haze)
+        .distance_scale(a.distance_scale);
     if let Some(h) = a.haze_height_m {
         air = air.haze_height(h);
     }
@@ -621,8 +624,16 @@ fn atmosphere(a: &solvane_game::look::Air) -> Atmosphere {
 
 /// The air where the camera is: the continent's regions round it, each
 /// with its own air (`light.json` `air`) or the start's (`base`).
-fn air_at(c: &Continent, airs: &std::collections::BTreeMap<String, solvane_game::look::Air>, base: &solvane_game::look::Air, x: f32, z: f32) -> solvane_game::look::Air {
-    let parts = c.regions_at(x, z).map(|(r, w)| (airs.get(&c.map.regions[r].biome).unwrap_or(base), w));
+fn air_at(
+    c: &Continent,
+    airs: &std::collections::BTreeMap<String, solvane_game::look::Air>,
+    base: &solvane_game::look::Air,
+    x: f32,
+    z: f32,
+) -> solvane_game::look::Air {
+    let parts = c
+        .regions_at(x, z)
+        .map(|(r, w)| (airs.get(&c.map.regions[r].biome).unwrap_or(base), w));
     solvane_game::look::Air::mix(parts).unwrap_or_else(|| base.clone())
 }
 
@@ -3681,8 +3692,10 @@ fn start_play(
         }
         // The HUD (moon-glass skin). The inventory screen has the whole frame: no HUD under it.
         // The chart grows round every player; the map's art arrives from its thread.
-        let players: Vec<(u8, [f32; 2])> =
-            host.players().map(|(p, a)| (p.0, [a.feet[0], a.feet[2]])).collect();
+        let players: Vec<(u8, [f32; 2])> = host
+            .players()
+            .map(|(p, a)| (p.0, [a.feet[0], a.feet[2]]))
+            .collect();
         for name in charting.update(&players) {
             combat_hud.say(format!("{name} is added to your map."), "gold");
         }
@@ -3693,7 +3706,9 @@ fn start_play(
         }
         world.report("chart_cells", charting.chart.seen_count());
         world.report("chart_places", charting.chart.places.len());
-        if let Some(v) = view::combat(&host, who).filter(|_| !inv_ui.open && !face_shot && !map_ui.open) {
+        if let Some(v) =
+            view::combat(&host, who).filter(|_| !inv_ui.open && !face_shot && !map_ui.open)
+        {
             let walk = view::hud(&host, who);
             let party = view::party(&host, who);
             let target_model = v

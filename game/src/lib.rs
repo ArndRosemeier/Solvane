@@ -71,5 +71,5 @@ pub mod town_cats;
 pub mod towns;
 pub mod townsfolk;
 pub mod view;
-pub mod world_map;
 pub mod wildlife;
+pub mod world_map;
