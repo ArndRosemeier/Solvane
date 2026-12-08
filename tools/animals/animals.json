@@ -275,6 +275,40 @@
     "FlyUp": "",
     "Jump": ""
    }
+  },
+  "hyena": {
+   "clips": {
+    "Idle_Breathing": "",
+    "Idle_SecondaryMoveCalm_1": "",
+    "WalkMedium_F": "",
+    "TrotFast_F": "",
+    "RunFast_F": "",
+    "GrazingOnSpotA2IdleThreat": "",
+    "HitInRunHead_F": "",
+    "WalkSlowWounded2Lying": "",
+    "Laughing_A": "",
+    "Howling_A": "",
+    "LyingBreathing": "",
+    "Sitting_1": ""
+   }
+  },
+  "grey-wolf": {
+   "from": "wolf-1",
+   "clips": {
+    "Idle": "",
+    "Idle_2": "",
+    "Walk": "",
+    "Trot": "",
+    "Run": "",
+    "Sprint": "",
+    "Attack_BiteForward": "",
+    "Attack_BiteLeg": "",
+    "Hit_Stand_R01": "",
+    "Death_Stand_L01": "",
+    "Performance_Roar": "",
+    "Lying_Breathing_01": "",
+    "Sitting_Idle_01": ""
+   }
   }
  }
 }
