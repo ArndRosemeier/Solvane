@@ -30,11 +30,13 @@ FOLDERS = [
     ("step", "Footsteps", "Per ground, the armour that moves with a step, jumps and landings"),
     ("ui", "HUD", "Clicks, loot by rarity, coins, quests, errors"),
     ("animal", "Animals", "Farm stock, cats, songbirds, owls, frogs, crickets"),
-    ("ambience", "Places", "The bed of a place, and things that sound where they stand"),
+    ("bed", "Beds", "The plain air of each place, under everything else: nothing in one may stand out (ambience/bed_<place>)"),
+    ("ambience", "Places", "Things that sound where they stand (fires, forge, bell), work in town, drips"),
     ("portal", "Portals", "Calling a doorway, its hum, stepping through, travel nodes"),
 ]
 # The bus each folder plays on in the game, for the page's "game levels".
-BUS = {"ui": "ui", "ambience": "ambience"}
+# (Animals and the sounds of places are life round the player: ambience.)
+BUS = {"ui": "ui", "ambience": "ambience", "bed": "ambience", "animal": "ambience"}
 
 
 def decode(path, channels):
@@ -88,7 +90,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     records = []
     for set_id, d in sorted(book["sets"].items()):
-        folder = set_id.split("/")[0]
+        folder = "bed" if set_id.startswith("ambience/bed_") else set_id.split("/")[0]
         rec = dict(id=set_id, folder=folder, volume=d["volume"], pitch=d.get("pitch", [0.96, 1.04]),
                    looped=bool(d.get("looped")), uses=used.get(set_id, []), sounds=[])
         if rec["looped"]:
