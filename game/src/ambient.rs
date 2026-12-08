@@ -91,6 +91,11 @@ impl Ambient {
         })
     }
 
+    /// What the land is at a spot (meadow, wood, water, town...).
+    pub fn habitat(&self, x: f32, z: f32) -> Habitat {
+        self.land.habitat(x, z)
+    }
+
     /// Something loud happened at `at` (a blow, a spell): birds and
     /// butterflies near it take off.
     pub fn startle(&mut self, at: Vec3, radius_m: f32) {

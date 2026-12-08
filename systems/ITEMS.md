@@ -16,7 +16,14 @@ to check it, and what is still open. The numbers (budgets, rarities, loot tables
   way round.
 - **Things:** `Thing::Gear(Item)` (rolled by the loot roller), `Thing::Goods` (trophies, reagents,
   coin-like stacks), `Thing::Bag`. Trophies come from `data/loot.json` (`trophy` per family:
-  "Gnoll Fang", "Pelt").
+  "Gnoll Fang", "Pelt"). Goods of kind `quest` exist only for a quest
+  (`rules/src/quests.rs`: `Step::quest_thing`): they drop while a player is on the collect step
+  that takes them, no vendor buys them (`Refusal::QuestThing`), and they leave the bags when the
+  quest is handed in or given up (`ItemOp::Give`).
+- **Quest items:** a card of goods a quest takes has `quest: true` and a gold tooltip line
+  (`QuestBook::wanted`: "Quest item: <quest> (2/3)" on a quest under way, "Quest item: someone is
+  asking for these" for a quest not taken yet); bag cells and loot rows show the mark. Collect
+  steps count the bags after every change to them (`Host::quest_items`).
 - **The sheet from real items:** `Rules::worn_gear(class, &[Worn], fractured) -> GearSum`, then
   `Rules::player_sheet_with(class, race, level, &gear, difficulty)`. Item stats land on the sheet
   (health, mana, attack and spell power, crit, dodge, parry, block, resists, haste, run speed,
@@ -56,7 +63,9 @@ to check it, and what is still open. The numbers (budgets, rarities, loot tables
   body: it goes straight into the purse with a log line.
 - **Checks:** the demo bot clicks its kill's body, takes the loot, wears the best upgrade (or takes the helm off), opens the
   screen; `game/src/items_check.rs` checks "clicking the kill's body opened its loot", "the kill's loot went into the bags", "equipping changed
-  the character sheet", "a weapon is in the hand" in verify runs.
+  the character sheet", "a weapon is in the hand" in verify runs. The items demo is on the fang bounty with two Gnoll
+  Fangs in the bags and on the fetish quest, and kills a bone-cackler ("the body's Bone Fetish is
+  shown as a quest item", "fang and fetish in the bags are marked as quest items").
 
 ## Open
 
