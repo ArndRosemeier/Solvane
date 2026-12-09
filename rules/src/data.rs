@@ -108,6 +108,9 @@ pub enum Resource {
     LeyCharge,
     /// Health used as a resource (Cannibalize, Lich Form).
     Hp,
+    /// The class's main pool (its first), whatever it is called. Only in
+    /// `augments.json`; applying an augment names the real pool.
+    Power,
 }
 
 #[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]

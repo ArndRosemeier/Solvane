@@ -154,6 +154,26 @@
       ]
     },
     {
+      "id": "discordant_strike",
+      "name": "Discordant Strike",
+      "level": 3,
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_max": 0.03
+        }
+      ],
+      "cooldown": 5,
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 1.0
+          },
+          "type": "arcane"
+        }
+      }
+    },
+    {
       "id": "selos_accelerando",
       "name": "Selo's Accelerando",
       "level": 5,
@@ -209,34 +229,6 @@
       ]
     },
     {
-      "id": "vexing_chord",
-      "name": "Vexing Chord",
-      "level": 10,
-      "cooldown": 10,
-      "range": 18,
-      "spell": true,
-      "effects": {
-        "statuses": [
-          {
-            "id": "vexed",
-            "duration": 2.0,
-            "tags": [
-              "stun"
-            ],
-            "cc": "stun"
-          }
-        ],
-        "interrupt": true
-      },
-      "note": "Moved from Lv 12 to Lv 10 so the interrupt arrives by Lv 10.",
-      "costs": [
-        {
-          "resource": "mana",
-          "pct_of_max": 0.05
-        }
-      ]
-    },
-    {
       "id": "resonant_thrust",
       "name": "Resonant Thrust",
       "level": 8,
@@ -286,6 +278,65 @@
           "pct_of_max": 0.04
         }
       ]
+    },
+    {
+      "id": "vexing_chord",
+      "name": "Vexing Chord",
+      "level": 10,
+      "cooldown": 10,
+      "range": 18,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "vexed",
+            "duration": 2.0,
+            "tags": [
+              "stun"
+            ],
+            "cc": "stun"
+          }
+        ],
+        "interrupt": true
+      },
+      "note": "Moved from Lv 12 to Lv 10 so the interrupt arrives by Lv 10.",
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_max": 0.05
+        }
+      ]
+    },
+    {
+      "id": "dirge_of_dread",
+      "name": "Dirge of Dread",
+      "level": 12,
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_max": 0.05
+        }
+      ],
+      "cooldown": 15,
+      "range": 25,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "dirge_of_dread",
+            "duration": 15,
+            "tags": [
+              "curse"
+            ],
+            "mods": [
+              {
+                "stat": "damage_done_pct",
+                "value": -0.1
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "anthem_of_alacrity",
@@ -362,6 +413,12 @@
       "id": "cassindras_mana_chorus",
       "name": "Cassindra's Mana Chorus",
       "level": 20,
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_max": 0.05
+        }
+      ],
       "target": "self",
       "effects": {},
       "sim_unsupported": "restores allies' mana; the 1v1 simulator has no allies"
@@ -484,6 +541,12 @@
       "id": "symphony_of_the_silver_concord",
       "name": "Symphony of the Silver Concord",
       "level": 60,
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_max": 0.15
+        }
+      ],
       "cooldown": 90,
       "target": "self",
       "effects": {
@@ -628,6 +691,18 @@
           "if": "in_combat"
         }
       ]
+    },
+    {
+      "ability": "dirge_of_dread",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "curse"
+        }
+      ]
+    },
+    {
+      "ability": "discordant_strike"
     },
     {
       "ability": "resonant_thrust"

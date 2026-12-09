@@ -29,6 +29,7 @@ fn spec(class: &str, level: u32, rank: Rank, mob_level: u32, seed: u64) -> DuelS
         difficulty: "normal".into(),
         room: None,
         add_after: None,
+        augments: Default::default(),
         seed,
         log: false,
         aspects: vec![],
@@ -925,4 +926,19 @@ fn pin_players_have_an_edge() {
             add / n * 100.0
         );
     }
+}
+
+/// Arnd (2026-12-10): no free abilities. Every class ability costs something
+/// (there is no global cooldown, so a free one could be spammed).
+#[test]
+fn pin_no_class_ability_is_free() {
+    let r = rules();
+    let free: Vec<String> = r
+        .classes
+        .values()
+        .flat_map(|c| c.abilities.iter().map(move |a| (c, a)))
+        .filter(|(_, a)| a.costs.is_empty())
+        .map(|(c, a)| format!("{}/{}", c.id, a.id))
+        .collect();
+    assert!(free.is_empty(), "free abilities: {free:?}");
 }

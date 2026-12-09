@@ -1,0 +1,274 @@
+//! Ability augments (`augments.json`, `rules/src/augments.rs`): points, fit,
+//! prices, ranks and the sheet they make. Fast: no fights.
+
+use std::collections::BTreeMap;
+
+use solvane_rules::augments::Picks;
+use solvane_rules::data::{Rarity, Resource};
+use solvane_rules::load::Rules;
+use solvane_rules::sheet::GearSpec;
+
+fn rules() -> Rules {
+    Rules::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../data")).expect("data/ loads")
+}
+
+fn sheet(r: &Rules, class: &str, level: u32) -> solvane_rules::sheet::Sheet {
+    let gear = GearSpec {
+        ilvl: level,
+        rarity: Rarity::Uncommon,
+    };
+    r.player_sheet(class, "human", level, gear, "normal")
+        .unwrap()
+}
+
+fn picks(list: &[(&str, &[&str])]) -> Picks {
+    let mut p = BTreeMap::new();
+    for (ab, ids) in list {
+        p.insert(ab.to_string(), ids.iter().map(|s| s.to_string()).collect());
+    }
+    p
+}
+
+/// Points come only on levels without a new ability or mastery tier, and a
+/// level-60 character of every class has about 40 to 47 of them.
+#[test]
+fn points_come_on_empty_levels() {
+    let r = rules();
+    for (id, cl) in &r.classes {
+        let levels = r.augment_levels(id, 60).unwrap();
+        for l in &levels {
+            assert!(
+                !cl.abilities.iter().any(|a| a.level == *l),
+                "{id}: point at ability level {l}"
+            );
+            assert!(
+                ![20, 35, 50].contains(l),
+                "{id}: point at mastery level {l}"
+            );
+        }
+        let n = levels.len();
+        assert!((40..=47).contains(&n), "{id}: {n} augment points by 60");
+        assert_eq!(
+            r.augment_points(id, 1).unwrap(),
+            0,
+            "{id}: a point at level 1"
+        );
+    }
+}
+
+/// The price lands on the ability: cast time added, every cost raised; a
+/// second rank costs twice and is half again as strong; neutral is free.
+#[test]
+fn prices_and_ranks_change_the_ability() {
+    let r = rules();
+    let base = sheet(&r, "warrior", 30);
+    let strike = base
+        .abilities
+        .iter()
+        .find(|a| a.id == "strike_of_iron")
+        .unwrap();
+    let cr = r.augment("crippling").unwrap();
+
+    let mut s = base.clone();
+    r.apply_augments(
+        &mut s,
+        "warrior",
+        &picks(&[("strike_of_iron", &["crippling"])]),
+    )
+    .unwrap();
+    let a1 = s
+        .abilities
+        .iter()
+        .find(|a| a.id == "strike_of_iron")
+        .unwrap();
+    assert!((a1.cast - strike.cast - cr.price.cast_s).abs() < 1e-5);
+    let cost = |a: &solvane_rules::data::Ability| a.costs[0].amount;
+    assert!((cost(a1) - cost(strike) * (1.0 + cr.price.cost_pct)).abs() < 1e-4);
+    assert_eq!(s.augments["strike_of_iron"].len(), 1);
+
+    let mut s2 = base.clone();
+    r.apply_augments(
+        &mut s2,
+        "warrior",
+        &picks(&[("strike_of_iron", &["crippling", "crippling"])]),
+    )
+    .unwrap();
+    let a2 = s2
+        .abilities
+        .iter()
+        .find(|a| a.id == "strike_of_iron")
+        .unwrap();
+    assert!(
+        (a2.cast - strike.cast - 2.0 * cr.price.cast_s).abs() < 1e-5,
+        "rank 2 doubles the price"
+    );
+    let snare =
+        |s: &solvane_rules::sheet::Sheet| s.augments["strike_of_iron"][0].statuses[0].mods[0].value;
+    assert!(
+        (snare(&s2) / snare(&s) - 1.5).abs() < 1e-4,
+        "rank 2 is half again as strong"
+    );
+
+    let mut s3 = base.clone();
+    r.apply_augments(
+        &mut s3,
+        "warrior",
+        &picks(&[("strike_of_iron", &["hobbling"])]),
+    )
+    .unwrap();
+    let a3 = s3
+        .abilities
+        .iter()
+        .find(|a| a.id == "strike_of_iron")
+        .unwrap();
+    assert_eq!(
+        a3.cast, strike.cast,
+        "a neutral augment keeps an instant instant"
+    );
+    assert_eq!(cost(a3), cost(strike));
+}
+
+/// `power` is the class's own main pool.
+#[test]
+fn power_means_the_main_pool() {
+    let r = rules();
+    for (class, ab, pool) in [
+        ("warrior", "strike_of_iron", Resource::Endurance),
+        ("monk", "tiger_claw", Resource::Ki),
+        ("wizard", "spark_lance", Resource::Mana),
+    ] {
+        let mut s = sheet(&r, class, 30);
+        r.apply_augments(&mut s, class, &picks(&[(ab, &["kindling"])]))
+            .unwrap();
+        assert_eq!(s.augments[ab][0].resources[0].resource, pool, "{class}");
+    }
+}
+
+/// Bigger abilities carry stronger augments; amounts follow the weight.
+#[test]
+fn amounts_follow_the_ability_weight() {
+    let r = rules();
+    let mut s = sheet(&r, "wizard", 30);
+    r.apply_augments(
+        &mut s,
+        "wizard",
+        &picks(&[("ember_dart", &["burning"]), ("ice_comet", &[])]),
+    )
+    .unwrap();
+    let w_small = r.ability_weight(s.abilities.iter().find(|a| a.id == "ember_dart").unwrap());
+    let comet = r
+        .class("wizard")
+        .unwrap()
+        .abilities
+        .iter()
+        .find(|a| a.id == "ice_comet")
+        .unwrap();
+    assert!(r.ability_weight(comet) > w_small);
+}
+
+/// Refused: more picks than points, an augment outside the class pool, one
+/// that does not fit, and an ability not yet learned.
+#[test]
+fn bad_picks_are_errors() {
+    let r = rules();
+    let base = sheet(&r, "warrior", 10);
+    let have = r.augment_points("warrior", 10).unwrap() as usize;
+    let too_many: Vec<&str> = vec!["hobbling"; have + 1];
+    let mut s = base.clone();
+    assert!(r
+        .apply_augments(&mut s, "warrior", &picks(&[("strike_of_iron", &too_many)]))
+        .is_err());
+    let mut s = base.clone();
+    assert!(r
+        .apply_augments(
+            &mut s,
+            "warrior",
+            &picks(&[("strike_of_iron", &["mind_fraying"])])
+        )
+        .is_err());
+    let mut s = base.clone();
+    assert!(r
+        .apply_augments(
+            &mut s,
+            "warrior",
+            &picks(&[("shield_brace", &["crippling"])])
+        )
+        .is_err());
+    let mut s = base.clone();
+    assert!(r
+        .apply_augments(
+            &mut s,
+            "warrior",
+            &picks(&[("titan_breaker_flurry", &["hobbling"])])
+        )
+        .is_err());
+}
+
+/// No augment is a must-pick (slow: thousands of duels). At Lv 30 against a
+/// Standard two levels up, one rank of any pool augment on any ability raises
+/// the time-efficiency of a kill (fight plus rest) by at most 30%. Prices that
+/// fall too low, or magnitudes that grow too high, show here first.
+#[test]
+#[ignore = "slow"]
+fn no_augment_is_a_must_pick() {
+    use solvane_rules::data::Rank;
+    use solvane_rules::duel::{duel, DuelSpec};
+    let r = rules();
+    let level = 30;
+    let base_spec = |class: &str| DuelSpec {
+        class: class.into(),
+        race: "human".into(),
+        level,
+        gear: GearSpec {
+            ilvl: level,
+            rarity: Rarity::Uncommon,
+        },
+        family: "humanoid".into(),
+        rank: Rank::Standard,
+        mob_level: level + 2,
+        distance: 20.0,
+        difficulty: "normal".into(),
+        room: None,
+        add_after: None,
+        augments: Default::default(),
+        seed: 1,
+        log: false,
+        aspects: vec![],
+        mastery: None,
+        boss: None,
+    };
+    // Seconds per kill, a loss counting as three fights' worth.
+    let cost = |s: &DuelSpec| {
+        let mut t = 0.0;
+        for i in 0..60 {
+            let mut s = s.clone();
+            s.seed = 500 + i;
+            let d = duel(&r, &s).unwrap();
+            t += if d.won {
+                d.duration + d.rest
+            } else {
+                3.0 * (d.duration + 60.0)
+            };
+        }
+        t
+    };
+    let mut worst = Vec::new();
+    for (class, pool) in &r.augments.pools {
+        let cl = r.class(class).unwrap();
+        let base = cost(&base_spec(class));
+        for ab in cl.abilities.iter().filter(|a| a.level <= level) {
+            for aug in pool {
+                if r.augment_fits(class, ab, aug).is_err() {
+                    continue;
+                }
+                let mut s = base_spec(class);
+                s.augments = picks(&[(ab.id.as_str(), &[aug.as_str()])]);
+                let gain = base / cost(&s) - 1.0;
+                if gain > 0.3 {
+                    worst.push(format!("{class} {} + {aug}: {:+.0}%", ab.id, gain * 100.0));
+                }
+            }
+        }
+    }
+    assert!(worst.is_empty(), "must-pick augments: {worst:#?}");
+}

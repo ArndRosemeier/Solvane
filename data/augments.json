@@ -1,0 +1,935 @@
+{
+  "note": "Ability augments (Arnd, 2026-12-10; design: https://claude.ai/artifact/4T959zcVS27KaDgi6soTYW). Each level without a new ability or mastery tier gives a point; a point puts one of these on an ability. Neutral ones are weak and cost nothing; the others add cast time (cast_s) and cost (cost_pct of what the ability costs). Amounts scale with the ability's weight; percentages only with rank. Rules: rules/src/augments.rs.",
+  "respec": {
+    "refund_s": 10,
+    "apply_s": 10,
+    "note": "Out of combat only, no silver: taking one ability's augments off takes refund_s, putting a set on takes apply_s."
+  },
+  "rank": {
+    "magnitude_step": 0.5,
+    "price_step": 1.0
+  },
+  "weight": {
+    "cast": 1.0,
+    "cooldown": 0.25,
+    "divisor": 2.0,
+    "min": 0.5,
+    "max": 2.0
+  },
+  "augments": [
+    {
+      "id": "hobbling",
+      "name": "Hobbling",
+      "text": "Also slows the target's movement by 15% for 5 s.",
+      "fits": "enemy",
+      "effects": {
+        "statuses": [
+          {
+            "id": "hobbling",
+            "duration": 5,
+            "tags": [
+              "snare"
+            ],
+            "mods": [
+              {
+                "stat": "move_speed_pct",
+                "value": -0.15
+              }
+            ],
+            "group": "snare"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sapping",
+      "name": "Sapping",
+      "text": "Also lowers the target's damage by 4% for 6 s.",
+      "fits": "enemy",
+      "effects": {
+        "statuses": [
+          {
+            "id": "sapping",
+            "duration": 6,
+            "tags": [
+              "weaken"
+            ],
+            "mods": [
+              {
+                "stat": "damage_done_pct",
+                "value": -0.04
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "second_breath",
+      "name": "Second Breath",
+      "text": "Also heals you for 2% of your health over 6 s.",
+      "fits": "any",
+      "effects": {
+        "statuses": [
+          {
+            "id": "second_breath",
+            "duration": 6,
+            "on": "self",
+            "tags": [
+              "hot"
+            ],
+            "periodic": {
+              "kind": "heal",
+              "total": {
+                "max_hp_pct": 0.02
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "steadying",
+      "name": "Steadying",
+      "text": "Also gives you 3% less damage taken for 5 s.",
+      "fits": "any",
+      "effects": {
+        "statuses": [
+          {
+            "id": "steadying",
+            "duration": 5,
+            "on": "self",
+            "mods": [
+              {
+                "stat": "damage_taken_pct",
+                "value": -0.03
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "kindling",
+      "name": "Kindling",
+      "text": "Also returns 1% of your main pool.",
+      "fits": "any",
+      "effects": {
+        "resources": [
+          {
+            "resource": "power",
+            "on": "self",
+            "pct_of_max": 0.01
+          }
+        ]
+      }
+    },
+    {
+      "id": "crippling",
+      "name": "Crippling",
+      "text": "Also slows the target's movement by 45% for 12 s.",
+      "fits": "enemy",
+      "price": {
+        "cast_s": 0.3,
+        "cost_pct": 0.15
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "crippling",
+            "duration": 12,
+            "tags": [
+              "snare"
+            ],
+            "mods": [
+              {
+                "stat": "move_speed_pct",
+                "value": -0.45
+              }
+            ],
+            "group": "snare"
+          }
+        ]
+      }
+    },
+    {
+      "id": "weakening",
+      "name": "Weakening",
+      "text": "Also lowers the target's damage by 12% for 15 s.",
+      "fits": "enemy",
+      "price": {
+        "cast_s": 0.4,
+        "cost_pct": 0.2
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "weakening",
+            "duration": 15,
+            "tags": [
+              "weaken"
+            ],
+            "mods": [
+              {
+                "stat": "damage_done_pct",
+                "value": -0.12
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "exposing",
+      "name": "Exposing",
+      "text": "Also makes the target take 8% more damage for 15 s.",
+      "fits": "enemy",
+      "price": {
+        "cast_s": 0.5,
+        "cost_pct": 0.2
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "exposing",
+            "duration": 15,
+            "tags": [
+              "exposed"
+            ],
+            "mods": [
+              {
+                "stat": "damage_taken_pct",
+                "value": 0.08
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "dazing",
+      "name": "Dazing",
+      "text": "Also slows the target's attacks and casts by 18% for 15 s.",
+      "fits": "enemy",
+      "price": {
+        "cast_s": 0.4,
+        "cost_pct": 0.2
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "dazing",
+            "duration": 15,
+            "tags": [
+              "slow"
+            ],
+            "mods": [
+              {
+                "stat": "melee_haste",
+                "value": -0.18
+              },
+              {
+                "stat": "spell_haste",
+                "value": -0.18
+              }
+            ],
+            "group": "slow"
+          }
+        ]
+      }
+    },
+    {
+      "id": "burning",
+      "name": "Burning",
+      "text": "Also deals fire damage over 9 s, about a spell hit in all.",
+      "fits": "damage",
+      "price": {
+        "cast_s": 0.3,
+        "cost_pct": 0.2
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "burning",
+            "duration": 9,
+            "tags": [
+              "dot"
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "spell": 1.5
+              },
+              "type": "fire"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "venomous",
+      "name": "Venomous",
+      "text": "Also deals poison damage over 9 s, about a spell hit in all.",
+      "fits": "damage",
+      "price": {
+        "cast_s": 0.3,
+        "cost_pct": 0.2
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "venomous",
+            "duration": 9,
+            "tags": [
+              "dot",
+              "poison"
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "spell": 1.5
+              },
+              "type": "poison"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "festering",
+      "name": "Festering",
+      "text": "Also deals disease damage over 9 s, about a spell hit in all.",
+      "fits": "damage",
+      "price": {
+        "cast_s": 0.3,
+        "cost_pct": 0.2
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "festering",
+            "duration": 9,
+            "tags": [
+              "dot",
+              "disease"
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "spell": 1.5
+              },
+              "type": "disease"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "frostbitten",
+      "name": "Frostbitten",
+      "text": "Also deals cold damage over 9 s, about a spell hit in all.",
+      "fits": "damage",
+      "price": {
+        "cast_s": 0.3,
+        "cost_pct": 0.2
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "frostbitten",
+            "duration": 9,
+            "tags": [
+              "dot"
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "spell": 1.5
+              },
+              "type": "cold"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "rending",
+      "name": "Rending",
+      "text": "Also deals bleeding damage over 9 s, about a spell hit in all.",
+      "fits": "damage",
+      "price": {
+        "cast_s": 0.3,
+        "cost_pct": 0.2
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "rending",
+            "duration": 9,
+            "tags": [
+              "dot",
+              "bleed"
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "spell": 1.5
+              },
+              "type": "slash"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "searing",
+      "name": "Searing",
+      "text": "Also deals radiant damage over 9 s, about a spell hit in all.",
+      "fits": "damage",
+      "price": {
+        "cast_s": 0.3,
+        "cost_pct": 0.2
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "searing",
+            "duration": 9,
+            "tags": [
+              "dot"
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "spell": 1.5
+              },
+              "type": "radiant"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "umbral",
+      "name": "Umbral",
+      "text": "Also deals shadow damage over 9 s, about a spell hit in all.",
+      "fits": "damage",
+      "price": {
+        "cast_s": 0.3,
+        "cost_pct": 0.2
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "umbral",
+            "duration": 9,
+            "tags": [
+              "dot"
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "spell": 1.5
+              },
+              "type": "shadow"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "thorned",
+      "name": "Thorned",
+      "text": "Also deals nature damage over 9 s, about a spell hit in all.",
+      "fits": "damage",
+      "price": {
+        "cast_s": 0.3,
+        "cost_pct": 0.2
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "thorned",
+            "duration": 9,
+            "tags": [
+              "dot"
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "spell": 1.5
+              },
+              "type": "nature"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "storm_charged",
+      "name": "Storm-Charged",
+      "text": "Also deals lightning damage over 9 s, about a spell hit in all.",
+      "fits": "damage",
+      "price": {
+        "cast_s": 0.3,
+        "cost_pct": 0.2
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "storm_charged",
+            "duration": 9,
+            "tags": [
+              "dot"
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "spell": 1.5
+              },
+              "type": "lightning"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "mind_fraying",
+      "name": "Mind-Fraying",
+      "text": "Also deals psychic damage over 9 s, about a spell hit in all.",
+      "fits": "damage",
+      "price": {
+        "cast_s": 0.3,
+        "cost_pct": 0.2
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "mind_fraying",
+            "duration": 9,
+            "tags": [
+              "dot"
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "spell": 1.5
+              },
+              "type": "psychic"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "leeching",
+      "name": "Leeching",
+      "text": "Also heals you over 4 s, about half a spell hit.",
+      "fits": "damage",
+      "price": {
+        "cast_s": 0.5,
+        "cost_pct": 0.2
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "leeching",
+            "duration": 4,
+            "on": "self",
+            "tags": [
+              "hot"
+            ],
+            "periodic": {
+              "kind": "heal",
+              "total": {
+                "spell": 0.9
+              },
+              "tick": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "warding",
+      "name": "Warding",
+      "text": "Also shields you for 5% of your health for 8 s.",
+      "fits": "any",
+      "price": {
+        "cast_s": 0.5,
+        "cost_pct": 0.3
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "warding",
+            "duration": 8,
+            "on": "self",
+            "absorb": {
+              "max_hp_pct": 0.05
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "invigorating",
+      "name": "Invigorating",
+      "text": "Also returns 3% of your main pool.",
+      "fits": "any",
+      "price": {
+        "cast_s": 0.5
+      },
+      "effects": {
+        "resources": [
+          {
+            "resource": "power",
+            "on": "self",
+            "pct_of_max": 0.03
+          }
+        ]
+      }
+    },
+    {
+      "id": "quickening",
+      "name": "Quickening",
+      "text": "Also speeds your attacks and casts by 15% for 8 s.",
+      "fits": "any",
+      "price": {
+        "cast_s": 0.4,
+        "cost_pct": 0.25
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "quickening",
+            "duration": 8,
+            "on": "self",
+            "tags": [
+              "buff"
+            ],
+            "mods": [
+              {
+                "stat": "melee_haste",
+                "value": 0.15
+              },
+              {
+                "stat": "spell_haste",
+                "value": 0.15
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "purifying",
+      "name": "Purifying",
+      "text": "Also cleanses poison, disease and snares from you.",
+      "fits": "self",
+      "price": {
+        "cast_s": 0.3,
+        "cost_pct": 0.2
+      },
+      "effects": {
+        "cleanse": {
+          "tags": [
+            "poison",
+            "disease",
+            "snare"
+          ]
+        }
+      }
+    },
+    {
+      "id": "renewing",
+      "name": "Renewing",
+      "text": "Also heals over 9 s, a bit more than half a heal.",
+      "fits": "heal",
+      "price": {
+        "cast_s": 0.5,
+        "cost_pct": 0.25
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "renewing",
+            "duration": 9,
+            "on": "self",
+            "tags": [
+              "hot"
+            ],
+            "periodic": {
+              "kind": "heal",
+              "total": {
+                "spell": 1.2
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "pools": {
+    "warrior": [
+      "hobbling",
+      "sapping",
+      "second_breath",
+      "steadying",
+      "kindling",
+      "crippling",
+      "weakening",
+      "exposing",
+      "dazing",
+      "leeching",
+      "warding",
+      "invigorating",
+      "quickening",
+      "purifying",
+      "rending"
+    ],
+    "paladin": [
+      "hobbling",
+      "sapping",
+      "second_breath",
+      "steadying",
+      "kindling",
+      "crippling",
+      "weakening",
+      "exposing",
+      "dazing",
+      "leeching",
+      "warding",
+      "invigorating",
+      "quickening",
+      "purifying",
+      "searing",
+      "renewing"
+    ],
+    "shadowknight": [
+      "hobbling",
+      "sapping",
+      "second_breath",
+      "steadying",
+      "kindling",
+      "crippling",
+      "weakening",
+      "exposing",
+      "dazing",
+      "leeching",
+      "warding",
+      "invigorating",
+      "quickening",
+      "purifying",
+      "umbral",
+      "festering"
+    ],
+    "cleric": [
+      "hobbling",
+      "sapping",
+      "second_breath",
+      "steadying",
+      "kindling",
+      "crippling",
+      "weakening",
+      "exposing",
+      "dazing",
+      "leeching",
+      "warding",
+      "invigorating",
+      "quickening",
+      "purifying",
+      "searing",
+      "renewing"
+    ],
+    "druid": [
+      "hobbling",
+      "sapping",
+      "second_breath",
+      "steadying",
+      "kindling",
+      "crippling",
+      "weakening",
+      "exposing",
+      "dazing",
+      "leeching",
+      "warding",
+      "invigorating",
+      "quickening",
+      "purifying",
+      "thorned",
+      "burning",
+      "storm_charged",
+      "renewing"
+    ],
+    "shaman": [
+      "hobbling",
+      "sapping",
+      "second_breath",
+      "steadying",
+      "kindling",
+      "crippling",
+      "weakening",
+      "exposing",
+      "dazing",
+      "leeching",
+      "warding",
+      "invigorating",
+      "quickening",
+      "purifying",
+      "frostbitten",
+      "venomous",
+      "storm_charged",
+      "renewing"
+    ],
+    "ranger": [
+      "hobbling",
+      "sapping",
+      "second_breath",
+      "steadying",
+      "kindling",
+      "crippling",
+      "weakening",
+      "exposing",
+      "dazing",
+      "leeching",
+      "warding",
+      "invigorating",
+      "quickening",
+      "purifying",
+      "burning",
+      "thorned",
+      "venomous",
+      "renewing"
+    ],
+    "rogue": [
+      "hobbling",
+      "sapping",
+      "second_breath",
+      "steadying",
+      "kindling",
+      "crippling",
+      "weakening",
+      "exposing",
+      "dazing",
+      "leeching",
+      "warding",
+      "invigorating",
+      "quickening",
+      "purifying",
+      "venomous",
+      "rending"
+    ],
+    "monk": [
+      "hobbling",
+      "sapping",
+      "second_breath",
+      "steadying",
+      "kindling",
+      "crippling",
+      "weakening",
+      "exposing",
+      "dazing",
+      "leeching",
+      "warding",
+      "invigorating",
+      "quickening",
+      "purifying",
+      "rending",
+      "renewing"
+    ],
+    "bard": [
+      "hobbling",
+      "sapping",
+      "second_breath",
+      "steadying",
+      "kindling",
+      "crippling",
+      "weakening",
+      "exposing",
+      "dazing",
+      "leeching",
+      "warding",
+      "invigorating",
+      "quickening",
+      "purifying",
+      "mind_fraying",
+      "burning"
+    ],
+    "wizard": [
+      "hobbling",
+      "sapping",
+      "second_breath",
+      "steadying",
+      "kindling",
+      "crippling",
+      "weakening",
+      "exposing",
+      "dazing",
+      "leeching",
+      "warding",
+      "invigorating",
+      "quickening",
+      "purifying",
+      "burning",
+      "frostbitten",
+      "storm_charged"
+    ],
+    "magician": [
+      "hobbling",
+      "sapping",
+      "second_breath",
+      "steadying",
+      "kindling",
+      "crippling",
+      "weakening",
+      "exposing",
+      "dazing",
+      "leeching",
+      "warding",
+      "invigorating",
+      "quickening",
+      "purifying",
+      "burning",
+      "frostbitten",
+      "storm_charged",
+      "renewing"
+    ],
+    "enchanter": [
+      "hobbling",
+      "sapping",
+      "second_breath",
+      "steadying",
+      "kindling",
+      "crippling",
+      "weakening",
+      "exposing",
+      "dazing",
+      "leeching",
+      "warding",
+      "invigorating",
+      "quickening",
+      "purifying",
+      "mind_fraying"
+    ],
+    "necromancer": [
+      "hobbling",
+      "sapping",
+      "second_breath",
+      "steadying",
+      "kindling",
+      "crippling",
+      "weakening",
+      "exposing",
+      "dazing",
+      "leeching",
+      "warding",
+      "invigorating",
+      "quickening",
+      "purifying",
+      "festering",
+      "umbral",
+      "venomous"
+    ]
+  }
+}

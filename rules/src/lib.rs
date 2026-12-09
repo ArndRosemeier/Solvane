@@ -2,6 +2,7 @@
 //! sheets and the 1-on-1 combat simulation. No Engine dependency, so the
 //! simulator stays fast and the game can use the same code.
 
+pub mod augments;
 pub mod bestiary;
 pub mod chart;
 pub mod crafting;
