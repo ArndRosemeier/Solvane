@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.165 (2026-12-09)
+- **The frame rate is back** (Arnd: "only 25 fps for a starting character"; not the minimap, which draws in 0.1 ms). Since 0.161 the forest floor cost most of the graphics card's time, mainly in the shadows: ferns, reeds and the low sprigs were drawn out to 450 m like trees, and the ponderosa pines (three times a pine's triangles) a third farther than pines. Ground cover now ends at 90 m (reeds 150 m), ponderosas draw at pine-like distances (`lod_range` in game/src/land.rs; a test keeps ground cover near). Measured on the RTX 5070 at 3072x1728: walking out of Oakhaven 46 -> 62 fps, the shadow pass 9-17 -> 5-6.5 ms, and it no longer sinks the longer you walk.
+- The minimap redraws its picture at most once a second while you walk, instead of after every few steps.
+
 ## 0.164 (2026-12-08)
 - **The camera swims and climbs with you.** Swimming, it comes down close over the water behind you; when you dive it follows you under, and you see the lake from below (green-blue water, the lit bed). On a wall it comes in behind you and looks up the wall. `Cam` in game/src/main.rs.
 - **Reeds in the shallows.** Clumps of reeds with brown bulrush heads stand where lakes and slow rivers are up to half a metre deep and on the wet edge above them, thick in beds along the shore, none where the land is dry (Engine 0.221 `reed_model`). Shots: `calibration/swim/shots/pass5`.
