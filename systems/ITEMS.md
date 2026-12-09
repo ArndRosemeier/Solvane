@@ -89,7 +89,9 @@ to check it, and what is still open. The numbers (budgets, rarities, loot tables
   drawn, and whatever still comes through in idle/walk/jog/run (24 poses each) is left out. Actors'
   hide lists are applied after dressing (the skin must be whole while dressing). The gate
   `outfit::tests::every_base_wears_every_kit_without_clipping` (slow, ~8 min) poses all 20 bases
-  in every kit and fails on a single vertex through; run it when garments, bases, clips or the
+  in every kit and fails on a single vertex through or a single torn edge (0.169, Engine 0.225:
+  `dress::tears` counts cloth edges stretched past what the garment's own weights or the skin
+  under it give; dressing blends or restores weights where cloth would tear); run it when garments, bases, clips or the
   dressing change. The first outfit of a body takes seconds (the character screen dresses on a
   thread), later ones 30 to 120 ms.
 - **Fingers and the second hand:** the clip's fist holds the weapon; finger wrap and the left hand
