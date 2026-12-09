@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.173 (2026-12-09)
+- **Cheaper ground** (Engine 0.227). The ground's noise (colour blotches, grain, rock beds, flower dots, the frayed edges of paving and painted ground) now comes from one texture lookup instead of eight hash calculations: the ground at the Oakhaven market takes 4.9 ms instead of 5.8 ms at true 4K on an RTX 5070, about +1 fps. Same look and statistics, but a new random draw: edges and blotches sit in slightly different places.
+
 ## 0.172 (2026-12-09)
 - **Faster town views** (Engine 0.226). Automatic occlusion culling now counts instanced props (stalls, crates, plants) and switches on at the Oakhaven market, where it hides two thirds of their triangles: meshes 3.4 to 2.2 ms, about +2 fps at true 4K on an RTX 5070. The GPU profile (`ENGINE_GPU_PROFILE_EVERY`) now times the sun's cascades and the lamp faces apart, and the depth prepass apart from AO.
 
