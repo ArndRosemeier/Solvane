@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.171 (2026-12-09)
+- **Icons on the minimap for places you can use** (Arnd). Each town's inn, smithy, bakery, temple, town hall, stable, market and the workshops you can walk into show as small engraved tokens on the minimap (at its widest zoom only the inn, temple, market and hall), quest givers as gold pins; hover names them. The world map shows them too when zoomed in, where you have been. Worked out on a background thread from the same town plans the game draws. Shot: ; how it works: .
+
 ## 0.170 (2026-12-09)
 - **Gorge walls in bedded limestone, with a rocky foot** (Arnd: "better, but lacks details"; target: the Gnollcrag paint-over `calibration/gnollcrag/reference/po_approach.webp`). The Pineward's steep rock is a new texture set `bedded_limestone` (grey limestone in thin beds with joints, water streaks and lichen, tiled at 9 m) and its cliff faces have thinner, deeper beds and shorter blocks (`cliffs` 2.6 / 2.4 / 4.5 m). A dungeon's gorge and yard walls now keep their rock right down to the floor (the trodden earth no longer climbs them). Where a wall meets the floor lie fallen stones (rule `FOOT` in game/src/land.rs, up to 6 m out) with sprigs and ferns between them, kept 16 m clear of the dungeon's door. PC shots: calibration branches `claude/gorge-detail-shots-d1..d5`.
 
