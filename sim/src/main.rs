@@ -11,7 +11,8 @@
 //! --gear common|uncommon|rare|exquisite|mythic, --mob FAMILY, --rank,
 //! --mob-level, --distance METRES, --room METRES (walls; default open ground),
 //! --difficulty, --runs, --seed, --log, --sheet, --aspect ID (repeatable: item
-//! aspects from loot.json the player wears), --mastery ID (the class's active
+//! aspects from loot.json the player wears), --augment ABILITY=AUG[,AUG]
+//! (repeatable: ability augments from augments.json; a repeat is a rank), --mastery ID (the class's active
 //! Mastery Path; its tiers unlock at Lv 20/35/50), --boss ID (a named boss from
 //! bestiary.json; with --matrix column d puts the player d levels below it),
 //! --add SECONDS (a Standard of the same family and level joins this long after the pull),
@@ -57,6 +58,7 @@ fn parse() -> Result<Args, String> {
         mastery: None,
         boss: None,
         add_after: None,
+        augments: Default::default(),
     };
     let (mut ilvl, mut runs, mut matrix, mut deltas, mut json, mut sheet) =
         (None, 200, false, (-2, 5), false, false);
@@ -85,6 +87,14 @@ fn parse() -> Result<Args, String> {
             "--log" => spec.log = true,
             "--aspect" => spec.aspects.push(val()?),
             "--mastery" => spec.mastery = Some(val()?),
+            "--augment" => {
+                let v = val()?;
+                let (ab, aug) = v
+                    .split_once('=')
+                    .ok_or("--augment wants ABILITY=AUGMENT[,AUGMENT...]")?;
+                let picks = spec.augments.entry(ab.to_string()).or_default();
+                picks.extend(aug.split(',').map(str::to_string));
+            }
             "--boss" => spec.boss = Some(val()?),
             "--add" => spec.add_after = Some(num(val()?)? as f32),
             "--matrix" => matrix = true,

@@ -12,8 +12,9 @@
     {
       "resource": "ki",
       "max": 100,
-      "regen_combat": 1.5,
-      "decay_rest": 10
+      "starts_full": true,
+      "regen_combat": 12,
+      "regen_rest": 20
     }
   ],
   "attribute_profile": "melee",
@@ -57,8 +58,13 @@
       "id": "weight_discipline",
       "name": "Weight Discipline",
       "level": 1,
+      "costs": [
+        {
+          "resource": "ki",
+          "amount": 20
+        }
+      ],
       "target": "self",
-      "gcd": false,
       "requires": [
         {
           "if": "out_of_combat"
@@ -90,6 +96,12 @@
       "id": "tiger_claw",
       "name": "Tiger Claw",
       "level": 1,
+      "costs": [
+        {
+          "resource": "ki",
+          "amount": 10
+        }
+      ],
       "effects": {
         "damage": {
           "amount": {
@@ -114,16 +126,29 @@
               "mult": 1.2
             }
           ]
-        },
-        "resources": [
-          {
-            "resource": "ki",
-            "on": "self",
-            "amount": 18
-          }
-        ]
+        }
       },
-      "note": "No cooldown in 06, so it fills every free global cooldown; the weapon share is set low for that reason."
+      "note": "Pool filler: no cooldown, a small Ki cost, so it fills the gaps between bigger strikes until Ki runs low (no global cooldown since the augments rework)."
+    },
+    {
+      "id": "crane_kick",
+      "name": "Crane Kick",
+      "level": 2,
+      "costs": [
+        {
+          "resource": "ki",
+          "amount": 20
+        }
+      ],
+      "cooldown": 8,
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 1.4
+          },
+          "type": "blunt"
+        }
+      }
     },
     {
       "id": "flying_kick",
@@ -161,6 +186,38 @@
         "movement": {
           "self_move": 10
         }
+      }
+    },
+    {
+      "id": "leg_sweep",
+      "name": "Leg Sweep",
+      "level": 5,
+      "costs": [
+        {
+          "resource": "ki",
+          "amount": 25
+        }
+      ],
+      "cooldown": 20,
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 0.5
+          },
+          "type": "blunt"
+        },
+        "statuses": [
+          {
+            "id": "swept",
+            "duration": 1.5,
+            "tags": [
+              "stun"
+            ],
+            "cc": "stun",
+            "unresistable": true
+          }
+        ],
+        "interrupt": true
       }
     },
     {
@@ -218,6 +275,12 @@
       "id": "feign_death",
       "name": "Feign Death",
       "level": 14,
+      "costs": [
+        {
+          "resource": "ki",
+          "amount": 10
+        }
+      ],
       "cooldown": 15,
       "target": "self",
       "effects": {
@@ -549,7 +612,25 @@
       "ability": "whirlwind_palm"
     },
     {
-      "ability": "tiger_claw"
+      "ability": "crane_kick"
+    },
+    {
+      "ability": "leg_sweep",
+      "when": [
+        {
+          "if": "target_casting"
+        }
+      ]
+    },
+    {
+      "ability": "tiger_claw",
+      "when": [
+        {
+          "if": "self_resource_pct_above",
+          "resource": "ki",
+          "pct": 0.5
+        }
+      ]
     }
   ],
   "masteries": [

@@ -224,9 +224,8 @@ impl FightBot {
             id.as_ref()
                 .and_then(|id| v.slots.iter().find(|s| &s.ability == id))
         };
-        let ready = |s: &crate::view::SlotView| {
-            s.usable && s.cooldown_left <= 0.0 && v.gcd <= 0.0 && v.cast.is_none()
-        };
+        let ready =
+            |s: &crate::view::SlotView| s.usable && s.cooldown_left <= 0.0 && v.cast.is_none();
         let casting = v.cast.is_some();
         let can_send = t - self.last_use_s > 0.4;
         let use_it = |id: &str, out: &mut Vec<Intent>, used: &mut Vec<String>| {

@@ -51,6 +51,14 @@
         "symphony_of_the_silver_concord": [
           "a radiant silver harp at the centre of a ring of crossed instruments, music notes spiralling outward",
           "brilliant silver and gold"
+        ],
+        "discordant_strike": [
+          "a sword strike ringing with jagged discordant sound waves",
+          "arcane violet and gold"
+        ],
+        "dirge_of_dread": [
+          "a mournful lute with dark notes drifting like smoke over a cowering figure",
+          "grey violet"
         ]
       }
     },
@@ -104,6 +112,14 @@
         "sanctuary_of_the_dawn": [
           "a dome of dawn light over an altar with a rising sun behind it",
           "dawn gold and rose"
+        ],
+        "dawnlight_renewal": [
+          "soft rays of dawn falling on an open palm with rising motes of light",
+          "gold and rose"
+        ],
+        "smite_the_wicked": [
+          "a radiant hammer of light striking down on a skull",
+          "white gold"
         ]
       }
     },
@@ -157,6 +173,14 @@
         "heartwood_awakening": [
           "a giant ancient tree with a glowing heart in its trunk and a face of bark waking",
           "deep green and gold"
+        ],
+        "thornlash": [
+          "a lashing vine covered in sharp thorns whipping forward",
+          "green and amber"
+        ],
+        "moonfire": [
+          "a pillar of silver moonfire falling from a crescent moon",
+          "silver and blue"
         ]
       }
     },
@@ -210,6 +234,14 @@
         "prismatic_echo": [
           "a spell glyph repeated three times in fading prismatic echoes",
           "prismatic violet"
+        ],
+        "psychic_lash": [
+          "a violet psychic whip striking a glowing mind",
+          "violet and pink"
+        ],
+        "lethargic_hex": [
+          "a drowsy spiral hex of slow purple mist with an hourglass",
+          "purple"
         ]
       }
     },
@@ -263,6 +295,14 @@
         "prismatic_convergence": [
           "four elemental orbs fire, water, earth and air converging into one blinding star",
           "prismatic white"
+        ],
+        "ember_swarm": [
+          "a swarm of tiny burning embers circling like wasps",
+          "orange red"
+        ],
+        "stoneskin_charm": [
+          "a stone amulet with a glowing rune turning skin to granite",
+          "stone grey and amber"
         ]
       }
     },
@@ -320,6 +360,14 @@
         "tempest_of_the_shattered_peak": [
           "a mountain peak splitting in two under a giant glowing fist, lightning and storm wind spiralling around it",
           "storm white and jade"
+        ],
+        "crane_kick": [
+          "a bare foot in a high crane kick with a white wind trail",
+          "white and jade"
+        ],
+        "leg_sweep": [
+          "a low sweeping leg kick with a circular dust ring",
+          "jade and sand"
         ]
       }
     },
@@ -373,6 +421,14 @@
         "ossuary_apotheosis": [
           "a towering throne of bones with wraiths spiralling upward",
           "bone white and green"
+        ],
+        "bone_spike": [
+          "a jagged bone spike bursting from the ground with green mist",
+          "bone and sickly green"
+        ],
+        "withering_curse": [
+          "a withering skeletal hand casting a curse of grey decay",
+          "grey green"
         ]
       }
     },
@@ -426,6 +482,14 @@
         "sylvaras_gale_quiver": [
           "a quiver bursting with arrows made of wind and leaves",
           "teal and green"
+        ],
+        "quick_shot": [
+          "an arrow loosed fast from a drawn bow with speed lines",
+          "green and gold"
+        ],
+        "hunters_mark": [
+          "a glowing hunter's crosshair mark of leaves over a target",
+          "amber and green"
         ]
       }
     },
@@ -479,6 +543,14 @@
         "umbral_execution": [
           "a black dagger from the shadows with a red executioner's arc",
           "black and crimson"
+        ],
+        "sinister_slash": [
+          "a curved dagger slashing in a dark arc with a crimson trail",
+          "crimson and steel"
+        ],
+        "ankle_cut": [
+          "a small blade cutting low at an ankle with a slowing grey ribbon",
+          "grey and crimson"
         ]
       }
     },
@@ -532,6 +604,14 @@
         "sovereign_of_dusk": [
           "a dark crowned knight on a throne under a setting sun",
           "dusk violet and red"
+        ],
+        "shadow_lash": [
+          "a whip of black shadow cracking forward with violet sparks",
+          "violet and black"
+        ],
+        "dark_ward": [
+          "a dark violet barrier of swirling shadow around a horned helm",
+          "violet"
         ]
       }
     },
@@ -585,6 +665,14 @@
         "wrath_of_the_storm_tusk": [
           "a giant storm boar with lightning tusks charging",
           "storm blue"
+        ],
+        "spirit_shield": [
+          "a translucent spirit wolf shield of turquoise light",
+          "turquoise"
+        ],
+        "storm_spark": [
+          "a crackling spark of lightning leaping from a tusk totem",
+          "electric blue"
         ]
       }
     },
@@ -638,6 +726,14 @@
         "titan_breaker_flurry": [
           "a flurry of sword blows shattering a giant's armour",
           "steel and ember"
+        ],
+        "hamstring": [
+          "a blade slicing low across a leg tendon with a chain of slowing frost-grey streaks",
+          "steel and red"
+        ],
+        "shield_brace": [
+          "a heavy round shield braced forward with a glowing impact dome in front of it",
+          "steel and amber"
         ]
       }
     },
@@ -695,6 +791,14 @@
         "astral_fracture": [
           "a crack in the night sky revealing starlight beyond",
           "astral violet and white"
+        ],
+        "ember_dart": [
+          "a small fiery dart streaking forward with ember sparks",
+          "orange and blue"
+        ],
+        "mana_shield": [
+          "a shimmering sphere of arcane blue runes protecting a staff",
+          "arcane blue"
         ]
       }
     },
@@ -703,6 +807,14 @@
       "abilities": {
         "hearth_light_mend_zeal": [
           "two open hands cradling a hearth flame, with two small sun-sparks of zeal orbiting it",
+          "warm gold"
+        ],
+        "radiant_brand": [
+          "a glowing sun sigil seared onto dark armour, smouldering with golden embers",
+          "gold and white"
+        ],
+        "hearthguard_blessing": [
+          "a warm hearth flame cupped in two gauntleted hands over a shield",
           "warm gold"
         ]
       }

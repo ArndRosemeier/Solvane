@@ -112,6 +112,28 @@
       }
     },
     {
+      "id": "psychic_lash",
+      "name": "Psychic Lash",
+      "level": 2,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 14
+        }
+      ],
+      "cooldown": 6,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 0.8
+          },
+          "type": "psychic"
+        }
+      }
+    },
+    {
       "id": "mesmerize",
       "name": "Mesmerize",
       "level": 3,
@@ -139,6 +161,25 @@
       "note": "Canonical 30 s (06); 24-45 s in 04 and 12 s for the Bard's song are separate spells (GAPS conflict resolved)."
     },
     {
+      "id": "summon_mirror_thrall",
+      "name": "Summon Mirror-Thrall",
+      "level": 5,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 55
+        }
+      ],
+      "cast": 2.5,
+      "cooldown": 20,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "summon": "mirror_thrall"
+      },
+      "note": "Moved from Lv 12 to Lv 5: the Enchanter has no other way to survive a 1v1 fight before it."
+    },
+    {
       "id": "mirror_skin_rune",
       "name": "Mirror-Skin Rune",
       "level": 6,
@@ -160,6 +201,38 @@
             "absorb": {
               "max_hp_pct": 0.3
             }
+          }
+        ]
+      }
+    },
+    {
+      "id": "lethargic_hex",
+      "name": "Lethargic Hex",
+      "level": 8,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 24
+        }
+      ],
+      "cast": 1.5,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "lethargic_hex",
+            "duration": 30,
+            "tags": [
+              "slow"
+            ],
+            "mods": [
+              {
+                "stat": "melee_haste",
+                "value": -0.25
+              }
+            ],
+            "group": "slow"
           }
         ]
       }
@@ -195,25 +268,6 @@
         "radius": 8,
         "targets": 4
       }
-    },
-    {
-      "id": "summon_mirror_thrall",
-      "name": "Summon Mirror-Thrall",
-      "level": 5,
-      "costs": [
-        {
-          "resource": "mana",
-          "amount": 55
-        }
-      ],
-      "cast": 2.5,
-      "cooldown": 20,
-      "target": "self",
-      "spell": true,
-      "effects": {
-        "summon": "mirror_thrall"
-      },
-      "note": "Moved from Lv 12 to Lv 5: the Enchanter has no other way to survive a 1v1 fight before it."
     },
     {
       "id": "tashania",
@@ -480,6 +534,18 @@
       "when": [
         {
           "if": "in_combat"
+        }
+      ]
+    },
+    {
+      "ability": "psychic_lash"
+    },
+    {
+      "ability": "lethargic_hex",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "slow"
         }
       ]
     },

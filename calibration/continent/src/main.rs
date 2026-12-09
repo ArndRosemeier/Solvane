@@ -120,7 +120,8 @@ fn main() -> EngineResult<()> {
     let mut towns_drawn = 0usize;
     // The game's air (data/looks/light.json): the start region's, and each
     // continent region's own, following the camera. CONT_AIR=off: none.
-    let light = solvane_game::look::LightFile::load(&root().join("../../data/looks/light.json")).map_err(bad)?;
+    let light = solvane_game::look::LightFile::load(&root().join("../../data/looks/light.json"))
+        .map_err(bad)?;
     let base_air = light
         .region("suncoast_downs")
         .map_err(bad)?
@@ -128,7 +129,11 @@ fn main() -> EngineResult<()> {
         .clone()
         .filter(|_| std::env::var("CONT_AIR").map_or(true, |v| v != "off"));
     let mut air_follow: Option<solvane_game::look::AirFollow> = None;
-    let grade = light.region("suncoast_downs").map_err(bad)?.grade.at_night(0.0);
+    let grade = light
+        .region("suncoast_downs")
+        .map_err(bad)?
+        .grade
+        .at_night(0.0);
     Engine::run_with_settings(
         "Solvane calibration: Veridia",
         settings,
@@ -201,7 +206,9 @@ fn main() -> EngineResult<()> {
             let (yaw, pitch) = yaw_pitch(eye, look);
             world.look_first_person(eye, yaw, pitch);
             if let Some(base) = &base_air {
-                let parts = c.regions_at(eye.x, eye.z).map(|(r, w)| (light.air.get(&c.map.regions[r].biome).unwrap_or(base), w));
+                let parts = c
+                    .regions_at(eye.x, eye.z)
+                    .map(|(r, w)| (light.air.get(&c.map.regions[r].biome).unwrap_or(base), w));
                 let want = solvane_game::look::Air::mix(parts).unwrap_or_else(|| base.clone());
                 // A jump between tour stops (or the first frame) shows the new air at once.
                 let jumped = last_eye.is_none_or(|l| l.distance(eye) > 50.0);
@@ -250,7 +257,9 @@ fn main() -> EngineResult<()> {
 
 /// Engine's atmosphere for an air from `data/looks/light.json` (as the game makes it).
 fn atmosphere(a: &solvane_game::look::Air) -> Atmosphere {
-    let mut air = Atmosphere::earth().haze(a.haze).distance_scale(a.distance_scale);
+    let mut air = Atmosphere::earth()
+        .haze(a.haze)
+        .distance_scale(a.distance_scale);
     if let Some(h) = a.haze_height_m {
         air = air.haze_height(h);
     }

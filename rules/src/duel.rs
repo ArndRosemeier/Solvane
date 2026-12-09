@@ -30,6 +30,9 @@ pub struct DuelSpec {
     /// An add: this many seconds after the pull a Standard of the same family
     /// and level joins from the pull distance. The duel is won when both die.
     pub add_after: Option<f32>,
+    /// Ability augments the player has put on (`augments.json`): ability id →
+    /// augment ids, a repeat being a higher rank.
+    pub augments: crate::augments::Picks,
 }
 
 /// The mob a duel is fought against: the named boss, or the family at a rank and level.
@@ -98,6 +101,7 @@ pub fn duel(rules: &Rules, spec: &DuelSpec) -> Result<DuelResult, LoadError> {
     if let Some(m) = &spec.mastery {
         rules.apply_mastery(&mut player_sheet, &spec.class, m)?;
     }
+    rules.apply_augments(&mut player_sheet, &spec.class, &spec.augments)?;
     let mob_sheet = opponent_sheet(rules, spec)?;
     let dt = rules.combat.tick;
     let mut f = Fight::new(rules, spec.seed, dt);

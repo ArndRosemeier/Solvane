@@ -92,6 +92,31 @@
       }
     },
     {
+      "id": "shadow_lash",
+      "name": "Shadow Lash",
+      "level": 2,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 12
+        }
+      ],
+      "cooldown": 6,
+      "range": 20,
+      "spell": true,
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 1.0
+          },
+          "type": "shadow"
+        },
+        "threat": {
+          "mult": 2.0
+        }
+      }
+    },
+    {
       "id": "clinging_darkness",
       "name": "Clinging Darkness",
       "level": 4,
@@ -154,9 +179,41 @@
       "note": "Moved from Lv 22 to Lv 8 so the Shadowknight has an interrupt by Lv 10 (06 §1.4 promise; GAPS CLS-03)."
     },
     {
+      "id": "dark_ward",
+      "name": "Dark Ward",
+      "level": 10,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 20
+        }
+      ],
+      "cooldown": 30,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "dark_ward",
+            "on": "self",
+            "duration": 10,
+            "absorb": {
+              "max_hp_pct": 0.12
+            }
+          }
+        ]
+      }
+    },
+    {
       "id": "harm_touch",
       "name": "Harm Touch",
       "level": 12,
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_max": 0.1
+        }
+      ],
       "cooldown": 300,
       "spell": true,
       "effects": {
@@ -457,6 +514,15 @@
   ],
   "rotation": [
     {
+      "ability": "dark_ward",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.7
+        }
+      ]
+    },
+    {
       "ability": "raise_bone_vanguard",
       "when": [
         {
@@ -539,6 +605,9 @@
     },
     {
       "ability": "soul_rend_cleave"
+    },
+    {
+      "ability": "shadow_lash"
     },
     {
       "ability": "siphon_strike"

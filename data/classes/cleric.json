@@ -131,6 +131,38 @@
       }
     },
     {
+      "id": "dawnlight_renewal",
+      "name": "Dawnlight Renewal",
+      "level": 3,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 24
+        }
+      ],
+      "cooldown": 6,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "dawnlight_renewal",
+            "on": "self",
+            "duration": 15,
+            "tags": [
+              "hot"
+            ],
+            "periodic": {
+              "kind": "heal",
+              "total": {
+                "spell": 2.2
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
       "id": "mark_of_judgment",
       "name": "Mark of Judgment",
       "level": 5,
@@ -186,6 +218,37 @@
             ]
           }
         ]
+      }
+    },
+    {
+      "id": "smite_the_wicked",
+      "name": "Smite the Wicked",
+      "level": 7,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 20
+        }
+      ],
+      "cooldown": 8,
+      "range": 25,
+      "spell": true,
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 1.0
+          },
+          "type": "radiant",
+          "bonus": [
+            {
+              "when": {
+                "if": "target_has",
+                "tag": "undead"
+              },
+              "mult": 1.5
+            }
+          ]
+        }
       }
     },
     {
@@ -330,6 +393,12 @@
       "id": "divine_aura",
       "name": "Divine Aura",
       "level": 36,
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_max": 0.1
+        }
+      ],
       "cooldown": 240,
       "target": "self",
       "effects": {
@@ -450,6 +519,19 @@
   ],
   "rotation": [
     {
+      "ability": "dawnlight_renewal",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.85
+        },
+        {
+          "if": "self_lacks",
+          "tag": "hot"
+        }
+      ]
+    },
+    {
       "ability": "symbol_of_aegolism",
       "when": [
         {
@@ -528,6 +610,9 @@
           "tag": "mark_of_judgment"
         }
       ]
+    },
+    {
+      "ability": "smite_the_wicked"
     },
     {
       "ability": "solar_bolt"

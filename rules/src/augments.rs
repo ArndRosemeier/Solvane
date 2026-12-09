@@ -1,0 +1,424 @@
+//! Ability augments (Arnd, 2026-12-10; design page
+//! <https://claude.ai/artifact/4T959zcVS27KaDgi6soTYW>).
+//!
+//! Every level at which a class learns no ability and opens no mastery tier
+//! gives one augment point. A point puts an augment from `augments.json` onto
+//! an ability the character has: a weaker second effect, run by the same seam
+//! as the ability's own (`Sheet::augments`, applied in `Fight::finish`).
+//!
+//! An augment carries its own price, added to the ability: cast time (`cast_s`)
+//! and cost (`cost_pct` of what the ability already costs). Neutral augments
+//! are weak and cost nothing, so an instant can stay instant. Taking the same
+//! augment on the same ability again raises its rank: magnitude and price grow.
+//! There is no cap; the rising price is the limit.
+//!
+//! How strong an augment is follows the ability it sits on: amounts (damage,
+//! healing, shields) scale with the ability's weight, from its cast time and
+//! cooldown, so a snare-and-burn on a 3 s strike is small and on a 30 s nuke
+//! large. Percentages (slows, debuffs) do not follow the weight, only the rank.
+//! Amounts grow with the character on their own (weapon and spell parts).
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use serde::Deserialize;
+
+use crate::data::{Ability, Amount, Effects, Periodic, Resource, TargetKind};
+use crate::load::{err, LoadError, Rules};
+use crate::sheet::Sheet;
+
+/// `augments.json`.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct AugmentsFile {
+    pub note: String,
+    pub respec: Respec,
+    pub rank: RankRule,
+    pub weight: WeightRule,
+    pub augments: Vec<AugmentDef>,
+    /// The augments each class may use, by class id. Every class has a pool.
+    pub pools: BTreeMap<String, Vec<String>>,
+}
+
+/// Taking augments off and putting them on, out of combat only.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Respec {
+    /// Seconds to take every augment off one ability (points go back to the pool).
+    pub refund_s: f32,
+    /// Seconds to apply a new set to one ability.
+    pub apply_s: f32,
+    #[serde(default)]
+    pub note: String,
+}
+
+/// Rank n (the same augment n times on one ability): magnitude
+/// × (1 + `magnitude_step` × (n − 1)), price × (1 + `price_step` × (n − 1)).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RankRule {
+    pub magnitude_step: f32,
+    pub price_step: f32,
+}
+
+/// An ability's weight: (cast × `cast` + cooldown × `cooldown`) / `divisor`,
+/// held between `min` and `max`.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct WeightRule {
+    pub cast: f32,
+    pub cooldown: f32,
+    pub divisor: f32,
+    pub min: f32,
+    pub max: f32,
+}
+
+/// What an ability must do for an augment to fit it.
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Fits {
+    /// Any ability.
+    Any,
+    /// Abilities aimed at a foe.
+    Enemy,
+    /// Abilities that deal direct damage.
+    Damage,
+    /// Abilities that heal.
+    Heal,
+    /// Abilities the user aims at itself (buffs, wards, heals).
+    #[serde(rename = "self")]
+    Caster,
+}
+
+/// The price of one rank, added to the ability.
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Default)]
+#[serde(deny_unknown_fields, default)]
+pub struct Price {
+    /// Seconds of cast time added (an instant becomes a cast).
+    pub cast_s: f32,
+    /// Fraction added to every cost the ability has (0.2 = 20% dearer).
+    pub cost_pct: f32,
+}
+
+impl Price {
+    pub fn is_free(&self) -> bool {
+        self.cast_s <= 0.0 && self.cost_pct <= 0.0
+    }
+}
+
+/// One entry of the catalogue.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct AugmentDef {
+    pub id: String,
+    pub name: String,
+    /// What it does, for the tooltip (numbers at weight 1, rank 1).
+    pub text: String,
+    pub fits: Fits,
+    #[serde(default)]
+    pub price: Price,
+    /// The second effect at weight 1 and rank 1. A resource of `power` means
+    /// the class's main pool (its first pool).
+    pub effects: Effects,
+}
+
+/// The augments a character has put on its abilities: ability id → augment
+/// ids, a repeated id being a higher rank. What a save keeps.
+pub type Picks = BTreeMap<String, Vec<String>>;
+
+/// One augment on one ability, at its rank.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Placed {
+    pub augment: String,
+    pub rank: u32,
+}
+
+/// Ranks of one ability's picks, in the order first taken.
+pub fn ranks(picks: &[String]) -> Vec<Placed> {
+    let mut out: Vec<Placed> = Vec::new();
+    for id in picks {
+        match out.iter_mut().find(|p| &p.augment == id) {
+            Some(p) => p.rank += 1,
+            None => out.push(Placed {
+                augment: id.clone(),
+                rank: 1,
+            }),
+        }
+    }
+    out
+}
+
+impl Rules {
+    pub fn augment(&self, id: &str) -> Result<&AugmentDef, LoadError> {
+        self.augments
+            .augments
+            .iter()
+            .find(|a| a.id == id)
+            .ok_or_else(|| LoadError(format!("unknown augment `{id}`")))
+    }
+
+    /// The levels at which `class` learns no ability and opens no mastery
+    /// tier, from 2 up to `level`: each gives one augment point.
+    pub fn augment_levels(&self, class: &str, level: u32) -> Result<Vec<u32>, LoadError> {
+        let cl = self.class(class)?;
+        let tiers = &self.progression.masteries.tier_levels;
+        Ok((2..=level.min(self.progression.level_cap))
+            .filter(|l| !cl.abilities.iter().any(|a| a.level == *l) && !tiers.contains(l))
+            .collect())
+    }
+
+    /// Augment points a character of `class` has earned by `level`.
+    pub fn augment_points(&self, class: &str, level: u32) -> Result<u32, LoadError> {
+        Ok(self.augment_levels(class, level)?.len() as u32)
+    }
+
+    /// An ability's weight (see the module text).
+    pub fn ability_weight(&self, ab: &Ability) -> f32 {
+        let w = &self.augments.weight;
+        ((ab.cast * w.cast + ab.cooldown * w.cooldown) / w.divisor).clamp(w.min, w.max)
+    }
+
+    /// Whether augment `aug` may go on `ab` for `class`; the reason when not.
+    pub fn augment_fits(&self, class: &str, ab: &Ability, aug: &str) -> Result<(), LoadError> {
+        let def = self.augment(aug)?;
+        let pool = self
+            .augments
+            .pools
+            .get(class)
+            .ok_or_else(|| LoadError(format!("augments.json: no pool for class `{class}`")))?;
+        if !pool.iter().any(|p| p == aug) {
+            return err(format!("augment `{aug}` is not in the {class} pool"));
+        }
+        let ok = match def.fits {
+            Fits::Any => true,
+            Fits::Enemy => ab.target == TargetKind::Enemy,
+            Fits::Damage => ab.effects.damage.is_some(),
+            Fits::Heal => ab.effects.heal.is_some() || has_hot(&ab.effects),
+            Fits::Caster => ab.target == TargetKind::Caster,
+        };
+        if !ok {
+            return err(format!(
+                "augment `{aug}` ({:?}) does not fit `{}`",
+                def.fits, ab.id
+            ));
+        }
+        if ab.effects.switch || ab.effects.summon.is_some() || ab.effects.portal.is_some() {
+            return err(format!(
+                "augment `{aug}`: `{}` is a switch, summon or portal and takes no augments",
+                ab.id
+            ));
+        }
+        Ok(())
+    }
+
+    /// The ability as it is with these picks: its cast time and costs with
+    /// every price added, and the second effects (scaled) that go into
+    /// `Sheet::augments`. `main_pool` is the class's first pool (`power`).
+    pub fn augmented(
+        &self,
+        class: &str,
+        ab: &Ability,
+        picks: &[String],
+        main_pool: Option<Resource>,
+    ) -> Result<(Ability, Vec<Effects>), LoadError> {
+        let r = &self.augments.rank;
+        let weight = self.ability_weight(ab);
+        let mut out = ab.clone();
+        let mut extra = Vec::new();
+        let mut cost_pct = 0.0;
+        for p in ranks(picks) {
+            self.augment_fits(class, ab, &p.augment)?;
+            let def = self.augment(&p.augment)?;
+            let n = (p.rank - 1) as f32;
+            let price = 1.0 + r.price_step * n;
+            out.cast += def.price.cast_s * price;
+            cost_pct += def.price.cost_pct * price;
+            let mag = 1.0 + r.magnitude_step * n;
+            extra.push(scaled(&def.effects, weight * mag, mag, main_pool, &def.id)?);
+        }
+        for c in &mut out.costs {
+            c.amount *= 1.0 + cost_pct;
+            c.pct_of_max *= 1.0 + cost_pct;
+        }
+        Ok((out, extra))
+    }
+
+    /// Puts a character's augment picks onto its sheet. Fails on an unknown
+    /// ability or augment, one that does not fit, one outside the class pool,
+    /// or more picks than the character has points.
+    pub fn apply_augments(
+        &self,
+        sheet: &mut Sheet,
+        class: &str,
+        picks: &Picks,
+    ) -> Result<(), LoadError> {
+        let spent: usize = picks.values().map(Vec::len).sum();
+        let have = self.augment_points(class, sheet.level)? as usize;
+        if spent > have {
+            return err(format!(
+                "{spent} augment points spent, but a level {} {class} has {have}",
+                sheet.level
+            ));
+        }
+        let main_pool = sheet.pools.first().map(|p| p.resource);
+        for (ability, ids) in picks {
+            if ids.is_empty() {
+                continue;
+            }
+            let Some(slot) = sheet.abilities.iter_mut().find(|a| &a.id == ability) else {
+                return err(format!(
+                    "augments on `{ability}`, which a level {} {class} does not have",
+                    sheet.level
+                ));
+            };
+            let (ab, extra) = self.augmented(class, slot, ids, main_pool)?;
+            *slot = Arc::new(ab);
+            sheet
+                .augments
+                .entry(ability.clone())
+                .or_default()
+                .extend(extra);
+        }
+        Ok(())
+    }
+
+    pub(crate) fn validate_augments(&self) -> Result<(), LoadError> {
+        let a = &self.augments;
+        let w = &a.weight;
+        if !(w.divisor > 0.0 && w.min > 0.0 && w.min <= w.max) {
+            return err("augments.json: weight needs divisor > 0 and 0 < min <= max");
+        }
+        if a.rank.magnitude_step < 0.0 || a.rank.price_step < 0.0 {
+            return err("augments.json: rank steps must not be negative");
+        }
+        if a.respec.refund_s < 0.0 || a.respec.apply_s < 0.0 {
+            return err("augments.json: respec times must not be negative");
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        let pets = std::collections::BTreeSet::new();
+        for d in &a.augments {
+            if !seen.insert(d.id.as_str()) {
+                return err(format!("augments.json: duplicate augment `{}`", d.id));
+            }
+            if d.price.cast_s < 0.0 || d.price.cost_pct < 0.0 {
+                return err(format!("augments.json: `{}` has a negative price", d.id));
+            }
+            let fx = &d.effects;
+            if fx.summon.is_some() || fx.portal.is_some() || fx.switch || fx.movement.is_some() {
+                return err(format!(
+                    "augments.json: `{}` may not summon, open portals, switch or move",
+                    d.id
+                ));
+            }
+            if fx.statuses.iter().any(|s| s.toggle) {
+                return err(format!("augments.json: `{}` puts on a toggle", d.id));
+            }
+            crate::load::check_effects("augments.json", &d.id, fx, &pets)?;
+        }
+        for class in self.classes.keys() {
+            if !a.pools.contains_key(class) {
+                return err(format!("augments.json: class `{class}` has no pool"));
+            }
+        }
+        for (class, pool) in &a.pools {
+            let cl = self.classes.get(class).ok_or_else(|| {
+                LoadError(format!("augments.json: pool for unknown class `{class}`"))
+            })?;
+            for id in pool {
+                if !seen.contains(id.as_str()) {
+                    return err(format!(
+                        "augments.json: {class} pool names unknown augment `{id}`"
+                    ));
+                }
+                if !cl
+                    .abilities
+                    .iter()
+                    .any(|ab| self.augment_fits(class, ab, id).is_ok())
+                {
+                    return err(format!(
+                        "augments.json: {class} pool has `{id}`, which fits none of its abilities"
+                    ));
+                }
+                let def = self.augment(id)?;
+                let uses_power = def
+                    .effects
+                    .resources
+                    .iter()
+                    .any(|r| r.resource == Resource::Power);
+                if uses_power && cl.pools.is_empty() {
+                    return err(format!(
+                        "augments.json: `{id}` gives `power`, but class `{class}` has no pool"
+                    ));
+                }
+            }
+            if !pool
+                .iter()
+                .any(|id| self.augment(id).is_ok_and(|d| d.price.is_free()))
+            {
+                return err(format!(
+                    "augments.json: the {class} pool has no neutral (free) augment"
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+fn has_hot(fx: &Effects) -> bool {
+    fx.statuses
+        .iter()
+        .any(|s| matches!(s.periodic, Some(Periodic::Heal { .. })))
+}
+
+fn scale_amount(a: &mut Amount, k: f32) {
+    a.weapon *= k;
+    a.spell *= k;
+    a.max_hp_pct *= k;
+    a.flat *= k;
+}
+
+/// The augment's effects at this strength: amounts × `amount_k`, stat
+/// percentages × `pct_k`; `power` becomes the class's main pool. Status ids
+/// are the augment's own, so the same augment on two abilities refreshes one status.
+fn scaled(
+    fx: &Effects,
+    amount_k: f32,
+    pct_k: f32,
+    main_pool: Option<Resource>,
+    id: &str,
+) -> Result<Effects, LoadError> {
+    let mut fx = fx.clone();
+    if let Some(d) = &mut fx.damage {
+        scale_amount(&mut d.amount, amount_k);
+    }
+    if let Some(h) = &mut fx.heal {
+        scale_amount(&mut h.amount, amount_k);
+    }
+    for s in &mut fx.statuses {
+        if let Some(a) = &mut s.absorb {
+            scale_amount(a, amount_k);
+        }
+        match &mut s.periodic {
+            Some(Periodic::Damage { total, .. }) | Some(Periodic::Heal { total, .. }) => {
+                scale_amount(total, amount_k)
+            }
+            _ => {}
+        }
+        for m in &mut s.mods {
+            m.value *= pct_k;
+            m.per_level *= pct_k;
+        }
+    }
+    for r in &mut fx.resources {
+        r.amount *= amount_k;
+        r.pct_of_max *= amount_k;
+        if r.resource == Resource::Power {
+            r.resource = main_pool.ok_or_else(|| {
+                LoadError(format!(
+                    "augment `{id}` gives `power` to a class with no pool"
+                ))
+            })?;
+        }
+    }
+    Ok(fx)
+}

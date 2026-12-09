@@ -239,7 +239,7 @@ impl Refused {
             R::Dead => Refused::Dead,
             R::Unknown | R::Unsupported(_) => Refused::UnknownAbility,
             R::Busy => Refused::Casting,
-            R::Cooldown | R::Gcd => Refused::NotReady,
+            R::Cooldown => Refused::NotReady,
             R::Cost => Refused::NoPower,
             R::Range => Refused::OutOfRange,
             R::Sight => Refused::CantSee,

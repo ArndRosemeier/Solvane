@@ -1,7 +1,5 @@
 {
   "tick": 0.05,
-  "gcd": 1.0,
-  "gcd_min": 0.75,
   "melee_reach": 3.0,
   "run_speed": 5.0,
   "haste_cap": 0.85,

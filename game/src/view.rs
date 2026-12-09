@@ -195,8 +195,6 @@ pub struct CombatView {
     pub dead: bool,
     /// The player's own cast: ability name and 0..1.
     pub cast: Option<(String, f32)>,
-    /// Global cooldown left, 0..1.
-    pub gcd: f32,
     pub slots: Vec<SlotView>,
     pub buffs: Vec<BuffView>,
     pub target: Option<TargetView>,
@@ -336,7 +334,6 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
             let m = sheet.pool_max.get(&x.resource).copied().unwrap_or(0.0);
             (me.pool(x.resource).floor() as usize, m.round() as usize)
         });
-    let gcd_total = host.rules().combat.gcd.max(0.1);
     let target_unit = me.target();
     let slots = sheet
         .abilities
@@ -456,7 +453,6 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
         cast: me
             .cast_bar(now)
             .map(|(a, _, done, all)| (a.name.clone(), (done / all.max(1e-3)).clamp(0.0, 1.0))),
-        gcd: (me.gcd_left(now) / gcd_total).clamp(0.0, 1.0),
         slots,
         buffs,
         target,

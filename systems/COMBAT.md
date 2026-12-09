@@ -4,7 +4,7 @@ Systems pass 1 (0.007), updated in pass 2 (0.009). This fills the combat, attrib
 
 ## Decisions (Arnd, 2026-12-05)
 
-- **Tab targeting** with auto-attack, a global cooldown and cast bars (CMB-18).
+- **Tab targeting** with auto-attack and cast bars (CMB-18). There is **no global cooldown** (Arnd, 2026-12-10): an ability waits only on its own cooldown, its cost and its cast time.
 - **One seamless world, no zone lines.** Sanctuary leashes and "zone entrance" wording in the bible mean a dungeon or region entrance, not a loading screen.
 - **Difficulty is a setting picked at a new game** (`story`, `normal`, `hard` in `combat.json`): it multiplies mob health and damage. **Mobs never scale with party size** (CMB-23): a Standard mob is the same mob for 1 or 4 players.
 - **Abilities are data.** Every ability is one JSON record with an `effects` block: a big structure of possible effects (damage, heal, statuses, resources, threat, interrupt, movement, cleanse, summon, cooldown changes) of which an ability fills one or a few. Using an ability is one function, `Fight::use_ability`, and applying effects is one function, `Fight::apply_effects`. Procs, song pulses and (later) augments are just more `Effects` records through the same function, so a new special is data, not code.
@@ -14,12 +14,12 @@ Systems pass 1 (0.007), updated in pass 2 (0.009). This fills the combat, attrib
 
 | File | Holds |
 | --- | --- |
-| `data/combat.json` | Every formula constant: GCD, haste cap, crits, armour and resist mitigation, spell land chance, the level-delta table (Δ −8..+8: con colour, hit chance, damage both ways, XP), damage type → defence, attribute effects, threat, regeneration, difficulty presets. |
+| `data/combat.json` | Every formula constant: haste cap, crits, armour and resist mitigation, spell land chance, the level-delta table (Δ −8..+8: con colour, hit chance, damage both ways, XP), damage type → defence, attribute effects, threat, regeneration, difficulty presets. |
 | `data/items.json` | The item model the simulator's gear comes from: item budget, rarity, slots, weapon DPS and hands (since 0.009; see [`LOOT.md`](./LOOT.md)). |
 | `data/progression.json` | XP per kill and per level, expected quest share, the target hours to the cap. |
 | `data/races.json` | The 10 peoples: attribute modifiers, permanent combat modifiers (resists, dodge, armour, health), perks as text. |
 | `data/mobs.json` | Mob health and damage curves by level, ranks (Minion to Sovereign: health, damage, immunities, XP), families (humanoid, caster, beast, skeleton, spectral, construct, dragonkin, giant) with their abilities and rotations, and the summoned pets. |
-| `data/classes/<class>.json` | One file per class: armour, weapon, resource pools, attributes and growth, health, avoidance, gear weights, the 12-ability kit and its rotation (a priority list with conditions). |
+| `data/classes/<class>.json` | One file per class: armour, weapon, resource pools, attributes and growth, health, avoidance, gear weights, the ability kit (14: the 12 of chapter 06 plus two early ones since 0.186) and its rotation (a priority list with conditions). |
 
 Parsing is strict: an unknown or misspelt field is a load error naming the field, never ignored. The loader also checks cross-references (rotations name real abilities, summons name real pets, costs use the class's pools, the level-delta table is complete).
 
@@ -55,7 +55,7 @@ All attacks resolve in this order (CMB-03, CMB-06):
 
 **Magic weapons** (CMB-20): spectral undead take nothing from non-magic weapon hits. Spells, pets and mobs always count as magic; a player weapon is magic from iLvl 15 at Uncommon or better (06 §3.2).
 
-**Casting** (CMB-09, CMB-10): GCD 1.0 s (haste lowers it to 0.75 s), cast time / (1 + spell haste). A caster cannot move while casting unless the ability says `cast_while_moving`; there is no pushback.
+**Casting** (CMB-09, CMB-10): no global cooldown since 0.186 (cast time is the balance; instants are held back by their cost and cooldown, so a warrior can burst and is then dry), cast time / (1 + spell haste). A caster cannot move while casting unless the ability says `cast_while_moving`; there is no pushback.
 
 ## Kit changes against chapter 06
 

@@ -108,6 +108,9 @@ pub enum Resource {
     LeyCharge,
     /// Health used as a resource (Cannibalize, Lich Form).
     Hp,
+    /// The class's main pool (its first), whatever it is called. Only in
+    /// `augments.json`; applying an augment names the real pool.
+    Power,
 }
 
 #[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -697,9 +700,6 @@ pub struct Ability {
     pub range: f32,
     #[serde(default)]
     pub target: TargetKind,
-    /// Triggers the global cooldown.
-    #[serde(default = "yes")]
-    pub gcd: bool,
     #[serde(default)]
     pub cast_while_moving: bool,
     /// Spells can be silenced and resisted; martial abilities cannot be silenced.
@@ -718,10 +718,6 @@ pub struct Ability {
     /// Free text: what the bible says, design notes.
     #[serde(default)]
     pub note: String,
-}
-
-fn yes() -> bool {
-    true
 }
 
 /// An area ability (GAPS CMB-16).
@@ -1149,7 +1145,7 @@ pub struct PaletteStep {
 }
 
 /// An out-of-combat class power (CLS-04): travel, tracking, conjured food,
-/// a summoned mount, diplomacy. Not part of the 12-ability combat kit.
+/// a summoned mount, diplomacy. Not part of the combat kit.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UtilityDef {
@@ -1268,8 +1264,6 @@ impl AttrEffects {
 #[serde(deny_unknown_fields)]
 pub struct Combat {
     pub tick: f32,
-    pub gcd: f32,
-    pub gcd_min: f32,
     pub melee_reach: f32,
     pub run_speed: f32,
     pub haste_cap: f32,

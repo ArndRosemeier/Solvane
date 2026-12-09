@@ -1342,7 +1342,7 @@ impl Land {
                 1.0
             };
             if c.dungeon_at(x, z)
-                    .is_some_and(|w| w.open([x, h - 0.3, z]) > 0.0)
+                .is_some_and(|w| w.open([x, h - 0.3, z]) > 0.0)
             {
                 return false;
             }
@@ -1543,19 +1543,31 @@ impl WorldGenerator for Land {
         if self.in_patch(x, z) {
             return None;
         }
-        let spec = c.recipes.recipes.get(c.scatter_region(x, z))?.as_ref()?.cliffs?;
+        let spec = c
+            .recipes
+            .recipes
+            .get(c.scatter_region(x, z))?
+            .as_ref()?
+            .cliffs?;
         // Not on a road's bed, a site's floor or a lake's edge.
         // Rock only stands on steep ground, so a site's level floor needs no
         // test: its walls get rock right down to it.
-        if c.road_at(x, z).is_some_and(|rd| rd.distance < rd.width_m * 0.5 + 1.0) {
+        if c.road_at(x, z)
+            .is_some_and(|rd| rd.distance < rd.width_m * 0.5 + 1.0)
+        {
             return None;
         }
-        if c.water_level(x, z).is_some_and(|l| l > c.height(x, z) - 1.0) {
+        if c.water_level(x, z)
+            .is_some_and(|l| l > c.height(x, z) - 1.0)
+        {
             return None;
         }
         // Clear of a dungeon's gates: rock pushed out would close a doorway.
         let near_gate = c.dungeons.iter().filter(|w| w.covers(x, z)).any(|w| {
-            w.file().gates.iter().any(|g| (g.outside.at[0] - x).hypot(g.outside.at[2] - z) < 10.0)
+            w.file()
+                .gates
+                .iter()
+                .any(|g| (g.outside.at[0] - x).hypot(g.outside.at[2] - z) < 10.0)
         });
         if near_gate {
             return None;
@@ -1647,7 +1659,11 @@ impl WorldGenerator for Land {
         // A dungeon's yard and gorge: trodden earth, mud in the hollows;
         // its walls keep their rock down to the floor.
         let site = self.site_floor(x, z);
-        let site = if site > 0.0 { site * (1.0 - smoothstep(0.7, 1.4, self.slope(x, z))) } else { site };
+        let site = if site > 0.0 {
+            site * (1.0 - smoothstep(0.7, 1.4, self.slope(x, z)))
+        } else {
+            site
+        };
         if site > 0.0 {
             let mud = site * (0.5 + 0.5 * noise::fbm2(91, x * 0.12, z * 0.12, 2)).clamp(0.0, 0.6);
             let earth = site - mud;

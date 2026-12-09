@@ -24,7 +24,7 @@ impl fmt::Display for LoadError {
 
 impl std::error::Error for LoadError {}
 
-fn err<T>(msg: impl Into<String>) -> Result<T, LoadError> {
+pub(crate) fn err<T>(msg: impl Into<String>) -> Result<T, LoadError> {
     Err(LoadError(msg.into()))
 }
 
@@ -52,6 +52,8 @@ pub struct Rules {
     pub ui: UiFile,
     /// The game master's powers (`gm.json`).
     pub gm: GmFile,
+    /// Ability augments (`augments.json`, see `crate::augments`).
+    pub augments: crate::augments::AugmentsFile,
 }
 
 fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, LoadError> {
@@ -90,6 +92,7 @@ impl Rules {
         let endgame: EndgameFile = read_json(&dir.join("endgame.json"))?;
         let ui: UiFile = read_json(&dir.join("ui.json"))?;
         let gm: GmFile = read_json(&dir.join("gm.json"))?;
+        let augments: crate::augments::AugmentsFile = read_json(&dir.join("augments.json"))?;
 
         let class_dir = dir.join("classes");
         let mut paths: Vec<PathBuf> = std::fs::read_dir(&class_dir)
@@ -141,6 +144,7 @@ impl Rules {
             endgame,
             ui,
             gm,
+            augments,
         };
         rules.validate()?;
         rules.validate_items()?;
@@ -151,6 +155,7 @@ impl Rules {
         rules.validate_world_file()?;
         rules.validate_bestiary()?;
         rules.validate_endgame_ui()?;
+        rules.validate_augments()?;
         Ok(rules)
     }
 

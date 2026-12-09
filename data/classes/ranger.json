@@ -109,6 +109,34 @@
       }
     },
     {
+      "id": "quick_shot",
+      "name": "Quick Shot",
+      "level": 2,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 8
+        }
+      ],
+      "cooldown": 3,
+      "range": 30,
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 0.9
+          },
+          "type": "pierce"
+        },
+        "resources": [
+          {
+            "resource": "focus",
+            "on": "self",
+            "amount": 5
+          }
+        ]
+      }
+    },
+    {
       "id": "briar_snare",
       "name": "Briar-Snare",
       "level": 4,
@@ -136,6 +164,37 @@
               }
             ],
             "group": "snare"
+          }
+        ]
+      }
+    },
+    {
+      "id": "hunters_mark",
+      "name": "Hunter's Mark",
+      "level": 6,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 10
+        }
+      ],
+      "cooldown": 15,
+      "range": 34,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "hunters_mark",
+            "duration": 20,
+            "tags": [
+              "mark"
+            ],
+            "mods": [
+              {
+                "stat": "damage_taken_pct",
+                "value": 0.08
+              }
+            ]
           }
         ]
       }
@@ -353,6 +412,12 @@
       "id": "weaponshield",
       "name": "Weaponshield",
       "level": 44,
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_max": 0.1
+        }
+      ],
       "cooldown": 90,
       "target": "self",
       "effects": {
@@ -525,6 +590,18 @@
         {
           "if": "distance_below",
           "m": 4
+        }
+      ]
+    },
+    {
+      "ability": "quick_shot"
+    },
+    {
+      "ability": "hunters_mark",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "mark"
         }
       ]
     },

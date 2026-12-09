@@ -33,7 +33,6 @@
           "name": "Rallying Breath",
           "level": 1,
           "cooldown": 600,
-          "gcd": false,
           "effects": {
             "resources": [
               {
@@ -151,7 +150,6 @@
           "name": "Stout Resolve",
           "level": 1,
           "cooldown": 300,
-          "gcd": false,
           "effects": {
             "statuses": [
               {
@@ -255,7 +253,6 @@
           "name": "Seasonal Sap-Mend",
           "level": 1,
           "cooldown": 480,
-          "gcd": false,
           "effects": {
             "statuses": [
               {
@@ -324,7 +321,6 @@
           "name": "Avalanche Slam",
           "level": 1,
           "cooldown": 30,
-          "gcd": false,
           "effects": {
             "damage": {
               "amount": {
@@ -384,7 +380,6 @@
           "name": "Blood-Chant",
           "level": 1,
           "cooldown": 180,
-          "gcd": false,
           "effects": {
             "statuses": [
               {
@@ -498,7 +493,6 @@
           "name": "Ember-Breath",
           "level": 1,
           "cooldown": 90,
-          "gcd": false,
           "effects": {
             "damage": {
               "amount": {

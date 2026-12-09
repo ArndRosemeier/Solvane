@@ -46,8 +46,9 @@ pub struct UnitMirror {
     /// When each ability is ready again (fight time), for players.
     #[serde(rename = "cd", default, skip_serializing_if = "Vec::is_empty")]
     pub ready_at: Vec<(String, f32)>,
+    /// Until when the unit can start nothing (a failed feign), for players.
     #[serde(rename = "g", default, skip_serializing_if = "is_zero")]
-    pub gcd_ready: f32,
+    pub locked_until: f32,
 }
 
 /// A cast in progress.
@@ -173,8 +174,8 @@ impl Fight<'_> {
             } else {
                 vec![]
             },
-            gcd_ready: if controlled && u.gcd_ready > now {
-                qt(u.gcd_ready)
+            locked_until: if controlled && u.locked_until > now {
+                qt(u.locked_until)
             } else {
                 0.0
             },
@@ -312,7 +313,7 @@ impl Fight<'_> {
         u.statuses = statuses;
         if u.controlled {
             u.ready_at = m.ready_at.iter().cloned().collect();
-            u.gcd_ready = m.gcd_ready;
+            u.locked_until = m.locked_until;
         }
         Ok(())
     }

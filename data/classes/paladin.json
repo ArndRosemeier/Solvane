@@ -109,6 +109,38 @@
       "note": "140% weapon damage plus a holy part (spell 0.5)."
     },
     {
+      "id": "radiant_brand",
+      "name": "Radiant Brand",
+      "level": 3,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 8
+        }
+      ],
+      "cooldown": 12,
+      "range": 25,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "radiant_brand",
+            "duration": 12,
+            "tags": [
+              "dot"
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "spell": 1.4
+              },
+              "type": "radiant"
+            }
+          }
+        ]
+      }
+    },
+    {
       "id": "flash_of_dawn",
       "name": "Flash of Dawn",
       "level": 4,
@@ -140,6 +172,38 @@
         "interrupt": true
       },
       "note": "The solo loop's 'Blinding Flash' is this ability."
+    },
+    {
+      "id": "hearthguard_blessing",
+      "name": "Hearthguard Blessing",
+      "level": 6,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 18
+        }
+      ],
+      "cast": 1.5,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "hearthguard_blessing",
+            "on": "self",
+            "duration": 600,
+            "tags": [
+              "buff"
+            ],
+            "mods": [
+              {
+                "stat": "armor_pct",
+                "value": 0.1
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "hearth_light_mend",
@@ -213,6 +277,12 @@
       "id": "lay_on_hands",
       "name": "Lay on Hands",
       "level": 12,
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_max": 0.04
+        }
+      ],
       "cooldown": 360,
       "target": "self",
       "effects": {
@@ -538,6 +608,15 @@
   ],
   "rotation": [
     {
+      "ability": "hearthguard_blessing",
+      "when": [
+        {
+          "if": "self_lacks",
+          "tag": "hearthguard_blessing"
+        }
+      ]
+    },
+    {
       "ability": "oath_keepers_aegis",
       "when": [
         {
@@ -628,6 +707,15 @@
     },
     {
       "ability": "sun_lance_smite"
+    },
+    {
+      "ability": "radiant_brand",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "dot"
+        }
+      ]
     }
   ],
   "masteries": [

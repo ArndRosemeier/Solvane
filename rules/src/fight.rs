@@ -240,7 +240,8 @@ pub struct Unit {
     pos: Pos,
     statuses: Vec<Status>,
     ready_at: BTreeMap<String, f32>,
-    gcd_ready: f32,
+    /// Fight time until which the unit can start nothing (a failed feign).
+    locked_until: f32,
     cast: Option<Cast>,
     swing_ready: f32,
     target: Option<UnitId>,
@@ -314,10 +315,6 @@ impl Unit {
             .get(ability)
             .map_or(0.0, |t| (t - now).max(0.0))
     }
-    /// Seconds until the global cooldown ends (0 when ready).
-    pub fn gcd_left(&self, now: f32) -> f32 {
-        (self.gcd_ready - now).max(0.0)
-    }
     /// Threat this unit holds against `other`.
     pub fn threat_on(&self, other: UnitId) -> f32 {
         self.threat.get(other).copied().unwrap_or(0.0)
@@ -347,7 +344,6 @@ pub enum Refused {
     Unknown,
     Busy,
     Cooldown,
-    Gcd,
     Cost,
     Range,
     Disabled,
@@ -673,7 +669,7 @@ impl<'r> Fight<'r> {
             pos,
             statuses: Vec::new(),
             ready_at: BTreeMap::new(),
-            gcd_ready: 0.0,
+            locked_until: 0.0,
             cast: None,
             swing_ready: 0.0,
             target: None,
@@ -1215,11 +1211,6 @@ impl<'r> Fight<'r> {
             .entry(ab.id.clone())
             .and_modify(|n| *n += 1)
             .or_insert(1);
-        if ab.gcd {
-            let c = &self.rules.combat;
-            let g = (c.gcd / (1.0 + self.haste(user, Stat::SpellHaste).max(0.0))).max(c.gcd_min);
-            self.units[user].gcd_ready = self.t + g;
-        }
         let cast = ab.cast / (1.0 + self.haste(user, Stat::SpellHaste));
         if cast > 0.0 {
             self.units[user].cast = Some(Cast {
@@ -1275,8 +1266,8 @@ impl<'r> Fight<'r> {
         if u.ready_at.get(&ab.id).is_some_and(|t| *t > self.t + 1e-4) {
             return Err(Refused::Cooldown);
         }
-        if ab.gcd && u.gcd_ready > self.t + 1e-4 {
-            return Err(Refused::Gcd);
+        if u.locked_until > self.t + 1e-4 {
+            return Err(Refused::Busy);
         }
         // Turning a power off costs nothing.
         let off = ab.effects.switch && self.switch_is_on(user, &ab.effects);
@@ -1633,7 +1624,7 @@ impl<'r> Fight<'r> {
                 // A failed feign leaves the user on the floor, still on every list (CMB-21).
                 let lock = self.t + self.rules.combat.feign_death.fail_lockout;
                 let u = &mut self.units[user];
-                u.gcd_ready = u.gcd_ready.max(lock);
+                u.locked_until = u.locked_until.max(lock);
                 u.swing_ready = u.swing_ready.max(lock);
                 let who = u.sheet.name.clone();
                 self.say(|| format!("{who}'s feign fails"));
