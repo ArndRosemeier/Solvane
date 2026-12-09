@@ -518,23 +518,33 @@ mod tests {
         wear: &[Wear],
         clips: &[&str],
         steps: usize,
-    ) -> engine::dress::Clipping {
+    ) -> (engine::dress::Clipping, engine::dress::Stretch) {
         let body = AnimatedModel::load_with(
             base.dir.join(&base.file),
             &base.dir,
             &EngineLimits::default(),
         )
         .expect("the base loads");
-        let clip_len: Vec<f32> = clips
+        let times: Vec<(&str, Vec<f32>)> = clips
             .iter()
             .map(|c| {
-                body.find_clip(c)
+                let len = body
+                    .find_clip(c)
                     .unwrap_or_else(|| panic!("no clip {c}"))
-                    .duration
+                    .duration;
+                (
+                    *c,
+                    (0..steps)
+                        .map(|i| len * (i as f32 + 0.37) / steps as f32)
+                        .collect(),
+                )
             })
             .collect();
+        let times: Vec<(&str, &[f32])> = times.iter().map(|(c, t)| (*c, t.as_slice())).collect();
+        let (plain, plain_layers) = plain_model(base, body.clone(), wear);
         if std::env::var_os("PLAIN").is_some() {
-            return plain_clipping(base, body, wear, clips, &clip_len, steps);
+            let all = engine::dress::clipping_in(&plain, &plain_layers, &times).expect("measures");
+            return (all, engine::dress::Stretch::default());
         }
         let mut w = Wardrobe::new(&base.garments(), Arc::new(body));
         w.dress_layered(wear).expect("dresses"); // garments read
@@ -543,27 +553,19 @@ mod tests {
         if std::env::var_os("TIMING").is_some() {
             println!("dress {:?}", t0.elapsed());
         }
-        let mut all = engine::dress::Clipping::default();
-        for (c, len) in clips.iter().zip(clip_len) {
-            let times: Vec<f32> = (0..steps)
-                .map(|i| len * (i as f32 + 0.37) / steps as f32)
-                .collect();
-            let r = engine::dress::clipping(&model, &layers, c, &times).expect("measures");
-            all.merge(r);
-        }
-        all
+        let all = engine::dress::clipping_in(&model, &layers, &times).expect("measures");
+        let tears = engine::dress::tears(&model, &plain, &layers, &times).expect("measures tears");
+        (all, tears)
     }
 
     /// The garments put on as before Engine's dressing (attached with their own
-    /// weights, Actors' hide lists only), measured the same way: the "before".
-    fn plain_clipping(
+    /// weights, Actors' hide lists only), in the order dressing attaches them:
+    /// the "before", and the weights tears are measured against.
+    fn plain_model(
         base: &crate::character::Base,
         mut body: AnimatedModel,
         wear: &[Wear],
-        clips: &[&str],
-        clip_len: &[f32],
-        steps: usize,
-    ) -> engine::dress::Clipping {
+    ) -> (AnimatedModel, Vec<Layered>) {
         let mut closet = Closet {
             dir: base.garments(),
             body: Arc::new(body.clone()),
@@ -614,25 +616,16 @@ mod tests {
             .copied()
             .collect();
         body.meshes[b].indices = kept;
-        let mut all = engine::dress::Clipping::default();
-        for (c, len) in clips.iter().zip(clip_len) {
-            let times: Vec<f32> = (0..steps)
-                .map(|i| len * (i as f32 + 0.37) / steps as f32)
-                .collect();
-            all.merge(engine::dress::clipping(&body, &layers, c, &times).unwrap());
-        }
-        all
+        (body, layers)
     }
 
-    /// Slow suite: it needs the people bases (`assets/metahuman/peoples`, not
-    /// checked out on CI) and takes seconds to dress.
     #[test]
     #[ignore = "slow"]
     fn the_base_outfit_stays_over_the_skin_while_standing() {
         let bases = crate::character::Base::all(&game()).unwrap();
         let looks = ItemLooks::load(game().join("../data/looks/items.json")).unwrap();
         let (_, wear) = &kits(&looks)[0];
-        let r = clipping_of(&bases["human-f"], wear, &["idle"], 2);
+        let (r, tears) = clipping_of(&bases["human-f"], wear, &["idle"], 2);
         if std::env::var_os("SPOTS").is_some() {
             let body = AnimatedModel::load_with(
                 bases["human-f"].dir.join(&bases["human-f"].file),
@@ -651,6 +644,12 @@ mod tests {
             }
         }
         assert_eq!(r.total(), 0, "human-f in the base outfit, idle: {r}");
+        assert_eq!(
+            tears.total(),
+            0,
+            "human-f in the base outfit, idle: torn {:?}",
+            tears.torn
+        );
     }
 
     /// The anti-clipping gate: every people, both bodies, every kit, standing,
@@ -672,11 +671,25 @@ mod tests {
                 continue;
             }
             for (kit, wear) in kits(&looks) {
-                let r = clipping_of(base, &wear, &["idle", "walk", "jog"], 6);
-                println!("{id:12} {kit:12} {r}");
-                total += r.total();
-                if r.total() > 0 {
-                    bad.push(format!("{id} in {kit}: {r}"));
+                let (r, tears) = clipping_of(base, &wear, &["idle", "walk", "jog"], 6);
+                let torn = tears
+                    .torn
+                    .iter()
+                    .map(|(m, n)| format!("mesh {m}: {n}"))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                println!(
+                    "{id:12} {kit:12} {r}; tears {} {torn} worst {:.2} at {:?}",
+                    tears.total(),
+                    tears.worst,
+                    tears.at
+                );
+                total += r.total() + tears.total();
+                if r.total() + tears.total() > 0 {
+                    bad.push(format!(
+                        "{id} in {kit}: {r}; {} edges torn ({torn})",
+                        tears.total()
+                    ));
                 }
             }
         }
