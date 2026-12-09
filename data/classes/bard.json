@@ -8,7 +8,16 @@
     "damage_type": "slash",
     "skill": "slash"
   },
-  "pools": [],
+  "pools": [
+    {
+      "resource": "mana",
+      "max": 60,
+      "max_per_level": 4,
+      "starts_full": true,
+      "regen_combat_pct": 0.01,
+      "regen_rest_pct": 0.025
+    }
+  ],
   "attribute_profile": "melee",
   "attributes": {
     "str": 22,
@@ -42,7 +51,6 @@
     "tracking": 0.5,
     "sneak": 0.5
   },
-  "song_slots": 3,
   "behaviour": {
     "preferred_range": 14,
     "kite": true
@@ -67,7 +75,7 @@
               "effects": {
                 "damage": {
                   "amount": {
-                    "spell": 1.2
+                    "spell": 2.0
                   },
                   "type": "fire"
                 },
@@ -87,11 +95,22 @@
                   }
                 ]
               }
+            },
+            "upkeep": {
+              "resource": "mana",
+              "pct_of_max": 0.01
             }
           }
-        ]
+        ],
+        "switch": true
       },
-      "note": "Cold version (Chant of Frost) is the same with cold damage."
+      "note": "Cold version (Chant of Frost) is the same with cold damage.",
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_max": 0.04
+        }
+      ]
     },
     {
       "id": "hymn_of_restoration",
@@ -113,14 +132,26 @@
                 "heal": {
                   "amount": {
                     "spell": 0.6
-                  }
+                  },
+                  "on": "party"
                 }
               }
+            },
+            "upkeep": {
+              "resource": "mana",
+              "pct_of_max": 0.008
             }
           }
-        ]
+        ],
+        "switch": true
       },
-      "note": "Twice as strong out of combat (not modelled)."
+      "note": "Twice as strong out of combat (not modelled).",
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_max": 0.04
+        }
+      ]
     },
     {
       "id": "selos_accelerando",
@@ -142,10 +173,40 @@
                 "value": 0.55
               }
             ],
-            "group": "run_speed"
+            "group": "run_speed",
+            "upkeep": {
+              "resource": "mana",
+              "pct_of_max": 0.008
+            },
+            "periodic": {
+              "kind": "pulse",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "selos_accelerando_song",
+                    "on": "allies",
+                    "duration": 4.5,
+                    "mods": [
+                      {
+                        "stat": "move_speed_pct",
+                        "value": 0.55
+                      }
+                    ],
+                    "group": "run_speed"
+                  }
+                ]
+              }
+            }
           }
-        ]
-      }
+        ],
+        "switch": true
+      },
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_max": 0.04
+        }
+      ]
     },
     {
       "id": "vexing_chord",
@@ -167,7 +228,13 @@
         ],
         "interrupt": true
       },
-      "note": "Moved from Lv 12 to Lv 10 so the interrupt arrives by Lv 10."
+      "note": "Moved from Lv 12 to Lv 10 so the interrupt arrives by Lv 10.",
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_max": 0.05
+        }
+      ]
     },
     {
       "id": "resonant_thrust",
@@ -178,7 +245,7 @@
       "effects": {
         "damage": {
           "amount": {
-            "weapon": 1.6
+            "weapon": 2.0
           },
           "type": "arcane",
           "bonus": [
@@ -212,7 +279,13 @@
             }
           ]
         }
-      }
+      },
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_max": 0.04
+        }
+      ]
     },
     {
       "id": "anthem_of_alacrity",
@@ -242,10 +315,48 @@
                 "value": 0.1
               }
             ],
-            "group": "haste_song"
+            "group": "haste_song",
+            "upkeep": {
+              "resource": "mana",
+              "pct_of_max": 0.008
+            },
+            "periodic": {
+              "kind": "pulse",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "anthem_of_alacrity_song",
+                    "on": "allies",
+                    "duration": 4.5,
+                    "mods": [
+                      {
+                        "stat": "melee_haste",
+                        "value": 0.22
+                      },
+                      {
+                        "stat": "spell_haste",
+                        "value": 0.22
+                      },
+                      {
+                        "stat": "damage_done_pct",
+                        "value": 0.1
+                      }
+                    ],
+                    "group": "haste_song"
+                  }
+                ]
+              }
+            }
           }
-        ]
-      }
+        ],
+        "switch": true
+      },
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_max": 0.04
+        }
+      ]
     },
     {
       "id": "cassindras_mana_chorus",
@@ -253,7 +364,7 @@
       "level": 20,
       "target": "self",
       "effects": {},
-      "sim_unsupported": "restores allies' mana; the Bard has no pool of its own"
+      "sim_unsupported": "restores allies' mana; the 1v1 simulator has no allies"
     },
     {
       "id": "kelins_lullaby",
@@ -261,7 +372,13 @@
       "level": 24,
       "target": "self",
       "effects": {},
-      "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither"
+      "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither",
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_max": 0.1
+        }
+      ]
     },
     {
       "id": "sirens_soliloquy",
@@ -271,7 +388,13 @@
       "cooldown": 18,
       "spell": true,
       "effects": {},
-      "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither"
+      "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither",
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_max": 0.12
+        }
+      ]
     },
     {
       "id": "psalm_of_the_four_veils",
@@ -292,10 +415,39 @@
                 "stat": "resist_all",
                 "value": 55
               }
-            ]
+            ],
+            "upkeep": {
+              "resource": "mana",
+              "pct_of_max": 0.008
+            },
+            "periodic": {
+              "kind": "pulse",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "psalm_of_the_four_veils_song",
+                    "on": "allies",
+                    "duration": 4.5,
+                    "mods": [
+                      {
+                        "stat": "resist_all",
+                        "value": 55
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
           }
-        ]
-      }
+        ],
+        "switch": true
+      },
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_max": 0.04
+        }
+      ]
     },
     {
       "id": "fading_memories",
@@ -320,7 +472,13 @@
         "threat": {
           "wipe": true
         }
-      }
+      },
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_max": 0.06
+        }
+      ]
     },
     {
       "id": "symphony_of_the_silver_concord",
@@ -348,11 +506,62 @@
   ],
   "rotation": [
     {
+      "ability": "anthem_of_alacrity",
+      "when": [
+        {
+          "if": "self_has",
+          "tag": "anthem_of_alacrity"
+        },
+        {
+          "if": "self_resource_pct_below",
+          "resource": "mana",
+          "pct": 0.35
+        }
+      ]
+    },
+    {
+      "ability": "hymn_of_restoration",
+      "when": [
+        {
+          "if": "self_has",
+          "tag": "hymn_of_restoration"
+        },
+        {
+          "if": "self_resource_pct_below",
+          "resource": "mana",
+          "pct": 0.25
+        },
+        {
+          "if": "self_hp_above",
+          "pct": 0.7
+        }
+      ]
+    },
+    {
+      "ability": "chant_of_flame",
+      "when": [
+        {
+          "if": "self_has",
+          "tag": "chant_of_flame"
+        },
+        {
+          "if": "self_resource_pct_below",
+          "resource": "mana",
+          "pct": 0.12
+        }
+      ]
+    },
+    {
       "ability": "selos_accelerando",
       "when": [
         {
           "if": "self_lacks",
           "tag": "selos_accelerando"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.1
         }
       ]
     },
@@ -362,6 +571,11 @@
         {
           "if": "self_lacks",
           "tag": "hymn_of_restoration"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.45
         }
       ]
     },
@@ -374,6 +588,28 @@
         {
           "if": "self_lacks",
           "tag": "chant_of_flame"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.3
+        }
+      ]
+    },
+    {
+      "ability": "anthem_of_alacrity",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "self_lacks",
+          "tag": "anthem_of_alacrity"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.6
         }
       ]
     },
@@ -475,7 +711,7 @@
       "tiers": [
         {
           "level": 20,
-          "text": "A 4th simultaneous song.",
+          "text": "Songs cost 25% less upkeep.",
           "passives": [
             {
               "id": "chanter_voice",
@@ -483,13 +719,12 @@
               "toggle": true,
               "mods": [
                 {
-                  "stat": "regen_pct",
-                  "value": 0.1
+                  "stat": "song_upkeep_pct",
+                  "value": -0.25
                 }
               ]
             }
-          ],
-          "unsupported": "Song slots are fixed per class in the simulator (songs.max_slots allows it); modelled as +10% regeneration."
+          ]
         },
         {
           "level": 35,
@@ -569,7 +804,7 @@
       ]
     }
   ],
-  "note": "Cadence: songs cost nothing; 3 at once (4 with mastery). Solo loop: Selo's speed, Chant pulses and Resonant Thrust from range (pulse-kiting). Chain armour; plate from Lv 20 with the Blade-Dancer mastery (masteries open at 20; 06 said Lv 15 in one place and Lv 25 in another, PRG-09).",
+  "note": "Cadence: songs cost mana to start and mana every second while up (upkeep), so the pool decides how many: about three out of a fight, about one in a long fight; at most 5 (combat.json songs). The sim bard drops Anthem, then Hymn, then Chant as its mana runs low. Solo loop: Selo's speed, Chant pulses and Resonant Thrust from range (pulse-kiting). Chain armour; plate from Lv 20 with the Blade-Dancer mastery (masteries open at 20; 06 said Lv 15 in one place and Lv 25 in another, PRG-09).",
   "utilities": [
     {
       "id": "song_of_the_open_road",

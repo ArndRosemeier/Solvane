@@ -238,7 +238,8 @@
             },
             "group": "form"
           }
-        ]
+        ],
+        "switch": true
       }
     },
     {

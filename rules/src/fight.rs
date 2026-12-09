@@ -1278,7 +1278,9 @@ impl<'r> Fight<'r> {
         if ab.gcd && u.gcd_ready > self.t + 1e-4 {
             return Err(Refused::Gcd);
         }
-        for c in &ab.costs {
+        // Turning a power off costs nothing.
+        let off = ab.effects.switch && self.switch_is_on(user, &ab.effects);
+        for c in ab.costs.iter().filter(|_| !off) {
             if self.cost_value(user, ab, c) > self.available(user, c.resource) + 1e-4 {
                 return Err(Refused::Cost);
             }
@@ -1324,7 +1326,10 @@ impl<'r> Fight<'r> {
     /// Pays the costs, starts the cooldown and applies the effects.
     fn finish(&mut self, user: UnitId, ab: &Arc<Ability>, target: UnitId) {
         // Costs are paid when the ability lands; a cast can fail if the pool ran dry.
-        for c in &ab.costs {
+        // Turning a power off costs nothing.
+        let off = ab.effects.switch && self.switch_is_on(user, &ab.effects);
+        let costs: &[Cost] = if off { &[] } else { &ab.costs };
+        for c in costs {
             let v = self.cost_value(user, ab, c);
             if v > self.available(user, c.resource) + 1e-4 {
                 self.units[user]
@@ -1336,7 +1341,7 @@ impl<'r> Fight<'r> {
                 return;
             }
         }
-        for c in &ab.costs {
+        for c in costs {
             let v = self.cost_value(user, ab, c);
             *self.units[user]
                 .metrics
@@ -1425,7 +1430,7 @@ impl<'r> Fight<'r> {
             }
         }
         if let Some(h) = &fx.heal {
-            if let Some(rec) = self.who(user, target, h.on) {
+            for rec in self.who(user, target, h.on) {
                 let v = self.amount(user, rec, &h.amount, true);
                 self.heal(user, rec, v, ctx, true);
             }
@@ -1442,12 +1447,12 @@ impl<'r> Fight<'r> {
             self.say(|| format!("{name} switches a power off"));
         }
         for s in fx.statuses.iter().filter(|_| !switched_off) {
-            if let Some(holder) = self.who(user, target, s.on) {
+            for holder in self.who(user, target, s.on) {
                 self.apply_status(user, holder, s);
             }
         }
         for r in &fx.resources {
-            if let Some(who) = self.who(user, target, r.on) {
+            for who in self.who(user, target, r.on) {
                 let v = r.amount + r.pct_of_max * self.pool_max(who, r.resource);
                 self.change_pool(who, r.resource, v);
             }
@@ -1459,7 +1464,7 @@ impl<'r> Fight<'r> {
             self.interrupt(user, target, ctx);
         }
         if let Some(cl) = &fx.cleanse {
-            if let Some(who) = self.who(user, target, cl.on) {
+            for who in self.who(user, target, cl.on) {
                 self.units[who]
                     .statuses
                     .retain(|s| !s.def.tags.iter().any(|t| cl.tags.contains(t)));
@@ -1484,11 +1489,24 @@ impl<'r> Fight<'r> {
         }
     }
 
-    fn who(&self, user: UnitId, target: UnitId, on: Who) -> Option<UnitId> {
+    /// Everyone an effect `on` lands on.
+    fn who(&self, user: UnitId, target: UnitId, on: Who) -> Vec<UnitId> {
         match on {
-            Who::Caster => Some(user),
-            Who::Target => Some(target),
-            Who::Pet => self.pet_of(user),
+            Who::Caster => vec![user],
+            Who::Target => vec![target],
+            Who::Pet => self.pet_of(user).into_iter().collect(),
+            Who::Party | Who::Allies => {
+                let reach = self.rules.combat.songs.range;
+                let side = self.units[user].side;
+                (0..self.units.len())
+                    .filter(|&u| {
+                        (u != user || on == Who::Party)
+                            && self.units[u].alive
+                            && self.units[u].side == side
+                            && (u == user || self.distance(user, u) <= reach)
+                    })
+                    .collect()
+            }
         }
     }
 
@@ -1835,8 +1853,10 @@ impl<'r> Fight<'r> {
                 .statuses
                 .retain(|s| s.def.group.as_deref() != Some(g.as_str()) || s.def.id == def.id);
         }
-        if def.tags.iter().any(|t| t == "song") && self.units[holder].sheet.song_slots > 0 {
-            let slots = self.units[holder].sheet.song_slots as usize;
+        if def.toggle && def.tags.iter().any(|t| t == "song") {
+            // No song slots: a song's upkeep is the limit. Past the ceiling the
+            // oldest song gives way.
+            let slots = self.rules.combat.songs.max_songs as usize;
             let mut songs: Vec<(f32, String)> = self.units[holder]
                 .statuses
                 .iter()
@@ -2452,10 +2472,26 @@ impl<'r> Fight<'r> {
                     self.change_pool(id, *resource, v);
                 }
                 Some(Periodic::Pulse { effects, .. }) => {
-                    let target = self.units[id]
-                        .target
-                        .filter(|t| self.units[*t].alive)
-                        .unwrap_or(id);
+                    // A pulse reaches a foe only when both are already in the
+                    // fight and the foe is within a song's reach: a song never
+                    // pulls. Without one, only what lands on friends happens.
+                    let reach = self.rules.combat.songs.range;
+                    let foe = |t: UnitId| self.units[t].side != self.units[id].side;
+                    let target = self.units[id].target.filter(|&t| {
+                        self.units[t].alive
+                            && (!foe(t)
+                                || (self.units[t].engaged
+                                    && self.units[id].engaged
+                                    && self.distance(id, t) <= reach))
+                    });
+                    let friendly;
+                    let (target, effects) = match target {
+                        Some(t) => (t, effects.as_ref()),
+                        None => {
+                            friendly = without_target(effects);
+                            (id, &friendly)
+                        }
+                    };
                     let ctx = Ctx {
                         spell: true,
                         threat_mult: 1.0,
@@ -2502,6 +2538,52 @@ impl<'r> Fight<'r> {
             let max = self.max_hp(id);
             let v = self.rules.combat.hp_regen_rest_pct * max * dt;
             self.units[id].hp = (self.units[id].hp + v).min(max);
+        }
+        self.pay_upkeep(id);
+    }
+
+    /// Upkeep per second of a status (songs) on unit `id`.
+    fn upkeep_of(&self, id: UnitId, c: &Cost) -> f32 {
+        let mult = (1.0 + self.stat(id, Stat::SongUpkeepPct)).max(0.0);
+        (c.amount + c.pct_of_max * self.pool_max(id, c.resource)) * mult
+    }
+
+    /// Pays this step's upkeep of the unit's statuses. When a pool cannot pay,
+    /// the newest status with an upkeep from it ends, until the rest can be paid.
+    fn pay_upkeep(&mut self, id: UnitId) {
+        let dt = self.dt;
+        loop {
+            let mut need: BTreeMap<Resource, f32> = BTreeMap::new();
+            for s in &self.units[id].statuses {
+                if let Some(c) = &s.def.upkeep {
+                    *need.entry(c.resource).or_insert(0.0) += self.upkeep_of(id, c) * dt;
+                }
+            }
+            let short = need
+                .iter()
+                .find(|(r, v)| **v > self.available(id, **r) + 1e-6)
+                .map(|(r, _)| *r);
+            let Some(r) = short else {
+                for (r, v) in need {
+                    if r == Resource::Hp {
+                        self.units[id].hp -= v;
+                    } else if let Some(p) = self.units[id].pools.get_mut(&r) {
+                        *p = (*p - v).max(0.0);
+                    }
+                }
+                return;
+            };
+            let newest = self.units[id]
+                .statuses
+                .iter()
+                .enumerate()
+                .filter(|(_, s)| s.def.upkeep.as_ref().is_some_and(|c| c.resource == r))
+                .max_by(|a, b| a.1.applied_at.total_cmp(&b.1.applied_at))
+                .map(|(i, _)| i);
+            let Some(i) = newest else { return };
+            let gone = self.units[id].statuses.remove(i);
+            let name = self.units[id].sheet.name.clone();
+            self.say(|| format!("{name} runs dry: {} ends", gone.def.id));
         }
     }
 
@@ -2828,4 +2910,23 @@ fn ctx_with_threat(ctx: Ctx, fx: &Effects) -> Ctx {
         },
         _ => ctx,
     }
+}
+
+/// What of a pulse's effects can happen without a target: everything that
+/// lands on the user or its friends.
+fn without_target(fx: &Effects) -> Effects {
+    let mut f = fx.clone();
+    f.damage = None;
+    f.movement = None;
+    f.threat = None;
+    f.interrupt = false;
+    f.statuses.retain(|s| s.on != Who::Target);
+    f.resources.retain(|r| r.on != Who::Target);
+    if f.heal.as_ref().is_some_and(|h| h.on == Who::Target) {
+        f.heal = None;
+    }
+    if f.cleanse.as_ref().is_some_and(|c| c.on == Who::Target) {
+        f.cleanse = None;
+    }
+    f
 }

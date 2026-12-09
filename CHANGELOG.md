@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.185 (2026-12-09)
+- **Bard songs cost mana and turn off when used again; on/off powers light up on the action bar** (Arnd's decision; pins Engine 0.246, which also brings 0.245's GPU ground scatter layer, unused here). The Bard has a mana pool now (60 + 4 per level; 2.5%/s out of a fight, 1%/s in one). No song slots: a song costs 4% to start and an upkeep every second while it plays (0.8% of the pool, Chant of Flame 1%), so out of a fight about three play for free and in a long fight the pool decides; a dry pool ends the newest song, at most 5 at once. Using a song again turns it off at no cost; the same now holds for every power that puts a toggle on its user (Wildshape, Lich Form, Weight Discipline; checked at load). The action bar lights a power that is on with a warm breathing halo. Songs reach allies within 30 m (they get the buff too) and a song's harm lands only on a foe already in the fight, so Chant of Flame never pulls a targeted mob and never scorches the Bard. War-Chanter now makes songs 25% cheaper instead of a 4th slot. Resonant Thrust, Vexing Chord, Lullaby, Siren's Soliloquy and Fading Memories cost a little mana. Beefier in a fight to pay for it: Chant 1.2 → 2.0 spell power per pulse, Resonant Thrust 1.6 → 2.0 weapon; even fights 33 s → 20 s (simulator), and the Bard now rests for mana between pulls (XP/h at L30 64k → 49k, the middle of the classes).
+
 ## 0.184 (2026-12-09)
 - **No hitch when a dressed character appears** (Engine 0.244). A character's cloth eased in from the rest pose in the frame it appeared, about 45 ms of the main thread on the character screen each time a character was swapped in; that now runs in the background, and the cloth rides on the skin until it is ready.
 

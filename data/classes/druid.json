@@ -331,7 +331,8 @@
               "no_spells"
             ]
           }
-        ]
+        ],
+        "switch": true
       },
       "note": "Wolf form (+35% speed, stealth) is the other choice."
     },
