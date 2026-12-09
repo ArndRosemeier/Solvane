@@ -6,7 +6,7 @@ Systems pass 3 (0.024). Fills PRG-07..10, STA-07, STA-09, STA-10, CLS-05..10 fro
 | --- | --- |
 | `data/progression.json` | `masteries` (tiers, one active, swap rule), `skills` (the skill list; the values are per class). |
 | `data/races.json` | Each race's attribute modifiers and its perks, with numbers in `values` or a full ability. |
-| `data/classes/*.json` | Kits (14 abilities: the 12 of chapter 06 and two early ones added 0.183 as augment targets), mastery paths, and the new `utilities` outside the kit. |
+| `data/classes/*.json` | Kits (14 abilities: the 12 of chapter 06 and two early ones added 0.186 as augment targets), mastery paths, and the new `utilities` outside the kit. |
 | `data/mobs.json` | `pet_rules` (power, commands, persistence, charmed pets) and each pet's `palettes`. |
 | `data/items.json` | The item stat vocabulary (`stats`) and equip rules. |
 

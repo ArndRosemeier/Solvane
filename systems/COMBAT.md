@@ -19,7 +19,7 @@ Systems pass 1 (0.007), updated in pass 2 (0.009). This fills the combat, attrib
 | `data/progression.json` | XP per kill and per level, expected quest share, the target hours to the cap. |
 | `data/races.json` | The 10 peoples: attribute modifiers, permanent combat modifiers (resists, dodge, armour, health), perks as text. |
 | `data/mobs.json` | Mob health and damage curves by level, ranks (Minion to Sovereign: health, damage, immunities, XP), families (humanoid, caster, beast, skeleton, spectral, construct, dragonkin, giant) with their abilities and rotations, and the summoned pets. |
-| `data/classes/<class>.json` | One file per class: armour, weapon, resource pools, attributes and growth, health, avoidance, gear weights, the ability kit (14: the 12 of chapter 06 plus two early ones since 0.183) and its rotation (a priority list with conditions). |
+| `data/classes/<class>.json` | One file per class: armour, weapon, resource pools, attributes and growth, health, avoidance, gear weights, the ability kit (14: the 12 of chapter 06 plus two early ones since 0.186) and its rotation (a priority list with conditions). |
 
 Parsing is strict: an unknown or misspelt field is a load error naming the field, never ignored. The loader also checks cross-references (rotations name real abilities, summons name real pets, costs use the class's pools, the level-delta table is complete).
 
@@ -55,7 +55,7 @@ All attacks resolve in this order (CMB-03, CMB-06):
 
 **Magic weapons** (CMB-20): spectral undead take nothing from non-magic weapon hits. Spells, pets and mobs always count as magic; a player weapon is magic from iLvl 15 at Uncommon or better (06 §3.2).
 
-**Casting** (CMB-09, CMB-10): no global cooldown since 0.183 (cast time is the balance; instants are held back by their cost and cooldown, so a warrior can burst and is then dry), cast time / (1 + spell haste). A caster cannot move while casting unless the ability says `cast_while_moving`; there is no pushback.
+**Casting** (CMB-09, CMB-10): no global cooldown since 0.186 (cast time is the balance; instants are held back by their cost and cooldown, so a warrior can burst and is then dry), cast time / (1 + spell haste). A caster cannot move while casting unless the ability says `cast_while_moving`; there is no pushback.
 
 ## Kit changes against chapter 06
 
