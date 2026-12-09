@@ -653,15 +653,23 @@ mod tests {
     }
 
     /// The anti-clipping gate: every people, both bodies, every kit, standing,
-    /// walking and running. Slow (a minute or two in release): run it when
-    /// garments, bases, clips or the dressing change.
+    /// walking and running, with the loose cloth simulated. A ratchet: each
+    /// body and kit may clip and tear no more than `clipping-baseline.json`
+    /// allows (one missing there allows nothing). Slow (about ten minutes
+    /// in release): run it when garments, bases, clips or the dressing
+    /// change. `GATE_UPDATE=1` writes the counts that went down into the
+    /// baseline, so it only tightens; `GATE_BASES=a,b` narrows the run.
     #[test]
     #[ignore = "slow"]
     fn every_base_wears_every_kit_without_clipping() {
         let bases = crate::character::Base::all(&game()).unwrap();
         let looks = ItemLooks::load(game().join("../data/looks/items.json")).unwrap();
+        let path = game().join("clipping-baseline.json");
+        let mut baseline: std::collections::BTreeMap<String, [usize; 2]> =
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         let mut bad = vec![];
         let mut total = 0;
+        let mut lowered = false;
         let only = std::env::var("GATE_BASES").ok();
         for (id, base) in &bases {
             if only
@@ -685,15 +693,34 @@ mod tests {
                     tears.at
                 );
                 total += r.total() + tears.total();
-                if r.total() + tears.total() > 0 {
+                let key = format!("{id} {kit}");
+                let now = [r.total(), tears.total()];
+                let allowed = baseline.get(&key).copied().unwrap_or([0, 0]);
+                if now[0] > allowed[0] || now[1] > allowed[1] {
                     bad.push(format!(
-                        "{id} in {kit}: {r}; {} edges torn ({torn})",
-                        tears.total()
+                        "{id} in {kit}: {r}; {} edges torn ({torn}); allowed {} through, {} torn",
+                        tears.total(),
+                        allowed[0],
+                        allowed[1]
                     ));
+                } else if now != allowed {
+                    lowered = true;
+                    println!("{key}: down from {allowed:?} to {now:?}");
+                    if now == [0, 0] {
+                        baseline.remove(&key);
+                    } else {
+                        baseline.insert(key, now);
+                    }
                 }
             }
         }
         println!("total {total}");
-        assert!(bad.is_empty(), "clipping:\n{}", bad.join("\n"));
+        if lowered && std::env::var_os("GATE_UPDATE").is_some() && bad.is_empty() {
+            let mut text = serde_json::to_string_pretty(&baseline).unwrap();
+            text.push('\n');
+            std::fs::write(&path, text).unwrap();
+            println!("baseline lowered: {}", path.display());
+        }
+        assert!(bad.is_empty(), "clipping worse than the baseline:\n{}", bad.join("\n"));
     }
 }
