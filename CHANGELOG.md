@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.173 (2026-12-09)
+- **The way into the world is a real passage now** (Arnd: "that tunnel could have some of our artwork on the side and become a more real tunnel"). Entering the game you fly down a vaulted stone passage in true perspective, ribbed by arches of engraved bronze with golden runes and of glowing moon-glass, with nineteen of Solvane's own paintings set into its walls in gilded arched frames (the world bible's nine scenes and the ten homelands), each throwing its colour onto the stone round it, mist on the floor, gold and silver dust in the air and the silver light at the end where the world waits. It still runs on the loading screen's own thread; the pictures are read in the background and fade in (Engine 0.227 lets a loading screen draw pictures). A different painting comes first each time. Concept, paint-over target and shots: `calibration/loading/`; shoot it with the `loading_view` package.
+
 ## 0.172 (2026-12-09)
 - **Faster town views** (Engine 0.226). Automatic occlusion culling now counts instanced props (stalls, crates, plants) and switches on at the Oakhaven market, where it hides two thirds of their triangles: meshes 3.4 to 2.2 ms, about +2 fps at true 4K on an RTX 5070. The GPU profile (`ENGINE_GPU_PROFILE_EVERY`) now times the sun's cascades and the lamp faces apart, and the depth prepass apart from AO.
 

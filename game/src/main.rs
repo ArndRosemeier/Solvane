@@ -793,6 +793,7 @@ fn check_assets() -> EngineResult<()> {
     missing.extend(solvane_game::wildlife::missing_files(&root()));
     missing.extend(solvane_game::sounds::missing_files(&root()));
     missing.extend(solvane_game::soundtrack::missing_files(&root()));
+    missing.extend(solvane_game::loading::missing_files(&root()));
     let folk = FolkSpec::load(&root()).map_err(bad)?;
     missing.extend(solvane_game::townsfolk::missing_files(&root(), &folk));
     if missing.is_empty() {

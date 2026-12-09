@@ -28,3 +28,31 @@ silver, deep blue-violet between, the tunnel bending slightly.
   instead of greying, brighter glass bands, warm bronze bands with lit rims and runes, wide
   lavender mist, stronger glow at the end. Still short of the target: the mist is banded, not
   smoky; the glass has no inner shading; no sparks clustered along the rings.
+
+## The passage of paintings (2026-12-09)
+
+Arnd: "That tunnel could have some of our artwork plastered on the side and become a more real
+tunnel." Rebuilt as a flight down a vaulted stone passage in true perspective (egui meshes on
+the loading screen's own thread; Engine 0.227 `SkinUi::image_texture`, `LoadingScreen::images`).
+
+- `concept/gallery_a.webp`, `gallery_b.webp` (Meta Muse, from the description alone): "first-person
+  view flying down a long round stone tunnel ... ribbed by arches of thin engraved bronze with faint
+  golden runes, alternating with arches of pale glowing moon-glass ... large framed paintings like
+  lit stained-glass windows ...". A chosen: arched paintings in pairs between the arches, the stone
+  vault, the light at the end. What they teach: few large paintings, dark stone lit by them,
+  arches as the rhythm, the end melting into light.
+- `reference/tunnel-pass1-f40.webp`, `-f90.webp`: first build (`loading_view`, frames 40 and 90,
+  1376x768). `reference/tunnel-paintover-f40.webp`: Meta Muse `--ref tunnel-pass1-f40.webp`,
+  "repaint this same frame, same camera, keep every shape ... rich, luminous ... paintings glowing
+  like lit windows and casting coloured light onto the stone ...". The target.
+- `reference/tunnel-pass2-f40.webp`, `-f90.webp`: after the second pass. Done from the work list:
+  stone darker and greyer, darkening toward the crown and beside the eye; each painting's colour
+  on the stone round it; thin glowing gold frames; glass arches with bloom and glints, dimmer when
+  close; mist over the floor; twinkling gold and silver dust; a wide soft light at the end; a dark
+  rim round the view. Still short of the target: the floor mist is not a thick bank; the paintings
+  do not bloom; the stone has no relief in its light.
+
+Code: `game/src/loading.rs` (`PAINTINGS`: path and light colour per picture; pictures in
+`game/assets/loading/` and `game/assets/front/`). Shoot: `python <Engine>/tools/verify.py
+loading_view --manifest-path Cargo.toml --frames 100 --shots 40,90 --width 1376 --height 768`
+(about 40 s on the cloud).
