@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.181 (2026-12-09)
+- **Clothes swing as cloth, and the clipping gate is a ratchet** (Engine 0.242). Skirts, robes, hems and mail skirts are simulated against the legs and the layers under them for every character within 25 m of the camera, for every garment at once; hose poking out of boots and gloves through mail are hidden. Engine 0.242 fixes a crash on the first frame when dressing hides a garment whole (Engine 0.239 to 0.241 crashed on the character screen on a real GPU). The gate (`every_base_wears_every_kit_without_clipping`, all 20 bodies in every kit) now fails only if a body and kit clip or tear more than `game/clipping-baseline.json` allows: 7,339 vertex-poses through over 100 outfits today (509k with the old dressing).
+
 ## 0.180 (2026-12-09)
 - **Pin Engine 0.240: the performance audit's waves 1 to 5.** Quality-preserving speed-ups across the renderer and the CPU side: room culling no longer rebuilds the GPU and shadow scenes every frame, a depth-only prepass for solid meshes and voxel ground, grass and stones culled and placed by a compute pass, cheaper TAA, post, SSAO, sky, GI and water, skinning done once per frame on the GPU, a leaner SSR and Hi-Z, and cheaper animation, foot IK, streaming, solids and crowds on the CPU. Same picture, except that moss, weathering and leaf lumps on meshes now take their noise from the shared noise texture (same look and statistics, a new random draw, as the ground in 0.173). Also brings Engine 0.239: loose cloth (skirts, robes, hems) swings as cloth.
 

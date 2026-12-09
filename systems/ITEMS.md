@@ -87,13 +87,17 @@ to check it, and what is still open. The numbers (budgets, rarities, loot tables
 - **No clipping (0.168):** every outfit goes on through Engine's `Dresser` (`Closet::dress_layered`,
   one per body): cloth on the skin takes the skin's weights, covered skin and inner layers are not
   drawn, and whatever still comes through in idle/walk/jog/run (24 poses each) is left out. Actors'
-  hide lists are applied after dressing (the skin must be whole while dressing). The gate
-  `outfit::tests::every_base_wears_every_kit_without_clipping` (slow, ~8 min) poses all 20 bases
-  in every kit and fails on a single vertex through or a single torn edge (0.169, Engine 0.225:
-  `dress::tears` counts cloth edges stretched past what the garment's own weights or the skin
-  under it give; dressing blends or restores weights where cloth would tear); run it when garments, bases, clips or the
-  dressing change. The first outfit of a body takes seconds (the character screen dresses on a
-  thread), later ones 30 to 120 ms.
+  hide lists are applied after dressing (the skin must be whole while dressing). Since 0.180
+  (Engine 0.239) loose garments (skirts, robes, hems, mail skirts) are cloth: Engine simulates
+  them against the limbs and the layers under them for every character within 25 m of the camera,
+  so no garment needs anything of its own; parts poking through as authored (hose in boots) are
+  hidden under what covers them. The gate
+  `outfit::tests::every_base_wears_every_kit_without_clipping` (slow, about an hour in the cloud)
+  poses all 20 bases in every kit with the cloth simulated and is a ratchet: each body and kit may
+  clip and tear no more than `game/clipping-baseline.json` allows, and `GATE_UPDATE=1` writes the
+  counts that went down; run it when garments, bases, clips or the dressing change. The first
+  outfit of a body takes seconds (the character screen dresses on a thread), later ones 30 to
+  120 ms.
 - **Fingers and the second hand:** the clip's fist holds the weapon; finger wrap and the left hand
   on a two-hander's second grip need per-bone pose edits after the animation, which Engine does not
   offer yet (an Engine feature: bone overrides after sampling).
