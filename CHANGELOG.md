@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.183 (2026-12-09)
+- **CI fast again.** CI on main had grown from about 5 to 14 minutes (the tests take ~40 s; the rest was building and a 4.7 GB cache). The rules loader (`Rules::load`, and the quest, item-look and clip-book loaders) was compiled anew in every test binary (25-35 s each); now once. CI builds without debug info, and only main saves the cache. Nothing changes in the game.
+
 ## 0.182 (2026-12-09)
 - **Ctrl+Enter switches between full screen and windowed** (Engine 0.243), everywhere: title, character screens and in play. Alt+Enter does the same. The key press is taken by Engine, so Enter in a menu does not also confirm.
 

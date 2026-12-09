@@ -65,7 +65,12 @@ impl Rules {
     /// `mobs`, `items`, `loot`, `economy`, `death`, `ai`, `quests`, `session`
     /// and `classes/*.json`), then validates cross-references.
     pub fn load(dir: impl AsRef<Path>) -> Result<Rules, LoadError> {
-        let dir = dir.as_ref();
+        // A thin generic shell: the loading itself is compiled once, here, not again
+        // in every crate and test that calls it (that cost each test binary ~30 s).
+        Self::load_dir(dir.as_ref())
+    }
+
+    fn load_dir(dir: &Path) -> Result<Rules, LoadError> {
         let combat: Combat = read_json(&dir.join("combat.json"))?;
         let progression: Progression = read_json(&dir.join("progression.json"))?;
         let race_list: Vec<RaceDef> = read_json(&dir.join("races.json"))?;
