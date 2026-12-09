@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.172 (2026-12-09)
+- **Faster town views** (Engine 0.226). Automatic occlusion culling now counts instanced props (stalls, crates, plants) and switches on at the Oakhaven market, where it hides two thirds of their triangles: meshes 3.4 to 2.2 ms, about +2 fps at true 4K on an RTX 5070. The GPU profile (`ENGINE_GPU_PROFILE_EVERY`) now times the sun's cascades and the lamp faces apart, and the depth prepass apart from AO.
+
 ## 0.171 (2026-12-09)
 - **Icons on the minimap for places you can use** (Arnd). Each town's inn, smithy, bakery, temple, town hall, stable, market and the workshops you can walk into show as small engraved tokens on the minimap (at its widest zoom only the inn, temple, market and hall), quest givers as gold pins; hover names them. The world map shows them too when zoomed in, where you have been. Worked out on a background thread from the same town plans the game draws. Shot: `calibration/worldmap/shots/minimap_town.jpg`; how it works: `systems/MAP.md`.
 
