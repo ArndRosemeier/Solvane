@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.178 (2026-12-09)
+- **Crash reports** (Engine 0.232). When the game has to stop because the GPU driver reset or a background thread crashed, it writes `crash-<time>.txt` in the folder it runs from (the error, GPU and driver, versions, where the camera was, the last frames' timings) and a message box says where it is. On NVIDIA cards the GPU now carries checkpoints at every pass, so the report also names the pass the GPU hung in: the next rare driver reset on Arnd's RTX 5070 tells us where to look.
+
 ## 0.177 (2026-12-09)
 - **No more silent hangs on the loading screen** (Engine 0.231). If a background thread of the game or the engine crashes, the game now stops with an error naming it instead of waiting on the loading screen forever. Starting on DirectX 12 (`WGPU_BACKEND=dx12`) without Microsoft's DXC compiler says so at once (set `ENGINE_DXC_DIR`); Vulkan, the default, needs nothing.
 
