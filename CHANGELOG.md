@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.187 (2026-12-10)
+- **Pins Engine 0.247: props drawn from one GPU instance buffer.** Trees, rocks, fences and other instanced props on streamed land and in towns are now culled in one GPU pass (frustum, hidden rooms and occlusion together) and drawn in a handful of multi-draws instead of one draw per batch. The picture stays the same; nothing changes in Solvane's code. `ENGINE_MEGA_INSTANCES=0` gives the old path to compare.
+
 ## 0.186 (2026-12-10)
 - **No global cooldown, no free abilities, two new early abilities per class, and ability augments in the rules** (Arnd's design: https://claude.ai/artifact/4T959zcVS27KaDgi6soTYW). An ability now waits only on its own cooldown, cost and cast time, so a warrior can burst and is then dry. Every class ability costs something (a pin checks it); the Monk's Ki is a real pool now (starts full, 12/s in a fight) and Tiger Claw costs 10 Ki; Lay on Hands 4% mana, Harm Touch and Divine Aura 10%, Symphony 15%. 28 new abilities at Lv 2-12, two per class (Hamstring, Shield Brace, Radiant Brand, Shadow Lash, Moonfire, Crane Kick, Discordant Strike, Dirge of Dread...), with painted icons. Augments (`data/augments.json`, `systems/AUGMENTS.md`): a point on every level that brings no ability or mastery tier (40-47 by 60), 25 augments (5 neutral and free, the rest priced in cast time and cost), a pool per class, ranks, strength that follows the ability; in the rules and the simulator (`--augment`) only, the screen comes next. Win rates in the simulator are about as before, a little stronger for most classes.
 
