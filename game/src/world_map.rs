@@ -221,13 +221,13 @@ pub enum Done {
         col: usize,
         row: usize,
         gen: u64,
-        rgba: Vec<u8>,
+        img: egui::ColorImage,
     },
     Window {
         level: usize,
         centre: [f32; 2],
         gen: u64,
-        rgba: Vec<u8>,
+        img: egui::ColorImage,
     },
 }
 
@@ -287,12 +287,15 @@ impl MapArt {
                                 }
                             };
                             let rgba = compose_fast(&m, level, col, row, &ink, &painted, &chart);
+                            // Premultiplied here, not on the main thread.
+                            let img =
+                                egui::ColorImage::from_rgba_unmultiplied([TILE_PX, TILE_PX], &rgba);
                             Done::Tile {
                                 level,
                                 col,
                                 row,
                                 gen,
-                                rgba,
+                                img,
                             }
                         }
                         Job::Window {
@@ -302,11 +305,15 @@ impl MapArt {
                             gen,
                         } => {
                             let rgba = window(&m, &mut cache, level, centre, &chart);
+                            let img = egui::ColorImage::from_rgba_unmultiplied(
+                                [WINDOW_PX, WINDOW_PX],
+                                &rgba,
+                            );
                             Done::Window {
                                 level,
                                 centre,
                                 gen,
-                                rgba,
+                                img,
                             }
                         }
                     };
@@ -608,11 +615,10 @@ impl MapUi {
                     col,
                     row,
                     gen,
-                    rgba,
+                    img,
                 } => {
                     let key = (level, col, row);
                     self.asked.remove(&key);
-                    let img = egui::ColorImage::from_rgba_unmultiplied([TILE_PX, TILE_PX], &rgba);
                     match self.tiles.get_mut(&key) {
                         Some(s) => {
                             s.tex.set(img, egui::TextureOptions::LINEAR);
@@ -632,11 +638,9 @@ impl MapUi {
                     level,
                     centre,
                     gen,
-                    rgba,
+                    img,
                 } => {
                     self.mini_asked = None;
-                    let img =
-                        egui::ColorImage::from_rgba_unmultiplied([WINDOW_PX, WINDOW_PX], &rgba);
                     match &mut self.mini {
                         Some((tex, l, c, g)) => {
                             tex.set(img, egui::TextureOptions::LINEAR);
