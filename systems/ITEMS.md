@@ -84,6 +84,14 @@ to check it, and what is still open. The numbers (budgets, rarities, loot tables
   joints, JPEG); the game does not start without them (`systems/ASSETS.md`).
   Open: metal garments with textures are matte (metallic 0 in the export), no HUD portrait of the
   new player yet.
+- **No clipping (0.168):** every outfit goes on through Engine's `Dresser` (`Closet::dress_layered`,
+  one per body): cloth on the skin takes the skin's weights, covered skin and inner layers are not
+  drawn, and whatever still comes through in idle/walk/jog/run (24 poses each) is left out. Actors'
+  hide lists are applied after dressing (the skin must be whole while dressing). The gate
+  `outfit::tests::every_base_wears_every_kit_without_clipping` (slow, ~8 min) poses all 20 bases
+  in every kit and fails on a single vertex through; run it when garments, bases, clips or the
+  dressing change. The first outfit of a body takes seconds (the character screen dresses on a
+  thread), later ones 30 to 120 ms.
 - **Fingers and the second hand:** the clip's fist holds the weapon; finger wrap and the left hand
   on a two-hander's second grip need per-bone pose edits after the animation, which Engine does not
   offer yet (an Engine feature: bone overrides after sampling).

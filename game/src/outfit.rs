@@ -13,6 +13,7 @@
 //! (the main thread stays clear of heavy work), and the player wears the old outfit meanwhile.
 
 use crate::items_look::ItemLooks;
+use engine::dress::{DressStyle, Dresser, Layered};
 use engine::glam::Vec4;
 use engine::prelude::*;
 use engine::AlbedoMap;
@@ -26,6 +27,8 @@ use std::sync::{Arc, Mutex};
 
 /// The material name of the body mesh the garments' hide lists index.
 const BODY_MATERIAL: &str = "skin_body";
+/// The skin meshes garments follow and cover (the people bases and the player).
+const SKIN_MATERIALS: &[&str] = &["skin_body", "head"];
 
 #[derive(Deserialize, Debug, Clone)]
 struct Tint {
@@ -173,6 +176,9 @@ struct Closet {
     dir: PathBuf,
     body: Arc<AnimatedModel>,
     garments: BTreeMap<String, Garment>,
+    /// Engine's dresser for this body (made on first use; it keeps what it
+    /// worked out per garment and pair, so later outfits are quick).
+    dresser: Option<Dresser>,
 }
 
 impl Wardrobe {
@@ -183,6 +189,7 @@ impl Wardrobe {
                 dir: dir.to_path_buf(),
                 body,
                 garments: BTreeMap::new(),
+                dresser: None,
             })),
             worn: vec![],
             dressing: None,
@@ -195,6 +202,14 @@ impl Wardrobe {
             .lock()
             .expect("the wardrobe's closet is not poisoned")
             .dress(wear)
+    }
+
+    /// [`Wardrobe::dress`] with the meshes' layers, for Engine's clipping meter.
+    pub fn dress_layered(&mut self, wear: &[Wear]) -> EngineResult<(AnimatedModel, Vec<Layered>)> {
+        self.closet
+            .lock()
+            .expect("the wardrobe's closet is not poisoned")
+            .dress_layered(wear)
     }
 
     /// Starts dressing what `inv` wears on a thread when it differs from what is worn and
@@ -267,7 +282,26 @@ impl Wardrobe {
     }
 }
 
+/// The body's clips the dressing checks for cloth coming through (those it has).
+const CHECK_CLIPS: &[&str] = &["idle", "walk", "jog", "run"];
+
 impl Closet {
+    /// Which of [`CHECK_CLIPS`] the body has; none is an error (a body with no
+    /// idle cannot be checked, and is not one the game can use).
+    fn check_clips(&self) -> EngineResult<Vec<&'static str>> {
+        let have: Vec<&'static str> = CHECK_CLIPS
+            .iter()
+            .copied()
+            .filter(|c| self.body.find_clip(c).is_some())
+            .collect();
+        if have.is_empty() {
+            return Err(EngineError::InvalidValue(format!(
+                "the body to dress has none of the clips {CHECK_CLIPS:?}"
+            )));
+        }
+        Ok(have)
+    }
+
     /// A garment of this body, loaded once. Missing or broken is an error
     /// that names the file: the game never leaves a garment off quietly.
     fn garment(&mut self, id: &str) -> EngineResult<&Garment> {
@@ -294,50 +328,51 @@ impl Closet {
 
     /// The body dressed in `wear`: garments bound and tinted, covered skin dropped.
     pub fn dress(&mut self, wear: &[Wear]) -> EngineResult<AnimatedModel> {
-        let mut model = (*self.body).clone();
-        let mut hidden: BTreeSet<u32> = BTreeSet::new();
-        let mut layered: Vec<(f32, &Wear)> = vec![];
+        Ok(self.dress_layered(wear)?.0)
+    }
+
+    /// [`Closet::dress`], with the skin and garment meshes and their layers
+    /// (for Engine's clipping meter).
+    ///
+    /// Engine's `AnimatedModel::dress` puts the garments on: cloth on the skin
+    /// takes the skin's own joint weights (so the two move as one), loose cloth
+    /// blends smoothly between them, and skin or inner garments an outer one
+    /// covers are left out away from its openings. That is what keeps skin and
+    /// hose inside a tunic in every pose (a garment skinned with its own weights
+    /// only fits in the rest pose).
+    pub fn dress_layered(&mut self, wear: &[Wear]) -> EngineResult<(AnimatedModel, Vec<Layered>)> {
         for w in wear {
-            let g = self.garment(&w.id)?;
-            layered.push((g.file.layer, w));
+            self.garment(&w.id)?;
         }
-        // Inner garments first: Engine draws meshes in order.
-        layered.sort_by(|a, b| a.0.total_cmp(&b.0));
-        let body_index = model
+        if self.dresser.is_none() {
+            let style = DressStyle::skin(SKIN_MATERIALS).checked_in(&self.check_clips()?, 24);
+            self.dresser = Some(Dresser::new(self.body.clone(), style)?);
+        }
+        let body_index = self
+            .body
             .meshes
             .iter()
             .position(|m| m.material.starts_with(BODY_MATERIAL));
-        for (_, w) in layered {
+        // The skin the garments' own lists hide (Actors' rest-pose cover).
+        let mut hidden: BTreeSet<u32> = BTreeSet::new();
+        let mut parts: Vec<(&str, &AnimatedModel, f32)> = vec![];
+        for w in wear {
             let g = &self.garments[&w.id];
-            let first = model.meshes.len();
-            model.attach_meshes(&g.model)?;
-            let tint = w
-                .colour
-                .as_deref()
-                .and_then(srgb_hex)
-                .or_else(|| srgb_hex(&g.file.tint.colour));
-            if let Some(t) = tint {
-                // Actors' recolour: the texture's brightness pattern in the tier's colour,
-                // rgb = tint * lum(texel) / meanLum (the texture goes grey, the vertex colour
-                // carries the tint), with a soft cap.
-                let mean = g.file.tint.mean_lum.max(0.02);
-                for m in &mut model.meshes[first..] {
-                    // The grey texture is stored stretched to its brightest texel (8 bits
-                    // keep the pattern); the vertex colour carries that scale back.
-                    let peak = m.albedo.as_mut().map_or(1.0, grey);
-                    for c in &mut m.colors {
-                        let k = luminance(Vec3::new(c.x, c.y, c.z)) * peak / mean;
-                        let rgb = (t * k).min(Vec3::splat(4.0));
-                        *c = Vec4::new(rgb.x, rgb.y, rgb.z, c.w);
-                    }
-                }
-            }
             if let Some(b) = body_index {
-                if g.file.body_vertices <= model.meshes[b].positions.len() {
-                    hidden.extend(g.file.hides.iter().copied());
+                let have = self.body.meshes[b].positions.len();
+                if g.file.body_vertices != have {
+                    return Err(EngineError::InvalidValue(format!(
+                        "garment {} was fitted to a body of {} vertices, this one has {have}: it belongs to another base",
+                        w.id, g.file.body_vertices
+                    )));
                 }
+                hidden.extend(g.file.hides.iter().copied());
             }
+            parts.push((w.id.as_str(), &g.model, g.file.layer));
         }
+        // Dressed on the whole skin (the garments follow it), then the skin they hide goes.
+        let dresser = self.dresser.as_mut().expect("made above");
+        let (mut model, layers) = dresser.dress(&parts)?;
         if let (Some(b), false) = (body_index, hidden.is_empty()) {
             let body = &mut model.meshes[b];
             let kept: Vec<u32> = body
@@ -349,9 +384,34 @@ impl Closet {
                 .collect();
             body.indices = kept;
         }
+        for l in &layers {
+            let Some(gi) = l.garment else { continue };
+            let w = &wear[gi];
+            let g = &self.garments[&w.id];
+            let tint = w
+                .colour
+                .as_deref()
+                .and_then(srgb_hex)
+                .or_else(|| srgb_hex(&g.file.tint.colour));
+            if let Some(t) = tint {
+                // Actors' recolour: the texture's brightness pattern in the tier's colour,
+                // rgb = tint * lum(texel) / meanLum (the texture goes grey, the vertex colour
+                // carries the tint), with a soft cap.
+                let mean = g.file.tint.mean_lum.max(0.02);
+                let m = &mut model.meshes[l.mesh];
+                // The grey texture is stored stretched to its brightest texel (8 bits
+                // keep the pattern); the vertex colour carries that scale back.
+                let peak = m.albedo.as_mut().map_or(1.0, grey);
+                for c in &mut m.colors {
+                    let k = luminance(Vec3::new(c.x, c.y, c.z)) * peak / mean;
+                    let rgb = (t * k).min(Vec3::splat(4.0));
+                    *c = Vec4::new(rgb.x, rgb.y, rgb.z, c.w);
+                }
+            }
+        }
         // The shared maps' hashes, here and not on the main thread.
         model.prepare();
-        Ok(model)
+        Ok((model, layers))
     }
 }
 
@@ -416,5 +476,211 @@ mod tests {
             kept < bare / 2,
             "armour hides most of the skin: {kept} of {bare}"
         );
+    }
+
+    /// The kits every base must wear without clipping: the base outfit, and each
+    /// armour weight's full set (all slots, tier 1) over the underwear.
+    fn kits(looks: &ItemLooks) -> Vec<(String, Vec<Wear>)> {
+        let mut out = vec![(
+            "base outfit".to_string(),
+            looks
+                .armour
+                .base_outfit
+                .iter()
+                .map(|g| Wear {
+                    id: g.clone(),
+                    colour: None,
+                })
+                .collect(),
+        )];
+        for (name, weight) in &looks.armour.weights {
+            let mut wear: Vec<Wear> = vec![Wear {
+                id: "briefs".into(),
+                colour: None,
+            }];
+            for g in weight.slots.values().flatten() {
+                wear.push(Wear {
+                    id: g.clone(),
+                    colour: None,
+                });
+            }
+            wear.sort();
+            wear.dedup();
+            out.push((name.clone(), wear));
+        }
+        out
+    }
+
+    /// Dresses `base` in `wear` and counts what comes through in `clips`
+    /// at `steps` even times of each.
+    fn clipping_of(
+        base: &crate::character::Base,
+        wear: &[Wear],
+        clips: &[&str],
+        steps: usize,
+    ) -> engine::dress::Clipping {
+        let body = AnimatedModel::load_with(
+            base.dir.join(&base.file),
+            &base.dir,
+            &EngineLimits::default(),
+        )
+        .expect("the base loads");
+        let clip_len: Vec<f32> = clips
+            .iter()
+            .map(|c| {
+                body.find_clip(c)
+                    .unwrap_or_else(|| panic!("no clip {c}"))
+                    .duration
+            })
+            .collect();
+        if std::env::var_os("PLAIN").is_some() {
+            return plain_clipping(base, body, wear, clips, &clip_len, steps);
+        }
+        let mut w = Wardrobe::new(&base.garments(), Arc::new(body));
+        w.dress_layered(wear).expect("dresses"); // garments read
+        let t0 = std::time::Instant::now();
+        let (model, layers) = w.dress_layered(wear).expect("dresses");
+        if std::env::var_os("TIMING").is_some() {
+            println!("dress {:?}", t0.elapsed());
+        }
+        let mut all = engine::dress::Clipping::default();
+        for (c, len) in clips.iter().zip(clip_len) {
+            let times: Vec<f32> = (0..steps)
+                .map(|i| len * (i as f32 + 0.37) / steps as f32)
+                .collect();
+            let r = engine::dress::clipping(&model, &layers, c, &times).expect("measures");
+            all.merge(r);
+        }
+        all
+    }
+
+    /// The garments put on as before Engine's dressing (attached with their own
+    /// weights, Actors' hide lists only), measured the same way: the "before".
+    fn plain_clipping(
+        base: &crate::character::Base,
+        mut body: AnimatedModel,
+        wear: &[Wear],
+        clips: &[&str],
+        clip_len: &[f32],
+        steps: usize,
+    ) -> engine::dress::Clipping {
+        let mut closet = Closet {
+            dir: base.garments(),
+            body: Arc::new(body.clone()),
+            garments: BTreeMap::new(),
+            dresser: None,
+        };
+        let mut parts: Vec<(f32, String)> = vec![];
+        for w in wear {
+            let g = closet.garment(&w.id).unwrap();
+            parts.push((g.file.layer, w.id.clone()));
+        }
+        parts.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let mut layers: Vec<Layered> = body
+            .meshes
+            .iter()
+            .enumerate()
+            .filter(|(_, m)| SKIN_MATERIALS.iter().any(|s| m.material.starts_with(s)))
+            .map(|(i, _)| Layered {
+                mesh: i,
+                layer: 0.0,
+                garment: None,
+            })
+            .collect();
+        let mut hidden: BTreeSet<u32> = BTreeSet::new();
+        for (k, (layer, id)) in parts.iter().enumerate() {
+            let g = &closet.garments[id];
+            let first = body.meshes.len();
+            body.attach_meshes(&g.model).unwrap();
+            hidden.extend(g.file.hides.iter().copied());
+            for i in first..body.meshes.len() {
+                layers.push(Layered {
+                    mesh: i,
+                    layer: *layer,
+                    garment: Some(k),
+                });
+            }
+        }
+        let b = body
+            .meshes
+            .iter()
+            .position(|m| m.material.starts_with(BODY_MATERIAL))
+            .unwrap();
+        let kept: Vec<u32> = body.meshes[b]
+            .indices
+            .chunks_exact(3)
+            .filter(|t| !t.iter().all(|v| hidden.contains(v)))
+            .flatten()
+            .copied()
+            .collect();
+        body.meshes[b].indices = kept;
+        let mut all = engine::dress::Clipping::default();
+        for (c, len) in clips.iter().zip(clip_len) {
+            let times: Vec<f32> = (0..steps)
+                .map(|i| len * (i as f32 + 0.37) / steps as f32)
+                .collect();
+            all.merge(engine::dress::clipping(&body, &layers, c, &times).unwrap());
+        }
+        all
+    }
+
+    /// Slow suite: it needs the people bases (`assets/metahuman/peoples`, not
+    /// checked out on CI) and takes seconds to dress.
+    #[test]
+    #[ignore = "slow"]
+    fn the_base_outfit_stays_over_the_skin_while_standing() {
+        let bases = crate::character::Base::all(&game()).unwrap();
+        let looks = ItemLooks::load(game().join("../data/looks/items.json")).unwrap();
+        let (_, wear) = &kits(&looks)[0];
+        let r = clipping_of(&bases["human-f"], wear, &["idle"], 2);
+        if std::env::var_os("SPOTS").is_some() {
+            let body = AnimatedModel::load_with(
+                bases["human-f"].dir.join(&bases["human-f"].file),
+                &bases["human-f"].dir,
+                &EngineLimits::default(),
+            )
+            .unwrap();
+            let mut w = Wardrobe::new(&bases["human-f"].garments(), Arc::new(body));
+            let (m, _) = w.dress_layered(wear).unwrap();
+            for (mi, v) in &r.spots {
+                let p = m.meshes[*mi].positions[*v as usize];
+                println!(
+                    "SPOT {} {:.3} {:.3} {:.3}",
+                    m.meshes[*mi].material, p.x, p.y, p.z
+                );
+            }
+        }
+        assert_eq!(r.total(), 0, "human-f in the base outfit, idle: {r}");
+    }
+
+    /// The anti-clipping gate: every people, both bodies, every kit, standing,
+    /// walking and running. Slow (a minute or two in release): run it when
+    /// garments, bases, clips or the dressing change.
+    #[test]
+    #[ignore = "slow"]
+    fn every_base_wears_every_kit_without_clipping() {
+        let bases = crate::character::Base::all(&game()).unwrap();
+        let looks = ItemLooks::load(game().join("../data/looks/items.json")).unwrap();
+        let mut bad = vec![];
+        let mut total = 0;
+        let only = std::env::var("GATE_BASES").ok();
+        for (id, base) in &bases {
+            if only
+                .as_deref()
+                .is_some_and(|o| !o.split(',').any(|b| b == id))
+            {
+                continue;
+            }
+            for (kit, wear) in kits(&looks) {
+                let r = clipping_of(base, &wear, &["idle", "walk", "jog"], 6);
+                println!("{id:12} {kit:12} {r}");
+                total += r.total();
+                if r.total() > 0 {
+                    bad.push(format!("{id} in {kit}: {r}"));
+                }
+            }
+        }
+        println!("total {total}");
+        assert!(bad.is_empty(), "clipping:\n{}", bad.join("\n"));
     }
 }
