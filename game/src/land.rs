@@ -1065,6 +1065,17 @@ const LOG: OpenRule = OpenRule {
     clear: 3.0,
     sink: 0.0,
 };
+/// Fallen stones at the foot of a dungeon site's walls: angular, small,
+/// close together.
+const FOOT: OpenRule = OpenRule {
+    salt: 14,
+    spacing: 2.0,
+    density: 0.9,
+    scale: [0.25, 1.0],
+    max_slope: 0.6,
+    clear: 1.0,
+    sink: 0.35,
+};
 /// Fallen blocks on the talus under cliffs (regions with landforms).
 const TALUS: OpenRule = OpenRule {
     salt: 6,
@@ -1201,8 +1212,7 @@ impl Land {
                     let talus = c
                         .landform_at(region, x, z)
                         .map_or(0.0, |l| l.talus)
-                        .max(c.cut_talus(x, z))
-                        .max(self.wall_foot(x, z) * 0.8);
+                        .max(c.cut_talus(x, z));
                     (
                         recipe.map_or(0.0, |r| r.talus_rocks) * smoothstep(0.05, 0.6, talus),
                         if sand {
@@ -1239,6 +1249,14 @@ impl Land {
                         "fern",
                     )
                 }
+                14 => (
+                    0.85 * self.wall_foot(x, z),
+                    if sand {
+                        ["sand_block", "sand_slab"]
+                    } else {
+                        ["block", "slab"]
+                    }[((x * 5.0 + z * 11.0).abs() as usize) % 2],
+                ),
                 9 | 10 => {
                     let woods = woods(x, z, look.trees);
                     let oak = tree == "oak";
@@ -1313,7 +1331,7 @@ impl Land {
             // Only at the foot of its walls: fallen blocks, sprigs and ferns.
             let foot = if self.site_floor(x, z) > 0.05 {
                 let f = match rule.salt {
-                    6 | 11 | 12 => self.wall_foot(x, z),
+                    11 | 12 | 14 => self.wall_foot(x, z),
                     _ => 0.0,
                 };
                 if f <= 0.0 {
@@ -1331,6 +1349,12 @@ impl Land {
             let Some((amount, _)) = share(rule, x, z) else {
                 return false;
             };
+            // Plants crowd a wall's foot, where nothing treads.
+            let amount = if foot < 1.0 || self.site_floor(x, z) > 0.05 {
+                amount.max(0.55)
+            } else {
+                amount
+            };
             noise::unit(noise::hash3(
                 seed ^ rule.salt as u64,
                 (x * 4.0) as i64,
@@ -1339,7 +1363,7 @@ impl Land {
         };
         for rule in [
             &FOREST, &GROVE, &LONE, &SHRUB, &BRUSH, &ROCK, &TALUS, &MONOLITH, &STUMP, &LOG, &SPRIG,
-            &FERN, &REED,
+            &FERN, &REED, &FOOT,
         ] {
             let places = Scatter::new(tile.seed() ^ rule.salt.wrapping_mul(0x2F6B_3A1D))
                 .rect(min.x, min.y, max.x, max.y)
