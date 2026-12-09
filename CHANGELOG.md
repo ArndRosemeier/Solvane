@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.182 (2026-12-09)
+- **Ctrl+Enter switches between full screen and windowed** (Engine 0.243), everywhere: title, character screens and in play. Alt+Enter does the same. The key press is taken by Engine, so Enter in a menu does not also confirm.
+
 ## 0.181 (2026-12-09)
 - **Clothes swing as cloth, and the clipping gate is a ratchet** (Engine 0.242). Skirts, robes, hems and mail skirts are simulated against the legs and the layers under them for every character within 25 m of the camera, for every garment at once; hose poking out of boots and gloves through mail are hidden. Engine 0.242 fixes a crash on the first frame when dressing hides a garment whole (Engine 0.239 to 0.241 crashed on the character screen on a real GPU). The gate (`every_base_wears_every_kit_without_clipping`, all 20 bodies in every kit) now fails only if a body and kit clip or tear more than `game/clipping-baseline.json` allows: 7,339 vertex-poses through over 100 outfits today (509k with the old dressing).
 
