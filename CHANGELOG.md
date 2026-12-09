@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.184 (2026-12-09)
+- **No hitch when a dressed character appears** (Engine 0.244). A character's cloth eased in from the rest pose in the frame it appeared, about 45 ms of the main thread on the character screen each time a character was swapped in; that now runs in the background, and the cloth rides on the skin until it is ready.
+
 ## 0.183 (2026-12-09)
 - **CI fast again.** CI on main had grown from about 5 to 14 minutes (the tests take ~40 s; the rest was building and a 4.7 GB cache). The rules loader (`Rules::load`, and the quest, item-look and clip-book loaders) was compiled anew in every test binary (25-35 s each); now once. CI builds without debug info, and only main saves the cache. Nothing changes in the game.
 
