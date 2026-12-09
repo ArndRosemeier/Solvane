@@ -3,7 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
 ## 0.169 (2026-12-09)
+<<<<<<< HEAD
 - **Gorge walls in bedded limestone, with a rocky foot** (Arnd: "better, but lacks details"; target: the Gnollcrag paint-over `calibration/gnollcrag/reference/po_approach.webp`). The Pineward's steep rock is a new texture set `bedded_limestone` (grey limestone in thin beds with joints, water streaks and lichen, tiled at 9 m) and its cliff faces have thinner, deeper beds and shorter blocks (`cliffs` 2.6 / 2.4 / 4.5 m). A dungeon's gorge and yard walls now keep their rock right down to the floor (the trodden earth no longer climbs them). Where a wall meets the floor lie fallen stones (rule `FOOT` in game/src/land.rs, up to 6 m out) with sprigs and ferns between them, kept 16 m clear of the dungeon's door. PC shots: calibration branches `claude/gorge-detail-shots-d1..d5`.
+=======
+- **Cloth no longer tears** (Engine 0.225). The tunic hem pulled into a long spike between the legs on the character screen: points of one hem followed different legs. Dressing now finds edges that would stretch in the body's clips and blends or restores their weights; the slow gate counts torn edges too and reads 0 clipping and 0 tears on all 20 bases in all 5 kits.
+>>>>>>> origin/main
 
 ## 0.168 (2026-12-09)
 - **Clothes no longer clip** (Arnd: skin and hose through the tunic on the character screen; Engine 0.224 `Dresser`). Garments used to move with their own skinning weights, so in the idle and walk poses skin and inner layers came through: all 100 combinations of the 20 people bases and 5 kits clipped (about 509,000 vertex-poses). Now cloth on the skin moves exactly with it, covered skin is not drawn, and what still comes through in the body's clips is left out; the slow gate `every_base_wears_every_kit_without_clipping` reads 0 for every base and kit. The character screen dresses each people on a thread.
