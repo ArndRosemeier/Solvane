@@ -442,7 +442,8 @@ impl CombatHud {
                 radius: 1500.0,
                 spread_deg: spread,
                 slots: &slots,
-                gcd: v.gcd,
+                // No global cooldown in Solvane: abilities wait only on their own.
+                gcd: 0.0,
                 cast: v.cast.as_ref().map(|(n, p)| (n.as_str(), *p)),
             },
         );

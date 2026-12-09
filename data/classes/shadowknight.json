@@ -157,6 +157,12 @@
       "id": "harm_touch",
       "name": "Harm Touch",
       "level": 12,
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_max": 0.1
+        }
+      ],
       "cooldown": 300,
       "spell": true,
       "effects": {

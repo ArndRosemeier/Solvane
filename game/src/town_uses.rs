@@ -53,17 +53,28 @@ pub fn uses_of(town: &str, plan: &TownPlan) -> Vec<TownUse> {
         .filter(|b| in_town(b.cx, b.cz))
         .filter_map(|b| {
             let (kind, name) = kind_of(b.kind)?;
-            Some(TownUse { kind, name: name.into(), town: town.into(), at: [b.cx as f32, b.cz as f32] })
+            Some(TownUse {
+                kind,
+                name: name.into(),
+                town: town.into(),
+                at: [b.cx as f32, b.cz as f32],
+            })
         })
         .collect();
     // Workshops only where one can walk in: a trade one can visit.
-    for b in open_buildings(plan).filter(|b| b.kind == BuildingKind::Workshop && !b.trade.is_empty() && in_town(b.cx, b.cz)) {
+    for b in open_buildings(plan)
+        .filter(|b| b.kind == BuildingKind::Workshop && !b.trade.is_empty() && in_town(b.cx, b.cz))
+    {
         let mut trade = b.trade.clone();
         if let Some(f) = trade.get_mut(0..1) {
             f.make_ascii_uppercase();
         }
         // A smith's trade names a person; a warehouse names the house.
-        let name = if trade.ends_with("house") { trade } else { format!("{trade}'s workshop") };
+        let name = if trade.ends_with("house") {
+            trade
+        } else {
+            format!("{trade}'s workshop")
+        };
         out.push(TownUse {
             kind: "workshop",
             name,
@@ -76,7 +87,12 @@ pub fn uses_of(town: &str, plan: &TownPlan) -> Vec<TownUse> {
         let n = market.len() as f64;
         let x = market.iter().map(|p| p[0]).sum::<f64>() / n;
         let z = market.iter().map(|p| p[1]).sum::<f64>() / n;
-        out.push(TownUse { kind: "market", name: "Market".into(), town: town.into(), at: [x as f32, z as f32] });
+        out.push(TownUse {
+            kind: "market",
+            name: "Market".into(),
+            town: town.into(),
+            at: [x as f32, z as f32],
+        });
     }
     out
 }
@@ -92,7 +108,11 @@ pub struct TownUses {
 impl TownUses {
     /// Starts working out the towns `ids` (map place ids with where they
     /// are), the one nearest `near` first.
-    pub fn start(towns: Arc<MapTowns>, mut ids: Vec<(String, [f32; 2])>, near: [f32; 2]) -> TownUses {
+    pub fn start(
+        towns: Arc<MapTowns>,
+        mut ids: Vec<(String, [f32; 2])>,
+        near: [f32; 2],
+    ) -> TownUses {
         ids.sort_by(|a, b| {
             let d = |p: &[f32; 2]| (p[0] - near[0]).hypot(p[1] - near[1]);
             d(&a.1).total_cmp(&d(&b.1))
@@ -104,14 +124,22 @@ impl TownUses {
             .spawn(move || {
                 engine::parallel::background_thread();
                 for (id, _) in ids {
-                    let uses = towns.plan_of(&id).map(|p| uses_of(&id, &p.plan)).unwrap_or_default();
+                    let uses = towns
+                        .plan_of(&id)
+                        .map(|p| uses_of(&id, &p.plan))
+                        .unwrap_or_default();
                     if tx.send(uses).is_err() {
                         return;
                     }
                 }
             })
             .expect("a thread for the towns' uses");
-        TownUses { rx, list: Vec::new(), towns: count, arrived: 0 }
+        TownUses {
+            rx,
+            list: Vec::new(),
+            towns: count,
+            arrived: 0,
+        }
     }
 
     /// Takes what the thread found since last time. In verify runs it waits
@@ -119,7 +147,11 @@ impl TownUses {
     pub fn poll(&mut self) {
         let wait = std::env::var_os("ENGINE_VERIFY").is_some();
         while self.arrived < self.towns {
-            let got = if wait { self.rx.recv().ok() } else { self.rx.try_recv().ok() };
+            let got = if wait {
+                self.rx.recv().ok()
+            } else {
+                self.rx.try_recv().ok()
+            };
             let Some(uses) = got else { break };
             self.list.extend(uses);
             self.arrived += 1;
@@ -149,11 +181,21 @@ mod tests {
         let towns = MapTowns::new(continent.clone());
         let mut built = 0;
         for place in &continent.map.places {
-            let Some(planned) = towns.plan_of(&place.id) else { continue };
+            let Some(planned) = towns.plan_of(&place.id) else {
+                continue;
+            };
             built += 1;
             let uses = uses_of(&place.id, &planned.plan);
-            println!("{}: {:?}", place.id, uses.iter().map(|u| u.name.as_str()).collect::<Vec<_>>());
-            assert!(uses.iter().any(|u| u.kind == "inn" || u.kind == "market"), "{} has neither", place.id);
+            println!(
+                "{}: {:?}",
+                place.id,
+                uses.iter().map(|u| u.name.as_str()).collect::<Vec<_>>()
+            );
+            assert!(
+                uses.iter().any(|u| u.kind == "inn" || u.kind == "market"),
+                "{} has neither",
+                place.id
+            );
             let r = planned.plan.radius as f32 + 1.0;
             let [px, pz] = planned.plan.centre;
             for u in &uses {

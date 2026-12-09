@@ -120,7 +120,9 @@ impl Chart {
     }
 
     fn get_index(&self, i: usize) -> bool {
-        self.bits.get(i / 64).is_some_and(|w| w >> (i % 64) & 1 == 1)
+        self.bits
+            .get(i / 64)
+            .is_some_and(|w| w >> (i % 64) & 1 == 1)
     }
 
     fn set_index(&mut self, i: usize) -> bool {

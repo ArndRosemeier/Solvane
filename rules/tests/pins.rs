@@ -705,7 +705,7 @@ fn test_ability(
     secs: f32,
 ) -> std::sync::Arc<solvane_rules::data::Ability> {
     let json = format!(
-        r#"{{"id":"{id}","name":"{id}","level":1,"gcd":false,"range":30,
+        r#"{{"id":"{id}","name":"{id}","level":1,"range":30,
             "effects":{{"statuses":[{{"id":"{status}","duration":{secs},"tags":["{cc}"],"cc":"{cc}","unresistable":true}}]}}}}"#
     );
     std::sync::Arc::new(serde_json::from_str(&json).expect("test ability"))

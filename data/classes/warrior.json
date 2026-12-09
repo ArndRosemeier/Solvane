@@ -135,6 +135,12 @@
       "id": "provoke",
       "name": "Provoke",
       "level": 6,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 10
+        }
+      ],
       "cooldown": 8,
       "range": 18,
       "effects": {

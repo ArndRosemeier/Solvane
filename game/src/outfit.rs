@@ -721,6 +721,10 @@ mod tests {
             std::fs::write(&path, text).unwrap();
             println!("baseline lowered: {}", path.display());
         }
-        assert!(bad.is_empty(), "clipping worse than the baseline:\n{}", bad.join("\n"));
+        assert!(
+            bad.is_empty(),
+            "clipping worse than the baseline:\n{}",
+            bad.join("\n")
+        );
     }
 }

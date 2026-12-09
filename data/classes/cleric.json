@@ -330,6 +330,12 @@
       "id": "divine_aura",
       "name": "Divine Aura",
       "level": 36,
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_max": 0.1
+        }
+      ],
       "cooldown": 240,
       "target": "self",
       "effects": {

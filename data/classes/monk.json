@@ -12,8 +12,9 @@
     {
       "resource": "ki",
       "max": 100,
-      "regen_combat": 1.5,
-      "decay_rest": 10
+      "starts_full": true,
+      "regen_combat": 12,
+      "regen_rest": 20
     }
   ],
   "attribute_profile": "melee",
@@ -57,8 +58,13 @@
       "id": "weight_discipline",
       "name": "Weight Discipline",
       "level": 1,
+      "costs": [
+        {
+          "resource": "ki",
+          "amount": 20
+        }
+      ],
       "target": "self",
-      "gcd": false,
       "requires": [
         {
           "if": "out_of_combat"
@@ -89,6 +95,12 @@
       "id": "tiger_claw",
       "name": "Tiger Claw",
       "level": 1,
+      "costs": [
+        {
+          "resource": "ki",
+          "amount": 10
+        }
+      ],
       "effects": {
         "damage": {
           "amount": {
@@ -113,16 +125,9 @@
               "mult": 1.2
             }
           ]
-        },
-        "resources": [
-          {
-            "resource": "ki",
-            "on": "self",
-            "amount": 18
-          }
-        ]
+        }
       },
-      "note": "No cooldown in 06, so it fills every free global cooldown; the weapon share is set low for that reason."
+      "note": "Pool filler: no cooldown, a small Ki cost, so it fills the gaps between bigger strikes until Ki runs low (no global cooldown since the augments rework)."
     },
     {
       "id": "flying_kick",
@@ -217,6 +222,12 @@
       "id": "feign_death",
       "name": "Feign Death",
       "level": 14,
+      "costs": [
+        {
+          "resource": "ki",
+          "amount": 10
+        }
+      ],
       "cooldown": 15,
       "target": "self",
       "effects": {
@@ -548,7 +559,14 @@
       "ability": "whirlwind_palm"
     },
     {
-      "ability": "tiger_claw"
+      "ability": "tiger_claw",
+      "when": [
+        {
+          "if": "self_resource_pct_above",
+          "resource": "ki",
+          "pct": 0.5
+        }
+      ]
     }
   ],
   "masteries": [

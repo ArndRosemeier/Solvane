@@ -1803,7 +1803,12 @@ fn start_play(
     // on a thread of their own from the same plans the towns are drawn from.
     map_ui.uses = Some(solvane_game::town_uses::TownUses::start(
         map_towns.clone(),
-        continent.map.places.iter().map(|p| (p.id.clone(), p.at)).collect(),
+        continent
+            .map
+            .places
+            .iter()
+            .map(|p| (p.id.clone(), p.at))
+            .collect(),
         start.at,
     ));
     let map_shot = setting("SOLVANE_MAP");

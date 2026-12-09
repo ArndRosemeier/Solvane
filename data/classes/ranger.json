@@ -353,6 +353,12 @@
       "id": "weaponshield",
       "name": "Weaponshield",
       "level": 44,
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_max": 0.1
+        }
+      ],
       "cooldown": 90,
       "target": "self",
       "effects": {

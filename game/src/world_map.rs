@@ -720,9 +720,7 @@ impl MapUi {
         // out of date (not off-centre) is redrawn once a second, not after
         // every step.
         let near = self.mini.as_ref().is_some_and(|(_, l, c, _)| {
-            *l == level
-                && (c[0] - v.me[0]).abs() < lag
-                && (c[1] - v.me[1]).abs() < lag
+            *l == level && (c[0] - v.me[0]).abs() < lag && (c[1] - v.me[1]).abs() < lag
         });
         let recent = frame.time - self.mini_requested < 1.0;
         if !fresh && !asked_ok && !(near && recent) {
@@ -768,7 +766,11 @@ impl MapUi {
         if let Some(uses) = &self.uses {
             let size = [26.0, 22.0, 18.0][self.mini_zoom];
             let mut drawn: Vec<Pos2> = Vec::new();
-            let mut list: Vec<&crate::town_uses::TownUse> = uses.all().iter().filter(|u| self.mini_zoom < 2 || u.major()).collect();
+            let mut list: Vec<&crate::town_uses::TownUse> = uses
+                .all()
+                .iter()
+                .filter(|u| self.mini_zoom < 2 || u.major())
+                .collect();
             // The main ones win a crowded spot.
             list.sort_by_key(|u| !u.major());
             for u in list {
@@ -777,7 +779,11 @@ impl MapUi {
                     continue;
                 }
                 drawn.push(p);
-                ui.picture(Rect::from_center_size(p, Vec2::splat(size)), &format!("img/map/use/{}.webp", u.kind), 1.0);
+                ui.picture(
+                    Rect::from_center_size(p, Vec2::splat(size)),
+                    &format!("img/map/use/{}.webp", u.kind),
+                    1.0,
+                );
                 if hover.is_some_and(|h| (h - p).length() < size * 0.5) {
                     tip = Some((p, u.name.clone()));
                 }
@@ -831,7 +837,16 @@ impl MapUi {
         );
         if let Some((p, name)) = tip {
             let lines: [(&str, &str); 0] = [];
-            ui.tooltip(("mini-tip", name.as_str()), p + vec2(-250.0, 10.0), &engine::ui_skin::Tooltip { title: &name, title_color: None, lines: &lines, width: 200.0 });
+            ui.tooltip(
+                ("mini-tip", name.as_str()),
+                p + vec2(-250.0, 10.0),
+                &engine::ui_skin::Tooltip {
+                    title: &name,
+                    title_color: None,
+                    lines: &lines,
+                    width: 200.0,
+                },
+            );
         }
         // A click inside the window opens the map.
         let clicked = frame.ui.ctx().input(|i| i.pointer.primary_clicked());
@@ -1072,7 +1087,11 @@ impl MapUi {
                         continue;
                     }
                     drawn.push(p);
-                    ui.picture(Rect::from_center_size(p, Vec2::splat(size)), &format!("img/map/use/{}.webp", u.kind), fade(0.3));
+                    ui.picture(
+                        Rect::from_center_size(p, Vec2::splat(size)),
+                        &format!("img/map/use/{}.webp", u.kind),
+                        fade(0.3),
+                    );
                     if hover.is_some_and(|h| (h - p).length() < size * 0.5) {
                         use_tip = Some((p, u.name.clone()));
                     }
@@ -1193,7 +1212,12 @@ impl MapUi {
             ui.tooltip(
                 ("map-use-tip", name.as_str()),
                 *p + vec2(16.0, 12.0),
-                &engine::ui_skin::Tooltip { title: name, title_color: None, lines: &lines, width: 220.0 },
+                &engine::ui_skin::Tooltip {
+                    title: name,
+                    title_color: None,
+                    lines: &lines,
+                    width: 220.0,
+                },
             );
         }
         if let Some(p) = hovered {

@@ -213,6 +213,12 @@
       "id": "lay_on_hands",
       "name": "Lay on Hands",
       "level": 12,
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_max": 0.04
+        }
+      ],
       "cooldown": 360,
       "target": "self",
       "effects": {

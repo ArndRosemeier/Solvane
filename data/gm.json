@@ -8,7 +8,6 @@
       "cast": 1.5,
       "target": "self",
       "spell": true,
-      "gcd": false,
       "effects": {
         "portal": {
           "network": "destinations",
@@ -23,7 +22,6 @@
       "level": 1,
       "target": "self",
       "spell": true,
-      "gcd": false,
       "effects": {
         "statuses": [
           {
@@ -51,7 +49,6 @@
       "level": 1,
       "target": "self",
       "spell": true,
-      "gcd": false,
       "effects": {
         "statuses": [
           {

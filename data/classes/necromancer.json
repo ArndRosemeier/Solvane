@@ -212,8 +212,13 @@
       "id": "lich_form",
       "name": "Lich Form (Dark Pact)",
       "level": 18,
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_max": 0.05
+        }
+      ],
       "target": "self",
-      "gcd": false,
       "effects": {
         "statuses": [
           {

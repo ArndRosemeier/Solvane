@@ -686,9 +686,6 @@ pub struct Ability {
     pub range: f32,
     #[serde(default)]
     pub target: TargetKind,
-    /// Triggers the global cooldown.
-    #[serde(default = "yes")]
-    pub gcd: bool,
     #[serde(default)]
     pub cast_while_moving: bool,
     /// Spells can be silenced and resisted; martial abilities cannot be silenced.
@@ -707,10 +704,6 @@ pub struct Ability {
     /// Free text: what the bible says, design notes.
     #[serde(default)]
     pub note: String,
-}
-
-fn yes() -> bool {
-    true
 }
 
 /// An area ability (GAPS CMB-16).
@@ -1260,8 +1253,6 @@ impl AttrEffects {
 #[serde(deny_unknown_fields)]
 pub struct Combat {
     pub tick: f32,
-    pub gcd: f32,
-    pub gcd_min: f32,
     pub melee_reach: f32,
     pub run_speed: f32,
     pub haste_cap: f32,

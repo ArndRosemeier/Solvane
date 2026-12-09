@@ -147,6 +147,12 @@
       "id": "hide",
       "name": "Hide & Sneak (Silent Veil)",
       "level": 6,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 10
+        }
+      ],
       "cooldown": 4,
       "target": "self",
       "requires": [
@@ -198,6 +204,12 @@
       "id": "venom_craft_coating",
       "name": "Venom-Craft Coating (Leeching)",
       "level": 12,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 15
+        }
+      ],
       "cast": 2.0,
       "target": "self",
       "requires": [
@@ -238,6 +250,12 @@
       "id": "pick_locks",
       "name": "Pick Locks & Disarm Trap",
       "level": 16,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 10
+        }
+      ],
       "cast": 2.0,
       "target": "self",
       "effects": {},

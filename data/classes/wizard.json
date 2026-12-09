@@ -294,6 +294,12 @@
       "id": "harvest_of_the_ley",
       "name": "Harvest of the Ley",
       "level": 24,
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_max": 0.05
+        }
+      ],
       "cast": 2.0,
       "cooldown": 45,
       "target": "self",
