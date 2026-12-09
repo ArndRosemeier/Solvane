@@ -221,13 +221,13 @@ pub enum Done {
         col: usize,
         row: usize,
         gen: u64,
-        rgba: Vec<u8>,
+        img: egui::ColorImage,
     },
     Window {
         level: usize,
         centre: [f32; 2],
         gen: u64,
-        rgba: Vec<u8>,
+        img: egui::ColorImage,
     },
 }
 
@@ -287,12 +287,15 @@ impl MapArt {
                                 }
                             };
                             let rgba = compose_fast(&m, level, col, row, &ink, &painted, &chart);
+                            // Premultiplied here, not on the main thread.
+                            let img =
+                                egui::ColorImage::from_rgba_unmultiplied([TILE_PX, TILE_PX], &rgba);
                             Done::Tile {
                                 level,
                                 col,
                                 row,
                                 gen,
-                                rgba,
+                                img,
                             }
                         }
                         Job::Window {
@@ -302,11 +305,15 @@ impl MapArt {
                             gen,
                         } => {
                             let rgba = window(&m, &mut cache, level, centre, &chart);
+                            let img = egui::ColorImage::from_rgba_unmultiplied(
+                                [WINDOW_PX, WINDOW_PX],
+                                &rgba,
+                            );
                             Done::Window {
                                 level,
                                 centre,
                                 gen,
-                                rgba,
+                                img,
                             }
                         }
                     };
@@ -608,11 +615,10 @@ impl MapUi {
                     col,
                     row,
                     gen,
-                    rgba,
+                    img,
                 } => {
                     let key = (level, col, row);
                     self.asked.remove(&key);
-                    let img = egui::ColorImage::from_rgba_unmultiplied([TILE_PX, TILE_PX], &rgba);
                     match self.tiles.get_mut(&key) {
                         Some(s) => {
                             s.tex.set(img, egui::TextureOptions::LINEAR);
@@ -632,11 +638,9 @@ impl MapUi {
                     level,
                     centre,
                     gen,
-                    rgba,
+                    img,
                 } => {
                     self.mini_asked = None;
-                    let img =
-                        egui::ColorImage::from_rgba_unmultiplied([WINDOW_PX, WINDOW_PX], &rgba);
                     match &mut self.mini {
                         Some((tex, l, c, g)) => {
                             tex.set(img, egui::TextureOptions::LINEAR);
@@ -682,15 +686,21 @@ impl MapUi {
     pub fn minimap(&mut self, frame: &Frame, charting: &Charting, v: &MapView) {
         let level = 0;
         let m = self.art.meta.levels[level].m_per_px;
-        let snap = 48.0;
+        // The picture must cover the whole round window: how far its centre
+        // may lag behind the player before it is redrawn (per axis), and the
+        // grid its centre snaps to, shrink with the window's radius (at the
+        // widest zoom, 480 m of a 512 m half picture, only 28 m are left).
+        let half = WINDOW_PX as f32 * 0.5 * m;
+        let lag = (half - MINI_RADII_M[self.mini_zoom] - 4.0).clamp(8.0, 72.0);
+        let snap = (lag / 1.5).min(48.0);
         let want = [
             (v.me[0] / snap).round() * snap,
             (v.me[1] / snap).round() * snap,
         ];
         let fresh = self.mini.as_ref().is_some_and(|(_, l, c, g)| {
             *l == level
-                && (c[0] - v.me[0]).abs() < snap * 1.5
-                && (c[1] - v.me[1]).abs() < snap * 1.5
+                && (c[0] - v.me[0]).abs() < lag
+                && (c[1] - v.me[1]).abs() < lag
                 && (*g == charting.gen
                     || !charting.touched_since(
                         *g,
@@ -705,8 +715,8 @@ impl MapUi {
         // every step.
         let near = self.mini.as_ref().is_some_and(|(_, l, c, _)| {
             *l == level
-                && (c[0] - v.me[0]).abs() < snap * 1.5
-                && (c[1] - v.me[1]).abs() < snap * 1.5
+                && (c[0] - v.me[0]).abs() < lag
+                && (c[1] - v.me[1]).abs() < lag
         });
         let recent = frame.time - self.mini_requested < 1.0;
         if !fresh && !asked_ok && !(near && recent) {

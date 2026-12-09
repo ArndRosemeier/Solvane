@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.167 (2026-12-09)
+- **Faster towns: lamp shadows take turns** (Engine 0.223). The fires and lanterns of a town square redrew their shadows of the whole square every frame; now each lamp's shadow faces are drawn in turn, every third frame. At the Oakhaven market on the RTX 5070 at 4K: 29 -> 39 fps, the shadow pass 15.3 -> 6.3 ms, no shadow stutter seen.
+- The minimap's picture is prepared on the map's own thread (nothing of it on the main thread), and at the widest zoom it always covers the whole round window (no smeared rim).
+
 ## 0.166 (2026-12-09)
 - **Gorge walls and road cuts stand in rock.** Steep ground in the Pineward March, the Red Crags and the Eastern Bloodsteppe is no longer one smooth wall near you: it stands out in beds of rock split into rounded blocks, with ledges and overhangs, in the ground's own rock (Engine 0.222 cliff faces). It is the ground itself, so nothing hangs in the air and you walk and climb against it. Per region in the recipe (`cliffs`: bed thickness, how far blocks stand out, block length, roughness): granite courses in the Pineward, thinner beds in the Crags and the Bloodsteppe. Not on a road's bed, a dungeon site's floor, by water or within 10 m of a dungeon's door. Far off the walls stay smooth.
 
