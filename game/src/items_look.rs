@@ -79,7 +79,11 @@ pub struct Icons {
 
 impl ItemLooks {
     pub fn load(path: impl AsRef<Path>) -> Result<ItemLooks, String> {
-        let path = path.as_ref();
+        // Thin generic shell, so the parsing is compiled once (see Rules::load).
+        Self::load_path(path.as_ref())
+    }
+
+    fn load_path(path: &Path) -> Result<ItemLooks, String> {
         let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
         serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
     }

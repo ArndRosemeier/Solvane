@@ -16,6 +16,8 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  # No debug info in CI: it doubled the build (8 min) and the cache (4.7 GB to move each run).
+  CARGO_PROFILE_DEV_DEBUG: 0
   CRATES: -p solvane_rules -p solvane_sim -p solvane_coop -p solvane_areas -p solvane_game -p solvane_song
 
 jobs:
@@ -34,6 +36,9 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        with:
+          # Only main writes the cache; pull requests read it (their own saves only evicted main's).
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Build the tests
         run: cargo test $CRATES --locked --no-run
       - name: Tests (2 minute budget)
@@ -56,6 +61,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: false
       # Every #[ignore]d test except the one that needs a live gamehub (it says what to set).
       - name: Slow tests
         run: cargo test $CRATES --locked -- --ignored --skip session_over_a_real_gamehub
