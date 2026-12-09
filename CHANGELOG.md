@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.169 (2026-12-09)
+- **Cloth no longer tears** (Engine 0.225). The tunic hem pulled into a long spike between the legs on the character screen: points of one hem followed different legs. Dressing now finds edges that would stretch in the body's clips and blends or restores their weights; the slow gate counts torn edges too and reads 0 clipping and 0 tears on all 20 bases in all 5 kits.
+
 ## 0.168 (2026-12-09)
 - **Clothes no longer clip** (Arnd: skin and hose through the tunic on the character screen; Engine 0.224 `Dresser`). Garments used to move with their own skinning weights, so in the idle and walk poses skin and inner layers came through: all 100 combinations of the 20 people bases and 5 kits clipped (about 509,000 vertex-poses). Now cloth on the skin moves exactly with it, covered skin is not drawn, and what still comes through in the body's clips is left out; the slow gate `every_base_wears_every_kit_without_clipping` reads 0 for every base and kit. The character screen dresses each people on a thread.
 
