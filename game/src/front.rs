@@ -144,8 +144,10 @@ struct Showroom {
     /// The figure's height in metres (for the camera).
     height: f32,
     yaw: f32,
-    /// Loaded bases, by "people-body".
+    /// Loaded bases dressed in the base outfit, by "people-body".
     cache: BTreeMap<String, Arc<AnimatedModel>>,
+    /// Bases being loaded and dressed on threads, and where they come.
+    dressing: BTreeMap<String, std::sync::mpsc::Receiver<Result<AnimatedModel, String>>>,
     /// The scrying chamber round the dais, and where it stands.
     chamber: Option<Chamber>,
     anchor: Anchor,
@@ -153,6 +155,30 @@ struct Showroom {
     glide: Option<(Vec3, Vec3, f32, f32)>,
     /// Frames in a row with every material compiled (the room shows at 2).
     ready_frames: u32,
+}
+
+/// A base loaded, its skin given the skin look, dressed in `outfit` (the
+/// people's own garments, fitted by Actors; Engine keeps them over the skin).
+fn dressed_base(base: &Base, outfit: &[String]) -> EngineResult<AnimatedModel> {
+    let mut m = AnimatedModel::load_with(
+        base.dir.join(&base.file),
+        &base.dir,
+        &EngineLimits::default(),
+    )?;
+    for skin in ["skin", "head"] {
+        m.set_look(skin, SurfaceLook::skin());
+    }
+    if outfit.is_empty() {
+        return Ok(m);
+    }
+    let wear: Vec<Wear> = outfit
+        .iter()
+        .map(|id| Wear {
+            id: id.clone(),
+            colour: None,
+        })
+        .collect();
+    Wardrobe::new(&base.garments(), Arc::new(m)).dress(&wear)
 }
 
 /// Seconds of the glide from the title's camera to the dais.
@@ -718,34 +744,47 @@ impl State {
         if changed && (self.show.figure.is_none() || now - self.show.dressed_at > 0.12) {
             let base = self.base(people, look.body);
             let ck = format!("{people}-{}", look.body.id());
+            // Loading and dressing a base takes a moment: a thread does it, and the
+            // figure changes when it is ready (a verify run waits, for fixed frames).
             if !self.show.cache.contains_key(&ck) {
-                let mut m = AnimatedModel::load_with(
-                    base.dir.join(&base.file),
-                    &base.dir,
-                    &EngineLimits::default(),
-                )?;
-                for skin in ["skin", "head"] {
-                    m.set_look(skin, SurfaceLook::skin());
+                let verify = std::env::var_os("ENGINE_VERIFY").is_some_and(|v| !v.is_empty());
+                if !self.show.dressing.contains_key(&ck) {
+                    let (tx, rx) = std::sync::mpsc::channel();
+                    let (b, outfit) = (base.clone(), self.base_outfit.clone());
+                    let job = move || {
+                        let _ = tx.send(dressed_base(&b, &outfit).map_err(|e| e.to_string()));
+                    };
+                    if verify {
+                        job();
+                    } else {
+                        std::thread::Builder::new()
+                            .name("front-dress".into())
+                            .spawn(move || {
+                                engine::parallel::background_thread();
+                                job()
+                            })?;
+                    }
+                    self.show.dressing.insert(ck.clone(), rx);
                 }
+                let got = match self.show.dressing[&ck].try_recv() {
+                    Ok(r) => Some(r),
+                    Err(std::sync::mpsc::TryRecvError::Empty) => None,
+                    Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                        Some(Err("the dressing thread stopped".to_string()))
+                    }
+                };
+                let Some(got) = got else {
+                    return Ok(());
+                };
+                self.show.dressing.remove(&ck);
+                let m = got.map_err(|e| {
+                    EngineError::InvalidValue(format!("dressing the {ck} base failed: {e}"))
+                })?;
                 self.show.cache.insert(ck.clone(), Arc::new(m));
             }
             let mut model = (*self.show.cache[&ck]).clone();
             character::dress(&mut model, &base, look)?;
-            // Dressed in the base outfit (the people's own garments, fitted by Actors).
-            let model = if base.garments().is_dir() && !self.base_outfit.is_empty() {
-                let wear: Vec<Wear> = self
-                    .base_outfit
-                    .iter()
-                    .map(|id| Wear {
-                        id: id.clone(),
-                        colour: None,
-                    })
-                    .collect();
-                let mut wardrobe = Wardrobe::new(&base.garments(), Arc::new(model));
-                Arc::new(wardrobe.dress(&wear)?)
-            } else {
-                Arc::new(model)
-            };
+            let model = Arc::new(model);
             match self.show.figure {
                 Some(f) if self.show.base.as_ref() == Some(&base) => {
                     world.set_animated_model(f, model)?

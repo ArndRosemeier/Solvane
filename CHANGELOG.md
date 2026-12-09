@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.168 (2026-12-09)
+- **Clothes no longer clip** (Arnd: skin and hose through the tunic on the character screen; Engine 0.224 `Dresser`). Garments used to move with their own skinning weights, so in the idle and walk poses skin and inner layers came through: all 100 combinations of the 20 people bases and 5 kits clipped (about 509,000 vertex-poses). Now cloth on the skin moves exactly with it, covered skin is not drawn, and what still comes through in the body's clips is left out; the slow gate `every_base_wears_every_kit_without_clipping` reads 0 for every base and kit. The character screen dresses each people on a thread.
+
 ## 0.167 (2026-12-09)
 - **Faster towns: lamp shadows take turns** (Engine 0.223). The fires and lanterns of a town square redrew their shadows of the whole square every frame; now each lamp's shadow faces are drawn in turn, every third frame. At the Oakhaven market on the RTX 5070 at 4K: 29 -> 39 fps, the shadow pass 15.3 -> 6.3 ms, no shadow stutter seen.
 - The minimap's picture is prepared on the map's own thread (nothing of it on the main thread), and at the widest zoom it always covers the whole round window (no smeared rim).
