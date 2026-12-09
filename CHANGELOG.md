@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.170 (2026-12-09)
+- **Gorge walls in bedded limestone, with a rocky foot** (Arnd: "better, but lacks details"; target: the Gnollcrag paint-over `calibration/gnollcrag/reference/po_approach.webp`). The Pineward's steep rock is a new texture set `bedded_limestone` (grey limestone in thin beds with joints, water streaks and lichen, tiled at 9 m) and its cliff faces have thinner, deeper beds and shorter blocks (`cliffs` 2.6 / 2.4 / 4.5 m). A dungeon's gorge and yard walls now keep their rock right down to the floor (the trodden earth no longer climbs them). Where a wall meets the floor lie fallen stones (rule `FOOT` in game/src/land.rs, up to 6 m out) with sprigs and ferns between them, kept 16 m clear of the dungeon's door. PC shots: calibration branches `claude/gorge-detail-shots-d1..d5`.
+
 ## 0.169 (2026-12-09)
 - **Cloth no longer tears** (Engine 0.225). The tunic hem pulled into a long spike between the legs on the character screen: points of one hem followed different legs. Dressing now finds edges that would stretch in the body's clips and blends or restores their weights; the slow gate counts torn edges too and reads 0 clipping and 0 tears on all 20 bases in all 5 kits.
 
