@@ -1069,9 +1069,9 @@ const LOG: OpenRule = OpenRule {
 /// close together.
 const FOOT: OpenRule = OpenRule {
     salt: 14,
-    spacing: 2.0,
+    spacing: 1.8,
     density: 0.9,
-    scale: [0.25, 1.0],
+    scale: [0.45, 1.5],
     max_slope: 0.6,
     clear: 1.0,
     sink: 0.35,
@@ -1499,19 +1499,14 @@ impl Land {
         if near_gate {
             return 0.0;
         }
-        const RING: [(f32, f32); 8] = [
-            (3.0, 0.0),
-            (-3.0, 0.0),
-            (0.0, 3.0),
-            (0.0, -3.0),
-            (2.1, 2.1),
-            (-2.1, 2.1),
-            (2.1, -2.1),
-            (-2.1, -2.1),
-        ];
-        let steep = RING
-            .iter()
-            .map(|(dx, dz)| self.slope(x + dx, z + dz))
+        // Two rings, 3 and 6 m out: the foot reaches past the rock the
+        // cliff face pushes out over the floor.
+        let steep = (0..16)
+            .map(|i| {
+                let a = i as f32 * std::f32::consts::TAU / 8.0;
+                let r = if i < 8 { 3.0 } else { 6.0 };
+                self.slope(x + a.cos() * r, z + a.sin() * r)
+            })
             .fold(0.0, f32::max);
         smoothstep(0.8, 1.6, steep)
     }
