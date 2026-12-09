@@ -86,7 +86,12 @@ fn find_wall(
     // Walls drawn as cheap solids (a palisade, a town wall) have colliders
     // only near a body, so rays from afar miss them: ask the index.
     for solid in world.solids_near(feet, SEARCH_M) {
-        let Solid::Box { center, half, yaw_deg } = solid else {
+        let Solid::Box {
+            center,
+            half,
+            yaw_deg,
+        } = solid
+        else {
             continue;
         };
         let (sn, cs) = yaw_deg.to_radians().sin_cos();

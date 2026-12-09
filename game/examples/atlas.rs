@@ -12,7 +12,9 @@
 use solvane_areas::continent::Continent;
 use solvane_areas::data::PartShape;
 use solvane_areas::{noise, Area};
-use solvane_game::atlas::{self, AtlasLook, AtlasMeta, Knowledge, LevelMeta, Rgb, LEVEL_M, TILE_PX};
+use solvane_game::atlas::{
+    self, AtlasLook, AtlasMeta, Knowledge, LevelMeta, Rgb, LEVEL_M, TILE_PX,
+};
 use solvane_game::land;
 use solvane_game::towns::MapTowns;
 use std::path::{Path, PathBuf};
@@ -56,20 +58,33 @@ fn main() {
             h: rows * TILE_PX,
         };
         let fields = bake.fields();
-        println!("level {level}: {}x{} px, fields in {:.1} s", bake.w, bake.h, t.elapsed().as_secs_f32());
+        println!(
+            "level {level}: {}x{} px, fields in {:.1} s",
+            bake.w,
+            bake.h,
+            t.elapsed().as_secs_f32()
+        );
         let painted = bake.painted(&fields);
-        println!("level {level}: painted in {:.1} s", t.elapsed().as_secs_f32());
+        println!(
+            "level {level}: painted in {:.1} s",
+            t.elapsed().as_secs_f32()
+        );
         let ink = bake.ink(&fields);
         println!("level {level}: ink in {:.1} s", t.elapsed().as_secs_f32());
         for (layer, img) in [("painted", &painted), ("ink", &ink)] {
             write_tiles(&dir, layer, level, cols, rows, bake.w, img);
             if preview {
-                let p = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("../target/atlas/{layer}_z{level}.jpg"));
+                let p = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                    .join(format!("../target/atlas/{layer}_z{level}.jpg"));
                 std::fs::create_dir_all(p.parent().unwrap()).unwrap();
                 save_jpg(&p, bake.w, bake.h, &to_u8(img), 90);
             }
         }
-        levels.push(LevelMeta { m_per_px: m, cols, rows });
+        levels.push(LevelMeta {
+            m_per_px: m,
+            cols,
+            rows,
+        });
         println!("level {level} done in {:.1} s", t.elapsed().as_secs_f32());
     }
     let meta = AtlasMeta {
@@ -80,7 +95,11 @@ fn main() {
         source: atlas::source_hash(&data, WORLD).unwrap(),
         baker: atlas::BAKER,
     };
-    std::fs::write(dir.join("atlas.json"), serde_json::to_string_pretty(&meta).unwrap() + "\n").unwrap();
+    std::fs::write(
+        dir.join("atlas.json"),
+        serde_json::to_string_pretty(&meta).unwrap() + "\n",
+    )
+    .unwrap();
     println!("atlas written to {}", dir.display());
 }
 
@@ -105,7 +124,15 @@ fn save_jpg(path: &Path, w: usize, h: usize, rgb: &[u8], quality: u8) {
         .unwrap();
 }
 
-fn write_tiles(dir: &Path, layer: &str, level: usize, cols: usize, rows: usize, w: usize, img: &Img) {
+fn write_tiles(
+    dir: &Path,
+    layer: &str,
+    level: usize,
+    cols: usize,
+    rows: usize,
+    w: usize,
+    img: &Img,
+) {
     for r in 0..rows {
         for c in 0..cols {
             let mut tile = Vec::with_capacity(TILE_PX * TILE_PX * 3);
@@ -117,14 +144,24 @@ fn write_tiles(dir: &Path, layer: &str, level: usize, cols: usize, rows: usize, 
                     }
                 }
             }
-            save_jpg(&atlas::tile_path(dir, layer, level, c, r), TILE_PX, TILE_PX, &tile, 88);
+            save_jpg(
+                &atlas::tile_path(dir, layer, level, c, r),
+                TILE_PX,
+                TILE_PX,
+                &tile,
+                88,
+            );
         }
     }
 }
 
 fn mix(a: Rgb, b: Rgb, t: f32) -> Rgb {
     let t = t.clamp(0.0, 1.0);
-    [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+    [
+        a[0] + (b[0] - a[0]) * t,
+        a[1] + (b[1] - a[1]) * t,
+        a[2] + (b[2] - a[2]) * t,
+    ]
 }
 
 fn mul(a: Rgb, s: f32) -> Rgb {
@@ -141,7 +178,11 @@ fn hash01(seed: u64, a: i64, b: i64) -> f32 {
 }
 
 /// Runs `f(row, out_row)` over the rows of a `w` x `h` picture on every core.
-fn rows_par<T: Send + Clone + Default>(w: usize, h: usize, f: impl Fn(usize, &mut [T]) + Sync) -> Vec<T> {
+fn rows_par<T: Send + Clone + Default>(
+    w: usize,
+    h: usize,
+    f: impl Fn(usize, &mut [T]) + Sync,
+) -> Vec<T> {
     let mut out = vec![T::default(); w * h];
     let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
     let band = h.div_ceil(threads * 8).max(1);
@@ -181,8 +222,14 @@ fn stroke_dashed(
     dash: Option<(f32, f32)>,
 ) {
     let r = width * 0.5 + 1.0;
-    let (x0, x1) = ((a[0].min(b[0]) - r).floor().max(0.0) as usize, (a[0].max(b[0]) + r).ceil().min(w as f32 - 1.0));
-    let (y0, y1) = ((a[1].min(b[1]) - r).floor().max(0.0) as usize, (a[1].max(b[1]) + r).ceil().min(h as f32 - 1.0));
+    let (x0, x1) = (
+        (a[0].min(b[0]) - r).floor().max(0.0) as usize,
+        (a[0].max(b[0]) + r).ceil().min(w as f32 - 1.0),
+    );
+    let (y0, y1) = (
+        (a[1].min(b[1]) - r).floor().max(0.0) as usize,
+        (a[1].max(b[1]) + r).ceil().min(h as f32 - 1.0),
+    );
     if x1 < 0.0 || y1 < 0.0 {
         return;
     }
@@ -273,7 +320,10 @@ impl Bake<'_> {
 
     /// The pixel (centre-indexed) of a map point.
     fn px(&self, p: [f32; 2]) -> [f32; 2] {
-        [(p[0] - self.x0) / self.m - 0.5, (p[1] - self.z0) / self.m - 0.5]
+        [
+            (p[0] - self.x0) / self.m - 0.5,
+            (p[1] - self.z0) / self.m - 0.5,
+        ]
     }
 
     fn fields(&self) -> Vec<Field> {
@@ -295,13 +345,20 @@ impl Bake<'_> {
     }
 
     fn region_paint(&self, x: f32, z: f32) -> atlas::RegionPaint {
-        let mut out = atlas::RegionPaint { light: [0.0; 3], dark: [0.0; 3], rock: [0.0; 3], trees: [0.0; 3] };
+        let mut out = atlas::RegionPaint {
+            light: [0.0; 3],
+            dark: [0.0; 3],
+            rock: [0.0; 3],
+            trees: [0.0; 3],
+        };
         let mut total = 0.0;
         for (r, w) in self.c.regions_at(x, z) {
             if w <= 0.0 {
                 continue;
             }
-            let Some(p) = self.look.regions.get(&self.c.map.regions[r].id) else { continue };
+            let Some(p) = self.look.regions.get(&self.c.map.regions[r].id) else {
+                continue;
+            };
             for k in 0..3 {
                 out.light[k] += p.light[k] * w;
                 out.dark[k] += p.dark[k] * w;
@@ -332,7 +389,9 @@ impl Bake<'_> {
     fn painted(&self, f: &[Field]) -> Img {
         let (w, h) = (self.w, self.h);
         let m = self.m;
-        let get = |i: isize, j: isize| f[(j.clamp(0, h as isize - 1) as usize) * w + i.clamp(0, w as isize - 1) as usize];
+        let get = |i: isize, j: isize| {
+            f[(j.clamp(0, h as isize - 1) as usize) * w + i.clamp(0, w as isize - 1) as usize]
+        };
         let roads = &self.c.map.roads;
         let mut img = rows_par(w, h, |j, row: &mut [Rgb]| {
             for (i, out) in row.iter_mut().enumerate() {
@@ -341,8 +400,10 @@ impl Bake<'_> {
                 // Hills lit from the north-west, heights raised for a map.
                 // Over ~12 m, so the light shows hills, not every bump.
                 let s = ((12.0 / m) as isize).max(2);
-                let hx = (get(i as isize + s, j as isize).h - get(i as isize - s, j as isize).h) / (2.0 * s as f32 * m);
-                let hz = (get(i as isize, j as isize + s).h - get(i as isize, j as isize - s).h) / (2.0 * s as f32 * m);
+                let hx = (get(i as isize + s, j as isize).h - get(i as isize - s, j as isize).h)
+                    / (2.0 * s as f32 * m);
+                let hz = (get(i as isize, j as isize + s).h - get(i as isize, j as isize - s).h)
+                    / (2.0 * s as f32 * m);
                 let ex = 2.2;
                 let n = [-hx * ex, 1.0, -hz * ex];
                 let nl = (n[0] * n[0] + 1.0 + n[2] * n[2]).sqrt();
@@ -350,13 +411,18 @@ impl Bake<'_> {
                 let lit = (n[0] * l[0] + n[1] * l[1] + n[2] * l[2]) / nl;
                 let slope = (hx * hx + hz * hz).sqrt();
                 let paper = self.paper(x, z, i, j);
-                let wash = noise::fbm2(31, x / 380.0, z / 380.0, 3) * 0.06 + noise::fbm2(32, x / 55.0, z / 55.0, 2) * 0.035;
+                let wash = noise::fbm2(31, x / 380.0, z / 380.0, 3) * 0.06
+                    + noise::fbm2(32, x / 55.0, z / 55.0, 2) * 0.035;
                 let col = if here.depth > 0.05 {
                     let wa = &self.look.water;
                     let mut col = if here.inland {
                         mix(wa.lake, wa.deep, smooth(0.5, 9.0, here.depth))
                     } else {
-                        mix(wa.shallow, wa.deep, smooth(0.4, 5.0, here.depth).max(smooth(10.0, 170.0, -here.coast)))
+                        mix(
+                            wa.shallow,
+                            wa.deep,
+                            smooth(0.4, 5.0, here.depth).max(smooth(10.0, 170.0, -here.coast)),
+                        )
                     };
                     // Ripples and the sea's wave lines along the coast.
                     let ripple = noise::fbm2(41, x / 30.0, z / 9.0, 2);
@@ -369,7 +435,9 @@ impl Bake<'_> {
                         }
                     }
                     // Foam where it meets the land.
-                    let near = (-1..=1).any(|dj| (-1..=1).any(|di| get(i as isize + di, j as isize + dj).depth <= 0.05));
+                    let near = (-1..=1).any(|dj| {
+                        (-1..=1).any(|di| get(i as isize + di, j as isize + dj).depth <= 0.05)
+                    });
                     if near {
                         col = mix(col, wa.foam, 0.45);
                     }
@@ -381,23 +449,50 @@ impl Bake<'_> {
                     // Watercolour: meadow greens wander through the wash, pigment
                     // pools darker where washes meet, granulation in the hollows.
                     let meadow = smooth(0.05, 0.45, noise::fbm2(35, x / 520.0, z / 520.0, 3));
-                    col = mix(col, mix(p.trees, p.light, 0.55), 0.28 * meadow * (1.0 - smooth(0.3, 0.8, slope)));
+                    col = mix(
+                        col,
+                        mix(p.trees, p.light, 0.55),
+                        0.28 * meadow * (1.0 - smooth(0.3, 0.8, slope)),
+                    );
                     let pool = noise::fbm2(36, x / 240.0, z / 240.0, 3);
-                    col = mul(col, 1.0 - 0.08 * smooth(0.1, 0.5, pool) + 0.04 * smooth(-0.1, -0.5, pool));
+                    col = mul(
+                        col,
+                        1.0 - 0.08 * smooth(0.1, 0.5, pool) + 0.04 * smooth(-0.1, -0.5, pool),
+                    );
                     let gran = hash01(37, (x / 3.0) as i64, (z / 3.0) as i64) - 0.5;
                     col = mul(col, 1.0 + gran * 0.05 * (1.0 - t));
-                    col = mix(col, mix(mul(p.rock, 0.8), p.rock, t), smooth(0.45, 1.0, slope));
-                    col = mix(col, mix(p.rock, [0.93, 0.92, 0.88], 0.4), 0.45 * smooth(140.0, 300.0, here.h));
+                    col = mix(
+                        col,
+                        mix(mul(p.rock, 0.8), p.rock, t),
+                        smooth(0.45, 1.0, slope),
+                    );
+                    col = mix(
+                        col,
+                        mix(p.rock, [0.93, 0.92, 0.88], 0.4),
+                        0.45 * smooth(140.0, 300.0, here.h),
+                    );
                     // Pale sand or shingle along the sea.
                     if here.coast < 22.0 && here.h < 2.5 {
-                        col = mix(col, [0.91, 0.86, 0.71], 0.75 * smooth(22.0, 6.0, here.coast));
+                        col = mix(
+                            col,
+                            [0.91, 0.86, 0.71],
+                            0.75 * smooth(22.0, 6.0, here.coast),
+                        );
                     }
                     // Fields, yards and streets of the towns.
                     if let Some(tp) = self.towns.paint(x, z) {
                         let tl = &self.look.town;
                         let furrow = 0.5 + 0.5 * ((x * 0.55 + z * 0.83) / 2.4).sin();
-                        col = mix(col, mul(tl.grain, 0.92 + 0.12 * furrow), tp.grain.min(1.0) * 0.85);
-                        col = mix(col, tl.earth, (tp.earth + tp.ruts + tp.gravel).min(1.0) * 0.8);
+                        col = mix(
+                            col,
+                            mul(tl.grain, 0.92 + 0.12 * furrow),
+                            tp.grain.min(1.0) * 0.85,
+                        );
+                        col = mix(
+                            col,
+                            tl.earth,
+                            (tp.earth + tp.ruts + tp.gravel).min(1.0) * 0.8,
+                        );
                         col = mix(col, tl.paved, tp.paved.min(1.0) * 0.9);
                     }
                     // Roads.
@@ -410,7 +505,11 @@ impl Bake<'_> {
                                 Some("gravel") => rp.gravel,
                                 _ => rp.earth,
                             };
-                            let road = mix(surface, mul(surface, 0.9), hash01(3, (x / 1.5) as i64, (z / 1.5) as i64));
+                            let road = mix(
+                                surface,
+                                mul(surface, 0.9),
+                                hash01(3, (x / 1.5) as i64, (z / 1.5) as i64),
+                            );
                             let fill = smooth(half + 0.5 * m, half - 0.5 * m, rn.distance);
                             col = mix(col, road, fill);
                             let edge = 1.0 - smooth(0.0, 0.9 * m, (rn.distance - half).abs());
@@ -418,7 +517,9 @@ impl Bake<'_> {
                         }
                     }
                     // An ink line along every shore.
-                    let shore = (-1..=1).any(|dj| (-1..=1).any(|di| get(i as isize + di, j as isize + dj).depth > 0.05));
+                    let shore = (-1..=1).any(|dj| {
+                        (-1..=1).any(|di| get(i as isize + di, j as isize + dj).depth > 0.05)
+                    });
                     if shore {
                         col = mix(col, self.look.water.shore_ink, 0.6);
                     }
@@ -447,8 +548,14 @@ impl Bake<'_> {
                 .collect(),
         };
         let rr = r * 1.6 + 2.0;
-        let (x0, x1) = ((cx - rr).floor().max(0.0) as usize, ((cx + rr).ceil() as usize).min(w - 1));
-        let (y0, y1) = ((cy - rr).floor().max(0.0) as usize, ((cy + rr).ceil() as usize).min(h - 1));
+        let (x0, x1) = (
+            (cx - rr).floor().max(0.0) as usize,
+            ((cx + rr).ceil() as usize).min(w - 1),
+        );
+        let (y0, y1) = (
+            (cy - rr).floor().max(0.0) as usize,
+            ((cy + rr).ceil() as usize).min(h - 1),
+        );
         if cx + rr < 0.0 || cy + rr < 0.0 {
             return;
         }
@@ -484,7 +591,8 @@ impl Bake<'_> {
                 }
                 if inside > 0.0 {
                     let (d, nx, ny, _) = best;
-                    let lit = (-(nx + ny) * 0.7071 * 0.8 + 0.25 * (1.0 - d * d).max(0.0).sqrt()).clamp(-1.0, 1.0);
+                    let lit = (-(nx + ny) * 0.7071 * 0.8 + 0.25 * (1.0 - d * d).max(0.0).sqrt())
+                        .clamp(-1.0, 1.0);
                     let mut c = mul(col, 0.86 + 0.42 * lit);
                     c = mix(c, mul(col, 0.5), smooth(0.72, 1.0, d) * 0.7);
                     c = mul(c, 0.96 + 0.08 * hash01(seed ^ 11, x as i64, y as i64));
@@ -499,7 +607,10 @@ impl Bake<'_> {
         let spacing = if self.m <= 2.0 { 8.5 } else { 13.0 };
         let radius = if self.m <= 2.0 { 5.6 } else { 8.0 };
         let b = self.c.map.bounds;
-        let (nx, nz) = (((b[2] - b[0]) / spacing) as i64, ((b[3] - b[1]) / spacing) as i64);
+        let (nx, nz) = (
+            ((b[2] - b[0]) / spacing) as i64,
+            ((b[3] - b[1]) / spacing) as i64,
+        );
         let mut trees = vec![];
         for gz in 0..nz {
             for gx in 0..nx {
@@ -509,7 +620,8 @@ impl Bake<'_> {
                     continue;
                 }
                 let [i, j] = self.px([x, z]);
-                let k = (j.round().max(0.0) as usize).min(self.h - 1) * self.w + (i.round().max(0.0) as usize).min(self.w - 1);
+                let k = (j.round().max(0.0) as usize).min(self.h - 1) * self.w
+                    + (i.round().max(0.0) as usize).min(self.w - 1);
                 if f[k].depth > 0.0 || f[k].coast < 8.0 {
                     continue;
                 }
@@ -517,7 +629,12 @@ impl Bake<'_> {
                 if hash01(3, gx, gz) > smooth(0.18, 0.7, cover) * 0.95 {
                     continue;
                 }
-                if self.c.road_at(x, z).is_some_and(|r| r.distance < r.width_m * 0.5 + 3.0) || self.towns.farmed(x, z) {
+                if self
+                    .c
+                    .road_at(x, z)
+                    .is_some_and(|r| r.distance < r.width_m * 0.5 + 3.0)
+                    || self.towns.farmed(x, z)
+                {
                     continue;
                 }
                 trees.push((x, z, hash01(4, gx, gz)));
@@ -540,15 +657,24 @@ impl Bake<'_> {
         let mut built = vec![];
         let mut trees = vec![];
         for p in self.area.all_pieces() {
-            let Some(def) = self.area.parts.parts.get(&p.part) else { continue };
+            let Some(def) = self.area.parts.parts.get(&p.part) else {
+                continue;
+            };
             match def.shape {
-                PartShape::Tree => trees.push((p.pos[0], p.pos[2], def.size[0].max(def.size[2]) * p.scale[0])),
+                PartShape::Tree => trees.push((
+                    p.pos[0],
+                    p.pos[2],
+                    def.size[0].max(def.size[2]) * p.scale[0],
+                )),
                 _ => built.push((p, def)),
             }
         }
         let stone = [0.78, 0.75, 0.68];
         for (p, def) in built {
-            let (sx, sz) = (def.size[0] * p.scale[0] * 0.5, def.size[2] * p.scale[2] * 0.5);
+            let (sx, sz) = (
+                def.size[0] * p.scale[0] * 0.5,
+                def.size[2] * p.scale[2] * 0.5,
+            );
             if sx * sz < 0.05 {
                 continue;
             }
@@ -577,26 +703,59 @@ impl Bake<'_> {
     /// ink edge.
     fn fill_quad(&self, img: &mut Img, q: [[f32; 2]; 4], col: Rgb, tall_m: f32) {
         let off = (tall_m * 0.35 / self.m).min(6.0);
-        self.poly(img, &q.map(|p| [p[0] + off, p[1] + off * 0.8]), |c, _, _| mul(c, 0.7), 1.0);
+        self.poly(
+            img,
+            &q.map(|p| [p[0] + off, p[1] + off * 0.8]),
+            |c, _, _| mul(c, 0.7),
+            1.0,
+        );
         self.poly(img, &q, |_, _, edge| mix(col, mul(col, 0.45), edge), 1.0);
     }
 
     /// Fills a convex polygon (pixel coordinates); `shade(colour under, pixel,
     /// edge 0..1)` gives the colour.
-    fn poly(&self, img: &mut Img, q: &[[f32; 2]], shade: impl Fn(Rgb, [f32; 2], f32) -> Rgb, alpha: f32) {
+    fn poly(
+        &self,
+        img: &mut Img,
+        q: &[[f32; 2]],
+        shade: impl Fn(Rgb, [f32; 2], f32) -> Rgb,
+        alpha: f32,
+    ) {
         let (w, h) = (self.w, self.h);
-        let minx = q.iter().map(|p| p[0]).fold(f32::MAX, f32::min).floor().max(0.0) as usize;
-        let maxx = q.iter().map(|p| p[0]).fold(f32::MIN, f32::max).ceil().min(w as f32 - 1.0);
-        let miny = q.iter().map(|p| p[1]).fold(f32::MAX, f32::min).floor().max(0.0) as usize;
-        let maxy = q.iter().map(|p| p[1]).fold(f32::MIN, f32::max).ceil().min(h as f32 - 1.0);
+        let minx = q
+            .iter()
+            .map(|p| p[0])
+            .fold(f32::MAX, f32::min)
+            .floor()
+            .max(0.0) as usize;
+        let maxx = q
+            .iter()
+            .map(|p| p[0])
+            .fold(f32::MIN, f32::max)
+            .ceil()
+            .min(w as f32 - 1.0);
+        let miny = q
+            .iter()
+            .map(|p| p[1])
+            .fold(f32::MAX, f32::min)
+            .floor()
+            .max(0.0) as usize;
+        let maxy = q
+            .iter()
+            .map(|p| p[1])
+            .fold(f32::MIN, f32::max)
+            .ceil()
+            .min(h as f32 - 1.0);
         if maxx < 0.0 || maxy < 0.0 {
             return;
         }
         // Orientation, so inside is positive whichever way the corners run.
-        let area: f32 = (0..q.len()).map(|k| {
-            let (a, b) = (q[k], q[(k + 1) % q.len()]);
-            a[0] * b[1] - b[0] * a[1]
-        }).sum();
+        let area: f32 = (0..q.len())
+            .map(|k| {
+                let (a, b) = (q[k], q[(k + 1) % q.len()]);
+                a[0] * b[1] - b[0] * a[1]
+            })
+            .sum();
         let sign = if area >= 0.0 { 1.0 } else { -1.0 };
         for y in miny..=maxy as usize {
             for x in minx..=maxx as usize {
@@ -628,7 +787,9 @@ impl Bake<'_> {
             if place.kind != "settlement" {
                 continue;
             }
-            let Some(planned) = self.towns.plan_of(&place.id) else { continue };
+            let Some(planned) = self.towns.plan_of(&place.id) else {
+                continue;
+            };
             let plan = &planned.plan;
             let mut bs: Vec<_> = plan.buildings.iter().collect();
             bs.sort_by(|a, b| a.cz.total_cmp(&b.cz));
@@ -636,44 +797,84 @@ impl Bake<'_> {
             for b in &bs {
                 let tall = (b.floors as f64 * b.floor_h) as f32;
                 let off = (tall * 0.3 / self.m).min(8.0);
-                let q: Vec<[f32; 2]> = b.poly.chunks(2).map(|p| self.px([p[0] as f32, p[1] as f32])).collect();
+                let q: Vec<[f32; 2]> = b
+                    .poly
+                    .chunks(2)
+                    .map(|p| self.px([p[0] as f32, p[1] as f32]))
+                    .collect();
                 let sq: Vec<[f32; 2]> = q.iter().map(|p| [p[0] + off, p[1] + off * 0.8]).collect();
                 self.poly(img, &sq, |c, _, _| mul(c, 0.66), 0.9);
             }
             for b in &bs {
                 let cover = format!("{:?}", b.cover).to_lowercase();
                 let roof = self.look.roof(&cover);
-                let q: Vec<[f32; 2]> = b.poly.chunks(2).map(|p| self.px([p[0] as f32, p[1] as f32])).collect();
+                let q: Vec<[f32; 2]> = b
+                    .poly
+                    .chunks(2)
+                    .map(|p| self.px([p[0] as f32, p[1] as f32]))
+                    .collect();
                 let c = self.px([b.cx as f32, b.cz as f32]);
-                let (ua, va) = ([b.angle.cos() as f32, b.angle.sin() as f32], [b.vx as f32, b.vz as f32]);
+                let (ua, va) = (
+                    [b.angle.cos() as f32, b.angle.sin() as f32],
+                    [b.vx as f32, b.vz as f32],
+                );
                 // The ridge's cross direction: across v when it runs along u.
                 let across = if b.ridge_along_u { va } else { ua };
                 // Which side faces the light (north-west: -x, -z).
-                let lit_sign = if -(across[0] + across[1]) >= 0.0 { 1.0 } else { -1.0 };
+                let lit_sign = if -(across[0] + across[1]) >= 0.0 {
+                    1.0
+                } else {
+                    -1.0
+                };
                 let jitter = 0.94 + 0.12 * hash01(7, b.id as i64, plan.seed as i64);
                 let roof = mul(roof, jitter);
-                self.poly(img, &q, |_, p, edge| {
-                    let s = (p[0] - c[0]) * across[0] + (p[1] - c[1]) * across[1];
-                    let side = if s * lit_sign >= 0.0 { 1.12 } else { 0.74 };
-                    let mut col = mul(roof, side);
-                    col = mix(col, mul(roof, 0.42), (1.0 - smooth(0.0, 0.8, s.abs())) * 0.6);
-                    mix(col, mul(roof, 0.35), edge * 0.85)
-                }, 1.0);
+                self.poly(
+                    img,
+                    &q,
+                    |_, p, edge| {
+                        let s = (p[0] - c[0]) * across[0] + (p[1] - c[1]) * across[1];
+                        let side = if s * lit_sign >= 0.0 { 1.12 } else { 0.74 };
+                        let mut col = mul(roof, side);
+                        col = mix(
+                            col,
+                            mul(roof, 0.42),
+                            (1.0 - smooth(0.0, 0.8, s.abs())) * 0.6,
+                        );
+                        mix(col, mul(roof, 0.35), edge * 0.85)
+                    },
+                    1.0,
+                );
             }
             if let Some(wall) = &plan.wall {
                 let tl = &self.look.town;
-                let ring: Vec<[f32; 2]> = wall.ring.chunks(2).map(|p| [p[0] as f32, p[1] as f32]).collect();
+                let ring: Vec<[f32; 2]> = wall
+                    .ring
+                    .chunks(2)
+                    .map(|p| [p[0] as f32, p[1] as f32])
+                    .collect();
                 let width = (wall.thick as f32 / self.m).max(1.3);
                 for k in 0..ring.len() {
                     let (a, b) = (self.px(ring[k]), self.px(ring[(k + 1) % ring.len()]));
-                    self.seg_paint(img, [a[0] + 1.0, a[1] + 0.8], [b[0] + 1.0, b[1] + 0.8], width + 0.8, mul(tl.wall_dark, 0.8), 0.5);
+                    self.seg_paint(
+                        img,
+                        [a[0] + 1.0, a[1] + 0.8],
+                        [b[0] + 1.0, b[1] + 0.8],
+                        width + 0.8,
+                        mul(tl.wall_dark, 0.8),
+                        0.5,
+                    );
                     self.seg_paint(img, a, b, width + 0.8, tl.wall_dark, 1.0);
                     self.seg_paint(img, a, b, width, tl.wall, 1.0);
                 }
                 for t in &wall.towers {
                     let [x, y] = self.px([t.x as f32, t.z as f32]);
                     let s = (wall.tower_half as f32 / self.m).max(1.5);
-                    let q = [[x - s, y - s], [x + s, y - s], [x + s, y + s], [x - s, y + s]];
+                    let q = [
+                        [x - s, y - s],
+                        [x + s, y - s],
+                        [x + s, y + s],
+                        [x - s, y + s],
+                    ];
                     self.fill_quad(img, q, tl.wall, wall.tower_h as f32);
                 }
             }
@@ -682,8 +883,14 @@ impl Bake<'_> {
 
     fn seg_paint(&self, img: &mut Img, a: [f32; 2], b: [f32; 2], width: f32, col: Rgb, alpha: f32) {
         let r = width * 0.5 + 1.0;
-        let (x0, x1) = ((a[0].min(b[0]) - r).max(0.0) as usize, ((a[0].max(b[0]) + r) as usize).min(self.w - 1));
-        let (y0, y1) = ((a[1].min(b[1]) - r).max(0.0) as usize, ((a[1].max(b[1]) + r) as usize).min(self.h - 1));
+        let (x0, x1) = (
+            (a[0].min(b[0]) - r).max(0.0) as usize,
+            ((a[0].max(b[0]) + r) as usize).min(self.w - 1),
+        );
+        let (y0, y1) = (
+            (a[1].min(b[1]) - r).max(0.0) as usize,
+            ((a[1].max(b[1]) + r) as usize).min(self.h - 1),
+        );
         let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
         let len2 = (dx * dx + dy * dy).max(1e-6);
         for y in y0..=y1 {
@@ -717,7 +924,9 @@ impl Bake<'_> {
         let scale = 4.0 / m; // ink lines keep their look at either level
         let mut ink = vec![0.0f32; w * h];
         let mut wet = vec![0.0f32; w * h];
-        let get = |i: isize, j: isize| f[(j.clamp(0, h as isize - 1) as usize) * w + i.clamp(0, w as isize - 1) as usize];
+        let get = |i: isize, j: isize| {
+            f[(j.clamp(0, h as isize - 1) as usize) * w + i.clamp(0, w as isize - 1) as usize]
+        };
         // The coast and the sea's hatching.
         if self.know.coast {
             let lines = rows_par(w, h, |j, row: &mut [(f32, f32)]| {
@@ -730,7 +939,9 @@ impl Bake<'_> {
                         let wob = noise::fbm2(44, x / 140.0, z / 140.0, 2) * 5.0;
                         for (k, a) in [(1.0, 0.7), (2.0, 0.5), (3.0, 0.32), (4.6, 0.18)] {
                             let at = k * 26.0 + wob * (k / 2.0);
-                            sea = sea.max((1.0 - smooth(0.0, 0.7 * m * scale.min(1.5), (-d - at).abs())) * a);
+                            sea = sea.max(
+                                (1.0 - smooth(0.0, 0.7 * m * scale.min(1.5), (-d - at).abs())) * a,
+                            );
                         }
                     }
                     *out = (coast, sea);
@@ -762,7 +973,9 @@ impl Bake<'_> {
                     .river_at(x, z)
                     .filter(|r| r.distance < r.width_m * 0.5 + 2.0 * m && !r.in_lake)
                     .is_some_and(|r| self.know.rivers.contains(&self.c.rivers[r.river].id));
-                let lake = known_lakes.iter().any(|&k| point_in(&self.c.lakes[k].outline, x, z));
+                let lake = known_lakes
+                    .iter()
+                    .any(|&k| point_in(&self.c.lakes[k].outline, x, z));
                 *out = (river || lake) as u8;
             }
         });
@@ -775,7 +988,11 @@ impl Bake<'_> {
                 let edge = (-1isize..=1).any(|dj| {
                     (-1isize..=1).any(|di| {
                         let (ii, jj) = (i as isize + di, j as isize + dj);
-                        ii < 0 || jj < 0 || ii >= w as isize || jj >= h as isize || water[jj as usize * w + ii as usize] == 0
+                        ii < 0
+                            || jj < 0
+                            || ii >= w as isize
+                            || jj >= h as isize
+                            || water[jj as usize * w + ii as usize] == 0
                     })
                 });
                 wet[k] = wet[k].max(if edge { 0.85 } else { 0.16 });
@@ -784,7 +1001,16 @@ impl Bake<'_> {
         // A thin river too narrow for banks is a single line.
         for r in &self.c.map.rivers {
             if self.know.rivers.contains(&r.id) && r.width_m < 2.5 * m {
-                polyline(&mut wet, w, h, &r.line, |p| self.px(p), 1.3 * scale.sqrt(), 0.85, None);
+                polyline(
+                    &mut wet,
+                    w,
+                    h,
+                    &r.line,
+                    |p| self.px(p),
+                    1.3 * scale.sqrt(),
+                    0.85,
+                    None,
+                );
             }
         }
         // Known roads: the Causeway as a double line, roads dashed.
@@ -797,10 +1023,28 @@ impl Bake<'_> {
                 for side in [-1.0f32, 1.0] {
                     let off = (r.width_m * 0.5 / m).max(1.3 * scale) * side;
                     let shifted = offset(pts, off * m);
-                    polyline(&mut ink, w, h, &shifted, |p| self.px(p), 0.9 * scale.sqrt(), 0.8, None);
+                    polyline(
+                        &mut ink,
+                        w,
+                        h,
+                        &shifted,
+                        |p| self.px(p),
+                        0.9 * scale.sqrt(),
+                        0.8,
+                        None,
+                    );
                 }
             } else {
-                polyline(&mut ink, w, h, pts, |p| self.px(p), 1.0 * scale.sqrt(), 0.75, Some((5.0 * scale, 9.0 * scale)));
+                polyline(
+                    &mut ink,
+                    w,
+                    h,
+                    pts,
+                    |p| self.px(p),
+                    1.0 * scale.sqrt(),
+                    0.75,
+                    Some((5.0 * scale, 9.0 * scale)),
+                );
             }
         }
         // Mountain marks along the known ridges, forest marks in the known woods.
@@ -822,9 +1066,18 @@ impl Bake<'_> {
                         let along = t + (hash01(9, k, row) - 0.5) * 40.0;
                         let x = a[0] + (b[0] - a[0]) / len * along + nx * o;
                         let z = a[1] + (b[1] - a[1]) / len * along + nz * o;
-                        let size = r.height_m.sqrt() * 15.0 * (1.0 - off.abs() * 0.9) * (0.85 + 0.3 * hash01(10, k, row));
-                        let wet = self.c.water_level(x, z).is_some_and(|l| l > self.c.height(x, z) - 1.0)
-                            || self.c.water_level(x, z + 60.0).is_some_and(|l| l > self.c.height(x, z + 60.0) - 1.0);
+                        let size = r.height_m.sqrt()
+                            * 15.0
+                            * (1.0 - off.abs() * 0.9)
+                            * (0.85 + 0.3 * hash01(10, k, row));
+                        let wet = self
+                            .c
+                            .water_level(x, z)
+                            .is_some_and(|l| l > self.c.height(x, z) - 1.0)
+                            || self
+                                .c
+                                .water_level(x, z + 60.0)
+                                .is_some_and(|l| l > self.c.height(x, z + 60.0) - 1.0);
                         if self.c.coast_distance(x, z) > 30.0 && !wet {
                             marks.push((x, z, size, 0));
                         }
@@ -836,13 +1089,21 @@ impl Bake<'_> {
         }
         let b = self.c.map.bounds;
         let spacing = 230.0;
-        let (gx, gz) = (((b[2] - b[0]) / spacing) as i64, ((b[3] - b[1]) / spacing) as i64);
+        let (gx, gz) = (
+            ((b[2] - b[0]) / spacing) as i64,
+            ((b[3] - b[1]) / spacing) as i64,
+        );
         for j in 0..gz {
             for i in 0..gx {
                 let x = b[0] + (i as f32 + 0.15 + 0.7 * hash01(12, i, j)) * spacing;
                 let z = b[1] + (j as f32 + 0.15 + 0.7 * hash01(13, i, j)) * spacing;
                 let region = &self.c.map.regions[self.c.scatter_region(x, z)];
-                if !self.know.forests.contains(&region.id) || self.c.water_level(x, z).is_some_and(|l| l > self.c.height(x, z)) {
+                if !self.know.forests.contains(&region.id)
+                    || self
+                        .c
+                        .water_level(x, z)
+                        .is_some_and(|l| l > self.c.height(x, z))
+                {
                     continue;
                 }
                 if land::tree_cover(self.area, self.c, x, z) < 0.55 || hash01(14, i, j) > 0.7 {
@@ -860,14 +1121,37 @@ impl Bake<'_> {
             match kind {
                 0 => {
                     // A peak: two flanks, the eastern one hatched in shade.
-                    let (l, top, rt) = ([cx - s * 0.85, cy], [cx + s * 0.08, cy - s], [cx + s * 0.85, cy]);
-                    erase_tri(&mut img, &mut ink, &mut wet, w, h, [l, top, rt], paper.base, self, x, z);
+                    let (l, top, rt) = (
+                        [cx - s * 0.85, cy],
+                        [cx + s * 0.08, cy - s],
+                        [cx + s * 0.85, cy],
+                    );
+                    erase_tri(
+                        &mut img,
+                        &mut ink,
+                        &mut wet,
+                        w,
+                        h,
+                        [l, top, rt],
+                        paper.base,
+                        self,
+                        x,
+                        z,
+                    );
                     stroke(&mut ink, w, h, l, top, lw, 0.9);
                     stroke(&mut ink, w, h, top, rt, lw, 0.9);
                     for k in 1..4 {
                         let t = k as f32 / 4.0;
                         let a = [top[0] + (rt[0] - top[0]) * t, top[1] + (rt[1] - top[1]) * t];
-                        stroke(&mut ink, w, h, a, [a[0] - s * 0.18, a[1] + s * 0.45 * (1.0 - t * 0.5)], lw * 0.8, 0.55);
+                        stroke(
+                            &mut ink,
+                            w,
+                            h,
+                            a,
+                            [a[0] - s * 0.18, a[1] + s * 0.45 * (1.0 - t * 0.5)],
+                            lw * 0.8,
+                            0.55,
+                        );
                     }
                 }
                 1 => {
@@ -876,8 +1160,24 @@ impl Bake<'_> {
                     for k in 0..3 {
                         let y = cy - s * (0.25 + k as f32 * 0.25);
                         let half = s * (0.42 - k as f32 * 0.1);
-                        stroke(&mut ink, w, h, [cx - half, y + s * 0.12], [cx, y - s * 0.12], lw * 0.8, 0.75);
-                        stroke(&mut ink, w, h, [cx, y - s * 0.12], [cx + half, y + s * 0.12], lw * 0.8, 0.75);
+                        stroke(
+                            &mut ink,
+                            w,
+                            h,
+                            [cx - half, y + s * 0.12],
+                            [cx, y - s * 0.12],
+                            lw * 0.8,
+                            0.75,
+                        );
+                        stroke(
+                            &mut ink,
+                            w,
+                            h,
+                            [cx, y - s * 0.12],
+                            [cx + half, y + s * 0.12],
+                            lw * 0.8,
+                            0.75,
+                        );
                     }
                 }
                 _ => {
@@ -886,7 +1186,10 @@ impl Bake<'_> {
                     let r = s * 0.32;
                     let n = 14;
                     for k in 0..n {
-                        let (a0, a1) = (k as f32 / n as f32 * 6.283, (k + 1) as f32 / n as f32 * 6.283);
+                        let (a0, a1) = (
+                            k as f32 / n as f32 * 6.283,
+                            (k + 1) as f32 / n as f32 * 6.283,
+                        );
                         let wob = |a: f32| r * (1.0 + 0.12 * (a * 4.0).sin());
                         stroke(
                             &mut ink,
@@ -909,7 +1212,18 @@ impl Bake<'_> {
 
 /// Clears the paper under a mountain mark (marks behind it stay hidden).
 #[allow(clippy::too_many_arguments)]
-fn erase_tri(img: &mut Img, ink: &mut [f32], wet: &mut [f32], w: usize, h: usize, t: [[f32; 2]; 3], _paper: Rgb, _b: &Bake, _x: f32, _z: f32) {
+fn erase_tri(
+    img: &mut Img,
+    ink: &mut [f32],
+    wet: &mut [f32],
+    w: usize,
+    h: usize,
+    t: [[f32; 2]; 3],
+    _paper: Rgb,
+    _b: &Bake,
+    _x: f32,
+    _z: f32,
+) {
     let minx = t.iter().map(|p| p[0]).fold(f32::MAX, f32::min).max(0.0) as usize;
     let maxx = (t.iter().map(|p| p[0]).fold(f32::MIN, f32::max) as usize).min(w - 1);
     let miny = t.iter().map(|p| p[1]).fold(f32::MAX, f32::min).max(0.0) as usize;
@@ -918,7 +1232,9 @@ fn erase_tri(img: &mut Img, ink: &mut [f32], wet: &mut [f32], w: usize, h: usize
     for y in miny..=maxy {
         for x in minx..=maxx {
             let p = [x as f32, y as f32];
-            let s = |a: [f32; 2], b: [f32; 2]| (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+            let s = |a: [f32; 2], b: [f32; 2]| {
+                (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
+            };
             let (d0, d1, d2) = (s(t[0], t[1]), s(t[1], t[2]), s(t[2], t[0]));
             if (d0 >= 0.0 && d1 >= 0.0 && d2 >= 0.0) || (d0 <= 0.0 && d1 <= 0.0 && d2 <= 0.0) {
                 ink[y * w + x] = 0.0;

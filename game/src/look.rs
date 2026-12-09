@@ -123,7 +123,8 @@ impl Air {
     /// to 1). Haze mixes in log space, so a clear and a dusty region meet
     /// half way to the eye, not with the dust winning.
     pub fn mix<'a>(parts: impl IntoIterator<Item = (&'a Air, f32)>) -> Option<Air> {
-        let (mut w, mut haze, mut top, mut scale, mut ground) = (0.0f32, 0.0f32, 0.0f32, 0.0f32, [0.0f32; 3]);
+        let (mut w, mut haze, mut top, mut scale, mut ground) =
+            (0.0f32, 0.0f32, 0.0f32, 0.0f32, [0.0f32; 3]);
         let mut any_ground = None;
         for (a, k) in parts {
             if k <= 0.0 {
@@ -152,12 +153,17 @@ impl Air {
     pub fn change(&self, other: &Air) -> f32 {
         let rel = |a: f32, b: f32| (a - b).abs() / a.abs().max(b.abs()).max(1e-3);
         let g = match (self.ground, other.ground) {
-            (Some(a), Some(b)) => (0..3).map(|i| (a[i] as f32 - b[i] as f32).abs() / 255.0).fold(0.0, f32::max),
+            (Some(a), Some(b)) => (0..3)
+                .map(|i| (a[i] as f32 - b[i] as f32).abs() / 255.0)
+                .fold(0.0, f32::max),
             (None, None) => 0.0,
             _ => 1.0,
         };
         rel(self.haze, other.haze)
-            .max(rel(self.haze_height_m.unwrap_or(1200.0), other.haze_height_m.unwrap_or(1200.0)))
+            .max(rel(
+                self.haze_height_m.unwrap_or(1200.0),
+                other.haze_height_m.unwrap_or(1200.0),
+            ))
             .max(rel(self.distance_scale, other.distance_scale))
             .max(g)
     }
@@ -182,7 +188,12 @@ impl AirFollow {
 
     pub fn new(start: Air) -> Self {
         let ground = start.ground.unwrap_or([90, 90, 80]).map(f32::from);
-        AirFollow { shown: start.clone(), now: start, ground, since: 0.0 }
+        AirFollow {
+            shown: start.clone(),
+            now: start,
+            ground,
+            since: 0.0,
+        }
     }
 
     /// One step towards `want` (`dt` seconds); `Some` when Engine should
@@ -199,7 +210,9 @@ impl AirFollow {
         }
         self.since += dt;
         let far = self.now.change(&self.shown);
-        if (far > 0.04 && self.since > 1.0) || (far > 0.0 && self.now.change(want) < 0.01 && self.since > 1.0) {
+        if (far > 0.04 && self.since > 1.0)
+            || (far > 0.0 && self.now.change(want) < 0.01 && self.since > 1.0)
+        {
             self.shown = self.now.clone();
             self.since = 0.0;
             return Some(&self.shown);
@@ -324,24 +337,44 @@ mod tests {
         assert!((0.0..24.0).contains(&r.hour) && (0.0..=1.0).contains(&r.air));
         let map = solvane_areas::world::WorldMap::load(&dir, "veridia").unwrap();
         for id in f.air.keys() {
-            assert!(map.regions.iter().any(|g| &g.biome == id), "light.json air names no region: {id}");
+            assert!(
+                map.regions.iter().any(|g| &g.biome == id),
+                "light.json air names no region: {id}"
+            );
         }
     }
 
     #[test]
     fn air_mixes_across_a_border_and_settles() {
         use super::{Air, AirFollow};
-        let clear = Air { haze: 4.0, haze_height_m: Some(1000.0), distance_scale: 10.0, ground: Some([100, 100, 100]) };
-        let dusty = Air { haze: 25.0, haze_height_m: Some(2000.0), distance_scale: 14.0, ground: Some([200, 100, 60]) };
+        let clear = Air {
+            haze: 4.0,
+            haze_height_m: Some(1000.0),
+            distance_scale: 10.0,
+            ground: Some([100, 100, 100]),
+        };
+        let dusty = Air {
+            haze: 25.0,
+            haze_height_m: Some(2000.0),
+            distance_scale: 14.0,
+            ground: Some([200, 100, 60]),
+        };
         let half = Air::mix([(&clear, 1.0), (&dusty, 1.0)]).unwrap();
-        assert!((half.haze - 10.0).abs() < 0.1, "haze meets half way in log space: {}", half.haze);
+        assert!(
+            (half.haze - 10.0).abs() < 0.1,
+            "haze meets half way in log space: {}",
+            half.haze
+        );
         assert_eq!(half.ground, Some([150, 100, 80]));
         let mut f = AirFollow::new(clear.clone());
         let mut sent = 0;
         for _ in 0..60 * 40 {
             sent += f.step(&dusty, 1.0 / 60.0).is_some() as u32;
         }
-        assert!(sent >= 3 && sent <= 40, "a few new atmospheres on the way, not one a frame: {sent}");
+        assert!(
+            sent >= 3 && sent <= 40,
+            "a few new atmospheres on the way, not one a frame: {sent}"
+        );
         let last = f.step(&dusty, 1.0 / 60.0);
         assert!(last.is_none());
         assert!(f.shown().change(&dusty) < 0.02);

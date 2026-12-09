@@ -130,7 +130,10 @@ impl AtlasLook {
     }
 
     pub fn roof(&self, cover: &str) -> Rgb {
-        self.roofs.get(cover).and_then(|h| hex(h).ok()).unwrap_or([0.6, 0.4, 0.3])
+        self.roofs
+            .get(cover)
+            .and_then(|h| hex(h).ok())
+            .unwrap_or([0.6, 0.4, 0.3])
     }
 }
 
@@ -258,7 +261,9 @@ pub type TilePixels = Vec<u8>;
 
 /// Reads a baked tile.
 pub fn read_tile(path: &Path) -> Result<TilePixels, String> {
-    let img = image::open(path).map_err(|e| format!("{}: {e}", path.display()))?.to_rgb8();
+    let img = image::open(path)
+        .map_err(|e| format!("{}: {e}", path.display()))?
+        .to_rgb8();
     if img.width() as usize != TILE_PX || img.height() as usize != TILE_PX {
         return Err(format!("{}: not {TILE_PX} px square", path.display()));
     }
@@ -337,7 +342,9 @@ pub fn blend(ink: [u8; 3], painted: [u8; 3], m: f32) -> [u8; 3] {
     let mut out = [0u8; 3];
     for k in 0..3 {
         let p = painted[k] as f32 * rim;
-        out[k] = (ink[k] as f32 + (p - ink[k] as f32) * smooth(0.0, 0.55, m)).round().clamp(0.0, 255.0) as u8;
+        out[k] = (ink[k] as f32 + (p - ink[k] as f32) * smooth(0.0, 0.55, m))
+            .round()
+            .clamp(0.0, 255.0) as u8;
     }
     out
 }
@@ -401,23 +408,42 @@ mod tests {
         let k = Knowledge::load(&data(), "veridia").unwrap();
         let map = solvane_areas::world::WorldMap::load(&data(), "veridia").unwrap();
         for p in &k.places {
-            assert!(map.places.iter().any(|q| &q.id == p), "knowledge.json: no place {p}");
+            assert!(
+                map.places.iter().any(|q| &q.id == p),
+                "knowledge.json: no place {p}"
+            );
         }
         for r in &k.roads {
-            assert!(map.roads.iter().any(|q| &q.id == r), "knowledge.json: no road {r}");
+            assert!(
+                map.roads.iter().any(|q| &q.id == r),
+                "knowledge.json: no road {r}"
+            );
         }
         for r in &k.rivers {
-            assert!(map.rivers.iter().any(|q| &q.id == r), "knowledge.json: no river {r}");
+            assert!(
+                map.rivers.iter().any(|q| &q.id == r),
+                "knowledge.json: no river {r}"
+            );
         }
         for r in &k.lakes {
-            assert!(map.lakes.iter().any(|q| &q.id == r), "knowledge.json: no lake {r}");
+            assert!(
+                map.lakes.iter().any(|q| &q.id == r),
+                "knowledge.json: no lake {r}"
+            );
         }
         for r in k.ridges.iter() {
-            assert!(map.ridges.iter().any(|q| &q.id == r), "knowledge.json: no ridge {r}");
+            assert!(
+                map.ridges.iter().any(|q| &q.id == r),
+                "knowledge.json: no ridge {r}"
+            );
         }
         let look = AtlasLook::load(&data()).unwrap();
         for r in &map.regions {
-            assert!(look.regions.contains_key(&r.id), "looks/atlas.json: no colours for region {}", r.id);
+            assert!(
+                look.regions.contains_key(&r.id),
+                "looks/atlas.json: no colours for region {}",
+                r.id
+            );
         }
     }
 
@@ -427,7 +453,9 @@ mod tests {
         c.reveal_disc(500.0, 500.0, 150.0);
         assert!(reveal(&c, 500.0, 500.0) > 0.99);
         assert_eq!(reveal(&c, 100.0, 100.0), 0.0);
-        let edge = (0..40).map(|k| reveal(&c, 500.0 + 150.0 + k as f32 - 20.0, 500.0)).collect::<Vec<_>>();
+        let edge = (0..40)
+            .map(|k| reveal(&c, 500.0 + 150.0 + k as f32 - 20.0, 500.0))
+            .collect::<Vec<_>>();
         assert!(edge.iter().any(|m| *m > 0.05 && *m < 0.95), "a soft edge");
     }
 }
