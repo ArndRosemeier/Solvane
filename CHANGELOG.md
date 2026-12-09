@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.180 (2026-12-09)
+- **Pin Engine 0.240: the performance audit's waves 1 to 5.** Quality-preserving speed-ups across the renderer and the CPU side: room culling no longer rebuilds the GPU and shadow scenes every frame, a depth-only prepass for solid meshes and voxel ground, grass and stones culled and placed by a compute pass, cheaper TAA, post, SSAO, sky, GI and water, skinning done once per frame on the GPU, a leaner SSR and Hi-Z, and cheaper animation, foot IK, streaming, solids and crowds on the CPU. Same picture intended; Claude is reviewing it against the audit.
+
 ## 0.179 (2026-12-09)
 - **Sharper textures at lower render scales** (Engine 0.233). When the game draws below 100% and upscales, textures (cobbles, bark, walls) are sampled as sharp as at full resolution instead of going soft. At 100% (the default) nothing changes.
 
