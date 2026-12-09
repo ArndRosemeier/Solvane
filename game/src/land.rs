@@ -1065,6 +1065,17 @@ const LOG: OpenRule = OpenRule {
     clear: 3.0,
     sink: 0.0,
 };
+/// Fallen stones at the foot of a dungeon site's walls: angular, small,
+/// close together.
+const FOOT: OpenRule = OpenRule {
+    salt: 14,
+    spacing: 1.8,
+    density: 0.9,
+    scale: [0.45, 1.5],
+    max_slope: 0.6,
+    clear: 1.0,
+    sink: 0.35,
+};
 /// Fallen blocks on the talus under cliffs (regions with landforms).
 const TALUS: OpenRule = OpenRule {
     salt: 6,
@@ -1238,6 +1249,14 @@ impl Land {
                         "fern",
                     )
                 }
+                14 => (
+                    0.85 * self.wall_foot(x, z),
+                    if sand {
+                        ["sand_block", "sand_slab"]
+                    } else {
+                        ["block", "slab"]
+                    }[((x * 5.0 + z * 11.0).abs() as usize) % 2],
+                ),
                 9 | 10 => {
                     let woods = woods(x, z, look.trees);
                     let oak = tree == "oak";
@@ -1309,8 +1328,20 @@ impl Land {
             }
             // A dungeon's yard and gorge floor stay open, and nothing
             // stands where a dungeon cut the ground away (it would float).
-            if self.site_floor(x, z) > 0.05
-                || c.dungeon_at(x, z)
+            // Only at the foot of its walls: fallen blocks, sprigs and ferns.
+            let foot = if self.site_floor(x, z) > 0.05 {
+                let f = match rule.salt {
+                    11 | 12 | 14 => self.wall_foot(x, z),
+                    _ => 0.0,
+                };
+                if f <= 0.0 {
+                    return false;
+                }
+                f
+            } else {
+                1.0
+            };
+            if c.dungeon_at(x, z)
                     .is_some_and(|w| w.open([x, h - 0.3, z]) > 0.0)
             {
                 return false;
@@ -1318,15 +1349,21 @@ impl Land {
             let Some((amount, _)) = share(rule, x, z) else {
                 return false;
             };
+            // Plants crowd a wall's foot, where nothing treads.
+            let amount = if foot < 1.0 || self.site_floor(x, z) > 0.05 {
+                amount.max(0.55)
+            } else {
+                amount
+            };
             noise::unit(noise::hash3(
                 seed ^ rule.salt as u64,
                 (x * 4.0) as i64,
                 (z * 4.0) as i64,
-            )) < amount
+            )) < amount * foot
         };
         for rule in [
             &FOREST, &GROVE, &LONE, &SHRUB, &BRUSH, &ROCK, &TALUS, &MONOLITH, &STUMP, &LOG, &SPRIG,
-            &FERN, &REED,
+            &FERN, &REED, &FOOT,
         ] {
             let places = Scatter::new(tile.seed() ^ rule.salt.wrapping_mul(0x2F6B_3A1D))
                 .rect(min.x, min.y, max.x, max.y)
@@ -1437,6 +1474,43 @@ fn smoothstep(a: f32, b: f32, x: f32) -> f32 {
 }
 
 impl Land {
+    /// Rise per run of the ground at (x, z), over a metre each way.
+    fn slope(&self, x: f32, z: f32) -> f32 {
+        let dx = self.height(x + 1.0, z) - self.height(x - 1.0, z);
+        let dz = self.height(x, z + 1.0) - self.height(x, z - 1.0);
+        dx.hypot(dz) * 0.5
+    }
+
+    /// How much (x, z) is the foot of a dungeon site's wall: level floor
+    /// with steep rock a few metres off (0 elsewhere, and by its gates).
+    fn wall_foot(&self, x: f32, z: f32) -> f32 {
+        if self.site_floor(x, z) <= 0.05 || self.slope(x, z) > 0.5 {
+            return 0.0;
+        }
+        let Some(c) = self.continent.as_ref() else {
+            return 0.0;
+        };
+        let near_gate = c.dungeons.iter().filter(|w| w.covers(x, z)).any(|w| {
+            w.file()
+                .gates
+                .iter()
+                .any(|g| (g.outside.at[0] - x).hypot(g.outside.at[2] - z) < 16.0)
+        });
+        if near_gate {
+            return 0.0;
+        }
+        // Two rings, 3 and 6 m out: the foot reaches past the rock the
+        // cliff face pushes out over the floor.
+        let steep = (0..16)
+            .map(|i| {
+                let a = i as f32 * std::f32::consts::TAU / 8.0;
+                let r = if i < 8 { 3.0 } else { 6.0 };
+                self.slope(x + a.cos() * r, z + a.sin() * r)
+            })
+            .fold(0.0, f32::max);
+        smoothstep(0.8, 1.6, steep)
+    }
+
     /// How much of a dungeon site's trodden floor is at (x, z) (0 elsewhere).
     fn site_floor(&self, x: f32, z: f32) -> f32 {
         self.continent.as_ref().map_or(0.0, |c| {
@@ -1471,7 +1545,9 @@ impl WorldGenerator for Land {
         }
         let spec = c.recipes.recipes.get(c.scatter_region(x, z))?.as_ref()?.cliffs?;
         // Not on a road's bed, a site's floor or a lake's edge.
-        if c.road_at(x, z).is_some_and(|rd| rd.distance < rd.width_m * 0.5 + 1.0) || self.site_floor(x, z) > 0.05 {
+        // Rock only stands on steep ground, so a site's level floor needs no
+        // test: its walls get rock right down to it.
+        if c.road_at(x, z).is_some_and(|rd| rd.distance < rd.width_m * 0.5 + 1.0) {
             return None;
         }
         if c.water_level(x, z).is_some_and(|l| l > c.height(x, z) - 1.0) {
@@ -1568,8 +1644,10 @@ impl WorldGenerator for Land {
         if let Some(t) = self.town_paint(x, z) {
             lay_town(&mut w, &t);
         }
-        // A dungeon's yard and gorge: trodden earth, mud in the hollows.
+        // A dungeon's yard and gorge: trodden earth, mud in the hollows;
+        // its walls keep their rock down to the floor.
         let site = self.site_floor(x, z);
+        let site = if site > 0.0 { site * (1.0 - smoothstep(0.7, 1.4, self.slope(x, z))) } else { site };
         if site > 0.0 {
             let mud = site * (0.5 + 0.5 * noise::fbm2(91, x * 0.12, z * 0.12, 2)).clamp(0.0, 0.6);
             let earth = site - mud;

@@ -500,6 +500,8 @@ pub struct MapView<'a> {
     pub hour: f32,
     /// The day, counted from 1.
     pub day: u32,
+    /// Quest givers standing near (x, z) and their names.
+    pub givers: &'a [([f32; 2], &'a str)],
 }
 
 /// The minimap's zoom steps: metres from its middle to its rim.
@@ -522,6 +524,9 @@ pub struct MapUi {
     mini_asked: Option<([f32; 2], u64, f32)>,
     /// When the minimap's picture was last asked for.
     mini_requested: f32,
+    /// The towns' inns, smithies, temples... (set by the game once the
+    /// towns are known).
+    pub uses: Option<crate::town_uses::TownUses>,
     mini_zoom: usize,
     /// The map screen's view: middle (map x, z) and metres per design unit.
     centre: [f32; 2],
@@ -545,6 +550,7 @@ impl MapUi {
             mini: None,
             mini_asked: None,
             mini_requested: -1.0e6,
+            uses: None,
             mini_zoom: 0,
             centre: [(b[0] + b[2]) * 0.5, (b[1] + b[3]) * 0.5],
             zoom: 1.0,
@@ -753,6 +759,38 @@ impl MapUi {
             let d = vec2(p[0] - v.me[0], p[1] - v.me[1]) / rm * r;
             (d.length() < r - 6.0).then(|| c + d)
         };
+        // What one can use in the towns, then quest givers, then foes.
+        if let Some(uses) = self.uses.as_mut() {
+            uses.poll();
+        }
+        let hover = ui.pointer();
+        let mut tip: Option<(Pos2, String)> = None;
+        if let Some(uses) = &self.uses {
+            let size = [26.0, 22.0, 18.0][self.mini_zoom];
+            let mut drawn: Vec<Pos2> = Vec::new();
+            let mut list: Vec<&crate::town_uses::TownUse> = uses.all().iter().filter(|u| self.mini_zoom < 2 || u.major()).collect();
+            // The main ones win a crowded spot.
+            list.sort_by_key(|u| !u.major());
+            for u in list {
+                let Some(p) = to(u.at) else { continue };
+                if drawn.iter().any(|d| (*d - p).length() < size * 0.8) {
+                    continue;
+                }
+                drawn.push(p);
+                ui.picture(Rect::from_center_size(p, Vec2::splat(size)), &format!("img/map/use/{}.webp", u.kind), 1.0);
+                if hover.is_some_and(|h| (h - p).length() < size * 0.5) {
+                    tip = Some((p, u.name.clone()));
+                }
+            }
+        }
+        for (at, name) in v.givers {
+            if let Some(p) = to(*at) {
+                ui.map_pin(p, MapPin::Quest, 1.0);
+                if hover.is_some_and(|h| (h - p).length() < 9.0) {
+                    tip = Some((p, name.to_string()));
+                }
+            }
+        }
         for f in v.foes {
             if let Some(p) = to(*f) {
                 ui.map_pin(p, MapPin::Foe, 0.9);
@@ -791,6 +829,10 @@ impl MapUi {
             &format!("Day {} · {} · {h:02}:{mi:02}", v.day, part_of_day(v.hour)),
             "small",
         );
+        if let Some((p, name)) = tip {
+            let lines: [(&str, &str); 0] = [];
+            ui.tooltip(("mini-tip", name.as_str()), p + vec2(-250.0, 10.0), &engine::ui_skin::Tooltip { title: &name, title_color: None, lines: &lines, width: 200.0 });
+        }
         // A click inside the window opens the map.
         let clicked = frame.ui.ctx().input(|i| i.pointer.primary_clicked());
         if clicked && ui.pointer().is_some_and(|p| (p - c).length() < r - 4.0) {
@@ -1012,6 +1054,37 @@ impl MapUi {
                 hovered = Some(m.place);
             }
         }
+        // Close in, the towns' usable places where one has been.
+        let mut use_tip: Option<(Pos2, String)> = None;
+        if let Some(uses) = self.uses.as_mut() {
+            uses.poll();
+        }
+        if zoom >= 3.0 {
+            if let Some(uses) = &self.uses {
+                let size = (10.0 + zoom * 3.0).min(30.0);
+                let mut drawn: Vec<Pos2> = Vec::new();
+                for u in uses.all() {
+                    let p = to_ui(u.at);
+                    if !vp.shrink(12.0).contains(p) || !charting.chart.seen_at(u.at[0], u.at[1]) {
+                        continue;
+                    }
+                    if drawn.iter().any(|d| (*d - p).length() < size * 0.8) {
+                        continue;
+                    }
+                    drawn.push(p);
+                    ui.picture(Rect::from_center_size(p, Vec2::splat(size)), &format!("img/map/use/{}.webp", u.kind), fade(0.3));
+                    if hover.is_some_and(|h| (h - p).length() < size * 0.5) {
+                        use_tip = Some((p, u.name.clone()));
+                    }
+                }
+            }
+        }
+        for (at, _) in v.givers {
+            let p = to_ui(*at);
+            if vp.contains(p) {
+                ui.map_pin(p, MapPin::Quest, 1.0);
+            }
+        }
         // The party and you.
         for f in v.party {
             let p = to_ui(*f);
@@ -1113,6 +1186,14 @@ impl MapUi {
                 bar + vec2(k as f32 * px, -5.0),
                 bar + vec2(k as f32 * px, 5.0),
                 0.0,
+            );
+        }
+        if let (None, Some((p, name))) = (hovered, &use_tip) {
+            let lines: [(&str, &str); 0] = [];
+            ui.tooltip(
+                ("map-use-tip", name.as_str()),
+                *p + vec2(16.0, 12.0),
+                &engine::ui_skin::Tooltip { title: name, title_color: None, lines: &lines, width: 220.0 },
             );
         }
         if let Some(p) = hovered {

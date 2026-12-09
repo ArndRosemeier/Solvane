@@ -1,0 +1,13 @@
+[package]
+name = "loading_view"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+description = "Calibration scene: the loading view (the passage of paintings shown while the world loads), painted on the main thread so verify shots see it"
+
+[lints]
+workspace = true
+
+[dependencies]
+engine = { workspace = true }
+solvane_game = { path = "../../game" }

@@ -793,6 +793,7 @@ fn check_assets() -> EngineResult<()> {
     missing.extend(solvane_game::wildlife::missing_files(&root()));
     missing.extend(solvane_game::sounds::missing_files(&root()));
     missing.extend(solvane_game::soundtrack::missing_files(&root()));
+    missing.extend(solvane_game::loading::missing_files(&root()));
     let folk = FolkSpec::load(&root()).map_err(bad)?;
     missing.extend(solvane_game::townsfolk::missing_files(&root(), &folk));
     if missing.is_empty() {
@@ -1798,6 +1799,13 @@ fn start_play(
         UiSkin::load(root().join("ui/skin.json"))?,
     )
     .map_err(bad)?;
+    // The towns' inns, smithies, temples and markets for the maps, found
+    // on a thread of their own from the same plans the towns are drawn from.
+    map_ui.uses = Some(solvane_game::town_uses::TownUses::start(
+        map_towns.clone(),
+        continent.map.places.iter().map(|p| (p.id.clone(), p.at)).collect(),
+        start.at,
+    ));
     let map_shot = setting("SOLVANE_MAP");
     let mut loot_click = LootClick::default();
     // The player's face: blinks, and a wince when hit (morph targets of the Actors player).
@@ -3760,8 +3768,15 @@ fn start_play(
                 .map(|m| [m.feet[0], m.feet[2]])
                 .filter(|f| (f[0] - feet.x).hypot(f[1] - feet.z) < 520.0)
                 .collect();
+            let givers: Vec<([f32; 2], &str)> = folk
+                .givers()
+                .iter()
+                .filter(|g| (g.feet.x - feet.x).hypot(g.feet.z - feet.z) < 520.0)
+                .map(|g| ([g.feet.x, g.feet.z], g.name.as_str()))
+                .collect();
             let walk = view::hud(&host, who);
             let mv = MapView {
+                givers: &givers,
                 me: [feet.x, feet.z],
                 yaw_deg: drawn_yaw,
                 party: &party,

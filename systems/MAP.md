@@ -22,6 +22,15 @@ places, dungeons, camps, the land itself in colour) shows only once the player h
   the same map; each player keeps it in their own save. (Default chosen 2026-12-08; one place to
   change it: `Charting::update` takes the list of players.)
 
+## What one can use in a town
+
+The minimap shows each town's inn, smithy, bakery, temple, town hall, market, stable and the
+workshops one can walk into as small engraved tokens (at its widest zoom only inn, temple, market
+and hall), and quest givers as gold pins; hovering names them. The world map shows the same when
+zoomed in (zoom 3 and closer), where the player has been. `game/src/town_uses.rs` finds them in
+the same town plans the game draws, on a thread of its own, nearest town first. Icons:
+`game/ui/img/map/use/` (README there).
+
 ## The art
 
 - Two baked layers in 512 px JPEG tiles, `assets/map/veridia/{painted,ink}/z<level>_<c>_<r>.jpg`,

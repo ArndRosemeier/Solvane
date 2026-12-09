@@ -2,6 +2,36 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.179 (2026-12-09)
+- **Sharper textures at lower render scales** (Engine 0.233). When the game draws below 100% and upscales, textures (cobbles, bark, walls) are sampled as sharp as at full resolution instead of going soft. At 100% (the default) nothing changes.
+
+## 0.178 (2026-12-09)
+- **Crash reports** (Engine 0.232). When the game has to stop because the GPU driver reset or a background thread crashed, it writes `crash-<time>.txt` in the folder it runs from (the error, GPU and driver, versions, where the camera was, the last frames' timings) and a message box says where it is. On NVIDIA cards the GPU now carries checkpoints at every pass, so the report also names the pass the GPU hung in: the next rare driver reset on Arnd's RTX 5070 tells us where to look.
+
+## 0.177 (2026-12-09)
+- **No more silent hangs on the loading screen** (Engine 0.231). If a background thread of the game or the engine crashes, the game now stops with an error naming it instead of waiting on the loading screen forever. Starting on DirectX 12 (`WGPU_BACKEND=dx12`) without Microsoft's DXC compiler says so at once (set `ENGINE_DXC_DIR`); Vulkan, the default, needs nothing.
+
+## 0.176 (2026-12-09)
+- **Cheaper townsfolk, sharper upscaling** (Engine 0.230). Characters further away are drawn with fewer triangles (half, a quarter, an eighth, only where the difference stays under a pixel) in every pass, shadows included: the Oakhaven market at true 4K on an RTX 5070 goes from 43.5 to 46.7 fps median with the same picture. Render scales below 100% now sharpen the upscaled picture and smear less at moving edges (75%: 55.6 fps, 67%: 59.2 fps). If the GPU driver resets, the game now stops with an error that says so instead of freezing.
+
+## 0.175 (2026-12-09)
+- **Cheaper far shadows** (Engine 0.229). The far sun cascade draws trees, rocks and props with a coarser cut of their own triangles (about a sixth), made when the mesh is built; its texels are a metre and more across, so the shadows look the same. True 4K on an RTX 5070: far cascade 5.0 to 2.35 ms per draw at the Oakhaven market (43 fps median), 5.0 to 1.8 ms in open land.
+
+## 0.174 (2026-12-09)
+- **The way into the world is a real passage now** (Arnd: "that tunnel could have some of our artwork on the side and become a more real tunnel"). Entering the game you fly down a vaulted stone passage in true perspective, ribbed by arches of engraved bronze with golden runes and of glowing moon-glass, with nineteen of Solvane's own paintings set into its walls in gilded arched frames (the world bible's nine scenes and the ten homelands), each throwing its colour onto the stone round it, mist on the floor, gold and silver dust in the air and the silver light at the end where the world waits. It still runs on the loading screen's own thread; the pictures are read in the background and fade in (Engine 0.228 lets a loading screen draw pictures). A different painting comes first each time. Concept, paint-over target and shots: `calibration/loading/`; shoot it with the `loading_view` package.
+
+## 0.173 (2026-12-09)
+- **Cheaper ground** (Engine 0.227). The ground's noise (colour blotches, grain, rock beds, flower dots, the frayed edges of paving and painted ground) now comes from one texture lookup instead of eight hash calculations: the ground at the Oakhaven market takes 4.9 ms instead of 5.8 ms at true 4K on an RTX 5070, about +1 fps. Same look and statistics, but a new random draw: edges and blotches sit in slightly different places.
+
+## 0.172 (2026-12-09)
+- **Faster town views** (Engine 0.226). Automatic occlusion culling now counts instanced props (stalls, crates, plants) and switches on at the Oakhaven market, where it hides two thirds of their triangles: meshes 3.4 to 2.2 ms, about +2 fps at true 4K on an RTX 5070. The GPU profile (`ENGINE_GPU_PROFILE_EVERY`) now times the sun's cascades and the lamp faces apart, and the depth prepass apart from AO.
+
+## 0.171 (2026-12-09)
+- **Icons on the minimap for places you can use** (Arnd). Each town's inn, smithy, bakery, temple, town hall, stable, market and the workshops you can walk into show as small engraved tokens on the minimap (at its widest zoom only the inn, temple, market and hall), quest givers as gold pins; hover names them. The world map shows them too when zoomed in, where you have been. Worked out on a background thread from the same town plans the game draws. Shot: `calibration/worldmap/shots/minimap_town.jpg`; how it works: `systems/MAP.md`.
+
+## 0.170 (2026-12-09)
+- **Gorge walls in bedded limestone, with a rocky foot** (Arnd: "better, but lacks details"; target: the Gnollcrag paint-over `calibration/gnollcrag/reference/po_approach.webp`). The Pineward's steep rock is a new texture set `bedded_limestone` (grey limestone in thin beds with joints, water streaks and lichen, tiled at 9 m) and its cliff faces have thinner, deeper beds and shorter blocks (`cliffs` 2.6 / 2.4 / 4.5 m). A dungeon's gorge and yard walls now keep their rock right down to the floor (the trodden earth no longer climbs them). Where a wall meets the floor lie fallen stones (rule `FOOT` in game/src/land.rs, up to 6 m out) with sprigs and ferns between them, kept 16 m clear of the dungeon's door. PC shots: calibration branches `claude/gorge-detail-shots-d1..d5`.
+
 ## 0.169 (2026-12-09)
 - **Cloth no longer tears** (Engine 0.225). The tunic hem pulled into a long spike between the legs on the character screen: points of one hem followed different legs. Dressing now finds edges that would stretch in the body's clips and blends or restores their weights; the slow gate counts torn edges too and reads 0 clipping and 0 tears on all 20 bases in all 5 kits.
 
