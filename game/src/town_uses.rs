@@ -1,0 +1,166 @@
+//! What a player can use in each town (the inn, the smithy, the temple, the
+//! market...), for the minimap and the world map: found in the same town
+//! plans the game draws ([`MapTowns`]), on a thread of its own, nearest town
+//! first, so the main thread never plans a town for it.
+
+use crate::towns::{open_buildings, MapTowns};
+use engine::settlement::town::{BuildingKind, TownPlan};
+use std::sync::mpsc::{channel, Receiver};
+use std::sync::Arc;
+
+/// One usable place in a town.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TownUse {
+    /// Its icon: `game/ui/img/map/use/<kind>.webp` (inn, smithy, bakery,
+    /// temple, hall, market, stable, workshop).
+    pub kind: &'static str,
+    /// What the map calls it ("Inn", "Cooper's workshop").
+    pub name: String,
+    /// The town's map place id.
+    pub town: String,
+    /// Where it is (x, z).
+    pub at: [f32; 2],
+}
+
+impl TownUse {
+    /// The minimap shows the main ones only when it shows a wide area.
+    pub fn major(&self) -> bool {
+        matches!(self.kind, "inn" | "temple" | "market" | "hall")
+    }
+}
+
+/// The kinds of building a player goes to, and what the map calls them.
+fn kind_of(kind: BuildingKind) -> Option<(&'static str, &'static str)> {
+    Some(match kind {
+        BuildingKind::Inn => ("inn", "Inn"),
+        BuildingKind::Smithy => ("smithy", "Smithy"),
+        BuildingKind::Bakery => ("bakery", "Bakery"),
+        BuildingKind::Temple => ("temple", "Temple"),
+        BuildingKind::Hall => ("hall", "Town hall"),
+        BuildingKind::Stable => ("stable", "Stable"),
+        _ => return None,
+    })
+}
+
+/// The usable places of one town plan.
+pub fn uses_of(town: &str, plan: &TownPlan) -> Vec<TownUse> {
+    // The town itself, not the farms round it (their stables and barns).
+    let [mx, mz] = plan.centre;
+    let in_town = |x: f64, z: f64| (x - mx).hypot(z - mz) <= plan.radius;
+    let mut out: Vec<TownUse> = plan
+        .buildings
+        .iter()
+        .filter(|b| in_town(b.cx, b.cz))
+        .filter_map(|b| {
+            let (kind, name) = kind_of(b.kind)?;
+            Some(TownUse { kind, name: name.into(), town: town.into(), at: [b.cx as f32, b.cz as f32] })
+        })
+        .collect();
+    // Workshops only where one can walk in: a trade one can visit.
+    for b in open_buildings(plan).filter(|b| b.kind == BuildingKind::Workshop && !b.trade.is_empty() && in_town(b.cx, b.cz)) {
+        let mut trade = b.trade.clone();
+        if let Some(f) = trade.get_mut(0..1) {
+            f.make_ascii_uppercase();
+        }
+        // A smith's trade names a person; a warehouse names the house.
+        let name = if trade.ends_with("house") { trade } else { format!("{trade}'s workshop") };
+        out.push(TownUse {
+            kind: "workshop",
+            name,
+            town: town.into(),
+            at: [b.cx as f32, b.cz as f32],
+        });
+    }
+    let market: Vec<[f64; 2]> = plan.market.chunks_exact(2).map(|p| [p[0], p[1]]).collect();
+    if !market.is_empty() {
+        let n = market.len() as f64;
+        let x = market.iter().map(|p| p[0]).sum::<f64>() / n;
+        let z = market.iter().map(|p| p[1]).sum::<f64>() / n;
+        out.push(TownUse { kind: "market", name: "Market".into(), town: town.into(), at: [x as f32, z as f32] });
+    }
+    out
+}
+
+/// Every town's usable places, arriving from a background thread.
+pub struct TownUses {
+    rx: Receiver<Vec<TownUse>>,
+    list: Vec<TownUse>,
+    towns: usize,
+    arrived: usize,
+}
+
+impl TownUses {
+    /// Starts working out the towns `ids` (map place ids with where they
+    /// are), the one nearest `near` first.
+    pub fn start(towns: Arc<MapTowns>, mut ids: Vec<(String, [f32; 2])>, near: [f32; 2]) -> TownUses {
+        ids.sort_by(|a, b| {
+            let d = |p: &[f32; 2]| (p[0] - near[0]).hypot(p[1] - near[1]);
+            d(&a.1).total_cmp(&d(&b.1))
+        });
+        let (tx, rx) = channel();
+        let count = ids.len();
+        std::thread::Builder::new()
+            .name("town uses".into())
+            .spawn(move || {
+                engine::parallel::background_thread();
+                for (id, _) in ids {
+                    let uses = towns.plan_of(&id).map(|p| uses_of(&id, &p.plan)).unwrap_or_default();
+                    if tx.send(uses).is_err() {
+                        return;
+                    }
+                }
+            })
+            .expect("a thread for the towns' uses");
+        TownUses { rx, list: Vec::new(), towns: count, arrived: 0 }
+    }
+
+    /// Takes what the thread found since last time. In verify runs it waits
+    /// for all of it, so the same frames show the same icons.
+    pub fn poll(&mut self) {
+        let wait = std::env::var_os("ENGINE_VERIFY").is_some();
+        while self.arrived < self.towns {
+            let got = if wait { self.rx.recv().ok() } else { self.rx.try_recv().ok() };
+            let Some(uses) = got else { break };
+            self.list.extend(uses);
+            self.arrived += 1;
+        }
+    }
+
+    pub fn all(&self) -> &[TownUse] {
+        &self.list
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use solvane_areas::continent::Continent;
+    use solvane_areas::world::WorldMap;
+    use std::path::Path;
+
+    /// Every town the game builds has somewhere to stay or trade, and its
+    /// places lie inside the town.
+    #[test]
+    #[ignore = "slow"]
+    fn every_town_has_an_inn_or_a_market() {
+        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let map = WorldMap::load(&data, "veridia").expect("the Veridia map loads");
+        let continent = Arc::new(Continent::new(map, None, 16.0));
+        let towns = MapTowns::new(continent.clone());
+        let mut built = 0;
+        for place in &continent.map.places {
+            let Some(planned) = towns.plan_of(&place.id) else { continue };
+            built += 1;
+            let uses = uses_of(&place.id, &planned.plan);
+            println!("{}: {:?}", place.id, uses.iter().map(|u| u.name.as_str()).collect::<Vec<_>>());
+            assert!(uses.iter().any(|u| u.kind == "inn" || u.kind == "market"), "{} has neither", place.id);
+            let r = planned.plan.radius as f32 + 1.0;
+            let [px, pz] = planned.plan.centre;
+            for u in &uses {
+                let d = (u.at[0] - px as f32).hypot(u.at[1] - pz as f32);
+                assert!(d < r, "{} of {} lies {d:.0} m out", u.name, place.id);
+            }
+        }
+        assert!(built >= 5, "{built} towns built");
+    }
+}
