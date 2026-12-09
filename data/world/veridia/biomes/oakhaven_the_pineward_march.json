@@ -25,7 +25,7 @@
     "outcrops": 0.06,
     "cliff": {
       "set": "bedded_limestone",
-      "tile_m": 4.0
+      "tile_m": 9.0
     },
     "talus": {
       "set": "granite_scree",

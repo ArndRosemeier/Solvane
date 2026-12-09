@@ -1437,6 +1437,13 @@ fn smoothstep(a: f32, b: f32, x: f32) -> f32 {
 }
 
 impl Land {
+    /// Rise per run of the ground at (x, z), over a metre each way.
+    fn slope(&self, x: f32, z: f32) -> f32 {
+        let dx = self.height(x + 1.0, z) - self.height(x - 1.0, z);
+        let dz = self.height(x, z + 1.0) - self.height(x, z - 1.0);
+        dx.hypot(dz) * 0.5
+    }
+
     /// How much of a dungeon site's trodden floor is at (x, z) (0 elsewhere).
     fn site_floor(&self, x: f32, z: f32) -> f32 {
         self.continent.as_ref().map_or(0.0, |c| {
@@ -1471,7 +1478,9 @@ impl WorldGenerator for Land {
         }
         let spec = c.recipes.recipes.get(c.scatter_region(x, z))?.as_ref()?.cliffs?;
         // Not on a road's bed, a site's floor or a lake's edge.
-        if c.road_at(x, z).is_some_and(|rd| rd.distance < rd.width_m * 0.5 + 1.0) || self.site_floor(x, z) > 0.05 {
+        // Rock only stands on steep ground, so a site's level floor needs no
+        // test: its walls get rock right down to it.
+        if c.road_at(x, z).is_some_and(|rd| rd.distance < rd.width_m * 0.5 + 1.0) {
             return None;
         }
         if c.water_level(x, z).is_some_and(|l| l > c.height(x, z) - 1.0) {
@@ -1568,8 +1577,10 @@ impl WorldGenerator for Land {
         if let Some(t) = self.town_paint(x, z) {
             lay_town(&mut w, &t);
         }
-        // A dungeon's yard and gorge: trodden earth, mud in the hollows.
+        // A dungeon's yard and gorge: trodden earth, mud in the hollows;
+        // its walls keep their rock down to the floor.
         let site = self.site_floor(x, z);
+        let site = if site > 0.0 { site * (1.0 - smoothstep(0.7, 1.4, self.slope(x, z))) } else { site };
         if site > 0.0 {
             let mud = site * (0.5 + 0.5 * noise::fbm2(91, x * 0.12, z * 0.12, 2)).clamp(0.0, 0.6);
             let earth = site - mud;
