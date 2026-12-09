@@ -796,7 +796,7 @@ dependencies = [
 [[package]]
 name = "engine"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=49a31c4ef2a29fd86c25e952dd5833048f6f2e0a#49a31c4ef2a29fd86c25e952dd5833048f6f2e0a"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=2e63e1afd94befabf6208c9818ab00cb6c9d196c#2e63e1afd94befabf6208c9818ab00cb6c9d196c"
 dependencies = [
  "bytemuck",
  "clipper2-rust",
@@ -1641,6 +1641,14 @@ name = "litrs"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "02b614978e47ce529faee66579f2b2fe19c94aa96d910a6a9a8043b2b02d8175"
+
+[[package]]
+name = "loading_view"
+version = "0.1.0"
+dependencies = [
+ "engine",
+ "solvane_game",
+]
 
 [[package]]
 name = "lock_api"
@@ -3951,7 +3959,7 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 [[package]]
 name = "wgpu"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=49a31c4ef2a29fd86c25e952dd5833048f6f2e0a#49a31c4ef2a29fd86c25e952dd5833048f6f2e0a"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=2e63e1afd94befabf6208c9818ab00cb6c9d196c#2e63e1afd94befabf6208c9818ab00cb6c9d196c"
 dependencies = [
  "arrayvec",
  "bitflags 2.13.2",
@@ -3978,7 +3986,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=49a31c4ef2a29fd86c25e952dd5833048f6f2e0a#49a31c4ef2a29fd86c25e952dd5833048f6f2e0a"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=2e63e1afd94befabf6208c9818ab00cb6c9d196c#2e63e1afd94befabf6208c9818ab00cb6c9d196c"
 dependencies = [
  "arrayvec",
  "bit-set",

@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.174 (2026-12-09)
+- **The way into the world is a real passage now** (Arnd: "that tunnel could have some of our artwork on the side and become a more real tunnel"). Entering the game you fly down a vaulted stone passage in true perspective, ribbed by arches of engraved bronze with golden runes and of glowing moon-glass, with nineteen of Solvane's own paintings set into its walls in gilded arched frames (the world bible's nine scenes and the ten homelands), each throwing its colour onto the stone round it, mist on the floor, gold and silver dust in the air and the silver light at the end where the world waits. It still runs on the loading screen's own thread; the pictures are read in the background and fade in (Engine 0.228 lets a loading screen draw pictures). A different painting comes first each time. Concept, paint-over target and shots: `calibration/loading/`; shoot it with the `loading_view` package.
+
 ## 0.173 (2026-12-09)
 - **Cheaper ground** (Engine 0.227). The ground's noise (colour blotches, grain, rock beds, flower dots, the frayed edges of paving and painted ground) now comes from one texture lookup instead of eight hash calculations: the ground at the Oakhaven market takes 4.9 ms instead of 5.8 ms at true 4K on an RTX 5070, about +1 fps. Same look and statistics, but a new random draw: edges and blotches sit in slightly different places.
 
