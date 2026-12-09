@@ -24,8 +24,8 @@
     },
     "outcrops": 0.06,
     "cliff": {
-      "set": "granite",
-      "tile_m": 5.0
+      "set": "bedded_limestone",
+      "tile_m": 4.0
     },
     "talus": {
       "set": "granite_scree",
@@ -94,5 +94,5 @@
     "talus_m": 10.0,
     "batter": 0.2
   },
-  "cliffs": { "amount": 1.0, "bed_m": 3.2, "depth_m": 1.8, "joint_m": 5.5, "rough_m": 0.35 }
+  "cliffs": { "amount": 1.0, "bed_m": 2.6, "depth_m": 2.4, "joint_m": 4.5, "rough_m": 0.3 }
 }
