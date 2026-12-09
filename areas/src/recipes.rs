@@ -36,6 +36,27 @@ pub struct RegionRecipe {
     /// apron instead of laying back (crags, canyon and granite country).
     #[serde(default)]
     pub cuts: Option<CutSpec>,
+    /// Steep ground (gorges, road cuts, cliffs) as rock in beds and
+    /// jointed blocks standing out of the face, instead of a smooth wall.
+    #[serde(default)]
+    pub cliffs: Option<CliffSpec>,
+}
+
+/// How a region's steep faces stand out in rock ([`RegionRecipe::cliffs`]):
+/// Engine's `CliffFace`.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CliffSpec {
+    /// How fully the faces are rock, 0..1.
+    pub amount: f32,
+    /// Thickness of one bed (course), metres.
+    pub bed_m: f32,
+    /// How far the blocks stand out at most, metres.
+    pub depth_m: f32,
+    /// Usual block length along a bed, metres.
+    pub joint_m: f32,
+    /// Knobs and hollows on the blocks, metres.
+    pub rough_m: f32,
 }
 
 /// How a road cut stands in a region with [`RegionRecipe::cuts`].

@@ -1464,6 +1464,36 @@ impl WorldGenerator for Land {
         }
     }
 
+    fn cliff_face(&self, x: f32, z: f32) -> Option<CliffFace> {
+        let c = self.continent.as_ref()?;
+        if self.in_patch(x, z) {
+            return None;
+        }
+        let spec = c.recipes.recipes.get(c.scatter_region(x, z))?.as_ref()?.cliffs?;
+        // Not on a road's bed, a site's floor or a lake's edge.
+        if c.road_at(x, z).is_some_and(|rd| rd.distance < rd.width_m * 0.5 + 1.0) || self.site_floor(x, z) > 0.05 {
+            return None;
+        }
+        if c.water_level(x, z).is_some_and(|l| l > c.height(x, z) - 1.0) {
+            return None;
+        }
+        // Clear of a dungeon's gates: rock pushed out would close a doorway.
+        let near_gate = c.dungeons.iter().filter(|w| w.covers(x, z)).any(|w| {
+            w.file().gates.iter().any(|g| (g.outside.at[0] - x).hypot(g.outside.at[2] - z) < 10.0)
+        });
+        if near_gate {
+            return None;
+        }
+        Some(
+            CliffFace::new(spec.amount)
+                .beds(spec.bed_m)
+                .depth(spec.depth_m)
+                .joints(spec.joint_m)
+                .rough(spec.rough_m)
+                .seed(c.map.seed as u32),
+        )
+    }
+
     fn carved_below(&self, min: Vec2, max: Vec2) -> Option<f32> {
         let c = self.continent.as_ref()?;
         c.dungeons
