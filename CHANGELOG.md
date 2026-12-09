@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.179 (2026-12-09)
+- **Sharper textures at lower render scales** (Engine 0.233). When the game draws below 100% and upscales, textures (cobbles, bark, walls) are sampled as sharp as at full resolution instead of going soft. At 100% (the default) nothing changes.
+
 ## 0.178 (2026-12-09)
 - **Crash reports** (Engine 0.232). When the game has to stop because the GPU driver reset or a background thread crashed, it writes `crash-<time>.txt` in the folder it runs from (the error, GPU and driver, versions, where the camera was, the last frames' timings) and a message box says where it is. On NVIDIA cards the GPU now carries checkpoints at every pass, so the report also names the pass the GPU hung in: the next rare driver reset on Arnd's RTX 5070 tells us where to look.
 
