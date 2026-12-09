@@ -1494,7 +1494,7 @@ impl Land {
             w.file()
                 .gates
                 .iter()
-                .any(|g| (g.outside.at[0] - x).hypot(g.outside.at[2] - z) < 12.0)
+                .any(|g| (g.outside.at[0] - x).hypot(g.outside.at[2] - z) < 16.0)
         });
         if near_gate {
             return 0.0;
