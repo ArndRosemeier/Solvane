@@ -624,7 +624,10 @@ mod tests {
         all
     }
 
+    /// Slow suite: it needs the people bases (`assets/metahuman/peoples`, not
+    /// checked out on CI) and takes seconds to dress.
     #[test]
+    #[ignore = "slow"]
     fn the_base_outfit_stays_over_the_skin_while_standing() {
         let bases = crate::character::Base::all(&game()).unwrap();
         let looks = ItemLooks::load(game().join("../data/looks/items.json")).unwrap();
