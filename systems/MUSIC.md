@@ -105,8 +105,10 @@ A piece for nobody, for an unknown instrument or an unknown mood is an error too
   bard has on themselves (statuses with a style in `songs`, put there by the bard), whether
   they fight, and the instrument they wear (`held`). A death or a loaded save cannot leave a
   song sounding.
-- In the rules a song stays up until a newer one takes its slot (three slots, `combat.json`
-  `songs`), so a bard's music goes on while they travel, sparse, and fills out in a fight.
+- In the rules a song stays up until the bard uses it again (it is a switch), the pool runs
+  dry (the newest song ends first) or a sixth one pushes out the oldest (`combat.json`
+  `songs.max_songs` 5): songs cost mana to keep up, so a bard keeps a few while travelling
+  and chooses which to keep in a long fight.
 - Resonant Thrust and Vexing Chord are heard when used (`gestures`).
 - Each bard has one weave. It is made on the audio thread as an Engine live sound
   (`LiveSound`, Engine 0.175) and told what changed through a channel. Your own bard plays

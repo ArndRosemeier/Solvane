@@ -432,6 +432,7 @@ impl CombatHud {
                 cooldown_total: s.cooldown_total.max(0.1),
                 usable: s.usable,
                 pressed: held.get(i).copied().unwrap_or(false),
+                active: s.active,
             })
             .collect();
         let spread = (slots.len() as f32 - 1.0).max(1.0) * 1.4;

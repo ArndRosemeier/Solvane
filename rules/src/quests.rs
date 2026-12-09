@@ -419,7 +419,11 @@ pub struct QuestBook {
 impl QuestBook {
     /// Reads and checks `path` (a continent's `quests.json`).
     pub fn load(path: impl AsRef<Path>, rules: &Rules) -> Result<QuestBook, LoadError> {
-        let path = path.as_ref();
+        // Thin generic shell, so the parsing is compiled once (see Rules::load).
+        Self::load_path(path.as_ref(), rules)
+    }
+
+    fn load_path(path: &Path, rules: &Rules) -> Result<QuestBook, LoadError> {
         let text = std::fs::read_to_string(path)
             .map_err(|e| LoadError(format!("{}: cannot read: {e}", path.display())))?;
         let file: QuestFile = serde_json::from_str(&text)

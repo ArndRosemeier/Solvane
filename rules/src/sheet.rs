@@ -129,7 +129,6 @@ pub struct Sheet {
     pub abilities: Vec<Arc<Ability>>,
     pub rotation: Vec<RotationStep>,
     pub behaviour: Behaviour,
-    pub song_slots: u32,
     pub threat_mult: f32,
     pub rank: Option<Rank>,
     /// Toggles the unit starts every fight with: item aspects and augments.
@@ -494,7 +493,6 @@ impl Rules {
             abilities,
             rotation: cl.rotation.clone(),
             behaviour: cl.behaviour.clone(),
-            song_slots: cl.song_slots,
             threat_mult: 1.0 + stat(S::ThreatPct) / 100.0,
             rank: None,
             passives: gear.passives.clone(),
@@ -613,7 +611,6 @@ impl Rules {
                 kite: false,
                 kite_from_delta: None,
             }),
-            song_slots: 0,
             threat_mult: 1.0,
             rank: Some(rank),
             passives: f.passives.clone(),
@@ -685,7 +682,6 @@ impl Rules {
                 kite: false,
                 kite_from_delta: None,
             },
-            song_slots: 0,
             threat_mult: if p.threat_mult > 0.0 {
                 p.threat_mult
             } else {

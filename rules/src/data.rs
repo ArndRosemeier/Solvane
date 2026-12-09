@@ -149,6 +149,11 @@ pub enum Who {
     Caster,
     /// The user's pet (Mend Elemental, Cinder-Mantle on the pet). Nothing happens without one.
     Pet,
+    /// The user and every living ally within `combat.json` `songs.range` (songs, auras).
+    Party,
+    /// Every living ally within `songs.range`, not the user (a song's mods on the
+    /// bard's own toggle, the same mods passed on to the party).
+    Allies,
 }
 
 /// Crowd control a status imposes.
@@ -209,6 +214,8 @@ pub enum Stat {
     ThreatPct,
     /// Fraction of armour ignored by this unit's attacks.
     ArmorPierce,
+    /// Upkeep of this unit's songs (negative = cheaper).
+    SongUpkeepPct,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -490,6 +497,10 @@ pub struct StatusDef {
     /// Absorbs this much damage before it ends.
     #[serde(default)]
     pub absorb: Option<Amount>,
+    /// Paid every second from the holder's pool while the status is up (songs).
+    /// When the pool cannot pay, the newest status with an upkeep ends.
+    #[serde(default)]
+    pub upkeep: Option<Cost>,
     #[serde(default)]
     pub procs: Vec<Proc>,
     /// Statuses in one group do not stack: the newer one replaces the older.
@@ -824,9 +835,6 @@ pub struct ClassDef {
     pub gear_weights: BTreeMap<Attr, f32>,
     /// Fixed skills, 0 to 1: multipliers on what each covers (`progression.json`).
     pub skills: BTreeMap<String, f32>,
-    /// Songs a Bard can keep up at once.
-    #[serde(default)]
-    pub song_slots: u32,
     pub behaviour: Behaviour,
     pub abilities: Vec<Ability>,
     /// Priority list: the first usable entry is used.
@@ -1394,9 +1402,11 @@ pub struct FeignDeath {
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct SongRules {
-    pub base_slots: u32,
-    pub max_slots: u32,
-    /// Metres a song reaches party members.
+    /// Songs a unit can keep up at once, whatever its pool could pay (the
+    /// music is made for up to this many).
+    pub max_songs: u32,
+    /// Metres a song (any `party` or `allies` effect) reaches allies, and a
+    /// pulse reaches its target.
     pub range: f32,
     pub note: String,
 }

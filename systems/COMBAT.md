@@ -99,7 +99,7 @@ shaman                   100% 26 s  59%   100% 19 s  87%    98% 24 s  62%
 ranger                   100% 27 s  95%   100% 28 s  95%   100% 22 s  94%
 rogue                    100% 17 s  43%    97% 18 s  54%   100% 15 s  72%
 monk                     100% 16 s  66%   100% 15 s  59%   100% 14 s  68%
-bard                     100% 28 s 100%   100% 34 s 100%   100% 35 s 100%
+bard                     100% 20 s 100%   100% 20 s 100%   100% 19 s 100%
 wizard                   100% 24 s  97%    97% 21 s  97%    98% 17 s  96%
 magician                 100% 14 s  99%   100% 15 s 100%   100% 15 s 100%
 enchanter                100% 17 s  97%   100% 14 s  99%   100% 13 s  80%
@@ -128,7 +128,7 @@ Pins in `rules/tests/pins.rs` hold the line: every class wins at least 75% of ev
 - **AoE** hits at most 8 targets; no friendly fire.
 - **Positional arcs**: 120° front (block, parry, frontal cones) and 120° rear (backstab, sneak-trading).
 - **Feign death**: success wipes the feigner from every threat list; a fooled mob walks home and remembers the feigner for 30 s. Failure leaves them on the floor 1.5 s, still on the lists.
-- **Songs**: 3 song slots (4 with the War-Chanter mastery, 5 with the Lute of the Singing Crown), pulsed to the party within 30 m.
+- **Songs** (Arnd, 2026-12-09): no slots. A song costs 4% of the Bard's mana to start and an upkeep every second while it is up (0.8% of the pool, Chant of Flame 1%); the Bard's mana regenerates 2.5%/s out of a fight (about three songs) and 1%/s in one (about one), so the pool decides how many and long fights force a choice. A dry pool ends the newest song. At most 5 at once (`combat.json` `songs`). Using a song again turns it off for free (every toggle on the user is a switch, checked at load). Every 3 s a song pulses: buffs to allies within 30 m (`allies`/`party` effects; the Bard holds the song itself), harm only to a foe already in the fight within 30 m, so a song never pulls. War-Chanter: 25% cheaper upkeep (`song_upkeep_pct`). Rebalanced 0.183: Chant 1.2 → 2.0 spell power per pulse, Resonant Thrust 1.6 → 2.0 weapon; even fights 33 s → 20 s, XP/h at L30 64k (no rest) → 49k (mana rest), +3 levels still won.
 - **Forms** keep gear and attributes; Wildshape forbids spells except its own three, Lich Form and Heartwood allow all.
 - **Heroic Over-Power**: from Lv 50, average gear iLvl above the player's level gives 0.85 effective levels per iLvl, ramping to full at 60, capped at 6. **Fixed in 0.024**: the level delta subtracted over-power instead of adding it, so better gear made the player weaker. Now `(defender level + over-power) − (attacker level + over-power)`. Pinned: iLvl 66 beats iLvl 60 by at least 30 win-rate points.
 - **Balance against the bestiary** (pinned): every family is a fair even fight (mean win rate 75% or more at L20 and L45). Dragonkin breath was lowered to 2.0 and the lich's bone ward to 0.06 to get there. Every named boss is soloable by 10 of 14 classes at 70% or more (Sovereigns 7). Lv 56+ bosses assume level 60 with Exquisite iLvl 66 gear.

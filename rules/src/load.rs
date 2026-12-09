@@ -65,7 +65,12 @@ impl Rules {
     /// `mobs`, `items`, `loot`, `economy`, `death`, `ai`, `quests`, `session`
     /// and `classes/*.json`), then validates cross-references.
     pub fn load(dir: impl AsRef<Path>) -> Result<Rules, LoadError> {
-        let dir = dir.as_ref();
+        // A thin generic shell: the loading itself is compiled once, here, not again
+        // in every crate and test that calls it (that cost each test binary ~30 s).
+        Self::load_dir(dir.as_ref())
+    }
+
+    fn load_dir(dir: &Path) -> Result<Rules, LoadError> {
         let combat: Combat = read_json(&dir.join("combat.json"))?;
         let progression: Progression = read_json(&dir.join("progression.json"))?;
         let race_list: Vec<RaceDef> = read_json(&dir.join("races.json"))?;
@@ -755,10 +760,8 @@ impl Rules {
                 return err(format!("combat.json: cc.{k} = {v} must be a fraction"));
             }
         }
-        if c.songs.base_slots == 0 || c.songs.max_slots < c.songs.base_slots {
-            return err(
-                "combat.json: songs.max_slots must be at least base_slots, which is above 0",
-            );
+        if c.songs.max_songs == 0 || c.songs.range <= 0.0 {
+            return err("combat.json: songs.max_songs and songs.range must be above 0");
         }
         if c.over_power.ramp_levels < 1.0 || c.over_power.cap < 0.0 {
             return err("combat.json: over_power.ramp_levels must be ≥ 1 and cap ≥ 0");
@@ -944,12 +947,6 @@ impl Rules {
                     }
                 }
             }
-            if id == "bard" && cl.song_slots != c.songs.base_slots {
-                return err(format!(
-                    "{what}: song_slots {} differs from combat.json songs.base_slots {}",
-                    cl.song_slots, c.songs.base_slots
-                ));
-            }
         }
 
         // Racial perks: named numbers only from the known list.
@@ -1032,6 +1029,14 @@ pub(crate) fn check_kit(
             ));
         }
         check_effects(what, &a.id, &a.effects, pets)?;
+        // A toggle on the user can always be turned off again: using it again does.
+        let fx = &a.effects;
+        if !fx.switch && fx.statuses.iter().any(|s| s.toggle && s.on == Who::Caster) {
+            return err(format!(
+                "{what}: ability `{}` puts a toggle on its user, so it must be a switch (`\"switch\": true`)",
+                a.id
+            ));
+        }
     }
     for a in abilities {
         for cd in &a.effects.cooldowns {
@@ -1118,6 +1123,12 @@ pub(crate) fn check_effects(
         if tick <= 0.0 {
             return err(format!(
                 "{what}: ability `{id}` status `{}` has a tick of {tick} s",
+                s.id
+            ));
+        }
+        if s.upkeep.is_some() && !s.toggle {
+            return err(format!(
+                "{what}: ability `{id}` status `{}` has an upkeep but is no toggle",
                 s.id
             ));
         }

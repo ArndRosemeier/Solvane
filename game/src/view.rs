@@ -171,7 +171,7 @@ pub fn hud(host: &Host, who: PlayerId) -> Option<HudView> {
 // Combat (M1): the player's frame, the target, the ability arc, the log
 // ---------------------------------------------------------------------------
 
-use solvane_rules::data::{Resource, TargetKind};
+use solvane_rules::data::{Resource, TargetKind, Who};
 use solvane_rules::fight::{Cause, FightEvent, MissKind};
 use solvane_rules::UnitId;
 
@@ -246,6 +246,8 @@ pub struct SlotView {
     pub cast_s: f32,
     pub range_m: f32,
     pub usable: bool,
+    /// An on/off power that is on now (a song, a form): using it turns it off.
+    pub active: bool,
     pub note: String,
 }
 
@@ -337,10 +339,21 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
         .abilities
         .iter()
         .map(|a| {
-            let costs_ok = a
-                .costs
+            // On: using it again turns it off, which costs nothing.
+            let held = |id: &str| me.statuses(now).any(|(d, ..)| d.id == id);
+            let mut own = a
+                .effects
+                .statuses
                 .iter()
-                .all(|c| c.resource == Resource::Hp || me.pool(c.resource) + 1e-3 >= c.amount);
+                .filter(|s| s.toggle && s.on == Who::Caster)
+                .peekable();
+            let active = a.effects.switch && own.peek().is_some() && own.all(|s| held(&s.id));
+            let costs_ok = active
+                || a.costs.iter().all(|c| {
+                    let max = sheet.pool_max.get(&c.resource).copied().unwrap_or(0.0);
+                    c.resource == Resource::Hp
+                        || me.pool(c.resource) + 1e-3 >= c.amount + c.pct_of_max * max
+                });
             let in_reach = match (a.target, target_unit) {
                 (TargetKind::Enemy, Some(t)) => {
                     let range = if a.range > 0.0 { a.range } else { sheet.reach };
@@ -357,6 +370,7 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
                 cast_s: a.cast,
                 range_m: if a.range > 0.0 { a.range } else { sheet.reach },
                 usable: costs_ok && in_reach && me.alive(),
+                active,
                 note: a.note.clone(),
             }
         })

@@ -87,7 +87,8 @@
               }
             ]
           }
-        ]
+        ],
+        "switch": true
       },
       "note": "Passive (06 §9): carrying under 25 stone of armour. A toggle the simulator switches on before the fight."
     },
