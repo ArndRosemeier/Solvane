@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.176 (2026-12-09)
+- **Cheaper townsfolk, sharper upscaling** (Engine 0.230). Characters further away are drawn with fewer triangles (half, a quarter, an eighth, only where the difference stays under a pixel) in every pass, shadows included: the Oakhaven market at true 4K on an RTX 5070 goes from 43.5 to 46.7 fps median with the same picture. Render scales below 100% now sharpen the upscaled picture and smear less at moving edges (75%: 55.6 fps, 67%: 59.2 fps). If the GPU driver resets, the game now stops with an error that says so instead of freezing.
+
 ## 0.175 (2026-12-09)
 - **Cheaper far shadows** (Engine 0.229). The far sun cascade draws trees, rocks and props with a coarser cut of their own triangles (about a sixth), made when the mesh is built; its texels are a metre and more across, so the shadows look the same. True 4K on an RTX 5070: far cascade 5.0 to 2.35 ms per draw at the Oakhaven market (43 fps median), 5.0 to 1.8 ms in open land.
 
