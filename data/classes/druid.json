@@ -109,6 +109,28 @@
       "note": "'-12% fire/nature resist' as -15 resist rating. Sunlight burns the dead: +60% against undead (Arnd, 0.025: Druids had no answer to liches, whose 25 m bolts make rooting and kiting useless)."
     },
     {
+      "id": "thornlash",
+      "name": "Thornlash",
+      "level": 2,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 14
+        }
+      ],
+      "cooldown": 6,
+      "range": 25,
+      "spell": true,
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 0.9
+          },
+          "type": "nature"
+        }
+      }
+    },
+    {
       "id": "grasping_vines",
       "name": "Grasping Vines",
       "level": 3,
@@ -178,6 +200,37 @@
               "total": {
                 "spell": 2.6
               }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "moonfire",
+      "name": "Moonfire",
+      "level": 8,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 22
+        }
+      ],
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "moonfire",
+            "duration": 18,
+            "tags": [
+              "dot"
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "spell": 2.0
+              },
+              "type": "astral"
             }
           }
         ]
@@ -545,6 +598,18 @@
         {
           "if": "target_lacks",
           "tag": "stinging_swarm"
+        }
+      ]
+    },
+    {
+      "ability": "thornlash"
+    },
+    {
+      "ability": "moonfire",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "moonfire"
         }
       ]
     },

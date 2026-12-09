@@ -1134,7 +1134,7 @@ pub struct PaletteStep {
 }
 
 /// An out-of-combat class power (CLS-04): travel, tracking, conjured food,
-/// a summoned mount, diplomacy. Not part of the 12-ability combat kit.
+/// a summoned mount, diplomacy. Not part of the combat kit.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UtilityDef {

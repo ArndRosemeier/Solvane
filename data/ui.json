@@ -38,7 +38,7 @@
     "hotbars": {
       "bars": 4,
       "slots": 12,
-      "note": "Four bars of 12 (1–9, 0, -, = and modifiers Shift/Ctrl/Alt for bars 2–4). Kits have 12 abilities (06), so one bar holds a whole kit; the rest is consumables and toggles."
+      "note": "Four bars of 12 (1–9, 0, -, = and modifiers Shift/Ctrl/Alt for bars 2–4). Kits have 14 abilities since 0.183 (the 12 of 06 plus two early ones), so a kit takes the first bar and two slots of the second; the rest is consumables and toggles."
     },
     "rebinding": true,
     "note": "Tab targeting (Arnd's decision, CMB-18). No click-to-move: it fights the walk-and-turn feel of tab-target combat. Every key can be rebound."

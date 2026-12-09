@@ -132,6 +132,45 @@
       "note": "Martial stun: no resist roll beyond the level-based land chance."
     },
     {
+      "id": "hamstring",
+      "name": "Hamstring",
+      "level": 5,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 10
+        }
+      ],
+      "cooldown": 10,
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 0.7
+          },
+          "type": "slash"
+        },
+        "statuses": [
+          {
+            "id": "hamstrung",
+            "duration": 12,
+            "tags": [
+              "snare"
+            ],
+            "mods": [
+              {
+                "stat": "move_speed_pct",
+                "value": -0.4
+              }
+            ],
+            "group": "snare"
+          }
+        ],
+        "threat": {
+          "mult": 1.5
+        }
+      }
+    },
+    {
       "id": "provoke",
       "name": "Provoke",
       "level": 6,
@@ -160,6 +199,38 @@
         "threat": {
           "taunt": true
         }
+      }
+    },
+    {
+      "id": "shield_brace",
+      "name": "Shield Brace",
+      "level": 8,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 15
+        }
+      ],
+      "cooldown": 30,
+      "target": "self",
+      "effects": {
+        "statuses": [
+          {
+            "id": "shield_brace",
+            "on": "self",
+            "duration": 6,
+            "mods": [
+              {
+                "stat": "damage_taken_pct",
+                "value": -0.2
+              },
+              {
+                "stat": "block",
+                "value": 0.1
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -519,6 +590,15 @@
   ],
   "rotation": [
     {
+      "ability": "shield_brace",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.7
+        }
+      ]
+    },
+    {
       "ability": "stonewall_discipline",
       "when": [
         {
@@ -571,6 +651,15 @@
     },
     {
       "ability": "bash"
+    },
+    {
+      "ability": "hamstring",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "snare"
+        }
+      ]
     },
     {
       "ability": "strike_of_iron"

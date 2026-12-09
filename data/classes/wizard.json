@@ -91,6 +91,28 @@
       }
     },
     {
+      "id": "ember_dart",
+      "name": "Ember Dart",
+      "level": 2,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 14
+        }
+      ],
+      "cooldown": 5,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 0.9
+          },
+          "type": "fire"
+        }
+      }
+    },
+    {
       "id": "glacial_shackles",
       "name": "Glacial Shackles",
       "level": 3,
@@ -154,6 +176,32 @@
             "duration": 20,
             "absorb": {
               "max_hp_pct": 0.26
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "mana_shield",
+      "name": "Mana Shield",
+      "level": 8,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 25
+        }
+      ],
+      "cooldown": 30,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "mana_shield",
+            "on": "self",
+            "duration": 12,
+            "absorb": {
+              "max_hp_pct": 0.15
             }
           }
         ]
@@ -480,6 +528,15 @@
   ],
   "rotation": [
     {
+      "ability": "mana_shield",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.7
+        }
+      ]
+    },
+    {
       "ability": "rune_of_the_spire",
       "when": [
         {
@@ -555,6 +612,9 @@
           "pct": 0.99
         }
       ]
+    },
+    {
+      "ability": "ember_dart"
     },
     {
       "ability": "spark_lance"

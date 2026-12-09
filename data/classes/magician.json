@@ -98,6 +98,39 @@
       "note": "Damage type follows the active pet's Veil; fire here."
     },
     {
+      "id": "ember_swarm",
+      "name": "Ember Swarm",
+      "level": 3,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 22
+        }
+      ],
+      "cast": 1.2,
+      "cooldown": 6,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "ember_swarm",
+            "duration": 12,
+            "tags": [
+              "dot"
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "spell": 2.0
+              },
+              "type": "fire"
+            }
+          }
+        ]
+      }
+    },
+    {
       "id": "mend_elemental",
       "name": "Mend Elemental",
       "level": 5,
@@ -126,6 +159,32 @@
             "mez"
           ]
         }
+      }
+    },
+    {
+      "id": "stoneskin_charm",
+      "name": "Stoneskin Charm",
+      "level": 7,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 22
+        }
+      ],
+      "cooldown": 20,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "stoneskin_charm",
+            "on": "self",
+            "duration": 15,
+            "absorb": {
+              "spell": 1.6
+            }
+          }
+        ]
       }
     },
     {
@@ -168,23 +227,6 @@
       }
     },
     {
-      "id": "conjure_armaments",
-      "name": "Conjure Armaments & Provisions",
-      "level": 14,
-      "costs": [
-        {
-          "resource": "mana",
-          "amount": 45
-        }
-      ],
-      "cast": 2.5,
-      "cooldown": 30,
-      "target": "self",
-      "spell": true,
-      "effects": {},
-      "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither"
-    },
-    {
       "id": "gale_snap",
       "name": "Gale-Snap",
       "level": 10,
@@ -204,6 +246,23 @@
         }
       },
       "note": "Moved from Lv 18 to Lv 10 so the interrupt does not depend on calling the Air elemental."
+    },
+    {
+      "id": "conjure_armaments",
+      "name": "Conjure Armaments & Provisions",
+      "level": 14,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 45
+        }
+      ],
+      "cast": 2.5,
+      "cooldown": 30,
+      "target": "self",
+      "spell": true,
+      "effects": {},
+      "sim_unsupported": "needs allies or a second mob; the 1v1 simulator has neither"
     },
     {
       "id": "malaise",
@@ -422,6 +481,15 @@
   ],
   "rotation": [
     {
+      "ability": "stoneskin_charm",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.75
+        }
+      ]
+    },
+    {
       "ability": "summon_elemental",
       "when": [
         {
@@ -498,6 +566,15 @@
     },
     {
       "ability": "rain_of_molten_stone"
+    },
+    {
+      "ability": "ember_swarm",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "dot"
+        }
+      ]
     },
     {
       "ability": "elemental_bolt"

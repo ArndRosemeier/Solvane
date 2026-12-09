@@ -130,6 +130,26 @@
       "note": "Pool filler: no cooldown, a small Ki cost, so it fills the gaps between bigger strikes until Ki runs low (no global cooldown since the augments rework)."
     },
     {
+      "id": "crane_kick",
+      "name": "Crane Kick",
+      "level": 2,
+      "costs": [
+        {
+          "resource": "ki",
+          "amount": 20
+        }
+      ],
+      "cooldown": 8,
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 1.4
+          },
+          "type": "blunt"
+        }
+      }
+    },
+    {
       "id": "flying_kick",
       "name": "Flying Kick",
       "level": 4,
@@ -165,6 +185,38 @@
         "movement": {
           "self_move": 10
         }
+      }
+    },
+    {
+      "id": "leg_sweep",
+      "name": "Leg Sweep",
+      "level": 5,
+      "costs": [
+        {
+          "resource": "ki",
+          "amount": 25
+        }
+      ],
+      "cooldown": 20,
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 0.5
+          },
+          "type": "blunt"
+        },
+        "statuses": [
+          {
+            "id": "swept",
+            "duration": 1.5,
+            "tags": [
+              "stun"
+            ],
+            "cc": "stun",
+            "unresistable": true
+          }
+        ],
+        "interrupt": true
       }
     },
     {
@@ -557,6 +609,17 @@
     },
     {
       "ability": "whirlwind_palm"
+    },
+    {
+      "ability": "crane_kick"
+    },
+    {
+      "ability": "leg_sweep",
+      "when": [
+        {
+          "if": "target_casting"
+        }
+      ]
     },
     {
       "ability": "tiger_claw",

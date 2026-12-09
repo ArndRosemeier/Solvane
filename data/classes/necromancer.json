@@ -79,6 +79,28 @@
       }
     },
     {
+      "id": "bone_spike",
+      "name": "Bone Spike",
+      "level": 2,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 14
+        }
+      ],
+      "cooldown": 6,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 0.9
+          },
+          "type": "shadow"
+        }
+      }
+    },
+    {
       "id": "animate_bone_servant",
       "name": "Animate Bone-Servant",
       "level": 3,
@@ -133,6 +155,38 @@
               },
               "type": "disease"
             }
+          }
+        ]
+      }
+    },
+    {
+      "id": "withering_curse",
+      "name": "Withering Curse",
+      "level": 8,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 20
+        }
+      ],
+      "cast": 1.0,
+      "cooldown": 12,
+      "range": 30,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "withering_curse",
+            "duration": 20,
+            "tags": [
+              "curse"
+            ],
+            "mods": [
+              {
+                "stat": "damage_done_pct",
+                "value": -0.12
+              }
+            ]
           }
         ]
       }
@@ -471,6 +525,18 @@
         {
           "if": "self_hp_below",
           "pct": 0.8
+        }
+      ]
+    },
+    {
+      "ability": "bone_spike"
+    },
+    {
+      "ability": "withering_curse",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "curse"
         }
       ]
     },
