@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.177 (2026-12-09)
+- **No more silent hangs on the loading screen** (Engine 0.231). If a background thread of the game or the engine crashes, the game now stops with an error naming it instead of waiting on the loading screen forever. Starting on DirectX 12 (`WGPU_BACKEND=dx12`) without Microsoft's DXC compiler says so at once (set `ENGINE_DXC_DIR`); Vulkan, the default, needs nothing.
+
 ## 0.176 (2026-12-09)
 - **Cheaper townsfolk, sharper upscaling** (Engine 0.230). Characters further away are drawn with fewer triangles (half, a quarter, an eighth, only where the difference stays under a pixel) in every pass, shadows included: the Oakhaven market at true 4K on an RTX 5070 goes from 43.5 to 46.7 fps median with the same picture. Render scales below 100% now sharpen the upscaled picture and smear less at moving edges (75%: 55.6 fps, 67%: 59.2 fps). If the GPU driver resets, the game now stops with an error that says so instead of freezing.
 
