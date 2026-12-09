@@ -1201,7 +1201,8 @@ impl Land {
                     let talus = c
                         .landform_at(region, x, z)
                         .map_or(0.0, |l| l.talus)
-                        .max(c.cut_talus(x, z));
+                        .max(c.cut_talus(x, z))
+                        .max(self.wall_foot(x, z) * 0.8);
                     (
                         recipe.map_or(0.0, |r| r.talus_rocks) * smoothstep(0.05, 0.6, talus),
                         if sand {
@@ -1309,8 +1310,20 @@ impl Land {
             }
             // A dungeon's yard and gorge floor stay open, and nothing
             // stands where a dungeon cut the ground away (it would float).
-            if self.site_floor(x, z) > 0.05
-                || c.dungeon_at(x, z)
+            // Only at the foot of its walls: fallen blocks, sprigs and ferns.
+            let foot = if self.site_floor(x, z) > 0.05 {
+                let f = match rule.salt {
+                    6 | 11 | 12 => self.wall_foot(x, z),
+                    _ => 0.0,
+                };
+                if f <= 0.0 {
+                    return false;
+                }
+                f
+            } else {
+                1.0
+            };
+            if c.dungeon_at(x, z)
                     .is_some_and(|w| w.open([x, h - 0.3, z]) > 0.0)
             {
                 return false;
@@ -1322,7 +1335,7 @@ impl Land {
                 seed ^ rule.salt as u64,
                 (x * 4.0) as i64,
                 (z * 4.0) as i64,
-            )) < amount
+            )) < amount * foot
         };
         for rule in [
             &FOREST, &GROVE, &LONE, &SHRUB, &BRUSH, &ROCK, &TALUS, &MONOLITH, &STUMP, &LOG, &SPRIG,
@@ -1442,6 +1455,41 @@ impl Land {
         let dx = self.height(x + 1.0, z) - self.height(x - 1.0, z);
         let dz = self.height(x, z + 1.0) - self.height(x, z - 1.0);
         dx.hypot(dz) * 0.5
+    }
+
+    /// How much (x, z) is the foot of a dungeon site's wall: level floor
+    /// with steep rock a few metres off (0 elsewhere, and by its gates).
+    fn wall_foot(&self, x: f32, z: f32) -> f32 {
+        if self.site_floor(x, z) <= 0.05 || self.slope(x, z) > 0.5 {
+            return 0.0;
+        }
+        let Some(c) = self.continent.as_ref() else {
+            return 0.0;
+        };
+        let near_gate = c.dungeons.iter().filter(|w| w.covers(x, z)).any(|w| {
+            w.file()
+                .gates
+                .iter()
+                .any(|g| (g.outside.at[0] - x).hypot(g.outside.at[2] - z) < 12.0)
+        });
+        if near_gate {
+            return 0.0;
+        }
+        const RING: [(f32, f32); 8] = [
+            (3.0, 0.0),
+            (-3.0, 0.0),
+            (0.0, 3.0),
+            (0.0, -3.0),
+            (2.1, 2.1),
+            (-2.1, 2.1),
+            (2.1, -2.1),
+            (-2.1, -2.1),
+        ];
+        let steep = RING
+            .iter()
+            .map(|(dx, dz)| self.slope(x + dx, z + dz))
+            .fold(0.0, f32::max);
+        smoothstep(0.8, 1.6, steep)
     }
 
     /// How much of a dungeon site's trodden floor is at (x, z) (0 elsewhere).
