@@ -326,10 +326,7 @@ mod tests {
         assert_eq!(now.songs.iter().filter(|on| **on).count(), 1);
         assert!(!now.combat);
 
-        // A bard keeps as many songs as they have slots: one more pushes the oldest out,
-        // and the music follows.
-        let slots = host.fight().unit(unit).sheet().song_slots as usize;
-        assert!((1..4).contains(&slots), "{slots} song slots");
+        // More songs play together (the pool is the limit, not slots).
         for song in [
             "hymn_of_restoration",
             "selos_accelerando",
@@ -342,9 +339,19 @@ mod tests {
             host.tick();
         }
         let now = want(&host);
-        assert_eq!(now.songs.iter().filter(|on| **on).count(), slots, "{now:?}");
-        assert!(!now.songs[Style::FireDance as usize], "{now:?}");
+        assert_eq!(now.songs.iter().filter(|on| **on).count(), 4, "{now:?}");
+        assert!(now.songs[Style::FireDance as usize], "{now:?}");
         assert!(now.songs[Style::Fanfare as usize], "{now:?}");
+
+        // Using a song again turns it off, and the music follows.
+        for _ in 0..120 {
+            host.tick();
+        }
+        host.apply_intent(me, Intent::UseAbility("chant_of_flame".into()));
+        host.tick();
+        let now = want(&host);
+        assert!(!now.songs[Style::FireDance as usize], "{now:?}");
+        assert_eq!(now.songs.iter().filter(|on| **on).count(), 3, "{now:?}");
     }
 
     #[test]
