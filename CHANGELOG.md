@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.166 (2026-12-09)
+- **Gorge walls and road cuts stand in rock.** Steep ground in the Pineward March, the Red Crags and the Eastern Bloodsteppe is no longer one smooth wall near you: it stands out in beds of rock split into rounded blocks, with ledges and overhangs, in the ground's own rock (Engine 0.222 cliff faces). It is the ground itself, so nothing hangs in the air and you walk and climb against it. Per region in the recipe (`cliffs`: bed thickness, how far blocks stand out, block length, roughness): granite courses in the Pineward, thinner beds in the Crags and the Bloodsteppe. Not on a road's bed, a dungeon site's floor, by water or within 10 m of a dungeon's door. Far off the walls stay smooth.
+
 ## 0.165 (2026-12-09)
 - **The frame rate is back** (Arnd: "only 25 fps for a starting character"; not the minimap, which draws in 0.1 ms). Since 0.161 the forest floor cost most of the graphics card's time, mainly in the shadows: ferns, reeds and the low sprigs were drawn out to 450 m like trees, and the ponderosa pines (three times a pine's triangles) a third farther than pines. Ground cover now ends at 90 m (reeds 150 m), ponderosas draw at pine-like distances (`lod_range` in game/src/land.rs; a test keeps ground cover near). Measured on the RTX 5070 at 3072x1728: walking out of Oakhaven 46 -> 62 fps, the shadow pass 9-17 -> 5-6.5 ms, and it no longer sinks the longer you walk.
 - The minimap redraws its picture at most once a second while you walk, instead of after every few steps.

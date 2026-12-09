@@ -108,5 +108,6 @@
     "talus": 0.3,
     "talus_m": 14.0,
     "batter": 0.12
-  }
+  },
+  "cliffs": { "amount": 1.0, "bed_m": 2.2, "depth_m": 1.4, "joint_m": 7.0, "rough_m": 0.25 }
 }

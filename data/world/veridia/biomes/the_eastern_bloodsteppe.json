@@ -94,5 +94,6 @@
     "brush": 0.3,
     "monoliths": 0.6,
     "sprigs": 0.4
-  }
+  },
+  "cliffs": { "amount": 0.8, "bed_m": 2.0, "depth_m": 1.2, "joint_m": 7.0, "rough_m": 0.2 }
 }
