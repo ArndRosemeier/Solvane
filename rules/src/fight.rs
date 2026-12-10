@@ -237,6 +237,9 @@ pub struct Metrics {
 pub struct Unit {
     sheet: Sheet,
     side: Side,
+    /// Which mob band it fights for ([`Fight::set_team`]): mobs of two teams
+    /// that feud ([`Fight::set_feud`]) are foes; 0 for everyone at first.
+    team: u16,
     hp: f32,
     pools: BTreeMap<Resource, f32>,
     pos: Pos,
@@ -324,6 +327,10 @@ impl Unit {
     pub fn side(&self) -> Side {
         self.side
     }
+    /// The mob team it fights for (0 unless the game set one).
+    pub fn team(&self) -> u16 {
+        self.team
+    }
     /// The owner of a pet; `None` for everyone else.
     pub fn owner(&self) -> Option<UnitId> {
         self.owner
@@ -408,6 +415,8 @@ pub struct Fight<'r> {
     cause: Option<Cause>,
     /// The ends of the line, when the fight happens in a room rather than in the open.
     bounds: Option<(f32, f32)>,
+    /// Pairs of mob teams that fight each other (smaller team first).
+    feuds: std::collections::BTreeSet<(u16, u16)>,
 }
 
 impl<'r> Fight<'r> {
@@ -424,7 +433,44 @@ impl<'r> Fight<'r> {
             events: None,
             cause: None,
             bounds: None,
+            feuds: Default::default(),
         }
+    }
+
+    /// Puts `id` (a mob) in mob team `team`. Mobs of one team are friends;
+    /// mobs of two teams are foes only when the teams feud.
+    pub fn set_team(&mut self, id: UnitId, team: u16) {
+        self.units[id].team = team;
+    }
+
+    /// Teams `a` and `b` fight each other (or no longer do).
+    pub fn set_feud(&mut self, a: u16, b: u16, on: bool) {
+        let k = (a.min(b), a.max(b));
+        if on && a != b {
+            self.feuds.insert(k);
+        } else {
+            self.feuds.remove(&k);
+        }
+    }
+
+    /// `a` and `b` may fight: players and mobs always, two mobs when their
+    /// teams feud.
+    pub fn foes(&self, a: UnitId, b: UnitId) -> bool {
+        let (ua, ub) = (&self.units[a], &self.units[b]);
+        if ua.side != ub.side {
+            return true;
+        }
+        ua.side == Side::Mobs
+            && ua.team != ub.team
+            && self
+                .feuds
+                .contains(&(ua.team.min(ub.team), ua.team.max(ub.team)))
+    }
+
+    /// `a` and `b` stand together: the same side, and for mobs the same team.
+    pub fn friends(&self, a: UnitId, b: UnitId) -> bool {
+        let (ua, ub) = (&self.units[a], &self.units[b]);
+        ua.side == ub.side && (ua.side == Side::Players || ua.team == ub.team)
     }
 
     /// Fight in `space` instead of on the simulator's line.
@@ -480,10 +526,7 @@ impl<'r> Fight<'r> {
     /// `mob` notices `who` (aggro radius, a call for help, a pull): both
     /// enter combat and the mob turns on them.
     pub fn aggro(&mut self, mob: UnitId, who: UnitId) {
-        if !self.units[mob].alive
-            || !self.units[who].alive
-            || self.units[mob].side == self.units[who].side
-        {
+        if !self.units[mob].alive || !self.units[who].alive || !self.foes(mob, who) {
             return;
         }
         // Aggro Off: the foe never turns on an unnoticed unit; only the
@@ -678,6 +721,7 @@ impl<'r> Fight<'r> {
         self.units.push(Unit {
             sheet,
             side,
+            team: 0,
             hp,
             pools,
             pos,
@@ -1137,6 +1181,7 @@ impl<'r> Fight<'r> {
         let a = &self.units[att];
         let d = &self.units[def];
         if a.side == d.side {
+            // Friends, or two mobs at war: no level difference counts.
             return 1.0;
         }
         let diff = self.eff_delta(att, def);
@@ -1427,7 +1472,7 @@ impl<'r> Fight<'r> {
             return;
         }
         // A hostile act starts the fight between the two (a pull).
-        if self.units[target].side != self.units[user].side
+        if self.foes(target, user)
             && self.units[target].alive
             && !fx_is_empty(fx)
             && (!self.units[target].engaged || !self.units[user].engaged)
@@ -1438,7 +1483,7 @@ impl<'r> Fight<'r> {
             self.apply_movement(user, target, m);
         }
         if let Some(d) = &fx.damage {
-            if self.units[target].alive && self.units[target].side != self.units[user].side {
+            if self.units[target].alive && self.foes(target, user) {
                 self.hit(user, target, d, ctx);
             }
         }
@@ -1510,12 +1555,11 @@ impl<'r> Fight<'r> {
             Who::Pet => self.pet_of(user).into_iter().collect(),
             Who::Party | Who::Allies => {
                 let reach = self.rules.combat.songs.range;
-                let side = self.units[user].side;
                 (0..self.units.len())
                     .filter(|&u| {
                         (u != user || on == Who::Party)
                             && self.units[u].alive
-                            && self.units[u].side == side
+                            && self.friends(u, user)
                             && (u == user || self.distance(user, u) <= reach)
                     })
                     .collect()
@@ -1577,10 +1621,7 @@ impl<'r> Fight<'r> {
                 kind: MoveKind::Pulled,
             });
         }
-        if m.knockback > 0.0
-            && self.units[target].side != self.units[user].side
-            && !self.has_tag(target, "unmovable")
-        {
+        if m.knockback > 0.0 && self.foes(target, user) && !self.has_tag(target, "unmovable") {
             self.shift(target, dir, m.knockback);
             self.emit(|_| FightEvent::Moved {
                 unit: target,
@@ -1606,7 +1647,7 @@ impl<'r> Fight<'r> {
     }
 
     fn apply_threat_fx(&mut self, user: UnitId, target: UnitId, th: &ThreatFx) {
-        if self.units[target].side == self.units[user].side || self.unnoticed(user) {
+        if !self.foes(target, user) || self.unnoticed(user) {
             return;
         }
         if th.flat != 0.0 {
@@ -1632,7 +1673,7 @@ impl<'r> Fight<'r> {
             };
             if self.rng.chance(chance) {
                 for m in 0..self.units.len() {
-                    if self.units[m].side != self.units[user].side {
+                    if self.foes(m, user) {
                         self.units[m].threat[user] = 0.0;
                         if self.units[m].target == Some(user) {
                             self.units[m].target = None;
@@ -1727,6 +1768,7 @@ impl<'r> Fight<'r> {
         let side = self.units[owner].side;
         let pos = self.units[owner].pos;
         let id = self.add_unit_at(sheet, side, pos);
+        self.units[id].team = self.units[owner].team;
         self.units[id].pet_kind = Some(pet.to_string());
         self.units[id].engaged |= self.units[owner].engaged;
         self.units[id].owner = Some(owner);
@@ -1740,7 +1782,7 @@ impl<'r> Fight<'r> {
         if !self.units[holder].alive {
             return;
         }
-        let hostile = self.units[holder].side != self.units[user].side;
+        let hostile = self.foes(holder, user);
         if hostile {
             if let Some(cc) = def.cc {
                 if self.units[holder].sheet.immune.contains(&cc) {
@@ -2285,7 +2327,7 @@ impl<'r> Fight<'r> {
         let th = eff * c.threat_heal * ctx.threat_mult;
         if th > 0.0 && !self.unnoticed(user) {
             for m in 0..self.units.len() {
-                if self.units[m].side != self.units[user].side
+                if self.foes(m, user)
                     && self.units[m].alive
                     && self.units[m].threat.get(rec).is_some_and(|t| *t > 0.0)
                 {
@@ -2337,7 +2379,7 @@ impl<'r> Fight<'r> {
             } else {
                 None
             };
-            let target = if self.units[other].side != self.units[holder].side {
+            let target = if self.foes(other, holder) {
                 other
             } else {
                 holder
@@ -2494,7 +2536,7 @@ impl<'r> Fight<'r> {
                     // fight and the foe is within a song's reach: a song never
                     // pulls. Without one, only what lands on friends happens.
                     let reach = self.rules.combat.songs.range;
-                    let foe = |t: UnitId| self.units[t].side != self.units[id].side;
+                    let foe = |t: UnitId| self.foes(t, id);
                     let target = self.units[id].target.filter(|&t| {
                         self.units[t].alive
                             && (!foe(t)
@@ -2621,7 +2663,7 @@ impl<'r> Fight<'r> {
             // a real player picks their own.
             if !u.controlled && u.target.is_some_and(|t| !self.units[t].alive) {
                 let next = (0..self.units.len())
-                    .filter(|o| self.units[*o].alive && self.units[*o].side != Side::Players)
+                    .filter(|o| self.units[*o].alive && self.foes(*o, id))
                     .min_by(|a, b| self.distance(id, *a).total_cmp(&self.distance(id, *b)));
                 if let Some(n) = next {
                     self.set_target(id, n);
@@ -2641,7 +2683,7 @@ impl<'r> Fight<'r> {
             if *th > 0.0
                 && self.units[o].alive
                 && !self.unnoticed(o)
-                && self.units[o].side != u.side
+                && self.foes(o, id)
                 && best.is_none_or(|b| *th > b.1)
             {
                 best = Some((o, *th));
@@ -2848,7 +2890,7 @@ impl<'r> Fight<'r> {
             };
             if let Some(t) = u
                 .target
-                .filter(|t| self.units[*t].alive && self.units[*t].side != u.side)
+                .filter(|t| self.units[*t].alive && self.foes(*t, id))
             {
                 if self.distance(id, t) <= reach + 0.05 && self.sees(id, t) {
                     self.aggro(t, id);
