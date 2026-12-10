@@ -21,6 +21,128 @@ pub struct LightFile {
     /// as the camera goes; a region without one keeps the light's own.
     #[serde(default)]
     pub air: BTreeMap<String, Air>,
+    /// The water of the continent's regions, by biome id (a fen's peat-brown
+    /// pools). Blended across region borders as the camera goes; a region
+    /// without one has Engine's clear lake water.
+    #[serde(default)]
+    pub water: BTreeMap<String, WaterTint>,
+}
+
+/// Engine's `WaterLook`, as data.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WaterTint {
+    /// Light lost per metre for red, green and blue (1/m): high for murky
+    /// water one cannot see into.
+    pub absorption: [f32; 3],
+    /// Light scattered back per metre (1/m), as a colour: the hue of the
+    /// water's body.
+    pub scatter: [f32; 3],
+    pub roughness: f32,
+    pub ripples: f32,
+    pub ripple_length_m: f32,
+    pub refraction: f32,
+    pub foam: f32,
+    pub caustics: f32,
+}
+
+impl WaterTint {
+    pub fn of(l: &engine::water::WaterLook) -> Self {
+        WaterTint {
+            absorption: l.absorption,
+            scatter: l.scatter,
+            roughness: l.roughness,
+            ripples: l.ripples,
+            ripple_length_m: l.ripple_length_m,
+            refraction: l.refraction,
+            foam: l.foam,
+            caustics: l.caustics,
+        }
+    }
+
+    pub fn look(&self) -> engine::water::WaterLook {
+        engine::water::WaterLook {
+            absorption: self.absorption,
+            scatter: self.scatter,
+            roughness: self.roughness,
+            ripples: self.ripples,
+            ripple_length_m: self.ripple_length_m,
+            refraction: self.refraction,
+            foam: self.foam,
+            caustics: self.caustics,
+        }
+    }
+
+    /// Several regions' water mixed by weight (`None`: Engine's lake water).
+    /// Absorption and scatter mix in log space, so a little murk does not
+    /// cloud a clear lake.
+    pub fn mix<'a>(parts: impl IntoIterator<Item = (Option<&'a WaterTint>, f32)>) -> WaterTint {
+        let lake = WaterTint::of(&engine::water::WaterLook::lake());
+        let (mut w, mut ab, mut sc, mut rest) = (0.0f32, [0.0f32; 3], [0.0f32; 3], [0.0f32; 6]);
+        for (t, k) in parts {
+            if k <= 0.0 {
+                continue;
+            }
+            let t = t.unwrap_or(&lake);
+            w += k;
+            for i in 0..3 {
+                ab[i] += k * t.absorption[i].max(1e-4).ln();
+                sc[i] += k * t.scatter[i].max(1e-5).ln();
+            }
+            let r = [
+                t.roughness,
+                t.ripples,
+                t.ripple_length_m,
+                t.refraction,
+                t.foam,
+                t.caustics,
+            ];
+            for i in 0..6 {
+                rest[i] += k * r[i];
+            }
+        }
+        if w <= 0.0 {
+            return lake;
+        }
+        WaterTint {
+            absorption: ab.map(|v| (v / w).exp()),
+            scatter: sc.map(|v| (v / w).exp()),
+            roughness: rest[0] / w,
+            ripples: rest[1] / w,
+            ripple_length_m: rest[2] / w,
+            refraction: rest[3] / w,
+            foam: rest[4] / w,
+            caustics: rest[5] / w,
+        }
+    }
+
+    /// Gives the water window the water of the regions round the camera
+    /// (`parts`: biome id and weight), when it changed enough to see.
+    pub fn follow<'a>(
+        world: &mut engine::prelude::World,
+        waters: &BTreeMap<String, WaterTint>,
+        parts: impl IntoIterator<Item = (&'a str, f32)>,
+    ) {
+        if waters.is_empty() {
+            return;
+        }
+        let want = WaterTint::mix(parts.into_iter().map(|(id, w)| (waters.get(id), w)));
+        if let Some(water) = world.water_mut() {
+            if !WaterTint::of(water.look()).near(&want) {
+                water.set_look(want.look());
+            }
+        }
+    }
+
+    /// Close enough to `other` that Engine need not be told.
+    pub fn near(&self, other: &WaterTint) -> bool {
+        let rel = |a: f32, b: f32| (a - b).abs() / a.abs().max(b.abs()).max(1e-3);
+        (0..3).all(|i| {
+            rel(self.absorption[i], other.absorption[i]) < 0.02
+                && rel(self.scatter[i], other.scatter[i]) < 0.02
+        }) && (self.caustics - other.caustics).abs() < 0.02
+            && (self.refraction - other.refraction).abs() < 0.02
+    }
 }
 
 /// Engine's `MoonSpec`, as data.
@@ -378,10 +500,10 @@ mod tests {
         let r = f.region("suncoast_downs").unwrap();
         assert!((0.0..24.0).contains(&r.hour) && (0.0..=1.0).contains(&r.air));
         let map = solvane_areas::world::WorldMap::load(&dir, "veridia").unwrap();
-        for id in f.air.keys() {
+        for id in f.air.keys().chain(f.water.keys()) {
             assert!(
                 map.regions.iter().any(|g| &g.biome == id),
-                "light.json air names no region: {id}"
+                "light.json air or water names no region: {id}"
             );
         }
     }

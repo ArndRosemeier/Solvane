@@ -1476,6 +1476,7 @@ fn start_play(
     let light = LightFile::load(&root().join("../data/looks/light.json")).map_err(bad)?;
     let moons = light.moons.clone();
     let region_airs = light.air.clone();
+    let region_waters = light.water.clone();
     let light = light.region(&area.biome.id).map_err(bad)?.clone();
     // The air follows the camera from region to region (SOLVANE_AIR=off: none).
     let mut air_follow = light
@@ -2780,6 +2781,15 @@ fn start_play(
                 );
             }
             apply_grade(world, &light, cam.indoors)?;
+            {
+                let eye = world.camera().eye();
+                let parts: Vec<(&str, f32)> = continent
+                    .regions_at(eye.x, eye.z)
+                    .into_iter()
+                    .map(|(r, w)| (continent.map.regions[r].biome.as_str(), w))
+                    .collect();
+                solvane_game::look::WaterTint::follow(world, &region_waters, parts);
+            }
             if let (Some(follow), Some(base)) = (air_follow.as_mut(), light.atmosphere.as_ref()) {
                 let base_want = air_at(&continent, &region_airs, base, eye.x, eye.z);
                 let pocket_want = pocket_world
