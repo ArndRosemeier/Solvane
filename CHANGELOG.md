@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.216 (2026-12-10)
+- **The fen's trees are shrouded in moss** (Engine 0.262): long dark grey-green beards hang all along every limb of the fen oaks, near and far, their crowns thinner, so they read as dark shaggy masses like the paint-overs; the tussocks are a darker olive with only a little dull tan at the tips.
+
 ## 0.215 (2026-12-10)
 - **Fen fixes from the PC shots** (Engine 0.261): the tussocks' moss cushions are dark, low and lumpy under denser, duller sedge (no more bright yellow domes); fen oaks far off are thin and sickly, not round green balls; the dead spruce "spires" (they read as radio masts) are gone; snags stand thicker round the pools; road poplars from a neighbouring region no longer stray into the fen (an avenue tree stands only where its own spot lies in a region with avenues).
 
