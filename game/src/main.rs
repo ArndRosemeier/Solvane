@@ -2318,6 +2318,9 @@ fn start_play(
     let mut states_seen = BTreeSet::new();
     let mut mob_states_seen = BTreeSet::new();
     let mut camp_acts_seen: BTreeSet<&'static str> = BTreeSet::new();
+    // Where a patrol in front of the camera was first seen (it walks on).
+    let mut patrol_seen_at: Option<Vec2> = None;
+    let mut clash_seen = false;
     let mut camp_fires: Vec<Vec3> = vec![];
     let mut arrived = 0u32;
     let (mut swing_n, mut flinch_n, mut casting) = (0usize, 0usize, None::<String>);
@@ -4102,6 +4105,17 @@ fn start_play(
                 .collect();
             world.report("camp_people", people.join("; "));
             // The camp went about its life in front of the camera.
+            // A patrol walks its round: the camera goes with it, so say how
+            // far it got.
+            if let Some(walk) = ci.and_then(|c| host.patrol(c)) {
+                let head = Vec2::new(walk.at[0], walk.at[2]);
+                let first = *patrol_seen_at.get_or_insert(head);
+                let moved = (head - first).length();
+                world.report("patrol_moved_m", format!("{moved:.1}"));
+                if played_s > 25.0 && !living.is_empty() {
+                    world.check("the patrol walks its round", moved > 5.0);
+                }
+            }
             world.report(
                 "camp_acts_seen",
                 camp_acts_seen.iter().copied().collect::<Vec<_>>().join(" "),
@@ -4111,10 +4125,22 @@ fn start_play(
                     "the camp's people do more than stand",
                     camp_acts_seen.len() >= 2,
                 );
+                // (A fight with another faction's mobs is their own.)
                 world.check(
                     "nobody of the camp was pulled",
-                    host.mobs().all(|m| !host.fight().unit(m.unit).engaged()),
+                    host.mobs().all(|m| {
+                        let u = host.fight().unit(m.unit);
+                        !u.engaged() || u.target().is_some_and(|t| host.mob(t).is_some())
+                    }),
                 );
+                let clash = host.mobs().any(|m| {
+                    host.fight()
+                        .unit(m.unit)
+                        .target()
+                        .is_some_and(|t| host.mob(t).is_some())
+                });
+                clash_seen |= clash;
+                world.report("faction_fight_seen", clash_seen);
             }
         }
         parts.mark(world, "camera, outfit, face");

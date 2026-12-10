@@ -510,3 +510,24 @@ fn a_patrol_with_a_site_or_no_way_is_refused() {
     );
     assert!(e.contains("without a site"), "{e}");
 }
+
+#[test]
+/// Humanoid faction mobs (dressed MetaHumans) walk a patrol like any mob.
+fn a_humanoid_war_party_walks_its_round() {
+    let mut looks = looks();
+    solvane_game::humanoids::HumanoidSpec::load(&data())
+        .unwrap()
+        .register(&mut looks);
+    let c = camp(
+        r#"{ "id": "wp", "name": "War party", "at": [0.0, 0.0],
+             "patrol": { "route": [[0.0, 0.0], [30.0, 0.0], [30.0, 40.0]], "pause_s": [4.0, 6.0] },
+             "mobs": [ { "creature": "blood_fang_raider", "level": 6 },
+                       { "creature": "blood_fang_raider", "level": 6, "at": [1.2, 2.2] } ] }"#,
+    );
+    let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+    camps::spawn(&mut h, vec![c], &looks, ground, |x, z, _| Ok(ground(x, z))).unwrap();
+    let a = h.patrol(0).unwrap().at;
+    run(&mut h, 20.0, |_| {});
+    let p = h.patrol(0).unwrap();
+    assert!(flat(a, p.at) > 5.0);
+}
