@@ -1,0 +1,217 @@
+{
+  "id": "the_ashen_marches",
+  "note": "The Ashen Marches (world bible ch03 section 9; concept views calibration/regions/ashen/concept): once-fertile birch woods dying under pale star-ash and pyre soot. White birches with thin sickly yellowing crowns, many dead snags, fallen white logs and charred stumps; the floor dead grass and leaves dusted grey with ash, burned black clearings, muddy rutted cart roads; amber fog in the hollows.",
+  "ground": {
+    "floor": {
+      "set": "ash_floor",
+      "tile_m": 2.5
+    },
+    "scrub": {
+      "set": "scorched_earth",
+      "tile_m": 3.0
+    },
+    "scrub_share": 0.3,
+    "scrub_m": 22.0,
+    "tufts": 0.35,
+    "green": 0.25,
+    "soil": 0.85,
+    "top": {
+      "set": "granite",
+      "tile_m": 5.0
+    },
+    "outcrops": 0.02,
+    "cliff": {
+      "set": "granite",
+      "tile_m": 8.0
+    },
+    "talus": {
+      "set": "granite_scree",
+      "tile_m": 3.0,
+      "stones": {
+        "amount": 0.8,
+        "size": 0.5,
+        "color": "#8E8C86"
+      }
+    },
+    "road": {
+      "set": "forest_track",
+      "tile_m": 3.0,
+      "stones": {
+        "amount": 0.2,
+        "size": 0.2,
+        "color": "#7A766E"
+      }
+    },
+    "ruts": {
+      "set": "forest_ruts",
+      "tile_m": 3.0
+    },
+    "verge": {
+      "set": "wildfire_ash",
+      "tile_m": 2.5
+    },
+    "bank": {
+      "set": "mud",
+      "tile_m": 2.5
+    },
+    "steep": [
+      0.45,
+      0.95
+    ]
+  },
+  "relief": {
+    "note": "Low rolling land: swells and a few knolls.",
+    "swell_m": 6.0,
+    "swell_scale_m": 380.0,
+    "knoll_m": 3.5,
+    "knoll_scale_m": 120.0,
+    "knoll_cover": 0.35
+  },
+  "scatter": {
+    "tree": "ash_birch",
+    "trees": 1.8,
+    "shrub": "dry_shrub",
+    "rock_tint": "#9A9890",
+    "talus_rocks": 0.3,
+    "brush": 0.35,
+    "sprigs": 0.3,
+    "ferns": 0.0,
+    "deadwood": 0.7,
+    "snags": 0.5,
+    "snag": "birch_snag"
+  },
+  "gpu_scatter": [
+    {
+      "note": "Fallen birch twigs on the ash-dusted floor (Pineward's twig rule, shared).",
+      "kind": "twig",
+      "roles": [
+        "floor",
+        "scrub"
+      ],
+      "min_layer_weight": 0.35,
+      "density": 0.36,
+      "spacing_m": 0.78,
+      "scale": [
+        0.7,
+        1.35
+      ],
+      "reach_m": 26.0,
+      "max_slope": 0.65,
+      "clump_m": 6.0,
+      "clump_strength": 0.5,
+      "colors": [
+        "#5B4634",
+        "#3D2E22"
+      ],
+      "roughness": 0.9,
+      "wind": 0.0,
+      "seed": 101
+    },
+    {
+      "note": "Dead leaves along the road verges, where the ash is trodden off (Pineward's leaf rule, shared).",
+      "kind": "leaf",
+      "roles": [
+        "verge"
+      ],
+      "min_layer_weight": 0.3,
+      "density": 0.5,
+      "spacing_m": 0.48,
+      "scale": [
+        0.65,
+        1.25
+      ],
+      "reach_m": 20.0,
+      "max_slope": 0.65,
+      "clump_m": 4.5,
+      "clump_strength": 0.55,
+      "colors": [
+        "#7C5432",
+        "#4F3722"
+      ],
+      "roughness": 0.82,
+      "wind": 0.04,
+      "seed": 102
+    },
+    {
+      "note": "Pale fungus in the dying woods (Pineward's mushroom rule, shared).",
+      "kind": "mushroom",
+      "roles": [
+        "floor",
+        "scrub"
+      ],
+      "min_layer_weight": 0.45,
+      "density": 0.24,
+      "spacing_m": 0.95,
+      "scale": [
+        0.65,
+        1.35
+      ],
+      "reach_m": 22.0,
+      "max_slope": 0.45,
+      "clump_m": 5.0,
+      "clump_strength": 0.78,
+      "colors": [
+        "#A98760",
+        "#724E32"
+      ],
+      "roughness": 0.68,
+      "wind": 0.0,
+      "seed": 103
+    },
+    {
+      "note": "Stones on the tracks and screes (the Suncoast pebble rule, shared).",
+      "kind": "pebble",
+      "roles": [
+        "road",
+        "talus"
+      ],
+      "min_layer_weight": 0.28,
+      "density": 0.44,
+      "spacing_m": 0.48,
+      "scale": [
+        0.6,
+        1.35
+      ],
+      "reach_m": 22.0,
+      "max_slope": 0.85,
+      "clump_m": 4.0,
+      "clump_strength": 0.48,
+      "colors": [
+        "#C6BEB0",
+        "#999183"
+      ],
+      "roughness": 0.86,
+      "wind": 0.0,
+      "seed": 401
+    },
+    {
+      "note": "Freshwater bank reeds (the patch's reed rule).",
+      "kind": "reed",
+      "roles": [
+        "bank"
+      ],
+      "min_layer_weight": 0.35,
+      "density": 0.45,
+      "spacing_m": 0.75,
+      "scale": [
+        0.75,
+        1.3
+      ],
+      "reach_m": 44.0,
+      "max_slope": 0.38,
+      "altitude": [
+        1.0,
+        10000.0
+      ],
+      "clump_m": 6.0,
+      "clump_strength": 0.68,
+      "colors": [
+        "#566A3C",
+        "#837B4E"
+      ],
+      "roughness": 0.74,
+      "wind": 0.95,
+      "seed": 106
+    }
+  ]
+}

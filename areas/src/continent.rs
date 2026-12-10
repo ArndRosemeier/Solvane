@@ -1153,6 +1153,23 @@ impl Continent {
 
     // ------------------------------------------------------------ looks
 
+    /// A region's look with its recipe's `scatter.trees` (how wooded it is)
+    /// in place of the map's placeholder `trees`.
+    pub fn wooded_look(&self, region: usize) -> crate::world::RegionLook {
+        let mut look = self.map.regions[region].look.clone();
+        if let Some(t) = self
+            .recipes
+            .recipes
+            .get(region)
+            .and_then(|r| r.as_ref())
+            .and_then(|r| r.scatter.as_ref())
+            .and_then(|s| s.trees)
+        {
+            look.trees = t;
+        }
+        look
+    }
+
     /// The regions' placeholder looks blended at a point: (green, dry, wild).
     /// How much the ground keeps its own painted colour between thin grass
     /// there (the regions' recipes' `ground.soil`, blended), 0..1.
