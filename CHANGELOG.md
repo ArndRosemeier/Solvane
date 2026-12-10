@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.218 (2026-12-10)
+- **The fen's pools are murky bog water** (Engine 0.263 `WaterLook::reflections`): they mirror the grey sky far less and show their own olive-brown body, as in the paint-overs, instead of blue-grey sheets. `data/looks/light.json` `water` takes `reflections` (1 = clean water; the fen 0.35).
+
 ## 0.217 (2026-12-10)
 - **The fen has its own light**: in the Duskhollow Fen the day turns cold, dim and grey (a per-region `grade_shift` in `data/looks/light.json`, blended by region weight outdoors), and low mist banks lie over the pools (`mist`: ground-mist tiles that follow the camera and sit at the water). The hummocks are darker peat moss.
 
