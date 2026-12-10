@@ -432,7 +432,7 @@ impl Options {
                 path.display()
             )
         })?;
-        // Before 0.193 there were ten ability keys; the bars have eight slots.
+        // Before 0.198 there were ten ability keys; the bars have eight slots.
         for gone in ["ability_9", "ability_10"] {
             o.controls.keys.remove(gone);
         }
