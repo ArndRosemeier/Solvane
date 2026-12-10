@@ -47,7 +47,7 @@ mod quests;
 #[path = "host_save.rs"]
 mod save;
 #[path = "host_sleep.rs"]
-mod sleep;
+pub mod sleep;
 #[path = "host_swim.rs"]
 mod swim;
 #[path = "host_xp.rs"]

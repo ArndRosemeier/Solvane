@@ -1411,6 +1411,10 @@ fn start_play(
         looks,
         &creatures,
     )?;
+    // Sleeping groups out to 700 m as cheap far bodies (meshes simplified
+    // on their own thread, handed over one a frame).
+    let mut far_life =
+        solvane_game::far_life::FarLife::start(&creature_models, &creatures).map_err(bad)?;
     // Butterflies, songbirds, midges, fireflies and moths round the player.
     let mut ambient =
         solvane_game::ambient::Ambient::new(area.clone(), continent.clone(), 0x0501_7A2E)?;
@@ -3478,6 +3482,17 @@ fn start_play(
 
         parts.mark(world, "mobs");
         world.report("mobs held by solids", mobs_held);
+        far_life.tick(
+            world,
+            &host,
+            &creature_models,
+            &continent,
+            feet.to_array(),
+            frame.time,
+        )?;
+        world.report("far_bodies", far_life.shown() as u32);
+        world.report("far_meshes", far_life.crowds() as u32);
+        parts.mark(world, "far bodies");
 
         // ... and the other players (co-op), where the world last saw them.
         if session.active() {
@@ -4075,8 +4090,23 @@ fn start_play(
             let out = ci.is_none_or(|c| {
                 solvane_areas::places::out_at(&host.camps()[c].active, host.hour())
             });
-            if ci.is_some_and(|c| host.camps()[c].sleeps) && out && played_s > 5.0 {
+            let player_off = (feet - Vec3::new(camp.x, feet.y, camp.y)).length();
+            let sleepy = ci.is_some_and(|c| host.camps()[c].sleeps) && out;
+            if sleepy && played_s > 5.0 && player_off < solvane_game::host::sleep::WAKE_M {
                 world.check("the camp in front of the camera woke", !living.is_empty());
+            }
+            // Shot from afar (past 300 m): it sleeps and shows as far bodies.
+            if sleepy
+                && played_s > 15.0
+                && player_off > solvane_game::host::sleep::SLEEP_M
+                && player_off < solvane_game::far_life::FAR_M - 50.0
+            {
+                let far = host
+                    .mobs()
+                    .filter(|m| Some(m.camp) == ci && far_life.shows(m.unit))
+                    .count();
+                world.report("far bodies of the shot camp", far as u32);
+                world.check("the far camp shows far bodies", far > 0);
             }
             let fire = Vec3::new(camp.x, continent.height(camp.x, camp.y), camp.y);
             let eye = fire + off.with_y(0.0);
