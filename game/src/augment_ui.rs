@@ -7,7 +7,7 @@
 
 use crate::host::Event;
 use crate::intent::{Intent, PlayerId};
-use engine::egui::{pos2, vec2, Align2, Pos2, Rect};
+use engine::egui::{pos2, vec2, Align2, Pos2, Rect, Vec2};
 use engine::prelude::*;
 use engine::ui_skin::ButtonKind;
 use solvane_rules::augments::{ranks, AugmentDef, Picks};
@@ -177,6 +177,91 @@ pub struct AugmentUi {
     notes: Vec<(String, f32)>,
     /// Steps of `SOLVANE_DEMO=augments` already taken.
     demo_step: u8,
+    /// The augment the card shows when the pointer is on none (the last one added).
+    focus: Option<String>,
+    /// The ability list's first row: wanted and shown (eased), in rows.
+    scroll: f32,
+    scroll_shown: f32,
+    /// Gems flying from the tray into the orbit: augment, from, when.
+    flights: Vec<(String, Pos2, f32)>,
+    /// When the screen opened (it fades in) and the last frame's time.
+    opened_at: f32,
+    last_t: f32,
+}
+
+/// Where things sit on the screen (design units, 900 high).
+struct Layout {
+    w: f32,
+    list_x: f32,
+    list_top: f32,
+    list_bottom: f32,
+    row_h: f32,
+    center: Pos2,
+    orbit: f32,
+    tray_y: f32,
+    card: Rect,
+}
+
+impl Layout {
+    fn new(size: Vec2) -> Layout {
+        let w = size.x;
+        let card = Rect::from_min_max(pos2(w - 420.0, 120.0), pos2(w - 50.0, 560.0));
+        let cx = 360.0 + (card.min.x - 30.0 - 360.0) * 0.5;
+        Layout {
+            w,
+            list_x: 110.0,
+            list_top: 150.0,
+            list_bottom: 870.0,
+            row_h: 112.0,
+            center: pos2(cx, 300.0),
+            orbit: 162.0,
+            tray_y: 652.0,
+            card,
+        }
+    }
+
+    /// Where the `i`th of `n` gems of the tray sits (rows of up to 8).
+    fn tray(&self, i: usize, n: usize) -> Pos2 {
+        let per = n.div_ceil(n.div_ceil(8).max(1)).max(1);
+        let row = i / per;
+        let in_row = n.saturating_sub(row * per).min(per);
+        let step = 88.0;
+        let x0 = self.center.x - (in_row as f32 - 1.0) * step * 0.5;
+        pos2(
+            x0 + (i % per) as f32 * step,
+            self.tray_y + row as f32 * 104.0,
+        )
+    }
+
+    /// Where the `i`th of `n` placed gems rides on the orbit at time `t`.
+    fn orbit_at(&self, i: usize, n: usize, t: f32) -> Pos2 {
+        let a = (-90.0 + i as f32 * 360.0 / n.max(1) as f32 + t * 6.0).to_radians();
+        self.center + vec2(a.cos(), a.sin()) * self.orbit
+    }
+}
+
+fn ease_out(k: f32) -> f32 {
+    let k = k.clamp(0.0, 1.0);
+    1.0 - (1.0 - k) * (1.0 - k) * (1.0 - k)
+}
+
+/// "Cast 0.3 s" / "Instant".
+fn cast_text(ab: &Ability) -> String {
+    if ab.cast > 0.0 {
+        format!("Cast {:.1} s", ab.cast)
+    } else {
+        "Instant".to_string()
+    }
+}
+
+/// "18 mana" (or "free").
+fn costs_text(ab: &Ability) -> String {
+    let v: Vec<String> = ab.costs.iter().map(cost_text).collect();
+    if v.is_empty() {
+        "free".to_string()
+    } else {
+        v.join(", ")
+    }
 }
 
 impl AugmentUi {
@@ -191,11 +276,17 @@ impl AugmentUi {
             confirm: false,
             notes: vec![],
             demo_step: 0,
+            focus: None,
+            scroll: 0.0,
+            scroll_shown: 0.0,
+            flights: vec![],
+            opened_at: 0.0,
+            last_t: 0.0,
         })
     }
 
-    /// `SOLVANE_DEMO=augments`, `t` seconds in: the book opens on `ability`
-    /// (2 s), `augment` goes on it (3 s), the old-and-new page (4.5 s), confirmed (6 s).
+    /// `SOLVANE_DEMO=augments`, `t` seconds in: the screen opens on `ability`
+    /// (2 s), `augment` flies onto it (3 s), the old-and-new page (4.5 s), confirmed (6 s).
     pub fn demo(&mut self, t: f32, ability: &str, augment: &str) -> Vec<Intent> {
         let steps = [2.0, 3.0, 4.5, 6.0];
         let mut out = vec![];
@@ -206,7 +297,12 @@ impl AugmentUi {
                     self.picked = Some(ability.to_string());
                     self.draft.clear();
                 }
-                1 => self.draft.push(augment.to_string()),
+                1 => {
+                    self.draft.push(augment.to_string());
+                    self.focus = Some(augment.to_string());
+                    self.flights
+                        .push((augment.to_string(), pos2(f32::NAN, 0.0), self.last_t));
+                }
                 2 => self.confirm = true,
                 _ => {
                     out.push(Intent::Augment {
@@ -275,13 +371,27 @@ impl AugmentUi {
         self.ui_dir.join(&p).exists().then_some(p)
     }
 
-    /// Draws the book (when open), the change under way and the notes; returns intents.
+    fn emblem(&self, augment: &str) -> Option<String> {
+        let p = format!("icons/augments/{augment}.webp");
+        self.ui_dir.join(&p).exists().then_some(p)
+    }
+
+    /// Draws the screen (when open), the change under way and the notes; returns intents.
     pub fn draw(&mut self, frame: &Frame, v: &BookView) -> Vec<Intent> {
         let mut out = vec![];
         let now = frame.time;
+        if !self.open {
+            self.opened_at = now;
+        }
         let skin = self.skin.clone();
         let ui = frame.ui.skin(&skin, now).design_height(900.0);
         let size = ui.size();
+        if self.open {
+            let ctx = frame.ui.ctx();
+            let click = ctx.input(|i| i.pointer.primary_clicked());
+            let wheel = ctx.input(|i| i.smooth_scroll_delta.y);
+            self.screen(&ui, v, now, click, wheel, &mut out);
+        }
         if let Some((ability, left, total)) = v.busy {
             let name = self
                 .rules
@@ -297,25 +407,40 @@ impl AugmentUi {
                 rgb(196, 160, 90),
             );
         }
-        if self.open {
-            let click = frame.ui.ctx().input(|i| i.pointer.primary_clicked());
-            self.book(&ui, v, click, &mut out);
-        }
         self.notes.retain(|(_, at)| now - at < 5.0);
-        // Above the book while it is open (the newest only), else below the target's frame.
-        let (y0, n) = if self.open { (60.0, 1) } else { (150.0, 3) };
+        // Over the open screen at the top (the newest only), else below the target's frame.
+        let (y0, n) = if self.open { (40.0, 1) } else { (150.0, 3) };
         for (i, (text, at)) in self.notes.iter().rev().take(n).enumerate() {
             ui.toast(pos2(size.x * 0.5, y0 + i as f32 * 34.0), text, now - at);
         }
+        self.last_t = now;
         out
     }
 
-    fn book(&mut self, ui: &SkinUi, v: &BookView, click: bool, out: &mut Vec<Intent>) {
+    #[allow(clippy::too_many_arguments)]
+    fn screen(
+        &mut self,
+        ui: &SkinUi,
+        v: &BookView,
+        now: f32,
+        click: bool,
+        wheel: f32,
+        out: &mut Vec<Intent>,
+    ) {
         let rules = self.rules;
         let size = ui.size();
-        let rect = Rect::from_center_size(pos2(size.x * 0.5, 450.0), vec2(1100.0, 640.0));
-        ui.block("augments", rect.expand(16.0));
-        let page = ui.book("augments", rect, true);
+        let lay = Layout::new(size);
+        let dt = (now - self.last_t).clamp(0.0, 0.1);
+        let age = now - self.opened_at;
+        let fade = ease_out(age / 0.35);
+        let full = Rect::from_min_size(Pos2::ZERO, size);
+        ui.block("augments", full);
+        // The backdrop fills the screen whatever its shape (cropped, never stretched).
+        let bw = size.x.max(size.y * 16.0 / 9.0);
+        let back = Rect::from_center_size(full.center(), vec2(bw, bw * 9.0 / 16.0));
+        ui.picture(back, "img/augments/backdrop.webp", fade);
+        ui.vignette(0.9);
+
         let abs = abilities(rules, v.class, v.level);
         let none: Vec<String> = vec![];
         let have = |id: &str| v.picks.get(id).unwrap_or(&none).clone();
@@ -329,232 +454,288 @@ impl AugmentUi {
             self.confirm = false;
         }
 
-        // Left page: every ability, its augments under its name.
-        let l = page.left.min + vec2(56.0, 44.0);
-        let lw = page.left.width() - 112.0;
-        ui.ink_label(
-            &page,
-            l,
-            Align2::LEFT_TOP,
+        // Title and the points to spend.
+        ui.label_faded(
+            pos2(60.0, 52.0),
+            Align2::LEFT_CENTER,
             "Augments",
-            "ink_title",
-            0.0,
-            0.0,
+            "title",
+            fade,
         );
         let free = points_left(rules, v.class, v.level, v.picks, "", &[]);
-        ui.ink_label(
-            &page,
-            l + vec2(0.0, 44.0),
-            Align2::LEFT_TOP,
-            &format!("{free} points to spend"),
-            "ink_sub",
-            0.1,
-            0.0,
+        let pts = if free == 1 {
+            "1 point to spend".to_string()
+        } else {
+            format!("{free} points to spend")
+        };
+        ui.label_colored(
+            pos2(62.0, 92.0),
+            Align2::LEFT_CENTER,
+            &pts,
+            "heading",
+            ui.skin().color("gold"),
         );
-        let row_h = ((page.left.max.y - 40.0 - (l.y + 92.0)) / abs.len().max(1) as f32).min(44.0);
-        let mut y = l.y + 92.0;
+
+        // The ability column: big icons, scrolled by the wheel when there are many.
+        let visible = ((lay.list_bottom - lay.list_top) / lay.row_h)
+            .floor()
+            .max(1.0);
+        let max_scroll = (abs.len() as f32 - visible).max(0.0);
+        let over_list = ui.pointer().is_some_and(|p| p.x < 360.0);
+        if over_list && wheel.abs() > 0.0 {
+            self.scroll = (self.scroll - wheel / 60.0).clamp(0.0, max_scroll);
+        }
+        self.scroll = self.scroll.clamp(0.0, max_scroll);
+        self.scroll_shown += (self.scroll - self.scroll_shown) * (1.0 - (-dt * 12.0).exp());
         for (i, a) in abs.iter().enumerate() {
-            let row = Rect::from_min_size(pos2(l.x, y - 2.0), vec2(lw, row_h));
+            let y = lay.list_top + lay.row_h * 0.5 + (i as f32 - self.scroll_shown) * lay.row_h;
+            if y < lay.list_top + 20.0 || y > lay.list_bottom - 20.0 {
+                continue;
+            }
+            // Rows slide in one after another when the screen opens.
+            let k = ease_out((age - 0.05 * i as f32) / 0.3);
+            if k <= 0.0 {
+                continue;
+            }
+            let at = pos2(lay.list_x - 40.0 * (1.0 - k), y);
             let picked = self.picked.as_deref() == Some(a.id.as_str());
-            let style = if picked { "ink_label" } else { "ink_body" };
-            let start = 0.1 + i as f32 * 0.04;
-            if let Some(icon) = self.icon(v.class, &a.id) {
-                let s = (row_h - 8.0).min(30.0);
-                ui.ink_image(
-                    &page,
-                    Rect::from_min_size(pos2(l.x, y), vec2(s, s)),
-                    &icon,
-                    start,
-                    0.3,
+            let icon = self.icon(v.class, &a.id);
+            let glyph = icon
+                .as_deref()
+                .map_or(Glyph::Text(&a.name[..1]), Glyph::Image);
+            let hit = ui.medallion(("aug-ab", a.id.as_str()), at, 44.0, glyph, "", picked, true);
+            let style = if picked { "heading" } else { "body" };
+            ui.label_faded(
+                at + vec2(62.0, -8.0),
+                Align2::LEFT_CENTER,
+                &a.name,
+                style,
+                k,
+            );
+            let n = have(&a.id).len();
+            if n > 0 {
+                let t = if n == 1 {
+                    "1 augment".to_string()
+                } else {
+                    format!("{n} augments")
+                };
+                ui.label_colored(
+                    at + vec2(62.0, 16.0),
+                    Align2::LEFT_CENTER,
+                    &t,
+                    "small",
+                    ui.skin().color("gold"),
                 );
             }
-            let n = have(&a.id).len();
-            let title = if n > 0 {
-                format!("{} ({n})", a.name)
-            } else {
-                a.name.clone()
-            };
-            ui.ink_label(
-                &page,
-                pos2(l.x + 40.0, y + 2.0),
-                Align2::LEFT_TOP,
-                &title,
-                style,
-                start,
-                0.0,
-            );
-            if click && ui.pointer().is_some_and(|p| row.contains(p)) && !picked {
+            if hit.clicked && !picked {
                 self.picked = Some(a.id.clone());
                 self.draft = have(&a.id);
+                self.focus = None;
+                self.flights.clear();
                 self.confirm = false;
             }
-            y += row_h;
+        }
+        if self.scroll_shown > 0.05 {
+            ui.label_faded(
+                pos2(lay.list_x, lay.list_top - 4.0),
+                Align2::CENTER_CENTER,
+                "more above",
+                "small",
+                0.7,
+            );
+        }
+        if self.scroll_shown < max_scroll - 0.05 {
+            ui.label_faded(
+                pos2(lay.list_x, lay.list_bottom + 4.0),
+                Align2::CENTER_CENTER,
+                "more below",
+                "small",
+                0.7,
+            );
         }
 
-        // Right page: the chosen ability.
         let Some(ab) = self
             .picked
             .as_ref()
             .and_then(|p| abs.iter().find(|a| &a.id == p))
+            .cloned()
         else {
             return;
         };
-        let r = page.right.min + vec2(56.0, 44.0);
-        let rw = page.right.width() - 112.0;
         let old = have(&ab.id);
-        let now_ab = with_picks(rules, v.class, ab, &old).unwrap_or_else(|| ab.clone());
-        let new_ab = with_picks(rules, v.class, ab, &self.draft);
+        let new_ab = with_picks(rules, v.class, &ab, &self.draft);
         let left = points_left(rules, v.class, v.level, v.picks, &ab.id, &self.draft);
-        ui.ink_label(&page, r, Align2::LEFT_TOP, &ab.name, "ink_title", 0.2, 0.0);
         if self.confirm {
-            self.confirm_page(ui, &page, v, ab, &old, &now_ab, new_ab.as_ref(), out);
+            // The old-and-new panel alone over the backdrop.
+            self.confirm_panel(ui, v, &ab, &old, new_ab.as_ref(), now, out);
             return;
         }
+
+        // The chosen ability, large, in the orrery that swings in when it is chosen.
+        let orr = ui.orrery(
+            ("aug-orrery", ab.id.as_str()),
+            lay.center,
+            lay.orbit - 26.0,
+            lay.orbit + 26.0,
+        );
+        let _ = orr;
+        let icon = self.icon(v.class, &ab.id);
+        let glyph = icon
+            .as_deref()
+            .map_or(Glyph::Text(&ab.name[..1]), Glyph::Image);
+        ui.medallion(
+            ("aug-big", ab.id.as_str()),
+            lay.center,
+            104.0,
+            glyph,
+            "",
+            true,
+            true,
+        );
+        ui.label(
+            lay.center + vec2(0.0, lay.orbit + 62.0),
+            Align2::CENTER_CENTER,
+            &ab.name,
+            "title",
+        );
         let line = new_ab
             .as_ref()
             .map_or("does not fit".to_string(), price_line);
-        ui.ink_label(
-            &page,
-            r + vec2(0.0, 44.0),
-            Align2::LEFT_TOP,
+        ui.label(
+            lay.center + vec2(0.0, lay.orbit + 98.0),
+            Align2::CENTER_CENTER,
             &line,
-            "ink_sub",
-            0.25,
-            0.0,
+            "quiet",
         );
 
-        // On it: one row per augment and rank, the cross takes one rank off.
-        let mut y = r.y + 92.0;
-        ui.ink_label(
-            &page,
-            pos2(r.x, y),
-            Align2::LEFT_TOP,
-            "On it",
-            "ink_label",
-            0.3,
-            0.0,
-        );
-        y += 32.0;
-        let placed = ranks(&self.draft);
-        if placed.is_empty() {
-            ui.ink_label(
-                &page,
-                pos2(r.x, y),
-                Align2::LEFT_TOP,
-                "nothing yet",
-                "ink_note",
-                0.3,
-                0.0,
-            );
-            y += 30.0;
-        }
-        for p in &placed {
-            let name = picks_text(rules, &vec![p.augment.clone(); p.rank as usize]);
-            ui.ink_label(
-                &page,
-                pos2(r.x + 8.0, y),
-                Align2::LEFT_TOP,
-                &name,
-                "ink_body",
-                0.3,
-                0.0,
-            );
-            let x = ui.round_button(
-                ("aug-off", ab.id.as_str(), p.augment.as_str()),
-                pos2(r.x + rw - 14.0, y + 12.0),
-                12.0,
-                Glyph::Close,
-                "",
-            );
-            if x.clicked {
-                if let Some(i) = self.draft.iter().rposition(|d| d == &p.augment) {
-                    self.draft.remove(i);
+        // The augments on it ride the orbit; a click takes one off.
+        let mut hover: Option<(String, bool)> = None;
+        let n = self.draft.len();
+        let mut take_off: Option<usize> = None;
+        for (i, id) in self.draft.iter().enumerate() {
+            let target = lay.orbit_at(i, n, now);
+            // A gem just added flies there from the tray.
+            let fl = self.flights.iter().find(|f| &f.0 == id);
+            let (at, k) = match fl {
+                Some((_, from, t0)) if !from.x.is_nan() => {
+                    let k = ease_out((now - t0) / 0.45);
+                    (*from + (target - *from) * k, k)
+                }
+                Some((_, _, t0)) => (target, ease_out((now - t0) / 0.45)),
+                None => (target, 1.0),
+            };
+            let over = ui.pointer().is_some_and(|p| p.distance(at) < 30.0);
+            let s = 56.0 * (0.6 + 0.4 * k) * if over { 1.15 } else { 1.0 };
+            if let Some(e) = self.emblem(id) {
+                ui.picture(Rect::from_center_size(at, vec2(s, s)), &e, fade);
+            }
+            if over {
+                hover = Some((id.clone(), true));
+                if click {
+                    take_off = Some(i);
                 }
             }
-            y += 30.0;
         }
+        if let Some(i) = take_off {
+            let id = self.draft.remove(i);
+            self.flights.retain(|f| f.0 != id);
+            if self.focus.as_deref() == Some(id.as_str()) {
+                self.focus = None;
+            }
+        }
+        self.flights.retain(|f| now - f.2 < 1.0);
 
-        // Can add: two columns of names with their price; hover shows the new numbers.
-        y += 10.0;
-        ui.ink_rule(&page, pos2(r.x, y), pos2(r.x + rw, y), 0.35);
-        y += 12.0;
-        ui.ink_label(
-            &page,
-            pos2(r.x, y),
-            Align2::LEFT_TOP,
-            &format!("Add ({left} points left)"),
-            "ink_label",
-            0.35,
-            0.0,
-        );
-        y += 32.0;
-        let fits = fitting(rules, v.class, ab);
-        let col_w = rw * 0.5;
-        // One line per augment (name, price at the right), as many rows as fit above the buttons.
-        let rows = fits.len().div_ceil(2).max(1) as f32;
-        let cell_h = ((page.right.max.y - 100.0 - y) / rows).min(34.0);
-        let mut hover: Option<(&AugmentDef, Pos2)> = None;
+        // The tray: every augment that fits, a click adds it.
+        let fits = fitting(rules, v.class, &ab);
         for (i, d) in fits.iter().enumerate() {
-            let at = pos2(r.x + (i % 2) as f32 * col_w, y + (i / 2) as f32 * cell_h);
-            let cell = Rect::from_min_size(at, vec2(col_w - 8.0, cell_h - 4.0));
-            let can = left > 0;
-            let start = 0.4 + i as f32 * 0.02;
-            let style = if can { "ink_body" } else { "ink_sub" };
-            ui.ink_label(&page, at, Align2::LEFT_TOP, &d.name, style, start, 0.0);
-            ui.ink_label(
-                &page,
-                at + vec2(col_w - 16.0, 2.0),
-                Align2::RIGHT_TOP,
-                &price_of(d),
-                "ink_note",
-                start,
-                0.0,
-            );
-            let over = ui.pointer().is_some_and(|p| cell.contains(p));
-            if over {
-                hover = Some((d, at));
+            let at = lay.tray(i, fits.len());
+            let k = ease_out((age - 0.2 - 0.03 * i as f32) / 0.3);
+            if k <= 0.0 {
+                continue;
             }
-            if over && click && can {
-                self.draft.push(d.id.clone());
+            let at = at + vec2(0.0, 30.0 * (1.0 - k));
+            let over = ui.pointer().is_some_and(|p| p.distance(at) < 36.0);
+            let can = left > 0;
+            let pulse = if d.price.is_free() {
+                1.0 + 0.03 * (now * 2.0 + i as f32).sin()
+            } else {
+                1.0
+            };
+            let s = 72.0 * pulse * if over && can { 1.12 } else { 1.0 };
+            let alpha = k * if can { 1.0 } else { 0.4 };
+            if let Some(e) = self.emblem(&d.id) {
+                ui.picture(Rect::from_center_size(at, vec2(s, s)), &e, alpha);
+            }
+            let (tag, col) = if d.price.is_free() {
+                ("FREE".to_string(), ui.skin().color("moon"))
+            } else {
+                (price_of(d), ui.skin().color("gold"))
+            };
+            ui.label_colored(
+                at + vec2(0.0, 44.0),
+                Align2::CENTER_CENTER,
+                &tag,
+                "small",
+                col.gamma_multiply(alpha),
+            );
+            if over {
+                hover = Some((d.id.clone(), false));
+                if click && can {
+                    self.draft.push(d.id.clone());
+                    self.focus = Some(d.id.clone());
+                    self.flights.push((d.id.clone(), at, now));
+                }
             }
         }
-        let bottom = page.right.max.y - 92.0;
+        let label_y = lay.tray_y - 48.0;
+        let what = if left > 0 {
+            format!("Add an augment ({left} left)")
+        } else {
+            "No points left: take one off to add another".to_string()
+        };
+        ui.label(
+            pos2(lay.center.x, label_y),
+            Align2::CENTER_CENTER,
+            &what,
+            "caption",
+        );
+
+        // The card: only the augment under the pointer (or the last one added), else the ability.
+        let shown = hover.clone().or_else(|| {
+            self.focus.clone().map(|f| {
+                let on = self.draft.contains(&f);
+                (f, on)
+            })
+        });
+        self.card(ui, &lay, v, &ab, new_ab.as_ref(), shown, left);
+
+        // Apply and Undo, under the tray.
         let changed = self.draft != old;
-        let busy = v.busy.is_some();
         let why = if v.fighting {
             Some("Not while you are fighting")
-        } else if busy {
+        } else if v.busy.is_some() {
             Some("A change is under way")
         } else if left < 0 {
             Some("Not enough points")
         } else {
             None
         };
-        if let Some(w) = why.filter(|_| changed) {
-            ui.ink_label(
-                &page,
-                pos2(r.x, bottom + 46.0),
-                Align2::LEFT_TOP,
-                w,
-                "ink_note",
-                0.0,
-                0.0,
-            );
-        }
-        let apply = Rect::from_min_size(pos2(r.x, bottom), vec2(150.0, 40.0));
+        let by = lay.list_bottom - 30.0;
+        let apply = Rect::from_center_size(pos2(lay.center.x - 90.0, by), vec2(160.0, 44.0));
+        let ready = changed && why.is_none() && new_ab.is_some();
         if ui
             .button(
                 ("aug-apply", ab.id.as_str()),
                 apply,
                 "Apply",
                 ButtonKind::Primary,
-                changed && why.is_none() && new_ab.is_some(),
+                ready,
             )
             .clicked
         {
             self.confirm = true;
         }
-        let undo = Rect::from_min_size(pos2(r.x + 166.0, bottom), vec2(150.0, 40.0));
+        let undo = Rect::from_center_size(pos2(lay.center.x + 90.0, by), vec2(160.0, 44.0));
         if ui
             .button(
                 ("aug-undo", ab.id.as_str()),
@@ -566,97 +747,223 @@ impl AugmentUi {
             .clicked
         {
             self.draft = old.clone();
+            self.focus = None;
         }
-        if let Some((d, at)) = hover {
-            let mut next = self.draft.clone();
-            next.push(d.id.clone());
-            let base = new_ab.clone().unwrap_or_else(|| ab.clone());
-            let after = with_picks(rules, v.class, ab, &next)
-                .map_or("does not fit".to_string(), |a| price_line(&a));
-            let before = price_line(&base);
-            let lines: Vec<(&str, &str)> = vec![
-                (d.text.as_str(), "tip"),
-                ("", "quiet"),
-                (before.as_str(), "quiet"),
-                (after.as_str(), "good"),
-            ];
-            ui.tooltip(
-                ("aug-tip", d.id.as_str()),
-                at + vec2(-280.0, -10.0),
-                &Tooltip {
-                    title: &d.name,
-                    title_color: None,
-                    lines: &lines,
-                    width: 280.0,
-                },
+        if let Some(w) = why.filter(|_| changed) {
+            ui.label_colored(
+                pos2(lay.center.x, by + 40.0),
+                Align2::CENTER_CENTER,
+                w,
+                "small",
+                ui.skin().color("bad"),
             );
         }
         let close = ui.round_button(
             "augments-close",
-            rect.right_top() + vec2(-6.0, 6.0),
-            18.0,
+            pos2(lay.w - 50.0, 52.0),
+            20.0,
             Glyph::Close,
             "",
         );
         if close.clicked {
             self.open = false;
         }
-        let _ = out;
     }
 
-    /// The old and new side by side, and how long the change takes.
+    /// The card on the right: one augment (what it does, its price, the
+    /// ability's cast and cost before and after), or the ability when none.
     #[allow(clippy::too_many_arguments)]
-    fn confirm_page(
+    fn card(
+        &self,
+        ui: &SkinUi,
+        lay: &Layout,
+        v: &BookView,
+        ab: &Ability,
+        now_ab: Option<&Ability>,
+        shown: Option<(String, bool)>,
+        left: i64,
+    ) {
+        let rules = self.rules;
+        let r = lay.card;
+        ui.titled_panel(r, "");
+        let x = r.min.x + 30.0;
+        let w = r.width() - 60.0;
+        let cx = r.center().x;
+        let Some((id, on)) = shown else {
+            ui.label(
+                pos2(cx, r.min.y + 40.0),
+                Align2::CENTER_CENTER,
+                &ab.name,
+                "heading",
+            );
+            let mut y = r.min.y + 80.0;
+            y += ui.paragraph(pos2(x, y), w, &price_line(now_ab.unwrap_or(ab)), "body") + 16.0;
+            let on_it = picks_text(rules, &self.draft);
+            y += ui.paragraph(pos2(x, y), w, &format!("On it: {on_it}"), "body") + 16.0;
+            ui.paragraph(
+                pos2(x, y),
+                w,
+                "Point at an augment to see what it does and what it costs. Silver ones are free: they keep the ability as quick and cheap as it is.",
+                "quiet",
+            );
+            return;
+        };
+        let Ok(d) = rules.augment(&id) else { return };
+        if let Some(e) = self.emblem(&id) {
+            ui.picture(
+                Rect::from_center_size(pos2(cx, r.min.y + 90.0), vec2(130.0, 130.0)),
+                &e,
+                1.0,
+            );
+        }
+        let mut y = r.min.y + 172.0;
+        ui.label(pos2(cx, y), Align2::CENTER_CENTER, &d.name, "heading");
+        y += 30.0;
+        let (tag, col) = if d.price.is_free() {
+            (
+                "Free: no cast time, no cost".to_string(),
+                ui.skin().color("moon"),
+            )
+        } else {
+            let mut v = vec![];
+            if d.price.cast_s > 0.0 {
+                v.push(format!("+{:.1} s cast", d.price.cast_s));
+            }
+            if d.price.cost_pct > 0.0 {
+                v.push(format!("+{:.0}% cost", d.price.cost_pct * 100.0));
+            }
+            (v.join(", "), ui.skin().color("gold"))
+        };
+        ui.label_colored(pos2(cx, y), Align2::CENTER_CENTER, &tag, "small", col);
+        y += 28.0;
+        y += ui.paragraph(pos2(x, y), w, &d.text, "body") + 18.0;
+        // Before and after: with it on, or with one rank taken off.
+        let base = now_ab.cloned().unwrap_or_else(|| ab.clone());
+        let mut next = self.draft.clone();
+        if on {
+            if let Some(i) = next.iter().rposition(|p| p == &id) {
+                next.remove(i);
+            }
+        } else {
+            next.push(id.clone());
+        }
+        let after = with_picks(rules, v.class, ab, &next);
+        let good = ui.skin().color("good");
+        let head = if on { "without it" } else { "with it" };
+        ui.label(pos2(x + 70.0, y), Align2::LEFT_CENTER, "now", "small");
+        ui.label(pos2(x + w, y), Align2::RIGHT_CENTER, head, "small");
+        y += 24.0;
+        for (name, b, a) in [
+            ("Cast", cast_text(&base), after.as_ref().map(cast_text)),
+            ("Cost", costs_text(&base), after.as_ref().map(costs_text)),
+        ] {
+            ui.label(pos2(x, y), Align2::LEFT_CENTER, name, "stat");
+            let a = a.unwrap_or_else(|| "does not fit".to_string());
+            let changed = a != b;
+            let col = if changed {
+                good
+            } else {
+                ui.skin().color("text_dim")
+            };
+            ui.label(pos2(x + 70.0, y), Align2::LEFT_CENTER, &b, "stat_value");
+            ui.label_colored(
+                pos2(x + w, y),
+                Align2::RIGHT_CENTER,
+                &format!("→ {a}"),
+                "stat_value",
+                col,
+            );
+            y += 30.0;
+        }
+        y += 10.0;
+        let hint = if on {
+            "On the ability. Click it on the ring to take it off.".to_string()
+        } else if left > 0 {
+            "Click to add it.".to_string()
+        } else {
+            "No points left.".to_string()
+        };
+        ui.paragraph(pos2(x, y), w, &hint, "quiet");
+    }
+
+    /// Old and new side by side before anything changes, and how long the change takes.
+    #[allow(clippy::too_many_arguments)]
+    fn confirm_panel(
         &mut self,
         ui: &SkinUi,
-        page: &engine::ui_skin::Book,
         v: &BookView,
         ab: &Ability,
         old: &[String],
-        now_ab: &Ability,
         new_ab: Option<&Ability>,
+        now: f32,
         out: &mut Vec<Intent>,
     ) {
         let rules = self.rules;
-        let r = page.right.min + vec2(56.0, 44.0);
-        let rw = page.right.width() - 112.0;
         let Some(new_ab) = new_ab else {
             self.confirm = false;
             return;
         };
-        let mut y = r.y + 60.0;
-        for (title, ab_now, picks, start) in [
-            ("Now", now_ab, old.to_vec(), 0.0),
-            ("After the change", new_ab, self.draft.clone(), 0.2),
+        ui.dim(0.5);
+        let size = ui.size();
+        let r = Rect::from_center_size(pos2(size.x * 0.5, 430.0), vec2(820.0, 470.0));
+        ui.block("aug-confirm", r);
+        ui.titled_panel(r, &format!("Change {}?", ab.name));
+        let now_ab = with_picks(rules, v.class, ab, old).unwrap_or_else(|| ab.clone());
+        let icon = self.icon(v.class, &ab.id);
+        for (col, title, a, picks) in [
+            (0.0, "Now", &now_ab, old.to_vec()),
+            (1.0, "After the change", new_ab, self.draft.clone()),
         ] {
-            ui.ink_label(
-                &page.clone(),
-                pos2(r.x, y),
-                Align2::LEFT_TOP,
+            let x0 = r.min.x + 40.0 + col * 400.0;
+            let w = 340.0;
+            let cx = x0 + w * 0.5;
+            let mut y = r.min.y + 80.0;
+            ui.label(
+                pos2(cx, y),
+                Align2::CENTER_CENTER,
                 title,
-                "ink_label",
-                start,
-                0.0,
+                if col > 0.5 { "heading" } else { "caption" },
             );
+            y += 86.0;
+            let glyph = icon
+                .as_deref()
+                .map_or(Glyph::Text(&ab.name[..1]), Glyph::Image);
+            ui.medallion(
+                ("aug-conf", col as i32),
+                pos2(cx, y),
+                38.0,
+                glyph,
+                "",
+                col > 0.5,
+                true,
+            );
+            // Its augments as small gems round the icon.
+            let n = picks.len();
+            for (i, id) in picks.iter().enumerate() {
+                let a_deg = -90.0 + i as f32 * 360.0 / n.max(1) as f32 + now * 6.0;
+                let at =
+                    pos2(cx, y) + vec2(a_deg.to_radians().cos(), a_deg.to_radians().sin()) * 58.0;
+                if let Some(e) = self.emblem(id) {
+                    ui.picture(Rect::from_center_size(at, vec2(30.0, 30.0)), &e, 1.0);
+                }
+            }
+            y += 92.0;
+            let changed = |t: String, o: String| {
+                let c = if col > 0.5 && t != o { "good" } else { "text" };
+                (t, ui.skin().color(c))
+            };
+            let (t, c) = changed(cast_text(a), cast_text(&now_ab));
+            ui.label_colored(pos2(cx, y), Align2::CENTER_CENTER, &t, "stat_value", c);
+            y += 28.0;
+            let (t, c) = changed(costs_text(a), costs_text(&now_ab));
+            ui.label_colored(pos2(cx, y), Align2::CENTER_CENTER, &t, "stat_value", c);
             y += 30.0;
-            let (h, _) = ui.ink_text(
-                page,
-                pos2(r.x + 8.0, y),
-                rw - 8.0,
-                &price_line(ab_now),
-                "ink_body",
-                start,
-            );
-            y += h + 4.0;
-            let (h, _) = ui.ink_text(
-                page,
-                pos2(r.x + 8.0, y),
-                rw - 8.0,
-                &format!("Augments: {}", picks_text(rules, &picks)),
-                "ink_body",
-                start,
-            );
-            y += h + 20.0;
+            let names = match picks_text(rules, &picks).as_str() {
+                "none" => "no augments".to_string(),
+                t => t.to_string(),
+            };
+            let _ = (w, x0);
+            ui.label(pos2(cx, y), Align2::CENTER_CENTER, &names, "quiet");
         }
         let rs = &rules.augments.respec;
         let secs = if old.is_empty() { 0.0 } else { rs.refund_s }
@@ -665,17 +972,15 @@ impl AugmentUi {
             } else {
                 rs.apply_s
             };
-        ui.ink_text(
-            page,
-            pos2(r.x, y),
-            rw,
+        ui.label(
+            pos2(r.center().x, r.max.y - 96.0),
+            Align2::CENTER_CENTER,
             &format!("The change takes {secs:.0} s out of a fight; a fight breaks it off."),
-            "ink_note",
-            0.4,
+            "quiet",
         );
-        let bottom = page.right.max.y - 92.0;
-        let ok = Rect::from_min_size(pos2(r.x, bottom), vec2(150.0, 40.0));
-        let ready = page.age > 0.3 && !v.fighting && v.busy.is_none();
+        let ready = !v.fighting && v.busy.is_none();
+        let ok =
+            Rect::from_center_size(pos2(r.center().x - 90.0, r.max.y - 44.0), vec2(160.0, 44.0));
         if ui
             .button(
                 ("aug-confirm", ab.id.as_str()),
@@ -692,7 +997,8 @@ impl AugmentUi {
             });
             self.confirm = false;
         }
-        let back = Rect::from_min_size(pos2(r.x + 166.0, bottom), vec2(150.0, 40.0));
+        let back =
+            Rect::from_center_size(pos2(r.center().x + 90.0, r.max.y - 44.0), vec2(160.0, 44.0));
         if ui
             .button(
                 ("aug-back", ab.id.as_str()),

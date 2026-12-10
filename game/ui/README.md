@@ -47,3 +47,17 @@ for creatures) for the painted style.
   second picture. Square, centred. No text, no frame." (Ashpelt adds its grey fur and slate-blue
   paint; the bone cackler keeps its antlered skull.) The target frame shows the portrait of the
   model the mob wears, else `img/po_gnoll.webp`. A new creature model needs one.
+
+## The augment screen (2026-12-10)
+
+- `icons/augments/<id>.webp`: one emblem per augment, a hexagonal gem (moonstone for the free
+  ones, amber for the priced ones), Meta Muse via OpenRouter, made by
+  `tools/icons/make_augment_emblems.py` from the motifs in `tools/icons/augments.json`.
+- `img/augments/backdrop.webp`: the screen's backdrop, Meta Muse (`meta/muse-image`), 16:9,
+  scaled to 1920x1080. Prompt: "Background painting for a fantasy RPG menu screen, 16:9, no UI,
+  no text: a dark moonlit chapel ruin at night seen from inside, broken gothic arches and stone
+  walls in deep midnight blue, a crescent moon and drifting clouds through a gap high up, faint
+  brass astrolabe rings and star charts etched faintly into the dark stone, motes of light. Very
+  dark and calm overall, low contrast in the centre so menus read on top, darker vignette at the
+  edges. Painterly premium game art."
+- Concepts the screen follows: project files `augments/concept/` (a_orbit is the layout).
