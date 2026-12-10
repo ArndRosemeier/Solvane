@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.225 (2026-12-10)
+- **Real stone pines and olives round Valenport** (Engine 0.265 `TreeSpecies::StonePine`, `TreeSpecies::Olive`): the umbrella pines have tall bare reddish stems under one wide, flat crown of dark needle tufts, and the olives short, thick, twisted grey trunks under loose silver-green crowns you see light through, instead of recoloured acacias and oaks. Orchard olives are drawn at 0.7-0.95 of their own size.
+
 ## 0.224 (2026-12-10)
 - **Thirteen new creatures for Veridia's life** (pockets spec, section 6; AssetGenerator PR 256): canyon scorpion and giant black scorpion, canyon-drake hatchling, stone basilisk, manticore, cyclops brute, hill giant, risen skeletons (ivory, bog-stained, sun-bleached), goblin scavenger, forest sprite and giant snapping turtle, rigged and animated (`game/assets/creatures/`, `data/looks/creatures.json`). New bestiary entries `canyon_scorpion`, `giant_scorpion`, `canyon_drake_hatchling`, `stone_basilisk`, `manticore`, `cyclops_brute`, `hill_giant`, `drain_skeleton`, `bog_stained_skeleton`, `sun_bleached_skeleton`, `goblin_scavenger`, `forest_sprite`, `snapping_turtle`; the waiting `ivory_skeleton` (now also Suncoast, Lv 6-16), `roadside_skeleton`, `badlands_basilisk` and `goblin_scrap_crew` get these bodies. Concept sheets c14-c25 in `world_bible/art/creatures/`. They are not placed in the world yet: their habitats and camp recipes come with the places planner.
 
