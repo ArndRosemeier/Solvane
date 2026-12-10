@@ -335,6 +335,10 @@ pub struct GroundRecipe {
     pub scrub_share: f32,
     /// Size of the scrub patches, metres.
     pub scrub_m: f32,
+    /// How softly the scrub patches fade into the floor, 0..0.5 (default
+    /// 0.08; wider reads as burnt or worn ground, not cut-out shapes).
+    #[serde(default)]
+    pub scrub_edge: Option<f32>,
     /// Tall dry grass in the scrub patches, gathered into tussocks, 0..1
     /// (0: the region's `look.wild` everywhere instead).
     #[serde(default)]

@@ -1151,8 +1151,9 @@ fn generate_models() -> EngineResult<ModelSets> {
             moss: 0.0,
             lichen: 0.35,
             sparse: 0.6,
-            sickly: 0.3,
-            bloom: Some(Bloom::new(rgb(196, 176, 84), 0.6)),
+            // Olive-yellow, not rust: `sickly` reddens, so little of it.
+            sickly: 0.1,
+            bloom: Some(Bloom::new(rgb(160, 156, 74), 0.55)),
             // A fire swept through: charred black at the foot, unevenly.
             char_m: [1.3, 2.0, 0.7][k as usize],
         };
