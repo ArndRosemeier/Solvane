@@ -73,7 +73,7 @@
       52.0
     ],
     "share": 0.55,
-    "max_slope": 0.15,
+    "max_slope": 0.2,
     "turn_deg": 8.0,
     "warp_m": 9.0,
     "near_road_m": 500.0,
