@@ -617,6 +617,14 @@ const BAND_Y: f32 = 1.0;
 const BAND_H: f32 = 0.42;
 /// Degrees between two plates on the band.
 const PLATE_STEP: f32 = 23.0;
+
+/// The band's turn (degrees) that brings plate `focus` of `n` towards the
+/// front: halfway for the plates within two steps of the middle, to within
+/// one step of the front for those further out (six plates and more).
+fn band_turn(focus: usize, n: usize) -> f32 {
+    let off = (focus as f32 - (n as f32 - 1.0) * 0.5) * PLATE_STEP;
+    -(off - off.signum() * (off.abs() * 0.5).min(PLATE_STEP))
+}
 /// The globe's centre (the orrery's heart).
 const HEART: Vec3 = Vec3::new(0.0, 2.45, -1.0);
 /// The room: radius, wall height, dome height above the wall.
@@ -2561,10 +2569,10 @@ impl Title {
             world.particles_mut().burst(motes)?;
         }
         // The band swings the hovered plate halfway to the front, on a spring
-        // with a little overshoot.
-        let n = self.plates.len() as f32;
-        let focus = self.hovered.unwrap_or(self.selected) as f32;
-        let target = -0.5 * (focus - (n - 1.0) * 0.5) * PLATE_STEP;
+        // with a little overshoot; a plate further out than two steps comes
+        // to within one step of the front, so with six or more plates the
+        // ends (Continue, Quit) still turn to where they can be seen and hit.
+        let target = band_turn(self.hovered.unwrap_or(self.selected), self.plates.len());
         self.band_vel += (target - self.band_yaw) * 30.0 * dt - self.band_vel * 11.0 * dt;
         self.band_yaw += self.band_vel * dt;
         if let Some(b) = self.band {
@@ -3169,6 +3177,25 @@ pub fn moon_night(moons: &[MoonSpec]) -> (f32, f32, f32) {
 
 #[cfg(test)]
 mod tests {
+    /// Every plate, the ends too, turns to within one step of the front
+    /// (0.190 with the Settings plate: Continue and Quit could not be reached).
+    #[test]
+    fn every_plate_comes_to_the_front() {
+        use super::{band_turn, PLATE_STEP};
+        for n in 1..=8 {
+            for focus in 0..n {
+                let off = (focus as f32 - (n as f32 - 1.0) * 0.5) * PLATE_STEP;
+                let ends_at = off + band_turn(focus, n);
+                assert!(
+                    ends_at.abs() <= PLATE_STEP + 1e-3,
+                    "{n} plates, plate {focus} ends at {ends_at}"
+                );
+            }
+        }
+        // Five plates keep the old swing: halfway.
+        assert_eq!(band_turn(4, 5), -23.0);
+    }
+
     use super::*;
 
     /// The night the title screen picks shows both moons up in the sky,
