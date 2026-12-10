@@ -87,7 +87,7 @@ fn main() -> EngineResult<()> {
             Vec3::ZERO
         };
         for band in &mut bands {
-            band.tick(world, &spec, &music, frame.time, ears, true)?;
+            band.tick(world, &spec, &music, frame.time, ears, true, 1.0)?;
         }
         let touring;
         let view = if view == "tour" {
