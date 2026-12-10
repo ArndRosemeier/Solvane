@@ -1742,11 +1742,12 @@ fn lay_camp(w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS], worn: f32) {
 
 /// Lays a town's surfaces over the land's paint (roles turf, verge, soil,
 /// field, road, bank, then the towns' earth and mud): cobbles and gravel as
-/// road, trodden earth and ploughed land as earth, ruts as mud, standing
+/// road (the region's own road set, `road_set`), trodden earth and ploughed land as earth, ruts as mud, standing
 /// grain as field.
 fn lay_town(
     w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS],
     t: &engine::settlement::ground::TownPaint,
+    road_set: usize,
 ) {
     let road = (t.paved + t.gravel).min(1.0);
     let earth = t.earth.min(1.0 - road);
@@ -1756,7 +1757,7 @@ fn lay_town(
     for v in w.iter_mut() {
         *v *= rest;
     }
-    w[4] += road;
+    w[road_set] += road;
     w[3] += field;
     w[recipes::EARTH] += earth;
     w[recipes::MUD] += mud;
@@ -1952,7 +1953,14 @@ impl WorldGenerator for Land {
         let mut w = [0.0; engine::ground_paint::MAX_GROUND_LAYERS];
         w[..p.len()].copy_from_slice(&p);
         if let Some(t) = self.town_paint(x, z) {
-            lay_town(&mut w, &t);
+            // A town's streets in its region's own road set where it has one.
+            let road = self
+                .continent
+                .as_ref()
+                .filter(|_| !self.in_patch(x, z))
+                .and_then(|c| self.roles.get(c.region_index(x, z)).copied().flatten())
+                .map_or(4, |r| r[recipes::ROAD]);
+            lay_town(&mut w, &t, road);
         }
         // A dungeon's yard and gorge: trodden earth, mud in the hollows;
         // its walls keep their rock down to the floor.
