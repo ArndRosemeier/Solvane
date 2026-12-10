@@ -248,9 +248,37 @@ pub struct Grade {
     pub shadows: [f32; 3],
     pub highlights: [f32; 3],
     pub vignette: f32,
+    /// Engine's colour mixer: per colour range (red, gold, yellow-green,
+    /// green, cyan, blue) a strength and a hue shift in degrees. Left out:
+    /// none. Fades out by night.
+    #[serde(default)]
+    pub colors: Option<ColorMixData>,
     /// What changes at full night (blended in as the sun goes down).
     #[serde(default)]
     pub night: Option<NightGrade>,
+}
+
+/// Engine's `ColorMix`, as data.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ColorMixData {
+    pub saturation: [f32; 6],
+    #[serde(default)]
+    pub hue_deg: [f32; 6],
+}
+
+impl Grade {
+    /// The colour mixer for Engine (neutral when the data has none).
+    pub fn color_mix(&self) -> engine::grading::ColorMix {
+        self.colors
+            .as_ref()
+            .map_or(engine::grading::ColorMix::NEUTRAL, |c| {
+                engine::grading::ColorMix {
+                    saturation: c.saturation,
+                    hue_deg: c.hue_deg,
+                }
+            })
+    }
 }
 
 /// The grade's night: added to the day grade at full night.
@@ -304,6 +332,13 @@ impl Grade {
             g.saturation *= 1.0 + (n.saturation - 1.0) * t;
             g.temperature += n.temperature * t;
             g.contrast += n.contrast * t;
+            // The colour mixer is a daylight look: it fades out by night.
+            if let Some(c) = g.colors.as_mut() {
+                for i in 0..6 {
+                    c.saturation[i] = 1.0 + (c.saturation[i] - 1.0) * (1.0 - t);
+                    c.hue_deg[i] *= 1.0 - t;
+                }
+            }
             for i in 0..3 {
                 g.shadows[i] *= 1.0 + (n.shadows[i] - 1.0) * t;
                 g.highlights[i] *= 1.0 + (n.highlights[i] - 1.0) * t;
