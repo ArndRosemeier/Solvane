@@ -172,6 +172,7 @@ pub enum Action {
     Journal,
     Map,
     Augments,
+    Settings,
     Gate,
     Ability(u8),
 }
@@ -197,6 +198,7 @@ impl Action {
             Action::Journal,
             Action::Map,
             Action::Augments,
+            Action::Settings,
             Action::Gate,
         ];
         v.extend((1..=10).map(Action::Ability));
@@ -222,6 +224,7 @@ impl Action {
             Action::Journal => "journal".into(),
             Action::Map => "map".into(),
             Action::Augments => "augments".into(),
+            Action::Settings => "settings".into(),
             Action::Gate => "gate".into(),
             Action::Ability(n) => format!("ability_{n}"),
         }
@@ -246,6 +249,7 @@ impl Action {
             Action::Journal => "Quest journal".into(),
             Action::Map => "Map".into(),
             Action::Augments => "Augments".into(),
+            Action::Settings => "Settings".into(),
             Action::Gate => "Gate (GM)".into(),
             Action::Ability(n) => format!("Ability {n}"),
         }
@@ -270,6 +274,7 @@ impl Action {
             Action::Journal => Key::J,
             Action::Map => Key::M,
             Action::Augments => Key::K,
+            Action::Settings => Key::O,
             Action::Gate => Key::G,
             Action::Ability(n) => match n {
                 1 => Key::Digit1,

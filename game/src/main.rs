@@ -59,6 +59,7 @@ use solvane_game::sounds::Sounds;
 use solvane_game::soundtrack::{self, Soundtrack, Spot};
 use solvane_game::space::LandSpace;
 use solvane_game::title::{Title, TitleOut};
+use solvane_game::top_bar::{self, TopBar, Window};
 use solvane_game::townsfolk::{Folk, FolkSpec};
 use solvane_game::wildlife::Wildlife;
 use solvane_game::world_map::{Charting, MapUi, MapView};
@@ -1840,6 +1841,11 @@ fn start_play(
         .map(|a| a.id.clone())
         .collect();
     let mut portal_menu: Option<String> = None;
+    // The top bar: a button per window (top_bar.rs); its icons are checked here.
+    let top_bar = TopBar::new(&root().join("ui"))?;
+    // Settings opened from the top bar or its key go back to play when done
+    // (from the game menu they go back to the menu).
+    let mut settings_from_bar = false;
     let (mut crossed, mut crossed_at, mut portal_step) = (0u32, None::<f32>, 0u32);
     let mut grounded_after_crossing = 0.0f32;
     let book = ClipBook::load(root().join("../data/looks/clips.json")).map_err(bad)?;
@@ -2709,6 +2715,14 @@ fn start_play(
                 keys.get(Action::Bags),
             );
             aug_ui.keys(&frame.input, frame.ui.ctx(), keys.get(Action::Augments));
+            if character.is_some()
+                && frame.input.pressed(keys.get(Action::Settings))
+                && !frame.ui.ctx().wants_keyboard_input()
+            {
+                paused = true;
+                settings_from_bar = true;
+                prefs.borrow_mut().ui.show();
+            }
             for i in quest_ui.keys(
                 &frame.input,
                 frame.ui.ctx(),
@@ -3967,7 +3981,9 @@ fn start_play(
                 let title = (rules.gm.abilities.iter())
                     .find(|a| a.id == ab)
                     .map_or("Gate", |a| a.name.as_str());
-                match gate.menu(frame, &menu_skin, now, title, &reachable) {
+                let key = top_bar::key_name(keys.get(Action::Gate));
+                let title = top_bar::titled(title, &key);
+                match gate.menu(frame, &menu_skin, now, &title, &reachable) {
                     Some(GatePick::Go(to)) => {
                         session.act(&mut host, who, Intent::Portal { ability: ab, to });
                         portal_menu = None;
@@ -4283,6 +4299,69 @@ fn start_play(
                 session.act(&mut host, who, i);
             }
         }
+        // The top bar over the HUD and the windows: a button per window, lit
+        // while it is open. A click opens that window (and shuts the others)
+        // or shuts it again.
+        {
+            let gate_id = slot_ids
+                .iter()
+                .find(|id| gate_spells.contains(*id))
+                .cloned();
+            let settings_open = prefs.borrow().ui.open;
+            let mut shown = vec![
+                (Window::Inventory, inv_ui.open),
+                (Window::Journal, quest_ui.journal),
+                (Window::Map, map_ui.open),
+                (Window::Augments, aug_ui.open),
+                // ACTION BARS: (Window::ActionBars, bar_ui.open) here once the action
+                // bars window is on main, and its arm in the match below.
+            ];
+            if character.is_some() {
+                shown.push((Window::Settings, paused && settings_open));
+            }
+            if gate_id.is_some() {
+                let open = portal_menu
+                    .as_ref()
+                    .is_some_and(|p| gate_spells.contains(p));
+                shown.push((Window::Gate, open));
+            }
+            if character.is_some() {
+                shown.push((Window::Menu, paused && !settings_open));
+            }
+            if let Some(w) = top_bar.draw(frame, &menu_skin, &keys, &shown) {
+                let was_open = shown.iter().any(|(s, open)| *s == w && *open);
+                inv_ui.open = false;
+                quest_ui.journal = false;
+                map_ui.set_open(false, now, [feet.x, feet.z]);
+                aug_ui.set_open(false);
+                if portal_menu
+                    .as_ref()
+                    .is_some_and(|p| gate_spells.contains(p))
+                {
+                    portal_menu = None;
+                }
+                prefs.borrow_mut().ui.open = false;
+                paused = false;
+                settings_from_bar = false;
+                if !was_open {
+                    match w {
+                        Window::Inventory => inv_ui.open = true,
+                        Window::Journal => quest_ui.journal = true,
+                        Window::Map => map_ui.set_open(true, now, [feet.x, feet.z]),
+                        Window::Augments => aug_ui.set_open(true),
+                        Window::ActionBars => {}
+                        Window::Settings => {
+                            paused = true;
+                            settings_from_bar = true;
+                            prefs.borrow_mut().ui.show();
+                        }
+                        Window::Gate => portal_menu = gate_id,
+                        Window::Menu => paused = true,
+                    }
+                }
+            }
+            world.report("top_bar_buttons", shown.len());
+        }
         if quest_demo {
             for i in quest_check.step(&mut host, who, &folk, &mut quest_ui, now) {
                 session.act(&mut host, who, i);
@@ -4509,6 +4588,11 @@ fn start_play(
                 // Settings open over the menu; Done (or Escape) comes back to it.
                 let pick = if prefs.borrow().ui.open {
                     prefs.borrow_mut().screen(world, frame, &menu_skin)?;
+                    // Opened from the top bar or its key: done goes back to play.
+                    if settings_from_bar && !prefs.borrow().ui.open {
+                        settings_from_bar = false;
+                        paused = false;
+                    }
                     None
                 } else {
                     game_menu(
@@ -4740,7 +4824,7 @@ fn game_menu(
     ui.dim(0.55);
     let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.5), vec2(340.0, 632.0));
     ui.block("game_menu", panel);
-    ui.titled_panel(panel, "Paused");
+    ui.titled_panel(panel, "Paused (Esc)");
     let b = |k: f32| {
         Rect::from_min_size(
             pos2(panel.min.x + 40.0, panel.min.y + 80.0 + k * 66.0),

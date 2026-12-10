@@ -61,6 +61,8 @@ pub struct InventoryUi {
     looks: Option<ItemLooks>,
     icons: BTreeMap<String, Option<String>>,
     pub open: bool,
+    /// The key that opens it, as its title names it (follows Settings).
+    pub key: String,
 }
 
 impl InventoryUi {
@@ -71,6 +73,7 @@ impl InventoryUi {
             looks,
             icons: BTreeMap::new(),
             open: false,
+            key: crate::top_bar::key_name(crate::options::Action::Inventory.default_key()),
         })
     }
 
@@ -94,6 +97,7 @@ impl InventoryUi {
 
     /// I or B (as bound in Settings) toggles the screen.
     pub fn keys(&mut self, input: &Input, inventory: Key, bags: Key) {
+        self.key = crate::top_bar::key_name(inventory);
         if input.pressed(inventory) || input.pressed(bags) {
             self.open = !self.open;
         }
@@ -193,7 +197,7 @@ impl InventoryUi {
         ui.label(
             pos2(x0, 128.0),
             Align2::LEFT_TOP,
-            "Satchel and bags",
+            &crate::top_bar::titled("Inventory", &self.key),
             "title",
         );
         ui.label(pos2(px + 594.0, 170.0), Align2::RIGHT_TOP, &v.coin, "quiet");

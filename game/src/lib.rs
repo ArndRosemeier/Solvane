@@ -70,6 +70,7 @@ pub mod soundtrack;
 pub mod space;
 pub mod swim_check;
 pub mod title;
+pub mod top_bar;
 pub mod town_cats;
 pub mod town_uses;
 pub mod towns;
