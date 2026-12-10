@@ -19,6 +19,7 @@
 pub mod ambient;
 pub mod arrival;
 pub mod atlas;
+pub mod augment_ui;
 pub mod bard_music;
 pub mod bodies;
 pub mod bot;

@@ -72,6 +72,13 @@ use std::sync::Arc;
 const WIDTH: u32 = 1376;
 const HEIGHT: u32 = 768;
 const FOV_Y: f32 = 50.0;
+/// The class's first ability (the augment demo puts Searing on it).
+fn abilities_first(rules: &Rules, class: &str) -> String {
+    solvane_game::augment_ui::abilities(rules, class, 1)
+        .first()
+        .map_or(String::new(), |a| a.id.clone())
+}
+
 /// Where `SOLVANE_DEMO=portal` opens its doorway to.
 const PORTAL_DEMO_TO: &str = "west_way_spire";
 
@@ -1330,6 +1337,11 @@ fn start_play(
     let mut inn_step = 0u8;
     // SOLVANE_DEMO=quests: before a quest giver, hail, take the quest, the journal (quest_check.rs).
     let quest_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "quests");
+    // SOLVANE_DEMO=augments: the augment book opens, Searing goes on the
+    // first ability, the old-and-new page, then the timed change (augment_ui.rs).
+    let aug_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "augments");
+    let mut aug_demo_from: Option<f32> = None;
+    let mut aug_demo_set = false;
     // SOLVANE_DEMO=musicians: before the town's band as soon as it is out
     // (SOLVANE_HOUR picks the band: the market's by day, the inn's of an evening).
     let music_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "musicians");
@@ -1404,6 +1416,8 @@ fn start_play(
             .map(|p| (p.id.clone(), p.name.clone()))
             .collect(),
     )?;
+    // The augment book (K, augment_ui.rs).
+    let mut aug_ui = solvane_game::augment_ui::AugmentUi::new(&root().join("ui"), rules)?;
     let mut talk_near: Option<String> = None;
     let mut start = area
         .map
@@ -2476,6 +2490,7 @@ fn start_play(
             && (paused || !targeting)
             && !inv_ui.open
             && !quest_ui.open()
+            && !aug_ui.open
             && !map_ui.open
             && portal_menu.is_none()
         {
@@ -2504,6 +2519,7 @@ fn start_play(
                 && !hud_demo
                 && !portal_demo
                 && !quest_demo
+                && !aug_demo
                 && !inn_demo
                 && camp_shot.is_none()
                 && !solids_demo
@@ -2599,6 +2615,7 @@ fn start_play(
             let me_xz = world.world_transform(me)?.w_axis.truncate();
             map_ui.keys(frame, [me_xz.x, me_xz.z]);
             inv_ui.keys(&frame.input);
+            aug_ui.keys(&frame.input, frame.ui.ctx());
             for i in quest_ui.keys(&frame.input, frame.ui.ctx(), talk_near.as_deref()) {
                 session.act(&mut host, who, i);
             }
@@ -3159,6 +3176,9 @@ fn start_play(
             }
             doorways.on_event(world, &e.event, now)?;
             quest_ui.on_event(&e.event, who, &quest_book, now);
+            if let Some(p) = host.player(who) {
+                aug_ui.on_event(&e.event, who, &p.inventory.owner.class, now);
+            }
         }
         for e in &events {
             let Event::Fight(fe) = &e.event else { continue };
@@ -3506,7 +3526,7 @@ fn start_play(
             if ctx.input(|i| i.pointer.primary_clicked()) && ctx.wants_pointer_input() {
                 sounds.ui(world, "click")?;
             }
-            let open = inv_ui.open || quest_ui.open() || paused || map_ui.open;
+            let open = inv_ui.open || quest_ui.open() || aug_ui.open || paused || map_ui.open;
             if open != ui_open {
                 sounds.ui(world, if open { "open" } else { "close" })?;
                 ui_open = open;
@@ -3806,7 +3826,13 @@ fn start_play(
         // Doorways open, turn and close; a portal spell asks where to go.
         doorways.update(world, now)?;
         // G opens the GM's Gate, like its place on the bar.
-        if !demo && !paused && portal_menu.is_none() && !inv_ui.open && !quest_ui.open() {
+        if !demo
+            && !paused
+            && portal_menu.is_none()
+            && !inv_ui.open
+            && !quest_ui.open()
+            && !aug_ui.open
+        {
             let typing = frame.ui.ctx().wants_keyboard_input();
             let gate_on = (slot_ids.iter()).find(|id| gate_spells.contains(*id));
             if let (Some(id), true, false) = (gate_on, frame.input.pressed(Key::G), typing) {
@@ -4112,6 +4138,31 @@ fn start_play(
         if let Some(p) = host.player(who).filter(|_| !inv_ui.open) {
             let (log, level) = (p.kit.quests.clone(), p.kit.level);
             for i in quest_ui.draw(frame, &quest_book, &log, level, talk_near.as_deref()) {
+                session.act(&mut host, who, i);
+            }
+        }
+        if let Some(p) = host.player(who).filter(|_| !inv_ui.open) {
+            let t = host.time_s();
+            let v = solvane_game::augment_ui::BookView {
+                class: &p.inventory.owner.class,
+                level: p.kit.level,
+                picks: &p.kit.augments,
+                busy: (p.respec.as_ref())
+                    .map(|r| (r.ability.as_str(), (r.done_at - t).max(0.0), r.seconds)),
+                fighting: host.fight().unit(p.unit).engaged(),
+            };
+            let mut intents = aug_ui.draw(frame, &v);
+            if aug_demo {
+                let from = *aug_demo_from.get_or_insert(now);
+                let first = abilities_first(rules, v.class);
+                intents.extend(aug_ui.demo(now - from, &first, "searing"));
+                aug_demo_set |= v.busy.is_some();
+                world.check(
+                    "the augment change started by 8 s",
+                    aug_demo_set || now - from < 8.0,
+                );
+            }
+            for i in intents {
                 session.act(&mut host, who, i);
             }
         }
