@@ -2892,6 +2892,16 @@ fn start_play(
                 .unwrap_or(Vec3::new(y.sin(), 0.0, y.cos()));
             feet = chest - Vec3::Y + away * 0.5;
             feet.y -= gate_sink;
+            // The far end may stand on a slope (Beacon Hill): coming out
+            // uphill, or from lower ground at the near end, the feet can be
+            // inside the hillside, and a character there never stands or
+            // moves (Arnd, 2026-12-10). Out on top of it.
+            feet = solvane_game::arrival::out_of_the_ground(
+                world,
+                me,
+                feet,
+                ground_at(&continent, feet),
+            );
             world.walk(me, moving)?;
             drawn_yaw = turned;
             cam.yaw += turn;
