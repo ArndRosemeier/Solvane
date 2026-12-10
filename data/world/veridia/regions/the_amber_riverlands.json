@@ -13,43 +13,43 @@
   "life": [
     {
       "recipe": "puma_prowling",
-      "per_km2": 0.65
+      "per_km2": 1.5
     },
     {
       "recipe": "wolf_pack",
-      "per_km2": 1.04
+      "per_km2": 2.39
     },
     {
       "recipe": "bear_roaming",
-      "per_km2": 0.72
+      "per_km2": 1.66
     },
     {
       "recipe": "hill_giant",
-      "per_km2": 0.2
+      "per_km2": 0.46
     },
     {
       "recipe": "alligator_pond",
-      "per_km2": 0.5
+      "per_km2": 1.15
     },
     {
       "recipe": "crocodile_bank",
-      "per_km2": 0.6
+      "per_km2": 1.38
     },
     {
       "recipe": "murkwatcher_pond",
-      "per_km2": 0.5
+      "per_km2": 1.15
     },
     {
       "recipe": "mist_wraiths",
-      "per_km2": 0.5
+      "per_km2": 1.15
     },
     {
       "recipe": "red_briar_camp",
-      "per_km2": 0.4
+      "per_km2": 0.92
     },
     {
       "recipe": "red_briar_ambush",
-      "per_km2": 0.45
+      "per_km2": 1.03
     }
   ]
 }

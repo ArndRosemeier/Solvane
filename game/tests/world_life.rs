@@ -330,7 +330,7 @@ fn road_patrols_keep_to_the_road_and_enemies_clash_where_they_meet() {
         for region in life.regions.values_mut() {
             region.life.push(LifeLine {
                 recipe: id.into(),
-                per_km2: 0.4,
+                per_km2: 1.0,
             });
         }
     }
@@ -374,12 +374,13 @@ fn road_patrols_keep_to_the_road_and_enemies_clash_where_they_meet() {
             }
         }
     }
-    // The world's own faction patrols clash too; count the made-up ones.
+    // Here every faction is every other's enemy, so a made-up patrol may
+    // meet one of the world's own: count clashes with one of ours in them.
     let ours: Vec<&str> = road.iter().map(|c| c.id.as_str()).collect();
     let clashes = plan
         .clashes
         .iter()
-        .filter(|cl| cl.camps.iter().all(|id| ours.contains(&id.as_str())));
+        .filter(|cl| cl.camps.iter().any(|id| ours.contains(&id.as_str())));
     assert!(
         clashes.count() > 0,
         "enemy road patrols on the same roads never meet"
@@ -411,4 +412,92 @@ fn story_pockets_have_their_people() {
         .find(|c| c.id == "steaming_terraces_0")
         .unwrap();
     assert_eq!(springs.active, ["dawn", "dusk"]);
+}
+
+/// The plan's rhythm target (spec, "rhythm"): running through the land a
+/// player meets a new group about every 45 s off the road and every 90 s on
+/// it. Walks along every road of the alpha regions and straight across
+/// them at running pace, and counts new groups that come within sight.
+#[test]
+fn life_comes_into_sight_often_enough() {
+    let land = land();
+    let c = &land.continent;
+    let life = plan();
+    let map = &c.map;
+    const RUN_MPS: f32 = 6.0;
+    const SIGHT_M: f32 = 150.0;
+    let groups: Vec<[f32; 2]> = life.camps.iter().map(|k| k.at).collect();
+    // Seconds between new groups along a list of points one second apart.
+    let rhythm = |pts: &[[f32; 2]]| -> (f32, usize) {
+        let mut seen = std::collections::BTreeSet::new();
+        let mut new = 0usize;
+        for p in pts {
+            for (i, g) in groups.iter().enumerate() {
+                if (g[0] - p[0]).hypot(g[1] - p[1]) < SIGHT_M && seen.insert(i) {
+                    new += 1;
+                }
+            }
+        }
+        (pts.len() as f32, new)
+    };
+    let alpha = |p: [f32; 2]| map.on_land(p) && map.regions[c.region_index(p[0], p[1])].alpha;
+    // On the roads.
+    let (mut secs, mut met) = (0.0, 0);
+    for road in &c.roads {
+        let mut pts = Vec::new();
+        for w in road.line.windows(2) {
+            let len = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
+            let n = (len / RUN_MPS).ceil() as usize;
+            for k in 0..n {
+                let f = k as f32 / n as f32;
+                let p = [
+                    w[0][0] + (w[1][0] - w[0][0]) * f,
+                    w[0][1] + (w[1][1] - w[0][1]) * f,
+                ];
+                if alpha(p) {
+                    pts.push(p);
+                }
+            }
+        }
+        let (s, m) = rhythm(&pts);
+        secs += s;
+        met += m;
+    }
+    let on_road = secs / met.max(1) as f32;
+    // Across the open land: straight runs of 2 km in many directions.
+    let (mut secs, mut met) = (0.0, 0);
+    let b = map.bounds;
+    let mut k = 0u32;
+    while secs < 20_000.0 && k < 4000 {
+        k += 1;
+        let h = |s: u32| ((s.wrapping_mul(2_654_435_761) >> 8) as f32) / 16_777_216.0;
+        let start = [
+            b[0] + (b[2] - b[0]) * h(k * 3),
+            b[1] + (b[3] - b[1]) * h(k * 3 + 1),
+        ];
+        let a = h(k * 3 + 2) * std::f32::consts::TAU;
+        let pts: Vec<[f32; 2]> = (0..(2000.0 / RUN_MPS) as usize)
+            .map(|t| {
+                let d = t as f32 * RUN_MPS;
+                [start[0] + d * a.sin(), start[1] + d * a.cos()]
+            })
+            .take_while(|&p| alpha(p))
+            .collect();
+        if pts.len() < 60 {
+            continue;
+        }
+        let (s, m) = rhythm(&pts);
+        secs += s;
+        met += m;
+    }
+    let off_road = secs / met.max(1) as f32;
+    println!("a new group every {on_road:.0} s on the roads, {off_road:.0} s off them");
+    assert!(
+        on_road <= 90.0,
+        "on the roads a new group only every {on_road:.0} s"
+    );
+    assert!(
+        off_road <= 45.0,
+        "off the roads a new group only every {off_road:.0} s"
+    );
 }
