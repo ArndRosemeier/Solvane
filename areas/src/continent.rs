@@ -399,11 +399,13 @@ pub struct Continent {
     pub map: WorldMap,
     patch: Option<Patch>,
     grid: Grid,
-    /// Blended base height and relief, cliffs weight (0..1), and the signed
-    /// distance to the coast (positive on land).
+    /// Blended base height and relief, how wide the land falls to the sea
+    /// (metres: the map's `shore_m`, `cliff_shore_m` where a region has
+    /// cliffs, or its recipe's `coast.shore_m`), and the signed distance to
+    /// the coast (positive on land).
     base: Vec<f32>,
     relief: Vec<f32>,
-    cliff: Vec<f32>,
+    shore: Vec<f32>,
     coast: Vec<f32>,
     /// The three heaviest regions per cell: (region, weight 0..255).
     top: Vec<[(u8, u8); 3]>,
@@ -470,7 +472,7 @@ impl Continent {
         let grid = Grid::new(map.bounds, cell_m);
         let n = grid.len();
         let blend = map.land.blend_m;
-        let (mut sum_w, mut base, mut relief, mut cliff) = (
+        let (mut sum_w, mut base, mut relief, mut shore) = (
             vec![0.0f32; n],
             vec![0.0f32; n],
             vec![0.0f32; n],
@@ -479,6 +481,25 @@ impl Continent {
         let mut top = vec![[(0u8, 0u8); 3]; n];
         let mut topw = vec![[0.0f32; 3]; n];
         let shaped = |ri: usize| recipes.landforms.get(ri).is_some_and(|l| l.is_some());
+        // How wide each region's land falls to the sea.
+        let shore_of: Vec<f32> = map
+            .regions
+            .iter()
+            .enumerate()
+            .map(|(ri, r)| {
+                let own = recipes
+                    .recipes
+                    .get(ri)
+                    .and_then(|x| x.as_ref())
+                    .and_then(|x| x.coast.as_ref())
+                    .map(|c| c.shore_m);
+                own.unwrap_or(if r.cliffs {
+                    map.land.cliff_shore_m
+                } else {
+                    map.land.shore_m
+                })
+            })
+            .collect();
         let mut own: Vec<(usize, Vec<f32>)> = vec![];
         for (ri, r) in map.regions.iter().enumerate() {
             let d = grid.distance(&grid.fill(&r.outline));
@@ -493,7 +514,7 @@ impl Continent {
                 sum_w[k] += w;
                 base[k] += w * r.base_m;
                 relief[k] += w * r.relief_m;
-                cliff[k] += w * if r.cliffs { 1.0 } else { 0.0 };
+                shore[k] += w * shore_of[ri];
                 // Keep the three heaviest.
                 let (t, tw) = (&mut top[k], &mut topw[k]);
                 if let Some(s) = tw.iter().position(|&v| w > v) {
@@ -510,7 +531,7 @@ impl Continent {
             let s = sum_w[k].max(1e-6);
             base[k] /= s;
             relief[k] /= s;
-            cliff[k] /= s;
+            shore[k] /= s;
             let tsum: f32 = topw[k].iter().sum::<f32>().max(1e-6);
             for m in 0..3 {
                 top[k][m].1 = (topw[k][m] / tsum * 255.0).round() as u8;
@@ -577,7 +598,7 @@ impl Continent {
             grid,
             base,
             relief,
-            cliff,
+            shore,
             coast,
             top,
             ridges,
@@ -639,9 +660,7 @@ impl Continent {
         if dc < 0.0 {
             return (beach + dc * 0.08).max(-35.0);
         }
-        let l = &self.map.land;
-        let cliff = g.sample(&self.cliff, x, z);
-        let shore = l.shore_m + (l.cliff_shore_m - l.shore_m) * cliff;
+        let shore = g.sample(&self.shore, x, z).max(1.0);
         let h = self.shape(x, z);
         let s = smoothstep(0.0, shore, dc);
         let low = beach + dc * 0.02;

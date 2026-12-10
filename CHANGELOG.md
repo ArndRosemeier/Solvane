@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.237 (2026-12-10)
+- **The Sundered Coast gets its own look** (region looks, W2), matched to paint-overs of the game's own frames (`calibration/regions/sundered`): wind-flattened sea turf (new texture set `sea_heath`) with heather (new set `heather`) and rocky knolls; sheer 60 m sea-cliffs of dark columnar basalt banded with white marble (new set `basalt_marble`); broken white Silver Concord marble in the turf, column stumps half sunk and drums fallen on their side; rough turquoise sea with foam and a cool grade. New recipe knobs: `coast.shore_m` (how wide a region's land falls to the sea: a few metres is a sheer cliff) and `scatter.ruins`.
+
 ## 0.236 (2026-12-10)
 - **Far bodies** (world population plan, M3): the groups of the world's plan sleep past 220 m from every player, so the land looked empty beyond. Now a sleeping group that is out at this hour shows out to 700 m as cheap far bodies: one crowd per creature model (6 % of its triangles, posed on the GPU, no AI, no labels, no shadows), each mob where it would stand, patrols walking their round. They grow a little with distance (1.8x at 700 m) so distant life reads through the haze. Meshes are simplified on their own thread at start. Humanoids get none yet. `SOLVANE_CAMP=<id>:<bearing>,<m>,<h>,<camera m>` puts the camera close to a far camp with the player far off.
 
