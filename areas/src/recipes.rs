@@ -85,6 +85,13 @@ pub struct ReliefSpec {
     /// between broad flats).
     #[serde(default = "terrace_bank")]
     pub terrace_bank: f32,
+    /// Wet hollows between the knolls (a fen's pools): 0..1, the share of
+    /// the low ground they take. They lie in the bank set, without grass.
+    #[serde(default)]
+    pub hollows: f32,
+    /// How deep the hollows dip, metres.
+    #[serde(default)]
+    pub hollow_m: f32,
 }
 
 fn swell_scale() -> f32 {

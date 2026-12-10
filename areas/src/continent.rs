@@ -1046,11 +1046,33 @@ impl Continent {
                 Some(g) => l.green * (1.0 - field) + g * field,
                 None => l.green,
             };
+            // No grass in the wet hollows; reeds stand there instead.
+            let wet = self.wet_in(r, x, z);
+            let green = green * (1.0 - 0.9 * wet);
             out.0 += green * w;
             out.1 += l.dry * w;
             out.2 += wild * w;
         }
         out
+    }
+
+    /// How much a point lies in a region's wet hollows (recipe `relief`
+    /// `hollows`), 0..1, for that region alone.
+    pub fn wet_in(&self, region: usize, x: f32, z: f32) -> f32 {
+        let Some(Some(rc)) = self.recipes.recipes.get(region) else {
+            return 0.0;
+        };
+        let Some(s) = rc.relief.as_ref() else {
+            return 0.0;
+        };
+        // Not by lakes, where the relief fades out.
+        let k = self
+            .relief_fields
+            .iter()
+            .find(|(r, _, _)| *r == region)
+            .map_or(0.0, |(_, _, w)| self.relief_grid.sample(w, x, z));
+        let k = (k * 2.0).min(1.0);
+        hollow(relief_seed(self.map.seed, region), s, x, z) * k
     }
 
     /// Where a region's scrub patches lie, 0..1 (0 for a region without a recipe).
@@ -1212,8 +1234,12 @@ impl Continent {
                     role[recipes::TALUS] = talus;
                     role[recipes::TOP] = top + open * outcrop;
                     let soft = open * (1.0 - outcrop);
+                    // Wet hollows lie in the bank set.
+                    let wet = soft * self.wet_in(r, x, z);
+                    let soft = soft - wet;
                     role[recipes::SCRUB] = soft * scrub;
                     role[recipes::FLOOR] = soft * (1.0 - scrub);
+                    role[recipes::BANK] = wet;
                     role[recipes::FIELD] = field;
                     for v in role.iter_mut() {
                         *v *= rest * (1.0 - verge);
@@ -1222,7 +1248,7 @@ impl Continent {
                     let rut = if g.ruts.is_some() { road * ruts } else { 0.0 };
                     role[recipes::ROAD] = road - rut;
                     role[recipes::RUTS] = rut;
-                    role[recipes::BANK] = bank;
+                    role[recipes::BANK] += bank;
                     for (k, v) in role.iter().enumerate() {
                         out[idx[k]] += v * w;
                     }
@@ -1690,6 +1716,27 @@ fn relief_fields(
     (g, fields)
 }
 
+/// The knolls' noise at a point, 0..1 (knolls where high, hollows where low).
+fn knoll_v(seed: u64, s: &recipes::ReliefSpec, x: f32, z: f32) -> f32 {
+    let sc = s.knoll_scale_m.max(1.0);
+    fbm2(seed ^ 0x4B, x / sc, z / sc, 3) * 0.5 + 0.5
+}
+
+/// How much a point lies in a wet hollow between the knolls, 0..1.
+fn hollow(seed: u64, s: &recipes::ReliefSpec, x: f32, z: f32) -> f32 {
+    if s.hollows <= 0.0 {
+        return 0.0;
+    }
+    let v = knoll_v(seed, s, x, z);
+    // The lowest `hollows` share of the noise (it centres on 0.5).
+    let edge = 0.5 - 0.35 * (1.0 - s.hollows.clamp(0.0, 1.0));
+    smoothstep(edge, edge - 0.06, v)
+}
+
+fn relief_seed(seed: u64, region: usize) -> u64 {
+    seed ^ 0x2E11_EF00 ^ (region as u64).wrapping_mul(0x9E37_79B9)
+}
+
 /// A region's relief laid on the height `h` with weight `k`: swells and
 /// knolls added, then soft terrace steps.
 fn relieve(
@@ -1701,15 +1748,17 @@ fn relieve(
     x: f32,
     z: f32,
 ) -> f32 {
-    let seed = seed ^ 0x2E11_EF00 ^ (region as u64).wrapping_mul(0x9E37_79B9);
+    let seed = relief_seed(seed, region);
     let mut add = 0.0;
     if s.swell_m > 0.0 {
         let sc = s.swell_scale_m.max(1.0);
         add += s.swell_m * fbm2(seed, x / sc, z / sc, 3);
     }
+    if s.hollow_m > 0.0 {
+        add -= s.hollow_m * hollow(seed, s, x, z);
+    }
     if s.knoll_m > 0.0 {
-        let sc = s.knoll_scale_m.max(1.0);
-        let v = fbm2(seed ^ 0x4B, x / sc, z / sc, 3) * 0.5 + 0.5;
+        let v = knoll_v(seed, s, x, z);
         let c = s.knoll_cover.clamp(0.01, 1.0);
         let t = ((v - (1.0 - c)) / (c * 0.7)).clamp(0.0, 1.0);
         add += s.knoll_m * t * t * (3.0 - 2.0 * t);
