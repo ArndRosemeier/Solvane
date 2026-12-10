@@ -40,6 +40,26 @@ pub struct PocketKinds {
     pub kinds: BTreeMap<String, PocketKind>,
 }
 
+/// Terrain shaping specification in `data/world/pocket_kinds.json`.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum HabitatTerrainSpec {
+    #[default]
+    None,
+    /// Raised mound (`tor` flat-topped, `barrow` smooth grassed dome).
+    Mound { height_m: [f32; 2] },
+    /// Winding trough (`gully` steep walls, `dry_wash` broad shallow bed).
+    Cut { depth_m: [f32; 2] },
+    /// Watertight hollow (`pond`, `spring`, `waterhole`).
+    Bowl {
+        depth_m: [f32; 2],
+        #[serde(default)]
+        rim_m: f32,
+    },
+    /// Flat circular pad (`bivouac`, `waycamp`).
+    Pad,
+}
+
 /// One kind of habitat pocket: its size and where it may appear.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -56,7 +76,7 @@ pub struct PocketKind {
     pub stage: bool,
     /// Terrain shaping for whoever draws it (bowl, mound, cut, pad, none).
     #[serde(default)]
-    pub terrain: Option<serde_json::Value>,
+    pub terrain: HabitatTerrainSpec,
     #[serde(default)]
     pub rules: PocketRules,
     /// Extra pockets of the same kind close by (ponds, barrows, cairns).
@@ -215,6 +235,26 @@ impl PocketKinds {
             }
             if !(0.0..=1.0).contains(&k.den_chance) {
                 why.push(format!("pocket kind {id}: den_chance 0..1"));
+            }
+            match k.terrain {
+                HabitatTerrainSpec::Mound { height_m }
+                    if height_m[0] < 0.0 || height_m[0] > height_m[1] =>
+                {
+                    why.push(format!("pocket kind {id}: mound height_m from..to >= 0"));
+                }
+                HabitatTerrainSpec::Cut { depth_m }
+                    if depth_m[0] < 0.0 || depth_m[0] > depth_m[1] =>
+                {
+                    why.push(format!("pocket kind {id}: cut depth_m from..to >= 0"));
+                }
+                HabitatTerrainSpec::Bowl { depth_m, rim_m }
+                    if depth_m[0] < 0.0 || depth_m[0] > depth_m[1] || rim_m < 0.0 =>
+                {
+                    why.push(format!(
+                        "pocket kind {id}: bowl depth_m from..to >= 0 and rim_m >= 0"
+                    ));
+                }
+                _ => {}
             }
         }
         if why.is_empty() {
@@ -749,3 +789,1040 @@ pub fn spacing_spread(pts: &[P2]) -> f32 {
     let var = nn.iter().map(|d| (d - mean).powi(2)).sum::<f32>() / nn.len() as f32;
     var.sqrt() / mean.max(1e-3)
 }
+
+// ------------------------------------------------------------ compiled habitat plan
+
+/// Bucket cell size (m) for [`HabitatPocketPlan`]'s spatial index.
+const HABITAT_BUCKET_M: f32 = 128.0;
+
+/// All 17 open-land habitat pocket kinds (excluding the 4 camp stages).
+pub const HABITAT_KINDS: [&str; 17] = [
+    "copse",
+    "thicket",
+    "hedge_island",
+    "tor",
+    "outcrop",
+    "boulder_field",
+    "gully",
+    "dry_wash",
+    "pond",
+    "spring",
+    "waterhole",
+    "fallen_giant",
+    "glade",
+    "wall_stub",
+    "barrow",
+    "cairn",
+    "acacia_island",
+];
+
+/// A flat circular pad shaped under a `bivouac` or `waycamp` camp stage.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CampPad {
+    pub at: P2,
+    pub radius_m: f32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct ResolvedCampPad {
+    at: P2,
+    center_y: f32,
+    radius_m: f32,
+    aabb: [f32; 4],
+}
+
+/// Concrete, deterministically sampled terrain shaping for one habitat pocket.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ResolvedHabitatTerrain {
+    None,
+    Mound {
+        height_m: f32,
+        flat_top: bool,
+    },
+    Cut {
+        depth_m: f32,
+        width_m: f32,
+        bend_amp: f32,
+    },
+    Bowl {
+        depth_m: f32,
+        rim_m: f32,
+        /// Minimum un-shaped rim/center height anchoring the watertight basin.
+        basin_ref: f32,
+        water_y: Option<f32>,
+        /// Length (m) of the downhill seep runnel for `spring` (0 otherwise).
+        runnel_m: f32,
+    },
+    Pad,
+}
+
+/// Semantic ground patina painted by habitat pockets; resolved to Palette layer
+/// indices in `game/src/land.rs` via region roles or `Palette::index_of`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HabitatPaint {
+    /// Wet mossy hollow (spring seep, fallen giant hollow, wet pond edge).
+    MossHollow,
+    /// Muddy/trampled water margin (pond, waterhole).
+    Mud,
+    /// Bare trodden dirt (thicket hollow, den apron, waterhole outer ring).
+    TroddenEarth,
+    /// Stony bed & scree (gully bed, boulder field, cairn foot).
+    RiverStones,
+    /// Sandy/pebble wash bed (dry_wash, arid gully).
+    Gravel,
+    /// Forest floor needle/leaf litter (copse interior).
+    ForestLitter,
+    /// Sunlit flower-rich meadow turf (glade).
+    MeadowGlade,
+    /// Arid red dust / termite apron (acacia_island termite patch).
+    RedDust,
+    /// Region talus / scree under rocks (tor, outcrop, boulder_field).
+    RegionTalus,
+    /// Region bank surface (pond/waterhole outer apron).
+    RegionBank,
+}
+
+/// A compiled habitat pocket ready for O(1) terrain shaping, ground painting,
+/// water queries, tree clearing, and streamed per-tile prop placement.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ResolvedHabitatPocket {
+    pub id: String,
+    pub kind: String,
+    pub region: String,
+    pub at: P2,
+    /// Un-shaped ground height at `at`.
+    pub center_y: f32,
+    /// Footprint radius (m); total length (m) for `gully` and `dry_wash`.
+    pub radius_m: f32,
+    /// Width (m) for `gully` and `dry_wash`; `None` for round kinds.
+    pub width_m: Option<f32>,
+    /// Orientation in degrees (0 = +Z, 90 = +X). Auto-aligned downhill for
+    /// `gully`, `dry_wash`, and `spring` when local slope > 0.04.
+    pub yaw_deg: f32,
+    pub seed: u32,
+    pub den: bool,
+    pub terrain: ResolvedHabitatTerrain,
+    /// World AABB `[min_x, min_z, max_x, max_z]`.
+    pub aabb: [f32; 4],
+}
+
+impl ResolvedHabitatPocket {
+    /// Transform world `(x, z)` into pocket-local `(lx, lz)` where `+lz` points
+    /// along `yaw_deg` (sin, cos) and `+lx` points perpendicular right (cos, -sin).
+    #[inline]
+    pub fn to_local(&self, x: f32, z: f32) -> (f32, f32) {
+        let (dx, dz) = (x - self.at[0], z - self.at[1]);
+        let (sn, cs) = self.yaw_deg.to_radians().sin_cos();
+        let lx = dx * cs - dz * sn;
+        let lz = dx * sn + dz * cs;
+        (lx, lz)
+    }
+
+    /// Transform pocket-local `(lx, lz)` into world `[x, z]`.
+    #[inline]
+    pub fn to_world(&self, lx: f32, lz: f32) -> P2 {
+        let (sn, cs) = self.yaw_deg.to_radians().sin_cos();
+        [
+            self.at[0] + lx * cs + lz * sn,
+            self.at[1] - lx * sn + lz * cs,
+        ]
+    }
+
+    /// Centerline lateral S-bend offset `cx` (m) at longitudinal coordinate `lz`
+    /// for `gully` and `dry_wash`.
+    #[inline]
+    pub fn cut_centerline_x(&self, lz: f32) -> f32 {
+        let half_len = (self.radius_m * 0.5).max(1.0);
+        match self.terrain {
+            ResolvedHabitatTerrain::Cut { bend_amp, .. } => {
+                bend_amp * (lz / half_len * std::f32::consts::PI).sin()
+            }
+            _ => 0.0,
+        }
+    }
+
+    /// Gentle downhill meander lateral offset `cx` (m) for a `spring`'s runnel.
+    #[inline]
+    pub fn spring_runnel_x(&self, lz: f32) -> f32 {
+        let sign = if self.seed & 1 == 0 { 1.0 } else { -1.0 };
+        sign * 1.1 * (lz * 0.24).sin()
+    }
+
+    /// Half-length of a `fallen_giant` trunk (m); butt root-plate sits at `-half`,
+    /// crown tip at `+half`.
+    #[inline]
+    pub fn fallen_trunk_half(&self) -> f32 {
+        (self.radius_m * 0.34).clamp(5.2, 7.8)
+    }
+
+    /// World `[x, z]` of the dug root-pit hollow right behind a `fallen_giant`'s
+    /// standing root plate.
+    pub fn fallen_root_pit(&self) -> Option<P2> {
+        if self.kind != "fallen_giant" {
+            return None;
+        }
+        let butt_z = -self.fallen_trunk_half() - 0.85;
+        Some(self.to_world(0.0, butt_z))
+    }
+
+    /// Canonical world `[x, z]` and outward-facing `yaw_deg` of the `den` mouth
+    /// when `self.den == true`, tucked naturally into the pocket's shelter.
+    pub fn den_anchor(&self) -> Option<(P2, f32)> {
+        if !self.den {
+            return None;
+        }
+        let side = if (self.seed >> 3) & 1 == 0 { 1.0 } else { -1.0 };
+        let (lx, lz, rel_yaw) = match self.kind.as_str() {
+            "fallen_giant" => {
+                // Tucked right under the root-plate hollow facing outward.
+                let butt_z = -self.fallen_trunk_half();
+                (side * 0.9, butt_z - 0.95, 180.0 + side * 22.0)
+            }
+            "outcrop" => (0.0, 1.3, 0.0),
+            "tor" => (0.0, self.radius_m * 0.62, 0.0),
+            "gully" | "dry_wash" => {
+                let hw = self.width_m.unwrap_or(8.0) * 0.5;
+                let lz = self.radius_m * 0.12 * side;
+                let cx = self.cut_centerline_x(lz);
+                (cx + side * (hw * 0.55), lz, if side > 0.0 { 270.0 } else { 90.0 })
+            }
+            "thicket" | "hedge_island" => (side * self.radius_m * 0.36, self.radius_m * 0.36, side * 35.0),
+            "wall_stub" => (side * 1.4, 1.2, side * 25.0),
+            "acacia_island" => (side * self.radius_m * 0.32, self.radius_m * 0.25, side * 40.0),
+            _ => (side * (self.radius_m * 0.28).min(4.0), 1.4, side * 25.0),
+        };
+        let pos = self.to_world(lx, lz);
+        let yaw = (self.yaw_deg + rel_yaw).rem_euclid(360.0);
+        Some((pos, yaw))
+    }
+
+    /// Organic radially-warped effective radius for `tor` mounds.
+    #[inline]
+    fn tor_eff_radius(&self, dx: f32, dz: f32) -> f32 {
+        let r = self.radius_m.max(1.0);
+        let w = fbm2(self.seed as u64 ^ 0x70A, dx / r * 1.4, dz / r * 1.4, 2);
+        r * (0.88 + 0.20 * w)
+    }
+
+    /// Shape terrain height `h` at `(x, z)` for this pocket.
+    fn shape_height(&self, x: f32, z: f32, mut h: f32) -> f32 {
+        let (dx, dz) = (x - self.at[0], z - self.at[1]);
+        let d = dx.hypot(dz);
+        match self.terrain {
+            ResolvedHabitatTerrain::None => {}
+            ResolvedHabitatTerrain::Mound { height_m, flat_top } => {
+                if flat_top {
+                    let r_eff = self.tor_eff_radius(dx, dz);
+                    let u = d / r_eff;
+                    if u < 1.15 {
+                        let f = if u < 0.45 {
+                            1.0
+                        } else {
+                            1.0 - smoothstep(0.45, 1.15, u)
+                        };
+                        h += height_m * f;
+                    }
+                } else {
+                    let u = d / self.radius_m.max(1.0);
+                    if u < 1.05 {
+                        let f = (1.0 - smoothstep(0.0, 1.05, u)).powf(1.35);
+                        h += height_m * f;
+                    }
+                }
+            }
+            ResolvedHabitatTerrain::Cut {
+                depth_m, width_m, ..
+            } => {
+                let (lx, lz) = self.to_local(x, z);
+                let half_len = (self.radius_m * 0.5).max(1.0);
+                if lz.abs() < half_len {
+                    let cx = self.cut_centerline_x(lz);
+                    let lat = (lx - cx).abs();
+                    let hw = (width_m * 0.5).max(1.0);
+                    let edge = hw * 1.15;
+                    if lat < edge {
+                        let end_t = 1.0 - smoothstep(half_len * 0.72, half_len, lz.abs());
+                        let wall = if self.kind == "gully" {
+                            // Flat stony floor, steep earth walls.
+                            1.0 - smoothstep(hw * 0.36, hw * 1.06, lat)
+                        } else {
+                            // Broad shallow dish.
+                            1.0 - smoothstep(hw * 0.24, hw * 1.15, lat)
+                        };
+                        h -= depth_m * end_t * wall;
+                    }
+                }
+            }
+            ResolvedHabitatTerrain::Bowl {
+                depth_m,
+                rim_m,
+                basin_ref,
+                runnel_m,
+                ..
+            } => {
+                let r = self.radius_m.max(1.0);
+                let u = d / r;
+                if u < 1.38 {
+                    // Gently lift any low downhill rim arc so water is always held cleanly.
+                    let rim_floor = basin_ref + rim_m + 0.28;
+                    if u >= 0.65 && u < 1.35 {
+                        let rim_w = smoothstep(0.65, 0.85, u) * (1.0 - smoothstep(1.05, 1.35, u));
+                        let lift = (rim_floor - h).max(0.0) + rim_m * 0.75;
+                        h += lift * rim_w;
+                    }
+                    if u < 0.94 {
+                        let bed = basin_ref - depth_m;
+                        let pit_w = 1.0 - smoothstep(0.24, 0.90, u);
+                        let target = h.min(rim_floor) + (bed - h.min(rim_floor)) * pit_w;
+                        h = h.min(target);
+                    }
+                }
+                // Downhill seep runnel for `spring`.
+                if runnel_m > 0.0 {
+                    let (lx, lz) = self.to_local(x, z);
+                    if lz > r * 0.35 && lz < runnel_m {
+                        let cx = self.spring_runnel_x(lz);
+                        let lat = (lx - cx).abs();
+                        if lat < 1.8 {
+                            let along = smoothstep(r * 0.35, r * 0.85, lz)
+                                * (1.0 - smoothstep(runnel_m * 0.75, runnel_m, lz));
+                            let across = 1.0 - smoothstep(0.45, 1.8, lat);
+                            h -= 0.22 * along * across;
+                        }
+                    }
+                }
+            }
+            ResolvedHabitatTerrain::Pad => {
+                let r = self.radius_m.max(1.0);
+                let outer = r * 1.35;
+                if d < outer {
+                    let w = 0.85 * (1.0 - smoothstep(r * 0.55, outer, d));
+                    h += (self.center_y - h) * w;
+                }
+            }
+        }
+        // Small root-pit hollow under `fallen_giant` root plate.
+        if let Some(pit) = self.fallen_root_pit() {
+            let pd = (x - pit[0]).hypot(z - pit[1]);
+            if pd < 2.8 {
+                let w = 1.0 - smoothstep(0.5, 2.8, pd);
+                h -= 0.45 * w;
+            }
+        }
+        // Small dug earth scoop in front of a `den` mouth.
+        if let Some((dp, dyaw)) = self.den_anchor() {
+            let (sn, cs) = dyaw.to_radians().sin_cos();
+            let sx = dp[0] + sn * 0.85;
+            let sz = dp[1] + cs * 0.85;
+            let dd = (x - sx).hypot(z - sz);
+            if dd < 2.2 {
+                let w = 1.0 - smoothstep(0.4, 2.2, dd);
+                h -= 0.40 * w;
+            }
+        }
+        h
+    }
+
+    /// Water surface level inside `pond`, `spring` pool, or `waterhole`.
+    fn water_level(&self, x: f32, z: f32) -> Option<f32> {
+        let ResolvedHabitatTerrain::Bowl {
+            water_y: Some(wy), ..
+        } = self.terrain
+        else {
+            return None;
+        };
+        let d = (x - self.at[0]).hypot(z - self.at[1]);
+        // Extend slightly into the raised rim so Engine's water plane is smoothly
+        // clipped by the sculpted terrain shoreline rather than coarse grid cells.
+        (d < self.radius_m * 1.10).then_some(wy)
+    }
+
+    /// Whether wild trees should be suppressed at `(x, z)` so they don't clip
+    /// into this pocket's interior or sculpted rim.
+    fn clears_trees(&self, x: f32, z: f32) -> bool {
+        let d = (x - self.at[0]).hypot(z - self.at[1]);
+        match self.kind.as_str() {
+            "glade" => d < self.radius_m * 0.92,
+            "barrow" => d < self.radius_m * 1.15,
+            "pond" | "waterhole" => d < self.radius_m * 1.18,
+            "spring" => {
+                if d < self.radius_m * 1.15 {
+                    return true;
+                }
+                if let ResolvedHabitatTerrain::Bowl { runnel_m, .. } = self.terrain {
+                    let (lx, lz) = self.to_local(x, z);
+                    if lz > 0.0 && lz < runnel_m {
+                        return (lx - self.spring_runnel_x(lz)).abs() < 2.4;
+                    }
+                }
+                false
+            }
+            "gully" | "dry_wash" => {
+                let (lx, lz) = self.to_local(x, z);
+                let half_len = self.radius_m * 0.5;
+                let hw = self.width_m.unwrap_or(8.0) * 0.5;
+                lz.abs() < half_len + 1.5 && (lx - self.cut_centerline_x(lz)).abs() < hw + 1.8
+            }
+            "tor" => d < self.radius_m * 0.85,
+            "copse" => d < self.radius_m * 0.65,
+            "thicket" => d < self.radius_m * 0.80,
+            "hedge_island" | "outcrop" | "wall_stub" | "cairn" | "acacia_island" => {
+                d < self.radius_m * 0.78
+            }
+            "fallen_giant" => {
+                let (lx, lz) = self.to_local(x, z);
+                let half = self.fallen_trunk_half();
+                lz.abs() < half + 3.0 && lx.abs() < 3.6
+            }
+            "boulder_field" => d < self.radius_m * 0.55,
+            _ => false,
+        }
+    }
+
+    /// Suppress voxel cliff-face rock blocks over sculpted habitat bowls, mounds,
+    /// and troughs so their earth/turf rims read cleanly.
+    fn suppresses_cliffs(&self, x: f32, z: f32) -> bool {
+        match self.kind.as_str() {
+            "tor" | "barrow" | "pond" | "spring" | "waterhole" => {
+                (x - self.at[0]).hypot(z - self.at[1]) < self.radius_m * 1.3
+            }
+            "gully" | "dry_wash" => {
+                let (lx, lz) = self.to_local(x, z);
+                let half_len = self.radius_m * 0.5;
+                let hw = self.width_m.unwrap_or(8.0) * 0.5;
+                lz.abs() < half_len + 2.0 && (lx - self.cut_centerline_x(lz)).abs() < hw * 1.35
+            }
+            _ => false,
+        }
+    }
+
+    /// Grass green factor (`0.0..=1.5`) applied inside this pocket.
+    fn grass_factor(&self, x: f32, z: f32) -> f32 {
+        let d = (x - self.at[0]).hypot(z - self.at[1]);
+        let r = self.radius_m.max(1.0);
+        let mut factor: f32 = match self.kind.as_str() {
+            "glade" => {
+                let w = 1.0 - smoothstep(r * 0.55, r * 1.0, d);
+                1.0 + 0.45 * w
+            }
+            "pond" => {
+                let bare = 1.0 - smoothstep(r * 0.72, r * 1.12, d);
+                (1.0 - 0.90 * bare).max(0.05)
+            }
+            "waterhole" => {
+                let bare = 1.0 - smoothstep(r * 0.85, r * 1.32, d);
+                (1.0 - 0.95 * bare).max(0.02)
+            }
+            "spring" => {
+                let mut f = 1.0f32;
+                if d < r * 0.95 {
+                    f = f.min(0.25 + 0.75 * smoothstep(r * 0.5, r * 0.95, d));
+                }
+                if let ResolvedHabitatTerrain::Bowl { runnel_m, .. } = self.terrain {
+                    let (lx, lz) = self.to_local(x, z);
+                    if lz > r * 0.3 && lz < runnel_m {
+                        let lat = (lx - self.spring_runnel_x(lz)).abs();
+                        if lat < 3.0 {
+                            let boost = (1.0 - smoothstep(0.8, 3.0, lat))
+                                * (1.0 - smoothstep(runnel_m * 0.75, runnel_m, lz));
+                            f = f.max(1.0 + 0.35 * boost);
+                        }
+                    }
+                }
+                f
+            }
+            "gully" | "dry_wash" => {
+                let (lx, lz) = self.to_local(x, z);
+                let half_len = r * 0.5;
+                let hw = self.width_m.unwrap_or(8.0) * 0.5;
+                if lz.abs() < half_len {
+                    let lat = (lx - self.cut_centerline_x(lz)).abs();
+                    let w = (1.0 - smoothstep(hw * 0.4, hw * 0.95, lat))
+                        * (1.0 - smoothstep(half_len * 0.75, half_len, lz.abs()));
+                    (1.0 - 0.85 * w).max(0.08)
+                } else {
+                    1.0
+                }
+            }
+            "thicket" => {
+                // Trodden hollow inside the dense shrub ring.
+                let w = 1.0 - smoothstep(r * 0.22, r * 0.48, d);
+                1.0 - 0.65 * w
+            }
+            "cairn" | "boulder_field" => {
+                let w = 1.0 - smoothstep(r * 0.35, r * 0.85, d);
+                1.0 - 0.50 * w
+            }
+            "acacia_island" => {
+                // Flattened dry patch right at the termite mound.
+                let (lx, lz) = self.to_local(x, z);
+                let td = (lx - 1.8).hypot(lz - 1.0);
+                if td < 3.5 {
+                    1.0 - 0.75 * (1.0 - smoothstep(1.2, 3.5, td))
+                } else {
+                    1.0
+                }
+            }
+            _ => 1.0,
+        };
+        if let Some((dp, _)) = self.den_anchor() {
+            let dd = (x - dp[0]).hypot(z - dp[1]);
+            if dd < 2.8 {
+                factor = factor.min(0.15 + 0.85 * smoothstep(1.0, 2.8, dd));
+            }
+        }
+        factor
+    }
+
+    /// Wildflower/tussock factor (`0.0..=1.8`) applied inside this pocket.
+    fn wild_factor(&self, x: f32, z: f32) -> f32 {
+        let d = (x - self.at[0]).hypot(z - self.at[1]);
+        let r = self.radius_m.max(1.0);
+        match self.kind.as_str() {
+            "glade" => {
+                let w = 1.0 - smoothstep(r * 0.55, r * 1.0, d);
+                1.0 + 0.75 * w
+            }
+            "pond" | "waterhole" | "gully" | "dry_wash" => self.grass_factor(x, z).min(1.0),
+            _ => 1.0,
+        }
+    }
+
+    /// Ragged ground paint patina at `(x, z)`, if any.
+    fn paint_at(&self, x: f32, z: f32) -> Option<(HabitatPaint, f32)> {
+        let r = self.radius_m.max(1.0);
+        let d = (x - self.at[0]).hypot(z - self.at[1]);
+        let ragged = fbm2(self.seed as u64 ^ 0x5A17, x * 0.14, z * 0.14, 2) * 0.22;
+        let mut best: Option<(HabitatPaint, f32)> = None;
+        let mut consider = |kind: HabitatPaint, s: f32| {
+            let s = s.clamp(0.0, 1.0);
+            if s > 0.02 && best.is_none_or(|(_, b)| s > b) {
+                best = Some((kind, s));
+            }
+        };
+
+        match self.kind.as_str() {
+            "copse" => {
+                let u = d / r + ragged;
+                consider(
+                    HabitatPaint::ForestLitter,
+                    0.78 * (1.0 - smoothstep(0.45, 0.96, u)),
+                );
+            }
+            "thicket" => {
+                let u = d / r + ragged * 0.7;
+                consider(
+                    HabitatPaint::TroddenEarth,
+                    0.72 * (1.0 - smoothstep(0.20, 0.52, u)),
+                );
+            }
+            "tor" | "outcrop" | "boulder_field" => {
+                let u = d / r + ragged;
+                consider(
+                    HabitatPaint::RegionTalus,
+                    0.68 * (1.0 - smoothstep(0.42, 0.95, u)),
+                );
+            }
+            "gully" => {
+                let (lx, lz) = self.to_local(x, z);
+                let half_len = r * 0.5;
+                let hw = self.width_m.unwrap_or(8.0) * 0.5;
+                if lz.abs() < half_len {
+                    let lat = (lx - self.cut_centerline_x(lz)).abs();
+                    let along = 1.0 - smoothstep(half_len * 0.74, half_len, lz.abs());
+                    let bed = 1.0 - smoothstep(hw * 0.35, hw * 0.92, lat + ragged * hw);
+                    let paint = if self.region == "grom_vash_the_red_crags"
+                        || self.region == "the_eastern_bloodsteppe"
+                    {
+                        HabitatPaint::Gravel
+                    } else {
+                        HabitatPaint::RiverStones
+                    };
+                    consider(paint, 0.82 * along * bed);
+                }
+            }
+            "dry_wash" => {
+                let (lx, lz) = self.to_local(x, z);
+                let half_len = r * 0.5;
+                let hw = self.width_m.unwrap_or(10.0) * 0.5;
+                if lz.abs() < half_len {
+                    let lat = (lx - self.cut_centerline_x(lz)).abs();
+                    let along = 1.0 - smoothstep(half_len * 0.74, half_len, lz.abs());
+                    let bed = 1.0 - smoothstep(hw * 0.35, hw * 1.05, lat + ragged * hw);
+                    consider(HabitatPaint::Gravel, 0.85 * along * bed);
+                }
+            }
+            "pond" => {
+                let u = d / r + ragged * 0.5;
+                consider(HabitatPaint::Mud, 0.88 * (1.0 - smoothstep(0.68, 1.05, u)));
+                consider(
+                    HabitatPaint::MossHollow,
+                    0.55 * smoothstep(0.70, 0.92, u) * (1.0 - smoothstep(1.02, 1.28, u)),
+                );
+            }
+            "waterhole" => {
+                let u = d / r + ragged * 0.5;
+                consider(HabitatPaint::Mud, 0.90 * (1.0 - smoothstep(0.68, 1.04, u)));
+                consider(
+                    HabitatPaint::TroddenEarth,
+                    0.82 * smoothstep(0.75, 0.96, u) * (1.0 - smoothstep(1.10, 1.38, u)),
+                );
+            }
+            "spring" => {
+                let u = d / r + ragged * 0.5;
+                consider(
+                    HabitatPaint::MossHollow,
+                    0.88 * (1.0 - smoothstep(0.55, 1.15, u)),
+                );
+                if let ResolvedHabitatTerrain::Bowl { runnel_m, .. } = self.terrain {
+                    let (lx, lz) = self.to_local(x, z);
+                    if lz > 0.0 && lz < runnel_m {
+                        let lat = (lx - self.spring_runnel_x(lz)).abs();
+                        let along = 1.0 - smoothstep(runnel_m * 0.72, runnel_m, lz);
+                        consider(
+                            HabitatPaint::RiverStones,
+                            0.80 * along * (1.0 - smoothstep(0.35, 1.15, lat)),
+                        );
+                        consider(
+                            HabitatPaint::MossHollow,
+                            0.78 * along * (1.0 - smoothstep(0.85, 2.5, lat + ragged * 1.8)),
+                        );
+                    }
+                }
+            }
+            "fallen_giant" => {
+                if let Some(pit) = self.fallen_root_pit() {
+                    let pd = (x - pit[0]).hypot(z - pit[1]);
+                    consider(
+                        HabitatPaint::MossHollow,
+                        0.78 * (1.0 - smoothstep(1.0, 3.2, pd + ragged * 2.0)),
+                    );
+                }
+                let (lx, lz) = self.to_local(x, z);
+                let half = self.fallen_trunk_half();
+                if lz.abs() < half + 1.5 && lx.abs() < 3.4 {
+                    consider(
+                        HabitatPaint::ForestLitter,
+                        0.62 * (1.0 - smoothstep(1.0, 3.2, lx.abs())),
+                    );
+                }
+            }
+            "glade" => {
+                let u = d / r + ragged;
+                consider(
+                    HabitatPaint::MeadowGlade,
+                    0.85 * (1.0 - smoothstep(0.45, 0.98, u)),
+                );
+            }
+            "cairn" => {
+                let u = d / r + ragged * 0.6;
+                consider(
+                    HabitatPaint::RegionTalus,
+                    0.78 * (1.0 - smoothstep(0.35, 0.92, u)),
+                );
+            }
+            "acacia_island" => {
+                let (lx, lz) = self.to_local(x, z);
+                let td = (lx - 1.8).hypot(lz - 1.0);
+                consider(
+                    HabitatPaint::RedDust,
+                    0.86 * (1.0 - smoothstep(1.1, 3.8, td + ragged * 2.0)),
+                );
+            }
+            "wall_stub" => {
+                let u = d / r + ragged;
+                consider(
+                    HabitatPaint::MossHollow,
+                    0.45 * (1.0 - smoothstep(0.25, 0.72, u)),
+                );
+            }
+            "barrow" => {
+                // Trodden stone threshold right outside the barrow doorway.
+                let door = self.to_world(0.0, r * 0.85);
+                let dd = (x - door[0]).hypot(z - door[1]);
+                consider(
+                    HabitatPaint::RegionBank,
+                    0.65 * (1.0 - smoothstep(0.9, 2.8, dd)),
+                );
+            }
+            _ => {}
+        }
+
+        if let Some((dp, dyaw)) = self.den_anchor() {
+            let (sn, cs) = dyaw.to_radians().sin_cos();
+            let ax = dp[0] + sn * 1.0;
+            let az = dp[1] + cs * 1.0;
+            let dd = (x - ax).hypot(z - az);
+            consider(
+                HabitatPaint::TroddenEarth,
+                0.85 * (1.0 - smoothstep(0.8, 2.8, dd + ragged * 1.4)),
+            );
+        }
+
+        best
+    }
+}
+
+/// Spatial bucket index over all compiled habitat pockets and camp pads,
+/// enabling O(1) terrain shaping, water, ground paint, and per-tile streaming.
+#[derive(Clone, Debug)]
+pub struct HabitatPocketPlan {
+    pub pockets: Vec<ResolvedHabitatPocket>,
+    pads: Vec<ResolvedCampPad>,
+    x0: f32,
+    z0: f32,
+    cell: f32,
+    nx: usize,
+    nz: usize,
+    pocket_buckets: Vec<Vec<u32>>,
+    pad_buckets: Vec<Vec<u32>>,
+}
+
+impl Default for HabitatPocketPlan {
+    fn default() -> Self {
+        Self {
+            pockets: Vec::new(),
+            pads: Vec::new(),
+            x0: 0.0,
+            z0: 0.0,
+            cell: HABITAT_BUCKET_M,
+            nx: 0,
+            nz: 0,
+            pocket_buckets: Vec::new(),
+            pad_buckets: Vec::new(),
+        }
+    }
+}
+
+impl HabitatPocketPlan {
+    /// Compile all placed habitat pockets and camp pads on the un-shaped
+    /// `continent` into a spatially indexed plan.
+    pub fn compile(
+        continent: &Continent,
+        placed: &[PlacedPocket],
+        kinds: &PocketKinds,
+        camp_pads: &[CampPad],
+    ) -> Self {
+        let mut pockets = Vec::with_capacity(placed.len());
+        for pk in placed {
+            let [x, z] = pk.at;
+            let center_y = continent.height(x, z);
+            let mut rng = Rng::new(pk.seed as u64 ^ 0x4AB1_7A70);
+
+            // Auto-align directional water/cut features to downhill gradient when slope > 0.04.
+            let yaw_deg = if matches!(pk.kind.as_str(), "gully" | "dry_wash" | "spring") {
+                let gx = (continent.height(x + 4.0, z) - continent.height(x - 4.0, z)) / 8.0;
+                let gz = (continent.height(x, z + 4.0) - continent.height(x, z - 4.0)) / 8.0;
+                if gx.hypot(gz) > 0.04 {
+                    (-gx).atan2(-gz).to_degrees().rem_euclid(360.0)
+                } else {
+                    pk.yaw_deg
+                }
+            } else {
+                pk.yaw_deg
+            };
+
+            let spec = kinds
+                .kinds
+                .get(&pk.kind)
+                .map(|k| &k.terrain)
+                .unwrap_or(&HabitatTerrainSpec::None);
+
+            let terrain = match *spec {
+                HabitatTerrainSpec::None => ResolvedHabitatTerrain::None,
+                HabitatTerrainSpec::Mound { height_m } => ResolvedHabitatTerrain::Mound {
+                    height_m: rng.range(height_m),
+                    flat_top: pk.kind == "tor",
+                },
+                HabitatTerrainSpec::Cut { depth_m } => {
+                    let depth = rng.range(depth_m);
+                    let width = pk.width_m.unwrap_or(8.0);
+                    let sign = if pk.seed & 1 == 0 { 1.0 } else { -1.0 };
+                    let frac = if pk.kind == "gully" { 0.35 } else { 0.25 };
+                    ResolvedHabitatTerrain::Cut {
+                        depth_m: depth,
+                        width_m: width,
+                        bend_amp: sign * width * frac,
+                    }
+                }
+                HabitatTerrainSpec::Bowl { depth_m, rim_m } => {
+                    let depth = rng.range(depth_m);
+                    let r = pk.radius_m.max(1.0);
+                    let mut min_rim = center_y;
+                    for k in 0..12 {
+                        let a = k as f32 * std::f32::consts::TAU / 12.0;
+                        let rh = continent.height(x + r * 0.88 * a.cos(), z + r * 0.88 * a.sin());
+                        min_rim = min_rim.min(rh);
+                    }
+                    let basin_ref = center_y.min(min_rim);
+                    let water_y = match pk.kind.as_str() {
+                        "pond" => Some(basin_ref - depth * 0.28),
+                        "waterhole" => Some(basin_ref - depth * 0.42),
+                        "spring" => Some(basin_ref - depth * 0.32),
+                        _ => Some(basin_ref - depth * 0.30),
+                    };
+                    let runnel_m = if pk.kind == "spring" {
+                        rng.range([12.0, 25.0])
+                    } else {
+                        0.0
+                    };
+                    ResolvedHabitatTerrain::Bowl {
+                        depth_m: depth,
+                        rim_m,
+                        basin_ref,
+                        water_y,
+                        runnel_m,
+                    }
+                }
+                HabitatTerrainSpec::Pad => ResolvedHabitatTerrain::Pad,
+            };
+
+            // Conservative world AABB covering terrain shaping, runnel, and props.
+            let reach = match terrain {
+                ResolvedHabitatTerrain::Cut {
+                    width_m, bend_amp, ..
+                } => (pk.radius_m * 0.5).hypot(width_m * 0.75 + bend_amp.abs()) + 4.0,
+                ResolvedHabitatTerrain::Bowl { runnel_m, .. } => {
+                    (pk.radius_m * 1.45).max(runnel_m + 4.0)
+                }
+                _ => pk.radius_m * 1.45 + 4.0,
+            };
+            let aabb = [x - reach, z - reach, x + reach, z + reach];
+
+            pockets.push(ResolvedHabitatPocket {
+                id: pk.id.clone(),
+                kind: pk.kind.clone(),
+                region: pk.region.clone(),
+                at: pk.at,
+                center_y,
+                radius_m: pk.radius_m,
+                width_m: pk.width_m,
+                yaw_deg,
+                seed: pk.seed,
+                den: pk.den,
+                terrain,
+                aabb,
+            });
+        }
+
+        let pads: Vec<ResolvedCampPad> = camp_pads
+            .iter()
+            .filter(|p| p.radius_m > 0.0)
+            .map(|p| {
+                let outer = p.radius_m * 1.4;
+                ResolvedCampPad {
+                    at: p.at,
+                    center_y: continent.height(p.at[0], p.at[1]),
+                    radius_m: p.radius_m,
+                    aabb: [
+                        p.at[0] - outer,
+                        p.at[1] - outer,
+                        p.at[0] + outer,
+                        p.at[1] + outer,
+                    ],
+                }
+            })
+            .collect();
+
+        if pockets.is_empty() && pads.is_empty() {
+            return Self::default();
+        }
+
+        let (mut min_x, mut min_z) = (f32::MAX, f32::MAX);
+        let (mut max_x, mut max_z) = (f32::MIN, f32::MIN);
+        for b in pockets.iter().map(|p| p.aabb).chain(pads.iter().map(|p| p.aabb)) {
+            min_x = min_x.min(b[0]);
+            min_z = min_z.min(b[1]);
+            max_x = max_x.max(b[2]);
+            max_z = max_z.max(b[3]);
+        }
+        let cell = HABITAT_BUCKET_M;
+        let x0 = (min_x / cell).floor() * cell;
+        let z0 = (min_z / cell).floor() * cell;
+        let nx = (((max_x - x0) / cell).ceil() as usize).max(1) + 1;
+        let nz = (((max_z - z0) / cell).ceil() as usize).max(1) + 1;
+        let mut pocket_buckets = vec![Vec::new(); nx * nz];
+        let mut pad_buckets = vec![Vec::new(); nx * nz];
+
+        let cell_of = |x: f32, z: f32| -> (isize, isize) {
+            (((x - x0) / cell).floor() as isize, ((z - z0) / cell).floor() as isize)
+        };
+        for (idx, p) in pockets.iter().enumerate() {
+            let (i0, j0) = cell_of(p.aabb[0], p.aabb[1]);
+            let (i1, j1) = cell_of(p.aabb[2], p.aabb[3]);
+            for j in j0.max(0)..=j1.min(nz as isize - 1) {
+                for i in i0.max(0)..=i1.min(nx as isize - 1) {
+                    pocket_buckets[j as usize * nx + i as usize].push(idx as u32);
+                }
+            }
+        }
+        for (idx, p) in pads.iter().enumerate() {
+            let (i0, j0) = cell_of(p.aabb[0], p.aabb[1]);
+            let (i1, j1) = cell_of(p.aabb[2], p.aabb[3]);
+            for j in j0.max(0)..=j1.min(nz as isize - 1) {
+                for i in i0.max(0)..=i1.min(nx as isize - 1) {
+                    pad_buckets[j as usize * nx + i as usize].push(idx as u32);
+                }
+            }
+        }
+
+        Self {
+            pockets,
+            pads,
+            x0,
+            z0,
+            cell,
+            nx,
+            nz,
+            pocket_buckets,
+            pad_buckets,
+        }
+    }
+
+    #[inline]
+    fn bucket_index(&self, x: f32, z: f32) -> Option<usize> {
+        if self.nx == 0 || self.nz == 0 {
+            return None;
+        }
+        let i = ((x - self.x0) / self.cell).floor() as isize;
+        let j = ((z - self.z0) / self.cell).floor() as isize;
+        if i < 0 || j < 0 || i >= self.nx as isize || j >= self.nz as isize {
+            return None;
+        }
+        Some(j as usize * self.nx + i as usize)
+    }
+
+    #[inline]
+    fn pockets_in_bucket(&self, x: f32, z: f32) -> &[u32] {
+        self.bucket_index(x, z)
+            .map_or(&[], |k| self.pocket_buckets[k].as_slice())
+    }
+
+    #[inline]
+    fn pads_in_bucket(&self, x: f32, z: f32) -> &[u32] {
+        self.bucket_index(x, z)
+            .map_or(&[], |k| self.pad_buckets[k].as_slice())
+    }
+
+    /// Indices of all pockets whose AABB overlaps `[min, max]`, sorted and
+    /// deduplicated.
+    pub fn in_tile(&self, min: P2, max: P2) -> Vec<usize> {
+        if self.nx == 0 || self.nz == 0 {
+            return Vec::new();
+        }
+        let i0 = ((min[0] - self.x0) / self.cell).floor() as isize;
+        let j0 = ((min[1] - self.z0) / self.cell).floor() as isize;
+        let i1 = ((max[0] - self.x0) / self.cell).floor() as isize;
+        let j1 = ((max[1] - self.z0) / self.cell).floor() as isize;
+        if i1 < 0 || j1 < 0 || i0 >= self.nx as isize || j0 >= self.nz as isize {
+            return Vec::new();
+        }
+        let mut out = Vec::new();
+        for j in j0.max(0)..=j1.min(self.nz as isize - 1) {
+            for i in i0.max(0)..=i1.min(self.nx as isize - 1) {
+                for &idx in &self.pocket_buckets[j as usize * self.nx + i as usize] {
+                    let b = &self.pockets[idx as usize].aabb;
+                    if b[2] >= min[0] && b[0] <= max[0] && b[3] >= min[1] && b[1] <= max[1] {
+                        out.push(idx as usize);
+                    }
+                }
+            }
+        }
+        out.sort_unstable();
+        out.dedup();
+        out
+    }
+
+    /// All pockets whose AABB contains `(x, z)` (zero-allocation iterator).
+    pub fn overlaps(&self, x: f32, z: f32) -> impl Iterator<Item = &ResolvedHabitatPocket> {
+        self.pockets_in_bucket(x, z)
+            .iter()
+            .filter_map(move |&idx| {
+                let p = &self.pockets[idx as usize];
+                let b = &p.aabb;
+                (x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3]).then_some(p)
+            })
+    }
+
+    /// Apply habitat pocket terrain shaping and camp pad flattening to `base_h`.
+    pub fn shape_height(&self, x: f32, z: f32, mut base_h: f32) -> f32 {
+        for p in self.overlaps(x, z) {
+            base_h = p.shape_height(x, z, base_h);
+        }
+        for &idx in self.pads_in_bucket(x, z) {
+            let pad = &self.pads[idx as usize];
+            let b = &pad.aabb;
+            if x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3] {
+                let d = (x - pad.at[0]).hypot(z - pad.at[1]);
+                let outer = pad.radius_m * 1.35;
+                if d < outer {
+                    let w = 0.85 * (1.0 - smoothstep(pad.radius_m * 0.55, outer, d));
+                    base_h += (pad.center_y - base_h) * w;
+                }
+            }
+        }
+        base_h
+    }
+
+    /// Still water surface inside a `pond`, `spring` pool, or `waterhole`.
+    pub fn water_level(&self, x: f32, z: f32) -> Option<f32> {
+        for p in self.overlaps(x, z) {
+            if let Some(wy) = p.water_level(x, z) {
+                return Some(wy);
+            }
+        }
+        None
+    }
+
+    /// Whether wild trees should be suppressed at `(x, z)` for a habitat pocket.
+    pub fn clear_trees(&self, x: f32, z: f32) -> bool {
+        self.overlaps(x, z).any(|p| p.clears_trees(x, z))
+    }
+
+    /// Whether harsh voxel cliff blocks should be suppressed at `(x, z)`.
+    pub fn suppress_cliffs(&self, x: f32, z: f32) -> bool {
+        self.overlaps(x, z).any(|p| p.suppresses_cliffs(x, z))
+    }
+
+    /// Grass multiplier (`0..=1.5`) at `(x, z)`.
+    pub fn grass_factor(&self, x: f32, z: f32) -> f32 {
+        let mut f = 1.0f32;
+        for p in self.overlaps(x, z) {
+            let pf = p.grass_factor(x, z);
+            if pf < 1.0 {
+                f = f.min(pf);
+            } else if pf > 1.0 {
+                f = f.max(pf);
+            }
+        }
+        f
+    }
+
+    /// Wildflower/tussock multiplier (`0..=1.8`) at `(x, z)`.
+    pub fn wild_factor(&self, x: f32, z: f32) -> f32 {
+        let mut f = 1.0f32;
+        for p in self.overlaps(x, z) {
+            let pf = p.wild_factor(x, z);
+            if pf < 1.0 {
+                f = f.min(pf);
+            } else if pf > 1.0 {
+                f = f.max(pf);
+            }
+        }
+        f
+    }
+
+    /// Strongest habitat pocket ground patina at `(x, z)`, if any.
+    pub fn paint_at(&self, x: f32, z: f32) -> Option<(HabitatPaint, f32)> {
+        let mut best: Option<(HabitatPaint, f32)> = None;
+        for p in self.overlaps(x, z) {
+            if let Some((kind, s)) = p.paint_at(x, z) {
+                if best.is_none_or(|(_, b)| s > b) {
+                    best = Some((kind, s));
+                }
+            }
+        }
+        best
+    }
+}
+
