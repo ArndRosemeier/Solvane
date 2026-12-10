@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.220 (2026-12-10)
+- **The land round Valenport is a white limestone hinterland** (world bible ch03 section 1; concept views and paint-overs in `calibration/regions/valenport`): golden summer grass over red terra rossa earth with dry garrigue patches, olive groves and a few stubble fields behind white dry-stone walls, limestone outcrops and screes, terraced swells and knolls, umbrella stone pines, cypress avenues along the roads, grey-green maquis and herbs. New ground sets `terra_rossa` and `garrigue`; `olive` and `stone_pine` tree kinds (stand-ins until Engine's own species land).
+
 ## 0.219 (2026-12-10)
 - **Fen moss up close looks like moss** (Engine 0.264): the beards are narrow, see-through strands of thin threads with ragged tips, two crossed cards each, a lighter grey-green than the bark, instead of dark flat flags. Distant fen woods keep their dense shroud.
 
