@@ -685,7 +685,7 @@ fn apply_grade(world: &mut World, l: &RegionLight, roofed: f32) -> EngineResult<
         shadows: Vec3::from_array(g.shadows),
         highlights: Vec3::from_array(g.highlights),
         vignette: g.vignette,
-        ..ColorGrade::NEUTRAL
+        colors: g.color_mix(),
     })
 }
 
@@ -1497,6 +1497,11 @@ fn start_play(
             .unwrap_or("veridia")
             .to_lowercase(),
     );
+    let weather_file =
+        solvane_game::weather::WeatherFile::load(&world_dir.join("weather.json")).map_err(bad)?;
+    let weather_override = solvane_game::weather::WeatherOverride::from_env().map_err(bad)?;
+    let mut weather_sys =
+        solvane_game::weather::WeatherSystem::new(weather_file, weather_override);
     let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
     host.set_quests(quest_book.clone());
     host.set_quest_places(quest_places(&continent.map, &quest_book)?);
@@ -2298,6 +2303,12 @@ fn start_play(
         if std::mem::take(&mut first) {
             world.set_view_distance(4000.0)?;
             apply_light(world, &light, hour)?;
+            let init_wx = weather_sys.sample(&continent, hour, 0.0, 0.0, false);
+            if let Some(mut sky) = world.physical_sky() {
+                sky.weather = init_wx.sky_weather(air_follow.is_some(), light.air);
+                world.set_physical_sky(Some(sky));
+            }
+            world.set_wind(init_wx.wind)?;
             world.set_moons(moons.iter().map(moon_spec).collect())?;
             world.set_eye_adaptation(Some(EyeAdaptation::default()));
             world.set_weathering(Weathering::new(0.6, 0.7)?.edge_width(0.05)?);
@@ -2716,12 +2727,39 @@ fn start_play(
         world.report("coop_code", coop_code.clone().unwrap_or_default());
         world.report("friends_joined", friends_joined);
         parts.mark(world, "intents and rules");
-        // The sky follows the world clock.
+        // The sky and regional weather follow the world clock.
         if let Some(mut sky) = world.physical_sky() {
             let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);
             sky.hour = hour;
             sky.day = day;
             world.set_physical_sky(Some(sky));
+            let eye = world.camera().eye();
+            let forward = (world.camera().target() - eye).normalize_or(Vec3::Z);
+            let in_dungeon = continent.dungeon_at(eye.x, eye.z).is_some_and(|w| {
+                w.open(eye.to_array()) > 0.0 && continent.height(eye.x, eye.z) - eye.y > 4.0
+            });
+            let sheltered = cam.indoors > 0.5 || in_dungeon;
+            let world_time_hours = day * 24.0 + hour;
+            let wx = weather_sys.update(
+                world,
+                &continent,
+                world_time_hours,
+                eye,
+                forward,
+                sheltered,
+                air_follow.is_some(),
+                light.air,
+                frame.dt,
+            )?;
+            if let Some(msg) = wx.notice {
+                combat_hud.say(msg.into(), "quiet");
+            }
+            world.report("weather", wx.state.report_label());
+            world.report("weather_rain", wx.state.sky.rain);
+            world.report("weather_wetness", world.wetness());
+            world.report("weather_star_ash", wx.state.star_ash_intensity);
+            world.report("weather_meteors", wx.active_meteors as u32);
+            parts.mark(world, "weather");
             world.report("sky_hour", hour);
             let l = world.light().clone();
             world.report(
@@ -2743,11 +2781,11 @@ fn start_play(
             }
             apply_grade(world, &light, cam.indoors)?;
             if let (Some(follow), Some(base)) = (air_follow.as_mut(), light.atmosphere.as_ref()) {
-                let eye = world.camera().eye();
                 let base_want = air_at(&continent, &region_airs, base, eye.x, eye.z);
-                let want = pocket_world
+                let pocket_want = pocket_world
                     .as_ref()
                     .map_or(base_want.clone(), |pw| pw.pocket_air_blend(&base_want, eye));
+                let want = wx.state.modulate_air(&pocket_want);
                 if let Some(a) = follow.step(&want, frame.dt) {
                     world.set_atmosphere(Some(atmosphere(a)))?;
                 }
@@ -3144,7 +3182,13 @@ fn start_play(
         }
         parts.mark(world, "wildlife and small life");
         if let Some(pw) = pocket_world.as_mut() {
-            pw.update(world, world.camera().eye(), hour, frame.dt)?;
+            pw.update(
+                world,
+                world.camera().eye(),
+                hour,
+                weather_sys.last_state().star_ash_intensity,
+                frame.dt,
+            )?;
         }
         parts.mark(world, "pockets");
         // The air of the place (its bed, birds, a forge near) and who calls.

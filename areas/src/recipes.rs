@@ -85,6 +85,13 @@ pub struct ReliefSpec {
     /// between broad flats).
     #[serde(default = "terrace_bank")]
     pub terrace_bank: f32,
+    /// Wet hollows between the knolls (a fen's pools): 0..1, the share of
+    /// the low ground they take. They lie in the bank set, without grass.
+    #[serde(default)]
+    pub hollows: f32,
+    /// How deep the hollows dip, metres.
+    #[serde(default)]
+    pub hollow_m: f32,
 }
 
 fn swell_scale() -> f32 {
@@ -288,6 +295,10 @@ pub struct GroundRecipe {
     /// (0: the region's `look.wild` everywhere instead).
     #[serde(default)]
     pub tufts: f32,
+    /// How green and grassy its open ground is, 0..1, instead of the map's
+    /// `look.green` (a fen's peat shows through thin grass).
+    #[serde(default)]
+    pub green: Option<f32>,
     /// Bare flat rock: mesa tops, and outcrops breaking through the floor.
     pub top: PaintSet,
     /// Share of the open floor where rock breaks through, 0..1.

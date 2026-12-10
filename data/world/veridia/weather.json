@@ -1,0 +1,104 @@
+{
+  "note": "Regional climate profiles, Star-Ash clear-night drift parameters, and Pale Crown shooting star cadence for Veridia (world bible 01 §2.4, 05 §2.1 & §2.4). Read by game/src/weather.rs. Zero churn to map.json, knowledge.json, or atlas.json.",
+  "default_climate": "highland",
+  "seed": 61204,
+  "fade_fraction": 0.35,
+  "star_ash": {
+    "night_chance": 0.22,
+    "min_night_weight": 0.65,
+    "max_cloud_cover": 0.35,
+    "mote_rate": 16.0,
+    "glint_rate": 2.2,
+    "mote_color": [220, 228, 242],
+    "glint_color": [232, 240, 255],
+    "glint_emissive": 1.45,
+    "anomaly_boost_max": 0.55
+  },
+  "shooting_stars": {
+    "normal_interval_s": [25.0, 55.0],
+    "star_ash_interval_s": [8.0, 16.0],
+    "duration_s": [0.45, 0.85],
+    "elevation_deg": [22.0, 72.0],
+    "radius_m": [360.0, 480.0],
+    "max_daylight": 0.25,
+    "max_cloud_cover": 0.65,
+    "max_rain": 0.1,
+    "glow": 1.55,
+    "color": [220, 228, 242]
+  },
+  "climates": {
+    "coastal": {
+      "note": "Valenport, Suncoast Downs, and the Sundered Coast: clear sun -> coastal overcast -> passing sea squall -> sunlit clearing mist. Slot 5 covers Day 0 afternoon so new games and default daytime captures start in fair sun.",
+      "slot_hours": 3.0,
+      "morning_mist": 0.16,
+      "sequence": [
+        { "kind": "clear",    "cover": 0.34, "density": 0.45, "dark": 0.0,  "sun": 0.98, "fog": 0.0,  "rain": 0.0,  "wind": 0.62, "haze_mult": 1.0,  "distance_scale_mult": 1.0,  "haze_height_mult": 1.0 },
+        { "kind": "clear",    "cover": 0.42, "density": 0.50, "dark": 0.0,  "sun": 0.94, "fog": 0.0,  "rain": 0.0,  "wind": 0.70, "haze_mult": 1.02, "distance_scale_mult": 1.0,  "haze_height_mult": 1.0 },
+        { "kind": "overcast", "cover": 0.84, "density": 0.76, "dark": 0.26, "sun": 0.32, "fog": 0.06, "rain": 0.0,  "wind": 1.05, "haze_mult": 1.24, "distance_scale_mult": 1.08, "haze_height_mult": 0.92 },
+        { "kind": "squall",   "cover": 0.98, "density": 0.92, "dark": 0.60, "sun": 0.10, "fog": 0.25, "rain": 0.88, "wind": 1.85, "haze_mult": 1.65, "distance_scale_mult": 1.22, "haze_height_mult": 0.82 },
+        { "kind": "mist",     "cover": 0.50, "density": 0.52, "dark": 0.05, "sun": 0.78, "fog": 0.14, "rain": 0.0,  "wind": 0.72, "haze_mult": 1.44, "distance_scale_mult": 1.14, "haze_height_mult": 0.78 },
+        { "kind": "clear",    "cover": 0.50, "density": 0.52, "dark": 0.0,  "sun": 0.96, "fog": 0.0,  "rain": 0.0,  "wind": 0.65, "haze_mult": 1.0,  "distance_scale_mult": 1.0,  "haze_height_mult": 1.0 },
+        { "kind": "clear",    "cover": 0.24, "density": 0.38, "dark": 0.0,  "sun": 1.0,  "fog": 0.0,  "rain": 0.0,  "wind": 0.52, "haze_mult": 0.96, "distance_scale_mult": 0.98, "haze_height_mult": 1.02 },
+        { "kind": "overcast", "cover": 0.78, "density": 0.72, "dark": 0.22, "sun": 0.38, "fog": 0.05, "rain": 0.0,  "wind": 0.92, "haze_mult": 1.20, "distance_scale_mult": 1.06, "haze_height_mult": 0.94 },
+        { "kind": "rain",     "cover": 0.92, "density": 0.84, "dark": 0.42, "sun": 0.18, "fog": 0.16, "rain": 0.56, "wind": 1.32, "haze_mult": 1.48, "distance_scale_mult": 1.16, "haze_height_mult": 0.86 },
+        { "kind": "mist",     "cover": 0.46, "density": 0.50, "dark": 0.04, "sun": 0.82, "fog": 0.12, "rain": 0.0,  "wind": 0.68, "haze_mult": 1.38, "distance_scale_mult": 1.12, "haze_height_mult": 0.80 },
+        { "kind": "clear",    "cover": 0.26, "density": 0.40, "dark": 0.0,  "sun": 1.0,  "fog": 0.0,  "rain": 0.0,  "wind": 0.55, "haze_mult": 0.98, "distance_scale_mult": 1.0,  "haze_height_mult": 1.0 },
+        { "kind": "overcast", "cover": 0.74, "density": 0.68, "dark": 0.18, "sun": 0.42, "fog": 0.04, "rain": 0.0,  "wind": 0.86, "haze_mult": 1.18, "distance_scale_mult": 1.05, "haze_height_mult": 0.95 }
+      ]
+    },
+    "highland": {
+      "note": "Pineward March, Brambleford Vale, Amber Riverlands, and Duskhollow Fen: highland sun -> valley morning mist / overcast -> gentle rain -> clearing.",
+      "slot_hours": 3.0,
+      "morning_mist": 0.36,
+      "sequence": [
+        { "kind": "mist",     "cover": 0.52, "density": 0.56, "dark": 0.06, "sun": 0.72, "fog": 0.16, "rain": 0.0,  "wind": 0.45, "haze_mult": 1.50, "distance_scale_mult": 1.16, "haze_height_mult": 0.72 },
+        { "kind": "clear",    "cover": 0.36, "density": 0.46, "dark": 0.0,  "sun": 0.96, "fog": 0.0,  "rain": 0.0,  "wind": 0.52, "haze_mult": 1.0,  "distance_scale_mult": 1.0,  "haze_height_mult": 1.0 },
+        { "kind": "clear",    "cover": 0.42, "density": 0.50, "dark": 0.0,  "sun": 0.92, "fog": 0.0,  "rain": 0.0,  "wind": 0.56, "haze_mult": 1.02, "distance_scale_mult": 1.0,  "haze_height_mult": 1.0 },
+        { "kind": "overcast", "cover": 0.86, "density": 0.76, "dark": 0.24, "sun": 0.30, "fog": 0.08, "rain": 0.0,  "wind": 0.74, "haze_mult": 1.28, "distance_scale_mult": 1.09, "haze_height_mult": 0.88 },
+        { "kind": "rain",     "cover": 0.92, "density": 0.82, "dark": 0.38, "sun": 0.18, "fog": 0.18, "rain": 0.50, "wind": 1.02, "haze_mult": 1.52, "distance_scale_mult": 1.18, "haze_height_mult": 0.80 },
+        { "kind": "clear",    "cover": 0.44, "density": 0.48, "dark": 0.0,  "sun": 0.95, "fog": 0.02, "rain": 0.0,  "wind": 0.54, "haze_mult": 1.05, "distance_scale_mult": 1.02, "haze_height_mult": 0.96 },
+        { "kind": "clear",    "cover": 0.22, "density": 0.36, "dark": 0.0,  "sun": 1.0,  "fog": 0.0,  "rain": 0.0,  "wind": 0.42, "haze_mult": 0.96, "distance_scale_mult": 0.98, "haze_height_mult": 1.02 },
+        { "kind": "mist",     "cover": 0.56, "density": 0.58, "dark": 0.08, "sun": 0.68, "fog": 0.18, "rain": 0.0,  "wind": 0.46, "haze_mult": 1.54, "distance_scale_mult": 1.18, "haze_height_mult": 0.70 },
+        { "kind": "overcast", "cover": 0.82, "density": 0.74, "dark": 0.22, "sun": 0.34, "fog": 0.08, "rain": 0.0,  "wind": 0.72, "haze_mult": 1.26, "distance_scale_mult": 1.08, "haze_height_mult": 0.88 },
+        { "kind": "rain",     "cover": 0.90, "density": 0.82, "dark": 0.40, "sun": 0.16, "fog": 0.19, "rain": 0.54, "wind": 1.08, "haze_mult": 1.56, "distance_scale_mult": 1.19, "haze_height_mult": 0.78 },
+        { "kind": "mist",     "cover": 0.48, "density": 0.54, "dark": 0.05, "sun": 0.76, "fog": 0.14, "rain": 0.0,  "wind": 0.48, "haze_mult": 1.42, "distance_scale_mult": 1.13, "haze_height_mult": 0.76 },
+        { "kind": "clear",    "cover": 0.26, "density": 0.40, "dark": 0.0,  "sun": 0.98, "fog": 0.0,  "rain": 0.0,  "wind": 0.46, "haze_mult": 0.98, "distance_scale_mult": 1.0,  "haze_height_mult": 1.0 }
+      ]
+    },
+    "arid": {
+      "note": "Red Crags, Eastern Bloodsteppe, and Ashen Marches: mostly dry sun -> dusty high clouds -> rare brief desert shower -> dry clearing.",
+      "slot_hours": 3.0,
+      "morning_mist": 0.05,
+      "sequence": [
+        { "kind": "clear",    "cover": 0.18, "density": 0.30, "dark": 0.0,  "sun": 1.0,  "fog": 0.0,  "rain": 0.0,  "wind": 0.72, "haze_mult": 1.0,  "distance_scale_mult": 1.0,  "haze_height_mult": 1.0 },
+        { "kind": "clear",    "cover": 0.22, "density": 0.34, "dark": 0.0,  "sun": 1.0,  "fog": 0.0,  "rain": 0.0,  "wind": 0.78, "haze_mult": 1.04, "distance_scale_mult": 1.02, "haze_height_mult": 1.0 },
+        { "kind": "clear",    "cover": 0.28, "density": 0.38, "dark": 0.0,  "sun": 0.96, "fog": 0.0,  "rain": 0.0,  "wind": 0.85, "haze_mult": 1.08, "distance_scale_mult": 1.03, "haze_height_mult": 1.0 },
+        { "kind": "overcast", "cover": 0.62, "density": 0.56, "dark": 0.12, "sun": 0.58, "fog": 0.04, "rain": 0.0,  "wind": 1.15, "haze_mult": 1.32, "distance_scale_mult": 1.12, "haze_height_mult": 0.94 },
+        { "kind": "clear",    "cover": 0.24, "density": 0.34, "dark": 0.0,  "sun": 0.98, "fog": 0.0,  "rain": 0.0,  "wind": 0.76, "haze_mult": 1.05, "distance_scale_mult": 1.02, "haze_height_mult": 1.0 },
+        { "kind": "clear",    "cover": 0.20, "density": 0.32, "dark": 0.0,  "sun": 1.0,  "fog": 0.0,  "rain": 0.0,  "wind": 0.70, "haze_mult": 1.0,  "distance_scale_mult": 1.0,  "haze_height_mult": 1.0 },
+        { "kind": "clear",    "cover": 0.16, "density": 0.28, "dark": 0.0,  "sun": 1.0,  "fog": 0.0,  "rain": 0.0,  "wind": 0.62, "haze_mult": 0.96, "distance_scale_mult": 0.98, "haze_height_mult": 1.02 },
+        { "kind": "clear",    "cover": 0.24, "density": 0.35, "dark": 0.0,  "sun": 0.98, "fog": 0.0,  "rain": 0.0,  "wind": 0.75, "haze_mult": 1.04, "distance_scale_mult": 1.02, "haze_height_mult": 1.0 },
+        { "kind": "overcast", "cover": 0.72, "density": 0.64, "dark": 0.22, "sun": 0.44, "fog": 0.06, "rain": 0.0,  "wind": 1.28, "haze_mult": 1.38, "distance_scale_mult": 1.14, "haze_height_mult": 0.92 },
+        { "kind": "rain",     "cover": 0.80, "density": 0.70, "dark": 0.32, "sun": 0.28, "fog": 0.10, "rain": 0.34, "wind": 1.35, "haze_mult": 1.44, "distance_scale_mult": 1.16, "haze_height_mult": 0.88 },
+        { "kind": "clear",    "cover": 0.30, "density": 0.38, "dark": 0.0,  "sun": 0.94, "fog": 0.02, "rain": 0.0,  "wind": 0.82, "haze_mult": 1.12, "distance_scale_mult": 1.04, "haze_height_mult": 0.98 },
+        { "kind": "clear",    "cover": 0.18, "density": 0.30, "dark": 0.0,  "sun": 1.0,  "fog": 0.0,  "rain": 0.0,  "wind": 0.68, "haze_mult": 1.0,  "distance_scale_mult": 1.0,  "haze_height_mult": 1.0 },
+        { "kind": "clear",    "cover": 0.20, "density": 0.32, "dark": 0.0,  "sun": 1.0,  "fog": 0.0,  "rain": 0.0,  "wind": 0.74, "haze_mult": 1.02, "distance_scale_mult": 1.0,  "haze_height_mult": 1.0 },
+        { "kind": "overcast", "cover": 0.58, "density": 0.52, "dark": 0.10, "sun": 0.62, "fog": 0.03, "rain": 0.0,  "wind": 1.08, "haze_mult": 1.26, "distance_scale_mult": 1.09, "haze_height_mult": 0.96 },
+        { "kind": "clear",    "cover": 0.22, "density": 0.34, "dark": 0.0,  "sun": 0.98, "fog": 0.0,  "rain": 0.0,  "wind": 0.72, "haze_mult": 1.02, "distance_scale_mult": 1.0,  "haze_height_mult": 1.0 },
+        { "kind": "clear",    "cover": 0.16, "density": 0.28, "dark": 0.0,  "sun": 1.0,  "fog": 0.0,  "rain": 0.0,  "wind": 0.64, "haze_mult": 0.96, "distance_scale_mult": 0.98, "haze_height_mult": 1.02 }
+      ]
+    }
+  },
+  "regions": {
+    "valenport_the_harbor_wards": { "climate": "coastal", "phase_offset_hours": 0.0, "rain_bias": 1.0, "mist_bias": 1.0, "wind_bias": 1.05 },
+    "suncoast_downs": { "climate": "coastal", "phase_offset_hours": 0.0, "rain_bias": 0.92, "mist_bias": 0.95, "wind_bias": 1.0 },
+    "the_sundered_coast_shattered_shoals": { "climate": "coastal", "phase_offset_hours": 0.9, "rain_bias": 1.12, "mist_bias": 1.15, "wind_bias": 1.18 },
+    "oakhaven_the_pineward_march": { "climate": "highland", "phase_offset_hours": 0.4, "rain_bias": 1.0, "mist_bias": 1.12, "wind_bias": 0.95 },
+    "brambleford_vale": { "climate": "highland", "phase_offset_hours": 1.1, "rain_bias": 0.92, "mist_bias": 1.08, "wind_bias": 0.86 },
+    "the_amber_riverlands": { "climate": "highland", "phase_offset_hours": 1.6, "rain_bias": 0.96, "mist_bias": 1.18, "wind_bias": 0.90 },
+    "duskhollow_fen": { "climate": "highland", "phase_offset_hours": 2.2, "rain_bias": 1.15, "mist_bias": 1.32, "wind_bias": 0.85 },
+    "grom_vash_the_red_crags": { "climate": "arid", "phase_offset_hours": 0.7, "rain_bias": 0.90, "mist_bias": 0.82, "wind_bias": 1.10 },
+    "the_eastern_bloodsteppe": { "climate": "arid", "phase_offset_hours": 1.4, "rain_bias": 0.85, "mist_bias": 0.76, "wind_bias": 1.15 },
+    "the_ashen_marches": { "climate": "arid", "phase_offset_hours": 2.0, "rain_bias": 0.95, "mist_bias": 1.05, "wind_bias": 1.05 }
+  }
+}

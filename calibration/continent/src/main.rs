@@ -122,26 +122,42 @@ fn main() -> EngineResult<()> {
     // continent region's own, following the camera. CONT_AIR=off: none.
     let light = solvane_game::look::LightFile::load(&root().join("../../data/looks/light.json"))
         .map_err(bad)?;
-    let base_air = light
-        .region("suncoast_downs")
-        .map_err(bad)?
+    let weather_file =
+        solvane_game::weather::WeatherFile::load(&data.join("world/veridia/weather.json"))
+            .map_err(bad)?;
+    let weather_override = solvane_game::weather::WeatherOverride::from_env().map_err(bad)?;
+    let mut weather_sys =
+        solvane_game::weather::WeatherSystem::new(weather_file, weather_override);
+    let suncoast_light = light.region("suncoast_downs").map_err(bad)?.clone();
+    let base_air = suncoast_light
         .atmosphere
         .clone()
         .filter(|_| std::env::var("CONT_AIR").map_or(true, |v| v != "off"));
     let mut air_follow: Option<solvane_game::look::AirFollow> = None;
-    let grade = light
-        .region("suncoast_downs")
-        .map_err(bad)?
-        .grade
-        .at_night(0.0);
+    let night_w = solvane_game::weather::sky_day_night(hour).0;
+    let grade = suncoast_light.grade.at_night(night_w);
+    let eye_brighter = suncoast_light.grade.eye_brighter_at_night(night_w);
+    let moons: Vec<MoonSpec> = light
+        .moons
+        .iter()
+        .map(solvane_game::sky_clock::moon_spec)
+        .collect();
     Engine::run_with_settings(
         "Solvane calibration: Veridia",
         settings,
         move |world, frame| {
             if frame.first {
-                world.set_physical_sky(Some(PhysicalSky::at_hour(hour)));
-                world.set_eye_adaptation(Some(EyeAdaptation::default()));
-                // The game's day grade, so shots look as the game does.
+                let init_wx = weather_sys.sample(&c, hour, from[0], from[1], false);
+                world.set_moons(moons.clone())?;
+                world.set_physical_sky(Some(
+                    PhysicalSky::at_hour(hour)
+                        .with_weather(init_wx.sky_weather(base_air.is_some(), 0.0)),
+                ));
+                world.set_wind(init_wx.wind)?;
+                world.set_eye_adaptation(Some(
+                    EyeAdaptation::default().range(1.0, eye_brighter)?,
+                ));
+                // The game's day/night grade, so shots look as the game does.
                 if base_air.is_some() {
                     world.set_color_grade(ColorGrade {
                         exposure: grade.exposure,
@@ -152,7 +168,7 @@ fn main() -> EngineResult<()> {
                         shadows: Vec3::from_array(grade.shadows),
                         highlights: Vec3::from_array(grade.highlights),
                         vignette: grade.vignette,
-                        ..ColorGrade::NEUTRAL
+                        colors: grade.color_mix(),
                     })?;
                 }
                 world.set_view_distance(6000.0)?;
@@ -245,8 +261,25 @@ fn main() -> EngineResult<()> {
             };
             let (yaw, pitch) = yaw_pitch(eye, look);
             world.look_first_person(eye, yaw, pitch);
+            let forward = (look - eye).normalize_or(Vec3::Z);
+            let wx = weather_sys.update(
+                world,
+                &c,
+                hour,
+                eye,
+                forward,
+                false,
+                base_air.is_some(),
+                0.0,
+                frame.dt,
+            )?;
+            world.report("weather", wx.state.report_label());
+            world.report("weather_rain", wx.state.sky.rain);
+            world.report("weather_wetness", world.wetness());
+            world.report("weather_star_ash", wx.state.star_ash_intensity);
+            world.report("weather_meteors", wx.active_meteors as u32);
             if let Some(pw) = pocket_world.as_mut() {
-                pw.update(world, eye, hour, frame.dt)?;
+                pw.update(world, eye, hour, wx.state.star_ash_intensity, frame.dt)?;
             }
             if let Some(base) = &base_air {
                 let parts = c
@@ -254,9 +287,10 @@ fn main() -> EngineResult<()> {
                     .map(|(r, w)| (light.air.get(&c.map.regions[r].biome).unwrap_or(base), w));
                 let region_want =
                     solvane_game::look::Air::mix(parts).unwrap_or_else(|| base.clone());
-                let want = pocket_world
+                let pocket_want = pocket_world
                     .as_ref()
                     .map_or(region_want.clone(), |pw| pw.pocket_air_blend(&region_want, eye));
+                let want = wx.state.modulate_air(&pocket_want);
                 // A jump between tour stops (or the first frame) shows the new air at once.
                 let jumped = last_eye.is_none_or(|l| l.distance(eye) > 50.0);
                 if jumped {

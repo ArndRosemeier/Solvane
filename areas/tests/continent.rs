@@ -443,7 +443,8 @@ fn suncoast_fields_stand_by_the_roads_with_walls_round_them() {
 /// Arnd (2026-12-10): no big, completely flat regions; flats stay, but with
 /// structure. In every region with a recipe, little of the land lies so
 /// level that a 200 m square stays within 2 m of a plane (a tilt still
-/// reads flat).
+/// reads flat) and a 40 m one within 1 m (hummocks and banks are structure
+/// too).
 #[test]
 fn no_region_with_a_recipe_lies_dead_flat() {
     let c = veridia();
@@ -463,24 +464,28 @@ fn no_region_with_a_recipe_lies_dead_flat() {
                 && c.lake_distance(x, z) > 250.0
                 && c.outside_patch(x, z) > 100.0
             {
-                let mut pts = vec![];
-                for i in -2..=2 {
-                    for j in -2..=2 {
-                        let (u, v) = (i as f32, j as f32);
-                        pts.push((u, v, c.height(x + u * 50.0, z + v * 50.0)));
+                // How far the land strays from its best plane over a square.
+                let bumps = |step: f32| {
+                    let mut pts = vec![];
+                    for i in -2..=2 {
+                        for j in -2..=2 {
+                            let (u, v) = (i as f32, j as f32);
+                            pts.push((u, v, c.height(x + u * step, z + v * step)));
+                        }
                     }
-                }
-                let m = pts.iter().map(|p| p.2).sum::<f32>() / 25.0;
-                let gx = pts.iter().map(|p| p.0 * (p.2 - m)).sum::<f32>() / 50.0;
-                let gz = pts.iter().map(|p| p.1 * (p.2 - m)).sum::<f32>() / 50.0;
-                let (mut lo, mut hi) = (f32::MAX, f32::MIN);
-                for p in &pts {
-                    let e = p.2 - m - gx * p.0 - gz * p.1;
-                    lo = lo.min(e);
-                    hi = hi.max(e);
-                }
+                    let m = pts.iter().map(|p| p.2).sum::<f32>() / 25.0;
+                    let gx = pts.iter().map(|p| p.0 * (p.2 - m)).sum::<f32>() / 50.0;
+                    let gz = pts.iter().map(|p| p.1 * (p.2 - m)).sum::<f32>() / 50.0;
+                    let (mut lo, mut hi) = (f32::MAX, f32::MIN);
+                    for p in &pts {
+                        let e = p.2 - m - gx * p.0 - gz * p.1;
+                        lo = lo.min(e);
+                        hi = hi.max(e);
+                    }
+                    hi - lo
+                };
                 all[r.0] += 1;
-                flat[r.0] += u32::from(hi - lo < 2.0);
+                flat[r.0] += u32::from(bumps(50.0) < 2.0 && bumps(10.0) < 1.0);
             }
             z += 100.0;
         }
