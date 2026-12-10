@@ -12,7 +12,7 @@
     },
     "scrub_share": 0.35,
     "scrub_m": 18.0,
-    "tufts": 0.6,
+    "tufts": 0.8,
     "top": {
       "set": "peat_moss",
       "tile_m": 2.5
@@ -57,15 +57,15 @@
     "swell_m": 2.5,
     "swell_scale_m": 220.0,
     "knoll_m": 2.0,
-    "knoll_scale_m": 30.0,
+    "knoll_scale_m": 26.0,
     "knoll_cover": 0.55,
     "terrace_m": 1.0,
     "terrace_bank": 0.15,
-    "hollows": 0.7,
-    "hollow_m": 0.5
+    "hollows": 0.9,
+    "hollow_m": 0.6
   },
   "scatter": {
-    "tree": "fen_willow",
+    "tree": "fen_oak",
     "shrub": "shrub",
     "rock_tint": "#7A7466",
     "talus_rocks": 0.0,
