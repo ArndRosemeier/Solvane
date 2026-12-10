@@ -1098,16 +1098,12 @@ fn generate_models() -> EngineResult<ModelSets> {
     let poplar = build_all(&[0u32, 1, 2], |&k| {
         tree_model_in_bloom(TreeSpecies::Cypress, k + 5, Bloom::new(rgb(150, 178, 82), 1.0))
     })?;
-    // Olive trees (Valenport's groves, used small as orchard trees): the
-    // oak's gnarled limbs under a dusty silver-green crown.
-    let olive = build_all(&[0u32, 1, 2], |&k| {
-        tree_model_in_bloom(TreeSpecies::Oak, k + 11, Bloom::new(rgb(156, 166, 128), 1.0))
-    })?;
-    // Umbrella (stone) pines of the limestone coast: the acacia's forked
-    // trunk under a wide flat crown, in dark pine green.
-    let stone_pine = build_all(&[0u32, 1, 2], |&k| {
-        tree_model_in_bloom(TreeSpecies::Acacia, k + 4, Bloom::new(rgb(54, 78, 40), 1.0))
-    })?;
+    // Olive trees (Valenport's groves and orchards): short, thick, twisted
+    // grey trunks under loose silver-green crowns.
+    let olive = build_all(&[0u32, 1, 2], |&k| tree_model(TreeSpecies::Olive, k + 11))?;
+    // Umbrella (stone) pines of the limestone coast: a tall bare reddish
+    // stem under one wide, flat crown of dark needle tufts.
+    let stone_pine = build_all(&[0u32, 1, 2], |&k| tree_model(TreeSpecies::StonePine, k + 4))?;
     // Saltbush and sage: dusty grey-green and straw (dry regions' recipes).
     let dry_shrub = build_all(&[0u32, 1, 2], |&k| {
         shrub_model_in_bloom(k + 3, Bloom::new(rgb(222, 224, 196), 1.0))
