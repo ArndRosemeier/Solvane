@@ -70,3 +70,5 @@ puddles in `mud` keep some baked sky reflection in the albedo.
 
 Height comes from brightness, so it is a guess: in `rubble` the pits in the stone come out
 deeper than the mortar joints. A set that needs exact height wants a real height map.
+| `water_meadow` | Seamless tileable texture, orthographic straight-down photograph of a lush river water meadow seen from directly above, dense deep emerald green grass, rich and saturated, with scattered small yellow buttercups and a few meadow sweet leaves, damp and fresh, no bare soil, E (2026-12-10, the Amber Riverlands; albedo then brightened 1.25) |
+| `silt_bank` | Seamless tileable texture, orthographic straight-down photograph of a damp river bank of grey-brown silt and fine mud seen from directly above, smooth drying silt with small cracks, a few rounded grey pebbles pressed in, scattered dead reed stems and a little green algae, no footprints, no puddles, E (2026-12-10, the Amber Riverlands) |

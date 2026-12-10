@@ -406,6 +406,10 @@ pub struct Continent {
     mesas: Vec<MesaField>,
     /// Which cells of the regions' field grids are fields ([`crate::farmland`]).
     pub(crate) farm_cells: crate::farmland::FarmCells,
+    /// The regions' own relief (recipe `relief`): a coarse grid and, per
+    /// region with one, its spec and weight there (faded round lakes).
+    relief_grid: Grid,
+    relief_fields: Vec<(usize, recipes::ReliefSpec, Vec<f32>)>,
 }
 
 /// Where one region's landform may rise: a raster of the bias added to its
@@ -539,9 +543,12 @@ impl Continent {
                 Some(mesa_field(&map, &grid, &coast, ri, &w, &spec))
             })
             .collect();
+        let (relief_grid, relief_fields) = relief_fields(&map, &recipes);
         let mut c = Continent {
             recipes,
             mesas,
+            relief_grid,
+            relief_fields,
             farm_cells: Default::default(),
             river_index: Buckets::new(map.bounds, 128.0),
             road_index: Buckets::new(map.bounds, 128.0),
@@ -583,6 +590,12 @@ impl Continent {
             if in_box(b, x, z) {
                 let d = polyline_distance(line, [x, z], false);
                 h += height * (-(d / hw) * (d / hw)).exp();
+            }
+        }
+        for (ri, spec, w) in &self.relief_fields {
+            let k = self.relief_grid.sample(w, x, z);
+            if k > 1e-3 {
+                h = relieve(self.map.seed, *ri, spec, k, h, x, z);
             }
         }
         for f in &self.mesas {
@@ -967,6 +980,17 @@ impl Continent {
             }
         }
         best
+    }
+
+    /// A road crosses water near the point (a ford or a bridge): keep its
+    /// banks open.
+    pub fn ford_or_bridge_near(&self, x: f32, z: f32) -> bool {
+        self.ford_near(x, z)
+            || self.roads.iter().any(|r| {
+                r.bridges
+                    .iter()
+                    .any(|(b, _)| (b[0] - x).hypot(b[1] - z) < r.width_m + 14.0)
+            })
     }
 
     fn ford_near(&self, x: f32, z: f32) -> bool {
@@ -1608,6 +1632,97 @@ impl LakeShape {
             h
         }
     }
+}
+
+/// Cell of the relief weight grid, metres (weights change over ~120 m).
+const RELIEF_CELL_M: f32 = 32.0;
+
+/// Each region's relief weight on a coarse grid, blended across borders as
+/// the map's heights are, and faded to nothing round the lakes (their
+/// shores keep the level the map gives them).
+fn relief_fields(
+    map: &WorldMap,
+    recipes: &RegionRecipes,
+) -> (Grid, Vec<(usize, recipes::ReliefSpec, Vec<f32>)>) {
+    let g = Grid::new(map.bounds, RELIEF_CELL_M);
+    let specs: Vec<(usize, recipes::ReliefSpec)> = recipes
+        .recipes
+        .iter()
+        .enumerate()
+        .filter_map(|(i, r)| Some((i, r.as_ref()?.relief.clone()?)))
+        .collect();
+    if specs.is_empty() {
+        return (g, vec![]);
+    }
+    let n = g.len();
+    let blend = map.land.blend_m;
+    let mut sum = vec![0.0f32; n];
+    let mut own: Vec<Vec<f32>> = vec![];
+    for (ri, r) in map.regions.iter().enumerate() {
+        let d = g.distance(&g.fill(&r.outline));
+        let w: Vec<f32> = d.iter().map(|d| (-d / blend).exp()).collect();
+        for k in 0..n {
+            sum[k] += w[k];
+        }
+        if specs.iter().any(|(i, _)| *i == ri) {
+            own.push(w);
+        }
+    }
+    let lakes: Vec<Vec<P2>> = map.lakes.iter().map(|l| l.outline.clone()).collect();
+    let calm = if lakes.is_empty() {
+        vec![1.0; n]
+    } else {
+        g.distance(&g.fill(&lakes))
+            .iter()
+            .map(|d| smoothstep(LAKE_LIP_M + 40.0, LAKE_LIP_M + 180.0, *d))
+            .collect()
+    };
+    let fields = specs
+        .into_iter()
+        .zip(own)
+        .map(|((ri, spec), mut w)| {
+            for k in 0..n {
+                w[k] = w[k] / sum[k].max(1e-6) * calm[k];
+            }
+            (ri, spec, w)
+        })
+        .collect();
+    (g, fields)
+}
+
+/// A region's relief laid on the height `h` with weight `k`: swells and
+/// knolls added, then soft terrace steps.
+fn relieve(
+    seed: u64,
+    region: usize,
+    s: &recipes::ReliefSpec,
+    k: f32,
+    h: f32,
+    x: f32,
+    z: f32,
+) -> f32 {
+    let seed = seed ^ 0x2E11_EF00 ^ (region as u64).wrapping_mul(0x9E37_79B9);
+    let mut add = 0.0;
+    if s.swell_m > 0.0 {
+        let sc = s.swell_scale_m.max(1.0);
+        add += s.swell_m * fbm2(seed, x / sc, z / sc, 3);
+    }
+    if s.knoll_m > 0.0 {
+        let sc = s.knoll_scale_m.max(1.0);
+        let v = fbm2(seed ^ 0x4B, x / sc, z / sc, 3) * 0.5 + 0.5;
+        let c = s.knoll_cover.clamp(0.01, 1.0);
+        let t = ((v - (1.0 - c)) / (c * 0.7)).clamp(0.0, 1.0);
+        add += s.knoll_m * t * t * (3.0 - 2.0 * t);
+    }
+    let mut out = h + add * k;
+    if s.terrace_m > 0.0 {
+        let t = out / s.terrace_m;
+        let f = t.floor();
+        let w = (s.terrace_bank.clamp(0.02, 1.0)) * 0.5;
+        let stepped = (f + smoothstep(0.5 - w, 0.5 + w, t - f)) * s.terrace_m;
+        out += (stepped - out) * k;
+    }
+    out
 }
 
 #[cfg(test)]

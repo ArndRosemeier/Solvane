@@ -47,6 +47,57 @@ pub struct RegionRecipe {
     /// and hedgerows (the Suncoast patch's farmland, over the whole region).
     #[serde(default)]
     pub farmland: Option<FarmSpec>,
+    /// Shape on its open land: rolling swells, low knolls and soft terrace
+    /// banks, so no flat lies dead level.
+    #[serde(default)]
+    pub relief: Option<ReliefSpec>,
+}
+
+/// A region's own relief ([`RegionRecipe::relief`]) on top of the map's
+/// broad heights. Arnd (2026-12-10): no big, completely flat regions; flats
+/// stay, but with structure. Faded out round lakes; blended across borders
+/// like the map's heights.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReliefSpec {
+    #[serde(default)]
+    pub note: Option<String>,
+    /// Rolling swells: their height either way of the mean, metres.
+    #[serde(default)]
+    pub swell_m: f32,
+    /// Their size, metres (a swell and its hollow).
+    #[serde(default = "swell_scale")]
+    pub swell_scale_m: f32,
+    /// Low knolls and hummocks standing out of the flat, metres high.
+    #[serde(default)]
+    pub knoll_m: f32,
+    /// Their size, metres.
+    #[serde(default = "knoll_scale")]
+    pub knoll_scale_m: f32,
+    /// Share of the land the knolls stand on, 0..1.
+    #[serde(default = "knoll_cover")]
+    pub knoll_cover: f32,
+    /// Soft terraces: the land rises in steps this high, metres (river
+    /// terraces, old shore lines); 0 for none.
+    #[serde(default)]
+    pub terrace_m: f32,
+    /// How much of each step its bank takes, 0..1 (small: sharp banks
+    /// between broad flats).
+    #[serde(default = "terrace_bank")]
+    pub terrace_bank: f32,
+}
+
+fn swell_scale() -> f32 {
+    280.0
+}
+fn knoll_scale() -> f32 {
+    120.0
+}
+fn knoll_cover() -> f32 {
+    0.3
+}
+fn terrace_bank() -> f32 {
+    0.35
 }
 
 /// A region's farmland ([`RegionRecipe::farmland`]): a turned, wandering
@@ -188,6 +239,21 @@ pub struct ScatterRecipe {
     /// Stumps and fallen logs among the trees (of the region's tree kind), 0..1.
     #[serde(default)]
     pub deadwood: f32,
+    /// Trees on the banks of rivers and lakes (the `bank_tree` kind), 0..1.
+    #[serde(default)]
+    pub bank_trees: f32,
+    /// The kind of the bank trees (default willow).
+    #[serde(default)]
+    pub bank_tree: Option<String>,
+    /// The share of the region's roads lined with trees on both sides, 0..1.
+    #[serde(default)]
+    pub avenues: f32,
+    /// The kind of the avenue trees (default poplar).
+    #[serde(default)]
+    pub avenue_tree: Option<String>,
+    /// Metres between the trees of an avenue (default 12).
+    #[serde(default)]
+    pub avenue_m: Option<f32>,
 }
 
 /// The texture sets of a region's ground, by role.

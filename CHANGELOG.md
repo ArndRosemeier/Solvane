@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.205 (2026-12-10)
+- **The Amber Riverlands get their own land, and no region may lie dead flat** (Arnd: "Lets not have big, completely flat regions, at all"). Recipe `data/world/veridia/biomes/the_amber_riverlands.json`:
+  - **Region relief** (new recipe part `relief`: rolling swells, low knolls, soft terrace banks; blended across borders, faded round lakes). Amber steps down to its rivers in 3 m terraces with knolls up to 6 m between; the share of its land that lies dead level went from 33% to 6%. A test (`no_region_with_a_recipe_lies_dead_flat`) now fails any region with a recipe that is more than 15% flat.
+  - Deep green water meadows with buttercups, golden wheat behind hedgerows, the King's Causeway paved in flags, silt banks with reeds.
+  - **Willows on the river and lake banks** (recipe scatter `bank_trees`) and **rows of Lombardy poplars along stretches of the roads** (`avenues`).
+  - New texture sets `water_meadow`, `silt_bank`. Concept views, shots and paint-overs in `calibration/regions/amber/`.
+- Pockets (0.203) no longer stand on the Suncoast's road flagstones: their ground is mud, earth or pale soil.
+
 ## 0.204 (2026-12-10)
 - **No longer stuck after a portal onto a hillside** (Arnd: through the Gate to Beacon Hill the character could not move and the game said "You are in the air"; save and continue fixed it). Out of a doorway the feet came out at the height they had at the near end, half a metre past the far door; on Beacon Hill's slope that is inside the hillside (his save: about 0.6 m under the ground), and a character inside the ground never stands or moves. Now the feet are put on top of the ground after every crossing (`arrival::out_of_the_ground`). The gate demo runs through like a player, checks that the player walks on from the far door, and `SOLVANE_GATE_SINK=<m>` puts the feet that deep into the ground to show the bug (PC runs: stuck before, walks 19 m after).
 
