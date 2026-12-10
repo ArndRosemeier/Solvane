@@ -1,5 +1,5 @@
 {
-  "note": "How each bestiary creature looks in the game: its AssetGenerator model (game/assets/creatures/<model>.glb, built by `ag.py generate <model>` in AssetGenerator and copied here), the clip names in that file, and how fast the walk and run clips move (m/s, from AssetGenerator's catalogue) so their feet match the ground. `scale` resizes the model; `hit_at` is the share of the attack clip where the blow lands. `life` names a model's clips for camp life (ai.json camp_life acts: sit, eat, talk, laugh, watch, chant, sleep): it only goes to the spots of a camp where it can do something (the shaman's staff is too tall to sit or lie down with, the pup's arms too short to eat). A model may name its own `clips` (the cistern ooze has no run: it plays its walk faster). Bosses (bestiary `bosses`) are listed by their boss id. A model with a `file` is a licensed animal kept under the repository's assets/ (WildMesh3D in assets/wildmesh3d, see its LICENSE.md); it names its own clips and its standing height (`height_m`). A model with a `glb` is another model's file of game/assets/creatures drawn at its own scale (the bilge ooze is the cistern ooze, smaller).",
+  "note": "How each bestiary creature looks in the game: its AssetGenerator model (game/assets/creatures/<model>.glb, built by `ag.py generate <model>` in AssetGenerator and copied here), the clip names in that file, and how fast the walk and run clips move (m/s, from AssetGenerator's catalogue) so their feet match the ground. `scale` resizes the model; `hit_at` is the share of the attack clip where the blow lands. `life` names a model's clips for camp life (ai.json camp_life acts: sit, eat, talk, laugh, watch, chant, sleep): it only goes to the spots of a camp where it can do something (the shaman's staff is too tall to sit or lie down with, the pup's arms too short to eat). A model may name its own `clips` (the cistern ooze has no run: it plays its walk faster). Bosses (bestiary `bosses`) are listed by their boss id. A model with a `file` is a licensed animal kept under the repository's assets/ (WildMesh3D in assets/wildmesh3d, see its LICENSE.md); it names its own clips and its standing height (`height_m`). A model with a `glb` is another model's file of game/assets/creatures drawn at its own scale (the bilge ooze is the cistern ooze, smaller). `volumes` draw a body that is mostly medium as Engine effect volumes round its model (game/src/fx_bodies.rs): the grave-wisp's veil and the dust devil's sand column; their model only carries the solid bits and the clips, and `height_m` gives their real height.",
   "models": {
     "creature_redjaw_gnoll": { "walk_mps": 0.806, "run_mps": 3.373, "life": { "sit": "Sit", "eat": "Eat", "talk": "Talk", "laugh": "Laugh", "watch": "Watch", "chant": "Chant", "sleep": "Sleep" } },
     "creature_redjaw_gnoll_ashpelt": { "walk_mps": 0.81, "run_mps": 3.39, "life": { "sit": "Sit", "eat": "Eat", "talk": "Talk", "laugh": "Laugh", "watch": "Watch", "chant": "Chant", "sleep": "Sleep" } },
@@ -113,7 +113,24 @@
     "creature_risen_skeleton_bleached": { "walk_mps": 0.927, "run_mps": 4.008, "life": { "watch": "Watch" } },
     "creature_goblin_scavenger": { "walk_mps": 0.45, "run_mps": 1.881, "life": { "sit": "Sit", "eat": "Eat", "talk": "Talk", "laugh": "Laugh", "watch": "Watch", "chant": "Chant", "sleep": "Sleep" } },
     "creature_forest_sprite": { "walk_mps": 0.14, "run_mps": 0.587, "life": { "laugh": "Laugh" } },
-    "creature_snapping_turtle": { "walk_mps": 0.185, "run_mps": 1.0 }
+    "creature_snapping_turtle": { "walk_mps": 0.185, "run_mps": 1.0 },
+    "creature_grave_wisp": {
+      "walk_mps": 1.0,
+      "run_mps": 3.2,
+      "height_m": 1.7,
+      "volumes": [
+        { "look": "glow", "bone": "heart", "at": [0.0, 0.85, 0.0], "radius": 0.22, "length": 1.2, "taper": 1.7, "color": [205, 216, 212], "density": 0.07, "heat": 0.45, "flow": [0.0, -0.25, 0.0], "detail": 9.0, "turbulence": 0.9, "erosion": 0.95, "opacity": 0.45, "sway": 0.05 },
+        { "look": "glow", "bone": "heart", "at": [0.0, 0.95, 0.0], "radius": 0.12, "color": [236, 241, 238], "density": 0.8, "heat": 3.0, "flow": [0.0, 0.2, 0.0], "detail": 6.0, "turbulence": 0.6, "erosion": 0.5 }
+      ]
+    },
+    "creature_dust_devil": {
+      "walk_mps": 1.5,
+      "run_mps": 4.5,
+      "volumes": [
+        { "look": "smoke", "at": [0.0, 1.75, 0.0], "radius": 0.95, "length": 2.2, "taper": 0.35, "color": [156, 102, 71], "density": 0.7, "flow": [0.0, 2.2, 0.0], "detail": 4.0, "turbulence": 0.95, "erosion": 0.7, "sway": 0.15 },
+        { "look": "smoke", "at": [0.0, 0.3, 0.0], "radius": 0.75, "color": [176, 124, 92], "density": 0.4, "flow": [0.0, 0.8, 0.0], "detail": 3.5, "turbulence": 0.8, "erosion": 0.8, "sway": 0.1 }
+      ]
+    }
   },
   "creatures": {
     "redjaw_scout": { "models": ["creature_redjaw_gnoll", "creature_redjaw_gnoll_ashpelt"] },
@@ -182,7 +199,9 @@
     "goblin_scavenger": { "models": ["creature_goblin_scavenger"] },
     "goblin_scrap_crew": { "models": ["creature_goblin_scavenger"] },
     "forest_sprite": { "models": ["creature_forest_sprite"] },
-    "snapping_turtle": { "models": ["creature_snapping_turtle"] }
+    "snapping_turtle": { "models": ["creature_snapping_turtle"] },
+    "grave_wisp": { "models": ["creature_grave_wisp"] },
+    "dust_devil": { "models": ["creature_dust_devil"] }
   },
   "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack", "death": "Death" },
   "hit_at": 0.45

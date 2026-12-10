@@ -395,6 +395,8 @@ struct MobBody {
     feet: Vec3,
     /// What a humanoid holds (weapon meshes on its hands).
     held: Vec<EntityId>,
+    /// Its medium, for a creature drawn as effect volumes (grave-wisp, dust devil).
+    fx: solvane_game::fx_bodies::FxBody,
 }
 
 /// The keys and the mouse, turned into intents. Sends only what changed.
@@ -3346,10 +3348,11 @@ fn start_play(
                 continue;
             }
             if m.gone {
-                if let Some(b) = mob_bodies.remove(&u) {
+                if let Some(mut b) = mob_bodies.remove(&u) {
                     for h in b.held {
                         world.despawn(h);
                     }
+                    b.fx.remove(world);
                     world.despawn(b.entity);
                 }
                 continue;
@@ -3395,6 +3398,7 @@ fn start_play(
                     model,
                     feet: at,
                     held,
+                    fx: Default::default(),
                 });
             }
             let play_dt = if frozen { 0.0 } else { frame.dt };
@@ -3438,7 +3442,21 @@ fn start_play(
             }
             let speed = o.velocity[0].hypot(o.velocity[2]);
             world.set_anim_value(mb.entity, "speed", speed)?;
-            world.set_anim_flag(mb.entity, "dead", !host.fight().unit(u).alive())?;
+            let alive = host.fight().unit(u).alive();
+            world.set_anim_flag(mb.entity, "dead", !alive)?;
+            let look = &creature_models.looks.models[&mb.model];
+            mb.fx.update(
+                world,
+                mb.entity,
+                &look.volumes,
+                f,
+                o.yaw_deg,
+                look.scale,
+                alive,
+                frame.time,
+                frame.dt,
+                u as u32,
+            )?;
             // What it is doing in its camp (sitting, sleeping, on watch).
             creature_models.show_act(world, mb.entity, &mb.model, o.act)?;
             if !o.act.is_idle() {
