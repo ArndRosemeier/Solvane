@@ -51,6 +51,24 @@ const BANK_M: f32 = 6.0;
 const FORD_DEPTH: f32 = 0.35;
 /// Spacing of the densified river and road lines.
 const STEP_M: f32 = 10.0;
+/// Height of the bands of land whose pools share a level, where a region
+/// has no terraces.
+const POOL_STEP_M: f32 = 0.6;
+/// How far a pool's water lies below the lowest ground of its band.
+const POOL_FREEBOARD_M: f32 = 0.08;
+/// How far from the edge of its band of land a pool keeps, metres: the
+/// ridge between pools of two levels is about twice as wide.
+const POOL_RIDGE_M: f32 = 1.0;
+/// How much of its height over its band's flat a wet hollow on a slope
+/// digs away besides its own depth.
+const POOL_SLOPE_DIG: f32 = 0.6;
+
+/// A wet hollow at a point: how deep it is dug, and its water's level.
+#[derive(Clone, Copy, Debug)]
+struct Pond {
+    dig: f32,
+    level: f32,
+}
 
 /// A raster over the continent's bounds.
 #[derive(Clone, Copy, Debug)]
@@ -801,6 +819,15 @@ impl Continent {
 
     /// The continent's own land at a point, outside any authored map.
     fn open_height(&self, x: f32, z: f32) -> f32 {
+        let h = self.channelled(x, z);
+        let h = h - self
+            .pond_at(x, z, h, &|x, z| self.channelled(x, z))
+            .map_or(0.0, |p| p.dig);
+        self.pocketed(x, z, h)
+    }
+
+    /// Layer 7: river channels, on the roaded land.
+    fn channelled(&self, x: f32, z: f32) -> f32 {
         let mut h = self.roaded(x, z);
         // Layer 7: river channels.
         if let Some(r) = self.river_at(x, z) {
@@ -822,7 +849,11 @@ impl Continent {
                 }
             }
         }
-        // Layer 8: dungeon sites and micro-recipe pockets.
+        h
+    }
+
+    /// Layer 9: dungeon sites and micro-recipe pockets.
+    fn pocketed(&self, x: f32, z: f32, mut h: f32) -> f32 {
         for d in &self.dungeons {
             h = d.shape_height(x, z, h);
         }
@@ -952,40 +983,100 @@ impl Continent {
 
     /// Still water in a region's wet hollows (recipe `relief` `hollows`
     /// with `hollow_m`): the deepest share of each hollow holds a pool.
-    /// Raised ground (roads, pads, banks) stands above it by itself.
+    /// Every pool lies at one flat level (see [`Self::pond_at`]).
     pub fn pool_level(&self, x: f32, z: f32) -> Option<f32> {
-        if self.relief_fields.is_empty() {
+        if self.patch_at(x, z).is_some() {
             return None;
         }
-        let (r, _) = self.regions_at(x, z)[0];
-        let (_, spec, w) = self
-            .relief_fields
-            .iter()
-            .find(|(ri, s, _)| *ri == r && s.hollows > 0.0 && s.hollow_m > 0.0)?;
-        let k = self.relief_grid.sample(w, x, z);
-        if k < 0.2 || self.patch_at(x, z).is_some() {
-            return None;
+        let g = self.channelled(x, z);
+        let p = self.pond_at(x, z, g, &|x, z| self.channelled(x, z))?;
+        (g - p.dig < p.level).then_some(p.level)
+    }
+
+    /// Layer 8: the wet hollows dug into the land `g` (the land with every
+    /// layer before it) at a point, and the level of the water they hold.
+    ///
+    /// Water lies flat, so a pool takes its level from a band of the land's
+    /// height, not from the ground under it: the land is cut into bands
+    /// `step` high (the region's terrace step, else [`POOL_STEP_M`]), each
+    /// band's pools lie [`POOL_FREEBOARD_M`] below the band's lowest ground,
+    /// and nothing is dug where two bands meet, so a ridge of undug land
+    /// keeps each band's pools apart. No hollows near rivers, roads, places
+    /// and the coast, whose land slopes away below the pools.
+    fn pond_at(&self, x: f32, z: f32, g: f32, land: &dyn Fn(f32, f32) -> f32) -> Option<Pond> {
+        let mut best: Option<Pond> = None;
+        let mut slope: Option<f32> = None;
+        for (ri, spec, w) in &self.relief_fields {
+            if spec.hollows <= 0.0 || spec.hollow_m <= 0.0 {
+                continue;
+            }
+            let k = self.relief_grid.sample(w, x, z);
+            if k < 1e-3 {
+                continue;
+            }
+            let wet = hollow(relief_seed(self.map.seed, *ri), spec, x, z) * k;
+            if wet < 1e-3 {
+                continue;
+            }
+            let step = if spec.terrace_m > 0.3 {
+                spec.terrace_m
+            } else {
+                POOL_STEP_M
+            };
+            // Where the band starts below a terrace's flat (so its flats lie
+            // inside a band): pools start `pool_from` into a hollow there.
+            let from = spec.pool_from.clamp(0.05, 0.95) * spec.hollow_m;
+            let offset = (from - POOL_FREEBOARD_M).clamp(0.03 * step, 0.45 * step);
+            let t = (g + offset) / step;
+            let band = t.floor();
+            let frac = t - band;
+            // Keep a ridge where the band meets the next: nothing dug within
+            // a few metres of either edge (measured across the slope).
+            let slope = *slope.get_or_insert_with(|| {
+                let e = POOL_RIDGE_M;
+                let d = |dx: f32, dz: f32| (land(x + dx, z + dz) - g).abs() / e;
+                d(e, 0.0).max(d(-e, 0.0)).max(d(0.0, e)).max(d(0.0, -e))
+            });
+            let to_edge = frac.min(1.0 - frac) * step / slope.max(1e-4);
+            let dig_share = smoothstep(POOL_RIDGE_M, POOL_RIDGE_M * 2.0, to_edge);
+            // On a slope the hollow digs down to the band's floor too, so
+            // the land keeps its pools where it is not flat.
+            let above = frac * step - offset;
+            let dig = (spec.hollow_m + POOL_SLOPE_DIG * above.max(0.0)) * wet * dig_share;
+            if dig < 1e-3 || best.is_some_and(|b| b.dig >= dig) {
+                continue;
+            }
+            best = Some(Pond {
+                dig,
+                level: band * step - offset - POOL_FREEBOARD_M,
+            });
         }
-        let wet = hollow(relief_seed(self.map.seed, r), spec, x, z) * k;
-        let from = spec.pool_from.clamp(0.05, 0.95);
-        if wet < from {
-            return None;
+        let mut p = best?;
+        p.dig *= self.pond_room(x, z);
+        (p.dig > 1e-3).then_some(p)
+    }
+
+    /// How much room the land leaves for wet hollows at a point, 0..1: none
+    /// by rivers, roads, places and the coast.
+    fn pond_room(&self, x: f32, z: f32) -> f32 {
+        let mut room = smoothstep(30.0, 60.0, self.coast_distance(x, z));
+        if let Some(r) = self.river_at(x, z) {
+            if !r.in_lake {
+                let bank = r.width_m * 0.5 + BANK_M;
+                room *= smoothstep(bank + 3.0, bank + 8.0, r.distance);
+            }
         }
-        // Roads and places stay dry.
-        if self
-            .road_at(x, z)
-            .is_some_and(|r| r.distance < r.width_m * 0.5 + 6.0)
-            || self
-                .map
-                .places
-                .iter()
-                .any(|p| (p.at[0] - x).hypot(p.at[1] - z) < p.footprint_m.unwrap_or(0.0) + 25.0)
-        {
-            return None;
+        if let Some(r) = self.road_at(x, z) {
+            let edge = r.width_m * 0.5;
+            room *= smoothstep(edge + 4.0, edge + 8.0, r.distance);
         }
-        let h = self.open_height(x, z);
-        let level = h + spec.hollow_m * (wet - from);
-        (level > h + 0.03).then_some(level)
+        if room > 0.0 {
+            for p in &self.map.places {
+                let d = (p.at[0] - x).hypot(p.at[1] - z) - p.footprint_m.unwrap_or(0.0);
+                room *= smoothstep(25.0, 32.0, d);
+            }
+        }
+        room
     }
 
     /// The three heaviest regions at a point and their weights (summing to 1),
@@ -1900,9 +1991,8 @@ fn relieve(
         let sc = s.swell_scale_m.max(1.0);
         add += s.swell_m * fbm2(seed, x / sc, z / sc, 3);
     }
-    if s.hollow_m > 0.0 {
-        add -= s.hollow_m * hollow(seed, s, x, z);
-    }
+    // (The wet hollows are dug last, by `Continent::pond_at`, so that each
+    // pool lies at one flat level.)
     if s.knoll_m > 0.0 {
         let v = knoll_v(seed, s, x, z);
         let c = s.knoll_cover.clamp(0.01, 1.0);
