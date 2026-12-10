@@ -29,15 +29,6 @@
         1
       ],
       "role": "guard"
-    },
-    {
-      "creature": "redjaw_scryer",
-      "count": [
-        0,
-        1
-      ],
-      "role": "shaman",
-      "level": 1
     }
   ]
 }

@@ -64,6 +64,18 @@
     {
       "recipe": "bleached_skeletons",
       "per_km2": 0.7
+    },
+    {
+      "recipe": "duskfang_bivouac",
+      "per_km2": 0.4
+    },
+    {
+      "recipe": "duskfang_prowl",
+      "per_km2": 0.4
+    },
+    {
+      "recipe": "hyena_matriarch_den",
+      "per_km2": 0.1
     }
   ],
   "at_places": [

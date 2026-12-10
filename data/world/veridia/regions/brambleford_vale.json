@@ -43,6 +43,16 @@
     {
       "recipe": "bog_skeletons",
       "per_km2": 0.5
+    },
+    {
+      "recipe": "spriggan_thicket",
+      "per_km2": 1.5
+    }
+  ],
+  "at_places": [
+    {
+      "place": "briar_hollow_thicket",
+      "recipe": "thorn_boar_den"
     }
   ]
 }

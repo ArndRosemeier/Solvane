@@ -37,6 +37,10 @@
     {
       "recipe": "dust_devils",
       "per_km2": 0.5
+    },
+    {
+      "recipe": "honey_badger",
+      "per_km2": 0.5
     }
   ]
 }
