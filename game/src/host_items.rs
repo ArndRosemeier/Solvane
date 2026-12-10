@@ -367,6 +367,7 @@ impl Host {
             Ok(sheet) => {
                 let unit = p.unit;
                 self.fight.set_sheet(unit, sheet);
+                self.settle_bars(who);
                 self.emit(Event::Equipped { who });
             }
             Err(e) => eprintln!("solvane: cannot rebuild the sheet: {e}"),

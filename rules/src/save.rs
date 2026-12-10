@@ -128,6 +128,9 @@ pub struct CharacterSave {
     /// Ability augments put on: ability id → augment ids (`augments.rs`).
     #[serde(default)]
     pub augments: crate::augments::Picks,
+    /// The two action bars (`bars.rs`).
+    #[serde(default)]
+    pub bars: crate::bars::ActionBars,
 }
 
 /// A mob that is dead in a host's world, and how long until it is back.
@@ -320,6 +323,7 @@ impl Rules {
             played_s: 0.0,
             gm: false,
             augments: Default::default(),
+            bars: Default::default(),
         })
     }
 }

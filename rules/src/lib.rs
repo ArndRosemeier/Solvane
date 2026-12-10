@@ -3,6 +3,7 @@
 //! simulator stays fast and the game can use the same code.
 
 pub mod augments;
+pub mod bars;
 pub mod bestiary;
 pub mod chart;
 pub mod crafting;
