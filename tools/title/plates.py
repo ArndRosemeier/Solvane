@@ -26,6 +26,15 @@ LETTERING_PROMPT = (
 W, H = 1024, 256
 ITEMS = {"continue": "Continue", "characters": "Characters", "new": "New Character",
          "join": "Join a Friend", "quit": "Quit"}
+# Plates added later, each from a sheet of its own with one line, painted by the same model with
+# `lettering.png` as the reference picture (seed 2, aspect 3:2) and SINGLE_PROMPT.
+SINGLES = {"settings": Path(__file__).with_name("lettering_settings.png")}
+SINGLE_PROMPT = (
+    "Typography sheet for a fantasy game's main menu, matching the reference sheet's lettering exactly: same "
+    "copperplate-engraved serif capitals, same stroke weight, same crescent-moon terminals and small stars and "
+    "dots inside the letters. Pure flat black background, nothing else. Exactly one line of text, centered: "
+    "'SETTINGS'. Spell it exactly: S E T T I N G S. Same letter height as one line of the reference. Solid white "
+    "letters on black only, no glow, no texture, no frame, no other decoration.")
 
 
 def sheet_lines():
@@ -45,6 +54,12 @@ def sheet_lines():
     if len(lines) != len(ITEMS):
         raise SystemExit(f"{SHEET.name}: {len(lines)} lines of lettering, expected {len(ITEMS)}")
     return [l.crop(l.getbbox()) for l in lines]
+
+
+def single_line(path):
+    """A one-line sheet's lettering as a greyscale crop."""
+    im = Image.open(path).convert("L").point(lambda v: v if v > 60 else 0)
+    return im.crop(im.getbbox())
 
 
 def letters(crop):
@@ -78,7 +93,8 @@ def border():
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     b = border()
-    for (key, _), crop in zip(ITEMS.items(), sheet_lines()):
+    crops = list(zip(ITEMS, sheet_lines())) + [(k, single_line(p)) for k, p in SINGLES.items()]
+    for key, crop in crops:
         m = letters(crop)
         bevel = m.filter(ImageFilter.GaussianBlur(2.2))
         engraved = ImageChops.lighter(bevel, m.filter(ImageFilter.MinFilter(3)))

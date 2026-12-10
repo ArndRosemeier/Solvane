@@ -1633,14 +1633,34 @@ impl Sounds {
         &self.book
     }
 
-    /// Sets the four bus volumes from the book (once, at the start).
-    pub fn mix(&self, world: &mut World) {
+    /// Sets the four bus volumes from the book's mix times the player's
+    /// levels (Settings, `options::Levels`), and the master volume. At the
+    /// start and whenever the player moves a slider.
+    pub fn mix(&self, world: &mut World, user: &crate::options::Levels) {
         let m = self.book.mix;
+        let g = crate::options::Levels::gain;
         let audio = world.audio_mut();
-        audio.set_bus_volume(Bus::Effects, m.effects);
-        audio.set_bus_volume(Bus::Ambience, m.ambience);
-        audio.set_bus_volume(Bus::Ui, m.ui);
+        audio.set_master_volume(g(user.master));
+        audio.set_bus_volume(Bus::Effects, m.effects * g(user.effects));
+        audio.set_bus_volume(Bus::Ambience, m.ambience * g(user.ambience));
+        audio.set_bus_volume(Bus::Ui, m.ui * g(user.interface));
+        // The music bus carries the soundtrack and the bards, each with
+        // its own level on its voices (soundtrack.rs, bard_music.rs).
         audio.set_bus_volume(Bus::Music, m.music);
+    }
+
+    /// The factor on the town bands' volume for the player's musicians
+    /// level. The bands play among the world's sounds (the effects bus, for
+    /// the room and the distance), so the effects level is divided out: the
+    /// musicians slider alone sets how loud they are (0 with effects at 0).
+    pub fn musicians_level(&self, user: &crate::options::Levels) -> f32 {
+        let g = crate::options::Levels::gain;
+        let bus = g(user.effects);
+        if bus < 1e-3 {
+            0.0
+        } else {
+            g(user.musicians) / bus
+        }
     }
 
     /// Are the short sounds all decoded? (The loading screen waits for it.)

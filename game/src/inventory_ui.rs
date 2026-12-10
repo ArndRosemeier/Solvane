@@ -92,9 +92,9 @@ impl InventoryUi {
             .clone()
     }
 
-    /// I or B toggles the screen.
-    pub fn keys(&mut self, input: &Input) {
-        if input.pressed(Key::I) || input.pressed(Key::B) {
+    /// I or B (as bound in Settings) toggles the screen.
+    pub fn keys(&mut self, input: &Input, inventory: Key, bags: Key) {
+        if input.pressed(inventory) || input.pressed(bags) {
             self.open = !self.open;
         }
     }

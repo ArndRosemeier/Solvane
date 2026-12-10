@@ -148,18 +148,21 @@ impl QuestUi {
         }
     }
 
-    /// F talks to `near` (a person in reach), J toggles the journal, Escape closes.
+    /// F talks to `near` (a person in reach), J toggles the journal (keys as
+    /// bound in Settings), Escape closes.
     pub fn keys(
         &mut self,
         input: &Input,
         ctx: &engine::egui::Context,
         near: Option<&str>,
+        journal: Key,
+        talk: Key,
     ) -> Vec<Intent> {
         let mut out = vec![];
-        if input.pressed(Key::J) {
+        if input.pressed(journal) {
             self.journal = !self.journal;
         }
-        if input.pressed(Key::F) {
+        if input.pressed(talk) {
             if let Some(p) = near {
                 out.push(Intent::Hail {
                     person: p.to_string(),

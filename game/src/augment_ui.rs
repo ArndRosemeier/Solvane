@@ -317,9 +317,9 @@ impl AugmentUi {
         out
     }
 
-    /// K opens and closes the book, Escape closes it.
-    pub fn keys(&mut self, input: &Input, ctx: &engine::egui::Context) {
-        if input.pressed(Key::K) {
+    /// K (as bound in Settings) opens and closes the book, Escape closes it.
+    pub fn keys(&mut self, input: &Input, ctx: &engine::egui::Context, book: Key) {
+        if input.pressed(book) {
             self.open = !self.open;
             self.confirm = false;
         }

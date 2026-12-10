@@ -833,6 +833,7 @@ enum Voice {
     Sounding {
         sound: SoundId,
         clock: StreamClock,
+        /// The volume Engine plays it at (the director's times the player's level).
         volume: f32,
     },
 }
@@ -844,6 +845,8 @@ pub struct Soundtrack {
     root: PathBuf,
     director: Director,
     voices: [Option<Voice>; 2],
+    /// The player's music level as a gain (Settings, `options::Levels`).
+    user: f32,
 }
 
 /// The director's deck for one frame: Engine's world and the voices.
@@ -852,6 +855,7 @@ struct OnEngine<'a> {
     rules: &'a Rules,
     root: &'a Path,
     voices: &'a mut [Option<Voice>; 2],
+    user: f32,
 }
 
 impl Deck for OnEngine<'_> {
@@ -880,9 +884,11 @@ impl Deck for OnEngine<'_> {
     fn set_volume(&mut self, slot: Slot, to: f32) {
         match &mut self.voices[slot as usize] {
             Some(Voice::Opening { volume, .. }) => *volume = to,
-            Some(Voice::Sounding { sound, volume, .. }) if (*volume - to).abs() > 1e-3 => {
-                *volume = to;
-                self.world.audio_mut().set_volume(*sound, to);
+            Some(Voice::Sounding { sound, volume, .. })
+                if (*volume - to * self.user).abs() > 1e-3 =>
+            {
+                *volume = to * self.user;
+                self.world.audio_mut().set_volume(*sound, *volume);
             }
             _ => {}
         }
@@ -908,11 +914,17 @@ impl Soundtrack {
             rules,
             root: root.to_path_buf(),
             voices: [None, None],
+            user: 1.0,
         })
     }
 
     pub fn rules(&self) -> &Rules {
         &self.rules
+    }
+
+    /// The player's music level, 0..1 (Settings); heard from the next frame.
+    pub fn set_level(&mut self, level: f32) {
+        self.user = crate::options::Levels::gain(level);
     }
 
     /// One frame. A piece whose file cannot be played is an error: the game
@@ -942,12 +954,12 @@ impl Soundtrack {
             let play = PlaySound::ambient()
                 .bus(Bus::Music)
                 .reverb(0.0)
-                .volume(*volume)
+                .volume(*volume * self.user)
                 .fade_in(*fade_s);
             *voice = Some(Voice::Sounding {
                 sound: world.play_live(stream, play),
                 clock,
-                volume: *volume,
+                volume: *volume * self.user,
             });
         }
         let mut deck = OnEngine {
@@ -955,6 +967,7 @@ impl Soundtrack {
             rules: &self.rules,
             root: &self.root,
             voices: &mut self.voices,
+            user: self.user,
         };
         self.director.step(now, dt, &mut deck);
         Ok(())

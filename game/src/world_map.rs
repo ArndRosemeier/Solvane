@@ -560,13 +560,14 @@ impl MapUi {
         })
     }
 
-    /// M opens and shuts the map; Escape shuts it. Returns whether Escape was used.
-    pub fn keys(&mut self, frame: &Frame, me: [f32; 2]) -> bool {
+    /// M (as bound in Settings) opens and shuts the map; Escape shuts it.
+    /// Returns whether Escape was used.
+    pub fn keys(&mut self, frame: &Frame, me: [f32; 2], map: Key) -> bool {
         let ctx = frame.ui.ctx();
         if ctx.wants_keyboard_input() {
             return false;
         }
-        if frame.input.pressed(Key::M) {
+        if frame.input.pressed(map) {
             self.set_open(!self.open, frame.time, me);
         }
         if self.open && ctx.input(|i| i.key_pressed(egui::Key::Escape)) {

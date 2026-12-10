@@ -808,6 +808,9 @@ enum State {
         since: f32,
         seconds: f32,
         onsets: Vec<Vec<f32>>,
+        /// The parts sounding, and the volume they play at now.
+        sounds: Vec<SoundId>,
+        applied: f32,
     },
     /// Putting the instruments down after a piece.
     PuttingDown { since: f32, down: bool },
@@ -1123,6 +1126,7 @@ impl Band {
     /// is near (`ears`), plays a piece, puts them down when it ends and
     /// rests. `on`: they are in their hours (a band past its hours ends its
     /// piece and starts no other).
+    #[allow(clippy::too_many_arguments)]
     pub fn tick(
         &mut self,
         world: &mut World,
@@ -1131,6 +1135,7 @@ impl Band {
         now: f32,
         ears: Vec3,
         on: bool,
+        level: f32,
     ) -> EngineResult<()> {
         if !self.complete() {
             return Ok(());
@@ -1196,14 +1201,17 @@ impl Band {
                     let made = ready.take().expect("checked");
                     // Quiet, part of the place (music.json `pieces.world`).
                     let heard = &music.pieces.world;
+                    let mut sounds = vec![];
                     for (m, part) in self.musicians.iter().zip(made.parts) {
                         let sound = Sound::from_mono(part, RATE)?;
-                        world.play_sound(
-                            &sound,
-                            PlaySound::at(m.feet + Vec3::Y * 1.2)
-                                .volume(heard.volume)
-                                .range(heard.near_m, heard.range_m)
-                                .doppler(0.0),
+                        sounds.push(
+                            world.play_sound(
+                                &sound,
+                                PlaySound::at(m.feet + Vec3::Y * 1.2)
+                                    .volume(heard.volume * level)
+                                    .range(heard.near_m, heard.range_m)
+                                    .doppler(0.0),
+                            ),
                         );
                     }
                     self.pieces += 1;
@@ -1212,6 +1220,8 @@ impl Band {
                         since: now,
                         seconds: made.seconds,
                         onsets: made.onsets,
+                        sounds,
+                        applied: heard.volume * level,
                     };
                 }
             }
@@ -1219,7 +1229,16 @@ impl Band {
                 since,
                 seconds,
                 onsets,
+                sounds,
+                applied,
             } => {
+                let want = music.pieces.world.volume * level;
+                if (*applied - want).abs() > 1e-4 {
+                    *applied = want;
+                    for s in sounds.iter() {
+                        world.audio_mut().set_volume(*s, want);
+                    }
+                }
                 let t = now - *since;
                 if t >= *seconds {
                     for m in &self.musicians {
