@@ -1404,6 +1404,15 @@ fn start_play(
         "way_spire_portal"
     };
     let portal_demo = portal_demo || gate_demo;
+    // SOLVANE_GATE_SINK=<m>: the gate demo comes out of the far door that
+    // deep in the ground, as Arnd did on Beacon Hill's slope (2026-12-10).
+    let gate_sink: f32 = setting("SOLVANE_GATE_SINK")
+        .map(|v| {
+            v.parse()
+                .map_err(|_| bad(format!("SOLVANE_GATE_SINK={v}: give metres")))
+        })
+        .transpose()?
+        .unwrap_or(0.0);
     // SOLVANE_PORTAL_SIDE=back: the portal demo walks round its doorway and
     // goes in from behind (a spell's doorway has two faces).
     let portal_from_behind = setting("SOLVANE_PORTAL_SIDE").is_some_and(|v| v == "back");
@@ -2882,6 +2891,7 @@ fn start_play(
                 .try_normalize()
                 .unwrap_or(Vec3::new(y.sin(), 0.0, y.cos()));
             feet = chest - Vec3::Y + away * 0.5;
+            feet.y -= gate_sink;
             world.walk(me, moving)?;
             drawn_yaw = turned;
             cam.yaw += turn;
@@ -4299,8 +4309,10 @@ fn start_play(
                             (feet - Vec3::from_array(n.door)).dot(out) < -0.5,
                         );
                     }
-                    let d = Vec3::new(n.door[0], 0.0, n.door[2])
-                        .distance(Vec3::new(feet.x, 0.0, feet.z));
+                    // (Where it came out: it has walked on since.)
+                    let out = came_out.unwrap_or(feet);
+                    let d =
+                        Vec3::new(n.door[0], 0.0, n.door[2]).distance(Vec3::new(out.x, 0.0, out.z));
                     world.check(
                         if gate_demo {
                             "the player came out at the Gate's destination"
