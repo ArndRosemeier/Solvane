@@ -12,9 +12,9 @@
     },
     "scrub_share": 0.35,
     "scrub_m": 28.0,
-    "tufts": 0.6,
-    "green": 0.45,
-    "soil": 0.7,
+    "tufts": 0.8,
+    "green": 0.75,
+    "soil": 0.4,
     "top": {
       "set": "granite",
       "tile_m": 5.0
@@ -167,5 +167,8 @@
     "depth_m": 0.7,
     "joint_m": 1.3,
     "rough_m": 0.15
+  },
+  "coast": {
+    "shore_m": 7.0
   }
 }
