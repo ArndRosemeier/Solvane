@@ -1,0 +1,7 @@
+# Concept views for the land round Valenport
+
+Drawn before any blockout, from the world bible (ch03 section 1) alone, by Meta Muse (`meta/muse-image` through OpenRouter, seed 7, 16:9, 2026-12-10), no input picture: inspiration for composition, not a spec.
+
+- c1: Video game screenshot, third person camera 3 m above a paved limestone road climbing through the sunlit hinterland of a white-limestone harbour city, terraced hillsides held by dry white stone walls, rows of vineyards and silver-green olive groves on the terraces, umbrella stone pines and dark cypresses, limestone outcrops and wild thyme, a windmill on a knoll, the turquoise bay and the tiered white city with a golden dome far below, realistic, warm afternoon light, high detail
+- c2: Wide establishing view from a hilltop over coastal limestone hills down to a tiered white-limestone harbour citadel above a misty turquoise bay with a tall lighthouse on the sea wall, the slopes in stepped agricultural terraces with vines and olive trees, stone pines, field walls, farmsteads with terracotta roofs, the land rolling in knolls and ravines, realistic game art, golden light, high detail
+- c3: Video game screenshot, eye-level view along a dusty coastal road on limestone cliffs above a turquoise sea, maquis scrub and wild herbs, white rock outcrops breaking through dry grass, low stone walls, a roadside shrine, umbrella pines leaning in the wind, gulls, realistic, high detail
