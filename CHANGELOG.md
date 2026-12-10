@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.229 (2026-12-10)
+- **No more neighbours' forests deep inside a region**: trees pick their region by a sharper blend across borders (a region under a fifth of the weight puts out no trees, the rest weigh cubed), so Pineward's tall ponderosas no longer stand far into Valenport among its stone pines. Test `trees_come_only_from_a_heavy_region`.
+
 ## 0.228 (2026-12-10)
 - **Grave-wisps and dust devils are drawn as what they are**: a body may now be mostly medium, drawn as Engine effect volumes round its model (`data/looks/creatures.json` model `volumes`, `game/src/fx_bodies.rs`): the grave-wisp is a pale see-through veil, hood to hem, round a small heart-light that bobs and lunges with its clips; the dust devil is a 3.5 m funnel of red sand over a dusty foot, its stones and twigs whirling on three spinning bands (AssetGenerator PR 258 carrier models). Volumes are drawn within 140 m of the camera, fade in as a body comes near and fade away over 2 s when it dies. New bestiary entry `dust_devil` (storm elemental, Lv 12-18, Eastern Bloodsteppe); `grave_wisp` Lv 5-9. Calibration scene `calibration/bestiary` (`BESTIARY=<ids>`) shoots creatures in a row as the game draws them.
 
