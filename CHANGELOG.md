@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.233 (2026-12-10)
+- **Faction camps and patrols in the land** (world population plan, part C): the places planner now sets out about 30 faction groups. Cliff-Bandit hideouts and lurkers with Yeomanry patrols on the roads of the Suncoast, Shire warden rounds in Brambleford, Ranger sweeps and Militia watch posts in the Pineward, Red-Briar camps and ambushes in the Amber Riverlands, and in the crags round Grom-Vash and on the Bloodsteppe, Blood-Fang outcamps and war parties against Iron Tusk outriders. Patrols walk the roads, and enemy factions fight where their walks cross (one planned clash on the steppe road so far). Each recipe in `data/areas/camps/` has its habitat. The bestiary lowers the level floors of patrols and outlaws so they fit the land. Fix: a road patrol no longer gets a route with points under a metre apart.
+
 ## 0.232 (2026-12-10)
 - **Road patrols, enemy factions and day and night** (world population plan, M1b and M1c): a patrol recipe with `"road": true` walks a stretch of road out and back. Groups of factions at war are never placed within 300 m of each other, and enemy road patrols on the same road within 900 m walk towards each other, so they meet and fight (`LifePlan::clashes`, report `planned_clashes`, map layer). Planned groups now keep their habitat's hours (`active`: day, night, dawn, dusk): a night haunt stays away by day, and an awake one leaves once no player is within 150 m.
 

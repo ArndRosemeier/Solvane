@@ -373,12 +373,14 @@ fn road_patrols_keep_to_the_road_and_enemies_clash_where_they_meet() {
             }
         }
     }
+    // The world's own faction patrols clash too; count the made-up ones.
     let ours: Vec<&str> = road.iter().map(|c| c.id.as_str()).collect();
-    for cl in &plan.clashes {
-        assert!(cl.camps.iter().all(|id| ours.contains(&id.as_str())));
-    }
+    let clashes = plan
+        .clashes
+        .iter()
+        .filter(|cl| cl.camps.iter().all(|id| ours.contains(&id.as_str())));
     assert!(
-        !plan.clashes.is_empty(),
+        clashes.count() > 0,
         "enemy road patrols on the same roads never meet"
     );
 }
