@@ -461,7 +461,7 @@ fn library(path: &Path) -> Result<ClipLibraryClips, String> {
 }
 
 /// Bakes the pose clips onto a body: work clips from the RBStudio pack, the rest from Mixamo's.
-fn bake_poses(
+pub(crate) fn bake_poses(
     model: &mut AnimatedModel,
     assets: &Path,
     clips: &BTreeSet<String>,
@@ -503,7 +503,7 @@ fn wear_of(
 }
 
 /// A look's hair and colours, rolled from `seed`.
-fn rolled_look(base: &Base, body: Body, seed: u64, hair: Option<&str>) -> Look {
+pub(crate) fn rolled_look(base: &Base, body: Body, seed: u64, hair: Option<&str>) -> Look {
     let mut d = Dice(seed);
     let pieces = |kind: &str| -> Vec<String> { base.pieces(kind).map(|p| p.id.clone()).collect() };
     let hairs = pieces("hair");
