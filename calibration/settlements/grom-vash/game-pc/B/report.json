@@ -1,0 +1,397 @@
+{
+  "passed": true,
+  "status": "passed",
+  "problems": [],
+  "program": "Solvane",
+  "engine": "0.257",
+  "gpu": "NVIDIA GeForce RTX 5070 (Vulkan)",
+  "frames": 300,
+  "sim_seconds": 5.75002,
+  "wall_seconds": 21.932977,
+  "loading_seconds": 12.5503449,
+  "wall_seconds_after_loading": 9.3826321,
+  "window": [
+    1920,
+    1080
+  ],
+  "screenshot": "C:\\Projekte\\Solvane-gromvash\\target\\verify\\solvane_game\\screenshot.png",
+  "image": null,
+  "checks": {
+    "a weapon is in the hand": {
+      "ok": true,
+      "runs": 300,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "cats stand on the land": {
+      "ok": true,
+      "runs": 300,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "mobs keep out of the camp fires": {
+      "ok": true,
+      "runs": 13500,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "mobs stand on the land": {
+      "ok": true,
+      "runs": 13500,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "the player stays on the land": {
+      "ok": true,
+      "runs": 300,
+      "failures": 0,
+      "first_failure_frame": null
+    }
+  },
+  "values": {
+    "anim_state": "run",
+    "anim_states_seen": "idle run walk",
+    "bands": "grom_vash market: resting, 0 pieces ()",
+    "bard_weaves": 0,
+    "bird takeoffs": 1,
+    "bot_phase": "Approach",
+    "bot_used": "",
+    "butterflies": 9,
+    "camera under a roof": "0.00",
+    "camp_fires": 5,
+    "cat coats": "black ginger grey grey tabby tabby",
+    "cats": 6,
+    "cats asleep": 0,
+    "cats perched": 1,
+    "character": "metahuman",
+    "chart_cells": 489,
+    "chart_places": 1,
+    "clip_bake_s": 0.01831899955868721,
+    "coin": 0,
+    "combat_clips": 32,
+    "coop_code": "",
+    "corpses with loot": "",
+    "doorway_crossings": 0,
+    "doorways_open": 1,
+    "doorways_opened": 1,
+    "dungeon_lamps": 49,
+    "dungeon_props": 94,
+    "eye_stops": 0.09353388100862503,
+    "face morphs": true,
+    "far_views": 1,
+    "farm animals": 82,
+    "feet": "4085.2 199.3 -2690.6",
+    "fight_s": 0.0,
+    "fireflies": 0,
+    "folk_dressed_s orc": "8.4",
+    "folk_towns": "grom_vash",
+    "footsteps": 9,
+    "frames that took a slice of a town": 0,
+    "friends_joined": 0,
+    "ground_ready": true,
+    "held parts": 2,
+    "herds": 16,
+    "hits_seen": 0,
+    "hud_cpu_ms_avg": "1.11",
+    "hunt": "tries 0 prey None hunted false who 0",
+    "in_combat": false,
+    "intents": 5,
+    "item events": "",
+    "items worn": 17,
+    "kills": 0,
+    "level": 10,
+    "levels_gained": 0,
+    "loading_frames": 475,
+    "loading_longest_gap_s": 0.06317099928855896,
+    "log_tail": "Grom-Vash is added to your map.",
+    "loot glints": 0,
+    "map_tiles_shown": 0,
+    "mob_states_seen": "chant idle sit talk walk watch",
+    "mobs held by solids": 0,
+    "moon_0": "el 3 bearing 121",
+    "moon_1": "el -42 bearing 135",
+    "most_looking_at_targets": 0,
+    "moths": 0,
+    "moved_m": 17.577259063720703,
+    "music": "town_orc_1",
+    "music_battle": false,
+    "muted": true,
+    "others_drawn": 0,
+    "piece_meshes": 447,
+    "planned_camps": 60,
+    "player_hp": 497.40399169921875,
+    "quest_givers": 0,
+    "rift_open_frames": 0,
+    "rifts_opened": 0,
+    "sheet armour": 1043.0,
+    "sheet weapon dps": 18.5,
+    "site": "",
+    "sites_arrived": 0,
+    "sky_exposure": 1.0000001192092896,
+    "sky_hour": 16.523147583007812,
+    "sky_light": "1.138 0.866 0.558 amb 0.225",
+    "songbirds": 41,
+    "sound_beds": 1,
+    "sound_calls": 0,
+    "sound_sources": 70,
+    "sound_workers": 2,
+    "sounds_of_the_fight": 0,
+    "sounds_played": 21,
+    "speed": 5.0,
+    "spell_effects_played": 0,
+    "stepped out of solids": 0,
+    "things carried": 0,
+    "top_bar_buttons": 5,
+    "town last steps: lights, livestock, cats, smoke (ms)": "[0.0, 0.0, 0.0, 0.0]",
+    "towns that came in while playing": 0,
+    "towns_near_start": 1,
+    "townsfolk": "62 people, 40 drawn, 4 walking",
+    "townsfolk seen indoors": 1,
+    "travel_nodes": 4,
+    "waits for the ground after being put down": 0,
+    "weather": "clear",
+    "weather_meteors": 0,
+    "weather_rain": 0.0,
+    "weather_star_ash": 0.0,
+    "weather_wetness": 0.0,
+    "wild alarms": 0,
+    "wild animals": 0,
+    "wild dead": 0,
+    "wild groups": 0,
+    "wild units": 0,
+    "world_camps_awake": "0 of 60",
+    "worst town slice (ms)": "0.0",
+    "xp": "0 / 4139",
+    "xp_debt": "0"
+  },
+  "settings": {
+    "width": 1376,
+    "height": 768,
+    "vsync": false,
+    "quality": "high",
+    "taa": true,
+    "msaa": null,
+    "tone_map": "agx",
+    "render_scale": 1.0,
+    "target_fps": 60.0,
+    "min_render_scale": 0.8,
+    "view_distance": null,
+    "audio": true,
+    "fixed_dt": null,
+    "whats_new_button": true
+  },
+  "env_overrides": [
+    "ENGINE_HEIGHT=864",
+    "ENGINE_VERIFY=C:\\Projekte\\Solvane-gromvash\\target\\verify\\solvane_game",
+    "ENGINE_VERIFY_FRAMES=300",
+    "ENGINE_VERIFY_SHOTS=150,290",
+    "ENGINE_WIDTH=1536"
+  ],
+  "world": {
+    "entities": 15630,
+    "animated": 50,
+    "lamps": 266,
+    "bodies": 60,
+    "bodies_awake": 0,
+    "triggers": 0,
+    "joints": 0,
+    "characters": 1,
+    "labels_on_screen": 0,
+    "float_texts": 0,
+    "components": {
+      "Label": 45
+    },
+    "camera_eye": [
+      4090.3174,
+      200.32518,
+      -2693.8486
+    ],
+    "camera_target": [
+      4089.4863,
+      200.49883,
+      -2693.3203
+    ],
+    "first_entities": [
+      {
+        "id": 1,
+        "position": [
+          -1150.0,
+          205.48209,
+          -1450.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 2,
+        "position": [
+          -1150.0,
+          205.48209,
+          -1450.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 4,
+        "position": [
+          -1146.6842,
+          207.08209,
+          -1448.5981
+        ],
+        "instances": 0
+      },
+      {
+        "id": 5,
+        "position": [
+          -1148.8722,
+          208.03209,
+          -1445.975
+        ],
+        "instances": 0
+      },
+      {
+        "id": 6,
+        "position": [
+          -1152.7827,
+          208.98209,
+          -1446.1382
+        ],
+        "instances": 0
+      },
+      {
+        "id": 7,
+        "position": [
+          -1155.3336,
+          207.08209,
+          -1449.7395
+        ],
+        "instances": 0
+      },
+      {
+        "id": 8,
+        "position": [
+          -1153.9125,
+          208.03209,
+          -1454.4429
+        ],
+        "instances": 0
+      },
+      {
+        "id": 9,
+        "position": [
+          -1148.8645,
+          208.98209,
+          -1456.4
+        ],
+        "instances": 0
+      },
+      {
+        "id": 10,
+        "position": [
+          -1143.7786,
+          207.08209,
+          -1453.3794
+        ],
+        "instances": 0
+      },
+      {
+        "id": 11,
+        "position": [
+          -1131.1819,
+          206.02481,
+          -1448.8896
+        ],
+        "instances": 0
+      },
+      {
+        "id": 12,
+        "position": [
+          -1131.3662,
+          203.75043,
+          -1441.8291
+        ],
+        "instances": 0
+      },
+      {
+        "id": 13,
+        "position": [
+          -1137.3596,
+          203.43301,
+          -1434.7297
+        ],
+        "instances": 0
+      },
+      {
+        "id": 14,
+        "position": [
+          -1145.8451,
+          206.54855,
+          -1432.5463
+        ],
+        "instances": 0
+      },
+      {
+        "id": 15,
+        "position": [
+          -1151.0176,
+          206.72896,
+          -1431.0165
+        ],
+        "instances": 0
+      },
+      {
+        "id": 16,
+        "position": [
+          -1157.9678,
+          206.7965,
+          -1432.9106
+        ],
+        "instances": 0
+      },
+      {
+        "id": 17,
+        "position": [
+          -1162.701,
+          206.49889,
+          -1438.3181
+        ],
+        "instances": 0
+      },
+      {
+        "id": 18,
+        "position": [
+          -1167.6831,
+          207.5654,
+          -1444.8762
+        ],
+        "instances": 0
+      },
+      {
+        "id": 19,
+        "position": [
+          -1165.9192,
+          207.20386,
+          -1453.5038
+        ],
+        "instances": 0
+      },
+      {
+        "id": 20,
+        "position": [
+          -1166.5889,
+          209.32686,
+          -1460.8396
+        ],
+        "instances": 0
+      },
+      {
+        "id": 21,
+        "position": [
+          -1158.99,
+          207.67679,
+          -1464.9868
+        ],
+        "instances": 0
+      }
+    ]
+  }
+}
