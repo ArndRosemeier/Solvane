@@ -531,3 +531,34 @@ fn a_humanoid_war_party_walks_its_round() {
     let p = h.patrol(0).unwrap();
     assert!(flat(a, p.at) > 5.0);
 }
+
+/// A road patrol's route has a point every 25 m: it walks through those
+/// and stops to look round only at its ends and real corners.
+#[test]
+fn a_road_patrol_walks_through_its_bends() {
+    let c = camp(
+        r#"{ "id": "road", "name": "Road patrol", "at": [0.0, 0.0],
+             "patrol": { "route": [[0.0, 0.0], [25.0, 0.0], [50.0, 3.0], [75.0, 3.0], [100.0, 0.0]], "pause_s": [8.0, 8.0] },
+             "mobs": [ { "creature": "redjaw_scout", "level": 9 } ] }"#,
+    );
+    let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+    camps::spawn(&mut h, vec![c], &looks(), ground, |x, z, _| {
+        Ok(ground(x, z))
+    })
+    .unwrap();
+    let speed = h.patrol(0).unwrap().walk_mps;
+    // The walk to the far end, with no stops on the way.
+    let mut reached = None;
+    let mut t = 0.0;
+    run(&mut h, 100.0 / speed + 10.0, |h| {
+        t += 0.05;
+        if reached.is_none() && h.patrol(0).unwrap().at[0] > 99.0 {
+            reached = Some(t);
+        }
+    });
+    let reached = reached.expect("the patrol reached the end of its road");
+    assert!(
+        reached < 100.0 / speed + 6.0,
+        "it stopped on the way: {reached:.1} s"
+    );
+}

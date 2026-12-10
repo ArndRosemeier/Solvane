@@ -155,10 +155,13 @@ impl Host {
                 let step = p.walk_mps * dt;
                 if d <= step {
                     p.at = goal;
-                    // At a point: a look round, then on (back at either end).
-                    let roll = self.patrol_roll(&mut p);
-                    p.pause_until = now + p.pause_s[0] + (p.pause_s[1] - p.pause_s[0]) * roll;
+                    // At a corner or an end: a look round, then on (back
+                    // at either end). A road's bends are walked through.
                     let last = p.route.len() - 1;
+                    if p.to == 0 || p.to == last || corner_deg(&p.route, p.to) > CORNER_DEG {
+                        let roll = self.patrol_roll(&mut p);
+                        p.pause_until = now + p.pause_s[0] + (p.pause_s[1] - p.pause_s[0]) * roll;
+                    }
                     if p.to == last {
                         p.back = true;
                     } else if p.to == 0 {
@@ -242,6 +245,20 @@ impl Host {
         x ^= x >> 31;
         (x >> 40) as f32 / (1u64 << 24) as f32
     }
+}
+
+/// A route point turning more than this is a corner, where a patrol
+/// stops to look round; it walks on through gentler bends (a road's).
+const CORNER_DEG: f32 = 35.0;
+
+/// How far the route turns at point `i` (degrees; 0 at either end).
+fn corner_deg(route: &[[f32; 3]], i: usize) -> f32 {
+    if i == 0 || i + 1 >= route.len() {
+        return 0.0;
+    }
+    let a = yaw_of(route[i - 1], route[i]);
+    let b = yaw_of(route[i], route[i + 1]);
+    crate::bot::angle_diff(b, a).abs()
 }
 
 /// Yaw degrees from `a` facing `b` (0 faces +z, 90 faces +x).

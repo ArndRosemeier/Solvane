@@ -1854,6 +1854,12 @@ fn start_play(
     if !joining && (gate_demo || setting("SOLVANE_GM").is_some_and(|v| v != "0")) {
         host.apply_intent(who, Intent::Gm(true));
     }
+    // A camp shot watches the camp go about its life: the waiting player
+    // walks past unnoticed (GM Aggro Off), so nothing near comes for it.
+    if !joining && camp_shot.is_some() {
+        host.apply_intent(who, Intent::Gm(true));
+        host.apply_intent(who, Intent::UseAbility("gm_aggro_off".into()));
+    }
     // The character's look: its people's base, face sliders and height.
     let base = character
         .as_ref()
