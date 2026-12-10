@@ -1092,7 +1092,7 @@
       "name": "Grave-wisp",
       "family": "spectral",
       "levels": [
-        6,
+        5,
         9
       ],
       "rank": "standard",
@@ -2680,6 +2680,20 @@
         "suncoast_downs"
       ],
       "note": "Big red crabs on the shore below the cliffs."
+    },
+    {
+      "id": "dust_devil",
+      "name": "Dust-devil",
+      "family": "elemental_storm",
+      "levels": [
+        12,
+        18
+      ],
+      "rank": "standard",
+      "where": [
+        "the_eastern_bloodsteppe"
+      ],
+      "note": "An air elemental of the Dust-Devil Pan and the dry washes: a 3.5 m column of red sand and stones that drifts by day (pockets spec 6)."
     }
   ],
   "bosses": [
