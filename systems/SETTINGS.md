@@ -51,6 +51,12 @@ arrow keys walk too unless an action is bound to Up or Down. A new action needs 
 `Action` (id, label, default) and the call site reading `keys.get(Action::...)`. Ability keys
 are eight, one per slot of the action bar shown (`systems/ACTION_BARS.md`).
 
+Every window names its key in its title ("Augments (K)", `top_bar::titled`) and has a button in
+the top bar (`game/src/top_bar.rs`) with the key under it, both from the keys in force. Settings
+has its own key (O): opened by it or by its button, Done goes back to play; from the game menu,
+back to the menu. A new window: a `top_bar::Window`, an icon (`tools/icons/menu.json`), and its
+title through `titled`.
+
 ## Shots
 
 `SOLVANE_DEMO=title SOLVANE_TITLE_PICK=none SOLVANE_OPTIONS_SHOT=all` shows the screen over the

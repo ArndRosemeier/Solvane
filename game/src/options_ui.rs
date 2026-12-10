@@ -73,7 +73,8 @@ impl OptionsUi {
         ui.dim(0.6);
         let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.5), vec2(PANEL.0, PANEL.1));
         ui.block("options", panel);
-        ui.titled_panel(panel, "Settings");
+        let key = crate::top_bar::key_name(o.controls.keys().get(crate::options::Action::Settings));
+        ui.titled_panel(panel, &crate::top_bar::titled("Settings", &key));
         let left = panel.min.x + 44.0;
         let right = panel.min.x + PANEL.0 * 0.5 + 22.0;
         let col_w = PANEL.0 * 0.5 - 66.0;

@@ -54,11 +54,13 @@ use solvane_game::pick::{self, Pickable, Picked, Plate};
 use solvane_game::portals::{self, PortalLooks, Portals, Stone};
 use solvane_game::quest_ui::QuestUi;
 use solvane_game::remote::Others;
+use solvane_game::rifts::Rifts;
 use solvane_game::sky_clock::{moon_spec, SkyClock};
 use solvane_game::sounds::Sounds;
 use solvane_game::soundtrack::{self, Soundtrack, Spot};
 use solvane_game::space::LandSpace;
 use solvane_game::title::{Title, TitleOut};
+use solvane_game::top_bar::{self, TopBar, Window};
 use solvane_game::townsfolk::{Folk, FolkSpec};
 use solvane_game::wildlife::Wildlife;
 use solvane_game::world_map::{Charting, MapUi, MapView};
@@ -1855,6 +1857,11 @@ fn start_play(
         .map(|a| a.id.clone())
         .collect();
     let mut portal_menu: Option<String> = None;
+    // The top bar: a button per window (top_bar.rs); its icons are checked here.
+    let top_bar = TopBar::new(&root().join("ui"))?;
+    // Settings opened from the top bar or its key go back to play when done
+    // (from the game menu they go back to the menu).
+    let mut settings_from_bar = false;
     let (mut crossed, mut crossed_at, mut portal_step) = (0u32, None::<f32>, 0u32);
     let mut grounded_after_crossing = 0.0f32;
     let book = ClipBook::load(root().join("../data/looks/clips.json")).map_err(bad)?;
@@ -2130,6 +2137,8 @@ fn start_play(
     let mut stage = Stage::default();
     let mut spell_fx =
         SpellFx::load(&root().join("../data/fx.json"), &root().join("assets/fx")).map_err(bad)?;
+    // While a spell is cast, a rift at the caster shows its plane (data/planes.json).
+    let mut rifts = Rifts::load(&root().join("../data/planes.json")).map_err(bad)?;
     // Every sound that is not music (systems/SOUNDS.md): the fight, steps, the HUD,
     // animals and the air of a place, from data/sounds.json. A book that names a
     // set, a family or a weapon it has no sound for stops the game here.
@@ -2471,6 +2480,8 @@ fn start_play(
                 |x, z| continent.height(x, z),
             )?;
             world.report("travel_nodes", built);
+            // The planes' pocket worlds and the rifts onto them, behind the loading screen.
+            rifts.build(world)?;
             for node in host.travel_nodes() {
                 let (x, z) = (node.at[0], node.at[1]);
                 sounds.add_emitter("travel_node", Vec3::new(x, continent.height(x, z) + 1.5, z));
@@ -2734,6 +2745,14 @@ fn start_play(
             );
             if frame.input.pressed(keys.get(Action::SwitchBar)) && !bar_ui.open {
                 bar_shown = (bar_shown + 1) % bars::BARS;
+            }
+            if character.is_some()
+                && frame.input.pressed(keys.get(Action::Settings))
+                && !frame.ui.ctx().wants_keyboard_input()
+            {
+                paused = true;
+                settings_from_bar = true;
+                prefs.borrow_mut().ui.show();
             }
             for i in quest_ui.keys(
                 &frame.input,
@@ -3498,6 +3517,7 @@ fn start_play(
                 }
                 Event::Fight(fe) => {
                     spell_fx.on_event(world, fe, &bodies, host.fight());
+                    rifts.on_event(fe, host.fight(), &spell_fx.table, now);
                     bard_music.on_event(fe);
                     wildlife.on_fight_event(world, fe)?;
                     match fe {
@@ -3695,6 +3715,7 @@ fn start_play(
             }
         }
 
+        rifts.update(world, &bodies, now)?;
         parts.mark(world, "events, effects, music");
         // 5. Camera and HUD (the inventory screen turns the camera to face the player).
         if let (Some(w), Some(l), Some(inv)) = (
@@ -4034,7 +4055,9 @@ fn start_play(
                 let title = (rules.gm.abilities.iter())
                     .find(|a| a.id == ab)
                     .map_or("Gate", |a| a.name.as_str());
-                match gate.menu(frame, &menu_skin, now, title, &reachable) {
+                let key = top_bar::key_name(keys.get(Action::Gate));
+                let title = top_bar::titled(title, &key);
+                match gate.menu(frame, &menu_skin, now, &title, &reachable) {
                     Some(GatePick::Go(to)) => {
                         session.act(&mut host, who, Intent::Portal { ability: ab, to });
                         portal_menu = None;
@@ -4380,6 +4403,69 @@ fn start_play(
                 session.act(&mut host, who, i);
             }
         }
+        // The top bar over the HUD and the windows: a button per window, lit
+        // while it is open. A click opens that window (and shuts the others)
+        // or shuts it again.
+        {
+            let gate_id = slot_ids
+                .iter()
+                .find(|id| gate_spells.contains(*id))
+                .cloned();
+            let settings_open = prefs.borrow().ui.open;
+            let mut shown = vec![
+                (Window::Inventory, inv_ui.open),
+                (Window::Journal, quest_ui.journal),
+                (Window::Map, map_ui.open),
+                (Window::Augments, aug_ui.open),
+                (Window::ActionBars, bar_ui.open),
+            ];
+            if character.is_some() {
+                shown.push((Window::Settings, paused && settings_open));
+            }
+            if gate_id.is_some() {
+                let open = portal_menu
+                    .as_ref()
+                    .is_some_and(|p| gate_spells.contains(p));
+                shown.push((Window::Gate, open));
+            }
+            if character.is_some() {
+                shown.push((Window::Menu, paused && !settings_open));
+            }
+            if let Some(w) = top_bar.draw(frame, &menu_skin, &keys, &shown) {
+                let was_open = shown.iter().any(|(s, open)| *s == w && *open);
+                inv_ui.open = false;
+                quest_ui.journal = false;
+                map_ui.set_open(false, now, [feet.x, feet.z]);
+                aug_ui.set_open(false);
+                bar_ui.open = false;
+                if portal_menu
+                    .as_ref()
+                    .is_some_and(|p| gate_spells.contains(p))
+                {
+                    portal_menu = None;
+                }
+                prefs.borrow_mut().ui.open = false;
+                paused = false;
+                settings_from_bar = false;
+                if !was_open {
+                    match w {
+                        Window::Inventory => inv_ui.open = true,
+                        Window::Journal => quest_ui.journal = true,
+                        Window::Map => map_ui.set_open(true, now, [feet.x, feet.z]),
+                        Window::Augments => aug_ui.set_open(true),
+                        Window::ActionBars => bar_ui.toggle(bar_shown),
+                        Window::Settings => {
+                            paused = true;
+                            settings_from_bar = true;
+                            prefs.borrow_mut().ui.show();
+                        }
+                        Window::Gate => portal_menu = gate_id,
+                        Window::Menu => paused = true,
+                    }
+                }
+            }
+            world.report("top_bar_buttons", shown.len());
+        }
         if quest_demo {
             for i in quest_check.step(&mut host, who, &folk, &mut quest_ui, now) {
                 session.act(&mut host, who, i);
@@ -4532,6 +4618,8 @@ fn start_play(
         world.report("others_drawn", others.count());
         world.report("feet", format!("{:.1} {:.1} {:.1}", feet.x, feet.y, feet.z));
         world.report("spell_effects_played", spell_fx.played);
+        world.report("rifts_opened", rifts.opened);
+        world.report("rift_open_frames", rifts.open_frames);
         world.report("speed", speed);
         world.report("moved_m", moved_m);
         world.report("anim_state", world.anim_state(me).unwrap_or("").to_string());
@@ -4606,6 +4694,11 @@ fn start_play(
                 // Settings open over the menu; Done (or Escape) comes back to it.
                 let pick = if prefs.borrow().ui.open {
                     prefs.borrow_mut().screen(world, frame, &menu_skin)?;
+                    // Opened from the top bar or its key: done goes back to play.
+                    if settings_from_bar && !prefs.borrow().ui.open {
+                        settings_from_bar = false;
+                        paused = false;
+                    }
                     None
                 } else {
                     game_menu(
@@ -4837,7 +4930,7 @@ fn game_menu(
     ui.dim(0.55);
     let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.5), vec2(340.0, 632.0));
     ui.block("game_menu", panel);
-    ui.titled_panel(panel, "Paused");
+    ui.titled_panel(panel, "Paused (Esc)");
     let b = |k: f32| {
         Rect::from_min_size(
             pos2(panel.min.x + 40.0, panel.min.y + 80.0 + k * 66.0),

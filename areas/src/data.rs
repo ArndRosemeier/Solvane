@@ -264,6 +264,57 @@ pub struct ScatterRule {
     pub clear_m: f32,
 }
 
+/// Procedural GPU biome ground-clutter archetype (Engine's `ScatterKind`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GpuScatterKind {
+    Pebble,
+    Twig,
+    Leaf,
+    Mushroom,
+    Fern,
+    Reed,
+}
+
+/// One data-driven rule for GPU biome scatter (Engine's `ScatterRule`).
+/// Omitted tuning fields fall back to Engine's `ScatterRule::new(kind)` defaults.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GpuScatterSpec {
+    pub kind: GpuScatterKind,
+    /// Painted ground role names this rule appears on (e.g. `["floor", "scrub"]`).
+    pub roles: Vec<String>,
+    #[serde(default)]
+    pub min_layer_weight: Option<f32>,
+    #[serde(default)]
+    pub density: Option<f32>,
+    #[serde(default)]
+    pub spacing_m: Option<f32>,
+    #[serde(default)]
+    pub scale: Option<[f32; 2]>,
+    #[serde(default)]
+    pub reach_m: Option<f32>,
+    #[serde(default)]
+    pub max_slope: Option<f32>,
+    #[serde(default)]
+    pub altitude: Option<[f32; 2]>,
+    #[serde(default)]
+    pub clump_m: Option<f32>,
+    #[serde(default)]
+    pub clump_strength: Option<f32>,
+    /// Primary and secondary sRGB colours, `["#rrggbb", "#rrggbb"]`.
+    #[serde(default)]
+    pub colors: Option<[String; 2]>,
+    #[serde(default)]
+    pub roughness: Option<f32>,
+    #[serde(default)]
+    pub wind: Option<f32>,
+    #[serde(default)]
+    pub seed: Option<u32>,
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct Biome {
     pub id: String,
@@ -273,6 +324,9 @@ pub struct Biome {
     pub terrain: Terrain,
     pub ground: Ground,
     pub scatter: Vec<ScatterRule>,
+    /// GPU-driven biome ground clutter (Engine's `GroundLayers::with_scatter`).
+    #[serde(default)]
+    pub gpu_scatter: Vec<GpuScatterSpec>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

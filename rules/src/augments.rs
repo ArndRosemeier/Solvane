@@ -88,6 +88,10 @@ pub enum Fits {
     /// Abilities the user aims at itself (buffs, wards, heals).
     #[serde(rename = "self")]
     Caster,
+    /// On/off powers (songs, forms): the augment changes what the power
+    /// holds while it is on (`amplify`, extra stats on the user), never a
+    /// second effect on use, so switching off stays free.
+    Toggle,
 }
 
 /// The price of one rank, added to the ability.
@@ -117,8 +121,13 @@ pub struct AugmentDef {
     pub fits: Fits,
     #[serde(default)]
     pub price: Price,
+    /// Toggle augments only: the power's own effects (its stats, pulses,
+    /// shields; not a cost like Lich Form's drain) grow by this fraction per rank step.
+    #[serde(default)]
+    pub amplify: f32,
     /// The second effect at weight 1 and rank 1. A resource of `power` means
-    /// the class's main pool (its first pool).
+    /// the class's main pool (its first pool). On a toggle augment: only the
+    /// `mods` of its statuses count, added to the power's own status.
     pub effects: Effects,
 }
 
@@ -195,6 +204,7 @@ impl Rules {
             Fits::Damage => ab.effects.damage.is_some(),
             Fits::Heal => ab.effects.heal.is_some() || has_hot(&ab.effects),
             Fits::Caster => ab.target == TargetKind::Caster,
+            Fits::Toggle => ab.effects.switch,
         };
         if !ok {
             return err(format!(
@@ -202,9 +212,15 @@ impl Rules {
                 def.fits, ab.id
             ));
         }
-        if ab.effects.switch || ab.effects.summon.is_some() || ab.effects.portal.is_some() {
+        if ab.effects.switch != (def.fits == Fits::Toggle) {
             return err(format!(
-                "augment `{aug}`: `{}` is a switch, summon or portal and takes no augments",
+                "augment `{aug}`: on/off powers like `{}` take only toggle augments, and toggle augments only go on them",
+                ab.id
+            ));
+        }
+        if ab.effects.portal.is_some() {
+            return err(format!(
+                "augment `{aug}`: `{}` opens a portal and takes no augments",
                 ab.id
             ));
         }
@@ -234,11 +250,22 @@ impl Rules {
             out.cast += def.price.cast_s * price;
             cost_pct += def.price.cost_pct * price;
             let mag = 1.0 + r.magnitude_step * n;
-            extra.push(scaled(&def.effects, weight * mag, mag, main_pool, &def.id)?);
+            if def.fits == Fits::Toggle {
+                toggled(&mut out.effects, def, mag);
+            } else {
+                extra.push(scaled(&def.effects, weight * mag, mag, main_pool, &def.id)?);
+            }
         }
         for c in &mut out.costs {
             c.amount *= 1.0 + cost_pct;
             c.pct_of_max *= 1.0 + cost_pct;
+        }
+        // An on/off power pays its upkeep at the same price.
+        for st in &mut out.effects.statuses {
+            if let Some(u) = &mut st.upkeep {
+                u.amount *= 1.0 + cost_pct;
+                u.pct_of_max *= 1.0 + cost_pct;
+            }
         }
         Ok((out, extra))
     }
@@ -314,6 +341,29 @@ impl Rules {
                 return err(format!("augments.json: `{}` puts on a toggle", d.id));
             }
             crate::load::check_effects("augments.json", &d.id, fx, &pets)?;
+            if d.amplify < 0.0 || (d.amplify > 0.0 && d.fits != Fits::Toggle) {
+                return err(format!(
+                    "augments.json: `{}`: amplify is for toggle augments and not negative",
+                    d.id
+                ));
+            }
+            let only_mods = fx.damage.is_none()
+                && fx.heal.is_none()
+                && fx.resources.is_empty()
+                && fx.cleanse.is_none()
+                && fx.threat.is_none()
+                && fx.statuses.iter().all(|s| {
+                    s.periodic.is_none()
+                        && s.absorb.is_none()
+                        && s.cc.is_none()
+                        && s.procs.is_empty()
+                });
+            if d.fits == Fits::Toggle && !only_mods {
+                return err(format!(
+                    "augments.json: toggle augment `{}` may only add stat mods",
+                    d.id
+                ));
+            }
         }
         for class in self.classes.keys() {
             if !a.pools.contains_key(class) {
@@ -368,6 +418,61 @@ fn has_hot(fx: &Effects) -> bool {
     fx.statuses
         .iter()
         .any(|s| matches!(s.periodic, Some(Periodic::Heal { .. })))
+}
+
+/// A toggle augment on an on/off power: its toggle statuses (and what they
+/// pulse) grow by `amplify × mag`, and the augment's stat mods (× `mag`) join
+/// the first toggle status on the user.
+fn toggled(fx: &mut Effects, def: &AugmentDef, mag: f32) {
+    let k = 1.0 + def.amplify * mag;
+    let mods: Vec<_> = def
+        .effects
+        .statuses
+        .iter()
+        .flat_map(|s| s.mods.iter().cloned())
+        .collect();
+    let mut first = true;
+    for st in fx.statuses.iter_mut().filter(|s| s.toggle) {
+        amplify_status(st, k);
+        if first {
+            for mut m in mods.iter().cloned() {
+                m.value *= mag;
+                m.per_level *= mag;
+                st.mods.push(m);
+            }
+            first = false;
+        }
+    }
+}
+
+fn amplify_status(st: &mut crate::data::StatusDef, k: f32) {
+    for m in &mut st.mods {
+        m.value *= k;
+        m.per_level *= k;
+    }
+    if let Some(a) = &mut st.absorb {
+        scale_amount(a, k);
+    }
+    match &mut st.periodic {
+        Some(Periodic::Damage { total, .. }) | Some(Periodic::Heal { total, .. }) => {
+            scale_amount(total, k)
+        }
+        Some(Periodic::Pulse { effects, .. }) => amplify_effects(effects, k),
+        // A drain (Lich Form's health) is a cost: it does not grow.
+        _ => {}
+    }
+}
+
+fn amplify_effects(fx: &mut Effects, k: f32) {
+    if let Some(d) = &mut fx.damage {
+        scale_amount(&mut d.amount, k);
+    }
+    if let Some(h) = &mut fx.heal {
+        scale_amount(&mut h.amount, k);
+    }
+    for st in &mut fx.statuses {
+        amplify_status(st, k);
+    }
 }
 
 fn scale_amount(a: &mut Amount, k: f32) {
