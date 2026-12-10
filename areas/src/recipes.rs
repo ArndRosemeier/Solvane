@@ -576,6 +576,29 @@ impl Palette {
                 }
             });
         }
+        // Dedicated micro-recipe pocket ground sets, registered once by name
+        // (resolved via `Palette::index_of`, never hardcoded indices).
+        for (set, tile_m) in [
+            ("scorched_earth", 3.5f32),
+            ("wildfire_ash", 4.0),
+            ("travertine", 3.5),
+            ("moss_hollow", 3.2),
+            ("alkali_crust", 3.5),
+            ("gravel", 3.0),
+        ] {
+            if !sets.iter().any(|s| s.set == set) {
+                let key = (set.to_string(), tile_m.to_bits());
+                sets.push(PaintSet {
+                    set: set.into(),
+                    tile_m,
+                    crop: None,
+                    joints: 0.0,
+                    strata: None,
+                    stones: None,
+                });
+                index.insert(key, sets.len() - 1);
+            }
+        }
         if sets.len() > MAX_SETS {
             return Err(AreaError(format!(
                 "the regions' ground needs {} texture sets; Engine blends at most {MAX_SETS}",
@@ -583,6 +606,11 @@ impl Palette {
             )));
         }
         Ok(Palette { sets, roles })
+    }
+
+    /// Look up a ground texture set's layer index by its folder name.
+    pub fn index_of(&self, set: &str) -> Option<usize> {
+        self.sets.iter().position(|s| s.set == set)
     }
 }
 

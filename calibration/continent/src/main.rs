@@ -77,6 +77,43 @@ fn main() -> EngineResult<()> {
         solvane_areas::pockets::PocketPlan::load(&data, "veridia", &base_c).map_err(bad)?,
     );
     let c = Arc::new(base_c.with_pockets(pockets_plan.clone()));
+    if setting("CONT_DUMP_CAMERAS").is_some() {
+        let ground = |p: [f32; 2]| c.height(p[0], p[1]);
+        for pk in pockets_plan.pockets.iter().filter(|p| p.spec.discoverable) {
+            let cy = ground(pk.spec.at);
+            println!(
+                "=== {} ({:?}) at={:?} center_y={:.2} actual_cy={:.2} water_center={:?} ===",
+                pk.spec.id,
+                pk.spec.kind,
+                pk.spec.at,
+                pk.center_y,
+                cy,
+                pockets_plan.water_level(pk.spec.at[0], pk.spec.at[1])
+            );
+            for stop in 0..3 {
+                let (eye, look) = pocket_camera(pk, stop, &ground);
+                let (yaw, pitch) = yaw_pitch(eye, look);
+                let mut min_clear = f32::INFINITY;
+                let mut worst_t = 0.0f32;
+                for k in 1..20 {
+                    let t = k as f32 / 20.0;
+                    let p = eye.lerp(look, t);
+                    let cl = p.y - ground([p.x, p.z]);
+                    if cl < min_clear {
+                        min_clear = cl;
+                        worst_t = t;
+                    }
+                }
+                println!(
+                    "  stop {stop}: eye=({:.1},{:.1},{:.1}) g_eye={:.1} look=({:.1},{:.1},{:.1}) g_look={:.1} yaw={:.1} pitch={:.1} min_ray_clear={:.2}m@{:.2}",
+                    eye.x, eye.y, eye.z, ground([eye.x, eye.z]),
+                    look.x, look.y, look.z, ground([look.x, look.z]),
+                    yaw, pitch, min_clear, worst_t
+                );
+            }
+        }
+        return Ok(());
+    }
     let view = setting("CONT_VIEW").unwrap_or_else(|| "fly".into());
     let from_id = setting("CONT_FROM").unwrap_or_else(|| "valenport".into());
     let to_id = setting("CONT_TO").unwrap_or_else(|| "grom_vash".into());
@@ -187,9 +224,11 @@ fn main() -> EngineResult<()> {
                     }
                     std::thread::sleep(std::time::Duration::from_millis(2));
                 };
+                let pocket_assets = loader.take_pocket_assets();
                 pocket_world = Some(solvane_game::pockets::PocketWorld::spawn(
                     world,
                     pockets_plan.clone(),
+                    pocket_assets.as_ref(),
                     &|x, z| c.height(x, z),
                 )?);
                 world.report("piece_meshes", meshes);
@@ -221,6 +260,22 @@ fn main() -> EngineResult<()> {
                     let look = Vec3::new(q[0], ground(q).max(0.0) + height * 0.6, q[1]);
                     (eye, look)
                 }
+                "pocket_tour" => {
+                    let pid = setting("CONT_POCKET").unwrap_or_else(|| to_id.clone());
+                    let pk = pockets_plan
+                        .find(&pid)
+                        .ok_or_else(|| bad(format!("no pocket {pid}")))?;
+                    let hero_f = num("CONT_HERO_FRAMES", 115.0).max(1.0) as u64;
+                    let walk_f = num("CONT_WALK_FRAMES", 20.0).max(1.0) as u64;
+                    let stop = if frame_no <= hero_f {
+                        0
+                    } else if frame_no <= hero_f + walk_f {
+                        1
+                    } else {
+                        2
+                    };
+                    pocket_camera(pk, stop, &ground)
+                }
                 _ => {
                     let three = |name: &str| {
                         setting(name).and_then(|s| {
@@ -229,35 +284,25 @@ fn main() -> EngineResult<()> {
                             (n.len() == 3).then(|| [n[0], n[1], n[2]])
                         })
                     };
-                    let e = three("CONT_EYE").unwrap_or_else(|| {
+                    if three("CONT_EYE").is_none() && three("CONT_LOOK").is_none() {
                         if let Some(pk) = pockets_plan.find(&to_id) {
-                            let (r_frac, h_eye) = match pk.spec.kind {
-                                solvane_areas::pockets::PocketKind::CrownScar => (0.72, 4.5),
-                                solvane_areas::pockets::PocketKind::UpdraftMonoliths => (0.95, 4.6),
-                                _ => (0.88, 4.2),
-                            };
-                            let cam_pt = pk.world_xz(0.0, pk.spec.radius_m * r_frac);
-                            [cam_pt[0], cam_pt[1], h_eye]
+                            pocket_camera(pk, 0, &ground)
                         } else {
-                            [way[0][0], way[0][1], 12.0]
+                            let e = [way[0][0], way[0][1], 12.0];
+                            let l = [to[0], to[1], 2.5];
+                            (
+                                Vec3::new(e[0], ground([e[0], e[1]]).max(0.0) + e[2], e[1]),
+                                Vec3::new(l[0], ground([l[0], l[1]]).max(0.0) + l[2], l[1]),
+                            )
                         }
-                    });
-                    let l = three("CONT_LOOK").unwrap_or_else(|| {
-                        if let Some(pk) = pockets_plan.find(&to_id) {
-                            let y_look = match pk.spec.kind {
-                                solvane_areas::pockets::PocketKind::CrownScar => 2.2,
-                                solvane_areas::pockets::PocketKind::UpdraftMonoliths => 3.2,
-                                _ => 2.0,
-                            };
-                            [to[0], to[1], y_look]
-                        } else {
-                            [to[0], to[1], 2.5]
-                        }
-                    });
-                    (
-                        Vec3::new(e[0], ground([e[0], e[1]]).max(0.0) + e[2], e[1]),
-                        Vec3::new(l[0], ground([l[0], l[1]]).max(0.0) + l[2], l[1]),
-                    )
+                    } else {
+                        let e = three("CONT_EYE").unwrap_or([way[0][0], way[0][1], 12.0]);
+                        let l = three("CONT_LOOK").unwrap_or([to[0], to[1], 2.5]);
+                        (
+                            Vec3::new(e[0], ground([e[0], e[1]]).max(0.0) + e[2], e[1]),
+                            Vec3::new(l[0], ground([l[0], l[1]]).max(0.0) + l[2], l[1]),
+                        )
+                    }
                 }
             };
             let (yaw, pitch) = yaw_pitch(eye, look);
@@ -378,3 +423,51 @@ fn atmosphere(a: &solvane_game::look::Air) -> Atmosphere {
     }
     air
 }
+
+/// Hero (stop 0) and two player-eye-height everyday views (stops 1 & 2, 2.5 m above ground)
+/// for each Veridia micro-recipe pocket.
+fn pocket_camera(
+    pk: &solvane_areas::pockets::PlannedPocket,
+    stop: usize,
+    ground: &dyn Fn([f32; 2]) -> f32,
+) -> (Vec3, Vec3) {
+    use solvane_areas::pockets::PocketKind;
+    let r = pk.spec.radius_m;
+    let a = pk.spec.aspect.max(1.0);
+    let (e_loc, e_h, l_loc, l_h): ([f32; 2], f32, [f32; 2], f32) = match (pk.spec.kind, stop) {
+        // 1. The Crown-Scar: rim crest hero framing warning post + crater lake + shard, plus 2 eye-height shore walks.
+        (PocketKind::CrownScar, 0) => ([r * 0.02, r * 0.72], 4.2, [0.0, -r * 0.05], 2.0),
+        (PocketKind::CrownScar, 1) => ([-r * 0.68, -r * 0.30], 2.5, [0.0, 0.0], 1.8),
+        (PocketKind::CrownScar, _) => ([r * 0.56, r * 0.36], 2.5, [-r * 0.10, r * 0.16], 1.8),
+        // 2. Ochre Springs: foreground footbridge/cairn/lantern + cascading pools, plus 2 eye-height rim walks.
+        (PocketKind::SteamingTerraces, 0) => ([-r * 0.18, r * 0.94], 5.2, [0.0, -r * 0.08], 1.6),
+        (PocketKind::SteamingTerraces, 1) => ([r * 0.64, r * 0.24], 2.5, [-r * 0.12, -r * 0.12], 1.6),
+        (PocketKind::SteamingTerraces, _) => ([-r * 0.56, -r * 0.44], 2.5, [r * 0.10, r * 0.20], 1.8),
+        // 3. The Pale-Rot Hollow: rim hero framing mossy cart + bleached snags + hollow floor, plus 2 walks.
+        (PocketKind::PaleRotGrove, 0) => ([0.0, r * 0.86], 3.8, [0.0, -r * 0.10], 2.2),
+        (PocketKind::PaleRotGrove, 1) => ([-r * 0.62, -r * 0.30], 2.5, [r * 0.16, r * 0.26], 1.7),
+        (PocketKind::PaleRotGrove, _) => ([r * 0.48, r * 0.54], 2.5, [-r * 0.18, -r * 0.18], 1.8),
+        // 4. The Sheared Ring: entry stairs + lantern + full column ring, plus 2 eye-height walks.
+        (PocketKind::UpdraftMonoliths, 0) => ([-1.0, 21.5], 5.0, [0.0, 0.0], 3.4),
+        (PocketKind::UpdraftMonoliths, 1) => ([14.2, 4.0], 2.5, [-2.5, -2.0], 3.6),
+        (PocketKind::UpdraftMonoliths, _) => ([-6.0, -16.0], 2.5, [1.0, 3.0], 3.0),
+        // 5. The Star-Glass Thicket: side-lit NW rim framing cairn + alkali pan + glass trees + mesas, plus 2 walks.
+        (PocketKind::GlassOrchard, 0) => ([-r * 0.42, -r * 0.84], 4.2, [r * 0.14, r * 0.14], 2.0),
+        (PocketKind::GlassOrchard, 1) => ([r * 0.58, r * 0.36], 2.5, [-r * 0.15, -r * 0.10], 2.2),
+        (PocketKind::GlassOrchard, _) => ([r * 0.48, -r * 0.56], 2.5, [-r * 0.16, r * 0.16], 2.0),
+        // 6. The Cinder Swath: uphill warning post + downhill burn swath + fireweed margins, plus 2 walks.
+        (PocketKind::WildfireScar, 0) => ([r * 0.08, -r * a * 0.72], 3.8, [0.0, r * a * 0.24], 2.2),
+        (PocketKind::WildfireScar, 1) => ([-r * 0.58, -r * a * 0.22], 2.5, [r * 0.15, r * a * 0.25], 2.0),
+        (PocketKind::WildfireScar, _) => ([r * 0.56, r * a * 0.34], 2.5, [-r * 0.10, -r * a * 0.28], 2.2),
+        // Fallback for vignettes.
+        (_, 0) => ([0.0, r * 0.9], 3.5, [0.0, 0.0], 1.5),
+        (_, 1) => ([r * 0.75, 0.0], 2.5, [0.0, 0.0], 1.5),
+        (_, _) => ([-r * 0.75, 0.0], 2.5, [0.0, 0.0], 1.5),
+    };
+    let e_xz = pk.world_xz(e_loc[0], e_loc[1]);
+    let l_xz = pk.world_xz(l_loc[0], l_loc[1]);
+    let ey = ground(e_xz).max(0.0) + e_h;
+    let ly = ground(l_xz).max(0.0) + l_h;
+    (Vec3::new(e_xz[0], ey, e_xz[1]), Vec3::new(l_xz[0], ly, l_xz[1]))
+}
+
