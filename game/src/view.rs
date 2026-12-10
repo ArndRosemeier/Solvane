@@ -119,7 +119,7 @@ pub fn hud(host: &Host, who: PlayerId) -> Option<HudView> {
             {
                 banner = Some(Banner {
                     title: site.clone(),
-                    subtitle: Some(host.region().to_string()),
+                    subtitle: Some(host.region_of(who).to_string()),
                     age_s: a,
                 });
             }
@@ -157,7 +157,7 @@ pub fn hud(host: &Host, who: PlayerId) -> Option<HudView> {
     }
     Some(HudView {
         name: p.name.clone(),
-        region: host.region().to_string(),
+        region: host.region_of(who).to_string(),
         site: p.site.clone(),
         heading_deg: p.yaw_deg.rem_euclid(360.0),
         pace,

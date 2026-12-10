@@ -1285,6 +1285,8 @@ fn start_play(
         .map_err(bad)?,
     );
     let continent = Arc::new(base_continent.with_pockets(pockets_plan.clone()));
+    // Which region a player stands in, and the towns one arrives at.
+    let world_map = Arc::new(continent.map.clone());
     let mut host = Host::new(
         rules,
         LandSpace {
@@ -1294,7 +1296,8 @@ fn start_play(
         area.region_name(),
         area.sites(),
     )
-    .with_continent(area.map.continent.clone());
+    .with_continent(area.map.continent.clone())
+    .with_world_map(world_map.clone());
     // Way-Spires and Star-Circles: the travel nodes the portal spells go to.
     let portal_looks =
         PortalLooks::load(&root().join("../data/looks/portals.json")).map_err(bad)?;
@@ -1516,8 +1519,7 @@ fn start_play(
     let weather_file =
         solvane_game::weather::WeatherFile::load(&world_dir.join("weather.json")).map_err(bad)?;
     let weather_override = solvane_game::weather::WeatherOverride::from_env().map_err(bad)?;
-    let mut weather_sys =
-        solvane_game::weather::WeatherSystem::new(weather_file, weather_override);
+    let mut weather_sys = solvane_game::weather::WeatherSystem::new(weather_file, weather_override);
     let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
     host.set_quests(quest_book.clone());
     host.set_quest_places(quest_places(&continent.map, &quest_book)?);
@@ -2051,6 +2053,7 @@ fn start_play(
     let make = {
         let area = area.clone();
         let continent = continent.clone();
+        let world_map = world_map.clone();
         move |snap: &solvane_game::host::WorldSnap, me: PlayerId| {
             Host::from_snapshot(
                 rules,
@@ -2064,11 +2067,13 @@ fn start_play(
                 snap,
                 me,
             )
+            .map(|h| h.with_world_map(world_map.clone()))
         }
     };
     let stand_in = {
         let area = area.clone();
         let continent = continent.clone();
+        let world_map = world_map.clone();
         move || {
             Host::new(
                 rules,
@@ -2079,6 +2084,7 @@ fn start_play(
                 area.region_name(),
                 area.sites(),
             )
+            .with_world_map(world_map.clone())
         }
     };
     let my_name = character
@@ -2345,11 +2351,10 @@ fn start_play(
                 .with_pockets(pockets_plan.clone()),
             );
             // Data-driven micro-recipe pockets, frontier vignettes & road wayfinding.
-            let pw = solvane_game::pockets::PocketWorld::spawn(
-                world,
-                pockets_plan.clone(),
-                &|x, z| continent.height(x, z),
-            )?;
+            let pw =
+                solvane_game::pockets::PocketWorld::spawn(world, pockets_plan.clone(), &|x, z| {
+                    continent.height(x, z)
+                })?;
             for (kind, at) in &pw.audio_emitters {
                 sounds.add_emitter(kind, *at);
             }

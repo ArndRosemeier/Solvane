@@ -52,6 +52,9 @@ pub struct AvatarNet {
     pub dead_since: Option<f32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub site: Option<String>,
+    /// The region of the map they stand in.
+    #[serde(default)]
+    pub region: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub look: Option<PlayerLook>,
     /// The held move forward (backing up shows on other screens).
@@ -197,6 +200,7 @@ fn avatar_net(p: &Avatar) -> AvatarNet {
         home: p.home,
         dead_since: p.dead_since,
         site: p.site.clone(),
+        region: p.region.clone(),
         look: p.look.clone(),
         forward: p.forward,
         climb: p.climb,
@@ -673,6 +677,7 @@ impl Host {
                 p.home = a.home;
                 p.dead_since = a.dead_since;
                 p.site = a.site.clone();
+                p.region = a.region.clone();
                 p.look = a.look.clone();
                 p.respec = a.respec.clone();
                 if *w != me {
@@ -852,6 +857,8 @@ fn avatar_from_net(a: &AvatarNet, unit: UnitId, feet: [f32; 3], yaw_deg: f32) ->
         grounded: true,
         speed_mps: 0.0,
         site: a.site.clone(),
+        region: a.region.clone(),
+        region_from: [feet[0], feet[2]],
         inventory: a.inventory.clone(),
         home: a.home,
         dead_since: a.dead_since,

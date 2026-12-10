@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.215 (2026-12-10)
+- **Fen fixes from the PC shots** (Engine 0.261): the tussocks' moss cushions are dark, low and lumpy under denser, duller sedge (no more bright yellow domes); fen oaks far off are thin and sickly, not round green balls; the dead spruce "spires" (they read as radio masts) are gone; snags stand thicker round the pools; road poplars from a neighbouring region no longer stray into the fen (an avenue tree stands only where its own spot lies in a region with avenues).
+
+## 0.214 (2026-12-10)
+- **The zone title follows where you are.** The banner, the minimap plaque and the subtitle under a place's name now name the region of Veridia's map you stand in (at Grom-Vash: "Grom-Vash & The Red Crags"), not "Suncoast Downs" everywhere. Crossing into a new region shows its name as a banner (once: walking a border to and fro gives no banner after banner), and the map's towns and villages are places you arrive at like landmarks (banner with the region under it, first visit pays discovery XP: `progression.json` `discovery.kill_equivalents.town` 1). Co-op guests get their region from the host.
+- **No stars in the afternoon sky** (Engine 0.260): by day the Pale Crown's debris ribbon is only a soft ghost; its shards (they read as stars) and streaked lane (it read as the Milky Way) show at night only.
+
 ## 0.213 (2026-12-10)
 - **The fen's plants look the opposite of pristine** (Arnd; Engine 0.259): the Duskhollow Fen's oaks are half dead, hung with long grey-green moss, their bark mossed and lichen-crusted, their crowns thin and a sickly yellow-olive; the bog willows are mossed too. Dead trees stand among them in loose groups (bare lichen-crusted oaks and a few dead conifers; recipe scatter `snags`/`snag`), the stumps and logs under the fen's trees are mossed over, and sedge tussocks on moss cushions cover the ground (`gpu_scatter` kind `tussock`).
 

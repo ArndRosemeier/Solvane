@@ -26,6 +26,7 @@ pub fn site_kind_key(kind: SiteKind) -> &'static str {
         SiteKind::Landmark => "landmark",
         SiteKind::Spot => "spot",
         SiteKind::Poi => "poi",
+        SiteKind::Town => "town",
     }
 }
 

@@ -9,7 +9,7 @@
 use serde::Deserialize;
 use std::path::Path;
 
-use crate::AreaError;
+use crate::{AreaError, Site, SiteKind};
 
 pub type P2 = [f32; 2];
 
@@ -264,6 +264,26 @@ impl WorldMap {
         inside(&self.coast, p) || self.islands.iter().any(|i| inside(i, p))
     }
 
+    /// The map's settlements as named places one arrives at: the ground
+    /// they take (`footprint_m`) is how near counts as being there.
+    /// Places an authored map builds (`in_map`) are its sites, not these.
+    pub fn town_sites(&self) -> Vec<Site> {
+        self.places
+            .iter()
+            .filter(|p| p.kind == "settlement" && p.in_map.is_none())
+            // `problems` refuses a settlement without a footprint.
+            .filter_map(|p| {
+                Some(Site {
+                    name: p.name.clone(),
+                    kind: SiteKind::Town,
+                    at: p.at,
+                    radius_m: p.footprint_m?,
+                    points: vec![p.at],
+                })
+            })
+            .collect()
+    }
+
     /// The region whose outline holds the point; beyond every outline, the nearest.
     pub fn region_at(&self, p: P2) -> &Region {
         if let Some(r) = self
@@ -341,6 +361,9 @@ impl WorldMap {
                     "{} belongs to {} but stands in {}",
                     p.id, p.region, got
                 ));
+            }
+            if p.kind == "settlement" && p.in_map.is_none() && p.footprint_m.is_none() {
+                say(format!("{}: a settlement needs footprint_m", p.id));
             }
             if let Some(m) = &p.in_map {
                 if !self.maps.iter().any(|r| &r.id == m) {

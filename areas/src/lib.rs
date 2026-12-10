@@ -1546,6 +1546,8 @@ pub enum SiteKind {
     Spot,
     /// A point of interest from a recipe (a barrow, a waypost).
     Poi,
+    /// A settlement of the continent's map (a town, a village, a camp).
+    Town,
 }
 
 /// `beacon_hill` to `Beacon Hill`.
