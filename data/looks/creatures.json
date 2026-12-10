@@ -69,7 +69,20 @@
       "glb": "creature_cistern_ooze",
       "clips": { "idle": "Idle", "walk": "Walk", "run": "Walk", "attack": "Attack", "death": "Death" }
     },
-    "grey-wolf": { "walk_mps": 1.2, "run_mps": 6.5, "scale": 1.15, "file": "wildmesh3d/grey-wolf.glb", "height_m": 0.9, "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack_BiteForward", "death": "Death_Stand_L01" } }
+    "grey-wolf": { "walk_mps": 1.2, "run_mps": 6.5, "scale": 1.15, "file": "wildmesh3d/grey-wolf.glb", "height_m": 0.9, "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack_BiteForward", "death": "Death_Stand_L01" } },
+    "creature_canyon_scorpion": { "walk_mps": 0.509, "run_mps": 1.778 },
+    "creature_canyon_scorpion_giant": { "walk_mps": 0.615, "run_mps": 2.148 },
+    "creature_canyon_drake_hatchling": { "walk_mps": 0.338, "run_mps": 2.0 },
+    "creature_stone_basilisk": { "walk_mps": 1.455, "run_mps": 5.185 },
+    "creature_manticore": { "walk_mps": 0.769, "run_mps": 4.5 },
+    "creature_cyclops_brute": { "walk_mps": 1.735, "run_mps": 7.254, "life": { "watch": "Watch" } },
+    "creature_hill_giant": { "walk_mps": 2.016, "run_mps": 8.433, "life": { "watch": "Watch" } },
+    "creature_risen_skeleton": { "walk_mps": 0.91, "run_mps": 3.806, "life": { "watch": "Watch" } },
+    "creature_risen_skeleton_bog": { "walk_mps": 0.916, "run_mps": 3.959, "life": { "watch": "Watch" } },
+    "creature_risen_skeleton_bleached": { "walk_mps": 0.927, "run_mps": 4.008, "life": { "watch": "Watch" } },
+    "creature_goblin_scavenger": { "walk_mps": 0.45, "run_mps": 1.881, "life": { "sit": "Sit", "eat": "Eat", "talk": "Talk", "laugh": "Laugh", "watch": "Watch", "chant": "Chant", "sleep": "Sleep" } },
+    "creature_forest_sprite": { "walk_mps": 0.14, "run_mps": 0.587, "life": { "laugh": "Laugh" } },
+    "creature_snapping_turtle": { "walk_mps": 0.185, "run_mps": 1.0 }
   },
   "creatures": {
     "redjaw_scout": { "models": ["creature_redjaw_gnoll", "creature_redjaw_gnoll_ashpelt"] },
@@ -92,7 +105,24 @@
     "crag_warthog": { "models": ["warthog"] },
     "steppe_lion": { "models": ["lion"] },
     "steppe_lioness": { "models": ["lioness"] },
-    "crownlands_puma": { "models": ["puma"] }
+    "crownlands_puma": { "models": ["puma"] },
+    "canyon_scorpion": { "models": ["creature_canyon_scorpion"] },
+    "giant_scorpion": { "models": ["creature_canyon_scorpion_giant"] },
+    "canyon_drake_hatchling": { "models": ["creature_canyon_drake_hatchling"] },
+    "stone_basilisk": { "models": ["creature_stone_basilisk"] },
+    "badlands_basilisk": { "models": ["creature_stone_basilisk"] },
+    "manticore": { "models": ["creature_manticore"] },
+    "cyclops_brute": { "models": ["creature_cyclops_brute"] },
+    "hill_giant": { "models": ["creature_hill_giant"] },
+    "ivory_skeleton": { "models": ["creature_risen_skeleton"] },
+    "roadside_skeleton": { "models": ["creature_risen_skeleton", "creature_risen_skeleton_bog"] },
+    "drain_skeleton": { "models": ["creature_risen_skeleton_bog"] },
+    "bog_stained_skeleton": { "models": ["creature_risen_skeleton_bog"] },
+    "sun_bleached_skeleton": { "models": ["creature_risen_skeleton_bleached"] },
+    "goblin_scavenger": { "models": ["creature_goblin_scavenger"] },
+    "goblin_scrap_crew": { "models": ["creature_goblin_scavenger"] },
+    "forest_sprite": { "models": ["creature_forest_sprite"] },
+    "snapping_turtle": { "models": ["creature_snapping_turtle"] }
   },
   "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack", "death": "Death" },
   "hit_at": 0.45
