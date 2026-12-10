@@ -8,7 +8,8 @@ network and no build; open it in a browser. Relief and the baked land come with 
 crate.
 
 With --life (the game's `world_camps` example writes it) the page also has the level field and the
-mob camps the game plans (W4): sites, patrols with their rounds, packs.
+mob groups the game plans (W4 and the population plan): sites, patrols with their rounds, packs,
+and the habitat pockets they live in (copses, tors, gullies, ponds; a black ring marks a den).
 """
 import html, json, math, sys
 from pathlib import Path
@@ -152,6 +153,17 @@ if LIFE:
             add("life_levels", f'<rect x="{(ox + (i - 0.5) * step - x0) * S:.1f}" y="{(oz + (j - 0.5) * step - z0) * S:.1f}" '
                                f'width="{step * S:.1f}" height="{step * S:.1f}" fill="hsl({hue:.0f},70%,48%)" fill-opacity="0.38">'
                                f'<title>level {v}</title></rect>')
+    POCKET_COLOURS = {"copse": "#2e7d32", "thicket": "#558b2f", "hedge_island": "#7cb342", "glade": "#9ccc65",
+                      "fallen_giant": "#6d4c41", "tor": "#757575", "outcrop": "#9e9e9e", "boulder_field": "#bdbdbd",
+                      "gully": "#a1572c", "dry_wash": "#d7a86e", "pond": "#1e88e5", "spring": "#4fc3f7",
+                      "waterhole": "#0d47a1", "wall_stub": "#f5f0e1", "barrow": "#8d6e63", "cairn": "#ffcc80",
+                      "acacia_island": "#c0ca33"}
+    for pk in LIFE.get("pockets", []):
+        px, py = ((pk["at"][0] - x0) * S, (pk["at"][1] - z0) * S)
+        r = max(1.6, pk["r"] * S)
+        add("pockets", f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{r:.1f}" fill="{POCKET_COLOURS.get(pk["kind"], "#000")}" '
+                       f'fill-opacity="0.85" stroke="{"#000" if pk.get("den") else "none"}" stroke-width="0.6">'
+                       f'<title>{esc(pk["kind"])} ({esc(pk["id"])}){" · den" if pk.get("den") else ""}</title></circle>')
     for c in LIFE["camps"]:
         cx, cy = ((c["at"][0] - x0) * S, (c["at"][1] - z0) * S)
         tip = f'{esc(c["name"])} ({esc(c["id"])}) · {c["kind"]} · ' + esc(", ".join(c["mobs"]))
@@ -163,12 +175,13 @@ if LIFE:
         add("camps", f'<text x="{cx + 7:.1f}" y="{cy + 3.5:.1f}" font-size="9" class="lbl">{min(lvls)}–{max(lvls)}</text>'
                      if min(lvls) != max(lvls) else f'<text x="{cx + 7:.1f}" y="{cy + 3.5:.1f}" font-size="9" class="lbl">{lvls[0]}</text>')
 
-ORDER = ["sea", "regions", "coast", "ridges", "lakes", "rivers", "footprints", "roads", "patch", "life_levels", "places", "camps", "grid", "levels", "labels"]
+ORDER = ["sea", "regions", "coast", "ridges", "lakes", "rivers", "footprints", "roads", "patch", "life_levels", "places", "pockets", "camps", "grid", "levels", "labels"]
 NAMES = {"regions": "Regions", "coast": "Coast", "ridges": "Ridges", "lakes": "Lakes", "rivers": "Rivers",
          "footprints": "Footprints, walls, quarters, harbours", "roads": "Roads and bridges", "patch": "Suncoast patch", "places": "Places",
          "grid": "1 km grid", "levels": "Level bands", "labels": "Names"}
 if LIFE:
-    NAMES.update({"life_levels": "Level field", "camps": f'Mob camps ({len(LIFE["camps"])})'})
+    NAMES.update({"life_levels": "Level field", "camps": f'Mob groups ({len(LIFE["camps"])})',
+                  "pockets": f'Habitat pockets ({len(LIFE.get("pockets", []))})'})
 OFF = {"footprints", "grid"}
 svg = [f'<svg id="map" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:.0f} {H:.0f}" font-family="Georgia, serif">',
        '<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">'

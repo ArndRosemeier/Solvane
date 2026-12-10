@@ -13,49 +13,38 @@
       }
     ]
   },
-  "camps": {
-    "count": 10,
-    "gap_m": 300,
-    "spawns": [
-      {
-        "recipe": "wolf_pack",
-        "weight": 3,
-        "habitat": [
-          "meadow",
-          "wood_edge"
-        ]
-      },
-      {
-        "recipe": "redjaw_prowl",
-        "weight": 1,
-        "habitat": [
-          "meadow",
-          "wood_edge"
-        ]
-      },
-      {
-        "recipe": "redjaw_watch",
-        "weight": 1,
-        "habitat": [
-          "meadow",
-          "wood_edge"
-        ]
-      },
-      {
-        "recipe": "boar_sounder",
-        "weight": 2,
-        "habitat": [
-          "meadow",
-          "wood_edge"
-        ]
-      },
-      {
-        "recipe": "rat_pack",
-        "weight": 1,
-        "habitat": [
-          "meadow"
-        ]
-      }
-    ]
-  }
+  "pockets": {
+    "copse": 5,
+    "thicket": 4,
+    "tor": 3,
+    "wall_stub": 3,
+    "barrow": 2,
+    "gully": 2,
+    "hedge_island": 2,
+    "spring": 2,
+    "pond": 1,
+    "outcrop": 1
+  },
+  "life": [
+    {
+      "recipe": "redjaw_watch",
+      "per_km2": 0.3
+    },
+    {
+      "recipe": "redjaw_prowl",
+      "per_km2": 0.45
+    },
+    {
+      "recipe": "boar_sounder",
+      "per_km2": 2.25
+    },
+    {
+      "recipe": "rat_pack",
+      "per_km2": 0.56
+    },
+    {
+      "recipe": "wolf_pack",
+      "per_km2": 1.17
+    }
+  ]
 }

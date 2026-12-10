@@ -270,6 +270,11 @@ pub struct ModelLook {
     /// otherwise the mesh is measured.
     #[serde(default)]
     pub height_m: Option<f32>,
+    /// Medium drawn round the body as Engine effect volumes: the grave-wisp's
+    /// veil, the dust devil's column (`crate::fx_bodies`). The model then
+    /// only carries what is solid (a heart-light, whirling stones).
+    #[serde(default)]
+    pub volumes: Vec<crate::fx_bodies::VolumeLook>,
 }
 
 impl ModelLook {
@@ -329,6 +334,13 @@ impl CreatureLooks {
                     "model look {id}: {} is not a life clip (the file's `clips` name it)",
                     a.id()
                 )));
+            }
+        }
+        for (id, m) in &looks.models {
+            for (i, v) in m.volumes.iter().enumerate() {
+                v.volume(1.0, 1.0)
+                    .validate()
+                    .map_err(|e| EncounterError(format!("model look {id}: volume {i}: {e}")))?;
             }
         }
         for (id, c) in &looks.creatures {

@@ -1,0 +1,13 @@
+[package]
+name = "bestiary"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+description = "Calibration scene: bestiary creatures in a row, as the game draws them (models, clips, effect volumes)"
+
+[lints]
+workspace = true
+
+[dependencies]
+engine = { workspace = true }
+solvane_game = { path = "../../game" }
