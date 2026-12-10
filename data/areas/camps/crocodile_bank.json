@@ -1,0 +1,15 @@
+{
+  "note": "River crocodiles lying in wait on a bank or an oxbow pond.",
+  "id": "crocodile_bank",
+  "name": "River crocodiles",
+  "spread_m": 6,
+  "mobs": [
+    {
+      "creature": "river_crocodile",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

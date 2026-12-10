@@ -1,0 +1,15 @@
+{
+  "note": "A murkwatcher hanging over a still pond or reed bed.",
+  "id": "murkwatcher_pond",
+  "name": "Murkwatcher",
+  "spread_m": 3,
+  "mobs": [
+    {
+      "creature": "murkwatcher",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

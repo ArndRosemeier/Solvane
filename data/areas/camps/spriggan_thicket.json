@@ -1,0 +1,15 @@
+{
+  "note": "Briar-spriggans standing still as bushes in a thicket.",
+  "id": "spriggan_thicket",
+  "name": "Briar-spriggans",
+  "spread_m": 6,
+  "mobs": [
+    {
+      "creature": "briar_spriggan",
+      "count": [
+        1,
+        3
+      ]
+    }
+  ]
+}

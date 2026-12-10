@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.226 (2026-12-10)
+- **The waiting creatures join the bestiary** (world population plan, part A): 24 new kinds with models, sounds and camp recipes: cliff harpy and the rare harpy matriarch (Suncoast), briar-spriggan and the rare giant thorn-boar (Brambleford), forest spider, red spider, cave cricket, young griffin, highland spirit, lumen slime and black bear (Pineward), mist-wraith, murkwatcher, river crocodile and the rare apex griffin (Amber Riverlands), feral dog and black-tail rat (Valenport), Duskfang raider, Redjaw scryer and the rare hyena matriarch (Red Crags), honey badger (Bloodsteppe), shore crab, vat-slime (Gnollcrag) and murk slime (Duskhollow Fen). Existing entries get bodies: stone gargoyle, weeping banshee, alpine griffin, gorge harpy, the rabid grey wolf (its own mangy coat, now also on the Downs at night), the wharf rat (its own model) and the mire alligator (also in the Amber Riverlands). 22 AssetGenerator models in `game/assets/creatures`, WildMesh3D black bear, alligator, honey badger and crab plus coats (rabid wolf, thorn-boar, hyena matriarch, crocodile) in `assets/wildmesh3d`. 25 camp recipes in `data/areas/camps/`; nothing places them until the places planner lands. Shots of all 28 in `calibration/creatures/shots/` (`tools/creatures/parade.py`).
+
 ## 0.225 (2026-12-10)
 - **Real stone pines and olives round Valenport** (Engine 0.265 `TreeSpecies::StonePine`, `TreeSpecies::Olive`): the umbrella pines have tall bare reddish stems under one wide, flat crown of dark needle tufts, and the olives short, thick, twisted grey trunks under loose silver-green crowns you see light through, instead of recoloured acacias and oaks. Orchard olives are drawn at 0.7-0.95 of their own size.
 

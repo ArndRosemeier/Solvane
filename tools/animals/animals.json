@@ -393,6 +393,57 @@
     "idle_rest_grooming": "",
     "idle_smell_air": ""
    }
+  },
+  "black-bear": {
+   "clips": {
+    "Idle": "",
+    "Idle_Breathing": "",
+    "WalkMedium_F": "",
+    "TrotFast_F": "",
+    "RunFast_F": "",
+    "ClackTeeth": "",
+    "Snorting": "",
+    "WalkSlowWounded2Lying": "",
+    "LyingBreathing": "",
+    "Sitting_1": ""
+   }
+  },
+  "alligator": {
+   "from": "american-aligator",
+   "clips": {
+    "Idle": "",
+    "Idle rest stretching": "",
+    "Walk fwd": "",
+    "Trot fwd": "",
+    "Sprint fwd": "",
+    "Attack Aggressive fwd": "",
+    "Hit chest back": "",
+    "Walk fwd injured dead reaction lft": "",
+    "Swim fwd surface": "",
+    "Swim surface idle": ""
+   }
+  },
+  "honey-badger": {
+   "clips": {
+    "Idle": "",
+    "WalkMedium_F": "",
+    "TrotFast_F": "",
+    "RunFast_F": "",
+    "GrazingOnspotA2IdleThreat": "",
+    "GrazingOnSpotA_1": ""
+   }
+  },
+  "crab": {
+   "from": "crab-stylized",
+   "clips": {
+    "Idle": "",
+    "Walk": "",
+    "Strafe": "",
+    "Attack1": "",
+    "Attack2": "",
+    "Die": "",
+    "HitBack": ""
+   }
   }
  }
 }

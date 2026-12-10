@@ -1,0 +1,28 @@
+{
+  "note": "A lone honey badger digging along a dry wash.",
+  "id": "honey_badger",
+  "name": "Honey badger",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      30,
+      70
+    ],
+    "pause_s": [
+      15,
+      35
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "honey_badger",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

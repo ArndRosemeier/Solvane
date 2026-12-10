@@ -1,0 +1,15 @@
+{
+  "note": "Rare: a full-grown griffin at its nest on the Griffin Crags.",
+  "id": "apex_griffin_nest",
+  "name": "Griffin eyrie",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "apex_griffin",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

@@ -236,6 +236,79 @@
      "to": "#272422"
     }
    ]
+  },
+  "grey-wolf-rabid": {
+   "from": "grey-wolf.glb",
+   "images": {
+    "0": {
+     "tint": "#4e4238",
+     "recolour": [
+      {
+       "hue": [
+        0,
+        60
+       ],
+       "shift": -6,
+       "value": 0.75,
+       "saturation": 1.4,
+       "min_saturation": 0.0
+      }
+     ]
+    }
+   }
+  },
+  "wild-boar-thorn": {
+   "from": "wild-boar.glb",
+   "images": {
+    "0": {
+     "recolour": [
+      {
+       "hue": [
+        15,
+        45
+       ],
+       "shift": -14,
+       "value": 0.85,
+       "saturation": 1.7,
+       "min_saturation": 0.1
+      }
+     ]
+    }
+   }
+  },
+  "hyena-matriarch": {
+   "from": "hyena.glb",
+   "recolour": [
+    {
+     "hue": [
+      5,
+      40
+     ],
+     "shift": -6,
+     "value": 0.58,
+     "saturation": 1.45,
+     "min_saturation": 0.1
+    }
+   ]
+  },
+  "crocodile": {
+   "from": "alligator.glb",
+   "images": {
+    "0": {
+     "recolour": [
+      {
+       "hue": [
+        10,
+        65
+       ],
+       "shift": 22,
+       "value": 1.75,
+       "saturation": 1.05,
+       "min_saturation": 0.05
+      }
+     ]
+    }
+   }
   }
  }
 }
