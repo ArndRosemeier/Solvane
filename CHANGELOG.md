@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.240 (2026-12-10)
+- **Life comes into sight as often as the plan asks** (world population plan): a new test runs the alpha regions' roads and straight 2 km runs across the land at 6 m/s with a 150 m sight and counts new groups. Region life densities went up about 2.3 times and territories shrank by a quarter: a new group every 41 s off the roads and every 53 s on them (target 45 s and 90 s; before 70 s and 98 s). About 425 groups across Veridia instead of 226. A PC demo shows the same share of slow frames as before.
+
 ## 0.239 (2026-12-10)
 - **Faction patrols meet and fight** (seen in PC runs, `calibration/humanoids/ingame/`): enemy road patrols planned to clash set off towards each other, and on the Bloodsteppe road the Iron Tusk outriders now meet a Blood-Fang war party and cut it down. Road patrols walk through a road's bends and stop to look round only at corners and ends (they used to stop every 25 m).
 - **No hitch when humanoid camps wake**: their faction's looks are dressed on a background thread once a player is within 600 m, long before they wake (a verify run froze 7 s dressing them at waking).
