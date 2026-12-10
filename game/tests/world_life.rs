@@ -215,6 +215,11 @@ fn the_level_field_is_lowest_at_the_town_and_rises_outwards() {
 }
 
 fn sleepy_camp() -> Host {
+    sleepy_camp_out(&[])
+}
+
+/// A sleepy pack that is out only at `active` times (empty: always).
+fn sleepy_camp_out(active: &[&str]) -> Host {
     let mut c: Camp = serde_json::from_str(
         r#"{ "id": "pack", "name": "Pack", "at": [0.0, 0.0],
              "mobs": [ { "creature": "grey_timber_wolf", "level": 5 },
@@ -222,6 +227,7 @@ fn sleepy_camp() -> Host {
     )
     .unwrap();
     c.sleeps = true;
+    c.active = active.iter().map(|s| s.to_string()).collect();
     let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
     camps::spawn(&mut h, vec![c], &looks(), |_, _| 0.0, |_, _, _| Ok(0.0)).unwrap();
     h
@@ -263,10 +269,111 @@ fn a_camp_sleeps_until_a_player_comes_near_and_again_when_they_leave() {
 }
 
 #[test]
+fn a_night_haunt_stays_away_by_day_and_goes_home_at_dawn() {
+    let mut h = sleepy_camp_out(&["night"]);
+    h.set_hour(12.0);
+    let me = h.join("Ava", [50.0, 0.0, 0.0], 0.0);
+    h.tick();
+    assert!(h.camp_asleep(0), "at noon a night pack never comes out");
+    h.set_hour(23.0);
+    h.tick();
+    assert!(!h.camp_asleep(0), "at night it wakes for a player near");
+    // Morning with the player close: it stays rather than vanish in view.
+    h.set_hour(7.0);
+    h.tick();
+    assert!(!h.camp_asleep(0), "nobody sees it go: not yet");
+    h.put_player(me, [200.0, 0.0, 0.0], 90.0);
+    h.tick();
+    assert!(
+        h.camp_asleep(0),
+        "out of its hours, gone once the player is off"
+    );
+}
+
+#[test]
 fn the_same_seed_plans_the_same_world() {
     let again = life_camps::camps(&data(), land(), rules(), &looks()).unwrap();
     let a: Vec<_> = plan().camps.iter().map(|c| (c.id.clone(), c.at)).collect();
     let b: Vec<_> = again.camps.iter().map(|c| (c.id.clone(), c.at)).collect();
     assert_eq!(a, b);
     assert_eq!(plan().pockets, again.pockets);
+}
+
+/// Road patrols walk their road out and back, groups of enemy factions
+/// keep 300 m apart, and where enemy patrols' walks meet the plan marks a
+/// clash. Two made-up factions on the roads of every alpha region.
+#[test]
+fn road_patrols_keep_to_the_road_and_enemies_clash_where_they_meet() {
+    use solvane_areas::life::{plan_camps, rules as gap, LevelField, LifeData, LifeLine};
+    let land = land();
+    let continent = &land.continent;
+    let mut life = LifeData::load(&data(), &continent.map).unwrap();
+    let base = life.recipes["redjaw_prowl"].clone();
+    let habitat = life.habitats["redjaw_prowl"].clone();
+    for (id, faction) in [("test_wardens", "wardens"), ("test_raiders", "raiders")] {
+        let mut r = base.clone();
+        r.id = id.into();
+        r.faction = Some(faction.into());
+        let p = r.patrol.as_mut().unwrap();
+        p.road = true;
+        p.legs = [3, 4];
+        p.leg_m = [90.0, 130.0];
+        life.recipes.insert(id.into(), r);
+        let mut h = habitat.clone();
+        h.territory_m = 250.0;
+        life.habitats.insert(id.into(), h);
+        for region in life.regions.values_mut() {
+            region.life.push(LifeLine {
+                recipe: id.into(),
+                per_km2: 0.4,
+            });
+        }
+    }
+    let field = LevelField::new(&continent.map, &life);
+    let levels = |id: &str| rules().creature(id).ok().map(|c| c.levels);
+    let enemies = |a: &str, b: &str| a != b;
+    let plan = plan_camps(continent, &life, &field, land, &levels, &enemies, &[], 7).unwrap();
+    let road: Vec<_> = plan
+        .camps
+        .iter()
+        .filter(|c| c.recipe.starts_with("test_"))
+        .collect();
+    assert!(road.len() >= 4, "only {} road patrols", road.len());
+    for c in &road {
+        let (walk, _) = c.patrol.as_ref().unwrap();
+        let far = walk.iter().map(|q| q[0].hypot(q[1])).fold(0.0, f32::max);
+        assert!(far >= 40.0, "{} walks only {far:.0} m", c.id);
+        // Out and back: it ends where it turned round from, by the start.
+        assert!(walk.last().unwrap()[0].hypot(walk.last().unwrap()[1]) < 60.0);
+        for q in walk {
+            let p = [c.at[0] + q[0], c.at[1] + q[1]];
+            let d = continent.road_at(p[0], p[1]).map(|r| r.distance);
+            assert!(
+                d.is_some_and(|d| d < 6.0),
+                "{} leaves the road at {p:?} ({d:?})",
+                c.id
+            );
+        }
+    }
+    for (i, a) in road.iter().enumerate() {
+        for b in &road[i + 1..] {
+            if a.faction != b.faction {
+                let d = (a.at[0] - b.at[0]).hypot(a.at[1] - b.at[1]);
+                assert!(
+                    d >= gap::FACTION_GAP_M,
+                    "{} and {} (enemies) only {d:.0} m apart",
+                    a.id,
+                    b.id
+                );
+            }
+        }
+    }
+    let ours: Vec<&str> = road.iter().map(|c| c.id.as_str()).collect();
+    for cl in &plan.clashes {
+        assert!(cl.camps.iter().all(|id| ours.contains(&id.as_str())));
+    }
+    assert!(
+        !plan.clashes.is_empty(),
+        "enemy road patrols on the same roads never meet"
+    );
 }

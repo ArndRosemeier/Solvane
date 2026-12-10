@@ -175,13 +175,20 @@ if LIFE:
         add("camps", f'<text x="{cx + 7:.1f}" y="{cy + 3.5:.1f}" font-size="9" class="lbl">{min(lvls)}–{max(lvls)}</text>'
                      if min(lvls) != max(lvls) else f'<text x="{cx + 7:.1f}" y="{cy + 3.5:.1f}" font-size="9" class="lbl">{lvls[0]}</text>')
 
-ORDER = ["sea", "regions", "coast", "ridges", "lakes", "rivers", "footprints", "roads", "patch", "life_levels", "places", "pockets", "camps", "grid", "levels", "labels"]
+    for cl in LIFE.get("clashes", []):
+        cx, cy = ((cl["at"][0] - x0) * S, (cl["at"][1] - z0) * S)
+        add("clashes", f'<g stroke="#000" stroke-width="2.2"><line x1="{cx - 5:.1f}" y1="{cy - 5:.1f}" x2="{cx + 5:.1f}" y2="{cy + 5:.1f}"/>'
+                       f'<line x1="{cx - 5:.1f}" y1="{cy + 5:.1f}" x2="{cx + 5:.1f}" y2="{cy - 5:.1f}"/>'
+                       f'<title>clash: {esc(" vs ".join(cl["camps"]))}</title></g>')
+
+ORDER = ["sea", "regions", "coast", "ridges", "lakes", "rivers", "footprints", "roads", "patch", "life_levels", "places", "pockets", "camps", "clashes", "grid", "levels", "labels"]
 NAMES = {"regions": "Regions", "coast": "Coast", "ridges": "Ridges", "lakes": "Lakes", "rivers": "Rivers",
          "footprints": "Footprints, walls, quarters, harbours", "roads": "Roads and bridges", "patch": "Suncoast patch", "places": "Places",
          "grid": "1 km grid", "levels": "Level bands", "labels": "Names"}
 if LIFE:
     NAMES.update({"life_levels": "Level field", "camps": f'Mob groups ({len(LIFE["camps"])})',
-                  "pockets": f'Habitat pockets ({len(LIFE.get("pockets", []))})'})
+                  "pockets": f'Habitat pockets ({len(LIFE.get("pockets", []))})',
+                  "clashes": f'Clashes of enemy patrols ({len(LIFE.get("clashes", []))})'})
 OFF = {"footprints", "grid"}
 svg = [f'<svg id="map" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:.0f} {H:.0f}" font-family="Georgia, serif">',
        '<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">'
