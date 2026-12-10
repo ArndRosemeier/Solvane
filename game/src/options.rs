@@ -13,6 +13,7 @@
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
+use solvane_rules::bars::SLOTS;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -174,6 +175,8 @@ pub enum Action {
     Augments,
     Settings,
     Gate,
+    ActionBars,
+    SwitchBar,
     Ability(u8),
 }
 
@@ -200,8 +203,10 @@ impl Action {
             Action::Augments,
             Action::Settings,
             Action::Gate,
+            Action::ActionBars,
+            Action::SwitchBar,
         ];
-        v.extend((1..=10).map(Action::Ability));
+        v.extend((1..=SLOTS as u8).map(Action::Ability));
         v
     }
 
@@ -226,6 +231,8 @@ impl Action {
             Action::Augments => "augments".into(),
             Action::Settings => "settings".into(),
             Action::Gate => "gate".into(),
+            Action::ActionBars => "action_bars".into(),
+            Action::SwitchBar => "switch_bar".into(),
             Action::Ability(n) => format!("ability_{n}"),
         }
     }
@@ -251,6 +258,8 @@ impl Action {
             Action::Augments => "Augments".into(),
             Action::Settings => "Settings".into(),
             Action::Gate => "Gate (GM)".into(),
+            Action::ActionBars => "Action bars".into(),
+            Action::SwitchBar => "Switch bar".into(),
             Action::Ability(n) => format!("Ability {n}"),
         }
     }
@@ -276,6 +285,8 @@ impl Action {
             Action::Augments => Key::K,
             Action::Settings => Key::O,
             Action::Gate => Key::G,
+            Action::ActionBars => Key::N,
+            Action::SwitchBar => Key::X,
             Action::Ability(n) => match n {
                 1 => Key::Digit1,
                 2 => Key::Digit2,
@@ -284,9 +295,7 @@ impl Action {
                 5 => Key::Digit5,
                 6 => Key::Digit6,
                 7 => Key::Digit7,
-                8 => Key::Digit8,
-                9 => Key::Digit9,
-                _ => Key::Digit0,
+                _ => Key::Digit8,
             },
         }
     }
@@ -307,8 +316,8 @@ impl Keys {
         self.map.get(&a).copied().unwrap_or_else(|| a.default_key())
     }
 
-    /// The ten ability keys, 1..10.
-    pub fn abilities(&self) -> [Key; 10] {
+    /// The eight ability keys, one per slot of the bar shown.
+    pub fn abilities(&self) -> [Key; SLOTS] {
         std::array::from_fn(|i| self.get(Action::Ability(i as u8 + 1)))
     }
 }
@@ -417,12 +426,16 @@ impl Options {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Options::default()),
             Err(e) => return Err(format!("{}: {e}", path.display())),
         };
-        let o: Options = serde_json::from_str(&text).map_err(|e| {
+        let mut o: Options = serde_json::from_str(&text).map_err(|e| {
             format!(
                 "{}: {e} (fix it, or delete the file to start from the default settings)",
                 path.display()
             )
         })?;
+        // Before 0.198 there were ten ability keys; the bars have eight slots.
+        for gone in ["ability_9", "ability_10"] {
+            o.controls.keys.remove(gone);
+        }
         o.check().map_err(|e| {
             format!(
                 "{}: {e} (fix it, or delete the file to start from the default settings)",

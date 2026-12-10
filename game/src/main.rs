@@ -65,6 +65,7 @@ use solvane_game::townsfolk::{Folk, FolkSpec};
 use solvane_game::wildlife::Wildlife;
 use solvane_game::world_map::{Charting, MapUi, MapView};
 use solvane_game::{item_view, land, view};
+use solvane_rules::bars;
 use solvane_rules::fight::{Cause, FightEvent};
 use solvane_rules::quests::QuestBook;
 use solvane_rules::save::{default_save_root, now_s, CharacterSave, SaveDir, WorldSave};
@@ -315,14 +316,14 @@ fn click_pick(
     })
 }
 
-/// The fight keys (as bound in Settings): Tab targets the next foe, 1..0
+/// The fight keys (as bound in Settings): Tab targets the next foe, 1..8 (the bar shown)
 /// use the abilities on the arc, ` (backtick) toggles auto-attack, Escape clears the target
 /// (`data/ui.json` controls). Engine's keys lack ` and Escape, so those
 /// come from egui.
 fn combat_intents(
     input: &Input,
     ctx: &engine::egui::Context,
-    slots: &[String],
+    bar: &[Option<String>],
     auto_attack: bool,
     keys: &Keys,
 ) -> (Vec<Intent>, Vec<bool>) {
@@ -330,13 +331,14 @@ fn combat_intents(
     if input.pressed(keys.get(Action::NextTarget)) {
         out.push(Intent::TabTarget);
     }
-    // 1..0 by default (Settings, Controls).
+    // 1..8 by default (Settings, Controls): the slots of the bar shown.
     let abilities = keys.abilities();
-    let mut held = vec![false; slots.len()];
-    for (i, k) in abilities.iter().enumerate().take(slots.len()) {
+    let mut held = vec![false; bar.len()];
+    for (i, k) in abilities.iter().enumerate().take(bar.len()) {
+        let Some(id) = &bar[i] else { continue };
         held[i] = input.down(*k);
         if input.pressed(*k) {
-            out.push(Intent::UseAbility(slots[i].clone()));
+            out.push(Intent::UseAbility(id.clone()));
         }
     }
     let (tick, esc) = ctx.input(|i| {
@@ -1418,6 +1420,10 @@ fn start_play(
     let aug_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "augments");
     let mut aug_demo_from: Option<f32> = None;
     let mut aug_demo_set = false;
+    // SOLVANE_DEMO=bars: the action bars window opens, the last ability is
+    // dragged onto bar I's last slot, bar II is shown, it closes (bar_ui.rs).
+    let bars_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "bars");
+    let mut bars_demo_from: Option<f32> = None;
     // SOLVANE_DEMO=musicians: before the town's band as soon as it is out
     // (SOLVANE_HOUR picks the band: the market's by day, the inn's of an evening).
     let music_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "musicians");
@@ -1494,6 +1500,9 @@ fn start_play(
     )?;
     // The augment book (K, augment_ui.rs).
     let mut aug_ui = solvane_game::augment_ui::AugmentUi::new(&root().join("ui"), rules)?;
+    let mut bar_ui = solvane_game::bar_ui::BarUi::new(&root().join("ui"))?;
+    // The action bar the HUD shows (0 or 1; X switches by default).
+    let mut bar_shown = 0usize;
     let mut talk_near: Option<String> = None;
     let mut start = area
         .map
@@ -1758,6 +1767,12 @@ fn start_play(
         None if portal_demo && !gate_demo => {
             let mut kit = solvane_game::host::Kit::new("wizard", "human", 40);
             kit.attuned.insert(PORTAL_DEMO_TO.to_string());
+            host.join_as("Lorenzo", kit, feet0.to_array(), start.yaw_deg)
+                .map_err(bad)?
+        }
+        // The bars demo: a level 60 paladin, with more abilities than one bar holds.
+        None if bars_demo => {
+            let kit = solvane_game::host::Kit::new("paladin", "human", 60);
             host.join_as("Lorenzo", kit, feet0.to_array(), start.yaw_deg)
                 .map_err(bad)?
         }
@@ -2576,6 +2591,7 @@ fn start_play(
             && !inv_ui.open
             && !quest_ui.open()
             && !aug_ui.open
+            && !bar_ui.open
             && !map_ui.open
             && portal_menu.is_none()
             && !prefs.borrow().ui.open
@@ -2606,6 +2622,7 @@ fn start_play(
                 && !portal_demo
                 && !quest_demo
                 && !aug_demo
+                && !bars_demo
                 && !inn_demo
                 && camp_shot.is_none()
                 && !solids_demo
@@ -2720,6 +2737,15 @@ fn start_play(
                 keys.get(Action::Bags),
             );
             aug_ui.keys(&frame.input, frame.ui.ctx(), keys.get(Action::Augments));
+            bar_ui.keys(
+                &frame.input,
+                frame.ui.ctx(),
+                keys.get(Action::ActionBars),
+                bar_shown,
+            );
+            if frame.input.pressed(keys.get(Action::SwitchBar)) && !bar_ui.open {
+                bar_shown = (bar_shown + 1) % bars::BARS;
+            }
             if character.is_some()
                 && frame.input.pressed(keys.get(Action::Settings))
                 && !frame.ui.ctx().wants_keyboard_input()
@@ -2745,6 +2771,10 @@ fn start_play(
             slot_ids = sheet.abilities.iter().map(|a| a.id.clone()).collect();
         }
         let mut held = vec![];
+        // The bar shown: its eight abilities (the player arranges them, N).
+        let bar_ids: Vec<Option<String>> = host.player(who).map_or(vec![None; bars::SLOTS], |p| {
+            p.kit.bars.slots[bar_shown].to_vec()
+        });
         // Where a left click landed this frame (resolved once the bodies are known).
         let mut click_at: Option<Vec2> = None;
         if !demo && !paused {
@@ -2768,8 +2798,13 @@ fn start_play(
                 frame.dt,
             );
             let (fight_keys, h) =
-                combat_intents(&frame.input, frame.ui.ctx(), &slot_ids, auto_attack, &keys);
+                combat_intents(&frame.input, frame.ui.ctx(), &bar_ids, auto_attack, &keys);
             held = h;
+            // While the bars are being arranged, their keys cast nothing.
+            let fight_keys: Vec<Intent> = fight_keys
+                .into_iter()
+                .filter(|i| !(bar_ui.open && matches!(i, Intent::UseAbility(_))))
+                .collect();
             for i in fight_keys {
                 match i {
                     // A portal spell: first the place it goes to.
@@ -3312,6 +3347,13 @@ fn start_play(
             quest_ui.on_event(&e.event, who, &quest_book, now);
             if let Some(p) = host.player(who) {
                 aug_ui.on_event(&e.event, who, &p.inventory.owner.class, now);
+                let sheet = host.fight().unit(p.unit).sheet();
+                let names = |id: &str| {
+                    (sheet.abilities.iter())
+                        .find(|a| a.id == id)
+                        .map_or(id.to_string(), |a| a.name.clone())
+                };
+                bar_ui.on_event(&e.event, who, &names, now);
             }
         }
         for e in &events {
@@ -3661,7 +3703,12 @@ fn start_play(
             if ctx.input(|i| i.pointer.primary_clicked()) && ctx.wants_pointer_input() {
                 sounds.ui(world, "click")?;
             }
-            let open = inv_ui.open || quest_ui.open() || aug_ui.open || paused || map_ui.open;
+            let open = inv_ui.open
+                || quest_ui.open()
+                || aug_ui.open
+                || bar_ui.open
+                || paused
+                || map_ui.open;
             if open != ui_open {
                 sounds.ui(world, if open { "open" } else { "close" })?;
                 ui_open = open;
@@ -3886,6 +3933,15 @@ fn start_play(
                 .and_then(|t| mob_bodies.get(&t.unit))
                 .map(|b| b.model.as_str());
             let hud_t0 = std::time::Instant::now();
+            // Each socket of the bar shown, as an index into the view's abilities.
+            let bar_at: Vec<Option<usize>> = bar_ids
+                .iter()
+                .map(|id| {
+                    id.as_ref()
+                        .and_then(|id| v.slots.iter().position(|s| &s.ability == id))
+                })
+                .collect();
+            let bar_keys: Vec<&str> = keys.abilities().iter().map(|k| k.as_str()).collect();
             let out = combat_hud.draw(
                 frame,
                 &HudInput {
@@ -3894,6 +3950,10 @@ fn start_play(
                     party: &party,
                     class_id: &kit.class,
                     held: &held,
+                    bar: &bar_at,
+                    keys: &bar_keys,
+                    bar_no: bar_shown,
+                    switch_key: keys.get(Action::SwitchBar).as_str(),
                     target_model,
                     time_s: host.time_s(),
                 },
@@ -3902,7 +3962,14 @@ fn start_play(
             // average, so first-use picture loads fade out), for the perf floor.
             hud_ms += (hud_t0.elapsed().as_secs_f32() * 1000.0 - hud_ms) * 0.05;
             world.report("hud_cpu_ms_avg", format!("{hud_ms:.2}"));
-            if let Some(id) = out.ability.and_then(|i| slot_ids.get(i)) {
+            if out.switch_bar {
+                bar_shown = (bar_shown + 1) % bars::BARS;
+            }
+            if let Some(id) = out
+                .ability
+                .and_then(|i| bar_ids.get(i))
+                .and_then(|o| o.as_ref())
+            {
                 if portal_spells.contains(id) {
                     portal_menu = Some(id.clone());
                 } else {
@@ -4292,6 +4359,36 @@ fn start_play(
                 fighting: host.fight().unit(p.unit).engaged(),
             };
             let mut intents = aug_ui.draw(frame, &v);
+            if !aug_ui.open {
+                let sheet = host.fight().unit(p.unit).sheet();
+                let icons: Vec<Option<String>> = (sheet.abilities.iter())
+                    .map(|a| combat_hud.icon(&kit.class, &a.id))
+                    .collect();
+                let slot_keys: Vec<&str> = keys.abilities().iter().map(|k| k.as_str()).collect();
+                let bv = solvane_game::bar_ui::BarView {
+                    abilities: &sheet.abilities,
+                    icons: &icons,
+                    bars: &p.kit.bars,
+                    fighting: v.fighting,
+                    key: keys.get(Action::ActionBars).as_str(),
+                    slot_keys: &slot_keys,
+                };
+                if bars_demo {
+                    let from = *bars_demo_from.get_or_insert(now);
+                    intents.extend(bar_ui.demo(now - from, &bv, now));
+                    if now - from > 3.5 {
+                        world.check(
+                            "the demo's last ability is on bar I's last slot",
+                            bv.bars.get(0, bars::SLOTS - 1)
+                                == sheet.abilities.last().map(|a| a.id.as_str()),
+                        );
+                    }
+                    if (4.0..6.0).contains(&(now - from)) {
+                        bar_shown = bar_ui.edit_bar;
+                    }
+                }
+                intents.extend(bar_ui.draw(frame, &bv));
+            }
             if aug_demo {
                 let from = *aug_demo_from.get_or_insert(now);
                 let first = abilities_first(rules, v.class);
@@ -4320,8 +4417,7 @@ fn start_play(
                 (Window::Journal, quest_ui.journal),
                 (Window::Map, map_ui.open),
                 (Window::Augments, aug_ui.open),
-                // ACTION BARS: (Window::ActionBars, bar_ui.open) here once the action
-                // bars window is on main, and its arm in the match below.
+                (Window::ActionBars, bar_ui.open),
             ];
             if character.is_some() {
                 shown.push((Window::Settings, paused && settings_open));
@@ -4341,6 +4437,7 @@ fn start_play(
                 quest_ui.journal = false;
                 map_ui.set_open(false, now, [feet.x, feet.z]);
                 aug_ui.set_open(false);
+                bar_ui.open = false;
                 if portal_menu
                     .as_ref()
                     .is_some_and(|p| gate_spells.contains(p))
@@ -4356,7 +4453,7 @@ fn start_play(
                         Window::Journal => quest_ui.journal = true,
                         Window::Map => map_ui.set_open(true, now, [feet.x, feet.z]),
                         Window::Augments => aug_ui.set_open(true),
-                        Window::ActionBars => {}
+                        Window::ActionBars => bar_ui.toggle(bar_shown),
                         Window::Settings => {
                             paused = true;
                             settings_from_bar = true;
