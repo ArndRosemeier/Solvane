@@ -1683,11 +1683,13 @@ fn start_play(
                 .split(',')
                 .filter_map(|t| t.trim().parse().ok())
                 .collect();
-            let (Some(site), [bearing, dist, height]) =
+            // A fourth number puts the camera that near instead, the player
+            // staying `metres` + 30 off (a close look at far bodies).
+            let (Some(site), [bearing, dist, height, ..]) =
                 (camp_sites.iter().find(|c| c.0 == id), n.as_slice())
             else {
                 return Err(bad(format!(
-                    "SOLVANE_CAMP={v:?}: use <camp id>[:<bearing>,<metres>,<height>], camps: {}",
+                    "SOLVANE_CAMP={v:?}: use <camp id>[:<bearing>,<metres>,<height>[,<camera metres>]], camps: {}",
                     camp_sites
                         .iter()
                         .map(|c| c.0.as_str())
@@ -1700,9 +1702,10 @@ fn start_play(
             let stand = at + away * (dist + 30.0);
             start.at = stand.to_array();
             start.yaw_deg = (-away.x).atan2(-away.y).to_degrees();
+            let eye = n.get(3).copied().unwrap_or(*dist);
             Some((
                 at,
-                Vec3::new(away.x * dist, *height, away.y * dist),
+                Vec3::new(away.x * eye, *height, away.y * eye),
                 id.to_string(),
             ))
         }
@@ -4081,10 +4084,21 @@ fn start_play(
                 .filter(|m| Some(m.camp) == ci && !m.gone)
                 .map(|m| Vec2::new(m.feet[0], m.feet[2]))
                 .collect();
-            let camp = if placed || living.is_empty() {
-                *site
-            } else {
+            // Asleep and far, the middle of its far bodies.
+            let far_at: Vec<Vec2> = host
+                .mobs()
+                .filter(|m| Some(m.camp) == ci && far_life.shows(m.unit))
+                .map(|m| {
+                    let p = solvane_game::far_life::spot(&host, m.unit).0;
+                    Vec2::new(p[0], p[2])
+                })
+                .collect();
+            let camp = if !living.is_empty() && !placed {
                 living.iter().copied().sum::<Vec2>() / living.len() as f32
+            } else if !far_at.is_empty() && !placed {
+                far_at.iter().copied().sum::<Vec2>() / far_at.len() as f32
+            } else {
+                *site
             };
             // (Out of its hours, a planned camp rightly stays asleep.)
             let out = ci.is_none_or(|c| {
@@ -4098,7 +4112,7 @@ fn start_play(
             // Shot from afar (past 300 m): it sleeps and shows as far bodies.
             if sleepy
                 && played_s > 15.0
-                && player_off > solvane_game::host::sleep::SLEEP_M
+                && player_off > solvane_game::host::sleep::WAKE_M + 20.0
                 && player_off < solvane_game::far_life::FAR_M - 50.0
             {
                 let far = host

@@ -179,7 +179,7 @@ impl FarLife {
 
 /// Where mob `u` of a sleeping group stands, which way it faces and how
 /// fast it walks: its place in a patrol's file, else its home.
-fn spot(host: &Host, u: UnitId) -> ([f32; 3], f32, f32) {
+pub fn spot(host: &Host, u: UnitId) -> ([f32; 3], f32, f32) {
     let m = host.mob(u).expect("a mob of the host");
     if let Some(p) = host.patrol(m.camp) {
         if let Some((_, slot)) = p.file.iter().find(|(unit, _)| *unit == u) {
