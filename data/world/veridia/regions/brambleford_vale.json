@@ -47,6 +47,10 @@
     {
       "recipe": "spriggan_thicket",
       "per_km2": 1.5
+    },
+    {
+      "recipe": "shire_warden_patrol",
+      "per_km2": 0.5
     }
   ],
   "at_places": [

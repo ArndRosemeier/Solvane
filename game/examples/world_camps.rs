@@ -17,8 +17,9 @@ fn main() -> Result<(), String> {
     let out = std::env::args().nth(1);
     let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
     let rules = Rules::load(&data).map_err(|e| e.to_string())?;
-    let looks =
+    let mut looks =
         CreatureLooks::load(&data.join("looks/creatures.json")).map_err(|e| e.to_string())?;
+    solvane_game::humanoids::HumanoidSpec::load(&data)?.register(&mut looks);
     let map = WorldMap::load(&data, "veridia").map_err(|e| e.to_string())?;
     let area =
         Arc::new(Area::load(&data.join("areas"), &map.maps[0].id).map_err(|e| e.to_string())?);

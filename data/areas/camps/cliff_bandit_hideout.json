@@ -1,0 +1,43 @@
+{
+  "note": "A Cliff-Bandit hideout on the Suncoast: a fire under a rock, a lean-to or two, cutthroats and a bowman on watch, at times their chief (bible 03, the bandits who prey on the coast road out of Valenport).",
+  "id": "cliff_bandit_hideout",
+  "name": "Cliff-Bandit hideout",
+  "faction": "cliff_bandits",
+  "site": {
+    "shelters": [
+      1,
+      2
+    ],
+    "totem": 0,
+    "stones": [
+      0,
+      0
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "cliff_bandit_cutthroat",
+      "count": [
+        1,
+        2
+      ],
+      "role": "folk"
+    },
+    {
+      "creature": "cliff_bandit_bowman",
+      "count": [
+        1,
+        1
+      ],
+      "role": "guard"
+    },
+    {
+      "creature": "cliff_bandit_chief",
+      "count": [
+        0,
+        1
+      ],
+      "role": "folk"
+    }
+  ]
+}

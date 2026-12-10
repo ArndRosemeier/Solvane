@@ -913,6 +913,9 @@ fn road_walk(continent: &Continent, at: P2, want: f32, forward: bool) -> Option<
             k -= 1;
         }
     }
+    // Road vertices can sit closer than a metre (or on the start): drop
+    // those, a route's points are each a metre or more from the last.
+    pts.dedup_by(|b, a| dist(*a, *b) < 1.0);
     // Long enough to be a walk: then back the same way.
     let far = pts.iter().map(|q| q[0].hypot(q[1])).fold(0.0, f32::max);
     if far < 40.0 {

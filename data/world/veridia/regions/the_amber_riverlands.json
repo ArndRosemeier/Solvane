@@ -42,6 +42,14 @@
     {
       "recipe": "mist_wraiths",
       "per_km2": 0.5
+    },
+    {
+      "recipe": "red_briar_camp",
+      "per_km2": 0.4
+    },
+    {
+      "recipe": "red_briar_ambush",
+      "per_km2": 0.45
     }
   ]
 }

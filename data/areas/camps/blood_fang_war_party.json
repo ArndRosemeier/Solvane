@@ -1,0 +1,37 @@
+{
+  "note": "A Blood-Fang war party on the move, looking for Iron Tusk outriders and caravans.",
+  "id": "blood_fang_war_party",
+  "name": "Blood-Fang war party",
+  "faction": "blood_fang_exiles",
+  "patrol": {
+    "legs": [
+      3,
+      5
+    ],
+    "leg_m": [
+      80,
+      160
+    ],
+    "pause_s": [
+      6,
+      16
+    ],
+    "road": true
+  },
+  "mobs": [
+    {
+      "creature": "blood_fang_raider",
+      "count": [
+        2,
+        3
+      ]
+    },
+    {
+      "creature": "blood_fang_bowman",
+      "count": [
+        0,
+        1
+      ]
+    }
+  ]
+}

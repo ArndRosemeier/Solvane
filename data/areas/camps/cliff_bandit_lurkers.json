@@ -1,0 +1,23 @@
+{
+  "note": "Cliff-Bandits lying in wait near the road, a cutthroat and a bowman.",
+  "id": "cliff_bandit_lurkers",
+  "name": "Cliff-Bandit lurkers",
+  "faction": "cliff_bandits",
+  "mobs": [
+    {
+      "creature": "cliff_bandit_cutthroat",
+      "count": [
+        1,
+        2
+      ]
+    },
+    {
+      "creature": "cliff_bandit_bowman",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ],
+  "spread_m": 6.0
+}

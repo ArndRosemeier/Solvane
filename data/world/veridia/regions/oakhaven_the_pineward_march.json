@@ -79,6 +79,14 @@
     {
       "recipe": "highland_spirits",
       "per_km2": 0.5
+    },
+    {
+      "recipe": "pineward_ranger_patrol",
+      "per_km2": 0.5
+    },
+    {
+      "recipe": "oakhaven_militia_watch",
+      "per_km2": 0.25
     }
   ]
 }

@@ -1,0 +1,35 @@
+{
+  "note": "An Oakhaven militia watch post: a fire, a lean-to, militiamen and a ranger on the lookout against the Redjaw.",
+  "id": "oakhaven_militia_watch",
+  "name": "Militia watch post",
+  "faction": "oakhaven_militia",
+  "site": {
+    "shelters": [
+      1,
+      1
+    ],
+    "totem": 0,
+    "stones": [
+      0,
+      0
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "oakhaven_militiaman",
+      "count": [
+        2,
+        3
+      ],
+      "role": "guard"
+    },
+    {
+      "creature": "pineward_ranger",
+      "count": [
+        0,
+        1
+      ],
+      "role": "folk"
+    }
+  ]
+}
