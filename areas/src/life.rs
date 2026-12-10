@@ -18,7 +18,7 @@
 use crate::continent::Continent;
 use crate::noise::{hash3, Rng};
 use crate::places::{
-    homes, load_habitats, pick_homes, plan_pockets, region_samples, Clump, Habitat, KeepOut,
+    homes, load_habitats, pick_homes, plan_pockets, region_samples, Clump, Habitat, Home, KeepOut,
     PlacedPocket, PocketKinds,
 };
 use crate::world::{Place, WorldMap, P2};
@@ -148,6 +148,11 @@ pub struct PatrolRecipe {
     /// body lengths (a rat pack close, a lion pride wide).
     #[serde(default = "file_m")]
     pub file_m: f32,
+    /// Walks a stretch of road out and back (wardens, highwaymen, war
+    /// parties), instead of a round over open land. Starts on a road;
+    /// `legs` × `leg_m` is how far along it goes.
+    #[serde(default)]
+    pub road: bool,
 }
 
 fn file_m() -> f32 {
@@ -477,6 +482,17 @@ pub struct PlannedCamp {
 pub struct LifePlan {
     pub pockets: Vec<PlacedPocket>,
     pub camps: Vec<PlannedCamp>,
+    /// Where patrols of enemy factions pass each other: they fight there.
+    pub clashes: Vec<Clash>,
+}
+
+/// Two patrols of enemy factions whose walks come close.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Clash {
+    /// Where the first one's walk comes closest to the other's.
+    pub at: P2,
+    /// The two camps' ids.
+    pub camps: [String; 2],
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -519,6 +535,14 @@ pub mod rules {
     pub const GROUP_GAP_M: f32 = 40.0;
     /// Clear of an authored map (it has its own camps).
     pub const PATCH_M: f32 = 120.0;
+    /// Least distance between the homes of two enemy factions' groups.
+    pub const FACTION_GAP_M: f32 = 300.0;
+    /// Patrols of enemy factions whose walks come this close clash.
+    pub const CLASH_M: f32 = 40.0;
+    /// An enemy road patrol this near on the same road: walk to meet it.
+    pub const MEET_M: f32 = 900.0;
+    /// Road patrols start this far apart along a road at most (candidates).
+    pub const ROAD_STEP_M: f32 = 60.0;
 }
 
 /// Plans the habitat pockets and the camps of every alpha region of
@@ -526,13 +550,16 @@ pub mod rules {
 /// table, group by group, where its habitat profile wants to be (see
 /// [`crate::places`]). `levels(creature)` is a creature's bestiary range
 /// (`None` if unknown: an error); `keep`: what pockets keep clear of (the
-/// story pockets).
+/// story pockets); `enemies(a, b)`: factions `a` and `b` are at war (their
+/// groups keep [`rules::FACTION_GAP_M`] apart, their patrols clash).
+#[allow(clippy::too_many_arguments)]
 pub fn plan_camps(
     continent: &Continent,
     life: &LifeData,
     field: &LevelField,
     land: &dyn LifeLand,
     levels: &dyn Fn(&str) -> Option<[u32; 2]>,
+    enemies: &dyn Fn(&str, &str) -> bool,
     keep: &[KeepOut],
     seed: u64,
 ) -> Result<LifePlan, AreaError> {
@@ -622,9 +649,14 @@ pub fn plan_camps(
                     0.0
                 }
             };
-            let hs = homes(
-                continent, land, habitat, &pockets, ri, want, &rl.clump, lseed, &ok, &level_fit,
-            );
+            let on_road = recipe.patrol.as_ref().is_some_and(|p| p.road);
+            let hs = if on_road {
+                road_homes(continent, ri, lseed, &level_fit)
+            } else {
+                homes(
+                    continent, land, habitat, &pockets, ri, want, &rl.clump, lseed, &ok, &level_fit,
+                )
+            };
             let all: Vec<P2> = out.iter().map(|c| c.at).collect();
             let sites: Vec<P2> = out
                 .iter()
@@ -650,6 +682,17 @@ pub fn plan_camps(
                 if placed >= want {
                     break;
                 }
+                if let Some(f) = &recipe.faction {
+                    let near_enemy = out.iter().any(|c| {
+                        c.faction
+                            .as_deref()
+                            .is_some_and(|g| enemies(f, g) || enemies(g, f))
+                            && dist(c.at, hs[i].at) < rules::FACTION_GAP_M
+                    });
+                    if near_enemy {
+                        continue;
+                    }
+                }
                 let h = hash3(lseed, i as i64, n as i64);
                 let lvl = band_level(field.at(continent, hs[i].at), region);
                 let Some(mut c) = make(
@@ -665,9 +708,12 @@ pub fn plan_camps(
             }
         }
     }
+    send_to_meet(continent, &mut out, enemies, life);
+    let clashes = clashes(&out, enemies);
     Ok(LifePlan {
         pockets,
         camps: out,
+        clashes,
     })
 }
 
@@ -722,6 +768,15 @@ pub fn ground_ok(continent: &Continent, p: P2, home: Option<&str>, max_slope: f3
 
 /// Where a patrol walks: like a camp's ground, but any slope a walker takes.
 pub fn walk_ok(continent: &Continent, p: P2, home: Option<&str>) -> bool {
+    open_walk(continent, p, home)
+        && continent
+            .road_at(p[0], p[1])
+            .is_none_or(|r| r.distance > r.width_m)
+}
+
+/// Land a walker may cross, roads included: off the coast and authored
+/// maps, clear of towns and places, not too steep, dry.
+fn open_walk(continent: &Continent, p: P2, home: Option<&str>) -> bool {
     let [x, z] = p;
     let map = &continent.map;
     if !map.on_land(p) || continent.coast_distance(x, z) < rules::COAST_M * 0.5 {
@@ -743,9 +798,232 @@ pub fn walk_ok(continent: &Continent, p: P2, home: Option<&str>) -> bool {
     let h = continent.height(x, z);
     continent.slope(x, z) < rules::WALK_SLOPE
         && continent.water_level(x, z).is_none_or(|l| l < h - 0.3)
-        && continent
-            .road_at(x, z)
-            .is_none_or(|r| r.distance > r.width_m)
+}
+
+/// Starts for road patrols in region `ri`: points along its roads, clear
+/// of towns, scored by level fit and a little chance.
+fn road_homes(
+    continent: &Continent,
+    ri: usize,
+    seed: u64,
+    level_fit: &dyn Fn(P2) -> f32,
+) -> Vec<Home> {
+    let mut rng = Rng::new(seed ^ 0x40AD);
+    let mut out = Vec::new();
+    for road in &continent.roads {
+        let mut carry = rng.f32() * rules::ROAD_STEP_M;
+        for w in road.line.windows(2) {
+            let len = dist(w[0], w[1]);
+            let mut t = carry;
+            while t < len {
+                let f = t / len;
+                let p = [
+                    w[0][0] + (w[1][0] - w[0][0]) * f,
+                    w[0][1] + (w[1][1] - w[0][1]) * f,
+                ];
+                t += rules::ROAD_STEP_M;
+                if continent.region_index(p[0], p[1]) != ri {
+                    continue;
+                }
+                if !open_walk(continent, p, None) {
+                    continue;
+                }
+                let fit = level_fit(p);
+                if fit > 0.0 {
+                    out.push(Home {
+                        at: p,
+                        pocket: None,
+                        score: fit * rng.range([0.5, 1.0]),
+                    });
+                }
+            }
+            carry = t - len;
+        }
+    }
+    out
+}
+
+/// A road patrol's walk: along the road it stands on, out to its far end
+/// and back the same way. Stops short of towns and places.
+fn road_round(continent: &Continent, at: P2, p: &PatrolRecipe, rng: &mut Rng) -> Option<Vec<P2>> {
+    let forward = rng.chance(0.5);
+    let want: f32 = (0..rng.count(p.legs)).map(|_| rng.range(p.leg_m)).sum();
+    road_walk(continent, at, want, forward)
+}
+
+/// Along the road from `at` for `want` metres (`forward`: the way the road
+/// line runs), then back: `None` if that is under 40 m.
+fn road_walk(continent: &Continent, at: P2, want: f32, forward: bool) -> Option<Vec<P2>> {
+    let near = continent.road_at(at[0], at[1])?;
+    let line = &continent.roads[near.road].line;
+    // The vertex after the nearest point, walking one way or the other.
+    let (mut seg, mut best) = (0usize, f32::MAX);
+    for (i, w) in line.windows(2).enumerate() {
+        let d = seg_distance(at, w[0], w[1]);
+        if d < best {
+            (seg, best) = (i, d);
+        }
+    }
+    let step = 25.0;
+    let mut pts = vec![[0.0, 0.0]];
+    let mut here = at;
+    let mut walked = 0.0;
+    let mut k = if forward { seg + 1 } else { seg };
+    'walk: while walked < want {
+        let next = line[k];
+        let len = dist(here, next);
+        let mut t = step;
+        while t < len {
+            if walked + t >= want {
+                break 'walk;
+            }
+            let f = t / len;
+            let q = [
+                here[0] + (next[0] - here[0]) * f,
+                here[1] + (next[1] - here[1]) * f,
+            ];
+            if !open_walk(continent, q, None) {
+                break 'walk;
+            }
+            pts.push([q[0] - at[0], q[1] - at[1]]);
+            t += step;
+        }
+        walked += len;
+        here = next;
+        if !open_walk(continent, here, None) {
+            break;
+        }
+        pts.push([here[0] - at[0], here[1] - at[1]]);
+        if forward {
+            if k + 1 >= line.len() {
+                break;
+            }
+            k += 1;
+        } else {
+            if k == 0 {
+                break;
+            }
+            k -= 1;
+        }
+    }
+    // Long enough to be a walk: then back the same way.
+    let far = pts.iter().map(|q| q[0].hypot(q[1])).fold(0.0, f32::max);
+    if far < 40.0 {
+        return None;
+    }
+    let back: Vec<P2> = pts[1..pts.len() - 1].iter().rev().copied().collect();
+    pts.extend(back);
+    Some(pts)
+}
+
+fn seg_distance(p: P2, a: P2, b: P2) -> f32 {
+    let (dx, dz) = (b[0] - a[0], b[1] - a[1]);
+    let l2 = dx * dx + dz * dz;
+    let t = if l2 > 0.0 {
+        (((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / l2).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    dist(p, [a[0] + dx * t, a[1] + dz * t])
+}
+
+/// War parties go looking for their enemies: a road patrol with an enemy
+/// road patrol on the same road within [`rules::MEET_M`] walks to it, so
+/// their walks cross (and they fight there) instead of turning back short.
+fn send_to_meet(
+    continent: &Continent,
+    camps: &mut [PlannedCamp],
+    enemies: &dyn Fn(&str, &str) -> bool,
+    life: &LifeData,
+) {
+    let road_of = |c: &PlannedCamp| -> Option<usize> {
+        let r = life.recipes.get(&c.recipe)?;
+        r.patrol.as_ref().filter(|p| p.road)?;
+        c.faction.as_ref()?;
+        continent.road_at(c.at[0], c.at[1]).map(|n| n.road)
+    };
+    let roads: Vec<Option<usize>> = camps.iter().map(road_of).collect();
+    let mut met = vec![false; camps.len()];
+    for i in 0..camps.len() {
+        let Some(ra) = roads[i] else { continue };
+        if met[i] {
+            continue;
+        }
+        let fa = camps[i].faction.clone().unwrap_or_default();
+        // The nearest enemy on the same road.
+        let other = (0..camps.len())
+            .filter(|&j| j != i && roads[j] == Some(ra))
+            .filter(|&j| {
+                let fb = camps[j].faction.as_deref().unwrap_or("");
+                enemies(&fa, fb) || enemies(fb, &fa)
+            })
+            .map(|j| (j, dist(camps[i].at, camps[j].at)))
+            .filter(|&(_, d)| d < rules::MEET_M)
+            .min_by(|a, b| a.1.total_cmp(&b.1));
+        let Some((j, d)) = other else { continue };
+        let (at, to) = (camps[i].at, camps[j].at);
+        // The way along the road that heads towards it, far enough to pass it.
+        let best = [true, false]
+            .into_iter()
+            .filter_map(|fw| road_walk(continent, at, d * 1.4 + 30.0, fw))
+            .map(|w| {
+                let gap = w
+                    .iter()
+                    .map(|q| dist([at[0] + q[0], at[1] + q[1]], to))
+                    .fold(f32::MAX, f32::min);
+                (w, gap)
+            })
+            .min_by(|a, b| a.1.total_cmp(&b.1));
+        if let Some((walk, gap)) = best {
+            if gap < rules::CLASH_M {
+                if let Some(p) = camps[i].patrol.as_mut() {
+                    p.0 = walk;
+                }
+                met[i] = true;
+                met[j] = true;
+            }
+        }
+    }
+}
+
+/// Patrols of enemy factions whose walks pass within [`rules::CLASH_M`].
+fn clashes(camps: &[PlannedCamp], enemies: &dyn Fn(&str, &str) -> bool) -> Vec<Clash> {
+    let walks: Vec<(&PlannedCamp, &str, Vec<P2>)> = camps
+        .iter()
+        .filter_map(|c| {
+            let f = c.faction.as_deref()?;
+            let (pts, _) = c.patrol.as_ref()?;
+            let w = pts
+                .iter()
+                .map(|q| [c.at[0] + q[0], c.at[1] + q[1]])
+                .collect();
+            Some((c, f, w))
+        })
+        .collect();
+    let mut out = Vec::new();
+    for (i, (a, fa, wa)) in walks.iter().enumerate() {
+        for (b, fb, wb) in &walks[i + 1..] {
+            if !(enemies(fa, fb) || enemies(fb, fa)) {
+                continue;
+            }
+            let mut best: Option<(f32, P2)> = None;
+            for pa in wa {
+                for sb in wb.windows(2) {
+                    let d = seg_distance(*pa, sb[0], sb[1]);
+                    if best.is_none_or(|(bd, _)| d < bd) {
+                        best = Some((d, *pa));
+                    }
+                }
+            }
+            if let Some((_, p)) = best.filter(|(d, _)| *d < rules::CLASH_M) {
+                out.push(Clash {
+                    at: p,
+                    camps: [a.id.clone(), b.id.clone()],
+                });
+            }
+        }
+    }
+    out
 }
 
 /// A camp's middle and the ring round it: gentle and dry.
@@ -841,7 +1119,12 @@ fn make(
                     (i / 2) as f32 * f + (i % 2) as f32 * f * 0.35,
                 ];
             }
-            Some((round(continent, at, p, &mut rng, home)?, p.pause_s))
+            let walk = if p.road {
+                road_round(continent, at, p, &mut rng)?
+            } else {
+                round(continent, at, p, &mut rng, home)?
+            };
+            Some((walk, p.pause_s))
         }
         None => {
             if site.is_none() {

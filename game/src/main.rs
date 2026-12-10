@@ -1365,6 +1365,7 @@ fn start_play(
             .map_err(bad)?;
     let planned_camp_count = world_life.camps.len();
     let planned_pocket_count = world_life.pockets.len();
+    let planned_clash_count = world_life.clashes.len();
     camps.extend(world_life.camps);
     // (Humanoids are dressed when their faction first wakes, not loaded here.)
     let creatures: Vec<String> = camps
@@ -2602,6 +2603,7 @@ fn start_play(
             }
             world.report("planned_camps", planned_camp_count);
             world.report("planned_pockets", planned_pocket_count);
+            world.report("planned_clashes", planned_clash_count);
             world.report("dungeon_lamps", lamps);
             world.report("dungeon_props", props);
             let b = world.spawn_animated_shared(

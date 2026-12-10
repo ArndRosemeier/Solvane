@@ -10,7 +10,7 @@
 use crate::ambient::CritterLand;
 use crate::encounters::{check_camp, Camp, CampMob, CampSite, CreatureLooks, Patrol};
 use engine::prelude::{CritterGround, Habitat};
-use solvane_areas::life::{plan_camps, LevelField, LifeData, LifeLand, PlannedCamp};
+use solvane_areas::life::{plan_camps, Clash, LevelField, LifeData, LifeLand, PlannedCamp};
 use solvane_areas::places::{KeepOut, PlacedPocket};
 use solvane_areas::pockets::PocketsFile;
 use solvane_rules::Rules;
@@ -35,6 +35,8 @@ impl LifeLand for CritterLand {
 pub struct WorldLife {
     pub camps: Vec<Camp>,
     pub pockets: Vec<PlacedPocket>,
+    /// Where patrols of enemy factions pass each other.
+    pub clashes: Vec<Clash>,
     pub field: LevelField,
 }
 
@@ -68,8 +70,16 @@ pub fn camps(
     let field = LevelField::new(&continent.map, &life);
     let levels = |id: &str| rules.creature(id).ok().map(|c| c.levels);
     let keep = story_keep_outs(data, &continent.map.id.to_lowercase())?;
-    let plan = plan_camps(continent, &life, &field, land, &levels, &keep, SEED)
-        .map_err(|e| e.to_string())?;
+    // At war when either lists the other among its enemies.
+    let enemies = |a: &str, b: &str| {
+        rules
+            .faction(a)
+            .is_ok_and(|f| f.enemies.iter().any(|e| e == b))
+    };
+    let plan = plan_camps(
+        continent, &life, &field, land, &levels, &enemies, &keep, SEED,
+    )
+    .map_err(|e| e.to_string())?;
     for c in &plan.camps {
         if let Some(f) = &c.faction {
             if rules.faction(f).is_err() {
@@ -100,6 +110,7 @@ pub fn camps(
     Ok(WorldLife {
         camps,
         pockets: plan.pockets,
+        clashes: plan.clashes,
         field,
     })
 }
