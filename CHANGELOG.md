@@ -2,8 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.193 (2026-12-10)
+## 0.194 (2026-12-10)
 - **Every ability takes augments now, songs and forms too** (Arnd: a Lv 10 Bard had none for 3 of 6 abilities). Five toggle augments for on/off powers (songs, Wildshape, Lich Form, Weight Discipline): Harmonious (5% stronger, free), Bracing (2% less damage taken while on, free), Resonant (18% stronger), Emboldening (+5% damage while on), Swift Measure (+6% attack and cast speed while on). They change what the power holds while it is on, so switching it off stays free; the priced ones raise the start cost and the upkeep. Summons take the augments meant for the caster. Only portal spells take none. A test keeps every ability at three or more augments, one of them free. Painted emblems for the five.
+
+## 0.193 (2026-12-10)
 - **Data-driven GPU biome ground clutter (`GroundLayers::with_scatter`).** Added `gpu_scatter` rules to Veridia's biome recipes (`data/world/veridia/biomes/*.json`) and `data/areas/biomes/suncoast_downs.json`, authored in muted natural PBR palettes: fallen pine twigs, needle/leaf litter, clumped woodland mushrooms, low ground-carpet ferns, granite river pebbles and freshwater reeds in Oakhaven & the Pineward March; red-ochre shale pebbles, sun-bleached scrub twigs and canyon-pool reeds in Grom-Vash & the Red Crags; steppe shale pebbles, dry brush twigs and golden-brown leaf scatter in the Eastern Bloodsteppe; and chalk/limestone pebbles, hedgerow leaves and twigs, sparse woodland-edge ferns and mushrooms, and freshwater bank reeds across Suncoast Downs and fallback regions. `compile_gpu_scatter` resolves biome role names to painted ground layers, coalesces identical specs by bitmask (18 authored specs → 14 GPU rules, within Engine's 16-rule budget), and attaches them inside `ground_layers` on `LandLoader`'s background thread.
 
 ## 0.192 (2026-12-10)
