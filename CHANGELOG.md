@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.217 (2026-12-10)
+- **The fen has its own light**: in the Duskhollow Fen the day turns cold, dim and grey (a per-region `grade_shift` in `data/looks/light.json`, blended by region weight outdoors), and low mist banks lie over the pools (`mist`: ground-mist tiles that follow the camera and sit at the water). The hummocks are darker peat moss.
+
 ## 0.216 (2026-12-10)
 - **The fen's trees are shrouded in moss** (Engine 0.262): long dark grey-green beards hang all along every limb of the fen oaks, near and far, their crowns thinner, so they read as dark shaggy masses like the paint-overs; the tussocks are a darker olive with only a little dull tan at the tips.
 

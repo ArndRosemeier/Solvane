@@ -626,7 +626,7 @@ fn apply_light(world: &mut World, l: &RegionLight, hour: f32) -> EngineResult<()
             None => clouds,
         }
     }))?;
-    apply_grade(world, l, 0.0)?;
+    apply_grade(world, l, 0.0, &solvane_game::look::GradeShift::NONE)?;
     world.set_ambient_occlusion(Some(AmbientOcclusion::new(
         l.ambient_occlusion.radius_m,
         l.ambient_occlusion.intensity,
@@ -667,10 +667,15 @@ fn air_at(
 /// goes down (`data/looks/light.json` `grade.night`). Called every frame.
 /// Under a roof (`roofed` 0..1, the camera's) the night grade mostly gives
 /// way: a lamp-lit room at night is warm and readable, not moonlit grey.
-fn apply_grade(world: &mut World, l: &RegionLight, roofed: f32) -> EngineResult<()> {
+fn apply_grade(
+    world: &mut World,
+    l: &RegionLight,
+    roofed: f32,
+    shift: &solvane_game::look::GradeShift,
+) -> EngineResult<()> {
     let night = world.physical_sky().map_or(0.0, |s| s.lighting().night)
         * (1.0 - ROOFED_NIGHT_LIFT * roofed.clamp(0.0, 1.0));
-    let g = l.grade.at_night(night);
+    let g = l.grade.at_night(night).shifted(shift);
     // The eye opens up less at night, so the night grade stays dark.
     if world.eye_adaptation().is_some() {
         let eye = EyeAdaptation::default().range(1.0, l.grade.eye_brighter_at_night(night))?;
@@ -1495,6 +1500,9 @@ fn start_play(
     let moons = light.moons.clone();
     let region_airs = light.air.clone();
     let region_waters = light.water.clone();
+    let region_grades = light.grade_shift.clone();
+    let region_mists = light.mist.clone();
+    let mut region_mist = solvane_game::look::MistFollow::default();
     let light = light.region(&area.biome.id).map_err(bad)?.clone();
     // The air follows the camera from region to region (SOLVANE_AIR=off: none).
     let mut air_follow = light
@@ -2800,7 +2808,6 @@ fn start_play(
                     format!("el {:.0} bearing {:.0}", d.y.asin().to_degrees(), bearing),
                 );
             }
-            apply_grade(world, &light, cam.indoors)?;
             {
                 let eye = world.camera().eye();
                 let parts: Vec<(&str, f32)> = continent
@@ -2808,7 +2815,17 @@ fn start_play(
                     .into_iter()
                     .map(|(r, w)| (continent.map.regions[r].biome.as_str(), w))
                     .collect();
-                solvane_game::look::WaterTint::follow(world, &region_waters, parts);
+                // A region's own light (a fen's cold grey), gone indoors.
+                let outdoors = 1.0 - cam.indoors.clamp(0.0, 1.0);
+                let shift = solvane_game::look::GradeShift::mix(
+                    parts
+                        .iter()
+                        .map(|(id, w)| (region_grades.get(*id), *w * outdoors))
+                        .chain([(None, cam.indoors.clamp(0.0, 1.0))]),
+                );
+                apply_grade(world, &light, cam.indoors, &shift)?;
+                solvane_game::look::WaterTint::follow(world, &region_waters, parts.iter().copied());
+                region_mist.follow(world, &continent, &region_mists, eye)?;
             }
             if let (Some(follow), Some(base)) = (air_follow.as_mut(), light.atmosphere.as_ref()) {
                 let base_want = air_at(&continent, &region_airs, base, eye.x, eye.z);

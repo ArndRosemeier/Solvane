@@ -10,11 +10,11 @@
       "set": "pine_moss",
       "tile_m": 2.5
     },
-    "scrub_share": 0.5,
+    "scrub_share": 0.3,
     "scrub_m": 12.0,
     "tufts": 0.3,
     "top": {
-      "set": "pine_moss",
+      "set": "peat_moss",
       "tile_m": 2.5
     },
     "outcrops": 0.0,
