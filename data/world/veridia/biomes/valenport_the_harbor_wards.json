@@ -99,8 +99,8 @@
     ],
     "orchard_tree": "olive",
     "orchard_scale": [
-      0.3,
-      0.42
+      0.7,
+      0.95
     ],
     "bounds": {
       "wall_share": 0.95,

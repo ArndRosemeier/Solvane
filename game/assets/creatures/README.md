@@ -38,6 +38,19 @@ outputs to the project.
 | `creature_slate_gargoyle.glb`, `creature_slate_gargoyle_v2.glb` | stone_gargoyle | AssetGenerator, built 2026-12-10 |
 | `creature_redjaw_gnoll_duskfang.glb` | redjaw_duskfang | AssetGenerator variant of the Redjaw gnoll, 2026-12-10 |
 | `creature_redjaw_scryer.glb` | redjaw_scryer | AssetGenerator, built 2026-12-10 |
+| `creature_canyon_scorpion.glb` | canyon_scorpion | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
+| `creature_canyon_scorpion_giant.glb` | giant_scorpion | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
+| `creature_canyon_drake_hatchling.glb` | canyon_drake_hatchling | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
+| `creature_stone_basilisk.glb` | stone_basilisk, badlands_basilisk | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
+| `creature_manticore.glb` | manticore | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
+| `creature_cyclops_brute.glb` | cyclops_brute | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
+| `creature_hill_giant.glb` | hill_giant | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
+| `creature_risen_skeleton.glb` | ivory_skeleton, roadside_skeleton | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
+| `creature_risen_skeleton_bog.glb` | drain_skeleton, bog_stained_skeleton, roadside_skeleton | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
+| `creature_risen_skeleton_bleached.glb` | sun_bleached_skeleton | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
+| `creature_goblin_scavenger.glb` | goblin_scavenger, goblin_scrap_crew | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
+| `creature_forest_sprite.glb` | forest_sprite | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
+| `creature_snapping_turtle.glb` | snapping_turtle | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
 
 To replace one: build it in AssetGenerator, copy the `.glb` here, and copy its walk and run
 speeds from AssetGenerator's `assets/catalogue/creatures.json` into `creatures.json`.
