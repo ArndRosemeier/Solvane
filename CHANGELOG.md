@@ -2,6 +2,8 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.212 (2026-12-10)
+- **Into the world without a cut** (Arnd: "a little polish to the start game tunnel"). Entering the world, the title room's camera now turns round, from the orrery or from the scrying mirror's dais, to a stone passage in the room's wall (brass and moon-glass arches, two of the world paintings at its mouth, the pale light at its end) and flies in; the loading passage goes on from inside. When the world is ready, the end of the loading passage opens onto the arrival place itself, already drawn behind it, and the view rushes down the last stretch and out into it (1.6 s) instead of fading. Shots: `calibration/loading/shots/` (`dive-*`, `arrival-*`).
 ## 0.211 (2026-12-10)
 - **Grom-Vash looks lived in**. Its lanes and yards are red dust and its wheel lines red ruts, the Red Crags' own ground, no longer the grey earth and mud of the green lands' towns (a region recipe can now name its towns' ground: `town_earth`; with it a town's ruts are the region's too). Bones, fallen blocks and dry scrub lie down every street, bone totems stand along them (Engine 0.257), and a low red dust haze hangs over a war town. Arnd: the arena can wait.
 

@@ -1102,6 +1102,17 @@ fn main() -> EngineResult<()> {
         // Into the world: the loading screen goes up (its own thread, so it
         // keeps moving while start_play holds this one), the next frame loads.
         if let Some((c, how, n)) = entering.as_mut() {
+            // First the title room's camera turns to the passage in its
+            // wall and flies in; the loading view goes on from inside.
+            if *n == 0 {
+                if let Some(t) = title.as_mut() {
+                    t.dive(world, frame.time);
+                    if !t.dive_frame(world, frame, &light)? {
+                        front_music.update(world, &soundtrack::Now::menu(), frame.dt)?;
+                        return Ok(());
+                    }
+                }
+            }
             *n += 1;
             if *n == 1 {
                 let text = match how {
@@ -1176,9 +1187,13 @@ fn main() -> EngineResult<()> {
                         f.glide_from(world, frame.time);
                         in_front = true;
                     }
+                    // Into the world: the room stays for the way in (the
+                    // passage in its wall); Quit leaves it.
                     None => {
-                        t.leave(world);
-                        title = None;
+                        if out == TitleOut::Quit {
+                            t.leave(world);
+                            title = None;
+                        }
                     }
                 }
                 return Ok(());
