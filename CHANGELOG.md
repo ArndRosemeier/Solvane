@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.195 (2026-12-10)
+- **A top bar with a button for every window** (Arnd: nobody should need to learn keys). A slim brass rail between the portrait and the compass holds a small moon-glass button per window: inventory, quests, map, augments, settings, the GM's gate when it is on the bar, and the game menu. The key prints under each button and the tooltip says "Map (M)"; the open window's button glows. A click opens that window and shuts the others, or shuts it again. Every window names its key in its title too ("Augments (K)", "Inventory (I)", "Quests (J)", "Map of Veridia (M)", "Settings (O)", "Paused (Esc)"), always the key bound in Settings. Settings has its own key now (O); opened by it or its button, Done goes back to play. Eight button icons painted by Meta Muse; Engine 0.250 brings the menu bar (`ui.menu_bar`). The action bars window gets its button when it lands.
+
 ## 0.194 (2026-12-10)
 - **Every ability takes augments now, songs and forms too** (Arnd: a Lv 10 Bard had none for 3 of 6 abilities). Five toggle augments for on/off powers (songs, Wildshape, Lich Form, Weight Discipline): Harmonious (5% stronger, free), Bracing (2% less damage taken while on, free), Resonant (18% stronger), Emboldening (+5% damage while on), Swift Measure (+6% attack and cast speed while on). They change what the power holds while it is on, so switching it off stays free; the priced ones raise the start cost and the upkeep. Summons take the augments meant for the caster. Only portal spells take none. A test keeps every ability at three or more augments, one of them free. Painted emblems for the five.
 
