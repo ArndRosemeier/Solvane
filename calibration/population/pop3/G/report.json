@@ -1,0 +1,409 @@
+{
+  "passed": true,
+  "status": "passed",
+  "problems": [],
+  "program": "Solvane",
+  "engine": "0.266",
+  "gpu": "NVIDIA GeForce RTX 5070 (Vulkan)",
+  "frames": 800,
+  "sim_seconds": 15.133274,
+  "wall_seconds": 44.6595574,
+  "loading_seconds": 13.4905546,
+  "wall_seconds_after_loading": 31.169002799999998,
+  "window": [
+    1600,
+    900
+  ],
+  "screenshot": "C:\\Projekte\\Solvane-pop3\\target\\verify\\solvane_game\\screenshot.png",
+  "image": null,
+  "checks": {
+    "a weapon is in the hand": {
+      "ok": true,
+      "runs": 800,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "cats stand on the land": {
+      "ok": true,
+      "runs": 800,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "mobs keep out of the camp fires": {
+      "ok": true,
+      "runs": 44800,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "mobs stand on the land": {
+      "ok": true,
+      "runs": 44800,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "the camp in front of the camera woke": {
+      "ok": true,
+      "runs": 501,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "the player stays on the land": {
+      "ok": true,
+      "runs": 800,
+      "failures": 0,
+      "first_failure_frame": null
+    }
+  },
+  "values": {
+    "anim_state": "idle",
+    "anim_states_seen": "idle walk",
+    "bands": "",
+    "bard_weaves": 0,
+    "bird takeoffs": 3,
+    "bot_phase": "Approach",
+    "bot_used": "",
+    "butterflies": 15,
+    "camera under a roof": "0.00",
+    "camp_acts_seen": "chant laugh sit talk walk watch",
+    "camp_fires": 17,
+    "camp_people": "grey_timber_wolf walk at -1.5,-1.1; grey_timber_wolf walk at 1.2,-1.1; grey_timber_wolf walk at 0.2,2.1",
+    "cat coats": "",
+    "cats": 0,
+    "cats asleep": 0,
+    "cats perched": 0,
+    "character": "metahuman",
+    "chart_cells": 442,
+    "chart_places": 0,
+    "clip_bake_s": 0.01710139960050583,
+    "coin": 0,
+    "combat_clips": 32,
+    "coop_code": "",
+    "corpses with loot": "",
+    "doorway_crossings": 0,
+    "doorways_open": 1,
+    "doorways_opened": 1,
+    "dungeon_lamps": 49,
+    "dungeon_props": 94,
+    "eye_stops": 0.1857312023639679,
+    "face morphs": true,
+    "far_bodies": 32,
+    "far_meshes": 54,
+    "far_views": 1,
+    "farm animals": 0,
+    "feet": "-435.2 52.0 1049.0",
+    "fight_s": 0.0,
+    "fireflies": 0,
+    "folk_towns": "",
+    "footsteps": 0,
+    "frames that took a slice of a town": 0,
+    "friends_joined": 0,
+    "ground_ready": true,
+    "held parts": 2,
+    "herds": 0,
+    "hits_seen": 0,
+    "hud_cpu_ms_avg": "1.08",
+    "humanoid_looks": 0,
+    "hunt": "tries 0 prey None hunted false who 0",
+    "in_combat": false,
+    "intents": 0,
+    "item events": "",
+    "items worn": 17,
+    "kills": 0,
+    "level": 10,
+    "levels_gained": 0,
+    "loading_frames": 478,
+    "loading_longest_gap_s": 0.022931000217795372,
+    "log_tail": "",
+    "loot glints": 0,
+    "map_tiles_shown": 0,
+    "mob_states_seen": "chant idle laugh sit talk walk watch",
+    "mobs held by solids": 0,
+    "moon_0": "el 2 bearing 121",
+    "moon_1": "el -42 bearing 136",
+    "most_looking_at_targets": 0,
+    "moths": 0,
+    "moved_m": 0.0,
+    "music": "suncoast_5",
+    "music_battle": false,
+    "muted": true,
+    "others_drawn": 0,
+    "piece_meshes": 447,
+    "planned_camps": 226,
+    "planned_clashes": 1,
+    "planned_pockets": 701,
+    "player_hp": 497.40399169921875,
+    "quest_givers": 0,
+    "rift_open_frames": 0,
+    "rifts_opened": 0,
+    "sheet armour": 1043.0,
+    "sheet weapon dps": 18.5,
+    "site": "",
+    "sites_arrived": 0,
+    "sky_exposure": 1.0179760456085205,
+    "sky_hour": 16.461727142333984,
+    "sky_light": "0.935 0.715 0.463 amb 0.228",
+    "songbirds": 69,
+    "sound_beds": 1,
+    "sound_calls": 0,
+    "sound_sources": 73,
+    "sound_workers": 0,
+    "sounds_of_the_fight": 11,
+    "sounds_played": 2,
+    "speed": 0.0,
+    "spell_effects_played": 0,
+    "stepped out of solids": 0,
+    "things carried": 0,
+    "top_bar_buttons": 5,
+    "town last steps: lights, livestock, cats, smoke (ms)": "[0.0, 0.0, 0.0, 0.0]",
+    "towns that came in while playing": 0,
+    "towns_near_start": 0,
+    "townsfolk": "0 people, 0 drawn, 0 walking",
+    "townsfolk seen indoors": 0,
+    "travel_nodes": 4,
+    "waits for the ground after being put down": 0,
+    "weather": "clear",
+    "weather_meteors": 0,
+    "weather_rain": 0.0,
+    "weather_star_ash": 0.0,
+    "weather_wetness": 0.0,
+    "wild alarms": 0,
+    "wild animals": 15,
+    "wild dead": 0,
+    "wild groups": 5,
+    "wild units": 3,
+    "world_camps_awake": "4 of 226",
+    "worst town slice (ms)": "0.0",
+    "xp": "0 / 4139",
+    "xp_debt": "0"
+  },
+  "settings": {
+    "width": 1376,
+    "height": 768,
+    "vsync": false,
+    "quality": "high",
+    "taa": true,
+    "msaa": null,
+    "tone_map": "agx",
+    "render_scale": 1.0,
+    "target_fps": 60.0,
+    "min_render_scale": 0.8,
+    "view_distance": null,
+    "audio": true,
+    "fixed_dt": null,
+    "whats_new_button": true
+  },
+  "env_overrides": [
+    "ENGINE_HEIGHT=720",
+    "ENGINE_VERIFY=C:\\Projekte\\Solvane-pop3\\target\\verify\\solvane_game",
+    "ENGINE_VERIFY_FRAMES=800",
+    "ENGINE_VERIFY_SHOTS=450,790",
+    "ENGINE_WIDTH=1280"
+  ],
+  "world": {
+    "entities": 21771,
+    "animated": 57,
+    "lamps": 77,
+    "bodies": 59,
+    "bodies_awake": 0,
+    "triggers": 0,
+    "joints": 0,
+    "characters": 1,
+    "labels_on_screen": 3,
+    "float_texts": 0,
+    "components": {
+      "Label": 56
+    },
+    "camera_eye": [
+      -442.4554,
+      59.639477,
+      867.81964
+    ],
+    "camera_target": [
+      -442.4554,
+      57.53948,
+      853.81964
+    ],
+    "first_entities": [
+      {
+        "id": 1,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 2,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 1
+      },
+      {
+        "id": 3,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 4,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 1
+      },
+      {
+        "id": 5,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 6,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 1
+      },
+      {
+        "id": 7,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 8,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 1
+      },
+      {
+        "id": 9,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 10,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 1
+      },
+      {
+        "id": 72,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 73,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 1
+      },
+      {
+        "id": 74,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 75,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 1
+      },
+      {
+        "id": 76,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 77,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 1
+      },
+      {
+        "id": 78,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 79,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 1
+      },
+      {
+        "id": 80,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 81,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 1
+      }
+    ]
+  }
+}
