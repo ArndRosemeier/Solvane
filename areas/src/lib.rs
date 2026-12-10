@@ -14,6 +14,7 @@ pub mod continent;
 pub mod data;
 pub mod destinations;
 pub mod dungeon;
+pub mod farmland;
 pub mod life;
 pub mod noise;
 pub mod recipes;

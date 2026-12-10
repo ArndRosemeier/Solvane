@@ -370,3 +370,63 @@ fn gpu_scatter_parses_across_all_biomes() {
         );
     }
 }
+
+#[test]
+fn suncoast_fields_stand_by_the_roads_with_walls_round_them() {
+    use solvane_areas::recipes::RegionRecipes;
+    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let map = WorldMap::load(&data, "veridia").expect("map");
+    let recipes = RegionRecipes::load(&data, "veridia", &map, |_| {
+        Arc::new(Cone) as Arc<dyn solvane_areas::recipes::Landform>
+    })
+    .expect("recipes");
+    let patch = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").expect("patch"));
+    let c = Continent::with_recipes(map, Some(patch), 32.0, recipes);
+    let sun = c
+        .map
+        .regions
+        .iter()
+        .position(|r| r.biome == "suncoast_downs")
+        .expect("suncoast");
+    // Along the roads through the Suncoast outside the patch, a good part
+    // of the land beside them is field.
+    let (mut near, mut field) = (0, 0);
+    for road in &c.roads {
+        for p in road.line.iter().step_by(3) {
+            if c.region_index(p[0], p[1]) != sun || c.outside_patch(p[0], p[1]) < 200.0 {
+                continue;
+            }
+            for side in [-40.0f32, 40.0] {
+                let (x, z) = (p[0] + side, p[1] + side * 0.5);
+                near += 1;
+                if c.field_at(x, z) > 0.5 {
+                    field += 1;
+                    assert!(c.grain_at(x, z) > 0.5, "barley stands in a field");
+                    assert!(c.water_level(x, z).is_none(), "no field in the water");
+                }
+            }
+        }
+    }
+    assert!(near > 20, "samples beside Suncoast roads: {near}");
+    let share = field as f32 / near as f32;
+    assert!((0.15..0.8).contains(&share), "field share beside roads {share}");
+    // A tile by a farmed road has walls or hedges, each piece short and
+    // clear of the road.
+    let mut pieces = 0;
+    for road in &c.roads {
+        for p in road.line.iter().step_by(6) {
+            if c.region_index(p[0], p[1]) != sun || c.outside_patch(p[0], p[1]) < 200.0 {
+                continue;
+            }
+            for b in c.farm_bounds([p[0] - 128.0, p[1] - 128.0], [p[0] + 128.0, p[1] + 128.0]) {
+                pieces += 1;
+                let len = (b.to[0] - b.from[0]).hypot(b.to[1] - b.from[1]);
+                assert!(len < 4.0, "a wall piece is short: {len}");
+                let mid = [(b.from[0] + b.to[0]) * 0.5, (b.from[1] + b.to[1]) * 0.5];
+                let rd = c.road_at(mid[0], mid[1]);
+                assert!(rd.is_none_or(|r| r.distance > r.width_m * 0.5 + 2.0), "off the road");
+            }
+        }
+    }
+    assert!(pieces > 50, "field walls and hedges by Suncoast roads: {pieces}");
+}

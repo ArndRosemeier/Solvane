@@ -43,6 +43,85 @@ pub struct RegionRecipe {
     /// jointed blocks standing out of the face, instead of a smooth wall.
     #[serde(default)]
     pub cliffs: Option<CliffSpec>,
+    /// Fields on its gentle land near the roads, edged by dry-stone walls
+    /// and hedgerows (the Suncoast patch's farmland, over the whole region).
+    #[serde(default)]
+    pub farmland: Option<FarmSpec>,
+}
+
+/// A region's farmland ([`RegionRecipe::farmland`]): a turned, wandering
+/// grid of field cells, some of them fields, on gentle land near the roads.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FarmSpec {
+    #[serde(default)]
+    pub note: Option<String>,
+    /// A cell's size across and along the grid, metres.
+    pub cell_m: [f32; 2],
+    /// Share of the cells near a road that are fields, 0..1.
+    pub share: f32,
+    /// Steepest a field's middle may be (rise per metre).
+    pub max_slope: f32,
+    /// How far the grid is turned, degrees.
+    pub turn_deg: f32,
+    /// How far field edges wander, metres.
+    pub warp_m: f32,
+    /// Full `share` within this distance of a road ...
+    pub near_road_m: f32,
+    /// ... and this part of it further out.
+    pub far_share: f32,
+    /// How thick the ripe grain stands in a field, 0..1 (0: a hay meadow
+    /// or pasture: the field set with grass).
+    #[serde(default)]
+    pub grain: f32,
+    /// How green a field's own ground is, 0..1.
+    #[serde(default)]
+    pub green: f32,
+    /// Walls and hedgerows on the edges between a field and what is not.
+    #[serde(default)]
+    pub bounds: Option<FarmBounds>,
+    /// Share of the fields that are orchards: fruit trees in rows on the
+    /// floor's grass instead of the field set, 0..1.
+    #[serde(default)]
+    pub orchard: f32,
+    /// An orchard's tree spacing along and across its rows, metres.
+    #[serde(default = "orchard_rows")]
+    pub orchard_row_m: [f32; 2],
+    /// The tree model kind of an orchard and its size against the model.
+    #[serde(default = "orchard_tree")]
+    pub orchard_tree: String,
+    #[serde(default = "orchard_scale")]
+    pub orchard_scale: [f32; 2],
+}
+
+fn orchard_tree() -> String {
+    "oak".into()
+}
+
+fn orchard_scale() -> [f32; 2] {
+    [0.34, 0.46]
+}
+
+fn orchard_rows() -> [f32; 2] {
+    [6.0, 5.5]
+}
+
+/// What edges a region's fields ([`FarmSpec::bounds`]).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FarmBounds {
+    /// Share of edges that are dry-stone walls; the rest are hedgerows.
+    pub wall_share: f32,
+    /// Length of one wall piece, metres.
+    pub segment_m: f32,
+    /// Lowest and highest a wall stands, metres.
+    pub wall_height_m: [f32; 2],
+    /// A hedge bush every this many metres.
+    pub hedge_spacing_m: f32,
+    pub hedge_scale: [f32; 2],
+    /// Chance an edge has a gateway, and how wide one is, metres.
+    pub gate_chance: f32,
+    pub gate_m: f32,
 }
 
 /// How a region's steep faces stand out in rock ([`RegionRecipe::cliffs`]):
@@ -139,6 +218,9 @@ pub struct GroundRecipe {
     pub verge: PaintSet,
     /// River, lake and sea banks.
     pub bank: PaintSet,
+    /// The ground of its fields (`farmland`; none: the floor's set).
+    #[serde(default)]
+    pub field: Option<PaintSet>,
     /// Two wheel ruts along its roads, in this set (none: plain road).
     #[serde(default)]
     pub ruts: Option<PaintSet>,
@@ -259,7 +341,7 @@ impl RegionRecipes {
 
 /// The roles of a region's ground, in the order [`GroundRecipe::sets`]
 /// lists them.
-pub const ROLES: usize = 9;
+pub const ROLES: usize = 10;
 pub const FLOOR: usize = 0;
 pub const SCRUB: usize = 1;
 pub const TOP: usize = 2;
@@ -269,10 +351,12 @@ pub const ROAD: usize = 5;
 pub const VERGE: usize = 6;
 pub const BANK: usize = 7;
 pub const RUTS: usize = 8;
+pub const FIELD: usize = 9;
 
 impl GroundRecipe {
     /// The sets by role: floor, scrub, top, cliff, talus, road, verge,
-    /// bank, ruts (the road's own set where it has none).
+    /// bank, ruts (the road's own set where it has none), field (the
+    /// floor's where it has none).
     pub fn sets(&self) -> [&PaintSet; ROLES] {
         [
             &self.floor,
@@ -284,6 +368,7 @@ impl GroundRecipe {
             &self.verge,
             &self.bank,
             self.ruts.as_ref().unwrap_or(&self.road),
+            self.field.as_ref().unwrap_or(&self.floor),
         ]
     }
 }
