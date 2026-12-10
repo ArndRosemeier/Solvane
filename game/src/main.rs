@@ -2348,6 +2348,7 @@ fn start_play(
     let mut arrived = 0u32;
     let (mut swing_n, mut flinch_n, mut casting) = (0usize, 0usize, None::<String>);
     let (mut hits_seen, mut kills, mut player_died) = (0u32, 0u32, false);
+    let mut player_kills = 0u32;
     let mut levels_gained = 0u32;
     let mut fight_started: Option<f32> = None;
     let mut fight_s = 0.0f32;
@@ -3844,11 +3845,15 @@ fn start_play(
                                 *crit,
                             );
                         }
-                        FightEvent::Died { unit, .. } => {
+                        FightEvent::Died { unit, killer } => {
                             if *unit == my_unit {
                                 player_died = true;
                             } else {
                                 kills += 1;
+                                // (Not one mob of another faction killed.)
+                                if host.mob(*killer).is_none() {
+                                    player_kills += 1;
+                                }
                                 if let Some(b) = bodies.get(*unit) {
                                     world.remove_label(b.entity);
                                 }
@@ -4173,13 +4178,11 @@ fn start_play(
                     "the camp's people do more than stand",
                     camp_acts_seen.len() >= 2,
                 );
-                // (A fight with another faction's mobs is their own.)
+                // (A fight between factions' mobs is their own.)
                 world.check(
                     "nobody of the camp was pulled",
-                    host.mobs().all(|m| {
-                        let u = host.fight().unit(m.unit);
-                        !u.engaged() || u.target().is_some_and(|t| host.mob(t).is_some())
-                    }),
+                    host.player(who)
+                        .is_none_or(|p| !host.fight().unit(p.unit).engaged()),
                 );
                 let clash = host.mobs().any(|m| {
                     host.fight()
@@ -4991,7 +4994,7 @@ fn start_play(
             );
             world.report("xp_debt", format!("{:.0}", p.kit.debt));
             world.report("levels_gained", levels_gained);
-            if kills > 0 && demo {
+            if player_kills > 0 && demo {
                 world.check("kills gave experience", p.kit.xp > 0.0 || levels_gained > 0);
             }
         }
