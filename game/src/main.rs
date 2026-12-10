@@ -54,6 +54,7 @@ use solvane_game::pick::{self, Pickable, Picked, Plate};
 use solvane_game::portals::{self, PortalLooks, Portals, Stone};
 use solvane_game::quest_ui::QuestUi;
 use solvane_game::remote::Others;
+use solvane_game::rifts::Rifts;
 use solvane_game::sky_clock::{moon_spec, SkyClock};
 use solvane_game::sounds::Sounds;
 use solvane_game::soundtrack::{self, Soundtrack, Spot};
@@ -2121,6 +2122,8 @@ fn start_play(
     let mut stage = Stage::default();
     let mut spell_fx =
         SpellFx::load(&root().join("../data/fx.json"), &root().join("assets/fx")).map_err(bad)?;
+    // While a spell is cast, a rift at the caster shows its plane (data/planes.json).
+    let mut rifts = Rifts::load(&root().join("../data/planes.json")).map_err(bad)?;
     // Every sound that is not music (systems/SOUNDS.md): the fight, steps, the HUD,
     // animals and the air of a place, from data/sounds.json. A book that names a
     // set, a family or a weapon it has no sound for stops the game here.
@@ -2462,6 +2465,8 @@ fn start_play(
                 |x, z| continent.height(x, z),
             )?;
             world.report("travel_nodes", built);
+            // The planes' pocket worlds and the rifts onto them, behind the loading screen.
+            rifts.build(world)?;
             for node in host.travel_nodes() {
                 let (x, z) = (node.at[0], node.at[1]);
                 sounds.add_emitter("travel_node", Vec3::new(x, continent.height(x, z) + 1.5, z));
@@ -3470,6 +3475,7 @@ fn start_play(
                 }
                 Event::Fight(fe) => {
                     spell_fx.on_event(world, fe, &bodies, host.fight());
+                    rifts.on_event(fe, host.fight(), &spell_fx.table, now);
                     bard_music.on_event(fe);
                     wildlife.on_fight_event(world, fe)?;
                     match fe {
@@ -3662,6 +3668,7 @@ fn start_play(
             }
         }
 
+        rifts.update(world, &bodies, now)?;
         parts.mark(world, "events, effects, music");
         // 5. Camera and HUD (the inventory screen turns the camera to face the player).
         if let (Some(w), Some(l), Some(inv)) = (
@@ -4514,6 +4521,8 @@ fn start_play(
         world.report("others_drawn", others.count());
         world.report("feet", format!("{:.1} {:.1} {:.1}", feet.x, feet.y, feet.z));
         world.report("spell_effects_played", spell_fx.played);
+        world.report("rifts_opened", rifts.opened);
+        world.report("rift_open_frames", rifts.open_frames);
         world.report("speed", speed);
         world.report("moved_m", moved_m);
         world.report("anim_state", world.anim_state(me).unwrap_or("").to_string());

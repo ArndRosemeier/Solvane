@@ -1,0 +1,68 @@
+[
+ {
+  "plane": "flame",
+  "frame": "pass 1 frame of flame (same camera as shots/flame.png; not kept)",
+  "model": "meta/muse-image",
+  "prompt": "Repaint this same frame, same camera, keep every shape and where it stands: the dark robed caster (stand-in cylinder with a round head) becomes a robed spellcaster seen from behind, the round trees become real trees, the red-brown post far ahead becomes a gnoll enemy, the torn rift with its glowing rim floats beside the caster. A high-end third-person fantasy game frame in a sunny meadow, realism just below the uncanny valley, rich lush grass. Through the rift, a glimpse into another plane: Veil of Flame, the Crucible of Embers: black basalt bridges and floating basalt slabs over rivers of liquid gold magma, heat shimmer, embers drifting UPWARD, a distant efreet forge glow, no ground horizon, dark smoky void beyond. . The rift is a window into that plane, deep and vivid at its torn edge, partly see-through in the middle so the meadow behind it shows faintly. Its light spills onto the caster and the grass. No text, no logo."
+ },
+ {
+  "plane": "tide",
+  "frame": "shots/pass1/tide.png",
+  "model": "meta/muse-image",
+  "prompt": "Repaint this same frame, same camera, keep every shape and where it stands: the dark robed caster (stand-in cylinder with a round head) becomes a robed spellcaster seen from behind, the round trees become real trees, the red-brown post far ahead becomes a gnoll enemy, the torn rift with its glowing rim floats beside the caster. A high-end third-person fantasy game frame in a sunny meadow, realism just below the uncanny valley, rich lush grass. Through the rift, a glimpse into another plane: Veil of Tide, the Abyssal Gyre: an inverted ocean vault: glowing reefs hang overhead like a ceiling, a sunken ship drifts in an air pocket, blue-green caustic light rippling, slow drifting bubbles and jellyfish lights, cold teal and frost-white. . The rift is a window into that plane, deep and vivid at its torn edge, partly see-through in the middle so the meadow behind it shows faintly. Its light spills onto the caster and the grass. No text, no logo."
+ },
+ {
+  "plane": "gale",
+  "frame": "shots/pass1/gale.png",
+  "model": "meta/muse-image",
+  "prompt": "Repaint this same frame, same camera, keep every shape and where it stands: the dark robed caster (stand-in cylinder with a round head) becomes a robed spellcaster seen from behind, the round trees become real trees, the red-brown post far ahead becomes a gnoll enemy, the torn rift with its glowing rim floats beside the caster. A high-end third-person fantasy game frame in a sunny meadow, realism just below the uncanny valley, rich lush grass. Through the rift, a glimpse into another plane: Veil of Gale, the Shattered Spire-Winds: floating white marble monoliths chained together by arcs of lightning above a bottomless golden cloud sea, streaks of wind, storm light flashes, thunder clouds swirling. . The rift is a window into that plane, deep and vivid at its torn edge, partly see-through in the middle so the meadow behind it shows faintly. Its light spills onto the caster and the grass. No text, no logo."
+ },
+ {
+  "plane": "stone",
+  "frame": "shots/pass1/stone.png",
+  "model": "meta/muse-image",
+  "prompt": "Repaint this same frame, same camera, keep every shape and where it stands: the dark robed caster (stand-in cylinder with a round head) becomes a robed spellcaster seen from behind, the round trees become real trees, the red-brown post far ahead becomes a gnoll enemy, the torn rift with its glowing rim floats beside the caster. A high-end third-person fantasy game frame in a sunny meadow, realism just below the uncanny valley, rich lush grass. Through the rift, a glimpse into another plane: Veil of Stone, the Deep Monolith: a cathedral-scale geode cavern with huge faceted crystal pillars glowing amber and violet from inside, dust falling with a seismic pulse, floating rock chunks. . The rift is a window into that plane, deep and vivid at its torn edge, partly see-through in the middle so the meadow behind it shows faintly. Its light spills onto the caster and the grass. No text, no logo."
+ },
+ {
+  "plane": "astral",
+  "frame": "pass 1 frame of astral (same camera as shots/astral.png; not kept)",
+  "model": "meta/muse-image",
+  "prompt": "Repaint this same frame, same camera, keep every shape and where it stands: the dark robed caster (stand-in cylinder with a round head) becomes a robed spellcaster seen from behind, the round trees become real trees, the red-brown post far ahead becomes a gnoll enemy, the torn rift with its glowing rim floats beside the caster. A high-end third-person fantasy game frame in a sunny meadow, realism just below the uncanny valley, rich lush grass. Through the rift, a glimpse into another plane: The Astral Shard: an archipelago of silver-white lunar basalt shards floating in a starry twilight void, crackling violet ley bridges between them, half-collapsed observatory towers drifting upward, falling silver star-ash. . The rift is a window into that plane, deep and vivid at its torn edge, partly see-through in the middle so the meadow behind it shows faintly. Its light spills onto the caster and the grass. No text, no logo."
+ },
+ {
+  "plane": "orrery",
+  "frame": "shots/pass1/orrery.png",
+  "model": "meta/muse-image",
+  "prompt": "Repaint this same frame, same camera, keep every shape and where it stands: the dark robed caster (stand-in cylinder with a round head) becomes a robed spellcaster seen from behind, the round trees become real trees, the red-brown post far ahead becomes a gnoll enemy, the torn rift with its glowing rim floats beside the caster. A high-end third-person fantasy game frame in a sunny meadow, realism just below the uncanny valley, rich lush grass. Through the rift, a glimpse into another plane: The Silver Orrery, plane of Ley-Arcana: concentric rotating rings of star-glass and glowing cobalt ley-script orbiting a loom of glowing silver filaments, crisp geometric lattices, deep blue . The rift is a window into that plane, deep and vivid at its torn edge, partly see-through in the middle so the meadow behind it shows faintly. Its light spills onto the caster and the grass. No text, no logo."
+ },
+ {
+  "plane": "sun",
+  "frame": "shots/pass1/sun.png",
+  "model": "meta/muse-image",
+  "prompt": "Repaint this same frame, same camera, keep every shape and where it stands: the dark robed caster (stand-in cylinder with a round head) becomes a robed spellcaster seen from behind, the round trees become real trees, the red-brown post far ahead becomes a gnoll enemy, the torn rift with its glowing rim floats beside the caster. A high-end third-person fantasy game frame in a sunny meadow, realism just below the uncanny valley, rich lush grass. Through the rift, a glimpse into another plane: The Sun-Bastion, plane of radiant light: endless golden alabaster battlements floating in a perpetual dawn, god rays, drifting gold motes, slowly turning halo rings of light in the sky. . The rift is a window into that plane, deep and vivid at its torn edge, partly see-through in the middle so the meadow behind it shows faintly. Its light spills onto the caster and the grass. No text, no logo."
+ },
+ {
+  "plane": "orchard",
+  "frame": "pass 1 frame of orchard (same camera as shots/orchard.png; not kept)",
+  "model": "meta/muse-image",
+  "prompt": "Repaint this same frame, same camera, keep every shape and where it stands: the dark robed caster (stand-in cylinder with a round head) becomes a robed spellcaster seen from behind, the round trees become real trees, the red-brown post far ahead becomes a gnoll enemy, the torn rift with its glowing rim floats beside the caster. A high-end third-person fantasy game frame in a sunny meadow, realism just below the uncanny valley, rich lush grass. Through the rift, a glimpse into another plane: The Endless Orchard, plane of healing: warm twilight among floating islands of golden-leaved trees and soft hearth-lit lanterns, gentle glowing petals and seeds drifting, calm amber and rose light. . The rift is a window into that plane, deep and vivid at its torn edge, partly see-through in the middle so the meadow behind it shows faintly. Its light spills onto the caster and the grass. No text, no logo."
+ },
+ {
+  "plane": "bough",
+  "frame": "shots/pass1/bough.png",
+  "model": "meta/muse-image",
+  "prompt": "Repaint this same frame, same camera, keep every shape and where it stands: the dark robed caster (stand-in cylinder with a round head) becomes a robed spellcaster seen from behind, the round trees become real trees, the red-brown post far ahead becomes a gnoll enemy, the torn rift with its glowing rim floats beside the caster. A high-end third-person fantasy game frame in a sunny meadow, realism just below the uncanny valley, rich lush grass. Through the rift, a glimpse into another plane: The World-Bough, plane of the wild: inside a colossal living tree canopy, enormous branches and roots in misty green air, leaves of all four seasons at once, bioluminescent pollen and sap motes drifting, moss-green runes. . The rift is a window into that plane, deep and vivid at its torn edge, partly see-through in the middle so the meadow behind it shows faintly. Its light spills onto the caster and the grass. No text, no logo."
+ },
+ {
+  "plane": "labyrinth",
+  "frame": "shots/pass1/labyrinth.png",
+  "model": "meta/muse-image",
+  "prompt": "Repaint this same frame, same camera, keep every shape and where it stands: the dark robed caster (stand-in cylinder with a round head) becomes a robed spellcaster seen from behind, the round trees become real trees, the red-brown post far ahead becomes a gnoll enemy, the torn rift with its glowing rim floats beside the caster. A high-end third-person fantasy game frame in a sunny meadow, realism just below the uncanny valley, rich lush grass. Through the rift, a glimpse into another plane: The Whispering Labyrinth, plane of shadow: mirror-slick obsidian corridors and floating obsidian walls lit only by pulsing violet veins, light-swallowing mist, reflections that do not match. . The rift is a window into that plane, deep and vivid at its torn edge, partly see-through in the middle so the meadow behind it shows faintly. Its light spills onto the caster and the grass. No text, no logo."
+ },
+ {
+  "plane": "ossuary",
+  "frame": "pass 1 frame of ossuary (same camera as shots/ossuary.png; not kept)",
+  "model": "meta/muse-image",
+  "prompt": "Repaint this same frame, same camera, keep every shape and where it stands: the dark robed caster (stand-in cylinder with a round head) becomes a robed spellcaster seen from behind, the round trees become real trees, the red-brown post far ahead becomes a gnoll enemy, the torn rift with its glowing rim floats beside the caster. A high-end third-person fantasy game frame in a sunny meadow, realism just below the uncanny valley, rich lush grass. Through the rift, a glimpse into another plane: The Pale Ossuary, plane of death: a frozen silent city built of bleached and gilded bone floating beneath a dead grey sun, cold drifting soot and pale ghost lights, frost. . The rift is a window into that plane, deep and vivid at its torn edge, partly see-through in the middle so the meadow behind it shows faintly. Its light spills onto the caster and the grass. No text, no logo."
+ }
+]
