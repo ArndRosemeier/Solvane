@@ -15,3 +15,11 @@ dungeons and pockets, so its ids differ from the game's (238 camps there, 226 in
 
 Runs a and b-warparty shared the GPU with another test run; their hitch.log frame times are not
 the game's own. Run c overlapped another run for part of its time.
+
+## clash (d4045e5): Iron Tusk outriders vs Blood-Fang war party
+
+`SOLVANE_CAMP=the_eastern_bloodsteppe_21:200,18,4`, `--frames 24000 --shots 3000,9000,15000,19000,21000,23000`.
+Failed: "nobody of the camp was pulled" and "the camp in front of the camera woke". A wild Redjaw
+war-hyena attacked the waiting player from about frame 10000 and killed them several times; the
+war party never came into view and `faction_fight_seen` stayed false. Another test run
+(flatpools) started during this one, so the hitch.log frame times from about frame 12000 on are not the game's own.
