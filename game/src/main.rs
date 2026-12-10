@@ -921,6 +921,9 @@ impl Parts {
     }
 }
 
+/// Humanoid camps this near a player are dressed ahead of waking (m).
+const HUMANOID_PREPARE_M: f32 = 600.0;
+
 fn main() -> EngineResult<()> {
     // The rules live as long as the game (the fight borrows them).
     let rules: &'static Rules =
@@ -1368,6 +1371,7 @@ fn start_play(
     let planned_camp_count = world_life.camps.len();
     let planned_pocket_count = world_life.pockets.len();
     let planned_clash_count = world_life.clashes.len();
+    let planned_clashes = world_life.clashes.clone();
     camps.extend(world_life.camps);
     // (Humanoids are dressed when their faction first wakes, not loaded here.)
     let creatures: Vec<String> = camps
@@ -1703,6 +1707,19 @@ fn start_play(
             ))
         }
     };
+    // A shot of a camp keeps it awake wherever it walks, and the patrols it
+    // is planned to meet, so their fight happens in front of the camera.
+    if let Some((_, _, id)) = &camp_shot {
+        let mut awake = vec![id.clone()];
+        for c in planned_clashes.iter().filter(|c| c.camps.contains(id)) {
+            awake.extend(c.camps.iter().cloned());
+        }
+        for id in awake {
+            if let Some(c) = host.camps().iter().position(|c| c.id == id) {
+                host.keep_awake(c);
+            }
+        }
+    }
     // SOLVANE_AT=<x>,<z>[,<yaw>]: start at that spot of the map, for a shot
     // of something that stands there (a camp, a doorway). With
     // <x>,<y>,<z>,<yaw> the start is a dungeon's floor near that height.
@@ -3344,6 +3361,24 @@ fn start_play(
 
         parts.mark(world, "animals");
         humanoids.tick(&mut creature_models)?;
+        // Humanoid camps a player draws near are dressed on a thread well
+        // before they wake (220 m), so waking them costs the frame nothing.
+        if frame.first || (frame.time * 2.0).floor() != ((frame.time - frame.dt) * 2.0).floor() {
+            let near: Vec<[f32; 3]> = host.players().map(|(_, a)| a.feet).collect();
+            for (c, camp) in host.camps().iter().enumerate() {
+                let at = host
+                    .patrol(c)
+                    .map_or([camp.at[0], 0.0, camp.at[1]], |p| p.at);
+                if near
+                    .iter()
+                    .any(|p| (p[0] - at[0]).hypot(p[2] - at[2]) < HUMANOID_PREPARE_M)
+                {
+                    for m in &camp.mobs {
+                        humanoids.prepare(&m.creature)?;
+                    }
+                }
+            }
+        }
         world.report("humanoid_looks", humanoids.made);
         let (awake, sleepy) = host.camps_awake();
         world.report("world_camps_awake", format!("{awake} of {sleepy}"));
