@@ -36,6 +36,7 @@ pub mod dungeon;
 pub mod encounters;
 pub mod face;
 pub mod front;
+pub mod far_life;
 pub mod fx;
 pub mod fx_bodies;
 pub mod gate;
