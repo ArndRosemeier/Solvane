@@ -1239,29 +1239,37 @@ fn start_play(
     let joining = matches!(coop, Coop::Join(_)) || guest_demo;
     let area = Arc::new(Area::load(&land::areas_dir(), "suncoast_patch").map_err(bad)?);
     // The continent the patch is set into (world plan W1): the land beyond it.
-    let continent = Arc::new(
-        land::continent(
-            &root().join("../data"),
-            // The map names it for the HUD ("Veridia"); its folder is lower case
-            // (Linux file names are case-sensitive).
-            &area
-                .map
-                .continent
-                .as_deref()
-                .unwrap_or("veridia")
-                .to_lowercase(),
-            Some(area.clone()),
-            8.0,
-        )?
-        // The dungeons carved into it (data/dungeons): the Gnollcrag Warrens.
-        .with_dungeons(
-            Warren::load_all(&root().join("../data/dungeons"))
-                .map_err(bad)?
-                .into_iter()
-                .map(Arc::new)
-                .collect(),
-        ),
+    let continent_id = area
+        .map
+        .continent
+        .as_deref()
+        .unwrap_or("veridia")
+        .to_lowercase();
+    let base_continent = land::continent(
+        &root().join("../data"),
+        // The map names it for the HUD ("Veridia"); its folder is lower case
+        // (Linux file names are case-sensitive).
+        &continent_id,
+        Some(area.clone()),
+        8.0,
+    )?
+    // The dungeons carved into it (data/dungeons): the Gnollcrag Warrens.
+    .with_dungeons(
+        Warren::load_all(&root().join("../data/dungeons"))
+            .map_err(bad)?
+            .into_iter()
+            .map(Arc::new)
+            .collect(),
     );
+    let pockets_plan = Arc::new(
+        solvane_areas::pockets::PocketPlan::load(
+            &root().join("../data"),
+            &continent_id,
+            &base_continent,
+        )
+        .map_err(bad)?,
+    );
+    let continent = Arc::new(base_continent.with_pockets(pockets_plan.clone()));
     let mut host = Host::new(
         rules,
         LandSpace {
@@ -1405,6 +1413,15 @@ fn start_play(
         "way_spire_portal"
     };
     let portal_demo = portal_demo || gate_demo;
+    // SOLVANE_GATE_SINK=<m>: the gate demo comes out of the far door that
+    // deep in the ground, as Arnd did on Beacon Hill's slope (2026-12-10).
+    let gate_sink: f32 = setting("SOLVANE_GATE_SINK")
+        .map(|v| {
+            v.parse()
+                .map_err(|_| bad(format!("SOLVANE_GATE_SINK={v}: give metres")))
+        })
+        .transpose()?
+        .unwrap_or(0.0);
     // SOLVANE_PORTAL_SIDE=back: the portal demo walks round its doorway and
     // goes in from behind (a spell's doorway has two faces).
     let portal_from_behind = setting("SOLVANE_PORTAL_SIDE").is_some_and(|v| v == "back");
@@ -1865,6 +1882,8 @@ fn start_play(
     let mut settings_from_bar = false;
     let (mut crossed, mut crossed_at, mut portal_step) = (0u32, None::<f32>, 0u32);
     let mut grounded_after_crossing = 0.0f32;
+    // Where the player came out of the doorway, and how far it went on.
+    let (mut came_out, mut on_from_door_m) = (None::<Vec3>, 0.0f32);
     let book = ClipBook::load(root().join("../data/looks/clips.json")).map_err(bad)?;
     // The whole kit, not only what is learned now: abilities that come with
     // a later level find their clips baked.
@@ -1901,9 +1920,12 @@ fn start_play(
     // has charted it (systems/MAP.md). SOLVANE_MAP=open opens the map at
     // the start (shots), =<zoom> opens it that close (1..6).
     let mut charting = Charting::new(&continent.map, &root().join("../data")).map_err(bad)?;
+    charting.add_places(solvane_game::pockets::pocket_map_places(&pockets_plan));
     if let Some(c) = &character {
         charting.load(&c.chart);
     }
+    let mut pocket_world: Option<solvane_game::pockets::PocketWorld> = None;
+    let mut pocket_inspect = solvane_game::pockets::PocketInspectUi::new(&root().join("ui"))?;
     let mut map_ui = MapUi::new(
         &root().join("../assets"),
         &continent.map.id,
@@ -1970,11 +1992,13 @@ fn start_play(
     let b = area.map.bounds;
     let mut walk = WalkMap::from_area(&area, [b[0], b[1], b[2], b[3]], 0.5);
     solvane_game::camps::block(&mut walk, &camp_plans);
+    solvane_game::pockets::block(&mut walk, &pockets_plan);
     let walk = Arc::new(walk);
     host.set_walk_map(walk.clone());
     // The bot keeps a wider berth than mobs (its turns are not exact).
     let mut berth = WalkMap::from_area(&area, [b[0], b[1], b[2], b[3]], 0.9);
     solvane_game::camps::block(&mut berth, &camp_plans);
+    solvane_game::pockets::block(&mut berth, &pockets_plan);
     let route = berth
         .path(start.at, stop_at, 400_000)
         .unwrap_or_else(|| vec![stop_at]);
@@ -2290,8 +2314,19 @@ fn start_play(
                     Some(towns.map()),
                     true,
                 )
-                .with_camps(Arc::new(solvane_game::camps::CampGrounds::new(&camp_plans))),
+                .with_camps(Arc::new(solvane_game::camps::CampGrounds::new(&camp_plans)))
+                .with_pockets(pockets_plan.clone()),
             );
+            // Data-driven micro-recipe pockets, frontier vignettes & road wayfinding.
+            let pw = solvane_game::pockets::PocketWorld::spawn(
+                world,
+                pockets_plan.clone(),
+                &|x, z| continent.height(x, z),
+            )?;
+            for (kind, at) in &pw.audio_emitters {
+                sounds.add_emitter(kind, *at);
+            }
+            pocket_world = Some(pw);
             // The mob camps: fire, lean-tos, totems, stones.
             let dressed = solvane_game::camps::dress(world, &camp_plans, &|x, z| {
                 continent.height(x as f32, z as f32) as f64
@@ -2709,7 +2744,10 @@ fn start_play(
             apply_grade(world, &light, cam.indoors)?;
             if let (Some(follow), Some(base)) = (air_follow.as_mut(), light.atmosphere.as_ref()) {
                 let eye = world.camera().eye();
-                let want = air_at(&continent, &region_airs, base, eye.x, eye.z);
+                let base_want = air_at(&continent, &region_airs, base, eye.x, eye.z);
+                let want = pocket_world
+                    .as_ref()
+                    .map_or(base_want.clone(), |pw| pw.pocket_air_blend(&base_want, eye));
                 if let Some(a) = follow.step(&want, frame.dt) {
                     world.set_atmosphere(Some(atmosphere(a)))?;
                 }
@@ -2763,6 +2801,22 @@ fn start_play(
                 keys.get(Action::Talk),
             ) {
                 session.act(&mut host, who, i);
+            }
+            if !inv_ui.open && !map_ui.open && !quest_ui.open() {
+                let inspect_near = pocket_world
+                    .as_ref()
+                    .and_then(|pw| pw.inspect_near([me_xz.x, me_xz.z]));
+                pocket_inspect.update(
+                    &frame.input,
+                    frame.ui.ctx(),
+                    [me_xz.x, me_xz.z],
+                    inspect_near,
+                    talk_near.is_some(),
+                    keys.get(Action::Talk),
+                    now,
+                );
+            } else {
+                pocket_inspect.close();
             }
         }
         let auto_attack = host.fight().unit(my_unit).auto_attacking();
@@ -2881,6 +2935,17 @@ fn start_play(
                 .try_normalize()
                 .unwrap_or(Vec3::new(y.sin(), 0.0, y.cos()));
             feet = chest - Vec3::Y + away * 0.5;
+            feet.y -= gate_sink;
+            // The far end may stand on a slope (Beacon Hill): coming out
+            // uphill, or from lower ground at the near end, the feet can be
+            // inside the hillside, and a character there never stands or
+            // moves (Arnd, 2026-12-10). Out on top of it.
+            feet = solvane_game::arrival::out_of_the_ground(
+                world,
+                me,
+                feet,
+                ground_at(&continent, feet),
+            );
             world.walk(me, moving)?;
             drawn_yaw = turned;
             cam.yaw += turn;
@@ -3078,6 +3143,10 @@ fn start_play(
             world.report("moths", small.moths as u32);
         }
         parts.mark(world, "wildlife and small life");
+        if let Some(pw) = pocket_world.as_mut() {
+            pw.update(world, world.camera().eye(), hour, frame.dt)?;
+        }
+        parts.mark(world, "pockets");
         // The air of the place (its bed, birds, a forge near) and who calls.
         {
             use engine::critters::Habitat;
@@ -3914,8 +3983,12 @@ fn start_play(
             .players()
             .map(|(p, a)| (p.0, [a.feet[0], a.feet[2]]))
             .collect();
-        for name in charting.update(&players) {
+        for (id, name) in charting.update_found(&players) {
             combat_hud.say(format!("{name} is added to your map."), "gold");
+            let xp = solvane_game::pockets::discovery_xp_for(&pockets_plan, &id);
+            if xp > 0.0 {
+                host.discover_with_xp(who, &id, &name, xp);
+            }
         }
         map_ui.upload(frame.ui.ctx());
         if let Some(z) = map_shot.as_deref().filter(|_| !map_ui.open) {
@@ -4236,7 +4309,12 @@ fn start_play(
                 }
             }
             if portal_step == 1 && open_since.is_some_and(|t| host.time_s() > t + 1.5) {
-                session.act(&mut host, who, Intent::Walk(!portal_from_behind));
+                // (The Gate at a run, as one plays.)
+                session.act(
+                    &mut host,
+                    who,
+                    Intent::Walk(!portal_from_behind && !gate_demo),
+                );
                 session.act(
                     &mut host,
                     who,
@@ -4261,6 +4339,25 @@ fn start_play(
             if crossed > 0 && state.grounded {
                 grounded_after_crossing += frame.dt;
             }
+            if crossed > 0 {
+                let out = *came_out.get_or_insert(feet);
+                on_from_door_m =
+                    on_from_door_m.max(Vec3::new(feet.x - out.x, 0.0, feet.z - out.z).length());
+                world.report(
+                    "after the crossing: feet, ground, grounded, climbing, mantling, metres on",
+                    format!(
+                        "{:.2} {:.2} {:.2}, {:.2}, {}, {}, {}, {:.1}",
+                        feet.x,
+                        feet.y,
+                        feet.z,
+                        ground_at(&continent, feet),
+                        state.grounded,
+                        state.climbing,
+                        state.mantling,
+                        on_from_door_m
+                    ),
+                );
+            }
             let spire = host.travel_nodes().iter().find(|n| n.id == demo_to);
             if let (Some(t), Some(n)) = (crossed_at, spire) {
                 if now > t + 4.5 {
@@ -4275,8 +4372,10 @@ fn start_play(
                             (feet - Vec3::from_array(n.door)).dot(out) < -0.5,
                         );
                     }
-                    let d = Vec3::new(n.door[0], 0.0, n.door[2])
-                        .distance(Vec3::new(feet.x, 0.0, feet.z));
+                    // (Where it came out: it has walked on since.)
+                    let out = came_out.unwrap_or(feet);
+                    let d =
+                        Vec3::new(n.door[0], 0.0, n.door[2]).distance(Vec3::new(out.x, 0.0, out.z));
                     world.check(
                         if gate_demo {
                             "the player came out at the Gate's destination"
@@ -4284,6 +4383,12 @@ fn start_play(
                             "the player came out at the West Way-Spire"
                         },
                         d < 15.0,
+                    );
+                    // Arnd (2026-12-10): out of the Gate onto Beacon Hill's
+                    // slope the character could not move at all.
+                    world.check(
+                        "the player walked on from the far end of the doorway",
+                        on_from_door_m > 2.0,
                     );
                     world.check(
                         "solid ground under the player at the far end",
@@ -4348,6 +4453,12 @@ fn start_play(
             let (log, level) = (p.kit.quests.clone(), p.kit.level);
             for i in quest_ui.draw(frame, &quest_book, &log, level, talk_near.as_deref()) {
                 session.act(&mut host, who, i);
+            }
+            if !map_ui.open && !quest_ui.open() && !face_shot {
+                let inspect_near = pocket_world
+                    .as_ref()
+                    .and_then(|pw| pw.inspect_near([feet.x, feet.z]));
+                pocket_inspect.draw(frame, inspect_near, talk_near.is_some());
             }
         }
         if let Some(p) = host.player(who).filter(|_| !inv_ui.open) {

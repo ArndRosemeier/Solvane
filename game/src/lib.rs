@@ -59,6 +59,7 @@ pub mod options;
 pub mod options_ui;
 pub mod outfit;
 pub mod pick;
+pub mod pockets;
 pub mod portals;
 pub mod quest_check;
 pub mod quest_ui;

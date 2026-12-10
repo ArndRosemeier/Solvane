@@ -10,7 +10,8 @@
     "frontier": "human",
     "halfling": "halfling",
     "dwarf": "dwarf",
-    "elf": "elf"
+    "elf": "elf",
+    "orc_fortress": "orc"
   },
   "roles": {
     "folk": {
