@@ -69,10 +69,22 @@ enum FloaterKind {
     },
 }
 
+/// Pale Crown / Silver Concord anomaly site that subtly resonates on Star-Ash nights.
+struct AnomalySite {
+    center: Vec3,
+    lamp: Option<(LampId, Vec3, Color, f32, f32)>,
+    seam_lines: Vec<(engine::fx_lines::FxLineId, Color, f32)>,
+    resonance_pos: Vec3,
+    resonance_spread: Vec3,
+    resonance_emitter: Option<EmitterId>,
+    last_boost: f32,
+}
+
 /// All pocket & wayfinding runtime state spawned into Engine.
 pub struct PocketWorld {
     plan: Arc<PocketPlan>,
     floaters: Vec<Floater>,
+    anomalies: Vec<AnomalySite>,
     inspectables: Vec<Inspectable>,
     /// Positional audio emitters `(sounds.json emitter kind, world pos)`.
     pub audio_emitters: Vec<(String, Vec3)>,
@@ -88,11 +100,12 @@ impl PocketWorld {
         height: &dyn Fn(f32, f32) -> f32,
     ) -> EngineResult<Self> {
         let mut floaters = Vec::new();
+        let mut anomalies = Vec::new();
         let mut inspectables = Vec::new();
         let mut audio_emitters = Vec::new();
 
         for p in &plan.pockets {
-            spawn_pocket(world, p, height, &mut floaters)?;
+            spawn_pocket(world, p, height, &mut floaters, &mut anomalies)?;
             if let Some(audio) = &p.spec.audio {
                 let y = height(p.spec.at[0], p.spec.at[1]) + 1.2;
                 audio_emitters.push((audio.clone(), Vec3::new(p.spec.at[0], y, p.spec.at[1])));
@@ -127,6 +140,7 @@ impl PocketWorld {
         Ok(PocketWorld {
             plan,
             floaters,
+            anomalies,
             inspectables,
             audio_emitters,
             time: 0.0,
@@ -135,7 +149,17 @@ impl PocketWorld {
     }
 
     /// Lightweight per-frame animation update, proximity-culled to `150 m` of `eye`.
-    pub fn update(&mut self, world: &mut World, eye: Vec3, _hour: f32, dt: f32) -> EngineResult<()> {
+    /// On Star-Ash nights (`star_ash_intensity > 0`), Pale Crown (`crown_scar`) and
+    /// Silver Concord (`updraft_monoliths`) anomalies subtly brighten their cool
+    /// silver-blue sheen and motes within the strict `<= 1.8×` HDR budget.
+    pub fn update(
+        &mut self,
+        world: &mut World,
+        eye: Vec3,
+        _hour: f32,
+        star_ash_intensity: f32,
+        dt: f32,
+    ) -> EngineResult<()> {
         self.time += dt;
         let reach2 = ANIMATE_REACH_M * ANIMATE_REACH_M;
         let t = self.time;
@@ -192,6 +216,61 @@ impl PocketWorld {
                 }
             }
         }
+
+        // Subtle Star-Ash resonance on Pale Crown & Silver Concord anomalies (strictly <= 1.8x HDR).
+        let ash = star_ash_intensity.clamp(0.0, 1.0);
+        let silver = rgb(220, 228, 242);
+        for site in &mut self.anomalies {
+            let d2 = (eye.x - site.center.x).powi(2) + (eye.z - site.center.z).powi(2);
+            let near = d2 <= reach2;
+            let want = if near { ash } else { 0.0 };
+            if (want - site.last_boost).abs() > 0.03 {
+                site.last_boost = want;
+                let mult = (1.0 + 0.55 * want).min(crate::weather::MAX_HDR_GLOW);
+                if let Some((lamp_id, pos, base_col, base_int, base_range)) = site.lamp {
+                    let col = blend_color(base_col, silver, want * 0.35);
+                    let _ = world.set_lamp(
+                        lamp_id,
+                        Lamp::point(pos, col, base_int * mult, base_range * (1.0 + 0.14 * want)),
+                    );
+                }
+                for &(line_id, base_col, base_glow) in &site.seam_lines {
+                    if let Some(line) = world.fx_lines_mut().get_mut(line_id) {
+                        line.glow = (base_glow * (1.0 + 0.26 * want)).min(crate::weather::MAX_HDR_GLOW);
+                        line.color = blend_color(base_col, silver, want * 0.40);
+                    }
+                }
+            }
+            if want > 0.15 {
+                let running = site
+                    .resonance_emitter
+                    .is_some_and(|id| world.particles_mut().is_running(id));
+                if !running {
+                    let res = ParticleEmitter::new(site.resonance_pos)
+                        .with_rate(5.5)
+                        .with_shape(ParticleShape::Sphere)
+                        .with_spread(site.resonance_spread)
+                        .with_velocity(Vec3::new(0.0, 0.28, 0.0))
+                        .with_velocity_jitter(Vec3::new(0.09, 0.09, 0.09))
+                        .with_silhouette(ParticleSilhouette::SoftOrb)
+                        .with_blend(ParticleBlend::Additive)
+                        .with_color(Color::rgba(220, 228, 242, 160))
+                        .with_secondary_color(Color::rgba(184, 206, 238, 45))
+                        .with_size(0.042)
+                        .with_size_variation(0.45)
+                        .with_size_over_life(SizeOverLife::FadeInOut)
+                        .with_lifetime(4.8)
+                        .with_drag(0.25)
+                        .with_emissive_intensity(1.50);
+                    site.resonance_emitter = Some(world.particles_mut().start(res)?);
+                }
+            } else if let Some(id) = site.resonance_emitter.take() {
+                if world.particles_mut().is_running(id) {
+                    let _ = world.particles_mut().stop(id);
+                }
+            }
+        }
+
         self.animated_last_frame = count;
         Ok(())
     }
@@ -618,17 +697,30 @@ fn spawn_fallen_trunk(
     Ok(())
 }
 
+fn blend_color(a: Color, b: Color, t: f32) -> Color {
+    let k = t.clamp(0.0, 1.0);
+    Color {
+        r: a.r + (b.r - a.r) * k,
+        g: a.g + (b.g - a.g) * k,
+        b: a.b + (b.b - a.b) * k,
+        a: a.a + (b.a - a.a) * k,
+    }
+}
+
 fn spawn_pocket(
     world: &mut World,
     p: &PlannedPocket,
     height: &dyn Fn(f32, f32) -> f32,
     floaters: &mut Vec<Floater>,
+    anomalies: &mut Vec<AnomalySite>,
 ) -> EngineResult<()> {
     match p.spec.kind {
-        PocketKind::CrownScar => spawn_crown_scar(world, p, height, floaters),
+        PocketKind::CrownScar => spawn_crown_scar(world, p, height, floaters, anomalies),
         PocketKind::SteamingTerraces => spawn_steaming_terraces(world, p, height),
         PocketKind::PaleRotGrove => spawn_pale_rot_grove(world, p, height),
-        PocketKind::UpdraftMonoliths => spawn_updraft_monoliths(world, p, height, floaters),
+        PocketKind::UpdraftMonoliths => {
+            spawn_updraft_monoliths(world, p, height, floaters, anomalies)
+        }
         PocketKind::GlassOrchard => spawn_glass_orchard(world, p, height),
         PocketKind::WildfireScar => spawn_wildfire_scar(world, p, height),
         PocketKind::BurnedCart => spawn_burned_cart(world, p, height),
@@ -648,6 +740,7 @@ fn spawn_crown_scar(
     p: &PlannedPocket,
     height: &dyn Fn(f32, f32) -> f32,
     floaters: &mut Vec<Floater>,
+    anomalies: &mut Vec<AnomalySite>,
 ) -> EngineResult<()> {
     let mut rng = Rng::new(p.spec.seed);
     let [cx, cz] = p.spec.at;
@@ -714,12 +807,18 @@ fn spawn_crown_scar(
     world.add_collider_box(Place::new(cx, water_y + 1.5, cz), Vec3::new(1.8, 2.5, 1.8))?;
 
     // Subtle moonlight-blue lamp at shard (05 §2.3 cool silver-blue, low-lux).
-    world.add_lamp(Lamp::point(
-        Vec3::new(cx, water_y + 2.4, cz),
-        rgb(184, 204, 230),
-        2.2,
-        15.0,
-    ))?;
+    let lamp_pos = Vec3::new(cx, water_y + 2.4, cz);
+    let lamp_col = rgb(184, 204, 230);
+    let lamp_id = world.add_lamp(Lamp::point(lamp_pos, lamp_col, 2.2, 15.0))?;
+    anomalies.push(AnomalySite {
+        center: Vec3::new(cx, floor_y, cz),
+        lamp: Some((lamp_id, lamp_pos, lamp_col, 2.2, 15.0)),
+        seam_lines: Vec::new(),
+        resonance_pos: Vec3::new(cx, water_y + 1.8, cz),
+        resonance_spread: Vec3::new(5.0, 2.6, 5.0),
+        resonance_emitter: None,
+        last_boost: 0.0,
+    });
 
     // Pale silver dust motes rising gently from the shard.
     let motes = ParticleEmitter::new(Vec3::new(cx, water_y + 1.4, cz))
@@ -1261,6 +1360,7 @@ fn spawn_updraft_monoliths(
     p: &PlannedPocket,
     height: &dyn Fn(f32, f32) -> f32,
     floaters: &mut Vec<Floater>,
+    anomalies: &mut Vec<AnomalySite>,
 ) -> EngineResult<()> {
     let [cx, cz] = p.spec.at;
     let cy = height(cx, cz);
@@ -1350,6 +1450,7 @@ fn spawn_updraft_monoliths(
     let marble_col = rgb(206, 200, 188);
     let marble_flute = rgb(178, 172, 160);
     let seam_col = rgb(139, 184, 240);
+    let mut seam_lines = Vec::with_capacity(8);
 
     for i in 0..8 {
         let a = i as f32 * TAU / 8.0 + PI / 8.0;
@@ -1385,9 +1486,10 @@ fn spawn_updraft_monoliths(
                 )
             })
             .collect();
-        world
+        let seam_id = world
             .fx_lines_mut()
             .spawn(FxLine::closed(ring_pts, seam_col).width(0.025).glow(1.4))?;
+        seam_lines.push((seam_id, seam_col, 1.4));
 
         // Floating upper 2-drum segment (exact matching diagonal shear at base!)
         let mut upper = build_sheared_column_upper(0.50, upper_h, shear_slope, marble_col, marble_flute)?;
@@ -1410,6 +1512,16 @@ fn spawn_updraft_monoliths(
             },
         });
     }
+
+    anomalies.push(AnomalySite {
+        center: center3,
+        lamp: None,
+        seam_lines,
+        resonance_pos: Vec3::new(cx, cy + 2.5, cz),
+        resonance_spread: Vec3::new(8.0, 2.8, 8.0),
+        resonance_emitter: None,
+        last_boost: 0.0,
+    });
 
     // Subtle rising silver-dust motes inside the ring.
     let motes = ParticleEmitter::new(Vec3::new(cx, cy + 2.2, cz))

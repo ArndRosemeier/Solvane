@@ -79,5 +79,6 @@ pub mod town_uses;
 pub mod towns;
 pub mod townsfolk;
 pub mod view;
+pub mod weather;
 pub mod wildlife;
 pub mod world_map;
