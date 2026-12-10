@@ -27,7 +27,9 @@ use std::sync::Arc;
 
 /// A unit carrying this tag (a status's id or tag, e.g. the GM power
 /// Aggro Off) is not noticed: mobs and wild animals do not react to it
-/// coming near. It can still start a fight itself.
+/// coming near, and not even to its attacks: they take the damage and die,
+/// but never turn on it, chase it or strike back (for testing attacks).
+/// Its pets count as unnoticed too.
 pub const UNNOTICED_TAG: &str = "unnoticed";
 
 pub mod mirror;
@@ -484,6 +486,12 @@ impl<'r> Fight<'r> {
         {
             return;
         }
+        // Aggro Off: the foe never turns on an unnoticed unit; only the
+        // unnoticed one is in the fight (so its swings go on).
+        if let Some(u) = [mob, who].into_iter().find(|u| self.unnoticed(*u)) {
+            self.join_combat(u);
+            return;
+        }
         if self.units[mob].threat[who] <= 0.0 {
             self.units[mob].threat[who] = 1.0;
         }
@@ -565,7 +573,13 @@ impl<'r> Fight<'r> {
             });
             // A pet stays in combat while its owner does.
             let owner_fights = u.owner.is_some_and(|o| self.units[o].engaged);
-            if !held && !owner_fights {
+            // Nobody fights back an unnoticed unit: it stays in combat while
+            // it has a living foe targeted (its auto-attack goes on).
+            let attacking = u
+                .target
+                .is_some_and(|t| self.units[t].alive && self.units[t].side != u.side)
+                && self.unnoticed(id);
+            if !held && !owner_fights && !attacking {
                 out.push(id);
             }
         }
@@ -946,6 +960,14 @@ impl<'r> Fight<'r> {
             || u.statuses
                 .iter()
                 .any(|s| s.def.id == tag || s.def.tags.iter().any(|t| t == tag))
+    }
+
+    /// Unnoticed (Aggro Off, `UNNOTICED_TAG`): the unit, or its owner.
+    pub fn unnoticed(&self, id: UnitId) -> bool {
+        self.has_tag(id, UNNOTICED_TAG)
+            || self.units[id]
+                .owner
+                .is_some_and(|o| self.has_tag(o, UNNOTICED_TAG))
     }
 
     fn has_cc(&self, id: UnitId, cc: Cc) -> bool {
@@ -1584,7 +1606,7 @@ impl<'r> Fight<'r> {
     }
 
     fn apply_threat_fx(&mut self, user: UnitId, target: UnitId, th: &ThreatFx) {
-        if self.units[target].side == self.units[user].side {
+        if self.units[target].side == self.units[user].side || self.unnoticed(user) {
             return;
         }
         if th.flat != 0.0 {
@@ -2177,8 +2199,13 @@ impl<'r> Fight<'r> {
         let tmult = self.units[user].sheet.threat_mult
             * ctx.threat_mult
             * (1.0 + self.stat(user, Stat::ThreatPct)).max(0.0);
-        self.units[target].threat[user] += dealt * self.rules.combat.threat_damage * tmult;
-        if self.units[target].target.is_none() && self.units[target].engaged {
+        if !self.unnoticed(user) {
+            self.units[target].threat[user] += dealt * self.rules.combat.threat_damage * tmult;
+        }
+        if self.units[target].target.is_none()
+            && self.units[target].engaged
+            && !self.unnoticed(user)
+        {
             self.units[target].target = Some(user);
         }
         let (tn, un) = (
@@ -2256,7 +2283,7 @@ impl<'r> Fight<'r> {
         self.units[user].metrics.overheal += (v - eff) as f64;
         // Healing threat lands on every enemy that is fighting the healed unit.
         let th = eff * c.threat_heal * ctx.threat_mult;
-        if th > 0.0 {
+        if th > 0.0 && !self.unnoticed(user) {
             for m in 0..self.units.len() {
                 if self.units[m].side != self.units[user].side
                     && self.units[m].alive
@@ -2606,11 +2633,14 @@ impl<'r> Fight<'r> {
             return;
         }
         let c = &self.rules.combat;
-        let cur = u.target.filter(|t| self.units[*t].alive);
+        let cur = u
+            .target
+            .filter(|t| self.units[*t].alive && !self.unnoticed(*t));
         let mut best: Option<(UnitId, f32)> = None;
         for (o, th) in u.threat.iter().enumerate() {
             if *th > 0.0
                 && self.units[o].alive
+                && !self.unnoticed(o)
                 && self.units[o].side != u.side
                 && best.is_none_or(|b| *th > b.1)
             {
@@ -2638,6 +2668,7 @@ impl<'r> Fight<'r> {
                         self.units[*o].alive
                             && self.units[*o].side == Side::Players
                             && self.units[*o].owner.is_none()
+                            && !self.unnoticed(*o)
                             && (self.space.is_none() || self.units[*o].engaged)
                     });
                     if let Some(p) = p {
