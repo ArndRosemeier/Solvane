@@ -1142,6 +1142,28 @@ fn generate_models() -> EngineResult<ModelSets> {
     let rust_shrub = build_all(&[0u32, 1, 2], |&k| {
         shrub_model_in_bloom(k + 6, Bloom::new(rgb(168, 74, 46), 0.9))
     })?;
+    // The Ashen Marches' blighted birches: white trunks under thin, sickly
+    // yellowing crowns, lichen-flecked; dead birch snags; birch deadwood.
+    let ash_birch = build_all(&[0u32, 1, 2], |&k| {
+        let decay = Decay {
+            moss: 0.0,
+            lichen: 0.35,
+            sparse: 0.6,
+            sickly: 0.8,
+            bloom: Some(Bloom::new(rgb(178, 160, 92), 0.55)),
+        };
+        tree_model_decayed(TreeSpecies::Birch, k + 3, &decay)
+    })?;
+    let birch_snag = build_all(&[0u32, 1, 2], |&k| {
+        let decay = Decay {
+            moss: 0.0,
+            lichen: 0.3,
+            ..Decay::dead()
+        };
+        tree_model_decayed(TreeSpecies::Birch, k + 13, &decay)
+    })?;
+    let birch_stump = build_all(&[0u32, 1], |&k| stump_model(TreeSpecies::Birch, k))?;
+    let birch_log = build_all(&[0u32, 1, 2], |&k| log_model(TreeSpecies::Birch, k))?;
     // Deadwood: stumps and fallen logs in the bark of the trees round them.
     let pine_stump = build_all(&[0u32, 1, 2], |&k| stump_model(TreeSpecies::Pine, k))?;
     let pine_log = build_all(&[0u32, 1, 2], |&k| log_model(TreeSpecies::Pine, k))?;
@@ -1172,6 +1194,10 @@ fn generate_models() -> EngineResult<ModelSets> {
         ("rust_shrub", rust_shrub),
         ("pine_stump", pine_stump),
         ("pine_log", pine_log),
+        ("ash_birch", ash_birch),
+        ("birch_snag", birch_snag),
+        ("birch_stump", birch_stump),
+        ("birch_log", birch_log),
         ("oak_stump", oak_stump),
         ("oak_log", oak_log),
         ("fern", fern),
@@ -1179,9 +1205,9 @@ fn generate_models() -> EngineResult<ModelSets> {
     ] {
         let footing = |t: &TreeModel| match name {
             // One steps over a log (and the trunk solid is upright).
-            "shrub" | "dry_shrub" | "rust_shrub" | "pine_log" | "oak_log" | "mossy_oak_log"
+            "shrub" | "dry_shrub" | "rust_shrub" | "pine_log" | "oak_log" | "mossy_oak_log" | "birch_log"
             | "fern" | "reed" => Footing::None,
-            "pine_stump" | "oak_stump" | "mossy_oak_stump" => Footing::Trunk {
+            "pine_stump" | "oak_stump" | "mossy_oak_stump" | "birch_stump" => Footing::Trunk {
                 radius: t.trunk_radius,
                 height: t.height,
             },
@@ -1677,7 +1703,10 @@ impl Land {
                     let oak = tree.ends_with("oak");
                     // The fen's deadwood is mossed over.
                     let mossy = tree.starts_with("fen_");
+                    let birch = tree.contains("birch");
                     let kind = match (rule.salt, oak, mossy) {
+                        (9, _, _) if birch => "birch_stump",
+                        (_, _, _) if birch => "birch_log",
                         (9, true, true) => "mossy_oak_stump",
                         (9, true, false) => "oak_stump",
                         (9, false, _) => "pine_stump",

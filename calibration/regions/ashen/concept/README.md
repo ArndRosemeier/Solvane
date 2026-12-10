@@ -1,0 +1,7 @@
+# Concept views for the Ashen Marches
+
+Drawn before any blockout, from the world bible (ch03 section 9) alone, by Meta Muse (`meta/muse-image` through OpenRouter, seed 7, 16:9, 2026-12-10), no input picture: inspiration for composition, not a spec.
+
+- c1: Video game screenshot, third person camera 3 m above a muddy cart road through a blighted silver-birch forest, the white trunks and the ground dusted in pale grey ash like dirty snow, many trunks dead, hollow and blackened at the foot, sparse sickly yellow leaves, low amber fog between the trees, smoke from a distant quarantine pyre, an iron-barred roadblock with a warning bell on a post, realistic, muted desaturated colours, high detail
+- c2: Wide establishing view from a low hill over a quarantined blighted heartland: rolling land of ash-grey birch woods and burned clearings, smoking pyre fields, a long iron-and-timber quarantine wall across the valley, a silent village with a burned bell tower, a ruined abbey on a far ridge, amber haze and sickly fog in the hollows, realistic game art, overcast diffuse light, high detail
+- c3: Video game screenshot, eye-level view across an ash-covered clearing at the edge of a dying birch wood, grey ash drifts over dead grass and nettles, fallen white birch logs, charred stumps, pale fungus, a ring of moss-draped basalt standing stones in the distance half hidden by amber fog, a crow on a dead branch, realistic, desaturated, high detail
