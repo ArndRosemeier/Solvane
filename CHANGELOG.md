@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.193 (2026-12-10)
+- **Every ability takes augments now, songs and forms too** (Arnd: a Lv 10 Bard had none for 3 of 6 abilities). Five toggle augments for on/off powers (songs, Wildshape, Lich Form, Weight Discipline): Harmonious (5% stronger, free), Bracing (2% less damage taken while on, free), Resonant (18% stronger), Emboldening (+5% damage while on), Swift Measure (+6% attack and cast speed while on). They change what the power holds while it is on, so switching it off stays free; the priced ones raise the start cost and the upkeep. Summons take the augments meant for the caster. Only portal spells take none. A test keeps every ability at three or more augments, one of them free. Painted emblems for the five.
+
 ## 0.192 (2026-12-10)
 - **The title band turns the plate you point at all the way to the front** (Arnd: Continue and Quit still stopped short in 0.191). Pointing at a plate swings it to the middle of the band; while the band turns under a still pointer, the hover and a click stay with that plate, and the next plate takes over only once the band has come round, so holding the pointer at the side steps along one plate at a time. Arrow keys pick as before.
 
