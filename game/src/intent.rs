@@ -79,6 +79,8 @@ pub enum Intent {
     /// being a higher rank; empty takes them all off). Out of a fight only;
     /// it takes `augments.json` respec time and breaks off if a fight starts.
     Augment { ability: String, picks: Vec<String> },
+    /// Arrange the action bars (`solvane_rules::bars`). Out of a fight only.
+    SetBars(Box<solvane_rules::bars::ActionBars>),
     /// Move, split, equip, unequip or destroy one of the player's things.
     Item(solvane_rules::inventory::ItemOp),
 }

@@ -40,8 +40,16 @@ pub struct HudInput<'a> {
     pub walk: Option<&'a HudView>,
     pub party: &'a [PartyView],
     pub class_id: &'a str,
-    /// Ability keys held down (the sockets press in).
+    /// Ability keys held down (the sockets press in), one per socket.
     pub held: &'a [bool],
+    /// The bar shown: for each of its sockets, the ability (an index into
+    /// `combat.slots`), or none for an empty socket.
+    pub bar: &'a [Option<usize>],
+    /// The key bound to each socket (Settings, Controls), as its label.
+    pub keys: &'a [&'a str],
+    /// Which bar is shown (0 or 1) and the key that switches.
+    pub bar_no: usize,
+    pub switch_key: &'a str,
     /// The model the target wears (`creature_redjaw_gnoll`), for its portrait.
     pub target_model: Option<&'a str>,
     /// Seconds since the game started (the controls line fades after 10 s).
@@ -57,6 +65,8 @@ pub struct HudOut {
     pub target: Option<UnitId>,
     /// The bags button was clicked.
     pub bags: bool,
+    /// The bar's plaque was clicked: show the other bar.
+    pub switch_bar: bool,
 }
 
 /// A portrait for a player of `people` (`races.json` id): the painted one in
@@ -99,8 +109,6 @@ fn thousands(v: f32) -> String {
     }
     out
 }
-
-const KEYS: [&str; 12] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="];
 
 /// What the HUD keeps between frames.
 pub struct CombatHud {
@@ -151,7 +159,8 @@ impl CombatHud {
         }
     }
 
-    fn icon(&mut self, class: &str, ability: &str) -> Option<String> {
+    /// The icon of `ability` (relative to the ui folder), as the HUD shows it.
+    pub fn icon(&mut self, class: &str, ability: &str) -> Option<String> {
         let dir = self.dir.clone();
         // A GM power's icon is in the GM pool's folder, whatever the class
         // (gm.json: its ids start with `gm_`).
@@ -420,19 +429,34 @@ impl CombatHud {
         }
 
         // The ability arc and the cast bar on it.
-        let slots: Vec<AbilitySlot> = v
-            .slots
+        let slots: Vec<AbilitySlot> = input
+            .bar
             .iter()
             .enumerate()
-            .take(KEYS.len())
-            .map(|(i, s)| AbilitySlot {
-                image: icons[i].as_deref(),
-                key: KEYS[i],
-                cooldown_left: s.cooldown_left,
-                cooldown_total: s.cooldown_total.max(0.1),
-                usable: s.usable,
-                pressed: held.get(i).copied().unwrap_or(false),
-                active: s.active,
+            .map(|(i, at)| {
+                let key = input.keys.get(i).copied().unwrap_or("");
+                let pressed = held.get(i).copied().unwrap_or(false);
+                match at.and_then(|j| v.slots.get(j).map(|s| (j, s))) {
+                    Some((j, s)) => AbilitySlot {
+                        image: icons[j].as_deref(),
+                        key,
+                        cooldown_left: s.cooldown_left,
+                        cooldown_total: s.cooldown_total.max(0.1),
+                        usable: s.usable,
+                        pressed,
+                        active: s.active,
+                    },
+                    // An empty socket: dark glass with its key.
+                    None => AbilitySlot {
+                        image: None,
+                        key,
+                        cooldown_left: 0.0,
+                        cooldown_total: 0.1,
+                        usable: false,
+                        pressed: false,
+                        active: false,
+                    },
+                }
             })
             .collect();
         let spread = (slots.len() as f32 - 1.0).max(1.0) * 1.4;
@@ -449,7 +473,38 @@ impl CombatHud {
             },
         );
         out.ability = bar.clicked;
-        if let Some(i) = bar.hovered {
+        // Which bar is shown, at the arc's left end; clicking it shows the other.
+        {
+            let a = -(spread + 4.2_f32).to_radians();
+            let at = pos2(cx, 2280.0) + vec2(a.sin(), -a.cos()) * 1500.0;
+            let numeral = if input.bar_no == 0 { "I" } else { "II" };
+            let hit = ui.round_button(
+                "bar-switch",
+                at,
+                24.0,
+                Glyph::Text(numeral),
+                input.switch_key,
+            );
+            if hit.clicked {
+                out.switch_bar = true;
+            }
+            if hit.hovered {
+                ui.tooltip(
+                    "bar-switch-tip",
+                    at + vec2(-40.0, -130.0),
+                    &Tooltip {
+                        title: &format!("Bar {numeral} of II"),
+                        title_color: None,
+                        lines: &[(&format!("Switch bars: {}", input.switch_key), "quiet")],
+                        width: 220.0,
+                    },
+                );
+            }
+        }
+        if let Some(i) = bar
+            .hovered
+            .and_then(|i| input.bar.get(i).copied().flatten())
+        {
             let s = &v.slots[i];
             let q = format!(
                 "{} · {}{}",

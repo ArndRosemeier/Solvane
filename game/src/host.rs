@@ -28,6 +28,8 @@ use std::collections::BTreeMap;
 mod climb;
 #[path = "host_augments.rs"]
 pub mod host_augments;
+#[path = "host_bars.rs"]
+mod host_bars;
 #[path = "host_items.rs"]
 mod items;
 #[path = "host_life.rs"]
@@ -142,6 +144,9 @@ pub struct Kit {
     /// a repeat being a higher rank (`solvane_rules::augments`).
     #[serde(default)]
     pub augments: solvane_rules::augments::Picks,
+    /// The two action bars (`solvane_rules::bars`).
+    #[serde(default)]
+    pub bars: solvane_rules::bars::ActionBars,
 }
 
 impl Kit {
@@ -159,6 +164,7 @@ impl Kit {
             standing: Default::default(),
             gm: false,
             augments: Default::default(),
+            bars: Default::default(),
         }
     }
 
@@ -343,6 +349,17 @@ pub enum Event {
     AugmentsSet {
         who: PlayerId,
         ability: String,
+    },
+    /// `who`'s action bars were arranged anew (or a learned ability found
+    /// no free slot: `homeless` names those).
+    BarsSet {
+        who: PlayerId,
+        homeless: Vec<String>,
+    },
+    /// Arranging the bars was turned down, and why.
+    BarsRefused {
+        who: PlayerId,
+        why: String,
     },
     /// An augment change was turned down or broken off, and why.
     AugmentRefused {
@@ -815,6 +832,7 @@ impl Host {
                 respec: None,
             },
         );
+        self.settle_bars(who);
         self.emit(Event::Joined { who, name });
         let region = self.region.clone();
         self.emit(Event::EnteredRegion { who, region });
@@ -1247,6 +1265,7 @@ impl Host {
             }
             Intent::Portal { ability, to } => self.aim_portal(who, ability, to),
             Intent::Augment { ability, picks } => self.start_augment(who, ability, picks),
+            Intent::SetBars(bars) => self.set_bars(who, *bars),
             Intent::Gm(on) => {
                 if let Some(p) = self.players.get_mut(&who) {
                     if p.kit.gm != on {
@@ -2102,6 +2121,49 @@ mod tests {
         h.apply_intent(me, Intent::Walk(true));
         let o = h.move_order(me).unwrap();
         assert!((o.velocity[0] - h.speeds().walk_mps).abs() < 1e-4, "{o:?}");
+    }
+
+    #[test]
+    fn a_level_60_character_fills_both_bars_and_arranges_them_out_of_a_fight() {
+        let mut h = host();
+        let me = h
+            .join_as(
+                "Ava",
+                Kit::new("paladin", "human", 60),
+                [0.0, 0.0, 0.0],
+                0.0,
+            )
+            .unwrap();
+        let unit = h.player(me).unwrap().unit;
+        let have: Vec<String> = (h.fight().unit(unit).sheet().abilities.iter())
+            .map(|a| a.id.clone())
+            .collect();
+        assert!(have.len() > 8, "a level 60 paladin has more than one bar");
+        let bars = h.player(me).unwrap().kit.bars.clone();
+        // Learning order: the first eight on bar I, the next on bar II.
+        assert_eq!(bars.get(0, 0), Some(have[0].as_str()));
+        assert_eq!(bars.get(1, 0), Some(have[8].as_str()));
+        let placed = (0..2)
+            .flat_map(|b| (0..8).map(move |s| (b, s)))
+            .filter(|&(b, s)| bars.get(b, s).is_some())
+            .count();
+        assert_eq!(placed, have.len().min(16));
+
+        // Arranging: the last ability onto bar I's first slot (a swap).
+        let mut want = bars.clone();
+        want.place(have.last().unwrap(), 0, 0);
+        h.take_events();
+        h.apply_intent(me, Intent::SetBars(Box::new(want.clone())));
+        assert_eq!(h.player(me).unwrap().kit.bars.slots, want.slots);
+        // An ability the character does not have is refused.
+        let mut bad = want.clone();
+        bad.place("no_such_ability", 1, 7);
+        h.apply_intent(me, Intent::SetBars(Box::new(bad)));
+        assert!(h
+            .take_events()
+            .iter()
+            .any(|e| matches!(&e.event, Event::BarsRefused { who, .. } if *who == me)));
+        assert_eq!(h.player(me).unwrap().kit.bars.slots, want.slots);
     }
 
     #[test]

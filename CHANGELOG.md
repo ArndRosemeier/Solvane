@@ -2,8 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.198 (2026-12-10)
+## 0.199 (2026-12-10)
 - **Aggro Off holds while you attack** (Arnd: "for testing attacks"). With the GM power on, a mob you hit takes the damage and dies, but never enters the fight: it does not turn on you, chase you, strike back or call its camp. Taunts and healing raise no threat on you, and mobs already fighting someone else ignore you. Your own swings go on as long as you have a living foe targeted. Pets of a GM with Aggro Off count as unnoticed too. One rule in the fight (`Fight::unnoticed`, every pull goes through `aggro`), so co-op guests see the same.
+
+## 0.198 (2026-12-10)
+- **Two action bars of eight, arranged out of a fight** (Arnd's design). Before, the bar showed up to 12 abilities in level order with only 10 keys, so at level 60 the newest two or three abilities could not be used at all. Now the bar always shows the 8 slots of one of two bars, each labelled with the key bound to it (1 to 8 by default); a small I/II button at the bar's end, or X, switches bars, in a fight too. A newly learned ability takes the first free slot by itself (bar I, then bar II); if both are full the game says so, and one you took off never comes back on its own. **Action Bars (N)**, also on the top bar: your abilities on the left with where each sits, the bar below drawn exactly as in play, Bar I / Bar II above it and a card for the ability under the pointer. Drag an ability onto a slot (or click it, then a slot), drag one slot onto another to swap, off the bar or right-click to empty it; Undo goes back to how the bars were when the window opened. Locked while fighting. Kept in the save; old characters get their bars filled in learning order. Options files from 0.190 lose their keys 9 and 0 for abilities. `systems/ACTION_BARS.md`.
 
 ## 0.197 (2026-12-10)
 - **No more stutter once a second near region borders** (Arnd: "sky and ability bar" slow while running). The haze that eases from region to region never quite settled (it mixes through ln/exp and rounds the ground colour), so it sent Engine a new atmosphere every second, even while standing still, and each one rebuilt the sky on the main thread (12.8 to 14.8 ms in Arnd's hitch.log). `AirFollow` now takes the wanted air once it is within 1% and then sends nothing more. Engine 0.251 (PR 313) also builds a new sky in the background, so real changes at borders no longer stall a frame either.

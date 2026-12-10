@@ -73,15 +73,13 @@ impl Window {
     }
 
     /// The key action that opens it (the game menu's Escape is fixed).
-    /// The action bars window's key belongs to its own thread's
-    /// `Action::ActionBars`; until that is in, it has none.
     pub fn action(self) -> Option<Action> {
         match self {
             Window::Inventory => Some(Action::Inventory),
             Window::Journal => Some(Action::Journal),
             Window::Map => Some(Action::Map),
             Window::Augments => Some(Action::Augments),
-            Window::ActionBars => None,
+            Window::ActionBars => Some(Action::ActionBars),
             Window::Settings => Some(Action::Settings),
             Window::Gate => Some(Action::Gate),
             Window::Menu => None,
@@ -185,9 +183,7 @@ mod tests {
             assert!(!w.name().is_empty());
             assert!(w.icon().ends_with(".webp"));
             let k = w.key(&keys);
-            if w != Window::ActionBars {
-                assert!(!k.is_empty(), "{w:?} has no key");
-            }
+            assert!(!k.is_empty(), "{w:?} has no key");
         }
         assert_eq!(Window::Augments.key(&keys), "K");
         assert_eq!(Window::Menu.key(&keys), "Esc");
