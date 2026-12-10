@@ -74,6 +74,8 @@
     "sprigs": 0.15,
     "ferns": 0.35,
     "deadwood": 0.55,
+    "snags": 0.6,
+    "snag": "fen_snag",
     "bank_trees": 0.6,
     "bank_tree": "fen_willow"
   },

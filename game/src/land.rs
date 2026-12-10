@@ -1021,13 +1021,34 @@ fn generate_models() -> EngineResult<ModelSets> {
     // Weeping willows on river banks (recipe `bank_trees`).
     let willow = build_all(&[0u32, 1, 2], |&k| tree_model(TreeSpecies::Willow, k))?;
     // Bog willows hung with grey-green moss (Duskhollow Fen): the willow's
-    // hanging branchlets in a dull moss colour.
+    // hanging branchlets in a dull moss colour, moss beards and lichen.
     let fen_willow = build_all(&[0u32, 1, 2], |&k| {
-        tree_model_in_bloom(TreeSpecies::Willow, k + 7, Bloom::new(rgb(118, 128, 96), 0.75))
+        let decay = Decay {
+            sparse: 0.25,
+            bloom: Some(Bloom::new(rgb(118, 128, 96), 0.75)),
+            ..Decay::fen()
+        };
+        tree_model_decayed(TreeSpecies::Willow, k + 7, &decay)
     })?;
-    // Gnarled oaks hung with grey moss (Duskhollow Fen's stands).
+    // Half-dead oaks of the fen: hung with long moss, lichen-crusted, thin
+    // sickly crowns (Arnd: "the opposite of pristine").
     let fen_oak = build_all(&[0u32, 1, 2], |&k| {
-        tree_model_in_bloom(TreeSpecies::Oak, k + 9, Bloom::new(rgb(112, 118, 92), 0.7))
+        tree_model_decayed(TreeSpecies::Oak, k + 9, &Decay::fen())
+    })?;
+    // Dead trees standing in the fen: bare lichen-crusted oaks (snags) and
+    // dead conifers (spires), a few moss beards left.
+    let fen_snag = build_all(&[0u32, 1, 2], |&k| {
+        tree_model_decayed(TreeSpecies::Oak, k + 20, &Decay::dead())
+    })?;
+    let fen_spire = build_all(&[0u32, 1], |&k| {
+        tree_model_decayed(TreeSpecies::Spruce, k + 20, &Decay::dead())
+    })?;
+    // Mossy stumps and logs under the fen's oaks.
+    let mossy_oak_stump = build_all(&[0u32, 1], |&k| {
+        deadwood_model_mossy(TreeSpecies::Oak, k, false, 1.0)
+    })?;
+    let mossy_oak_log = build_all(&[0u32, 1], |&k| {
+        deadwood_model_mossy(TreeSpecies::Oak, k, true, 1.0)
     })?;
     // Lombardy poplars lining roads (recipe `avenues`): the cypress's
     // column in a fresh, lighter green.
@@ -1062,6 +1083,10 @@ fn generate_models() -> EngineResult<ModelSets> {
         ("willow", willow),
         ("fen_willow", fen_willow),
         ("fen_oak", fen_oak),
+        ("fen_snag", fen_snag),
+        ("fen_spire", fen_spire),
+        ("mossy_oak_stump", mossy_oak_stump),
+        ("mossy_oak_log", mossy_oak_log),
         ("poplar", poplar),
         ("dry_shrub", dry_shrub),
         ("rust_shrub", rust_shrub),
@@ -1074,10 +1099,11 @@ fn generate_models() -> EngineResult<ModelSets> {
     ] {
         let footing = |t: &TreeModel| match name {
             // One steps over a log (and the trunk solid is upright).
-            "shrub" | "dry_shrub" | "rust_shrub" | "pine_log" | "oak_log" | "fern" | "reed" => {
+            "shrub" | "dry_shrub" | "rust_shrub" | "pine_log" | "oak_log" | "mossy_oak_log"
+            | "fern" | "reed" => {
                 Footing::None
             }
-            "pine_stump" | "oak_stump" => Footing::Trunk {
+            "pine_stump" | "oak_stump" | "mossy_oak_stump" => Footing::Trunk {
                 radius: t.trunk_radius,
                 height: t.height,
             },
@@ -1322,6 +1348,16 @@ const BANK: OpenRule = OpenRule {
     clear: 3.0,
     sink: 0.0,
 };
+/// Dead trees standing in loose groups (recipe `snags`).
+const SNAG: OpenRule = OpenRule {
+    salt: 16,
+    spacing: 22.0,
+    density: 0.6,
+    scale: [0.8, 1.3],
+    max_slope: 0.5,
+    clear: 4.0,
+    sink: 0.0,
+};
 /// How far from the water's edge bank trees stand, m.
 const BANK_TREE_M: [f32; 2] = [1.5, 13.0];
 /// How far above the water reeds still stand (the wet edge), and how deep in it, m.
@@ -1516,6 +1552,14 @@ impl Land {
                     recipe.map_or(0.0, |r| r.monoliths) * (0.35 + 0.65 * clump(180.0, 0.5)),
                     ["boulder", "block", "slab"][((x * 7.0 + z * 13.0).abs() as usize) % 3],
                 ),
+                16 => (
+                    recipe.map_or(0.0, |r| r.snags) * (0.25 + 0.75 * clump(90.0, 0.5)),
+                    match recipe.and_then(|r| r.snag.as_deref()).unwrap_or("fen_snag") {
+                        // Among the fen's snags, a few dead conifers.
+                        "fen_snag" if (x * 3.0 + z * 7.0).abs() as usize % 10 < 3 => "fen_spire",
+                        k => k,
+                    },
+                ),
                 15 => (
                     recipe.map_or(0.0, |r| r.bank_trees) * (0.35 + 0.65 * clump(70.0, 0.55)),
                     recipe
@@ -1548,10 +1592,14 @@ impl Land {
                 9 | 10 => {
                     let woods = woods(x, z, look.trees);
                     let oak = tree.ends_with("oak");
-                    let kind = match (rule.salt, oak) {
-                        (9, true) => "oak_stump",
-                        (9, false) => "pine_stump",
-                        (_, true) => "oak_log",
+                    // The fen's deadwood is mossed over.
+                    let mossy = tree.starts_with("fen_");
+                    let kind = match (rule.salt, oak, mossy) {
+                        (9, true, true) => "mossy_oak_stump",
+                        (9, true, false) => "oak_stump",
+                        (9, false, _) => "pine_stump",
+                        (_, true, true) => "mossy_oak_log",
+                        (_, true, false) => "oak_log",
                         _ => "pine_log",
                     };
                     (recipe.map_or(0.0, |r| r.deadwood) * woods, kind)
@@ -1676,7 +1724,7 @@ impl Land {
         };
         for rule in [
             &FOREST, &GROVE, &LONE, &SHRUB, &BRUSH, &ROCK, &TALUS, &MONOLITH, &STUMP, &LOG, &SPRIG,
-            &FERN, &REED, &FOOT, &BANK,
+            &FERN, &REED, &FOOT, &BANK, &SNAG,
         ] {
             let places = Scatter::new(tile.seed() ^ rule.salt.wrapping_mul(0x2F6B_3A1D))
                 .rect(min.x, min.y, max.x, max.y)
