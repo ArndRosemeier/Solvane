@@ -1,0 +1,30 @@
+{
+  "note": "Augment emblem prompts: one motif per augment of data/augments.json. Free (neutral) augments are moonstone, priced ones amber; tools/icons/make_augment_emblems.py wraps them and cuts the hexagon.",
+  "augments": {
+    "hobbling": "a small chain loosely wrapped around a boot",
+    "sapping": "a blunted sword point dripping faint mist",
+    "second_breath": "a soft swirl of breath rising like a feather",
+    "steadying": "a small round shield resting on a stone",
+    "kindling": "a tiny flame cupped in a crescent",
+    "crippling": "a heavy iron shackle with a broken chain",
+    "weakening": "a cracked gauntlet with a dimming glow",
+    "exposing": "a cracked breastplate with a crosshair rune",
+    "dazing": "a spiral of stars circling a helm",
+    "burning": "a tongue of flame with embers",
+    "venomous": "a green venom drop from a serpent fang",
+    "festering": "a sickly bubbling spore pod",
+    "frostbitten": "an ice crystal snowflake shard",
+    "rending": "three claw slashes with red droplets",
+    "searing": "a radiant sun ray burning through",
+    "umbral": "a dark crescent swallowed by shadow tendrils",
+    "thorned": "a coiled thorny vine with leaves",
+    "storm_charged": "a forked lightning bolt",
+    "mind_fraying": "a fraying violet thread spiral around an eye",
+    "leeching": "a crimson thread flowing into an open palm",
+    "warding": "a glowing ward sigil shaped like a shield",
+    "invigorating": "a rising droplet of blue light",
+    "quickening": "an hourglass with sand racing and speed lines",
+    "purifying": "a clear water droplet with a white sparkle",
+    "renewing": "a green sprout in a ring of light"
+  }
+}
