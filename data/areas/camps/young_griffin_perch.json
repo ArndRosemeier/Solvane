@@ -1,0 +1,15 @@
+{
+  "note": "One or two young griffins on a tor or crag.",
+  "id": "young_griffin_perch",
+  "name": "Young griffins",
+  "spread_m": 7,
+  "mobs": [
+    {
+      "creature": "young_griffin",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

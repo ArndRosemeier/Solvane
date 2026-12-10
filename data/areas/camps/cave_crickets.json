@@ -1,0 +1,29 @@
+{
+  "note": "Cave crickets crawling over a boulder field after dark.",
+  "id": "cave_crickets",
+  "name": "Cave crickets",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      15,
+      35
+    ],
+    "pause_s": [
+      8,
+      20
+    ],
+    "file_m": 1.2
+  },
+  "mobs": [
+    {
+      "creature": "cave_cricket",
+      "count": [
+        3,
+        6
+      ]
+    }
+  ]
+}

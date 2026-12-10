@@ -1,0 +1,29 @@
+{
+  "note": "Mist-wraiths drifting along the river bank at night.",
+  "id": "mist_wraiths",
+  "name": "Mist-wraiths",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      25,
+      50
+    ],
+    "pause_s": [
+      15,
+      35
+    ],
+    "file_m": 4.0
+  },
+  "mobs": [
+    {
+      "creature": "mist_wraith",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

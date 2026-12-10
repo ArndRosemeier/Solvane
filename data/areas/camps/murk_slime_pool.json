@@ -1,0 +1,15 @@
+{
+  "note": "Murk slimes lying in a fen pool like patches of mud.",
+  "id": "murk_slime_pool",
+  "name": "Murk slimes",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "murk_slime",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}
