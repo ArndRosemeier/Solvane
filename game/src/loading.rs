@@ -18,8 +18,11 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-/// Seconds the view takes to fade away once the world is ready.
-pub const FADE_S: f32 = 0.8;
+/// Seconds of the arrival once the world is ready: the passage's end opens
+/// onto the world (drawn behind the screen by then) and the view rushes out
+/// through it (`World::hide_loading(FADE_S)`; the paint reads its progress
+/// from `LoadingFrame::alpha`).
+pub const FADE_S: f32 = 1.6;
 
 /// The paintings on the walls (paths from the skin's folder, `ui/`) and
 /// the colour of the light each throws on the stone round it (its average,
@@ -256,6 +259,11 @@ struct View {
     focal: f32,
     /// The passage bends a little: far parts drift off the middle and back.
     bend: Vec2,
+    /// Where the passage ends (depth): [`FAR`] while loading; on arrival
+    /// the open end, nearing fast.
+    far: f32,
+    /// The fog's depth scale: it thins on arrival, so the world shows.
+    fog_m: f32,
 }
 
 impl View {
@@ -268,10 +276,20 @@ impl View {
     }
 }
 
-/// How much of the end's light a point at depth `z` takes.
-fn fog(z: f32) -> f32 {
-    // Little near the eye (the stone keeps its dark), all at the end.
-    1.0 - (-(z.max(0.0) / FOG_M).powf(1.6)).exp()
+impl View {
+    /// How much of the end's light a point at depth `z` takes.
+    fn fog(&self, z: f32) -> f32 {
+        // Little near the eye (the stone keeps its dark), all at the end.
+        1.0 - (-(z.max(0.0) / self.fog_m).powf(1.6)).exp()
+    }
+}
+
+/// The arrival's flight: how far past the normal travel the eye has gone
+/// `a` (0..1) of the way through it. It ends a metre past the open end,
+/// which stood [`FAR`] ahead when the arrival began.
+fn arrival_push(a: f32) -> f32 {
+    let e = a * a * (3.0 - 2.0 * a);
+    (FAR + 1.0 - FADE_S * SPEED) * e
 }
 
 /// One painting in the passage this frame.
@@ -324,10 +342,16 @@ pub fn screen(skin: &UiSkin, text: impl Into<String>) -> LoadingScreen {
 /// `f.alpha` fades the whole view (1 while loading, down to 0 as the world
 /// shows).
 fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str, seed: u32, shown: &Mutex<Shown>) {
-    let (progress, alpha) = (f.progress, f.alpha.clamp(0.0, 1.0));
-    if alpha <= 0.0 {
+    let progress = f.progress;
+    // While loading f.alpha is 1; once the world is ready it falls to 0
+    // over FADE_S: the arrival. The passage stays solid round its open
+    // end (the world shows through that), the words fade quickly.
+    let arrive = (1.0 - f.alpha).clamp(0.0, 1.0);
+    if arrive >= 1.0 {
         return;
     }
+    let alpha = 1.0;
+    let words = (1.0 - arrive * 4.0).max(0.0);
     let ctx = ui_frame.ctx();
     let screen = ctx.screen_rect();
     let painter = ctx.layer_painter(LayerId::background());
@@ -335,15 +359,24 @@ fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str, seed: u32, shown: &Mu
     let size = screen.size();
     let c0 = screen.center();
     let skin_ui = ui_frame.skin(f.skin, t);
+    let travel = t * SPEED + arrival_push(arrive);
     let view = View {
         c0,
         focal: size.y.max(size.x * 0.5) * 0.78,
-        bend: Vec2::new((t * 0.21).sin() * 1.6, (t * 0.16).cos() * 0.7),
+        // The bend straightens on arrival, so the way out is ahead.
+        bend: Vec2::new((t * 0.21).sin() * 1.6, (t * 0.16).cos() * 0.7) * (1.0 - arrive),
+        far: FAR - arrive * FADE_S * SPEED - arrival_push(arrive),
+        fog_m: FOG_M * (1.0 + 5.0 * arrive * arrive),
     };
-    let travel = t * SPEED;
+    if view.far < NEAR {
+        return;
+    }
 
-    // Night under everything (shows only where nothing is drawn yet).
-    painter.rect_filled(screen, 0.0, rgba(16, 14, 44, alpha));
+    // Night under everything (shows only where nothing is drawn yet; on
+    // arrival the world is under it instead).
+    if arrive <= 0.0 {
+        painter.rect_filled(screen, 0.0, rgba(16, 14, 44, alpha));
+    }
 
     // The passage's bays in view, and their paintings.
     let first = (travel / BAY).floor() as i64;
@@ -364,7 +397,7 @@ fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str, seed: u32, shown: &Mu
                 z: z0 + BAY * 0.5,
             })
         })
-        .filter(|p| p.z + PANEL_W * 0.5 > NEAR && p.z - PANEL_W * 0.5 < FAR)
+        .filter(|p| p.z + PANEL_W * 0.5 > NEAR && p.z + PANEL_W * 0.5 < view.far)
         .collect();
 
     let prof = profile();
@@ -372,20 +405,48 @@ fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str, seed: u32, shown: &Mu
         &painter, &view, &skin_ui, &prof, &panels, &bays, travel, alpha, size.x,
     );
 
-    // The far end of the passage: all light.
+    // The far end of the passage: all light; on arrival it clears and the
+    // world (drawn behind the screen by now) shows through the opening.
+    let clear = 1.0 - (arrive / 0.35).min(1.0);
     let cap: Vec<Pos2> = prof
         .pts
         .iter()
-        .map(|&(p, _, _)| view.at(Vec3::new(p.x, p.y, FAR)))
+        .map(|&(p, _, _)| view.at(Vec3::new(p.x, p.y, view.far)))
         .collect();
-    painter.add(Shape::convex_polygon(
-        cap,
-        lightf(FOG, alpha * fog(FAR)),
-        Stroke::NONE,
-    ));
+    if arrive <= 0.0 {
+        painter.add(Shape::convex_polygon(
+            cap.clone(),
+            lightf(FOG, alpha * view.fog(view.far)),
+            Stroke::NONE,
+        ));
+    } else {
+        // Light over the world, thinning to nothing (opaque would hide it).
+        painter.add(Shape::convex_polygon(
+            cap.clone(),
+            Color32::from_rgba_premultiplied(
+                (FOG.0 * clear) as u8,
+                (FOG.1 * clear) as u8,
+                (FOG.2 * clear) as u8,
+                (255.0 * clear) as u8,
+            ),
+            Stroke::NONE,
+        ));
+        // The way out is ringed in moon-glass.
+        let mut ring = cap.clone();
+        ring.push(cap[0]);
+        let k_px = view.focal / view.far;
+        painter.add(Shape::line(
+            ring.clone(),
+            Stroke::new((0.5 * k_px).min(40.0), light(140, 160, 255, 0.25)),
+        ));
+        painter.add(Shape::line(
+            ring,
+            Stroke::new((0.06 * k_px).clamp(1.5, 14.0), light(240, 244, 255, 0.9)),
+        ));
+    }
 
     // The light at the end.
-    let end = view.at(Vec3::new(0.0, 0.35, FAR));
+    let end = view.at(Vec3::new(0.0, 0.35, view.far));
     let reach = size.length() * 0.5;
     let glow = |strength: f32| {
         for k in 0..40 {
@@ -394,18 +455,18 @@ fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str, seed: u32, shown: &Mu
         }
         painter.circle_filled(end, 9.0, light(255, 255, 255, alpha * strength));
     };
-    glow(1.0);
+    glow(clear);
 
     // Mist along the floor, drifting toward the viewer with the flight.
     for i in 0..140u32 {
         let z = 40.0 - ((hash(i * 3 + 1) * 40.0 + travel * 1.1) % 40.0);
-        if z < 0.8 {
+        if z < 0.8 || z > view.far {
             continue;
         }
         let x = (hash(i * 3 + 2) * 2.0 - 1.0) * (HALF_W - 0.2);
         let p = view.at(Vec3::new(x, FLOOR + 0.1 + hash(i * 3 + 9) * 0.35, z));
         let r = view.focal * (0.7 + hash(i * 3 + 5) * 0.9) / z;
-        let near = (z / 2.0).min(1.0) * (1.0 - fog(z) * 0.5);
+        let near = (z / 2.0).min(1.0) * (1.0 - view.fog(z) * 0.5);
         painter.circle_filled(p, r, light(96, 84, 200, alpha * 0.06 * near));
         painter.circle_filled(p, r * 0.55, light(150, 140, 240, alpha * 0.06 * near));
     }
@@ -417,7 +478,7 @@ fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str, seed: u32, shown: &Mu
         painter.rect_filled(
             egui::Rect::from_min_max(pos2(screen.left(), y), pos2(screen.right(), base)),
             0.0,
-            light(70, 58, 170, alpha * 0.035),
+            light(70, 58, 170, alpha * 0.035 * clear),
         );
     }
 
@@ -425,7 +486,7 @@ fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str, seed: u32, shown: &Mu
     let mut items: Vec<(f32, Item)> = panels.iter().map(|p| (p.z, Item::Panel(p))).collect();
     items.extend(
         bays.iter()
-            .filter(|b| b.1 > NEAR + RIB_DEPTH && b.1 < FAR)
+            .filter(|b| b.1 > NEAR + RIB_DEPTH && b.1 + RIB_DEPTH < view.far)
             .map(|b| (b.1, Item::Rib(b.0, b.1))),
     );
     items.sort_by(|a, b| b.0.total_cmp(&a.0));
@@ -442,7 +503,7 @@ fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str, seed: u32, shown: &Mu
     for i in 0..60u32 {
         let speed = 6.0 + hash(i + 999) * 10.0;
         let z = FAR * 0.6 - ((hash(i + 77) * FAR * 0.6 + t * speed) % (FAR * 0.6));
-        if z < NEAR * 2.0 {
+        if z < NEAR * 2.0 || z > view.far {
             continue;
         }
         let a = hash(i) * std::f32::consts::TAU;
@@ -469,7 +530,7 @@ fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str, seed: u32, shown: &Mu
     // Gold and silver dust hanging in the air, drifting past with the flight.
     for i in 0..220u32 {
         let z = 30.0 - ((hash(i * 5 + 11) * 30.0 + travel) % 30.0);
-        if z < 0.6 {
+        if z < 0.6 || z > view.far {
             continue;
         }
         let x = (hash(i * 5 + 12) * 2.0 - 1.0) * (HALF_W - 0.15);
@@ -481,7 +542,7 @@ fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str, seed: u32, shown: &Mu
         } else {
             (220, 226, 255)
         };
-        let near = (z / 1.5).min(1.0) * (1.0 - fog(z));
+        let near = (z / 1.5).min(1.0) * (1.0 - view.fog(z));
         painter.circle_filled(
             view.at(Vec3::new(x, y, z)),
             (view.focal * 0.006 / z).clamp(0.7, 3.0),
@@ -490,7 +551,7 @@ fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str, seed: u32, shown: &Mu
     }
 
     // The light shines out over the far arches.
-    glow(0.55);
+    glow(0.55 * clear);
 
     // A soft dark rim round the view, so the eye goes down the passage.
     {
@@ -504,7 +565,7 @@ fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str, seed: u32, shown: &Mu
                 rim.vertices.push(Vertex {
                     pos: c0 + vec2(d.x * rx * k * 1.15, d.y * ry * k * 1.15),
                     uv: WHITE_UV,
-                    color: rgba(8, 6, 22, alpha * dark),
+                    color: rgba(8, 6, 22, alpha * dark * words),
                 });
             }
             let (b, nb) = (i * 3, ((i + 1) % n) * 3);
@@ -529,7 +590,7 @@ fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str, seed: u32, shown: &Mu
                 screen.max,
             ),
             0.0,
-            rgba(10, 8, 30, alpha * 0.11),
+            rgba(10, 8, 30, words * 0.11),
         );
     }
     ui.label_faded(
@@ -537,7 +598,7 @@ fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str, seed: u32, shown: &Mu
         Align2::CENTER_CENTER,
         text,
         "title",
-        alpha,
+        words,
     );
     let w = s.x * 0.22;
     let k = screen.width() / s.x;
@@ -545,11 +606,11 @@ fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str, seed: u32, shown: &Mu
     let p = progress.clamp(0.0, 1.0);
     painter.line_segment(
         [left, left + vec2(w * k, 0.0)],
-        Stroke::new(2.0_f32, rgba(90, 80, 70, alpha * 0.6)),
+        Stroke::new(2.0_f32, rgba(90, 80, 70, words * 0.6)),
     );
     painter.line_segment(
         [left, left + vec2(w * k * p, 0.0)],
-        Stroke::new(2.0_f32, rgba(232, 196, 120, alpha)),
+        Stroke::new(2.0_f32, rgba(232, 196, 120, words)),
     );
 }
 
@@ -620,16 +681,16 @@ fn walls(
     // Depths of the rings of vertices: close together near the eye (the
     // texture is laid flat on each triangle), farther apart away from it.
     let mut zs = vec![NEAR];
-    while *zs.last().unwrap_or(&FAR) < FAR {
+    while *zs.last().unwrap_or(&view.far) < view.far {
         let z = zs[zs.len() - 1];
-        zs.push((z * 1.09 + 0.12).min(FAR));
+        zs.push((z * 1.09 + 0.12).min(view.far));
     }
     let stone = skin_ui.image_texture(STONE, width, true);
     let mut mesh = Mesh::with_texture(stone.map(|s| s.0).unwrap_or_default());
     let mut haze = Mesh::default();
     const TILE: f32 = 2.4;
     for (zi, &z) in zs.iter().enumerate() {
-        let f = fog(z);
+        let f = view.fog(z);
         for (i, &(p, s, _)) in prof.pts.iter().enumerate() {
             let w = Vec3::new(p.x, p.y, z);
             let at = view.at(w);
@@ -703,7 +764,7 @@ fn panel(
         Vec3::new(p.side * PANEL_X, y, z)
     };
     let mid = p.z.max(NEAR);
-    let f = fog(mid);
+    let f = view.fog(mid);
     let px = view.focal * PANEL_W / mid;
 
     // The picture: a grid laid in perspective (columns, rows up to the arch).
@@ -884,7 +945,7 @@ fn rib(painter: &egui::Painter, view: &View, prof: &Profile, k: i64, z: f32, alp
     let arch: Vec<(Vec2, f32, Vec2)> = prof.pts[..=prof.floor_from].to_vec();
     let front = z - RIB_DEPTH * 0.5;
     let back = z + RIB_DEPTH * 0.5;
-    let f = fog(front);
+    let f = view.fog(front);
     let glass = k.rem_euclid(2) == 1;
     // An arch fades as it passes over the eye (it would fill the screen).
     let alpha = alpha * ((front - 0.5) / 1.5).clamp(0.0, 1.0);
@@ -1042,13 +1103,14 @@ fn rib(painter: &egui::Painter, view: &View, prof: &Profile, k: i64, z: f32, alp
 }
 
 /// Paints the screen on the main thread, every frame, as the loading
-/// screen's own thread would (calibration shots: `calibration/loading`).
-pub fn preview(ui: &UiFrame, skin: &UiSkin, time: f32, progress: f32, text: &str) {
+/// screen's own thread would (calibration shots: `calibration/loading`);
+/// `alpha` below 1 shows the arrival, as `World::hide_loading` fades it.
+pub fn preview(ui: &UiFrame, skin: &UiSkin, time: f32, progress: f32, alpha: f32, text: &str) {
     static SHOWN: Mutex<Option<Shown>> = Mutex::new(None);
     let frame = LoadingFrame {
         time,
         progress,
-        alpha: 1.0,
+        alpha,
         skin,
     };
     let mut keep = SHOWN.lock().unwrap_or_else(|e| e.into_inner());
