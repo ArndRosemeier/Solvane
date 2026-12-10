@@ -1589,13 +1589,14 @@ impl Land {
         // A rule's share at a point for the region that holds it there.
         let share = |rule: &OpenRule, x: f32, z: f32| -> Option<(f32, &str)> {
             let region = c.scatter_region(x, z);
-            let look = &c.map.regions[region].look;
             let recipe = c
                 .recipes
                 .recipes
                 .get(region)
                 .and_then(|r| r.as_ref())
                 .and_then(|r| r.scatter.as_ref());
+            let look = &c.map.regions[region].look;
+            let trees = c.wooded_look(region).trees;
             let tree = recipe
                 .and_then(|r| r.tree.as_deref())
                 .unwrap_or(look.tree.as_str());
@@ -1617,12 +1618,12 @@ impl Land {
             };
             let (amount, kind) = match rule.salt {
                 1 => (
-                    clump(140.0, ((look.trees - 0.6) / 2.4).clamp(0.0, 0.95)),
+                    clump(140.0, ((trees - 0.6) / 2.4).clamp(0.0, 0.95)),
                     tree,
                 ),
-                2 => (clump(60.0, (look.trees * 0.25).min(0.6)), tree),
+                2 => (clump(60.0, (trees * 0.25).min(0.6)), tree),
                 3 => (
-                    (look.trees * 0.8).min(1.0),
+                    (trees * 0.8).min(1.0),
                     if recipe.and_then(|r| r.tree.as_deref()).is_some() {
                         tree
                     } else if look.tree == "pine" {
@@ -1631,7 +1632,7 @@ impl Land {
                         "oak"
                     },
                 ),
-                4 => (0.25 + 0.35 * look.trees.min(1.0) * (1.0 - look.dry), shrub),
+                4 => (0.25 + 0.35 * trees.min(1.0) * (1.0 - look.dry), shrub),
                 6 => {
                     let talus = c
                         .landform_at(region, x, z)
@@ -1682,7 +1683,7 @@ impl Land {
                 ),
                 12 => {
                     // Thick in the woods' shade, in patches; a few out in the open.
-                    let shade = woods(x, z, look.trees);
+                    let shade = woods(x, z, trees);
                     (
                         recipe.map_or(0.0, |r| r.ferns)
                             * (0.1 + 0.9 * shade)
@@ -1699,7 +1700,7 @@ impl Land {
                     }[((x * 5.0 + z * 11.0).abs() as usize) % 2],
                 ),
                 9 | 10 => {
-                    let woods = woods(x, z, look.trees);
+                    let woods = woods(x, z, trees);
                     let oak = tree.ends_with("oak");
                     // The fen's deadwood is mossed over.
                     let mossy = tree.starts_with("fen_");
@@ -3208,7 +3209,7 @@ pub fn tree_cover(area: &Area, c: &Continent, x: f32, z: f32) -> f32 {
         }
         return v;
     }
-    let look = &c.map.regions[c.scatter_region(x, z)].look;
+    let look = &c.wooded_look(c.scatter_region(x, z));
     let clump = |salt: u64, scale: f32, cover: f32| {
         let n = noise::fbm2(c.map.seed ^ (salt * 0x51), x / scale, z / scale, 3) * 0.5 + 0.5;
         smoothstep(1.0 - cover, 1.0 - cover + 0.08, n)

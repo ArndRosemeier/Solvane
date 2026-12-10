@@ -10,7 +10,7 @@
       "set": "scorched_earth",
       "tile_m": 3.0
     },
-    "scrub_share": 0.22,
+    "scrub_share": 0.3,
     "scrub_m": 40.0,
     "tufts": 0.35,
     "green": 0.25,
@@ -69,6 +69,7 @@
   },
   "scatter": {
     "tree": "ash_birch",
+    "trees": 2.2,
     "shrub": "dry_shrub",
     "rock_tint": "#9A9890",
     "talus_rocks": 0.3,
