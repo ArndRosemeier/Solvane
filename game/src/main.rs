@@ -393,6 +393,8 @@ struct MobBody {
     entity: EntityId,
     model: String,
     feet: Vec3,
+    /// What a humanoid holds (weapon meshes on its hands).
+    held: Vec<EntityId>,
 }
 
 /// The keys and the mouse, turned into intents. Sends only what changed.
@@ -1337,7 +1339,13 @@ fn start_play(
         .map(|l| solvane_game::dungeon::DungeonProps::load(l, &root().join("assets/props")))
         .collect::<EngineResult<Vec<_>>>()?;
     let portal_stone = Stone::load(&land::textures_dir())?;
-    let looks = CreatureLooks::load(&root().join("../data/looks/creatures.json")).map_err(bad)?;
+    let mut looks =
+        CreatureLooks::load(&root().join("../data/looks/creatures.json")).map_err(bad)?;
+    // Humanoid mobs (bandits, raiders, patrols): MetaHuman people dressed
+    // by faction and rank, registered as creature looks (humanoids.rs).
+    let humanoid_spec =
+        solvane_game::humanoids::HumanoidSpec::load(&root().join("../data")).map_err(bad)?;
+    humanoid_spec.register(&mut looks);
     let encounters = EncountersFile::load(&root().join("../data/encounters.json")).map_err(bad)?;
     let mut camps = encounters
         .camps("suncoast_patch", rules, &looks)
@@ -1358,9 +1366,11 @@ fn start_play(
     let planned_camp_count = world_life.camps.len();
     let planned_pocket_count = world_life.pockets.len();
     camps.extend(world_life.camps);
+    // (Humanoids are dressed when their faction first wakes, not loaded here.)
     let creatures: Vec<String> = camps
         .iter()
         .flat_map(|c| c.mobs.iter().map(|m| m.creature.clone()))
+        .filter(|c| !humanoid_spec.has(c))
         .collect();
     let demo_camp = camps.iter().find(|c| c.id == DEMO_CAMP).map(|c| c.at);
     // The in-process host of the guest demo gets the same camps.
@@ -1392,7 +1402,7 @@ fn start_play(
         )
         .map_err(bad)?;
     }
-    let creature_models = CreatureModels::load(
+    let mut creature_models = CreatureModels::load(
         &root().join("assets/creatures"),
         &root().join("../assets"),
         looks,
@@ -1940,6 +1950,13 @@ fn start_play(
             .map_err(bad)?,
     );
     combat_hud.items = item_looks.clone();
+    let mut humanoids = {
+        let items =
+            solvane_game::items_look::ItemLooks::load(root().join("../data/looks/items.json"))
+                .map_err(bad)?;
+        humanoid_spec.check(rules, &items).map_err(bad)?;
+        solvane_game::humanoids::Humanoids::new(&root(), humanoid_spec, book.clone(), items, rules)
+    };
     // Items (M2): weapons in hand from what is worn, the inventory screen and the loot window.
     let mut in_hand = item_looks.clone().map(|l| Held::new(&root(), l));
     // Armour and clothes: the worn items as garments on the player (when the wardrobe export is there).
@@ -3313,6 +3330,8 @@ fn start_play(
         )?;
 
         parts.mark(world, "animals");
+        humanoids.tick(&mut creature_models)?;
+        world.report("humanoid_looks", humanoids.made);
         let (awake, sleepy) = host.camps_awake();
         world.report("world_camps_awake", format!("{awake} of {sleepy}"));
         // ... and the mobs, on the land (they never fall through it).
@@ -3328,8 +3347,15 @@ fn start_play(
             }
             if m.gone {
                 if let Some(b) = mob_bodies.remove(&u) {
+                    for h in b.held {
+                        world.despawn(h);
+                    }
                     world.despawn(b.entity);
                 }
+                continue;
+            }
+            // A humanoid waits for its faction's looks to be dressed.
+            if !mob_bodies.contains_key(&u) && !humanoids.want(&m.creature, &mut creature_models)? {
                 continue;
             }
             if let std::collections::btree_map::Entry::Vacant(slot) = mob_bodies.entry(u) {
@@ -3363,10 +3389,12 @@ fn start_play(
                         .above(cm.height_m + 0.35)
                         .max_distance(45.0),
                 )?;
+                let held = humanoids.outfit(world, e, &model)?;
                 slot.insert(MobBody {
                     entity: e,
                     model,
                     feet: at,
+                    held,
                 });
             }
             let play_dt = if frozen { 0.0 } else { frame.dt };

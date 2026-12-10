@@ -5,7 +5,7 @@
 
 use crate::data::Rank;
 use crate::load::{LoadError, Rules};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -48,8 +48,26 @@ pub struct TierDef {
     pub consider: String,
     /// Vendor prices and refusals live in `economy.json` price_mods.faction,
     /// keyed by these tier ids; trainers need `quests.json` trainers.faction.
-    /// `aid`, `ignore`, `watch`, `warn` or `attack`.
-    pub guards: String,
+    /// What the faction's guards and fighters do about a player of this
+    /// standing when they see one.
+    pub guards: Guards,
+}
+
+/// How a faction's armed people meet a player, by the player's standing
+/// (`factions.json` tiers `guards`).
+#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Guards {
+    /// They come to the player's help against their own foes.
+    Aid,
+    /// They let the player be.
+    Ignore,
+    /// They keep an eye on the player but do nothing.
+    Watch,
+    /// They warn the player off, and attack one who stays too close.
+    Warn,
+    /// They attack on sight.
+    Attack,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]

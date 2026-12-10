@@ -17,7 +17,7 @@
       "construct",
       "outsider"
     ],
-    "note": "Radius × (1 + 0.04 × (mob level − player level)), clamped to [0.5, 1.5]. Gray-con mobs ignore the player unless they carry an always-aggro tag. Non-hostile faction mobs never aggro (factions pass)."
+    "note": "Radius × (1 + 0.04 × (mob level − player level)), clamped to [0.5, 1.5]. Gray-con mobs ignore the player unless they carry an always-aggro tag. Faction mobs aggro by standing (`factions` below)."
   },
   "light": {
     "lit_mult": 1.5,
@@ -70,6 +70,8 @@
     "families": {
       "humanoid": 0.2,
       "humanoid_caster": 0.2,
+      "humanoid_archer": 0.2,
+      "humanoid_healer": 0.2,
       "beast": 0.15,
       "giant": 0.1,
       "gnoll": 0.2,
@@ -277,5 +279,12 @@
       }
     },
     "note": "What the people of a camp do while nobody fights them (encounters.json: a camp with a `site`, each mob's `role`). Each picks a free spot of its camp by its role's weights (day or night; night is from, until in hours of the day), walks there, stays `stay_s` seconds and does what the spot is for (`acts`, each lasting `act_s`), then moves on. A creature only goes where its model can do something (looks/creatures.json `life`). Talking and laughing need company sitting within `company_m`. `aggro_mult` scales the aggro radius by what a mob is doing: a sleeper notices late, a guard early. At dusk and dawn everyone moves on within `turn_within_s`."
+  },
+  "factions": {
+    "warn_mult": 0.6,
+    "warn_s": 6.0,
+    "feud_radius": 25.0,
+    "aid_radius": 20.0,
+    "note": "A faction mob meets a player by the player's standing tier (factions.json `guards`): attack on sight within the aggro radius; warn within aggro radius × warn_mult, then attack one who stays warn_s seconds; watch, ignore and aid never start a fight (aid joins the player's fight against the faction's foes within aid_radius). Mobs of factions that are enemies (either lists the other) fight when within feud_radius and in sight. Mobs without a faction attack as before."
   }
 }

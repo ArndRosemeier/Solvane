@@ -1,0 +1,625 @@
+{
+  "about": "How humanoid mobs look: bestiary creatures drawn as MetaHuman people bases (assets/metahuman/peoples) in garments (assets/metahuman/garments) with weapons in hand (looks/items.json held bases), animated with Mixamo/RBStudio clips. A faction says which peoples fill its ranks (shares), how many are women, and its colours per garment (picked per variant); a creature says what its rank wears (one outfit per variant, in turn), what it holds and its weapon style (clips.json style: its idle, walk, run, attack and death clips and its holds). Read by game/src/humanoids.rs; a faction's looks are dressed on a thread when its first mob wakes.",
+  "variants": 3,
+  "walk_mps": 1.4,
+  "run_mps": 3.2,
+  "life": {
+    "sit": "bench sit",
+    "eat": "bench eat",
+    "talk": "1h unarmed idle looking ver. 1",
+    "laugh": "stand drink",
+    "watch": "adventure idle (2)",
+    "chant": "warm hands",
+    "sleep": "bench sit"
+  },
+  "life_note": "No lying-down loop exists in either clip library: sleepers doze sitting.",
+  "factions": {
+    "cliff_bandits": {
+      "peoples": {
+        "human": 0.75,
+        "halfling": 0.1,
+        "orc": 0.15
+      },
+      "women": 0.3,
+      "colours": {
+        "med-tunic": [
+          "#6b5a44",
+          "#5a4632",
+          "#4f4a3a"
+        ],
+        "med-jerkin": [
+          "#3e2e20",
+          "#4a3322"
+        ],
+        "med-hose": [
+          "#3b3530",
+          "#4a3a2a"
+        ],
+        "med-mantle": [
+          "#4b4a3a",
+          "#3f3a30"
+        ]
+      }
+    },
+    "valenport_yeomanry": {
+      "peoples": {
+        "human": 0.85,
+        "halfling": 0.15
+      },
+      "women": 0.3,
+      "colours": {
+        "med-gambeson": [
+          "#3f5a78",
+          "#35506e"
+        ],
+        "med-tunic": [
+          "#3f5a78"
+        ],
+        "med-hose": [
+          "#d8ccb0",
+          "#cdbb98"
+        ],
+        "med-mantle": [
+          "#2f4a6a"
+        ]
+      }
+    },
+    "brambleford_shire_wardens": {
+      "peoples": {
+        "halfling": 0.7,
+        "human": 0.3
+      },
+      "women": 0.4,
+      "colours": {
+        "med-tunic": [
+          "#5f6b3a",
+          "#4b5a3a"
+        ],
+        "med-jerkin": [
+          "#5b3f26"
+        ],
+        "med-hose": [
+          "#5a4632",
+          "#3e4a33"
+        ],
+        "med-mantle": [
+          "#3e4a33"
+        ]
+      }
+    },
+    "pineward_rangers": {
+      "peoples": {
+        "human": 0.6,
+        "elf": 0.3,
+        "sylvan": 0.1
+      },
+      "women": 0.4,
+      "colours": {
+        "med-tunic": [
+          "#3e4a33",
+          "#4b5a3a"
+        ],
+        "med-jerkin": [
+          "#4a3322"
+        ],
+        "med-hose": [
+          "#3e4a33",
+          "#3b3530"
+        ],
+        "med-mantle": [
+          "#3e4a33",
+          "#2f3a2a"
+        ]
+      }
+    },
+    "oakhaven_militia": {
+      "peoples": {
+        "human": 0.8,
+        "dwarf": 0.1,
+        "halfling": 0.1
+      },
+      "women": 0.25,
+      "colours": {
+        "med-gambeson": [
+          "#8c7a58",
+          "#6e5f45"
+        ],
+        "med-tunic": [
+          "#6b2f24"
+        ],
+        "med-hose": [
+          "#4a3a2a"
+        ]
+      }
+    },
+    "red_briar_highwaymen": {
+      "peoples": {
+        "human": 0.6,
+        "elf": 0.2,
+        "orc": 0.1,
+        "halfling": 0.1
+      },
+      "women": 0.3,
+      "colours": {
+        "med-tunic": [
+          "#5a4632",
+          "#4a3a2a"
+        ],
+        "med-jerkin": [
+          "#3e2e20"
+        ],
+        "med-hose": [
+          "#3b3530"
+        ],
+        "med-mantle": [
+          "#7a2620",
+          "#6b2f24"
+        ],
+        "wizard-robe": [
+          "#5a2a24"
+        ]
+      }
+    },
+    "iron_tusk_clans": {
+      "peoples": {
+        "orc": 1.0
+      },
+      "women": 0.3,
+      "colours": {
+        "med-tunic": [
+          "#5a4632",
+          "#4a3a2a"
+        ],
+        "med-hose": [
+          "#3b3530",
+          "#4a3a2a"
+        ],
+        "med-jerkin": [
+          "#3e2e20"
+        ],
+        "med-mantle": [
+          "#6a5a3a"
+        ],
+        "wizard-robe": [
+          "#6a5a3a"
+        ]
+      }
+    },
+    "blood_fang_exiles": {
+      "peoples": {
+        "orc": 0.9,
+        "goblin": 0.1
+      },
+      "women": 0.25,
+      "colours": {
+        "med-tunic": [
+          "#3a2420",
+          "#2e2a26"
+        ],
+        "med-hose": [
+          "#2e2a26",
+          "#3b3530"
+        ],
+        "med-jerkin": [
+          "#2a1e18"
+        ],
+        "med-mantle": [
+          "#6a1a16",
+          "#4a1410"
+        ],
+        "wizard-robe": [
+          "#3a1a16"
+        ]
+      }
+    }
+  },
+  "creatures": {
+    "cliff_bandit_cutthroat": {
+      "style": "one_hand",
+      "main": "sword_1h",
+      "wear": [
+        [
+          "briefs",
+          "med-tunic",
+          "med-hose",
+          "med-belt",
+          "leather-boots",
+          "leather-helmet"
+        ],
+        [
+          "briefs",
+          "med-tunic",
+          "med-jerkin",
+          "med-hose",
+          "ankle-boots"
+        ],
+        [
+          "briefs",
+          "med-tunic",
+          "med-hose",
+          "med-belt",
+          "leather-boots",
+          "med-mantle"
+        ]
+      ]
+    },
+    "cliff_bandit_bowman": {
+      "style": "ranged",
+      "off": "recurve",
+      "wear": [
+        [
+          "briefs",
+          "med-tunic",
+          "med-hose",
+          "med-belt",
+          "leather-boots",
+          "leather-helmet"
+        ],
+        [
+          "briefs",
+          "med-tunic",
+          "med-jerkin",
+          "med-hose",
+          "ankle-boots"
+        ]
+      ]
+    },
+    "cliff_bandit_chief": {
+      "style": "one_hand_shield",
+      "main": "scimitar",
+      "off": "buckler",
+      "variants": 1,
+      "wear": [
+        [
+          "briefs",
+          "med-tunic",
+          "med-jerkin",
+          "med-hose",
+          "med-belt",
+          "medieval-boots",
+          "med-mantle",
+          "leather-helmet"
+        ]
+      ]
+    },
+    "valenport_yeoman": {
+      "style": "two_hand",
+      "main": "spear",
+      "wear": [
+        [
+          "briefs",
+          "med-gambeson",
+          "med-hose",
+          "med-belt",
+          "medieval-boots",
+          "med-coif"
+        ],
+        [
+          "briefs",
+          "med-gambeson",
+          "med-hose",
+          "med-belt",
+          "medieval-boots",
+          "leather-helmet"
+        ]
+      ]
+    },
+    "yeoman_bowman": {
+      "style": "ranged",
+      "off": "longbow",
+      "wear": [
+        [
+          "briefs",
+          "med-gambeson",
+          "med-hose",
+          "med-belt",
+          "medieval-boots",
+          "med-coif"
+        ]
+      ]
+    },
+    "shire_warden": {
+      "style": "one_hand",
+      "main": "club",
+      "wear": [
+        [
+          "briefs",
+          "med-tunic",
+          "med-jerkin",
+          "med-hose",
+          "med-belt",
+          "ankle-boots"
+        ],
+        [
+          "briefs",
+          "med-tunic",
+          "med-hose",
+          "med-belt",
+          "ankle-boots",
+          "med-mantle"
+        ]
+      ]
+    },
+    "shire_warden_bowman": {
+      "style": "ranged",
+      "off": "recurve",
+      "wear": [
+        [
+          "briefs",
+          "med-tunic",
+          "med-hose",
+          "med-belt",
+          "ankle-boots",
+          "med-mantle"
+        ]
+      ]
+    },
+    "pineward_ranger": {
+      "style": "ranged",
+      "off": "longbow",
+      "wear": [
+        [
+          "briefs",
+          "med-tunic",
+          "med-jerkin",
+          "med-hose",
+          "med-belt",
+          "leather-boots",
+          "leather-helmet"
+        ],
+        [
+          "briefs",
+          "med-tunic",
+          "med-hose",
+          "med-belt",
+          "leather-boots",
+          "med-mantle"
+        ]
+      ]
+    },
+    "oakhaven_militiaman": {
+      "style": "one_hand_shield",
+      "main": "mace_1h",
+      "off": "kite_shield",
+      "wear": [
+        [
+          "briefs",
+          "med-gambeson",
+          "med-hose",
+          "med-belt",
+          "medieval-boots",
+          "med-coif"
+        ],
+        [
+          "briefs",
+          "med-gambeson",
+          "med-hose",
+          "med-belt",
+          "medieval-boots",
+          "leather-helmet"
+        ]
+      ]
+    },
+    "red_briar_highwayman": {
+      "style": "one_hand",
+      "main": "rapier",
+      "wear": [
+        [
+          "briefs",
+          "med-tunic",
+          "med-jerkin",
+          "med-hose",
+          "med-belt",
+          "leather-boots",
+          "med-mantle"
+        ],
+        [
+          "briefs",
+          "med-tunic",
+          "med-hose",
+          "med-belt",
+          "leather-boots",
+          "leather-helmet"
+        ]
+      ]
+    },
+    "red_briar_bowman": {
+      "style": "ranged",
+      "off": "recurve",
+      "wear": [
+        [
+          "briefs",
+          "med-tunic",
+          "med-jerkin",
+          "med-hose",
+          "leather-boots",
+          "leather-helmet"
+        ]
+      ]
+    },
+    "red_briar_hedge_witch": {
+      "style": "staff",
+      "main": "staff",
+      "wear": [
+        [
+          "briefs",
+          "wizard-robe",
+          "ankle-boots",
+          "med-mantle"
+        ]
+      ]
+    },
+    "red_briar_captain": {
+      "style": "one_hand",
+      "main": "longsword_1h",
+      "variants": 1,
+      "wear": [
+        [
+          "briefs",
+          "med-tunic",
+          "med-hauberk",
+          "med-hose",
+          "med-belt",
+          "medieval-boots",
+          "med-mantle",
+          "gauntlet-gloves"
+        ]
+      ]
+    },
+    "iron_tusk_outrider": {
+      "style": "one_hand_shield",
+      "main": "axe_1h",
+      "off": "buckler",
+      "wear": [
+        [
+          "briefs",
+          "med-tunic",
+          "med-cuirass",
+          "med-pauldrons",
+          "med-hose",
+          "med-belt",
+          "medieval-boots",
+          "leather-helmet"
+        ],
+        [
+          "briefs",
+          "med-tunic",
+          "med-jerkin",
+          "med-vambraces",
+          "med-hose",
+          "med-belt",
+          "medieval-boots"
+        ]
+      ]
+    },
+    "iron_tusk_bowman": {
+      "style": "ranged",
+      "off": "longbow",
+      "wear": [
+        [
+          "briefs",
+          "med-tunic",
+          "med-jerkin",
+          "med-vambraces",
+          "med-hose",
+          "med-belt",
+          "leather-boots"
+        ]
+      ]
+    },
+    "iron_tusk_war_shaman": {
+      "style": "staff",
+      "main": "staff",
+      "wear": [
+        [
+          "briefs",
+          "wizard-robe",
+          "med-vambraces",
+          "leather-boots",
+          "med-mantle"
+        ]
+      ]
+    },
+    "blood_fang_raider": {
+      "style": "two_hand",
+      "main": "greataxe",
+      "wear": [
+        [
+          "briefs",
+          "med-jerkin",
+          "med-vambraces",
+          "med-hose",
+          "med-belt",
+          "leather-boots"
+        ],
+        [
+          "briefs",
+          "med-tunic",
+          "med-jerkin",
+          "med-hose",
+          "leather-boots",
+          "med-mantle"
+        ],
+        [
+          "briefs",
+          "med-tunic",
+          "med-vambraces",
+          "med-greaves",
+          "med-hose",
+          "med-belt",
+          "leather-boots"
+        ]
+      ]
+    },
+    "blood_fang_bowman": {
+      "style": "ranged",
+      "off": "recurve",
+      "wear": [
+        [
+          "briefs",
+          "med-jerkin",
+          "med-vambraces",
+          "med-hose",
+          "leather-boots"
+        ]
+      ]
+    },
+    "blood_fang_bonecaller": {
+      "style": "staff",
+      "main": "quarterstaff",
+      "wear": [
+        [
+          "briefs",
+          "wizard-robe",
+          "med-vambraces",
+          "leather-boots"
+        ]
+      ]
+    },
+    "blood_fang_warlord": {
+      "style": "two_hand",
+      "main": "maul",
+      "variants": 1,
+      "wear": [
+        [
+          "briefs",
+          "med-tunic",
+          "med-cuirass",
+          "med-pauldrons",
+          "med-vambraces",
+          "med-greaves",
+          "med-hose",
+          "med-belt",
+          "medieval-boots",
+          "knight-helmet",
+          "med-mantle"
+        ]
+      ]
+    },
+    "blood_tusk_marauder": {
+      "style": "dual_wield",
+      "main": "axe_1h",
+      "off": "axe_1h",
+      "wear": [
+        [
+          "briefs",
+          "med-jerkin",
+          "med-vambraces",
+          "med-greaves",
+          "med-hose",
+          "med-belt",
+          "leather-boots"
+        ],
+        [
+          "briefs",
+          "med-tunic",
+          "med-pauldrons",
+          "med-hose",
+          "med-belt",
+          "leather-boots",
+          "med-mantle"
+        ]
+      ]
+    }
+  }
+}

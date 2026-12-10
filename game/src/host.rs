@@ -26,6 +26,8 @@ use std::collections::BTreeMap;
 
 #[path = "host_climb.rs"]
 mod climb;
+#[path = "host_factions.rs"]
+mod factions;
 #[path = "host_augments.rs"]
 pub mod host_augments;
 #[path = "host_bars.rs"]
@@ -405,6 +407,17 @@ pub enum Event {
         who: PlayerId,
         added: f32,
     },
+    /// A faction's mob warned `who` off (it attacks if they stay close).
+    Warned {
+        unit: UnitId,
+        who: PlayerId,
+    },
+    /// `who`'s standing with `faction` moved by `by` (a kill).
+    Standing {
+        who: PlayerId,
+        faction: String,
+        by: f32,
+    },
     /// `who` touched a travel node: portals can go there now.
     Attuned {
         who: PlayerId,
@@ -544,6 +557,9 @@ pub struct Mob {
     pub act: LifeAct,
     /// Its life in a camp that is a place (the host's own; guests see `act`).
     pub life: Option<Life>,
+    /// The faction it fights for (bestiary `faction`): its team in the
+    /// fight, and how it meets players by standing (host_factions.rs).
+    pub faction: Option<String>,
 }
 
 /// How a wild animal meets people (`data/wildlife.json` behaviour).
@@ -648,6 +664,10 @@ pub struct Host {
     /// now (host_sleep.rs); the mobs put away with them.
     sleepy: BTreeMap<usize, bool>,
     dozing: std::collections::BTreeSet<UnitId>,
+    /// Each faction's team in the fight (host_factions.rs).
+    teams: BTreeMap<String, u16>,
+    /// Mobs that warned a player off (mob unit, player unit) and when.
+    warned: BTreeMap<(UnitId, UnitId), f32>,
 }
 
 /// A new region counts once the player is this far from where the last
@@ -677,6 +697,7 @@ impl Host {
         let mut fight = Fight::new(rules, 0x0501_7A4E, rules.combat.tick);
         fight.set_space(space);
         fight.enable_events();
+        let teams = factions::teams(rules, &mut fight);
         Host {
             rules,
             speeds: Speeds::from_rules(rules),
@@ -712,6 +733,8 @@ impl Host {
             quest_places: vec![],
             sleepy: BTreeMap::new(),
             dozing: Default::default(),
+            teams,
+            warned: BTreeMap::new(),
         }
     }
 
@@ -837,6 +860,8 @@ impl Host {
         yaw_deg: f32,
     ) -> Result<PlayerId, String> {
         let name = name.into();
+        let mut kit = kit;
+        Self::fill_standing(self.rules, &mut kit)?;
         let sheet = sheet_for(self.rules, &inventory, &kit, &name, false)?;
         let unit = self.fight.add_unit_at(sheet, Side::Players, feet);
         self.fight.set_controlled(unit, true);
@@ -946,7 +971,9 @@ impl Host {
         if let Some(f) = &faction {
             sheet.tags.push(format!("faction_{f}"));
         }
+        let team = self.team_of(faction.as_deref());
         let unit = self.fight.add_unit_at(sheet, Side::Mobs, home);
+        self.fight.set_team(unit, team);
         self.mobs.insert(
             unit,
             Mob {
@@ -974,6 +1001,7 @@ impl Host {
                 wild: None,
                 act: LifeAct::Idle,
                 life: None,
+                faction,
             },
         );
         self.emit(Event::MobSpawned { unit });
@@ -1057,6 +1085,7 @@ impl Host {
                 wild: Some(way),
                 act: LifeAct::Idle,
                 life: None,
+                faction: None,
             },
         );
         self.emit(Event::MobSpawned { unit });
@@ -1742,6 +1771,8 @@ impl Host {
         self.tick += 1;
         let now = self.time_s();
         self.notice();
+        self.feud_notice();
+        self.forget_warnings();
         self.fight.step();
         self.breath_tick(1.0 / TICK_HZ);
         self.leash(now);
@@ -1760,21 +1791,24 @@ impl Host {
     /// Mobs notice players within their aggro radius (ai.json), and pull
     /// their camp and kin along.
     fn notice(&mut self) {
-        let players: Vec<(UnitId, u32)> = self
+        let players: Vec<(PlayerId, UnitId, u32)> = self
             .players
-            .values()
-            .filter(|p| p.dead_since.is_none())
+            .iter()
+            .filter(|(_, p)| p.dead_since.is_none())
             // A player with Aggro Off (GM) walks past unnoticed.
-            .filter(|p| !self.fight.has_tag(p.unit, UNNOTICED_TAG))
-            .map(|p| (p.unit, p.kit.level))
+            .filter(|(_, p)| !self.fight.has_tag(p.unit, UNNOTICED_TAG))
+            .map(|(w, p)| (*w, p.unit, p.kit.level))
             .collect();
         let mut pulls = vec![];
+        // Who might notice whom, then the faction's word on it (which may
+        // warn, and so needs the host).
+        let mut sighted = vec![];
         for m in self.mobs.values() {
             let u = self.fight.unit(m.unit);
             if !u.alive() || u.engaged() || m.returning || m.gone || m.wild.is_some() {
                 continue;
             }
-            for (pu, level) in &players {
+            for (who, pu, level) in &players {
                 let input = AggroInput {
                     rank: Some(m.rank),
                     mob_level: m.level,
@@ -1792,9 +1826,16 @@ impl Host {
                 let r = self.rules.aggro_radius(&input) * self.life_aggro_mult(m);
                 if r > 0.0 && self.fight.distance(m.unit, *pu) <= r && self.fight.sees(m.unit, *pu)
                 {
-                    pulls.push((m.unit, *pu));
-                    break;
+                    sighted.push((m.unit, m.faction.clone(), *who, *pu, r));
                 }
+            }
+        }
+        let mut turned = std::collections::BTreeSet::new();
+        for (mob, faction, who, pu, r) in sighted {
+            // Its faction decides by the player's standing.
+            if !turned.contains(&mob) && self.turns_on(mob, faction.as_deref(), who, pu, r) {
+                turned.insert(mob);
+                pulls.push((mob, pu));
             }
         }
         // Anyone in combat pulls their camp, and their family of the same
@@ -2006,6 +2047,7 @@ impl Host {
         for (unit, killer) in died {
             self.roll_loot(unit, killer);
             self.kill_xp(unit, killer);
+            self.kill_standing(unit, killer);
             self.quest_kill(unit, killer);
         }
         for who in fell {

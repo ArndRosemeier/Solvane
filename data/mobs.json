@@ -164,6 +164,84 @@
       "note": "Gnoll shamans, cultists, Conclave scouts: casts a 2.5 s bolt worth interrupting."
     },
     {
+      "id": "humanoid_archer",
+      "name": "Humanoid archer",
+      "tags": [
+        "humanoid",
+        "archer"
+      ],
+      "hp": 0.85,
+      "damage": 0.9,
+      "damage_type": "pierce",
+      "ranged": true,
+      "abilities": [
+        {
+          "id": "aimed_shot",
+          "name": "Aimed Shot",
+          "level": 1,
+          "cast": 1.5,
+          "cooldown": 9,
+          "range": 30,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.8
+              },
+              "type": "pierce"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "aimed_shot"
+        }
+      ],
+      "behaviour": {
+        "preferred_range": 18
+      },
+      "note": "Bandit bowmen, yeomanry and ranger archers: shoot from range (30 m auto-attack), an aimed shot every 9 s."
+    },
+    {
+      "id": "humanoid_healer",
+      "name": "Humanoid healer",
+      "tags": [
+        "humanoid",
+        "healer"
+      ],
+      "hp": 0.8,
+      "damage": 0.7,
+      "damage_type": "blunt",
+      "abilities": [
+        {
+          "id": "mend_band",
+          "name": "Mend the Band",
+          "level": 1,
+          "cast": 2.5,
+          "cooldown": 12,
+          "target": "self",
+          "spell": true,
+          "effects": {
+            "heal": {
+              "amount": {
+                "spell": 1.4
+              },
+              "on": "party"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "mend_band"
+        }
+      ],
+      "behaviour": {
+        "preferred_range": 12
+      },
+      "note": "Hedge-witches, war-shamans and field surgeons: mend everyone of their band within song range every 12 s; kill them first."
+    },
+    {
       "id": "beast",
       "name": "Beast",
       "tags": [

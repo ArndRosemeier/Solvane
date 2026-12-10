@@ -862,7 +862,9 @@ impl NearTowns {
                             .particles_mut()
                             .start(ParticleEmitter::flames(at, 0.45))?;
                         if k % 2 == 0 {
-                            world.add_lamp(Lamp::fire(at + Vec3::Y * 0.3).intensity(4.0).range(8.0))?;
+                            world.add_lamp(
+                                Lamp::fire(at + Vec3::Y * 0.3).intensity(4.0).range(8.0),
+                            )?;
                         }
                     }
                 }

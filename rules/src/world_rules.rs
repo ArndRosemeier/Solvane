@@ -578,6 +578,25 @@ pub struct Ai {
     pub respawn: Respawn,
     pub day_night: DayNight,
     pub camp_life: CampLife,
+    pub factions: FactionAi,
+}
+
+/// How faction mobs meet players by standing, and each other (`ai.json` →
+/// `factions`).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct FactionAi {
+    /// A mob that warns (tier `warn`) does so when the player comes within
+    /// its aggro radius times this.
+    pub warn_mult: f32,
+    /// Seconds a warned player may stay that close before it attacks.
+    pub warn_s: f32,
+    /// Metres within which mobs of enemy factions notice and fight each other.
+    pub feud_radius: f32,
+    /// Metres within which a faction's people (tier `aid`) join a player's
+    /// fight against the faction's foes.
+    pub aid_radius: f32,
+    pub note: String,
 }
 
 // ---------------------------------------------------------------------------
