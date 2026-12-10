@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.202 (2026-12-10)
+- **Richer, warmer frames** (Arnd: "the renderings always have less saturated colors" than the paint-over targets; "the paint over also uses warmer colors"). Measured over 40 frame/target pairs: our colours were as strong, but the pictures were flat (blacks lifted, highlights capped at about 0.76 against 0.85) and carried three times the targets' blue. The day grade (`data/looks/light.json`) now has contrast 1.6 and +0.32 stops (Arnd's pick B, fitted to the targets over 10 cameras), and his pick "W2 golden": warmer white balance and sunlight, and Engine 0.253's new colour mixer calming the blue of sky and shade while lifting golds and greens. Nights stay as they were; the mixer fades out by night. Method, numbers and tools: `calibration/saturation/README.md`.
+
 ## 0.201 (2026-12-10)
 - **Suncoast Downs and Brambleford Vale get their own land** (Arnd: "a lot of it is still basic, default plains"). Outside the hand-built Suncoast patch both regions were the placeholder plains. Now (recipes `data/world/veridia/biomes/suncoast_downs.json`, `brambleford_vale.json`):
   - **Farmland over whole regions** (new recipe part `farmland`, `areas/src/farmland.rs`): a turned, wandering grid of fields near the roads, as in the patch, with a grass strip round each field and dry-stone walls or hedgerows on their edges, gateways here and there; streamed per tile, solid walls. Suncoast: golden barley in walled fields. Brambleford: small hedged hay meadows and pastures, a third of them orchards with fruit trees in rows.

@@ -152,6 +152,7 @@ fn main() -> EngineResult<()> {
                         shadows: Vec3::from_array(grade.shadows),
                         highlights: Vec3::from_array(grade.highlights),
                         vignette: grade.vignette,
+                        colors: grade.color_mix(),
                     })?;
                 }
                 world.set_view_distance(6000.0)?;
