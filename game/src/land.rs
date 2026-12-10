@@ -991,7 +991,7 @@ fn generate_models() -> EngineResult<ModelSets> {
     // Lombardy poplars lining roads (recipe `avenues`): the cypress's
     // column in a fresh, lighter green.
     let poplar = build_all(&[0u32, 1, 2], |&k| {
-        tree_model_in_bloom(TreeSpecies::Cypress, k + 5, Bloom::new(rgb(112, 140, 62), 0.9))
+        tree_model_in_bloom(TreeSpecies::Cypress, k + 5, Bloom::new(rgb(150, 178, 82), 1.0))
     })?;
     // Saltbush and sage: dusty grey-green and straw (dry regions' recipes).
     let dry_shrub = build_all(&[0u32, 1, 2], |&k| {
@@ -1666,7 +1666,7 @@ impl Land {
 /// How long a stretch of road is lined or left open as a whole, m.
 const AVENUE_STRETCH_M: f32 = 260.0;
 /// How far an avenue's trees stand off the road's edge, m.
-const AVENUE_OFF_M: f32 = 3.2;
+const AVENUE_OFF_M: f32 = 4.5;
 
 impl Land {
     /// Rows of trees along the roads where the region lines them (recipe

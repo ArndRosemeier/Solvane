@@ -57,14 +57,14 @@
     ]
   },
   "relief": {
-    "note": "River terraces 2.5 m high with banks between broad flats, low knolls, slow swells.",
-    "swell_m": 2.5,
+    "note": "River terraces 3 m high with banks between broad flats, low knolls up to 6 m, slow swells.",
+    "swell_m": 4.0,
     "swell_scale_m": 320.0,
-    "knoll_m": 4.0,
-    "knoll_scale_m": 150.0,
-    "knoll_cover": 0.3,
-    "terrace_m": 2.5,
-    "terrace_bank": 0.3
+    "knoll_m": 6.0,
+    "knoll_scale_m": 170.0,
+    "knoll_cover": 0.35,
+    "terrace_m": 3.0,
+    "terrace_bank": 0.25
   },
   "farmland": {
     "note": "Big wheat fields behind hedgerows on the terraces by the roads.",
@@ -108,9 +108,9 @@
     "deadwood": 0.12,
     "bank_trees": 0.8,
     "bank_tree": "willow",
-    "avenues": 0.55,
+    "avenues": 0.35,
     "avenue_tree": "poplar",
-    "avenue_m": 11.0
+    "avenue_m": 15.0
   },
   "gpu_scatter": [
     {
