@@ -1,0 +1,613 @@
+//! The Settings screen on the moon-glass skin: five pages (Display,
+//! Graphics, Sound, Controls, Interface) on one glass panel. It edits an
+//! [`Options`] in place; the caller applies what changed and saves it when
+//! the screen closes (see `options`). Opened from the game menu (Escape) and
+//! from the title screen's Settings plate.
+
+use crate::options::{Action, Options, LOOK_SPEED, QUALITIES, TARGETS};
+use engine::egui::{pos2, vec2, Align2, Rect};
+use engine::prelude::*;
+use engine::ui_skin::ButtonKind;
+
+/// The pages, in order.
+pub const PAGES: [&str; 5] = ["Display", "Graphics", "Sound", "Controls", "Interface"];
+const PANEL: (f32, f32) = (860.0, 740.0);
+
+/// What the running game tells the screen, for its live lines.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Live {
+    pub fps: f32,
+    /// The render scale Engine draws at now (the automatic resolution moves it).
+    pub drawn_scale: f32,
+    /// The window in pixels.
+    pub window: (u32, u32),
+}
+
+/// What happened on the screen this frame.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UiOut {
+    Stay,
+    /// A value changed: apply it.
+    Changed,
+    /// Done (or Escape): save and go back.
+    Closed,
+}
+
+#[derive(Default)]
+pub struct OptionsUi {
+    pub open: bool,
+    page: usize,
+    /// Waiting for a key for this action.
+    listening: Option<Action>,
+}
+
+impl OptionsUi {
+    pub fn show(&mut self) {
+        self.open = true;
+        self.listening = None;
+    }
+
+    /// Opens a page by name (demos and shots).
+    pub fn show_page(&mut self, name: &str) {
+        self.show();
+        if let Some(i) = PAGES.iter().position(|p| p.eq_ignore_ascii_case(name)) {
+            self.page = i;
+        }
+    }
+
+    /// Draws the screen and edits `o`. Call while `open`.
+    pub fn frame(
+        &mut self,
+        frame: &Frame,
+        skin: &UiSkin,
+        now: f32,
+        o: &mut Options,
+        live: Live,
+    ) -> UiOut {
+        if !self.open {
+            return UiOut::Stay;
+        }
+        let before = o.clone();
+        let ui = frame.ui.skin(skin, now).design_height(900.0);
+        let s = ui.size();
+        ui.dim(0.6);
+        let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.5), vec2(PANEL.0, PANEL.1));
+        ui.block("options", panel);
+        ui.titled_panel(panel, "Settings");
+        let left = panel.min.x + 44.0;
+        let right = panel.min.x + PANEL.0 * 0.5 + 22.0;
+        let col_w = PANEL.0 * 0.5 - 66.0;
+        let top = panel.min.y + 150.0;
+        let mut page = self.page;
+        if ui.choice(
+            "opt_pages",
+            Rect::from_min_size(pos2(left, panel.min.y + 76.0), vec2(PANEL.0 - 88.0, 40.0)),
+            &PAGES,
+            &mut page,
+        ) {
+            self.page = page;
+            self.listening = None;
+        }
+        // A labelled row of choices: caption above, the bar below (64 high).
+        let row = |id: &str, x: f32, y: f32, label: &str, opts: &[&str], sel: &mut usize| {
+            ui.label(pos2(x, y), Align2::LEFT_TOP, label, "caption");
+            ui.choice(
+                id,
+                Rect::from_min_size(pos2(x, y + 22.0), vec2(col_w, 34.0)),
+                opts,
+                sel,
+            )
+        };
+        let note = |x: f32, y: f32, text: &str| {
+            ui.label(pos2(x, y), Align2::LEFT_TOP, text, "quiet");
+        };
+        let on_off = |b: bool| usize::from(b);
+        let (ww, wh) = live.window;
+        let px = |k: f32| {
+            format!(
+                "{} x {}",
+                (ww as f32 * k).round() as u32,
+                (wh as f32 * k).round() as u32
+            )
+        };
+        match self.page {
+            0 => {
+                let d = &mut o.display;
+                let mut v = on_off(d.fullscreen);
+                if row(
+                    "opt_full",
+                    left,
+                    top,
+                    "Window",
+                    &["Windowed", "Full screen"],
+                    &mut v,
+                ) {
+                    d.fullscreen = v == 1;
+                }
+                note(left, top + 62.0, "Ctrl+Enter switches it in play, too.");
+                let mut v = on_off(d.vsync);
+                if row(
+                    "opt_vsync",
+                    left,
+                    top + 100.0,
+                    "Vertical sync",
+                    &["Off", "On"],
+                    &mut v,
+                ) {
+                    d.vsync = v == 1;
+                }
+                note(
+                    left,
+                    top + 162.0,
+                    "On: no tearing; the frame rate stops at the screen's.",
+                );
+                ui.label(pos2(right, top), Align2::LEFT_TOP, "Now", "caption");
+                let lines = [
+                    format!("Window: {}", px(1.0)),
+                    format!(
+                        "3D picture: {} ({:.0} %)",
+                        px(live.drawn_scale),
+                        live.drawn_scale * 100.0
+                    ),
+                    format!("Frame rate: {:.0} fps", live.fps),
+                ];
+                for (i, l) in lines.iter().enumerate() {
+                    ui.label(
+                        pos2(right, top + 26.0 + i as f32 * 26.0),
+                        Align2::LEFT_TOP,
+                        l,
+                        "body",
+                    );
+                }
+                note(
+                    right,
+                    top + 120.0,
+                    "Full screen uses the desktop's resolution;",
+                );
+                note(
+                    right,
+                    top + 140.0,
+                    "the render scale (Graphics) sets the 3D's.",
+                );
+            }
+            1 => {
+                let g = &mut o.graphics;
+                let mut q = QUALITIES.iter().position(|n| *n == g.quality).unwrap_or(2);
+                if row(
+                    "opt_quality",
+                    left,
+                    top,
+                    "Quality",
+                    &["Low", "Medium", "High", "Ultra"],
+                    &mut q,
+                ) {
+                    g.quality = QUALITIES[q].to_string();
+                }
+                note(left, top + 62.0, "Shadows, light, detail and grass reach.");
+                let mut v = on_off(g.taa);
+                if row(
+                    "opt_taa",
+                    left,
+                    top + 100.0,
+                    "Anti-aliasing (TAA)",
+                    &["Off", "On"],
+                    &mut v,
+                ) {
+                    g.taa = v == 1;
+                }
+                note(
+                    left,
+                    top + 162.0,
+                    "Off: no upscaling, edges and leaves shimmer.",
+                );
+                let mut k = g.render_scale;
+                if ui.slider(
+                    "opt_scale",
+                    Rect::from_min_size(pos2(left, top + 210.0), vec2(col_w, 44.0)),
+                    "Render scale",
+                    &format!("{:.0} %  ({})", k * 100.0, px(k)),
+                    &mut k,
+                    0.5..=1.0,
+                ) {
+                    g.render_scale = (k * 20.0).round() / 20.0;
+                }
+                note(
+                    left,
+                    top + 262.0,
+                    "The 3D picture's size; TAA brings it up to the window.",
+                );
+                let mut t = TARGETS.iter().position(|&f| f == g.target_fps).unwrap_or(0);
+                if row(
+                    "opt_target",
+                    right,
+                    top,
+                    "Automatic resolution: hold",
+                    &["Off", "30", "60", "90", "120", "144"],
+                    &mut t,
+                ) {
+                    g.target_fps = TARGETS[t];
+                }
+                note(
+                    right,
+                    top + 62.0,
+                    "Lowers the render scale (then detail) when",
+                );
+                note(
+                    right,
+                    top + 80.0,
+                    "the frame rate drops; raises it again after.",
+                );
+                let mut m = g.min_render_scale;
+                if ui.slider(
+                    "opt_min_scale",
+                    Rect::from_min_size(pos2(right, top + 110.0), vec2(col_w, 44.0)),
+                    "Lowest render scale",
+                    &format!("{:.0} %  ({})", m * 100.0, px(m)),
+                    &mut m,
+                    0.5..=1.0,
+                ) {
+                    g.min_render_scale = (m * 20.0).round() / 20.0;
+                }
+                let now_line = if g.target_fps > 0 {
+                    format!(
+                        "Now: {:.0} % at {:.0} fps (holding {})",
+                        live.drawn_scale * 100.0,
+                        live.fps,
+                        g.target_fps
+                    )
+                } else {
+                    format!(
+                        "Now: {:.0} % at {:.0} fps (automatic off)",
+                        live.drawn_scale * 100.0,
+                        live.fps
+                    )
+                };
+                ui.label(
+                    pos2(right, top + 190.0),
+                    Align2::LEFT_TOP,
+                    &now_line,
+                    "body",
+                );
+            }
+            2 => {
+                let s = &mut o.sound;
+                let rows: [(&str, &str, &mut f32); 7] = [
+                    ("opt_master", "Master", &mut s.master),
+                    ("opt_soundtrack", "Music", &mut s.soundtrack),
+                    ("opt_bard", "Bard songs", &mut s.bard),
+                    ("opt_musicians", "Town musicians", &mut s.musicians),
+                    (
+                        "opt_effects",
+                        "Effects (fights, steps, spells)",
+                        &mut s.effects,
+                    ),
+                    (
+                        "opt_ambience",
+                        "Ambience (wind, birds, towns)",
+                        &mut s.ambience,
+                    ),
+                    ("opt_ui", "Interface", &mut s.interface),
+                ];
+                for (i, (id, label, v)) in rows.into_iter().enumerate() {
+                    let (x, y) = if i < 4 {
+                        (left, top + i as f32 * 72.0)
+                    } else {
+                        (right, top + (i - 4) as f32 * 72.0)
+                    };
+                    let mut k = *v;
+                    if ui.slider(
+                        id,
+                        Rect::from_min_size(pos2(x, y), vec2(col_w, 44.0)),
+                        label,
+                        &format!("{:.0} %", k * 100.0),
+                        &mut k,
+                        0.0..=1.0,
+                    ) {
+                        *v = (k * 100.0).round() / 100.0;
+                    }
+                }
+                note(
+                    left,
+                    top + 300.0,
+                    "Bard songs: your own and your friends' weaving.",
+                );
+                note(
+                    left,
+                    top + 320.0,
+                    "Town musicians play among the world's sounds.",
+                );
+            }
+            3 => self.controls(&ui, frame, o, left, right, top, col_w),
+            _ => {
+                let i = &mut o.interface;
+                let mut v = on_off(i.combat_numbers);
+                if row(
+                    "opt_numbers",
+                    left,
+                    top,
+                    "Damage and healing numbers",
+                    &["Off", "On"],
+                    &mut v,
+                ) {
+                    i.combat_numbers = v == 1;
+                }
+                let mut v = on_off(i.show_fps);
+                if row(
+                    "opt_fps",
+                    left,
+                    top + 100.0,
+                    "Frame rate in the corner",
+                    &["Off", "On"],
+                    &mut v,
+                ) {
+                    i.show_fps = v == 1;
+                }
+            }
+        }
+        let by = panel.max.y - 72.0;
+        let mut out = UiOut::Stay;
+        if ui
+            .button(
+                "opt_defaults",
+                Rect::from_min_size(pos2(left, by), vec2(230.0, 46.0)),
+                "This page's defaults",
+                ButtonKind::Normal,
+                true,
+            )
+            .clicked
+        {
+            let d = Options::default();
+            match self.page {
+                0 => o.display = d.display,
+                1 => o.graphics = d.graphics,
+                2 => o.sound = d.sound,
+                3 => o.controls = d.controls,
+                _ => o.interface = d.interface,
+            }
+            self.listening = None;
+        }
+        let done = ui
+            .button(
+                "opt_done",
+                Rect::from_min_size(pos2(panel.max.x - 44.0 - 200.0, by), vec2(200.0, 46.0)),
+                "Done",
+                ButtonKind::Primary,
+                true,
+            )
+            .clicked;
+        let esc = frame
+            .ui
+            .ctx()
+            .input(|i| i.key_pressed(engine::egui::Key::Escape));
+        if esc && self.listening.is_some() {
+            self.listening = None;
+        } else if done || esc {
+            self.open = false;
+            self.listening = None;
+            out = UiOut::Closed;
+        }
+        if out == UiOut::Stay && *o != before {
+            out = UiOut::Changed;
+        }
+        out
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn controls(
+        &mut self,
+        ui: &engine::ui_skin::SkinUi,
+        frame: &Frame,
+        o: &mut Options,
+        left: f32,
+        right: f32,
+        top: f32,
+        col_w: f32,
+    ) {
+        let c = &mut o.controls;
+        let mut k = c.look_speed;
+        if ui.slider(
+            "opt_look",
+            Rect::from_min_size(pos2(left, top), vec2(col_w, 44.0)),
+            "Mouse look speed",
+            &format!("{:.0} %", k / 0.15 * 100.0),
+            &mut k,
+            LOOK_SPEED.0..=LOOK_SPEED.1,
+        ) {
+            c.look_speed = (k * 100.0).round() / 100.0;
+        }
+        let mut v = usize::from(c.invert_y);
+        ui.label(
+            pos2(right, top - 4.0),
+            Align2::LEFT_TOP,
+            "Invert mouse",
+            "caption",
+        );
+        if ui.choice(
+            "opt_invert",
+            Rect::from_min_size(pos2(right, top + 18.0), vec2(col_w, 32.0)),
+            &["Off", "On"],
+            &mut v,
+        ) {
+            c.invert_y = v == 1;
+        }
+        // A key for the action we wait on: the first key pressed binds it.
+        if let Some(a) = self.listening {
+            if let Some(key) = frame.input.last_key_down() {
+                c.bind(a, key);
+                self.listening = None;
+            }
+        }
+        let keys = c.keys();
+        let all = Action::all();
+        let per = all.len().div_ceil(2);
+        let y0 = top + 66.0;
+        for (i, a) in all.iter().enumerate() {
+            let (x, y) = if i < per {
+                (left, y0 + i as f32 * 30.0)
+            } else {
+                (right, y0 + (i - per) as f32 * 30.0)
+            };
+            let r = Rect::from_min_size(pos2(x, y), vec2(col_w, 27.0));
+            let waiting = self.listening == Some(*a);
+            let kind = if waiting {
+                ButtonKind::Primary
+            } else {
+                ButtonKind::Normal
+            };
+            if ui.button(("opt_key", i), r, "", kind, true).clicked {
+                self.listening = if waiting { None } else { Some(*a) };
+            }
+            ui.label(
+                pos2(r.min.x + 14.0, r.center().y),
+                Align2::LEFT_CENTER,
+                &a.label(),
+                "body",
+            );
+            let key = if waiting {
+                "press a key".to_string()
+            } else {
+                keys.get(*a).as_str().to_string()
+            };
+            ui.label(
+                pos2(r.max.x - 14.0, r.center().y),
+                Align2::RIGHT_CENTER,
+                &key,
+                "value",
+            );
+        }
+        let fixed_y = y0 + per as f32 * 30.0 + 6.0;
+        ui.label(
+            pos2(left, fixed_y),
+            Align2::LEFT_TOP,
+            "Fixed: Escape menu / clear target, ` auto-attack, Ctrl+Enter full screen, right mouse turns, left mouse looks round.",
+            "quiet",
+        );
+    }
+}
+
+/// The player's settings for the whole run: the values, where they are
+/// kept and the screen. `main.rs` holds one and shares it between the title,
+/// the front end and the world.
+pub struct Prefs {
+    pub opts: Options,
+    /// `None` in a test run: nothing is kept.
+    path: Option<std::path::PathBuf>,
+    pub ui: OptionsUi,
+    /// The last save failed: shown on the screen and in the corner until a
+    /// save works.
+    pub problem: Option<String>,
+    /// The values as last applied to the world.
+    applied: Option<Options>,
+}
+
+impl Prefs {
+    /// Reads the settings (`path` from `options::path`). A file that cannot
+    /// be read is an error that names it.
+    pub fn load(path: Option<std::path::PathBuf>) -> Result<Prefs, String> {
+        let opts = match &path {
+            Some(p) => Options::load(p)?,
+            None => Options::default(),
+        };
+        Ok(Prefs {
+            opts,
+            path,
+            ui: OptionsUi::default(),
+            problem: None,
+            applied: None,
+        })
+    }
+
+    pub fn path(&self) -> Option<&std::path::Path> {
+        self.path.as_deref()
+    }
+
+    fn save(&mut self) {
+        if let Some(p) = &self.path {
+            self.problem = self
+                .opts
+                .save(p)
+                .err()
+                .map(|e| format!("Settings not saved: {e}"));
+        }
+    }
+
+    /// Every frame, before anything is drawn: display and graphics into the
+    /// world where they changed, and Ctrl+Enter's full screen into the
+    /// settings (kept at once).
+    pub fn keep_in_step(&mut self, world: &mut World) -> EngineResult<()> {
+        if self.applied.is_some() && world.fullscreen() != self.opts.display.fullscreen {
+            self.opts.display.fullscreen = world.fullscreen();
+            if let Some(a) = &mut self.applied {
+                a.display.fullscreen = world.fullscreen();
+            }
+            self.save();
+        }
+        if self.applied.as_ref() != Some(&self.opts) {
+            self.opts.apply_view(world, self.applied.as_ref())?;
+            self.applied = Some(self.opts.clone());
+        }
+        Ok(())
+    }
+
+    /// The screen, while open: edits, applies and keeps (on Done). Returns
+    /// what happened.
+    pub fn screen(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        skin: &UiSkin,
+    ) -> EngineResult<UiOut> {
+        if !self.ui.open {
+            return Ok(UiOut::Stay);
+        }
+        let live = Live {
+            fps: frame.fps,
+            drawn_scale: world.render_scale(),
+            window: (frame.width, frame.height),
+        };
+        let out = self.ui.frame(frame, skin, frame.time, &mut self.opts, live);
+        if let Some(p) = &self.problem {
+            let ui = frame.ui.skin(skin, frame.time).design_height(900.0);
+            let s = ui.size();
+            ui.label(
+                pos2(s.x * 0.5, s.y * 0.5 + PANEL.1 * 0.5 + 14.0),
+                Align2::CENTER_TOP,
+                p,
+                "body",
+            );
+        }
+        if out != UiOut::Stay {
+            self.keep_in_step(world)?;
+        }
+        if out == UiOut::Closed {
+            self.save();
+        }
+        Ok(out)
+    }
+
+    /// The corner line (Interface: frame rate), and a failed save.
+    pub fn overlay(&self, world: &World, frame: &Frame, skin: &UiSkin) {
+        if !self.opts.interface.show_fps && self.problem.is_none() {
+            return;
+        }
+        let ui = frame.ui.skin(skin, frame.time).design_height(900.0);
+        let s = ui.size();
+        let mut y = 8.0;
+        if self.opts.interface.show_fps {
+            ui.label(
+                pos2(s.x - 12.0, y),
+                Align2::RIGHT_TOP,
+                &format!(
+                    "{:.0} fps  {:.0} %",
+                    frame.fps,
+                    world.render_scale() * 100.0
+                ),
+                "quiet",
+            );
+            y += 20.0;
+        }
+        if let Some(p) = &self.problem {
+            ui.label(pos2(s.x - 12.0, y), Align2::RIGHT_TOP, p, "quiet");
+        }
+    }
+}

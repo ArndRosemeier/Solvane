@@ -48,6 +48,8 @@ use solvane_game::look::{LightFile, RegionLight};
 use solvane_game::loot_click::{Clicked, LootClick};
 use solvane_game::nav::WalkMap;
 use solvane_game::numbers::{NumberKind, Numbers};
+use solvane_game::options::{self, Action, Keys, Levels};
+use solvane_game::options_ui::Prefs;
 use solvane_game::pick::{self, Pickable, Picked, Plate};
 use solvane_game::portals::{self, PortalLooks, Portals, Stone};
 use solvane_game::quest_ui::QuestUi;
@@ -65,8 +67,10 @@ use solvane_rules::fight::{Cause, FightEvent};
 use solvane_rules::quests::QuestBook;
 use solvane_rules::save::{default_save_root, now_s, CharacterSave, SaveDir, WorldSave};
 use solvane_rules::{Rules, UnitId};
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::sync::Arc;
 
 const WIDTH: u32 = 1376;
@@ -309,8 +313,8 @@ fn click_pick(
     })
 }
 
-/// The fight keys: Tab targets the next foe, 1..0 use the abilities on the
-/// arc, ` (backtick) toggles auto-attack, Escape clears the target
+/// The fight keys (as bound in Settings): Tab targets the next foe, 1..0
+/// use the abilities on the arc, ` (backtick) toggles auto-attack, Escape clears the target
 /// (`data/ui.json` controls). Engine's keys lack ` and Escape, so those
 /// come from egui.
 fn combat_intents(
@@ -318,25 +322,16 @@ fn combat_intents(
     ctx: &engine::egui::Context,
     slots: &[String],
     auto_attack: bool,
+    keys: &Keys,
 ) -> (Vec<Intent>, Vec<bool>) {
     let mut out = vec![];
-    if input.pressed(Key::Tab) {
+    if input.pressed(keys.get(Action::NextTarget)) {
         out.push(Intent::TabTarget);
     }
-    const DIGITS: [Key; 10] = [
-        Key::Digit1,
-        Key::Digit2,
-        Key::Digit3,
-        Key::Digit4,
-        Key::Digit5,
-        Key::Digit6,
-        Key::Digit7,
-        Key::Digit8,
-        Key::Digit9,
-        Key::Digit0,
-    ];
+    // 1..0 by default (Settings, Controls).
+    let abilities = keys.abilities();
     let mut held = vec![false; slots.len()];
-    for (i, k) in DIGITS.iter().enumerate().take(slots.len()) {
+    for (i, k) in abilities.iter().enumerate().take(slots.len()) {
         held[i] = input.down(*k);
         if input.pressed(*k) {
             out.push(Intent::UseAbility(slots[i].clone()));
@@ -406,15 +401,28 @@ struct Controls {
 }
 
 impl Controls {
-    fn intents(&mut self, input: &Input, dt: f32, yaw: f32, cam: &mut Cam) -> Vec<Intent> {
+    /// `keys`, `look_speed` (degrees per mouse count) and `invert_y` come
+    /// from Settings.
+    fn intents(
+        &mut self,
+        input: &Input,
+        dt: f32,
+        yaw: f32,
+        cam: &mut Cam,
+        keys: &Keys,
+        look_speed: f32,
+        invert_y: bool,
+    ) -> Vec<Intent> {
         let mut out = vec![];
+        let k = |a: Action| keys.get(a);
         let look = input.mouse_down(MouseButton::Right);
         let orbit = input.mouse_down(MouseButton::Left);
-        let (dx, dy) = input.look_delta(0.15);
+        let (dx, dy) = input.look_delta(look_speed);
+        let dy = if invert_y { -dy } else { dy };
         // A/D turn; with the right mouse held they step aside instead.
-        let ad = input.axis(Key::A, Key::D);
+        let ad = input.axis(k(Action::TurnLeft), k(Action::TurnRight));
         let mut new_yaw = yaw;
-        let mut right = input.axis(Key::Q, Key::E);
+        let mut right = input.axis(k(Action::StepLeft), k(Action::StepRight));
         if look {
             right = (right + ad).clamp(-1.0, 1.0);
             new_yaw += dx;
@@ -429,7 +437,14 @@ impl Controls {
         if angle_diff(new_yaw, yaw).abs() > 0.01 {
             out.push(Intent::Face { yaw_deg: new_yaw });
         }
-        let mut forward = input.axis(Key::S, Key::W) + input.axis(Key::Down, Key::Up);
+        // The arrow keys walk too, unless Settings gave them to something else.
+        let arrows = !Action::all()
+            .into_iter()
+            .any(|a| matches!(keys.get(a), Key::Up | Key::Down));
+        let mut forward = input.axis(k(Action::Back), k(Action::Forward));
+        if arrows {
+            forward += input.axis(Key::Down, Key::Up);
+        }
         if look && orbit {
             forward = 1.0; // both buttons run forward
         }
@@ -441,20 +456,20 @@ impl Controls {
                 self.auto_run = false;
             }
         }
-        let walk = input.down(Key::Shift);
+        let walk = input.down(k(Action::Walk));
         if walk != self.walk {
             out.push(Intent::Walk(walk));
             self.walk = walk;
         }
-        if input.pressed(Key::R) {
+        if input.pressed(k(Action::AutoRun)) {
             self.auto_run = !self.auto_run;
             out.push(Intent::AutoRun(self.auto_run));
         }
-        if input.pressed(Key::Space) {
+        if input.pressed(k(Action::Jump)) {
             out.push(Intent::Jump);
         }
         // In deep water: Space rises, C dives (the host uses it only afloat).
-        let rise = f32::from(input.down(Key::Space)) - f32::from(input.down(Key::C));
+        let rise = f32::from(input.down(k(Action::Jump))) - f32::from(input.down(k(Action::Dive)));
         if rise != self.rise {
             out.push(Intent::Rise(rise));
             self.rise = rise;
@@ -896,10 +911,30 @@ fn main() -> EngineResult<()> {
     let rules: &'static Rules =
         Box::leak(Box::new(Rules::load(root().join("../data")).map_err(bad)?));
     check_assets()?;
-    let settings = Settings::default()
-        .window(WIDTH, HEIGHT)
-        .vsync(false)
-        .quality(Quality::High);
+    // The player's settings (Settings screen; options.json beside the saves).
+    // Test runs play on the defaults and keep nothing (SOLVANE_OPTIONS=<file>
+    // gives them a file).
+    let test_run = std::env::var_os("ENGINE_VERIFY").is_some() || setting("SOLVANE_DEMO").is_some();
+    let prefs = Rc::new(RefCell::new(
+        Prefs::load(options::path(&default_save_root(), test_run)).map_err(bad)?,
+    ));
+    if let Some(p) = prefs.borrow().path() {
+        println!("solvane: settings in {}", p.display());
+    }
+    // SOLVANE_OPTIONS_SHOT=<page>: the Settings screen opens on that page
+    // (Display, Graphics, Sound, Controls, Interface), for verify shots;
+    // =all turns to the next page every 3 s.
+    let options_shot = setting("SOLVANE_OPTIONS_SHOT");
+    if let Some(page) = &options_shot {
+        prefs.borrow_mut().ui.show_page(page);
+    }
+    let settings = prefs.borrow().opts.startup(
+        Settings::default()
+            .window(WIDTH, HEIGHT)
+            .vsync(false)
+            .quality(Quality::High),
+    );
+    let options_skin = UiSkin::load(root().join("ui/skin.json"))?;
     // Verify runs and the demos go straight into the world with the default
     // character; SOLVANE_DEMO=front scripts the front end instead (create a
     // character, enter the world, save). SOLVANE_PLAY=<name> enters with a
@@ -908,7 +943,8 @@ fn main() -> EngineResult<()> {
     let front_demo = demo.as_deref() == Some("front");
     // SOLVANE_DEMO=title: the title screen, a plate picked by key at 8 s and
     // New Character chosen at 12 s (verify shots of the opening and the way
-    // out); SOLVANE_TITLE_PICK=continue shoots the shatter instead.
+    // out); SOLVANE_TITLE_PICK=continue shoots the shatter instead,
+    // =settings opens the Settings screen over the room.
     let title_demo = demo.as_deref() == Some("title");
     let direct = (std::env::var_os("ENGINE_VERIFY").is_some() || demo.is_some())
         && !front_demo
@@ -963,6 +999,7 @@ fn main() -> EngineResult<()> {
             if title_demo {
                 let pick = match setting("SOLVANE_TITLE_PICK").as_deref() {
                     Some("continue") => TitleOut::Continue,
+                    Some("settings") => TitleOut::Settings,
                     _ => TitleOut::NewCharacter,
                 };
                 // SOLVANE_TITLE_PICK=none: no pick, the room plays on
@@ -1000,9 +1037,15 @@ fn main() -> EngineResult<()> {
             .load_character(&solvane_rules::save::slug(&name), version())
             .map_err(bad)?;
         front = None;
-        play = Some(start_play(rules, Some(c), false, coop.clone())?);
+        play = Some(start_play(
+            rules,
+            Some(c),
+            false,
+            coop.clone(),
+            prefs.clone(),
+        )?);
     } else if direct {
-        play = Some(start_play(rules, None, false, coop.clone())?);
+        play = Some(start_play(rules, None, false, coop.clone(), prefs.clone())?);
     }
     let mut entering: Option<(CharacterSave, Coop, u32)> = None;
     let mute = muted()?;
@@ -1032,8 +1075,21 @@ fn main() -> EngineResult<()> {
             world.set_hitch_ms(25.0);
             world.set_hitch_log(Some(log));
         }
+        // The player's display and graphics settings, and Ctrl+Enter's full screen kept.
+        prefs.borrow_mut().keep_in_step(world)?;
         if let Some(p) = play.as_mut() {
-            return p(world, frame);
+            let r = p(world, frame);
+            prefs.borrow().overlay(world, frame, &options_skin);
+            return r;
+        }
+        {
+            // The front end has the theme only: master and music levels.
+            let p = prefs.borrow();
+            world
+                .audio_mut()
+                .set_master_volume(Levels::gain(p.opts.sound.master));
+            front_music.set_level(p.opts.sound.soundtrack);
+            p.overlay(world, frame, &options_skin);
         }
         let Some(f) = front.as_mut() else {
             return Ok(());
@@ -1057,7 +1113,7 @@ fn main() -> EngineResult<()> {
                     t.leave(world);
                 }
                 front_music.stop(world, 4.0);
-                play = Some(start_play(rules, Some(c), front_demo, how)?);
+                play = Some(start_play(rules, Some(c), front_demo, how, prefs.clone())?);
             }
             return Ok(());
         }
@@ -1071,11 +1127,28 @@ fn main() -> EngineResult<()> {
                 // The front end's chamber is built (and its figure dressed)
                 // while the title shows, so the glide finds it ready.
                 f.prepare(world, frame.time)?;
+                // The Settings plate opens the Settings screen over the
+                // room; the plates wait under it.
+                let settings_open = prefs.borrow().ui.open;
+                t.set_listening(!settings_open);
                 let out = t.frame(world, frame, &light)?;
+                if settings_open {
+                    if options_shot.as_deref() == Some("all") {
+                        let pages = solvane_game::options_ui::PAGES;
+                        let page = pages[(frame.time / 3.0) as usize % pages.len()];
+                        prefs.borrow_mut().ui.show_page(page);
+                    }
+                    prefs.borrow_mut().screen(world, frame, &options_skin)?;
+                }
+                if out == TitleOut::Settings {
+                    prefs.borrow_mut().ui.show();
+                    return Ok(());
+                }
                 if out == TitleOut::Stay {
                     return Ok(());
                 }
                 let open = match out {
+                    TitleOut::Settings => return Ok(()),
                     TitleOut::Quit => {
                         world.request_exit();
                         None
@@ -1145,6 +1218,7 @@ fn start_play(
     character: Option<CharacterSave>,
     front_demo: bool,
     coop: Coop,
+    prefs: Rc<RefCell<Prefs>>,
 ) -> EngineResult<Play> {
     // SOLVANE_DEMO=coop: a friend joins from this same process and fights
     // beside the bot; coop-guest: this screen is the guest of a host world
@@ -2180,7 +2254,7 @@ fn start_play(
             world.set_weathering(Weathering::new(0.6, 0.7)?.edge_width(0.05)?);
             world.set_camera_lens(FOV_Y, 0.1);
             world.set_sim_rate(Some(TICK_HZ))?;
-            sounds.mix(world);
+            sounds.mix(world, &prefs.borrow().opts.sound);
             // The cats' crowds (a far model per coat) are made here, under
             // the loading screen, not when the first town is drawn.
             towns.prepare_animals(world)?;
@@ -2493,6 +2567,7 @@ fn start_play(
             && !aug_ui.open
             && !map_ui.open
             && portal_menu.is_none()
+            && !prefs.borrow().ui.open
         {
             paused = !paused;
         }
@@ -2611,12 +2686,36 @@ fn start_play(
                 }
             }
         }
+        // The player's settings this frame: keys, mouse, levels, numbers.
+        let (keys, look_speed, invert_y, levels) = {
+            let p = prefs.borrow();
+            let c = &p.opts.controls;
+            numbers.on = match setting("SOLVANE_NUMBERS").as_deref() {
+                Some("off") => false,
+                Some("on") => true,
+                _ => p.opts.interface.combat_numbers,
+            };
+            (c.keys(), c.look_speed, c.invert_y, p.opts.sound.clone())
+        };
+        sounds.mix(world, &levels);
+        soundtrack.set_level(levels.soundtrack);
+        bard_music.set_level(levels.bard);
         if !demo && !paused {
             let me_xz = world.world_transform(me)?.w_axis.truncate();
-            map_ui.keys(frame, [me_xz.x, me_xz.z]);
-            inv_ui.keys(&frame.input);
-            aug_ui.keys(&frame.input, frame.ui.ctx());
-            for i in quest_ui.keys(&frame.input, frame.ui.ctx(), talk_near.as_deref()) {
+            map_ui.keys(frame, [me_xz.x, me_xz.z], keys.get(Action::Map));
+            inv_ui.keys(
+                &frame.input,
+                keys.get(Action::Inventory),
+                keys.get(Action::Bags),
+            );
+            aug_ui.keys(&frame.input, frame.ui.ctx(), keys.get(Action::Augments));
+            for i in quest_ui.keys(
+                &frame.input,
+                frame.ui.ctx(),
+                talk_near.as_deref(),
+                keys.get(Action::Journal),
+                keys.get(Action::Talk),
+            ) {
                 session.act(&mut host, who, i);
             }
         }
@@ -2631,7 +2730,15 @@ fn start_play(
         let mut click_at: Option<Vec2> = None;
         if !demo && !paused {
             let yaw = host.player(who).map_or(0.0, |p| p.yaw_deg);
-            for i in controls.intents(&frame.input, frame.dt, yaw, &mut cam) {
+            for i in controls.intents(
+                &frame.input,
+                frame.dt,
+                yaw,
+                &mut cam,
+                &keys,
+                look_speed,
+                invert_y,
+            ) {
                 session.act(&mut host, who, i);
             }
             click_at = click.update(
@@ -2642,7 +2749,7 @@ fn start_play(
                 frame.dt,
             );
             let (fight_keys, h) =
-                combat_intents(&frame.input, frame.ui.ctx(), &slot_ids, auto_attack);
+                combat_intents(&frame.input, frame.ui.ctx(), &slot_ids, auto_attack, &keys);
             held = h;
             for i in fight_keys {
                 match i {
@@ -2792,7 +2899,15 @@ fn start_play(
             })?;
             parts.mark(world, "townsfolk");
             // The towns' bands: out in their hours, a piece when someone is near, then a rest.
-            folk.tick_music(world, hour, day as u64, now, feet, music_demo)?;
+            folk.tick_music(
+                world,
+                hour,
+                day as u64,
+                now,
+                feet,
+                music_demo,
+                sounds.musicians_level(&levels),
+            )?;
             parts.mark(world, "musicians");
             let bands: Vec<String> = (folk.bands())
                 .map(|b| {
@@ -3835,7 +3950,9 @@ fn start_play(
         {
             let typing = frame.ui.ctx().wants_keyboard_input();
             let gate_on = (slot_ids.iter()).find(|id| gate_spells.contains(*id));
-            if let (Some(id), true, false) = (gate_on, frame.input.pressed(Key::G), typing) {
+            if let (Some(id), true, false) =
+                (gate_on, frame.input.pressed(keys.get(Action::Gate)), typing)
+            {
                 portal_menu = Some(id.clone());
             }
         }
@@ -4389,16 +4506,24 @@ fn start_play(
                 };
                 let invite = matches!(session, Session::Solo);
                 let gm = host.player(who).is_some_and(|p| p.kit.gm);
-                match game_menu(
-                    frame,
-                    &menu_skin,
-                    now,
-                    host.calm(),
-                    saved_at,
-                    invite,
-                    line.as_deref(),
-                    gm,
-                ) {
+                // Settings open over the menu; Done (or Escape) comes back to it.
+                let pick = if prefs.borrow().ui.open {
+                    prefs.borrow_mut().screen(world, frame, &menu_skin)?;
+                    None
+                } else {
+                    game_menu(
+                        frame,
+                        &menu_skin,
+                        now,
+                        host.calm(),
+                        saved_at,
+                        invite,
+                        line.as_deref(),
+                        gm,
+                    )
+                };
+                match pick {
+                    Some(MenuPick::Settings) => prefs.borrow_mut().ui.show(),
                     Some(MenuPick::Gm) => {
                         session.act(&mut host, who, Intent::Gm(!gm));
                         combat_hud.say(
@@ -4590,6 +4715,7 @@ enum MenuPick {
     Gm,
     Invite,
     Resume,
+    Settings,
     Save,
     ToMenu,
     Quit,
@@ -4612,7 +4738,7 @@ fn game_menu(
     let ui = frame.ui.skin(skin, now).design_height(900.0);
     let s = ui.size();
     ui.dim(0.55);
-    let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.5), vec2(340.0, 566.0));
+    let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.5), vec2(340.0, 632.0));
     ui.block("game_menu", panel);
     ui.titled_panel(panel, "Paused");
     let b = |k: f32| {
@@ -4629,7 +4755,13 @@ fn game_menu(
         pick = Some(MenuPick::Resume);
     }
     if ui
-        .button("gm_save", b(1.0), "Save", ButtonKind::Normal, calm)
+        .button("gm_settings", b(1.0), "Settings", ButtonKind::Normal, true)
+        .clicked
+    {
+        pick = Some(MenuPick::Settings);
+    }
+    if ui
+        .button("gm_save", b(2.0), "Save", ButtonKind::Normal, calm)
         .clicked
     {
         pick = Some(MenuPick::Save);
@@ -4637,7 +4769,7 @@ fn game_menu(
     if ui
         .button(
             "gm_menu",
-            b(2.0),
+            b(3.0),
             "Save and quit to menu",
             ButtonKind::Normal,
             true,
@@ -4649,7 +4781,7 @@ fn game_menu(
     if ui
         .button(
             "gm_quit",
-            b(3.0),
+            b(4.0),
             "Save and quit game",
             ButtonKind::Danger,
             true,
@@ -4662,7 +4794,7 @@ fn game_menu(
         && ui
             .button(
                 "gm_invite",
-                b(4.0),
+                b(5.0),
                 "Invite friends",
                 ButtonKind::Normal,
                 true,
@@ -4679,14 +4811,14 @@ fn game_menu(
         "GM powers: off"
     };
     if ui
-        .button("gm_gm", b(5.0), gm_label, ButtonKind::Normal, true)
+        .button("gm_gm", b(6.0), gm_label, ButtonKind::Normal, true)
         .clicked
     {
         pick = Some(MenuPick::Gm);
     }
     if let Some(line) = coop {
         ui.label(
-            pos2(panel.center().x, b(4.0).center().y),
+            pos2(panel.center().x, b(5.0).center().y),
             Align2::CENTER_CENTER,
             line,
             "body",

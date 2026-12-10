@@ -133,6 +133,10 @@ struct Playing {
     told: Wanted,
     /// Seconds since the last song stopped.
     quiet_s: f32,
+    /// Its volume from the data (own or another's), before the player's level.
+    base: f32,
+    /// The volume Engine plays it at now.
+    applied: f32,
 }
 
 impl Playing {
@@ -167,6 +171,8 @@ pub struct BardMusic {
     gestures: Vec<(UnitId, Gesture)>,
     started: u32,
     seed: u32,
+    /// The player's bard-song level as a gain (Settings, `options::Levels`).
+    level: f32,
 }
 
 impl BardMusic {
@@ -178,7 +184,13 @@ impl BardMusic {
             gestures: vec![],
             started: 0,
             seed,
+            level: 1.0,
         })
+    }
+
+    /// The player's bard-song level, 0..1 (Settings); every weave follows it.
+    pub fn set_level(&mut self, level: f32) {
+        self.level = crate::options::Levels::gain(level);
     }
 
     /// How many bards are heard now.
@@ -221,13 +233,18 @@ impl BardMusic {
             let at = match at {
                 Some(at) => at,
                 None if want.any_song() || !mine.is_empty() => {
+                    let base = if heard.own {
+                        rules.volume
+                    } else {
+                        rules.others_volume
+                    };
                     let play = if heard.own {
-                        PlaySound::ambient().reverb(0.0).volume(rules.volume)
+                        PlaySound::ambient().reverb(0.0).volume(base * self.level)
                     } else if let Some(body) = heard.body {
                         PlaySound::following(body)
                             .range(rules.near_m, rules.range_m)
                             .doppler(0.0)
-                            .volume(rules.others_volume)
+                            .volume(base * self.level)
                     } else {
                         // Not drawn, so nowhere to hear them from; they start when they are.
                         continue;
@@ -246,12 +263,18 @@ impl BardMusic {
                         say,
                         told: Wanted::default(),
                         quiet_s: 0.0,
+                        base,
+                        applied: base * self.level,
                     });
                     self.playing.len() - 1
                 }
                 None => continue,
             };
             let p = &mut self.playing[at];
+            if (p.applied - p.base * self.level).abs() > 1e-3 {
+                p.applied = p.base * self.level;
+                world.audio_mut().set_volume(p.sound, p.applied);
+            }
             let mut alive = p.tell(want).is_ok();
             for gesture in mine {
                 alive &= p.say.send(Say::Gesture(gesture)).is_ok();

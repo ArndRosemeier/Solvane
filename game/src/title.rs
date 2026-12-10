@@ -26,6 +26,8 @@ pub enum TitleOut {
     NewCharacter,
     /// The character list with "Join a friend" open.
     Join,
+    /// The Settings screen over the room (the title stays).
+    Settings,
     Quit,
 }
 
@@ -36,6 +38,7 @@ enum Item {
     Characters,
     New,
     Join,
+    Settings,
     Quit,
 }
 
@@ -46,6 +49,7 @@ impl Item {
             Item::Characters => "Characters",
             Item::New => "New Character",
             Item::Join => "Join a Friend",
+            Item::Settings => "Settings",
             Item::Quit => "Quit",
         }
     }
@@ -55,6 +59,7 @@ impl Item {
             Item::Characters => TitleOut::Characters,
             Item::New => TitleOut::NewCharacter,
             Item::Join => TitleOut::Join,
+            Item::Settings => TitleOut::Settings,
             Item::Quit => TitleOut::Quit,
         }
     }
@@ -737,6 +742,8 @@ pub struct Title {
     /// The intro was skipped (a key or click): everything at its end state.
     skip: bool,
     leaving: Option<Leaving>,
+    /// The plates take the pointer and keys (not while the Settings screen is over them).
+    listening: bool,
     last_pointer: Option<engine::egui::Pos2>,
     still_since: f32,
     /// A scripted title screen (verify runs): at each age, step to the next
@@ -944,7 +951,7 @@ impl Title {
         if has_saves {
             items.extend([Item::Continue, Item::Characters]);
         }
-        items.extend([Item::New, Item::Join, Item::Quit]);
+        items.extend([Item::New, Item::Join, Item::Settings, Item::Quit]);
         let moons: Vec<MoonSpec> = light
             .moons
             .iter()
@@ -970,6 +977,7 @@ impl Title {
                 Item::Characters => "characters",
                 Item::New => "new",
                 Item::Join => "join",
+                Item::Settings => "settings",
                 Item::Quit => "quit",
             };
             Ok((item, pic(&format!("plate_{key}.png"))?))
@@ -1034,6 +1042,7 @@ impl Title {
             preloaded: false,
             skip: false,
             leaving: None,
+            listening: true,
             last_pointer: None,
             still_since: 0.0,
             script: vec![],
@@ -2297,6 +2306,12 @@ impl Title {
         Ok(())
     }
 
+    /// Whether the plates take the pointer and keys (`false` while the
+    /// Settings screen is open over the room).
+    pub fn set_listening(&mut self, on: bool) {
+        self.listening = on;
+    }
+
     pub fn frame(
         &mut self,
         world: &mut World,
@@ -2623,7 +2638,8 @@ impl Title {
                 continue;
             };
             p.rect = Some(hit);
-            if self.leaving.is_none() && pointer.is_some_and(|q| hit.contains(q)) {
+            if self.leaving.is_none() && self.listening && pointer.is_some_and(|q| hit.contains(q))
+            {
                 hovered = Some(i);
             }
         }
@@ -2637,7 +2653,7 @@ impl Title {
         let mut chosen = None;
         let input = &frame.input;
         let n = self.plates.len();
-        if self.leaving.is_none() && age >= INTRO_S && n > 0 {
+        if self.leaving.is_none() && self.listening && age >= INTRO_S && n > 0 {
             if input.pressed(Key::Right) || input.pressed(Key::Down) {
                 self.selected = (self.selected + 1) % n;
                 self.hovered = None;
@@ -2720,6 +2736,10 @@ impl Title {
             "quiet",
         );
         drop(ui);
+        // Settings opens over the room: no way out.
+        if chosen == Some(Item::Settings) {
+            return Ok(TitleOut::Settings);
+        }
         if let Some(item) = chosen {
             self.leave_by(world, item, now)?;
         }

@@ -54,6 +54,8 @@ pub mod loot_click;
 pub mod musicians;
 pub mod nav;
 pub mod numbers;
+pub mod options;
+pub mod options_ui;
 pub mod outfit;
 pub mod pick;
 pub mod portals;

@@ -1,0 +1,594 @@
+//! The player's settings (the Settings screen, `options_ui`): display,
+//! graphics, sound levels per kind of sound, key bindings and interface
+//! choices. They are kept in `options.json` beside the saves
+//! (`default_save_root()`), so they last between runs.
+//!
+//! A missing file means the defaults (the first run). A file that cannot be
+//! read or holds a bad value is an error that names the file: no silent
+//! fallback. Test runs (verify, `SOLVANE_DEMO`) never read or write the
+//! player's file: they use the defaults, or `SOLVANE_OPTIONS=<path>`.
+//!
+//! `ENGINE_*` variables stay debug overrides on top (they beat these, as
+//! Engine documents); the game never depends on them.
+
+use engine::prelude::*;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+/// The file the settings live in.
+pub const FILE: &str = "options.json";
+
+/// Everything the Settings screen sets.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Options {
+    pub display: Display,
+    pub graphics: Graphics,
+    pub sound: Levels,
+    pub controls: Controls,
+    pub interface: Interface,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Display {
+    /// Borderless full screen at the desktop's resolution (Ctrl+Enter flips it too).
+    pub fullscreen: bool,
+    /// Wait for the screen's refresh (no tearing; caps the frame rate there).
+    pub vsync: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Graphics {
+    /// Engine quality preset: "low", "medium", "high" or "ultra".
+    pub quality: String,
+    /// The share of the window's width the 3D picture is drawn at (0.5..1);
+    /// TAA scales it up. With a target frame rate this is the most it draws at.
+    pub render_scale: f32,
+    /// The frame rate to hold (the automatic resolution): Engine lowers the
+    /// render scale first, then detail, and brings them back when there is
+    /// room. 0 = off.
+    pub target_fps: u32,
+    /// The lowest render scale the automatic resolution may go to (0.5..1).
+    pub min_render_scale: f32,
+    /// Temporal anti-aliasing (and the upscaling from the render scale).
+    pub taa: bool,
+}
+
+/// Volumes, 0..1 each, on top of the game's own mix (`data/sounds.json`
+/// `mix`, `data/soundtrack.json`, `data/music.json`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Levels {
+    pub master: f32,
+    /// The background music (recorded pieces).
+    pub soundtrack: f32,
+    /// Bards' songs (yours and your friends').
+    pub bard: f32,
+    /// Bands playing in towns and inns.
+    pub musicians: f32,
+    /// Fights, steps, spells, doors: the world's sounds.
+    pub effects: f32,
+    /// Wind, birds, water, town life.
+    pub ambience: f32,
+    /// Clicks and chimes of the interface.
+    pub interface: f32,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Controls {
+    /// Action id -> key name (Engine `Key::as_str`). Actions left out keep
+    /// their default key.
+    pub keys: BTreeMap<String, String>,
+    /// Mouse look speed: degrees per mouse count.
+    pub look_speed: f32,
+    /// Mouse up looks down.
+    pub invert_y: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Interface {
+    /// Damage and healing numbers rising from whoever was hit.
+    pub combat_numbers: bool,
+    /// The frame rate (and the render scale) in a corner.
+    pub show_fps: bool,
+}
+
+impl Default for Graphics {
+    fn default() -> Self {
+        // Target 60 and floor 0.8 (thread "sharp-centre rendering",
+        // 2026-12-10): at 0.67 the 4K picture went soft and hair dithered.
+        Graphics {
+            quality: "high".into(),
+            render_scale: 1.0,
+            target_fps: 60,
+            min_render_scale: 0.8,
+            taa: true,
+        }
+    }
+}
+
+impl Default for Levels {
+    fn default() -> Self {
+        Levels {
+            master: 1.0,
+            soundtrack: 1.0,
+            bard: 1.0,
+            musicians: 1.0,
+            effects: 1.0,
+            ambience: 1.0,
+            interface: 1.0,
+        }
+    }
+}
+
+impl Default for Controls {
+    fn default() -> Self {
+        Controls {
+            keys: BTreeMap::new(),
+            look_speed: 0.15,
+            invert_y: false,
+        }
+    }
+}
+
+impl Default for Interface {
+    fn default() -> Self {
+        Interface {
+            combat_numbers: true,
+            show_fps: false,
+        }
+    }
+}
+
+/// The frame rates the automatic resolution offers (0 = off).
+pub const TARGETS: [u32; 6] = [0, 30, 60, 90, 120, 144];
+/// The quality presets, in menu order.
+pub const QUALITIES: [&str; 4] = ["low", "medium", "high", "ultra"];
+/// Look speed range (degrees per count).
+pub const LOOK_SPEED: (f32, f32) = (0.04, 0.5);
+
+/// A thing a key does. The ids are what `options.json` stores.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Action {
+    Forward,
+    Back,
+    TurnLeft,
+    TurnRight,
+    StepLeft,
+    StepRight,
+    Walk,
+    AutoRun,
+    Jump,
+    Dive,
+    NextTarget,
+    Talk,
+    Inventory,
+    Bags,
+    Journal,
+    Map,
+    Augments,
+    Gate,
+    Ability(u8),
+}
+
+impl Action {
+    /// Every action, in the order the Controls page shows them.
+    pub fn all() -> Vec<Action> {
+        let mut v = vec![
+            Action::Forward,
+            Action::Back,
+            Action::TurnLeft,
+            Action::TurnRight,
+            Action::StepLeft,
+            Action::StepRight,
+            Action::Walk,
+            Action::AutoRun,
+            Action::Jump,
+            Action::Dive,
+            Action::NextTarget,
+            Action::Talk,
+            Action::Inventory,
+            Action::Bags,
+            Action::Journal,
+            Action::Map,
+            Action::Augments,
+            Action::Gate,
+        ];
+        v.extend((1..=10).map(Action::Ability));
+        v
+    }
+
+    pub fn id(self) -> String {
+        match self {
+            Action::Forward => "forward".into(),
+            Action::Back => "back".into(),
+            Action::TurnLeft => "turn_left".into(),
+            Action::TurnRight => "turn_right".into(),
+            Action::StepLeft => "step_left".into(),
+            Action::StepRight => "step_right".into(),
+            Action::Walk => "walk".into(),
+            Action::AutoRun => "auto_run".into(),
+            Action::Jump => "jump".into(),
+            Action::Dive => "dive".into(),
+            Action::NextTarget => "next_target".into(),
+            Action::Talk => "talk".into(),
+            Action::Inventory => "inventory".into(),
+            Action::Bags => "bags".into(),
+            Action::Journal => "journal".into(),
+            Action::Map => "map".into(),
+            Action::Augments => "augments".into(),
+            Action::Gate => "gate".into(),
+            Action::Ability(n) => format!("ability_{n}"),
+        }
+    }
+
+    pub fn label(self) -> String {
+        match self {
+            Action::Forward => "Forward".into(),
+            Action::Back => "Back".into(),
+            Action::TurnLeft => "Turn left".into(),
+            Action::TurnRight => "Turn right".into(),
+            Action::StepLeft => "Step left".into(),
+            Action::StepRight => "Step right".into(),
+            Action::Walk => "Walk (hold)".into(),
+            Action::AutoRun => "Auto-run".into(),
+            Action::Jump => "Jump / swim up".into(),
+            Action::Dive => "Dive".into(),
+            Action::NextTarget => "Next target".into(),
+            Action::Talk => "Talk".into(),
+            Action::Inventory => "Inventory".into(),
+            Action::Bags => "Bags".into(),
+            Action::Journal => "Quest journal".into(),
+            Action::Map => "Map".into(),
+            Action::Augments => "Augments".into(),
+            Action::Gate => "Gate (GM)".into(),
+            Action::Ability(n) => format!("Ability {n}"),
+        }
+    }
+
+    pub fn default_key(self) -> Key {
+        match self {
+            Action::Forward => Key::W,
+            Action::Back => Key::S,
+            Action::TurnLeft => Key::A,
+            Action::TurnRight => Key::D,
+            Action::StepLeft => Key::Q,
+            Action::StepRight => Key::E,
+            Action::Walk => Key::Shift,
+            Action::AutoRun => Key::R,
+            Action::Jump => Key::Space,
+            Action::Dive => Key::C,
+            Action::NextTarget => Key::Tab,
+            Action::Talk => Key::F,
+            Action::Inventory => Key::I,
+            Action::Bags => Key::B,
+            Action::Journal => Key::J,
+            Action::Map => Key::M,
+            Action::Augments => Key::K,
+            Action::Gate => Key::G,
+            Action::Ability(n) => match n {
+                1 => Key::Digit1,
+                2 => Key::Digit2,
+                3 => Key::Digit3,
+                4 => Key::Digit4,
+                5 => Key::Digit5,
+                6 => Key::Digit6,
+                7 => Key::Digit7,
+                8 => Key::Digit8,
+                9 => Key::Digit9,
+                _ => Key::Digit0,
+            },
+        }
+    }
+
+    fn from_id(id: &str) -> Option<Action> {
+        Action::all().into_iter().find(|a| a.id() == id)
+    }
+}
+
+/// The keys in force: the defaults with the player's changes.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Keys {
+    map: BTreeMap<Action, Key>,
+}
+
+impl Keys {
+    pub fn get(&self, a: Action) -> Key {
+        self.map.get(&a).copied().unwrap_or_else(|| a.default_key())
+    }
+
+    /// The ten ability keys, 1..10.
+    pub fn abilities(&self) -> [Key; 10] {
+        std::array::from_fn(|i| self.get(Action::Ability(i as u8 + 1)))
+    }
+}
+
+impl Controls {
+    /// The keys in force. The file was checked on load, so every name is known.
+    pub fn keys(&self) -> Keys {
+        let mut map = BTreeMap::new();
+        for (id, name) in &self.keys {
+            if let (Some(a), Some(k)) = (Action::from_id(id), Key::from_name(name)) {
+                map.insert(a, k);
+            }
+        }
+        Keys { map }
+    }
+
+    /// Bind `key` to `action`. An action that had `key` before takes the
+    /// key `action` had (a swap), so no key does two things.
+    pub fn bind(&mut self, action: Action, key: Key) {
+        let keys = self.keys();
+        let old = keys.get(action);
+        if old == key {
+            return;
+        }
+        if let Some(other) = Action::all()
+            .into_iter()
+            .find(|&a| a != action && keys.get(a) == key)
+        {
+            self.set(other, old);
+        }
+        self.set(action, key);
+    }
+
+    fn set(&mut self, action: Action, key: Key) {
+        if key == action.default_key() {
+            self.keys.remove(&action.id());
+        } else {
+            self.keys.insert(action.id(), key.as_str().to_string());
+        }
+    }
+}
+
+impl Options {
+    /// Every value in range and every key known; the message says which is not.
+    pub fn check(&self) -> Result<(), String> {
+        let g = &self.graphics;
+        if !QUALITIES.contains(&g.quality.as_str()) {
+            return Err(format!(
+                "graphics.quality `{}`: use one of {}",
+                g.quality,
+                QUALITIES.join(", ")
+            ));
+        }
+        let unit = |name: &str, v: f32, lo: f32, hi: f32| -> Result<(), String> {
+            if v.is_finite() && (lo..=hi).contains(&v) {
+                Ok(())
+            } else {
+                Err(format!("{name} {v} must be within {lo}..{hi}"))
+            }
+        };
+        unit("graphics.render_scale", g.render_scale, 0.5, 1.0)?;
+        unit("graphics.min_render_scale", g.min_render_scale, 0.5, 1.0)?;
+        if !TARGETS.contains(&g.target_fps) {
+            return Err(format!(
+                "graphics.target_fps {}: use one of {TARGETS:?} (0 is off)",
+                g.target_fps
+            ));
+        }
+        let s = &self.sound;
+        for (name, v) in s.named() {
+            unit(&format!("sound.{name}"), v, 0.0, 1.0)?;
+        }
+        let c = &self.controls;
+        unit(
+            "controls.look_speed",
+            c.look_speed,
+            LOOK_SPEED.0,
+            LOOK_SPEED.1,
+        )?;
+        let mut used: BTreeMap<String, String> = BTreeMap::new();
+        for (id, name) in &c.keys {
+            if Action::from_id(id).is_none() {
+                return Err(format!("controls.keys: no action `{id}`"));
+            }
+            if Key::from_name(name).is_none() {
+                return Err(format!("controls.keys.{id}: no key `{name}`"));
+            }
+        }
+        let keys = c.keys();
+        for a in Action::all() {
+            let k = keys.get(a).as_str().to_string();
+            if let Some(other) = used.insert(k.clone(), a.id()) {
+                return Err(format!(
+                    "controls.keys: `{k}` is bound to both {other} and {}",
+                    a.id()
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// Reads `path`; a missing file gives the defaults.
+    pub fn load(path: &Path) -> Result<Options, String> {
+        let text = match std::fs::read_to_string(path) {
+            Ok(t) => t,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Options::default()),
+            Err(e) => return Err(format!("{}: {e}", path.display())),
+        };
+        let o: Options = serde_json::from_str(&text).map_err(|e| {
+            format!(
+                "{}: {e} (fix it, or delete the file to start from the default settings)",
+                path.display()
+            )
+        })?;
+        o.check().map_err(|e| {
+            format!(
+                "{}: {e} (fix it, or delete the file to start from the default settings)",
+                path.display()
+            )
+        })?;
+        Ok(o)
+    }
+
+    pub fn save(&self, path: &Path) -> Result<(), String> {
+        self.check()?;
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        }
+        let text = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
+        // Write beside and rename, so a crash never leaves half a file.
+        let tmp = path.with_extension("json.tmp");
+        std::fs::write(&tmp, text).map_err(|e| format!("{}: {e}", tmp.display()))?;
+        std::fs::rename(&tmp, path).map_err(|e| format!("{}: {e}", path.display()))
+    }
+
+    pub fn quality(&self) -> Quality {
+        Quality::from_name(&self.graphics.quality).unwrap_or(Quality::High)
+    }
+
+    /// Engine's start-up settings with these applied (what can only be set
+    /// before the window opens comes from here; the rest again by `apply`).
+    pub fn startup(&self, s: Settings) -> Settings {
+        let g = &self.graphics;
+        let s = s
+            .vsync(self.display.vsync)
+            .quality(self.quality())
+            .taa(g.taa)
+            .render_scale(g.render_scale)
+            .min_render_scale(g.min_render_scale);
+        if g.target_fps > 0 {
+            s.target_fps(g.target_fps as f32)
+        } else {
+            s
+        }
+    }
+
+    /// Display and graphics into the world (at the start, and after a change
+    /// on the Settings screen). Only what differs is set, so the automatic
+    /// resolution keeps its place when nothing of it changed.
+    pub fn apply_view(&self, world: &mut World, before: Option<&Options>) -> EngineResult<()> {
+        let d = &self.display;
+        let g = &self.graphics;
+        if world.fullscreen() != d.fullscreen {
+            world.set_fullscreen(d.fullscreen);
+        }
+        if world.vsync() != d.vsync {
+            world.set_vsync(d.vsync);
+        }
+        if before.is_none_or(|b| b.graphics.quality != g.quality) {
+            world.set_quality(self.quality());
+        }
+        if world.taa() != g.taa {
+            world.set_taa(g.taa);
+        }
+        let tuning = before.is_none_or(|b| {
+            b.graphics.render_scale != g.render_scale
+                || b.graphics.target_fps != g.target_fps
+                || b.graphics.min_render_scale != g.min_render_scale
+                || b.graphics.quality != g.quality
+        });
+        if tuning {
+            // The ceiling first: the tuner starts from it.
+            world.set_render_scale(g.render_scale);
+            world.set_min_render_scale(g.min_render_scale);
+            world.set_target_fps((g.target_fps > 0).then_some(g.target_fps as f32))?;
+        }
+        Ok(())
+    }
+}
+
+impl Levels {
+    /// The levels by name (for checks and the screen).
+    pub fn named(&self) -> [(&'static str, f32); 7] {
+        [
+            ("master", self.master),
+            ("soundtrack", self.soundtrack),
+            ("bard", self.bard),
+            ("musicians", self.musicians),
+            ("effects", self.effects),
+            ("ambience", self.ambience),
+            ("interface", self.interface),
+        ]
+    }
+
+    /// The perceived loudness a slider at `k` (0..1) means, as a gain: a
+    /// curve, so the middle of the slider sounds about half as loud.
+    pub fn gain(k: f32) -> f32 {
+        let k = k.clamp(0.0, 1.0);
+        k * k
+    }
+}
+
+/// Where the settings are kept: `SOLVANE_OPTIONS`, else `options.json`
+/// beside the saves. `None` in a test run without `SOLVANE_OPTIONS`: it
+/// plays on the defaults and keeps nothing.
+pub fn path(save_root: &Path, test_run: bool) -> Option<PathBuf> {
+    if let Some(p) = std::env::var_os("SOLVANE_OPTIONS").filter(|p| !p.is_empty()) {
+        return Some(PathBuf::from(p));
+    }
+    (!test_run).then(|| save_root.join(FILE))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn defaults_check_and_round_trip() {
+        let o = Options::default();
+        o.check().unwrap();
+        let text = serde_json::to_string(&o).unwrap();
+        let back: Options = serde_json::from_str(&text).unwrap();
+        assert_eq!(o, back);
+        // An empty file of an older game keeps the defaults.
+        let empty: Options = serde_json::from_str("{}").unwrap();
+        assert_eq!(empty, o);
+    }
+
+    #[test]
+    fn bad_values_are_named() {
+        let mut o = Options::default();
+        o.graphics.render_scale = 0.3;
+        assert!(o.check().unwrap_err().contains("render_scale"));
+        let mut o = Options::default();
+        o.sound.bard = 1.5;
+        assert!(o.check().unwrap_err().contains("sound.bard"));
+        let mut o = Options::default();
+        o.controls.keys.insert("jump".into(), "NoSuchKey".into());
+        assert!(o.check().unwrap_err().contains("NoSuchKey"));
+        let mut o = Options::default();
+        o.controls.keys.insert("jump".into(), "W".into());
+        assert!(o.check().unwrap_err().contains("bound to both"));
+        assert!(serde_json::from_str::<Options>(r#"{"sound":{"lute":1}}"#).is_err());
+    }
+
+    #[test]
+    fn binding_a_used_key_swaps() {
+        let mut c = Controls::default();
+        c.bind(Action::Jump, Key::W);
+        let k = c.keys();
+        assert_eq!(k.get(Action::Jump), Key::W);
+        assert_eq!(k.get(Action::Forward), Key::Space);
+        // Back to the defaults: nothing stored.
+        c.bind(Action::Jump, Key::Space);
+        assert!(c.keys.is_empty(), "{:?}", c.keys);
+        let o = Options {
+            controls: c,
+            ..Options::default()
+        };
+        o.check().unwrap();
+    }
+
+    #[test]
+    fn missing_file_is_defaults_and_save_loads_back() {
+        let dir = std::env::temp_dir().join(format!("solvane-options-{}", std::process::id()));
+        let p = dir.join(FILE);
+        assert_eq!(Options::load(&p).unwrap(), Options::default());
+        let mut o = Options::default();
+        o.sound.bard = 0.4;
+        o.graphics.target_fps = 30;
+        o.controls.bind(Action::Map, Key::N);
+        o.save(&p).unwrap();
+        assert_eq!(Options::load(&p).unwrap(), o);
+        std::fs::write(&p, "{ not json").unwrap();
+        assert!(Options::load(&p).unwrap_err().contains(FILE));
+        std::fs::remove_dir_all(&dir).ok();
+    }
+}

@@ -1107,7 +1107,10 @@ impl Folk {
     /// when someone is near (`ears`), gone after their hours once the
     /// instruments are down. `hour` is the hour of the day, `day` the
     /// world's day, `now` the world's seconds. `every_day`: every band
-    /// comes whatever the day (the musicians demo).
+    /// comes whatever the day (the musicians demo). `level`: a factor on
+    /// the bands' volume (the player's level over the effects bus they
+    /// play on, see `main.rs`).
+    #[allow(clippy::too_many_arguments)]
     pub fn tick_music(
         &mut self,
         world: &mut World,
@@ -1116,6 +1119,7 @@ impl Folk {
         now: f32,
         ears: Vec3,
         every_day: bool,
+        level: f32,
     ) -> EngineResult<()> {
         let spec = &self.spec.musicians;
         let mut came = false;
@@ -1154,7 +1158,7 @@ impl Folk {
                 }
                 continue;
             }
-            b.tick(world, spec, &self.music, now, ears, on)?;
+            b.tick(world, spec, &self.music, now, ears, on, level)?;
             if !on && b.is_resting() {
                 if let Some(b) = site.out.take() {
                     b.despawn(world);
