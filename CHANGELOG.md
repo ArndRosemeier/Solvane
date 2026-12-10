@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.236 (2026-12-10)
+- **Far bodies** (world population plan, M3): the groups of the world's plan sleep past 220 m from every player, so the land looked empty beyond. Now a sleeping group that is out at this hour shows out to 700 m as cheap far bodies: one crowd per creature model (6 % of its triangles, posed on the GPU, no AI, no labels, no shadows), each mob where it would stand, patrols walking their round. They grow a little with distance (1.8x at 700 m) so distant life reads through the haze. Meshes are simplified on their own thread at start. Humanoids get none yet. `SOLVANE_CAMP=<id>:<bearing>,<m>,<h>,<camera m>` puts the camera close to a far camp with the player far off.
+
 ## 0.235 (2026-12-10)
 - **Fen pools lie flat and stay put** (Arnd: water by the River Dusk tilted, flowed and foamed like a stream out of nowhere). A wet hollow's pool took its level from the ground under it, so on a slope its water tilted and the water simulation ran it downhill. The hollows are now dug as the last land layer (`Continent::pond_at`): each pool takes a flat level from a band of the land's height (the region's terrace step), nothing is dug within about a metre of a band's edge, so a ridge of peat keeps pools of two levels apart, and there are no hollows on the banks of rivers, beside roads, round places or by the coast. About a quarter of the bog is water. Test `pools_lie_flat_and_hold_their_water` samples every metre.
 
