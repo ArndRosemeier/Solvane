@@ -466,6 +466,12 @@ pub struct Avatar {
     pub speed_mps: f32,
     /// The named place they are at, if any.
     pub site: Option<String>,
+    /// The region of the continent's map they stand in (the host's region
+    /// when it has no map).
+    pub region: String,
+    /// Where `region` last changed: walking a border to and fro shows no
+    /// banner after banner (`REGION_HOLD_M`).
+    region_from: [f32; 2],
     /// What they wear and carry.
     pub inventory: Inventory,
     /// Where they get up after dying.
@@ -593,6 +599,8 @@ pub struct Host {
     region: String,
     continent: Option<String>,
     sites: Vec<Site>,
+    /// The continent's map: which region a player stands in.
+    world_map: Option<std::sync::Arc<solvane_areas::world::WorldMap>>,
     players: BTreeMap<PlayerId, Avatar>,
     fight: Fight<'static>,
     mobs: BTreeMap<UnitId, Mob>,
@@ -642,6 +650,10 @@ pub struct Host {
     dozing: std::collections::BTreeSet<UnitId>,
 }
 
+/// A new region counts once the player is this far from where the last
+/// one began (no banner after banner along a border).
+const REGION_HOLD_M: f32 = 40.0;
+
 /// A move this long between two motion reports is a jump in place, not a walk.
 const TELEPORT_M: f32 = 30.0;
 
@@ -671,6 +683,7 @@ impl Host {
             region: region.into(),
             continent: None,
             sites,
+            world_map: None,
             players: BTreeMap::new(),
             fight,
             mobs: BTreeMap::new(),
@@ -715,8 +728,32 @@ impl Host {
         self.speeds
     }
 
+    /// The region the host was made for (where players start without a map).
     pub fn region(&self) -> &str {
         &self.region
+    }
+
+    /// The region `who` stands in now (the map's, when the host has one).
+    pub fn region_of(&self, who: PlayerId) -> &str {
+        self.players
+            .get(&who)
+            .map_or(self.region.as_str(), |p| p.region.as_str())
+    }
+
+    /// Players learn the region they stand in from `map` (the banner on
+    /// entering one), and its settlements become places one arrives at.
+    pub fn with_world_map(mut self, map: std::sync::Arc<solvane_areas::world::WorldMap>) -> Self {
+        self.sites.extend(map.town_sites());
+        self.world_map = Some(map);
+        self
+    }
+
+    /// The region at (x, z): the map's, or the host's own without one.
+    fn region_at(&self, x: f32, z: f32) -> String {
+        match &self.world_map {
+            Some(m) => m.region_at([x, z]).name.clone(),
+            None => self.region.clone(),
+        }
     }
 
     /// The continent the region lies on, if the map says.
@@ -819,6 +856,8 @@ impl Host {
                 grounded: true,
                 speed_mps: 0.0,
                 site: None,
+                region: self.region_at(feet[0], feet[2]),
+                region_from: [feet[0], feet[2]],
                 inventory,
                 home: feet,
                 dead_since: None,
@@ -834,7 +873,7 @@ impl Host {
         );
         self.settle_bars(who);
         self.emit(Event::Joined { who, name });
-        let region = self.region.clone();
+        let region = self.region_of(who).to_string();
         self.emit(Event::EnteredRegion { who, region });
         self.update_site(who);
         Ok(who)
@@ -1980,6 +2019,19 @@ impl Host {
             return;
         };
         let (x, z) = (p.feet[0], p.feet[2]);
+        // A new region of the map: its banner (a guest takes the host's word).
+        let region = self.region_at(x, z);
+        let moved_m = (x - p.region_from[0]).hypot(z - p.region_from[1]);
+        if !self.mirror && region != p.region && moved_m > REGION_HOLD_M {
+            if let Some(p) = self.players.get_mut(&who) {
+                p.region = region.clone();
+                p.region_from = [x, z];
+            }
+            self.emit(Event::EnteredRegion { who, region });
+        }
+        let Some(p) = self.players.get(&who) else {
+            return;
+        };
         // The nearest site the player stands in, by share of its radius.
         let here = self
             .sites
@@ -2303,6 +2355,81 @@ mod tests {
             matches!(&ev[1], Event::Left { site, .. } if site == "Barrow"),
             "{ev:?}"
         );
+    }
+
+    fn stand(h: &mut Host, who: PlayerId, x: f32, z: f32) {
+        h.report_motion(
+            who,
+            Motion {
+                feet: [x, 0.0, z],
+                grounded: true,
+                velocity: [0.0; 3],
+                ..Default::default()
+            },
+        );
+    }
+
+    #[test]
+    fn the_region_and_town_follow_the_player_across_the_map() {
+        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let map = solvane_areas::world::WorldMap::load(&data, "veridia").unwrap();
+        let gv = map.places.iter().find(|p| p.id == "grom_vash").unwrap().at;
+        let mut h = Host::new(rules(), OpenGround, "Suncoast Downs", vec![])
+            .with_world_map(std::sync::Arc::new(map));
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        assert_eq!(h.region_of(me), "Suncoast Downs");
+        h.take_events();
+        // Through the Gate to Grom-Vash's market: a new region, and the town.
+        stand(&mut h, me, gv[0], gv[1]);
+        let ev: Vec<_> = h.take_events().into_iter().map(|e| e.event).collect();
+        assert!(
+            ev.iter().any(|e| matches!(e, Event::EnteredRegion { region, .. } if region == "Grom-Vash & The Red Crags")),
+            "{ev:?}"
+        );
+        assert!(
+            ev.iter().any(|e| matches!(e, Event::Arrived { site, kind: SiteKind::Town, .. } if site == "Grom-Vash")),
+            "{ev:?}"
+        );
+        assert_eq!(h.region_of(me), "Grom-Vash & The Red Crags");
+        let hud = crate::view::hud(&h, me).unwrap();
+        assert_eq!(hud.region, "Grom-Vash & The Red Crags");
+        assert_eq!(hud.site.as_deref(), Some("Grom-Vash"));
+        assert_eq!(hud.banner.unwrap().title, "Grom-Vash");
+    }
+
+    #[test]
+    fn a_border_walked_to_and_fro_gives_one_banner() {
+        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let map = solvane_areas::world::WorldMap::load(&data, "veridia").unwrap();
+        // Walk east from the patch until the region changes: that is a border.
+        let start = map.region_at([0.0, 0.0]).name.clone();
+        let border = (0..4000)
+            .map(|i| i as f32 * 5.0)
+            .find(|x| map.region_at([*x, 0.0]).name != start)
+            .expect("a border east of the patch");
+        let mut h = Host::new(rules(), OpenGround, start.clone(), vec![])
+            .with_world_map(std::sync::Arc::new(map));
+        let me = h.join("Ava", [border - 100.0, 0.0, 0.0], 0.0);
+        h.take_events();
+        let mut x = border - 100.0;
+        while x < border + 10.0 {
+            x += 4.0;
+            stand(&mut h, me, x, 0.0);
+        }
+        for i in 0..20 {
+            stand(
+                &mut h,
+                me,
+                border + if i % 2 == 0 { -6.0 } else { 6.0 },
+                0.0,
+            );
+        }
+        let entered = h
+            .take_events()
+            .into_iter()
+            .filter(|e| matches!(e.event, Event::EnteredRegion { .. }))
+            .count();
+        assert_eq!(entered, 1);
     }
 
     #[test]

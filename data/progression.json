@@ -20,9 +20,10 @@
     "kill_equivalents": {
       "landmark": 1,
       "spot": 0.7,
-      "poi": 0.35
+      "poi": 0.35,
+      "town": 1
     },
-    "note": "The first time a character arrives at a named place it earns kill_xp(its level) × white XP × these kill equivalents, by the place's kind (a landmark seen from afar, a hand-made spot, a recipe point of interest). Each place pays once per character (the save keeps the list). Part of the 35% that quests and exploration are meant to give (quest_share)."
+    "note": "The first time a character arrives at a named place it earns kill_xp(its level) × white XP × these kill equivalents, by the place's kind (a landmark seen from afar, a hand-made spot, a recipe point of interest, a settlement of the continent's map). Each place pays once per character (the save keeps the list). Part of the 35% that quests and exploration are meant to give (quest_share)."
   },
   "masteries": {
     "tier_levels": [
