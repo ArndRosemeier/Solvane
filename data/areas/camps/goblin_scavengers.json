@@ -1,0 +1,34 @@
+{
+  "note": "A goblin scrap camp in a gully or behind an old wall: a lean-to or two round a fire, scavengers picking over what they stole, one on watch.",
+  "id": "goblin_scavengers",
+  "name": "Goblin scavengers",
+  "site": {
+    "shelters": [
+      1,
+      2
+    ],
+    "totem": 0.0,
+    "stones": [
+      0,
+      0
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "goblin_scavenger",
+      "count": [
+        2,
+        4
+      ],
+      "role": "folk"
+    },
+    {
+      "creature": "goblin_scavenger",
+      "count": [
+        1,
+        2
+      ],
+      "role": "guard"
+    }
+  ]
+}

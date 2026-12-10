@@ -1,0 +1,15 @@
+{
+  "note": "Glowing slimes among the roots of a hollow at night.",
+  "id": "lumen_slimes",
+  "name": "Lumen slimes",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "lumen_slime",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

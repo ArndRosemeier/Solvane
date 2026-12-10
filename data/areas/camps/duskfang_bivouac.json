@@ -1,0 +1,43 @@
+{
+  "note": "A Duskfang clan camp: a cook fire and lean-tos, raiders, a guard, at times a scryer.",
+  "id": "duskfang_bivouac",
+  "name": "Duskfang camp",
+  "site": {
+    "shelters": [
+      1,
+      2
+    ],
+    "totem": 0.6,
+    "stones": [
+      0,
+      4
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "redjaw_duskfang",
+      "count": [
+        1,
+        3
+      ],
+      "role": "folk"
+    },
+    {
+      "creature": "redjaw_duskfang",
+      "count": [
+        1,
+        1
+      ],
+      "role": "guard"
+    },
+    {
+      "creature": "redjaw_scryer",
+      "count": [
+        0,
+        1
+      ],
+      "role": "shaman",
+      "level": 1
+    }
+  ]
+}

@@ -1133,7 +1133,9 @@ fn generate_models() -> EngineResult<ModelSets> {
     let olive = build_all(&[0u32, 1, 2], |&k| tree_model(TreeSpecies::Olive, k + 11))?;
     // Umbrella (stone) pines of the limestone coast: a tall bare reddish
     // stem under one wide, flat crown of dark needle tufts.
-    let stone_pine = build_all(&[0u32, 1, 2], |&k| tree_model(TreeSpecies::StonePine, k + 4))?;
+    let stone_pine = build_all(&[0u32, 1, 2], |&k| {
+        tree_model(TreeSpecies::StonePine, k + 4)
+    })?;
     // Saltbush and sage: dusty grey-green and straw (dry regions' recipes).
     let dry_shrub = build_all(&[0u32, 1, 2], |&k| {
         shrub_model_in_bloom(k + 3, Bloom::new(rgb(222, 224, 196), 1.0))
@@ -1149,8 +1151,10 @@ fn generate_models() -> EngineResult<ModelSets> {
             moss: 0.0,
             lichen: 0.35,
             sparse: 0.6,
-            sickly: 0.8,
-            bloom: Some(Bloom::new(rgb(178, 160, 92), 0.55)),
+            sickly: 0.3,
+            bloom: Some(Bloom::new(rgb(196, 176, 84), 0.6)),
+            // A fire swept through: charred black at the foot, unevenly.
+            char_m: [1.3, 2.0, 0.7][k as usize],
         };
         tree_model_decayed(TreeSpecies::Birch, k + 3, &decay)
     })?;
@@ -1158,12 +1162,17 @@ fn generate_models() -> EngineResult<ModelSets> {
         let decay = Decay {
             moss: 0.0,
             lichen: 0.3,
+            char_m: [2.6, 1.4, 3.5][k as usize],
             ..Decay::dead()
         };
         tree_model_decayed(TreeSpecies::Birch, k + 13, &decay)
     })?;
-    let birch_stump = build_all(&[0u32, 1], |&k| stump_model(TreeSpecies::Birch, k))?;
-    let birch_log = build_all(&[0u32, 1, 2], |&k| log_model(TreeSpecies::Birch, k))?;
+    let birch_stump = build_all(&[0u32, 1], |&k| {
+        deadwood_model_charred(TreeSpecies::Birch, k, false, 1.0, 0.0)
+    })?;
+    let birch_log = build_all(&[0u32, 1, 2], |&k| {
+        deadwood_model_charred(TreeSpecies::Birch, k, true, [0.6, 1.5, 0.0][k as usize], 0.2)
+    })?;
     // Deadwood: stumps and fallen logs in the bark of the trees round them.
     let pine_stump = build_all(&[0u32, 1, 2], |&k| stump_model(TreeSpecies::Pine, k))?;
     let pine_log = build_all(&[0u32, 1, 2], |&k| log_model(TreeSpecies::Pine, k))?;
@@ -1588,7 +1597,11 @@ impl Land {
         };
         // A rule's share at a point for the region that holds it there.
         let share = |rule: &OpenRule, x: f32, z: f32| -> Option<(f32, &str)> {
-            let region = c.scatter_region(x, z);
+            let region = if matches!(rule.salt, 1..=3) {
+                tree_region(c, x, z)
+            } else {
+                c.scatter_region(x, z)
+            };
             let recipe = c
                 .recipes
                 .recipes
@@ -3209,7 +3222,7 @@ pub fn tree_cover(area: &Area, c: &Continent, x: f32, z: f32) -> f32 {
         }
         return v;
     }
-    let look = &c.wooded_look(c.scatter_region(x, z));
+    let look = &c.wooded_look(tree_region(c, x, z));
     let clump = |salt: u64, scale: f32, cover: f32| {
         let n = noise::fbm2(c.map.seed ^ (salt * 0x51), x / scale, z / scale, 3) * 0.5 + 0.5;
         smoothstep(1.0 - cover, 1.0 - cover + 0.08, n)
@@ -3219,9 +3232,76 @@ pub fn tree_cover(area: &Area, c: &Continent, x: f32, z: f32) -> f32 {
     forest.max(grove * 0.7)
 }
 
+/// The region whose trees stand at a point (the forest, grove and lone-tree
+/// rules). Like `Continent::scatter_region`, a seeded dither between the
+/// heaviest regions, but sharper: a region under `TREE_BLEND_FLOOR` of the
+/// weight puts out no trees, and the rest are weighed cubed. Otherwise a
+/// dense forest a few percent into the blend (Pineward's ponderosas) puts out
+/// more trees than the sparse region it reaches into (Valenport's stone
+/// pines), far from the border.
+pub fn tree_region(c: &Continent, x: f32, z: f32) -> usize {
+    let t = c.regions_at(x, z);
+    let w = t.map(|(_, w)| if w < TREE_BLEND_FLOOR { 0.0 } else { w * w * w });
+    let sum: f32 = w.iter().sum();
+    if sum <= 0.0 {
+        return t[0].0;
+    }
+    let u = noise::unit(noise::hash3(
+        c.map.seed ^ 0xD17,
+        (x * 0.5) as i64,
+        (z * 0.5) as i64,
+    )) * sum;
+    let mut acc = 0.0;
+    for (i, (r, _)) in t.iter().enumerate() {
+        acc += w[i];
+        if u <= acc {
+            return *r;
+        }
+    }
+    t[0].0
+}
+
+/// Below this share of a point's region weight, a region's trees stop.
+pub const TREE_BLEND_FLOOR: f32 = 0.2;
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Pineward's ponderosas stood deep in Valenport (0.225): a region a
+    /// few percent into the border blend put out its dense forest there.
+    /// Trees only come from a region holding at least the floor's weight.
+    #[test]
+    fn trees_come_only_from_a_heavy_region() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let c = continent(&data, "veridia", None, 32.0).expect("continent");
+        let mut blended = 0;
+        for i in 0..4000 {
+            // Along Valenport's border with the Pineward March.
+            let (x, z) = (
+                -2600.0 + (i % 80) as f32 * 15.0,
+                -2200.0 + (i / 80) as f32 * 30.0,
+            );
+            let t = c.regions_at(x, z);
+            if t[1].1 > 0.0 {
+                blended += 1;
+            }
+            let r = tree_region(&c, x, z);
+            let w = t
+                .iter()
+                .filter(|(q, _)| *q == r)
+                .map(|(_, w)| *w)
+                .sum::<f32>();
+            assert!(
+                w >= TREE_BLEND_FLOOR || r == t[0].0,
+                "({x}, {z}): region {r} at weight {w}"
+            );
+        }
+        assert!(
+            blended > 100,
+            "the probe should cross a border ({blended} blended points)"
+        );
+    }
 
     /// Ferns, reeds and sprigs drawn out to a tree's 450 m took Oakhaven
     /// from about 116 fps to 25 (Solvane 0.161 to 0.164, mostly shadows):

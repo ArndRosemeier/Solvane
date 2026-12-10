@@ -1,0 +1,15 @@
+{
+  "note": "Rare: the giant thorn-boar in the Briar-Hollow Thicket.",
+  "id": "thorn_boar_den",
+  "name": "Giant thorn-boar",
+  "spread_m": 3,
+  "mobs": [
+    {
+      "creature": "giant_thorn_boar",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

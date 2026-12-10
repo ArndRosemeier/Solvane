@@ -1,0 +1,15 @@
+{
+  "note": "One black giant scorpion in a gully, out at night.",
+  "id": "giant_scorpion",
+  "name": "Giant black scorpion",
+  "spread_m": 2,
+  "mobs": [
+    {
+      "creature": "giant_scorpion",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

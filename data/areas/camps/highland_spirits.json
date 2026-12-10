@@ -1,0 +1,29 @@
+{
+  "note": "Restless spirits drifting round a shrine, tor or barrow at night.",
+  "id": "highland_spirits",
+  "name": "Highland spirits",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      20,
+      45
+    ],
+    "pause_s": [
+      15,
+      35
+    ],
+    "file_m": 4.0
+  },
+  "mobs": [
+    {
+      "creature": "highland_spirit",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

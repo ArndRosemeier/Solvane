@@ -1,0 +1,29 @@
+{
+  "note": "Pale veils drifting over barrows and old walls at night, a heart-light in each (bible 03: will-o'-the-wisps over barrows).",
+  "id": "grave_wisps",
+  "name": "Grave-wisps",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      20,
+      40
+    ],
+    "pause_s": [
+      10,
+      25
+    ],
+    "file_m": 4.0
+  },
+  "mobs": [
+    {
+      "creature": "grave_wisp",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

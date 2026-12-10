@@ -1,41 +1,48 @@
 {
   "note": "Brambleford Vale (bible 03: Lv 1-10; orchard-raiding boars (wildlife), briar-spriggans, wandering Redjaw gnoll scouts, snapping turtles in the mill-pond, barrow skeletons at night). Boar sounders root near the orchards; the Redjaw scouts keep to the vale's far side, towards the Pineward.",
-  "camps": {
-    "count": 8,
-    "gap_m": 350,
-    "spawns": [
-      {
-        "recipe": "boar_sounder",
-        "weight": 3,
-        "habitat": [
-          "meadow",
-          "wood_edge"
-        ]
-      },
-      {
-        "recipe": "redjaw_prowl",
-        "weight": 2,
-        "habitat": [
-          "meadow",
-          "wood_edge"
-        ]
-      },
-      {
-        "recipe": "redjaw_watch",
-        "weight": 1,
-        "habitat": [
-          "meadow",
-          "wood_edge"
-        ]
-      },
-      {
-        "recipe": "lynx_hunting",
-        "weight": 1,
-        "habitat": [
-          "wood_edge",
-          "wood"
-        ]
-      }
-    ]
-  }
+  "pockets": {
+    "thicket": 7,
+    "hedge_island": 5,
+    "copse": 4,
+    "pond": 4,
+    "glade": 2,
+    "fallen_giant": 2,
+    "wall_stub": 2,
+    "barrow": 1,
+    "outcrop": 1
+  },
+  "life": [
+    {
+      "recipe": "redjaw_watch",
+      "per_km2": 0.3
+    },
+    {
+      "recipe": "boar_sounder",
+      "per_km2": 3.0
+    },
+    {
+      "recipe": "redjaw_prowl",
+      "per_km2": 0.9
+    },
+    {
+      "recipe": "lynx_hunting",
+      "per_km2": 0.6
+    },
+    {
+      "recipe": "sprite_ring",
+      "per_km2": 1.0
+    },
+    {
+      "recipe": "snapping_turtle",
+      "per_km2": 0.6
+    },
+    {
+      "recipe": "goblin_scavengers",
+      "per_km2": 0.5
+    },
+    {
+      "recipe": "bog_skeletons",
+      "per_km2": 0.5
+    }
+  ]
 }

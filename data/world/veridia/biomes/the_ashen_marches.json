@@ -11,7 +11,7 @@
       "tile_m": 3.0
     },
     "scrub_share": 0.3,
-    "scrub_m": 40.0,
+    "scrub_m": 22.0,
     "tufts": 0.35,
     "green": 0.25,
     "soil": 0.85,
@@ -108,11 +108,10 @@
       "seed": 101
     },
     {
-      "note": "Dead leaves under the ash (Pineward's leaf rule, shared).",
+      "note": "Dead leaves along the road verges, where the ash is trodden off (Pineward's leaf rule, shared).",
       "kind": "leaf",
       "roles": [
-        "floor",
-        "scrub"
+        "verge"
       ],
       "min_layer_weight": 0.3,
       "density": 0.5,

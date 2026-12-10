@@ -22,36 +22,58 @@
       }
     ]
   },
-  "camps": {
-    "count": 8,
-    "gap_m": 320,
-    "spawns": [
-      {
-        "recipe": "hyena_pack",
-        "weight": 3
-      },
-      {
-        "recipe": "redjaw_hyena_handlers",
-        "weight": 1
-      },
-      {
-        "recipe": "boar_sounder",
-        "weight": 1
-      },
-      {
-        "recipe": "warthog_sounder",
-        "weight": 3
-      }
-    ],
-    "at_places": [
-      {
-        "place": "hyena_gulch",
-        "recipe": "hyena_pack"
-      },
-      {
-        "place": "red_scrub_flats",
-        "recipe": "hyena_pack"
-      }
-    ]
-  }
+  "pockets": {
+    "outcrop": 6,
+    "gully": 5,
+    "boulder_field": 4,
+    "cairn": 3,
+    "dry_wash": 3,
+    "tor": 2,
+    "waterhole": 1,
+    "spring": 1
+  },
+  "life": [
+    {
+      "recipe": "warthog_sounder",
+      "per_km2": 2.8
+    },
+    {
+      "recipe": "boar_sounder",
+      "per_km2": 0.6
+    },
+    {
+      "recipe": "hyena_pack",
+      "per_km2": 1.68
+    },
+    {
+      "recipe": "redjaw_hyena_handlers",
+      "per_km2": 0.4
+    },
+    {
+      "recipe": "canyon_scorpions",
+      "per_km2": 2.0
+    },
+    {
+      "recipe": "giant_scorpion",
+      "per_km2": 0.5
+    },
+    {
+      "recipe": "drake_hatchlings",
+      "per_km2": 0.5
+    },
+    {
+      "recipe": "bleached_skeletons",
+      "per_km2": 0.7
+    }
+  ],
+  "at_places": [
+    {
+      "place": "hyena_gulch",
+      "recipe": "hyena_pack"
+    },
+    {
+      "place": "red_scrub_flats",
+      "recipe": "hyena_pack"
+    }
+  ]
 }

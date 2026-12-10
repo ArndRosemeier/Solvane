@@ -1,0 +1,22 @@
+{
+  "note": "The matriarch and her flock (rare; the Harpy Ledges).",
+  "id": "harpy_matriarch_roost",
+  "name": "Harpy Ledges roost",
+  "spread_m": 9,
+  "mobs": [
+    {
+      "creature": "harpy_matriarch",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "cliff_harpy",
+      "count": [
+        3,
+        4
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "note": "A lone rabid wolf off the roads at night.",
+  "id": "rabid_wolf",
+  "name": "Rabid wolf",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      50,
+      110
+    ],
+    "pause_s": [
+      10,
+      25
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "grey_wolf",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

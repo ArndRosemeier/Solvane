@@ -1,0 +1,15 @@
+{
+  "note": "Sun-bleached skeletons rising at the canyon cairns by night.",
+  "id": "bleached_skeletons",
+  "name": "Sun-bleached dead",
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "sun_bleached_skeleton",
+      "count": [
+        1,
+        3
+      ]
+    }
+  ]
+}

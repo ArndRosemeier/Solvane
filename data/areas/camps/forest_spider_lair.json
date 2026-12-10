@@ -1,0 +1,15 @@
+{
+  "note": "Forest spiders by a fallen giant or a glade edge, webs between the trees.",
+  "id": "forest_spider_lair",
+  "name": "Forest spiders",
+  "spread_m": 6,
+  "mobs": [
+    {
+      "creature": "forest_spider",
+      "count": [
+        1,
+        3
+      ]
+    }
+  ]
+}

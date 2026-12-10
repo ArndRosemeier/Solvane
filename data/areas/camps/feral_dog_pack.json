@@ -1,0 +1,29 @@
+{
+  "note": "A pack of feral dogs running the wall stubs and thickets round Valenport.",
+  "id": "feral_dog_pack",
+  "name": "Feral dogs",
+  "patrol": {
+    "legs": [
+      2,
+      4
+    ],
+    "leg_m": [
+      40,
+      90
+    ],
+    "pause_s": [
+      8,
+      20
+    ],
+    "file_m": 2.4
+  },
+  "mobs": [
+    {
+      "creature": "feral_dog",
+      "count": [
+        2,
+        4
+      ]
+    }
+  ]
+}

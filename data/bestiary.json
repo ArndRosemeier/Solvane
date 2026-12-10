@@ -695,6 +695,7 @@
       ],
       "rank": "minion",
       "where": [
+        "oakhaven_the_pineward_march",
         "gnollcrag_warrens",
         "suncoast_downs"
       ],
@@ -743,6 +744,7 @@
       ],
       "rank": "standard",
       "where": [
+        "oakhaven_the_pineward_march",
         "gnollcrag_warrens",
         "suncoast_downs"
       ],
@@ -770,14 +772,16 @@
       "name": "Rabid grey wolf",
       "family": "beast",
       "levels": [
-        8,
+        6,
         14
       ],
       "rank": "standard",
       "where": [
         "gnollcrag_warrens",
-        "oakhaven_the_pineward_march"
-      ]
+        "oakhaven_the_pineward_march",
+        "suncoast_downs"
+      ],
+      "note": "Mangy, dark and foaming; alone or in twos, off the roads at night on the Downs, and in the Pineward and the warrens (spec: rabid wolf)."
     },
     {
       "id": "cavern_rat",
@@ -973,14 +977,16 @@
       "name": "Mire alligator",
       "family": "reptile",
       "levels": [
-        14,
+        10,
         26
       ],
       "rank": "standard",
       "where": [
+        "the_amber_riverlands",
         "duskhollow_fen",
         "the_verdant_rim_jungles"
-      ]
+      ],
+      "note": "Reedy ponds of the Amber Riverlands (Lv 10-15) and the fen and jungle waters further on."
     },
     {
       "id": "red_briar_highwayman",
@@ -1086,7 +1092,7 @@
       "name": "Grave-wisp",
       "family": "spectral",
       "levels": [
-        6,
+        5,
         9
       ],
       "rank": "standard",
@@ -2327,6 +2333,367 @@
         "brambleford_vale"
       ],
       "note": "Lies in wait in ponds and mill-pond reeds by day."
+    },
+    {
+      "id": "cliff_harpy",
+      "name": "Cliff harpy",
+      "family": "harpy",
+      "levels": [
+        4,
+        10
+      ],
+      "rank": "standard",
+      "where": [
+        "suncoast_downs"
+      ],
+      "note": "Roosts of 2-4 on sea-cliff ledges and tor tops; swoops from its perch by day (bible c09)."
+    },
+    {
+      "id": "harpy_matriarch",
+      "name": "Harpy matriarch",
+      "family": "harpy",
+      "levels": [
+        10,
+        12
+      ],
+      "rank": "veteran",
+      "where": [
+        "suncoast_downs"
+      ],
+      "note": "Rare: the old hen of the Harpy Ledges roost, bigger and darker than her flock."
+    },
+    {
+      "id": "briar_spriggan",
+      "name": "Briar-spriggan",
+      "family": "treant",
+      "levels": [
+        5,
+        10
+      ],
+      "rank": "standard",
+      "where": [
+        "brambleford_vale"
+      ],
+      "note": "Thorn-wood sprite that waits still as a bush in thickets and the Briar-Hollow, then lashes out (bible c05)."
+    },
+    {
+      "id": "forest_spider",
+      "name": "Pineward forest spider",
+      "family": "spider",
+      "levels": [
+        3,
+        10
+      ],
+      "rank": "standard",
+      "where": [
+        "oakhaven_the_pineward_march"
+      ],
+      "note": "Waits by fallen giants and glade edges with webs strung between the trees (bible c06)."
+    },
+    {
+      "id": "red_forest_spider",
+      "name": "Red forest spider",
+      "family": "spider",
+      "levels": [
+        8,
+        12
+      ],
+      "rank": "standard",
+      "where": [
+        "oakhaven_the_pineward_march"
+      ],
+      "night_only": true,
+      "note": "The forest spider's red, deadlier kin; hunts Spider Hollow and Pale-Rot Hollow at night."
+    },
+    {
+      "id": "cave_cricket",
+      "name": "Cave cricket",
+      "family": "beast",
+      "levels": [
+        1,
+        4
+      ],
+      "rank": "minion",
+      "where": [
+        "oakhaven_the_pineward_march"
+      ],
+      "night_only": true,
+      "note": "Pale, long-legged crickets that crawl out of boulder fields and outcrops after dark."
+    },
+    {
+      "id": "young_griffin",
+      "name": "Young griffin",
+      "family": "griffin",
+      "levels": [
+        9,
+        12
+      ],
+      "rank": "standard",
+      "where": [
+        "oakhaven_the_pineward_march"
+      ],
+      "note": "A griffin not yet grown to riding size; perches on tors and the Split-Tooth crag by day (bible c07)."
+    },
+    {
+      "id": "apex_griffin",
+      "name": "Apex griffin",
+      "family": "griffin",
+      "levels": [
+        28,
+        28
+      ],
+      "rank": "veteran",
+      "where": [
+        "the_amber_riverlands"
+      ],
+      "note": "Rare: a full-grown griffin, 1.6 m at the shoulder, nesting on the Griffin Crags far above the river's level."
+    },
+    {
+      "id": "highland_spirit",
+      "name": "Restless highland spirit",
+      "family": "spectral",
+      "levels": [
+        7,
+        12
+      ],
+      "rank": "standard",
+      "where": [
+        "oakhaven_the_pineward_march"
+      ],
+      "night_only": true,
+      "note": "Drifts round the Highland Shrine, tors and the Crown-Scar after dark (bible c08)."
+    },
+    {
+      "id": "mist_wraith",
+      "name": "River mist-wraith",
+      "family": "spectral",
+      "levels": [
+        12,
+        18
+      ],
+      "rank": "standard",
+      "where": [
+        "the_amber_riverlands"
+      ],
+      "night_only": true,
+      "note": "Rises from the river banks and the Mist Ferry at night and drifts in the fog (bible c10)."
+    },
+    {
+      "id": "murkwatcher",
+      "name": "Murkwatcher",
+      "family": "outsider",
+      "levels": [
+        13,
+        18
+      ],
+      "rank": "standard",
+      "where": [
+        "the_amber_riverlands"
+      ],
+      "note": "A floating many-eyed horror that hangs over still ponds and reed beds at dusk and night."
+    },
+    {
+      "id": "feral_dog",
+      "name": "Feral dog",
+      "family": "beast",
+      "levels": [
+        2,
+        5
+      ],
+      "rank": "standard",
+      "where": [
+        "valenport_the_harbor_wards"
+      ],
+      "note": "Packs of 2-4 run wild among the wall stubs and thickets round Valenport; out at dusk and night."
+    },
+    {
+      "id": "black_tail_rat",
+      "name": "Black-tail rat",
+      "family": "beast",
+      "levels": [
+        3,
+        5
+      ],
+      "rank": "standard",
+      "where": [
+        "valenport_the_harbor_wards"
+      ],
+      "night_only": true,
+      "note": "The wharf rat's bigger, darker kin; comes up from the drains at night."
+    },
+    {
+      "id": "vat_slime",
+      "name": "Vat-slime",
+      "family": "ooze",
+      "levels": [
+        11,
+        14
+      ],
+      "rank": "standard",
+      "where": [
+        "gnollcrag_warrens"
+      ],
+      "note": "Amber slime bred in Snarltooth's brewing vats (bible c04)."
+    },
+    {
+      "id": "murk_slime",
+      "name": "Murk slime",
+      "family": "ooze",
+      "levels": [
+        14,
+        20
+      ],
+      "rank": "standard",
+      "where": [
+        "duskhollow_fen"
+      ],
+      "note": "Peat-dark slime that lies in the fen's pools like a patch of mud."
+    },
+    {
+      "id": "lumen_slime",
+      "name": "Lumen slime",
+      "family": "ooze",
+      "levels": [
+        8,
+        12
+      ],
+      "rank": "standard",
+      "where": [
+        "oakhaven_the_pineward_march"
+      ],
+      "night_only": true,
+      "note": "A pale slime that glows faintly; the glimmer in the root-hollows of Pale-Rot Hollow at night."
+    },
+    {
+      "id": "redjaw_duskfang",
+      "name": "Duskfang raider",
+      "family": "gnoll",
+      "levels": [
+        4,
+        10
+      ],
+      "rank": "standard",
+      "where": [
+        "grom_vash_the_red_crags"
+      ],
+      "faction": "redjaw_gnolls",
+      "note": "Redjaw gnoll of the Duskfang clan, darker-furred; camps and packs in the Red Crags."
+    },
+    {
+      "id": "redjaw_scryer",
+      "name": "Redjaw scryer",
+      "family": "humanoid_caster",
+      "levels": [
+        9,
+        14
+      ],
+      "rank": "standard",
+      "where": [
+        "gnollcrag_warrens",
+        "grom_vash_the_red_crags"
+      ],
+      "faction": "redjaw_gnolls",
+      "note": "A Redjaw seer who reads bones and curses from behind the warriors."
+    },
+    {
+      "id": "giant_thorn_boar",
+      "name": "Giant thorn-boar",
+      "family": "ursine",
+      "levels": [
+        9,
+        11
+      ],
+      "rank": "veteran",
+      "where": [
+        "brambleford_vale"
+      ],
+      "night_only": true,
+      "note": "Rare: a huge rust-bristled boar that holds the Briar-Hollow Thicket by night."
+    },
+    {
+      "id": "hyena_matriarch",
+      "name": "Hyena matriarch",
+      "family": "beast",
+      "levels": [
+        10,
+        12
+      ],
+      "rank": "veteran",
+      "where": [
+        "grom_vash_the_red_crags"
+      ],
+      "night_only": true,
+      "note": "Rare: the dark, heavy matriarch of the Hyena Gulch pack, fiercest at her den."
+    },
+    {
+      "id": "black_bear",
+      "name": "Black bear",
+      "family": "ursine",
+      "levels": [
+        4,
+        10
+      ],
+      "rank": "standard",
+      "where": [
+        "oakhaven_the_pineward_march"
+      ],
+      "note": "A lone black bear foraging glades and thickets by day; smaller and shyer than the highland brown bear."
+    },
+    {
+      "id": "river_crocodile",
+      "name": "River crocodile",
+      "family": "reptile",
+      "levels": [
+        12,
+        18
+      ],
+      "rank": "standard",
+      "where": [
+        "the_amber_riverlands"
+      ],
+      "note": "Lies in wait on the river banks, the oxbow ponds and at Crocodile Bend."
+    },
+    {
+      "id": "honey_badger",
+      "name": "Honey badger",
+      "family": "beast",
+      "levels": [
+        10,
+        14
+      ],
+      "rank": "standard",
+      "where": [
+        "the_eastern_bloodsteppe"
+      ],
+      "note": "Small, fearless and vicious; digs in dry washes and cairns of the Bloodsteppe."
+    },
+    {
+      "id": "shore_crab",
+      "name": "Shore crab",
+      "family": "beast",
+      "levels": [
+        1,
+        3
+      ],
+      "rank": "minion",
+      "where": [
+        "suncoast_downs"
+      ],
+      "note": "Big red crabs on the shore below the cliffs."
+    },
+    {
+      "id": "dust_devil",
+      "name": "Dust-devil",
+      "family": "elemental_storm",
+      "levels": [
+        12,
+        18
+      ],
+      "rank": "standard",
+      "where": [
+        "the_eastern_bloodsteppe"
+      ],
+      "note": "An air elemental of the Dust-Devil Pan and the dry washes: a 3.5 m column of red sand and stones that drifts by day (pockets spec 6)."
     }
   ],
   "bosses": [
