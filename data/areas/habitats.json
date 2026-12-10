@@ -1,0 +1,355 @@
+{
+  "boar_sounder": {
+    "note": "Razorback boars root along thickets and copses, drink at dawn and dusk.",
+    "homes": {
+      "thicket": 1.0,
+      "copse": 0.8,
+      "hedge_island": 0.7,
+      "wood_edge": 0.6,
+      "fallen_giant": 0.5,
+      "meadow": 0.15
+    },
+    "water_m": 300,
+    "avoids": {
+      "town": 80,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.35
+    ],
+    "territory_m": 160,
+    "way": "herd",
+    "active": [
+      "always"
+    ]
+  },
+  "warthog_sounder": {
+    "note": "Crag warthogs graze among boulders and washes, never far from a waterhole.",
+    "homes": {
+      "boulder_field": 1.0,
+      "dry_wash": 0.9,
+      "outcrop": 0.6,
+      "gully": 0.5,
+      "meadow": 0.2
+    },
+    "water_m": 400,
+    "avoids": {
+      "town": 80,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 160,
+    "way": "herd",
+    "active": [
+      "always"
+    ]
+  },
+  "rat_pack": {
+    "note": "Wharf rats in old walls, thickets and wet places near the city.",
+    "homes": {
+      "wall_stub": 1.0,
+      "thicket": 0.7,
+      "pond": 0.6,
+      "spring": 0.5,
+      "outcrop": 0.4,
+      "meadow": 0.15
+    },
+    "avoids": {
+      "camp": 60
+    },
+    "slope": [
+      0,
+      0.45
+    ],
+    "territory_m": 100,
+    "way": "herd",
+    "active": [
+      "always"
+    ]
+  },
+  "bilge_ooze": {
+    "note": "Oozes sit in wet hollows, springs and ponds.",
+    "homes": {
+      "pond": 1.0,
+      "spring": 1.0,
+      "wall_stub": 0.4,
+      "meadow": 0.05
+    },
+    "slope": [
+      0,
+      0.3
+    ],
+    "territory_m": 150,
+    "way": "ambush",
+    "active": [
+      "always"
+    ]
+  },
+  "wolf_pack": {
+    "note": "Grey timber wolves den under fallen trees and in thickets and run their rounds along wood edges, near the boars and deer they hunt.",
+    "homes": {
+      "fallen_giant": 1.0,
+      "glade": 0.8,
+      "thicket": 0.7,
+      "tor": 0.6,
+      "copse": 0.6,
+      "wood_edge": 0.5,
+      "wood": 0.3
+    },
+    "water_m": 500,
+    "avoids": {
+      "town": 150,
+      "road": 30,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 450,
+    "way": "pack",
+    "active": [
+      "always"
+    ]
+  },
+  "rabid_wolves": {
+    "note": "Sick wolves alone in deep wood and dens.",
+    "homes": {
+      "fallen_giant": 1.0,
+      "glade": 0.6,
+      "wood": 0.5
+    },
+    "avoids": {
+      "town": 150
+    },
+    "slope": [
+      0,
+      0.45
+    ],
+    "territory_m": 400,
+    "way": "pack",
+    "active": [
+      "always"
+    ]
+  },
+  "hyena_pack": {
+    "note": "Hyenas den in gullies and washes and range over the scrub.",
+    "homes": {
+      "gully": 1.0,
+      "dry_wash": 0.8,
+      "boulder_field": 0.6,
+      "outcrop": 0.5,
+      "meadow": 0.2
+    },
+    "water_m": 500,
+    "avoids": {
+      "town": 120,
+      "camp": 80
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 380,
+    "way": "pack",
+    "active": [
+      "always"
+    ]
+  },
+  "lion_pride": {
+    "note": "Lion prides rest in the shade of acacia islands and outcrops near water.",
+    "homes": {
+      "acacia_island": 1.0,
+      "outcrop": 0.5,
+      "dry_wash": 0.4,
+      "meadow": 0.15
+    },
+    "water_m": 600,
+    "avoids": {
+      "town": 200,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.25
+    ],
+    "territory_m": 700,
+    "way": "pack",
+    "active": [
+      "always"
+    ]
+  },
+  "lynx_hunting": {
+    "note": "A lynx keeps to rocks and fallen trees above its hunting ground.",
+    "homes": {
+      "outcrop": 1.0,
+      "tor": 0.9,
+      "fallen_giant": 0.8,
+      "boulder_field": 0.6,
+      "wood_edge": 0.3
+    },
+    "avoids": {
+      "town": 150,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.6
+    ],
+    "territory_m": 450,
+    "way": "loner",
+    "active": [
+      "always"
+    ]
+  },
+  "puma_prowling": {
+    "note": "A puma lies up on outcrops and in gullies.",
+    "homes": {
+      "outcrop": 1.0,
+      "tor": 0.8,
+      "gully": 0.7,
+      "boulder_field": 0.6,
+      "wood_edge": 0.3
+    },
+    "avoids": {
+      "town": 150,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.6
+    ],
+    "territory_m": 500,
+    "way": "loner",
+    "active": [
+      "always"
+    ]
+  },
+  "bear_roaming": {
+    "note": "A brown bear lies up under fallen trees and in boulder fields and wanders to water.",
+    "homes": {
+      "fallen_giant": 1.0,
+      "boulder_field": 0.8,
+      "glade": 0.6,
+      "thicket": 0.5,
+      "wood": 0.4,
+      "wood_edge": 0.3
+    },
+    "water_m": 500,
+    "avoids": {
+      "town": 200,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.45
+    ],
+    "territory_m": 600,
+    "way": "loner",
+    "active": [
+      "always"
+    ]
+  },
+  "redjaw_bivouac": {
+    "note": "Redjaw camps on high ground with a view, by cover.",
+    "homes": {
+      "tor": 1.0,
+      "copse": 0.8,
+      "glade": 0.7,
+      "outcrop": 0.6,
+      "meadow": 0.3,
+      "wood_edge": 0.3
+    },
+    "water_m": 500,
+    "avoids": {
+      "town": 200,
+      "road": 60
+    },
+    "slope": [
+      0,
+      0.2
+    ],
+    "territory_m": 500,
+    "way": "camp",
+    "active": [
+      "always"
+    ]
+  },
+  "redjaw_watch": {
+    "note": "A Redjaw watch on a tor or an old wall overlooking the land.",
+    "homes": {
+      "tor": 1.0,
+      "wall_stub": 0.8,
+      "outcrop": 0.7,
+      "cairn": 0.6,
+      "meadow": 0.2
+    },
+    "avoids": {
+      "town": 180,
+      "road": 50
+    },
+    "slope": [
+      0,
+      0.2
+    ],
+    "territory_m": 400,
+    "way": "camp",
+    "active": [
+      "always"
+    ]
+  },
+  "redjaw_prowl": {
+    "note": "Redjaw scouts slip between copses and thickets.",
+    "homes": {
+      "copse": 1.0,
+      "thicket": 0.8,
+      "wall_stub": 0.6,
+      "tor": 0.5,
+      "wood_edge": 0.4,
+      "meadow": 0.2
+    },
+    "avoids": {
+      "town": 160,
+      "road": 40
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 350,
+    "way": "pack",
+    "active": [
+      "always"
+    ]
+  },
+  "redjaw_hyena_handlers": {
+    "note": "A Redjaw with war hyenas, out from the gullies.",
+    "homes": {
+      "gully": 1.0,
+      "dry_wash": 0.7,
+      "boulder_field": 0.5,
+      "meadow": 0.2
+    },
+    "avoids": {
+      "town": 160,
+      "road": 40
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 400,
+    "way": "pack",
+    "active": [
+      "always"
+    ]
+  }
+}
