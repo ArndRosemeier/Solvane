@@ -99,6 +99,32 @@ impl Arrival {
     }
 }
 
+/// How far over the feet [`out_of_the_ground`] looks for the ground.
+pub const OUT_OF_GROUND_M: f32 = 1.5;
+
+/// Feet put down at once (out of a portal's far end) on top of the solid
+/// ground, should they be in it: a character started inside the ground
+/// cannot move at all and never stands (Arnd, 2026-12-10, out of the Gate
+/// on Beacon Hill's slope: "stuck, can't move at all", "says that I am in
+/// the air"). The loaded colliders say where the ground is (a ray down from
+/// [`OUT_OF_GROUND_M`] over the feet, about head high); `land_y` (the land's height there)
+/// where none are loaded.
+pub fn out_of_the_ground(world: &World, me: EntityId, feet: Vec3, land_y: f32) -> Vec3 {
+    let ground = world
+        .cast_ray_ignoring(
+            feet + Vec3::Y * OUT_OF_GROUND_M,
+            -Vec3::Y,
+            OUT_OF_GROUND_M * 2.0,
+            me,
+        )
+        .map_or(land_y, |hit| hit.point.y);
+    if ground > feet.y && ground - feet.y <= OUT_OF_GROUND_M {
+        Vec3::new(feet.x, ground + 0.02, feet.z)
+    } else {
+        feet
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -204,5 +230,66 @@ mod tests {
             .tick(&mut world, me, false, GROUND_WAIT_S - 1.0)
             .unwrap());
         assert!(arrival.tick(&mut world, me, false, 2.0).is_err());
+    }
+
+    /// A walker put `depth` into a hillside (16 degrees, like Beacon Hill
+    /// where the Gate opens; triangles, like the streamed ground), walking
+    /// uphill for a second: how far it got and whether it stands.
+    fn walked_from_inside_a_slope(lift: bool, depth: f32) -> (f32, bool) {
+        let mut world = World::new();
+        // Rising 0.28 m per metre towards -Z.
+        let y = |z: f32| -0.28 * z;
+        let mut hill = Mesh::new();
+        let p = [(-20.0, 20.0), (20.0, 20.0), (20.0, -20.0), (-20.0, -20.0)]
+            .map(|(x, z)| hill.add_point(Vec3::new(x, y(z), z)).unwrap());
+        hill.add_quad(p[0], p[1], p[2], p[3]).unwrap();
+        let hill = world.spawn(hill);
+        world
+            .add_body(hill, Body::fixed().shape(BodyShape::Mesh))
+            .unwrap();
+        // The game's walker: it swims and climbs.
+        let me = world
+            .spawn(Shape::box_at((0.0, 0.9, 0.0), (0.6, 1.8, 0.6), rgb(200, 150, 100)).unwrap());
+        world.set_place(me, Place::new(0.0, 20.0, 0.0)).unwrap();
+        world
+            .add_character(me, Character::default().swims().climb(Climb::default()))
+            .unwrap();
+        let mut feet = Vec3::new(0.0, y(3.0) - depth, 3.0);
+        if lift {
+            feet = out_of_the_ground(&world, me, feet, y(feet.z));
+        }
+        world
+            .set_place(me, Place::new(feet.x, feet.y, feet.z))
+            .unwrap();
+        for _ in 0..60 {
+            world.walk(me, Vec3::new(0.0, 0.0, -4.0)).unwrap();
+            world.tick_physics(DT);
+        }
+        let grounded = world.character(me).is_some_and(|s| s.grounded);
+        (feet.distance(super::tests::feet(&world, me)), grounded)
+    }
+
+    /// Arnd (2026-12-10): out of the Gate onto Beacon Hill the feet were
+    /// 0.66 m inside the hillside (his save: feet 64.25, ground about
+    /// 64.9) and the character could not move. Put on top, it walks.
+    #[test]
+    fn a_walker_out_of_a_portal_into_a_hillside_stands_on_it_and_walks() {
+        for depth in [0.0, 0.15, 0.66, 1.2] {
+            let (moved, grounded) = walked_from_inside_a_slope(true, depth);
+            assert!(
+                moved > 2.0 && grounded,
+                "{depth} m in: walked {moved} m, grounded {grounded}"
+            );
+        }
+    }
+
+    #[test]
+    #[ignore = "shows the bug: Engine's controller started in the ground"]
+    fn a_walker_left_in_the_hillside_is_stuck() {
+        for d in [0.0, 0.05, 0.15, 0.3, 0.45, 0.66, 0.9] {
+            let (moved, grounded) = walked_from_inside_a_slope(false, d);
+            println!("depth {d}: walked {moved} m, grounded {grounded}");
+            assert!(moved > 2.0 && grounded);
+        }
     }
 }
