@@ -1057,7 +1057,7 @@ fn generate_models() -> EngineResult<ModelSets> {
     // Olive trees (Valenport's groves, used small as orchard trees): the
     // oak's gnarled limbs under a dusty silver-green crown.
     let olive = build_all(&[0u32, 1, 2], |&k| {
-        tree_model_in_bloom(TreeSpecies::Oak, k + 11, Bloom::new(rgb(132, 144, 108), 1.0))
+        tree_model_in_bloom(TreeSpecies::Oak, k + 11, Bloom::new(rgb(156, 166, 128), 1.0))
     })?;
     // Umbrella (stone) pines of the limestone coast: the acacia's forked
     // trunk under a wide flat crown, in dark pine green.
