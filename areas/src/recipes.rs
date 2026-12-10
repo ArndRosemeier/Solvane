@@ -301,6 +301,11 @@ pub struct GroundRecipe {
     /// Two wheel ruts along its roads, in this set (none: plain road).
     #[serde(default)]
     pub ruts: Option<PaintSet>,
+    /// A town's trodden lanes and yards in this region (none: the towns'
+    /// own grey `trodden_earth`). With it, a town's muddy wheel lines take
+    /// the region's ruts too: a desert town is dust and ruts, not mud.
+    #[serde(default)]
+    pub town_earth: Option<PaintSet>,
     /// Slope (rise per metre) where talus starts and where cliffs start,
     /// for steep ground that is not a mesa (valley sides, road cuts).
     pub steep: [f32; 2],
@@ -418,7 +423,7 @@ impl RegionRecipes {
 
 /// The roles of a region's ground, in the order [`GroundRecipe::sets`]
 /// lists them.
-pub const ROLES: usize = 10;
+pub const ROLES: usize = 11;
 pub const FLOOR: usize = 0;
 pub const SCRUB: usize = 1;
 pub const TOP: usize = 2;
@@ -429,11 +434,13 @@ pub const VERGE: usize = 6;
 pub const BANK: usize = 7;
 pub const RUTS: usize = 8;
 pub const FIELD: usize = 9;
+pub const TOWN_EARTH: usize = 10;
 
 impl GroundRecipe {
     /// The sets by role: floor, scrub, top, cliff, talus, road, verge,
     /// bank, ruts (the road's own set where it has none), field (the
-    /// floor's where it has none).
+    /// floor's where it has none), town earth (the towns' `trodden_earth`,
+    /// [`EARTH`], where it has none).
     pub fn sets(&self) -> [&PaintSet; ROLES] {
         [
             &self.floor,
@@ -446,6 +453,7 @@ impl GroundRecipe {
             &self.bank,
             self.ruts.as_ref().unwrap_or(&self.road),
             self.field.as_ref().unwrap_or(&self.floor),
+            self.town_earth.as_ref().unwrap_or(&TRODDEN),
         ]
     }
 }
@@ -461,6 +469,16 @@ pub struct Palette {
     pub roles: Vec<Option<[usize; ROLES]>>,
 }
 
+/// The towns' trodden earth: the set at [`EARTH`].
+static TRODDEN: std::sync::LazyLock<PaintSet> = std::sync::LazyLock::new(|| PaintSet {
+    set: "trodden_earth".into(),
+    tile_m: 3.0,
+    crop: None,
+    joints: 0.0,
+    strata: None,
+    stones: None,
+});
+
 /// Places in [`Palette::sets`] fixed for everyone.
 pub const EARTH: usize = 6;
 pub const MUD: usize = 7;
@@ -469,7 +487,7 @@ impl Palette {
     /// `first` are the authored map's six roles; `recipes` the regions'.
     pub fn new(first: [PaintSet; 6], recipes: &RegionRecipes) -> Result<Palette, AreaError> {
         let mut sets: Vec<PaintSet> = first.into();
-        for (set, tile_m) in [("trodden_earth", 3.0), ("mud", 2.5)] {
+        for (set, tile_m) in [(TRODDEN.set.as_str(), TRODDEN.tile_m), ("mud", 2.5)] {
             sets.push(PaintSet {
                 set: set.into(),
                 tile_m,
