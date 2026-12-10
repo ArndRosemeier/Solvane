@@ -147,6 +147,20 @@ pub const WAYS: [&str; 10] = [
 ];
 /// When a group may be out.
 pub const TIMES: [&str; 5] = ["always", "day", "night", "dawn", "dusk"];
+/// Whether a group with these `active` times (`TIMES`) is out at `hour`
+/// (0..24). Day 6 to 20, night 20 to 6, dawn 4 to 8, dusk 17 to 21.
+pub fn out_at(active: &[String], hour: f32) -> bool {
+    let h = hour.rem_euclid(24.0);
+    active.is_empty()
+        || active.iter().any(|t| match t.as_str() {
+            "day" => (6.0..20.0).contains(&h),
+            "night" => !(6.0..20.0).contains(&h),
+            "dawn" => (4.0..8.0).contains(&h),
+            "dusk" => (17.0..21.0).contains(&h),
+            _ => true,
+        })
+}
+
 /// What a habitat may keep away from.
 pub const AVOIDS: [&str; 3] = ["town", "road", "camp"];
 
@@ -626,6 +640,10 @@ pub fn homes(
     cands
         .into_iter()
         .filter_map(|(p, pocket, w)| {
+            // A spot at a pocket's edge may fall over the region's border.
+            if continent.region_index(p[0], p[1]) != ri {
+                return None;
+            }
             let s = continent.slope(p[0], p[1]);
             if s < habitat.slope[0] || s > habitat.slope[1] || !ok(p) {
                 return None;

@@ -1,0 +1,29 @@
+{
+  "note": "A stone basilisk alone among the boulders of the Bloodsteppe, out by day (Bone-Cairn Ridge).",
+  "id": "stone_basilisk",
+  "name": "Stone basilisk",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      90
+    ],
+    "pause_s": [
+      20,
+      45
+    ],
+    "file_m": 5.0
+  },
+  "mobs": [
+    {
+      "creature": "stone_basilisk",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

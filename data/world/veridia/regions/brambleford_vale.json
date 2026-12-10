@@ -29,8 +29,34 @@
       "per_km2": 0.6
     },
     {
+      "recipe": "sprite_ring",
+      "per_km2": 1.0
+    },
+    {
+      "recipe": "snapping_turtle",
+      "per_km2": 0.6
+    },
+    {
+      "recipe": "goblin_scavengers",
+      "per_km2": 0.5
+    },
+    {
+      "recipe": "bog_skeletons",
+      "per_km2": 0.5
+    },
+    {
+      "recipe": "spriggan_thicket",
+      "per_km2": 1.5
+    },
+    {
       "recipe": "shire_warden_patrol",
       "per_km2": 0.5
+    }
+  ],
+  "at_places": [
+    {
+      "place": "briar_hollow_thicket",
+      "recipe": "thorn_boar_den"
     }
   ]
 }

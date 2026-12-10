@@ -1,0 +1,29 @@
+{
+  "note": "A 4 m cyclops wandering between the cairns by day.",
+  "id": "cyclops_brute",
+  "name": "Cyclops brute",
+  "patrol": {
+    "legs": [
+      2,
+      4
+    ],
+    "leg_m": [
+      70,
+      140
+    ],
+    "pause_s": [
+      20,
+      40
+    ],
+    "file_m": 6.0
+  },
+  "mobs": [
+    {
+      "creature": "cyclops_brute",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

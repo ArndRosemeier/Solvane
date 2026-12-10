@@ -1,0 +1,15 @@
+{
+  "note": "A giant snapping turtle lying in wait at the edge of a pond or in the reeds.",
+  "id": "snapping_turtle",
+  "name": "Snapping turtle",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "snapping_turtle",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

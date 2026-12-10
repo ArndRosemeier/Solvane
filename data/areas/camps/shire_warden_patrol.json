@@ -15,7 +15,8 @@
     "pause_s": [
       8,
       20
-    ]
+    ],
+    "road": true
   },
   "mobs": [
     {

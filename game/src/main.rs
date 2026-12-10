@@ -1367,6 +1367,7 @@ fn start_play(
             .map_err(bad)?;
     let planned_camp_count = world_life.camps.len();
     let planned_pocket_count = world_life.pockets.len();
+    let planned_clash_count = world_life.clashes.len();
     camps.extend(world_life.camps);
     // (Humanoids are dressed when their faction first wakes, not loaded here.)
     let creatures: Vec<String> = camps
@@ -2604,6 +2605,7 @@ fn start_play(
             }
             world.report("planned_camps", planned_camp_count);
             world.report("planned_pockets", planned_pocket_count);
+            world.report("planned_clashes", planned_clash_count);
             world.report("dungeon_lamps", lamps);
             world.report("dungeon_props", props);
             let b = world.spawn_animated_shared(
@@ -4069,7 +4071,11 @@ fn start_play(
             } else {
                 living.iter().copied().sum::<Vec2>() / living.len() as f32
             };
-            if ci.is_some_and(|c| host.camps()[c].sleeps) && played_s > 5.0 {
+            // (Out of its hours, a planned camp rightly stays asleep.)
+            let out = ci.is_none_or(|c| {
+                solvane_areas::places::out_at(&host.camps()[c].active, host.hour())
+            });
+            if ci.is_some_and(|c| host.camps()[c].sleeps) && out && played_s > 5.0 {
                 world.check("the camp in front of the camera woke", !living.is_empty());
             }
             let fire = Vec3::new(camp.x, continent.height(camp.x, camp.y), camp.y);

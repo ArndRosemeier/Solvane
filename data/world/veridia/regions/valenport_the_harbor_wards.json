@@ -16,6 +16,18 @@
     {
       "recipe": "bilge_ooze",
       "per_km2": 1.3
+    },
+    {
+      "recipe": "drain_skeletons",
+      "per_km2": 0.5
+    },
+    {
+      "recipe": "feral_dog_pack",
+      "per_km2": 1.0
+    },
+    {
+      "recipe": "black_tail_rats",
+      "per_km2": 1.0
     }
   ]
 }

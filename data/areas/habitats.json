@@ -352,6 +352,883 @@
       "always"
     ]
   },
+  "drain_skeletons": {
+    "note": "Bog-stained dead climb out of Valenport's old drains and shamble along broken walls by night (pockets spec 6).",
+    "homes": {
+      "wall_stub": 1.0,
+      "gully": 0.6,
+      "spring": 0.4
+    },
+    "avoids": {
+      "town": 40,
+      "camp": 120
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 220,
+    "way": "haunt",
+    "active": [
+      "night"
+    ]
+  },
+  "barrow_skeletons": {
+    "note": "Ivory watchman skeletons standing guard at the Suncoast barrows and old wall stubs after dusk.",
+    "homes": {
+      "barrow": 1.0,
+      "wall_stub": 0.7,
+      "cairn": 0.5
+    },
+    "avoids": {
+      "town": 150,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 300,
+    "way": "haunt",
+    "active": [
+      "night"
+    ]
+  },
+  "grave_wisps": {
+    "note": "Pale veils drifting over barrows and old walls at night, a heart-light in each (bible 03: will-o'-the-wisps over barrows).",
+    "homes": {
+      "barrow": 1.0,
+      "wall_stub": 0.6,
+      "pond": 0.3
+    },
+    "avoids": {
+      "town": 150,
+      "road": 20
+    },
+    "slope": [
+      0,
+      0.45
+    ],
+    "territory_m": 350,
+    "way": "haunt",
+    "active": [
+      "night"
+    ]
+  },
+  "sprite_ring": {
+    "note": "Knee-high thorn sprites dancing in a ring in a glade or at a thicket's edge, out at dusk.",
+    "homes": {
+      "glade": 1.0,
+      "thicket": 0.8,
+      "copse": 0.5,
+      "wood_edge": 0.3
+    },
+    "avoids": {
+      "town": 120,
+      "road": 20,
+      "camp": 120
+    },
+    "slope": [
+      0,
+      0.35
+    ],
+    "territory_m": 250,
+    "way": "perch",
+    "active": [
+      "dusk"
+    ]
+  },
+  "snapping_turtle": {
+    "note": "A giant snapping turtle lying in wait at the edge of a pond or in the reeds.",
+    "homes": {
+      "pond": 1.0,
+      "spring": 0.4
+    },
+    "water_m": 30,
+    "avoids": {
+      "town": 60
+    },
+    "slope": [
+      0,
+      0.25
+    ],
+    "territory_m": 200,
+    "way": "ambush",
+    "active": [
+      "day"
+    ]
+  },
+  "goblin_scavengers": {
+    "note": "A goblin scrap camp in a gully or behind an old wall: a lean-to or two round a fire, scavengers picking over what they stole, one on watch.",
+    "homes": {
+      "gully": 1.0,
+      "wall_stub": 0.8,
+      "thicket": 0.4
+    },
+    "avoids": {
+      "town": 150,
+      "road": 40,
+      "camp": 200
+    },
+    "slope": [
+      0,
+      0.2
+    ],
+    "territory_m": 500,
+    "way": "camp",
+    "active": [
+      "always"
+    ]
+  },
+  "bog_skeletons": {
+    "note": "Bog-stained skeletons risen from the Brambleford barrows at night.",
+    "homes": {
+      "barrow": 1.0,
+      "wall_stub": 0.5
+    },
+    "avoids": {
+      "town": 150,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 300,
+    "way": "haunt",
+    "active": [
+      "night"
+    ]
+  },
+  "hill_giant": {
+    "note": "A 5 m hill giant roaming between the tors by day, a torn-up tree for a club (Giant's Path).",
+    "homes": {
+      "tor": 1.0,
+      "outcrop": 0.5,
+      "meadow": 0.4
+    },
+    "avoids": {
+      "town": 250,
+      "road": 60,
+      "camp": 250
+    },
+    "slope": [
+      0,
+      0.35
+    ],
+    "territory_m": 900,
+    "way": "loner",
+    "active": [
+      "day"
+    ]
+  },
+  "canyon_scorpions": {
+    "note": "Red canyon scorpions waiting under outcrops and in boulder fields, out at night and dawn.",
+    "homes": {
+      "outcrop": 1.0,
+      "boulder_field": 1.0,
+      "dry_wash": 0.4
+    },
+    "avoids": {
+      "town": 100
+    },
+    "slope": [
+      0,
+      0.45
+    ],
+    "territory_m": 120,
+    "way": "ambush",
+    "active": [
+      "night",
+      "dawn"
+    ]
+  },
+  "giant_scorpion": {
+    "note": "One black giant scorpion in a gully, out at night.",
+    "homes": {
+      "gully": 1.0,
+      "dry_wash": 0.5
+    },
+    "avoids": {
+      "town": 150,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.45
+    ],
+    "territory_m": 300,
+    "way": "ambush",
+    "active": [
+      "night"
+    ]
+  },
+  "drake_hatchlings": {
+    "note": "Two or three drake hatchlings basking on sunny ledges by day (Drake Nest).",
+    "homes": {
+      "outcrop": 1.0,
+      "tor": 0.8,
+      "boulder_field": 0.4
+    },
+    "avoids": {
+      "town": 150,
+      "camp": 150
+    },
+    "slope": [
+      0.05,
+      0.6
+    ],
+    "territory_m": 350,
+    "way": "perch",
+    "active": [
+      "day"
+    ]
+  },
+  "bleached_skeletons": {
+    "note": "Sun-bleached skeletons rising at the canyon cairns by night.",
+    "homes": {
+      "cairn": 1.0,
+      "wall_stub": 0.5,
+      "boulder_field": 0.2
+    },
+    "avoids": {
+      "town": 150,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.45
+    ],
+    "territory_m": 300,
+    "way": "haunt",
+    "active": [
+      "night"
+    ]
+  },
+  "stone_basilisk": {
+    "note": "A stone basilisk alone among the boulders of the Bloodsteppe, out by day (Bone-Cairn Ridge).",
+    "homes": {
+      "boulder_field": 1.0,
+      "outcrop": 0.6,
+      "cairn": 0.5
+    },
+    "avoids": {
+      "town": 200,
+      "camp": 200
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 600,
+    "way": "loner",
+    "active": [
+      "day"
+    ]
+  },
+  "manticore_perch": {
+    "note": "A manticore on a mesa ledge or rock tor, dropping on prey at dusk.",
+    "homes": {
+      "outcrop": 1.0,
+      "tor": 0.8
+    },
+    "avoids": {
+      "town": 250,
+      "road": 40,
+      "camp": 250
+    },
+    "slope": [
+      0.05,
+      0.6
+    ],
+    "territory_m": 800,
+    "way": "perch",
+    "active": [
+      "dusk"
+    ]
+  },
+  "cyclops_brute": {
+    "note": "A 4 m cyclops wandering between the cairns by day.",
+    "homes": {
+      "cairn": 1.0,
+      "boulder_field": 0.6,
+      "tor": 0.5
+    },
+    "avoids": {
+      "town": 250,
+      "road": 60,
+      "camp": 250
+    },
+    "slope": [
+      0,
+      0.35
+    ],
+    "territory_m": 900,
+    "way": "loner",
+    "active": [
+      "day"
+    ]
+  },
+  "dust_devils": {
+    "note": "Air elementals spinning red dust over the pans and dry washes by day, drifting with the wind.",
+    "homes": {
+      "dry_wash": 1.0,
+      "meadow": 0.5,
+      "acacia_island": 0.2
+    },
+    "avoids": {
+      "town": 200,
+      "camp": 100
+    },
+    "slope": [
+      0,
+      0.2
+    ],
+    "territory_m": 400,
+    "way": "loner",
+    "active": [
+      "day"
+    ]
+  },
+  "harpy_roost": {
+    "note": "Harpies perch on tors and outcrops and swoop by day.",
+    "homes": {
+      "tor": 1.0,
+      "outcrop": 0.7
+    },
+    "avoids": {
+      "town": 300,
+      "road": 60,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.8
+    ],
+    "territory_m": 400,
+    "way": "perch",
+    "active": [
+      "day"
+    ]
+  },
+  "harpy_matriarch_roost": {
+    "note": "The matriarch's roost on the highest tor (rare).",
+    "homes": {
+      "tor": 1.0
+    },
+    "avoids": {
+      "town": 400,
+      "road": 80,
+      "camp": 200
+    },
+    "slope": [
+      0,
+      0.8
+    ],
+    "territory_m": 1500,
+    "way": "perch",
+    "active": [
+      "day"
+    ]
+  },
+  "spriggan_thicket": {
+    "note": "Spriggans stand still as bushes in thickets.",
+    "homes": {
+      "thicket": 1.0,
+      "hedge_island": 0.6,
+      "copse": 0.4
+    },
+    "avoids": {
+      "town": 200,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.35
+    ],
+    "territory_m": 250,
+    "way": "ambush",
+    "active": [
+      "always"
+    ]
+  },
+  "forest_spider_lair": {
+    "note": "Forest spiders web the gaps round fallen giants and glade edges.",
+    "homes": {
+      "fallen_giant": 1.0,
+      "glade": 0.6,
+      "wood": 0.4
+    },
+    "avoids": {
+      "town": 200,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.5
+    ],
+    "territory_m": 250,
+    "way": "ambush",
+    "active": [
+      "always"
+    ]
+  },
+  "red_spider_lair": {
+    "note": "Red spiders in the darkest hollows, out at night.",
+    "homes": {
+      "fallen_giant": 1.0,
+      "gully": 0.6,
+      "wood": 0.3
+    },
+    "avoids": {
+      "town": 200,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.5
+    ],
+    "territory_m": 500,
+    "way": "ambush",
+    "active": [
+      "night"
+    ]
+  },
+  "cave_crickets": {
+    "note": "Crickets crawl out of boulder fields after dark.",
+    "homes": {
+      "boulder_field": 1.0,
+      "outcrop": 0.7
+    },
+    "avoids": {
+      "town": 150,
+      "road": 30,
+      "camp": 100
+    },
+    "slope": [
+      0,
+      0.6
+    ],
+    "territory_m": 200,
+    "way": "herd",
+    "active": [
+      "night"
+    ]
+  },
+  "young_griffin_perch": {
+    "note": "Young griffins perch on tors and crags by day.",
+    "homes": {
+      "tor": 1.0,
+      "outcrop": 1.0,
+      "boulder_field": 0.6
+    },
+    "avoids": {
+      "town": 400,
+      "road": 80,
+      "camp": 200
+    },
+    "slope": [
+      0,
+      0.8
+    ],
+    "territory_m": 700,
+    "way": "perch",
+    "active": [
+      "day"
+    ]
+  },
+  "apex_griffin_nest": {
+    "note": "A full-grown griffin's eyrie on the highest rock (rare).",
+    "homes": {
+      "tor": 1.0
+    },
+    "avoids": {
+      "town": 600,
+      "road": 150,
+      "camp": 300
+    },
+    "slope": [
+      0,
+      1.0
+    ],
+    "territory_m": 3000,
+    "way": "perch",
+    "active": [
+      "day"
+    ]
+  },
+  "highland_spirits": {
+    "note": "Spirits drift round barrows, cairns, tors and misty glades at night.",
+    "homes": {
+      "barrow": 1.0,
+      "cairn": 0.8,
+      "tor": 0.6,
+      "glade": 0.5,
+      "spring": 0.5
+    },
+    "avoids": {
+      "town": 250,
+      "road": 20,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.6
+    ],
+    "territory_m": 400,
+    "way": "haunt",
+    "active": [
+      "night"
+    ]
+  },
+  "mist_wraiths": {
+    "note": "Mist-wraiths rise by ponds and banks at night.",
+    "homes": {
+      "pond": 0.8,
+      "meadow": 0.4
+    },
+    "water_m": 40,
+    "avoids": {
+      "town": 250,
+      "road": 20,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.3
+    ],
+    "territory_m": 400,
+    "way": "haunt",
+    "active": [
+      "night"
+    ]
+  },
+  "murkwatcher_pond": {
+    "note": "A murkwatcher hangs over a still pond at dusk and night.",
+    "homes": {
+      "pond": 1.0
+    },
+    "water_m": 15,
+    "avoids": {
+      "town": 300,
+      "road": 60,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.3
+    ],
+    "territory_m": 500,
+    "way": "ambush",
+    "active": [
+      "dusk",
+      "night"
+    ]
+  },
+  "feral_dog_pack": {
+    "note": "Feral dogs run the thickets and wall stubs near town at dusk and night.",
+    "homes": {
+      "thicket": 1.0,
+      "wall_stub": 0.8,
+      "copse": 0.5
+    },
+    "avoids": {
+      "town": 80,
+      "road": 20,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 350,
+    "way": "pack",
+    "active": [
+      "dusk",
+      "night"
+    ]
+  },
+  "black_tail_rats": {
+    "note": "Black-tail rats come up by wall stubs at night.",
+    "homes": {
+      "wall_stub": 1.0,
+      "thicket": 0.4
+    },
+    "avoids": {
+      "town": 40,
+      "road": 10,
+      "camp": 60
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 200,
+    "way": "herd",
+    "active": [
+      "night"
+    ]
+  },
+  "murk_slime_pool": {
+    "note": "Murk slimes lie in fen pools.",
+    "homes": {
+      "pond": 1.0
+    },
+    "water_m": 10,
+    "avoids": {
+      "town": 200,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.2
+    ],
+    "territory_m": 200,
+    "way": "loner",
+    "active": [
+      "always"
+    ]
+  },
+  "lumen_slimes": {
+    "note": "Lumen slimes glow among roots and deadfalls at night.",
+    "homes": {
+      "fallen_giant": 1.0,
+      "glade": 0.6,
+      "gully": 0.5
+    },
+    "avoids": {
+      "town": 200,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.5
+    ],
+    "territory_m": 250,
+    "way": "loner",
+    "active": [
+      "night"
+    ]
+  },
+  "duskfang_bivouac": {
+    "note": "Duskfang camps on gullies and tors with a view.",
+    "homes": {
+      "tor": 1.0,
+      "gully": 0.7,
+      "outcrop": 0.6,
+      "meadow": 0.2
+    },
+    "avoids": {
+      "town": 300,
+      "road": 60,
+      "camp": 300
+    },
+    "slope": [
+      0,
+      0.3
+    ],
+    "territory_m": 500,
+    "way": "camp",
+    "active": [
+      "always"
+    ]
+  },
+  "duskfang_prowl": {
+    "note": "Duskfang raiders range over gullies and washes.",
+    "homes": {
+      "gully": 0.8,
+      "tor": 0.6,
+      "dry_wash": 0.5
+    },
+    "avoids": {
+      "town": 300,
+      "road": 40
+    },
+    "slope": [
+      0,
+      0.5
+    ],
+    "territory_m": 400,
+    "way": "pack",
+    "active": [
+      "always"
+    ]
+  },
+  "thorn_boar_den": {
+    "note": "The giant thorn-boar's thicket (rare).",
+    "homes": {
+      "thicket": 1.0
+    },
+    "avoids": {
+      "town": 300,
+      "road": 80,
+      "camp": 200
+    },
+    "slope": [
+      0,
+      0.35
+    ],
+    "territory_m": 1500,
+    "way": "den",
+    "active": [
+      "night"
+    ]
+  },
+  "hyena_matriarch_den": {
+    "note": "The hyena matriarch's den in a gully (rare).",
+    "homes": {
+      "gully": 1.0,
+      "dry_wash": 0.6
+    },
+    "avoids": {
+      "town": 300,
+      "road": 60,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.6
+    ],
+    "territory_m": 1500,
+    "way": "den",
+    "active": [
+      "night"
+    ]
+  },
+  "rabid_wolf": {
+    "note": "A lone rabid wolf off the roads at night.",
+    "homes": {
+      "meadow": 0.6,
+      "wood_edge": 0.7,
+      "copse": 0.5
+    },
+    "avoids": {
+      "town": 200,
+      "road": 80,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 500,
+    "way": "loner",
+    "active": [
+      "night"
+    ]
+  },
+  "black_bear_foraging": {
+    "note": "Black bears forage glades and thickets by day.",
+    "homes": {
+      "glade": 1.0,
+      "thicket": 0.8,
+      "wood": 0.4
+    },
+    "avoids": {
+      "town": 250,
+      "road": 60,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.45
+    ],
+    "territory_m": 600,
+    "way": "loner",
+    "active": [
+      "day"
+    ]
+  },
+  "crocodile_bank": {
+    "note": "Crocodiles lie in wait by ponds and banks.",
+    "homes": {
+      "pond": 1.0,
+      "meadow": 0.3
+    },
+    "water_m": 12,
+    "avoids": {
+      "town": 250,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.25
+    ],
+    "territory_m": 300,
+    "way": "ambush",
+    "active": [
+      "always"
+    ]
+  },
+  "alligator_pond": {
+    "note": "An alligator in a reedy pond.",
+    "homes": {
+      "pond": 1.0
+    },
+    "water_m": 10,
+    "avoids": {
+      "town": 250,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.2
+    ],
+    "territory_m": 400,
+    "way": "ambush",
+    "active": [
+      "day"
+    ]
+  },
+  "honey_badger": {
+    "note": "Honey badgers dig along dry washes and cairns.",
+    "homes": {
+      "dry_wash": 1.0,
+      "cairn": 0.7
+    },
+    "avoids": {
+      "town": 250,
+      "road": 40,
+      "camp": 150
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 500,
+    "way": "loner",
+    "active": [
+      "always"
+    ]
+  },
+  "shore_crabs": {
+    "note": "Crabs on open ground near water.",
+    "homes": {
+      "meadow": 0.3
+    },
+    "water_m": 15,
+    "avoids": {
+      "town": 150,
+      "road": 30,
+      "camp": 100
+    },
+    "slope": [
+      0,
+      0.3
+    ],
+    "territory_m": 150,
+    "way": "herd",
+    "active": [
+      "always"
+    ]
+  },
   "cliff_bandit_hideout": {
     "note": "Bandit hideouts under tors and outcrops, out of sight of the road but near it.",
     "homes": {
