@@ -10,11 +10,11 @@
       "set": "pine_moss",
       "tile_m": 2.5
     },
-    "scrub_share": 0.35,
-    "scrub_m": 18.0,
-    "tufts": 0.5,
+    "scrub_share": 0.5,
+    "scrub_m": 12.0,
+    "tufts": 0.3,
     "top": {
-      "set": "peat_moss",
+      "set": "pine_moss",
       "tile_m": 2.5
     },
     "outcrops": 0.0,
@@ -51,19 +51,23 @@
       0.35,
       0.7
     ],
-    "green": 0.6
+    "green": 0.2,
+    "soil": 1.0
   },
   "relief": {
-    "note": "Sedge hummocks up to 2 m between black pools of standing water, peat banks in low 1 m steps, slow swells.",
+    "note": "A bog of many small black pools (hollows of their own 13 m size) between moss and sedge hummocks up to 1.6 m; in a third of it the pools join into a maze of water with narrow winding peat ridges; peat banks in low 1 m steps, slow swells.",
     "swell_m": 2.5,
     "swell_scale_m": 220.0,
-    "knoll_m": 2.0,
+    "knoll_m": 1.6,
     "knoll_scale_m": 26.0,
-    "knoll_cover": 0.55,
+    "knoll_cover": 0.5,
     "terrace_m": 1.0,
     "terrace_bank": 0.15,
-    "hollows": 0.9,
-    "hollow_m": 1.0
+    "hollows": 0.92,
+    "hollow_m": 1.0,
+    "hollow_scale_m": 13.0,
+    "pool_from": 0.3,
+    "maze": 0.35
   },
   "scatter": {
     "tree": "fen_oak",
