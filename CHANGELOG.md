@@ -2,8 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.220 (2026-12-10)
+## 0.221 (2026-12-10)
 - **The land round Valenport is a white limestone hinterland** (world bible ch03 section 1; concept views and paint-overs in `calibration/regions/valenport`): golden summer grass over red terra rossa earth with dry garrigue patches, olive groves and a few stubble fields behind white dry-stone walls, limestone outcrops and screes, terraced swells and knolls, umbrella stone pines, cypress avenues along the roads, grey-green maquis and herbs. New ground sets `terra_rossa` and `garrigue`; `olive` and `stone_pine` tree kinds (stand-ins until Engine's own species land).
+
+## 0.220 (2026-12-10)
+- **Veridia pockets quality overhaul**: replaced every hand-built primitive placeholder in all 6 signature Veridia micro-recipes (`crown_scar`, `steaming_terraces`, `pale_rot_grove`, `updraft_monoliths`, `glass_orchard`, `wildfire_scar`), frontier vignettes, and road wayfinding with 5 dedicated 1024×1024 PBR ground texture sets (`scorched_earth`, `travertine`, `moss_hollow`, `alkali_crust`, `wildfire_ash`, resolved by name in `Palette`, zero new GPU scatter rules), 16 QA-green `AssetGenerator` `.glb` props prepared off the main thread in `LandLoader` (`PocketAssets::prepare_with_looks`), real Engine `Water` basins (`Land::water_level`), Engine rocks (`Boulder`/`Slab`/`Block`/`Spire` + `TextureLayer`/`Growth`), and Engine vegetation (including chalk-bleached pine deadwood snags, glossy smoky-silver volcanic-glass `Acacia`/`Juniper` trees, ferns, reeds, and blooming fireweed). Full 1376×768 hero + 2.5 m everyday views, paint-over references (`calibration/pockets/reference/`), and before/after comparison sheets (`calibration/pockets/shots/*_sheet.png`).
 
 ## 0.219 (2026-12-10)
 - **Fen moss up close looks like moss** (Engine 0.264): the beards are narrow, see-through strands of thin threads with ragged tips, two crossed cards each, a lighter grey-green than the bark, instead of dark flat flags. Distant fen woods keep their dense shroud.

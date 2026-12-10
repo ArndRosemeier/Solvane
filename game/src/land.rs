@@ -101,6 +101,7 @@ struct Prepared {
     models: ModelSets,
     bridges: Vec<(Mesh, Place)>,
     ground_layers: Option<GroundLayers>,
+    pocket_assets: Option<crate::pockets::PocketAssets>,
 }
 
 fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<Prepared> {
@@ -116,11 +117,21 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<P
         Some(p) => Some(ground_layers(&p, recipes, &area)?),
         None => None,
     };
+    let pocket_assets = if continent.is_some() {
+        Some(crate::pockets::PocketAssets::prepare_with_looks(
+            &looks,
+            &textures_dir(),
+            &crate::pockets::props_dir(),
+        )?)
+    } else {
+        None
+    };
     Ok(Prepared {
         looks,
         models,
         bridges,
         ground_layers,
+        pocket_assets,
     })
 }
 
@@ -137,6 +148,7 @@ pub struct LandLoader {
     solid: bool,
     thread: Option<std::thread::JoinHandle<EngineResult<Prepared>>>,
     prepared: Option<Kept>,
+    pocket_assets: Option<crate::pockets::PocketAssets>,
     models: Option<Models>,
     pieces: Option<PieceSpawner>,
     stats: Option<LandStats>,
@@ -160,10 +172,17 @@ impl LandLoader {
             solid,
             thread: Some(std::thread::spawn(move || prepare(a, c))),
             prepared: None,
+            pocket_assets: None,
             models: None,
             pieces: None,
             stats: None,
         }
+    }
+
+    /// Take the background-prepared pocket assets once the loading thread has
+    /// finished (`LandLoader::step` returned `Some`).
+    pub fn take_pocket_assets(&mut self) -> Option<crate::pockets::PocketAssets> {
+        self.pocket_assets.take()
     }
 
     /// The mob camps' ground: worn bare where it is trodden, no wild trees
@@ -228,6 +247,7 @@ impl LandLoader {
             }
             self.models = Some(m);
             self.pieces = Some(PieceSpawner::new(&self.area));
+            self.pocket_assets = p.pocket_assets;
             self.prepared = Some((p.looks, p.bridges, p.ground_layers));
             if start.elapsed() >= budget {
                 return Ok(None);
@@ -257,16 +277,19 @@ impl LandLoader {
         let dry = area.dry_ground_rgb();
         let chalk = area.rock_rgb();
         let flowers = area.biome.ground.flowers;
+        let pal = palette(area, self.continent.as_deref())?;
+        let pocket_layers = pal.as_ref().map(PocketLayers::from_palette).transpose()?;
         let land = Land {
             area: area.clone(),
             continent: self.continent.clone(),
             towns: self.towns.clone(),
             camps: self.camps.clone(),
             pockets: self.pockets.clone(),
+            pocket_layers,
             models: self.models.take().expect("models"),
             bridges,
             solid: self.solid,
-            roles: palette(area, self.continent.as_deref())?.map_or(vec![], |p| p.roles),
+            roles: pal.map_or(vec![], |p| p.roles),
             field_walls,
         };
         let stream = WorldStream::new(land, StreamSettings::default()).with_terrain(move |t| {
@@ -430,6 +453,27 @@ pub fn compile_gpu_scatter(
             push_spec(&mut out, &rc.id, spec, &resolve)?;
         }
     }
+
+    // Pocket ground GPU scatter bonus: reuse existing coalesced rules verbatim
+    // by OR-ing the pocket layer bits into their `layer_mask` (zero new rules).
+    let or_into = |out: &mut Vec<GpuScatterRule>, kind: ScatterKind, sets: &[&str]| {
+        let mut extra = 0u64;
+        for name in sets {
+            if let Some(idx) = palette.index_of(name) {
+                if idx < layer_count && idx < engine::ground_paint::MAX_GROUND_LAYERS {
+                    extra |= 1u64 << idx;
+                }
+            }
+        }
+        if extra != 0 {
+            if let Some(rule) = out.iter_mut().find(|r| r.kind == kind) {
+                rule.layer_mask |= extra;
+            }
+        }
+    };
+    or_into(&mut out, ScatterKind::Pebble, &["alkali_crust"]);
+    or_into(&mut out, ScatterKind::Mushroom, &["moss_hollow"]);
+    or_into(&mut out, ScatterKind::Twig, &["moss_hollow", "wildfire_ash"]);
 
     if out.len() > MAX_SCATTER_RULES {
         return Err(EngineError::InvalidValue(format!(
@@ -1223,6 +1267,8 @@ pub struct Land {
     pub camps: Option<Arc<crate::camps::CampGrounds>>,
     /// Data-driven micro-recipe pockets and wayfinding fixtures.
     pub pockets: Option<Arc<PocketPlan>>,
+    /// Palette layer indices for pocket ground surfaces, resolved by name.
+    pocket_layers: Option<PocketLayers>,
     pub models: Models,
     /// Bridge meshes and their places, spawned by the tile that holds them.
     bridges: Vec<(Mesh, Place)>,
@@ -2084,9 +2130,44 @@ fn lay_camp(w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS], worn: f32) {
     w[recipes::EARTH] += worn;
 }
 
+/// Palette layer indices for Veridia pocket ground surfaces, resolved by set
+/// name from [`Palette::index_of`] (never hardcoded indices).
+#[derive(Clone, Copy, Debug)]
+struct PocketLayers {
+    scorched: usize,
+    ash: usize,
+    travertine: usize,
+    moss_hollow: usize,
+    alkali: usize,
+    gravel: usize,
+    trodden: usize,
+}
+
+impl PocketLayers {
+    fn from_palette(pal: &Palette) -> EngineResult<Self> {
+        let find = |name: &str| {
+            pal.index_of(name).ok_or_else(|| {
+                EngineError::InvalidValue(format!(
+                    "pocket ground texture set '{name}' missing from Palette"
+                ))
+            })
+        };
+        Ok(Self {
+            scorched: find("scorched_earth")?,
+            ash: find("wildfire_ash")?,
+            travertine: find("travertine")?,
+            moss_hollow: find("moss_hollow")?,
+            alkali: find("alkali_crust")?,
+            gravel: find("gravel")?,
+            trodden: find("trodden_earth")?,
+        })
+    }
+}
+
 /// Lays a micro-recipe pocket's ragged ground surface over the paint palette.
 fn lay_pocket(
     w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS],
+    layers: PocketLayers,
     kind: PocketPaint,
     strength: f32,
 ) {
@@ -2094,38 +2175,16 @@ fn lay_pocket(
     for v in w.iter_mut() {
         *v *= 1.0 - k;
     }
-    match kind {
-        PocketPaint::Scorched => {
-            w[recipes::MUD] += k * 0.65;
-            w[recipes::EARTH] += k * 0.35;
-        }
-        PocketPaint::Ash => {
-            w[recipes::MUD] += k * 0.55;
-            w[recipes::EARTH] += k * 0.45;
-        }
-        // Not index 4 (the patch's paved road flags): pale chalky soil.
-        PocketPaint::Travertine => {
-            w[2] += k * 0.80;
-            w[recipes::EARTH] += k * 0.20;
-        }
-        PocketPaint::MossHollow => {
-            w[recipes::MUD] += k * 0.55;
-            w[0] += k * 0.30;
-            w[recipes::EARTH] += k * 0.15;
-        }
-        PocketPaint::Gravel => {
-            w[2] += k * 0.65;
-            w[recipes::EARTH] += k * 0.35;
-        }
-        PocketPaint::Alkali => {
-            w[2] += k * 0.85;
-            w[recipes::EARTH] += k * 0.15;
-        }
-        PocketPaint::Trodden => {
-            w[recipes::EARTH] += k * 0.85;
-            w[recipes::MUD] += k * 0.15;
-        }
-    }
+    let idx = match kind {
+        PocketPaint::Scorched => layers.scorched,
+        PocketPaint::Ash => layers.ash,
+        PocketPaint::Travertine => layers.travertine,
+        PocketPaint::MossHollow => layers.moss_hollow,
+        PocketPaint::Gravel => layers.gravel,
+        PocketPaint::Alkali => layers.alkali,
+        PocketPaint::Trodden => layers.trodden,
+    };
+    w[idx] += k;
 }
 
 /// Lays a town's surfaces over the land's paint (roles turf, verge, soil,
@@ -2415,8 +2474,11 @@ impl WorldGenerator for Land {
         if worn > 0.0 {
             lay_camp(&mut w, worn);
         }
-        if let Some((kind, strength)) = self.pockets.as_ref().and_then(|p| p.paint_at(x, z)) {
-            lay_pocket(&mut w, kind, strength);
+        if let (Some(layers), Some((kind, strength))) = (
+            self.pocket_layers,
+            self.pockets.as_ref().and_then(|p| p.paint_at(x, z)),
+        ) {
+            lay_pocket(&mut w, layers, kind, strength);
         }
         w
     }
@@ -2438,7 +2500,10 @@ impl WorldGenerator for Land {
     fn water_level(&self, x: f32, z: f32) -> Option<f32> {
         // (A dungeon's pools are still water drawn by `spawn_dungeon`: the
         // water window would pour them down its tunnels.)
-        self.continent.as_ref().and_then(|c| c.water_level(x, z))
+        self.continent
+            .as_ref()
+            .and_then(|c| c.water_level(x, z))
+            .or_else(|| self.pockets.as_ref().and_then(|p| p.water_level(x, z)))
     }
 
     fn water_sources(&self, min: Vec2, max: Vec2) -> Vec<engine::water::WaterSource> {

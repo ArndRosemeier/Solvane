@@ -826,6 +826,7 @@ fn check_assets() -> EngineResult<()> {
     missing.extend(solvane_game::sounds::missing_files(&root()));
     missing.extend(solvane_game::soundtrack::missing_files(&root()));
     missing.extend(solvane_game::loading::missing_files(&root()));
+    missing.extend(solvane_game::pockets::missing_files(&root()));
     let folk = FolkSpec::load(&root()).map_err(bad)?;
     missing.extend(solvane_game::townsfolk::missing_files(&root(), &folk));
     if missing.is_empty() {
@@ -2358,15 +2359,6 @@ fn start_play(
                 .with_camps(Arc::new(solvane_game::camps::CampGrounds::new(&camp_plans)))
                 .with_pockets(pockets_plan.clone()),
             );
-            // Data-driven micro-recipe pockets, frontier vignettes & road wayfinding.
-            let pw =
-                solvane_game::pockets::PocketWorld::spawn(world, pockets_plan.clone(), &|x, z| {
-                    continent.height(x, z)
-                })?;
-            for (kind, at) in &pw.audio_emitters {
-                sounds.add_emitter(kind, *at);
-            }
-            pocket_world = Some(pw);
             // The mob camps: fire, lean-tos, totems, stones.
             let dressed = solvane_game::camps::dress(world, &camp_plans, &|x, z| {
                 continent.height(x as f32, z as f32) as f64
@@ -2511,8 +2503,19 @@ fn start_play(
                 world.set_loading_progress(0.85 * l.progress());
                 return Ok(());
             };
+            let pocket_assets = l.take_pocket_assets();
             land_loader = None;
             world.report("piece_meshes", stats.piece_meshes);
+            let pw = solvane_game::pockets::PocketWorld::spawn(
+                world,
+                pockets_plan.clone(),
+                pocket_assets.as_ref(),
+                &|x, z| continent.height(x, z),
+            )?;
+            for (kind, at) in &pw.audio_emitters {
+                sounds.add_emitter(kind, *at);
+            }
+            pocket_world = Some(pw);
             towns_near_start = Some(0);
         }
         parts.mark(world, "session");
