@@ -125,6 +125,9 @@ pub struct CharacterSave {
     /// The GM switch: the game master's powers (`gm.json`) are on its bar.
     #[serde(default)]
     pub gm: bool,
+    /// Ability augments put on: ability id → augment ids (`augments.rs`).
+    #[serde(default)]
+    pub augments: crate::augments::Picks,
 }
 
 /// A mob that is dead in a host's world, and how long until it is back.
@@ -316,6 +319,7 @@ impl Rules {
             bind: None,
             played_s: 0.0,
             gm: false,
+            augments: Default::default(),
         })
     }
 }

@@ -26,6 +26,8 @@ use std::collections::BTreeMap;
 
 #[path = "host_climb.rs"]
 mod climb;
+#[path = "host_augments.rs"]
+pub mod host_augments;
 #[path = "host_items.rs"]
 mod items;
 #[path = "host_life.rs"]
@@ -136,6 +138,10 @@ pub struct Kit {
     /// for testing ([`crate::intent::Intent::Gm`]).
     #[serde(default)]
     pub gm: bool,
+    /// Ability augments put on (`augments.json`): ability id → augment ids,
+    /// a repeat being a higher rank (`solvane_rules::augments`).
+    #[serde(default)]
+    pub augments: solvane_rules::augments::Picks,
 }
 
 impl Kit {
@@ -152,6 +158,7 @@ impl Kit {
             quests: Default::default(),
             standing: Default::default(),
             gm: false,
+            augments: Default::default(),
         }
     }
 
@@ -326,6 +333,22 @@ pub enum Event {
     Equipped {
         who: PlayerId,
     },
+    /// `who` began changing the augments on `ability`; done in `seconds`.
+    AugmentStarted {
+        who: PlayerId,
+        ability: String,
+        seconds: f32,
+    },
+    /// The augments on `ability` are changed (the sheet is rebuilt).
+    AugmentsSet {
+        who: PlayerId,
+        ability: String,
+    },
+    /// An augment change was turned down or broken off, and why.
+    AugmentRefused {
+        who: PlayerId,
+        why: String,
+    },
     /// An item op was turned down.
     ItemRefused {
         who: PlayerId,
@@ -446,6 +469,8 @@ pub struct Avatar {
     /// How they look (a made character's people and look; `None` for the
     /// default demo character).
     pub look: Option<PlayerLook>,
+    /// Augments being changed on one ability (host_augments.rs).
+    pub respec: Option<host_augments::Respec>,
 }
 
 /// A made character's looks, for drawing them on other players' screens.
@@ -787,6 +812,7 @@ impl Host {
                 swim: Swimming::default(),
                 climb: Climbing::default(),
                 look: None,
+                respec: None,
             },
         );
         self.emit(Event::Joined { who, name });
@@ -1220,6 +1246,7 @@ impl Host {
                 }
             }
             Intent::Portal { ability, to } => self.aim_portal(who, ability, to),
+            Intent::Augment { ability, picks } => self.start_augment(who, ability, picks),
             Intent::Gm(on) => {
                 if let Some(p) = self.players.get_mut(&who) {
                     if p.kit.gm != on {
@@ -1668,6 +1695,7 @@ impl Host {
         self.patrol_tick(now);
         self.sleep_tick();
         self.portal_tick(now);
+        self.augment_tick(now);
         self.quest_places_reached();
     }
 
@@ -2074,6 +2102,79 @@ mod tests {
         h.apply_intent(me, Intent::Walk(true));
         let o = h.move_order(me).unwrap();
         assert!((o.velocity[0] - h.speeds().walk_mps).abs() < 1e-4, "{o:?}");
+    }
+
+    #[test]
+    fn augments_change_after_their_time_out_of_a_fight_and_a_fight_breaks_it_off() {
+        let mut h = host();
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        let unit = h.player(me).unwrap().unit;
+        let pick = |h: &mut Host, picks: &[&str]| {
+            h.apply_intent(
+                me,
+                Intent::Augment {
+                    ability: "sun_lance_smite".into(),
+                    picks: picks.iter().map(|s| s.to_string()).collect(),
+                },
+            )
+        };
+        let effects = |h: &Host| {
+            h.fight()
+                .unit(unit)
+                .sheet()
+                .augments
+                .get("sun_lance_smite")
+                .map_or(0, |v| v.len())
+        };
+        h.take_events();
+        // Not in the class's pool: refused at once, nothing changes.
+        pick(&mut h, &["no_such_augment"]);
+        assert!(h
+            .take_events()
+            .iter()
+            .any(|e| matches!(&e.event, Event::AugmentRefused { who, .. } if *who == me)));
+        assert!(h.player(me).unwrap().respec.is_none());
+
+        // Putting one on takes apply_s (nothing to refund), then refits the sheet.
+        pick(&mut h, &["searing"]);
+        let apply_s = rules().augments.respec.apply_s;
+        assert!(h.take_events().iter().any(|e| matches!(&e.event,
+            Event::AugmentStarted { who, seconds, .. } if *who == me && (*seconds - apply_s).abs() < 1e-4)));
+        assert_eq!(effects(&h), 0, "nothing changes before the time is up");
+        for _ in 0..((apply_s + 0.2) * TICK_HZ) as usize {
+            h.tick();
+        }
+        assert!(h
+            .take_events()
+            .iter()
+            .any(|e| matches!(&e.event, Event::AugmentsSet { who, .. } if *who == me)));
+        assert_eq!(
+            h.player(me).unwrap().kit.augments["sun_lance_smite"],
+            vec!["searing".to_string()]
+        );
+        assert!(effects(&h) > 0, "the sheet carries the augment");
+
+        // A change under way is broken off when a fight starts.
+        pick(&mut h, &[]);
+        assert!(h.player(me).unwrap().respec.is_some());
+        let gnoll = h
+            .spawn_mob("redjaw_scout", 9, [0.0, 0.0, 1.5], 180.0, 0, 0)
+            .unwrap();
+        h.apply_intent(me, Intent::Target(Some(gnoll as u32)));
+        h.apply_intent(me, Intent::AutoAttack(true));
+        for _ in 0..(2.0 * TICK_HZ) as usize {
+            h.tick();
+        }
+        assert!(h.player(me).unwrap().respec.is_none());
+        assert!(h.take_events().iter().any(|e| matches!(&e.event,
+            Event::AugmentRefused { who, .. } if *who == me)));
+        assert_eq!(
+            h.player(me).unwrap().kit.augments["sun_lance_smite"].len(),
+            1
+        );
+        // And none starts while fighting.
+        pick(&mut h, &[]);
+        assert!(h.player(me).unwrap().respec.is_none());
     }
 
     #[test]

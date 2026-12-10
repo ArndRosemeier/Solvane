@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.188 (2026-12-10)
+- **Augments in the game: the augment book (K).** Every ability you have, the augments on it, and those that fit with their price; hovering one shows what it does and the new cast time and cost. Apply shows the old and the new side by side before anything changes. The change itself takes 10 s to take an ability's augments off and 10 s to put the new set on, out of a fight and never for silver; a fight breaks it off. A level that brings a point says so. Augments are kept in the save. `systems/AUGMENTS.md`.
+
 ## 0.187 (2026-12-10)
 - **Pins Engine 0.247: props drawn from one GPU instance buffer.** Trees, rocks, fences and other instanced props on streamed land and in towns are now culled in one GPU pass (frustum, hidden rooms and occlusion together) and drawn in a handful of multi-draws instead of one draw per batch. The picture stays the same; nothing changes in Solvane's code. `ENGINE_MEGA_INSTANCES=0` gives the old path to compare.
 

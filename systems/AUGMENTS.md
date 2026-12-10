@@ -13,4 +13,12 @@ Arnd, 2026-12-10. Design page: https://claude.ai/artifact/4T959zcVS27KaDgi6soTYW
 - **Simulator:** `combat-sim --augment ABILITY=AUG[,AUG]` (repeatable).
 - **Tests:** `rules/tests/augments.rs` (points, prices, ranks, `power`, refusals); the slow `no_augment_is_a_must_pick` holds every rank-1 augment on every ability at Lv 30 against +2 under a 30% gain in time per kill (`cargo test -p solvane_rules --test augments -- --ignored`, about a minute).
 
-Not yet: the augment screen, the save field and respec in the game (step 3), augments on named mobs (step 4), hard crowd control as an augment.
+## In the game (0.188)
+
+- **Save:** `CharacterSave::augments` and `Kit::augments` (ability → augment ids, a repeat is a rank). `sheet_for` applies them, so a sheet that does not add up (too many points, an augment outside the pool) is refused, never trimmed.
+- **The book (K):** `game/src/augment_ui.rs`. Left page: the abilities the character has, with how many augments each carries. Right page: the chosen one, its cast and cost now, the augments on it (the cross takes a rank off), the ones that fit with their price. Hovering one shows what it does and the ability's cast and cost before and after. "Apply" opens the old-and-new page; "Confirm" sends `Intent::Augment`.
+- **The change:** `game/src/host_augments.rs`. Refused in a fight, dead, while another change runs, or when the result would not be a valid sheet (`Event::AugmentRefused` with words). Otherwise `Event::AugmentStarted`, and after `refund_s` (if the ability had augments) + `apply_s` (if it gets any) the kit changes, the sheet is refit and `Event::AugmentsSet` follows. A fight that starts breaks it off and nothing changes. A bar at the bottom shows it; co-op guests get it through `AvatarNet::respec`.
+- **Level-up:** a level that brings a point says so ("A new augment point: open the augment book (K)").
+- **Checks:** host test `augments_change_after_their_time_out_of_a_fight_and_a_fight_breaks_it_off`; `SOLVANE_DEMO=augments` opens the book, puts Searing on the first ability, shows the old-and-new page and confirms (check: the change started by 8 s).
+
+Not yet: augments on named mobs (step 4), a spell-effect layer for an augment's own look, hard crowd control as an augment.

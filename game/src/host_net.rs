@@ -60,6 +60,9 @@ pub struct AvatarNet {
     /// On a wall or pulling up onto a ledge (their clips on other screens).
     #[serde(default, skip_serializing_if = "is_still")]
     pub climb: super::Climbing,
+    /// Augments being changed (the bar on their own screen).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub respec: Option<super::host_augments::Respec>,
 }
 
 fn is_still(c: &super::Climbing) -> bool {
@@ -197,6 +200,7 @@ fn avatar_net(p: &Avatar) -> AvatarNet {
         look: p.look.clone(),
         forward: p.forward,
         climb: p.climb,
+        respec: p.respec.clone(),
     }
 }
 
@@ -670,6 +674,7 @@ impl Host {
                 p.dead_since = a.dead_since;
                 p.site = a.site.clone();
                 p.look = a.look.clone();
+                p.respec = a.respec.clone();
                 if *w != me {
                     p.forward = a.forward;
                     p.climb = a.climb;
@@ -857,6 +862,7 @@ fn avatar_from_net(a: &AvatarNet, unit: UnitId, feet: [f32; 3], yaw_deg: f32) ->
         swim: Default::default(),
         climb: a.climb,
         look: a.look.clone(),
+        respec: a.respec.clone(),
     }
 }
 
