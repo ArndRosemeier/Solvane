@@ -1415,6 +1415,10 @@ fn start_play(
         looks,
         &creatures,
     )?;
+    // Sleeping groups out to 700 m as cheap far bodies (meshes simplified
+    // on their own thread, handed over one a frame).
+    let mut far_life =
+        solvane_game::far_life::FarLife::start(&creature_models, &creatures).map_err(bad)?;
     // Butterflies, songbirds, midges, fireflies and moths round the player.
     let mut ambient =
         solvane_game::ambient::Ambient::new(area.clone(), continent.clone(), 0x0501_7A2E)?;
@@ -1672,6 +1676,9 @@ fn start_play(
     // (yaw degrees: 0 from the south, 90 from the east), `height` above the
     // ground. The player waits 30 m behind the camera, out of the camp's
     // sight, and no bot plays: the camp goes about its life.
+    // With a camera distance of its own the camera stands far from the
+    // player, and the land streams round the camera, not the player.
+    let camp_eye_away = setting("SOLVANE_CAMP").is_some_and(|v| v.split(',').count() >= 4);
     let camp_shot: Option<(Vec2, Vec3, String)> = match setting("SOLVANE_CAMP") {
         None => None,
         Some(v) => {
@@ -1683,11 +1690,13 @@ fn start_play(
                 .split(',')
                 .filter_map(|t| t.trim().parse().ok())
                 .collect();
-            let (Some(site), [bearing, dist, height]) =
+            // A fourth number puts the camera that near instead, the player
+            // staying `metres` + 30 off (a close look at far bodies).
+            let (Some(site), [bearing, dist, height, ..]) =
                 (camp_sites.iter().find(|c| c.0 == id), n.as_slice())
             else {
                 return Err(bad(format!(
-                    "SOLVANE_CAMP={v:?}: use <camp id>[:<bearing>,<metres>,<height>], camps: {}",
+                    "SOLVANE_CAMP={v:?}: use <camp id>[:<bearing>,<metres>,<height>[,<camera metres>]], camps: {}",
                     camp_sites
                         .iter()
                         .map(|c| c.0.as_str())
@@ -1700,9 +1709,10 @@ fn start_play(
             let stand = at + away * (dist + 30.0);
             start.at = stand.to_array();
             start.yaw_deg = (-away.x).atan2(-away.y).to_degrees();
+            let eye = n.get(3).copied().unwrap_or(*dist);
             Some((
                 at,
-                Vec3::new(away.x * dist, *height, away.y * dist),
+                Vec3::new(away.x * eye, *height, away.y * eye),
                 id.to_string(),
             ))
         }
@@ -3523,6 +3533,17 @@ fn start_play(
 
         parts.mark(world, "mobs");
         world.report("mobs held by solids", mobs_held);
+        far_life.tick(
+            world,
+            &host,
+            &creature_models,
+            &continent,
+            feet.to_array(),
+            frame.time,
+        )?;
+        world.report("far_bodies", far_life.shown() as u32);
+        world.report("far_meshes", far_life.crowds() as u32);
+        parts.mark(world, "far bodies");
 
         // ... and the other players (co-op), where the world last saw them.
         if session.active() {
@@ -4115,24 +4136,44 @@ fn start_play(
                 .filter(|m| Some(m.camp) == ci && !m.gone)
                 .map(|m| Vec2::new(m.feet[0], m.feet[2]))
                 .collect();
-            let camp = if placed || living.is_empty() {
-                *site
-            } else {
+            // Asleep and far, the middle of its far bodies.
+            let far_at: Vec<Vec2> = host
+                .mobs()
+                .filter(|m| Some(m.camp) == ci && far_life.shows(m.unit))
+                .map(|m| {
+                    let p = solvane_game::far_life::spot(&host, m.unit).0;
+                    Vec2::new(p[0], p[2])
+                })
+                .collect();
+            let camp = if !living.is_empty() && !placed {
                 living.iter().copied().sum::<Vec2>() / living.len() as f32
+            } else if !far_at.is_empty() && !placed {
+                far_at.iter().copied().sum::<Vec2>() / far_at.len() as f32
+            } else {
+                *site
             };
             // (Out of its hours, a planned camp rightly stays asleep.)
             let out = ci.is_none_or(|c| {
                 solvane_areas::places::out_at(&host.camps()[c].active, host.hour())
             });
-            // (A patrol that walked off from the waiting player rightly dozes.)
-            let near_player = ci
-                .and_then(|c| host.patrol(c))
-                .zip(host.player(who))
-                .is_none_or(|(w, p)| {
-                    Vec2::new(w.at[0] - p.feet[0], w.at[2] - p.feet[2]).length() < 200.0
-                });
-            if ci.is_some_and(|c| host.camps()[c].sleeps) && out && near_player && played_s > 5.0 {
+            let player_off = (feet - Vec3::new(camp.x, feet.y, camp.y)).length();
+            // (A camp the shot keeps awake never sleeps.)
+            let sleepy = ci.is_some_and(|c| host.camps()[c].sleeps && host.may_sleep(c)) && out;
+            if sleepy && played_s > 5.0 && player_off < solvane_game::host::sleep::WAKE_M {
                 world.check("the camp in front of the camera woke", !living.is_empty());
+            }
+            // Shot from afar (past 300 m): it sleeps and shows as far bodies.
+            if sleepy
+                && played_s > 15.0
+                && player_off > solvane_game::host::sleep::WAKE_M + 20.0
+                && player_off < solvane_game::far_life::FAR_M - 50.0
+            {
+                let far = host
+                    .mobs()
+                    .filter(|m| Some(m.camp) == ci && far_life.shows(m.unit))
+                    .count();
+                world.report("far bodies of the shot camp", far as u32);
+                world.check("the far camp shows far bodies", far > 0);
             }
             let fire = Vec3::new(camp.x, continent.height(camp.x, camp.y), camp.y);
             let eye = fire + off.with_y(0.0);
@@ -4841,9 +4882,9 @@ fn start_play(
         parts.mark(world, "doorways and screens");
         // Self-checks for verify runs.
         let ground = continent.height(feet.x, feet.z);
-        // (Not while SOLVANE_HERD holds the camera on a herd far off: the land streams
-        // round the camera there, not round the player.)
-        if shot_herd.is_none() && shot_cat.is_none() {
+        // (Not while SOLVANE_HERD, a cat shot or a far camp shot holds the camera
+        // far off: the land streams round the camera there, not the player.)
+        if shot_herd.is_none() && shot_cat.is_none() && !camp_eye_away {
             // (On it, or under it in a dungeon's air.)
             let in_dungeon = continent
                 .dungeon_at(feet.x, feet.z)

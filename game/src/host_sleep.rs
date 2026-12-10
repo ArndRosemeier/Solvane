@@ -40,6 +40,11 @@ impl Host {
         }
     }
 
+    /// Whether camp `camp` may sleep (not one kept awake).
+    pub fn may_sleep(&self, camp: usize) -> bool {
+        self.sleepy.contains_key(&camp)
+    }
+
     /// Whether camp `camp` sleeps now.
     pub fn camp_asleep(&self, camp: usize) -> bool {
         self.sleepy.get(&camp).copied().unwrap_or(false)

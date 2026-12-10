@@ -1144,6 +1144,41 @@ fn generate_models() -> EngineResult<ModelSets> {
     let rust_shrub = build_all(&[0u32, 1, 2], |&k| {
         shrub_model_in_bloom(k + 6, Bloom::new(rgb(168, 74, 46), 0.9))
     })?;
+    // The Ashen Marches' blighted birches: white trunks under thin, sickly
+    // yellowing crowns, lichen-flecked; dead birch snags; birch deadwood.
+    let ash_birch = build_all(&[0u32, 1, 2], |&k| {
+        let decay = Decay {
+            moss: 0.0,
+            lichen: 0.35,
+            sparse: 0.6,
+            sickly: 0.3,
+            bloom: Some(Bloom::new(rgb(196, 176, 84), 0.6)),
+            // A fire swept through: charred black at the foot, unevenly.
+            char_m: [1.3, 2.0, 0.7][k as usize],
+        };
+        tree_model_decayed(TreeSpecies::Birch, k + 3, &decay)
+    })?;
+    let birch_snag = build_all(&[0u32, 1, 2], |&k| {
+        let decay = Decay {
+            moss: 0.0,
+            lichen: 0.3,
+            char_m: [2.6, 1.4, 3.5][k as usize],
+            ..Decay::dead()
+        };
+        tree_model_decayed(TreeSpecies::Birch, k + 13, &decay)
+    })?;
+    let birch_stump = build_all(&[0u32, 1], |&k| {
+        deadwood_model_charred(TreeSpecies::Birch, k, false, 1.0, 0.0)
+    })?;
+    let birch_log = build_all(&[0u32, 1, 2], |&k| {
+        deadwood_model_charred(
+            TreeSpecies::Birch,
+            k,
+            true,
+            [0.6, 1.5, 0.0][k as usize],
+            0.2,
+        )
+    })?;
     // Deadwood: stumps and fallen logs in the bark of the trees round them.
     let pine_stump = build_all(&[0u32, 1, 2], |&k| stump_model(TreeSpecies::Pine, k))?;
     let pine_log = build_all(&[0u32, 1, 2], |&k| log_model(TreeSpecies::Pine, k))?;
@@ -1174,6 +1209,10 @@ fn generate_models() -> EngineResult<ModelSets> {
         ("rust_shrub", rust_shrub),
         ("pine_stump", pine_stump),
         ("pine_log", pine_log),
+        ("ash_birch", ash_birch),
+        ("birch_snag", birch_snag),
+        ("birch_stump", birch_stump),
+        ("birch_log", birch_log),
         ("oak_stump", oak_stump),
         ("oak_log", oak_log),
         ("fern", fern),
@@ -1182,8 +1221,8 @@ fn generate_models() -> EngineResult<ModelSets> {
         let footing = |t: &TreeModel| match name {
             // One steps over a log (and the trunk solid is upright).
             "shrub" | "dry_shrub" | "rust_shrub" | "pine_log" | "oak_log" | "mossy_oak_log"
-            | "fern" | "reed" => Footing::None,
-            "pine_stump" | "oak_stump" | "mossy_oak_stump" => Footing::Trunk {
+            | "birch_log" | "fern" | "reed" => Footing::None,
+            "pine_stump" | "oak_stump" | "mossy_oak_stump" | "birch_stump" => Footing::Trunk {
                 radius: t.trunk_radius,
                 height: t.height,
             },
@@ -1242,6 +1281,24 @@ fn generate_models() -> EngineResult<ModelSets> {
                     )
                 })
                 .collect(),
+        ));
+    }
+    // Broken Concord marble (AssetGenerator props, shared with the pockets):
+    // a column's drum and its base with a stump on it.
+    let props = crate::pockets::props_dir();
+    for (name, rel, foot) in [
+        ("marble_drum", "pockets/prop_concord_column_drum.glb", 0.37),
+        ("marble_base", "pockets/prop_concord_column_base.glb", 0.56),
+    ] {
+        let mesh = Model::load_with(props.join(rel), &props, &EngineLimits::default())?;
+        let height = mesh.bounds().map_or(2.0, |b| b.1.y);
+        out.push((
+            name.to_string(),
+            false,
+            vec![(
+                vec![LodLevel::new(mesh, 320.0)],
+                Footing::Rock { foot, height },
+            )],
         ));
     }
     for (name, shape) in [
@@ -1389,6 +1446,16 @@ const MONOLITH: OpenRule = OpenRule {
     max_slope: 0.3,
     clear: 6.0,
     sink: 0.3,
+};
+/// Broken Concord marble in the turf (recipe `ruins`).
+const RUIN: OpenRule = OpenRule {
+    salt: 18,
+    spacing: 10.0,
+    density: 0.6,
+    scale: [0.9, 1.5],
+    max_slope: 0.35,
+    clear: 3.0,
+    sink: 0.0,
 };
 /// Low shrubs over all the open ground (recipe `sprigs`).
 const SPRIG: OpenRule = OpenRule {
@@ -1569,13 +1636,14 @@ impl Land {
             } else {
                 c.scatter_region(x, z)
             };
-            let look = &c.map.regions[region].look;
             let recipe = c
                 .recipes
                 .recipes
                 .get(region)
                 .and_then(|r| r.as_ref())
                 .and_then(|r| r.scatter.as_ref());
+            let look = &c.map.regions[region].look;
+            let trees = c.wooded_look(region).trees;
             let tree = recipe
                 .and_then(|r| r.tree.as_deref())
                 .unwrap_or(look.tree.as_str());
@@ -1596,13 +1664,10 @@ impl Land {
                 }
             };
             let (amount, kind) = match rule.salt {
-                1 => (
-                    clump(140.0, ((look.trees - 0.6) / 2.4).clamp(0.0, 0.95)),
-                    tree,
-                ),
-                2 => (clump(60.0, (look.trees * 0.25).min(0.6)), tree),
+                1 => (clump(140.0, ((trees - 0.6) / 2.4).clamp(0.0, 0.95)), tree),
+                2 => (clump(60.0, (trees * 0.25).min(0.6)), tree),
                 3 => (
-                    (look.trees * 0.8).min(1.0),
+                    (trees * 0.8).min(1.0),
                     if recipe.and_then(|r| r.tree.as_deref()).is_some() {
                         tree
                     } else if look.tree == "pine" {
@@ -1611,7 +1676,7 @@ impl Land {
                         "oak"
                     },
                 ),
-                4 => (0.25 + 0.35 * look.trees.min(1.0) * (1.0 - look.dry), shrub),
+                4 => (0.25 + 0.35 * trees.min(1.0) * (1.0 - look.dry), shrub),
                 6 => {
                     let talus = c
                         .landform_at(region, x, z)
@@ -1633,6 +1698,11 @@ impl Land {
                 11 => (
                     recipe.map_or(0.0, |r| r.sprigs) * (0.4 + 0.6 * clump(35.0, 0.6)),
                     sprig_kind(shrub),
+                ),
+                18 => (
+                    recipe.map_or(0.0, |r| r.ruins) * (0.15 + 0.85 * clump(120.0, 0.35)),
+                    ["marble_drum", "marble_drum", "marble_base"]
+                        [((x * 7.0 + z * 13.0).abs() as usize) % 3],
                 ),
                 8 => (
                     recipe.map_or(0.0, |r| r.monoliths) * (0.35 + 0.65 * clump(180.0, 0.5)),
@@ -1662,7 +1732,7 @@ impl Land {
                 ),
                 12 => {
                     // Thick in the woods' shade, in patches; a few out in the open.
-                    let shade = woods(x, z, look.trees);
+                    let shade = woods(x, z, trees);
                     (
                         recipe.map_or(0.0, |r| r.ferns)
                             * (0.1 + 0.9 * shade)
@@ -1679,11 +1749,14 @@ impl Land {
                     }[((x * 5.0 + z * 11.0).abs() as usize) % 2],
                 ),
                 9 | 10 => {
-                    let woods = woods(x, z, look.trees);
+                    let woods = woods(x, z, trees);
                     let oak = tree.ends_with("oak");
                     // The fen's deadwood is mossed over.
                     let mossy = tree.starts_with("fen_");
+                    let birch = tree.contains("birch");
                     let kind = match (rule.salt, oak, mossy) {
+                        (9, _, _) if birch => "birch_stump",
+                        (_, _, _) if birch => "birch_log",
                         (9, true, true) => "mossy_oak_stump",
                         (9, true, false) => "oak_stump",
                         (9, false, _) => "pine_stump",
@@ -1813,7 +1886,7 @@ impl Land {
         };
         for rule in [
             &FOREST, &GROVE, &LONE, &SHRUB, &BRUSH, &ROCK, &TALUS, &MONOLITH, &STUMP, &LOG, &SPRIG,
-            &FERN, &REED, &FOOT, &BANK, &SNAG,
+            &FERN, &REED, &FOOT, &BANK, &SNAG, &RUIN,
         ] {
             let places = Scatter::new(tile.seed() ^ rule.salt.wrapping_mul(0x2F6B_3A1D))
                 .rect(min.x, min.y, max.x, max.y)
@@ -1830,7 +1903,34 @@ impl Land {
                 let Some(model) = self.models.by_kind(kind, i as u64 ^ tile.seed() as u64) else {
                     continue;
                 };
-                let place = if rule.salt == MONOLITH.salt {
+                // Fallen drums lie on their side: no upright solid.
+                let mut lying = false;
+                let place = if rule.salt == RUIN.salt {
+                    let s = p.scale;
+                    let h = noise::unit(noise::hash3(
+                        seed ^ 0x2B1,
+                        p.position.x as i64,
+                        p.position.z as i64,
+                    ));
+                    if kind == "marble_drum" && h < 0.75 {
+                        // On its side (the drum's foot at the place, along -x),
+                        // a little sunk, a shorter broken length.
+                        lying = true;
+                        let at = p.position + Vec3::Y * 0.22 * s;
+                        Place::new(at.x, at.y, at.z)
+                            .with_yaw_deg(p.yaw_degrees)
+                            .with_roll_deg(90.0)
+                            .with_stretch(Vec3::new(s, s * (0.35 + 0.5 * h / 0.75), s))
+                    } else {
+                        // Standing, half sunk in the turf, leaning a little.
+                        let at = p.position - Vec3::Y * s * (0.6 + 0.6 * h);
+                        let lean = (p.yaw_degrees * 5.1).sin() * 5.0;
+                        Place::new(at.x, at.y, at.z)
+                            .with_yaw_deg(p.yaw_degrees)
+                            .with_roll_deg(lean)
+                            .with_scale(s)
+                    }
+                } else if rule.salt == MONOLITH.salt {
                     // Stood on end, grey (no region tint), leaning a little.
                     let s = p.scale;
                     let at = p.position - Vec3::Y * s * rule.sink;
@@ -1853,7 +1953,11 @@ impl Land {
                     p
                 };
                 tile.place(model, place);
-                if let Some(solid) = self.models.solid(model, &place).filter(|_| self.solid) {
+                if let Some(solid) = self
+                    .models
+                    .solid(model, &place)
+                    .filter(|_| self.solid && !lying)
+                {
                     tile.add_solid(solid);
                 }
             }
@@ -3185,7 +3289,7 @@ pub fn tree_cover(area: &Area, c: &Continent, x: f32, z: f32) -> f32 {
         }
         return v;
     }
-    let look = &c.map.regions[c.scatter_region(x, z)].look;
+    let look = &c.wooded_look(tree_region(c, x, z));
     let clump = |salt: u64, scale: f32, cover: f32| {
         let n = noise::fbm2(c.map.seed ^ (salt * 0x51), x / scale, z / scale, 3) * 0.5 + 0.5;
         smoothstep(1.0 - cover, 1.0 - cover + 0.08, n)
