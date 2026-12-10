@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.190 (2026-12-10)
+- **Settings.** A Settings screen on the moon-glass skin, from the game menu (Escape) and from a new Settings plate on the title screen's band. Display: window or full screen (Ctrl+Enter still flips it, and is remembered), vertical sync, and what the window and the 3D picture measure now. Graphics: quality preset, TAA, render scale 50-100 %, and automatic resolution, which holds a frame rate (off, 30, 60 by default, 90, 120, 144) by lowering the render scale first, then detail, never below the lowest render scale (80 % by default) and brings it back when there is room. Sound: master, music, bard songs, town musicians, effects, ambience and interface, each its own slider. Controls: mouse look speed, invert mouse and every key (click one, press the new key; a key already in use swaps). Interface: damage numbers, frame rate in the corner. Kept in `options.json` beside the saves; a broken file is an error that names it. `systems/SETTINGS.md`.
+
 ## 0.189 (2026-12-10)
 - **The augment screen, redrawn** (Arnd: "more like an excel sheet"). A painted moonlit backdrop; the abilities as big medallions in a column that scrolls; the chosen ability large in a brass orrery that swings in, its augments as gems riding round it; every augment that fits as a painted gem below, the free ones in silver so they stand out; one card on the right for the augment under the pointer only, with the cast time and cost now and after. A gem flies onto the ring when added, free gems breathe, rows slide in. The confirmation shows old and new side by side on its own. 25 painted augment emblems and the backdrop by Meta Muse (`game/ui/README.md`).
 
