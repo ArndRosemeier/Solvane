@@ -31,6 +31,12 @@
   "water": {
     "duskhollow_fen": { "absorption": [5.5, 6.0, 8.0], "scatter": [0.05, 0.034, 0.014], "roughness": 0.05, "ripples": 0.15, "ripple_length_m": 1.5, "refraction": 0.25, "foam": 0.2, "caustics": 0.0 }
   },
+  "grade_shift": {
+    "duskhollow_fen": { "exposure": -0.3, "temperature": -0.5, "saturation": 0.72, "contrast": 0.9, "shadows": [0.92, 0.98, 1.06], "highlights": [0.94, 0.98, 1.04] }
+  },
+  "mist": {
+    "duskhollow_fen": { "density": 0.09, "depth_m": 6.0, "falloff_m": 1.8, "patchiness": 0.65, "patch_m": 18.0, "color": [196, 202, 206] }
+  },
   "moons": [
     {"id": "vespera", "note": "Vespera, the whole moon (01 §2.1): a pale pearl-gold disc with dark basalt seas; governs the tides. A month of world days (35 hours of play) from new to new.", "size": 1.55, "period_days": 29.5, "phase": 0.42, "tilt_deg": -8.0, "brightness": 0.75, "shine": 2.0, "color": [236, 226, 200]},
     {"id": "pale_crown", "note": "The Pale Crown (01 §2.1, 05 §2.1): Orelis's cracked core, the Heart-Shard, at the apex of a silver-white ribbon of its debris that arches over Veridia horizon to horizon, faint by day. Cool silver-ivory (#DCE4F2), never neon. An inner moon: it runs through its phases in a week of world days.", "size": 1.3, "period_days": 7.0, "phase": 0.55, "tilt_deg": -38.0, "brightness": 1.0, "shine": 1.8, "color": [220, 228, 242], "cracks": 0.75, "debris": [1.0, 10.0]}

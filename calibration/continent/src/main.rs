@@ -134,6 +134,7 @@ fn main() -> EngineResult<()> {
         .clone()
         .filter(|_| std::env::var("CONT_AIR").map_or(true, |v| v != "off"));
     let mut air_follow: Option<solvane_game::look::AirFollow> = None;
+    let mut mist = solvane_game::look::MistFollow::default();
     let night_w = solvane_game::weather::sky_day_night(hour).0;
     let grade = suncoast_light.grade.at_night(night_w);
     let eye_brighter = suncoast_light.grade.eye_brighter_at_night(night_w);
@@ -288,6 +289,27 @@ fn main() -> EngineResult<()> {
                     .into_iter()
                     .map(|(r, w)| (c.map.regions[r].biome.as_str(), w)),
             );
+            // The region's own light (a fen's cold grey) and mist, as the game.
+            if base_air.is_some() {
+                let shift = solvane_game::look::GradeShift::mix(
+                    c.regions_at(eye.x, eye.z)
+                        .into_iter()
+                        .map(|(r, w)| (light.grade_shift.get(&c.map.regions[r].biome), w)),
+                );
+                let g = grade.shifted(&shift);
+                world.set_color_grade(ColorGrade {
+                    exposure: g.exposure,
+                    contrast: g.contrast,
+                    saturation: g.saturation,
+                    temperature: g.temperature,
+                    tint: 0.0,
+                    shadows: Vec3::from_array(g.shadows),
+                    highlights: Vec3::from_array(g.highlights),
+                    vignette: g.vignette,
+                    colors: g.color_mix(),
+                })?;
+            }
+            mist.follow(world, &c, &light.mist, eye)?;
             if let Some(base) = &base_air {
                 let parts = c
                     .regions_at(eye.x, eye.z)

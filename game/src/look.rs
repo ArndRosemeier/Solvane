@@ -26,6 +26,191 @@ pub struct LightFile {
     /// without one has Engine's clear lake water.
     #[serde(default)]
     pub water: BTreeMap<String, WaterTint>,
+    /// A region's own turn of the grade, by biome id (a fen's cold, dim,
+    /// grey light), laid on the light's grade where the camera is and
+    /// blended across region borders.
+    #[serde(default)]
+    pub grade_shift: BTreeMap<String, GradeShift>,
+    /// Mist lying low over a region's ground, by biome id (a fen's mist
+    /// banks over the pools): drawn as Engine local fogs round the camera.
+    #[serde(default)]
+    pub mist: BTreeMap<String, Mist>,
+}
+
+/// Mist banks round the camera ([`LightFile::mist`]): a 3 x 3 of Engine
+/// local fogs, a tile each, laid low on the ground and as thick as the
+/// regions there want; moved only when the camera crosses into a new tile.
+#[derive(Debug, Default)]
+pub struct MistFollow {
+    tile: Option<(i32, i32)>,
+    fogs: Vec<engine::local_fog::LocalFogId>,
+}
+
+/// A mist tile's size, metres.
+const MIST_TILE_M: f32 = 160.0;
+
+impl MistFollow {
+    pub fn follow(
+        &mut self,
+        world: &mut engine::prelude::World,
+        c: &solvane_areas::continent::Continent,
+        mists: &BTreeMap<String, Mist>,
+        eye: engine::prelude::Vec3,
+    ) -> engine::prelude::EngineResult<()> {
+        if mists.is_empty() {
+            return Ok(());
+        }
+        let tile = (
+            (eye.x / MIST_TILE_M).floor() as i32,
+            (eye.z / MIST_TILE_M).floor() as i32,
+        );
+        if self.tile == Some(tile) {
+            return Ok(());
+        }
+        self.tile = Some(tile);
+        for id in self.fogs.drain(..) {
+            world.local_fog_mut().remove(id);
+        }
+        for dz in -1..=1 {
+            for dx in -1..=1 {
+                let cx = (tile.0 + dx) as f32 * MIST_TILE_M + MIST_TILE_M * 0.5;
+                let cz = (tile.1 + dz) as f32 * MIST_TILE_M + MIST_TILE_M * 0.5;
+                // The regions' mists there, mixed by weight.
+                let (mut w, mut m) = (0.0f32, None::<Mist>);
+                for (r, k) in c.regions_at(cx, cz) {
+                    if let Some(x) = mists.get(&c.map.regions[r].biome) {
+                        w += k;
+                        if m.is_none() {
+                            m = Some(*x);
+                        }
+                    }
+                }
+                let Some(m) = m.filter(|_| w > 0.05) else {
+                    continue;
+                };
+                // Lying on the lowest ground of the tile (the pools).
+                let mut low = f32::MAX;
+                for j in 0..5 {
+                    for i in 0..5 {
+                        let x = cx + (i as f32 - 2.0) * MIST_TILE_M * 0.22;
+                        let z = cz + (j as f32 - 2.0) * MIST_TILE_M * 0.22;
+                        low = low.min(c.water_level(x, z).unwrap_or(f32::MAX).min(c.height(x, z)));
+                    }
+                }
+                let fog = engine::local_fog::LocalFog::ground_mist(
+                    (cx, low - 0.5 + m.depth_m * 0.5, cz),
+                    (MIST_TILE_M + 12.0, m.depth_m, MIST_TILE_M + 12.0),
+                )
+                .density(m.density)
+                .falloff(m.falloff_m)
+                .patchiness(m.patchiness)
+                .patch_size(m.patch_m)
+                .edge(8.0)
+                .color(engine::prelude::rgb(m.color[0], m.color[1], m.color[2]))
+                .opacity(w.min(1.0))
+                .seed(((tile.0 + dx) * 73 + (tile.1 + dz) * 151) as u32);
+                self.fogs.push(world.local_fog_mut().spawn(fog)?);
+            }
+        }
+        Ok(())
+    }
+}
+
+/// A turn of the grade for one region ([`LightFile::grade_shift`]).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GradeShift {
+    /// Stops added to the exposure (negative: dimmer).
+    #[serde(default)]
+    pub exposure: f32,
+    /// Added to the temperature (negative: colder).
+    #[serde(default)]
+    pub temperature: f32,
+    /// Times the saturation.
+    #[serde(default = "one")]
+    pub saturation: f32,
+    /// Times the contrast.
+    #[serde(default = "one")]
+    pub contrast: f32,
+    /// Times the shadows' and the highlights' colour.
+    #[serde(default = "ones")]
+    pub shadows: [f32; 3],
+    #[serde(default = "ones")]
+    pub highlights: [f32; 3],
+}
+
+fn ones() -> [f32; 3] {
+    [1.0; 3]
+}
+
+impl GradeShift {
+    pub const NONE: GradeShift = GradeShift {
+        exposure: 0.0,
+        temperature: 0.0,
+        saturation: 1.0,
+        contrast: 1.0,
+        shadows: [1.0; 3],
+        highlights: [1.0; 3],
+    };
+
+    /// Several regions' shifts mixed by weight (`None`: no shift).
+    pub fn mix<'a>(parts: impl IntoIterator<Item = (Option<&'a GradeShift>, f32)>) -> GradeShift {
+        let mut out = GradeShift::NONE;
+        let mut w = 0.0;
+        let mut acc = [0.0f32; 10];
+        for (s, k) in parts {
+            if k <= 0.0 {
+                continue;
+            }
+            let s = s.unwrap_or(&GradeShift::NONE);
+            w += k;
+            let v = [
+                s.exposure,
+                s.temperature,
+                s.saturation,
+                s.contrast,
+                s.shadows[0],
+                s.shadows[1],
+                s.shadows[2],
+                s.highlights[0],
+                s.highlights[1],
+                s.highlights[2],
+            ];
+            for i in 0..10 {
+                acc[i] += k * v[i];
+            }
+        }
+        if w > 0.0 {
+            let a = acc.map(|v| v / w);
+            out = GradeShift {
+                exposure: a[0],
+                temperature: a[1],
+                saturation: a[2],
+                contrast: a[3],
+                shadows: [a[4], a[5], a[6]],
+                highlights: [a[7], a[8], a[9]],
+            };
+        }
+        out
+    }
+}
+
+/// Mist lying low over a region ([`LightFile::mist`]).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Mist {
+    /// Light lost per metre where it is thickest (Engine `LocalFog::density`).
+    pub density: f32,
+    /// How deep it lies, metres (the fog boxes' height).
+    pub depth_m: f32,
+    /// Metres over which it thins going up.
+    pub falloff_m: f32,
+    /// 0 even .. 1 drifting banks with clear gaps.
+    pub patchiness: f32,
+    /// The banks' size, metres.
+    pub patch_m: f32,
+    /// Its colour where light falls on it (sRGB).
+    pub color: [u8; 3],
 }
 
 /// Engine's `WaterLook`, as data.
@@ -446,6 +631,20 @@ impl Grade {
         3.0 + (full - 3.0) * night.clamp(0.0, 1.0)
     }
 
+    /// This grade turned by a region's shift.
+    pub fn shifted(&self, s: &GradeShift) -> Grade {
+        let mut g = self.clone();
+        g.exposure += s.exposure;
+        g.temperature += s.temperature;
+        g.saturation *= s.saturation;
+        g.contrast *= s.contrast;
+        for i in 0..3 {
+            g.shadows[i] *= s.shadows[i];
+            g.highlights[i] *= s.highlights[i];
+        }
+        g
+    }
+
     pub fn at_night(&self, night: f32) -> Grade {
         let mut g = self.clone();
         if let Some(n) = &self.night {
@@ -500,7 +699,13 @@ mod tests {
         let r = f.region("suncoast_downs").unwrap();
         assert!((0.0..24.0).contains(&r.hour) && (0.0..=1.0).contains(&r.air));
         let map = solvane_areas::world::WorldMap::load(&dir, "veridia").unwrap();
-        for id in f.air.keys().chain(f.water.keys()) {
+        for id in f
+            .air
+            .keys()
+            .chain(f.water.keys())
+            .chain(f.grade_shift.keys())
+            .chain(f.mist.keys())
+        {
             assert!(
                 map.regions.iter().any(|g| &g.biome == id),
                 "light.json air or water names no region: {id}"
