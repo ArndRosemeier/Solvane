@@ -1,0 +1,36 @@
+{
+  "note": "Valenport yeomen ride the downs in pairs or threes, hunting Cliff-Bandits.",
+  "id": "yeomanry_patrol",
+  "name": "Yeomanry patrol",
+  "faction": "valenport_yeomanry",
+  "patrol": {
+    "legs": [
+      3,
+      5
+    ],
+    "leg_m": [
+      60,
+      140
+    ],
+    "pause_s": [
+      8,
+      20
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "valenport_yeoman",
+      "count": [
+        1,
+        2
+      ]
+    },
+    {
+      "creature": "yeoman_bowman",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

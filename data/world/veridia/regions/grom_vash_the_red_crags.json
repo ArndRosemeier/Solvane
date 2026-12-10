@@ -48,6 +48,18 @@
     {
       "recipe": "redjaw_hyena_handlers",
       "per_km2": 0.4
+    },
+    {
+      "recipe": "blood_fang_outcamp",
+      "per_km2": 0.35
+    },
+    {
+      "recipe": "blood_fang_war_party",
+      "per_km2": 0.4
+    },
+    {
+      "recipe": "iron_tusk_outriders",
+      "per_km2": 0.45
     }
   ],
   "at_places": [

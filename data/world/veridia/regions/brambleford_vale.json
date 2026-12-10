@@ -27,6 +27,10 @@
     {
       "recipe": "lynx_hunting",
       "per_km2": 0.6
+    },
+    {
+      "recipe": "shire_warden_patrol",
+      "per_km2": 0.5
     }
   ]
 }

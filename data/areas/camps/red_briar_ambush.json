@@ -1,0 +1,23 @@
+{
+  "note": "Red-Briar highwaymen waiting in cover by the road.",
+  "id": "red_briar_ambush",
+  "name": "Red-Briar ambush",
+  "faction": "red_briar_highwaymen",
+  "mobs": [
+    {
+      "creature": "red_briar_highwayman",
+      "count": [
+        1,
+        2
+      ]
+    },
+    {
+      "creature": "red_briar_bowman",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ],
+  "spread_m": 7.0
+}

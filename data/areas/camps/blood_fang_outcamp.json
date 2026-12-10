@@ -1,0 +1,51 @@
+{
+  "note": "A Blood-Fang raiders' outcamp in the crags beyond Grom-Vash's fields: exiles round a fire, a bonecaller at the totem, at times a warlord (bible 03).",
+  "id": "blood_fang_outcamp",
+  "name": "Blood-Fang outcamp",
+  "faction": "blood_fang_exiles",
+  "site": {
+    "shelters": [
+      1,
+      2
+    ],
+    "totem": 0.8,
+    "stones": [
+      0,
+      4
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "blood_fang_raider",
+      "count": [
+        1,
+        2
+      ],
+      "role": "folk"
+    },
+    {
+      "creature": "blood_fang_bowman",
+      "count": [
+        1,
+        1
+      ],
+      "role": "guard"
+    },
+    {
+      "creature": "blood_fang_bonecaller",
+      "count": [
+        0,
+        1
+      ],
+      "role": "shaman"
+    },
+    {
+      "creature": "blood_fang_warlord",
+      "count": [
+        0,
+        1
+      ],
+      "role": "folk"
+    }
+  ]
+}

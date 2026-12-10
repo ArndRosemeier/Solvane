@@ -24,7 +24,12 @@ fn rules() -> &'static Rules {
 }
 
 fn looks() -> CreatureLooks {
-    CreatureLooks::load(&data().join("looks/creatures.json")).unwrap()
+    let mut looks = CreatureLooks::load(&data().join("looks/creatures.json")).unwrap();
+    // Humanoid mobs are registered as creature looks the way the game does.
+    solvane_game::humanoids::HumanoidSpec::load(&data())
+        .unwrap()
+        .register(&mut looks);
+    looks
 }
 
 /// The land as the game has it (the continent baked coarse, for speed).

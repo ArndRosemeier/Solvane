@@ -22,6 +22,14 @@
     {
       "recipe": "bear_roaming",
       "per_km2": 0.72
+    },
+    {
+      "recipe": "red_briar_camp",
+      "per_km2": 0.4
+    },
+    {
+      "recipe": "red_briar_ambush",
+      "per_km2": 0.45
     }
   ]
 }

@@ -351,5 +351,267 @@
     "active": [
       "always"
     ]
+  },
+  "cliff_bandit_hideout": {
+    "note": "Bandit hideouts under tors and outcrops, out of sight of the road but near it.",
+    "homes": {
+      "bandit_hide": 1.0,
+      "outcrop": 0.9,
+      "tor": 0.8,
+      "gully": 0.7,
+      "thicket": 0.5,
+      "copse": 0.4
+    },
+    "water_m": 500,
+    "avoids": {
+      "town": 250,
+      "road": 50
+    },
+    "slope": [
+      0,
+      0.2
+    ],
+    "territory_m": 600,
+    "way": "camp",
+    "active": [
+      "always"
+    ]
+  },
+  "cliff_bandit_lurkers": {
+    "note": "Lurkers wait in cover a little off the road.",
+    "homes": {
+      "thicket": 1.0,
+      "copse": 0.8,
+      "wall_stub": 0.7,
+      "outcrop": 0.6,
+      "gully": 0.5,
+      "meadow": 0.1
+    },
+    "avoids": {
+      "town": 200,
+      "road": 15
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 400,
+    "way": "ambush",
+    "active": [
+      "always"
+    ]
+  },
+  "yeomanry_patrol": {
+    "note": "Yeomen keep to the open downs and the roads between the farms.",
+    "homes": {
+      "meadow": 1.0,
+      "watch_post": 0.9,
+      "hedge_island": 0.6,
+      "barrow": 0.5,
+      "tor": 0.5,
+      "copse": 0.3
+    },
+    "avoids": {
+      "town": 100
+    },
+    "slope": [
+      0,
+      0.35
+    ],
+    "territory_m": 500,
+    "way": "patrol",
+    "active": [
+      "day",
+      "dawn",
+      "dusk"
+    ]
+  },
+  "shire_warden_patrol": {
+    "note": "Wardens walk the lanes and hedges round the farms.",
+    "homes": {
+      "hedge_island": 1.0,
+      "meadow": 0.8,
+      "watch_post": 0.8,
+      "thicket": 0.4,
+      "copse": 0.4
+    },
+    "avoids": {
+      "town": 80
+    },
+    "slope": [
+      0,
+      0.35
+    ],
+    "territory_m": 450,
+    "way": "patrol",
+    "active": [
+      "day",
+      "dawn",
+      "dusk"
+    ]
+  },
+  "pineward_ranger_patrol": {
+    "note": "Rangers move through glades and along wood edges.",
+    "homes": {
+      "glade": 1.0,
+      "wood_edge": 0.9,
+      "fallen_giant": 0.6,
+      "tor": 0.5,
+      "watch_post": 0.8
+    },
+    "avoids": {
+      "town": 120
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 500,
+    "way": "patrol",
+    "active": [
+      "always"
+    ]
+  },
+  "oakhaven_militia_watch": {
+    "note": "Watch posts on tors and outcrops with a view over the forest.",
+    "homes": {
+      "watch_post": 1.0,
+      "tor": 0.9,
+      "outcrop": 0.7,
+      "glade": 0.5
+    },
+    "water_m": 600,
+    "avoids": {
+      "town": 150,
+      "camp": 200
+    },
+    "slope": [
+      0,
+      0.2
+    ],
+    "territory_m": 700,
+    "way": "camp",
+    "active": [
+      "always"
+    ]
+  },
+  "red_briar_camp": {
+    "note": "Highwaymen camp deep in thickets and copses, a short walk from the roads they rob.",
+    "homes": {
+      "bandit_hide": 1.0,
+      "thicket": 0.9,
+      "copse": 0.8,
+      "fallen_giant": 0.6,
+      "hedge_island": 0.5
+    },
+    "water_m": 400,
+    "avoids": {
+      "town": 250,
+      "road": 60
+    },
+    "slope": [
+      0,
+      0.2
+    ],
+    "territory_m": 600,
+    "way": "camp",
+    "active": [
+      "always"
+    ]
+  },
+  "red_briar_ambush": {
+    "note": "An ambush in hedges and thickets right by the road.",
+    "homes": {
+      "hedge_island": 1.0,
+      "thicket": 0.9,
+      "wall_stub": 0.7,
+      "copse": 0.6,
+      "meadow": 0.1
+    },
+    "avoids": {
+      "town": 200,
+      "road": 12
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 400,
+    "way": "ambush",
+    "active": [
+      "always"
+    ]
+  },
+  "blood_fang_outcamp": {
+    "note": "Exiles camp in gullies and boulder fields well out of sight of Grom-Vash's walls and fields.",
+    "homes": {
+      "bandit_hide": 1.0,
+      "gully": 0.9,
+      "boulder_field": 0.8,
+      "outcrop": 0.7,
+      "cairn": 0.6,
+      "dry_wash": 0.5,
+      "acacia_island": 0.5
+    },
+    "water_m": 600,
+    "avoids": {
+      "town": 300,
+      "road": 60
+    },
+    "slope": [
+      0,
+      0.2
+    ],
+    "territory_m": 700,
+    "way": "camp",
+    "active": [
+      "always"
+    ]
+  },
+  "blood_fang_war_party": {
+    "note": "War parties roam dry washes and the crag country looking for Iron Tusk riders.",
+    "homes": {
+      "dry_wash": 1.0,
+      "gully": 0.8,
+      "boulder_field": 0.7,
+      "outcrop": 0.6,
+      "acacia_island": 0.6,
+      "meadow": 0.3
+    },
+    "avoids": {
+      "town": 250
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 500,
+    "way": "patrol",
+    "active": [
+      "always"
+    ]
+  },
+  "iron_tusk_outriders": {
+    "note": "Outriders keep to the open crag flats and steppe, near the roads out of Grom-Vash.",
+    "homes": {
+      "meadow": 1.0,
+      "watch_post": 0.9,
+      "cairn": 0.7,
+      "outcrop": 0.6,
+      "acacia_island": 0.6,
+      "dry_wash": 0.5
+    },
+    "avoids": {
+      "town": 120
+    },
+    "slope": [
+      0,
+      0.4
+    ],
+    "territory_m": 500,
+    "way": "patrol",
+    "active": [
+      "always"
+    ]
   }
 }

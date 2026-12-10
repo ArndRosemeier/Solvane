@@ -45,6 +45,18 @@
     {
       "recipe": "wolf_pack",
       "per_km2": 1.17
+    },
+    {
+      "recipe": "cliff_bandit_hideout",
+      "per_km2": 0.4
+    },
+    {
+      "recipe": "cliff_bandit_lurkers",
+      "per_km2": 0.4
+    },
+    {
+      "recipe": "yeomanry_patrol",
+      "per_km2": 0.45
     }
   ]
 }
