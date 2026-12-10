@@ -1412,6 +1412,15 @@ fn start_play(
         "way_spire_portal"
     };
     let portal_demo = portal_demo || gate_demo;
+    // SOLVANE_GATE_SINK=<m>: the gate demo comes out of the far door that
+    // deep in the ground, as Arnd did on Beacon Hill's slope (2026-12-10).
+    let gate_sink: f32 = setting("SOLVANE_GATE_SINK")
+        .map(|v| {
+            v.parse()
+                .map_err(|_| bad(format!("SOLVANE_GATE_SINK={v}: give metres")))
+        })
+        .transpose()?
+        .unwrap_or(0.0);
     // SOLVANE_PORTAL_SIDE=back: the portal demo walks round its doorway and
     // goes in from behind (a spell's doorway has two faces).
     let portal_from_behind = setting("SOLVANE_PORTAL_SIDE").is_some_and(|v| v == "back");
@@ -1872,6 +1881,8 @@ fn start_play(
     let mut settings_from_bar = false;
     let (mut crossed, mut crossed_at, mut portal_step) = (0u32, None::<f32>, 0u32);
     let mut grounded_after_crossing = 0.0f32;
+    // Where the player came out of the doorway, and how far it went on.
+    let (mut came_out, mut on_from_door_m) = (None::<Vec3>, 0.0f32);
     let book = ClipBook::load(root().join("../data/looks/clips.json")).map_err(bad)?;
     // The whole kit, not only what is learned now: abilities that come with
     // a later level find their clips baked.
@@ -2923,6 +2934,17 @@ fn start_play(
                 .try_normalize()
                 .unwrap_or(Vec3::new(y.sin(), 0.0, y.cos()));
             feet = chest - Vec3::Y + away * 0.5;
+            feet.y -= gate_sink;
+            // The far end may stand on a slope (Beacon Hill): coming out
+            // uphill, or from lower ground at the near end, the feet can be
+            // inside the hillside, and a character there never stands or
+            // moves (Arnd, 2026-12-10). Out on top of it.
+            feet = solvane_game::arrival::out_of_the_ground(
+                world,
+                me,
+                feet,
+                ground_at(&continent, feet),
+            );
             world.walk(me, moving)?;
             drawn_yaw = turned;
             cam.yaw += turn;
@@ -4286,7 +4308,12 @@ fn start_play(
                 }
             }
             if portal_step == 1 && open_since.is_some_and(|t| host.time_s() > t + 1.5) {
-                session.act(&mut host, who, Intent::Walk(!portal_from_behind));
+                // (The Gate at a run, as one plays.)
+                session.act(
+                    &mut host,
+                    who,
+                    Intent::Walk(!portal_from_behind && !gate_demo),
+                );
                 session.act(
                     &mut host,
                     who,
@@ -4311,6 +4338,25 @@ fn start_play(
             if crossed > 0 && state.grounded {
                 grounded_after_crossing += frame.dt;
             }
+            if crossed > 0 {
+                let out = *came_out.get_or_insert(feet);
+                on_from_door_m =
+                    on_from_door_m.max(Vec3::new(feet.x - out.x, 0.0, feet.z - out.z).length());
+                world.report(
+                    "after the crossing: feet, ground, grounded, climbing, mantling, metres on",
+                    format!(
+                        "{:.2} {:.2} {:.2}, {:.2}, {}, {}, {}, {:.1}",
+                        feet.x,
+                        feet.y,
+                        feet.z,
+                        ground_at(&continent, feet),
+                        state.grounded,
+                        state.climbing,
+                        state.mantling,
+                        on_from_door_m
+                    ),
+                );
+            }
             let spire = host.travel_nodes().iter().find(|n| n.id == demo_to);
             if let (Some(t), Some(n)) = (crossed_at, spire) {
                 if now > t + 4.5 {
@@ -4325,8 +4371,10 @@ fn start_play(
                             (feet - Vec3::from_array(n.door)).dot(out) < -0.5,
                         );
                     }
-                    let d = Vec3::new(n.door[0], 0.0, n.door[2])
-                        .distance(Vec3::new(feet.x, 0.0, feet.z));
+                    // (Where it came out: it has walked on since.)
+                    let out = came_out.unwrap_or(feet);
+                    let d =
+                        Vec3::new(n.door[0], 0.0, n.door[2]).distance(Vec3::new(out.x, 0.0, out.z));
                     world.check(
                         if gate_demo {
                             "the player came out at the Gate's destination"
@@ -4334,6 +4382,12 @@ fn start_play(
                             "the player came out at the West Way-Spire"
                         },
                         d < 15.0,
+                    );
+                    // Arnd (2026-12-10): out of the Gate onto Beacon Hill's
+                    // slope the character could not move at all.
+                    world.check(
+                        "the player walked on from the far end of the doorway",
+                        on_from_door_m > 2.0,
                     );
                     world.check(
                         "solid ground under the player at the far end",
