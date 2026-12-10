@@ -1121,6 +1121,7 @@ impl Title {
             shadows: Vec3::from_array(g.shadows),
             highlights: Vec3::from_array(g.highlights),
             vignette: g.vignette.max(0.3),
+            ..ColorGrade::NEUTRAL
         })?;
 
         // ---- the room

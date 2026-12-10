@@ -685,6 +685,7 @@ fn apply_grade(world: &mut World, l: &RegionLight, roofed: f32) -> EngineResult<
         shadows: Vec3::from_array(g.shadows),
         highlights: Vec3::from_array(g.highlights),
         vignette: g.vignette,
+        ..ColorGrade::NEUTRAL
     })
 }
 
