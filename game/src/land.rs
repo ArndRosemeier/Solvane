@@ -1906,7 +1906,7 @@ impl Land {
                         p.position.x as i64,
                         p.position.z as i64,
                     ));
-                    if kind == "marble_drum" && h < 0.55 {
+                    if kind == "marble_drum" && h < 0.75 {
                         // On its side (the drum's foot at the place, along -x),
                         // a little sunk, a shorter broken length.
                         lying = true;
@@ -1914,7 +1914,7 @@ impl Land {
                         Place::new(at.x, at.y, at.z)
                             .with_yaw_deg(p.yaw_degrees)
                             .with_roll_deg(90.0)
-                            .with_stretch(Vec3::new(s, s * (0.35 + 0.5 * h / 0.55), s))
+                            .with_stretch(Vec3::new(s, s * (0.35 + 0.5 * h / 0.75), s))
                     } else {
                         // Standing, half sunk in the turf, leaning a little.
                         let at = p.position - Vec3::Y * s * (0.6 + 0.6 * h);
