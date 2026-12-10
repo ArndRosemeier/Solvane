@@ -131,9 +131,28 @@ impl Charting {
         self.chart.places.contains(&place.id)
     }
 
+    /// Add discoverable places (e.g. micro-recipe pockets from `pockets.json`)
+    /// without touching `map.json` or `knowledge.json`.
+    pub fn add_places(&mut self, extra: impl IntoIterator<Item = MapPlace>) {
+        for p in extra {
+            if !self.places.iter().any(|old| old.id == p.id) {
+                self.places.push(p);
+            }
+        }
+    }
+
     /// Charts the land round each player (`who`, feet x and z); returns the
     /// names of places found now.
     pub fn update(&mut self, players: &[(u8, [f32; 2])]) -> Vec<String> {
+        self.update_found(players)
+            .into_iter()
+            .map(|(_, name)| name)
+            .collect()
+    }
+
+    /// Charts the land round each player (`who`, feet x and z); returns
+    /// `(id, name)` for every place newly added to the character's chart.
+    pub fn update_found(&mut self, players: &[(u8, [f32; 2])]) -> Vec<(String, String)> {
         let rules = self.know.chart.clone();
         let mut found = vec![];
         for &(who, at) in players {
@@ -161,16 +180,16 @@ impl Charting {
                 }
             }
         }
-        let mut names = vec![];
+        let mut added = vec![];
         for (id, name, at, r) in found {
-            if self.chart.places.insert(id) {
+            if self.chart.places.insert(id.clone()) {
                 self.chart.reveal_disc(at[0], at[1], r);
                 let r = r + self.know.chart.cell_m;
                 self.changed([at[0] - r, at[1] - r, at[0] + r, at[1] + r]);
-                names.push(name);
+                added.push((id, name));
             }
         }
-        names
+        added
     }
 
     fn changed(&mut self, rect: [f32; 4]) {
@@ -1352,6 +1371,7 @@ fn place_kind(p: &MapPlace) -> String {
         ("star_circle", _) => "Star-Circle".into(),
         ("camp", _) => "Camp".into(),
         ("landmark", _) => "Landmark".into(),
+        ("pocket", _) => "Wonder".into(),
         _ => "Place".into(),
     }
 }
