@@ -160,6 +160,7 @@ impl HumanoidSpec {
                         file: None,
                         glb: None,
                         height_m: None,
+                        volumes: Vec::new(),
                     },
                 );
             }
