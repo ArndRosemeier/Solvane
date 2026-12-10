@@ -81,6 +81,9 @@ pub enum Footing {
     Trunk { radius: f32, height: f32 },
     /// A rock: how far it reaches from its middle near the ground, and its top (m).
     Rock { foot: f32, height: f32 },
+    /// A hedgerow section: its length along x, height (bank included) and
+    /// thickness at scale 1 (m).
+    Hedge { length: f32, height: f32, width: f32 },
 }
 
 /// Rocks whose solid would stand lower than this are stepped over (m).
@@ -868,6 +871,19 @@ impl Models {
                 let tall = height * place.scale * place.stretch.y.abs() * 0.8;
                 (tall >= LOW_ROCK_M).then(|| engine::rocks::rock_solid(foot, height, place))
             }
+            Footing::Hedge { length, height, width } => {
+                let s = place.stretch * place.scale;
+                let half = Vec3::new(length * 0.5 * s.x, height * 0.5 * s.y, width * 0.42 * s.z);
+                Some(Solid::cuboid(place.position + Vec3::Y * half.y, half, place.yaw_degrees))
+            }
+        }
+    }
+
+    /// A hedgerow section's length, height and thickness at scale 1.
+    pub fn hedge_size(&self, model: LodId) -> Option<Vec3> {
+        match *self.footing.get(&model)? {
+            Footing::Hedge { length, height, width } => Some(Vec3::new(length, height, width)),
+            _ => None,
         }
     }
 
@@ -957,6 +973,10 @@ pub const REED_M: [f32; 3] = [20.0, 60.0, 150.0];
 /// pine forest's triangles, mostly in the shadow pass. At these ranges a
 /// ponderosa wood costs about what the pine wood did.
 pub const PONDEROSA_M: [f32; 3] = [30.0, 90.0, 900.0];
+
+/// Hedgerow sections: leaves near, half the leaves to the middle distance,
+/// the plain shape beyond (they run for kilometres along the fields).
+pub const HEDGE_M: [f32; 3] = [40.0, 110.0, 600.0];
 
 /// The LOD levels a scattered model kind draws with: ground cover near,
 /// the heavy ponderosa closer, everything else at Engine's distances for
@@ -1092,6 +1112,32 @@ fn generate_models() -> EngineResult<ModelSets> {
                     .collect(),
             ));
         }
+    }
+    // Hedgerow sections for field edges (recipe farmland `bounds.hedge`).
+    let blossom = Bloom::new(rgb(246, 242, 228), 0.3);
+    for (name, hedge) in [
+        ("hedge_trimmed", Hedge::trimmed()),
+        ("hedge_wild", Hedge::wild()),
+        ("hedge_bank", Hedge::wild().height(1.8).bank(0.6)),
+        ("hedge_bloom", Hedge::wild().bloom(blossom)),
+    ] {
+        let set = build_all(&[0u32, 1, 2], |&k| hedge_model(&hedge, k))?;
+        out.push((
+            name.to_string(),
+            true,
+            set.iter()
+                .map(|h| {
+                    (
+                        h.lod_levels_at(HEDGE_M[0], HEDGE_M[1], HEDGE_M[2]),
+                        Footing::Hedge {
+                            length: h.length,
+                            height: h.height,
+                            width: h.width,
+                        },
+                    )
+                })
+                .collect(),
+        ));
     }
     for (name, shape) in [
         ("boulder", RockShape::Boulder),
@@ -1896,6 +1942,26 @@ impl Land {
                         s * Vec3::new(0.5, 0.5, 0.42),
                         piece.yaw_deg,
                     ));
+                }
+            } else if let Some(hedge) = spec.hedge.as_ref().filter(|h| !h.kinds.is_empty()) {
+                // A hedgerow section from end to end of the piece, on the
+                // ground at both ends, as tall as the recipe says.
+                let kind = &hedge.kinds[((b.edge >> 9) % hedge.kinds.len() as u64) as usize];
+                let Some(model) = self.models.by_kind(kind, b.key >> 3) else {
+                    continue;
+                };
+                let Some(size) = self.models.hedge_size(model) else {
+                    continue;
+                };
+                let end = |p: [f32; 2]| Vec3::new(p[0], c.height(p[0], p[1]) - 0.05, p[1]);
+                let along = noise::unit(noise::hash3(b.edge, 8, 0x77));
+                let tall = hedge.height_m[0] + (hedge.height_m[1] - hedge.height_m[0]) * along;
+                let mut place = HedgeModel::place_along(end(b.from), end(b.to), size.x);
+                place.stretch.y = (tall / size.y.max(0.1)).max(0.4);
+                place.stretch.z = 0.9 + 0.2 * unit(9);
+                tile.place(model, place);
+                if let Some(solid) = self.models.solid(model, &place).filter(|_| self.solid) {
+                    tile.add_solid(solid);
                 }
             } else {
                 let Some(model) = self.models.by_kind("shrub", b.key) else {

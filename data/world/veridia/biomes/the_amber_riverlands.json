@@ -88,13 +88,24 @@
         0.8,
         1.0
       ],
-      "hedge_spacing_m": 1.5,
+      "hedge_spacing_m": 4.0,
       "hedge_scale": [
         1.1,
         1.9
       ],
       "gate_chance": 0.4,
-      "gate_m": 4.0
+      "gate_m": 4.0,
+      "hedge": {
+        "kinds": [
+          "hedge_wild",
+          "hedge_bank",
+          "hedge_wild"
+        ],
+        "height_m": [
+          1.9,
+          2.6
+        ]
+      }
     }
   },
   "scatter": {

@@ -2,8 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.209 (2026-12-10)
+## 0.210 (2026-12-10)
 - **Grom-Vash looks lived in**. Its lanes and yards are red dust and its wheel lines red ruts, the Red Crags' own ground, no longer the grey earth and mud of the green lands' towns (a region recipe can now name its towns' ground: `town_earth`; with it a town's ruts are the region's too). Bones, fallen blocks and dry scrub lie down every street, bone totems stand along them (Engine 0.257), and a low red dust haze hangs over a war town. Arnd: the arena can wait.
+
+## 0.209 (2026-12-10)
+- **Hedgerows along the fields and weeping willows** (Engine 0.256): field edges in the Amber Riverlands (wild and banked hedges, 1.9 to 2.6 m) and Brambleford Vale (trimmed, blossoming and wild, 1.4 to 2.0 m) are now continuous hedgerows, one kind and height per field edge (recipe `farmland.bounds.hedge`), solid to walk into. Willows by the rivers hang their tresses to the ground. Shots in `calibration/regions/amber/shots/*-v3.png` and `calibration/regions/brambleford/shots/*-v4/v5.png`.
 
 ## 0.208 (2026-12-10)
 - **Dynamic regional weather, rare *Star-Ash* nights, and high-altitude Pale Crown shooting stars:**
