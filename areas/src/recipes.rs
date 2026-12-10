@@ -17,7 +17,7 @@ use std::sync::Arc;
 
 use serde::Deserialize;
 
-use crate::data::PaintSet;
+use crate::data::{GpuScatterSpec, PaintSet};
 use crate::AreaError;
 
 /// One region's recipe.
@@ -32,6 +32,9 @@ pub struct RegionRecipe {
     pub mesas: Option<MesaSpec>,
     #[serde(default)]
     pub scatter: Option<ScatterRecipe>,
+    /// GPU-driven biome ground clutter (Engine's `GroundLayers::with_scatter`).
+    #[serde(default)]
+    pub gpu_scatter: Vec<GpuScatterSpec>,
     /// Road cuts through high ground stand as rock walls over a talus
     /// apron instead of laying back (crags, canyon and granite country).
     #[serde(default)]

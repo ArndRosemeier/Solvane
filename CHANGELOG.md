@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.193 (2026-12-10)
+- **Data-driven GPU biome ground clutter (`GroundLayers::with_scatter`).** Added `gpu_scatter` rules to Veridia's biome recipes (`data/world/veridia/biomes/*.json`) and `data/areas/biomes/suncoast_downs.json`, authored in muted natural PBR palettes: fallen pine twigs, needle/leaf litter, clumped woodland mushrooms, low ground-carpet ferns, granite river pebbles and freshwater reeds in Oakhaven & the Pineward March; red-ochre shale pebbles, sun-bleached scrub twigs and canyon-pool reeds in Grom-Vash & the Red Crags; steppe shale pebbles, dry brush twigs and golden-brown leaf scatter in the Eastern Bloodsteppe; and chalk/limestone pebbles, hedgerow leaves and twigs, sparse woodland-edge ferns and mushrooms, and freshwater bank reeds across Suncoast Downs and fallback regions. `compile_gpu_scatter` resolves biome role names to painted ground layers, coalesces identical specs by bitmask (18 authored specs → 14 GPU rules, within Engine's 16-rule budget), and attaches them inside `ground_layers` on `LandLoader`'s background thread.
+
 ## 0.192 (2026-12-10)
 - **The title band turns the plate you point at all the way to the front** (Arnd: Continue and Quit still stopped short in 0.191). Pointing at a plate swings it to the middle of the band; while the band turns under a still pointer, the hover and a click stay with that plate, and the next plate takes over only once the band has come round, so holding the pointer at the side steps along one plate at a time. Arrow keys pick as before.
 
