@@ -1677,8 +1677,10 @@ impl Land {
                         .landform_at(region, x, z)
                         .map_or(0.0, |l| l.talus)
                         .max(c.cut_talus(x, z));
+                    let outcrop = recipe.map_or(0.0, |r| r.outcrop_rocks);
+                    let outcrop = if outcrop > 0.0 { outcrop * c.outcrop_at(region, x, z) } else { 0.0 };
                     (
-                        recipe.map_or(0.0, |r| r.talus_rocks) * smoothstep(0.05, 0.6, talus),
+                        (recipe.map_or(0.0, |r| r.talus_rocks) * smoothstep(0.05, 0.6, talus)).max(outcrop),
                         if sand {
                             ["sand_block", "sand_slab", "sand_block", "sand_boulder"]
                         } else {

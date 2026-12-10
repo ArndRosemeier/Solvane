@@ -69,14 +69,14 @@
     ]
   },
   "relief": {
-    "note": "Limestone hills worked into terraces: 2.4 m steps with sharp banks (the steep banks paint as bedded limestone, like dry-stone terrace walls), over swells and knolls.",
+    "note": "Limestone hills worked into terraces: 1.8 m steps with sharp banks on steeper knolls (5 m knolls left the steps 50 m apart, unread) (the steep banks paint as bedded limestone, like dry-stone terrace walls), over swells and knolls.",
     "swell_m": 7.0,
     "swell_scale_m": 420.0,
-    "knoll_m": 5.0,
-    "knoll_scale_m": 150.0,
+    "knoll_m": 9.0,
+    "knoll_scale_m": 130.0,
     "knoll_cover": 0.4,
-    "terrace_m": 2.4,
-    "terrace_bank": 0.14
+    "terrace_m": 1.8,
+    "terrace_bank": 0.1
   },
   "farmland": {
     "note": "Olive groves on terra rossa, a few stubble fields, behind white dry-stone walls.",
@@ -123,6 +123,7 @@
     "shrub": "dry_shrub",
     "rock_tint": "#ECE8DC",
     "talus_rocks": 0.7,
+    "outcrop_rocks": 0.8,
     "brush": 0.6,
     "sprigs": 0.9,
     "monoliths": 0.0,

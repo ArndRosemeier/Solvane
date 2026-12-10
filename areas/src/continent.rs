@@ -1332,6 +1332,20 @@ impl Continent {
         self.scrub_patch(&rc.ground, self.map.seed ^ (region as u64 * 0x9E37), x, z)
     }
 
+    /// Where bare rock breaks through a region's floor (recipe
+    /// `ground.outcrops`), 0..1.
+    pub fn outcrop_at(&self, region: usize, x: f32, z: f32) -> f32 {
+        let Some(Some(rc)) = self.recipes.recipes.get(region) else {
+            return 0.0;
+        };
+        self.outcrop_patch(&rc.ground, self.map.seed ^ (region as u64 * 0x9E37), x, z)
+    }
+
+    fn outcrop_patch(&self, g: &recipes::GroundRecipe, seed: u64, x: f32, z: f32) -> f32 {
+        let o = fbm2(seed ^ 0x0C7, x / 23.0, z / 23.0, 3) * 0.5 + 0.5;
+        smoothstep(1.0 - g.outcrops, 1.0 - g.outcrops + 0.06, o)
+    }
+
     /// Where a recipe's scrub patches lie, 0..1.
     fn scrub_patch(&self, g: &recipes::GroundRecipe, seed: u64, x: f32, z: f32) -> f32 {
         let mut n = fbm2(seed ^ 0x5C2, x / g.scrub_m, z / g.scrub_m, 3) * 0.5 + 0.5;
@@ -1492,8 +1506,7 @@ impl Continent {
                     let open = open - field;
                     let seed = self.map.seed ^ (r as u64 * 0x9E37);
                     let scrub = self.scrub_patch(g, seed, x, z);
-                    let o = fbm2(seed ^ 0x0C7, x / 23.0, z / 23.0, 3) * 0.5 + 0.5;
-                    let outcrop = smoothstep(1.0 - g.outcrops, 1.0 - g.outcrops + 0.06, o);
+                    let outcrop = self.outcrop_patch(g, seed, x, z);
                     let mut role = [0.0f32; recipes::ROLES];
                     role[recipes::CLIFF] = cliff;
                     role[recipes::TALUS] = talus;

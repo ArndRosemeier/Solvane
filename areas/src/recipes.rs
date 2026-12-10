@@ -284,6 +284,10 @@ pub struct ScatterRecipe {
     /// Fallen blocks on the talus at the foot of cliffs, 0..1.
     #[serde(default)]
     pub talus_rocks: f32,
+    /// Blocks and slabs where bare rock breaks through the floor
+    /// (`ground.outcrops`), so an outcrop stands up out of the soil, 0..1.
+    #[serde(default)]
+    pub outcrop_rocks: f32,
     /// Close-set shrubs (the `shrub` kind) in the scrub patches, 0..1.
     #[serde(default)]
     pub brush: f32,
