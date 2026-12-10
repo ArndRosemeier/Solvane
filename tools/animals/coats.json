@@ -290,6 +290,25 @@
      "min_saturation": 0.1
     }
    ]
+  },
+  "crocodile": {
+   "from": "alligator.glb",
+   "images": {
+    "0": {
+     "recolour": [
+      {
+       "hue": [
+        10,
+        65
+       ],
+       "shift": 22,
+       "value": 1.75,
+       "saturation": 1.05,
+       "min_saturation": 0.05
+      }
+     ]
+    }
+   }
   }
  }
 }

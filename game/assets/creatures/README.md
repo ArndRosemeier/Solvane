@@ -21,6 +21,27 @@ outputs to the project.
 | `creature_gnoll_snarltooth.glb` | boss master_brewer_snarltooth | AssetGenerator main cc872e2, built 2026-12-07 |
 | `creature_gnoll_ironmaw.glb` | boss war_chief_ironmaw | AssetGenerator main cc872e2, built 2026-12-07 |
 | `creature_adult_griffin.glb` | none: the griffin nesting on the title screen's observatory | AssetGenerator spec with Glide, Preen, Rouse clips, built 2026-12-08 |
+| `creature_cliff_harpy.glb` | cliff_harpy, gorge_harpy (larger) | AssetGenerator, built 2026-12-10 |
+| `creature_cliff_harpy_matriarch.glb` | harpy_matriarch | AssetGenerator variant of the cliff harpy, 2026-12-10 |
+| `creature_briar_spriggan.glb` | briar_spriggan | AssetGenerator, built 2026-12-10 |
+| `creature_forest_spider.glb`, `creature_forest_spider_red.glb` | forest_spider, red_forest_spider | AssetGenerator, built 2026-12-10 |
+| `creature_young_griffin.glb` | young_griffin | AssetGenerator, built 2026-12-10 |
+| `creature_adult_griffin.glb` | apex_griffin, crag_griffin | see above |
+| `creature_highland_spirit.glb` | highland_spirit | AssetGenerator, built 2026-12-10 |
+| `creature_spectral_wraith.glb` | mist_wraith | AssetGenerator, built 2026-12-10 |
+| `creature_pale_crown_banshee.glb` | weeping_banshee | AssetGenerator, built 2026-12-10 |
+| `creature_murkwatcher.glb` | murkwatcher | AssetGenerator, built 2026-12-10 |
+| `creature_vat_slime.glb`, `creature_vat_slime_purple.glb` | vat_slime | AssetGenerator, built 2026-12-10 |
+| `creature_lumen_slime.glb`, `creature_murk_slime.glb` | lumen_slime, murk_slime | AssetGenerator kit generator (creature.quadruped), 2026-12-10; WebP textures made PNG by `tools/creatures/plain_textures.py` |
+| `creature_feral_dog.glb`, `creature_cave_cricket.glb` | feral_dog, cave_cricket | as the slimes |
+| `creature_wharf_rat.glb`, `creature_wharf_rat_blacktail.glb` | wharf_rat, black_tail_rat | AssetGenerator, built 2026-12-10 |
+| `creature_slate_gargoyle.glb`, `creature_slate_gargoyle_v2.glb` | stone_gargoyle | AssetGenerator, built 2026-12-10 |
+| `creature_redjaw_gnoll_duskfang.glb` | redjaw_duskfang | AssetGenerator variant of the Redjaw gnoll, 2026-12-10 |
+| `creature_redjaw_scryer.glb` | redjaw_scryer | AssetGenerator, built 2026-12-10 |
 
 To replace one: build it in AssetGenerator, copy the `.glb` here, and copy its walk and run
 speeds from AssetGenerator's `assets/catalogue/creatures.json` into `creatures.json`.
+
+Kit creatures (`creature.quadruped`, `creature.mushroom` generators) export WebP textures, which Engine
+cannot read: run `python tools/creatures/plain_textures.py <file>` on the copy. Their walk and run
+speeds come from the stride lengths in the generator's clips (not in the catalogue).

@@ -973,14 +973,16 @@
       "name": "Mire alligator",
       "family": "reptile",
       "levels": [
-        14,
+        10,
         26
       ],
       "rank": "standard",
       "where": [
+        "the_amber_riverlands",
         "duskhollow_fen",
         "the_verdant_rim_jungles"
-      ]
+      ],
+      "note": "Reedy ponds of the Amber Riverlands (Lv 10-15) and the fen and jungle waters further on."
     },
     {
       "id": "red_briar_highwayman",
@@ -2152,6 +2154,62 @@
       ],
       "night_only": true,
       "note": "Rare: the dark, heavy matriarch of the Hyena Gulch pack, fiercest at her den."
+    },
+    {
+      "id": "black_bear",
+      "name": "Black bear",
+      "family": "ursine",
+      "levels": [
+        4,
+        10
+      ],
+      "rank": "standard",
+      "where": [
+        "oakhaven_the_pineward_march"
+      ],
+      "note": "A lone black bear foraging glades and thickets by day; smaller and shyer than the highland brown bear."
+    },
+    {
+      "id": "river_crocodile",
+      "name": "River crocodile",
+      "family": "reptile",
+      "levels": [
+        12,
+        18
+      ],
+      "rank": "standard",
+      "where": [
+        "the_amber_riverlands"
+      ],
+      "note": "Lies in wait on the river banks, the oxbow ponds and at Crocodile Bend."
+    },
+    {
+      "id": "honey_badger",
+      "name": "Honey badger",
+      "family": "beast",
+      "levels": [
+        10,
+        14
+      ],
+      "rank": "standard",
+      "where": [
+        "the_eastern_bloodsteppe"
+      ],
+      "note": "Small, fearless and vicious; digs in dry washes and cairns of the Bloodsteppe."
+    },
+    {
+      "id": "shore_crab",
+      "name": "Shore crab",
+      "family": "beast",
+      "levels": [
+        1,
+        3
+      ],
+      "rank": "minion",
+      "where": [
+        "suncoast_downs"
+      ],
+      "note": "Big red crabs on the shore below the cliffs."
     }
   ],
   "bosses": [
