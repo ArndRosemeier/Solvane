@@ -15,7 +15,14 @@ fn veridia() -> &'static Continent {
         let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
         let map = WorldMap::load(&data, "veridia").expect("map");
         let patch = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").expect("patch"));
-        Continent::new(map, Some(patch), 32.0)
+        // The regions' recipes as the game has them (their relief shapes the
+        // land), without the game's landforms (mesas).
+        let mut recipes = solvane_areas::recipes::RegionRecipes::load(&data, "veridia", &map, |_| {
+            Arc::new(Cone) as Arc<dyn solvane_areas::recipes::Landform>
+        })
+        .expect("recipes");
+        recipes.landforms = vec![None; map.regions.len()];
+        Continent::with_recipes(map, Some(patch), 32.0, recipes)
     })
 }
 
@@ -429,4 +436,64 @@ fn suncoast_fields_stand_by_the_roads_with_walls_round_them() {
         }
     }
     assert!(pieces > 50, "field walls and hedges by Suncoast roads: {pieces}");
+}
+
+/// Arnd (2026-12-10): no big, completely flat regions; flats stay, but with
+/// structure. In every region with a recipe, little of the land lies so
+/// level that a 200 m square stays within 2 m of a plane (a tilt still
+/// reads flat).
+#[test]
+fn no_region_with_a_recipe_lies_dead_flat() {
+    let c = veridia();
+    let b = c.map.bounds;
+    let n = c.map.regions.len();
+    let (mut all, mut flat) = (vec![0u32; n], vec![0u32; n]);
+    let mut x = b[0];
+    while x < b[2] {
+        let mut z = b[1];
+        while z < b[3] {
+            let r = c.regions_at(x, z)[0];
+            let recipe = c.recipes.recipes.get(r.0).is_some_and(|r| r.is_some());
+            if recipe
+                && r.1 > 0.8
+                && c.coast_distance(x, z) > 100.0
+                && c.water_level(x, z).is_none()
+                && c.lake_distance(x, z) > 250.0
+                && c.outside_patch(x, z) > 100.0
+            {
+                let mut pts = vec![];
+                for i in -2..=2 {
+                    for j in -2..=2 {
+                        let (u, v) = (i as f32, j as f32);
+                        pts.push((u, v, c.height(x + u * 50.0, z + v * 50.0)));
+                    }
+                }
+                let m = pts.iter().map(|p| p.2).sum::<f32>() / 25.0;
+                let gx = pts.iter().map(|p| p.0 * (p.2 - m)).sum::<f32>() / 50.0;
+                let gz = pts.iter().map(|p| p.1 * (p.2 - m)).sum::<f32>() / 50.0;
+                let (mut lo, mut hi) = (f32::MAX, f32::MIN);
+                for p in &pts {
+                    let e = p.2 - m - gx * p.0 - gz * p.1;
+                    lo = lo.min(e);
+                    hi = hi.max(e);
+                }
+                all[r.0] += 1;
+                flat[r.0] += u32::from(hi - lo < 2.0);
+            }
+            z += 100.0;
+        }
+        x += 100.0;
+    }
+    for i in 0..n {
+        if all[i] < 20 {
+            continue;
+        }
+        let share = flat[i] as f32 / all[i] as f32;
+        assert!(
+            share < 0.15,
+            "{}: {:.0}% of its land lies dead flat (give its recipe a `relief`)",
+            c.map.regions[i].id,
+            share * 100.0
+        );
+    }
 }
