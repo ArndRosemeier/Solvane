@@ -676,7 +676,14 @@ impl Continent {
         let dc = self.coast_distance(x, z);
         let beach = 0.6;
         if dc < 0.0 {
-            let floor = (beach + dc * 0.08).max(-35.0);
+            let mut floor = (beach + dc * 0.08).max(-35.0);
+            // Ragged coasts: a broken rock shelf at the cliff foot, reefs that
+            // break the surface, so the surf foams round them.
+            if dc > -30.0 && self.grid.sample(&self.ragged, x, z) > 0.0 {
+                let s = self.map.seed ^ 0x5EEF;
+                let n = fbm2(s, x / 9.0, z / 9.0, 2);
+                floor += (n - 0.05).max(0.0) * 3.2 * smoothstep(-30.0, -12.0, dc);
+            }
             return floor.max(self.sea_stack(x, z, dc));
         }
         let shore = g.sample(&self.shore, x, z).max(1.0);
