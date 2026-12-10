@@ -21,6 +21,10 @@
     {
       "recipe": "puma_prowling",
       "per_km2": 0.78
+    },
+    {
+      "recipe": "honey_badger",
+      "per_km2": 0.5
     }
   ]
 }

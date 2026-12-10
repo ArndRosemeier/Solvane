@@ -22,6 +22,22 @@
     {
       "recipe": "bear_roaming",
       "per_km2": 0.72
+    },
+    {
+      "recipe": "alligator_pond",
+      "per_km2": 0.5
+    },
+    {
+      "recipe": "crocodile_bank",
+      "per_km2": 0.6
+    },
+    {
+      "recipe": "murkwatcher_pond",
+      "per_km2": 0.5
+    },
+    {
+      "recipe": "mist_wraiths",
+      "per_km2": 0.5
     }
   ]
 }

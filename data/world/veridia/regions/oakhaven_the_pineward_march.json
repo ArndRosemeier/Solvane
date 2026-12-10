@@ -51,6 +51,34 @@
     {
       "recipe": "lynx_hunting",
       "per_km2": 0.96
+    },
+    {
+      "recipe": "cave_crickets",
+      "per_km2": 1.0
+    },
+    {
+      "recipe": "black_bear_foraging",
+      "per_km2": 0.6
+    },
+    {
+      "recipe": "forest_spider_lair",
+      "per_km2": 1.5
+    },
+    {
+      "recipe": "red_spider_lair",
+      "per_km2": 0.4
+    },
+    {
+      "recipe": "lumen_slimes",
+      "per_km2": 0.4
+    },
+    {
+      "recipe": "young_griffin_perch",
+      "per_km2": 0.5
+    },
+    {
+      "recipe": "highland_spirits",
+      "per_km2": 0.5
     }
   ]
 }
