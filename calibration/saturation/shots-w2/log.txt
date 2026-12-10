@@ -1,0 +1,45 @@
+v0 {None: 'suncoast_p1'} exit 0 16s
+verify: PASSED  continent  frames=110  entities=15946  report=C:\Projekte\Solvane-saturation\target\verify\continent\report.json
+
+    Finished `release` profile [optimized] target(s) in 0.34s
+verify: window 1376x768
+wrote screenshot C:\Projekte\Solvane-saturation\target\verify\continent\screenshot.png
+verify: PASSED after 110 frames (1 checks); report C:\Projekte\Solvane-saturation\target\verify\continent\report.json
+
+v0 {None: 'brambleford_p1'} exit 0 18s
+verify: PASSED  continent  frames=110  entities=17919  report=C:\Projekte\Solvane-saturation\target\verify\continent\report.json
+
+    Finished `release` profile [optimized] target(s) in 0.33s
+verify: window 1376x768
+wrote screenshot C:\Projekte\Solvane-saturation\target\verify\continent\screenshot.png
+verify: PASSED after 110 frames (1 checks); report C:\Projekte\Solvane-saturation\target\verify\continent\report.json
+
+v0 {None: 'brambleford_p2'} exit 0 16s
+verify: PASSED  continent  frames=110  entities=21162  report=C:\Projekte\Solvane-saturation\target\verify\continent\report.json
+
+    Finished `release` profile [optimized] target(s) in 0.32s
+verify: window 1376x768
+wrote screenshot C:\Projekte\Solvane-saturation\target\verify\continent\screenshot.png
+verify: PASSED after 110 frames (1 checks); report C:\Projekte\Solvane-saturation\target\verify\continent\report.json
+
+v0 {29: 'bloodsteppe_tour29', 89: 'bloodsteppe_tour89', 119: 'crags_road1', None: 'crags_road2'} exit 0 20s
+verify: PASSED  continent  frames=150  entities=16725  report=C:\Projekte\Solvane-saturation\target\verify\continent\report.json
+
+    Finished `release` profile [optimized] target(s) in 0.30s
+verify: window 1376x768
+wrote screenshot C:\Projekte\Solvane-saturation\target\verify\continent\shot-29.png
+wrote screenshot C:\Projekte\Solvane-saturation\target\verify\continent\shot-89.png
+wrote screenshot C:\Projekte\Solvane-saturation\target\verify\continent\shot-119.png
+wrote screenshot C:\Projekte\Solvane-saturation\target\verify\continent\screenshot.png
+verify: PASSED after 150 frames (1 checks); report C:\Projekte\Solvane-saturation\target\verify\continent\report.json
+
+v0 {59: 'pineward_tour59', 89: 'pineward_tour89', None: 'pineward_tour119'} exit 0 19s
+verify: PASSED  continent  frames=120  entities=20734  report=C:\Projekte\Solvane-saturation\target\verify\continent\report.json
+
+    Finished `release` profile [optimized] target(s) in 0.32s
+verify: window 1376x768
+wrote screenshot C:\Projekte\Solvane-saturation\target\verify\continent\shot-59.png
+wrote screenshot C:\Projekte\Solvane-saturation\target\verify\continent\shot-89.png
+wrote screenshot C:\Projekte\Solvane-saturation\target\verify\continent\screenshot.png
+verify: PASSED after 120 frames (1 checks); report C:\Projekte\Solvane-saturation\target\verify\continent\report.json
+
