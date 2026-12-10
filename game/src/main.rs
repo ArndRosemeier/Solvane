@@ -4084,7 +4084,14 @@ fn start_play(
             let out = ci.is_none_or(|c| {
                 solvane_areas::places::out_at(&host.camps()[c].active, host.hour())
             });
-            if ci.is_some_and(|c| host.camps()[c].sleeps) && out && played_s > 5.0 {
+            // (A patrol that walked off from the waiting player rightly dozes.)
+            let near_player = ci
+                .and_then(|c| host.patrol(c))
+                .zip(host.player(who))
+                .is_none_or(|(w, p)| {
+                    Vec2::new(w.at[0] - p.feet[0], w.at[2] - p.feet[2]).length() < 200.0
+                });
+            if ci.is_some_and(|c| host.camps()[c].sleeps) && out && near_player && played_s > 5.0 {
                 world.check("the camp in front of the camera woke", !living.is_empty());
             }
             let fire = Vec3::new(camp.x, continent.height(camp.x, camp.y), camp.y);
