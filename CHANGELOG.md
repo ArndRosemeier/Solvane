@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.207 (2026-12-10)
+- **Duskhollow Fen gets its own land** (recipe `data/world/veridia/biomes/duskhollow_fen.json`; it was the flattest region, 58% dead level): sedge hummocks up to 2 m, peat banks in low steps, and **small pools of still water in the hollows between the hummocks**, with reeds and bog-water ground round them (recipe `relief` `hollows`/`hollow_m`; Continent `pool_level`, kept off roads and places). Peat moss, bog-pool and peat-bank textures; thinner grass so the peat shows (new recipe ground `green`); moss-grey gnarled oaks and willows, deadwood, ferns; a low thick fen mist (`light.json` air).
+- The "no dead-flat land" test also counts hummocks and banks (a 40 m square more than 1 m off its plane) as structure.
+- Concept views, shots and paint-overs in `calibration/regions/fen/`. Open: overcast sky and drifting mist (weather), brown bog water, moss-hung trees (Engine willow work under way).
+
 ## 0.206 (2026-12-10)
 - **Richer, warmer frames** (Arnd: "the renderings always have less saturated colors" than the paint-over targets; "the paint over also uses warmer colors"). Measured over 40 frame/target pairs: our colours were as strong, but the pictures were flat (blacks lifted, highlights capped at about 0.76 against 0.85) and carried three times the targets' blue. The day grade (`data/looks/light.json`) now has contrast 1.6 and +0.32 stops (Arnd's pick B, fitted to the targets over 10 cameras), and his pick "W2 golden": warmer white balance and sunlight, and Engine 0.254's new colour mixer calming the blue of sky and shade while lifting golds and greens. Nights stay as they were; the mixer fades out by night. Method, numbers and tools: `calibration/saturation/README.md`.
 

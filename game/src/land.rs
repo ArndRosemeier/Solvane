@@ -1000,6 +1000,15 @@ fn generate_models() -> EngineResult<ModelSets> {
     let acacia = build_all(&[0u32, 1], |&k| tree_model(TreeSpecies::Acacia, k))?;
     // Weeping willows on river banks (recipe `bank_trees`).
     let willow = build_all(&[0u32, 1, 2], |&k| tree_model(TreeSpecies::Willow, k))?;
+    // Bog willows hung with grey-green moss (Duskhollow Fen): the willow's
+    // hanging branchlets in a dull moss colour.
+    let fen_willow = build_all(&[0u32, 1, 2], |&k| {
+        tree_model_in_bloom(TreeSpecies::Willow, k + 7, Bloom::new(rgb(118, 128, 96), 0.75))
+    })?;
+    // Gnarled oaks hung with grey moss (Duskhollow Fen's stands).
+    let fen_oak = build_all(&[0u32, 1, 2], |&k| {
+        tree_model_in_bloom(TreeSpecies::Oak, k + 9, Bloom::new(rgb(112, 118, 92), 0.7))
+    })?;
     // Lombardy poplars lining roads (recipe `avenues`): the cypress's
     // column in a fresh, lighter green.
     let poplar = build_all(&[0u32, 1, 2], |&k| {
@@ -1031,6 +1040,8 @@ fn generate_models() -> EngineResult<ModelSets> {
         ("juniper", juniper),
         ("acacia", acacia),
         ("willow", willow),
+        ("fen_willow", fen_willow),
+        ("fen_oak", fen_oak),
         ("poplar", poplar),
         ("dry_shrub", dry_shrub),
         ("rust_shrub", rust_shrub),
@@ -1490,7 +1501,7 @@ impl Land {
                 ),
                 9 | 10 => {
                     let woods = woods(x, z, look.trees);
-                    let oak = tree == "oak";
+                    let oak = tree.ends_with("oak");
                     let kind = match (rule.salt, oak) {
                         (9, true) => "oak_stump",
                         (9, false) => "pine_stump",
