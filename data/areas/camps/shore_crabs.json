@@ -1,0 +1,15 @@
+{
+  "note": "Crabs scuttling on the shore below the cliffs.",
+  "id": "shore_crabs",
+  "name": "Shore crabs",
+  "spread_m": 7,
+  "mobs": [
+    {
+      "creature": "shore_crab",
+      "count": [
+        2,
+        5
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "note": "A lone black bear foraging through glades and thickets by day.",
+  "id": "black_bear_foraging",
+  "name": "Black bear",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      40,
+      90
+    ],
+    "pause_s": [
+      20,
+      45
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "black_bear",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

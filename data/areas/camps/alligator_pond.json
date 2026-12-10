@@ -1,0 +1,15 @@
+{
+  "note": "An alligator in a reedy pond.",
+  "id": "alligator_pond",
+  "name": "Alligator",
+  "spread_m": 3,
+  "mobs": [
+    {
+      "creature": "mire_alligator",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

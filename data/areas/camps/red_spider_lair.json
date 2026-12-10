@@ -1,0 +1,15 @@
+{
+  "note": "Red forest spiders in the hollows at night.",
+  "id": "red_spider_lair",
+  "name": "Red spiders",
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "red_forest_spider",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

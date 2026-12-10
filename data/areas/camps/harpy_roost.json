@@ -1,0 +1,15 @@
+{
+  "note": "Cliff harpies on a sea-cliff ledge or tor top, swooping from their perch by day.",
+  "id": "harpy_roost",
+  "name": "Harpy roost",
+  "spread_m": 8,
+  "mobs": [
+    {
+      "creature": "cliff_harpy",
+      "count": [
+        2,
+        4
+      ]
+    }
+  ]
+}
