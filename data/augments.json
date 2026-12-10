@@ -668,6 +668,98 @@
           }
         ]
       }
+    },
+    {
+      "id": "harmonious",
+      "name": "Harmonious",
+      "text": "An on/off power (song, form) holds 5% stronger while it is on.",
+      "fits": "toggle",
+      "amplify": 0.05,
+      "effects": {}
+    },
+    {
+      "id": "bracing",
+      "name": "Bracing",
+      "text": "While the power is on, you take 2% less damage.",
+      "fits": "toggle",
+      "effects": {
+        "statuses": [
+          {
+            "id": "bracing",
+            "mods": [
+              {
+                "stat": "damage_taken_pct",
+                "value": -0.02
+              }
+            ],
+            "duration": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "resonant",
+      "name": "Resonant",
+      "text": "The power holds 18% stronger while it is on (its stats, pulses and what it gives allies).",
+      "fits": "toggle",
+      "amplify": 0.18,
+      "price": {
+        "cast_s": 0.3,
+        "cost_pct": 0.3
+      },
+      "effects": {}
+    },
+    {
+      "id": "emboldening",
+      "name": "Emboldening",
+      "text": "While the power is on, you deal 5% more damage.",
+      "fits": "toggle",
+      "price": {
+        "cast_s": 0.3,
+        "cost_pct": 0.3
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "emboldening",
+            "mods": [
+              {
+                "stat": "damage_done_pct",
+                "value": 0.05
+              }
+            ],
+            "duration": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "swift_measure",
+      "name": "Swift Measure",
+      "text": "While the power is on, your attacks and casts are 6% faster.",
+      "fits": "toggle",
+      "price": {
+        "cast_s": 0.3,
+        "cost_pct": 0.25
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "swift_measure",
+            "mods": [
+              {
+                "stat": "melee_haste",
+                "value": 0.06
+              },
+              {
+                "stat": "spell_haste",
+                "value": 0.06
+              }
+            ],
+            "duration": 1
+          }
+        ]
+      }
     }
   ],
   "pools": {
@@ -760,7 +852,12 @@
       "thorned",
       "burning",
       "storm_charged",
-      "renewing"
+      "renewing",
+      "harmonious",
+      "bracing",
+      "resonant",
+      "emboldening",
+      "swift_measure"
     ],
     "shaman": [
       "hobbling",
@@ -836,7 +933,12 @@
       "quickening",
       "purifying",
       "rending",
-      "renewing"
+      "renewing",
+      "harmonious",
+      "bracing",
+      "resonant",
+      "emboldening",
+      "swift_measure"
     ],
     "bard": [
       "hobbling",
@@ -854,7 +956,12 @@
       "quickening",
       "purifying",
       "mind_fraying",
-      "burning"
+      "burning",
+      "harmonious",
+      "bracing",
+      "resonant",
+      "emboldening",
+      "swift_measure"
     ],
     "wizard": [
       "hobbling",
@@ -929,7 +1036,12 @@
       "purifying",
       "festering",
       "umbral",
-      "venomous"
+      "venomous",
+      "harmonious",
+      "bracing",
+      "resonant",
+      "emboldening",
+      "swift_measure"
     ]
   }
 }
