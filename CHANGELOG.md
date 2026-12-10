@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.232 (2026-12-10)
+- **Road patrols, enemy factions and day and night** (world population plan, M1b and M1c): a patrol recipe with `"road": true` walks a stretch of road out and back. Groups of factions at war are never placed within 300 m of each other, and enemy road patrols on the same road within 900 m walk towards each other, so they meet and fight (`LifePlan::clashes`, report `planned_clashes`, map layer). Planned groups now keep their habitat's hours (`active`: day, night, dawn, dusk): a night haunt stays away by day, and an awake one leaves once no player is within 150 m.
+
 ## 0.231 (2026-12-10)
 - **The waiting creatures live in Veridia**: the 25 camp recipes from 0.226 get habitat profiles (`data/areas/habitats.json`) and region life lines: feral dogs and black-tail rats in Valenport; shore crabs, cliff harpies, a rabid wolf and a rare harpy matriarch on the Suncoast; briar spriggans in Brambleford and the giant thorn-boar at Briar Hollow; cave crickets, black bears, forest and red spiders, lumen slimes, young griffins and highland spirits in the Pineward March; alligators, crocodiles, murkwatchers and mist-wraiths in the Amber Riverlands; Duskfang bivouacs and prowls and a rare hyena matriarch round Grom-Vash; honey badgers in the Bloodsteppe. The Duskfang bivouac no longer brings a Redjaw scryer (its levels don't fit the land round Grom-Vash). Not placed yet: the apex griffin (Lv 28, no alpha land so high) and, on this seed, the two matriarchs.
 
