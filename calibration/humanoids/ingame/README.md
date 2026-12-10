@@ -30,3 +30,10 @@ war party never came into view and `faction_fight_seen` stayed false. Another te
 faction fight (`faction_fight_seen` false, 0 hits, 0 kills); from shot 15000 on, nobody is in view.
 Frame 5697: a 7.2 s freeze in `mobs`, humanoid models (character.glb, hair, beards, weapons) read on
 the main thread when a camp woke.
+
+## clash3 (0bc081d): humanoids dressed ahead, the clash patrols kept awake
+
+Same run as clash2, alone on the GPU. Passed; the camera stays with the outriders throughout. The
+freeze is gone (56 frames of 25 ms or more after loading, worst 44 ms, none in `mobs`); both
+factions were dressed around the end of loading. Still no faction fight: no Blood-Fang in any shot,
+`faction_fight_seen` false, 0 kills.
