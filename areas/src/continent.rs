@@ -850,6 +850,29 @@ impl Continent {
         self.grid.sample(&self.coast, x, z)
     }
 
+    /// Distance to the nearest lake's shore, metres: 0 on its water,
+    /// `f32::MAX` with no lake. (A handful of outlines: cheap enough to ask
+    /// a few times a second.)
+    pub fn lake_distance(&self, x: f32, z: f32) -> f32 {
+        let mut best = f32::MAX;
+        for l in &self.lakes {
+            let b = &l.bbox;
+            // Further from the box than the best so far: cannot be nearer.
+            let out = (b[0] - x)
+                .max(x - b[2])
+                .max(0.0)
+                .hypot((b[1] - z).max(z - b[3]).max(0.0));
+            if out >= best {
+                continue;
+            }
+            if in_box(b, x, z) && inside(&l.outline, [x, z]) {
+                return 0.0;
+            }
+            best = best.min(polyline_distance(&l.outline, [x, z], true));
+        }
+        best
+    }
+
     /// The water's surface at a point (sea, lake or river), `None` on dry land.
     pub fn water_level(&self, x: f32, z: f32) -> Option<f32> {
         if self.patch_at(x, z).is_some() {

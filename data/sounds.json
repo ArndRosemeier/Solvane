@@ -650,6 +650,21 @@
           {"set": "animal/gull", "every_s": [40, 120], "distance_m": [40, 110], "height_m": [15, 45], "hours": [5, 20.5]}
         ]
       },
+      "lake_day": {
+        "set": "ambience/bed_open_day",
+        "spots": [
+          {"set": "animal/duck", "every_s": [60, 160], "distance_m": [15, 45], "height_m": [0, 0.3]},
+          {"set": "animal/frog", "every_s": [40, 110], "distance_m": [8, 30], "height_m": [0, 0.3]},
+          {"set": "animal/blackbird", "every_s": [40, 110]}
+        ]
+      },
+      "lake_night": {
+        "set": "ambience/bed_night",
+        "spots": [
+          {"set": "animal/frog", "every_s": [12, 40], "distance_m": [8, 30], "height_m": [0, 0.3]},
+          {"set": "animal/owl", "every_s": [150, 360], "distance_m": [50, 110]}
+        ]
+      },
       "water_day": {
         "set": "ambience/bed_open_day",
         "spots": [
@@ -701,7 +716,11 @@
       "wild/night/open": "night",
       "wild/night/wood": "night",
       "wild/night/shore": "shore",
-      "wild/night/water": "night_water"
+      "wild/night/water": "night_water",
+      "wild/dawn/lake": "lake_day",
+      "wild/day/lake": "lake_day",
+      "wild/dusk/lake": "lake_night",
+      "wild/night/lake": "lake_night"
     },
     "emitters": {
       "forge": {"loop": "ambience/fire_forge", "hear_m": 30, "spots": [{"set": "ambience/smith_hammer", "every_s": [0.9, 5.0], "hours": [7, 18]}]},
