@@ -1238,29 +1238,37 @@ fn start_play(
     let joining = matches!(coop, Coop::Join(_)) || guest_demo;
     let area = Arc::new(Area::load(&land::areas_dir(), "suncoast_patch").map_err(bad)?);
     // The continent the patch is set into (world plan W1): the land beyond it.
-    let continent = Arc::new(
-        land::continent(
-            &root().join("../data"),
-            // The map names it for the HUD ("Veridia"); its folder is lower case
-            // (Linux file names are case-sensitive).
-            &area
-                .map
-                .continent
-                .as_deref()
-                .unwrap_or("veridia")
-                .to_lowercase(),
-            Some(area.clone()),
-            8.0,
-        )?
-        // The dungeons carved into it (data/dungeons): the Gnollcrag Warrens.
-        .with_dungeons(
-            Warren::load_all(&root().join("../data/dungeons"))
-                .map_err(bad)?
-                .into_iter()
-                .map(Arc::new)
-                .collect(),
-        ),
+    let continent_id = area
+        .map
+        .continent
+        .as_deref()
+        .unwrap_or("veridia")
+        .to_lowercase();
+    let base_continent = land::continent(
+        &root().join("../data"),
+        // The map names it for the HUD ("Veridia"); its folder is lower case
+        // (Linux file names are case-sensitive).
+        &continent_id,
+        Some(area.clone()),
+        8.0,
+    )?
+    // The dungeons carved into it (data/dungeons): the Gnollcrag Warrens.
+    .with_dungeons(
+        Warren::load_all(&root().join("../data/dungeons"))
+            .map_err(bad)?
+            .into_iter()
+            .map(Arc::new)
+            .collect(),
     );
+    let pockets_plan = Arc::new(
+        solvane_areas::pockets::PocketPlan::load(
+            &root().join("../data"),
+            &continent_id,
+            &base_continent,
+        )
+        .map_err(bad)?,
+    );
+    let continent = Arc::new(base_continent.with_pockets(pockets_plan.clone()));
     let mut host = Host::new(
         rules,
         LandSpace {
@@ -1900,9 +1908,12 @@ fn start_play(
     // has charted it (systems/MAP.md). SOLVANE_MAP=open opens the map at
     // the start (shots), =<zoom> opens it that close (1..6).
     let mut charting = Charting::new(&continent.map, &root().join("../data")).map_err(bad)?;
+    charting.add_places(solvane_game::pockets::pocket_map_places(&pockets_plan));
     if let Some(c) = &character {
         charting.load(&c.chart);
     }
+    let mut pocket_world: Option<solvane_game::pockets::PocketWorld> = None;
+    let mut pocket_inspect = solvane_game::pockets::PocketInspectUi::new(&root().join("ui"))?;
     let mut map_ui = MapUi::new(
         &root().join("../assets"),
         &continent.map.id,
@@ -1969,11 +1980,13 @@ fn start_play(
     let b = area.map.bounds;
     let mut walk = WalkMap::from_area(&area, [b[0], b[1], b[2], b[3]], 0.5);
     solvane_game::camps::block(&mut walk, &camp_plans);
+    solvane_game::pockets::block(&mut walk, &pockets_plan);
     let walk = Arc::new(walk);
     host.set_walk_map(walk.clone());
     // The bot keeps a wider berth than mobs (its turns are not exact).
     let mut berth = WalkMap::from_area(&area, [b[0], b[1], b[2], b[3]], 0.9);
     solvane_game::camps::block(&mut berth, &camp_plans);
+    solvane_game::pockets::block(&mut berth, &pockets_plan);
     let route = berth
         .path(start.at, stop_at, 400_000)
         .unwrap_or_else(|| vec![stop_at]);
@@ -2289,8 +2302,19 @@ fn start_play(
                     Some(towns.map()),
                     true,
                 )
-                .with_camps(Arc::new(solvane_game::camps::CampGrounds::new(&camp_plans))),
+                .with_camps(Arc::new(solvane_game::camps::CampGrounds::new(&camp_plans)))
+                .with_pockets(pockets_plan.clone()),
             );
+            // Data-driven micro-recipe pockets, frontier vignettes & road wayfinding.
+            let pw = solvane_game::pockets::PocketWorld::spawn(
+                world,
+                pockets_plan.clone(),
+                &|x, z| continent.height(x, z),
+            )?;
+            for (kind, at) in &pw.audio_emitters {
+                sounds.add_emitter(kind, *at);
+            }
+            pocket_world = Some(pw);
             // The mob camps: fire, lean-tos, totems, stones.
             let dressed = solvane_game::camps::dress(world, &camp_plans, &|x, z| {
                 continent.height(x as f32, z as f32) as f64
@@ -2708,7 +2732,10 @@ fn start_play(
             apply_grade(world, &light, cam.indoors)?;
             if let (Some(follow), Some(base)) = (air_follow.as_mut(), light.atmosphere.as_ref()) {
                 let eye = world.camera().eye();
-                let want = air_at(&continent, &region_airs, base, eye.x, eye.z);
+                let base_want = air_at(&continent, &region_airs, base, eye.x, eye.z);
+                let want = pocket_world
+                    .as_ref()
+                    .map_or(base_want.clone(), |pw| pw.pocket_air_blend(&base_want, eye));
                 if let Some(a) = follow.step(&want, frame.dt) {
                     world.set_atmosphere(Some(atmosphere(a)))?;
                 }
@@ -2762,6 +2789,22 @@ fn start_play(
                 keys.get(Action::Talk),
             ) {
                 session.act(&mut host, who, i);
+            }
+            if !inv_ui.open && !map_ui.open && !quest_ui.open() {
+                let inspect_near = pocket_world
+                    .as_ref()
+                    .and_then(|pw| pw.inspect_near([me_xz.x, me_xz.z]));
+                pocket_inspect.update(
+                    &frame.input,
+                    frame.ui.ctx(),
+                    [me_xz.x, me_xz.z],
+                    inspect_near,
+                    talk_near.is_some(),
+                    keys.get(Action::Talk),
+                    now,
+                );
+            } else {
+                pocket_inspect.close();
             }
         }
         let auto_attack = host.fight().unit(my_unit).auto_attacking();
@@ -3077,6 +3120,10 @@ fn start_play(
             world.report("moths", small.moths as u32);
         }
         parts.mark(world, "wildlife and small life");
+        if let Some(pw) = pocket_world.as_mut() {
+            pw.update(world, world.camera().eye(), hour, frame.dt)?;
+        }
+        parts.mark(world, "pockets");
         // The air of the place (its bed, birds, a forge near) and who calls.
         {
             use engine::critters::Habitat;
@@ -3913,8 +3960,12 @@ fn start_play(
             .players()
             .map(|(p, a)| (p.0, [a.feet[0], a.feet[2]]))
             .collect();
-        for name in charting.update(&players) {
+        for (id, name) in charting.update_found(&players) {
             combat_hud.say(format!("{name} is added to your map."), "gold");
+            let xp = solvane_game::pockets::discovery_xp_for(&pockets_plan, &id);
+            if xp > 0.0 {
+                host.discover_with_xp(who, &id, &name, xp);
+            }
         }
         map_ui.upload(frame.ui.ctx());
         if let Some(z) = map_shot.as_deref().filter(|_| !map_ui.open) {
@@ -4347,6 +4398,12 @@ fn start_play(
             let (log, level) = (p.kit.quests.clone(), p.kit.level);
             for i in quest_ui.draw(frame, &quest_book, &log, level, talk_near.as_deref()) {
                 session.act(&mut host, who, i);
+            }
+            if !map_ui.open && !quest_ui.open() && !face_shot {
+                let inspect_near = pocket_world
+                    .as_ref()
+                    .and_then(|pw| pw.inspect_near([feet.x, feet.z]));
+                pocket_inspect.draw(frame, inspect_near, talk_near.is_some());
             }
         }
         if let Some(p) = host.player(who).filter(|_| !inv_ui.open) {
