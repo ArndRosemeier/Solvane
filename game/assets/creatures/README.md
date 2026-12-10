@@ -51,6 +51,8 @@ outputs to the project.
 | `creature_goblin_scavenger.glb` | goblin_scavenger, goblin_scrap_crew | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
 | `creature_forest_sprite.glb` | forest_sprite | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
 | `creature_snapping_turtle.glb` | snapping_turtle | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
+| `creature_grave_wisp.glb` | grave_wisp (carrier: heart-light; the veil is `volumes`) | AssetGenerator PR 258, built 2026-12-10 |
+| `creature_dust_devil.glb` | dust_devil (carrier: whirling stones; the column is `volumes`) | AssetGenerator PR 258, built 2026-12-10 |
 
 To replace one: build it in AssetGenerator, copy the `.glb` here, and copy its walk and run
 speeds from AssetGenerator's `assets/catalogue/creatures.json` into `creatures.json`.
