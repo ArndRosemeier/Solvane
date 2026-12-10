@@ -41,6 +41,7 @@ pub mod gate;
 pub mod held;
 pub mod host;
 pub mod hud_check;
+pub mod humanoids;
 pub mod intent;
 pub mod inventory_ui;
 pub mod item_view;

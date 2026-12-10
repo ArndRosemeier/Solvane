@@ -206,3 +206,42 @@ fn a_second_player_joins_a_fight_by_swinging() {
     );
     assert!(swung, "the friend's auto-attack swings");
 }
+
+#[test]
+fn mobs_of_feuding_teams_fight_each_other_and_others_do_not() {
+    let r = rules();
+    let m = r
+        .mob_sheet("humanoid", Rank::Standard, 10, "normal")
+        .unwrap();
+    let mut f = Fight::new(&r, 3, r.combat.tick);
+    f.set_space(Flat);
+    f.enable_events();
+    let a = f.add_unit_at(m.clone(), Side::Mobs, [0.0, 0.0, 0.0]);
+    let b = f.add_unit_at(m.clone(), Side::Mobs, [5.0, 0.0, 0.0]);
+    let c = f.add_unit_at(m, Side::Mobs, [0.0, 0.0, 5.0]);
+    f.set_team(a, 1);
+    f.set_team(b, 2);
+    f.set_team(c, 3);
+    // No feud: a pull between two mob teams does nothing.
+    f.aggro(a, b);
+    assert!(!f.unit(a).engaged() && !f.foes(a, b) && !f.friends(a, b));
+    f.set_feud(2, 1, true);
+    assert!(f.foes(a, b) && f.foes(b, a) && !f.foes(a, c));
+    f.aggro(a, b);
+    for _ in 0..400 {
+        f.step();
+    }
+    let ev = f.take_events();
+    assert!(ev
+        .iter()
+        .any(|e| matches!(e, FightEvent::Hit { user, target, .. } if *user == b && *target == a)));
+    assert!(ev
+        .iter()
+        .any(|e| matches!(e, FightEvent::Hit { user, target, .. } if *user == a && *target == b)));
+    assert!(
+        !ev.iter()
+            .any(|e| matches!(e, FightEvent::Hit { target, .. } if *target == c)),
+        "the third team stays out"
+    );
+    assert!(!f.unit(c).engaged());
+}

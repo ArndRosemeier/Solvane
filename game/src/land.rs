@@ -83,7 +83,11 @@ pub enum Footing {
     Rock { foot: f32, height: f32 },
     /// A hedgerow section: its length along x, height (bank included) and
     /// thickness at scale 1 (m).
-    Hedge { length: f32, height: f32, width: f32 },
+    Hedge {
+        length: f32,
+        height: f32,
+        width: f32,
+    },
 }
 
 /// Rocks whose solid would stand lower than this are stepped over (m).
@@ -263,7 +267,13 @@ impl LandLoader {
             }
         }
         let field_walls = match self.continent.as_ref() {
-            Some(c) if c.recipes.recipes.iter().flatten().any(|r| r.farmland.is_some()) => {
+            Some(c)
+                if c.recipes
+                    .recipes
+                    .iter()
+                    .flatten()
+                    .any(|r| r.farmland.is_some()) =>
+            {
                 pieces.wall_set(world, &self.area, looks, "drystone_wall")?
             }
             _ => None,
@@ -473,7 +483,11 @@ pub fn compile_gpu_scatter(
     };
     or_into(&mut out, ScatterKind::Pebble, &["alkali_crust"]);
     or_into(&mut out, ScatterKind::Mushroom, &["moss_hollow"]);
-    or_into(&mut out, ScatterKind::Twig, &["moss_hollow", "wildfire_ash"]);
+    or_into(
+        &mut out,
+        ScatterKind::Twig,
+        &["moss_hollow", "wildfire_ash"],
+    );
 
     if out.len() > MAX_SCATTER_RULES {
         return Err(EngineError::InvalidValue(format!(
@@ -916,10 +930,18 @@ impl Models {
                 let tall = height * place.scale * place.stretch.y.abs() * 0.8;
                 (tall >= LOW_ROCK_M).then(|| engine::rocks::rock_solid(foot, height, place))
             }
-            Footing::Hedge { length, height, width } => {
+            Footing::Hedge {
+                length,
+                height,
+                width,
+            } => {
                 let s = place.stretch * place.scale;
                 let half = Vec3::new(length * 0.5 * s.x, height * 0.5 * s.y, width * 0.42 * s.z);
-                Some(Solid::cuboid(place.position + Vec3::Y * half.y, half, place.yaw_degrees))
+                Some(Solid::cuboid(
+                    place.position + Vec3::Y * half.y,
+                    half,
+                    place.yaw_degrees,
+                ))
             }
         }
     }
@@ -927,7 +949,11 @@ impl Models {
     /// A hedgerow section's length, height and thickness at scale 1.
     pub fn hedge_size(&self, model: LodId) -> Option<Vec3> {
         match *self.footing.get(&model)? {
-            Footing::Hedge { length, height, width } => Some(Vec3::new(length, height, width)),
+            Footing::Hedge {
+                length,
+                height,
+                width,
+            } => Some(Vec3::new(length, height, width)),
             _ => None,
         }
     }
@@ -1096,7 +1122,11 @@ fn generate_models() -> EngineResult<ModelSets> {
     // Lombardy poplars lining roads (recipe `avenues`): the cypress's
     // column in a fresh, lighter green.
     let poplar = build_all(&[0u32, 1, 2], |&k| {
-        tree_model_in_bloom(TreeSpecies::Cypress, k + 5, Bloom::new(rgb(150, 178, 82), 1.0))
+        tree_model_in_bloom(
+            TreeSpecies::Cypress,
+            k + 5,
+            Bloom::new(rgb(150, 178, 82), 1.0),
+        )
     })?;
     // Olive trees (Valenport's groves and orchards): short, thick, twisted
     // grey trunks under loose silver-green crowns.
@@ -1150,9 +1180,7 @@ fn generate_models() -> EngineResult<ModelSets> {
         let footing = |t: &TreeModel| match name {
             // One steps over a log (and the trunk solid is upright).
             "shrub" | "dry_shrub" | "rust_shrub" | "pine_log" | "oak_log" | "mossy_oak_log"
-            | "fern" | "reed" => {
-                Footing::None
-            }
+            | "fern" | "reed" => Footing::None,
             "pine_stump" | "oak_stump" | "mossy_oak_stump" => Footing::Trunk {
                 radius: t.trunk_radius,
                 height: t.height,
@@ -1853,7 +1881,10 @@ impl Land {
         let pad = 20.0;
         for (ri, road) in c.roads.iter().enumerate() {
             if !road.line.iter().any(|p| {
-                p[0] > min.x - 400.0 && p[0] < max.x + 400.0 && p[1] > min.y - 400.0 && p[1] < max.y + 400.0
+                p[0] > min.x - 400.0
+                    && p[0] < max.x + 400.0
+                    && p[1] > min.y - 400.0
+                    && p[1] < max.y + 400.0
             }) {
                 continue;
             }
@@ -1901,7 +1932,10 @@ impl Land {
                         let off = road.width_m * 0.5 + AVENUE_OFF_M;
                         let k = noise::hash3(key, (s * 10.0) as i64, side as i64);
                         let j = (noise::unit(k) - 0.5) * 0.8;
-                        let q = [p[0] - uz * side * off + ux * j, p[1] + ux * side * off + uz * j];
+                        let q = [
+                            p[0] - uz * side * off + ux * j,
+                            p[1] + ux * side * off + uz * j,
+                        ];
                         if q[0] < min.x || q[0] >= max.x || q[1] < min.y || q[1] >= max.y {
                             continue;
                         }
@@ -1930,7 +1964,8 @@ impl Land {
                             .with_yaw_deg(noise::unit(noise::hash3(k, 2, 0xA7)) * 360.0)
                             .with_scale(scale);
                         tile.place(model, place);
-                        if let Some(solid) = self.models.solid(model, &place).filter(|_| self.solid) {
+                        if let Some(solid) = self.models.solid(model, &place).filter(|_| self.solid)
+                        {
                             tile.add_solid(solid);
                         }
                     }
@@ -1952,15 +1987,18 @@ impl Land {
         if h < 1.0 || c.water_level(x, z).is_some_and(|l| l > h - 0.3) {
             return false;
         }
-        if c.road_at(x, z).is_some_and(|r| r.distance < r.width_m * 0.5 + 2.0)
-            || c.river_at(x, z).is_some_and(|r| r.distance < r.width_m * 0.5 + 6.0)
+        if c.road_at(x, z)
+            .is_some_and(|r| r.distance < r.width_m * 0.5 + 2.0)
+            || c.river_at(x, z)
+                .is_some_and(|r| r.distance < r.width_m * 0.5 + 6.0)
             || c.ford_or_bridge_near(x, z)
             || c.field_at(x, z) > 0.5
         {
             return false;
         }
         if c.map.places.iter().any(|p| {
-            p.kind == "settlement" && (p.at[0] - x).hypot(p.at[1] - z) < p.footprint_m.unwrap_or(0.0) + 30.0
+            p.kind == "settlement"
+                && (p.at[0] - x).hypot(p.at[1] - z) < p.footprint_m.unwrap_or(0.0) + 30.0
         }) {
             return false;
         }
@@ -2012,7 +2050,10 @@ impl Land {
         let bounds = c.farm_bounds([min.x, min.y], [max.x, max.y]);
         for b in bounds {
             let mid = [(b.from[0] + b.to[0]) * 0.5, (b.from[1] + b.to[1]) * 0.5];
-            if self.towns.as_ref().is_some_and(|t| t.farmed(mid[0], mid[1]))
+            if self
+                .towns
+                .as_ref()
+                .is_some_and(|t| t.farmed(mid[0], mid[1]))
                 || self.camp_clear(mid[0], mid[1])
                 || self.pocket_clear(mid[0], mid[1])
             {

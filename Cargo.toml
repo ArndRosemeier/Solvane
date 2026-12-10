@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["calibration/plate07", "calibration/closeup", "calibration/patch", "calibration/continent", "calibration/gnollcrag", "calibration/musicians", "calibration/loading", "areas", "game", "rules", "sim", "coop", "song", "song/web"]
+members = ["calibration/plate07", "calibration/closeup", "calibration/patch", "calibration/continent", "calibration/gnollcrag", "calibration/musicians", "calibration/humanoids", "calibration/loading", "areas", "game", "rules", "sim", "coop", "song", "song/web"]
 
 [workspace.package]
 edition = "2021"
@@ -8,7 +8,7 @@ publish = false
 
 [workspace.dependencies]
 # One pinned Engine for the whole game. Move the rev on purpose, never implicitly.
-engine = { git = "https://github.com/ArndRosemeier/Engine", rev = "c4bf277f4c0bd5cbc0c3796c22df86dc2ddd0452" }
+engine = { git = "https://github.com/ArndRosemeier/Engine", rev = "315e0057b41e0c86fc7000764234e1cd7abc22ef" }
 # Co-op relay client (gamehub's rust/ crate), pinned the same way.
 gamehub = { git = "https://github.com/ArndRosemeier/gamehub", rev = "433ecbc5669aa6c6390dc2a76414f00fee2002c4" }
 
@@ -29,5 +29,5 @@ opt-level = 3
 # Engine patches wgpu 25 (it never frees render bundles; see Engine's third_party/README.md).
 # A [patch] only applies from the root workspace, so a game repeats it, at the same rev as engine.
 [patch.crates-io]
-wgpu = { git = "https://github.com/ArndRosemeier/Engine", rev = "c4bf277f4c0bd5cbc0c3796c22df86dc2ddd0452" }
-wgpu-core = { git = "https://github.com/ArndRosemeier/Engine", rev = "c4bf277f4c0bd5cbc0c3796c22df86dc2ddd0452" }
+wgpu = { git = "https://github.com/ArndRosemeier/Engine", rev = "315e0057b41e0c86fc7000764234e1cd7abc22ef" }
+wgpu-core = { git = "https://github.com/ArndRosemeier/Engine", rev = "315e0057b41e0c86fc7000764234e1cd7abc22ef" }
