@@ -283,7 +283,7 @@ pub struct ScatterRecipe {
     /// groups, 0..1.
     #[serde(default)]
     pub snags: f32,
-    /// The kind of the snags (default fen_snag; fen_spire is a dead conifer).
+    /// The kind of the snags (default fen_snag).
     #[serde(default)]
     pub snag: Option<String>,
     /// Trees on the banks of rivers and lakes (the `bank_tree` kind), 0..1.
