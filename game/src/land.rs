@@ -1277,6 +1277,21 @@ fn generate_models() -> EngineResult<ModelSets> {
                 .collect(),
         ));
     }
+    // Broken Concord marble (AssetGenerator props, shared with the pockets):
+    // a column's drum and its base with a stump on it.
+    let props = crate::pockets::props_dir();
+    for (name, rel, foot) in [
+        ("marble_drum", "pockets/prop_concord_column_drum.glb", 0.37),
+        ("marble_base", "pockets/prop_concord_column_base.glb", 0.56),
+    ] {
+        let mesh = Model::load_with(props.join(rel), &props, &EngineLimits::default())?;
+        let height = mesh.bounds().map_or(2.0, |b| b.1.y);
+        out.push((
+            name.to_string(),
+            false,
+            vec![(vec![LodLevel::new(mesh, 320.0)], Footing::Rock { foot, height })],
+        ));
+    }
     for (name, shape) in [
         ("boulder", RockShape::Boulder),
         ("block", RockShape::Block),
@@ -1422,6 +1437,16 @@ const MONOLITH: OpenRule = OpenRule {
     max_slope: 0.3,
     clear: 6.0,
     sink: 0.3,
+};
+/// Broken Concord marble in the turf (recipe `ruins`).
+const RUIN: OpenRule = OpenRule {
+    salt: 18,
+    spacing: 12.0,
+    density: 0.55,
+    scale: [0.75, 1.2],
+    max_slope: 0.35,
+    clear: 3.0,
+    sink: 0.0,
 };
 /// Low shrubs over all the open ground (recipe `sprigs`).
 const SPRIG: OpenRule = OpenRule {
@@ -1668,6 +1693,11 @@ impl Land {
                     recipe.map_or(0.0, |r| r.sprigs) * (0.4 + 0.6 * clump(35.0, 0.6)),
                     sprig_kind(shrub),
                 ),
+                18 => (
+                    recipe.map_or(0.0, |r| r.ruins) * (0.15 + 0.85 * clump(120.0, 0.35)),
+                    ["marble_drum", "marble_drum", "marble_base"]
+                        [((x * 7.0 + z * 13.0).abs() as usize) % 3],
+                ),
                 8 => (
                     recipe.map_or(0.0, |r| r.monoliths) * (0.35 + 0.65 * clump(180.0, 0.5)),
                     ["boulder", "block", "slab"][((x * 7.0 + z * 13.0).abs() as usize) % 3],
@@ -1850,7 +1880,7 @@ impl Land {
         };
         for rule in [
             &FOREST, &GROVE, &LONE, &SHRUB, &BRUSH, &ROCK, &TALUS, &MONOLITH, &STUMP, &LOG, &SPRIG,
-            &FERN, &REED, &FOOT, &BANK, &SNAG,
+            &FERN, &REED, &FOOT, &BANK, &SNAG, &RUIN,
         ] {
             let places = Scatter::new(tile.seed() ^ rule.salt.wrapping_mul(0x2F6B_3A1D))
                 .rect(min.x, min.y, max.x, max.y)
@@ -1867,7 +1897,34 @@ impl Land {
                 let Some(model) = self.models.by_kind(kind, i as u64 ^ tile.seed() as u64) else {
                     continue;
                 };
-                let place = if rule.salt == MONOLITH.salt {
+                // Fallen drums lie on their side: no upright solid.
+                let mut lying = false;
+                let place = if rule.salt == RUIN.salt {
+                    let s = p.scale;
+                    let h = noise::unit(noise::hash3(
+                        seed ^ 0x2B1,
+                        p.position.x as i64,
+                        p.position.z as i64,
+                    ));
+                    if kind == "marble_drum" && h < 0.55 {
+                        // On its side (the drum's foot at the place, along -x),
+                        // a little sunk, a shorter broken length.
+                        lying = true;
+                        let at = p.position + Vec3::Y * 0.22 * s;
+                        Place::new(at.x, at.y, at.z)
+                            .with_yaw_deg(p.yaw_degrees)
+                            .with_roll_deg(90.0)
+                            .with_stretch(Vec3::new(s, s * (0.35 + 0.5 * h / 0.55), s))
+                    } else {
+                        // Standing, half sunk in the turf, leaning a little.
+                        let at = p.position - Vec3::Y * s * (0.6 + 0.6 * h);
+                        let lean = (p.yaw_degrees * 5.1).sin() * 5.0;
+                        Place::new(at.x, at.y, at.z)
+                            .with_yaw_deg(p.yaw_degrees)
+                            .with_roll_deg(lean)
+                            .with_scale(s)
+                    }
+                } else if rule.salt == MONOLITH.salt {
                     // Stood on end, grey (no region tint), leaning a little.
                     let s = p.scale;
                     let at = p.position - Vec3::Y * s * rule.sink;
@@ -1890,7 +1947,11 @@ impl Land {
                     p
                 };
                 tile.place(model, place);
-                if let Some(solid) = self.models.solid(model, &place).filter(|_| self.solid) {
+                if let Some(solid) = self
+                    .models
+                    .solid(model, &place)
+                    .filter(|_| self.solid && !lying)
+                {
                     tile.add_solid(solid);
                 }
             }

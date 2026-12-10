@@ -289,6 +289,11 @@ pub struct ScatterRecipe {
     /// not only the scrub patches, 0..1.
     #[serde(default)]
     pub sprigs: f32,
+    /// Broken white marble of the Silver Concord lying about in the turf:
+    /// column stumps standing half sunk and drums fallen on their side, in
+    /// loose spreads, 0..1.
+    #[serde(default)]
+    pub ruins: f32,
     /// Ferns (bracken) on the floor of the woods, thinner in the open, 0..1.
     #[serde(default)]
     pub ferns: f32,

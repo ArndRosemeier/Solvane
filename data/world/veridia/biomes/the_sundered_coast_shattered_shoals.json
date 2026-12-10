@@ -75,7 +75,8 @@
     "talus_rocks": 0.9,
     "brush": 0.45,
     "sprigs": 0.5,
-    "monoliths": 0.0
+    "monoliths": 0.0,
+    "ruins": 0.6
   },
   "gpu_scatter": [
     {
