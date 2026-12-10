@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.189 (2026-12-10)
+- **The augment screen, redrawn** (Arnd: "more like an excel sheet"). A painted moonlit backdrop; the abilities as big medallions in a column that scrolls; the chosen ability large in a brass orrery that swings in, its augments as gems riding round it; every augment that fits as a painted gem below, the free ones in silver so they stand out; one card on the right for the augment under the pointer only, with the cast time and cost now and after. A gem flies onto the ring when added, free gems breathe, rows slide in. The confirmation shows old and new side by side on its own. 25 painted augment emblems and the backdrop by Meta Muse (`game/ui/README.md`).
+
 ## 0.188 (2026-12-10)
 - **Augments in the game: the augment book (K).** Every ability you have, the augments on it, and those that fit with their price; hovering one shows what it does and the new cast time and cost. Apply shows the old and the new side by side before anything changes. The change itself takes 10 s to take an ability's augments off and 10 s to put the new set on, out of a fight and never for silver; a fight breaks it off. A level that brings a point says so. Augments are kept in the save. `systems/AUGMENTS.md`.
 
