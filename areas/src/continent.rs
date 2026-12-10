@@ -401,6 +401,8 @@ pub struct Continent {
     pub recipes: RegionRecipes,
     /// The regions with a landform: where it may rise.
     mesas: Vec<MesaField>,
+    /// Which cells of the regions' field grids are fields ([`crate::farmland`]).
+    pub(crate) farm_cells: crate::farmland::FarmCells,
 }
 
 /// Where one region's landform may rise: a raster of the bias added to its
@@ -537,6 +539,7 @@ impl Continent {
         let mut c = Continent {
             recipes,
             mesas,
+            farm_cells: Default::default(),
             river_index: Buckets::new(map.bounds, 128.0),
             road_index: Buckets::new(map.bounds, 128.0),
             dungeons: vec![],
@@ -968,7 +971,14 @@ impl Continent {
                 }
                 _ => l.wild,
             };
-            out.0 += l.green * w;
+            // Fields: their own green; the uncut strips round them stand tall.
+            let (field, strip) = self.farm_at(r, x, z);
+            let wild = wild * (1.0 - field) + 0.9 * strip;
+            let green = match self.field_green(r) {
+                Some(g) => l.green * (1.0 - field) + g * field,
+                None => l.green,
+            };
+            out.0 += green * w;
             out.1 += l.dry * w;
             out.2 += wild * w;
         }
@@ -1121,6 +1131,10 @@ impl Continent {
                         * (1.0 - cliff);
                     let top = (lf.top * (1.0 - cliff - talus)).max(0.0);
                     let open = (1.0 - cliff - talus - top).max(0.0);
+                    // Fields on the open land, with a grass strip round them.
+                    let (field, _) = self.farm_at(r, x, z);
+                    let field = open * field;
+                    let open = open - field;
                     let seed = self.map.seed ^ (r as u64 * 0x9E37);
                     let scrub = self.scrub_patch(g, seed, x, z);
                     let o = fbm2(seed ^ 0x0C7, x / 23.0, z / 23.0, 3) * 0.5 + 0.5;
@@ -1132,6 +1146,7 @@ impl Continent {
                     let soft = open * (1.0 - outcrop);
                     role[recipes::SCRUB] = soft * scrub;
                     role[recipes::FLOOR] = soft * (1.0 - scrub);
+                    role[recipes::FIELD] = field;
                     for v in role.iter_mut() {
                         *v *= rest * (1.0 - verge);
                     }

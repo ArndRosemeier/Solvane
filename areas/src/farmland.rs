@@ -1,0 +1,357 @@
+//! Farmland on the continent (world plan W2): a region whose recipe has
+//! `farmland` lays fields over its gentle land near the roads, the way the
+//! Suncoast patch does on its own map: a turned, wandering grid of cells,
+//! some of them fields, with a grass strip round each and dry-stone walls
+//! or hedgerows on the edges between a field and the open land.
+//!
+//! Everything is a pure function of the point (a cell is or is not a field
+//! by its seed and the land at its middle), so any tile can ask; the answer
+//! per cell is kept, since every sample of the ground asks.
+
+use std::collections::HashMap;
+use std::sync::Mutex;
+
+use crate::continent::Continent;
+use crate::noise::{hash3, noise2, smoothstep, unit};
+use crate::recipes::FarmSpec;
+
+/// The grass strip round a field, metres.
+const MARGIN_M: f32 = 1.8;
+/// Fields keep this far from a road's edge, metres.
+const ROAD_CLEAR_M: f32 = 6.0;
+
+/// The answer per cell, shared by the stream's threads.
+pub(crate) struct FarmCells {
+    shards: Vec<Mutex<HashMap<(usize, i64, i64), bool>>>,
+}
+
+impl Default for FarmCells {
+    fn default() -> Self {
+        FarmCells {
+            shards: (0..32).map(|_| Mutex::new(HashMap::new())).collect(),
+        }
+    }
+}
+
+/// One piece of a field's edge: a dry-stone wall from `from` to `to`, or a
+/// hedge bush at the middle of the two.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FarmBound {
+    pub from: [f32; 2],
+    pub to: [f32; 2],
+    pub wall: bool,
+    /// For the piece's own variety (height, bush, yaw).
+    pub key: u64,
+    /// The region whose farmland it edges.
+    pub region: usize,
+}
+
+impl Continent {
+    fn farm(&self, r: usize) -> Option<&FarmSpec> {
+        self.recipes.recipes.get(r)?.as_ref()?.farmland.as_ref()
+    }
+
+    fn farm_seed(&self, r: usize) -> u64 {
+        self.map.seed ^ 0xF1E1_D000 ^ (r as u64).wrapping_mul(0x9E37_79B9)
+    }
+
+    fn farm_warp(&self, r: usize, f: &FarmSpec, x: f32, z: f32) -> (f32, f32) {
+        let s = self.farm_seed(r);
+        (
+            x + f.warp_m * noise2(s ^ 0x3A, x / 90.0, z / 90.0),
+            z + f.warp_m * noise2(s ^ 0x3B, x / 90.0, z / 90.0),
+        )
+    }
+
+    /// A point in the region's turned, warped field grid.
+    fn farm_uv(&self, r: usize, f: &FarmSpec, x: f32, z: f32) -> (f32, f32) {
+        let (s, c) = f.turn_deg.to_radians().sin_cos();
+        let (wx, wz) = self.farm_warp(r, f, x, z);
+        (wx * c - wz * s, wx * s + wz * c)
+    }
+
+    /// The world point at grid coordinates (u, v): the turn undone exactly,
+    /// the warp by a few fixed-point steps (it is small and smooth).
+    fn farm_point(&self, r: usize, f: &FarmSpec, u: f32, v: f32) -> [f32; 2] {
+        let (s, c) = f.turn_deg.to_radians().sin_cos();
+        let w = [u * c + v * s, -u * s + v * c];
+        let mut p = w;
+        for _ in 0..6 {
+            let (wx, wz) = self.farm_warp(r, f, p[0], p[1]);
+            p = [p[0] + (w[0] - wx), p[1] + (w[1] - wz)];
+        }
+        p
+    }
+
+    /// Is this cell of region `r`'s grid a field?
+    fn farm_cell(&self, r: usize, f: &FarmSpec, cu: i64, cv: i64) -> bool {
+        let key = (r, cu, cv);
+        let shard = &self.farm_cells.shards
+            [(hash3(r as u64, cu, cv) % self.farm_cells.shards.len() as u64) as usize];
+        if let Some(&hit) = shard.lock().expect("farm cells").get(&key) {
+            return hit;
+        }
+        let hit = self.farm_cell_now(r, f, cu, cv);
+        shard.lock().expect("farm cells").insert(key, hit);
+        hit
+    }
+
+    fn farm_cell_now(&self, r: usize, f: &FarmSpec, cu: i64, cv: i64) -> bool {
+        let seed = self.farm_seed(r);
+        // Cells come in sizes: some fields are two cells long.
+        let pair = (unit(hash3(seed ^ 0xF1E1E, cu, 0)) < 0.5) as i64 * cv.rem_euclid(2);
+        let roll = unit(hash3(seed ^ 0xF1E1D, cu, cv.div_euclid(2) * 2 + pair));
+        if roll >= f.share {
+            return false;
+        }
+        let [x, z] = self.farm_point(
+            r,
+            f,
+            (cu as f32 + 0.5) * f.cell_m[0],
+            (cv as f32 + 0.5) * f.cell_m[1],
+        );
+        if self.region_index(x, z) != r || self.outside_patch(x, z) < 80.0 {
+            return false;
+        }
+        // Farms keep near the roads.
+        let road_d = self.road_at(x, z).map_or(f32::MAX, |rd| rd.distance);
+        let near = 1.0 - smoothstep(f.near_road_m * 0.6, f.near_road_m, road_d);
+        if roll >= f.share * (f.far_share + (1.0 - f.far_share) * near) {
+            return false;
+        }
+        let h = self.height(x, z);
+        if h < 3.0 || self.water_level(x, z).is_some() {
+            return false;
+        }
+        if self
+            .river_at(x, z)
+            .is_some_and(|rv| rv.distance < rv.width_m * 0.5 + 20.0)
+        {
+            return false;
+        }
+        if self.dungeons.iter().any(|d| d.covers(x, z)) {
+            return false;
+        }
+        if self.map.places.iter().any(|p| {
+            let reach = p.footprint_m.unwrap_or(0.0) + 40.0;
+            (p.at[0] - x).hypot(p.at[1] - z) < reach
+        }) {
+            return false;
+        }
+        if self
+            .landform_at(r, x, z)
+            .is_some_and(|l| l.cliff + l.talus + l.top > 0.05)
+        {
+            return false;
+        }
+        // Gentle all over, not only at the middle.
+        let (a, b) = (f.cell_m[0] * 0.3, f.cell_m[1] * 0.3);
+        [(0.0, 0.0), (a, b), (-a, b), (a, -b), (-a, -b)]
+            .iter()
+            .all(|(dx, dz)| self.slope(x + dx, z + dz) <= f.max_slope)
+    }
+
+    /// Region `r`'s farmland at a point: whether its cell is a field, and how
+    /// far inside the field it is (0 on the grass strip round it, the road's
+    /// corridor or a river's bank, 1 well inside).
+    fn field_in(&self, r: usize, f: &FarmSpec, x: f32, z: f32) -> (bool, f32) {
+        let (u, v) = self.farm_uv(r, f, x, z);
+        let (cu, cv) = ((u / f.cell_m[0]).floor(), (v / f.cell_m[1]).floor());
+        if !self.farm_cell(r, f, cu as i64, cv as i64) {
+            return (false, 0.0);
+        }
+        let du = (u - cu * f.cell_m[0]).min((cu + 1.0) * f.cell_m[0] - u);
+        let dv = (v - cv * f.cell_m[1]).min((cv + 1.0) * f.cell_m[1] - v);
+        let mut inside = smoothstep(MARGIN_M - 0.4, MARGIN_M + 0.4, du.min(dv));
+        if let Some(rd) = self.road_at(x, z) {
+            let edge = rd.width_m * 0.5 + ROAD_CLEAR_M;
+            inside *= smoothstep(edge - 0.5, edge + 0.5, rd.distance);
+        }
+        if let Some(rv) = self.river_at(x, z) {
+            let edge = rv.width_m * 0.5 + 10.0;
+            inside *= smoothstep(edge - 1.0, edge + 1.0, rv.distance);
+        }
+        (true, inside)
+    }
+
+    /// How much of a field lies at a point, 0..1, blended across borders.
+    pub fn field_at(&self, x: f32, z: f32) -> f32 {
+        self.regions_at(x, z)
+            .iter()
+            .filter(|(_, w)| *w > 0.0)
+            .filter_map(|&(r, w)| Some(self.field_in(r, self.farm(r)?, x, z).1 * w))
+            .sum()
+    }
+
+    /// The ripe grain standing at a point, 0..1.
+    pub fn grain_at(&self, x: f32, z: f32) -> f32 {
+        self.regions_at(x, z)
+            .iter()
+            .filter(|(_, w)| *w > 0.0)
+            .filter_map(|&(r, w)| {
+                let f = self.farm(r)?;
+                (f.grain > 0.0).then(|| self.field_in(r, f, x, z).1 * f.grain * w)
+            })
+            .sum()
+    }
+
+    /// The farmland at a point in region `r`: (field 0..1, grass strip 0..1:
+    /// the uncut edge round a field). (0, 0) without farmland.
+    pub fn farm_at(&self, r: usize, x: f32, z: f32) -> (f32, f32) {
+        let Some(f) = self.farm(r) else {
+            return (0.0, 0.0);
+        };
+        let (cell, inside) = self.field_in(r, f, x, z);
+        if !cell {
+            return (0.0, 0.0);
+        }
+        (inside, 1.0 - inside)
+    }
+
+    /// A field's own greenness in region `r` (its recipe's `green`).
+    pub fn field_green(&self, r: usize) -> Option<f32> {
+        self.farm(r).map(|f| f.green)
+    }
+
+    /// The walls and hedges on the field edges whose pieces have their
+    /// middle in [min, max): every edge between a field and the open land
+    /// (or another field), with a gateway now and then, clear of roads,
+    /// water and places.
+    pub fn farm_bounds(&self, min: [f32; 2], max: [f32; 2]) -> Vec<FarmBound> {
+        let mut regions: Vec<usize> = vec![];
+        for x in [min[0], (min[0] + max[0]) * 0.5, max[0]] {
+            for z in [min[1], (min[1] + max[1]) * 0.5, max[1]] {
+                for (r, w) in self.regions_at(x, z) {
+                    if w > 0.0 && !regions.contains(&r) {
+                        regions.push(r);
+                    }
+                }
+            }
+        }
+        let mut out = vec![];
+        for r in regions {
+            let Some(f) = self.farm(r) else { continue };
+            let Some(b) = f.bounds.as_ref() else { continue };
+            if b.segment_m <= 0.2 || b.hedge_spacing_m <= 0.2 {
+                continue;
+            }
+            let seed = self.farm_seed(r);
+            let pad = f.warp_m + 2.0;
+            let corners = [
+                (min[0] - pad, min[1] - pad),
+                (max[0] + pad, min[1] - pad),
+                (min[0] - pad, max[1] + pad),
+                (max[0] + pad, max[1] + pad),
+            ];
+            let (s, c) = f.turn_deg.to_radians().sin_cos();
+            let uv: Vec<(f32, f32)> = corners
+                .iter()
+                .map(|p| (p.0 * c - p.1 * s, p.0 * s + p.1 * c))
+                .collect();
+            let lo = |k: fn(&(f32, f32)) -> f32, size: f32| {
+                (uv.iter().map(k).fold(f32::MAX, f32::min) / size).floor() as i64 - 1
+            };
+            let hi = |k: fn(&(f32, f32)) -> f32, size: f32| {
+                (uv.iter().map(k).fold(f32::MIN, f32::max) / size).ceil() as i64 + 1
+            };
+            let (u0, u1) = (lo(|p| p.0, f.cell_m[0]), hi(|p| p.0, f.cell_m[0]));
+            let (v0, v1) = (lo(|p| p.1, f.cell_m[1]), hi(|p| p.1, f.cell_m[1]));
+            // The cells of a field two cells long are one field.
+            let one_field = |a: (i64, i64), b: (i64, i64)| {
+                a.0 == b.0 && {
+                    let pair = (unit(hash3(seed ^ 0xF1E1E, a.0, 0)) < 0.5) as i64;
+                    let key = |cv: i64| cv.div_euclid(2) * 2 + pair * cv.rem_euclid(2);
+                    key(a.1) == key(b.1)
+                }
+            };
+            // Each edge (eu, ev, along v?) once: the one at a cell's low side.
+            for eu in u0..=u1 {
+                for ev in v0..=v1 {
+                    for vertical in [true, false] {
+                        let (ca, cb) = if vertical {
+                            ((eu - 1, ev), (eu, ev))
+                        } else {
+                            ((eu, ev - 1), (eu, ev))
+                        };
+                        let (fa, fb) = (
+                            self.farm_cell(r, f, ca.0, ca.1),
+                            self.farm_cell(r, f, cb.0, cb.1),
+                        );
+                        if !(fa || fb) || (fa && fb && one_field(ca, cb)) {
+                            continue;
+                        }
+                        let h = hash3(seed ^ 0xB0DE, eu * 2 + vertical as i64, ev);
+                        let wall = unit(h) < b.wall_share.clamp(0.0, 1.0);
+                        let len = if vertical { f.cell_m[1] } else { f.cell_m[0] };
+                        let gate = (unit(h >> 7) < b.gate_chance)
+                            .then(|| (0.2 + 0.6 * unit(h >> 13)) * len);
+                        let step = if wall { b.segment_m } else { b.hedge_spacing_m };
+                        let n = (len / step).ceil().max(1.0) as usize;
+                        let (cu0, cv0) = (eu as f32 * f.cell_m[0], ev as f32 * f.cell_m[1]);
+                        let at = |t: f32| {
+                            if vertical {
+                                self.farm_point(r, f, cu0, cv0 + t)
+                            } else {
+                                self.farm_point(r, f, cu0 + t, cv0)
+                            }
+                        };
+                        for i in 0..n {
+                            let (t0, t1) =
+                                (i as f32 * len / n as f32, (i + 1) as f32 * len / n as f32);
+                            let tm = (t0 + t1) * 0.5;
+                            if gate.is_some_and(|g| (tm - g).abs() < b.gate_m * 0.5) {
+                                continue;
+                            }
+                            let (p0, p1) = (at(t0), at(t1));
+                            let mid = [(p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5];
+                            if mid[0] < min[0] || mid[0] >= max[0] || mid[1] < min[1] || mid[1] >= max[1]
+                            {
+                                continue;
+                            }
+                            if !self.bound_clear(r, mid) {
+                                continue;
+                            }
+                            out.push(FarmBound {
+                                from: p0,
+                                to: p1,
+                                wall,
+                                key: hash3(h, i as i64, 0x5E6),
+                                region: r,
+                            });
+                        }
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    /// May a wall or hedge stand at `p` (in region `r`, off roads, water,
+    /// places, steep ground and the patch)?
+    fn bound_clear(&self, r: usize, p: [f32; 2]) -> bool {
+        let [x, z] = p;
+        if self.region_index(x, z) != r || self.outside_patch(x, z) < 80.0 {
+            return false;
+        }
+        if self
+            .road_at(x, z)
+            .is_some_and(|rd| rd.distance < rd.width_m * 0.5 + 3.0)
+        {
+            return false;
+        }
+        if self.water_level(x, z).is_some()
+            || self
+                .river_at(x, z)
+                .is_some_and(|rv| rv.distance < rv.width_m * 0.5 + 8.0)
+        {
+            return false;
+        }
+        if self.map.places.iter().any(|pl| {
+            let reach = pl.footprint_m.unwrap_or(0.0) + 30.0;
+            (pl.at[0] - x).hypot(pl.at[1] - z) < reach
+        }) {
+            return false;
+        }
+        self.slope(x, z) < 0.45
+    }
+}
