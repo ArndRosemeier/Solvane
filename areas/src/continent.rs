@@ -1334,8 +1334,13 @@ impl Continent {
 
     /// Where a recipe's scrub patches lie, 0..1.
     fn scrub_patch(&self, g: &recipes::GroundRecipe, seed: u64, x: f32, z: f32) -> f32 {
-        let n = fbm2(seed ^ 0x5C2, x / g.scrub_m, z / g.scrub_m, 3) * 0.5 + 0.5;
-        smoothstep(1.0 - g.scrub_share - 0.08, 1.0 - g.scrub_share + 0.08, n)
+        let mut n = fbm2(seed ^ 0x5C2, x / g.scrub_m, z / g.scrub_m, 3) * 0.5 + 0.5;
+        let edge = g.scrub_edge.unwrap_or(0.08);
+        if edge > 0.08 {
+            // A soft edge frayed at a few metres, so no patch shows the paint grid.
+            n += fbm2(seed ^ 0x5C3, x / 3.5, z / 3.5, 2) * (edge - 0.08);
+        }
+        smoothstep(1.0 - g.scrub_share - edge, 1.0 - g.scrub_share + edge, n)
     }
 
     /// The region whose scatter rules hold at a point: one of the heaviest,
