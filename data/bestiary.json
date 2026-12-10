@@ -1865,6 +1865,287 @@
       "note": "Small game: one blow; runs through the grass when disturbed."
     },
     {
+      "id": "cliff_bandit_cutthroat",
+      "name": "Cliff-Bandit cutthroat",
+      "family": "humanoid",
+      "levels": [
+        5,
+        10
+      ],
+      "rank": "standard",
+      "where": [
+        "suncoast_downs"
+      ],
+      "faction": "cliff_bandits"
+    },
+    {
+      "id": "cliff_bandit_bowman",
+      "name": "Cliff-Bandit bowman",
+      "family": "humanoid_archer",
+      "levels": [
+        5,
+        10
+      ],
+      "rank": "standard",
+      "where": [
+        "suncoast_downs"
+      ],
+      "faction": "cliff_bandits"
+    },
+    {
+      "id": "cliff_bandit_chief",
+      "name": "Cliff-Bandit chief",
+      "family": "humanoid",
+      "levels": [
+        7,
+        10
+      ],
+      "rank": "veteran",
+      "where": [
+        "suncoast_downs"
+      ],
+      "faction": "cliff_bandits",
+      "note": "Leads a Cliff-Bandit camp."
+    },
+    {
+      "id": "valenport_yeoman",
+      "name": "Valenport yeoman",
+      "family": "humanoid",
+      "levels": [
+        6,
+        10
+      ],
+      "rank": "standard",
+      "where": [
+        "suncoast_downs"
+      ],
+      "faction": "valenport_yeomanry",
+      "note": "Road patrols of the Downs; hunts Cliff-Bandits."
+    },
+    {
+      "id": "yeoman_bowman",
+      "name": "Yeoman bowman",
+      "family": "humanoid_archer",
+      "levels": [
+        6,
+        10
+      ],
+      "rank": "standard",
+      "where": [
+        "suncoast_downs"
+      ],
+      "faction": "valenport_yeomanry"
+    },
+    {
+      "id": "shire_warden",
+      "name": "Shire-Warden",
+      "family": "humanoid",
+      "levels": [
+        8,
+        10
+      ],
+      "rank": "standard",
+      "where": [
+        "brambleford_vale"
+      ],
+      "faction": "brambleford_shire_wardens",
+      "note": "Walk the lanes between Brambleford's farms."
+    },
+    {
+      "id": "shire_warden_bowman",
+      "name": "Shire-Warden bowman",
+      "family": "humanoid_archer",
+      "levels": [
+        8,
+        10
+      ],
+      "rank": "standard",
+      "where": [
+        "brambleford_vale"
+      ],
+      "faction": "brambleford_shire_wardens"
+    },
+    {
+      "id": "pineward_ranger",
+      "name": "Pineward ranger",
+      "family": "humanoid_archer",
+      "levels": [
+        8,
+        12
+      ],
+      "rank": "standard",
+      "where": [
+        "oakhaven_the_pineward_march"
+      ],
+      "faction": "pineward_rangers",
+      "note": "Watch-Road patrols; at war with the Redjaws."
+    },
+    {
+      "id": "oakhaven_militiaman",
+      "name": "Oakhaven militiaman",
+      "family": "humanoid",
+      "levels": [
+        8,
+        12
+      ],
+      "rank": "standard",
+      "where": [
+        "oakhaven_the_pineward_march"
+      ],
+      "faction": "oakhaven_militia"
+    },
+    {
+      "id": "red_briar_bowman",
+      "name": "Red-Briar bowman",
+      "family": "humanoid_archer",
+      "levels": [
+        13,
+        18
+      ],
+      "rank": "standard",
+      "where": [
+        "the_amber_riverlands"
+      ],
+      "faction": "red_briar_highwaymen"
+    },
+    {
+      "id": "red_briar_hedge_witch",
+      "name": "Red-Briar hedge-witch",
+      "family": "humanoid_healer",
+      "levels": [
+        13,
+        18
+      ],
+      "rank": "standard",
+      "where": [
+        "the_amber_riverlands"
+      ],
+      "faction": "red_briar_highwaymen"
+    },
+    {
+      "id": "red_briar_captain",
+      "name": "Red-Briar captain",
+      "family": "humanoid",
+      "levels": [
+        15,
+        18
+      ],
+      "rank": "veteran",
+      "where": [
+        "the_amber_riverlands"
+      ],
+      "faction": "red_briar_highwaymen",
+      "note": "Holds the Red-Briar fort."
+    },
+    {
+      "id": "iron_tusk_outrider",
+      "name": "Iron Tusk outrider",
+      "family": "humanoid",
+      "levels": [
+        6,
+        20
+      ],
+      "rank": "standard",
+      "where": [
+        "grom_vash_the_red_crags",
+        "the_eastern_bloodsteppe"
+      ],
+      "faction": "iron_tusk_clans",
+      "note": "Grom-Vash's road riders on foot; foes of the Blood-Fang exiles."
+    },
+    {
+      "id": "iron_tusk_bowman",
+      "name": "Iron Tusk bowman",
+      "family": "humanoid_archer",
+      "levels": [
+        6,
+        20
+      ],
+      "rank": "standard",
+      "where": [
+        "grom_vash_the_red_crags",
+        "the_eastern_bloodsteppe"
+      ],
+      "faction": "iron_tusk_clans"
+    },
+    {
+      "id": "iron_tusk_war_shaman",
+      "name": "Iron Tusk war-shaman",
+      "family": "humanoid_healer",
+      "levels": [
+        8,
+        20
+      ],
+      "rank": "standard",
+      "where": [
+        "grom_vash_the_red_crags",
+        "the_eastern_bloodsteppe"
+      ],
+      "faction": "iron_tusk_clans"
+    },
+    {
+      "id": "blood_fang_raider",
+      "name": "Blood-Fang raider",
+      "family": "humanoid",
+      "levels": [
+        4,
+        20
+      ],
+      "rank": "standard",
+      "where": [
+        "grom_vash_the_red_crags",
+        "the_eastern_bloodsteppe"
+      ],
+      "faction": "blood_fang_exiles",
+      "note": "Exiled orc raiders: the orc starters' first humanoid foes."
+    },
+    {
+      "id": "blood_fang_bowman",
+      "name": "Blood-Fang bowman",
+      "family": "humanoid_archer",
+      "levels": [
+        4,
+        20
+      ],
+      "rank": "standard",
+      "where": [
+        "grom_vash_the_red_crags",
+        "the_eastern_bloodsteppe"
+      ],
+      "faction": "blood_fang_exiles"
+    },
+    {
+      "id": "blood_fang_bonecaller",
+      "name": "Blood-Fang bonecaller",
+      "family": "humanoid_caster",
+      "levels": [
+        6,
+        20
+      ],
+      "rank": "standard",
+      "where": [
+        "grom_vash_the_red_crags",
+        "the_eastern_bloodsteppe"
+      ],
+      "faction": "blood_fang_exiles"
+    },
+    {
+      "id": "blood_fang_warlord",
+      "name": "Blood-Fang warlord",
+      "family": "humanoid",
+      "levels": [
+        8,
+        20
+      ],
+      "rank": "veteran",
+      "where": [
+        "grom_vash_the_red_crags",
+        "the_eastern_bloodsteppe"
+      ],
+      "faction": "blood_fang_exiles",
+      "note": "Leads a Blood-Fang camp or war party."
+    },
+    {
       "id": "cliff_harpy",
       "name": "Cliff harpy",
       "family": "harpy",

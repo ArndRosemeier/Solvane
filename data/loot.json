@@ -106,6 +106,16 @@
       "coin": true,
       "trophy_chance": 0.0
     },
+    "humanoid_archer": {
+      "trophy": "Fletched Arrow",
+      "coin": true,
+      "trophy_chance": 0.0
+    },
+    "humanoid_healer": {
+      "trophy": "Bundle of Herbs",
+      "coin": true,
+      "trophy_chance": 0.0
+    },
     "beast": {
       "trophy": "Pelt",
       "coin": false,

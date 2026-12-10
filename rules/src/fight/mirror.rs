@@ -200,6 +200,7 @@ impl Fight<'_> {
         let side = self.units[owner].side;
         let pos = self.units[owner].pos;
         let id = self.add_unit_at(sheet, side, pos);
+        self.units[id].team = self.units[owner].team;
         self.units[id].pet_kind = Some(kind.to_string());
         self.units[id].owner = Some(owner);
         Ok(id)

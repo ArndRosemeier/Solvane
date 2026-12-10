@@ -10,7 +10,9 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use engine::fx_lines::{FxLine, FxLineId};
-use engine::particles::{ParticleBlend, ParticleMode, ParticleShape, ParticleSilhouette, SizeOverLife};
+use engine::particles::{
+    ParticleBlend, ParticleMode, ParticleShape, ParticleSilhouette, SizeOverLife,
+};
 use engine::prelude::*;
 use serde::Deserialize;
 use solvane_areas::continent::Continent;
@@ -160,11 +162,11 @@ fn one() -> f32 {
 
 impl WeatherFile {
     pub fn load(path: &Path) -> Result<Self, String> {
-        let text =
-            std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let file: Self =
             serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-        file.validate().map_err(|e| format!("{}: {e}", path.display()))?;
+        file.validate()
+            .map_err(|e| format!("{}: {e}", path.display()))?;
         Ok(file)
     }
 
@@ -223,7 +225,10 @@ impl WeatherFile {
                 return Err(format!("climate {id:?} has empty sequence"));
             }
             if !(c.slot_hours.is_finite() && c.slot_hours > 0.1) {
-                return Err(format!("climate {id:?} invalid slot_hours {}", c.slot_hours));
+                return Err(format!(
+                    "climate {id:?} invalid slot_hours {}",
+                    c.slot_hours
+                ));
             }
         }
         for (region, rc) in &self.regions {
@@ -743,8 +748,17 @@ pub fn compute_star_ash_intensity(
     if !forced && !is_star_ash_night(seed, night_id, cfg.night_chance) {
         return 0.0;
     }
-    let night_ramp = smoothstep(cfg.min_night_weight, (cfg.min_night_weight + 0.18).min(0.98), night_weight);
-    let clear_ramp = 1.0 - smoothstep((cfg.max_cloud_cover - 0.14).max(0.0), cfg.max_cloud_cover, cloud_cover);
+    let night_ramp = smoothstep(
+        cfg.min_night_weight,
+        (cfg.min_night_weight + 0.18).min(0.98),
+        night_weight,
+    );
+    let clear_ramp = 1.0
+        - smoothstep(
+            (cfg.max_cloud_cover - 0.14).max(0.0),
+            cfg.max_cloud_cover,
+            cloud_cover,
+        );
     (night_ramp * clear_ramp).clamp(0.0, 1.0)
 }
 
@@ -866,11 +880,17 @@ impl ShootingStarTrack {
     /// Unit sky direction along the arc for `u ∈ [0, 1]`.
     pub fn dir_at(&self, u: f32) -> Vec3 {
         let t = u.clamp(0.0, 1.0);
-        self.start_dir.lerp(self.end_dir, t).normalize_or(self.start_dir)
+        self.start_dir
+            .lerp(self.end_dir, t)
+            .normalize_or(self.start_dir)
     }
 
     /// Tapered 4-segment streak geometry `(a, b, width_m, glow, opacity, color)` at `age` seconds.
-    pub fn segments(&self, eye: Vec3, age: f32) -> Option<[(Vec3, Vec3, f32, f32, f32, Color); METEOR_SEGMENTS]> {
+    pub fn segments(
+        &self,
+        eye: Vec3,
+        age: f32,
+    ) -> Option<[(Vec3, Vec3, f32, f32, f32, Color); METEOR_SEGMENTS]> {
         if age < 0.0 || age >= self.duration_s {
             return None;
         }
@@ -909,9 +929,30 @@ impl ShootingStarTrack {
         // 4 contiguous segments from bright tapered head to whisper-thin tail.
         let splits: [(f32, f32, f32, f32, f32, Color); METEOR_SEGMENTS] = [
             (0.00, 0.22, 1.55, self.glow, 0.96, head_col),
-            (0.22, 0.48, 1.10, (self.glow * 0.86).min(MAX_HDR_GLOW), 0.66, mid1_col),
-            (0.48, 0.74, 0.68, (self.glow * 0.70).min(MAX_HDR_GLOW), 0.34, mid2_col),
-            (0.74, 1.00, 0.35, (self.glow * 0.52).min(MAX_HDR_GLOW), 0.14, tail_col),
+            (
+                0.22,
+                0.48,
+                1.10,
+                (self.glow * 0.86).min(MAX_HDR_GLOW),
+                0.66,
+                mid1_col,
+            ),
+            (
+                0.48,
+                0.74,
+                0.68,
+                (self.glow * 0.70).min(MAX_HDR_GLOW),
+                0.34,
+                mid2_col,
+            ),
+            (
+                0.74,
+                1.00,
+                0.35,
+                (self.glow * 0.52).min(MAX_HDR_GLOW),
+                0.14,
+                tail_col,
+            ),
         ];
 
         let mut out = [(Vec3::ZERO, Vec3::ZERO, 1.0, 1.0, 0.0, Color::WHITE); METEOR_SEGMENTS];
@@ -1058,10 +1099,7 @@ impl WeatherSystem {
             // Locate the Pale Crown moon direction (second moon in light.json, or first fallback).
             let moons = world.moons();
             let views = sky.moon_views(moons);
-            crown_dir = views
-                .get(1)
-                .or_else(|| views.first())
-                .map(|v| v.moon.dir);
+            crown_dir = views.get(1).or_else(|| views.first()).map(|v| v.moon.dir);
             world.set_physical_sky(Some(sky));
         }
         world.set_rain_particles(!sheltered);
@@ -1410,7 +1448,8 @@ mod tests {
 
         // Step in fine increments (0.05 world hours = 9 real seconds) across 48 world hours
         // and verify zero abrupt pops in cover, rain, wind, or haze_mult.
-        let mut prev = evaluate_weather(&wf, 0.0, [("valenport_the_harbor_wards", 1.0)], None, false);
+        let mut prev =
+            evaluate_weather(&wf, 0.0, [("valenport_the_harbor_wards", 1.0)], None, false);
         let mut saw_rain = false;
         let mut saw_clear = false;
         let mut saw_overcast = false;

@@ -637,6 +637,28 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
             }
             return Some((format!("You loot {}", got.join(", ")), Tone::Reward));
         }
+        Event::Warned { unit, who: w } if *w == who => {
+            return Some((
+                format!("{} warns you off: come no closer", host.unit_name(*unit)),
+                Tone::Notice,
+            ));
+        }
+        Event::Standing {
+            who: w,
+            faction,
+            by,
+        } if *w == who => {
+            let name = host
+                .rules()
+                .faction(faction)
+                .map_or(faction.as_str(), |f| f.name.as_str());
+            let how = if *by > 0.0 {
+                "gets better"
+            } else {
+                "gets worse"
+            };
+            return Some((format!("Your standing with {name} {how}"), Tone::Quiet));
+        }
         Event::Attuned { who: w, node } if *w == who => {
             return Some((
                 format!("You attune to {}", node_name(host, node)),

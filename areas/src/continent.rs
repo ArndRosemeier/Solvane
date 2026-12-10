@@ -956,9 +956,11 @@ impl Continent {
         if self
             .road_at(x, z)
             .is_some_and(|r| r.distance < r.width_m * 0.5 + 6.0)
-            || self.map.places.iter().any(|p| {
-                (p.at[0] - x).hypot(p.at[1] - z) < p.footprint_m.unwrap_or(0.0) + 25.0
-            })
+            || self
+                .map
+                .places
+                .iter()
+                .any(|p| (p.at[0] - x).hypot(p.at[1] - z) < p.footprint_m.unwrap_or(0.0) + 25.0)
         {
             return None;
         }
