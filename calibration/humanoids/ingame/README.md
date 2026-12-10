@@ -1,0 +1,17 @@
+# Faction camps in the game (0.233, 2026-12-10)
+
+Verify runs (`tools/verify.py solvane_game --frames 2400 --shots 900,1500,2100`) with `SOLVANE_CAMP`:
+the camera stands off the camp, no bot plays. All four runs passed, muted.
+
+| folder | SOLVANE_CAMP | what it is in the game |
+|---|---|---|
+| a | `suncoast_downs_43:200,14,3.5` | Cliff-Bandit hideout (site) |
+| b-warparty | `grom_vash_the_red_crags_41:200,14,3.5` | Blood-Fang war party (patrol); one side of the planned clash |
+| b | `grom_vash_the_red_crags_40:200,14,3.5` | Blood-Fang outcamp (site) |
+| c | `the_eastern_bloodsteppe_21:200,18,4` | Iron Tusk outriders (patrol); the other side of the clash |
+
+Camp ids are the game's: `game/examples/world_camps.rs` plans the continent at a 16 m step without
+dungeons and pockets, so its ids differ from the game's (238 camps there, 226 in the game).
+
+Runs a and b-warparty shared the GPU with another test run; their hitch.log frame times are not
+the game's own. Run c overlapped another run for part of its time.
