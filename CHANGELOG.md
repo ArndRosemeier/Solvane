@@ -2,8 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.222 (2026-12-10)
+## 0.223 (2026-12-10)
 - **Thirteen new creatures for Veridia's life** (pockets spec, section 6; AssetGenerator PR 256): canyon scorpion and giant black scorpion, canyon-drake hatchling, stone basilisk, manticore, cyclops brute, hill giant, risen skeletons (ivory, bog-stained, sun-bleached), goblin scavenger, forest sprite and giant snapping turtle, rigged and animated (`game/assets/creatures/`, `data/looks/creatures.json`). New bestiary entries `canyon_scorpion`, `giant_scorpion`, `canyon_drake_hatchling`, `stone_basilisk`, `manticore`, `cyclops_brute`, `hill_giant`, `drain_skeleton`, `bog_stained_skeleton`, `sun_bleached_skeleton`, `goblin_scavenger`, `forest_sprite`, `snapping_turtle`; the waiting `ivory_skeleton` (now also Suncoast, Lv 6-16), `roadside_skeleton`, `badlands_basilisk` and `goblin_scrap_crew` get these bodies. Concept sheets c14-c25 in `world_bible/art/creatures/`. They are not placed in the world yet: their habitats and camp recipes come with the places planner.
+
+## 0.222 (2026-12-10)
+- **Clothes no longer clip in motion** (Engine 0.266 body-wrap): fitted garments are pinned to the body in strict layer order when a character is dressed (no simulation, nothing per frame), so tunics, gambesons, mail and plate keep their order walking and running; only hems hanging off the legs swing as cloth. The anti-clipping gate over 20 bodies x 5 outfits in idle, walk and jog: 7,339 points through down to 247 (plate, chain, leather and the base outfit at 0 on every body; hose under the wizard robe is what is left). `game/clipping-baseline.json` reset to these numbers (Arnd's choice): the stretch count on the base tunic rose a little at armpit and crotch, where the cloth now stretches with the skin.
 
 ## 0.221 (2026-12-10)
 - **The land round Valenport is a white limestone hinterland** (world bible ch03 section 1; concept views and paint-overs in `calibration/regions/valenport`): golden summer grass over red terra rossa earth with dry garrigue patches, olive groves and a few stubble fields behind white dry-stone walls, limestone outcrops and screes, terraced swells and knolls, umbrella stone pines, cypress avenues along the roads, grey-green maquis and herbs. New ground sets `terra_rossa` and `garrigue`; `olive` and `stone_pine` tree kinds (stand-ins until Engine's own species land).
