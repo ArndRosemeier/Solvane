@@ -37,3 +37,11 @@ Same run as clash2, alone on the GPU. Passed; the camera stays with the outrider
 freeze is gone (56 frames of 25 ms or more after loading, worst 44 ms, none in `mobs`); both
 factions were dressed around the end of loading. Still no faction fight: no Blood-Fang in any shot,
 `faction_fight_seen` false, 0 kills.
+
+## clash4 (72fd15d): the patrols walk towards each other
+
+`--frames 18000 --shots 3000,7000,9000,10000,11000,13000,17000`, alone on the GPU. **The factions
+fight** (`faction_fight_seen` true, from about frame 8350): the Iron Tusk outriders kill all 3
+Blood-Fang raiders and lose nobody. The run fails two checks that count the faction fight as the
+player's: "kills gave experience" (from frame 8383) and "nobody of the camp was pulled" (from 8346).
+11 frames of 25 ms or more after loading, worst 37.6 ms.
