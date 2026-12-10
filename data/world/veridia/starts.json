@@ -3,7 +3,7 @@
   "peoples": {
     "human": { "place": "valenport", "spot": "market", "note": "The capital of the Bastion Accord on Veridia." },
     "halfling": { "place": "brambleford", "spot": "market", "note": "The halfling homeland." },
-    "orc": { "place": "grom_vash", "spot": "market", "note": "The orc capital: the war town on the Red Crags' mesa (Solvane 0.201)." },
+    "orc": { "place": "grom_vash", "spot": "market", "note": "The orc capital: the war town on the Red Crags' mesa (Solvane 0.202)." },
     "elf": { "place": "valenport", "spot": "market", "note": "Bastion Accord; Sylvaris lies on the Emerald Reach. Off the galleon at the capital." },
     "dwarf": { "place": "oakhaven", "spot": "market", "note": "Bastion Accord; Khaz-Durn lies on the Emerald Reach. Timber and stone country." },
     "sylvan": { "place": "brambleford", "spot": "market", "note": "Verdant Compact, friends of the halflings (the Verdant Bridge)." },
