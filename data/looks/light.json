@@ -29,7 +29,7 @@
     "duskhollow_fen": { "haze": 34.0, "haze_height_m": 220, "distance_scale": 16.0, "ground": [58, 66, 48] }
   },
   "water": {
-    "duskhollow_fen": { "absorption": [5.5, 6.0, 8.0], "scatter": [0.09, 0.062, 0.024], "roughness": 0.06, "ripples": 0.15, "ripple_length_m": 1.5, "refraction": 0.25, "foam": 0.2, "caustics": 0.0, "reflections": 0.35 }
+    "duskhollow_fen": { "absorption": [2.6, 2.9, 3.8], "scatter": [0.42, 0.33, 0.14], "roughness": 0.06, "ripples": 0.15, "ripple_length_m": 1.5, "refraction": 0.25, "foam": 0.2, "caustics": 0.0, "reflections": 0.35 }
   },
   "grade_shift": {
     "duskhollow_fen": { "exposure": -0.3, "temperature": -0.5, "saturation": 0.72, "contrast": 0.9, "shadows": [0.92, 0.98, 1.06], "highlights": [0.94, 0.98, 1.04] }
