@@ -1,0 +1,138 @@
+{
+  "note": "Where magic comes from (world_bible/01): while a spell is cast, a rift at the caster shows a small pocket world of its plane. A spell's plane is its ability override, else heal, else its damage type, else hex (at a foe), else ward (on self or an ally). Only casts with a cast time open a rift. The nearest `slots` rifts to the camera are drawn; the rest open unseen. A rift shows `opacity` of its pocket, [centre, edge]: strong at the tear, clearer in the middle, so what stands behind it stays in sight. Its size grows with spell power (data/fx.json levels to power): scale = size[0] + size[1] * power. Each plane: sky = the glow of its backdrop, stone dark or pale with veins in its colour, pieces (slab, shard, pillar, isle, ring), flow (river below, beams between pieces, or none), motes (rise in m/s, below 0 they fall), rim = the light round the tear. Concepts: project files magic-planes/concept/.",
+  "slots": 2,
+  "opacity": [0.45, 0.9],
+  "size": [0.6, 0.22],
+  "open_s": 0.5,
+  "close_s": 0.35,
+  "abilities": {},
+  "damage": {
+    "fire": "flame",
+    "cold": "tide",
+    "lightning": "gale",
+    "nature": "bough",
+    "poison": "bough",
+    "shadow": "labyrinth",
+    "psychic": "labyrinth",
+    "disease": "ossuary",
+    "spirit": "ossuary",
+    "radiant": "sun",
+    "arcane": "orrery",
+    "astral": "astral"
+  },
+  "heal": "orchard",
+  "hex": "labyrinth",
+  "ward": "stone",
+  "planes": {
+    "flame": {
+      "name": "Veil of Flame",
+      "sky": [230, 90, 20],
+      "stone": "dark",
+      "veins": [255, 140, 30],
+      "pieces": "slab",
+      "flow": { "kind": "river", "rgb": [255, 110, 10] },
+      "motes": { "rgb": [255, 170, 60], "rgb2": [255, 80, 10], "rise": 3.2, "rate": 160, "size": 0.15, "glow": 6.0 },
+      "rim": [255, 130, 30]
+    },
+    "tide": {
+      "name": "Veil of Tide",
+      "sky": [20, 110, 130],
+      "stone": "dark",
+      "veins": [60, 230, 220],
+      "pieces": "isle",
+      "flow": { "kind": "river", "rgb": [30, 160, 190] },
+      "motes": { "rgb": [170, 255, 245], "rgb2": [40, 160, 220], "rise": 0.9, "rate": 90, "size": 0.12, "glow": 4.0 },
+      "rim": [70, 220, 230]
+    },
+    "gale": {
+      "name": "Veil of Gale",
+      "sky": [110, 120, 150],
+      "stone": "pale",
+      "veins": [255, 240, 170],
+      "pieces": "shard",
+      "flow": { "kind": "beams", "rgb": [255, 245, 200] },
+      "motes": { "rgb": [235, 240, 255], "rgb2": [180, 200, 255], "rise": 0.4, "rate": 140, "size": 0.06, "glow": 3.0, "wind": 9.0 },
+      "rim": [250, 240, 190]
+    },
+    "stone": {
+      "name": "Veil of Stone",
+      "sky": [120, 80, 30],
+      "stone": "dark",
+      "veins": [255, 180, 70],
+      "pieces": "pillar",
+      "flow": { "kind": "none", "rgb": [0, 0, 0] },
+      "motes": { "rgb": [255, 200, 120], "rgb2": [170, 120, 60], "rise": -0.8, "rate": 80, "size": 0.09, "glow": 2.5 },
+      "rim": [255, 175, 70]
+    },
+    "astral": {
+      "name": "Astral Shard",
+      "sky": [26, 16, 60],
+      "stone": "pale",
+      "veins": [160, 90, 255],
+      "pieces": "shard",
+      "flow": { "kind": "beams", "rgb": [180, 100, 255] },
+      "motes": { "rgb": [220, 225, 255], "rgb2": [170, 130, 255], "rise": -2.2, "rate": 90, "size": 0.07, "glow": 4.0 },
+      "rim": [170, 100, 255]
+    },
+    "orrery": {
+      "name": "Silver Orrery",
+      "sky": [12, 22, 70],
+      "stone": "pale",
+      "veins": [90, 150, 255],
+      "pieces": "ring",
+      "flow": { "kind": "beams", "rgb": [100, 160, 255] },
+      "motes": { "rgb": [200, 220, 255], "rgb2": [90, 140, 255], "rise": 0.3, "rate": 70, "size": 0.06, "glow": 4.0 },
+      "rim": [110, 160, 255]
+    },
+    "sun": {
+      "name": "Sun-Bastion",
+      "sky": [255, 190, 90],
+      "stone": "pale",
+      "veins": [255, 215, 120],
+      "pieces": "pillar",
+      "flow": { "kind": "beams", "rgb": [255, 225, 150] },
+      "motes": { "rgb": [255, 240, 190], "rgb2": [255, 190, 90], "rise": 1.2, "rate": 100, "size": 0.08, "glow": 4.0 },
+      "rim": [255, 215, 120]
+    },
+    "orchard": {
+      "name": "Endless Orchard",
+      "sky": [240, 140, 110],
+      "stone": "pale",
+      "veins": [255, 170, 140],
+      "pieces": "isle",
+      "flow": { "kind": "none", "rgb": [0, 0, 0] },
+      "motes": { "rgb": [255, 200, 210], "rgb2": [255, 160, 120], "rise": -0.7, "rate": 110, "size": 0.12, "glow": 2.5, "wind": 1.5 },
+      "rim": [255, 180, 150]
+    },
+    "bough": {
+      "name": "World-Bough",
+      "sky": [20, 70, 35],
+      "stone": "dark",
+      "veins": [90, 255, 120],
+      "pieces": "isle",
+      "flow": { "kind": "beams", "rgb": [80, 240, 130] },
+      "motes": { "rgb": [170, 255, 150], "rgb2": [60, 220, 120], "rise": 0.5, "rate": 110, "size": 0.09, "glow": 5.0 },
+      "rim": [100, 250, 130]
+    },
+    "labyrinth": {
+      "name": "Whispering Labyrinth",
+      "sky": [40, 10, 60],
+      "stone": "dark",
+      "veins": [170, 60, 255],
+      "pieces": "pillar",
+      "flow": { "kind": "river", "rgb": [110, 30, 200] },
+      "motes": { "rgb": [200, 140, 255], "rgb2": [80, 20, 160], "rise": 0.6, "rate": 90, "size": 0.1, "glow": 4.0 },
+      "rim": [170, 70, 255]
+    },
+    "ossuary": {
+      "name": "Pale Ossuary",
+      "sky": [60, 80, 110],
+      "stone": "pale",
+      "veins": [150, 200, 255],
+      "pieces": "ring",
+      "flow": { "kind": "river", "rgb": [90, 140, 200] },
+      "motes": { "rgb": [210, 230, 255], "rgb2": [120, 150, 200], "rise": -0.5, "rate": 90, "size": 0.08, "glow": 2.5 },
+      "rim": [160, 210, 255]
+    }
+  }
+}
