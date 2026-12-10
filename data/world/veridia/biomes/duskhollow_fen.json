@@ -51,7 +51,8 @@
       0.35,
       0.7
     ],
-    "green": 0.15
+    "green": 0.2,
+    "soil": 1.0
   },
   "relief": {
     "note": "A bog of many small black pools (hollows of their own 13 m size) between moss and sedge hummocks up to 1.6 m; in a third of it the pools join into a maze of water with narrow winding peat ridges; peat banks in low 1 m steps, slow swells.",

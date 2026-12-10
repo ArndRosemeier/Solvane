@@ -1061,6 +1061,24 @@ impl Continent {
     // ------------------------------------------------------------ looks
 
     /// The regions' placeholder looks blended at a point: (green, dry, wild).
+    /// How much the ground keeps its own painted colour between thin grass
+    /// there (the regions' recipes' `ground.soil`, blended), 0..1.
+    pub fn soil_at(&self, x: f32, z: f32) -> f32 {
+        self.regions_at(x, z)
+            .iter()
+            .map(|&(r, w)| {
+                let s = self
+                    .recipes
+                    .recipes
+                    .get(r)
+                    .and_then(|r| r.as_ref())
+                    .map_or(0.0, |rc| rc.ground.soil);
+                s * w
+            })
+            .sum::<f32>()
+            .clamp(0.0, 1.0)
+    }
+
     pub fn look_at(&self, x: f32, z: f32) -> (f32, f32, f32) {
         let mut out = (0.0, 0.0, 0.0);
         for (r, w) in self.regions_at(x, z) {

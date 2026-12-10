@@ -298,6 +298,10 @@ pub struct GroundRecipe {
     /// `look.green` (a fen's peat shows through thin grass).
     #[serde(default)]
     pub green: Option<f32>,
+    /// How much its ground keeps its own painted colour between thin grass
+    /// (1), rather than Engine's one straw colour (0): a bog's dark peat.
+    #[serde(default)]
+    pub soil: f32,
     /// Bare flat rock: mesa tops, and outcrops breaking through the floor.
     pub top: PaintSet,
     /// Share of the open floor where rock breaks through, 0..1.
