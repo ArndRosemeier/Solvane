@@ -270,8 +270,10 @@ mod tests {
     }
 
     /// Arnd (2026-12-10): out of the Gate onto Beacon Hill the feet were
-    /// 0.66 m inside the hillside (his save: feet 64.25, ground about
-    /// 64.9) and the character could not move. Put on top, it walks.
+    /// about 0.6 m inside the hillside and the character could not move
+    /// (the streamed ground holds it; a plain triangle slope here does not,
+    /// so the gate demo with SOLVANE_GATE_SINK shows the bug). Put on top,
+    /// it walks.
     #[test]
     fn a_walker_out_of_a_portal_into_a_hillside_stands_on_it_and_walks() {
         for depth in [0.0, 0.15, 0.66, 1.2] {
@@ -280,16 +282,6 @@ mod tests {
                 moved > 2.0 && grounded,
                 "{depth} m in: walked {moved} m, grounded {grounded}"
             );
-        }
-    }
-
-    #[test]
-    #[ignore = "shows the bug: Engine's controller started in the ground"]
-    fn a_walker_left_in_the_hillside_is_stuck() {
-        for d in [0.0, 0.05, 0.15, 0.3, 0.45, 0.66, 0.9] {
-            let (moved, grounded) = walked_from_inside_a_slope(false, d);
-            println!("depth {d}: walked {moved} m, grounded {grounded}");
-            assert!(moved > 2.0 && grounded);
         }
     }
 }
