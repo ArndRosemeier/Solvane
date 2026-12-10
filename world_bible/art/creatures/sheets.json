@@ -104,6 +104,114 @@
       "level": "Ashen Marches and the Blighted Abbey of Saint Veyn, Lv 22–34 (Stage I victims appear earlier as quest NPCs)",
       "figures": "As drawn: Stage I and II 1.80 m · Stage III 1.55 m hunched · Stage IV ash-spire 2.40 m",
       "prompt": "The same adult man shown four times at four stages of a disease, standing in a row, front three-quarter view, in plain worn peasant clothes. (1) Stage I Ash-Cough: normal man, pale chalky dust around the nostrils and fingernails, faint grey veins under the skin of neck and forearms, tired; (2) Stage II Cinder-Crust: grey calcified ash plates breaking through the skin of the shoulders and forearms like crusted lichen and dry clay, dull amber-grey hazed eyes, a cloud of fine ash around him; (3) Stage III The Twisting: asymmetric hunched spine, one arm swollen and grown into a huge calcified ash-grey claw, slack hanging jaw, cracks in the skin with a dim ember-orange glow deep inside, milky cataract eyes, lurching pose; (4) Stage IV Star-Ash Bloom: the body has turned into a towering 3.5 m spire of grey-white crystalline ash and stone, a faint human shape still visible at its base, pale crystals sprouting from it, fine ash drifting from the top. Grounded organic decay, desaturated, NO toxic green slime, no gore."
+    },
+    {
+      "id": "c14_canyon_scorpion",
+      "title": "Canyon scorpion of the Red Crags",
+      "bible": "ch03 Grom-Vash surroundings (giant canyon scorpions)",
+      "level": "Red Crags, outcrops and boulder fields, Lv 1–6 (giant variant Lv 6–10)",
+      "figures": "As drawn: about 1.5 m to the raised sting, 2.6 m long. In game: 0.75 m to the sting, 1.6 m long (the giant scorpion variant 1.4x).",
+      "prompt": "Two views of the same creature: side view facing right, and front view. The creature: a giant canyon scorpion the size of a large dog, about 1.6 m long from claws to tail base, body 0.5 m tall, tail curled up over the back with a heavy stinger, red-brown and rust armoured plates with darker joints, two big pincers held forward, eight walking legs spread wide.",
+      "reference": "project files mob-camps/spec-images/m_canyon_scorpion.webp (spec 'Pockets and life in Veridia')"
+    },
+    {
+      "id": "c15_canyon_drake_hatchling",
+      "title": "Canyon-drake hatchling",
+      "bible": "ch03 Grom-Vash surroundings (canyon-drake hatchlings)",
+      "level": "Red Crags, sunny ledges and the Drake Nest, Lv 5–10",
+      "figures": "As drawn: 1.2 m at the head, 2.6 m long. In game: 0.7 m at the shoulder, 1.9 m long.",
+      "prompt": "Two views of the same creature: side view facing right, and front view. The creature: a canyon-drake hatchling, a young wingless lizard-dragon the size of a goat, about 0.7 m at the shoulder and 1.9 m long with its tail, rust and ochre scales, a row of small back spikes, two short horns, strong legs, alert and feisty.",
+      "reference": "project files mob-camps/spec-images/m_drake_hatchling.webp (spec 'Pockets and life in Veridia')"
+    },
+    {
+      "id": "c16_stone_basilisk",
+      "title": "Stone basilisk of the Bloodsteppe",
+      "bible": "ch03 Eastern Bloodsteppe (petrifying mesa basilisks)",
+      "level": "Eastern Bloodsteppe, boulder fields and Bone-Cairn Ridge, Lv 16–22",
+      "figures": "As drawn: 1.5 m at the back, 4.4 m long. In game: 1.2 m at the shoulder, 4 m long.",
+      "prompt": "Two views of the same creature: side view facing right, and front view. The creature: a stone basilisk, a heavy eight-legged armoured drake-lizard about 1.2 m at the shoulder and 4 m long, grey-brown plates like weathered stone, a frill around its eyes with a cold pale blue glow in the eyes only, long armoured tail, low and powerful.",
+      "reference": "project files mob-camps/spec-images/m_basilisk.webp (spec 'Pockets and life in Veridia')"
+    },
+    {
+      "id": "c17_manticore",
+      "title": "Manticore of the mesas",
+      "bible": "ch03 Eastern Bloodsteppe (scorpion-tailed manticores); ch04 manticores volley tail-quills",
+      "level": "Eastern Bloodsteppe, mesa ledges and Bone-Cairn Ridge, Lv 17–22",
+      "figures": "As drawn: 1.3 m at the shoulder, 2.1 m to the sting. In game the same.",
+      "prompt": "Two views of the same creature: side view facing right, and front view. The creature: a manticore, a lion's body about 1.3 m at the shoulder, tawny hide, a shaggy dark mane around a fierce lion face, two leathery bat-like wings folded tight along its back, a long segmented scorpion tail raised over its back ending in a spiked stinger and a cluster of quills.",
+      "reference": "project files mob-camps/spec-images/m_manticore.webp (spec 'Pockets and life in Veridia')"
+    },
+    {
+      "id": "c18_cyclops_brute",
+      "title": "Cyclops brute",
+      "bible": "ch03 Eastern Bloodsteppe (cyclopean monoliths, giants)",
+      "level": "Eastern Bloodsteppe, cairns and Bone-Cairn Ridge, Lv 18–22",
+      "figures": "As drawn: 1.8 m (Muse ignores asked sizes). In game: 4 m tall.",
+      "prompt": "Two views of the same creature: front view and side view facing right. The creature: a roving cyclops brute, a hulking one-eyed giant about 4 m tall, grey-tan weathered skin, one large eye, bald heavy brow, crude hide loincloth and shoulder hides, a necklace of bones, a heavy stone-headed club in one hand held clear of the body.",
+      "reference": "project files mob-camps/spec-images/m_cyclops.webp (spec 'Pockets and life in Veridia')"
+    },
+    {
+      "id": "c19_hill_giant",
+      "title": "Hill giant",
+      "bible": "ch03 Pineward March and Bloodsteppe (roaming hill giants)",
+      "level": "Amber Riverlands, Giant's Path and tors, Lv 15–18",
+      "figures": "As drawn: 2.9 m to the tree crown. In game: 5 m tall.",
+      "prompt": "Two views of the same creature: front view and side view facing right. The creature: a hill giant about 5 m tall, broad and heavy, shaggy beard and hair, crude furs and patched hides belted with rope, bare arms and calves, carrying an uprooted young tree with its root ball as a club, held clear of the body.",
+      "reference": "project files mob-camps/spec-images/m_hill_giant.webp (spec 'Pockets and life in Veridia')"
+    },
+    {
+      "id": "c20_risen_skeleton",
+      "title": "Risen skeleton (ivory, bog-stained, sun-bleached)",
+      "bible": "ch01 Hollowed Dead; ch03 ivory skeletons of fallen watchmen, bog-stained skeletons of Brambleford",
+      "level": "Valenport drain (Lv 3–5), Suncoast barrows (Lv 6–9), Brambleford barrows (bog-stained, Lv 6–9), Red Crags cairns (sun-bleached, Lv 4–9)",
+      "figures": "As drawn: 1.8 m each, left to right ivory, bog-stained, sun-bleached (one model, three recolours).",
+      "prompt": "Three figures, the same risen skeleton warrior shown three times side by side in front view: ivory-white old bones; dark bog-stained brown bones with a little moss; pale sun-bleached cracked bones. Each about 1.8 m tall, a human skeleton with a rusted sword and a battered round wooden shield, scraps of old leather straps, faint pale light in the eye sockets.",
+      "reference": "project files mob-camps/spec-images/m_skeleton.webp (spec 'Pockets and life in Veridia')"
+    },
+    {
+      "id": "c21_grave_wisp",
+      "title": "Grave-wisp",
+      "bible": "ch03 will-o'-the-wisps over barrows and fens",
+      "level": "Suncoast barrows and the Broken Aqueduct, Lv 5–9, after dusk",
+      "figures": "As drawn: 1.8 m. In game a see-through veil about 1.7 m, drifting 0.3 m above the ground.",
+      "prompt": "Two figures of the same spirit: front view and side view. The creature: a grave-wisp, a faint mostly transparent drifting spirit about 1.6 m tall, a long wispy pale veil of distortion like heat haze and thin mist with the vague hint of a hooded face, trailing tendrils below, it bends the light rather than glowing.",
+      "reference": "project files mob-camps/spec-images/m_grave_wisp.webp (spec 'Pockets and life in Veridia')"
+    },
+    {
+      "id": "c22_snapping_turtle",
+      "title": "Giant snapping turtle",
+      "bible": "ch03 Brambleford Vale (giant snapping turtles in the mill-pond)",
+      "level": "Brambleford Vale, ponds and the Mill-Pond Reeds, Lv 3–7",
+      "figures": "As drawn: shell 2 m long. In game: shell 1.1 m long, 0.55 m high.",
+      "prompt": "Two views of the same creature: side view facing right, and front view. The creature: a giant snapping turtle, shell about 1.1 m long with three rough ridges and green moss, a big hooked beak on a heavy head, thick scaly legs with claws, a long ridged tail, dark olive and brown.",
+      "reference": "project files mob-camps/spec-images/m_snapping_turtle.webp (spec 'Pockets and life in Veridia')"
+    },
+    {
+      "id": "c23_forest_sprite",
+      "title": "Forest sprite",
+      "bible": "ch03 Brambleford Vale (mischievous forest sprites)",
+      "level": "Brambleford Vale, glades and thickets, Lv 5–9, at dusk",
+      "figures": "As drawn: 1.0 m (Muse ignores asked sizes). In game: 0.55 m, knee-high.",
+      "prompt": "Three views of the same creature: front view, side view facing right, back view. The creature: a small mischievous forest sprite, knee-high, about 0.55 m tall, a slender body of woven twigs, bark and green leaves, a leafy crest on its head, thin twig arms with long fingers, two small glowing green-yellow eyes, nimble and playful.",
+      "reference": "project files mob-camps/spec-images/m_forest_sprite.webp (spec 'Pockets and life in Veridia')"
+    },
+    {
+      "id": "c24_goblin_scavenger",
+      "title": "Goblin scavenger",
+      "bible": "ch03 rogue Goblin scavengers and scrap-gangs",
+      "level": "Brambleford Vale, gullies, wall stubs and the Goblin Scrap Heap, Lv 3–8",
+      "figures": "As drawn: 1.35 m to the ear tips. In game: 1.1 m.",
+      "prompt": "Three views of the same creature: front view, side view facing right, back view. The creature: a goblin scavenger, a small wiry green-skinned humanoid about 1.1 m tall, big pointed ears, sharp nose, yellow eyes, patched leather jerkin and hood, rope belt with pouches and junk, bare clawed feet, a scavenged rusty cleaver in one hand.",
+      "reference": "project files mob-camps/spec-images/m_goblin.webp (spec 'Pockets and life in Veridia')"
+    },
+    {
+      "id": "c25_dust_devil",
+      "title": "Dust-devil (air elemental)",
+      "bible": "ch03 Eastern Bloodsteppe (swirling dust devils, air elementals)",
+      "level": "Eastern Bloodsteppe, the Dust-Devil Pan and dry washes, Lv 12–18",
+      "figures": "As drawn: 2.2 m. In game: a column 3.5 m tall, 2 m across at the top.",
+      "prompt": "One figure: a dust-devil air elemental, a twisting column of red-ochre sand and dust about 3.5 m tall, narrow at the ground and widening at the top, with a faint face of darker swirls near the top and two arm-like gusts, small stones and dry grass caught in it.",
+      "reference": "project files mob-camps/spec-images/m_dust_devil.webp (spec 'Pockets and life in Veridia')"
     }
   ],
   "note": "'figures' are read off the finished sheet's grid (what was drawn), not what the prompt asked for; the bible gives no sizes for these creatures, so the sheet is the first number. Raw pictures are made with tools in /mnt/project-files/tools/openrouter (or any OpenRouter image call) from style + prompt; tools/creature_sheet.py adds the grid, caption and swatches."

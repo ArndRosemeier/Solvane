@@ -21,6 +21,19 @@ outputs to the project.
 | `creature_gnoll_snarltooth.glb` | boss master_brewer_snarltooth | AssetGenerator main cc872e2, built 2026-12-07 |
 | `creature_gnoll_ironmaw.glb` | boss war_chief_ironmaw | AssetGenerator main cc872e2, built 2026-12-07 |
 | `creature_adult_griffin.glb` | none: the griffin nesting on the title screen's observatory | AssetGenerator spec with Glide, Preen, Rouse clips, built 2026-12-08 |
+| `creature_canyon_scorpion.glb` | canyon_scorpion | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
+| `creature_canyon_scorpion_giant.glb` | giant_scorpion | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
+| `creature_canyon_drake_hatchling.glb` | canyon_drake_hatchling | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
+| `creature_stone_basilisk.glb` | stone_basilisk, badlands_basilisk | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
+| `creature_manticore.glb` | manticore | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
+| `creature_cyclops_brute.glb` | cyclops_brute | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
+| `creature_hill_giant.glb` | hill_giant | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
+| `creature_risen_skeleton.glb` | ivory_skeleton, roadside_skeleton | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
+| `creature_risen_skeleton_bog.glb` | drain_skeleton, bog_stained_skeleton, roadside_skeleton | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
+| `creature_risen_skeleton_bleached.glb` | sun_bleached_skeleton | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
+| `creature_goblin_scavenger.glb` | goblin_scavenger, goblin_scrap_crew | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
+| `creature_forest_sprite.glb` | forest_sprite | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
+| `creature_snapping_turtle.glb` | snapping_turtle | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
 
 To replace one: build it in AssetGenerator, copy the `.glb` here, and copy its walk and run
 speeds from AssetGenerator's `assets/catalogue/creatures.json` into `creatures.json`.
