@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.191 (2026-12-10)
+- **Fix: Continue and Quit on the title band could not be reached** (since 0.190's Settings plate). With six or seven plates the band swung only halfway, so the end plates stayed too far round to see or hit. A plate further out than two steps now turns to within one step of the front; five plates swing as before. A test checks every plate of every band size.
+
 ## 0.190 (2026-12-10)
 - **Settings.** A Settings screen on the moon-glass skin, from the game menu (Escape) and from a new Settings plate on the title screen's band. Display: window or full screen (Ctrl+Enter still flips it, and is remembered), vertical sync, and what the window and the 3D picture measure now. Graphics: quality preset, TAA, render scale 50-100 %, and automatic resolution, which holds a frame rate (off, 30, 60 by default, 90, 120, 144) by lowering the render scale first, then detail, never below the lowest render scale (80 % by default) and brings it back when there is room. Sound: master, music, bard songs, town musicians, effects, ambience and interface, each its own slider. Controls: mouse look speed, invert mouse and every key (click one, press the new key; a key already in use swaps). Interface: damage numbers, frame rate in the corner. Kept in `options.json` beside the saves; a broken file is an error that names it. `systems/SETTINGS.md`.
 
