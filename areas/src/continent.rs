@@ -925,7 +925,45 @@ impl Continent {
                 return Some(r.surface);
             }
         }
+        if let Some(level) = self.pool_level(x, z) {
+            return Some(level);
+        }
         (self.coast_distance(x, z) < 20.0).then_some(self.map.frame.sea_level_m)
+    }
+
+    /// Still water in a region's wet hollows (recipe `relief` `hollows`
+    /// with `hollow_m`): the deepest share of each hollow holds a pool.
+    /// Raised ground (roads, pads, banks) stands above it by itself.
+    pub fn pool_level(&self, x: f32, z: f32) -> Option<f32> {
+        if self.relief_fields.is_empty() {
+            return None;
+        }
+        let (r, _) = self.regions_at(x, z)[0];
+        let (_, spec, w) = self
+            .relief_fields
+            .iter()
+            .find(|(ri, s, _)| *ri == r && s.hollows > 0.0 && s.hollow_m > 0.0)?;
+        let k = self.relief_grid.sample(w, x, z);
+        if k < 0.5 || self.patch_at(x, z).is_some() {
+            return None;
+        }
+        let wet = hollow(relief_seed(self.map.seed, r), spec, x, z) * k;
+        if wet < 0.6 {
+            return None;
+        }
+        // Roads and places stay dry.
+        if self
+            .road_at(x, z)
+            .is_some_and(|r| r.distance < r.width_m * 0.5 + 6.0)
+            || self.map.places.iter().any(|p| {
+                (p.at[0] - x).hypot(p.at[1] - z) < p.footprint_m.unwrap_or(0.0) + 25.0
+            })
+        {
+            return None;
+        }
+        let h = self.open_height(x, z);
+        let level = h + spec.hollow_m * (wet - 0.6);
+        (level > h + 0.03).then_some(level)
     }
 
     /// The three heaviest regions at a point and their weights (summing to 1),

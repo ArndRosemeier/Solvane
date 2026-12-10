@@ -12,7 +12,7 @@
     },
     "scrub_share": 0.35,
     "scrub_m": 18.0,
-    "tufts": 0.8,
+    "tufts": 0.5,
     "top": {
       "set": "peat_moss",
       "tile_m": 2.5
@@ -51,10 +51,10 @@
       0.35,
       0.7
     ],
-    "green": 0.25
+    "green": 0.45
   },
   "relief": {
-    "note": "Sedge hummocks up to 2 m between black pools, peat banks in low 1 m steps, slow swells.",
+    "note": "Sedge hummocks up to 2 m between black pools of standing water, peat banks in low 1 m steps, slow swells.",
     "swell_m": 2.5,
     "swell_scale_m": 220.0,
     "knoll_m": 2.0,
@@ -63,7 +63,7 @@
     "terrace_m": 1.0,
     "terrace_bank": 0.15,
     "hollows": 0.9,
-    "hollow_m": 0.6
+    "hollow_m": 1.0
   },
   "scatter": {
     "tree": "fen_oak",
