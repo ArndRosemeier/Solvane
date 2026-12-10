@@ -16,7 +16,11 @@
 //! them anywhere.
 
 use crate::continent::Continent;
-use crate::noise::{hash3, unit, Rng};
+use crate::noise::{hash3, Rng};
+use crate::places::{
+    homes, load_habitats, pick_homes, plan_pockets, region_samples, Clump, Habitat, KeepOut,
+    PlacedPocket, PocketKinds,
+};
 use crate::world::{Place, WorldMap, P2};
 use crate::{read, AreaError};
 use serde::Deserialize;
@@ -31,8 +35,31 @@ pub struct RegionLife {
     pub note: String,
     #[serde(default)]
     pub levels: Levels,
+    /// Habitat pockets per km² of its land, by pocket kind
+    /// (`data/world/pocket_kinds.json`).
     #[serde(default)]
-    pub camps: CampTable,
+    pub pockets: BTreeMap<String, f32>,
+    /// The groups that live in its open land, in the order they are placed
+    /// (prey before predators: predators keep to their own territories).
+    #[serde(default)]
+    pub life: Vec<LifeLine>,
+    /// How strongly life gathers into neighbourhoods.
+    #[serde(default)]
+    pub clump: Clump,
+    /// Camps at the map's own places (a gulch, a roost): there whatever
+    /// the table says.
+    #[serde(default)]
+    pub at_places: Vec<AtPlace>,
+}
+
+/// One line of a region's life table.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LifeLine {
+    /// A camp recipe (`data/areas/camps/<id>.json`) with a habitat profile.
+    pub recipe: String,
+    /// Groups per km² of the region's land (the clump field decides where).
+    pub per_km2: f32,
 }
 
 /// How a region's level field is shaped beyond "low at the town, high at
@@ -60,41 +87,6 @@ pub struct Anchor {
     pub note: String,
 }
 
-/// The camps of a region.
-#[derive(Clone, Debug, Default, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct CampTable {
-    /// How many camps the open land of the region holds.
-    #[serde(default)]
-    pub count: usize,
-    /// Least distance between two camps (m).
-    #[serde(default = "default_gap")]
-    pub gap_m: f32,
-    /// What may live in the open land, and how often.
-    #[serde(default)]
-    pub spawns: Vec<Spawn>,
-    /// Camps at the map's own places (a gulch, a roost): there whatever
-    /// the table says.
-    #[serde(default)]
-    pub at_places: Vec<AtPlace>,
-}
-
-fn default_gap() -> f32 {
-    320.0
-}
-
-/// One line of a region's spawn table.
-#[derive(Clone, Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Spawn {
-    /// A camp recipe (`data/areas/camps/<id>.json`).
-    pub recipe: String,
-    pub weight: f32,
-    /// Where it may stand: meadow, wood_edge, wood (any when empty).
-    #[serde(default)]
-    pub habitat: Vec<String>,
-}
-
 /// A camp at a place of the map.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -120,6 +112,9 @@ pub struct CampRecipe {
     pub patrol: Option<PatrolRecipe>,
     /// Who lives there.
     pub mobs: Vec<MobRecipe>,
+    /// The faction its people belong to (`factions.json`), if any.
+    #[serde(default)]
+    pub faction: Option<String>,
     /// Mobs of a camp without a site or patrol stand within this of its middle.
     #[serde(default = "default_spread")]
     pub spread_m: f32,
@@ -179,6 +174,10 @@ pub struct LifeData {
     /// By region id; a region without a file has no camps and a plain field.
     pub regions: BTreeMap<String, RegionLife>,
     pub recipes: BTreeMap<String, CampRecipe>,
+    /// Habitat pocket kinds (`data/world/pocket_kinds.json`).
+    pub kinds: PocketKinds,
+    /// How each recipe chooses its home (`data/areas/habitats.json`).
+    pub habitats: BTreeMap<String, Habitat>,
 }
 
 impl LifeData {
@@ -229,7 +228,14 @@ impl LifeData {
                 }
             }
         }
-        let life = LifeData { regions, recipes };
+        let kinds = PocketKinds::load(data)?;
+        let habitats = load_habitats(data, &kinds)?;
+        let life = LifeData {
+            regions,
+            recipes,
+            kinds,
+            habitats,
+        };
         life.check(map)?;
         Ok(life)
     }
@@ -239,29 +245,41 @@ impl LifeData {
     fn check(&self, map: &WorldMap) -> Result<(), AreaError> {
         let mut why = Vec::new();
         for (id, r) in &self.regions {
-            for s in &r.camps.spawns {
-                if !self.recipes.contains_key(&s.recipe) {
-                    why.push(format!("region {id}: no camp recipe {}", s.recipe));
+            for l in &r.life {
+                if !self.recipes.contains_key(&l.recipe) {
+                    why.push(format!("region {id}: no camp recipe {}", l.recipe));
                 }
-                if s.weight <= 0.0 {
-                    why.push(format!("region {id}: {} has no weight", s.recipe));
+                if !self.habitats.contains_key(&l.recipe) {
+                    why.push(format!(
+                        "region {id}: {} has no habitat profile (data/areas/habitats.json)",
+                        l.recipe
+                    ));
                 }
-                for h in &s.habitat {
-                    if !HABITATS.contains(&h.as_str()) {
-                        why.push(format!(
-                            "region {id}: {} in habitat {h} (use {HABITATS:?})",
-                            s.recipe
-                        ));
-                    }
+                if l.per_km2 <= 0.0 {
+                    why.push(format!("region {id}: {} at no groups per km²", l.recipe));
                 }
             }
-            if r.camps.count > 0 && r.camps.spawns.is_empty() {
+            for (k, n) in &r.pockets {
+                match self.kinds.kinds.get(k) {
+                    None => why.push(format!("region {id}: no pocket kind {k}")),
+                    Some(kind) if kind.stage => why.push(format!(
+                        "region {id}: {k} is a camp stage, not a habitat pocket"
+                    )),
+                    _ => {}
+                }
+                if *n <= 0.0 {
+                    why.push(format!("region {id}: pocket {k} at no pockets per km²"));
+                }
+            }
+            if r.clump.wavelength_m < 50.0
+                || r.clump.swing[0] < 0.0
+                || r.clump.swing[0] > r.clump.swing[1]
+            {
                 why.push(format!(
-                    "region {id}: {} camps but no spawns",
-                    r.camps.count
+                    "region {id}: clump wavelength_m >= 50, swing from..to"
                 ));
             }
-            for a in &r.camps.at_places {
+            for a in &r.at_places {
                 if !self.recipes.contains_key(&a.recipe) {
                     why.push(format!("region {id}: no camp recipe {}", a.recipe));
                 }
@@ -330,9 +348,6 @@ impl LifeData {
         }
     }
 }
-
-/// The habitats a spawn may ask for.
-pub const HABITATS: [&str; 3] = ["meadow", "wood_edge", "wood"];
 
 impl WorldMap {
     /// The continent this map is of, as its data folder names it.
@@ -451,6 +466,17 @@ pub struct PlannedCamp {
     /// Its round (relative to `at`) and pauses.
     pub patrol: Option<(Vec<P2>, [f32; 2])>,
     pub mobs: Vec<PlannedMob>,
+    /// The habitat pocket it lives in (its id), if any.
+    pub pocket: Option<String>,
+    /// Its people's faction (`factions.json`), if any.
+    pub faction: Option<String>,
+}
+
+/// Everything the plan put on the land: the habitat pockets and the camps.
+#[derive(Clone, Debug, Default)]
+pub struct LifePlan {
+    pub pockets: Vec<PlacedPocket>,
+    pub camps: Vec<PlannedCamp>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -489,22 +515,27 @@ pub mod rules {
     pub const WALK_SLOPE: f32 = 0.45;
     /// The ring checked round a camp's middle.
     pub const RING_M: f32 = 14.0;
-    /// Grid the land is searched on.
-    pub const CELL_M: f32 = 160.0;
+    /// Least distance between any two groups.
+    pub const GROUP_GAP_M: f32 = 40.0;
     /// Clear of an authored map (it has its own camps).
     pub const PATCH_M: f32 = 120.0;
 }
 
-/// Plans the camps of every alpha region of `continent`. `levels(creature)`
-/// is a creature's bestiary range (`None` if unknown: an error).
+/// Plans the habitat pockets and the camps of every alpha region of
+/// `continent`: camps at the map's places first, then each region's life
+/// table, group by group, where its habitat profile wants to be (see
+/// [`crate::places`]). `levels(creature)` is a creature's bestiary range
+/// (`None` if unknown: an error); `keep`: what pockets keep clear of (the
+/// story pockets).
 pub fn plan_camps(
     continent: &Continent,
     life: &LifeData,
     field: &LevelField,
     land: &dyn LifeLand,
     levels: &dyn Fn(&str) -> Option<[u32; 2]>,
+    keep: &[KeepOut],
     seed: u64,
-) -> Result<Vec<PlannedCamp>, AreaError> {
+) -> Result<LifePlan, AreaError> {
     let map = &continent.map;
     for r in life.recipes.values() {
         for m in &r.mobs {
@@ -516,7 +547,15 @@ pub fn plan_camps(
             }
         }
     }
+    let mixes: BTreeMap<String, (BTreeMap<String, f32>, Clump)> = life
+        .regions
+        .iter()
+        .map(|(id, r)| (id.clone(), (r.pockets.clone(), r.clump.clone())))
+        .collect();
+    let pockets = plan_pockets(continent, land, &life.kinds, &mixes, keep, seed)?;
     let mut out: Vec<PlannedCamp> = Vec::new();
+    // Homes of each recipe so far (territories reach over borders).
+    let mut taken: BTreeMap<String, Vec<P2>> = BTreeMap::new();
     for (ri, region) in map.regions.iter().enumerate() {
         let Some(rl) = life.regions.get(&region.id) else {
             continue;
@@ -526,7 +565,7 @@ pub fn plan_camps(
         }
         let mut n = 0usize;
         // Camps at the map's own places first.
-        for ap in &rl.camps.at_places {
+        for ap in &rl.at_places {
             let place = map
                 .places
                 .iter()
@@ -553,58 +592,83 @@ pub fn plan_camps(
                     region.id, recipe.id, place.id
                 ))
             })?;
+            taken.entry(recipe.id.clone()).or_default().push(camp.at);
             out.push(camp);
             n += 1;
         }
-        // Then the open land: cells of the region in a shuffled order.
-        let cells = region_cells(continent, ri, seed);
-        let total: f32 = rl.camps.spawns.iter().map(|s| s.weight).sum();
-        for (cell, (x, z)) in cells.into_iter().enumerate() {
-            if n >= rl.camps.count + rl.camps.at_places.len() {
-                break;
-            }
-            let p = [x, z];
-            if !ground_ok(continent, p, None, rules::PACK_SLOPE)
-                || out.iter().any(|c| dist(c.at, p) < rl.camps.gap_m)
-            {
+        // Then the open land: each group where its habitat wants to be.
+        let rseed = hash3(seed, ri as i64, 0x90C);
+        let (_, km2) = region_samples(continent, ri, 400, rseed);
+        for (li, line) in rl.life.iter().enumerate() {
+            let recipe = &life.recipes[&line.recipe];
+            let habitat = &life.habitats[&line.recipe];
+            let lseed = hash3(rseed, li as i64, 0x11FE);
+            let mut rng = Rng::new(lseed);
+            let want = (line.per_km2 * km2 * rng.range([0.8, 1.2])).round() as usize;
+            if want == 0 {
                 continue;
             }
-            let here = land.habitat(x, z);
-            // A camp with a site (shelters, a fire) wants flat ground.
-            let flat = camp_ground(continent, p, rules::SLOPE);
-            let lvl = band_level(field.at(continent, p), region);
-            let h = hash3(seed ^ 0x51A7, ri as i64, cell as i64);
-            // Pick by weight among the spawns that may live here.
-            let fits: Vec<&Spawn> = rl
-                .camps
-                .spawns
+            let slope = if recipe.site.is_some() {
+                rules::SLOPE
+            } else {
+                rules::PACK_SLOPE
+            };
+            let ok = |p: P2| ground_ok(continent, p, None, slope);
+            let level_fit = |p: P2| {
+                let lvl = band_level(field.at(continent, p), region);
+                if fits_level(recipe, lvl, levels) {
+                    1.0
+                } else {
+                    0.0
+                }
+            };
+            let hs = homes(
+                continent, land, habitat, &pockets, ri, want, &rl.clump, lseed, &ok, &level_fit,
+            );
+            let all: Vec<P2> = out.iter().map(|c| c.at).collect();
+            let sites: Vec<P2> = out
                 .iter()
-                .filter(|s| {
-                    s.habitat.is_empty() || here.is_some_and(|h| s.habitat.iter().any(|x| x == h))
-                })
-                .filter(|s| flat || life.recipes[&s.recipe].site.is_none())
-                .filter(|s| fits_level(&life.recipes[&s.recipe], lvl, levels))
+                .filter(|c| c.site.is_some())
+                .map(|c| c.at)
                 .collect();
-            if fits.is_empty() || total <= 0.0 {
-                continue;
-            }
-            let sum: f32 = fits.iter().map(|s| s.weight).sum();
-            let mut pick = unit(h) * sum;
-            let spawn = fits
-                .iter()
-                .find(|s| {
-                    pick -= s.weight;
-                    pick <= 0.0
-                })
-                .unwrap_or(&fits[fits.len() - 1]);
-            let recipe = &life.recipes[&spawn.recipe];
-            if let Some(c) = make(continent, recipe, region, ri, n, p, lvl, h, levels, None) {
+            let camp_m = habitat.avoids.get("camp").copied().unwrap_or(0.0);
+            // Its own kind's homes so far, here and over the border.
+            let mut same = taken.get(&recipe.id).cloned().unwrap_or_default();
+            let picks = pick_homes(
+                &hs,
+                want * 2,
+                habitat.territory_m,
+                rules::GROUP_GAP_M,
+                camp_m,
+                &mut same,
+                &all,
+                &sites,
+                lseed,
+            );
+            let mut placed = 0usize;
+            for i in picks {
+                if placed >= want {
+                    break;
+                }
+                let h = hash3(lseed, i as i64, n as i64);
+                let lvl = band_level(field.at(continent, hs[i].at), region);
+                let Some(mut c) = make(
+                    continent, recipe, region, ri, n, hs[i].at, lvl, h, levels, None,
+                ) else {
+                    continue;
+                };
+                c.pocket = hs[i].pocket.map(|k| pockets[k].id.clone());
+                taken.entry(recipe.id.clone()).or_default().push(c.at);
                 out.push(c);
                 n += 1;
+                placed += 1;
             }
         }
     }
-    Ok(out)
+    Ok(LifePlan {
+        pockets,
+        camps: out,
+    })
 }
 
 /// The level of a camp of `region` where the field says `level`: inside
@@ -615,29 +679,6 @@ fn band_level(level: f32, region: &crate::world::Region) -> u32 {
 
 fn dist(a: P2, b: P2) -> f32 {
     (a[0] - b[0]).hypot(a[1] - b[1])
-}
-
-/// The jittered cell middles of region `ri`, in an order of the seed.
-fn region_cells(continent: &Continent, ri: usize, seed: u64) -> Vec<(f32, f32)> {
-    let b = continent.map.bounds;
-    let c = rules::CELL_M;
-    let mut cells = Vec::new();
-    let (nx, nz) = (
-        ((b[2] - b[0]) / c).ceil() as i64,
-        ((b[3] - b[1]) / c).ceil() as i64,
-    );
-    for j in 0..nz {
-        for i in 0..nx {
-            let h = hash3(seed ^ 0xCE11, i, j);
-            let x = b[0] + (i as f32 + 0.2 + 0.6 * unit(h)) * c;
-            let z = b[1] + (j as f32 + 0.2 + 0.6 * unit(h.rotate_left(21))) * c;
-            if continent.region_index(x, z) == ri {
-                cells.push((h, x, z));
-            }
-        }
-    }
-    cells.sort_by_key(|c| c.0);
-    cells.into_iter().map(|(_, x, z)| (x, z)).collect()
 }
 
 /// Can a camp stand here? `home`: the map place a camp belongs to (its
@@ -831,6 +872,8 @@ fn make(
         site,
         patrol,
         mobs,
+        pocket: None,
+        faction: recipe.faction.clone(),
     })
 }
 

@@ -1,25 +1,26 @@
 {
   "note": "The Eastern Bloodsteppe (bible 03: Lv 10-22; lions, basilisks, manticores, dust-devils, hill giants, Blood-Fang exiles). Lion prides, pumas and hyena packs roam the grass; the rest have no models yet.",
-  "camps": {
-    "count": 8,
-    "gap_m": 380,
-    "spawns": [
-      {
-        "recipe": "lion_pride",
-        "weight": 3,
-        "habitat": [
-          "meadow",
-          "wood_edge"
-        ]
-      },
-      {
-        "recipe": "puma_prowling",
-        "weight": 1
-      },
-      {
-        "recipe": "hyena_pack",
-        "weight": 2
-      }
-    ]
-  }
+  "pockets": {
+    "acacia_island": 5,
+    "dry_wash": 4,
+    "outcrop": 3,
+    "cairn": 2,
+    "boulder_field": 2,
+    "waterhole": 1,
+    "gully": 1
+  },
+  "life": [
+    {
+      "recipe": "hyena_pack",
+      "per_km2": 1.4
+    },
+    {
+      "recipe": "lion_pride",
+      "per_km2": 0.78
+    },
+    {
+      "recipe": "puma_prowling",
+      "per_km2": 0.78
+    }
+  ]
 }

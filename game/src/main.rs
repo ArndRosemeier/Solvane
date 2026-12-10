@@ -1352,11 +1352,12 @@ fn start_play(
         area: area.clone(),
         continent: continent.clone(),
     };
-    let (planned_camps, _level_field) =
+    let world_life =
         solvane_game::life_camps::camps(&root().join("../data"), &life_land, rules, &looks)
             .map_err(bad)?;
-    let planned_camp_count = planned_camps.len();
-    camps.extend(planned_camps);
+    let planned_camp_count = world_life.camps.len();
+    let planned_pocket_count = world_life.pockets.len();
+    camps.extend(world_life.camps);
     let creatures: Vec<String> = camps
         .iter()
         .flat_map(|c| c.mobs.iter().map(|m| m.creature.clone()))
@@ -2583,6 +2584,7 @@ fn start_play(
                 }
             }
             world.report("planned_camps", planned_camp_count);
+            world.report("planned_pockets", planned_pocket_count);
             world.report("dungeon_lamps", lamps);
             world.report("dungeon_props", props);
             let b = world.spawn_animated_shared(

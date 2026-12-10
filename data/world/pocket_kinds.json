@@ -1,0 +1,445 @@
+{
+  "note": "Habitat pocket kinds and camp stages (spec 'Pockets and life in Veridia', section 2). The planner (areas::places) places them by each region's `pockets` mix and these rules; how each looks is drawn by Veridia's pockets (neon). size_m: footprint radius (length for gully/dry_wash, with width_m). rules: slope at the middle, land features (meadow, wood_edge, wood), crest/low (higher/lower than the land 40 m round), wet (water kinds), road_m [min,max] from a road, field_edge, water_within_m. Every kind keeps clear of towns (+60 m), other places (+40 m), roads (+8 m), rivers, fields, story pockets and other pockets.",
+  "kinds": {
+    "copse": {
+      "note": "5-15 trees of the biome close together, undergrowth, deadfalls; dark inside. In open land.",
+      "size_m": [
+        12,
+        25
+      ],
+      "terrain": {
+        "kind": "none"
+      },
+      "rules": {
+        "slope": [
+          0,
+          0.3
+        ],
+        "features": [
+          "meadow"
+        ]
+      },
+      "den_chance": 0.0
+    },
+    "thicket": {
+      "note": "Dense shrubs and brambles 1.5-3 m tall with one or two gaps; a trodden hollow inside.",
+      "size_m": [
+        8,
+        18
+      ],
+      "terrain": {
+        "kind": "none"
+      },
+      "rules": {
+        "slope": [
+          0,
+          0.35
+        ],
+        "features": [
+          "wood_edge",
+          "meadow"
+        ]
+      },
+      "den_chance": 0.35
+    },
+    "hedge_island": {
+      "note": "An old hedge corner or lone hawthorn ringed with brambles, at the edge of fields.",
+      "size_m": [
+        6,
+        12
+      ],
+      "terrain": {
+        "kind": "none"
+      },
+      "rules": {
+        "slope": [
+          0,
+          0.3
+        ],
+        "field_edge": true
+      },
+      "den_chance": 0.2
+    },
+    "tor": {
+      "note": "A hump of weathered granite, chalk or sandstone blocks with grass between; one high flat top.",
+      "size_m": [
+        10,
+        25
+      ],
+      "terrain": {
+        "kind": "mound",
+        "height_m": [
+          2,
+          6
+        ]
+      },
+      "rules": {
+        "slope": [
+          0.05,
+          0.5
+        ],
+        "crest": true
+      },
+      "den_chance": 0.3
+    },
+    "outcrop": {
+      "note": "A few big rocks leaning together, a shaded gap under them.",
+      "size_m": [
+        6,
+        15
+      ],
+      "terrain": {
+        "kind": "none"
+      },
+      "rules": {
+        "slope": [
+          0,
+          0.6
+        ]
+      },
+      "den_chance": 0.4
+    },
+    "boulder_field": {
+      "note": "Scattered boulders 0.5-2 m, scree, thin grass, at cliff and slope feet.",
+      "size_m": [
+        15,
+        40
+      ],
+      "terrain": {
+        "kind": "none"
+      },
+      "rules": {
+        "slope": [
+          0.15,
+          0.6
+        ]
+      },
+      "den_chance": 0.15
+    },
+    "gully": {
+      "note": "A winding trough with steep earth sides, a dry stony bed, bushes on the rim, running downhill.",
+      "size_m": [
+        30,
+        60
+      ],
+      "width_m": [
+        6,
+        12
+      ],
+      "terrain": {
+        "kind": "cut",
+        "depth_m": [
+          2,
+          4
+        ]
+      },
+      "rules": {
+        "slope": [
+          0.1,
+          0.4
+        ]
+      },
+      "den_chance": 0.4
+    },
+    "dry_wash": {
+      "note": "A broad shallow sandy bed with pebbles and dead brush.",
+      "size_m": [
+        40,
+        60
+      ],
+      "width_m": [
+        8,
+        15
+      ],
+      "terrain": {
+        "kind": "cut",
+        "depth_m": [
+          1,
+          2
+        ]
+      },
+      "rules": {
+        "slope": [
+          0,
+          0.15
+        ],
+        "low": true
+      },
+      "den_chance": 0.2
+    },
+    "pond": {
+      "note": "Still water in a hollow, reeds, a trodden muddy edge.",
+      "size_m": [
+        6,
+        15
+      ],
+      "terrain": {
+        "kind": "bowl",
+        "depth_m": [
+          1,
+          2
+        ],
+        "rim_m": 0.2
+      },
+      "rules": {
+        "slope": [
+          0,
+          0.15
+        ],
+        "low": true,
+        "wet": true
+      },
+      "cluster": {
+        "extra": [
+          0,
+          2
+        ],
+        "within_m": [
+          30,
+          80
+        ]
+      },
+      "den_chance": 0.0
+    },
+    "spring": {
+      "note": "A seep under rocks at a slope foot, wet green moss, a thin stream for 10-30 m.",
+      "size_m": [
+        4,
+        8
+      ],
+      "terrain": {
+        "kind": "bowl",
+        "depth_m": [
+          0.3,
+          0.6
+        ],
+        "rim_m": 0.0
+      },
+      "rules": {
+        "slope": [
+          0.08,
+          0.4
+        ],
+        "wet": true
+      },
+      "den_chance": 0.0
+    },
+    "waterhole": {
+      "note": "Muddy water, a trampled bare ring, tracks, bones; precious in dry land.",
+      "size_m": [
+        10,
+        20
+      ],
+      "terrain": {
+        "kind": "bowl",
+        "depth_m": [
+          1,
+          1.5
+        ],
+        "rim_m": 0.1
+      },
+      "rules": {
+        "slope": [
+          0,
+          0.1
+        ],
+        "low": true,
+        "wet": true
+      },
+      "den_chance": 0.0
+    },
+    "fallen_giant": {
+      "note": "A huge fallen pine or oak, root plate standing 3-4 m, a hollow under it.",
+      "size_m": [
+        15,
+        30
+      ],
+      "terrain": {
+        "kind": "none"
+      },
+      "rules": {
+        "slope": [
+          0,
+          0.4
+        ],
+        "features": [
+          "wood",
+          "wood_edge"
+        ]
+      },
+      "den_chance": 0.5
+    },
+    "glade": {
+      "note": "A sunlit clearing inside a wood: grass, flowers, a stump or two.",
+      "size_m": [
+        15,
+        30
+      ],
+      "terrain": {
+        "kind": "none"
+      },
+      "rules": {
+        "slope": [
+          0,
+          0.3
+        ],
+        "features": [
+          "wood"
+        ]
+      },
+      "den_chance": 0.0
+    },
+    "wall_stub": {
+      "note": "A fragment of old Concord wall or a sheep fold, ivy, nettles.",
+      "size_m": [
+        8,
+        20
+      ],
+      "terrain": {
+        "kind": "none"
+      },
+      "rules": {
+        "slope": [
+          0,
+          0.25
+        ],
+        "features": [
+          "meadow",
+          "wood_edge"
+        ]
+      },
+      "den_chance": 0.1
+    },
+    "barrow": {
+      "note": "A grassed burial mound with a dark doorway and standing stones, on crests, in clusters.",
+      "size_m": [
+        10,
+        20
+      ],
+      "terrain": {
+        "kind": "mound",
+        "height_m": [
+          2,
+          3
+        ]
+      },
+      "rules": {
+        "slope": [
+          0,
+          0.3
+        ],
+        "crest": true,
+        "features": [
+          "meadow"
+        ]
+      },
+      "cluster": {
+        "extra": [
+          1,
+          3
+        ],
+        "within_m": [
+          30,
+          70
+        ]
+      },
+      "den_chance": 0.0
+    },
+    "cairn": {
+      "note": "A stack of stones, bleached bones, a rag on a stick, on high ground and pass tops.",
+      "size_m": [
+        4,
+        8
+      ],
+      "terrain": {
+        "kind": "none"
+      },
+      "rules": {
+        "slope": [
+          0,
+          0.5
+        ],
+        "crest": true
+      },
+      "cluster": {
+        "extra": [
+          0,
+          2
+        ],
+        "within_m": [
+          20,
+          50
+        ]
+      },
+      "den_chance": 0.0
+    },
+    "acacia_island": {
+      "note": "Three to eight thorn-acacias with shade beneath, a termite mound, flattened grass, on flat steppe.",
+      "size_m": [
+        15,
+        30
+      ],
+      "terrain": {
+        "kind": "none"
+      },
+      "rules": {
+        "slope": [
+          0,
+          0.15
+        ],
+        "features": [
+          "meadow"
+        ]
+      },
+      "den_chance": 0.2
+    },
+    "bivouac": {
+      "note": "Camp stage: the Engine camp plan (shelters, fire, totem) for gnoll and raider camps.",
+      "size_m": [
+        12,
+        20
+      ],
+      "stage": true,
+      "terrain": {
+        "kind": "pad"
+      },
+      "rules": {}
+    },
+    "bandit_hide": {
+      "note": "Camp stage: a fire pit under canvas, crates, a lookout tree; inside a copse, thicket or gully near a road.",
+      "size_m": [
+        10,
+        18
+      ],
+      "stage": true,
+      "terrain": {
+        "kind": "none"
+      },
+      "rules": {}
+    },
+    "waycamp": {
+      "note": "Camp stage: a patrol's rest by a road: fire ring, lean-to, the faction's banner.",
+      "size_m": [
+        8,
+        12
+      ],
+      "stage": true,
+      "terrain": {
+        "kind": "pad"
+      },
+      "rules": {}
+    },
+    "watch_post": {
+      "note": "Camp stage: a wooden platform or stone heap with a view of a road or pass.",
+      "size_m": [
+        6,
+        10
+      ],
+      "stage": true,
+      "terrain": {
+        "kind": "none"
+      },
+      "rules": {}
+    }
+  }
+}

@@ -11,6 +11,8 @@ use crate::ambient::CritterLand;
 use crate::encounters::{check_camp, Camp, CampMob, CampSite, CreatureLooks, Patrol};
 use engine::prelude::{CritterGround, Habitat};
 use solvane_areas::life::{plan_camps, LevelField, LifeData, LifeLand, PlannedCamp};
+use solvane_areas::places::{KeepOut, PlacedPocket};
+use solvane_areas::pockets::PocketsFile;
 use solvane_rules::Rules;
 use std::path::Path;
 
@@ -28,20 +30,57 @@ impl LifeLand for CritterLand {
     }
 }
 
-/// The planned camps of the land's map, as the game's camps, and the
-/// level field they were planned on.
+/// The world's life as planned: the game's camps, the habitat pockets they
+/// live in, and the level field they were planned on.
+pub struct WorldLife {
+    pub camps: Vec<Camp>,
+    pub pockets: Vec<PlacedPocket>,
+    pub field: LevelField,
+}
+
+/// What habitat pockets keep clear of: the story pockets
+/// (`data/world/<map>/pockets.json`) and 30 m round each.
+pub fn story_keep_outs(data: &Path, map_id: &str) -> Result<Vec<KeepOut>, String> {
+    let path = data.join("world").join(map_id).join("pockets.json");
+    let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let file: PocketsFile =
+        serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(file
+        .pockets
+        .iter()
+        .map(|p| KeepOut {
+            at: p.at,
+            radius_m: p.radius_m * p.aspect.max(1.0) + 30.0,
+        })
+        .collect())
+}
+
+/// The planned camps of the land's map, as the game's camps, the habitat
+/// pockets, and the level field they were planned on.
 pub fn camps(
     data: &Path,
     land: &CritterLand,
     rules: &Rules,
     looks: &CreatureLooks,
-) -> Result<(Vec<Camp>, LevelField), String> {
+) -> Result<WorldLife, String> {
     let continent = &land.continent;
     let life = LifeData::load(data, &continent.map).map_err(|e| e.to_string())?;
     let field = LevelField::new(&continent.map, &life);
     let levels = |id: &str| rules.creature(id).ok().map(|c| c.levels);
-    let planned =
-        plan_camps(continent, &life, &field, land, &levels, SEED).map_err(|e| e.to_string())?;
+    let keep = story_keep_outs(data, &continent.map.id.to_lowercase())?;
+    let plan = plan_camps(continent, &life, &field, land, &levels, &keep, SEED)
+        .map_err(|e| e.to_string())?;
+    for c in &plan.camps {
+        if let Some(f) = &c.faction {
+            if rules.faction(f).is_err() {
+                return Err(format!(
+                    "planned camp {} ({}): no faction {f}",
+                    c.id, c.recipe
+                ));
+            }
+        }
+    }
+    let planned = plan.camps;
     // Only what the bestiary lets live in the region (its `where`).
     for c in &planned {
         for m in &c.mobs {
@@ -58,7 +97,11 @@ pub fn camps(
     for c in &camps {
         check_camp(c, rules, looks).map_err(|e| format!("planned {e}"))?;
     }
-    Ok((camps, field))
+    Ok(WorldLife {
+        camps,
+        pockets: plan.pockets,
+        field,
+    })
 }
 
 /// A planned camp as the game keeps camps.
