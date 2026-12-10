@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.197 (2026-12-10)
+- **No more stutter once a second near region borders** (Arnd: "sky and ability bar" slow while running). The haze that eases from region to region never quite settled (it mixes through ln/exp and rounds the ground colour), so it sent Engine a new atmosphere every second, even while standing still, and each one rebuilt the sky on the main thread (12.8 to 14.8 ms in Arnd's hitch.log). `AirFollow` now takes the wanted air once it is within 1% and then sends nothing more. Engine 0.251 (PR 313) also builds a new sky in the background, so real changes at borders no longer stall a frame either.
+
 ## 0.196 (2026-12-10)
 - **A top bar with a button for every window** (Arnd: nobody should need to learn keys). A slim brass rail between the portrait and the compass holds a small moon-glass button per window: inventory, quests, map, augments, settings, the GM's gate when it is on the bar, and the game menu. The key prints under each button and the tooltip says "Map (M)"; the open window's button glows. A click opens that window and shuts the others, or shuts it again. Every window names its key in its title too ("Augments (K)", "Inventory (I)", "Quests (J)", "Map of Veridia (M)", "Settings (O)", "Paused (Esc)"), always the key bound in Settings. Settings has its own key now (O); opened by it or its button, Done goes back to play. Eight button icons painted by Meta Muse; Engine 0.250 brings the menu bar (`ui.menu_bar`). The action bars window gets its button when it lands.
 

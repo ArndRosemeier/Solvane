@@ -208,11 +208,18 @@ impl AirFollow {
             }
             self.now.ground = Some(self.ground.map(|v| v.round() as u8));
         }
+        // Close enough: take the air as it is wanted. The easing alone never
+        // gets there (haze mixes through ln/exp, the ground rounds), and a
+        // last tiny step each second would cost Engine a new sky each time.
+        if self.now.change(want) < 0.01 {
+            self.now = want.clone();
+            if let Some(g) = want.ground {
+                self.ground = g.map(f32::from);
+            }
+        }
         self.since += dt;
         let far = self.now.change(&self.shown);
-        if (far > 0.04 && self.since > 1.0)
-            || (far > 0.0 && self.now.change(want) < 0.01 && self.since > 1.0)
-        {
+        if (far > 0.04 || (far > 0.0 && self.now == *want)) && self.since > 1.0 {
             self.shown = self.now.clone();
             self.since = 0.0;
             return Some(&self.shown);
@@ -377,6 +384,21 @@ mod tests {
         );
         let last = f.step(&dusty, 1.0 / 60.0);
         assert!(last.is_none());
-        assert!(f.shown().change(&dusty) < 0.02);
+        assert_eq!(f.shown(), &dusty, "settles on the air wanted");
+        // Settled: no new atmosphere while standing in the same air (each
+        // one costs Engine a new sky; it used to come once a second).
+        let mut again = 0;
+        for _ in 0..60 * 60 {
+            again += f.step(&dusty, 1.0 / 60.0).is_some() as u32;
+        }
+        assert_eq!(again, 0, "settled air sends nothing more");
+        // At a border: the mix of two regions settles just the same.
+        let mut f = AirFollow::new(clear.clone());
+        let mut late = 0;
+        for i in 0..60 * 60 {
+            let sent = f.step(&half, 1.0 / 60.0).is_some();
+            late += (sent && i > 60 * 30) as u32;
+        }
+        assert_eq!(late, 0, "nothing more once settled at a border");
     }
 }
