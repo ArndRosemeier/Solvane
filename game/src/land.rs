@@ -1622,10 +1622,34 @@ impl Land {
     /// The walls and hedgerows round the continent's fields in this tile.
     fn populate_fields(&self, c: &Continent, tile: &mut Tile) -> EngineResult<()> {
         let (min, max) = (tile.min(), tile.max());
-        let bounds = c.farm_bounds([min.x, min.y], [max.x, max.y]);
-        if bounds.is_empty() {
-            return Ok(());
+        // The orchards' fruit trees, in rows.
+        for (p, key) in c.orchard_trees([min.x, min.y], [max.x, max.y]) {
+            if self.towns.as_ref().is_some_and(|t| t.farmed(p[0], p[1])) || self.camp_clear(p[0], p[1]) {
+                continue;
+            }
+            let Some(f) = c
+                .recipes
+                .recipes
+                .get(c.region_index(p[0], p[1]))
+                .and_then(|r| r.as_ref())
+                .and_then(|r| r.farmland.as_ref())
+            else {
+                continue;
+            };
+            let Some(model) = self.models.by_kind(&f.orchard_tree, key) else {
+                continue;
+            };
+            let u = noise::unit(noise::hash3(key, 1, 0x0C));
+            let k = f.orchard_scale[0] + (f.orchard_scale[1] - f.orchard_scale[0]) * u;
+            let place = Place::new(p[0], c.height(p[0], p[1]) - 0.05, p[1])
+                .with_yaw_deg(noise::unit(noise::hash3(key, 2, 0x0C)) * 360.0)
+                .with_scale(k);
+            tile.place(model, place);
+            if let Some(solid) = self.models.solid(model, &place).filter(|_| self.solid) {
+                tile.add_solid(solid);
+            }
         }
+        let bounds = c.farm_bounds([min.x, min.y], [max.x, max.y]);
         for b in bounds {
             let mid = [(b.from[0] + b.to[0]) * 0.5, (b.from[1] + b.to[1]) * 0.5];
             if self.towns.as_ref().is_some_and(|t| t.farmed(mid[0], mid[1]))

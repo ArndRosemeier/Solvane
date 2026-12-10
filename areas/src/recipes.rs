@@ -80,6 +80,30 @@ pub struct FarmSpec {
     /// Walls and hedgerows on the edges between a field and what is not.
     #[serde(default)]
     pub bounds: Option<FarmBounds>,
+    /// Share of the fields that are orchards: fruit trees in rows on the
+    /// floor's grass instead of the field set, 0..1.
+    #[serde(default)]
+    pub orchard: f32,
+    /// An orchard's tree spacing along and across its rows, metres.
+    #[serde(default = "orchard_rows")]
+    pub orchard_row_m: [f32; 2],
+    /// The tree model kind of an orchard and its size against the model.
+    #[serde(default = "orchard_tree")]
+    pub orchard_tree: String,
+    #[serde(default = "orchard_scale")]
+    pub orchard_scale: [f32; 2],
+}
+
+fn orchard_tree() -> String {
+    "oak".into()
+}
+
+fn orchard_scale() -> [f32; 2] {
+    [0.34, 0.46]
+}
+
+fn orchard_rows() -> [f32; 2] {
+    [6.0, 5.5]
 }
 
 /// What edges a region's fields ([`FarmSpec::bounds`]).

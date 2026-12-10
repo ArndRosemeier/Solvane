@@ -151,6 +151,13 @@ impl Continent {
             .all(|(dx, dz)| self.slope(x + dx, z + dz) <= f.max_slope)
     }
 
+    /// Is this field cell an orchard?
+    fn orchard_cell(&self, r: usize, f: &FarmSpec, cu: i64, cv: i64) -> bool {
+        f.orchard > 0.0
+            && unit(hash3(self.farm_seed(r) ^ 0x0C4A, cu, cv)) < f.orchard
+            && self.farm_cell(r, f, cu, cv)
+    }
+
     /// Region `r`'s farmland at a point: whether its cell is a field, and how
     /// far inside the field it is (0 on the grass strip round it, the road's
     /// corridor or a river's bank, 1 well inside).
@@ -174,7 +181,8 @@ impl Continent {
         (true, inside)
     }
 
-    /// How much of a field lies at a point, 0..1, blended across borders.
+    /// How much of a field or orchard lies at a point, 0..1, blended
+    /// across borders (nothing else is scattered there).
     pub fn field_at(&self, x: f32, z: f32) -> f32 {
         self.regions_at(x, z)
             .iter()
@@ -190,9 +198,82 @@ impl Continent {
             .filter(|(_, w)| *w > 0.0)
             .filter_map(|&(r, w)| {
                 let f = self.farm(r)?;
-                (f.grain > 0.0).then(|| self.field_in(r, f, x, z).1 * f.grain * w)
+                (f.grain > 0.0).then(|| self.farm_at(r, x, z).0 * f.grain * w)
             })
             .sum()
+    }
+
+    /// The cell of region `r`'s grid a point lies in.
+    fn farm_cell_of(&self, r: usize, f: &FarmSpec, x: f32, z: f32) -> (i64, i64) {
+        let (u, v) = self.farm_uv(r, f, x, z);
+        (
+            (u / f.cell_m[0]).floor() as i64,
+            (v / f.cell_m[1]).floor() as i64,
+        )
+    }
+
+    /// The fruit trees of the orchards with their foot in [min, max): in
+    /// rows along the grid, kept off the strip round the orchard.
+    pub fn orchard_trees(&self, min: [f32; 2], max: [f32; 2]) -> Vec<([f32; 2], u64)> {
+        let mut out = vec![];
+        let mut regions: Vec<usize> = vec![];
+        for x in [min[0], (min[0] + max[0]) * 0.5, max[0]] {
+            for z in [min[1], (min[1] + max[1]) * 0.5, max[1]] {
+                for (r, w) in self.regions_at(x, z) {
+                    if w > 0.0 && !regions.contains(&r) {
+                        regions.push(r);
+                    }
+                }
+            }
+        }
+        for r in regions {
+            let Some(f) = self.farm(r) else { continue };
+            if f.orchard <= 0.0 {
+                continue;
+            }
+            let mut cells = std::collections::BTreeSet::new();
+            let step = 8.0;
+            let mut x = min[0];
+            while x <= max[0] + step {
+                let mut z = min[1];
+                while z <= max[1] + step {
+                    cells.insert(self.farm_cell_of(r, f, x.min(max[0]), z.min(max[1])));
+                    z += step;
+                }
+                x += step;
+            }
+            let [ra, rb] = f.orchard_row_m;
+            for (cu, cv) in cells {
+                if !self.orchard_cell(r, f, cu, cv) {
+                    continue;
+                }
+                let seed = hash3(self.farm_seed(r) ^ 0x7EE5, cu, cv);
+                let (u0, v0) = (cu as f32 * f.cell_m[0], cv as f32 * f.cell_m[1]);
+                let pad = MARGIN_M + 2.0;
+                let nu = ((f.cell_m[0] - 2.0 * pad) / ra).floor().max(1.0) as i64;
+                let nv = ((f.cell_m[1] - 2.0 * pad) / rb).floor().max(1.0) as i64;
+                for i in 0..=nu {
+                    for j in 0..=nv {
+                        let k = hash3(seed, i, j);
+                        // A gap here and there where a tree died.
+                        if unit(k) < 0.08 {
+                            continue;
+                        }
+                        let u = u0 + pad + i as f32 * ra + (unit(k >> 9) - 0.5) * 0.6;
+                        let v = v0 + pad + j as f32 * rb + (unit(k >> 17) - 0.5) * 0.6;
+                        let p = self.farm_point(r, f, u, v);
+                        if p[0] < min[0] || p[0] >= max[0] || p[1] < min[1] || p[1] >= max[1] {
+                            continue;
+                        }
+                        if self.field_in(r, f, p[0], p[1]).1 < 0.9 {
+                            continue;
+                        }
+                        out.push((p, k));
+                    }
+                }
+            }
+        }
+        out
     }
 
     /// The farmland at a point in region `r`: (field 0..1, grass strip 0..1:
@@ -203,6 +284,11 @@ impl Continent {
         };
         let (cell, inside) = self.field_in(r, f, x, z);
         if !cell {
+            return (0.0, 0.0);
+        }
+        // An orchard keeps the floor's grass: neither field nor strip.
+        let (cu, cv) = self.farm_cell_of(r, f, x, z);
+        if self.orchard_cell(r, f, cu, cv) {
             return (0.0, 0.0);
         }
         (inside, 1.0 - inside)
