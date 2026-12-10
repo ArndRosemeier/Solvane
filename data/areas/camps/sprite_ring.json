@@ -1,0 +1,15 @@
+{
+  "note": "Knee-high thorn sprites dancing in a ring in a glade or at a thicket's edge, out at dusk.",
+  "id": "sprite_ring",
+  "name": "Forest sprites",
+  "spread_m": 4,
+  "mobs": [
+    {
+      "creature": "forest_sprite",
+      "count": [
+        2,
+        4
+      ]
+    }
+  ]
+}

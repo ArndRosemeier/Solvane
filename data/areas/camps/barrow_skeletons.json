@@ -1,0 +1,15 @@
+{
+  "note": "Ivory watchman skeletons standing guard at the Suncoast barrows and old wall stubs after dusk.",
+  "id": "barrow_skeletons",
+  "name": "Barrow dead",
+  "spread_m": 6,
+  "mobs": [
+    {
+      "creature": "ivory_skeleton",
+      "count": [
+        2,
+        4
+      ]
+    }
+  ]
+}

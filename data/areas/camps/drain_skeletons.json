@@ -1,0 +1,29 @@
+{
+  "note": "Bog-stained dead climb out of Valenport's old drains and shamble along broken walls by night (pockets spec 6).",
+  "id": "drain_skeletons",
+  "name": "Drain skeletons",
+  "patrol": {
+    "legs": [
+      2,
+      3
+    ],
+    "leg_m": [
+      15,
+      35
+    ],
+    "pause_s": [
+      20,
+      40
+    ],
+    "file_m": 3.0
+  },
+  "mobs": [
+    {
+      "creature": "drain_skeleton",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

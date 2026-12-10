@@ -1,0 +1,15 @@
+{
+  "note": "Bog-stained skeletons risen from the Brambleford barrows at night.",
+  "id": "bog_skeletons",
+  "name": "Bog-stained dead",
+  "spread_m": 6,
+  "mobs": [
+    {
+      "creature": "bog_stained_skeleton",
+      "count": [
+        2,
+        3
+      ]
+    }
+  ]
+}

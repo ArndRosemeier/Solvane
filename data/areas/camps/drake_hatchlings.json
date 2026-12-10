@@ -1,0 +1,15 @@
+{
+  "note": "Two or three drake hatchlings basking on sunny ledges by day (Drake Nest).",
+  "id": "drake_hatchlings",
+  "name": "Canyon-drake hatchlings",
+  "spread_m": 6,
+  "mobs": [
+    {
+      "creature": "canyon_drake_hatchling",
+      "count": [
+        2,
+        3
+      ]
+    }
+  ]
+}

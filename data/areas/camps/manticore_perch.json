@@ -1,0 +1,15 @@
+{
+  "note": "A manticore on a mesa ledge or rock tor, dropping on prey at dusk.",
+  "id": "manticore_perch",
+  "name": "Manticore",
+  "spread_m": 2,
+  "mobs": [
+    {
+      "creature": "manticore",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

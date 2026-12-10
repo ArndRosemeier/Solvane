@@ -1,0 +1,29 @@
+{
+  "note": "Air elementals spinning red dust over the pans and dry washes by day, drifting with the wind.",
+  "id": "dust_devils",
+  "name": "Dust-devils",
+  "patrol": {
+    "legs": [
+      3,
+      4
+    ],
+    "leg_m": [
+      60,
+      140
+    ],
+    "pause_s": [
+      2,
+      6
+    ],
+    "file_m": 8.0
+  },
+  "mobs": [
+    {
+      "creature": "dust_devil",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

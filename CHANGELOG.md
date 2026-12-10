@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.230 (2026-12-10)
+- **The new creatures live in Veridia**: 16 camp recipes (`data/areas/camps/`) with habitat profiles (`data/areas/habitats.json`) and region life lines, after the pockets spec (section 6): drain skeletons in Valenport; barrow skeletons and grave-wisps on the Suncoast barrows; forest-sprite rings, snapping turtles, goblin scrap camps and bog-stained dead in Brambleford; a hill giant on the Amber tors; canyon scorpions, giant black scorpions, drake hatchlings and sun-bleached dead in the Red Crags; a stone basilisk, a manticore, a cyclops brute and dust devils in the Bloodsteppe. 38 new groups over the alpha regions (152 in all). The places planner no longer puts a home at a pocket's edge over a region border.
+
 ## 0.229 (2026-12-10)
 - **No more neighbours' forests deep inside a region**: trees pick their region by a sharper blend across borders (a region under a fifth of the weight puts out no trees, the rest weigh cubed), so Pineward's tall ponderosas no longer stand far into Valenport among its stone pines. Test `trees_come_only_from_a_heavy_region`.
 
