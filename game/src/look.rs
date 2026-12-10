@@ -229,6 +229,10 @@ pub struct WaterTint {
     pub refraction: f32,
     pub foam: f32,
     pub caustics: f32,
+    /// How strongly the surface mirrors the sky (1 = clean water; lower for
+    /// scummy bog pools whose own murky colour shows).
+    #[serde(default = "one")]
+    pub reflections: f32,
 }
 
 impl WaterTint {
@@ -242,6 +246,7 @@ impl WaterTint {
             refraction: l.refraction,
             foam: l.foam,
             caustics: l.caustics,
+            reflections: l.reflections,
         }
     }
 
@@ -255,6 +260,7 @@ impl WaterTint {
             refraction: self.refraction,
             foam: self.foam,
             caustics: self.caustics,
+            reflections: self.reflections,
         }
     }
 
@@ -263,7 +269,7 @@ impl WaterTint {
     /// cloud a clear lake.
     pub fn mix<'a>(parts: impl IntoIterator<Item = (Option<&'a WaterTint>, f32)>) -> WaterTint {
         let lake = WaterTint::of(&engine::water::WaterLook::lake());
-        let (mut w, mut ab, mut sc, mut rest) = (0.0f32, [0.0f32; 3], [0.0f32; 3], [0.0f32; 6]);
+        let (mut w, mut ab, mut sc, mut rest) = (0.0f32, [0.0f32; 3], [0.0f32; 3], [0.0f32; 7]);
         for (t, k) in parts {
             if k <= 0.0 {
                 continue;
@@ -281,8 +287,9 @@ impl WaterTint {
                 t.refraction,
                 t.foam,
                 t.caustics,
+                t.reflections,
             ];
-            for i in 0..6 {
+            for i in 0..7 {
                 rest[i] += k * r[i];
             }
         }
@@ -298,6 +305,7 @@ impl WaterTint {
             refraction: rest[3] / w,
             foam: rest[4] / w,
             caustics: rest[5] / w,
+            reflections: rest[6] / w,
         }
     }
 
