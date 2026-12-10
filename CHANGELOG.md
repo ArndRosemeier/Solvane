@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.209 (2026-12-10)
+- **Grom-Vash looks lived in**. Its lanes and yards are red dust and its wheel lines red ruts, the Red Crags' own ground, no longer the grey earth and mud of the green lands' towns (a region recipe can now name its towns' ground: `town_earth`; with it a town's ruts are the region's too). Bones, fallen blocks and dry scrub lie down every street, bone totems stand along them (Engine 0.257), and a low red dust haze hangs over a war town. Arnd: the arena can wait.
+
 ## 0.208 (2026-12-10)
 - **Dynamic regional weather, rare *Star-Ash* nights, and high-altitude Pale Crown shooting stars:**
   - Added data-driven Veridia climate profiles in `data/world/veridia/weather.json` and pure deterministic weather state evaluation + runtime controller in `game/src/weather.rs` (`WeatherFile`, `WeatherState`, `WeatherSystem`, `ShootingStarTrack`), with zero churn to `map.json`, `knowledge.json`, or `atlas.json`.
