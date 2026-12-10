@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.198 (2026-12-10)
+- **Aggro Off holds while you attack** (Arnd: "for testing attacks"). With the GM power on, a mob you hit takes the damage and dies, but never enters the fight: it does not turn on you, chase you, strike back or call its camp. Taunts and healing raise no threat on you, and mobs already fighting someone else ignore you. Your own swings go on as long as you have a living foe targeted. Pets of a GM with Aggro Off count as unnoticed too. One rule in the fight (`Fight::unnoticed`, every pull goes through `aggro`), so co-op guests see the same.
+
 ## 0.197 (2026-12-10)
 - **No more stutter once a second near region borders** (Arnd: "sky and ability bar" slow while running). The haze that eases from region to region never quite settled (it mixes through ln/exp and rounds the ground colour), so it sent Engine a new atmosphere every second, even while standing still, and each one rebuilt the sky on the main thread (12.8 to 14.8 ms in Arnd's hitch.log). `AirFollow` now takes the wanted air once it is within 1% and then sends nothing more. Engine 0.251 (PR 313) also builds a new sky in the background, so real changes at borders no longer stall a frame either.
 

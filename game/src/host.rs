@@ -2789,6 +2789,56 @@ mod tests {
         assert!(!unnoticed(&h), "no GM powers, no Aggro Off");
     }
 
+    /// Aggro Off (GM) holds while the GM attacks (Arnd 2026-12-10: "for
+    /// testing attacks"): the gnoll takes the blows and dies, but never enters
+    /// the fight, turns, chases or strikes back, and its camp stays put.
+    #[test]
+    fn aggro_off_holds_while_the_gm_attacks() {
+        let mut h = host();
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        let my = h.player(me).unwrap().unit;
+        let gnoll = h
+            .spawn_mob("redjaw_scout", 9, [0.0, 0.0, 1.8], 180.0, 0, 0)
+            .unwrap();
+        let mate = h
+            .spawn_mob("redjaw_scout", 9, [4.0, 0.0, 6.0], 180.0, 0, 0)
+            .unwrap();
+        h.apply_intent(me, Intent::Gm(true));
+        h.apply_intent(me, Intent::UseAbility("gm_aggro_off".into()));
+        h.tick();
+        assert!(h.fight().has_tag(my, UNNOTICED_TAG));
+        h.apply_intent(me, Intent::Target(Some(gnoll as u32)));
+        h.apply_intent(me, Intent::AutoAttack(true));
+        h.apply_intent(me, Intent::UseAbility("flash_of_dawn".into()));
+        let full = h.fight().unit(my).hp();
+        let mut ev = vec![];
+        for _ in 0..(120.0 * TICK_HZ) as usize {
+            ev.extend(fight_on(&mut h, me, 1, |_| false));
+            assert!(!h.fight().unit(gnoll).engaged(), "the gnoll never fights");
+            assert!(!h.fight().unit(mate).engaged(), "nor does its camp");
+            if !h.fight().unit(gnoll).alive() {
+                break;
+            }
+        }
+        let hits = ev
+            .iter()
+            .filter(
+                |e| matches!(e, Event::Fight(FightEvent::Hit { target, .. }) if *target == gnoll),
+            )
+            .count();
+        assert!(hits > 0, "the GM's blows land");
+        assert!(!h.fight().unit(gnoll).alive(), "and kill it");
+        assert!(
+            !ev.iter().any(|e| matches!(
+                e,
+                Event::Fight(FightEvent::Swing { unit, .. } | FightEvent::Used { unit, .. })
+                    if *unit == gnoll || *unit == mate
+            )),
+            "nobody strikes back"
+        );
+        assert_eq!(h.fight().unit(my).hp(), full, "the GM is never hurt");
+    }
+
     #[test]
     fn the_fight_bot_pulls_and_kills_a_scout_through_intents() {
         let mut h = host();
