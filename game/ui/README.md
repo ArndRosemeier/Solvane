@@ -61,3 +61,13 @@ for creatures) for the painted style.
   dark and calm overall, low contrast in the centre so menus read on top, darker vignette at the
   edges. Painterly premium game art."
 - Concepts the screen follows: project files `augments/concept/` (a_orbit is the layout).
+
+## The top bar (2026-12-10)
+
+- `icons/menu/<window>.webp`: the top bar's window buttons (game/src/top_bar.rs), 128 px, a gold
+  symbol on dark moon-glass, Meta Muse via OpenRouter, made by `tools/icons/make_menu_icons.py`
+  from the motifs in `tools/icons/menu.json` (raw pictures in project files
+  `items/icons/raw/menu/`). A missing one stops the game at start.
+- Target: project files `top-bar/concept/paintover_1.webp` (Muse repaint of a 0.135 town frame,
+  "add a slim engraved brass rail with eight small moon-glass buttons, key letters under them");
+  the game keeps the compass, so the rail sits between the portrait and the compass.

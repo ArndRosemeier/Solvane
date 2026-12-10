@@ -516,6 +516,8 @@ struct Shown {
 pub struct MapUi {
     pub art: MapArt,
     pub open: bool,
+    /// The key that opens it, as its title names it (follows Settings).
+    pub key: String,
     skin: Arc<UiSkin>,
     tiles: HashMap<(usize, usize, usize), Shown>,
     /// Tiles asked for and not back yet.
@@ -544,6 +546,7 @@ impl MapUi {
         Ok(MapUi {
             art,
             open: false,
+            key: crate::top_bar::key_name(crate::options::Action::Map.default_key()),
             skin: Arc::new(skin),
             tiles: HashMap::new(),
             asked: HashMap::new(),
@@ -563,6 +566,7 @@ impl MapUi {
     /// M (as bound in Settings) opens and shuts the map; Escape shuts it.
     /// Returns whether Escape was used.
     pub fn keys(&mut self, frame: &Frame, me: [f32; 2], map: Key) -> bool {
+        self.key = crate::top_bar::key_name(map);
         let ctx = frame.ui.ctx();
         if ctx.wants_keyboard_input() {
             return false;
@@ -1120,7 +1124,7 @@ impl MapUi {
         ui.label(
             page.min + vec2(34.0, 40.0),
             Align2::LEFT_CENTER,
-            "Veridia",
+            &crate::top_bar::titled("Map of Veridia", &self.key),
             "ink_title",
         );
         ui.label(

@@ -48,6 +48,8 @@ pub struct QuestUi {
     talk_h: f32,
     talk: Option<Talk>,
     pub journal: bool,
+    /// The key that opens it, as its title names it (follows Settings).
+    pub key: String,
     picked: Option<String>,
     /// Short notes (quest taken, 2/4, done) and when they came.
     notes: Vec<(String, f32)>,
@@ -71,6 +73,7 @@ impl QuestUi {
             skin: std::sync::Arc::new(UiSkin::load(ui_dir.join("skin.json"))?),
             talk: None,
             journal: false,
+            key: crate::top_bar::key_name(crate::options::Action::Journal.default_key()),
             picked: None,
             notes: vec![],
         })
@@ -158,6 +161,7 @@ impl QuestUi {
         journal: Key,
         talk: Key,
     ) -> Vec<Intent> {
+        self.key = crate::top_bar::key_name(journal);
         let mut out = vec![];
         if input.pressed(journal) {
             self.journal = !self.journal;
@@ -383,7 +387,15 @@ impl QuestUi {
         let page = ui.book("journal", rect, true);
         let l = page.left.min + vec2(56.0, 44.0);
         let lw = page.left.width() - 112.0;
-        ui.ink_label(&page, l, Align2::LEFT_TOP, "Quests", "ink_title", 0.0, 0.0);
+        ui.ink_label(
+            &page,
+            l,
+            Align2::LEFT_TOP,
+            &crate::top_bar::titled("Quests", &self.key),
+            "ink_title",
+            0.0,
+            0.0,
+        );
         ui.ink_label(
             &page,
             l + vec2(0.0, 44.0),

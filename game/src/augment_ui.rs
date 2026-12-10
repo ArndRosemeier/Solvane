@@ -169,6 +169,8 @@ pub struct AugmentUi {
     rules: &'static Rules,
     ui_dir: PathBuf,
     pub open: bool,
+    /// The key that opens it, as its title names it (follows Settings).
+    pub key: String,
     picked: Option<String>,
     /// The picks being edited for `picked`.
     draft: Vec<String>,
@@ -271,6 +273,7 @@ impl AugmentUi {
             rules,
             ui_dir: ui_dir.to_path_buf(),
             open: false,
+            key: crate::top_bar::key_name(crate::options::Action::Augments.default_key()),
             picked: None,
             draft: vec![],
             confirm: false,
@@ -317,8 +320,15 @@ impl AugmentUi {
         out
     }
 
+    /// Opens or shuts the book (the top bar's button).
+    pub fn set_open(&mut self, open: bool) {
+        self.open = open;
+        self.confirm = false;
+    }
+
     /// K (as bound in Settings) opens and closes the book, Escape closes it.
     pub fn keys(&mut self, input: &Input, ctx: &engine::egui::Context, book: Key) {
+        self.key = crate::top_bar::key_name(book);
         if input.pressed(book) {
             self.open = !self.open;
             self.confirm = false;
@@ -458,7 +468,7 @@ impl AugmentUi {
         ui.label_faded(
             pos2(60.0, 52.0),
             Align2::LEFT_CENTER,
-            "Augments",
+            &crate::top_bar::titled("Augments", &self.key),
             "title",
             fade,
         );
