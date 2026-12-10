@@ -50,10 +50,19 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("road_signpost", "pockets/prop_road_signpost.glb"),
     ("concord_milestone", "pockets/prop_concord_milestone.glb"),
     ("waypost_lantern", "pockets/prop_waypost_lantern.glb"),
-    ("timber_warning_post", "pockets/prop_timber_warning_post.glb"),
+    (
+        "timber_warning_post",
+        "pockets/prop_timber_warning_post.glb",
+    ),
     ("plank_footbridge", "pockets/prop_plank_footbridge.glb"),
-    ("concord_column_base", "pockets/prop_concord_column_base.glb"),
-    ("concord_column_drum", "pockets/prop_concord_column_drum.glb"),
+    (
+        "concord_column_base",
+        "pockets/prop_concord_column_base.glb",
+    ),
+    (
+        "concord_column_drum",
+        "pockets/prop_concord_column_drum.glb",
+    ),
     ("stone_cairn", "pockets/prop_stone_cairn.glb"),
     ("shelf_fungi", "pockets/prop_shelf_fungi.glb"),
     ("cart", "pockets/prop_cart.glb"),
@@ -117,7 +126,12 @@ fn apply_rock_growth(r: &mut RockModel, g: Growth) -> EngineResult<()> {
     Ok(())
 }
 
-fn apply_rock_layer(r: &mut RockModel, layer: &TextureLayer, tile_m: f32, roughness: f32) -> EngineResult<()> {
+fn apply_rock_layer(
+    r: &mut RockModel,
+    layer: &TextureLayer,
+    tile_m: f32,
+    roughness: f32,
+) -> EngineResult<()> {
     let sm = SurfaceMaterial {
         roughness,
         ..SurfaceMaterial::DEFAULT
@@ -248,7 +262,8 @@ impl PocketAssets {
         // 1. Load & prepare all 16 QA-green AssetGenerator .glb props.
         let mut props = BTreeMap::new();
         for &(key, rel) in POCKET_PROP_FILES {
-            let mesh = Model::load_with(props_root.join(rel), props_root, &EngineLimits::default())?;
+            let mesh =
+                Model::load_with(props_root.join(rel), props_root, &EngineLimits::default())?;
             props.insert(key, mesh.prepare());
         }
 
@@ -791,7 +806,8 @@ impl PocketWorld {
                 }
                 for &(line_id, base_col, base_glow) in &site.seam_lines {
                     if let Some(line) = world.fx_lines_mut().get_mut(line_id) {
-                        line.glow = (base_glow * (1.0 + 0.26 * want)).min(crate::weather::MAX_HDR_GLOW);
+                        line.glow =
+                            (base_glow * (1.0 + 0.26 * want)).min(crate::weather::MAX_HDR_GLOW);
                         line.color = blend_color(base_col, silver, want * 0.40);
                     }
                 }
@@ -1015,13 +1031,7 @@ pub fn milestone_inspectable(ms: &Milestone) -> Inspectable {
 fn roman_numeral(n: u32) -> String {
     let mut v = n.max(1);
     let mut out = String::new();
-    for (num, sym) in [
-        (10, "X"),
-        (9, "IX"),
-        (5, "V"),
-        (4, "IV"),
-        (1, "I"),
-    ] {
+    for (num, sym) in [(10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")] {
         while v >= num {
             out.push_str(sym);
             v -= num;
@@ -1117,7 +1127,15 @@ impl PocketInspectUi {
             );
             let l = rect.min + vec2(40.0, 36.0);
             let w = rect.width() - 80.0;
-            ui.ink_label(&page, l, Align2::LEFT_TOP, &item.title, "ink_title", 0.0, 0.0);
+            ui.ink_label(
+                &page,
+                l,
+                Align2::LEFT_TOP,
+                &item.title,
+                "ink_title",
+                0.0,
+                0.0,
+            );
             if !item.subtitle.is_empty() {
                 ui.ink_label(
                     &page,
@@ -1242,7 +1260,11 @@ fn place_standing_snag(
     root_tint: Color,
     bleached: bool,
 ) {
-    let stump_family = if bleached { "bleached_stump" } else { "pine_stump" };
+    let stump_family = if bleached {
+        "bleached_stump"
+    } else {
+        "pine_stump"
+    };
     let log_family = if bleached { "bleached_log" } else { "pine_log" };
     // 1. Flared natural root stump seated into the ground.
     batch.lod(
@@ -1250,11 +1272,19 @@ fn place_standing_snag(
         variant,
         Place::new(at[0], y - 0.14, at[1])
             .with_yaw_deg(yaw_deg)
-            .with_stretch(Vec3::new(thickness * 1.45, thickness * 1.35, thickness * 1.45))
+            .with_stretch(Vec3::new(
+                thickness * 1.45,
+                thickness * 1.35,
+                thickness * 1.45,
+            ))
             .with_tint(root_tint),
     );
     // 2. Upright bark-textured trunk (log_model rolled ~90 deg along +Y).
-    let set = if bleached { &assets.bleached_log } else { &assets.pine_log };
+    let set = if bleached {
+        &assets.bleached_log
+    } else {
+        &assets.pine_log
+    };
     let lod = &set[variant % set.len()];
     let sx = (tall_m / lod.length_x.max(1.0)).clamp(0.7, 3.2);
     let actual_len = sx * lod.length_x;
@@ -1336,19 +1366,49 @@ fn build_sheared_ring_terrace(
             let q10 = Vec3::new(a0.cos() * r_out, y_top, a0.sin() * r_out);
             let q11 = Vec3::new(a1.cos() * r_out, y_top, a1.sin() * r_out);
             // Top tread, inner riser, outer wall (outward normals)
-            crate::land::quad(&mut ashlar, &Mat4::IDENTITY, [p10, p11, q11, q10], Vec3::Y, stone_col)?;
+            crate::land::quad(
+                &mut ashlar,
+                &Mat4::IDENTITY,
+                [p10, p11, q11, q10],
+                Vec3::Y,
+                stone_col,
+            )?;
             let n_in = Vec3::new(-amid.cos(), 0.0, -amid.sin());
-            crate::land::quad(&mut ashlar, &Mat4::IDENTITY, [p00, p01, p11, p10], n_in, stone_col)?;
+            crate::land::quad(
+                &mut ashlar,
+                &Mat4::IDENTITY,
+                [p00, p01, p11, p10],
+                n_in,
+                stone_col,
+            )?;
             let n_out = Vec3::new(amid.cos(), 0.0, amid.sin());
-            crate::land::quad(&mut ashlar, &Mat4::IDENTITY, [q01, q00, q10, q11], n_out, stone_col)?;
+            crate::land::quad(
+                &mut ashlar,
+                &Mat4::IDENTITY,
+                [q01, q00, q10, q11],
+                n_out,
+                stone_col,
+            )?;
             // Solid stone end-caps wherever the ring terminates at the entry stair openings.
             if is_gap((i + segs - 1) % segs) {
                 let n_start = Vec3::new(a0.sin(), 0.0, -a0.cos());
-                crate::land::quad(&mut ashlar, &Mat4::IDENTITY, [q00, p00, p10, q10], n_start, stone_col)?;
+                crate::land::quad(
+                    &mut ashlar,
+                    &Mat4::IDENTITY,
+                    [q00, p00, p10, q10],
+                    n_start,
+                    stone_col,
+                )?;
             }
             if is_gap((i + 1) % segs) {
                 let n_end = Vec3::new(-a1.sin(), 0.0, a1.cos());
-                crate::land::quad(&mut ashlar, &Mat4::IDENTITY, [p01, q01, q11, p11], n_end, stone_col)?;
+                crate::land::quad(
+                    &mut ashlar,
+                    &Mat4::IDENTITY,
+                    [p01, q01, q11, p11],
+                    n_end,
+                    stone_col,
+                )?;
             }
         }
     }
@@ -1677,7 +1737,10 @@ fn spawn_crown_scar(
             .with_yaw_deg(p.spec.yaw_deg + 165.0)
             .with_scale(1.18),
     );
-    world.add_collider_box(Place::new(anchor[0], ay + 0.75, anchor[1]), Vec3::new(0.32, 0.85, 0.32))?;
+    world.add_collider_box(
+        Place::new(anchor[0], ay + 0.75, anchor[1]),
+        Vec3::new(0.32, 0.85, 0.32),
+    )?;
     for &(ox, oz, s) in &[(1.45, -0.55, 1.15), (-1.25, -0.75, 0.95)] {
         let rp = [anchor[0] + ox, anchor[1] + oz];
         batch.lod(
@@ -1788,7 +1851,11 @@ fn spawn_steaming_terraces(
         let y = height(pt[0], pt[1]);
         let s = rng.range([1.25, 2.35]);
         batch.lod(
-            if i % 2 == 0 { "granite_boulder" } else { "granite_slab" },
+            if i % 2 == 0 {
+                "granite_boulder"
+            } else {
+                "granite_slab"
+            },
             i,
             Place::new(pt[0], y - 0.58 * s, pt[1])
                 .with_yaw_deg(rng.range([0.0, 360.0]))
@@ -1841,7 +1908,10 @@ fn spawn_steaming_terraces(
             .with_yaw_deg(p.spec.yaw_deg + 15.0)
             .with_scale(1.18),
     );
-    world.add_collider_box(Place::new(anchor[0], ay + 0.55, anchor[1]), Vec3::new(0.55, 0.65, 0.55))?;
+    world.add_collider_box(
+        Place::new(anchor[0], ay + 0.55, anchor[1]),
+        Vec3::new(0.55, 0.65, 0.55),
+    )?;
 
     let lp = p.world_xz(-p.spec.radius_m * 0.32, p.spec.radius_m * 0.60);
     let ly = height(lp[0], lp[1]);
@@ -1851,7 +1921,11 @@ fn spawn_steaming_terraces(
             .with_yaw_deg(p.spec.yaw_deg + 90.0)
             .with_scale(1.05),
     );
-    world.add_lamp(Lamp::fire(Vec3::new(lp[0], ly + 2.05, lp[1])).intensity(3.0).range(9.5))?;
+    world.add_lamp(
+        Lamp::fire(Vec3::new(lp[0], ly + 2.05, lp[1]))
+            .intensity(3.0)
+            .range(9.5),
+    )?;
 
     let br_pt = p.world_xz(-p.spec.radius_m * 0.14, p.spec.radius_m * 0.62);
     let by = height(br_pt[0], br_pt[1]);
@@ -1923,7 +1997,11 @@ fn spawn_pale_rot_grove(
                 Place::new(fx, fy, fz)
                     .with_yaw_deg(fungi_yaw)
                     .with_scale(rng.range([0.85, 1.32]))
-                    .with_tint(if k % 3 == 0 { violet_fungi } else { amber_fungi }),
+                    .with_tint(if k % 3 == 0 {
+                        violet_fungi
+                    } else {
+                        amber_fungi
+                    }),
             );
         }
     }
@@ -2043,7 +2121,12 @@ fn spawn_pale_rot_grove(
                 .with_scale(1.1)
                 .with_tint(col),
         );
-        world.add_lamp(Lamp::point(Vec3::new(pt[0], y + 0.55, pt[1]), col, intensity, range))?;
+        world.add_lamp(Lamp::point(
+            Vec3::new(pt[0], y + 0.55, pt[1]),
+            col,
+            intensity,
+            range,
+        ))?;
     }
 
     // 6. Foreground human-scale anchor: QA-green `prop_cart.glb` (abandoned mossy
@@ -2064,7 +2147,10 @@ fn spawn_pale_rot_grove(
             .with_yaw_deg(p.spec.yaw_deg + 20.0)
             .with_scale(1.0),
     );
-    world.add_collider_box(Place::new(anchor[0], ay + 0.7, anchor[1]), Vec3::new(1.3, 0.8, 1.0))?;
+    world.add_collider_box(
+        Place::new(anchor[0], ay + 0.7, anchor[1]),
+        Vec3::new(1.3, 0.8, 1.0),
+    )?;
     Ok(())
 }
 
@@ -2263,7 +2349,11 @@ fn spawn_glass_orchard(
         let pt = p.world_xz(lx, lz);
         let y = height(pt[0], pt[1]);
         batch.lod(
-            if is_acacia { "glass_acacia" } else { "glass_juniper" },
+            if is_acacia {
+                "glass_acacia"
+            } else {
+                "glass_juniper"
+            },
             ti,
             Place::new(pt[0], y - 0.14, pt[1])
                 .with_yaw_deg(p.spec.yaw_deg + yaw)
@@ -2312,7 +2402,11 @@ fn spawn_glass_orchard(
         let y = height(pt[0], pt[1]);
         let s = rng.range([1.1, 2.2]);
         batch.lod(
-            if i % 2 == 0 { "granite_slab" } else { "granite_boulder" },
+            if i % 2 == 0 {
+                "granite_slab"
+            } else {
+                "granite_boulder"
+            },
             i,
             Place::new(pt[0], y - 0.38 * s, pt[1])
                 .with_yaw_deg(rng.range([0.0, 360.0]))
@@ -2332,7 +2426,10 @@ fn spawn_glass_orchard(
             .with_scale(1.38)
             .with_tint(rgb(212, 136, 94)),
     );
-    world.add_collider_box(Place::new(anchor[0], ay + 0.65, anchor[1]), Vec3::new(0.65, 0.75, 0.65))?;
+    world.add_collider_box(
+        Place::new(anchor[0], ay + 0.65, anchor[1]),
+        Vec3::new(0.65, 0.75, 0.65),
+    )?;
     Ok(())
 }
 
@@ -2385,7 +2482,16 @@ fn spawn_wildfire_scar(
         let ang = rng.range([-0.48, 0.48]);
         let a = p.world_xz(lx - ang.sin() * half, lz - ang.cos() * half);
         let b = p.world_xz(lx + ang.sin() * half, lz + ang.cos() * half);
-        place_fallen_log(batch, assets, i, a, b, rng.range([0.8, 1.2]), char_bark, height);
+        place_fallen_log(
+            batch,
+            assets,
+            i,
+            a,
+            b,
+            rng.range([0.8, 1.2]),
+            char_bark,
+            height,
+        );
     }
     for i in 0..8 {
         let lx = rng.range([-r * 0.75, r * 0.75]);
@@ -2461,7 +2567,10 @@ fn spawn_wildfire_scar(
             .with_scale(1.38)
             .with_tint(rgb(174, 158, 140)),
     );
-    world.add_collider_box(Place::new(anchor[0], ay + 0.8, anchor[1]), Vec3::new(0.28, 0.9, 0.28))?;
+    world.add_collider_box(
+        Place::new(anchor[0], ay + 0.8, anchor[1]),
+        Vec3::new(0.28, 0.9, 0.28),
+    )?;
     let rp = [anchor[0] - 1.5, anchor[1] + 0.4];
     batch.lod(
         "granite_boulder",
@@ -2522,7 +2631,10 @@ fn spawn_felled_barricade(
     batch: &mut InstanceBatch,
 ) -> EngineResult<()> {
     let timber = rgb(162, 138, 112);
-    for (i, &(lz, thick)) in [(-0.45, 1.15), (0.35, 1.05), (0.0, 0.95)].iter().enumerate() {
+    for (i, &(lz, thick)) in [(-0.45, 1.15), (0.35, 1.05), (0.0, 0.95)]
+        .iter()
+        .enumerate()
+    {
         let a = p.world_xz(-3.6, lz);
         let b = p.world_xz(3.6, lz + 0.3);
         place_fallen_log(batch, assets, i, a, b, thick, timber, height);
@@ -2567,7 +2679,10 @@ fn spawn_redjaw_warning(
             .with_scale(1.35),
     );
     let [cx, cz] = p.spec.at;
-    world.add_collider_box(Place::new(cx, height(cx, cz) + 1.2, cz), Vec3::new(0.45, 1.3, 0.45))?;
+    world.add_collider_box(
+        Place::new(cx, height(cx, cz) + 1.2, cz),
+        Vec3::new(0.45, 1.3, 0.45),
+    )?;
     Ok(())
 }
 
@@ -2601,7 +2716,11 @@ fn spawn_lumber_stack(
                 row * 3 + i,
                 Place::new(mid.x, mid.y, mid.z)
                     .with_yaw_deg(yaw)
-                    .with_stretch(Vec3::new((len / lod.length_x.max(1.0)).clamp(0.5, 2.0), 0.92, 0.92))
+                    .with_stretch(Vec3::new(
+                        (len / lod.length_x.max(1.0)).clamp(0.5, 2.0),
+                        0.92,
+                        0.92,
+                    ))
                     .with_tint(peeled),
             );
         }
@@ -2802,7 +2921,10 @@ mod tests {
         assert!(charting.chart.places.contains("crown_scar"));
 
         let reward = discovery_xp_for(&plan, "crown_scar");
-        assert!(reward >= 15.0 && reward <= 45.0, "modest discovery xp: {reward}");
+        assert!(
+            reward >= 15.0 && reward <= 45.0,
+            "modest discovery xp: {reward}"
+        );
         assert!(host.discover_with_xp(me, "crown_scar", &crown.spec.name, reward));
         let xp_after = host.player(me).unwrap().kit.xp;
         assert!(
@@ -2836,7 +2958,11 @@ mod tests {
         assert!(!clue.body.is_empty());
         assert!(clue.body.contains("leagues") || clue.body.contains("paces"));
 
-        let ms = plan.wayfinding.milestones.first().expect("a Concord milestone");
+        let ms = plan
+            .wayfinding
+            .milestones
+            .first()
+            .expect("a Concord milestone");
         let ms_clue = milestone_inspectable(ms);
         assert!(ms_clue.title.starts_with("Concord Milestone "));
         assert!(ms_clue.body.contains(&ms.near_place));

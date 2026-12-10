@@ -1069,6 +1069,9 @@ pub struct FamilyDef {
     /// Always-on statuses (toggles): auras, reactive bodies (an ooze's caustic touch).
     #[serde(default)]
     pub passives: Vec<StatusDef>,
+    /// Its weapon shoots (bows, crossbows): auto-attacks reach 30 m.
+    #[serde(default)]
+    pub ranged: bool,
     /// Mechanics of this family that the rules do not model yet, said plainly.
     #[serde(default)]
     pub unsupported: Vec<String>,

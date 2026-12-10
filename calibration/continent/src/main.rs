@@ -73,9 +73,8 @@ fn main() -> EngineResult<()> {
     let data = root().join("../../data");
     let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").map_err(bad)?);
     let base_c = solvane_game::land::continent(&data, "veridia", Some(area.clone()), 8.0)?;
-    let pockets_plan = Arc::new(
-        solvane_areas::pockets::PocketPlan::load(&data, "veridia", &base_c).map_err(bad)?,
-    );
+    let pockets_plan =
+        Arc::new(solvane_areas::pockets::PocketPlan::load(&data, "veridia", &base_c).map_err(bad)?);
     let c = Arc::new(base_c.with_pockets(pockets_plan.clone()));
     if setting("CONT_DUMP_CAMERAS").is_some() {
         let ground = |p: [f32; 2]| c.height(p[0], p[1]);
@@ -163,8 +162,7 @@ fn main() -> EngineResult<()> {
         solvane_game::weather::WeatherFile::load(&data.join("world/veridia/weather.json"))
             .map_err(bad)?;
     let weather_override = solvane_game::weather::WeatherOverride::from_env().map_err(bad)?;
-    let mut weather_sys =
-        solvane_game::weather::WeatherSystem::new(weather_file, weather_override);
+    let mut weather_sys = solvane_game::weather::WeatherSystem::new(weather_file, weather_override);
     let suncoast_light = light.region("suncoast_downs").map_err(bad)?.clone();
     let base_air = suncoast_light
         .atmosphere
@@ -192,9 +190,7 @@ fn main() -> EngineResult<()> {
                         .with_weather(init_wx.sky_weather(base_air.is_some(), 0.0)),
                 ));
                 world.set_wind(init_wx.wind)?;
-                world.set_eye_adaptation(Some(
-                    EyeAdaptation::default().range(1.0, eye_brighter)?,
-                ));
+                world.set_eye_adaptation(Some(EyeAdaptation::default().range(1.0, eye_brighter)?));
                 // The game's day/night grade, so shots look as the game does.
                 if base_air.is_some() {
                     world.set_color_grade(ColorGrade {
@@ -361,9 +357,9 @@ fn main() -> EngineResult<()> {
                     .map(|(r, w)| (light.air.get(&c.map.regions[r].biome).unwrap_or(base), w));
                 let region_want =
                     solvane_game::look::Air::mix(parts).unwrap_or_else(|| base.clone());
-                let pocket_want = pocket_world
-                    .as_ref()
-                    .map_or(region_want.clone(), |pw| pw.pocket_air_blend(&region_want, eye));
+                let pocket_want = pocket_world.as_ref().map_or(region_want.clone(), |pw| {
+                    pw.pocket_air_blend(&region_want, eye)
+                });
                 let want = wx.state.modulate_air(&pocket_want);
                 // A jump between tour stops (or the first frame) shows the new air at once.
                 let jumped = last_eye.is_none_or(|l| l.distance(eye) > 50.0);
@@ -441,8 +437,12 @@ fn pocket_camera(
         (PocketKind::CrownScar, _) => ([r * 0.56, r * 0.36], 2.5, [-r * 0.10, r * 0.16], 1.8),
         // 2. Ochre Springs: foreground footbridge/cairn/lantern + cascading pools, plus 2 eye-height rim walks.
         (PocketKind::SteamingTerraces, 0) => ([-r * 0.18, r * 0.94], 5.2, [0.0, -r * 0.08], 1.6),
-        (PocketKind::SteamingTerraces, 1) => ([r * 0.64, r * 0.24], 2.5, [-r * 0.12, -r * 0.12], 1.6),
-        (PocketKind::SteamingTerraces, _) => ([-r * 0.56, -r * 0.44], 2.5, [r * 0.10, r * 0.20], 1.8),
+        (PocketKind::SteamingTerraces, 1) => {
+            ([r * 0.64, r * 0.24], 2.5, [-r * 0.12, -r * 0.12], 1.6)
+        }
+        (PocketKind::SteamingTerraces, _) => {
+            ([-r * 0.56, -r * 0.44], 2.5, [r * 0.10, r * 0.20], 1.8)
+        }
         // 3. The Pale-Rot Hollow: rim hero framing mossy cart + bleached snags + hollow floor, plus 2 walks.
         (PocketKind::PaleRotGrove, 0) => ([0.0, r * 0.86], 3.8, [0.0, -r * 0.10], 2.2),
         (PocketKind::PaleRotGrove, 1) => ([-r * 0.62, -r * 0.30], 2.5, [r * 0.16, r * 0.26], 1.7),
@@ -457,8 +457,18 @@ fn pocket_camera(
         (PocketKind::GlassOrchard, _) => ([r * 0.48, -r * 0.56], 2.5, [-r * 0.16, r * 0.16], 2.0),
         // 6. The Cinder Swath: uphill warning post + downhill burn swath + fireweed margins, plus 2 walks.
         (PocketKind::WildfireScar, 0) => ([r * 0.08, -r * a * 0.72], 3.8, [0.0, r * a * 0.24], 2.2),
-        (PocketKind::WildfireScar, 1) => ([-r * 0.58, -r * a * 0.22], 2.5, [r * 0.15, r * a * 0.25], 2.0),
-        (PocketKind::WildfireScar, _) => ([r * 0.56, r * a * 0.34], 2.5, [-r * 0.10, -r * a * 0.28], 2.2),
+        (PocketKind::WildfireScar, 1) => (
+            [-r * 0.58, -r * a * 0.22],
+            2.5,
+            [r * 0.15, r * a * 0.25],
+            2.0,
+        ),
+        (PocketKind::WildfireScar, _) => (
+            [r * 0.56, r * a * 0.34],
+            2.5,
+            [-r * 0.10, -r * a * 0.28],
+            2.2,
+        ),
         // Fallback for vignettes.
         (_, 0) => ([0.0, r * 0.9], 3.5, [0.0, 0.0], 1.5),
         (_, 1) => ([r * 0.75, 0.0], 2.5, [0.0, 0.0], 1.5),
@@ -468,6 +478,8 @@ fn pocket_camera(
     let l_xz = pk.world_xz(l_loc[0], l_loc[1]);
     let ey = ground(e_xz).max(0.0) + e_h;
     let ly = ground(l_xz).max(0.0) + l_h;
-    (Vec3::new(e_xz[0], ey, e_xz[1]), Vec3::new(l_xz[0], ly, l_xz[1]))
+    (
+        Vec3::new(e_xz[0], ey, e_xz[1]),
+        Vec3::new(l_xz[0], ly, l_xz[1]),
+    )
 }
-

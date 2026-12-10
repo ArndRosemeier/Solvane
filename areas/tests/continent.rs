@@ -17,10 +17,11 @@ fn veridia() -> &'static Continent {
         let patch = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").expect("patch"));
         // The regions' recipes as the game has them (their relief shapes the
         // land), without the game's landforms (mesas).
-        let mut recipes = solvane_areas::recipes::RegionRecipes::load(&data, "veridia", &map, |_| {
-            Arc::new(Cone) as Arc<dyn solvane_areas::recipes::Landform>
-        })
-        .expect("recipes");
+        let mut recipes =
+            solvane_areas::recipes::RegionRecipes::load(&data, "veridia", &map, |_| {
+                Arc::new(Cone) as Arc<dyn solvane_areas::recipes::Landform>
+            })
+            .expect("recipes");
         recipes.landforms = vec![None; map.regions.len()];
         Continent::with_recipes(map, Some(patch), 32.0, recipes)
     })
@@ -416,7 +417,10 @@ fn suncoast_fields_stand_by_the_roads_with_walls_round_them() {
     }
     assert!(near > 20, "samples beside Suncoast roads: {near}");
     let share = field as f32 / near as f32;
-    assert!((0.15..0.8).contains(&share), "field share beside roads {share}");
+    assert!(
+        (0.15..0.8).contains(&share),
+        "field share beside roads {share}"
+    );
     // A tile by a farmed road has walls or hedges, each piece short and
     // clear of the road.
     let mut pieces = 0;
@@ -433,11 +437,17 @@ fn suncoast_fields_stand_by_the_roads_with_walls_round_them() {
                 assert!(len < most, "a wall or hedge piece is short: {len}");
                 let mid = [(b.from[0] + b.to[0]) * 0.5, (b.from[1] + b.to[1]) * 0.5];
                 let rd = c.road_at(mid[0], mid[1]);
-                assert!(rd.is_none_or(|r| r.distance > r.width_m * 0.5 + 2.0), "off the road");
+                assert!(
+                    rd.is_none_or(|r| r.distance > r.width_m * 0.5 + 2.0),
+                    "off the road"
+                );
             }
         }
     }
-    assert!(pieces > 50, "field walls and hedges by Suncoast roads: {pieces}");
+    assert!(
+        pieces > 50,
+        "field walls and hedges by Suncoast roads: {pieces}"
+    );
 }
 
 /// Arnd (2026-12-10): no big, completely flat regions; flats stay, but with

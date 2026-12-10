@@ -107,14 +107,20 @@ pub enum PocketKind {
 pub enum PocketTerrain {
     None,
     /// Concave crater/hollow depression with an optional raised outer rim.
-    Bowl { depth_m: f32, rim_m: f32 },
+    Bowl {
+        depth_m: f32,
+        rim_m: f32,
+    },
     /// Level circular/elliptical terrace pad around the pocket center.
     Pad {
         #[serde(default = "default_one")]
         blend: f32,
     },
     /// Stepped descending limestone/travertine basins along `yaw_deg`.
-    Terrace { steps: u32, drop_m: f32 },
+    Terrace {
+        steps: u32,
+        drop_m: f32,
+    },
 }
 
 impl Default for PocketTerrain {
@@ -358,8 +364,7 @@ impl PlannedPocket {
                 // hump around u = 0.68, seamlessly fading to natural `h` by u = 1.0.
                 let bowl = -depth_m * (1.0 - smoothstep(0.0, 0.64, u).powf(1.55));
                 let rim_band = ((u - 0.68) / 0.15).powi(2);
-                let rim_noise =
-                    1.0 + 0.18 * fbm2(self.spec.seed ^ 0x71A1, x / 9.0, z / 9.0, 2);
+                let rim_noise = 1.0 + 0.18 * fbm2(self.spec.seed ^ 0x71A1, x / 9.0, z / 9.0, 2);
                 let rim = rim_m * (-rim_band).exp() * rim_noise * (1.0 - smoothstep(0.84, 1.0, u));
                 let target = self.center_y + bowl + rim;
                 let blend = 1.0 - smoothstep(0.68, 1.0, u);
@@ -685,8 +690,8 @@ impl PocketPlan {
                 PocketKind::SteamingTerraces => {
                     let (lx, lz) = p.local(x, z);
                     for b in p.terrace_basins() {
-                        let e = ((lx - b.local[0]) / b.radii[0])
-                            .hypot((lz - b.local[1]) / b.radii[1]);
+                        let e =
+                            ((lx - b.local[0]) / b.radii[0]).hypot((lz - b.local[1]) / b.radii[1]);
                         if e < 0.92 {
                             return Some(b.water_y);
                         }
@@ -892,7 +897,14 @@ fn plan_wayfinding(
                 "settlement" | "way_spire" | "dungeon" | "star_circle"
             )
         })
-        .map(|p| (p.id.clone(), p.name.clone(), p.at, p.footprint_m.unwrap_or(40.0)))
+        .map(|p| {
+            (
+                p.id.clone(),
+                p.name.clone(),
+                p.at,
+                p.footprint_m.unwrap_or(40.0),
+            )
+        })
         .collect();
 
     // 1. Discover road junctions where 2+ roads meet within 25 m.
@@ -1052,10 +1064,7 @@ fn plan_wayfinding(
                     let p = [on_road[0] + nx * off, on_road[1] + nz * off];
                     let clear_sign = signposts.iter().all(|sp| dist(sp.at, p) > 25.0);
                     let clear_other = milestones.iter().all(|m| dist(m.at, p) > 120.0);
-                    if clear_sign
-                        && clear_other
-                        && wayfinding_clear(c, pockets, spec, p, 1.4)
-                    {
+                    if clear_sign && clear_other && wayfinding_clear(c, pockets, spec, p, 1.4) {
                         let face_yaw = yaw_deg_of(on_road[0] - p[0], on_road[1] - p[1]);
                         cand = Some((p, face_yaw));
                         break;
