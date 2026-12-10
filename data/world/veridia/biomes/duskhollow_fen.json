@@ -100,8 +100,8 @@
       "clump_m": 6.5,
       "clump_strength": 0.72,
       "colors": [
-        "#7A6236",
-        "#4E3E24"
+        "#9A7640",
+        "#6B4E2A"
       ],
       "roughness": 0.8,
       "wind": 0.06,
@@ -126,21 +126,21 @@
       "clump_m": 6.0,
       "clump_strength": 0.85,
       "colors": [
-        "#9C8A66",
-        "#6A5038"
+        "#B39670",
+        "#7D5B3C"
       ],
       "roughness": 0.68,
       "wind": 0.0,
       "seed": 405
     },
     {
-      "note": "Reeds in some of the black pools, open water between (the patch's reed rule).",
+      "note": "Reeds in the black pools (the patch's reed rule).",
       "kind": "reed",
       "roles": [
         "bank"
       ],
       "min_layer_weight": 0.35,
-      "density": 0.22,
+      "density": 0.45,
       "spacing_m": 0.75,
       "scale": [
         0.75,
@@ -155,8 +155,8 @@
       "clump_m": 6.0,
       "clump_strength": 0.68,
       "colors": [
-        "#6E6A3A",
-        "#8C7A48"
+        "#566A3C",
+        "#837B4E"
       ],
       "roughness": 0.74,
       "wind": 0.95,
