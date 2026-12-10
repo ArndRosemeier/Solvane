@@ -248,6 +248,13 @@ fn main() -> EngineResult<()> {
             if let Some(pw) = pocket_world.as_mut() {
                 pw.update(world, eye, hour, frame.dt)?;
             }
+            solvane_game::look::WaterTint::follow(
+                world,
+                &light.water,
+                c.regions_at(eye.x, eye.z)
+                    .into_iter()
+                    .map(|(r, w)| (c.map.regions[r].biome.as_str(), w)),
+            );
             if let Some(base) = &base_air {
                 let parts = c
                     .regions_at(eye.x, eye.z)

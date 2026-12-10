@@ -10,11 +10,11 @@
       "set": "pine_moss",
       "tile_m": 2.5
     },
-    "scrub_share": 0.35,
-    "scrub_m": 18.0,
-    "tufts": 0.5,
+    "scrub_share": 0.5,
+    "scrub_m": 12.0,
+    "tufts": 0.3,
     "top": {
-      "set": "peat_moss",
+      "set": "pine_moss",
       "tile_m": 2.5
     },
     "outcrops": 0.0,
@@ -51,19 +51,22 @@
       0.35,
       0.7
     ],
-    "green": 0.6
+    "green": 0.15
   },
   "relief": {
-    "note": "Sedge hummocks up to 2 m between black pools of standing water, peat banks in low 1 m steps, slow swells.",
+    "note": "A bog of many small black pools (hollows of their own 13 m size) between moss and sedge hummocks up to 1.6 m; in a third of it the pools join into a maze of water with narrow winding peat ridges; peat banks in low 1 m steps, slow swells.",
     "swell_m": 2.5,
     "swell_scale_m": 220.0,
-    "knoll_m": 2.0,
+    "knoll_m": 1.6,
     "knoll_scale_m": 26.0,
-    "knoll_cover": 0.55,
+    "knoll_cover": 0.5,
     "terrace_m": 1.0,
     "terrace_bank": 0.15,
-    "hollows": 0.9,
-    "hollow_m": 1.0
+    "hollows": 0.92,
+    "hollow_m": 1.0,
+    "hollow_scale_m": 13.0,
+    "pool_from": 0.3,
+    "maze": 0.35
   },
   "scatter": {
     "tree": "fen_oak",
@@ -97,8 +100,8 @@
       "clump_m": 6.5,
       "clump_strength": 0.72,
       "colors": [
-        "#9A7640",
-        "#6B4E2A"
+        "#7A6236",
+        "#4E3E24"
       ],
       "roughness": 0.8,
       "wind": 0.06,
@@ -123,21 +126,21 @@
       "clump_m": 6.0,
       "clump_strength": 0.85,
       "colors": [
-        "#B39670",
-        "#7D5B3C"
+        "#9C8A66",
+        "#6A5038"
       ],
       "roughness": 0.68,
       "wind": 0.0,
       "seed": 405
     },
     {
-      "note": "Reeds in the black pools (the patch's reed rule).",
+      "note": "Reeds in some of the black pools, open water between (the patch's reed rule).",
       "kind": "reed",
       "roles": [
         "bank"
       ],
       "min_layer_weight": 0.35,
-      "density": 0.45,
+      "density": 0.22,
       "spacing_m": 0.75,
       "scale": [
         0.75,
@@ -152,8 +155,8 @@
       "clump_m": 6.0,
       "clump_strength": 0.68,
       "colors": [
-        "#566A3C",
-        "#837B4E"
+        "#6E6A3A",
+        "#8C7A48"
       ],
       "roughness": 0.74,
       "wind": 0.95,

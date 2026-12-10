@@ -92,6 +92,19 @@ pub struct ReliefSpec {
     /// How deep the hollows dip, metres.
     #[serde(default)]
     pub hollow_m: f32,
+    /// The hollows' own size, metres: small for a bog of many little
+    /// pools. Left out: they lie between the knolls, at the knolls' size.
+    /// With a size of their own they keep off the knolls' tops.
+    #[serde(default)]
+    pub hollow_scale_m: Option<f32>,
+    /// How far into a hollow (0..1, 1 its deepest) still water starts:
+    /// lower gives more and wider pools.
+    #[serde(default = "pool_from")]
+    pub pool_from: f32,
+    /// Share of the land, 0..1, where the pools join into a maze of water
+    /// with narrow winding ridges between (needs `hollow_scale_m`).
+    #[serde(default)]
+    pub maze: f32,
 }
 
 fn swell_scale() -> f32 {
@@ -105,6 +118,9 @@ fn knoll_cover() -> f32 {
 }
 fn terrace_bank() -> f32 {
     0.35
+}
+fn pool_from() -> f32 {
+    0.6
 }
 
 /// A region's farmland ([`RegionRecipe::farmland`]): a turned, wandering

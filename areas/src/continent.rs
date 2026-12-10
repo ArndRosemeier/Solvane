@@ -944,11 +944,12 @@ impl Continent {
             .iter()
             .find(|(ri, s, _)| *ri == r && s.hollows > 0.0 && s.hollow_m > 0.0)?;
         let k = self.relief_grid.sample(w, x, z);
-        if k < 0.5 || self.patch_at(x, z).is_some() {
+        if k < 0.2 || self.patch_at(x, z).is_some() {
             return None;
         }
         let wet = hollow(relief_seed(self.map.seed, r), spec, x, z) * k;
-        if wet < 0.6 {
+        let from = spec.pool_from.clamp(0.05, 0.95);
+        if wet < from {
             return None;
         }
         // Roads and places stay dry.
@@ -962,7 +963,7 @@ impl Continent {
             return None;
         }
         let h = self.open_height(x, z);
-        let level = h + spec.hollow_m * (wet - 0.6);
+        let level = h + spec.hollow_m * (wet - from);
         (level > h + 0.03).then_some(level)
     }
 
@@ -1740,20 +1741,28 @@ fn relief_fields(
         }
     }
     let lakes: Vec<Vec<P2>> = map.lakes.iter().map(|l| l.outline.clone()).collect();
-    let calm = if lakes.is_empty() {
-        vec![1.0; n]
+    let lake_d = if lakes.is_empty() {
+        vec![f32::MAX; n]
     } else {
         g.distance(&g.fill(&lakes))
-            .iter()
-            .map(|d| smoothstep(LAKE_LIP_M + 40.0, LAKE_LIP_M + 180.0, *d))
-            .collect()
     };
+    let calm: Vec<f32> = lake_d
+        .iter()
+        .map(|d| smoothstep(LAKE_LIP_M + 40.0, LAKE_LIP_M + 180.0, *d))
+        .collect();
+    let calm_near: Vec<f32> = lake_d
+        .iter()
+        .map(|d| smoothstep(LAKE_LIP_M + 8.0, LAKE_LIP_M + 50.0, *d))
+        .collect();
     let fields = specs
         .into_iter()
         .zip(own)
         .map(|((ri, spec), mut w)| {
+            // A bog's pools and hummocks come close to its lakes.
+            let near = spec.hollows > 0.0;
             for k in 0..n {
-                w[k] = w[k] / sum[k].max(1e-6) * calm[k];
+                let c = if near { calm_near[k] } else { calm[k] };
+                w[k] = w[k] / sum[k].max(1e-6) * c;
             }
             (ri, spec, w)
         })
@@ -1772,10 +1781,46 @@ fn hollow(seed: u64, s: &recipes::ReliefSpec, x: f32, z: f32) -> f32 {
     if s.hollows <= 0.0 {
         return 0.0;
     }
-    let v = knoll_v(seed, s, x, z);
     // The lowest `hollows` share of the noise (it centres on 0.5).
     let edge = 0.5 - 0.35 * (1.0 - s.hollows.clamp(0.0, 1.0));
-    smoothstep(edge, edge - 0.06, v)
+    match s.hollow_scale_m {
+        // Pools of their own size, off the knolls' tops.
+        Some(sc) => {
+            let sc = sc.max(1.0);
+            let v = fbm2(seed ^ 0x9A11, x / sc, z / sc, 2) * 0.5 + 0.5;
+            let knoll = if s.knoll_m > 0.0 {
+                let c = s.knoll_cover.clamp(0.01, 1.0);
+                ((knoll_v(seed, s, x, z) - (1.0 - c)) / (c * 0.7)).clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
+            let pools = smoothstep(edge, edge - 0.06, v);
+            // In places a maze: water everywhere but along narrow winding
+            // ridges of peat that close into cells (the zero lines of a
+            // warped noise).
+            let maze = if s.maze > 0.0 {
+                let m = fbm2(seed ^ 0x3A2E, x / 170.0, z / 170.0, 2) * 0.5 + 0.5;
+                let share = s.maze.clamp(0.0, 1.0);
+                // (The noise centres on 0.5, mostly within 0.3 of it.)
+                let at = 0.5 + 0.3 * (0.5 - share);
+                smoothstep(at - 0.03, at + 0.03, m)
+            } else {
+                0.0
+            };
+            let wet = if maze > 0.0 {
+                let ms = sc * 2.4;
+                let wx = x + 0.4 * ms * fbm2(seed ^ 0x77A1, x / ms, z / ms, 2);
+                let wz = z + 0.4 * ms * fbm2(seed ^ 0x77A2, x / ms, z / ms, 2);
+                let ridge = fbm2(seed ^ 0x5E1D, wx / ms, wz / ms, 2).abs();
+                let water = smoothstep(0.08, 0.15, ridge);
+                pools.max(water * maze)
+            } else {
+                pools
+            };
+            wet * (1.0 - knoll)
+        }
+        None => smoothstep(edge, edge - 0.06, knoll_v(seed, s, x, z)),
+    }
 }
 
 fn relief_seed(seed: u64, region: usize) -> u64 {
