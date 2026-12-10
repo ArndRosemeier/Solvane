@@ -1,0 +1,402 @@
+{
+  "passed": true,
+  "status": "passed",
+  "problems": [],
+  "program": "Solvane",
+  "engine": "0.266",
+  "gpu": "NVIDIA GeForce RTX 5070 (Vulkan)",
+  "frames": 1500,
+  "sim_seconds": 26.733097,
+  "wall_seconds": 52.2073107,
+  "loading_seconds": 17.8125202,
+  "wall_seconds_after_loading": 34.3947905,
+  "window": [
+    1600,
+    900
+  ],
+  "screenshot": "C:\\Projekte\\Solvane-pop3\\target\\verify\\solvane_game\\screenshot.png",
+  "image": null,
+  "checks": {
+    "a weapon is in the hand": {
+      "ok": true,
+      "runs": 1500,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "cats stand on the land": {
+      "ok": true,
+      "runs": 1500,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "mobs keep out of the camp fires": {
+      "ok": true,
+      "runs": 70498,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "mobs stand on the land": {
+      "ok": true,
+      "runs": 70498,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "the player stays on the land": {
+      "ok": true,
+      "runs": 1500,
+      "failures": 0,
+      "first_failure_frame": null
+    }
+  },
+  "values": {
+    "anim_state": "run",
+    "anim_states_seen": "climb_down climb_left climb_onto climb_up idle run walk",
+    "bands": "brambleford market: resting, 0 pieces ()",
+    "bard_weaves": 0,
+    "bird takeoffs": 1,
+    "bot_phase": "Approach",
+    "bot_used": "",
+    "butterflies": 30,
+    "camera under a roof": "0.00",
+    "camp_fires": 17,
+    "cat coats": "black black ginger ginger grey grey tabby tabby",
+    "cats": 8,
+    "cats asleep": 1,
+    "cats perched": 3,
+    "character": "metahuman",
+    "chart_cells": 721,
+    "chart_places": 1,
+    "clip_bake_s": 0.020572500303387642,
+    "coin": 0,
+    "combat_clips": 32,
+    "coop_code": "",
+    "corpses with loot": "",
+    "doorway_crossings": 0,
+    "doorways_open": 1,
+    "doorways_opened": 1,
+    "dungeon_lamps": 49,
+    "dungeon_props": 94,
+    "eye_stops": -0.6182104349136353,
+    "face morphs": true,
+    "far_bodies": 19,
+    "far_meshes": 54,
+    "far_views": 1,
+    "farm animals": 196,
+    "feet": "412.2 43.1 -1164.3",
+    "fight_s": 0.0,
+    "fireflies": 0,
+    "folk_dressed_s halfling": "11.5",
+    "folk_towns": "brambleford",
+    "footsteps": 66,
+    "frames that took a slice of a town": 0,
+    "friends_joined": 0,
+    "ground_ready": true,
+    "held parts": 2,
+    "herds": 32,
+    "hits_seen": 0,
+    "hud_cpu_ms_avg": "1.00",
+    "humanoid_looks": 0,
+    "hunt": "tries 0 prey None hunted false who 0",
+    "in_combat": false,
+    "intents": 41,
+    "item events": "",
+    "items worn": 17,
+    "kills": 0,
+    "level": 10,
+    "levels_gained": 0,
+    "loading_frames": 804,
+    "loading_longest_gap_s": 0.03732600063085556,
+    "log_tail": "Brambleford is added to your map.",
+    "loot glints": 0,
+    "map_tiles_shown": 0,
+    "mob_states_seen": "chant idle laugh sit talk walk watch",
+    "mobs held by solids": 0,
+    "moon_0": "el 3 bearing 121",
+    "moon_1": "el -42 bearing 135",
+    "most_looking_at_targets": 0,
+    "moths": 0,
+    "moved_m": 106.69815063476562,
+    "music": "vale_2",
+    "music_battle": false,
+    "muted": true,
+    "others_drawn": 0,
+    "piece_meshes": 447,
+    "planned_camps": 226,
+    "planned_clashes": 1,
+    "planned_pockets": 701,
+    "player_hp": 497.40399169921875,
+    "quest_givers": 0,
+    "rift_open_frames": 0,
+    "rifts_opened": 0,
+    "sheet armour": 1043.0,
+    "sheet weapon dps": 18.5,
+    "site": "",
+    "sites_arrived": 0,
+    "sky_exposure": 1.007552981376648,
+    "sky_hour": 16.51573944091797,
+    "sky_light": "0.939 0.712 0.455 amb 0.226",
+    "songbirds": 48,
+    "sound_beds": 1,
+    "sound_calls": 4,
+    "sound_sources": 96,
+    "sound_workers": 2,
+    "sounds_of_the_fight": 2,
+    "sounds_played": 137,
+    "speed": 5.0,
+    "spell_effects_played": 0,
+    "stepped out of solids": 0,
+    "things carried": 0,
+    "top_bar_buttons": 5,
+    "town last steps: lights, livestock, cats, smoke (ms)": "[0.0, 0.0, 0.0, 0.0]",
+    "towns that came in while playing": 0,
+    "towns_near_start": 1,
+    "townsfolk": "95 people, 90 drawn, 22 walking",
+    "townsfolk seen indoors": 0,
+    "travel_nodes": 4,
+    "waits for the ground after being put down": 0,
+    "weather": "clear",
+    "weather_meteors": 0,
+    "weather_rain": 0.0,
+    "weather_star_ash": 0.0,
+    "weather_wetness": 0.0,
+    "wild alarms": 0,
+    "wild animals": 6,
+    "wild dead": 0,
+    "wild groups": 2,
+    "wild units": 0,
+    "world_camps_awake": "1 of 226",
+    "worst town slice (ms)": "0.0",
+    "xp": "0 / 4139",
+    "xp_debt": "0"
+  },
+  "settings": {
+    "width": 1376,
+    "height": 768,
+    "vsync": false,
+    "quality": "high",
+    "taa": true,
+    "msaa": null,
+    "tone_map": "agx",
+    "render_scale": 1.0,
+    "target_fps": 60.0,
+    "min_render_scale": 0.8,
+    "view_distance": null,
+    "audio": true,
+    "fixed_dt": null,
+    "whats_new_button": true
+  },
+  "env_overrides": [
+    "ENGINE_HEIGHT=720",
+    "ENGINE_VERIFY=C:\\Projekte\\Solvane-pop3\\target\\verify\\solvane_game",
+    "ENGINE_VERIFY_FRAMES=1500",
+    "ENGINE_VERIFY_SHOTS=300,900,1450",
+    "ENGINE_WIDTH=1280"
+  ],
+  "world": {
+    "entities": 28593,
+    "animated": 54,
+    "lamps": 233,
+    "bodies": 61,
+    "bodies_awake": 0,
+    "triggers": 0,
+    "joints": 0,
+    "characters": 1,
+    "labels_on_screen": 0,
+    "float_texts": 0,
+    "components": {
+      "Label": 47
+    },
+    "camera_eye": [
+      414.92142,
+      46.171135,
+      -1169.8041
+    ],
+    "camera_target": [
+      414.4892,
+      46.0147,
+      -1168.916
+    ],
+    "first_entities": [
+      {
+        "id": 1,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 2,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 1
+      },
+      {
+        "id": 3,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 4,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 1
+      },
+      {
+        "id": 5,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 6,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 1
+      },
+      {
+        "id": 7,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 8,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 1
+      },
+      {
+        "id": 9,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 10,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 1
+      },
+      {
+        "id": 72,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 73,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 1
+      },
+      {
+        "id": 74,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 75,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 1
+      },
+      {
+        "id": 76,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 77,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 1
+      },
+      {
+        "id": 78,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 79,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 1
+      },
+      {
+        "id": 80,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 81,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 1
+      }
+    ]
+  }
+}
