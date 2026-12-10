@@ -1672,6 +1672,9 @@ fn start_play(
     // (yaw degrees: 0 from the south, 90 from the east), `height` above the
     // ground. The player waits 30 m behind the camera, out of the camp's
     // sight, and no bot plays: the camp goes about its life.
+    // With a camera distance of its own the camera stands far from the
+    // player, and the land streams round the camera, not the player.
+    let camp_eye_away = setting("SOLVANE_CAMP").is_some_and(|v| v.split(',').count() >= 4);
     let camp_shot: Option<(Vec2, Vec3, String)> = match setting("SOLVANE_CAMP") {
         None => None,
         Some(v) => {
@@ -4808,9 +4811,9 @@ fn start_play(
         parts.mark(world, "doorways and screens");
         // Self-checks for verify runs.
         let ground = continent.height(feet.x, feet.z);
-        // (Not while SOLVANE_HERD holds the camera on a herd far off: the land streams
-        // round the camera there, not round the player.)
-        if shot_herd.is_none() && shot_cat.is_none() {
+        // (Not while SOLVANE_HERD, a cat shot or a far camp shot holds the camera
+        // far off: the land streams round the camera there, not the player.)
+        if shot_herd.is_none() && shot_cat.is_none() && !camp_eye_away {
             // (On it, or under it in a dungeon's air.)
             let in_dungeon = continent
                 .dungeon_at(feet.x, feet.z)
