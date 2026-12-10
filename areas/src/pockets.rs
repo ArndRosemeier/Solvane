@@ -276,6 +276,71 @@ impl PlannedPocket {
         );
         (u_raw + n * warp_amp * smoothstep(warp_start, 0.9, u_raw)).max(0.0)
     }
+}
+
+/// One stepped geothermal basin in a `SteamingTerraces` pocket, shared between
+/// terrain shaping (`areas`), Engine water filling (`land`), and travertine rim
+/// rock/steam placement (`pockets`).
+#[derive(Debug, Clone, Copy)]
+pub struct TerraceBasin {
+    /// Local `(right_x, forward_z)` offset from pocket center (m).
+    pub local: [f32; 2],
+    /// Elliptical pool water radii `(rx, rz)` inside the travertine rim (m).
+    pub radii: [f32; 2],
+    /// World water surface elevation (m).
+    pub water_y: f32,
+    /// Whether this basin vents a rising steam plume.
+    pub steam: bool,
+}
+
+impl PlannedPocket {
+    /// Canonical water surface elevation for `CrownScar`'s crater lake.
+    pub fn crown_water_y(&self) -> f32 {
+        self.center_y - 1.38
+    }
+
+    /// Canonical water surface elevation for `PaleRotGrove`'s damp hollow floor puddle.
+    pub fn hollow_water_y(&self) -> f32 {
+        self.center_y - 1.72
+    }
+
+    /// Canonical stepped basins for `SteamingTerraces`, spaced so each basin
+    /// holds a watertight travertine rim around its own Engine water surface.
+    pub fn terrace_basins(&self) -> [TerraceBasin; 5] {
+        let cy = self.center_y;
+        [
+            TerraceBasin {
+                local: [-4.6, -10.4],
+                radii: [4.6, 3.8],
+                water_y: cy + 1.48,
+                steam: true,
+            },
+            TerraceBasin {
+                local: [5.6, -6.4],
+                radii: [4.5, 3.7],
+                water_y: cy + 0.74,
+                steam: true,
+            },
+            TerraceBasin {
+                local: [-1.8, -0.4],
+                radii: [5.2, 4.1],
+                water_y: cy + 0.0,
+                steam: true,
+            },
+            TerraceBasin {
+                local: [5.6, 5.6],
+                radii: [4.6, 3.7],
+                water_y: cy - 0.74,
+                steam: true,
+            },
+            TerraceBasin {
+                local: [-3.8, 9.6],
+                radii: [4.2, 3.4],
+                water_y: cy - 1.42,
+                steam: false,
+            },
+        ]
+    }
 
     /// Shape terrain height `h` at `(x, z)` smoothly; returns `h` unchanged at `u >= 1.0`.
     pub fn shape_height(&self, x: f32, z: f32, h: f32) -> f32 {
@@ -306,7 +371,7 @@ impl PlannedPocket {
             }
             PocketTerrain::Terrace { steps, drop_m } => {
                 let steps = steps.max(1);
-                let (_, lz) = self.local(x, z);
+                let (lx, lz) = self.local(x, z);
                 let r = (self.spec.radius_m * self.spec.aspect.max(1.0)).max(1.0);
                 // 0 at uphill back (-r), 1 at downhill front (+r).
                 let t = ((lz / r + 1.0) * 0.5).clamp(0.0, 1.0);
@@ -314,8 +379,32 @@ impl PlannedPocket {
                 let idx = sf.floor().min((steps - 1) as f32);
                 let frac = sf - idx;
                 let step_t = (idx + smoothstep(0.76, 1.0, frac)) / steps as f32;
-                let target = self.center_y + drop_m * (0.5 - step_t);
-                let w = 1.0 - smoothstep(0.62, 1.0, u);
+                let mut target = self.center_y + drop_m * (0.5 - step_t);
+                // Sculpt watertight concave travertine basins so Engine's real Water
+                // holds stepped pools cleanly inside natural raised travertine rims.
+                if self.spec.kind == PocketKind::SteamingTerraces {
+                    for b in self.terrace_basins() {
+                        let dx = (lx - b.local[0]) / b.radii[0];
+                        let dz = (lz - b.local[1]) / b.radii[1];
+                        let e = dx.hypot(dz);
+                        if e < 1.38 {
+                            let floor_y = b.water_y - 0.92;
+                            let rim_y = b.water_y + 0.44;
+                            let basin_y = if e < 0.82 {
+                                let k = smoothstep(0.45, 0.82, e);
+                                floor_y + (b.water_y - 0.15 - floor_y) * k
+                            } else if e < 1.05 {
+                                let k = smoothstep(0.82, 1.02, e);
+                                (b.water_y - 0.15) + (rim_y - (b.water_y - 0.15)) * k
+                            } else {
+                                rim_y
+                            };
+                            let bw = 1.0 - smoothstep(1.08, 1.38, e);
+                            target = target + (basin_y - target) * bw;
+                        }
+                    }
+                }
+                let w = 1.0 - smoothstep(0.68, 1.0, u);
                 h + (target - h) * w
             }
         }
@@ -326,12 +415,12 @@ impl PlannedPocket {
         let r = self.spec.radius_m;
         match self.spec.kind {
             // Near the front rim looking in across the centerpiece
-            PocketKind::CrownScar => self.world_xz(-r * 0.16, r * 0.68),
-            PocketKind::SteamingTerraces => self.world_xz(-r * 0.32, r * 0.58),
+            PocketKind::CrownScar => self.world_xz(-r * 0.13, r * 0.56),
+            PocketKind::SteamingTerraces => self.world_xz(-r * 0.25, r * 0.64),
             PocketKind::PaleRotGrove => self.world_xz(r * 0.28, r * 0.44),
             PocketKind::UpdraftMonoliths => self.world_xz(2.6, 13.8),
-            PocketKind::GlassOrchard => self.world_xz(-r * 0.42, r * 0.56),
-            PocketKind::WildfireScar => self.world_xz(-r * 0.35, r * self.spec.aspect * 0.52),
+            PocketKind::GlassOrchard => self.world_xz(-r * 0.06, -r * 0.64),
+            PocketKind::WildfireScar => self.world_xz(r * 0.22, -r * self.spec.aspect * 0.52),
             // Vignettes anchor right near center
             _ => self.world_xz(0.0, 1.2),
         }
@@ -576,6 +665,42 @@ impl PocketPlan {
             }
         }
         best
+    }
+
+    /// Water surface height inside water-bearing pockets (`CrownScar` crater lake,
+    /// `SteamingTerraces` stepped hot springs, `PaleRotGrove` hollow floor pool),
+    /// wired into `Land::water_level` so Engine's real `Water` simulation draws
+    /// ripples, sky reflection, depth absorption, and wet shorelines.
+    pub fn water_level(&self, x: f32, z: f32) -> Option<f32> {
+        for p in &self.pockets {
+            if !in_box(&p.bbox, x, z) {
+                continue;
+            }
+            match p.spec.kind {
+                PocketKind::CrownScar => {
+                    if p.norm_dist(x, z) < 0.62 {
+                        return Some(p.crown_water_y());
+                    }
+                }
+                PocketKind::SteamingTerraces => {
+                    let (lx, lz) = p.local(x, z);
+                    for b in p.terrace_basins() {
+                        let e = ((lx - b.local[0]) / b.radii[0])
+                            .hypot((lz - b.local[1]) / b.radii[1]);
+                        if e < 0.92 {
+                            return Some(b.water_y);
+                        }
+                    }
+                }
+                PocketKind::PaleRotGrove => {
+                    if p.norm_dist(x, z) < 0.36 {
+                        return Some(p.hollow_water_y());
+                    }
+                }
+                _ => {}
+            }
+        }
+        None
     }
 }
 
