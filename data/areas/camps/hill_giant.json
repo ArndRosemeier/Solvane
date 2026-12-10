@@ -1,0 +1,29 @@
+{
+  "note": "A 5 m hill giant roaming between the tors by day, a torn-up tree for a club (Giant's Path).",
+  "id": "hill_giant",
+  "name": "Hill giant",
+  "patrol": {
+    "legs": [
+      2,
+      4
+    ],
+    "leg_m": [
+      80,
+      160
+    ],
+    "pause_s": [
+      20,
+      40
+    ],
+    "file_m": 6.0
+  },
+  "mobs": [
+    {
+      "creature": "hill_giant",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

@@ -23,6 +23,22 @@
       "per_km2": 0.78
     },
     {
+      "recipe": "stone_basilisk",
+      "per_km2": 0.3
+    },
+    {
+      "recipe": "manticore_perch",
+      "per_km2": 0.2
+    },
+    {
+      "recipe": "cyclops_brute",
+      "per_km2": 0.15
+    },
+    {
+      "recipe": "dust_devils",
+      "per_km2": 0.5
+    },
+    {
       "recipe": "honey_badger",
       "per_km2": 0.5
     }

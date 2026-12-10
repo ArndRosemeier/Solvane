@@ -50,6 +50,22 @@
       "per_km2": 0.4
     },
     {
+      "recipe": "canyon_scorpions",
+      "per_km2": 2.0
+    },
+    {
+      "recipe": "giant_scorpion",
+      "per_km2": 0.5
+    },
+    {
+      "recipe": "drake_hatchlings",
+      "per_km2": 0.5
+    },
+    {
+      "recipe": "bleached_skeletons",
+      "per_km2": 0.7
+    },
+    {
       "recipe": "duskfang_bivouac",
       "per_km2": 0.4
     },

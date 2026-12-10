@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.231 (2026-12-10)
+- **The waiting creatures live in Veridia**: the 25 camp recipes from 0.226 get habitat profiles (`data/areas/habitats.json`) and region life lines: feral dogs and black-tail rats in Valenport; shore crabs, cliff harpies, a rabid wolf and a rare harpy matriarch on the Suncoast; briar spriggans in Brambleford and the giant thorn-boar at Briar Hollow; cave crickets, black bears, forest and red spiders, lumen slimes, young griffins and highland spirits in the Pineward March; alligators, crocodiles, murkwatchers and mist-wraiths in the Amber Riverlands; Duskfang bivouacs and prowls and a rare hyena matriarch round Grom-Vash; honey badgers in the Bloodsteppe. The Duskfang bivouac no longer brings a Redjaw scryer (its levels don't fit the land round Grom-Vash). Not placed yet: the apex griffin (Lv 28, no alpha land so high) and, on this seed, the two matriarchs.
+
+## 0.230 (2026-12-10)
+- **The new creatures live in Veridia**: 16 camp recipes (`data/areas/camps/`) with habitat profiles (`data/areas/habitats.json`) and region life lines, after the pockets spec (section 6): drain skeletons in Valenport; barrow skeletons and grave-wisps on the Suncoast barrows; forest-sprite rings, snapping turtles, goblin scrap camps and bog-stained dead in Brambleford; a hill giant on the Amber tors; canyon scorpions, giant black scorpions, drake hatchlings and sun-bleached dead in the Red Crags; a stone basilisk, a manticore, a cyclops brute and dust devils in the Bloodsteppe. 38 new groups over the alpha regions (152 in all). The places planner no longer puts a home at a pocket's edge over a region border.
+
 ## 0.229 (2026-12-10)
 - **No more neighbours' forests deep inside a region**: trees pick their region by a sharper blend across borders (a region under a fifth of the weight puts out no trees, the rest weigh cubed), so Pineward's tall ponderosas no longer stand far into Valenport among its stone pines. Test `trees_come_only_from_a_heavy_region`.
 

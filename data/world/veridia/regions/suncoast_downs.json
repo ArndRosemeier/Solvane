@@ -47,6 +47,14 @@
       "per_km2": 1.17
     },
     {
+      "recipe": "barrow_skeletons",
+      "per_km2": 1.0
+    },
+    {
+      "recipe": "grave_wisps",
+      "per_km2": 0.5
+    },
+    {
       "recipe": "shore_crabs",
       "per_km2": 0.5
     },

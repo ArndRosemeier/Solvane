@@ -24,6 +24,10 @@
       "per_km2": 0.72
     },
     {
+      "recipe": "hill_giant",
+      "per_km2": 0.2
+    },
+    {
       "recipe": "alligator_pond",
       "per_km2": 0.5
     },
