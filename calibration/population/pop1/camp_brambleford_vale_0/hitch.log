@@ -1,0 +1,1481 @@
+HITCH work=978.0ms wall=4064.7ms frame=75 fps=0  phases update=662.0 anim=22.4 sync=252.8 render=40.8
+  main thread on CPU: from update 206.3ms, from the ticks 22.0ms, from sync 246.8ms, from render 35.6ms
+  all the game's threads on CPUs: 10747.0ms (11.0 cores busy); the machine, every program, over the last second: 95% busy
+  land and towns loading 401.2ms
+  camera, outfit, face 124.1ms
+  hud           81.8ms
+  model weapon_kite_shield_t1.glb read on the main thread  63.0ms
+  model weapon_warhammer_t1.glb read on the main thread  53.5ms
+  doorways and screens  18.2ms
+  UI image hearthguard_blessing.webp read on the main thread  14.5ms
+  wildlife and small life  10.0ms
+  UI image sun_lance_smite.webp read on the main thread   7.3ms
+  UI image actors-player.webp read on the main thread   6.9ms
+  UI image flash_of_dawn.webp read on the main thread   6.9ms
+  UI image hearth_light_mend.webp read on the main thread   6.9ms
+  UI image radiant_brand.webp read on the main thread   6.4ms
+  UI image hearth_light_mend_zeal.webp read on the main thread   6.4ms
+  UI image map.webp read on the main thread   5.1ms
+  UI image inventory.webp read on the main thread   4.5ms
+  UI image augments.webp read on the main thread   4.0ms
+  townsfolk      3.7ms
+  events, effects, music   1.3ms
+  UI image action_bars.webp read on the main thread   1.3ms
+  UI image journal.webp read on the main thread   1.3ms
+  mobs           1.0ms
+  engine       sync.skinned 215.6, render.world 32.1, sync.terrain 27.6, skinned.map_uploads 27.5, world.voxel 16.8, tick.physics 16.4, world.crowd 6.5, sync.batches 6.2, render.post_ui 4.7, skinned.meshes 3.9, sync.meshes 3.2, world.gi 2.9, tick.animations 2.6, world.shadows 2.3, tick.stream 2.1, ground.scan 2.0, world.collect_draws 1.6, render.submit 1.4, shadows.select 1.3, tick.lods 1.3, render.water 1.2
+  gpu_sync     252.8ms  mesh_new=26 rebuild=0 inst=10 batches=3966 batch_rewrites=138 batch_partial=308 skinned_new=54 skinned_model=13 skinned_waiting=0 pose=31 entities=5812 animated=55
+  gpu_draw      40.8ms  shadow_atlas=false cascades=4 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2555 tested=38669 groups=2935 indirect=558 occlusion_tested=13 occlusion_hidden=0 inst_ktris=8 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=65 mega_batches=1018 mega_draws=39 mega_prepass_draws=39
+HITCH work=80.0ms wall=979.0ms frame=76 fps=1  phases update=6.1 anim=11.0 sync=4.0 render=58.9
+  main thread on CPU: from update 5.8ms, from the ticks 11.0ms, from sync 4.0ms, from render 39.4ms
+  all the game's threads on CPUs: 857.1ms (10.7 cores busy); the machine, every program, over the last second: 95% busy
+  hud            2.3ms
+  events, effects, music   1.0ms
+  engine       render.world 47.3, world.crowd 25.4, world.voxel 15.5, tick.stream 8.2, render.water 4.9, render.post_ui 4.1, sync.batches 2.8, world.shadows 2.4, world.collect_draws 2.4, tick.animations 2.3, ground.scan 2.1, render.submit 1.4, skinned.map_uploads 1.3, shadows.select 1.2, sync.meshes 1.1
+  gpu_sync       4.0ms  mesh_new=0 rebuild=0 inst=27 batches=3966 batch_rewrites=13 batch_partial=119 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=5890 animated=55
+  gpu_draw      58.9ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=3376 tested=70763 groups=4224 indirect=1337 occlusion_tested=13 occlusion_hidden=11 inst_ktris=346 inst_hidden_ktris=4 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=65 mega_batches=1039 mega_draws=39 mega_prepass_draws=39
+HITCH work=69.2ms wall=81.4ms frame=77 fps=1  phases update=5.4 anim=5.1 sync=5.1 render=53.6
+  main thread on CPU: from update 5.4ms, from the ticks 4.9ms, from sync 5.1ms, from render 31.2ms
+  all the game's threads on CPUs: 746.6ms (10.8 cores busy); the machine, every program, over the last second: 98% busy
+  hud            1.9ms
+  events, effects, music   1.0ms
+  engine       render.world 46.8, world.voxel 19.9, world.crowd 19.9, skinned.map_uploads 6.5, sync.batches 4.0, render.post_ui 3.3, tick.animations 2.7, world.collect_draws 2.7, render.submit 2.6, ground.scan 2.5, world.shadows 2.3, tick.stream 1.5, shadows.select 1.5, sync.meshes 1.1
+  gpu_sync       5.1ms  mesh_new=0 rebuild=0 inst=25 batches=3966 batch_rewrites=50 batch_partial=493 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=6664 animated=55
+  gpu_draw      53.6ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2588 tested=111607 groups=4085 indirect=545 occlusion_tested=13 occlusion_hidden=11 inst_ktris=346 inst_hidden_ktris=3 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=65 mega_batches=1041 mega_draws=39 mega_prepass_draws=39
+HITCH work=48.4ms wall=69.6ms frame=78 fps=1  phases update=5.6 anim=1.2 sync=0.7 render=40.9
+  main thread on CPU: from update 5.6ms, from the ticks 1.2ms, from sync 0.7ms, from render 28.9ms
+  all the game's threads on CPUs: 527.5ms (10.9 cores busy); the machine, every program, over the last second: 98% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  engine       render.world 35.1, world.crowd 19.0, world.voxel 11.1, skinned.map_uploads 3.5, render.post_ui 3.2, world.collect_draws 1.8, world.shadows 1.3, render.submit 1.2
+  gpu_sync       0.7ms  mesh_new=0 rebuild=0 inst=26 batches=3966 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=6664 animated=55
+  gpu_draw      40.9ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=2388 tested=98976 groups=3711 indirect=343 occlusion_tested=13 occlusion_hidden=10 inst_ktris=369 inst_hidden_ktris=4 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=65 mega_batches=1042 mega_draws=39 mega_prepass_draws=39
+HITCH work=51.0ms wall=50.4ms frame=79 fps=1  phases update=5.5 anim=0.7 sync=0.7 render=44.2
+  main thread on CPU: from update 5.5ms, from the ticks 0.7ms, from sync 0.7ms, from render 27.7ms
+  all the game's threads on CPUs: 547.8ms (10.7 cores busy); the machine, every program, over the last second: 98% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  engine       render.world 36.0, world.crowd 17.7, world.voxel 13.3, render.post_ui 3.6, render.submit 3.5, skinned.map_uploads 2.1, world.collect_draws 1.7, world.shadows 1.5
+  gpu_sync       0.7ms  mesh_new=0 rebuild=0 inst=27 batches=3966 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=6664 animated=55
+  gpu_draw      44.2ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2595 tested=111817 groups=4095 indirect=548 occlusion_tested=13 occlusion_hidden=11 inst_ktris=369 inst_hidden_ktris=4 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=65 mega_batches=1043 mega_draws=39 mega_prepass_draws=39
+HITCH work=48.4ms wall=48.9ms frame=80 fps=1  phases update=5.8 anim=0.8 sync=0.8 render=41.0
+  main thread on CPU: from update 5.4ms, from the ticks 0.6ms, from sync 0.8ms, from render 30.7ms
+  all the game's threads on CPUs: 498.8ms (10.3 cores busy); the machine, every program, over the last second: 98% busy
+  hud            1.9ms
+  events, effects, music   1.0ms
+  engine       render.world 35.0, world.crowd 19.4, world.voxel 9.5, render.post_ui 3.9, world.shadows 2.1, world.collect_draws 2.1
+  gpu_sync       0.8ms  mesh_new=0 rebuild=0 inst=26 batches=3966 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=6664 animated=55
+  gpu_draw      41.0ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=3398 tested=116789 groups=4949 indirect=1353 occlusion_tested=13 occlusion_hidden=11 inst_ktris=369 inst_hidden_ktris=4 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=65 mega_batches=1042 mega_draws=39 mega_prepass_draws=39
+HITCH work=53.6ms wall=51.4ms frame=81 fps=1  phases update=5.9 anim=3.4 sync=4.1 render=40.2
+  main thread on CPU: from update 5.7ms, from the ticks 3.3ms, from sync 4.0ms, from render 29.3ms
+  all the game's threads on CPUs: 557.2ms (10.4 cores busy); the machine, every program, over the last second: 98% busy
+  hud            2.1ms
+  events, effects, music   1.0ms
+  engine       render.world 33.1, world.crowd 17.1, world.voxel 9.1, render.post_ui 3.3, sync.batches 2.9, world.collect_draws 2.7, tick.animations 2.5, world.shadows 2.4, render.submit 2.4, ground.scan 2.3, skinned.map_uploads 1.4, shadows.select 1.4, sync.meshes 1.1
+  gpu_sync       4.1ms  mesh_new=0 rebuild=0 inst=28 batches=3966 batch_rewrites=6 batch_partial=129 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=6745 animated=55
+  gpu_draw      40.2ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2601 tested=114592 groups=4141 indirect=550 occlusion_tested=13 occlusion_hidden=10 inst_ktris=369 inst_hidden_ktris=4 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=65 mega_batches=1045 mega_draws=39 mega_prepass_draws=39
+HITCH work=72.1ms wall=53.3ms frame=82 fps=1  phases update=6.8 anim=7.9 sync=0.8 render=56.6
+  main thread on CPU: from update 5.7ms, from the ticks 7.8ms, from sync 0.8ms, from render 31.2ms
+  all the game's threads on CPUs: 760.2ms (10.5 cores busy); the machine, every program, over the last second: 98% busy
+  hud            2.6ms
+  events, effects, music   1.6ms
+  engine       render.world 51.2, world.voxel 24.7, world.crowd 21.8, tick.stream 7.1, render.post_ui 3.3, world.collect_draws 1.7, world.shadows 1.2, render.submit 1.0
+  gpu_sync       0.8ms  mesh_new=0 rebuild=0 inst=27 batches=3966 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=6745 animated=55
+  gpu_draw      56.6ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=2391 tested=101201 groups=3745 indirect=342 occlusion_tested=13 occlusion_hidden=11 inst_ktris=369 inst_hidden_ktris=4 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=65 mega_batches=1044 mega_draws=39 mega_prepass_draws=39
+HITCH work=63.1ms wall=74.0ms frame=83 fps=1  phases update=6.2 anim=0.7 sync=0.8 render=55.4
+  main thread on CPU: from update 5.7ms, from the ticks 0.6ms, from sync 0.8ms, from render 30.3ms
+  all the game's threads on CPUs: 668.1ms (10.6 cores busy); the machine, every program, over the last second: 98% busy
+  hud            2.0ms
+  events, effects, music   1.5ms
+  engine       render.world 48.2, world.voxel 23.3, world.crowd 19.4, skinned.map_uploads 3.8, render.post_ui 3.6, world.collect_draws 1.8, render.submit 1.8, world.shadows 1.6
+  gpu_sync       0.8ms  mesh_new=0 rebuild=0 inst=30 batches=3966 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=6745 animated=55
+  gpu_draw      55.4ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2601 tested=114319 groups=4137 indirect=546 occlusion_tested=13 occlusion_hidden=11 inst_ktris=369 inst_hidden_ktris=3 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=65 mega_batches=1047 mega_draws=39 mega_prepass_draws=39
+HITCH work=75.0ms wall=62.5ms frame=84 fps=1  phases update=5.7 anim=8.0 sync=4.1 render=57.1
+  main thread on CPU: from update 5.7ms, from the ticks 7.6ms, from sync 4.1ms, from render 34.4ms
+  all the game's threads on CPUs: 798.0ms (10.6 cores busy); the machine, every program, over the last second: 98% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  engine       render.world 49.6, world.crowd 20.1, world.voxel 19.9, tick.stream 5.0, render.post_ui 3.4, world.gi 3.3, sync.batches 2.9, world.shadows 2.7, tick.animations 2.7, render.submit 2.6, ground.scan 2.4, world.collect_draws 1.7, shadows.select 1.4, sync.meshes 1.1, skinned.map_uploads 1.0
+  gpu_sync       4.1ms  mesh_new=0 rebuild=0 inst=29 batches=3966 batch_rewrites=11 batch_partial=109 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=6811 animated=55
+  gpu_draw      57.1ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=3412 tested=135776 groups=5233 indirect=1357 occlusion_tested=13 occlusion_hidden=11 inst_ktris=369 inst_hidden_ktris=4 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=65 mega_batches=1047 mega_draws=39 mega_prepass_draws=39
+HITCH work=57.6ms wall=74.8ms frame=85 fps=16  phases update=5.9 anim=0.6 sync=0.8 render=50.3
+  main thread on CPU: from update 5.8ms, from the ticks 0.6ms, from sync 0.8ms, from render 30.2ms
+  all the game's threads on CPUs: 603.7ms (10.5 cores busy); the machine, every program, over the last second: 98% busy
+  hud            2.1ms
+  events, effects, music   1.0ms
+  engine       render.world 43.3, world.crowd 20.2, world.voxel 17.8, render.post_ui 3.2, render.submit 2.4, world.collect_draws 2.0, world.shadows 1.5, skinned.map_uploads 1.2
+  gpu_sync       0.8ms  mesh_new=0 rebuild=0 inst=30 batches=3966 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=6811 animated=55
+  gpu_draw      50.3ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2607 tested=130828 groups=4374 indirect=550 occlusion_tested=13 occlusion_hidden=11 inst_ktris=369 inst_hidden_ktris=3 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=65 mega_batches=1048 mega_draws=39 mega_prepass_draws=39
+HITCH work=53.6ms wall=59.0ms frame=86 fps=16  phases update=5.7 anim=0.7 sync=0.8 render=46.5
+  main thread on CPU: from update 5.6ms, from the ticks 0.6ms, from sync 0.8ms, from render 29.2ms
+  all the game's threads on CPUs: 562.6ms (10.5 cores busy); the machine, every program, over the last second: 98% busy
+  hud            2.0ms
+  events, effects, music   1.1ms
+  engine       render.world 40.5, world.crowd 19.4, world.voxel 16.0, render.post_ui 3.1, skinned.map_uploads 2.1, world.collect_draws 1.9, render.submit 1.8, world.shadows 1.3
+  gpu_sync       0.8ms  mesh_new=0 rebuild=0 inst=30 batches=3966 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=6811 animated=55
+  gpu_draw      46.5ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=2396 tested=114469 groups=3938 indirect=339 occlusion_tested=13 occlusion_hidden=10 inst_ktris=369 inst_hidden_ktris=4 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=65 mega_batches=1048 mega_draws=39 mega_prepass_draws=39
+HITCH work=205.9ms wall=55.0ms frame=87 fps=16  phases update=22.1 anim=3.8 sync=131.4 render=48.7
+  main thread on CPU: from update 21.2ms, from the ticks 3.6ms, from sync 128.9ms, from render 29.5ms
+  all the game's threads on CPUs: 2115.9ms (10.3 cores busy); the machine, every program, over the last second: 98% busy
+  musicians     10.0ms
+  townsfolk      6.1ms
+  hud            2.0ms
+  events, effects, music   1.0ms
+  engine       sync.skinned 120.3, render.world 40.5, world.voxel 16.6, world.crowd 16.4, sync.terrain 6.6, render.post_ui 3.8, skinned.meshes 3.6, render.submit 3.2, world.collect_draws 3.0, sync.batches 3.0, tick.animations 2.8, ground.scan 2.6, world.shadows 2.5, shadows.select 1.5, sync.meshes 1.4, skinned.map_uploads 1.3
+  gpu_sync     131.4ms  mesh_new=8 rebuild=0 inst=33 batches=3966 batch_rewrites=6 batch_partial=129 skinned_new=1 skinned_model=1 skinned_waiting=0 pose=31 entities=6900 animated=56
+  gpu_draw      48.7ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2614 tested=134773 groups=4444 indirect=551 occlusion_tested=13 occlusion_hidden=11 inst_ktris=369 inst_hidden_ktris=4 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1051 mega_draws=39 mega_prepass_draws=39
+HITCH work=159.9ms wall=205.1ms frame=88 fps=16  phases update=7.6 anim=7.5 sync=113.8 render=30.9
+  main thread on CPU: from update 7.6ms, from the ticks 7.5ms, from sync 113.0ms, from render 12.3ms
+  all the game's threads on CPUs: 1414.9ms (8.9 cores busy); the machine, every program, over the last second: 98% busy
+  hud            2.0ms
+  musicians      1.5ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.5ms
+  engine       sync.skinned 106.9, render.world 23.9, world.voxel 16.5, tick.stream 4.5, skinned.meshes 3.4, render.post_ui 3.4, sync.batches 3.0, world.shadows 2.9, sync.terrain 2.7, tick.animations 2.6, render.submit 2.6, world.collect_draws 2.4, ground.scan 2.4, shadows.select 1.7, sync.meshes 1.1
+  gpu_sync     113.8ms  mesh_new=3 rebuild=0 inst=33 batches=3966 batch_rewrites=6 batch_partial=120 skinned_new=1 skinned_model=1 skinned_waiting=0 pose=7 entities=6975 animated=57
+  gpu_draw      30.9ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=3419 tested=141918 groups=5326 indirect=1356 occlusion_tested=13 occlusion_hidden=11 inst_ktris=369 inst_hidden_ktris=4 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1051 mega_draws=39 mega_prepass_draws=39
+HITCH work=179.7ms wall=161.5ms frame=89 fps=16  phases update=15.6 anim=6.1 sync=122.1 render=36.0
+  main thread on CPU: from update 15.5ms, from the ticks 6.1ms, from sync 119.0ms, from render 13.9ms
+  all the game's threads on CPUs: 1769.7ms (9.8 cores busy); the machine, every program, over the last second: 98% busy
+  musicians      9.9ms
+  hud            1.9ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.5ms
+  engine       sync.skinned 112.1, render.world 27.3, world.voxel 19.2, sync.terrain 5.5, render.post_ui 3.7, render.submit 3.4, skinned.meshes 3.2, world.collect_draws 3.0, sync.batches 3.0, tick.stream 2.9, tick.animations 2.8, world.shadows 2.6, ground.scan 2.5, shadows.select 1.5, sync.meshes 1.4
+  gpu_sync     122.1ms  mesh_new=7 rebuild=0 inst=31 batches=3966 batch_rewrites=1 batch_partial=134 skinned_new=1 skinned_model=1 skinned_waiting=0 pose=31 entities=7063 animated=58
+  gpu_draw      36.0ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2606 tested=138764 groups=4489 indirect=547 occlusion_tested=13 occlusion_hidden=10 inst_ktris=369 inst_hidden_ktris=4 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1049 mega_draws=39 mega_prepass_draws=39
+HITCH work=47.1ms wall=179.2ms frame=90 fps=8  phases update=7.7 anim=6.8 sync=8.0 render=24.5
+  main thread on CPU: from update 7.7ms, from the ticks 6.8ms, from sync 7.7ms, from render 12.6ms
+  all the game's threads on CPUs: 458.6ms (9.7 cores busy); the machine, every program, over the last second: 97% busy
+  hud            2.1ms
+  musicians      1.5ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.5ms
+  engine       render.world 18.3, world.voxel 11.2, render.post_ui 4.0, tick.stream 3.7, sync.batches 3.5, sync.terrain 3.1, world.collect_draws 2.8, tick.animations 2.7, ground.scan 2.5, world.shadows 2.2, shadows.select 1.4, sync.meshes 1.3
+  gpu_sync       8.0ms  mesh_new=8 rebuild=0 inst=35 batches=3966 batch_rewrites=12 batch_partial=195 skinned_new=1 skinned_model=0 skinned_waiting=0 pose=7 entities=7224 animated=59
+  gpu_draw      24.5ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=2410 tested=124970 groups=4130 indirect=343 occlusion_tested=13 occlusion_hidden=11 inst_ktris=369 inst_hidden_ktris=5 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1053 mega_draws=39 mega_prepass_draws=39
+HITCH work=33.3ms wall=50.2ms frame=91 fps=8  phases update=6.4 anim=6.4 sync=6.7 render=13.7
+  main thread on CPU: from update 6.4ms, from the ticks 5.9ms, from sync 6.7ms, from render 10.7ms
+  all the game's threads on CPUs: 334.3ms (10.0 cores busy); the machine, every program, over the last second: 97% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  musicians      0.6ms
+  wildlife and small life   0.6ms
+  engine       render.world 6.2, sync.batches 4.0, tick.animations 3.4, render.post_ui 3.4, ground.scan 3.2, render.submit 3.1, world.collect_draws 2.5, tick.stream 2.1, world.shadows 1.8, sync.terrain 1.5, sync.meshes 1.1
+  gpu_sync       6.7ms  mesh_new=3 rebuild=0 inst=34 batches=3966 batch_rewrites=48 batch_partial=376 skinned_new=1 skinned_model=0 skinned_waiting=0 pose=31 entities=7794 animated=60
+  gpu_draw      13.7ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2620 tested=157987 groups=4827 indirect=551 occlusion_tested=13 occlusion_hidden=11 inst_ktris=437 inst_hidden_ktris=6 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1054 mega_draws=39 mega_prepass_draws=39
+HITCH work=35.2ms wall=32.1ms frame=92 fps=8  phases update=7.4 anim=5.8 sync=8.5 render=13.5
+  main thread on CPU: from update 7.4ms, from the ticks 5.4ms, from sync 8.0ms, from render 11.4ms
+  all the game's threads on CPUs: 349.1ms (9.9 cores busy); the machine, every program, over the last second: 97% busy
+  hud            1.9ms
+  musicians      1.6ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.6ms
+  engine       render.world 6.8, render.post_ui 3.9, sync.batches 3.9, tick.animations 3.0, sync.terrain 2.9, ground.scan 2.8, world.collect_draws 2.7, tick.stream 2.3, world.shadows 2.2, render.submit 1.7, sync.meshes 1.6, shadows.select 1.0
+  gpu_sync       8.5ms  mesh_new=7 rebuild=0 inst=33 batches=3966 batch_rewrites=38 batch_partial=263 skinned_new=1 skinned_model=0 skinned_waiting=0 pose=7 entities=8182 animated=61
+  gpu_draw      13.5ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=3426 tested=175260 groups=5872 indirect=1359 occlusion_tested=13 occlusion_hidden=11 inst_ktris=442 inst_hidden_ktris=8 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1053 mega_draws=39 mega_prepass_draws=39
+HITCH work=35.0ms wall=36.5ms frame=93 fps=8  phases update=6.3 anim=5.8 sync=5.8 render=17.1
+  main thread on CPU: from update 6.1ms, from the ticks 5.6ms, from sync 5.6ms, from render 12.9ms
+  all the game's threads on CPUs: 357.6ms (10.2 cores busy); the machine, every program, over the last second: 97% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.6ms
+  engine       render.world 8.3, render.submit 4.3, sync.batches 4.2, render.post_ui 3.3, tick.animations 3.1, world.gi 3.0, ground.scan 2.8, tick.stream 2.3, world.shadows 2.0, world.collect_draws 1.5, sync.meshes 1.4, shadows.select 1.1
+  gpu_sync       5.8ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=18 batch_partial=490 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=8722 animated=61
+  gpu_draw      17.1ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2622 tested=186683 groups=5273 indirect=553 occlusion_tested=13 occlusion_hidden=11 inst_ktris=442 inst_hidden_ktris=6 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1054 mega_draws=39 mega_prepass_draws=39
+HITCH work=31.5ms wall=33.6ms frame=94 fps=8  phases update=5.8 anim=5.8 sync=5.5 render=14.4
+  main thread on CPU: from update 5.7ms, from the ticks 5.3ms, from sync 5.4ms, from render 10.6ms
+  all the game's threads on CPUs: 326.1ms (10.3 cores busy); the machine, every program, over the last second: 97% busy
+  frame threads: the main thread waited 1.7ms for parts in progress; the slowest part took 1.6ms, 0.1ms of it on a CPU
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.6ms
+  engine       render.world 8.0, sync.batches 4.2, tick.animations 3.5, world.shadows 3.3, ground.scan 3.3, render.post_ui 2.9, world.collect_draws 2.6, render.submit 2.4, tick.stream 1.9, sync.meshes 1.2, shadows.select 1.2
+  gpu_sync       5.5ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=25 batch_partial=294 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=9085 animated=61
+  gpu_draw      14.4ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=2409 tested=164671 groups=4768 indirect=342 occlusion_tested=13 occlusion_hidden=10 inst_ktris=442 inst_hidden_ktris=6 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1053 mega_draws=39 mega_prepass_draws=39
+HITCH work=28.8ms wall=34.4ms frame=95 fps=8  phases update=5.9 anim=4.5 sync=4.8 render=13.6
+  main thread on CPU: from update 5.9ms, from the ticks 4.5ms, from sync 4.8ms, from render 11.0ms
+  all the game's threads on CPUs: 271.7ms (9.4 cores busy); the machine, every program, over the last second: 97% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.7ms
+  engine       render.world 6.8, sync.batches 3.5, tick.animations 3.4, ground.scan 3.1, render.post_ui 3.0, render.submit 2.8, world.collect_draws 2.7, world.shadows 2.1, sync.meshes 1.2, shadows.select 1.2
+  gpu_sync       4.8ms  mesh_new=0 rebuild=0 inst=36 batches=3966 batch_rewrites=6 batch_partial=173 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=9211 animated=61
+  gpu_draw      13.6ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2622 tested=196135 groups=5440 indirect=549 occlusion_tested=13 occlusion_hidden=11 inst_ktris=442 inst_hidden_ktris=7 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=26.3ms wall=18.5ms frame=98 fps=8  phases update=5.9 anim=4.3 sync=4.7 render=11.4
+  main thread on CPU: from update 5.9ms, from the ticks 4.2ms, from sync 4.7ms, from render 9.8ms
+  all the game's threads on CPUs: 278.7ms (10.6 cores busy); the machine, every program, over the last second: 97% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 5.7, sync.batches 3.5, tick.animations 3.4, ground.scan 3.1, render.post_ui 3.1, world.collect_draws 2.5, render.submit 1.7, world.shadows 1.6, sync.meshes 1.2
+  gpu_sync       4.7ms  mesh_new=0 rebuild=0 inst=36 batches=3966 batch_rewrites=19 batch_partial=178 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=9382 animated=61
+  gpu_draw      11.4ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1357 tested=129502 groups=3199 indirect=340 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=28.6ms wall=27.5ms frame=99 fps=8  phases update=6.2 anim=4.4 sync=4.8 render=13.2
+  main thread on CPU: from update 6.0ms, from the ticks 4.2ms, from sync 4.8ms, from render 10.0ms
+  all the game's threads on CPUs: 306.0ms (10.7 cores busy); the machine, every program, over the last second: 97% busy
+  hud            1.9ms
+  events, effects, music   1.1ms
+  wildlife and small life   0.8ms
+  engine       render.world 5.9, sync.batches 3.5, tick.animations 3.3, render.submit 3.3, render.post_ui 3.0, ground.scan 3.0, world.collect_draws 2.5, world.shadows 1.9, sync.meshes 1.3
+  gpu_sync       4.8ms  mesh_new=0 rebuild=0 inst=32 batches=3966 batch_rewrites=7 batch_partial=134 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=9469 animated=61
+  gpu_draw      13.2ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=2 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=1566 tested=165675 groups=3942 indirect=553 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1052 mega_draws=39 mega_prepass_draws=39
+HITCH work=27.8ms wall=27.6ms frame=100 fps=8  phases update=5.8 anim=4.3 sync=4.9 render=12.8
+  main thread on CPU: from update 5.8ms, from the ticks 4.3ms, from sync 4.9ms, from render 10.1ms
+  all the game's threads on CPUs: 297.1ms (10.7 cores busy); the machine, every program, over the last second: 97% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 6.3, sync.batches 3.7, tick.animations 3.3, ground.scan 3.1, render.post_ui 2.9, world.collect_draws 2.5, render.submit 2.4, world.shadows 2.2, sync.meshes 1.1, shadows.select 1.0
+  gpu_sync       4.9ms  mesh_new=0 rebuild=0 inst=36 batches=3966 batch_rewrites=7 batch_partial=234 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=9658 animated=61
+  gpu_draw      12.8ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2378 tested=175022 groups=4882 indirect=1361 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=26.9ms wall=29.3ms frame=101 fps=8  phases update=6.0 anim=4.6 sync=3.8 render=12.5
+  main thread on CPU: from update 6.0ms, from the ticks 4.5ms, from sync 3.8ms, from render 9.5ms
+  all the game's threads on CPUs: 282.3ms (10.5 cores busy); the machine, every program, over the last second: 97% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 5.4, tick.animations 3.4, ground.scan 3.2, render.submit 3.1, render.post_ui 3.0, sync.batches 2.6, world.collect_draws 2.5, world.shadows 1.5, sync.meshes 1.1
+  gpu_sync       3.8ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=0 batch_partial=135 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=9739 animated=61
+  gpu_draw      12.5ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1564 tested=167068 groups=3958 indirect=549 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1054 mega_draws=39 mega_prepass_draws=39
+HITCH work=27.5ms wall=21.8ms frame=103 fps=8  phases update=6.0 anim=4.2 sync=4.7 render=12.6
+  main thread on CPU: from update 6.0ms, from the ticks 4.2ms, from sync 4.6ms, from render 9.5ms
+  all the game's threads on CPUs: 295.2ms (10.7 cores busy); the machine, every program, over the last second: 97% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 5.9, tick.animations 3.3, sync.batches 3.2, render.submit 3.2, ground.scan 3.1, render.post_ui 2.6, world.collect_draws 2.5, world.shadows 1.9, sync.meshes 1.4
+  gpu_sync       4.7ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=0 batch_partial=123 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=9808 animated=61
+  gpu_draw      12.6ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=2 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=1566 tested=170756 groups=4017 indirect=551 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1054 mega_draws=39 mega_prepass_draws=39
+HITCH work=35.0ms wall=27.8ms frame=104 fps=8  phases update=6.2 anim=5.9 sync=6.0 render=16.9
+  main thread on CPU: from update 6.2ms, from the ticks 5.9ms, from sync 5.9ms, from render 14.2ms
+  all the game's threads on CPUs: 260.4ms (7.4 cores busy); the machine, every program, over the last second: 97% busy
+  hud            2.1ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 10.6, world.collect_draws 4.7, sync.batches 4.4, tick.animations 4.0, ground.scan 3.7, world.shadows 3.5, render.post_ui 3.0, render.submit 2.1, shadows.select 2.0, sync.meshes 1.4, world.shadow_setup 1.1
+  gpu_sync       6.0ms  mesh_new=0 rebuild=0 inst=36 batches=3966 batch_rewrites=18 batch_partial=238 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=10036 animated=61
+  gpu_draw      16.9ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=2 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=2380 tested=176144 groups=4878 indirect=1363 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=29.0ms wall=36.1ms frame=105 fps=8  phases update=6.2 anim=4.5 sync=5.4 render=12.9
+  main thread on CPU: from update 6.2ms, from the ticks 4.4ms, from sync 5.3ms, from render 9.7ms
+  all the game's threads on CPUs: 301.2ms (10.4 cores busy); the machine, every program, over the last second: 97% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 6.1, sync.batches 4.0, tick.animations 3.7, ground.scan 3.4, render.submit 3.3, world.collect_draws 2.6, render.post_ui 2.5, world.shadows 1.9, sync.meshes 1.2
+  gpu_sync       5.4ms  mesh_new=0 rebuild=0 inst=36 batches=3966 batch_rewrites=19 batch_partial=177 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=10183 animated=61
+  gpu_draw      12.9ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=2 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=1577 tested=181537 groups=4188 indirect=560 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=28.9ms wall=19.7ms frame=107 fps=34  phases update=5.9 anim=4.6 sync=4.8 render=13.6
+  main thread on CPU: from update 5.9ms, from the ticks 4.6ms, from sync 4.8ms, from render 10.6ms
+  all the game's threads on CPUs: 305.1ms (10.5 cores busy); the machine, every program, over the last second: 97% busy
+  hud            1.9ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 6.6, tick.animations 3.6, sync.batches 3.5, ground.scan 3.4, render.post_ui 3.0, world.collect_draws 2.8, render.submit 2.8, world.shadows 2.2, shadows.select 1.2, sync.meshes 1.2
+  gpu_sync       4.8ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=2 batch_partial=221 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=10354 animated=61
+  gpu_draw      13.6ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1568 tested=172402 groups=4040 indirect=553 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1054 mega_draws=39 mega_prepass_draws=39
+HITCH work=26.6ms wall=27.6ms frame=108 fps=34  phases update=6.2 anim=3.7 sync=5.2 render=11.5
+  main thread on CPU: from update 6.1ms, from the ticks 3.7ms, from sync 5.2ms, from render 7.9ms
+  all the game's threads on CPUs: 283.3ms (10.7 cores busy); the machine, every program, over the last second: 97% busy
+  hud            1.9ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 5.7, sync.batches 3.9, render.submit 3.2, tick.animations 2.8, ground.scan 2.6, world.collect_draws 2.2, world.shadows 2.2, render.post_ui 1.9, sync.meshes 1.2
+  gpu_sync       5.2ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=3 batch_partial=132 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=10435 animated=61
+  gpu_draw      11.5ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2385 tested=191455 groups=5132 indirect=1370 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1054 mega_draws=39 mega_prepass_draws=39
+HITCH work=29.7ms wall=27.8ms frame=109 fps=34  phases update=6.7 anim=5.0 sync=4.9 render=13.0
+  main thread on CPU: from update 6.1ms, from the ticks 4.8ms, from sync 4.9ms, from render 8.6ms
+  all the game's threads on CPUs: 308.6ms (10.4 cores busy); the machine, every program, over the last second: 97% busy
+  hud            2.3ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 6.1, render.submit 4.3, tick.animations 3.9, ground.scan 3.7, sync.batches 3.6, world.collect_draws 2.6, world.shadows 1.9, render.post_ui 1.8, sync.meshes 1.2
+  gpu_sync       4.9ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=6 batch_partial=141 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=10528 animated=61
+  gpu_draw      13.0ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1573 tested=185943 groups=4258 indirect=558 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1054 mega_draws=39 mega_prepass_draws=39
+HITCH work=27.2ms wall=29.3ms frame=110 fps=34  phases update=5.9 anim=4.9 sync=5.1 render=11.3
+  main thread on CPU: from update 5.9ms, from the ticks 4.7ms, from sync 5.0ms, from render 9.4ms
+  all the game's threads on CPUs: 287.9ms (10.6 cores busy); the machine, every program, over the last second: 97% busy
+  hud            1.9ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 5.9, tick.animations 3.9, sync.batches 3.7, ground.scan 3.7, world.collect_draws 2.6, render.post_ui 2.4, render.submit 2.0, world.shadows 1.8, sync.meshes 1.3, shadows.select 1.1
+  gpu_sync       5.1ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=5 batch_partial=133 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=10612 animated=61
+  gpu_draw      11.3ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1358 tested=139369 groups=3344 indirect=344 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1053 mega_draws=39 mega_prepass_draws=39
+HITCH work=31.6ms wall=29.6ms frame=111 fps=34  phases update=5.8 anim=4.3 sync=4.9 render=16.5
+  main thread on CPU: from update 5.8ms, from the ticks 4.3ms, from sync 4.9ms, from render 11.1ms
+  all the game's threads on CPUs: 328.4ms (10.4 cores busy); the machine, every program, over the last second: 97% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 8.7, render.submit 5.3, sync.batches 3.5, tick.animations 3.5, ground.scan 3.3, world.gi 3.2, world.shadows 2.3, render.post_ui 1.8, world.collect_draws 1.6, sync.meshes 1.3, shadows.select 1.1
+  gpu_sync       4.9ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=0 batch_partial=135 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=10693 animated=61
+  gpu_draw      16.5ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1575 tested=187589 groups=4287 indirect=560 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1054 mega_draws=39 mega_prepass_draws=39
+HITCH work=29.5ms wall=29.4ms frame=112 fps=34  phases update=6.0 anim=5.1 sync=5.3 render=13.0
+  main thread on CPU: from update 6.0ms, from the ticks 5.1ms, from sync 5.3ms, from render 9.8ms
+  all the game's threads on CPUs: 311.7ms (10.6 cores busy); the machine, every program, over the last second: 97% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 6.6, sync.batches 4.0, tick.animations 3.7, ground.scan 3.5, render.submit 2.9, world.collect_draws 2.6, render.post_ui 2.4, world.shadows 2.4, sync.meshes 1.2, shadows.select 1.1
+  gpu_sync       5.3ms  mesh_new=0 rebuild=0 inst=36 batches=3966 batch_rewrites=7 batch_partial=314 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=10966 animated=61
+  gpu_draw      13.0ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=2385 tested=197500 groups=5237 indirect=1368 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=28.4ms wall=31.6ms frame=113 fps=34  phases update=5.9 anim=4.7 sync=5.1 render=12.8
+  main thread on CPU: from update 5.9ms, from the ticks 4.7ms, from sync 5.1ms, from render 9.5ms
+  all the game's threads on CPUs: 294.5ms (10.4 cores busy); the machine, every program, over the last second: 97% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 6.1, tick.animations 3.9, ground.scan 3.7, sync.batches 3.6, render.submit 3.4, world.collect_draws 2.6, render.post_ui 2.3, world.shadows 2.0, sync.meshes 1.3, shadows.select 1.0
+  gpu_sync       5.1ms  mesh_new=0 rebuild=0 inst=35 batches=3966 batch_rewrites=4 batch_partial=137 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=11053 animated=61
+  gpu_draw      12.8ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1570 tested=184657 groups=4248 indirect=554 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1055 mega_draws=39 mega_prepass_draws=39
+HITCH work=28.3ms wall=19.2ms frame=115 fps=34  phases update=5.7 anim=4.5 sync=5.0 render=13.2
+  main thread on CPU: from update 5.7ms, from the ticks 4.5ms, from sync 5.0ms, from render 9.7ms
+  all the game's threads on CPUs: 301.2ms (10.6 cores busy); the machine, every program, over the last second: 97% busy
+  hud            1.9ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 6.3, sync.batches 3.7, tick.animations 3.7, render.submit 3.6, ground.scan 3.5, world.collect_draws 2.7, render.post_ui 2.2, world.shadows 2.1, shadows.select 1.2, sync.meshes 1.2
+  gpu_sync       5.0ms  mesh_new=0 rebuild=0 inst=32 batches=3966 batch_rewrites=5 batch_partial=186 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=11194 animated=61
+  gpu_draw      13.2ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1572 tested=197856 groups=4451 indirect=559 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1052 mega_draws=39 mega_prepass_draws=39
+HITCH work=28.6ms wall=27.6ms frame=116 fps=34  phases update=6.0 anim=4.7 sync=4.9 render=13.0
+  main thread on CPU: from update 5.9ms, from the ticks 4.7ms, from sync 4.9ms, from render 9.9ms
+  all the game's threads on CPUs: 303.8ms (10.6 cores busy); the machine, every program, over the last second: 97% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 6.7, tick.animations 3.9, ground.scan 3.6, sync.batches 3.6, render.submit 2.8, world.collect_draws 2.7, render.post_ui 2.5, world.shadows 2.4, sync.meshes 1.2, shadows.select 1.1
+  gpu_sync       4.9ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=0 batch_partial=180 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=11320 animated=61
+  gpu_draw      13.0ms  shadow_atlas=false cascades=3 cache_hits=1 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=2374 tested=195903 groups=5195 indirect=1360 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1053 mega_draws=39 mega_prepass_draws=39
+HITCH work=29.5ms wall=29.7ms frame=117 fps=34  phases update=6.1 anim=5.3 sync=5.0 render=13.0
+  main thread on CPU: from update 6.1ms, from the ticks 5.2ms, from sync 5.0ms, from render 9.8ms
+  all the game's threads on CPUs: 312.5ms (10.6 cores busy); the machine, every program, over the last second: 97% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 6.3, tick.animations 3.9, ground.scan 3.7, sync.batches 3.5, render.submit 3.3, world.collect_draws 2.6, render.post_ui 2.4, world.shadows 2.1, sync.meshes 1.3, shadows.select 1.2
+  gpu_sync       5.0ms  mesh_new=0 rebuild=0 inst=32 batches=3966 batch_rewrites=3 batch_partial=120 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=11389 animated=61
+  gpu_draw      13.0ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1575 tested=200156 groups=4492 indirect=562 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1052 mega_draws=39 mega_prepass_draws=39
+HITCH work=27.2ms wall=29.7ms frame=118 fps=34  phases update=6.4 anim=4.8 sync=4.4 render=11.6
+  main thread on CPU: from update 6.1ms, from the ticks 4.7ms, from sync 4.4ms, from render 9.5ms
+  all the game's threads on CPUs: 288.7ms (10.6 cores busy); the machine, every program, over the last second: 97% busy
+  hud            2.0ms
+  events, effects, music   1.3ms
+  wildlife and small life   0.9ms
+  engine       render.world 6.3, tick.animations 3.9, ground.scan 3.7, sync.batches 3.0, world.collect_draws 2.7, render.post_ui 2.3, render.submit 2.0, world.shadows 1.8, sync.meshes 1.2, shadows.select 1.2
+  gpu_sync       4.4ms  mesh_new=0 rebuild=0 inst=32 batches=3966 batch_rewrites=9 batch_partial=213 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=11557 animated=61
+  gpu_draw      11.6ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1364 tested=164312 groups=3747 indirect=351 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1052 mega_draws=39 mega_prepass_draws=39
+HITCH work=27.9ms wall=29.2ms frame=119 fps=34  phases update=5.7 anim=4.8 sync=4.4 render=13.1
+  main thread on CPU: from update 5.7ms, from the ticks 4.8ms, from sync 4.4ms, from render 9.7ms
+  all the game's threads on CPUs: 294.2ms (10.5 cores busy); the machine, every program, over the last second: 97% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 6.1, tick.animations 4.0, ground.scan 3.7, render.submit 3.4, sync.batches 3.0, world.collect_draws 2.6, render.post_ui 2.5, world.shadows 1.9, sync.meshes 1.3, shadows.select 1.1
+  gpu_sync       4.4ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=5 batch_partial=139 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=11647 animated=61
+  gpu_draw      13.1ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1568 tested=190637 groups=4329 indirect=554 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1053 mega_draws=39 mega_prepass_draws=39
+HITCH work=33.5ms wall=26.8ms frame=120 fps=34  phases update=5.8 anim=4.7 sync=5.3 render=17.6
+  main thread on CPU: from update 5.8ms, from the ticks 4.7ms, from sync 5.3ms, from render 12.4ms
+  all the game's threads on CPUs: 354.3ms (10.6 cores busy); the machine, every program, over the last second: 97% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 9.5, render.submit 4.5, tick.animations 4.0, sync.batches 4.0, ground.scan 3.8, world.gi 3.3, world.shadows 2.8, render.post_ui 2.4, world.collect_draws 1.5, shadows.select 1.4, sync.meshes 1.2
+  gpu_sync       5.3ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=10 batch_partial=155 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=11758 animated=61
+  gpu_draw      17.6ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2391 tested=211956 groups=5453 indirect=1377 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1053 mega_draws=39 mega_prepass_draws=39
+HITCH work=29.4ms wall=33.1ms frame=121 fps=34  phases update=5.6 anim=5.6 sync=5.5 render=12.7
+  main thread on CPU: from update 5.6ms, from the ticks 5.6ms, from sync 5.4ms, from render 8.9ms
+  all the game's threads on CPUs: 314.1ms (10.7 cores busy); the machine, every program, over the last second: 97% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 6.2, sync.batches 4.1, tick.animations 4.0, render.submit 3.9, ground.scan 3.8, world.collect_draws 2.7, world.shadows 2.1, render.post_ui 1.8, sync.meshes 1.2, tick.stream 1.1, shadows.select 1.1
+  gpu_sync       5.5ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=5 batch_partial=224 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=11935 animated=61
+  gpu_draw      12.7ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1578 tested=205322 groups=4567 indirect=563 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1054 mega_draws=39 mega_prepass_draws=39
+HITCH work=28.0ms wall=31.2ms frame=122 fps=34  phases update=6.4 anim=5.0 sync=5.1 render=11.6
+  main thread on CPU: from update 5.7ms, from the ticks 4.9ms, from sync 5.0ms, from render 9.5ms
+  all the game's threads on CPUs: 296.8ms (10.6 cores busy); the machine, every program, over the last second: 97% busy
+  hud            2.7ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 6.0, tick.animations 4.2, ground.scan 3.9, sync.batches 3.7, world.collect_draws 2.7, render.post_ui 2.5, render.submit 2.1, world.shadows 1.7, sync.meshes 1.2, shadows.select 1.0
+  gpu_sync       5.1ms  mesh_new=0 rebuild=0 inst=31 batches=3966 batch_rewrites=5 batch_partial=178 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=12067 animated=61
+  gpu_draw      11.6ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1362 tested=156505 groups=3625 indirect=350 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1051 mega_draws=39 mega_prepass_draws=39
+HITCH work=28.2ms wall=29.8ms frame=123 fps=34  phases update=5.8 anim=4.4 sync=5.1 render=12.8
+  main thread on CPU: from update 5.8ms, from the ticks 4.4ms, from sync 5.1ms, from render 9.4ms
+  all the game's threads on CPUs: 300.1ms (10.7 cores busy); the machine, every program, over the last second: 97% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 6.2, tick.animations 3.7, sync.batches 3.6, ground.scan 3.5, render.submit 3.4, world.collect_draws 2.7, render.post_ui 2.3, world.shadows 2.1, sync.meshes 1.4, shadows.select 1.2
+  gpu_sync       5.1ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=0 batch_partial=117 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=12130 animated=61
+  gpu_draw      12.8ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1580 tested=206046 groups=4584 indirect=566 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1053 mega_draws=39 mega_prepass_draws=39
+HITCH work=28.1ms wall=27.6ms frame=124 fps=34  phases update=5.8 anim=4.1 sync=4.8 render=13.3
+  main thread on CPU: from update 5.7ms, from the ticks 4.1ms, from sync 4.8ms, from render 10.2ms
+  all the game's threads on CPUs: 290.2ms (10.3 cores busy); the machine, every program, over the last second: 97% busy
+  hud            2.1ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 7.2, sync.batches 3.7, tick.animations 3.2, ground.scan 3.0, world.collect_draws 3.0, render.submit 2.9, world.shadows 2.6, render.post_ui 2.2, shadows.select 1.3, sync.meshes 1.1
+  gpu_sync       4.8ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=17 batch_partial=213 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=12319 animated=61
+  gpu_draw      13.3ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=2388 tested=215857 groups=5522 indirect=1374 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1053 mega_draws=39 mega_prepass_draws=39
+HITCH work=42.5ms wall=17.8ms frame=127 fps=35  phases update=19.6 anim=5.1 sync=4.7 render=13.1
+  main thread on CPU: from update 19.6ms, from the ticks 5.1ms, from sync 4.7ms, from render 9.6ms
+  all the game's threads on CPUs: 448.7ms (10.5 cores busy); the machine, every program, over the last second: 96% busy
+  weather       14.1ms
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 6.4, tick.animations 4.4, ground.scan 4.2, render.submit 3.6, sync.batches 3.3, world.collect_draws 2.7, render.post_ui 2.2, world.shadows 2.1, sync.meshes 1.3, shadows.select 1.1
+  gpu_sync       4.7ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=0 batch_partial=69 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=12334 animated=61
+  gpu_draw      13.1ms  shadow_atlas=false cascades=3 cache_hits=1 cache_skips=0 cache_fills=2 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=1572 tested=206897 groups=4591 indirect=558 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1053 mega_draws=39 mega_prepass_draws=39
+HITCH work=30.4ms wall=41.2ms frame=128 fps=35  phases update=6.2 anim=5.7 sync=5.6 render=12.9
+  main thread on CPU: from update 5.7ms, from the ticks 5.6ms, from sync 5.6ms, from render 9.7ms
+  all the game's threads on CPUs: 319.9ms (10.5 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  wildlife and small life   1.3ms
+  events, effects, music   1.0ms
+  engine       render.world 6.7, tick.animations 4.3, sync.batches 4.2, ground.scan 4.1, render.submit 3.0, world.collect_draws 2.8, world.shadows 2.4, render.post_ui 2.1, sync.meshes 1.3, shadows.select 1.1
+  gpu_sync       5.6ms  mesh_new=0 rebuild=0 inst=32 batches=3966 batch_rewrites=6 batch_partial=178 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=12466 animated=61
+  gpu_draw      12.9ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=2 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=2382 tested=204756 groups=5344 indirect=1369 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1052 mega_draws=39 mega_prepass_draws=39
+HITCH work=29.3ms wall=21.0ms frame=130 fps=35  phases update=5.5 anim=5.9 sync=5.8 render=12.1
+  main thread on CPU: from update 5.5ms, from the ticks 5.8ms, from sync 5.8ms, from render 9.8ms
+  all the game's threads on CPUs: 314.5ms (10.7 cores busy); the machine, every program, over the last second: 96% busy
+  hud            1.9ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 6.7, sync.batches 4.5, tick.animations 3.9, ground.scan 3.7, world.collect_draws 3.0, render.submit 2.3, world.shadows 2.1, render.post_ui 2.1, shadows.select 1.4, sync.meshes 1.2, tick.stream 1.0
+  gpu_sync       5.8ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=15 batch_partial=277 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=12718 animated=61
+  gpu_draw      12.1ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=1370 tested=171464 groups=3864 indirect=355 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1054 mega_draws=39 mega_prepass_draws=39
+HITCH work=29.5ms wall=18.4ms frame=132 fps=35  phases update=5.8 anim=5.1 sync=5.3 render=13.4
+  main thread on CPU: from update 5.8ms, from the ticks 5.1ms, from sync 5.3ms, from render 10.0ms
+  all the game's threads on CPUs: 312.1ms (10.6 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 7.3, tick.animations 4.2, ground.scan 4.0, sync.batches 4.0, world.collect_draws 3.1, render.submit 3.1, world.shadows 2.7, render.post_ui 2.1, sync.meshes 1.3, shadows.select 1.2
+  gpu_sync       5.3ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=8 batch_partial=195 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=12874 animated=61
+  gpu_draw      13.4ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=2391 tested=219997 groups=5586 indirect=1377 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1053 mega_draws=39 mega_prepass_draws=39
+HITCH work=30.8ms wall=30.1ms frame=133 fps=35  phases update=5.7 anim=6.2 sync=5.5 render=13.4
+  main thread on CPU: from update 5.6ms, from the ticks 5.5ms, from sync 5.5ms, from render 9.6ms
+  all the game's threads on CPUs: 320.0ms (10.4 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 6.7, tick.animations 5.2, ground.scan 4.9, sync.batches 4.1, render.submit 3.8, world.collect_draws 2.8, world.shadows 2.1, render.post_ui 1.9, sync.meshes 1.4, shadows.select 1.2
+  gpu_sync       5.5ms  mesh_new=0 rebuild=0 inst=35 batches=3966 batch_rewrites=6 batch_partial=129 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=12955 animated=61
+  gpu_draw      13.4ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1579 tested=211702 groups=4671 indirect=563 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1055 mega_draws=39 mega_prepass_draws=39
+HITCH work=29.3ms wall=30.8ms frame=134 fps=35  phases update=5.6 anim=5.2 sync=6.2 render=12.3
+  main thread on CPU: from update 5.7ms, from the ticks 5.2ms, from sync 5.9ms, from render 9.6ms
+  all the game's threads on CPUs: 309.5ms (10.6 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 6.7, sync.batches 4.7, tick.animations 4.3, ground.scan 4.1, world.collect_draws 3.0, render.submit 2.7, world.shadows 2.1, render.post_ui 1.9, shadows.select 1.5, sync.meshes 1.4
+  gpu_sync       6.2ms  mesh_new=0 rebuild=0 inst=32 batches=3966 batch_rewrites=10 batch_partial=143 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=13060 animated=61
+  gpu_draw      12.3ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1363 tested=160955 groups=3695 indirect=350 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1052 mega_draws=39 mega_prepass_draws=39
+HITCH work=29.9ms wall=30.9ms frame=135 fps=35  phases update=5.6 anim=5.1 sync=5.5 render=13.6
+  main thread on CPU: from update 5.6ms, from the ticks 5.1ms, from sync 5.5ms, from render 9.9ms
+  all the game's threads on CPUs: 319.0ms (10.7 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 6.9, tick.animations 4.3, ground.scan 4.1, sync.batches 4.1, render.submit 3.8, world.collect_draws 3.1, world.shadows 2.3, render.post_ui 1.9, shadows.select 1.3, sync.meshes 1.3
+  gpu_sync       5.5ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=5 batch_partial=127 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=13138 animated=61
+  gpu_draw      13.6ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1581 tested=212267 groups=4686 indirect=566 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1054 mega_draws=39 mega_prepass_draws=39
+HITCH work=31.0ms wall=29.3ms frame=136 fps=35  phases update=5.5 anim=5.3 sync=6.6 render=13.5
+  main thread on CPU: from update 5.5ms, from the ticks 5.3ms, from sync 6.6ms, from render 10.1ms
+  all the game's threads on CPUs: 328.2ms (10.6 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 7.2, sync.batches 4.4, tick.animations 4.3, ground.scan 4.0, render.submit 3.2, world.collect_draws 3.0, world.shadows 2.5, render.post_ui 1.9, sync.meshes 1.3, shadows.select 1.2
+  gpu_sync       6.6ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=9 batch_partial=199 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=13297 animated=61
+  gpu_draw      13.5ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2389 tested=222341 groups=5622 indirect=1374 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1054 mega_draws=39 mega_prepass_draws=39
+HITCH work=29.4ms wall=31.9ms frame=137 fps=35  phases update=5.6 anim=5.5 sync=5.4 render=13.0
+  main thread on CPU: from update 5.6ms, from the ticks 5.4ms, from sync 5.3ms, from render 9.2ms
+  all the game's threads on CPUs: 310.7ms (10.6 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 6.3, tick.animations 4.7, ground.scan 4.5, sync.batches 3.9, render.submit 3.8, world.collect_draws 2.8, world.shadows 2.0, render.post_ui 1.8, sync.meshes 1.3, shadows.select 1.2
+  gpu_sync       5.4ms  mesh_new=0 rebuild=0 inst=32 batches=3966 batch_rewrites=2 batch_partial=130 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=13375 animated=61
+  gpu_draw      13.0ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1571 tested=200478 groups=4486 indirect=558 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1052 mega_draws=39 mega_prepass_draws=39
+HITCH work=32.9ms wall=29.3ms frame=138 fps=35  phases update=5.8 anim=5.5 sync=6.4 render=15.2
+  main thread on CPU: from update 5.7ms, from the ticks 5.5ms, from sync 6.4ms, from render 10.8ms
+  all the game's threads on CPUs: 349.5ms (10.6 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 8.2, sync.batches 4.7, tick.animations 4.5, render.submit 4.5, ground.scan 4.3, world.gi 3.2, world.shadows 1.9, render.post_ui 1.5, world.collect_draws 1.5, sync.meshes 1.3, shadows.select 1.3
+  gpu_sync       6.4ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=21 batch_partial=222 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=13576 animated=61
+  gpu_draw      15.2ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1372 tested=175092 groups=3912 indirect=358 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1053 mega_draws=39 mega_prepass_draws=39
+HITCH work=30.0ms wall=33.2ms frame=139 fps=35  phases update=6.0 anim=5.5 sync=5.6 render=12.8
+  main thread on CPU: from update 5.5ms, from the ticks 5.5ms, from sync 5.5ms, from render 8.7ms
+  all the game's threads on CPUs: 316.5ms (10.6 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.1ms
+  events, effects, music   1.2ms
+  wildlife and small life   0.9ms
+  engine       render.world 6.2, tick.animations 4.5, ground.scan 4.2, sync.batches 4.1, render.submit 4.1, world.collect_draws 2.8, world.shadows 1.9, render.post_ui 1.5, sync.meshes 1.3, shadows.select 1.1
+  gpu_sync       5.6ms  mesh_new=0 rebuild=0 inst=32 batches=3966 batch_rewrites=4 batch_partial=187 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=13717 animated=61
+  gpu_draw      12.8ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1576 tested=214369 groups=4697 indirect=563 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1052 mega_draws=39 mega_prepass_draws=39
+HITCH work=31.1ms wall=19.3ms frame=141 fps=35  phases update=5.5 anim=5.5 sync=5.8 render=14.3
+  main thread on CPU: from update 5.5ms, from the ticks 5.5ms, from sync 5.8ms, from render 9.6ms
+  all the game's threads on CPUs: 329.2ms (10.6 cores busy); the machine, every program, over the last second: 96% busy
+  hud            1.9ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 6.8, tick.animations 4.5, render.submit 4.5, sync.batches 4.4, ground.scan 4.3, world.collect_draws 3.1, world.shadows 2.1, render.post_ui 1.7, sync.meshes 1.3, shadows.select 1.2
+  gpu_sync       5.8ms  mesh_new=0 rebuild=0 inst=31 batches=3966 batch_rewrites=10 batch_partial=214 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=13891 animated=61
+  gpu_draw      14.3ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1578 tested=215841 groups=4727 indirect=566 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1051 mega_draws=39 mega_prepass_draws=39
+HITCH work=28.2ms wall=30.1ms frame=142 fps=35  phases update=5.5 anim=5.6 sync=5.4 render=11.7
+  main thread on CPU: from update 5.5ms, from the ticks 5.6ms, from sync 5.4ms, from render 9.2ms
+  all the game's threads on CPUs: 297.0ms (10.5 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 6.3, tick.animations 4.7, ground.scan 4.5, sync.batches 4.0, world.collect_draws 2.9, render.submit 2.6, world.shadows 1.9, render.post_ui 1.8, sync.meshes 1.3, shadows.select 1.2
+  gpu_sync       5.4ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=2 batch_partial=142 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=13981 animated=61
+  gpu_draw      11.7ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1369 tested=177328 groups=3940 indirect=355 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1053 mega_draws=39 mega_prepass_draws=39
+HITCH work=30.1ms wall=30.5ms frame=143 fps=35  phases update=5.4 anim=6.0 sync=6.1 render=12.7
+  main thread on CPU: from update 5.4ms, from the ticks 6.0ms, from sync 6.0ms, from render 8.7ms
+  all the game's threads on CPUs: 318.1ms (10.6 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 6.3, sync.batches 4.5, tick.animations 4.5, ground.scan 4.3, render.submit 4.0, world.collect_draws 2.5, world.shadows 2.4, render.post_ui 1.7, sync.meshes 1.4, shadows.select 1.4
+  gpu_sync       6.1ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=2 batch_partial=233 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=14164 animated=61
+  gpu_draw      12.7ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1572 tested=203781 groups=4529 indirect=558 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1053 mega_draws=39 mega_prepass_draws=39
+HITCH work=29.8ms wall=19.5ms frame=145 fps=35  phases update=5.2 anim=5.5 sync=5.5 render=13.5
+  main thread on CPU: from update 5.2ms, from the ticks 5.4ms, from sync 5.5ms, from render 9.2ms
+  all the game's threads on CPUs: 318.6ms (10.7 cores busy); the machine, every program, over the last second: 96% busy
+  hud            1.9ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 7.0, tick.animations 4.7, ground.scan 4.5, render.submit 4.2, sync.batches 4.0, world.collect_draws 3.0, world.shadows 2.3, render.post_ui 1.4, sync.meshes 1.4, shadows.select 1.4
+  gpu_sync       5.5ms  mesh_new=0 rebuild=0 inst=32 batches=3966 batch_rewrites=0 batch_partial=132 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=14242 animated=61
+  gpu_draw      13.5ms  shadow_atlas=false cascades=3 cache_hits=1 cache_skips=0 cache_fills=2 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=1571 tested=216936 groups=4735 indirect=558 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1052 mega_draws=39 mega_prepass_draws=39
+HITCH work=33.6ms wall=29.3ms frame=146 fps=35  phases update=6.0 anim=9.6 sync=5.4 render=12.6
+  main thread on CPU: from update 5.4ms, from the ticks 9.5ms, from sync 5.4ms, from render 9.4ms
+  all the game's threads on CPUs: 354.8ms (10.6 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.7ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 7.1, tick.stream 5.5, sync.batches 4.0, tick.animations 3.6, ground.scan 3.4, world.collect_draws 3.4, render.submit 2.8, world.shadows 1.9, render.post_ui 1.5, sync.meshes 1.2, shadows.select 1.2
+  gpu_sync       5.4ms  mesh_new=0 rebuild=0 inst=32 batches=3966 batch_rewrites=3 batch_partial=162 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=14353 animated=61
+  gpu_draw      12.6ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=1363 tested=165478 groups=3757 indirect=350 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1052 mega_draws=39 mega_prepass_draws=39
+HITCH work=30.1ms wall=19.8ms frame=148 fps=35  phases update=5.2 anim=5.8 sync=5.5 render=13.5
+  main thread on CPU: from update 5.2ms, from the ticks 5.7ms, from sync 5.5ms, from render 9.7ms
+  all the game's threads on CPUs: 319.3ms (10.6 cores busy); the machine, every program, over the last second: 96% busy
+  hud            1.9ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 7.4, tick.animations 5.0, ground.scan 4.8, sync.batches 4.0, render.submit 3.6, world.collect_draws 3.1, world.shadows 2.7, shadows.select 1.4, sync.meshes 1.4, render.post_ui 1.4
+  gpu_sync       5.5ms  mesh_new=0 rebuild=0 inst=32 batches=3966 batch_rewrites=0 batch_partial=108 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=14407 animated=61
+  gpu_draw      13.5ms  shadow_atlas=false cascades=3 cache_hits=1 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=2382 tested=227286 groups=5684 indirect=1369 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1052 mega_draws=39 mega_prepass_draws=39
+HITCH work=31.1ms wall=32.4ms frame=149 fps=35  phases update=5.4 anim=6.2 sync=6.0 render=13.5
+  main thread on CPU: from update 5.4ms, from the ticks 6.2ms, from sync 6.0ms, from render 9.6ms
+  all the game's threads on CPUs: 318.7ms (10.3 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 6.9, tick.animations 5.0, ground.scan 4.8, sync.batches 4.4, render.submit 4.1, world.collect_draws 3.1, world.shadows 2.2, shadows.select 1.5, sync.meshes 1.5, render.post_ui 1.4
+  gpu_sync       6.0ms  mesh_new=0 rebuild=0 inst=32 batches=3966 batch_rewrites=0 batch_partial=156 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=14509 animated=61
+  gpu_draw      13.5ms  shadow_atlas=false cascades=3 cache_hits=3 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=1412 tested=204833 groups=4398 indirect=399 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1052 mega_draws=39 mega_prepass_draws=39
+HITCH work=30.4ms wall=31.2ms frame=150 fps=35  phases update=5.6 anim=5.8 sync=5.9 render=13.1
+  main thread on CPU: from update 5.6ms, from the ticks 5.8ms, from sync 5.9ms, from render 10.4ms
+  all the game's threads on CPUs: 321.6ms (10.6 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 7.7, tick.animations 4.7, ground.scan 4.5, sync.batches 4.4, world.collect_draws 3.6, render.submit 2.8, world.shadows 2.5, shadows.select 2.0, render.post_ui 1.6, sync.meshes 1.4
+  gpu_sync       5.9ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=0 batch_partial=132 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=14587 animated=61
+  gpu_draw      13.1ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=1363 tested=179511 groups=3976 indirect=348 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1054 mega_draws=39 mega_prepass_draws=39
+HITCH work=32.1ms wall=32.1ms frame=151 fps=35  phases update=5.4 anim=5.9 sync=6.4 render=14.4
+  main thread on CPU: from update 5.4ms, from the ticks 5.9ms, from sync 6.3ms, from render 9.9ms
+  all the game's threads on CPUs: 340.0ms (10.6 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 7.6, sync.batches 4.8, tick.animations 4.7, ground.scan 4.5, render.submit 4.5, world.collect_draws 3.2, world.shadows 2.8, shadows.select 1.8, sync.meshes 1.5, render.post_ui 1.4
+  gpu_sync       6.4ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=6 batch_partial=237 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=14776 animated=61
+  gpu_draw      14.4ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=3 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=1577 tested=221284 groups=4810 indirect=563 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1053 mega_draws=39 mega_prepass_draws=39
+HITCH work=31.6ms wall=31.1ms frame=152 fps=35  phases update=5.4 anim=5.9 sync=6.4 render=13.9
+  main thread on CPU: from update 5.3ms, from the ticks 5.8ms, from sync 6.4ms, from render 9.8ms
+  all the game's threads on CPUs: 334.6ms (10.6 cores busy); the machine, every program, over the last second: 96% busy
+  hud            1.9ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 7.7, sync.batches 4.8, tick.animations 4.6, ground.scan 4.4, render.submit 3.7, world.collect_draws 3.3, world.shadows 2.9, shadows.select 1.5, sync.meshes 1.5, render.post_ui 1.4
+  gpu_sync       6.4ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=10 batch_partial=196 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=14932 animated=61
+  gpu_draw      13.9ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=2383 tested=218897 groups=5564 indirect=1369 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1053 mega_draws=39 mega_prepass_draws=39
+HITCH work=31.4ms wall=32.8ms frame=153 fps=35  phases update=5.4 anim=5.5 sync=6.2 render=14.3
+  main thread on CPU: from update 5.4ms, from the ticks 5.4ms, from sync 6.2ms, from render 9.7ms
+  all the game's threads on CPUs: 329.6ms (10.5 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 7.2, sync.batches 4.8, render.submit 4.7, tick.animations 4.4, ground.scan 4.1, world.collect_draws 3.1, world.shadows 2.4, render.post_ui 1.4, shadows.select 1.4, sync.meshes 1.3
+  gpu_sync       6.2ms  mesh_new=0 rebuild=0 inst=32 batches=3966 batch_rewrites=5 batch_partial=192 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=15079 animated=61
+  gpu_draw      14.3ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1579 tested=222524 groups=4840 indirect=566 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1052 mega_draws=39 mega_prepass_draws=39
+HITCH work=29.7ms wall=30.9ms frame=154 fps=35  phases update=5.4 anim=6.3 sync=6.2 render=11.8
+  main thread on CPU: from update 5.4ms, from the ticks 6.3ms, from sync 6.2ms, from render 8.9ms
+  all the game's threads on CPUs: 315.2ms (10.6 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 6.6, tick.animations 5.1, ground.scan 4.9, sync.batches 4.6, world.collect_draws 3.0, render.submit 3.0, world.shadows 2.1, sync.meshes 1.5, shadows.select 1.4, render.post_ui 1.3
+  gpu_sync       6.2ms  mesh_new=0 rebuild=0 inst=35 batches=3966 batch_rewrites=2 batch_partial=193 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=15220 animated=61
+  gpu_draw      11.8ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1371 tested=182502 groups=4034 indirect=355 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1055 mega_draws=39 mega_prepass_draws=39
+HITCH work=31.2ms wall=32.0ms frame=155 fps=35  phases update=5.6 anim=6.3 sync=6.3 render=13.0
+  main thread on CPU: from update 5.4ms, from the ticks 6.3ms, from sync 6.3ms, from render 8.7ms
+  all the game's threads on CPUs: 327.5ms (10.5 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.2ms
+  wildlife and small life   0.9ms
+  engine       render.world 6.4, sync.batches 4.8, tick.animations 4.7, ground.scan 4.5, render.submit 4.3, world.collect_draws 2.6, world.shadows 2.4, shadows.select 1.5, sync.meshes 1.4, render.post_ui 1.3, tick.stream 1.1
+  gpu_sync       6.3ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=4 batch_partial=182 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=15352 animated=61
+  gpu_draw      13.0ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1581 tested=209673 groups=4639 indirect=565 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1055 mega_draws=39 mega_prepass_draws=39
+HITCH work=31.4ms wall=21.5ms frame=157 fps=35  phases update=5.3 anim=6.0 sync=6.0 render=14.1
+  main thread on CPU: from update 5.3ms, from the ticks 5.9ms, from sync 6.0ms, from render 9.8ms
+  all the game's threads on CPUs: 334.9ms (10.7 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 7.6, tick.animations 5.1, ground.scan 5.0, sync.batches 4.7, render.submit 4.3, world.collect_draws 3.3, world.shadows 2.6, shadows.select 1.6, render.post_ui 1.2, sync.meshes 1.2
+  gpu_sync       6.0ms  mesh_new=0 rebuild=0 inst=35 batches=3966 batch_rewrites=7 batch_partial=196 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=15508 animated=61
+  gpu_draw      14.1ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1587 tested=223788 groups=4864 indirect=570 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=28.7ms wall=33.0ms frame=158 fps=35  phases update=5.4 anim=6.0 sync=5.3 render=12.0
+  main thread on CPU: from update 5.4ms, from the ticks 5.8ms, from sync 5.3ms, from render 9.2ms
+  all the game's threads on CPUs: 303.6ms (10.6 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 6.9, tick.animations 5.1, ground.scan 4.9, sync.batches 3.7, world.collect_draws 3.3, render.submit 2.8, world.shadows 2.0, sync.meshes 1.4, shadows.select 1.3, render.post_ui 1.2
+  gpu_sync       5.3ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=1 batch_partial=122 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=15577 animated=61
+  gpu_draw      12.0ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1374 tested=169664 groups=3838 indirect=358 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1055 mega_draws=39 mega_prepass_draws=39
+HITCH work=33.1ms wall=30.6ms frame=159 fps=35  phases update=5.3 anim=7.0 sync=6.7 render=14.2
+  main thread on CPU: from update 5.3ms, from the ticks 6.7ms, from sync 6.7ms, from render 9.4ms
+  all the game's threads on CPUs: 348.3ms (10.5 cores busy); the machine, every program, over the last second: 96% busy
+  hud            1.9ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 7.1, tick.animations 5.7, ground.scan 5.5, sync.batches 5.1, render.submit 4.8, world.collect_draws 3.2, world.shadows 2.3, sync.meshes 1.5, shadows.select 1.4, render.post_ui 1.2
+  gpu_sync       6.7ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=9 batch_partial=274 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=15808 animated=61
+  gpu_draw      14.2ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1591 tested=225404 groups=4895 indirect=576 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1054 mega_draws=39 mega_prepass_draws=39
+HITCH work=31.3ms wall=31.6ms frame=160 fps=34  phases update=5.5 anim=6.4 sync=6.2 render=13.2
+  main thread on CPU: from update 5.3ms, from the ticks 6.3ms, from sync 6.2ms, from render 9.4ms
+  all the game's threads on CPUs: 331.1ms (10.6 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.1ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 7.2, tick.animations 5.5, ground.scan 5.2, sync.batches 4.6, render.submit 3.7, world.collect_draws 2.9, world.shadows 2.8, shadows.select 1.5, sync.meshes 1.5, render.post_ui 1.3
+  gpu_sync       6.2ms  mesh_new=0 rebuild=0 inst=37 batches=3966 batch_rewrites=5 batch_partial=145 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=15904 animated=61
+  gpu_draw      13.2ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2406 tested=236897 groups=5861 indirect=1387 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1058 mega_draws=39 mega_prepass_draws=39
+HITCH work=31.8ms wall=33.1ms frame=161 fps=34  phases update=5.3 anim=6.2 sync=6.5 render=13.8
+  main thread on CPU: from update 5.3ms, from the ticks 6.2ms, from sync 6.5ms, from render 9.8ms
+  all the game's threads on CPUs: 339.6ms (10.7 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 7.3, tick.animations 5.2, ground.scan 5.0, sync.batches 4.9, render.submit 4.1, world.collect_draws 3.2, world.shadows 2.5, sync.meshes 1.6, shadows.select 1.5, render.post_ui 1.4
+  gpu_sync       6.5ms  mesh_new=0 rebuild=0 inst=36 batches=3966 batch_rewrites=6 batch_partial=185 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=16045 animated=61
+  gpu_draw      13.8ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1586 tested=212142 groups=4680 indirect=568 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1057 mega_draws=39 mega_prepass_draws=39
+HITCH work=29.2ms wall=31.8ms frame=162 fps=34  phases update=6.0 anim=6.3 sync=6.2 render=10.7
+  main thread on CPU: from update 5.6ms, from the ticks 6.3ms, from sync 6.1ms, from render 7.7ms
+  all the game's threads on CPUs: 310.5ms (10.6 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.4ms
+  events, effects, music   1.1ms
+  wildlife and small life   0.9ms
+  engine       render.world 5.9, tick.animations 5.4, ground.scan 5.2, sync.batches 4.6, render.submit 3.0, world.collect_draws 2.4, world.shadows 2.2, shadows.select 1.5, sync.meshes 1.4, render.post_ui 1.0
+  gpu_sync       6.2ms  mesh_new=0 rebuild=0 inst=35 batches=3966 batch_rewrites=2 batch_partial=166 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=16159 animated=61
+  gpu_draw      10.7ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1387 tested=185382 groups=4089 indirect=370 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=32.3ms wall=31.0ms frame=163 fps=34  phases update=5.2 anim=6.6 sync=6.3 render=14.1
+  main thread on CPU: from update 5.1ms, from the ticks 6.4ms, from sync 6.3ms, from render 9.9ms
+  all the game's threads on CPUs: 335.6ms (10.4 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 7.6, tick.animations 5.3, ground.scan 5.1, sync.batches 4.8, render.submit 4.3, world.collect_draws 3.6, world.shadows 2.4, sync.meshes 1.5, shadows.select 1.4, render.post_ui 1.3
+  gpu_sync       6.3ms  mesh_new=0 rebuild=0 inst=31 batches=3966 batch_rewrites=2 batch_partial=226 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=16333 animated=61
+  gpu_draw      14.1ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1586 tested=226717 groups=4908 indirect=573 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1052 mega_draws=39 mega_prepass_draws=39
+HITCH work=35.3ms wall=19.3ms frame=165 fps=34  phases update=5.3 anim=5.9 sync=6.4 render=17.7
+  main thread on CPU: from update 5.3ms, from the ticks 5.9ms, from sync 6.4ms, from render 11.6ms
+  all the game's threads on CPUs: 370.9ms (10.5 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 9.4, render.submit 6.0, tick.animations 5.0, sync.batches 4.9, ground.scan 4.8, world.gi 3.8, world.shadows 2.2, world.collect_draws 1.5, sync.meshes 1.4, shadows.select 1.3, render.post_ui 1.2
+  gpu_sync       6.4ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=1 batch_partial=182 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=16462 animated=61
+  gpu_draw      17.7ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1592 tested=227460 groups=4922 indirect=576 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1055 mega_draws=39 mega_prepass_draws=39
+HITCH work=30.4ms wall=33.1ms frame=166 fps=34  phases update=5.3 anim=6.4 sync=6.2 render=12.5
+  main thread on CPU: from update 5.3ms, from the ticks 6.4ms, from sync 6.2ms, from render 9.1ms
+  all the game's threads on CPUs: 315.8ms (10.4 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 7.0, tick.animations 5.6, ground.scan 5.3, sync.batches 4.2, world.collect_draws 3.5, render.submit 3.3, world.shadows 2.0, sync.meshes 1.6, shadows.select 1.4, render.post_ui 1.2
+  gpu_sync       6.2ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=0 batch_partial=99 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=16507 animated=61
+  gpu_draw      12.5ms  shadow_atlas=false cascades=2 cache_hits=1 cache_skips=0 cache_fills=0 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=1379 tested=186296 groups=4094 indirect=362 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=32.6ms wall=33.5ms frame=167 fps=34  phases update=5.2 anim=6.6 sync=6.9 render=13.9
+  main thread on CPU: from update 5.2ms, from the ticks 6.5ms, from sync 6.9ms, from render 9.7ms
+  all the game's threads on CPUs: 349.2ms (10.7 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 7.4, sync.batches 5.3, tick.animations 5.2, ground.scan 5.0, render.submit 4.3, world.collect_draws 3.3, world.shadows 2.6, shadows.select 1.7, sync.meshes 1.5, render.post_ui 1.2
+  gpu_sync       6.9ms  mesh_new=0 rebuild=0 inst=36 batches=3966 batch_rewrites=2 batch_partial=333 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=16792 animated=61
+  gpu_draw      13.9ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1587 tested=214244 groups=4705 indirect=568 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1058 mega_draws=39 mega_prepass_draws=39
+HITCH work=32.7ms wall=32.0ms frame=168 fps=34  phases update=5.3 anim=6.4 sync=7.3 render=13.6
+  main thread on CPU: from update 5.3ms, from the ticks 6.3ms, from sync 7.1ms, from render 9.6ms
+  all the game's threads on CPUs: 344.6ms (10.5 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 7.7, tick.animations 5.6, sync.batches 5.4, ground.scan 5.3, render.submit 3.7, world.shadows 3.3, world.collect_draws 2.9, shadows.select 2.0, sync.meshes 1.7, render.post_ui 1.2
+  gpu_sync       7.3ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=0 batch_partial=192 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=16930 animated=61
+  gpu_draw      13.6ms  shadow_atlas=false cascades=3 cache_hits=1 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=2403 tested=239665 groups=5888 indirect=1386 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=33.0ms wall=33.8ms frame=169 fps=34  phases update=5.7 anim=6.0 sync=7.1 render=14.2
+  main thread on CPU: from update 5.3ms, from the ticks 5.9ms, from sync 7.0ms, from render 9.9ms
+  all the game's threads on CPUs: 349.4ms (10.6 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  mobs           0.7ms
+  engine       render.world 7.4, sync.batches 5.2, tick.animations 4.5, render.submit 4.5, ground.scan 4.3, world.collect_draws 3.2, world.shadows 2.6, sync.meshes 1.8, shadows.select 1.7, render.post_ui 1.2
+  gpu_sync       7.1ms  mesh_new=0 rebuild=0 inst=31 batches=3966 batch_rewrites=1 batch_partial=137 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=17014 animated=61
+  gpu_draw      14.2ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1587 tested=228690 groups=4928 indirect=573 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1053 mega_draws=39 mega_prepass_draws=39
+HITCH work=31.1ms wall=32.7ms frame=170 fps=34  phases update=5.3 anim=6.7 sync=6.2 render=12.9
+  main thread on CPU: from update 5.3ms, from the ticks 6.6ms, from sync 6.1ms, from render 9.9ms
+  all the game's threads on CPUs: 324.4ms (10.4 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.1ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 7.8, tick.animations 5.8, ground.scan 5.6, sync.batches 4.5, world.collect_draws 3.6, render.submit 2.8, world.shadows 2.4, shadows.select 1.7, sync.meshes 1.5, render.post_ui 1.3
+  gpu_sync       6.2ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=0 batch_partial=102 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=17062 animated=61
+  gpu_draw      12.9ms  shadow_atlas=false cascades=2 cache_hits=1 cache_skips=0 cache_fills=0 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=1373 tested=173036 groups=3874 indirect=357 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1055 mega_draws=39 mega_prepass_draws=39
+HITCH work=33.5ms wall=33.3ms frame=171 fps=34  phases update=5.4 anim=6.9 sync=6.9 render=14.3
+  main thread on CPU: from update 5.4ms, from the ticks 6.9ms, from sync 6.9ms, from render 10.0ms
+  all the game's threads on CPUs: 349.7ms (10.5 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 7.8, tick.animations 5.9, ground.scan 5.7, sync.batches 5.2, render.submit 4.2, world.collect_draws 3.6, world.shadows 2.6, shadows.select 1.6, sync.meshes 1.5, render.post_ui 1.3
+  gpu_sync       6.9ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=5 batch_partial=198 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=17212 animated=61
+  gpu_draw      14.3ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1593 tested=229227 groups=4947 indirect=576 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=32.3ms wall=32.4ms frame=172 fps=34  phases update=5.3 anim=6.8 sync=7.0 render=13.2
+  main thread on CPU: from update 5.3ms, from the ticks 6.8ms, from sync 7.0ms, from render 9.1ms
+  all the game's threads on CPUs: 344.6ms (10.7 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 7.5, tick.animations 5.7, ground.scan 5.5, sync.batches 5.4, render.submit 3.8, world.collect_draws 3.2, world.shadows 2.9, shadows.select 1.5, sync.meshes 1.5, render.post_ui 1.1
+  gpu_sync       7.0ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=9 batch_partial=202 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=17380 animated=61
+  gpu_draw      13.2ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2405 tested=240607 groups=5905 indirect=1388 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=35.7ms wall=17.6ms frame=174 fps=34  phases update=4.9 anim=7.4 sync=7.1 render=16.3
+  main thread on CPU: from update 4.9ms, from the ticks 7.3ms, from sync 7.0ms, from render 11.6ms
+  all the game's threads on CPUs: 377.2ms (10.6 cores busy); the machine, every program, over the last second: 96% busy
+  hud            1.9ms
+  events, effects, music   0.9ms
+  wildlife and small life   0.6ms
+  engine       render.world 9.2, tick.animations 5.9, ground.scan 5.7, sync.batches 5.4, render.submit 4.9, world.gi 3.7, world.shadows 2.4, shadows.select 1.7, sync.meshes 1.6, world.collect_draws 1.5, render.post_ui 1.3
+  gpu_sync       7.1ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=10 batch_partial=306 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=17662 animated=61
+  gpu_draw      16.3ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=1387 tested=189181 groups=4143 indirect=370 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=31.0ms wall=35.3ms frame=175 fps=34  phases update=5.2 anim=6.3 sync=5.8 render=13.7
+  main thread on CPU: from update 5.2ms, from the ticks 6.1ms, from sync 5.8ms, from render 9.2ms
+  all the game's threads on CPUs: 324.5ms (10.5 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 6.9, tick.animations 5.2, ground.scan 5.0, render.submit 4.5, sync.batches 4.2, world.collect_draws 3.4, world.shadows 2.0, sync.meshes 1.6, render.post_ui 1.2, shadows.select 1.2
+  gpu_sync       5.8ms  mesh_new=0 rebuild=0 inst=32 batches=3966 batch_rewrites=4 batch_partial=161 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=17773 animated=61
+  gpu_draw      13.7ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1588 tested=231361 groups=4973 indirect=573 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1054 mega_draws=39 mega_prepass_draws=39
+HITCH work=35.0ms wall=31.8ms frame=176 fps=34  phases update=5.3 anim=7.1 sync=8.5 render=14.1
+  main thread on CPU: from update 5.4ms, from the ticks 6.9ms, from sync 8.4ms, from render 9.8ms
+  all the game's threads on CPUs: 360.5ms (10.3 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 7.7, sync.batches 6.7, tick.animations 5.8, ground.scan 5.4, render.submit 3.9, world.collect_draws 3.1, world.shadows 3.0, sync.meshes 1.7, shadows.select 1.6, render.post_ui 1.4
+  gpu_sync       8.5ms  mesh_new=0 rebuild=0 inst=31 batches=3966 batch_rewrites=13 batch_partial=170 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=17905 animated=61
+  gpu_draw      14.1ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2397 tested=228410 groups=5709 indirect=1383 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1053 mega_draws=39 mega_prepass_draws=39
+HITCH work=32.9ms wall=35.8ms frame=177 fps=32  phases update=5.4 anim=6.7 sync=7.1 render=13.7
+  main thread on CPU: from update 5.3ms, from the ticks 6.7ms, from sync 7.1ms, from render 9.1ms
+  all the game's threads on CPUs: 344.7ms (10.5 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 7.3, tick.animations 5.7, ground.scan 5.5, sync.batches 5.3, render.submit 4.7, world.collect_draws 3.3, world.shadows 2.6, sync.meshes 1.7, shadows.select 1.7
+  gpu_sync       7.1ms  mesh_new=0 rebuild=0 inst=32 batches=3966 batch_rewrites=11 batch_partial=158 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=18025 animated=61
+  gpu_draw      13.7ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1591 tested=231927 groups=4985 indirect=576 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1054 mega_draws=39 mega_prepass_draws=39
+HITCH work=31.4ms wall=33.3ms frame=178 fps=32  phases update=5.2 anim=6.7 sync=7.1 render=12.4
+  main thread on CPU: from update 5.2ms, from the ticks 6.6ms, from sync 7.1ms, from render 9.5ms
+  all the game's threads on CPUs: 335.6ms (10.7 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 7.4, tick.animations 5.6, sync.batches 5.4, ground.scan 5.4, world.collect_draws 3.3, render.submit 2.8, world.shadows 2.6, shadows.select 1.8, sync.meshes 1.6, render.post_ui 1.2
+  gpu_sync       7.1ms  mesh_new=0 rebuild=0 inst=32 batches=3966 batch_rewrites=7 batch_partial=213 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=18196 animated=61
+  gpu_draw      12.4ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1382 tested=190125 groups=4150 indirect=367 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1054 mega_draws=39 mega_prepass_draws=39
+HITCH work=33.3ms wall=33.4ms frame=179 fps=32  phases update=5.5 anim=6.7 sync=6.9 render=14.2
+  main thread on CPU: from update 5.4ms, from the ticks 6.7ms, from sync 6.9ms, from render 10.0ms
+  all the game's threads on CPUs: 350.4ms (10.5 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  doorways and screens   0.6ms
+  engine       render.world 7.8, tick.animations 5.8, ground.scan 5.6, sync.batches 5.2, render.submit 4.2, world.collect_draws 3.5, world.shadows 2.7, shadows.select 1.8, sync.meshes 1.5, render.post_ui 1.2
+  gpu_sync       6.9ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=4 batch_partial=245 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=18391 animated=61
+  gpu_draw      14.2ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1584 tested=217742 groups=4758 indirect=568 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1055 mega_draws=39 mega_prepass_draws=39
+HITCH work=46.3ms wall=32.3ms frame=180 fps=32  phases update=18.8 anim=6.6 sync=6.6 render=14.3
+  main thread on CPU: from update 18.8ms, from the ticks 6.6ms, from sync 6.6ms, from render 10.2ms
+  all the game's threads on CPUs: 486.5ms (10.5 cores busy); the machine, every program, over the last second: 96% busy
+  weather       13.4ms
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 8.1, tick.animations 5.7, ground.scan 5.5, sync.batches 4.9, render.submit 3.8, world.collect_draws 3.6, world.shadows 2.8, sync.meshes 1.6, shadows.select 1.5, render.post_ui 1.3
+  gpu_sync       6.6ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=3 batch_partial=171 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=18511 animated=61
+  gpu_draw      14.3ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2407 tested=244113 groups=5967 indirect=1391 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1055 mega_draws=39 mega_prepass_draws=39
+HITCH work=32.2ms wall=18.4ms frame=182 fps=32  phases update=5.1 anim=7.7 sync=7.3 render=12.0
+  main thread on CPU: from update 5.1ms, from the ticks 7.7ms, from sync 7.3ms, from render 8.9ms
+  all the game's threads on CPUs: 342.8ms (10.7 cores busy); the machine, every program, over the last second: 96% busy
+  hud            1.9ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 6.5, tick.animations 6.0, ground.scan 5.8, sync.batches 5.5, render.submit 3.0, world.collect_draws 2.7, world.shadows 2.4, sync.meshes 1.7, shadows.select 1.7, render.post_ui 1.4
+  gpu_sync       7.3ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=4 batch_partial=223 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=18688 animated=61
+  gpu_draw      12.0ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=1379 tested=175900 groups=3929 indirect=362 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=39.3ms wall=33.3ms frame=183 fps=32  phases update=5.2 anim=7.6 sync=8.1 render=18.4
+  main thread on CPU: from update 5.2ms, from the ticks 7.3ms, from sync 8.0ms, from render 12.5ms
+  all the game's threads on CPUs: 413.0ms (10.5 cores busy); the machine, every program, over the last second: 96% busy
+  hud            1.9ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 10.0, tick.animations 6.4, sync.batches 6.2, ground.scan 6.1, render.submit 6.0, world.gi 4.0, world.shadows 2.9, shadows.select 2.0, sync.meshes 1.8, world.collect_draws 1.5, render.post_ui 1.2
+  gpu_sync       8.1ms  mesh_new=0 rebuild=0 inst=31 batches=3966 batch_rewrites=8 batch_partial=265 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=18925 animated=61
+  gpu_draw      18.4ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1590 tested=233339 groups=5003 indirect=576 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1053 mega_draws=39 mega_prepass_draws=39
+HITCH work=34.3ms wall=20.8ms frame=185 fps=32  phases update=5.1 anim=7.2 sync=7.2 render=14.8
+  main thread on CPU: from update 5.1ms, from the ticks 7.2ms, from sync 7.2ms, from render 10.4ms
+  all the game's threads on CPUs: 366.6ms (10.7 cores busy); the machine, every program, over the last second: 96% busy
+  hud            1.9ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 7.9, tick.animations 6.1, ground.scan 5.9, sync.batches 5.5, render.submit 4.5, world.collect_draws 3.6, world.shadows 2.7, shadows.select 1.8, sync.meshes 1.6, render.post_ui 1.3
+  gpu_sync       7.2ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=5 batch_partial=253 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=19129 animated=61
+  gpu_draw      14.8ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1584 tested=218533 groups=4770 indirect=568 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1055 mega_draws=39 mega_prepass_draws=39
+HITCH work=34.3ms wall=19.2ms frame=187 fps=32  phases update=5.0 anim=7.3 sync=7.4 render=14.5
+  main thread on CPU: from update 5.0ms, from the ticks 7.3ms, from sync 7.4ms, from render 10.2ms
+  all the game's threads on CPUs: 364.2ms (10.6 cores busy); the machine, every program, over the last second: 96% busy
+  hud            1.9ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 7.8, tick.animations 6.3, ground.scan 6.1, sync.batches 5.7, render.submit 4.3, world.collect_draws 3.6, world.shadows 2.7, shadows.select 1.9, sync.meshes 1.6, render.post_ui 1.3
+  gpu_sync       7.4ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=1 batch_partial=155 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=19231 animated=61
+  gpu_draw      14.5ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1590 tested=233605 groups=5012 indirect=573 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=34.7ms wall=33.1ms frame=188 fps=32  phases update=5.3 anim=7.3 sync=7.6 render=14.5
+  main thread on CPU: from update 5.2ms, from the ticks 7.3ms, from sync 7.6ms, from render 10.6ms
+  all the game's threads on CPUs: 370.8ms (10.7 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 8.5, tick.animations 6.3, ground.scan 6.1, sync.batches 5.8, world.collect_draws 3.6, render.submit 3.6, world.shadows 3.1, shadows.select 1.8, sync.meshes 1.7, render.post_ui 1.3
+  gpu_sync       7.6ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=3 batch_partial=171 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=19351 animated=61
+  gpu_draw      14.5ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2400 tested=230262 groups=5738 indirect=1383 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=37.3ms wall=35.8ms frame=189 fps=32  phases update=5.4 anim=8.4 sync=9.0 render=14.5
+  main thread on CPU: from update 5.4ms, from the ticks 8.2ms, from sync 9.0ms, from render 10.3ms
+  all the game's threads on CPUs: 397.8ms (10.7 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   1.0ms
+  engine       render.world 7.9, tick.animations 6.7, ground.scan 6.5, sync.batches 6.1, render.submit 4.3, world.collect_draws 3.7, world.shadows 2.7, sync.meshes 1.9, shadows.select 1.8, render.post_ui 1.2
+  gpu_sync       9.0ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=4 batch_partial=353 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=19660 animated=61
+  gpu_draw      14.5ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1592 tested=233977 groups=5014 indirect=576 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1055 mega_draws=39 mega_prepass_draws=39
+HITCH work=33.3ms wall=37.1ms frame=190 fps=32  phases update=5.3 anim=7.5 sync=7.6 render=12.9
+  main thread on CPU: from update 5.3ms, from the ticks 7.5ms, from sync 7.5ms, from render 9.9ms
+  all the game's threads on CPUs: 353.4ms (10.6 cores busy); the machine, every program, over the last second: 96% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 8.0, tick.animations 6.3, ground.scan 6.1, sync.batches 5.7, world.collect_draws 3.6, render.submit 2.9, world.shadows 2.6, shadows.select 2.0, sync.meshes 1.8, render.post_ui 1.0
+  gpu_sync       7.6ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=6 batch_partial=231 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=19843 animated=61
+  gpu_draw      12.9ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1384 tested=191647 groups=4172 indirect=367 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=38.4ms wall=35.3ms frame=191 fps=32  phases update=5.1 anim=8.0 sync=8.1 render=17.2
+  main thread on CPU: from update 5.1ms, from the ticks 8.0ms, from sync 8.0ms, from render 12.9ms
+  all the game's threads on CPUs: 403.1ms (10.5 cores busy); the machine, every program, over the last second: 96% busy
+  hud            1.8ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 10.7, tick.animations 6.9, ground.scan 6.6, sync.batches 6.2, world.collect_draws 5.7, render.submit 3.4, world.shadows 3.1, shadows.select 2.0, render.post_ui 2.0, sync.meshes 1.8
+  gpu_sync       8.1ms  mesh_new=0 rebuild=0 inst=35 batches=3966 batch_rewrites=0 batch_partial=228 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=20017 animated=61
+  gpu_draw      17.2ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1586 tested=219155 groups=4779 indirect=568 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1057 mega_draws=39 mega_prepass_draws=39
+HITCH work=40.5ms wall=37.4ms frame=192 fps=32  phases update=5.6 anim=7.8 sync=7.4 render=19.7
+  main thread on CPU: from update 5.6ms, from the ticks 7.6ms, from sync 7.0ms, from render 14.7ms
+  all the game's threads on CPUs: 422.7ms (10.4 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.1ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 12.1, tick.animations 6.5, ground.scan 6.3, world.gi 5.5, sync.batches 5.1, render.submit 4.7, world.shadows 3.3, sync.meshes 2.1, shadows.select 1.9, render.post_ui 1.9, world.collect_draws 1.6
+  gpu_sync       7.4ms  mesh_new=0 rebuild=0 inst=36 batches=3966 batch_rewrites=4 batch_partial=320 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=20287 animated=61
+  gpu_draw      19.7ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=2410 tested=245880 groups=5988 indirect=1391 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1058 mega_draws=39 mega_prepass_draws=39
+HITCH work=36.1ms wall=39.9ms frame=193 fps=30  phases update=5.4 anim=7.9 sync=7.9 render=14.9
+  main thread on CPU: from update 5.4ms, from the ticks 7.9ms, from sync 7.8ms, from render 11.1ms
+  all the game's threads on CPUs: 382.5ms (10.6 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.1ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 8.5, tick.animations 6.8, ground.scan 6.6, sync.batches 6.0, world.collect_draws 3.8, render.submit 3.8, world.shadows 2.9, shadows.select 2.0, sync.meshes 1.8, render.post_ui 1.6
+  gpu_sync       7.9ms  mesh_new=0 rebuild=0 inst=32 batches=3966 batch_rewrites=1 batch_partial=217 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=20452 animated=61
+  gpu_draw      14.9ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1588 tested=234378 groups=5015 indirect=573 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1054 mega_draws=39 mega_prepass_draws=39
+HITCH work=34.6ms wall=37.8ms frame=194 fps=30  phases update=5.3 anim=8.0 sync=7.8 render=13.5
+  main thread on CPU: from update 5.3ms, from the ticks 7.9ms, from sync 7.7ms, from render 10.6ms
+  all the game's threads on CPUs: 365.3ms (10.6 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 8.5, tick.animations 6.8, ground.scan 6.6, sync.batches 6.0, world.collect_draws 4.2, render.submit 2.7, world.shadows 2.7, shadows.select 2.0, sync.meshes 1.7, render.post_ui 1.3
+  gpu_sync       7.8ms  mesh_new=0 rebuild=0 inst=36 batches=3966 batch_rewrites=4 batch_partial=260 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=20668 animated=61
+  gpu_draw      13.5ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1381 tested=176774 groups=3940 indirect=362 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1058 mega_draws=39 mega_prepass_draws=39
+HITCH work=33.6ms wall=19.1ms frame=197 fps=30  phases update=5.5 anim=6.6 sync=6.7 render=14.8
+  main thread on CPU: from update 5.0ms, from the ticks 6.5ms, from sync 6.7ms, from render 10.6ms
+  all the game's threads on CPUs: 358.0ms (10.6 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.1ms
+  events, effects, music   1.1ms
+  wildlife and small life   1.0ms
+  engine       render.world 8.4, tick.animations 5.9, ground.scan 5.7, sync.batches 5.0, render.submit 4.2, world.collect_draws 3.8, world.shadows 3.0, shadows.select 2.1, sync.meshes 1.7, render.post_ui 1.2
+  gpu_sync       6.7ms  mesh_new=0 rebuild=0 inst=35 batches=3966 batch_rewrites=2 batch_partial=67 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=20683 animated=61
+  gpu_draw      14.8ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1586 tested=219243 groups=4779 indirect=568 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1057 mega_draws=39 mega_prepass_draws=39
+HITCH work=33.6ms wall=33.3ms frame=198 fps=30  phases update=5.4 anim=7.8 sync=7.3 render=13.1
+  main thread on CPU: from update 5.4ms, from the ticks 7.8ms, from sync 7.3ms, from render 10.2ms
+  all the game's threads on CPUs: 354.0ms (10.5 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 8.0, tick.animations 6.7, ground.scan 6.5, sync.batches 5.5, world.collect_draws 3.7, render.submit 2.8, world.shadows 2.6, shadows.select 1.9, sync.meshes 1.7, render.post_ui 1.3
+  gpu_sync       7.3ms  mesh_new=0 rebuild=0 inst=35 batches=3966 batch_rewrites=5 batch_partial=166 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=20800 animated=61
+  gpu_draw      13.1ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=1388 tested=191914 groups=4181 indirect=370 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1057 mega_draws=39 mega_prepass_draws=39
+HITCH work=37.1ms wall=18.3ms frame=200 fps=30  phases update=5.3 anim=8.0 sync=7.6 render=16.3
+  main thread on CPU: from update 5.3ms, from the ticks 7.9ms, from sync 7.5ms, from render 11.9ms
+  all the game's threads on CPUs: 386.3ms (10.4 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 10.3, tick.animations 7.1, ground.scan 6.8, sync.batches 5.7, world.collect_draws 4.5, world.shadows 4.1, render.submit 3.9, shadows.select 2.6, sync.meshes 1.7, render.post_ui 1.2
+  gpu_sync       7.6ms  mesh_new=0 rebuild=0 inst=35 batches=3966 batch_rewrites=2 batch_partial=139 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=20887 animated=61
+  gpu_draw      16.3ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=2401 tested=230758 groups=5745 indirect=1383 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1057 mega_draws=39 mega_prepass_draws=39
+HITCH work=40.3ms wall=37.6ms frame=201 fps=30  phases update=5.4 anim=7.7 sync=7.8 render=19.4
+  main thread on CPU: from update 5.4ms, from the ticks 7.7ms, from sync 7.3ms, from render 13.2ms
+  all the game's threads on CPUs: 419.5ms (10.4 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 10.7, tick.animations 6.8, ground.scan 6.6, render.submit 6.1, sync.batches 6.0, world.gi 4.4, world.shadows 3.0, shadows.select 2.1, sync.meshes 1.6, world.collect_draws 1.5, render.post_ui 1.3
+  gpu_sync       7.8ms  mesh_new=0 rebuild=0 inst=35 batches=3966 batch_rewrites=3 batch_partial=105 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=20941 animated=61
+  gpu_draw      19.4ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1594 tested=234383 groups=5021 indirect=576 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1057 mega_draws=39 mega_prepass_draws=39
+HITCH work=35.2ms wall=38.2ms frame=202 fps=30  phases update=5.2 anim=8.5 sync=8.7 render=12.8
+  main thread on CPU: from update 5.2ms, from the ticks 8.5ms, from sync 8.6ms, from render 10.3ms
+  all the game's threads on CPUs: 358.9ms (10.2 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 7.8, tick.animations 7.1, ground.scan 6.9, sync.batches 6.7, world.collect_draws 3.8, render.submit 2.6, world.shadows 2.4, sync.meshes 1.9, shadows.select 1.8, render.post_ui 1.4
+  gpu_sync       8.7ms  mesh_new=0 rebuild=0 inst=36 batches=3966 batch_rewrites=5 batch_partial=300 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=21193 animated=61
+  gpu_draw      12.8ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1386 tested=191909 groups=4179 indirect=367 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1058 mega_draws=39 mega_prepass_draws=39
+HITCH work=36.8ms wall=39.1ms frame=203 fps=30  phases update=5.3 anim=9.0 sync=7.7 render=14.8
+  main thread on CPU: from update 5.2ms, from the ticks 8.8ms, from sync 7.7ms, from render 10.7ms
+  all the game's threads on CPUs: 382.9ms (10.4 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 8.4, tick.animations 7.9, ground.scan 7.7, sync.batches 5.6, render.submit 4.1, world.collect_draws 3.7, world.shadows 2.9, shadows.select 2.0, sync.meshes 2.0, render.post_ui 1.3
+  gpu_sync       7.7ms  mesh_new=0 rebuild=0 inst=35 batches=3966 batch_rewrites=3 batch_partial=150 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=21295 animated=61
+  gpu_draw      14.8ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1586 tested=219243 groups=4779 indirect=568 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1057 mega_draws=39 mega_prepass_draws=39
+HITCH work=35.5ms wall=35.8ms frame=204 fps=30  phases update=5.4 anim=7.9 sync=7.7 render=14.5
+  main thread on CPU: from update 5.4ms, from the ticks 7.9ms, from sync 7.7ms, from render 10.6ms
+  all the game's threads on CPUs: 379.2ms (10.7 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   1.0ms
+  engine       render.world 8.6, tick.animations 6.8, ground.scan 6.6, sync.batches 5.8, world.collect_draws 3.9, render.submit 3.6, world.shadows 3.1, sync.meshes 1.8, shadows.select 1.8, render.post_ui 1.3
+  gpu_sync       7.7ms  mesh_new=2 rebuild=0 inst=36 batches=3966 batch_rewrites=3 batch_partial=231 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=21480 animated=61
+  gpu_draw      14.5ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2410 tested=245898 groups=5988 indirect=1391 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1058 mega_draws=39 mega_prepass_draws=39
+HITCH work=35.5ms wall=36.4ms frame=205 fps=30  phases update=5.3 anim=8.4 sync=7.4 render=14.4
+  main thread on CPU: from update 5.3ms, from the ticks 8.3ms, from sync 7.4ms, from render 10.2ms
+  all the game's threads on CPUs: 376.6ms (10.6 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 8.1, tick.animations 7.2, ground.scan 7.0, sync.batches 5.6, render.submit 4.2, world.collect_draws 3.4, world.shadows 3.1, shadows.select 2.1, sync.meshes 1.7, render.post_ui 1.2
+  gpu_sync       7.4ms  mesh_new=0 rebuild=0 inst=36 batches=3966 batch_rewrites=0 batch_partial=219 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=21645 animated=61
+  gpu_draw      14.4ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1592 tested=234378 groups=5019 indirect=573 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1058 mega_draws=39 mega_prepass_draws=39
+HITCH work=34.7ms wall=35.4ms frame=206 fps=30  phases update=5.3 anim=8.2 sync=7.6 render=13.7
+  main thread on CPU: from update 5.3ms, from the ticks 8.0ms, from sync 7.5ms, from render 10.8ms
+  all the game's threads on CPUs: 368.9ms (10.6 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 8.7, tick.animations 7.2, ground.scan 7.0, sync.batches 5.7, world.collect_draws 4.2, world.shadows 2.9, render.submit 2.8, shadows.select 2.1, sync.meshes 1.8, render.post_ui 1.2
+  gpu_sync       7.6ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=1 batch_partial=128 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=21720 animated=61
+  gpu_draw      13.7ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=1378 tested=176774 groups=3937 indirect=362 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1055 mega_draws=39 mega_prepass_draws=39
+HITCH work=38.9ms wall=36.4ms frame=207 fps=30  phases update=5.5 anim=8.9 sync=8.1 render=16.4
+  main thread on CPU: from update 5.4ms, from the ticks 8.8ms, from sync 8.1ms, from render 11.8ms
+  all the game's threads on CPUs: 413.0ms (10.6 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 9.2, tick.animations 7.2, ground.scan 7.0, sync.batches 6.2, render.submit 4.6, world.collect_draws 4.3, world.shadows 2.5, sync.meshes 1.8, shadows.select 1.7, render.post_ui 1.5
+  gpu_sync       8.1ms  mesh_new=0 rebuild=0 inst=32 batches=3966 batch_rewrites=3 batch_partial=375 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=22047 animated=61
+  gpu_draw      16.4ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1591 tested=234383 groups=5018 indirect=576 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1054 mega_draws=39 mega_prepass_draws=39
+HITCH work=38.1ms wall=37.2ms frame=208 fps=30  phases update=5.3 anim=9.3 sync=8.2 render=15.3
+  main thread on CPU: from update 5.3ms, from the ticks 8.9ms, from sync 8.1ms, from render 11.4ms
+  all the game's threads on CPUs: 404.8ms (10.6 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 9.5, tick.animations 7.4, ground.scan 7.2, sync.batches 6.4, world.collect_draws 4.3, render.submit 3.6, world.shadows 3.6, shadows.select 2.2, sync.meshes 1.7, render.post_ui 1.2
+  gpu_sync       8.2ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=2 batch_partial=214 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=22209 animated=61
+  gpu_draw      15.3ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2405 tested=245893 groups=5983 indirect=1388 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=36.0ms wall=39.7ms frame=209 fps=30  phases update=5.3 anim=8.4 sync=7.5 render=14.8
+  main thread on CPU: from update 5.3ms, from the ticks 8.4ms, from sync 7.5ms, from render 10.9ms
+  all the game's threads on CPUs: 382.4ms (10.6 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 8.4, tick.animations 7.4, ground.scan 7.2, sync.batches 5.6, render.submit 3.9, world.collect_draws 3.8, world.shadows 3.0, shadows.select 2.1, sync.meshes 1.8, render.post_ui 1.4
+  gpu_sync       7.5ms  mesh_new=0 rebuild=0 inst=35 batches=3966 batch_rewrites=0 batch_partial=129 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=22284 animated=61
+  gpu_draw      14.8ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1586 tested=219243 groups=4779 indirect=568 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1057 mega_draws=39 mega_prepass_draws=39
+HITCH work=39.6ms wall=35.9ms frame=210 fps=30  phases update=5.6 anim=7.7 sync=8.7 render=17.6
+  main thread on CPU: from update 5.4ms, from the ticks 7.6ms, from sync 8.7ms, from render 12.9ms
+  all the game's threads on CPUs: 422.0ms (10.7 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.1ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 10.6, sync.batches 6.8, tick.animations 6.3, ground.scan 6.2, render.submit 4.7, world.gi 4.5, world.shadows 3.0, shadows.select 2.3, sync.meshes 1.8, world.collect_draws 1.5, render.post_ui 1.2
+  gpu_sync       8.7ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=18 batch_partial=334 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=22608 animated=61
+  gpu_draw      17.6ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=1387 tested=191914 groups=4180 indirect=370 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=37.2ms wall=39.2ms frame=211 fps=30  phases update=5.3 anim=8.2 sync=8.0 render=15.7
+  main thread on CPU: from update 5.3ms, from the ticks 8.0ms, from sync 7.9ms, from render 11.2ms
+  all the game's threads on CPUs: 394.0ms (10.6 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 8.7, tick.animations 7.2, ground.scan 7.0, sync.batches 6.2, render.submit 4.5, world.collect_draws 4.0, world.shadows 3.1, shadows.select 2.3, sync.meshes 1.7, render.post_ui 1.2
+  gpu_sync       8.0ms  mesh_new=0 rebuild=0 inst=32 batches=3966 batch_rewrites=2 batch_partial=160 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=22716 animated=61
+  gpu_draw      15.7ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1588 tested=234378 groups=5015 indirect=573 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1054 mega_draws=39 mega_prepass_draws=39
+HITCH work=36.1ms wall=37.9ms frame=212 fps=30  phases update=5.2 anim=8.5 sync=8.0 render=14.4
+  main thread on CPU: from update 5.2ms, from the ticks 8.5ms, from sync 7.9ms, from render 10.2ms
+  all the game's threads on CPUs: 384.3ms (10.6 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 8.2, tick.animations 7.4, ground.scan 7.2, sync.batches 6.0, render.submit 3.8, world.shadows 3.4, world.collect_draws 3.4, shadows.select 1.9, sync.meshes 1.9, render.post_ui 1.4
+  gpu_sync       8.0ms  mesh_new=0 rebuild=0 inst=30 batches=3966 batch_rewrites=1 batch_partial=200 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=22863 animated=61
+  gpu_draw      14.4ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2396 tested=230758 groups=5740 indirect=1383 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1052 mega_draws=39 mega_prepass_draws=39
+HITCH work=39.8ms wall=37.1ms frame=213 fps=30  phases update=5.4 anim=8.4 sync=9.5 render=16.5
+  main thread on CPU: from update 5.4ms, from the ticks 8.3ms, from sync 9.5ms, from render 11.6ms
+  all the game's threads on CPUs: 421.7ms (10.6 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 9.6, sync.batches 7.6, tick.animations 7.0, ground.scan 6.8, render.submit 4.3, world.collect_draws 4.3, world.shadows 3.3, shadows.select 2.3, sync.meshes 1.8, render.post_ui 1.2
+  gpu_sync       9.5ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=5 batch_partial=240 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=23058 animated=61
+  gpu_draw      16.5ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1592 tested=234383 groups=5019 indirect=576 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1055 mega_draws=39 mega_prepass_draws=39
+HITCH work=34.9ms wall=39.9ms frame=214 fps=30  phases update=5.3 anim=8.0 sync=7.6 render=14.0
+  main thread on CPU: from update 5.3ms, from the ticks 7.9ms, from sync 7.6ms, from render 11.2ms
+  all the game's threads on CPUs: 366.3ms (10.5 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 9.0, tick.animations 7.1, ground.scan 6.9, sync.batches 5.6, world.collect_draws 4.5, world.shadows 2.9, render.submit 2.7, shadows.select 2.2, sync.meshes 1.8, render.post_ui 1.3
+  gpu_sync       7.6ms  mesh_new=0 rebuild=0 inst=31 batches=3966 batch_rewrites=3 batch_partial=102 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=23109 animated=61
+  gpu_draw      14.0ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=1381 tested=191909 groups=4174 indirect=367 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1053 mega_draws=39 mega_prepass_draws=39
+HITCH work=38.1ms wall=36.8ms frame=215 fps=30  phases update=5.3 anim=8.7 sync=8.0 render=16.0
+  main thread on CPU: from update 5.3ms, from the ticks 8.7ms, from sync 8.0ms, from render 11.8ms
+  all the game's threads on CPUs: 404.8ms (10.6 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 9.7, tick.animations 7.5, ground.scan 7.3, sync.batches 6.0, world.collect_draws 4.7, render.submit 4.2, world.shadows 3.3, shadows.select 2.4, sync.meshes 1.9, render.post_ui 1.2
+  gpu_sync       8.0ms  mesh_new=1 rebuild=0 inst=29 batches=3966 batch_rewrites=5 batch_partial=223 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=23284 animated=61
+  gpu_draw      16.0ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=1580 tested=219243 groups=4773 indirect=568 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1051 mega_draws=39 mega_prepass_draws=39
+HITCH work=37.1ms wall=37.1ms frame=216 fps=30  phases update=5.4 anim=9.0 sync=8.1 render=14.6
+  main thread on CPU: from update 5.4ms, from the ticks 8.8ms, from sync 8.0ms, from render 10.7ms
+  all the game's threads on CPUs: 392.9ms (10.6 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 8.8, tick.animations 8.1, ground.scan 7.7, sync.batches 6.0, world.shadows 3.7, render.submit 3.5, world.collect_draws 3.4, shadows.select 2.4, sync.meshes 2.0, render.post_ui 1.3
+  gpu_sync       8.1ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=1 batch_partial=167 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=23398 animated=61
+  gpu_draw      14.6ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2407 tested=245898 groups=5985 indirect=1391 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1055 mega_draws=39 mega_prepass_draws=39
+HITCH work=37.0ms wall=18.4ms frame=218 fps=30  phases update=5.2 anim=8.7 sync=8.6 render=14.5
+  main thread on CPU: from update 5.2ms, from the ticks 8.6ms, from sync 8.6ms, from render 11.7ms
+  all the game's threads on CPUs: 396.4ms (10.7 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 9.4, tick.animations 7.5, ground.scan 7.3, sync.batches 6.7, world.collect_draws 4.3, world.shadows 3.3, render.submit 2.7, shadows.select 2.6, sync.meshes 1.8, render.post_ui 1.3
+  gpu_sync       8.6ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=5 batch_partial=239 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=23590 animated=61
+  gpu_draw      14.5ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=2433 tested=231132 groups=5777 indirect=362 occlusion_tested=13 occlusion_hidden=10 inst_ktris=442 inst_hidden_ktris=5 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1055 mega_draws=39 mega_prepass_draws=39
+HITCH work=44.1ms wall=38.5ms frame=219 fps=30  phases update=5.5 anim=8.8 sync=9.1 render=20.8
+  main thread on CPU: from update 5.5ms, from the ticks 8.8ms, from sync 9.0ms, from render 14.6ms
+  all the game's threads on CPUs: 466.1ms (10.6 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 11.7, tick.animations 7.5, ground.scan 7.3, sync.batches 7.1, render.submit 6.2, world.gi 4.7, world.shadows 3.4, shadows.select 2.4, sync.meshes 1.9, world.collect_draws 1.6, render.post_ui 1.4
+  gpu_sync       9.1ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=9 batch_partial=282 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=23833 animated=61
+  gpu_draw      20.8ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2649 tested=288741 groups=6861 indirect=576 occlusion_tested=16 occlusion_hidden=11 inst_ktris=735 inst_hidden_ktris=18 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=39.7ms wall=41.0ms frame=220 fps=30  phases update=5.3 anim=9.1 sync=9.1 render=16.3
+  main thread on CPU: from update 5.3ms, from the ticks 9.0ms, from sync 9.0ms, from render 12.2ms
+  all the game's threads on CPUs: 424.9ms (10.7 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 10.1, tick.animations 7.9, ground.scan 7.7, sync.batches 7.1, world.collect_draws 4.8, render.submit 3.7, world.shadows 3.5, shadows.select 2.2, sync.meshes 1.9, render.post_ui 1.4
+  gpu_sync       9.1ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=13 batch_partial=205 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=24001 animated=61
+  gpu_draw      16.3ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=3461 tested=300251 groups=7824 indirect=1388 occlusion_tested=16 occlusion_hidden=11 inst_ktris=735 inst_hidden_ktris=19 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=41.4ms wall=42.5ms frame=221 fps=30  phases update=5.2 anim=10.1 sync=9.4 render=16.7
+  main thread on CPU: from update 5.3ms, from the ticks 10.1ms, from sync 9.2ms, from render 12.3ms
+  all the game's threads on CPUs: 439.9ms (10.6 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 10.1, tick.animations 8.1, ground.scan 7.9, sync.batches 7.4, world.collect_draws 4.6, render.submit 4.4, world.shadows 3.6, shadows.select 2.7, sync.meshes 1.9, render.post_ui 1.1
+  gpu_sync       9.4ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=10 batch_partial=289 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=24253 animated=61
+  gpu_draw      16.7ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2639 tested=273601 groups=6617 indirect=568 occlusion_tested=16 occlusion_hidden=11 inst_ktris=735 inst_hidden_ktris=18 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1055 mega_draws=39 mega_prepass_draws=39
+HITCH work=37.2ms wall=41.5ms frame=222 fps=30  phases update=5.4 anim=9.2 sync=8.8 render=13.8
+  main thread on CPU: from update 5.4ms, from the ticks 8.8ms, from sync 8.8ms, from render 10.4ms
+  all the game's threads on CPUs: 397.4ms (10.7 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 8.5, tick.animations 8.0, ground.scan 7.8, sync.batches 6.8, world.collect_draws 4.0, render.submit 3.3, world.shadows 3.0, shadows.select 2.3, sync.meshes 1.9, render.post_ui 1.2
+  gpu_sync       8.8ms  mesh_new=0 rebuild=0 inst=36 batches=3966 batch_rewrites=10 batch_partial=191 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=24403 animated=61
+  gpu_draw      13.8ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=2447 tested=246272 groups=6025 indirect=370 occlusion_tested=16 occlusion_hidden=10 inst_ktris=735 inst_hidden_ktris=19 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1058 mega_draws=39 mega_prepass_draws=39
+HITCH work=40.6ms wall=38.9ms frame=223 fps=27  phases update=5.3 anim=9.1 sync=9.5 render=16.7
+  main thread on CPU: from update 5.3ms, from the ticks 9.1ms, from sync 9.5ms, from render 12.4ms
+  all the game's threads on CPUs: 430.4ms (10.6 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 10.0, tick.animations 7.7, sync.batches 7.5, ground.scan 7.5, world.collect_draws 4.6, render.submit 4.4, world.shadows 3.5, shadows.select 2.5, sync.meshes 1.8, render.post_ui 1.2
+  gpu_sync       9.5ms  mesh_new=0 rebuild=0 inst=35 batches=3966 batch_rewrites=8 batch_partial=330 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=24697 animated=61
+  gpu_draw      16.7ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2648 tested=288736 groups=6860 indirect=573 occlusion_tested=16 occlusion_hidden=11 inst_ktris=735 inst_hidden_ktris=19 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1057 mega_draws=39 mega_prepass_draws=39
+HITCH work=40.4ms wall=40.0ms frame=224 fps=27  phases update=5.1 anim=9.6 sync=9.3 render=16.4
+  main thread on CPU: from update 5.1ms, from the ticks 9.4ms, from sync 9.3ms, from render 12.6ms
+  all the game's threads on CPUs: 426.9ms (10.6 cores busy); the machine, every program, over the last second: 94% busy
+  hud            1.9ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 10.4, tick.animations 8.1, ground.scan 7.8, sync.batches 7.2, world.collect_draws 4.7, world.shadows 3.9, render.submit 3.5, shadows.select 2.5, sync.meshes 2.0, render.post_ui 1.5
+  gpu_sync       9.3ms  mesh_new=0 rebuild=0 inst=35 batches=3966 batch_rewrites=6 batch_partial=400 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=25054 animated=61
+  gpu_draw      16.4ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=3458 tested=285116 groups=7587 indirect=1383 occlusion_tested=16 occlusion_hidden=11 inst_ktris=735 inst_hidden_ktris=17 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1057 mega_draws=39 mega_prepass_draws=39
+HITCH work=43.0ms wall=41.4ms frame=225 fps=27  phases update=5.5 anim=9.8 sync=9.6 render=18.1
+  main thread on CPU: from update 5.5ms, from the ticks 9.7ms, from sync 9.5ms, from render 12.5ms
+  all the game's threads on CPUs: 449.4ms (10.5 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 10.4, tick.animations 8.3, ground.scan 8.1, sync.batches 7.5, render.submit 5.3, world.collect_draws 4.6, world.shadows 4.1, shadows.select 2.6, sync.meshes 1.9, render.post_ui 1.3
+  gpu_sync       9.6ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=7 batch_partial=311 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=25330 animated=61
+  gpu_draw      18.1ms  shadow_atlas=false cascades=4 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=4 horizon=0 submit=gpu_indirect inside=0 boundary=3665 tested=342674 groups=8662 indirect=1594 occlusion_tested=16 occlusion_hidden=10 inst_ktris=735 inst_hidden_ktris=17 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1055 mega_draws=39 mega_prepass_draws=39
+HITCH work=39.7ms wall=41.7ms frame=226 fps=27  phases update=5.3 anim=9.1 sync=8.9 render=16.4
+  main thread on CPU: from update 5.3ms, from the ticks 9.0ms, from sync 8.7ms, from render 12.3ms
+  all the game's threads on CPUs: 424.6ms (10.7 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 9.7, tick.animations 7.9, ground.scan 7.7, sync.batches 6.8, world.collect_draws 4.6, render.submit 4.1, world.shadows 3.4, shadows.select 2.4, sync.meshes 2.0, render.post_ui 1.5
+  gpu_sync       8.9ms  mesh_new=0 rebuild=0 inst=35 batches=3966 batch_rewrites=3 batch_partial=179 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=25459 animated=61
+  gpu_draw      16.4ms  shadow_atlas=false cascades=4 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=4 horizon=0 submit=gpu_indirect inside=0 boundary=2737 tested=317853 groups=7369 indirect=662 occlusion_tested=16 occlusion_hidden=11 inst_ktris=735 inst_hidden_ktris=19 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1057 mega_draws=39 mega_prepass_draws=39
+HITCH work=39.5ms wall=41.1ms frame=227 fps=27  phases update=5.2 anim=9.2 sync=8.3 render=16.8
+  main thread on CPU: from update 5.2ms, from the ticks 9.1ms, from sync 8.3ms, from render 12.5ms
+  all the game's threads on CPUs: 423.2ms (10.7 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 10.2, tick.animations 8.3, ground.scan 8.1, sync.batches 6.2, world.collect_draws 4.9, render.submit 4.3, world.shadows 3.5, shadows.select 2.5, sync.meshes 2.0, render.post_ui 1.3
+  gpu_sync       8.3ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=0 batch_partial=114 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=25519 animated=61
+  gpu_draw      16.8ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=3 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=2642 tested=273602 groups=6620 indirect=569 occlusion_tested=16 occlusion_hidden=11 inst_ktris=735 inst_hidden_ktris=18 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=43.6ms wall=39.9ms frame=228 fps=27  phases update=5.5 anim=9.4 sync=9.5 render=19.1
+  main thread on CPU: from update 5.5ms, from the ticks 9.3ms, from sync 9.4ms, from render 12.6ms
+  all the game's threads on CPUs: 456.5ms (10.5 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.1ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 11.0, tick.animations 8.3, ground.scan 8.1, sync.batches 7.5, render.submit 5.7, world.gi 4.4, world.shadows 3.7, shadows.select 2.5, sync.meshes 1.9, render.post_ui 1.3, world.collect_draws 1.3
+  gpu_sync       9.5ms  mesh_new=0 rebuild=0 inst=35 batches=3966 batch_rewrites=5 batch_partial=273 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=25744 animated=61
+  gpu_draw      19.1ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=3463 tested=300205 groups=7826 indirect=1388 occlusion_tested=16 occlusion_hidden=11 inst_ktris=735 inst_hidden_ktris=19 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1057 mega_draws=39 mega_prepass_draws=39
+HITCH work=37.4ms wall=20.9ms frame=230 fps=27  phases update=5.2 anim=9.1 sync=8.7 render=14.4
+  main thread on CPU: from update 5.2ms, from the ticks 9.0ms, from sync 8.6ms, from render 11.4ms
+  all the game's threads on CPUs: 398.1ms (10.7 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 9.0, tick.animations 7.9, ground.scan 7.7, sync.batches 6.6, world.collect_draws 4.6, render.submit 3.1, world.shadows 2.8, shadows.select 2.1, sync.meshes 1.9, render.post_ui 1.3
+  gpu_sync       8.7ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=2 batch_partial=303 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=25999 animated=61
+  gpu_draw      14.4ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=2433 tested=231132 groups=5777 indirect=362 occlusion_tested=16 occlusion_hidden=10 inst_ktris=735 inst_hidden_ktris=19 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1055 mega_draws=39 mega_prepass_draws=39
+HITCH work=54.7ms wall=38.8ms frame=231 fps=27  phases update=18.9 anim=9.9 sync=9.3 render=16.7
+  main thread on CPU: from update 18.9ms, from the ticks 9.8ms, from sync 9.3ms, from render 12.2ms
+  all the game's threads on CPUs: 580.0ms (10.6 cores busy); the machine, every program, over the last second: 94% busy
+  weather       14.0ms
+  hud            1.8ms
+  wildlife and small life   0.8ms
+  events, effects, music   0.7ms
+  engine       render.world 9.8, tick.animations 8.4, ground.scan 8.1, sync.batches 7.1, world.collect_draws 4.7, render.submit 4.4, world.shadows 3.2, shadows.select 2.3, sync.meshes 2.0, render.post_ui 1.3
+  gpu_sync       9.3ms  mesh_new=0 rebuild=0 inst=32 batches=3966 batch_rewrites=3 batch_partial=267 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=26215 animated=61
+  gpu_draw      16.7ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2646 tested=288742 groups=6858 indirect=577 occlusion_tested=16 occlusion_hidden=11 inst_ktris=735 inst_hidden_ktris=20 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1054 mega_draws=39 mega_prepass_draws=39
+HITCH work=39.0ms wall=53.7ms frame=232 fps=27  phases update=5.4 anim=9.6 sync=8.1 render=15.9
+  main thread on CPU: from update 5.4ms, from the ticks 9.6ms, from sync 8.1ms, from render 12.4ms
+  all the game's threads on CPUs: 412.6ms (10.6 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   1.0ms
+  engine       render.world 10.3, tick.animations 8.4, ground.scan 8.2, sync.batches 6.0, world.collect_draws 5.2, world.shadows 3.6, render.submit 3.4, shadows.select 2.3, sync.meshes 2.0, render.post_ui 1.4
+  gpu_sync       8.1ms  mesh_new=0 rebuild=0 inst=32 batches=3966 batch_rewrites=0 batch_partial=186 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=26347 animated=61
+  gpu_draw      15.9ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=3454 tested=300200 groups=7817 indirect=1385 occlusion_tested=16 occlusion_hidden=11 inst_ktris=735 inst_hidden_ktris=17 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1054 mega_draws=39 mega_prepass_draws=39
+HITCH work=42.9ms wall=40.4ms frame=233 fps=27  phases update=5.3 anim=9.8 sync=9.3 render=18.4
+  main thread on CPU: from update 5.3ms, from the ticks 9.8ms, from sync 9.3ms, from render 13.6ms
+  all the game's threads on CPUs: 452.2ms (10.5 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 11.5, tick.animations 8.6, ground.scan 8.4, sync.batches 7.2, world.collect_draws 5.4, render.submit 4.7, world.shadows 4.3, shadows.select 3.3, sync.meshes 2.1, render.post_ui 1.2
+  gpu_sync       9.3ms  mesh_new=0 rebuild=0 inst=37 batches=3966 batch_rewrites=13 batch_partial=191 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=26497 animated=61
+  gpu_draw      18.4ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=2648 tested=273602 groups=6626 indirect=569 occlusion_tested=16 occlusion_hidden=10 inst_ktris=735 inst_hidden_ktris=18 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1059 mega_draws=39 mega_prepass_draws=39
+HITCH work=42.3ms wall=42.1ms frame=234 fps=27  phases update=8.0 anim=10.3 sync=9.0 render=14.9
+  main thread on CPU: from update 8.0ms, from the ticks 9.9ms, from sync 9.0ms, from render 12.3ms
+  all the game's threads on CPUs: 448.6ms (10.6 cores busy); the machine, every program, over the last second: 94% busy
+  events, effects, music   3.4ms
+  hud            2.1ms
+  wildlife and small life   0.9ms
+  engine       render.world 9.8, tick.animations 8.7, ground.scan 8.5, sync.batches 6.8, world.collect_draws 4.8, world.shadows 3.1, render.submit 2.6, shadows.select 2.4, sync.meshes 2.1, render.post_ui 1.5
+  gpu_sync       9.0ms  mesh_new=0 rebuild=0 inst=35 batches=3966 batch_rewrites=4 batch_partial=128 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=26575 animated=61
+  gpu_draw      14.9ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=2445 tested=246272 groups=6023 indirect=370 occlusion_tested=16 occlusion_hidden=11 inst_ktris=735 inst_hidden_ktris=19 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1057 mega_draws=39 mega_prepass_draws=39
+HITCH work=41.0ms wall=44.5ms frame=235 fps=27  phases update=5.4 anim=9.8 sync=9.1 render=16.7
+  main thread on CPU: from update 5.4ms, from the ticks 9.8ms, from sync 9.1ms, from render 12.4ms
+  all the game's threads on CPUs: 427.8ms (10.4 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 10.2, tick.animations 8.6, ground.scan 8.4, sync.batches 7.0, world.collect_draws 4.7, render.submit 4.1, world.shadows 3.6, shadows.select 2.6, sync.meshes 2.0, render.post_ui 1.4
+  gpu_sync       9.1ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=0 batch_partial=177 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=26698 animated=61
+  gpu_draw      16.7ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=2647 tested=288737 groups=6859 indirect=574 occlusion_tested=16 occlusion_hidden=11 inst_ktris=735 inst_hidden_ktris=18 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=43.3ms wall=40.3ms frame=236 fps=25  phases update=5.3 anim=10.2 sync=10.5 render=17.4
+  main thread on CPU: from update 5.3ms, from the ticks 10.1ms, from sync 10.4ms, from render 12.9ms
+  all the game's threads on CPUs: 454.9ms (10.5 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 10.9, tick.animations 8.5, sync.batches 8.3, ground.scan 8.3, world.collect_draws 4.9, render.submit 4.2, world.shadows 4.1, shadows.select 2.8, sync.meshes 2.0, render.post_ui 1.2
+  gpu_sync      10.5ms  mesh_new=0 rebuild=0 inst=35 batches=3966 batch_rewrites=10 batch_partial=424 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=27085 animated=61
+  gpu_draw      17.4ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=3455 tested=285065 groups=7584 indirect=1380 occlusion_tested=16 occlusion_hidden=11 inst_ktris=735 inst_hidden_ktris=19 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1057 mega_draws=39 mega_prepass_draws=39
+HITCH work=46.6ms wall=43.9ms frame=237 fps=25  phases update=5.4 anim=10.0 sync=9.2 render=22.0
+  main thread on CPU: from update 5.4ms, from the ticks 9.9ms, from sync 9.1ms, from render 15.7ms
+  all the game's threads on CPUs: 487.5ms (10.5 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 13.5, tick.animations 9.0, ground.scan 8.8, sync.batches 7.1, world.gi 6.2, render.submit 6.2, world.shadows 3.7, shadows.select 2.7, sync.meshes 2.0, world.collect_draws 1.8, render.post_ui 1.1
+  gpu_sync       9.2ms  mesh_new=0 rebuild=0 inst=35 batches=3966 batch_rewrites=2 batch_partial=274 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=27313 animated=61
+  gpu_draw      22.0ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2652 tested=288742 groups=6864 indirect=577 occlusion_tested=16 occlusion_hidden=11 inst_ktris=735 inst_hidden_ktris=17 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1057 mega_draws=39 mega_prepass_draws=39
+HITCH work=42.1ms wall=45.2ms frame=238 fps=25  phases update=5.3 anim=10.3 sync=10.9 render=15.5
+  main thread on CPU: from update 5.3ms, from the ticks 10.2ms, from sync 10.6ms, from render 12.7ms
+  all the game's threads on CPUs: 443.6ms (10.5 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.8ms
+  engine       render.world 10.5, tick.animations 8.8, sync.batches 8.8, ground.scan 8.6, world.collect_draws 5.0, world.shadows 3.7, shadows.select 3.0, render.submit 2.9, sync.meshes 2.1, render.post_ui 1.2
+  gpu_sync      10.9ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=3 batch_partial=332 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=27598 animated=61
+  gpu_draw      15.5ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=2440 tested=246267 groups=6018 indirect=367 occlusion_tested=16 occlusion_hidden=10 inst_ktris=735 inst_hidden_ktris=19 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=43.7ms wall=45.6ms frame=239 fps=25  phases update=5.3 anim=10.8 sync=10.6 render=17.1
+  main thread on CPU: from update 5.3ms, from the ticks 10.0ms, from sync 10.6ms, from render 12.6ms
+  all the game's threads on CPUs: 466.8ms (10.7 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 10.5, tick.animations 9.1, ground.scan 8.9, sync.batches 8.3, world.collect_draws 5.1, render.submit 4.4, world.shadows 3.6, shadows.select 2.6, sync.meshes 2.2, render.post_ui 1.2
+  gpu_sync      10.6ms  mesh_new=0 rebuild=0 inst=35 batches=3966 batch_rewrites=8 batch_partial=271 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=27829 animated=61
+  gpu_draw      17.1ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2644 tested=273602 groups=6622 indirect=569 occlusion_tested=16 occlusion_hidden=11 inst_ktris=735 inst_hidden_ktris=20 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1057 mega_draws=39 mega_prepass_draws=39
+HITCH work=43.9ms wall=42.7ms frame=240 fps=25  phases update=6.0 anim=10.3 sync=10.0 render=17.5
+  main thread on CPU: from update 5.5ms, from the ticks 10.0ms, from sync 9.8ms, from render 13.9ms
+  all the game's threads on CPUs: 464.8ms (10.6 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.2ms
+  events, effects, music   1.3ms
+  wildlife and small life   0.9ms
+  engine       render.world 11.5, tick.animations 9.0, ground.scan 8.8, sync.batches 8.0, world.collect_draws 5.3, world.shadows 4.4, render.submit 3.5, shadows.select 3.1, sync.meshes 1.9, render.post_ui 1.5
+  gpu_sync      10.0ms  mesh_new=0 rebuild=0 inst=36 batches=3966 batch_rewrites=0 batch_partial=273 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=28048 animated=61
+  gpu_draw      17.5ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=3465 tested=300205 groups=7828 indirect=1388 occlusion_tested=16 occlusion_hidden=11 inst_ktris=735 inst_hidden_ktris=18 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1058 mega_draws=39 mega_prepass_draws=39
+HITCH work=43.0ms wall=45.0ms frame=241 fps=25  phases update=5.5 anim=10.6 sync=9.5 render=17.4
+  main thread on CPU: from update 5.5ms, from the ticks 10.6ms, from sync 9.5ms, from render 13.4ms
+  all the game's threads on CPUs: 452.3ms (10.5 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.1ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 11.0, tick.animations 9.2, ground.scan 9.0, sync.batches 7.3, world.collect_draws 5.6, render.submit 4.1, world.shadows 3.8, shadows.select 2.8, sync.meshes 2.1, render.post_ui 1.4
+  gpu_sync       9.5ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=0 batch_partial=327 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=28321 animated=61
+  gpu_draw      17.4ms  shadow_atlas=false cascades=3 cache_hits=1 cache_skips=0 cache_fills=2 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=2642 tested=288732 groups=6854 indirect=569 occlusion_tested=16 occlusion_hidden=10 inst_ktris=735 inst_hidden_ktris=18 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=42.6ms wall=42.8ms frame=242 fps=25  phases update=5.4 anim=10.8 sync=10.5 render=16.0
+  main thread on CPU: from update 5.4ms, from the ticks 10.7ms, from sync 10.4ms, from render 12.8ms
+  all the game's threads on CPUs: 403.0ms (9.5 cores busy); the machine, every program, over the last second: 94% busy
+  hud            2.0ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       render.world 10.7, tick.animations 9.2, ground.scan 9.0, sync.batches 8.2, world.collect_draws 5.2, world.shadows 3.7, render.submit 3.2, shadows.select 2.9, sync.meshes 2.2, render.post_ui 1.2
+  gpu_sync      10.5ms  mesh_new=0 rebuild=0 inst=36 batches=3966 batch_rewrites=2 batch_partial=271 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=28540 animated=61
+  gpu_draw      16.0ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=2439 tested=231132 groups=5783 indirect=362 occlusion_tested=16 occlusion_hidden=11 inst_ktris=735 inst_hidden_ktris=19 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1058 mega_draws=39 mega_prepass_draws=39
+HITCH work=54.6ms wall=44.2ms frame=243 fps=25  phases update=5.3 anim=21.2 sync=9.6 render=18.5
+  main thread on CPU: from update 5.3ms, from the ticks 21.2ms, from sync 9.5ms, from render 13.9ms
+  all the game's threads on CPUs: 410.7ms (7.5 cores busy); the machine, every program, over the last second: 94% busy
+  hud            1.9ms
+  events, effects, music   1.0ms
+  wildlife and small life   0.9ms
+  engine       tick.stream 12.3, render.world 11.5, tick.animations 8.2, ground.scan 8.0, sync.batches 7.3, world.collect_draws 5.8, render.submit 4.7, world.shadows 3.5, shadows.select 2.6, sync.meshes 2.1, render.post_ui 1.3
+  gpu_sync       9.6ms  mesh_new=0 rebuild=0 inst=36 batches=3966 batch_rewrites=3 batch_partial=234 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=28723 animated=61
+  gpu_draw      18.5ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=2 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=2654 tested=288742 groups=6866 indirect=577 occlusion_tested=16 occlusion_hidden=11 inst_ktris=735 inst_hidden_ktris=18 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1058 mega_draws=39 mega_prepass_draws=39
+HITCH work=42.6ms wall=53.3ms frame=244 fps=25  phases update=5.1 anim=9.6 sync=7.9 render=20.0
+  main thread on CPU: from update 5.1ms, from the ticks 9.6ms, from sync 7.9ms, from render 16.2ms
+  all the game's threads on CPUs: 291.2ms (6.8 cores busy); the machine, every program, over the last second: 94% busy
+  hud            1.9ms
+  events, effects, music   0.9ms
+  wildlife and small life   0.9ms
+  engine       render.world 14.2, tick.animations 8.7, ground.scan 8.5, world.collect_draws 7.2, sync.batches 5.8, world.shadows 4.5, render.submit 3.7, shadows.select 3.2, sync.meshes 2.0, render.post_ui 1.3
+  gpu_sync       7.9ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=1 batch_partial=122 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=28792 animated=61
+  gpu_draw      20.0ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=3458 tested=300200 groups=7821 indirect=1385 occlusion_tested=16 occlusion_hidden=11 inst_ktris=735 inst_hidden_ktris=19 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=44.1ms wall=44.0ms frame=245 fps=25  phases update=5.0 anim=10.0 sync=9.5 render=19.7
+  main thread on CPU: from update 5.0ms, from the ticks 9.9ms, from sync 9.4ms, from render 15.2ms
+  all the game's threads on CPUs: 220.0ms (5.0 cores busy); the machine, every program, over the last second: 91% busy
+  hud            1.9ms
+  events, effects, music   0.9ms
+  wildlife and small life   0.8ms
+  engine       render.world 12.7, tick.animations 8.8, ground.scan 8.6, sync.batches 7.2, world.collect_draws 6.0, render.submit 4.7, world.shadows 4.4, shadows.select 3.6, sync.meshes 2.1, render.post_ui 1.2
+  gpu_sync       9.5ms  mesh_new=0 rebuild=0 inst=37 batches=3966 batch_rewrites=13 batch_partial=157 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=28915 animated=61
+  gpu_draw      19.7ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2648 tested=273602 groups=6626 indirect=569 occlusion_tested=16 occlusion_hidden=11 inst_ktris=735 inst_hidden_ktris=17 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1059 mega_draws=39 mega_prepass_draws=39
+HITCH work=45.8ms wall=43.5ms frame=246 fps=25  phases update=5.0 anim=10.8 sync=10.5 render=19.5
+  main thread on CPU: from update 5.0ms, from the ticks 10.7ms, from sync 10.5ms, from render 14.7ms
+  all the game's threads on CPUs: 172.0ms (3.8 cores busy); the machine, every program, over the last second: 91% busy
+  hud            1.8ms
+  events, effects, music   0.9ms
+  wildlife and small life   0.8ms
+  engine       render.world 12.9, tick.animations 9.7, ground.scan 9.4, sync.batches 7.8, world.gi 5.5, render.submit 4.8, world.shadows 4.3, shadows.select 3.7, sync.meshes 2.5, world.collect_draws 1.3
+  gpu_sync      10.5ms  mesh_new=0 rebuild=0 inst=35 batches=3966 batch_rewrites=0 batch_partial=123 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=28984 animated=61
+  gpu_draw      19.5ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=2445 tested=246272 groups=6023 indirect=370 occlusion_tested=16 occlusion_hidden=10 inst_ktris=735 inst_hidden_ktris=19 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1057 mega_draws=39 mega_prepass_draws=39
+HITCH work=44.3ms wall=46.4ms frame=247 fps=25  phases update=4.8 anim=11.9 sync=10.8 render=16.8
+  main thread on CPU: from update 4.9ms, from the ticks 11.8ms, from sync 10.8ms, from render 12.3ms
+  all the game's threads on CPUs: 116.6ms (2.6 cores busy); the machine, every program, over the last second: 91% busy
+  hud            1.8ms
+  events, effects, music   0.9ms
+  wildlife and small life   0.9ms
+  engine       render.world 10.3, tick.animations 9.0, ground.scan 8.8, sync.batches 7.7, render.submit 4.7, world.collect_draws 4.5, world.shadows 3.9, shadows.select 3.2, sync.meshes 2.2, tick.stream 1.7
+  gpu_sync      10.8ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=6 batch_partial=219 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=29155 animated=61
+  gpu_draw      16.8ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2647 tested=288737 groups=6859 indirect=574 occlusion_tested=16 occlusion_hidden=11 inst_ktris=735 inst_hidden_ktris=20 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=29.1ms wall=44.7ms frame=248 fps=22  phases update=3.3 anim=2.2 sync=0.8 render=22.8
+  main thread on CPU: from update 3.3ms, from the ticks 2.1ms, from sync 0.8ms, from render 14.5ms
+  all the game's threads on CPUs: 265.4ms (9.1 cores busy); the machine, every program, over the last second: 91% busy
+  hud            1.1ms
+  events, effects, music   0.6ms
+  wildlife and small life   0.5ms
+  engine       render.water 10.5, render.world 5.6, render.submit 4.4, world.shadows 1.8, world.collect_draws 1.6, render.post_ui 1.4
+  gpu_sync       0.8ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=29155 animated=61
+  gpu_draw      22.8ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=2397 tested=230707 groups=5741 indirect=1380 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=29.7ms wall=15.9ms frame=255 fps=22  phases update=3.6 anim=3.3 sync=0.7 render=22.1
+  main thread on CPU: from update 3.6ms, from the ticks 3.2ms, from sync 0.7ms, from render 13.3ms
+  all the game's threads on CPUs: 46.9ms (1.6 cores busy); the machine, every program, over the last second: 91% busy
+  hud            1.1ms
+  events, effects, music   0.7ms
+  wildlife and small life   0.5ms
+  engine       render.water 7.4, render.submit 7.3, render.world 5.6, tick.stream 1.8, world.gi 1.8, world.collect_draws 1.3, render.post_ui 1.1
+  gpu_sync       0.7ms  mesh_new=0 rebuild=0 inst=34 batches=3966 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=29155 animated=61
+  gpu_draw      22.1ms  shadow_atlas=false cascades=3 cache_hits=3 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=1438 tested=234136 groups=4865 indirect=421 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1056 mega_draws=39 mega_prepass_draws=39
+HITCH work=27.0ms wall=13.1ms frame=325 fps=73  phases update=16.5 anim=1.5 sync=0.5 render=8.5
+  main thread on CPU: from update 16.5ms, from the ticks 1.3ms, from sync 0.5ms, from render 5.5ms
+  all the game's threads on CPUs: 27.1ms (1.0 cores busy); the machine, every program, over the last second: 17% busy
+  sky and ability bar  13.3ms
+  hud            1.1ms
+  events, effects, music   0.6ms
+  engine       render.world 3.6, render.submit 3.2, world.collect_draws 1.3
+  gpu_sync       0.5ms  mesh_new=0 rebuild=0 inst=36 batches=3966 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=29155 animated=61
+  gpu_draw       8.5ms  shadow_atlas=false cascades=3 cache_hits=3 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=1268 tested=156936 groups=3560 indirect=249 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1058 mega_draws=39 mega_prepass_draws=39
+HITCH work=26.8ms wall=13.3ms frame=386 fps=73  phases update=16.6 anim=1.0 sync=0.5 render=8.6
+  main thread on CPU: from update 16.6ms, from the ticks 1.0ms, from sync 0.5ms, from render 5.4ms
+  all the game's threads on CPUs: 26.3ms (1.0 cores busy); the machine, every program, over the last second: 15% busy
+  sky and ability bar  13.5ms
+  hud            1.1ms
+  events, effects, music   0.6ms
+  wildlife and small life   0.5ms
+  engine       render.submit 3.4, render.world 3.3, world.collect_draws 1.3
+  gpu_sync       0.5ms  mesh_new=0 rebuild=0 inst=32 batches=3966 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=29155 animated=61
+  gpu_draw       8.6ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=1313 tested=165051 groups=3710 indirect=298 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1054 mega_draws=39 mega_prepass_draws=39
+HITCH work=27.6ms wall=13.8ms frame=447 fps=75  phases update=16.7 anim=1.4 sync=0.6 render=9.0
+  main thread on CPU: from update 16.5ms, from the ticks 1.3ms, from sync 0.6ms, from render 5.7ms
+  all the game's threads on CPUs: 26.8ms (1.0 cores busy); the machine, every program, over the last second: 15% busy
+  sky and ability bar  13.0ms
+  hud            1.3ms
+  events, effects, music   0.6ms
+  wildlife and small life   0.6ms
+  engine       render.world 3.8, render.submit 3.4, world.collect_draws 1.4
+  gpu_sync       0.6ms  mesh_new=0 rebuild=0 inst=35 batches=3966 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=29155 animated=61
+  gpu_draw       9.0ms  shadow_atlas=false cascades=3 cache_hits=3 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=1270 tested=156941 groups=3562 indirect=252 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1057 mega_draws=39 mega_prepass_draws=39
+HITCH work=27.4ms wall=13.8ms frame=508 fps=73  phases update=17.5 anim=1.2 sync=0.5 render=8.2
+  main thread on CPU: from update 17.5ms, from the ticks 1.1ms, from sync 0.5ms, from render 5.2ms
+  all the game's threads on CPUs: 27.4ms (1.0 cores busy); the machine, every program, over the last second: 14% busy
+  sky and ability bar  14.2ms
+  hud            1.1ms
+  events, effects, music   0.6ms
+  engine       render.world 3.3, render.submit 3.2, world.collect_draws 1.2, render.post_ui 1.0
+  gpu_sync       0.5ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=29155 animated=61
+  gpu_draw       8.2ms  shadow_atlas=false cascades=3 cache_hits=3 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=2374 tested=234544 groups=5790 indirect=303 occlusion_tested=16 occlusion_hidden=11 inst_ktris=735 inst_hidden_ktris=21 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1055 mega_draws=39 mega_prepass_draws=39
+HITCH work=13.5ms wall=12.4ms frame=525 fps=73  phases update=3.7 anim=1.0 sync=0.6 render=8.3
+  between frames 14.9ms (resizing the window 0.0ms; the pacer then waited 0.0ms)
+  main thread on CPU: from update 3.7ms, from the ticks 1.0ms, from sync 0.6ms, from render 5.2ms
+  all the game's threads on CPUs: 13.1ms (1.0 cores busy); the machine, every program, over the last second: 17% busy
+  hud            1.2ms
+  events, effects, music   0.7ms
+  wildlife and small life   0.5ms
+  engine       render.world 3.5, render.submit 3.2, world.collect_draws 1.4
+  gpu_sync       0.6ms  mesh_new=0 rebuild=0 inst=33 batches=3966 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=29155 animated=61
+  gpu_draw       8.3ms  shadow_atlas=false cascades=3 cache_hits=3 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=1268 tested=156941 groups=3560 indirect=252 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1055 mega_draws=39 mega_prepass_draws=39
+HITCH work=26.8ms wall=13.5ms frame=569 fps=70  phases update=16.6 anim=1.1 sync=0.5 render=8.6
+  main thread on CPU: from update 16.4ms, from the ticks 1.1ms, from sync 0.5ms, from render 5.6ms
+  all the game's threads on CPUs: 26.3ms (1.0 cores busy); the machine, every program, over the last second: 17% busy
+  sky and ability bar  13.0ms
+  hud            1.4ms
+  events, effects, music   0.7ms
+  engine       render.world 3.4, render.submit 3.3, world.collect_draws 1.3, render.post_ui 1.0
+  gpu_sync       0.5ms  mesh_new=0 rebuild=0 inst=31 batches=3966 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=29155 animated=61
+  gpu_draw       8.6ms  shadow_atlas=false cascades=3 cache_hits=3 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=1258 tested=141801 groups=3316 indirect=244 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1053 mega_draws=39 mega_prepass_draws=39
+HITCH work=26.1ms wall=12.7ms frame=630 fps=76  phases update=16.4 anim=1.0 sync=0.5 render=8.1
+  main thread on CPU: from update 16.4ms, from the ticks 1.0ms, from sync 0.5ms, from render 5.2ms
+  all the game's threads on CPUs: 25.7ms (1.0 cores busy); the machine, every program, over the last second: 15% busy
+  sky and ability bar  13.1ms
+  hud            1.1ms
+  events, effects, music   0.6ms
+  engine       render.world 3.5, render.submit 3.1, world.collect_draws 1.6
+  gpu_sync       0.5ms  mesh_new=0 rebuild=0 inst=31 batches=3966 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=29155 animated=61
+  gpu_draw       8.1ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=1320 tested=180191 groups=3952 indirect=306 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1053 mega_draws=39 mega_prepass_draws=39
+HITCH work=25.7ms wall=14.6ms frame=691 fps=75  phases update=16.2 anim=1.1 sync=0.5 render=7.9
+  main thread on CPU: from update 16.1ms, from the ticks 1.0ms, from sync 0.5ms, from render 4.8ms
+  all the game's threads on CPUs: 25.4ms (1.0 cores busy); the machine, every program, over the last second: 12% busy
+  sky and ability bar  12.9ms
+  hud            1.1ms
+  events, effects, music   0.6ms
+  engine       render.world 3.3, render.submit 3.2, world.collect_draws 1.3
+  gpu_sync       0.5ms  mesh_new=0 rebuild=0 inst=30 batches=3966 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=29155 animated=61
+  gpu_draw       7.9ms  shadow_atlas=false cascades=3 cache_hits=3 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=1262 tested=156936 groups=3555 indirect=249 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1052 mega_draws=39 mega_prepass_draws=39
+HITCH work=25.9ms wall=14.8ms frame=752 fps=74  phases update=16.3 anim=1.2 sync=0.5 render=7.9
+  main thread on CPU: from update 16.3ms, from the ticks 1.1ms, from sync 0.5ms, from render 4.9ms
+  all the game's threads on CPUs: 25.9ms (1.0 cores busy); the machine, every program, over the last second: 11% busy
+  sky and ability bar  13.2ms
+  hud            1.1ms
+  events, effects, music   0.6ms
+  engine       render.submit 3.2, render.world 3.2, world.collect_draws 1.2
+  gpu_sync       0.5ms  mesh_new=0 rebuild=0 inst=29 batches=3966 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=29155 animated=61
+  gpu_draw       7.9ms  shadow_atlas=false cascades=3 cache_hits=3 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=1310 tested=165051 groups=3708 indirect=298 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1051 mega_draws=39 mega_prepass_draws=39
+HITCH work=14.1ms wall=12.8ms frame=765 fps=73  phases update=3.3 anim=1.1 sync=0.6 render=9.0
+  between frames 16.0ms (resizing the window 0.0ms; the pacer then waited 0.0ms)
+  main thread on CPU: from update 3.3ms, from the ticks 1.1ms, from sync 0.6ms, from render 6.0ms
+  all the game's threads on CPUs: 13.9ms (1.0 cores busy); the machine, every program, over the last second: 11% busy
+  hud            1.1ms
+  events, effects, music   0.6ms
+  engine       render.world 4.2, render.submit 3.2, world.collect_draws 1.5
+  gpu_sync       0.6ms  mesh_new=0 rebuild=0 inst=26 batches=3966 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=31 entities=29155 animated=61
+  gpu_draw       9.0ms  shadow_atlas=false cascades=3 cache_hits=3 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=1261 tested=156941 groups=3554 indirect=252 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=100% portal_views=0 portal_views_hidden=0 multi_draws=66 mega_batches=1048 mega_draws=39 mega_prepass_draws=39
