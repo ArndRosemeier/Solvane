@@ -17,6 +17,7 @@ pub mod dungeon;
 pub mod farmland;
 pub mod life;
 pub mod noise;
+pub mod places;
 pub mod pockets;
 pub mod recipes;
 pub mod world;

@@ -27,8 +27,9 @@ fn main() -> Result<(), String> {
         area,
         continent: continent.clone(),
     };
-    let (camps, field) = solvane_game::life_camps::camps(&data, &land, &rules, &looks)?;
-    for c in &camps {
+    let life = solvane_game::life_camps::camps(&data, &land, &rules, &looks)?;
+    let (camps, field) = (&life.camps, &life.field);
+    for c in camps {
         let mobs: Vec<String> = c
             .mobs
             .iter()
@@ -42,7 +43,11 @@ fn main() -> Result<(), String> {
             mobs.join(", ")
         );
     }
-    println!("{} camps", camps.len());
+    println!(
+        "{} camps, {} habitat pockets",
+        camps.len(),
+        life.pockets.len()
+    );
     let Some(out) = out else { return Ok(()) };
     let list: Vec<serde_json::Value> = camps
         .iter()
@@ -72,7 +77,12 @@ fn main() -> Result<(), String> {
                 .collect()
         })
         .collect();
-    let doc = serde_json::json!({ "camps": list, "levels": { "step_m": step, "origin": [b[0], b[1]], "rows": rows } });
+    let pockets: Vec<serde_json::Value> = life
+        .pockets
+        .iter()
+        .map(|p| serde_json::json!({ "id": p.id, "kind": p.kind, "at": p.at, "r": p.radius_m, "den": p.den }))
+        .collect();
+    let doc = serde_json::json!({ "camps": list, "pockets": pockets, "levels": { "step_m": step, "origin": [b[0], b[1]], "rows": rows } });
     std::fs::write(&out, serde_json::to_string(&doc).unwrap()).map_err(|e| e.to_string())?;
     println!("wrote {out}");
     Ok(())

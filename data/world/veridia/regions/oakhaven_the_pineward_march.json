@@ -13,66 +13,44 @@
       }
     ]
   },
-  "camps": {
-    "count": 12,
-    "gap_m": 320,
-    "spawns": [
-      {
-        "recipe": "redjaw_bivouac",
-        "weight": 3,
-        "habitat": [
-          "meadow",
-          "wood_edge"
-        ]
-      },
-      {
-        "recipe": "redjaw_prowl",
-        "weight": 2,
-        "habitat": [
-          "meadow",
-          "wood_edge",
-          "wood"
-        ]
-      },
-      {
-        "recipe": "redjaw_watch",
-        "weight": 1,
-        "habitat": [
-          "meadow",
-          "wood_edge"
-        ]
-      },
-      {
-        "recipe": "wolf_pack",
-        "weight": 2,
-        "habitat": [
-          "wood",
-          "wood_edge"
-        ]
-      },
-      {
-        "recipe": "rabid_wolves",
-        "weight": 1,
-        "habitat": [
-          "wood"
-        ]
-      },
-      {
-        "recipe": "bear_roaming",
-        "weight": 2,
-        "habitat": [
-          "wood",
-          "wood_edge"
-        ]
-      },
-      {
-        "recipe": "lynx_hunting",
-        "weight": 2,
-        "habitat": [
-          "wood",
-          "wood_edge"
-        ]
-      }
-    ]
-  }
+  "pockets": {
+    "glade": 5,
+    "fallen_giant": 5,
+    "outcrop": 4,
+    "boulder_field": 3,
+    "tor": 3,
+    "thicket": 2,
+    "spring": 2,
+    "pond": 1
+  },
+  "life": [
+    {
+      "recipe": "redjaw_bivouac",
+      "per_km2": 0.6
+    },
+    {
+      "recipe": "redjaw_watch",
+      "per_km2": 0.3
+    },
+    {
+      "recipe": "redjaw_prowl",
+      "per_km2": 0.6
+    },
+    {
+      "recipe": "wolf_pack",
+      "per_km2": 1.3
+    },
+    {
+      "recipe": "rabid_wolves",
+      "per_km2": 0.3
+    },
+    {
+      "recipe": "bear_roaming",
+      "per_km2": 0.72
+    },
+    {
+      "recipe": "lynx_hunting",
+      "per_km2": 0.96
+    }
+  ]
 }

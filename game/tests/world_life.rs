@@ -41,14 +41,15 @@ fn land() -> &'static CritterLand {
 #[test]
 fn the_worlds_camps_fit_their_region_and_its_levels() {
     let land = land();
-    let (camps, field) = life_camps::camps(&data(), land, rules(), &looks()).unwrap();
+    let life = plan();
+    let (camps, field) = (&life.camps, &life.field);
     let map = &land.continent.map;
     assert!(
-        camps.len() >= 20,
+        camps.len() >= 80,
         "only {} camps over the alpha regions",
         camps.len()
     );
-    for c in &camps {
+    for c in camps {
         let region = &map.regions[land.continent.region_index(c.at[0], c.at[1])];
         // The field blends across borders; a camp keeps to its region's band.
         let lvl = (field.at(&land.continent, c.at))
@@ -91,7 +92,81 @@ fn the_worlds_camps_fit_their_region_and_its_levels() {
     for (i, a) in camps.iter().enumerate() {
         for b in &camps[i + 1..] {
             let d = (a.at[0] - b.at[0]).hypot(a.at[1] - b.at[1]);
-            assert!(d >= 250.0, "{} and {} are only {d:.0} m apart", a.id, b.id);
+            assert!(d >= 40.0, "{} and {} are only {d:.0} m apart", a.id, b.id);
+        }
+    }
+}
+
+/// The world's plan, made once for all the tests here.
+fn plan() -> &'static life_camps::WorldLife {
+    static P: OnceLock<life_camps::WorldLife> = OnceLock::new();
+    P.get_or_init(|| life_camps::camps(&data(), land(), rules(), &looks()).unwrap())
+}
+
+#[test]
+fn life_is_spread_like_life_not_like_a_grid() {
+    use solvane_areas::places::spacing_spread;
+    let land = land();
+    let life = plan();
+    let map = &land.continent.map;
+    for (ri, r) in map.regions.iter().enumerate().filter(|(_, r)| r.alpha) {
+        let at = |p: [f32; 2]| land.continent.region_index(p[0], p[1]) == ri;
+        let groups: Vec<[f32; 2]> = life.camps.iter().map(|c| c.at).filter(|&p| at(p)).collect();
+        let pockets: Vec<[f32; 2]> = life
+            .pockets
+            .iter()
+            .map(|p| p.at)
+            .filter(|&p| at(p))
+            .collect();
+        // Thrown at random the spread is about 0.52, a jittered grid about 0.2
+        // and a true grid 0; territories (each kind keeps its distance) pull
+        // it down a little.
+        for (what, pts) in [("groups", &groups), ("pockets", &pockets)] {
+            if pts.len() >= 8 {
+                let s = spacing_spread(pts);
+                assert!(
+                    s >= 0.28,
+                    "{}: {what} spaced too evenly (spread {s:.2})",
+                    r.id
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn habitat_pockets_keep_to_dry_open_land() {
+    let land = land();
+    let c = &land.continent;
+    let life = plan();
+    assert!(
+        life.pockets.len() >= 300,
+        "only {} pockets",
+        life.pockets.len()
+    );
+    for p in &life.pockets {
+        let [x, z] = p.at;
+        assert!(c.map.on_land(p.at), "{} at sea", p.id);
+        assert!(
+            c.road_at(x, z)
+                .is_none_or(|r| r.distance - r.width_m * 0.5 >= 8.0),
+            "{} on a road",
+            p.id
+        );
+        for pl in c.map.places.iter().filter(|pl| pl.kind == "settlement") {
+            let d = (pl.at[0] - x).hypot(pl.at[1] - z) - pl.footprint_m.unwrap_or(0.0);
+            assert!(d >= 60.0, "{} only {d:.0} m from {}", p.id, pl.id);
+        }
+    }
+    for (i, a) in life.pockets.iter().enumerate() {
+        for b in &life.pockets[i + 1..] {
+            let d = (a.at[0] - b.at[0]).hypot(a.at[1] - b.at[1]);
+            assert!(
+                d >= a.radius_m.max(b.radius_m),
+                "{} overlaps {}",
+                a.id,
+                b.id
+            );
         }
     }
 }
@@ -185,4 +260,13 @@ fn a_camp_sleeps_until_a_player_comes_near_and_again_when_they_leave() {
         "test",
     );
     assert!(save.dead.is_empty());
+}
+
+#[test]
+fn the_same_seed_plans_the_same_world() {
+    let again = life_camps::camps(&data(), land(), rules(), &looks()).unwrap();
+    let a: Vec<_> = plan().camps.iter().map(|c| (c.id.clone(), c.at)).collect();
+    let b: Vec<_> = again.camps.iter().map(|c| (c.id.clone(), c.at)).collect();
+    assert_eq!(a, b);
+    assert_eq!(plan().pockets, again.pockets);
 }

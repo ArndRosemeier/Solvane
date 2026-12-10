@@ -695,6 +695,7 @@
       ],
       "rank": "minion",
       "where": [
+        "oakhaven_the_pineward_march",
         "gnollcrag_warrens",
         "suncoast_downs"
       ],
@@ -743,6 +744,7 @@
       ],
       "rank": "standard",
       "where": [
+        "oakhaven_the_pineward_march",
         "gnollcrag_warrens",
         "suncoast_downs"
       ],
