@@ -1790,7 +1790,10 @@ impl Land {
         }) {
             return false;
         }
-        if self.towns.as_ref().is_some_and(|t| t.farmed(x, z)) || self.camp_clear(x, z) {
+        if self.towns.as_ref().is_some_and(|t| t.farmed(x, z))
+            || self.camp_clear(x, z)
+            || self.pocket_clear(x, z)
+        {
             return false;
         }
         if self.site_floor(x, z) > 0.0 || c.dungeon_at(x, z).is_some() {
@@ -1948,21 +1951,22 @@ fn lay_pocket(
             w[recipes::MUD] += k * 0.55;
             w[recipes::EARTH] += k * 0.45;
         }
+        // Not index 4 (the patch's paved road flags): pale chalky soil.
         PocketPaint::Travertine => {
-            w[4] += k * 0.80;
+            w[2] += k * 0.80;
             w[recipes::EARTH] += k * 0.20;
         }
         PocketPaint::MossHollow => {
             w[recipes::MUD] += k * 0.55;
-            w[1] += k * 0.30;
+            w[0] += k * 0.30;
             w[recipes::EARTH] += k * 0.15;
         }
         PocketPaint::Gravel => {
-            w[4] += k * 0.65;
+            w[2] += k * 0.65;
             w[recipes::EARTH] += k * 0.35;
         }
         PocketPaint::Alkali => {
-            w[4] += k * 0.85;
+            w[2] += k * 0.85;
             w[recipes::EARTH] += k * 0.15;
         }
         PocketPaint::Trodden => {
