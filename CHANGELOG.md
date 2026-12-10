@@ -2,8 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.209 (2026-12-10)
+## 0.212 (2026-12-10)
 - **Into the world without a cut** (Arnd: "a little polish to the start game tunnel"). Entering the world, the title room's camera now turns round, from the orrery or from the scrying mirror's dais, to a stone passage in the room's wall (brass and moon-glass arches, two of the world paintings at its mouth, the pale light at its end) and flies in; the loading passage goes on from inside. When the world is ready, the end of the loading passage opens onto the arrival place itself, already drawn behind it, and the view rushes down the last stretch and out into it (1.6 s) instead of fading. Shots: `calibration/loading/shots/` (`dive-*`, `arrival-*`).
+## 0.211 (2026-12-10)
+- **Grom-Vash looks lived in**. Its lanes and yards are red dust and its wheel lines red ruts, the Red Crags' own ground, no longer the grey earth and mud of the green lands' towns (a region recipe can now name its towns' ground: `town_earth`; with it a town's ruts are the region's too). Bones, fallen blocks and dry scrub lie down every street, bone totems stand along them (Engine 0.257), and a low red dust haze hangs over a war town. Arnd: the arena can wait.
+
+## 0.210 (2026-12-10)
+- **Duskhollow Fen becomes a bog** (Arnd: "looks like a park"): many small black pools between the hummocks (about a third of the fen is still water), and in a third of it a maze of water with narrow winding peat ridges (recipe `relief.hollow_scale_m`, `pool_from`, `maze`). The pools come close to the lakes. Peat-brown, murky water that follows the camera from region to region (`light.json` `water`, `WaterTint`). The ground between thin grass keeps its dark peat and moss instead of Engine's one straw colour (Engine 0.258 `GroundCover::soil`, recipe `ground.soil`). The fen has its own grey climate in the weather: overcast, ground mist, drizzle, pale sun now and then. Shots in `calibration/regions/fen/shots/*-v5/v6.png` (branch `claude/region-looks-shots-fen`). Moss-hung dead trees, snags and sedge tussocks follow with Engine 0.259.
+
+## 0.209 (2026-12-10)
+- **Hedgerows along the fields and weeping willows** (Engine 0.256): field edges in the Amber Riverlands (wild and banked hedges, 1.9 to 2.6 m) and Brambleford Vale (trimmed, blossoming and wild, 1.4 to 2.0 m) are now continuous hedgerows, one kind and height per field edge (recipe `farmland.bounds.hedge`), solid to walk into. Willows by the rivers hang their tresses to the ground. Shots in `calibration/regions/amber/shots/*-v3.png` and `calibration/regions/brambleford/shots/*-v4/v5.png`.
 
 ## 0.208 (2026-12-10)
 - **Dynamic regional weather, rare *Star-Ash* nights, and high-altitude Pale Crown shooting stars:**

@@ -42,6 +42,9 @@ pub struct FarmBound {
     pub wall: bool,
     /// For the piece's own variety (height, bush, yaw).
     pub key: u64,
+    /// The same for every piece of one field edge (a hedgerow's kind and
+    /// height stay the same along it).
+    pub edge: u64,
     /// The region whose farmland it edges.
     pub region: usize,
 }
@@ -402,6 +405,7 @@ impl Continent {
                                 to: p1,
                                 wall,
                                 key: hash3(h, i as i64, 0x5E6),
+                                edge: h,
                                 region: r,
                             });
                         }

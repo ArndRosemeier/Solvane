@@ -188,6 +188,9 @@ pub const NEAR_M: f32 = 900.0;
 pub const PREPARE_M: f32 = 2.0 * NEAR_M;
 /// A built town nobody came near is let go past this (m), to free its memory.
 const FORGET_M: f32 = PREPARE_M + 300.0;
+/// How thick the dust over a war town is (light lost per metre): a
+/// haze that softens its far side, not a fog (Grom-Vash's paint-over).
+const DUST_DENSITY: f32 = 0.012;
 
 /// A town of the map, planned once (by whoever asks first: the ground
 /// streaming in or the town being drawn) and shared after.
@@ -832,8 +835,27 @@ impl NearTowns {
                         world.add_lamp(Lamp::fire(at + Vec3::Y * 0.4))?;
                     }
                 }
-                // A war town's braziers: flames in each, a lamp in every other one.
+                // A war town's braziers: flames in each, a lamp in every other one,
+                // and red dust hanging low over its streets.
                 if let Some(f) = &plan.fortress {
+                    let [cx, cz] = plan.centre;
+                    let ground = self.towns.land.height(cx as f32, cz as f32);
+                    let r = plan.radius as f32;
+                    world.local_fog_mut().spawn(
+                        LocalFog::haze(
+                            (cx as f32, ground + 7.0, cz as f32),
+                            (r * 2.4, 18.0, r * 2.4),
+                        )
+                        .ellipsoid()
+                        .density(DUST_DENSITY)
+                        .color(Color::rgb(196, 138, 98))
+                        .falloff(5.0)
+                        .edge(r * 0.4)
+                        .patchiness(0.45)
+                        .patch_size(18.0)
+                        .wind((1.2, 0.0, 0.4))
+                        .seed(f.seed as u32),
+                    )?;
                     for (k, b) in f.fires().into_iter().enumerate() {
                         let at = Vec3::new(b[0] as f32, b[1] as f32 + 0.2, b[2] as f32);
                         world

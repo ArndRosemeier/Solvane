@@ -92,6 +92,19 @@ pub struct ReliefSpec {
     /// How deep the hollows dip, metres.
     #[serde(default)]
     pub hollow_m: f32,
+    /// The hollows' own size, metres: small for a bog of many little
+    /// pools. Left out: they lie between the knolls, at the knolls' size.
+    /// With a size of their own they keep off the knolls' tops.
+    #[serde(default)]
+    pub hollow_scale_m: Option<f32>,
+    /// How far into a hollow (0..1, 1 its deepest) still water starts:
+    /// lower gives more and wider pools.
+    #[serde(default = "pool_from")]
+    pub pool_from: f32,
+    /// Share of the land, 0..1, where the pools join into a maze of water
+    /// with narrow winding ridges between (needs `hollow_scale_m`).
+    #[serde(default)]
+    pub maze: f32,
 }
 
 fn swell_scale() -> f32 {
@@ -105,6 +118,9 @@ fn knoll_cover() -> f32 {
 }
 fn terrace_bank() -> f32 {
     0.35
+}
+fn pool_from() -> f32 {
+    0.6
 }
 
 /// A region's farmland ([`RegionRecipe::farmland`]): a turned, wandering
@@ -174,12 +190,29 @@ pub struct FarmBounds {
     pub segment_m: f32,
     /// Lowest and highest a wall stands, metres.
     pub wall_height_m: [f32; 2],
-    /// A hedge bush every this many metres.
+    /// A hedge bush every this many metres (with `hedge`: a hedgerow
+    /// section, about 4 m).
     pub hedge_spacing_m: f32,
     pub hedge_scale: [f32; 2],
+    /// Continuous hedgerows (Engine hedge sections) instead of shrubs.
+    #[serde(default)]
+    pub hedge: Option<HedgeSpec>,
     /// Chance an edge has a gateway, and how wide one is, metres.
     pub gate_chance: f32,
     pub gate_m: f32,
+}
+
+/// Hedgerows on field edges ([`FarmBounds::hedge`]): Engine hedge sections
+/// set end to end along each edge.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HedgeSpec {
+    /// Kinds of hedge sections, picked per edge: `hedge_trimmed`,
+    /// `hedge_wild`, `hedge_bank` (grown out on an earth bank) or
+    /// `hedge_bloom` (grown out, hawthorn in flower).
+    pub kinds: Vec<String>,
+    /// Lowest and highest a hedge stands (its bank included), metres.
+    pub height_m: [f32; 2],
 }
 
 /// How a region's steep faces stand out in rock ([`RegionRecipe::cliffs`]):
@@ -282,6 +315,10 @@ pub struct GroundRecipe {
     /// `look.green` (a fen's peat shows through thin grass).
     #[serde(default)]
     pub green: Option<f32>,
+    /// How much its ground keeps its own painted colour between thin grass
+    /// (1), rather than Engine's one straw colour (0): a bog's dark peat.
+    #[serde(default)]
+    pub soil: f32,
     /// Bare flat rock: mesa tops, and outcrops breaking through the floor.
     pub top: PaintSet,
     /// Share of the open floor where rock breaks through, 0..1.
@@ -301,6 +338,11 @@ pub struct GroundRecipe {
     /// Two wheel ruts along its roads, in this set (none: plain road).
     #[serde(default)]
     pub ruts: Option<PaintSet>,
+    /// A town's trodden lanes and yards in this region (none: the towns'
+    /// own grey `trodden_earth`). With it, a town's muddy wheel lines take
+    /// the region's ruts too: a desert town is dust and ruts, not mud.
+    #[serde(default)]
+    pub town_earth: Option<PaintSet>,
     /// Slope (rise per metre) where talus starts and where cliffs start,
     /// for steep ground that is not a mesa (valley sides, road cuts).
     pub steep: [f32; 2],
@@ -418,7 +460,7 @@ impl RegionRecipes {
 
 /// The roles of a region's ground, in the order [`GroundRecipe::sets`]
 /// lists them.
-pub const ROLES: usize = 10;
+pub const ROLES: usize = 11;
 pub const FLOOR: usize = 0;
 pub const SCRUB: usize = 1;
 pub const TOP: usize = 2;
@@ -429,11 +471,13 @@ pub const VERGE: usize = 6;
 pub const BANK: usize = 7;
 pub const RUTS: usize = 8;
 pub const FIELD: usize = 9;
+pub const TOWN_EARTH: usize = 10;
 
 impl GroundRecipe {
     /// The sets by role: floor, scrub, top, cliff, talus, road, verge,
     /// bank, ruts (the road's own set where it has none), field (the
-    /// floor's where it has none).
+    /// floor's where it has none), town earth (the towns' `trodden_earth`,
+    /// [`EARTH`], where it has none).
     pub fn sets(&self) -> [&PaintSet; ROLES] {
         [
             &self.floor,
@@ -446,6 +490,7 @@ impl GroundRecipe {
             &self.bank,
             self.ruts.as_ref().unwrap_or(&self.road),
             self.field.as_ref().unwrap_or(&self.floor),
+            self.town_earth.as_ref().unwrap_or(&TRODDEN),
         ]
     }
 }
@@ -461,6 +506,16 @@ pub struct Palette {
     pub roles: Vec<Option<[usize; ROLES]>>,
 }
 
+/// The towns' trodden earth: the set at [`EARTH`].
+static TRODDEN: std::sync::LazyLock<PaintSet> = std::sync::LazyLock::new(|| PaintSet {
+    set: "trodden_earth".into(),
+    tile_m: 3.0,
+    crop: None,
+    joints: 0.0,
+    strata: None,
+    stones: None,
+});
+
 /// Places in [`Palette::sets`] fixed for everyone.
 pub const EARTH: usize = 6;
 pub const MUD: usize = 7;
@@ -469,7 +524,7 @@ impl Palette {
     /// `first` are the authored map's six roles; `recipes` the regions'.
     pub fn new(first: [PaintSet; 6], recipes: &RegionRecipes) -> Result<Palette, AreaError> {
         let mut sets: Vec<PaintSet> = first.into();
-        for (set, tile_m) in [("trodden_earth", 3.0), ("mud", 2.5)] {
+        for (set, tile_m) in [(TRODDEN.set.as_str(), TRODDEN.tile_m), ("mud", 2.5)] {
             sets.push(PaintSet {
                 set: set.into(),
                 tile_m,

@@ -81,6 +81,9 @@ pub enum Footing {
     Trunk { radius: f32, height: f32 },
     /// A rock: how far it reaches from its middle near the ground, and its top (m).
     Rock { foot: f32, height: f32 },
+    /// A hedgerow section: its length along x, height (bank included) and
+    /// thickness at scale 1 (m).
+    Hedge { length: f32, height: f32, width: f32 },
 }
 
 /// Rocks whose solid would stand lower than this are stepped over (m).
@@ -461,6 +464,7 @@ fn region_role_slot(role: &str) -> Option<usize> {
         "bank" => Some(recipes::BANK),
         "ruts" => Some(recipes::RUTS),
         "field" => Some(recipes::FIELD),
+        "town_earth" => Some(recipes::TOWN_EARTH),
         _ => None,
     }
 }
@@ -867,6 +871,19 @@ impl Models {
                 let tall = height * place.scale * place.stretch.y.abs() * 0.8;
                 (tall >= LOW_ROCK_M).then(|| engine::rocks::rock_solid(foot, height, place))
             }
+            Footing::Hedge { length, height, width } => {
+                let s = place.stretch * place.scale;
+                let half = Vec3::new(length * 0.5 * s.x, height * 0.5 * s.y, width * 0.42 * s.z);
+                Some(Solid::cuboid(place.position + Vec3::Y * half.y, half, place.yaw_degrees))
+            }
+        }
+    }
+
+    /// A hedgerow section's length, height and thickness at scale 1.
+    pub fn hedge_size(&self, model: LodId) -> Option<Vec3> {
+        match *self.footing.get(&model)? {
+            Footing::Hedge { length, height, width } => Some(Vec3::new(length, height, width)),
+            _ => None,
         }
     }
 
@@ -956,6 +973,10 @@ pub const REED_M: [f32; 3] = [20.0, 60.0, 150.0];
 /// pine forest's triangles, mostly in the shadow pass. At these ranges a
 /// ponderosa wood costs about what the pine wood did.
 pub const PONDEROSA_M: [f32; 3] = [30.0, 90.0, 900.0];
+
+/// Hedgerow sections: leaves near, half the leaves to the middle distance,
+/// the plain shape beyond (they run for kilometres along the fields).
+pub const HEDGE_M: [f32; 3] = [40.0, 110.0, 600.0];
 
 /// The LOD levels a scattered model kind draws with: ground cover near,
 /// the heavy ponderosa closer, everything else at Engine's distances for
@@ -1091,6 +1112,32 @@ fn generate_models() -> EngineResult<ModelSets> {
                     .collect(),
             ));
         }
+    }
+    // Hedgerow sections for field edges (recipe farmland `bounds.hedge`).
+    let blossom = Bloom::new(rgb(246, 242, 228), 0.3);
+    for (name, hedge) in [
+        ("hedge_trimmed", Hedge::trimmed()),
+        ("hedge_wild", Hedge::wild()),
+        ("hedge_bank", Hedge::wild().height(1.8).bank(0.6)),
+        ("hedge_bloom", Hedge::wild().bloom(blossom)),
+    ] {
+        let set = build_all(&[0u32, 1, 2], |&k| hedge_model(&hedge, k))?;
+        out.push((
+            name.to_string(),
+            true,
+            set.iter()
+                .map(|h| {
+                    (
+                        h.lod_levels_at(HEDGE_M[0], HEDGE_M[1], HEDGE_M[2]),
+                        Footing::Hedge {
+                            length: h.length,
+                            height: h.height,
+                            width: h.width,
+                        },
+                    )
+                })
+                .collect(),
+        ));
     }
     for (name, shape) in [
         ("boulder", RockShape::Boulder),
@@ -1896,6 +1943,26 @@ impl Land {
                         piece.yaw_deg,
                     ));
                 }
+            } else if let Some(hedge) = spec.hedge.as_ref().filter(|h| !h.kinds.is_empty()) {
+                // A hedgerow section from end to end of the piece, on the
+                // ground at both ends, as tall as the recipe says.
+                let kind = &hedge.kinds[((b.edge >> 9) % hedge.kinds.len() as u64) as usize];
+                let Some(model) = self.models.by_kind(kind, b.key >> 3) else {
+                    continue;
+                };
+                let Some(size) = self.models.hedge_size(model) else {
+                    continue;
+                };
+                let end = |p: [f32; 2]| Vec3::new(p[0], c.height(p[0], p[1]) - 0.05, p[1]);
+                let along = noise::unit(noise::hash3(b.edge, 8, 0x77));
+                let tall = hedge.height_m[0] + (hedge.height_m[1] - hedge.height_m[0]) * along;
+                let mut place = HedgeModel::place_along(end(b.from), end(b.to), size.x);
+                place.stretch.y = (tall / size.y.max(0.1)).max(0.4);
+                place.stretch.z = 0.9 + 0.2 * unit(9);
+                tile.place(model, place);
+                if let Some(solid) = self.models.solid(model, &place).filter(|_| self.solid) {
+                    tile.add_solid(solid);
+                }
             } else {
                 let Some(model) = self.models.by_kind("shrub", b.key) else {
                     continue;
@@ -1989,12 +2056,40 @@ fn lay_pocket(
 
 /// Lays a town's surfaces over the land's paint (roles turf, verge, soil,
 /// field, road, bank, then the towns' earth and mud): cobbles and gravel as
-/// road (the region's own road set, `road_set`), trodden earth and ploughed land as earth, ruts as mud, standing
+/// road, trodden earth and ploughed land as earth, ruts as mud (each in `sets`), standing
 /// grain as field.
+/// The sets a town paints with: streets, trodden earth and ruts.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct TownSets {
+    road: usize,
+    earth: usize,
+    mud: usize,
+}
+
+impl TownSets {
+    /// In the region's own sets where it has a recipe: its road, and where it
+    /// names a `town_earth`, that and its ruts (else grey earth and mud).
+    fn of(roles: Option<[usize; recipes::ROLES]>) -> TownSets {
+        let Some(r) = roles else {
+            return TownSets {
+                road: 4,
+                earth: recipes::EARTH,
+                mud: recipes::MUD,
+            };
+        };
+        let own = r[recipes::TOWN_EARTH] != recipes::EARTH;
+        TownSets {
+            road: r[recipes::ROAD],
+            earth: r[recipes::TOWN_EARTH],
+            mud: if own { r[recipes::RUTS] } else { recipes::MUD },
+        }
+    }
+}
+
 fn lay_town(
     w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS],
     t: &engine::settlement::ground::TownPaint,
-    road_set: usize,
+    sets: TownSets,
 ) {
     let road = (t.paved + t.gravel).min(1.0);
     let earth = t.earth.min(1.0 - road);
@@ -2004,10 +2099,10 @@ fn lay_town(
     for v in w.iter_mut() {
         *v *= rest;
     }
-    w[road_set] += road;
+    w[sets.road] += road;
     w[3] += field;
-    w[recipes::EARTH] += earth;
-    w[recipes::MUD] += mud;
+    w[sets.earth] += earth;
+    w[sets.mud] += mud;
 }
 
 fn smoothstep(a: f32, b: f32, x: f32) -> f32 {
@@ -2147,9 +2242,14 @@ impl WorldGenerator for Land {
         let site = 1.0 - self.site_floor(x, z);
         let camp = 1.0 - self.camp_worn(x, z);
         let pocket = self.pockets.as_ref().map_or(1.0, |p| p.grass_factor(x, z));
+        let soil = match &self.continent {
+            Some(c) if !self.in_patch(x, z) => c.soil_at(x, z),
+            _ => 0.0,
+        };
         Some(GroundCover {
             green: green * town * site * camp * pocket,
             snow_line: 1.0e4,
+            soil,
         })
     }
 
@@ -2213,13 +2313,12 @@ impl WorldGenerator for Land {
         w[..p.len()].copy_from_slice(&p);
         if let Some(t) = self.town_paint(x, z) {
             // A town's streets in its region's own road set where it has one.
-            let road = self
+            let roles = self
                 .continent
                 .as_ref()
                 .filter(|_| !self.in_patch(x, z))
-                .and_then(|c| self.roles.get(c.region_index(x, z)).copied().flatten())
-                .map_or(4, |r| r[recipes::ROAD]);
-            lay_town(&mut w, &t, road);
+                .and_then(|c| self.roles.get(c.region_index(x, z)).copied().flatten());
+            lay_town(&mut w, &t, TownSets::of(roles));
         }
         // A dungeon's yard and gorge: trodden earth, mud in the hollows;
         // its walls keep their rock down to the floor.
@@ -3009,6 +3108,42 @@ mod tests {
     /// Data-driven GPU biome scatter compiles across Veridia + Suncoast into
     /// 1..=MAX_SCATTER_RULES valid coalesced rules, keeps Red Crags bank
     /// distinct from its desert floor, and attaches cleanly to GroundLayers.
+    /// Grom-Vash's lanes are the Red Crags' own red dust and ruts, not the
+    /// grey earth and mud of the green lands' towns, which keep theirs.
+    #[test]
+    fn a_desert_town_lays_its_regions_dust() {
+        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let area = Area::load(&data.join("areas"), "suncoast_patch").unwrap();
+        let map = WorldMap::load(&data, "veridia").unwrap();
+        let recipes = RegionRecipes::load(&data, "veridia", &map, |_| {
+            Arc::new(NoLandform) as Arc<dyn Landform>
+        })
+        .unwrap();
+        let p = area.biome.ground.paint.as_ref().unwrap();
+        let first = [
+            p.turf.clone(),
+            p.verge.clone(),
+            p.soil.clone(),
+            p.field.clone(),
+            p.road.clone(),
+            p.bank.clone(),
+        ];
+        let pal = Palette::new(first, &recipes).unwrap();
+        let region = |biome: &str| map.regions.iter().position(|r| r.biome == biome).unwrap();
+        let crags = pal.roles[region("grom_vash_the_red_crags")];
+        let town = TownSets::of(crags);
+        assert_eq!(pal.sets[town.earth].set, "red_earth");
+        assert_eq!(pal.sets[town.mud].set, "red_ruts");
+        assert_eq!(pal.sets[town.road].set, "red_track");
+        let pine = TownSets::of(pal.roles[region("oakhaven_the_pineward_march")]);
+        assert_eq!((pine.earth, pine.mud), (recipes::EARTH, recipes::MUD));
+        let patch = TownSets::of(None);
+        assert_eq!(
+            (patch.road, patch.earth, patch.mud),
+            (4, recipes::EARTH, recipes::MUD)
+        );
+    }
+
     #[test]
     fn gpu_scatter_compiles_coalesces_and_attaches() {
         let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");

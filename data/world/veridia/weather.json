@@ -47,7 +47,7 @@
       ]
     },
     "highland": {
-      "note": "Pineward March, Brambleford Vale, Amber Riverlands, and Duskhollow Fen: highland sun -> valley morning mist / overcast -> gentle rain -> clearing.",
+      "note": "Pineward March, Brambleford Vale and Amber Riverlands: highland sun -> valley morning mist / overcast -> gentle rain -> clearing.",
       "slot_hours": 3.0,
       "morning_mist": 0.36,
       "sequence": [
@@ -63,6 +63,25 @@
         { "kind": "rain",     "cover": 0.90, "density": 0.82, "dark": 0.40, "sun": 0.16, "fog": 0.19, "rain": 0.54, "wind": 1.08, "haze_mult": 1.56, "distance_scale_mult": 1.19, "haze_height_mult": 0.78 },
         { "kind": "mist",     "cover": 0.48, "density": 0.54, "dark": 0.05, "sun": 0.76, "fog": 0.14, "rain": 0.0,  "wind": 0.48, "haze_mult": 1.42, "distance_scale_mult": 1.13, "haze_height_mult": 0.76 },
         { "kind": "clear",    "cover": 0.26, "density": 0.40, "dark": 0.0,  "sun": 0.98, "fog": 0.0,  "rain": 0.0,  "wind": 0.46, "haze_mult": 0.98, "distance_scale_mult": 1.0,  "haze_height_mult": 1.0 }
+      ]
+    },
+    "fen": {
+      "note": "Duskhollow Fen (world bible ch03 section 8; paint-overs calibration/regions/fen/reference): a haunted bog under low grey skies: overcast and ground mist most of the day, drizzle, pale hazy sun only now and then; never a clear blue sky.",
+      "slot_hours": 3.0,
+      "morning_mist": 0.6,
+      "sequence": [
+        { "kind": "mist",     "cover": 0.96, "density": 0.86, "dark": 0.30, "sun": 0.20, "fog": 0.42, "rain": 0.0,  "wind": 0.35, "haze_mult": 1.70, "distance_scale_mult": 1.20, "haze_height_mult": 0.62 },
+        { "kind": "overcast", "cover": 0.97, "density": 0.86, "dark": 0.36, "sun": 0.18, "fog": 0.26, "rain": 0.0,  "wind": 0.50, "haze_mult": 1.45, "distance_scale_mult": 1.12, "haze_height_mult": 0.78 },
+        { "kind": "mist",     "cover": 0.96, "density": 0.86, "dark": 0.30, "sun": 0.20, "fog": 0.42, "rain": 0.0,  "wind": 0.35, "haze_mult": 1.70, "distance_scale_mult": 1.20, "haze_height_mult": 0.62 },
+        { "kind": "rain",     "cover": 0.95, "density": 0.84, "dark": 0.40, "sun": 0.16, "fog": 0.22, "rain": 0.30, "wind": 0.70, "haze_mult": 1.60, "distance_scale_mult": 1.18, "haze_height_mult": 0.75 },
+        { "kind": "overcast", "cover": 0.97, "density": 0.86, "dark": 0.36, "sun": 0.18, "fog": 0.26, "rain": 0.0,  "wind": 0.50, "haze_mult": 1.45, "distance_scale_mult": 1.12, "haze_height_mult": 0.78 },
+        { "kind": "mist",     "cover": 0.96, "density": 0.86, "dark": 0.30, "sun": 0.20, "fog": 0.42, "rain": 0.0,  "wind": 0.35, "haze_mult": 1.70, "distance_scale_mult": 1.20, "haze_height_mult": 0.62 },
+        { "kind": "mist",     "cover": 0.86, "density": 0.72, "dark": 0.16, "sun": 0.42, "fog": 0.28, "rain": 0.0,  "wind": 0.40, "haze_mult": 1.50, "distance_scale_mult": 1.15, "haze_height_mult": 0.70 },
+        { "kind": "overcast", "cover": 0.97, "density": 0.86, "dark": 0.36, "sun": 0.18, "fog": 0.26, "rain": 0.0,  "wind": 0.50, "haze_mult": 1.45, "distance_scale_mult": 1.12, "haze_height_mult": 0.78 },
+        { "kind": "rain",     "cover": 0.95, "density": 0.84, "dark": 0.40, "sun": 0.16, "fog": 0.22, "rain": 0.30, "wind": 0.70, "haze_mult": 1.60, "distance_scale_mult": 1.18, "haze_height_mult": 0.75 },
+        { "kind": "mist",     "cover": 0.96, "density": 0.86, "dark": 0.30, "sun": 0.20, "fog": 0.42, "rain": 0.0,  "wind": 0.35, "haze_mult": 1.70, "distance_scale_mult": 1.20, "haze_height_mult": 0.62 },
+        { "kind": "overcast", "cover": 0.97, "density": 0.86, "dark": 0.36, "sun": 0.18, "fog": 0.26, "rain": 0.0,  "wind": 0.50, "haze_mult": 1.45, "distance_scale_mult": 1.12, "haze_height_mult": 0.78 },
+        { "kind": "mist",     "cover": 0.86, "density": 0.72, "dark": 0.16, "sun": 0.42, "fog": 0.28, "rain": 0.0,  "wind": 0.40, "haze_mult": 1.50, "distance_scale_mult": 1.15, "haze_height_mult": 0.70 }
       ]
     },
     "arid": {
@@ -96,7 +115,7 @@
     "oakhaven_the_pineward_march": { "climate": "highland", "phase_offset_hours": 0.4, "rain_bias": 1.0, "mist_bias": 1.12, "wind_bias": 0.95 },
     "brambleford_vale": { "climate": "highland", "phase_offset_hours": 1.1, "rain_bias": 0.92, "mist_bias": 1.08, "wind_bias": 0.86 },
     "the_amber_riverlands": { "climate": "highland", "phase_offset_hours": 1.6, "rain_bias": 0.96, "mist_bias": 1.18, "wind_bias": 0.90 },
-    "duskhollow_fen": { "climate": "highland", "phase_offset_hours": 2.2, "rain_bias": 1.15, "mist_bias": 1.32, "wind_bias": 0.85 },
+    "duskhollow_fen": { "climate": "fen", "phase_offset_hours": 2.2, "rain_bias": 1.15, "mist_bias": 1.32, "wind_bias": 0.85 },
     "grom_vash_the_red_crags": { "climate": "arid", "phase_offset_hours": 0.7, "rain_bias": 0.90, "mist_bias": 0.82, "wind_bias": 1.10 },
     "the_eastern_bloodsteppe": { "climate": "arid", "phase_offset_hours": 1.4, "rain_bias": 0.85, "mist_bias": 0.76, "wind_bias": 1.15 },
     "the_ashen_marches": { "climate": "arid", "phase_offset_hours": 2.0, "rain_bias": 0.95, "mist_bias": 1.05, "wind_bias": 1.05 }
