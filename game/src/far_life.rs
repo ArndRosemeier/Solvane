@@ -23,6 +23,10 @@ use std::sync::Arc;
 pub const FAR_M: f32 = 700.0;
 /// Share of a model's triangles its far body keeps.
 pub const FAR_DETAIL: f32 = 0.06;
+/// How much bigger a far body is drawn at [`FAR_M`] than up close (grows
+/// from 1 at `WAKE_M`): at 400 m a boar is two pixels and lost in the
+/// haze; drawn a little larger, distant life reads (as Engine's birds do).
+pub const FAR_GROW: f32 = 1.8;
 /// How often (s) the set of far bodies is looked at again.
 const LOOK_S: f32 = 0.5;
 
@@ -153,9 +157,13 @@ impl FarLife {
             }
         }
         // Every frame: where each stands (a patrol walks on).
+        let wake = crate::host::sleep::WAKE_M;
         for (&u, &(crowd, agent, scale)) in &self.shown {
             let (at, yaw, speed) = spot(host, u);
             let y = continent.height(at[0], at[2]);
+            let d = (at[0] - eye[0]).hypot(at[2] - eye[2]);
+            let grow = 1.0 + (FAR_GROW - 1.0) * ((d - wake) / (FAR_M - wake)).clamp(0.0, 1.0);
+            let scale = scale * grow;
             world.set_crowd_agent(
                 crowd,
                 agent,
