@@ -387,6 +387,30 @@ fn road_patrols_keep_to_the_road_and_enemies_clash_where_they_meet() {
     );
 }
 
+/// Enemy road patrols planned to clash set off towards each other: one
+/// walking away would keep ahead of the other until it turned back.
+#[test]
+fn patrols_planned_to_clash_walk_towards_each_other() {
+    let life = plan();
+    assert!(!life.clashes.is_empty(), "the world plans a clash");
+    let camp = |id: &str| life.camps.iter().find(|c| c.id == id).unwrap();
+    for cl in &life.clashes {
+        let (a, b) = (camp(&cl.camps[0]), camp(&cl.camps[1]));
+        for (me, them) in [(a, b), (b, a)] {
+            let route = &me.patrol.as_ref().unwrap().route;
+            let gap =
+                |q: [f32; 2]| (me.at[0] + q[0] - them.at[0]).hypot(me.at[1] + q[1] - them.at[1]);
+            let ahead = route.iter().find(|q| q[0].hypot(q[1]) > 20.0).unwrap();
+            assert!(
+                gap(*ahead) < gap([0.0, 0.0]),
+                "{} walks away from {}",
+                me.id,
+                them.id
+            );
+        }
+    }
+}
+
 /// The story pockets have their people (story_life.json): the always-there
 /// groups stand by their pocket, with the hours it gives them.
 #[test]

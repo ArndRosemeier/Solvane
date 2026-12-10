@@ -32,6 +32,19 @@ impl Host {
         self.sleep_tick();
     }
 
+    /// Camp `camp` stays awake wherever the players are (a shot that
+    /// follows a patrol, and the patrols it is to meet).
+    pub fn keep_awake(&mut self, camp: usize) {
+        if self.sleepy.remove(&camp) == Some(true) {
+            self.wake_camp(camp);
+        }
+    }
+
+    /// Whether camp `camp` may sleep (not one kept awake).
+    pub fn may_sleep(&self, camp: usize) -> bool {
+        self.sleepy.contains_key(&camp)
+    }
+
     /// Whether camp `camp` sleeps now.
     pub fn camp_asleep(&self, camp: usize) -> bool {
         self.sleepy.get(&camp).copied().unwrap_or(false)

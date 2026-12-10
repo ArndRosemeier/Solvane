@@ -548,6 +548,20 @@ impl Tone {
     }
 }
 
+/// How near a mob must be for a player to hear of its chase or its death
+/// when it fought someone else (m).
+const LOG_NEAR_M: f32 = 100.0;
+
+fn near_me(host: &Host, who: PlayerId, unit: UnitId) -> bool {
+    match (host.player(who), host.mob(unit)) {
+        (Some(p), Some(m)) => {
+            (p.feet[0] - m.feet[0]).hypot(p.feet[2] - m.feet[2]) < LOG_NEAR_M
+                || host.fight().unit(unit).target() == Some(p.unit)
+        }
+        _ => true,
+    }
+}
+
 /// One line of the combat log for an event, as `who` reads it (None: not
 /// worth a line).
 pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)> {
@@ -565,6 +579,8 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
     };
     let ev = match e {
         Event::Fight(fe) => fe,
+        // (A fight between factions far off is none of the player's.)
+        Event::MobLeashed { unit } if !near_me(host, who, *unit) => return None,
         Event::MobLeashed { unit } => {
             return Some((
                 format!("{} gives up the chase", host.unit_name(*unit)),
@@ -770,10 +786,14 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
             format!("You have been slain by {}", name(*killer)),
             Tone::Taken,
         )),
-        FightEvent::Died { unit, killer } if *killer == me || host.mob(*unit).is_some() => Some((
-            format!("{} has been slain", host.unit_name(*unit)),
-            Tone::Notice,
-        )),
+        FightEvent::Died { unit, killer }
+            if *killer == me || (host.mob(*unit).is_some() && near_me(host, who, *unit)) =>
+        {
+            Some((
+                format!("{} has been slain", host.unit_name(*unit)),
+                Tone::Notice,
+            ))
+        }
         FightEvent::StatusOn { unit, status, from } if *unit == me && *from != me => Some((
             format!(
                 "You are afflicted by {}",
