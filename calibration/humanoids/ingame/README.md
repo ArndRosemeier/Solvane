@@ -23,3 +23,10 @@ Failed: "nobody of the camp was pulled" and "the camp in front of the camera wok
 war-hyena attacked the waiting player from about frame 10000 and killed them several times; the
 war party never came into view and `faction_fight_seen` stayed false. Another test run
 (flatpools) started during this one, so the hitch.log frame times from about frame 12000 on are not the game's own.
+
+## clash2 (bbfe7da): the same, with a GM player and fewer patrol stops
+
+`--frames 30000 --shots 3000,9000,15000,21000,25000,29000`, alone on the GPU. Passed, but no
+faction fight (`faction_fight_seen` false, 0 hits, 0 kills); from shot 15000 on, nobody is in view.
+Frame 5697: a 7.2 s freeze in `mobs`, humanoid models (character.glb, hair, beards, weapons) read on
+the main thread when a camp woke.
