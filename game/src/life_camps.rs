@@ -129,6 +129,7 @@ pub fn camp_of(p: PlannedCamp) -> Camp {
         }),
         y: None,
         sleeps: true,
+        active: p.active,
         patrol: p.patrol.map(|(route, pause_s)| Patrol { route, pause_s }),
         mobs: p
             .mobs

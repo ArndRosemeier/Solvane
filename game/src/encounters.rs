@@ -48,6 +48,11 @@ pub struct Camp {
     /// player is near (`host_sleep.rs`). Hand-placed camps are always awake.
     #[serde(skip)]
     pub sleeps: bool,
+    /// When a planned camp is out (its habitat's `active`: day, night,
+    /// dawn, dusk, always); empty: at all hours. Out of its hours it stays
+    /// asleep, and an awake one goes when nobody is close.
+    #[serde(skip)]
+    pub active: Vec<String>,
 }
 
 /// The way a patrol walks. Its mobs' `at` is their place in the file:

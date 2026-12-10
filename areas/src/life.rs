@@ -475,6 +475,8 @@ pub struct PlannedCamp {
     pub pocket: Option<String>,
     /// Its people's faction (`factions.json`), if any.
     pub faction: Option<String>,
+    /// When it is out (`places::TIMES`; its habitat's `active`).
+    pub active: Vec<String>,
 }
 
 /// Everything the plan put on the land: the habitat pockets and the camps.
@@ -619,6 +621,10 @@ pub fn plan_camps(
                     region.id, recipe.id, place.id
                 ))
             })?;
+            let mut camp = camp;
+            if let Some(h) = life.habitats.get(&recipe.id) {
+                camp.active = h.active.clone();
+            }
             taken.entry(recipe.id.clone()).or_default().push(camp.at);
             out.push(camp);
             n += 1;
@@ -701,6 +707,7 @@ pub fn plan_camps(
                     continue;
                 };
                 c.pocket = hs[i].pocket.map(|k| pockets[k].id.clone());
+                c.active = habitat.active.clone();
                 taken.entry(recipe.id.clone()).or_default().push(c.at);
                 out.push(c);
                 n += 1;
@@ -1157,6 +1164,7 @@ fn make(
         mobs,
         pocket: None,
         faction: recipe.faction.clone(),
+        active: vec!["always".into()],
     })
 }
 

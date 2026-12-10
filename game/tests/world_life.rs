@@ -215,6 +215,11 @@ fn the_level_field_is_lowest_at_the_town_and_rises_outwards() {
 }
 
 fn sleepy_camp() -> Host {
+    sleepy_camp_out(&[])
+}
+
+/// A sleepy pack that is out only at `active` times (empty: always).
+fn sleepy_camp_out(active: &[&str]) -> Host {
     let mut c: Camp = serde_json::from_str(
         r#"{ "id": "pack", "name": "Pack", "at": [0.0, 0.0],
              "mobs": [ { "creature": "grey_timber_wolf", "level": 5 },
@@ -222,6 +227,7 @@ fn sleepy_camp() -> Host {
     )
     .unwrap();
     c.sleeps = true;
+    c.active = active.iter().map(|s| s.to_string()).collect();
     let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
     camps::spawn(&mut h, vec![c], &looks(), |_, _| 0.0, |_, _, _| Ok(0.0)).unwrap();
     h
@@ -260,6 +266,28 @@ fn a_camp_sleeps_until_a_player_comes_near_and_again_when_they_leave() {
         "test",
     );
     assert!(save.dead.is_empty());
+}
+
+#[test]
+fn a_night_haunt_stays_away_by_day_and_goes_home_at_dawn() {
+    let mut h = sleepy_camp_out(&["night"]);
+    h.set_hour(12.0);
+    let me = h.join("Ava", [50.0, 0.0, 0.0], 0.0);
+    h.tick();
+    assert!(h.camp_asleep(0), "at noon a night pack never comes out");
+    h.set_hour(23.0);
+    h.tick();
+    assert!(!h.camp_asleep(0), "at night it wakes for a player near");
+    // Morning with the player close: it stays rather than vanish in view.
+    h.set_hour(7.0);
+    h.tick();
+    assert!(!h.camp_asleep(0), "nobody sees it go: not yet");
+    h.put_player(me, [200.0, 0.0, 0.0], 90.0);
+    h.tick();
+    assert!(
+        h.camp_asleep(0),
+        "out of its hours, gone once the player is off"
+    );
 }
 
 #[test]

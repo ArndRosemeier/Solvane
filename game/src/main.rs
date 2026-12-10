@@ -4071,7 +4071,11 @@ fn start_play(
             } else {
                 living.iter().copied().sum::<Vec2>() / living.len() as f32
             };
-            if ci.is_some_and(|c| host.camps()[c].sleeps) && played_s > 5.0 {
+            // (Out of its hours, a planned camp rightly stays asleep.)
+            let out = ci.is_none_or(|c| {
+                solvane_areas::places::out_at(&host.camps()[c].active, host.hour())
+            });
+            if ci.is_some_and(|c| host.camps()[c].sleeps) && out && played_s > 5.0 {
                 world.check("the camp in front of the camera woke", !living.is_empty());
             }
             let fire = Vec3::new(camp.x, continent.height(camp.x, camp.y), camp.y);
