@@ -15,6 +15,9 @@ use engine::egui::{pos2, vec2, Align2, Rect};
 use engine::prelude::*;
 use std::path::Path;
 
+#[path = "title_passage.rs"]
+mod passage;
+
 /// What the title screen decided this frame.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TitleOut {
@@ -604,6 +607,8 @@ struct Pictures {
     floor: Picture,
     shelf: Picture,
     banner: Picture,
+    /// The two paintings at the way into the world (the passage).
+    way: [Picture; 2],
 }
 
 // --------------------------------------------------------------- scene
@@ -748,6 +753,8 @@ pub struct Title {
     /// The intro was skipped (a key or click): everything at its end state.
     skip: bool,
     leaving: Option<Leaving>,
+    /// Into the world: the camera turns to the passage and flies in.
+    dive: Option<passage::Dive>,
     /// The plates take the pointer and keys (not while the Settings screen is over them).
     listening: bool,
     last_pointer: Option<engine::egui::Pos2>,
@@ -998,6 +1005,10 @@ impl Title {
             floor: pic("floor.webp")?,
             shelf: pic("shelf.webp")?,
             banner: pic("banner.webp")?,
+            way: [
+                Picture::load(&root.join("assets/loading/pale_crown_horizon.webp"))?,
+                Picture::load(&root.join("assets/loading/veridia_heartland_vista.webp"))?,
+            ],
         };
         Ok(Title {
             pictures,
@@ -1048,6 +1059,7 @@ impl Title {
             preloaded: false,
             skip: false,
             leaving: None,
+            dive: None,
             listening: true,
             last_pointer: None,
             still_since: 0.0,
@@ -1198,7 +1210,7 @@ impl Title {
         let open_az = OPEN_AZ;
         let keep = move |a: f32, y: f32| {
             let d = ((a - open_az + 540.0) % 360.0 - 180.0).abs();
-            !(d < OPEN_HALF && y > SILL_Y)
+            !(d < OPEN_HALF && y > SILL_Y) && !passage::in_mouth(a, y)
         };
         let mut profile = vec![(ROOM_R, 0.0), (ROOM_R, SILL_Y), (ROOM_R, WALL_H)];
         for k in 1..=10 {
@@ -1211,8 +1223,9 @@ impl Title {
         // A plinth round the foot of the wall and a moulded string course at
         // the sill's height (broken by the opening), so the wall reads in
         // courses rather than as one plain drum.
+        self.build_passage(world, stone, brass)?;
         {
-            let all = |_: f32, _: f32| true;
+            let wall = |a: f32, y: f32| !passage::in_mouth(a, y);
             let open =
                 move |a: f32, _: f32| ((a - open_az + 540.0) % 360.0 - 180.0).abs() > OPEN_HALF;
             let c = rgb(128, 120, 110);
@@ -1221,13 +1234,13 @@ impl Title {
                 96,
                 c,
                 Facing::In,
-                &all,
+                &wall,
             )?;
             for (prof, facing, keep) in [
                 (
                     vec![(ROOM_R - 0.16, 0.55), (ROOM_R, 0.62)],
                     Facing::Up,
-                    &all as &dyn Fn(f32, f32) -> bool,
+                    &wall as &dyn Fn(f32, f32) -> bool,
                 ),
                 (
                     vec![(ROOM_R - 0.2, SILL_Y - 0.18), (ROOM_R - 0.2, SILL_Y)],

@@ -56,3 +56,19 @@ Code: `game/src/loading.rs` (`PAINTINGS`: path and light colour per picture; pic
 `game/assets/loading/` and `game/assets/front/`). Shoot: `python <Engine>/tools/verify.py
 loading_view --manifest-path Cargo.toml --frames 100 --shots 40,90 --width 1376 --height 768`
 (about 40 s on the cloud).
+
+## Way in and arrival (2026-12-10)
+
+Arnd: "When the game is ready to leave the tunnel, have the arrival place rendered at its end with a
+rapid arrival there ... before entering the tunnel turn the title screen camera around ... to
+reveal the tunnel in the wall that is then entered."
+
+- Way in: `game/src/title_passage.rs`, a passage in the title room's wall at bearing 52.5 deg
+  (the shell and plinth leave the mouth open, `in_mouth`), built like the loading view (concept
+  `concept/gallery_a.webp`). `Title::dive` / `dive_frame`: 1.7 s turn to the mouth, 1.3 s flight in,
+  then main.rs shows the loading screen. Shots `shots/dive-f*.webp` (`SOLVANE_DEMO=front`, frames
+  190-350 at 1032x576; the cloud run ran out of memory loading the world afterwards).
+- Arrival: `loading::FADE_S` 1.6 s; while `LoadingFrame::alpha` falls, the passage's end (80 m
+  ahead) opens, the fog thins, the bend straightens and the eye flies through it; the world drawn
+  behind the screen shows in the opening. Shots `shots/arrival-f*.webp` (`LOADING_ARRIVE=0.5`, a
+  stand-in field in `loading_view`).
