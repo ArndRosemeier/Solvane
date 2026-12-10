@@ -841,14 +841,16 @@
       "name": "Ivory watchman skeleton",
       "family": "skeleton",
       "levels": [
-        12,
+        6,
         16
       ],
       "rank": "standard",
       "where": [
-        "gnollcrag_warrens"
+        "gnollcrag_warrens",
+        "suncoast_downs"
       ],
-      "faction": "ossuary_court"
+      "faction": "ossuary_court",
+      "note": "Suncoast: the barrows after dusk, Lv 6-9 (pockets spec 6)."
     },
     {
       "id": "grey_timber_wolf",
@@ -2142,6 +2144,191 @@
       ],
       "faction": "blood_fang_exiles",
       "note": "Leads a Blood-Fang camp or war party."
+    },
+    {
+      "id": "drain_skeleton",
+      "name": "Drain skeleton",
+      "family": "skeleton",
+      "levels": [
+        3,
+        5
+      ],
+      "rank": "standard",
+      "where": [
+        "valenport_the_harbor_wards"
+      ],
+      "night_only": true,
+      "note": "Climbs out of the Drain Mouth at night; bog-stained bones (pockets spec 6)."
+    },
+    {
+      "id": "bog_stained_skeleton",
+      "name": "Bog-stained skeleton",
+      "family": "skeleton",
+      "levels": [
+        6,
+        9
+      ],
+      "rank": "standard",
+      "where": [
+        "brambleford_vale"
+      ],
+      "night_only": true,
+      "note": "Haunts barrows and wall stubs by night (pockets spec 6)."
+    },
+    {
+      "id": "sun_bleached_skeleton",
+      "name": "Sun-bleached skeleton",
+      "family": "skeleton",
+      "levels": [
+        4,
+        9
+      ],
+      "rank": "standard",
+      "where": [
+        "grom_vash_the_red_crags"
+      ],
+      "night_only": true,
+      "note": "Rises at the canyon cairns by night (pockets spec 6)."
+    },
+    {
+      "id": "canyon_scorpion",
+      "name": "Canyon scorpion",
+      "family": "spider",
+      "levels": [
+        1,
+        6
+      ],
+      "rank": "standard",
+      "where": [
+        "grom_vash_the_red_crags"
+      ],
+      "note": "Waits under outcrops and in boulder fields; out at night and dawn. 0.75 m to the sting."
+    },
+    {
+      "id": "giant_scorpion",
+      "name": "Giant black scorpion",
+      "family": "spider",
+      "levels": [
+        6,
+        10
+      ],
+      "rank": "standard",
+      "where": [
+        "grom_vash_the_red_crags"
+      ],
+      "note": "Ambushes from gullies at night; the canyon scorpion 1.4x, black chitin."
+    },
+    {
+      "id": "canyon_drake_hatchling",
+      "name": "Canyon-drake hatchling",
+      "family": "dragonkin",
+      "levels": [
+        5,
+        10
+      ],
+      "rank": "standard",
+      "where": [
+        "grom_vash_the_red_crags"
+      ],
+      "note": "Basks on sunny ledges near the Drake Nest by day."
+    },
+    {
+      "id": "stone_basilisk",
+      "name": "Stone basilisk",
+      "family": "basilisk",
+      "levels": [
+        16,
+        22
+      ],
+      "rank": "standard",
+      "where": [
+        "the_eastern_bloodsteppe"
+      ],
+      "note": "A loner of the boulder fields and Bone-Cairn Ridge, out by day."
+    },
+    {
+      "id": "manticore",
+      "name": "Manticore",
+      "family": "feline",
+      "levels": [
+        17,
+        22
+      ],
+      "rank": "standard",
+      "where": [
+        "the_eastern_bloodsteppe"
+      ],
+      "note": "Perches on mesa ledges and drops on prey at dusk."
+    },
+    {
+      "id": "cyclops_brute",
+      "name": "Cyclops brute",
+      "family": "giant",
+      "levels": [
+        18,
+        22
+      ],
+      "rank": "standard",
+      "where": [
+        "the_eastern_bloodsteppe"
+      ],
+      "note": "A 4 m loner of the cairns, out by day."
+    },
+    {
+      "id": "hill_giant",
+      "name": "Hill giant",
+      "family": "giant",
+      "levels": [
+        15,
+        18
+      ],
+      "rank": "standard",
+      "where": [
+        "the_amber_riverlands"
+      ],
+      "note": "Roams the Giant's Path and the tors by day with a torn-up tree; 5 m tall."
+    },
+    {
+      "id": "goblin_scavenger",
+      "name": "Goblin scavenger",
+      "family": "humanoid",
+      "levels": [
+        3,
+        8
+      ],
+      "rank": "standard",
+      "where": [
+        "brambleford_vale"
+      ],
+      "note": "Camps of 3-6 in gullies, at the Goblin Scrap Heap and wall stubs."
+    },
+    {
+      "id": "forest_sprite",
+      "name": "Forest sprite",
+      "family": "treant",
+      "levels": [
+        5,
+        9
+      ],
+      "rank": "standard",
+      "where": [
+        "brambleford_vale"
+      ],
+      "note": "Knee-high thorn fey of glades and thickets, out at dusk."
+    },
+    {
+      "id": "snapping_turtle",
+      "name": "Giant snapping turtle",
+      "family": "reptile",
+      "levels": [
+        3,
+        7
+      ],
+      "rank": "standard",
+      "where": [
+        "brambleford_vale"
+      ],
+      "note": "Lies in wait in ponds and mill-pond reeds by day."
     }
   ],
   "bosses": [
