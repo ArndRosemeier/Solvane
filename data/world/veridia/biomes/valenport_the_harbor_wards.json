@@ -3,18 +3,18 @@
   "note": "The hinterland round Valenport (world bible ch03 section 1; concept views calibration/regions/valenport/concept): white limestone hills stepped into terraces held by dry-stone banks, olive groves on red terra-rossa soil behind dry-stone walls, golden stubble between, umbrella stone pines and dark cypresses along the roads, dry garrigue (straw grass, thyme, pale stones) where nothing is tilled, limestone outcrops and screes breaking through.",
   "ground": {
     "floor": {
-      "set": "garrigue",
+      "set": "terra_rossa",
       "tile_m": 3.0
     },
     "scrub": {
-      "set": "terra_rossa",
-      "tile_m": 2.5
+      "set": "garrigue",
+      "tile_m": 3.0
     },
-    "scrub_share": 0.38,
-    "scrub_m": 14.0,
-    "tufts": 0.6,
-    "green": 0.55,
-    "soil": 0.35,
+    "scrub_share": 0.42,
+    "scrub_m": 18.0,
+    "tufts": 0.85,
+    "green": 0.75,
+    "soil": 0.5,
     "top": {
       "set": "limestone",
       "tile_m": 3.0
