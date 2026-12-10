@@ -63,6 +63,11 @@ pub struct CoastSpec {
     /// sea-cliff (the Sundered Coast), the map's `cliff_shore_m` (40) a
     /// steep one, its `shore_m` (250) a gentle shore.
     pub shore_m: f32,
+    /// How far the coastline wanders off the map's line, metres: headlands
+    /// and bays of about that depth, and sea stacks standing off them. 0
+    /// keeps the map's line.
+    #[serde(default)]
+    pub ragged_m: f32,
 }
 
 /// A region's own relief ([`RegionRecipe::relief`]) on top of the map's

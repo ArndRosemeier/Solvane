@@ -406,6 +406,10 @@ pub struct Continent {
     base: Vec<f32>,
     relief: Vec<f32>,
     shore: Vec<f32>,
+    /// How far a region's coastline wanders off the map's line into
+    /// headlands and bays, metres, with sea stacks off it (its recipe's
+    /// `coast.ragged_m`, blended; 0 keeps the map's line).
+    ragged: Vec<f32>,
     coast: Vec<f32>,
     /// The three heaviest regions per cell: (region, weight 0..255).
     top: Vec<[(u8, u8); 3]>,
@@ -500,6 +504,17 @@ impl Continent {
                 })
             })
             .collect();
+        let ragged_of: Vec<f32> = (0..map.regions.len())
+            .map(|ri| {
+                recipes
+                    .recipes
+                    .get(ri)
+                    .and_then(|x| x.as_ref())
+                    .and_then(|x| x.coast.as_ref())
+                    .map_or(0.0, |c| c.ragged_m)
+            })
+            .collect();
+        let mut ragged = vec![0.0f32; n];
         let mut own: Vec<(usize, Vec<f32>)> = vec![];
         for (ri, r) in map.regions.iter().enumerate() {
             let d = grid.distance(&grid.fill(&r.outline));
@@ -515,6 +530,7 @@ impl Continent {
                 base[k] += w * r.base_m;
                 relief[k] += w * r.relief_m;
                 shore[k] += w * shore_of[ri];
+                ragged[k] += w * ragged_of[ri];
                 // Keep the three heaviest.
                 let (t, tw) = (&mut top[k], &mut topw[k]);
                 if let Some(s) = tw.iter().position(|&v| w > v) {
@@ -532,6 +548,7 @@ impl Continent {
             base[k] /= s;
             relief[k] /= s;
             shore[k] /= s;
+            ragged[k] /= s;
             let tsum: f32 = topw[k].iter().sum::<f32>().max(1e-6);
             for m in 0..3 {
                 top[k][m].1 = (topw[k][m] / tsum * 255.0).round() as u8;
@@ -599,6 +616,7 @@ impl Continent {
             base,
             relief,
             shore,
+            ragged,
             coast,
             top,
             ridges,
@@ -655,10 +673,11 @@ impl Continent {
     /// Layer 2: the coast.
     fn shored(&self, x: f32, z: f32) -> f32 {
         let g = &self.grid;
-        let dc = g.sample(&self.coast, x, z);
+        let dc = self.coast_distance(x, z);
         let beach = 0.6;
         if dc < 0.0 {
-            return (beach + dc * 0.08).max(-35.0);
+            let floor = (beach + dc * 0.08).max(-35.0);
+            return floor.max(self.sea_stack(x, z, dc));
         }
         let shore = g.sample(&self.shore, x, z).max(1.0);
         let h = self.shape(x, z);
@@ -932,9 +951,39 @@ impl Continent {
         (dx * dx + dz * dz).sqrt() * 0.5
     }
 
-    /// Signed distance to the coast, metres (positive on land).
+    /// Signed distance to the coast, metres (positive on land), with the
+    /// region's ragged coastline (recipe `coast.ragged_m`): headlands and bays.
     pub fn coast_distance(&self, x: f32, z: f32) -> f32 {
-        self.grid.sample(&self.coast, x, z)
+        let dc = self.grid.sample(&self.coast, x, z);
+        let rag = self.grid.sample(&self.ragged, x, z);
+        if rag <= 0.0 || dc.abs() > rag * 2.0 + 40.0 {
+            return dc;
+        }
+        let s = self.map.seed ^ 0xC0A5;
+        // Broad headlands and bays, and smaller notches along them.
+        let n = fbm2(s, x / 160.0, z / 160.0, 3) * 1.6 + fbm2(s ^ 0x5, x / 45.0, z / 45.0, 2) * 0.6;
+        dc + rag * n
+    }
+
+    /// A sea stack off a ragged coast: a sheer rock pillar standing in the
+    /// sea within about 90 m of the cliffs, its top a little below theirs.
+    fn sea_stack(&self, x: f32, z: f32, dc: f32) -> f32 {
+        let rag = self.grid.sample(&self.ragged, x, z);
+        if rag <= 0.0 || !(-95.0..-6.0).contains(&dc) {
+            return f32::MIN;
+        }
+        let s = self.map.seed ^ 0x57AC;
+        // Peaks of a cellular-ish field: few, round, a few tens of metres across.
+        let v = fbm2(s, x / 38.0, z / 38.0, 2) * 0.5 + 0.5;
+        // Thicker near the cliffs, thinning out to sea.
+        let edge = 0.66 - 0.1 * smoothstep(-95.0, -10.0, dc);
+        let t = smoothstep(edge, edge + 0.025, v);
+        if t <= 0.0 {
+            return f32::MIN;
+        }
+        let top = self.shape(x, z).max(20.0) * (0.55 + 0.35 * (fbm2(s ^ 9, x / 60.0, z / 60.0, 1) * 0.5 + 0.5));
+        let floor = (0.6 + dc * 0.08).max(-35.0);
+        floor + (top - floor) * t
     }
 
     /// Distance to the nearest lake's shore, metres: 0 on its water,

@@ -170,6 +170,7 @@
     "rough_m": 0.2
   },
   "coast": {
-    "shore_m": 10.0
+    "shore_m": 10.0,
+    "ragged_m": 75.0
   }
 }

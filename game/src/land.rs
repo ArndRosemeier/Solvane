@@ -1792,6 +1792,11 @@ impl Land {
                 if !shallow || c.slope(x, z) > rule.max_slope {
                     return false;
                 }
+            } else if rule.salt == RUIN.salt && h < 1.0 {
+                // Fallen columns also lie in the sea's shallows at the cliff foot.
+                if !(-2.5..1.0).contains(&h) || !(-45.0..0.0).contains(&c.coast_distance(x, z)) {
+                    return false;
+                }
             } else if c.water_level(x, z).is_some_and(|l| l > h - 0.3)
                 || h < 1.0
                 || c.slope(x, z) > rule.max_slope
@@ -1906,7 +1911,8 @@ impl Land {
                         p.position.x as i64,
                         p.position.z as i64,
                     ));
-                    if kind == "marble_drum" && h < 0.75 {
+                    let wet = p.position.y < 0.9;
+                    if wet || (kind == "marble_drum" && h < 0.75) {
                         // On its side (the drum's foot at the place, along -x),
                         // a little sunk, a shorter broken length.
                         lying = true;
