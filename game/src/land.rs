@@ -1441,9 +1441,9 @@ const MONOLITH: OpenRule = OpenRule {
 /// Broken Concord marble in the turf (recipe `ruins`).
 const RUIN: OpenRule = OpenRule {
     salt: 18,
-    spacing: 12.0,
-    density: 0.55,
-    scale: [0.75, 1.2],
+    spacing: 10.0,
+    density: 0.6,
+    scale: [0.9, 1.5],
     max_slope: 0.35,
     clear: 3.0,
     sink: 0.0,
