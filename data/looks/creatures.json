@@ -100,7 +100,7 @@
     "alligator": { "walk_mps": 0.6, "run_mps": 4.0, "scale": 0.8, "file": "wildmesh3d/alligator.glb", "height_m": 0.6, "clips": { "idle": "Idle", "walk": "Walk fwd", "run": "Sprint fwd", "attack": "Attack Aggressive fwd", "death": "Walk fwd injured dead reaction lft" } },
     "crocodile": { "walk_mps": 0.6, "run_mps": 4.0, "scale": 0.9, "file": "wildmesh3d/crocodile.glb", "height_m": 0.6, "clips": { "idle": "Idle", "walk": "Walk fwd", "run": "Sprint fwd", "attack": "Attack Aggressive fwd", "death": "Walk fwd injured dead reaction lft" } },
     "honey-badger": { "walk_mps": 0.9, "run_mps": 4.0, "scale": 1.15, "file": "wildmesh3d/honey-badger.glb", "height_m": 0.45, "clips": { "idle": "Idle", "walk": "WalkMedium_F", "run": "RunFast_F", "attack": "GrazingOnspotA2IdleThreat", "death": "Death" } },
-    "crab": { "walk_mps": 0.6, "run_mps": 1.2, "file": "wildmesh3d/crab.glb", "height_m": 0.43, "clips": { "idle": "Idle", "walk": "Walk", "run": "Walk", "attack": "Attack1", "death": "Die" } }
+    "crab": { "walk_mps": 0.6, "run_mps": 1.2, "scale": 0.6, "file": "wildmesh3d/crab.glb", "height_m": 0.43, "clips": { "idle": "Idle", "walk": "Walk", "run": "Walk", "attack": "Attack1", "death": "Die" } }
   },
   "creatures": {
     "redjaw_scout": { "models": ["creature_redjaw_gnoll", "creature_redjaw_gnoll_ashpelt"] },
