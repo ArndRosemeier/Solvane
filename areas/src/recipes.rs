@@ -51,6 +51,18 @@ pub struct RegionRecipe {
     /// banks, so no flat lies dead level.
     #[serde(default)]
     pub relief: Option<ReliefSpec>,
+    /// How its land meets the sea, instead of the map's shore widths.
+    #[serde(default)]
+    pub coast: Option<CoastSpec>,
+}
+
+/// A region's own coast ([`RegionRecipe::coast`]).
+#[derive(Clone, Debug, Deserialize)]
+pub struct CoastSpec {
+    /// How wide the land falls to the sea, metres: a few metres is a sheer
+    /// sea-cliff (the Sundered Coast), the map's `cliff_shore_m` (40) a
+    /// steep one, its `shore_m` (250) a gentle shore.
+    pub shore_m: f32,
 }
 
 /// A region's own relief ([`RegionRecipe::relief`]) on top of the map's
@@ -277,6 +289,11 @@ pub struct ScatterRecipe {
     /// not only the scrub patches, 0..1.
     #[serde(default)]
     pub sprigs: f32,
+    /// Broken white marble of the Silver Concord lying about in the turf:
+    /// column stumps standing half sunk and drums fallen on their side, in
+    /// loose spreads, 0..1.
+    #[serde(default)]
+    pub ruins: f32,
     /// Ferns (bracken) on the floor of the woods, thinner in the open, 0..1.
     #[serde(default)]
     pub ferns: f32,
