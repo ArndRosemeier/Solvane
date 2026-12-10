@@ -302,8 +302,10 @@ impl AugmentUi {
             self.book(&ui, v, click, &mut out);
         }
         self.notes.retain(|(_, at)| now - at < 5.0);
-        for (i, (text, at)) in self.notes.iter().rev().take(3).enumerate() {
-            ui.toast(pos2(size.x * 0.5, 150.0 + i as f32 * 34.0), text, now - at);
+        // Above the book while it is open (the newest only), else below the target's frame.
+        let (y0, n) = if self.open { (60.0, 1) } else { (150.0, 3) };
+        for (i, (text, at)) in self.notes.iter().rev().take(n).enumerate() {
+            ui.toast(pos2(size.x * 0.5, y0 + i as f32 * 34.0), text, now - at);
         }
         out
     }
