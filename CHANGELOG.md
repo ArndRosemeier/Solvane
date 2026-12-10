@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.204 (2026-12-10)
+- **No longer stuck after a portal onto a hillside** (Arnd: through the Gate to Beacon Hill the character could not move and the game said "You are in the air"; save and continue fixed it). Out of a doorway the feet came out at the height they had at the near end, half a metre past the far door; on Beacon Hill's slope that is inside the hillside (his save: about 0.6 m under the ground), and a character inside the ground never stands or moves. Now the feet are put on top of the ground after every crossing (`arrival::out_of_the_ground`). The gate demo runs through like a player, checks that the player walks on from the far door, and `SOLVANE_GATE_SINK=<m>` puts the feet that deep into the ground to show the bug (PC runs: stuck before, walks 19 m after).
+
 ## 0.203 (2026-12-10)
 - **Data-driven micro-recipes (`pockets`), frontier spillover vignettes, diegetic road wayfinding, and inspectable lore clues:**
   - Added `data/world/veridia/pockets.json`, engine-free `areas/src/pockets.rs` (`PocketPlan`, `Continent::with_pockets`), and `game/src/pockets.rs` (`PocketWorld`, `LandLoader::with_pockets`) with zero churn to `map.json`, `knowledge.json`, or `atlas.json`.
