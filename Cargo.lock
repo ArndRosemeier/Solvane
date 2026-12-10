@@ -796,7 +796,7 @@ dependencies = [
 [[package]]
 name = "engine"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=254838d728072ae8a330394a5dd8388e2f903528#254838d728072ae8a330394a5dd8388e2f903528"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=a8f6c16c8ebbe8f71cec7387ec8dd83afdf3f538#a8f6c16c8ebbe8f71cec7387ec8dd83afdf3f538"
 dependencies = [
  "ash",
  "bytemuck",
@@ -2753,6 +2753,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "19b30a45b0cd0bcca8037f3d0dc3421eaf95327a17cad11964fb8179b4fc4832"
 
 [[package]]
+name = "rifts"
+version = "0.1.0"
+dependencies = [
+ "engine",
+ "solvane_game",
+]
+
+[[package]]
 name = "ring"
 version = "0.17.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3960,7 +3968,7 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 [[package]]
 name = "wgpu"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=254838d728072ae8a330394a5dd8388e2f903528#254838d728072ae8a330394a5dd8388e2f903528"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=a8f6c16c8ebbe8f71cec7387ec8dd83afdf3f538#a8f6c16c8ebbe8f71cec7387ec8dd83afdf3f538"
 dependencies = [
  "arrayvec",
  "bitflags 2.13.2",
@@ -3987,7 +3995,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=254838d728072ae8a330394a5dd8388e2f903528#254838d728072ae8a330394a5dd8388e2f903528"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=a8f6c16c8ebbe8f71cec7387ec8dd83afdf3f538#a8f6c16c8ebbe8f71cec7387ec8dd83afdf3f538"
 dependencies = [
  "arrayvec",
  "bit-set",

@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.192 (2026-12-10)
+- **Magic comes from other planes, and you see it.** While a spell with a cast time is cast, a torn rift opens beside the caster onto a small living pocket world of its plane, eleven in all, each in its own light: basalt slabs over a magma river with rising embers (fire), isles over a teal sea (cold), pale shards strung with light (lightning), pillars with amber veins (wards), star shards joined by violet ley (astral), rings of cobalt (arcane), golden pillars (radiant), floating isles of trees under falling petals (healing), green-veined isles (nature, poison), obsidian walls over a violet river (shadow, the mind, curses), pale rings over a cold river (disease, spirit). Pieces drift and turn, rivers flow, veins pulse, motes rise or fall. The rift grows with the spell's power, is strongest at its torn edge and clear in the middle so the target stays in sight, stands to the caster's side, lights the caster and the grass in its colour and spills a few motes. Everyone's casts open one; the nearest two are drawn. All of it is built behind the loading screen. `data/planes.json`, `systems/MAGIC_PLANES.md`, calibration scene `rifts`.
+- **Pins Engine 0.249:** shader materials and particles show through portal views, torn rift openings, see-through openings that are clearer in the middle, and portals that switch on and off without rebuilding the renderer.
+
 ## 0.191 (2026-12-10)
 - **Fix: Continue and Quit on the title band could not be reached** (since 0.190's Settings plate). With six or seven plates the band swung only halfway, so the end plates stayed too far round to see or hit. A plate further out than two steps now turns to within one step of the front; five plates swing as before. A test checks every plate of every band size.
 

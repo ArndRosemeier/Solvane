@@ -1,0 +1,13 @@
+[package]
+name = "rifts"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+description = "Calibration scene: a caster's rift onto each plane's pocket world (data/planes.json), from the game's camera, with a target behind it"
+
+[lints]
+workspace = true
+
+[dependencies]
+engine = { workspace = true }
+solvane_game = { path = "../../game" }
