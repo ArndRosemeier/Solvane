@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.234 (2026-12-10)
+- **The Ashen Marches get their own look** (region looks, W2), matched to paint-overs of the game's own frames (`calibration/regions/ashen`): dying birch woods on a pale ash floor (new texture set `ash_floor`) with black burnt patches; thin yellowing crowns, white trunks charred black at the foot, dead white snags, charred stumps and fallen logs (Engine 0.267 `Decay::char_m`, `deadwood_model_charred`); granite tops and scree, forest tracks with dead leaves on the verges; a cool grey grade and amber mist banks. New recipe knob `scatter.trees` sets how wooded a region is instead of the map's placeholder (`Continent::wooded_look`).
+
 ## 0.233 (2026-12-10)
 - **Faction camps and patrols in the land** (world population plan, part C): the places planner now sets out about 30 faction groups. Cliff-Bandit hideouts and lurkers with Yeomanry patrols on the roads of the Suncoast, Shire warden rounds in Brambleford, Ranger sweeps and Militia watch posts in the Pineward, Red-Briar camps and ambushes in the Amber Riverlands, and in the crags round Grom-Vash and on the Bloodsteppe, Blood-Fang outcamps and war parties against Iron Tusk outriders. Patrols walk the roads, and enemy factions fight where their walks cross (one planned clash on the steppe road so far). Each recipe in `data/areas/camps/` has its habitat. The bestiary lowers the level floors of patrols and outlaws so they fit the land. Fix: a road patrol no longer gets a route with points under a metre apart.
 
