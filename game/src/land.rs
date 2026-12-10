@@ -2213,9 +2213,14 @@ impl WorldGenerator for Land {
         let site = 1.0 - self.site_floor(x, z);
         let camp = 1.0 - self.camp_worn(x, z);
         let pocket = self.pockets.as_ref().map_or(1.0, |p| p.grass_factor(x, z));
+        let soil = match &self.continent {
+            Some(c) if !self.in_patch(x, z) => c.soil_at(x, z),
+            _ => 0.0,
+        };
         Some(GroundCover {
             green: green * town * site * camp * pocket,
             snow_line: 1.0e4,
+            soil,
         })
     }
 
