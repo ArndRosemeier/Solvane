@@ -10,7 +10,9 @@
 //! A place's `wall` walls it (stone or a palisade), its `districts` are
 //! quarters of other peoples, its `harbour` names the shore (a harbour is
 //! planned only where `TownSite::water` says the sea is: the continent's
-//! water function, when it lands). Cultures Engine does not build as towns yet (`orc_fortress`, `orc_camp`,
+//! water function, when it lands). An `orc_fortress` is an orc war town
+//! (Grom-Vash: Engine's `Culture::orc_fortress`, with its arena and war
+//! dressing); cultures Engine does not build as towns yet (`orc_camp`,
 //! `camp`, `ruin`) give no site.
 
 use engine::prelude::*;
@@ -57,6 +59,7 @@ pub fn culture(name: &str) -> Option<Culture> {
         "frontier" => Culture::frontier(),
         "dwarf" => Culture::dwarf(),
         "elf" => Culture::elf(),
+        "orc_fortress" => Culture::orc_fortress(),
         _ => return None,
     })
 }
@@ -827,6 +830,18 @@ impl NearTowns {
                             .particles_mut()
                             .start(ParticleEmitter::smoke(at + Vec3::Y * 0.8, 0.5))?;
                         world.add_lamp(Lamp::fire(at + Vec3::Y * 0.4))?;
+                    }
+                }
+                // A war town's braziers: flames in each, a lamp in every other one.
+                if let Some(f) = &plan.fortress {
+                    for (k, b) in f.fires().into_iter().enumerate() {
+                        let at = Vec3::new(b[0] as f32, b[1] as f32 + 0.2, b[2] as f32);
+                        world
+                            .particles_mut()
+                            .start(ParticleEmitter::flames(at, 0.45))?;
+                        if k % 2 == 0 {
+                            world.add_lamp(Lamp::fire(at + Vec3::Y * 0.3).intensity(4.0).range(8.0))?;
+                        }
                     }
                 }
             }

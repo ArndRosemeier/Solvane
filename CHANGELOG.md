@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.201 (2026-12-10)
+- **Grom-Vash stands on the Red Crags' mesa** (Arnd travelled there and found nothing). The orc capital is now a war town of its own culture (Engine 0.252 `Culture::orc_fortress`): banded basalt and red sandstone blockwork under flat crenellated roofs with beam ends, hide awnings and hides hung down the fronts, a stepped keep, a round terraced duelling arena in the market with ways where the streets come in, braziers burning at the arena, the keep, the temple and every gate, war drums, bone totems and banners, chained standing stones outside the gates and bones and skulls along the streets. The fires are lit in the game (flames, and lamps on every other one). Its people are orcs. **Orcs start at Grom-Vash** (by the arena) instead of Oakhaven, and the GM Gate lists "Grom-Vash, by the arena" and its gate. Concept views and paint-over targets: project files `settlements/grom-vash/`.
+
 ## 0.200 (2026-12-10)
 - **Lakes never sound of the sea** (Arnd: "Lakes should not make ocean wave sounds."). The sea shore's surf and gulls were chosen by the distance to the coast alone, and Mirrormere, the lake nearest Oakhaven, lies 54 m from the sea, so its banks played surf. Near a lake is now always the lake: still air with frogs, the odd duck, a blackbird by day and an owl by night. A lapping-water loop was tried, but the sound model made streams or surf every time, so lakes have no water loop.
 
