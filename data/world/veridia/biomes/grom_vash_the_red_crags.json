@@ -72,7 +72,7 @@
     },
     "bank": {
       "set": "red_sand",
-      "tile_m": 3.0
+      "tile_m": 2.8
     },
     "steep": [
       0.55,
@@ -104,6 +104,60 @@
     "brush": 0.55,
     "sprigs": 1.0
   },
+  "gpu_scatter": [
+    {
+      "note": "Reddish-ochre canyon shale pebbles across talus aprons, desert floors and verges.",
+      "kind": "pebble",
+      "roles": ["talus", "floor", "verge"],
+      "min_layer_weight": 0.28,
+      "density": 0.46,
+      "spacing_m": 0.48,
+      "scale": [0.6, 1.4],
+      "reach_m": 24.0,
+      "max_slope": 0.85,
+      "clump_m": 4.0,
+      "clump_strength": 0.5,
+      "colors": ["#9C5B3E", "#6B4230"],
+      "roughness": 0.88,
+      "wind": 0.0,
+      "seed": 201
+    },
+    {
+      "note": "Sparse sun-bleached dry juniper and sagebrush twigs in scrub patches.",
+      "kind": "twig",
+      "roles": ["scrub"],
+      "min_layer_weight": 0.35,
+      "density": 0.24,
+      "spacing_m": 0.95,
+      "scale": [0.65, 1.25],
+      "reach_m": 22.0,
+      "max_slope": 0.65,
+      "clump_m": 6.0,
+      "clump_strength": 0.58,
+      "colors": ["#8E7B64", "#635342"],
+      "roughness": 0.92,
+      "wind": 0.0,
+      "seed": 202
+    },
+    {
+      "note": "Freshwater canyon pool and oasis reeds along banks (above sea level).",
+      "kind": "reed",
+      "roles": ["bank"],
+      "min_layer_weight": 0.35,
+      "density": 0.45,
+      "spacing_m": 0.75,
+      "scale": [0.75, 1.3],
+      "reach_m": 44.0,
+      "max_slope": 0.38,
+      "altitude": [1.0, 10000.0],
+      "clump_m": 6.0,
+      "clump_strength": 0.68,
+      "colors": ["#566A3C", "#837B4E"],
+      "roughness": 0.74,
+      "wind": 0.95,
+      "seed": 106
+    }
+  ],
   "cuts": {
     "talus": 0.3,
     "talus_m": 14.0,

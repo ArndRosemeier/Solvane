@@ -272,3 +272,69 @@ fn no_augment_is_a_must_pick() {
     }
     assert!(worst.is_empty(), "must-pick augments: {worst:#?}");
 }
+
+/// Arnd (2026-12-10): every ability takes augments, songs and forms and
+/// summons too (only portals, travel spells, take none), with a free one
+/// among them and at least three to choose from.
+#[test]
+fn every_ability_takes_augments() {
+    let r = rules();
+    let mut bad = vec![];
+    for (class, cl) in &r.classes {
+        let pool = &r.augments.pools[class];
+        for ab in &cl.abilities {
+            if ab.effects.portal.is_some() {
+                continue;
+            }
+            let fits: Vec<&String> = pool
+                .iter()
+                .filter(|a| r.augment_fits(class, ab, a).is_ok())
+                .collect();
+            let free = fits.iter().any(|a| r.augment(a).unwrap().price.is_free());
+            if fits.len() < 3 || !free {
+                bad.push(format!(
+                    "{class} {}: {} fit, free one: {free}",
+                    ab.id,
+                    fits.len()
+                ));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "abilities short of augments: {bad:#?}");
+}
+
+/// A toggle augment changes what a song holds, and its price reaches the upkeep.
+#[test]
+fn toggle_augments_strengthen_songs_and_their_upkeep() {
+    let r = rules();
+    let s = sheet(&r, "bard", 20);
+    let anthem = s
+        .abilities
+        .iter()
+        .find(|a| a.id == "anthem_of_alacrity")
+        .unwrap();
+    let main = s.pools.first().map(|p| p.resource);
+    let (a, extra) = r
+        .augmented("bard", anthem, &["resonant".into(), "bracing".into()], main)
+        .unwrap();
+    assert!(
+        extra.is_empty(),
+        "no second effect on use: switching off stays free"
+    );
+    let held = |ab: &solvane_rules::data::Ability| ab.effects.statuses[0].clone();
+    let (before, after) = (held(anthem), held(&a));
+    assert!(
+        after.mods[0].value > before.mods[0].value * 1.15,
+        "the song is stronger"
+    );
+    assert_eq!(
+        after.mods.len(),
+        before.mods.len() + 1,
+        "bracing joins the song"
+    );
+    let up = |s: &solvane_rules::data::StatusDef| s.upkeep.as_ref().unwrap().pct_of_max;
+    assert!(up(&after) > up(&before) * 1.25, "the upkeep pays the price");
+    assert!(r.augment_fits("bard", anthem, "hobbling").is_err());
+    let lance = &r.class("paladin").unwrap().abilities[0];
+    assert!(r.augment_fits("paladin", lance, "resonant").is_err());
+}
