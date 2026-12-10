@@ -53,6 +53,34 @@
     {
       "recipe": "grave_wisps",
       "per_km2": 0.5
+    },
+    {
+      "recipe": "shore_crabs",
+      "per_km2": 0.5
+    },
+    {
+      "recipe": "harpy_roost",
+      "per_km2": 1.0
+    },
+    {
+      "recipe": "rabid_wolf",
+      "per_km2": 0.3
+    },
+    {
+      "recipe": "harpy_matriarch_roost",
+      "per_km2": 0.1
+    },
+    {
+      "recipe": "cliff_bandit_hideout",
+      "per_km2": 0.4
+    },
+    {
+      "recipe": "cliff_bandit_lurkers",
+      "per_km2": 0.4
+    },
+    {
+      "recipe": "yeomanry_patrol",
+      "per_km2": 0.45
     }
   ]
 }

@@ -1,0 +1,44 @@
+{
+  "note": "Iron Tusk outriders ride the crags and the steppe, with a bowman and at times a war shaman; they hunt the Blood-Fang exiles.",
+  "id": "iron_tusk_outriders",
+  "name": "Iron Tusk outriders",
+  "faction": "iron_tusk_clans",
+  "patrol": {
+    "legs": [
+      3,
+      5
+    ],
+    "leg_m": [
+      80,
+      160
+    ],
+    "pause_s": [
+      6,
+      16
+    ],
+    "road": true
+  },
+  "mobs": [
+    {
+      "creature": "iron_tusk_outrider",
+      "count": [
+        1,
+        2
+      ]
+    },
+    {
+      "creature": "iron_tusk_bowman",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "iron_tusk_war_shaman",
+      "count": [
+        0,
+        1
+      ]
+    }
+  ]
+}

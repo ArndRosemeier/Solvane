@@ -1,0 +1,37 @@
+{
+  "note": "Shire wardens walk the hedges and lanes of the Vale, watching for Redjaw scouts.",
+  "id": "shire_warden_patrol",
+  "name": "Shire warden round",
+  "faction": "brambleford_shire_wardens",
+  "patrol": {
+    "legs": [
+      3,
+      5
+    ],
+    "leg_m": [
+      50,
+      120
+    ],
+    "pause_s": [
+      8,
+      20
+    ],
+    "road": true
+  },
+  "mobs": [
+    {
+      "creature": "shire_warden",
+      "count": [
+        1,
+        2
+      ]
+    },
+    {
+      "creature": "shire_warden_bowman",
+      "count": [
+        0,
+        1
+      ]
+    }
+  ]
+}

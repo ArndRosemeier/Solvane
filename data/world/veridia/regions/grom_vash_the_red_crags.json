@@ -64,6 +64,30 @@
     {
       "recipe": "bleached_skeletons",
       "per_km2": 0.7
+    },
+    {
+      "recipe": "duskfang_bivouac",
+      "per_km2": 0.4
+    },
+    {
+      "recipe": "duskfang_prowl",
+      "per_km2": 0.4
+    },
+    {
+      "recipe": "hyena_matriarch_den",
+      "per_km2": 0.1
+    },
+    {
+      "recipe": "blood_fang_outcamp",
+      "per_km2": 0.35
+    },
+    {
+      "recipe": "blood_fang_war_party",
+      "per_km2": 0.5
+    },
+    {
+      "recipe": "iron_tusk_outriders",
+      "per_km2": 0.6
     }
   ],
   "at_places": [

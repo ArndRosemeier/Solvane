@@ -1,0 +1,29 @@
+{
+  "note": "Pineward rangers with a militiaman or two sweep the forest for Redjaw raiders.",
+  "id": "pineward_ranger_patrol",
+  "name": "Ranger sweep",
+  "faction": "pineward_rangers",
+  "patrol": {
+    "legs": [
+      3,
+      5
+    ],
+    "leg_m": [
+      60,
+      140
+    ],
+    "pause_s": [
+      8,
+      20
+    ]
+  },
+  "mobs": [
+    {
+      "creature": "pineward_ranger",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

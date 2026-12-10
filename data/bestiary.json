@@ -1873,7 +1873,7 @@
       "name": "Cliff-Bandit cutthroat",
       "family": "humanoid",
       "levels": [
-        5,
+        3,
         10
       ],
       "rank": "standard",
@@ -1887,7 +1887,7 @@
       "name": "Cliff-Bandit bowman",
       "family": "humanoid_archer",
       "levels": [
-        5,
+        3,
         10
       ],
       "rank": "standard",
@@ -1901,7 +1901,7 @@
       "name": "Cliff-Bandit chief",
       "family": "humanoid",
       "levels": [
-        7,
+        5,
         10
       ],
       "rank": "veteran",
@@ -1916,7 +1916,7 @@
       "name": "Valenport yeoman",
       "family": "humanoid",
       "levels": [
-        6,
+        3,
         10
       ],
       "rank": "standard",
@@ -1931,7 +1931,7 @@
       "name": "Yeoman bowman",
       "family": "humanoid_archer",
       "levels": [
-        6,
+        3,
         10
       ],
       "rank": "standard",
@@ -1945,7 +1945,7 @@
       "name": "Shire-Warden",
       "family": "humanoid",
       "levels": [
-        8,
+        3,
         10
       ],
       "rank": "standard",
@@ -1960,7 +1960,7 @@
       "name": "Shire-Warden bowman",
       "family": "humanoid_archer",
       "levels": [
-        8,
+        3,
         10
       ],
       "rank": "standard",
@@ -1974,7 +1974,7 @@
       "name": "Pineward ranger",
       "family": "humanoid_archer",
       "levels": [
-        8,
+        4,
         12
       ],
       "rank": "standard",
@@ -1989,7 +1989,7 @@
       "name": "Oakhaven militiaman",
       "family": "humanoid",
       "levels": [
-        8,
+        4,
         12
       ],
       "rank": "standard",
@@ -2046,7 +2046,7 @@
       "name": "Iron Tusk outrider",
       "family": "humanoid",
       "levels": [
-        6,
+        5,
         20
       ],
       "rank": "standard",
@@ -2062,7 +2062,7 @@
       "name": "Iron Tusk bowman",
       "family": "humanoid_archer",
       "levels": [
-        6,
+        5,
         20
       ],
       "rank": "standard",
@@ -2092,7 +2092,7 @@
       "name": "Blood-Fang raider",
       "family": "humanoid",
       "levels": [
-        4,
+        3,
         20
       ],
       "rank": "standard",
@@ -2108,7 +2108,7 @@
       "name": "Blood-Fang bowman",
       "family": "humanoid_archer",
       "levels": [
-        4,
+        3,
         20
       ],
       "rank": "standard",

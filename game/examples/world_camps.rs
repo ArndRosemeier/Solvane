@@ -17,8 +17,9 @@ fn main() -> Result<(), String> {
     let out = std::env::args().nth(1);
     let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
     let rules = Rules::load(&data).map_err(|e| e.to_string())?;
-    let looks =
+    let mut looks =
         CreatureLooks::load(&data.join("looks/creatures.json")).map_err(|e| e.to_string())?;
+    solvane_game::humanoids::HumanoidSpec::load(&data)?.register(&mut looks);
     let map = WorldMap::load(&data, "veridia").map_err(|e| e.to_string())?;
     let area =
         Arc::new(Area::load(&data.join("areas"), &map.maps[0].id).map_err(|e| e.to_string())?);
@@ -44,9 +45,10 @@ fn main() -> Result<(), String> {
         );
     }
     println!(
-        "{} camps, {} habitat pockets",
+        "{} camps, {} habitat pockets, {} clashes",
         camps.len(),
-        life.pockets.len()
+        life.pockets.len(),
+        life.clashes.len()
     );
     let Some(out) = out else { return Ok(()) };
     let list: Vec<serde_json::Value> = camps
@@ -82,7 +84,12 @@ fn main() -> Result<(), String> {
         .iter()
         .map(|p| serde_json::json!({ "id": p.id, "kind": p.kind, "at": p.at, "r": p.radius_m, "den": p.den }))
         .collect();
-    let doc = serde_json::json!({ "camps": list, "pockets": pockets, "levels": { "step_m": step, "origin": [b[0], b[1]], "rows": rows } });
+    let clashes: Vec<serde_json::Value> = life
+        .clashes
+        .iter()
+        .map(|c| serde_json::json!({ "at": c.at, "camps": c.camps }))
+        .collect();
+    let doc = serde_json::json!({ "camps": list, "pockets": pockets, "clashes": clashes, "levels": { "step_m": step, "origin": [b[0], b[1]], "rows": rows } });
     std::fs::write(&out, serde_json::to_string(&doc).unwrap()).map_err(|e| e.to_string())?;
     println!("wrote {out}");
     Ok(())
