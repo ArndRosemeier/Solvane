@@ -22,6 +22,10 @@
     {
       "recipe": "bear_roaming",
       "per_km2": 0.72
+    },
+    {
+      "recipe": "hill_giant",
+      "per_km2": 0.2
     }
   ]
 }

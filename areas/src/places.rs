@@ -626,6 +626,10 @@ pub fn homes(
     cands
         .into_iter()
         .filter_map(|(p, pocket, w)| {
+            // A spot at a pocket's edge may fall over the region's border.
+            if continent.region_index(p[0], p[1]) != ri {
+                return None;
+            }
             let s = continent.slope(p[0], p[1]);
             if s < habitat.slope[0] || s > habitat.slope[1] || !ok(p) {
                 return None;

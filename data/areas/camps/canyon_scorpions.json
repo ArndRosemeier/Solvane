@@ -1,0 +1,15 @@
+{
+  "note": "Red canyon scorpions waiting under outcrops and in boulder fields, out at night and dawn.",
+  "id": "canyon_scorpions",
+  "name": "Canyon scorpions",
+  "spread_m": 5,
+  "mobs": [
+    {
+      "creature": "canyon_scorpion",
+      "count": [
+        1,
+        3
+      ]
+    }
+  ]
+}
