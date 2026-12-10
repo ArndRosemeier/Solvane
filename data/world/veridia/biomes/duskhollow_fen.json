@@ -50,7 +50,8 @@
     "steep": [
       0.35,
       0.7
-    ]
+    ],
+    "green": 0.25
   },
   "relief": {
     "note": "Sedge hummocks up to 2 m between black pools, peat banks in low 1 m steps, slow swells.",

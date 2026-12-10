@@ -278,6 +278,10 @@ pub struct GroundRecipe {
     /// (0: the region's `look.wild` everywhere instead).
     #[serde(default)]
     pub tufts: f32,
+    /// How green and grassy its open ground is, 0..1, instead of the map's
+    /// `look.green` (a fen's peat shows through thin grass).
+    #[serde(default)]
+    pub green: Option<f32>,
     /// Bare flat rock: mesa tops, and outcrops breaking through the floor.
     pub top: PaintSet,
     /// Share of the open floor where rock breaks through, 0..1.

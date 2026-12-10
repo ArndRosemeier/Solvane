@@ -1042,9 +1042,16 @@ impl Continent {
             // Fields: their own green; the uncut strips round them stand tall.
             let (field, strip) = self.farm_at(r, x, z);
             let wild = wild * (1.0 - field) + 0.9 * strip;
+            let own = self
+                .recipes
+                .recipes
+                .get(r)
+                .and_then(|r| r.as_ref())
+                .and_then(|r| r.ground.green)
+                .unwrap_or(l.green);
             let green = match self.field_green(r) {
-                Some(g) => l.green * (1.0 - field) + g * field,
-                None => l.green,
+                Some(g) => own * (1.0 - field) + g * field,
+                None => own,
             };
             // No grass in the wet hollows; reeds stand there instead.
             let wet = self.wet_in(r, x, z);
