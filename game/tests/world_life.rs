@@ -337,7 +337,8 @@ fn road_patrols_keep_to_the_road_and_enemies_clash_where_they_meet() {
     let field = LevelField::new(&continent.map, &life);
     let levels = |id: &str| rules().creature(id).ok().map(|c| c.levels);
     let enemies = |a: &str, b: &str| a != b;
-    let plan = plan_camps(continent, &life, &field, land, &levels, &enemies, &[], 7).unwrap();
+    let keep = life_camps::story_keep_outs(&data(), "veridia").unwrap();
+    let plan = plan_camps(continent, &life, &field, land, &levels, &enemies, &keep, 7).unwrap();
     let road: Vec<_> = plan
         .camps
         .iter()
@@ -383,4 +384,31 @@ fn road_patrols_keep_to_the_road_and_enemies_clash_where_they_meet() {
         clashes.count() > 0,
         "enemy road patrols on the same roads never meet"
     );
+}
+
+/// The story pockets have their people (story_life.json): the always-there
+/// groups stand by their pocket, with the hours it gives them.
+#[test]
+fn story_pockets_have_their_people() {
+    let life = plan();
+    let keep = life_camps::story_keep_outs(&data(), "veridia").unwrap();
+    for pocket in ["pale_rot_grove", "updraft_monoliths", "steaming_terraces"] {
+        let k = keep.iter().find(|k| k.id == pocket).unwrap();
+        let here: Vec<_> = life
+            .camps
+            .iter()
+            .filter(|c| c.id.starts_with(&format!("{pocket}_")))
+            .collect();
+        assert!(!here.is_empty(), "nobody at {pocket}");
+        for c in here {
+            let d = (c.at[0] - k.at[0]).hypot(c.at[1] - k.at[1]);
+            assert!(d < 60.0, "{} stands {d:.0} m from its pocket", c.id);
+        }
+    }
+    let springs = life
+        .camps
+        .iter()
+        .find(|c| c.id == "steaming_terraces_0")
+        .unwrap();
+    assert_eq!(springs.active, ["dawn", "dusk"]);
 }
