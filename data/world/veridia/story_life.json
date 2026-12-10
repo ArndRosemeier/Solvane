@@ -1,0 +1,32 @@
+{
+  "note": "Who lives at the story pockets (pockets.json ids): the groups that make the place, placed before the open land's life. Spec 'Pockets and life in Veridia', section 3. chance: how likely the group is there at all (the world's seed decides); active: when it is out (else its habitat's hours); off_m: how far from the pocket's middle it stands.",
+  "pockets": {
+    "steaming_terraces": [
+      { "recipe": "warthog_sounder", "active": ["dawn", "dusk"], "off_m": 22 },
+      { "recipe": "hyena_pack", "active": ["dawn", "dusk"], "off_m": 35 }
+    ],
+    "pale_rot_grove": [
+      { "recipe": "forest_spider_lair", "off_m": 8 },
+      { "recipe": "red_spider_lair", "chance": 0.3, "off_m": 40 }
+    ],
+    "updraft_monoliths": [
+      { "recipe": "harpy_roost", "off_m": 6 }
+    ],
+    "gnollcrag_burned_cart": [
+      { "recipe": "redjaw_watch", "chance": 0.6, "off_m": 14 }
+    ],
+    "gnollcrag_felled_barricade": [
+      { "recipe": "oakhaven_militia_watch", "active": ["day"], "off_m": 0 },
+      { "recipe": "redjaw_watch", "active": ["night"], "off_m": 45 }
+    ],
+    "gnollcrag_redjaw_warning": [
+      { "recipe": "redjaw_watch", "off_m": 10 }
+    ],
+    "road_cold_camp_causeway": [
+      { "recipe": "red_briar_camp", "chance": 0.4, "off_m": 12 }
+    ],
+    "road_cold_camp_steppe": [
+      { "recipe": "iron_tusk_outriders", "chance": 0.4, "off_m": 12 }
+    ]
+  }
+}

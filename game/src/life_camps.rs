@@ -51,6 +51,7 @@ pub fn story_keep_outs(data: &Path, map_id: &str) -> Result<Vec<KeepOut>, String
         .pockets
         .iter()
         .map(|p| KeepOut {
+            id: p.id.clone(),
             at: p.at,
             radius_m: p.radius_m * p.aspect.max(1.0) + 30.0,
         })

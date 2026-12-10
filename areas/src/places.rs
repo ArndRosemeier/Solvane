@@ -291,6 +291,8 @@ pub struct PlacedPocket {
 /// place of the map (its footprint), with the distance to keep.
 #[derive(Clone, Debug)]
 pub struct KeepOut {
+    /// The story pocket's id (`pockets.json`).
+    pub id: String,
     pub at: P2,
     pub radius_m: f32,
 }
