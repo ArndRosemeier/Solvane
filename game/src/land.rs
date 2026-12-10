@@ -7,6 +7,7 @@
 //! what the calibration shots judge is what the game shows.
 
 use engine::glam::{Mat3, Vec2};
+use engine::ground_paint::{ScatterRule as GpuScatterRule, MAX_SCATTER_RULES};
 use engine::prelude::*;
 use engine::stream::{StreamSettings, Tile, WorldGenerator, WorldStream};
 use solvane_areas::continent::Continent;
@@ -14,7 +15,10 @@ use solvane_areas::recipes::{self, Landform, LandformSample, Palette, RegionReci
 use solvane_areas::world::WorldMap;
 
 use crate::towns::MapTowns;
-use solvane_areas::{data::PartDef, data::PartShape, data::ScatterRule, noise, Area, Piece};
+use solvane_areas::{
+    data::{GpuScatterKind, GpuScatterSpec, PartDef, PartShape, ScatterRule},
+    noise, Area, Piece,
+};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -102,8 +106,10 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<P
         Some(c) => bridges(c, &looks)?,
         None => vec![],
     };
+    let none = RegionRecipes::default();
+    let recipes = continent.as_deref().map_or(&none, |c| &c.recipes);
     let ground_layers = match palette(&area, continent.as_deref())? {
-        Some(p) => Some(ground_layers(&p)?),
+        Some(p) => Some(ground_layers(&p, recipes, &area)?),
         None => None,
     };
     Ok(Prepared {
@@ -285,8 +291,13 @@ pub fn palette(area: &Area, continent: Option<&Continent>) -> EngineResult<Optio
         .map_err(|e| EngineError::InvalidValue(e.to_string()))
 }
 
-/// The palette's sets as Engine ground layers, in its order.
-pub fn ground_layers(palette: &Palette) -> EngineResult<GroundLayers> {
+/// The palette's sets as Engine ground layers, in its order, with data-driven
+/// GPU biome scatter rules compiled from `area` and `recipes`.
+pub fn ground_layers(
+    palette: &Palette,
+    recipes: &RegionRecipes,
+    area: &Area,
+) -> EngineResult<GroundLayers> {
     let dir = textures_dir();
     let sets = palette
         .sets
@@ -315,7 +326,175 @@ pub fn ground_layers(palette: &Palette) -> EngineResult<GroundLayers> {
             layers = layers.with_stones(i, Stones::new(st.amount, st.size, hex_rgb(&st.color)?))?;
         }
     }
+    let rules = compile_gpu_scatter(palette, recipes, area)?;
+    if !rules.is_empty() {
+        layers = layers.with_scatter_rules(rules)?;
+    }
     Ok(layers)
+}
+
+/// Compile data-driven `gpu_scatter` specs from `area` (Suncoast roles `0..6`)
+/// and continent `recipes` (resolved via `palette.roles`) into Engine GPU
+/// [`GpuScatterRule`]s.
+///
+/// Rules with identical visual and placement parameters are coalesced by OR-ing
+/// their `layer_mask` so the full continent fits cleanly within Engine's
+/// [`MAX_SCATTER_RULES`] (16) budget.
+pub fn compile_gpu_scatter(
+    palette: &Palette,
+    recipes: &RegionRecipes,
+    area: &Area,
+) -> EngineResult<Vec<GpuScatterRule>> {
+    let mut out: Vec<GpuScatterRule> = Vec::new();
+    let layer_count = palette.sets.len();
+
+    let push_spec = |out: &mut Vec<GpuScatterRule>,
+                     biome_id: &str,
+                     spec: &GpuScatterSpec,
+                     resolve: &dyn Fn(&str) -> Option<usize>|
+     -> EngineResult<()> {
+        if spec.roles.is_empty() {
+            return Err(EngineError::InvalidValue(format!(
+                "gpu_scatter in biome '{biome_id}': roles list must not be empty"
+            )));
+        }
+        let mut mask = 0u64;
+        for role in &spec.roles {
+            let idx = resolve(role).ok_or_else(|| {
+                EngineError::InvalidValue(format!(
+                    "gpu_scatter in biome '{biome_id}': unknown ground role '{role}'"
+                ))
+            })?;
+            if idx >= layer_count || idx >= engine::ground_paint::MAX_GROUND_LAYERS {
+                return Err(EngineError::InvalidValue(format!(
+                    "gpu_scatter in biome '{biome_id}': role '{role}' resolved to layer {idx} of {layer_count}"
+                )));
+            }
+            mask |= 1u64 << idx;
+        }
+        let candidate = build_gpu_scatter_rule(spec, mask)?;
+        if let Some(existing) = out
+            .iter_mut()
+            .find(|r| r.layer_mask(0) == candidate.layer_mask(0))
+        {
+            existing.layer_mask |= candidate.layer_mask;
+        } else {
+            out.push(candidate);
+        }
+        Ok(())
+    };
+
+    // Suncoast / fallback authored-area biome roles (indices 0..6 in Palette::sets).
+    for spec in &area.biome.gpu_scatter {
+        push_spec(&mut out, &area.biome.id, spec, &suncoast_role_layer)?;
+    }
+
+    // Continent region recipes, mapped through palette.roles.
+    for (ri, recipe) in recipes.recipes.iter().enumerate() {
+        let Some(rc) = recipe else {
+            continue;
+        };
+        if rc.gpu_scatter.is_empty() {
+            continue;
+        }
+        let role_indices = palette.roles.get(ri).and_then(|r| *r).ok_or_else(|| {
+            EngineError::InvalidValue(format!(
+                "gpu_scatter in biome '{}': region {ri} missing from palette.roles",
+                rc.id
+            ))
+        })?;
+        let resolve = |role: &str| region_role_slot(role).map(|slot| role_indices[slot]);
+        for spec in &rc.gpu_scatter {
+            push_spec(&mut out, &rc.id, spec, &resolve)?;
+        }
+    }
+
+    if out.len() > MAX_SCATTER_RULES {
+        return Err(EngineError::InvalidValue(format!(
+            "gpu_scatter compiled to {} coalesced rules; Engine supports at most {MAX_SCATTER_RULES}",
+            out.len()
+        )));
+    }
+    Ok(out)
+}
+
+fn suncoast_role_layer(role: &str) -> Option<usize> {
+    match role {
+        "turf" => Some(0),
+        "verge" => Some(1),
+        "soil" => Some(2),
+        "field" | "stubble" => Some(3),
+        "road" => Some(4),
+        "bank" => Some(5),
+        _ => None,
+    }
+}
+
+fn region_role_slot(role: &str) -> Option<usize> {
+    match role {
+        "floor" => Some(recipes::FLOOR),
+        "scrub" => Some(recipes::SCRUB),
+        "top" => Some(recipes::TOP),
+        "cliff" => Some(recipes::CLIFF),
+        "talus" => Some(recipes::TALUS),
+        "road" => Some(recipes::ROAD),
+        "verge" => Some(recipes::VERGE),
+        "bank" => Some(recipes::BANK),
+        "ruts" => Some(recipes::RUTS),
+        _ => None,
+    }
+}
+
+fn build_gpu_scatter_rule(spec: &GpuScatterSpec, mask: u64) -> EngineResult<GpuScatterRule> {
+    let kind = match spec.kind {
+        GpuScatterKind::Pebble => ScatterKind::Pebble,
+        GpuScatterKind::Twig => ScatterKind::Twig,
+        GpuScatterKind::Leaf => ScatterKind::Leaf,
+        GpuScatterKind::Mushroom => ScatterKind::Mushroom,
+        GpuScatterKind::Fern => ScatterKind::Fern,
+        GpuScatterKind::Reed => ScatterKind::Reed,
+    };
+    let mut rule = GpuScatterRule::new(kind).layer_mask(mask);
+    if let Some(v) = spec.min_layer_weight {
+        rule = rule.min_layer_weight(v);
+    }
+    if let Some(v) = spec.density {
+        rule = rule.density(v);
+    }
+    if let Some(v) = spec.spacing_m {
+        rule = rule.spacing(v);
+    }
+    if let Some([min, max]) = spec.scale {
+        rule = rule.scale(min, max);
+    }
+    if let Some(v) = spec.reach_m {
+        rule = rule.reach(v);
+    }
+    if let Some(v) = spec.max_slope {
+        rule = rule.max_slope(v);
+    }
+    if let Some([min_y, max_y]) = spec.altitude {
+        rule = rule.altitude(min_y, max_y);
+    }
+    if spec.clump_m.is_some() || spec.clump_strength.is_some() {
+        rule = rule.clump(
+            spec.clump_m.unwrap_or(rule.clump_scale),
+            spec.clump_strength.unwrap_or(rule.clump_strength),
+        );
+    }
+    if let Some([a, b]) = &spec.colors {
+        rule = rule.color(hex_rgb(a)?, hex_rgb(b)?);
+    }
+    if let Some(v) = spec.roughness {
+        rule = rule.roughness(v);
+    }
+    if let Some(v) = spec.wind {
+        rule = rule.wind(v);
+    }
+    if let Some(v) = spec.seed {
+        rule = rule.seed(v);
+    }
+    Ok(rule)
 }
 
 /// "#rrggbb" as a colour.
@@ -2410,5 +2589,166 @@ mod tests {
             feet.z < 5.0 - BODY_RADIUS_M + 0.01,
             "still this side of the fence: {feet}"
         );
+    }
+
+    /// Data-driven GPU biome scatter compiles across Veridia + Suncoast into
+    /// 1..=MAX_SCATTER_RULES valid coalesced rules, keeps Red Crags bank
+    /// distinct from its desert floor, and attaches cleanly to GroundLayers.
+    #[test]
+    fn gpu_scatter_compiles_coalesces_and_attaches() {
+        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").unwrap());
+        let map = WorldMap::load(&data, "veridia").unwrap();
+        let recipes = RegionRecipes::load(&data, "veridia", &map, |_| {
+            Arc::new(NoLandform) as Arc<dyn Landform>
+        })
+        .unwrap();
+        let p = area.biome.ground.paint.as_ref().unwrap();
+        let first = [
+            p.turf.clone(),
+            p.verge.clone(),
+            p.soil.clone(),
+            p.field.clone(),
+            p.road.clone(),
+            p.bank.clone(),
+        ];
+        let pal = Palette::new(first, &recipes).unwrap();
+
+        // Count raw authored specs across Suncoast + all region recipes.
+        let raw_count: usize = area.biome.gpu_scatter.len()
+            + recipes
+                .recipes
+                .iter()
+                .flatten()
+                .map(|r| r.gpu_scatter.len())
+                .sum::<usize>();
+        let rules = compile_gpu_scatter(&pal, &recipes, &area).unwrap();
+        assert!(!rules.is_empty(), "expected compiled GPU scatter rules");
+        assert!(
+            rules.len() <= MAX_SCATTER_RULES,
+            "coalesced {} rules exceeds {MAX_SCATTER_RULES}",
+            rules.len()
+        );
+        assert!(
+            rules.len() < raw_count,
+            "expected coalescing to reduce {raw_count} raw rules (got {})",
+            rules.len()
+        );
+
+        let valid_bits = if pal.sets.len() >= engine::ground_paint::MAX_GROUND_LAYERS {
+            u64::MAX
+        } else {
+            (1u64 << pal.sets.len()) - 1
+        };
+        for r in &rules {
+            assert_ne!(r.layer_mask, 0, "rule {:?} has empty layer_mask", r.kind);
+            assert_eq!(
+                r.layer_mask & !valid_bits,
+                0,
+                "rule {:?} mask {:#x} references layer >= {}",
+                r.kind,
+                r.layer_mask,
+                pal.sets.len()
+            );
+            assert!(r.is_active(), "rule {:?} should be active", r.kind);
+        }
+
+        // Red Crags bank must not share its layer index with its desert floor.
+        let crags = map
+            .regions
+            .iter()
+            .position(|r| r.biome == "grom_vash_the_red_crags")
+            .unwrap();
+        let crags_roles = pal.roles[crags].unwrap();
+        assert_ne!(
+            crags_roles[recipes::BANK],
+            crags_roles[recipes::FLOOR],
+            "Red Crags bank layer must be distinct from desert floor so reeds stay off desert floor"
+        );
+
+        // Attach via ground_layers (end-to-end validation with Engine's GroundLayers).
+        let gl = ground_layers(&pal, &recipes, &area).unwrap();
+        assert!(gl.has_scatter());
+        assert_eq!(gl.scatter().len(), rules.len());
+    }
+
+    #[test]
+    fn gpu_scatter_rejects_unknown_role_and_budget_overflow() {
+        let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let mut area = Area::load(&data.join("areas"), "suncoast_patch").unwrap();
+        let p = area.biome.ground.paint.as_ref().unwrap();
+        let first = [
+            p.turf.clone(),
+            p.verge.clone(),
+            p.soil.clone(),
+            p.field.clone(),
+            p.road.clone(),
+            p.bank.clone(),
+        ];
+        let empty = RegionRecipes::default();
+        let pal = Palette::new(first, &empty).unwrap();
+
+        // Unknown role fails loudly.
+        area.biome.gpu_scatter = vec![GpuScatterSpec {
+            kind: GpuScatterKind::Pebble,
+            roles: vec!["not_a_role".into()],
+            min_layer_weight: None,
+            density: None,
+            spacing_m: None,
+            scale: None,
+            reach_m: None,
+            max_slope: None,
+            altitude: None,
+            clump_m: None,
+            clump_strength: None,
+            colors: None,
+            roughness: None,
+            wind: None,
+            seed: None,
+            note: None,
+        }];
+        let err = compile_gpu_scatter(&pal, &empty, &area)
+            .unwrap_err()
+            .to_string();
+        assert!(
+            err.contains("not_a_role"),
+            "error should name unknown role: {err}"
+        );
+
+        // Exceeding MAX_SCATTER_RULES (17 distinct uncoalesceable rules) fails loudly.
+        area.biome.gpu_scatter = (0..=MAX_SCATTER_RULES as u32)
+            .map(|i| GpuScatterSpec {
+                kind: GpuScatterKind::Pebble,
+                roles: vec!["turf".into()],
+                min_layer_weight: None,
+                density: None,
+                spacing_m: None,
+                scale: None,
+                reach_m: None,
+                max_slope: None,
+                altitude: None,
+                clump_m: None,
+                clump_strength: None,
+                colors: None,
+                roughness: None,
+                wind: None,
+                seed: Some(1000 + i),
+                note: None,
+            })
+            .collect();
+        let err = compile_gpu_scatter(&pal, &empty, &area)
+            .unwrap_err()
+            .to_string();
+        assert!(
+            err.contains("16"),
+            "error should cite max scatter rule budget: {err}"
+        );
+    }
+
+    struct NoLandform;
+    impl Landform for NoLandform {
+        fn sample(&self, _x: f32, _z: f32, _bias: &dyn Fn(f32, f32) -> f32) -> LandformSample {
+            LandformSample::default()
+        }
     }
 }

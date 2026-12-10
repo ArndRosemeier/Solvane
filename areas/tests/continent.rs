@@ -323,3 +323,50 @@ fn region_recipes_load_and_paint_their_own_sets() {
         .sum();
     assert!(mine > 0.9, "Red Crags paint their own sets: {mine}");
 }
+
+#[test]
+fn gpu_scatter_parses_across_all_biomes() {
+    use solvane_areas::recipes::RegionRecipes;
+    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let map = WorldMap::load(&data, "veridia").expect("map");
+    let recipes = RegionRecipes::load(&data, "veridia", &map, |_| {
+        Arc::new(Cone) as Arc<dyn solvane_areas::recipes::Landform>
+    })
+    .expect("recipes");
+
+    let expected_biomes = [
+        "oakhaven_the_pineward_march",
+        "grom_vash_the_red_crags",
+        "the_eastern_bloodsteppe",
+    ];
+    for id in expected_biomes {
+        let rc = recipes
+            .recipes
+            .iter()
+            .flatten()
+            .find(|r| r.id == id)
+            .unwrap_or_else(|| panic!("missing biome recipe {id}"));
+        assert!(
+            !rc.gpu_scatter.is_empty(),
+            "biome recipe {id} should define gpu_scatter rules"
+        );
+        for spec in &rc.gpu_scatter {
+            assert!(
+                !spec.roles.is_empty(),
+                "gpu_scatter rule in {id} has empty roles"
+            );
+        }
+    }
+
+    let patch = Area::load(&data.join("areas"), "suncoast_patch").expect("suncoast_patch");
+    assert!(
+        !patch.biome.gpu_scatter.is_empty(),
+        "suncoast_downs should define gpu_scatter rules"
+    );
+    for spec in &patch.biome.gpu_scatter {
+        assert!(
+            !spec.roles.is_empty(),
+            "gpu_scatter rule in suncoast_downs has empty roles"
+        );
+    }
+}
