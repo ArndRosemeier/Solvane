@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.238 (2026-12-10)
+- **The story pockets have their people** (world population plan, M6): `data/world/veridia/story_life.json` says who lives at each drawn story pocket, placed before the open land's life and just outside the pocket's dressing. Forest spiders at the Pale-Rot Hollow (a red spider lair in some worlds), harpies in the Sheared Ring, warthogs and hyenas drinking at Ochre Springs at dawn and dusk, Redjaw lurkers by the burned Oakhaven cart, the Frontier Check-Line held by Oakhaven militia by day and Redjaws by night, a Redjaw watch at the pack boundary, and sometimes Red-Briar highwaymen or Iron Tusk outriders resting at the cold camps.
+
 ## 0.237 (2026-12-10)
 - **The Sundered Coast gets its own look** (region looks, W2), matched to paint-overs of the game's own frames (`calibration/regions/sundered`): wind-flattened sea turf (new texture set `sea_heath`) with heather (new set `heather`) and rocky knolls; sheer 60 m sea-cliffs of dark columnar basalt banded with white marble (new set `basalt_marble`); broken white Silver Concord marble in the turf, column stumps half sunk and drums fallen on their side; rough turquoise sea with foam and a cool grade. New recipe knobs: `coast.shore_m` (how wide a region's land falls to the sea: a few metres is a sheer cliff) and `scatter.ruins`.
 
