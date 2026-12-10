@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.223 (2026-12-10)
+- **Factions act** (world population plan, part C): mobs belong to their bestiary faction, and factions that are enemies in `data/factions.json` fight each other when they meet (`data/ai.json` `factions.feud_radius`). Your standing decides how a faction's mobs treat you (tier field `guards`): Scowling attacks, Threatening warns you off first ("come no closer") and attacks if you stay, better tiers ignore you, and allies come to your aid. Killing a faction's mob moves your standing with it and its friends and enemies. Fight units have a `team` and feuds between teams; the simulator is unchanged.
+- **Humanoid mobs on MetaHuman bases**: 19 new humanoid foes and guards in eight factions (Cliff-Bandits, Valenport Yeomanry, Shire Wardens, Pineward Rangers, Oakhaven Militia, Red-Briar Highwaymen, Iron Tusk clans, Blood-Fang exiles), dressed per faction from the people bases with faction outfits and colours, ranks (fighter, bowman, caster/healer, leader) and weapons in hand, with their own idle, walk, run, attack, death and camp clips (`data/looks/humanoids.json`, `game/src/humanoids.rs`, built on a background thread). New families `humanoid_archer` and `humanoid_healer`. Lineup scene `calibration/humanoids`.
+
 ## 0.222 (2026-12-10)
 - **Clothes no longer clip in motion** (Engine 0.266 body-wrap): fitted garments are pinned to the body in strict layer order when a character is dressed (no simulation, nothing per frame), so tunics, gambesons, mail and plate keep their order walking and running; only hems hanging off the legs swing as cloth. The anti-clipping gate over 20 bodies x 5 outfits in idle, walk and jog: 7,339 points through down to 247 (plate, chain, leather and the base outfit at 0 on every body; hose under the wizard robe is what is left). `game/clipping-baseline.json` reset to these numbers (Arnd's choice): the stretch count on the base tunic rose a little at armpit and crotch, where the cloth now stretches with the skin.
 
