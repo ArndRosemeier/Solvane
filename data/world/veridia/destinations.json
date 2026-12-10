@@ -14,6 +14,8 @@
     { "id": "valenport_gate", "name": "Valenport, before the gate", "group": "towns", "where": { "place": "valenport", "spot": "gate" } },
     { "id": "oakhaven", "name": "Oakhaven, market", "group": "towns", "where": { "place": "oakhaven", "spot": "market" } },
     { "id": "oakhaven_gate", "name": "Oakhaven, before the gate", "group": "towns", "where": { "place": "oakhaven", "spot": "gate" } },
+    { "id": "grom_vash", "name": "Grom-Vash, by the arena", "group": "towns", "where": { "place": "grom_vash", "spot": "market" } },
+    { "id": "grom_vash_gate", "name": "Grom-Vash, before the gate", "group": "towns", "where": { "place": "grom_vash", "spot": "gate" } },
     { "id": "brambleford", "name": "Brambleford, market", "group": "towns", "where": { "place": "brambleford", "spot": "market" } },
     { "id": "millwrights_crossing", "name": "Millwright's Crossing", "group": "towns", "where": { "place": "millwrights_crossing", "spot": "market" } },
     { "id": "wayfarers_rest", "name": "Wayfarer's Rest", "group": "towns", "where": { "place": "wayfarers_rest", "spot": "market" } },

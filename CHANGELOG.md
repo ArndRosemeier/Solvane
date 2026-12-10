@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.202 (2026-12-10)
+- **Grom-Vash stands on the Red Crags' mesa** (Arnd travelled there and found nothing). The orc capital is now a war town of its own culture (Engine 0.252 `Culture::orc_fortress`): banded basalt and red sandstone blockwork under flat crenellated roofs with beam ends, hide awnings and hides hung down the fronts, a stepped keep, a round terraced duelling arena in the market with ways where the streets come in, braziers burning at the arena, the keep, the temple and every gate, war drums, bone totems and banners, chained standing stones outside the gates and bones and skulls along the streets. The fires are lit in the game (flames, and lamps on every other one). Its people are orcs. **Orcs start at Grom-Vash** (by the arena) instead of Oakhaven, and the GM Gate lists "Grom-Vash, by the arena" and its gate. Concept views and paint-over targets: project files `settlements/grom-vash/`.
+
 ## 0.201 (2026-12-10)
 - **Suncoast Downs and Brambleford Vale get their own land** (Arnd: "a lot of it is still basic, default plains"). Outside the hand-built Suncoast patch both regions were the placeholder plains. Now (recipes `data/world/veridia/biomes/suncoast_downs.json`, `brambleford_vale.json`):
   - **Farmland over whole regions** (new recipe part `farmland`, `areas/src/farmland.rs`): a turned, wandering grid of fields near the roads, as in the patch, with a grass strip round each field and dry-stone walls or hedgerows on their edges, gateways here and there; streamed per tile, solid walls. Suncoast: golden barley in walled fields. Brambleford: small hedged hay meadows and pastures, a third of them orchards with fruit trees in rows.
