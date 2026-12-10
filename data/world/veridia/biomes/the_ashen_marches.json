@@ -3,7 +3,7 @@
   "note": "The Ashen Marches (world bible ch03 section 9; concept views calibration/regions/ashen/concept): once-fertile birch woods dying under pale star-ash and pyre soot. White birches with thin sickly yellowing crowns, many dead snags, fallen white logs and charred stumps; the floor dead grass and leaves dusted grey with ash, burned black clearings, muddy rutted cart roads; amber fog in the hollows.",
   "ground": {
     "floor": {
-      "set": "ash_litter",
+      "set": "ash_floor",
       "tile_m": 2.5
     },
     "scrub": {
