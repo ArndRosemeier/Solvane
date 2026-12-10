@@ -1,0 +1,464 @@
+//! Factions acting in the world (`data/factions.json`, `ai.json` →
+//! `factions`): a faction's mobs meet a player by the player's standing
+//! with it (attack, warn, watch, ignore, aid), mobs of enemy factions fight
+//! each other on sight, and kills move standing.
+//!
+//! Each faction is a team in the fight ([`Fight::set_team`]); two teams
+//! feud when either faction lists the other among its enemies. Mobs without
+//! a faction are team 0 and attack players as they always did.
+
+use super::{flat, Event, Host, Mob, PlayerId};
+use solvane_rules::society::{FactionEvent, Guards};
+use solvane_rules::{Fight, Rules, UnitId};
+use std::collections::BTreeMap;
+
+/// Every faction's fight team (1, 2, ...; 0 is "no faction"), with the
+/// feuds between them set on `fight`.
+pub(super) fn teams(rules: &Rules, fight: &mut Fight) -> BTreeMap<String, u16> {
+    let fx = &rules.factions.factions;
+    let teams: BTreeMap<String, u16> = fx
+        .iter()
+        .enumerate()
+        .map(|(i, f)| (f.id.clone(), i as u16 + 1))
+        .collect();
+    for f in fx {
+        for e in &f.enemies {
+            fight.set_feud(teams[&f.id], teams[e], true);
+        }
+    }
+    teams
+}
+
+impl Host {
+    /// The fight team of faction `faction` (0: none).
+    pub(super) fn team_of(&self, faction: Option<&str>) -> u16 {
+        faction
+            .and_then(|f| self.teams.get(f))
+            .copied()
+            .unwrap_or(0)
+    }
+
+    /// `who`'s standing with `faction` now.
+    pub fn standing_of(&self, who: PlayerId, faction: &str) -> f32 {
+        let Some(p) = self.players.get(&who) else {
+            return 0.0;
+        };
+        p.kit.standing.get(faction).copied().unwrap_or(0.0)
+    }
+
+    /// Fills in the standing a kit has no number for yet (a demo kit, an old
+    /// save, a faction added since) from its people and class.
+    pub(super) fn fill_standing(rules: &Rules, kit: &mut super::Kit) -> Result<(), String> {
+        for f in &rules.factions.factions {
+            if !kit.standing.contains_key(&f.id) {
+                let v = rules
+                    .starting_standing(&kit.race, &kit.class, None, &f.id)
+                    .map_err(|e| e.to_string())?;
+                kit.standing.insert(f.id.clone(), v);
+            }
+        }
+        Ok(())
+    }
+
+    /// How mob `m` meets player `who`: by the player's standing with its
+    /// faction; a mob without one attacks.
+    pub fn guards_toward(&self, m: &Mob, who: PlayerId) -> Guards {
+        self.guards_of(m.faction.as_deref(), who)
+    }
+
+    fn guards_of(&self, faction: Option<&str>, who: PlayerId) -> Guards {
+        match faction {
+            Some(f) => self.rules.tier_of(self.standing_of(who, f)).guards,
+            None => Guards::Attack,
+        }
+    }
+
+    /// Whether a mob that sees player `who` (unit `pu`) within its aggro
+    /// radius `r` turns on them now. A warning mob warns once, and attacks
+    /// one who is still close after `warn_s`.
+    pub(super) fn turns_on(
+        &mut self,
+        mob: UnitId,
+        faction: Option<&str>,
+        who: PlayerId,
+        pu: UnitId,
+        r: f32,
+    ) -> bool {
+        match self.guards_of(faction, who) {
+            Guards::Attack => true,
+            Guards::Warn => {
+                let fa = &self.rules.ai.factions;
+                if self.fight.distance(mob, pu) > r * fa.warn_mult {
+                    return false;
+                }
+                let now = self.time_s();
+                match self.warned.get(&(mob, pu)) {
+                    Some(since) => now - since >= fa.warn_s,
+                    None => {
+                        self.warned.insert((mob, pu), now);
+                        self.emit(Event::Warned { unit: mob, who });
+                        false
+                    }
+                }
+            }
+            Guards::Watch | Guards::Ignore | Guards::Aid => false,
+        }
+    }
+
+    /// Warnings of players who walked away again are forgotten.
+    pub(super) fn forget_warnings(&mut self) {
+        let fa = &self.rules.ai.factions;
+        let keep_m = fa.feud_radius.max(30.0);
+        let fight = &self.fight;
+        self.warned.retain(|(mob, pu), _| {
+            let mu = fight.unit(*mob);
+            mu.alive() && !mu.engaged() && fight.distance(*mob, *pu) <= keep_m
+        });
+    }
+
+    /// Mobs of enemy factions that see each other within `feud_radius`
+    /// fight; a faction's people with `aid` standing join a nearby
+    /// player's fight against the faction's foes.
+    pub(super) fn feud_notice(&mut self) {
+        let fa = &self.rules.ai.factions;
+        let (feud_m, aid_m) = (fa.feud_radius, fa.aid_radius);
+        let awake: Vec<(UnitId, u16, [f32; 3], bool)> = self
+            .mobs
+            .values()
+            .filter(|m| {
+                m.faction.is_some()
+                    && m.wild.is_none()
+                    && !m.returning
+                    && !m.gone
+                    && self.fight.unit(m.unit).alive()
+            })
+            .map(|m| {
+                (
+                    m.unit,
+                    self.fight.unit(m.unit).team(),
+                    m.feet,
+                    self.fight.unit(m.unit).engaged(),
+                )
+            })
+            .collect();
+        let mut pulls = vec![];
+        for (i, a) in awake.iter().enumerate() {
+            for b in &awake[i + 1..] {
+                if (a.3 && b.3)
+                    || a.1 == b.1
+                    || flat(a.2, b.2) > feud_m
+                    || !self.fight.foes(a.0, b.0)
+                    || !self.fight.sees(a.0, b.0)
+                {
+                    continue;
+                }
+                pulls.push((a.0, b.0));
+                pulls.push((b.0, a.0));
+            }
+        }
+        // Aid: people of a faction come to a player fighting its foes.
+        let players: Vec<(PlayerId, UnitId, [f32; 3])> = self
+            .players
+            .iter()
+            .filter(|(_, p)| p.dead_since.is_none() && self.fight.unit(p.unit).engaged())
+            .map(|(w, p)| (*w, p.unit, p.feet))
+            .collect();
+        for (who, pu, at) in players {
+            for m in self.mobs.values() {
+                let u = self.fight.unit(m.unit);
+                if m.faction.is_none()
+                    || m.wild.is_some()
+                    || m.returning
+                    || m.gone
+                    || !u.alive()
+                    || u.engaged()
+                    || flat(m.feet, at) > aid_m
+                    || self.guards_toward(m, who) != Guards::Aid
+                {
+                    continue;
+                }
+                // The player's foes that are this mob's foes too.
+                let foe = self.mobs.values().find(|o| {
+                    let ou = self.fight.unit(o.unit);
+                    ou.alive()
+                        && ou.engaged()
+                        && ou.target() == Some(pu)
+                        && self.fight.foes(m.unit, o.unit)
+                        && o.unit != m.unit
+                });
+                if let Some(o) = foe {
+                    pulls.push((m.unit, o.unit));
+                }
+            }
+        }
+        for (a, b) in pulls {
+            self.fight.aggro(a, b);
+        }
+    }
+
+    /// A player's kill of a faction's mob moves the standing of everyone
+    /// who shares the kill (allies of the faction lose, its enemies gain).
+    pub(super) fn kill_standing(&mut self, unit: UnitId, killer: UnitId) {
+        let Some(m) = self.mobs.get(&unit) else {
+            return;
+        };
+        let Some(faction) = m.faction.clone() else {
+            return;
+        };
+        let (rank, at) = (m.rank, m.feet);
+        let killer = self.fight.unit(killer).owner().unwrap_or(killer);
+        let players_hand = self.player_of(killer).is_some()
+            || (self.players.values()).any(|p| self.fight.unit(unit).threat_on(p.unit) > 0.0);
+        if !players_hand {
+            return;
+        }
+        let Ok(changes) = self
+            .rules
+            .standing_changes(&faction, FactionEvent::Kill(rank))
+        else {
+            return;
+        };
+        let range = self.rules.session.xp.range;
+        let sharers: Vec<PlayerId> = (self.players.iter())
+            .filter(|(_, p)| flat(p.feet, at) <= range)
+            .map(|(w, _)| *w)
+            .collect();
+        let (lo, hi) = (self.rules.factions.range.min, self.rules.factions.range.max);
+        for who in sharers {
+            for (f, by) in &changes {
+                let Some(p) = self.players.get_mut(&who) else {
+                    continue;
+                };
+                let v = p.kit.standing.entry(f.clone()).or_insert(0.0);
+                let was = *v;
+                *v = (*v + by).clamp(lo, hi);
+                let by = *v - was;
+                if by != 0.0 {
+                    self.emit(Event::Standing {
+                        who,
+                        faction: f.clone(),
+                        by,
+                    });
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::{Intent, Motion, OpenGround, TICK_HZ};
+    use super::*;
+    use std::path::PathBuf;
+    use std::sync::OnceLock;
+
+    fn rules() -> &'static Rules {
+        static R: OnceLock<Rules> = OnceLock::new();
+        R.get_or_init(|| {
+            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
+        })
+    }
+
+    fn host() -> Host {
+        Host::new(rules(), OpenGround, "Downs", vec![])
+    }
+
+    /// Moves every mob as its orders say, as Engine would.
+    fn carry_out(h: &mut Host) {
+        let dt = 1.0 / TICK_HZ;
+        let units: Vec<UnitId> = h.mobs().map(|m| m.unit).collect();
+        for u in units {
+            if let Some(o) = h.mob_order(u, dt) {
+                let m = h.mob(u).unwrap();
+                let mut f = o.teleport.unwrap_or(m.feet);
+                f[0] += o.velocity[0] * dt;
+                f[2] += o.velocity[2] * dt;
+                h.report_mob(u, f, false);
+            }
+        }
+    }
+
+    fn run(h: &mut Host, ticks: usize) {
+        for _ in 0..ticks {
+            h.tick();
+            carry_out(h);
+        }
+    }
+
+    fn stand(h: &mut Host, who: PlayerId, at: [f32; 3]) {
+        h.report_motion(
+            who,
+            Motion {
+                feet: at,
+                grounded: true,
+                velocity: [0.0; 3],
+                ..Default::default()
+            },
+        );
+    }
+
+    #[test]
+    fn a_kit_gets_its_starting_standing_and_mobs_take_their_faction_team() {
+        let mut h = host();
+        let me = h.join("Ava", [0.0; 3], 0.0);
+        // A human paladin: the bandits scowl, the Downs' yeomanry is warm.
+        assert_eq!(
+            h.rules.tier_of(h.standing_of(me, "cliff_bandits")).guards,
+            Guards::Attack
+        );
+        assert!(h.standing_of(me, "valenport_yeomanry") >= 750.0);
+        let bandit = h
+            .spawn_mob("cliff_bandit_cutthroat", 8, [50.0, 0.0, 0.0], 0.0, 0, 0)
+            .unwrap();
+        let yeoman = h
+            .spawn_mob("valenport_yeoman", 8, [-50.0, 0.0, 0.0], 0.0, 1, 0)
+            .unwrap();
+        let gnoll = h
+            .spawn_mob("redjaw_scout", 9, [0.0, 0.0, 80.0], 0.0, 2, 0)
+            .unwrap();
+        assert!(h.fight.foes(bandit, yeoman), "bandits and yeomanry feud");
+        assert!(!h.fight.foes(bandit, gnoll) && !h.fight.foes(yeoman, gnoll));
+        assert_ne!(h.fight.unit(bandit).team(), 0);
+    }
+
+    #[test]
+    fn standing_decides_who_attacks_the_player_on_sight() {
+        let mut h = host();
+        let me = h.join("Ava", [0.0; 3], 0.0);
+        let yeoman = h
+            .spawn_mob("valenport_yeoman", 9, [0.0, 0.0, 4.0], 180.0, 0, 0)
+            .unwrap();
+        let bandit = h
+            .spawn_mob("cliff_bandit_cutthroat", 9, [60.0, 0.0, 4.0], 180.0, 1, 0)
+            .unwrap();
+        run(&mut h, 20);
+        assert!(
+            !h.fight.unit(yeoman).engaged(),
+            "a warm yeoman lets the player stand beside him"
+        );
+        stand(&mut h, me, [60.0, 0.0, 0.0]);
+        run(&mut h, 2);
+        assert!(h.fight.unit(bandit).engaged(), "a bandit attacks on sight");
+    }
+
+    #[test]
+    fn a_threatening_faction_warns_first_and_attacks_one_who_stays() {
+        let mut h = host();
+        let me = h.join("Ava", [0.0; 3], 0.0);
+        h.players
+            .get_mut(&me)
+            .unwrap()
+            .kit
+            .standing
+            .insert("valenport_yeomanry".into(), -1000.0);
+        assert_eq!(
+            h.rules
+                .tier_of(h.standing_of(me, "valenport_yeomanry"))
+                .guards,
+            Guards::Warn
+        );
+        let yeoman = h
+            .spawn_mob("valenport_yeoman", 9, [0.0, 0.0, 30.0], 180.0, 0, 0)
+            .unwrap();
+        run(&mut h, 5);
+        // Inside the aggro radius but outside the warning distance: nothing.
+        stand(&mut h, me, [0.0, 0.0, 19.0]);
+        run(&mut h, 5);
+        assert!(h.warned.is_empty() && !h.fight.unit(yeoman).engaged());
+        // Close: a warning, then an attack after warn_s.
+        stand(&mut h, me, [0.0, 0.0, 25.0]);
+        h.tick();
+        let warned = h
+            .recent_events()
+            .iter()
+            .any(|e| matches!(e.event, Event::Warned { unit, .. } if unit == yeoman));
+        assert!(warned, "the yeoman warns");
+        assert!(!h.fight.unit(yeoman).engaged());
+        let wait = (h.rules.ai.factions.warn_s * TICK_HZ) as usize + 2;
+        for _ in 0..wait {
+            h.tick();
+        }
+        assert!(h.fight.unit(yeoman).engaged(), "it attacks one who stays");
+    }
+
+    #[test]
+    fn enemy_factions_fight_each_other_without_a_player() {
+        let mut h = host();
+        let yeoman = h
+            .spawn_mob("valenport_yeoman", 9, [0.0, 0.0, 0.0], 90.0, 0, 0)
+            .unwrap();
+        let bandit = h
+            .spawn_mob("cliff_bandit_cutthroat", 9, [15.0, 0.0, 0.0], 270.0, 1, 0)
+            .unwrap();
+        let gnoll = h
+            .spawn_mob("redjaw_scout", 9, [0.0, 0.0, 10.0], 0.0, 2, 0)
+            .unwrap();
+        h.tick();
+        assert!(h.fight.unit(yeoman).engaged() && h.fight.unit(bandit).engaged());
+        assert_eq!(h.fight.unit(yeoman).target(), Some(bandit));
+        run(&mut h, 3000);
+        let (y, b) = (h.fight.unit(yeoman).alive(), h.fight.unit(bandit).alive());
+        assert!(y != b, "one of them won: yeoman {y}, bandit {b}");
+        assert!(
+            !h.fight.unit(gnoll).engaged() && h.fight.unit(gnoll).alive(),
+            "the gnoll was never part of it"
+        );
+    }
+
+    #[test]
+    fn killing_a_bandit_moves_standing_and_allies_come_to_help() {
+        let mut h = host();
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        // Allied with the yeomanry: they aid the player against bandits.
+        h.players
+            .get_mut(&me)
+            .unwrap()
+            .kit
+            .standing
+            .insert("valenport_yeomanry".into(), 1200.0);
+        let before = (
+            h.standing_of(me, "cliff_bandits"),
+            h.standing_of(me, "valenport_yeomanry"),
+        );
+        let bandit = h
+            .spawn_mob("cliff_bandit_cutthroat", 6, [0.0, 0.0, 3.0], 180.0, 0, 0)
+            .unwrap();
+        let yeoman = h
+            .spawn_mob("valenport_yeoman", 9, [-10.0, 0.0, -30.0], 0.0, 1, 0)
+            .unwrap();
+        h.tick();
+        assert!(h.fight.unit(bandit).engaged());
+        // The yeoman, 30 m off, is too far to see the bandit himself.
+        assert!(!h.fight.unit(yeoman).engaged());
+        stand(&mut h, me, [-6.0, 0.0, -12.0]);
+        h.tick();
+        assert!(
+            h.fight.unit(yeoman).engaged(),
+            "an ally within aid_radius joins the player's fight"
+        );
+        h.apply_intent(me, Intent::Target(Some(bandit as u32)));
+        h.apply_intent(me, Intent::AutoAttack(true));
+        let mut t = 0;
+        while h.fight.unit(bandit).alive() && t < 4000 {
+            let at = h.mob(bandit).unwrap().feet;
+            stand(&mut h, me, [at[0], 0.0, at[2] - 1.5]);
+            h.tick();
+            carry_out(&mut h);
+            t += 1;
+        }
+        assert!(!h.fight.unit(bandit).alive());
+        let after = (
+            h.standing_of(me, "cliff_bandits"),
+            h.standing_of(me, "valenport_yeomanry"),
+        );
+        assert!(
+            after.0 < before.0,
+            "bandits like the player less: {before:?} {after:?}"
+        );
+        assert!(after.1 > before.1, "their enemies like the player more");
+        assert!(h
+            .recent_events()
+            .iter()
+            .any(|e| matches!(&e.event, Event::Standing { who, faction, .. } if *who == me && faction == "cliff_bandits")));
+    }
+}

@@ -586,7 +586,7 @@ impl Rules {
             delay: cv.delay,
             weapon_type: f.damage_type,
             magic_weapon: true,
-            ranged_weapon: false,
+            ranged_weapon: f.ranged,
             attack_power: 0.0,
             spell_power: 0.0,
             // A mob's 1.0 spell is one of its melee hits, so casters keep pace with fighters.

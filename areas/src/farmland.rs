@@ -393,7 +393,10 @@ impl Continent {
                             }
                             let (p0, p1) = (at(t0), at(t1));
                             let mid = [(p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5];
-                            if mid[0] < min[0] || mid[0] >= max[0] || mid[1] < min[1] || mid[1] >= max[1]
+                            if mid[0] < min[0]
+                                || mid[0] >= max[0]
+                                || mid[1] < min[1]
+                                || mid[1] >= max[1]
                             {
                                 continue;
                             }
