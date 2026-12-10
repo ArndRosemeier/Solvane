@@ -274,6 +274,8 @@ pub enum GpuScatterKind {
     Mushroom,
     Fern,
     Reed,
+    /// A fen tussock: a moss cushion under a tuft of sedge.
+    Tussock,
 }
 
 /// One data-driven rule for GPU biome scatter (Engine's `ScatterRule`).

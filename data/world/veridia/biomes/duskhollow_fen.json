@@ -78,10 +78,38 @@
     "sprigs": 0.15,
     "ferns": 0.35,
     "deadwood": 0.55,
+    "snags": 0.6,
+    "snag": "fen_snag",
     "bank_trees": 0.6,
     "bank_tree": "fen_willow"
   },
   "gpu_scatter": [
+    {
+      "note": "Sedge tussocks on moss cushions, the fen's main ground plant: sickly olive at the foot, straw-dead tips.",
+      "kind": "tussock",
+      "roles": [
+        "floor",
+        "scrub"
+      ],
+      "min_layer_weight": 0.35,
+      "density": 0.45,
+      "spacing_m": 1.1,
+      "scale": [
+        0.75,
+        1.5
+      ],
+      "reach_m": 42.0,
+      "max_slope": 0.55,
+      "clump_m": 7.0,
+      "clump_strength": 0.7,
+      "colors": [
+        "#5E6236",
+        "#8E7C4C"
+      ],
+      "roughness": 0.86,
+      "wind": 0.5,
+      "seed": 407
+    },
     {
       "note": "Dead willow leaves on the moss (the patch's leaf rule).",
       "kind": "leaf",
