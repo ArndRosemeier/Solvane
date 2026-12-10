@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.200 (2026-12-10)
+- **Lakes never sound of the sea** (Arnd: "Lakes should not make ocean wave sounds."). The sea shore's surf and gulls were chosen by the distance to the coast alone, and Mirrormere, the lake nearest Oakhaven, lies 54 m from the sea, so its banks played surf. Near a lake is now always the lake: still air with frogs, the odd duck, a blackbird by day and an owl by night. A lapping-water loop was tried, but the sound model made streams or surf every time, so lakes have no water loop.
+
 ## 0.199 (2026-12-10)
 - **Aggro Off holds while you attack** (Arnd: "for testing attacks"). With the GM power on, a mob you hit takes the damage and dies, but never enters the fight: it does not turn on you, chase you, strike back or call its camp. Taunts and healing raise no threat on you, and mobs already fighting someone else ignore you. Your own swings go on as long as you have a living foe targeted. Pets of a GM with Aggro Off count as unnoticed too. One rule in the fight (`Fight::unnoticed`, every pull goes through `aggro`), so co-op guests see the same.
 

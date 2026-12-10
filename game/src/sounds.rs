@@ -419,7 +419,32 @@ pub const GROUNDS: &[&str] = &[
 
 /// The places a bed is chosen for.
 pub const WILD_TIMES: &[&str] = &["dawn", "day", "dusk", "night"];
-pub const WILD_LANDS: &[&str] = &["open", "wood", "shore", "water"];
+pub const WILD_LANDS: &[&str] = &["open", "wood", "shore", "water", "lake"];
+
+/// Within this of a lake's shore the listener is at the lake, m.
+pub const LAKE_M: f32 = 45.0;
+/// Within this of the sea's coast (and nearer it than any lake) the
+/// listener is on the sea shore, m.
+pub const SHORE_M: f32 = 60.0;
+
+/// What kind of wild land the listener is in, for the bed: `lake` near a
+/// lake (whatever the sea does: a lake never sounds of surf), `shore` near
+/// the sea, `water` in a river, else `wood` or `open`. `lake_m` is the
+/// distance to the nearest lake (0 on it), `coast_m` the signed distance to
+/// the sea's coast (positive on land).
+pub fn wild_land(in_water: bool, wooded: bool, lake_m: f32, coast_m: f32) -> &'static str {
+    if lake_m < LAKE_M && lake_m <= coast_m.max(0.0) {
+        "lake"
+    } else if coast_m < SHORE_M {
+        "shore"
+    } else if in_water {
+        "water"
+    } else if wooded {
+        "wood"
+    } else {
+        "open"
+    }
+}
 pub const ROOMS: &[&str] = &["inn", "temple", "other"];
 
 fn dtype_key(d: DamageType) -> String {
@@ -2765,6 +2790,27 @@ mod tests {
         assert_eq!(sets(&land(0.8)), ["step/land_soft"]);
         assert_eq!(sets(&land(4.0)), ["step/land_hard"]);
         assert!(land(0.1).is_empty());
+    }
+
+    #[test]
+    fn a_lake_never_sounds_of_the_sea() {
+        // Mirrormere's south bank is 54 m from the sea (Arnd heard surf there).
+        assert_eq!(wild_land(false, false, 5.0, 54.0), "lake");
+        assert_eq!(wild_land(true, false, 0.0, 54.0), "lake");
+        assert_eq!(wild_land(false, true, 30.0, 400.0), "lake");
+        assert_eq!(wild_land(false, false, 500.0, 20.0), "shore");
+        assert_eq!(wild_land(true, false, f32::MAX, -10.0), "shore");
+        assert_eq!(wild_land(true, false, f32::MAX, 900.0), "water");
+        assert_eq!(wild_land(false, true, 200.0, 900.0), "wood");
+        let b = book();
+        for t in WILD_TIMES {
+            let bed = &b.ambience.scenes[&format!("wild/{t}/lake")];
+            let set = &b.ambience.beds[bed].set;
+            assert!(set != "ambience/bed_shore", "the lake at {t} plays the sea");
+            for s in &b.ambience.beds[bed].spots {
+                assert!(s.set != "animal/gull", "gulls over the lake at {t}");
+            }
+        }
     }
 
     #[test]
