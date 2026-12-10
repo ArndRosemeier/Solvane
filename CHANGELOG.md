@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.192 (2026-12-10)
+- **The title band turns the plate you point at all the way to the front** (Arnd: Continue and Quit still stopped short in 0.191). Pointing at a plate swings it to the middle of the band; while the band turns under a still pointer, the hover and a click stay with that plate, and the next plate takes over only once the band has come round, so holding the pointer at the side steps along one plate at a time. Arrow keys pick as before.
+
 ## 0.191 (2026-12-10)
 - **Fix: Continue and Quit on the title band could not be reached** (since 0.190's Settings plate). With six or seven plates the band swung only halfway, so the end plates stayed too far round to see or hit. A plate further out than two steps now turns to within one step of the front; five plates swing as before. A test checks every plate of every band size.
 
