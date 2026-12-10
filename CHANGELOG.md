@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.209 (2026-12-10)
+- **Hedgerows along the fields and weeping willows** (Engine 0.256): field edges in the Amber Riverlands (wild and banked hedges, 1.9 to 2.6 m) and Brambleford Vale (trimmed, blossoming and wild, 1.4 to 2.0 m) are now continuous hedgerows, one kind and height per field edge (recipe `farmland.bounds.hedge`), solid to walk into. Willows by the rivers hang their tresses to the ground. Shots in `calibration/regions/amber/shots/*-v3.png` and `calibration/regions/brambleford/shots/*-v4/v5.png`.
+
 ## 0.208 (2026-12-10)
 - **Dynamic regional weather, rare *Star-Ash* nights, and high-altitude Pale Crown shooting stars:**
   - Added data-driven Veridia climate profiles in `data/world/veridia/weather.json` and pure deterministic weather state evaluation + runtime controller in `game/src/weather.rs` (`WeatherFile`, `WeatherState`, `WeatherSystem`, `ShootingStarTrack`), with zero churn to `map.json`, `knowledge.json`, or `atlas.json`.

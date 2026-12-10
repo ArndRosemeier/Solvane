@@ -190,12 +190,29 @@ pub struct FarmBounds {
     pub segment_m: f32,
     /// Lowest and highest a wall stands, metres.
     pub wall_height_m: [f32; 2],
-    /// A hedge bush every this many metres.
+    /// A hedge bush every this many metres (with `hedge`: a hedgerow
+    /// section, about 4 m).
     pub hedge_spacing_m: f32,
     pub hedge_scale: [f32; 2],
+    /// Continuous hedgerows (Engine hedge sections) instead of shrubs.
+    #[serde(default)]
+    pub hedge: Option<HedgeSpec>,
     /// Chance an edge has a gateway, and how wide one is, metres.
     pub gate_chance: f32,
     pub gate_m: f32,
+}
+
+/// Hedgerows on field edges ([`FarmBounds::hedge`]): Engine hedge sections
+/// set end to end along each edge.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HedgeSpec {
+    /// Kinds of hedge sections, picked per edge: `hedge_trimmed`,
+    /// `hedge_wild`, `hedge_bank` (grown out on an earth bank) or
+    /// `hedge_bloom` (grown out, hawthorn in flower).
+    pub kinds: Vec<String>,
+    /// Lowest and highest a hedge stands (its bank included), metres.
+    pub height_m: [f32; 2],
 }
 
 /// How a region's steep faces stand out in rock ([`RegionRecipe::cliffs`]):

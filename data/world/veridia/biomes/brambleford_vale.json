@@ -87,13 +87,25 @@
         0.8,
         1.1
       ],
-      "hedge_spacing_m": 1.6,
+      "hedge_spacing_m": 4.0,
       "hedge_scale": [
         1.0,
         1.7
       ],
       "gate_chance": 0.4,
-      "gate_m": 3.5
+      "gate_m": 3.5,
+      "hedge": {
+        "kinds": [
+          "hedge_trimmed",
+          "hedge_bloom",
+          "hedge_wild",
+          "hedge_trimmed"
+        ],
+        "height_m": [
+          1.4,
+          2.0
+        ]
+      }
     }
   },
   "scatter": {

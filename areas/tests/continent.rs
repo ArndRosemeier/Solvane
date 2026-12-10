@@ -428,7 +428,9 @@ fn suncoast_fields_stand_by_the_roads_with_walls_round_them() {
             for b in c.farm_bounds([p[0] - 128.0, p[1] - 128.0], [p[0] + 128.0, p[1] + 128.0]) {
                 pieces += 1;
                 let len = (b.to[0] - b.from[0]).hypot(b.to[1] - b.from[1]);
-                assert!(len < 4.0, "a wall piece is short: {len}");
+                // Walls come in short pieces; hedgerow sections are about 4 m.
+                let most = if b.wall { 4.0 } else { 5.5 };
+                assert!(len < most, "a wall or hedge piece is short: {len}");
                 let mid = [(b.from[0] + b.to[0]) * 0.5, (b.from[1] + b.to[1]) * 0.5];
                 let rd = c.road_at(mid[0], mid[1]);
                 assert!(rd.is_none_or(|r| r.distance > r.width_m * 0.5 + 2.0), "off the road");
