@@ -3081,12 +3081,13 @@ fn start_play(
         {
             use engine::critters::Habitat;
             let (town, room) = sounds.town_at(feet);
-            let land = match ambient.habitat(feet.x, feet.z) {
-                Habitat::Water => "water",
-                Habitat::Wood | Habitat::WoodEdge => "wood",
-                _ if continent.coast_distance(feet.x, feet.z).abs() < 60.0 => "shore",
-                _ => "open",
-            };
+            let habitat = ambient.habitat(feet.x, feet.z);
+            let land = solvane_game::sounds::wild_land(
+                habitat == Habitat::Water,
+                matches!(habitat, Habitat::Wood | Habitat::WoodEdge),
+                continent.lake_distance(feet.x, feet.z),
+                continent.coast_distance(feet.x, feet.z),
+            );
             let roofed = cam.indoors > 0.5;
             let place = solvane_game::sounds::Place {
                 hour,
