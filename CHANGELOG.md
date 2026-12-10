@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.211 (2026-12-10)
+- **Grom-Vash looks lived in**. Its lanes and yards are red dust and its wheel lines red ruts, the Red Crags' own ground, no longer the grey earth and mud of the green lands' towns (a region recipe can now name its towns' ground: `town_earth`; with it a town's ruts are the region's too). Bones, fallen blocks and dry scrub lie down every street, bone totems stand along them (Engine 0.257), and a low red dust haze hangs over a war town. Arnd: the arena can wait.
+
 ## 0.210 (2026-12-10)
 - **Duskhollow Fen becomes a bog** (Arnd: "looks like a park"): many small black pools between the hummocks (about a third of the fen is still water), and in a third of it a maze of water with narrow winding peat ridges (recipe `relief.hollow_scale_m`, `pool_from`, `maze`). The pools come close to the lakes. Peat-brown, murky water that follows the camera from region to region (`light.json` `water`, `WaterTint`). The ground between thin grass keeps its dark peat and moss instead of Engine's one straw colour (Engine 0.258 `GroundCover::soil`, recipe `ground.soil`). The fen has its own grey climate in the weather: overcast, ground mist, drizzle, pale sun now and then. Shots in `calibration/regions/fen/shots/*-v5/v6.png` (branch `claude/region-looks-shots-fen`). Moss-hung dead trees, snags and sedge tussocks follow with Engine 0.259.
 
