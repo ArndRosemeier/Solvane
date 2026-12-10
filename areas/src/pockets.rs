@@ -1,0 +1,971 @@
+//! Data-driven micro-recipes (`pockets`), causal frontier spillover vignettes,
+//! and diegetic road wayfinding (signposts at road forks and Silver Concord
+//! milestones along major roads).
+//!
+//! Engine-free: `data/world/<continent>/pockets.json` is loaded and planned
+//! against a baked [`Continent`], then attached via [`Continent::with_pockets`].
+//! The plan answers pure spatial queries (terrain shaping, ragged ground paint,
+//! tree/cliff suppression, local atmosphere, and inspectable wayfinding clues)
+//! while `game/src/pockets.rs` draws the 3D props, pools, particles, lights,
+//! and sounds in Engine.
+
+use std::cmp::Ordering;
+use std::collections::BinaryHeap;
+use std::path::Path;
+
+use serde::Deserialize;
+
+use crate::continent::Continent;
+use crate::noise::{fbm2, smoothstep};
+use crate::world::P2;
+use crate::AreaError;
+
+/// Top-level JSON file (`data/world/<continent>/pockets.json`).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PocketsFile {
+    #[serde(default)]
+    pub note: String,
+    pub pockets: Vec<PocketSpec>,
+    #[serde(default)]
+    pub wayfinding: WayfindingSpec,
+}
+
+/// Rules for deterministic road signposts and Concord stone milestones.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WayfindingSpec {
+    #[serde(default = "default_milestone_spacing")]
+    pub milestone_spacing_m: f32,
+    #[serde(default = "default_verge_offset")]
+    pub verge_offset_m: f32,
+    #[serde(default = "default_signpost_verge")]
+    pub signpost_verge_m: f32,
+    #[serde(default = "default_settlement_clear")]
+    pub settlement_clear_m: f32,
+    #[serde(default = "default_river_clear")]
+    pub river_clear_m: f32,
+}
+
+impl Default for WayfindingSpec {
+    fn default() -> Self {
+        Self {
+            milestone_spacing_m: default_milestone_spacing(),
+            verge_offset_m: default_verge_offset(),
+            signpost_verge_m: default_signpost_verge(),
+            settlement_clear_m: default_settlement_clear(),
+            river_clear_m: default_river_clear(),
+        }
+    }
+}
+
+fn default_milestone_spacing() -> f32 {
+    450.0
+}
+fn default_verge_offset() -> f32 {
+    2.2
+}
+fn default_signpost_verge() -> f32 {
+    2.4
+}
+fn default_settlement_clear() -> f32 {
+    14.0
+}
+fn default_river_clear() -> f32 {
+    18.0
+}
+fn default_one() -> f32 {
+    1.0
+}
+fn default_paint_strength() -> f32 {
+    0.88
+}
+
+/// Visual/architectural archetype for a micro-recipe pocket or vignette.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PocketKind {
+    // Signature Hero Pockets
+    CrownScar,
+    SteamingTerraces,
+    PaleRotGrove,
+    UpdraftMonoliths,
+    GlassOrchard,
+    WildfireScar,
+    // Causal spillover, lumber-edge & roadside micro-vignettes
+    BurnedCart,
+    FelledBarricade,
+    RedjawWarning,
+    LumberStack,
+    ColdCamp,
+    ConcordDrum,
+}
+
+/// Terrain shaping applied smoothly inside a pocket footprint.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum PocketTerrain {
+    None,
+    /// Concave crater/hollow depression with an optional raised outer rim.
+    Bowl { depth_m: f32, rim_m: f32 },
+    /// Level circular/elliptical terrace pad around the pocket center.
+    Pad {
+        #[serde(default = "default_one")]
+        blend: f32,
+    },
+    /// Stepped descending limestone/travertine basins along `yaw_deg`.
+    Terrace { steps: u32, drop_m: f32 },
+}
+
+impl Default for PocketTerrain {
+    fn default() -> Self {
+        Self::None
+    }
+}
+
+/// Ground paint material role blended over a pocket's ragged footprint.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PocketPaint {
+    Scorched,
+    Travertine,
+    MossHollow,
+    Gravel,
+    Alkali,
+    Ash,
+    Trodden,
+}
+
+/// Ground painting, foliage, and cliff rules inside a pocket.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PocketGround {
+    pub paint: PocketPaint,
+    #[serde(default = "default_paint_strength")]
+    pub paint_strength: f32,
+    /// Radius (m) within which wild trees/rocks are cleared (defaults to `radius_m`).
+    #[serde(default)]
+    pub clear_trees_m: f32,
+    /// 0..1 suppression of ground cover grass.
+    #[serde(default)]
+    pub suppress_grass: f32,
+    /// 0..1 suppression of tall wild grass / wildflowers.
+    #[serde(default)]
+    pub suppress_wild: f32,
+    /// Suppress voxel cliff extrusion over delicate stone rims / terraces.
+    #[serde(default)]
+    pub suppress_cliffs: bool,
+}
+
+/// Local atmospheric tint/haze blended smoothly into `AirFollow` near a pocket.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PocketAir {
+    pub haze: f32,
+    #[serde(default)]
+    pub haze_height_m: Option<f32>,
+    pub distance_scale: f32,
+    #[serde(default)]
+    pub ground: Option<[u8; 3]>,
+    /// Distance (m) over which this pocket's air blends into regional air.
+    pub reach_m: f32,
+}
+
+/// Diegetic lore clue & one-time exploration XP attached to a pocket's anchor.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PocketLore {
+    /// Human-scale foreground object label (e.g. "Weathered Warning Post").
+    pub anchor_label: String,
+    /// Short heading shown when inspected.
+    pub title: String,
+    /// 2–3 grounded sentences in Solvane's frontier tone.
+    pub body: String,
+    /// One-time discovery XP awarded when newly charted (0 for small vignettes).
+    #[serde(default)]
+    pub discovery_xp: f32,
+}
+
+/// One authored micro-recipe pocket or roadside/frontier vignette.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PocketSpec {
+    pub id: String,
+    pub name: String,
+    pub kind: PocketKind,
+    pub at: P2,
+    pub radius_m: f32,
+    /// Elongation along the `yaw_deg` forward axis (1.0 = circular; >1.0 = wind-swath ellipse).
+    #[serde(default = "default_one")]
+    pub aspect: f32,
+    /// Orientation in Engine yaw degrees (0 faces +Z, 90 faces +X).
+    #[serde(default)]
+    pub yaw_deg: f32,
+    pub seed: u64,
+    #[serde(default)]
+    pub terrain: PocketTerrain,
+    pub ground: PocketGround,
+    #[serde(default)]
+    pub air: Option<PocketAir>,
+    /// Optional positional emitter kind from `data/sounds.json` (e.g. "brook", "travel_node").
+    #[serde(default)]
+    pub audio: Option<String>,
+    /// Whether walking here adds a pin to the vellum map and awards discovery XP.
+    #[serde(default)]
+    pub discoverable: bool,
+    #[serde(default)]
+    pub lore: Option<PocketLore>,
+}
+
+/// A pocket planned onto a concrete [`Continent`].
+#[derive(Debug, Clone)]
+pub struct PlannedPocket {
+    pub spec: PocketSpec,
+    /// Un-pocketed continent height at `spec.at`, used as the stable reference
+    /// level for `Bowl`, `Pad`, and `Terrace` shaping.
+    pub center_y: f32,
+    /// World-space bounding box `[min_x, min_z, max_x, max_z]`.
+    pub bbox: [f32; 4],
+}
+
+impl PlannedPocket {
+    /// Local `(right_x, forward_z)` relative to `spec.at`, turned by `-yaw_deg`.
+    pub fn local(&self, x: f32, z: f32) -> (f32, f32) {
+        let (dx, dz) = (x - self.spec.at[0], z - self.spec.at[1]);
+        let (s, c) = self.spec.yaw_deg.to_radians().sin_cos();
+        // Engine yaw: forward = (sin, cos), right = (cos, -sin).
+        (dx * c - dz * s, dx * s + dz * c)
+    }
+
+    /// World `[x, z]` from local `(right_x, forward_z)`.
+    pub fn world_xz(&self, lx: f32, lz: f32) -> P2 {
+        let (s, c) = self.spec.yaw_deg.to_radians().sin_cos();
+        [
+            self.spec.at[0] + lx * c + lz * s,
+            self.spec.at[1] - lx * s + lz * c,
+        ]
+    }
+
+    /// Normalized elliptical distance (`0` at center, `1` at edge), with gentle
+    /// FBM domain-warping on the outer skirt so natural pockets never read as
+    /// stamped circles.
+    pub fn norm_dist(&self, x: f32, z: f32) -> f32 {
+        let r = self.spec.radius_m.max(1.0);
+        let aspect = self.spec.aspect.max(1.0);
+        let (lx, lz) = self.local(x, z);
+        let u_raw = (lx / r).hypot(lz / (r * aspect));
+        if u_raw > 1.25 {
+            return u_raw;
+        }
+        // Architectural stone terraces stay cleanly circular inside their ring;
+        // organic clearings get ragged FBM edges.
+        let warp_amp = match self.spec.kind {
+            PocketKind::UpdraftMonoliths => 0.04,
+            PocketKind::CrownScar | PocketKind::SteamingTerraces => 0.08,
+            _ => 0.14,
+        };
+        let warp_start = match self.spec.kind {
+            PocketKind::UpdraftMonoliths => 0.72,
+            _ => 0.35,
+        };
+        let n = fbm2(
+            self.spec.seed ^ 0x50C1_E7,
+            x / (r * 0.42).max(4.0),
+            z / (r * 0.42).max(4.0),
+            3,
+        );
+        (u_raw + n * warp_amp * smoothstep(warp_start, 0.9, u_raw)).max(0.0)
+    }
+
+    /// Shape terrain height `h` at `(x, z)` smoothly; returns `h` unchanged at `u >= 1.0`.
+    pub fn shape_height(&self, x: f32, z: f32, h: f32) -> f32 {
+        if !in_box(&self.bbox, x, z) {
+            return h;
+        }
+        let u = self.norm_dist(x, z);
+        if u >= 1.0 {
+            return h;
+        }
+        match self.spec.terrain {
+            PocketTerrain::None => h,
+            PocketTerrain::Bowl { depth_m, rim_m } => {
+                // Concave bowl down to `center_y - depth_m`, with a gentle rim
+                // hump around u = 0.68, seamlessly fading to natural `h` by u = 1.0.
+                let bowl = -depth_m * (1.0 - smoothstep(0.0, 0.64, u).powf(1.55));
+                let rim_band = ((u - 0.68) / 0.15).powi(2);
+                let rim_noise =
+                    1.0 + 0.18 * fbm2(self.spec.seed ^ 0x71A1, x / 9.0, z / 9.0, 2);
+                let rim = rim_m * (-rim_band).exp() * rim_noise * (1.0 - smoothstep(0.84, 1.0, u));
+                let target = self.center_y + bowl + rim;
+                let blend = 1.0 - smoothstep(0.68, 1.0, u);
+                h + (target - h) * blend
+            }
+            PocketTerrain::Pad { blend } => {
+                let w = blend.clamp(0.0, 1.0) * (1.0 - smoothstep(0.62, 1.0, u));
+                h + (self.center_y - h) * w
+            }
+            PocketTerrain::Terrace { steps, drop_m } => {
+                let steps = steps.max(1);
+                let (_, lz) = self.local(x, z);
+                let r = (self.spec.radius_m * self.spec.aspect.max(1.0)).max(1.0);
+                // 0 at uphill back (-r), 1 at downhill front (+r).
+                let t = ((lz / r + 1.0) * 0.5).clamp(0.0, 1.0);
+                let sf = t * steps as f32;
+                let idx = sf.floor().min((steps - 1) as f32);
+                let frac = sf - idx;
+                let step_t = (idx + smoothstep(0.76, 1.0, frac)) / steps as f32;
+                let target = self.center_y + drop_m * (0.5 - step_t);
+                let w = 1.0 - smoothstep(0.62, 1.0, u);
+                h + (target - h) * w
+            }
+        }
+    }
+
+    /// World position of the pocket's foreground human-scale anchor prop.
+    pub fn anchor_xz(&self) -> P2 {
+        let r = self.spec.radius_m;
+        match self.spec.kind {
+            // Near the front rim looking in across the centerpiece
+            PocketKind::CrownScar => self.world_xz(-r * 0.16, r * 0.68),
+            PocketKind::SteamingTerraces => self.world_xz(-r * 0.32, r * 0.58),
+            PocketKind::PaleRotGrove => self.world_xz(r * 0.28, r * 0.44),
+            PocketKind::UpdraftMonoliths => self.world_xz(2.6, 13.8),
+            PocketKind::GlassOrchard => self.world_xz(-r * 0.42, r * 0.56),
+            PocketKind::WildfireScar => self.world_xz(-r * 0.35, r * self.spec.aspect * 0.52),
+            // Vignettes anchor right near center
+            _ => self.world_xz(0.0, 1.2),
+        }
+    }
+}
+
+/// One directional arm mounted on a wooden road signpost.
+#[derive(Debug, Clone)]
+pub struct SignArm {
+    pub label: String,
+    pub place_id: String,
+    /// Outgoing road direction in Engine yaw degrees (0 = +Z, 90 = +X).
+    pub yaw_deg: f32,
+    /// Real road distance (m) to that destination.
+    pub distance_m: f32,
+}
+
+/// A diegetic wooden road signpost standing beside a road fork / junction.
+#[derive(Debug, Clone)]
+pub struct Signpost {
+    pub id: String,
+    pub at: P2,
+    pub y: f32,
+    pub junction: P2,
+    pub arms: Vec<SignArm>,
+}
+
+/// A weathered Age II Silver Concord stone milestone beside a major road.
+#[derive(Debug, Clone)]
+pub struct Milestone {
+    pub id: String,
+    pub road_id: String,
+    pub at: P2,
+    pub y: f32,
+    /// Yaw facing the road.
+    pub yaw_deg: f32,
+    pub near_place: String,
+    pub distance_m: f32,
+    pub index: u32,
+}
+
+/// Deterministic diegetic wayfinding derived from Veridia's road network.
+#[derive(Debug, Clone, Default)]
+pub struct WayfindingPlan {
+    pub signposts: Vec<Signpost>,
+    pub milestones: Vec<Milestone>,
+}
+
+/// All planned micro-recipe pockets and wayfinding fixtures for a continent.
+#[derive(Debug, Clone, Default)]
+pub struct PocketPlan {
+    pub pockets: Vec<PlannedPocket>,
+    pub wayfinding: WayfindingPlan,
+}
+
+fn in_box(b: &[f32; 4], x: f32, z: f32) -> bool {
+    x >= b[0] && z >= b[1] && x <= b[2] && z <= b[3]
+}
+
+fn dist2(a: P2, b: P2) -> f32 {
+    let (dx, dz) = (a[0] - b[0], a[1] - b[1]);
+    dx * dx + dz * dz
+}
+
+fn dist(a: P2, b: P2) -> f32 {
+    dist2(a, b).sqrt()
+}
+
+fn yaw_deg_of(dx: f32, dz: f32) -> f32 {
+    dx.atan2(dz).to_degrees().rem_euclid(360.0)
+}
+
+impl PocketPlan {
+    /// Load `data/world/<continent>/pockets.json` and plan pockets + wayfinding
+    /// against an un-pocketed [`Continent`]. Returns an empty plan if the
+    /// continent has no `pockets.json`.
+    pub fn load(data: &Path, continent_id: &str, c: &Continent) -> Result<PocketPlan, AreaError> {
+        let path = data
+            .join("world")
+            .join(continent_id.to_lowercase())
+            .join("pockets.json");
+        if !path.exists() {
+            return Ok(PocketPlan::default());
+        }
+        let file: PocketsFile = crate::read(&path)?;
+        Ok(Self::plan(file, c))
+    }
+
+    /// Plan pockets and deterministic road wayfinding against `c`.
+    pub fn plan(file: PocketsFile, c: &Continent) -> PocketPlan {
+        let mut pockets = Vec::with_capacity(file.pockets.len());
+        for spec in file.pockets {
+            let reach = spec.radius_m.max(spec.ground.clear_trees_m) * spec.aspect.max(1.0) * 1.28;
+            let bbox = [
+                spec.at[0] - reach,
+                spec.at[1] - reach,
+                spec.at[0] + reach,
+                spec.at[1] + reach,
+            ];
+            let center_y = c.height(spec.at[0], spec.at[1]);
+            pockets.push(PlannedPocket {
+                spec,
+                center_y,
+                bbox,
+            });
+        }
+        let wayfinding = plan_wayfinding(c, &pockets, &file.wayfinding);
+        PocketPlan {
+            pockets,
+            wayfinding,
+        }
+    }
+
+    /// Find a planned pocket by its id.
+    pub fn find(&self, id: &str) -> Option<&PlannedPocket> {
+        self.pockets.iter().find(|p| p.spec.id == id)
+    }
+
+    /// Shape terrain height `h` at `(x, z)` across all pockets.
+    pub fn shape_height(&self, x: f32, z: f32, mut h: f32) -> f32 {
+        for p in &self.pockets {
+            h = p.shape_height(x, z, h);
+        }
+        h
+    }
+
+    /// Ground paint role & ragged blend weight (`0..1`) at `(x, z)`.
+    pub fn paint_at(&self, x: f32, z: f32) -> Option<(PocketPaint, f32)> {
+        let mut best: Option<(PocketPaint, f32)> = None;
+        for p in &self.pockets {
+            if !in_box(&p.bbox, x, z) {
+                continue;
+            }
+            let u = p.norm_dist(x, z);
+            if u >= 1.0 {
+                continue;
+            }
+            let n = fbm2(p.spec.seed ^ 0xA17B, x * 0.22, z * 0.22, 2) * 0.16;
+            let w = ((1.0 - smoothstep(0.62, 0.98, u + n)) * p.spec.ground.paint_strength)
+                .clamp(0.0, 1.0);
+            if w > 0.01 && best.is_none_or(|(_, bw)| w > bw) {
+                best = Some((p.spec.ground.paint, w));
+            }
+        }
+        best
+    }
+
+    /// Whether wild trees and rocks should be cleared at `(x, z)`.
+    pub fn clear_trees(&self, x: f32, z: f32) -> bool {
+        for p in &self.pockets {
+            if !in_box(&p.bbox, x, z) {
+                continue;
+            }
+            let clear_r = if p.spec.ground.clear_trees_m > 0.0 {
+                p.spec.ground.clear_trees_m
+            } else {
+                p.spec.radius_m
+            };
+            let aspect = p.spec.aspect.max(1.0);
+            let (lx, lz) = p.local(x, z);
+            let u = (lx / clear_r).hypot(lz / (clear_r * aspect));
+            if u < 1.0 {
+                return true;
+            }
+        }
+        // Also keep a tight clear halo around signposts and milestones so a
+        // random pine tree never sprouts through a wooden signpost.
+        for s in &self.wayfinding.signposts {
+            if dist2([x, z], s.at) < 4.5 * 4.5 {
+                return true;
+            }
+        }
+        for m in &self.wayfinding.milestones {
+            if dist2([x, z], m.at) < 3.0 * 3.0 {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// Multiplier (`0..1`) on ground-cover greenness at `(x, z)`.
+    pub fn grass_factor(&self, x: f32, z: f32) -> f32 {
+        let mut factor = 1.0f32;
+        for p in &self.pockets {
+            if p.spec.ground.suppress_grass <= 0.0 || !in_box(&p.bbox, x, z) {
+                continue;
+            }
+            let u = p.norm_dist(x, z);
+            if u < 1.0 {
+                let k = (1.0 - smoothstep(0.58, 0.98, u)) * p.spec.ground.suppress_grass;
+                factor = factor.min((1.0 - k).clamp(0.0, 1.0));
+            }
+        }
+        factor
+    }
+
+    /// Multiplier (`0..1`) on tall wild grass/wildflowers at `(x, z)`.
+    pub fn wild_factor(&self, x: f32, z: f32) -> f32 {
+        let mut factor = 1.0f32;
+        for p in &self.pockets {
+            if p.spec.ground.suppress_wild <= 0.0 || !in_box(&p.bbox, x, z) {
+                continue;
+            }
+            let u = p.norm_dist(x, z);
+            if u < 1.0 {
+                let k = (1.0 - smoothstep(0.58, 0.98, u)) * p.spec.ground.suppress_wild;
+                factor = factor.min((1.0 - k).clamp(0.0, 1.0));
+            }
+        }
+        factor
+    }
+
+    /// Whether voxel cliff extrusion should be suppressed at `(x, z)`.
+    pub fn suppress_cliffs(&self, x: f32, z: f32) -> bool {
+        for p in &self.pockets {
+            if !p.spec.ground.suppress_cliffs || !in_box(&p.bbox, x, z) {
+                continue;
+            }
+            if p.norm_dist(x, z) < 1.05 {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// Strongest local pocket atmosphere and its smooth blend weight (`0..1`) at `(x, z)`.
+    pub fn air_at(&self, x: f32, z: f32) -> Option<(&PocketAir, f32)> {
+        let mut best: Option<(&PocketAir, f32)> = None;
+        for p in &self.pockets {
+            let Some(air) = p.spec.air.as_ref() else {
+                continue;
+            };
+            let reach = air.reach_m.max(p.spec.radius_m * 1.4);
+            let d = dist([x, z], p.spec.at);
+            if d >= reach {
+                continue;
+            }
+            let inner = p.spec.radius_m * 0.55;
+            let w = 1.0 - smoothstep(inner, reach, d);
+            if w > 0.01 && best.is_none_or(|(_, bw)| w > bw) {
+                best = Some((air, w));
+            }
+        }
+        best
+    }
+}
+
+// ---------------------------------------------------------------- wayfinding
+
+/// Returns whether `(x, z)` is clear for a roadside wayfinding fixture.
+fn wayfinding_clear(
+    c: &Continent,
+    pockets: &[PlannedPocket],
+    spec: &WayfindingSpec,
+    at: P2,
+    min_road_edge_m: f32,
+) -> bool {
+    if c.patch_at(at[0], at[1]).is_some() || c.outside_patch(at[0], at[1]) < 15.0 {
+        return false;
+    }
+    if c.coast_distance(at[0], at[1]) < 25.0 {
+        return false;
+    }
+    let h = c.height(at[0], at[1]);
+    if h < 1.2 || c.water_level(at[0], at[1]).is_some_and(|w| w > h - 0.6) {
+        return false;
+    }
+    if c.slope(at[0], at[1]) > 0.48 {
+        return false;
+    }
+    // Must stay off every road carriageway.
+    if c.road_at(at[0], at[1])
+        .is_some_and(|r| r.distance < r.width_m * 0.5 + min_road_edge_m)
+    {
+        return false;
+    }
+    // Clear of rivers, bridges, and fords.
+    if c.river_at(at[0], at[1])
+        .is_some_and(|r| r.distance < r.width_m * 0.5 + spec.river_clear_m)
+    {
+        return false;
+    }
+    // Clear of settlements & major dungeon footprints.
+    for p in &c.map.places {
+        if matches!(p.kind.as_str(), "settlement" | "dungeon") {
+            let r = p.footprint_m.unwrap_or(50.0) + spec.settlement_clear_m;
+            if dist(at, p.at) < r {
+                return false;
+            }
+        }
+    }
+    // Clear of authored pockets.
+    for p in pockets {
+        if dist(at, p.spec.at) < p.spec.radius_m * p.spec.aspect.max(1.0) + 6.0 {
+            return false;
+        }
+    }
+    true
+}
+
+/// Build road-graph distances from a starting road node to find real road
+/// distances along each outgoing branch to named Veridia places.
+struct RoadGraph {
+    nodes: Vec<P2>,
+    road_of: Vec<usize>,
+    edges: Vec<Vec<(usize, f32)>>,
+}
+
+impl RoadGraph {
+    fn build(c: &Continent) -> Self {
+        let mut nodes = vec![];
+        let mut road_of = vec![];
+        let mut start = vec![];
+        for (ri, r) in c.roads.iter().enumerate() {
+            start.push(nodes.len());
+            nodes.extend_from_slice(&r.line);
+            road_of.extend(std::iter::repeat_n(ri, r.line.len()));
+        }
+        let mut edges = vec![vec![]; nodes.len()];
+        for (ri, r) in c.roads.iter().enumerate() {
+            for k in 1..r.line.len() {
+                let (a, b) = (start[ri] + k - 1, start[ri] + k);
+                let w = dist(nodes[a], nodes[b]);
+                edges[a].push((b, w));
+                edges[b].push((a, w));
+            }
+        }
+        // Connect roads that meet within 25 m (same rule as Continent::route).
+        for ri in 0..c.roads.len() {
+            for rj in ri + 1..c.roads.len() {
+                for (a, pa) in c.roads[ri].line.iter().enumerate() {
+                    for (b, pb) in c.roads[rj].line.iter().enumerate() {
+                        let w = dist(*pa, *pb);
+                        if w < 25.0 {
+                            edges[start[ri] + a].push((start[rj] + b, w));
+                            edges[start[rj] + b].push((start[ri] + a, w));
+                        }
+                    }
+                }
+            }
+        }
+        RoadGraph {
+            nodes,
+            road_of,
+            edges,
+        }
+    }
+
+    fn nearest_on_road(&self, ri: usize, p: P2) -> Option<usize> {
+        self.nodes
+            .iter()
+            .enumerate()
+            .filter(|&(i, _)| self.road_of[i] == ri)
+            .min_by(|&(_, pa), &(_, pb)| dist(*pa, p).total_cmp(&dist(*pb, p)))
+            .map(|(i, _)| i)
+    }
+
+    /// Shortest road distance from `start_node` to every node (blocking
+    /// `blocked_at` within 35 m so a branch only looks forward along itself).
+    fn nearest_place_along(
+        &self,
+        start_node: usize,
+        junction: P2,
+        places: &[(String, String, P2, f32)],
+    ) -> Option<(String, String, f32)> {
+        #[derive(PartialEq)]
+        struct Q(f32, usize);
+        impl Eq for Q {}
+        impl PartialOrd for Q {
+            fn partial_cmp(&self, o: &Self) -> Option<Ordering> {
+                Some(self.cmp(o))
+            }
+        }
+        impl Ord for Q {
+            fn cmp(&self, o: &Self) -> Ordering {
+                o.0.total_cmp(&self.0)
+            }
+        }
+        let mut d = vec![f32::MAX; self.nodes.len()];
+        let mut heap = BinaryHeap::new();
+        d[start_node] = dist(junction, self.nodes[start_node]);
+        heap.push(Q(d[start_node], start_node));
+        let mut best: Option<(f32, usize)> = None;
+        while let Some(Q(dn, n)) = heap.pop() {
+            if dn > d[n] || best.is_some_and(|(bd, _)| dn > bd) {
+                continue;
+            }
+            // Check if this road node arrives at a named place (excluding any
+            // place right on top of the junction itself).
+            for (pi, (_, _, pat, fp)) in places.iter().enumerate() {
+                if dist(junction, *pat) < fp + 80.0 {
+                    continue;
+                }
+                if dist(self.nodes[n], *pat) <= fp + 95.0 {
+                    let total = dn + dist(self.nodes[n], *pat) * 0.5;
+                    if best.is_none_or(|(bd, _)| total < bd) {
+                        best = Some((total, pi));
+                    }
+                }
+            }
+            for &(m, w) in &self.edges[n] {
+                // Do not loop back through the junction we just left.
+                if dn > 20.0 && dist(self.nodes[m], junction) < 30.0 {
+                    continue;
+                }
+                let nd = dn + w;
+                if nd < d[m] {
+                    d[m] = nd;
+                    heap.push(Q(nd, m));
+                }
+            }
+        }
+        best.map(|(dist_m, pi)| {
+            let (id, name, _, _) = &places[pi];
+            (id.clone(), name.clone(), dist_m)
+        })
+    }
+}
+
+fn plan_wayfinding(
+    c: &Continent,
+    pockets: &[PlannedPocket],
+    spec: &WayfindingSpec,
+) -> WayfindingPlan {
+    let graph = RoadGraph::build(c);
+    let named_places: Vec<(String, String, P2, f32)> = c
+        .map
+        .places
+        .iter()
+        .filter(|p| {
+            matches!(
+                p.kind.as_str(),
+                "settlement" | "way_spire" | "dungeon" | "star_circle"
+            )
+        })
+        .map(|p| (p.id.clone(), p.name.clone(), p.at, p.footprint_m.unwrap_or(40.0)))
+        .collect();
+
+    // 1. Discover road junctions where 2+ roads meet within 25 m.
+    let mut junction_pts: Vec<P2> = vec![];
+    for ri in 0..c.roads.len() {
+        for rj in ri + 1..c.roads.len() {
+            let mut best: Option<(f32, P2)> = None;
+            for pa in &c.roads[ri].line {
+                for pb in &c.roads[rj].line {
+                    let d = dist(*pa, *pb);
+                    if d < 25.0 && best.is_none_or(|(bd, _)| d < bd) {
+                        best = Some((d, [(pa[0] + pb[0]) * 0.5, (pa[1] + pb[1]) * 0.5]));
+                    }
+                }
+            }
+            if let Some((_, pt)) = best {
+                if !junction_pts.iter().any(|&q| dist(q, pt) < 90.0) {
+                    junction_pts.push(pt);
+                }
+            }
+        }
+    }
+
+    // 2. Build wooden signposts at each open junction (and at road exits just
+    //    outside major settlements whose center is a junction).
+    let mut signposts: Vec<Signpost> = vec![];
+    for (ji, &jpt) in junction_pts.iter().enumerate() {
+        // Collect outgoing branches from this junction (one step ~45 m along each
+        // road direction leaving `jpt`).
+        let mut branches: Vec<(usize, P2, f32)> = vec![];
+        for (ri, road) in c.roads.iter().enumerate() {
+            let Some((k, d_min)) = road
+                .line
+                .iter()
+                .enumerate()
+                .map(|(k, p)| (k, dist(*p, jpt)))
+                .min_by(|a, b| a.1.total_cmp(&b.1))
+            else {
+                continue;
+            };
+            if d_min > 30.0 {
+                continue;
+            }
+            for dir in [-1isize, 1isize] {
+                let mut acc = 0.0f32;
+                let mut idx = k as isize;
+                while acc < 48.0 {
+                    let next = idx + dir;
+                    if next < 0 || next >= road.line.len() as isize {
+                        break;
+                    }
+                    acc += dist(road.line[idx as usize], road.line[next as usize]);
+                    idx = next;
+                }
+                if acc >= 25.0 {
+                    let target = road.line[idx as usize];
+                    let yaw = yaw_deg_of(target[0] - jpt[0], target[1] - jpt[1]);
+                    // Deduplicate nearly identical bearings.
+                    let dup = branches.iter().any(|&(_, _, by)| {
+                        let mut diff = (yaw - by).abs();
+                        if diff > 180.0 {
+                            diff = 360.0 - diff;
+                        }
+                        diff < 28.0
+                    });
+                    if !dup {
+                        branches.push((ri, target, yaw));
+                    }
+                }
+            }
+        }
+        if branches.len() < 2 {
+            continue;
+        }
+        // Pick a clean verge spot around the junction.
+        let mut placed: Option<P2> = None;
+        for &radius in &[6.0f32, 8.5, 11.5, 14.5] {
+            for k in 0..16 {
+                let a = k as f32 * std::f32::consts::TAU / 16.0;
+                let cand = [jpt[0] + a.cos() * radius, jpt[1] + a.sin() * radius];
+                if wayfinding_clear(c, pockets, spec, cand, 1.4) {
+                    placed = Some(cand);
+                    break;
+                }
+            }
+            if placed.is_some() {
+                break;
+            }
+        }
+        let Some(at) = placed else {
+            continue;
+        };
+        let mut arms: Vec<SignArm> = vec![];
+        for (ri, step_pt, yaw_deg) in &branches {
+            let Some(node) = graph.nearest_on_road(*ri, *step_pt) else {
+                continue;
+            };
+            if let Some((pid, name, distance_m)) =
+                graph.nearest_place_along(node, jpt, &named_places)
+            {
+                if !arms.iter().any(|a| a.place_id == pid) {
+                    arms.push(SignArm {
+                        label: name,
+                        place_id: pid,
+                        yaw_deg: *yaw_deg,
+                        distance_m,
+                    });
+                }
+            }
+        }
+        if arms.is_empty() {
+            continue;
+        }
+        arms.sort_by(|a, b| a.distance_m.total_cmp(&b.distance_m));
+        arms.truncate(4);
+        signposts.push(Signpost {
+            id: format!("signpost_{ji}"),
+            at,
+            y: c.height(at[0], at[1]),
+            junction: jpt,
+            arms,
+        });
+    }
+
+    // 3. Place weathered Silver Concord stone milestones every ~450 m along
+    //    major roads (`causeway` and `road` classes).
+    let mut milestones: Vec<Milestone> = vec![];
+    let spacing = spec.milestone_spacing_m.max(120.0);
+    for (ri, road) in c.roads.iter().enumerate() {
+        if !matches!(road.class.as_str(), "causeway" | "road") {
+            continue;
+        }
+        let mut walked = 0.0f32;
+        let mut next_mark = spacing * 0.55;
+        let mut road_idx = 0u32;
+        for w in road.line.windows(2) {
+            let (a, b) = (w[0], w[1]);
+            let seg_len = dist(a, b);
+            if seg_len < 1e-3 {
+                continue;
+            }
+            while walked + seg_len >= next_mark {
+                let t = ((next_mark - walked) / seg_len).clamp(0.0, 1.0);
+                let on_road = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+                let (tx, tz) = ((b[0] - a[0]) / seg_len, (b[1] - a[1]) / seg_len);
+                // Right/left perpendiculars to road direction.
+                let side = if (ri + road_idx as usize) % 2 == 0 {
+                    1.0f32
+                } else {
+                    -1.0f32
+                };
+                let off = road.width_m * 0.5 + spec.verge_offset_m;
+                let mut cand = None;
+                for s in [side, -side] {
+                    let nx = -tz * s;
+                    let nz = tx * s;
+                    let p = [on_road[0] + nx * off, on_road[1] + nz * off];
+                    let clear_sign = signposts.iter().all(|sp| dist(sp.at, p) > 25.0);
+                    let clear_other = milestones.iter().all(|m| dist(m.at, p) > 120.0);
+                    if clear_sign
+                        && clear_other
+                        && wayfinding_clear(c, pockets, spec, p, 1.4)
+                    {
+                        let face_yaw = yaw_deg_of(on_road[0] - p[0], on_road[1] - p[1]);
+                        cand = Some((p, face_yaw));
+                        break;
+                    }
+                }
+                if let Some((at, yaw_deg)) = cand {
+                    road_idx += 1;
+                    // Nearest settlement for the carved milestone distance inscription.
+                    let (near_place, distance_m) = c
+                        .map
+                        .places
+                        .iter()
+                        .filter(|p| p.kind == "settlement")
+                        .map(|p| (p.name.clone(), dist(at, p.at)))
+                        .min_by(|a, b| a.1.total_cmp(&b.1))
+                        .unwrap_or_else(|| ("Valenport".into(), 500.0));
+                    milestones.push(Milestone {
+                        id: format!("milestone_{}_{road_idx}", road.id),
+                        road_id: road.id.clone(),
+                        at,
+                        y: c.height(at[0], at[1]),
+                        yaw_deg,
+                        near_place,
+                        distance_m,
+                        index: road_idx,
+                    });
+                }
+                next_mark += spacing;
+            }
+            walked += seg_len;
+        }
+    }
+
+    WayfindingPlan {
+        signposts,
+        milestones,
+    }
+}

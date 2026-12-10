@@ -128,6 +128,34 @@ impl Host {
         );
     }
 
+    /// `who` discovered a named world pocket or landmark with an authored
+    /// one-time XP award (`pockets.json` `lore.discovery_xp`). Cannot be
+    /// re-earned on revisit or reload because `kit.discovered` is saved.
+    pub fn discover_with_xp(
+        &mut self,
+        who: PlayerId,
+        site_id: &str,
+        site_name: &str,
+        xp: f32,
+    ) -> bool {
+        let Some(p) = self.players.get_mut(&who) else {
+            return false;
+        };
+        if !p.kit.discovered.insert(site_id.to_string()) {
+            return false;
+        }
+        if xp > 0.0 {
+            self.grant_xp(
+                who,
+                xp,
+                XpFrom::Discovery {
+                    site: site_name.to_string(),
+                },
+            );
+        }
+        true
+    }
+
     /// `who` died: Ashen XP Debt grows (never a lost level).
     pub(super) fn death_debt(&mut self, who: PlayerId) {
         let Some(p) = self.players.get_mut(&who) else {

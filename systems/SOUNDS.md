@@ -51,7 +51,7 @@ soundtrack) and is only mixed here.
   chopping block, a workbench or a well, at work or chores, is heard chopping, sawing or
   drawing water there (`Sounds::workers`). Nobody there, no sound.
 - **Places**: one **bed** per kind of place and time of day (`ambience.scenes`: open land,
-  wood, shore and water at dawn, day, dusk and night; town by day and night; a room (inn, shop),
+  wood, sea shore, river and lake at dawn, day, dusk and night (`sounds::wild_land`: near a lake is always the lake, never the sea, even where the coast is close; a lake has still air with frogs and the odd duck, since every lapping-water loop the model made sounded of a stream or surf); town by day and night; a room (inn, shop),
   a hall (temple); cave), crossfaded as you move. A bed is only the plain, even air of the place,
   quiet: no voice, no animal call, no bell, no single event (Arnd, 2026-12-08: a bark baked
   into a loop comes back every round, and when the loop stops the rest of its air goes too).

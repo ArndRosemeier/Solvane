@@ -25,6 +25,7 @@ use std::sync::Arc;
 
 use crate::dungeon::Warren;
 use crate::noise::{fbm2, smoothstep};
+use crate::pockets::PocketPlan;
 use crate::recipes::{self, LandformSample, RegionRecipes, MAX_SETS};
 use crate::world::{inside, polyline_distance, WorldMap, P2};
 use crate::Area;
@@ -397,10 +398,14 @@ pub struct Continent {
     /// Dungeons carved into the land (`data/dungeons`): their sites shape
     /// the ground after the roads (gorges, yards).
     pub dungeons: Vec<Arc<Warren>>,
+    /// Data-driven micro-recipe pockets and wayfinding (`pockets.json`).
+    pub pockets: Option<Arc<PocketPlan>>,
     /// The regions' recipes (W2) and their landforms.
     pub recipes: RegionRecipes,
     /// The regions with a landform: where it may rise.
     mesas: Vec<MesaField>,
+    /// Which cells of the regions' field grids are fields ([`crate::farmland`]).
+    pub(crate) farm_cells: crate::farmland::FarmCells,
 }
 
 /// Where one region's landform may rise: a raster of the bias added to its
@@ -537,9 +542,11 @@ impl Continent {
         let mut c = Continent {
             recipes,
             mesas,
+            farm_cells: Default::default(),
             river_index: Buckets::new(map.bounds, 128.0),
             road_index: Buckets::new(map.bounds, 128.0),
             dungeons: vec![],
+            pockets: None,
             map,
             patch,
             grid,
@@ -783,9 +790,20 @@ impl Continent {
                 }
             }
         }
-        // Layer 8: dungeon sites.
+        // Layer 8: dungeon sites and micro-recipe pockets.
         for d in &self.dungeons {
             h = d.shape_height(x, z, h);
+        }
+        if let Some(pockets) = &self.pockets {
+            let near_road = self
+                .road_at(x, z)
+                .is_some_and(|r| r.distance < r.width_m * 0.5 + 10.0);
+            let near_river = self
+                .river_at(x, z)
+                .is_some_and(|r| r.distance < r.width_m * 0.5 + 14.0);
+            if !near_road && !near_river {
+                h = pockets.shape_height(x, z, h);
+            }
         }
         h
     }
@@ -793,6 +811,12 @@ impl Continent {
     /// Set the dungeons carved into the land (after [`Self::new`]).
     pub fn with_dungeons(mut self, dungeons: Vec<Arc<Warren>>) -> Self {
         self.dungeons = dungeons;
+        self
+    }
+
+    /// Set the micro-recipe pockets carved into the land (after [`Self::new`]).
+    pub fn with_pockets(mut self, pockets: Arc<PocketPlan>) -> Self {
+        self.pockets = Some(pockets);
         self
     }
 
@@ -848,6 +872,29 @@ impl Continent {
     /// Signed distance to the coast, metres (positive on land).
     pub fn coast_distance(&self, x: f32, z: f32) -> f32 {
         self.grid.sample(&self.coast, x, z)
+    }
+
+    /// Distance to the nearest lake's shore, metres: 0 on its water,
+    /// `f32::MAX` with no lake. (A handful of outlines: cheap enough to ask
+    /// a few times a second.)
+    pub fn lake_distance(&self, x: f32, z: f32) -> f32 {
+        let mut best = f32::MAX;
+        for l in &self.lakes {
+            let b = &l.bbox;
+            // Further from the box than the best so far: cannot be nearer.
+            let out = (b[0] - x)
+                .max(x - b[2])
+                .max(0.0)
+                .hypot((b[1] - z).max(z - b[3]).max(0.0));
+            if out >= best {
+                continue;
+            }
+            if in_box(b, x, z) && inside(&l.outline, [x, z]) {
+                return 0.0;
+            }
+            best = best.min(polyline_distance(&l.outline, [x, z], true));
+        }
+        best
     }
 
     /// The water's surface at a point (sea, lake or river), `None` on dry land.
@@ -968,7 +1015,14 @@ impl Continent {
                 }
                 _ => l.wild,
             };
-            out.0 += l.green * w;
+            // Fields: their own green; the uncut strips round them stand tall.
+            let (field, strip) = self.farm_at(r, x, z);
+            let wild = wild * (1.0 - field) + 0.9 * strip;
+            let green = match self.field_green(r) {
+                Some(g) => l.green * (1.0 - field) + g * field,
+                None => l.green,
+            };
+            out.0 += green * w;
             out.1 += l.dry * w;
             out.2 += wild * w;
         }
@@ -1121,6 +1175,10 @@ impl Continent {
                         * (1.0 - cliff);
                     let top = (lf.top * (1.0 - cliff - talus)).max(0.0);
                     let open = (1.0 - cliff - talus - top).max(0.0);
+                    // Fields on the open land, with a grass strip round them.
+                    let (field, _) = self.farm_at(r, x, z);
+                    let field = open * field;
+                    let open = open - field;
                     let seed = self.map.seed ^ (r as u64 * 0x9E37);
                     let scrub = self.scrub_patch(g, seed, x, z);
                     let o = fbm2(seed ^ 0x0C7, x / 23.0, z / 23.0, 3) * 0.5 + 0.5;
@@ -1132,6 +1190,7 @@ impl Continent {
                     let soft = open * (1.0 - outcrop);
                     role[recipes::SCRUB] = soft * scrub;
                     role[recipes::FLOOR] = soft * (1.0 - scrub);
+                    role[recipes::FIELD] = field;
                     for v in role.iter_mut() {
                         *v *= rest * (1.0 - verge);
                     }

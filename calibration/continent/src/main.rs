@@ -18,7 +18,6 @@
 use engine::glam::Vec2;
 use engine::prelude::*;
 use solvane_areas::Area;
-use solvane_game::land::spawn_land;
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::PathBuf;
@@ -73,12 +72,11 @@ fn bad(e: impl std::fmt::Display) -> EngineError {
 fn main() -> EngineResult<()> {
     let data = root().join("../../data");
     let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").map_err(bad)?);
-    let c = Arc::new(solvane_game::land::continent(
-        &data,
-        "veridia",
-        Some(area.clone()),
-        8.0,
-    )?);
+    let base_c = solvane_game::land::continent(&data, "veridia", Some(area.clone()), 8.0)?;
+    let pockets_plan = Arc::new(
+        solvane_areas::pockets::PocketPlan::load(&data, "veridia", &base_c).map_err(bad)?,
+    );
+    let c = Arc::new(base_c.with_pockets(pockets_plan.clone()));
     let view = setting("CONT_VIEW").unwrap_or_else(|| "fly".into());
     let from_id = setting("CONT_FROM").unwrap_or_else(|| "valenport".into());
     let to_id = setting("CONT_TO").unwrap_or_else(|| "grom_vash".into());
@@ -88,7 +86,8 @@ fn main() -> EngineResult<()> {
             .iter()
             .find(|p| p.id == id)
             .map(|p| p.at)
-            .ok_or_else(|| bad(format!("no place {id}")))
+            .or_else(|| pockets_plan.find(id).map(|p| p.spec.at))
+            .ok_or_else(|| bad(format!("no place or pocket {id}")))
     };
     let (from, to) = (at(&from_id)?, at(&to_id)?);
     let way = c
@@ -118,6 +117,7 @@ fn main() -> EngineResult<()> {
         solvane_game::towns::MapTowns::new(c.clone()),
     ));
     let mut towns_drawn = 0usize;
+    let mut pocket_world: Option<solvane_game::pockets::PocketWorld> = None;
     // The game's air (data/looks/light.json): the start region's, and each
     // continent region's own, following the camera. CONT_AIR=off: none.
     let light = solvane_game::look::LightFile::load(&root().join("../../data/looks/light.json"))
@@ -156,8 +156,24 @@ fn main() -> EngineResult<()> {
                 }
                 world.set_view_distance(6000.0)?;
                 world.set_camera_lens(FOV_Y, 0.1);
-                let meshes =
-                    spawn_land(world, &area, Some(&c), Some(towns.map()), false)?.piece_meshes;
+                let mut loader = solvane_game::land::LandLoader::new(
+                    area.clone(),
+                    Some(c.clone()),
+                    Some(towns.map()),
+                    false,
+                )
+                .with_pockets(pockets_plan.clone());
+                let meshes = loop {
+                    if let Some(stats) = loader.step(world, std::time::Duration::from_secs(3600))? {
+                        break stats.piece_meshes;
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(2));
+                };
+                pocket_world = Some(solvane_game::pockets::PocketWorld::spawn(
+                    world,
+                    pockets_plan.clone(),
+                    &|x, z| c.height(x, z),
+                )?);
                 world.report("piece_meshes", meshes);
                 world.report("route_m", length);
                 world.report(
@@ -195,8 +211,31 @@ fn main() -> EngineResult<()> {
                             (n.len() == 3).then(|| [n[0], n[1], n[2]])
                         })
                     };
-                    let e = three("CONT_EYE").unwrap_or([way[0][0], way[0][1], 12.0]);
-                    let l = three("CONT_LOOK").unwrap_or([to[0], to[1], 10.0]);
+                    let e = three("CONT_EYE").unwrap_or_else(|| {
+                        if let Some(pk) = pockets_plan.find(&to_id) {
+                            let (r_frac, h_eye) = match pk.spec.kind {
+                                solvane_areas::pockets::PocketKind::CrownScar => (0.72, 4.5),
+                                solvane_areas::pockets::PocketKind::UpdraftMonoliths => (0.95, 4.6),
+                                _ => (0.88, 4.2),
+                            };
+                            let cam_pt = pk.world_xz(0.0, pk.spec.radius_m * r_frac);
+                            [cam_pt[0], cam_pt[1], h_eye]
+                        } else {
+                            [way[0][0], way[0][1], 12.0]
+                        }
+                    });
+                    let l = three("CONT_LOOK").unwrap_or_else(|| {
+                        if let Some(pk) = pockets_plan.find(&to_id) {
+                            let y_look = match pk.spec.kind {
+                                solvane_areas::pockets::PocketKind::CrownScar => 2.2,
+                                solvane_areas::pockets::PocketKind::UpdraftMonoliths => 3.2,
+                                _ => 2.0,
+                            };
+                            [to[0], to[1], y_look]
+                        } else {
+                            [to[0], to[1], 2.5]
+                        }
+                    });
                     (
                         Vec3::new(e[0], ground([e[0], e[1]]).max(0.0) + e[2], e[1]),
                         Vec3::new(l[0], ground([l[0], l[1]]).max(0.0) + l[2], l[1]),
@@ -205,11 +244,18 @@ fn main() -> EngineResult<()> {
             };
             let (yaw, pitch) = yaw_pitch(eye, look);
             world.look_first_person(eye, yaw, pitch);
+            if let Some(pw) = pocket_world.as_mut() {
+                pw.update(world, eye, hour, frame.dt)?;
+            }
             if let Some(base) = &base_air {
                 let parts = c
                     .regions_at(eye.x, eye.z)
                     .map(|(r, w)| (light.air.get(&c.map.regions[r].biome).unwrap_or(base), w));
-                let want = solvane_game::look::Air::mix(parts).unwrap_or_else(|| base.clone());
+                let region_want =
+                    solvane_game::look::Air::mix(parts).unwrap_or_else(|| base.clone());
+                let want = pocket_world
+                    .as_ref()
+                    .map_or(region_want.clone(), |pw| pw.pocket_air_blend(&region_want, eye));
                 // A jump between tour stops (or the first frame) shows the new air at once.
                 let jumped = last_eye.is_none_or(|l| l.distance(eye) > 50.0);
                 if jumped {
@@ -224,7 +270,7 @@ fn main() -> EngineResult<()> {
             }
             world.report("towns_drawn", towns_drawn);
             if last_eye.is_none_or(|l| (l - eye).length() > 200.0) {
-                world.prepare_stream(30.0);
+                world.prepare_stream(50.0);
             }
             last_eye = Some(eye);
 

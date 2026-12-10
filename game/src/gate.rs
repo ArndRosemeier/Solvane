@@ -680,9 +680,9 @@ mod tests {
             ..Spot::default()
         });
         assert!(none.is_err_and(|e| e.contains("no camp `picnic`")));
-        // A town Engine does not build yet has no market.
+        // A settlement Engine does not build as a town yet (an orc camp) has no market.
         let orc = land.stand(&Spot {
-            place: Some("grom_vash".into()),
+            place: Some("nomad_caravan_oasis".into()),
             spot: Some("market".into()),
             ..Spot::default()
         });

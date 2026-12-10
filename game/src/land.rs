@@ -11,6 +11,7 @@ use engine::ground_paint::{ScatterRule as GpuScatterRule, MAX_SCATTER_RULES};
 use engine::prelude::*;
 use engine::stream::{StreamSettings, Tile, WorldGenerator, WorldStream};
 use solvane_areas::continent::Continent;
+use solvane_areas::pockets::{PocketPaint, PocketPlan};
 use solvane_areas::recipes::{self, Landform, LandformSample, Palette, RegionRecipes};
 use solvane_areas::world::WorldMap;
 
@@ -129,6 +130,7 @@ pub struct LandLoader {
     continent: Option<Arc<Continent>>,
     towns: Option<Arc<MapTowns>>,
     camps: Option<Arc<crate::camps::CampGrounds>>,
+    pockets: Option<Arc<PocketPlan>>,
     solid: bool,
     thread: Option<std::thread::JoinHandle<EngineResult<Prepared>>>,
     prepared: Option<Kept>,
@@ -144,12 +146,14 @@ impl LandLoader {
         towns: Option<Arc<MapTowns>>,
         solid: bool,
     ) -> LandLoader {
+        let pockets = continent.as_ref().and_then(|c| c.pockets.clone());
         let (a, c) = (area.clone(), continent.clone());
         LandLoader {
             area,
             continent,
             towns,
             camps: None,
+            pockets,
             solid,
             thread: Some(std::thread::spawn(move || prepare(a, c))),
             prepared: None,
@@ -163,6 +167,13 @@ impl LandLoader {
     /// or rocks on it.
     pub fn with_camps(mut self, camps: Arc<crate::camps::CampGrounds>) -> LandLoader {
         self.camps = Some(camps);
+        self
+    }
+
+    /// Micro-recipe pockets and wayfinding fixtures: ragged ground paint,
+    /// foliage/cliff suppression, and tree/rock clearing.
+    pub fn with_pockets(mut self, pockets: Arc<PocketPlan>) -> LandLoader {
+        self.pockets = Some(pockets);
         self
     }
 
@@ -228,6 +239,12 @@ impl LandLoader {
                 return Ok(None);
             }
         }
+        let field_walls = match self.continent.as_ref() {
+            Some(c) if c.recipes.recipes.iter().flatten().any(|r| r.farmland.is_some()) => {
+                pieces.wall_set(world, &self.area, looks, "drystone_wall")?
+            }
+            _ => None,
+        };
         let piece_meshes = pieces.finish(world)?;
         let (looks, bridges, ground_layers) = self.prepared.take().expect("prepared");
         if ground_layers.is_none() {
@@ -242,10 +259,12 @@ impl LandLoader {
             continent: self.continent.clone(),
             towns: self.towns.clone(),
             camps: self.camps.clone(),
+            pockets: self.pockets.clone(),
             models: self.models.take().expect("models"),
             bridges,
             solid: self.solid,
             roles: palette(area, self.continent.as_deref())?.map_or(vec![], |p| p.roles),
+            field_walls,
         };
         let stream = WorldStream::new(land, StreamSettings::default()).with_terrain(move |t| {
             // Steep banks break through to the chalk underneath.
@@ -441,6 +460,7 @@ fn region_role_slot(role: &str) -> Option<usize> {
         "verge" => Some(recipes::VERGE),
         "bank" => Some(recipes::BANK),
         "ruts" => Some(recipes::RUTS),
+        "field" => Some(recipes::FIELD),
         _ => None,
     }
 }
@@ -1099,6 +1119,8 @@ pub struct Land {
     pub towns: Option<Arc<MapTowns>>,
     /// The mob camps' ground (trodden earth, kept clear of scatter).
     pub camps: Option<Arc<crate::camps::CampGrounds>>,
+    /// Data-driven micro-recipe pockets and wayfinding fixtures.
+    pub pockets: Option<Arc<PocketPlan>>,
     pub models: Models,
     /// Bridge meshes and their places, spawned by the tile that holds them.
     bridges: Vec<(Mesh, Place)>,
@@ -1106,6 +1128,9 @@ pub struct Land {
     solid: bool,
     /// Per region with a recipe: its ground roles' places in the palette.
     roles: Vec<Option<[usize; recipes::ROLES]>>,
+    /// The dry-stone wall sections the continent's field walls are built
+    /// of (the patch's own `drystone_wall`).
+    field_walls: Option<(WallSet, Vec3)>,
 }
 
 /// How far outside the patch its ground paint fades into the continent's.
@@ -1502,7 +1527,15 @@ impl Land {
             }) {
                 return false;
             }
-            if self.towns.as_ref().is_some_and(|t| t.farmed(x, z)) || self.camp_clear(x, z) {
+            if self.towns.as_ref().is_some_and(|t| t.farmed(x, z))
+                || self.camp_clear(x, z)
+                || self.pocket_clear(x, z)
+            {
+                return false;
+            }
+            // Nothing in the fields; ground cover on the strips round them.
+            let field = c.field_at(x, z);
+            if field > 0.05 && !(rule.salt == SPRIG.salt && field < 0.5) {
                 return false;
             }
             // A dungeon's yard and gorge floor stay open, and nothing
@@ -1587,6 +1620,7 @@ impl Land {
                 }
             }
         }
+        self.populate_fields(c, tile)?;
         // The bridges whose middle lies in this tile.
         for (mesh, place) in &self.bridges {
             if place.position.x >= min.x
@@ -1602,6 +1636,107 @@ impl Land {
 }
 
 impl Land {
+    /// The walls and hedgerows round the continent's fields in this tile.
+    fn populate_fields(&self, c: &Continent, tile: &mut Tile) -> EngineResult<()> {
+        let (min, max) = (tile.min(), tile.max());
+        // The orchards' fruit trees, in rows.
+        for (p, key) in c.orchard_trees([min.x, min.y], [max.x, max.y]) {
+            if self.towns.as_ref().is_some_and(|t| t.farmed(p[0], p[1]))
+                || self.camp_clear(p[0], p[1])
+                || self.pocket_clear(p[0], p[1])
+            {
+                continue;
+            }
+            let Some(f) = c
+                .recipes
+                .recipes
+                .get(c.region_index(p[0], p[1]))
+                .and_then(|r| r.as_ref())
+                .and_then(|r| r.farmland.as_ref())
+            else {
+                continue;
+            };
+            let Some(model) = self.models.by_kind(&f.orchard_tree, key) else {
+                continue;
+            };
+            let u = noise::unit(noise::hash3(key, 1, 0x0C));
+            let k = f.orchard_scale[0] + (f.orchard_scale[1] - f.orchard_scale[0]) * u;
+            let place = Place::new(p[0], c.height(p[0], p[1]) - 0.05, p[1])
+                .with_yaw_deg(noise::unit(noise::hash3(key, 2, 0x0C)) * 360.0)
+                .with_scale(k);
+            tile.place(model, place);
+            if let Some(solid) = self.models.solid(model, &place).filter(|_| self.solid) {
+                tile.add_solid(solid);
+            }
+        }
+        let bounds = c.farm_bounds([min.x, min.y], [max.x, max.y]);
+        for b in bounds {
+            let mid = [(b.from[0] + b.to[0]) * 0.5, (b.from[1] + b.to[1]) * 0.5];
+            if self.towns.as_ref().is_some_and(|t| t.farmed(mid[0], mid[1]))
+                || self.camp_clear(mid[0], mid[1])
+                || self.pocket_clear(mid[0], mid[1])
+            {
+                continue;
+            }
+            let spec = c
+                .recipes
+                .recipes
+                .get(b.region)
+                .and_then(|r| r.as_ref())
+                .and_then(|r| r.farmland.as_ref())
+                .and_then(|f| f.bounds.as_ref());
+            let Some(spec) = spec else { continue };
+            let unit = |k: u32| noise::unit(noise::hash3(b.key, k as i64, 0x77));
+            if b.wall {
+                let Some((walls, size)) = &self.field_walls else {
+                    continue;
+                };
+                let (h0, h1) = (c.height(b.from[0], b.from[1]), c.height(b.to[0], b.to[1]));
+                let (dx, dz) = (b.to[0] - b.from[0], b.to[1] - b.from[1]);
+                let len = dx.hypot(dz).max(1e-3);
+                let tall = spec.wall_height_m[0]
+                    + (spec.wall_height_m[1] - spec.wall_height_m[0]) * unit(1);
+                let piece = Piece {
+                    part: "drystone_wall".into(),
+                    pos: [mid[0], h0.min(h1) - 0.15, mid[1]],
+                    yaw_deg: (-dz / len).atan2(dx / len).to_degrees(),
+                    pitch_deg: 0.0,
+                    roll_deg: 0.0,
+                    scale: [
+                        (len + 0.15) / size.x,
+                        (tall + (h0 - h1).abs() + 0.15) / size.y,
+                        0.9 + 0.2 * unit(2),
+                    ],
+                };
+                let (model, place) = walls.place(&piece, *size, b.key);
+                tile.place(model, place);
+                if self.solid {
+                    let s = Vec3::from(piece.scale) * *size;
+                    let centre = Vec3::new(mid[0], piece.pos[1] + s.y * 0.5, mid[1]);
+                    tile.add_solid(Solid::cuboid(
+                        centre,
+                        s * Vec3::new(0.5, 0.5, 0.42),
+                        piece.yaw_deg,
+                    ));
+                }
+            } else {
+                let Some(model) = self.models.by_kind("shrub", b.key) else {
+                    continue;
+                };
+                let j = [
+                    mid[0] + (unit(3) - 0.5) * 0.8,
+                    mid[1] + (unit(4) - 0.5) * 0.8,
+                ];
+                let k = spec.hedge_scale[0] + (spec.hedge_scale[1] - spec.hedge_scale[0]) * unit(5);
+                let place = Place::new(j[0], c.height(j[0], j[1]) - 0.1, j[1])
+                    .with_yaw_deg(unit(6) * 360.0)
+                    .with_stretch(Vec3::new(k, k * (0.8 + 0.3 * unit(7)), k));
+                tile.place(model, place);
+            }
+        }
+        Ok(())
+    }
+
     /// What a town lays at (x, z), if a town reaches there.
     fn town_paint(&self, x: f32, z: f32) -> Option<engine::settlement::ground::TownPaint> {
         self.towns.as_ref()?.paint(x, z)
@@ -1616,6 +1751,11 @@ impl Land {
     fn camp_clear(&self, x: f32, z: f32) -> bool {
         self.camps.as_ref().is_some_and(|c| c.clear(x, z))
     }
+
+    /// Whether (x, z) is cleared of wild trees/rocks by a micro-recipe pocket or wayfinding post.
+    fn pocket_clear(&self, x: f32, z: f32) -> bool {
+        self.pockets.as_ref().is_some_and(|p| p.clear_trees(x, z))
+    }
 }
 
 /// Lays a camp's trodden earth over the paint (the towns' earth layer).
@@ -1626,13 +1766,57 @@ fn lay_camp(w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS], worn: f32) {
     w[recipes::EARTH] += worn;
 }
 
+/// Lays a micro-recipe pocket's ragged ground surface over the paint palette.
+fn lay_pocket(
+    w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS],
+    kind: PocketPaint,
+    strength: f32,
+) {
+    let k = strength.clamp(0.0, 1.0);
+    for v in w.iter_mut() {
+        *v *= 1.0 - k;
+    }
+    match kind {
+        PocketPaint::Scorched => {
+            w[recipes::MUD] += k * 0.65;
+            w[recipes::EARTH] += k * 0.35;
+        }
+        PocketPaint::Ash => {
+            w[recipes::MUD] += k * 0.55;
+            w[recipes::EARTH] += k * 0.45;
+        }
+        PocketPaint::Travertine => {
+            w[4] += k * 0.80;
+            w[recipes::EARTH] += k * 0.20;
+        }
+        PocketPaint::MossHollow => {
+            w[recipes::MUD] += k * 0.55;
+            w[1] += k * 0.30;
+            w[recipes::EARTH] += k * 0.15;
+        }
+        PocketPaint::Gravel => {
+            w[4] += k * 0.65;
+            w[recipes::EARTH] += k * 0.35;
+        }
+        PocketPaint::Alkali => {
+            w[4] += k * 0.85;
+            w[recipes::EARTH] += k * 0.15;
+        }
+        PocketPaint::Trodden => {
+            w[recipes::EARTH] += k * 0.85;
+            w[recipes::MUD] += k * 0.15;
+        }
+    }
+}
+
 /// Lays a town's surfaces over the land's paint (roles turf, verge, soil,
 /// field, road, bank, then the towns' earth and mud): cobbles and gravel as
-/// road, trodden earth and ploughed land as earth, ruts as mud, standing
+/// road (the region's own road set, `road_set`), trodden earth and ploughed land as earth, ruts as mud, standing
 /// grain as field.
 fn lay_town(
     w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS],
     t: &engine::settlement::ground::TownPaint,
+    road_set: usize,
 ) {
     let road = (t.paved + t.gravel).min(1.0);
     let earth = t.earth.min(1.0 - road);
@@ -1642,7 +1826,7 @@ fn lay_town(
     for v in w.iter_mut() {
         *v *= rest;
     }
-    w[4] += road;
+    w[road_set] += road;
     w[3] += field;
     w[recipes::EARTH] += earth;
     w[recipes::MUD] += mud;
@@ -1751,6 +1935,13 @@ impl WorldGenerator for Land {
         if near_gate {
             return None;
         }
+        if self
+            .pockets
+            .as_ref()
+            .is_some_and(|p| p.suppress_cliffs(x, z))
+        {
+            return None;
+        }
         Some(
             CliffFace::new(spec.amount)
                 .beds(spec.bed_m)
@@ -1777,19 +1968,28 @@ impl WorldGenerator for Land {
         let town = self.town_paint(x, z).map_or(1.0, |t| t.green);
         let site = 1.0 - self.site_floor(x, z);
         let camp = 1.0 - self.camp_worn(x, z);
+        let pocket = self.pockets.as_ref().map_or(1.0, |p| p.grass_factor(x, z));
         Some(GroundCover {
-            green: green * town * site * camp,
+            green: green * town * site * camp * pocket,
             snow_line: 1.0e4,
         })
     }
 
     fn grain(&self, x: f32, z: f32) -> f32 {
-        let own = if self.in_patch(x, z) {
-            self.area.grain(x, z)
-        } else {
-            0.0
+        let own = match &self.continent {
+            Some(c) if !self.in_patch(x, z) => {
+                if self.towns.as_ref().is_some_and(|t| t.farmed(x, z)) {
+                    0.0
+                } else {
+                    c.grain_at(x, z)
+                }
+            }
+            _ => self.area.grain(x, z),
         };
-        own.max(self.town_paint(x, z).map_or(0.0, |t| t.grain)) * (1.0 - self.camp_worn(x, z))
+        let pocket = self.pockets.as_ref().map_or(1.0, |p| p.grass_factor(x, z));
+        own.max(self.town_paint(x, z).map_or(0.0, |t| t.grain))
+            * (1.0 - self.camp_worn(x, z))
+            * pocket
     }
 
     fn wild(&self, x: f32, z: f32) -> f32 {
@@ -1804,7 +2004,8 @@ impl WorldGenerator for Land {
             Some(t) => (own * t.green).max(t.wild),
             None => own,
         };
-        wild * (1.0 - self.camp_worn(x, z))
+        let pocket = self.pockets.as_ref().map_or(1.0, |p| p.wild_factor(x, z));
+        wild * (1.0 - self.camp_worn(x, z)) * pocket
     }
 
     fn paint(&self, x: f32, z: f32) -> [f32; engine::ground_paint::MAX_GROUND_LAYERS] {
@@ -1833,7 +2034,14 @@ impl WorldGenerator for Land {
         let mut w = [0.0; engine::ground_paint::MAX_GROUND_LAYERS];
         w[..p.len()].copy_from_slice(&p);
         if let Some(t) = self.town_paint(x, z) {
-            lay_town(&mut w, &t);
+            // A town's streets in its region's own road set where it has one.
+            let road = self
+                .continent
+                .as_ref()
+                .filter(|_| !self.in_patch(x, z))
+                .and_then(|c| self.roles.get(c.region_index(x, z)).copied().flatten())
+                .map_or(4, |r| r[recipes::ROAD]);
+            lay_town(&mut w, &t, road);
         }
         // A dungeon's yard and gorge: trodden earth, mud in the hollows;
         // its walls keep their rock down to the floor.
@@ -1855,6 +2063,9 @@ impl WorldGenerator for Land {
         let worn = self.camp_worn(x, z);
         if worn > 0.0 {
             lay_camp(&mut w, worn);
+        }
+        if let Some((kind, strength)) = self.pockets.as_ref().and_then(|p| p.paint_at(x, z)) {
+            lay_pocket(&mut w, kind, strength);
         }
         w
     }
@@ -2123,6 +2334,31 @@ impl PieceSpawner {
     }
 
     /// Places the trees, rocks and wall stretches; returns the merged meshes made.
+    /// The wall sections of `part` (built now if no piece used them yet),
+    /// with the part's size; `None` if the part is not a wall.
+    pub fn wall_set(
+        &mut self,
+        world: &mut World,
+        area: &Area,
+        looks: &Looks,
+        part: &str,
+    ) -> EngineResult<Option<(WallSet, Vec3)>> {
+        let Some(def) = area.parts.parts.get(part) else {
+            return Ok(None);
+        };
+        if def.shape != PartShape::Wall {
+            return Ok(None);
+        }
+        if !self.walls.contains_key(part) {
+            let material = def.material.clone().unwrap_or_else(|| "limestone".into());
+            self.walls.insert(
+                part.into(),
+                WallSet::build(world, area, looks, def, &material)?,
+            );
+        }
+        Ok(Some((self.walls[part].clone(), Vec3::from(def.size))))
+    }
+
     pub fn finish(&mut self, world: &mut World) -> EngineResult<usize> {
         for (model, places) in std::mem::take(&mut self.model_places) {
             world.set_lod_places(model, &places)?;
@@ -2353,6 +2589,7 @@ fn masonry_ivy(shape: PartShape, s: Vec3, climb: f32, hang: f32, seed: u32) -> O
 /// Dry-stone wall sections for one wall part: a few seeds at each of a few
 /// heights, so a stretch on a slope (sunk at its low end) is stretched by
 /// little. Built once, placed as LOD instances.
+#[derive(Clone)]
 pub struct WallSet {
     /// (height to the coping top, models of that height).
     classes: Vec<(f32, Vec<LodId>)>,
