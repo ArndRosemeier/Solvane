@@ -11,6 +11,7 @@ use engine::ground_paint::{ScatterRule as GpuScatterRule, MAX_SCATTER_RULES};
 use engine::prelude::*;
 use engine::stream::{StreamSettings, Tile, WorldGenerator, WorldStream};
 use solvane_areas::continent::Continent;
+use solvane_areas::pockets::{PocketPaint, PocketPlan};
 use solvane_areas::recipes::{self, Landform, LandformSample, Palette, RegionRecipes};
 use solvane_areas::world::WorldMap;
 
@@ -129,6 +130,7 @@ pub struct LandLoader {
     continent: Option<Arc<Continent>>,
     towns: Option<Arc<MapTowns>>,
     camps: Option<Arc<crate::camps::CampGrounds>>,
+    pockets: Option<Arc<PocketPlan>>,
     solid: bool,
     thread: Option<std::thread::JoinHandle<EngineResult<Prepared>>>,
     prepared: Option<Kept>,
@@ -144,12 +146,14 @@ impl LandLoader {
         towns: Option<Arc<MapTowns>>,
         solid: bool,
     ) -> LandLoader {
+        let pockets = continent.as_ref().and_then(|c| c.pockets.clone());
         let (a, c) = (area.clone(), continent.clone());
         LandLoader {
             area,
             continent,
             towns,
             camps: None,
+            pockets,
             solid,
             thread: Some(std::thread::spawn(move || prepare(a, c))),
             prepared: None,
@@ -163,6 +167,13 @@ impl LandLoader {
     /// or rocks on it.
     pub fn with_camps(mut self, camps: Arc<crate::camps::CampGrounds>) -> LandLoader {
         self.camps = Some(camps);
+        self
+    }
+
+    /// Micro-recipe pockets and wayfinding fixtures: ragged ground paint,
+    /// foliage/cliff suppression, and tree/rock clearing.
+    pub fn with_pockets(mut self, pockets: Arc<PocketPlan>) -> LandLoader {
+        self.pockets = Some(pockets);
         self
     }
 
@@ -248,6 +259,7 @@ impl LandLoader {
             continent: self.continent.clone(),
             towns: self.towns.clone(),
             camps: self.camps.clone(),
+            pockets: self.pockets.clone(),
             models: self.models.take().expect("models"),
             bridges,
             solid: self.solid,
@@ -1116,6 +1128,8 @@ pub struct Land {
     pub towns: Option<Arc<MapTowns>>,
     /// The mob camps' ground (trodden earth, kept clear of scatter).
     pub camps: Option<Arc<crate::camps::CampGrounds>>,
+    /// Data-driven micro-recipe pockets and wayfinding fixtures.
+    pub pockets: Option<Arc<PocketPlan>>,
     pub models: Models,
     /// Bridge meshes and their places, spawned by the tile that holds them.
     bridges: Vec<(Mesh, Place)>,
@@ -1557,7 +1571,10 @@ impl Land {
             }) {
                 return false;
             }
-            if self.towns.as_ref().is_some_and(|t| t.farmed(x, z)) || self.camp_clear(x, z) {
+            if self.towns.as_ref().is_some_and(|t| t.farmed(x, z))
+                || self.camp_clear(x, z)
+                || self.pocket_clear(x, z)
+            {
                 return false;
             }
             // Nothing in the fields; ground cover on the strips round them.
@@ -1787,7 +1804,10 @@ impl Land {
         let (min, max) = (tile.min(), tile.max());
         // The orchards' fruit trees, in rows.
         for (p, key) in c.orchard_trees([min.x, min.y], [max.x, max.y]) {
-            if self.towns.as_ref().is_some_and(|t| t.farmed(p[0], p[1])) || self.camp_clear(p[0], p[1]) {
+            if self.towns.as_ref().is_some_and(|t| t.farmed(p[0], p[1]))
+                || self.camp_clear(p[0], p[1])
+                || self.pocket_clear(p[0], p[1])
+            {
                 continue;
             }
             let Some(f) = c
@@ -1817,6 +1837,7 @@ impl Land {
             let mid = [(b.from[0] + b.to[0]) * 0.5, (b.from[1] + b.to[1]) * 0.5];
             if self.towns.as_ref().is_some_and(|t| t.farmed(mid[0], mid[1]))
                 || self.camp_clear(mid[0], mid[1])
+                || self.pocket_clear(mid[0], mid[1])
             {
                 continue;
             }
@@ -1893,6 +1914,11 @@ impl Land {
     fn camp_clear(&self, x: f32, z: f32) -> bool {
         self.camps.as_ref().is_some_and(|c| c.clear(x, z))
     }
+
+    /// Whether (x, z) is cleared of wild trees/rocks by a micro-recipe pocket or wayfinding post.
+    fn pocket_clear(&self, x: f32, z: f32) -> bool {
+        self.pockets.as_ref().is_some_and(|p| p.clear_trees(x, z))
+    }
 }
 
 /// Lays a camp's trodden earth over the paint (the towns' earth layer).
@@ -1901,6 +1927,49 @@ fn lay_camp(w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS], worn: f32) {
         *v *= 1.0 - worn;
     }
     w[recipes::EARTH] += worn;
+}
+
+/// Lays a micro-recipe pocket's ragged ground surface over the paint palette.
+fn lay_pocket(
+    w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS],
+    kind: PocketPaint,
+    strength: f32,
+) {
+    let k = strength.clamp(0.0, 1.0);
+    for v in w.iter_mut() {
+        *v *= 1.0 - k;
+    }
+    match kind {
+        PocketPaint::Scorched => {
+            w[recipes::MUD] += k * 0.65;
+            w[recipes::EARTH] += k * 0.35;
+        }
+        PocketPaint::Ash => {
+            w[recipes::MUD] += k * 0.55;
+            w[recipes::EARTH] += k * 0.45;
+        }
+        PocketPaint::Travertine => {
+            w[4] += k * 0.80;
+            w[recipes::EARTH] += k * 0.20;
+        }
+        PocketPaint::MossHollow => {
+            w[recipes::MUD] += k * 0.55;
+            w[1] += k * 0.30;
+            w[recipes::EARTH] += k * 0.15;
+        }
+        PocketPaint::Gravel => {
+            w[4] += k * 0.65;
+            w[recipes::EARTH] += k * 0.35;
+        }
+        PocketPaint::Alkali => {
+            w[4] += k * 0.85;
+            w[recipes::EARTH] += k * 0.15;
+        }
+        PocketPaint::Trodden => {
+            w[recipes::EARTH] += k * 0.85;
+            w[recipes::MUD] += k * 0.15;
+        }
+    }
 }
 
 /// Lays a town's surfaces over the land's paint (roles turf, verge, soil,
@@ -2029,6 +2098,13 @@ impl WorldGenerator for Land {
         if near_gate {
             return None;
         }
+        if self
+            .pockets
+            .as_ref()
+            .is_some_and(|p| p.suppress_cliffs(x, z))
+        {
+            return None;
+        }
         Some(
             CliffFace::new(spec.amount)
                 .beds(spec.bed_m)
@@ -2055,8 +2131,9 @@ impl WorldGenerator for Land {
         let town = self.town_paint(x, z).map_or(1.0, |t| t.green);
         let site = 1.0 - self.site_floor(x, z);
         let camp = 1.0 - self.camp_worn(x, z);
+        let pocket = self.pockets.as_ref().map_or(1.0, |p| p.grass_factor(x, z));
         Some(GroundCover {
-            green: green * town * site * camp,
+            green: green * town * site * camp * pocket,
             snow_line: 1.0e4,
         })
     }
@@ -2072,7 +2149,10 @@ impl WorldGenerator for Land {
             }
             _ => self.area.grain(x, z),
         };
-        own.max(self.town_paint(x, z).map_or(0.0, |t| t.grain)) * (1.0 - self.camp_worn(x, z))
+        let pocket = self.pockets.as_ref().map_or(1.0, |p| p.grass_factor(x, z));
+        own.max(self.town_paint(x, z).map_or(0.0, |t| t.grain))
+            * (1.0 - self.camp_worn(x, z))
+            * pocket
     }
 
     fn wild(&self, x: f32, z: f32) -> f32 {
@@ -2087,7 +2167,8 @@ impl WorldGenerator for Land {
             Some(t) => (own * t.green).max(t.wild),
             None => own,
         };
-        wild * (1.0 - self.camp_worn(x, z))
+        let pocket = self.pockets.as_ref().map_or(1.0, |p| p.wild_factor(x, z));
+        wild * (1.0 - self.camp_worn(x, z)) * pocket
     }
 
     fn paint(&self, x: f32, z: f32) -> [f32; engine::ground_paint::MAX_GROUND_LAYERS] {
@@ -2145,6 +2226,9 @@ impl WorldGenerator for Land {
         let worn = self.camp_worn(x, z);
         if worn > 0.0 {
             lay_camp(&mut w, worn);
+        }
+        if let Some((kind, strength)) = self.pockets.as_ref().and_then(|p| p.paint_at(x, z)) {
+            lay_pocket(&mut w, kind, strength);
         }
         w
     }

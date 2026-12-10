@@ -1,0 +1,440 @@
+{
+  "note": "Veridia data-driven micro-recipes (pockets), causal frontier spillover vignettes, and road wayfinding rules. Placed outside suncoast_patch and clear of roads, rivers, lakes, and settlements so map.json, knowledge.json, and atlas.json need zero churn.",
+  "wayfinding": {
+    "milestone_spacing_m": 450.0,
+    "verge_offset_m": 2.2,
+    "signpost_verge_m": 2.4,
+    "settlement_clear_m": 14.0,
+    "river_clear_m": 18.0
+  },
+  "pockets": [
+    {
+      "id": "crown_scar",
+      "name": "The Crown-Scar",
+      "kind": "crown_scar",
+      "at": [-1150.0, -1450.0],
+      "radius_m": 28.0,
+      "aspect": 1.0,
+      "yaw_deg": 20.0,
+      "seed": 61201,
+      "terrain": { "kind": "bowl", "depth_m": 3.8, "rim_m": 1.4 },
+      "ground": {
+        "paint": "scorched",
+        "paint_strength": 0.92,
+        "clear_trees_m": 31.0,
+        "suppress_grass": 1.0,
+        "suppress_wild": 1.0,
+        "suppress_cliffs": true
+      },
+      "air": {
+        "haze": 6.5,
+        "haze_height_m": 900.0,
+        "distance_scale": 10.5,
+        "ground": [110, 125, 138],
+        "reach_m": 62.0
+      },
+      "audio": "travel_node",
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Weathered Warning Post",
+        "title": "The Crown-Scar",
+        "body": "Surveyor runes burned into pine cedar mark a Sundering-era fall from the Pale Crown. Pines around the crater still lie felled outward from the blast, and loose limestone refuses to settle around the silver-ivory shard at the pond's heart.",
+        "discovery_xp": 40.0
+      }
+    },
+    {
+      "id": "steaming_terraces",
+      "name": "Ochre Springs",
+      "kind": "steaming_terraces",
+      "at": [2650.0, -2250.0],
+      "radius_m": 26.0,
+      "aspect": 1.25,
+      "yaw_deg": 195.0,
+      "seed": 61202,
+      "terrain": { "kind": "terrace", "steps": 4, "drop_m": 3.6 },
+      "ground": {
+        "paint": "travertine",
+        "paint_strength": 0.92,
+        "clear_trees_m": 27.0,
+        "suppress_grass": 1.0,
+        "suppress_wild": 1.0,
+        "suppress_cliffs": true
+      },
+      "air": {
+        "haze": 9.5,
+        "haze_height_m": 750.0,
+        "distance_scale": 11.5,
+        "ground": [168, 136, 108],
+        "reach_m": 58.0
+      },
+      "audio": "brook",
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Cairn Lantern Post",
+        "title": "Ochre Springs",
+        "body": "Iron-rich geothermal vents seep from the Red Crags foothills, building scalloped limestone basins stained rust-ochre by mineral runoff. Drovers laid a plank footbridge and stacked a guide cairn here for winter crossings when the pools still steam.",
+        "discovery_xp": 35.0
+      }
+    },
+    {
+      "id": "pale_rot_grove",
+      "name": "The Pale-Rot Hollow",
+      "kind": "pale_rot_grove",
+      "at": [-420.0, -2620.0],
+      "radius_m": 24.0,
+      "aspect": 1.1,
+      "yaw_deg": 15.0,
+      "seed": 61203,
+      "terrain": { "kind": "bowl", "depth_m": 2.4, "rim_m": 0.35 },
+      "ground": {
+        "paint": "moss_hollow",
+        "paint_strength": 0.9,
+        "clear_trees_m": 25.0,
+        "suppress_grass": 0.85,
+        "suppress_wild": 0.95,
+        "suppress_cliffs": true
+      },
+      "air": {
+        "haze": 13.0,
+        "haze_height_m": 520.0,
+        "distance_scale": 13.5,
+        "ground": [78, 92, 82],
+        "reach_m": 55.0
+      },
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Abandoned Forester's Cart",
+        "title": "The Pale-Rot Hollow",
+        "body": "Chalk-bleached pine snags ring a damp cold-air sink where shelf fungi and pale toadstools feed on fallen timber. A timber-cutter's cart sits moss-bound on the lip, its axle whole—left behind in haste when the root-hollows began to glimmer.",
+        "discovery_xp": 35.0
+      }
+    },
+    {
+      "id": "updraft_monoliths",
+      "name": "The Sheared Ring",
+      "kind": "updraft_monoliths",
+      "at": [820.0, 420.0],
+      "radius_m": 24.0,
+      "aspect": 1.0,
+      "yaw_deg": 210.0,
+      "seed": 61204,
+      "terrain": { "kind": "pad", "blend": 1.0 },
+      "ground": {
+        "paint": "gravel",
+        "paint_strength": 0.92,
+        "clear_trees_m": 27.0,
+        "suppress_grass": 1.0,
+        "suppress_wild": 1.0,
+        "suppress_cliffs": true
+      },
+      "air": {
+        "haze": 5.0,
+        "haze_height_m": 1100.0,
+        "distance_scale": 9.5,
+        "ground": [140, 148, 152],
+        "reach_m": 56.0
+      },
+      "audio": "travel_node",
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Concord Waypost Lantern",
+        "title": "The Sheared Ring",
+        "body": "An Age II Silver Concord astrolabe court whose eight fluted marble columns were sheared along one clean diagonal during the Sundering. Six centuries on, the upper drums still hang stubbornly aloft over hairline silver-cobalt fractures.",
+        "discovery_xp": 45.0
+      }
+    },
+    {
+      "id": "glass_orchard",
+      "name": "The Star-Glass Thicket",
+      "kind": "glass_orchard",
+      "at": [3420.0, -1120.0],
+      "radius_m": 25.0,
+      "aspect": 1.15,
+      "yaw_deg": 120.0,
+      "seed": 61205,
+      "terrain": { "kind": "bowl", "depth_m": 1.4, "rim_m": 0.45 },
+      "ground": {
+        "paint": "alkali",
+        "paint_strength": 0.92,
+        "clear_trees_m": 28.0,
+        "suppress_grass": 0.98,
+        "suppress_wild": 0.98,
+        "suppress_cliffs": true
+      },
+      "air": {
+        "haze": 7.5,
+        "haze_height_m": 1300.0,
+        "distance_scale": 10.5,
+        "ground": [162, 134, 114],
+        "reach_m": 58.0
+      },
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Traveller's Cairn",
+        "title": "The Star-Glass Thicket",
+        "body": "A dry alkali pan where ancient lightning—or a glancing meteoric strike—vitrified a copse of steppe acacias into smoky volcanic glass. Travellers stack flat red sandstone on the rim and leave coiled rope rather than cross the fulgurite crust after dark.",
+        "discovery_xp": 40.0
+      }
+    },
+    {
+      "id": "wildfire_scar",
+      "name": "The Cinder Swath",
+      "kind": "wildfire_scar",
+      "at": [-1050.0, -2100.0],
+      "radius_m": 18.0,
+      "aspect": 2.4,
+      "yaw_deg": 35.0,
+      "seed": 61206,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "ash",
+        "paint_strength": 0.88,
+        "clear_trees_m": 19.0,
+        "suppress_grass": 0.75,
+        "suppress_wild": 0.35,
+        "suppress_cliffs": false
+      },
+      "air": {
+        "haze": 8.0,
+        "haze_height_m": 850.0,
+        "distance_scale": 10.8,
+        "ground": [110, 96, 86],
+        "reach_m": 60.0
+      },
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Charred Boundary Post",
+        "title": "The Cinder Swath",
+        "body": "A late-summer lightning fire drove northeast up this ridge three years back, cutting a narrow charcoal lane through the old pines. Already magenta fireweed and golden grass are reclaiming the sunlit ash around the ranger's half-burned boundary post.",
+        "discovery_xp": 30.0
+      }
+    },
+    {
+      "id": "gnollcrag_burned_cart",
+      "name": "Charred Supply Cart",
+      "kind": "burned_cart",
+      "at": [340.0, -2785.0],
+      "radius_m": 11.0,
+      "aspect": 1.0,
+      "yaw_deg": 48.0,
+      "seed": 61211,
+      "terrain": { "kind": "pad", "blend": 0.65 },
+      "ground": {
+        "paint": "ash",
+        "paint_strength": 0.82,
+        "clear_trees_m": 11.0,
+        "suppress_grass": 0.8,
+        "suppress_wild": 0.85,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": false,
+      "lore": {
+        "anchor_label": "Charred Supply Cart",
+        "title": "Ambushed Oakhaven Cart",
+        "body": "An iron-rimmed timber cart overturned and fired off the watch road, stamped with Oakhaven flour marks. Heavy paw tracks and dragged barrel staves lead northeast toward the gorge of Gnollcrag Warrens.",
+        "discovery_xp": 0.0
+      }
+    },
+    {
+      "id": "gnollcrag_felled_barricade",
+      "name": "Felled Pine Barricade",
+      "kind": "felled_barricade",
+      "at": [440.0, -2740.0],
+      "radius_m": 12.0,
+      "aspect": 1.2,
+      "yaw_deg": 125.0,
+      "seed": 61212,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "trodden",
+        "paint_strength": 0.78,
+        "clear_trees_m": 12.0,
+        "suppress_grass": 0.65,
+        "suppress_wild": 0.75,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": false,
+      "lore": {
+        "anchor_label": "Felled Pine Barricade",
+        "title": "Frontier Check-Line",
+        "body": "Fresh-cut pines dragged across the approach ridge and braced with sharpened stakes. Oakhaven wardens threw this breastwork up to keep Redjaw raiding packs from slipping south through the timber.",
+        "discovery_xp": 0.0
+      }
+    },
+    {
+      "id": "gnollcrag_redjaw_warning",
+      "name": "Redjaw Boundary Totems",
+      "kind": "redjaw_warning",
+      "at": [300.0, -3040.0],
+      "radius_m": 11.0,
+      "aspect": 1.0,
+      "yaw_deg": 260.0,
+      "seed": 61213,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "scorched",
+        "paint_strength": 0.8,
+        "clear_trees_m": 11.0,
+        "suppress_grass": 0.75,
+        "suppress_wild": 0.8,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": false,
+      "lore": {
+        "anchor_label": "Redjaw Bone Totem",
+        "title": "Redjaw Pack Boundary",
+        "body": "Three crooked timber poles bound with soot-stained hide strips and bleached elk antlers mark the outer hunting ground of the Redjaw gnolls. Beyond this ridge, every trail funnels toward Gnollcrag Warrens.",
+        "discovery_xp": 0.0
+      }
+    },
+    {
+      "id": "oakhaven_lumber_east",
+      "name": "East Timber Yard",
+      "kind": "lumber_stack",
+      "at": [45.0, -2380.0],
+      "radius_m": 12.0,
+      "aspect": 1.1,
+      "yaw_deg": 80.0,
+      "seed": 61221,
+      "terrain": { "kind": "pad", "blend": 0.6 },
+      "ground": {
+        "paint": "trodden",
+        "paint_strength": 0.82,
+        "clear_trees_m": 14.0,
+        "suppress_grass": 0.7,
+        "suppress_wild": 0.8,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": false,
+      "lore": {
+        "anchor_label": "Peeled Pine Stack",
+        "title": "Oakhaven Palisade Timber",
+        "body": "Freshly peeled pine trunks stacked on skids to season beside clean-sawn stumps and a carpenter's sawhorse. Oakhaven's woodwrights haul beams from this clearing whenever the north gate needs shoring.",
+        "discovery_xp": 0.0
+      }
+    },
+    {
+      "id": "oakhaven_lumber_west",
+      "name": "West Felling Clearing",
+      "kind": "lumber_stack",
+      "at": [-340.0, -2420.0],
+      "radius_m": 12.0,
+      "aspect": 1.1,
+      "yaw_deg": 240.0,
+      "seed": 61222,
+      "terrain": { "kind": "pad", "blend": 0.6 },
+      "ground": {
+        "paint": "trodden",
+        "paint_strength": 0.8,
+        "clear_trees_m": 14.0,
+        "suppress_grass": 0.7,
+        "suppress_wild": 0.8,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": false,
+      "lore": {
+        "anchor_label": "Felling Sawhorse",
+        "title": "West Ridge Cordwood",
+        "body": "Stacked pine rounds and wedges of resinous bark smell sharp in the highland air. Axes have worked this slope steadily since spring thaw to feed Oakhaven's watch-braziers.",
+        "discovery_xp": 0.0
+      }
+    },
+    {
+      "id": "road_cold_camp_causeway",
+      "name": "Roadside Cold Camp",
+      "kind": "cold_camp",
+      "at": [900.0, 2.0],
+      "radius_m": 9.0,
+      "aspect": 1.0,
+      "yaw_deg": 15.0,
+      "seed": 61231,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "trodden",
+        "paint_strength": 0.75,
+        "clear_trees_m": 9.5,
+        "suppress_grass": 0.65,
+        "suppress_wild": 0.8,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": false,
+      "lore": {
+        "anchor_label": "Cold Hearth Ring",
+        "title": "Wayfarer's Cold Camp",
+        "body": "A tight ring of river cobbles cradling rain-settled wood ash beside a hewn log seat. Merchants riding the King's Causeway pull off here at dusk when Wayfarer's Rest is still half a league ahead.",
+        "discovery_xp": 0.0
+      }
+    },
+    {
+      "id": "road_cold_camp_steppe",
+      "name": "Steppe Caravanserai Stop",
+      "kind": "cold_camp",
+      "at": [2420.0, -736.0],
+      "radius_m": 9.0,
+      "aspect": 1.0,
+      "yaw_deg": 170.0,
+      "seed": 61232,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "trodden",
+        "paint_strength": 0.75,
+        "clear_trees_m": 9.5,
+        "suppress_grass": 0.65,
+        "suppress_wild": 0.8,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": false,
+      "lore": {
+        "anchor_label": "Stone Fire-Ring",
+        "title": "Caravan Halt",
+        "body": "Charred scrub-root embers and a weathered canvas bundle tucked under a red-stone windbreak. Steppe caravans water their mules along this verge before climbing toward the Bloodsteppe Way-Spire.",
+        "discovery_xp": 0.0
+      }
+    },
+    {
+      "id": "road_concord_drum_west",
+      "name": "Fallen Concord Drum",
+      "kind": "concord_drum",
+      "at": [-1380.0, -310.0],
+      "radius_m": 9.0,
+      "aspect": 1.0,
+      "yaw_deg": 105.0,
+      "seed": 61233,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "gravel",
+        "paint_strength": 0.7,
+        "clear_trees_m": 9.5,
+        "suppress_grass": 0.5,
+        "suppress_wild": 0.65,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": false,
+      "lore": {
+        "anchor_label": "Fallen Marble Drum",
+        "title": "Age II Column Drum",
+        "body": "A fluted Silver Concord marble drum half-sunk in roadside moss, its bronze dowel socket still intact. Local stonemasons chipped their initials into the lee face centuries after the road arch fell.",
+        "discovery_xp": 0.0
+      }
+    }
+  ]
+}

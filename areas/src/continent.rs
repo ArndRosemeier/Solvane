@@ -25,6 +25,7 @@ use std::sync::Arc;
 
 use crate::dungeon::Warren;
 use crate::noise::{fbm2, smoothstep};
+use crate::pockets::PocketPlan;
 use crate::recipes::{self, LandformSample, RegionRecipes, MAX_SETS};
 use crate::world::{inside, polyline_distance, WorldMap, P2};
 use crate::Area;
@@ -397,6 +398,8 @@ pub struct Continent {
     /// Dungeons carved into the land (`data/dungeons`): their sites shape
     /// the ground after the roads (gorges, yards).
     pub dungeons: Vec<Arc<Warren>>,
+    /// Data-driven micro-recipe pockets and wayfinding (`pockets.json`).
+    pub pockets: Option<Arc<PocketPlan>>,
     /// The regions' recipes (W2) and their landforms.
     pub recipes: RegionRecipes,
     /// The regions with a landform: where it may rise.
@@ -550,6 +553,7 @@ impl Continent {
             river_index: Buckets::new(map.bounds, 128.0),
             road_index: Buckets::new(map.bounds, 128.0),
             dungeons: vec![],
+            pockets: None,
             map,
             patch,
             grid,
@@ -799,9 +803,20 @@ impl Continent {
                 }
             }
         }
-        // Layer 8: dungeon sites.
+        // Layer 8: dungeon sites and micro-recipe pockets.
         for d in &self.dungeons {
             h = d.shape_height(x, z, h);
+        }
+        if let Some(pockets) = &self.pockets {
+            let near_road = self
+                .road_at(x, z)
+                .is_some_and(|r| r.distance < r.width_m * 0.5 + 10.0);
+            let near_river = self
+                .river_at(x, z)
+                .is_some_and(|r| r.distance < r.width_m * 0.5 + 14.0);
+            if !near_road && !near_river {
+                h = pockets.shape_height(x, z, h);
+            }
         }
         h
     }
@@ -809,6 +824,12 @@ impl Continent {
     /// Set the dungeons carved into the land (after [`Self::new`]).
     pub fn with_dungeons(mut self, dungeons: Vec<Arc<Warren>>) -> Self {
         self.dungeons = dungeons;
+        self
+    }
+
+    /// Set the micro-recipe pockets carved into the land (after [`Self::new`]).
+    pub fn with_pockets(mut self, pockets: Arc<PocketPlan>) -> Self {
+        self.pockets = Some(pockets);
         self
     }
 
