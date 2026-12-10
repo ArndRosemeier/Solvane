@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.219 (2026-12-10)
+- **Fen moss up close looks like moss** (Engine 0.264): the beards are narrow, see-through strands of thin threads with ragged tips, two crossed cards each, a lighter grey-green than the bark, instead of dark flat flags. Distant fen woods keep their dense shroud.
+
 ## 0.218 (2026-12-10)
 - **The fen's pools are murky bog water** (Engine 0.263 `WaterLook::reflections`): they mirror the grey sky far less and show their own olive-brown body, as in the paint-overs, instead of blue-grey sheets. `data/looks/light.json` `water` takes `reflections` (1 = clean water; the fen 0.35).
 
