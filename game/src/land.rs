@@ -1037,13 +1037,10 @@ fn generate_models() -> EngineResult<ModelSets> {
     let fen_oak = build_all(&[0u32, 1, 2], |&k| {
         tree_model_decayed(TreeSpecies::Oak, k + 9, &Decay::fen())
     })?;
-    // Dead trees standing in the fen: bare lichen-crusted oaks (snags) and
-    // dead conifers (spires), a few moss beards left.
+    // Dead trees standing in the fen: bare lichen-crusted oaks (snags), a
+    // few moss beards left. (A dead spruce read as a radio mast: not used.)
     let fen_snag = build_all(&[0u32, 1, 2], |&k| {
         tree_model_decayed(TreeSpecies::Oak, k + 20, &Decay::dead())
-    })?;
-    let fen_spire = build_all(&[0u32, 1], |&k| {
-        tree_model_decayed(TreeSpecies::Spruce, k + 20, &Decay::dead())
     })?;
     // Mossy stumps and logs under the fen's oaks.
     let mossy_oak_stump = build_all(&[0u32, 1], |&k| {
@@ -1086,7 +1083,6 @@ fn generate_models() -> EngineResult<ModelSets> {
         ("fen_willow", fen_willow),
         ("fen_oak", fen_oak),
         ("fen_snag", fen_snag),
-        ("fen_spire", fen_spire),
         ("mossy_oak_stump", mossy_oak_stump),
         ("mossy_oak_log", mossy_oak_log),
         ("poplar", poplar),
@@ -1555,12 +1551,15 @@ impl Land {
                     ["boulder", "block", "slab"][((x * 7.0 + z * 13.0).abs() as usize) % 3],
                 ),
                 16 => (
-                    recipe.map_or(0.0, |r| r.snags) * (0.25 + 0.75 * clump(90.0, 0.5)),
-                    match recipe.and_then(|r| r.snag.as_deref()).unwrap_or("fen_snag") {
-                        // Among the fen's snags, a few dead conifers.
-                        "fen_snag" if (x * 3.0 + z * 7.0).abs() as usize % 10 < 3 => "fen_spire",
-                        k => k,
+                    {
+                        // Thicker by the water: drowned trees stand round pools.
+                        let wet = [(6.0, 0.0), (-6.0, 0.0), (0.0, 6.0), (0.0, -6.0)]
+                            .iter()
+                            .any(|&(dx, dz)| c.water_level(x + dx, z + dz).is_some());
+                        recipe.map_or(0.0, |r| r.snags)
+                            * (0.25 + 0.75 * clump(90.0, 0.5)).max(if wet { 0.8 } else { 0.0 })
                     },
+                    recipe.and_then(|r| r.snag.as_deref()).unwrap_or("fen_snag"),
                 ),
                 15 => (
                     recipe.map_or(0.0, |r| r.bank_trees) * (0.35 + 0.65 * clump(70.0, 0.55)),
@@ -1853,6 +1852,20 @@ impl Land {
                             continue;
                         }
                         if !self.avenue_spot(c, q) {
+                            continue;
+                        }
+                        // Only where the tree itself stands in a region of
+                        // avenues: near a border the road's centre may lie in
+                        // one and the verge in another (no poplars in the fen).
+                        let here = c.scatter_region(q[0], q[1]);
+                        let lined = c
+                            .recipes
+                            .recipes
+                            .get(here)
+                            .and_then(|r| r.as_ref())
+                            .and_then(|r| r.scatter.as_ref())
+                            .is_some_and(|r| r.avenues > 0.0);
+                        if !lined {
                             continue;
                         }
                         let Some(model) = self.models.by_kind(kind, k) else {
