@@ -1,0 +1,199 @@
+{
+  "id": "the_amber_riverlands",
+  "note": "The Amber Riverlands (concept views calibration/regions/amber/concept): broad river country of deep green water meadows with buttercups, golden wheat behind hedges, weeping willows on the banks, lines of poplars along the roads, reed beds in the backwaters; the land falls to the rivers in soft terraces with low knolls between (Arnd 2026-12-10: no dead-flat land).",
+  "ground": {
+    "floor": {
+      "set": "water_meadow",
+      "tile_m": 2.5
+    },
+    "scrub": {
+      "set": "clover_meadow",
+      "tile_m": 2.5
+    },
+    "scrub_share": 0.3,
+    "scrub_m": 30.0,
+    "tufts": 0.0,
+    "top": {
+      "set": "turf",
+      "tile_m": 2.5
+    },
+    "outcrops": 0.0,
+    "cliff": {
+      "set": "silt_bank",
+      "tile_m": 4.0
+    },
+    "talus": {
+      "set": "river_stones",
+      "tile_m": 2.5
+    },
+    "road": {
+      "set": "road_flags",
+      "tile_m": 4.0,
+      "stones": {
+        "amount": 0.15,
+        "size": 0.14,
+        "color": "#B8AE98"
+      }
+    },
+    "ruts": {
+      "set": "lane_ruts",
+      "tile_m": 3.0
+    },
+    "verge": {
+      "set": "clover_meadow",
+      "tile_m": 2.5
+    },
+    "bank": {
+      "set": "silt_bank",
+      "tile_m": 3.0
+    },
+    "field": {
+      "set": "stubble",
+      "tile_m": 2.0
+    },
+    "steep": [
+      0.5,
+      1.0
+    ]
+  },
+  "relief": {
+    "note": "River terraces 3 m high with banks between broad flats, low knolls up to 6 m, slow swells.",
+    "swell_m": 4.0,
+    "swell_scale_m": 320.0,
+    "knoll_m": 6.0,
+    "knoll_scale_m": 170.0,
+    "knoll_cover": 0.35,
+    "terrace_m": 3.0,
+    "terrace_bank": 0.25
+  },
+  "farmland": {
+    "note": "Big wheat fields behind hedgerows on the terraces by the roads.",
+    "cell_m": [
+      80.0,
+      52.0
+    ],
+    "share": 0.55,
+    "max_slope": 0.2,
+    "turn_deg": 8.0,
+    "warp_m": 9.0,
+    "near_road_m": 500.0,
+    "far_share": 0.35,
+    "grain": 1.0,
+    "green": 0.1,
+    "orchard": 0.0,
+    "bounds": {
+      "wall_share": 0.04,
+      "segment_m": 2.5,
+      "wall_height_m": [
+        0.8,
+        1.0
+      ],
+      "hedge_spacing_m": 1.5,
+      "hedge_scale": [
+        1.1,
+        1.9
+      ],
+      "gate_chance": 0.4,
+      "gate_m": 4.0
+    }
+  },
+  "scatter": {
+    "tree": "oak",
+    "shrub": "shrub",
+    "rock_tint": "#B8B4A8",
+    "talus_rocks": 0.0,
+    "brush": 0.3,
+    "sprigs": 0.25,
+    "ferns": 0.1,
+    "deadwood": 0.12,
+    "bank_trees": 0.8,
+    "bank_tree": "willow",
+    "avenues": 0.35,
+    "avenue_tree": "poplar",
+    "avenue_m": 15.0
+  },
+  "gpu_scatter": [
+    {
+      "note": "Fallen willow and oak leaves on the meadows (the patch's leaf rule).",
+      "kind": "leaf",
+      "roles": [
+        "floor",
+        "scrub"
+      ],
+      "min_layer_weight": 0.35,
+      "density": 0.28,
+      "spacing_m": 0.56,
+      "scale": [
+        0.65,
+        1.25
+      ],
+      "reach_m": 18.0,
+      "max_slope": 0.6,
+      "clump_m": 6.5,
+      "clump_strength": 0.72,
+      "colors": [
+        "#9A7640",
+        "#6B4E2A"
+      ],
+      "roughness": 0.8,
+      "wind": 0.06,
+      "seed": 402
+    },
+    {
+      "note": "Pebbles on the causeway and the river banks (the patch's pebble rule).",
+      "kind": "pebble",
+      "roles": [
+        "road",
+        "talus",
+        "bank"
+      ],
+      "min_layer_weight": 0.28,
+      "density": 0.44,
+      "spacing_m": 0.48,
+      "scale": [
+        0.6,
+        1.35
+      ],
+      "reach_m": 22.0,
+      "max_slope": 0.85,
+      "clump_m": 4.0,
+      "clump_strength": 0.48,
+      "colors": [
+        "#C6BEB0",
+        "#999183"
+      ],
+      "roughness": 0.86,
+      "wind": 0.0,
+      "seed": 401
+    },
+    {
+      "note": "Reeds on the silt banks (the patch's reed rule).",
+      "kind": "reed",
+      "roles": [
+        "bank"
+      ],
+      "min_layer_weight": 0.35,
+      "density": 0.45,
+      "spacing_m": 0.75,
+      "scale": [
+        0.75,
+        1.3
+      ],
+      "reach_m": 44.0,
+      "max_slope": 0.38,
+      "altitude": [
+        1.0,
+        10000.0
+      ],
+      "clump_m": 6.0,
+      "clump_strength": 0.68,
+      "colors": [
+        "#566A3C",
+        "#837B4E"
+      ],
+      "roughness": 0.74,
+      "wind": 0.95,
+      "seed": 106
+    }
+  ]
+}

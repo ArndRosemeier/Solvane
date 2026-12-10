@@ -998,6 +998,13 @@ fn generate_models() -> EngineResult<ModelSets> {
     let ponderosa = build_all(&[0u32, 1, 2], |&k| tree_model(TreeSpecies::Ponderosa, k))?;
     let juniper = build_all(&[0u32, 1, 2], |&k| tree_model(TreeSpecies::Juniper, k))?;
     let acacia = build_all(&[0u32, 1], |&k| tree_model(TreeSpecies::Acacia, k))?;
+    // Weeping willows on river banks (recipe `bank_trees`).
+    let willow = build_all(&[0u32, 1, 2], |&k| tree_model(TreeSpecies::Willow, k))?;
+    // Lombardy poplars lining roads (recipe `avenues`): the cypress's
+    // column in a fresh, lighter green.
+    let poplar = build_all(&[0u32, 1, 2], |&k| {
+        tree_model_in_bloom(TreeSpecies::Cypress, k + 5, Bloom::new(rgb(150, 178, 82), 1.0))
+    })?;
     // Saltbush and sage: dusty grey-green and straw (dry regions' recipes).
     let dry_shrub = build_all(&[0u32, 1, 2], |&k| {
         shrub_model_in_bloom(k + 3, Bloom::new(rgb(222, 224, 196), 1.0))
@@ -1023,6 +1030,8 @@ fn generate_models() -> EngineResult<ModelSets> {
         ("ponderosa", ponderosa),
         ("juniper", juniper),
         ("acacia", acacia),
+        ("willow", willow),
+        ("poplar", poplar),
         ("dry_shrub", dry_shrub),
         ("rust_shrub", rust_shrub),
         ("pine_stump", pine_stump),
@@ -1042,7 +1051,7 @@ fn generate_models() -> EngineResult<ModelSets> {
                 height: t.height,
             },
             // A cypress is green to the ground: most of its column is solid.
-            "cypress" => Footing::Trunk {
+            "cypress" | "poplar" => Footing::Trunk {
                 radius: t.trunk_radius.max(t.crown_radius * 0.6),
                 height: t.height * 0.8,
             },
@@ -1246,6 +1255,18 @@ const REED: OpenRule = OpenRule {
     clear: 1.0,
     sink: 0.0,
 };
+/// Trees on river and lake banks (recipe `bank_trees`, willows).
+const BANK: OpenRule = OpenRule {
+    salt: 15,
+    spacing: 9.0,
+    density: 0.75,
+    scale: [0.8, 1.2],
+    max_slope: 0.5,
+    clear: 3.0,
+    sink: 0.0,
+};
+/// How far from the water's edge bank trees stand, m.
+const BANK_TREE_M: [f32; 2] = [1.5, 13.0];
 /// How far above the water reeds still stand (the wet edge), and how deep in it, m.
 const REED_BANK_M: f32 = 0.15;
 const REED_DEPTH_M: f32 = 0.5;
@@ -1438,6 +1459,12 @@ impl Land {
                     recipe.map_or(0.0, |r| r.monoliths) * (0.35 + 0.65 * clump(180.0, 0.5)),
                     ["boulder", "block", "slab"][((x * 7.0 + z * 13.0).abs() as usize) % 3],
                 ),
+                15 => (
+                    recipe.map_or(0.0, |r| r.bank_trees) * (0.35 + 0.65 * clump(70.0, 0.55)),
+                    recipe
+                        .and_then(|r| r.bank_tree.as_deref())
+                        .unwrap_or("willow"),
+                ),
                 13 => (
                     // Wherever the land is not dry, in beds along the shore.
                     (1.0 - look.dry).clamp(0.0, 1.0) * (0.3 + 0.7 * clump(30.0, 0.6)),
@@ -1515,7 +1542,24 @@ impl Land {
             {
                 return false;
             }
-            if !reed
+            if rule.salt == BANK.salt {
+                if share(rule, x, z).is_none() {
+                    return false;
+                }
+                // On the bank: near a river's edge or a lake's shore.
+                let river = c.river_at(x, z).is_some_and(|r| {
+                    let d = r.distance - r.width_m * 0.5;
+                    !r.in_lake && (BANK_TREE_M[0]..BANK_TREE_M[1]).contains(&d)
+                });
+                if !river
+                    && !(BANK_TREE_M[0]..BANK_TREE_M[1] + 4.0).contains(&c.lake_distance(x, z))
+                {
+                    return false;
+                }
+                if c.ford_or_bridge_near(x, z) {
+                    return false;
+                }
+            } else if !reed
                 && c.river_at(x, z)
                     .is_some_and(|r| r.distance < r.width_m * 0.5 + rule.clear + 2.0)
             {
@@ -1575,7 +1619,7 @@ impl Land {
         };
         for rule in [
             &FOREST, &GROVE, &LONE, &SHRUB, &BRUSH, &ROCK, &TALUS, &MONOLITH, &STUMP, &LOG, &SPRIG,
-            &FERN, &REED, &FOOT,
+            &FERN, &REED, &FOOT, &BANK,
         ] {
             let places = Scatter::new(tile.seed() ^ rule.salt.wrapping_mul(0x2F6B_3A1D))
                 .rect(min.x, min.y, max.x, max.y)
@@ -1621,6 +1665,7 @@ impl Land {
             }
         }
         self.populate_fields(c, tile)?;
+        self.populate_avenues(c, tile)?;
         // The bridges whose middle lies in this tile.
         for (mesh, place) in &self.bridges {
             if place.position.x >= min.x
@@ -1635,7 +1680,128 @@ impl Land {
     }
 }
 
+/// How long a stretch of road is lined or left open as a whole, m.
+const AVENUE_STRETCH_M: f32 = 260.0;
+/// How far an avenue's trees stand off the road's edge, m.
+const AVENUE_OFF_M: f32 = 4.5;
+
 impl Land {
+    /// Rows of trees along the roads where the region lines them (recipe
+    /// `avenues`): one tree each side every `avenue_m`, in long stretches.
+    fn populate_avenues(&self, c: &Continent, tile: &mut Tile) -> EngineResult<()> {
+        let (min, max) = (tile.min(), tile.max());
+        let pad = 20.0;
+        for (ri, road) in c.roads.iter().enumerate() {
+            if !road.line.iter().any(|p| {
+                p[0] > min.x - 400.0 && p[0] < max.x + 400.0 && p[1] > min.y - 400.0 && p[1] < max.y + 400.0
+            }) {
+                continue;
+            }
+            let mut walked = 0.0f32;
+            let mut next = 0.0f32;
+            for w in road.line.windows(2) {
+                let (a, b) = (w[0], w[1]);
+                let (dx, dz) = (b[0] - a[0], b[1] - a[1]);
+                let len = dx.hypot(dz);
+                if len < 1e-3 {
+                    continue;
+                }
+                let (ux, uz) = (dx / len, dz / len);
+                let far = a[0].min(b[0]) > max.x + pad
+                    || a[0].max(b[0]) < min.x - pad
+                    || a[1].min(b[1]) > max.y + pad
+                    || a[1].max(b[1]) < min.y - pad;
+                while next <= walked + len {
+                    let t = next - walked;
+                    let s = next;
+                    let p = [a[0] + ux * t, a[1] + uz * t];
+                    // The stretch's own spacing comes from the region where the stretch starts.
+                    let region = c.scatter_region(p[0], p[1]);
+                    let recipe = c
+                        .recipes
+                        .recipes
+                        .get(region)
+                        .and_then(|r| r.as_ref())
+                        .and_then(|r| r.scatter.as_ref());
+                    let spacing = recipe.and_then(|r| r.avenue_m).unwrap_or(12.0).max(4.0);
+                    next += spacing;
+                    if far {
+                        continue;
+                    }
+                    let Some(recipe) = recipe.filter(|r| r.avenues > 0.0) else {
+                        continue;
+                    };
+                    let stretch = (s / AVENUE_STRETCH_M).floor() as i64;
+                    let key = noise::hash3(c.map.seed ^ 0xA7E, ri as i64, stretch);
+                    if noise::unit(key) >= recipe.avenues {
+                        continue;
+                    }
+                    let kind = recipe.avenue_tree.as_deref().unwrap_or("poplar");
+                    for side in [-1.0f32, 1.0] {
+                        let off = road.width_m * 0.5 + AVENUE_OFF_M;
+                        let k = noise::hash3(key, (s * 10.0) as i64, side as i64);
+                        let j = (noise::unit(k) - 0.5) * 0.8;
+                        let q = [p[0] - uz * side * off + ux * j, p[1] + ux * side * off + uz * j];
+                        if q[0] < min.x || q[0] >= max.x || q[1] < min.y || q[1] >= max.y {
+                            continue;
+                        }
+                        if !self.avenue_spot(c, q) {
+                            continue;
+                        }
+                        let Some(model) = self.models.by_kind(kind, k) else {
+                            continue;
+                        };
+                        let scale = 0.9 + 0.25 * noise::unit(noise::hash3(k, 1, 0xA7));
+                        let place = Place::new(q[0], c.height(q[0], q[1]) - 0.1, q[1])
+                            .with_yaw_deg(noise::unit(noise::hash3(k, 2, 0xA7)) * 360.0)
+                            .with_scale(scale);
+                        tile.place(model, place);
+                        if let Some(solid) = self.models.solid(model, &place).filter(|_| self.solid) {
+                            tile.add_solid(solid);
+                        }
+                    }
+                }
+                walked += len;
+            }
+        }
+        Ok(())
+    }
+
+    /// May an avenue tree stand at q (dry, gentle, off other roads, out of
+    /// towns, camps, fields and dungeons)?
+    fn avenue_spot(&self, c: &Continent, q: [f32; 2]) -> bool {
+        let (x, z) = (q[0], q[1]);
+        if self.in_patch(x, z) || c.slope(x, z) > 0.45 {
+            return false;
+        }
+        let h = c.height(x, z);
+        if h < 1.0 || c.water_level(x, z).is_some_and(|l| l > h - 0.3) {
+            return false;
+        }
+        if c.road_at(x, z).is_some_and(|r| r.distance < r.width_m * 0.5 + 2.0)
+            || c.river_at(x, z).is_some_and(|r| r.distance < r.width_m * 0.5 + 6.0)
+            || c.ford_or_bridge_near(x, z)
+            || c.field_at(x, z) > 0.5
+        {
+            return false;
+        }
+        if c.map.places.iter().any(|p| {
+            p.kind == "settlement" && (p.at[0] - x).hypot(p.at[1] - z) < p.footprint_m.unwrap_or(0.0) + 30.0
+        }) {
+            return false;
+        }
+        if self.towns.as_ref().is_some_and(|t| t.farmed(x, z))
+            || self.camp_clear(x, z)
+            || self.pocket_clear(x, z)
+        {
+            return false;
+        }
+        if self.site_floor(x, z) > 0.0 || c.dungeon_at(x, z).is_some() {
+            return false;
+        }
+        true
+    }
+
     /// The walls and hedgerows round the continent's fields in this tile.
     fn populate_fields(&self, c: &Continent, tile: &mut Tile) -> EngineResult<()> {
         let (min, max) = (tile.min(), tile.max());
@@ -1785,21 +1951,22 @@ fn lay_pocket(
             w[recipes::MUD] += k * 0.55;
             w[recipes::EARTH] += k * 0.45;
         }
+        // Not index 4 (the patch's paved road flags): pale chalky soil.
         PocketPaint::Travertine => {
-            w[4] += k * 0.80;
+            w[2] += k * 0.80;
             w[recipes::EARTH] += k * 0.20;
         }
         PocketPaint::MossHollow => {
             w[recipes::MUD] += k * 0.55;
-            w[1] += k * 0.30;
+            w[0] += k * 0.30;
             w[recipes::EARTH] += k * 0.15;
         }
         PocketPaint::Gravel => {
-            w[4] += k * 0.65;
+            w[2] += k * 0.65;
             w[recipes::EARTH] += k * 0.35;
         }
         PocketPaint::Alkali => {
-            w[4] += k * 0.85;
+            w[2] += k * 0.85;
             w[recipes::EARTH] += k * 0.15;
         }
         PocketPaint::Trodden => {
