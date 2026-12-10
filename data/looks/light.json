@@ -33,7 +33,7 @@
     "duskhollow_fen": { "absorption": [2.6, 2.9, 3.8], "scatter": [0.42, 0.33, 0.14], "roughness": 0.06, "ripples": 0.15, "ripple_length_m": 1.5, "refraction": 0.25, "foam": 0.2, "caustics": 0.0, "reflections": 0.35 }
   },
   "grade_shift": {
-    "the_ashen_marches": { "exposure": -0.15, "temperature": 0.05, "saturation": 0.6, "contrast": 0.95, "shadows": [1.0, 0.98, 0.94], "highlights": [1.04, 1.0, 0.9] },
+    "the_ashen_marches": { "exposure": -0.15, "temperature": -0.4, "saturation": 0.55, "contrast": 0.95, "shadows": [0.96, 0.98, 1.03], "highlights": [0.96, 0.98, 1.02] },
     "duskhollow_fen": { "exposure": -0.3, "temperature": -0.5, "saturation": 0.72, "contrast": 0.9, "shadows": [0.92, 0.98, 1.06], "highlights": [0.94, 0.98, 1.04] }
   },
   "mist": {

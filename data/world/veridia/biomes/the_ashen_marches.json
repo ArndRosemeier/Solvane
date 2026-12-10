@@ -69,7 +69,7 @@
   },
   "scatter": {
     "tree": "ash_birch",
-    "trees": 2.2,
+    "trees": 1.8,
     "shrub": "dry_shrub",
     "rock_tint": "#9A9890",
     "talus_rocks": 0.3,
