@@ -476,6 +476,7 @@ fn build_gpu_scatter_rule(spec: &GpuScatterSpec, mask: u64) -> EngineResult<GpuS
         GpuScatterKind::Mushroom => ScatterKind::Mushroom,
         GpuScatterKind::Fern => ScatterKind::Fern,
         GpuScatterKind::Reed => ScatterKind::Reed,
+        GpuScatterKind::Tussock => ScatterKind::Tussock,
     };
     let mut rule = GpuScatterRule::new(kind).layer_mask(mask);
     if let Some(v) = spec.min_layer_weight {
