@@ -243,38 +243,50 @@ impl Humanoids {
         if self.done.contains(&faction) {
             return Ok(true);
         }
+        self.prepare(creature)?;
         if std::env::var_os("ENGINE_VERIFY").is_some_and(|v| !v.is_empty()) {
-            let built = build(
-                self.root.clone(),
-                self.spec.clone(),
-                self.book.clone(),
-                self.items.clone(),
-                self.rules,
-                faction.clone(),
-            )
-            .map_err(|e| EngineError::InvalidValue(format!("humanoid looks: {e}")))?;
+            // A verify run steps time by itself: it waits for the thread
+            // (started early by `prepare`, so mostly done by now).
+            let rx = self.building.remove(&faction).expect("prepared above");
+            let built = rx
+                .recv()
+                .map_err(|_| "the dressing thread stopped".to_string())
+                .and_then(|r| r)
+                .map_err(|e| EngineError::InvalidValue(format!("humanoid looks: {e}")))?;
             self.take(built, models);
             return Ok(true);
         }
-        if !self.building.contains_key(&faction) {
-            let (tx, rx) = channel();
-            let (root, spec, book, items, rules, f) = (
-                self.root.clone(),
-                self.spec.clone(),
-                self.book.clone(),
-                self.items.clone(),
-                self.rules,
-                faction.clone(),
-            );
-            std::thread::Builder::new()
-                .name(format!("humanoids {faction}"))
-                .spawn(move || {
-                    engine::parallel::background_thread();
-                    let _ = tx.send(build(root, spec, book, items, rules, f));
-                })?;
-            self.building.insert(faction, rx);
-        }
         Ok(false)
+    }
+
+    /// Starts dressing `creature`'s faction on a thread, if it is a
+    /// humanoid not dressed or being dressed yet: call it for camps a
+    /// player draws near, well before they wake.
+    pub fn prepare(&mut self, creature: &str) -> EngineResult<()> {
+        if !self.spec.has(creature) {
+            return Ok(());
+        }
+        let faction = self.faction_of(creature)?;
+        if self.done.contains(&faction) || self.building.contains_key(&faction) {
+            return Ok(());
+        }
+        let (tx, rx) = channel();
+        let (root, spec, book, items, rules, f) = (
+            self.root.clone(),
+            self.spec.clone(),
+            self.book.clone(),
+            self.items.clone(),
+            self.rules,
+            faction.clone(),
+        );
+        std::thread::Builder::new()
+            .name(format!("humanoids {faction}"))
+            .spawn(move || {
+                engine::parallel::background_thread();
+                let _ = tx.send(build(root, spec, book, items, rules, f));
+            })?;
+        self.building.insert(faction, rx);
+        Ok(())
     }
 
     /// Takes in the looks the threads finished (once a frame).

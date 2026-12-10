@@ -921,6 +921,9 @@ impl Parts {
     }
 }
 
+/// Humanoid camps this near a player are dressed ahead of waking (m).
+const HUMANOID_PREPARE_M: f32 = 600.0;
+
 fn main() -> EngineResult<()> {
     // The rules live as long as the game (the fight borrows them).
     let rules: &'static Rules =
@@ -1368,6 +1371,7 @@ fn start_play(
     let planned_camp_count = world_life.camps.len();
     let planned_pocket_count = world_life.pockets.len();
     let planned_clash_count = world_life.clashes.len();
+    let planned_clashes = world_life.clashes.clone();
     camps.extend(world_life.camps);
     // (Humanoids are dressed when their faction first wakes, not loaded here.)
     let creatures: Vec<String> = camps
@@ -1713,6 +1717,19 @@ fn start_play(
             ))
         }
     };
+    // A shot of a camp keeps it awake wherever it walks, and the patrols it
+    // is planned to meet, so their fight happens in front of the camera.
+    if let Some((_, _, id)) = &camp_shot {
+        let mut awake = vec![id.clone()];
+        for c in planned_clashes.iter().filter(|c| c.camps.contains(id)) {
+            awake.extend(c.camps.iter().cloned());
+        }
+        for id in awake {
+            if let Some(c) = host.camps().iter().position(|c| c.id == id) {
+                host.keep_awake(c);
+            }
+        }
+    }
     // SOLVANE_AT=<x>,<z>[,<yaw>]: start at that spot of the map, for a shot
     // of something that stands there (a camp, a doorway). With
     // <x>,<y>,<z>,<yaw> the start is a dungeon's floor near that height.
@@ -1863,6 +1880,12 @@ fn start_play(
     // it too): the game master's powers (data/gm.json) are on the bar.
     if !joining && (gate_demo || setting("SOLVANE_GM").is_some_and(|v| v != "0")) {
         host.apply_intent(who, Intent::Gm(true));
+    }
+    // A camp shot watches the camp go about its life: the waiting player
+    // walks past unnoticed (GM Aggro Off), so nothing near comes for it.
+    if !joining && camp_shot.is_some() {
+        host.apply_intent(who, Intent::Gm(true));
+        host.apply_intent(who, Intent::UseAbility("gm_aggro_off".into()));
     }
     // The character's look: its people's base, face sliders and height.
     let base = character
@@ -2328,10 +2351,14 @@ fn start_play(
     let mut states_seen = BTreeSet::new();
     let mut mob_states_seen = BTreeSet::new();
     let mut camp_acts_seen: BTreeSet<&'static str> = BTreeSet::new();
+    // Where a patrol in front of the camera was first seen (it walks on).
+    let mut patrol_seen_at: Option<Vec2> = None;
+    let mut clash_seen = false;
     let mut camp_fires: Vec<Vec3> = vec![];
     let mut arrived = 0u32;
     let (mut swing_n, mut flinch_n, mut casting) = (0usize, 0usize, None::<String>);
     let (mut hits_seen, mut kills, mut player_died) = (0u32, 0u32, false);
+    let mut player_kills = 0u32;
     let mut levels_gained = 0u32;
     let mut fight_started: Option<f32> = None;
     let mut fight_s = 0.0f32;
@@ -3345,6 +3372,24 @@ fn start_play(
 
         parts.mark(world, "animals");
         humanoids.tick(&mut creature_models)?;
+        // Humanoid camps a player draws near are dressed on a thread well
+        // before they wake (220 m), so waking them costs the frame nothing.
+        if frame.first || (frame.time * 2.0).floor() != ((frame.time - frame.dt) * 2.0).floor() {
+            let near: Vec<[f32; 3]> = host.players().map(|(_, a)| a.feet).collect();
+            for (c, camp) in host.camps().iter().enumerate() {
+                let at = host
+                    .patrol(c)
+                    .map_or([camp.at[0], 0.0, camp.at[1]], |p| p.at);
+                if near
+                    .iter()
+                    .any(|p| (p[0] - at[0]).hypot(p[2] - at[2]) < HUMANOID_PREPARE_M)
+                {
+                    for m in &camp.mobs {
+                        humanoids.prepare(&m.creature)?;
+                    }
+                }
+            }
+        }
         world.report("humanoid_looks", humanoids.made);
         let (awake, sleepy) = host.camps_awake();
         world.report("world_camps_awake", format!("{awake} of {sleepy}"));
@@ -3821,11 +3866,15 @@ fn start_play(
                                 *crit,
                             );
                         }
-                        FightEvent::Died { unit, .. } => {
+                        FightEvent::Died { unit, killer } => {
                             if *unit == my_unit {
                                 player_died = true;
                             } else {
                                 kills += 1;
+                                // (Not one mob of another faction killed.)
+                                if host.mob(*killer).is_none() {
+                                    player_kills += 1;
+                                }
                                 if let Some(b) = bodies.get(*unit) {
                                     world.remove_label(b.entity);
                                 }
@@ -4108,7 +4157,8 @@ fn start_play(
                 solvane_areas::places::out_at(&host.camps()[c].active, host.hour())
             });
             let player_off = (feet - Vec3::new(camp.x, feet.y, camp.y)).length();
-            let sleepy = ci.is_some_and(|c| host.camps()[c].sleeps) && out;
+            // (A camp the shot keeps awake never sleeps.)
+            let sleepy = ci.is_some_and(|c| host.camps()[c].sleeps && host.may_sleep(c)) && out;
             if sleepy && played_s > 5.0 && player_off < solvane_game::host::sleep::WAKE_M {
                 world.check("the camp in front of the camera woke", !living.is_empty());
             }
@@ -4149,6 +4199,17 @@ fn start_play(
                 .collect();
             world.report("camp_people", people.join("; "));
             // The camp went about its life in front of the camera.
+            // A patrol walks its round: the camera goes with it, so say how
+            // far it got.
+            if let Some(walk) = ci.and_then(|c| host.patrol(c)) {
+                let head = Vec2::new(walk.at[0], walk.at[2]);
+                let first = *patrol_seen_at.get_or_insert(head);
+                let moved = (head - first).length();
+                world.report("patrol_moved_m", format!("{moved:.1}"));
+                if played_s > 25.0 && !living.is_empty() {
+                    world.check("the patrol walks its round", moved > 5.0);
+                }
+            }
             world.report(
                 "camp_acts_seen",
                 camp_acts_seen.iter().copied().collect::<Vec<_>>().join(" "),
@@ -4158,10 +4219,20 @@ fn start_play(
                     "the camp's people do more than stand",
                     camp_acts_seen.len() >= 2,
                 );
+                // (A fight between factions' mobs is their own.)
                 world.check(
                     "nobody of the camp was pulled",
-                    host.mobs().all(|m| !host.fight().unit(m.unit).engaged()),
+                    host.player(who)
+                        .is_none_or(|p| !host.fight().unit(p.unit).engaged()),
                 );
+                let clash = host.mobs().any(|m| {
+                    host.fight()
+                        .unit(m.unit)
+                        .target()
+                        .is_some_and(|t| host.mob(t).is_some())
+                });
+                clash_seen |= clash;
+                world.report("faction_fight_seen", clash_seen);
             }
         }
         parts.mark(world, "camera, outfit, face");
@@ -4964,7 +5035,7 @@ fn start_play(
             );
             world.report("xp_debt", format!("{:.0}", p.kit.debt));
             world.report("levels_gained", levels_gained);
-            if kills > 0 && demo {
+            if player_kills > 0 && demo {
                 world.check("kills gave experience", p.kit.xp > 0.0 || levels_gained > 0);
             }
         }
