@@ -1431,7 +1431,17 @@ impl Continent {
             }
         }
         bank = bank.max(1.0 - smoothstep(1.2, 2.5, h));
-        let bank = bank.min(1.0 - road);
+        // Ragged sea-cliffs and stacks: the face within a few metres is cliff
+        // all the way down to the water (a coarse paint map far off would
+        // otherwise smear the shore or the heath up the face).
+        let sea_face = if self.grid.sample(&self.ragged, x, z) > 0.0 && h < 120.0 {
+            let e = 6.0;
+            let d = |dx: f32, dz: f32| (self.height(x + dx, z + dz) - h).abs() / e;
+            smoothstep(0.9, 1.6, d(e, 0.0).max(d(-e, 0.0)).max(d(0.0, e)).max(d(0.0, -e)))
+        } else {
+            0.0
+        };
+        let bank = bank.min(1.0 - road).min(1.0 - sea_face);
         let rest = (1.0 - road) * (1.0 - bank);
         let mut out = [0.0f32; MAX_SETS];
         for (r, w) in self.regions_at(x, z) {
@@ -1457,7 +1467,8 @@ impl Continent {
                     let cliff =
                         lf.cliff
                             .max(face)
-                            .max(smoothstep(g.steep[1] * 0.8, g.steep[1], slope));
+                            .max(smoothstep(g.steep[1] * 0.8, g.steep[1], slope))
+                            .max(sea_face);
                     let talus = (lf
                         .talus
                         .powf(0.7)
