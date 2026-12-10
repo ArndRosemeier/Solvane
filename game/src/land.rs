@@ -1144,6 +1144,35 @@ fn generate_models() -> EngineResult<ModelSets> {
     let rust_shrub = build_all(&[0u32, 1, 2], |&k| {
         shrub_model_in_bloom(k + 6, Bloom::new(rgb(168, 74, 46), 0.9))
     })?;
+    // The Ashen Marches' blighted birches: white trunks under thin, sickly
+    // yellowing crowns, lichen-flecked; dead birch snags; birch deadwood.
+    let ash_birch = build_all(&[0u32, 1, 2], |&k| {
+        let decay = Decay {
+            moss: 0.0,
+            lichen: 0.35,
+            sparse: 0.6,
+            sickly: 0.3,
+            bloom: Some(Bloom::new(rgb(196, 176, 84), 0.6)),
+            // A fire swept through: charred black at the foot, unevenly.
+            char_m: [1.3, 2.0, 0.7][k as usize],
+        };
+        tree_model_decayed(TreeSpecies::Birch, k + 3, &decay)
+    })?;
+    let birch_snag = build_all(&[0u32, 1, 2], |&k| {
+        let decay = Decay {
+            moss: 0.0,
+            lichen: 0.3,
+            char_m: [2.6, 1.4, 3.5][k as usize],
+            ..Decay::dead()
+        };
+        tree_model_decayed(TreeSpecies::Birch, k + 13, &decay)
+    })?;
+    let birch_stump = build_all(&[0u32, 1], |&k| {
+        deadwood_model_charred(TreeSpecies::Birch, k, false, 1.0, 0.0)
+    })?;
+    let birch_log = build_all(&[0u32, 1, 2], |&k| {
+        deadwood_model_charred(TreeSpecies::Birch, k, true, [0.6, 1.5, 0.0][k as usize], 0.2)
+    })?;
     // Deadwood: stumps and fallen logs in the bark of the trees round them.
     let pine_stump = build_all(&[0u32, 1, 2], |&k| stump_model(TreeSpecies::Pine, k))?;
     let pine_log = build_all(&[0u32, 1, 2], |&k| log_model(TreeSpecies::Pine, k))?;
@@ -1174,6 +1203,10 @@ fn generate_models() -> EngineResult<ModelSets> {
         ("rust_shrub", rust_shrub),
         ("pine_stump", pine_stump),
         ("pine_log", pine_log),
+        ("ash_birch", ash_birch),
+        ("birch_snag", birch_snag),
+        ("birch_stump", birch_stump),
+        ("birch_log", birch_log),
         ("oak_stump", oak_stump),
         ("oak_log", oak_log),
         ("fern", fern),
@@ -1181,9 +1214,9 @@ fn generate_models() -> EngineResult<ModelSets> {
     ] {
         let footing = |t: &TreeModel| match name {
             // One steps over a log (and the trunk solid is upright).
-            "shrub" | "dry_shrub" | "rust_shrub" | "pine_log" | "oak_log" | "mossy_oak_log"
+            "shrub" | "dry_shrub" | "rust_shrub" | "pine_log" | "oak_log" | "mossy_oak_log" | "birch_log"
             | "fern" | "reed" => Footing::None,
-            "pine_stump" | "oak_stump" | "mossy_oak_stump" => Footing::Trunk {
+            "pine_stump" | "oak_stump" | "mossy_oak_stump" | "birch_stump" => Footing::Trunk {
                 radius: t.trunk_radius,
                 height: t.height,
             },
@@ -1569,13 +1602,14 @@ impl Land {
             } else {
                 c.scatter_region(x, z)
             };
-            let look = &c.map.regions[region].look;
             let recipe = c
                 .recipes
                 .recipes
                 .get(region)
                 .and_then(|r| r.as_ref())
                 .and_then(|r| r.scatter.as_ref());
+            let look = &c.map.regions[region].look;
+            let trees = c.wooded_look(region).trees;
             let tree = recipe
                 .and_then(|r| r.tree.as_deref())
                 .unwrap_or(look.tree.as_str());
@@ -1597,12 +1631,12 @@ impl Land {
             };
             let (amount, kind) = match rule.salt {
                 1 => (
-                    clump(140.0, ((look.trees - 0.6) / 2.4).clamp(0.0, 0.95)),
+                    clump(140.0, ((trees - 0.6) / 2.4).clamp(0.0, 0.95)),
                     tree,
                 ),
-                2 => (clump(60.0, (look.trees * 0.25).min(0.6)), tree),
+                2 => (clump(60.0, (trees * 0.25).min(0.6)), tree),
                 3 => (
-                    (look.trees * 0.8).min(1.0),
+                    (trees * 0.8).min(1.0),
                     if recipe.and_then(|r| r.tree.as_deref()).is_some() {
                         tree
                     } else if look.tree == "pine" {
@@ -1611,7 +1645,7 @@ impl Land {
                         "oak"
                     },
                 ),
-                4 => (0.25 + 0.35 * look.trees.min(1.0) * (1.0 - look.dry), shrub),
+                4 => (0.25 + 0.35 * trees.min(1.0) * (1.0 - look.dry), shrub),
                 6 => {
                     let talus = c
                         .landform_at(region, x, z)
@@ -1662,7 +1696,7 @@ impl Land {
                 ),
                 12 => {
                     // Thick in the woods' shade, in patches; a few out in the open.
-                    let shade = woods(x, z, look.trees);
+                    let shade = woods(x, z, trees);
                     (
                         recipe.map_or(0.0, |r| r.ferns)
                             * (0.1 + 0.9 * shade)
@@ -1679,11 +1713,14 @@ impl Land {
                     }[((x * 5.0 + z * 11.0).abs() as usize) % 2],
                 ),
                 9 | 10 => {
-                    let woods = woods(x, z, look.trees);
+                    let woods = woods(x, z, trees);
                     let oak = tree.ends_with("oak");
                     // The fen's deadwood is mossed over.
                     let mossy = tree.starts_with("fen_");
+                    let birch = tree.contains("birch");
                     let kind = match (rule.salt, oak, mossy) {
+                        (9, _, _) if birch => "birch_stump",
+                        (_, _, _) if birch => "birch_log",
                         (9, true, true) => "mossy_oak_stump",
                         (9, true, false) => "oak_stump",
                         (9, false, _) => "pine_stump",
@@ -3185,7 +3222,7 @@ pub fn tree_cover(area: &Area, c: &Continent, x: f32, z: f32) -> f32 {
         }
         return v;
     }
-    let look = &c.map.regions[c.scatter_region(x, z)].look;
+    let look = &c.wooded_look(tree_region(c, x, z));
     let clump = |salt: u64, scale: f32, cover: f32| {
         let n = noise::fbm2(c.map.seed ^ (salt * 0x51), x / scale, z / scale, 3) * 0.5 + 0.5;
         smoothstep(1.0 - cover, 1.0 - cover + 0.08, n)

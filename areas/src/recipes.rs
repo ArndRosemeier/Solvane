@@ -250,6 +250,10 @@ pub struct ScatterRecipe {
     /// makes: oak, pine, cypress, juniper, acacia), instead of `look.tree`.
     #[serde(default)]
     pub tree: Option<String>,
+    /// How wooded it is (groves, forest, lone trees), instead of the map's
+    /// `look.trees` (0.3 a few groves, 1 woods, 3 forest).
+    #[serde(default)]
+    pub trees: Option<f32>,
     /// The shrub kind (shrub, dry_shrub).
     #[serde(default)]
     pub shrub: Option<String>,

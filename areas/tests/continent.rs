@@ -514,3 +514,56 @@ fn no_region_with_a_recipe_lies_dead_flat() {
         );
     }
 }
+
+/// Still water lies flat and stays where it is: every pool of a wet hollow
+/// holds one level, and no ground next to it (another pool, a river, dry
+/// land) lies below that level, so the water has nowhere to run (Arnd
+/// 2026-12-10: a fen pool by the River Dusk tilted and ran downhill as a
+/// stream out of nowhere). Sampled every metre over squares of the fen,
+/// one of them by the Dusk where the land slopes to the river.
+#[test]
+fn pools_lie_flat_and_hold_their_water() {
+    let c = veridia();
+    let mut pools = 0;
+    let mut bad = vec![];
+    for (cx, cz) in [(2321.0, 572.0), (1300.0, 2150.0), (1700.0, 1900.0)] {
+        let n = 50;
+        let at = |i: i32, j: i32| (cx + i as f32, cz + j as f32);
+        let mut level = std::collections::HashMap::new();
+        for j in -n..=n {
+            for i in -n..=n {
+                let (x, z) = at(i, j);
+                if let Some(l) = c.pool_level(x, z) {
+                    level.insert((i, j), l);
+                }
+            }
+        }
+        pools += level.len();
+        for (&(i, j), &l) in &level {
+            for (di, dj) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let q = (i + di, j + dj);
+                if q.0.abs() > n || q.1.abs() > n {
+                    continue;
+                }
+                let (x, z) = at(q.0, q.1);
+                let leak = match level.get(&q) {
+                    Some(m) => (m - l).abs() > 0.01,
+                    None => c.height(x, z) < l - 0.01,
+                };
+                if leak && bad.len() < 10 {
+                    let (px, pz) = at(i, j);
+                    bad.push(format!(
+                        "pool at ({px}, {pz}) level {l:.2}: ({x}, {z}) ground {:.2} water {:?}",
+                        c.height(x, z),
+                        c.water_level(x, z)
+                    ));
+                }
+            }
+        }
+    }
+    assert!(
+        pools > 200,
+        "only {pools} pool samples: the fen lost its pools"
+    );
+    assert!(bad.is_empty(), "pools that would run:\n{}", bad.join("\n"));
+}
