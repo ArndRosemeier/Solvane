@@ -971,27 +971,35 @@ fn send_to_meet(
             .filter(|&(_, d)| d < rules::MEET_M)
             .min_by(|a, b| a.1.total_cmp(&b.1));
         let Some((j, d)) = other else { continue };
-        let (at, to) = (camps[i].at, camps[j].at);
-        // The way along the road that heads towards it, far enough to pass it.
-        let best = [true, false]
-            .into_iter()
-            .filter_map(|fw| road_walk(continent, at, d * 1.4 + 30.0, fw))
-            .map(|w| {
-                let gap = w
-                    .iter()
-                    .map(|q| dist([at[0] + q[0], at[1] + q[1]], to))
-                    .fold(f32::MAX, f32::min);
-                (w, gap)
-            })
-            .min_by(|a, b| a.1.total_cmp(&b.1));
-        if let Some((walk, gap)) = best {
-            if gap < rules::CLASH_M {
-                if let Some(p) = camps[i].patrol.as_mut() {
-                    p.0 = walk;
-                }
-                met[i] = true;
-                met[j] = true;
+        // The way along the road that heads towards `to`, far enough to pass it.
+        let towards = |at: P2, to: P2| {
+            [true, false]
+                .into_iter()
+                .filter_map(|fw| road_walk(continent, at, d * 1.4 + 30.0, fw))
+                .map(|w| {
+                    let gap = w
+                        .iter()
+                        .map(|q| dist([at[0] + q[0], at[1] + q[1]], to))
+                        .fold(f32::MAX, f32::min);
+                    (w, gap)
+                })
+                .min_by(|a, b| a.1.total_cmp(&b.1))
+                .filter(|(_, gap)| *gap < rules::CLASH_M)
+                .map(|(w, _)| w)
+        };
+        // Both set off towards each other (one walking away would keep
+        // ahead of the other until it turned back).
+        let (a, b) = (camps[i].at, camps[j].at);
+        let (wi, wj) = (towards(a, b), towards(b, a));
+        if wi.is_some() || wj.is_some() {
+            if let (Some(w), Some(p)) = (wi, camps[i].patrol.as_mut()) {
+                p.0 = w;
             }
+            if let (Some(w), Some(p)) = (wj, camps[j].patrol.as_mut()) {
+                p.0 = w;
+            }
+            met[i] = true;
+            met[j] = true;
         }
     }
 }
