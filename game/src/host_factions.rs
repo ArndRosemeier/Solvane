@@ -8,9 +8,21 @@
 //! a faction are team 0 and attack players as they always did.
 
 use super::{flat, Event, Host, Mob, PlayerId};
+use crate::encounters::TownWatch;
 use solvane_rules::society::{FactionEvent, Guards};
+use solvane_rules::world_rules::LifeAct;
 use solvane_rules::{Fight, Rules, UnitId};
 use std::collections::BTreeMap;
+
+/// The alliance of monsters and outlaws (`factions.json` alliances): foes
+/// of every town's watch.
+const MONSTERS: &str = "monsters";
+
+/// A guard this near its post (m) is at it.
+const WATCH_AT_POST_M: f32 = 0.8;
+
+/// How far a town guard sees a foe come in, as a share over `feud_radius`.
+const WATCH_SIGHT: f32 = 1.6;
 
 /// How a unit stands to a player (the colour of the sign on a target).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -149,6 +161,105 @@ impl Host {
             let mu = fight.unit(*mob);
             mu.alive() && !mu.engaged() && fight.distance(*mob, *pu) <= keep_m
         });
+    }
+
+    /// The team of `faction`'s town watch: foes of the faction's enemies,
+    /// as its people are, and of every monster and outlaw (no faction, or
+    /// one of the `monsters` alliance), which the faction's people out on
+    /// the land leave alone. Made on first use.
+    pub(super) fn watch_team(&mut self, faction: &str) -> u16 {
+        if let Some(t) = self.watch_teams.get(faction) {
+            return *t;
+        }
+        let t = (self.teams.len() + self.watch_teams.len()) as u16 + 1;
+        // Two factions feud when either names the other an enemy.
+        let feud = |a: &str, b: &str| {
+            (self.rules.factions.factions.iter()).any(|f| {
+                (f.id == a && f.enemies.iter().any(|e| e == b))
+                    || (f.id == b && f.enemies.iter().any(|e| e == a))
+            })
+        };
+        // Monsters and outlaws (that alliance) are every watch's foes.
+        let outlaw = |f: &str| {
+            (self.rules.factions.factions.iter()).any(|x| x.id == f && x.alliance == MONSTERS)
+        };
+        let mut foes = vec![0u16];
+        for (f, team) in &self.teams {
+            if f != faction && (feud(f, faction) || outlaw(f)) {
+                foes.push(*team);
+            }
+        }
+        for (f, team) in &self.watch_teams {
+            if feud(f, faction) {
+                foes.push(*team);
+            }
+        }
+        for e in foes {
+            self.fight.set_feud(t, e, true);
+        }
+        self.watch_teams.insert(faction.to_string(), t);
+        t
+    }
+
+    /// A town's watch (camps with a [`TownWatch`]) turns on every foe that
+    /// comes into its town and that a guard sees within `watch_sight`: a
+    /// monster, a mob of an enemy faction. Wild animals (the game moves
+    /// them) are let be.
+    pub(super) fn watch_notice(&mut self) {
+        if self.watch_teams.is_empty() {
+            return;
+        }
+        let sight = self.rules.ai.factions.feud_radius * WATCH_SIGHT;
+        // At its post and at peace a guard stands watch (its life map's
+        // `watch` stance), not in its weapon's fighting stance.
+        let units: Vec<UnitId> = (self.mobs.values())
+            .filter(|m| self.camps.get(m.camp).is_some_and(|c| c.watch.is_some()))
+            .map(|m| m.unit)
+            .collect();
+        for u in units {
+            let busy = self.fight.unit(u).engaged() || !self.fight.unit(u).alive();
+            let m = self.mobs.get_mut(&u).expect("listed");
+            let at_post = flat(m.feet, m.home) < WATCH_AT_POST_M;
+            m.act = if !busy && !m.returning && !m.gone && at_post {
+                LifeAct::Watch
+            } else {
+                LifeAct::Idle
+            };
+        }
+        let guards: Vec<(UnitId, [f32; 3], TownWatch)> = (self.mobs.values())
+            .filter_map(|m| {
+                let w = self.camps.get(m.camp)?.watch?;
+                let u = self.fight.unit(m.unit);
+                (u.alive() && !u.engaged() && !m.returning && !m.gone)
+                    .then_some((m.unit, m.feet, w))
+            })
+            .collect();
+        let mut pulls = vec![];
+        for (g, at, w) in guards {
+            let inside = |p: [f32; 3]| (p[0] - w.centre[0]).hypot(p[2] - w.centre[1]) <= w.radius;
+            let foe = (self.mobs.values())
+                .filter(|o| {
+                    let ou = self.fight.unit(o.unit);
+                    o.wild.is_none()
+                        && !o.gone
+                        && !o.returning
+                        && ou.alive()
+                        && inside(o.feet)
+                        && flat(o.feet, at) <= sight
+                        && self.fight.foes(g, o.unit)
+                        && self.fight.sees(g, o.unit)
+                })
+                .min_by(|a, b| flat(a.feet, at).total_cmp(&flat(b.feet, at)));
+            if let Some(o) = foe {
+                pulls.push((g, o.unit));
+                if !self.fight.unit(o.unit).engaged() {
+                    pulls.push((o.unit, g));
+                }
+            }
+        }
+        for (a, b) in pulls {
+            self.fight.aggro(a, b);
+        }
     }
 
     /// Mobs of enemy factions that see each other within `feud_radius`
@@ -495,5 +606,90 @@ mod tests {
             .recent_events()
             .iter()
             .any(|e| matches!(&e.event, Event::Standing { who, faction, .. } if *who == me && faction == "cliff_bandits")));
+    }
+
+    /// A town's watch of one Valenport guard at the town's middle.
+    fn watched_town(h: &mut Host) -> UnitId {
+        let camp = crate::encounters::Camp {
+            id: "watch_valenport".into(),
+            name: "The watch".into(),
+            at: [0.0, 0.0],
+            site: None,
+            y: None,
+            patrol: None,
+            sleeps: false,
+            active: vec![],
+            named: vec![],
+            watch: Some(TownWatch {
+                centre: [0.0, 0.0],
+                radius: 60.0,
+            }),
+            mobs: vec![crate::encounters::CampMob {
+                creature: "valenport_town_guard".into(),
+                level: 40,
+                at: [0.0, 0.0],
+                yaw_deg: 90.0,
+                role: "guard".into(),
+            }],
+        };
+        h.spawn_camps(vec![camp], |_, _, _| Ok(0.0)).unwrap();
+        h.mobs().find(|m| m.camp == 0).unwrap().unit
+    }
+
+    #[test]
+    fn a_town_guard_cuts_down_a_monster_in_town_and_lets_one_outside_be() {
+        let mut h = host();
+        let guard = watched_town(&mut h);
+        let outside = h
+            .spawn_mob("redjaw_scout", 9, [90.0, 0.0, 0.0], 0.0, 5, 0)
+            .unwrap();
+        run(&mut h, 5);
+        assert!(
+            !h.fight.unit(guard).engaged(),
+            "a gnoll out on the land is not the watch's"
+        );
+        let inside = h
+            .spawn_mob("redjaw_scout", 9, [20.0, 0.0, 0.0], 0.0, 6, 0)
+            .unwrap();
+        run(&mut h, 2);
+        assert!(
+            h.fight.unit(guard).engaged(),
+            "the guard turns on the gnoll in town"
+        );
+        assert_eq!(h.fight.unit(guard).target(), Some(inside));
+        assert!(h.fight.unit(inside).engaged(), "and the gnoll fights back");
+        assert!(!h.fight.unit(outside).engaged());
+        // Out on the land the guard's faction leaves gnolls alone.
+        let yeoman = h
+            .spawn_mob("valenport_yeoman", 9, [0.0, 0.0, 300.0], 0.0, 7, 0)
+            .unwrap();
+        assert!(!h.fight.foes(yeoman, outside));
+    }
+
+    #[test]
+    fn a_town_guard_meets_players_by_their_standing() {
+        let mut h = host();
+        let guard = watched_town(&mut h);
+        let me = h.join("Ava", [0.0, 0.0, 6.0], 0.0);
+        run(&mut h, 20);
+        assert!(
+            !h.fight.unit(guard).engaged(),
+            "a human the Guard likes walks past"
+        );
+        h.players
+            .get_mut(&me)
+            .unwrap()
+            .kit
+            .standing
+            .insert("valenport_guard".into(), -1500.0);
+        assert_eq!(
+            h.rules.tier_of(h.standing_of(me, "valenport_guard")).guards,
+            Guards::Attack
+        );
+        run(&mut h, 2);
+        assert!(
+            h.fight.unit(guard).engaged(),
+            "one the Guard hates is attacked on sight"
+        );
     }
 }
