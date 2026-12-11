@@ -1679,9 +1679,11 @@ fn start_play(
                 "smithy" => K::Smithy,
                 "bakery" => K::Bakery,
                 "hall" => K::Hall,
-                other => return Err(bad(format!(
+                other => {
+                    return Err(bad(format!(
                     "SOLVANE_START={id}:{other}: use market, inn, temple, smithy, bakery or hall"
-                ))),
+                )))
+                }
             };
             let town = map_towns
                 .plan_of(&id)
@@ -3318,6 +3320,7 @@ fn start_play(
         world.report("wild units", wild.units as u32);
         world.report("wild alarms", wild.alarms as u32);
         world.report("wild dead", wild.dead as u32);
+        parts.mark(world, "wildlife");
         {
             let movers: Vec<Vec3> = std::iter::once(feet)
                 .chain(mob_bodies.values().map(|b| b.feet))
@@ -3334,7 +3337,7 @@ fn start_play(
             world.report("fireflies", small.firefly_patches as u32);
             world.report("moths", small.moths as u32);
         }
-        parts.mark(world, "wildlife and small life");
+        parts.mark(world, "small life");
         if let Some(pw) = pocket_world.as_mut() {
             pw.update(
                 world,
