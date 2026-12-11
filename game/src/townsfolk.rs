@@ -311,26 +311,38 @@ fn post_spot_raw(plan: &TownPlan, post: &str) -> Option<[f64; 3]> {
     let (kind, nth) = solvane_rules::quests::post_kind(post)?;
     let c = plan.centre;
     let near_centre = |x: f64, z: f64| (x - c[0]).hypot(z - c[1]);
+    // The Nth of a kind, by distance from the centre. A town planned on
+    // real ground can hold fewer of a kind than on the flat (Grom-Vash on
+    // its mesa has one workshop): the Nth then wraps round, and the second
+    // person at the same place stands at its other side. Only a town with
+    // none of the kind has no post.
+    let pick = |count: usize| (count > 0).then(|| ((nth - 1) % count, (nth - 1) / count));
     let building = |kind: BuildingKind| {
         let mut all: Vec<_> = plan.buildings.iter().filter(|b| b.kind == kind).collect();
         all.sort_by(|a, b| near_centre(a.cx, a.cz).total_cmp(&near_centre(b.cx, b.cz)));
-        let b = all.get(nth - 1)?;
-        // Out before the door, a little to its side, facing the street.
-        let [x, z, yaw] = b.door;
+        let (i, round) = pick(all.len())?;
+        // Out before the door, a little to its side, facing the street; the
+        // next round on the door's other side, further out.
+        let [x, z, yaw] = all[i].door;
         let (side_x, side_z) = (-yaw.sin(), yaw.cos());
+        let (side, out) = if round % 2 == 0 { (1.4, 1.2) } else { (-1.4, 1.2) };
+        let out = out + (round / 2) as f64 * 1.6;
         Some([
-            x + yaw.cos() * 1.2 + side_x * 1.4,
-            z + yaw.sin() * 1.2 + side_z * 1.4,
+            x + yaw.cos() * out + side_x * side,
+            z + yaw.sin() * out + side_z * side,
             yaw,
         ])
     };
     let fixture = |kind: FixtureKind| {
         let mut all: Vec<_> = plan.fixtures.iter().filter(|f| f.kind == kind).collect();
         all.sort_by(|a, b| near_centre(a.x, a.z).total_cmp(&near_centre(b.x, b.z)));
-        let f = all.get(nth - 1)?;
-        // Beside it, facing away from it (towards whoever comes to talk).
+        let (i, round) = pick(all.len())?;
+        // Beside it, facing away from it (towards whoever comes to talk);
+        // the next round on its other side.
+        let f = all[i];
         let (dx, dz) = (f.yaw.cos(), f.yaw.sin());
-        Some([f.x - dz * 1.5, f.z + dx * 1.5, f.yaw + std::f64::consts::PI])
+        let side = if round % 2 == 0 { 1.5 } else { -1.5 } * (1.0 + (round / 2) as f64);
+        Some([f.x - dz * side, f.z + dx * side, f.yaw + std::f64::consts::PI])
     };
     match kind {
         "inn" => building(BuildingKind::Inn),
@@ -816,8 +828,18 @@ mod tests {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
     }
 
+    /// The towns planned exactly as the game plans them: on the real
+    /// continent (region recipes, mesas, the patch, the dungeons), with
+    /// its water. Posts found on flat ground can be missing on a mesa.
+    fn game_towns() -> crate::towns::MapTowns {
+        let data = root().join("../data");
+        let area = crate::land::game_area().unwrap();
+        let land = crate::land::game_continent(&data, area, 8.0).unwrap();
+        crate::towns::MapTowns::new(Arc::new(land))
+    }
+
     #[test]
-    #[ignore = "slow: 207 ms here, over the 100 ms fast-test limit"]
+    #[ignore = "slow: plans every town with people on the real land"]
     fn every_quest_person_has_a_look_and_a_post_in_their_town() {
         let spec = FolkSpec::load(&root()).unwrap();
         let rules = solvane_rules::Rules::load(root().join("../data")).unwrap();
@@ -825,9 +847,10 @@ mod tests {
             QuestBook::load(root().join("../data/world/veridia/quests.json"), &rules).unwrap();
         spec.check_givers(&book).unwrap();
         let map = WorldMap::load(&root().join("../data"), "veridia").unwrap();
-        let flat = |_: f64, _: f64| 0.0;
-        let towns: BTreeSet<String> = book.all_people().map(|p| p.town.clone()).collect();
-        for town in towns {
+        let towns = game_towns();
+        let names: BTreeSet<String> = book.all_people().map(|p| p.town.clone()).collect();
+        let mut missing = vec![];
+        for town in names {
             let place = map
                 .places
                 .iter()
@@ -835,17 +858,22 @@ mod tests {
                 .expect("a map place");
             let culture = place.culture.clone().unwrap_or_default();
             assert!(spec.peoples.contains_key(&culture), "{town}: {culture}");
-            let site = crate::towns::town_site(&map, place, &flat).expect("a town site");
-            let plan = engine::settlement::town::plan_town(&site);
+            let planned = towns.plan_of(&town).expect("the game plans the town");
+            let mut stood: Vec<(&str, [f64; 3])> = vec![];
             for p in book.people_of(&town) {
-                assert!(
-                    post_spot(&plan, &p.post).is_some(),
-                    "{} has no {} in {town}",
-                    p.id,
-                    p.post
-                );
+                match post_spot(&planned.plan, &p.post) {
+                    None => missing.push(format!("{} has no {} in {town}", p.id, p.post)),
+                    Some(s) => {
+                        for (o, t) in &stood {
+                            let d = (s[0] - t[0]).hypot(s[1] - t[1]);
+                            assert!(d >= 1.5, "{} stands {d:.1} m from {o} in {town}", p.id);
+                        }
+                        stood.push((p.id.as_str(), s));
+                    }
+                }
             }
         }
+        assert!(missing.is_empty(), "{}", missing.join("; "));
     }
     /// Every town watch names a guard of the town's own faction and finds
     /// all its posts in the town's plan; guards stand apart, in the town.
@@ -855,7 +883,7 @@ mod tests {
         let spec = FolkSpec::load(&root()).unwrap();
         let rules = solvane_rules::Rules::load(root().join("../data")).unwrap();
         let map = WorldMap::load(&root().join("../data"), "veridia").unwrap();
-        let flat = |_: f64, _: f64| 0.0;
+        let towns = game_towns();
         assert!(spec.watch.len() >= 5);
         for (town, w) in &spec.watch {
             let c = rules.creature(&w.creature).unwrap();
@@ -863,8 +891,9 @@ mod tests {
             let place = (map.places.iter())
                 .find(|p| &p.id == town)
                 .expect("a map place");
-            let site = crate::towns::town_site(&map, place, &flat).expect("a town site");
-            let plan = engine::settlement::town::plan_town(&site);
+            let _ = place;
+            let planned = towns.plan_of(town).expect("the game plans the town");
+            let plan = &planned.plan;
             let book =
                 QuestBook::load(root().join("../data/world/veridia/quests.json"), &rules).unwrap();
             let taken: Vec<[f64; 2]> = (book.people_of(town))

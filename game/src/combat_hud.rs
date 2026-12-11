@@ -92,6 +92,8 @@ const NAME_WITHIN_DEG: f32 = 30.0;
 /// The experience bar: centred under the ability arc, in design units.
 const XP_BAR_Y: f32 = 884.0;
 const XP_BAR_W: f32 = 380.0;
+/// A second pool with more points than this shows as a bar, not pips.
+const MAX_PIPS: usize = 10;
 /// The breath bar, well over the ability arc (design units).
 const BREATH_BAR_Y: f32 = 560.0;
 const BREATH_BAR_W: f32 = 260.0;
@@ -313,8 +315,26 @@ impl CombatHud {
         if me.clicked {
             out.target = Some(v.unit);
         }
-        if let Some((lit, of)) = v.pips {
-            ui.pips(pos2(104.0, 236.0), of, lit);
+        if let Some((name, have, max)) = &v.pips {
+            if *max <= MAX_PIPS as f32 {
+                ui.pips(
+                    pos2(104.0, 236.0),
+                    max.round() as usize,
+                    have.floor() as usize,
+                );
+            } else {
+                // Too many points for a row of pips (Ranger Focus has 100):
+                // a short notched bar with the pool's name.
+                let r = Rect::from_center_size(pos2(104.0, 236.0), vec2(120.0, 6.0));
+                ui.notched_bar(r, have / max.max(1.0), 10);
+                ui.label_colored(
+                    r.center_bottom() + vec2(0.0, 6.0),
+                    Align2::CENTER_TOP,
+                    name,
+                    "small",
+                    ui.skin().color("text_dim"),
+                );
+            }
         }
 
         // The party under the player (F2..F5 order).

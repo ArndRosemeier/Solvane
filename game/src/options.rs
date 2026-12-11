@@ -34,10 +34,27 @@ pub struct Options {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Display {
-    /// Borderless full screen at the desktop's resolution (Ctrl+Enter flips it too).
+    /// A window instead of borderless full screen at the desktop's resolution
+    /// (Arnd, 2026-12-11: the game starts full screen unless the player chose
+    /// a window; Ctrl+Enter flips it too).
+    pub windowed: bool,
+    /// Was "full screen" (off by default) before 0.279: read so older files
+    /// still load, never written again, so every player starts full screen
+    /// once and keeps what they choose from then on.
+    #[serde(skip_serializing)]
     pub fullscreen: bool,
     /// Wait for the screen's refresh (no tearing; caps the frame rate there).
     pub vsync: bool,
+}
+
+impl Display {
+    pub fn full_screen(&self) -> bool {
+        !self.windowed
+    }
+
+    pub fn set_full_screen(&mut self, on: bool) {
+        self.windowed = !on;
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -479,6 +496,7 @@ impl Options {
     pub fn startup(&self, s: Settings) -> Settings {
         let g = &self.graphics;
         let s = s
+            .fullscreen(self.display.full_screen())
             .vsync(self.display.vsync)
             .quality(self.quality())
             .taa(g.taa)
@@ -497,8 +515,8 @@ impl Options {
     pub fn apply_view(&self, world: &mut World, before: Option<&Options>) -> EngineResult<()> {
         let d = &self.display;
         let g = &self.graphics;
-        if world.fullscreen() != d.fullscreen {
-            world.set_fullscreen(d.fullscreen);
+        if world.fullscreen() != d.full_screen() {
+            world.set_fullscreen(d.full_screen());
         }
         if world.vsync() != d.vsync {
             world.set_vsync(d.vsync);
@@ -570,6 +588,16 @@ mod tests {
         // An empty file of an older game keeps the defaults.
         let empty: Options = serde_json::from_str("{}").unwrap();
         assert_eq!(empty, o);
+        // Full screen by default, also for a file from before 0.279 that
+        // said "fullscreen": false; a window once chosen is kept.
+        assert!(o.display.full_screen());
+        let old: Options = serde_json::from_str(r#"{"display":{"fullscreen":false}}"#).unwrap();
+        assert!(old.display.full_screen());
+        let mut w = Options::default();
+        w.display.set_full_screen(false);
+        let text = serde_json::to_string(&w).unwrap();
+        assert!(!text.contains("\"fullscreen\""), "{text}");
+        assert!(!serde_json::from_str::<Options>(&text).unwrap().display.full_screen());
     }
 
     #[test]

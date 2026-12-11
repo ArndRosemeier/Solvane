@@ -2,6 +2,22 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.282 (2026-12-11)
+- **CI no longer runs apt-get every time**: the runner image lacks libasound, and installing it with apt took 7 to 25 s a run. It is now unpacked once (no install) and cached; with the cached build script output the linker and the tests find it there. Part of keeping the whole CI run under 2 minutes.
+
+## 0.281 (2026-12-11)
+- **Fix: a new orc's game stopped at Grom-Vash** ("uzga_hidecutter stands at the workshop:2 of grom_vash, which has none"). Planned on its real mesa, Grom-Vash has one workshop, not the seven it has on flat ground. By construction now: a post like `workshop:2` in a town with fewer of that kind wraps round, and the second person stands on the other side of the same door (only a town with none of the kind has no post). The tests that check every person's and guard's post now plan the towns exactly as the game does (the patch set into the continent with its region recipes and dungeons, `land::game_continent`), and check that a town's people stand apart.
+- **Vendors who also have work or something to talk about** get a "Talk to ..." button in their trading window (Arnd: Odran Flint opened the trade window but no quests). Odran himself only trades; the journal now says that vendors trade and that one with work has the button.
+
+## 0.280 (2026-12-11)
+- **No row of holes across a Ranger's screen** (Arnd). The HUD drew the class's second pool as one pip per point under the portrait; Ranger Focus has 100 points, so 100 empty sockets ran off both edges of the screen. A pool of more than 10 points (Focus) now shows as a short notched bar with its name; Zeal, Dread, Ley Charge, Edge and Momentum keep their pips.
+
+## 0.279 (2026-12-11)
+- **The game starts full screen** (Arnd: "start in a full screen window by default"). The window opens borderless full screen on the desktop's resolution at once (Engine 0.287 `Settings::fullscreen`, no small window first). Settings > Display > Window still switches to a window, and Ctrl+Enter flips it in play; the choice is kept in `options.json` as `display.windowed`. The old `display.fullscreen` key is read and ignored, so everyone starts full screen once. Verify runs and demos stay in their window.
+
+## 0.278 (2026-12-11)
+- **The window keeps answering while a new character enters the world.** The play used to be made ready on the main thread: about 4 s for an orc and up to 8 s for a human starting at Valenport on the laptop. Windows marks a window "Not Responding" after 5 s. Now that work runs on its own thread, while the loading view and the travel song go on. On NIGHTSTAR, warm starts of a human at Valenport and of an orc at Grom-Vash never showed "Not Responding". The front demo takes `SOLVANE_FRONT_PEOPLE` and `SOLVANE_FRONT_CLASS`.
+
 ## 0.277 (2026-12-11)
 - **The pockets and life spec is in the repo**: `systems/POCKETS_AND_LIFE.md`, with its concept pictures in `systems/pockets_life/`. It is a copy of the Claude Doc "Spec: pockets and life in Veridia", so that neon can read it: the habitat and story pockets, the 25 new story pockets, perches, webs, life per region. (Issue #223.)
 
