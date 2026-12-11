@@ -2,6 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.287 (2026-12-11)
+- **Fallen blocks and scree at the foot of sea-cliffs**: blocks, slabs and boulders gather under every sea-cliff, in the shallows too, and the shore below a cliff is the region's scree instead of beach stones (`Continent::sea_cliff_foot`).
+
+## 0.286 (2026-12-11)
+- **Sea-cliffs are raised land, no pillars by Valenport** (Arnd: the cliffs looked like pillars growing out of the ground). The Sundered Coast's sea stacks and fine coastline wobble (0.241) broke the land into islands with sheer sides, and its cliff settings leaked about 1 km along Valenport's shore. Now there are no sea stacks, and the coastline bends only in broad headlands and bays. A region's coast character blends over about 100 m past its outline. Cliffs are sheer only where the land stands 24 m or higher; lower land reaches the sea over the gentle shore. The continent calibration scene builds again.
+
+## 0.285 (2026-12-11)
+- **No see-through gap in Valenport's town wall** (Arnd). One stretch of Valenport's wall (south-east of the centre, near -2351, -623) was never drawn while its collision stood: you saw the plain through the gap but could not walk through. Engine drew a wall in 48 m blocks picked by the wall's corners, and a stretch whose middle fell in a block with no corner was drawn by nobody. Engine 0.288 (already pinned since 0.281) picks the blocks by the very spots the wall is drawn by, and the wall's collision boxes follow the same rule as its stones (fast test `a_wall_cut_into_cells_is_whole`). Any walled town could have such a gap.
+
+## 0.284 (2026-12-11)
+- **Valenport is no longer under water** (Arnd). The town's levelled ground lay about 2 m under the River Valen, and levelling it had pulled the river's banks down with it, so the water spilled over the streets and yards up to the house walls. Now, as the last step of making the land, every river keeps its bank above its water whatever a town, road or pond did there (`Continent::banked`: the cut bank, then a 4 m levee at the water + 0.8 m). Tests: `a_river_past_a_low_town_stays_in_its_bed` (fast, a small made-up map) and `every_river_is_held_by_its_banks` (slow, all of Veridia). By the Valen the streets still lie below the water behind the bank; raising towns above their rivers comes next.
+
 ## 0.283 (2026-12-11)
 - **A click belongs to the window on top, and to nothing under it** (Arnd: closing the trade window with its close button also opened the map). Two causes, both fixed for every window. The minimap, the journal and wonders rows, the augment gems and the action bar sockets read the mouse button straight from egui, so they took a click through any window over them; they now use skin hit areas (Engine 0.289 `SkinUi::hit_rect` / `hit_disc`, or the widget's own `Hit`). And Engine stacked click areas in the order they first appeared, not in drawing order, so a HUD button made early could sit above a window opened later (likely also why the cheat menu's Player buttons sometimes did nothing); Engine 0.289 stacks them as drawn. A fast test (`game/src/click_rule.rs`) fails on any raw egui button read in the game unless a `// raw pointer: <why>` note says why it is safe.
 

@@ -49,6 +49,12 @@ const LAKE_LIP_RISE: f32 = 1.2;
 /// A river's bank top over its surface, and how wide the bank is.
 const BANK_RISE: f32 = 0.8;
 const BANK_M: f32 = 6.0;
+/// How far past a river's bank its top stays at least `BANK_RISE` over the
+/// water, whatever the land does after the valleys (a town's pad, a road, a
+/// pond): the levee that keeps a river in its bed.
+const LEVEE_TOP_M: f32 = 4.0;
+/// The levee's back slope down to lower land behind it (fall per metre).
+const LEVEE_BACK: f32 = 0.5;
 /// How deep a ford is.
 const FORD_DEPTH: f32 = 0.35;
 /// Spacing of the densified river and road lines.
@@ -396,6 +402,15 @@ impl Patch {
     }
 }
 
+/// How far a region's coast character (`coast` recipe, map cliffs) reaches
+/// past its outline, metres (weights exp(-d / this)).
+const COAST_BLEND_M: f32 = 35.0;
+/// Land at least this high above the sea meets it in a sheer cliff where its
+/// region has one; half of it or lower, in the gentle shore.
+const CLIFF_LAND_M: f32 = 24.0;
+/// How far from a sea-cliff's face its fallen blocks lie, metres.
+const CLIFF_FOOT_M: f32 = 14.0;
+
 /// The land of a whole continent.
 pub struct Continent {
     pub map: WorldMap,
@@ -522,6 +537,10 @@ impl Continent {
             })
             .collect();
         let mut ragged = vec![0.0f32; n];
+        // A coast's own character (sheer cliffs, a ragged line) stays inside
+        // its region: it blends over ~100 m, not the land's few hundred, so
+        // a neighbour's sea-cliffs never leak along another region's shore.
+        let mut coast_w = vec![0.0f32; n];
         let mut own: Vec<(usize, Vec<f32>)> = vec![];
         for (ri, r) in map.regions.iter().enumerate() {
             let d = grid.distance(&grid.fill(&r.outline));
@@ -536,8 +555,10 @@ impl Continent {
                 sum_w[k] += w;
                 base[k] += w * r.base_m;
                 relief[k] += w * r.relief_m;
-                shore[k] += w * shore_of[ri];
-                ragged[k] += w * ragged_of[ri];
+                let wc = (-d[k] / COAST_BLEND_M).exp();
+                shore[k] += wc * shore_of[ri];
+                ragged[k] += wc * ragged_of[ri];
+                coast_w[k] += wc;
                 // Keep the three heaviest.
                 let (t, tw) = (&mut top[k], &mut topw[k]);
                 if let Some(s) = tw.iter().position(|&v| w > v) {
@@ -554,8 +575,9 @@ impl Continent {
             let s = sum_w[k].max(1e-6);
             base[k] /= s;
             relief[k] /= s;
-            shore[k] /= s;
-            ragged[k] /= s;
+            let c = coast_w[k].max(1e-6);
+            shore[k] /= c;
+            ragged[k] /= c;
             let tsum: f32 = topw[k].iter().sum::<f32>().max(1e-6);
             for m in 0..3 {
                 top[k][m].1 = (topw[k][m] / tsum * 255.0).round() as u8;
@@ -693,10 +715,19 @@ impl Continent {
                 let n = fbm2(s, x / 9.0, z / 9.0, 2);
                 floor += (n - 0.05).max(0.0) * 3.2 * smoothstep(-30.0, -12.0, dc);
             }
-            return floor.max(self.sea_stack(x, z, dc));
+            return floor;
         }
         let shore = g.sample(&self.shore, x, z).max(1.0);
         let h = self.shape(x, z);
+        // A cliff is raised land falling to the sea: where the land stands
+        // low, it reaches the water over the map's gentle shore instead, so
+        // no low block of land stands on the beach with sheer sides.
+        let shore = if shore < self.map.land.shore_m {
+            let high = smoothstep(CLIFF_LAND_M * 0.5, CLIFF_LAND_M, h);
+            self.map.land.shore_m + (shore - self.map.land.shore_m) * high
+        } else {
+            shore
+        };
         let s = smoothstep(0.0, shore, dc);
         let low = beach + dc * 0.02;
         low + (h - low) * s
@@ -858,7 +889,36 @@ impl Continent {
         let h = h - self
             .pond_at(x, z, h, &|x, z| self.channelled(x, z))
             .map_or(0.0, |p| p.dig);
-        self.pocketed(x, z, h)
+        let h = self.pocketed(x, z, h);
+        self.banked(x, z, h)
+    }
+
+    /// The last word on the land beside a river: its channel keeps its
+    /// cross-section and its banks stand over its water, however a later
+    /// layer moved the land (a town's pad pulls the land to its centre's
+    /// height, which can lie under a river crossing the town: Valenport,
+    /// 2026-12-11). Without this the water window spills the river over the
+    /// low ground. Below the sea's level the sea holds the water anyway.
+    fn banked(&self, x: f32, z: f32, h: f32) -> f32 {
+        let Some(r) = self.river_at(x, z) else {
+            return h;
+        };
+        if r.in_lake || r.surface <= self.map.frame.sea_level_m + 0.05 {
+            return h;
+        }
+        let ch = r.width_m * 0.5;
+        let edge = ch + BANK_M;
+        if r.distance < ch {
+            return h; // the bed, under the water
+        }
+        let floor = if r.distance < edge {
+            // The channel's bank, as layer 7 cuts it.
+            r.surface - 0.1 + BANK_RISE * smoothstep(ch, edge, r.distance)
+        } else {
+            // The levee's top, then its back slope.
+            r.surface + BANK_RISE - LEVEE_BACK * (r.distance - edge - LEVEE_TOP_M).max(0.0)
+        };
+        h.max(floor)
     }
 
     /// Layer 7: river channels, on the roaded land.
@@ -1001,31 +1061,29 @@ impl Continent {
             return dc;
         }
         let s = self.map.seed ^ 0xC0A5;
-        // Broad headlands and bays, and smaller notches along them.
-        let n = fbm2(s, x / 160.0, z / 160.0, 3) * 1.6 + fbm2(s ^ 0x5, x / 45.0, z / 45.0, 2) * 0.6;
+        // Broad headlands and bays only: a finer wobble broke the land into
+        // islands and fingers that stood in the sea like pillars (0.241).
+        let n = fbm2(s, x / 220.0, z / 220.0, 2) * 1.4;
         dc + rag * n
     }
 
-    /// A sea stack off a ragged coast: a sheer rock pillar standing in the
-    /// sea within about 90 m of the cliffs, its top a little below theirs.
-    fn sea_stack(&self, x: f32, z: f32, dc: f32) -> f32 {
-        let rag = self.grid.sample(&self.ragged, x, z);
-        if rag <= 0.0 || !(-95.0..-6.0).contains(&dc) {
-            return f32::MIN;
+    /// The foot of a sea-cliff, 0..1: low ground and shallows within a few
+    /// metres of land that stands 10 m or more above it (fallen blocks and
+    /// talus gather there). Cheap off the coast.
+    pub fn sea_cliff_foot(&self, x: f32, z: f32) -> f32 {
+        let dc = self.grid.sample(&self.coast, x, z);
+        if !(-40.0..40.0).contains(&dc) || !(-30.0..16.0).contains(&self.coast_distance(x, z)) {
+            return 0.0;
         }
-        let s = self.map.seed ^ 0x57AC;
-        // Peaks of a cellular-ish field: few, round, a few tens of metres across.
-        let v = fbm2(s, x / 38.0, z / 38.0, 2) * 0.5 + 0.5;
-        // Thicker near the cliffs, thinning out to sea.
-        let edge = 0.66 - 0.1 * smoothstep(-95.0, -10.0, dc);
-        let t = smoothstep(edge, edge + 0.025, v);
-        if t <= 0.0 {
-            return f32::MIN;
+        let h = self.height(x, z);
+        if h > 7.0 {
+            return 0.0;
         }
-        let top = self.shape(x, z).max(20.0)
-            * (0.55 + 0.35 * (fbm2(s ^ 9, x / 60.0, z / 60.0, 1) * 0.5 + 0.5));
-        let floor = (0.6 + dc * 0.08).max(-35.0);
-        floor + (top - floor) * t
+        let mut up = h;
+        for (dx, dz) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0), (0.7, 0.7), (-0.7, 0.7), (0.7, -0.7), (-0.7, -0.7)] {
+            up = up.max(self.height(x + dx * CLIFF_FOOT_M, z + dz * CLIFF_FOOT_M));
+        }
+        smoothstep(8.0, 20.0, up - h)
     }
 
     /// Distance to the nearest lake's shore, metres: 0 on its water,
@@ -1512,7 +1570,9 @@ impl Continent {
         } else {
             0.0
         };
-        let bank = bank.min(1.0 - road).min(1.0 - sea_face);
+        // Under a sea-cliff the shore is scree, not the beach's stones.
+        let foot = self.sea_cliff_foot(x, z);
+        let bank = bank.min(1.0 - road).min(1.0 - sea_face).min(1.0 - foot);
         let rest = (1.0 - road) * (1.0 - bank);
         let mut out = [0.0f32; MAX_SETS];
         for (r, w) in self.regions_at(x, z) {
@@ -1548,7 +1608,8 @@ impl Continent {
                             self.cut_talus(x, z)
                         } else {
                             0.0
-                        }))
+                        })
+                        .max(foot))
                         * (1.0 - cliff);
                     let top = (lf.top * (1.0 - cliff - talus)).max(0.0);
                     let open = (1.0 - cliff - talus - top).max(0.0);
@@ -2468,5 +2529,64 @@ mod tests {
         for w in p.windows(2) {
             assert!((w[1] - w[0]).abs() <= 0.8 + 1e-3);
         }
+    }
+
+    /// A town beside a river on a crest: the pad pulls the land to the
+    /// town centre's height, 4 m under the river. The river must still be
+    /// held by its banks all along, or the water window floods the town
+    /// (Valenport, 2026-12-11).
+    #[test]
+    fn a_river_past_a_low_town_stays_in_its_bed() {
+        let map: WorldMap = serde_json::from_str(
+            r##"{
+            "id": "t", "seed": 7, "bounds": [-1200, -1200, 1200, 1200],
+            "frame": {"x": "east", "z": "south", "sea_level_m": 0},
+            "land": {"blend_m": 120, "relief_scale_m": 900, "relief_octaves": 1,
+                     "shore_m": 250, "cliff_shore_m": 40},
+            "coast": [[-1150, -1150], [1150, -1150], [1150, 1150], [-1150, 1150]],
+            "regions": [{"id": "r", "name": "R", "levels": [1, 5], "biome": "r",
+                "outline": [[[-1200, -1200], [1200, -1200], [1200, 1200], [-1200, 1200]]],
+                "base_m": 30, "relief_m": 0, "cliffs": false, "colour": "#888888", "alpha": true}],
+            "ridges": [{"id": "crest", "line": [[-900, 0], [900, 0]], "height_m": 6, "half_width_m": 60}],
+            "rivers": [{"id": "v", "name": "V", "line": [[-800, 0], [800, 0]],
+                "width_m": 20, "depth_m": 2, "valley_m": 120}],
+            "lakes": [], "roads": [], "maps": [],
+            "places": [{"id": "town", "name": "Town", "kind": "settlement", "region": "r",
+                "at": [0, 170], "footprint_m": 150, "ground": "pad", "size": "town"}]
+        }"##,
+        )
+        .expect("map");
+        let c = Continent::new(map, None, 32.0);
+        let r = &c.rivers[0];
+        // Beyond the cut bank, the land stands over the water (the valley's
+        // own levee gives at least 0.2 m), so no water leaves the bed.
+        let edge = r.width_m * 0.5 + BANK_M;
+        let mut low_town = false;
+        for (k, p) in r.line.iter().enumerate() {
+            if p[0].abs() > 600.0 {
+                continue;
+            }
+            let water = r.surface[k];
+            low_town |= c.padded(p[0], p[1] + edge + 2.0) < water;
+            for side in [-1.0, 1.0] {
+                for d in [
+                    edge + 0.5,
+                    edge + LEVEE_TOP_M * 0.5,
+                    edge + LEVEE_TOP_M - 0.5,
+                ] {
+                    let h = c.height(p[0], p[1] + side * d);
+                    assert!(
+                        h >= water + 0.1,
+                        "the bank at ({}, {}) is {h:.2}, the river beside it {water:.2}",
+                        p[0],
+                        p[1] + side * d
+                    );
+                }
+            }
+        }
+        assert!(
+            low_town,
+            "the town's pad should lie under the river (the case to test)"
+        );
     }
 }
