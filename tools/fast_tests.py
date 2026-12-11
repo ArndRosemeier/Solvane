@@ -25,8 +25,8 @@ from concurrent.futures import ThreadPoolExecutor
 CRATES = ["solvane_rules", "solvane_sim", "solvane_coop", "solvane_areas", "solvane_game", "solvane_song"]
 LIMIT_S = 0.100
 # CI's build: the game's crates (rebuilt every run) and Engine with its wgpu (rebuilt whenever
-# the pin moves, nearly every merge) at opt-level 0, half the compile time; the rules stay at 1
-# (Cargo.toml). Other dependencies keep opt-level 3 and come from the cache.
+# the pin moves, nearly every merge) at opt-level 0, half the compile time.
+# Other dependencies keep opt-level 3 and come from the cache.
 FAST_BUILD = [
     "profile.dev.opt-level=0",
     "profile.dev.package.engine.opt-level=0",
