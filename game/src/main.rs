@@ -3144,7 +3144,15 @@ fn start_play(
                         .chain([(None, cam.indoors.clamp(0.0, 1.0))]),
                 );
                 apply_grade(world, &light, cam.indoors, &shift)?;
-                solvane_game::look::WaterTint::follow(world, &region_waters, parts.iter().copied());
+                let pocket_water = pocket_world
+                    .as_ref()
+                    .and_then(|pw| pw.plan().water_tint_at(eye.x, eye.z));
+                solvane_game::look::WaterTint::follow_with_override(
+                    world,
+                    &region_waters,
+                    parts.iter().copied(),
+                    pocket_water,
+                );
                 region_mist.follow(world, &continent, &region_mists, eye)?;
             }
             if let (Some(follow), Some(base)) = (air_follow.as_mut(), light.atmosphere.as_ref()) {
