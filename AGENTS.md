@@ -52,7 +52,7 @@ still load and play, unheard, so a missing file still fails. Do not mute in any 
 - **CI test budget: 2 minutes**, and Arnd counts the whole run. `python tools/fast_tests.py` is
   what CI runs: it times every test on its own and fails any over 100 ms, and the whole run past
   2 minutes. Never raise either limit to fit a test: make it lighter or make it slow.
-- **CI builds the game's crates at opt-level 0** (`solvane_rules` at 1, dependencies at 3), skips
+- **CI builds the game's crates at opt-level 0** (dependencies at 3), skips
   the examples (the slow job builds them) and checks out only what the fast tests read (no
   MetaHuman files, world bible or calibration but its crates' sources). A test that reads a new
   file outside that checkout fails in CI: add its folder to the sparse list in `ci.yml`.

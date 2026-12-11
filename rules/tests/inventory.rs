@@ -421,6 +421,7 @@ fn inventory_survives_a_save() {
 /// kit rolled for each class at its level (Uncommon) against the model kit.
 /// Watched red: worn_gear summing the off-hand weapon at full DPS.
 #[test]
+#[ignore = "slow: 200 ms here, over the 100 ms fast-test limit"]
 fn pin_worn_kit_matches_the_gear_model() {
     let r = rules();
     for lv in [20u32, 40] {
