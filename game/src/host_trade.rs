@@ -1,0 +1,344 @@
+//! The host's side of trading: vendors' tables, buying, selling, buying
+//! back and repairs.
+//!
+//! A vendor is a named person of `quests.json` with a `trade`
+//! (`economy.json` → `trades`). Their table is laid out by the rules
+//! (`Rules::vendor_stock`) for the Solvanic day and the town's market
+//! ([`Host::set_markets`]: its region's level band, a capital or not), and
+//! what is bought from it is gone until the next day. Prices come from the
+//! rules only ([`Rules::trade_mod`], `buy_price`, `sell_price`): a player
+//! never names a price, they name what they want ([`TradeOp`]).
+//!
+//! Every change to a player's things is still one `ItemOp` through
+//! `Inventory::apply`; this file only decides which op at which price.
+//! Things sold stay on the player's buy-back list (the last
+//! [`BUYBACK_KEPT`]), to be bought back at what the vendor paid.
+
+use super::{Event, Host, Refused};
+use crate::intent::PlayerId;
+use serde::{Deserialize, Serialize};
+use solvane_rules::inventory::{ItemOp, Loc, Thing};
+use solvane_rules::trade::{Market, Ware, DAY_S};
+use std::collections::BTreeMap;
+
+/// Things kept on a player's buy-back list.
+pub const BUYBACK_KEPT: usize = 12;
+
+/// How far from a vendor a player may trade, metres (a little more than
+/// talking, so a step back does not shut the window).
+pub const TRADE_M: f32 = super::TALK_M + 1.5;
+
+/// What a player asks of a vendor (a quests.json person id).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum TradeOp {
+    /// Buy `count` of ware `ware` (its index on the table).
+    Buy { vendor: String, ware: u32, count: u32 },
+    /// Sell `count` of the stack at `from`.
+    Sell { vendor: String, from: Loc, count: u32 },
+    /// Buy back entry `index` of the player's buy-back list.
+    BuyBack { vendor: String, index: u32 },
+    /// Mend one thing, or everything worn (`None`).
+    Repair { vendor: String, at: Option<Loc> },
+}
+
+impl TradeOp {
+    pub fn vendor(&self) -> &str {
+        match self {
+            TradeOp::Buy { vendor, .. }
+            | TradeOp::Sell { vendor, .. }
+            | TradeOp::BuyBack { vendor, .. }
+            | TradeOp::Repair { vendor, .. } => vendor,
+        }
+    }
+}
+
+/// A thing a player sold, and what they were paid for it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Sold {
+    pub thing: Thing,
+    pub count: u32,
+    pub price: u64,
+    pub durability: f32,
+}
+
+/// A vendor's table for one day.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Stall {
+    pub day: u64,
+    pub wares: Vec<Ware>,
+}
+
+/// Trading state on the host.
+#[derive(Default)]
+pub struct Trading {
+    markets: BTreeMap<String, Market>,
+    stalls: BTreeMap<String, Stall>,
+    buyback: BTreeMap<PlayerId, Vec<Sold>>,
+}
+
+/// A vendor as a player meets them now: who, and at what price modifier.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Counter {
+    pub vendor: String,
+    pub trade: String,
+    /// The price modifier (negative: cheaper to buy, better to sell).
+    pub m: f32,
+    /// The tier of the player's standing with the vendor's faction, and its name.
+    pub standing: Option<(String, String)>,
+}
+
+impl Host {
+    /// Each town's market (place id -> its region's level band, capital):
+    /// where vendors' tables come from.
+    pub fn set_markets(&mut self, markets: BTreeMap<String, Market>) {
+        self.trading.markets = markets;
+    }
+
+    /// Puts coin in `who`'s purse (demos and the cheat menu; a player
+    /// never asks for coin).
+    pub fn grant_coin(&mut self, who: PlayerId, copper: u64) {
+        if let Some(p) = self.players.get_mut(&who) {
+            let _ = p.inventory.apply(self.rules, ItemOp::Coin(copper));
+        }
+    }
+
+    /// The Solvanic day now (tables are laid out anew each day).
+    pub fn trade_day(&self) -> u64 {
+        (self.time_s() as f64 / DAY_S) as u64
+    }
+
+    /// Whether `who` may trade with `vendor` now, and at what price; the
+    /// line for the player if not.
+    pub fn counter(&self, who: PlayerId, vendor: &str) -> Result<Counter, String> {
+        let book = self.quests().ok_or("There is no one to trade with")?;
+        let person = book.person(vendor).ok_or(Refused::NoOne.message())?;
+        let trade = (person.trade.clone()).ok_or(format!("{} does not trade", person.name))?;
+        let p = self.player(who).ok_or(Refused::UnknownPlayer.message())?;
+        if p.dead_since.is_some() {
+            return Err(Refused::Dead.message().into());
+        }
+        let at = self.quest_person(vendor).ok_or(Refused::NoOne.message())?;
+        if (p.feet[0] - at[0]).hypot(p.feet[2] - at[2]) > TRADE_M {
+            return Err(format!("You are too far from {}", person.name));
+        }
+        let standing = person.faction.as_deref().map(|f| self.standing_of(who, f));
+        let m = (self.rules.trade_mod(standing, &p.kit.race))
+            .ok_or(format!("{} will not trade with you", person.name))?;
+        let standing = person.faction.as_deref().zip(standing).map(|(f, s)| {
+            let tier = self.rules.tier_of(s);
+            let name = self.rules.faction(f).map_or(f.to_string(), |d| d.name.clone());
+            (tier.id.clone(), format!("{name} {}", tier.consider))
+        });
+        Ok(Counter {
+            vendor: vendor.to_string(),
+            trade,
+            m,
+            standing,
+        })
+    }
+
+    /// `vendor`'s table today (laid out the first time it is asked for each day).
+    pub fn stall(&mut self, vendor: &str) -> Option<&Stall> {
+        let day = self.trade_day();
+        let fresh = self.trading.stalls.get(vendor).is_some_and(|s| s.day == day);
+        if !fresh {
+            let p = self.quests()?.person(vendor)?.clone();
+            let trade = p.trade.as_deref()?;
+            let market = *self.trading.markets.get(&p.town)?;
+            match self.rules.vendor_stock(trade, vendor, market, day) {
+                Ok(wares) => {
+                    self.trading
+                        .stalls
+                        .insert(vendor.to_string(), Stall { day, wares });
+                }
+                Err(e) => {
+                    eprintln!("solvane: {vendor}'s table: {e}");
+                    return None;
+                }
+            }
+        }
+        self.trading.stalls.get(vendor)
+    }
+
+    /// `vendor`'s table as it was last laid out (for views; see [`Host::stall`]).
+    pub fn stall_now(&self, vendor: &str) -> Option<&Stall> {
+        self.trading.stalls.get(vendor)
+    }
+
+    /// What `who` sold lately, newest first.
+    pub fn buyback(&self, who: PlayerId) -> &[Sold] {
+        self.trading.buyback.get(&who).map_or(&[], |v| v.as_slice())
+    }
+
+    fn trade_refused(&mut self, who: PlayerId, why: String) {
+        self.emit(Event::TradeRefused { who, why });
+    }
+
+    pub(super) fn trade(&mut self, who: PlayerId, op: TradeOp) {
+        let counter = match self.counter(who, op.vendor()) {
+            Ok(c) => c,
+            Err(why) => return self.trade_refused(who, why),
+        };
+        let rules = self.rules;
+        let level = self.players.get(&who).map_or(1, |p| p.kit.level);
+        let (item_op, said, after) = match &op {
+            TradeOp::Buy { vendor, ware, count } => {
+                let Some(stall) = self.stall(vendor) else {
+                    return self.trade_refused(who, "There is nothing for sale".into());
+                };
+                let Some(w) = stall.wares.get(*ware as usize).cloned() else {
+                    return self.trade_refused(who, "That is no longer for sale".into());
+                };
+                if w.left.is_some_and(|l| l < *count) || *count == 0 {
+                    return self.trade_refused(who, "That is no longer for sale".into());
+                }
+                let value = match rules.ware_value(&w, level) {
+                    Ok(v) => v,
+                    Err(e) => return self.trade_refused(who, e.0),
+                };
+                let thing = match &w.thing {
+                    Thing::Bag(_) => match rules.vendor_bag(level) {
+                        Ok(b) => Thing::Bag(b),
+                        Err(e) => return self.trade_refused(who, e.0),
+                    },
+                    t => t.clone(),
+                };
+                let price = rules.buy_price(value, *count, counter.m);
+                let name = thing.name().to_string();
+                (
+                    ItemOp::Buy {
+                        thing,
+                        count: *count,
+                        price,
+                    },
+                    name,
+                    After::Bought {
+                        ware: *ware,
+                        count: *count,
+                    },
+                )
+            }
+            TradeOp::Sell { from, count, .. } => {
+                let Some(s) = self.players.get(&who).and_then(|p| p.inventory.get(*from)) else {
+                    return self.trade_refused(who, "There is nothing there".into());
+                };
+                let count = (*count).min(s.count).max(1);
+                let price = rules.sell_price(s.thing.value(), count, counter.m);
+                let sold = Sold {
+                    thing: s.thing.clone(),
+                    count,
+                    price,
+                    durability: s.durability,
+                };
+                (
+                    ItemOp::Sell {
+                        from: *from,
+                        count,
+                        price,
+                    },
+                    sold.thing.name().to_string(),
+                    After::Sold(sold),
+                )
+            }
+            TradeOp::BuyBack { index, .. } => {
+                let Some(s) = self.buyback(who).get(*index as usize).cloned() else {
+                    return self.trade_refused(who, "That is gone".into());
+                };
+                (
+                    ItemOp::Buy {
+                        thing: s.thing.clone(),
+                        count: s.count,
+                        price: s.price,
+                    },
+                    s.thing.name().to_string(),
+                    After::BoughtBack(*index as usize, s.durability),
+                )
+            }
+            TradeOp::Repair { at, .. } => {
+                if !rules.trade(&counter.trade).is_ok_and(|t| t.repairs) {
+                    return self.trade_refused(who, "This vendor does not mend things".into());
+                }
+                let op = match at {
+                    Some(at) => ItemOp::Repair { at: *at },
+                    None => ItemOp::RepairAll,
+                };
+                (op, String::new(), After::Repaired)
+            }
+        };
+        let Some(p) = self.players.get_mut(&who) else {
+            return;
+        };
+        let done = match p.inventory.apply(rules, item_op) {
+            Ok(d) => d,
+            Err(why) => return self.emit(Event::ItemRefused { who, why }),
+        };
+        let mut worn_changed = done.worn_changed;
+        match after {
+            After::Bought { ware, count } => {
+                // A bag goes straight onto the back when a bag slot is free.
+                if let Some(id) = done.added {
+                    let inv = &mut p.inventory;
+                    let is_bag = inv
+                        .find(id)
+                        .and_then(|l| inv.get(l))
+                        .is_some_and(|s| matches!(s.thing, Thing::Bag(_)));
+                    if is_bag {
+                        let free = (0..inv.bag_slots() as u8).find(|b| inv.get(Loc::BagSlot(*b)).is_none());
+                        if let (Some(b), Some(from)) = (free, inv.find(id)) {
+                            let _ = inv.apply(
+                                rules,
+                                ItemOp::Move {
+                                    from,
+                                    to: Loc::BagSlot(b),
+                                },
+                            );
+                        }
+                    }
+                }
+                if let Some(w) = (self.trading.stalls.get_mut(&counter.vendor))
+                    .and_then(|s| s.wares.get_mut(ware as usize))
+                {
+                    if let Some(l) = &mut w.left {
+                        *l = l.saturating_sub(count);
+                    }
+                }
+            }
+            After::Sold(s) => {
+                let list = self.trading.buyback.entry(who).or_default();
+                list.insert(0, s);
+                list.truncate(BUYBACK_KEPT);
+            }
+            After::BoughtBack(i, durability) => {
+                // It comes back as worn as it went.
+                if let Some(id) = done.added {
+                    if let Some(at) = p.inventory.find(id) {
+                        p.inventory.set_durability(at, durability);
+                    }
+                }
+                let list = self.trading.buyback.entry(who).or_default();
+                if i < list.len() {
+                    list.remove(i);
+                }
+            }
+            After::Repaired => worn_changed |= done.coin != 0,
+        }
+        if worn_changed {
+            self.refit(who);
+        }
+        self.quest_items(who);
+        self.emit(Event::Traded {
+            who,
+            vendor: counter.vendor,
+            what: said,
+            coin: done.coin,
+        });
+    }
+}
+
+/// What a trade does once the item op went through.
+enum After {
+    Bought { ware: u32, count: u32 },
+    Sold(Sold),
+    BoughtBack(usize, f32),
+    Repaired,
+}

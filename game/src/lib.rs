@@ -82,6 +82,8 @@ pub mod town_cats;
 pub mod town_uses;
 pub mod towns;
 pub mod townsfolk;
+pub mod trade_check;
+pub mod trade_ui;
 pub mod view;
 pub mod weather;
 pub mod wildlife;

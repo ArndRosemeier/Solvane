@@ -54,6 +54,9 @@ pub mod sleep;
 mod swim;
 #[path = "host_xp.rs"]
 mod xp;
+#[path = "host_trade.rs"]
+pub mod trade;
+pub use trade::{Sold, Stall, TradeOp, BUYBACK_KEPT, TRADE_M};
 pub use climb::{yaw_into_wall, Climbing};
 pub use items::{
     player_may, sheet_for, starting_inventory, upgrades, Corpse, CORPSE_LOOT_S, LOOT_RANGE_M,
@@ -370,6 +373,19 @@ pub enum Event {
         who: PlayerId,
         why: String,
     },
+    /// `who` bought, sold, bought back or had mended something at `vendor`
+    /// (`what` names it; `coin`: copper paid out (-) or taken in (+)).
+    Traded {
+        who: PlayerId,
+        vendor: String,
+        what: String,
+        coin: i64,
+    },
+    /// A trade was turned down; a line for the player says why.
+    TradeRefused {
+        who: PlayerId,
+        why: String,
+    },
     /// An item op was turned down.
     ItemRefused {
         who: PlayerId,
@@ -662,6 +678,8 @@ pub struct Host {
     quest_book: Option<std::sync::Arc<solvane_rules::quests::QuestBook>>,
     quest_people: BTreeMap<String, [f32; 3]>,
     quest_places: Vec<quests::QuestPlace>,
+    /// Vendors' tables, the towns' markets and buy-back lists (host_trade.rs).
+    trading: trade::Trading,
     /// Camps that sleep while no player is near, and whether they sleep
     /// now (host_sleep.rs); the mobs put away with them.
     sleepy: BTreeMap<usize, bool>,
@@ -736,6 +754,7 @@ impl Host {
             net_events: None,
             quest_book: None,
             quest_people: BTreeMap::new(),
+            trading: trade::Trading::default(),
             quest_places: vec![],
             sleepy: BTreeMap::new(),
             dozing: Default::default(),
@@ -1366,6 +1385,7 @@ impl Host {
             Intent::Ask { person, keyword } => self.ask(who, &person, &keyword),
             Intent::AcceptQuest(quest) => self.accept_quest(who, &quest),
             Intent::AbandonQuest(quest) => self.abandon_quest(who, &quest),
+            Intent::Trade(op) => self.trade(who, op),
             Intent::Item(op) => {
                 if items::player_may(&op) {
                     self.item_op(who, op);

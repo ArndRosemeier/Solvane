@@ -160,12 +160,13 @@ fn clear_spot(plan: &TownPlan, spot: [f64; 3]) -> [f64; 3] {
 }
 
 fn post_spot_raw(plan: &TownPlan, post: &str) -> Option<[f64; 3]> {
+    let (kind, nth) = solvane_rules::quests::post_kind(post)?;
     let c = plan.centre;
     let near_centre = |x: f64, z: f64| (x - c[0]).hypot(z - c[1]);
     let building = |kind: BuildingKind| {
-        let b = (plan.buildings.iter())
-            .filter(|b| b.kind == kind)
-            .min_by(|a, b| near_centre(a.cx, a.cz).total_cmp(&near_centre(b.cx, b.cz)))?;
+        let mut all: Vec<_> = plan.buildings.iter().filter(|b| b.kind == kind).collect();
+        all.sort_by(|a, b| near_centre(a.cx, a.cz).total_cmp(&near_centre(b.cx, b.cz)));
+        let b = all.get(nth - 1)?;
         // Out before the door, a little to its side, facing the street.
         let [x, z, yaw] = b.door;
         let (side_x, side_z) = (-yaw.sin(), yaw.cos());
@@ -176,14 +177,14 @@ fn post_spot_raw(plan: &TownPlan, post: &str) -> Option<[f64; 3]> {
         ])
     };
     let fixture = |kind: FixtureKind| {
-        let f = (plan.fixtures.iter())
-            .filter(|f| f.kind == kind)
-            .min_by(|a, b| near_centre(a.x, a.z).total_cmp(&near_centre(b.x, b.z)))?;
+        let mut all: Vec<_> = plan.fixtures.iter().filter(|f| f.kind == kind).collect();
+        all.sort_by(|a, b| near_centre(a.x, a.z).total_cmp(&near_centre(b.x, b.z)));
+        let f = all.get(nth - 1)?;
         // Beside it, facing away from it (towards whoever comes to talk).
         let (dx, dz) = (f.yaw.cos(), f.yaw.sin());
         Some([f.x - dz * 1.5, f.z + dx * 1.5, f.yaw + std::f64::consts::PI])
     };
-    match post {
+    match kind {
         "inn" => building(BuildingKind::Inn),
         "hall" => building(BuildingKind::Hall),
         "temple" => building(BuildingKind::Temple),
@@ -195,7 +196,7 @@ fn post_spot_raw(plan: &TownPlan, post: &str) -> Option<[f64; 3]> {
         "house" => building(BuildingKind::House),
         "well" => fixture(FixtureKind::Well),
         "stall" => fixture(FixtureKind::Stall),
-        "market" => {
+        "market" if nth == 1 => {
             // At the market's edge nearest a stall, facing the middle.
             let s = (plan.fixtures.iter())
                 .filter(|f| f.kind == FixtureKind::Stall)
@@ -211,7 +212,7 @@ fn post_spot_raw(plan: &TownPlan, post: &str) -> Option<[f64; 3]> {
             Some([x, z, (c[1] - z).atan2(c[0] - x)])
         }
         "gate" => {
-            let g = plan.wall.as_ref()?.gates.first()?;
+            let g = plan.wall.as_ref()?.gates.get(nth - 1)?;
             // Inside the gate, at the road's side, facing the road.
             let (dx, dz) = (g.angle.cos(), g.angle.sin());
             let (x, z) = (g.x - dx * 5.0 - dz * 2.6, g.z - dz * 5.0 + dx * 2.6);
@@ -660,3 +661,4 @@ mod tests {
         }
     }
 }
+

@@ -344,6 +344,16 @@ impl Inventory {
         ItemId(self.id_base + self.next)
     }
 
+    /// Sets the durability of gear at `at` (a thing bought back comes back
+    /// as worn as it went), within `0..=max`.
+    pub fn set_durability(&mut self, at: Loc, durability: f32) {
+        if let Ok(Some(s)) = self.place(at) {
+            if s.thing.gear().is_some() {
+                s.durability = durability.max(0.0);
+            }
+        }
+    }
+
     pub fn coin(&self) -> u64 {
         self.coin
     }

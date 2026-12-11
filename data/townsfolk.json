@@ -1,5 +1,5 @@
 {
-  "note": "The people who stand in towns. Arnd's rule (2026-12-11): no simulated daily life and no fluff people, no ambient town bands; every person a town shows has a function in play (today: the quests' named people of data/world/<world>/quests.json) and simply stands at their post with a plain idle. It holds until there is an utterly robust NPC behaviour pass. game/src/townsfolk.rs dresses them. `peoples`: whose base bodies dress the people of a town, by the map's culture. `colours`: a dye per garment where a look names none. `poses`: stances a person may hold, each one still idle clip (Mixamo library, assets/mixamo/clips.pack, or the RBStudio pack); `idle` is the base body's own. `givers`: the named people of quests.json, how they are dressed and stand.",
+  "note": "The people who stand in towns. Arnd's rule (2026-12-11): no simulated daily life and no fluff people, no ambient town bands; every person a town shows has a function in play (the named people of data/world/<world>/quests.json: quest givers, and vendors, who name a trade) and simply stands at their post with a plain idle. It holds until there is an utterly robust NPC behaviour pass. game/src/townsfolk.rs dresses them. `peoples`: whose base bodies dress the people of a town, by the map's culture. `colours`: a dye per garment where a look names none. `poses`: stances a person may hold, each one still idle clip (Mixamo library, assets/mixamo/clips.pack, or the RBStudio pack); `idle` is the base body's own. `givers`: the named people of quests.json, how they are dressed and stand.",
   "peoples": {
     "human": "human",
     "coastal": "human",
@@ -114,6 +114,254 @@
       },
       "hair": "#332113",
       "pose": "guard"
+    },
+    "odran_flint": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-jerkin"
+      ],
+      "colours": {
+        "med-tunic": "#6b5a44",
+        "med-jerkin": "#4a3322",
+        "med-hose": "#3b3530"
+      },
+      "hair": "#2a1a10",
+      "pose": "idle"
+    },
+    "wenna_tallow": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "medieval-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-tunic": "#a8843f",
+        "med-mantle": "#3f4a5a"
+      },
+      "hair": "#4a3020",
+      "pose": "idle"
+    },
+    "cassia_rook": {
+      "wear": [
+        "briefs",
+        "wizard-robe",
+        "med-belt",
+        "leather-boots"
+      ],
+      "colours": {
+        "wizard-robe": "#6b5a44"
+      },
+      "hair": "#6b5a44",
+      "pose": "idle"
+    },
+    "pell_harrow": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots"
+      ],
+      "colours": {
+        "med-tunic": "#5f6b3a"
+      },
+      "hair": "#8a6a3a",
+      "pose": "idle"
+    },
+    "ivo_ashgrove": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-jerkin",
+        "med-hose",
+        "med-belt",
+        "leather-boots"
+      ],
+      "colours": {
+        "med-tunic": "#55606a",
+        "med-jerkin": "#5b3f26"
+      },
+      "hair": "#170f0a",
+      "pose": "idle"
+    },
+    "bertram_cobblewick": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-jerkin"
+      ],
+      "colours": {
+        "med-tunic": "#6b5a44",
+        "med-jerkin": "#4a3322",
+        "med-hose": "#3b3530"
+      },
+      "hair": "#a08060",
+      "pose": "idle"
+    },
+    "posy_underbough": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots"
+      ],
+      "colours": {
+        "med-tunic": "#b9a27a"
+      },
+      "hair": "#5b4030",
+      "pose": "idle"
+    },
+    "tamsin_reedwater": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "medieval-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-tunic": "#cdbb98",
+        "med-mantle": "#4b5a3a"
+      },
+      "hair": "#3b2618",
+      "pose": "idle"
+    },
+    "ghorza_ironhide": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-jerkin"
+      ],
+      "colours": {
+        "med-tunic": "#6b5a44",
+        "med-jerkin": "#4a3322",
+        "med-hose": "#3b3530"
+      },
+      "hair": "#2a1a10",
+      "pose": "idle"
+    },
+    "krag_ashmaw": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots"
+      ],
+      "colours": {
+        "med-tunic": "#8a4b2e"
+      },
+      "hair": "#4a3020",
+      "pose": "idle"
+    },
+    "uzga_hidecutter": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "medieval-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-tunic": "#5f6b3a",
+        "med-mantle": "#6a5a3a"
+      },
+      "hair": "#6b5a44",
+      "pose": "idle"
+    },
+    "hilde_brennan": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-jerkin"
+      ],
+      "colours": {
+        "med-tunic": "#6b5a44",
+        "med-jerkin": "#4a3322",
+        "med-hose": "#3b3530"
+      },
+      "hair": "#8a6a3a",
+      "pose": "idle"
+    },
+    "corwin_fletch": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-jerkin",
+        "med-hose",
+        "med-belt",
+        "leather-boots"
+      ],
+      "colours": {
+        "med-tunic": "#4f5d73",
+        "med-jerkin": "#5b3f26"
+      },
+      "hair": "#170f0a",
+      "pose": "idle"
+    },
+    "maudie_pike": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots"
+      ],
+      "colours": {
+        "med-tunic": "#b9a27a"
+      },
+      "hair": "#a08060",
+      "pose": "idle"
+    },
+    "jory_penhallow": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots"
+      ],
+      "colours": {
+        "med-tunic": "#cdbb98"
+      },
+      "hair": "#5b4030",
+      "pose": "idle"
+    },
+    "edda_kettle": {
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-jerkin"
+      ],
+      "colours": {
+        "med-tunic": "#6b5a44",
+        "med-jerkin": "#4a3322",
+        "med-hose": "#3b3530"
+      },
+      "hair": "#3b2618",
+      "pose": "idle"
     }
   }
 }

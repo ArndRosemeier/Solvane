@@ -81,6 +81,9 @@ pub enum Intent {
     Augment { ability: String, picks: Vec<String> },
     /// Arrange the action bars (`solvane_rules::bars`). Out of a fight only.
     SetBars(Box<solvane_rules::bars::ActionBars>),
+    /// Buy, sell, buy back or mend at a vendor standing near (the host sets
+    /// every price).
+    Trade(crate::host::TradeOp),
     /// Move, split, equip, unequip or destroy one of the player's things.
     Item(solvane_rules::inventory::ItemOp),
 }
