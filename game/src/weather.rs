@@ -1039,6 +1039,11 @@ impl WeatherSystem {
         self.override_kind
     }
 
+    /// Forces a weather (the cheat menu), or `None` for the regions' own.
+    pub fn set_override(&mut self, kind: Option<WeatherOverride>) {
+        self.override_kind = kind;
+    }
+
     pub fn last_state(&self) -> WeatherState {
         self.last_state
     }

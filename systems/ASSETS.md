@@ -11,7 +11,7 @@ lists every missing file (`game/src/main.rs` `check_assets`, `character::missing
 | `assets/metahuman/garments/<id>.glb/.json` | the garments fitted to that player | Actors `mh-export.mjs` | Epic MetaHuman (fitted to it) |
 | `assets/metahuman/peoples/<people>-<f\|m>/` | the 20 people bases: `character.glb`, `look.json`, `hair/`, `garments/` | Actors (wardrobe thread) | Epic MetaHuman |
 | `assets/mixamo/clips.pack` | the combat clips, encrypted | `pack_clips` from PrivateAssets `mixamo/clips/` | Adobe Mixamo, game use only |
-| `assets/rbstudio/clips.pack` | the townsfolk's work clips, encrypted | `tools/clips/rbstudio_clips.py` + `pack_clips` from PrivateAssets `fab-rbstudio-survivors/` | RBStudio on Fab (Standard License), inside the game only |
+| `assets/rbstudio/clips.pack` | work clips (humanoid mobs, the towns' people's stances), encrypted | `tools/clips/rbstudio_clips.py` + `pack_clips` from PrivateAssets `fab-rbstudio-survivors/` | RBStudio on Fab (Standard License), inside the game only |
 | `assets/sounds/<set>_<n>.ogg` (+ `manifest.json`) | every sound effect, in sets of variants | `tools/sounds/make.py` (Seed Audio through OpenRouter); see [`SOUNDS.md`](SOUNDS.md) | generated for this project, provider's terms |
 
 Licence notes: [`assets/README.md`](../assets/README.md), `assets/metahuman/LICENSE.md`,

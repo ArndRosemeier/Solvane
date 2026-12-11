@@ -1214,7 +1214,7 @@ mod tests {
         for kind in wild.file.kinds.keys() {
             let at = wild.find(kind, from, 4000.0).expect("a known kind");
             let at = at.unwrap_or_else(|| panic!("no {kind} within 4 km of the start"));
-            eprintln!("{kind}: {:.0} m from the start", at.distance(from));
+            crate::glog!("{kind}: {:.0} m from the start", at.distance(from));
         }
         assert!(wild.find("unicorns", from, 100.0).is_err());
     }

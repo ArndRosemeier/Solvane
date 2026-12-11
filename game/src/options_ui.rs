@@ -272,11 +272,10 @@ impl OptionsUi {
             }
             2 => {
                 let s = &mut o.sound;
-                let rows: [(&str, &str, &mut f32); 7] = [
+                let rows: [(&str, &str, &mut f32); 6] = [
                     ("opt_master", "Master", &mut s.master),
                     ("opt_soundtrack", "Music", &mut s.soundtrack),
                     ("opt_bard", "Bard songs", &mut s.bard),
-                    ("opt_musicians", "Town musicians", &mut s.musicians),
                     (
                         "opt_effects",
                         "Effects (fights, steps, spells)",
@@ -311,11 +310,6 @@ impl OptionsUi {
                     left,
                     top + 300.0,
                     "Bard songs: your own and your friends' weaving.",
-                );
-                note(
-                    left,
-                    top + 320.0,
-                    "Town musicians play among the world's sounds.",
                 );
             }
             3 => self.controls(&ui, frame, o, left, right, top, col_w),
@@ -480,7 +474,7 @@ impl OptionsUi {
         ui.label(
             pos2(left, fixed_y),
             Align2::LEFT_TOP,
-            "Fixed: Escape menu / clear target, ` auto-attack, Ctrl+Enter full screen, right mouse turns, left mouse looks round.",
+            "Fixed: Escape menu / clear target, ` auto-attack, Ctrl+Enter full screen, Ctrl+Shift+F12 cheats, right mouse turns, left mouse looks round.",
             "quiet",
         );
     }
