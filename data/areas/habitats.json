@@ -18,7 +18,7 @@
       0,
       0.35
     ],
-    "territory_m": 160,
+    "territory_m": 120,
     "way": "herd",
     "active": [
       "always"
@@ -42,7 +42,7 @@
       0,
       0.4
     ],
-    "territory_m": 160,
+    "territory_m": 120,
     "way": "herd",
     "active": [
       "always"
@@ -65,7 +65,7 @@
       0,
       0.45
     ],
-    "territory_m": 100,
+    "territory_m": 75,
     "way": "herd",
     "active": [
       "always"
@@ -83,7 +83,7 @@
       0,
       0.3
     ],
-    "territory_m": 150,
+    "territory_m": 112,
     "way": "ambush",
     "active": [
       "always"
@@ -110,7 +110,7 @@
       0,
       0.4
     ],
-    "territory_m": 450,
+    "territory_m": 338,
     "way": "pack",
     "active": [
       "always"
@@ -130,7 +130,7 @@
       0,
       0.45
     ],
-    "territory_m": 400,
+    "territory_m": 300,
     "way": "pack",
     "active": [
       "always"
@@ -154,7 +154,7 @@
       0,
       0.4
     ],
-    "territory_m": 380,
+    "territory_m": 285,
     "way": "pack",
     "active": [
       "always"
@@ -178,7 +178,7 @@
       0,
       0.25
     ],
-    "territory_m": 700,
+    "territory_m": 525,
     "way": "pack",
     "active": [
       "always"
@@ -202,7 +202,7 @@
       0,
       0.6
     ],
-    "territory_m": 450,
+    "territory_m": 338,
     "way": "loner",
     "active": [
       "always"
@@ -226,7 +226,7 @@
       0,
       0.6
     ],
-    "territory_m": 500,
+    "territory_m": 375,
     "way": "loner",
     "active": [
       "always"
@@ -252,7 +252,7 @@
       0,
       0.45
     ],
-    "territory_m": 600,
+    "territory_m": 450,
     "way": "loner",
     "active": [
       "always"
@@ -277,7 +277,7 @@
       0,
       0.2
     ],
-    "territory_m": 500,
+    "territory_m": 375,
     "way": "camp",
     "active": [
       "always"
@@ -300,7 +300,7 @@
       0,
       0.2
     ],
-    "territory_m": 400,
+    "territory_m": 300,
     "way": "camp",
     "active": [
       "always"
@@ -324,7 +324,7 @@
       0,
       0.4
     ],
-    "territory_m": 350,
+    "territory_m": 262,
     "way": "pack",
     "active": [
       "always"
@@ -346,7 +346,7 @@
       0,
       0.4
     ],
-    "territory_m": 400,
+    "territory_m": 300,
     "way": "pack",
     "active": [
       "always"
@@ -367,7 +367,7 @@
       0,
       0.4
     ],
-    "territory_m": 220,
+    "territory_m": 165,
     "way": "haunt",
     "active": [
       "night"
@@ -388,7 +388,7 @@
       0,
       0.4
     ],
-    "territory_m": 300,
+    "territory_m": 225,
     "way": "haunt",
     "active": [
       "night"
@@ -409,7 +409,7 @@
       0,
       0.45
     ],
-    "territory_m": 350,
+    "territory_m": 262,
     "way": "haunt",
     "active": [
       "night"
@@ -432,7 +432,7 @@
       0,
       0.35
     ],
-    "territory_m": 250,
+    "territory_m": 188,
     "way": "perch",
     "active": [
       "dusk"
@@ -452,7 +452,7 @@
       0,
       0.25
     ],
-    "territory_m": 200,
+    "territory_m": 150,
     "way": "ambush",
     "active": [
       "day"
@@ -474,7 +474,7 @@
       0,
       0.2
     ],
-    "territory_m": 500,
+    "territory_m": 375,
     "way": "camp",
     "active": [
       "always"
@@ -494,7 +494,7 @@
       0,
       0.4
     ],
-    "territory_m": 300,
+    "territory_m": 225,
     "way": "haunt",
     "active": [
       "night"
@@ -516,7 +516,7 @@
       0,
       0.35
     ],
-    "territory_m": 900,
+    "territory_m": 675,
     "way": "loner",
     "active": [
       "day"
@@ -536,7 +536,7 @@
       0,
       0.45
     ],
-    "territory_m": 120,
+    "territory_m": 90,
     "way": "ambush",
     "active": [
       "night",
@@ -557,7 +557,7 @@
       0,
       0.45
     ],
-    "territory_m": 300,
+    "territory_m": 225,
     "way": "ambush",
     "active": [
       "night"
@@ -578,7 +578,7 @@
       0.05,
       0.6
     ],
-    "territory_m": 350,
+    "territory_m": 262,
     "way": "perch",
     "active": [
       "day"
@@ -599,7 +599,7 @@
       0,
       0.45
     ],
-    "territory_m": 300,
+    "territory_m": 225,
     "way": "haunt",
     "active": [
       "night"
@@ -620,7 +620,7 @@
       0,
       0.4
     ],
-    "territory_m": 600,
+    "territory_m": 450,
     "way": "loner",
     "active": [
       "day"
@@ -641,7 +641,7 @@
       0.05,
       0.6
     ],
-    "territory_m": 800,
+    "territory_m": 600,
     "way": "perch",
     "active": [
       "dusk"
@@ -663,7 +663,7 @@
       0,
       0.35
     ],
-    "territory_m": 900,
+    "territory_m": 675,
     "way": "loner",
     "active": [
       "day"
@@ -684,7 +684,7 @@
       0,
       0.2
     ],
-    "territory_m": 400,
+    "territory_m": 300,
     "way": "loner",
     "active": [
       "day"
@@ -705,7 +705,7 @@
       0,
       0.8
     ],
-    "territory_m": 400,
+    "territory_m": 300,
     "way": "perch",
     "active": [
       "day"
@@ -725,7 +725,7 @@
       0,
       0.8
     ],
-    "territory_m": 1500,
+    "territory_m": 1125,
     "way": "perch",
     "active": [
       "day"
@@ -747,7 +747,7 @@
       0,
       0.35
     ],
-    "territory_m": 250,
+    "territory_m": 188,
     "way": "ambush",
     "active": [
       "always"
@@ -769,7 +769,7 @@
       0,
       0.5
     ],
-    "territory_m": 250,
+    "territory_m": 188,
     "way": "ambush",
     "active": [
       "always"
@@ -791,7 +791,7 @@
       0,
       0.5
     ],
-    "territory_m": 500,
+    "territory_m": 375,
     "way": "ambush",
     "active": [
       "night"
@@ -812,7 +812,7 @@
       0,
       0.6
     ],
-    "territory_m": 200,
+    "territory_m": 150,
     "way": "herd",
     "active": [
       "night"
@@ -834,7 +834,7 @@
       0,
       0.8
     ],
-    "territory_m": 700,
+    "territory_m": 525,
     "way": "perch",
     "active": [
       "day"
@@ -854,7 +854,7 @@
       0,
       1.0
     ],
-    "territory_m": 3000,
+    "territory_m": 2250,
     "way": "perch",
     "active": [
       "day"
@@ -878,7 +878,7 @@
       0,
       0.6
     ],
-    "territory_m": 400,
+    "territory_m": 300,
     "way": "haunt",
     "active": [
       "night"
@@ -900,7 +900,7 @@
       0,
       0.3
     ],
-    "territory_m": 400,
+    "territory_m": 300,
     "way": "haunt",
     "active": [
       "night"
@@ -921,7 +921,7 @@
       0,
       0.3
     ],
-    "territory_m": 500,
+    "territory_m": 375,
     "way": "ambush",
     "active": [
       "dusk",
@@ -944,7 +944,7 @@
       0,
       0.4
     ],
-    "territory_m": 350,
+    "territory_m": 262,
     "way": "pack",
     "active": [
       "dusk",
@@ -966,7 +966,7 @@
       0,
       0.4
     ],
-    "territory_m": 200,
+    "territory_m": 150,
     "way": "herd",
     "active": [
       "night"
@@ -987,7 +987,7 @@
       0,
       0.2
     ],
-    "territory_m": 200,
+    "territory_m": 150,
     "way": "loner",
     "active": [
       "always"
@@ -1009,7 +1009,7 @@
       0,
       0.5
     ],
-    "territory_m": 250,
+    "territory_m": 188,
     "way": "loner",
     "active": [
       "night"
@@ -1032,7 +1032,7 @@
       0,
       0.3
     ],
-    "territory_m": 500,
+    "territory_m": 375,
     "way": "camp",
     "active": [
       "always"
@@ -1053,7 +1053,7 @@
       0,
       0.5
     ],
-    "territory_m": 400,
+    "territory_m": 300,
     "way": "pack",
     "active": [
       "always"
@@ -1073,7 +1073,7 @@
       0,
       0.35
     ],
-    "territory_m": 1500,
+    "territory_m": 1125,
     "way": "den",
     "active": [
       "night"
@@ -1094,7 +1094,7 @@
       0,
       0.6
     ],
-    "territory_m": 1500,
+    "territory_m": 1125,
     "way": "den",
     "active": [
       "night"
@@ -1116,7 +1116,7 @@
       0,
       0.4
     ],
-    "territory_m": 500,
+    "territory_m": 375,
     "way": "loner",
     "active": [
       "night"
@@ -1138,7 +1138,7 @@
       0,
       0.45
     ],
-    "territory_m": 600,
+    "territory_m": 450,
     "way": "loner",
     "active": [
       "day"
@@ -1160,7 +1160,7 @@
       0,
       0.25
     ],
-    "territory_m": 300,
+    "territory_m": 225,
     "way": "ambush",
     "active": [
       "always"
@@ -1181,7 +1181,7 @@
       0,
       0.2
     ],
-    "territory_m": 400,
+    "territory_m": 300,
     "way": "ambush",
     "active": [
       "day"
@@ -1202,7 +1202,7 @@
       0,
       0.4
     ],
-    "territory_m": 500,
+    "territory_m": 375,
     "way": "loner",
     "active": [
       "always"
@@ -1223,7 +1223,7 @@
       0,
       0.3
     ],
-    "territory_m": 150,
+    "territory_m": 112,
     "way": "herd",
     "active": [
       "always"
@@ -1248,7 +1248,7 @@
       0,
       0.2
     ],
-    "territory_m": 600,
+    "territory_m": 450,
     "way": "camp",
     "active": [
       "always"
@@ -1272,7 +1272,7 @@
       0,
       0.4
     ],
-    "territory_m": 400,
+    "territory_m": 300,
     "way": "ambush",
     "active": [
       "always"
@@ -1295,7 +1295,7 @@
       0,
       0.35
     ],
-    "territory_m": 500,
+    "territory_m": 375,
     "way": "patrol",
     "active": [
       "day",
@@ -1319,7 +1319,7 @@
       0,
       0.35
     ],
-    "territory_m": 450,
+    "territory_m": 338,
     "way": "patrol",
     "active": [
       "day",
@@ -1343,7 +1343,7 @@
       0,
       0.4
     ],
-    "territory_m": 500,
+    "territory_m": 375,
     "way": "patrol",
     "active": [
       "always"
@@ -1366,7 +1366,7 @@
       0,
       0.2
     ],
-    "territory_m": 700,
+    "territory_m": 525,
     "way": "camp",
     "active": [
       "always"
@@ -1390,7 +1390,7 @@
       0,
       0.2
     ],
-    "territory_m": 600,
+    "territory_m": 450,
     "way": "camp",
     "active": [
       "always"
@@ -1413,7 +1413,7 @@
       0,
       0.4
     ],
-    "territory_m": 400,
+    "territory_m": 300,
     "way": "ambush",
     "active": [
       "always"
@@ -1439,7 +1439,7 @@
       0,
       0.2
     ],
-    "territory_m": 700,
+    "territory_m": 525,
     "way": "camp",
     "active": [
       "always"
@@ -1462,7 +1462,7 @@
       0,
       0.4
     ],
-    "territory_m": 500,
+    "territory_m": 375,
     "way": "patrol",
     "active": [
       "always"
@@ -1485,7 +1485,7 @@
       0,
       0.4
     ],
-    "territory_m": 500,
+    "territory_m": 375,
     "way": "patrol",
     "active": [
       "always"

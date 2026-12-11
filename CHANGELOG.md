@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.241 (2026-12-11)
+- **Sundered Coast: headlands, bays and sea stacks** (recipe `coast.ragged_m`): the sea-cliff line wanders in and out, lone basalt stacks stand off it, a broken rock shelf at the cliff foot breaks the surf, and cliff and stack faces are rock right down to the water. Fallen marble columns lie in the shallows too.
+- **Ashen Marches**: birch crowns olive-yellow instead of rust; burnt patches fade into the ash with frayed edges (recipe `ground.scrub_edge`).
+- **Valenport**: blocks and slabs stand on the limestone outcrops (recipe `scatter.outcrop_rocks`); steeper knolls with 1.8 m terraces. Shots: branch `claude/region-looks-shots-leftovers`.
+
+## 0.240 (2026-12-10)
+- **Life comes into sight as often as the plan asks** (world population plan): a new test runs the alpha regions' roads and straight 2 km runs across the land at 6 m/s with a 150 m sight and counts new groups. Region life densities went up about 2.3 times and territories shrank by a quarter: a new group every 41 s off the roads and every 53 s on them (target 45 s and 90 s; before 70 s and 98 s). About 425 groups across Veridia instead of 226. A PC demo shows the same share of slow frames as before.
+
 ## 0.239 (2026-12-10)
 - **Faction patrols meet and fight** (seen in PC runs, `calibration/humanoids/ingame/`): enemy road patrols planned to clash set off towards each other, and on the Bloodsteppe road the Iron Tusk outriders now meet a Blood-Fang war party and cut it down. Road patrols walk through a road's bends and stop to look round only at corners and ends (they used to stop every 25 m).
 - **No hitch when humanoid camps wake**: their faction's looks are dressed on a background thread once a player is within 600 m, long before they wake (a verify run froze 7 s dressing them at waking).

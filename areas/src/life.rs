@@ -1084,7 +1084,8 @@ fn send_to_meet(
         let fa = camps[i].faction.clone().unwrap_or_default();
         // The nearest enemy on the same road.
         let other = (0..camps.len())
-            .filter(|&j| j != i && roads[j] == Some(ra))
+            // One already sent to meet another keeps that walk.
+            .filter(|&j| j != i && !met[j] && roads[j] == Some(ra))
             .filter(|&j| {
                 let fb = camps[j].faction.as_deref().unwrap_or("");
                 enemies(&fa, fb) || enemies(fb, &fa)

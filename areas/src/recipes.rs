@@ -63,6 +63,11 @@ pub struct CoastSpec {
     /// sea-cliff (the Sundered Coast), the map's `cliff_shore_m` (40) a
     /// steep one, its `shore_m` (250) a gentle shore.
     pub shore_m: f32,
+    /// How far the coastline wanders off the map's line, metres: headlands
+    /// and bays of about that depth, and sea stacks standing off them. 0
+    /// keeps the map's line.
+    #[serde(default)]
+    pub ragged_m: f32,
 }
 
 /// A region's own relief ([`RegionRecipe::relief`]) on top of the map's
@@ -279,6 +284,10 @@ pub struct ScatterRecipe {
     /// Fallen blocks on the talus at the foot of cliffs, 0..1.
     #[serde(default)]
     pub talus_rocks: f32,
+    /// Blocks and slabs where bare rock breaks through the floor
+    /// (`ground.outcrops`), so an outcrop stands up out of the soil, 0..1.
+    #[serde(default)]
+    pub outcrop_rocks: f32,
     /// Close-set shrubs (the `shrub` kind) in the scrub patches, 0..1.
     #[serde(default)]
     pub brush: f32,
@@ -335,6 +344,10 @@ pub struct GroundRecipe {
     pub scrub_share: f32,
     /// Size of the scrub patches, metres.
     pub scrub_m: f32,
+    /// How softly the scrub patches fade into the floor, 0..0.5 (default
+    /// 0.08; wider reads as burnt or worn ground, not cut-out shapes).
+    #[serde(default)]
+    pub scrub_edge: Option<f32>,
     /// Tall dry grass in the scrub patches, gathered into tussocks, 0..1
     /// (0: the region's `look.wild` everywhere instead).
     #[serde(default)]

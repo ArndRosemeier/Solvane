@@ -406,6 +406,10 @@ pub struct Continent {
     base: Vec<f32>,
     relief: Vec<f32>,
     shore: Vec<f32>,
+    /// How far a region's coastline wanders off the map's line into
+    /// headlands and bays, metres, with sea stacks off it (its recipe's
+    /// `coast.ragged_m`, blended; 0 keeps the map's line).
+    ragged: Vec<f32>,
     coast: Vec<f32>,
     /// The three heaviest regions per cell: (region, weight 0..255).
     top: Vec<[(u8, u8); 3]>,
@@ -500,6 +504,17 @@ impl Continent {
                 })
             })
             .collect();
+        let ragged_of: Vec<f32> = (0..map.regions.len())
+            .map(|ri| {
+                recipes
+                    .recipes
+                    .get(ri)
+                    .and_then(|x| x.as_ref())
+                    .and_then(|x| x.coast.as_ref())
+                    .map_or(0.0, |c| c.ragged_m)
+            })
+            .collect();
+        let mut ragged = vec![0.0f32; n];
         let mut own: Vec<(usize, Vec<f32>)> = vec![];
         for (ri, r) in map.regions.iter().enumerate() {
             let d = grid.distance(&grid.fill(&r.outline));
@@ -515,6 +530,7 @@ impl Continent {
                 base[k] += w * r.base_m;
                 relief[k] += w * r.relief_m;
                 shore[k] += w * shore_of[ri];
+                ragged[k] += w * ragged_of[ri];
                 // Keep the three heaviest.
                 let (t, tw) = (&mut top[k], &mut topw[k]);
                 if let Some(s) = tw.iter().position(|&v| w > v) {
@@ -532,6 +548,7 @@ impl Continent {
             base[k] /= s;
             relief[k] /= s;
             shore[k] /= s;
+            ragged[k] /= s;
             let tsum: f32 = topw[k].iter().sum::<f32>().max(1e-6);
             for m in 0..3 {
                 top[k][m].1 = (topw[k][m] / tsum * 255.0).round() as u8;
@@ -599,6 +616,7 @@ impl Continent {
             base,
             relief,
             shore,
+            ragged,
             coast,
             top,
             ridges,
@@ -655,10 +673,18 @@ impl Continent {
     /// Layer 2: the coast.
     fn shored(&self, x: f32, z: f32) -> f32 {
         let g = &self.grid;
-        let dc = g.sample(&self.coast, x, z);
+        let dc = self.coast_distance(x, z);
         let beach = 0.6;
         if dc < 0.0 {
-            return (beach + dc * 0.08).max(-35.0);
+            let mut floor = (beach + dc * 0.08).max(-35.0);
+            // Ragged coasts: a broken rock shelf at the cliff foot, reefs that
+            // break the surface, so the surf foams round them.
+            if dc > -30.0 && self.grid.sample(&self.ragged, x, z) > 0.0 {
+                let s = self.map.seed ^ 0x5EEF;
+                let n = fbm2(s, x / 9.0, z / 9.0, 2);
+                floor += (n - 0.05).max(0.0) * 3.2 * smoothstep(-30.0, -12.0, dc);
+            }
+            return floor.max(self.sea_stack(x, z, dc));
         }
         let shore = g.sample(&self.shore, x, z).max(1.0);
         let h = self.shape(x, z);
@@ -932,9 +958,39 @@ impl Continent {
         (dx * dx + dz * dz).sqrt() * 0.5
     }
 
-    /// Signed distance to the coast, metres (positive on land).
+    /// Signed distance to the coast, metres (positive on land), with the
+    /// region's ragged coastline (recipe `coast.ragged_m`): headlands and bays.
     pub fn coast_distance(&self, x: f32, z: f32) -> f32 {
-        self.grid.sample(&self.coast, x, z)
+        let dc = self.grid.sample(&self.coast, x, z);
+        let rag = self.grid.sample(&self.ragged, x, z);
+        if rag <= 0.0 || dc.abs() > rag * 2.0 + 40.0 {
+            return dc;
+        }
+        let s = self.map.seed ^ 0xC0A5;
+        // Broad headlands and bays, and smaller notches along them.
+        let n = fbm2(s, x / 160.0, z / 160.0, 3) * 1.6 + fbm2(s ^ 0x5, x / 45.0, z / 45.0, 2) * 0.6;
+        dc + rag * n
+    }
+
+    /// A sea stack off a ragged coast: a sheer rock pillar standing in the
+    /// sea within about 90 m of the cliffs, its top a little below theirs.
+    fn sea_stack(&self, x: f32, z: f32, dc: f32) -> f32 {
+        let rag = self.grid.sample(&self.ragged, x, z);
+        if rag <= 0.0 || !(-95.0..-6.0).contains(&dc) {
+            return f32::MIN;
+        }
+        let s = self.map.seed ^ 0x57AC;
+        // Peaks of a cellular-ish field: few, round, a few tens of metres across.
+        let v = fbm2(s, x / 38.0, z / 38.0, 2) * 0.5 + 0.5;
+        // Thicker near the cliffs, thinning out to sea.
+        let edge = 0.66 - 0.1 * smoothstep(-95.0, -10.0, dc);
+        let t = smoothstep(edge, edge + 0.025, v);
+        if t <= 0.0 {
+            return f32::MIN;
+        }
+        let top = self.shape(x, z).max(20.0) * (0.55 + 0.35 * (fbm2(s ^ 9, x / 60.0, z / 60.0, 1) * 0.5 + 0.5));
+        let floor = (0.6 + dc * 0.08).max(-35.0);
+        floor + (top - floor) * t
     }
 
     /// Distance to the nearest lake's shore, metres: 0 on its water,
@@ -1276,10 +1332,29 @@ impl Continent {
         self.scrub_patch(&rc.ground, self.map.seed ^ (region as u64 * 0x9E37), x, z)
     }
 
+    /// Where bare rock breaks through a region's floor (recipe
+    /// `ground.outcrops`), 0..1.
+    pub fn outcrop_at(&self, region: usize, x: f32, z: f32) -> f32 {
+        let Some(Some(rc)) = self.recipes.recipes.get(region) else {
+            return 0.0;
+        };
+        self.outcrop_patch(&rc.ground, self.map.seed ^ (region as u64 * 0x9E37), x, z)
+    }
+
+    fn outcrop_patch(&self, g: &recipes::GroundRecipe, seed: u64, x: f32, z: f32) -> f32 {
+        let o = fbm2(seed ^ 0x0C7, x / 23.0, z / 23.0, 3) * 0.5 + 0.5;
+        smoothstep(1.0 - g.outcrops, 1.0 - g.outcrops + 0.06, o)
+    }
+
     /// Where a recipe's scrub patches lie, 0..1.
     fn scrub_patch(&self, g: &recipes::GroundRecipe, seed: u64, x: f32, z: f32) -> f32 {
-        let n = fbm2(seed ^ 0x5C2, x / g.scrub_m, z / g.scrub_m, 3) * 0.5 + 0.5;
-        smoothstep(1.0 - g.scrub_share - 0.08, 1.0 - g.scrub_share + 0.08, n)
+        let mut n = fbm2(seed ^ 0x5C2, x / g.scrub_m, z / g.scrub_m, 3) * 0.5 + 0.5;
+        let edge = g.scrub_edge.unwrap_or(0.08);
+        if edge > 0.08 {
+            // A soft edge frayed at a few metres, so no patch shows the paint grid.
+            n += fbm2(seed ^ 0x5C3, x / 3.5, z / 3.5, 2) * (edge - 0.08);
+        }
+        smoothstep(1.0 - g.scrub_share - edge, 1.0 - g.scrub_share + edge, n)
     }
 
     /// The region whose scatter rules hold at a point: one of the heaviest,
@@ -1375,7 +1450,17 @@ impl Continent {
             }
         }
         bank = bank.max(1.0 - smoothstep(1.2, 2.5, h));
-        let bank = bank.min(1.0 - road);
+        // Ragged sea-cliffs and stacks: the face within a few metres is cliff
+        // all the way down to the water (a coarse paint map far off would
+        // otherwise smear the shore or the heath up the face).
+        let sea_face = if self.grid.sample(&self.ragged, x, z) > 0.0 && h < 120.0 {
+            let e = 6.0;
+            let d = |dx: f32, dz: f32| (self.height(x + dx, z + dz) - h).abs() / e;
+            smoothstep(0.9, 1.6, d(e, 0.0).max(d(-e, 0.0)).max(d(0.0, e)).max(d(0.0, -e)))
+        } else {
+            0.0
+        };
+        let bank = bank.min(1.0 - road).min(1.0 - sea_face);
         let rest = (1.0 - road) * (1.0 - bank);
         let mut out = [0.0f32; MAX_SETS];
         for (r, w) in self.regions_at(x, z) {
@@ -1401,7 +1486,8 @@ impl Continent {
                     let cliff =
                         lf.cliff
                             .max(face)
-                            .max(smoothstep(g.steep[1] * 0.8, g.steep[1], slope));
+                            .max(smoothstep(g.steep[1] * 0.8, g.steep[1], slope))
+                            .max(sea_face);
                     let talus = (lf
                         .talus
                         .powf(0.7)
@@ -1420,8 +1506,7 @@ impl Continent {
                     let open = open - field;
                     let seed = self.map.seed ^ (r as u64 * 0x9E37);
                     let scrub = self.scrub_patch(g, seed, x, z);
-                    let o = fbm2(seed ^ 0x0C7, x / 23.0, z / 23.0, 3) * 0.5 + 0.5;
-                    let outcrop = smoothstep(1.0 - g.outcrops, 1.0 - g.outcrops + 0.06, o);
+                    let outcrop = self.outcrop_patch(g, seed, x, z);
                     let mut role = [0.0f32; recipes::ROLES];
                     role[recipes::CLIFF] = cliff;
                     role[recipes::TALUS] = talus;
