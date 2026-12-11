@@ -206,6 +206,51 @@
             { "creature": "redjaw_bone_cackler", "level": 15, "at": [-3.0, 2.0], "yaw_deg": 300.0 },
             { "creature": "redjaw_guard", "level": 15, "at": [3.0, -2.0], "yaw_deg": 300.0 }
           ]
+        },
+        {
+          "id": "gnollcrag_gorge_runners",
+          "name": "Gorge runners",
+          "at": [505.0, -2978.0],
+          "y": 268.0,
+          "patrol": {
+            "route": [[0.0, 0.0], [16.0, -12.0], [33.0, -24.0], [45.0, -34.0]],
+            "floors": [268.0, 271.5, 274.0, 275.6],
+            "pause_s": [6.0, 16.0]
+          },
+          "mobs": [
+            { "creature": "redjaw_scout", "level": 9 },
+            { "creature": "war_hyena", "level": 9, "at": [1.3, 2.0] }
+          ]
+        },
+        {
+          "id": "gnollcrag_cistern_rounds",
+          "name": "Cistern rounds",
+          "at": [648.3, -3097.2],
+          "y": 356.0,
+          "patrol": {
+            "route": [[0.0, 0.0], [5.3, -4.6], [11.3, -9.9], [10.0, -17.5], [17.7, -33.8]],
+            "floors": [356.0, 355.0, 354.0, 354.0, 354.0],
+            "pause_s": [5.0, 12.0]
+          },
+          "mobs": [
+            { "creature": "redjaw_scout", "level": 12 },
+            { "creature": "redjaw_pup", "level": 11, "at": [1.2, 2.0] }
+          ]
+        },
+        {
+          "id": "gnollcrag_kennel_handlers",
+          "name": "Kennel handlers",
+          "at": [705.9, -3159.1],
+          "y": 350.2,
+          "patrol": {
+            "route": [[0.0, 0.0], [5.7, -12.8], [12.1, -23.9], [18.8, -26.3], [27.8, -30.7]],
+            "floors": [350.2, 345.2, 345.2, 345.0, 343.0],
+            "pause_s": [6.0, 14.0]
+          },
+          "mobs": [
+            { "creature": "redjaw_guard", "level": 14 },
+            { "creature": "war_hyena", "level": 14, "at": [1.4, 1.8] }
+          ]
         }
       ]
     }

@@ -28,6 +28,36 @@ fn gnollcrag_warrens_fits_its_hill() {
     let c = Continent::new(map, Some(patch), 8.0);
     let problems = w.problems(|x, z| w.shape_height(x, z, c.height(x, z)));
     assert!(problems.is_empty(), "{problems:#?}");
+    // The rope bridge leads over the ravine: its middle has the drop under
+    // it, and nowhere does its deck run inside the ground.
+    let ground = |x: f32, y: f32, z: f32| {
+        let land = w.shape_height(x, z, c.height(x, z));
+        let mut g = y.min(land);
+        while g > y - 30.0 && w.open([x, g, z]) > 0.0 {
+            g -= 0.1;
+        }
+        g
+    };
+    assert!(!w.file.bridges.is_empty(), "the ravine has its bridge");
+    for b in &w.file.bridges {
+        let mut drop: f32 = 0.0;
+        for k in 0..=40 {
+            let p = b.deck(k as f32 / 40.0);
+            let g = ground(p[0], p[1] + 0.5, p[2]);
+            assert!(
+                g < p[1] + 0.25,
+                "{}: deck under the ground at {p:?} (ground {g})",
+                b.id
+            );
+            drop = drop.max(p[1] - g);
+        }
+        println!(
+            "{}: {:.1} m long, {drop:.1} m drop under it",
+            b.id,
+            b.length_m()
+        );
+        assert!(drop > 5.0, "{}: only {drop} m under it", b.id);
+    }
     // The road comes in level with the yard.
     let road = c
         .road_at(w.file.site.gorge.to[0], w.file.site.gorge.to[2])
@@ -85,4 +115,95 @@ fn the_mouth_is_cut_to_its_doorway() {
             );
         }
     }
+}
+
+/// The rock the diggers left standing (beds, blocks, lumps, pillars) never
+/// closes a way: along every tunnel, and from every tunnel's end into the
+/// middle of the chamber it opens into, a lane a character and the camera
+/// behind it need stays open.
+#[test]
+fn the_dug_rock_leaves_every_way_open() {
+    use solvane_areas::dungeon::PieceKind;
+    let w = Warren::load(&data().join("dungeons"), "gnollcrag_warrens").unwrap();
+    let mut bad = vec![];
+    let mut check = |what: &str, c: [f32; 3], ux: f32, uz: f32, half: f32| {
+        let lane = (half - 0.9).clamp(0.4, 1.2);
+        for side in [-lane, 0.0, lane] {
+            for up in [0.9f32, 1.8, 2.8] {
+                let p = [c[0] - uz * side, c[1] + up, c[2] + ux * side];
+                if w.open(p) <= 0.05 {
+                    bad.push(format!(
+                        "{what}: rock at {p:?} (side {side}, up {up}, open {:.2})",
+                        w.open(p)
+                    ));
+                }
+            }
+        }
+    };
+    let pieces = &w.file().pieces;
+    let chambers: Vec<_> = pieces
+        .iter()
+        .filter_map(|d| match &d.kind {
+            PieceKind::Chamber { at, size, .. } => Some((d.id.clone(), *at, *size)),
+            _ => None,
+        })
+        .collect();
+    for d in pieces {
+        let PieceKind::Tunnel {
+            points, width_m, ..
+        } = &d.kind
+        else {
+            continue;
+        };
+        for seg in points.windows(2) {
+            let (dx, dz) = (seg[1][0] - seg[0][0], seg[1][2] - seg[0][2]);
+            let len = dx.hypot(dz);
+            let n = (len / 0.5).ceil() as usize;
+            for i in 0..=n {
+                let t = i as f32 / n as f32;
+                let c = [
+                    seg[0][0] + dx * t,
+                    seg[0][1] + (seg[1][1] - seg[0][1]) * t,
+                    seg[0][2] + dz * t,
+                ];
+                let floor = w.floor_below([c[0], c[1] + 1.5, c[2]], 3.0).unwrap_or(c[1]);
+                check(
+                    &d.id,
+                    [c[0], floor, c[2]],
+                    dx / len,
+                    dz / len,
+                    width_m * 0.5,
+                );
+            }
+        }
+        // Into each chamber its ends open into, as far as its middle.
+        for end in [points[0], points[points.len() - 1]] {
+            for (id, at, size) in &chambers {
+                let (dx, dz) = (at[0] - end[0], at[2] - end[2]);
+                let len = dx.hypot(dz);
+                if len > size[0].max(size[2]) * 1.3 || (end[1] - at[1]).abs() > 1.0 {
+                    continue;
+                }
+                let n = (len / 0.5).ceil() as usize;
+                for i in 0..=n {
+                    let t = i as f32 / n as f32;
+                    let q = [
+                        end[0] + dx * t,
+                        end[1] + (at[1] - end[1]) * t,
+                        end[2] + dz * t,
+                    ];
+                    let floor = w.floor_below([q[0], q[1] + 2.0, q[2]], 4.0).unwrap_or(q[1]);
+                    check(
+                        &format!("{} into {id}", d.id),
+                        [q[0], floor, q[2]],
+                        dx / len,
+                        dz / len,
+                        2.0,
+                    );
+                }
+            }
+        }
+    }
+    bad.dedup_by(|a, b| a.split(':').next() == b.split(':').next());
+    assert!(bad.is_empty(), "{} closed: {bad:#?}", bad.len());
 }

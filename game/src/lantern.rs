@@ -1,0 +1,181 @@
+//! The belt lantern: a small lantern hung at the player's hip, so a dark
+//! place can be lit without a hand given up for a torch. It swings on its
+//! hook as the hips move, and lights itself in the dark (under the rock in
+//! a dungeon, or at night) and goes out again in daylight; its key turns it
+//! on or off by hand, which holds until the dark next comes or goes.
+
+use engine::prelude::*;
+
+/// From the hook to the middle of the glass, m.
+const HANG_M: f32 = 0.16;
+/// Where the hook sits: out to the side of the hips, a little forward and down, m.
+const HOOK_SIDE_M: f32 = 0.2;
+const HOOK_FORWARD_M: f32 = 0.04;
+const HOOK_DOWN_M: f32 = 0.06;
+/// How much of its swing it keeps each 1/60 s (the rest the hook damps).
+const SWING_KEEP: f32 = 0.93;
+/// The light: warm, a little livelier than a lamp, a few rooms' reach.
+const LIGHT: (u8, u8, u8) = (255, 168, 92);
+const LIGHT_INTENSITY: f32 = 2.2;
+const LIGHT_RANGE_M: f32 = 9.0;
+const LIGHT_FLICKER: f32 = 0.08;
+/// It lights itself from this hour of the evening until this hour of the
+/// morning (the world's night, as `places` reckons it).
+const NIGHT_FROM_H: f32 = 20.0;
+const NIGHT_UNTIL_H: f32 = 6.0;
+/// The bone it hangs from.
+const HIP_BONE: &str = "pelvis";
+
+pub struct BeltLantern {
+    mesh: Mesh,
+    shown: Option<(EntityId, LampId)>,
+    /// The middle of the glass now and one step ago (the swing).
+    at: Option<(Vec3, Vec3)>,
+    /// Lit by the player's own hand: `Some(on)` until the dark next comes
+    /// or goes.
+    by_hand: Option<bool>,
+    dark: bool,
+}
+
+impl BeltLantern {
+    pub fn new() -> EngineResult<Self> {
+        Ok(Self {
+            mesh: lantern_mesh()?,
+            shown: None,
+            at: None,
+            by_hand: None,
+            dark: false,
+        })
+    }
+
+    /// Whether it is lit.
+    pub fn lit(&self) -> bool {
+        self.shown.is_some()
+    }
+
+    /// Every frame: `toggle` when its key was pressed, `under_rock` when
+    /// the player is in a dungeon under the land, `hour` the sky's (0..24).
+    pub fn update(
+        &mut self,
+        world: &mut World,
+        body: EntityId,
+        under_rock: bool,
+        hour: f32,
+        toggle: bool,
+        dt: f32,
+    ) -> EngineResult<()> {
+        let dark = under_rock || !(NIGHT_UNTIL_H..NIGHT_FROM_H).contains(&hour);
+        if dark != self.dark {
+            self.dark = dark;
+            self.by_hand = None;
+        }
+        if toggle {
+            self.by_hand = Some(!self.lit());
+        }
+        let want = self.by_hand.unwrap_or(self.dark);
+        match (want, self.shown) {
+            (true, None) => {
+                let e = world.spawn(self.mesh.clone());
+                // Its own frame and glass would hide its light from everything.
+                world.set_casts_shadow(e, false)?;
+                let (r, g, b) = LIGHT;
+                let lamp = world.add_lamp(
+                    Lamp::point(Vec3::ZERO, rgb(r, g, b), LIGHT_INTENSITY, LIGHT_RANGE_M)
+                        .shadows(true)
+                        .flicker(LIGHT_FLICKER),
+                )?;
+                self.shown = Some((e, lamp));
+                self.at = None;
+            }
+            (false, Some((e, lamp))) => {
+                world.despawn(e);
+                world.remove_lamp(lamp);
+                self.shown = None;
+            }
+            _ => {}
+        }
+        let Some((e, lamp)) = self.shown else {
+            return Ok(());
+        };
+        // The hook: at the hip, turned with the body.
+        let root = world.world_transform(body)?;
+        let fwd = root
+            .transform_vector3(Vec3::Z)
+            .with_y(0.0)
+            .normalize_or(Vec3::Z);
+        let side = Vec3::Y.cross(fwd).normalize();
+        let hips = world.bone_transform(body, HIP_BONE)?.w_axis.truncate();
+        let hook = hips + side * HOOK_SIDE_M + fwd * HOOK_FORWARD_M - Vec3::Y * HOOK_DOWN_M;
+        // The swing: the glass keeps going and falls, held on its hook.
+        let (now, before) = self
+            .at
+            .unwrap_or((hook - Vec3::Y * HANG_M, hook - Vec3::Y * HANG_M));
+        let keep = SWING_KEEP.powf(dt * 60.0);
+        let mut next = now + (now - before) * keep - Vec3::Y * 9.8 * dt * dt;
+        next = hook + (next - hook).normalize_or(-Vec3::Y) * HANG_M;
+        // Never swung in through the leg.
+        let out = (next - hook).dot(side);
+        if out < 0.0 {
+            next -= side * out;
+            next = hook + (next - hook).normalize_or(-Vec3::Y) * HANG_M;
+        }
+        self.at = Some((next, now));
+        // Turned so it hangs along hook-to-glass, facing the body's way.
+        let yaw = fwd.x.atan2(fwd.z);
+        let d = Quat::from_rotation_y(-yaw) * ((next - hook) / HANG_M);
+        let roll = d.x.clamp(-1.0, 1.0).asin();
+        let pitch = (-d.z).atan2(-d.y);
+        world.set_place(
+            e,
+            Place::new(hook.x, hook.y, hook.z)
+                .with_yaw_deg(yaw.to_degrees())
+                .with_pitch_deg(pitch.to_degrees())
+                .with_roll_deg(roll.to_degrees()),
+        )?;
+        world.set_lamp_position(lamp, next)?;
+        Ok(())
+    }
+}
+
+/// The lantern, its hook at the origin and hanging down: a ring to hang it
+/// by, a dark iron cap and base, four posts round a glowing glass.
+fn lantern_mesh() -> EngineResult<Mesh> {
+    let iron = rgb(46, 42, 38);
+    let c = -HANG_M;
+    let mut m = Mesh::new();
+    // The bail: a small upright ring at the hook.
+    for k in 0..8 {
+        let a = k as f32 / 8.0 * std::f32::consts::TAU;
+        m.add_box(
+            (a.sin() * 0.022, -0.025 + a.cos() * 0.022, 0.0),
+            (0.008, 0.008, 0.008),
+            iron,
+        )?;
+    }
+    m.add_box((0.0, -0.05, 0.0), (0.012, 0.03, 0.012), iron)?;
+    // Cap and base.
+    m.add_box((0.0, c + 0.085, 0.0), (0.075, 0.02, 0.075), iron)?;
+    m.add_box((0.0, c + 0.105, 0.0), (0.045, 0.02, 0.045), iron)?;
+    m.add_box((0.0, c - 0.075, 0.0), (0.08, 0.018, 0.08), iron)?;
+    for (x, z) in [(-1.0f32, -1.0f32), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
+        m.add_box(
+            (x * 0.032, c + 0.005, z * 0.032),
+            (0.009, 0.16, 0.009),
+            iron,
+        )?;
+    }
+    // The glass with the flame behind it.
+    let mut glass = Mesh::new();
+    glass.add_box((0.0, 0.0, 0.0), (0.054, 0.12, 0.054), rgb(255, 196, 120))?;
+    glass.set_surface_material(SurfaceMaterial {
+        emission: 2.6,
+        ..SurfaceMaterial::DEFAULT
+    });
+    m.set_surface_material(SurfaceMaterial {
+        roughness: 0.55,
+        metallic: 0.6,
+        ..SurfaceMaterial::DEFAULT
+    });
+    m.append_translated(&glass, Vec3::new(0.0, c + 0.005, 0.0))?;
+    Ok(m)
+}
