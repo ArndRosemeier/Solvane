@@ -31,3 +31,9 @@ opt-level = 3
 [patch.crates-io]
 wgpu = { git = "https://github.com/ArndRosemeier/Engine", rev = "967f59b89096e0c911f683f8191cd35c0d801ddf" }
 wgpu-core = { git = "https://github.com/ArndRosemeier/Engine", rev = "967f59b89096e0c911f683f8191cd35c0d801ddf" }
+
+# CI builds the game's own crates at opt-level 0 (CARGO_PROFILE_DEV_OPT_LEVEL in ci.yml: a
+# third of the compile time). The rules stay at 1 there: the balance pins run their duels
+# five times slower without it.
+[profile.dev.package.solvane_rules]
+opt-level = 1

@@ -23,14 +23,26 @@ env:
 jobs:
   tests:
     runs-on: ubuntu-latest
+    env:
+      # The game's own crates build at opt-level 0 here: they are rebuilt every run (the cache
+      # never holds workspace crates) and 0 builds them in half the time. solvane_rules stays at
+      # 1 (Cargo.toml) so the balance pins run as fast as before; dependencies stay at 3.
+      CARGO_PROFILE_DEV_OPT_LEVEL: 0
     steps:
       - uses: actions/checkout@v4
         with:
-          # Everything but the people bases (1.6 GB; the tests don't load them, systems/ASSETS.md).
+          # Only what the tests read: not the people bases (1.6 GB, systems/ASSETS.md), the
+          # world bible or calibration's shots and references (0.65 GB); calibration keeps its
+          # crates' manifests and sources (workspace members) and the ground textures.
           filter: blob:none
           sparse-checkout: |
             /*
             !/assets/metahuman/peoples/
+            !/world_bible/
+            !/calibration/
+            /calibration/*/Cargo.toml
+            /calibration/*/src/
+            /calibration/assets/textures/
           sparse-checkout-cone-mode: false
       - name: Linux packages Engine needs (audio, input)
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev
