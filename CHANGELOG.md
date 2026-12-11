@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.285 (2026-12-11)
+- **No see-through gap in Valenport's town wall** (Arnd). One stretch of Valenport's wall (south-east of the centre, near -2351, -623) was never drawn while its collision stood: you saw the plain through the gap but could not walk through. Engine drew a wall in 48 m blocks picked by the wall's corners, and a stretch whose middle fell in a block with no corner was drawn by nobody. Engine 0.288 (already pinned since 0.281) picks the blocks by the very spots the wall is drawn by, and the wall's collision boxes follow the same rule as its stones (fast test `a_wall_cut_into_cells_is_whole`). Any walled town could have such a gap.
+
 ## 0.284 (2026-12-11)
 - **Valenport is no longer under water** (Arnd). The town's levelled ground lay about 2 m under the River Valen, and levelling it had pulled the river's banks down with it, so the water spilled over the streets and yards up to the house walls. Now, as the last step of making the land, every river keeps its bank above its water whatever a town, road or pond did there (`Continent::banked`: the cut bank, then a 4 m levee at the water + 0.8 m). Tests: `a_river_past_a_low_town_stays_in_its_bed` (fast, a small made-up map) and `every_river_is_held_by_its_banks` (slow, all of Veridia). By the Valen the streets still lie below the water behind the bank; raising towns above their rivers comes next.
 
