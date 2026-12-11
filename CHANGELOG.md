@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.280 (2026-12-11)
+- **No row of holes across a Ranger's screen** (Arnd). The HUD drew the class's second pool as one pip per point under the portrait; Ranger Focus has 100 points, so 100 empty sockets ran off both edges of the screen. A pool of more than 10 points (Focus) now shows as a short notched bar with its name; Zeal, Dread, Ley Charge, Edge and Momentum keep their pips.
+
 ## 0.279 (2026-12-11)
 - **The game starts full screen** (Arnd: "start in a full screen window by default"). The window opens borderless full screen on the desktop's resolution at once (Engine 0.287 `Settings::fullscreen`, no small window first). Settings > Display > Window still switches to a window, and Ctrl+Enter flips it in play; the choice is kept in `options.json` as `display.windowed`. The old `display.fullscreen` key is read and ignored, so everyone starts full screen once. Verify runs and demos stay in their window.
 
