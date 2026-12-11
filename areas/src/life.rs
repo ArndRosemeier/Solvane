@@ -155,9 +155,23 @@ fn default_spread() -> f32 {
     5.0
 }
 
+/// Visual & structural stage of a camp with a site (`pocket_kinds.json` stages).
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum CampStage {
+    #[default]
+    Bivouac,
+    BanditHide,
+    Waycamp,
+    WatchPost,
+}
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SiteRecipe {
+    /// Visual stage for this camp (defaults to `bivouac`).
+    #[serde(default)]
+    pub stage: Option<CampStage>,
     pub shelters: [u32; 2],
     /// The chance of a bone totem.
     #[serde(default)]
@@ -529,6 +543,8 @@ pub struct PlannedCamp {
     pub seed: u32,
     /// Shelters, totem and stones of its bivouac.
     pub site: Option<(usize, bool, usize)>,
+    /// Visual stage for camps with a site (defaults to `Bivouac`).
+    pub stage: CampStage,
     /// Its round (relative to `at`) and pauses.
     pub patrol: Option<(Vec<P2>, [f32; 2])>,
     pub mobs: Vec<PlannedMob>,
@@ -1279,6 +1295,11 @@ fn make(
             None
         }
     };
+    let stage = recipe
+        .site
+        .as_ref()
+        .and_then(|s| s.stage)
+        .unwrap_or_default();
     Some(PlannedCamp {
         id: format!("{}_{}", region.id, n),
         name: recipe.name.clone(),
@@ -1288,6 +1309,7 @@ fn make(
         level: lvl,
         seed: (h >> 32) as u32 ^ ri as u32,
         site,
+        stage,
         patrol,
         mobs,
         pocket: None,

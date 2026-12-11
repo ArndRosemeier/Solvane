@@ -11,6 +11,7 @@ use engine::ground_paint::{ScatterRule as GpuScatterRule, MAX_SCATTER_RULES};
 use engine::prelude::*;
 use engine::stream::{StreamSettings, Tile, WorldGenerator, WorldStream};
 use solvane_areas::continent::Continent;
+use solvane_areas::places::{HabitatPaint, HabitatPocketPlan};
 use solvane_areas::pockets::{PocketPaint, PocketPlan};
 use solvane_areas::recipes::{self, Landform, LandformSample, Palette, RegionRecipes};
 use solvane_areas::world::WorldMap;
@@ -106,6 +107,7 @@ struct Prepared {
     bridges: Vec<(Mesh, Place)>,
     ground_layers: Option<GroundLayers>,
     pocket_assets: Option<crate::pockets::PocketAssets>,
+    habitat_models: Option<crate::habitat_pockets::PreparedHabitatModels>,
 }
 
 fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<Prepared> {
@@ -130,12 +132,22 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<P
     } else {
         None
     };
+    let habitat_models = if continent.is_some() {
+        Some(crate::habitat_pockets::PreparedHabitatModels::prepare(
+            &looks,
+            &crate::pockets::props_dir(),
+            pocket_assets.as_ref(),
+        )?)
+    } else {
+        None
+    };
     Ok(Prepared {
         looks,
         models,
         bridges,
         ground_layers,
         pocket_assets,
+        habitat_models,
     })
 }
 
@@ -149,10 +161,13 @@ pub struct LandLoader {
     towns: Option<Arc<MapTowns>>,
     camps: Option<Arc<crate::camps::CampGrounds>>,
     pockets: Option<Arc<PocketPlan>>,
+    habitat_pockets: Option<Arc<HabitatPocketPlan>>,
     solid: bool,
     thread: Option<std::thread::JoinHandle<EngineResult<Prepared>>>,
     prepared: Option<Kept>,
     pocket_assets: Option<crate::pockets::PocketAssets>,
+    habitat_models: Option<crate::habitat_pockets::HabitatModels>,
+    camp_props: Option<BTreeMap<&'static str, PreparedMesh>>,
     models: Option<Models>,
     pieces: Option<PieceSpawner>,
     stats: Option<LandStats>,
@@ -166,6 +181,7 @@ impl LandLoader {
         solid: bool,
     ) -> LandLoader {
         let pockets = continent.as_ref().and_then(|c| c.pockets.clone());
+        let habitat_pockets = continent.as_ref().and_then(|c| c.habitat_pockets.clone());
         let (a, c) = (area.clone(), continent.clone());
         LandLoader {
             area,
@@ -173,10 +189,13 @@ impl LandLoader {
             towns,
             camps: None,
             pockets,
+            habitat_pockets,
             solid,
             thread: Some(std::thread::spawn(move || prepare(a, c))),
             prepared: None,
             pocket_assets: None,
+            habitat_models: None,
+            camp_props: None,
             models: None,
             pieces: None,
             stats: None,
@@ -187,6 +206,12 @@ impl LandLoader {
     /// finished (`LandLoader::step` returned `Some`).
     pub fn take_pocket_assets(&mut self) -> Option<crate::pockets::PocketAssets> {
         self.pocket_assets.take()
+    }
+
+    /// Take the background-prepared camp stage `.glb` props once the loading
+    /// thread has finished (`LandLoader::step` returned `Some`).
+    pub fn take_camp_props(&mut self) -> Option<BTreeMap<&'static str, PreparedMesh>> {
+        self.camp_props.take()
     }
 
     /// The mob camps' ground: worn bare where it is trodden, no wild trees
@@ -200,6 +225,12 @@ impl LandLoader {
     /// foliage/cliff suppression, and tree/rock clearing.
     pub fn with_pockets(mut self, pockets: Arc<PocketPlan>) -> LandLoader {
         self.pockets = Some(pockets);
+        self
+    }
+
+    /// Compiled open-land habitat pockets (streamed terrain features & props).
+    pub fn with_habitat_pockets(mut self, habitat_pockets: Arc<HabitatPocketPlan>) -> LandLoader {
+        self.habitat_pockets = Some(habitat_pockets);
         self
     }
 
@@ -252,6 +283,12 @@ impl LandLoader {
             self.models = Some(m);
             self.pieces = Some(PieceSpawner::new(&self.area));
             self.pocket_assets = p.pocket_assets;
+            if let Some(prep_hab) = p.habitat_models {
+                self.camp_props = Some(prep_hab.clone_props());
+                self.habitat_models = Some(crate::habitat_pockets::HabitatModels::register(
+                    world, prep_hab,
+                )?);
+            }
             self.prepared = Some((p.looks, p.bridges, p.ground_layers));
             if start.elapsed() >= budget {
                 return Ok(None);
@@ -289,6 +326,7 @@ impl LandLoader {
         let flowers = area.biome.ground.flowers;
         let pal = palette(area, self.continent.as_deref())?;
         let pocket_layers = pal.as_ref().map(PocketLayers::from_palette).transpose()?;
+        let habitat_layers = pal.as_ref().map(HabitatLayers::from_palette);
         let land = Land {
             area: area.clone(),
             continent: self.continent.clone(),
@@ -296,6 +334,9 @@ impl LandLoader {
             camps: self.camps.clone(),
             pockets: self.pockets.clone(),
             pocket_layers,
+            habitat_pockets: self.habitat_pockets.clone(),
+            habitat_layers,
+            habitat_models: self.habitat_models.take(),
             models: self.models.take().expect("models"),
             bridges,
             solid: self.solid,
@@ -1353,6 +1394,12 @@ pub struct Land {
     pub pockets: Option<Arc<PocketPlan>>,
     /// Palette layer indices for pocket ground surfaces, resolved by name.
     pocket_layers: Option<PocketLayers>,
+    /// Compiled open-land habitat pockets (terrain, ground paint, streamed props).
+    pub habitat_pockets: Option<Arc<HabitatPocketPlan>>,
+    /// Palette layer indices for habitat pocket ground patinas, resolved by name.
+    habitat_layers: Option<HabitatLayers>,
+    /// Registered LOD models for streamed habitat pocket placement.
+    habitat_models: Option<crate::habitat_pockets::HabitatModels>,
     pub models: Models,
     /// Bridge meshes and their places, spawned by the tile that holds them.
     bridges: Vec<(Mesh, Place)>,
@@ -1849,6 +1896,7 @@ impl Land {
             if self.towns.as_ref().is_some_and(|t| t.farmed(x, z))
                 || self.camp_clear(x, z)
                 || self.pocket_clear(x, z)
+                || self.habitat_clear(x, z)
             {
                 return false;
             }
@@ -1973,6 +2021,17 @@ impl Land {
         }
         self.populate_fields(c, tile)?;
         self.populate_avenues(c, tile)?;
+        if let (Some(hp), Some(hm)) = (&self.habitat_pockets, &self.habitat_models) {
+            crate::habitat_pockets::populate_tile(
+                hp,
+                c,
+                &self.models,
+                hm,
+                self.field_walls.as_ref(),
+                self.solid,
+                tile,
+            )?;
+        }
         // The bridges whose middle lies in this tile.
         for (mesh, place) in &self.bridges {
             if place.position.x >= min.x
@@ -2276,6 +2335,13 @@ impl Land {
     fn pocket_clear(&self, x: f32, z: f32) -> bool {
         self.pockets.as_ref().is_some_and(|p| p.clear_trees(x, z))
     }
+
+    /// Whether (x, z) is cleared of wild trees/scatter by an open-land habitat pocket.
+    fn habitat_clear(&self, x: f32, z: f32) -> bool {
+        self.habitat_pockets
+            .as_ref()
+            .is_some_and(|hp| hp.clear_trees(x, z))
+    }
 }
 
 /// Lays a camp's trodden earth over the paint (the towns' earth layer).
@@ -2340,6 +2406,75 @@ fn lay_pocket(
         PocketPaint::Alkali => layers.alkali,
         PocketPaint::Trodden => layers.trodden,
     };
+    w[idx] += k;
+}
+
+/// Palette layer indices for open-land habitat pocket patinas, resolved
+/// strictly by set name (`Palette::index_of`) with region-role fallbacks —
+/// zero new Palette texture sets and zero hardcoded indices.
+#[derive(Clone, Copy, Debug)]
+struct HabitatLayers {
+    moss_hollow: Option<usize>,
+    mud: Option<usize>,
+    trodden: Option<usize>,
+    river_stones: Option<usize>,
+    gravel: Option<usize>,
+    pine_litter: Option<usize>,
+    clover_meadow: Option<usize>,
+    turf: Option<usize>,
+    red_earth: Option<usize>,
+    red_sand: Option<usize>,
+}
+
+impl HabitatLayers {
+    fn from_palette(pal: &Palette) -> Self {
+        Self {
+            moss_hollow: pal.index_of("moss_hollow"),
+            mud: pal.index_of("mud"),
+            trodden: pal.index_of("trodden_earth"),
+            river_stones: pal.index_of("river_stones"),
+            gravel: pal.index_of("gravel"),
+            pine_litter: pal.index_of("pine_litter"),
+            clover_meadow: pal.index_of("clover_meadow"),
+            turf: pal.index_of("turf"),
+            red_earth: pal.index_of("red_earth"),
+            red_sand: pal.index_of("red_sand"),
+        }
+    }
+}
+
+/// Lays a habitat pocket's ragged ground patina over the paint palette using
+/// region roles (`BANK`, `TALUS`, `FLOOR`, `TOWN_EARTH`) or named Palette sets.
+fn lay_habitat(
+    w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS],
+    layers: HabitatLayers,
+    roles: Option<[usize; recipes::ROLES]>,
+    kind: HabitatPaint,
+    strength: f32,
+) {
+    let role = |slot: usize| roles.map(|r| r[slot]);
+    let idx = match kind {
+        HabitatPaint::MossHollow => layers.moss_hollow.or_else(|| role(recipes::BANK)),
+        HabitatPaint::Mud => layers.mud.or_else(|| role(recipes::BANK)),
+        HabitatPaint::TroddenEarth => role(recipes::TOWN_EARTH).or(layers.trodden),
+        HabitatPaint::RiverStones => layers.river_stones.or(layers.gravel).or_else(|| role(recipes::TALUS)),
+        HabitatPaint::Gravel => layers.gravel.or_else(|| role(recipes::TALUS)),
+        HabitatPaint::ForestLitter => layers.pine_litter.or_else(|| role(recipes::SCRUB)).or_else(|| role(recipes::FLOOR)),
+        HabitatPaint::MeadowGlade => layers.clover_meadow.or(layers.turf).or_else(|| role(recipes::FLOOR)),
+        HabitatPaint::RedDust => layers.red_earth.or(layers.red_sand).or_else(|| role(recipes::TOWN_EARTH)),
+        HabitatPaint::RegionTalus => role(recipes::TALUS).or(layers.gravel),
+        HabitatPaint::RegionBank => role(recipes::BANK).or(layers.trodden),
+    };
+    let Some(idx) = idx else {
+        return;
+    };
+    if idx >= w.len() {
+        return;
+    }
+    let k = strength.clamp(0.0, 1.0);
+    for v in w.iter_mut() {
+        *v *= 1.0 - k;
+    }
     w[idx] += k;
 }
 
@@ -2501,6 +2636,10 @@ impl WorldGenerator for Land {
             .pockets
             .as_ref()
             .is_some_and(|p| p.suppress_cliffs(x, z))
+            || self
+                .habitat_pockets
+                .as_ref()
+                .is_some_and(|hp| hp.suppress_cliffs(x, z))
         {
             return None;
         }
@@ -2531,12 +2670,16 @@ impl WorldGenerator for Land {
         let site = 1.0 - self.site_floor(x, z);
         let camp = 1.0 - self.camp_worn(x, z);
         let pocket = self.pockets.as_ref().map_or(1.0, |p| p.grass_factor(x, z));
+        let hab = self
+            .habitat_pockets
+            .as_ref()
+            .map_or(1.0, |hp| hp.grass_factor(x, z));
         let soil = match &self.continent {
             Some(c) if !self.in_patch(x, z) => c.soil_at(x, z),
             _ => 0.0,
         };
         Some(GroundCover {
-            green: green * town * site * camp * pocket,
+            green: (green * town * site * camp * pocket * hab).clamp(0.0, 1.0),
             snow_line: 1.0e4,
             soil,
         })
@@ -2554,9 +2697,14 @@ impl WorldGenerator for Land {
             _ => self.area.grain(x, z),
         };
         let pocket = self.pockets.as_ref().map_or(1.0, |p| p.grass_factor(x, z));
+        let hab = self
+            .habitat_pockets
+            .as_ref()
+            .map_or(1.0, |hp| hp.grass_factor(x, z).min(1.0));
         own.max(self.town_paint(x, z).map_or(0.0, |t| t.grain))
             * (1.0 - self.camp_worn(x, z))
             * pocket
+            * hab
     }
 
     fn wild(&self, x: f32, z: f32) -> f32 {
@@ -2572,7 +2720,11 @@ impl WorldGenerator for Land {
             None => own,
         };
         let pocket = self.pockets.as_ref().map_or(1.0, |p| p.wild_factor(x, z));
-        wild * (1.0 - self.camp_worn(x, z)) * pocket
+        let hab = self
+            .habitat_pockets
+            .as_ref()
+            .map_or(1.0, |hp| hp.wild_factor(x, z));
+        (wild * (1.0 - self.camp_worn(x, z)) * pocket * hab).clamp(0.0, 1.0)
     }
 
     fn paint(&self, x: f32, z: f32) -> [f32; engine::ground_paint::MAX_GROUND_LAYERS] {
@@ -2600,14 +2752,14 @@ impl WorldGenerator for Land {
         };
         let mut w = [0.0; engine::ground_paint::MAX_GROUND_LAYERS];
         w[..p.len()].copy_from_slice(&p);
+        let region_roles = self
+            .continent
+            .as_ref()
+            .filter(|_| !self.in_patch(x, z))
+            .and_then(|c| self.roles.get(c.region_index(x, z)).copied().flatten());
         if let Some(t) = self.town_paint(x, z) {
             // A town's streets in its region's own road set where it has one.
-            let roles = self
-                .continent
-                .as_ref()
-                .filter(|_| !self.in_patch(x, z))
-                .and_then(|c| self.roles.get(c.region_index(x, z)).copied().flatten());
-            lay_town(&mut w, &t, TownSets::of(roles));
+            lay_town(&mut w, &t, TownSets::of(region_roles));
         }
         // A dungeon's yard and gorge: trodden earth, mud in the hollows;
         // its walls keep their rock down to the floor.
@@ -2629,6 +2781,12 @@ impl WorldGenerator for Land {
         let worn = self.camp_worn(x, z);
         if worn > 0.0 {
             lay_camp(&mut w, worn);
+        }
+        if let (Some(layers), Some((kind, strength))) = (
+            self.habitat_layers,
+            self.habitat_pockets.as_ref().and_then(|hp| hp.paint_at(x, z)),
+        ) {
+            lay_habitat(&mut w, layers, region_roles, kind, strength);
         }
         if let (Some(layers), Some((kind, strength))) = (
             self.pocket_layers,
@@ -2660,6 +2818,11 @@ impl WorldGenerator for Land {
             .as_ref()
             .and_then(|c| c.water_level(x, z))
             .or_else(|| self.pockets.as_ref().and_then(|p| p.water_level(x, z)))
+            .or_else(|| {
+                self.habitat_pockets
+                    .as_ref()
+                    .and_then(|hp| hp.water_level(x, z))
+            })
     }
 
     fn water_sources(&self, min: Vec2, max: Vec2) -> Vec<engine::water::WaterSource> {

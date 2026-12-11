@@ -831,6 +831,7 @@ fn check_assets() -> EngineResult<()> {
     missing.extend(solvane_game::soundtrack::missing_files(&root()));
     missing.extend(solvane_game::loading::missing_files(&root()));
     missing.extend(solvane_game::pockets::missing_files(&root()));
+    missing.extend(solvane_game::habitat_pockets::missing_files(&root()));
     let folk = FolkSpec::load(&root()).map_err(bad)?;
     missing.extend(solvane_game::townsfolk::missing_files(&root(), &folk));
     if missing.is_empty() {
@@ -1297,7 +1298,51 @@ fn start_play(
         )
         .map_err(bad)?,
     );
-    let continent = Arc::new(base_continent.with_pockets(pockets_plan.clone()));
+    let mut looks =
+        CreatureLooks::load(&root().join("../data/looks/creatures.json")).map_err(bad)?;
+    // Humanoid mobs (bandits, raiders, patrols): MetaHuman people dressed
+    // by faction and rank, registered as creature looks (humanoids.rs).
+    let humanoid_spec =
+        solvane_game::humanoids::HumanoidSpec::load(&root().join("../data")).map_err(bad)?;
+    humanoid_spec.register(&mut looks);
+    let encounters = EncountersFile::load(&root().join("../data/encounters.json")).map_err(bad)?;
+    let mut camps = encounters
+        .camps("suncoast_patch", rules, &looks)
+        .map_err(bad)?;
+    // Every dungeon's camps (encounters.json maps by dungeon id).
+    for w in &base_continent.dungeons {
+        camps.extend(encounters.camps(w.id(), rules, &looks).map_err(bad)?);
+    }
+    // The world's life (W4): plan habitat pockets and camps on the un-shaped
+    // continent first, then compile HabitatPocketPlan + camp pads and attach
+    // it so Host, travel nodes, camps, LandLoader, Ambient, and Wildlife all
+    // share the exact same shaped Continent.
+    let unshaped = Arc::new(base_continent.with_pockets(pockets_plan.clone()));
+    let world_life = {
+        let life_land = solvane_game::ambient::CritterLand {
+            area: area.clone(),
+            continent: unshaped.clone(),
+        };
+        solvane_game::life_camps::camps(&root().join("../data"), &life_land, rules, &looks)
+            .map_err(bad)?
+    };
+    let planned_camp_count = world_life.camps.len();
+    let planned_pocket_count = world_life.pockets.len();
+    let planned_clash_count = world_life.clashes.len();
+    let planned_clashes = world_life.clashes.clone();
+    camps.extend(world_life.camps);
+    // (Humanoids are dressed when their faction first wakes, not loaded here.)
+    let camp_pads = solvane_game::life_camps::camp_pads(&camps);
+    let unshaped = Arc::try_unwrap(unshaped)
+        .ok()
+        .expect("sole owner of continent before attaching habitat pockets");
+    let habitat_plan = Arc::new(solvane_areas::places::HabitatPocketPlan::compile(
+        &unshaped,
+        &world_life.pockets,
+        &world_life.kinds,
+        &camp_pads,
+    ));
+    let continent = Arc::new(unshaped.with_habitat_pockets(habitat_plan.clone()));
     // Which region a player stands in, and the towns one arrives at.
     let world_map = Arc::new(continent.map.clone());
     let mut host = Host::new(
@@ -1344,36 +1389,6 @@ fn start_play(
         .map(|l| solvane_game::dungeon::DungeonProps::load(l, &root().join("assets/props")))
         .collect::<EngineResult<Vec<_>>>()?;
     let portal_stone = Stone::load(&land::textures_dir())?;
-    let mut looks =
-        CreatureLooks::load(&root().join("../data/looks/creatures.json")).map_err(bad)?;
-    // Humanoid mobs (bandits, raiders, patrols): MetaHuman people dressed
-    // by faction and rank, registered as creature looks (humanoids.rs).
-    let humanoid_spec =
-        solvane_game::humanoids::HumanoidSpec::load(&root().join("../data")).map_err(bad)?;
-    humanoid_spec.register(&mut looks);
-    let encounters = EncountersFile::load(&root().join("../data/encounters.json")).map_err(bad)?;
-    let mut camps = encounters
-        .camps("suncoast_patch", rules, &looks)
-        .map_err(bad)?;
-    // Every dungeon's camps (encounters.json maps by dungeon id).
-    for w in &continent.dungeons {
-        camps.extend(encounters.camps(w.id(), rules, &looks).map_err(bad)?);
-    }
-    // The world's life (W4): camps planned over the alpha regions from
-    // their spawn tables; they sleep until a player comes near.
-    let life_land = solvane_game::ambient::CritterLand {
-        area: area.clone(),
-        continent: continent.clone(),
-    };
-    let world_life =
-        solvane_game::life_camps::camps(&root().join("../data"), &life_land, rules, &looks)
-            .map_err(bad)?;
-    let planned_camp_count = world_life.camps.len();
-    let planned_pocket_count = world_life.pockets.len();
-    let planned_clash_count = world_life.clashes.len();
-    let planned_clashes = world_life.clashes.clone();
-    camps.extend(world_life.camps);
-    // (Humanoids are dressed when their faction first wakes, not loaded here.)
     let creatures: Vec<String> = camps
         .iter()
         .flat_map(|c| c.mobs.iter().map(|m| m.creature.clone()))
@@ -1385,8 +1400,8 @@ fn start_play(
     let in_process = matches!(coop, Coop::Solo);
     let demo_host_camps = (guest_demo && in_process).then(|| camps.clone());
     let camp_sites: Vec<(String, [f32; 2])> = camps.iter().map(|c| (c.id.clone(), c.at)).collect();
-    // Camps that are places (fire, lean-tos, totem): planned on the land
-    // here, built in the world when it loads; the host's mobs live in them.
+    // Camps that are places (fire, lean-tos, tents, watch posts): planned on the
+    // shaped land here, built in the world once LandLoader finishes.
     let camp_plans = Arc::new(solvane_game::camps::plans(&camps, |x, z| {
         continent.height(x, z)
     }));
@@ -2415,17 +2430,9 @@ fn start_play(
                     true,
                 )
                 .with_camps(Arc::new(solvane_game::camps::CampGrounds::new(&camp_plans)))
-                .with_pockets(pockets_plan.clone()),
+                .with_pockets(pockets_plan.clone())
+                .with_habitat_pockets(habitat_plan.clone()),
             );
-            // The mob camps: fire, lean-tos, totems, stones.
-            let dressed = solvane_game::camps::dress(world, &camp_plans, &|x, z| {
-                continent.height(x as f32, z as f32) as f64
-            })?;
-            world.report("camp_fires", dressed.fires.len());
-            for f in &dressed.fires {
-                sounds.add_emitter("campfire", *f);
-            }
-            camp_fires = dressed.fires;
             // Up already when the front end sent us; a direct start shows it here.
             if !world.loading_shown() {
                 world.show_loading(solvane_game::loading::screen(
@@ -2562,6 +2569,7 @@ fn start_play(
                 return Ok(());
             };
             let pocket_assets = l.take_pocket_assets();
+            let camp_props = l.take_camp_props();
             land_loader = None;
             world.report("piece_meshes", stats.piece_meshes);
             let pw = solvane_game::pockets::PocketWorld::spawn(
@@ -2574,6 +2582,19 @@ fn start_play(
                 sounds.add_emitter(kind, *at);
             }
             pocket_world = Some(pw);
+            // The mob camps (bivouacs, bandit hides, waycamps, watch posts)
+            // built from background-prepared props (zero main-thread decoding).
+            let dressed = solvane_game::camps::dress_with_props(
+                world,
+                &camp_plans,
+                &|x, z| continent.height(x as f32, z as f32) as f64,
+                camp_props.as_ref(),
+            )?;
+            world.report("camp_fires", dressed.fires.len());
+            for f in &dressed.fires {
+                sounds.add_emitter("campfire", *f);
+            }
+            camp_fires = dressed.fires;
             towns_near_start = Some(0);
         }
         parts.mark(world, "session");

@@ -40,6 +40,7 @@ pub mod front;
 pub mod fx;
 pub mod fx_bodies;
 pub mod gate;
+pub mod habitat_pockets;
 pub mod held;
 pub mod host;
 pub mod hud_check;

@@ -1,0 +1,140 @@
+//! Fast unit tests for habitat pocket `.glb` props, all 4 camp stages
+//! (`bivouac`, `bandit_hide`, `waycamp`, `watch_post`), and Veridia's
+//! Palette (`<= 64`) and GPU scatter (`<= 16`) budgets.
+
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use engine::ground_paint::MAX_SCATTER_RULES;
+use solvane_areas::recipes::MAX_SETS;
+use solvane_areas::Area;
+use solvane_game::camps::{self, CampGrounds};
+use solvane_game::encounters::{Camp, CampSite};
+use solvane_game::habitat_pockets;
+use solvane_game::land;
+
+fn data() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")
+}
+
+#[test]
+fn all_habitat_and_camp_stage_glbs_are_staged_on_disk() {
+    let game_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let missing = habitat_pockets::missing_files(&game_root);
+    assert!(
+        missing.is_empty(),
+        "missing habitat/camp GLB props: {missing:?}"
+    );
+}
+
+#[test]
+fn all_four_camp_stages_build_valid_plans_with_spots_solids_and_trodden_rings() {
+    let mk = |id: &str, site: CampSite| Camp {
+        id: id.into(),
+        name: id.into(),
+        at: [100.0, 200.0],
+        site: Some(site),
+        y: None,
+        patrol: None,
+        mobs: vec![],
+        sleeps: true,
+        active: Vec::new(),
+        named: Vec::new(),
+    };
+    let cases = [
+        mk(
+            "bivouac",
+            CampSite::Bivouac {
+                seed: 11,
+                shelters: 2,
+                totem: true,
+                stones: 3,
+            },
+        ),
+        mk(
+            "bandit_hide",
+            CampSite::BanditHide {
+                seed: 22,
+                shelters: 2,
+                yaw_deg: 45.0,
+                faction: Some("red_briar_highwaymen".into()),
+            },
+        ),
+        mk(
+            "waycamp",
+            CampSite::Waycamp {
+                seed: 33,
+                shelters: 2,
+                yaw_deg: 90.0,
+                faction: Some("valenport_yeomanry".into()),
+            },
+        ),
+        mk(
+            "watch_post_redjaw",
+            CampSite::WatchPost {
+                seed: 44,
+                yaw_deg: 180.0,
+                faction: Some("redjaw".into()),
+                region: Some("oakhaven_the_pineward_march".into()),
+            },
+        ),
+        mk(
+            "watch_post_stone",
+            CampSite::WatchPost {
+                seed: 55,
+                yaw_deg: 270.0,
+                faction: Some("valenport_yeomanry".into()),
+                region: Some("suncoast_downs".into()),
+            },
+        ),
+    ];
+
+    let ground = |x: f32, z: f32| (x * 0.01).sin() + (z * 0.01).cos();
+    let plans = camps::plans(&cases, ground);
+    assert_eq!(plans.len(), cases.len());
+    for (camp, plan) in cases.iter().zip(&plans) {
+        assert!(!plan.spots.is_empty(), "{}: missing spots", camp.id);
+        assert!(!plan.solids.is_empty(), "{}: missing solids", camp.id);
+        assert!(!plan.trodden.is_empty(), "{}: missing trodden rings", camp.id);
+        assert!(!plan.fires.is_empty(), "{}: missing fire/lamp", camp.id);
+        let grounds = CampGrounds::new(std::slice::from_ref(plan));
+        assert!(
+            grounds.worn(camp.at[0], camp.at[1]) > 0.5,
+            "{}: center should be worn",
+            camp.id
+        );
+        assert!(grounds.clear(camp.at[0], camp.at[1]));
+        if camp.id == "bandit_hide" {
+            // Bandit hide keeps a tight clearing (~5.5 m) so surrounding woods stay lush.
+            assert!(
+                !grounds.clear(camp.at[0] + 6.0, camp.at[1]),
+                "bandit_hide clearing must stay tight (< 6.0 m)"
+            );
+        }
+    }
+}
+
+#[test]
+fn veridia_palette_and_gpu_scatter_stay_within_engine_budgets() {
+    let area = Arc::new(Area::load(&data().join("areas"), "suncoast_patch").unwrap());
+    let continent = land::continent(&data(), "veridia", Some(area.clone()), 16.0).unwrap();
+    let pal = land::palette(&area, Some(&continent)).unwrap().unwrap();
+    assert!(
+        pal.sets.len() <= MAX_SETS,
+        "Palette grew to {} sets (limit {MAX_SETS})",
+        pal.sets.len()
+    );
+    let scatter = land::compile_gpu_scatter(&pal, &continent.recipes, &area).unwrap();
+    println!(
+        "veridia_budgets: palette_sets={}/{} gpu_scatter_rules={}/{}",
+        pal.sets.len(),
+        MAX_SETS,
+        scatter.len(),
+        MAX_SCATTER_RULES
+    );
+    assert!(
+        scatter.len() <= MAX_SCATTER_RULES,
+        "GPU scatter grew to {} rules (limit {MAX_SCATTER_RULES})",
+        scatter.len()
+    );
+}

@@ -10,8 +10,11 @@
 use crate::ambient::CritterLand;
 use crate::encounters::{check_camp, Camp, CampMob, CampSite, CreatureLooks, Patrol};
 use engine::prelude::{CritterGround, Habitat};
-use solvane_areas::life::{plan_camps, Clash, LevelField, LifeData, LifeLand, PlannedCamp};
-use solvane_areas::places::{KeepOut, PlacedPocket};
+use solvane_areas::continent::Continent;
+use solvane_areas::life::{
+    plan_camps, CampStage, Clash, LevelField, LifeData, LifeLand, PlannedCamp,
+};
+use solvane_areas::places::{CampPad, KeepOut, PlacedPocket, PocketKinds};
 use solvane_areas::pockets::PocketsFile;
 use solvane_rules::Rules;
 use std::path::Path;
@@ -31,12 +34,13 @@ impl LifeLand for CritterLand {
 }
 
 /// The world's life as planned: the game's camps, the habitat pockets they
-/// live in, and the level field they were planned on.
+/// live in, the pocket kind rules, and the level field they were planned on.
 pub struct WorldLife {
     pub camps: Vec<Camp>,
     pub pockets: Vec<PlacedPocket>,
     /// Where patrols of enemy factions pass each other.
     pub clashes: Vec<Clash>,
+    pub kinds: PocketKinds,
     pub field: LevelField,
 }
 
@@ -56,6 +60,47 @@ pub fn story_keep_outs(data: &Path, map_id: &str) -> Result<Vec<KeepOut>, String
             radius_m: p.radius_m * p.aspect.max(1.0) + 30.0,
         })
         .collect())
+}
+
+/// Circular terrain pads for camps that sit on flattened ground (`bivouac` and
+/// `waycamp`).
+pub fn camp_pads(camps: &[Camp]) -> Vec<CampPad> {
+    camps
+        .iter()
+        .filter_map(|c| match c.site.as_ref()? {
+            CampSite::Bivouac { .. } => Some(CampPad {
+                at: c.at,
+                radius_m: 13.5,
+            }),
+            CampSite::Waycamp { .. } => Some(CampPad {
+                at: c.at,
+                radius_m: 9.5,
+            }),
+            CampSite::BanditHide { .. } | CampSite::WatchPost { .. } => None,
+        })
+        .collect()
+}
+
+/// Yaw (deg, 0 = +Z, 90 = +X) facing the nearest road vertex within 350 m, or
+/// a deterministic seeded angle if no road is near.
+fn yaw_toward_road(continent: &Continent, at: [f32; 2], seed: u32) -> f32 {
+    let mut best_d2 = 350.0f32 * 350.0;
+    let mut best = None;
+    for road in &continent.roads {
+        for p in &road.line {
+            let dx = p[0] - at[0];
+            let dz = p[1] - at[1];
+            let d2 = dx * dx + dz * dz;
+            if d2 < best_d2 && d2 > 1.0 {
+                best_d2 = d2;
+                best = Some((dx, dz));
+            }
+        }
+    }
+    match best {
+        Some((dx, dz)) => dx.atan2(dz).to_degrees().rem_euclid(360.0),
+        None => ((seed % 360) as f32).rem_euclid(360.0),
+    }
 }
 
 /// The planned camps of the land's map, as the game's camps, the habitat
@@ -108,7 +153,13 @@ pub fn camps(
         .iter()
         .map(|c| (c.region.clone(), c.recipe.clone()))
         .collect();
-    let mut camps: Vec<Camp> = planned.into_iter().map(camp_of).collect();
+    let mut camps: Vec<Camp> = planned
+        .into_iter()
+        .map(|p| {
+            let yaw = yaw_toward_road(continent, p.at, p.seed);
+            camp_of_oriented(p, yaw)
+        })
+        .collect();
     let map_id = continent.map.id.to_lowercase();
     add_rares(&mut camps, &kinds, &load_rares(data, &map_id)?, rules)?;
     for c in &camps {
@@ -118,6 +169,7 @@ pub fn camps(
         camps,
         pockets: plan.pockets,
         clashes: plan.clashes,
+        kinds: life.kinds,
         field,
     })
 }
@@ -201,18 +253,61 @@ pub fn add_rares(
     Ok(())
 }
 
+/// Convenience loader for calibration tools: loads `Rules` and `CreatureLooks`
+/// (including registered humanoid faction looks) from `data` and plans
+/// Veridia's habitat pockets and camps.
+pub fn plan_for_continent(
+    data: &Path,
+    area: std::sync::Arc<solvane_areas::Area>,
+    continent: std::sync::Arc<Continent>,
+) -> Result<WorldLife, String> {
+    let rules = Rules::load(data.to_path_buf()).map_err(|e| e.to_string())?;
+    let mut looks =
+        CreatureLooks::load(&data.join("looks/creatures.json")).map_err(|e| e.to_string())?;
+    let humanoids = crate::humanoids::HumanoidSpec::load(data)?;
+    humanoids.register(&mut looks);
+    let land = CritterLand { area, continent };
+    camps(data, &land, &rules, &looks)
+}
+
 /// A planned camp as the game keeps camps.
 pub fn camp_of(p: PlannedCamp) -> Camp {
-    Camp {
-        id: p.id,
-        name: p.name,
-        at: p.at,
-        site: p.site.map(|(shelters, totem, stones)| CampSite::Bivouac {
+    let yaw = ((p.seed % 360) as f32).rem_euclid(360.0);
+    camp_of_oriented(p, yaw)
+}
+
+fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
+    let site = p.site.map(|(shelters, totem, stones)| match p.stage {
+        CampStage::Bivouac => CampSite::Bivouac {
             seed: p.seed,
             shelters,
             totem,
             stones,
-        }),
+        },
+        CampStage::BanditHide => CampSite::BanditHide {
+            seed: p.seed,
+            shelters: shelters.clamp(1, 4),
+            yaw_deg,
+            faction: p.faction.clone(),
+        },
+        CampStage::Waycamp => CampSite::Waycamp {
+            seed: p.seed,
+            shelters: shelters.clamp(1, 4),
+            yaw_deg,
+            faction: p.faction.clone(),
+        },
+        CampStage::WatchPost => CampSite::WatchPost {
+            seed: p.seed,
+            yaw_deg,
+            faction: p.faction.clone(),
+            region: Some(p.region.clone()),
+        },
+    });
+    Camp {
+        id: p.id,
+        name: p.name,
+        at: p.at,
+        site,
         y: None,
         sleeps: true,
         active: p.active,
