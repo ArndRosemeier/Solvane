@@ -706,13 +706,6 @@ impl SoundBook {
         }
         for (k, c) in &self.animals.calls {
             w!(format!("animals.calls.{k}"), &c.set);
-            if let Some(f) = k.strip_prefix("work/") {
-                if !WORK_PLACES.iter().any(|w| fixture_key(*w) == f) {
-                    out.push(format!(
-                        "animals.calls.{k}: `{f}` is not a town fixture one works at"
-                    ));
-                }
-            }
         }
         let a = &self.ambience;
         for (k, b) in &a.beds {
@@ -1549,38 +1542,10 @@ struct TownSounds {
     centre: [f32; 2],
     radius: f32,
     rooms: Vec<Room>,
-    /// Work places that sound when worked: (`work/<fixture>`, where).
-    work: Vec<(String, Vec3)>,
 }
 
 /// A temple's bell hangs this high over the ground, m.
 const BELL_M: f32 = 14.0;
-/// Someone standing still this close to a work place works it, m.
-pub const AT_WORK_M: f32 = 2.5;
-
-/// The town fixtures someone may stand at and work.
-pub const WORK_PLACES: [engine::settlement::town::FixtureKind; 12] = {
-    use engine::settlement::town::FixtureKind as F;
-    [
-        F::Well,
-        F::Forge,
-        F::Anvil,
-        F::Quench,
-        F::Oven,
-        F::Workbench,
-        F::Trough,
-        F::Woodpile,
-        F::Chopblock,
-        F::Garden,
-        F::Washline,
-        F::Nets,
-    ]
-};
-
-/// A town fixture's name in `work/<fixture>` keys: `well`, `chopblock`.
-pub fn fixture_key(kind: engine::settlement::town::FixtureKind) -> String {
-    format!("{kind:?}").to_lowercase()
-}
 
 /// What [`Sounds`] did, for reports and checks.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -1596,8 +1561,6 @@ pub struct SoundStats {
     pub fight: u32,
     /// Things that sound where they stand (fires, forges, temple bells).
     pub sources: u32,
-    /// Townsfolk heard at work (most at once).
-    pub workers: u32,
 }
 
 /// Plays the game's sounds.
@@ -1672,20 +1635,6 @@ impl Sounds {
         // The music bus carries the soundtrack and the bards, each with
         // its own level on its voices (soundtrack.rs, bard_music.rs).
         audio.set_bus_volume(Bus::Music, m.music);
-    }
-
-    /// The factor on the town bands' volume for the player's musicians
-    /// level. The bands play among the world's sounds (the effects bus, for
-    /// the room and the distance), so the effects level is divided out: the
-    /// musicians slider alone sets how loud they are (0 with effects at 0).
-    pub fn musicians_level(&self, user: &crate::options::Levels) -> f32 {
-        let g = crate::options::Levels::gain;
-        let bus = g(user.effects);
-        if bus < 1e-3 {
-            0.0
-        } else {
-            g(user.musicians) / bus
-        }
     }
 
     /// Are the short sounds all decoded? (The loading screen waits for it.)
@@ -2012,8 +1961,7 @@ impl Sounds {
     /// A town was drawn: its open buildings are rooms with their own bed,
     /// its forges and ovens sound where they stand, the fires inside its
     /// open buildings (`fires`, world metres) crackle, a bell tolls from
-    /// each temple now and then, and its work places (`animals.calls`
-    /// `work/<fixture>`) wait for someone to work them ([`Sounds::workers`]).
+    /// each temple now and then.
     /// `ground` gives the height of the land.
     pub fn town_drawn(
         &mut self,
@@ -2047,14 +1995,9 @@ impl Sounds {
         }
         let centre = [(lo[0] + hi[0]) * 0.5, (lo[1] + hi[1]) * 0.5];
         let radius = (hi[0] - lo[0]).hypot(hi[1] - lo[1]) * 0.5 + 10.0;
-        let mut work = Vec::new();
         for f in &plan.fixtures {
             let (x, z) = (f.x as f32, f.z as f32);
             let at = Vec3::new(x, ground(x, z) + 0.8, z);
-            let kind = format!("work/{}", fixture_key(f.kind));
-            if self.book.animals.calls.contains_key(&kind) {
-                work.push((kind, at));
-            }
             let kind = match f.kind {
                 F::Forge => "forge",
                 F::Oven => "oven",
@@ -2066,7 +2009,6 @@ impl Sounds {
             centre,
             radius,
             rooms,
-            work,
         });
         for &at in fires {
             self.add_emitter("hearth", at);
@@ -2078,7 +2020,7 @@ impl Sounds {
     }
 
     /// A town drawn with [`Sounds::town_drawn`] was taken out of the world:
-    /// its rooms, work places and the hearths, forges, ovens and bells in it
+    /// its rooms and the hearths, forges, ovens and bells in it
     /// go quiet and are forgotten (they come back with the town).
     pub fn town_gone(&mut self, world: &mut World, plan: &engine::settlement::town::TownPlan) {
         let Some(at) = self.towns.iter().position(|t| {
@@ -2099,45 +2041,6 @@ impl Sounds {
             }
             !inside
         });
-    }
-
-    /// Townsfolk at work near `ear`: someone standing still by a work
-    /// place of a town drawn here (within [`AT_WORK_M`]), out of doors and
-    /// at work or chores, works it; it sounds there now and then
-    /// ([`Sounds::calls`]). Nobody there, no sound.
-    pub fn workers(&mut self, folk: &crate::townsfolk::Folk, ear: Vec3) -> Vec<Caller> {
-        use engine::settlement::life::Doing;
-        let hear = self.book.animals.hear_m;
-        let mut out = Vec::new();
-        let towns: Vec<&TownSounds> = (self.towns.iter())
-            .filter(|t| {
-                let d = (ear.x - t.centre[0]).hypot(ear.z - t.centre[1]);
-                d < t.radius + hear && !t.work.is_empty()
-            })
-            .collect();
-        if towns.is_empty() {
-            return out;
-        }
-        for name in folk.towns() {
-            let Some(id) = folk.town(name) else { continue };
-            for p in folk.engine().people(id) {
-                let working = matches!(p.doing, Doing::Work | Doing::Chores | Doing::Well);
-                if !working || p.walking || p.inside || p.at.distance(ear) > hear {
-                    continue;
-                }
-                let place = (towns.iter().flat_map(|t| t.work.iter()))
-                    .find(|(_, at)| (at.x - p.at.x).hypot(at.z - p.at.z) < AT_WORK_M);
-                if let Some((kind, at)) = place {
-                    out.push(Caller {
-                        kind: kind.clone(),
-                        at: *at,
-                        pitch: 1.0,
-                    });
-                }
-            }
-        }
-        self.stats.workers = self.stats.workers.max(out.len() as u32);
-        out
     }
 
     /// Something that sounds where it stands (`ambience.emitters` kinds:

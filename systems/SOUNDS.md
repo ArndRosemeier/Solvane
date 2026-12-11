@@ -1,7 +1,7 @@
 # Sound effects
 
 Everything you hear that is not music: blows, voices, spells, footsteps, the HUD, animals, the
-air of a place. Music is its own system (`systems/MUSIC.md`, the bard and the town bands; the
+air of a place. Music is its own system (`systems/MUSIC.md`, the bard; the
 soundtrack) and is only mixed here.
 
 ## The idea
@@ -47,9 +47,9 @@ soundtrack) and is only mixed here.
 - **Animals and idle mobs** call now and then when in earshot (`animals.calls`): farm stock
   (the yard dog too: barks come only from a dog that is there), cats by what they are doing,
   wild animals, a gnoll camp's noises and its far howl.
-- **Townsfolk at work** (`animals.calls` `work/<fixture>`): someone standing still at a
-  chopping block, a workbench or a well, at work or chores, is heard chopping, sawing or
-  drawing water there (`Sounds::workers`). Nobody there, no sound.
+- **Townsfolk at work**: gone since 0.254 with the working townsfolk (Arnd's NPC rule in
+  `data/townsfolk.json`). Their files (`assets/sounds/ambience/wood_chop_*`, `saw_*`,
+  `well_*`) stay for when someone works there again; `git log -S Sounds::workers` has the code.
 - **Places**: one **bed** per kind of place and time of day (`ambience.scenes`: open land,
   wood, sea shore, river and lake at dawn, day, dusk and night (`sounds::wild_land`: near a lake is always the lake, never the sea, even where the coast is close; a lake has still air with frogs and the odd duck, since every lapping-water loop the model made sounded of a stream or surf); town by day and night; a room (inn, shop),
   a hall (temple); cave), crossfaded as you move. A bed is only the plain, even air of the place,
@@ -73,7 +73,7 @@ sets here; do not add them to an effect file as well, or they sound twice.
 ## The mix
 
 Engine has four buses. Everything here plays on effects, ambience and ui; the soundtrack, the
-bard's weave and the town bands play on music. `mix` in `data/sounds.json` sets all four bus
+bard's weave play on music. `mix` in `data/sounds.json` sets all four bus
 volumes at start (`Sounds::mix`), so the balance between music and the rest is one line of
 data. The files are levelled when they are made (one-shots to about -18 to -24 dB over their
 loudest 300 ms, beds to -34 dB), so a set's `volume` in the data is a small correction, not
@@ -97,10 +97,9 @@ plays, so the checks on sounds hold in a mute run.
 - `sounds.add_emitter("campfire", at)` for something that sounds where it stands (a camp's
   fire and cookpot, a hearth, a torch, a fountain). `sounds.town_drawn(plan, fires, ground)`
   adds a town's forges, ovens, inside fires (`NearTowns::fires_inside`) and temple bells, and
-  learns its rooms and work places.
+  learns its rooms.
 - `sounds.update(world, ear, &place, dt)` every frame: the bed of the place, spots, emitters.
-- `sounds::callers(...)`, `sounds.workers(&folk, ear)` and `sounds.calls(...)`: who may call
-  or is heard at work, twice a second.
+- `sounds::callers(...)` and `sounds.calls(...)`: who may call, twice a second.
 
 Decoding never happens on the main thread: a worker decodes every short sound while the
 loading screen is up (`Sounds::loading`), and loops when they are first wanted. A file that
