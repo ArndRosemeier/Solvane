@@ -8,7 +8,7 @@ it #[ignore = "slow: ..."] (the slow suite, run by hand: cargo test -- --ignored
     python tools/fast_tests.py --build-only
 
 It builds the test binaries like `cargo test`, then runs each one from its crate's folder,
-one test at a time inside a binary (so a test's time is its own) and four binaries at once.
+one test and one binary at a time, so a test's time is its own (in parallel, CI's times swing).
 Per-test times come from libtest's --report-time (unstable, so RUSTC_BOOTSTRAP=1 is set for
 the test binaries only: set for cargo it would rebuild every dependency). Examples and doc tests
 are not built here (examples build in the slow job; the crates have no doc tests).
@@ -74,7 +74,7 @@ def main() -> int:
         return 0
     start = time.monotonic()
     failed, over, count, times = [], [], 0, []
-    with ThreadPoolExecutor(4) as pool:
+    with ThreadPoolExecutor(1) as pool:
         for name, code, out, secs in pool.map(lambda b: run(*b), bins):
             for line in out.splitlines():
                 m = LINE.match(line)
