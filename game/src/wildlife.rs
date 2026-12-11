@@ -621,6 +621,15 @@ impl Wildlife {
             return Ok(WildStats::default());
         };
         let d = self.file.deal.clone();
+        // Steps over 0.5 ms are named in hitch.log.
+        let mut t = std::time::Instant::now();
+        let mut mark = |world: &mut World, name: &str| {
+            let ms = t.elapsed().as_secs_f32() * 1000.0;
+            t = std::time::Instant::now();
+            if ms >= 0.5 {
+                world.hitch_span(name, ms, "");
+            }
+        };
         // 1. Deal the cells near the player, drop the far ones.
         let (lo_x, hi_x) = (
             ((me.x - d.near_m) / d.cell_m).floor() as i32,
@@ -664,10 +673,12 @@ impl Wildlife {
         self.dealt
             .retain(|(cx, cz)| flat(centre(*cx, *cz), me) <= d.far_m);
 
+        mark(world, "wildlife: deal and drop");
         // 2. Walk them.
         let c = self.land.continent.clone();
         let ground = |x: f32, z: f32| c.height(x, z);
         self.herds.tick(world, dt, &ground)?;
+        mark(world, "wildlife: herds walk");
 
         // 3. They notice people.
         let keys: Vec<(i32, i32, usize)> = self.groups.keys().copied().collect();
@@ -705,6 +716,7 @@ impl Wildlife {
             }
         }
 
+        mark(world, "wildlife: notice");
         // 4. Units in the fight for the animals near a player.
         let mut views: HashMap<(HerdId, usize), AnimalView> = HashMap::new();
         for g in self.groups.values() {

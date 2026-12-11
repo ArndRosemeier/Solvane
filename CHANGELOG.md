@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.263 (2026-12-11)
+- **Valenport runs on the laptop** (Engine 0.278): starting at Valenport's market on NIGHTSTAR went from 6-10 fps to 50-54 fps, held for 80 s.
+  - Feet search the ground only near them. Butterflies, moths and birds no longer count as ground, so the town no longer rescans about 450,000 places every frame (ground.scan 10-13 ms before).
+  - Small life remembers which spots are under a roof (9.6 -> 3.4 ms), and the sound's open-air check casts one ray a frame (9.1 -> 2.9 ms).
+  - The start town is handed over in slices under the loading screen (`towns.draw_near`) instead of in one frame. The 6 s frame after the town draw is gone.
+  - `SOLVANE_START=<town>:market` starts a test run at a town's market. Wildlife and small life are timed apart in `hitch.log`.
+  - Still open: one loading frame of about 7 s while the land streams in before the town.
 ## 0.262 (2026-12-11)
 - **New characters start at level 1 again** (Arnd: "the game should start at level 1 again"). They started at 10 while the only playable map was the level 8 to 12 Suncoast patch. To test at other levels, use the cheat menu (Ctrl+Shift+F12). Saved characters keep their level.
 

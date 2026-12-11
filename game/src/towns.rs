@@ -570,6 +570,9 @@ pub struct NearTowns {
     fires: std::collections::HashMap<usize, Vec<Vec3>>,
     /// Towns taken out of the world since [`NearTowns::take_gone`] (place ids).
     gone: Vec<String>,
+    /// How much of an arriving town one call hands over (more behind the
+    /// loading screen, see [`NearTowns::draw_near`]).
+    hand_over: HandOver,
 }
 
 impl NearTowns {
@@ -584,6 +587,7 @@ impl NearTowns {
             cats: None,
             fires: Default::default(),
             gone: Vec::new(),
+            hand_over: HandOver::default(),
         }
     }
 
@@ -686,9 +690,63 @@ impl NearTowns {
             .min_by(|&a, &b| self.dist(near, a).total_cmp(&self.dist(near, b)))
     }
 
+    /// Behind the loading screen: brings every town within [`NEAR_M`] of
+    /// `feet` into the world, built on its own thread as when one walks up
+    /// to a town, and handed over in big slices for about `budget` a call,
+    /// so the loading screen keeps moving (a capital drawn in one go held
+    /// one frame for 17 s on the laptop). Returns the towns that came in
+    /// with this call, and whether every town near `feet` is in.
+    pub fn draw_near(
+        &mut self,
+        world: &mut World,
+        feet: Vec3,
+        budget: std::time::Duration,
+    ) -> EngineResult<(Vec<String>, bool)> {
+        let t = std::time::Instant::now();
+        let play = self.hand_over;
+        // The renderer uploads what is handed over in the next frame: a
+        // slice it can send in a frame or two.
+        self.hand_over = HandOver {
+            seconds: budget.as_secs_f32(),
+            vertices: 1_500_000,
+            solids: 4096,
+        };
+        let mut came = Vec::new();
+        let done = loop {
+            // One slice of an arriving town a call: the renderer uploads it
+            // in the next frame (many slices in one frame held it for 5 s).
+            let sliced = (self.stage.iter()).any(|s| matches!(s, Stage::Arriving(..)));
+            let step = self.update(world, &[feet]);
+            let step = match step {
+                Ok(step) => step,
+                Err(e) => {
+                    self.hand_over = play;
+                    return Err(e);
+                }
+            };
+            came.extend(step);
+            let waiting = (0..self.stage.len()).any(|k| match &self.stage[k] {
+                Stage::Far => self.dist(&[feet], k) < NEAR_M,
+                Stage::Building(_) | Stage::Arriving(..) | Stage::Finishing(..) => true,
+                Stage::Ready(_) => self.dist(&[feet], k) < NEAR_M,
+                Stage::Drawn(_) | Stage::Leaving(_) => false,
+            });
+            if !waiting {
+                break true;
+            }
+            let building =
+                (self.stage.iter()).any(|s| matches!(s, Stage::Building(b) if !b.is_finished()));
+            if building || sliced || t.elapsed() >= budget {
+                break false;
+            }
+        };
+        self.hand_over = play;
+        Ok((came, done))
+    }
+
     /// Draws the nearest town within [`NEAR_M`] of `feet` not yet drawn, in
-    /// one go (a second or two: for behind the loading screen). Returns its
-    /// place id.
+    /// one go, holding the frame (tests; the game uses
+    /// [`NearTowns::draw_near`]). Returns its place id.
     pub fn draw_now(&mut self, world: &mut World, feet: Vec3) -> EngineResult<Option<String>> {
         let Some(k) = self.nearest_far(&[feet], NEAR_M) else {
             return Ok(None);
@@ -817,7 +875,7 @@ impl NearTowns {
                 let t = std::time::Instant::now();
                 let done = built
                     .town
-                    .spawn_some(world, &mut here.spawned, HandOver::default())?;
+                    .spawn_some(world, &mut here.spawned, self.hand_over)?;
                 let ms = t.elapsed().as_secs_f32() * 1000.0;
                 self.arrivals.frames += 1;
                 self.arrivals.worst_slice_ms = self.arrivals.worst_slice_ms.max(ms);
