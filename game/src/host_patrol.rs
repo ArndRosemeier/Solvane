@@ -11,6 +11,7 @@ use super::{flat, Host, LifeLook, TICK_HZ};
 use crate::encounters::Patrol;
 use solvane_rules::world_rules::LifeAct;
 use solvane_rules::UnitId;
+use std::collections::BTreeMap;
 
 /// A mob this far behind its place in the file holds the patrol up.
 const STRAGGLE_M: f32 = 4.0;
@@ -21,6 +22,10 @@ const ABOUT_TURN_DEG: f32 = 120.0;
 /// How fast the file wheels round a corner (degrees a second): its outer
 /// places move no faster than a walk.
 const WHEEL_DPS: f32 = 25.0;
+/// How fast a walker closes the gap to its place (share of the gap a second).
+const CLOSE_PER_S: f32 = 1.5;
+/// Below this pace a walker has no way to go: it settles on its place.
+const STILL_MPS: f32 = 0.05;
 
 /// One patrol under way.
 #[derive(Clone, Debug, PartialEq)]
@@ -43,6 +48,10 @@ pub struct PatrolWalk {
     /// Those that can look round (a `watch` clip) while it stands.
     pub watchers: Vec<UnitId>,
     pub rolls: u32,
+    /// How fast each mob's place moved over the last rules step (m/s, map
+    /// frame), by unit: its walkers follow this, so they walk at an even
+    /// pace instead of catching up with each step and stopping.
+    pub place_vel: BTreeMap<UnitId, [f32; 3]>,
 }
 
 impl PatrolWalk {
@@ -116,6 +125,7 @@ impl Host {
             file,
             watchers,
             rolls: 0,
+            place_vel: BTreeMap::new(),
         };
         // Everyone at its place in the file, facing the way.
         for &(unit, slot) in &walk.file {
@@ -210,6 +220,21 @@ impl Host {
                     }
                     continue;
                 }
+                // The place moves in rules steps; its pace is what a walker
+                // keeps between them. An about turn swaps places at once:
+                // no pace from that.
+                let moved = [
+                    (place[0] - m.home[0]) * TICK_HZ,
+                    0.0,
+                    (place[2] - m.home[2]) * TICK_HZ,
+                ];
+                let pace = moved[0].hypot(moved[2]);
+                let vel = if pace <= p.walk_mps * 1.5 {
+                    moved
+                } else {
+                    [0.0; 3]
+                };
+                p.place_vel.insert(unit, vel);
                 m.home = place;
                 m.home_yaw = p.yaw_deg;
                 let at_place = flat(m.feet, place) < AT_PLACE_M;
@@ -227,15 +252,30 @@ impl Host {
 
     /// Where a mob of a patrol walks, and how fast: to its place in the
     /// file, at the patrol's pace, faster when it lags.
+    ///
+    /// Its place moves in rules steps (TICK_HZ) and bodies move every frame:
+    /// chasing the place itself, a walker would reach it within a frame or
+    /// two of each step and stand until the next, so its speed (and its
+    /// clip) would flick between walk and stand. Instead it walks with its
+    /// place's pace and closes the gap on top of that.
     pub(super) fn patrol_walk(&self, m: &super::Mob, run_mps: f32) -> Option<([f32; 3], f32)> {
         let p = self.patrols.get(&m.camp)?;
         let behind = flat(m.feet, m.home);
-        let pace = if behind > 1.5 {
-            run_mps.max(p.walk_mps)
-        } else {
-            p.walk_mps * (1.0 + behind)
-        };
-        Some((m.home, pace))
+        if behind > 1.5 {
+            return Some((m.home, run_mps.max(p.walk_mps)));
+        }
+        let pv = p.place_vel.get(&m.unit).copied().unwrap_or([0.0; 3]);
+        let v = [
+            pv[0] + (m.home[0] - m.feet[0]) * CLOSE_PER_S,
+            0.0,
+            pv[2] + (m.home[2] - m.feet[2]) * CLOSE_PER_S,
+        ];
+        let pace = v[0].hypot(v[2]);
+        if pace < STILL_MPS {
+            return Some((m.home, pace.max(behind * CLOSE_PER_S)));
+        }
+        // A point a second ahead along that velocity, reached at that pace.
+        Some(([m.feet[0] + v[0], m.home[1], m.feet[2] + v[2]], pace))
     }
 
     fn patrol_roll(&self, p: &mut PatrolWalk) -> f32 {

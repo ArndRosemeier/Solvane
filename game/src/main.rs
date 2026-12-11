@@ -2376,6 +2376,9 @@ fn start_play(
     let mut states_seen = BTreeSet::new();
     let mut mob_states_seen = BTreeSet::new();
     let mut camp_acts_seen: BTreeSet<&'static str> = BTreeSet::new();
+    // Frames a patrol's walker walked, and those it stood in mid-walk (each
+    // restarts its walk clip: legs that jitter instead of a stride).
+    let (mut patrol_walk_frames, mut patrol_walk_stalls) = (0u32, 0u32);
     // Where a patrol in front of the camera was first seen (it walks on).
     let mut patrol_seen_at: Option<Vec2> = None;
     let mut clash_seen = false;
@@ -3566,6 +3569,11 @@ fn start_play(
             if !o.act.is_idle() {
                 camp_acts_seen.insert(o.act.id());
             }
+            let on_patrol = host.mob(u).is_some_and(|m| host.patrol(m.camp).is_some());
+            if on_patrol && o.act == solvane_rules::world_rules::LifeAct::Walk && alive {
+                patrol_walk_frames += 1;
+                patrol_walk_stalls += (speed < 0.3) as u32;
+            }
             // Nobody walks through a cook fire.
             if host.fight().unit(u).alive() {
                 world.check(
@@ -4265,6 +4273,16 @@ fn start_play(
                 let first = *patrol_seen_at.get_or_insert(head);
                 let moved = (head - first).length();
                 world.report("patrol_moved_m", format!("{moved:.1}"));
+                world.report(
+                    "patrol_walk_stalls",
+                    format!("{patrol_walk_stalls} of {patrol_walk_frames} frames"),
+                );
+                if patrol_walk_frames > 300 {
+                    world.check(
+                        "patrol walkers keep their stride",
+                        patrol_walk_stalls * 50 <= patrol_walk_frames,
+                    );
+                }
                 if played_s > 25.0 && !living.is_empty() {
                     world.check("the patrol walks its round", moved > 5.0);
                 }
