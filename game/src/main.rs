@@ -1792,8 +1792,11 @@ fn prepare_play(
             .unwrap_or("veridia")
             .to_lowercase(),
     );
-    let weather_file =
+    let mut weather_file =
         solvane_game::weather::WeatherFile::load(&world_dir.join("weather.json")).map_err(bad)?;
+    weather_file
+        .resolve_places(&continent.map)
+        .map_err(bad)?;
     let weather_override = solvane_game::weather::WeatherOverride::from_env().map_err(bad)?;
     let mut weather_sys = solvane_game::weather::WeatherSystem::new(weather_file, weather_override);
     let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
@@ -2708,11 +2711,12 @@ fn prepare_play(
         if std::mem::take(&mut first) {
             world.set_view_distance(4000.0)?;
             apply_light(world, &light, hour)?;
-            let init_wx = weather_sys.sample(&continent, hour, 0.0, 0.0, false);
+            let init_wx = weather_sys.sample(&continent, hour, start.at[0], start.at[1], false);
             if let Some(mut sky) = world.physical_sky() {
                 sky.weather = init_wx.sky_weather(air_follow.is_some(), light.air);
                 world.set_physical_sky(Some(sky));
             }
+            world.set_rain_breaches_rain(init_wx.outdoor_rain);
             world.set_wind(init_wx.wind)?;
             world.set_moons(moons.iter().map(moon_spec).collect())?;
             world.set_eye_adaptation(Some(EyeAdaptation::default()));
@@ -3211,6 +3215,14 @@ fn prepare_play(
             }
             world.report("weather", wx.state.report_label());
             world.report("weather_rain", wx.state.sky.rain);
+            world.report("weather_outdoor_rain", wx.state.outdoor_rain);
+            world.report(
+                "weather_spot",
+                wx.state.active_spot.as_deref().unwrap_or("none"),
+            );
+            world.report("weather_lightning", world.lightning_level());
+            world.report("weather_lightning_peak", weather_sys.peak_lightning_level());
+            world.report("weather_lightning_strikes", weather_sys.lightning_strikes());
             world.report("weather_wetness", world.wetness());
             world.report("weather_star_ash", wx.state.star_ash_intensity);
             world.report("weather_meteors", wx.active_meteors as u32);

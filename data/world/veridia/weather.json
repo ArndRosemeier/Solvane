@@ -1,5 +1,5 @@
 {
-  "note": "Regional climate profiles, Star-Ash clear-night drift parameters, and Pale Crown shooting star cadence for Veridia (world bible 01 §2.4, 05 §2.1 & §2.4). Read by game/src/weather.rs. Zero churn to map.json, knowledge.json, or atlas.json.",
+  "note": "Regional climate profiles, localized weather spots, storm lightning/thunder, Star-Ash clear-night drift, and Pale Crown shooting star cadence for Veridia (world bible 01 §2.4, 03 Duskhollow Keep, 05 §2.1 & §2.4). Read by game/src/weather.rs. Zero churn to map.json, knowledge.json, or atlas.json.",
   "default_climate": "highland",
   "seed": 61204,
   "fade_fraction": 0.35,
@@ -26,6 +26,42 @@
     "glow": 1.55,
     "color": [220, 228, 242]
   },
+  "lightning": {
+    "speed_of_sound_mps": 343.0,
+    "visible_range_m": 2200.0,
+    "audible_range_m": 2000.0,
+    "cloud_height_m": [240.0, 420.0],
+    "duration_s": [0.24, 0.44],
+    "spread_rad": 0.58,
+    "light_range_m": 420.0,
+    "color": [215, 232, 255],
+    "bolt_chance": 0.30,
+    "min_rain_global": 0.78,
+    "global_interval_s": [18.0, 42.0]
+  },
+  "spots": [
+    {
+      "id": "duskhollow_keep",
+      "note": "Duskhollow Keep (world bible ch03, Issue #204): brooding storm over the drowned baron's keep; heavy rain and lightning by night, gentler drizzle by day; smooth C1 falloff into Duskhollow Fen between 250 m and 430 m.",
+      "place": "duskhollow_keep",
+      "at": [2150.0, 1850.0],
+      "radius_m": 250.0,
+      "fade_m": 180.0,
+      "rain_bias": 1.45,
+      "night_rain_bias": 2.4,
+      "night_rain_floor": 0.72,
+      "day_rain_floor": 0.18,
+      "cover_floor": 0.96,
+      "density_floor": 0.88,
+      "dark_boost": 0.34,
+      "wind_bias": 1.65,
+      "fog_boost": 0.10,
+      "lightning_min_rain": 0.25,
+      "lightning_day_interval_s": [20.0, 45.0],
+      "lightning_night_interval_s": [8.0, 20.0],
+      "lightning_intensity": [1.1, 1.8]
+    }
+  ],
   "climates": {
     "coastal": {
       "note": "Valenport, Suncoast Downs, and the Sundered Coast: clear sun -> coastal overcast -> passing sea squall -> sunlit clearing mist. Slot 5 covers Day 0 afternoon so new games and default daytime captures start in fair sun.",

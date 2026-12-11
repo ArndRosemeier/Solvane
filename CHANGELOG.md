@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.288 (2026-12-11)
+- **Weather for Duskhollow Keep: localized storm, lightning and thunder (Issue #204):**
+  - Added general data-driven `lightning` and localized `spots` sections to `data/world/veridia/weather.json` (zero churn to `map.json`, `knowledge.json`, or `atlas.json`), starting with `duskhollow_keep` resolved canonically against `continent.map.places` (`[2150, 1850]`, `250 m` core + `180 m` C1 smoothstep fade into `duskhollow_fen`; outside `430 m`, Duskhollow Fen is bit-for-bit untouched).
+  - Night-heavy organic storm-swell modulation keeps the Keep reliably wet and stormy at night (`>= 0.72` rain floor, darker clouds, gustier wind) and gentler/intermittent by day.
+  - Added distant & local storm lightning (`World::trigger_lightning`, Engine 0.279+): storm spots within `2200 m` flash over the horizon even when the player stands outside the rain fade across Duskhollow Fen, with cool blue-white cloud backlighting, optional forked bolts (`30%`), and speed-of-sound delayed rolling thunder (`dist / 343 m/s`, pre-synthesized `Sound::stock(Stock::Thunder, variant)` on `Bus::Ambience`, zero main-thread synthesis cost, muffled indoors).
+  - Preserved pre-shelter `outdoor_rain` on `WeatherState` and wired `world.set_rain_breaches_rain(state.outdoor_rain)` every frame so indoor broken-window `RainBreach` openings in Duskhollow Keep's bell-tower automatically blow storm rain inside while keeping the rest of the interior dry.
+  - Added `SOLVANE_WEATHER=storm` (`WeatherOverride::Storm`, also in the cheat menu's World page), `weather_spot` / `weather_lightning` / `weather_outdoor_rain` verify reports, five fast unit tests in `game/src/weather.rs`, and visual verification captures in `calibration/duskhollow_keep/weather/`.
+
 ## 0.287 (2026-12-11)
 - **Fallen blocks and scree at the foot of sea-cliffs**: blocks, slabs and boulders gather under every sea-cliff, in the shallows too, and the shore below a cliff is the region's scree instead of beach stones (`Continent::sea_cliff_foot`).
 

@@ -1,12 +1,16 @@
-//! Deterministic regional weather, rare clear-night *Star-Ash* drift, and
-//! high-altitude Pale Crown shooting stars (`data/world/veridia/weather.json`).
+//! Deterministic regional weather, localized weather spots, storm lightning &
+//! speed-of-sound thunder, rare clear-night *Star-Ash* drift, and high-altitude
+//! Pale Crown shooting stars (`data/world/veridia/weather.json`).
 //!
-//! Pure weather evaluation (`evaluate_weather`, `WeatherState`, `ShootingStarTrack`)
+//! Pure weather evaluation (`evaluate_weather`, `evaluate_weather_at`,
+//! `WeatherState`, `ShootingStarTrack`, `WeatherSystem::step_lightning_and_thunder`)
 //! is Engine-free beyond math/sky types and unit-tested directly; [`WeatherSystem`]
-//! drives Engine's [`SkyWeather`], wind, rain particle gating, Star-Ash emitters,
-//! and tapered [`FxLine`] shooting-star streaks each frame without hitches.
+//! drives Engine's [`SkyWeather`], wind, rain particle gating, broken-window
+//! [`RainBreach`] rain intensity, [`Lightning`] flashes, delayed [`Stock::Thunder`]
+//! audio, Star-Ash emitters, and tapered [`FxLine`] shooting-star streaks each
+//! frame without hitches.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use engine::fx_lines::{FxLine, FxLineId};
@@ -28,6 +32,9 @@ const MAX_ACTIVE_METEORS: usize = 3;
 /// Number of tapered `FxLine` segments per shooting star (head -> fading tail).
 const METEOR_SEGMENTS: usize = 4;
 
+/// Maximum queued delayed thunder claps waiting on sound propagation.
+const MAX_PENDING_THUNDER: usize = 16;
+
 // ------------------------------------------------------------------ data schema
 
 #[derive(Debug, Clone, Deserialize)]
@@ -40,6 +47,10 @@ pub struct WeatherFile {
     pub fade_fraction: f32,
     pub star_ash: StarAshConfig,
     pub shooting_stars: ShootingStarConfig,
+    #[serde(default)]
+    pub lightning: LightningConfig,
+    #[serde(default)]
+    pub spots: Vec<WeatherSpot>,
     pub climates: BTreeMap<String, ClimateProfile>,
     pub regions: BTreeMap<String, RegionClimate>,
 }
@@ -90,6 +101,138 @@ pub struct ShootingStarConfig {
     pub glow: f32,
     /// Pale silver-ivory head tint (`#DCE4F2`).
     pub color: [u8; 3],
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[serde(default)]
+pub struct LightningConfig {
+    /// Speed of sound in m/s used to delay thunder after a flash (`343.0`).
+    pub speed_of_sound_mps: f32,
+    /// Maximum horizontal distance (m) at which a storm spot's cloud flashes trigger.
+    pub visible_range_m: f32,
+    /// Maximum distance (m) at which delayed thunder plays audibly.
+    pub audible_range_m: f32,
+    /// Cloud discharge altitude above local ground in metres (`[240, 420]`).
+    pub cloud_height_m: [f32; 2],
+    /// Flash envelope duration in seconds (`[0.24, 0.44]`).
+    pub duration_s: [f32; 2],
+    /// Angular radius of sheet-lightning cloud backlighting in radians (`0.58`).
+    pub spread_rad: f32,
+    /// Range (m) of directional wall/ground flash pulse (`420.0`).
+    pub light_range_m: f32,
+    /// Cool blue-white discharge sRGB tint (`[215, 232, 255]`).
+    pub color: [u8; 3],
+    /// Probability (`0..=1`) that a strike also renders a brief forked bolt (`0.30`).
+    pub bolt_chance: f32,
+    /// Minimum outdoor rain intensity required for rare global storm lightning anywhere.
+    pub min_rain_global: f32,
+    /// Interval in seconds between global squall strikes outside storm spots.
+    pub global_interval_s: [f32; 2],
+}
+
+impl Default for LightningConfig {
+    fn default() -> Self {
+        Self {
+            speed_of_sound_mps: 343.0,
+            visible_range_m: 2200.0,
+            audible_range_m: 2000.0,
+            cloud_height_m: [240.0, 420.0],
+            duration_s: [0.24, 0.44],
+            spread_rad: 0.58,
+            light_range_m: 420.0,
+            color: [215, 232, 255],
+            bolt_chance: 0.30,
+            min_rain_global: 0.78,
+            global_interval_s: [18.0, 42.0],
+        }
+    }
+}
+
+/// Localized weather spot anchored around a map place (e.g. Duskhollow Keep).
+/// Inside `radius_m` the spot applies at full weight (`1.0`); between `radius_m`
+/// and `radius_m + fade_m` it blends out with C1 smoothstep falloff; beyond
+/// `radius_m + fade_m` its weight is exactly `0.0` so the surrounding region is untouched.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WeatherSpot {
+    pub id: String,
+    #[serde(default)]
+    pub note: String,
+    /// Canonical `map.json` place id resolved at startup so coordinates stay authoritative.
+    #[serde(default)]
+    pub place: Option<String>,
+    /// Fallback `[x, z]` coordinates (also overwritten by [`WeatherFile::resolve_places`]).
+    #[serde(default)]
+    pub at: [f32; 2],
+    /// Inner full-strength radius in metres.
+    pub radius_m: f32,
+    /// Outer smoothstep fade width in metres beyond `radius_m`.
+    pub fade_m: f32,
+    #[serde(default = "one")]
+    pub rain_bias: f32,
+    #[serde(default = "one")]
+    pub night_rain_bias: f32,
+    #[serde(default)]
+    pub night_rain_floor: f32,
+    #[serde(default)]
+    pub day_rain_floor: f32,
+    #[serde(default)]
+    pub cover_floor: f32,
+    #[serde(default)]
+    pub density_floor: f32,
+    #[serde(default)]
+    pub dark_boost: f32,
+    #[serde(default = "one")]
+    pub wind_bias: f32,
+    #[serde(default)]
+    pub fog_boost: f32,
+    #[serde(default = "default_lightning_min_rain")]
+    pub lightning_min_rain: f32,
+    #[serde(default = "default_day_lightning_interval")]
+    pub lightning_day_interval_s: [f32; 2],
+    #[serde(default = "default_night_lightning_interval")]
+    pub lightning_night_interval_s: [f32; 2],
+    #[serde(default = "default_lightning_intensity")]
+    pub lightning_intensity: [f32; 2],
+}
+
+impl WeatherSpot {
+    /// Horizontal distance in metres from this spot's centre to `(x, z)`.
+    pub fn distance_to(&self, x: f32, z: f32) -> f32 {
+        let dx = x - self.at[0];
+        let dz = z - self.at[1];
+        (dx * dx + dz * dz).sqrt()
+    }
+
+    /// C1 smoothstep radial blend weight in `[0.0, 1.0]`.
+    /// Returns `1.0` inside `radius_m` and exact `0.0` at and beyond `radius_m + fade_m`.
+    pub fn weight_at(&self, x: f32, z: f32) -> f32 {
+        let dist = self.distance_to(x, z);
+        if dist <= self.radius_m {
+            1.0
+        } else if dist >= self.radius_m + self.fade_m {
+            0.0
+        } else {
+            1.0 - smoothstep(self.radius_m, self.radius_m + self.fade_m, dist)
+        }
+    }
+}
+
+fn default_lightning_min_rain() -> f32 {
+    0.25
+}
+
+fn default_day_lightning_interval() -> [f32; 2] {
+    [20.0, 45.0]
+}
+
+fn default_night_lightning_interval() -> [f32; 2] {
+    [8.0, 20.0]
+}
+
+fn default_lightning_intensity() -> [f32; 2] {
+    [1.1, 1.8]
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -170,6 +313,27 @@ impl WeatherFile {
         Ok(file)
     }
 
+    /// Resolve every spot's optional `place` id against the world map's canonical
+    /// places so coordinates stay authoritative without duplicating map data.
+    pub fn resolve_places(&mut self, map: &solvane_areas::world::WorldMap) -> Result<(), String> {
+        for spot in &mut self.spots {
+            if let Some(ref place_id) = spot.place {
+                let place = map
+                    .places
+                    .iter()
+                    .find(|p| p.id == *place_id)
+                    .ok_or_else(|| {
+                        format!(
+                            "weather spot {:?} references unknown map place {:?}",
+                            spot.id, place_id
+                        )
+                    })?;
+                spot.at = place.at;
+            }
+        }
+        Ok(())
+    }
+
     pub fn validate(&self) -> Result<(), String> {
         if !self.climates.contains_key(&self.default_climate) {
             return Err(format!(
@@ -220,6 +384,134 @@ impl WeatherFile {
                 self.shooting_stars.radius_m
             ));
         }
+        let lc = &self.lightning;
+        if !(lc.speed_of_sound_mps.is_finite() && lc.speed_of_sound_mps > 50.0) {
+            return Err(format!(
+                "lightning.speed_of_sound_mps {} must be finite and > 50",
+                lc.speed_of_sound_mps
+            ));
+        }
+        if !(lc.visible_range_m.is_finite() && lc.visible_range_m > 0.0) {
+            return Err(format!(
+                "lightning.visible_range_m {} must be > 0",
+                lc.visible_range_m
+            ));
+        }
+        if !(lc.audible_range_m.is_finite() && lc.audible_range_m > 0.0) {
+            return Err(format!(
+                "lightning.audible_range_m {} must be > 0",
+                lc.audible_range_m
+            ));
+        }
+        if lc.cloud_height_m[0] < 50.0 || lc.cloud_height_m[0] >= lc.cloud_height_m[1] {
+            return Err(format!(
+                "lightning.cloud_height_m {:?} invalid",
+                lc.cloud_height_m
+            ));
+        }
+        if lc.duration_s[0] < 0.08
+            || lc.duration_s[0] >= lc.duration_s[1]
+            || lc.duration_s[1] > 1.5
+        {
+            return Err(format!(
+                "lightning.duration_s {:?} must be within 0.08..=1.5",
+                lc.duration_s
+            ));
+        }
+        if !(0.02..=std::f32::consts::PI).contains(&lc.spread_rad) {
+            return Err(format!(
+                "lightning.spread_rad {} must be within 0.02..=pi",
+                lc.spread_rad
+            ));
+        }
+        if !(lc.light_range_m.is_finite() && lc.light_range_m >= 0.0) {
+            return Err(format!(
+                "lightning.light_range_m {} must be non-negative",
+                lc.light_range_m
+            ));
+        }
+        if !(0.0..=1.0).contains(&lc.bolt_chance) {
+            return Err(format!(
+                "lightning.bolt_chance {} must be within 0..=1",
+                lc.bolt_chance
+            ));
+        }
+        if !(0.0..=1.0).contains(&lc.min_rain_global) {
+            return Err(format!(
+                "lightning.min_rain_global {} must be within 0..=1",
+                lc.min_rain_global
+            ));
+        }
+        if lc.global_interval_s[0] <= 0.5 || lc.global_interval_s[0] >= lc.global_interval_s[1] {
+            return Err(format!(
+                "lightning.global_interval_s {:?} invalid",
+                lc.global_interval_s
+            ));
+        }
+        let mut spot_ids = BTreeSet::new();
+        for spot in &self.spots {
+            if spot.id.trim().is_empty() || !spot_ids.insert(spot.id.as_str()) {
+                return Err(format!("duplicate or empty weather spot id {:?}", spot.id));
+            }
+            if !(spot.at[0].is_finite() && spot.at[1].is_finite()) {
+                return Err(format!("weather spot {:?} has non-finite at", spot.id));
+            }
+            if !(spot.radius_m.is_finite() && spot.radius_m > 0.0)
+                || !(spot.fade_m.is_finite() && spot.fade_m > 0.0)
+            {
+                return Err(format!(
+                    "weather spot {:?} must have positive radius_m and fade_m",
+                    spot.id
+                ));
+            }
+            if spot.rain_bias <= 0.0 || spot.night_rain_bias <= 0.0 || spot.wind_bias <= 0.0 {
+                return Err(format!(
+                    "weather spot {:?} biases must be positive",
+                    spot.id
+                ));
+            }
+            for (name, v) in [
+                ("night_rain_floor", spot.night_rain_floor),
+                ("day_rain_floor", spot.day_rain_floor),
+                ("cover_floor", spot.cover_floor),
+                ("density_floor", spot.density_floor),
+                ("dark_boost", spot.dark_boost),
+                ("fog_boost", spot.fog_boost),
+                ("lightning_min_rain", spot.lightning_min_rain),
+            ] {
+                if !(0.0..=1.0).contains(&v) {
+                    return Err(format!(
+                        "weather spot {:?} {name} {v} must be within 0..=1",
+                        spot.id
+                    ));
+                }
+            }
+            if spot.lightning_day_interval_s[0] <= 0.5
+                || spot.lightning_day_interval_s[0] >= spot.lightning_day_interval_s[1]
+            {
+                return Err(format!(
+                    "weather spot {:?} invalid lightning_day_interval_s {:?}",
+                    spot.id, spot.lightning_day_interval_s
+                ));
+            }
+            if spot.lightning_night_interval_s[0] <= 0.5
+                || spot.lightning_night_interval_s[0] >= spot.lightning_night_interval_s[1]
+            {
+                return Err(format!(
+                    "weather spot {:?} invalid lightning_night_interval_s {:?}",
+                    spot.id, spot.lightning_night_interval_s
+                ));
+            }
+            if spot.lightning_intensity[0] <= 0.0
+                || spot.lightning_intensity[0] > spot.lightning_intensity[1]
+                || spot.lightning_intensity[1] > 5.0
+            {
+                return Err(format!(
+                    "weather spot {:?} invalid lightning_intensity {:?}",
+                    spot.id, spot.lightning_intensity
+                ));
+            }
+        }
         for (id, c) in &self.climates {
             if c.sequence.is_empty() {
                 return Err(format!("climate {id:?} has empty sequence"));
@@ -252,11 +544,12 @@ pub enum WeatherOverride {
     Overcast,
     Rain,
     Squall,
+    Storm,
     StarAsh,
 }
 
 impl WeatherOverride {
-    /// Parse `SOLVANE_WEATHER=clear|overcast|rain|squall|star_ash`.
+    /// Parse `SOLVANE_WEATHER=clear|overcast|rain|squall|storm|star_ash`.
     /// Empty or unset returns `Ok(None)`; any unknown token returns `Err`.
     pub fn from_setting(setting: Option<&str>) -> Result<Option<Self>, String> {
         let Some(raw) = setting.map(str::trim).filter(|s| !s.is_empty()) else {
@@ -267,9 +560,10 @@ impl WeatherOverride {
             "overcast" => Ok(Some(Self::Overcast)),
             "rain" => Ok(Some(Self::Rain)),
             "squall" => Ok(Some(Self::Squall)),
+            "storm" => Ok(Some(Self::Storm)),
             "star_ash" => Ok(Some(Self::StarAsh)),
             _ => Err(format!(
-                "SOLVANE_WEATHER={raw:?}: use clear, overcast, rain, squall, or star_ash"
+                "SOLVANE_WEATHER={raw:?}: use clear, overcast, rain, squall, storm, or star_ash"
             )),
         }
     }
@@ -285,6 +579,7 @@ impl WeatherOverride {
             Self::Overcast => "overcast",
             Self::Rain => "rain",
             Self::Squall => "squall",
+            Self::Storm => "storm",
             Self::StarAsh => "star_ash",
         }
     }
@@ -293,10 +588,16 @@ impl WeatherOverride {
 // ------------------------------------------------------- pure weather evaluation
 
 /// Evaluated weather state at one world time and camera location.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct WeatherState {
     pub kind: WeatherKind,
     pub sky: SkyWeather,
+    /// Pre-shelter outdoor rain intensity (`0..=1`), preserved even when
+    /// `sheltered == true` zeroes `sky.rain` so indoor broken-window
+    /// [`RainBreach`] openings keep blowing storm rain inside.
+    pub outdoor_rain: f32,
+    /// Strongest active localized weather spot at the sample position, if any.
+    pub active_spot: Option<String>,
     pub wind: f32,
     pub haze_mult: f32,
     pub distance_scale_mult: f32,
@@ -313,6 +614,8 @@ impl Default for WeatherState {
         Self {
             kind: WeatherKind::Clear,
             sky: SkyWeather::CLEAR,
+            outdoor_rain: 0.0,
+            active_spot: None,
             wind: 0.55,
             haze_mult: 1.0,
             distance_scale_mult: 1.0,
@@ -368,7 +671,7 @@ impl WeatherState {
     }
 }
 
-/// Evaluate deterministic regional weather for a continent at `(eye_x, eye_z)`.
+/// Evaluate deterministic regional + localized spot weather for a continent at `(eye_x, eye_z)`.
 pub fn evaluate_at(
     file: &WeatherFile,
     world_time_hours: f32,
@@ -381,14 +684,43 @@ pub fn evaluate_at(
     let regions = continent
         .regions_at(eye_x, eye_z)
         .map(|(idx, w)| (continent.map.regions[idx].biome.as_str(), w));
-    evaluate_weather(file, world_time_hours, regions, override_kind, sheltered)
+    evaluate_weather_at(
+        file,
+        world_time_hours,
+        regions,
+        Some([eye_x, eye_z]),
+        override_kind,
+        sheltered,
+    )
 }
 
-/// Pure deterministic regional weather evaluation from `(world_time_hours, region weights)`.
+/// Pure deterministic regional weather evaluation from `(world_time_hours, region weights)`
+/// without localized spots (for baseline regional queries and tests).
 pub fn evaluate_weather<'a>(
     file: &WeatherFile,
     world_time_hours: f32,
     regions: impl IntoIterator<Item = (&'a str, f32)>,
+    override_kind: Option<WeatherOverride>,
+    sheltered: bool,
+) -> WeatherState {
+    evaluate_weather_at(
+        file,
+        world_time_hours,
+        regions,
+        None,
+        override_kind,
+        sheltered,
+    )
+}
+
+/// Pure deterministic weather evaluation from `(world_time_hours, region weights, optional [x, z])`.
+/// When `pos` lies inside a [`WeatherSpot`]'s `radius_m + fade_m`, blends that spot's
+/// storm bias smoothly; outside every spot's fade radius, returns the regional weather bit-for-bit.
+pub fn evaluate_weather_at<'a>(
+    file: &WeatherFile,
+    world_time_hours: f32,
+    regions: impl IntoIterator<Item = (&'a str, f32)>,
+    pos: Option<[f32; 2]>,
     override_kind: Option<WeatherOverride>,
     sheltered: bool,
 ) -> WeatherState {
@@ -402,7 +734,19 @@ pub fn evaluate_weather<'a>(
     // Dusk-to-dawn continuous night index so Star-Ash never flips at midnight.
     let night_id = ((t_hours + 6.0) / 24.0).floor() as i64;
 
-    let sample = if let Some(ov) = override_kind {
+    let mut active_spot: Option<String> = None;
+    let mut best_spot_w = 0.0f32;
+    if let Some([x, z]) = pos {
+        for spot in &file.spots {
+            let w = spot.weight_at(x, z);
+            if w > best_spot_w {
+                best_spot_w = w;
+                active_spot = Some(spot.id.clone());
+            }
+        }
+    }
+
+    let mut sample = if let Some(ov) = override_kind {
         override_sample(ov)
     } else {
         let mut w_sum = 0.0f32;
@@ -430,11 +774,19 @@ pub fn evaluate_weather<'a>(
         }
     };
 
-    let rain = if sheltered {
-        0.0
-    } else {
-        sample.rain.clamp(0.0, 1.0)
-    };
+    if override_kind.is_none() {
+        if let Some([x, z]) = pos {
+            for spot in &file.spots {
+                let w = spot.weight_at(x, z);
+                if w > 0.0 {
+                    sample = apply_spot_to_sample(&sample, spot, file.seed, t_hours, night_weight, w);
+                }
+            }
+        }
+    }
+
+    let outdoor_rain = sample.rain.clamp(0.0, 1.0);
+    let rain = if sheltered { 0.0 } else { outdoor_rain };
     let sky = SkyWeather {
         cover: sample.cover.clamp(0.0, 1.0),
         density: sample.density.clamp(0.0, 1.0),
@@ -457,6 +809,8 @@ pub fn evaluate_weather<'a>(
     WeatherState {
         kind: sample.kind,
         sky,
+        outdoor_rain,
+        active_spot,
         wind: sample.wind.clamp(0.0, 3.5),
         haze_mult: sample.haze_mult.clamp(0.75, 2.2),
         distance_scale_mult: sample.distance_scale_mult.clamp(0.85, 1.6),
@@ -559,6 +913,60 @@ impl Sample {
     }
 }
 
+fn spot_storm_sample(
+    base: &Sample,
+    spot: &WeatherSpot,
+    seed: u64,
+    t_hours: f32,
+    night_weight: f32,
+) -> Sample {
+    let nw = night_weight.clamp(0.0, 1.0);
+    let phase = hash_unit(seed ^ fnv1a_str(&spot.id)) * std::f32::consts::TAU;
+    // Two incommensurate slow storm swells so rain surges organically rather than holding a flat line.
+    let swell = (0.5
+        + 0.32 * (t_hours * 1.7 + phase).sin()
+        + 0.18 * (t_hours * 3.3 + phase * 1.618).cos())
+    .clamp(0.0, 1.0);
+
+    let rain_bias = lerp(spot.rain_bias, spot.night_rain_bias, nw);
+    let biased_rain = (base.rain * rain_bias).clamp(0.0, 1.0);
+    let day_target = spot.day_rain_floor * (0.35 + 0.85 * swell);
+    let night_target = (spot.night_rain_floor + 0.18 * swell).clamp(0.0, 0.98);
+    let floor_rain = lerp(day_target, night_target, nw);
+    let rain = biased_rain.max(floor_rain).clamp(0.0, 1.0);
+
+    let mut storm = *base;
+    storm.rain = rain;
+    storm.cover = base.cover.max(spot.cover_floor).clamp(0.0, 1.0);
+    storm.density = base.density.max(spot.density_floor).clamp(0.0, 1.0);
+    storm.dark = (base.dark + spot.dark_boost * (0.45 + 0.55 * nw)).clamp(0.0, 0.95);
+    storm.sun = (base.sun * (1.0 - 0.55 * spot.dark_boost)).clamp(0.05, 1.0);
+    storm.fog = (base.fog + spot.fog_boost).clamp(0.0, 0.65);
+    storm.wind = (base.wind * spot.wind_bias).clamp(0.0, 3.5);
+    storm.haze_mult = (base.haze_mult + 0.16 * (0.4 + 0.6 * nw)).clamp(0.85, 2.2);
+    storm.distance_scale_mult = (base.distance_scale_mult + 0.08).clamp(0.85, 1.6);
+    storm.haze_height_mult = (base.haze_height_mult * 0.92).clamp(0.55, 1.2);
+    storm.kind = classify_kind(&storm, storm.kind);
+    storm
+}
+
+fn apply_spot_to_sample(
+    base: &Sample,
+    spot: &WeatherSpot,
+    seed: u64,
+    t_hours: f32,
+    night_weight: f32,
+    weight: f32,
+) -> Sample {
+    if weight <= 0.0 {
+        return *base;
+    }
+    let storm = spot_storm_sample(base, spot, seed, t_hours, night_weight);
+    let mut out = Sample::lerp(base, &storm, weight.clamp(0.0, 1.0));
+    out.kind = classify_kind(&out, out.kind);
+    out
+}
+
 fn override_sample(ov: WeatherOverride) -> Sample {
     match ov {
         WeatherOverride::Clear => Sample {
@@ -612,6 +1020,19 @@ fn override_sample(ov: WeatherOverride) -> Sample {
             haze_mult: 1.68,
             distance_scale_mult: 1.24,
             haze_height_mult: 0.80,
+        },
+        WeatherOverride::Storm => Sample {
+            kind: WeatherKind::Squall,
+            cover: 0.99,
+            density: 0.96,
+            dark: 0.72,
+            sun: 0.06,
+            fog: 0.28,
+            rain: 0.95,
+            wind: 2.10,
+            haze_mult: 1.72,
+            distance_scale_mult: 1.26,
+            haze_height_mult: 0.78,
         },
         WeatherOverride::StarAsh => Sample {
             kind: WeatherKind::Clear,
@@ -980,6 +1401,34 @@ struct ActiveMeteor {
     lines: [FxLineId; METEOR_SEGMENTS],
 }
 
+/// One delayed thunder clap travelling at the speed of sound after a lightning flash.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PendingThunder {
+    /// Remaining propagation delay in seconds (`dist_m / speed_of_sound_mps`).
+    pub delay_s: f32,
+    /// World position of the storm discharge / bolt foot.
+    pub position: Vec3,
+    /// Distance in metres from observer to discharge when the strike fired.
+    pub dist_m: f32,
+    /// Relative storm strike intensity (`~1.0..1.8`).
+    pub strength: f32,
+    /// Deterministic seed for subtle pitch variation.
+    pub seed: u64,
+}
+
+/// Pure emitted lightning strike ready for Engine's [`World::trigger_lightning`].
+#[derive(Debug, Clone)]
+pub struct LightningStrike {
+    /// Source [`WeatherSpot`] id (`None` for global squall or forced `SOLVANE_WEATHER=storm`).
+    pub spot_id: Option<String>,
+    pub flash: Lightning,
+    pub thunder: Option<PendingThunder>,
+}
+
+struct SpotStormTracker {
+    next_strike_s: f32,
+}
+
 /// Output of one per-frame [`WeatherSystem::update`] tick.
 #[derive(Debug, Clone)]
 pub struct WeatherTick {
@@ -987,9 +1436,13 @@ pub struct WeatherTick {
     /// One-time subtle atmospheric message when a Star-Ash night begins.
     pub notice: Option<&'static str>,
     pub active_meteors: usize,
+    /// Number of lightning flashes triggered on this frame.
+    pub strikes_fired: usize,
+    /// Number of delayed thunder claps played on this frame.
+    pub thunders_played: usize,
 }
 
-/// Lightweight per-frame weather, Star-Ash, and shooting-star runtime controller.
+/// Lightweight per-frame weather, storm lightning/thunder, Star-Ash, and shooting-star controller.
 pub struct WeatherSystem {
     file: WeatherFile,
     override_kind: Option<WeatherOverride>,
@@ -999,6 +1452,13 @@ pub struct WeatherSystem {
     noticed_star_ash_night: Option<i64>,
     meteors: Vec<ActiveMeteor>,
     next_meteor_s: f32,
+    spot_trackers: Vec<SpotStormTracker>,
+    global_lightning_s: f32,
+    forced_storm_flash_s: f32,
+    forced_storm_first_fired: bool,
+    pending_thunder: Vec<PendingThunder>,
+    lightning_strikes: u32,
+    peak_lightning_level: f32,
     rng: u64,
     forced_star_spawned: bool,
     last_state: WeatherState,
@@ -1016,6 +1476,22 @@ impl WeatherSystem {
                 next_unit(&mut rng),
             ) * 0.5
         };
+        let spot_trackers = file
+            .spots
+            .iter()
+            .map(|spot| SpotStormTracker {
+                next_strike_s: lerp(
+                    spot.lightning_night_interval_s[0],
+                    spot.lightning_night_interval_s[1],
+                    next_unit(&mut rng),
+                ) * 0.25,
+            })
+            .collect();
+        let global_lightning_s = lerp(
+            file.lightning.global_interval_s[0],
+            file.lightning.global_interval_s[1],
+            next_unit(&mut rng),
+        ) * 0.4;
         Self {
             file,
             override_kind,
@@ -1025,6 +1501,13 @@ impl WeatherSystem {
             noticed_star_ash_night: None,
             meteors: Vec::with_capacity(MAX_ACTIVE_METEORS),
             next_meteor_s: first_wait,
+            spot_trackers,
+            global_lightning_s,
+            forced_storm_flash_s: 0.50,
+            forced_storm_first_fired: false,
+            pending_thunder: Vec::with_capacity(MAX_PENDING_THUNDER),
+            lightning_strikes: 0,
+            peak_lightning_level: 0.0,
             rng,
             forced_star_spawned: false,
             last_state: WeatherState::default(),
@@ -1042,10 +1525,32 @@ impl WeatherSystem {
     /// Forces a weather (the cheat menu), or `None` for the regions' own.
     pub fn set_override(&mut self, kind: Option<WeatherOverride>) {
         self.override_kind = kind;
+        if kind == Some(WeatherOverride::Storm) {
+            self.forced_storm_flash_s = 0.50;
+            self.forced_storm_first_fired = false;
+        }
+        if kind == Some(WeatherOverride::StarAsh) {
+            self.forced_star_spawned = false;
+        }
     }
 
-    pub fn last_state(&self) -> WeatherState {
-        self.last_state
+    pub fn last_state(&self) -> &WeatherState {
+        &self.last_state
+    }
+
+    /// Delayed thunder claps currently propagating toward the observer.
+    pub fn pending_thunder(&self) -> &[PendingThunder] {
+        &self.pending_thunder
+    }
+
+    /// Total lightning strikes triggered in this session.
+    pub fn lightning_strikes(&self) -> u32 {
+        self.lightning_strikes
+    }
+
+    /// Peak instantaneous `world.lightning_level()` observed in this session.
+    pub fn peak_lightning_level(&self) -> f32 {
+        self.peak_lightning_level
     }
 
     /// Evaluate the weather state purely at `(world_time_hours, eye_x, eye_z)`
@@ -1070,9 +1575,286 @@ impl WeatherSystem {
         )
     }
 
+    /// Pure deterministic lightning & delayed speed-of-sound thunder step.
+    /// Evaluates distant storm spots within `visible_range_m` even when the
+    /// observer stands outside the spot's rain fade, plus global squalls and
+    /// forced `SOLVANE_WEATHER=storm` calibration flashes.
+    #[allow(clippy::too_many_arguments)]
+    pub fn step_lightning_and_thunder(
+        &mut self,
+        eye: Vec3,
+        forward: Vec3,
+        local_state: &WeatherState,
+        ground_y_at: impl Fn(f32, f32) -> f32,
+        spot_center_rain: impl Fn(&WeatherFile, &WeatherSpot) -> f32,
+        dt: f32,
+    ) -> (Vec<LightningStrike>, Vec<PendingThunder>) {
+        let dt = if dt.is_finite() { dt.max(0.0) } else { 0.0 };
+        let cfg = self.file.lightning.clone();
+        let flash_col = Color::rgb(cfg.color[0], cfg.color[1], cfg.color[2]);
+
+        // 1. Advance queued speed-of-sound thunder delays and collect ready claps.
+        let mut due_thunder = Vec::new();
+        let mut i = 0;
+        while i < self.pending_thunder.len() {
+            self.pending_thunder[i].delay_s -= dt;
+            if self.pending_thunder[i].delay_s <= 0.0 {
+                let t = self.pending_thunder.swap_remove(i);
+                if t.dist_m <= cfg.audible_range_m {
+                    due_thunder.push(t);
+                }
+            } else {
+                i += 1;
+            }
+        }
+
+        let mut strikes = Vec::new();
+        let queue_thunder = |pending: &mut Vec<PendingThunder>, t: PendingThunder| {
+            if pending.len() >= MAX_PENDING_THUNDER {
+                pending.remove(0);
+            }
+            pending.push(t);
+        };
+
+        // 2. Forced `SOLVANE_WEATHER=storm`: deterministic early flash ahead of the
+        // camera (~0.50 s -> bright peak on frame 32 at 60 FPS), then periodic flashes.
+        if self.override_kind == Some(WeatherOverride::Storm) {
+            self.forced_storm_flash_s -= dt;
+            if self.forced_storm_flash_s <= 0.0 {
+                let first = !self.forced_storm_first_fired;
+                self.forced_storm_first_fired = true;
+                self.forced_storm_flash_s = lerp(3.5, 6.5, next_unit(&mut self.rng));
+
+                let fwd_xz = Vec3::new(forward.x, 0.0, forward.z).normalize_or(Vec3::Z);
+                let right_xz = Vec3::new(fwd_xz.z, 0.0, -fwd_xz.x);
+                let ahead = if first {
+                    235.0
+                } else {
+                    lerp(180.0, 320.0, next_unit(&mut self.rng))
+                };
+                let lateral = if first {
+                    18.0
+                } else {
+                    lerp(-95.0, 95.0, next_unit(&mut self.rng))
+                };
+                let sx = eye.x + fwd_xz.x * ahead + right_xz.x * lateral;
+                let sz = eye.z + fwd_xz.z * ahead + right_xz.z * lateral;
+                let ground_y = ground_y_at(sx, sz);
+                let cloud_h = if first {
+                    lerp(cfg.cloud_height_m[0], cfg.cloud_height_m[1], 0.30)
+                } else {
+                    lerp(cfg.cloud_height_m[0], cfg.cloud_height_m[1], next_unit(&mut self.rng))
+                };
+                let pos = Vec3::new(sx, ground_y + cloud_h, sz);
+                let intensity = if first {
+                    1.75
+                } else {
+                    lerp(1.25, 1.80, next_unit(&mut self.rng))
+                };
+                let duration = if first {
+                    0.40
+                } else {
+                    lerp(cfg.duration_s[0], cfg.duration_s[1], next_unit(&mut self.rng))
+                };
+                let strike_seed = splitmix64(self.rng);
+                let _ = next_unit(&mut self.rng);
+                let has_bolt = first || next_unit(&mut self.rng) < cfg.bolt_chance.max(0.55);
+                let bolt_end_y = ground_y + lerp(16.0, 38.0, next_unit(&mut self.rng));
+
+                let mut flash = Lightning::at(pos)
+                    .intensity(intensity)
+                    .color(flash_col)
+                    .spread_rad(cfg.spread_rad)
+                    .duration(duration)
+                    .light_range(cfg.light_range_m);
+                if has_bolt {
+                    flash = flash.with_bolt(strike_seed).bolt_end_y(bolt_end_y);
+                }
+                let sound_pos = if has_bolt {
+                    Vec3::new(pos.x, bolt_end_y, pos.z)
+                } else {
+                    pos
+                };
+                let dist_m = sound_pos.distance(eye);
+                let thunder = (dist_m <= cfg.audible_range_m).then_some(PendingThunder {
+                    delay_s: dist_m / cfg.speed_of_sound_mps,
+                    position: sound_pos,
+                    dist_m,
+                    strength: intensity,
+                    seed: strike_seed,
+                });
+                if let Some(t) = thunder {
+                    queue_thunder(&mut self.pending_thunder, t);
+                }
+                strikes.push(LightningStrike {
+                    spot_id: local_state.active_spot.clone(),
+                    flash,
+                    thunder,
+                });
+            }
+            return (strikes, due_thunder);
+        }
+
+        // Explicit fair/overcast/Star-Ash overrides suppress storm lightning.
+        if matches!(
+            self.override_kind,
+            Some(WeatherOverride::Clear | WeatherOverride::Overcast | WeatherOverride::StarAsh)
+        ) {
+            return (strikes, due_thunder);
+        }
+
+        // 3. Per-spot distant & local storm lightning (visible up to `visible_range_m`,
+        // even when the observer is outside the spot's rain fade in the surrounding fen).
+        for idx in 0..self.file.spots.len() {
+            let spot = &self.file.spots[idx];
+            let dist_xz = spot.distance_to(eye.x, eye.z);
+            if dist_xz > cfg.visible_range_m {
+                continue;
+            }
+            let spot_rain = spot_center_rain(&self.file, spot);
+            if spot_rain < spot.lightning_min_rain {
+                continue;
+            }
+            let iv_min = lerp(
+                spot.lightning_day_interval_s[0],
+                spot.lightning_night_interval_s[0],
+                local_state.night_weight,
+            );
+            let iv_max = lerp(
+                spot.lightning_day_interval_s[1],
+                spot.lightning_night_interval_s[1],
+                local_state.night_weight,
+            );
+            let tracker = &mut self.spot_trackers[idx];
+            if tracker.next_strike_s > iv_max {
+                tracker.next_strike_s = lerp(iv_min, iv_max, next_unit(&mut self.rng));
+            }
+            tracker.next_strike_s -= dt;
+            if tracker.next_strike_s <= 0.0 {
+                tracker.next_strike_s = lerp(iv_min, iv_max, next_unit(&mut self.rng));
+
+                let r = spot.radius_m * 0.72 * next_unit(&mut self.rng).sqrt();
+                let theta = next_unit(&mut self.rng) * std::f32::consts::TAU;
+                let sx = spot.at[0] + theta.cos() * r;
+                let sz = spot.at[1] + theta.sin() * r;
+                let ground_y = ground_y_at(sx, sz);
+                let cloud_h = lerp(
+                    cfg.cloud_height_m[0],
+                    cfg.cloud_height_m[1],
+                    next_unit(&mut self.rng),
+                );
+                let pos = Vec3::new(sx, ground_y + cloud_h, sz);
+                let intensity = lerp(
+                    spot.lightning_intensity[0],
+                    spot.lightning_intensity[1],
+                    next_unit(&mut self.rng),
+                );
+                let duration = lerp(cfg.duration_s[0], cfg.duration_s[1], next_unit(&mut self.rng));
+                let strike_seed = splitmix64(self.rng);
+                let _ = next_unit(&mut self.rng);
+                let has_bolt = next_unit(&mut self.rng) < cfg.bolt_chance;
+                let bolt_end_y = ground_y + lerp(14.0, 42.0, next_unit(&mut self.rng));
+
+                let mut flash = Lightning::at(pos)
+                    .intensity(intensity)
+                    .color(flash_col)
+                    .spread_rad(cfg.spread_rad)
+                    .duration(duration)
+                    .light_range(cfg.light_range_m);
+                if has_bolt {
+                    flash = flash.with_bolt(strike_seed).bolt_end_y(bolt_end_y);
+                }
+                let sound_pos = if has_bolt {
+                    Vec3::new(pos.x, bolt_end_y, pos.z)
+                } else {
+                    pos
+                };
+                let dist_m = sound_pos.distance(eye);
+                let thunder = (dist_m <= cfg.audible_range_m).then_some(PendingThunder {
+                    delay_s: dist_m / cfg.speed_of_sound_mps,
+                    position: sound_pos,
+                    dist_m,
+                    strength: intensity,
+                    seed: strike_seed,
+                });
+                if let Some(t) = thunder {
+                    queue_thunder(&mut self.pending_thunder, t);
+                }
+                strikes.push(LightningStrike {
+                    spot_id: Some(spot.id.clone()),
+                    flash,
+                    thunder,
+                });
+            }
+        }
+
+        // 4. Rare global squall lightning anywhere on Veridia during heavy outdoor rain.
+        if local_state.active_spot.is_none() && local_state.outdoor_rain >= cfg.min_rain_global {
+            self.global_lightning_s -= dt;
+            if self.global_lightning_s <= 0.0 {
+                self.global_lightning_s = lerp(
+                    cfg.global_interval_s[0],
+                    cfg.global_interval_s[1],
+                    next_unit(&mut self.rng),
+                );
+                let dist_xz = lerp(260.0, 880.0, next_unit(&mut self.rng));
+                let theta = next_unit(&mut self.rng) * std::f32::consts::TAU;
+                let sx = eye.x + theta.cos() * dist_xz;
+                let sz = eye.z + theta.sin() * dist_xz;
+                let ground_y = ground_y_at(sx, sz);
+                let cloud_h = lerp(
+                    cfg.cloud_height_m[0],
+                    cfg.cloud_height_m[1],
+                    next_unit(&mut self.rng),
+                );
+                let pos = Vec3::new(sx, ground_y + cloud_h, sz);
+                let intensity = lerp(1.0, 1.55, next_unit(&mut self.rng));
+                let duration = lerp(cfg.duration_s[0], cfg.duration_s[1], next_unit(&mut self.rng));
+                let strike_seed = splitmix64(self.rng);
+                let _ = next_unit(&mut self.rng);
+                let has_bolt = next_unit(&mut self.rng) < cfg.bolt_chance;
+                let bolt_end_y = ground_y + lerp(14.0, 42.0, next_unit(&mut self.rng));
+
+                let mut flash = Lightning::at(pos)
+                    .intensity(intensity)
+                    .color(flash_col)
+                    .spread_rad(cfg.spread_rad)
+                    .duration(duration)
+                    .light_range(cfg.light_range_m);
+                if has_bolt {
+                    flash = flash.with_bolt(strike_seed).bolt_end_y(bolt_end_y);
+                }
+                let sound_pos = if has_bolt {
+                    Vec3::new(pos.x, bolt_end_y, pos.z)
+                } else {
+                    pos
+                };
+                let dist_m = sound_pos.distance(eye);
+                let thunder = (dist_m <= cfg.audible_range_m).then_some(PendingThunder {
+                    delay_s: dist_m / cfg.speed_of_sound_mps,
+                    position: sound_pos,
+                    dist_m,
+                    strength: intensity,
+                    seed: strike_seed,
+                });
+                if let Some(t) = thunder {
+                    queue_thunder(&mut self.pending_thunder, t);
+                }
+                strikes.push(LightningStrike {
+                    spot_id: None,
+                    flash,
+                    thunder,
+                });
+            }
+        }
+
+        (strikes, due_thunder)
+    }
+
     /// Per-frame lightweight weather update: updates Engine's `SkyWeather`, wind,
-    /// rain-particle shelter gating, camera-centered Star-Ash drift, and high-altitude
-    /// Pale Crown shooting stars.
+    /// rain-particle shelter gating, indoor broken-window [`RainBreach`] rain strength,
+    /// distant/local storm [`Lightning`], delayed [`Stock::Thunder`] audio, camera-centered
+    /// Star-Ash drift, and high-altitude Pale Crown shooting stars.
     #[allow(clippy::too_many_arguments)]
     pub fn update(
         &mut self,
@@ -1095,9 +1877,10 @@ impl WeatherSystem {
             self.override_kind,
             sheltered,
         );
-        self.last_state = state;
+        self.last_state = state.clone();
 
-        // 1. Drive Engine's PhysicalSky weather, rain particle shelter gating, and wind.
+        // 1. Drive Engine's PhysicalSky weather, rain particle shelter gating,
+        // broken-window RainBreach outdoor storm intensity, and wind.
         let mut crown_dir: Option<Vec3> = None;
         if let Some(mut sky) = world.physical_sky() {
             sky.weather = state.sky_weather(has_atmosphere, fallback_air);
@@ -1108,12 +1891,46 @@ impl WeatherSystem {
             world.set_physical_sky(Some(sky));
         }
         world.set_rain_particles(!sheltered);
+        world.set_rain_breaches_rain(state.outdoor_rain);
         world.set_wind(state.wind)?;
 
-        // 2. Camera-centered Star-Ash drift emitters (only outdoors on clear Star-Ash nights).
+        // 2. Storm lightning (local + distant horizon spots) & speed-of-sound delayed thunder.
+        let ov_for_spot = self.override_kind;
+        let (strikes, due_thunder) = self.step_lightning_and_thunder(
+            eye,
+            forward,
+            &state,
+            |x, z| continent.height(x, z),
+            |file, spot| {
+                evaluate_at(
+                    file,
+                    world_time_hours,
+                    continent,
+                    spot.at[0],
+                    spot.at[1],
+                    ov_for_spot,
+                    false,
+                )
+                .outdoor_rain
+            },
+            dt,
+        );
+        let strikes_fired = strikes.len();
+        for strike in strikes {
+            world.trigger_lightning(strike.flash)?;
+            self.lightning_strikes = self.lightning_strikes.saturating_add(1);
+        }
+        let thunders_played = due_thunder.len();
+        let audible_range_m = self.file.lightning.audible_range_m;
+        for t in due_thunder {
+            play_thunder(world, &t, audible_range_m, sheltered);
+        }
+        self.peak_lightning_level = self.peak_lightning_level.max(world.lightning_level());
+
+        // 3. Camera-centered Star-Ash drift emitters (only outdoors on clear Star-Ash nights).
         self.update_star_ash(world, &state, eye, forward)?;
 
-        // 3. One-time subtle atmospheric notice when a Star-Ash night begins.
+        // 4. One-time subtle atmospheric notice when a Star-Ash night begins.
         let notice = if state.star_ash_intensity > 0.25
             && self.noticed_star_ash_night != Some(state.night_id)
         {
@@ -1123,13 +1940,15 @@ impl WeatherSystem {
             None
         };
 
-        // 4. High-altitude Pale Crown shooting stars.
+        // 5. High-altitude Pale Crown shooting stars.
         self.update_shooting_stars(world, &state, eye, forward, crown_dir, dt)?;
 
         Ok(WeatherTick {
             state,
             notice,
             active_meteors: self.meteors.len(),
+            strikes_fired,
+            thunders_played,
         })
     }
 
@@ -1348,6 +2167,33 @@ impl WeatherSystem {
     }
 }
 
+/// Play one pre-synthesized [`Stock::Thunder`] clip (zero main-thread synthesis cost).
+fn play_thunder(world: &mut World, t: &PendingThunder, audible_range_m: f32, sheltered: bool) {
+    let variant = if t.dist_m < 350.0 {
+        0
+    } else if t.dist_m <= 900.0 {
+        1
+    } else {
+        2
+    };
+    let mut vol = (0.70 + 0.25 * t.strength).clamp(0.65, 1.25);
+    if sheltered {
+        vol *= 0.55;
+    }
+    let jitter = (hash_unit(t.seed ^ 0x5448_554E_4445_5201) * 2.0 - 1.0) * 0.08;
+    let dist_drop = (t.dist_m / audible_range_m.max(1.0)).clamp(0.0, 1.0) * 0.10;
+    let pitch = (1.02 - dist_drop + jitter).clamp(0.82, 1.15);
+    world.play_sound(
+        &Sound::stock(Stock::Thunder, variant),
+        PlaySound::at(t.position)
+            .range(250.0, audible_range_m)
+            .volume(vol)
+            .pitch(pitch)
+            .bus(Bus::Ambience)
+            .reverb(1.2),
+    );
+}
+
 // ------------------------------------------------------------ pure helpers
 
 fn lerp(a: f32, b: f32, t: f32) -> f32 {
@@ -1382,6 +2228,15 @@ fn clamp_elevation(dir: Vec3, el_min: f32, el_max: f32) -> Vec3 {
     let az = dir.x.atan2(dir.z);
     let el = dir.y.clamp(-1.0, 1.0).asin().clamp(el_min, el_max);
     dir_from_az_el(az, el)
+}
+
+fn fnv1a_str(s: &str) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for &b in s.as_bytes() {
+        h ^= u64::from(b);
+        h = h.wrapping_mul(0x0100_0000_01b3);
+    }
+    h
 }
 
 fn splitmix64(mut x: u64) -> u64 {
@@ -1708,9 +2563,254 @@ mod tests {
             Ok(Some(WeatherOverride::Squall))
         );
         assert_eq!(
+            WeatherOverride::from_setting(Some("storm")),
+            Ok(Some(WeatherOverride::Storm))
+        );
+        assert_eq!(
+            WeatherOverride::from_setting(Some("STORM")),
+            Ok(Some(WeatherOverride::Storm))
+        );
+        assert_eq!(
             WeatherOverride::from_setting(Some("star_ash")),
             Ok(Some(WeatherOverride::StarAsh))
         );
         assert!(WeatherOverride::from_setting(Some("blizzard")).is_err());
+    }
+
+    #[test]
+    fn weather_json_validates_spots_and_map_places() {
+        let mut wf = load_weather();
+        let map = solvane_areas::world::WorldMap::load(&data_dir(), "veridia").unwrap();
+        wf.resolve_places(&map).unwrap();
+        let keep = wf
+            .spots
+            .iter()
+            .find(|s| s.id == "duskhollow_keep")
+            .expect("duskhollow_keep weather spot present");
+        assert_eq!(keep.place.as_deref(), Some("duskhollow_keep"));
+        assert!((keep.at[0] - 2150.0).abs() < 1e-3);
+        assert!((keep.at[1] - 1850.0).abs() < 1e-3);
+        assert!((keep.radius_m - 250.0).abs() < 1e-3);
+        assert!((keep.fade_m - 180.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn weather_spot_radial_fade_is_smooth_and_isolates_fen() {
+        let wf = load_weather();
+
+        let center = [2150.0f32, 1850.0f32];
+        let t = 23.0f32;
+        let fen_base = evaluate_weather(&wf, t, [("duskhollow_fen", 1.0)], None, false);
+
+        let mut prev = evaluate_weather_at(
+            &wf,
+            t,
+            [("duskhollow_fen", 1.0)],
+            Some(center),
+            None,
+            false,
+        );
+        assert_eq!(prev.active_spot.as_deref(), Some("duskhollow_keep"));
+        assert!(prev.sky.rain >= 0.72);
+
+        for step in 1..=50 {
+            let d = step as f32 * 10.0;
+            let pos = [center[0] + d, center[1]];
+            let cur =
+                evaluate_weather_at(&wf, t, [("duskhollow_fen", 1.0)], Some(pos), None, false);
+            assert!(
+                (cur.sky.rain - prev.sky.rain).abs() < 0.06,
+                "abrupt rain jump at d={d} m: {} -> {}",
+                prev.sky.rain,
+                cur.sky.rain
+            );
+            assert!(
+                (cur.wind - prev.wind).abs() < 0.12,
+                "abrupt wind jump at d={d} m: {} -> {}",
+                prev.wind,
+                cur.wind
+            );
+            assert!(
+                (cur.sky.cover - prev.sky.cover).abs() < 0.05,
+                "abrupt cover jump at d={d} m: {} -> {}",
+                prev.sky.cover,
+                cur.sky.cover
+            );
+            if d >= 430.0 {
+                assert_eq!(
+                    cur, fen_base,
+                    "beyond radius_m + fade_m (d={d} m), duskhollow_fen must be bit-for-bit untouched"
+                );
+            }
+            prev = cur;
+        }
+    }
+
+    #[test]
+    fn duskhollow_keep_is_stormy_at_night_and_milder_by_day() {
+        let wf = load_weather();
+        let keep_at = [2150.0f32, 1850.0f32];
+
+        let mut night_sum = 0.0f32;
+        let mut night_n = 0u32;
+        let mut night_min = f32::INFINITY;
+        let mut night_max = 0.0f32;
+        let mut day_sum = 0.0f32;
+        let mut day_n = 0u32;
+        let mut fen_night_sum = 0.0f32;
+
+        for i in 0..96 {
+            let t = i as f32 * 0.25; // full 24h in 15-min steps
+            let keep = evaluate_weather_at(
+                &wf,
+                t,
+                [("duskhollow_fen", 1.0)],
+                Some(keep_at),
+                None,
+                false,
+            );
+            let fen = evaluate_weather(&wf, t, [("duskhollow_fen", 1.0)], None, false);
+            if keep.night_weight > 0.95 {
+                assert!(
+                    keep.sky.rain >= 0.72,
+                    "night keep rain fell below floor at t={t}: {}",
+                    keep.sky.rain
+                );
+                night_min = night_min.min(keep.sky.rain);
+                night_max = night_max.max(keep.sky.rain);
+                night_sum += keep.sky.rain;
+                fen_night_sum += fen.sky.rain;
+                night_n += 1;
+            } else if keep.daylight > 0.95 {
+                day_sum += keep.sky.rain;
+                day_n += 1;
+            }
+        }
+        assert!(night_n > 10 && day_n > 10);
+        let night_mean = night_sum / night_n as f32;
+        let day_mean = day_sum / day_n as f32;
+        let fen_night_mean = fen_night_sum / night_n as f32;
+
+        assert!(
+            night_max - night_min > 0.04,
+            "night storm should swell organically rather than hold a flat line: min={night_min:.3}, max={night_max:.3}"
+        );
+        assert!(
+            night_mean > day_mean * 2.5,
+            "keep night mean ({night_mean:.3}) should be much wetter than daytime keep ({day_mean:.3})"
+        );
+        assert!(
+            night_mean > fen_night_mean * 2.5,
+            "keep night mean ({night_mean:.3}) should be much wetter than fen baseline ({fen_night_mean:.3})"
+        );
+    }
+
+    #[test]
+    fn distant_keep_lightning_queues_speed_of_sound_thunder() {
+        let wf = load_weather();
+
+        let mut sys = WeatherSystem::new(wf.clone(), None);
+        // Observer stands 686 m west of Duskhollow Keep in Duskhollow Fen (outside 430 m rain fade).
+        let eye = Vec3::new(2150.0 - 686.0, 20.0, 1850.0);
+        let forward = Vec3::X;
+        let local = evaluate_weather_at(
+            &wf,
+            23.0,
+            [("duskhollow_fen", 1.0)],
+            Some([eye.x, eye.z]),
+            None,
+            false,
+        );
+        assert!(
+            local.active_spot.is_none(),
+            "observer at 686 m must be outside keep rain fade"
+        );
+
+        let mut got_strike = None;
+        for _ in 0..300 {
+            let (strikes, _) = sys.step_lightning_and_thunder(
+                eye,
+                forward,
+                &local,
+                |_, _| 18.0,
+                |file, spot| {
+                    evaluate_weather_at(
+                        file,
+                        23.0,
+                        [("duskhollow_fen", 1.0)],
+                        Some(spot.at),
+                        None,
+                        false,
+                    )
+                    .outdoor_rain
+                },
+                0.1,
+            );
+            if let Some(s) = strikes.into_iter().next() {
+                got_strike = Some(s);
+                break;
+            }
+        }
+        let strike = got_strike.expect("distant keep storm should fire lightning at night");
+        assert_eq!(strike.spot_id.as_deref(), Some("duskhollow_keep"));
+        assert!(strike.flash.validate().is_ok());
+
+        let thunder = strike
+            .thunder
+            .expect("strike at ~686 m must queue speed-of-sound thunder");
+        assert!(!sys.pending_thunder().is_empty());
+        let expected_delay = thunder.dist_m / wf.lightning.speed_of_sound_mps;
+        assert!(
+            (thunder.delay_s - expected_delay).abs() < 1e-4,
+            "delay {} != dist/c {}",
+            thunder.delay_s,
+            expected_delay
+        );
+        // At 686 m from storm center (±180 m disk, ~300 m cloud), delay lands around ~2.0 s.
+        assert!(
+            (1.3..=3.1).contains(&thunder.delay_s),
+            "expected ~2 s thunder delay from 686 m, got {:.2} s (dist={:.1} m)",
+            thunder.delay_s,
+            thunder.dist_m
+        );
+
+        // Advance time past delay_s and verify the queued thunder arrives.
+        let mut played = 0usize;
+        let steps = ((thunder.delay_s / 0.1).ceil() as usize) + 2;
+        for _ in 0..steps {
+            let (_, due) = sys.step_lightning_and_thunder(
+                eye,
+                forward,
+                &local,
+                |_, _| 18.0,
+                |_, _| 0.0, // suppress new strikes while draining
+                0.1,
+            );
+            played += due.len();
+        }
+        assert_eq!(played, 1, "queued thunder should arrive after delay_s");
+    }
+
+    #[test]
+    fn sheltered_keep_interior_keeps_outdoor_rain_for_window_breaches() {
+        let wf = load_weather();
+
+        let sheltered = evaluate_weather_at(
+            &wf,
+            23.0,
+            [("duskhollow_fen", 1.0)],
+            Some([2150.0, 1850.0]),
+            None,
+            true,
+        );
+        assert_eq!(sheltered.active_spot.as_deref(), Some("duskhollow_keep"));
+        assert_eq!(sheltered.sky.rain, 0.0);
+        assert!(
+            sheltered.outdoor_rain >= 0.72,
+            "outdoor_rain must stay >= 0.72 for RainBreach openings while sheltered, got {}",
+            sheltered.outdoor_rain
+        );
+        assert_eq!(sheltered.star_ash_intensity, 0.0);
+        assert_eq!(sheltered.sky_weather(true, 0.0).rain, 0.0);
     }
 }

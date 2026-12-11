@@ -78,7 +78,7 @@ const SHELVES: [&str; 3] = ["Items", "Mobs", "Abilities"];
 /// Library rows on one page.
 const LIB_ROWS: usize = 19;
 const LOGS: [&str; 4] = ["Game log", "Messages", "hitch.log", "Frame and memory"];
-const WEATHERS: [&str; 6] = ["Regions", "Clear", "Overcast", "Rain", "Squall", "Star-ash"];
+const WEATHERS: [&str; 7] = ["Regions", "Clear", "Overcast", "Rain", "Squall", "Storm", "Star-ash"];
 /// Log lines on one page.
 const ROWS: usize = 22;
 
@@ -461,7 +461,8 @@ impl CheatUi {
                     Some(WeatherOverride::Overcast) => 2,
                     Some(WeatherOverride::Rain) => 3,
                     Some(WeatherOverride::Squall) => 4,
-                    Some(WeatherOverride::StarAsh) => 5,
+                    Some(WeatherOverride::Storm) => 5,
+                    Some(WeatherOverride::StarAsh) => 6,
                 };
                 let wrow = Rect::from_min_size(pos2(left, top + 2.55 * 58.0), vec2(860.0, 40.0));
                 if ui.choice("cheat_weather", wrow, &WEATHERS, &mut wx) {
@@ -470,7 +471,8 @@ impl CheatUi {
                         2 => Some(WeatherOverride::Overcast),
                         3 => Some(WeatherOverride::Rain),
                         4 => Some(WeatherOverride::Squall),
-                        5 => Some(WeatherOverride::StarAsh),
+                        5 => Some(WeatherOverride::Storm),
+                        6 => Some(WeatherOverride::StarAsh),
                         _ => None,
                     }));
                 }
