@@ -43,6 +43,10 @@ pub const GATE_THROAT_M: f32 = 3.0;
 /// How far a daylight tunnel (a cave mouth) may run in from the open air
 /// before it needs its rock cover.
 pub const DAYLIGHT_M: f32 = 10.0;
+/// How near a warren's yard or any of its pieces counts as being in it, m.
+pub const ARRIVAL_M: f32 = 22.0;
+/// How far a bridge's end may stand from the ground under it, m.
+pub const BRIDGE_END_M: f32 = 0.4;
 /// The steepest a tunnel floor or ramp may climb (rise per metre).
 pub const MAX_FLOOR_GRADE: f32 = 0.36;
 
@@ -64,6 +68,35 @@ pub struct WarrenFile {
     pub gates: Vec<Gate>,
     #[serde(default)]
     pub wings: Vec<Wing>,
+    #[serde(default)]
+    pub bridges: Vec<Bridge>,
+}
+
+/// A rope bridge of planks over a drop (the ravine in front of a mouth):
+/// its deck runs from `from` (x, y, z) to `to`, `width_m` wide, and sags
+/// `sag_m` in the middle. Both ends stand on the ground.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Bridge {
+    pub id: String,
+    pub from: [f32; 3],
+    pub to: [f32; 3],
+    pub width_m: f32,
+    pub sag_m: f32,
+}
+
+impl Bridge {
+    /// The middle of the deck's top at `t` (0 at `from`, 1 at `to`).
+    pub fn deck(&self, t: f32) -> [f32; 3] {
+        let mut p = lerp3(self.from, self.to, t);
+        p[1] -= self.sag_m * 4.0 * t * (1.0 - t);
+        p
+    }
+
+    /// Its length over the ground, m.
+    pub fn length_m(&self) -> f32 {
+        (self.to[0] - self.from[0]).hypot(self.to[2] - self.from[2])
+    }
 }
 
 /// The open-air ground in front of the entrance.
@@ -124,6 +157,12 @@ pub enum PieceKind {
         size: [f32; 3],
         #[serde(default)]
         yaw_deg: f32,
+        /// Pillars of rock left standing, each `[x, z, radius_m]` with x and
+        /// z in the chamber's own frame as fractions of its half width and
+        /// half depth (as dressing spots are given). Left out, a big chamber
+        /// gets its pillars by the rules; `[]` keeps it clear of them.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pillars: Option<Vec<[f32; 3]>>,
     },
     /// A round well, open from `at` (x, bottom y, z) up through the ground
     /// to the sky, with a ramp `ramp_m` wide along its wall spiralling down
@@ -246,6 +285,18 @@ struct Piece {
     max: [f32; 3],
     /// Whether it opens to the sky (shafts and cuts).
     open_top: bool,
+    /// How the diggers met the rock round this piece.
+    dig: Dig,
+}
+
+/// What [`dug`] needs to know about one piece: how far the rock may jut
+/// into it, where timber frames shore its walls (the rock stays as cut
+/// there), and the pillars of hard rock left standing in a chamber.
+#[derive(Clone, Debug, Default)]
+struct Dig {
+    max_in: f32,
+    shores: Vec<[f32; 3]>,
+    pillars: Vec<([f32; 3], f32)>,
 }
 
 /// A dungeon carved into the ground.
@@ -264,7 +315,7 @@ const FLOOR_ROUGH_M: f32 = 0.12;
 /// How far the site's shaping can reach from the yard or the gorge's start.
 const SITE_REACH_M: f32 = 260.0;
 /// How far round a piece the box reaches for its noise.
-const PAD_M: f32 = 2.0;
+const PAD_M: f32 = 3.5;
 
 impl Warren {
     pub fn load(dir: &Path, id: &str) -> Result<Self, WarrenError> {
@@ -308,7 +359,19 @@ impl Warren {
                 min: lo,
                 max: hi,
                 open_top,
+                dig: Dig::default(),
             });
+        }
+        // Where every tunnel ends: the ways into a chamber, kept clear of pillars.
+        let ends: Vec<[f32; 3]> = (file.pieces.iter())
+            .filter_map(|d| match &d.kind {
+                PieceKind::Tunnel { points, .. } => Some([points[0], points[points.len() - 1]]),
+                _ => None,
+            })
+            .flatten()
+            .collect();
+        for (pc, d) in pieces.iter_mut().zip(&file.pieces) {
+            pc.dig = dig_for(&d.kind, file.seed, &d.id, &ends);
         }
         if pieces.is_empty() {
             return Err(WarrenError(format!("{}: no pieces", file.id)));
@@ -354,7 +417,7 @@ impl Warren {
             if (0..3).any(|k| p[k] < pc.min[k] || p[k] > pc.max[k]) {
                 continue;
             }
-            best = best.max(open_in(&pc.kind, p, self.file.seed));
+            best = best.max(open_in(pc, p, self.file.seed));
         }
         // At a gate's ends the rock is cut to the doorway's own outline.
         for g in &self.file.gates {
@@ -556,7 +619,9 @@ impl Warren {
                         walked += len;
                     }
                 }
-                PieceKind::Chamber { at, size, yaw_deg } => {
+                PieceKind::Chamber {
+                    at, size, yaw_deg, ..
+                } => {
                     let n = if size[0].max(size[2]) > 12.0 { 4 } else { 2 };
                     for k in 0..n {
                         let a = (k as f32 + 0.5) / n as f32 * TAU
@@ -630,32 +695,7 @@ impl Warren {
             else {
                 continue;
             };
-            let lens: Vec<f32> = points
-                .windows(2)
-                .map(|w| (w[1][0] - w[0][0]).hypot(w[1][2] - w[0][2]))
-                .collect();
-            let total: f32 = lens.iter().sum();
-            let span = total - 2.0 * FRAME_FROM_END_M;
-            let stops: Vec<f32> = if span < 2.0 {
-                vec![total * 0.5]
-            } else {
-                let n = (span / FRAME_EVERY_M).round().max(1.0) as usize;
-                (0..=n)
-                    .map(|i| FRAME_FROM_END_M + span * i as f32 / n as f32)
-                    .collect()
-            };
-            for s in stops {
-                // The point `s` metres along, and the way the tunnel runs there.
-                let (mut walked, mut found) = (0.0f32, None);
-                for (w, len) in points.windows(2).zip(&lens) {
-                    if *len > 0.01 && s <= walked + len + 1e-3 {
-                        let c = lerp3(w[0], w[1], ((s - walked) / len).clamp(0.0, 1.0));
-                        found = Some((c, (w[1][0] - w[0][0]) / len, (w[1][2] - w[0][2]) / len));
-                        break;
-                    }
-                    walked += len;
-                }
-                let Some((c, ux, uz)) = found else { continue };
+            for (c, ux, uz) in frame_stops(points) {
                 let near_gate = self.file.gates.iter().any(|g| {
                     [&g.outside, &g.inside].iter().any(|e| {
                         (e.at[0] - c[0]).hypot(e.at[2] - c[2]) < FRAME_OFF_GATE_M
@@ -681,6 +721,40 @@ impl Warren {
         out
     }
 
+    /// The place one arrives at (named on the minimap and charted): its
+    /// yard and every piece of it, underground too.
+    pub fn arrival_site(&self) -> crate::Site {
+        let yard = self.file.site.yard.at;
+        let mut points = vec![[yard[0], yard[2]]];
+        for d in &self.file.pieces {
+            match &d.kind {
+                PieceKind::Tunnel { points: p, .. } | PieceKind::Cut { points: p, .. } => {
+                    points.extend(p.iter().map(|q| [q[0], q[2]]));
+                }
+                PieceKind::Chamber { at, .. } | PieceKind::Shaft { at, .. } => {
+                    points.push([at[0], at[2]]);
+                }
+            }
+        }
+        crate::Site {
+            name: self.file.name.clone(),
+            kind: crate::SiteKind::Spot,
+            at: [yard[0], yard[2]],
+            radius_m: ARRIVAL_M,
+            points,
+        }
+    }
+
+    /// The pillars of rock left standing in the chambers: centre on the
+    /// floor and the radius they are drawn round (their faces reach out to
+    /// [`PILLAR_REACH`] times it plus [`PILLAR_FLARE_M`] at the foot).
+    pub fn pillars(&self) -> Vec<([f32; 3], f32)> {
+        self.pieces
+            .iter()
+            .flat_map(|p| p.dig.pillars.iter().copied())
+            .collect()
+    }
+
     /// A spot on a chamber's floor, for its dressing: `at` in the chamber's
     /// own frame as fractions of its half width and half depth (-1..1; +z
     /// is the way its `yaw_deg` points). Gives the point on the floor and
@@ -694,6 +768,7 @@ impl Warren {
             at: mid,
             size,
             yaw_deg,
+            ..
         } = &d.kind
         else {
             return Err(format!("{}: {piece:?} is not a chamber", self.file.id));
@@ -825,6 +900,32 @@ impl Warren {
                 if !in_air {
                     out.push(format!("gate {} {name}: in front of it is rock", g.id));
                 }
+            }
+        }
+        // A bridge's ends stand on the ground (the land, or a carved floor),
+        // with room to walk above them.
+        for b in &self.file.bridges {
+            let solid = |x: f32, y: f32, z: f32| y < height(x, z) && self.open([x, y, z]) <= 0.0;
+            for (name, e) in [("from", b.from), ("to", b.to)] {
+                let mut y = e[1] + 1.0;
+                while y > e[1] - 3.0 && !solid(e[0], y, e[2]) {
+                    y -= 0.05;
+                }
+                if (y - e[1]).abs() > BRIDGE_END_M {
+                    out.push(format!(
+                        "bridge {} {name}: the ground is at {y:.1}, not {:.1}",
+                        b.id, e[1]
+                    ));
+                }
+                if (1..8).any(|k| solid(e[0], e[1] + 0.3 * k as f32, e[2])) {
+                    out.push(format!("bridge {} {name}: rock over its end", b.id));
+                }
+            }
+            if b.width_m < 1.6 || b.sag_m < 0.0 || b.sag_m > b.length_m() * 0.1 {
+                out.push(format!(
+                    "bridge {}: {} m wide (at least 1.6), sag {} m (at most a tenth of its length)",
+                    b.id, b.width_m, b.sag_m
+                ));
             }
         }
         for w in &self.file.wings {
@@ -1004,26 +1105,53 @@ fn rough(seed: u64, p: [f32; 3]) -> f32 {
 }
 
 /// How far inside one piece's air `p` is (metres; negative outside).
-fn open_in(k: &PieceKind, p: [f32; 3], seed: u64) -> f32 {
-    match k {
+fn open_in(pc: &Piece, p: [f32; 3], seed: u64) -> f32 {
+    let dig = &pc.dig;
+    match &pc.kind {
         PieceKind::Tunnel {
             points,
             width_m,
             height_m,
             ..
         } => {
-            // The nearest segment in plan, the floor height there.
-            let mut best = (f32::MAX, 0.0f32);
+            // The nearest segment in plan, the floor height there, the
+            // side the point is on and how far along the tunnel it is.
+            let (mut best, mut walked) = ((f32::MAX, 0.0f32, 0.0f32, 0.0f32), 0.0f32);
             for w in points.windows(2) {
                 let (t, d) = seg_t([w[0][0], w[0][2]], [w[1][0], w[1][2]], [p[0], p[2]]);
+                let (dx, dz) = (w[1][0] - w[0][0], w[1][2] - w[0][2]);
+                let len = dx.hypot(dz);
                 if d < best.0 {
-                    best = (d, w[0][1] + (w[1][1] - w[0][1]) * t);
+                    let side = (dx * (p[2] - w[0][2]) - dz * (p[0] - w[0][0])).signum();
+                    best = (d, w[0][1] + (w[1][1] - w[0][1]) * t, side, walked + t * len);
                 }
+                walked += len;
             }
-            let (u, floor) = best;
-            vault(u, p[1] - floor, width_m * 0.5, *height_m, seed, p)
+            let (d, floor, side, s) = best;
+            // Dug by hand: the line wanders, the width and height swell and
+            // pinch (not at the ends, where it meets the next piece, nor at
+            // its timber frames).
+            let ends = smoothstep(0.0, 4.0, s) * smoothstep(0.0, 4.0, walked - s);
+            let shore = dig
+                .shores
+                .iter()
+                .map(|q| smoothstep(0.8, 3.0, (p[0] - q[0]).hypot(p[2] - q[2])))
+                .fold(1.0, f32::min);
+            let free = ends * shore;
+            let half = width_m * 0.5;
+            let room = (half - LANE_HALF_M).max(0.0);
+            let wander =
+                noise3(seed ^ 0x120, s * 0.07, 0.0, 0.0) * (half * 0.15).min(room * 0.3) * free;
+            let u = (d * side - wander).abs();
+            let swell = 1.0 + (noise3(seed ^ 0x121, s * 0.12, 0.0, 0.0) * 0.16).max(-0.05) * free;
+            let tall = 1.0 + noise3(seed ^ 0x122, s * 0.1, 0.0, 0.0) * 0.1 * free;
+            let v = p[1] - floor;
+            let o = vault(u, v, half * swell, height_m * tall, seed, p);
+            o + dug(seed, p, o, v, dig)
         }
-        PieceKind::Chamber { at, size, yaw_deg } => {
+        PieceKind::Chamber {
+            at, size, yaw_deg, ..
+        } => {
             let yaw = yaw_deg.to_radians();
             let (dx, dz) = (p[0] - at[0], p[2] - at[2]);
             // Into the chamber's own frame.
@@ -1031,15 +1159,50 @@ fn open_in(k: &PieceKind, p: [f32; 3], seed: u64) -> f32 {
             let lz = dx * yaw.sin() + dz * yaw.cos();
             let v = p[1] - at[1];
             let q = ((lx / size[0]).powi(2) + (lz / size[2]).powi(2)).sqrt();
+            let q_plan = q;
+            let small = size[0].min(size[2]);
             // A dome: the roof height falls off towards the walls; the walls
             // stand fairly straight for the lowest third.
+            // The outline bulges and bays where the diggers followed the rock.
+            let dir = [lx / (q * size[0]).max(0.01), lz / (q * size[2]).max(0.01)];
+            let q = q
+                / (1.0
+                    + noise3(seed ^ 0x130, dir[0] * 1.3 + at[0] * 0.01, 0.0, dir[1] * 1.3) * 0.16);
             let r_eff = q;
             let roof = size[1] * (1.0 - r_eff.powf(3.0)).max(0.0).powf(0.42);
             let wall_in = (1.0 - q) * size[0].min(size[2]);
             let floor_n = noise3(seed ^ 0x13, p[0] * 0.3, 0.0, p[2] * 0.3) * FLOOR_ROUGH_M;
             let above = v - floor_n;
             let under_roof = roof - v;
-            above.min(under_roof).min(wall_in) + rough(seed, p) * smoothstep(0.0, 1.5, above)
+            let o = above.min(under_roof).min(wall_in);
+            let mut o = o
+                + dug(seed, p, o, above, dig)
+                + 0.3 * rough(seed, p) * smoothstep(0.0, 1.5, above);
+            // The furnished floor: within CORE_Q of the planned outline the
+            // floor stays clear up to CORE_H_M, so the bays and hard lumps
+            // never take a place the dressing stands on.
+            let core = (CORE_Q - q_plan) * small.min(6.0) * 0.5;
+            let core = core.min(CORE_H_M - v).min(above);
+            o = smax(o, core, 0.6);
+            // Pillars of rock too hard to dig, floor to roof, flaring at the foot.
+            // Their faces are the same bedded, jointed rock as the walls.
+            for (c, r) in &dig.pillars {
+                let (dx, dz) = (p[0] - c[0], p[2] - c[2]);
+                let a = dz.atan2(dx);
+                let rr = r
+                    * (1.0
+                        + (PILLAR_REACH - 1.0)
+                            * noise3(
+                                seed ^ 0x131,
+                                a.cos() * 1.2 + c[0],
+                                p[1] * 0.12,
+                                a.sin() * 1.2,
+                            ))
+                    + (1.6 - above).max(0.0) * (PILLAR_FLARE_M / 1.6);
+                let face = dx.hypot(dz) - rr;
+                o = o.min(face + dug(seed ^ 0x132, p, face.max(0.0), above, dig).max(-0.4));
+            }
+            o
         }
         PieceKind::Shaft {
             at,
@@ -1054,7 +1217,10 @@ fn open_in(k: &PieceKind, p: [f32; 3], seed: u64) -> f32 {
             let (dx, dz) = (p[0] - at[0], p[2] - at[2]);
             let r = dx.hypot(dz);
             let above = p[1] - at[1];
-            let mut o = (radius_m - r).min(above) + rough(seed, p) * smoothstep(0.0, 1.5, above);
+            let wall = (radius_m - r).min(above);
+            let mut o = wall
+                + dug(seed, p, wall, above, dig)
+                + 0.4 * rough(seed, p) * smoothstep(0.0, 1.5, above);
             // The ramp: a shelf along the wall, solid below its walking face.
             let inner = radius_m - ramp_m;
             if r > inner - 0.5 && *turns != 0.0 {
@@ -1091,9 +1257,252 @@ fn open_in(k: &PieceKind, p: [f32; 3], seed: u64) -> f32 {
             let above = p[1] - floor;
             // Walls flaring a little towards the top.
             let half = width_m * 0.5 + above.max(0.0) * 0.05;
-            (half - u).min(above) + rough(seed ^ 0x3c, p) * smoothstep(0.0, 1.5, above)
+            let o = (half - u).min(above);
+            o + dug(seed ^ 0x3c, p, o, above, dig)
+                + 0.4 * rough(seed ^ 0x3c, p) * smoothstep(0.0, 1.5, above)
         }
     }
+}
+
+/// Where a tunnel's timber frames may stand: one near each end and more
+/// about every [`FRAME_EVERY_M`] between. Each: the point on its floor line
+/// and the way the tunnel runs there (x, z).
+fn frame_stops(points: &[[f32; 3]]) -> Vec<([f32; 3], f32, f32)> {
+    let lens: Vec<f32> = points
+        .windows(2)
+        .map(|w| (w[1][0] - w[0][0]).hypot(w[1][2] - w[0][2]))
+        .collect();
+    let total: f32 = lens.iter().sum();
+    let span = total - 2.0 * FRAME_FROM_END_M;
+    let stops: Vec<f32> = if span < 2.0 {
+        vec![total * 0.5]
+    } else {
+        let n = (span / FRAME_EVERY_M).round().max(1.0) as usize;
+        (0..=n)
+            .map(|i| FRAME_FROM_END_M + span * i as f32 / n as f32)
+            .collect()
+    };
+    let mut out = vec![];
+    for s in stops {
+        let mut walked = 0.0f32;
+        for (w, len) in points.windows(2).zip(&lens) {
+            if *len > 0.01 && s <= walked + len + 1e-3 {
+                let c = lerp3(w[0], w[1], ((s - walked) / len).clamp(0.0, 1.0));
+                out.push((c, (w[1][0] - w[0][0]) / len, (w[1][2] - w[0][2]) / len));
+                break;
+            }
+            walked += len;
+        }
+    }
+    out
+}
+
+/// Bed thickness of the rock (metres, mean) and the spacing of its joints.
+const BED_M: f32 = 1.8;
+const JOINT_M: f32 = 4.2;
+/// The furthest the rock juts into a piece (metres): a share of its half
+/// width, between these.
+const JUT_SHARE: f32 = 0.24;
+/// Half the lane every way keeps clear of jutting rock (metres).
+pub const LANE_HALF_M: f32 = 1.5;
+const JUT_MAX_M: f32 = 1.4;
+/// The furthest a soft bed or a plucked block reaches back into the rock.
+const RECESS_MAX_M: f32 = 1.9;
+/// Within this share of a chamber's planned outline its floor stays clear.
+const CORE_Q: f32 = 0.8;
+/// ... up to this height above the floor.
+const CORE_H_M: f32 = 3.0;
+
+/// Smooth maximum (the round join of two carved spaces).
+fn smax(a: f32, b: f32, k: f32) -> f32 {
+    let h = (0.5 + 0.5 * (a - b) / k).clamp(0.0, 1.0);
+    b + (a - b) * h + k * h * (1.0 - h)
+}
+
+/// A pillar's face reaches out to this times its radius ...
+pub const PILLAR_REACH: f32 = 1.35;
+/// ... plus this at its flared foot.
+pub const PILLAR_FLARE_M: f32 = 1.12;
+
+/// A big chamber (smaller half size at least this) keeps pillars of hard rock.
+const PILLAR_ROOM_M: f32 = 9.0;
+
+/// The digging facts of one piece (see [`Dig`]).
+fn dig_for(k: &PieceKind, seed: u64, id: &str, ends: &[[f32; 3]]) -> Dig {
+    let key = id.bytes().fold(seed, |h, b| hash3(h, b as i64, 7));
+    match k {
+        PieceKind::Tunnel {
+            points, width_m, ..
+        } => Dig {
+            max_in: ((width_m * 0.5 - LANE_HALF_M) * 0.45).clamp(0.25, JUT_MAX_M),
+            shores: frame_stops(points).into_iter().map(|s| s.0).collect(),
+            pillars: vec![],
+        },
+        PieceKind::Chamber {
+            at,
+            size,
+            yaw_deg,
+            pillars: given,
+        } => {
+            let small = size[0].min(size[2]);
+            let mut pillars = vec![];
+            let mut taken: Vec<f32> = vec![];
+            if let Some(given) = given {
+                for g in given {
+                    let (dx, dz) = chamber_to_map(*yaw_deg, [g[0] * size[0], g[1] * size[2]]);
+                    pillars.push(([at[0] + dx, at[1], at[2] + dz], g[2]));
+                }
+            } else if small >= PILLAR_ROOM_M {
+                // The ways in, as angles in the chamber's own frame.
+                let way_ends: Vec<[f32; 3]> = ends
+                    .iter()
+                    .filter(|e| {
+                        let (dx, dz) = (e[0] - at[0], e[2] - at[2]);
+                        dx.hypot(dz) < size[0].max(size[2]) * 1.4 && (e[1] - at[1]).abs() < size[1]
+                    })
+                    .copied()
+                    .collect();
+                let ways: Vec<f32> = ends
+                    .iter()
+                    .filter_map(|e| {
+                        let (dx, dz) = (e[0] - at[0], e[2] - at[2]);
+                        let yaw = yaw_deg.to_radians();
+                        let lx = dx * yaw.cos() - dz * yaw.sin();
+                        let lz = dx * yaw.sin() + dz * yaw.cos();
+                        let q = ((lx / size[0]).powi(2) + (lz / size[2]).powi(2)).sqrt();
+                        (q < 1.4 && (e[1] - at[1]).abs() < size[1]).then(|| lx.atan2(lz))
+                    })
+                    .collect();
+                let n = if small >= 14.0 { 3 } else { 2 };
+                for i in 0..n * 4 {
+                    if pillars.len() >= n {
+                        break;
+                    }
+                    let h = hash3(key, i as i64, 11);
+                    let a = unit(h) * TAU;
+                    let clear = ways.iter().all(|w| {
+                        let d = (a - w).rem_euclid(TAU);
+                        d.min(TAU - d) > 0.75
+                    }) && taken.iter().all(|pa| {
+                        let d = (a - pa).rem_euclid(TAU);
+                        d.min(TAU - d) > 1.0
+                    });
+                    if !clear {
+                        continue;
+                    }
+                    let r = 0.58 + 0.14 * unit(hash3(key, i as i64, 12));
+                    let (dx, dz) =
+                        chamber_to_map(*yaw_deg, [a.sin() * size[0] * r, a.cos() * size[2] * r]);
+                    let radius = (small * 0.16).clamp(1.6, 2.6)
+                        * (0.8 + 0.4 * unit(hash3(key, i as i64, 13)));
+                    let c = [at[0] + dx, at[1], at[2] + dz];
+                    // Well clear of the walk from every way in to the middle.
+                    let off_ways = way_ends.iter().all(|e| {
+                        seg_t([e[0], e[2]], [at[0], at[2]], [c[0], c[2]]).1
+                            > radius * 1.5 + LANE_HALF_M + 1.0
+                    });
+                    if !off_ways {
+                        continue;
+                    }
+                    pillars.push((c, radius));
+                    taken.push(a);
+                }
+            }
+            Dig {
+                max_in: (small * JUT_SHARE).clamp(0.3, JUT_MAX_M),
+                shores: vec![],
+                pillars,
+            }
+        }
+        PieceKind::Shaft { ramp_m, .. } => Dig {
+            max_in: (ramp_m * 0.12).clamp(0.3, 0.8),
+            shores: vec![],
+            pillars: vec![],
+        },
+        PieceKind::Cut { width_m, .. } => Dig {
+            max_in: (width_m * 0.5 * JUT_SHARE).clamp(0.3, JUT_MAX_M),
+            shores: vec![],
+            pillars: vec![],
+        },
+    }
+}
+
+/// How the diggers met the rock near a wall (metres to add to the open
+/// distance `o`; `above` is the height over the floor): they followed soft
+/// beds and open joints and left hard beds, hard blocks and lumps standing.
+/// Soft beds give ledges and undercuts along the walls and slab steps in
+/// the roof, joints give straight clefts and blocky facets, lumps stay as
+/// bulges. Only near the walls; never on the floor; never more than
+/// `max_in` into the piece; not where timber shores the wall.
+fn dug(seed: u64, p: [f32; 3], o: f32, above: f32, dig: &Dig) -> f32 {
+    let band = 1.0 - smoothstep(1.4, 3.4, o);
+    if band <= 0.0 {
+        return 0.0;
+    }
+    // Recesses may reach the floor; jutting rock only higher up, so the
+    // floor along a wall stays as wide as it was cut.
+    let (out_fade, in_fade) = (smoothstep(-0.2, 0.8, above), smoothstep(0.6, 2.2, above));
+    let shore = dig
+        .shores
+        .iter()
+        .map(|s| smoothstep(0.7, 2.2, (p[0] - s[0]).hypot(p[2] - s[2])))
+        .fold(1.0, f32::min);
+    let k = band * shore;
+    if k <= 0.0 {
+        return 0.0;
+    }
+    // Beds: gently warped, each with its own hardness (varying along strike).
+    let warp = noise3(seed ^ 0x101, p[0] * 0.015, 0.0, p[2] * 0.015) * 3.0
+        + noise3(seed ^ 0x102, p[0] * 0.07, 0.0, p[2] * 0.07) * 0.5;
+    let yb = (p[1] + warp) / BED_M;
+    let bed_i = yb.floor();
+    let f = yb - bed_i;
+    let hard = (unit(hash3(seed ^ 0x103, bed_i as i64, 1))
+        + 0.4 * noise3(seed ^ 0x104, p[0] * 0.06, bed_i * 0.37, p[2] * 0.06))
+    .clamp(0.0, 1.0);
+    let parting = 1.0 - smoothstep(0.0, 0.09, f.min(1.0 - f));
+    let bed = (0.5 - hard) * 2.0 + 0.35 * parting;
+    // Two sets of upright joints; each block between them its own height.
+    let a1 = unit(hash3(seed ^ 0x105, 1, 2)) * std::f32::consts::PI;
+    let a2 = a1 + 1.25 + 0.5 * unit(hash3(seed ^ 0x105, 3, 4));
+    let mut cells = [0i64; 2];
+    let mut joints = 0.0;
+    for (j, a) in [a1, a2].into_iter().enumerate() {
+        let s = p[0] * a.cos()
+            + p[2] * a.sin()
+            + noise3(
+                seed ^ (0x106 + j as u64),
+                p[0] * 0.05,
+                p[1] * 0.02,
+                p[2] * 0.05,
+            ) * 1.6;
+        let c = (s / JOINT_M).floor();
+        let g = s / JOINT_M - c;
+        cells[j] = c as i64;
+        let open = unit(hash3(
+            seed ^ (0x108 + j as u64),
+            c as i64,
+            bed_i as i64 >> 1,
+        ));
+        if open > 0.45 {
+            joints += (1.0 - smoothstep(0.0, 0.07, g.min(1.0 - g))) * (open - 0.45) * 2.4;
+        }
+    }
+    let block = unit(hash3(
+        hash3(seed ^ 0x10a, cells[0], cells[1]),
+        bed_i as i64,
+        3,
+    )) - 0.5;
+    // Lumps of rock too hard to dig.
+    let lump = smoothstep(
+        0.25,
+        0.6,
+        noise3(seed ^ 0x10b, p[0] * 0.08, p[1] * 0.08, p[2] * 0.08),
+    );
+    let fine = noise3(seed ^ 0x77, p[0] * 0.7, p[1] * 0.7, p[2] * 0.7) * 0.18;
+    let d = 0.75 * bed + 1.5 * block + joints - 1.6 * lump + fine;
+    let d = d * k * if d > 0.0 { out_fade } else { in_fade };
+    d.clamp(-dig.max_in, RECESS_MAX_M)
 }
 
 /// Inside a tunnel's cross-section: `u` across from the middle, `v` up from
@@ -1111,7 +1520,7 @@ fn vault(u: f32, v: f32, half: f32, height: f32, seed: u64, p: [f32; 3]) -> f32 
         let e = ((u / half).powi(2) + ((v - wall_h) / ry).powi(2)).sqrt();
         (1.0 - e) * half.min(ry)
     };
-    above.min(roof) + rough(seed, p) * smoothstep(0.0, 1.5, above)
+    above.min(roof) + 0.3 * rough(seed, p) * smoothstep(0.0, 1.5, above)
 }
 
 #[cfg(test)]

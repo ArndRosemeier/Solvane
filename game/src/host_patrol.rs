@@ -66,22 +66,25 @@ impl PatrolWalk {
 }
 
 impl Host {
-    /// Sets camp `camp` on its way along `patrol`; `floor(x, z)` is the
-    /// ground, `look` what each mob's model can do and how fast it walks.
+    /// Sets camp `camp` on its way along `patrol`; `floor(x, z, near_y)` is
+    /// the ground (under the ground: the floor nearest `near_y`), `look`
+    /// what each mob's model can do and how fast it walks.
     pub fn start_patrol(
         &mut self,
         camp: usize,
         patrol: &Patrol,
-        floor: impl Fn(f32, f32) -> Result<f32, String>,
+        floor: impl Fn(f32, f32, Option<f32>) -> Result<f32, String>,
         look: impl Fn(&super::Mob) -> Result<LifeLook, String>,
     ) -> Result<(), String> {
         let at = self.camps[camp].at;
         let route = patrol
             .route
             .iter()
-            .map(|p| {
+            .enumerate()
+            .map(|(i, p)| {
                 let (x, z) = (at[0] + p[0], at[1] + p[1]);
-                Ok([x, floor(x, z)?, z])
+                let near = patrol.floors.as_ref().map(|f| f[i]);
+                Ok([x, floor(x, z, near)?, z])
             })
             .collect::<Result<Vec<_>, String>>()?;
         let mut members: Vec<&super::Mob> = self.mobs.values().filter(|m| m.camp == camp).collect();

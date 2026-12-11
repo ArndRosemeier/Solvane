@@ -1345,6 +1345,13 @@ fn start_play(
     let continent = Arc::new(unshaped.with_habitat_pockets(habitat_plan.clone()));
     // Which region a player stands in, and the towns one arrives at.
     let world_map = Arc::new(continent.map.clone());
+    // The places one arrives at: the area's, and the dungeons (by their name
+    // on the minimap while inside, not the region's).
+    let sites = {
+        let mut s = area.sites();
+        s.extend(continent.dungeons.iter().map(|w| w.arrival_site()));
+        s
+    };
     let mut host = Host::new(
         rules,
         LandSpace {
@@ -1352,7 +1359,7 @@ fn start_play(
             continent: Some(continent.clone()),
         },
         area.region_name(),
-        area.sites(),
+        sites.clone(),
     )
     .with_continent(area.map.continent.clone())
     .with_world_map(world_map.clone());
@@ -2010,6 +2017,7 @@ fn start_play(
     };
     // Items (M2): weapons in hand from what is worn, the inventory screen and the loot window.
     let mut in_hand = item_looks.clone().map(|l| Held::new(&root(), l));
+    let mut belt_lantern = solvane_game::lantern::BeltLantern::new()?;
     // Armour and clothes: the worn items as garments on the player (when the wardrobe export is there).
     let outfit_looks = item_looks.clone();
     let mut wardrobe = rig
@@ -2132,6 +2140,7 @@ fn start_play(
         let area = area.clone();
         let continent = continent.clone();
         let world_map = world_map.clone();
+        let sites = sites.clone();
         move |snap: &solvane_game::host::WorldSnap, me: PlayerId| {
             Host::from_snapshot(
                 rules,
@@ -2140,7 +2149,7 @@ fn start_play(
                     continent: Some(continent.clone()),
                 },
                 area.region_name(),
-                area.sites(),
+                sites.clone(),
                 area.map.continent.clone(),
                 snap,
                 me,
@@ -2152,6 +2161,7 @@ fn start_play(
         let area = area.clone();
         let continent = continent.clone();
         let world_map = world_map.clone();
+        let sites = sites.clone();
         move || {
             Host::new(
                 rules,
@@ -2160,7 +2170,7 @@ fn start_play(
                     continent: Some(continent.clone()),
                 },
                 area.region_name(),
-                area.sites(),
+                sites.clone(),
             )
             .with_world_map(world_map.clone())
         }
@@ -4053,6 +4063,18 @@ fn start_play(
             }
         }
         face.update(world, me, frame.dt)?;
+        {
+            // The belt lantern: lit under the rock and at night, or by its key.
+            let feet = world.world_transform(me)?.w_axis.truncate();
+            let under_rock = continent.dungeon_at(feet.x, feet.z).is_some()
+                && feet.y < continent.height(feet.x, feet.z) - 1.0;
+            let toggle = !paused
+                && !frame.ui.ctx().wants_keyboard_input()
+                && frame.input.pressed(keys.get(Action::Lantern));
+            let hour = SkyClock::sky_of(&rules.world, clock_s).0;
+            belt_lantern.update(world, me, under_rock, hour, toggle, frame.dt)?;
+            world.report("belt_lantern", belt_lantern.lit());
+        }
         if let (Some(h), Some(inv)) = (in_hand.as_mut(), host.inventory(who)) {
             h.sync(world, me, &rig.model, rules, inv, style_holds.as_ref())?;
         }

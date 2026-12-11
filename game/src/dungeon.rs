@@ -6,7 +6,7 @@ use crate::host::DoorEnd;
 use engine::prelude::*;
 use serde::Deserialize;
 use solvane_areas::continent::Continent;
-use solvane_areas::dungeon::{FrameSpot, LightKind, LightSpot, Pool, Warren};
+use solvane_areas::dungeon::{Bridge, FrameSpot, LightKind, LightSpot, Pool, Warren};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -406,6 +406,16 @@ pub fn spawn_dungeon(
     let mut ember = Shape::cylinder((0.0, 0.0, 0.0), Vec3::Y, 0.3, 0.04, 10, rgb(255, 120, 40))?;
     ember.set_surface_material(glow(3.0));
     world.spawn_lod_at(vec![LodLevel::new(ember, dress.seen_m)], &coals)?;
+    // Rope bridges over the drops, walkable: a deck of boxes along the sag,
+    // and the hand ropes as walls so nobody walks off the side.
+    for b in &warren.file().bridges {
+        let (mesh, boxes) = rope_bridge(b)?;
+        let e = world.place(mesh, Place::new(b.from[0], b.from[1], b.from[2]))?;
+        shown.entities.push(e);
+        for (place, half) in boxes {
+            world.add_collider_box(place, half)?;
+        }
+    }
     // Still water in the pools (the land's water window would pour it down
     // the tunnels): a dark, glassy sheet over the carved air at the pool's
     // level. (Engine's water material on a free mesh draws stray triangles
@@ -420,6 +430,186 @@ pub fn spawn_dungeon(
         shown.entities.push(e);
     }
     Ok(shown)
+}
+
+/// A box turned to the axes `x` (across), `y` (up) and `z` (along), with
+/// `x × y = z`, half sizes `h`, centred on `c`: faces counter-clockwise
+/// seen from outside, as `Mesh::add_box` makes them.
+fn add_turned_box(
+    m: &mut Mesh,
+    c: Vec3,
+    axes: [Vec3; 3],
+    h: Vec3,
+    color: Color,
+) -> EngineResult<()> {
+    let [x, y, z] = [axes[0] * h.x, axes[1] * h.y, axes[2] * h.z];
+    let corners = [
+        c - x - y - z,
+        c + x - y - z,
+        c + x + y - z,
+        c - x + y - z,
+        c - x - y + z,
+        c + x - y + z,
+        c + x + y + z,
+        c - x + y + z,
+    ];
+    let ids = corners
+        .iter()
+        .map(|p| {
+            let id = m.add_point(*p)?;
+            m.set_point_color(id, color)?;
+            Ok(id)
+        })
+        .collect::<EngineResult<Vec<PointId>>>()?;
+    for f in [
+        [0, 3, 2, 1],
+        [4, 5, 6, 7],
+        [0, 1, 5, 4],
+        [3, 7, 6, 2],
+        [0, 4, 7, 3],
+        [1, 2, 6, 5],
+    ] {
+        m.add_quad(ids[f[0]], ids[f[1]], ids[f[2]], ids[f[3]])?;
+    }
+    Ok(())
+}
+
+/// How high the hand ropes run over the deck, m.
+const HAND_ROPE_M: f32 = 1.0;
+/// Planks along the deck: one every this many metres.
+const PLANK_EVERY_M: f32 = 0.3;
+
+/// A rope bridge's mesh (around its `from` end) and the boxes that carry
+/// walkers over it and keep them on it (in the world's frame). Weathered
+/// planks on two ropes, hand ropes on posts at each end, tied down to the
+/// deck.
+fn rope_bridge(b: &Bridge) -> EngineResult<(Mesh, Vec<(Place, Vec3)>)> {
+    let origin = Vec3::from_array(b.from);
+    let deck = |t: f32| Vec3::from_array(b.deck(t)) - origin;
+    let len = b.length_m();
+    let span = Vec3::from_array(b.to) - origin;
+    let f = Vec3::new(span.x, 0.0, span.z).normalize();
+    let across = Vec3::new(f.z, 0.0, -f.x);
+    let half_w = b.width_m * 0.5;
+    // A hand rope: up at the posts, sagging a little more than the deck.
+    let rope = |t: f32, side: f32| {
+        let flat = Vec3::from_array(b.from).lerp(Vec3::from_array(b.to), t) - origin;
+        flat + across * side * (half_w + 0.05)
+            + Vec3::Y * (HAND_ROPE_M + 0.15 - (b.sag_m + 0.12) * 4.0 * t * (1.0 - t))
+    };
+    // Along the deck at t (tilted with the sag), across, and the deck's up.
+    let frame = |t: f32| {
+        let a = (deck((t + 0.01).min(1.0)) - deck((t - 0.01).max(0.0))).normalize();
+        [across, a.cross(across).normalize(), a]
+    };
+    let hash = |i: u32, k: u32| {
+        let h =
+            (i.wrapping_mul(0x9E37_79B9) ^ k.wrapping_mul(0x85EB_CA6B)).wrapping_mul(0xC2B2_AE35);
+        (h >> 8) as f32 / (1u32 << 24) as f32
+    };
+    let mut m = Mesh::new();
+    // Planks: worn, of uneven lengths and tones, a little askew.
+    let n = (len / PLANK_EVERY_M).floor() as u32;
+    for i in 0..n {
+        let t = (i as f32 + 0.5) / n as f32;
+        let [x, y, z] = frame(t);
+        let skew = (hash(i, 1) - 0.5) * 0.08;
+        let x = (x + z * skew).normalize();
+        let z = x.cross(y).normalize();
+        let tone = 0.8 + 0.35 * hash(i, 2);
+        let color = rgb(
+            (104.0 * tone) as u8,
+            (82.0 * tone) as u8,
+            (58.0 * tone) as u8,
+        );
+        let half = Vec3::new(
+            half_w * (0.9 + 0.1 * hash(i, 3)),
+            0.03,
+            0.11 + 0.02 * hash(i, 4),
+        );
+        let shift = x * (hash(i, 5) - 0.5) * 0.12;
+        add_turned_box(&mut m, deck(t) - y * 0.03 + shift, [x, y, z], half, color)?;
+    }
+    let rope_color = rgb(138, 118, 84);
+    let segments = 24;
+    for side in [-1.0f32, 1.0] {
+        for k in 0..segments {
+            let (t0, t1) = (k as f32 / segments as f32, (k + 1) as f32 / segments as f32);
+            // The rope under the planks' ends.
+            let (a, c) = (
+                deck(t0) + across * side * (half_w - 0.18) - Vec3::Y * 0.09,
+                deck(t1) + across * side * (half_w - 0.18) - Vec3::Y * 0.09,
+            );
+            let z = (c - a).normalize();
+            let y = z.cross(across).normalize();
+            let h = Vec3::new(0.045, 0.045, (c - a).length() * 0.5 + 0.02);
+            add_turned_box(&mut m, (a + c) * 0.5, [across, y, z], h, rope_color)?;
+            // The hand rope.
+            let (a, c) = (rope(t0, side), rope(t1, side));
+            let z = (c - a).normalize();
+            let y = z.cross(across).normalize();
+            let h = Vec3::new(0.03, 0.03, (c - a).length() * 0.5 + 0.02);
+            add_turned_box(&mut m, (a + c) * 0.5, [across, y, z], h, rope_color)?;
+        }
+        // Ties from the hand rope down to the deck's edge.
+        let ties = (len / 0.9).round() as u32;
+        for k in 1..ties {
+            let t = k as f32 / ties as f32;
+            let (top, foot) = (rope(t, side), deck(t) + across * side * (half_w - 0.05));
+            let up = (top - foot).normalize();
+            let along = across.cross(up).normalize();
+            let h = Vec3::new(0.018, (top - foot).length() * 0.5, 0.018);
+            add_turned_box(
+                &mut m,
+                (top + foot) * 0.5,
+                [across, up, along],
+                h,
+                rope_color,
+            )?;
+        }
+        // The posts at both ends, sunk in the ground.
+        for (t, out) in [(0.0f32, -1.0f32), (1.0, 1.0)] {
+            let foot = deck(t) + across * side * (half_w + 0.12) + f * out * 0.15;
+            let top = HAND_ROPE_M + 0.35;
+            let c = foot + Vec3::Y * (top - 0.7) * 0.5;
+            let h = Vec3::new(0.11, (top + 0.7) * 0.5, 0.11);
+            add_turned_box(&mut m, c, [across, Vec3::Y, f], h, rgb(88, 70, 50))?;
+        }
+    }
+    m.set_surface_material(SurfaceMaterial {
+        roughness: 0.9,
+        ..SurfaceMaterial::DEFAULT
+    });
+    // What walkers stand on and lean against: short straight pieces.
+    let mut boxes = vec![];
+    let yaw = f.x.atan2(f.z).to_degrees();
+    let pieces = 12;
+    for k in 0..pieces {
+        let (a, c) = (
+            deck(k as f32 / pieces as f32),
+            deck((k + 1) as f32 / pieces as f32),
+        );
+        let d = c - a;
+        let run = d.length();
+        let pitch = -(d.y / run).asin().to_degrees();
+        let mid = origin + (a + c) * 0.5;
+        let place = |p: Vec3| {
+            Place::new(p.x, p.y, p.z)
+                .with_yaw_deg(yaw)
+                .with_pitch_deg(pitch)
+        };
+        boxes.push((
+            place(mid - Vec3::Y * 0.1),
+            Vec3::new(half_w, 0.1, run * 0.5 + 0.05),
+        ));
+        for side in [-1.0f32, 1.0] {
+            boxes.push((
+                place(mid + across * side * (half_w + 0.05) + Vec3::Y * 0.6),
+                Vec3::new(0.05, 0.6, run * 0.5 + 0.05),
+            ));
+        }
+    }
+    Ok((m, boxes))
 }
 
 /// A pool's surface around its middle: 0.5 m cells where the carved air
@@ -531,8 +721,68 @@ mod tests {
                     let (x, z) = (camp.at[0] + m.at[0], camp.at[1] + m.at[1]);
                     let f = camp_floor(&c, x, z, y).unwrap_or_else(|e| panic!("{}: {e}", camp.id));
                     assert!((f - y).abs() < 6.0, "{}: floor {f} far from {y}", camp.id);
+                    clear_of_pillars(w, [x, f, z], &camp.id);
+                }
+                // A patrol's every point stands on its own floor.
+                if let Some(p) = &camp.patrol {
+                    let floors = p
+                        .floors
+                        .as_ref()
+                        .expect("an underground patrol gives floors");
+                    for (q, want) in p.route.iter().zip(floors) {
+                        let (x, z) = (camp.at[0] + q[0], camp.at[1] + q[1]);
+                        let f = camp_floor(&c, x, z, *want)
+                            .unwrap_or_else(|e| panic!("{} at {q:?}: {e}", camp.id));
+                        assert!(
+                            (f - want).abs() < 2.0,
+                            "{}: floor {f} at {q:?}, not {want}",
+                            camp.id
+                        );
+                    }
                 }
             }
+        }
+    }
+
+    /// A rope bridge's deck boxes carry a walker along its sagging deck:
+    /// the middle of each box's top lies on the deck, and the ends of
+    /// neighbouring boxes meet.
+    #[test]
+    fn rope_bridge_deck_follows_the_sag() {
+        let b = Bridge {
+            id: "b".into(),
+            from: [10.0, 50.0, 20.0],
+            to: [19.0, 50.6, 28.0],
+            width_m: 2.2,
+            sag_m: 0.5,
+        };
+        let (_, boxes) = rope_bridge(&b).unwrap();
+        let decks: Vec<_> = boxes.iter().filter(|(_, h)| h.x > 0.5).collect();
+        assert_eq!(decks.len(), 12);
+        for (k, (place, half)) in decks.iter().enumerate() {
+            let m = place.to_matrix();
+            let top = m.transform_point3(Vec3::new(0.0, half.y, 0.0));
+            let want = Vec3::from_array(b.deck((k as f32 + 0.5) / 12.0));
+            assert!(top.distance(want) < 0.05, "box {k}: top {top}, deck {want}");
+            let front = m.transform_point3(Vec3::new(0.0, half.y, half.z - 0.05));
+            let next = Vec3::from_array(b.deck((k + 1) as f32 / 12.0));
+            assert!(
+                front.distance(next) < 0.05,
+                "box {k}: front {front}, deck {next}"
+            );
+        }
+    }
+
+    /// Nothing stands in or against a pillar of rock left standing.
+    fn clear_of_pillars(w: &Warren, at: [f32; 3], what: &str) {
+        use solvane_areas::dungeon::{PILLAR_FLARE_M, PILLAR_REACH};
+        for (c, r) in w.pillars() {
+            let d = (at[0] - c[0]).hypot(at[2] - c[2]);
+            let need = r * PILLAR_REACH + PILLAR_FLARE_M + 0.5;
+            assert!(
+                (at[1] - c[1]).abs() > 6.0 || d > need,
+                "{what}: {d:.1} m from a pillar at {c:?}, at least {need:.1}"
+            );
         }
     }
 
@@ -552,7 +802,8 @@ mod tests {
             for p in &d.places {
                 assert!(d.props.contains_key(&p.prop), "no prop {:?}", p.prop);
                 if let Some(c) = &p.chamber {
-                    w.chamber_spot(c, p.at).unwrap();
+                    let (at, _) = w.chamber_spot(c, p.at).unwrap();
+                    clear_of_pillars(&w, at, &format!("{} in {c}", p.prop));
                 }
             }
             let frames = w.frame_spots();
