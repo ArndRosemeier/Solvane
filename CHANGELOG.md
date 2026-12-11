@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.246 (2026-12-11)
+- **Towns leave the world when everyone is far**: a town once drawn used to stay for good, so Valenport kept some 4 GB of GPU memory wherever the player went and filled the laptop's 8 GB card (7 to 15 fps, in town and long after). Now each town keeps what it put into the world (houses, insides, panes, colliders, lamps, fires, smoke, dust, farm animals, cats) and takes it out a 2 ms slice a frame once everyone is past 2.1 km; its folk, quest people, band and sounds go with it, and it is built again in the background when someone comes back. Laptop run (Valenport, then the Gate to Oakhaven): Valenport left 11 s after the crossing, the game's mesh memory fell from 5.5 to 3.7 GB and its batches to Oakhaven's. Engine does not yet hand those freed pages back to the GPU (the driver still shows 7.7 GB in use), which the GPU memory thread takes up.
+
 ## 0.245 (2026-12-11)
 - **Named rares wear a darker coat**: creature looks take a `tint` (sRGB, multiplied into the model's coat when it loads), and every named rare has one, so it stands out from its pack at a glance besides its size. Most are a deep brown; Redstinger is a deeper red, The Grey Gaze slate, Amber-Eye a dark amber. PC shot: Cackling Mazra beside her three war-hyenas at the Ochre Springs at dusk.
 

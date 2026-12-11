@@ -2390,6 +2390,8 @@ fn start_play(
     // land (LandLoader), then the ground around the start, then the view fades.
     let mut land_loader: Option<land::LandLoader> = None;
     let mut towns_near_start: Option<u32> = None;
+    // Towns taken out of the world again while playing (everyone went far).
+    let mut towns_left = 0u32;
     let towns_arrive = setting("SOLVANE_TOWNS").as_deref() == Some("arrive");
     let mut ground_since: Option<f32> = None;
     let enter_text = enter_text(character.as_ref().map_or("Lorenzo", |c| c.name.as_str()));
@@ -3163,6 +3165,18 @@ fn start_play(
                 });
             }
         }
+        // Towns everyone has gone far from leave the world, their folk and
+        // sounds with them (they come back when someone returns).
+        for id in towns.take_gone() {
+            eprintln!("solvane: the town {id} left the world, by {now:.1} s");
+            folk.town_gone(world, &id);
+            if let Some(p) = towns.planned_of(&id) {
+                sounds.town_gone(world, &p.plan);
+            }
+            towns_left += 1;
+        }
+        world.report("towns that left the world", towns_left);
+        world.report("towns in the world", towns.drawn() as u32);
         {
             let a = towns.arrivals();
             world.report("towns that came in while playing", a.towns);

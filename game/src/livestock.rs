@@ -303,21 +303,24 @@ impl Livestock {
         world: &mut World,
         plan: &TownPlan,
         ground: &dyn Fn(f32, f32) -> f32,
+        herds: &mut Vec<HerdId>,
     ) -> EngineResult<usize> {
         let mut planting = self.shelf.prepare(plan)?;
-        while !self.plant_some(world, &mut planting, ground, usize::MAX)? {}
+        while !self.plant_some(world, &mut planting, ground, usize::MAX, herds)? {}
         Ok(planting.animals())
     }
 
     /// Puts down up to `herds` more of a prepared town's herds; true when
     /// all are down. Cheap: everything was read and made in
-    /// [`Shelf::prepare`].
+    /// [`Shelf::prepare`]. The herds' ids go into `ids` (to take them out
+    /// again: [`Livestock::remove`]).
     pub fn plant_some(
         &mut self,
         world: &mut World,
         planting: &mut Planting,
         ground: &dyn Fn(f32, f32) -> f32,
         herds: usize,
+        ids: &mut Vec<HerdId>,
     ) -> EngineResult<bool> {
         let end = planting
             .next
@@ -332,10 +335,17 @@ impl Livestock {
             for d in &p.draws {
                 herd = herd.draw_to(*d);
             }
-            self.herds.add_herd(world, herd, ground)?;
+            ids.push(self.herds.add_herd(world, herd, ground)?);
         }
         planting.next = end;
         Ok(end == planting.herds.len())
+    }
+
+    /// Takes herds out of the world (a town left behind).
+    pub fn remove(&mut self, world: &mut World, herds: impl IntoIterator<Item = HerdId>) {
+        for h in herds {
+            self.herds.remove_herd(world, h);
+        }
     }
 
     /// Walks every animal on by `dt`.
