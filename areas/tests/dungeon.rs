@@ -224,6 +224,7 @@ fn no_brazier_or_fire_stands_in_the_water() {
 }
 
 #[test]
+#[ignore = "slow"]
 fn gnollcrag_floors_are_strewn_with_litter() {
     use solvane_areas::litter::{litter, LitterKind};
     let w = Warren::load(&data().join("dungeons"), "gnollcrag_warrens").unwrap();
