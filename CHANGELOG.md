@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.293 (2026-12-11)
+- **How test runs steer a character, written down** (Arnd, for Codex): `docs/TESTING.md`, linked from `AGENTS.md`. The intents a test sends and `Host::put_player`, every `SOLVANE_DEMO` script, start places and camera switches, how to write a new scripted check, verify runs and `report.json`, `hitch.log` and the game log, the cheat menu, and the rules for runs on Arnd's PCs (worktrees, lock files, two runs at most, muted).
+
 ## 0.292 (2026-12-11)
 - **Towns rise above their rivers** (Arnd chose this after the Valenport flood fix): a town's levelled ground rises toward the river's surface plus its bank over 60 m from the levee, so riverside streets slope up to the wall and never lie under the water beside them (`Continent::padded`; the fast test `a_river_past_a_low_town_stays_in_its_bed` checks the town beside the levee).
 - **Town streets without loose stones** (the pale bumps on Valenport's streets): towns painted their streets on the region's road set, which carries loose stones. Streets now have their own recipe role `town_street` (else the road's set without its stones), and the palette refuses a street set with stones. Valenport's streets are pale limestone setts (new set `limestone_setts`). Paint-over target and shots: `calibration/town-streets/`.

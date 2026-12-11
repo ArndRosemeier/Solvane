@@ -12,6 +12,13 @@ shaders with looks as data. This file adds what is particular to Solvane.
   (`Cargo.toml`: the `engine` dependency and the `wgpu`/`wgpu-core` patches, bumped together).
   When Engine lacks something, add it to Engine as a general feature, not a Solvane workaround.
 
+## Running the game in a test
+
+[docs/TESTING.md](docs/TESTING.md) is the guide for any agent that runs the game to check a change:
+how a test run steers the character (intents, `Host::put_player`, the `SOLVANE_DEMO` scripts and
+how to write a new one), start places and camera switches, verify runs and their reports, logs,
+cheats, and the rules for runs on Arnd's PCs. Keep it up to date when you add a demo or a switch.
+
 ## The main thread stays clear of heavy work
 
 Arnd (2026-12-07): no hitches. A frame at Oakhaven takes about 8 ms; anything that makes one
