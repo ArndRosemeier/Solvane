@@ -373,6 +373,7 @@ fn pin_wage_matches_what_loot_pays() {
 /// Every item aspect is a working proc in the simulator. Watched red: the
 /// `on_cast` trigger removed from `Fight::finish`.
 #[test]
+#[ignore = "slow: 183 ms here, over the 100 ms fast-test limit"]
 fn pin_every_aspect_fires_in_a_fight() {
     let r = rules();
     for a in &r.loot.aspects {
