@@ -51,7 +51,7 @@ Test runs stay mute (`SOLVANE_MUTE`, Engine's mute) whatever the levels say.
 ## Keys
 
 `options::Action` lists every bindable action with its default key; `Controls::keys()` gives the
-`Keys` in force. Fixed: Escape (menu, clear target), ` (auto-attack), Ctrl+Enter, Ctrl+Shift+F12 (the cheat menu, CHEATS.md), the mouse. The
+`Keys` in force. Fixed: Escape (menu, clear target), Ctrl+Enter, Ctrl+Shift+F12 (the cheat menu, CHEATS.md), the mouse. The
 arrow keys walk too unless an action is bound to Up or Down. A new action needs a line in
 `Action` (id, label, default) and the call site reading `keys.get(Action::...)`. Ability keys
 are eight, one per slot of the action bar shown (`systems/ACTION_BARS.md`).

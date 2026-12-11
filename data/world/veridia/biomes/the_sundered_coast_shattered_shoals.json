@@ -164,9 +164,9 @@
   ],
   "cliffs": {
     "amount": 1.0,
-    "bed_m": 18.0,
-    "depth_m": 1.4,
-    "joint_m": 2.6,
+    "bed_m": 6.5,
+    "depth_m": 2.2,
+    "joint_m": 4.5,
     "rough_m": 0.2
   },
   "coast": {
