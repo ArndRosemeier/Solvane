@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.257 (2026-12-11)
+- **Agent rule: almost nothing is smooth** (Arnd): AGENTS.md now says surfaces are broken up at every scale. Smoothness is an exception kept on purpose, and the missing detail beside a reference is the work list.
+
 ## 0.256 (2026-12-11)
 - **Cheat menu on Ctrl+Shift+F12** (Arnd: "a cheat menu ... that has all the GM functions + Level set. Make aggro off a toggle there"). Three pages on the moon-glass skin, see `systems/CHEATS.md`:
   - Player: Aggro off and God mode switches, the GM powers on the bar, the Gate, Windstride, health and power full, kill the target, set the level (up or down), spawn a mob by bestiary id and level.
