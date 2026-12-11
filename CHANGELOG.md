@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.287 (2026-12-11)
+- **Fallen blocks and scree at the foot of sea-cliffs**: blocks, slabs and boulders gather under every sea-cliff, in the shallows too, and the shore below a cliff is the region's scree instead of beach stones (`Continent::sea_cliff_foot`).
+
 ## 0.286 (2026-12-11)
 - **Sea-cliffs are raised land, no pillars by Valenport** (Arnd: the cliffs looked like pillars growing out of the ground). The Sundered Coast's sea stacks and fine coastline wobble (0.241) broke the land into islands with sheer sides, and its cliff settings leaked about 1 km along Valenport's shore. Now there are no sea stacks, and the coastline bends only in broad headlands and bays. A region's coast character blends over about 100 m past its outline. Cliffs are sheer only where the land stands 24 m or higher; lower land reaches the sea over the gentle shore. The continent calibration scene builds again.
 
