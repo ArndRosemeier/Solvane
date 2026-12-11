@@ -4,7 +4,7 @@
 //! `cargo run --release -p solvane_game --example world_camps -- target/world_camps.json`
 //! `python tools/world_map.py veridia target/world_map/veridia.html --life target/world_camps.json`
 
-use solvane_areas::continent::Continent;
+use solvane_areas::dungeon::Warren;
 use solvane_areas::world::WorldMap;
 use solvane_areas::Area;
 use solvane_game::ambient::CritterLand;
@@ -23,7 +23,23 @@ fn main() -> Result<(), String> {
     let map = WorldMap::load(&data, "veridia").map_err(|e| e.to_string())?;
     let area =
         Arc::new(Area::load(&data.join("areas"), &map.maps[0].id).map_err(|e| e.to_string())?);
-    let continent = Arc::new(Continent::new(map, Some(area.clone()), 16.0));
+    // The land as the game makes it (its regions' landforms, 8 m cells, the
+    // dungeons and the pockets), so the camp ids are the game's
+    // (`SOLVANE_CAMP=<id>`).
+    let base = solvane_game::land::continent(&data, "veridia", Some(area.clone()), 8.0)
+        .map_err(|e| e.to_string())?
+        .with_dungeons(
+            Warren::load_all(&data.join("dungeons"))
+                .map_err(|e| e.to_string())?
+                .into_iter()
+                .map(Arc::new)
+                .collect(),
+        );
+    let pockets = Arc::new(
+        solvane_areas::pockets::PocketPlan::load(&data, "veridia", &base)
+            .map_err(|e| e.to_string())?,
+    );
+    let continent = Arc::new(base.with_pockets(pockets));
     let land = CritterLand {
         area,
         continent: continent.clone(),

@@ -1172,7 +1172,13 @@ fn generate_models() -> EngineResult<ModelSets> {
         deadwood_model_charred(TreeSpecies::Birch, k, false, 1.0, 0.0)
     })?;
     let birch_log = build_all(&[0u32, 1, 2], |&k| {
-        deadwood_model_charred(TreeSpecies::Birch, k, true, [0.6, 1.5, 0.0][k as usize], 0.2)
+        deadwood_model_charred(
+            TreeSpecies::Birch,
+            k,
+            true,
+            [0.6, 1.5, 0.0][k as usize],
+            0.2,
+        )
     })?;
     // Deadwood: stumps and fallen logs in the bark of the trees round them.
     let pine_stump = build_all(&[0u32, 1, 2], |&k| stump_model(TreeSpecies::Pine, k))?;
@@ -1215,8 +1221,8 @@ fn generate_models() -> EngineResult<ModelSets> {
     ] {
         let footing = |t: &TreeModel| match name {
             // One steps over a log (and the trunk solid is upright).
-            "shrub" | "dry_shrub" | "rust_shrub" | "pine_log" | "oak_log" | "mossy_oak_log" | "birch_log"
-            | "fern" | "reed" => Footing::None,
+            "shrub" | "dry_shrub" | "rust_shrub" | "pine_log" | "oak_log" | "mossy_oak_log"
+            | "birch_log" | "fern" | "reed" => Footing::None,
             "pine_stump" | "oak_stump" | "mossy_oak_stump" | "birch_stump" => Footing::Trunk {
                 radius: t.trunk_radius,
                 height: t.height,
@@ -1290,7 +1296,10 @@ fn generate_models() -> EngineResult<ModelSets> {
         out.push((
             name.to_string(),
             false,
-            vec![(vec![LodLevel::new(mesh, 320.0)], Footing::Rock { foot, height })],
+            vec![(
+                vec![LodLevel::new(mesh, 320.0)],
+                Footing::Rock { foot, height },
+            )],
         ));
     }
     for (name, shape) in [
@@ -1656,10 +1665,7 @@ impl Land {
                 }
             };
             let (amount, kind) = match rule.salt {
-                1 => (
-                    clump(140.0, ((trees - 0.6) / 2.4).clamp(0.0, 0.95)),
-                    tree,
-                ),
+                1 => (clump(140.0, ((trees - 0.6) / 2.4).clamp(0.0, 0.95)), tree),
                 2 => (clump(60.0, (trees * 0.25).min(0.6)), tree),
                 3 => (
                     (trees * 0.8).min(1.0),

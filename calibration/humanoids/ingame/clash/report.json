@@ -1,0 +1,430 @@
+{
+  "passed": false,
+  "status": "failed",
+  "problems": [
+    "check \"nobody of the camp was pulled\" failed 13029 of 22501 times (first in frame 10305)",
+    "check \"the camp in front of the camera woke\" failed 7344 of 23701 times (first in frame 11352)"
+  ],
+  "program": "Solvane",
+  "engine": "0.266",
+  "gpu": "NVIDIA GeForce RTX 5070 (Vulkan)",
+  "frames": 24000,
+  "sim_seconds": 402.04596,
+  "wall_seconds": 655.3876288,
+  "loading_seconds": 28.8316971,
+  "wall_seconds_after_loading": 626.5559317,
+  "window": [
+    1600,
+    900
+  ],
+  "screenshot": "C:\\Users\\windo\\AppData\\Local\\Temp\\claude\\s\\018166091181\\scratchpad\\out-clash\\screenshot.png",
+  "image": null,
+  "checks": {
+    "a weapon is in the hand": {
+      "ok": true,
+      "runs": 24000,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "cats stand on the land": {
+      "ok": true,
+      "runs": 24000,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "mobs keep out of the camp fires": {
+      "ok": true,
+      "runs": 1266123,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "mobs stand on the land": {
+      "ok": true,
+      "runs": 1266123,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "nobody of the camp was pulled": {
+      "ok": false,
+      "runs": 22501,
+      "failures": 13029,
+      "first_failure_frame": 10305
+    },
+    "the camp in front of the camera woke": {
+      "ok": false,
+      "runs": 23701,
+      "failures": 7344,
+      "first_failure_frame": 11352
+    },
+    "the camp's people do more than stand": {
+      "ok": true,
+      "runs": 22501,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "the patrol walks its round": {
+      "ok": true,
+      "runs": 15157,
+      "failures": 0,
+      "first_failure_frame": null
+    },
+    "the player stays on the land": {
+      "ok": true,
+      "runs": 24000,
+      "failures": 0,
+      "first_failure_frame": null
+    }
+  },
+  "values": {
+    "anim_state": "ready",
+    "anim_states_seen": "death get_up idle layer:flinch ready walk",
+    "bands": "",
+    "bard_weaves": 0,
+    "bird takeoffs": 10,
+    "bot_phase": "Approach",
+    "bot_used": "",
+    "butterflies": 0,
+    "camera under a roof": "0.00",
+    "camp_acts_seen": "chant eat laugh sit sleep talk walk watch",
+    "camp_fires": 17,
+    "camp_people": "",
+    "cat coats": "",
+    "cats": 0,
+    "cats asleep": 0,
+    "cats perched": 0,
+    "character": "metahuman",
+    "chart_cells": 444,
+    "chart_places": 0,
+    "clip_bake_s": 0.019409099593758583,
+    "coin": 0,
+    "combat_clips": 32,
+    "coop_code": "",
+    "corpses with loot": "",
+    "doorway_crossings": 0,
+    "doorways_open": 1,
+    "doorways_opened": 1,
+    "dungeon_lamps": 49,
+    "dungeon_props": 94,
+    "eye_stops": 0.3231631815433502,
+    "face morphs": true,
+    "faction_fight_seen": false,
+    "far_views": 1,
+    "farm animals": 0,
+    "feet": "3773.3 126.5 -1530.3",
+    "fight_s": 26.34356689453125,
+    "fireflies": 0,
+    "folk_towns": "",
+    "footsteps": 0,
+    "frames that took a slice of a town": 0,
+    "friends_joined": 0,
+    "ground_ready": true,
+    "held parts": 2,
+    "herds": 0,
+    "hits_seen": 271,
+    "hud_cpu_ms_avg": "2.27",
+    "humanoid_looks": 22,
+    "hunt": "tries 0 prey None hunted false who 0",
+    "in_combat": true,
+    "intents": 0,
+    "item events": "t3743 equipped | t4270 equipped | t4796 equipped | t5325 equipped | t5822 equipped | t6353 equipped | t6935 equipped | t7496 equipped",
+    "items worn": 17,
+    "kills": 0,
+    "level": 10,
+    "levels_gained": 0,
+    "loading_frames": 668,
+    "loading_longest_gap_s": 1.4068880081176758,
+    "log_tail": "Redjaw war-hyena hits you for 20 | Redjaw war-hyena's attack misses you | Redjaw war-hyena's attack is resisted by you | Redjaw war-hyena's Rend hits you for 16 | Redjaw war-hyena's attack misses you | You are afflicted by Rend Bleed",
+    "loot glints": 0,
+    "map_tiles_shown": 0,
+    "mob_states_seen": "attack chant eat idle laugh run sit sleep talk walk watch",
+    "mobs held by solids": 0,
+    "moon_0": "el 19 bearing 133",
+    "moon_1": "el -30 bearing 125",
+    "most_looking_at_targets": 5,
+    "moths": 0,
+    "moved_m": 0.0,
+    "music": "combat_dry_1",
+    "music_battle": true,
+    "muted": true,
+    "others_drawn": 0,
+    "patrol_moved_m": "229.0",
+    "piece_meshes": 447,
+    "planned_camps": 226,
+    "planned_clashes": 1,
+    "planned_pockets": 701,
+    "player_hp": 127.14256286621094,
+    "quest_givers": 0,
+    "rift_open_frames": 0,
+    "rifts_opened": 0,
+    "sheet armour": 1043.0,
+    "sheet weapon dps": 18.5,
+    "site": "",
+    "sites_arrived": 0,
+    "sky_exposure": 1.8805791139602661,
+    "sky_hour": 17.90133285522461,
+    "sky_light": "0.066 0.015 0.004 amb 0.130",
+    "songbirds": 0,
+    "sound_beds": 5,
+    "sound_calls": 21,
+    "sound_sources": 73,
+    "sound_workers": 0,
+    "sounds_of_the_fight": 1342,
+    "sounds_played": 922,
+    "speed": 0.0,
+    "spell_effects_played": 51,
+    "stepped out of solids": 0,
+    "things carried": 0,
+    "top_bar_buttons": 5,
+    "town last steps: lights, livestock, cats, smoke (ms)": "[0.0, 0.0, 0.0, 0.0]",
+    "towns that came in while playing": 0,
+    "towns_near_start": 0,
+    "townsfolk": "0 people, 0 drawn, 0 walking",
+    "townsfolk seen indoors": 0,
+    "travel_nodes": 4,
+    "waits for the ground after being put down": 0,
+    "weather": "clear",
+    "weather_meteors": 0,
+    "weather_rain": 0.0,
+    "weather_star_ash": 0.0,
+    "weather_wetness": 0.0,
+    "wild alarms": 0,
+    "wild animals": 0,
+    "wild dead": 0,
+    "wild groups": 0,
+    "wild units": 0,
+    "world_camps_awake": "2 of 226",
+    "worst town slice (ms)": "0.0",
+    "xp": "0 / 4139",
+    "xp_debt": "3311"
+  },
+  "settings": {
+    "width": 1376,
+    "height": 768,
+    "vsync": false,
+    "quality": "high",
+    "taa": true,
+    "msaa": null,
+    "tone_map": "agx",
+    "render_scale": 1.0,
+    "target_fps": 60.0,
+    "min_render_scale": 0.8,
+    "view_distance": null,
+    "audio": true,
+    "fixed_dt": null,
+    "whats_new_button": true
+  },
+  "env_overrides": [
+    "ENGINE_HEIGHT=720",
+    "ENGINE_VERIFY=C:\\Users\\windo\\AppData\\Local\\Temp\\claude\\s\\018166091181\\scratchpad\\out-clash",
+    "ENGINE_VERIFY_FRAMES=24000",
+    "ENGINE_VERIFY_SHOTS=3000,9000,15000,19000,21000,23000",
+    "ENGINE_WIDTH=1280"
+  ],
+  "world": {
+    "entities": 26563,
+    "animated": 53,
+    "lamps": 78,
+    "bodies": 60,
+    "bodies_awake": 0,
+    "triggers": 0,
+    "joints": 0,
+    "characters": 1,
+    "labels_on_screen": 0,
+    "float_texts": 0,
+    "components": {
+      "Label": 52
+    },
+    "camera_eye": [
+      3783.5203,
+      127.85593,
+      -1502.0721
+    ],
+    "camera_target": [
+      3789.6765,
+      122.74511,
+      -1485.1577
+    ],
+    "first_entities": [
+      {
+        "id": 1,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 2,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 3,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 4,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 5,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 6,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 7,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 8,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 9,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 10,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 72,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 73,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 74,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 75,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 76,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 77,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 78,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 79,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 80,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      },
+      {
+        "id": 81,
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "instances": 0
+      }
+    ]
+  }
+}

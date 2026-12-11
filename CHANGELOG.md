@@ -2,6 +2,17 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.240 (2026-12-10)
+- **Life comes into sight as often as the plan asks** (world population plan): a new test runs the alpha regions' roads and straight 2 km runs across the land at 6 m/s with a 150 m sight and counts new groups. Region life densities went up about 2.3 times and territories shrank by a quarter: a new group every 41 s off the roads and every 53 s on them (target 45 s and 90 s; before 70 s and 98 s). About 425 groups across Veridia instead of 226. A PC demo shows the same share of slow frames as before.
+
+## 0.239 (2026-12-10)
+- **Faction patrols meet and fight** (seen in PC runs, `calibration/humanoids/ingame/`): enemy road patrols planned to clash set off towards each other, and on the Bloodsteppe road the Iron Tusk outriders now meet a Blood-Fang war party and cut it down. Road patrols walk through a road's bends and stop to look round only at corners and ends (they used to stop every 25 m).
+- **No hitch when humanoid camps wake**: their faction's looks are dressed on a background thread once a player is within 600 m, long before they wake (a verify run froze 7 s dressing them at waking).
+- The combat log leaves out chases and deaths of fights between factions more than 100 m away. Camp shots (`SOLVANE_CAMP`): the waiting player goes unnoticed, the followed patrol and its planned foes stay awake, new report `patrol_moved_m` and `faction_fight_seen`, check "the patrol walks its round". The `world_camps` example plans the land as the game does, so its camp ids are the game's.
+
+## 0.238 (2026-12-10)
+- **The story pockets have their people** (world population plan, M6): `data/world/veridia/story_life.json` says who lives at each drawn story pocket, placed before the open land's life and just outside the pocket's dressing. Forest spiders at the Pale-Rot Hollow (a red spider lair in some worlds), harpies in the Sheared Ring, warthogs and hyenas drinking at Ochre Springs at dawn and dusk, Redjaw lurkers by the burned Oakhaven cart, the Frontier Check-Line held by Oakhaven militia by day and Redjaws by night, a Redjaw watch at the pack boundary, and sometimes Red-Briar highwaymen or Iron Tusk outriders resting at the cold camps.
+
 ## 0.237 (2026-12-10)
 - **The Sundered Coast gets its own look** (region looks, W2), matched to paint-overs of the game's own frames (`calibration/regions/sundered`): wind-flattened sea turf (new texture set `sea_heath`) with heather (new set `heather`) and rocky knolls; sheer 60 m sea-cliffs of dark columnar basalt banded with white marble (new set `basalt_marble`); broken white Silver Concord marble in the turf, column stumps half sunk and drums fallen on their side; rough turquoise sea with foam and a cool grade. New recipe knobs: `coast.shore_m` (how wide a region's land falls to the sea: a few metres is a sheer cliff) and `scatter.ruins`.
 

@@ -52,6 +52,37 @@ pub struct RegionLife {
     pub at_places: Vec<AtPlace>,
 }
 
+/// Who lives at the story pockets: `data/world/<continent>/story_life.json`,
+/// by story pocket id (`pockets.json`).
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StoryLife {
+    #[serde(default)]
+    pub note: String,
+    pub pockets: BTreeMap<String, Vec<StoryLine>>,
+}
+
+/// A group at a story pocket.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StoryLine {
+    /// A camp recipe (`data/areas/camps/<id>.json`).
+    pub recipe: String,
+    /// How likely it is there at all (the world's seed decides; 1: always).
+    #[serde(default = "one")]
+    pub chance: f32,
+    /// When it is out (`places::TIMES`); else its habitat's, else always.
+    #[serde(default)]
+    pub active: Option<Vec<String>>,
+    /// How far from the pocket's middle it stands (m).
+    #[serde(default)]
+    pub off_m: f32,
+}
+
+fn one() -> f32 {
+    1.0
+}
+
 /// One line of a region's life table.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -183,13 +214,15 @@ pub struct LifeData {
     pub kinds: PocketKinds,
     /// How each recipe chooses its home (`data/areas/habitats.json`).
     pub habitats: BTreeMap<String, Habitat>,
+    /// Who lives at the story pockets.
+    pub story: StoryLife,
 }
 
 impl LifeData {
     /// Reads `data/world/<continent>/regions/*.json` and `data/areas/camps/*.json`.
     pub fn load(data: &Path, map: &WorldMap) -> Result<LifeData, AreaError> {
         let folder = map.frame_continent().to_lowercase();
-        let dir = data.join("world").join(folder).join("regions");
+        let dir = data.join("world").join(&folder).join("regions");
         let mut regions = BTreeMap::new();
         for r in &map.regions {
             let path = dir.join(format!("{}.json", r.id));
@@ -235,11 +268,14 @@ impl LifeData {
         }
         let kinds = PocketKinds::load(data)?;
         let habitats = load_habitats(data, &kinds)?;
+        let story_path = data.join("world").join(&folder).join("story_life.json");
+        let story: StoryLife = read(&story_path)?;
         let life = LifeData {
             regions,
             recipes,
             kinds,
             habitats,
+            story,
         };
         life.check(map)?;
         Ok(life)
@@ -248,6 +284,31 @@ impl LifeData {
     /// What does not fit together: recipes a table names but nobody wrote,
     /// places that are not on the map, empty or odd ranges.
     fn check(&self, map: &WorldMap) -> Result<(), AreaError> {
+        let mut story_why = Vec::new();
+        for (pocket, lines) in &self.story.pockets {
+            for l in lines {
+                if !self.recipes.contains_key(&l.recipe) {
+                    story_why.push(format!(
+                        "story pocket {pocket}: no camp recipe {}",
+                        l.recipe
+                    ));
+                }
+                if !(l.chance > 0.0 && l.chance <= 1.0) {
+                    story_why.push(format!("story pocket {pocket}: chance 0 < c <= 1"));
+                }
+                for t in l.active.iter().flatten() {
+                    if !crate::places::TIMES.contains(&t.as_str()) {
+                        story_why.push(format!("story pocket {pocket}: active {t}"));
+                    }
+                }
+                if !(l.off_m >= 0.0 && l.off_m < 200.0) {
+                    story_why.push(format!("story pocket {pocket}: off_m 0..200"));
+                }
+            }
+        }
+        if !story_why.is_empty() {
+            return Err(AreaError(story_why.join("; ")));
+        }
         let mut why = Vec::new();
         for (id, r) in &self.regions {
             for l in &r.life {
@@ -585,6 +646,61 @@ pub fn plan_camps(
     let mut out: Vec<PlannedCamp> = Vec::new();
     // Homes of each recipe so far (territories reach over borders).
     let mut taken: BTreeMap<String, Vec<P2>> = BTreeMap::new();
+    // The story pockets' own people first (they are what makes the place).
+    for (pid, lines) in &life.story.pockets {
+        let Some(k) = keep.iter().find(|k| &k.id == pid) else {
+            return Err(AreaError(format!(
+                "story_life.json: no story pocket {pid} in pockets.json"
+            )));
+        };
+        let ri = continent.region_index(k.at[0], k.at[1]);
+        let region = &map.regions[ri];
+        for (li, line) in lines.iter().enumerate() {
+            let s = hash3(seed, li as i64 + 7, pid.len() as i64 * 131 + k.at[0] as i64);
+            let mut rng = Rng::new(s);
+            if rng.f32() >= line.chance {
+                continue;
+            }
+            // Round the pocket, each line a golden angle on from the last.
+            let base = (hash3(seed, pid.len() as i64, 0x5707) % 360) as f32;
+            let a = (base + li as f32 * 137.5).to_radians();
+            let at = [
+                k.at[0] + line.off_m * a.sin(),
+                k.at[1] + line.off_m * a.cos(),
+            ];
+            let recipe = &life.recipes[&line.recipe];
+            let lvl = band_level(field.at(continent, at), region);
+            let mut camp = make(
+                continent,
+                recipe,
+                region,
+                ri,
+                0,
+                at,
+                lvl,
+                rng.next_u64(),
+                levels,
+                None,
+            )
+            .ok_or_else(|| {
+                AreaError(format!(
+                    "story pocket {pid}: {} does not fit there (level {lvl}, region {}; or no room for its round)",
+                    recipe.id, region.id
+                ))
+            })?;
+            camp.id = format!("{pid}_{li}");
+            camp.active = match &line.active {
+                Some(a) => a.clone(),
+                None => life
+                    .habitats
+                    .get(&recipe.id)
+                    .map_or_else(|| vec!["always".into()], |h| h.active.clone()),
+            };
+            camp.pocket = Some(pid.clone());
+            taken.entry(recipe.id.clone()).or_default().push(camp.at);
+            out.push(camp);
+        }
+    }
     for (ri, region) in map.regions.iter().enumerate() {
         let Some(rl) = life.regions.get(&region.id) else {
             continue;
@@ -962,7 +1078,8 @@ fn send_to_meet(
         let fa = camps[i].faction.clone().unwrap_or_default();
         // The nearest enemy on the same road.
         let other = (0..camps.len())
-            .filter(|&j| j != i && roads[j] == Some(ra))
+            // One already sent to meet another keeps that walk.
+            .filter(|&j| j != i && !met[j] && roads[j] == Some(ra))
             .filter(|&j| {
                 let fb = camps[j].faction.as_deref().unwrap_or("");
                 enemies(&fa, fb) || enemies(fb, &fa)
@@ -971,27 +1088,35 @@ fn send_to_meet(
             .filter(|&(_, d)| d < rules::MEET_M)
             .min_by(|a, b| a.1.total_cmp(&b.1));
         let Some((j, d)) = other else { continue };
-        let (at, to) = (camps[i].at, camps[j].at);
-        // The way along the road that heads towards it, far enough to pass it.
-        let best = [true, false]
-            .into_iter()
-            .filter_map(|fw| road_walk(continent, at, d * 1.4 + 30.0, fw))
-            .map(|w| {
-                let gap = w
-                    .iter()
-                    .map(|q| dist([at[0] + q[0], at[1] + q[1]], to))
-                    .fold(f32::MAX, f32::min);
-                (w, gap)
-            })
-            .min_by(|a, b| a.1.total_cmp(&b.1));
-        if let Some((walk, gap)) = best {
-            if gap < rules::CLASH_M {
-                if let Some(p) = camps[i].patrol.as_mut() {
-                    p.0 = walk;
-                }
-                met[i] = true;
-                met[j] = true;
+        // The way along the road that heads towards `to`, far enough to pass it.
+        let towards = |at: P2, to: P2| {
+            [true, false]
+                .into_iter()
+                .filter_map(|fw| road_walk(continent, at, d * 1.4 + 30.0, fw))
+                .map(|w| {
+                    let gap = w
+                        .iter()
+                        .map(|q| dist([at[0] + q[0], at[1] + q[1]], to))
+                        .fold(f32::MAX, f32::min);
+                    (w, gap)
+                })
+                .min_by(|a, b| a.1.total_cmp(&b.1))
+                .filter(|(_, gap)| *gap < rules::CLASH_M)
+                .map(|(w, _)| w)
+        };
+        // Both set off towards each other (one walking away would keep
+        // ahead of the other until it turned back).
+        let (a, b) = (camps[i].at, camps[j].at);
+        let (wi, wj) = (towards(a, b), towards(b, a));
+        if wi.is_some() || wj.is_some() {
+            if let (Some(w), Some(p)) = (wi, camps[i].patrol.as_mut()) {
+                p.0 = w;
             }
+            if let (Some(w), Some(p)) = (wj, camps[j].patrol.as_mut()) {
+                p.0 = w;
+            }
+            met[i] = true;
+            met[j] = true;
         }
     }
 }
