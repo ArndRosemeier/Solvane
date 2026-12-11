@@ -408,6 +408,8 @@ const COAST_BLEND_M: f32 = 35.0;
 /// Land at least this high above the sea meets it in a sheer cliff where its
 /// region has one; half of it or lower, in the gentle shore.
 const CLIFF_LAND_M: f32 = 24.0;
+/// How far from a sea-cliff's face its fallen blocks lie, metres.
+const CLIFF_FOOT_M: f32 = 14.0;
 
 /// The land of a whole continent.
 pub struct Continent {
@@ -1065,6 +1067,25 @@ impl Continent {
         dc + rag * n
     }
 
+    /// The foot of a sea-cliff, 0..1: low ground and shallows within a few
+    /// metres of land that stands 10 m or more above it (fallen blocks and
+    /// talus gather there). Cheap off the coast.
+    pub fn sea_cliff_foot(&self, x: f32, z: f32) -> f32 {
+        let dc = self.grid.sample(&self.coast, x, z);
+        if !(-40.0..40.0).contains(&dc) || !(-30.0..16.0).contains(&self.coast_distance(x, z)) {
+            return 0.0;
+        }
+        let h = self.height(x, z);
+        if h > 7.0 {
+            return 0.0;
+        }
+        let mut up = h;
+        for (dx, dz) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0), (0.7, 0.7), (-0.7, 0.7), (0.7, -0.7), (-0.7, -0.7)] {
+            up = up.max(self.height(x + dx * CLIFF_FOOT_M, z + dz * CLIFF_FOOT_M));
+        }
+        smoothstep(8.0, 20.0, up - h)
+    }
+
     /// Distance to the nearest lake's shore, metres: 0 on its water,
     /// `f32::MAX` with no lake. (A handful of outlines: cheap enough to ask
     /// a few times a second.)
@@ -1549,7 +1570,9 @@ impl Continent {
         } else {
             0.0
         };
-        let bank = bank.min(1.0 - road).min(1.0 - sea_face);
+        // Under a sea-cliff the shore is scree, not the beach's stones.
+        let foot = self.sea_cliff_foot(x, z);
+        let bank = bank.min(1.0 - road).min(1.0 - sea_face).min(1.0 - foot);
         let rest = (1.0 - road) * (1.0 - bank);
         let mut out = [0.0f32; MAX_SETS];
         for (r, w) in self.regions_at(x, z) {
@@ -1585,7 +1608,8 @@ impl Continent {
                             self.cut_talus(x, z)
                         } else {
                             0.0
-                        }))
+                        })
+                        .max(foot))
                         * (1.0 - cliff);
                     let top = (lf.top * (1.0 - cliff - talus)).max(0.0);
                     let open = (1.0 - cliff - talus - top).max(0.0);
