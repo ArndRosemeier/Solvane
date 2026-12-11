@@ -4870,7 +4870,7 @@ fn start_play(
                     }
                 }
             }
-        } else if let (Some(v), false) = (vendor_near.as_deref(), inv_ui.open) {
+        } else if let (Some(v), false, None) = (vendor_near.as_deref(), inv_ui.open, &exchange) {
             if let Some(p) = quest_book.person(v) {
                 trade_ui.hint(frame, &p.name);
             }

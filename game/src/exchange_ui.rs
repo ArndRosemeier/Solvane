@@ -148,7 +148,7 @@ impl TradeUi {
             pos2(p.x * k, p.y * k)
         });
         ui.block("exchange", Rect::from_min_size(Pos2::ZERO, size));
-        ui.dim(0.35);
+        ui.dim(0.72);
         ui.vignette(0.9);
 
         let total = 1520.0_f32.min(size.x - 60.0);
@@ -351,10 +351,11 @@ impl TradeUi {
         mut take_back: Option<&mut Option<usize>>,
         tip: &mut Option<(Card, Pos2, Vec<(String, &'static str)>)>,
     ) {
+        let heading = format!("{heading} · {} of {SLOTS} places", o.things.len());
         ui.label(
             pos2(r.center().x, r.min.y + 18.0),
             Align2::CENTER_TOP,
-            heading,
+            &heading,
             "quiet",
         );
         let row_h = 50.0;
@@ -365,20 +366,15 @@ impl TradeUi {
                 vec2(r.width() - 36.0, row_h),
             );
             let Some(c) = o.things.get(i) else {
-                // An empty place on the table, faint.
-                ui.item_cell(
-                    (id.0, "empty", i),
-                    u64::MAX - 500 - id.1 as u64 * 50 - i as u64,
-                    Rect::from_min_size(rect.min + vec2(5.0, 5.0), vec2(40.0, 40.0)),
-                    &SlotView {
-                        image: None,
-                        label: "",
-                        count: 0,
-                        rarity: None,
-                        accepts: false,
-                    },
-                );
-                continue;
+                if i == 0 {
+                    ui.paragraph(
+                        rect.min + vec2(8.0, 12.0),
+                        rect.width() - 16.0,
+                        "Nothing on the table yet",
+                        "quiet",
+                    );
+                }
+                break;
             };
             let hit = ui.card((id.0, "row", i), rect, false);
             let cell = Rect::from_min_size(rect.min + vec2(5.0, 5.0), vec2(40.0, 40.0));
@@ -511,7 +507,7 @@ impl TradeUi {
         let (label, kind) = if v.mine.accepted {
             ("Take back acceptance".to_string(), ButtonKind::Normal)
         } else if v.theirs.accepted {
-            (format!("Accept: {them} has"), ButtonKind::Primary)
+            ("Accept trade".to_string(), ButtonKind::Primary)
         } else {
             ("Accept trade".to_string(), ButtonKind::Primary)
         };
@@ -527,13 +523,14 @@ impl TradeUi {
         {
             out.push(x(ExchangeOp::Cancel));
         }
-        if v.mine.accepted {
-            ui.label(
-                pos2(mid.center().x, y - 40.0),
-                Align2::CENTER_BOTTOM,
-                &format!("Waiting for {them} to accept"),
-                "good",
-            );
+        let (line, style) = match (v.mine.accepted, v.theirs.accepted) {
+            (true, true) => (String::new(), "good"),
+            (true, false) => (format!("Waiting for {them} to accept"), "good"),
+            (false, true) => (format!("{them} has accepted this table"), "gold"),
+            (false, false) => (String::new(), "quiet"),
+        };
+        if !line.is_empty() {
+            ui.label(pos2(mid.center().x, y - 40.0), Align2::CENTER_BOTTOM, &line, style);
         }
     }
 

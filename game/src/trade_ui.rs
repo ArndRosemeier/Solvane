@@ -27,7 +27,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 /// Rows on one page of the table.
-const ROWS: usize = 8;
+const ROWS: usize = 7;
 /// Drag keys of the bag cells.
 const CELL_KEY: u64 = 20_000;
 
@@ -250,7 +250,8 @@ impl TradeUi {
             pos2(p.x * k, p.y * k)
         });
         ui.block("trade", Rect::from_min_size(Pos2::ZERO, size));
-        ui.dim(0.35);
+        // Dark enough that the HUD and the street stay out of the way.
+        ui.dim(0.72);
         ui.vignette(0.9);
 
         // Three panes, centred on wide screens.
