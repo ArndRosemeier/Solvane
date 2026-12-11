@@ -580,6 +580,7 @@ fn add_showcase_camp_stages(
                 sleeps: false,
                 active: Vec::new(),
                 named: Vec::new(),
+                watch: None,
             });
         }
     }
@@ -610,6 +611,7 @@ fn add_showcase_camp_stages(
                     sleeps: false,
                     active: Vec::new(),
                     named: Vec::new(),
+                    watch: None,
                 });
             }
         }
@@ -644,6 +646,7 @@ fn add_showcase_camp_stages(
                     sleeps: false,
                     active: Vec::new(),
                     named: Vec::new(),
+                    watch: None,
                 });
             }
         }
