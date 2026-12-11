@@ -38,8 +38,12 @@ jobs:
             /calibration/*/Cargo.toml
             /calibration/*/src/
           sparse-checkout-cone-mode: false
+      # Cached .debs: apt-get update and install took 5 to 20 s of every run.
       - name: Linux packages Engine needs (audio, input)
-        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev
+        uses: awalsh128/cache-apt-pkgs-action@v1
+        with:
+          packages: libasound2-dev libudev-dev
+          version: 1
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
