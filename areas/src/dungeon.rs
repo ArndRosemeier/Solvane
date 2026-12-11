@@ -452,6 +452,16 @@ impl Warren {
         lo
     }
 
+    /// The floor under `q` (as [`Self::floor_below`]) where no pool's water
+    /// stands on it: a brazier or a fire is never set in the water.
+    pub fn dry_floor_below(&self, q: [f32; 3], reach: f32) -> Option<f32> {
+        let f = self.floor_below(q, reach)?;
+        match self.water_level(q[0], q[2]) {
+            Some(w) if w > f - 0.05 => None,
+            _ => Some(f),
+        }
+    }
+
     /// The water's surface at (x, z) inside the warren's pools.
     pub fn water_level(&self, x: f32, z: f32) -> Option<f32> {
         self.file
@@ -630,7 +640,7 @@ impl Warren {
                             [a.sin() * size[0] * 0.62, a.cos() * size[2] * 0.62],
                         );
                         let q = [at[0] + dx, at[1] + 2.0, at[2] + dz];
-                        if let Some(f) = self.floor_below(q, 4.0) {
+                        if let Some(f) = self.dry_floor_below(q, 4.0) {
                             out.push(LightSpot {
                                 at: [q[0], f, q[2]],
                                 yaw_deg: (-dx).atan2(-dz).to_degrees(),
@@ -661,7 +671,7 @@ impl Warren {
                             ramp_from_y - (f + 14.0 / 360.0) * drop + 1.0,
                             at[2] + a.cos() * r,
                         ];
-                        if let Some(fl) = self.floor_below(q, 3.0) {
+                        if let Some(fl) = self.dry_floor_below(q, 3.0) {
                             out.push(LightSpot {
                                 at: [q[0], fl, q[2]],
                                 yaw_deg: 0.0,

@@ -395,9 +395,12 @@ pub fn palette(area: &Area, continent: Option<&Continent>) -> EngineResult<Optio
     ];
     let none = RegionRecipes::default();
     let recipes = continent.map_or(&none, |c| &c.recipes);
-    Palette::new(first, recipes)
-        .map(Some)
-        .map_err(|e| EngineError::InvalidValue(e.to_string()))
+    let err = |e: solvane_areas::AreaError| EngineError::InvalidValue(e.to_string());
+    let mut palette = Palette::new(first, recipes).map_err(err)?;
+    if let Some(under) = &p.under_land {
+        palette = palette.with_under_land(under).map_err(err)?;
+    }
+    Ok(Some(palette))
 }
 
 /// The palette's sets as Engine ground layers, in its order, with data-driven
@@ -434,6 +437,9 @@ pub fn ground_layers(
         if let Some(st) = &s.stones {
             layers = layers.with_stones(i, Stones::new(st.amount, st.size, hex_rgb(&st.color)?))?;
         }
+    }
+    if let Some([walls, floors]) = palette.under_land {
+        layers = layers.with_under_land(UnderLand { walls, floors })?;
     }
     let rules = compile_gpu_scatter(palette, recipes, area)?;
     if !rules.is_empty() {
