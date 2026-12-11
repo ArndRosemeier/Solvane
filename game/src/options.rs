@@ -68,7 +68,10 @@ pub struct Levels {
     pub soundtrack: f32,
     /// Bards' songs (yours and your friends').
     pub bard: f32,
-    /// Bands playing in towns and inns.
+    /// Was the town bands' level. No bands play since 0.254 (Arnd's NPC
+    /// rule, data/townsfolk.json): read so older options files still load,
+    /// never written again.
+    #[serde(skip_serializing)]
     pub musicians: f32,
     /// Fights, steps, spells, doors: the world's sounds.
     pub effects: f32,
@@ -519,12 +522,11 @@ impl Options {
 
 impl Levels {
     /// The levels by name (for checks and the screen).
-    pub fn named(&self) -> [(&'static str, f32); 7] {
+    pub fn named(&self) -> [(&'static str, f32); 6] {
         [
             ("master", self.master),
             ("soundtrack", self.soundtrack),
             ("bard", self.bard),
-            ("musicians", self.musicians),
             ("effects", self.effects),
             ("ambience", self.ambience),
             ("interface", self.interface),

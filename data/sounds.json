@@ -1,5 +1,5 @@
 {
-  "note": "Every sound of the game that is not music (game/src/sounds.rs; systems/SOUNDS.md says how it works). `sets`: a kind of sound in `n` variants, files assets/sounds/<set>_<1..n>.ogg made by tools/sounds (the same file never twice in a row; `volume`, a random `pitch` range, `near_m` full volume inside and `range_m` silent beyond, `looped` for beds and other loops). The tables below say which set each thing plays: a weapon by its item base kind, a blow by the surface it lands on (the armour on a player's chest, a creature family's hide) and the weapon's damage type, a creature by its bestiary family, a spell by its damage type, a status by its tags, a step by the ground, the HUD by name. `ambience`: the bed of a place (one loop, and `spots`: sounds now and then from somewhere around), which bed each kind of place has (`scenes`), and things that sound where they stand (`emitters`). `animals.calls`: who calls now and then, per animal in earshot. `mix`: the volume of Engine's four buses; music (the soundtrack, the bard, town bands) is on `music`, everything here on the other three.",
+  "note": "Every sound of the game that is not music (game/src/sounds.rs; systems/SOUNDS.md says how it works). `sets`: a kind of sound in `n` variants, files assets/sounds/<set>_<1..n>.ogg made by tools/sounds (the same file never twice in a row; `volume`, a random `pitch` range, `near_m` full volume inside and `range_m` silent beyond, `looped` for beds and other loops). The tables below say which set each thing plays: a weapon by its item base kind, a blow by the surface it lands on (the armour on a player's chest, a creature family's hide) and the weapon's damage type, a creature by its bestiary family, a spell by its damage type, a status by its tags, a step by the ground, the HUD by name. `ambience`: the bed of a place (one loop, and `spots`: sounds now and then from somewhere around), which bed each kind of place has (`scenes`), and things that sound where they stand (`emitters`). `animals.calls`: who calls now and then, per animal in earshot. `mix`: the volume of Engine's four buses; music (the soundtrack, the bard) is on `music`, everything here on the other three.",
   "mix": {"effects": 1.0, "ambience": 0.45, "ui": 0.7, "music": 1.0},
   "hearing": {"near_m": 7.0, "range_m": 60.0, "same_set_gap_s": 0.06, "attack_voice": 0.4, "hurt_voice": 0.55},
   "sets": {
@@ -268,11 +268,8 @@
     "ambience/brook": {"n": 2, "volume": 0.7, "near_m": 2.5, "range_m": 28, "looped": true, "pitch": [1.0, 1.0]},
     "ambience/cookpot": {"n": 1, "volume": 0.6, "near_m": 1.5, "range_m": 10, "looped": true, "pitch": [1.0, 1.0]},
     "ambience/smith_hammer": {"n": 6, "volume": 0.7, "near_m": 4, "range_m": 90},
-    "ambience/wood_chop": {"n": 5, "volume": 0.55},
     "ambience/drip": {"n": 6, "volume": 0.5},
     "ambience/bell": {"n": 3, "volume": 0.7, "near_m": 40, "range_m": 600, "pitch": [0.98, 1.02]},
-    "ambience/well": {"n": 2, "volume": 0.6},
-    "ambience/saw": {"n": 2, "volume": 0.45},
     "portal/step": {"n": 3, "volume": 0.8, "pitch": [1.0, 1.0]},
     "portal/fizzle": {"n": 2, "volume": 0.8, "pitch": [1.0, 1.0]},
     "portal/hum_ley": {"n": 2, "volume": 0.6, "near_m": 3, "range_m": 30, "pitch": [1.0, 1.0], "looped": true},
@@ -587,10 +584,7 @@
       "mob/gnoll": {"set": "voice/gnoll_idle", "per_min": 1.2},
       "mob/gnoll/loud": {"set": "voice/gnoll_howl", "per_min": 0.08},
       "mob/beast": {"set": "voice/wolf_growl", "per_min": 0.5},
-      "mob/ursine": {"set": "voice/bear_growl", "per_min": 0.4},
-      "work/chopblock": {"set": "ambience/wood_chop", "per_min": 8.0},
-      "work/workbench": {"set": "ambience/saw", "per_min": 2.0},
-      "work/well": {"set": "ambience/well", "per_min": 1.5}
+      "mob/ursine": {"set": "voice/bear_growl", "per_min": 0.4}
     },
     "hear_m": 70.0,
     "gap_s": [2.5, 7.0]

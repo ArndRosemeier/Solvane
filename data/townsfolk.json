@@ -1,9 +1,5 @@
 {
-  "note": "The people of the towns (alpha M4). Engine's settlement::life plans who lives in a town and where each is at every hour; game/src/townsfolk.rs dresses them and draws them with Engine's Townsfolk (one crowd per look: full MetaHumans near, cheap figures far). `share`: the part of a town's households drawn (Engine plans every household; a quarter keeps a capital lively without crowding it). `peoples`: whose base bodies dress the folk of a town, by the map's culture. `roles`: what a job wears; each role is dressed `variants` times per body, every variant one crowd (so `near.per_look` times the looks is the most full characters near). Garment ids are the Actors garments in each base's garments/ folder; `colours` picks a dye per garment and variant (concept: muted ochre, russet, moss, linen, umber, slate). `poses`: the clip each of Engine's life poses plays, from the RBStudio work clips (assets/rbstudio/clips.pack) or the Mixamo library (assets/mixamo/clips.pack); `idle` and `walk` are the base body's own clips. `givers`: the named people of quests.json, how they are dressed and stand.",
-  "share": 0.25,
-  "walk_mps": 1.3,
-  "near": {"metres": 32, "per_look": 3},
-  "far_m": 350,
+  "note": "The people who stand in towns. Arnd's rule (2026-12-11): no simulated daily life and no fluff people, no ambient town bands; every person a town shows has a function in play (today: the quests' named people of data/world/<world>/quests.json) and simply stands at their post with a plain idle. It holds until there is an utterly robust NPC behaviour pass. game/src/townsfolk.rs dresses them. `peoples`: whose base bodies dress the people of a town, by the map's culture. `colours`: a dye per garment where a look names none. `poses`: stances a person may hold, each one still idle clip (Mixamo library, assets/mixamo/clips.pack, or the RBStudio pack); `idle` is the base body's own. `givers`: the named people of quests.json, how they are dressed and stand.",
   "peoples": {
     "human": "human",
     "coastal": "human",
@@ -13,156 +9,111 @@
     "elf": "elf",
     "orc_fortress": "orc"
   },
-  "roles": {
-    "folk": {
-      "jobs": ["merchant", "farmer", "fisher", "homemaker", "innkeeper", "baker", "crafter", "elder"],
-      "variants": 3,
-      "wear": [
-        ["briefs", "med-tunic", "med-hose", "med-belt", "ankle-boots"],
-        ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots", "med-mantle"],
-        ["briefs", "med-tunic", "med-hose", "ankle-boots"]
-      ]
-    },
-    "smith": {
-      "jobs": ["smith"],
-      "variants": 1,
-      "wear": [["briefs", "med-tunic", "med-jerkin", "med-hose", "med-belt", "leather-boots"]]
-    },
-    "guard": {
-      "jobs": ["guard"],
-      "variants": 1,
-      "wear": [["briefs", "med-gambeson", "med-hose", "med-belt", "medieval-boots", "med-coif"]]
-    },
-    "priest": {
-      "jobs": ["priest"],
-      "variants": 1,
-      "wear": [["briefs", "wizard-robe", "ankle-boots"]]
-    }
-  },
   "colours": {
-    "med-tunic": ["#cdbb98", "#a8843f", "#8a4b2e", "#5f6b3a", "#6b5a44", "#55606a", "#4f5d73", "#b9a27a"],
-    "med-hose": ["#4a3a2a", "#5b5750", "#3e4a33", "#5a4632", "#3b3530"],
-    "med-mantle": ["#6b2f24", "#3f4a5a", "#6a5a3a", "#4b5a3a"],
-    "med-jerkin": ["#5b3f26", "#4a3322"],
-    "med-gambeson": ["#8c7a58", "#6e5f45"],
-    "wizard-robe": ["#d8ccb0", "#6b5a44"]
+    "med-tunic": [
+      "#cdbb98",
+      "#a8843f",
+      "#8a4b2e",
+      "#5f6b3a",
+      "#6b5a44",
+      "#55606a",
+      "#4f5d73",
+      "#b9a27a"
+    ],
+    "med-hose": [
+      "#4a3a2a",
+      "#5b5750",
+      "#3e4a33",
+      "#5a4632",
+      "#3b3530"
+    ],
+    "med-mantle": [
+      "#6b2f24",
+      "#3f4a5a",
+      "#6a5a3a",
+      "#4b5a3a"
+    ],
+    "med-jerkin": [
+      "#5b3f26",
+      "#4a3322"
+    ],
+    "med-gambeson": [
+      "#8c7a58",
+      "#6e5f45"
+    ],
+    "wizard-robe": [
+      "#d8ccb0",
+      "#6b5a44"
+    ]
   },
   "poses": {
-    "talk": "1h unarmed idle looking ver. 1",
-    "sit": "bench sit",
-    "drink": "bench drink",
-    "pray": "praying kneeling",
-    "kneel": "kneeling inspecting",
-    "guard": "adventure idle",
-    "forge": "smith forge",
-    "anvil": "smith anvil",
-    "quench": "smith quench",
-    "oven": "kitchen work",
-    "workbench": "bench work",
-    "sell": "bench lean",
-    "browse": "bow idle 03 examine",
-    "draw_water": "harvest reach",
-    "garden": "harvest crouch",
-    "wash": "kitchen chop",
-    "chop": "axe chop",
-    "carry": "collect",
-    "feed": "harvest reach",
-    "field": "hoe",
-    "nets": "kneel craft",
-    "sweep": "hoe"
+    "guard": "adventure idle"
   },
   "givers": {
     "maren_holt": {
-      "wear": ["briefs", "med-gambeson", "med-hose", "med-belt", "medieval-boots", "med-mantle"],
-      "colours": {"med-gambeson": "#8c7a58", "med-mantle": "#3f4a5a"},
+      "wear": [
+        "briefs",
+        "med-gambeson",
+        "med-hose",
+        "med-belt",
+        "medieval-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-gambeson": "#8c7a58",
+        "med-mantle": "#3f4a5a"
+      },
       "hair": "#4a3020",
       "pose": "guard"
     },
     "tobin_marsh": {
-      "wear": ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots"],
-      "colours": {"med-tunic": "#cdbb98", "med-hose": "#5a4632"},
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "leather-boots"
+      ],
+      "colours": {
+        "med-tunic": "#cdbb98",
+        "med-hose": "#5a4632"
+      },
       "hair": "#6b5a44",
       "pose": "idle"
     },
     "ysolde_varre": {
-      "wear": ["briefs", "med-tunic", "med-hose", "med-belt", "medieval-boots", "med-mantle"],
-      "colours": {"med-tunic": "#4f5d73", "med-mantle": "#6b2f24"},
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-hose",
+        "med-belt",
+        "medieval-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-tunic": "#4f5d73",
+        "med-mantle": "#6b2f24"
+      },
       "hair": "#170f0a",
       "pose": "idle"
     },
     "aldric_thorne": {
-      "wear": ["briefs", "med-tunic", "med-jerkin", "med-hose", "med-belt", "leather-boots", "med-mantle"],
-      "colours": {"med-tunic": "#5f6b3a", "med-jerkin": "#5b3f26", "med-mantle": "#4b5a3a"},
+      "wear": [
+        "briefs",
+        "med-tunic",
+        "med-jerkin",
+        "med-hose",
+        "med-belt",
+        "leather-boots",
+        "med-mantle"
+      ],
+      "colours": {
+        "med-tunic": "#5f6b3a",
+        "med-jerkin": "#5b3f26",
+        "med-mantle": "#4b5a3a"
+      },
       "hair": "#332113",
       "pose": "guard"
-    }
-  },
-  "musicians": {
-    "note": "A town's band: people who play finished pieces (song crate) and rest between them, the instrument put down on the floor beside them (`handling`: the clip that bends down to it, when the hands reach the floor, how long it takes; `rest_clips`: what they do meanwhile). By day three beside the market; of an evening one player by the hearth of the inn (`alone`), and only on some nights (`days`: the share of days a band comes, fixed per town and day). `inside`: indoors where the inn stands open, else before it. How it works and what every field of `holds` means: systems/MUSICIANS.md. Fit a hold in the calibration scene (`MUSICIANS_VIEW=tour`, calibration/musicians), not in a game run.",
-    "players": [
-      {"body": "f", "wear": ["briefs", "med-tunic", "med-hose", "med-belt", "ankle-boots"], "colours": {"med-tunic": "#7a3b2e", "med-hose": "#3f4a36"}},
-      {"body": "m", "wear": ["briefs", "med-gambeson", "med-hose", "med-belt", "leather-boots"], "colours": {"med-gambeson": "#4d5a3a", "med-hose": "#5a4632"}},
-      {"body": "m", "wear": ["briefs", "med-tunic", "med-hose", "med-belt", "ankle-boots", "med-mantle"], "colours": {"med-tunic": "#8a6a3a", "med-mantle": "#35455c", "med-hose": "#4a3a2a"}}
-    ],
-    "bands": [
-      {"post": "market", "aside_m": 8.0, "hours": [10, 17], "mood": "market_calm", "instruments": ["lute", "wind_flute", "drum"], "rest_clips": ["stand drink", "stand breathe", "stand idle"]},
-      {"post": "inn", "aside_m": 3.0, "inside": true, "alone": true, "days": 0.3, "hours": [18, 23], "mood": "tavern_lively", "instruments": ["lyre", "fiddle", "lute"], "rest_clips": ["stand drink", "warm hands"]}
-    ],
-    "rest_s": [45, 110],
-    "handling": {"clip": "harvest crouch", "swap_s": 0.6, "seconds": 1.2, "down_at": [0.25, 0.4]},
-    "start_m": 30.0,
-    "tier": 1,
-    "spacing_m": 1.3,
-    "spacing_inside_m": 1.1,
-    "holds": {
-      "lute": {
-        "anchor": "body",
-        "pin": "grip",
-        "at": [-0.1, 0.18, 0.26],
-        "up": [0.87, 0.5, 0.0],
-        "front": [0.0, 0.2, 1.0],
-        "right": {"mark": "grip", "fingers": [1.0, 0.2, 0.0], "palm": [0.0, 0.0, -1.0], "curl": 0.45, "motion": "strum", "stroke": [0.04, 0.0, 0.0]},
-        "left": {"mark": "grip2", "fingers": [0.0, 0.0, 1.0], "palm": [-1.0, 0.0, 0.0], "curl": 0.8}
-      },
-      "lyre": {
-        "anchor": "body",
-        "pin": "grip",
-        "at": [0.04, 0.26, 0.28],
-        "up": [0.15, 1.0, 0.1],
-        "front": [-0.55, 0.0, 0.83],
-        "right": {"mark": "grip", "fingers": [1.0, 0.3, 0.0], "palm": [0.0, 0.0, -1.0], "curl": 0.4, "motion": "pluck", "stroke": [0.0, 0.0, 0.03]},
-        "left": {"mark": "grip2", "fingers": [0.0, 0.0, 1.0], "palm": [-1.0, 0.0, 0.0], "curl": 0.8}
-      },
-      "drum": {
-        "anchor": "body",
-        "pin": "grip2",
-        "at": [0.08, 0.5, 0.2],
-        "up": [0.0, 1.0, 0.0],
-        "front": [-1.0, 0.0, 0.25],
-        "tool": {"at": [0.056, -0.101, 0.277], "along": [-0.25, 0.45, -0.85], "edge": [0.0, 1.0, 0.0], "fingers": [0.97, 0.0, 0.24], "curl": 0.9, "motion": "beat", "stroke": [0.0, 0.02, 0.1]},
-        "left": {"mark": "grip2", "fingers": [1.0, 0.0, 0.0], "palm": [0.0, -1.0, 0.0], "curl": 0.9}
-      },
-      "wind_flute": {
-        "anchor": "head",
-        "pin": "mouth",
-        "at": [0.0, -0.01, 0.105],
-        "right": {"mark": "grip", "fingers": [0.8, 0.0, 0.6], "palm": [0.6, 0.0, -0.8], "curl": 0.6},
-        "left": {"mark": "grip2", "fingers": [-0.8, 0.0, 0.6], "palm": [-0.6, 0.0, -0.8], "curl": 0.6}
-      },
-      "brass_horn": {
-        "anchor": "head",
-        "pin": "mouth",
-        "at": [0.0, -0.025, 0.105],
-        "right": {"mark": "grip", "point": [0.0, -0.07, 0.0], "fingers": [-1.0, 0.0, 0.0], "palm": [0.0, 0.0, 1.0], "curl": 0.8}
-      },
-      "fiddle": {
-        "anchor": "head",
-        "pin": "chin",
-        "at": [0.03, -0.075, 0.06],
-        "turn_deg": [-15.0, 0.0, 0.0],
-        "tool": {"at": [0.156, -0.12, 0.012], "along": [-0.978, 0.0, 0.208], "edge": [0.0, 0.0, -1.0], "fingers": [0.6, 0.6, -0.5], "curl": 0.55, "motion": "bow", "stroke": [-0.068, 0.0, 0.015]},
-        "left": {"mark": "grip2", "fingers": [0.5, 0.85, 0.0], "palm": [0.0, 0.0, 1.0], "curl": 0.8}
-      }
     }
   }
 }

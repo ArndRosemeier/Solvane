@@ -1497,8 +1497,6 @@ fn start_play(
     // SOLVANE_DEMO=inn with SOLVANE_START=<town>:inn (or another open
     // house): walk in through the door, no fight.
     let inn_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "inn");
-    // Frames since a town's people came out (the inn demo's evening check).
-    let mut inn_folk_frames = 0u32;
     let mut inn_step = 0u8;
     // SOLVANE_DEMO=quests: before a quest giver, hail, take the quest, the journal (quest_check.rs).
     let quest_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "quests");
@@ -1511,10 +1509,6 @@ fn start_play(
     // dragged onto bar I's last slot, bar II is shown, it closes (bar_ui.rs).
     let bars_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "bars");
     let mut bars_demo_from: Option<f32> = None;
-    // SOLVANE_DEMO=musicians: before the town's band as soon as it is out
-    // (SOLVANE_HOUR picks the band: the market's by day, the inn's of an evening).
-    let music_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "musicians");
-    let mut music_stood: Option<f32> = None;
     let mut quest_check = solvane_game::quest_check::QuestCheck::default();
     // SOLVANE_DEMO=tree or fence: walk at the nearest trunk or fence (solids_check.rs).
     // Times the player was found inside a solid and put beside it.
@@ -1561,8 +1555,8 @@ fn start_play(
         .unwrap_or(light.hour);
     // The world clock moves the sky (72 minutes a day); SOLVANE_CLOCK=stop holds it.
     let sky_speed = SkyClock::speed_from(setting("SOLVANE_CLOCK").as_deref()).map_err(bad)?;
-    // M4: the world's named people and their quests (host), the towns' folk
-    // going about their day (townsfolk.rs), talking and the journal (quest_ui.rs).
+    // M4: the world's named people and their quests (host), standing at their
+    // posts in their towns (townsfolk.rs), talking and the journal (quest_ui.rs).
     let world_dir = root().join("../data/world").join(
         area.map
             .continent
@@ -1577,13 +1571,10 @@ fn start_play(
     let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
     host.set_quests(quest_book.clone());
     host.set_quest_places(quest_places(&continent.map, &quest_book)?);
-    // Walks are timed in real seconds per game hour (the clock's mean pace).
-    let hour_s = rules.world.clock.day_s / 24.0 / if sky_speed > 0.0 { sky_speed } else { 1.0 };
     let mut folk = Folk::new(
         &root(),
         FolkSpec::load(&root()).map_err(bad)?,
         quest_book.clone(),
-        hour_s,
     )
     .map_err(bad)?;
     let mut quest_ui = QuestUi::new(
@@ -2821,7 +2812,6 @@ fn start_play(
                 && !solids_demo
                 && !swim_demo
                 && !climb_demo
-                && !music_demo
             {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
                     let at = v
@@ -3226,61 +3216,10 @@ fn start_play(
         // The GM gate's destinations, as they are worked out.
         gate.poll(&mut host, &wildlife).map_err(bad)?;
         parts.mark(world, "gate");
-        // The towns' folk on the world clock; the named people stand where the host can find them.
+        // The towns' people with a function at their posts, where the host can find them.
         {
-            let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);
-            folk.tick(world, day as f64 * 24.0 + hour as f64, &|x, z| {
-                continent.height(x, z)
-            })?;
+            folk.tick(world, &|x, z| continent.height(x, z))?;
             parts.mark(world, "townsfolk");
-            // The towns' bands: out in their hours, a piece when someone is near, then a rest.
-            folk.tick_music(
-                world,
-                hour,
-                day as u64,
-                now,
-                feet,
-                music_demo,
-                sounds.musicians_level(&levels),
-            )?;
-            parts.mark(world, "musicians");
-            let bands: Vec<String> = (folk.bands())
-                .map(|b| {
-                    format!(
-                        "{} {}: {}, {} pieces ({})",
-                        b.town,
-                        b.post,
-                        b.doing(),
-                        b.pieces,
-                        b.playing
-                    )
-                })
-                .collect();
-            world.report("bands", bands.join("; "));
-            if music_demo {
-                if let (None, Some(b)) = (music_stood, folk.bands().next()) {
-                    // Turned a little past them, so the player's own back
-                    // (the camera stands behind it) does not hide the band.
-                    let (at, yaw) = b.before(5.5, 0.0);
-                    host.put_player(who, at.to_array(), yaw + 22.0);
-                    solvane_game::glog!(
-                        "solvane: musicians demo stands before the {} band of {}",
-                        b.post,
-                        b.town
-                    );
-                    music_stood = Some(now);
-                }
-                // Dressed and out within a minute of play; a piece begun 20 s after that.
-                world.check(
-                    "the town's band came out",
-                    now < 60.0 || music_stood.is_some(),
-                );
-                world.check(
-                    "the band began a piece",
-                    music_stood.is_none_or(|t| now < t + 20.0)
-                        || folk.bands().any(|b| b.pieces > 0),
-                );
-            }
             for g in folk.givers() {
                 host.set_quest_person(&g.id, g.feet.to_array());
             }
@@ -3289,24 +3228,11 @@ fn start_play(
                 .filter(|(d, _)| *d <= solvane_game::host::TALK_M)
                 .min_by(|a, b| a.0.total_cmp(&b.0))
                 .map(|(_, g)| g.id.clone());
-            let (people, drawn, walking) = folk.counts();
-            world.report(
-                "townsfolk",
-                format!("{people} people, {drawn} drawn, {walking} walking"),
-            );
-            let indoors = folk.seen_indoors();
-            world.report("townsfolk seen indoors", indoors as u32);
-            if inn_demo {
-                // Two seconds after the town's people are out, of an
-                // evening, some sit in the inn and its keeper serves.
-                inn_folk_frames += u32::from(people > 0);
-                world.check(
-                    "people are in the open inn of an evening",
-                    !(19.5..=22.5).contains(&hour) || inn_folk_frames < 120 || indoors >= 2,
-                );
-            }
             world.report("quest_givers", folk.givers().len());
-            world.report("folk_towns", folk.towns().collect::<Vec<_>>().join(" "));
+            world.report(
+                "folk_towns",
+                folk.towns().into_iter().collect::<Vec<_>>().join(" "),
+            );
             for (people, s) in &folk.dressed_s {
                 world.report(format!("folk_dressed_s {people}"), format!("{s:.1}"));
             }
@@ -3387,7 +3313,7 @@ fn start_play(
             };
             sounds.update(world, feet, &place, frame.dt)?;
             if sounds.calls_due(frame.dt) {
-                let mut callers = solvane_game::sounds::callers(
+                let callers = solvane_game::sounds::callers(
                     &host,
                     &towns,
                     &wildlife,
@@ -3395,7 +3321,6 @@ fn start_play(
                     feet,
                     &|x, z| continent.height(x, z),
                 );
-                callers.extend(sounds.workers(&folk, feet));
                 sounds.calls(world, feet, &callers)?;
             }
             let st = sounds.stats;
@@ -3404,7 +3329,6 @@ fn start_play(
             world.report("sound_calls", st.calls + st.spots);
             world.report("sounds_of_the_fight", st.fight);
             world.report("sound_sources", st.sources);
-            world.report("sound_workers", st.workers);
             world.report("muted", world.audio().muted());
         }
         parts.mark(world, "sounds");
@@ -3988,13 +3912,8 @@ fn start_play(
                 phase: rules.world.time_of(clock_s).1,
                 fight: in_fight,
                 dead,
-                // A bard's weave is the music while it plays; a town band
-                // by how much of it reaches the player.
-                live_music: if bard_music.weaves() > 0 {
-                    1.0
-                } else {
-                    folk.band_heard(feet)
-                },
+                // A bard's weave is the music while it plays.
+                live_music: if bard_music.weaves() > 0 { 1.0 } else { 0.0 },
             };
             soundtrack.update(world, &now, frame.dt)?;
             world.report("music", soundtrack.playing().map_or("silence", |t| &t.id));

@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.258 (2026-12-11)
+- **Towns show only people with a function** (Arnd's NPC rule: no simulated daily life, no fluff NPCs, no ambient town bands until an utterly robust NPC behaviour pass). The residents who walked their day, the far crowds, the market trio and the inn musician are gone from every town, with the work sounds they made and the Town musicians volume slider (an older options file still loads). The quests' named people stay, standing at their posts with a plain idle: Maren Holt and Tobin Marsh at Millwrights' Crossing, Ysolde Varre at Valenport, Aldric Thorne at Oakhaven. Towns without one dress nobody. The player's own bard songs are unchanged. Missing functions come next: town guards, vendors with a trading window, trainers, a banker and an innkeeper.
+
 ## 0.257 (2026-12-11)
 - **Agent rule: almost nothing is smooth** (Arnd): AGENTS.md now says surfaces are broken up at every scale. Smoothness is an exception kept on purpose, and the missing detail beside a reference is the work list.
 

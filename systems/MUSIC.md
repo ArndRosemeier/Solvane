@@ -114,9 +114,9 @@ A piece for nobody, for an unknown instrument or an unknown mood is an error too
   (`LiveSound`, Engine 0.175) and told what changed through a channel. Your own bard plays
   straight to the speakers; another player's comes from where they stand (`world`: volumes,
   reach, how long a weave rings on after its last song).
-- Town musicians are heard quietly, as part of a place: `pieces.world` has their volume and
-  reach. The townsfolk code plays each part at its player (`Sound::from_mono`,
-  `PlaySound::at`).
+- Town musicians: the game has no town bands since 0.254 (Arnd, 2026-12-11: no NPC without a
+  function until there is an utterly robust NPC behaviour pass). The pieces stay in the crate and
+  on the listening page; `pieces.world` is the level they would play at in a town.
 
 ## Open
 
