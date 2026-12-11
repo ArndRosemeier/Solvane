@@ -2,8 +2,39 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.257 (2026-12-11)
+- **One passage from the title room into the world**: the mouth in the title room's wall shows the loading screen's own passage (its stone, rune and moon-glass arches, paintings and light), drawn from the room's camera and cut to the mouth's outline; the 3D stub is gone. The camera turns to the mouth, flies in and the loading screen goes on with the same flight (same place, speed, lens, paintings and order), so nothing blends or changes at the cut. The mouth is wider and higher, the passage's own size. Engine 0.274: the paintings are read once and the loading screen has them on its first frame.
+
+## 0.256 (2026-12-11)
+- **Cheat menu on Ctrl+Shift+F12** (Arnd: "a cheat menu ... that has all the GM functions + Level set. Make aggro off a toggle there"). Three pages on the moon-glass skin, see `systems/CHEATS.md`:
+  - Player: Aggro off and God mode switches, the GM powers on the bar, the Gate, Windstride, health and power full, kill the target, set the level (up or down), spawn a mob by bestiary id and level.
+  - World: time of day, weather (regions' own or forced), teleport to map coordinates, reveal the whole map, a frame and video memory overlay.
+  - Logs: the game's console lines, the message feed, this session's hitch.log, the frame and memory numbers.
+- Aggro Off is no longer a GM power, and the GM powers button left the Escape menu.
+
+## 0.255 (2026-12-11)
+- **Gnollcrag after Arnd's walk-through** (thread "Plan Solvane's dungeons"):
+  - **A rope bridge over the ravine** in front of the mouth: planks on two ropes, hand ropes on posts, walkable, the hand ropes keep walkers on it (`bridges` in the dungeon file; checks that both ends stand on the ground and the deck never runs in it).
+  - **A belt lantern** at the hip that swings as you move. It lights itself under the rock and at night (20:00 to 06:00) and goes out again in daylight; `L` turns it on or off by hand until the dark next comes or goes. Nobody gives up a hand for a torch.
+  - **Patrols underground**: three gnoll rounds walk the gorge, the cistern and the kennel on their own floors (`floors` on a dungeon patrol).
+  - **Rock that looks dug**: bedded and jointed walls with clefts, hard lumps and bays, passages that wander and swell, pillars of hard rock left standing in the big chambers (placed by hand where props stand). Tests keep every way open and props and gnolls clear of the pillars. Engine's 1 m voxels still smooth most of it; the cave rock's look is next.
+  - The minimap names the **Gnollcrag Warrens** while you are in it, instead of the region.
+
+## 0.254 (2026-12-11)
+- **Every bridge rests on its banks, by construction**: the bridge by the Gnollcrag Warrens floated 2 to 9 m over its road (the road was graded below the river and the deck was a flat slab at one height). Bridges are now found from the land: the road is raised to clear the water under every part of the deck (ramps at its own grade, carried into any road that joins it), the span runs from where the road leaves the river's cut channel on one side to the other, and the deck follows the road, so its ends are the road. Stone abutments fill the banks under each end, piers stand in the water, and each part has an exact body. A test checks every bridge of the world (`every_bridge_rests_on_its_banks`); `calibration/bridges` shoots any of them, with paint-over targets for the next look pass (arches, cutwaters).
+
+## 0.253 (2026-12-11)
+- **A town's mesh memory really leaves, and painted ground is compressed** (Engine 0.272). On the laptop, about 2 GB of Valenport's mesh pages stayed alive after the town left, held by cached shadow views and draw lists. Those caches are now recorded anew when the mesh pool gives pages back. The painted ground layers (895 MiB on every run) are now stored as BC7, at a quarter of the size. The census gains `gpu_pages_live_mib`, which should match `gpu_geometry_mib`.
+
+## 0.252 (2026-12-11)
+- **Patrols walk instead of jittering their legs** (Arnd: "patrolling gnolls just jitter their legs"): a patrol's places move 20 times a second, and its walkers caught up with each step and stood for a frame, which restarted their walk clip a few times a second. Walkers now keep their place's pace and close any gap on top of it, for every patrol (gnolls, beast packs, humanoid and road patrols). Test `a_patrol_walks_at_an_even_pace_between_its_points` (7% of walking frames stood before, none now, at 60 and 140 fps); patrol camp shots report `patrol_walk_stalls` and check "patrol walkers keep their stride". PC: Redjaw prowlers, a wolf pack, a ranger sweep and a road warden round all at 0 stalls.
+
 ## 0.251 (2026-12-11)
-- **One passage from the title room into the world**: the mouth in the title room's wall shows the loading screen's own passage (its stone, rune and moon-glass arches, paintings and light), drawn from the room's camera and cut to the mouth's outline; the 3D stub is gone. The camera turns to the mouth, flies in and the loading screen goes on with the same flight (same place, speed, lens, paintings and order), so nothing blends or changes at the cut. The mouth is wider and higher, the passage's own size. Engine 0.272: the paintings are read once and the loading screen has them on its first frame.
+- **Better-made weapons** (AssetGenerator PR 262): eight weapons are rebuilt with the asset kit's new cut-outs. Both tiers are shipped, and grips and holds are unchanged.
+  - The greataxe has two pierced crescent bits with horns. The hand axe and throwing axe have bearded bits with a hooked beard, and the throwing axe is pierced.
+  - The halberd has a broad blade with a quatrefoil of holes. The scimitar has a pierced D-shaped knuckle guard.
+  - The warhammer and maul have faceted heads, a waffled face and cut bands. The fist wrap has a scalloped knuckle plate with studs.
+  - Edges now follow each blade's curve, with a polished ground band.
 
 ## 0.250 (2026-12-11)
 - **Material maps take a quarter of the video memory** (Engine 0.271): material sets, imported albedo and character maps are stored compressed (BC7), encoded on the GPU as they load; close up, stone looks the same. The `gpu memory` log line is now followed by `gpu memory by name:`, the largest groups of live buffers and textures, to find what still fills the laptop's 8 GB.

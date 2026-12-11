@@ -223,7 +223,7 @@ pub fn player_rig_as(
             baked += 1;
         }
     } else {
-        eprintln!("solvane: SOLVANE_CLIPS=off: the player fights without combat clips");
+        crate::glog!("solvane: SOLVANE_CLIPS=off: the player fights without combat clips");
     }
     let has = |c: &str| model.find_clip(c).is_some();
     let first = |v: &[String]| v.first().filter(|c| has(c)).cloned();

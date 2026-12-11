@@ -398,7 +398,7 @@ impl Gate {
                 Ready::Yes
             }
             Err(why) => {
-                eprintln!("solvane: gate destination {} is not ready: {why}", d.id);
+                crate::glog!("solvane: gate destination {} is not ready: {why}", d.id);
                 Ready::No(why)
             }
         };

@@ -1081,9 +1081,10 @@ impl Folk {
                 continue;
             }
             let Some(spot) = band_spot(plan, &b.post, b.aside_m as f64, n, m.spacing_m) else {
-                eprintln!(
+                crate::glog!(
                     "solvane: {} has no free place by its {} for a band",
-                    w.place, b.post
+                    w.place,
+                    b.post
                 );
                 continue;
             };

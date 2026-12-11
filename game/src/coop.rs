@@ -438,7 +438,7 @@ impl GuestSide {
             host.apply_intent(me, intent.clone());
         }
         if let Err(e) = self.hub.send_intent(&intent) {
-            eprintln!("solvane: intent not sent: {e}");
+            crate::glog!("solvane: intent not sent: {e}");
         }
     }
 
@@ -468,7 +468,7 @@ impl GuestSide {
         self.sent_at = now;
         self.sent = Some(moved.clone());
         if let Err(e) = self.hub.send_intent(&moved) {
-            eprintln!("solvane: position not sent: {e}");
+            crate::glog!("solvane: position not sent: {e}");
         }
     }
 
@@ -654,7 +654,7 @@ impl HeadlessHost {
         for _ in 0..steps {
             self.host.tick();
             if let Err(e) = self.side.publish(&mut self.host, clock_s) {
-                eprintln!("solvane: headless host: {e}");
+                crate::glog!("solvane: headless host: {e}");
             }
         }
         let units: Vec<_> = self.host.mobs().map(|m| m.unit).collect();

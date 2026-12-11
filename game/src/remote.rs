@@ -226,9 +226,11 @@ impl Others {
                 .as_ref()
                 .map(|d| Wardrobe::new(d, b.rig.model.clone()));
             self.made += 1;
-            eprintln!(
+            crate::glog!(
                 "solvane: {} is drawn ({} clips baked in {:.1} s)",
-                p.name, b.rig.baked, b.rig.bake_s
+                p.name,
+                b.rig.baked,
+                b.rig.bake_s
             );
             self.bodies.insert(
                 w,
