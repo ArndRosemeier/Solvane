@@ -2,6 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.279 (2026-12-11)
+- **The game starts full screen** (Arnd: "start in a full screen window by default"). The window opens borderless full screen on the desktop's resolution at once (Engine 0.287 `Settings::fullscreen`, no small window first). Settings > Display > Window still switches to a window, and Ctrl+Enter flips it in play; the choice is kept in `options.json` as `display.windowed`. The old `display.fullscreen` key is read and ignored, so everyone starts full screen once. Verify runs and demos stay in their window.
+
+## 0.278 (2026-12-11)
+- **The window keeps answering while a new character enters the world.** The play used to be made ready on the main thread: about 4 s for an orc and up to 8 s for a human starting at Valenport on the laptop. Windows marks a window "Not Responding" after 5 s. Now that work runs on its own thread, while the loading view and the travel song go on. On NIGHTSTAR, warm starts of a human at Valenport and of an orc at Grom-Vash never showed "Not Responding". The front demo takes `SOLVANE_FRONT_PEOPLE` and `SOLVANE_FRONT_CLASS`.
+
+## 0.277 (2026-12-11)
+- **The pockets and life spec is in the repo**: `systems/POCKETS_AND_LIFE.md`, with its concept pictures in `systems/pockets_life/`. It is a copy of the Claude Doc "Spec: pockets and life in Veridia", so that neon can read it: the habitat and story pockets, the 25 new story pockets, perches, webs, life per region. (Issue #223.)
+
+## 0.276 (2026-12-11)
+- **CI a little quicker again**: the rules build at opt-level 0 in CI like the other game crates (the workspace build went from 48 to 31 s here); the two balance pins that then took over 100 ms are slow. A test over 100 ms in the full run is timed again on its own before it fails the run (the first test of a binary on a cold CI disk took up to 271 ms for 3 ms of work).
+
 ## 0.275 (2026-12-11)
 - **Starting a test run at Valenport takes half the time** (laptop: window after 12.5 s, was 25 s). The creature models are now loaded on several threads (9.5 s down to 1.2-2 s). The start town (a new character's home town, or `SOLVANE_START`) is now planned on a thread while they load (its plan took 8 s). A new character entering the world waits about 4 s, and the window never goes unanswered long enough for Windows to call it not responding. Start-up steps of 50 ms or more are written to stderr (`solvane: start-up <step> <ms> ms`).
 

@@ -38,7 +38,7 @@ pub struct Display {
     /// (Arnd, 2026-12-11: the game starts full screen unless the player chose
     /// a window; Ctrl+Enter flips it too).
     pub windowed: bool,
-    /// Was "full screen" (off by default) before 0.276: read so older files
+    /// Was "full screen" (off by default) before 0.279: read so older files
     /// still load, never written again, so every player starts full screen
     /// once and keeps what they choose from then on.
     #[serde(skip_serializing)]
@@ -588,7 +588,7 @@ mod tests {
         // An empty file of an older game keeps the defaults.
         let empty: Options = serde_json::from_str("{}").unwrap();
         assert_eq!(empty, o);
-        // Full screen by default, also for a file from before 0.276 that
+        // Full screen by default, also for a file from before 0.279 that
         // said "fullscreen": false; a window once chosen is kept.
         assert!(o.display.full_screen());
         let old: Options = serde_json::from_str(r#"{"display":{"fullscreen":false}}"#).unwrap();

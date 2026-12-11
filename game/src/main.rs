@@ -1048,10 +1048,18 @@ fn main() -> EngineResult<()> {
                     }
                     steps
                 }
+                // SOLVANE_FRONT_PEOPLE / SOLVANE_FRONT_CLASS: who is made
+                // (an orc shaman, else; a human starts at Valenport).
                 None => vec![
                     (0.5, Step::NewCharacter),
-                    (1.0, Step::People("orc".into())),
-                    (1.5, Step::Class("shaman".into())),
+                    (
+                        1.0,
+                        Step::People(setting("SOLVANE_FRONT_PEOPLE").unwrap_or("orc".into())),
+                    ),
+                    (
+                        1.5,
+                        Step::Class(setting("SOLVANE_FRONT_CLASS").unwrap_or("shaman".into())),
+                    ),
                     (2.0, Step::RandomFace),
                     (2.5, Step::Name(name)),
                     (3.0, Step::Begin),
@@ -1137,6 +1145,8 @@ fn main() -> EngineResult<()> {
     }
     startup_mark("play");
     let mut entering: Option<(CharacterSave, Coop, u32)> = None;
+    // The play of a character entering from the front end, made ready on a thread.
+    let mut loading_play: Option<std::thread::JoinHandle<EngineResult<PlayPrep>>> = None;
     let mute = muted()?;
     // The front end has the theme; the world's own music takes over inside.
     let mut front_music = Soundtrack::load(&root(), now_s() ^ 0x5EED).map_err(bad)?;
@@ -1188,11 +1198,28 @@ fn main() -> EngineResult<()> {
         // The front end and the title room; then the passage behind the
         // room's mouth, seen from the camera as this frame left it.
         let r = (|| -> EngineResult<()> {
+            // The play being made ready on its thread: the loading view
+            // shows and the travel song plays meanwhile.
+            if let Some(load) = loading_play.take() {
+                if let Some(t) = travel.as_mut() {
+                    t.set_level(prefs.borrow().opts.sound.soundtrack);
+                    t.update(world, true, false, frame.dt)?;
+                }
+                if !load.is_finished() {
+                    loading_play = Some(load);
+                    return Ok(());
+                }
+                let prep = load
+                    .join()
+                    .map_err(|_| bad("the thread that loads the play panicked"))??;
+                play = Some(prep(prefs.clone(), travel.take())?);
+                return Ok(());
+            }
             let Some(f) = front.as_mut() else {
                 return Ok(());
             };
-            // Into the world: the loading screen goes up (its own thread, so it
-            // keeps moving while start_play holds this one), the next frame loads.
+            // Into the world: the loading screen goes up, the next frame starts
+            // the thread that makes the play ready.
             if let Some((c, how, n)) = entering.as_mut() {
                 // The travel song begins with the turn to the passage; the
                 // theme fades under it.
@@ -1240,14 +1267,18 @@ fn main() -> EngineResult<()> {
                         t.wait_open(world)?;
                     }
                     startup_mark("title and front end");
-                    play = Some(start_play(
-                        rules,
-                        Some(c),
-                        front_demo,
-                        how,
-                        prefs.clone(),
-                        travel.take(),
-                    )?);
+                    // The play is made ready on a thread (seconds: the
+                    // continent, the start town's plan, the creature models)
+                    // while this one keeps the window answering under the
+                    // loading view; it is finished here once ready.
+                    let load = std::thread::Builder::new()
+                        .name("play load".into())
+                        .spawn(move || {
+                            engine::parallel::background_thread();
+                            prepare_play(rules, Some(c), front_demo, how)
+                        })
+                        .map_err(|e| bad(format!("play load thread: {e}")))?;
+                    loading_play = Some(load);
                 }
                 return Ok(());
             }
@@ -1394,14 +1425,35 @@ fn start_town_hint(
     starts.of(&c.people).ok()?.place.clone()
 }
 
+/// The play made ready off the main thread, finished on it with what only
+/// the main thread holds (the player's settings, the travel song).
+type PlayPrep =
+    Box<dyn FnOnce(Rc<RefCell<Prefs>>, Option<TravelSong>) -> EngineResult<Play> + Send>;
+
+/// A direct start (demos, SOLVANE_PLAY): made ready here, before the window.
 fn start_play(
     rules: &'static Rules,
     character: Option<CharacterSave>,
     front_demo: bool,
     coop: Coop,
     prefs: Rc<RefCell<Prefs>>,
-    mut travel: Option<TravelSong>,
+    travel: Option<TravelSong>,
 ) -> EngineResult<Play> {
+    prepare_play(rules, character, front_demo, coop)?(prefs, travel)
+}
+
+/// Everything the play reads and builds before its first frame: the
+/// continent, the world's life, the start town's plan, the creature models,
+/// the saves. Arnd (2026-12-07): no hitches; a character entering from the
+/// front end makes it ready on a thread (`PlayLoad`), so the window keeps
+/// answering for the seconds it takes (Valenport's plan alone takes 8 s on
+/// the laptop, past Windows' 5 s "Not Responding").
+fn prepare_play(
+    rules: &'static Rules,
+    character: Option<CharacterSave>,
+    front_demo: bool,
+    coop: Coop,
+) -> EngineResult<PlayPrep> {
     // SOLVANE_DEMO=coop: a friend joins from this same process and fights
     // beside the bot; coop-guest: this screen is the guest of a host world
     // that runs in this process without a screen.
@@ -2422,83 +2474,6 @@ fn start_play(
         .as_ref()
         .map_or_else(|| "Lorenzo".to_string(), |c| c.name.clone());
     let options = |name: &str| net::host_options(rules, version(), front::WORLD, name);
-    let mut peer: Option<Peer> = None;
-    let mut session = if let Some(camps) = demo_host_camps {
-        // The host's world runs here without a screen; this screen joins it.
-        let mut h = stand_in().with_continent(area.map.continent.clone());
-        h.set_travel_nodes(host.travel_nodes().to_vec());
-        solvane_game::camps::spawn(
-            &mut h,
-            camps,
-            &creature_models.looks,
-            |x, z| continent.height(x, z),
-            &camp_ground,
-        )
-        .map_err(bad)?;
-        for w in &continent.dungeons {
-            for (near, far, size) in solvane_game::dungeon::gate_ends(w) {
-                h.add_gate(near, far, size);
-            }
-        }
-        h.join("Hostling", feet0.to_array(), start.yaw_deg);
-        let side = HostSide::open(
-            net::memory_hub(&relay, "Hostling"),
-            options("Hostling"),
-            &mut h,
-        );
-        let mut hh = net::HeadlessHost { host: h, side };
-        let ground = |x: f32, z: f32| continent.height(x, z);
-        let code = (0..5)
-            .find_map(|_| {
-                hh.step(0, 0.0, clock_s, ground)
-                    .into_iter()
-                    .find_map(|n| match n {
-                        Notice::Opened { code } => Some(code),
-                        _ => None,
-                    })
-            })
-            .ok_or_else(|| bad("the in-process host did not open its world"))?;
-        peer = Some(Peer::Host(Box::new(hh)));
-        let c = character
-            .clone()
-            .expect("the guest demo makes its character");
-        Session::Guest(Box::new(GuestSide::join(
-            net::memory_hub(&relay, &my_name),
-            &code,
-            version(),
-            c,
-        )))
-    } else if coop_demo && in_process {
-        Session::Hosting(Box::new(HostSide::open(
-            net::memory_hub(&relay, &my_name),
-            options(&my_name),
-            &mut host,
-        )))
-    } else {
-        match &coop {
-            Coop::Solo => Session::Solo,
-            Coop::Host => {
-                let cfg = HubConfig::load(&root()).map_err(bad)?;
-                Session::Hosting(Box::new(HostSide::open(
-                    cfg.connect(&my_name),
-                    options(&my_name),
-                    &mut host,
-                )))
-            }
-            Coop::Join(code) => {
-                let cfg = HubConfig::load(&root()).map_err(bad)?;
-                let c = character
-                    .clone()
-                    .ok_or_else(|| bad("joining a friend needs a made character"))?;
-                Session::Guest(Box::new(GuestSide::join(
-                    cfg.connect(&my_name),
-                    code,
-                    version(),
-                    c,
-                )))
-            }
-        }
-    };
     let code_file = setting("SOLVANE_COOP_CODE_FILE");
     // Other players' bodies.
     let mut others = Others::new(
@@ -2663,6 +2638,85 @@ fn start_play(
             100
         });
     startup_mark("the rest of the play");
+    Ok(Box::new(move |prefs: Rc<RefCell<Prefs>>, mut travel: Option<TravelSong>| -> EngineResult<Play> {
+    // The link to the hub lives on the main thread (its transport is not Send).
+    let mut peer: Option<Peer> = None;
+    let mut session = if let Some(camps) = demo_host_camps {
+        // The host's world runs here without a screen; this screen joins it.
+        let mut h = stand_in().with_continent(area.map.continent.clone());
+        h.set_travel_nodes(host.travel_nodes().to_vec());
+        solvane_game::camps::spawn(
+            &mut h,
+            camps,
+            &creature_models.looks,
+            |x, z| continent.height(x, z),
+            &camp_ground,
+        )
+        .map_err(bad)?;
+        for w in &continent.dungeons {
+            for (near, far, size) in solvane_game::dungeon::gate_ends(w) {
+                h.add_gate(near, far, size);
+            }
+        }
+        h.join("Hostling", feet0.to_array(), start.yaw_deg);
+        let side = HostSide::open(
+            net::memory_hub(&relay, "Hostling"),
+            options("Hostling"),
+            &mut h,
+        );
+        let mut hh = net::HeadlessHost { host: h, side };
+        let ground = |x: f32, z: f32| continent.height(x, z);
+        let code = (0..5)
+            .find_map(|_| {
+                hh.step(0, 0.0, clock_s, ground)
+                    .into_iter()
+                    .find_map(|n| match n {
+                        Notice::Opened { code } => Some(code),
+                        _ => None,
+                    })
+            })
+            .ok_or_else(|| bad("the in-process host did not open its world"))?;
+        peer = Some(Peer::Host(Box::new(hh)));
+        let c = character
+            .clone()
+            .expect("the guest demo makes its character");
+        Session::Guest(Box::new(GuestSide::join(
+            net::memory_hub(&relay, &my_name),
+            &code,
+            version(),
+            c,
+        )))
+    } else if coop_demo && in_process {
+        Session::Hosting(Box::new(HostSide::open(
+            net::memory_hub(&relay, &my_name),
+            options(&my_name),
+            &mut host,
+        )))
+    } else {
+        match &coop {
+            Coop::Solo => Session::Solo,
+            Coop::Host => {
+                let cfg = HubConfig::load(&root()).map_err(bad)?;
+                Session::Hosting(Box::new(HostSide::open(
+                    cfg.connect(&my_name),
+                    options(&my_name),
+                    &mut host,
+                )))
+            }
+            Coop::Join(code) => {
+                let cfg = HubConfig::load(&root()).map_err(bad)?;
+                let c = character
+                    .clone()
+                    .ok_or_else(|| bad("joining a friend needs a made character"))?;
+                Session::Guest(Box::new(GuestSide::join(
+                    cfg.connect(&my_name),
+                    code,
+                    version(),
+                    c,
+                )))
+            }
+        }
+    };
     Ok(Box::new(move |world: &mut World, frame: &Frame| {
         let mut parts = Parts::start();
         if std::mem::take(&mut first) {
@@ -5891,6 +5945,7 @@ fn start_play(
             world.report("played_s", played_s);
         }
         Ok(())
+    }))
     }))
 }
 

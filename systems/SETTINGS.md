@@ -16,7 +16,7 @@ is set.
 
 The game starts borderless full screen (Arnd, 2026-12-11) unless the player chose a window
 (`display.windowed`); the window opens full screen at once (Engine `Settings::fullscreen`). The old
-`display.fullscreen` key (off by default before 0.276) is read and ignored, so everyone starts full
+`display.fullscreen` key (off by default before 0.279) is read and ignored, so everyone starts full
 screen once.
 `ENGINE_*` variables stay debug overrides on top; the game never depends on them.
 
