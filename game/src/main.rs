@@ -2120,6 +2120,9 @@ fn start_play(
         },
     );
     let mut numbers_seen = 0usize;
+    // The sign on the targeted unit: ring under its feet, chevron over its name.
+    let mut target_marks: Option<solvane_game::target_mark::TargetMarks> = None;
+    let mut target_marks_seen = 0usize;
     // A left click on a unit targets it (a held left button turns the camera).
     let mut click = pick::Click::default();
     let (mut clicks_tried, mut clicks_right) = (0usize, 0usize);
@@ -4282,6 +4285,36 @@ fn start_play(
             }
         }
         parts.mark(world, "camera, outfit, face");
+        // The sign on whoever the player (and the party) targets.
+        {
+            if target_marks.is_none() {
+                target_marks = Some(solvane_game::target_mark::TargetMarks::new(world)?);
+            }
+            let tm = target_marks.as_mut().expect("made above");
+            let cfg = &rules.ui.target_marker;
+            let marks = solvane_game::target_mark::marked(&host, who);
+            let spots = if marks.is_empty() {
+                vec![]
+            } else {
+                click_targets(world, &host, &bodies, &wildlife, my_unit)
+            };
+            tm.update(world, cfg, &marks, &spots, &bodies)?;
+            if !inv_ui.open && !face_shot {
+                tm.draw_loose(frame, world, cfg);
+            }
+            target_marks_seen = target_marks_seen.max(tm.shown);
+            if demo {
+                world.report("target marks shown", target_marks_seen);
+            }
+            if hud_demo && frame.time > 9.0 {
+                // Own target and the companion's: two rings (hud_check.rs).
+                world.check(
+                    "the target and the party's target wear rings",
+                    target_marks_seen >= 2,
+                );
+            }
+        }
+        parts.mark(world, "target marks");
         // The numbers rising from whoever was hit or healed, under the HUD.
         if !frozen {
             numbers.tick(frame.dt);
