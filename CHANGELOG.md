@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.279 (2026-12-11)
+- **The game starts full screen** (Arnd: "start in a full screen window by default"). The window opens borderless full screen on the desktop's resolution at once (Engine 0.287 `Settings::fullscreen`, no small window first). Settings > Display > Window still switches to a window, and Ctrl+Enter flips it in play; the choice is kept in `options.json` as `display.windowed`. The old `display.fullscreen` key is read and ignored, so everyone starts full screen once. Verify runs and demos stay in their window.
+
 ## 0.278 (2026-12-11)
 - **The window keeps answering while a new character enters the world.** The play used to be made ready on the main thread: about 4 s for an orc and up to 8 s for a human starting at Valenport on the laptop. Windows marks a window "Not Responding" after 5 s. Now that work runs on its own thread, while the loading view and the travel song go on. On NIGHTSTAR, warm starts of a human at Valenport and of an orc at Grom-Vash never showed "Not Responding". The front demo takes `SOLVANE_FRONT_PEOPLE` and `SOLVANE_FRONT_CLASS`.
 
