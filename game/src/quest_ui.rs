@@ -445,7 +445,7 @@ impl QuestUi {
                 &page,
                 pos2(l.x, y),
                 lw,
-                "No quests yet. People in the towns have work for those who ask: talk to them (F).",
+                "No quests yet. Some people in the towns have work for those who ask: talk to them (F). Vendors trade; one with work too has a Talk button in their window.",
                 "ink_note",
                 0.2,
             );

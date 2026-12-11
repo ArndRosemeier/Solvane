@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.281 (2026-12-11)
+- **Fix: a new orc's game stopped at Grom-Vash** ("uzga_hidecutter stands at the workshop:2 of grom_vash, which has none"). Planned on its real mesa, Grom-Vash has one workshop, not the seven it has on flat ground. By construction now: a post like `workshop:2` in a town with fewer of that kind wraps round, and the second person stands on the other side of the same door (only a town with none of the kind has no post). The tests that check every person's and guard's post now plan the towns exactly as the game does (the patch set into the continent with its region recipes and dungeons, `land::game_continent`), and check that a town's people stand apart.
+- **Vendors who also have work or something to talk about** get a "Talk to ..." button in their trading window (Arnd: Odran Flint opened the trade window but no quests). Odran himself only trades; the journal now says that vendors trade and that one with work has the button.
+
 ## 0.280 (2026-12-11)
 - **No row of holes across a Ranger's screen** (Arnd). The HUD drew the class's second pool as one pip per point under the portrait; Ranger Focus has 100 points, so 100 empty sockets ran off both edges of the screen. A pool of more than 10 points (Focus) now shows as a short notched bar with its name; Zeal, Dread, Ley Charge, Edge and Momentum keep their pips.
 
