@@ -545,6 +545,9 @@ pub struct Palette {
     pub sets: Vec<PaintSet>,
     /// Per region with a recipe: its roles' places in `sets`.
     pub roles: Vec<Option<[usize; ROLES]>>,
+    /// The sets of cave walls and floors under the land, as places in
+    /// `sets` ([`Palette::with_under_land`]).
+    pub under_land: Option<[usize; 2]>,
 }
 
 /// The towns' trodden earth: the set at [`EARTH`].
@@ -639,7 +642,42 @@ impl Palette {
                 sets.len()
             )));
         }
-        Ok(Palette { sets, roles })
+        Ok(Palette {
+            sets,
+            roles,
+            under_land: None,
+        })
+    }
+
+    /// Add the sets of cave walls and floors (`spec`), each once.
+    pub fn with_under_land(mut self, spec: &crate::data::UnderLandSpec) -> Result<Palette, AreaError> {
+        let mut place = |want: &PaintSet| -> usize {
+            if let Some(i) = self
+                .sets
+                .iter()
+                .position(|s| s.set == want.set && s.tile_m == want.tile_m)
+            {
+                if self.sets[i].strata.is_none() {
+                    self.sets[i].strata = want.strata.clone();
+                }
+                if self.sets[i].stones.is_none() {
+                    self.sets[i].stones = want.stones.clone();
+                }
+                return i;
+            }
+            self.sets.push(want.clone());
+            self.sets.len() - 1
+        };
+        let walls = place(&spec.walls);
+        let floors = place(&spec.floors);
+        if self.sets.len() > MAX_SETS {
+            return Err(AreaError(format!(
+                "the ground needs {} texture sets with the caves'; Engine blends at most {MAX_SETS}",
+                self.sets.len()
+            )));
+        }
+        self.under_land = Some([walls, floors]);
+        Ok(self)
     }
 
     /// Look up a ground texture set's layer index by its folder name.

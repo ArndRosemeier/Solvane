@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.260 (2026-12-11)
+- **Caves wear their own rock**: Gnollcrag's walls and floors no longer take the paint of the hilltop above them (they were smooth beige). Walls show bedded grey limestone with level beds, ledges and joints; floors show a new `cave_floor` set of packed grit, fallen limestone chips and gnawed bones. The data is `ground.paint.under_land` (walls and floors sets) in the biome; Engine 0.276 `GroundLayers::with_under_land` paints dug rock more than about 4 m under the land with them. Braziers and fires are no longer set in a pool's water (two stood in the cistern channel). Before and after against the paint-overs: project files dungeons/shots-v2/sheet.png.
+
+## 0.259 (2026-12-11)
+- **One passage from the title room into the world**: the mouth in the title room's wall shows the loading screen's own passage (its stone, rune and moon-glass arches, paintings and light), drawn from the room's camera and cut to the mouth's outline; the 3D stub is gone. The camera turns to the mouth, flies in and the loading screen goes on with the same flight (same place, speed, lens, paintings and order), so nothing blends or changes at the cut. The mouth is wider and higher, the passage's own size. Engine 0.274: the paintings are read once and the loading screen has them on its first frame.
+
 ## 0.258 (2026-12-11)
 - **Towns show only people with a function** (Arnd's NPC rule: no simulated daily life, no fluff NPCs, no ambient town bands until an utterly robust NPC behaviour pass). The residents who walked their day, the far crowds, the market trio and the inn musician are gone from every town, with the work sounds they made and the Town musicians volume slider (an older options file still loads). The quests' named people stay, standing at their posts with a plain idle: Maren Holt and Tobin Marsh at Millwrights' Crossing, Ysolde Varre at Valenport, Aldric Thorne at Oakhaven. Towns without one dress nobody. The player's own bard songs are unchanged. Missing functions come next: town guards, vendors with a trading window, trainers, a banker and an innkeeper.
 

@@ -460,6 +460,11 @@ impl Front {
 
     /// "Entering the world": the loading screen goes up (on its own
     /// thread) and stays until the world shows.
+    /// The menu skin (lettering, pictures).
+    pub fn skin(&self) -> &UiSkin {
+        &self.skin
+    }
+
     pub fn show_loading(&self, world: &mut World, text: &str) {
         world.show_loading(crate::loading::screen(&self.skin, text));
     }
