@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.244 (2026-12-11)
+- **Faction clashes are close fights**: patrols are sent to meet only when they are at most 3 levels apart, and each side's mob levels step up to 2 towards the other. Blood-Fang war parties are bigger and the Iron Tusk level floors lower. PC run at the Red Crags: the Blood-Fang war party beat four Iron Tusk outriders and lost two of its own, over about two minutes.
+- **Bandits round their fire**: camp folk take spots away from each other instead of crowding one side, and name labels over a crowd stack instead of covering each other (Engine 0.268).
+- **Cliff-Bandits wear dyed tunics** (red, green, slate, charcoal): the tan ones read as bare skin by firelight.
+
 ## 0.243 (2026-12-11)
 - **Named rares, two per alpha region, with their own loot** (world population plan, wave 6): Old Greymane and Sir Aldric the Unburied on the Suncoast, Tuskmother Brindle and Silent Moll in Brambleford, Widow Nettlecoil and Hollowfang in the Pineward, Gnarljaw and Amber-Eye on the Amber, Cackling Mazra and Redstinger in the Red Crags, Scarmane and The Grey Gaze on the Bloodsteppe, King Gnawbone and Old Mange in Valenport (`data/world/veridia/rares.json`). Each takes one ordinary mob's spot in a planned camp and comes instead of it now and then: 10% each time that mob comes back, and 10% when the camp wakes, rolled at most once per half hour. It stays until it is killed. A named is 1.3x its kind's size, sits at the top of its region's level band and has more health and damage, and drops an item of its own with its own signature aspect (14 new seeded items). Report `named_up`. PC shot: Cackling Mazra with her war-hyenas at the Ochre Springs at dusk.
 

@@ -2046,7 +2046,7 @@
       "name": "Iron Tusk outrider",
       "family": "humanoid",
       "levels": [
-        5,
+        4,
         20
       ],
       "rank": "standard",
@@ -2062,7 +2062,7 @@
       "name": "Iron Tusk bowman",
       "family": "humanoid_archer",
       "levels": [
-        5,
+        4,
         20
       ],
       "rank": "standard",
@@ -2077,7 +2077,7 @@
       "name": "Iron Tusk war-shaman",
       "family": "humanoid_healer",
       "levels": [
-        8,
+        5,
         20
       ],
       "rank": "standard",
