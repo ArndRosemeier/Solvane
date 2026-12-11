@@ -747,16 +747,60 @@ impl CreatureModels {
         looks: CreatureLooks,
         creatures: &[String],
     ) -> EngineResult<Self> {
-        let mut models = BTreeMap::new();
+        // Every model once, in the order the creatures name them.
+        let mut ids: Vec<&String> = Vec::new();
         for c in creatures {
             for id in looks.models_of(c).map_err(bad)? {
-                if models.contains_key(id) {
-                    continue;
+                if !ids.contains(&id) {
+                    ids.push(id);
                 }
+            }
+        }
+        // Read and parsed on several threads (one by one it took 9 s on the
+        // laptop, before the world shows).
+        let load = |id: &String| {
+            let ml = &looks.models[id];
+            let path = ml.path(id, dir, licensed);
+            let root = if ml.file.is_some() { licensed } else { dir };
+            AnimatedModel::load_with(&path, root, &EngineLimits::default())
+        };
+        let workers = std::thread::available_parallelism()
+            .map_or(4, |n| n.get())
+            .clamp(1, 8)
+            .min(ids.len().max(1));
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        let mut loaded: Vec<Option<EngineResult<AnimatedModel>>> =
+            (0..ids.len()).map(|_| None).collect();
+        std::thread::scope(|scope| {
+            let jobs: Vec<_> = (0..workers)
+                .map(|_| {
+                    scope.spawn(|| {
+                        let mut done = Vec::new();
+                        loop {
+                            let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                            let Some(id) = ids.get(i) else { break };
+                            done.push((i, load(id)));
+                        }
+                        done
+                    })
+                })
+                .collect();
+            for job in jobs {
+                let done = job
+                    .join()
+                    .map_err(|_| bad("a creature model thread panicked"))?;
+                for (i, m) in done {
+                    loaded[i] = Some(m);
+                }
+            }
+            Ok::<(), engine::EngineError>(())
+        })?;
+        let mut models = BTreeMap::new();
+        for (id, model) in ids.into_iter().zip(loaded) {
+            {
                 let ml = &looks.models[id];
-                let path = ml.path(id, dir, licensed);
-                let root = if ml.file.is_some() { licensed } else { dir };
-                let mut model = AnimatedModel::load_with(&path, root, &EngineLimits::default())?;
+                let mut model =
+                    model.ok_or_else(|| bad(format!("creature model {id} not loaded")))??;
                 if let Some(t) = ml.tint {
                     darken(&mut model, t);
                 }
