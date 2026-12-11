@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.279 (2026-12-11)
+- **Fix: a new orc's game stopped at Grom-Vash** ("uzga_hidecutter stands at the workshop:2 of grom_vash, which has none"). Planned on its real mesa, Grom-Vash has one workshop, not the seven it has on flat ground. By construction now: a post like `workshop:2` in a town with fewer of that kind wraps round, and the second person stands on the other side of the same door (only a town with none of the kind has no post). The tests that check every person's and guard's post now plan the towns exactly as the game does (the patch set into the continent with its region recipes and dungeons, `land::game_continent`), and check that a town's people stand apart.
+- **Vendors who also have work or something to talk about** get a "Talk to ..." button in their trading window (Arnd: Odran Flint opened the trade window but no quests). Odran himself only trades; the journal now says that vendors trade and that one with work has the button.
+
 ## 0.278 (2026-12-11)
 - **The window keeps answering while a new character enters the world.** The play used to be made ready on the main thread: about 4 s for an orc and up to 8 s for a human starting at Valenport on the laptop. Windows marks a window "Not Responding" after 5 s. Now that work runs on its own thread, while the loading view and the travel song go on. On NIGHTSTAR, warm starts of a human at Valenport and of an orc at Grom-Vash never showed "Not Responding". The front demo takes `SOLVANE_FRONT_PEOPLE` and `SOLVANE_FRONT_CLASS`.
 
