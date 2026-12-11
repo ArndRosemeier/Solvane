@@ -662,6 +662,14 @@ impl QuestBook {
         self.people.get(id).map(|&i| &self.file.people[i])
     }
 
+    /// The person has something to talk about: topics to ask after, or a
+    /// quest they give or take back. A vendor with none only trades.
+    pub fn has_talk(&self, id: &str) -> bool {
+        self.person(id).is_some_and(|p| !p.topics.is_empty())
+            || (self.file.quests.iter())
+                .any(|q| q.giver == id || q.turn_in.as_deref() == Some(id))
+    }
+
     pub fn quest(&self, id: &str) -> Option<&QuestDef> {
         self.quests.get(id).map(|&i| &self.file.quests[i])
     }

@@ -25,7 +25,6 @@ use engine::prelude::*;
 use engine::ui_skin::ButtonKind;
 use solvane_areas::continent::Continent;
 use solvane_areas::destinations::{Destinations, Starts};
-use solvane_areas::dungeon::Warren;
 use solvane_areas::Area;
 use solvane_game::bard_music::{BardMusic, Heard};
 use solvane_game::bodies::{self, con_color, CreatureModels, PlayerRig};
@@ -1414,7 +1413,7 @@ fn start_play(
     };
     // A guest's world is the host's: it arrives over the wire.
     let joining = matches!(coop, Coop::Join(_)) || guest_demo;
-    let area = Arc::new(Area::load(&land::areas_dir(), "suncoast_patch").map_err(bad)?);
+    let area = land::game_area()?;
     // The continent the patch is set into (world plan W1): the land beyond it.
     let continent_id = area
         .map
@@ -1422,22 +1421,9 @@ fn start_play(
         .as_deref()
         .unwrap_or("veridia")
         .to_lowercase();
-    let base_continent = land::continent(
-        &root().join("../data"),
-        // The map names it for the HUD ("Veridia"); its folder is lower case
-        // (Linux file names are case-sensitive).
-        &continent_id,
-        Some(area.clone()),
-        8.0,
-    )?
-    // The dungeons carved into it (data/dungeons): the Gnollcrag Warrens.
-    .with_dungeons(
-        Warren::load_all(&root().join("../data/dungeons"))
-            .map_err(bad)?
-            .into_iter()
-            .map(Arc::new)
-            .collect(),
-    );
+    // The land the game plays on: the patch set into its continent, the
+    // dungeons carved into it (data/dungeons: the Gnollcrag Warrens).
+    let base_continent = land::game_continent(&root().join("../data"), area.clone(), 8.0)?;
     startup_mark("continent");
     let pockets_plan = Arc::new(
         solvane_areas::pockets::PocketPlan::load(
@@ -3273,8 +3259,12 @@ fn start_play(
                 prefs.borrow_mut().ui.show();
             }
             // The talk key by a vendor opens their wares; by anyone else, a talk.
+            // (Talking with a vendor, from their window's Talk button, the
+            // key belongs to the talk.)
+            let talking = quest_ui.talking_to().is_some() && quest_ui.talking_to() == talk_near.as_deref();
             let vendor_near = (talk_near.as_deref())
-                .filter(|id| quest_book.person(id).is_some_and(|p| p.trade.is_some()));
+                .filter(|id| quest_book.person(id).is_some_and(|p| p.trade.is_some()))
+                .filter(|_| !talking);
             if trade_ui.keys(&frame.input, frame.ui.ctx(), vendor_near, keys.get(Action::Talk))
                 && trade_ui.open().is_some()
             {
@@ -3295,7 +3285,7 @@ fn start_play(
             ) {
                 session.act(&mut host, who, i);
             }
-            let speak_near = talk_near.as_deref().filter(|_| vendor_near.is_none());
+            let speak_near = talk_near.as_deref().filter(|_| vendor_near.is_none() || talking);
             wonders_ui.keys(&frame.input, frame.ui.ctx(), keys.get(Action::Wonders));
             for i in quest_ui.keys(
                 &frame.input,
@@ -5213,8 +5203,10 @@ fn start_play(
         }
         // The trading window: shut when its vendor is out of reach (or the
         // player died); otherwise their table laid out and drawn.
+        let talking = quest_ui.talking_to().is_some() && quest_ui.talking_to() == talk_near.as_deref();
         let vendor_near = (talk_near.as_deref())
             .filter(|id| quest_book.person(id).is_some_and(|p| p.trade.is_some()))
+            .filter(|_| !talking)
             .map(str::to_string);
         // A trade with another player: the asking card, or the open table
         // (which shuts a vendor's window and the bags).
@@ -5264,7 +5256,7 @@ fn start_play(
             .filter(|_| !inv_ui.open && trade_ui.open().is_none() && !exchanging)
         {
             let (log, level) = (p.kit.quests.clone(), p.kit.level);
-            let speak_near = talk_near.as_deref().filter(|_| vendor_near.is_none());
+            let speak_near = talk_near.as_deref().filter(|_| vendor_near.is_none() || talking);
             for i in quest_ui.draw(frame, &quest_book, &log, level, speak_near) {
                 session.act(&mut host, who, i);
             }
