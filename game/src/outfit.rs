@@ -426,6 +426,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: 7000 ms here, over the 100 ms fast-test limit"]
     fn a_plate_kit_wears_plate_and_the_base_outfit_fills_the_rest() {
         let rules = Box::leak(Box::new(Rules::load(game().join("../data")).unwrap()));
         let looks = ItemLooks::load(game().join("../data/looks/items.json")).unwrap();

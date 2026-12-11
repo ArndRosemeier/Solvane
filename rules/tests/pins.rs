@@ -185,6 +185,7 @@ fn pin_effects_are_applied_in_one_place() {
 /// mob in the open, in a sensible time (06 §1.2: "fair 1v1 duel").
 /// Watched red: with mob damage ×1.8 it fails (and the first mob curves left Bard at 0% at L10).
 #[test]
+#[ignore = "slow: 489 ms here, over the 100 ms fast-test limit"]
 fn pin_every_class_wins_even_fights() {
     let r = rules();
     for class in r.classes.keys() {
@@ -206,6 +207,7 @@ fn pin_every_class_wins_even_fights() {
 /// 06 §1.1: a Dungeon Boss is soloable 4-5 levels above it.
 /// Watched red: with boss health ×3 it fails.
 #[test]
+#[ignore = "slow: 322 ms here, over the 100 ms fast-test limit"]
 fn pin_bosses_are_soloable_five_levels_up() {
     let r = rules();
     for class in r.classes.keys() {
@@ -222,6 +224,7 @@ fn pin_bosses_are_soloable_five_levels_up() {
 /// with the player dead, not in a stalemate.
 /// Watched red: a flat level-delta table (no level advantage) makes it fail.
 #[test]
+#[ignore = "slow: 173 ms here, over the 100 ms fast-test limit"]
 fn pin_red_con_is_dangerous() {
     let r = rules();
     let (mut deaths, mut fights) = (0, 0);
@@ -294,6 +297,7 @@ fn pin_rarity_outweighs_three_item_levels_from_35() {
 /// makes, or combat balance and loot drift apart. Watched red: uncommon
 /// `attribute_share` 0.61 (the pass-1 assumption).
 #[test]
+#[ignore = "slow: 93 ms here, too close to the 100 ms fast-test limit"]
 fn pin_gear_model_matches_rolled_items() {
     let r = rules();
     for rarity in [
@@ -551,6 +555,7 @@ fn pin_triangle_math() {
 /// the pin measures damage and reach. Watched red with a +100% damage
 /// passive on the Shaman's Hex-Seer (185% of its damage).
 #[test]
+#[ignore = "slow: 15678 ms here, over the 100 ms fast-test limit"]
 fn pin_masteries_stay_modest() {
     let r = rules();
     let reach = |s: &DuelSpec| -> i32 {
@@ -795,6 +800,7 @@ fn pin_cc_level_caps_and_diminishing_returns() {
 /// 0.063: the dragon moved from Lv 58 to 59; with Resonance a warrior resists dragon
 /// fire better and already won 80% at 58 with iLvl 60 gear, too close to the 100% ceiling.
 #[test]
+#[ignore = "slow: 205 ms here, over the 100 ms fast-test limit"]
 fn pin_over_power_helps() {
     let r = rules();
     let mut s = spec("warrior", 60, Rank::Boss, 59, 1);
@@ -815,6 +821,7 @@ fn pin_over_power_helps() {
 /// a Standard of the player's level loses at least 75% of the time at Lv 20
 /// and 45. Watched red with the naga's first numbers (67% at Lv 45).
 #[test]
+#[ignore = "slow: 8270 ms here, over the 100 ms fast-test limit"]
 fn pin_every_family_is_a_fair_even_fight() {
     let r = rules();
     for f in &r.mobs.families {
@@ -841,6 +848,7 @@ fn pin_every_family_is_a_fair_even_fight() {
 /// (Exquisite iLvl 66). At least 10 of 14 classes win 70%+ (Sovereigns 7).
 /// Watched red with Vaelryx's damage back at 1.0 (0 of 14).
 #[test]
+#[ignore = "slow: 18196 ms here, over the 100 ms fast-test limit"]
 fn pin_named_bosses_are_soloable() {
     let r = rules();
     for b in &r.bestiary.bosses {
@@ -875,6 +883,7 @@ fn pin_named_bosses_are_soloable() {
 /// The knob is `combat.json` power (flat multipliers on all player and all mob power).
 /// Watched red with power.mob.damage back at 1.0 (a Ranger at L20 survives an add 10% of the time).
 #[test]
+#[ignore = "slow: 2747 ms here, over the 100 ms fast-test limit"]
 fn pin_players_have_an_edge() {
     let r = rules();
     let n = r.classes.len() as f64;

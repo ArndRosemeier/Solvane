@@ -1200,6 +1200,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: 604 ms here, over the 100 ms fast-test limit"]
     fn every_kind_lives_within_reach_of_the_start() {
         use solvane_areas::world::WorldMap;
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));

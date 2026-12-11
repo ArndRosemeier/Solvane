@@ -11,6 +11,7 @@ fn data() -> PathBuf {
 }
 
 #[test]
+#[ignore = "slow: 1893 ms here, over the 100 ms fast-test limit"]
 fn gnollcrag_warrens_fits_its_hill() {
     let w = Warren::load(&data().join("dungeons"), "gnollcrag_warrens").expect("warren");
     let map = WorldMap::load(&data(), "veridia").expect("map");
@@ -122,6 +123,7 @@ fn the_mouth_is_cut_to_its_doorway() {
 /// middle of the chamber it opens into, a lane a character and the camera
 /// behind it need stays open.
 #[test]
+#[ignore = "slow: up to 83 ms here, too close to the 100 ms fast-test limit"]
 fn the_dug_rock_leaves_every_way_open() {
     use solvane_areas::dungeon::PieceKind;
     let w = Warren::load(&data().join("dungeons"), "gnollcrag_warrens").unwrap();

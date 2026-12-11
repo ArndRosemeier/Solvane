@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.273 (2026-12-11)
+- **Fast tests are 100 ms or less** (Arnd's rule, before the 2 minute rule): every test over it is slow (`#[ignore = "slow: ..."]`) and runs only when Arnd starts or approves it. 89 tests moved (those over or near 100 ms, and those that need a shared continent or world life plan taking 0.4 to 2.4 s to build); 267 fast tests run in about 1 s. `tools/fast_tests.py` is what CI runs: it times each test on its own and fails any over 100 ms. CI builds the game and Engine at opt-level 0, skips the examples (the slow job builds them and runs every test) and checks out 0.77 GB instead of 1.25 GB: a whole run takes about 2 minutes, also after an Engine pin bump.
+
 ## 0.272 (2026-12-11)
 - **Cave walls and floors without a grid** (Arnd): Engine 0.283 lays the rock under the land down by hex tiling, each cell at its own place (and on floors its own turn), blended at the edges, so neither the floor nor the bedded walls show a grid of repeats. The cave floor tile is 3 m.
 - **Litter on the Gnollcrag floors**: chips, rubble and fallen blocks thicker by the walls, bones and skulls in the chambers, placed by rule along every tunnel and chamber (`areas::litter`), kept clear of props, lights and bridge ends; blocks are solid.
