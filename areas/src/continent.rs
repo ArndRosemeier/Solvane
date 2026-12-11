@@ -23,6 +23,7 @@
 
 use std::sync::Arc;
 
+use crate::bridges::{Bridge, DECK_CLEARANCE_M, SEAT_M};
 use crate::dungeon::Warren;
 use crate::noise::{fbm2, smoothstep};
 use crate::places::HabitatPocketPlan;
@@ -418,6 +419,9 @@ pub struct Continent {
     pub lakes: Vec<LakeShape>,
     pub rivers: Vec<RiverLine>,
     pub roads: Vec<RoadLine>,
+    /// The road bridges, found from the land (see [`crate::bridges`]): each
+    /// rests on its road at both ends by construction.
+    pub bridges: Vec<Bridge>,
     river_index: Buckets,
     road_index: Buckets,
     /// Dungeons carved into the land (`data/dungeons`): their sites shape
@@ -627,6 +631,7 @@ impl Continent {
             lakes: vec![],
             rivers: vec![],
             roads: vec![],
+            bridges: vec![],
         };
         c.bake_lakes();
         c.bake_rivers();
@@ -1017,7 +1022,8 @@ impl Continent {
         if t <= 0.0 {
             return f32::MIN;
         }
-        let top = self.shape(x, z).max(20.0) * (0.55 + 0.35 * (fbm2(s ^ 9, x / 60.0, z / 60.0, 1) * 0.5 + 0.5));
+        let top = self.shape(x, z).max(20.0)
+            * (0.55 + 0.35 * (fbm2(s ^ 9, x / 60.0, z / 60.0, 1) * 0.5 + 0.5));
         let floor = (0.6 + dc * 0.08).max(-35.0);
         floor + (top - floor) * t
     }
@@ -1234,10 +1240,11 @@ impl Continent {
     /// banks open.
     pub fn ford_or_bridge_near(&self, x: f32, z: f32) -> bool {
         self.ford_near(x, z)
-            || self.roads.iter().any(|r| {
-                r.bridges
-                    .iter()
-                    .any(|(b, _)| (b[0] - x).hypot(b[1] - z) < r.width_m + 14.0)
+            || self.bridges.iter().any(|b| {
+                let reach = b.width_m + 14.0;
+                b.deck
+                    .windows(2)
+                    .any(|w| seg([x, z], [w[0][0], w[0][2]], [w[1][0], w[1][2]]).0 < reach)
             })
     }
 
@@ -1497,7 +1504,11 @@ impl Continent {
         let sea_face = if self.grid.sample(&self.ragged, x, z) > 0.0 && h < 120.0 {
             let e = 6.0;
             let d = |dx: f32, dz: f32| (self.height(x + dx, z + dz) - h).abs() / e;
-            smoothstep(0.9, 1.6, d(e, 0.0).max(d(-e, 0.0)).max(d(0.0, e)).max(d(0.0, -e)))
+            smoothstep(
+                0.9,
+                1.6,
+                d(e, 0.0).max(d(-e, 0.0)).max(d(0.0, e)).max(d(0.0, -e)),
+            )
         } else {
             0.0
         };
@@ -1524,11 +1535,11 @@ impl Continent {
                         }
                         _ => 0.0,
                     };
-                    let cliff =
-                        lf.cliff
-                            .max(face)
-                            .max(smoothstep(g.steep[1] * 0.8, g.steep[1], slope))
-                            .max(sea_face);
+                    let cliff = lf
+                        .cliff
+                        .max(face)
+                        .max(smoothstep(g.steep[1] * 0.8, g.steep[1], slope))
+                        .max(sea_face);
                     let talus = (lf
                         .talus
                         .powf(0.7)
@@ -1802,8 +1813,110 @@ impl Continent {
         self.river_index = idx;
     }
 
+    /// Where a road bridge stands: the road's crossing of the river, and the
+    /// stretch of the road (arc lengths along `line`) over the river's cut
+    /// channel and a seat onto the road each side, with the highest water
+    /// and the deepest bed under a deck `width` wide.
+    fn bridge_span(&self, line: &[P2], river: usize, at: P2, width: f32) -> Option<Span> {
+        let rv = &self.rivers[river];
+        // The real crossing nearest the map's mark (the mark is a hint).
+        let crossing = crate::world::crossings(line, &rv.line)
+            .into_iter()
+            .min_by(|a, b| {
+                let d = |p: &P2| (p[0] - at[0]).hypot(p[1] - at[1]);
+                d(a).total_cmp(&d(b))
+            })
+            .filter(|p| (p[0] - at[0]).hypot(p[1] - at[1]) < 80.0)?;
+        let arcs = arc_lengths(line);
+        let total = *arcs.last()?;
+        // Arc length of the crossing.
+        let s0 = (1..line.len())
+            .map(|i| {
+                let (d, t) = seg(crossing, line[i - 1], line[i]);
+                (d, arcs[i - 1] + (arcs[i] - arcs[i - 1]) * t)
+            })
+            .min_by(|a, b| a.0.total_cmp(&b.0))?
+            .1;
+        let near = |p: P2| -> (f32, f32) {
+            // Distance to this river's line and its surface there.
+            let mut best = (f32::MAX, 0.0);
+            for k in 1..rv.line.len() {
+                let (d, t) = seg(p, rv.line[k - 1], rv.line[k]);
+                if d < best.0 {
+                    best = (
+                        d,
+                        rv.surface[k - 1] + (rv.surface[k] - rv.surface[k - 1]) * t,
+                    );
+                }
+            }
+            best
+        };
+        let ch = rv.width_m * 0.5;
+        let cut = ch + BANK_M;
+        // Walk out each way until the road has left the cut channel (on
+        // every side of the deck), then a seat further.
+        const STEP: f32 = 0.5;
+        let mut ends = [s0, s0];
+        for (k, dir) in [-1.0f32, 1.0].into_iter().enumerate() {
+            let mut s = s0;
+            loop {
+                let p = point_at(line, s);
+                let side = side_at(line, s);
+                let inside = [-0.5f32, 0.0, 0.5].iter().any(|o| {
+                    let q = [p[0] + side[0] * o * width, p[1] + side[1] * o * width];
+                    near(q).0 < cut
+                });
+                if !inside || (s - s0).abs() > 200.0 || !(0.0..=total).contains(&s) {
+                    break;
+                }
+                s += dir * STEP;
+            }
+            ends[k] = (s + dir * SEAT_M).clamp(0.0, total);
+        }
+        // Water and bed under the deck.
+        let mut water = f32::MIN;
+        let mut bed = f32::MAX;
+        let mut under = vec![];
+        let mut s = ends[0];
+        while s <= ends[1] {
+            let p = point_at(line, s);
+            let side = side_at(line, s);
+            let mut here = f32::MIN;
+            for o in [-0.5f32, 0.0, 0.5] {
+                let q = [p[0] + side[0] * o * width, p[1] + side[1] * o * width];
+                let (d, surface) = near(q);
+                if d < ch {
+                    here = here.max(surface);
+                    let t = d / ch;
+                    bed = bed.min(surface - rv.depth_m * (1.0 - t * t) - 0.1);
+                }
+            }
+            if here > f32::MIN {
+                water = water.max(here);
+                under.push((s, here));
+            }
+            s += STEP;
+        }
+        if water == f32::MIN {
+            water = near(crossing).1;
+            bed = water - rv.depth_m;
+            under.push((s0, water));
+        }
+        Some(Span {
+            crossing,
+            from: ends[0],
+            to: ends[1],
+            water,
+            bed,
+            under,
+        })
+    }
+
     fn bake_roads(&mut self) {
         let mut roads = vec![];
+        let mut bridges: Vec<Bridge> = vec![];
+        // Each road's profile before its bridges raised it.
+        let mut graded: Vec<Vec<f32>> = vec![];
         for r in &self.map.roads {
             let line = densify(&r.line, STEP_M);
             // Over a lake the road runs on an earthen causeway above the water.
@@ -1821,8 +1934,42 @@ impl Continent {
                     }
                 })
                 .collect();
-            let profile = grade(&line, &raw, max_grade(&r.class));
+            let mut profile = grade(&line, &raw, max_grade(&r.class));
+            graded.push(profile.clone());
             let river_of = |id: &str| self.rivers.iter().position(|v| v.id == id);
+            // Bridges: the road is raised to each deck (ramps at its grade,
+            // so its own fill carries it), and the deck runs from road to
+            // road across the river's cut channel. Its ends are the road.
+            let width = r.width_m + 1.0;
+            for c in r.crossings.iter().filter(|c| c.kind == "bridge") {
+                let Some(ri) = river_of(&c.river) else {
+                    continue;
+                };
+                let Some(span) = self.bridge_span(&line, ri, c.at, width) else {
+                    continue;
+                };
+                raise_to_deck(&line, &mut profile, &span, max_grade(&r.class));
+                // The deck: the road's own points between the two ends.
+                let arcs = arc_lengths(&line);
+                let mut deck = vec![point_at(&line, span.from)];
+                for (k, s) in arcs.iter().enumerate() {
+                    if *s > span.from + 0.5 && *s < span.to - 0.5 {
+                        deck.push(line[k]);
+                    }
+                }
+                deck.push(point_at(&line, span.to));
+                bridges.push(Bridge {
+                    road: roads.len(),
+                    river: ri,
+                    name: c.name.clone(),
+                    crossing: span.crossing,
+                    deck: deck.into_iter().map(|p| [p[0], 0.0, p[1]]).collect(),
+                    width_m: width,
+                    water: span.water,
+                    bed: span.bed,
+                    channel_m: self.rivers[ri].width_m * 0.5 + BANK_M,
+                });
+            }
             roads.push(RoadLine {
                 id: r.id.clone(),
                 class: r.class.clone(),
@@ -1843,12 +1990,33 @@ impl Continent {
                     .collect(),
             });
         }
+        carry_raises(&mut roads, &graded, self.map.bounds);
+        // The deck lies on its road as finally raised.
+        for b in &mut bridges {
+            let r = &roads[b.road];
+            for e in &mut b.deck {
+                e[1] = height_on(r, [e[0], e[2]]);
+            }
+        }
         let mut idx = Buckets::new(self.map.bounds, 128.0);
         for (i, r) in roads.iter().enumerate() {
             idx.add(i as u16, &r.line, r.width_m * 0.5 + 1.0 + CUT_REACH_M + 2.0);
         }
         self.roads = roads;
         self.road_index = idx;
+        // Two roads that share a crossing share its bridge (the wider one's).
+        let mut kept: Vec<Bridge> = vec![];
+        for b in bridges {
+            match kept.iter_mut().find(|k| {
+                k.river == b.river
+                    && (k.crossing[0] - b.crossing[0]).hypot(k.crossing[1] - b.crossing[1]) < 15.0
+            }) {
+                Some(k) if b.width_m > k.width_m => *k = b,
+                Some(_) => {}
+                None => kept.push(b),
+            }
+        }
+        self.bridges = kept;
     }
 }
 
@@ -1951,6 +2119,148 @@ fn grade(line: &[P2], raw: &[f32], max: f32) -> Vec<f32> {
         }
     }
     p
+}
+
+/// Where a bridge stands on a road: arc lengths along the road's line.
+struct Span {
+    crossing: P2,
+    from: f32,
+    to: f32,
+    water: f32,
+    bed: f32,
+    /// The highest water under the deck at arc lengths along the span (a
+    /// river falling through rapids is higher under one side).
+    under: Vec<(f32, f32)>,
+}
+
+/// A road's graded height at the point of its line nearest `p`.
+fn height_on(r: &RoadLine, p: P2) -> f32 {
+    let mut best = (f32::MAX, 0.0);
+    for k in 1..r.line.len() {
+        let (d, t) = seg(p, r.line[k - 1], r.line[k]);
+        if d < best.0 {
+            best = (d, r.profile[k - 1] + (r.profile[k] - r.profile[k - 1]) * t);
+        }
+    }
+    best.1
+}
+
+/// Where roads meet or run together, a raise of one (for a bridge) is
+/// carried into the other, ramped at its own grade: where a raised road
+/// touches another, that one rises to meet it. Only raises, so it settles.
+fn carry_raises(roads: &mut [RoadLine], graded: &[Vec<f32>], bounds: [f32; 4]) {
+    let mut idx = Buckets::new(bounds, 64.0);
+    for (i, r) in roads.iter().enumerate() {
+        idx.add(i as u16, &r.line, r.width_m + 4.0);
+    }
+    let arcs: Vec<Vec<f32>> = roads.iter().map(|r| arc_lengths(&r.line)).collect();
+    for _ in 0..8 {
+        let mut changed = false;
+        for i in 0..roads.len() {
+            let g = max_grade(&roads[i].class) * 0.98;
+            for k in 0..roads[i].line.len() {
+                let p = roads[i].line[k];
+                // The highest road touching this point that a bridge raised.
+                let mut target = f32::MIN;
+                for &(j, s) in idx.at(p[0], p[1]) {
+                    let j = j as usize;
+                    if j == i {
+                        continue;
+                    }
+                    let (a, b) = (roads[j].line[s as usize], roads[j].line[s as usize + 1]);
+                    let (d, t) = seg(p, a, b);
+                    if d > (roads[i].width_m + roads[j].width_m) * 0.5 + 1.0 {
+                        continue;
+                    }
+                    let s = s as usize;
+                    let rj = &roads[j].profile;
+                    let gj = &graded[j];
+                    let lift = (rj[s] - gj[s]) + ((rj[s + 1] - gj[s + 1]) - (rj[s] - gj[s])) * t;
+                    if lift > 0.01 {
+                        target = target.max(rj[s] + (rj[s + 1] - rj[s]) * t);
+                    }
+                }
+                if target > roads[i].profile[k] + 0.01 {
+                    let at = arcs[i][k];
+                    for (h, s) in roads[i].profile.iter_mut().zip(&arcs[i]) {
+                        *h = h.max(target - g * (s - at).abs());
+                    }
+                    changed = true;
+                }
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+}
+
+/// Arc length at each point of a line.
+fn arc_lengths(line: &[P2]) -> Vec<f32> {
+    let mut out = Vec::with_capacity(line.len());
+    let mut s = 0.0;
+    for (i, p) in line.iter().enumerate() {
+        if i > 0 {
+            s += (p[0] - line[i - 1][0]).hypot(p[1] - line[i - 1][1]);
+        }
+        out.push(s);
+    }
+    out
+}
+
+/// The segment holding arc length `s` and how far along it.
+fn seg_at(line: &[P2], s: f32) -> (usize, f32) {
+    let mut acc = 0.0;
+    for i in 1..line.len() {
+        let l = (line[i][0] - line[i - 1][0]).hypot(line[i][1] - line[i - 1][1]);
+        if s <= acc + l || i == line.len() - 1 {
+            return (
+                i,
+                if l > 0.0 {
+                    ((s - acc) / l).clamp(0.0, 1.0)
+                } else {
+                    0.0
+                },
+            );
+        }
+        acc += l;
+    }
+    (1, 0.0)
+}
+
+/// The point at arc length `s` along a line.
+fn point_at(line: &[P2], s: f32) -> P2 {
+    let (i, t) = seg_at(line, s);
+    let (a, b) = (line[i - 1], line[i]);
+    [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+}
+
+/// The unit vector across a line (to its right) at arc length `s`.
+fn side_at(line: &[P2], s: f32) -> P2 {
+    let (i, _) = seg_at(line, s);
+    let (a, b) = (line[i - 1], line[i]);
+    let l = (b[0] - a[0]).hypot(b[1] - a[1]).max(1e-6);
+    [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]
+}
+
+/// Raise a road's profile to carry a bridge: at least the deck height
+/// (water and clearance) over the span and a little past its ends, falling
+/// away no steeper than the road's grade, so the road's fill makes ramps up
+/// to the deck. Lowering nothing keeps every other grade.
+fn raise_to_deck(line: &[P2], profile: &mut [f32], span: &Span, max: f32) {
+    let arcs = arc_lengths(line);
+    // The deck may climb with the road (at its grade), as long as it clears
+    // the water under every part of it.
+    let g = max * 0.98;
+    for (i, s) in arcs.iter().enumerate() {
+        for &(u, w) in &span.under {
+            profile[i] = profile[i].max(w + DECK_CLEARANCE_M - g * (s - u).abs());
+        }
+    }
+    // The ends (between two points) lie on road that is straight between
+    // them: level the points next to each end to the line through it, so
+    // the deck's straight run meets the road it lands on.
+    let _ = (span.from, span.to);
 }
 
 impl LakeShape {

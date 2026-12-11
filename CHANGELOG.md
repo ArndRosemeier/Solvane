@@ -2,6 +2,17 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.255 (2026-12-11)
+- **Gnollcrag after Arnd's walk-through** (thread "Plan Solvane's dungeons"):
+  - **A rope bridge over the ravine** in front of the mouth: planks on two ropes, hand ropes on posts, walkable, the hand ropes keep walkers on it (`bridges` in the dungeon file; checks that both ends stand on the ground and the deck never runs in it).
+  - **A belt lantern** at the hip that swings as you move. It lights itself under the rock and at night (20:00 to 06:00) and goes out again in daylight; `L` turns it on or off by hand until the dark next comes or goes. Nobody gives up a hand for a torch.
+  - **Patrols underground**: three gnoll rounds walk the gorge, the cistern and the kennel on their own floors (`floors` on a dungeon patrol).
+  - **Rock that looks dug**: bedded and jointed walls with clefts, hard lumps and bays, passages that wander and swell, pillars of hard rock left standing in the big chambers (placed by hand where props stand). Tests keep every way open and props and gnolls clear of the pillars. Engine's 1 m voxels still smooth most of it; the cave rock's look is next.
+  - The minimap names the **Gnollcrag Warrens** while you are in it, instead of the region.
+
+## 0.254 (2026-12-11)
+- **Every bridge rests on its banks, by construction**: the bridge by the Gnollcrag Warrens floated 2 to 9 m over its road (the road was graded below the river and the deck was a flat slab at one height). Bridges are now found from the land: the road is raised to clear the water under every part of the deck (ramps at its own grade, carried into any road that joins it), the span runs from where the road leaves the river's cut channel on one side to the other, and the deck follows the road, so its ends are the road. Stone abutments fill the banks under each end, piers stand in the water, and each part has an exact body. A test checks every bridge of the world (`every_bridge_rests_on_its_banks`); `calibration/bridges` shoots any of them, with paint-over targets for the next look pass (arches, cutwaters).
+
 ## 0.253 (2026-12-11)
 - **A town's mesh memory really leaves, and painted ground is compressed** (Engine 0.272). On the laptop, about 2 GB of Valenport's mesh pages stayed alive after the town left, held by cached shadow views and draw lists. Those caches are now recorded anew when the mesh pool gives pages back. The painted ground layers (895 MiB on every run) are now stored as BC7, at a quarter of the size. The census gains `gpu_pages_live_mib`, which should match `gpu_geometry_mib`.
 

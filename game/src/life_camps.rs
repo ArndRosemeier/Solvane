@@ -312,7 +312,11 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
         sleeps: true,
         active: p.active,
         named: Vec::new(),
-        patrol: p.patrol.map(|(route, pause_s)| Patrol { route, pause_s }),
+        patrol: p.patrol.map(|(route, pause_s)| Patrol {
+            route,
+            pause_s,
+            floors: None,
+        }),
         mobs: p
             .mobs
             .into_iter()
