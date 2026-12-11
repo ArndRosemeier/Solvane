@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.251 (2026-12-11)
+- **One passage from the title room into the world**: the mouth in the title room's wall shows the loading screen's own passage (its stone, rune and moon-glass arches, paintings and light), drawn from the room's camera and cut to the mouth's outline; the 3D stub is gone. The camera turns to the mouth, flies in and the loading screen goes on with the same flight (same place, speed, lens, paintings and order), so nothing blends or changes at the cut. The mouth is wider and higher, the passage's own size. Engine 0.272: the paintings are read once and the loading screen has them on its first frame.
+
 ## 0.250 (2026-12-11)
 - **Material maps take a quarter of the video memory** (Engine 0.271): material sets, imported albedo and character maps are stored compressed (BC7), encoded on the GPU as they load; close up, stone looks the same. The `gpu memory` log line is now followed by `gpu memory by name:`, the largest groups of live buffers and textures, to find what still fills the laptop's 8 GB.
 

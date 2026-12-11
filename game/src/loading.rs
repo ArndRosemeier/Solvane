@@ -10,13 +10,20 @@
 //! skin's image cache, read on background threads), not with a 3D scene:
 //! the main thread is busy loading while it shows. The world is put
 //! together behind it and it fades out over the world (`World::hide_loading`).
+//!
+//! The same passage opens in the title room's wall ([`way_in`]): drawn by
+//! this code from the room's camera, cut to the mouth's outline, before
+//! the loading screen is up. The camera flies in through the mouth and the
+//! loading screen goes on with the same flight from [`Z_CUT`]: one passage,
+//! no second one to blend into. Its paintings are read once and shared with
+//! the loading screen's thread (`UiSkin::share_images`).
 
 use engine::egui::epaint::{Vertex, WHITE_UV};
 use engine::egui::{self, pos2, vec2, Align2, Color32, LayerId, Mesh, Pos2, Shape, Stroke};
 use engine::prelude::*;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex, OnceLock};
 
 /// Seconds of the arrival once the world is ready: the passage's end opens
 /// onto the world (drawn behind the screen by then) and the view rushes out
@@ -85,16 +92,22 @@ pub fn missing_files(root: &Path) -> Vec<PathBuf> {
 
 // ---- the passage, in metres; the eye at x 0, y 0, looking down +z ----
 
-/// Half the passage's width (the walls stand at x = ±HALF_W).
-const HALF_W: f32 = 2.0;
+/// Half the passage's width (the walls stand at x = ±HALF_W): the chord
+/// of the title room's mouth (11.25 degrees either side on its 10 m wall).
+pub const HALF_W: f32 = 1.9509;
 /// The floor, below the eye.
-const FLOOR: f32 = -1.55;
+pub const FLOOR: f32 = -1.55;
 /// Where the walls turn into the round vault (its centre's height).
-const SPRING: f32 = 1.3;
-/// One bay: an arch, then a painting on either wall.
+pub const SPRING: f32 = 1.3;
+/// One bay: an arch, then a painting on either wall. The passage starts at
+/// its mouth (z = 0, where the first arch's face stands).
 const BAY: f32 = 4.0;
 /// How fast the view flies down the passage (m/s).
-const SPEED: f32 = 1.5;
+pub const SPEED: f32 = 1.5;
+/// Where the loading screen takes the flight over (metres past the mouth):
+/// the way in from the title room ends here, at [`SPEED`], looking straight
+/// down the passage with the screen's own lens ([`cut_fov_deg`]).
+pub const Z_CUT: f32 = 2.0;
 /// Nearest and farthest drawn depth.
 const NEAR: f32 = 0.35;
 const FAR: f32 = 80.0;
@@ -254,6 +267,9 @@ fn profile() -> Profile {
 }
 
 /// The camera for one frame: where a point of the passage lands on screen.
+/// Points are given across the passage (x, y) and by their depth along it
+/// from the eye (z); the eye may stand off the passage's middle line and
+/// look another way (the title room's camera).
 struct View {
     c0: Pos2,
     focal: f32,
@@ -264,15 +280,224 @@ struct View {
     far: f32,
     /// The fog's depth scale: it thins on arrival, so the world shows.
     fog_m: f32,
+    /// The eye across the passage, and its right, up and forward.
+    eye: Vec2,
+    r: Vec3,
+    u: Vec3,
+    f: Vec3,
+    /// The nearest depth a point is drawn at (nearer ones are held there).
+    min_z: f32,
 }
 
 impl View {
+    fn rel(&self, p: Vec3) -> Vec3 {
+        Vec3::new(p.x - self.eye.x, p.y - self.eye.y, p.z)
+    }
+
+    /// How far ahead of the eye a point is, along its view.
+    fn depth(&self, p: Vec3) -> f32 {
+        self.rel(p).dot(self.f)
+    }
+
     fn at(&self, p: Vec3) -> Pos2 {
-        let z = p.z.max(NEAR * 0.5);
+        let d = self.rel(p);
+        let z = d.dot(self.f).max(self.min_z);
         let k = (z / 40.0).powi(2);
-        let x = p.x + self.bend.x * k;
-        let y = p.y + self.bend.y * k;
+        let x = d.dot(self.r) + self.bend.x * k;
+        let y = d.dot(self.u) + self.bend.y * k;
         self.c0 + vec2(x, -y) * (self.focal / z)
+    }
+}
+
+/// Where the passage's shapes go: straight to the screen, or (seen from the
+/// title room) cut to the mouth's outline first, so the room round it
+/// stays as it is.
+struct Pen {
+    painter: egui::Painter,
+    cut: Option<Cut>,
+}
+
+struct Cut {
+    /// The mouth on screen, its corners counter-clockwise as `inside` reads them.
+    poly: Vec<Pos2>,
+    bounds: egui::Rect,
+    tess: std::cell::RefCell<egui::epaint::Tessellator>,
+}
+
+impl Pen {
+    fn plain(ctx: &egui::Context) -> Pen {
+        Pen {
+            painter: ctx.layer_painter(LayerId::background()),
+            cut: None,
+        }
+    }
+
+    fn cut(ctx: &egui::Context, mut poly: Vec<Pos2>) -> Pen {
+        let area: f32 = (0..poly.len())
+            .map(|i| {
+                let (a, b) = (poly[i], poly[(i + 1) % poly.len()]);
+                a.x * b.y - b.x * a.y
+            })
+            .sum();
+        if area < 0.0 {
+            poly.reverse();
+        }
+        let tess = egui::epaint::Tessellator::new(
+            ctx.pixels_per_point(),
+            Default::default(),
+            ctx.fonts(|f| f.font_image_size()),
+            ctx.fonts(|f| f.texture_atlas().lock().prepared_discs()),
+        );
+        Pen {
+            painter: ctx.layer_painter(LayerId::background()),
+            cut: Some(Cut {
+                bounds: egui::Rect::from_points(&poly),
+                poly,
+                tess: std::cell::RefCell::new(tess),
+            }),
+        }
+    }
+
+    fn add(&self, shape: impl Into<Shape>) {
+        let shape = shape.into();
+        let Some(cut) = &self.cut else {
+            self.painter.add(shape);
+            return;
+        };
+        let rect = shape.visual_bounding_rect();
+        if !rect.intersects(cut.bounds) {
+            return;
+        }
+        if [
+            rect.left_top(),
+            rect.right_top(),
+            rect.left_bottom(),
+            rect.right_bottom(),
+        ]
+        .iter()
+        .all(|&p| cut.inside(p))
+        {
+            self.painter.add(shape);
+            return;
+        }
+        let mesh = match shape {
+            Shape::Mesh(m) => Arc::unwrap_or_clone(m),
+            other => {
+                let mut m = Mesh::default();
+                cut.tess.borrow_mut().tessellate_shape(other, &mut m);
+                m
+            }
+        };
+        let m = cut.mesh(&mesh);
+        if !m.indices.is_empty() {
+            self.painter.add(Shape::mesh(m));
+        }
+    }
+
+    fn line_segment(&self, points: [Pos2; 2], stroke: impl Into<Stroke>) {
+        self.add(Shape::LineSegment {
+            points,
+            stroke: stroke.into(),
+        });
+    }
+
+    fn circle_filled(&self, center: Pos2, radius: f32, color: Color32) {
+        self.add(Shape::circle_filled(center, radius, color));
+    }
+
+    fn rect_filled(&self, rect: egui::Rect, rounding: f32, color: Color32) {
+        self.add(Shape::rect_filled(rect, rounding, color));
+    }
+}
+
+impl Cut {
+    /// How far inside edge `i` a point is (negative: outside).
+    fn side(&self, i: usize, p: Pos2) -> f32 {
+        let (a, b) = (self.poly[i], self.poly[(i + 1) % self.poly.len()]);
+        (b - a).x * (p - a).y - (b - a).y * (p - a).x
+    }
+
+    fn inside(&self, p: Pos2) -> bool {
+        (0..self.poly.len()).all(|i| self.side(i, p) >= 0.0)
+    }
+
+    /// The part of `m` inside the outline (triangles cut along its edges;
+    /// texture places and colours carried along).
+    fn mesh(&self, m: &Mesh) -> Mesh {
+        let mut out = Mesh::with_texture(m.texture_id);
+        let mut cur: Vec<Vertex> = Vec::with_capacity(12);
+        let mut next: Vec<Vertex> = Vec::with_capacity(12);
+        // Which edges each point is outside of (once per point, not per
+        // triangle): a triangle outside one edge with all three corners is
+        // dropped, one inside with all three is kept whole.
+        let outside: Vec<u64> = m
+            .vertices
+            .iter()
+            .map(|v| {
+                (0..self.poly.len().min(64))
+                    .filter(|&e| self.side(e, v.pos) < 0.0)
+                    .fold(0u64, |acc, e| acc | 1 << e)
+            })
+            .collect();
+        for tri in m.indices.chunks_exact(3) {
+            let o = [tri[0], tri[1], tri[2]].map(|i| outside[i as usize]);
+            if o[0] & o[1] & o[2] != 0 {
+                continue;
+            }
+            let vs = [
+                m.vertices[tri[0] as usize],
+                m.vertices[tri[1] as usize],
+                m.vertices[tri[2] as usize],
+            ];
+            if o[0] | o[1] | o[2] == 0 {
+                let b = out.vertices.len() as u32;
+                out.vertices.extend_from_slice(&vs);
+                out.add_triangle(b, b + 1, b + 2);
+                continue;
+            }
+            cur.clear();
+            cur.extend_from_slice(&vs);
+            for e in 0..self.poly.len() {
+                next.clear();
+                for i in 0..cur.len() {
+                    let (p, q) = (cur[i], cur[(i + 1) % cur.len()]);
+                    let (dp, dq) = (self.side(e, p.pos), self.side(e, q.pos));
+                    if dp >= 0.0 {
+                        next.push(p);
+                    }
+                    if (dp >= 0.0) != (dq >= 0.0) {
+                        next.push(lerp_vertex(p, q, dp / (dp - dq)));
+                    }
+                }
+                std::mem::swap(&mut cur, &mut next);
+                if cur.len() < 3 {
+                    break;
+                }
+            }
+            if cur.len() >= 3 {
+                let b = out.vertices.len() as u32;
+                out.vertices.extend_from_slice(&cur);
+                for i in 1..cur.len() as u32 - 1 {
+                    out.add_triangle(b, b + i, b + i + 1);
+                }
+            }
+        }
+        out
+    }
+}
+
+fn lerp_vertex(a: Vertex, b: Vertex, k: f32) -> Vertex {
+    let c = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * k).round() as u8;
+    let (ca, cb) = (a.color.to_array(), b.color.to_array());
+    Vertex {
+        pos: a.pos + (b.pos - a.pos) * k,
+        uv: a.uv + (b.uv - a.uv) * k,
+        color: Color32::from_rgba_premultiplied(
+            c(ca[0], cb[0]),
+            c(ca[1], cb[1]),
+            c(ca[2], cb[2]),
+            c(ca[3], cb[3]),
+        ),
     }
 }
 
@@ -315,23 +540,120 @@ struct Shown {
     since: HashMap<usize, f32>,
 }
 
+/// Which painting hangs where: a different order each session, the same
+/// for the title room's mouth and the loading screen (and fixed in verify
+/// runs, so their frames stay the same).
+fn seed() -> u32 {
+    static SEED: OnceLock<u32> = OnceLock::new();
+    *SEED.get_or_init(|| {
+        if std::env::var_os("ENGINE_VERIFY").is_some() {
+            0
+        } else {
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs() as u32)
+                .unwrap_or(0)
+        }
+    })
+}
+
+/// The passage as the title room shows it: its own skin (the paintings
+/// decoded once, shared with the loading screen's thread) and when each
+/// painting first showed. The loading screen takes it over.
+struct Way {
+    skin: UiSkin,
+    shown: Arc<Mutex<Shown>>,
+}
+
+static WAY: Mutex<Option<Way>> = Mutex::new(None);
+
+fn with_way<R>(skin: &UiSkin, f: impl FnOnce(&Way) -> R) -> R {
+    let mut way = WAY.lock().unwrap_or_else(|e| e.into_inner());
+    let way = way.get_or_insert_with(|| Way {
+        // Its own memory (textures of the main thread's context), and the
+        // decoded pictures kept for the loading screen's first frame.
+        skin: skin.detached().share_images(),
+        shown: Arc::default(),
+    });
+    f(way)
+}
+
+/// Starts reading the passage's pictures (background threads), so the
+/// mouth and then the loading screen show them at once. Call it every
+/// frame while the title room is up.
+pub fn warm(ui: &UiFrame, skin: &UiSkin, time: f32) {
+    with_way(skin, |way| {
+        let s = ui.skin(&way.skin, time);
+        for (p, _) in PAINTINGS {
+            let _ = s.image_texture(p, 256.0, false);
+        }
+        let _ = s.image_texture(STONE, 256.0, true);
+    });
+}
+
+/// The title room is gone: its passage is let go (a loading screen that
+/// took it over keeps its own copy).
+pub fn forget_way() {
+    *WAY.lock().unwrap_or_else(|e| e.into_inner()) = None;
+}
+
+/// The camera that looks into the passage from the title room, in the
+/// passage's own frame (metres: x right across it as one looks in, y up
+/// from the loading view's eye height, z in from the mouth).
+#[derive(Clone, Copy, Debug)]
+pub struct WayCam {
+    pub eye: Vec3,
+    pub target: Vec3,
+    /// Vertical field of view (degrees).
+    pub fov_deg: f32,
+}
+
+/// The loading screen's lens for a window `w` x `h`: the field of view the
+/// way in must end with, so the cut does not show.
+pub fn cut_fov_deg(w: f32, h: f32) -> f32 {
+    let focal = h.max(w * 0.5) * 0.78;
+    2.0 * (0.5 * h / focal.max(1.0)).atan().to_degrees()
+}
+
+/// Draws the passage behind the title room's mouth, seen by `cam`, over
+/// the room (only inside the mouth's outline while the camera is in the
+/// room). Nothing when the mouth is out of view.
+pub fn way_in(ui: &UiFrame, skin: &UiSkin, cam: WayCam, time: f32) {
+    with_way(skin, |way| {
+        let size = ui.ctx().screen_rect().size();
+        let f = (cam.target - cam.eye).normalize_or_zero();
+        if f == Vec3::ZERO || size.y <= 0.0 {
+            return;
+        }
+        let r = Vec3::Y.cross(f).normalize_or_zero();
+        let focal = 0.5 * size.y / (cam.fov_deg.to_radians() * 0.5).tan().max(1e-3);
+        let eye = Lens {
+            eye: cam.eye,
+            f,
+            r,
+            u: f.cross(r),
+            focal,
+            portal: true,
+        };
+        draw(ui, &way.skin, eye, time, 0.0, 0.0, "", 0.0, &way.shown);
+    });
+}
+
 /// The loading screen with `text` under the passage, in the menu skin.
+/// After the title room's way in it goes on with that passage (same
+/// pictures, same order, already read).
 pub fn screen(skin: &UiSkin, text: impl Into<String>) -> LoadingScreen {
     let text = text.into();
-    // A different first painting each time (the same in verify runs, so
-    // their frames stay the same).
-    let seed = if std::env::var_os("ENGINE_VERIFY").is_some() {
-        0
-    } else {
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_secs() as u32)
-            .unwrap_or(0)
+    let way = WAY.lock().unwrap_or_else(|e| e.into_inner());
+    let (skin, shown) = match way.as_ref() {
+        Some(w) => (w.skin.clone(), w.shown.clone()),
+        None => (skin.clone(), Arc::default()),
     };
-    let shown = Mutex::new(Shown::default());
+    drop(way);
+    let start = Mutex::new(None);
     let pics: Vec<&str> = PAINTINGS.iter().map(|(p, _)| *p).collect();
-    LoadingScreen::new(move |ui, f| paint(ui, f, &text, seed, &shown))
-        .skin(skin)
+    LoadingScreen::new(move |ui, f| paint(ui, f, &text, &start, &shown))
+        .skin(&skin)
         .clear(rgb(16, 14, 44))
         .images(&pics, false)
         .images(&[STONE], true)
@@ -340,37 +662,126 @@ pub fn screen(skin: &UiSkin, text: impl Into<String>) -> LoadingScreen {
 /// Paints one frame of the screen (on its own thread, or on the main one
 /// while it fades). `f.progress` 0..1 fills the bar under the text;
 /// `f.alpha` fades the whole view (1 while loading, down to 0 as the world
-/// shows).
-fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str, seed: u32, shown: &Mutex<Shown>) {
-    let progress = f.progress;
+/// shows). `start`: the screen's first frame's time.
+fn paint(
+    ui_frame: &UiFrame,
+    f: &LoadingFrame,
+    text: &str,
+    start: &Mutex<Option<f32>>,
+    shown: &Mutex<Shown>,
+) {
     // While loading f.alpha is 1; once the world is ready it falls to 0
     // over FADE_S: the arrival. The passage stays solid round its open
     // end (the world shows through that), the words fade quickly.
     let arrive = (1.0 - f.alpha).clamp(0.0, 1.0);
+    let t = f.time;
+    let t0 = *start
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get_or_insert(t);
+    let size = ui_frame.ctx().screen_rect().size();
+    // The flight goes on from where the way in left it.
+    let eye = Lens {
+        eye: Vec3::new(0.0, 0.0, Z_CUT + (t - t0) * SPEED + arrival_push(arrive)),
+        f: Vec3::Z,
+        r: Vec3::X,
+        u: Vec3::Y,
+        focal: size.y.max(size.x * 0.5) * 0.78,
+        portal: false,
+    };
+    let words = ((t - t0) / 0.8).clamp(0.0, 1.0) * (1.0 - arrive * 4.0).max(0.0);
+    draw(
+        ui_frame, f.skin, eye, t, arrive, f.progress, text, words, shown,
+    );
+}
+
+/// Where the passage is seen from: the eye (passage frame, z from the
+/// mouth), its forward, right and up, the lens's focal length in points.
+/// `portal`: seen from the title room, cut to the mouth.
+struct Lens {
+    eye: Vec3,
+    f: Vec3,
+    r: Vec3,
+    u: Vec3,
+    focal: f32,
+    portal: bool,
+}
+
+/// One frame of the passage: seen through `lens`, `arrive` 0..1 into the
+/// arrival, the bar at `progress`, `text` faded by `words`.
+#[allow(clippy::too_many_arguments)]
+fn draw(
+    ui_frame: &UiFrame,
+    skin: &UiSkin,
+    lens: Lens,
+    t: f32,
+    arrive: f32,
+    progress: f32,
+    text: &str,
+    words: f32,
+    shown: &Mutex<Shown>,
+) {
     if arrive >= 1.0 {
         return;
     }
     let alpha = 1.0;
-    let words = (1.0 - arrive * 4.0).max(0.0);
     let ctx = ui_frame.ctx();
     let screen = ctx.screen_rect();
-    let painter = ctx.layer_painter(LayerId::background());
-    let t = f.time;
     let size = screen.size();
     let c0 = screen.center();
-    let skin_ui = ui_frame.skin(f.skin, t);
-    let travel = t * SPEED + arrival_push(arrive);
-    let view = View {
+    let skin_ui = ui_frame.skin(skin, t);
+    // Distances below are from the eye along the passage (z) and across
+    // it from the eye's line (x, y): the view turns them to the screen.
+    let travel = lens.eye.z;
+    // How far in the eye is: the passage's own feel (its bend, the mist
+    // bank by the eye, the dark rim) grows as it flies in.
+    let inside = {
+        let k = ((travel + 1.0) / (Z_CUT + 4.0)).clamp(0.0, 1.0);
+        k * k * (3.0 - 2.0 * k)
+    };
+    // Seen from the room until the eye is through the mouth.
+    let portal = lens.portal && travel < -0.05;
+    let mut view = View {
         c0,
-        focal: size.y.max(size.x * 0.5) * 0.78,
+        focal: lens.focal,
         // The bend straightens on arrival, so the way out is ahead.
-        bend: Vec2::new((t * 0.21).sin() * 1.6, (t * 0.16).cos() * 0.7) * (1.0 - arrive),
+        bend: Vec2::new((t * 0.21).sin() * 1.6, (t * 0.16).cos() * 0.7) * (1.0 - arrive) * inside,
         far: FAR - arrive * FADE_S * SPEED - arrival_push(arrive),
         fog_m: FOG_M * (1.0 + 5.0 * arrive * arrive),
+        eye: Vec2::new(lens.eye.x, lens.eye.y),
+        r: lens.r,
+        u: lens.u,
+        f: lens.f,
+        min_z: NEAR * 0.5,
     };
     if view.far < NEAR {
         return;
     }
+    let prof = profile();
+    // The nearest depth drawn: the mouth from the room, else just past the eye.
+    let near0 = if portal { -travel } else { NEAR };
+    let pen = if portal {
+        // The mouth's outline on screen; all of it must be ahead of the eye
+        // (else the room's camera looks away and nothing shows).
+        view.min_z = 0.01;
+        let mouth: Vec<Vec3> = prof
+            .pts
+            .iter()
+            .map(|&(p, _, _)| Vec3::new(p.x, p.y, -travel))
+            .collect();
+        if lens.f.z <= 0.0 || mouth.iter().any(|&p| view.depth(p) < 0.02) {
+            return;
+        }
+        let poly: Vec<Pos2> = mouth.iter().map(|&p| view.at(p)).collect();
+        let bb = egui::Rect::from_points(&poly);
+        if !bb.intersects(screen) {
+            return;
+        }
+        Pen::cut(ctx, poly)
+    } else {
+        Pen::plain(ctx)
+    };
+    let painter = &pen;
 
     // Night under everything (shows only where nothing is drawn yet; on
     // arrival the world is under it instead).
@@ -378,11 +789,13 @@ fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str, seed: u32, shown: &Mu
         painter.rect_filled(screen, 0.0, rgba(16, 14, 44, alpha));
     }
 
-    // The passage's bays in view, and their paintings.
-    let first = (travel / BAY).floor() as i64;
+    // The passage's bays in view (from its mouth on), each with the middle
+    // of its arch, and their paintings.
+    let first = (travel / BAY).floor().max(0.0) as i64;
     let bays: Vec<(i64, f32)> = (first..first + (FAR / BAY) as i64 + 2)
-        .map(|k| (k, k as f32 * BAY - travel))
+        .map(|k| (k, k as f32 * BAY + RIB_DEPTH * 0.5 - travel))
         .collect();
+    let seed = seed();
     let order = |k: i64, side: usize| -> usize {
         let n = PAINTINGS.len() as i64;
         // Steps of 7 through 19 pictures visit them all before repeating.
@@ -390,19 +803,18 @@ fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str, seed: u32, shown: &Mu
     };
     let panels: Vec<Panel> = bays
         .iter()
-        .flat_map(|&(k, z0)| {
+        .flat_map(|&(k, z)| {
             [0usize, 1].map(|side| Panel {
                 pic: order(k, side),
                 side: if side == 0 { -1.0 } else { 1.0 },
-                z: z0 + BAY * 0.5,
+                z: z - RIB_DEPTH * 0.5 + BAY * 0.5,
             })
         })
         .filter(|p| p.z + PANEL_W * 0.5 > NEAR && p.z + PANEL_W * 0.5 < view.far)
         .collect();
 
-    let prof = profile();
     walls(
-        &painter, &view, &skin_ui, &prof, &panels, &bays, travel, alpha, size.x,
+        painter, &view, &skin_ui, &prof, &panels, &bays, travel, near0, alpha, size.x,
     );
 
     // The far end of the passage: all light; on arrival it clears and the
@@ -448,19 +860,54 @@ fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str, seed: u32, shown: &Mu
     // The light at the end.
     let end = view.at(Vec3::new(0.0, 0.35, view.far));
     let reach = size.length() * 0.5;
+    // (40 soft discs added up, drawn as one shaded disc: one shape to cut
+    // to the mouth instead of forty.)
     let glow = |strength: f32| {
-        for k in 0..40 {
-            let r = reach * 0.30 * (1.0 - k as f32 / 40.0).powi(2) + 6.0;
-            painter.circle_filled(end, r, light(215, 210, 255, alpha * 0.035 * strength));
+        let radius = |k: u32| reach * 0.30 * (1.0 - k as f32 / 40.0).powi(2) + 6.0;
+        let one = light(215, 210, 255, alpha * 0.035 * strength).to_array();
+        let at = |rho: f32| {
+            let n = (0..40).filter(|&k| radius(k) > rho).count() as u32;
+            let c = |v: u8| (v as u32 * n).min(255) as u8;
+            Color32::from_rgba_premultiplied(c(one[0]), c(one[1]), c(one[2]), 0)
+        };
+        let (rings, segs) = (20u32, 40u32);
+        let mut m = Mesh::default();
+        m.vertices.push(Vertex {
+            pos: end,
+            uv: WHITE_UV,
+            color: at(0.0),
+        });
+        for j in 1..=rings {
+            let rho = radius(0) * (j as f32 / rings as f32).powf(1.6);
+            let color = at(rho - 1e-3);
+            for i in 0..segs {
+                let a = i as f32 / segs as f32 * std::f32::consts::TAU;
+                m.vertices.push(Vertex {
+                    pos: end + vec2(a.cos(), a.sin()) * rho,
+                    uv: WHITE_UV,
+                    color,
+                });
+            }
+            for i in 0..segs {
+                let (a, b) = (1 + (j - 1) * segs + i, 1 + (j - 1) * segs + (i + 1) % segs);
+                if j == 1 {
+                    m.add_triangle(0, a, b);
+                } else {
+                    let (pa, pb) = (a - segs, b - segs);
+                    m.add_triangle(pa, a, b);
+                    m.add_triangle(pa, b, pb);
+                }
+            }
         }
+        painter.add(Shape::mesh(m));
         painter.circle_filled(end, 9.0, light(255, 255, 255, alpha * strength));
     };
     glow(clear);
 
     // Mist along the floor, drifting toward the viewer with the flight.
     for i in 0..140u32 {
-        let z = 40.0 - ((hash(i * 3 + 1) * 40.0 + travel * 1.1) % 40.0);
-        if z < 0.8 || z > view.far {
+        let z = 40.0 - ((hash(i * 3 + 1) * 40.0 + travel * 1.1).rem_euclid(40.0));
+        if z < 0.8 || z > view.far || z < near0 {
             continue;
         }
         let x = (hash(i * 3 + 2) * 2.0 - 1.0) * (HALF_W - 0.2);
@@ -478,7 +925,7 @@ fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str, seed: u32, shown: &Mu
         painter.rect_filled(
             egui::Rect::from_min_max(pos2(screen.left(), y), pos2(screen.right(), base)),
             0.0,
-            light(70, 58, 170, alpha * 0.035 * clear),
+            light(70, 58, 170, alpha * 0.035 * clear * inside),
         );
     }
 
@@ -486,15 +933,17 @@ fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str, seed: u32, shown: &Mu
     let mut items: Vec<(f32, Item)> = panels.iter().map(|p| (p.z, Item::Panel(p))).collect();
     items.extend(
         bays.iter()
-            .filter(|b| b.1 > NEAR + RIB_DEPTH && b.1 + RIB_DEPTH < view.far)
+            .filter(|b| {
+                b.1 > NEAR.max(near0) + RIB_DEPTH * 0.5 - 0.01 && b.1 + RIB_DEPTH < view.far
+            })
             .map(|b| (b.1, Item::Rib(b.0, b.1))),
     );
     items.sort_by(|a, b| b.0.total_cmp(&a.0));
     let mut shown = shown.lock().unwrap_or_else(|e| e.into_inner());
     for (_, item) in items {
         match item {
-            Item::Panel(p) => panel(&painter, &view, &skin_ui, p, &mut shown, alpha, t, size.x),
-            Item::Rib(k, z) => rib(&painter, &view, &prof, k, z, alpha, t),
+            Item::Panel(p) => panel(painter, &view, &skin_ui, p, &mut shown, alpha, t, size.x),
+            Item::Rib(k, z) => rib(painter, &view, &prof, k, z, alpha, t),
         }
     }
     drop(shown);
@@ -503,7 +952,7 @@ fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str, seed: u32, shown: &Mu
     for i in 0..60u32 {
         let speed = 6.0 + hash(i + 999) * 10.0;
         let z = FAR * 0.6 - ((hash(i + 77) * FAR * 0.6 + t * speed) % (FAR * 0.6));
-        if z < NEAR * 2.0 || z > view.far {
+        if z < NEAR * 2.0 || z > view.far || z < near0 {
             continue;
         }
         let a = hash(i) * std::f32::consts::TAU;
@@ -529,8 +978,8 @@ fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str, seed: u32, shown: &Mu
 
     // Gold and silver dust hanging in the air, drifting past with the flight.
     for i in 0..220u32 {
-        let z = 30.0 - ((hash(i * 5 + 11) * 30.0 + travel) % 30.0);
-        if z < 0.6 || z > view.far {
+        let z = 30.0 - ((hash(i * 5 + 11) * 30.0 + travel).rem_euclid(30.0));
+        if z < 0.6 || z > view.far || z < near0 {
             continue;
         }
         let x = (hash(i * 5 + 12) * 2.0 - 1.0) * (HALF_W - 0.15);
@@ -554,7 +1003,8 @@ fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str, seed: u32, shown: &Mu
     glow(0.55 * clear);
 
     // A soft dark rim round the view, so the eye goes down the passage.
-    {
+    let rim_k = inside * (1.0 - arrive * 4.0).max(0.0);
+    if rim_k > 0.0 {
         let mut rim = Mesh::default();
         let n = 48u32;
         let (rx, ry) = (size.x * 0.5, size.y * 0.5);
@@ -565,7 +1015,7 @@ fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str, seed: u32, shown: &Mu
                 rim.vertices.push(Vertex {
                     pos: c0 + vec2(d.x * rx * k * 1.15, d.y * ry * k * 1.15),
                     uv: WHITE_UV,
-                    color: rgba(8, 6, 22, alpha * dark * words),
+                    color: rgba(8, 6, 22, alpha * dark * rim_k),
                 });
             }
             let (b, nb) = (i * 3, ((i + 1) % n) * 3);
@@ -578,6 +1028,9 @@ fn paint(ui_frame: &UiFrame, f: &LoadingFrame, text: &str, seed: u32, shown: &Mu
     }
 
     // The words and the bar, in the skin's lettering.
+    if words <= 0.0 {
+        return;
+    }
     let ui = skin_ui.design_height(900.0);
     let s = ui.size();
     // A dark band behind them so they read over the floor.
@@ -668,19 +1121,20 @@ fn glow_colour(avg: [u8; 3]) -> (f32, f32, f32) {
 /// The stone of walls, vault and floor, lit, then the end's light over it.
 #[allow(clippy::too_many_arguments)]
 fn walls(
-    painter: &egui::Painter,
+    painter: &Pen,
     view: &View,
     skin_ui: &SkinUi,
     prof: &Profile,
     panels: &[Panel],
     bays: &[(i64, f32)],
     travel: f32,
+    near0: f32,
     alpha: f32,
     width: f32,
 ) {
     // Depths of the rings of vertices: close together near the eye (the
     // texture is laid flat on each triangle), farther apart away from it.
-    let mut zs = vec![NEAR];
+    let mut zs = vec![near0];
     while *zs.last().unwrap_or(&view.far) < view.far {
         let z = zs[zs.len() - 1];
         zs.push((z * 1.09 + 0.12).min(view.far));
@@ -737,7 +1191,7 @@ fn walls(
 /// One painting: the picture in an arched bronze frame with a moon-glass lip.
 #[allow(clippy::too_many_arguments)]
 fn panel(
-    painter: &egui::Painter,
+    painter: &Pen,
     view: &View,
     skin_ui: &SkinUi,
     p: &Panel,
@@ -941,7 +1395,7 @@ fn panel(
 }
 
 /// One arch: bronze with golden runes on even bays, moon-glass on odd ones.
-fn rib(painter: &egui::Painter, view: &View, prof: &Profile, k: i64, z: f32, alpha: f32, t: f32) {
+fn rib(painter: &Pen, view: &View, prof: &Profile, k: i64, z: f32, alpha: f32, t: f32) {
     let arch: Vec<(Vec2, f32, Vec2)> = prof.pts[..=prof.floor_from].to_vec();
     let front = z - RIB_DEPTH * 0.5;
     let back = z + RIB_DEPTH * 0.5;
@@ -1115,7 +1569,8 @@ pub fn preview(ui: &UiFrame, skin: &UiSkin, time: f32, progress: f32, alpha: f32
     };
     let mut keep = SHOWN.lock().unwrap_or_else(|e| e.into_inner());
     let shown = Mutex::new(keep.take().unwrap_or_default());
-    paint(ui, &frame, text, 0, &shown);
+    // From the passage's start, as a screen shown at time 0 would be.
+    paint(ui, &frame, text, &Mutex::new(Some(0.0)), &shown);
     *keep = Some(shown.into_inner().unwrap_or_else(|e| e.into_inner()));
 }
 

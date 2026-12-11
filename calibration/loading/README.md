@@ -72,3 +72,22 @@ reveal the tunnel in the wall that is then entered."
   ahead) opens, the fog thins, the bend straightens and the eye flies through it; the world drawn
   behind the screen shows in the opening. Shots `shots/arrival-f*.webp` (`LOADING_ARRIVE=0.5`, a
   stand-in field in `loading_view`).
+
+## One passage from the start (2026-12-11)
+
+Arnd: "Right now, its a stub in the title room that then blends awkwardly into the real one. It
+should be the real one right from the start."
+
+- The title room's mouth (bearing 52.5 deg, now 11.25 deg either side, crown 4.8 m: the loading
+  passage's own size) shows the loading passage itself: `loading::way_in` draws it every frame the
+  room shows, from the room's camera (`Title::way_camera`, the passage's frame: x across, y from
+  the eye, z in from the mouth), cut to the mouth's outline on screen (`Pen`/`Cut`: shapes
+  tessellated and clipped to the convex outline). The room has only the wall's face over the arch
+  and a dark box behind the hole. The first rune arch stands in the mouth as its frame.
+- The dive turns to 4.4 m before the mouth (1.7 s), then flies in on a Hermite curve that ends at
+  `loading::Z_CUT` (2 m in) at `loading::SPEED`, with the loading screen's lens
+  (`loading::cut_fov_deg`). The loading screen goes on from there: same eye, speed, paintings and
+  order (`seed()` per session), same fade memory (`Shown`), pictures already decoded (the title's
+  passage skin is `share_images()`, Engine 0.272, which the loading thread's detached copy sees).
+- Shots `shots/real-f*.webp` (`SOLVANE_DEMO=front`, frames 184-368, 1100x614): the turn reveals
+  the passage in the wall and the flight goes on through the cut without a seam.

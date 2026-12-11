@@ -1070,6 +1070,8 @@ fn main() -> EngineResult<()> {
     let mute = muted()?;
     // The front end has the theme; the world's own music takes over inside.
     let mut front_music = Soundtrack::load(&root(), now_s() ^ 0x5EED).map_err(bad)?;
+    // The longest the title room's passage took to draw (ms).
+    let mut way_ms = 0.0f32;
     Engine::run_with_settings("Solvane", settings, move |world, frame| {
         if frame.first {
             // Test runs are silent (the front end and the world alike).
@@ -1110,116 +1112,137 @@ fn main() -> EngineResult<()> {
             front_music.set_level(p.opts.sound.soundtrack);
             p.overlay(world, frame, &options_skin);
         }
-        let Some(f) = front.as_mut() else {
-            return Ok(());
-        };
-        // Into the world: the loading screen goes up (its own thread, so it
-        // keeps moving while start_play holds this one), the next frame loads.
-        if let Some((c, how, n)) = entering.as_mut() {
-            // First the title room's camera turns to the passage in its
-            // wall and flies in; the loading view goes on from inside.
-            if *n == 0 {
-                if let Some(t) = title.as_mut() {
-                    t.dive(world, frame.time);
-                    if !t.dive_frame(world, frame, &light)? {
-                        front_music.update(world, &soundtrack::Now::menu(), frame.dt)?;
-                        return Ok(());
-                    }
-                }
-            }
-            *n += 1;
-            if *n == 1 {
-                let text = match how {
-                    Coop::Join(code) => format!("{} joins the world {code}...", c.name),
-                    _ => enter_text(&c.name),
-                };
-                f.show_loading(world, &text);
-            }
-            if *n >= 2 {
-                let (c, how) = (c.clone(), how.clone());
-                entering = None;
-                f.leave(world);
-                if let Some(mut t) = title.take() {
-                    t.leave(world);
-                }
-                front_music.stop(world, 4.0);
-                play = Some(start_play(rules, Some(c), front_demo, how, prefs.clone())?);
-            }
-            return Ok(());
-        }
-        if entering.is_none() {
-            front_music.update(world, &soundtrack::Now::menu(), frame.dt)?;
-        }
-        if let Some(t) = title.as_mut() {
-            if in_front {
-                t.ambient(world, frame, &light)?;
-            } else {
-                // The front end's chamber is built (and its figure dressed)
-                // while the title shows, so the glide finds it ready.
-                f.prepare(world, frame.time)?;
-                // The Settings plate opens the Settings screen over the
-                // room; the plates wait under it.
-                let settings_open = prefs.borrow().ui.open;
-                t.set_listening(!settings_open);
-                let out = t.frame(world, frame, &light)?;
-                if settings_open {
-                    if options_shot.as_deref() == Some("all") {
-                        let pages = solvane_game::options_ui::PAGES;
-                        let page = pages[(frame.time / 3.0) as usize % pages.len()];
-                        prefs.borrow_mut().ui.show_page(page);
-                    }
-                    prefs.borrow_mut().screen(world, frame, &options_skin)?;
-                }
-                if out == TitleOut::Settings {
-                    prefs.borrow_mut().ui.show();
-                    return Ok(());
-                }
-                if out == TitleOut::Stay {
-                    return Ok(());
-                }
-                let open = match out {
-                    TitleOut::Settings => return Ok(()),
-                    TitleOut::Quit => {
-                        world.request_exit();
-                        None
-                    }
-                    TitleOut::Continue => match f.newest() {
-                        Some(c) => {
-                            entering = Some((c, Coop::Solo, 0));
-                            None
-                        }
-                        None => Some(Open::Create),
-                    },
-                    TitleOut::Characters => Some(Open::List),
-                    TitleOut::Join => Some(Open::Join),
-                    TitleOut::NewCharacter | TitleOut::Stay => Some(Open::Create),
-                };
-                match open {
-                    // The room stays; the camera turns from the orrery to the dais.
-                    Some(at) => {
-                        f.open(at);
-                        f.glide_from(world, frame.time);
-                        in_front = true;
-                    }
-                    // Into the world: the room stays for the way in (the
-                    // passage in its wall); Quit leaves it.
-                    None => {
-                        if out == TitleOut::Quit {
-                            t.leave(world);
-                            title = None;
+        // The front end and the title room; then the passage behind the
+        // room's mouth, seen from the camera as this frame left it.
+        let r = (|| -> EngineResult<()> {
+            let Some(f) = front.as_mut() else {
+                return Ok(());
+            };
+            // Into the world: the loading screen goes up (its own thread, so it
+            // keeps moving while start_play holds this one), the next frame loads.
+            if let Some((c, how, n)) = entering.as_mut() {
+                // First the title room's camera turns to the passage in its
+                // wall and flies in; the loading view goes on from inside.
+                if *n == 0 {
+                    if let Some(t) = title.as_mut() {
+                        t.dive(world, frame.time);
+                        if !t.dive_frame(world, frame, &light)? {
+                            front_music.update(world, &soundtrack::Now::menu(), frame.dt)?;
+                            return Ok(());
                         }
                     }
+                }
+                *n += 1;
+                if *n == 1 {
+                    let text = match how {
+                        Coop::Join(code) => format!("{} joins the world {code}...", c.name),
+                        _ => enter_text(&c.name),
+                    };
+                    f.show_loading(world, &text);
+                }
+                if *n >= 2 {
+                    let (c, how) = (c.clone(), how.clone());
+                    entering = None;
+                    f.leave(world);
+                    if let Some(mut t) = title.take() {
+                        t.leave(world);
+                        solvane_game::loading::forget_way();
+                    }
+                    front_music.stop(world, 4.0);
+                    play = Some(start_play(rules, Some(c), front_demo, how, prefs.clone())?);
                 }
                 return Ok(());
             }
+            if entering.is_none() {
+                front_music.update(world, &soundtrack::Now::menu(), frame.dt)?;
+            }
+            if let Some(t) = title.as_mut() {
+                if in_front {
+                    t.ambient(world, frame, &light)?;
+                } else {
+                    // The front end's chamber is built (and its figure dressed)
+                    // while the title shows, so the glide finds it ready.
+                    f.prepare(world, frame.time)?;
+                    // The Settings plate opens the Settings screen over the
+                    // room; the plates wait under it.
+                    let settings_open = prefs.borrow().ui.open;
+                    t.set_listening(!settings_open);
+                    let out = t.frame(world, frame, &light)?;
+                    if settings_open {
+                        if options_shot.as_deref() == Some("all") {
+                            let pages = solvane_game::options_ui::PAGES;
+                            let page = pages[(frame.time / 3.0) as usize % pages.len()];
+                            prefs.borrow_mut().ui.show_page(page);
+                        }
+                        prefs.borrow_mut().screen(world, frame, &options_skin)?;
+                    }
+                    if out == TitleOut::Settings {
+                        prefs.borrow_mut().ui.show();
+                        return Ok(());
+                    }
+                    if out == TitleOut::Stay {
+                        return Ok(());
+                    }
+                    let open = match out {
+                        TitleOut::Settings => return Ok(()),
+                        TitleOut::Quit => {
+                            world.request_exit();
+                            None
+                        }
+                        TitleOut::Continue => match f.newest() {
+                            Some(c) => {
+                                entering = Some((c, Coop::Solo, 0));
+                                None
+                            }
+                            None => Some(Open::Create),
+                        },
+                        TitleOut::Characters => Some(Open::List),
+                        TitleOut::Join => Some(Open::Join),
+                        TitleOut::NewCharacter | TitleOut::Stay => Some(Open::Create),
+                    };
+                    match open {
+                        // The room stays; the camera turns from the orrery to the dais.
+                        Some(at) => {
+                            f.open(at);
+                            f.glide_from(world, frame.time);
+                            in_front = true;
+                        }
+                        // Into the world: the room stays for the way in (the
+                        // passage in its wall); Quit leaves it.
+                        None => {
+                            if out == TitleOut::Quit {
+                                t.leave(world);
+                                title = None;
+                                solvane_game::loading::forget_way();
+                            }
+                        }
+                    }
+                    return Ok(());
+                }
+            }
+            match f.frame(world, frame)? {
+                FrontOut::Stay => {}
+                FrontOut::Quit => world.request_exit(),
+                FrontOut::Play(c) => entering = Some((*c, Coop::Solo, 0)),
+                FrontOut::Join(c, code) => entering = Some((*c, Coop::Join(code), 0)),
+            }
+            Ok(())
+        })();
+        if play.is_none() {
+            if let (Some(t), Some(f)) = (title.as_ref(), front.as_ref()) {
+                let t0 = std::time::Instant::now();
+                solvane_game::loading::warm(&frame.ui, f.skin(), frame.time);
+                solvane_game::loading::way_in(&frame.ui, f.skin(), t.way_camera(world), frame.time);
+                // Its cost on the main thread (verify runs read it back).
+                let ms = t0.elapsed().as_secs_f32() * 1000.0;
+                if ms > way_ms && std::env::var_os("ENGINE_VERIFY").is_some() {
+                    eprintln!("solvane: the passage in the wall took {ms:.2} ms");
+                }
+                way_ms = way_ms.max(ms);
+                world.report("way_in_ms_max", way_ms);
+            }
         }
-        match f.frame(world, frame)? {
-            FrontOut::Stay => {}
-            FrontOut::Quit => world.request_exit(),
-            FrontOut::Play(c) => entering = Some((*c, Coop::Solo, 0)),
-            FrontOut::Join(c, code) => entering = Some((*c, Coop::Join(code), 0)),
-        }
-        Ok(())
+        r
     })
 }
 
