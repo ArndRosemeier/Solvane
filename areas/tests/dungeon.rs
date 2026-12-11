@@ -224,3 +224,26 @@ fn no_brazier_or_fire_stands_in_the_water() {
         }
     }
 }
+
+#[test]
+#[ignore = "slow"]
+fn gnollcrag_floors_are_strewn_with_litter() {
+    use solvane_areas::litter::{litter, LitterKind};
+    let w = Warren::load(&data().join("dungeons"), "gnollcrag_warrens").unwrap();
+    let t = std::time::Instant::now();
+    let all = litter(&w);
+    let took = t.elapsed();
+    let count = |k: LitterKind| all.iter().filter(|l| l.kind == k).count();
+    for k in LitterKind::ALL {
+        println!("{k:?}: {}", count(k));
+    }
+    println!("{} pieces in {took:?}", all.len());
+    assert!(count(LitterKind::Chip) > 1000, "chips everywhere");
+    assert!(count(LitterKind::Block) > 20 && count(LitterKind::Bone) > 50);
+    for l in &all {
+        assert!(w.open([l.at[0], l.at[1] + 0.1, l.at[2]]) > 0.0, "{l:?} lies in the rock");
+        if let Some(level) = w.water_level(l.at[0], l.at[2]) {
+            assert!(level < l.at[1], "{l:?} lies in water");
+        }
+    }
+}

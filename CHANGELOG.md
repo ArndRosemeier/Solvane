@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.272 (2026-12-11)
+- **Cave walls and floors without a grid** (Arnd): Engine 0.283 lays the rock under the land down by hex tiling, each cell at its own place (and on floors its own turn), blended at the edges, so neither the floor nor the bedded walls show a grid of repeats. The cave floor tile is 3 m.
+- **Litter on the Gnollcrag floors**: chips, rubble and fallen blocks thicker by the walls, bones and skulls in the chambers, placed by rule along every tunnel and chamber (`areas::litter`), kept clear of props, lights and bridge ends; blocks are solid.
+- **Pools stay in their own hollow**: a pool's water only covers floor joined to its middle, so the cistern no longer spills into the ooze grotto, and its bank ring is 1.5 m wide. New calibration view `grotto`.
+
+## 0.271 (2026-12-11)
+- **No 7 s frame while Valenport loads** (Engine 0.282). On the laptop NIGHTSTAR, the frame before the town held up for 6.9 s; it now takes 1.7 s. The first ground paint maps (3.4 s) are now built on the stream's workers, and the loading screen waits for them. The ground texture sets' mip levels (2.3 s) are now made on the land's loading thread. The hitch log names the parts of the land stream (`stream.*`) and of the terrain sync (`sync.materials`, `sync.ground_paint`).
+
 ## 0.270 (2026-12-11)
 - **Story pockets visual overhaul (Issue #191 Part 2):** all six Veridia story pockets upgraded with four QA-gated `AssetGenerator` props (`prop_forester_cart.glb`, `prop_star_glass_cluster.glb`, `prop_crown_shard.glb`, and upgraded chipped deep-fluted `prop_concord_column_drum.glb`), Engine decayed/charred deadwood & masonry builders, fresh paint-over targets, and independent read-only `Visual Critic` sign-off (6/6 PASS across Hero + both `2.5 m` walking views; before/after sheets in `calibration/pockets/shots/*_sheet.png`).
   - **Star-Glass Thicket (`glass_orchard`):** replaced lavender puffball trees with bare gnarled smoky-silver `Acacia`/`Juniper` snags (`tree_model_decayed`), replaced black spire "tyres" with faceted smoky-amethyst `prop_star_glass_cluster.glb` clusters, excluded `alkali_crust` from pale GPU pebbles (no yellow dots) with an 8 m cracked pan & organic FBM rim, and anchored weathered `prop_stone_cairn.glb` on red-sandstone rim slabs.
@@ -13,6 +21,7 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 
 ## 0.269 (2026-12-11)
 
+## 0.269 (2026-12-11)
 - Cheat menu (Ctrl+Shift+F12) has a Library page with three lists built from the game's own data at start, so they are always up to date: Items (every named, hand-made item with its fixed stats), Mobs (every creature and boss with level range, health and damage) and Abilities (every class, GM, mob, boss and pet ability with its whole stat row). A search field filters; the wheel scrolls rows, Shift+wheel or the arrow buttons scroll the columns.
 
 ## 0.268 (2026-12-11)

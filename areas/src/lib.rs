@@ -17,6 +17,7 @@ pub mod destinations;
 pub mod dungeon;
 pub mod farmland;
 pub mod life;
+pub mod litter;
 pub mod noise;
 pub mod places;
 pub mod pockets;
