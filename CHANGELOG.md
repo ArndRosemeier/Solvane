@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.256 (2026-12-11)
+- **Cheat menu on Ctrl+Shift+F12** (Arnd: "a cheat menu ... that has all the GM functions + Level set. Make aggro off a toggle there"). Three pages on the moon-glass skin, see `systems/CHEATS.md`:
+  - Player: Aggro off and God mode switches, the GM powers on the bar, the Gate, Windstride, health and power full, kill the target, set the level (up or down), spawn a mob by bestiary id and level.
+  - World: time of day, weather (regions' own or forced), teleport to map coordinates, reveal the whole map, a frame and video memory overlay.
+  - Logs: the game's console lines, the message feed, this session's hitch.log, the frame and memory numbers.
+- Aggro Off is no longer a GM power, and the GM powers button left the Escape menu.
+
 ## 0.255 (2026-12-11)
 - **Gnollcrag after Arnd's walk-through** (thread "Plan Solvane's dungeons"):
   - **A rope bridge over the ravine** in front of the mouth: planks on two ropes, hand ropes on posts, walkable, the hand ropes keep walkers on it (`bridges` in the dungeon file; checks that both ends stand on the ground and the deck never runs in it).

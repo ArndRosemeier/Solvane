@@ -192,6 +192,16 @@ impl Charting {
         added
     }
 
+    /// The cheat menu's "Reveal the map": every cell charted and every
+    /// place found (kept in the character's save like any charting).
+    pub fn reveal_all(&mut self) {
+        self.chart.reveal_all();
+        for p in &self.places {
+            self.chart.places.insert(p.id.clone());
+        }
+        self.changed([f32::MIN, f32::MIN, f32::MAX, f32::MAX]);
+    }
+
     fn changed(&mut self, rect: [f32; 4]) {
         self.gen += 1;
         self.changes.push_back((self.gen, rect));
@@ -301,7 +311,7 @@ impl MapArt {
                             ) {
                                 (Ok(a), Ok(b)) => (a, b),
                                 (Err(e), _) | (_, Err(e)) => {
-                                    eprintln!("solvane: world map: {e}");
+                                    crate::glog!("solvane: world map: {e}");
                                     continue;
                                 }
                             };

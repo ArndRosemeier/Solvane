@@ -224,7 +224,7 @@ impl Held {
                 self.cache.insert(file.to_string(), Arc::new(m));
             }
             Err(e) => {
-                eprintln!("solvane: cannot load {file}: {e}");
+                crate::glog!("solvane: cannot load {file}: {e}");
                 self.unreadable.insert(file.to_string());
             }
         }
@@ -311,7 +311,7 @@ impl Held {
                 }
             };
             let Some(local) = hand_local(model, side, grip, &hold, m.marks.get("strap")) else {
-                eprintln!("solvane: the character has no {side} hand with finger bones");
+                crate::glog!("solvane: the character has no {side} hand with finger bones");
                 continue;
             };
             let mut parts = vec![];

@@ -370,7 +370,7 @@ impl Host {
                 self.settle_bars(who);
                 self.emit(Event::Equipped { who });
             }
-            Err(e) => eprintln!("solvane: cannot rebuild the sheet: {e}"),
+            Err(e) => crate::glog!("solvane: cannot rebuild the sheet: {e}"),
         }
     }
 

@@ -1,0 +1,98 @@
+//! The cheat menu's deeds on the host ([`crate::intent::Cheat`], the menu is
+//! `cheat_ui.rs`). For testing only: nothing here is a game rule.
+
+use super::{Event, Host};
+use crate::intent::{Cheat, PlayerId};
+use solvane_rules::fight::Cause;
+
+impl Host {
+    pub(super) fn cheat(&mut self, who: PlayerId, cheat: Cheat) {
+        let Some(p) = self.players.get(&who) else {
+            return;
+        };
+        let unit = p.unit;
+        let said = match cheat {
+            Cheat::AggroOff(on) => {
+                self.fight.set_aggro_off(unit, on);
+                if on {
+                    // Whoever is after the player already lets go.
+                    for m in self.mobs.keys().copied().collect::<Vec<_>>() {
+                        if self.fight.unit(m).target() == Some(unit) {
+                            self.fight.disengage(m);
+                        }
+                    }
+                }
+                format!("Aggro off: {}", on_off(on))
+            }
+            Cheat::God(on) => {
+                self.fight.set_unhurt(unit, on);
+                format!("God mode: {}", on_off(on))
+            }
+            Cheat::SetLevel(level) => {
+                let cap = self.rules.progression.level_cap.max(1);
+                let level = level.clamp(1, cap);
+                let p = self.players.get_mut(&who).expect("looked up above");
+                let was = p.kit.level;
+                p.kit.set_progress(solvane_rules::Progress::at(level));
+                p.inventory.owner.level = level;
+                let class = p.kit.class.clone();
+                self.refit(who);
+                self.fight.refill(unit);
+                // Abilities that come with the levels gained, as at level-ups.
+                let learned = ((was + 1)..=level)
+                    .flat_map(|l| self.rules.unlocked_at(&class, l))
+                    .collect();
+                self.emit(Event::LevelUp {
+                    who,
+                    level,
+                    learned,
+                });
+                format!("Level set to {level}")
+            }
+            Cheat::Heal => {
+                self.fight.refill(unit);
+                "Health and power full".to_string()
+            }
+            Cheat::KillTarget => match self.fight.unit(unit).target() {
+                Some(t) if t != unit && self.fight.unit(t).alive() => {
+                    let hp = self.fight.unit(t).hp();
+                    let unhurt = self.fight.unhurt(t);
+                    self.fight.set_unhurt(t, false);
+                    self.fight.harm(t, hp + 1.0, Cause::Status("cheat".into()));
+                    self.fight.set_unhurt(t, unhurt);
+                    self.drain_fight();
+                    "Target killed".to_string()
+                }
+                _ => "No living target to kill".to_string(),
+            },
+            Cheat::PutAt { feet, yaw_deg } => {
+                self.put_player(who, feet, yaw_deg);
+                self.emit(Event::PutAt { who, to: feet });
+                format!("Put at {:.0} {:.0} {:.0}", feet[0], feet[1], feet[2])
+            }
+            Cheat::Spawn { creature, level } => {
+                let p = &self.players[&who];
+                let y = p.yaw_deg.to_radians();
+                let at = [
+                    p.feet[0] + y.sin() * 6.0,
+                    p.feet[1],
+                    p.feet[2] + y.cos() * 6.0,
+                ];
+                let face = p.yaw_deg + 180.0;
+                match self.spawn_mob(&creature, level.max(1), at, face, usize::MAX, 0) {
+                    Ok(_) => format!("Spawned {creature} (level {})", level.max(1)),
+                    Err(e) => format!("Cannot spawn {creature}: {e}"),
+                }
+            }
+        };
+        self.emit(Event::Cheated { who, said });
+    }
+}
+
+fn on_off(on: bool) -> &'static str {
+    if on {
+        "on"
+    } else {
+        "off"
+    }
+}

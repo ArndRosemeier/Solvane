@@ -63,6 +63,8 @@ pub enum Intent {
     /// (`data/gm.json`: the Gate to every place ready to test) on the bar,
     /// whatever their class and level. For testing.
     Gm(bool),
+    /// A cheat from the cheat menu (Ctrl+Shift+F12), for testing.
+    Cheat(Cheat),
     /// Stop the cast in progress.
     StopCast,
     /// Take loot from a corpse (the mob's unit id): one thing, or all of it.
@@ -83,6 +85,30 @@ pub enum Intent {
     SetBars(Box<solvane_rules::bars::ActionBars>),
     /// Move, split, equip, unequip or destroy one of the player's things.
     Item(solvane_rules::inventory::ItemOp),
+}
+
+/// The cheat menu's switches and deeds (Ctrl+Shift+F12, `game/src/cheat_ui.rs`).
+/// They go through the host like every intent, so a co-op guest's cheats
+/// work too and a replay shows them.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum Cheat {
+    /// Mobs and animals do not notice the player; a mob it attacks does not
+    /// fight back (was the GM power Aggro Off).
+    AggroOff(bool),
+    /// The player takes no damage.
+    God(bool),
+    /// Sets the player's level (XP into it and debt go to 0): the sheet is
+    /// rebuilt as at a level-up, health and pools are refilled.
+    SetLevel(u32),
+    /// Health and every pool full, cooldowns as they are.
+    Heal,
+    /// The current target dies at once (no XP: nobody killed it).
+    KillTarget,
+    /// Puts the player at `feet`, facing `yaw_deg` (the game waits for the
+    /// ground there to load).
+    PutAt { feet: [f32; 3], yaw_deg: f32 },
+    /// A mob of `creature` (a bestiary id) at `level`, a few metres ahead.
+    Spawn { creature: String, level: u32 },
 }
 
 /// One applied intent with its rules tick, as the replay log keeps it.
