@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.268 (2026-12-11)
+- The town watch test (every watch finds its posts in its town, 230 ms) moved to the slow suite, by the 100 ms rule for fast tests.
+
 ## 0.267 (2026-12-11)
 - **Town guards** (Arnd: "Town guards should be there. Their function is for example to kill players from a wrong faction. Or mobs that come into the city."). Every town with a faction keeps a watch of its own people, level 40 veterans who stand calmly at their posts and fight when something calls for it:
   - Valenport: the Valenport Guard (a new faction, dark blue gambesons and mantles, spears), 2 at each gate, 2 at the market, 1 at the hall.
