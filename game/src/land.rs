@@ -1778,7 +1778,8 @@ impl Land {
                     let talus = c
                         .landform_at(region, x, z)
                         .map_or(0.0, |l| l.talus)
-                        .max(c.cut_talus(x, z));
+                        .max(c.cut_talus(x, z))
+                        .max(c.sea_cliff_foot(x, z));
                     let outcrop = recipe.map_or(0.0, |r| r.outcrop_rocks);
                     let outcrop = if outcrop > 0.0 {
                         outcrop * c.outcrop_at(region, x, z)
@@ -1900,6 +1901,11 @@ impl Land {
                     .water_level(x, z)
                     .is_some_and(|l| l >= 1.0 && (-REED_BANK_M..=REED_DEPTH_M).contains(&(l - h)));
                 if !shallow || c.slope(x, z) > rule.max_slope {
+                    return false;
+                }
+            } else if rule.salt == TALUS.salt && h < 1.0 {
+                // Fallen blocks lie in the shallows under sea-cliffs too.
+                if !(-2.5..1.0).contains(&h) || c.sea_cliff_foot(x, z) < 0.2 {
                     return false;
                 }
             } else if rule.salt == RUIN.salt && h < 1.0 {
