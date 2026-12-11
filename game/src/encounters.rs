@@ -68,7 +68,11 @@ pub struct Patrol {
     pub pause_s: [f32; 2],
 }
 
-/// What stands at a camp (Engine's `settlement::camp` builds it from the seed).
+fn default_shelters() -> usize {
+    1
+}
+
+/// What stands at a camp (Engine's `settlement::camp` or Solvane's stage plans).
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields, tag = "kind", rename_all = "snake_case")]
 pub enum CampSite {
@@ -81,6 +85,39 @@ pub enum CampSite {
         totem: bool,
         #[serde(default)]
         stones: usize,
+    },
+    /// A hidden camp tucked inside cover (copse, thicket, gully): low-smoke
+    /// fire ring, canvas tent, stacked crates & barrels, log seats, lookout.
+    BanditHide {
+        seed: u32,
+        #[serde(default = "default_shelters")]
+        shelters: usize,
+        #[serde(default)]
+        yaw_deg: f32,
+        #[serde(default)]
+        faction: Option<String>,
+    },
+    /// A patrol's flat rest pad by a road: fire ring, 1-2 canvas tents,
+    /// crates/barrels, and the faction's banner.
+    Waycamp {
+        seed: u32,
+        #[serde(default = "default_shelters")]
+        shelters: usize,
+        #[serde(default)]
+        yaw_deg: f32,
+        #[serde(default)]
+        faction: Option<String>,
+    },
+    /// A perched lookout over a road or pass: timber scaffold + brazier +
+    /// banner for Redjaw/frontier woods, or a low stone parapet + lantern/banner.
+    WatchPost {
+        seed: u32,
+        #[serde(default)]
+        yaw_deg: f32,
+        #[serde(default)]
+        faction: Option<String>,
+        #[serde(default)]
+        region: Option<String>,
     },
 }
 
@@ -226,19 +263,29 @@ pub fn check_camp(c: &Camp, rules: &Rules, looks: &CreatureLooks) -> Result<(), 
                     c.id
                 )));
             }
-            if let Some(CampSite::Bivouac {
-                shelters,
-                stones,
-                totem,
-                ..
-            }) = &c.site
-            {
-                if !(1..=6).contains(shelters) || *stones > 9 || (*stones > 0 && !totem) {
-                    return Err(EncounterError(format!(
-                        "camp {}: a bivouac has 1 to 6 shelters and up to 9 stones behind a totem",
-                        c.id
-                    )));
+            match &c.site {
+                Some(CampSite::Bivouac {
+                    shelters,
+                    stones,
+                    totem,
+                    ..
+                }) => {
+                    if !(1..=6).contains(shelters) || *stones > 9 || (*stones > 0 && !totem) {
+                        return Err(EncounterError(format!(
+                            "camp {}: a bivouac has 1 to 6 shelters and up to 9 stones behind a totem",
+                            c.id
+                        )));
+                    }
                 }
+                Some(CampSite::BanditHide { shelters, .. } | CampSite::Waycamp { shelters, .. }) => {
+                    if !(1..=4).contains(shelters) {
+                        return Err(EncounterError(format!(
+                            "camp {}: a bandit_hide or waycamp has 1 to 4 shelters",
+                            c.id
+                        )));
+                    }
+                }
+                Some(CampSite::WatchPost { .. }) | None => {}
             }
         }
     }

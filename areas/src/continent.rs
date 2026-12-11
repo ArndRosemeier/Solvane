@@ -25,6 +25,7 @@ use std::sync::Arc;
 
 use crate::dungeon::Warren;
 use crate::noise::{fbm2, smoothstep};
+use crate::places::HabitatPocketPlan;
 use crate::pockets::PocketPlan;
 use crate::recipes::{self, LandformSample, RegionRecipes, MAX_SETS};
 use crate::world::{inside, polyline_distance, WorldMap, P2};
@@ -424,6 +425,8 @@ pub struct Continent {
     pub dungeons: Vec<Arc<Warren>>,
     /// Data-driven micro-recipe pockets and wayfinding (`pockets.json`).
     pub pockets: Option<Arc<PocketPlan>>,
+    /// Compiled open-land habitat pockets and camp pads (`pocket_kinds.json`).
+    pub habitat_pockets: Option<Arc<HabitatPocketPlan>>,
     /// The regions' recipes (W2) and their landforms.
     pub recipes: RegionRecipes,
     /// The regions with a landform: where it may rise.
@@ -610,6 +613,7 @@ impl Continent {
             road_index: Buckets::new(map.bounds, 128.0),
             dungeons: vec![],
             pockets: None,
+            habitat_pockets: None,
             map,
             patch,
             grid,
@@ -894,6 +898,25 @@ impl Continent {
                 h = pockets.shape_height(x, z, h);
             }
         }
+        if let Some(hab) = &self.habitat_pockets {
+            let mut guard = smoothstep(20.0, 60.0, self.outside_patch(x, z));
+            if guard > 0.0 {
+                if let Some(r) = self.road_at(x, z) {
+                    let edge = r.width_m * 0.5;
+                    guard *= smoothstep(edge + 4.0, edge + 12.0, r.distance);
+                }
+            }
+            if guard > 0.0 {
+                if let Some(r) = self.river_at(x, z) {
+                    let edge = r.width_m * 0.5;
+                    guard *= smoothstep(edge + 6.0, edge + 16.0, r.distance);
+                }
+            }
+            if guard > 0.0 {
+                let shaped = hab.shape_height(x, z, h);
+                h += (shaped - h) * guard;
+            }
+        }
         h
     }
 
@@ -906,6 +929,12 @@ impl Continent {
     /// Set the micro-recipe pockets carved into the land (after [`Self::new`]).
     pub fn with_pockets(mut self, pockets: Arc<PocketPlan>) -> Self {
         self.pockets = Some(pockets);
+        self
+    }
+
+    /// Set the compiled open-land habitat pockets and camp pads (after [`Self::new`]).
+    pub fn with_habitat_pockets(mut self, habitat_pockets: Arc<HabitatPocketPlan>) -> Self {
+        self.habitat_pockets = Some(habitat_pockets);
         self
     }
 
@@ -1033,6 +1062,18 @@ impl Continent {
         }
         if let Some(level) = self.pool_level(x, z) {
             return Some(level);
+        }
+        if let Some(level) = self
+            .habitat_pockets
+            .as_ref()
+            .and_then(|hp| hp.water_level(x, z))
+        {
+            if !self
+                .road_at(x, z)
+                .is_some_and(|r| r.distance < r.width_m * 0.5 + 4.0)
+            {
+                return Some(level);
+            }
         }
         (self.coast_distance(x, z) < 20.0).then_some(self.map.frame.sea_level_m)
     }

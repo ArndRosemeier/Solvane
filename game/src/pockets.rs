@@ -502,6 +502,36 @@ impl PocketAssets {
             sheared_ring_terrace_flags,
         })
     }
+
+    /// Clone a background-prepared `.glb` prop by key (`stone_cairn`, `bone_pile`,
+    /// `shelf_fungi`, `concord_column_base`, `concord_column_drum`, `crate_prop`,
+    /// `barrel`, `waypost_lantern`, `timber_warning_post`, ...).
+    pub(crate) fn prop_prepared(&self, key: &str) -> Option<PreparedMesh> {
+        self.props.get(key).cloned()
+    }
+
+    /// Background-prepared mossy boulder LOD chains (near/mid/far).
+    pub(crate) fn mossy_boulder_lods(&self) -> Vec<Vec<(PreparedMesh, f32)>> {
+        self.mossy_boulder.iter().map(|l| l.levels.clone()).collect()
+    }
+
+    /// Background-prepared Concord cut-block rock LOD chains.
+    pub(crate) fn concord_block_lods(&self) -> Vec<Vec<(PreparedMesh, f32)>> {
+        self.concord_block_rock
+            .iter()
+            .map(|l| l.levels.clone())
+            .collect()
+    }
+
+    /// Background-prepared flowering fireweed shrub LOD chains.
+    pub(crate) fn fireweed_lods(&self) -> Vec<Vec<(PreparedMesh, f32)>> {
+        self.fireweed.iter().map(|l| l.levels.clone()).collect()
+    }
+
+    /// Background-prepared flowering gold-tuft shrub LOD chains.
+    pub(crate) fn gold_tuft_lods(&self) -> Vec<Vec<(PreparedMesh, f32)>> {
+        self.gold_tuft.iter().map(|l| l.levels.clone()).collect()
+    }
 }
 
 /// One diegetic inspectable clue in the world (pocket anchor, signpost, or milestone).
