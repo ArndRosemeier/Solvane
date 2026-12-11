@@ -384,6 +384,11 @@ pub struct GroundRecipe {
     /// the region's ruts too: a desert town is dust and ruts, not mud.
     #[serde(default)]
     pub town_earth: Option<PaintSet>,
+    /// A town's paved streets in this region (none: its `road` set). Never
+    /// with loose stones: the palette lays town streets on a copy of the set
+    /// without them, so no town street is strewn with pebbles.
+    #[serde(default)]
+    pub town_street: Option<PaintSet>,
     /// Slope (rise per metre) where talus starts and where cliffs start,
     /// for steep ground that is not a mesa (valley sides, road cuts).
     pub steep: [f32; 2],
@@ -501,7 +506,7 @@ impl RegionRecipes {
 
 /// The roles of a region's ground, in the order [`GroundRecipe::sets`]
 /// lists them.
-pub const ROLES: usize = 11;
+pub const ROLES: usize = 12;
 pub const FLOOR: usize = 0;
 pub const SCRUB: usize = 1;
 pub const TOP: usize = 2;
@@ -513,12 +518,15 @@ pub const BANK: usize = 7;
 pub const RUTS: usize = 8;
 pub const FIELD: usize = 9;
 pub const TOWN_EARTH: usize = 10;
+/// A town's paved streets: always a set without loose stones.
+pub const TOWN_STREET: usize = 11;
 
 impl GroundRecipe {
     /// The sets by role: floor, scrub, top, cliff, talus, road, verge,
     /// bank, ruts (the road's own set where it has none), field (the
     /// floor's where it has none), town earth (the towns' `trodden_earth`,
-    /// [`EARTH`], where it has none).
+    /// [`EARTH`], where it has none), town street (the road's where it has
+    /// none; the palette drops its stones).
     pub fn sets(&self) -> [&PaintSet; ROLES] {
         [
             &self.floor,
@@ -532,6 +540,7 @@ impl GroundRecipe {
             self.ruts.as_ref().unwrap_or(&self.road),
             self.field.as_ref().unwrap_or(&self.floor),
             self.town_earth.as_ref().unwrap_or(&TRODDEN),
+            self.town_street.as_ref().unwrap_or(&self.road),
         ]
     }
 }
@@ -591,6 +600,9 @@ impl Palette {
                 Some(r) => {
                     let mut out = [0; ROLES];
                     for (k, s) in r.ground.sets().iter().enumerate() {
+                        if k == TOWN_STREET {
+                            continue; // below, once every role's stones are in
+                        }
                         let key = (s.set.clone(), s.tile_m.to_bits());
                         out[k] = match index.get(&key) {
                             Some(&i) => {
@@ -612,6 +624,27 @@ impl Palette {
                     Some(out)
                 }
             });
+        }
+        // Town streets: the set without loose stones (a copy of a road's set
+        // that has them), so no paved street is strewn with pebbles.
+        for (r, out) in recipes.recipes.iter().zip(roles.iter_mut()) {
+            let (Some(r), Some(out)) = (r, out.as_mut()) else {
+                continue;
+            };
+            let want = r.ground.sets()[TOWN_STREET];
+            out[TOWN_STREET] = match sets
+                .iter()
+                .position(|s| s.set == want.set && s.tile_m == want.tile_m && s.stones.is_none())
+            {
+                Some(i) => i,
+                None => {
+                    sets.push(PaintSet {
+                        stones: None,
+                        ..want.clone()
+                    });
+                    sets.len() - 1
+                }
+            };
         }
         // Dedicated micro-recipe pocket ground sets, registered once by name
         // (resolved via `Palette::index_of`, never hardcoded indices).
@@ -642,15 +675,35 @@ impl Palette {
                 sets.len()
             )));
         }
-        Ok(Palette {
+        let palette = Palette {
             sets,
             roles,
             under_land: None,
-        })
+        };
+        palette.streets_without_stones()?;
+        Ok(palette)
+    }
+
+    /// Every town street lies on a set without loose stones (the authored
+    /// map's road, place 4, included).
+    pub fn streets_without_stones(&self) -> Result<(), AreaError> {
+        let streets = self.roles.iter().flatten().map(|r| r[TOWN_STREET]);
+        for i in streets.chain([4]) {
+            if let Some(st) = self.sets.get(i).filter(|s| s.stones.is_some()) {
+                return Err(AreaError(format!(
+                    "town streets lie on `{}`, which has loose stones",
+                    st.set
+                )));
+            }
+        }
+        Ok(())
     }
 
     /// Add the sets of cave walls and floors (`spec`), each once.
-    pub fn with_under_land(mut self, spec: &crate::data::UnderLandSpec) -> Result<Palette, AreaError> {
+    pub fn with_under_land(
+        mut self,
+        spec: &crate::data::UnderLandSpec,
+    ) -> Result<Palette, AreaError> {
         let mut place = |want: &PaintSet| -> usize {
             if let Some(i) = self
                 .sets
@@ -677,6 +730,7 @@ impl Palette {
             )));
         }
         self.under_land = Some([walls, floors]);
+        self.streets_without_stones()?;
         Ok(self)
     }
 
@@ -688,3 +742,66 @@ impl Palette {
 
 /// Engine's `ground_paint::MAX_GROUND_LAYERS`.
 pub const MAX_SETS: usize = 64;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn recipe(biome: &str) -> RegionRecipe {
+        let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../data/world/veridia/biomes")
+            .join(format!("{biome}.json"));
+        crate::read(&path).expect("recipe")
+    }
+
+    fn set(name: &str, tile_m: f32) -> PaintSet {
+        PaintSet {
+            set: name.into(),
+            tile_m,
+            crop: None,
+            joints: 0.0,
+            strata: None,
+            stones: None,
+        }
+    }
+
+    /// No town street is strewn with loose stones: a region's road keeps its
+    /// stones, its towns' streets lie on the same set without them, or on
+    /// the region's own `town_street` (Valenport's limestone setts).
+    #[test]
+    fn town_streets_have_no_loose_stones() {
+        let crags = recipe("grom_vash_the_red_crags");
+        let valen = recipe("valenport_the_harbor_wards");
+        let first = ["turf", "verge", "soil", "field", "road_flags", "bank"].map(|s| set(s, 3.0));
+        let recipes = RegionRecipes::flat(vec![Some(crags), Some(valen)]);
+        let pal = Palette::new(first, &recipes).expect("palette");
+        for r in pal.roles.iter().flatten() {
+            assert!(
+                pal.sets[r[ROAD]].stones.is_some(),
+                "the road keeps its stones"
+            );
+            assert!(
+                pal.sets[r[TOWN_STREET]].stones.is_none(),
+                "the street has none"
+            );
+        }
+        let crags = pal.roles[0].unwrap();
+        assert_eq!(pal.sets[crags[TOWN_STREET]].set, pal.sets[crags[ROAD]].set);
+        assert_eq!(
+            pal.sets[pal.roles[1].unwrap()[TOWN_STREET]].set,
+            "limestone_setts"
+        );
+        // An authored map whose road has stones is refused.
+        let mut stony = first_with_stony_road();
+        stony[4].stones = Some(crate::data::StonesSpec {
+            amount: 0.3,
+            size: 0.1,
+            color: "#ffffff".into(),
+        });
+        assert!(Palette::new(stony, &RegionRecipes::flat(vec![])).is_err());
+    }
+
+    fn first_with_stony_road() -> [PaintSet; 6] {
+        ["turf", "verge", "soil", "field", "road_flags", "bank"].map(|s| set(s, 3.0))
+    }
+}

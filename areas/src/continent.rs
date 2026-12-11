@@ -55,6 +55,9 @@ const BANK_M: f32 = 6.0;
 const LEVEE_TOP_M: f32 = 4.0;
 /// The levee's back slope down to lower land behind it (fall per metre).
 const LEVEE_BACK: f32 = 0.5;
+/// How far a town's pad takes to rise from its own level to a river's bank
+/// top beside it (a gentle slope up to the riverside, not a step).
+const TOWN_RISE_M: f32 = 60.0;
 /// How deep a ford is.
 const FORD_DEPTH: f32 = 0.35;
 /// Spacing of the densified river and road lines.
@@ -787,6 +790,17 @@ impl Continent {
     /// Layer 5: pads under settlements and camps.
     fn padded(&self, x: f32, z: f32) -> f32 {
         let mut h = self.laked(x, z);
+        // A river running by: the pad rises to its bank top towards it, so
+        // a town never lies below the water beside it (Valenport, Arnd
+        // 2026-12-11).
+        let bank = self
+            .river_at(x, z)
+            .filter(|r| !r.in_lake && r.surface > self.map.frame.sea_level_m + 0.05)
+            .map(|r| {
+                let edge = r.width_m * 0.5 + BANK_M + LEVEE_TOP_M;
+                let k = 1.0 - smoothstep(edge, edge + TOWN_RISE_M, r.distance);
+                (r.surface + BANK_RISE, k)
+            });
         for p in &self.map.places {
             if p.ground != "pad" || p.in_map.is_some() {
                 continue;
@@ -796,7 +810,10 @@ impl Continent {
             let d2 = dx * dx + dz * dz;
             let outer = r * 1.5;
             if d2 < outer * outer {
-                let level = self.laked(p.at[0], p.at[1]);
+                let mut level = self.laked(p.at[0], p.at[1]);
+                if let Some((top, k)) = bank {
+                    level += (top - level).max(0.0) * k;
+                }
                 let w = 0.85 * (1.0 - smoothstep(r * 0.8, outer, d2.sqrt()));
                 h += (level - h) * w;
             }
@@ -1097,7 +1114,16 @@ impl Continent {
             return 0.0;
         }
         let mut up = h;
-        for (dx, dz) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0), (0.7, 0.7), (-0.7, 0.7), (0.7, -0.7), (-0.7, -0.7)] {
+        for (dx, dz) in [
+            (1.0, 0.0),
+            (-1.0, 0.0),
+            (0.0, 1.0),
+            (0.0, -1.0),
+            (0.7, 0.7),
+            (-0.7, 0.7),
+            (0.7, -0.7),
+            (-0.7, -0.7),
+        ] {
             up = up.max(self.height(x + dx * CLIFF_FOOT_M, z + dz * CLIFF_FOOT_M));
         }
         smoothstep(8.0, 20.0, up - h)
@@ -2584,7 +2610,7 @@ mod tests {
                 continue;
             }
             let water = r.surface[k];
-            low_town |= c.padded(p[0], p[1] + edge + 2.0) < water;
+            low_town |= c.laked(0.0, 170.0) < water; // the town centre's own level
             for side in [-1.0, 1.0] {
                 for d in [
                     edge + 0.5,
@@ -2605,5 +2631,22 @@ mod tests {
             low_town,
             "the town's pad should lie under the river (the case to test)"
         );
+        // And the town rises to its river: its ground beside the levee is
+        // not below the water (Arnd: towns sit above their rivers).
+        for (k, p) in r.line.iter().enumerate() {
+            if p[0].abs() > 100.0 {
+                continue;
+            }
+            for d in [edge + LEVEE_TOP_M + 2.0, edge + LEVEE_TOP_M + 10.0] {
+                let h = c.height(p[0], p[1] + d);
+                assert!(
+                    h >= r.surface[k] - 0.05,
+                    "the town at ({}, {}) is {h:.2}, under the river beside it ({:.2})",
+                    p[0],
+                    p[1] + d,
+                    r.surface[k]
+                );
+            }
+        }
     }
 }

@@ -42,6 +42,11 @@
         "color": "#D8D4CA"
       }
     },
+    "town_street": {
+      "set": "limestone_setts",
+      "tile_m": 2.5,
+      "joints": 0.15
+    },
     "ruts": {
       "set": "chalk_ruts",
       "tile_m": 3.0
