@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.284 (2026-12-11)
+- **Valenport is no longer under water** (Arnd). The town's levelled ground lay about 2 m under the River Valen, and levelling it had pulled the river's banks down with it, so the water spilled over the streets and yards up to the house walls. Now, as the last step of making the land, every river keeps its bank above its water whatever a town, road or pond did there (`Continent::banked`: the cut bank, then a 4 m levee at the water + 0.8 m). Tests: `a_river_past_a_low_town_stays_in_its_bed` (fast, a small made-up map) and `every_river_is_held_by_its_banks` (slow, all of Veridia). By the Valen the streets still lie below the water behind the bank; raising towns above their rivers comes next.
+
 ## 0.283 (2026-12-11)
 - **A click belongs to the window on top, and to nothing under it** (Arnd: closing the trade window with its close button also opened the map). Two causes, both fixed for every window. The minimap, the journal and wonders rows, the augment gems and the action bar sockets read the mouse button straight from egui, so they took a click through any window over them; they now use skin hit areas (Engine 0.289 `SkinUi::hit_rect` / `hit_disc`, or the widget's own `Hit`). And Engine stacked click areas in the order they first appeared, not in drawing order, so a HUD button made early could sit above a window opened later (likely also why the cheat menu's Player buttons sometimes did nothing); Engine 0.289 stacks them as drawn. A fast test (`game/src/click_rule.rs`) fails on any raw egui button read in the game unless a `// raw pointer: <why>` note says why it is safe.
 
