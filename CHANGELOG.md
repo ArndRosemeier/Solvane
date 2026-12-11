@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.247 (2026-12-11)
+- **Less video memory for meshes, and a town's memory goes back to the card** (Engine 0.269): meshes take about a quarter less GPU memory (smaller vertices, same picture), and mesh memory is kept in blocks per square kilometre, so when a town leaves (0.246) its blocks are freed instead of staying held by a few meshes from elsewhere. The `gpu memory` line in the log now also shows the driver's own figure (`driver: X of Y MiB budget`) and splits meshes into geometry and instances. Still to confirm on the laptop: the Valenport to Oakhaven gate run should end near an Oakhaven start's memory.
+
 ## 0.246 (2026-12-11)
 - **Towns leave the world when everyone is far**: a town once drawn used to stay for good, so Valenport kept some 4 GB of GPU memory wherever the player went and filled the laptop's 8 GB card (7 to 15 fps, in town and long after). Now each town keeps what it put into the world (houses, insides, panes, colliders, lamps, fires, smoke, dust, farm animals, cats) and takes it out a 2 ms slice a frame once everyone is past 2.1 km; its folk, quest people, band and sounds go with it, and it is built again in the background when someone comes back. Laptop run (Valenport, then the Gate to Oakhaven): Valenport left 11 s after the crossing, the game's mesh memory fell from 5.5 to 3.7 GB and its batches to Oakhaven's. Engine does not yet hand those freed pages back to the GPU (the driver still shows 7.7 GB in use), which the GPU memory thread takes up.
 
