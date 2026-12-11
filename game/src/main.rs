@@ -965,11 +965,32 @@ impl Parts {
 /// Humanoid camps this near a player are dressed ahead of waking (m).
 const HUMANOID_PREPARE_M: f32 = 600.0;
 
+/// Start-up timing before the world shows: each step of 50 ms or more goes
+/// to stderr with its time, so a slow start names its cause.
+fn startup_mark(step: &str) {
+    use std::sync::Mutex;
+    use std::time::Instant;
+    static LAST: Mutex<Option<(Instant, Instant)>> = Mutex::new(None);
+    let now = Instant::now();
+    let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+    let (first, prev) = last.unwrap_or((now, now));
+    let ms = (now - prev).as_secs_f64() * 1000.0;
+    if ms >= 50.0 {
+        eprintln!(
+            "solvane: start-up {step} {ms:.0} ms (at {:.1} s)",
+            (now - first).as_secs_f64()
+        );
+    }
+    *last = Some((first, now));
+}
+
 fn main() -> EngineResult<()> {
+    startup_mark("begin");
     // The rules live as long as the game (the fight borrows them).
     let rules: &'static Rules =
         Box::leak(Box::new(Rules::load(root().join("../data")).map_err(bad)?));
     check_assets()?;
+    startup_mark("rules and assets");
     // The player's settings (Settings screen; options.json beside the saves).
     // Test runs play on the defaults and keep nothing (SOLVANE_OPTIONS=<file>
     // gives them a file).
@@ -1114,6 +1135,7 @@ fn main() -> EngineResult<()> {
             None,
         )?);
     }
+    startup_mark("play");
     let mut entering: Option<(CharacterSave, Coop, u32)> = None;
     let mute = muted()?;
     // The front end has the theme; the world's own music takes over inside.
@@ -1217,6 +1239,7 @@ fn main() -> EngineResult<()> {
                     if let Some(t) = travel.as_mut() {
                         t.wait_open(world)?;
                     }
+                    startup_mark("title and front end");
                     play = Some(start_play(
                         rules,
                         Some(c),
@@ -1345,6 +1368,32 @@ fn enter_text(name: &str) -> String {
 
 /// The world with `character` in it (the default paladin when `None`).
 /// `front_demo`: a scripted run checks the save and leaves.
+/// The town a play is likely to start in, to plan it early: the place of
+/// `SOLVANE_START`, or a new character's home town (`starts.json`). `None`
+/// for a saved character (it stands where it was) and a guest.
+fn start_town_hint(
+    area: &Area,
+    character: Option<&CharacterSave>,
+    joining: bool,
+) -> Option<String> {
+    if joining {
+        return None;
+    }
+    if let Some(v) = setting("SOLVANE_START") {
+        return Some(v.split(':').next().unwrap_or(&v).trim().to_string());
+    }
+    if setting("SOLVANE_WILD").is_some() {
+        return None;
+    }
+    let c = character?;
+    let here = area.map.continent.as_deref().unwrap_or("veridia");
+    if c.place.as_ref().is_some_and(|p| p.map == here) {
+        return None;
+    }
+    let starts = Starts::load(&root().join("../data"), &here.to_lowercase()).ok()?;
+    starts.of(&c.people).ok()?.place.clone()
+}
+
 fn start_play(
     rules: &'static Rules,
     character: Option<CharacterSave>,
@@ -1389,6 +1438,7 @@ fn start_play(
             .map(Arc::new)
             .collect(),
     );
+    startup_mark("continent");
     let pockets_plan = Arc::new(
         solvane_areas::pockets::PocketPlan::load(
             &root().join("../data"),
@@ -1425,6 +1475,7 @@ fn start_play(
         solvane_game::life_camps::camps(&root().join("../data"), &life_land, rules, &looks)
             .map_err(bad)?
     };
+    startup_mark("world life");
     let planned_camp_count = world_life.camps.len();
     let planned_pocket_count = world_life.pockets.len();
     let planned_clash_count = world_life.clashes.len();
@@ -1442,6 +1493,20 @@ fn start_play(
         &camp_pads,
     ));
     let continent = Arc::new(unshaped.with_habitat_pockets(habitat_plan.clone()));
+    // The map's towns (planned when first needed, drawn when the player comes
+    // near). The start town is planned on a thread from here on, while the
+    // creature models load: the start spot needs its plan, and planning a
+    // city takes seconds (Valenport 8 s on the laptop).
+    let map_towns = Arc::new(solvane_game::towns::MapTowns::new(continent.clone()));
+    if let Some(id) = start_town_hint(&area, character.as_ref(), joining) {
+        let towns = map_towns.clone();
+        std::thread::Builder::new()
+            .name("start town plan".into())
+            .spawn(move || {
+                towns.plan_of(&id);
+            })
+            .map_err(|e| bad(format!("start town plan thread: {e}")))?;
+    }
     // Which region a player stands in, and the towns one arrives at.
     let world_map = Arc::new(continent.map.clone());
     // The places one arrives at: the area's, and the dungeons (by their name
@@ -1554,6 +1619,7 @@ fn start_play(
         looks,
         &creatures,
     )?;
+    startup_mark("creature models");
     // Sleeping groups out to 700 m as cheap far bodies (meshes simplified
     // on their own thread, handed over one a frame).
     let mut far_life =
@@ -1752,8 +1818,6 @@ fn start_play(
         .start
         .clone()
         .ok_or_else(|| bad("the map has no start"))?;
-    // The map's towns (planned when first needed, drawn when the player comes near).
-    let map_towns = Arc::new(solvane_game::towns::MapTowns::new(continent.clone()));
     // Where characters are put down (gate.rs): a new character's home town
     // (starts.json) and the GM gate's destinations (destinations.json).
     let continent_id = continent.map.id.to_lowercase();
@@ -1995,6 +2059,7 @@ fn start_play(
             start.at = q;
         }
     }
+    startup_mark("start spot");
     let feet0 = Vec3::new(
         start.at[0],
         start_floor.unwrap_or_else(|| continent.height(start.at[0], start.at[1])) + 0.05,
@@ -2597,6 +2662,7 @@ fn start_play(
         } else {
             100
         });
+    startup_mark("the rest of the play");
     Ok(Box::new(move |world: &mut World, frame: &Frame| {
         let mut parts = Parts::start();
         if std::mem::take(&mut first) {
