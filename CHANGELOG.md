@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.264 (2026-12-11)
+- **Wonders** (Engine 0.273: living lights and strange minerals): places worth going to for what they look like, not only for loot. Gnollcrag has three of them:
+  - **The Drifting Lights** (ooze grotto): glow-jellies drift and pulse high in the dark. Each one lights the rock it passes.
+  - **The Veined Shrine** (watch shrine): braided green and violet veins run across the walls with a pulse travelling along them. There are broken geodes and lilac crystal clusters on the floor.
+  - **The Cistern of Stars** (cistern vault): a roof of blue glow-worms over the water, and warm wisps that shy from you. One of them drifts off to a hidden corner when you come near.
+- Finding a wonder marks it on the map with its own symbol, gives experience once, and writes it into the new **Wonders of Veridia** book (key U, top bar button). The book has an ink plate and a page of text for each wonder. A wonder you have not found yet shows only as "An unknown wonder" and names the dungeon it hides in.
+- Wonders are data (`data/wonders.json`). Their parts follow the carved rock, so a re-carve moves them with the walls. The delves will place their wonders the same way. See `systems/WONDERS.md`.
 ## 0.263 (2026-12-11)
 - **Valenport runs on the laptop** (Engine 0.278): starting at Valenport's market on NIGHTSTAR went from 6-10 fps to 50-54 fps, held for 80 s.
   - Feet search the ground only near them. Butterflies, moths and birds no longer count as ground, so the town no longer rescans about 450,000 places every frame (ground.scan 10-13 ms before).

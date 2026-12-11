@@ -1,0 +1,42 @@
+{
+  "note": "Wonders: places people go to for what they see, not only for loot (Arnd 2026-12-11). KINDS say how a wonder looks, lights and is written up; PLACES put one somewhere. A place inside a carved dungeon or delve names its `dungeon` (data/dungeons id) and `chamber` (a chamber piece); parts are laid by rules from the rock itself (Warren::open), so they follow a re-carve. Finding one (being within found_m with a clear line) marks it on the map, writes it into the Wonders of Veridia book (key U) and gives its xp once. Colours are sRGB. Engine: living_lights (jellies, wisps, glow-worms), minerals (veins, geodes, crystals). Code: game/src/wonders.rs; systems/WONDERS.md.",
+  "kinds": {
+    "glow_jellies": {
+      "name": "Glow-jellies",
+      "about": "Translucent bells drift through the dark, each with a heart of cold light. They swim by slow squeezes and sink again, trailing threads finer than hair, and the wet rock brightens as they pass. Nobody knows what they eat. They seem not to notice you at all.",
+      "xp": 160,
+      "found_m": 16,
+      "parts": [
+        { "part": "jellies", "core": [60, 220, 255], "skin": [90, 200, 255], "count": 5, "lamps": 4, "size_m": 0.9, "reach": [0.7, 0.2, 0.7], "height_m": 4.0 },
+        { "part": "jellies", "core": [255, 110, 185], "skin": [255, 160, 210], "count": 3, "lamps": 2, "size_m": 0.7, "reach": [0.55, 0.25, 0.55], "height_m": 2.9, "at": [0.2, -0.2] },
+        { "part": "motes", "color": [150, 220, 255], "rate": 4.0, "spread": [0.7, 0.4, 0.7], "height_m": 1.5 }
+      ]
+    },
+    "living_veins": {
+      "name": "Living veins",
+      "about": "Braided seams of green and violet mineral run through the rock like frozen lightning. Every few breaths a pulse of light travels out along them from somewhere deep in the wall. Broken geodes lie below, their hearts full of lilac crystal. The stone is faintly warm to the touch.",
+      "xp": 160,
+      "found_m": 14,
+      "parts": [
+        { "part": "veins", "colors": [[70, 220, 120], [170, 90, 255]], "count": 4, "length_m": 9.0, "width_m": 0.15, "glow": 0.4, "height_m": 1.6 },
+        { "part": "geodes", "crystal": [190, 150, 255, 225], "count": 4, "size_m": 0.8, "spread": 0.55, "glow": 0.6 },
+        { "part": "crystals", "crystal": [175, 130, 255, 210], "count": 2, "points": 9, "size_m": 1.1, "spread": 0.6, "glow": 0.8 }
+      ]
+    },
+    "wisp_water": {
+      "name": "Wisps over still water",
+      "about": "Small warm lights hang over the black water, never quite still, never touching it. They shy from you like moths from a hand, and if you wait, one of them drifts off as if it wanted to show you something. The water below holds every one of them twice.",
+      "xp": 160,
+      "found_m": 18,
+      "parts": [
+        { "part": "wisps", "color": [255, 210, 130], "count": 4, "lamps": 4, "size_m": 0.34, "reach": [0.6, 0.15, 0.6], "height_m": 1.3, "lead_to": [-0.7, 0.6] },
+        { "part": "glow_worms", "color": [70, 170, 255], "spacing_m": 0.45, "area": [0.85, 0.85], "glow": 4.0 }
+      ]
+    }
+  },
+  "places": [
+    { "id": "gnollcrag_drifting_lights", "name": "The Drifting Lights", "kind": "glow_jellies", "dungeon": "gnollcrag_warrens", "chamber": "ooze_grotto", "seed": 11 },
+    { "id": "gnollcrag_veined_shrine", "name": "The Veined Shrine", "kind": "living_veins", "dungeon": "gnollcrag_warrens", "chamber": "watch_shrine", "seed": 23 },
+    { "id": "gnollcrag_cistern_stars", "name": "The Cistern of Stars", "kind": "wisp_water", "dungeon": "gnollcrag_warrens", "chamber": "cistern_vault", "seed": 37 }
+  ]
+}
