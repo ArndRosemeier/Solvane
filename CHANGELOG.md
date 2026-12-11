@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.251 (2026-12-11)
+- **Better-made weapons** (AssetGenerator PR 262): eight weapons are rebuilt with the asset kit's new cut-outs. Both tiers are shipped, and grips and holds are unchanged.
+  - The greataxe has two pierced crescent bits with horns. The hand axe and throwing axe have bearded bits with a hooked beard, and the throwing axe is pierced.
+  - The halberd has a broad blade with a quatrefoil of holes. The scimitar has a pierced D-shaped knuckle guard.
+  - The warhammer and maul have faceted heads, a waffled face and cut bands. The fist wrap has a scalloped knuckle plate with studs.
+  - Edges now follow each blade's curve, with a polished ground band.
+
 ## 0.250 (2026-12-11)
 - **Material maps take a quarter of the video memory** (Engine 0.271): material sets, imported albedo and character maps are stored compressed (BC7), encoded on the GPU as they load; close up, stone looks the same. The `gpu memory` log line is now followed by `gpu memory by name:`, the largest groups of live buffers and textures, to find what still fills the laptop's 8 GB.
 
