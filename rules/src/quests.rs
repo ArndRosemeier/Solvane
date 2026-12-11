@@ -42,6 +42,16 @@ pub const POSTS: &[&str] = &[
     "stall", "market", "gate",
 ];
 
+/// A post's kind and which of them (1: the one nearest the town's middle):
+/// `stall` is (stall, 1), `stall:2` the next stall out. `None`: not a post.
+pub fn post_kind(post: &str) -> Option<(&str, usize)> {
+    let (kind, n) = match post.split_once(':') {
+        Some((k, n)) => (k, n.parse::<usize>().ok().filter(|n| *n >= 1)?),
+        None => (post, 1),
+    };
+    POSTS.contains(&kind).then_some((kind, n))
+}
+
 /// A named person: a quest giver, a trainer, someone with something to say.
 #[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -58,9 +68,14 @@ pub struct Person {
     pub town: String,
     /// Where in the town (one of [`POSTS`]).
     pub post: String,
-    /// The faction they belong to (`factions.json`), if any.
+    /// The faction they belong to (`factions.json`), if any. A vendor's
+    /// prices follow the player's standing with it.
     #[serde(default)]
     pub faction: Option<String>,
+    /// What they sell, if they trade (`economy.json` → `trades`): talking
+    /// to them opens their wares.
+    #[serde(default)]
+    pub trade: Option<String>,
     /// What they say when hailed; `[keywords]` lead on.
     pub hail: String,
     /// What they say to each keyword (lower case).
@@ -445,11 +460,16 @@ impl QuestBook {
             if p.body != "f" && p.body != "m" {
                 return err(format!("person `{}`: body must be \"f\" or \"m\"", p.id));
             }
-            if !POSTS.contains(&p.post.as_str()) {
+            if post_kind(&p.post).is_none() {
                 return err(format!(
-                    "person `{}`: post `{}` is not one of {POSTS:?}",
+                    "person `{}`: post `{}` is not one of {POSTS:?} (or one of them and `:N`, the Nth nearest the middle)",
                     p.id, p.post
                 ));
+            }
+            if let Some(t) = &p.trade {
+                rules
+                    .trade(t)
+                    .map_err(|e| LoadError(format!("person `{}`: {}", p.id, e.0)))?;
             }
             if let Some(f) = &p.faction {
                 rules

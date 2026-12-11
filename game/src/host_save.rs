@@ -208,6 +208,7 @@ mod tests {
             sleeps: false,
             active: Vec::new(),
             named: Vec::new(),
+            watch: None,
             mobs: vec![CampMob {
                 creature: "redjaw_scout".into(),
                 level: 9,

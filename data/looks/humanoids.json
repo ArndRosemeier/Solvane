@@ -212,6 +212,30 @@
           "#3a1a16"
         ]
       }
+    },
+    "valenport_guard": {
+      "peoples": {
+        "human": 0.8,
+        "dwarf": 0.1,
+        "elf": 0.1
+      },
+      "women": 0.3,
+      "colours": {
+        "med-gambeson": [
+          "#24395a",
+          "#2a4266"
+        ],
+        "med-tunic": [
+          "#24395a"
+        ],
+        "med-hose": [
+          "#3b3530",
+          "#4a3a2a"
+        ],
+        "med-mantle": [
+          "#1d2f4c"
+        ]
+      }
     }
   },
   "creatures": {
@@ -619,6 +643,138 @@
           "med-belt",
           "leather-boots",
           "med-mantle"
+        ]
+      ]
+    },
+    "valenport_town_guard": {
+      "style": "two_hand",
+      "main": "spear",
+      "wear": [
+        [
+          "briefs",
+          "med-gambeson",
+          "med-hauberk",
+          "med-hose",
+          "med-belt",
+          "medieval-boots",
+          "med-mantle",
+          "knight-helmet"
+        ],
+        [
+          "briefs",
+          "med-gambeson",
+          "med-hauberk",
+          "med-hose",
+          "med-belt",
+          "medieval-boots",
+          "med-mantle",
+          "med-coif"
+        ]
+      ]
+    },
+    "yeomanry_watchman": {
+      "style": "two_hand",
+      "main": "spear",
+      "wear": [
+        [
+          "briefs",
+          "med-gambeson",
+          "med-hauberk",
+          "med-hose",
+          "med-belt",
+          "medieval-boots",
+          "med-coif"
+        ],
+        [
+          "briefs",
+          "med-gambeson",
+          "med-hauberk",
+          "med-hose",
+          "med-belt",
+          "medieval-boots",
+          "leather-helmet"
+        ]
+      ]
+    },
+    "oakhaven_town_guard": {
+      "style": "one_hand_shield",
+      "main": "mace_1h",
+      "off": "kite_shield",
+      "wear": [
+        [
+          "briefs",
+          "med-gambeson",
+          "med-hauberk",
+          "med-hose",
+          "med-belt",
+          "medieval-boots",
+          "med-mantle",
+          "knight-helmet"
+        ],
+        [
+          "briefs",
+          "med-gambeson",
+          "med-hauberk",
+          "med-hose",
+          "med-belt",
+          "medieval-boots",
+          "med-coif"
+        ]
+      ]
+    },
+    "shire_watch_warden": {
+      "style": "one_hand",
+      "main": "club",
+      "wear": [
+        [
+          "briefs",
+          "med-tunic",
+          "med-jerkin",
+          "med-vambraces",
+          "med-hose",
+          "med-belt",
+          "ankle-boots",
+          "med-mantle",
+          "leather-helmet"
+        ],
+        [
+          "briefs",
+          "med-tunic",
+          "med-jerkin",
+          "med-vambraces",
+          "med-hose",
+          "med-belt",
+          "ankle-boots",
+          "med-mantle"
+        ]
+      ]
+    },
+    "iron_tusk_gate_guard": {
+      "style": "one_hand_shield",
+      "main": "axe_1h",
+      "off": "buckler",
+      "wear": [
+        [
+          "briefs",
+          "med-tunic",
+          "med-cuirass",
+          "med-pauldrons",
+          "med-vambraces",
+          "med-hose",
+          "med-belt",
+          "medieval-boots",
+          "med-mantle",
+          "knight-helmet"
+        ],
+        [
+          "briefs",
+          "med-tunic",
+          "med-cuirass",
+          "med-pauldrons",
+          "med-hose",
+          "med-belt",
+          "medieval-boots",
+          "leather-helmet"
         ]
       ]
     }

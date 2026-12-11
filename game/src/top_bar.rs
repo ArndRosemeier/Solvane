@@ -19,6 +19,7 @@ use std::path::Path;
 pub enum Window {
     Inventory,
     Journal,
+    Wonders,
     Map,
     Augments,
     ActionBars,
@@ -28,9 +29,10 @@ pub enum Window {
 }
 
 impl Window {
-    pub const ALL: [Window; 8] = [
+    pub const ALL: [Window; 9] = [
         Window::Inventory,
         Window::Journal,
+        Window::Wonders,
         Window::Map,
         Window::Augments,
         Window::ActionBars,
@@ -44,6 +46,7 @@ impl Window {
         match self {
             Window::Inventory => "inventory",
             Window::Journal => "journal",
+            Window::Wonders => "wonders",
             Window::Map => "map",
             Window::Augments => "augments",
             Window::ActionBars => "action_bars",
@@ -58,6 +61,7 @@ impl Window {
         match self {
             Window::Inventory => "Inventory",
             Window::Journal => "Quests",
+            Window::Wonders => "Wonders",
             Window::Map => "Map",
             Window::Augments => "Augments",
             Window::ActionBars => "Action bars",
@@ -77,6 +81,7 @@ impl Window {
         match self {
             Window::Inventory => Some(Action::Inventory),
             Window::Journal => Some(Action::Journal),
+            Window::Wonders => Some(Action::Wonders),
             Window::Map => Some(Action::Map),
             Window::Augments => Some(Action::Augments),
             Window::ActionBars => Some(Action::ActionBars),

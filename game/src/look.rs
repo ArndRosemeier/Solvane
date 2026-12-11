@@ -316,10 +316,32 @@ impl WaterTint {
         waters: &BTreeMap<String, WaterTint>,
         parts: impl IntoIterator<Item = (&'a str, f32)>,
     ) {
+        Self::follow_with_override(world, waters, parts, None);
+    }
+
+    /// Same as [`Self::follow`], smoothly blending a local pocket water override
+    /// `(key, 0..1 weight)` on top of the regional biome water mix.
+    pub fn follow_with_override<'a>(
+        world: &mut engine::prelude::World,
+        waters: &BTreeMap<String, WaterTint>,
+        parts: impl IntoIterator<Item = (&'a str, f32)>,
+        local: Option<(&'a str, f32)>,
+    ) {
         if waters.is_empty() {
             return;
         }
-        let want = WaterTint::mix(parts.into_iter().map(|(id, w)| (waters.get(id), w)));
+        let ow = local.map_or(0.0, |(_, w)| w.clamp(0.0, 1.0));
+        let keep = (1.0 - ow).max(0.0);
+        let mut mixed: Vec<(Option<&WaterTint>, f32)> = parts
+            .into_iter()
+            .map(|(id, w)| (waters.get(id), w * keep))
+            .collect();
+        if let Some((key, _)) = local {
+            if ow > 0.001 {
+                mixed.push((waters.get(key), ow));
+            }
+        }
+        let want = WaterTint::mix(mixed);
         if let Some(water) = world.water_mut() {
             if !WaterTint::of(water.look()).near(&want) {
                 water.set_look(want.look());
@@ -707,16 +729,25 @@ mod tests {
         let r = f.region("suncoast_downs").unwrap();
         assert!((0.0..24.0).contains(&r.hour) && (0.0..=1.0).contains(&r.air));
         let map = solvane_areas::world::WorldMap::load(&dir, "veridia").unwrap();
+        let pockets_json = std::fs::read_to_string(dir.join("world/veridia/pockets.json")).unwrap();
+        let pockets: solvane_areas::pockets::PocketsFile =
+            serde_json::from_str(&pockets_json).unwrap();
         for id in f
             .air
             .keys()
-            .chain(f.water.keys())
             .chain(f.grade_shift.keys())
             .chain(f.mist.keys())
         {
             assert!(
                 map.regions.iter().any(|g| &g.biome == id),
-                "light.json air or water names no region: {id}"
+                "light.json air, grade_shift, or mist names no region: {id}"
+            );
+        }
+        for id in f.water.keys() {
+            assert!(
+                map.regions.iter().any(|g| &g.biome == id)
+                    || pockets.pockets.iter().any(|p| &p.id == id),
+                "light.json water names no region or pocket: {id}"
             );
         }
     }
