@@ -39,6 +39,7 @@ fn all_four_camp_stages_build_valid_plans_with_spots_solids_and_trodden_rings() 
         mobs: vec![],
         sleeps: true,
         active: Vec::new(),
+        named: Vec::new(),
     };
     let cases = [
         mk(

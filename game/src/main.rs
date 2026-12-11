@@ -3414,6 +3414,8 @@ fn start_play(
         world.report("humanoid_looks", humanoids.made);
         let (awake, sleepy) = host.camps_awake();
         world.report("world_camps_awake", format!("{awake} of {sleepy}"));
+        // Named rares up in the world now (host_named.rs).
+        world.report("named_up", host.named_up().join(", "));
         // ... and the mobs, on the land (they never fall through it).
         let mut mobs_held = 0u32;
         let units: Vec<UnitId> = host.mobs().map(|m| m.unit).collect();

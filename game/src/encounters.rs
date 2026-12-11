@@ -53,6 +53,11 @@ pub struct Camp {
     /// asleep, and an awake one goes when nobody is close.
     #[serde(skip)]
     pub active: Vec<String>,
+    /// Named rares (host_named.rs): `[named, placeholder]` indexes into
+    /// `mobs`. Only one of the two is up at a time; each time the
+    /// placeholder comes back, the named comes instead now and then.
+    #[serde(default)]
+    pub named: Vec<[usize; 2]>,
 }
 
 /// The way a patrol walks. Its mobs' `at` is their place in the file:

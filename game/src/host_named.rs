@@ -1,0 +1,278 @@
+//! Named rares (world population plan, wave 6): a named mob (a bestiary
+//! `bosses` entry: its own name, level, rank and loot) shares a spot with
+//! one of its camp's ordinary mobs, its *placeholder*. Only one of the two
+//! is up at a time; the other is *held* (gone, with no time to come back,
+//! and never saved as dead).
+//!
+//! - Each time the placeholder's respawn comes round, the named comes in
+//!   its place with `ai.json` `respawn.named.placeholder_chance`.
+//! - A camp that wakes with its placeholder dozing rolls the same chance,
+//!   once per [`WAKE_ROLL_S`] of world time (walking away and back again
+//!   does not roll it anew).
+//! - The named stays until it is killed; when its corpse fades the
+//!   placeholder's own respawn time starts.
+
+use super::{Event, Host};
+use solvane_rules::fight::UnitId;
+
+/// A sleeping camp that wakes rolls for its named at most once per this
+/// many seconds of world time.
+pub const WAKE_ROLL_S: f32 = 1800.0;
+
+/// A number in 0..1 from `a` and `b`, the same every time.
+fn roll(a: u64, b: u64) -> f32 {
+    let mut x = a
+        .wrapping_mul(0x9E37_79B9_7F4A_7C15)
+        .wrapping_add(b.wrapping_mul(0xBF58_476D_1CE4_E5B9));
+    x ^= x >> 31;
+    x = x.wrapping_mul(0x94D0_49BB_1331_11EB);
+    x ^= x >> 29;
+    (x >> 40) as f32 / (1u64 << 24) as f32
+}
+
+/// A stable number for camp `id` (its name in the world's plan).
+fn camp_seed(id: &str) -> u64 {
+    id.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
+        (h ^ b as u64).wrapping_mul(0x100_0000_01b3)
+    })
+}
+
+impl Host {
+    /// Makes mob `named` of camp `camp` (its index in the camp's mobs) the
+    /// named rare that stands in for mob `placeholder`. At the start of the
+    /// world the camp rolls which of the two is up.
+    pub(super) fn pair_named(
+        &mut self,
+        camp: usize,
+        named: usize,
+        placeholder: usize,
+    ) -> Result<(), String> {
+        let unit_of = |slot: usize| {
+            self.mobs
+                .values()
+                .find(|m| m.camp == camp && m.variant == slot)
+                .map(|m| m.unit)
+        };
+        let id = self.camps[camp].id.clone();
+        let (Some(n), Some(p)) = (unit_of(named), unit_of(placeholder)) else {
+            return Err(format!(
+                "camp {id}: named [{named}, {placeholder}] are not both its mobs"
+            ));
+        };
+        if n == p || self.named.contains_key(&p) || self.named.values().any(|q| *q == p) {
+            return Err(format!(
+                "camp {id}: mob {placeholder} cannot be a placeholder twice"
+            ));
+        }
+        self.named.insert(n, p);
+        let chance = self.rules.ai.respawn.named.placeholder_chance;
+        let now = self.time_s();
+        if roll(camp_seed(&id), 0) < chance {
+            self.hold(p, now);
+        } else {
+            self.hold(n, now);
+        }
+        Ok(())
+    }
+
+    /// Whether mob `unit` is the half of a named pair that is not up.
+    pub fn held(&self, unit: UnitId) -> bool {
+        self.held.contains(&unit)
+    }
+
+    /// Named mobs that are up now (alive or lying dead), by name.
+    pub fn named_up(&self) -> Vec<&str> {
+        self.named
+            .keys()
+            .filter(|n| !self.held.contains(n))
+            .filter_map(|n| self.mobs.get(n))
+            .map(|m| m.name.as_str())
+            .collect()
+    }
+
+    /// Puts mob `unit` away as the half of its pair that is not up.
+    fn hold(&mut self, unit: UnitId, now: f32) {
+        let Some(m) = self.mobs.get_mut(&unit) else {
+            return;
+        };
+        let was_up = !m.gone;
+        m.gone = true;
+        m.dead_since = Some(now);
+        m.respawn_at = f32::INFINITY;
+        m.returning = false;
+        m.route.clear();
+        self.corpses.remove(&unit);
+        self.dozing.remove(&unit);
+        self.fight.lay_dead(unit);
+        self.held.insert(unit);
+        if was_up {
+            self.emit(Event::MobGone { unit });
+        }
+    }
+
+    /// Named `unit`'s corpse faded (it died at `died`): it is held, and its
+    /// placeholder's own wait starts.
+    pub(super) fn named_gone(&mut self, unit: UnitId, died: f32) {
+        let Some(&p) = self.named.get(&unit) else {
+            return;
+        };
+        let now = self.time_s();
+        self.hold(unit, now);
+        let r = &self.rules.ai.respawn;
+        let wait = self
+            .mobs
+            .get(&p)
+            .map(|m| r.outdoor.get(&m.rank).copied().unwrap_or(360.0))
+            .unwrap_or(360.0);
+        self.held.remove(&p);
+        if let Some(m) = self.mobs.get_mut(&p) {
+            m.respawn_at = died + wait;
+        }
+    }
+
+    /// Mob `unit`'s time to come back has come: a placeholder may bring
+    /// its named instead. Returns the one that comes back.
+    pub(super) fn named_turn(&mut self, unit: UnitId) -> UnitId {
+        let Some(n) = self.named_for(unit) else {
+            return unit;
+        };
+        if !self.held.contains(&n) {
+            return unit;
+        }
+        let chance = self.rules.ai.respawn.named.placeholder_chance;
+        if roll(unit as u64, self.tick) >= chance {
+            return unit;
+        }
+        let now = self.time_s();
+        self.hold(unit, now);
+        self.held.remove(&n);
+        if let Some(m) = self.mobs.get_mut(&n) {
+            m.respawn_at = now;
+        }
+        n
+    }
+
+    /// Camp `c` wakes: a placeholder dozing there may be its named today.
+    pub(super) fn named_wake(&mut self, c: usize) {
+        let pairs: Vec<(UnitId, UnitId)> = self
+            .named
+            .iter()
+            .map(|(n, p)| (*n, *p))
+            .filter(|(n, _)| self.mobs.get(n).is_some_and(|m| m.camp == c))
+            .collect();
+        let chance = self.rules.ai.respawn.named.placeholder_chance;
+        let span = (self.time_s() / WAKE_ROLL_S).floor() as u64;
+        let now = self.time_s();
+        for (n, p) in pairs {
+            if !(self.held.contains(&n) && self.dozing.contains(&p)) {
+                continue;
+            }
+            if roll(p as u64 ^ 0x5eed, span + 1) >= chance {
+                continue;
+            }
+            self.hold(p, now);
+            self.held.remove(&n);
+            self.dozing.insert(n);
+        }
+    }
+
+    /// The named that placeholder `unit` stands in for.
+    fn named_for(&self, unit: UnitId) -> Option<UnitId> {
+        self.named
+            .iter()
+            .find(|(_, p)| **p == unit)
+            .map(|(n, _)| *n)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::{Host, OpenGround};
+    use crate::encounters::Camp;
+    use solvane_rules::Rules;
+    use std::path::PathBuf;
+    use std::sync::OnceLock;
+
+    /// The game's rules with the named chance set to `chance`.
+    fn rules(chance: f32) -> &'static Rules {
+        static R: OnceLock<Rules> = OnceLock::new();
+        let base = R.get_or_init(|| {
+            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
+        });
+        let mut r = base.clone();
+        r.ai.respawn.named.placeholder_chance = chance;
+        Box::leak(Box::new(r))
+    }
+
+    /// A wolf pack whose first wolf is Old Greymane's placeholder.
+    fn pack(chance: f32) -> Host {
+        let c: Camp = serde_json::from_str(
+            r#"{ "id": "pack", "name": "Pack", "at": [0.0, 0.0],
+                 "mobs": [ { "creature": "grey_timber_wolf", "level": 8 },
+                           { "creature": "grey_timber_wolf", "level": 8, "at": [2.0, 1.0] },
+                           { "creature": "old_greymane", "level": 10 } ],
+                 "named": [[2, 0]] }"#,
+        )
+        .unwrap();
+        let mut h = Host::new(rules(chance), OpenGround, "Downs", vec![]);
+        h.spawn_camps(vec![c], |_, _, _| Ok(0.0)).unwrap();
+        h
+    }
+
+    fn unit(h: &Host, slot: usize) -> usize {
+        h.mobs().find(|m| m.variant == slot).unwrap().unit
+    }
+
+    /// Kills `u` and lets its corpse fade, with its comeback due now.
+    fn kill_and_fade(h: &mut Host, u: usize) {
+        let now = h.time_s();
+        h.fight.lay_dead(u);
+        h.mobs.get_mut(&u).unwrap().dead_since = Some(now - 1e4);
+        h.tick();
+    }
+
+    fn up(h: &Host, u: usize) -> bool {
+        let m = h.mob(u).unwrap();
+        !m.gone && m.dead_since.is_none()
+    }
+
+    #[test]
+    fn a_named_stands_in_for_its_placeholder_one_at_a_time() {
+        // Never: the wolf is up and comes back as itself.
+        let mut h = pack(0.0);
+        let (wolf, named) = (unit(&h, 0), unit(&h, 2));
+        assert!(up(&h, wolf) && h.held(named) && h.named_up().is_empty());
+        kill_and_fade(&mut h, wolf);
+        let due = h.mob(wolf).unwrap().respawn_at;
+        assert!(due.is_finite() && h.held(named));
+        h.mobs.get_mut(&wolf).unwrap().respawn_at = h.time_s();
+        h.tick();
+        assert!(up(&h, wolf) && h.held(named), "the wolf itself came back");
+
+        // Always: the named is up from the start, and comes in the wolf's place.
+        let mut h = pack(1.0);
+        let (wolf, named) = (unit(&h, 0), unit(&h, 2));
+        assert!(up(&h, named) && h.held(wolf));
+        assert_eq!(h.named_up(), vec!["Old Greymane"]);
+        // Killed, the named is held and the wolf's own wait starts.
+        kill_and_fade(&mut h, named);
+        assert!(h.held(named) && !h.held(wolf));
+        assert!(h.mob(wolf).unwrap().respawn_at.is_finite());
+        h.mobs.get_mut(&wolf).unwrap().respawn_at = h.time_s();
+        h.tick();
+        assert!(up(&h, named) && h.held(wolf), "the named came instead");
+        assert_eq!(h.mob(named).unwrap().home, h.mob(wolf).unwrap().home);
+    }
+
+    #[test]
+    fn the_one_held_is_never_saved_as_dead() {
+        let h = pack(1.0);
+        let save = h.world_save(
+            solvane_rules::save::WorldSave::new("test", "test", 0),
+            0.0,
+            0,
+            "test",
+        );
+        assert!(save.dead.is_empty(), "{:?}", save.dead);
+    }
+}

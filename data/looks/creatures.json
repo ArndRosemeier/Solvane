@@ -130,7 +130,21 @@
         { "look": "smoke", "at": [0.0, 1.75, 0.0], "radius": 0.95, "length": 2.2, "taper": 0.35, "color": [156, 102, 71], "density": 0.7, "flow": [0.0, 2.2, 0.0], "detail": 4.0, "turbulence": 0.95, "erosion": 0.7, "sway": 0.15 },
         { "look": "smoke", "at": [0.0, 0.3, 0.0], "radius": 0.75, "color": [176, 124, 92], "density": 0.4, "flow": [0.0, 0.8, 0.0], "detail": 3.5, "turbulence": 0.8, "erosion": 0.8, "sway": 0.1 }
       ]
-    }
+    },
+    "named-old_greymane": {"walk_mps": 1.2, "run_mps": 6.5, "scale": 1.495, "file": "wildmesh3d/grey-wolf.glb", "height_m": 0.9, "clips": {"idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack_BiteForward", "death": "Death_Stand_L01"}},
+    "named-sir_aldric_the_unburied": {"walk_mps": 0.91, "run_mps": 3.806, "life": {"watch": "Watch"}, "glb": "creature_risen_skeleton", "scale": 1.3},
+    "named-tuskmother_brindle": {"walk_mps": 1.0, "run_mps": 5.5, "file": "wildmesh3d/wild-boar.glb", "height_m": 0.9, "clips": {"idle": "Idle", "walk": "walk_fwd_01", "run": "run_fwd_01", "attack": "attack_02", "death": "dead_reaction_lft_01"}, "scale": 1.3},
+    "named-silent_moll": {"walk_mps": 1.0, "run_mps": 7.0, "file": "wildmesh3d/lynx.glb", "height_m": 0.6, "clips": {"idle": "Idle", "walk": "walk_fwd_01", "run": "run_fwd_01", "attack": "hunting_success", "death": "dead_reaction_lft_01"}, "scale": 1.3},
+    "named-widow_nettlecoil": {"walk_mps": 0.873, "run_mps": 2.519, "glb": "creature_forest_spider", "scale": 1.3},
+    "named-hollowfang": {"walk_mps": 1.2, "run_mps": 6.5, "scale": 1.495, "file": "wildmesh3d/grey-wolf.glb", "height_m": 0.9, "clips": {"idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack_BiteForward", "death": "Death_Stand_L01"}},
+    "named-gnarljaw": {"walk_mps": 0.6, "run_mps": 4.0, "scale": 1.17, "file": "wildmesh3d/crocodile.glb", "height_m": 0.6, "clips": {"idle": "Idle", "walk": "Walk fwd", "run": "Sprint fwd", "attack": "Attack Aggressive fwd", "death": "Walk fwd injured dead reaction lft"}},
+    "named-amber_eye": {"walk_mps": 1.2, "run_mps": 8.0, "file": "wildmesh3d/puma.glb", "height_m": 0.75, "clips": {"idle": "Idle", "walk": "walk_fwd", "run": "run_fwd", "attack": "attack_fwd", "death": "dead_trot"}, "scale": 1.3},
+    "named-cackling_mazra": {"walk_mps": 1.1, "run_mps": 6.0, "scale": 1.69, "file": "wildmesh3d/hyena.glb", "height_m": 0.95, "clips": {"idle": "Idle_Breathing", "walk": "WalkMedium_F", "run": "RunFast_F", "attack": "GrazingOnSpotA2IdleThreat", "death": "WalkSlowWounded2Lying"}},
+    "named-redstinger": {"walk_mps": 0.509, "run_mps": 1.778, "glb": "creature_canyon_scorpion", "scale": 1.3},
+    "named-scarmane": {"walk_mps": 1.3, "run_mps": 8.0, "file": "wildmesh3d/lion.glb", "height_m": 1.15, "clips": {"idle": "Idle", "walk": "walk_fwd_01", "run": "run_fwd_01", "attack": "attack_fwd_01", "death": "dead_trot_01"}, "scale": 1.3},
+    "named-the_grey_gaze": {"walk_mps": 1.455, "run_mps": 5.185, "glb": "creature_stone_basilisk", "scale": 1.3},
+    "named-king_gnawbone": {"walk_mps": 0.462, "run_mps": 2.5, "glb": "creature_wharf_rat", "scale": 1.3},
+    "named-old_mange": {"walk_mps": 1.5, "run_mps": 3.56, "clips": {"idle": "Idle", "walk": "Trot", "run": "Gallop", "attack": "Bite", "death": "Die"}, "glb": "creature_feral_dog", "scale": 1.3}
   },
   "creatures": {
     "redjaw_scout": { "models": ["creature_redjaw_gnoll", "creature_redjaw_gnoll_ashpelt"] },
@@ -201,7 +215,21 @@
     "forest_sprite": { "models": ["creature_forest_sprite"] },
     "snapping_turtle": { "models": ["creature_snapping_turtle"] },
     "grave_wisp": { "models": ["creature_grave_wisp"] },
-    "dust_devil": { "models": ["creature_dust_devil"] }
+    "dust_devil": { "models": ["creature_dust_devil"] },
+    "old_greymane": { "models": ["named-old_greymane"] },
+    "sir_aldric_the_unburied": { "models": ["named-sir_aldric_the_unburied"] },
+    "tuskmother_brindle": { "models": ["named-tuskmother_brindle"] },
+    "silent_moll": { "models": ["named-silent_moll"] },
+    "widow_nettlecoil": { "models": ["named-widow_nettlecoil"] },
+    "hollowfang": { "models": ["named-hollowfang"] },
+    "gnarljaw": { "models": ["named-gnarljaw"] },
+    "amber_eye": { "models": ["named-amber_eye"] },
+    "cackling_mazra": { "models": ["named-cackling_mazra"] },
+    "redstinger": { "models": ["named-redstinger"] },
+    "scarmane": { "models": ["named-scarmane"] },
+    "the_grey_gaze": { "models": ["named-the_grey_gaze"] },
+    "king_gnawbone": { "models": ["named-king_gnawbone"] },
+    "old_mange": { "models": ["named-old_mange"] }
   },
   "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack", "death": "Death" },
   "hit_at": 0.45

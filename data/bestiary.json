@@ -5002,6 +5002,318 @@
       "note": "3× apex crocodile (04 §4.5).",
       "region": "ashen_archipelago",
       "zone": "the_veil_scarred_basin"
+    },
+    {
+      "id": "old_greymane",
+      "name": "Old Greymane",
+      "zone": "suncoast_downs",
+      "place": "Overland, in place of a grey timber wolf",
+      "level": 10,
+      "rank": "veteran",
+      "family": "beast",
+      "hp": 1.25,
+      "damage": 1.15,
+      "region": "veridia",
+      "relic_templates": [
+        "Greymane's Frost-Tipped Pelt"
+      ],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "rend"
+        }
+      ],
+      "note": "Named rare (data/world/veridia/rares.json): A grey wolf gone white at the muzzle, half again the size of his pack."
+    },
+    {
+      "id": "sir_aldric_the_unburied",
+      "name": "Sir Aldric the Unburied",
+      "zone": "suncoast_downs",
+      "place": "Overland, in place of a ivory watchman skeleton",
+      "level": 10,
+      "rank": "veteran",
+      "family": "skeleton",
+      "hp": 1.25,
+      "damage": 1.15,
+      "faction": "ossuary_court",
+      "region": "veridia",
+      "relic_templates": [
+        "Aldric's Barrow Signet"
+      ],
+      "abilities": [],
+      "rotation": [],
+      "note": "Named rare (data/world/veridia/rares.json): A knight's bones that never lay still in the barrow under the downs."
+    },
+    {
+      "id": "tuskmother_brindle",
+      "name": "Tuskmother Brindle",
+      "zone": "brambleford_vale",
+      "place": "Overland, in place of a razorback boar",
+      "level": 9,
+      "rank": "veteran",
+      "family": "ursine",
+      "hp": 1.25,
+      "damage": 1.15,
+      "region": "veridia",
+      "relic_templates": [
+        "Brindle's Tusk Charm"
+      ],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "maul"
+        }
+      ],
+      "note": "Named rare (data/world/veridia/rares.json): The brindled old sow that leads Brambleford's wildest sounder, tusks like sickles."
+    },
+    {
+      "id": "silent_moll",
+      "name": "Silent Moll",
+      "zone": "brambleford_vale",
+      "place": "Overland, in place of a pineward lynx",
+      "level": 8,
+      "rank": "veteran",
+      "family": "feline",
+      "hp": 1.25,
+      "damage": 1.15,
+      "region": "veridia",
+      "relic_templates": [
+        "Moll's Quiet Paws"
+      ],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "pounce"
+        }
+      ],
+      "note": "Named rare (data/world/veridia/rares.json): A lynx the hedge-farmers swear they have never once heard."
+    },
+    {
+      "id": "widow_nettlecoil",
+      "name": "Widow Nettlecoil",
+      "zone": "oakhaven_the_pineward_march",
+      "place": "Overland, in place of a pineward forest spider",
+      "level": 10,
+      "rank": "veteran",
+      "family": "spider",
+      "hp": 1.25,
+      "damage": 1.15,
+      "region": "veridia",
+      "relic_templates": [
+        "Nettlecoil Silk Wraps"
+      ],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "web_snare"
+        },
+        {
+          "ability": "paralytic_bite"
+        }
+      ],
+      "note": "Named rare (data/world/veridia/rares.json): A bloated forest spider whose webs hang from three trees at once."
+    },
+    {
+      "id": "hollowfang",
+      "name": "Hollowfang",
+      "zone": "oakhaven_the_pineward_march",
+      "place": "Overland, in place of a grey timber wolf",
+      "level": 11,
+      "rank": "veteran",
+      "family": "beast",
+      "hp": 1.25,
+      "damage": 1.15,
+      "region": "veridia",
+      "relic_templates": [
+        "Hollowfang's Howling Torc"
+      ],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "rend"
+        }
+      ],
+      "note": "Named rare (data/world/veridia/rares.json): A gaunt timber wolf with a howl that carries over the pine ridges."
+    },
+    {
+      "id": "gnarljaw",
+      "name": "Gnarljaw",
+      "zone": "the_amber_riverlands",
+      "place": "Overland, in place of a river crocodile",
+      "level": 18,
+      "rank": "veteran",
+      "family": "reptile",
+      "hp": 1.25,
+      "damage": 1.15,
+      "region": "veridia",
+      "relic_templates": [
+        "Gnarljaw's Scarred Hide"
+      ],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "death_roll"
+        }
+      ],
+      "note": "Named rare (data/world/veridia/rares.json): The oldest crocodile of the Amber, scarred by a century of boat hooks."
+    },
+    {
+      "id": "amber_eye",
+      "name": "Amber-Eye",
+      "zone": "the_amber_riverlands",
+      "place": "Overland, in place of a crownlands puma",
+      "level": 16,
+      "rank": "veteran",
+      "family": "feline",
+      "hp": 1.25,
+      "damage": 1.15,
+      "region": "veridia",
+      "relic_templates": [
+        "Amber-Eye's Band"
+      ],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "pounce"
+        }
+      ],
+      "note": "Named rare (data/world/veridia/rares.json): A tawny puma with one eye the colour of river amber."
+    },
+    {
+      "id": "cackling_mazra",
+      "name": "Cackling Mazra",
+      "zone": "grom_vash_the_red_crags",
+      "place": "Overland, in place of a redjaw war-hyena",
+      "level": 10,
+      "rank": "veteran",
+      "family": "beast",
+      "hp": 1.25,
+      "damage": 1.15,
+      "faction": "redjaw_gnolls",
+      "region": "veridia",
+      "relic_templates": [
+        "Mazra's Jawbone Club"
+      ],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "rend"
+        }
+      ],
+      "note": "Named rare (data/world/veridia/rares.json): A war-hyena the gnolls lost and never dared take back."
+    },
+    {
+      "id": "redstinger",
+      "name": "Redstinger",
+      "zone": "grom_vash_the_red_crags",
+      "place": "Overland, in place of a canyon scorpion",
+      "level": 8,
+      "rank": "veteran",
+      "family": "spider",
+      "hp": 1.25,
+      "damage": 1.15,
+      "region": "veridia",
+      "relic_templates": [
+        "Redstinger's Barb"
+      ],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "web_snare"
+        },
+        {
+          "ability": "paralytic_bite"
+        }
+      ],
+      "note": "Named rare (data/world/veridia/rares.json): A blood-red canyon scorpion as long as a mule."
+    },
+    {
+      "id": "scarmane",
+      "name": "Scarmane",
+      "zone": "the_eastern_bloodsteppe",
+      "place": "Overland, in place of a steppe lion",
+      "level": 21,
+      "rank": "veteran",
+      "family": "feline",
+      "hp": 1.25,
+      "damage": 1.15,
+      "region": "veridia",
+      "relic_templates": [
+        "Scarmane's Mantle"
+      ],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "pounce"
+        }
+      ],
+      "note": "Named rare (data/world/veridia/rares.json): A black-maned lion that has held his pride through a dozen challengers."
+    },
+    {
+      "id": "the_grey_gaze",
+      "name": "The Grey Gaze",
+      "zone": "the_eastern_bloodsteppe",
+      "place": "Overland, in place of a stone basilisk",
+      "level": 21,
+      "rank": "veteran",
+      "family": "basilisk",
+      "hp": 1.25,
+      "damage": 1.15,
+      "region": "veridia",
+      "relic_templates": [
+        "Eye of the Grey Gaze"
+      ],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "petrifying_gaze"
+        }
+      ],
+      "note": "Named rare (data/world/veridia/rares.json): A basilisk ringed by riders it turned to stone."
+    },
+    {
+      "id": "king_gnawbone",
+      "name": "King Gnawbone",
+      "zone": "valenport_the_harbor_wards",
+      "place": "Overland, in place of a wharf rat",
+      "level": 5,
+      "rank": "veteran",
+      "family": "beast",
+      "hp": 1.25,
+      "damage": 1.15,
+      "region": "veridia",
+      "relic_templates": [
+        "Gnawbone's Tin Crown"
+      ],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "rend"
+        }
+      ],
+      "note": "Named rare (data/world/veridia/rares.json): A wharf rat the size of a hound, crowned with a bent tin ring."
+    },
+    {
+      "id": "old_mange",
+      "name": "Old Mange",
+      "zone": "valenport_the_harbor_wards",
+      "place": "Overland, in place of a feral dog",
+      "level": 5,
+      "rank": "veteran",
+      "family": "beast",
+      "hp": 1.25,
+      "damage": 1.15,
+      "region": "veridia",
+      "relic_templates": [
+        "Old Mange's Spiked Collar"
+      ],
+      "abilities": [],
+      "rotation": [
+        {
+          "ability": "rend"
+        }
+      ],
+      "note": "Named rare (data/world/veridia/rares.json): A scabbed, one-eared cur that leads Valenport's alley packs."
     }
   ]
 }

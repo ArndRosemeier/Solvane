@@ -2085,6 +2085,560 @@
       },
       "signature": true,
       "note": "The Wind-Vault cooldown cut is left out until the ranger kit has Wind-Vault."
+    },
+    {
+      "id": "greymane_frost_howl",
+      "name": "Greymane's Frost-Howl",
+      "tradition": "primal_sap",
+      "tags": [
+        "wolf"
+      ],
+      "status": {
+        "id": "aspect_greymane_frost_howl",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_crit",
+            "icd": 18,
+            "effects": {
+              "statuses": [
+                {
+                  "id": "greymane_howl",
+                  "duration": 8,
+                  "tags": [
+                    "haste"
+                  ],
+                  "mods": [
+                    {
+                      "stat": "melee_haste",
+                      "value": 0.15
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "signature": true,
+      "note": "Signature of a named rare's drop (rares.json)."
+    },
+    {
+      "id": "aldric_last_vigil",
+      "name": "Aldric's Last Vigil",
+      "tradition": "divine_grace",
+      "tags": [
+        "undead"
+      ],
+      "status": {
+        "id": "aspect_aldric_last_vigil",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_struck",
+            "icd": 20,
+            "effects": {
+              "heal": {
+                "amount": {
+                  "max_hp_pct": 0.08
+                }
+              }
+            }
+          }
+        ]
+      },
+      "signature": true,
+      "note": "Signature of a named rare's drop (rares.json)."
+    },
+    {
+      "id": "brindle_sow_guard",
+      "name": "Brindle's Sow-Guard",
+      "tradition": "martial",
+      "tags": [
+        "boar"
+      ],
+      "status": {
+        "id": "aspect_brindle_sow_guard",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_struck",
+            "icd": 20,
+            "effects": {
+              "heal": {
+                "amount": {
+                  "max_hp_pct": 0.07
+                }
+              }
+            }
+          }
+        ]
+      },
+      "signature": true,
+      "note": "Signature of a named rare's drop (rares.json)."
+    },
+    {
+      "id": "moll_unheard_step",
+      "name": "Moll's Unheard Step",
+      "tradition": "shadow_hollowing",
+      "tags": [
+        "lynx"
+      ],
+      "status": {
+        "id": "aspect_moll_unheard_step",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_crit",
+            "icd": 10,
+            "effects": {
+              "statuses": [
+                {
+                  "id": "moll_rake",
+                  "duration": 6,
+                  "tags": [
+                    "dot",
+                    "bleed"
+                  ],
+                  "periodic": {
+                    "kind": "damage",
+                    "total": {
+                      "weapon": 0.35
+                    },
+                    "type": "slash",
+                    "tick": 2
+                  },
+                  "unresistable": true
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "signature": true,
+      "note": "Signature of a named rare's drop (rares.json)."
+    },
+    {
+      "id": "nettlecoil_weave",
+      "name": "Nettlecoil's Weave",
+      "tradition": "primal_sap",
+      "tags": [
+        "spider",
+        "poison"
+      ],
+      "status": {
+        "id": "aspect_nettlecoil_weave",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_hit",
+            "icd": 14,
+            "effects": {
+              "statuses": [
+                {
+                  "id": "nettlecoil_venom",
+                  "duration": 12,
+                  "tags": [
+                    "dot",
+                    "poison",
+                    "snare"
+                  ],
+                  "max_stacks": 3,
+                  "periodic": {
+                    "kind": "damage",
+                    "total": {
+                      "spell": 0.3
+                    },
+                    "type": "poison",
+                    "tick": 3
+                  },
+                  "mods": [
+                    {
+                      "stat": "move_speed_pct",
+                      "value": -0.25
+                    }
+                  ],
+                  "resist": "poison"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "signature": true,
+      "note": "Signature of a named rare's drop (rares.json)."
+    },
+    {
+      "id": "hollowfang_pine_howl",
+      "name": "Hollowfang's Pine-Howl",
+      "tradition": "primal_sap",
+      "tags": [
+        "wolf"
+      ],
+      "status": {
+        "id": "aspect_hollowfang_pine_howl",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_crit",
+            "icd": 18,
+            "effects": {
+              "statuses": [
+                {
+                  "id": "hollowfang_howl",
+                  "duration": 8,
+                  "tags": [
+                    "haste"
+                  ],
+                  "mods": [
+                    {
+                      "stat": "melee_haste",
+                      "value": 0.15
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "signature": true,
+      "note": "Signature of a named rare's drop (rares.json)."
+    },
+    {
+      "id": "gnarljaw_old_hide",
+      "name": "Gnarljaw's Old Hide",
+      "tradition": "martial",
+      "tags": [
+        "reptile"
+      ],
+      "status": {
+        "id": "aspect_gnarljaw_old_hide",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_struck",
+            "icd": 20,
+            "effects": {
+              "heal": {
+                "amount": {
+                  "max_hp_pct": 0.08
+                }
+              }
+            }
+          }
+        ]
+      },
+      "signature": true,
+      "note": "Signature of a named rare's drop (rares.json)."
+    },
+    {
+      "id": "amber_eye_pounce",
+      "name": "Amber-Eye's Pounce",
+      "tradition": "martial",
+      "tags": [
+        "feline"
+      ],
+      "status": {
+        "id": "aspect_amber_eye_pounce",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_crit",
+            "icd": 10,
+            "effects": {
+              "statuses": [
+                {
+                  "id": "amber_eye_rake",
+                  "duration": 6,
+                  "tags": [
+                    "dot",
+                    "bleed"
+                  ],
+                  "periodic": {
+                    "kind": "damage",
+                    "total": {
+                      "weapon": 0.4
+                    },
+                    "type": "slash",
+                    "tick": 2
+                  },
+                  "unresistable": true
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "signature": true,
+      "note": "Signature of a named rare's drop (rares.json)."
+    },
+    {
+      "id": "mazra_cackle",
+      "name": "Mazra's Cackle",
+      "tradition": "martial",
+      "tags": [
+        "gnoll"
+      ],
+      "status": {
+        "id": "aspect_mazra_cackle",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_crit",
+            "icd": 10,
+            "effects": {
+              "statuses": [
+                {
+                  "id": "mazra_bite",
+                  "duration": 6,
+                  "tags": [
+                    "dot",
+                    "bleed"
+                  ],
+                  "periodic": {
+                    "kind": "damage",
+                    "total": {
+                      "weapon": 0.4
+                    },
+                    "type": "slash",
+                    "tick": 2
+                  },
+                  "unresistable": true
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "signature": true,
+      "note": "Signature of a named rare's drop (rares.json)."
+    },
+    {
+      "id": "redstinger_venom",
+      "name": "Redstinger's Venom",
+      "tradition": "primal_sap",
+      "tags": [
+        "scorpion",
+        "poison"
+      ],
+      "status": {
+        "id": "aspect_redstinger_venom",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_hit",
+            "icd": 14,
+            "effects": {
+              "statuses": [
+                {
+                  "id": "redstinger_sting",
+                  "duration": 12,
+                  "tags": [
+                    "dot",
+                    "poison",
+                    "snare"
+                  ],
+                  "max_stacks": 3,
+                  "periodic": {
+                    "kind": "damage",
+                    "total": {
+                      "spell": 0.3
+                    },
+                    "type": "poison",
+                    "tick": 3
+                  },
+                  "mods": [
+                    {
+                      "stat": "move_speed_pct",
+                      "value": -0.25
+                    }
+                  ],
+                  "resist": "poison"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "signature": true,
+      "note": "Signature of a named rare's drop (rares.json)."
+    },
+    {
+      "id": "scarmane_pride",
+      "name": "Scarmane's Pride",
+      "tradition": "martial",
+      "tags": [
+        "feline"
+      ],
+      "status": {
+        "id": "aspect_scarmane_pride",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_crit",
+            "icd": 18,
+            "effects": {
+              "statuses": [
+                {
+                  "id": "scarmane_roar",
+                  "duration": 8,
+                  "tags": [
+                    "haste"
+                  ],
+                  "mods": [
+                    {
+                      "stat": "melee_haste",
+                      "value": 0.2
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "signature": true,
+      "note": "Signature of a named rare's drop (rares.json)."
+    },
+    {
+      "id": "grey_gaze_stone",
+      "name": "The Grey Gaze's Stone",
+      "tradition": "ley_arcana",
+      "tags": [
+        "stone"
+      ],
+      "status": {
+        "id": "aspect_grey_gaze_stone",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_block",
+            "icd": 12,
+            "effects": {
+              "damage": {
+                "amount": {
+                  "spell": 0.6
+                },
+                "type": "arcane"
+              }
+            }
+          }
+        ]
+      },
+      "signature": true,
+      "note": "Signature of a named rare's drop (rares.json)."
+    },
+    {
+      "id": "gnawbone_plague_ward",
+      "name": "Gnawbone's Plague-Ward",
+      "tradition": "divine_grace",
+      "tags": [
+        "rat"
+      ],
+      "status": {
+        "id": "aspect_gnawbone_plague_ward",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_hit",
+            "chance": 0.15,
+            "icd": 12,
+            "effects": {
+              "heal": {
+                "amount": {
+                  "max_hp_pct": 0.04
+                }
+              }
+            }
+          }
+        ]
+      },
+      "signature": true,
+      "note": "Signature of a named rare's drop (rares.json)."
+    },
+    {
+      "id": "old_mange_bite",
+      "name": "Old Mange's Bite",
+      "tradition": "martial",
+      "tags": [
+        "dog"
+      ],
+      "status": {
+        "id": "aspect_old_mange_bite",
+        "toggle": true,
+        "tags": [
+          "aspect"
+        ],
+        "procs": [
+          {
+            "trigger": "on_crit",
+            "icd": 10,
+            "effects": {
+              "statuses": [
+                {
+                  "id": "mange_bite",
+                  "duration": 6,
+                  "tags": [
+                    "dot",
+                    "bleed"
+                  ],
+                  "periodic": {
+                    "kind": "damage",
+                    "total": {
+                      "weapon": 0.35
+                    },
+                    "type": "slash",
+                    "tick": 2
+                  },
+                  "unresistable": true
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "signature": true,
+      "note": "Signature of a named rare's drop (rares.json)."
     }
   ],
   "regions": [
@@ -2429,6 +2983,370 @@
         "skirmisher",
         "ward",
         "dual"
+      ]
+    },
+    {
+      "id": "greymane_pelt",
+      "name": "Greymane's Frost-Tipped Pelt",
+      "source": "old_greymane",
+      "base": "pelt_cloak",
+      "rarity": "rare",
+      "ilvl": 10,
+      "material": "Frost-tipped wolf pelt",
+      "locked": [
+        {
+          "stat": "dex",
+          "share": 0.6
+        },
+        {
+          "stat": "move_speed_pct",
+          "share": 0.4
+        }
+      ],
+      "signature": "greymane_frost_howl",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": [
+        "skirmisher",
+        "dual"
+      ]
+    },
+    {
+      "id": "aldric_signet",
+      "name": "Aldric's Barrow Signet",
+      "source": "sir_aldric_the_unburied",
+      "base": "signet",
+      "rarity": "rare",
+      "ilvl": 10,
+      "material": "Barrow silver",
+      "locked": [
+        {
+          "stat": "res",
+          "share": 0.5
+        },
+        {
+          "stat": "undead_bane_pct",
+          "share": 0.5
+        }
+      ],
+      "signature": "aldric_last_vigil",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": [
+        "grace",
+        "ward"
+      ]
+    },
+    {
+      "id": "brindle_tusk_charm",
+      "name": "Brindle's Tusk Charm",
+      "source": "tuskmother_brindle",
+      "base": "charm",
+      "rarity": "rare",
+      "ilvl": 9,
+      "material": "Boar tusk",
+      "locked": [
+        {
+          "stat": "max_hp",
+          "share": 0.6
+        },
+        {
+          "stat": "armor",
+          "share": 0.4
+        }
+      ],
+      "signature": "brindle_sow_guard",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": [
+        "bastion",
+        "sustain"
+      ]
+    },
+    {
+      "id": "molls_quiet_paws",
+      "name": "Moll's Quiet Paws",
+      "source": "silent_moll",
+      "base": "leather_feet",
+      "rarity": "rare",
+      "ilvl": 8,
+      "material": "Lynx hide",
+      "locked": [
+        {
+          "stat": "dex",
+          "share": 0.5
+        },
+        {
+          "stat": "stealth_rating",
+          "share": 0.5
+        }
+      ],
+      "signature": "moll_unheard_step",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": [
+        "skirmisher",
+        "shadow"
+      ]
+    },
+    {
+      "id": "nettlecoil_silk",
+      "name": "Nettlecoil Silk Wraps",
+      "source": "widow_nettlecoil",
+      "base": "leather_hands",
+      "rarity": "rare",
+      "ilvl": 10,
+      "material": "Spider silk",
+      "locked": [
+        {
+          "stat": "dex",
+          "share": 0.5
+        },
+        {
+          "stat": "dot_power_pct",
+          "share": 0.5
+        }
+      ],
+      "signature": "nettlecoil_weave",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": [
+        "skirmisher",
+        "shadow"
+      ]
+    },
+    {
+      "id": "hollowfang_torc",
+      "name": "Hollowfang's Howling Torc",
+      "source": "hollowfang",
+      "base": "torc",
+      "rarity": "rare",
+      "ilvl": 11,
+      "material": "Wolf fang and bronze",
+      "locked": [
+        {
+          "stat": "attack_power",
+          "share": 0.6
+        },
+        {
+          "stat": "crit_pct",
+          "share": 0.4
+        }
+      ],
+      "signature": "hollowfang_pine_howl",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": [
+        "martial",
+        "melee"
+      ]
+    },
+    {
+      "id": "gnarljaw_hide",
+      "name": "Gnarljaw's Scarred Hide",
+      "source": "gnarljaw",
+      "base": "leather_chest",
+      "rarity": "rare",
+      "ilvl": 18,
+      "material": "Crocodile hide",
+      "locked": [
+        {
+          "stat": "armor",
+          "share": 0.5
+        },
+        {
+          "stat": "max_hp",
+          "share": 0.5
+        }
+      ],
+      "signature": "gnarljaw_old_hide",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": [
+        "tank",
+        "sustain"
+      ]
+    },
+    {
+      "id": "amber_eye_band",
+      "name": "Amber-Eye's Band",
+      "source": "amber_eye",
+      "base": "band",
+      "rarity": "rare",
+      "ilvl": 16,
+      "material": "River amber",
+      "locked": [
+        {
+          "stat": "crit_pct",
+          "share": 0.5
+        },
+        {
+          "stat": "dex",
+          "share": 0.5
+        }
+      ],
+      "signature": "amber_eye_pounce",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": [
+        "skirmisher",
+        "dual"
+      ]
+    },
+    {
+      "id": "mazra_jawbone",
+      "name": "Mazra's Jawbone Club",
+      "source": "cackling_mazra",
+      "base": "club",
+      "rarity": "rare",
+      "ilvl": 10,
+      "material": "Hyena jawbone",
+      "locked": [
+        {
+          "stat": "str",
+          "share": 0.6
+        },
+        {
+          "stat": "attack_power",
+          "share": 0.4
+        }
+      ],
+      "signature": "mazra_cackle",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": [
+        "martial",
+        "melee"
+      ]
+    },
+    {
+      "id": "redstinger_barb",
+      "name": "Redstinger's Barb",
+      "source": "redstinger",
+      "base": "dagger",
+      "rarity": "rare",
+      "ilvl": 8,
+      "material": "Scorpion barb",
+      "locked": [
+        {
+          "stat": "dex",
+          "share": 0.5
+        },
+        {
+          "stat": "dot_power_pct",
+          "share": 0.5
+        }
+      ],
+      "signature": "redstinger_venom",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": [
+        "skirmisher",
+        "dual"
+      ]
+    },
+    {
+      "id": "scarmane_mantle",
+      "name": "Scarmane's Mantle",
+      "source": "scarmane",
+      "base": "chain_shoulders",
+      "rarity": "rare",
+      "ilvl": 21,
+      "material": "Lion mane and chain",
+      "locked": [
+        {
+          "stat": "str",
+          "share": 0.6
+        },
+        {
+          "stat": "max_hp",
+          "share": 0.4
+        }
+      ],
+      "signature": "scarmane_pride",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": [
+        "martial",
+        "tank"
+      ]
+    },
+    {
+      "id": "grey_gaze_eye",
+      "name": "Eye of the Grey Gaze",
+      "source": "the_grey_gaze",
+      "base": "amulet",
+      "rarity": "rare",
+      "ilvl": 21,
+      "material": "Petrified eye",
+      "locked": [
+        {
+          "stat": "res",
+          "share": 0.5
+        },
+        {
+          "stat": "res_arcane",
+          "share": 0.5
+        }
+      ],
+      "signature": "grey_gaze_stone",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": [
+        "arcana",
+        "ward"
+      ]
+    },
+    {
+      "id": "gnawbone_crown",
+      "name": "Gnawbone's Tin Crown",
+      "source": "king_gnawbone",
+      "base": "band",
+      "rarity": "rare",
+      "ilvl": 5,
+      "material": "Bent tin",
+      "locked": [
+        {
+          "stat": "dex",
+          "share": 0.5
+        },
+        {
+          "stat": "res_disease",
+          "share": 0.5
+        }
+      ],
+      "signature": "gnawbone_plague_ward",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": [
+        "skirmisher",
+        "sustain"
+      ]
+    },
+    {
+      "id": "mange_collar",
+      "name": "Old Mange's Spiked Collar",
+      "source": "old_mange",
+      "base": "torc",
+      "rarity": "rare",
+      "ilvl": 5,
+      "material": "Iron spikes and leather",
+      "locked": [
+        {
+          "stat": "attack_power",
+          "share": 0.5
+        },
+        {
+          "stat": "max_hp",
+          "share": 0.5
+        }
+      ],
+      "signature": "old_mange_bite",
+      "prefixes": 0,
+      "suffixes": 1,
+      "pool_tags": [
+        "martial",
+        "sustain"
       ]
     }
   ]
