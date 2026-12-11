@@ -526,6 +526,8 @@ pub fn compile_gpu_scatter(
 
     // Pocket ground GPU scatter bonus: reuse existing coalesced rules verbatim
     // by OR-ing the pocket layer bits into their `layer_mask` (zero new rules).
+    // Note: `alkali_crust` is intentionally excluded from pale Pebble scatter so
+    // the Star-Glass Thicket salt pan never gets dotted with pale yellow pebbles.
     let or_into = |out: &mut Vec<GpuScatterRule>, kind: ScatterKind, sets: &[&str]| {
         let mut extra = 0u64;
         for name in sets {
@@ -541,7 +543,6 @@ pub fn compile_gpu_scatter(
             }
         }
     };
-    or_into(&mut out, ScatterKind::Pebble, &["alkali_crust"]);
     or_into(&mut out, ScatterKind::Mushroom, &["moss_hollow"]);
     or_into(
         &mut out,
@@ -2385,6 +2386,7 @@ fn lay_camp(w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS], worn: f32) {
 struct PocketLayers {
     scorched: usize,
     ash: usize,
+    ash_floor: Option<usize>,
     travertine: usize,
     moss_hollow: usize,
     alkali: usize,
@@ -2404,6 +2406,7 @@ impl PocketLayers {
         Ok(Self {
             scorched: find("scorched_earth")?,
             ash: find("wildfire_ash")?,
+            ash_floor: pal.index_of("ash_floor"),
             travertine: find("travertine")?,
             moss_hollow: find("moss_hollow")?,
             alkali: find("alkali_crust")?,
@@ -2419,21 +2422,49 @@ fn lay_pocket(
     layers: PocketLayers,
     kind: PocketPaint,
     strength: f32,
+    x: f32,
+    z: f32,
 ) {
     let k = strength.clamp(0.0, 1.0);
     for v in w.iter_mut() {
         *v *= 1.0 - k;
     }
-    let idx = match kind {
-        PocketPaint::Scorched => layers.scorched,
-        PocketPaint::Ash => layers.ash,
-        PocketPaint::Travertine => layers.travertine,
-        PocketPaint::MossHollow => layers.moss_hollow,
-        PocketPaint::Gravel => layers.gravel,
-        PocketPaint::Alkali => layers.alkali,
-        PocketPaint::Trodden => layers.trodden,
-    };
-    w[idx] += k;
+    match kind {
+        PocketPaint::Ash => {
+            // Multi-scale organic FBM blend across dark soot (`scorched_earth`),
+            // coarse charcoal debris (`wildfire_ash`, 6.8 m tile), and soft wind-blown
+            // pale wood-ash drifts (`ash_floor`) so wide slopes never show periodic tiling.
+            let macro_n =
+                (0.5 + 0.5 * noise::fbm2(61206, x * 0.055, z * 0.055, 3)).clamp(0.0, 1.0);
+            let drift_n =
+                (0.5 + 0.5 * noise::fbm2(61219, x * 0.11 + 7.3, z * 0.11 - 4.1, 3)).clamp(0.0, 1.0);
+            let soot_share = 0.36 + 0.28 * (1.0 - macro_n);
+            let pale_share = if layers.ash_floor.is_some() {
+                0.08 + 0.20 * (macro_n * 0.6 + drift_n * 0.4)
+            } else {
+                0.0
+            };
+            let ash_share = (1.0 - soot_share - pale_share).max(0.15);
+            let norm = soot_share + pale_share + ash_share;
+            w[layers.scorched] += k * (soot_share / norm);
+            w[layers.ash] += k * (ash_share / norm);
+            if let Some(af) = layers.ash_floor {
+                w[af] += k * (pale_share / norm);
+            }
+        }
+        _ => {
+            let idx = match kind {
+                PocketPaint::Scorched => layers.scorched,
+                PocketPaint::Ash => layers.ash,
+                PocketPaint::Travertine => layers.travertine,
+                PocketPaint::MossHollow => layers.moss_hollow,
+                PocketPaint::Gravel => layers.gravel,
+                PocketPaint::Alkali => layers.alkali,
+                PocketPaint::Trodden => layers.trodden,
+            };
+            w[idx] += k;
+        }
+    }
 }
 
 /// Palette layer indices for open-land habitat pocket patinas, resolved
@@ -2834,7 +2865,7 @@ impl WorldGenerator for Land {
             self.pocket_layers,
             self.pockets.as_ref().and_then(|p| p.paint_at(x, z)),
         ) {
-            lay_pocket(&mut w, layers, kind, strength);
+            lay_pocket(&mut w, layers, kind, strength, x, z);
         }
         w
     }
