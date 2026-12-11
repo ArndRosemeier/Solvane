@@ -85,6 +85,21 @@ pub struct Live {
     _note: String,
 }
 
+/// The song of the way in: it starts as the title room's camera turns into
+/// the passage in its wall, plays while the world loads, and lingers a while
+/// after the player arrives before the land's music takes over.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Travel {
+    pub volume: f32,
+    pub fade_in_s: f32,
+    pub theme_fade_s: f32,
+    pub linger_s: f32,
+    pub fade_out_s: f32,
+    #[serde(rename = "note")]
+    _note: String,
+}
+
 /// The lists of pieces of one map region.
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
@@ -124,6 +139,8 @@ pub struct Places {
     pub lands: BTreeMap<String, Land>,
     pub towns: BTreeMap<String, Town>,
     pub menu: Vec<String>,
+    /// The way into the world (the loading tunnel).
+    pub travel: Vec<String>,
     #[serde(rename = "note")]
     _note: String,
 }
@@ -154,6 +171,7 @@ pub struct Rules {
     pub change: Change,
     pub combat: Combat,
     pub live: Live,
+    pub travel: Travel,
     pub places: Places,
     /// How the pieces were made; for the tool, not the game.
     #[serde(rename = "made_with")]
@@ -223,6 +241,7 @@ impl Rules {
             name(&format!("towns.{id}.night"), &t.night)?;
         }
         name("menu", &self.places.menu)?;
+        name("travel", &self.places.travel)?;
         if let Some(t) = self.tracks.iter().find(|t| !named.contains(&t.list)) {
             return Err(format!(
                 "the piece {} is in the list {}, which no place plays",
@@ -239,6 +258,7 @@ impl Rules {
         unit("play.volume", self.play.volume)?;
         unit("combat.volume", self.combat.volume)?;
         unit("live.silent_at", self.live.silent_at)?;
+        unit("travel.volume", self.travel.volume)?;
         let g = &self.gap_s;
         for (name, [a, b]) in [
             ("wild", g.wild),
@@ -268,6 +288,10 @@ impl Rules {
             c.rewind_s,
             l.fade_s,
             l.resume_within_s,
+            self.travel.fade_in_s,
+            self.travel.theme_fade_s,
+            self.travel.linger_s,
+            self.travel.fade_out_s,
             self.places.town_edge_m,
         ];
         if times.iter().any(|t| t.is_nan() || *t < 0.0) {
@@ -992,12 +1016,263 @@ impl Soundtrack {
     }
 }
 
+// ---------------------------------------------------------------------------
+// The song of the way in
+// ---------------------------------------------------------------------------
+
+/// What the travel song does in a frame.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TravelStep {
+    Keep,
+    /// The piece ran out while the world still loads: another one.
+    Next,
+    /// Its time is over (it lingered long enough, ran out, or a fight began).
+    FadeOut,
+}
+
+/// When the travel song ends: engine-free, so the tests can run it.
+#[derive(Clone, Debug, Default)]
+pub struct TravelClock {
+    /// Seconds in the world since the loading view went away.
+    arrived_s: f32,
+    over: bool,
+}
+
+impl TravelClock {
+    /// One frame: `loading` while the loading view shows, `fight` when the
+    /// player is in one, `ended` when the piece has run out.
+    pub fn step(
+        &mut self,
+        rules: &Travel,
+        loading: bool,
+        fight: bool,
+        ended: bool,
+        dt: f32,
+    ) -> TravelStep {
+        if self.over {
+            return TravelStep::Keep;
+        }
+        if !loading {
+            self.arrived_s += dt;
+        }
+        if fight || (!loading && (ended || self.arrived_s >= rules.linger_s)) {
+            self.over = true;
+            return TravelStep::FadeOut;
+        }
+        if ended {
+            return TravelStep::Next;
+        }
+        TravelStep::Keep
+    }
+
+    pub fn over(&self) -> bool {
+        self.over
+    }
+}
+
+/// The travel song on Engine (`places.travel`, `travel` in the data). Made by
+/// the front end as the way in begins, handed to the world, which ends it.
+pub struct TravelSong {
+    rules: Arc<Rules>,
+    root: PathBuf,
+    rng: u64,
+    last: Option<usize>,
+    voice: Option<Voice>,
+    /// The player's music level as a gain.
+    user: f32,
+    clock: TravelClock,
+}
+
+impl TravelSong {
+    /// Picks a piece by chance and starts opening it (on a thread).
+    pub fn begin(root: &Path, seed: u64, level: f32) -> Result<TravelSong, String> {
+        let rules = Arc::new(Rules::load(root)?);
+        let mut song = TravelSong {
+            rules,
+            root: root.to_path_buf(),
+            rng: seed | 1,
+            last: None,
+            voice: None,
+            user: crate::options::Levels::gain(level),
+            clock: TravelClock::default(),
+        };
+        song.open_next();
+        Ok(song)
+    }
+
+    /// How long the front end's theme takes to fade under it.
+    pub fn theme_fade_s(&self) -> f32 {
+        self.rules.travel.theme_fade_s
+    }
+
+    /// The player's music level, 0..1 (Settings).
+    pub fn set_level(&mut self, level: f32) {
+        self.user = crate::options::Levels::gain(level);
+    }
+
+    fn open_next(&mut self) {
+        let pieces: Vec<usize> = (self.rules.places.travel.iter())
+            .flat_map(|l| self.rules.in_list(l, None).collect::<Vec<_>>())
+            .collect();
+        let others: Vec<usize> = (pieces.iter().copied())
+            .filter(|i| Some(*i) != self.last || pieces.len() == 1)
+            .collect();
+        // xorshift64*, as the director's.
+        self.rng ^= self.rng >> 12;
+        self.rng ^= self.rng << 25;
+        self.rng ^= self.rng >> 27;
+        let k = (self.rng.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 33) as usize % others.len();
+        let track = others[k];
+        self.last = Some(track);
+        let path = self.rules.file(&self.root, track);
+        let (send, stream) = channel();
+        std::thread::spawn(move || {
+            send.send(SoundStream::open(&path)).ok();
+        });
+        self.voice = Some(Voice::Opening {
+            stream,
+            from_s: 0.0,
+            volume: self.rules.travel.volume,
+            fade_s: self.rules.travel.fade_in_s,
+        });
+    }
+
+    /// Starts the piece once it is open; with `wait`, waits for it.
+    fn sound(&mut self, world: &mut World, wait: bool) -> EngineResult<()> {
+        let Some(Voice::Opening {
+            stream,
+            volume,
+            fade_s,
+            ..
+        }) = &self.voice
+        else {
+            return Ok(());
+        };
+        let opened = if wait {
+            stream.recv().map_err(|_| ())
+        } else {
+            match stream.try_recv() {
+                Ok(s) => Ok(s),
+                Err(TryRecvError::Empty) => return Ok(()),
+                Err(TryRecvError::Disconnected) => Err(()),
+            }
+        };
+        let stream = opened
+            .map_err(|_| EngineError::Audio("the thread opening the travel song died".into()))??;
+        let clock = stream.clock();
+        let volume = *volume * self.user;
+        let play = PlaySound::ambient()
+            .bus(Bus::Music)
+            .reverb(0.0)
+            .volume(volume)
+            .fade_in(*fade_s);
+        self.voice = Some(Voice::Sounding {
+            sound: world.play_live(stream, play),
+            clock,
+            volume,
+        });
+        Ok(())
+    }
+
+    /// Before the world loads on this thread: the song is playing when the
+    /// frames stop (the loading view has its own thread; so has the sound).
+    pub fn wait_open(&mut self, world: &mut World) -> EngineResult<()> {
+        self.sound(world, true)
+    }
+
+    /// One frame: `loading` while the loading view shows, `fight` when the
+    /// player is in one. A file that cannot be played is an error.
+    pub fn update(
+        &mut self,
+        world: &mut World,
+        loading: bool,
+        fight: bool,
+        dt: f32,
+    ) -> EngineResult<()> {
+        if self.clock.over() {
+            return Ok(());
+        }
+        self.sound(world, false)?;
+        let ended = match &mut self.voice {
+            Some(Voice::Sounding { sound, volume, .. }) => {
+                let to = self.rules.travel.volume * self.user;
+                if (*volume - to).abs() > 1e-3 {
+                    *volume = to;
+                    world.audio_mut().set_volume(*sound, to);
+                }
+                !world.audio().is_playing(*sound)
+            }
+            _ => false,
+        };
+        match self
+            .clock
+            .step(&self.rules.travel, loading, fight, ended, dt)
+        {
+            TravelStep::Keep => {}
+            TravelStep::Next => self.open_next(),
+            TravelStep::FadeOut => {
+                if let Some(Voice::Sounding { sound, .. }) = self.voice.take() {
+                    world.stop_sound(sound, self.rules.travel.fade_out_s);
+                }
+                self.voice = None;
+            }
+        }
+        Ok(())
+    }
+
+    /// How much of the music it is, 0 or 1: the land's music waits for it.
+    pub fn heard(&self) -> f32 {
+        if self.clock.over() {
+            0.0
+        } else {
+            1.0
+        }
+    }
+
+    /// The piece, for the verify report.
+    pub fn playing(&self) -> Option<&Track> {
+        (!self.clock.over())
+            .then_some(self.last)
+            .flatten()
+            .map(|i| &self.rules.tracks[i])
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn root() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    }
+
+    /// The way in: the song goes on while the world loads (another piece if
+    /// one runs out), lingers after arrival, and gives way to a fight at once.
+    #[test]
+    fn the_travel_song_lingers_after_arrival_and_yields_to_a_fight() {
+        let rules = Rules::load(&root()).unwrap();
+        let t = &rules.travel;
+        assert!(rules
+            .places
+            .travel
+            .iter()
+            .any(|l| rules.in_list(l, None).next().is_some()));
+        let mut c = TravelClock::default();
+        for _ in 0..600 {
+            assert_eq!(c.step(t, true, false, false, 0.1), TravelStep::Keep);
+        }
+        assert_eq!(c.step(t, true, false, true, 0.1), TravelStep::Next);
+        let mut s = 0.0;
+        while c.step(t, false, false, false, 0.1) == TravelStep::Keep {
+            s += 0.1;
+            assert!(s < t.linger_s + 1.0, "it never ended");
+        }
+        assert!(c.over() && s >= t.linger_s - 0.2);
+        let mut c = TravelClock::default();
+        c.step(t, false, false, false, 0.1);
+        assert_eq!(c.step(t, false, true, false, 0.1), TravelStep::FadeOut);
+        let mut c = TravelClock::default();
+        assert_eq!(c.step(t, false, false, true, 0.1), TravelStep::FadeOut);
     }
 
     /// A deck that plays in its head: pieces run by the clock and end.

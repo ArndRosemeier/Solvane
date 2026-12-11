@@ -38,8 +38,16 @@
     "resume_within_s": 600,
     "note": "Live music comes first: a bard's weave or a town band heard at the player (0..1, by the game) turns the background music down by that much, and at `silent_at` or more the piece fades out over `fade_s` and waits. It goes on afterwards if that is within `resume_within_s`, otherwise a new piece begins. The dead hear no music."
   },
+  "travel": {
+    "volume": 0.36,
+    "fade_in_s": 2.5,
+    "theme_fade_s": 2.5,
+    "linger_s": 25,
+    "fade_out_s": 8,
+    "note": "The song of the way in (`places.travel`): it starts as the title room's camera turns into the passage in the wall, while the front end's theme fades over `theme_fade_s`; it fades in over `fade_in_s` at `volume` and plays on while the world loads (if a piece runs out first, another follows). After the loading view has gone it lingers `linger_s` seconds, then fades out over `fade_out_s` and the land's music takes over; a fight, or the piece ending, cuts that short. The land's music waits while it plays."
+  },
   "places": {
-    "note": "Where the player is decides the lists of pieces. `lands`: by map region (data/world/veridia/map.json), the lists for each phase of the day in the open (the world clock's phases, data/world.json `clock.phases`), `under` a roof outside a town (caves, barrows, dungeons), and in a fight (`combat`, `under_combat`). `towns`: by the culture of a settlement of the map, within its footprint plus `town_edge_m`, by day (dawn to dusk) and by night; a culture that is not listed (camp, ruin) keeps the land's music. `menu`: the front end.",
+    "note": "Where the player is decides the lists of pieces. `lands`: by map region (data/world/veridia/map.json), the lists for each phase of the day in the open (the world clock's phases, data/world.json `clock.phases`), `under` a roof outside a town (caves, barrows, dungeons), and in a fight (`combat`, `under_combat`). `towns`: by the culture of a settlement of the map, within its footprint plus `town_edge_m`, by day (dawn to dusk) and by night; a culture that is not listed (camp, ruin) keeps the land's music. `menu`: the front end. `travel`: the way into the world (the loading tunnel), see `travel`.",
     "town_edge_m": 25,
     "lands": {
       "valenport_the_harbor_wards": {
@@ -159,6 +167,7 @@
         "night": ["town_orc", "night_dry"]
       }
     },
+    "travel": ["travel"],
     "menu": ["title_orrery", "title_heroic"]
   },
   "made_with": {
@@ -170,9 +179,10 @@
     "frames": {
       "title": ["Instrumental orchestral main title music for a fantasy role-playing game called Solvane, about three minutes long, recorded by a large orchestra in a concert hall, cinematic and epic, a clear memorable main melody that returns. No lyrics, no spoken words, no sound effects, no synthesizers, no electric guitars.", ""],
       "calm": ["Instrumental background music for a fantasy role-playing game, about three minutes long.", "Understated, spacious and unhurried, with room between the phrases, so that it can play quietly under a game for a long time without tiring. Acoustic instruments in a natural room. No vocals, no choir, no lyrics, no spoken words, no sound effects. It begins softly and ends gently, fading out."],
-      "combat": ["Instrumental battle music for a fantasy role-playing game, about two and a half minutes long.", "It starts at once with full drive, with no slow introduction, keeps its energy all the way and ends on a firm final hit. Acoustic orchestral and folk instruments only, no electric guitars, no synthesizers. No vocals, no choir, no lyrics, no spoken words, no sound effects."]
+      "combat": ["Instrumental battle music for a fantasy role-playing game, about two and a half minutes long.", "It starts at once with full drive, with no slow introduction, keeps its energy all the way and ends on a firm final hit. Acoustic orchestral and folk instruments only, no electric guitars, no synthesizers. No vocals, no choir, no lyrics, no spoken words, no sound effects."],
+      "travel": ["Instrumental travelling music for a fantasy role-playing game, about two minutes long, heard while the player flies along a long vaulted stone passage hung with glowing paintings, on the way into the world.", "It starts at once with a sense of forward motion, no slow silent introduction, carries a clear, memorable melody, and builds gently towards arrival. Acoustic instruments in a natural room. No vocals, no choir, no wordless voices, no humming, no oohs or aahs, no lyrics, no spoken words, no sound effects, no synthesizers, no electric guitars."]
     },
-    "note": "How the pieces were made (tools/music/make.py): a piece's prompt is its `prompt` between the two halves of its kind's frame. Each file is levelled to `loudness_lufs` with one gain (its own dynamics stay) and stored as Ogg Vorbis at `vorbis_quality`. `list` puts a piece in one list; the lists are named in `lands`, `towns` and `menu`."
+    "note": "How the pieces were made (tools/music/make.py): a piece's prompt is its `prompt` between the two halves of its kind's frame. Each file is levelled to `loudness_lufs` with one gain (its own dynamics stay) and stored as Ogg Vorbis at `vorbis_quality`. `list` puts a piece in one list; the lists are named in `lands`, `towns`, `menu` and `travel`."
   },
   "tracks": [
     { "id": "suncoast_1", "title": "Barley Downs", "list": "suncoast", "seconds": 178.8, "kind": "calm",
@@ -366,6 +376,8 @@
     { "id": "title_orrery", "title": "The Orrery", "list": "title_orrery", "seconds": 176.6, "kind": "title",
       "prompt": "Celestial and wondrous. Begins with a ticking ostinato of celesta, harp and pizzicato like the gears of a great brass orrery turning, a solo horn sings the main theme over it, the ostinato grows into driving strings and timpani, full orchestra and brass take the melody to an epic, shimmering climax with glockenspiel and cymbal swells, then the celesta ticks quietly at the end." },
     { "id": "title_heroic", "title": "Frontier Overture", "list": "title_heroic", "seconds": 178.2, "kind": "title",
-      "prompt": "Heroic adventure overture, bright and soaring, B-flat major. Driving strings and snare from the start, horns in unison play a bold, singable theme, trumpets answer, a lyrical middle section for strings and woodwinds, then the theme returns huge with full brass, percussion and cymbals, ending on a powerful final chord." }
+      "prompt": "Heroic adventure overture, bright and soaring, B-flat major. Driving strings and snare from the start, horns in unison play a bold, singable theme, trumpets answer, a lyrical middle section for strings and woodwinds, then the theme returns huge with full brass, percussion and cymbals, ending on a powerful final chord." },
+    { "id": "travel_folk_road", "title": "Folk road (fiddle, whistle)", "list": "travel", "seconds": 122.5, "kind": "travel",
+      "prompt": "A Celtic folk travelling tune: fiddle and tin whistle share the melody over bouzouki, gentle frame drum and a steady walking rhythm; light-footed, warm, adventurous, never frantic." }
   ]
 }
