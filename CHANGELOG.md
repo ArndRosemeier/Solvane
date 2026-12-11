@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.276 (2026-12-11)
+- **The pockets and life spec is in the repo**: `systems/POCKETS_AND_LIFE.md`, with its concept pictures in `systems/pockets_life/`. It is a copy of the Claude Doc "Spec: pockets and life in Veridia", so that neon can read it: the habitat and story pockets, the 25 new story pockets, perches, webs, life per region. (Issue #223.)
+
 ## 0.275 (2026-12-11)
 - **Starting a test run at Valenport takes half the time** (laptop: window after 12.5 s, was 25 s). The creature models are now loaded on several threads (9.5 s down to 1.2-2 s). The start town (a new character's home town, or `SOLVANE_START`) is now planned on a thread while they load (its plan took 8 s). A new character entering the world waits about 4 s, and the window never goes unanswered long enough for Windows to call it not responding. Start-up steps of 50 ms or more are written to stderr (`solvane: start-up <step> <ms> ms`).
 
