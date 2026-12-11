@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.277 (2026-12-11)
+- **The pockets and life spec is in the repo**: `systems/POCKETS_AND_LIFE.md`, with its concept pictures in `systems/pockets_life/`. It is a copy of the Claude Doc "Spec: pockets and life in Veridia", so that neon can read it: the habitat and story pockets, the 25 new story pockets, perches, webs, life per region. (Issue #223.)
+
 ## 0.276 (2026-12-11)
 - **CI a little quicker again**: the rules build at opt-level 0 in CI like the other game crates (the workspace build went from 48 to 31 s here); the two balance pins that then took over 100 ms are slow. A test over 100 ms in the full run is timed again on its own before it fails the run (the first test of a binary on a cold CI disk took up to 271 ms for 3 ms of work).
 
