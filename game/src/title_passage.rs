@@ -267,14 +267,20 @@ impl Title {
             let p = Vec3::new(0.0, BEFORE.y * (1.0 - s), BEFORE.z + span * s);
             (from_passage(p), ahead, fov_in)
         };
-        world.set_camera_lens(fov, 0.05);
         let turn = self.room_turn();
         world.look_first_person(
             self.at(eye),
             dir.x.atan2(dir.z).to_degrees() + turn,
             dir.y.asin().to_degrees(),
         );
-        Ok(t >= TURN_S + FLY_S)
+        // After the look: a first-person camera starts with the default lens,
+        // and the flight must end with the loading screen's.
+        world.set_camera_lens(fov, 0.05);
+        let done = t >= TURN_S + FLY_S;
+        if done && std::env::var_os("ENGINE_VERIFY").is_some() {
+            eprintln!("solvane: the way in hands over at time {:.3}", frame.time);
+        }
+        Ok(done)
     }
 }
 

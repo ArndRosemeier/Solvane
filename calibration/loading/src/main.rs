@@ -65,10 +65,24 @@ fn main() -> EngineResult<()> {
             solvane_game::loading::way_in(
                 &frame.ui,
                 &skin,
-                solvane_game::loading::WayCam {
-                    eye: Vec3::new(0.8, 0.5, -6.0),
-                    target: Vec3::new(0.0, 0.0, 10.0),
-                    fov_deg: 60.0,
+                if std::env::var("LOADING_WAY").as_deref() == Ok("cut") {
+                    // As the way in ends: the loading screen's own eye and lens.
+                    let z = solvane_game::loading::Z_CUT
+                        + (t0 + frame.time) * solvane_game::loading::SPEED;
+                    solvane_game::loading::WayCam {
+                        eye: Vec3::new(0.0, 0.0, z),
+                        target: Vec3::new(0.0, 0.0, z + 10.0),
+                        fov_deg: solvane_game::loading::cut_fov_deg(
+                            frame.width as f32,
+                            frame.height as f32,
+                        ),
+                    }
+                } else {
+                    solvane_game::loading::WayCam {
+                        eye: Vec3::new(0.8, 0.5, -6.0),
+                        target: Vec3::new(0.0, 0.0, 10.0),
+                        fov_deg: 60.0,
+                    }
                 },
                 t0 + frame.time,
             );
