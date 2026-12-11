@@ -234,6 +234,8 @@ impl TradeUi {
         } else {
             format!("img/portraits/people/{}.webp", v.people)
         };
+        // raw pointer: a right-click counts only on a row or cell whose hit is
+        // hovered (on top); a release only ends a drag begun on our own cell.
         let (right_click, released, pointer) = frame.ui.ctx().input(|i| {
             (
                 i.pointer.secondary_clicked(),
@@ -265,6 +267,17 @@ impl TradeUi {
         );
 
         self.vendor_pane(&ui, v, left, &portrait);
+        // A vendor with work or topics too: talk to them instead.
+        if v.talk {
+            let b = Rect::from_min_size(pos2(left.min.x + 24.0, left.max.y - 92.0), vec2(left.width() - 48.0, 40.0));
+            if ui
+                .button("trade-talk", b, &format!("Talk to {}", first_name(&v.name)), ButtonKind::Normal, true)
+                .clicked
+            {
+                out.push(Intent::Hail { person: v.vendor.clone() });
+                self.close();
+            }
+        }
         let mut tip: Option<(Card, Pos2, Vec<(String, &'static str)>)> = None;
         self.table_pane(&ui, v, mid, &ware_icons, &back_icons, right_click, &mut tip, &mut out);
         let sell_drop = self.bags_pane(&ui, v, right, &cell_icons, right_click, &mut tip, &mut out);

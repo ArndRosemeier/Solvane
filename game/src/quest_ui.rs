@@ -216,8 +216,7 @@ impl QuestUi {
             self.talk_page(&ui, book, log, level, &t, now, &mut out);
         }
         if self.journal {
-            let click = frame.ui.ctx().input(|i| i.pointer.primary_clicked());
-            self.journal_book(&ui, book, log, click, &mut out);
+            self.journal_book(&ui, book, log, &mut out);
         }
         // Notes, newest at the bottom, each for a few seconds, below the target's frame.
         self.notes.retain(|(_, at)| now - at < 5.0);
@@ -378,7 +377,6 @@ impl QuestUi {
         ui: &SkinUi,
         book: &QuestBook,
         log: &QuestLog,
-        click: bool,
         out: &mut Vec<Intent>,
     ) {
         let size = ui.size();
@@ -435,7 +433,7 @@ impl QuestUi {
                 0.2 + i as f32 * 0.1,
             );
             // The whole row picks it (no button: the title stays ink on the page).
-            if click && ui.pointer().is_some_and(|p| row.contains(p)) {
+            if ui.hit_rect(("journal-row", id.as_str()), row).clicked {
                 self.picked = Some(id.to_string());
             }
             y += 46.0;
@@ -445,7 +443,7 @@ impl QuestUi {
                 &page,
                 pos2(l.x, y),
                 lw,
-                "No quests yet. People in the towns have work for those who ask: talk to them (F).",
+                "No quests yet. Some people in the towns have work for those who ask: talk to them (F). Vendors trade; one with work too has a Talk button in their window.",
                 "ink_note",
                 0.2,
             );

@@ -72,7 +72,6 @@ impl WondersUi {
         }
         let skin = self.skin.clone();
         let ui = frame.ui.skin(&skin, frame.time).design_height(900.0);
-        let click = frame.ui.ctx().input(|i| i.pointer.primary_clicked());
         let size = ui.size();
         let rect = Rect::from_center_size(pos2(size.x * 0.5, 450.0), vec2(1100.0, 640.0));
         ui.block("wonders", rect.expand(16.0));
@@ -132,7 +131,7 @@ impl WondersUi {
                 pos2(l.x + lw, y + 34.0),
                 0.2 + i as f32 * 0.08,
             );
-            if click && ui.pointer().is_some_and(|p| row.contains(p)) {
+            if ui.hit_rect(("wonder-row", &s.id), row).clicked {
                 self.picked = Some(s.id.clone());
             }
             y += 46.0;

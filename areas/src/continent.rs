@@ -49,6 +49,12 @@ const LAKE_LIP_RISE: f32 = 1.2;
 /// A river's bank top over its surface, and how wide the bank is.
 const BANK_RISE: f32 = 0.8;
 const BANK_M: f32 = 6.0;
+/// How far past a river's bank its top stays at least `BANK_RISE` over the
+/// water, whatever the land does after the valleys (a town's pad, a road, a
+/// pond): the levee that keeps a river in its bed.
+const LEVEE_TOP_M: f32 = 4.0;
+/// The levee's back slope down to lower land behind it (fall per metre).
+const LEVEE_BACK: f32 = 0.5;
 /// How deep a ford is.
 const FORD_DEPTH: f32 = 0.35;
 /// Spacing of the densified river and road lines.
@@ -881,7 +887,36 @@ impl Continent {
         let h = h - self
             .pond_at(x, z, h, &|x, z| self.channelled(x, z))
             .map_or(0.0, |p| p.dig);
-        self.pocketed(x, z, h)
+        let h = self.pocketed(x, z, h);
+        self.banked(x, z, h)
+    }
+
+    /// The last word on the land beside a river: its channel keeps its
+    /// cross-section and its banks stand over its water, however a later
+    /// layer moved the land (a town's pad pulls the land to its centre's
+    /// height, which can lie under a river crossing the town: Valenport,
+    /// 2026-12-11). Without this the water window spills the river over the
+    /// low ground. Below the sea's level the sea holds the water anyway.
+    fn banked(&self, x: f32, z: f32, h: f32) -> f32 {
+        let Some(r) = self.river_at(x, z) else {
+            return h;
+        };
+        if r.in_lake || r.surface <= self.map.frame.sea_level_m + 0.05 {
+            return h;
+        }
+        let ch = r.width_m * 0.5;
+        let edge = ch + BANK_M;
+        if r.distance < ch {
+            return h; // the bed, under the water
+        }
+        let floor = if r.distance < edge {
+            // The channel's bank, as layer 7 cuts it.
+            r.surface - 0.1 + BANK_RISE * smoothstep(ch, edge, r.distance)
+        } else {
+            // The levee's top, then its back slope.
+            r.surface + BANK_RISE - LEVEE_BACK * (r.distance - edge - LEVEE_TOP_M).max(0.0)
+        };
+        h.max(floor)
     }
 
     /// Layer 7: river channels, on the roaded land.
@@ -2470,5 +2505,64 @@ mod tests {
         for w in p.windows(2) {
             assert!((w[1] - w[0]).abs() <= 0.8 + 1e-3);
         }
+    }
+
+    /// A town beside a river on a crest: the pad pulls the land to the
+    /// town centre's height, 4 m under the river. The river must still be
+    /// held by its banks all along, or the water window floods the town
+    /// (Valenport, 2026-12-11).
+    #[test]
+    fn a_river_past_a_low_town_stays_in_its_bed() {
+        let map: WorldMap = serde_json::from_str(
+            r##"{
+            "id": "t", "seed": 7, "bounds": [-1200, -1200, 1200, 1200],
+            "frame": {"x": "east", "z": "south", "sea_level_m": 0},
+            "land": {"blend_m": 120, "relief_scale_m": 900, "relief_octaves": 1,
+                     "shore_m": 250, "cliff_shore_m": 40},
+            "coast": [[-1150, -1150], [1150, -1150], [1150, 1150], [-1150, 1150]],
+            "regions": [{"id": "r", "name": "R", "levels": [1, 5], "biome": "r",
+                "outline": [[[-1200, -1200], [1200, -1200], [1200, 1200], [-1200, 1200]]],
+                "base_m": 30, "relief_m": 0, "cliffs": false, "colour": "#888888", "alpha": true}],
+            "ridges": [{"id": "crest", "line": [[-900, 0], [900, 0]], "height_m": 6, "half_width_m": 60}],
+            "rivers": [{"id": "v", "name": "V", "line": [[-800, 0], [800, 0]],
+                "width_m": 20, "depth_m": 2, "valley_m": 120}],
+            "lakes": [], "roads": [], "maps": [],
+            "places": [{"id": "town", "name": "Town", "kind": "settlement", "region": "r",
+                "at": [0, 170], "footprint_m": 150, "ground": "pad", "size": "town"}]
+        }"##,
+        )
+        .expect("map");
+        let c = Continent::new(map, None, 32.0);
+        let r = &c.rivers[0];
+        // Beyond the cut bank, the land stands over the water (the valley's
+        // own levee gives at least 0.2 m), so no water leaves the bed.
+        let edge = r.width_m * 0.5 + BANK_M;
+        let mut low_town = false;
+        for (k, p) in r.line.iter().enumerate() {
+            if p[0].abs() > 600.0 {
+                continue;
+            }
+            let water = r.surface[k];
+            low_town |= c.padded(p[0], p[1] + edge + 2.0) < water;
+            for side in [-1.0, 1.0] {
+                for d in [
+                    edge + 0.5,
+                    edge + LEVEE_TOP_M * 0.5,
+                    edge + LEVEE_TOP_M - 0.5,
+                ] {
+                    let h = c.height(p[0], p[1] + side * d);
+                    assert!(
+                        h >= water + 0.1,
+                        "the bank at ({}, {}) is {h:.2}, the river beside it {water:.2}",
+                        p[0],
+                        p[1] + side * d
+                    );
+                }
+            }
+        }
+        assert!(
+            low_town,
+            "the town's pad should lie under the river (the case to test)"
+        );
     }
 }

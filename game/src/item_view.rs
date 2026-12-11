@@ -561,6 +561,8 @@ pub struct TradeView {
     pub vendor: String,
     pub name: String,
     pub title: String,
+    /// They also have work or topics to talk about (a Talk button).
+    pub talk: bool,
     /// The trade's name ("Smith").
     pub trade: String,
     /// What they say as the player steps up (their hail, filled in).
@@ -696,6 +698,7 @@ pub fn trade(host: &Host, who: PlayerId, vendor: &str) -> Option<TradeView> {
         coin,
         repair_all,
         restock_in_s: day_s - host.time_s() % day_s,
+        talk: host.quests().is_some_and(|b| b.has_talk(vendor)),
     })
 }
 

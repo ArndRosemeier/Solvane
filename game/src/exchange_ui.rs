@@ -136,6 +136,7 @@ impl TradeUi {
             Some(p) => format!("img/portraits/people/{p}.webp"),
             None => "img/portraits/player/actors-player.webp".into(),
         };
+        // raw pointer: a release only ends a drag begun on our own cell.
         let (released, pointer) = frame
             .ui
             .ctx()
