@@ -894,6 +894,40 @@ fn folk_come(
     folk.town_drawn(id, planned).map_err(bad)
 }
 
+/// The camp of a town's watch: its guards at their posts, at the level
+/// the bestiary gives them, asleep while no player is near.
+fn watch_camp(
+    rules: &Rules,
+    w: &solvane_game::townsfolk::NewWatch,
+) -> Result<solvane_game::encounters::Camp, String> {
+    use solvane_game::encounters::{Camp, CampMob, TownWatch};
+    let level = rules.creature(&w.creature).map_err(|e| e.to_string())?.levels[0];
+    Ok(Camp {
+        id: format!("watch_{}", w.town),
+        name: format!("The watch of {}", w.town),
+        at: [0.0, 0.0],
+        site: None,
+        y: None,
+        patrol: None,
+        sleeps: true,
+        active: Vec::new(),
+        named: Vec::new(),
+        watch: Some(TownWatch {
+            centre: [w.centre[0] as f32, w.centre[1] as f32],
+            radius: w.radius as f32,
+        }),
+        mobs: (w.posts.iter())
+            .map(|(at, yaw)| CampMob {
+                creature: w.creature.clone(),
+                level,
+                at: [at[0] as f32, at[1] as f32],
+                yaw_deg: engine::townsfolk::plan_yaw_deg(*yaw),
+                role: "guard".into(),
+            })
+            .collect(),
+    })
+}
+
 /// Where the frames that took too long are listed (in the folder the game runs from).
 const HITCH_LOG: &str = "hitch.log";
 
@@ -3219,6 +3253,22 @@ fn start_play(
         // The towns' people with a function at their posts, where the host can find them.
         {
             folk.tick(world, &|x, z| continent.height(x, z))?;
+            // A drawn town's watch: its guards join the host's world once
+            // (a guest's host has them already) and sleep while nobody is near.
+            for w in folk.take_watches() {
+                if session.guest() || host.is_mirror() {
+                    continue;
+                }
+                let camp = watch_camp(rules, &w).map_err(bad)?;
+                solvane_game::camps::spawn(
+                    &mut host,
+                    vec![camp],
+                    &creature_models.looks,
+                    |x, z| continent.height(x, z),
+                    &camp_ground,
+                )
+                .map_err(bad)?;
+            }
             parts.mark(world, "townsfolk");
             for g in folk.givers() {
                 host.set_quest_person(&g.id, g.feet.to_array());
@@ -3229,6 +3279,10 @@ fn start_play(
                 .min_by(|a, b| a.0.total_cmp(&b.0))
                 .map(|(_, g)| g.id.clone());
             world.report("quest_givers", folk.givers().len());
+            let (guards, up) = (host.mobs())
+                .filter(|m| host.camps().get(m.camp).is_some_and(|c| c.watch.is_some()))
+                .fold((0u32, 0u32), |(n, up), m| (n + 1, up + u32::from(!m.gone)));
+            world.report("watch_guards", format!("{up} up of {guards}"));
             world.report(
                 "folk_towns",
                 folk.towns().into_iter().collect::<Vec<_>>().join(" "),

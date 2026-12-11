@@ -680,6 +680,8 @@ pub struct Host {
     held: std::collections::BTreeSet<UnitId>,
     /// Each faction's team in the fight (host_factions.rs).
     teams: BTreeMap<String, u16>,
+    /// The team of each faction's town watch (host_factions.rs).
+    watch_teams: BTreeMap<String, u16>,
     /// Mobs that warned a player off (mob unit, player unit) and when.
     warned: BTreeMap<(UnitId, UnitId), f32>,
 }
@@ -750,6 +752,7 @@ impl Host {
             named: BTreeMap::new(),
             held: Default::default(),
             teams,
+            watch_teams: BTreeMap::new(),
             warned: BTreeMap::new(),
         }
     }
@@ -933,7 +936,14 @@ impl Host {
             for (i, m) in camp.mobs.iter().enumerate() {
                 let (x, z) = (camp.at[0] + m.at[0], camp.at[1] + m.at[1]);
                 let y = floor(x, z, camp.y).map_err(|e| format!("camp {}: {e}", camp.id))?;
-                self.spawn_mob(&m.creature, m.level, [x, y, z], m.yaw_deg, c, i)?;
+                let unit = self.spawn_mob(&m.creature, m.level, [x, y, z], m.yaw_deg, c, i)?;
+                if camp.watch.is_some() {
+                    let faction = self.mobs[&unit].faction.clone().ok_or_else(|| {
+                        format!("camp {}: the watch's {} has no faction", camp.id, m.creature)
+                    })?;
+                    let team = self.watch_team(&faction);
+                    self.fight.set_team(unit, team);
+                }
                 if camp.y.is_some() {
                     if let Some(u) = self
                         .mobs
@@ -1793,6 +1803,7 @@ impl Host {
         let now = self.time_s();
         self.notice();
         self.feud_notice();
+        self.watch_notice();
         self.forget_warnings();
         self.fight.step();
         self.breath_tick(1.0 / TICK_HZ);

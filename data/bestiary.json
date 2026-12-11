@@ -1999,6 +1999,81 @@
       "faction": "oakhaven_militia"
     },
     {
+      "id": "valenport_town_guard",
+      "name": "Valenport guard",
+      "family": "humanoid",
+      "levels": [
+        40,
+        40
+      ],
+      "rank": "veteran",
+      "where": [
+        "valenport_the_harbor_wards"
+      ],
+      "faction": "valenport_guard",
+      "note": "Town guard (townsfolk.json watch): stands at Valenport's gates, meets players by their standing with the Valenport Guard and cuts down monsters that come into the city."
+    },
+    {
+      "id": "yeomanry_watchman",
+      "name": "Yeomanry watchman",
+      "family": "humanoid",
+      "levels": [
+        40,
+        40
+      ],
+      "rank": "veteran",
+      "where": [
+        "suncoast_downs"
+      ],
+      "faction": "valenport_yeomanry",
+      "note": "Town guard of the Downs' villages (townsfolk.json watch)."
+    },
+    {
+      "id": "oakhaven_town_guard",
+      "name": "Oakhaven guard",
+      "family": "humanoid",
+      "levels": [
+        40,
+        40
+      ],
+      "rank": "veteran",
+      "where": [
+        "oakhaven_the_pineward_march"
+      ],
+      "faction": "oakhaven_militia",
+      "note": "Town guard (townsfolk.json watch) at Oakhaven's palisade gates."
+    },
+    {
+      "id": "shire_watch_warden",
+      "name": "Shire watch warden",
+      "family": "humanoid",
+      "levels": [
+        40,
+        40
+      ],
+      "rank": "veteran",
+      "where": [
+        "brambleford_vale"
+      ],
+      "faction": "brambleford_shire_wardens",
+      "note": "Town guard of the Vale's halfling towns (townsfolk.json watch)."
+    },
+    {
+      "id": "iron_tusk_gate_guard",
+      "name": "Iron Tusk gate guard",
+      "family": "humanoid",
+      "levels": [
+        40,
+        40
+      ],
+      "rank": "veteran",
+      "where": [
+        "grom_vash_the_red_crags"
+      ],
+      "faction": "iron_tusk_clans",
+      "note": "Town guard (townsfolk.json watch) at Grom-Vash's gates."
+    },
+    {
       "id": "red_briar_bowman",
       "name": "Red-Briar bowman",
       "family": "humanoid_archer",
