@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.245 (2026-12-11)
+- **Named rares wear a darker coat**: creature looks take a `tint` (sRGB, multiplied into the model's coat when it loads), and every named rare has one, so it stands out from its pack at a glance besides its size. Most are a deep brown; Redstinger is a deeper red, The Grey Gaze slate, Amber-Eye a dark amber. PC shot: Cackling Mazra beside her three war-hyenas at the Ochre Springs at dusk.
+
 ## 0.244 (2026-12-11)
 - **Faction clashes are close fights**: patrols are sent to meet only when they are at most 3 levels apart, and each side's mob levels step up to 2 towards the other. Blood-Fang war parties are bigger and the Iron Tusk level floors lower. PC run at the Red Crags: the Blood-Fang war party beat four Iron Tusk outriders and lost two of its own, over about two minutes.
 - **Bandits round their fire**: camp folk take spots away from each other instead of crowding one side, and name labels over a crowd stack instead of covering each other (Engine 0.268).

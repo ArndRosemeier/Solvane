@@ -282,7 +282,9 @@ pub fn check_camp(c: &Camp, rules: &Rules, looks: &CreatureLooks) -> Result<(), 
                         )));
                     }
                 }
-                Some(CampSite::BanditHide { shelters, .. } | CampSite::Waycamp { shelters, .. }) => {
+                Some(
+                    CampSite::BanditHide { shelters, .. } | CampSite::Waycamp { shelters, .. },
+                ) => {
                     if !(1..=4).contains(shelters) {
                         return Err(EncounterError(format!(
                             "camp {}: a bandit_hide or waycamp has 1 to 4 shelters",
@@ -304,6 +306,10 @@ pub struct ModelLook {
     pub run_mps: f32,
     #[serde(default = "one")]
     pub scale: f32,
+    /// A colour (sRGB) its whole coat is multiplied by when it loads: a
+    /// named rare's darker coat over its kind's model.
+    #[serde(default)]
+    pub tint: Option<[u8; 3]>,
     /// What it can do in a camp besides standing and walking: the clip in
     /// its file for each act (`ai.json` camp_life). A creature only goes
     /// where its model can do something.
