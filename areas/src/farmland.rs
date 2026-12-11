@@ -194,6 +194,18 @@ impl Continent {
             .sum()
     }
 
+    /// True if `(x, z)` lies inside any region's farmed field cell (including
+    /// orchards and the grass margin/hedge/wall strip around fields).
+    pub fn is_farmland(&self, x: f32, z: f32) -> bool {
+        self.regions_at(x, z)
+            .iter()
+            .filter(|(_, w)| *w > 0.0)
+            .any(|&(r, _)| {
+                self.farm(r)
+                    .is_some_and(|f| self.field_in(r, f, x, z).0)
+            })
+    }
+
     /// The ripe grain standing at a point, 0..1.
     pub fn grain_at(&self, x: f32, z: f32) -> f32 {
         self.regions_at(x, z)

@@ -162,6 +162,7 @@ pub struct LandLoader {
     camps: Option<Arc<crate::camps::CampGrounds>>,
     pockets: Option<Arc<PocketPlan>>,
     habitat_pockets: Option<Arc<HabitatPocketPlan>>,
+    content_distance: Option<f32>,
     solid: bool,
     thread: Option<std::thread::JoinHandle<EngineResult<Prepared>>>,
     prepared: Option<Kept>,
@@ -190,6 +191,7 @@ impl LandLoader {
             camps: None,
             pockets,
             habitat_pockets,
+            content_distance: None,
             solid,
             thread: Some(std::thread::spawn(move || prepare(a, c))),
             prepared: None,
@@ -231,6 +233,13 @@ impl LandLoader {
     /// Compiled open-land habitat pockets (streamed terrain features & props).
     pub fn with_habitat_pockets(mut self, habitat_pockets: Arc<HabitatPocketPlan>) -> LandLoader {
         self.habitat_pockets = Some(habitat_pockets);
+        self
+    }
+
+    /// Optional streamed content tile distance override (m); defaults to
+    /// `StreamSettings::default().content_distance` (`1200.0`).
+    pub fn with_content_distance(mut self, metres: f32) -> LandLoader {
+        self.content_distance = Some(metres);
         self
     }
 
@@ -343,7 +352,11 @@ impl LandLoader {
             roles: pal.map_or(vec![], |p| p.roles),
             field_walls,
         };
-        let stream = WorldStream::new(land, StreamSettings::default()).with_terrain(move |t| {
+        let mut stream_settings = StreamSettings::default();
+        if let Some(cd) = self.content_distance {
+            stream_settings.content_distance = cd;
+        }
+        let stream = WorldStream::new(land, stream_settings).with_terrain(move |t| {
             // Steep banks break through to the chalk underneath.
             t.with_color(rgb(chalk[0], chalk[1], chalk[2]))
                 .with_dry_ground(rgb(dry[0], dry[1], dry[2]))
@@ -929,6 +942,10 @@ impl Looks {
             ("fieldstone", "limestone", 1.1, 0.88),
             // Cut blocks of Concord work: the plain stone, the joints are the masonry's own.
             ("concord_block", "concord_face", 1.4, 0.85),
+            // Jointed rock surfaces for habitat tors, outcrops, boulder fields, springs, and barrows.
+            ("granite", "granite", 2.4, 0.88),
+            ("bedded_limestone", "bedded_limestone", 2.2, 0.86),
+            ("red_sandstone", "red_sandstone", 2.4, 0.88),
         ] {
             layers.insert(
                 name.to_string(),
@@ -2028,6 +2045,7 @@ impl Land {
                 &self.models,
                 hm,
                 self.field_walls.as_ref(),
+                self.camps.as_deref(),
                 self.solid,
                 tile,
             )?;
@@ -2464,6 +2482,7 @@ fn lay_habitat(
         HabitatPaint::RedDust => layers.red_earth.or(layers.red_sand).or_else(|| role(recipes::TOWN_EARTH)),
         HabitatPaint::RegionTalus => role(recipes::TALUS).or(layers.gravel),
         HabitatPaint::RegionBank => role(recipes::BANK).or(layers.trodden),
+        HabitatPaint::RegionFloor => role(recipes::FLOOR).or(layers.turf),
     };
     let Some(idx) = idx else {
         return;

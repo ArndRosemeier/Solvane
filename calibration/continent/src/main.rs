@@ -251,6 +251,9 @@ fn main() -> EngineResult<()> {
                 .with_camps(Arc::new(solvane_game::camps::CampGrounds::new(&camp_plans)))
                 .with_pockets(pockets_plan.clone())
                 .with_habitat_pockets(habitat_plan.clone());
+                if view == "habitat_tour" {
+                    loader = loader.with_content_distance(420.0);
+                }
                 let meshes = loop {
                     if let Some(stats) = loader.step(world, std::time::Duration::from_secs(3600))? {
                         break stats.piece_meshes;
@@ -311,7 +314,9 @@ fn main() -> EngineResult<()> {
                     let (sn, cs) = yaw_deg.to_radians().sin_cos();
                     let ex = at[0] + sn * dist_m;
                     let ez = at[1] + cs * dist_m;
-                    let elev = (dist_m * 0.24).clamp(2.8, 7.5);
+                    let elev = setting("CONT_EYE_HEIGHT")
+                        .and_then(|s| s.parse::<f32>().ok())
+                        .unwrap_or_else(|| (dist_m * 0.24).clamp(2.8, 7.5));
                     let eye = Vec3::new(ex, ground([ex, ez]).max(0.0) + elev, ez);
                     let look = Vec3::new(at[0], ground(at).max(0.0) + 1.4, at[1]);
                     (eye, look)
@@ -576,6 +581,7 @@ fn add_showcase_camp_stages(
                 mobs: vec![],
                 sleeps: false,
                 active: Vec::new(),
+                named: Vec::new(),
             });
         }
     }
@@ -602,6 +608,7 @@ fn add_showcase_camp_stages(
                     mobs: vec![],
                     sleeps: false,
                     active: Vec::new(),
+                    named: Vec::new(),
                 });
             }
         }
@@ -635,6 +642,7 @@ fn add_showcase_camp_stages(
                     mobs: vec![],
                     sleeps: false,
                     active: Vec::new(),
+                    named: Vec::new(),
                 });
             }
         }
@@ -710,21 +718,38 @@ fn build_habitat_tour_stops(
                 }
             }
             kind => {
-                // Prefer pockets with `den == true` for `fallen_giant` / `outcrop` so we showcase dens too!
+                // Prefer pockets with `den == true`, and for `tor` prefer one without
+                // an overlapping camp scaffold so `tor_den` showcases a pure rocky tor.
+                let has_camp = |pk: &solvane_areas::places::ResolvedHabitatPocket| {
+                    camps.iter().any(|c| {
+                        (c.at[0] - pk.at[0]).hypot(c.at[1] - pk.at[1]) < pk.radius_m + 22.0
+                    })
+                };
                 let pk = plan
                     .pockets
                     .iter()
-                    .find(|p| p.kind == kind && p.den)
+                    .find(|p| p.kind == kind && p.den && (kind != "tor" || !has_camp(p)))
+                    .or_else(|| plan.pockets.iter().find(|p| p.kind == kind && p.den))
                     .or_else(|| plan.pockets.iter().find(|p| p.kind == kind));
                 if let Some(pk) = pk {
                     let dist = match kind {
                         "cairn" | "spring" => (pk.radius_m * 1.9).clamp(9.0, 15.0),
-                        "gully" | "dry_wash" => (pk.radius_m * 0.62).clamp(18.0, 30.0),
+                        "gully" => (pk.radius_m * 0.62).clamp(18.0, 30.0),
+                        "dry_wash" => (pk.radius_m * 0.48).clamp(14.0, 22.0),
                         "barrow" => (pk.radius_m * 1.55).clamp(15.0, 24.0),
+                        "fallen_giant" => (pk.radius_m * 1.18).clamp(11.5, 17.5),
+                        "boulder_field" => (pk.radius_m * 1.38).clamp(17.0, 26.0),
                         _ => (pk.radius_m * 1.35).clamp(13.0, 26.0),
                     };
-                    // Frame barrow doorway (+Z local) and spring runnel (+Z local) cleanly from the front-3/4 angle!
-                    let yaw = (pk.yaw_deg + 24.0).rem_euclid(360.0);
+                    // Frame barrow doorway (+Z), spring runnel (+Z), dry_wash channel (+Z),
+                    // and fallen_giant side-3/4 (+62 deg) cleanly at player walking height.
+                    let yaw_off = match kind {
+                        "fallen_giant" => 62.0,
+                        "boulder_field" => 52.0,
+                        "dry_wash" => 8.0,
+                        _ => 24.0,
+                    };
+                    let yaw = (pk.yaw_deg + yaw_off).rem_euclid(360.0);
                     out.push((format!("{kind}:{}", pk.id), pk.at, dist, yaw));
                 }
             }
