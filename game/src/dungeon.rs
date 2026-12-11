@@ -613,13 +613,14 @@ fn rope_bridge(b: &Bridge) -> EngineResult<(Mesh, Vec<(Place, Vec3)>)> {
 }
 
 /// A pool's surface around its middle: 0.5 m cells where the carved air
-/// reaches below the level, darker where it is deeper, and one more ring of
+/// reaches below the level, darker where it is deeper, and a ring of
 /// cells round them that lies under the rock, so the sheet's edge is cut
 /// by the banks (where the floor rises out of the water) and not by its
 /// cells.
 fn pool_sheet(warren: &Warren, pool: &Pool) -> EngineResult<Mesh> {
     const CELL: f32 = 0.5;
-    let n = (pool.radius_m / CELL).ceil() as i32 + 2;
+    const BANK: i32 = 3;
+    let n = (pool.radius_m / CELL).ceil() as i32 + 1 + BANK;
     let side = (2 * n + 1) as usize;
     let mut mesh = Mesh::new();
     let mut ids: Vec<Option<PointId>> = vec![None; side * side];
@@ -639,14 +640,44 @@ fn pool_sheet(warren: &Warren, pool: &Pool) -> EngineResult<Mesh> {
             }
         }
     }
+    // Only the water joined to the pool's middle: a hollow nearby whose
+    // floor lies under the level but behind dry rock (Gnollcrag's grotto
+    // beside the cistern) stays dry, and the circle never cuts across it.
+    {
+        let idx = |i: i32, j: i32| (j + n) as usize * side + (i + n) as usize;
+        let start = (0..=n)
+            .flat_map(|r| (-r..=r).flat_map(move |j| (-r..=r).map(move |i| (i, j))))
+            .find(|&(i, j)| depths[idx(i, j)].is_some());
+        let mut joined = vec![false; side * side];
+        let mut todo: Vec<(i32, i32)> = start.into_iter().collect();
+        while let Some((i, j)) = todo.pop() {
+            if !(-n..=n).contains(&i) || !(-n..=n).contains(&j) {
+                continue;
+            }
+            let k = idx(i, j);
+            if joined[k] || depths[k].is_none() {
+                continue;
+            }
+            joined[k] = true;
+            todo.extend([(i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)]);
+        }
+        for (k, d) in depths.iter_mut().enumerate() {
+            if !joined[k] {
+                *d = None;
+            }
+        }
+    }
     for j in -n..=n {
         for i in -n..=n {
             let (x, z) = (i as f32 * CELL, j as f32 * CELL);
             let here = depths[(j + n) as usize * side + (i + n) as usize];
-            // The bank ring: next to water, under the rock.
+            // The bank ring: near water, under the rock. Three cells
+            // (1.5 m) wide, wider than the ground's 1 m voxels: the drawn
+            // bank wanders round the carved one by up to a voxel, and a
+            // narrower ring let the sheet's square cells show at its edge.
             let bank = || {
-                (-1..=1).any(|dj: i32| {
-                    (-1..=1).any(|di: i32| {
+                (-BANK..=BANK).any(|dj: i32| {
+                    (-BANK..=BANK).any(|di: i32| {
                         let (a, b) = (i + di, j + dj);
                         (-n..=n).contains(&a)
                             && (-n..=n).contains(&b)
