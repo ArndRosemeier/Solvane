@@ -23,6 +23,7 @@ of choice (`places`):
 | A settlement, by its culture (`towns`), within its footprint and `town_edge_m` more | day and night |
 | A fight (`lands.<region>.combat`, `under_combat`) | combat, combat_dark, combat_dry |
 | The front end (`menu`) | title_orrery, then title_heroic after a short pause (`gap_s.menu`), and on in turn (each list holds one piece, so the freshest-first rule alternates them) |
+| The way in (`travel`): from the title room's turn to the passage, through the loading, and `travel.linger_s` (25 s) after arrival | travel_folk_road (Arnd's pick of eight, 2026-12-11). The theme fades under it; the land's music waits while it plays (it counts as live music); a fight, or the piece ending, ends it early, and if it runs out while the world still loads another piece of the list follows. `game/src/soundtrack.rs` `TravelSong` |
 
 The lands share pieces with their neighbours as second choices (the downs play their own
 five, then the riverlands' and the vale's), so a land sounds like itself first and still

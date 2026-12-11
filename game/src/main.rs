@@ -58,7 +58,7 @@ use solvane_game::remote::Others;
 use solvane_game::rifts::Rifts;
 use solvane_game::sky_clock::{moon_spec, SkyClock};
 use solvane_game::sounds::Sounds;
-use solvane_game::soundtrack::{self, Soundtrack, Spot};
+use solvane_game::soundtrack::{self, Soundtrack, Spot, TravelSong};
 use solvane_game::space::LandSpace;
 use solvane_game::title::{Title, TitleOut};
 use solvane_game::top_bar::{self, TopBar, Window};
@@ -1102,14 +1102,25 @@ fn main() -> EngineResult<()> {
             false,
             coop.clone(),
             prefs.clone(),
+            None,
         )?);
     } else if direct {
-        play = Some(start_play(rules, None, false, coop.clone(), prefs.clone())?);
+        play = Some(start_play(
+            rules,
+            None,
+            false,
+            coop.clone(),
+            prefs.clone(),
+            None,
+        )?);
     }
     let mut entering: Option<(CharacterSave, Coop, u32)> = None;
     let mute = muted()?;
     // The front end has the theme; the world's own music takes over inside.
     let mut front_music = Soundtrack::load(&root(), now_s() ^ 0x5EED).map_err(bad)?;
+    // The song of the way in (data/soundtrack.json `travel`): from the turn
+    // to the passage through the loading, handed to the world, which ends it.
+    let mut travel: Option<TravelSong> = None;
     // The longest the title room's passage took to draw (ms).
     let mut way_ms = 0.0f32;
     Engine::run_with_settings("Solvane", settings, move |world, frame| {
@@ -1161,13 +1172,25 @@ fn main() -> EngineResult<()> {
             // Into the world: the loading screen goes up (its own thread, so it
             // keeps moving while start_play holds this one), the next frame loads.
             if let Some((c, how, n)) = entering.as_mut() {
+                // The travel song begins with the turn to the passage; the
+                // theme fades under it.
+                if travel.is_none() {
+                    let level = prefs.borrow().opts.sound.soundtrack;
+                    let t = TravelSong::begin(&root(), now_s() ^ 0x7A7E1, level).map_err(bad)?;
+                    front_music.stop(world, t.theme_fade_s());
+                    travel = Some(t);
+                }
+                if let Some(t) = travel.as_mut() {
+                    t.set_level(prefs.borrow().opts.sound.soundtrack);
+                    t.update(world, true, false, frame.dt)?;
+                    world.report("music_travel", t.playing().map_or("over", |t| &t.id));
+                }
                 // First the title room's camera turns to the passage in its
                 // wall and flies in; the loading view goes on from inside.
                 if *n == 0 {
                     if let Some(t) = title.as_mut() {
                         t.dive(world, frame.time);
                         if !t.dive_frame(world, frame, &light)? {
-                            front_music.update(world, &soundtrack::Now::menu(), frame.dt)?;
                             return Ok(());
                         }
                     }
@@ -1189,7 +1212,19 @@ fn main() -> EngineResult<()> {
                         solvane_game::loading::forget_way();
                     }
                     front_music.stop(world, 4.0);
-                    play = Some(start_play(rules, Some(c), front_demo, how, prefs.clone())?);
+                    // Playing before this thread loads the world (the
+                    // loading view and the sound have threads of their own).
+                    if let Some(t) = travel.as_mut() {
+                        t.wait_open(world)?;
+                    }
+                    play = Some(start_play(
+                        rules,
+                        Some(c),
+                        front_demo,
+                        how,
+                        prefs.clone(),
+                        travel.take(),
+                    )?);
                 }
                 return Ok(());
             }
@@ -1316,6 +1351,7 @@ fn start_play(
     front_demo: bool,
     coop: Coop,
     prefs: Rc<RefCell<Prefs>>,
+    mut travel: Option<TravelSong>,
 ) -> EngineResult<Play> {
     // SOLVANE_DEMO=coop: a friend joins from this same process and fights
     // beside the bot; coop-guest: this screen is the guest of a host world
@@ -2541,6 +2577,8 @@ fn start_play(
             continent.clone(),
         )?);
     let mut first = true;
+    // In a fight last frame (the travel song is told before this frame's is known).
+    let mut last_fight = false;
     // Loading, a step per frame under the loading view (loading.rs): the
     // land (LandLoader), then the ground around the start, then the view fades.
     let mut land_loader: Option<land::LandLoader> = None;
@@ -2597,6 +2635,12 @@ fn start_play(
                     enter_text.clone(),
                 ));
             }
+        }
+        // The travel song plays on under the loading and lingers after it.
+        if let Some(t) = travel.as_mut() {
+            t.set_level(prefs.borrow().opts.sound.soundtrack);
+            t.update(world, world.loading_shown(), last_fight, frame.dt)?;
+            world.report("music_travel", t.playing().map_or("over", |t| &t.id));
         }
         // Co-op: the session's news first (a guest's world arrives here, also
         // while loading), then a peer in this process (the co-op demos).
@@ -3908,6 +3952,7 @@ fn start_play(
         let back = host.player(who).is_some_and(|p| p.forward < 0.0);
         let me_unit = host.fight().unit(my_unit);
         let (in_fight, dead) = (me_unit.engaged(), !me_unit.alive());
+        last_fight = in_fight;
         rig.drive(
             world,
             me,
@@ -4236,8 +4281,12 @@ fn start_play(
                 phase: rules.world.time_of(clock_s).1,
                 fight: in_fight,
                 dead,
-                // A bard's weave is the music while it plays.
-                live_music: if bard_music.weaves() > 0 { 1.0 } else { 0.0 },
+                // A bard's weave is the music while it plays, and so is
+                // the travel song while it lingers.
+                live_music: f32::max(
+                    if bard_music.weaves() > 0 { 1.0 } else { 0.0 },
+                    travel.as_ref().map_or(0.0, TravelSong::heard),
+                ),
             };
             soundtrack.update(world, &now, frame.dt)?;
             world.report("music", soundtrack.playing().map_or("silence", |t| &t.id));
