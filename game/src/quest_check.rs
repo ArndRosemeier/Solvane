@@ -59,7 +59,7 @@ impl QuestCheck {
                     let to = g.feet - at;
                     host.put_player(who, at.to_array(), to.x.atan2(to.z).to_degrees());
                     self.giver = Some(g.id.clone());
-                    eprintln!("solvane: quest demo stands before {}", g.name);
+                    crate::glog!("solvane: quest demo stands before {}", g.name);
                     (self.step, self.at) = (1, now);
                 }
             }

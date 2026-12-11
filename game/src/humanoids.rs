@@ -309,7 +309,7 @@ impl Humanoids {
     }
 
     fn take(&mut self, built: Built, models: &mut CreatureModels) {
-        eprintln!(
+        crate::glog!(
             "solvane: {} looks of {} dressed in {:.1} s",
             built.looks.len(),
             built.faction,
@@ -646,6 +646,6 @@ mod tests {
             assert_eq!(l.held.len(), hands, "{id} holds its weapons");
             assert!(l.model.height_m > 0.8 && l.model.scale > 0.3);
         }
-        eprintln!("{f}: {} looks in {:.1} s", built.looks.len(), built.seconds);
+        crate::glog!("{f}: {} looks in {:.1} s", built.looks.len(), built.seconds);
     }
 }
