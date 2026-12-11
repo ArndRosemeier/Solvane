@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.265 (2026-12-11)
+- **Vendors and a trading window** (Arnd: "lets introduce what is missing. Also a trading UI ... a really high quality standard"; "Trading window is also needed for player to player trading"). See `systems/TRADE.md`.
+  - **16 vendors** stand at smithies, market stalls and workshops in Valenport, Brambleford, Grom-Vash, Oakhaven and Millwright's Crossing: smiths (weapons, shields, mail and plate, and they mend), outfitters (cloth, leather, cloaks, the Traveller's Satchel), bowyers, provisioners (torches, lanterns, bags) and curio dealers (wands, orbs, holy symbols, totems, jewellery). Each is dressed for the trade with a plain idle and has a painted portrait.
+  - **What they sell** is data (`economy.json` `trades`): a table laid out fresh each game day for the region's levels, Loom-Forged pieces in the capital. What one player buys leaves the table for everyone until the next day.
+  - **Prices** follow the wage curve, the faction's standing with the player and the player's people; a faction that distrusts the player will not trade at all.
+  - **The window** (talk key by a vendor) on the moon-glass skin: the vendor in a brass medallion with their greeting inked on vellum, how their faction regards you and what that does to prices; their wares as ledger rows (icon, name in its rarity's colour, price in gold, silver and copper coins); your bags with what they pay for each thing. Click to pick and deal from the footer, right-click to deal at once, or drag from the bags onto the wares to sell. A buy-back page holds your last 12 sales at what you were paid. Smiths mend everything worn from the purse line.
+  - **Trading between players** (co-op) on the same window: the talk key by another player asks them; both lay up to 8 things and coin on the table, any change takes back both acceptances, and when both accept everything changes hands at once or, if anything no longer fits, nothing does. Walking apart, dying or Escape calls it off.
+  - Works for co-op guests: every deal goes through the host, sold wares and buy-back lists reach guests.
+- **A town dresses only its own people**: drawing a town used to dress every quest giver of its people in all towns at once (each a full character, about half a gigabyte while dressed); now only the town's own, and they are let go when the town goes.
+
 ## 0.264 (2026-12-11)
 - **Wonders** (Engine 0.273: living lights and strange minerals): places worth going to for what they look like, not only for loot. Gnollcrag has three of them:
   - **The Drifting Lights** (ooze grotto): glow-jellies drift and pulse high in the dark. Each one lights the rock it passes.

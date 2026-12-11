@@ -1551,6 +1551,9 @@ fn start_play(
     let bars_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "bars");
     let mut bars_demo_from: Option<f32> = None;
     let mut quest_check = solvane_game::quest_check::QuestCheck::default();
+    // SOLVANE_DEMO=trade: before a vendor, open the wares, buy, sell, buy back (trade_check.rs).
+    let trade_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "trade");
+    let mut trade_check = solvane_game::trade_check::TradeCheck::default();
     // SOLVANE_DEMO=tree or fence: walk at the nearest trunk or fence (solids_check.rs).
     // Times the player was found inside a solid and put beside it.
     let mut stepped_out = 0u32;
@@ -1612,6 +1615,22 @@ fn start_play(
     let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
     host.set_quests(quest_book.clone());
     host.set_quest_places(quest_places(&continent.map, &quest_book)?);
+    // Every town's market: its region's level band, and whether it is a capital.
+    host.set_markets(
+        (continent.map.places.iter())
+            .filter(|p| p.culture.is_some())
+            .filter_map(|p| {
+                let r = continent.map.regions.iter().find(|r| r.id == p.region)?;
+                Some((
+                    p.id.clone(),
+                    solvane_rules::trade::Market {
+                        levels: r.levels,
+                        capital: p.size.as_deref() == Some("capital"),
+                    },
+                ))
+            })
+            .collect(),
+    );
     let mut folk = Folk::new(
         &root(),
         FolkSpec::load(&root()).map_err(bad)?,
@@ -2097,6 +2116,8 @@ fn start_play(
         .as_ref()
         .map(|d| solvane_game::outfit::Wardrobe::new(d, rig.model.clone()));
     let mut inv_ui = InventoryUi::new(&root().join("ui"), item_looks.clone())?;
+    // Vendors' trading window (trade_ui.rs): the talk key by a vendor opens it.
+    let mut trade_ui = solvane_game::trade_ui::TradeUi::new(&root().join("ui"), item_looks.clone())?;
     // The world map (M) and the minimap: the land as far as the character
     // has charted it (systems/MAP.md). SOLVANE_MAP=open opens the map at
     // the start (shots), =<zoom> opens it that close (1..6).
@@ -2850,9 +2871,26 @@ fn start_play(
         if shut_loot {
             loot_click.close();
         }
+        // And the trading window.
+        let shut_trade = esc && !shut_loot && trade_ui.open().is_some();
+        if shut_trade {
+            trade_ui.close();
+        }
+        // And a trade with another player (calls it off).
+        let shut_exchange =
+            esc && !shut_loot && !shut_trade && host.exchange(who).is_some();
+        if shut_exchange {
+            session.act(
+                &mut host,
+                who,
+                Intent::Exchange(solvane_game::host::ExchangeOp::Cancel),
+            );
+        }
         if character.is_some()
             && esc
             && !shut_loot
+            && !shut_trade
+            && !shut_exchange
             && (paused || !targeting)
             && !inv_ui.open
             && !quest_ui.open()
@@ -2888,6 +2926,7 @@ fn start_play(
                 && !hud_demo
                 && !portal_demo
                 && !quest_demo
+                && !trade_demo
                 && !aug_demo
                 && !bars_demo
                 && !inn_demo
@@ -3068,11 +3107,35 @@ fn start_play(
                 settings_from_bar = true;
                 prefs.borrow_mut().ui.show();
             }
+            // The talk key by a vendor opens their wares; by anyone else, a talk.
+            let vendor_near = (talk_near.as_deref())
+                .filter(|id| quest_book.person(id).is_some_and(|p| p.trade.is_some()));
+            if trade_ui.keys(&frame.input, frame.ui.ctx(), vendor_near, keys.get(Action::Talk))
+                && trade_ui.open().is_some()
+            {
+                inv_ui.open = false;
+                quest_ui.close_talk();
+            }
+            // By another player (and no townsperson), the talk key asks them to trade.
+            let player_near = talk_near
+                .is_none()
+                .then(|| player_near(&host, who))
+                .flatten();
+            if let Some(i) = trade_ui.exchange_keys(
+                &frame.input,
+                frame.ui.ctx(),
+                player_near,
+                host.exchange(who).is_some(),
+                keys.get(Action::Talk),
+            ) {
+                session.act(&mut host, who, i);
+            }
+            let speak_near = talk_near.as_deref().filter(|_| vendor_near.is_none());
             wonders_ui.keys(&frame.input, frame.ui.ctx(), keys.get(Action::Wonders));
             for i in quest_ui.keys(
                 &frame.input,
                 frame.ui.ctx(),
-                talk_near.as_deref(),
+                speak_near,
                 keys.get(Action::Journal),
                 keys.get(Action::Talk),
             ) {
@@ -3747,6 +3810,16 @@ fn start_play(
             }
             doorways.on_event(world, &e.event, now)?;
             quest_ui.on_event(&e.event, who, &quest_book, now);
+            trade_ui.on_event(&e.event, who, now);
+            trade_ui.on_exchange_event(&e.event, who, now);
+            if let Some((line, style)) =
+                solvane_game::trade_ui::exchange_line(&e.event, who, |p| {
+                    host.player(p).map_or("Someone".into(), |a| a.name.clone())
+                })
+            {
+                combat_hud.say(line, style);
+            }
+            trade_check.saw(&e.event, who);
             if let Some(p) = host.player(who) {
                 aug_ui.on_event(&e.event, who, &p.inventory.owner.class, now);
                 let sheet = host.fight().unit(p.unit).sheet();
@@ -4156,6 +4229,12 @@ fn start_play(
         if let Some(turn) = quest_check
             .cam_orbit()
             .filter(|_| quest_demo && shot_view.is_none())
+        {
+            cam.orbit = turn;
+        }
+        if let Some(turn) = trade_check
+            .cam_orbit()
+            .filter(|_| trade_demo && shot_view.is_none())
         {
             cam.orbit = turn;
         }
@@ -4891,12 +4970,61 @@ fn start_play(
                 session.act(&mut host, who, i);
             }
         }
+        // The trading window: shut when its vendor is out of reach (or the
+        // player died); otherwise their table laid out and drawn.
+        let vendor_near = (talk_near.as_deref())
+            .filter(|id| quest_book.person(id).is_some_and(|p| p.trade.is_some()))
+            .map(str::to_string);
+        // A trade with another player: the asking card, or the open table
+        // (which shuts a vendor's window and the bags).
+        let exchange = item_view::exchange(&host, who);
+        if let Some(xv) = &exchange {
+            if xv.open {
+                trade_ui.close();
+                inv_ui.open = false;
+            }
+            world.report("exchange open", xv.open);
+            for i in trade_ui.draw_exchange(frame, xv) {
+                session.act(&mut host, who, i);
+            }
+        }
+        let exchanging = exchange.as_ref().is_some_and(|x| x.open);
+        if let Some(v) = trade_ui.open().map(str::to_string) {
+            if let Err(why) = host.counter(who, &v) {
+                trade_ui.close();
+                combat_hud.say(why, view::Tone::Quiet.style());
+            } else {
+                host.stall(&v);
+                if let Some(tv) = item_view::trade(&host, who, &v) {
+                    world.report("trade wares", tv.wares.len());
+                    for i in trade_ui.draw(frame, &tv) {
+                        session.act(&mut host, who, i);
+                    }
+                }
+            }
+        } else if let (Some(v), false, None) = (vendor_near.as_deref(), inv_ui.open, &exchange) {
+            if let Some(p) = quest_book.person(v) {
+                trade_ui.hint(frame, &p.name);
+            }
+        } else if let (Some(p), None, false) = (
+            talk_near.is_none().then(|| player_near(&host, who)).flatten(),
+            &exchange,
+            inv_ui.open,
+        ) {
+            if let Some(a) = host.player(p) {
+                trade_ui.exchange_hint(frame, &a.name);
+            }
+        }
         if let (Some(p), Some(w)) = (host.player(who).filter(|_| !inv_ui.open), wonders.as_ref()) {
             wonders_ui.draw(frame, &w.sites, &p.kit.discovered);
         }
-        if let Some(p) = host.player(who).filter(|_| !inv_ui.open) {
+        if let Some(p) = host
+            .player(who)
+            .filter(|_| !inv_ui.open && trade_ui.open().is_none() && !exchanging)
+        {
             let (log, level) = (p.kit.quests.clone(), p.kit.level);
-            for i in quest_ui.draw(frame, &quest_book, &log, level, talk_near.as_deref()) {
+            let speak_near = talk_near.as_deref().filter(|_| vendor_near.is_none());
+            for i in quest_ui.draw(frame, &quest_book, &log, level, speak_near) {
                 session.act(&mut host, who, i);
             }
             if !map_ui.open && !quest_ui.open() && !face_shot {
@@ -5145,6 +5273,12 @@ fn start_play(
                 session.act(&mut host, who, i);
             }
             quest_check.check(world, now);
+        }
+        if trade_demo {
+            for i in trade_check.step(world, &mut host, who, &folk, &mut trade_ui, now) {
+                session.act(&mut host, who, i);
+            }
+            trade_check.check(world, now);
         }
         let mut bot_done = bot.phase() == solvane_game::bot::FightPhase::Done;
         if hud_demo {
@@ -5671,4 +5805,18 @@ fn game_menu(
         "caption",
     );
     pick
+}
+
+/// The nearest other living player within trading reach of `who`.
+fn player_near(host: &solvane_game::host::Host, who: PlayerId) -> Option<PlayerId> {
+    let me = host.player(who)?;
+    if me.dead_since.is_some() {
+        return None;
+    }
+    (host.players())
+        .filter(|(id, p)| *id != who && p.dead_since.is_none())
+        .map(|(id, p)| ((p.feet[0] - me.feet[0]).hypot(p.feet[2] - me.feet[2]), id))
+        .filter(|(d, _)| *d <= solvane_game::host::TRADE_M)
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, id)| id)
 }
