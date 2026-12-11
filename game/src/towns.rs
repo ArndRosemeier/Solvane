@@ -713,6 +713,9 @@ impl NearTowns {
         };
         let mut came = Vec::new();
         let done = loop {
+            // One slice of an arriving town a call: the renderer uploads it
+            // in the next frame (many slices in one frame held it for 5 s).
+            let sliced = (self.stage.iter()).any(|s| matches!(s, Stage::Arriving(..)));
             let step = self.update(world, &[feet]);
             let step = match step {
                 Ok(step) => step,
@@ -733,7 +736,7 @@ impl NearTowns {
             }
             let building =
                 (self.stage.iter()).any(|s| matches!(s, Stage::Building(b) if !b.is_finished()));
-            if building || t.elapsed() >= budget {
+            if building || sliced || t.elapsed() >= budget {
                 break false;
             }
         };
