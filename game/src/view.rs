@@ -619,6 +619,9 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
             }
             return Some((line, Tone::Notice));
         }
+        Event::Cheated { who: w, said } if *w == who => {
+            return Some((format!("Cheat: {said}"), Tone::Notice));
+        }
         Event::Debt { who: w, added } if *w == who => {
             let owed = host.player(who).map_or(*added, |p| p.kit.debt.max(*added));
             return Some((

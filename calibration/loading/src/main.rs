@@ -22,6 +22,7 @@ fn main() -> EngineResult<()> {
     let t0 = env_f("LOADING_T0").unwrap_or(0.0);
     let arrive = env_f("LOADING_ARRIVE");
     let settings = Settings::default().window(1376, 768).vsync(false);
+    let (mut way_max, mut way_sum, mut way_n) = (0.0f32, 0.0f32, 0.0f32);
     Engine::run_with_settings("loading view", settings, move |world, frame| {
         if frame.first {
             world.set_whats_new_button(false);
@@ -56,14 +57,62 @@ fn main() -> EngineResult<()> {
             Some(at) => 1.0 - ((frame.time - at) / solvane_game::loading::FADE_S).clamp(0.0, 1.0),
             None => 1.0,
         };
-        solvane_game::loading::preview(
-            &frame.ui,
-            &skin,
-            t0 + frame.time,
-            p,
-            alpha,
-            "Entering Oakhaven",
-        );
+        // LOADING_WAY=1: the passage as the title room's mouth shows it,
+        // from a room camera 6 m before the mouth, a little off its middle
+        // (the main thread's cost per frame is reported).
+        if std::env::var_os("LOADING_WAY").is_some() {
+            let t = std::time::Instant::now();
+            solvane_game::loading::way_in(
+                &frame.ui,
+                &skin,
+                if std::env::var("LOADING_WAY").as_deref() == Ok("cut") {
+                    // As the way in ends: the loading screen's own eye and lens.
+                    let z = solvane_game::loading::Z_CUT
+                        + (t0 + frame.time) * solvane_game::loading::SPEED;
+                    solvane_game::loading::WayCam {
+                        eye: Vec3::new(0.0, 0.0, z),
+                        target: Vec3::new(0.0, 0.0, z + 10.0),
+                        fov_deg: solvane_game::loading::cut_fov_deg(
+                            frame.width as f32,
+                            frame.height as f32,
+                        ),
+                    }
+                } else {
+                    solvane_game::loading::WayCam {
+                        eye: Vec3::new(0.8, 0.5, -6.0),
+                        target: Vec3::new(0.0, 0.0, 10.0),
+                        fov_deg: 60.0,
+                    }
+                },
+                t0 + frame.time,
+            );
+            let ms = t.elapsed().as_secs_f32() * 1000.0;
+            if frame.time > 0.5 {
+                way_max = way_max.max(ms);
+                way_sum += ms;
+                way_n += 1.0;
+                world.report("way_in_ms_max", way_max);
+                world.report("way_in_ms_mean", way_sum / way_n);
+            }
+        } else {
+            let t = std::time::Instant::now();
+            solvane_game::loading::preview(
+                &frame.ui,
+                &skin,
+                t0 + frame.time,
+                p,
+                alpha,
+                "Entering Oakhaven",
+            );
+            let ms = t.elapsed().as_secs_f32() * 1000.0;
+            if frame.time > 0.5 {
+                way_max = way_max.max(ms);
+                way_sum += ms;
+                way_n += 1.0;
+                world.report("paint_ms_max", way_max);
+                world.report("paint_ms_mean", way_sum / way_n);
+            }
+        }
         world.report("time", frame.time);
         Ok(())
     })

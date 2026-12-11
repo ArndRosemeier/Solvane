@@ -1,5 +1,5 @@
 {
-  "note": "The GM power pool, for testing: a player with the GM switch on (game menu, or SOLVANE_GM=1) has these on the bar after their class's abilities, at any level and for any class, so they cost nothing. They are abilities like any other (the same Effects struct, the same use function). Add a power here; give it an icon at game/ui/icons/abilities/gm/<id>.webp. The Gate is a portal on the `destinations` network: its places are data/world/<continent>/destinations.json, and it opens the same see-through doorway the wizard's and druid's portals do, so every use tests the portals too.",
+  "note": "The GM power pool, for testing: a player with the GM switch on (the cheat menu, Ctrl+Shift+F12, or SOLVANE_GM=1) has these on the bar after their class's abilities, at any level and for any class, so they cost nothing. They are abilities like any other (the same Effects struct, the same use function). Add a power here; give it an icon at game/ui/icons/abilities/gm/<id>.webp. The Gate is a portal on the `destinations` network: its places are data/world/<continent>/destinations.json, and it opens the same see-through doorway the wizard's and druid's portals do, so every use tests the portals too. Switches that are not abilities (Aggro Off, god mode, level set and the rest) are in the cheat menu (game/src/cheat_ui.rs, systems/CHEATS.md).",
   "abilities": [
     {
       "id": "gm_gate",
@@ -42,28 +42,6 @@
         ]
       },
       "note": "Three times the run speed for an hour, to cross a town or a region quickly while testing. Shares the run_speed group with Spirit of the Wolf and its kin."
-    },
-    {
-      "id": "gm_aggro_off",
-      "name": "Aggro Off",
-      "level": 1,
-      "target": "self",
-      "spell": true,
-      "effects": {
-        "statuses": [
-          {
-            "id": "gm_aggro_off",
-            "on": "self",
-            "toggle": true,
-            "tags": [
-              "buff",
-              "unnoticed"
-            ]
-          }
-        ],
-        "switch": true
-      },
-      "note": "On and off (Arnd: \"aggro off as a GM power so i can explore things\"): while it is on, mobs do not notice the GM coming near and wild animals do not run, so camps, dungeons and herds can be walked through and looked at. A mob the GM attacks fights back as usual, and so does its camp. The `unnoticed` tag is what the host and the wildlife look for (rules fight::UNNOTICED_TAG)."
     }
   ]
 }

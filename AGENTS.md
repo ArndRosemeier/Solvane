@@ -82,3 +82,15 @@ concept views (step 0) and the walking audit are for. A paint-over is a target, 
 check it against chapter 05 and against play (paths stay readable) before chasing it.
 
 A scene without a reference is not ready to be built, only blocked out.
+
+## Almost nothing is smooth
+
+Rock, earth, walls, floors, wood, bark, cloth and metal are broken up at every scale: chips,
+cracks, grain, joints, wear, stains, and small things lying about. A smooth surface or a bare floor
+is an exception, kept on purpose for things that really are smooth (polished stone, glass, still
+water, a magic surface). When a shot looks clean beside its reference, the missing detail is the
+work list: relief in the shape, a texture set with a normal map, and dressing and clutter placed by
+rules. A reference usually holds many times the detail of a first pass, so look for it, count it,
+and close the gap.
+
+(Arnd, 2026-12-11.)

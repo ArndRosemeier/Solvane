@@ -54,18 +54,16 @@ turns the texture into it); the figure on the dais wears the base outfit (`items
   works out the feet (`Land::start`). A saved character stands where it was. `SOLVANE_START` and
   `SOLVANE_WILD` still put the start elsewhere for development; a run with no character (demos,
   verify) keeps the Suncoast patch's start.
-- **The GM switch** (game menu: "GM powers", or `SOLVANE_GM=1`; saved with the character as `gm`):
-  the game master's powers of `data/gm.json` come onto the bar after the class's own, at any level.
-  **Gate** (also the G key) lists the places of `destinations.json` that are ready to test and opens
-  the real see-through doorway to the one picked (the `portal` effect on the `destinations`
-  network, so every use tests the portals); **Windstride** triples the run speed; **Aggro Off**
-  is on until used again (or the GM powers are switched off): mobs do not notice the game master
-  and wild animals do not run (a status tagged `unnoticed`, rules `fight::UNNOTICED_TAG`; an
-  ability with `effects.switch` takes its own toggles off when used while they are on). A mob the
-  game master attacks still fights back. The destinations
-  are worked out on a background thread once a game master is in the world (a town's spots need its
-  plan), a few seconds for all of them. A new GM power is an entry in `gm.json` (id `gm_...`, no
-  cost) with an icon at `game/ui/icons/abilities/gm/<id>.webp`.
+- **The GM switch** (the cheat menu, Ctrl+Shift+F12: "GM powers on the bar", or `SOLVANE_GM=1`;
+  saved with the character as `gm`): the game master's powers of `data/gm.json` come onto the bar
+  after the class's own, at any level. **Gate** (also the G key) lists the places of
+  `destinations.json` that are ready to test and opens the real see-through doorway to the one
+  picked (the `portal` effect on the `destinations` network, so every use tests the portals);
+  **Windstride** triples the run speed. The destinations are worked out on a background thread once
+  a game master is in the world (a town's spots need its plan), a few seconds for all of them. A new
+  GM power is an entry in `gm.json` (id `gm_...`, no cost) with an icon at
+  `game/ui/icons/abilities/gm/<id>.webp`. Switches that are not abilities (Aggro Off, god mode,
+  level set and the rest) are in the cheat menu: [CHEATS.md](CHEATS.md).
 
 ## Checks
 
