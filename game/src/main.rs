@@ -1543,6 +1543,7 @@ fn start_play(
     // of the town's watch as soon as the watch stands (a look at the guards).
     let watch_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "watch");
     let mut watch_stood: Option<f32> = None;
+    let mut land_gap_told = false;
     // SOLVANE_DEMO=augments: the augment book opens, Searing goes on the
     // first ability, the old-and-new page, then the timed change (augment_ui.rs).
     let aug_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "augments");
@@ -3307,7 +3308,9 @@ fn start_play(
                 if let (None, Some((home, yaw))) = (watch_stood, first) {
                     // In front of the guard, a little to its side, facing it.
                     let r = (yaw + 20.0).to_radians();
-                    let at = [home[0] + r.sin() * 7.0, home[1], home[2] + r.cos() * 7.0];
+                    let (x, z) = (home[0] + r.sin() * 7.0, home[2] + r.cos() * 7.0);
+                    let at = [x, continent.height(x, z) + 0.05, z];
+                    world.report("watch_player_put", format!("{x:.1} {:.1} {z:.1}", at[1]));
                     host.put_player(who, at, yaw + 200.0);
                     // A shot of the watch standing: the player is not one
                     // of theirs everywhere (an Iron Tusk guard rightly cuts
@@ -5119,10 +5122,19 @@ fn start_play(
             let in_dungeon = continent
                 .dungeon_at(feet.x, feet.z)
                 .is_some_and(|w| w.open((feet + Vec3::Y).to_array()) > 0.0);
-            world.check(
-                "the player stays on the land",
-                feet.y > ground - 0.6 || in_dungeon,
-            );
+            let on_land = feet.y > ground - 0.6 || in_dungeon;
+            if !on_land && !land_gap_told {
+                // Where it first went wrong, for the verify report.
+                land_gap_told = true;
+                world.report(
+                    "land_gap_first",
+                    format!(
+                        "feet {:.1} {:.1} {:.1}, ground {ground:.1}",
+                        feet.x, feet.y, feet.z
+                    ),
+                );
+            }
+            world.check("the player stays on the land", on_land);
         }
         if let Some(last) = last_feet {
             moved_m += Vec3::new(feet.x - last.x, 0.0, feet.z - last.z).length();

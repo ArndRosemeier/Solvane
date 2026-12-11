@@ -225,6 +225,24 @@ pub fn watch_places(
             stand(s, p.n, 1.4);
         }
     }
+    // Out of a war town's duelling arena (its sand and terraces): a guard
+    // in it steps out to its rim, still facing the way it did.
+    if let Some(ar) = plan.fortress.as_ref().and_then(|f| f.arena.as_ref()) {
+        let rim = ar.floor + ar.tiers as f64 * ar.tread + 1.5;
+        for (a, _) in &mut out {
+            let (dx, dz) = (a[0] - ar.x, a[1] - ar.z);
+            let d = dx.hypot(dz);
+            if d < rim {
+                let (ux, uz) = if d > 1e-6 {
+                    (dx / d, dz / d)
+                } else {
+                    (1.0, 0.0)
+                };
+                a[0] = ar.x + ux * rim;
+                a[1] = ar.z + uz * rim;
+            }
+        }
+    }
     // Off the named people's posts (and whoever talks to them): a guard
     // there steps back, behind where it faces.
     for (a, yaw) in &mut out {
@@ -862,6 +880,13 @@ mod tests {
             assert!(radius > 30.0, "{town}: the watch keeps {radius:.0} m");
             for (i, (a, _)) in posts.iter().enumerate() {
                 assert!((a[0] - centre[0]).hypot(a[1] - centre[1]) < radius);
+                if let Some(ar) = plan.fortress.as_ref().and_then(|f| f.arena.as_ref()) {
+                    let rim = ar.floor + ar.tiers as f64 * ar.tread;
+                    assert!(
+                        (a[0] - ar.x).hypot(a[1] - ar.z) > rim + 1.0,
+                        "{town}: a guard in the arena"
+                    );
+                }
                 if let Some(wall) = &plan.wall {
                     assert!(
                         !town_wall::wall_blocks(wall, a[0], a[1], 0.6),
