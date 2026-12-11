@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.291 (2026-12-11)
+- **Towns rise above their rivers** (Arnd chose this after the Valenport flood fix): a town's levelled ground rises toward the river's surface plus its bank over 60 m from the levee, so riverside streets slope up to the wall and never lie under the water beside them (`Continent::padded`; the fast test `a_river_past_a_low_town_stays_in_its_bed` checks the town beside the levee).
+- **Town streets without loose stones** (the pale bumps on Valenport's streets): towns painted their streets on the region's road set, which carries loose stones. Streets now have their own recipe role `town_street` (else the road's set without its stones), and the palette refuses a street set with stones. Valenport's streets are pale limestone setts (new set `limestone_setts`). Paint-over target and shots: `calibration/town-streets/`.
+
 ## 0.290 (2026-12-11)
 - **Auto-attack has a key in Settings and a button on screen** (Arnd). Auto-attack was only a hidden backtick key. It is now an action in Settings, Controls ("Auto-attack", default the key left of 1: ` on US keyboards, ^ on German ones), and a round button with crossed swords at the right end of the action bar, mirroring the I/II plaque on the left: click it to switch auto-attack on or off; while on it glows ember-red with a warm ring, its key is written under it and the tooltip says what it does. Engine 0.292 (`Key::Backtick`, `Glyph::Swords`, `SkinUi::round_toggle`). Reference: project files auto-attack/.
 
