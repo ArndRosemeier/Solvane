@@ -384,12 +384,14 @@ fn main() -> EngineResult<()> {
             if let Some(pw) = pocket_world.as_mut() {
                 pw.update(world, eye, hour, wx.state.star_ash_intensity, frame.dt)?;
             }
-            solvane_game::look::WaterTint::follow(
+            let pocket_water = pockets_plan.water_tint_at(eye.x, eye.z);
+            solvane_game::look::WaterTint::follow_with_override(
                 world,
                 &light.water,
                 c.regions_at(eye.x, eye.z)
                     .into_iter()
                     .map(|(r, w)| (c.map.regions[r].biome.as_str(), w)),
+                pocket_water,
             );
             // The region's own light (a fen's cold grey) and mist, as the game.
             if base_air.is_some() {
@@ -510,9 +512,9 @@ fn pocket_camera(
         (PocketKind::PaleRotGrove, 1) => ([-r * 0.62, -r * 0.30], 2.5, [r * 0.16, r * 0.26], 1.7),
         (PocketKind::PaleRotGrove, _) => ([r * 0.48, r * 0.54], 2.5, [-r * 0.18, -r * 0.18], 1.8),
         // 4. The Sheared Ring: entry stairs + lantern + full column ring, plus 2 eye-height walks.
-        (PocketKind::UpdraftMonoliths, 0) => ([-1.0, 21.5], 5.0, [0.0, 0.0], 3.4),
+        (PocketKind::UpdraftMonoliths, 0) => ([-1.2, 22.0], 3.5, [0.0, 0.0], 4.2),
         (PocketKind::UpdraftMonoliths, 1) => ([14.2, 4.0], 2.5, [-2.5, -2.0], 3.6),
-        (PocketKind::UpdraftMonoliths, _) => ([-6.0, -16.0], 2.5, [1.0, 3.0], 3.0),
+        (PocketKind::UpdraftMonoliths, _) => ([-13.8, 5.5], 2.5, [2.0, -2.0], 3.5),
         // 5. The Star-Glass Thicket: side-lit NW rim framing cairn + alkali pan + glass trees + mesas, plus 2 walks.
         (PocketKind::GlassOrchard, 0) => ([-r * 0.42, -r * 0.84], 4.2, [r * 0.14, r * 0.14], 2.0),
         (PocketKind::GlassOrchard, 1) => ([r * 0.58, r * 0.36], 2.5, [-r * 0.15, -r * 0.10], 2.2),

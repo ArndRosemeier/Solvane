@@ -2,6 +2,33 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.270 (2026-12-11)
+- **Story pockets visual overhaul (Issue #191 Part 2):** all six Veridia story pockets upgraded with four QA-gated `AssetGenerator` props (`prop_forester_cart.glb`, `prop_star_glass_cluster.glb`, `prop_crown_shard.glb`, and upgraded chipped deep-fluted `prop_concord_column_drum.glb`), Engine decayed/charred deadwood & masonry builders, fresh paint-over targets, and independent read-only `Visual Critic` sign-off (6/6 PASS across Hero + both `2.5 m` walking views; before/after sheets in `calibration/pockets/shots/*_sheet.png`).
+  - **Star-Glass Thicket (`glass_orchard`):** replaced lavender puffball trees with bare gnarled smoky-silver `Acacia`/`Juniper` snags (`tree_model_decayed`), replaced black spire "tyres" with faceted smoky-amethyst `prop_star_glass_cluster.glb` clusters, excluded `alkali_crust` from pale GPU pebbles (no yellow dots) with an 8 m cracked pan & organic FBM rim, and anchored weathered `prop_stone_cairn.glb` on red-sandstone rim slabs.
+  - **Cinder Swath (`wildfire_scar`):** replaced uniform sticks and red/pink blob shrubs with Engine `Decay::char_m` standing charred snags, obstacle/curvature-grounded cross-slope `deadwood_model_charred` logs & stumps, subtle low margin ferns & meadow/fireweed sprigs, and a non-repeating 3-layer FBM ash/soot ground (`scorched_earth` + 6.8 m `wildfire_ash` + `ash_floor` drifts).
+  - **Sheared Ring (`updraft_monoliths`):** upgraded hovering segments to chipped deep-fluted mossy `prop_concord_column_drum.glb` at matching shaft diameter (removing halo rings), rebuilt the 3-tier amphitheatre and concentric rings as individual 3D `concord_ashlar` cut-stone blocks with recessed joints, and replaced green `Growth::moss` blotches with real 3D `LedgeGrowth` joint grass tufts.
+  - **Pale-Rot Hollow (`pale_rot_grove`):** replaced smooth white poles with gnarled Oak/Birch `tree_model_decayed` lichen/moss snags, Fen `deadwood_model_mossy` deadfall, and flush `prop_shelf_fungi.glb`; added murky dark-brown still peat water (`pale_rot_grove` in `data/looks/light.json` via `PocketPlan::water_tint_at` / `WaterTint::follow_with_override`); muted angular granite boulder moss; sheltered teal/amber fungal alcoves cleanly; and replaced untextured `prop_cart.glb` with textured `prop_forester_cart.glb`.
+  - **Crown-Scar (`crown_scar`):** replaced the smooth spire with razor-sharp flat-faceted lunar-silver `prop_crown_shard.glb` (explicit mineral PBR override bypassing Engine's `"crown"` foliage heuristic, zero white clipping) and angular jointed `granite` rim blocks/slabs and orbiting fragments.
+  - **Ochre Springs (`steaming_terraces`):** replaced flat disc steps with organically overlapping crusted `travertine` `RockShape::Slab`/`Boulder` rim lips and rust-ochre spillover aprons flush behind scalloped turquoise hot-spring pools.
+
+## 0.269 (2026-12-11)
+
+- Cheat menu (Ctrl+Shift+F12) has a Library page with three lists built from the game's own data at start, so they are always up to date: Items (every named, hand-made item with its fixed stats), Mobs (every creature and boss with level range, health and damage) and Abilities (every class, GM, mob, boss and pet ability with its whole stat row). A search field filters; the wheel scrolls rows, Shift+wheel or the arrow buttons scroll the columns.
+
+## 0.268 (2026-12-11)
+- The town watch test (every watch finds its posts in its town, 230 ms) moved to the slow suite, by the 100 ms rule for fast tests.
+
+## 0.267 (2026-12-11)
+- **Town guards** (Arnd: "Town guards should be there. Their function is for example to kill players from a wrong faction. Or mobs that come into the city."). Every town with a faction keeps a watch of its own people, level 40 veterans who stand calmly at their posts and fight when something calls for it:
+  - Valenport: the Valenport Guard (a new faction, dark blue gambesons and mantles, spears), 2 at each gate, 2 at the market, 1 at the hall.
+  - Oakhaven: the militia (mace and kite shield), 2 at each gate, 1 at the market.
+  - Grom-Vash: Iron Tusk gate guards (axe and buckler), 2 at the gate, 2 at the market (beside the arena, not in it).
+  - Brambleford: shire wardens (clubs), 2 at the market, 1 at the inn. Cider Press Commons: 1 at the market, 1 at the inn. Millwrights' Crossing: yeomanry watchmen (spears), 2 at the inn, 1 at the market.
+  - Wayfarer's Rest and Ashbury belong to no faction and have no watch.
+  - Guards meet players by their standing with the faction (factions.json `guards` tiers: aid, ignore, watch, warn, attack): an Iron Tusk guard cuts down a stranger the clans hate. They fight every monster and outlaw (the `monsters` alliance) and every enemy of their faction that comes into the town, and let one outside the walls be.
+  - Gate guards stand on either edge of the road just inside the gate, past the open leaves, never in a wall or tower. At their post they stand in a calm watch idle; they take up the weapon stance only in a fight.
+  - The watch is placed by `watch` in data/townsfolk.json, spawned like a camp when its town is drawn (one camp per town, sleeping when nobody is near). `SOLVANE_DEMO=watch` stands the player before the nearest pair of guards; report `watch_guards`.
+
 ## 0.266 (2026-12-11)
 - **CI is quick again** (Arnd: CI times had crept up to 4 to 8 minutes a run; the tests themselves take under a minute). CI builds the game's own crates at opt-level 0 (they are rebuilt every run; the rules stay at 1 so the balance pins run as before) and checks out only what the tests read (no world bible, no calibration shots or references). A run without an Engine pin bump takes about 3 minutes, with one about 4. AGENTS.md says what this means for new tests.
 

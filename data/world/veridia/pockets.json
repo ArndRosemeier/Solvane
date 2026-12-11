@@ -190,10 +190,10 @@
       "terrain": { "kind": "none" },
       "ground": {
         "paint": "ash",
-        "paint_strength": 0.88,
+        "paint_strength": 0.98,
         "clear_trees_m": 19.0,
-        "suppress_grass": 0.75,
-        "suppress_wild": 0.35,
+        "suppress_grass": 0.94,
+        "suppress_wild": 0.82,
         "suppress_cliffs": false
       },
       "air": {

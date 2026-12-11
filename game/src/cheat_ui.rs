@@ -3,10 +3,11 @@
 //! that has all the GM functions + Level set. Make aggro off a toggle there
 //! ... be able to show logs as well").
 //!
-//! Three pages: **Player** (Aggro Off, god mode, the GM powers on the bar,
+//! Four pages: **Player** (Aggro Off, god mode, the GM powers on the bar,
 //! the Gate, Windstride, heal, kill the target, set the level, spawn a mob),
 //! **World** (time of day, weather, teleport to coordinates, reveal the map,
-//! the stats overlay) and **Logs** (the game's console lines, the message
+//! the stats overlay), **Library** (named items, mobs and abilities, from
+//! the rules as loaded: `library.rs`) and **Logs** (the game's console lines, the message
 //! feed, this session's `hitch.log`, and the frame and video memory
 //! numbers). The menu only draws and reports what was picked
 //! ([`CheatPick`]); `main.rs` carries it out, and everything that changes
@@ -17,7 +18,7 @@ use crate::intent::Cheat;
 use crate::weather::WeatherOverride;
 use engine::egui::{pos2, vec2, Align2, Key, Rect};
 use engine::prelude::*;
-use engine::ui_skin::ButtonKind;
+use engine::ui_skin::{ButtonKind, SkinUi};
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver};
 
@@ -64,13 +65,18 @@ pub struct CheatView<'a> {
     pub messages: &'a [(String, &'static str)],
     /// The frame and memory lines ([`stats_lines`]).
     pub stats: &'a [String],
+    /// The Library's tables (built from the rules at start).
+    pub library: &'a crate::library::Library,
     /// The Gate's key, by name ("G").
     pub gate_key: &'a str,
     /// Solo or hosting: the world clock and weather are this machine's.
     pub owns_world: bool,
 }
 
-const PAGES: [&str; 3] = ["Player", "World", "Logs"];
+const PAGES: [&str; 4] = ["Player", "World", "Library", "Logs"];
+const SHELVES: [&str; 3] = ["Items", "Mobs", "Abilities"];
+/// Library rows on one page.
+const LIB_ROWS: usize = 19;
 const LOGS: [&str; 4] = ["Game log", "Messages", "hitch.log", "Frame and memory"];
 const WEATHERS: [&str; 6] = ["Regions", "Clear", "Overcast", "Rain", "Squall", "Star-ash"];
 /// Log lines on one page.
@@ -94,6 +100,12 @@ pub struct CheatUi {
     hitch_path: PathBuf,
     hitch: Vec<String>,
     hitch_wait: Option<Receiver<Vec<String>>>,
+    /// The Library's shelf (items, mobs, abilities), filter, first row and
+    /// first column shown.
+    shelf: usize,
+    filter: String,
+    lib_row: usize,
+    lib_col: usize,
     /// Just opened: the sliders and fields start at where the player is.
     fresh: bool,
     /// The last thing done, shown at the bottom.
@@ -117,6 +129,10 @@ impl CheatUi {
             hitch_path,
             hitch: vec![],
             hitch_wait: None,
+            shelf: 0,
+            filter: String::new(),
+            lib_row: 0,
+            lib_col: 0,
             fresh: true,
             said: String::new(),
         }
@@ -128,10 +144,19 @@ impl CheatUi {
         self.page = match page {
             "player" => 0,
             "world" => 1,
-            "logs" => 2,
+            "library" | "items" => 2,
+            "mobs" => {
+                self.shelf = 1;
+                2
+            }
+            "abilities" => {
+                self.shelf = 2;
+                2
+            }
+            "logs" => 3,
             _ => {
                 return Err(format!(
-                    "SOLVANE_CHEAT_SHOT={page:?}: use player, world or logs"
+                    "SOLVANE_CHEAT_SHOT={page:?}: use player, world, items, mobs, abilities or logs"
                 ))
             }
         };
@@ -227,7 +252,7 @@ impl CheatUi {
         if ui.choice("cheat_page", tabs, &PAGES, &mut page) {
             self.page = page;
             self.back = 0;
-            if page == 2 && self.log == 2 {
+            if page == 3 && self.log == 2 {
                 self.read_hitch_log();
             }
         }
@@ -524,6 +549,7 @@ impl CheatUi {
                     pick = Some(CheatPick::Stats(self.stats));
                 }
             }
+            2 => self.library(frame, &ui, panel, top, v.library),
             _ => {
                 let mut log = self.log;
                 let lrow = Rect::from_min_size(pos2(left, top - 6.0), vec2(860.0, 36.0));
@@ -626,7 +652,7 @@ impl CheatUi {
                 );
             }
         }
-        if self.page != 2 && !self.said.is_empty() {
+        if self.page < 2 && !self.said.is_empty() {
             ui.label(
                 pos2(panel.center().x, panel.max.y - 34.0),
                 Align2::CENTER_CENTER,
@@ -650,6 +676,185 @@ impl CheatUi {
             self.open = false;
         }
         pick
+    }
+}
+
+impl CheatUi {
+    /// The Library page: a shelf, a filter, and the table, scrolled by rows
+    /// (wheel, buttons) and by columns (Shift+wheel, buttons).
+    fn library(
+        &mut self,
+        frame: &Frame,
+        ui: &SkinUi,
+        panel: Rect,
+        top: f32,
+        lib: &crate::library::Library,
+    ) {
+        let left = panel.min.x + 40.0;
+        let right = panel.max.x - 40.0;
+        let mut shelf = self.shelf;
+        let srow = Rect::from_min_size(pos2(left, top - 6.0), vec2(520.0, 36.0));
+        if ui.choice("cheat_shelf", srow, &SHELVES, &mut shelf) {
+            self.shelf = shelf;
+            self.lib_row = 0;
+            self.lib_col = 0;
+        }
+        let frow = Rect::from_min_size(
+            pos2(left + 540.0, top - 6.0),
+            vec2(right - left - 540.0, 36.0),
+        );
+        if ui
+            .text_field("cheat_filter", frow, &mut self.filter, "search", 40)
+            .changed
+        {
+            self.lib_row = 0;
+        }
+        let t = match self.shelf {
+            0 => &lib.items,
+            1 => &lib.mobs,
+            _ => &lib.abilities,
+        };
+        let rows = t.matching(&self.filter);
+        // Wheel: rows; Shift+wheel (or a sideways wheel): columns.
+        let area = Rect::from_min_max(pos2(left, top + 40.0), pos2(right, panel.max.y - 70.0));
+        let over = ui.pointer().is_some_and(|p| panel.contains(p));
+        let (dx, dy, shift) = frame.ui.ctx().input(|i| {
+            (
+                i.raw_scroll_delta.x,
+                i.raw_scroll_delta.y,
+                i.modifiers.shift,
+            )
+        });
+        if over {
+            let (sx, sy) = if shift { (dy, 0.0) } else { (dx, dy) };
+            if sy < 0.0 {
+                self.lib_row += 3;
+            } else if sy > 0.0 {
+                self.lib_row = self.lib_row.saturating_sub(3);
+            }
+            if sx < 0.0 {
+                self.lib_col += 1;
+            } else if sx > 0.0 {
+                self.lib_col = self.lib_col.saturating_sub(1);
+            }
+        }
+        let n = rows.len();
+        self.lib_row = self.lib_row.min(n.saturating_sub(LIB_ROWS));
+        self.lib_col = self.lib_col.min(t.columns.len().saturating_sub(1));
+        // The columns that fit from the first one shown; the last is cut.
+        let width = area.width();
+        let mut cols = vec![];
+        let mut x = 0.0;
+        for c in self.lib_col..t.columns.len() {
+            if x >= width {
+                break;
+            }
+            let w = t.columns[c].1.min(width - x);
+            cols.push((c, area.min.x + x, w));
+            x += t.columns[c].1;
+        }
+        let more_right = x > width || cols.last().is_some_and(|(c, _, _)| c + 1 < t.columns.len());
+        let fit = |text: &str, w: f32, style: &str| -> String {
+            if ui.text_width(text, style) <= w - 10.0 {
+                return text.to_string();
+            }
+            let mut out: String = text.to_string();
+            while !out.is_empty() && ui.text_width(&format!("{out}…"), style) > w - 10.0 {
+                out.pop();
+            }
+            format!("{out}…")
+        };
+        for (c, cx, w) in &cols {
+            ui.label(
+                pos2(*cx, area.min.y),
+                Align2::LEFT_TOP,
+                &fit(t.columns[*c].0, *w, "caption"),
+                "caption",
+            );
+        }
+        for (k, i) in rows.iter().skip(self.lib_row).take(LIB_ROWS).enumerate() {
+            let y = area.min.y + 24.0 + k as f32 * 21.0;
+            for (c, cx, w) in &cols {
+                let cell = &t.rows[*i][*c];
+                if !cell.is_empty() {
+                    ui.label(pos2(*cx, y), Align2::LEFT_TOP, &fit(cell, *w, "log"), "log");
+                }
+            }
+        }
+        if n == 0 {
+            ui.label(
+                pos2(left, area.min.y + 24.0),
+                Align2::LEFT_TOP,
+                "(nothing matches)",
+                "quiet",
+            );
+        }
+        let foot = panel.max.y - 62.0;
+        let b = |k: f32, w: f32| Rect::from_min_size(pos2(left + k, foot), vec2(w, 38.0));
+        if ui
+            .button(
+                "lib_up",
+                b(0.0, 100.0),
+                "Up",
+                ButtonKind::Normal,
+                self.lib_row > 0,
+            )
+            .clicked
+        {
+            self.lib_row = self.lib_row.saturating_sub(LIB_ROWS);
+        }
+        if ui
+            .button(
+                "lib_down",
+                b(110.0, 100.0),
+                "Down",
+                ButtonKind::Normal,
+                self.lib_row + LIB_ROWS < n,
+            )
+            .clicked
+        {
+            self.lib_row += LIB_ROWS;
+        }
+        if ui
+            .button(
+                "lib_left",
+                b(250.0, 110.0),
+                "< Left",
+                ButtonKind::Normal,
+                self.lib_col > 0,
+            )
+            .clicked
+        {
+            self.lib_col -= 1;
+        }
+        if ui
+            .button(
+                "lib_right",
+                b(370.0, 110.0),
+                "Right >",
+                ButtonKind::Normal,
+                more_right,
+            )
+            .clicked
+        {
+            self.lib_col += 1;
+        }
+        let shown = if n == 0 {
+            "0".to_string()
+        } else {
+            format!("{}-{}", self.lib_row + 1, (self.lib_row + LIB_ROWS).min(n))
+        };
+        ui.label(
+            pos2(left + 500.0, foot + 19.0),
+            Align2::LEFT_CENTER,
+            &format!(
+                "rows {shown} of {n}, columns {}-{} of {}",
+                self.lib_col + 1,
+                self.lib_col + cols.len(),
+                t.columns.len()
+            ),
+            "quiet",
+        );
     }
 }
 

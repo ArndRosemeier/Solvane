@@ -385,26 +385,28 @@ impl PlannedPocket {
                 let frac = sf - idx;
                 let step_t = (idx + smoothstep(0.76, 1.0, frac)) / steps as f32;
                 let mut target = self.center_y + drop_m * (0.5 - step_t);
-                // Sculpt watertight concave travertine basins so Engine's real Water
-                // holds stepped pools cleanly inside natural raised travertine rims.
+                // Sculpt watertight concave scalloped travertine basins so Engine's real Water
+                // holds stepped pools cleanly flush behind crusted travertine rims.
                 if self.spec.kind == PocketKind::SteamingTerraces {
-                    for b in self.terrace_basins() {
-                        let dx = (lx - b.local[0]) / b.radii[0];
-                        let dz = (lz - b.local[1]) / b.radii[1];
-                        let e = dx.hypot(dz);
-                        if e < 1.38 {
-                            let floor_y = b.water_y - 0.92;
-                            let rim_y = b.water_y + 0.44;
-                            let basin_y = if e < 0.82 {
-                                let k = smoothstep(0.45, 0.82, e);
-                                floor_y + (b.water_y - 0.15 - floor_y) * k
-                            } else if e < 1.05 {
-                                let k = smoothstep(0.82, 1.02, e);
-                                (b.water_y - 0.15) + (rim_y - (b.water_y - 0.15)) * k
+                    for (bi, b) in self.terrace_basins().into_iter().enumerate() {
+                        let rx = (lx - b.local[0]) / b.radii[0];
+                        let rz = (lz - b.local[1]) / b.radii[1];
+                        let ang = rz.atan2(rx);
+                        let scallop = 1.0 + 0.06 * (ang * 3.0 + bi as f32 * 1.1).sin();
+                        let e = rx.hypot(rz) / scallop;
+                        if e < 1.36 {
+                            let floor_y = b.water_y - 0.88;
+                            let rim_y = b.water_y + 0.28;
+                            let basin_y = if e < 0.88 {
+                                let k = smoothstep(0.50, 0.88, e);
+                                floor_y + (b.water_y - 0.14 - floor_y) * k
+                            } else if e < 1.08 {
+                                let k = smoothstep(0.88, 1.04, e);
+                                (b.water_y - 0.14) + (rim_y - (b.water_y - 0.14)) * k
                             } else {
                                 rim_y
                             };
-                            let bw = 1.0 - smoothstep(1.08, 1.38, e);
+                            let bw = 1.0 - smoothstep(1.06, 1.36, e);
                             target = target + (basin_y - target) * bw;
                         }
                     }
@@ -424,7 +426,7 @@ impl PlannedPocket {
             PocketKind::SteamingTerraces => self.world_xz(-r * 0.25, r * 0.64),
             PocketKind::PaleRotGrove => self.world_xz(r * 0.28, r * 0.44),
             PocketKind::UpdraftMonoliths => self.world_xz(2.6, 13.8),
-            PocketKind::GlassOrchard => self.world_xz(-r * 0.06, -r * 0.64),
+            PocketKind::GlassOrchard => self.world_xz(-r * 0.22, -r * 0.72),
             PocketKind::WildfireScar => self.world_xz(r * 0.22, -r * self.spec.aspect * 0.52),
             // Vignettes anchor right near center
             _ => self.world_xz(0.0, 1.2),
@@ -564,8 +566,19 @@ impl PocketPlan {
                 continue;
             }
             let n = fbm2(p.spec.seed ^ 0xA17B, x * 0.22, z * 0.22, 2) * 0.16;
-            let w = ((1.0 - smoothstep(0.62, 0.98, u + n)) * p.spec.ground.paint_strength)
-                .clamp(0.0, 1.0);
+            let mut w = match p.spec.kind {
+                // Wind-scoured alkali basin: soft organic FBM transition into surrounding
+                // red steppe earth so it reads as a natural salt flat, never a paved plaza.
+                PocketKind::GlassOrchard => {
+                    let drift = fbm2(p.spec.seed ^ 0xA14A, x * 0.085, z * 0.085, 3);
+                    let edge = 1.0 - smoothstep(0.52, 0.96, u + n + drift * 0.14);
+                    let rim_dust = smoothstep(0.45, 0.85, u);
+                    let dust_mod = 1.0 - rim_dust * (0.28 * (0.5 - drift * 0.5)).clamp(0.0, 0.30);
+                    edge * p.spec.ground.paint_strength * dust_mod
+                }
+                _ => (1.0 - smoothstep(0.62, 0.98, u + n)) * p.spec.ground.paint_strength,
+            };
+            w = w.clamp(0.0, 1.0);
             if w > 0.01 && best.is_none_or(|(_, bw)| w > bw) {
                 best = Some((p.spec.ground.paint, w));
             }
@@ -672,6 +685,30 @@ impl PocketPlan {
         best
     }
 
+    /// Optional local water tint override `(light.json water key, 0..1 blend weight)`
+    /// near water-bearing pockets that need their own optical look (such as
+    /// `PaleRotGrove`'s murky dark-brown still peat pool inside Pineward March).
+    pub fn water_tint_at(&self, x: f32, z: f32) -> Option<(&'static str, f32)> {
+        let mut best: Option<(&'static str, f32)> = None;
+        for p in &self.pockets {
+            let key = match p.spec.kind {
+                PocketKind::PaleRotGrove => "pale_rot_grove",
+                _ => continue,
+            };
+            let reach = p.spec.radius_m * 2.4;
+            let d = dist([x, z], p.spec.at);
+            if d >= reach {
+                continue;
+            }
+            let inner = p.spec.radius_m * 1.35;
+            let w = 1.0 - smoothstep(inner, reach, d);
+            if w > 0.01 && best.is_none_or(|(_, bw)| w > bw) {
+                best = Some((key, w));
+            }
+        }
+        best
+    }
+
     /// Water surface height inside water-bearing pockets (`CrownScar` crater lake,
     /// `SteamingTerraces` stepped hot springs, `PaleRotGrove` hollow floor pool),
     /// wired into `Land::water_level` so Engine's real `Water` simulation draws
@@ -689,10 +726,13 @@ impl PocketPlan {
                 }
                 PocketKind::SteamingTerraces => {
                     let (lx, lz) = p.local(x, z);
-                    for b in p.terrace_basins() {
-                        let e =
-                            ((lx - b.local[0]) / b.radii[0]).hypot((lz - b.local[1]) / b.radii[1]);
-                        if e < 0.92 {
+                    for (bi, b) in p.terrace_basins().into_iter().enumerate() {
+                        let rx = (lx - b.local[0]) / b.radii[0];
+                        let rz = (lz - b.local[1]) / b.radii[1];
+                        let ang = rz.atan2(rx);
+                        let scallop = 1.0 + 0.06 * (ang * 3.0 + bi as f32 * 1.1).sin();
+                        let e = rx.hypot(rz) / scallop;
+                        if e < 0.96 {
                             return Some(b.water_y);
                         }
                     }

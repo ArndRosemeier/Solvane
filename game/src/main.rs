@@ -894,6 +894,45 @@ fn folk_come(
     folk.town_drawn(id, planned).map_err(bad)
 }
 
+/// The camp of a town's watch: its guards at their posts, at the level
+/// the bestiary gives them, asleep while no player is near.
+fn watch_camp(
+    rules: &Rules,
+    w: &solvane_game::townsfolk::NewWatch,
+) -> Result<solvane_game::encounters::Camp, String> {
+    use solvane_game::encounters::{Camp, CampMob, TownWatch};
+    let level = rules
+        .creature(&w.creature)
+        .map_err(|e| e.to_string())?
+        .levels[0];
+    // The camp stands where its first guard does (a camp shot looks there).
+    let first = w.posts.first().map_or([0.0, 0.0], |p| p.0);
+    Ok(Camp {
+        id: format!("watch_{}", w.town),
+        name: format!("The watch of {}", w.town),
+        at: [first[0] as f32, first[1] as f32],
+        site: None,
+        y: None,
+        patrol: None,
+        sleeps: true,
+        active: Vec::new(),
+        named: Vec::new(),
+        watch: Some(TownWatch {
+            centre: [w.centre[0] as f32, w.centre[1] as f32],
+            radius: w.radius as f32,
+        }),
+        mobs: (w.posts.iter())
+            .map(|(at, yaw)| CampMob {
+                creature: w.creature.clone(),
+                level,
+                at: [(at[0] - first[0]) as f32, (at[1] - first[1]) as f32],
+                yaw_deg: engine::townsfolk::plan_yaw_deg(*yaw),
+                role: "guard".into(),
+            })
+            .collect(),
+    })
+}
+
 /// Where the frames that took too long are listed (in the folder the game runs from).
 const HITCH_LOG: &str = "hitch.log";
 
@@ -1541,6 +1580,11 @@ fn start_play(
     let mut inn_step = 0u8;
     // SOLVANE_DEMO=quests: before a quest giver, hail, take the quest, the journal (quest_check.rs).
     let quest_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "quests");
+    // SOLVANE_DEMO=watch (with SOLVANE_START=<town>): before the first guard
+    // of the town's watch as soon as the watch stands (a look at the guards).
+    let watch_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "watch");
+    let mut watch_stood: Option<f32> = None;
+    let mut land_gap_told = false;
     // SOLVANE_DEMO=augments: the augment book opens, Searing goes on the
     // first ability, the old-and-new page, then the timed change (augment_ui.rs).
     let aug_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "augments");
@@ -2057,6 +2101,8 @@ fn start_play(
     let top_bar = TopBar::new(&root().join("ui"))?;
     // The cheat menu (Ctrl+Shift+F12, cheat_ui.rs): every testing power.
     let mut cheat_ui = CheatUi::new(std::path::PathBuf::from(HITCH_LOG));
+    // Its Library: the named items, mobs and abilities, from the rules as loaded.
+    let library = solvane_game::library::Library::build(rules);
     // SOLVANE_CHEAT_SHOT=player|world|logs: the menu open on that page (pictures).
     if let Some(page) = setting("SOLVANE_CHEAT_SHOT") {
         cheat_ui.show(&page).map_err(bad)?;
@@ -2926,6 +2972,7 @@ fn start_play(
                 && !hud_demo
                 && !portal_demo
                 && !quest_demo
+                && !watch_demo
                 && !trade_demo
                 && !aug_demo
                 && !bars_demo
@@ -3053,7 +3100,15 @@ fn start_play(
                         .chain([(None, cam.indoors.clamp(0.0, 1.0))]),
                 );
                 apply_grade(world, &light, cam.indoors, &shift)?;
-                solvane_game::look::WaterTint::follow(world, &region_waters, parts.iter().copied());
+                let pocket_water = pocket_world
+                    .as_ref()
+                    .and_then(|pw| pw.plan().water_tint_at(eye.x, eye.z));
+                solvane_game::look::WaterTint::follow_with_override(
+                    world,
+                    &region_waters,
+                    parts.iter().copied(),
+                    pocket_water,
+                );
                 region_mist.follow(world, &continent, &region_mists, eye)?;
             }
             if let (Some(follow), Some(base)) = (air_follow.as_mut(), light.atmosphere.as_ref()) {
@@ -3206,7 +3261,12 @@ fn start_play(
                     i => session.act(&mut host, who, i),
                 }
             }
-            let scroll = frame.ui.ctx().input(|i| i.smooth_scroll_delta.y);
+            // (The cheat menu's Library takes the wheel while it is open.)
+            let scroll = if cheat_ui.open {
+                0.0
+            } else {
+                frame.ui.ctx().input(|i| i.smooth_scroll_delta.y)
+            };
             cam.distance = (cam.distance * (-scroll * 0.003).exp()).clamp(2.0, 14.0);
         }
 
@@ -3366,6 +3426,22 @@ fn start_play(
         // The towns' people with a function at their posts, where the host can find them.
         {
             folk.tick(world, &|x, z| continent.height(x, z))?;
+            // A drawn town's watch: its guards join the host's world once
+            // (a guest's host has them already) and sleep while nobody is near.
+            for w in folk.take_watches() {
+                if session.guest() || host.is_mirror() {
+                    continue;
+                }
+                let camp = watch_camp(rules, &w).map_err(bad)?;
+                solvane_game::camps::spawn(
+                    &mut host,
+                    vec![camp],
+                    &creature_models.looks,
+                    |x, z| continent.height(x, z),
+                    &camp_ground,
+                )
+                .map_err(bad)?;
+            }
             parts.mark(world, "townsfolk");
             for g in folk.givers() {
                 host.set_quest_person(&g.id, g.feet.to_array());
@@ -3376,6 +3452,56 @@ fn start_play(
                 .min_by(|a, b| a.0.total_cmp(&b.0))
                 .map(|(_, g)| g.id.clone());
             world.report("quest_givers", folk.givers().len());
+            let (guards, up) = (host.mobs())
+                .filter(|m| host.camps().get(m.camp).is_some_and(|c| c.watch.is_some()))
+                .fold((0u32, 0u32), |(n, up), m| (n + 1, up + u32::from(!m.gone)));
+            world.report("watch_guards", format!("{up} up of {guards}"));
+            if watch_demo {
+                // The nearest guard: a short step, on land already streamed in.
+                let first = (host.mobs())
+                    .filter(|m| !m.gone)
+                    .filter(|m| host.camps().get(m.camp).is_some_and(|c| c.watch.is_some()))
+                    .min_by(|a, b| {
+                        let d =
+                            |m: &solvane_game::host::Mob| Vec3::from_array(m.home).distance(feet);
+                        d(a).total_cmp(&d(b))
+                    })
+                    .map(|m| (m.home, m.home_yaw));
+                // Its fellow at the same post (within 8 m), if it has one:
+                // the player stands before the pair, so both are in view.
+                let home = first.map(|(home, _)| {
+                    let mate = (host.mobs())
+                        .filter(|m| !m.gone && m.home != home)
+                        .filter(|m| host.camps().get(m.camp).is_some_and(|c| c.watch.is_some()))
+                        .map(|m| m.home)
+                        .find(|h| Vec3::from_array(*h).distance(Vec3::from_array(home)) < 8.0);
+                    mate.map_or(home, |h| {
+                        [(home[0] + h[0]) / 2.0, home[1], (home[2] + h[2]) / 2.0]
+                    })
+                });
+                if let (None, Some((_, yaw)), Some(home)) = (watch_stood, first, home) {
+                    // In front of the post, facing it.
+                    let r = yaw.to_radians();
+                    let (x, z) = (home[0] + r.sin() * 8.0, home[2] + r.cos() * 8.0);
+                    let at = [x, continent.height(x, z) + 0.05, z];
+                    world.report("watch_player_put", format!("{x:.1} {:.1} {z:.1}", at[1]));
+                    host.put_player(who, at, yaw + 180.0);
+                    // A shot of the watch standing: the player is not one
+                    // of theirs everywhere (an Iron Tusk guard rightly cuts
+                    // down a stranger), so the watch looks past the camera.
+                    host.apply_intent(
+                        who,
+                        solvane_game::intent::Intent::Cheat(solvane_game::intent::Cheat::AggroOff(
+                            true,
+                        )),
+                    );
+                    watch_stood = Some(now);
+                }
+                world.check(
+                    "a town's watch stands within a minute",
+                    now < 60.0 || watch_stood.is_some(),
+                );
+            }
             world.report(
                 "folk_towns",
                 folk.towns().into_iter().collect::<Vec<_>>().join(" "),
@@ -5193,6 +5319,7 @@ fn start_play(
                 feet: me_now.map_or([0.0; 3], |p| p.feet),
                 messages: &combat_hud.log,
                 stats: &cheat_stats.1,
+                library: &library,
                 gate_key: &gate_key,
                 owns_world: !matches!(session, Session::Guest(_)),
             };
@@ -5318,10 +5445,19 @@ fn start_play(
             let in_dungeon = continent
                 .dungeon_at(feet.x, feet.z)
                 .is_some_and(|w| w.open((feet + Vec3::Y).to_array()) > 0.0);
-            world.check(
-                "the player stays on the land",
-                feet.y > ground - 0.6 || in_dungeon,
-            );
+            let on_land = feet.y > ground - 0.6 || in_dungeon;
+            if !on_land && !land_gap_told {
+                // Where it first went wrong, for the verify report.
+                land_gap_told = true;
+                world.report(
+                    "land_gap_first",
+                    format!(
+                        "feet {:.1} {:.1} {:.1}, ground {ground:.1}",
+                        feet.x, feet.y, feet.z
+                    ),
+                );
+            }
+            world.check("the player stays on the land", on_land);
         }
         if let Some(last) = last_feet {
             moved_m += Vec3::new(feet.x - last.x, 0.0, feet.z - last.z).length();
