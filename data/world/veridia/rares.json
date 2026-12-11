@@ -1,0 +1,89 @@
+{
+  "note": "Named rares (world population plan, wave 6): two per alpha region. Each named (a bestiary `bosses` entry with its own loot in loot.json seeded_items) shares a spot with one mob of a planned camp of `recipe` in `region`: the one of creature `stands_in_for` (its placeholder), in the camp whose placeholder level lies closest to two below the named's. Only one of the two is up at a time; each time the placeholder comes back, the named comes instead with ai.json respawn.named.placeholder_chance (game/src/host_named.rs).",
+  "rares": [
+    {
+      "named": "old_greymane",
+      "region": "suncoast_downs",
+      "recipe": "wolf_pack",
+      "stands_in_for": "grey_timber_wolf"
+    },
+    {
+      "named": "sir_aldric_the_unburied",
+      "region": "suncoast_downs",
+      "recipe": "barrow_skeletons",
+      "stands_in_for": "ivory_skeleton"
+    },
+    {
+      "named": "tuskmother_brindle",
+      "region": "brambleford_vale",
+      "recipe": "boar_sounder",
+      "stands_in_for": "razorback_boar"
+    },
+    {
+      "named": "silent_moll",
+      "region": "brambleford_vale",
+      "recipe": "lynx_hunting",
+      "stands_in_for": "pine_lynx"
+    },
+    {
+      "named": "widow_nettlecoil",
+      "region": "oakhaven_the_pineward_march",
+      "recipe": "forest_spider_lair",
+      "stands_in_for": "forest_spider"
+    },
+    {
+      "named": "hollowfang",
+      "region": "oakhaven_the_pineward_march",
+      "recipe": "wolf_pack",
+      "stands_in_for": "grey_timber_wolf"
+    },
+    {
+      "named": "gnarljaw",
+      "region": "the_amber_riverlands",
+      "recipe": "crocodile_bank",
+      "stands_in_for": "river_crocodile"
+    },
+    {
+      "named": "amber_eye",
+      "region": "the_amber_riverlands",
+      "recipe": "puma_prowling",
+      "stands_in_for": "crownlands_puma"
+    },
+    {
+      "named": "cackling_mazra",
+      "region": "grom_vash_the_red_crags",
+      "recipe": "hyena_pack",
+      "stands_in_for": "war_hyena"
+    },
+    {
+      "named": "redstinger",
+      "region": "grom_vash_the_red_crags",
+      "recipe": "canyon_scorpions",
+      "stands_in_for": "canyon_scorpion"
+    },
+    {
+      "named": "scarmane",
+      "region": "the_eastern_bloodsteppe",
+      "recipe": "lion_pride",
+      "stands_in_for": "steppe_lion"
+    },
+    {
+      "named": "the_grey_gaze",
+      "region": "the_eastern_bloodsteppe",
+      "recipe": "stone_basilisk",
+      "stands_in_for": "stone_basilisk"
+    },
+    {
+      "named": "king_gnawbone",
+      "region": "valenport_the_harbor_wards",
+      "recipe": "rat_pack",
+      "stands_in_for": "wharf_rat"
+    },
+    {
+      "named": "old_mange",
+      "region": "valenport_the_harbor_wards",
+      "recipe": "feral_dog_pack",
+      "stands_in_for": "feral_dog"
+    }
+  ]
+}

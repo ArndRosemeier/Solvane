@@ -117,7 +117,7 @@ impl Host {
         base.dead = self
             .mobs
             .values()
-            .filter(|m| !self.dozing.contains(&m.unit))
+            .filter(|m| !self.dozing.contains(&m.unit) && !self.held.contains(&m.unit))
             .filter_map(|m| {
                 let died = m.dead_since?;
                 let camp = self.camps.get(m.camp)?;
@@ -207,6 +207,7 @@ mod tests {
             patrol: None,
             sleeps: false,
             active: Vec::new(),
+            named: Vec::new(),
             mobs: vec![CampMob {
                 creature: "redjaw_scout".into(),
                 level: 9,

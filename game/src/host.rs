@@ -36,6 +36,8 @@ mod host_bars;
 mod items;
 #[path = "host_life.rs"]
 mod life;
+#[path = "host_named.rs"]
+mod named;
 #[path = "host_net.rs"]
 mod net;
 #[path = "host_patrol.rs"]
@@ -664,6 +666,10 @@ pub struct Host {
     /// now (host_sleep.rs); the mobs put away with them.
     sleepy: BTreeMap<usize, bool>,
     dozing: std::collections::BTreeSet<UnitId>,
+    /// Named rares and the placeholder each stands in for (host_named.rs),
+    /// and whichever of a pair is not up now.
+    named: BTreeMap<UnitId, UnitId>,
+    held: std::collections::BTreeSet<UnitId>,
     /// Each faction's team in the fight (host_factions.rs).
     teams: BTreeMap<String, u16>,
     /// Mobs that warned a player off (mob unit, player unit) and when.
@@ -733,6 +739,8 @@ impl Host {
             quest_places: vec![],
             sleepy: BTreeMap::new(),
             dozing: Default::default(),
+            named: BTreeMap::new(),
+            held: Default::default(),
             teams,
             warned: BTreeMap::new(),
         }
@@ -928,7 +936,11 @@ impl Host {
                     }
                 }
             }
+            let pairs = camp.named.clone();
             self.camps.push(camp);
+            for [n, p] in pairs {
+                self.pair_named(c, n, p)?;
+            }
         }
         Ok(())
     }
@@ -1925,6 +1937,7 @@ impl Host {
     fn corpses_and_respawns(&mut self, now: f32) {
         let r = &self.rules.ai.respawn;
         let mut back = vec![];
+        let mut faded = vec![];
         for m in self.mobs.values_mut() {
             if let Some(t) = m.dead_since {
                 let fade = if self.corpses.contains_key(&m.unit) {
@@ -1949,6 +1962,9 @@ impl Host {
                     } else {
                         t + base
                     };
+                    if self.named.contains_key(&m.unit) {
+                        faded.push((m.unit, t));
+                    }
                     let s = Stamped {
                         tick: self.tick,
                         event: Event::MobGone { unit: m.unit },
@@ -1963,6 +1979,10 @@ impl Host {
                 }
             }
         }
+        for (unit, died) in faded {
+            self.named_gone(unit, died);
+        }
+        let back: Vec<UnitId> = back.into_iter().map(|u| self.named_turn(u)).collect();
         for unit in back {
             // One whose camp sleeps comes back when the camp wakes.
             if self.camp_asleep(self.mobs[&unit].camp) {

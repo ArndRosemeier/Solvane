@@ -104,7 +104,13 @@ pub fn camps(
             }
         }
     }
-    let camps: Vec<Camp> = planned.into_iter().map(camp_of).collect();
+    let kinds: Vec<(String, String)> = planned
+        .iter()
+        .map(|c| (c.region.clone(), c.recipe.clone()))
+        .collect();
+    let mut camps: Vec<Camp> = planned.into_iter().map(camp_of).collect();
+    let map_id = continent.map.id.to_lowercase();
+    add_rares(&mut camps, &kinds, &load_rares(data, &map_id)?, rules)?;
     for c in &camps {
         check_camp(c, rules, looks).map_err(|e| format!("planned {e}"))?;
     }
@@ -114,6 +120,85 @@ pub fn camps(
         clashes: plan.clashes,
         field,
     })
+}
+
+/// A named rare of the world's plan (`data/world/<map>/rares.json`).
+#[derive(serde::Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Rare {
+    /// Its bestiary `bosses` id.
+    pub named: String,
+    pub region: String,
+    /// The camp recipe it joins.
+    pub recipe: String,
+    /// The creature of that camp it stands in for (its placeholder).
+    pub stands_in_for: String,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RaresFile {
+    #[allow(dead_code)]
+    note: String,
+    rares: Vec<Rare>,
+}
+
+/// The named rares of map `map_id`.
+pub fn load_rares(data: &Path, map_id: &str) -> Result<Vec<Rare>, String> {
+    let path = data.join("world").join(map_id).join("rares.json");
+    let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let file: RaresFile =
+        serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(file.rares)
+}
+
+/// Puts each named rare in a planned camp of its recipe and region
+/// (`kinds[i]` is camp i's region and recipe): beside the mob it stands in
+/// for, in the camp whose placeholder is nearest two levels below it.
+pub fn add_rares(
+    camps: &mut [Camp],
+    kinds: &[(String, String)],
+    rares: &[Rare],
+    rules: &Rules,
+) -> Result<(), String> {
+    for r in rares {
+        let boss = rules
+            .boss(&r.named)
+            .map_err(|e| format!("rares.json {}: {e}", r.named))?;
+        if boss.zone.as_deref() != Some(r.region.as_str()) {
+            return Err(format!(
+                "rares.json {}: the bestiary puts it in {:?}, not {}",
+                r.named, boss.zone, r.region
+            ));
+        }
+        let want = boss.level as i32 - 2;
+        let best = camps
+            .iter()
+            .enumerate()
+            .filter(|(i, c)| {
+                kinds[*i] == (r.region.clone(), r.recipe.clone()) && c.named.is_empty()
+            })
+            .filter_map(|(i, c)| {
+                let slot = c.mobs.iter().position(|m| m.creature == r.stands_in_for)?;
+                Some((i, slot, (c.mobs[slot].level as i32 - want).abs()))
+            })
+            .min_by_key(|&(i, _, d)| (d, i));
+        let Some((i, slot, _)) = best else {
+            return Err(format!(
+                "rares.json {}: no planned {} camp in {} with a {}",
+                r.named, r.recipe, r.region, r.stands_in_for
+            ));
+        };
+        let c = &mut camps[i];
+        let p = c.mobs[slot].clone();
+        c.mobs.push(CampMob {
+            creature: r.named.clone(),
+            level: boss.level,
+            ..p
+        });
+        c.named.push([c.mobs.len() - 1, slot]);
+    }
+    Ok(())
 }
 
 /// A planned camp as the game keeps camps.
@@ -131,6 +216,7 @@ pub fn camp_of(p: PlannedCamp) -> Camp {
         y: None,
         sleeps: true,
         active: p.active,
+        named: Vec::new(),
         patrol: p.patrol.map(|(route, pause_s)| Patrol { route, pause_s }),
         mobs: p
             .mobs
