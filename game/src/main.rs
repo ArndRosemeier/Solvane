@@ -3309,6 +3309,15 @@ fn start_play(
                     let r = (yaw + 20.0).to_radians();
                     let at = [home[0] + r.sin() * 7.0, home[1], home[2] + r.cos() * 7.0];
                     host.put_player(who, at, yaw + 200.0);
+                    // A shot of the watch standing: the player is not one
+                    // of theirs everywhere (an Iron Tusk guard rightly cuts
+                    // down a stranger), so the watch looks past the camera.
+                    host.apply_intent(
+                        who,
+                        solvane_game::intent::Intent::Cheat(solvane_game::intent::Cheat::AggroOff(
+                            true,
+                        )),
+                    );
                     watch_stood = Some(now);
                 }
                 world.check(

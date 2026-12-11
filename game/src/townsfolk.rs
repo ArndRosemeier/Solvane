@@ -26,6 +26,7 @@ use crate::towns::Planned;
 use actors_core::ClipLibraryClips;
 use engine::prelude::*;
 use engine::settlement::town::{BuildingKind, FixtureKind, TownPlan};
+use engine::settlement::town_wall;
 use engine::townsfolk::plan_yaw_deg;
 use serde::Deserialize;
 use solvane_rules::quests::{Person, QuestBook};
@@ -190,16 +191,33 @@ pub fn watch_places(
             if gates.is_empty() {
                 return Err(format!("townsfolk.json watch {town}: no gates (no wall)"));
             }
+            let wall = plan.wall.as_ref().expect("gates come from a wall");
             for g in gates {
-                // Inside the gate, clear of the leaves that swing in, facing
-                // out along the road, either side of the way.
+                // Inside the gate, past the leaves that swing in, facing out
+                // along the road, on either edge of the way: seen from the
+                // gateway, not hidden behind an open leaf or a tower.
                 let (dx, dz) = (g.angle.cos(), g.angle.sin());
-                let back = GATE_IN_M + g.half;
-                stand(
-                    [g.x - dx * back, g.z - dz * back, g.angle],
-                    p.n,
-                    g.half + 1.6,
-                );
+                let (sx, sz) = (-g.angle.sin(), g.angle.cos());
+                let side = (g.half - 0.8).max(1.0);
+                for k in [-1.0, 1.0].into_iter().take(p.n) {
+                    let k = if p.n == 1 { 0.0 } else { k };
+                    // Deeper in while the wall or a tower stands there.
+                    let mut back = GATE_IN_M + g.half;
+                    let at = |back: f64| {
+                        let (x, z) = (g.x - dx * back, g.z - dz * back);
+                        [x + sx * side * k, z + sz * side * k]
+                    };
+                    while town_wall::wall_blocks(wall, at(back)[0], at(back)[1], 0.8) {
+                        back += 1.0;
+                        if back > 40.0 {
+                            return Err(format!(
+                                "townsfolk.json watch {town}: no room inside a gate"
+                            ));
+                        }
+                    }
+                    let a = at(back);
+                    stand([a[0], a[1], g.angle], 1, 0.0);
+                }
             }
         } else {
             let s = post_spot(plan, &p.at)
@@ -844,6 +862,12 @@ mod tests {
             assert!(radius > 30.0, "{town}: the watch keeps {radius:.0} m");
             for (i, (a, _)) in posts.iter().enumerate() {
                 assert!((a[0] - centre[0]).hypot(a[1] - centre[1]) < radius);
+                if let Some(wall) = &plan.wall {
+                    assert!(
+                        !town_wall::wall_blocks(wall, a[0], a[1], 0.6),
+                        "{town}: a guard in the wall or a tower"
+                    );
+                }
                 for t in &taken {
                     assert!(
                         (a[0] - t[0]).hypot(a[1] - t[1]) >= 3.0,
