@@ -139,6 +139,7 @@ impl Host {
     }
 
     fn wake_camp(&mut self, c: usize) {
+        self.named_wake(c);
         let units: Vec<UnitId> = self
             .dozing
             .iter()

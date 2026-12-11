@@ -60,6 +60,23 @@ fn the_worlds_camps_fit_their_region_and_its_levels() {
         let lvl = (field.at(&land.continent, c.at))
             .clamp(region.levels[0] as f32, region.levels[1] as f32);
         for m in &c.mobs {
+            // A named rare (rares.json): a boss of the region, inside its band.
+            if let Ok(b) = rules().boss(&m.creature) {
+                assert_eq!(
+                    b.zone.as_deref(),
+                    Some(region.id.as_str()),
+                    "{}",
+                    m.creature
+                );
+                assert!(
+                    (region.levels[0]..=region.levels[1]).contains(&b.level),
+                    "{} at level {} outside {}'s band",
+                    m.creature,
+                    b.level,
+                    region.id
+                );
+                continue;
+            }
             let def = rules().creature(&m.creature).unwrap();
             assert!(
                 def.r#where.contains(&region.id),
@@ -544,4 +561,31 @@ fn life_comes_into_sight_often_enough() {
         off_road <= 45.0,
         "off the roads a new group only every {off_road:.0} s"
     );
+}
+
+/// Every alpha region has its two named rares (rares.json), each in a
+/// planned camp beside the mob it stands in for.
+#[test]
+fn every_alpha_region_has_its_named_rares() {
+    let life = plan();
+    let rares = life_camps::load_rares(&data(), "veridia").unwrap();
+    let mut per_region = std::collections::BTreeMap::<&str, usize>::new();
+    for r in &rares {
+        *per_region.entry(r.region.as_str()).or_default() += 1;
+        let c = life
+            .camps
+            .iter()
+            .find(|c| c.mobs.iter().any(|m| m.creature == r.named))
+            .unwrap_or_else(|| panic!("{} is in no camp", r.named));
+        let [n, p] = c.named[0];
+        assert_eq!(c.mobs[n].creature, r.named);
+        assert_eq!(c.mobs[p].creature, r.stands_in_for);
+        assert_eq!(c.mobs[n].at, c.mobs[p].at, "{} stands on its spot", r.named);
+    }
+    let alpha = solvane_areas::life::LifeData::load(&data(), &land().continent.map).unwrap();
+    for (region, rl) in &alpha.regions {
+        if !rl.life.is_empty() {
+            assert_eq!(per_region.get(region.as_str()), Some(&2), "{region}");
+        }
+    }
 }
