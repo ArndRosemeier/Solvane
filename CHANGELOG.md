@@ -2,6 +2,23 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.264 (2026-12-11)
+- **Wonders** (Engine 0.273: living lights and strange minerals): places worth going to for what they look like, not only for loot. Gnollcrag has three of them:
+  - **The Drifting Lights** (ooze grotto): glow-jellies drift and pulse high in the dark. Each one lights the rock it passes.
+  - **The Veined Shrine** (watch shrine): braided green and violet veins run across the walls with a pulse travelling along them. There are broken geodes and lilac crystal clusters on the floor.
+  - **The Cistern of Stars** (cistern vault): a roof of blue glow-worms over the water, and warm wisps that shy from you. One of them drifts off to a hidden corner when you come near.
+- Finding a wonder marks it on the map with its own symbol, gives experience once, and writes it into the new **Wonders of Veridia** book (key U, top bar button). The book has an ink plate and a page of text for each wonder. A wonder you have not found yet shows only as "An unknown wonder" and names the dungeon it hides in.
+- Wonders are data (`data/wonders.json`). Their parts follow the carved rock, so a re-carve moves them with the walls. The delves will place their wonders the same way. See `systems/WONDERS.md`.
+## 0.263 (2026-12-11)
+- **Valenport runs on the laptop** (Engine 0.278): starting at Valenport's market on NIGHTSTAR went from 6-10 fps to 50-54 fps, held for 80 s.
+  - Feet search the ground only near them. Butterflies, moths and birds no longer count as ground, so the town no longer rescans about 450,000 places every frame (ground.scan 10-13 ms before).
+  - Small life remembers which spots are under a roof (9.6 -> 3.4 ms), and the sound's open-air check casts one ray a frame (9.1 -> 2.9 ms).
+  - The start town is handed over in slices under the loading screen (`towns.draw_near`) instead of in one frame. The 6 s frame after the town draw is gone.
+  - `SOLVANE_START=<town>:market` starts a test run at a town's market. Wildlife and small life are timed apart in `hitch.log`.
+  - Still open: one loading frame of about 7 s while the land streams in before the town.
+## 0.262 (2026-12-11)
+- **New characters start at level 1 again** (Arnd: "the game should start at level 1 again"). They started at 10 while the only playable map was the level 8 to 12 Suncoast patch. To test at other levels, use the cheat menu (Ctrl+Shift+F12). Saved characters keep their level.
+
 ## 0.261 (2026-12-11)
 - **The targeted mob is unmistakable** (Arnd picked ring + chevron from paint-overs, project files target-marker/): a thin glowing ring lies on the ground under its feet, and a small chevron bobs over its name, both in its stance to you: red hostile, amber wary (warns you off), yellow calm (wild animals, factions that let you be), green friend. The ring shows on the grass growing in it too. The chevron shows at any distance, even where the ring (a decal, 60 m) does not reach; a wild animal without a name gets one drawn over its head. In co-op a party member's target has a thinner dashed blue ring and no chevron. Data in `data/ui.json` `target_marker`. Engine 0.277 (Label::mark, ground decals on grass). The HUD demo fights the scout ahead and a companion targets another Redjaw (check: both wear rings).
 

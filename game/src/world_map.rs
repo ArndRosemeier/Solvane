@@ -192,6 +192,19 @@ impl Charting {
         added
     }
 
+    /// Marks a place found by other means than passing near it (a wonder
+    /// seen in a cave): it goes on the chart with the land round it.
+    /// Returns whether it is new.
+    pub fn mark_found(&mut self, id: &str, at: [f32; 2], radius_m: f32) -> bool {
+        if !self.chart.places.insert(id.to_string()) {
+            return false;
+        }
+        self.chart.reveal_disc(at[0], at[1], radius_m);
+        let r = radius_m + self.know.chart.cell_m;
+        self.changed([at[0] - r, at[1] - r, at[0] + r, at[1] + r]);
+        true
+    }
+
     /// The cheat menu's "Reveal the map": every cell charted and every
     /// place found (kept in the character's save like any charting).
     pub fn reveal_all(&mut self) {
@@ -1353,6 +1366,7 @@ pub fn icon(p: &MapPlace) -> &'static str {
         ("settlement", _, "vanes_crossing") => "img/map/ruin.webp",
         ("settlement", _, _) => "img/map/village.webp",
         ("dungeon", _, _) => "img/map/dungeon.webp",
+        ("wonder", _, _) => "img/map/wonder.webp",
         ("way_spire", _, _) => "img/map/way_spire.webp",
         ("star_circle", _, _) => "img/map/star_circle.webp",
         ("camp", _, _) => "img/map/camp.webp",
@@ -1382,6 +1396,7 @@ fn place_kind(p: &MapPlace) -> String {
         ("camp", _) => "Camp".into(),
         ("landmark", _) => "Landmark".into(),
         ("pocket", _) => "Wonder".into(),
+        ("wonder", _) => "Wonder".into(),
         _ => "Place".into(),
     }
 }

@@ -1419,6 +1419,24 @@ fn start_play(
         .iter()
         .map(|l| solvane_game::dungeon::DungeonProps::load(l, &root().join("assets/props")))
         .collect::<EngineResult<Vec<_>>>()?;
+    // The wonders (data/wonders.json): jellies, veins, wisps, glow-worms,
+    // built on a worker while the land loads, handed over behind the
+    // loading screen with the dungeons (wonders.rs).
+    let wonders_file =
+        solvane_game::wonders::WondersFile::load(&root().join("../data")).map_err(bad)?;
+    let wonders_job = {
+        let file = wonders_file.clone();
+        let warrens = continent.dungeons.clone();
+        std::thread::Builder::new()
+            .name("wonders".into())
+            .spawn(move || {
+                engine::parallel::background_thread();
+                solvane_game::wonders::prepare(&file, &warrens)
+            })
+            .map_err(|e| bad(format!("wonders thread: {e}")))?
+    };
+    let mut wonders_job = Some(wonders_job);
+    let mut wonders: Option<solvane_game::wonders::Wonders> = None;
     let portal_stone = Stone::load(&land::textures_dir())?;
     let creatures: Vec<String> = camps
         .iter()
@@ -1607,6 +1625,23 @@ fn start_play(
             .map(|p| (p.id.clone(), p.name.clone()))
             .collect(),
     )?;
+    // The Wonders of Veridia book (U, wonders_ui.rs).
+    let mut wonders_ui = solvane_game::wonders_ui::WondersUi::new(
+        &root().join("ui"),
+        wonders_file.kinds.keys().cloned(),
+        (continent.map.places.iter())
+            .map(|p| (p.id.clone(), p.name.clone()))
+            .chain(continent.dungeons.iter().map(|w| {
+                let name = continent
+                    .map
+                    .places
+                    .iter()
+                    .find(|p| p.id == w.id())
+                    .map_or_else(|| w.id().to_string(), |p| p.name.clone());
+                (w.id().to_string(), name)
+            }))
+            .collect(),
+    )?;
     // The augment book (K, augment_ui.rs).
     let mut aug_ui = solvane_game::augment_ui::AugmentUi::new(&root().join("ui"), rules)?;
     let mut bar_ui = solvane_game::bar_ui::BarUi::new(&root().join("ui"))?;
@@ -1641,6 +1676,7 @@ fn start_play(
     // instead, on the nearest road, facing along it.
     // SOLVANE_START=<town>:inn (or :temple, :smithy, :bakery, :hall): five
     // metres before the door of the town's first such house, facing it.
+    // SOLVANE_START=<town>:market: in the market, as a new character.
     let mut way_in: Option<solvane_game::towns::WayIn> = None;
     if let Some(v) = setting("SOLVANE_START") {
         let (id, house) = match v.split_once(':') {
@@ -1684,7 +1720,15 @@ fn start_play(
                 }
             }
         }
-        if let Some(house) = house {
+        if house.as_deref() == Some("market") {
+            // The town's market, where most peoples' characters begin.
+            let town = map_towns
+                .plan_of(&id)
+                .ok_or_else(|| bad(format!("SOLVANE_START: {id} is not a town")))?;
+            let (at, yaw) = solvane_game::gate::market_spot(&town.plan).map_err(bad)?;
+            start.at = [at[0] as f32, at[1] as f32];
+            start.yaw_deg = yaw;
+        } else if let Some(house) = house {
             use engine::settlement::town::BuildingKind as K;
             let kind = match house.as_str() {
                 "inn" => K::Inn,
@@ -1694,8 +1738,8 @@ fn start_play(
                 "hall" => K::Hall,
                 other => {
                     return Err(bad(format!(
-                        "SOLVANE_START={id}:{other}: use inn, temple, smithy, bakery or hall"
-                    )))
+                    "SOLVANE_START={id}:{other}: use market, inn, temple, smithy, bakery or hall"
+                )))
                 }
             };
             let town = map_towns
@@ -2652,24 +2696,23 @@ fn start_play(
         // Every town near the start before the world shows (no pop-in on
         // the first frames), as many per frame as the budget allows.
         if let Some(drawn) = towns_near_start.as_mut() {
-            let t = std::time::Instant::now();
             // SOLVANE_TOWNS=arrive: none behind the loading screen, so the
             // start's town comes in the way a town does that one walks up to.
-            while !towns_arrive {
-                match towns.draw_now(world, feet0)? {
-                    Some(id) => {
-                        solvane_game::glog!("solvane: drew the town {id}");
-                        folk_come(&mut folk, &towns, &id)?;
-                        if let Some(p) = towns.planned_of(&id) {
-                            sounds.town_drawn(&p.plan, towns.fires_inside(&id), &|x, z| {
-                                continent.height(x, z)
-                            });
-                        }
-                        *drawn += 1;
+            // Else built on the towns' thread and handed over in big slices,
+            // the loading screen moving between them.
+            if !towns_arrive {
+                let (came, done) = towns.draw_near(world, feet0, load_budget)?;
+                for id in came {
+                    solvane_game::glog!("solvane: drew the town {id}");
+                    folk_come(&mut folk, &towns, &id)?;
+                    if let Some(p) = towns.planned_of(&id) {
+                        sounds.town_drawn(&p.plan, towns.fires_inside(&id), &|x, z| {
+                            continent.height(x, z)
+                        });
                     }
-                    None => break,
+                    *drawn += 1;
                 }
-                if t.elapsed() >= load_budget {
+                if !done {
                     world.set_loading_progress(0.85);
                     return Ok(());
                 }
@@ -2712,6 +2755,20 @@ fn start_play(
             world.report("planned_clashes", planned_clash_count);
             world.report("dungeon_lamps", lamps);
             world.report("dungeon_props", props);
+            if let Some(job) = wonders_job.take() {
+                let prepared = job
+                    .join()
+                    .map_err(|_| bad("the wonders thread panicked"))?
+                    .map_err(bad)?;
+                let w = solvane_game::wonders::Wonders::spawn(
+                    world,
+                    prepared,
+                    continent.dungeons.clone(),
+                )?;
+                charting.add_places(w.map_places());
+                world.report("wonders", w.sites.len());
+                wonders = Some(w);
+            }
             let b = world.spawn_animated_shared(
                 rig.model.clone(),
                 Place::new(feet0.x, feet0.y, feet0.z)
@@ -3011,6 +3068,7 @@ fn start_play(
                 settings_from_bar = true;
                 prefs.borrow_mut().ui.show();
             }
+            wonders_ui.keys(&frame.input, frame.ui.ctx(), keys.get(Action::Wonders));
             for i in quest_ui.keys(
                 &frame.input,
                 frame.ui.ctx(),
@@ -3291,6 +3349,7 @@ fn start_play(
         world.report("wild units", wild.units as u32);
         world.report("wild alarms", wild.alarms as u32);
         world.report("wild dead", wild.dead as u32);
+        parts.mark(world, "wildlife");
         {
             let movers: Vec<Vec3> = std::iter::once(feet)
                 .chain(mob_bodies.values().map(|b| b.feet))
@@ -3307,7 +3366,7 @@ fn start_play(
             world.report("fireflies", small.firefly_patches as u32);
             world.report("moths", small.moths as u32);
         }
-        parts.mark(world, "wildlife and small life");
+        parts.mark(world, "small life");
         if let Some(pw) = pocket_world.as_mut() {
             pw.update(
                 world,
@@ -3318,6 +3377,46 @@ fn start_play(
             )?;
         }
         parts.mark(world, "pockets");
+        // Wonders: their living lights near the player, and whether one
+        // came into sight (map, the book, a little experience).
+        if let Some(w) = wonders.as_mut() {
+            // Every player, and the camera (as if feet a metre under it):
+            // nothing drifts into the view from up close.
+            let movers: Vec<Vec3> = host
+                .players()
+                .map(|(_, p)| Vec3::from_array(p.feet))
+                .chain(std::iter::once(world.camera().eye() - Vec3::Y))
+                .collect();
+            w.update(world, feet, &movers, frame.dt)?;
+            let stats = w.stats();
+            world.report("wonder_lights_awake", stats.drifters as u32);
+            world.report("wonder_lamps", stats.lamps as u32);
+            let known = host
+                .player(who)
+                .map(|p| p.kit.discovered.clone())
+                .unwrap_or_default();
+            let seen: Vec<_> = w
+                .in_sight(feet + Vec3::Y * 1.6, &known)
+                .into_iter()
+                .cloned()
+                .collect();
+            for site in seen {
+                charting.mark_found(&site.id, [site.centre.x, site.centre.z], 12.0);
+                if host.discover_with_xp(who, &site.id, &site.name, site.xp) {
+                    wonders_ui.show(&site.id);
+                    combat_hud.say(
+                        format!(
+                            "A wonder: {} ({}). Written into your Wonders book ({}).",
+                            site.name, site.kind_name, wonders_ui.key
+                        ),
+                        "gold",
+                    );
+                }
+            }
+            let found = w.sites.iter().filter(|s| known.contains(&s.id)).count();
+            world.report("wonders_found", found as u32);
+        }
+        parts.mark(world, "wonders");
         // The air of the place (its bed, birds, a forge near) and who calls.
         {
             use engine::critters::Habitat;
@@ -4792,6 +4891,9 @@ fn start_play(
                 session.act(&mut host, who, i);
             }
         }
+        if let (Some(p), Some(w)) = (host.player(who).filter(|_| !inv_ui.open), wonders.as_ref()) {
+            wonders_ui.draw(frame, &w.sites, &p.kit.discovered);
+        }
         if let Some(p) = host.player(who).filter(|_| !inv_ui.open) {
             let (log, level) = (p.kit.quests.clone(), p.kit.level);
             for i in quest_ui.draw(frame, &quest_book, &log, level, talk_near.as_deref()) {
@@ -4871,6 +4973,7 @@ fn start_play(
             let mut shown = vec![
                 (Window::Inventory, inv_ui.open),
                 (Window::Journal, quest_ui.journal),
+                (Window::Wonders, wonders_ui.open),
                 (Window::Map, map_ui.open),
                 (Window::Augments, aug_ui.open),
                 (Window::ActionBars, bar_ui.open),
@@ -4891,6 +4994,7 @@ fn start_play(
                 let was_open = shown.iter().any(|(s, open)| *s == w && *open);
                 inv_ui.open = false;
                 quest_ui.journal = false;
+                wonders_ui.open = false;
                 map_ui.set_open(false, now, [feet.x, feet.z]);
                 aug_ui.set_open(false);
                 bar_ui.open = false;
@@ -4907,6 +5011,7 @@ fn start_play(
                     match w {
                         Window::Inventory => inv_ui.open = true,
                         Window::Journal => quest_ui.journal = true,
+                        Window::Wonders => wonders_ui.open = true,
                         Window::Map => map_ui.set_open(true, now, [feet.x, feet.z]),
                         Window::Augments => aug_ui.set_open(true),
                         Window::ActionBars => bar_ui.toggle(bar_shown),
