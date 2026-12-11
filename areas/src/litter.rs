@@ -1,0 +1,191 @@
+//! What lies about on a warren's floors: chips and rubble fallen from the
+//! walls and roof, gathered at the walls' feet, the odd block, and the
+//! bones the beasts left. Placed by rules from the dug shape alone, so a
+//! new dungeon gets its litter without a hand-laid list (Arnd's rule,
+//! 2026-12-11: almost nothing is smooth, and a bare floor is an exception).
+//!
+//! The game draws them ([`Litter::kind`] picks the model) and leaves out
+//! those that would stand in its props, fires and camps.
+
+use crate::dungeon::{chamber_to_map, PieceKind, Warren};
+use crate::noise::{hash3, noise2, unit};
+use std::collections::BTreeSet;
+
+/// How far apart the rules look at the floor (metres).
+pub const STEP_M: f32 = 0.45;
+
+/// What a piece of litter is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum LitterKind {
+    /// A chip of rock, a hand across or less.
+    Chip,
+    /// A broken stone, a foot or two across.
+    Rubble,
+    /// A block fallen from the wall, knee high: only at a wall's foot.
+    Block,
+    /// A gnawed long bone.
+    Bone,
+    /// A skull.
+    Skull,
+}
+
+impl LitterKind {
+    pub const ALL: [LitterKind; 5] = [
+        LitterKind::Chip,
+        LitterKind::Rubble,
+        LitterKind::Block,
+        LitterKind::Bone,
+        LitterKind::Skull,
+    ];
+}
+
+/// One piece of litter.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Litter {
+    /// The floor under its middle.
+    pub at: [f32; 3],
+    pub yaw_deg: f32,
+    pub kind: LitterKind,
+    /// Across, metres.
+    pub size_m: f32,
+    /// Which of the kind's models (0..).
+    pub variant: u32,
+}
+
+/// The litter of `w`'s floors, in a fixed order for its seed.
+pub fn litter(w: &Warren) -> Vec<Litter> {
+    let seed = w.file().seed ^ 0x6c69_7474;
+    let mut seen: BTreeSet<(i64, i64, i64)> = BTreeSet::new();
+    let mut out = vec![];
+    for piece in &w.file().pieces {
+        let chamber = matches!(piece.kind, PieceKind::Chamber { .. });
+        for guess in floor_guesses(&piece.kind) {
+            // One look per cell of the floor (pieces overlap where they join).
+            let (cx, cz) = (
+                (guess[0] / STEP_M).floor() as i64,
+                (guess[2] / STEP_M).floor() as i64,
+            );
+            let key = (cx, cz, (guess[1] / 2.0).round() as i64);
+            if !seen.insert(key) {
+                continue;
+            }
+            let h = |k: i64| unit(hash3(seed ^ k as u64, cx, cz));
+            let x = (cx as f32 + 0.15 + 0.7 * h(1)) * STEP_M;
+            let z = (cz as f32 + 0.15 + 0.7 * h(2)) * STEP_M;
+            let Some(floor) = floor_near(w, x, guess[1], z) else {
+                continue;
+            };
+            if w.water_level(x, z).is_some_and(|l| l > floor - 0.05) {
+                continue;
+            }
+            // Near a wall the open air a metre up is less than a metre.
+            let wall = (1.0 - w.open([x, floor + 1.0, z]).clamp(0.0, 1.0)).powf(1.5);
+            // Fall drifts in patches, not an even sprinkle.
+            let patch = (0.5 + 0.9 * noise2(seed ^ 0x51, x * 0.33, z * 0.33)).clamp(0.15, 1.0);
+            let roll = h(3);
+            let mut at = 0.0;
+            let mut pick = |p: f32| {
+                let hit = roll >= at && roll < at + p;
+                at += p;
+                hit
+            };
+            let bones = if chamber { 0.07 } else { 0.015 };
+            let bones = bones
+                * (0.3 + 1.4 * (0.5 + noise2(seed ^ 0xb0, x * 0.2, z * 0.2)).clamp(0.0, 1.0));
+            let kind = if wall > 0.5 && pick(0.1 * patch) {
+                LitterKind::Block
+            } else if pick((0.03 + 0.35 * wall) * patch) {
+                LitterKind::Rubble
+            } else if pick(bones * 0.3) {
+                LitterKind::Skull
+            } else if pick(bones) {
+                LitterKind::Bone
+            } else if pick((0.12 + 0.6 * wall) * patch) {
+                LitterKind::Chip
+            } else {
+                continue;
+            };
+            let r = h(4);
+            let size_m = match kind {
+                LitterKind::Chip => 0.1 + 0.2 * r * r,
+                LitterKind::Rubble => 0.3 + 0.4 * r,
+                LitterKind::Block => 0.7 + 0.6 * r,
+                LitterKind::Bone => 0.32 + 0.22 * r,
+                LitterKind::Skull => 0.22 + 0.1 * r,
+            };
+            out.push(Litter {
+                at: [x, floor, z],
+                yaw_deg: h(5) * 360.0,
+                kind,
+                size_m,
+                variant: (h(6) * 1000.0) as u32,
+            });
+        }
+    }
+    out
+}
+
+/// Points on a piece's floor as drawn (x, rough floor y, z), every
+/// [`STEP_M`]: along and across a tunnel or cut, over a chamber. Shafts
+/// (a ramp round a drop) get none.
+fn floor_guesses(k: &PieceKind) -> Vec<[f32; 3]> {
+    let mut out = vec![];
+    match k {
+        PieceKind::Tunnel {
+            points, width_m, ..
+        }
+        | PieceKind::Cut { points, width_m } => {
+            for seg in points.windows(2) {
+                let (a, b) = (seg[0], seg[1]);
+                let (dx, dz) = (b[0] - a[0], b[2] - a[2]);
+                let len = dx.hypot(dz);
+                if len < 0.01 {
+                    continue;
+                }
+                let (ux, uz) = (dx / len, dz / len);
+                let half = width_m * 0.5 + 0.5;
+                let mut t = 0.0;
+                while t <= len {
+                    let y = a[1] + (b[1] - a[1]) * t / len;
+                    let mut s = -half;
+                    while s <= half {
+                        out.push([a[0] + ux * t - uz * s, y, a[2] + uz * t + ux * s]);
+                        s += STEP_M;
+                    }
+                    t += STEP_M;
+                }
+            }
+        }
+        PieceKind::Chamber {
+            at, size, yaw_deg, ..
+        } => {
+            let (hx, hz) = (size[0] + 0.5, size[2] + 0.5);
+            let mut u = -hx;
+            while u <= hx {
+                let mut v = -hz;
+                while v <= hz {
+                    let (dx, dz) = chamber_to_map(*yaw_deg, [u, v]);
+                    out.push([at[0] + dx, at[1], at[2] + dz]);
+                    v += STEP_M;
+                }
+                u += STEP_M;
+            }
+        }
+        PieceKind::Shaft { .. } => {}
+    }
+    out
+}
+
+/// The floor at (x, z) near height `y`, or `None` (rock there, or a sliver
+/// too thin to lie on).
+fn floor_near(w: &Warren, x: f32, y: f32, z: f32) -> Option<f32> {
+    let start = [1.6, 0.6, 2.6]
+        .into_iter()
+        .map(|d| y + d)
+        .find(|&s| w.open([x, s, z]) > 0.05)?;
+    let f = w.floor_below([x, start, z], start - y + 1.5)?;
+    [0.1, 0.3, 0.6]
+        .iter()
+        .all(|d| w.open([x, f + d, z]) > 0.02)
+        .then_some(f)
+}

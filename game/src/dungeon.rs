@@ -208,6 +208,8 @@ pub struct DungeonShown {
     pub entities: Vec<EntityId>,
     /// How many props stand in it.
     pub props: usize,
+    /// How many pieces of litter lie on its floors.
+    pub litter: usize,
     /// Its flames, for the sound: (emitter kind of `data/sounds.json`, where).
     pub fires: Vec<(&'static str, Vec3)>,
 }
@@ -268,6 +270,7 @@ pub fn spawn_dungeon(
         lamps: vec![],
         entities: vec![],
         props: 0,
+        litter: 0,
         fires: vec![],
     };
     let (lights, dress) = (&looks.lights, &looks.dressing);
@@ -390,6 +393,33 @@ pub fn spawn_dungeon(
             shown.lamps.push(world.add_lamp(lamp)?);
         }
     }
+    // The floor's litter, clear of every prop, fire and light set on it.
+    let mut keep_clear: Vec<(Vec3, f32)> = vec![];
+    for (name, places) in &stands {
+        let look = &dress.props[*name];
+        let r = look.solid.map_or(0.6, |h| h[0].max(h[2]) * 1.3);
+        for p in places {
+            keep_clear.push((p.position, r * p.scale.max(0.1) + 0.3));
+        }
+    }
+    for (place, half) in &solids {
+        keep_clear.push((place.position, half.x.max(half.z) + 0.3));
+    }
+    for s in warren.light_spots() {
+        let r = match s.kind {
+            LightKind::Torch => 0.5,
+            LightKind::Brazier => 1.0 * s.size,
+            LightKind::Fire => 1.3,
+        };
+        let foot = warren.floor_below(s.at, 4.0).unwrap_or(s.at[1]);
+        keep_clear.push((Vec3::new(s.at[0], foot, s.at[2]), r));
+    }
+    for b in &warren.file().bridges {
+        for end in [b.from, b.to] {
+            keep_clear.push((Vec3::from_array(end), b.width_m));
+        }
+    }
+    shown.litter = crate::cave_litter::spawn_litter(world, warren, &keep_clear)?.pieces;
     for (name, places) in stands {
         let mesh = props.meshes[name].clone();
         let lod = world.spawn_lod_prepared(vec![(mesh, dress.seen_m)])?;
@@ -613,13 +643,14 @@ fn rope_bridge(b: &Bridge) -> EngineResult<(Mesh, Vec<(Place, Vec3)>)> {
 }
 
 /// A pool's surface around its middle: 0.5 m cells where the carved air
-/// reaches below the level, darker where it is deeper, and one more ring of
+/// reaches below the level, darker where it is deeper, and a ring of
 /// cells round them that lies under the rock, so the sheet's edge is cut
 /// by the banks (where the floor rises out of the water) and not by its
 /// cells.
 fn pool_sheet(warren: &Warren, pool: &Pool) -> EngineResult<Mesh> {
     const CELL: f32 = 0.5;
-    let n = (pool.radius_m / CELL).ceil() as i32 + 2;
+    const BANK: i32 = 3;
+    let n = (pool.radius_m / CELL).ceil() as i32 + 1 + BANK;
     let side = (2 * n + 1) as usize;
     let mut mesh = Mesh::new();
     let mut ids: Vec<Option<PointId>> = vec![None; side * side];
@@ -639,14 +670,44 @@ fn pool_sheet(warren: &Warren, pool: &Pool) -> EngineResult<Mesh> {
             }
         }
     }
+    // Only the water joined to the pool's middle: a hollow nearby whose
+    // floor lies under the level but behind dry rock (Gnollcrag's grotto
+    // beside the cistern) stays dry, and the circle never cuts across it.
+    {
+        let idx = |i: i32, j: i32| (j + n) as usize * side + (i + n) as usize;
+        let start = (0..=n)
+            .flat_map(|r| (-r..=r).flat_map(move |j| (-r..=r).map(move |i| (i, j))))
+            .find(|&(i, j)| depths[idx(i, j)].is_some());
+        let mut joined = vec![false; side * side];
+        let mut todo: Vec<(i32, i32)> = start.into_iter().collect();
+        while let Some((i, j)) = todo.pop() {
+            if !(-n..=n).contains(&i) || !(-n..=n).contains(&j) {
+                continue;
+            }
+            let k = idx(i, j);
+            if joined[k] || depths[k].is_none() {
+                continue;
+            }
+            joined[k] = true;
+            todo.extend([(i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)]);
+        }
+        for (k, d) in depths.iter_mut().enumerate() {
+            if !joined[k] {
+                *d = None;
+            }
+        }
+    }
     for j in -n..=n {
         for i in -n..=n {
             let (x, z) = (i as f32 * CELL, j as f32 * CELL);
             let here = depths[(j + n) as usize * side + (i + n) as usize];
-            // The bank ring: next to water, under the rock.
+            // The bank ring: near water, under the rock. Three cells
+            // (1.5 m) wide, wider than the ground's 1 m voxels: the drawn
+            // bank wanders round the carved one by up to a voxel, and a
+            // narrower ring let the sheet's square cells show at its edge.
             let bank = || {
-                (-1..=1).any(|dj: i32| {
-                    (-1..=1).any(|di: i32| {
+                (-BANK..=BANK).any(|dj: i32| {
+                    (-BANK..=BANK).any(|di: i32| {
                         let (a, b) = (i + di, j + dj);
                         (-n..=n).contains(&a)
                             && (-n..=n).contains(&b)

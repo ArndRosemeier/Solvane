@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.272 (2026-12-11)
+- **Cave walls and floors without a grid** (Arnd): Engine 0.283 lays the rock under the land down by hex tiling, each cell at its own place (and on floors its own turn), blended at the edges, so neither the floor nor the bedded walls show a grid of repeats. The cave floor tile is 3 m.
+- **Litter on the Gnollcrag floors**: chips, rubble and fallen blocks thicker by the walls, bones and skulls in the chambers, placed by rule along every tunnel and chamber (`areas::litter`), kept clear of props, lights and bridge ends; blocks are solid.
+- **Pools stay in their own hollow**: a pool's water only covers floor joined to its middle, so the cistern no longer spills into the ooze grotto, and its bank ring is 1.5 m wide. New calibration view `grotto`.
+
 ## 0.271 (2026-12-11)
 - **No 7 s frame while Valenport loads** (Engine 0.282). On the laptop NIGHTSTAR, the frame before the town held up for 6.9 s; it now takes 1.7 s. The first ground paint maps (3.4 s) are now built on the stream's workers, and the loading screen waits for them. The ground texture sets' mip levels (2.3 s) are now made on the land's loading thread. The hitch log names the parts of the land stream (`stream.*`) and of the terrain sync (`sync.materials`, `sync.ground_paint`).
 
