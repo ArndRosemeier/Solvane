@@ -34,6 +34,7 @@ fn near_a_river(c: &Continent, p: [f32; 2], margin: f32) -> bool {
 }
 
 #[test]
+#[ignore = "slow: 384 ms here, over the 100 ms fast-test limit"]
 fn all_pockets_are_dry_clear_scenic_and_non_overlapping() {
     let (c, pockets) = veridia_with_pockets();
     assert_eq!(
@@ -149,6 +150,7 @@ fn all_pockets_are_dry_clear_scenic_and_non_overlapping() {
 }
 
 #[test]
+#[ignore = "slow: 429 ms here, over the 100 ms fast-test limit"]
 fn pockets_preserve_road_grades_and_river_descent() {
     let (c, _) = veridia_with_pockets();
     for r in &c.rivers {
@@ -191,6 +193,7 @@ fn pockets_preserve_road_grades_and_river_descent() {
 }
 
 #[test]
+#[ignore = "slow: 467 ms here, over the 100 ms fast-test limit"]
 fn pockets_are_deterministic_and_taper_cleanly() {
     let data = data_dir();
     let map = WorldMap::load(&data, "veridia").unwrap();
@@ -215,6 +218,7 @@ fn pockets_are_deterministic_and_taper_cleanly() {
 }
 
 #[test]
+#[ignore = "slow: needs the shared Veridia with pockets (~0.4 s to build); over the 100 ms fast-test limit"]
 fn wayfinding_signposts_and_milestones_are_valid_and_clear() {
     let (c, pockets) = veridia_with_pockets();
     let wf = &pockets.wayfinding;

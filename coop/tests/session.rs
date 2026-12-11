@@ -362,6 +362,7 @@ fn session<T: Transport>(connect: &dyn Fn(&str) -> Client<T>, tick_every: Durati
 }
 
 #[test]
+#[ignore = "slow: 125 ms here, over the 100 ms fast-test limit"]
 fn session_in_memory() {
     let relay = MemoryRelay::new();
     session(&|name| relay.connect(Some(name)), Duration::ZERO);

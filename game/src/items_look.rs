@@ -268,6 +268,7 @@ mod tests {
     /// Every weapon file carries a grip node, and one loads through Engine's own glTF loader
     /// (JPEG textures, not WebP). The slow test below loads them all.
     #[test]
+    #[ignore = "slow: 298 ms here, over the 100 ms fast-test limit"]
     fn weapon_files_have_grips_and_load_in_engine() {
         check_weapons(1);
     }

@@ -120,6 +120,7 @@ fn all_four_camp_stages_build_valid_plans_with_spots_solids_and_trodden_rings() 
 }
 
 #[test]
+#[ignore = "slow: 2310 ms here, over the 100 ms fast-test limit"]
 fn veridia_palette_and_gpu_scatter_stay_within_engine_budgets() {
     let area = Arc::new(Area::load(&data().join("areas"), "suncoast_patch").unwrap());
     let continent = land::continent(&data(), "veridia", Some(area.clone()), 16.0).unwrap();

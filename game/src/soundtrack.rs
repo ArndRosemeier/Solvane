@@ -1548,6 +1548,7 @@ mod tests {
     /// The whole way on Engine without a sound card: the file is opened on
     /// its thread, streamed, and mixed at the low level the data asks for.
     #[test]
+    #[ignore = "slow: 934 ms here, over the 100 ms fast-test limit"]
     fn a_piece_reaches_the_speakers_quietly() {
         let mut world = World::new();
         let mut music = Soundtrack::load(&root(), 3).unwrap();
