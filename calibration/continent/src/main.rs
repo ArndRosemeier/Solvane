@@ -73,9 +73,41 @@ fn main() -> EngineResult<()> {
     let data = root().join("../../data");
     let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").map_err(bad)?);
     let base_c = solvane_game::land::continent(&data, "veridia", Some(area.clone()), 8.0)?;
-    let pockets_plan =
-        Arc::new(solvane_areas::pockets::PocketPlan::load(&data, "veridia", &base_c).map_err(bad)?);
-    let c = Arc::new(base_c.with_pockets(pockets_plan.clone()));
+    let pockets_plan = Arc::new(
+        solvane_areas::pockets::PocketPlan::load(&data, "veridia", &base_c).map_err(bad)?,
+    );
+    let view = setting("CONT_VIEW").unwrap_or_else(|| "fly".into());
+    let unshaped = Arc::new(base_c.with_pockets(pockets_plan.clone()));
+    let world_life = solvane_game::life_camps::plan_for_continent(
+        &data,
+        area.clone(),
+        unshaped.clone(),
+    )
+    .map_err(bad)?;
+    let mut camps = world_life.camps;
+    // In `habitat_tour`, also add showcase `bandit_hide`, `waycamp`, and stone
+    // `watch_post` sites (when no recipe places them yet) so all 4 camp stages
+    // are visually calibrated on real Veridia terrain.
+    if view == "habitat_tour" {
+        add_showcase_camp_stages(&unshaped, &world_life.pockets, &mut camps);
+    }
+    let camp_pads = solvane_game::life_camps::camp_pads(&camps);
+    let unshaped = Arc::try_unwrap(unshaped)
+        .ok()
+        .expect("sole owner of continent before attaching habitat pockets");
+    let habitat_plan = Arc::new(solvane_areas::places::HabitatPocketPlan::compile(
+        &unshaped,
+        &world_life.pockets,
+        &world_life.kinds,
+        &camp_pads,
+    ));
+    let c = Arc::new(unshaped.with_habitat_pockets(habitat_plan.clone()));
+    let camp_plans = Arc::new(solvane_game::camps::plans(&camps, |x, z| c.height(x, z)));
+    let habitat_stops: Vec<(String, [f32; 2], f32, f32)> = if view == "habitat_tour" {
+        build_habitat_tour_stops(&habitat_plan, &camps)
+    } else {
+        Vec::new()
+    };
     if setting("CONT_DUMP_CAMERAS").is_some() {
         let ground = |p: [f32; 2]| c.height(p[0], p[1]);
         for pk in pockets_plan.pockets.iter().filter(|p| p.spec.discoverable) {
@@ -113,7 +145,6 @@ fn main() -> EngineResult<()> {
         }
         return Ok(());
     }
-    let view = setting("CONT_VIEW").unwrap_or_else(|| "fly".into());
     let from_id = setting("CONT_FROM").unwrap_or_else(|| "valenport".into());
     let to_id = setting("CONT_TO").unwrap_or_else(|| "grom_vash".into());
     let at = |id: &str| {
@@ -205,7 +236,11 @@ fn main() -> EngineResult<()> {
                         colors: grade.color_mix(),
                     })?;
                 }
-                world.set_view_distance(6000.0)?;
+                world.set_view_distance(if view == "habitat_tour" {
+                    1400.0
+                } else {
+                    6000.0
+                })?;
                 world.set_camera_lens(FOV_Y, 0.1);
                 let mut loader = solvane_game::land::LandLoader::new(
                     area.clone(),
@@ -213,7 +248,9 @@ fn main() -> EngineResult<()> {
                     Some(towns.map()),
                     false,
                 )
-                .with_pockets(pockets_plan.clone());
+                .with_camps(Arc::new(solvane_game::camps::CampGrounds::new(&camp_plans)))
+                .with_pockets(pockets_plan.clone())
+                .with_habitat_pockets(habitat_plan.clone());
                 let meshes = loop {
                     if let Some(stats) = loader.step(world, std::time::Duration::from_secs(3600))? {
                         break stats.piece_meshes;
@@ -221,13 +258,22 @@ fn main() -> EngineResult<()> {
                     std::thread::sleep(std::time::Duration::from_millis(2));
                 };
                 let pocket_assets = loader.take_pocket_assets();
+                let camp_props = loader.take_camp_props();
                 pocket_world = Some(solvane_game::pockets::PocketWorld::spawn(
                     world,
                     pockets_plan.clone(),
                     pocket_assets.as_ref(),
                     &|x, z| c.height(x, z),
                 )?);
+                let dressed = solvane_game::camps::dress_with_props(
+                    world,
+                    &camp_plans,
+                    &|x, z| c.height(x as f32, z as f32) as f64,
+                    camp_props.as_ref(),
+                )?;
                 world.report("piece_meshes", meshes);
+                world.report("habitat_pockets", habitat_plan.pockets.len());
+                world.report("camp_fires", dressed.fires.len());
                 world.report("route_m", length);
                 world.report(
                     "bridges",
@@ -254,6 +300,20 @@ fn main() -> EngineResult<()> {
                     let q = along(&way, flown + 80.0);
                     let eye = Vec3::new(p[0], ground(p).max(0.0) + height, p[1]);
                     let look = Vec3::new(q[0], ground(q).max(0.0) + height * 0.6, q[1]);
+                    (eye, look)
+                }
+                "habitat_tour" => {
+                    let per = num("CONT_STOP_FRAMES", 15.0).max(1.0) as u64;
+                    let idx = ((frame_no.saturating_sub(1)) / per) as usize;
+                    let idx = idx.min(habitat_stops.len().saturating_sub(1));
+                    let (ref label, at, dist_m, yaw_deg) = habitat_stops[idx];
+                    world.report("habitat_stop", label.as_str());
+                    let (sn, cs) = yaw_deg.to_radians().sin_cos();
+                    let ex = at[0] + sn * dist_m;
+                    let ez = at[1] + cs * dist_m;
+                    let elev = (dist_m * 0.24).clamp(2.8, 7.5);
+                    let eye = Vec3::new(ex, ground([ex, ez]).max(0.0) + elev, ez);
+                    let look = Vec3::new(at[0], ground(at).max(0.0) + 1.4, at[1]);
                     (eye, look)
                 }
                 "pocket_tour" => {
@@ -370,12 +430,13 @@ fn main() -> EngineResult<()> {
                     world.set_atmosphere(Some(atmosphere(a)))?;
                 }
             }
-            if towns.draw_now(world, eye)?.is_some() {
+            if view != "habitat_tour" && towns.draw_now(world, eye)?.is_some() {
                 towns_drawn += 1;
             }
             world.report("towns_drawn", towns_drawn);
             if last_eye.is_none_or(|l| (l - eye).length() > 200.0) {
-                world.prepare_stream(50.0);
+                let wait_s = if view == "habitat_tour" { 120.0 } else { 50.0 };
+                world.prepare_stream(wait_s);
             }
             last_eye = Some(eye);
 
@@ -482,4 +543,195 @@ fn pocket_camera(
         Vec3::new(e_xz[0], ey, e_xz[1]),
         Vec3::new(l_xz[0], ly, l_xz[1]),
     )
+}
+/// Ensure showcase `bandit_hide`, `waycamp`, and stone `watch_post` sites exist
+/// during `CONT_VIEW=habitat_tour` so every camp stage can be shot on real
+/// Veridia ground even before every faction recipe opts into them.
+fn add_showcase_camp_stages(
+    c: &solvane_areas::continent::Continent,
+    pockets: &[solvane_areas::places::PlacedPocket],
+    camps: &mut Vec<solvane_game::encounters::Camp>,
+) {
+    use solvane_game::encounters::{Camp, CampSite};
+    let has_bandit = camps
+        .iter()
+        .any(|c| matches!(c.site, Some(CampSite::BanditHide { .. })));
+    if !has_bandit {
+        if let Some(pk) = pockets
+            .iter()
+            .find(|p| p.kind == "copse" || p.kind == "thicket")
+        {
+            camps.push(Camp {
+                id: "showcase_bandit_hide".into(),
+                name: "Bandit Hide".into(),
+                at: pk.at,
+                site: Some(CampSite::BanditHide {
+                    seed: 7001,
+                    shelters: 2,
+                    yaw_deg: 20.0,
+                    faction: Some("red_briar_highwaymen".into()),
+                }),
+                y: None,
+                patrol: None,
+                mobs: vec![],
+                sleeps: false,
+                active: Vec::new(),
+            });
+        }
+    }
+    let has_waycamp = camps
+        .iter()
+        .any(|c| matches!(c.site, Some(CampSite::Waycamp { .. })));
+    if !has_waycamp {
+        // Place a clean roadside waycamp along a gentle meadow stretch in Brambleford/Downs.
+        if let Some(pk) = pockets.iter().find(|p| p.kind == "glade" || p.kind == "wall_stub") {
+            let at = [pk.at[0] + pk.radius_m + 24.0, pk.at[1] + 12.0];
+            if c.map.on_land(at) {
+                camps.push(Camp {
+                    id: "showcase_waycamp".into(),
+                    name: "Patrol Waycamp".into(),
+                    at,
+                    site: Some(CampSite::Waycamp {
+                        seed: 7002,
+                        shelters: 2,
+                        yaw_deg: 35.0,
+                        faction: Some("valenport_yeomanry".into()),
+                    }),
+                    y: None,
+                    patrol: None,
+                    mobs: vec![],
+                    sleeps: false,
+                    active: Vec::new(),
+                });
+            }
+        }
+    }
+    let has_stone_watch = camps.iter().any(|c| {
+        matches!(
+            &c.site,
+            Some(CampSite::WatchPost { faction, .. })
+                if !faction.as_deref().is_some_and(|f| f.contains("redjaw"))
+        )
+    });
+    if !has_stone_watch {
+        if let Some(pk) = pockets
+            .iter()
+            .find(|p| p.kind == "tor" || p.kind == "cairn")
+        {
+            let at = [pk.at[0] + pk.radius_m + 42.0, pk.at[1] - 18.0];
+            if c.map.on_land(at) {
+                camps.push(Camp {
+                    id: "showcase_stone_watch".into(),
+                    name: "Hill Watch Post".into(),
+                    at,
+                    site: Some(CampSite::WatchPost {
+                        seed: 7003,
+                        yaw_deg: 15.0,
+                        faction: Some("valenport_yeomanry".into()),
+                        region: Some("suncoast_downs".into()),
+                    }),
+                    y: None,
+                    patrol: None,
+                    mobs: vec![],
+                    sleeps: false,
+                    active: Vec::new(),
+                });
+            }
+        }
+    }
+}
+
+/// Build camera stops `(label, target_xz, dist_m, cam_yaw_deg)` for
+/// `CONT_VIEW=habitat_tour`. Set `CONT_HABITAT_KINDS` to a comma-separated
+/// subset of kinds/stages (or omit for a default representative tour).
+fn build_habitat_tour_stops(
+    plan: &solvane_areas::places::HabitatPocketPlan,
+    camps: &[solvane_game::encounters::Camp],
+) -> Vec<(String, [f32; 2], f32, f32)> {
+    use solvane_game::encounters::CampSite;
+    let default_list = "barrow,tor,wall_stub,pond,spring,waterhole,fallen_giant,glade,acacia_island,gully,cairn,watch_post,bandit_hide,waycamp";
+    let list = setting("CONT_HABITAT_KINDS").unwrap_or_else(|| default_list.into());
+    let mut out = Vec::new();
+    for raw in list.split(',') {
+        let key = raw.trim();
+        if key.is_empty() {
+            continue;
+        }
+        match key {
+            "watch_post" => {
+                if let Some(c) = camps.iter().find(|c| {
+                    matches!(
+                        &c.site,
+                        Some(CampSite::WatchPost { faction, .. })
+                            if faction.as_deref().is_none_or(|f| f.contains("redjaw"))
+                    )
+                }) {
+                    let yaw = match &c.site {
+                        Some(CampSite::WatchPost { yaw_deg, .. }) => *yaw_deg + 25.0,
+                        _ => 25.0,
+                    };
+                    out.push((format!("watch_post:{}", c.id), c.at, 13.0, yaw));
+                }
+            }
+            "stone_watch" => {
+                if let Some(c) = camps.iter().find(|c| c.id == "showcase_stone_watch") {
+                    out.push(("stone_watch".into(), c.at, 12.0, 35.0));
+                }
+            }
+            "bandit_hide" => {
+                if let Some(c) = camps
+                    .iter()
+                    .find(|c| matches!(c.site, Some(CampSite::BanditHide { .. })))
+                {
+                    out.push((format!("bandit_hide:{}", c.id), c.at, 12.5, 42.0));
+                }
+            }
+            "waycamp" => {
+                if let Some(c) = camps
+                    .iter()
+                    .find(|c| matches!(c.site, Some(CampSite::Waycamp { .. })))
+                {
+                    out.push((format!("waycamp:{}", c.id), c.at, 14.5, 50.0));
+                }
+            }
+            "bivouac" => {
+                if let Some(c) = camps
+                    .iter()
+                    .find(|c| matches!(c.site, Some(CampSite::Bivouac { .. })))
+                {
+                    out.push((format!("bivouac:{}", c.id), c.at, 17.0, 35.0));
+                }
+            }
+            "den" => {
+                if let Some(pk) = plan.pockets.iter().find(|p| p.den) {
+                    if let Some((dp, dyaw)) = pk.den_anchor() {
+                        out.push((format!("den:{}", pk.id), dp, 9.5, dyaw + 20.0));
+                    }
+                }
+            }
+            kind => {
+                // Prefer pockets with `den == true` for `fallen_giant` / `outcrop` so we showcase dens too!
+                let pk = plan
+                    .pockets
+                    .iter()
+                    .find(|p| p.kind == kind && p.den)
+                    .or_else(|| plan.pockets.iter().find(|p| p.kind == kind));
+                if let Some(pk) = pk {
+                    let dist = match kind {
+                        "cairn" | "spring" => (pk.radius_m * 1.9).clamp(9.0, 15.0),
+                        "gully" | "dry_wash" => (pk.radius_m * 0.62).clamp(18.0, 30.0),
+                        "barrow" => (pk.radius_m * 1.55).clamp(15.0, 24.0),
+                        _ => (pk.radius_m * 1.35).clamp(13.0, 26.0),
+                    };
+                    // Frame barrow doorway (+Z local) and spring runnel (+Z local) cleanly from the front-3/4 angle!
+                    let yaw = (pk.yaw_deg + 24.0).rem_euclid(360.0);
+                    out.push((format!("{kind}:{}", pk.id), pk.at, dist, yaw));
+                }
+            }
+        }
+    }
+    if out.is_empty() {
+        out.push(("fallback".into(), [0.0, 0.0], 18.0, 30.0));
+    }
+    out
 }

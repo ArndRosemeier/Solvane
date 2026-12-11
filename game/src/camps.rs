@@ -1,33 +1,144 @@
-//! Mob camps that are places: a cook fire, hide lean-tos, a bone totem,
-//! standing stones (`encounters.json`: a camp with a `site`).
+//! Mob camps that are places (`encounters.json` / `life_camps.rs`: a camp with
+//! a `site`): all 4 camp stages (`bivouac`, `bandit_hide`, `waycamp`,
+//! `watch_post`) flow through one canonical [`CampPlan`] seam.
 //!
-//! Engine lays a camp out from its seed (`settlement::camp`) and says where
-//! its people sit, sleep and keep watch. This file is the seam between that
-//! plan and the game: the host settles the camp's mobs on those spots
-//! ([`spawn`], Engine-free), the land wears its ground bare and keeps trees
-//! off it ([`CampGrounds`]), mobs walk round its fire and logs ([`block`]),
-//! and the world gets its meshes, colliders, flames, smoke, light and
-//! crackle ([`dress`]).
+//! - [`plan`] / [`plans`] lay out every camp stage's spots, trodden earth,
+//!   clearing radius, fires, solids, and props (pure, deterministic).
+//! - [`spawn`] settles the camp's mobs onto its spots (Engine-free).
+//! - [`CampGrounds`] wears trodden ground bare and keeps wild scatter off the
+//!   camp's clearing (tight `~5.5 m` for `bandit_hide` so surrounding cover stays lush).
+//! - [`block`] blocks walkers from fires, tents, scaffolds, crates, and parapets.
+//! - [`dress_with_props`] (and [`dress`]) builds every camp in Engine using
+//!   background-prepared `.glb` props (zero main-thread disk decoding) and
+//!   Engine instancing (`MegaInstances`).
+
+use std::collections::BTreeMap;
 
 use crate::encounters::{Camp, CampSite, CreatureLooks, Patrol};
+use crate::habitat_pockets::HABITAT_PROP_FILES;
 use crate::host::{Host, LifeLook, Mob, Spot};
 use crate::nav::WalkMap;
+use crate::pockets::POCKET_PROP_FILES;
 use engine::prelude::*;
-use engine::settlement::camp::{plan_bivouac, BivouacSite, CampPlan, CampSpotKind};
+use engine::settlement::camp::{
+    plan_bivouac, BivouacSite, CampPlan as EngineCampPlan, CampSolid, CampSpot, CampSpotKind,
+};
 use engine::settlement::draw::{spawn_camp, spawn_camp_solids};
 use solvane_areas::noise;
 use solvane_rules::world_rules::SpotKind;
 
-/// How weathered a camp's wood and hides look (0 new .. 1 old).
+/// How weathered a bivouac's wood and hides look (0 new .. 1 old).
 const AGE: f32 = 0.45;
 /// Trees and rocks keep this far outside a camp's own ground (m).
 const CLEAR_M: f32 = 2.5;
-/// A gnoll's half width, for the ways round a camp's solids (m).
+/// A walker's half width, for the ways round a camp's solids (m).
 const WALKER_M: f32 = 0.3;
+
+/// One camp fire / brazier / lantern light in a planned camp.
+#[derive(Clone, Copy, Debug)]
+pub struct CampFire {
+    pub pos: Vec3,
+    pub flames: bool,
+    pub flame_scale: f32,
+    pub smoke_scale: f32,
+    pub intensity: f32,
+    pub range: f32,
+}
+
+/// One placed `.glb` or Engine-model prop in a non-bivouac camp stage.
+#[derive(Clone, Copy, Debug)]
+pub struct CampProp {
+    /// Key into `HABITAT_PROP_FILES` / `POCKET_PROP_FILES`, or `"__log"` / `"__parapet"`.
+    pub key: &'static str,
+    pub place: Place,
+}
+
+/// Canonical plan for any of the 4 camp stages (`bivouac`, `bandit_hide`,
+/// `waycamp`, `watch_post`).
+#[derive(Clone, Debug)]
+pub struct CampPlan {
+    /// Centre (x, z) in world metres.
+    pub centre: [f64; 2],
+    /// Radius used for patrol clearance & camp bounds (m).
+    pub radius: f64,
+    /// Clearing radius for wild trees/rocks (`clear` adds `CLEAR_M` to this).
+    pub own_radius: f64,
+    /// Spots where camp mobs sit, sleep, guard, cook, chant, or stand.
+    pub spots: Vec<CampSpot>,
+    /// Ground worn bare by feet: circles `(x, z, radius_m)`.
+    pub trodden: Vec<[f64; 3]>,
+    /// Fires, braziers, and lantern lights.
+    pub fires: Vec<CampFire>,
+    /// Walk-blocking solids (used by both `WalkMap` and Engine `World::add_solids`).
+    pub solids: Vec<CampSolid>,
+    /// Placed props for `bandit_hide`, `waycamp`, and `watch_post`.
+    pub props: Vec<CampProp>,
+    /// Underlying Engine bivouac plan when the stage is `Bivouac`.
+    bivouac: Option<EngineCampPlan>,
+}
+
+/// Local `(lx, lz)` -> world `(x, z)` for a camp at `centre` oriented by `yaw_deg`
+/// (0 faces +Z, 90 faces +X).
+#[inline]
+fn camp_world(centre: [f32; 2], yaw_deg: f32, lx: f32, lz: f32) -> (f32, f32) {
+    let (sn, cs) = yaw_deg.to_radians().sin_cos();
+    (
+        centre[0] + lx * cs + lz * sn,
+        centre[1] - lx * sn + lz * cs,
+    )
+}
+
+/// Faction-specific banner tint (sRGB) for `prop_camp_banner.glb`.
+fn faction_tint(faction: Option<&str>) -> Color {
+    match faction.unwrap_or("") {
+        f if f.contains("redjaw") || f.contains("blood") => rgb(188, 56, 44),
+        f if f.contains("bandit") || f.contains("briar") || f.contains("cliff") => {
+            rgb(142, 62, 46)
+        }
+        f if f.contains("valenport") || f.contains("crown") || f.contains("yeoman") => {
+            rgb(62, 108, 178)
+        }
+        f if f.contains("oakhaven") || f.contains("warden") || f.contains("march") => {
+            rgb(72, 132, 74)
+        }
+        f if f.contains("amber") || f.contains("gold") => rgb(198, 152, 54),
+        _ => rgb(176, 138, 86),
+    }
+}
+
+fn is_redjaw_watch(camp: &Camp, faction: Option<&str>, region: Option<&str>) -> bool {
+    if faction.is_some_and(|f| f.contains("redjaw") || f.contains("gnoll"))
+        || camp.name.to_lowercase().contains("redjaw")
+        || camp.mobs.iter().any(|m| m.creature.contains("redjaw"))
+    {
+        return true;
+    }
+    if faction.is_none() {
+        return matches!(
+            region,
+            Some("oakhaven_the_pineward_march" | "the_amber_riverlands" | "duskhollow_fen")
+        );
+    }
+    false
+}
 
 /// The plan of `camp`'s site on ground `height`; `None` for a camp that is
 /// no place.
 pub fn plan(camp: &Camp, height: &(dyn Fn(f64, f64) -> f64 + Sync)) -> Option<CampPlan> {
+    let at = camp.at;
+    let h_at = |x: f32, z: f32| height(x as f64, z as f64) as f32;
+    let make_spot = |kind: CampSpotKind, lx: f32, lz: f32, yaw_deg: f32, rel_yaw: f32| {
+        let (x, z) = camp_world(at, yaw_deg, lx, lz);
+        let y = h_at(x, z);
+        CampSpot {
+            kind,
+            x: x as f64,
+            z: z as f64,
+            y: y as f64,
+            yaw: (yaw_deg + rel_yaw).to_radians() as f64,
+        }
+    };
+
     match camp.site.as_ref()? {
         CampSite::Bivouac {
             seed,
@@ -35,16 +146,478 @@ pub fn plan(camp: &Camp, height: &(dyn Fn(f64, f64) -> f64 + Sync)) -> Option<Ca
             totem,
             stones,
         } => {
-            let mut site = BivouacSite::new(
-                *seed,
-                camp.at[0] as f64,
-                camp.at[1] as f64,
-                *shelters,
-                height,
-            );
+            let mut site =
+                BivouacSite::new(*seed, at[0] as f64, at[1] as f64, *shelters, height);
             site.totem = *totem;
             site.stones = *stones;
-            Some(plan_bivouac(&site))
+            let bp = plan_bivouac(&site);
+            let reach = bp
+                .pieces
+                .iter()
+                .map(|q| (q.x - bp.centre[0]).hypot(q.z - bp.centre[1]))
+                .fold(bp.radius, f64::max);
+            let fires = bp
+                .fires()
+                .into_iter()
+                .map(|f| CampFire {
+                    pos: Vec3::new(f[0] as f32, f[1] as f32, f[2] as f32),
+                    flames: true,
+                    flame_scale: 0.45,
+                    smoke_scale: 0.5,
+                    intensity: 7.0,
+                    range: 11.0,
+                })
+                .collect();
+            let solids = bp.solids();
+            Some(CampPlan {
+                centre: bp.centre,
+                radius: bp.radius,
+                own_radius: reach,
+                spots: bp.spots.clone(),
+                trodden: bp.trodden.clone(),
+                fires,
+                solids,
+                props: Vec::new(),
+                bivouac: Some(bp),
+            })
+        }
+
+        // Hidden camp tucked inside a copse, thicket, or gully: tight clearing
+        // (~5.5 m including CLEAR_M) so surrounding cover stays lush.
+        CampSite::BanditHide {
+            seed,
+            shelters,
+            yaw_deg,
+            ..
+        } => {
+            let yaw = *yaw_deg;
+            let mut props = Vec::new();
+            let mut solids = Vec::new();
+            let mut spots = Vec::new();
+            let mut trodden = Vec::new();
+
+            // Central low-smoke campfire ring.
+            let fy = h_at(at[0], at[1]);
+            props.push(CampProp {
+                key: "campfire_ring",
+                place: Place::new(at[0], fy - 0.04, at[1]).with_yaw_deg(yaw),
+            });
+            solids.push(CampSolid {
+                foot: [at[0] as f64, fy as f64, at[1] as f64],
+                radius: 0.78,
+                height: 0.85,
+            });
+            trodden.push([at[0] as f64, at[1] as f64, 3.8]);
+            let fires = vec![CampFire {
+                pos: Vec3::new(at[0], fy + 0.24, at[1]),
+                flames: true,
+                flame_scale: 0.30,
+                smoke_scale: 0.20, // low smoke!
+                intensity: 5.2,
+                range: 9.0,
+            }];
+
+            // 1-2 canvas tents pitched in the back half (-Z local), facing the fire.
+            let n_tents = (*shelters).clamp(1, 2);
+            let tent_coords: &[(f32, f32, f32)] = if n_tents == 1 {
+                &[(-0.6, -2.9, 12.0)]
+            } else {
+                &[(-1.8, -2.7, 26.0), (1.9, -2.5, -28.0)]
+            };
+            for &(lx, lz, rel_yaw) in tent_coords {
+                let (tx, tz) = camp_world(at, yaw, lx, lz);
+                let ty = h_at(tx, tz);
+                let tyaw = (yaw + rel_yaw).rem_euclid(360.0);
+                props.push(CampProp {
+                    key: "tent_canvas",
+                    place: Place::new(tx, ty - 0.05, tz).with_yaw_deg(tyaw),
+                });
+                solids.push(CampSolid {
+                    foot: [tx as f64, ty as f64, tz as f64],
+                    radius: 1.15,
+                    height: 1.4,
+                });
+                trodden.push([tx as f64, tz as f64, 2.2]);
+                // Sleep spot at the tent mouth.
+                spots.push(make_spot(CampSpotKind::Sleep, lx * 0.65, lz + 1.45, yaw, rel_yaw));
+            }
+
+            // Stacked crates & barrels tucked beside the tent.
+            let supply_side = if seed & 1 == 0 { 1.0f32 } else { -1.0 };
+            for (key, lx, lz, dy, sc, r_yaw) in [
+                ("crate_prop", supply_side * 2.1, -0.7, 0.0, 1.05, 18.0),
+                ("crate_prop", supply_side * 2.15, -0.65, 0.56, 0.88, 42.0),
+                ("barrel", supply_side * 2.45, -1.4, 0.0, 1.0, 0.0),
+            ] {
+                let (px, pz) = camp_world(at, yaw, lx, lz);
+                let py = h_at(px, pz) + dy - 0.03;
+                props.push(CampProp {
+                    key,
+                    place: Place::new(px, py, pz)
+                        .with_yaw_deg((yaw + r_yaw).rem_euclid(360.0))
+                        .with_scale(sc),
+                });
+            }
+            let (sx, sz) = camp_world(at, yaw, supply_side * 2.25, -1.0);
+            solids.push(CampSolid {
+                foot: [sx as f64, h_at(sx, sz) as f64, sz as f64],
+                radius: 0.85,
+                height: 1.1,
+            });
+
+            // Log seat beside the fire + sitting / cooking / lookout spots.
+            let seat_side = -supply_side;
+            let (lx, lz) = camp_world(at, yaw, seat_side * 2.0, 0.3);
+            let ly = h_at(lx, lz);
+            props.push(CampProp {
+                key: "__log",
+                place: Place::new(lx, ly + 0.14, lz)
+                    .with_yaw_deg((yaw + 85.0).rem_euclid(360.0))
+                    .with_stretch(Vec3::new(0.46, 0.68, 0.68)),
+            });
+            solids.push(CampSolid {
+                foot: [lx as f64, ly as f64, lz as f64],
+                radius: 0.55,
+                height: 0.5,
+            });
+
+            spots.push(make_spot(
+                CampSpotKind::Sit,
+                seat_side * 1.45,
+                0.35,
+                yaw,
+                if seat_side > 0.0 { 270.0 } else { 90.0 },
+            ));
+            spots.push(make_spot(CampSpotKind::Cook, 0.0, -1.35, yaw, 0.0));
+            spots.push(make_spot(CampSpotKind::Guard, 0.4, 3.1, yaw, 0.0));
+            spots.push(make_spot(CampSpotKind::Stand, -1.4, 1.9, yaw, 30.0));
+
+            Some(CampPlan {
+                centre: [at[0] as f64, at[1] as f64],
+                radius: 4.5,
+                // Keep total clearing (`own_radius + CLEAR_M`) around ~5.5 m so surrounding
+                // woods/thicket hug the bandit hideout tightly.
+                own_radius: 3.0,
+                spots,
+                trodden,
+                fires,
+                solids,
+                props,
+                bivouac: None,
+            })
+        }
+
+        // Flat roadside patrol rest pad: campfire ring, 1-2 canvas tents,
+        // supplies, and faction-tinted banner.
+        CampSite::Waycamp {
+            seed,
+            shelters,
+            yaw_deg,
+            faction,
+        } => {
+            let yaw = *yaw_deg;
+            let mut props = Vec::new();
+            let mut solids = Vec::new();
+            let mut spots = Vec::new();
+            let mut trodden = Vec::new();
+
+            let fy = h_at(at[0], at[1]);
+            props.push(CampProp {
+                key: "campfire_ring",
+                place: Place::new(at[0], fy - 0.04, at[1]).with_yaw_deg(yaw),
+            });
+            solids.push(CampSolid {
+                foot: [at[0] as f64, fy as f64, at[1] as f64],
+                radius: 0.82,
+                height: 0.9,
+            });
+            trodden.push([at[0] as f64, at[1] as f64, 5.4]);
+            let fires = vec![CampFire {
+                pos: Vec3::new(at[0], fy + 0.28, at[1]),
+                flames: true,
+                flame_scale: 0.42,
+                smoke_scale: 0.45,
+                intensity: 6.8,
+                range: 11.0,
+            }];
+
+            // 1-2 canvas tents set back from the road (-Z local).
+            let n_tents = (*shelters).clamp(1, 2);
+            let tent_coords: &[(f32, f32, f32)] = if n_tents == 1 {
+                &[(-1.2, -3.5, 16.0)]
+            } else {
+                &[(-2.5, -3.3, 28.0), (2.4, -3.2, -26.0)]
+            };
+            for &(lx, lz, rel_yaw) in tent_coords {
+                let (tx, tz) = camp_world(at, yaw, lx, lz);
+                let ty = h_at(tx, tz);
+                let tyaw = (yaw + rel_yaw).rem_euclid(360.0);
+                props.push(CampProp {
+                    key: "tent_canvas",
+                    place: Place::new(tx, ty - 0.05, tz)
+                        .with_yaw_deg(tyaw)
+                        .with_scale(1.06),
+                });
+                solids.push(CampSolid {
+                    foot: [tx as f64, ty as f64, tz as f64],
+                    radius: 1.25,
+                    height: 1.5,
+                });
+                trodden.push([tx as f64, tz as f64, 2.6]);
+                spots.push(make_spot(CampSpotKind::Sleep, lx * 0.7, lz + 1.55, yaw, rel_yaw));
+            }
+
+            // Faction banner planted prominently facing the road (+Z local).
+            let is_redjaw = faction
+                .as_deref()
+                .is_some_and(|f| f.contains("redjaw") || f.contains("gnoll"));
+            let (bx, bz) = camp_world(at, yaw, 2.8, 2.2);
+            let by = h_at(bx, bz);
+            let mut bplace = Place::new(bx, by - 0.06, bz)
+                .with_yaw_deg(yaw)
+                .with_scale(1.08);
+            let bkey = if is_redjaw {
+                "gnoll_banner"
+            } else {
+                bplace = bplace.with_tint(faction_tint(faction.as_deref()));
+                "camp_banner"
+            };
+            props.push(CampProp {
+                key: bkey,
+                place: bplace,
+            });
+            solids.push(CampSolid {
+                foot: [bx as f64, by as f64, bz as f64],
+                radius: 0.35,
+                height: 2.7,
+            });
+
+            // Crates & barrels supply pile.
+            for (key, lx, lz, sc, r_yaw) in [
+                ("crate_prop", 3.1, -0.5, 1.05, 14.0),
+                ("barrel", 3.4, -1.35, 1.02, 0.0),
+                ("barrel", 2.75, -1.55, 0.96, 35.0),
+            ] {
+                let (px, pz) = camp_world(at, yaw, lx, lz);
+                props.push(CampProp {
+                    key,
+                    place: Place::new(px, h_at(px, pz) - 0.03, pz)
+                        .with_yaw_deg((yaw + r_yaw).rem_euclid(360.0))
+                        .with_scale(sc),
+                });
+            }
+            let (sx, sz) = camp_world(at, yaw, 3.1, -1.1);
+            solids.push(CampSolid {
+                foot: [sx as f64, h_at(sx, sz) as f64, sz as f64],
+                radius: 0.9,
+                height: 0.95,
+            });
+
+            // Log seat beside the fire.
+            let (lx, lz) = camp_world(at, yaw, -2.2, 0.6);
+            let ly = h_at(lx, lz);
+            props.push(CampProp {
+                key: "__log",
+                place: Place::new(lx, ly + 0.14, lz)
+                    .with_yaw_deg((yaw + 78.0 + (seed % 15) as f32).rem_euclid(360.0))
+                    .with_stretch(Vec3::new(0.52, 0.7, 0.7)),
+            });
+            solids.push(CampSolid {
+                foot: [lx as f64, ly as f64, lz as f64],
+                radius: 0.55,
+                height: 0.5,
+            });
+
+            spots.push(make_spot(CampSpotKind::Sit, -1.55, 0.55, yaw, 90.0));
+            spots.push(make_spot(CampSpotKind::Sit, 1.65, 0.4, yaw, 270.0));
+            spots.push(make_spot(CampSpotKind::Cook, 0.0, -1.45, yaw, 0.0));
+            spots.push(make_spot(CampSpotKind::Guard, 0.6, 3.8, yaw, 0.0));
+            spots.push(make_spot(CampSpotKind::Guard, -2.0, 3.2, yaw, -18.0));
+            spots.push(make_spot(CampSpotKind::Stand, 1.6, 2.2, yaw, 15.0));
+
+            Some(CampPlan {
+                centre: [at[0] as f64, at[1] as f64],
+                radius: 6.5,
+                own_radius: 6.5,
+                spots,
+                trodden,
+                fires,
+                solids,
+                props,
+                bivouac: None,
+            })
+        }
+
+        // Perched lookout overlooking a road or pass:
+        // - Redjaw / frontier wood: gnoll scaffold + brazier + banner/warning post
+        // - Crags / downs / human factions: low stone parapet arc + waypost lantern
+        //   + faction banner + campfire ring
+        CampSite::WatchPost {
+            seed,
+            yaw_deg,
+            faction,
+            region,
+        } => {
+            let yaw = *yaw_deg;
+            let mut props = Vec::new();
+            let mut solids = Vec::new();
+            let mut spots = Vec::new();
+            let mut fires = Vec::new();
+            let trodden = vec![[at[0] as f64, at[1] as f64, 4.2]];
+
+            if is_redjaw_watch(camp, faction.as_deref(), region.as_deref()) {
+                // Timber lookout scaffold perched at centre facing the road.
+                let sy = h_at(at[0], at[1]);
+                props.push(CampProp {
+                    key: "gnoll_scaffold",
+                    place: Place::new(at[0], sy - 0.10, at[1]).with_yaw_deg(yaw),
+                });
+                solids.push(CampSolid {
+                    foot: [at[0] as f64, sy as f64, at[1] as f64],
+                    radius: 1.65,
+                    height: 3.8,
+                });
+
+                // Flaming gnoll brazier beside the scaffold.
+                let (bx, bz) = camp_world(at, yaw, 2.35, 0.85);
+                let by = h_at(bx, bz);
+                props.push(CampProp {
+                    key: "gnoll_brazier",
+                    place: Place::new(bx, by - 0.05, bz).with_yaw_deg(yaw),
+                });
+                solids.push(CampSolid {
+                    foot: [bx as f64, by as f64, bz as f64],
+                    radius: 0.55,
+                    height: 1.25,
+                });
+                fires.push(CampFire {
+                    pos: Vec3::new(bx, by + 1.12, bz),
+                    flames: true,
+                    flame_scale: 0.34,
+                    smoke_scale: 0.36,
+                    intensity: 6.2,
+                    range: 10.5,
+                });
+
+                // Gnoll banner & timber warning post flanking the lookout.
+                let (nx, nz) = camp_world(at, yaw, -2.4, 1.1);
+                let ny = h_at(nx, nz);
+                props.push(CampProp {
+                    key: "gnoll_banner",
+                    place: Place::new(nx, ny - 0.06, nz)
+                        .with_yaw_deg((yaw - 14.0).rem_euclid(360.0)),
+                });
+                solids.push(CampSolid {
+                    foot: [nx as f64, ny as f64, nz as f64],
+                    radius: 0.3,
+                    height: 3.0,
+                });
+
+                let (wx, wz) = camp_world(at, yaw, 2.8, 2.4);
+                let wy = h_at(wx, wz);
+                props.push(CampProp {
+                    key: "timber_warning_post",
+                    place: Place::new(wx, wy - 0.06, wz)
+                        .with_yaw_deg((yaw + 12.0).rem_euclid(360.0)),
+                });
+
+                spots.push(make_spot(CampSpotKind::Guard, 0.0, 2.65, yaw, 0.0));
+                spots.push(make_spot(CampSpotKind::Guard, -2.0, 2.2, yaw, -18.0));
+                spots.push(make_spot(CampSpotKind::Stand, 2.1, -1.2, yaw, 25.0));
+                spots.push(make_spot(CampSpotKind::Sit, -1.5, -2.1, yaw, 30.0));
+            } else {
+                // Low dry-stone parapet arc (6 weathered stone blocks) overlooking +Z.
+                for i in 0..6 {
+                    let frac = i as f32 / 5.0 - 0.5;
+                    let ang = frac * 1.45;
+                    let rad = 2.65;
+                    let (rx, rz) = camp_world(at, yaw, rad * ang.sin(), rad * ang.cos());
+                    let ry = h_at(rx, rz);
+                    let w = 1.05 + (noise::unit(noise::hash3(*seed as u64, i, 7)) - 0.5) * 0.25;
+                    let h = 0.88 + (noise::unit(noise::hash3(*seed as u64, i, 9)) - 0.5) * 0.22;
+                    props.push(CampProp {
+                        key: "__parapet",
+                        place: Place::new(rx, ry - h * 0.42, rz)
+                            .with_yaw_deg((yaw + ang.to_degrees()).rem_euclid(360.0))
+                            .with_stretch(Vec3::new(w * 1.15, h * 1.15, 0.78))
+                            .with_tint(rgb(188, 192, 186)),
+                    });
+                    solids.push(CampSolid {
+                        foot: [rx as f64, ry as f64, rz as f64],
+                        radius: 0.58,
+                        height: h as f64,
+                    });
+                }
+
+                // Sheltered campfire ring behind the parapet.
+                let (fx, fz) = camp_world(at, yaw, -0.3, -1.0);
+                let fy = h_at(fx, fz);
+                props.push(CampProp {
+                    key: "campfire_ring",
+                    place: Place::new(fx, fy - 0.04, fz).with_yaw_deg(yaw),
+                });
+                solids.push(CampSolid {
+                    foot: [fx as f64, fy as f64, fz as f64],
+                    radius: 0.78,
+                    height: 0.85,
+                });
+                fires.push(CampFire {
+                    pos: Vec3::new(fx, fy + 0.24, fz),
+                    flames: true,
+                    flame_scale: 0.34,
+                    smoke_scale: 0.32,
+                    intensity: 5.8,
+                    range: 9.5,
+                });
+
+                // Waypost lantern + faction-tinted camp banner flanking the parapet.
+                let (lx, lz) = camp_world(at, yaw, 2.3, 1.3);
+                let ly = h_at(lx, lz);
+                props.push(CampProp {
+                    key: "waypost_lantern",
+                    place: Place::new(lx, ly - 0.05, lz).with_yaw_deg(yaw),
+                });
+                fires.push(CampFire {
+                    pos: Vec3::new(lx, ly + 2.05, lz),
+                    flames: false,
+                    flame_scale: 0.0,
+                    smoke_scale: 0.0,
+                    intensity: 3.8,
+                    range: 8.5,
+                });
+
+                let (bx, bz) = camp_world(at, yaw, -2.3, 1.2);
+                let by = h_at(bx, bz);
+                props.push(CampProp {
+                    key: "camp_banner",
+                    place: Place::new(bx, by - 0.05, bz)
+                        .with_yaw_deg(yaw)
+                        .with_tint(faction_tint(faction.as_deref())),
+                });
+
+                let (cx, cz) = camp_world(at, yaw, 1.6, -1.4);
+                props.push(CampProp {
+                    key: "crate_prop",
+                    place: Place::new(cx, h_at(cx, cz) - 0.03, cz).with_yaw_deg(yaw + 22.0),
+                });
+
+                spots.push(make_spot(CampSpotKind::Guard, -0.7, 1.25, yaw, -10.0));
+                spots.push(make_spot(CampSpotKind::Guard, 0.85, 1.2, yaw, 12.0));
+                spots.push(make_spot(CampSpotKind::Sit, -1.6, -1.1, yaw, 80.0));
+                spots.push(make_spot(CampSpotKind::Stand, 0.8, -2.2, yaw, 0.0));
+            }
+
+            Some(CampPlan {
+                centre: [at[0] as f64, at[1] as f64],
+                radius: 4.5,
+                own_radius: 4.2,
+                spots,
+                trodden,
+                fires,
+                solids,
+                props,
+                bivouac: None,
+            })
         }
     }
 }
@@ -89,8 +662,7 @@ pub fn plans(camps: &[Camp], height: impl Fn(f32, f32) -> f32 + Sync) -> Vec<Cam
 
 /// Puts `camps` in the host's world, settles the mobs of every camp that
 /// is a place on its spots, sets the patrols on their way and lets the
-/// camps that may sleep (`Camp::sleeps`) sleep while nobody is near. `height(x, z)` is the land the places
-/// are built on; `floor(x, z, y)` is where a mob stands (`Host::spawn_camps`).
+/// camps that may sleep (`Camp::sleeps`) sleep while nobody is near.
 pub fn spawn(
     host: &mut Host,
     camps: Vec<Camp>,
@@ -127,10 +699,11 @@ pub fn spawn(
     Ok(())
 }
 
-/// Mobs walk round what stands in the camps (fires, logs, totems, stones).
+/// Mobs walk round what stands in the camps (fires, tents, scaffolds, logs,
+/// totems, stones, parapets).
 pub fn block(walk: &mut WalkMap, plans: &[CampPlan]) {
     for p in plans {
-        for s in p.solids() {
+        for s in &p.solids {
             let r = s.radius as f32 + WALKER_M;
             walk.block_box([s.foot[0] as f32, s.foot[2] as f32], [r, r], 0.0);
         }
@@ -160,13 +733,8 @@ impl CampGrounds {
             for t in &p.trodden {
                 g.trodden.push([t[0] as f32, t[1] as f32, t[2] as f32]);
             }
-            let reach = p
-                .pieces
-                .iter()
-                .map(|q| (q.x - p.centre[0]).hypot(q.z - p.centre[1]))
-                .fold(p.radius, f64::max);
             g.own
-                .push([p.centre[0] as f32, p.centre[1] as f32, reach as f32]);
+                .push([p.centre[0] as f32, p.centre[1] as f32, p.own_radius as f32]);
         }
         g
     }
@@ -195,37 +763,131 @@ impl CampGrounds {
     }
 }
 
-/// What [`dress`] put into the world.
+/// What [`dress`] / [`dress_with_props`] put into the world.
 #[derive(Debug, Default)]
 pub struct CampDress {
-    /// Where the fires burn.
+    /// Where the fires burn (for positional crackle audio).
     pub fires: Vec<Vec3>,
     pub solids: usize,
 }
 
-/// Builds the camps in the world: meshes (near and far), colliders, and at
-/// each fire flames, smoke that shows from afar and firelight (its sound:
-/// `Sounds::add_emitter("campfire", ..)` at each of `CampDress::fires`).
+/// Lookup relative `.glb` path for a camp stage prop key (fallback when
+/// `dress` is called without `LandLoader::take_camp_props()`).
+fn prop_rel_path(key: &str) -> Option<&'static str> {
+    HABITAT_PROP_FILES
+        .iter()
+        .chain(POCKET_PROP_FILES.iter())
+        .find(|&&(k, _)| k == key)
+        .map(|&(_, rel)| rel)
+}
+
+/// Builds every camp in the world using background-prepared `.glb` props from
+/// `LandLoader::take_camp_props()` (zero main-thread disk decoding).
+pub fn dress_with_props(
+    world: &mut World,
+    plans: &[CampPlan],
+    height: &(dyn Fn(f64, f64) -> f64 + Sync),
+    prepared_props: Option<&BTreeMap<&'static str, PreparedMesh>>,
+) -> EngineResult<CampDress> {
+    let mut out = CampDress::default();
+    let mut prop_batches: BTreeMap<&'static str, Vec<Place>> = BTreeMap::new();
+    let mut extra_solids: Vec<Solid> = Vec::new();
+
+    for p in plans {
+        if let Some(bp) = &p.bivouac {
+            spawn_camp(world, bp, height, AGE)?;
+            out.solids += spawn_camp_solids(world, bp)?.len();
+        } else {
+            for prop in &p.props {
+                prop_batches.entry(prop.key).or_default().push(prop.place);
+            }
+            for s in &p.solids {
+                extra_solids.push(Solid::post(
+                    Vec3::new(s.foot[0] as f32, s.foot[1] as f32, s.foot[2] as f32),
+                    s.radius as f32,
+                    s.height as f32,
+                ));
+            }
+        }
+        for f in &p.fires {
+            if f.flames {
+                world
+                    .particles_mut()
+                    .start(ParticleEmitter::flames(f.pos, f.flame_scale))?;
+                if f.smoke_scale > 0.01 {
+                    world.particles_mut().start(ParticleEmitter::smoke(
+                        f.pos + Vec3::Y * 0.65,
+                        f.smoke_scale,
+                    ))?;
+                }
+                out.fires.push(f.pos);
+            }
+            world.add_lamp(
+                Lamp::fire(f.pos + Vec3::Y * if f.flames { 0.75 } else { 0.0 })
+                    .intensity(f.intensity)
+                    .range(f.range),
+            )?;
+        }
+    }
+
+    if !extra_solids.is_empty() {
+        out.solids += extra_solids.len();
+        world.add_solids(extra_solids)?;
+    }
+
+    // Spawn all non-bivouac camp props as instanced LODs (1 draw call per prop).
+    let props_root = crate::pockets::props_dir();
+    for (key, places) in prop_batches {
+        if places.is_empty() {
+            continue;
+        }
+        match key {
+            "__log" => {
+                let model = log_model(TreeSpecies::Oak, 77)?;
+                world.spawn_lod_at(model.lod_levels(), &places)?;
+            }
+            "__parapet" => {
+                let mut rock = rock_model_with(
+                    RockShape::Block,
+                    701,
+                    Some(NaturalLayer::RockFace),
+                )?;
+                let g = Growth {
+                    moss: 0.35,
+                    lichen: 0.45,
+                    stains: 0.30,
+                };
+                rock.near.set_growth(g)?;
+                rock.mid.set_growth(g)?;
+                rock.far.set_growth(g)?;
+                world.spawn_lod_at(rock.lod_levels(), &places)?;
+            }
+            _ => {
+                let prepared = if let Some(m) = prepared_props.and_then(|map| map.get(key)) {
+                    m.clone()
+                } else if let Some(rel) = prop_rel_path(key) {
+                    Model::load_with(
+                        props_root.join(rel),
+                        &props_root,
+                        &EngineLimits::default(),
+                    )?
+                    .prepare()
+                } else {
+                    continue;
+                };
+                let lod = world.spawn_lod_prepared(vec![(prepared, 260.0)])?;
+                world.set_lod_places(lod, &places)?;
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Builds the camps in the world (convenience wrapper without pre-loaded props).
 pub fn dress(
     world: &mut World,
     plans: &[CampPlan],
     height: &(dyn Fn(f64, f64) -> f64 + Sync),
 ) -> EngineResult<CampDress> {
-    let mut out = CampDress::default();
-    for p in plans {
-        spawn_camp(world, p, height, AGE)?;
-        out.solids += spawn_camp_solids(world, p)?.len();
-        for f in p.fires() {
-            let at = Vec3::new(f[0] as f32, f[1] as f32, f[2] as f32);
-            world
-                .particles_mut()
-                .start(ParticleEmitter::flames(at, 0.45))?;
-            world
-                .particles_mut()
-                .start(ParticleEmitter::smoke(at + Vec3::Y * 0.7, 0.5))?;
-            world.add_lamp(Lamp::fire(at + Vec3::Y * 0.8).intensity(7.0).range(11.0))?;
-            out.fires.push(at);
-        }
-    }
-    Ok(out)
+    dress_with_props(world, plans, height, None)
 }
