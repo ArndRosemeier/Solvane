@@ -397,10 +397,8 @@ impl AugmentUi {
         let ui = frame.ui.skin(&skin, now).design_height(900.0);
         let size = ui.size();
         if self.open {
-            let ctx = frame.ui.ctx();
-            let click = ctx.input(|i| i.pointer.primary_clicked());
-            let wheel = ctx.input(|i| i.smooth_scroll_delta.y);
-            self.screen(&ui, v, now, click, wheel, &mut out);
+            let wheel = frame.ui.ctx().input(|i| i.smooth_scroll_delta.y);
+            self.screen(&ui, v, now, wheel, &mut out);
         }
         if let Some((ability, left, total)) = v.busy {
             let name = self
@@ -433,7 +431,6 @@ impl AugmentUi {
         ui: &SkinUi,
         v: &BookView,
         now: f32,
-        click: bool,
         wheel: f32,
         out: &mut Vec<Intent>,
     ) {
@@ -634,14 +631,15 @@ impl AugmentUi {
                 Some((_, _, t0)) => (target, ease_out((now - t0) / 0.45)),
                 None => (target, 1.0),
             };
-            let over = ui.pointer().is_some_and(|p| p.distance(at) < 30.0);
+            let hit = ui.hit_disc(("aug-draft", i), at, 30.0);
+            let over = hit.hovered;
             let s = 56.0 * (0.6 + 0.4 * k) * if over { 1.15 } else { 1.0 };
             if let Some(e) = self.emblem(id) {
                 ui.picture(Rect::from_center_size(at, vec2(s, s)), &e, fade);
             }
             if over {
                 hover = Some((id.clone(), true));
-                if click {
+                if hit.clicked {
                     take_off = Some(i);
                 }
             }
@@ -664,7 +662,8 @@ impl AugmentUi {
                 continue;
             }
             let at = at + vec2(0.0, 30.0 * (1.0 - k));
-            let over = ui.pointer().is_some_and(|p| p.distance(at) < 36.0);
+            let hit = ui.hit_disc(("aug-tray", i), at, 36.0);
+            let over = hit.hovered;
             let can = left > 0;
             let pulse = if d.price.is_free() {
                 1.0 + 0.03 * (now * 2.0 + i as f32).sin()
@@ -690,7 +689,7 @@ impl AugmentUi {
             );
             if over {
                 hover = Some((d.id.clone(), false));
-                if click && can {
+                if hit.clicked && can {
                     self.draft.push(d.id.clone());
                     self.focus = Some(d.id.clone());
                     self.flights.push((d.id.clone(), at, now));

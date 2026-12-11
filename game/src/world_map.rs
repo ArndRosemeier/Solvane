@@ -782,6 +782,9 @@ impl MapUi {
         let c = pos2(w - 132.0, 128.0);
         let r = 88.0;
         let rm = MINI_RADII_M[self.mini_zoom];
+        // A click on the window opens the map: through a hit area made
+        // before the studs, so they and any window drawn over it come first.
+        let open_hit = ui.hit_disc("minimap-open", c, r - 4.0);
         if let Some((tex, _, centre, _)) = &self.mini {
             let span = WINDOW_PX as f32 * m;
             let uv = pos2(
@@ -895,9 +898,7 @@ impl MapUi {
                 },
             );
         }
-        // A click inside the window opens the map.
-        let clicked = frame.ui.ctx().input(|i| i.pointer.primary_clicked());
-        if clicked && ui.pointer().is_some_and(|p| (p - c).length() < r - 4.0) {
+        if open_hit.clicked {
             self.set_open(true, frame.time, v.me);
         }
         let _ = charting;
@@ -926,6 +927,8 @@ impl MapUi {
         // The view: whole map at zoom 1, up to 6x.
         let fit = ((b[2] - b[0]) / vp.width()).max((b[3] - b[1]) / vp.height());
         let ctx = frame.ui.ctx().clone();
+        // Dragging pans: pressed on the page itself (not on a window over it).
+        let pan = ui.hit_rect("worldmap-pan", vp);
         let hover = ui.pointer().filter(|p| vp.contains(*p));
         if let Some(p) = hover {
             let scroll = ctx.input(|i| i.smooth_scroll_delta.y + i.raw_scroll_delta.y * 0.0);
@@ -936,7 +939,7 @@ impl MapUi {
                 self.centre[0] += before[0] - after[0];
                 self.centre[1] += before[1] - after[1];
             }
-            if ctx.input(|i| i.pointer.primary_down()) {
+            if pan.pressed {
                 let d = ctx.input(|i| i.pointer.delta())
                     / (frame.ui.ctx().screen_rect().height() / 900.0);
                 let mpu = fit / self.zoom;

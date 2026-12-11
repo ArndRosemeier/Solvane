@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.281 (2026-12-11)
+- **A click belongs to the window on top, and to nothing under it** (Arnd: closing the trade window with its close button also opened the map). Two causes, both fixed for every window. The minimap, the journal and wonders rows, the augment gems and the action bar sockets read the mouse button straight from egui, so they took a click through any window over them; they now use skin hit areas (Engine 0.289 `SkinUi::hit_rect` / `hit_disc`, or the widget's own `Hit`). And Engine stacked click areas in the order they first appeared, not in drawing order, so a HUD button made early could sit above a window opened later (likely also why the cheat menu's Player buttons sometimes did nothing); Engine 0.289 stacks them as drawn. A fast test (`game/src/click_rule.rs`) fails on any raw egui button read in the game unless a `// raw pointer: <why>` note says why it is safe.
+
 ## 0.280 (2026-12-11)
 - **No row of holes across a Ranger's screen** (Arnd). The HUD drew the class's second pool as one pip per point under the portrait; Ranger Focus has 100 points, so 100 empty sockets ran off both edges of the screen. A pool of more than 10 points (Focus) now shows as a short notched bar with its name; Zeal, Dread, Ley Charge, Edge and Momentum keep their pips.
 

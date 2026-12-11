@@ -234,6 +234,8 @@ impl TradeUi {
         } else {
             format!("img/portraits/people/{}.webp", v.people)
         };
+        // raw pointer: a right-click counts only on a row or cell whose hit is
+        // hovered (on top); a release only ends a drag begun on our own cell.
         let (right_click, released, pointer) = frame.ui.ctx().input(|i| {
             (
                 i.pointer.secondary_clicked(),
