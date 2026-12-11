@@ -38,12 +38,25 @@ jobs:
             /calibration/*/Cargo.toml
             /calibration/*/src/
           sparse-checkout-cone-mode: false
-      # Cached .debs: apt-get update and install took 5 to 20 s of every run.
-      - name: Linux packages Engine needs (audio, input)
-        uses: awalsh128/cache-apt-pkgs-action@v1
+      # The .debs are cached per runner image: apt-get update and install took 5 to 25 s a run.
+      - name: Runner image
+        id: image
+        run: echo "id=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - name: Cached .debs
+        uses: actions/cache@v4
         with:
-          packages: libasound2-dev libudev-dev
-          version: 1
+          path: ~/apt-debs
+          key: apt-debs-${{ steps.image.outputs.id }}-libasound2-dev-libudev-dev
+      - name: Linux packages Engine needs (audio, input)
+        run: |
+          if ls ~/apt-debs/*.deb >/dev/null 2>&1; then
+            sudo dpkg -i ~/apt-debs/*.deb
+          else
+            sudo apt-get update
+            sudo apt-get install -y --download-only libasound2-dev libudev-dev
+            mkdir -p ~/apt-debs && cp /var/cache/apt/archives/*.deb ~/apt-debs/
+            sudo apt-get install -y libasound2-dev libudev-dev
+          fi
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
