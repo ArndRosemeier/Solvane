@@ -27,7 +27,8 @@ jobs:
       # The game's own crates build at opt-level 0 here: they are rebuilt every run (the cache
       # never holds workspace crates) and 0 builds them in half the time. solvane_rules stays at
       # 1 (Cargo.toml) so the balance pins run as fast as before; dependencies stay at 3.
-      CARGO_PROFILE_DEV_OPT_LEVEL: 0
+      # A --config flag, not CARGO_PROFILE_DEV_OPT_LEVEL: rust-cache keys on CARGO_* variables.
+      FAST_BUILD: --config profile.dev.opt-level=0
     steps:
       - uses: actions/checkout@v4
         with:
@@ -52,10 +53,10 @@ jobs:
           # Only main writes the cache; pull requests read it (their own saves only evicted main's).
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Build the tests
-        run: cargo test $CRATES --locked --no-run
+        run: cargo test $FAST_BUILD $CRATES --locked --no-run
       - name: Tests (2 minute budget)
         timeout-minutes: 2
-        run: cargo test $CRATES --locked
+        run: cargo test $FAST_BUILD $CRATES --locked
 
   slow:
     if: github.event_name == 'workflow_dispatch'
