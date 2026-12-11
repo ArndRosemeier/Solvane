@@ -2,8 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.281 (2026-12-11)
+## 0.283 (2026-12-11)
 - **A click belongs to the window on top, and to nothing under it** (Arnd: closing the trade window with its close button also opened the map). Two causes, both fixed for every window. The minimap, the journal and wonders rows, the augment gems and the action bar sockets read the mouse button straight from egui, so they took a click through any window over them; they now use skin hit areas (Engine 0.289 `SkinUi::hit_rect` / `hit_disc`, or the widget's own `Hit`). And Engine stacked click areas in the order they first appeared, not in drawing order, so a HUD button made early could sit above a window opened later (likely also why the cheat menu's Player buttons sometimes did nothing); Engine 0.289 stacks them as drawn. A fast test (`game/src/click_rule.rs`) fails on any raw egui button read in the game unless a `// raw pointer: <why>` note says why it is safe.
+
+## 0.282 (2026-12-11)
+- **CI no longer runs apt-get every time**: the runner image lacks libasound, and installing it with apt took 7 to 25 s a run. It is now unpacked once (no install) and cached; with the cached build script output the linker and the tests find it there. Part of keeping the whole CI run under 2 minutes.
+
+## 0.281 (2026-12-11)
+- **Fix: a new orc's game stopped at Grom-Vash** ("uzga_hidecutter stands at the workshop:2 of grom_vash, which has none"). Planned on its real mesa, Grom-Vash has one workshop, not the seven it has on flat ground. By construction now: a post like `workshop:2` in a town with fewer of that kind wraps round, and the second person stands on the other side of the same door (only a town with none of the kind has no post). The tests that check every person's and guard's post now plan the towns exactly as the game does (the patch set into the continent with its region recipes and dungeons, `land::game_continent`), and check that a town's people stand apart.
+- **Vendors who also have work or something to talk about** get a "Talk to ..." button in their trading window (Arnd: Odran Flint opened the trade window but no quests). Odran himself only trades; the journal now says that vendors trade and that one with work has the button.
 
 ## 0.280 (2026-12-11)
 - **No row of holes across a Ranger's screen** (Arnd). The HUD drew the class's second pool as one pip per point under the portrait; Ranger Focus has 100 points, so 100 empty sockets ran off both edges of the screen. A pool of more than 10 points (Focus) now shows as a short notched bar with its name; Zeal, Dread, Ley Charge, Edge and Momentum keep their pips.

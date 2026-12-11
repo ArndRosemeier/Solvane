@@ -683,6 +683,31 @@ pub fn continent(
     Ok(Continent::with_recipes(map, patch, cell_m, recipes))
 }
 
+/// The authored patch the game starts in (the Suncoast patch).
+pub fn game_area() -> EngineResult<Arc<Area>> {
+    Area::load(&areas_dir(), "suncoast_patch")
+        .map(Arc::new)
+        .map_err(|e| EngineError::InvalidValue(e.to_string()))
+}
+
+/// The land the game plays on, built the one way the game builds it: the
+/// patch ([`game_area`]) set into its continent (with its region recipes)
+/// at `cell_m`, and the dungeons carved into it. Tests that place things on
+/// the real ground (towns on mesas, posts in them) start from here.
+pub fn game_continent(data: &Path, area: Arc<Area>, cell_m: f32) -> EngineResult<Continent> {
+    // The map names it for the HUD ("Veridia"); its folder is lower case
+    // (Linux file names are case-sensitive).
+    let id = (area.map.continent.as_deref())
+        .unwrap_or("veridia")
+        .to_lowercase();
+    let warrens = solvane_areas::dungeon::Warren::load_all(&data.join("dungeons"))
+        .map_err(|e| EngineError::InvalidValue(e.to_string()))?
+        .into_iter()
+        .map(Arc::new)
+        .collect();
+    Ok(continent(data, &id, Some(area), cell_m)?.with_dungeons(warrens))
+}
+
 /// Engine's mesas as a region's landform.
 struct MesaLandform(Mesas);
 
