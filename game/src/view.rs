@@ -188,8 +188,9 @@ pub struct CombatView {
     pub hp: (f32, f32),
     /// The main pool (mana, endurance) 0..1, if the class has one.
     pub power: Option<f32>,
-    /// Zeal and other small counted pools: (lit, of).
-    pub pips: Option<(usize, usize)>,
+    /// The class's second pool (zeal, edge, focus): (name, have, max).
+    /// Small ones show as pips, big ones (Ranger Focus, 100) as a bar.
+    pub pips: Option<(String, f32, f32)>,
     pub in_combat: bool,
     pub auto_attack: bool,
     pub dead: bool,
@@ -332,7 +333,7 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
         })
         .map(|x| {
             let m = sheet.pool_max.get(&x.resource).copied().unwrap_or(0.0);
-            (me.pool(x.resource).floor() as usize, m.round() as usize)
+            (format!("{:?}", x.resource), me.pool(x.resource), m)
         });
     let target_unit = me.target();
     let slots = sheet
