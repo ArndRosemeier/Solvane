@@ -680,6 +680,8 @@ pub fn spawn(
     let plans: Vec<Option<CampPlan>> = camps.iter().map(|c| plan(c, &ground)).collect();
     let first = host.camps().len();
     let patrols: Vec<Option<Patrol>> = camps.iter().map(|c| c.patrol.clone()).collect();
+    let camp_perches: Vec<Vec<solvane_areas::pockets::PerchPoint>> =
+        camps.iter().map(|c| c.perches.clone()).collect();
     let sleepy: Vec<usize> = (camps.iter().enumerate())
         .filter(|(_, c)| c.sleeps)
         .map(|(i, _)| first + i)
@@ -688,6 +690,8 @@ pub fn spawn(
     for (i, p) in plans.iter().enumerate() {
         if let Some(p) = p {
             host.settle_camp(first + i, spots(p), |m| life_look(looks, m))?;
+        } else if !camp_perches[i].is_empty() {
+            host.register_perch_spots(first + i, &camp_perches[i]);
         }
     }
     for (i, p) in patrols.iter().enumerate() {
@@ -787,13 +791,13 @@ fn prop_rel_path(key: &str) -> Option<&'static str> {
         .map(|&(_, rel)| rel)
 }
 
-/// Builds every camp in the world using background-prepared `.glb` props from
-/// `LandLoader::take_camp_props()` (zero main-thread disk decoding).
+/// Builds every camp in the world using background-prepared multi-material
+/// `.glb` props from `LandLoader::take_camp_props()` (zero main-thread disk decoding).
 pub fn dress_with_props(
     world: &mut World,
     plans: &[CampPlan],
     height: &(dyn Fn(f64, f64) -> f64 + Sync),
-    prepared_props: Option<&BTreeMap<&'static str, PreparedMesh>>,
+    prepared_props: Option<&BTreeMap<&'static str, Vec<PreparedMesh>>>,
 ) -> EngineResult<CampDress> {
     let mut out = CampDress::default();
     let mut prop_batches: BTreeMap<&'static str, Vec<Place>> = BTreeMap::new();
@@ -841,7 +845,7 @@ pub fn dress_with_props(
         world.add_solids(extra_solids)?;
     }
 
-    // Spawn all non-bivouac camp props as instanced LODs (1 draw call per prop).
+    // Spawn all non-bivouac camp props as instanced LODs (1 draw call per material submesh).
     let props_root = crate::pockets::props_dir();
     for (key, places) in prop_batches {
         if places.is_empty() {
@@ -866,16 +870,17 @@ pub fn dress_with_props(
                 world.spawn_lod_at(rock.lod_levels(), &places)?;
             }
             _ => {
-                let prepared = if let Some(m) = prepared_props.and_then(|map| map.get(key)) {
+                let parts = if let Some(m) = prepared_props.and_then(|map| map.get(key)) {
                     m.clone()
                 } else if let Some(rel) = prop_rel_path(key) {
-                    Model::load_with(props_root.join(rel), &props_root, &EngineLimits::default())?
-                        .prepare()
+                    crate::pockets::load_scene_prop(&props_root.join(rel), &props_root, key)?
                 } else {
                     continue;
                 };
-                let lod = world.spawn_lod_prepared(vec![(prepared, 260.0)])?;
-                world.set_lod_places(lod, &places)?;
+                for part in parts {
+                    let lod = world.spawn_lod_prepared(vec![(part, 260.0)])?;
+                    world.set_lod_places(lod, &places)?;
+                }
             }
         }
     }

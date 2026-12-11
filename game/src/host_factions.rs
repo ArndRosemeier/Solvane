@@ -624,12 +624,14 @@ mod tests {
                 centre: [0.0, 0.0],
                 radius: 60.0,
             }),
+            perches: Vec::new(),
             mobs: vec![crate::encounters::CampMob {
                 creature: "valenport_town_guard".into(),
                 level: 40,
                 at: [0.0, 0.0],
                 yaw_deg: 90.0,
                 role: "guard".into(),
+                perch_y: None,
             }],
         };
         h.spawn_camps(vec![camp], |_, _, _| Ok(0.0)).unwrap();

@@ -1218,12 +1218,12 @@ impl ResolvedHabitatPocket {
                 }
             }
         }
-        // Small root-pit hollow under `fallen_giant` root plate.
+        // Dramatic torn-up root-pit crater under `fallen_giant` root plate.
         if let Some(pit) = self.fallen_root_pit() {
             let pd = (x - pit[0]).hypot(z - pit[1]);
-            if pd < 2.8 {
-                let w = 1.0 - smoothstep(0.5, 2.8, pd);
-                h -= 0.45 * w;
+            if pd < 4.2 {
+                let w = 1.0 - smoothstep(0.65, 4.2, pd);
+                h -= 1.15 * w;
             }
         }
         // Small dug earth scoop in front of a `den` mouth.
@@ -1570,9 +1570,14 @@ impl ResolvedHabitatPocket {
             "fallen_giant" => {
                 if let Some(pit) = self.fallen_root_pit() {
                     let pd = (x - pit[0]).hypot(z - pit[1]);
+                    // Exposed dark torn earth & mud inside the uprooted crater pit.
                     consider(
-                        HabitatPaint::MossHollow,
-                        0.78 * (1.0 - smoothstep(1.0, 3.2, pd + ragged * 2.0)),
+                        HabitatPaint::Mud,
+                        0.92 * (1.0 - smoothstep(1.2, 3.2, pd + ragged * 1.6)),
+                    );
+                    consider(
+                        HabitatPaint::TroddenEarth,
+                        0.82 * (1.0 - smoothstep(2.0, 4.4, pd + ragged * 1.8)),
                     );
                 }
                 let (lx, lz) = self.to_local(x, z);
@@ -1580,7 +1585,7 @@ impl ResolvedHabitatPocket {
                 if lz.abs() < half + 1.5 && lx.abs() < 3.4 {
                     consider(
                         HabitatPaint::ForestLitter,
-                        0.62 * (1.0 - smoothstep(1.0, 3.2, lx.abs())),
+                        0.66 * (1.0 - smoothstep(1.0, 3.2, lx.abs())),
                     );
                 }
             }
@@ -2017,5 +2022,275 @@ impl HabitatPocketPlan {
             }
         }
         best
+    }
+
+    /// Canonical elevated perch points across nearby `tor`, `outcrop`, and
+    /// `boulder_field` habitat pockets within `radius_m` of `at`.
+    pub fn perches_near(
+        &self,
+        at: P2,
+        radius_m: f32,
+        height: &dyn Fn(f32, f32) -> f32,
+    ) -> Vec<crate::pockets::PerchPoint> {
+        let mut out = Vec::new();
+        for p in &self.pockets {
+            if !matches!(p.kind.as_str(), "tor" | "outcrop" | "boulder_field") {
+                continue;
+            }
+            if dist(at, p.at) <= radius_m + p.radius_m {
+                for perch in p.perches(height) {
+                    if dist(at, [perch.at[0], perch.at[2]]) <= radius_m {
+                        out.push(perch);
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    /// Nearest `glade` habitat pockets within `max_dist_m` of `at`, sorted by distance.
+    pub fn nearest_glades(&self, at: P2, max_dist_m: f32) -> Vec<&ResolvedHabitatPocket> {
+        let mut found: Vec<(f32, &ResolvedHabitatPocket)> = self
+            .pockets
+            .iter()
+            .filter(|p| p.kind == "glade")
+            .filter_map(|p| {
+                let d = dist(at, p.at);
+                (d <= max_dist_m).then_some((d, p))
+            })
+            .collect();
+        found.sort_by(|a, b| a.0.total_cmp(&b.0));
+        found.into_iter().map(|(_, p)| p).collect()
+    }
+}
+
+/// One deterministic stacked rock piece in a `tor` summit crown, shared
+/// canonically between 3D rendering (`habitat_pockets.rs`) and elevated
+/// [`crate::pockets::PerchPoint`] computation.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TorRockSpec {
+    pub at: P2,
+    /// `"block"` (broad interlocking summit base) or `"slab"` (overhanging capstone).
+    pub shape: &'static str,
+    /// True for Tier-2 overhanging capstones perched on top of the Tier-1 base blocks.
+    pub capstone: bool,
+    /// Extra vertical offset (m) above ground `crest_y` before `sink_frac`.
+    pub lift_y: f32,
+    pub yaw_deg: f32,
+    pub pitch_deg: f32,
+    pub roll_deg: f32,
+    pub stretch: [f32; 3],
+    pub sink_frac: f32,
+    /// Approximate top surface elevation offset above local `crest_y` (m).
+    pub top_offset_y: f32,
+    pub seed_offset: u64,
+}
+
+impl ResolvedHabitatPocket {
+    /// Canonical multi-tier stacked rock crown for a `tor` summit:
+    /// Tier 1 = 4–5 broad interlocking base blocks (`d < 2.4 m`, `sink = 0.22`),
+    /// Tier 2 = 2–3 overhanging tabular `Slab` capstones perched ON TOP at
+    /// `crest_y + 1.45..2.75 m` so the tor rises `3.5–5.0 m` unmistakably above
+    /// the grassy hill at `2.5 m` eye height.
+    pub fn tor_crown_rocks(&self) -> Vec<TorRockSpec> {
+        use std::f32::consts::TAU;
+        if self.kind != "tor" {
+            return Vec::new();
+        }
+        let mut rng = Rng::new(self.seed as u64 ^ 0x70A0_C001);
+        let mut out = Vec::new();
+        // Tier 1: 4-5 broad interlocking summit base blocks forming a 2.0-2.5 m pedestal.
+        let base_n = rng.count([4, 5]) as usize;
+        for i in 0..base_n {
+            let a = self.yaw_deg.to_radians()
+                + i as f32 * (TAU / base_n as f32)
+                + rng.range([-0.24, 0.24]);
+            let d = if i == 0 {
+                rng.range([0.0, 0.65])
+            } else {
+                rng.range([1.35, 2.35])
+            };
+            let at = [self.at[0] + d * a.cos(), self.at[1] + d * a.sin()];
+            let s = rng.range([1.65, 2.20]);
+            let stretch = [s * 1.18, s * 1.22, s * 1.06];
+            let sink_frac = 0.22;
+            // RockShape::Block is roughly ~1.8 m tall at unit scale.
+            let top_offset_y = stretch[1] * (1.55 - sink_frac);
+            out.push(TorRockSpec {
+                at,
+                shape: "block",
+                capstone: false,
+                lift_y: 0.0,
+                yaw_deg: rng.range([0.0, 360.0]),
+                pitch_deg: rng.range([-4.0, 4.0]),
+                roll_deg: rng.range([-4.0, 4.0]),
+                stretch,
+                sink_frac,
+                top_offset_y,
+                seed_offset: i as u64,
+            });
+        }
+        // Tier 2: 2-3 broad overhanging tabular `Slab` capstones perched ON TOP
+        // of the Tier 1 base pedestal (`crest_y + 1.50..2.75 m`, total height 3.5-5.0 m).
+        let cap_n = rng.count([2, 3]) as usize;
+        for j in 0..cap_n {
+            let a = self.yaw_deg.to_radians()
+                + (j as f32 + 0.35) * (TAU / cap_n as f32)
+                + rng.range([-0.22, 0.22]);
+            let d = if j == 0 {
+                rng.range([0.0, 0.55])
+            } else {
+                rng.range([0.75, 1.55])
+            };
+            let at = [self.at[0] + d * a.cos(), self.at[1] + d * a.sin()];
+            let s = rng.range([1.55, 2.05]);
+            let lift_y = if j == 0 {
+                rng.range([2.15, 2.70])
+            } else {
+                rng.range([1.50, 2.10])
+            };
+            let stretch = [s * 1.38, s * 1.12, s * 1.15];
+            let top_offset_y = lift_y + stretch[1] * 1.05;
+            out.push(TorRockSpec {
+                at,
+                shape: "slab",
+                capstone: true,
+                lift_y,
+                yaw_deg: rng.range([0.0, 360.0]),
+                pitch_deg: rng.range([-6.0, 6.0]),
+                roll_deg: rng.range([-6.0, 6.0]),
+                stretch,
+                sink_frac: 0.0,
+                top_offset_y,
+                seed_offset: 30 + j as u64,
+            });
+        }
+        out
+    }
+
+    /// Canonical elevated perch points derived deterministically from this
+    /// habitat pocket's rock-crown or tall monolith geometry (`tor`, `outcrop`,
+    /// `boulder_field`).
+    pub fn perches(&self, height: &dyn Fn(f32, f32) -> f32) -> Vec<crate::pockets::PerchPoint> {
+        use crate::pockets::PerchPoint;
+        use std::f32::consts::TAU;
+        let r = self.radius_m.max(3.0);
+        match self.kind.as_str() {
+            "tor" => {
+                let crest_y = height(self.at[0], self.at[1]);
+                self.tor_crown_rocks()
+                    .into_iter()
+                    .filter(|rock| rock.capstone)
+                    .map(|rock| PerchPoint {
+                        at: [rock.at[0], crest_y + rock.top_offset_y, rock.at[1]],
+                        yaw_deg: rock.yaw_deg,
+                        radius_m: (rock.stretch[0] * 0.55).clamp(0.85, 1.65),
+                    })
+                    .collect()
+            }
+            "outcrop" => {
+                let mut rng = Rng::new(self.seed as u64 ^ 0x5EED_4AB1);
+                let main_n = rng.count([3, 6]) as usize;
+                let open_arc = 1.15f32;
+                let mut out = Vec::with_capacity(main_n);
+                for i in 0..main_n {
+                    let frac = if main_n <= 1 {
+                        0.5
+                    } else {
+                        i as f32 / (main_n - 1) as f32
+                    };
+                    let ang = open_arc * 0.5 + frac * (TAU - open_arc);
+                    let d = r * rng.range([0.30, 0.46]);
+                    let p = self.to_world(d * ang.sin(), d * ang.cos());
+                    let face_in = (self.yaw_deg + ang.to_degrees() + 180.0).rem_euclid(360.0);
+                    let _lean = rng.range([16.0, 28.0]);
+                    let sc = rng.range([1.45, 2.35]);
+                    let _roll = rng.range([-6.0, 6.0]);
+                    let gy = height(p[0], p[1]);
+                    let top_h = if i % 2 == 0 { sc * 1.45 } else { sc * 1.68 };
+                    out.push(PerchPoint {
+                        at: [p[0], gy + top_h, p[1]],
+                        yaw_deg: face_in,
+                        radius_m: (sc * 0.55).clamp(0.75, 1.35),
+                    });
+                }
+                out
+            }
+            "boulder_field" => {
+                let mut rng = Rng::new(self.seed as u64 ^ 0x5EED_4AB1);
+                let count = (40 + ((r - 14.0).max(0.0) * 1.15) as usize).clamp(40, 56);
+                let hero_n = (count * 2 / 5).max(16).min(4);
+                let mut out = Vec::with_capacity(hero_n);
+                for i in 0..hero_n {
+                    let a = i as f32 * 2.399_96 + rng.range([-0.26, 0.26]);
+                    let d = r * rng.range([0.04, 0.66]).sqrt();
+                    let p = [self.at[0] + d * a.cos(), self.at[1] + d * a.sin()];
+                    let sc = rng.range([1.65, 2.65]);
+                    let yaw = rng.range([0.0, 360.0]);
+                    let _pitch = rng.range([-7.0, 7.0]);
+                    let _roll = rng.range([-7.0, 7.0]);
+                    let gy = height(p[0], p[1]);
+                    out.push(PerchPoint {
+                        at: [p[0], gy + sc * 1.25, p[1]],
+                        yaw_deg: yaw,
+                        radius_m: (sc * 0.45).clamp(0.75, 1.25),
+                    });
+                }
+                out
+            }
+            _ => Vec::new(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod perch_tests {
+    use super::*;
+
+    fn make_resolved(kind: &str, radius_m: f32, terrain: ResolvedHabitatTerrain) -> ResolvedHabitatPocket {
+        ResolvedHabitatPocket {
+            id: format!("test_{kind}"),
+            kind: kind.into(),
+            region: "suncoast_downs".into(),
+            at: [500.0, 600.0],
+            radius_m,
+            width_m: None,
+            yaw_deg: 30.0,
+            seed: 4242,
+            den: false,
+            center_y: 25.0,
+            terrain,
+            aabb: [460.0, 560.0, 540.0, 640.0],
+        }
+    }
+
+    #[test]
+    fn tor_outcrop_boulder_field_emit_elevated_perches() {
+        let h = |_: f32, _: f32| 25.0f32;
+        for (kind, min_lift) in [("tor", 3.0f32), ("outcrop", 1.8), ("boulder_field", 1.5)] {
+            let pk = make_resolved(kind, 18.0, ResolvedHabitatTerrain::None);
+            let perches = pk.perches(&h);
+            assert!(!perches.is_empty(), "{kind} must emit canonical perches");
+            for p in &perches {
+                let gy = h(p.at[0], p.at[2]);
+                assert!(
+                    p.at[1] >= gy + min_lift,
+                    "{kind} perch y={} must be >= ground({gy}) + {min_lift}",
+                    p.at[1]
+                );
+                assert!(p.radius_m > 0.5);
+            }
+        }
+    }
+
+    #[test]
+    fn fallen_giant_root_pit_carves_deep_crater() {
+        let pk = make_resolved("fallen_giant", 14.0, ResolvedHabitatTerrain::None);
+        let pit = pk.fallen_root_pit().expect("fallen_giant has a root pit");
+        let h_pit = pk.shape_height(pit[0], pit[1], 25.0);
+        assert!(
+            h_pit < 24.0,
+            "fallen_giant root pit should drop ~1.15 m below 25.0, got {h_pit}"
+        );
     }
 }

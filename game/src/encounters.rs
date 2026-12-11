@@ -62,6 +62,10 @@ pub struct Camp {
     /// their posts and fight every foe that comes into the town.
     #[serde(skip)]
     pub watch: Option<TownWatch>,
+    /// Canonical elevated perch points (`tor`, `outcrop`, `boulder_field`,
+    /// `updraft_monoliths`) for `way == "perch"` groups (harpies, griffins, drakes).
+    #[serde(skip)]
+    pub perches: Vec<solvane_areas::pockets::PerchPoint>,
 }
 
 /// The town a watch keeps: its middle (x, z) and how far it reaches, m.
@@ -158,6 +162,9 @@ pub struct CampMob {
     /// Its part in the life of a camp with a `site` (`ai.json` camp_life roles).
     #[serde(default = "folk")]
     pub role: String,
+    /// Elevated world perch elevation (m) when perched on a rock crown or monolith.
+    #[serde(skip)]
+    pub perch_y: Option<f32>,
 }
 
 fn folk() -> String {

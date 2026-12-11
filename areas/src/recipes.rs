@@ -651,9 +651,10 @@ impl Palette {
         for (set, tile_m) in [
             ("scorched_earth", 3.5f32),
             ("wildfire_ash", 6.8),
+            ("pocket_ash_soft", 4.2),
             ("travertine", 3.5),
             ("moss_hollow", 3.2),
-            ("alkali_crust", 8.0),
+            ("alkali_crust", 3.5),
             ("gravel", 3.0),
         ] {
             if !sets.iter().any(|s| s.set == set) {

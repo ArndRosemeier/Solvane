@@ -174,6 +174,46 @@ impl Host {
         Ok(())
     }
 
+    /// Registers canonical elevated [`SpotKind::Perch`] spots for a `way == "perch"`
+    /// camp (harpies, griffins, drakes) and anchors each mob to its perch.
+    pub fn register_perch_spots(
+        &mut self,
+        camp: usize,
+        perches: &[solvane_areas::pockets::PerchPoint],
+    ) {
+        if perches.is_empty() || camp >= self.camps.len() {
+            return;
+        }
+        if self.camp_spots.len() <= camp {
+            self.camp_spots.resize(camp + 1, vec![]);
+        }
+        let mut spots: Vec<Spot> = perches
+            .iter()
+            .map(|p| Spot::new(SpotKind::Perch, p.at, p.yaw_deg))
+            .collect();
+        let units: Vec<UnitId> = self
+            .mobs
+            .values()
+            .filter(|m| m.camp == camp && m.wild.is_none())
+            .map(|m| m.unit)
+            .collect();
+        for (i, unit) in units.into_iter().enumerate() {
+            let si = i % spots.len();
+            if spots[si].by.is_none() {
+                spots[si].by = Some(unit);
+            }
+            let (at, yaw) = (spots[si].at, spots[si].yaw_deg);
+            self.fight.set_pos(unit, at);
+            if let Some(m) = self.mobs.get_mut(&unit) {
+                m.home = at;
+                m.home_yaw = yaw;
+                m.feet = at;
+                m.yaw_deg = yaw;
+            }
+        }
+        self.camp_spots[camp] = spots;
+    }
+
     /// What mob `unit` is doing (for its animation): `Idle` in a fight,
     /// walking home, dead, or with no camp life.
     pub fn mob_act(&self, unit: UnitId) -> LifeAct {

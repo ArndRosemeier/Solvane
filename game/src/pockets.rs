@@ -43,7 +43,7 @@ pub fn props_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/props")
 }
 
-/// All 18 QA-green `AssetGenerator` `.glb` props used by Veridia pockets,
+/// All 26 QA-green `AssetGenerator` `.glb` props used by Veridia pockets,
 /// frontier spillover vignettes, and road wayfinding (paths relative to
 /// `game/assets/props`; reuses `gnoll/palisade.glb` & `gnoll/totem.glb` directly).
 pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
@@ -72,9 +72,46 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("crate_prop", "pockets/prop_crate.glb"),
     ("bone_pile", "pockets/prop_bone_pile.glb"),
     ("crypt_lantern", "pockets/prop_crypt_lantern.glb"),
+    ("fireweed_drift", "pockets/plant_fireweed_drift.glb"),
+    ("charred_log_split", "pockets/prop_charred_log_split.glb"),
+    ("travertine_rim", "pockets/prop_travertine_rim.glb"),
+    ("spider_web_span", "pockets/prop_spider_web_span.glb"),
+    ("spider_web_funnel", "pockets/prop_spider_web_funnel.glb"),
+    ("spider_cocoon", "pockets/prop_spider_cocoon.glb"),
+    ("roost_nest", "pockets/prop_roost_nest.glb"),
+    ("drake_nest", "pockets/prop_drake_nest.glb"),
     ("gnoll_palisade", "gnoll/palisade.glb"),
     ("gnoll_totem", "gnoll/totem.glb"),
 ];
+
+/// Translucent Fresnel glass shader for Star-Glass Thicket shards: crisp
+/// sunlit specular glints, ultra-low roughness, strong rim Fresnel reflection,
+/// and smoky-silver/pale-violet volcanic glass clarity (NO matte lilac look).
+const STAR_GLASS_WGSL: &str = r#"
+fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
+    var o = base;
+    let n = normalize(m.normal);
+    let v = normalize(m.view_dir);
+    let ndv = clamp(dot(n, v), 0.0, 1.0);
+    let fresnel = pow(1.0 - ndv, 3.6);
+    // Crisp afternoon sun vector for sharp facet specular glints.
+    let sun = normalize(vec3<f32>(-0.56, 0.58, 0.59));
+    let h = normalize(sun + v);
+    let ndh = clamp(dot(n, h), 0.0, 1.0);
+    let spec_sharp = pow(ndh, 96.0);
+    let facet_noise = fract(sin(dot(floor(m.world_pos * 18.0), vec3<f32>(12.9898, 78.233, 37.719))) * 43758.5453);
+    let sparkle = pow(ndh, 32.0) * smoothstep(0.62, 0.96, facet_noise);
+    // Clear smoky-silver / subtle pale-violet volcanic glass core + bright silver Fresnel rim.
+    let glass_core = mix(vec3<f32>(0.24, 0.25, 0.31), vec3<f32>(0.78, 0.84, 0.96), fresnel);
+    o.color = vec4<f32>(mix(base.color.rgb * 0.45 + glass_core * 0.55, vec3<f32>(0.92, 0.95, 1.0), fresnel * 0.72), clamp(0.42 + fresnel * 0.48, 0.38, 0.92));
+    o.roughness = 0.045;
+    o.metallic = 0.14;
+    let rim_glint = vec3<f32>(0.75, 0.84, 1.0) * fresnel * 0.42;
+    let sun_glint = vec3<f32>(1.0, 0.97, 0.90) * (spec_sharp * 2.4 + sparkle * 1.45);
+    o.emission = rim_glint + sun_glint;
+    return o;
+}
+"#;
 
 /// Any pocket `.glb` prop file missing under `game_root/assets/props`.
 pub fn missing_files(game_root: &Path) -> Vec<PathBuf> {
@@ -187,11 +224,44 @@ fn apply_sun_bleached_glass_bark(t: &mut TreeModel) -> EngineResult<()> {
     Ok(())
 }
 
+/// Load a multi-material `.glb` prop with `Model::load_scene_with`, preserving
+/// every material's baked PBR maps (albedo, normal, ORM, emissive) and BLEND alpha.
+pub(crate) fn load_scene_prop(
+    path: &Path,
+    props_root: &Path,
+    key: &str,
+) -> EngineResult<Vec<PreparedMesh>> {
+    let scene = Model::load_scene_with(path, props_root, &EngineLimits::default())?;
+    let mut out = Vec::with_capacity(scene.parts.len());
+    for (pi, mut mesh) in scene.parts.into_iter().enumerate() {
+        // Engine's glTF loader classifies any material whose name contains "crown"
+        // as tree-crown `SurfaceMaterial::FOLIAGE`; override crystal props explicitly
+        // with crisp mineral PBR so `prop_crown_shard.glb` renders solid & faceted!
+        if key == "crown_shard_prop" {
+            mesh.set_surface_material(SurfaceMaterial {
+                roughness: 0.22,
+                metallic: 0.18,
+                emission: 0.0,
+                ..SurfaceMaterial::DEFAULT
+            });
+        } else if key == "star_glass_cluster" && pi > 0 {
+            mesh.set_surface_material(SurfaceMaterial {
+                roughness: 0.05,
+                metallic: 0.15,
+                emission: 0.0,
+                ..SurfaceMaterial::DEFAULT
+            });
+        }
+        out.push(mesh.prepare());
+    }
+    Ok(out)
+}
+
 /// All pocket `.glb` props, Engine rock/vegetation LODs, and Concord masonry
 /// prepared off the main thread during loading (mirroring `land::generate_models`
 /// and `dungeon::DungeonProps`).
 pub struct PocketAssets {
-    props: BTreeMap<&'static str, PreparedMesh>,
+    props: BTreeMap<&'static str, Vec<PreparedMesh>>,
     granite_boulder: Vec<PreparedLod>,
     granite_slab: Vec<PreparedLod>,
     granite_block: Vec<PreparedLod>,
@@ -203,9 +273,11 @@ pub struct PocketAssets {
     pine_log: Vec<PreparedLod>,
     pine_stump: Vec<PreparedLod>,
     charred_snag: Vec<PreparedLod>,
+    scorched_edge_tree: Vec<PreparedLod>,
     charred_log: Vec<PreparedLod>,
     charred_stump: Vec<PreparedLod>,
     rot_snag: Vec<PreparedLod>,
+    dark_canopy_tree: Vec<PreparedLod>,
     mossy_log: Vec<PreparedLod>,
     mossy_stump: Vec<PreparedLod>,
     star_glass_snag: Vec<PreparedLod>,
@@ -232,30 +304,12 @@ impl PocketAssets {
         textures_dir: &Path,
         props_root: &Path,
     ) -> EngineResult<Self> {
-        // 1. Load & prepare all 18 QA-green AssetGenerator .glb props.
+        // 1. Load & prepare all 26 QA-green AssetGenerator .glb props with full
+        //    multi-material PBR & BLEND translucency (`Model::load_scene_with`).
         let mut props = BTreeMap::new();
         for &(key, rel) in POCKET_PROP_FILES {
-            let mut mesh =
-                Model::load_with(props_root.join(rel), props_root, &EngineLimits::default())?;
-            // Engine's glTF loader classifies any material whose name contains "crown"
-            // as tree-crown `SurfaceMaterial::FOLIAGE`; override crystal props explicitly
-            // with crisp mineral/glass PBR so `prop_crown_shard.glb` renders solid & faceted!
-            if key == "crown_shard_prop" {
-                mesh.set_surface_material(SurfaceMaterial {
-                    roughness: 0.24,
-                    metallic: 0.18,
-                    emission: 0.0,
-                    ..SurfaceMaterial::DEFAULT
-                });
-            } else if key == "star_glass_cluster" {
-                mesh.set_surface_material(SurfaceMaterial {
-                    roughness: 0.14,
-                    metallic: 0.26,
-                    emission: 0.0,
-                    ..SurfaceMaterial::DEFAULT
-                });
-            }
-            props.insert(key, mesh.prepare());
+            let parts = load_scene_prop(&props_root.join(rel), props_root, key)?;
+            props.insert(key, parts);
         }
 
         // 2. Load texture layers for jointed granite, travertine ledges, & Concord masonry.
@@ -392,19 +446,22 @@ impl PocketAssets {
             .map(|t| prepare_tree_lod(t, 40.0, 100.0, 260.0))
             .collect();
 
-        // Cinder Swath: Engine 0.267 real charred snags (`Decay::char_m`), charred
-        // fallen logs & jagged stumps (`deadwood_model_charred`), matching Ashen Marches.
+        // Cinder Swath: Engine 0.294 full-black alligator-charred standing snags
+        // (`char_m >= 2.5` selects `CHAR_BARK_STRIP = 14`), plus scorched-crown
+        // perimeter pines bridging the burn swath cleanly into the green forest.
         let charred_snag = build_all(
             &[
-                (TreeSpecies::Ponderosa, 10u32, 4.8f32),
-                (TreeSpecies::Pine, 14, 3.6),
-                (TreeSpecies::Oak, 17, 5.2),
-                (TreeSpecies::Ponderosa, 23, 3.2),
+                (TreeSpecies::Ponderosa, 10u32, 6.2f32),
+                (TreeSpecies::Pine, 14, 5.4),
+                (TreeSpecies::Oak, 17, 6.8),
+                (TreeSpecies::Ponderosa, 23, 4.8),
+                (TreeSpecies::Pine, 29, 7.5),
+                (TreeSpecies::Birch, 33, 4.5),
             ],
             |&(sp, v, char_m)| {
                 let decay = Decay {
                     moss: 0.0,
-                    lichen: 0.14,
+                    lichen: 0.04,
                     char_m,
                     ..Decay::dead()
                 };
@@ -415,23 +472,45 @@ impl PocketAssets {
         .map(|t| prepare_tree_lod(t, 60.0, 150.0, 420.0))
         .collect();
 
-        let charred_log = build_all(&[(0u32, 1.6f32), (1, 2.2), (2, 1.4)], |&(k, cm)| {
-            deadwood_model_charred(TreeSpecies::Pine, k + 4, true, cm, 0.10)
+        let scorched_edge_tree = build_all(
+            &[
+                (TreeSpecies::Pine, 41u32, 4.2f32),
+                (TreeSpecies::Ponderosa, 43, 5.2),
+                (TreeSpecies::Pine, 47, 3.8),
+            ],
+            |&(sp, v, char_m)| {
+                let decay = Decay {
+                    char_m,
+                    sickly: 0.80,
+                    sparse: 0.55,
+                    moss: 0.0,
+                    lichen: 0.10,
+                    ..Decay::default()
+                };
+                tree_model_decayed(sp, v, &decay)
+            },
+        )?
+        .into_iter()
+        .map(|t| prepare_tree_lod(t, 60.0, 150.0, 420.0))
+        .collect();
+
+        let charred_log = build_all(&[(0u32, 4.2f32), (1, 5.4), (2, 3.8)], |&(k, cm)| {
+            deadwood_model_charred(TreeSpecies::Pine, k + 4, true, cm, 0.05)
         })?
         .into_iter()
         .map(|t| prepare_tree_lod(t, 45.0, 120.0, 320.0))
         .collect();
 
-        let charred_stump = build_all(&[(0u32, 1.8f32), (1, 2.4)], |&(k, cm)| {
-            deadwood_model_charred(TreeSpecies::Pine, k + 4, false, cm, 0.08)
+        let charred_stump = build_all(&[(0u32, 4.2f32), (1, 5.6)], |&(k, cm)| {
+            deadwood_model_charred(TreeSpecies::Pine, k + 4, false, cm, 0.04)
         })?
         .into_iter()
         .map(|t| prepare_tree_lod(t, 40.0, 100.0, 260.0))
         .collect();
 
-        // Pale-Rot Hollow: Engine `tree_model_decayed` (`Decay::dead()` with natural
-        // olive-grey moss beards & lichen crusts — matching Duskhollow Fen's `fen_snag`)
-        // and Duskhollow Fen's real `deadwood_model_mossy` logs & stumps.
+        // Pale-Rot Hollow: Engine 0.294 realistic hand-wide oak bark + weathered
+        // grey-olive moss beards on lower limbs, plus tall dark-canopy living
+        // pines/oaks forming a shaded forest wall around the hollow.
         let rot_snag = build_all(
             &[
                 (TreeSpecies::Oak, 22u32, 0.14f32),
@@ -452,6 +531,19 @@ impl PocketAssets {
         .map(|t| prepare_tree_lod(t, 60.0, 150.0, 420.0))
         .collect();
 
+        let dark_canopy_tree = build_all(
+            &[
+                (TreeSpecies::Pine, 61u32),
+                (TreeSpecies::Ponderosa, 63),
+                (TreeSpecies::Oak, 65),
+                (TreeSpecies::Pine, 67),
+            ],
+            |&(sp, v)| tree_model(sp, v),
+        )?
+        .into_iter()
+        .map(|t| prepare_tree_lod(t, 65.0, 160.0, 460.0))
+        .collect();
+
         let mossy_log = build_all(
             &[(TreeSpecies::Oak, 0u32), (TreeSpecies::Pine, 1)],
             |&(sp, k)| deadwood_model_mossy(sp, k + 2, true, 1.0),
@@ -468,14 +560,15 @@ impl PocketAssets {
         .map(|t| prepare_tree_lod(t, 40.0, 100.0, 260.0))
         .collect();
 
-        // Star-Glass Thicket: dead, leafless, twisted desert thorn snags (`Acacia` &
-        // `Juniper` with `sparse: 1.0` -> gnarled bare-branch silhouettes, ZERO puffballs!).
+        // Star-Glass Thicket: thicker gnarled dead `Olive`, `Oak`, and `Acacia`
+        // snags (`Decay::dead()`, sun-bleached smoky-silver bark — ZERO puffballs!).
         let mut star_glass_raw = build_all(
             &[
-                (TreeSpecies::Acacia, 50u32),
-                (TreeSpecies::Acacia, 52),
-                (TreeSpecies::Juniper, 53),
-                (TreeSpecies::Juniper, 55),
+                (TreeSpecies::Olive, 50u32),
+                (TreeSpecies::Oak, 52),
+                (TreeSpecies::Acacia, 53),
+                (TreeSpecies::Olive, 55),
+                (TreeSpecies::Oak, 57),
             ],
             |&(sp, v)| {
                 let decay = Decay {
@@ -506,7 +599,7 @@ impl PocketAssets {
 
         // 5. Textured Age II Silver Concord masonry for The Sheared Ring terrace
         //    (stepped individual stone seat blocks + raised stone court rings + real
-        //    3D `LedgeGrowth` joint grass tufts, ZERO flat painted rings or moss decals).
+        //    3D `LedgeGrowth` joint grass tufts, overgrown with weathered breaks).
         let (
             sheared_ring_terrace_ashlar,
             sheared_ring_terrace_blocks,
@@ -527,9 +620,11 @@ impl PocketAssets {
             pine_log,
             pine_stump,
             charred_snag,
+            scorched_edge_tree,
             charred_log,
             charred_stump,
             rot_snag,
+            dark_canopy_tree,
             mossy_log,
             mossy_stump,
             star_glass_snag,
@@ -542,11 +637,11 @@ impl PocketAssets {
         })
     }
 
-    /// Clone a background-prepared `.glb` prop by key (`stone_cairn`, `bone_pile`,
-    /// `shelf_fungi`, `concord_column_base`, `concord_column_drum`, `crate_prop`,
-    /// `barrel`, `waypost_lantern`, `timber_warning_post`, `star_glass_cluster`,
-    /// `crown_shard_prop`, ...).
-    pub(crate) fn prop_prepared(&self, key: &str) -> Option<PreparedMesh> {
+    /// Clone a background-prepared multi-material `.glb` prop by key (`stone_cairn`,
+    /// `bone_pile`, `shelf_fungi`, `concord_column_base`, `concord_column_drum`,
+    /// `crate_prop`, `barrel`, `waypost_lantern`, `timber_warning_post`,
+    /// `star_glass_cluster`, `crown_shard_prop`, `spider_web_funnel`, ...).
+    pub(crate) fn prop_prepared(&self, key: &str) -> Option<Vec<PreparedMesh>> {
         self.props.get(key).cloned()
     }
 }
@@ -604,7 +699,7 @@ struct AnomalySite {
 }
 
 /// Batches instanced LOD placements across all pockets and wayfinding fixtures
-/// so every shared `.glb`, rock, and vegetation variant is spawned ONCE.
+/// so every shared `.glb` submesh, rock, and vegetation variant is spawned ONCE.
 #[derive(Default)]
 struct InstanceBatch {
     props: BTreeMap<&'static str, Vec<Place>>,
@@ -621,17 +716,43 @@ impl InstanceBatch {
     }
 
     fn flush(self, world: &mut World, assets: &PocketAssets) -> EngineResult<()> {
+        let mut star_glass_mat: Option<CustomMaterialId> = None;
         for (name, places) in self.props {
             if places.is_empty() {
                 continue;
             }
-            let mesh = assets
+            let parts = assets
                 .props
                 .get(name)
-                .ok_or_else(|| EngineError::InvalidValue(format!("missing pocket prop '{name}'")))?
-                .clone();
-            let id = world.spawn_lod_prepared(vec![(mesh, PROP_SEEN_M)])?;
-            world.set_lod_places(id, &places)?;
+                .ok_or_else(|| EngineError::InvalidValue(format!("missing pocket prop '{name}'")))?;
+            if name == "star_glass_cluster" && parts.len() > 1 {
+                // Part 0 is the opaque `alkali_stone` rock base; parts 1.. are the
+                // translucent `star_glass` & `star_glass_violet` shards with Fresnel shader.
+                let base_id = world.spawn_lod_prepared(vec![(parts[0].clone(), PROP_SEEN_M)])?;
+                world.set_lod_places(base_id, &places)?;
+                let mat_id = match star_glass_mat {
+                    Some(id) => id,
+                    None => {
+                        let id = world.add_material(
+                            CustomMaterial::new("star_glass", STAR_GLASS_WGSL).see_through(),
+                        )?;
+                        star_glass_mat = Some(id);
+                        id
+                    }
+                };
+                for part in &parts[1..] {
+                    for &place in &places {
+                        let e = world.spawn_prepared(part.clone());
+                        world.set_place(e, place)?;
+                        world.set_custom_material(e, mat_id)?;
+                    }
+                }
+            } else {
+                for part in parts {
+                    let id = world.spawn_lod_prepared(vec![(part.clone(), PROP_SEEN_M)])?;
+                    world.set_lod_places(id, &places)?;
+                }
+            }
         }
         for ((family, variant), places) in self.lods {
             if places.is_empty() {
@@ -648,9 +769,11 @@ impl InstanceBatch {
                 "pine_log" => &assets.pine_log,
                 "pine_stump" => &assets.pine_stump,
                 "charred_snag" => &assets.charred_snag,
+                "scorched_edge_tree" => &assets.scorched_edge_tree,
                 "charred_log" => &assets.charred_log,
                 "charred_stump" => &assets.charred_stump,
                 "rot_snag" => &assets.rot_snag,
+                "dark_canopy_tree" => &assets.dark_canopy_tree,
                 "mossy_log" => &assets.mossy_log,
                 "mossy_stump" => &assets.mossy_stump,
                 "star_glass_snag" => &assets.star_glass_snag,
@@ -1364,24 +1487,25 @@ fn build_sheared_ring_terrace(
     Vec<(PreparedMesh, f32)>,
 )> {
     let mut rng = Rng::new(61204);
-    let stone_col = rgb(236, 230, 218);
+    let stone_col = rgb(232, 226, 214);
     let mut ashlar = Mesh::new();
     let mut ledge = LedgeGrowth::new(
         Ledge {
-            moss_per_m: 1.0,
-            moss_size: 0.16,
-            drape: 0.05,
-            tufts_per_m: 4.5,
-            tuft_height: 0.30,
-            cover: 0.56,
-            moss: rgb(96, 108, 68),
-            grass: rgb(146, 154, 84),
+            moss_per_m: 2.4,
+            moss_size: 0.20,
+            drape: 0.08,
+            tufts_per_m: 8.0,
+            tuft_height: 0.34,
+            cover: 0.78,
+            moss: rgb(90, 108, 64),
+            grass: rgb(138, 150, 78),
         },
         61204,
     );
 
-    // 1. Stepped 3-tier amphitheatre seating built from individual 3D cut-stone
-    //    blocks with visible recessed radial & tier joints (matching Step-0 concept).
+    // 1. Stepped 3-tier amphitheatre seating built from weathered 3D cut-stone
+    //    blocks with ~15% omitted/broken blocks, height/tilt wear, and lush
+    //    inner & outer joint grass tufts.
     let tiers: &[(f32, f32, f32, usize, f32)] = &[
         (10.80, 11.96, 0.42, 42, 0.0),
         (12.02, 13.18, 0.84, 46, 0.5),
@@ -1389,7 +1513,7 @@ fn build_sheared_ring_terrace(
     ];
     for &(r_in, r_out, y_top, segs, phase) in tiers {
         let step_a = TAU / segs as f32;
-        let joint_a = (0.045 / ((r_in + r_out) * 0.5)).min(step_a * 0.14);
+        let joint_a = (0.055 / ((r_in + r_out) * 0.5)).min(step_a * 0.16);
         let is_gap = |amid: f32| amid.cos().abs() < 0.28 && amid.sin().abs() > 0.86;
         for i in 0..segs {
             let a0_raw = (i as f32 + phase) * step_a;
@@ -1398,13 +1522,21 @@ fn build_sheared_ring_terrace(
             if is_gap(amid) {
                 continue;
             }
-            let a0 = a0_raw + joint_a * 0.5;
-            let a1 = a1_raw - joint_a * 0.5;
-            // Subtle weathered stone variation per block so courses read as hand-laid blocks.
-            let dy = rng.range([-0.018, 0.018]);
-            let dr_in = rng.range([-0.014, 0.014]);
-            let dr_out = rng.range([-0.014, 0.014]);
-            let shade = rng.range([0.94, 1.03]);
+            // Omit ~15% of weathered seat blocks for authentic ruined gaps.
+            if rng.f32() < 0.15 {
+                let p0 = Vec3::new(a0_raw.cos() * r_in, (y_top - 0.36).max(0.05), a0_raw.sin() * r_in);
+                let p1 = Vec3::new(a1_raw.cos() * r_in, (y_top - 0.36).max(0.05), a1_raw.sin() * r_in);
+                let out_in = Vec3::new(-amid.cos(), 0.0, -amid.sin());
+                ledge.edge(&[p0, p1], out_in, 0.45);
+                continue;
+            }
+            let a0 = a0_raw + joint_a * 0.5 + rng.range([0.0, joint_a * 0.35]);
+            let a1 = a1_raw - joint_a * 0.5 - rng.range([0.0, joint_a * 0.35]);
+            // Pronounced weathered settling & chipped stone variation per block.
+            let dy = rng.range([-0.048, 0.042]);
+            let dr_in = rng.range([-0.032, 0.032]);
+            let dr_out = rng.range([-0.032, 0.032]);
+            let shade = rng.range([0.84, 1.04]);
             let c = Color {
                 r: (stone_col.r * shade).min(1.0),
                 g: (stone_col.g * shade).min(1.0),
@@ -1421,32 +1553,40 @@ fn build_sheared_ring_terrace(
                 y_top + dy,
                 c,
             )?;
-            // Tuck sparse real 3D grass tufts along the inner lip & step joint of each seat tier.
+            // Tuck dense 3D grass & moss tufts along BOTH inner and outer step joints.
+            let p0_in = Vec3::new(a0.cos() * (r_in + 0.04), y_top + dy, a0.sin() * (r_in + 0.04));
+            let p1_in = Vec3::new(a1.cos() * (r_in + 0.04), y_top + dy, a1.sin() * (r_in + 0.04));
+            let out_in = Vec3::new(-amid.cos(), 0.0, -amid.sin());
+            ledge.edge(&[p0_in, p1_in], out_in, 0.32);
             if i % 2 == 0 {
-                let p0 = Vec3::new(a0.cos() * (r_in + 0.03), y_top + dy, a0.sin() * (r_in + 0.03));
-                let p1 = Vec3::new(a1.cos() * (r_in + 0.03), y_top + dy, a1.sin() * (r_in + 0.03));
-                let out_in = Vec3::new(-amid.cos(), 0.0, -amid.sin());
-                ledge.edge(&[p0, p1], out_in, 0.28);
+                let p0_out = Vec3::new(a0.cos() * (r_out - 0.04), y_top + dy, a0.sin() * (r_out - 0.04));
+                let p1_out = Vec3::new(a1.cos() * (r_out - 0.04), y_top + dy, a1.sin() * (r_out - 0.04));
+                let out_dir = Vec3::new(amid.cos(), 0.0, amid.sin());
+                ledge.edge(&[p0_out, p1_out], out_dir, 0.28);
             }
         }
     }
     let mut ashlar = looks.finish(ashlar, "concord_ashlar")?;
     ashlar.set_growth(Growth {
-        moss: 0.0,
-        lichen: 0.10,
-        stains: 0.16,
+        moss: 0.35,
+        lichen: 0.30,
+        stains: 0.25,
     })?;
 
     // 2. Cut-block masonry entry stairs & flanking piers (real Engine `masonry_box`!).
     let mut blocks = Mesh::new();
     let stair_spec = Masonry {
-        missing: 0.0,
-        ruin: 0.04,
+        missing: 0.04,
+        ruin: 0.14,
+        chipped: 0.35,
+        variation: 0.35,
         ..Masonry::default()
     };
     let pier_spec = Masonry {
-        missing: 0.0,
-        ruin: 0.08,
+        missing: 0.04,
+        ruin: 0.18,
+        chipped: 0.38,
+        variation: 0.38,
         ..Masonry::default()
     };
     for (di, dir) in [-1.0f32, 1.0f32].iter().enumerate() {
@@ -1471,13 +1611,13 @@ fn build_sheared_ring_terrace(
     }
     let mut blocks = looks.finish(blocks, "concord_block")?;
     blocks.set_growth(Growth {
-        moss: 0.0,
-        lichen: 0.10,
-        stains: 0.16,
+        moss: 0.35,
+        lichen: 0.30,
+        stains: 0.25,
     })?;
 
-    // 3. Raised 3D cut-stone concentric court ring blocks with recessed joints
-    //    (replacing flat painted rings so shadows catch every block & crevice).
+    // 3. Raised 3D cut-stone concentric court ring blocks with ~16% missing blocks,
+    //    weathered settling, moss growth, and dense inner + outer joint grass tufts.
     let mut flags = Mesh::new();
     for &(ring_r, width, n, y_top) in &[
         (2.55f32, 0.64f32, 18usize, 0.10f32),
@@ -1485,15 +1625,24 @@ fn build_sheared_ring_terrace(
         (8.40f32, 1.32f32, 40usize, 0.11f32),
     ] {
         let step_a = TAU / n as f32;
-        let joint_a = (0.042 / ring_r).min(step_a * 0.15);
+        let joint_a = (0.055 / ring_r).min(step_a * 0.18);
         let r0 = ring_r - width * 0.5;
         let r1 = ring_r + width * 0.5;
         for i in 0..n {
-            let a0 = i as f32 * step_a + joint_a * 0.5;
-            let a1 = (i + 1) as f32 * step_a - joint_a * 0.5;
-            let amid = (a0 + a1) * 0.5;
-            let dy = rng.range([-0.015, 0.015]);
-            let shade = rng.range([0.93, 1.04]);
+            let a0_raw = i as f32 * step_a;
+            let a1_raw = (i + 1) as f32 * step_a;
+            let amid = (a0_raw + a1_raw) * 0.5;
+            if rng.f32() < 0.16 {
+                let p0 = Vec3::new(a0_raw.cos() * ring_r, 0.04, a0_raw.sin() * ring_r);
+                let p1 = Vec3::new(a1_raw.cos() * ring_r, 0.04, a1_raw.sin() * ring_r);
+                let out = Vec3::new(amid.cos(), 0.0, amid.sin());
+                ledge.edge(&[p0, p1], out, 0.32);
+                continue;
+            }
+            let a0 = a0_raw + joint_a * 0.5;
+            let a1 = a1_raw - joint_a * 0.5;
+            let dy = rng.range([-0.036, 0.032]);
+            let shade = rng.range([0.84, 1.04]);
             let c = Color {
                 r: (stone_col.r * shade).min(1.0),
                 g: (stone_col.g * shade).min(1.0),
@@ -1501,20 +1650,23 @@ fn build_sheared_ring_terrace(
                 a: 1.0,
             };
             append_arc_stone_block(&mut flags, a0, a1, r0, r1, -0.14, y_top + dy, c)?;
-            // Sparse real grass tufts along the ring stone edges.
-            if i % 3 == 0 {
-                let p0 = Vec3::new(a0.cos() * r1, y_top + dy, a0.sin() * r1);
-                let p1 = Vec3::new(a1.cos() * r1, y_top + dy, a1.sin() * r1);
-                let out = Vec3::new(amid.cos(), 0.0, amid.sin());
-                ledge.edge(&[p0, p1], out, 0.16);
+            // Dense real grass tufts along BOTH inner and outer court ring joints.
+            let p0_out = Vec3::new(a0.cos() * r1, y_top + dy, a0.sin() * r1);
+            let p1_out = Vec3::new(a1.cos() * r1, y_top + dy, a1.sin() * r1);
+            let out = Vec3::new(amid.cos(), 0.0, amid.sin());
+            ledge.edge(&[p0_out, p1_out], out, 0.24);
+            if i % 2 == 0 {
+                let p0_in = Vec3::new(a0.cos() * r0, y_top + dy, a0.sin() * r0);
+                let p1_in = Vec3::new(a1.cos() * r0, y_top + dy, a1.sin() * r0);
+                ledge.edge(&[p0_in, p1_in], -out, 0.22);
             }
         }
     }
     let mut flags = looks.finish(flags, "concord_ashlar")?;
     flags.set_growth(Growth {
-        moss: 0.0,
-        lichen: 0.08,
-        stains: 0.14,
+        moss: 0.35,
+        lichen: 0.30,
+        stains: 0.25,
     })?;
 
     let ledge_model = ledge.build()?;
@@ -1560,9 +1712,10 @@ fn spawn_pocket(
 
 /// 1. The Crown-Scar: real Engine crater lake (`Land::water_level`), razor-sharp
 /// faceted lunar-silver `prop_crown_shard.glb` monolith + orbiting angular
-/// jointed granite rock fragments, sharp-faceted granite crater rim blocks &
-/// slabs, radially outward-felled dead pine trunks, dead rim snags, moonlight
-/// dust motes, and foreground `prop_timber_warning_post.glb`.
+/// jointed granite rock fragments, raw broken crater walls ringed with jagged
+/// granite strata ledges, radially felled dead pine trunks pitched downslope
+/// along the crater wall, dead rim snags, moonlight dust motes, and foreground
+/// `prop_timber_warning_post.glb`.
 fn spawn_crown_scar(
     world: &mut World,
     p: &PlannedPocket,
@@ -1659,12 +1812,32 @@ fn spawn_crown_scar(
         });
     }
 
-    // 3. Sharp-faceted jointed granite crater rim crags (`granite_block` & `granite_slab`,
-    //    never smooth lump boulders!).
-    let rim_tint = rgb(166, 164, 158);
+    // 3. Raw broken crater walls: jagged `granite_slab` strata ledges jutting from
+    //    the steep inner crater wall + sharp-faceted outer rim crags & wet shore blocks.
+    let rim_tint = rgb(166, 160, 152);
+    let strata_tint = rgb(148, 144, 138);
+    for i in 0..22 {
+        let a = i as f32 * TAU / 22.0 + rng.range([-0.08, 0.08]);
+        let rad = r * rng.range([0.46, 0.64]);
+        let x = cx + a.cos() * rad;
+        let z = cz + a.sin() * rad;
+        let y = height(x, z);
+        let s = rng.range([1.35, 2.25]);
+        let inward_yaw = (-a.cos()).atan2(-a.sin()).to_degrees();
+        batch.lod(
+            "granite_slab",
+            i,
+            Place::new(x, y - 0.36 * s, z)
+                .with_yaw_deg(inward_yaw + rng.range([-18.0, 18.0]))
+                .with_pitch_deg(rng.range([14.0, 28.0]))
+                .with_roll_deg(rng.range([-8.0, 8.0]))
+                .with_stretch(Vec3::new(s * 1.45, s * 0.68, s * 1.05))
+                .with_tint(strata_tint),
+        );
+    }
     for i in 0..26 {
         let a = i as f32 * TAU / 26.0 + rng.range([-0.08, 0.08]);
-        let rad = r * rng.range([0.56, 0.78]);
+        let rad = r * rng.range([0.62, 0.80]);
         let x = cx + a.cos() * rad;
         let z = cz + a.sin() * rad;
         let y = height(x, z);
@@ -1679,15 +1852,15 @@ fn spawn_crown_scar(
             i,
             Place::new(x, y - 0.40 * s, z)
                 .with_yaw_deg(a.to_degrees() + rng.range([-32.0, 32.0]))
-                .with_pitch_deg(rng.range([-8.0, 12.0]))
+                .with_pitch_deg(rng.range([-8.0, 14.0]))
                 .with_stretch(Vec3::new(s * 1.18, s * 0.78, s * 0.96))
                 .with_tint(rim_tint),
         );
     }
     // Smaller angular wet shore blocks right near the waterline.
-    for i in 0..16 {
-        let a = i as f32 * TAU / 16.0 + 0.18 + rng.range([-0.1, 0.1]);
-        let rad = r * rng.range([0.46, 0.56]);
+    for i in 0..18 {
+        let a = i as f32 * TAU / 18.0 + 0.18 + rng.range([-0.1, 0.1]);
+        let rad = r * rng.range([0.42, 0.52]);
         let x = cx + a.cos() * rad;
         let z = cz + a.sin() * rad;
         let y = height(x, z);
@@ -1702,28 +1875,29 @@ fn spawn_crown_scar(
         );
     }
 
-    // 4. Radially outward-felled dead pine trunks (real Engine log_model + stump_model).
+    // 4. Radially felled dead pine trunks pitched DOWNSLOPE along the inner crater wall
+    //    (from outer rim crest down toward the waterline, following terrain pitch).
     let dead_wood = rgb(148, 134, 118);
-    for i in 0..16 {
-        let a = i as f32 * TAU / 16.0 + rng.range([-0.10, 0.10]);
-        let r0 = r * rng.range([0.46, 0.56]);
-        let r1 = r0 + rng.range([5.4, 8.2]);
-        let a_pt = [cx + a.cos() * r0, cz + a.sin() * r0];
-        let b_pt = [cx + a.cos() * r1, cz + a.sin() * r1];
+    for i in 0..18 {
+        let a = i as f32 * TAU / 18.0 + rng.range([-0.09, 0.09]);
+        let r_top = r * rng.range([0.68, 0.80]);
+        let r_bot = (r_top - rng.range([5.0, 7.6])).max(r * 0.42);
+        let a_pt = [cx + a.cos() * r_top, cz + a.sin() * r_top];
+        let b_pt = [cx + a.cos() * r_bot, cz + a.sin() * r_bot];
         place_fallen_log(
             batch,
             assets,
             i,
             a_pt,
             b_pt,
-            rng.range([0.85, 1.25]),
+            rng.range([0.85, 1.28]),
             dead_wood,
             height,
         );
     }
     // Shattered stumps & real Engine decayed dead rim snags on the outer lip.
-    for i in 0..6 {
-        let a = i as f32 * TAU / 6.0 + 0.35;
+    for i in 0..8 {
+        let a = i as f32 * TAU / 8.0 + 0.35;
         let dist_r = r * rng.range([0.74, 0.90]);
         let pt = [cx + a.cos() * dist_r, cz + a.sin() * dist_r];
         let y = height(pt[0], pt[1]);
@@ -1733,7 +1907,7 @@ fn spawn_crown_scar(
                 i,
                 Place::new(pt[0], y - 0.14, pt[1])
                     .with_yaw_deg(a.to_degrees() + rng.range([-25.0, 25.0]))
-                    .with_scale(rng.range([0.62, 0.85])),
+                    .with_scale(rng.range([0.62, 0.88])),
             );
         } else {
             batch.lod(
@@ -1775,12 +1949,11 @@ fn spawn_crown_scar(
     Ok(())
 }
 
-/// 2. Ochre Springs: real sculpted scalloped stepped basins filled flush with
-/// Engine `Water`, tightly overlapping crusted travertine rim lips (`travertine_boulder`
-/// & `travertine_slab` with natural calcareous vertical profiles & downhill cascade
-/// aprons — NO flat discs!), rising white geothermal steam plumes, real Engine
-/// `fern_model` & `reed_model`, angular red-crag framing outcrops, and foreground
-/// `prop_plank_footbridge.glb`, `prop_stone_cairn.glb`, & `prop_waypost_lantern.glb`.
+/// 2. Ochre Springs: 7 wider overlapping scalloped crescent basins filled flush
+/// with Engine `Water`, chalk-white to warm cream layered `prop_travertine_rim.glb`
+/// cascading lips (ZERO orange sandstone blobs!), volumetric Engine `LocalFog`
+/// geothermal steam plumes + dense lit steam particles, real Engine ferns & reeds,
+/// angular red-crag framing outcrops, and foreground footbridge/cairn/lantern.
 fn spawn_steaming_terraces(
     world: &mut World,
     p: &PlannedPocket,
@@ -1789,104 +1962,117 @@ fn spawn_steaming_terraces(
 ) -> EngineResult<()> {
     let mut rng = Rng::new(p.spec.seed);
     let basins = p.terrace_basins();
-    // Cohesive pale bone-cream travertine crest + warm ochre mineral runoff crust (never flat orange discs).
-    let trav_cream = rgb(248, 242, 232);
-    let trav_warm = rgb(236, 214, 186);
-    let trav_spill = rgb(214, 168, 126);
-    let red_crag = rgb(188, 114, 78);
+    // Chalk-white to pale bone-cream travertine (thin ochre streaks live in the
+    // prop's baked PBR texture on wet outer faces — never tint orange!).
+    let trav_chalk = rgb(255, 254, 250);
+    let trav_cream = rgb(246, 243, 236);
+    let red_crag = rgb(176, 114, 82);
 
-    // 1. Continuous scalloped crusted travertine rim lips ringing every pool
-    //    (low-profile wide overlapping travertine shelves with cascading ochre
-    //    mineral aprons — opening up the turquoise pools cleanly without flat discs
-    //    or chunky boulder beads).
+    // 1. Overlapping scalloped `prop_travertine_rim.glb` crescent lips (4.61 m wide,
+    //    0.91 m tall, convex scalloped cascade lip facing local +Z) around every basin.
     for (bi, b) in basins.iter().enumerate() {
         let center = p.world_xz(b.local[0], b.local[1]);
-        let segs = 26usize;
+        let segs = 9usize;
         for i in 0..segs {
-            let a = i as f32 * TAU / segs as f32 + (bi as f32 * 0.19);
+            let a = i as f32 * TAU / segs as f32 + (bi as f32 * 0.27);
             let scallop = 1.0 + 0.06 * (a * 3.0 + bi as f32 * 1.1).sin();
-            let radial = 1.04 * scallop + rng.range([-0.02, 0.02]);
+            let radial = 1.02 * scallop + rng.range([-0.02, 0.02]);
             let lx = b.local[0] + a.cos() * b.radii[0] * radial;
             let lz = b.local[1] + a.sin() * b.radii[1] * radial;
             let pt = p.world_xz(lx, lz);
-            let rim_y = b.water_y + 0.04 + rng.range([-0.02, 0.03]);
-            let downhill = a.sin() > 0.15;
-            let tangent_yaw = p.spec.yaw_deg + a.to_degrees() + 90.0;
-            let s = rng.range([0.92, 1.24]);
-            let tint = if downhill && (i + bi) % 3 == 0 {
-                trav_warm
+            let downhill = a.sin() > -0.15;
+            // Point convex cascading outer lip (+Z of prop_travertine_rim) outward from basin.
+            let outward_yaw = (p.spec.yaw_deg + a.cos().atan2(a.sin()).to_degrees()).rem_euclid(360.0);
+            let sx = rng.range([0.92, 1.18]);
+            let sy = if downhill {
+                rng.range([0.95, 1.25])
             } else {
-                trav_cream
+                rng.range([0.62, 0.86])
             };
-            // Wide overlapping crusted calcareous shelf forming a continuous scalloped lip.
-            let family = if i % 5 == 0 {
-                "travertine_boulder"
-            } else {
-                "travertine_slab"
-            };
-            let h_scale = if i % 5 == 0 {
-                rng.range([0.42, 0.56])
-            } else {
-                rng.range([0.34, 0.48])
-            };
-            batch.lod(
-                family,
-                bi * 26 + i,
-                Place::new(pt[0], rim_y - 0.24 * h_scale, pt[1])
-                    .with_yaw_deg(tangent_yaw + rng.range([-10.0, 10.0]))
-                    .with_pitch_deg(if downhill {
-                        rng.range([10.0, 18.0])
-                    } else {
-                        rng.range([-5.0, 5.0])
-                    })
-                    .with_stretch(Vec3::new(s * 1.32, h_scale, s * 0.72))
-                    .with_tint(tint),
+            let sz = rng.range([0.88, 1.15]);
+            // Seat lip crest ~0.18 m above the basin's water surface so turquoise water brims right behind it.
+            let base_y = b.water_y - 0.72 * sy + 0.16;
+            batch.prop(
+                "travertine_rim",
+                Place::new(pt[0], base_y, pt[1])
+                    .with_yaw_deg(outward_yaw + rng.range([-8.0, 8.0]))
+                    .with_pitch_deg(if downhill { rng.range([3.0, 9.0]) } else { rng.range([-3.0, 3.0]) })
+                    .with_stretch(Vec3::new(sx, sy, sz))
+                    .with_tint(if i % 3 == 0 { trav_cream } else { trav_chalk }),
             );
-            // Lower cascading calcareous apron & warm rust-ochre mineral spillover lip
-            // tucked directly beneath the downhill crest.
-            if downhill {
-                let lx2 = b.local[0] + a.cos() * b.radii[0] * (radial + 0.12);
-                let lz2 = b.local[1] + a.sin() * b.radii[1] * (radial + 0.12);
+            // Stepped lower cascading rim apron directly beneath downhill edges so upper
+            // pools visibly step down into lower pools.
+            if downhill && (i + bi) % 2 == 0 {
+                let lx2 = b.local[0] + a.cos() * b.radii[0] * (radial + 0.18);
+                let lz2 = b.local[1] + a.sin() * b.radii[1] * (radial + 0.18);
                 let pt2 = p.world_xz(lx2, lz2);
-                let spill_y = (b.water_y - 0.32).max(height(pt2[0], pt2[1]) - 0.14);
-                batch.lod(
-                    "travertine_slab",
-                    bi * 19 + i + 1,
-                    Place::new(pt2[0], spill_y, pt2[1])
-                        .with_yaw_deg(tangent_yaw + rng.range([-8.0, 8.0]))
-                        .with_pitch_deg(rng.range([18.0, 28.0]))
-                        .with_stretch(Vec3::new(s * 1.18, rng.range([0.38, 0.52]), s * 0.68))
-                        .with_tint(if i % 2 == 0 { trav_spill } else { trav_warm }),
+                let lower_y = (b.water_y - 0.78).min(height(pt2[0], pt2[1]) - 0.20);
+                batch.prop(
+                    "travertine_rim",
+                    Place::new(pt2[0], lower_y, pt2[1])
+                        .with_yaw_deg(outward_yaw + rng.range([-6.0, 6.0]))
+                        .with_pitch_deg(rng.range([6.0, 12.0]))
+                        .with_stretch(Vec3::new(sx * 0.92, sy * 0.85, sz * 0.90))
+                        .with_tint(trav_cream),
                 );
             }
         }
 
-        // Soft curling white rising geothermal steam plume over the water surface.
+        // Dense sunlit rising geothermal steam particles over every steaming basin.
         if b.steam {
-            let steam = ParticleEmitter::new(Vec3::new(center[0], b.water_y + 0.55, center[1]))
-                .with_rate(22.0)
+            let steam = ParticleEmitter::new(Vec3::new(center[0], b.water_y + 0.45, center[1]))
+                .with_rate(36.0)
                 .with_shape(ParticleShape::Sphere)
-                .with_spread(Vec3::new(b.radii[0] * 0.50, 0.75, b.radii[1] * 0.50))
-                .with_velocity(Vec3::new(0.14, 0.95, 0.08))
-                .with_velocity_jitter(Vec3::new(0.24, 0.24, 0.24))
+                .with_spread(Vec3::new(b.radii[0] * 0.56, 0.85, b.radii[1] * 0.56))
+                .with_velocity(Vec3::new(0.18, 1.15, 0.12))
+                .with_velocity_jitter(Vec3::new(0.28, 0.28, 0.28))
                 .with_silhouette(ParticleSilhouette::SoftOrb)
                 .with_blend(ParticleBlend::Alpha)
-                .with_color(Color::rgba(246, 248, 250, 148))
-                .with_secondary_color(Color::rgba(228, 234, 238, 18))
-                .with_size(1.65)
+                .with_color(Color::rgba(248, 250, 252, 188))
+                .with_secondary_color(Color::rgba(232, 238, 244, 28))
+                .with_size(2.15)
                 .with_size_variation(0.45)
                 .with_size_over_life(SizeOverLife::FadeInOut)
-                .with_lifetime(4.4)
-                .with_drag(0.32);
+                .with_lifetime(4.8)
+                .with_drag(0.28);
             world.particles_mut().start(steam)?;
         }
     }
 
-    // 2. Angular red-crag framing rock outcrops seated deeply along the back/side banks.
+    // 2. Volumetric Engine `LocalFog` steam banks hovering over the cascading hot-spring
+    //    terraces so sunlit rising steam dominates the pocket's silhouette & mood.
+    for (fi, &(lx, lz, sx, sy, sz, density)) in [
+        (-1.2f32, -10.5f32, 17.0f32, 6.5f32, 13.0f32, 0.26f32),
+        (3.0, -3.5, 19.0, 7.2, 14.0, 0.28),
+        (-3.5, 1.5, 18.0, 6.8, 14.0, 0.26),
+        (1.5, 7.0, 17.0, 6.0, 12.0, 0.22),
+    ]
+    .iter()
+    .enumerate()
+    {
+        let pt = p.world_xz(lx, lz);
+        let gy = height(pt[0], pt[1]);
+        let fog = engine::local_fog::LocalFog::bank(
+            (pt[0], gy + sy * 0.42, pt[1]),
+            (sx, sy, sz),
+        )
+        .density(density)
+        .color(rgb(244, 248, 252))
+        .falloff(2.0)
+        .edge(3.2)
+        .patchiness(0.65)
+        .patch_size(4.5)
+        .wind(Vec3::new(0.25, 0.38, 0.15))
+        .forward(0.68)
+        .seed(61202 + fi as u32 * 31);
+        world.local_fog_mut().spawn(fog)?;
+    }
+
+    // 3. Angular red-crag framing rock outcrops seated deeply along the back/side banks.
     for i in 0..14 {
         let a = -PI * 0.95 + (i as f32 / 13.0) * PI * 1.15;
-        let rad = rng.range([15.5, 21.0]);
-        let pt = p.world_xz(a.cos() * rad, a.sin() * rad * 1.08);
+        let rad = rng.range([17.0, 22.5]);
+        let pt = p.world_xz(a.cos() * rad, a.sin() * rad * 1.12);
         let y = height(pt[0], pt[1]);
         let s = rng.range([1.25, 2.35]);
         batch.lod(
@@ -1903,11 +2089,11 @@ fn spawn_steaming_terraces(
         );
     }
 
-    // 3. Lush real Engine fern clusters & reeds hugging the damp pool margins.
-    for i in 0..38 {
+    // 4. Lush real Engine fern clusters & reeds hugging the outer damp pool margins.
+    for i in 0..40 {
         let b = &basins[i % basins.len()];
         let a = (i as f32 * 2.39996) + rng.range([-0.25, 0.25]);
-        let rad_mult = rng.range([1.18, 1.46]);
+        let rad_mult = rng.range([1.16, 1.40]);
         let pt = p.world_xz(
             b.local[0] + a.cos() * b.radii[0] * rad_mult,
             b.local[1] + a.sin() * b.radii[1] * rad_mult,
@@ -1921,12 +2107,12 @@ fn spawn_steaming_terraces(
                 .with_scale(rng.range([0.9, 1.5])),
         );
     }
-    for i in 0..14 {
+    for i in 0..16 {
         let b = &basins[i % basins.len()];
         let a = i as f32 * 1.9 + 0.5;
         let pt = p.world_xz(
-            b.local[0] + a.cos() * b.radii[0] * 1.10,
-            b.local[1] + a.sin() * b.radii[1] * 1.10,
+            b.local[0] + a.cos() * b.radii[0] * 1.12,
+            b.local[1] + a.sin() * b.radii[1] * 1.12,
         );
         batch.lod(
             "reed",
@@ -1937,7 +2123,7 @@ fn spawn_steaming_terraces(
         );
     }
 
-    // 4. Foreground human-scale anchors: `prop_stone_cairn.glb`,
+    // 5. Foreground human-scale anchors: `prop_stone_cairn.glb`,
     //    `prop_waypost_lantern.glb`, and `prop_plank_footbridge.glb`.
     let anchor = p.anchor_xz();
     let ay = height(anchor[0], anchor[1]);
@@ -1977,13 +2163,13 @@ fn spawn_steaming_terraces(
     Ok(())
 }
 
-/// 3. The Pale-Rot Hollow: murky dark-brown still peat pool (`pale_rot_grove`
-/// `WaterTint`), Engine `tree_model_decayed` (`Decay::dead()` + lichen & moss
-/// beards) snags studded flush with `prop_shelf_fungi.glb`, Duskhollow Fen-style
-/// `deadwood_model_mossy` deadfall logs & stumps, angular weathered granite
-/// boulders with muted olive Fen moss, Engine ferns, low greenish-grey ground
-/// mist, two subtle low-lux teal & spore-amber root-hollow lamps, and the
-/// textured 2.9 MB `prop_forester_cart.glb` seated cleanly on the rim.
+/// 3. The Pale-Rot Hollow: dense dark-canopy living forest enclosure casting
+/// deep shade over the damp hollow, volumetric `LocalFog::ground_mist`, Engine
+/// 0.294 realistic hand-wide oak bark + grey-olive moss beard snags studded
+/// with `prop_shelf_fungi.glb`, spider webs (`prop_spider_web_span.glb`,
+/// `prop_spider_web_funnel.glb`, `prop_spider_cocoon.glb`), muddy shoreline
+/// with reeds/stones/floating leaves, mossy bank deadfall logs, and the
+/// textured `prop_forester_cart.glb`.
 fn spawn_pale_rot_grove(
     world: &mut World,
     p: &PlannedPocket,
@@ -1995,20 +2181,68 @@ fn spawn_pale_rot_grove(
     let [cx, cz] = p.spec.at;
     let r = p.spec.radius_m;
     let cy = height(cx, cz);
+    let water_y = p.hollow_water_y();
     let anchor = p.anchor_xz();
 
-    // 1. 8 gnarled decaying snags (`tree_model_decayed` with `Decay::dead()`, lichen &
-    //    moss beards — NO smooth white poles!) studded flush with `prop_shelf_fungi.glb`.
+    // 0. Dense encircling ring of tall dark-canopy living pines & oaks (`r * 0.62..1.05`)
+    //    turning the hollow from sunny meadow into a dim, deeply shaded forest sink!
+    for i in 0..28 {
+        let a = i as f32 * TAU / 28.0 + rng.range([-0.08, 0.08]);
+        let rad = r * if i % 2 == 0 {
+            rng.range([0.62, 0.80])
+        } else {
+            rng.range([0.82, 1.08])
+        };
+        let lx = a.cos() * rad;
+        let lz = a.sin() * rad;
+        // Keep the narrow hero camera entrance slot & forester's cart clear of trunks.
+        if lz > r * 0.56 && lx.abs() < 5.2 {
+            continue;
+        }
+        let pt = p.world_xz(lx, lz);
+        if (pt[0] - anchor[0]).hypot(pt[1] - anchor[1]) < 4.5 {
+            continue;
+        }
+        let y = height(pt[0], pt[1]);
+        batch.lod(
+            "dark_canopy_tree",
+            i,
+            Place::new(pt[0], y - 0.22, pt[1])
+                .with_yaw_deg(rng.range([0.0, 360.0]))
+                .with_scale(rng.range([1.05, 1.48])),
+        );
+    }
+
+    // Volumetric Engine `LocalFog::ground_mist` pooling across the shaded hollow floor.
+    let hollow_fog = engine::local_fog::LocalFog::ground_mist(
+        (cx, cy - 0.6 + 2.75, cz),
+        (32.0, 5.5, 32.0),
+    )
+    .density(0.29)
+    .color(rgb(168, 182, 174))
+    .falloff(1.8)
+    .edge(4.2)
+    .patchiness(0.56)
+    .patch_size(5.5)
+    .wind(Vec3::new(0.22, 0.04, 0.14))
+    .forward(0.58)
+    .seed(61203);
+    world.local_fog_mut().spawn(hollow_fog)?;
+
+    // 1. 8 gnarled decaying snags (`tree_model_decayed` Engine 0.294 hand-wide bark &
+    //    grey-olive lower-limb moss beards) studded flush with `prop_shelf_fungi.glb`.
     let amber_fungi = rgb(198, 152, 102);
     let violet_fungi = rgb(146, 122, 154);
+    let mut snag_positions: Vec<([f32; 2], f32)> = Vec::with_capacity(8);
     for i in 0..8 {
         let a = i as f32 * TAU / 8.0 + 0.24;
-        let dist_r = r * rng.range([0.46, 0.74]);
+        let dist_r = r * rng.range([0.44, 0.64]);
         let pt = p.world_xz(a.cos() * dist_r, a.sin() * dist_r);
         let y = height(pt[0], pt[1]);
-        let scale = rng.range([0.82, 1.08]);
+        let scale = rng.range([0.84, 1.10]);
         let snag_yaw = a.to_degrees() + rng.range([-35.0, 35.0]);
         let snag_lod = &assets.rot_snag[i % assets.rot_snag.len()];
+        snag_positions.push((pt, y));
         batch.lod(
             "rot_snag",
             i,
@@ -2040,17 +2274,57 @@ fn spawn_pale_rot_grove(
         }
     }
 
-    // 2. Fallen Fen-style mossy deadfall logs (`deadwood_model_mossy`) criss-crossing
-    //    the hollow slopes (kept cleanly clear of the forester's cart wheels).
+    // 1b. Spider webs stretched between adjacent snag trunks (`prop_spider_web_span.glb`,
+    //     native 3.0 m wide along +X, 2.2 m tall) + funnels/cocoons at shaded root bases.
+    for i in 0..snag_positions.len() {
+        let (pa, ya) = snag_positions[i];
+        let (pb, yb) = snag_positions[(i + 1) % snag_positions.len()];
+        let dx = pb[0] - pa[0];
+        let dz = pb[1] - pa[1];
+        let span = dx.hypot(dz);
+        if (3.0..=11.5).contains(&span) && i % 2 == 0 {
+            let mid = [(pa[0] + pb[0]) * 0.5, (pa[1] + pb[1]) * 0.5];
+            let mid_y = ((ya + yb) * 0.5).max(height(mid[0], mid[1])) + 0.85;
+            let yaw = (-dz).atan2(dx).to_degrees();
+            batch.prop(
+                "spider_web_span",
+                Place::new(mid[0], mid_y, mid[1])
+                    .with_yaw_deg(yaw)
+                    .with_stretch(Vec3::new((span * 0.92) / 3.0, rng.range([0.95, 1.25]), 1.0)),
+            );
+        }
+        if i % 3 == 1 {
+            let off_a = i as f32 * 1.4;
+            let wp = [pa[0] + off_a.cos() * 1.1, pa[1] + off_a.sin() * 1.1];
+            batch.prop(
+                "spider_web_funnel",
+                Place::new(wp[0], height(wp[0], wp[1]) - 0.04, wp[1])
+                    .with_yaw_deg(off_a.to_degrees() + 90.0)
+                    .with_scale(rng.range([0.85, 1.15])),
+            );
+            let cp = [pa[0] + off_a.cos() * 1.45, pa[1] + off_a.sin() * 1.45];
+            batch.prop(
+                "spider_cocoon",
+                Place::new(cp[0], height(cp[0], cp[1]) - 0.02, cp[1])
+                    .with_yaw_deg(rng.range([0.0, 360.0]))
+                    .with_scale(rng.range([0.9, 1.2])),
+            );
+        }
+    }
+
+    // 2. Fallen mossy deadfall logs kept along the banks / angled gently into the rim
+    //    (NEVER slicing straight across the middle of the pool!).
     let damp_wood = rgb(148, 144, 128);
-    for i in 0..9 {
-        let a = i as f32 * TAU / 9.0 + 0.42;
-        let mid_pt = p.world_xz(a.cos() * r * 0.44, a.sin() * r * 0.44);
-        if (mid_pt[0] - anchor[0]).hypot(mid_pt[1] - anchor[1]) < 3.8 {
+    for i in 0..8 {
+        let a = i as f32 * TAU / 8.0 + 0.42;
+        let bank_r = r * rng.range([0.48, 0.66]);
+        let mid_pt = p.world_xz(a.cos() * bank_r, a.sin() * bank_r);
+        if (mid_pt[0] - anchor[0]).hypot(mid_pt[1] - anchor[1]) < 4.2 {
             continue;
         }
-        let dir = a + 1.12;
-        let half = rng.range([2.2, 3.2]);
+        // Tangent to the bank curve so logs hug the hollow slopes cleanly.
+        let dir = a + PI * 0.5 + rng.range([-0.28, 0.28]);
+        let half = rng.range([2.0, 2.9]);
         place_fallen_log_family(
             batch,
             assets,
@@ -2062,7 +2336,6 @@ fn spawn_pale_rot_grove(
             damp_wood,
             height,
         );
-        // Occasional shelf fungi sprouting flush from fallen mossy logs.
         if i % 2 == 0 {
             batch.prop(
                 "shelf_fungi",
@@ -2073,14 +2346,14 @@ fn spawn_pale_rot_grove(
             );
         }
     }
-    // Mossy stumps along the damp hollow floor & rim.
+    // Mossy stumps along the damp hollow rim.
     for i in 0..6 {
         let a = i as f32 * TAU / 6.0 + 0.82;
         let pt = p.world_xz(
-            a.cos() * r * rng.range([0.46, 0.74]),
-            a.sin() * r * rng.range([0.46, 0.74]),
+            a.cos() * r * rng.range([0.48, 0.74]),
+            a.sin() * r * rng.range([0.48, 0.74]),
         );
-        if (pt[0] - anchor[0]).hypot(pt[1] - anchor[1]) < 3.2 {
+        if (pt[0] - anchor[0]).hypot(pt[1] - anchor[1]) < 3.4 {
             continue;
         }
         batch.lod(
@@ -2093,11 +2366,61 @@ fn spawn_pale_rot_grove(
         );
     }
 
-    // 3. Angular weathered granite boulders with muted olive Fen moss & fern clumps.
-    let fen_stone_tint = rgb(156, 160, 148);
+    // 3. Shoreline breakup around the murky pool: dense reeds/sedge, mossy shore stones,
+    //    and low floating leaf/scum pads near the muddy water edge (no hard flat edge!).
+    let fen_stone_tint = rgb(148, 154, 140);
+    for i in 0..28 {
+        let a = i as f32 * TAU / 28.0 + rng.range([-0.14, 0.14]);
+        let rad = r * rng.range([0.29, 0.42]);
+        let pt = p.world_xz(a.cos() * rad, a.sin() * rad);
+        let y = height(pt[0], pt[1]);
+        batch.lod(
+            "reed",
+            i,
+            Place::new(pt[0], y - 0.08, pt[1])
+                .with_yaw_deg(rng.range([0.0, 360.0]))
+                .with_scale(rng.range([0.72, 1.25]))
+                .with_tint(rgb(132, 146, 108)),
+        );
+    }
+    for i in 0..16 {
+        let a = i as f32 * TAU / 16.0 + rng.range([-0.16, 0.16]);
+        let rad = r * rng.range([0.28, 0.39]);
+        let pt = p.world_xz(a.cos() * rad, a.sin() * rad);
+        let y = height(pt[0], pt[1]);
+        let s = rng.range([0.42, 0.88]);
+        batch.lod(
+            "mossy_boulder",
+            i,
+            Place::new(pt[0], y - 0.24 * s, pt[1])
+                .with_yaw_deg(rng.range([0.0, 360.0]))
+                .with_stretch(Vec3::new(s * 1.2, s * 0.52, s))
+                .with_tint(fen_stone_tint),
+        );
+    }
+    // Floating fallen leaves / muted pond-scum fronds resting along the shallows.
+    let scum_tint = rgb(116, 126, 86);
+    for i in 0..18 {
+        let a = i as f32 * 2.39996 + rng.range([-0.2, 0.2]);
+        let rad = r * rng.range([0.14, 0.31]);
+        let pt = p.world_xz(a.cos() * rad, a.sin() * rad);
+        if height(pt[0], pt[1]) < water_y {
+            let s = rng.range([0.55, 1.05]);
+            batch.lod(
+                "fern",
+                i,
+                Place::new(pt[0], water_y + 0.015, pt[1])
+                    .with_yaw_deg(rng.range([0.0, 360.0]))
+                    .with_stretch(Vec3::new(s, 0.07, s))
+                    .with_tint(scum_tint),
+            );
+        }
+    }
+
+    // Outer mossy boulders & lush woodland ferns across the shaded slopes.
     for i in 0..14 {
         let a = i as f32 * TAU / 14.0 + rng.range([-0.15, 0.15]);
-        let rad = rng.range([r * 0.38, r * 0.82]);
+        let rad = rng.range([r * 0.44, r * 0.80]);
         let pt = p.world_xz(a.cos() * rad, a.sin() * rad);
         if (pt[0] - anchor[0]).hypot(pt[1] - anchor[1]) < 3.0 {
             continue;
@@ -2113,31 +2436,31 @@ fn spawn_pale_rot_grove(
                 .with_tint(fen_stone_tint),
         );
     }
-    for i in 0..34 {
+    for i in 0..38 {
         let a = i as f32 * 2.39996 + rng.range([-0.2, 0.2]);
-        let rad = rng.range([4.8, r * 0.85]);
+        let rad = rng.range([r * 0.36, r * 0.85]);
         let pt = p.world_xz(a.cos() * rad, a.sin() * rad);
         batch.lod(
             "fern",
             i,
             Place::new(pt[0], height(pt[0], pt[1]) - 0.04, pt[1])
                 .with_yaw_deg(rng.range([0.0, 360.0]))
-                .with_scale(rng.range([0.85, 1.38])),
+                .with_scale(rng.range([0.85, 1.42])),
         );
     }
 
-    // 4. Low cool greenish-grey ground mist drifting across the hollow floor.
+    // 4. Low drifting cool greenish-grey ground mist particles reinforcing `LocalFog`.
     let mist = ParticleEmitter::new(Vec3::new(cx, cy + 0.55, cz))
-        .with_rate(11.0)
+        .with_rate(14.0)
         .with_shape(ParticleShape::Sphere)
-        .with_spread(Vec3::new(9.0, 0.65, 9.0))
+        .with_spread(Vec3::new(10.0, 0.75, 10.0))
         .with_velocity(Vec3::new(0.14, 0.06, 0.10))
         .with_velocity_jitter(Vec3::new(0.18, 0.06, 0.18))
         .with_silhouette(ParticleSilhouette::SoftOrb)
         .with_blend(ParticleBlend::Alpha)
-        .with_color(Color::rgba(154, 174, 160, 76))
-        .with_secondary_color(Color::rgba(128, 148, 138, 12))
-        .with_size(2.4)
+        .with_color(Color::rgba(164, 182, 170, 92))
+        .with_secondary_color(Color::rgba(136, 156, 146, 16))
+        .with_size(2.6)
         .with_size_variation(0.4)
         .with_size_over_life(SizeOverLife::FadeInOut)
         .with_lifetime(7.0)
@@ -2145,8 +2468,7 @@ fn spawn_pale_rot_grove(
     world.particles_mut().start(mist)?;
 
     // 5. Two tiny low-lux bioluminescent fungal alcoves sheltered by angular mossy
-    //    granite boulders (05 §2.3: teal & spore-amber, tight falloff; shelf fungi
-    //    tucked cleanly at the boulder base with NO overlapping stump inside rock!).
+    //    granite boulders with tucked `prop_spider_web_funnel.glb` & `prop_spider_cocoon.glb`.
     for (hi, (lx, lz, col, intensity, range)) in [
         (-4.8, -5.8, rgb(58, 168, 160), 1.9, 7.0),
         (5.0, -5.0, rgb(201, 140, 62), 1.9, 7.0),
@@ -2175,6 +2497,20 @@ fn spawn_pale_rot_grove(
                 .with_scale(0.95)
                 .with_tint(col),
         );
+        let wp = p.world_xz(lx + if hi == 0 { 0.85 } else { -0.85 }, lz - 0.4);
+        batch.prop(
+            "spider_web_funnel",
+            Place::new(wp[0], height(wp[0], wp[1]) - 0.04, wp[1])
+                .with_yaw_deg(p.spec.yaw_deg + if hi == 0 { 30.0 } else { -35.0 })
+                .with_scale(0.92),
+        );
+        let cp = p.world_xz(lx + if hi == 0 { -0.7 } else { 0.7 }, lz - 0.25);
+        batch.prop(
+            "spider_cocoon",
+            Place::new(cp[0], height(cp[0], cp[1]) - 0.02, cp[1])
+                .with_yaw_deg(p.spec.yaw_deg + 45.0)
+                .with_scale(0.95),
+        );
         world.add_lamp(Lamp::point(
             Vec3::new(pt[0], y + 0.45, pt[1]),
             col,
@@ -2184,8 +2520,7 @@ fn spawn_pale_rot_grove(
     }
 
     // 6. Foreground human-scale anchor: textured 2.9 MB `prop_forester_cart.glb`
-    //    (abandoned plank & spoked-wheel forester's cart) seated cleanly on the rim,
-    //    with a quiet `prop_crypt_lantern.glb` resting on the mossy ground beside it.
+    //    seated cleanly on the rim, with `prop_crypt_lantern.glb` beside it.
     let ay = height(anchor[0], anchor[1]);
     batch.prop(
         "cart",
@@ -2231,7 +2566,7 @@ fn spawn_updraft_monoliths(
     let terrace_place = Place::new(cx, cy, cz).with_yaw_deg(p.spec.yaw_deg);
 
     // 1. Textured Silver Concord stepped stone block terrace, stairs, piers,
-    //    raised 3D concentric ring blocks, and real 3D `LedgeGrowth` joint grass.
+    //    raised 3D concentric ring blocks, and lush 3D `LedgeGrowth` joint grass.
     for mesh in [
         &assets.sheared_ring_terrace_ashlar,
         &assets.sheared_ring_terrace_blocks,
@@ -2243,26 +2578,26 @@ fn spawn_updraft_monoliths(
     let ledge_id = world.spawn_lod_prepared(assets.sheared_ring_terrace_ledge.clone())?;
     world.set_lod_places(ledge_id, &[terrace_place])?;
 
-    // Sparse real grass/fern tufts tucked naturally into the outer stone joints & rim.
-    let dry_tuft = rgb(146, 150, 96);
-    for i in 0..24 {
-        let a = i as f32 * TAU / 24.0 + rng.range([-0.08, 0.08]);
-        let rad = if i % 3 == 0 {
-            10.72
-        } else if i % 3 == 1 {
-            8.98
-        } else {
-            14.55
+    // Generous grass/fern tufts sprouting through court joints, missing-block gaps & rim.
+    let dry_tuft = rgb(138, 146, 88);
+    for i in 0..42 {
+        let a = i as f32 * TAU / 42.0 + rng.range([-0.08, 0.08]);
+        let rad = match i % 5 {
+            0 => 2.85,
+            1 => 5.38,
+            2 => 8.95,
+            3 => 10.75,
+            _ => 14.55,
         };
         let pt = p.world_xz(a.cos() * rad, a.sin() * rad);
         let y = height(pt[0], pt[1]);
-        if i % 4 == 0 {
+        if i % 3 == 0 {
             batch.lod(
                 "fern",
                 i,
                 Place::new(pt[0], y - 0.04, pt[1])
                     .with_yaw_deg(rng.range([0.0, 360.0]))
-                    .with_scale(rng.range([0.36, 0.58])),
+                    .with_scale(rng.range([0.38, 0.68])),
             );
         } else {
             batch.lod(
@@ -2270,34 +2605,40 @@ fn spawn_updraft_monoliths(
                 i,
                 Place::new(pt[0], y - 0.05, pt[1])
                     .with_yaw_deg(rng.range([0.0, 360.0]))
-                    .with_stretch(Vec3::new(0.45, rng.range([0.22, 0.36]), 0.45))
+                    .with_stretch(Vec3::new(0.48, rng.range([0.22, 0.40]), 0.48))
                     .with_tint(dry_tuft),
             );
         }
     }
 
-    // Weathered limestone rubble blocks around the outer terrace steps.
-    for i in 0..16 {
-        let a = i as f32 * TAU / 16.0 + rng.range([-0.15, 0.15]);
-        let rad = rng.range([14.9, 18.4]);
+    // Weathered limestone rubble chunks scattered beside missing seat/ring blocks
+    // both inside the court and along the outer terrace steps.
+    for i in 0..28 {
+        let a = i as f32 * TAU / 28.0 + rng.range([-0.18, 0.18]);
+        let rad = if i % 3 == 0 {
+            rng.range([5.4, 10.6])
+        } else {
+            rng.range([14.6, 18.4])
+        };
         let pt = p.world_xz(a.cos() * rad, a.sin() * rad);
         let y = height(pt[0], pt[1]);
-        let s = rng.range([0.38, 0.85]);
+        let s = rng.range([0.32, 0.82]);
         batch.lod(
             "concord_block_rock",
             i,
             Place::new(pt[0], y - 0.16 * s, pt[1])
                 .with_yaw_deg(rng.range([0.0, 360.0]))
-                .with_stretch(Vec3::new(s * 1.15, s * 0.65, s)),
+                .with_pitch_deg(rng.range([-12.0, 12.0]))
+                .with_stretch(Vec3::new(s * 1.15, s * 0.62, s)),
         );
     }
 
     // 2. 8 Age II Silver Concord columns: `prop_concord_column_base.glb` on the
-    //    ring + gently bobbing upgraded deep-fluted chipped mossy
-    //    `prop_concord_column_drum.glb` suspended overhead at matching shaft scale!
+    //    ring + gently bobbing multi-material `prop_concord_column_drum.glb`
+    //    suspended overhead at matching shaft scale!
     let center3 = Vec3::new(cx, cy, cz);
     let col_r = 8.4f32;
-
+    let perches = p.perches(height);
     for i in 0..8 {
         let a = i as f32 * TAU / 8.0 + PI / 8.0;
         let pt = p.world_xz(a.cos() * col_r, a.sin() * col_r);
@@ -2306,7 +2647,6 @@ fn spawn_updraft_monoliths(
         let base_scale = 1.18 + (i % 3) as f32 * 0.10;
         let lower_top_y = gy - 0.06 + 2.966 * base_scale;
         let gap = 1.85 + ((i + 1) % 3) as f32 * 0.48;
-        // Match drum scale to base scale so fluted shaft diameters align cleanly.
         let drum_scale = base_scale;
 
         batch.prop(
@@ -2320,29 +2660,40 @@ fn spawn_updraft_monoliths(
             Vec3::new(0.75, 1.7, 0.75),
         )?;
 
-        // Floating upper column drum (`prop_concord_column_drum.glb`, deep flutes + chipped ends + moss).
-        let drum_mesh = assets.props["concord_column_drum"].clone();
+        // Floating upper column drum (all submeshes animated together).
         let base_pos = Vec3::new(pt[0], lower_top_y + gap, pt[1]);
-        let entity = world.spawn_prepared(drum_mesh);
-        world.set_place(
-            entity,
-            Place::new(base_pos.x, base_pos.y, base_pos.z)
-                .with_yaw_deg(col_yaw)
-                .with_scale(drum_scale),
-        )?;
-        floaters.push(Floater {
-            entity,
-            pocket_center: center3,
-            kind: FloaterKind::Bob {
-                base_pos,
-                base_yaw: col_yaw,
-                phase: i as f32 * 0.9,
-                bob_amp: 0.20 + (i % 2) as f32 * 0.07,
-                bob_speed: 0.65 + (i % 3) as f32 * 0.12,
-                sway_deg: 2.0,
-                scale: drum_scale,
-            },
-        });
+        for drum_mesh in &assets.props["concord_column_drum"] {
+            let entity = world.spawn_prepared(drum_mesh.clone());
+            world.set_place(
+                entity,
+                Place::new(base_pos.x, base_pos.y, base_pos.z)
+                    .with_yaw_deg(col_yaw)
+                    .with_scale(drum_scale),
+            )?;
+            floaters.push(Floater {
+                entity,
+                pocket_center: center3,
+                kind: FloaterKind::Bob {
+                    base_pos,
+                    base_yaw: col_yaw,
+                    phase: i as f32 * 0.9,
+                    bob_amp: 0.20 + (i % 2) as f32 * 0.07,
+                    bob_speed: 0.65 + (i % 3) as f32 * 0.12,
+                    sway_deg: 2.0,
+                    scale: drum_scale,
+                },
+            });
+        }
+    }
+
+    // Place a weathered harpy/bird `prop_roost_nest.glb` cleanly atop a high monolith perch!
+    if let Some(nest_perch) = perches.get(2).or_else(|| perches.first()) {
+        batch.prop(
+            "roost_nest",
+            Place::new(nest_perch.at[0], nest_perch.at[1] - 0.04, nest_perch.at[2])
+                .with_yaw_deg(nest_perch.yaw_deg)
+                .with_scale(0.84),
+        );
     }
 
     anomalies.push(AnomalySite {
@@ -2392,13 +2743,12 @@ fn spawn_updraft_monoliths(
     Ok(())
 }
 
-/// 5. The Star-Glass Thicket: natural wind-scoured `alkali_crust` salt flat
-/// (no tiled cobble/yellow dots), 6 dead leafless gnarled desert thorn snags
-/// (`tree_model_decayed` Acacia & Juniper with `sparse: 1.0`, sun-bleached
-/// smoky-silver bark — ZERO puffball trees!), irregular half-buried clusters of
-/// faceted translucent `prop_star_glass_cluster.glb` shards (ZERO matte black
-/// tyre capsules!), angular red-sandstone rim ledges, and a naturally weathered
-/// `prop_stone_cairn.glb` seated on a rocky rim ledge (never an orange cone).
+/// 5. The Star-Glass Thicket: irregular multi-scale `alkali_crust` salt pan
+/// broken up with dust & dark mud, 11 thicker gnarled dead `Olive`/`Oak`/`Acacia`
+/// snags (`scale 1.05..1.45`) with glinting star-glass crystal clusters growing
+/// along their main branch forks, and mixed tall (`1.30..1.85`) and broken low
+/// (`0.45..0.85`) Fresnel-translucent `prop_star_glass_cluster.glb` eruptions
+/// (ZERO matte lilac tint!).
 fn spawn_glass_orchard(
     world: &mut World,
     p: &PlannedPocket,
@@ -2408,17 +2758,23 @@ fn spawn_glass_orchard(
 ) -> EngineResult<()> {
     let mut rng = Rng::new(p.spec.seed);
 
-    // 1. 6 dead, leafless, twisted desert thorn snags (gnarled bare Acacia & Juniper
-    //    skeletons in sun-bleached smoky-silver weathered wood, matching Step-0 concept).
-    let trees: [(f32, f32, f32, f32, usize); 6] = [
-        (5.4, 3.2, 0.96, 24.0, 0),
-        (-6.2, -1.6, 0.90, 148.0, 1),
-        (1.2, -8.6, 0.86, 262.0, 0),
-        (-3.0, 7.4, 1.05, 78.0, 2),
-        (9.4, -4.8, 0.94, 312.0, 3),
-        (-9.6, 4.2, 0.84, 195.0, 2),
+    // 1. 11 thicker gnarled dead desert snags (`Olive`, `Oak`, `Acacia` with
+    //    sun-bleached smoky-silver bark) + glinting star-glass clusters mounted
+    //    along main trunk & branch forks.
+    let trees: [(f32, f32, f32, f32, usize); 11] = [
+        (5.4, 3.2, 1.32, 24.0, 0),
+        (-6.2, -1.6, 1.26, 148.0, 1),
+        (1.2, -8.6, 1.18, 262.0, 2),
+        (-3.0, 7.4, 1.42, 78.0, 3),
+        (9.4, -4.8, 1.24, 312.0, 4),
+        (-9.6, 4.2, 1.15, 195.0, 0),
+        (11.8, 2.8, 1.34, 62.0, 1),
+        (-11.4, -5.4, 1.20, 224.0, 2),
+        (3.8, 10.4, 1.12, 134.0, 3),
+        (-2.2, -11.8, 1.28, 18.0, 4),
+        (8.6, 8.2, 1.08, 286.0, 0),
     ];
-    for &(lx, lz, scale, yaw, variant) in &trees {
+    for (ti, &(lx, lz, scale, yaw, variant)) in trees.iter().enumerate() {
         let pt = p.world_xz(lx, lz);
         let y = height(pt[0], pt[1]);
         batch.lod(
@@ -2430,38 +2786,50 @@ fn spawn_glass_orchard(
         );
         world.add_collider_box(
             Place::new(pt[0], y + 1.5, pt[1]),
-            Vec3::new(0.70 * scale, 1.5, 0.70 * scale),
+            Vec3::new(0.72 * scale, 1.5, 0.72 * scale),
         )?;
+        // Glinting star-glass crystal clusters growing out of main trunk/branch forks.
+        for b in 0..2 {
+            let ba = (yaw + b as f32 * 145.0 + ti as f32 * 37.0).to_radians();
+            let rad_off = 0.55 + b as f32 * 0.45;
+            let bp = [pt[0] + ba.cos() * rad_off, pt[1] + ba.sin() * rad_off];
+            let by = y + (1.65 + b as f32 * 0.85) * scale;
+            batch.prop(
+                "star_glass_cluster",
+                Place::new(bp[0], by, bp[1])
+                    .with_yaw_deg(p.spec.yaw_deg + yaw + b as f32 * 120.0)
+                    .with_pitch_deg(rng.range([18.0, 42.0]))
+                    .with_roll_deg(rng.range([-28.0, 28.0]))
+                    .with_scale(rng.range([0.34, 0.52])),
+            );
+        }
     }
 
-    // 2. Irregular natural clusters of faceted translucent `prop_star_glass_cluster.glb`
-    //    erupting half-buried out of the salt flat at varied scales & leans (NEVER uniform rings!).
+    // 2. Mixed tall (1.30..1.85) and broken low (0.45..0.85) Fresnel-translucent
+    //    `prop_star_glass_cluster.glb` eruptions (ZERO matte lilac `.with_tint`!).
     let shard_spots: &[(f32, f32, f32, f32, f32)] = &[
-        // Near tree roots & open salt-pan fissures
-        (3.8, 4.6, 1.28, 18.0, 6.0),
-        (6.8, 1.5, 0.92, 132.0, -5.0),
-        (4.6, 0.9, 0.76, 244.0, 9.0),
-        (-4.6, -0.4, 1.36, 75.0, 8.0),
-        (-7.4, -3.2, 0.88, 210.0, -7.0),
-        (-5.2, -4.1, 0.72, 315.0, 5.0),
-        (-0.8, -6.8, 1.18, 48.0, -6.0),
-        (2.8, -7.2, 0.82, 165.0, 7.0),
-        (-1.4, 6.2, 1.10, 290.0, 6.0),
-        (-4.8, 8.2, 0.78, 112.0, -8.0),
-        (7.8, -3.4, 1.22, 22.0, 9.0),
-        (10.6, -6.0, 0.86, 188.0, -4.0),
-        // Open basin eruptions catching side sunlight
-        (0.2, -1.2, 1.40, 55.0, 7.0),
-        (-1.6, 2.4, 1.04, 198.0, -6.0),
-        (3.1, -2.8, 0.96, 304.0, 5.0),
-        (-8.4, 2.6, 1.12, 140.0, 8.0),
+        // Tall hero crystal spires catching afternoon sun glints
+        (0.2, -1.2, 1.78, 55.0, 7.0),
+        (3.8, 4.6, 1.54, 18.0, 6.0),
+        (-4.6, -0.4, 1.66, 75.0, 8.0),
+        (7.8, -3.4, 1.48, 22.0, 9.0),
+        (-1.4, 6.2, 1.38, 290.0, 6.0),
+        (-0.8, -6.8, 1.42, 48.0, -6.0),
+        (-8.4, 2.6, 1.32, 140.0, 8.0),
+        (3.1, -2.8, 1.36, 304.0, 5.0),
+        // Broken low crystal clusters & shattered stubs across the pan
+        (6.8, 1.5, 0.72, 132.0, -14.0),
+        (4.6, 0.9, 0.56, 244.0, 18.0),
+        (-7.4, -3.2, 0.78, 210.0, -12.0),
+        (-5.2, -4.1, 0.52, 315.0, 15.0),
+        (2.8, -7.2, 0.64, 165.0, 11.0),
+        (-4.8, 8.2, 0.68, 112.0, -16.0),
+        (10.6, -6.0, 0.76, 188.0, -9.0),
+        (-1.6, 2.4, 0.82, 198.0, -12.0),
+        (1.8, 3.0, 0.48, 84.0, 22.0),
+        (-2.8, -3.6, 0.54, 272.0, -19.0),
     ];
-    let shard_tints = [
-        rgb(184, 178, 206),
-        rgb(162, 166, 188),
-        rgb(196, 186, 214),
-    ];
-    for (si, &(lx, lz, scale, yaw, pitch)) in shard_spots.iter().enumerate() {
+    for &(lx, lz, scale, yaw, pitch) in shard_spots {
         let pt = p.world_xz(lx, lz);
         let y = height(pt[0], pt[1]);
         batch.prop(
@@ -2469,9 +2837,8 @@ fn spawn_glass_orchard(
             Place::new(pt[0], y - 0.14 * scale, pt[1])
                 .with_yaw_deg(p.spec.yaw_deg + yaw)
                 .with_pitch_deg(pitch)
-                .with_roll_deg(rng.range([-7.0, 7.0]))
-                .with_scale(scale)
-                .with_tint(shard_tints[si % shard_tints.len()]),
+                .with_roll_deg(rng.range([-8.0, 8.0]))
+                .with_scale(scale),
         );
     }
 
@@ -2498,10 +2865,9 @@ fn spawn_glass_orchard(
     }
 
     // 4. Foreground human-scale anchor: naturally weathered `prop_stone_cairn.glb`
-    //    seated visibly on a red-sandstone rim outcrop ledge (NO bright orange cone!).
+    //    seated visibly on a red-sandstone rim outcrop ledge.
     let anchor = p.anchor_xz();
     let ay = height(anchor[0], anchor[1]);
-    // Visible low weathered sandstone outcrop ledges anchoring the rim around the cairn.
     for &(ox, oz, s, yaw) in &[
         (-1.25, -0.35, 1.55f32, 22.0f32),
         (1.10, -0.55, 1.25, 148.0),
@@ -2531,49 +2897,69 @@ fn spawn_glass_orchard(
     Ok(())
 }
 
-/// 6. The Cinder Swath: elongated downwind `wildfire_ash` + pale wood-ash burn
-/// clearing, real Engine 0.267 charred standing snags (`Decay::char_m`), charred
-/// fallen logs lying across the slope & jagged charred stumps
-/// (`deadwood_model_charred`), subtle low natural pioneer grass/fern/wildflower
-/// spikes along sunlit margins (ZERO red/pink blob shrubs!), angular weathered
-/// granite boulders, and charred foreground `prop_timber_warning_post.glb`.
+/// 6. The Cinder Swath: soft powdery `pocket_ash_soft` + bare soil + returning
+/// outer green floor, 34 full-black Engine 0.294 alligator-charred standing snags
+/// of mixed heights, a perimeter ring of 22 scorched-crown edge pines bridging
+/// into the healthy forest, 18 alligator-charred split fallen logs
+/// (`prop_charred_log_split.glb` — ZERO smooth rust-red pipes!), dense sunlit
+/// drifts of vivid magenta `plant_fireweed_drift.glb`, angular weathered granite
+/// boulders, and charred foreground `prop_timber_warning_post.glb`.
 fn spawn_wildfire_scar(
     world: &mut World,
     p: &PlannedPocket,
-    assets: &PocketAssets,
+    _assets: &PocketAssets,
     height: &dyn Fn(f32, f32) -> f32,
     batch: &mut InstanceBatch,
 ) -> EngineResult<()> {
     let mut rng = Rng::new(p.spec.seed);
     let r = p.spec.radius_m;
     let long_r = r * p.spec.aspect.max(1.0);
-    let charred_wood = rgb(164, 152, 142);
 
-    // Track standing snags, boulders, and the warning post so fallen charred logs
-    // NEVER pierce a trunk or clip through a boulder!
+    // Track standing snags, boulders, and the warning post so fallen logs never clip trunks.
     let mut obstacles: Vec<([f32; 2], f32)> = Vec::new();
 
-    // 1. 14 real Engine 0.267 charred standing snags (`Decay::char_m` with split
-    //    trunks & crooked broken stubs, matching Ashen Marches — NO uniform sticks!),
-    //    keeping the central uphill hero sightline cleanly open down the burn lane.
-    for i in 0..14 {
-        let mut lx = rng.range([-r * 0.78, r * 0.78]);
-        let lz = -long_r * 0.74 + (i as f32 / 13.0) * long_r * 1.48 + rng.range([-2.0, 2.0]);
-        if lz < -long_r * 0.28 && lx.abs() < 7.2 {
-            lx = if i % 2 == 0 { 7.8 } else { -7.8 };
+    // 1. 34 full-black alligator-charred standing snags of mixed heights (`0.45..1.25`),
+    //    keeping a crisp foreground sightline down the center while packing the burn lane.
+    for i in 0..34 {
+        let mut lx = rng.range([-r * 0.86, r * 0.86]);
+        let lz = -long_r * 0.78 + (i as f32 / 33.0) * long_r * 1.56 + rng.range([-1.8, 1.8]);
+        // Keep the immediate foreground camera lane clear (`lz < -long_r * 0.42`)
+        if lz < -long_r * 0.40 && lx.abs() < 5.4 {
+            lx = if i % 2 == 0 {
+                rng.range([5.8, r * 0.85])
+            } else {
+                rng.range([-r * 0.85, -5.8])
+            };
         }
-        let variant = if lz < -long_r * 0.25 { i % 2 } else { i };
         let pt = p.world_xz(lx, lz);
         let y = height(pt[0], pt[1]);
-        let scale = rng.range([0.74, 1.08]);
-        obstacles.push((pt, 2.2));
+        let scale = rng.range([0.45, 1.25]);
+        obstacles.push((pt, 1.8));
         batch.lod(
             "charred_snag",
-            variant,
+            i,
             Place::new(pt[0], y - 0.18, pt[1])
                 .with_yaw_deg(rng.range([0.0, 360.0]))
-                .with_pitch_deg(rng.range([-3.0, 3.0]))
+                .with_pitch_deg(rng.range([-4.0, 4.0]))
                 .with_scale(scale),
+        );
+    }
+
+    // 1b. Perimeter ring of 22 scorched-crown edge pines (`char_m = 3.8..5.2`,
+    //     `sickly = 0.8`, `sparse = 0.55`) bridging the burn swath cleanly into the green woods.
+    for i in 0..22 {
+        let side = if i % 2 == 0 { 1.0 } else { -1.0 };
+        let lx = side * rng.range([r * 0.82, r * 1.28]);
+        let lz = -long_r * 0.82 + (i as f32 / 21.0) * long_r * 1.64 + rng.range([-2.0, 2.0]);
+        let pt = p.world_xz(lx, lz);
+        let y = height(pt[0], pt[1]);
+        obstacles.push((pt, 2.0));
+        batch.lod(
+            "scorched_edge_tree",
+            i,
+            Place::new(pt[0], y - 0.18, pt[1])
+                .with_yaw_deg(rng.range([0.0, 360.0]))
+                .with_scale(rng.range([0.82, 1.24])),
         );
     }
 
@@ -2585,7 +2971,7 @@ fn spawn_wildfire_scar(
             rng.range([-long_r * 0.65, long_r * 0.70]),
         );
         let s = rng.range([0.85, 1.65]);
-        obstacles.push((pt, 1.6 * s + 1.2));
+        obstacles.push((pt, 1.5 * s + 1.0));
         batch.lod(
             if i % 2 == 0 {
                 "granite_block"
@@ -2596,7 +2982,7 @@ fn spawn_wildfire_scar(
             Place::new(pt[0], height(pt[0], pt[1]) - 0.34 * s, pt[1])
                 .with_yaw_deg(rng.range([0.0, 360.0]))
                 .with_stretch(Vec3::new(s * 1.15, s * 0.72, s))
-                .with_tint(rgb(156, 154, 148)),
+                .with_tint(rgb(138, 136, 132)),
         );
     }
 
@@ -2604,89 +2990,92 @@ fn spawn_wildfire_scar(
     //    flanked by an angular weathered granite outcrop.
     let anchor = p.anchor_xz();
     let ay = height(anchor[0], anchor[1]);
-    obstacles.push((anchor, 3.0));
+    obstacles.push((anchor, 2.8));
     batch.prop(
         "timber_warning_post",
         Place::new(anchor[0], ay - 0.06, anchor[1])
             .with_yaw_deg(p.spec.yaw_deg + 170.0)
             .with_scale(1.52)
-            .with_tint(rgb(174, 158, 140)),
+            .with_tint(rgb(164, 152, 138)),
     );
     world.add_collider_box(
         Place::new(anchor[0], ay + 0.85, anchor[1]),
         Vec3::new(0.28, 0.95, 0.28),
     )?;
     let rp = [anchor[0] - 2.0, anchor[1] + 0.5];
-    obstacles.push((rp, 3.0));
+    obstacles.push((rp, 2.6));
     batch.lod(
         "granite_block",
         1,
         Place::new(rp[0], height(rp[0], rp[1]) - 0.35, rp[1])
             .with_yaw_deg(p.spec.yaw_deg + 40.0)
             .with_stretch(Vec3::new(1.3, 0.75, 1.1))
-            .with_tint(rgb(152, 148, 142)),
+            .with_tint(rgb(138, 134, 128)),
     );
 
-    // 4. Fallen charred logs (`deadwood_model_charred`) grounded cleanly across
-    //    the burn slope — checked for obstacle clearance & gentle terrain curvature
-    //    so zero log ends hover above ground or clip boulders/trunks!
+    // 4. Alligator-charred split fallen logs (`prop_charred_log_split.glb`, 5.04 m
+    //    along +X, min.y = 0, charred_bark + heartwood PBR — ZERO smooth rust pipes!)
+    //    grounded cleanly along the terrain slope at varied lengths & scales.
     let clear_of_obstacles = |pt: [f32; 2], pad: f32| {
         obstacles
             .iter()
             .all(|&(op, orad)| (pt[0] - op[0]).hypot(pt[1] - op[1]) >= orad + pad)
     };
-    let mut placed_logs = 0usize;
-    for attempt in 0..48 {
-        if placed_logs >= 16 {
+    let mut placed_logs: Vec<[f32; 2]> = Vec::new();
+    for attempt in 0..64 {
+        if placed_logs.len() >= 18 {
             break;
         }
-        let lx = rng.range([-r * 0.54, r * 0.54]);
-        let lz = -long_r * 0.62
-            + ((attempt % 16) as f32 / 15.0) * long_r * 1.24
-            + rng.range([-2.2, 2.2]);
-        let half = rng.range([1.55, 2.45]);
-        // Cross-slope / diagonal fall angles so trunks visibly bridge the ash lane.
+        let lx = rng.range([-r * 0.62, r * 0.62]);
+        let lz = -long_r * 0.64
+            + ((attempt % 18) as f32 / 17.0) * long_r * 1.28
+            + rng.range([-2.0, 2.0]);
+        let sc_len = rng.range([0.74, 1.28]);
+        let sc_thick = rng.range([0.82, 1.32]);
+        let half = 2.52 * sc_len;
         let ang = if attempt % 3 == 0 {
-            rng.range([0.75, 1.35])
+            rng.range([0.65, 1.35])
         } else if attempt % 3 == 1 {
-            rng.range([-1.35, -0.75])
+            rng.range([-1.35, -0.65])
         } else {
             rng.range([-0.45, 0.45])
         };
         let a = p.world_xz(lx - ang.sin() * half, lz - ang.cos() * half);
         let b = p.world_xz(lx + ang.sin() * half, lz + ang.cos() * half);
         let m = [(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5];
-        if !clear_of_obstacles(a, 0.65)
-            || !clear_of_obstacles(b, 0.65)
-            || !clear_of_obstacles(m, 0.85)
+        if !clear_of_obstacles(a, 0.45)
+            || !clear_of_obstacles(b, 0.45)
+            || !clear_of_obstacles(m, 0.65)
         {
             continue;
         }
         let ya = height(a[0], a[1]);
         let yb = height(b[0], b[1]);
         let ym = height(m[0], m[1]);
-        // Reject sharp ridges/hollows where a straight trunk chord would cantilever over air.
-        if (ym - (ya + yb) * 0.5).abs() > 0.16 {
+        if (ym - (ya + yb) * 0.5).abs() > 0.22 {
             continue;
         }
-        place_fallen_log_family(
-            batch,
-            assets,
-            "charred_log",
-            placed_logs,
-            a,
-            b,
-            rng.range([0.85, 1.18]),
-            charred_wood,
-            height,
+        let d = Vec3::new(b[0] - a[0], yb - ya, b[1] - a[1]);
+        let horiz = d.x.hypot(d.z).max(1e-3);
+        let yaw = (-d.z).atan2(d.x).to_degrees();
+        let roll = d.y.atan2(horiz).to_degrees();
+        let base_y = ((ya + yb) * 0.5).min(ym) - 0.08 * sc_thick;
+        batch.prop(
+            "charred_log_split",
+            Place::new(m[0], base_y, m[1])
+                .with_yaw_deg(yaw)
+                .with_roll_deg(roll)
+                .with_stretch(Vec3::new(sc_len, sc_thick, sc_thick)),
         );
-        placed_logs += 1;
+        placed_logs.push(m);
     }
-    for i in 0..12 {
+
+    // Full-black alligator-charred jagged stumps across the burn floor.
+    for i in 0..14 {
         let lx = rng.range([-r * 0.72, r * 0.72]);
         let lz = rng.range([-long_r * 0.72, long_r * 0.72]);
         let pt = p.world_xz(lx, lz);
-        if !clear_of_obstacles(pt, 0.6) {
+        if !clear_of_obstacles(pt, 0.5) {
             continue;
         }
         batch.lod(
@@ -2694,38 +3083,73 @@ fn spawn_wildfire_scar(
             i,
             Place::new(pt[0], height(pt[0], pt[1]) - 0.14, pt[1])
                 .with_yaw_deg(rng.range([0.0, 360.0]))
-                .with_scale(rng.range([0.82, 1.22])),
+                .with_scale(rng.range([0.82, 1.24])),
         );
     }
 
-    // 5. Low subtle natural pioneer meadow tufts, ferns & sparse muted wildflower
-    //    spikes along sunlit clearing margins (ZERO red/pink blob shrubs!).
-    let meadow_straw = rgb(178, 166, 108);
-    let muted_fireweed = rgb(166, 114, 138);
-    let dry_olive = rgb(138, 146, 98);
-    for i in 0..56 {
+    // 5. Dense, sunlit drifts of vivid magenta `plant_fireweed_drift.glb` (the
+    //    pocket's signature color note!) along sunlit ash margins, beside charred
+    //    split logs, and framing the foreground warning post.
+    for i in 0..42 {
         let side = if i % 2 == 0 { 1.0 } else { -1.0 };
-        let lx = side * rng.range([r * 0.42, r * 0.94]);
+        let lx = side * rng.range([r * 0.24, r * 0.88]);
+        let lz = -long_r * 0.72 + (i as f32 / 41.0) * long_r * 1.44 + rng.range([-2.2, 2.2]);
+        let pt = p.world_xz(lx, lz);
+        let y = height(pt[0], pt[1]);
+        batch.prop(
+            "fireweed_drift",
+            Place::new(pt[0], y - 0.05, pt[1])
+                .with_yaw_deg(rng.range([0.0, 360.0]))
+                .with_scale(rng.range([0.88, 1.42])),
+        );
+    }
+    // Companion fireweed drifts sprouting directly beside fallen charred logs & warning post.
+    for (li, &lm) in placed_logs.iter().enumerate() {
+        if li % 2 == 0 {
+            let a = rng.range([0.0, TAU]);
+            let fp = [lm[0] + a.cos() * 1.15, lm[1] + a.sin() * 1.15];
+            batch.prop(
+                "fireweed_drift",
+                Place::new(fp[0], height(fp[0], fp[1]) - 0.04, fp[1])
+                    .with_yaw_deg(rng.range([0.0, 360.0]))
+                    .with_scale(rng.range([0.92, 1.38])),
+            );
+        }
+    }
+    for &(ox, oz, sc) in &[
+        (-1.45f32, -1.35f32, 1.22f32),
+        (1.35, -0.85, 1.12),
+        (-2.85, 1.65, 1.32),
+        (2.65, 2.20, 1.18),
+    ] {
+        let fp = [anchor[0] + ox, anchor[1] + oz];
+        batch.prop(
+            "fireweed_drift",
+            Place::new(fp[0], height(fp[0], fp[1]) - 0.04, fp[1])
+                .with_yaw_deg(rng.range([0.0, 360.0]))
+                .with_scale(sc),
+        );
+    }
+
+    // Returning pioneer bracken ferns & golden grass tufts along the outer margins.
+    let meadow_straw = rgb(178, 166, 108);
+    let dry_olive = rgb(138, 146, 98);
+    for i in 0..36 {
+        let side = if i % 2 == 0 { 1.0 } else { -1.0 };
+        let lx = side * rng.range([r * 0.44, r * 0.96]);
         let lz = rng.range([-long_r * 0.82, long_r * 0.82]);
         let pt = p.world_xz(lx, lz);
         let y = height(pt[0], pt[1]);
-        if i % 3 == 0 {
-            // Low pioneer bracken fern
+        if i % 2 == 0 {
             batch.lod(
                 "fern",
                 i,
                 Place::new(pt[0], y - 0.04, pt[1])
                     .with_yaw_deg(rng.range([0.0, 360.0]))
-                    .with_scale(rng.range([0.52, 0.88]))
+                    .with_scale(rng.range([0.55, 0.92]))
                     .with_tint(dry_olive),
             );
         } else {
-            // Slender upright grass / muted fireweed spikes (`reed` scaled low, never round blobs!)
-            let tint = if i % 4 == 1 {
-                muted_fireweed
-            } else {
-                meadow_straw
-            };
             let w = rng.range([0.42, 0.68]);
             let h = rng.range([0.34, 0.56]);
             batch.lod(
@@ -2734,7 +3158,7 @@ fn spawn_wildfire_scar(
                 Place::new(pt[0], y - 0.05, pt[1])
                     .with_yaw_deg(rng.range([0.0, 360.0]))
                     .with_stretch(Vec3::new(w, h, w))
-                    .with_tint(tint),
+                    .with_tint(meadow_straw),
             );
         }
     }
@@ -3041,7 +3465,7 @@ mod tests {
             missing.is_empty(),
             "missing pocket prop .glb files: {missing:?}"
         );
-        assert_eq!(POCKET_PROP_FILES.len(), 18);
+        assert_eq!(POCKET_PROP_FILES.len(), 26);
     }
 
     #[test]

@@ -284,6 +284,18 @@ impl PlannedPocket {
     }
 }
 
+/// An elevated roost / perch point computed deterministically from a pocket's
+/// rock-crown or monolith geometry (used by harpies, drakes, and griffins).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PerchPoint {
+    /// World `[x, y, z]` perch surface (strictly above local ground).
+    pub at: [f32; 3],
+    /// Facing yaw in Engine degrees (`0` faces `+Z`, `90` faces `+X`).
+    pub yaw_deg: f32,
+    /// Usable ledge/capstone footprint radius (m).
+    pub radius_m: f32,
+}
+
 /// One stepped geothermal basin in a `SteamingTerraces` pocket, shared between
 /// terrain shaping (`areas`), Engine water filling (`land`), and travertine rim
 /// rock/steam placement (`pockets`).
@@ -310,42 +322,82 @@ impl PlannedPocket {
         self.center_y - 1.72
     }
 
-    /// Canonical stepped basins for `SteamingTerraces`, spaced so each basin
-    /// holds a watertight travertine rim around its own Engine water surface.
-    pub fn terrace_basins(&self) -> [TerraceBasin; 5] {
+    /// Canonical 7 wider overlapping stepped crescent basins for `SteamingTerraces`,
+    /// ordered highest to lowest so each upper scalloped travertine rim cascades
+    /// directly into the turquoise pool below it.
+    pub fn terrace_basins(&self) -> [TerraceBasin; 7] {
         let cy = self.center_y;
         [
             TerraceBasin {
-                local: [-4.6, -10.4],
-                radii: [4.6, 3.8],
-                water_y: cy + 1.48,
+                local: [-1.8, -12.4],
+                radii: [6.4, 4.3],
+                water_y: cy + 2.02,
                 steam: true,
             },
             TerraceBasin {
-                local: [5.6, -6.4],
-                radii: [4.5, 3.7],
-                water_y: cy + 0.74,
+                local: [5.2, -7.8],
+                radii: [6.2, 4.2],
+                water_y: cy + 1.34,
                 steam: true,
             },
             TerraceBasin {
-                local: [-1.8, -0.4],
-                radii: [5.2, 4.1],
-                water_y: cy + 0.0,
+                local: [-6.4, -4.6],
+                radii: [6.0, 4.1],
+                water_y: cy + 0.68,
                 steam: true,
             },
             TerraceBasin {
-                local: [5.6, 5.6],
-                radii: [4.6, 3.7],
-                water_y: cy - 0.74,
+                local: [0.2, -0.4],
+                radii: [7.2, 4.7],
+                water_y: cy + 0.04,
                 steam: true,
             },
             TerraceBasin {
-                local: [-3.8, 9.6],
-                radii: [4.2, 3.4],
-                water_y: cy - 1.42,
+                local: [5.8, 4.4],
+                radii: [6.2, 4.1],
+                water_y: cy - 0.60,
+                steam: true,
+            },
+            TerraceBasin {
+                local: [-5.0, 6.2],
+                radii: [6.0, 4.0],
+                water_y: cy - 1.22,
+                steam: true,
+            },
+            TerraceBasin {
+                local: [0.6, 10.6],
+                radii: [5.8, 3.8],
+                water_y: cy - 1.80,
                 steam: false,
             },
         ]
+    }
+
+    /// Canonical elevated roost/perch points derived from this pocket's tall
+    /// monoliths (`UpdraftMonoliths` sheared column tops).
+    pub fn perches(&self, height: &dyn Fn(f32, f32) -> f32) -> Vec<PerchPoint> {
+        use std::f32::consts::{PI, TAU};
+        match self.spec.kind {
+            PocketKind::UpdraftMonoliths => {
+                let col_r = 8.4f32;
+                let mut out = Vec::with_capacity(8);
+                for i in 0..8 {
+                    let a = i as f32 * TAU / 8.0 + PI / 8.0;
+                    let pt = self.world_xz(a.cos() * col_r, a.sin() * col_r);
+                    let gy = height(pt[0], pt[1]);
+                    let base_scale = 1.18 + (i % 3) as f32 * 0.10;
+                    let top_y = gy - 0.06 + 2.966 * base_scale;
+                    let yaw_deg = (a.to_degrees() + self.spec.yaw_deg + 180.0).rem_euclid(360.0);
+                    out.push(PerchPoint {
+                        at: [pt[0], top_y, pt[1]],
+                        yaw_deg,
+                        radius_m: 0.92,
+                    });
+                }
+                out
+            }
+            _ => Vec::new(),
+        }
     }
 
     /// Shape terrain height `h` at `(x, z)` smoothly; returns `h` unchanged at `u >= 1.0`.
@@ -385,28 +437,28 @@ impl PlannedPocket {
                 let frac = sf - idx;
                 let step_t = (idx + smoothstep(0.76, 1.0, frac)) / steps as f32;
                 let mut target = self.center_y + drop_m * (0.5 - step_t);
-                // Sculpt watertight concave scalloped travertine basins so Engine's real Water
-                // holds stepped pools cleanly flush behind crusted travertine rims.
+                // Sculpt watertight concave scalloped travertine basins from lowest to
+                // highest so each upper basin's rim cascades directly over the lower pool.
                 if self.spec.kind == PocketKind::SteamingTerraces {
-                    for (bi, b) in self.terrace_basins().into_iter().enumerate() {
+                    for (bi, b) in self.terrace_basins().into_iter().enumerate().rev() {
                         let rx = (lx - b.local[0]) / b.radii[0];
                         let rz = (lz - b.local[1]) / b.radii[1];
                         let ang = rz.atan2(rx);
                         let scallop = 1.0 + 0.06 * (ang * 3.0 + bi as f32 * 1.1).sin();
                         let e = rx.hypot(rz) / scallop;
-                        if e < 1.36 {
-                            let floor_y = b.water_y - 0.88;
-                            let rim_y = b.water_y + 0.28;
+                        if e < 1.30 {
+                            let floor_y = b.water_y - 0.85;
+                            let rim_y = b.water_y + 0.26;
                             let basin_y = if e < 0.88 {
-                                let k = smoothstep(0.50, 0.88, e);
+                                let k = smoothstep(0.48, 0.88, e);
                                 floor_y + (b.water_y - 0.14 - floor_y) * k
                             } else if e < 1.08 {
-                                let k = smoothstep(0.88, 1.04, e);
+                                let k = smoothstep(0.88, 1.03, e);
                                 (b.water_y - 0.14) + (rim_y - (b.water_y - 0.14)) * k
                             } else {
                                 rim_y
                             };
-                            let bw = 1.0 - smoothstep(1.06, 1.36, e);
+                            let bw = 1.0 - smoothstep(1.05, 1.30, e);
                             target = target + (basin_y - target) * bw;
                         }
                     }
@@ -746,6 +798,26 @@ impl PocketPlan {
             }
         }
         None
+    }
+
+    /// Canonical elevated perch points within `radius_m` of `at`.
+    pub fn perches_near(
+        &self,
+        at: P2,
+        radius_m: f32,
+        height: &dyn Fn(f32, f32) -> f32,
+    ) -> Vec<PerchPoint> {
+        let mut out = Vec::new();
+        for p in &self.pockets {
+            if dist(at, p.spec.at) <= radius_m + p.spec.radius_m * p.spec.aspect.max(1.0) {
+                for perch in p.perches(height) {
+                    if dist(at, [perch.at[0], perch.at[2]]) <= radius_m {
+                        out.push(perch);
+                    }
+                }
+            }
+        }
+        out
     }
 }
 
@@ -1141,5 +1213,80 @@ fn plan_wayfinding(
     WayfindingPlan {
         signposts,
         milestones,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn synthetic_pocket(kind: PocketKind, terrain: PocketTerrain) -> PlannedPocket {
+        let spec = PocketSpec {
+            id: format!("test_{kind:?}"),
+            name: "Test Pocket".into(),
+            kind,
+            at: [100.0, 200.0],
+            radius_m: 26.0,
+            aspect: 1.25,
+            yaw_deg: 25.0,
+            seed: 61204,
+            terrain,
+            ground: PocketGround {
+                paint: PocketPaint::Gravel,
+                paint_strength: 0.9,
+                clear_trees_m: 24.0,
+                suppress_grass: 0.5,
+                suppress_wild: 0.5,
+                suppress_cliffs: true,
+            },
+            air: None,
+            audio: None,
+            discoverable: true,
+            lore: None,
+        };
+        let reach = 40.0;
+        PlannedPocket {
+            bbox: [100.0 - reach, 200.0 - reach, 100.0 + reach, 200.0 + reach],
+            center_y: 12.0,
+            spec,
+        }
+    }
+
+    #[test]
+    fn updraft_monoliths_perches_are_elevated_above_ground() {
+        let pk = synthetic_pocket(PocketKind::UpdraftMonoliths, PocketTerrain::Pad { blend: 1.0 });
+        let h = |_: f32, _: f32| 12.0f32;
+        let perches = pk.perches(&h);
+        assert_eq!(perches.len(), 8);
+        for p in &perches {
+            let gy = h(p.at[0], p.at[2]);
+            assert!(
+                p.at[1] > gy + 2.5,
+                "monolith perch y={} must sit well above ground y={gy}",
+                p.at[1]
+            );
+            assert!(p.radius_m >= 0.7);
+        }
+    }
+
+    #[test]
+    fn steaming_terraces_has_seven_descending_basins() {
+        let pk = synthetic_pocket(
+            PocketKind::SteamingTerraces,
+            PocketTerrain::Terrace {
+                steps: 6,
+                drop_m: 4.2,
+            },
+        );
+        let basins = pk.terrace_basins();
+        assert_eq!(basins.len(), 7);
+        for w in basins.windows(2) {
+            assert!(
+                w[0].water_y > w[1].water_y,
+                "basins must descend monotonically: {} > {}",
+                w[0].water_y,
+                w[1].water_y
+            );
+        }
     }
 }

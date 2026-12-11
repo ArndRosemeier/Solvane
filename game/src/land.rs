@@ -168,7 +168,7 @@ pub struct LandLoader {
     prepared: Option<Kept>,
     pocket_assets: Option<crate::pockets::PocketAssets>,
     habitat_models: Option<crate::habitat_pockets::HabitatModels>,
-    camp_props: Option<BTreeMap<&'static str, PreparedMesh>>,
+    camp_props: Option<BTreeMap<&'static str, Vec<PreparedMesh>>>,
     models: Option<Models>,
     pieces: Option<PieceSpawner>,
     stats: Option<LandStats>,
@@ -212,7 +212,7 @@ impl LandLoader {
 
     /// Take the background-prepared camp stage `.glb` props once the loading
     /// thread has finished (`LandLoader::step` returned `Some`).
-    pub fn take_camp_props(&mut self) -> Option<BTreeMap<&'static str, PreparedMesh>> {
+    pub fn take_camp_props(&mut self) -> Option<BTreeMap<&'static str, Vec<PreparedMesh>>> {
         self.camp_props.take()
     }
 
@@ -547,7 +547,7 @@ pub fn compile_gpu_scatter(
     or_into(
         &mut out,
         ScatterKind::Twig,
-        &["moss_hollow", "wildfire_ash"],
+        &["moss_hollow", "wildfire_ash", "pocket_ash_soft"],
     );
 
     if out.len() > MAX_SCATTER_RULES {
@@ -978,6 +978,7 @@ impl Looks {
             ("granite", "granite", 2.4, 0.88),
             ("bedded_limestone", "bedded_limestone", 2.2, 0.86),
             ("red_sandstone", "red_sandstone", 2.4, 0.88),
+            ("sandstone_boulder", "sandstone_boulder", 1.35, 0.88),
         ] {
             layers.insert(
                 name.to_string(),
@@ -2417,12 +2418,13 @@ fn lay_camp(w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS], worn: f32) {
 struct PocketLayers {
     scorched: usize,
     ash: usize,
-    ash_floor: Option<usize>,
     travertine: usize,
     moss_hollow: usize,
     alkali: usize,
     gravel: usize,
     trodden: usize,
+    mud: usize,
+    turf: Option<usize>,
 }
 
 impl PocketLayers {
@@ -2436,13 +2438,14 @@ impl PocketLayers {
         };
         Ok(Self {
             scorched: find("scorched_earth")?,
-            ash: find("wildfire_ash")?,
-            ash_floor: pal.index_of("ash_floor"),
+            ash: find("pocket_ash_soft")?,
             travertine: find("travertine")?,
             moss_hollow: find("moss_hollow")?,
             alkali: find("alkali_crust")?,
             gravel: find("gravel")?,
             trodden: find("trodden_earth")?,
+            mud: find("mud")?,
+            turf: pal.index_of("turf"),
         })
     }
 }
@@ -2462,37 +2465,82 @@ fn lay_pocket(
     }
     match kind {
         PocketPaint::Ash => {
-            // Multi-scale organic FBM blend across dark soot (`scorched_earth`),
-            // coarse charcoal debris (`wildfire_ash`, 6.8 m tile), and soft wind-blown
-            // pale wood-ash drifts (`ash_floor`) so wide slopes never show periodic tiling.
-            let macro_n = (0.5 + 0.5 * noise::fbm2(61206, x * 0.055, z * 0.055, 3)).clamp(0.0, 1.0);
-            let drift_n =
-                (0.5 + 0.5 * noise::fbm2(61219, x * 0.11 + 7.3, z * 0.11 - 4.1, 3)).clamp(0.0, 1.0);
-            let soot_share = 0.36 + 0.28 * (1.0 - macro_n);
-            let pale_share = if layers.ash_floor.is_some() {
-                0.08 + 0.20 * (macro_n * 0.6 + drift_n * 0.4)
-            } else {
-                0.0
-            };
-            let ash_share = (1.0 - soot_share - pale_share).max(0.15);
-            let norm = soot_share + pale_share + ash_share;
-            w[layers.scorched] += k * (soot_share / norm);
+            // Soft powdery grey-black wood ash (`pocket_ash_soft`, pocket-only — zero
+            // cobble/gravel stones!), bare scorched earth (`trodden_earth`) peeking through,
+            // and returning pioneer green (`moss_hollow`/`turf`) along the outer burn margins.
+            let n1 = (0.5 + 0.5 * noise::fbm2(61206, x * 0.085, z * 0.085, 3)).clamp(0.0, 1.0);
+            let n2 =
+                (0.5 + 0.5 * noise::fbm2(61219, x * 0.16 + 7.3, z * 0.16 - 4.1, 3)).clamp(0.0, 1.0);
+            let earth_share = (0.14 + 0.26 * (1.0 - n1)).clamp(0.10, 0.40);
+            let edge_green = ((0.82 - k) / 0.45).clamp(0.0, 1.0) * (0.28 + 0.52 * n2);
+            let ash_share = (1.0 - earth_share - edge_green).max(0.28);
+            let norm = ash_share + earth_share + edge_green;
             w[layers.ash] += k * (ash_share / norm);
-            if let Some(af) = layers.ash_floor {
-                w[af] += k * (pale_share / norm);
-            }
-        }
-        _ => {
-            let idx = match kind {
-                PocketPaint::Scorched => layers.scorched,
-                PocketPaint::Ash => layers.ash,
-                PocketPaint::Travertine => layers.travertine,
-                PocketPaint::MossHollow => layers.moss_hollow,
-                PocketPaint::Gravel => layers.gravel,
-                PocketPaint::Alkali => layers.alkali,
-                PocketPaint::Trodden => layers.trodden,
+            w[layers.trodden] += k * (earth_share / norm);
+            let green_idx = if n2 > 0.52 {
+                layers.turf.unwrap_or(layers.moss_hollow)
+            } else {
+                layers.moss_hollow
             };
-            w[idx] += k;
+            w[green_idx] += k * (edge_green / norm);
+        }
+        PocketPaint::Alkali => {
+            // Multi-scale irregular alkali crust broken up by windblown dust (`trodden_earth`),
+            // dark damp mud patches (`mud`), and sparse mineral grit (`gravel`).
+            let n1 = (0.5 + 0.5 * noise::fbm2(61205, x * 0.09, z * 0.09, 3)).clamp(0.0, 1.0);
+            let n2 =
+                (0.5 + 0.5 * noise::fbm2(61233, x * 0.20 - 3.1, z * 0.20 + 5.7, 3)).clamp(0.0, 1.0);
+            let mud_share = ((n2 - 0.58) * 1.15).clamp(0.0, 0.34);
+            let dust_share = ((0.44 - n1) * 0.85).clamp(0.0, 0.28);
+            let grit_share = ((n1 - 0.68) * 0.55).clamp(0.0, 0.14);
+            let crust_share = (1.0 - mud_share - dust_share - grit_share).max(0.36);
+            let norm = crust_share + mud_share + dust_share + grit_share;
+            w[layers.alkali] += k * (crust_share / norm);
+            w[layers.mud] += k * (mud_share / norm);
+            w[layers.trodden] += k * (dust_share / norm);
+            w[layers.gravel] += k * (grit_share / norm);
+        }
+        PocketPaint::Scorched => {
+            // Raw broken crater walls: fractured earth (`trodden_earth`), damp crater-wall
+            // `mud`, and rocky `gravel` talus streaked with scorched charcoal (never flat black!).
+            let n1 = (0.5 + 0.5 * noise::fbm2(61201, x * 0.11, z * 0.11, 3)).clamp(0.0, 1.0);
+            let n2 =
+                (0.5 + 0.5 * noise::fbm2(61277, x * 0.22 + 4.2, z * 0.22 - 2.9, 3)).clamp(0.0, 1.0);
+            let earth_share = 0.30 + 0.24 * n1;
+            let gravel_share = 0.20 + 0.22 * n2;
+            let mud_share = 0.12 + 0.12 * (1.0 - n2);
+            let scorch_share = 0.18 + 0.16 * (1.0 - n1);
+            let norm = earth_share + gravel_share + mud_share + scorch_share;
+            w[layers.trodden] += k * (earth_share / norm);
+            w[layers.gravel] += k * (gravel_share / norm);
+            w[layers.mud] += k * (mud_share / norm);
+            w[layers.scorched] += k * (scorch_share / norm);
+        }
+        PocketPaint::MossHollow => {
+            // Wet muddy peat margin & damp humus patches breaking up the pool edge.
+            let n1 = (0.5 + 0.5 * noise::fbm2(61203, x * 0.14, z * 0.14, 3)).clamp(0.0, 1.0);
+            let mud_share = (0.20 + 0.42 * (k * k) * (0.45 + 0.55 * n1)).clamp(0.15, 0.62);
+            let moss_share = (1.0 - mud_share).max(0.35);
+            let norm = mud_share + moss_share;
+            w[layers.moss_hollow] += k * (moss_share / norm);
+            w[layers.mud] += k * (mud_share / norm);
+        }
+        PocketPaint::Gravel => {
+            // Overgrown stone court & gravel: patchy moss & turf creeping through joints.
+            let n1 = (0.5 + 0.5 * noise::fbm2(61204, x * 0.18, z * 0.18, 3)).clamp(0.0, 1.0);
+            let moss_share = ((n1 - 0.38) * 0.85).clamp(0.0, 0.44);
+            let turf_share = ((0.35 - n1) * 0.65).clamp(0.0, 0.24);
+            let gravel_share = (1.0 - moss_share - turf_share).max(0.42);
+            let norm = gravel_share + moss_share + turf_share;
+            w[layers.gravel] += k * (gravel_share / norm);
+            w[layers.moss_hollow] += k * (moss_share / norm);
+            w[layers.turf.unwrap_or(layers.moss_hollow)] += k * (turf_share / norm);
+        }
+        PocketPaint::Travertine => {
+            w[layers.travertine] += k;
+        }
+        PocketPaint::Trodden => {
+            w[layers.trodden] += k;
         }
     }
 }
