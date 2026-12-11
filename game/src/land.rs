@@ -2465,8 +2465,7 @@ fn lay_pocket(
             // Multi-scale organic FBM blend across dark soot (`scorched_earth`),
             // coarse charcoal debris (`wildfire_ash`, 6.8 m tile), and soft wind-blown
             // pale wood-ash drifts (`ash_floor`) so wide slopes never show periodic tiling.
-            let macro_n =
-                (0.5 + 0.5 * noise::fbm2(61206, x * 0.055, z * 0.055, 3)).clamp(0.0, 1.0);
+            let macro_n = (0.5 + 0.5 * noise::fbm2(61206, x * 0.055, z * 0.055, 3)).clamp(0.0, 1.0);
             let drift_n =
                 (0.5 + 0.5 * noise::fbm2(61219, x * 0.11 + 7.3, z * 0.11 - 4.1, 3)).clamp(0.0, 1.0);
             let soot_share = 0.36 + 0.28 * (1.0 - macro_n);
@@ -2587,25 +2586,28 @@ fn lay_habitat(
 /// The sets a town paints with: streets, trodden earth and ruts.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct TownSets {
-    road: usize,
+    /// Paved and gravel streets: a set without loose stones (the palette
+    /// sees to it, `Palette::streets_without_stones`).
+    street: usize,
     earth: usize,
     mud: usize,
 }
 
 impl TownSets {
-    /// In the region's own sets where it has a recipe: its road, and where it
+    /// In the region's own sets where it has a recipe: its town street (its
+    /// `town_street`, else its road's set without loose stones), and where it
     /// names a `town_earth`, that and its ruts (else grey earth and mud).
     fn of(roles: Option<[usize; recipes::ROLES]>) -> TownSets {
         let Some(r) = roles else {
             return TownSets {
-                road: 4,
+                street: 4,
                 earth: recipes::EARTH,
                 mud: recipes::MUD,
             };
         };
         let own = r[recipes::TOWN_EARTH] != recipes::EARTH;
         TownSets {
-            road: r[recipes::ROAD],
+            street: r[recipes::TOWN_STREET],
             earth: r[recipes::TOWN_EARTH],
             mud: if own { r[recipes::RUTS] } else { recipes::MUD },
         }
@@ -2625,7 +2627,7 @@ fn lay_town(
     for v in w.iter_mut() {
         *v *= rest;
     }
-    w[sets.road] += road;
+    w[sets.street] += road;
     w[3] += field;
     w[sets.earth] += earth;
     w[sets.mud] += mud;
@@ -3893,12 +3895,15 @@ mod tests {
         let town = TownSets::of(crags);
         assert_eq!(pal.sets[town.earth].set, "red_earth");
         assert_eq!(pal.sets[town.mud].set, "red_ruts");
-        assert_eq!(pal.sets[town.road].set, "red_track");
+        assert_eq!(pal.sets[town.street].set, "red_track");
+        // The crags' road has loose stones; their town streets do not.
+        assert!(pal.sets[crags.unwrap()[recipes::ROAD]].stones.is_some());
+        assert!(pal.sets[town.street].stones.is_none());
         let pine = TownSets::of(pal.roles[region("oakhaven_the_pineward_march")]);
         assert_eq!((pine.earth, pine.mud), (recipes::EARTH, recipes::MUD));
         let patch = TownSets::of(None);
         assert_eq!(
-            (patch.road, patch.earth, patch.mud),
+            (patch.street, patch.earth, patch.mud),
             (4, recipes::EARTH, recipes::MUD)
         );
     }
