@@ -98,13 +98,13 @@ const LOW_ROCK_M: f32 = 0.6;
 /// levels and what of it is solid).
 type ModelSets = Vec<(String, bool, Vec<(Vec<LodLevel>, Footing)>)>;
 /// What the land keeps from the loading thread until the stream is made.
-type Kept = (Looks, Vec<(Mesh, Place)>, Option<GroundLayers>);
+type Kept = (Looks, Vec<BridgeParts>, Option<GroundLayers>);
 
 /// What the loading thread makes: everything that needs no `World`.
 struct Prepared {
     looks: Looks,
     models: ModelSets,
-    bridges: Vec<(Mesh, Place)>,
+    bridges: Vec<BridgeParts>,
     ground_layers: Option<GroundLayers>,
     pocket_assets: Option<crate::pockets::PocketAssets>,
     habitat_models: Option<crate::habitat_pockets::PreparedHabitatModels>,
@@ -1418,8 +1418,8 @@ pub struct Land {
     /// Registered LOD models for streamed habitat pocket placement.
     habitat_models: Option<crate::habitat_pockets::HabitatModels>,
     pub models: Models,
-    /// Bridge meshes and their places, spawned by the tile that holds them.
-    bridges: Vec<(Mesh, Place)>,
+    /// Bridges, spawned whole by the tile that holds their middle.
+    bridges: Vec<BridgeParts>,
     /// Scattered trees and rocks stop walkers (Engine solids on each tile).
     solid: bool,
     /// Per region with a recipe: its ground roles' places in the palette.
@@ -2056,13 +2056,11 @@ impl Land {
             )?;
         }
         // The bridges whose middle lies in this tile.
-        for (mesh, place) in &self.bridges {
-            if place.position.x >= min.x
-                && place.position.x < max.x
-                && place.position.z >= min.y
-                && place.position.z < max.y
-            {
-                tile.spawn_solid(mesh.clone(), *place);
+        for (middle, parts) in &self.bridges {
+            if middle[0] >= min.x && middle[0] < max.x && middle[1] >= min.y && middle[1] < max.y {
+                for (mesh, place) in parts {
+                    tile.spawn_solid(mesh.clone(), *place);
+                }
             }
         }
         Ok(())
@@ -2885,52 +2883,180 @@ impl WorldGenerator for Land {
     }
 }
 
-/// A stone bridge at every road crossing the map calls a bridge: a deck
-/// across the river and its banks, level with the road, with parapets.
-pub fn bridges(c: &Continent, looks: &Looks) -> EngineResult<Vec<(Mesh, Place)>> {
+/// A bridge's parts and the point that decides which tile spawns it.
+pub type BridgeParts = ([f32; 2], Vec<(Mesh, Place)>);
+
+/// Deck thickness under its top, m.
+const DECK_DEPTH_M: f32 = 0.8;
+/// How far a deck runs on past its ends onto the road, m.
+const DECK_OVERRUN_M: f32 = 0.6;
+
+/// A stone bridge at every bridge the land makes ([`Continent::bridges`]):
+/// the deck follows the road from bank to bank (its ends are the road, so
+/// they rest on the ground by construction, `every_bridge_rests_on_its_banks`
+/// checks it), with parapets, a stone abutment under each end filling the
+/// bank down into the ground, and piers in the water. Each part is its own
+/// convex piece, so the body made from its hull is exact: walkers stand on
+/// the deck, not on a hull over the parapets.
+pub fn bridges(c: &Continent, looks: &Looks) -> EngineResult<Vec<BridgeParts>> {
+    let stone = rgb(176, 166, 148);
     let mut out = vec![];
-    for road in &c.roads {
-        for (at, river) in &road.bridges {
-            let r = &c.rivers[*river];
-            // The road's way here: its nearest segment.
-            let k = (1..road.line.len())
-                .min_by(|&a, &b| {
-                    let d = |i: usize| (road.line[i][0] - at[0]).hypot(road.line[i][1] - at[1]);
-                    d(a).total_cmp(&d(b))
-                })
-                .unwrap_or(1);
-            let (a, b) = (road.line[k - 1], road.line[k]);
-            let yaw = (b[0] - a[0]).atan2(b[1] - a[1]).to_degrees();
-            let near = c.river_at(at[0], at[1]);
-            let surface = near.map_or(0.0, |n| n.surface);
-            let deck = c
-                .road_at(at[0], at[1])
-                .map_or(surface + 1.2, |n| n.height)
-                .max(surface + 1.0);
-            let length = r.width_m + 2.0 * 6.0 + 8.0;
-            let width = road.width_m + 1.0;
-            let mut m = Mesh::new();
-            let stone = rgb(176, 166, 148);
-            // Deck, parapets, and piers in the water every 12 m.
-            m.add_box((0.0, -0.35, 0.0), (width, 0.7, length), stone)?;
+    for b in &c.bridges {
+        let mut parts = vec![];
+        let w = b.width_m;
+        let n = b.deck.len();
+        // Deck and parapets, one run per stretch of road.
+        for k in 1..n {
+            let (p0, p1) = (b.deck[k - 1], b.deck[k]);
+            let l = (p1[0] - p0[0]).hypot(p1[2] - p0[2]);
+            if l < 0.05 {
+                continue;
+            }
+            let yaw = (p1[0] - p0[0]).atan2(p1[2] - p0[2]).to_degrees();
+            let rise = p1[1] - p0[1];
+            let z0 = if k == 1 { -DECK_OVERRUN_M } else { -0.2 };
+            let z1 = if k == n - 1 {
+                l + DECK_OVERRUN_M
+            } else {
+                l + 0.2
+            };
+            let top = |z: f32| rise * z / l;
+            let place = Place::new(p0[0], p0[1], p0[2]).with_yaw_deg(yaw);
+            let mut deck = Mesh::new();
+            sloped_block(
+                &mut deck,
+                [-w * 0.5, w * 0.5],
+                [z0, z1],
+                [top(z0), top(z1)],
+                DECK_DEPTH_M,
+                0.0,
+                stone,
+            )?;
+            parts.push((looks.finish(deck, "ashlar")?, place));
             for side in [-1.0f32, 1.0] {
-                m.add_box(
-                    (side * (width * 0.5 - 0.2), 0.35, 0.0),
-                    (0.4, 0.7, length),
+                let x = side * (w * 0.5 - 0.2);
+                let mut wall = Mesh::new();
+                sloped_block(
+                    &mut wall,
+                    [x - 0.2, x + 0.2],
+                    [z0, z1],
+                    [top(z0), top(z1)],
+                    0.0,
+                    0.75,
                     stone,
                 )?;
+                parts.push((looks.finish(wall, "ashlar")?, place));
             }
-            let piers = (r.width_m / 12.0).floor() as i32;
-            for i in 0..piers {
-                let z = (i as f32 - (piers - 1) as f32 * 0.5) * 12.0;
-                let h = deck - surface + 4.0;
-                m.add_box((0.0, -h * 0.5 - 0.7, z), (width * 0.9, h, 1.6), stone)?;
-            }
-            let mesh = looks.finish(m, "ashlar")?;
-            out.push((mesh, Place::new(at[0], deck, at[1]).with_yaw_deg(yaw)));
         }
+        let length = b.length();
+        let water_edge = c.rivers[b.river].width_m * 0.5;
+        // Abutments: from each end in to the water's edge, under the deck,
+        // down past the lowest ground under them.
+        let wet = |d: f32| {
+            let p = b.deck_at(d);
+            c.river_at(p[0], p[2])
+                .is_some_and(|r| r.river == b.river && r.distance < water_edge)
+        };
+        let mut dry = [0.0f32, length];
+        for (e, dir) in [(0usize, 1.0f32), (1, -1.0)] {
+            let mut d = dry[e];
+            while (0.0..=length).contains(&d) && !wet(d) {
+                d += dir * 0.5;
+            }
+            dry[e] = d.clamp(0.0, length);
+        }
+        for (from, to) in [(-DECK_OVERRUN_M, dry[0]), (dry[1], length + DECK_OVERRUN_M)] {
+            if to - from < 0.5 {
+                continue;
+            }
+            let (a, e) = (b.deck_at(from.max(0.0)), b.deck_at(to.min(length)));
+            let l = (e[0] - a[0]).hypot(e[2] - a[2]).max(0.5);
+            let yaw = (e[0] - a[0]).atan2(e[2] - a[2]).to_degrees();
+            let mut low = f32::MAX;
+            for i in 0..=8 {
+                let p = b.deck_at(from + (to - from) * i as f32 / 8.0);
+                for side in [-0.5f32, 0.5] {
+                    let yawr = yaw.to_radians();
+                    let (sx, sz) = (yawr.cos(), -yawr.sin());
+                    low = low.min(c.height(p[0] + sx * side * w, p[2] + sz * side * w));
+                }
+            }
+            let place = Place::new(a[0], a[1], a[2]).with_yaw_deg(yaw);
+            let tops = [-DECK_DEPTH_M + 0.3, e[1] - a[1] - DECK_DEPTH_M + 0.3];
+            let depth = (a[1].max(e[1]) - low + 1.0).max(1.5);
+            let mut m = Mesh::new();
+            sloped_block(
+                &mut m,
+                [-w * 0.5 - 0.4, w * 0.5 + 0.4],
+                [0.0, l],
+                tops,
+                depth,
+                0.0,
+                stone,
+            )?;
+            parts.push((looks.finish(m, "ashlar")?, place));
+        }
+        // Piers in the water, evenly, no span longer than 12 m.
+        let wet_len = dry[1] - dry[0];
+        let piers = (wet_len / 12.0).ceil() as i32 - 1;
+        for i in 1..=piers {
+            let d = dry[0] + wet_len * i as f32 / (piers + 1) as f32;
+            let p = b.deck_at(d);
+            let q = b.deck_at((d + 0.5).min(length));
+            let yaw = (q[0] - p[0]).atan2(q[2] - p[2]).to_degrees();
+            let h = p[1] - DECK_DEPTH_M + 0.2 - (b.bed - 0.6);
+            let mut m = Mesh::new();
+            m.add_box((0.0, -h * 0.5, 0.0), (w * 0.9, h, 1.6), stone)?;
+            let place = Place::new(p[0], p[1] - DECK_DEPTH_M + 0.2, p[2]).with_yaw_deg(yaw);
+            parts.push((looks.finish(m, "ashlar")?, place));
+        }
+        let mid = b.deck_at(length * 0.5);
+        out.push(([mid[0], mid[2]], parts));
     }
     Ok(out)
+}
+
+/// A block whose top slopes along +Z: across `x`, along `z`, top at
+/// `top[0]` and `top[1]` at the two ends (local heights), reaching `below`
+/// under the top and `above` over it. Planar faces, convex.
+fn sloped_block(
+    m: &mut Mesh,
+    x: [f32; 2],
+    z: [f32; 2],
+    top: [f32; 2],
+    below: f32,
+    above: f32,
+    color: Color,
+) -> EngineResult<()> {
+    let y = |k: usize, up: bool| if up { top[k] + above } else { top[k] - below };
+    // Same corner order and faces as `Mesh::add_box`.
+    let corners = [
+        Vec3::new(x[0], y(0, false), z[0]),
+        Vec3::new(x[1], y(0, false), z[0]),
+        Vec3::new(x[1], y(0, true), z[0]),
+        Vec3::new(x[0], y(0, true), z[0]),
+        Vec3::new(x[0], y(1, false), z[1]),
+        Vec3::new(x[1], y(1, false), z[1]),
+        Vec3::new(x[1], y(1, true), z[1]),
+        Vec3::new(x[0], y(1, true), z[1]),
+    ];
+    let mut ids = vec![];
+    for c in corners {
+        let id = m.add_point(c)?;
+        m.set_point_color(id, color)?;
+        ids.push(id);
+    }
+    for f in [
+        [0, 3, 2, 1],
+        [4, 5, 6, 7],
+        [0, 1, 5, 4],
+        [3, 7, 6, 2],
+        [0, 4, 7, 3],
+        [1, 2, 6, 5],
+    ] {
+        m.add_quad(ids[f[0]], ids[f[1]], ids[f[2]], ids[f[3]])?;
+    }
+    Ok(())
 }
 
 /// Puts the area's pieces into the world one group at a time (a landmark, a

@@ -68,7 +68,10 @@ pub struct Levels {
     pub soundtrack: f32,
     /// Bards' songs (yours and your friends').
     pub bard: f32,
-    /// Bands playing in towns and inns.
+    /// Was the town bands' level. No bands play since 0.254 (Arnd's NPC
+    /// rule, data/townsfolk.json): read so older options files still load,
+    /// never written again.
+    #[serde(skip_serializing)]
     pub musicians: f32,
     /// Fights, steps, spells, doors: the world's sounds.
     pub effects: f32,
@@ -177,6 +180,7 @@ pub enum Action {
     Gate,
     ActionBars,
     SwitchBar,
+    Lantern,
     Ability(u8),
 }
 
@@ -205,6 +209,7 @@ impl Action {
             Action::Gate,
             Action::ActionBars,
             Action::SwitchBar,
+            Action::Lantern,
         ];
         v.extend((1..=SLOTS as u8).map(Action::Ability));
         v
@@ -233,6 +238,7 @@ impl Action {
             Action::Gate => "gate".into(),
             Action::ActionBars => "action_bars".into(),
             Action::SwitchBar => "switch_bar".into(),
+            Action::Lantern => "lantern".into(),
             Action::Ability(n) => format!("ability_{n}"),
         }
     }
@@ -260,6 +266,7 @@ impl Action {
             Action::Gate => "Gate (GM)".into(),
             Action::ActionBars => "Action bars".into(),
             Action::SwitchBar => "Switch bar".into(),
+            Action::Lantern => "Belt lantern".into(),
             Action::Ability(n) => format!("Ability {n}"),
         }
     }
@@ -287,6 +294,7 @@ impl Action {
             Action::Gate => Key::G,
             Action::ActionBars => Key::N,
             Action::SwitchBar => Key::X,
+            Action::Lantern => Key::L,
             Action::Ability(n) => match n {
                 1 => Key::Digit1,
                 2 => Key::Digit2,
@@ -514,12 +522,11 @@ impl Options {
 
 impl Levels {
     /// The levels by name (for checks and the screen).
-    pub fn named(&self) -> [(&'static str, f32); 7] {
+    pub fn named(&self) -> [(&'static str, f32); 6] {
         [
             ("master", self.master),
             ("soundtrack", self.soundtrack),
             ("bard", self.bard),
-            ("musicians", self.musicians),
             ("effects", self.effects),
             ("ambience", self.ambience),
             ("interface", self.interface),

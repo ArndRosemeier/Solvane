@@ -695,7 +695,7 @@ pub fn spawn(
             host.start_patrol(
                 first + i,
                 p,
-                |x, z| floor(x, z, None),
+                &floor,
                 |m| life_look(looks, m),
             )?;
         }

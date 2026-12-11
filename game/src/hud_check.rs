@@ -66,7 +66,7 @@ impl HudCheck {
                 let kit = Kit::new(*class, *people, *level);
                 match host.join_as(*name, kit, at, p.yaw_deg) {
                     Ok(c) => self.companions.push(c),
-                    Err(e) => eprintln!("solvane: hud demo: {name} could not join: {e}"),
+                    Err(e) => crate::glog!("solvane: hud demo: {name} could not join: {e}"),
                 }
             }
             for (creature, a, s) in FOES {
@@ -77,7 +77,7 @@ impl HudCheck {
                 ];
                 match host.spawn_mob(creature, p.kit.level, at, p.yaw_deg + 180.0, usize::MAX, 0) {
                     Ok(u) => self.foes.push(u),
-                    Err(e) => eprintln!("solvane: hud demo: no {creature}: {e}"),
+                    Err(e) => crate::glog!("solvane: hud demo: no {creature}: {e}"),
                 }
             }
             out.push(Intent::TabTarget);
