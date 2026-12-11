@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.248 (2026-12-11)
+- **A town's video memory really comes back** (Engine 0.270): the laptop run on 0.247 still held some 2.4 GB of mesh memory after Valenport left. The cause was that town houses are LOD sets, and those went into shared blocks. They now get blocks for their own square kilometre. The card's memory is also handed out in blocks of at most 64 MiB instead of 512, so a freed block goes back to the driver. The `gpu memory` log line now also counts every buffer, texture and memory block (`all: ...`). To confirm on the laptop: the Valenport to Oakhaven gate run.
+
 ## 0.247 (2026-12-11)
 - **Less video memory for meshes, and a town's memory goes back to the card** (Engine 0.269): meshes take about a quarter less GPU memory (smaller vertices, same picture), and mesh memory is kept in blocks per square kilometre, so when a town leaves (0.246) its blocks are freed instead of staying held by a few meshes from elsewhere. The `gpu memory` line in the log now also shows the driver's own figure (`driver: X of Y MiB budget`) and splits meshes into geometry and instances. Still to confirm on the laptop: the Valenport to Oakhaven gate run should end near an Oakhaven start's memory.
 
