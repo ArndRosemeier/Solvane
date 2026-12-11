@@ -52,6 +52,10 @@ still load and play, unheard, so a missing file still fails. Do not mute in any 
   `slow` job when the ci workflow is started by hand. Verify runs (`tools/verify.py`) are slow
   too and run by hand. Run them when you change what they cover. A slow suite never starts on
   its own (no push or path triggers): only by hand.
+- **CI builds the game's crates at opt-level 0** (`solvane_rules` at 1, dependencies at 3) and
+  checks out only what the tests read (no people bases, world bible or calibration shots). A test
+  that reads a new file outside that checkout fails in CI: add its folder to the sparse list in
+  `ci.yml`. A test that is slow at opt-level 0 is slow: make it lighter or `#[ignore = "slow"]`.
 
 ## Never design a 3D scene without a reference
 

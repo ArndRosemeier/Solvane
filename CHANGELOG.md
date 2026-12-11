@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.266 (2026-12-11)
+- **CI is quick again** (Arnd: CI times had crept up to 4 to 8 minutes a run; the tests themselves take under a minute). CI builds the game's own crates at opt-level 0 (they are rebuilt every run; the rules stay at 1 so the balance pins run as before) and checks out only what the tests read (no world bible, no calibration shots or references). A run without an Engine pin bump takes about 3 minutes, with one about 4. AGENTS.md says what this means for new tests.
+
 ## 0.265 (2026-12-11)
 - **Vendors and a trading window** (Arnd: "lets introduce what is missing. Also a trading UI ... a really high quality standard"; "Trading window is also needed for player to player trading"). See `systems/TRADE.md`.
   - **16 vendors** stand at smithies, market stalls and workshops in Valenport, Brambleford, Grom-Vash, Oakhaven and Millwright's Crossing: smiths (weapons, shields, mail and plate, and they mend), outfitters (cloth, leather, cloaks, the Traveller's Satchel), bowyers, provisioners (torches, lanterns, bags) and curio dealers (wands, orbs, holy symbols, totems, jewellery). Each is dressed for the trade with a plain idle and has a painted portrait.
