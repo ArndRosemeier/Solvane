@@ -1748,9 +1748,14 @@ impl Land {
                         .map_or(0.0, |l| l.talus)
                         .max(c.cut_talus(x, z));
                     let outcrop = recipe.map_or(0.0, |r| r.outcrop_rocks);
-                    let outcrop = if outcrop > 0.0 { outcrop * c.outcrop_at(region, x, z) } else { 0.0 };
+                    let outcrop = if outcrop > 0.0 {
+                        outcrop * c.outcrop_at(region, x, z)
+                    } else {
+                        0.0
+                    };
                     (
-                        (recipe.map_or(0.0, |r| r.talus_rocks) * smoothstep(0.05, 0.6, talus)).max(outcrop),
+                        (recipe.map_or(0.0, |r| r.talus_rocks) * smoothstep(0.05, 0.6, talus))
+                            .max(outcrop),
                         if sand {
                             ["sand_block", "sand_slab", "sand_block", "sand_boulder"]
                         } else {
@@ -2475,11 +2480,23 @@ fn lay_habitat(
         HabitatPaint::MossHollow => layers.moss_hollow.or_else(|| role(recipes::BANK)),
         HabitatPaint::Mud => layers.mud.or_else(|| role(recipes::BANK)),
         HabitatPaint::TroddenEarth => role(recipes::TOWN_EARTH).or(layers.trodden),
-        HabitatPaint::RiverStones => layers.river_stones.or(layers.gravel).or_else(|| role(recipes::TALUS)),
+        HabitatPaint::RiverStones => layers
+            .river_stones
+            .or(layers.gravel)
+            .or_else(|| role(recipes::TALUS)),
         HabitatPaint::Gravel => layers.gravel.or_else(|| role(recipes::TALUS)),
-        HabitatPaint::ForestLitter => layers.pine_litter.or_else(|| role(recipes::SCRUB)).or_else(|| role(recipes::FLOOR)),
-        HabitatPaint::MeadowGlade => layers.clover_meadow.or(layers.turf).or_else(|| role(recipes::FLOOR)),
-        HabitatPaint::RedDust => layers.red_earth.or(layers.red_sand).or_else(|| role(recipes::TOWN_EARTH)),
+        HabitatPaint::ForestLitter => layers
+            .pine_litter
+            .or_else(|| role(recipes::SCRUB))
+            .or_else(|| role(recipes::FLOOR)),
+        HabitatPaint::MeadowGlade => layers
+            .clover_meadow
+            .or(layers.turf)
+            .or_else(|| role(recipes::FLOOR)),
+        HabitatPaint::RedDust => layers
+            .red_earth
+            .or(layers.red_sand)
+            .or_else(|| role(recipes::TOWN_EARTH)),
         HabitatPaint::RegionTalus => role(recipes::TALUS).or(layers.gravel),
         HabitatPaint::RegionBank => role(recipes::BANK).or(layers.trodden),
         HabitatPaint::RegionFloor => role(recipes::FLOOR).or(layers.turf),
@@ -2803,7 +2820,9 @@ impl WorldGenerator for Land {
         }
         if let (Some(layers), Some((kind, strength))) = (
             self.habitat_layers,
-            self.habitat_pockets.as_ref().and_then(|hp| hp.paint_at(x, z)),
+            self.habitat_pockets
+                .as_ref()
+                .and_then(|hp| hp.paint_at(x, z)),
         ) {
             lay_habitat(&mut w, layers, region_roles, kind, strength);
         }

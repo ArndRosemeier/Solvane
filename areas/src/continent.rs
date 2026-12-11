@@ -1017,7 +1017,8 @@ impl Continent {
         if t <= 0.0 {
             return f32::MIN;
         }
-        let top = self.shape(x, z).max(20.0) * (0.55 + 0.35 * (fbm2(s ^ 9, x / 60.0, z / 60.0, 1) * 0.5 + 0.5));
+        let top = self.shape(x, z).max(20.0)
+            * (0.55 + 0.35 * (fbm2(s ^ 9, x / 60.0, z / 60.0, 1) * 0.5 + 0.5));
         let floor = (0.6 + dc * 0.08).max(-35.0);
         floor + (top - floor) * t
     }
@@ -1497,7 +1498,11 @@ impl Continent {
         let sea_face = if self.grid.sample(&self.ragged, x, z) > 0.0 && h < 120.0 {
             let e = 6.0;
             let d = |dx: f32, dz: f32| (self.height(x + dx, z + dz) - h).abs() / e;
-            smoothstep(0.9, 1.6, d(e, 0.0).max(d(-e, 0.0)).max(d(0.0, e)).max(d(0.0, -e)))
+            smoothstep(
+                0.9,
+                1.6,
+                d(e, 0.0).max(d(-e, 0.0)).max(d(0.0, e)).max(d(0.0, -e)),
+            )
         } else {
             0.0
         };
@@ -1524,11 +1529,11 @@ impl Continent {
                         }
                         _ => 0.0,
                     };
-                    let cliff =
-                        lf.cliff
-                            .max(face)
-                            .max(smoothstep(g.steep[1] * 0.8, g.steep[1], slope))
-                            .max(sea_face);
+                    let cliff = lf
+                        .cliff
+                        .max(face)
+                        .max(smoothstep(g.steep[1] * 0.8, g.steep[1], slope))
+                        .max(sea_face);
                     let talus = (lf
                         .talus
                         .powf(0.7)

@@ -76,6 +76,7 @@ pub mod sounds;
 pub mod soundtrack;
 pub mod space;
 pub mod swim_check;
+pub mod target_mark;
 pub mod title;
 pub mod top_bar;
 pub mod town_cats;
