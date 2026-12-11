@@ -162,10 +162,20 @@ fn main() -> EngineResult<()> {
         .sum();
     let (speed, height) = (num("CONT_SPEED", 40.0), num("CONT_HEIGHT", 8.0));
     let hour = num("CONT_HOUR", 15.5);
+    let quality = match setting("CONT_QUALITY")
+        .as_deref()
+        .map(str::to_ascii_lowercase)
+        .as_deref()
+    {
+        Some("low") => Quality::Low,
+        Some("medium") => Quality::Medium,
+        Some("ultra") => Quality::Ultra,
+        _ => Quality::High,
+    };
     let settings = Settings::default()
         .window(WIDTH, HEIGHT)
         .vsync(false)
-        .quality(Quality::High);
+        .quality(quality);
     let out = root().join("../../target/continent");
     std::fs::create_dir_all(&out).ok();
     let mut log = std::fs::File::create(out.join("frames.csv")).map_err(bad)?;
@@ -185,9 +195,10 @@ fn main() -> EngineResult<()> {
     // continent region's own, following the camera. CONT_AIR=off: none.
     let light = solvane_game::look::LightFile::load(&root().join("../../data/looks/light.json"))
         .map_err(bad)?;
-    let weather_file =
+    let mut weather_file =
         solvane_game::weather::WeatherFile::load(&data.join("world/veridia/weather.json"))
             .map_err(bad)?;
+    weather_file.resolve_places(&c.map).map_err(bad)?;
     let weather_override = solvane_game::weather::WeatherOverride::from_env().map_err(bad)?;
     let mut weather_sys = solvane_game::weather::WeatherSystem::new(weather_file, weather_override);
     let suncoast_light = light.region("suncoast_downs").map_err(bad)?.clone();
@@ -378,6 +389,14 @@ fn main() -> EngineResult<()> {
             )?;
             world.report("weather", wx.state.report_label());
             world.report("weather_rain", wx.state.sky.rain);
+            world.report("weather_outdoor_rain", wx.state.outdoor_rain);
+            world.report(
+                "weather_spot",
+                wx.state.active_spot.as_deref().unwrap_or("none"),
+            );
+            world.report("weather_lightning", world.lightning_level());
+            world.report("weather_lightning_peak", weather_sys.peak_lightning_level());
+            world.report("weather_lightning_strikes", weather_sys.lightning_strikes());
             world.report("weather_wetness", world.wetness());
             world.report("weather_star_ash", wx.state.star_ash_intensity);
             world.report("weather_meteors", wx.active_meteors as u32);
