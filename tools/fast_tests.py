@@ -25,8 +25,8 @@ from concurrent.futures import ThreadPoolExecutor
 CRATES = ["solvane_rules", "solvane_sim", "solvane_coop", "solvane_areas", "solvane_game", "solvane_song"]
 LIMIT_S = 0.100
 # CI's build: the game's crates (rebuilt every run) and Engine with its wgpu (rebuilt whenever
-# the pin moves, nearly every merge) at opt-level 0, half the compile time; the rules stay at 1
-# (Cargo.toml). Other dependencies keep opt-level 3 and come from the cache.
+# the pin moves, nearly every merge) at opt-level 0, half the compile time.
+# Other dependencies keep opt-level 3 and come from the cache.
 FAST_BUILD = [
     "profile.dev.opt-level=0",
     "profile.dev.package.engine.opt-level=0",
@@ -66,6 +66,21 @@ def run(name: str, exe: str, cwd: str):
     return name, p.returncode, p.stdout, time.monotonic() - start
 
 
+def alone(exe: str, cwd: str, test: str) -> float:
+    """A test run again on its own, in a new process: its own time, fixtures included, without
+    what the first test of a binary or a cold disk cache added to it in the full run."""
+    env = dict(os.environ, RUSTC_BOOTSTRAP="1", CARGO_MANIFEST_DIR=cwd)
+    out = subprocess.run(
+        [exe, "--exact", test, "--test-threads=1", "-Z", "unstable-options", "--report-time"],
+        cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+    ).stdout
+    for line in out.splitlines():
+        m = LINE.match(line)
+        if m and m.group(1) == test and m.group(3):
+            return float(m.group(3))
+    return float("inf")
+
+
 def main() -> int:
     opt1 = "--opt1" in sys.argv[1:]
     bins = build(opt1)
@@ -75,7 +90,7 @@ def main() -> int:
     start = time.monotonic()
     failed, over, count, times = [], [], 0, []
     with ThreadPoolExecutor(1) as pool:
-        for name, code, out, secs in pool.map(lambda b: run(*b), bins):
+        for (name, exe, cwd), (_, code, out, secs) in zip(bins, pool.map(lambda b: run(*b), bins)):
             for line in out.splitlines():
                 m = LINE.match(line)
                 if not m or m.group(2) == "ignored":
@@ -84,10 +99,13 @@ def main() -> int:
                 if m.group(3):
                     times.append((float(m.group(3)), m.group(1)))
                 if m.group(3) and float(m.group(3)) > LIMIT_S:
-                    over.append((float(m.group(3)), m.group(1), name))
+                    over.append((float(m.group(3)), m.group(1), name, exe, cwd))
             if code != 0:
                 failed.append(name)
                 print(f"--- {name} failed:\n{out}")
+    # Over the limit in the full run: judged by a run on its own (as Engine's tools/test.py does).
+    over = [(alone(exe, cwd, test), test, name) for _, test, name, exe, cwd in over]
+    over = [o for o in over if o[0] > LIMIT_S]
     total = time.monotonic() - start
     print(f"fast tests: {count} in {len(bins)} binaries, {total:.1f} s (budget {BUDGET_S:.0f} s)")
     for secs, test in sorted(times, reverse=True)[:3]:
