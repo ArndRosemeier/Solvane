@@ -143,7 +143,8 @@
     },
     "procedural_price_mult": 4.0,
     "ilvl": "region_band",
-    "note": "Loom-Forged vendors (Valenport, Cinderwick, capitals) carry 6 procedural items rolled with the region's bias at the region's level band, rerolled every Solvanic day (72 real minutes). Common goods never run out. No seasons in v1."
+    "note": "Loom-Forged vendors (Valenport, Cinderwick, capitals) carry 6 procedural items rolled with the region's bias at the region's level band, rerolled every Solvanic day (72 real minutes). Common goods never run out. No seasons in v1.",
+    "bag_name": "Traveller's Satchel"
   },
   "inventory": {
     "backpack_slots": 16,
@@ -221,5 +222,92 @@
     "indoors": true,
     "per_party": 1,
     "note": "Pitched out of combat with one Kindling bundle; lasts 120 s; resting regeneration × campfire_mult (combat.json) for everyone within 6 m. Works in dungeons. No cooldown, but no hostile may be awake within 15 m. 04's 30–60 s recovery is canonical (06's 30–45 s is corrected)."
+  },
+  "trades": {
+    "note": "What each kind of vendor sells (rules/src/trade.rs). `wares`: item kinds (items.json bases' `kind`) the vendor makes or stocks; each Solvanic day it lays out `count` of them, Common, at item levels across its region's band (map.json regions' `levels`), and they are gone once sold until the next day. In a capital, a trade with `loom_forged` also carries vendors.procedural_stock Loom-Forged pieces (vendors.procedural_rarity, at vendors.procedural_price_mult). `bags`: a plain vendor bag (inventory.bag_sizes.vendor cells) at prices.bag, which never runs out. `repairs`: mends worn gear at prices.repair_full. Every vendor buys anything but quest things, at sell_ratio. A person in quests.json becomes a vendor by naming a trade.",
+    "smith": {
+      "name": "Smith",
+      "wares": [
+        "sword",
+        "axe",
+        "mace",
+        "hammer",
+        "club",
+        "dagger",
+        "spear",
+        "polearm",
+        "scimitar",
+        "rapier",
+        "shield",
+        "chain",
+        "plate"
+      ],
+      "count": 10,
+      "loom_forged": true,
+      "bags": false,
+      "repairs": true
+    },
+    "outfitter": {
+      "name": "Outfitter",
+      "wares": [
+        "cloth",
+        "leather",
+        "cloak",
+        "fist"
+      ],
+      "count": 10,
+      "loom_forged": true,
+      "bags": true,
+      "repairs": false
+    },
+    "bowyer": {
+      "name": "Bowyer and Woodwright",
+      "wares": [
+        "bow",
+        "crossbow",
+        "quiver",
+        "thrown",
+        "staff",
+        "tonfa"
+      ],
+      "count": 8,
+      "loom_forged": false,
+      "bags": false,
+      "repairs": false
+    },
+    "provisioner": {
+      "name": "Provisioner",
+      "wares": [
+        "torch",
+        "lantern",
+        "lightstone"
+      ],
+      "count": 6,
+      "loom_forged": false,
+      "bags": true,
+      "repairs": false
+    },
+    "curios": {
+      "name": "Curio Dealer",
+      "wares": [
+        "wand",
+        "elemental_orb",
+        "holy_symbol",
+        "primal_totem",
+        "jewelry",
+        "scepter",
+        "censer",
+        "meditation_beads",
+        "instrument",
+        "ley_compass",
+        "battle_talisman",
+        "bone_reliquary",
+        "venom_satchel"
+      ],
+      "count": 10,
+      "loom_forged": true,
+      "bags": false,
+      "repairs": false
+    }
   }
 }

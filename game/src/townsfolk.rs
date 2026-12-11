@@ -26,6 +26,7 @@ use crate::towns::Planned;
 use actors_core::ClipLibraryClips;
 use engine::prelude::*;
 use engine::settlement::town::{BuildingKind, FixtureKind, TownPlan};
+use engine::settlement::town_wall;
 use engine::townsfolk::plan_yaw_deg;
 use serde::Deserialize;
 use solvane_rules::quests::{Person, QuestBook};
@@ -51,6 +52,26 @@ pub struct GiverLook {
     pub pose: String,
 }
 
+/// Where a town's guards stand (`data/townsfolk.json` watch).
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct WatchPost {
+    /// `gates` (every gate of the town's wall, just inside, facing out) or
+    /// a post as the quests' people have (`market`, `inn`, `hall`, `well`...).
+    pub at: String,
+    /// Guards there: 1 stands at the post, 2 stand either side of it.
+    pub n: usize,
+}
+
+/// A town's watch: who keeps it and where they stand.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Watch {
+    /// `bestiary.json` creature (a humanoid of the town's faction).
+    pub creature: String,
+    pub posts: Vec<WatchPost>,
+}
+
 /// `data/townsfolk.json`.
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
@@ -64,6 +85,10 @@ pub struct FolkSpec {
     /// Stances: name -> the clip it plays (one still idle each).
     pub poses: BTreeMap<String, String>,
     pub givers: BTreeMap<String, GiverLook>,
+    /// Town guards per map place id: they meet players by standing with
+    /// their faction and fight the foes that come into the town.
+    #[serde(default)]
+    pub watch: BTreeMap<String, Watch>,
 }
 
 impl FolkSpec {
@@ -86,6 +111,13 @@ impl FolkSpec {
             }
             if g.wear.is_empty() {
                 return Err(format!("giver {id}: wears nothing"));
+            }
+        }
+        for (town, w) in &self.watch {
+            for p in &w.posts {
+                if !(1..=2).contains(&p.n) {
+                    return Err(format!("watch {town}: {} guards at {}: 1 or 2", p.n, p.at));
+                }
             }
         }
         Ok(())
@@ -124,6 +156,122 @@ pub fn post_spot(plan: &TownPlan, post: &str) -> Option<[f64; 3]> {
     post_spot_raw(plan, post).map(|s| clear_spot(plan, s))
 }
 
+/// How far inside a gate its guards stand, past the swing of its leaves, m.
+const GATE_IN_M: f64 = 6.0;
+
+/// Where a town's guards stand: feet (x, z) and the plan yaw each faces,
+/// and the middle and reach of the town they keep. An error names a post
+/// the town has not got.
+#[allow(clippy::type_complexity)]
+pub fn watch_places(
+    plan: &TownPlan,
+    town: &str,
+    w: &Watch,
+    taken: &[[f64; 2]],
+) -> Result<(Vec<([f64; 2], f64)>, [f64; 2], f64), String> {
+    let mut out: Vec<([f64; 2], f64)> = vec![];
+    // Two either side of a spot, `half` metres off its middle, as it faces.
+    let mut stand = |s: [f64; 3], n: usize, half: f64| {
+        let (sx, sz) = (-s[2].sin(), s[2].cos());
+        if n == 1 {
+            out.push(([s[0], s[1]], s[2]));
+        } else {
+            for k in [-1.0, 1.0] {
+                out.push(([s[0] + sx * half * k, s[1] + sz * half * k], s[2]));
+            }
+        }
+    };
+    for p in &w.posts {
+        if p.at == "gates" {
+            let gates = plan
+                .wall
+                .as_ref()
+                .map(|w| w.gates.as_slice())
+                .unwrap_or(&[]);
+            if gates.is_empty() {
+                return Err(format!("townsfolk.json watch {town}: no gates (no wall)"));
+            }
+            let wall = plan.wall.as_ref().expect("gates come from a wall");
+            for g in gates {
+                // Inside the gate, past the leaves that swing in, facing out
+                // along the road, on either edge of the way: seen from the
+                // gateway, not hidden behind an open leaf or a tower.
+                let (dx, dz) = (g.angle.cos(), g.angle.sin());
+                let (sx, sz) = (-g.angle.sin(), g.angle.cos());
+                let side = (g.half - 0.8).max(1.0);
+                for k in [-1.0, 1.0].into_iter().take(p.n) {
+                    let k = if p.n == 1 { 0.0 } else { k };
+                    // Deeper in while the wall or a tower stands there.
+                    let mut back = GATE_IN_M + g.half;
+                    let at = |back: f64| {
+                        let (x, z) = (g.x - dx * back, g.z - dz * back);
+                        [x + sx * side * k, z + sz * side * k]
+                    };
+                    while town_wall::wall_blocks(wall, at(back)[0], at(back)[1], 0.8) {
+                        back += 1.0;
+                        if back > 40.0 {
+                            return Err(format!(
+                                "townsfolk.json watch {town}: no room inside a gate"
+                            ));
+                        }
+                    }
+                    let a = at(back);
+                    stand([a[0], a[1], g.angle], 1, 0.0);
+                }
+            }
+        } else {
+            let s = post_spot(plan, &p.at)
+                .ok_or_else(|| format!("townsfolk.json watch {town}: no {} there", p.at))?;
+            stand(s, p.n, 1.4);
+        }
+    }
+    // Out of a war town's duelling arena (its sand and terraces): a guard
+    // in it steps out to its rim, still facing the way it did.
+    if let Some(ar) = plan.fortress.as_ref().and_then(|f| f.arena.as_ref()) {
+        let rim = ar.floor + ar.tiers as f64 * ar.tread + 1.5;
+        for (a, _) in &mut out {
+            let (dx, dz) = (a[0] - ar.x, a[1] - ar.z);
+            let d = dx.hypot(dz);
+            if d < rim {
+                let (ux, uz) = if d > 1e-6 {
+                    (dx / d, dz / d)
+                } else {
+                    (1.0, 0.0)
+                };
+                a[0] = ar.x + ux * rim;
+                a[1] = ar.z + uz * rim;
+            }
+        }
+    }
+    // Off the named people's posts (and whoever talks to them): a guard
+    // there steps back, behind where it faces.
+    for (a, yaw) in &mut out {
+        for _ in 0..4 {
+            if taken
+                .iter()
+                .all(|t| (a[0] - t[0]).hypot(a[1] - t[1]) >= 3.0)
+            {
+                break;
+            }
+            a[0] -= yaw.cos() * 2.5;
+            a[1] -= yaw.sin() * 2.5;
+        }
+    }
+    // The town reaches to its wall (which stands out from the houses), and
+    // past its farthest guard.
+    let c = plan.centre;
+    let far = (out.iter())
+        .map(|(a, _)| (a[0] - c[0]).hypot(a[1] - c[1]))
+        .chain(
+            plan.wall
+                .iter()
+                .flat_map(|w| w.gates.iter())
+                .map(|g| (g.x - c[0]).hypot(g.z - c[1])),
+        )
+        .fold(plan.radius, f64::max);
+    Ok((out, c, far + 12.0))
+}
+
 /// Where someone talking to a person at `spot` stands: this far in front.
 pub const TALK_FRONT_M: f64 = 2.2;
 
@@ -160,12 +308,13 @@ fn clear_spot(plan: &TownPlan, spot: [f64; 3]) -> [f64; 3] {
 }
 
 fn post_spot_raw(plan: &TownPlan, post: &str) -> Option<[f64; 3]> {
+    let (kind, nth) = solvane_rules::quests::post_kind(post)?;
     let c = plan.centre;
     let near_centre = |x: f64, z: f64| (x - c[0]).hypot(z - c[1]);
     let building = |kind: BuildingKind| {
-        let b = (plan.buildings.iter())
-            .filter(|b| b.kind == kind)
-            .min_by(|a, b| near_centre(a.cx, a.cz).total_cmp(&near_centre(b.cx, b.cz)))?;
+        let mut all: Vec<_> = plan.buildings.iter().filter(|b| b.kind == kind).collect();
+        all.sort_by(|a, b| near_centre(a.cx, a.cz).total_cmp(&near_centre(b.cx, b.cz)));
+        let b = all.get(nth - 1)?;
         // Out before the door, a little to its side, facing the street.
         let [x, z, yaw] = b.door;
         let (side_x, side_z) = (-yaw.sin(), yaw.cos());
@@ -176,14 +325,14 @@ fn post_spot_raw(plan: &TownPlan, post: &str) -> Option<[f64; 3]> {
         ])
     };
     let fixture = |kind: FixtureKind| {
-        let f = (plan.fixtures.iter())
-            .filter(|f| f.kind == kind)
-            .min_by(|a, b| near_centre(a.x, a.z).total_cmp(&near_centre(b.x, b.z)))?;
+        let mut all: Vec<_> = plan.fixtures.iter().filter(|f| f.kind == kind).collect();
+        all.sort_by(|a, b| near_centre(a.x, a.z).total_cmp(&near_centre(b.x, b.z)));
+        let f = all.get(nth - 1)?;
         // Beside it, facing away from it (towards whoever comes to talk).
         let (dx, dz) = (f.yaw.cos(), f.yaw.sin());
         Some([f.x - dz * 1.5, f.z + dx * 1.5, f.yaw + std::f64::consts::PI])
     };
-    match post {
+    match kind {
         "inn" => building(BuildingKind::Inn),
         "hall" => building(BuildingKind::Hall),
         "temple" => building(BuildingKind::Temple),
@@ -195,7 +344,7 @@ fn post_spot_raw(plan: &TownPlan, post: &str) -> Option<[f64; 3]> {
         "house" => building(BuildingKind::House),
         "well" => fixture(FixtureKind::Well),
         "stall" => fixture(FixtureKind::Stall),
-        "market" => {
+        "market" if nth == 1 => {
             // At the market's edge nearest a stall, facing the middle.
             let s = (plan.fixtures.iter())
                 .filter(|f| f.kind == FixtureKind::Stall)
@@ -211,7 +360,7 @@ fn post_spot_raw(plan: &TownPlan, post: &str) -> Option<[f64; 3]> {
             Some([x, z, (c[1] - z).atan2(c[0] - x)])
         }
         "gate" => {
-            let g = plan.wall.as_ref()?.gates.first()?;
+            let g = plan.wall.as_ref()?.gates.get(nth - 1)?;
             // Inside the gate, at the road's side, facing the road.
             let (dx, dz) = (g.angle.cos(), g.angle.sin());
             let (x, z) = (g.x - dx * 5.0 - dz * 2.6, g.z - dz * 5.0 + dx * 2.6);
@@ -245,17 +394,26 @@ pub struct Giver {
     pub town: String,
 }
 
+/// A town's watch to be put in the world: its guards' feet (x, z) and the
+/// plan yaw each faces, and the town it keeps.
+#[derive(Clone, Debug)]
+pub struct NewWatch {
+    pub town: String,
+    pub creature: String,
+    pub posts: Vec<([f64; 2], f64)>,
+    pub centre: [f64; 2],
+    pub radius: f64,
+}
+
 /// A drawn town waiting for its people to be dressed.
 struct Waiting {
     place: String,
-    people: String,
     planned: Arc<Planned>,
 }
 
 /// A quest person about to be put at their post (one a frame).
 struct Coming {
     person: Person,
-    people: String,
     town: String,
     feet: Vec3,
     yaw_deg: f32,
@@ -428,13 +586,18 @@ pub struct Folk {
     root: PathBuf,
     spec: Arc<FolkSpec>,
     book: Arc<QuestBook>,
-    /// People's models ready, per people.
+    /// Dressed models of the people with a function, per town drawn.
     giver_models: BTreeMap<String, Vec<BuiltGiver>>,
+    /// Towns whose people are being dressed (on a thread).
     building: BTreeMap<String, Receiver<Result<Built, String>>>,
     waiting: Vec<Waiting>,
     /// People on their way to their posts.
     coming: Vec<Coming>,
     givers: Vec<Giver>,
+    /// Towns whose watch was handed out (once: the guards stay with the
+    /// host, asleep while nobody is near), and watches not yet taken.
+    watched: BTreeSet<String>,
+    new_watches: Vec<NewWatch>,
     /// Seconds each people's persons took to dress (for the verify report).
     pub dressed_s: BTreeMap<String, f32>,
 }
@@ -451,6 +614,8 @@ impl Folk {
             waiting: vec![],
             coming: vec![],
             givers: vec![],
+            watched: BTreeSet::new(),
+            new_watches: vec![],
             dressed_s: BTreeMap::new(),
         })
     }
@@ -462,6 +627,22 @@ impl Folk {
     /// A town was drawn: its people with a function stand at their posts as
     /// soon as they are dressed. A town with nobody in it dresses nothing.
     pub fn town_drawn(&mut self, place: &str, planned: Arc<Planned>) -> Result<(), String> {
+        if let Some(w) = self.spec.watch.get(place) {
+            if self.watched.insert(place.to_string()) {
+                let taken: Vec<[f64; 2]> = (self.book.people_of(place))
+                    .filter_map(|p| post_spot(&planned.plan, &p.post))
+                    .map(|s| [s[0], s[1]])
+                    .collect();
+                let (posts, centre, radius) = watch_places(&planned.plan, place, w, &taken)?;
+                self.new_watches.push(NewWatch {
+                    town: place.to_string(),
+                    creature: w.creature.clone(),
+                    posts,
+                    centre,
+                    radius,
+                });
+            }
+        }
         if self.book.people_of(place).next().is_none() {
             return Ok(());
         }
@@ -469,13 +650,13 @@ impl Folk {
         let people = self.spec.peoples.get(&culture).cloned().ok_or_else(|| {
             format!("townsfolk.json: no people dresses the people of {culture} towns ({place})")
         })?;
-        if !self.giver_models.contains_key(&people) && !self.building.contains_key(&people) {
+        // Only this town's people are dressed: each is a full character
+        // (about half a gigabyte while dressed), and a people's towns hold
+        // a dozen and more of them between vendors and quest givers.
+        if !self.giver_models.contains_key(place) && !self.building.contains_key(place) {
             let (tx, rx) = channel();
             let (root, spec) = (self.root.clone(), self.spec.clone());
-            let givers: Vec<Person> = (self.book.all_people())
-                .filter(|p| p.people == people)
-                .cloned()
-                .collect();
+            let givers: Vec<Person> = self.book.people_of(place).cloned().collect();
             let who = people.clone();
             std::thread::Builder::new()
                 .name(format!("townsfolk {people}"))
@@ -484,11 +665,10 @@ impl Folk {
                     let _ = tx.send(build(root, spec, who, givers));
                 })
                 .map_err(|e| e.to_string())?;
-            self.building.insert(people.clone(), rx);
+            self.building.insert(place.to_string(), rx);
         }
         self.waiting.push(Waiting {
             place: place.to_string(),
-            people,
             planned,
         });
         Ok(())
@@ -512,15 +692,15 @@ impl Folk {
                 )),
             }
         }
-        for (p, r) in done {
-            self.building.remove(&p);
+        for (place, r) in done {
+            self.building.remove(&place);
             let built = r.map_err(EngineError::InvalidValue)?;
             self.dressed_s.insert(built.people.clone(), built.seconds);
-            self.giver_models.insert(built.people, built.givers);
+            self.giver_models.insert(place, built.givers);
         }
         let mut i = 0;
         while i < self.waiting.len() {
-            if self.giver_models.contains_key(&self.waiting[i].people) {
+            if self.giver_models.contains_key(&self.waiting[i].place) {
                 let w = self.waiting.remove(i);
                 self.put_out(w, ground)?;
             } else {
@@ -537,7 +717,7 @@ impl Folk {
     /// Puts a quest person at their post.
     fn stand_giver(&mut self, world: &mut World, c: Coming) -> EngineResult<()> {
         let p = &c.person;
-        let models = self.giver_models.get(&c.people);
+        let models = self.giver_models.get(&c.town);
         let g = models
             .and_then(|m| m.iter().find(|g| g.id == p.id))
             .ok_or_else(|| EngineError::InvalidValue(format!("{} was not dressed", p.id)))?;
@@ -584,7 +764,6 @@ impl Folk {
             let (x, z) = (spot[0] as f32, spot[1] as f32);
             self.coming.push(Coming {
                 person: p,
-                people: w.people.clone(),
                 town: w.place.clone(),
                 feet: Vec3::new(x, ground(x, z), z),
                 yaw_deg: plan_yaw_deg(spot[2]),
@@ -602,6 +781,14 @@ impl Folk {
             world.despawn(g.entity);
         }
         self.givers.retain(|g| g.town != place);
+        // Their dressed models go too; the town dresses them again when it comes back.
+        self.giver_models.remove(place);
+    }
+
+    /// Town watches whose posts were found since the last call: the host
+    /// puts their guards in the world (main.rs).
+    pub fn take_watches(&mut self) -> Vec<NewWatch> {
+        std::mem::take(&mut self.new_watches)
     }
 
     /// The people with a function standing in the world.
@@ -659,4 +846,68 @@ mod tests {
             }
         }
     }
+    /// Every town watch names a guard of the town's own faction and finds
+    /// all its posts in the town's plan; guards stand apart, in the town.
+    #[test]
+    #[ignore = "slow"]
+    fn every_town_watch_finds_its_posts() {
+        let spec = FolkSpec::load(&root()).unwrap();
+        let rules = solvane_rules::Rules::load(root().join("../data")).unwrap();
+        let map = WorldMap::load(&root().join("../data"), "veridia").unwrap();
+        let flat = |_: f64, _: f64| 0.0;
+        assert!(spec.watch.len() >= 5);
+        for (town, w) in &spec.watch {
+            let c = rules.creature(&w.creature).unwrap();
+            assert!(c.faction.is_some(), "{town}: {} has no faction", w.creature);
+            let place = (map.places.iter())
+                .find(|p| &p.id == town)
+                .expect("a map place");
+            let site = crate::towns::town_site(&map, place, &flat).expect("a town site");
+            let plan = engine::settlement::town::plan_town(&site);
+            let book =
+                QuestBook::load(root().join("../data/world/veridia/quests.json"), &rules).unwrap();
+            let taken: Vec<[f64; 2]> = (book.people_of(town))
+                .filter_map(|p| post_spot(&plan, &p.post))
+                .map(|s| [s[0], s[1]])
+                .collect();
+            let (posts, centre, radius) = watch_places(&plan, town, w, &taken).unwrap();
+            let want: usize = (w.posts.iter())
+                .map(|p| match p.at.as_str() {
+                    "gates" => p.n * plan.wall.as_ref().map_or(0, |w| w.gates.len()),
+                    _ => p.n,
+                })
+                .sum();
+            assert_eq!(posts.len(), want, "{town}");
+            assert!(radius > 30.0, "{town}: the watch keeps {radius:.0} m");
+            for (i, (a, _)) in posts.iter().enumerate() {
+                assert!((a[0] - centre[0]).hypot(a[1] - centre[1]) < radius);
+                if let Some(ar) = plan.fortress.as_ref().and_then(|f| f.arena.as_ref()) {
+                    let rim = ar.floor + ar.tiers as f64 * ar.tread;
+                    assert!(
+                        (a[0] - ar.x).hypot(a[1] - ar.z) > rim + 1.0,
+                        "{town}: a guard in the arena"
+                    );
+                }
+                if let Some(wall) = &plan.wall {
+                    assert!(
+                        !town_wall::wall_blocks(wall, a[0], a[1], 0.6),
+                        "{town}: a guard in the wall or a tower"
+                    );
+                }
+                for t in &taken {
+                    assert!(
+                        (a[0] - t[0]).hypot(a[1] - t[1]) >= 3.0,
+                        "{town}: a guard on a quest person's post"
+                    );
+                }
+                for (b, _) in &posts[i + 1..] {
+                    assert!(
+                        (a[0] - b[0]).hypot(a[1] - b[1]) > 1.5,
+                        "{town}: guards on top of each other"
+                    );
+                }
+            }
+        }
+    }
 }
+

@@ -894,6 +894,45 @@ fn folk_come(
     folk.town_drawn(id, planned).map_err(bad)
 }
 
+/// The camp of a town's watch: its guards at their posts, at the level
+/// the bestiary gives them, asleep while no player is near.
+fn watch_camp(
+    rules: &Rules,
+    w: &solvane_game::townsfolk::NewWatch,
+) -> Result<solvane_game::encounters::Camp, String> {
+    use solvane_game::encounters::{Camp, CampMob, TownWatch};
+    let level = rules
+        .creature(&w.creature)
+        .map_err(|e| e.to_string())?
+        .levels[0];
+    // The camp stands where its first guard does (a camp shot looks there).
+    let first = w.posts.first().map_or([0.0, 0.0], |p| p.0);
+    Ok(Camp {
+        id: format!("watch_{}", w.town),
+        name: format!("The watch of {}", w.town),
+        at: [first[0] as f32, first[1] as f32],
+        site: None,
+        y: None,
+        patrol: None,
+        sleeps: true,
+        active: Vec::new(),
+        named: Vec::new(),
+        watch: Some(TownWatch {
+            centre: [w.centre[0] as f32, w.centre[1] as f32],
+            radius: w.radius as f32,
+        }),
+        mobs: (w.posts.iter())
+            .map(|(at, yaw)| CampMob {
+                creature: w.creature.clone(),
+                level,
+                at: [(at[0] - first[0]) as f32, (at[1] - first[1]) as f32],
+                yaw_deg: engine::townsfolk::plan_yaw_deg(*yaw),
+                role: "guard".into(),
+            })
+            .collect(),
+    })
+}
+
 /// Where the frames that took too long are listed (in the folder the game runs from).
 const HITCH_LOG: &str = "hitch.log";
 
@@ -1455,6 +1494,24 @@ fn start_play(
         .iter()
         .map(|l| solvane_game::dungeon::DungeonProps::load(l, &root().join("assets/props")))
         .collect::<EngineResult<Vec<_>>>()?;
+    // The wonders (data/wonders.json): jellies, veins, wisps, glow-worms,
+    // built on a worker while the land loads, handed over behind the
+    // loading screen with the dungeons (wonders.rs).
+    let wonders_file =
+        solvane_game::wonders::WondersFile::load(&root().join("../data")).map_err(bad)?;
+    let wonders_job = {
+        let file = wonders_file.clone();
+        let warrens = continent.dungeons.clone();
+        std::thread::Builder::new()
+            .name("wonders".into())
+            .spawn(move || {
+                engine::parallel::background_thread();
+                solvane_game::wonders::prepare(&file, &warrens)
+            })
+            .map_err(|e| bad(format!("wonders thread: {e}")))?
+    };
+    let mut wonders_job = Some(wonders_job);
+    let mut wonders: Option<solvane_game::wonders::Wonders> = None;
     let portal_stone = Stone::load(&land::textures_dir())?;
     let creatures: Vec<String> = camps
         .iter()
@@ -1559,6 +1616,11 @@ fn start_play(
     let mut inn_step = 0u8;
     // SOLVANE_DEMO=quests: before a quest giver, hail, take the quest, the journal (quest_check.rs).
     let quest_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "quests");
+    // SOLVANE_DEMO=watch (with SOLVANE_START=<town>): before the first guard
+    // of the town's watch as soon as the watch stands (a look at the guards).
+    let watch_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "watch");
+    let mut watch_stood: Option<f32> = None;
+    let mut land_gap_told = false;
     // SOLVANE_DEMO=augments: the augment book opens, Searing goes on the
     // first ability, the old-and-new page, then the timed change (augment_ui.rs).
     let aug_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "augments");
@@ -1569,6 +1631,9 @@ fn start_play(
     let bars_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "bars");
     let mut bars_demo_from: Option<f32> = None;
     let mut quest_check = solvane_game::quest_check::QuestCheck::default();
+    // SOLVANE_DEMO=trade: before a vendor, open the wares, buy, sell, buy back (trade_check.rs).
+    let trade_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "trade");
+    let mut trade_check = solvane_game::trade_check::TradeCheck::default();
     // SOLVANE_DEMO=tree or fence: walk at the nearest trunk or fence (solids_check.rs).
     // Times the player was found inside a solid and put beside it.
     let mut stepped_out = 0u32;
@@ -1630,6 +1695,22 @@ fn start_play(
     let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
     host.set_quests(quest_book.clone());
     host.set_quest_places(quest_places(&continent.map, &quest_book)?);
+    // Every town's market: its region's level band, and whether it is a capital.
+    host.set_markets(
+        (continent.map.places.iter())
+            .filter(|p| p.culture.is_some())
+            .filter_map(|p| {
+                let r = continent.map.regions.iter().find(|r| r.id == p.region)?;
+                Some((
+                    p.id.clone(),
+                    solvane_rules::trade::Market {
+                        levels: r.levels,
+                        capital: p.size.as_deref() == Some("capital"),
+                    },
+                ))
+            })
+            .collect(),
+    );
     let mut folk = Folk::new(
         &root(),
         FolkSpec::load(&root()).map_err(bad)?,
@@ -1641,6 +1722,23 @@ fn start_play(
         rules,
         (continent.map.places.iter())
             .map(|p| (p.id.clone(), p.name.clone()))
+            .collect(),
+    )?;
+    // The Wonders of Veridia book (U, wonders_ui.rs).
+    let mut wonders_ui = solvane_game::wonders_ui::WondersUi::new(
+        &root().join("ui"),
+        wonders_file.kinds.keys().cloned(),
+        (continent.map.places.iter())
+            .map(|p| (p.id.clone(), p.name.clone()))
+            .chain(continent.dungeons.iter().map(|w| {
+                let name = continent
+                    .map
+                    .places
+                    .iter()
+                    .find(|p| p.id == w.id())
+                    .map_or_else(|| w.id().to_string(), |p| p.name.clone());
+                (w.id().to_string(), name)
+            }))
             .collect(),
     )?;
     // The augment book (K, augment_ui.rs).
@@ -2039,6 +2137,8 @@ fn start_play(
     let top_bar = TopBar::new(&root().join("ui"))?;
     // The cheat menu (Ctrl+Shift+F12, cheat_ui.rs): every testing power.
     let mut cheat_ui = CheatUi::new(std::path::PathBuf::from(HITCH_LOG));
+    // Its Library: the named items, mobs and abilities, from the rules as loaded.
+    let library = solvane_game::library::Library::build(rules);
     // SOLVANE_CHEAT_SHOT=player|world|logs: the menu open on that page (pictures).
     if let Some(page) = setting("SOLVANE_CHEAT_SHOT") {
         cheat_ui.show(&page).map_err(bad)?;
@@ -2098,6 +2198,8 @@ fn start_play(
         .as_ref()
         .map(|d| solvane_game::outfit::Wardrobe::new(d, rig.model.clone()));
     let mut inv_ui = InventoryUi::new(&root().join("ui"), item_looks.clone())?;
+    // Vendors' trading window (trade_ui.rs): the talk key by a vendor opens it.
+    let mut trade_ui = solvane_game::trade_ui::TradeUi::new(&root().join("ui"), item_looks.clone())?;
     // The world map (M) and the minimap: the land as far as the character
     // has charted it (systems/MAP.md). SOLVANE_MAP=open opens the map at
     // the start (shots), =<zoom> opens it that close (1..6).
@@ -2764,6 +2866,20 @@ fn start_play(
             world.report("planned_clashes", planned_clash_count);
             world.report("dungeon_lamps", lamps);
             world.report("dungeon_props", props);
+            if let Some(job) = wonders_job.take() {
+                let prepared = job
+                    .join()
+                    .map_err(|_| bad("the wonders thread panicked"))?
+                    .map_err(bad)?;
+                let w = solvane_game::wonders::Wonders::spawn(
+                    world,
+                    prepared,
+                    continent.dungeons.clone(),
+                )?;
+                charting.add_places(w.map_places());
+                world.report("wonders", w.sites.len());
+                wonders = Some(w);
+            }
             let b = world.spawn_animated_shared(
                 rig.model.clone(),
                 Place::new(feet0.x, feet0.y, feet0.z)
@@ -2845,9 +2961,26 @@ fn start_play(
         if shut_loot {
             loot_click.close();
         }
+        // And the trading window.
+        let shut_trade = esc && !shut_loot && trade_ui.open().is_some();
+        if shut_trade {
+            trade_ui.close();
+        }
+        // And a trade with another player (calls it off).
+        let shut_exchange =
+            esc && !shut_loot && !shut_trade && host.exchange(who).is_some();
+        if shut_exchange {
+            session.act(
+                &mut host,
+                who,
+                Intent::Exchange(solvane_game::host::ExchangeOp::Cancel),
+            );
+        }
         if character.is_some()
             && esc
             && !shut_loot
+            && !shut_trade
+            && !shut_exchange
             && (paused || !targeting)
             && !inv_ui.open
             && !quest_ui.open()
@@ -2883,6 +3016,8 @@ fn start_play(
                 && !hud_demo
                 && !portal_demo
                 && !quest_demo
+                && !watch_demo
+                && !trade_demo
                 && !aug_demo
                 && !bars_demo
                 && !inn_demo
@@ -3063,10 +3198,35 @@ fn start_play(
                 settings_from_bar = true;
                 prefs.borrow_mut().ui.show();
             }
+            // The talk key by a vendor opens their wares; by anyone else, a talk.
+            let vendor_near = (talk_near.as_deref())
+                .filter(|id| quest_book.person(id).is_some_and(|p| p.trade.is_some()));
+            if trade_ui.keys(&frame.input, frame.ui.ctx(), vendor_near, keys.get(Action::Talk))
+                && trade_ui.open().is_some()
+            {
+                inv_ui.open = false;
+                quest_ui.close_talk();
+            }
+            // By another player (and no townsperson), the talk key asks them to trade.
+            let player_near = talk_near
+                .is_none()
+                .then(|| player_near(&host, who))
+                .flatten();
+            if let Some(i) = trade_ui.exchange_keys(
+                &frame.input,
+                frame.ui.ctx(),
+                player_near,
+                host.exchange(who).is_some(),
+                keys.get(Action::Talk),
+            ) {
+                session.act(&mut host, who, i);
+            }
+            let speak_near = talk_near.as_deref().filter(|_| vendor_near.is_none());
+            wonders_ui.keys(&frame.input, frame.ui.ctx(), keys.get(Action::Wonders));
             for i in quest_ui.keys(
                 &frame.input,
                 frame.ui.ctx(),
-                talk_near.as_deref(),
+                speak_near,
                 keys.get(Action::Journal),
                 keys.get(Action::Talk),
             ) {
@@ -3137,7 +3297,12 @@ fn start_play(
                     i => session.act(&mut host, who, i),
                 }
             }
-            let scroll = frame.ui.ctx().input(|i| i.smooth_scroll_delta.y);
+            // (The cheat menu's Library takes the wheel while it is open.)
+            let scroll = if cheat_ui.open {
+                0.0
+            } else {
+                frame.ui.ctx().input(|i| i.smooth_scroll_delta.y)
+            };
             cam.distance = (cam.distance * (-scroll * 0.003).exp()).clamp(2.0, 14.0);
         }
 
@@ -3297,6 +3462,22 @@ fn start_play(
         // The towns' people with a function at their posts, where the host can find them.
         {
             folk.tick(world, &|x, z| continent.height(x, z))?;
+            // A drawn town's watch: its guards join the host's world once
+            // (a guest's host has them already) and sleep while nobody is near.
+            for w in folk.take_watches() {
+                if session.guest() || host.is_mirror() {
+                    continue;
+                }
+                let camp = watch_camp(rules, &w).map_err(bad)?;
+                solvane_game::camps::spawn(
+                    &mut host,
+                    vec![camp],
+                    &creature_models.looks,
+                    |x, z| continent.height(x, z),
+                    &camp_ground,
+                )
+                .map_err(bad)?;
+            }
             parts.mark(world, "townsfolk");
             for g in folk.givers() {
                 host.set_quest_person(&g.id, g.feet.to_array());
@@ -3307,6 +3488,56 @@ fn start_play(
                 .min_by(|a, b| a.0.total_cmp(&b.0))
                 .map(|(_, g)| g.id.clone());
             world.report("quest_givers", folk.givers().len());
+            let (guards, up) = (host.mobs())
+                .filter(|m| host.camps().get(m.camp).is_some_and(|c| c.watch.is_some()))
+                .fold((0u32, 0u32), |(n, up), m| (n + 1, up + u32::from(!m.gone)));
+            world.report("watch_guards", format!("{up} up of {guards}"));
+            if watch_demo {
+                // The nearest guard: a short step, on land already streamed in.
+                let first = (host.mobs())
+                    .filter(|m| !m.gone)
+                    .filter(|m| host.camps().get(m.camp).is_some_and(|c| c.watch.is_some()))
+                    .min_by(|a, b| {
+                        let d =
+                            |m: &solvane_game::host::Mob| Vec3::from_array(m.home).distance(feet);
+                        d(a).total_cmp(&d(b))
+                    })
+                    .map(|m| (m.home, m.home_yaw));
+                // Its fellow at the same post (within 8 m), if it has one:
+                // the player stands before the pair, so both are in view.
+                let home = first.map(|(home, _)| {
+                    let mate = (host.mobs())
+                        .filter(|m| !m.gone && m.home != home)
+                        .filter(|m| host.camps().get(m.camp).is_some_and(|c| c.watch.is_some()))
+                        .map(|m| m.home)
+                        .find(|h| Vec3::from_array(*h).distance(Vec3::from_array(home)) < 8.0);
+                    mate.map_or(home, |h| {
+                        [(home[0] + h[0]) / 2.0, home[1], (home[2] + h[2]) / 2.0]
+                    })
+                });
+                if let (None, Some((_, yaw)), Some(home)) = (watch_stood, first, home) {
+                    // In front of the post, facing it.
+                    let r = yaw.to_radians();
+                    let (x, z) = (home[0] + r.sin() * 8.0, home[2] + r.cos() * 8.0);
+                    let at = [x, continent.height(x, z) + 0.05, z];
+                    world.report("watch_player_put", format!("{x:.1} {:.1} {z:.1}", at[1]));
+                    host.put_player(who, at, yaw + 180.0);
+                    // A shot of the watch standing: the player is not one
+                    // of theirs everywhere (an Iron Tusk guard rightly cuts
+                    // down a stranger), so the watch looks past the camera.
+                    host.apply_intent(
+                        who,
+                        solvane_game::intent::Intent::Cheat(solvane_game::intent::Cheat::AggroOff(
+                            true,
+                        )),
+                    );
+                    watch_stood = Some(now);
+                }
+                world.check(
+                    "a town's watch stands within a minute",
+                    now < 60.0 || watch_stood.is_some(),
+                );
+            }
             world.report(
                 "folk_towns",
                 folk.towns().into_iter().collect::<Vec<_>>().join(" "),
@@ -3371,6 +3602,46 @@ fn start_play(
             )?;
         }
         parts.mark(world, "pockets");
+        // Wonders: their living lights near the player, and whether one
+        // came into sight (map, the book, a little experience).
+        if let Some(w) = wonders.as_mut() {
+            // Every player, and the camera (as if feet a metre under it):
+            // nothing drifts into the view from up close.
+            let movers: Vec<Vec3> = host
+                .players()
+                .map(|(_, p)| Vec3::from_array(p.feet))
+                .chain(std::iter::once(world.camera().eye() - Vec3::Y))
+                .collect();
+            w.update(world, feet, &movers, frame.dt)?;
+            let stats = w.stats();
+            world.report("wonder_lights_awake", stats.drifters as u32);
+            world.report("wonder_lamps", stats.lamps as u32);
+            let known = host
+                .player(who)
+                .map(|p| p.kit.discovered.clone())
+                .unwrap_or_default();
+            let seen: Vec<_> = w
+                .in_sight(feet + Vec3::Y * 1.6, &known)
+                .into_iter()
+                .cloned()
+                .collect();
+            for site in seen {
+                charting.mark_found(&site.id, [site.centre.x, site.centre.z], 12.0);
+                if host.discover_with_xp(who, &site.id, &site.name, site.xp) {
+                    wonders_ui.show(&site.id);
+                    combat_hud.say(
+                        format!(
+                            "A wonder: {} ({}). Written into your Wonders book ({}).",
+                            site.name, site.kind_name, wonders_ui.key
+                        ),
+                        "gold",
+                    );
+                }
+            }
+            let found = w.sites.iter().filter(|s| known.contains(&s.id)).count();
+            world.report("wonders_found", found as u32);
+        }
+        parts.mark(world, "wonders");
         // The air of the place (its bed, birds, a forge near) and who calls.
         {
             use engine::critters::Habitat;
@@ -3702,6 +3973,16 @@ fn start_play(
             }
             doorways.on_event(world, &e.event, now)?;
             quest_ui.on_event(&e.event, who, &quest_book, now);
+            trade_ui.on_event(&e.event, who, now);
+            trade_ui.on_exchange_event(&e.event, who, now);
+            if let Some((line, style)) =
+                solvane_game::trade_ui::exchange_line(&e.event, who, |p| {
+                    host.player(p).map_or("Someone".into(), |a| a.name.clone())
+                })
+            {
+                combat_hud.say(line, style);
+            }
+            trade_check.saw(&e.event, who);
             if let Some(p) = host.player(who) {
                 aug_ui.on_event(&e.event, who, &p.inventory.owner.class, now);
                 let sheet = host.fight().unit(p.unit).sheet();
@@ -4115,6 +4396,12 @@ fn start_play(
         if let Some(turn) = quest_check
             .cam_orbit()
             .filter(|_| quest_demo && shot_view.is_none())
+        {
+            cam.orbit = turn;
+        }
+        if let Some(turn) = trade_check
+            .cam_orbit()
+            .filter(|_| trade_demo && shot_view.is_none())
         {
             cam.orbit = turn;
         }
@@ -4850,9 +5137,61 @@ fn start_play(
                 session.act(&mut host, who, i);
             }
         }
-        if let Some(p) = host.player(who).filter(|_| !inv_ui.open) {
+        // The trading window: shut when its vendor is out of reach (or the
+        // player died); otherwise their table laid out and drawn.
+        let vendor_near = (talk_near.as_deref())
+            .filter(|id| quest_book.person(id).is_some_and(|p| p.trade.is_some()))
+            .map(str::to_string);
+        // A trade with another player: the asking card, or the open table
+        // (which shuts a vendor's window and the bags).
+        let exchange = item_view::exchange(&host, who);
+        if let Some(xv) = &exchange {
+            if xv.open {
+                trade_ui.close();
+                inv_ui.open = false;
+            }
+            world.report("exchange open", xv.open);
+            for i in trade_ui.draw_exchange(frame, xv) {
+                session.act(&mut host, who, i);
+            }
+        }
+        let exchanging = exchange.as_ref().is_some_and(|x| x.open);
+        if let Some(v) = trade_ui.open().map(str::to_string) {
+            if let Err(why) = host.counter(who, &v) {
+                trade_ui.close();
+                combat_hud.say(why, view::Tone::Quiet.style());
+            } else {
+                host.stall(&v);
+                if let Some(tv) = item_view::trade(&host, who, &v) {
+                    world.report("trade wares", tv.wares.len());
+                    for i in trade_ui.draw(frame, &tv) {
+                        session.act(&mut host, who, i);
+                    }
+                }
+            }
+        } else if let (Some(v), false, None) = (vendor_near.as_deref(), inv_ui.open, &exchange) {
+            if let Some(p) = quest_book.person(v) {
+                trade_ui.hint(frame, &p.name);
+            }
+        } else if let (Some(p), None, false) = (
+            talk_near.is_none().then(|| player_near(&host, who)).flatten(),
+            &exchange,
+            inv_ui.open,
+        ) {
+            if let Some(a) = host.player(p) {
+                trade_ui.exchange_hint(frame, &a.name);
+            }
+        }
+        if let (Some(p), Some(w)) = (host.player(who).filter(|_| !inv_ui.open), wonders.as_ref()) {
+            wonders_ui.draw(frame, &w.sites, &p.kit.discovered);
+        }
+        if let Some(p) = host
+            .player(who)
+            .filter(|_| !inv_ui.open && trade_ui.open().is_none() && !exchanging)
+        {
             let (log, level) = (p.kit.quests.clone(), p.kit.level);
-            for i in quest_ui.draw(frame, &quest_book, &log, level, talk_near.as_deref()) {
+            let speak_near = talk_near.as_deref().filter(|_| vendor_near.is_none());
+            for i in quest_ui.draw(frame, &quest_book, &log, level, speak_near) {
                 session.act(&mut host, who, i);
             }
             if !map_ui.open && !quest_ui.open() && !face_shot {
@@ -4929,6 +5268,7 @@ fn start_play(
             let mut shown = vec![
                 (Window::Inventory, inv_ui.open),
                 (Window::Journal, quest_ui.journal),
+                (Window::Wonders, wonders_ui.open),
                 (Window::Map, map_ui.open),
                 (Window::Augments, aug_ui.open),
                 (Window::ActionBars, bar_ui.open),
@@ -4949,6 +5289,7 @@ fn start_play(
                 let was_open = shown.iter().any(|(s, open)| *s == w && *open);
                 inv_ui.open = false;
                 quest_ui.journal = false;
+                wonders_ui.open = false;
                 map_ui.set_open(false, now, [feet.x, feet.z]);
                 aug_ui.set_open(false);
                 bar_ui.open = false;
@@ -4965,6 +5306,7 @@ fn start_play(
                     match w {
                         Window::Inventory => inv_ui.open = true,
                         Window::Journal => quest_ui.journal = true,
+                        Window::Wonders => wonders_ui.open = true,
                         Window::Map => map_ui.set_open(true, now, [feet.x, feet.z]),
                         Window::Augments => aug_ui.set_open(true),
                         Window::ActionBars => bar_ui.toggle(bar_shown),
@@ -5018,6 +5360,7 @@ fn start_play(
                 feet: me_now.map_or([0.0; 3], |p| p.feet),
                 messages: &combat_hud.log,
                 stats: &cheat_stats.1,
+                library: &library,
                 gate_key: &gate_key,
                 owns_world: !matches!(session, Session::Guest(_)),
             };
@@ -5099,6 +5442,12 @@ fn start_play(
             }
             quest_check.check(world, now);
         }
+        if trade_demo {
+            for i in trade_check.step(world, &mut host, who, &folk, &mut trade_ui, now) {
+                session.act(&mut host, who, i);
+            }
+            trade_check.check(world, now);
+        }
         let mut bot_done = bot.phase() == solvane_game::bot::FightPhase::Done;
         if hud_demo {
             for i in hud_check.step(&mut host, who, &slot_ids, now) {
@@ -5137,10 +5486,19 @@ fn start_play(
             let in_dungeon = continent
                 .dungeon_at(feet.x, feet.z)
                 .is_some_and(|w| w.open((feet + Vec3::Y).to_array()) > 0.0);
-            world.check(
-                "the player stays on the land",
-                feet.y > ground - 0.6 || in_dungeon,
-            );
+            let on_land = feet.y > ground - 0.6 || in_dungeon;
+            if !on_land && !land_gap_told {
+                // Where it first went wrong, for the verify report.
+                land_gap_told = true;
+                world.report(
+                    "land_gap_first",
+                    format!(
+                        "feet {:.1} {:.1} {:.1}, ground {ground:.1}",
+                        feet.x, feet.y, feet.z
+                    ),
+                );
+            }
+            world.check("the player stays on the land", on_land);
         }
         if let Some(last) = last_feet {
             moved_m += Vec3::new(feet.x - last.x, 0.0, feet.z - last.z).length();
@@ -5624,4 +5982,18 @@ fn game_menu(
         "caption",
     );
     pick
+}
+
+/// The nearest other living player within trading reach of `who`.
+fn player_near(host: &solvane_game::host::Host, who: PlayerId) -> Option<PlayerId> {
+    let me = host.player(who)?;
+    if me.dead_since.is_some() {
+        return None;
+    }
+    (host.players())
+        .filter(|(id, p)| *id != who && p.dead_since.is_none())
+        .map(|(id, p)| ((p.feet[0] - me.feet[0]).hypot(p.feet[2] - me.feet[2]), id))
+        .filter(|(d, _)| *d <= solvane_game::host::TRADE_M)
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, id)| id)
 }

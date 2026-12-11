@@ -2,6 +2,44 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.269 (2026-12-11)
+
+- Cheat menu (Ctrl+Shift+F12) has a Library page with three lists built from the game's own data at start, so they are always up to date: Items (every named, hand-made item with its fixed stats), Mobs (every creature and boss with level range, health and damage) and Abilities (every class, GM, mob, boss and pet ability with its whole stat row). A search field filters; the wheel scrolls rows, Shift+wheel or the arrow buttons scroll the columns.
+
+## 0.268 (2026-12-11)
+- The town watch test (every watch finds its posts in its town, 230 ms) moved to the slow suite, by the 100 ms rule for fast tests.
+
+## 0.267 (2026-12-11)
+- **Town guards** (Arnd: "Town guards should be there. Their function is for example to kill players from a wrong faction. Or mobs that come into the city."). Every town with a faction keeps a watch of its own people, level 40 veterans who stand calmly at their posts and fight when something calls for it:
+  - Valenport: the Valenport Guard (a new faction, dark blue gambesons and mantles, spears), 2 at each gate, 2 at the market, 1 at the hall.
+  - Oakhaven: the militia (mace and kite shield), 2 at each gate, 1 at the market.
+  - Grom-Vash: Iron Tusk gate guards (axe and buckler), 2 at the gate, 2 at the market (beside the arena, not in it).
+  - Brambleford: shire wardens (clubs), 2 at the market, 1 at the inn. Cider Press Commons: 1 at the market, 1 at the inn. Millwrights' Crossing: yeomanry watchmen (spears), 2 at the inn, 1 at the market.
+  - Wayfarer's Rest and Ashbury belong to no faction and have no watch.
+  - Guards meet players by their standing with the faction (factions.json `guards` tiers: aid, ignore, watch, warn, attack): an Iron Tusk guard cuts down a stranger the clans hate. They fight every monster and outlaw (the `monsters` alliance) and every enemy of their faction that comes into the town, and let one outside the walls be.
+  - Gate guards stand on either edge of the road just inside the gate, past the open leaves, never in a wall or tower. At their post they stand in a calm watch idle; they take up the weapon stance only in a fight.
+  - The watch is placed by `watch` in data/townsfolk.json, spawned like a camp when its town is drawn (one camp per town, sleeping when nobody is near). `SOLVANE_DEMO=watch` stands the player before the nearest pair of guards; report `watch_guards`.
+
+## 0.266 (2026-12-11)
+- **CI is quick again** (Arnd: CI times had crept up to 4 to 8 minutes a run; the tests themselves take under a minute). CI builds the game's own crates at opt-level 0 (they are rebuilt every run; the rules stay at 1 so the balance pins run as before) and checks out only what the tests read (no world bible, no calibration shots or references). A run without an Engine pin bump takes about 3 minutes, with one about 4. AGENTS.md says what this means for new tests.
+
+## 0.265 (2026-12-11)
+- **Vendors and a trading window** (Arnd: "lets introduce what is missing. Also a trading UI ... a really high quality standard"; "Trading window is also needed for player to player trading"). See `systems/TRADE.md`.
+  - **16 vendors** stand at smithies, market stalls and workshops in Valenport, Brambleford, Grom-Vash, Oakhaven and Millwright's Crossing: smiths (weapons, shields, mail and plate, and they mend), outfitters (cloth, leather, cloaks, the Traveller's Satchel), bowyers, provisioners (torches, lanterns, bags) and curio dealers (wands, orbs, holy symbols, totems, jewellery). Each is dressed for the trade with a plain idle and has a painted portrait.
+  - **What they sell** is data (`economy.json` `trades`): a table laid out fresh each game day for the region's levels, Loom-Forged pieces in the capital. What one player buys leaves the table for everyone until the next day.
+  - **Prices** follow the wage curve, the faction's standing with the player and the player's people; a faction that distrusts the player will not trade at all.
+  - **The window** (talk key by a vendor) on the moon-glass skin: the vendor in a brass medallion with their greeting inked on vellum, how their faction regards you and what that does to prices; their wares as ledger rows (icon, name in its rarity's colour, price in gold, silver and copper coins); your bags with what they pay for each thing. Click to pick and deal from the footer, right-click to deal at once, or drag from the bags onto the wares to sell. A buy-back page holds your last 12 sales at what you were paid. Smiths mend everything worn from the purse line.
+  - **Trading between players** (co-op) on the same window: the talk key by another player asks them; both lay up to 8 things and coin on the table, any change takes back both acceptances, and when both accept everything changes hands at once or, if anything no longer fits, nothing does. Walking apart, dying or Escape calls it off.
+  - Works for co-op guests: every deal goes through the host, sold wares and buy-back lists reach guests.
+- **A town dresses only its own people**: drawing a town used to dress every quest giver of its people in all towns at once (each a full character, about half a gigabyte while dressed); now only the town's own, and they are let go when the town goes.
+
+## 0.264 (2026-12-11)
+- **Wonders** (Engine 0.273: living lights and strange minerals): places worth going to for what they look like, not only for loot. Gnollcrag has three of them:
+  - **The Drifting Lights** (ooze grotto): glow-jellies drift and pulse high in the dark. Each one lights the rock it passes.
+  - **The Veined Shrine** (watch shrine): braided green and violet veins run across the walls with a pulse travelling along them. There are broken geodes and lilac crystal clusters on the floor.
+  - **The Cistern of Stars** (cistern vault): a roof of blue glow-worms over the water, and warm wisps that shy from you. One of them drifts off to a hidden corner when you come near.
+- Finding a wonder marks it on the map with its own symbol, gives experience once, and writes it into the new **Wonders of Veridia** book (key U, top bar button). The book has an ink plate and a page of text for each wonder. A wonder you have not found yet shows only as "An unknown wonder" and names the dungeon it hides in.
+- Wonders are data (`data/wonders.json`). Their parts follow the carved rock, so a re-carve moves them with the walls. The delves will place their wonders the same way. See `systems/WONDERS.md`.
 ## 0.263 (2026-12-11)
 - **Valenport runs on the laptop** (Engine 0.278): starting at Valenport's market on NIGHTSTAR went from 6-10 fps to 50-54 fps, held for 80 s.
   - Feet search the ground only near them. Butterflies, moths and birds no longer count as ground, so the town no longer rescans about 450,000 places every frame (ground.scan 10-13 ms before).

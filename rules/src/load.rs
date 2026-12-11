@@ -156,6 +156,7 @@ impl Rules {
         rules.validate_bestiary()?;
         rules.validate_endgame_ui()?;
         rules.validate_augments()?;
+        rules.check_trades()?;
         Ok(rules)
     }
 

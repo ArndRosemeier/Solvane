@@ -40,6 +40,28 @@ the replay log shows them; each one answers with `Event::Cheated` (a "Cheat: ...
 - **Reveal the whole map**: every cell charted, every place found (kept in the character's save).
 - **Stats overlay**: the frame and memory numbers on the right edge, twice a second (hidden while the menu is open).
 
+## Library
+
+Arnd (2026-12-11): "a library tab ... with sub tabs. Items: listing all non procedural named items
+with stats. Mobs: List all mobs. Abilities: List all abilities and spells with their stat row ...
+The library tab needs to be automatically up to date."
+
+`game/src/library.rs` builds three tables from the rules the game loaded (`data/*.json`) when it
+starts, so they are always what the game plays with; nothing is written by hand.
+
+- **Items**: the named (seeded) items of `loot.json` `seeded_items`, made by the same roll as a
+  drop: slot, rarity, item level, required level, weapon numbers, armour, the fixed stats, how many
+  random affixes it adds, material, signature, the boss or quest it comes from.
+- **Mobs**: every bestiary creature and boss: id, family, rank, levels, health and weapon dps
+  (Standard difficulty, at the lowest and highest level), faction, where.
+- **Abilities**: every class ability, the GM's, the mob families', the bosses' and the pets', one
+  stat row each: level, spell or skill, cast, cooldown, cost, range, target, area, a line of
+  effects, id.
+
+A search field filters rows (any cell). The wheel scrolls rows; Shift+wheel and Left/Right scroll
+columns (the abilities row is wider than the window). Test
+`library::tests::the_library_lists_every_named_item_mob_and_ability`.
+
 ## Logs
 
 - **Game log**: the game's own console lines (`glog!`, `game/src/game_log.rs`; the last 2000).
@@ -50,7 +72,7 @@ the replay log shows them; each one answers with `Event::Cheated` (a "Cheat: ...
 - **Frame and memory**: fps, frame time, what the world holds, video memory (Engine's resource
   census).
 
-Pictures: `SOLVANE_CHEAT_SHOT=player|world|logs` opens the menu on that page (and the overlay) in
+Pictures: `SOLVANE_CHEAT_SHOT=player|world|items|mobs|abilities|logs` opens the menu on that page (and the overlay) in
 any run, e.g. `SOLVANE_DEMO=hud SOLVANE_CHEAT_SHOT=world python <Engine>/tools/verify.py
 solvane_game --manifest-path Cargo.toml --frames 150 --shots 120`.
 

@@ -72,7 +72,26 @@ pub struct Vendors {
     pub procedural_rarity: BTreeMap<Rarity, f32>,
     pub procedural_price_mult: f32,
     pub ilvl: String,
+    /// What the plain vendor bag is called.
+    pub bag_name: String,
     pub note: String,
+}
+
+/// One kind of vendor (`economy.json` → `trades`, rules/src/trade.rs).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct TradeDef {
+    pub name: String,
+    /// Item kinds (`items.json` bases' `kind`) it stocks.
+    pub wares: Vec<String>,
+    /// Pieces laid out each Solvanic day.
+    pub count: u32,
+    /// In a capital it also carries Loom-Forged pieces.
+    pub loom_forged: bool,
+    /// Sells the plain vendor bag.
+    pub bags: bool,
+    /// Mends worn gear.
+    pub repairs: bool,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -147,6 +166,22 @@ pub struct Campfire {
     pub note: String,
 }
 
+/// `trades` holds a `note` beside the trades themselves.
+pub(crate) fn trades<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> Result<BTreeMap<String, TradeDef>, D::Error> {
+    use serde::de::Error;
+    let mut raw: BTreeMap<String, serde_json::Value> = Deserialize::deserialize(d)?;
+    raw.remove("note");
+    raw.into_iter()
+        .map(|(k, v)| {
+            serde_json::from_value(v)
+                .map(|t| (k.clone(), t))
+                .map_err(|e| D::Error::custom(format!("trades.{k}: {e}")))
+        })
+        .collect()
+}
+
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Economy {
@@ -164,6 +199,9 @@ pub struct Economy {
     pub price_mods: PriceMods,
     pub prices: BTreeMap<String, Price>,
     pub vendors: Vendors,
+    /// Kinds of vendor; `note` explains them.
+    #[serde(deserialize_with = "crate::world_rules::trades")]
+    pub trades: BTreeMap<String, TradeDef>,
     pub inventory: Inventory,
     pub bank: Bank,
     pub consumables: Consumables,

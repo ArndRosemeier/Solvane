@@ -58,6 +58,17 @@ pub struct Camp {
     /// placeholder comes back, the named comes instead now and then.
     #[serde(default)]
     pub named: Vec<[usize; 2]>,
+    /// A town's watch (`data/townsfolk.json` watch): its guards stand at
+    /// their posts and fight every foe that comes into the town.
+    #[serde(skip)]
+    pub watch: Option<TownWatch>,
+}
+
+/// The town a watch keeps: its middle (x, z) and how far it reaches, m.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TownWatch {
+    pub centre: [f32; 2],
+    pub radius: f32,
 }
 
 /// The way a patrol walks. Its mobs' `at` is their place in the file:
