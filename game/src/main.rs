@@ -3305,13 +3305,25 @@ fn start_play(
                         d(a).total_cmp(&d(b))
                     })
                     .map(|m| (m.home, m.home_yaw));
-                if let (None, Some((home, yaw))) = (watch_stood, first) {
-                    // In front of the guard, a little to its side, facing it.
-                    let r = (yaw + 20.0).to_radians();
-                    let (x, z) = (home[0] + r.sin() * 7.0, home[2] + r.cos() * 7.0);
+                // Its fellow at the same post (within 8 m), if it has one:
+                // the player stands before the pair, so both are in view.
+                let home = first.map(|(home, _)| {
+                    let mate = (host.mobs())
+                        .filter(|m| !m.gone && m.home != home)
+                        .filter(|m| host.camps().get(m.camp).is_some_and(|c| c.watch.is_some()))
+                        .map(|m| m.home)
+                        .find(|h| Vec3::from_array(*h).distance(Vec3::from_array(home)) < 8.0);
+                    mate.map_or(home, |h| {
+                        [(home[0] + h[0]) / 2.0, home[1], (home[2] + h[2]) / 2.0]
+                    })
+                });
+                if let (None, Some((_, yaw)), Some(home)) = (watch_stood, first, home) {
+                    // In front of the post, facing it.
+                    let r = yaw.to_radians();
+                    let (x, z) = (home[0] + r.sin() * 8.0, home[2] + r.cos() * 8.0);
                     let at = [x, continent.height(x, z) + 0.05, z];
                     world.report("watch_player_put", format!("{x:.1} {:.1} {z:.1}", at[1]));
-                    host.put_player(who, at, yaw + 200.0);
+                    host.put_player(who, at, yaw + 180.0);
                     // A shot of the watch standing: the player is not one
                     // of theirs everywhere (an Iron Tusk guard rightly cuts
                     // down a stranger), so the watch looks past the camera.
