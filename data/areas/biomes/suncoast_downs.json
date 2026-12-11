@@ -104,6 +104,11 @@
       },
       "verge_m": 0.35,
       "worn": 0.3,
+      "under_land": {
+        "note": "Caves and dug passages (Gnollcrag): bedded grey limestone on the walls, a beast-lair floor of grit, fallen chips and bones. Engine GroundLayers::with_under_land.",
+        "walls": { "set": "bedded_limestone", "tile_m": 4.0, "strata": { "beds": ["#8a8478", "#9b958a", "#77726a", "#a39d90"], "bed_m": 0.45, "strength": 0.35, "on_slopes": 0.2 } },
+        "floors": { "set": "cave_floor", "tile_m": 2.5 }
+      },
       "bank_slope": [
         0.5,
         0.85
