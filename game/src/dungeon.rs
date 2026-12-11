@@ -208,6 +208,8 @@ pub struct DungeonShown {
     pub entities: Vec<EntityId>,
     /// How many props stand in it.
     pub props: usize,
+    /// How many pieces of litter lie on its floors.
+    pub litter: usize,
     /// Its flames, for the sound: (emitter kind of `data/sounds.json`, where).
     pub fires: Vec<(&'static str, Vec3)>,
 }
@@ -268,6 +270,7 @@ pub fn spawn_dungeon(
         lamps: vec![],
         entities: vec![],
         props: 0,
+        litter: 0,
         fires: vec![],
     };
     let (lights, dress) = (&looks.lights, &looks.dressing);
@@ -390,6 +393,33 @@ pub fn spawn_dungeon(
             shown.lamps.push(world.add_lamp(lamp)?);
         }
     }
+    // The floor's litter, clear of every prop, fire and light set on it.
+    let mut keep_clear: Vec<(Vec3, f32)> = vec![];
+    for (name, places) in &stands {
+        let look = &dress.props[*name];
+        let r = look.solid.map_or(0.6, |h| h[0].max(h[2]) * 1.3);
+        for p in places {
+            keep_clear.push((p.position, r * p.scale.max(0.1) + 0.3));
+        }
+    }
+    for (place, half) in &solids {
+        keep_clear.push((place.position, half.x.max(half.z) + 0.3));
+    }
+    for s in warren.light_spots() {
+        let r = match s.kind {
+            LightKind::Torch => 0.5,
+            LightKind::Brazier => 1.0 * s.size,
+            LightKind::Fire => 1.3,
+        };
+        let foot = warren.floor_below(s.at, 4.0).unwrap_or(s.at[1]);
+        keep_clear.push((Vec3::new(s.at[0], foot, s.at[2]), r));
+    }
+    for b in &warren.file().bridges {
+        for end in [b.from, b.to] {
+            keep_clear.push((Vec3::from_array(end), b.width_m));
+        }
+    }
+    shown.litter = crate::cave_litter::spawn_litter(world, warren, &keep_clear)?.pieces;
     for (name, places) in stands {
         let mesh = props.meshes[name].clone();
         let lod = world.spawn_lod_prepared(vec![(mesh, dress.seen_m)])?;

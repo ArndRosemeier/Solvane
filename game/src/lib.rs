@@ -25,6 +25,7 @@ pub mod bard_music;
 pub mod bodies;
 pub mod bot;
 pub mod camps;
+pub mod cave_litter;
 pub mod character;
 pub mod cheat_ui;
 pub mod climb_check;
