@@ -458,6 +458,56 @@ fn a_patrol_walks_its_round_in_file_and_looks_about() {
 }
 
 #[test]
+/// Its walkers move at an even walk between points, every frame: the file's
+/// places move in rules steps, and a walker that caught up with each step
+/// and stood until the next flicked its legs between walk and stand
+/// (Arnd, 2026-12-11: "patrolling gnolls just jitter their legs").
+fn a_patrol_walks_at_an_even_pace_between_its_points() {
+    // At 60 and at 140 frames a second (a fast PC draws several frames
+    // between two rules steps).
+    for n in [3, 7] {
+        even_pace(n);
+    }
+}
+
+fn even_pace(frames_per_tick: usize) {
+    let mut h = one_patrol();
+    let units: Vec<UnitId> = h.patrol(0).unwrap().file.iter().map(|f| f.0).collect();
+    let walk = h.patrol(0).unwrap().walk_mps;
+    // Into its stride first.
+    run(&mut h, 3.0, |_| {});
+    let (mut frames, mut uneven) = (0, 0);
+    let mut worst = (f32::MAX, 0.0f32);
+    for _ in 0..(60.0 * 20.0) as usize {
+        let before = h.patrol(0).unwrap().at;
+        h.tick();
+        let moved = flat(h.patrol(0).unwrap().at, before) * 20.0;
+        for _ in 0..frames_per_tick {
+            frame(&mut h, 1.0 / 20.0 / frames_per_tick as f32);
+            // Mid-leg only: the head walks on, straight (not a corner's wheel).
+            if (moved - walk).abs() > 0.01 {
+                continue;
+            }
+            for u in &units {
+                let s = h.mob(*u).unwrap().speed_mps;
+                frames += 1;
+                worst = (worst.0.min(s), worst.1.max(s));
+                if s < walk * 0.7 || s > walk * 1.4 {
+                    uneven += 1;
+                }
+            }
+        }
+    }
+    assert!(frames > 1000, "it walked mid-leg in {frames} frames");
+    assert!(
+        uneven * 100 <= frames,
+        "{frames_per_tick} frames a step: {uneven} of {frames} walking frames off its {walk} m/s pace (slowest {}, fastest {})",
+        worst.0,
+        worst.1
+    );
+}
+
+#[test]
 fn a_patrol_waits_for_its_fight_and_goes_on_after() {
     let mut h = one_patrol();
     run(&mut h, 12.0, |_| {});
