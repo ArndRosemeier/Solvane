@@ -604,6 +604,11 @@ pub mod rules {
     pub const CLASH_M: f32 = 40.0;
     /// An enemy road patrol this near on the same road: walk to meet it.
     pub const MEET_M: f32 = 900.0;
+    /// Patrols sent to meet are at most this many levels apart; each then
+    /// steps up to [`CLASH_STEP`] levels towards the other (within two of
+    /// its land), so the fight is close.
+    pub const MEET_LEVELS: u32 = 3;
+    pub const CLASH_STEP: i32 = 2;
     /// Road patrols start this far apart along a road at most (candidates).
     pub const ROAD_STEP_M: f32 = 60.0;
 }
@@ -833,6 +838,7 @@ pub fn plan_camps(
     }
     send_to_meet(continent, &mut out, enemies, life);
     let clashes = clashes(&out, enemies);
+    even_out(&mut out, &clashes, levels);
     Ok(LifePlan {
         pockets,
         camps: out,
@@ -1083,6 +1089,9 @@ fn send_to_meet(
                 let fb = camps[j].faction.as_deref().unwrap_or("");
                 enemies(&fa, fb) || enemies(fb, &fa)
             })
+            // A close fight: enemies of about one level (a war party of 15
+            // would cut one of 6 down without a blow back).
+            .filter(|&j| camps[i].level.abs_diff(camps[j].level) <= rules::MEET_LEVELS)
             .map(|j| (j, dist(camps[i].at, camps[j].at)))
             .filter(|&(_, d)| d < rules::MEET_M)
             .min_by(|a, b| a.1.total_cmp(&b.1));
@@ -1120,6 +1129,37 @@ fn send_to_meet(
     }
 }
 
+/// The two sides of each clash step towards each other's level (each up to
+/// [`rules::CLASH_STEP`], within two of its own land and inside its
+/// creatures' bestiary range), so neither cuts the other down unopposed.
+fn even_out(
+    camps: &mut [PlannedCamp],
+    clashes: &[Clash],
+    levels: &dyn Fn(&str) -> Option<[u32; 2]>,
+) {
+    let mean = |c: &PlannedCamp| {
+        c.mobs.iter().map(|m| m.level as f32).sum::<f32>() / c.mobs.len().max(1) as f32
+    };
+    for cl in clashes {
+        let index = |id: &str| camps.iter().position(|c| c.id == id);
+        let (Some(a), Some(b)) = (index(&cl.camps[0]), index(&cl.camps[1])) else {
+            continue;
+        };
+        let (la, lb) = (mean(&camps[a]), mean(&camps[b]));
+        let mid = (la + lb) * 0.5;
+        for (k, own) in [(a, la), (b, lb)] {
+            let shift = ((mid - own).round() as i32).clamp(-rules::CLASH_STEP, rules::CLASH_STEP);
+            let camp = &mut camps[k];
+            let (lo, hi) = (camp.level as i32 - 2, camp.level as i32 + 2);
+            for m in &mut camp.mobs {
+                let [blo, bhi] = levels(&m.creature).unwrap_or([1, 60]);
+                let want = (m.level as i32 + shift).clamp(lo.max(1), hi);
+                m.level = (want.clamp(blo as i32, bhi as i32)) as u32;
+            }
+        }
+    }
+}
+
 /// Patrols of enemy factions whose walks pass within [`rules::CLASH_M`].
 fn clashes(camps: &[PlannedCamp], enemies: &dyn Fn(&str, &str) -> bool) -> Vec<Clash> {
     let walks: Vec<(&PlannedCamp, &str, Vec<P2>)> = camps
@@ -1137,7 +1177,9 @@ fn clashes(camps: &[PlannedCamp], enemies: &dyn Fn(&str, &str) -> bool) -> Vec<C
     let mut out = Vec::new();
     for (i, (a, fa, wa)) in walks.iter().enumerate() {
         for (b, fb, wb) in &walks[i + 1..] {
-            if !(enemies(fa, fb) || enemies(fb, fa)) {
+            if !(enemies(fa, fb) || enemies(fb, fa))
+                || a.level.abs_diff(b.level) > rules::MEET_LEVELS
+            {
                 continue;
             }
             let mut best: Option<(f32, P2)> = None;

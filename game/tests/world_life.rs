@@ -386,6 +386,26 @@ fn road_patrols_keep_to_the_road_and_enemies_clash_where_they_meet() {
     );
 }
 
+/// Enemy patrols planned to clash are about one level: a close fight.
+#[test]
+fn patrols_planned_to_clash_are_a_close_fight() {
+    let life = plan();
+    let camp = |id: &str| life.camps.iter().find(|c| c.id == id).unwrap();
+    let mean = |c: &solvane_game::encounters::Camp| {
+        c.mobs.iter().map(|m| m.level as f32).sum::<f32>() / c.mobs.len() as f32
+    };
+    for cl in &life.clashes {
+        let (a, b) = (camp(&cl.camps[0]), camp(&cl.camps[1]));
+        let gap = (mean(a) - mean(b)).abs();
+        assert!(
+            gap <= 1.5,
+            "{} and {} are {gap:.1} levels apart",
+            a.id,
+            b.id
+        );
+    }
+}
+
 /// Enemy road patrols planned to clash set off towards each other: one
 /// walking away would keep ahead of the other until it turned back.
 #[test]

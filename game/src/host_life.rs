@@ -247,8 +247,29 @@ impl Host {
             }
             r -= w;
         }
-        let i = (self.life_roll(unit, life) * chosen.len() as f32) as usize;
-        Some(chosen[i.min(chosen.len() - 1)])
+        // Of those, one away from the others: a camp spreads round its fire
+        // (people crowding one side read as a heap, their names on top of
+        // each other).
+        let taken: Vec<[f32; 3]> = spots
+            .iter()
+            .enumerate()
+            .filter(|(i, s)| s.by.is_some_and(|u| u != unit) && *i != life.spot)
+            .map(|(_, s)| s.at)
+            .collect();
+        let room = |i: usize| {
+            taken
+                .iter()
+                .map(|t| flat(*t, spots[i].at))
+                .fold(f32::INFINITY, f32::min)
+        };
+        let most = chosen.iter().map(|&i| room(i)).fold(0.0, f32::max);
+        let roomy: Vec<usize> = chosen
+            .iter()
+            .copied()
+            .filter(|&i| room(i) >= most * 0.75)
+            .collect();
+        let i = (self.life_roll(unit, life) * roomy.len() as f32) as usize;
+        Some(roomy[i.min(roomy.len() - 1)])
     }
 
     /// Whether someone else of the camp sits close enough to talk to.

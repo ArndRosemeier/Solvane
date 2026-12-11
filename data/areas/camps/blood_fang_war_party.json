@@ -22,12 +22,19 @@
     {
       "creature": "blood_fang_raider",
       "count": [
-        2,
-        3
+        3,
+        4
       ]
     },
     {
       "creature": "blood_fang_bowman",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "blood_fang_bonecaller",
       "count": [
         0,
         1
