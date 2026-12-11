@@ -11,14 +11,20 @@ between the title, the front end and the world).
 the screen closes (Done or Escape) and when Ctrl+Enter flips full screen. A missing file means the
 defaults; a file that cannot be read or holds a bad value stops the game with a message naming the
 file and the value (no silent fallback: fix it or delete the file). Test runs (`ENGINE_VERIFY`,
-`SOLVANE_DEMO`) play on the defaults and keep nothing unless `SOLVANE_OPTIONS=<file>` is set.
+`SOLVANE_DEMO`) play on the defaults, in a window, and keep nothing unless `SOLVANE_OPTIONS=<file>`
+is set.
+
+The game starts borderless full screen (Arnd, 2026-12-11) unless the player chose a window
+(`display.windowed`); the window opens full screen at once (Engine `Settings::fullscreen`). The old
+`display.fullscreen` key (off by default before 0.276) is read and ignored, so everyone starts full
+screen once.
 `ENGINE_*` variables stay debug overrides on top; the game never depends on them.
 
 ## Pages
 
 | Page | Settings | Engine |
 | --- | --- | --- |
-| Display | Window / full screen (also Ctrl+Enter), vertical sync; live window size, 3D size, fps | `set_fullscreen`, `set_vsync` |
+| Display | Full screen (default) / window (also Ctrl+Enter), vertical sync; live window size, 3D size, fps | `set_fullscreen`, `set_vsync` |
 | Graphics | Quality (Low..Ultra), TAA, render scale 50-100 %, automatic resolution (hold off/30/60/90/120/144 fps, default 60), lowest render scale (default 80 %) | `set_quality`, `set_taa`, `set_render_scale`, `set_target_fps`, `set_min_render_scale` |
 | Sound | Master, Music (soundtrack), Bard songs, Effects, Ambience, Interface | master + bus volumes, per-voice levels |
 | Controls | Mouse look speed, invert mouse, every key (click, then press a key; a key already used swaps) | game input |

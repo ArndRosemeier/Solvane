@@ -114,7 +114,7 @@ impl OptionsUi {
         match self.page {
             0 => {
                 let d = &mut o.display;
-                let mut v = on_off(d.fullscreen);
+                let mut v = on_off(d.full_screen());
                 if row(
                     "opt_full",
                     left,
@@ -123,7 +123,7 @@ impl OptionsUi {
                     &["Windowed", "Full screen"],
                     &mut v,
                 ) {
-                    d.fullscreen = v == 1;
+                    d.set_full_screen(v == 1);
                 }
                 note(left, top + 62.0, "Ctrl+Enter switches it in play, too.");
                 let mut v = on_off(d.vsync);
@@ -501,7 +501,13 @@ impl Prefs {
     pub fn load(path: Option<std::path::PathBuf>) -> Result<Prefs, String> {
         let opts = match &path {
             Some(p) => Options::load(p)?,
-            None => Options::default(),
+            // A test run (verify, a demo) keeps a window, whatever the
+            // player's default.
+            None => {
+                let mut o = Options::default();
+                o.display.set_full_screen(false);
+                o
+            }
         };
         Ok(Prefs {
             opts,
@@ -530,10 +536,10 @@ impl Prefs {
     /// world where they changed, and Ctrl+Enter's full screen into the
     /// settings (kept at once).
     pub fn keep_in_step(&mut self, world: &mut World) -> EngineResult<()> {
-        if self.applied.is_some() && world.fullscreen() != self.opts.display.fullscreen {
-            self.opts.display.fullscreen = world.fullscreen();
+        if self.applied.is_some() && world.fullscreen() != self.opts.display.full_screen() {
+            self.opts.display.set_full_screen(world.fullscreen());
             if let Some(a) = &mut self.applied {
-                a.display.fullscreen = world.fullscreen();
+                a.display.set_full_screen(world.fullscreen());
             }
             self.save();
         }
