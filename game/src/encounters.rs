@@ -71,6 +71,11 @@ pub struct Patrol {
     pub route: Vec<[f32; 2]>,
     /// How long it stops at each point to look round (seconds, from..to).
     pub pause_s: [f32; 2],
+    /// Under the ground (a dungeon camp, with a `y`): the floor's height at
+    /// each point of the route, so it finds the right floor where passages
+    /// run over each other. On the land: none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub floors: Option<Vec<f32>>,
 }
 
 fn default_shelters() -> usize {
@@ -236,8 +241,16 @@ pub fn check_camp(c: &Camp, rules: &Rules, looks: &CreatureLooks) -> Result<(), 
             }
             if let Some(p) = &c.patrol {
                 let mut why = Vec::new();
-                if c.site.is_some() || c.y.is_some() {
-                    why.push("walks on the land, without a site or a `y`");
+                if c.site.is_some() {
+                    why.push("walks, without a site");
+                }
+                match (&c.y, &p.floors) {
+                    (Some(_), None) => why.push("under the ground gives `floors`, one per point"),
+                    (None, Some(_)) => why.push("on the land gives no `floors`"),
+                    (Some(_), Some(f)) if f.len() != p.route.len() => {
+                        why.push("gives one floor height per point of its route")
+                    }
+                    _ => {}
                 }
                 if p.route.len() < 2
                     || p.route

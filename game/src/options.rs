@@ -177,6 +177,7 @@ pub enum Action {
     Gate,
     ActionBars,
     SwitchBar,
+    Lantern,
     Ability(u8),
 }
 
@@ -205,6 +206,7 @@ impl Action {
             Action::Gate,
             Action::ActionBars,
             Action::SwitchBar,
+            Action::Lantern,
         ];
         v.extend((1..=SLOTS as u8).map(Action::Ability));
         v
@@ -233,6 +235,7 @@ impl Action {
             Action::Gate => "gate".into(),
             Action::ActionBars => "action_bars".into(),
             Action::SwitchBar => "switch_bar".into(),
+            Action::Lantern => "lantern".into(),
             Action::Ability(n) => format!("ability_{n}"),
         }
     }
@@ -260,6 +263,7 @@ impl Action {
             Action::Gate => "Gate (GM)".into(),
             Action::ActionBars => "Action bars".into(),
             Action::SwitchBar => "Switch bar".into(),
+            Action::Lantern => "Belt lantern".into(),
             Action::Ability(n) => format!("Ability {n}"),
         }
     }
@@ -287,6 +291,7 @@ impl Action {
             Action::Gate => Key::G,
             Action::ActionBars => Key::N,
             Action::SwitchBar => Key::X,
+            Action::Lantern => Key::L,
             Action::Ability(n) => match n {
                 1 => Key::Digit1,
                 2 => Key::Digit2,
