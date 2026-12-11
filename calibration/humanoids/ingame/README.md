@@ -45,3 +45,13 @@ fight** (`faction_fight_seen` true, from about frame 8350): the Iron Tusk outrid
 Blood-Fang raiders and lose nobody. The run fails two checks that count the faction fight as the
 player's: "kills gave experience" (from frame 8383) and "nobody of the camp was pulled" (from 8346).
 11 frames of 25 ms or more after loading, worst 37.6 ms.
+
+## clash5 and a2 (02a0601, Engine b046cfa, 430 camps)
+
+- **clash5**: `SOLVANE_CAMP=grom_vash_the_red_crags_70:200,18,4` (Iron Tusk outriders, 4 at level 5)
+  against the Blood-Fang war party `grom_vash_the_red_crags_69` (6 at levels 4 to 6), 24000 frames.
+  Passed. They fight from before frame 8000 until between 12000 and 14000. 6 kills: all 4 Iron Tusk
+  and, going by the shots, 2 Blood-Fang (a raider and the bonecaller); 4 Blood-Fang left standing.
+- **a2**: `SOLVANE_CAMP=suncoast_downs_82:200,14,3.5` (4 Cliff-Bandits), 2400 frames. Passed. The
+  name labels no longer cover each other. The bandits sit and stand behind the fire as seen from the
+  camera, and a lean-to hides the fire. Several bandits look bare-chested, as if undressed.
