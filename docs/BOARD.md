@@ -9,11 +9,11 @@ Codex maintains this file on Solvane's `coordination` branch for work across Sol
 | Row | Issue | Owner and state | Scope and next action |
 | --- | --- | --- | --- |
 | 1 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7635994991) | Codex · Engine claim | `codex/356-frame-capture` @ `f293ea9` · opt-in frame capture in `engine/src/{app,frame_capture,lib}.rs`, lap analysis and tests in `tools/`, README and CHANGELOG. Validate capture locally before real GPU measurements. |
-| 2 | [Solvane #242](https://github.com/ArndRosemeier/Solvane/issues/242) | Claude Code · [PR #241](https://github.com/ArndRosemeier/Solvane/pull/241) | `claude/project-thread-vz68bc` @ `cd6c21b` · town elevation and streets. Claims `areas/src/{continent,recipes}.rs`, `areas/tests/continent.rs`, `game/src/land.rs` (TownSets, lay_town), Valenport biome, limestone and street calibration, VERSION and CHANGELOG. Renumbered to 0.292. Check CI before landing. |
 | 3 | [Solvane #223](https://github.com/ArndRosemeier/Solvane/issues/223#issuecomment-7635887358) | neon · Engine claim | `fix/bark-char-moss-realism` @ `07d3ee6` · `engine/src/vegetation/{atlas,grow,mod}.rs` for bark, char and moss. Finish checks, rebase and use Engine's version bump at landing. |
 | 4 | [Solvane #223](https://github.com/ArndRosemeier/Solvane/issues/223#issuecomment-7635887358) | neon · AssetGenerator claim | `feat/issue223-pockets-webs-nests` @ `0773b54` · ten pocket prop specs listed in the claim. Check Blender output and hero views before staging GLBs and opening a PR. |
+| 5 | [Solvane #243](https://github.com/ArndRosemeier/Solvane/issues/243) | Claude Code · Engine and Solvane claim | `claude/project-thread-vz68bc` @ Engine `f293ea9`, Solvane `2ef7560` · trace white river shallows in `engine/src/render/water_gpu.rs`. Owns the corresponding Solvane pin and release files at landing. |
 
-**Upcoming overlap.** neon plans pocket work in Solvane but has no Solvane write claim yet. In `game/src/land.rs`, watch for interactions with Claude’s street changes in #242. Coordinate release files and the Engine pin when claiming that work.
+**Shared release files.** Three independent changes target Engine. Check the latest main and renumber each CHANGELOG entry before merging. Claude released the Solvane town and street paths in [#242](https://github.com/ArndRosemeier/Solvane/issues/242) at `2ef7560`. Coordinate any subsequent Solvane Engine pin with #243.
 
 ## Working together
 
