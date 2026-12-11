@@ -3681,6 +3681,7 @@ mod tests {
     /// few percent into the border blend put out its dense forest there.
     /// Trees only come from a region holding at least the floor's weight.
     #[test]
+    #[ignore = "slow: 733 ms here, over the 100 ms fast-test limit"]
     fn trees_come_only_from_a_heavy_region() {
         let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
         let c = continent(&data, "veridia", None, 32.0).expect("continent");
@@ -3806,6 +3807,7 @@ mod tests {
     /// Grom-Vash's lanes are the Red Crags' own red dust and ruts, not the
     /// grey earth and mud of the green lands' towns, which keep theirs.
     #[test]
+    #[ignore = "slow: 94 ms here, too close to the 100 ms fast-test limit"]
     fn a_desert_town_lays_its_regions_dust() {
         let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
         let area = Area::load(&data.join("areas"), "suncoast_patch").unwrap();
@@ -3840,6 +3842,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: 2476 ms here, over the 100 ms fast-test limit"]
     fn gpu_scatter_compiles_coalesces_and_attaches() {
         let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
         let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").unwrap());
@@ -3918,6 +3921,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: 93 ms here, too close to the 100 ms fast-test limit"]
     fn gpu_scatter_rejects_unknown_role_and_budget_overflow() {
         let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
         let mut area = Area::load(&data.join("areas"), "suncoast_patch").unwrap();

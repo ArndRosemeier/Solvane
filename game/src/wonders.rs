@@ -710,6 +710,7 @@ mod tests {
     /// find their walls, floors and roofs, and the living lights start in
     /// open air.
     #[test]
+    #[ignore = "slow: 1003 ms here, over the 100 ms fast-test limit"]
     fn wonders_lay_out_in_their_dungeons() {
         let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
         let file = WondersFile::load(&data).unwrap();

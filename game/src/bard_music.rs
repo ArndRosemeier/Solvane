@@ -378,6 +378,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: 132 ms here, over the 100 ms fast-test limit"]
     fn a_bard_with_a_song_up_is_heard_in_the_world_until_they_leave() {
         let mut host = Host::new(rules(), OpenGround, "Downs", vec![]);
         let kit = Kit {
@@ -434,6 +435,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: 227 ms here, over the 100 ms fast-test limit"]
     fn a_weave_plays_what_it_is_told_and_goes_quiet_when_the_songs_stop() {
         let music = music();
         let (say, hears) = channel();

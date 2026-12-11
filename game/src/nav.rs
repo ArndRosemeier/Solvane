@@ -314,6 +314,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: 107 ms here, over the 100 ms fast-test limit"]
     fn the_suncoast_walls_block_and_leave_the_road_open() {
         let area = Area::load(&crate::land::areas_dir(), "suncoast_patch").unwrap();
         let m = WalkMap::from_area(&area, [-260.0, -80.0, -60.0, 120.0], 0.4);

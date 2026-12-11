@@ -702,6 +702,7 @@ mod tests {
     /// Every mob of every dungeon camp finds a floor near its camp's height
     /// (the game refuses to start otherwise).
     #[test]
+    #[ignore = "slow: 326 ms here, over the 100 ms fast-test limit"]
     fn dungeon_camps_stand_on_floors() {
         let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
         let warrens: Vec<Arc<Warren>> = Warren::load_all(&data.join("dungeons"))

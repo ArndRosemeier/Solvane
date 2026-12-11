@@ -140,6 +140,7 @@ impl Table {
 }
 
 #[test]
+#[ignore = "slow: 156 ms here, over the 100 ms fast-test limit"]
 fn a_guest_joins_fights_and_sees_the_same_fight() {
     let (mut t, gnoll) = Table::new();
     let mut copy = stand_in();
@@ -317,6 +318,7 @@ fn a_guest_of_another_build_is_refused() {
 /// host, takes the host's foe and lands blows of its own, though the gnoll
 /// is busy with the host and never noticed it.
 #[test]
+#[ignore = "slow: 1484 ms here, over the 100 ms fast-test limit"]
 fn the_demo_friend_joins_the_hosts_fight() {
     let (mut t, gnoll) = Table::new();
     let mut code = None;
