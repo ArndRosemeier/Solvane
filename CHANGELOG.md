@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.263 (2026-12-11)
+## 0.264 (2026-12-11)
 - **Vendors and a trading window** (Arnd: "lets introduce what is missing. Also a trading UI ... a really high quality standard"; "Trading window is also needed for player to player trading"). See `systems/TRADE.md`.
   - **16 vendors** stand at smithies, market stalls and workshops in Valenport, Brambleford, Grom-Vash, Oakhaven and Millwright's Crossing: smiths (weapons, shields, mail and plate, and they mend), outfitters (cloth, leather, cloaks, the Traveller's Satchel), bowyers, provisioners (torches, lanterns, bags) and curio dealers (wands, orbs, holy symbols, totems, jewellery). Each is dressed for the trade with a plain idle and has a painted portrait.
   - **What they sell** is data (`economy.json` `trades`): a table laid out fresh each game day for the region's levels, Loom-Forged pieces in the capital. What one player buys leaves the table for everyone until the next day.
@@ -11,8 +11,21 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
   - **Trading between players** (co-op) on the same window: the talk key by another player asks them; both lay up to 8 things and coin on the table, any change takes back both acceptances, and when both accept everything changes hands at once or, if anything no longer fits, nothing does. Walking apart, dying or Escape calls it off.
   - Works for co-op guests: every deal goes through the host, sold wares and buy-back lists reach guests.
 - **A town dresses only its own people**: drawing a town used to dress every quest giver of its people in all towns at once (each a full character, about half a gigabyte while dressed); now only the town's own, and they are let go when the town goes.
-=======
 
+- **Valenport runs on the laptop** (Engine 0.278): starting at Valenport's market on NIGHTSTAR went from 6-10 fps to 50-54 fps, held for 80 s.
+  - Feet search the ground only near them. Butterflies, moths and birds no longer count as ground, so the town no longer rescans about 450,000 places every frame (ground.scan 10-13 ms before).
+  - Small life remembers which spots are under a roof (9.6 -> 3.4 ms), and the sound's open-air check casts one ray a frame (9.1 -> 2.9 ms).
+  - The start town is handed over in slices under the loading screen (`towns.draw_near`) instead of in one frame. The 6 s frame after the town draw is gone.
+  - `SOLVANE_START=<town>:market` starts a test run at a town's market. Wildlife and small life are timed apart in `hitch.log`.
+  - Still open: one loading frame of about 7 s while the land streams in before the town.
+
+## 0.263 (2026-12-11)
+- **Valenport runs on the laptop** (Engine 0.278): starting at Valenport's market on NIGHTSTAR went from 6-10 fps to 50-54 fps, held for 80 s.
+  - Feet search the ground only near them. Butterflies, moths and birds no longer count as ground, so the town no longer rescans about 450,000 places every frame (ground.scan 10-13 ms before).
+  - Small life remembers which spots are under a roof (9.6 -> 3.4 ms), and the sound's open-air check casts one ray a frame (9.1 -> 2.9 ms).
+  - The start town is handed over in slices under the loading screen (`towns.draw_near`) instead of in one frame. The 6 s frame after the town draw is gone.
+  - `SOLVANE_START=<town>:market` starts a test run at a town's market. Wildlife and small life are timed apart in `hitch.log`.
+  - Still open: one loading frame of about 7 s while the land streams in before the town.
 ## 0.262 (2026-12-11)
 - **New characters start at level 1 again** (Arnd: "the game should start at level 1 again"). They started at 10 while the only playable map was the level 8 to 12 Suncoast patch. To test at other levels, use the cheat menu (Ctrl+Shift+F12). Saved characters keep their level.
 
