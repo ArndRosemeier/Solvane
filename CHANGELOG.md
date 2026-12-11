@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.267 (2026-12-11)
+
+- Cheat menu (Ctrl+Shift+F12) has a Library page with three lists built from the game's own data at start, so they are always up to date: Items (every named, hand-made item with its fixed stats), Mobs (every creature and boss with level range, health and damage) and Abilities (every class, GM, mob, boss and pet ability with its whole stat row). A search field filters; the wheel scrolls rows, Shift+wheel or the arrow buttons scroll the columns.
+
 ## 0.266 (2026-12-11)
 - **CI is quick again** (Arnd: CI times had crept up to 4 to 8 minutes a run; the tests themselves take under a minute). CI builds the game's own crates at opt-level 0 (they are rebuilt every run; the rules stay at 1 so the balance pins run as before) and checks out only what the tests read (no world bible, no calibration shots or references). A run without an Engine pin bump takes about 3 minutes, with one about 4. AGENTS.md says what this means for new tests.
 

@@ -60,7 +60,7 @@ pub fn slot_label(i: usize) -> &'static str {
     }
 }
 
-fn slot_kind(s: Slot) -> &'static str {
+pub(crate) fn slot_kind(s: Slot) -> &'static str {
     match s {
         Slot::TwoHand => "Two hands",
         Slot::Ring => "Finger",
@@ -123,7 +123,7 @@ fn pct_name(name: &str) -> (bool, &str) {
     }
 }
 
-fn stat_line(rules: &Rules, s: ItemStat, v: f32) -> String {
+pub(crate) fn stat_line(rules: &Rules, s: ItemStat, v: f32) -> String {
     let def = &rules.items.stats[&s];
     let (pct, name) = pct_name(&def.name);
     let num = if def.decimals == 0 {

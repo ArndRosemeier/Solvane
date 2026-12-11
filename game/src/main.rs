@@ -2057,6 +2057,8 @@ fn start_play(
     let top_bar = TopBar::new(&root().join("ui"))?;
     // The cheat menu (Ctrl+Shift+F12, cheat_ui.rs): every testing power.
     let mut cheat_ui = CheatUi::new(std::path::PathBuf::from(HITCH_LOG));
+    // Its Library: the named items, mobs and abilities, from the rules as loaded.
+    let library = solvane_game::library::Library::build(rules);
     // SOLVANE_CHEAT_SHOT=player|world|logs: the menu open on that page (pictures).
     if let Some(page) = setting("SOLVANE_CHEAT_SHOT") {
         cheat_ui.show(&page).map_err(bad)?;
@@ -3206,7 +3208,12 @@ fn start_play(
                     i => session.act(&mut host, who, i),
                 }
             }
-            let scroll = frame.ui.ctx().input(|i| i.smooth_scroll_delta.y);
+            // (The cheat menu's Library takes the wheel while it is open.)
+            let scroll = if cheat_ui.open {
+                0.0
+            } else {
+                frame.ui.ctx().input(|i| i.smooth_scroll_delta.y)
+            };
             cam.distance = (cam.distance * (-scroll * 0.003).exp()).clamp(2.0, 14.0);
         }
 
@@ -5193,6 +5200,7 @@ fn start_play(
                 feet: me_now.map_or([0.0; 3], |p| p.feet),
                 messages: &combat_hud.log,
                 stats: &cheat_stats.1,
+                library: &library,
                 gate_key: &gate_key,
                 owns_world: !matches!(session, Session::Guest(_)),
             };
