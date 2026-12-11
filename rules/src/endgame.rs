@@ -208,6 +208,74 @@ pub struct ThreatTell {
     pub note: String,
 }
 
+/// The sign on the unit the player has targeted (Arnd, 2026-12-11): a ring
+/// on the ground under its feet and a chevron over its nameplate.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct TargetRing {
+    /// Times the body's radius.
+    pub scale: f32,
+    pub min_m: f32,
+    pub max_m: f32,
+    /// Emission in linear light (bloom starts near 1).
+    pub glow: f32,
+    pub opacity: f32,
+    /// How far up and down the ring reaches onto the ground (slopes, steps).
+    pub depth_m: f32,
+}
+
+/// A party member's target: a thinner dashed ring.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct PartyRing {
+    pub scale: f32,
+    pub glow: f32,
+    pub opacity: f32,
+}
+
+/// The chevron over the target's nameplate, in HUD design units.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct TargetChevron {
+    pub size: f32,
+    /// Above the nameplate's foot.
+    pub lift: f32,
+    pub bob: f32,
+    pub bob_hz: f32,
+}
+
+/// Colours of the sign by the unit's stance to the player ("#rrggbb", sRGB).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct StanceColors {
+    pub hostile: String,
+    pub wary: String,
+    pub calm: String,
+    pub friend: String,
+    /// A party member's target.
+    pub party: String,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct TargetMarker {
+    pub ring: TargetRing,
+    pub party_ring: PartyRing,
+    pub chevron: TargetChevron,
+    pub colors: StanceColors,
+    pub note: String,
+}
+
+/// `#rrggbb` to its three bytes.
+pub fn hex_rgb(s: &str) -> Option<[u8; 3]> {
+    let h = s.strip_prefix('#')?;
+    if h.len() != 6 {
+        return None;
+    }
+    let b = |i: usize| u8::from_str_radix(&h[i..i + 2], 16).ok();
+    Some([b(0)?, b(2)?, b(4)?])
+}
+
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiFile {
@@ -217,6 +285,7 @@ pub struct UiFile {
     pub damage_feedback: DamageFeedback,
     pub map: MapRules,
     pub threat: ThreatTell,
+    pub target_marker: TargetMarker,
 }
 
 impl Rules {
@@ -291,6 +360,35 @@ impl Rules {
             return e(
                 "ui.json: damage_feedback.numbers has a bad life, rise, count or length".into(),
             );
+        }
+        let tm = &u.target_marker;
+        let c = &tm.colors;
+        for (name, hex) in [
+            ("hostile", &c.hostile),
+            ("wary", &c.wary),
+            ("calm", &c.calm),
+            ("friend", &c.friend),
+            ("party", &c.party),
+        ] {
+            if hex_rgb(hex).is_none() {
+                return e(format!(
+                    "ui.json: target_marker.colors.{name} `{hex}` is not #rrggbb"
+                ));
+            }
+        }
+        let r = &tm.ring;
+        if !(r.scale > 0.0
+            && r.min_m > 0.0
+            && r.max_m >= r.min_m
+            && r.glow >= 0.0
+            && (0.0..=1.0).contains(&r.opacity)
+            && r.depth_m > 0.0
+            && tm.party_ring.scale > 0.0
+            && tm.party_ring.glow >= 0.0
+            && (0.0..=1.0).contains(&tm.party_ring.opacity)
+            && tm.chevron.size > 0.0)
+        {
+            return e("ui.json: target_marker has a bad ring, party ring or chevron".into());
         }
         let slots = (u.controls.hotbars.bars * u.controls.hotbars.slots) as usize;
         for (id, c) in &self.classes {
