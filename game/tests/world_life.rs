@@ -568,7 +568,4 @@ fn every_alpha_region_has_its_named_rares() {
             assert_eq!(per_region.get(region.as_str()), Some(&2), "{region}");
         }
     }
-    let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
-    h.spawn_camps(life.camps.clone(), |_, _, _| Ok(0.0)).unwrap();
-    println!("named up at the start: {:?}", h.named_up());
 }
