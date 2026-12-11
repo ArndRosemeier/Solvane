@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.291 (2026-12-11)
+- **Big towns no longer fill the graphics card from afar** (Arnd: about 8 GB walking out of Valenport). Engine 0.293: a building's close-up mesh, drawn only within 140 m, leaves the graphics card once the camera is about 350 m away and comes back from about 280 m. It is packed on a background thread, so coming back costs the main thread only a copy. Terrain colour textures are BC7 now, and imported material textures no longer keep an unused second copy. The `gpu memory` log line shows how many close-ups are off the card.
+
 ## 0.290 (2026-12-11)
 - **Auto-attack has a key in Settings and a button on screen** (Arnd). Auto-attack was only a hidden backtick key. It is now an action in Settings, Controls ("Auto-attack", default the key left of 1: ` on US keyboards, ^ on German ones), and a round button with crossed swords at the right end of the action bar, mirroring the I/II plaque on the left: click it to switch auto-attack on or off; while on it glows ember-red with a warm ring, its key is written under it and the tooltip says what it does. Engine 0.292 (`Key::Backtick`, `Glyph::Swords`, `SkinUi::round_toggle`). Reference: project files auto-attack/.
 
