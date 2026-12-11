@@ -698,3 +698,104 @@ pub fn trade(host: &Host, who: PlayerId, vendor: &str) -> Option<TradeView> {
         restock_in_s: day_s - host.time_s() % day_s,
     })
 }
+
+/// One side of a trade between players, as cards.
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct OfferView {
+    pub things: Vec<Card>,
+    pub coin: u64,
+    pub accepted: bool,
+}
+
+/// A bag cell in the exchange window: whether it is on the table already,
+/// and whether it may go there at all.
+#[derive(Clone, Debug, PartialEq)]
+pub struct OfferCell {
+    pub at: Loc,
+    pub card: Option<Card>,
+    /// Its place on the player's side of the table.
+    pub offered: Option<u32>,
+    pub tradable: bool,
+}
+
+/// The exchange window (trade_ui.rs, exchange mode).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ExchangeView {
+    pub other: PlayerId,
+    pub name: String,
+    pub subtitle: String,
+    /// Their people, for the portrait (`None`: the default demo character).
+    pub people: Option<String>,
+    /// The table is open (the one asked said yes).
+    pub open: bool,
+    /// This player asked (and waits for the answer).
+    pub asked: bool,
+    pub mine: OfferView,
+    pub theirs: OfferView,
+    pub cells: Vec<OfferCell>,
+    pub coin: u64,
+}
+
+/// The exchange `who` is in, laid out for the window.
+pub fn exchange(host: &Host, who: PlayerId) -> Option<ExchangeView> {
+    let rules = host.rules();
+    let x = host.exchange(who)?;
+    let me = x.side(who)?;
+    let other = x.other(who)?;
+    let them = host.player(other)?;
+    let inv = host.inventory(who)?;
+    let offer = |side: usize| {
+        let o = &x.sides[side];
+        OfferView {
+            things: (o.things.iter())
+                .filter_map(|t| {
+                    let s = Stack {
+                        id: t.id,
+                        thing: t.thing.clone(),
+                        count: t.count,
+                        durability: t.durability,
+                    };
+                    let mut c = card(host, who, &s, false)?;
+                    c.count = t.count;
+                    // What a vendor pays is no matter between players.
+                    c.lines.retain(|(l, _)| !l.starts_with("Sells for"));
+                    Some(c)
+                })
+                .collect(),
+            coin: o.coin,
+            accepted: o.accepted,
+        }
+    };
+    let cells = inv
+        .cells()
+        .into_iter()
+        .map(|(at, s)| OfferCell {
+            at,
+            card: s.and_then(|s| card(host, who, s, false)),
+            offered: s.and_then(|s| {
+                (x.sides[me].things.iter())
+                    .position(|o| o.id == s.id)
+                    .map(|i| i as u32)
+            }),
+            tradable: s.is_some_and(
+                |s| !matches!(&s.thing, Thing::Goods(g) if g.kind == QUEST_KIND),
+            ),
+        })
+        .collect();
+    let class = rules
+        .class(&them.kit.class)
+        .map(|c| c.name.clone())
+        .unwrap_or_default();
+    Some(ExchangeView {
+        other,
+        name: them.name.clone(),
+        subtitle: format!("{class} · level {}", them.kit.level),
+        people: them.look.as_ref().map(|l| l.people.clone()),
+        open: x.open,
+        asked: me == 0,
+        mine: offer(me),
+        theirs: offer(1 - me),
+        cells,
+        coin: inv.coin(),
+    })
+}

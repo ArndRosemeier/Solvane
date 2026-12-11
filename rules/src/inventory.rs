@@ -177,6 +177,9 @@ pub enum ItemOp {
     },
     /// Copper looted or given.
     Coin(u64),
+    /// Copper handed over (to another player in an exchange); refused
+    /// without enough in the purse.
+    Pay(u64),
     /// From a vendor: `price` copper for all of them.
     Buy {
         thing: Thing,
@@ -656,6 +659,13 @@ impl Inventory {
                 self.coin += c;
                 Ok(Done {
                     coin: c as i64,
+                    ..Done::default()
+                })
+            }
+            ItemOp::Pay(c) => {
+                self.pay(c)?;
+                Ok(Done {
+                    coin: -(c as i64),
                     ..Done::default()
                 })
             }

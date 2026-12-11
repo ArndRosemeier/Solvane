@@ -249,14 +249,12 @@ pub struct Giver {
 /// A drawn town waiting for its people to be dressed.
 struct Waiting {
     place: String,
-    people: String,
     planned: Arc<Planned>,
 }
 
 /// A quest person about to be put at their post (one a frame).
 struct Coming {
     person: Person,
-    people: String,
     town: String,
     feet: Vec3,
     yaw_deg: f32,
@@ -429,8 +427,9 @@ pub struct Folk {
     root: PathBuf,
     spec: Arc<FolkSpec>,
     book: Arc<QuestBook>,
-    /// People's models ready, per people.
+    /// Dressed models of the people with a function, per town drawn.
     giver_models: BTreeMap<String, Vec<BuiltGiver>>,
+    /// Towns whose people are being dressed (on a thread).
     building: BTreeMap<String, Receiver<Result<Built, String>>>,
     waiting: Vec<Waiting>,
     /// People on their way to their posts.
@@ -470,13 +469,13 @@ impl Folk {
         let people = self.spec.peoples.get(&culture).cloned().ok_or_else(|| {
             format!("townsfolk.json: no people dresses the people of {culture} towns ({place})")
         })?;
-        if !self.giver_models.contains_key(&people) && !self.building.contains_key(&people) {
+        // Only this town's people are dressed: each is a full character
+        // (about half a gigabyte while dressed), and a people's towns hold
+        // a dozen and more of them between vendors and quest givers.
+        if !self.giver_models.contains_key(place) && !self.building.contains_key(place) {
             let (tx, rx) = channel();
             let (root, spec) = (self.root.clone(), self.spec.clone());
-            let givers: Vec<Person> = (self.book.all_people())
-                .filter(|p| p.people == people)
-                .cloned()
-                .collect();
+            let givers: Vec<Person> = self.book.people_of(place).cloned().collect();
             let who = people.clone();
             std::thread::Builder::new()
                 .name(format!("townsfolk {people}"))
@@ -485,11 +484,10 @@ impl Folk {
                     let _ = tx.send(build(root, spec, who, givers));
                 })
                 .map_err(|e| e.to_string())?;
-            self.building.insert(people.clone(), rx);
+            self.building.insert(place.to_string(), rx);
         }
         self.waiting.push(Waiting {
             place: place.to_string(),
-            people,
             planned,
         });
         Ok(())
@@ -513,15 +511,15 @@ impl Folk {
                 )),
             }
         }
-        for (p, r) in done {
-            self.building.remove(&p);
+        for (place, r) in done {
+            self.building.remove(&place);
             let built = r.map_err(EngineError::InvalidValue)?;
             self.dressed_s.insert(built.people.clone(), built.seconds);
-            self.giver_models.insert(built.people, built.givers);
+            self.giver_models.insert(place, built.givers);
         }
         let mut i = 0;
         while i < self.waiting.len() {
-            if self.giver_models.contains_key(&self.waiting[i].people) {
+            if self.giver_models.contains_key(&self.waiting[i].place) {
                 let w = self.waiting.remove(i);
                 self.put_out(w, ground)?;
             } else {
@@ -538,7 +536,7 @@ impl Folk {
     /// Puts a quest person at their post.
     fn stand_giver(&mut self, world: &mut World, c: Coming) -> EngineResult<()> {
         let p = &c.person;
-        let models = self.giver_models.get(&c.people);
+        let models = self.giver_models.get(&c.town);
         let g = models
             .and_then(|m| m.iter().find(|g| g.id == p.id))
             .ok_or_else(|| EngineError::InvalidValue(format!("{} was not dressed", p.id)))?;
@@ -585,7 +583,6 @@ impl Folk {
             let (x, z) = (spot[0] as f32, spot[1] as f32);
             self.coming.push(Coming {
                 person: p,
-                people: w.people.clone(),
                 town: w.place.clone(),
                 feet: Vec3::new(x, ground(x, z), z),
                 yaw_deg: plan_yaw_deg(spot[2]),
@@ -603,6 +600,8 @@ impl Folk {
             world.despawn(g.entity);
         }
         self.givers.retain(|g| g.town != place);
+        // Their dressed models go too; the town dresses them again when it comes back.
+        self.giver_models.remove(place);
     }
 
     /// The people with a function standing in the world.

@@ -69,6 +69,9 @@ pub struct AvatarNet {
     /// What they sold lately (their buy-back list at vendors).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub buyback: Vec<super::trade::Sold>,
+    /// A trade with another player (both avatars carry the same table).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exchange: Option<super::exchange::Exchange>,
 }
 
 fn is_still(c: &super::Climbing) -> bool {
@@ -209,6 +212,7 @@ fn avatar_net(p: &Avatar) -> AvatarNet {
         climb: p.climb,
         respec: p.respec.clone(),
         buyback: p.buyback.clone(),
+        exchange: p.exchange.clone(),
     }
 }
 
@@ -685,6 +689,7 @@ impl Host {
                 p.look = a.look.clone();
                 p.respec = a.respec.clone();
                 p.buyback = a.buyback.clone();
+                p.exchange = a.exchange.clone();
                 if *w != me {
                     p.forward = a.forward;
                     p.climb = a.climb;
@@ -882,6 +887,7 @@ fn avatar_from_net(a: &AvatarNet, unit: UnitId, feet: [f32; 3], yaw_deg: f32) ->
         look: a.look.clone(),
         respec: a.respec.clone(),
         buyback: a.buyback.clone(),
+        exchange: a.exchange.clone(),
     }
 }
 

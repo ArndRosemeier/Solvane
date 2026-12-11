@@ -31,6 +31,10 @@ const ROWS: usize = 8;
 /// Drag keys of the bag cells.
 const CELL_KEY: u64 = 20_000;
 
+#[path = "exchange_ui.rs"]
+mod exchange_ui;
+pub use exchange_ui::exchange_line;
+
 fn rgb32(c: [u8; 3]) -> Color32 {
     Color32::from_rgb(c[0], c[1], c[2])
 }
@@ -66,6 +70,8 @@ pub struct TradeUi {
     notes: Vec<(String, &'static str, f32)>,
     /// The talk key's name, for the hint.
     pub key: String,
+    /// The exchange's coin fields: gold, silver, copper as typed.
+    coin_text: [String; 3],
 }
 
 impl TradeUi {
@@ -90,6 +96,7 @@ impl TradeUi {
             pick: None,
             notes: vec![],
             key: "F".into(),
+            coin_text: Default::default(),
         })
     }
 

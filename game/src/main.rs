@@ -2816,10 +2816,21 @@ fn start_play(
         if shut_trade {
             trade_ui.close();
         }
+        // And a trade with another player (calls it off).
+        let shut_exchange =
+            esc && !shut_loot && !shut_trade && host.exchange(who).is_some();
+        if shut_exchange {
+            session.act(
+                &mut host,
+                who,
+                Intent::Exchange(solvane_game::host::ExchangeOp::Cancel),
+            );
+        }
         if character.is_some()
             && esc
             && !shut_loot
             && !shut_trade
+            && !shut_exchange
             && (paused || !targeting)
             && !inv_ui.open
             && !quest_ui.open()
@@ -3044,6 +3055,20 @@ fn start_play(
             {
                 inv_ui.open = false;
                 quest_ui.close_talk();
+            }
+            // By another player (and no townsperson), the talk key asks them to trade.
+            let player_near = talk_near
+                .is_none()
+                .then(|| player_near(&host, who))
+                .flatten();
+            if let Some(i) = trade_ui.exchange_keys(
+                &frame.input,
+                frame.ui.ctx(),
+                player_near,
+                host.exchange(who).is_some(),
+                keys.get(Action::Talk),
+            ) {
+                session.act(&mut host, who, i);
             }
             let speak_near = talk_near.as_deref().filter(|_| vendor_near.is_none());
             for i in quest_ui.keys(
@@ -3684,6 +3709,14 @@ fn start_play(
             doorways.on_event(world, &e.event, now)?;
             quest_ui.on_event(&e.event, who, &quest_book, now);
             trade_ui.on_event(&e.event, who, now);
+            trade_ui.on_exchange_event(&e.event, who, now);
+            if let Some((line, style)) =
+                solvane_game::trade_ui::exchange_line(&e.event, who, |p| {
+                    host.player(p).map_or("Someone".into(), |a| a.name.clone())
+                })
+            {
+                combat_hud.say(line, style);
+            }
             trade_check.saw(&e.event, who);
             if let Some(p) = host.player(who) {
                 aug_ui.on_event(&e.event, who, &p.inventory.owner.class, now);
@@ -4810,6 +4843,20 @@ fn start_play(
         let vendor_near = (talk_near.as_deref())
             .filter(|id| quest_book.person(id).is_some_and(|p| p.trade.is_some()))
             .map(str::to_string);
+        // A trade with another player: the asking card, or the open table
+        // (which shuts a vendor's window and the bags).
+        let exchange = item_view::exchange(&host, who);
+        if let Some(xv) = &exchange {
+            if xv.open {
+                trade_ui.close();
+                inv_ui.open = false;
+            }
+            world.report("exchange open", xv.open);
+            for i in trade_ui.draw_exchange(frame, xv) {
+                session.act(&mut host, who, i);
+            }
+        }
+        let exchanging = exchange.as_ref().is_some_and(|x| x.open);
         if let Some(v) = trade_ui.open().map(str::to_string) {
             if let Err(why) = host.counter(who, &v) {
                 trade_ui.close();
@@ -4827,10 +4874,18 @@ fn start_play(
             if let Some(p) = quest_book.person(v) {
                 trade_ui.hint(frame, &p.name);
             }
+        } else if let (Some(p), None, false) = (
+            talk_near.is_none().then(|| player_near(&host, who)).flatten(),
+            &exchange,
+            inv_ui.open,
+        ) {
+            if let Some(a) = host.player(p) {
+                trade_ui.exchange_hint(frame, &a.name);
+            }
         }
         if let Some(p) = host
             .player(who)
-            .filter(|_| !inv_ui.open && trade_ui.open().is_none())
+            .filter(|_| !inv_ui.open && trade_ui.open().is_none() && !exchanging)
         {
             let (log, level) = (p.kit.quests.clone(), p.kit.level);
             let speak_near = talk_near.as_deref().filter(|_| vendor_near.is_none());
@@ -5612,4 +5667,18 @@ fn game_menu(
         "caption",
     );
     pick
+}
+
+/// The nearest other living player within trading reach of `who`.
+fn player_near(host: &solvane_game::host::Host, who: PlayerId) -> Option<PlayerId> {
+    let me = host.player(who)?;
+    if me.dead_since.is_some() {
+        return None;
+    }
+    (host.players())
+        .filter(|(id, p)| *id != who && p.dead_since.is_none())
+        .map(|(id, p)| ((p.feet[0] - me.feet[0]).hypot(p.feet[2] - me.feet[2]), id))
+        .filter(|(d, _)| *d <= solvane_game::host::TRADE_M)
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, id)| id)
 }

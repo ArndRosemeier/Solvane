@@ -58,6 +58,9 @@ mod swim;
 mod xp;
 #[path = "host_trade.rs"]
 pub mod trade;
+#[path = "host_exchange.rs"]
+pub mod exchange;
+pub use exchange::{Exchange, ExchangeEnd, ExchangeOp, Offer, Offered};
 pub use trade::{Sold, Stall, TradeOp, BUYBACK_KEPT, TRADE_M};
 pub use climb::{yaw_into_wall, Climbing};
 pub use items::{
@@ -387,6 +390,21 @@ pub enum Event {
         #[serde(default)]
         sold: Option<(u64, u32, u32)>,
     },
+    /// `from` asks `to` to trade (host_exchange.rs).
+    ExchangeAsked { from: PlayerId, to: PlayerId },
+    /// The one asked said yes: the table is open.
+    ExchangeOpened { players: [PlayerId; 2] },
+    /// Both accepted and everything changed hands; `gave` is what each side
+    /// gave, in words.
+    Exchanged {
+        players: [PlayerId; 2],
+        gave: [String; 2],
+    },
+    /// The exchange ended without a swap.
+    ExchangeEnded {
+        players: [PlayerId; 2],
+        why: ExchangeEnd,
+    },
     /// A trade was turned down; a line for the player says why.
     TradeRefused {
         who: PlayerId,
@@ -539,6 +557,8 @@ pub struct Avatar {
     pub respec: Option<host_augments::Respec>,
     /// What they sold lately, newest first: to be bought back (host_trade.rs).
     pub buyback: Vec<trade::Sold>,
+    /// A trade with another player, open or asked (host_exchange.rs).
+    pub exchange: Option<exchange::Exchange>,
 }
 
 /// A made character's looks, for drawing them on other players' screens.
@@ -936,6 +956,7 @@ impl Host {
                 look: None,
                 respec: None,
                 buyback: vec![],
+                exchange: None,
             },
         );
         self.settle_bars(who);
@@ -1402,6 +1423,7 @@ impl Host {
             Intent::AcceptQuest(quest) => self.accept_quest(who, &quest),
             Intent::AbandonQuest(quest) => self.abandon_quest(who, &quest),
             Intent::Trade(op) => self.trade(who, op),
+            Intent::Exchange(op) => self.exchange_op(who, op),
             Intent::Item(op) => {
                 if items::player_may(&op) {
                     self.item_op(who, op);
@@ -1833,6 +1855,7 @@ impl Host {
         self.sleep_tick();
         self.portal_tick(now);
         self.augment_tick(now);
+        self.exchange_watch();
         self.quest_places_reached();
     }
 
