@@ -501,7 +501,7 @@
   },
   "kill_on_sight_shift": -2400,
   "start": {
-    "level": 10,
-    "note": "Alpha: new characters start at level 10, because the one playable map (the Suncoast patch east of Valenport) is a level 8 to 12 area. The real start is level 1 in each people's homeland once those maps exist."
+    "level": 1,
+    "note": "New characters start at level 1 (Arnd 2026-12-11: \"the game should start at level 1 again\"). For testing at other levels: the cheat menu (Ctrl+Shift+F12) sets the level."
   }
 }

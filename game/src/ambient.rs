@@ -80,16 +80,72 @@ pub fn daylight(hour: f32) -> f32 {
     ((sun + 0.12) / 0.35).clamp(0.0, 1.0)
 }
 
+/// [`CritterLand`] with what grows remembered on a 2 m grid: butterflies
+/// and birds ask it several times each a frame, and working it out reads
+/// tree cover at five spots, roads, slopes and towns (about 10 ms a frame
+/// in Valenport's market on the laptop, 2026-12-11).
+pub struct MemoLand {
+    land: CritterLand,
+    habitats: std::sync::Mutex<std::collections::HashMap<(i32, i32), Habitat>>,
+}
+
+/// The grid what grows is remembered on (metres).
+const HABITAT_CELL_M: f32 = 2.0;
+/// Squares remembered before the memo starts again (a few km² of walking).
+const HABITAT_KEPT: usize = 200_000;
+
+impl MemoLand {
+    pub fn new(land: CritterLand) -> Self {
+        Self {
+            land,
+            habitats: Default::default(),
+        }
+    }
+}
+
+impl CritterGround for MemoLand {
+    fn height(&self, x: f32, z: f32) -> f32 {
+        self.land.height(x, z)
+    }
+
+    fn habitat(&self, x: f32, z: f32) -> Habitat {
+        let key = (
+            (x / HABITAT_CELL_M).floor() as i32,
+            (z / HABITAT_CELL_M).floor() as i32,
+        );
+        let mut memo = self.habitats.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(h) = memo.get(&key) {
+            return *h;
+        }
+        if memo.len() >= HABITAT_KEPT {
+            memo.clear();
+        }
+        let h = self.land.habitat(
+            (key.0 as f32 + 0.5) * HABITAT_CELL_M,
+            (key.1 as f32 + 0.5) * HABITAT_CELL_M,
+        );
+        memo.insert(key, h);
+        h
+    }
+
+    fn cover(&self, x: f32, z: f32) -> f32 {
+        match self.habitat(x, z) {
+            Habitat::Meadow | Habitat::WoodEdge => SWARD_M,
+            _ => 0.0,
+        }
+    }
+}
+
 /// The small life round the player.
 pub struct Ambient {
-    land: CritterLand,
+    land: MemoLand,
     critters: Critters,
 }
 
 impl Ambient {
     pub fn new(area: Arc<Area>, continent: Arc<Continent>, seed: u64) -> EngineResult<Self> {
         Ok(Self {
-            land: CritterLand { area, continent },
+            land: MemoLand::new(CritterLand { area, continent }),
             critters: Critters::new(CritterSettings::default(), seed)?,
         })
     }

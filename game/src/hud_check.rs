@@ -2,7 +2,8 @@
 //! show, in a short verify run. Three companions join the host (a dwarf
 //! cleric, an elf ranger, a human wizard; no bodies, they stand where they
 //! joined), three Redjaws stand a few metres ahead, the player targets one,
-//! tabs along them and fights. Checks that the HUD had what it draws.
+//! tabs along them and fights; a companion targets another Redjaw (the
+//! party's target ring). Checks that the HUD had what it draws.
 
 use crate::host::{Host, Kit};
 use crate::intent::{Intent, PlayerId};
@@ -28,6 +29,7 @@ const FOES: [(&str, f32, f32); 3] = [
 pub struct HudCheck {
     started: bool,
     foes: Vec<UnitId>,
+    companions: Vec<PlayerId>,
     tabbed: usize,
     used: usize,
     /// What the HUD had at some point.
@@ -62,8 +64,9 @@ impl HudCheck {
                     p.feet[2] + ahead[1] * back,
                 ];
                 let kit = Kit::new(*class, *people, *level);
-                if let Err(e) = host.join_as(*name, kit, at, p.yaw_deg) {
-                    crate::glog!("solvane: hud demo: {name} could not join: {e}");
+                match host.join_as(*name, kit, at, p.yaw_deg) {
+                    Ok(c) => self.companions.push(c),
+                    Err(e) => crate::glog!("solvane: hud demo: {name} could not join: {e}"),
                 }
             }
             for (creature, a, s) in FOES {
@@ -86,6 +89,16 @@ impl HudCheck {
         }
         if self.tabbed >= 3 && self.used == 0 {
             self.used = 1;
+            // Fight the scout ahead (tabbing can land on one of its camp far
+            // off), and a companion takes another foe: the party's ring.
+            let mine = self.foes.first().copied();
+            if let Some(m) = mine {
+                out.push(Intent::Target(Some(m as u32)));
+            }
+            let other = self.foes.iter().copied().find(|f| Some(*f) != mine);
+            if let (Some(c), Some(f)) = (self.companions.first().copied(), other) {
+                host.apply_intent(c, Intent::Target(Some(f as u32)));
+            }
             out.push(Intent::AutoAttack(true));
             if let Some(a) = slots.first() {
                 out.push(Intent::UseAbility(a.clone()));

@@ -71,3 +71,21 @@ for creatures) for the painted style.
 - Target: project files `top-bar/concept/paintover_1.webp` (Muse repaint of a 0.135 town frame,
   "add a slim engraved brass rail with eight small moon-glass buttons, key letters under them");
   the game keeps the compass, so the rail sits between the portrait and the compass.
+
+## The trading window (2026-12-11)
+
+- `icons/coin/{gold,silver,copper}.webp`: the coins prices are drawn with, 64 px with alpha,
+  cut from Meta Muse (`meta/muse-image` via OpenRouter) coin paintings ("a single old gold /
+  silver / copper coin with a worn moon-and-star stamp, painted game icon, dark background").
+  `TradeUi::new` refuses to start without them.
+- `icons/items/bag.webp`: the Traveller's Satchel vendors sell, Meta Muse with
+  `icons/items/saddlebags.webp` as reference ("a leather satchel with a brass buckle and a
+  shoulder strap, same painted icon style").
+- `img/portraits/vendors/<person id>.webp`: one per vendor of `quests.json` (16), Meta Muse,
+  1:1, scaled to 256 px, with two references: `img/portraits/people/<their people>.webp` and
+  `img/po_player.webp` for the painted style. Prompt: "A painted fantasy game character portrait
+  of a <people> <smith / outfitter / bowyer / provisioner / curio dealer>, <their look from
+  townsfolk.json: apron, tunic, mantle ...>, of the same people as the first picture, head and
+  shoulders, three-quarter view, warm low light from the side, soft dark painterly background,
+  in the same painterly style as the second picture. Square, centred. No text, no frame." A
+  vendor without one shows their people's portrait.

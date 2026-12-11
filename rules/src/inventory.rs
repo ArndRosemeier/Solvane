@@ -177,6 +177,9 @@ pub enum ItemOp {
     },
     /// Copper looted or given.
     Coin(u64),
+    /// Copper handed over (to another player in an exchange); refused
+    /// without enough in the purse.
+    Pay(u64),
     /// From a vendor: `price` copper for all of them.
     Buy {
         thing: Thing,
@@ -342,6 +345,16 @@ impl Inventory {
     fn new_id(&mut self) -> ItemId {
         self.next += 1;
         ItemId(self.id_base + self.next)
+    }
+
+    /// Sets the durability of gear at `at` (a thing bought back comes back
+    /// as worn as it went), within `0..=max`.
+    pub fn set_durability(&mut self, at: Loc, durability: f32) {
+        if let Ok(Some(s)) = self.place(at) {
+            if s.thing.gear().is_some() {
+                s.durability = durability.max(0.0);
+            }
+        }
     }
 
     pub fn coin(&self) -> u64 {
@@ -646,6 +659,13 @@ impl Inventory {
                 self.coin += c;
                 Ok(Done {
                     coin: c as i64,
+                    ..Done::default()
+                })
+            }
+            ItemOp::Pay(c) => {
+                self.pay(c)?;
+                Ok(Done {
+                    coin: -(c as i64),
                     ..Done::default()
                 })
             }

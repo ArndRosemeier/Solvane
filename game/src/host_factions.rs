@@ -24,6 +24,15 @@ const WATCH_AT_POST_M: f32 = 0.8;
 /// How far a town guard sees a foe come in, as a share over `feud_radius`.
 const WATCH_SIGHT: f32 = 1.6;
 
+/// How a unit stands to a player (the colour of the sign on a target).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stance {
+    Hostile,
+    Wary,
+    Calm,
+    Friend,
+}
+
 /// Every faction's fight team (1, 2, ...; 0 is "no faction"), with the
 /// feuds between them set on `fight`.
 pub(super) fn teams(rules: &Rules, fight: &mut Fight) -> BTreeMap<String, u16> {
@@ -82,6 +91,32 @@ impl Host {
         match faction {
             Some(f) => self.rules.tier_of(self.standing_of(who, f)).guards,
             None => Guards::Attack,
+        }
+    }
+
+    /// How unit `unit` stands to player `who`, for the colour of the sign on
+    /// a target: players are friends; a mob fighting a player is hostile; a
+    /// wild animal is calm until it fights; a faction's mob meets `who` by
+    /// their standing (attack: hostile, warn: wary, aid: friend, else calm).
+    pub fn stance(&self, unit: UnitId, who: PlayerId) -> Stance {
+        let Some(m) = self.mobs.get(&unit) else {
+            return Stance::Friend;
+        };
+        let u = self.fight.unit(unit);
+        let on_player = u
+            .target()
+            .is_some_and(|t| self.fight.unit(t).side() == solvane_rules::Side::Players);
+        if u.engaged() && on_player {
+            return Stance::Hostile;
+        }
+        if m.wild.is_some() {
+            return Stance::Calm;
+        }
+        match self.guards_of(m.faction.as_deref(), who) {
+            Guards::Attack => Stance::Hostile,
+            Guards::Warn => Stance::Wary,
+            Guards::Aid => Stance::Friend,
+            Guards::Watch | Guards::Ignore => Stance::Calm,
         }
     }
 

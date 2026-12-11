@@ -530,3 +530,272 @@ pub fn loot(host: &Host, who: PlayerId, corpse: UnitId) -> Option<LootView> {
 
 /// Loot can be opened within this distance.
 pub const LOOT_WINDOW_M: f32 = LOOT_RANGE_M;
+
+/// One row of a vendor's table or of the buy-back list.
+#[derive(Clone, Debug, PartialEq)]
+pub struct WareRow {
+    pub card: Card,
+    /// What it costs this player now, copper.
+    pub price: u64,
+    /// The player has the coin.
+    pub afford: bool,
+    /// The player can wear or use it (gear: class and level; others: yes).
+    pub usable: bool,
+    /// A Loom-Forged piece.
+    pub loom_forged: bool,
+}
+
+/// A cell of the player's bags in the trading window, with what a vendor pays for it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SellCell {
+    pub at: Loc,
+    pub card: Option<Card>,
+    /// What this vendor pays for the whole stack, copper (`None`: no vendor takes it).
+    pub pays: Option<u64>,
+}
+
+/// The trading window with one vendor.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TradeView {
+    /// The vendor's person id.
+    pub vendor: String,
+    pub name: String,
+    pub title: String,
+    /// The trade's name ("Smith").
+    pub trade: String,
+    /// What they say as the player steps up (their hail, filled in).
+    pub greeting: String,
+    /// Their people (for the portrait).
+    pub people: String,
+    /// "Valenport Merchant Senate looks upon you Kindly", if they have a faction.
+    pub standing: Option<String>,
+    /// The price modifier now (negative: better for the player).
+    pub price_mod: f32,
+    pub wares: Vec<WareRow>,
+    pub buyback: Vec<WareRow>,
+    pub cells: Vec<SellCell>,
+    pub coin: u64,
+    /// Mending everything worn costs this (`None`: this vendor does not mend).
+    pub repair_all: Option<u64>,
+    /// Hours until the table is laid out anew.
+    pub restock_in_s: f32,
+}
+
+/// Fills a hail's `{name}` and the like, and drops keyword brackets.
+fn plain_words(text: &str, host: &Host, who: PlayerId) -> String {
+    let p = host.player(who);
+    let rules = host.rules();
+    let name = p.map_or("traveller".to_string(), |p| p.name.clone());
+    let class = p
+        .and_then(|p| rules.classes.get(&p.kit.class))
+        .map_or(String::new(), |c| c.name.clone());
+    let people = p
+        .and_then(|p| rules.races.get(&p.kit.race))
+        .map_or(String::new(), |r| r.name.clone());
+    text.replace("{name}", &name)
+        .replace("{class}", &class)
+        .replace("{people}", &people)
+        .replace(['[', ']'], "")
+}
+
+/// The trading window of `who` with `vendor` (its table as last laid out:
+/// call `Host::stall` first). `None` when they cannot trade now.
+pub fn trade(host: &Host, who: PlayerId, vendor: &str) -> Option<TradeView> {
+    let rules = host.rules();
+    let counter = host.counter(who, vendor).ok()?;
+    let person = host.quests()?.person(vendor)?;
+    let inv = host.inventory(who)?;
+    let level = inv.owner.level;
+    let coin = inv.coin();
+    let stall = host.stall_now(vendor)?;
+    let usable = |t: &Thing| match t {
+        Thing::Gear(i) => {
+            i.required_level <= level
+                && rules
+                    .base(&i.base)
+                    .is_ok_and(|b| rules.can_use(&inv.owner.class, b).unwrap_or(false))
+        }
+        _ => true,
+    };
+    let row = |n: usize, thing: &Thing, count: u32, price: u64, loom: bool| {
+        let s = Stack {
+            id: ItemId(u64::MAX - 1000 - n as u64),
+            thing: thing.clone(),
+            count,
+            durability: rules.items.durability.max,
+        };
+        let mut card = card(host, who, &s, false)?;
+        // The vendor's own words on what it costs, not what it sells for.
+        card.lines.retain(|(l, _)| !l.starts_with("Sells for"));
+        Some(WareRow {
+            card,
+            price,
+            afford: price <= coin,
+            usable: usable(thing),
+            loom_forged: loom,
+        })
+    };
+    let mut wares = vec![];
+    for (i, w) in stall.wares.iter().enumerate() {
+        if w.left == Some(0) {
+            continue;
+        }
+        let value = rules.ware_value(w, level).ok()?;
+        let thing = match &w.thing {
+            Thing::Bag(_) => Thing::Bag(rules.vendor_bag(level).ok()?),
+            t => t.clone(),
+        };
+        let mut r = row(i, &thing, 1, rules.buy_price(value, 1, counter.m), w.loom_forged)?;
+        // Which ware it is on the table (sold-out ones are skipped above).
+        r.card.id = ItemId(i as u64);
+        if w.loom_forged {
+            r.card.lines.insert(1, ("Loom-Forged".into(), "gold"));
+        }
+        wares.push(r);
+    }
+    let buyback = (host.buyback(who).iter().enumerate())
+        .filter_map(|(i, s)| {
+            let mut r = row(10_000 + i, &s.thing, s.count, s.price, false)?;
+            r.card.count = s.count;
+            r.card.id = ItemId(i as u64);
+            Some(r)
+        })
+        .collect();
+    let ups = crate::host::upgrades(rules, inv);
+    let cells = inv
+        .cells()
+        .into_iter()
+        .map(|(at, s)| {
+            let card = s.and_then(|s| card(host, who, s, ups.contains(&at)));
+            let pays = s.and_then(|s| {
+                let quest = matches!(&s.thing, Thing::Goods(g) if g.kind == QUEST_KIND);
+                (!quest).then(|| rules.sell_price(s.thing.value(), s.count, counter.m))
+            });
+            SellCell { at, card, pays }
+        })
+        .collect();
+    let t = rules.trade(&counter.trade).ok()?;
+    let repair_all = t.repairs.then(|| {
+        (0..PAPERDOLL.len() as u8)
+            .map(|i| inv.repair_cost(rules, Loc::Worn(i)))
+            .sum()
+    });
+    let day_s = solvane_rules::trade::DAY_S as f32;
+    Some(TradeView {
+        vendor: vendor.to_string(),
+        name: person.name.clone(),
+        title: person.title.clone(),
+        trade: t.name.clone(),
+        greeting: plain_words(&person.hail, host, who),
+        people: person.people.clone(),
+        standing: counter.standing.map(|(_, line)| line),
+        price_mod: counter.m,
+        wares,
+        buyback,
+        cells,
+        coin,
+        repair_all,
+        restock_in_s: day_s - host.time_s() % day_s,
+    })
+}
+
+/// One side of a trade between players, as cards.
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct OfferView {
+    pub things: Vec<Card>,
+    pub coin: u64,
+    pub accepted: bool,
+}
+
+/// A bag cell in the exchange window: whether it is on the table already,
+/// and whether it may go there at all.
+#[derive(Clone, Debug, PartialEq)]
+pub struct OfferCell {
+    pub at: Loc,
+    pub card: Option<Card>,
+    /// Its place on the player's side of the table.
+    pub offered: Option<u32>,
+    pub tradable: bool,
+}
+
+/// The exchange window (trade_ui.rs, exchange mode).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ExchangeView {
+    pub other: PlayerId,
+    pub name: String,
+    pub subtitle: String,
+    /// Their people, for the portrait (`None`: the default demo character).
+    pub people: Option<String>,
+    /// The table is open (the one asked said yes).
+    pub open: bool,
+    /// This player asked (and waits for the answer).
+    pub asked: bool,
+    pub mine: OfferView,
+    pub theirs: OfferView,
+    pub cells: Vec<OfferCell>,
+    pub coin: u64,
+}
+
+/// The exchange `who` is in, laid out for the window.
+pub fn exchange(host: &Host, who: PlayerId) -> Option<ExchangeView> {
+    let rules = host.rules();
+    let x = host.exchange(who)?;
+    let me = x.side(who)?;
+    let other = x.other(who)?;
+    let them = host.player(other)?;
+    let inv = host.inventory(who)?;
+    let offer = |side: usize| {
+        let o = &x.sides[side];
+        OfferView {
+            things: (o.things.iter())
+                .filter_map(|t| {
+                    let s = Stack {
+                        id: t.id,
+                        thing: t.thing.clone(),
+                        count: t.count,
+                        durability: t.durability,
+                    };
+                    let mut c = card(host, who, &s, false)?;
+                    c.count = t.count;
+                    // What a vendor pays is no matter between players.
+                    c.lines.retain(|(l, _)| !l.starts_with("Sells for"));
+                    Some(c)
+                })
+                .collect(),
+            coin: o.coin,
+            accepted: o.accepted,
+        }
+    };
+    let cells = inv
+        .cells()
+        .into_iter()
+        .map(|(at, s)| OfferCell {
+            at,
+            card: s.and_then(|s| card(host, who, s, false)),
+            offered: s.and_then(|s| {
+                (x.sides[me].things.iter())
+                    .position(|o| o.id == s.id)
+                    .map(|i| i as u32)
+            }),
+            tradable: s.is_some_and(
+                |s| !matches!(&s.thing, Thing::Goods(g) if g.kind == QUEST_KIND),
+            ),
+        })
+        .collect();
+    let class = rules
+        .class(&them.kit.class)
+        .map(|c| c.name.clone())
+        .unwrap_or_default();
+    Some(ExchangeView {
+        other,
+        name: them.name.clone(),
+        subtitle: format!("{class} · level {}", them.kit.level),
+        people: them.look.as_ref().map(|l| l.people.clone()),
+        open: x.open,
+        asked: me == 0,
+        mine: offer(me),
+        theirs: offer(1 - me),
+        cells,
+        coin: inv.coin(),
+    })
+}

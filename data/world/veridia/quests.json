@@ -1,5 +1,5 @@
 {
-  "note": "Veridia's named people and quests (alpha M4, rules/src/quests.rs). People stand at a post in their town (a building kind, a fixture kind, the market or a gate; the game finds it in the town's plan). Hail a person: [keywords] in their words lead on; a topic may offer a quest. Steps: kill, collect (real things in the bags, taken at the hand-in: a quest thing `item` that `targets` drop with `chance` while the step is open, or with `trophy` a mob family's ordinary trophies, named as loot.json names them), explore (a place id of map.json), talk. Rewards come from quests.json rewards by size at the quest's level. Every kill target must stand somewhere in the world (game test: encounters.json camps). Directions are in the words: no markers.",
+  "note": "Veridia's named people and quests. A person with a `trade` (economy.json trades) is a vendor: talking to them opens their wares (alpha M4, rules/src/quests.rs). People stand at a post in their town (a building kind, a fixture kind, the market or a gate; the game finds it in the town's plan). Hail a person: [keywords] in their words lead on; a topic may offer a quest. Steps: kill, collect (real things in the bags, taken at the hand-in: a quest thing `item` that `targets` drop with `chance` while the step is open, or with `trophy` a mob family's ordinary trophies, named as loot.json names them), explore (a place id of map.json), talk. Rewards come from quests.json rewards by size at the quest's level. Every kill target must stand somewhere in the world (game test: encounters.json camps). Directions are in the words: no markers.",
   "lines": {
     "too_low": "You have the right spirit, {name}, but come back when you have seen a little more of the road. (Level {level})",
     "not_yet": "Not yet. There is something else that wants doing first.",
@@ -118,6 +118,198 @@
           "after": "You've seen the Warrens' mouth. When you're ready to go in, the Rangers will want to hear of it."
         }
       }
+    },
+    {
+      "id": "odran_flint",
+      "name": "Odran Flint",
+      "title": "Smith of the Exchange Wharf",
+      "people": "human",
+      "body": "m",
+      "town": "valenport",
+      "post": "smithy",
+      "faction": "valenport_merchant_senate",
+      "trade": "smith",
+      "hail": "Mind the sparks, {name}. Wharf steel, folded and quenched in salt water: it bites and it holds. Look the table over, and if your own gear has seen the road, I'll mend it while you watch."
+    },
+    {
+      "id": "wenna_tallow",
+      "name": "Wenna Tallow",
+      "title": "Outfitter of the Grand Wharf Market",
+      "people": "human",
+      "body": "f",
+      "town": "valenport",
+      "post": "stall",
+      "faction": "valenport_merchant_senate",
+      "trade": "outfitter",
+      "hail": "Coats for the sea wind, leathers for the road, and a good satchel to carry the rest. Everything here was stitched in Valenport, {name}, and it shows."
+    },
+    {
+      "id": "cassia_rook",
+      "name": "Cassia Rook",
+      "title": "Curio Dealer",
+      "people": "human",
+      "body": "f",
+      "town": "valenport",
+      "post": "stall:2",
+      "faction": "valenport_merchant_senate",
+      "trade": "curios",
+      "hail": "Wands, charms, a censer or two from ships that came in under strange flags. I don't ask where a thing has been, {name}, only what it's worth."
+    },
+    {
+      "id": "pell_harrow",
+      "name": "Pell Harrow",
+      "title": "Provisioner",
+      "people": "human",
+      "body": "m",
+      "town": "valenport",
+      "post": "stall:3",
+      "faction": "valenport_merchant_senate",
+      "trade": "provisioner",
+      "hail": "Lamps, torches, lightstones, bags. Nobody ever drowned in the Undercroft for want of a bag, but plenty went down for want of a light."
+    },
+    {
+      "id": "ivo_ashgrove",
+      "name": "Ivo Ashgrove",
+      "title": "Bowyer of the Harbour Wards",
+      "people": "human",
+      "body": "m",
+      "town": "valenport",
+      "post": "workshop",
+      "faction": "valenport_merchant_senate",
+      "trade": "bowyer",
+      "hail": "Yew from the Pineward, horn from the steppe, sinew from wherever it can be had. Draw one, {name}. Feel how it wants to let go."
+    },
+    {
+      "id": "bertram_cobblewick",
+      "name": "Bertram Cobblewick",
+      "title": "Smith of Brambleford",
+      "people": "halfling",
+      "body": "m",
+      "town": "brambleford",
+      "post": "smithy",
+      "faction": "brambleford_shire_wardens",
+      "trade": "smith",
+      "hail": "Small hands, fine work. Brambleford iron never let a Warden down. Have a look, and let me see to anything of yours that's dented."
+    },
+    {
+      "id": "posy_underbough",
+      "name": "Posy Underbough",
+      "title": "Provisioner",
+      "people": "halfling",
+      "body": "f",
+      "town": "brambleford",
+      "post": "stall",
+      "faction": "brambleford_shire_wardens",
+      "trade": "provisioner",
+      "hail": "Good day to you, {name}! Lanterns that don't smoke, torches that don't sputter, and bags you could fit a whole picnic in. Two picnics, if you're clever."
+    },
+    {
+      "id": "tamsin_reedwater",
+      "name": "Tamsin Reedwater",
+      "title": "Outfitter",
+      "people": "halfling",
+      "body": "f",
+      "town": "brambleford",
+      "post": "stall:2",
+      "faction": "brambleford_shire_wardens",
+      "trade": "outfitter",
+      "hail": "Wool from the vale, leather from the tannery by the Mill-Pond. Nothing fancy, {name}, but you'll be warm and dry, and that's most of comfort."
+    },
+    {
+      "id": "ghorza_ironhide",
+      "name": "Ghorza Ironhide",
+      "title": "Forge-Mother of Grom-Vash",
+      "people": "orc",
+      "body": "f",
+      "town": "grom_vash",
+      "post": "smithy",
+      "faction": "iron_tusk_clans",
+      "trade": "smith",
+      "hail": "Iron-Tusk steel. Heavy, ugly, true. Buy what you can carry, {name}, and bring back what the arena breaks."
+    },
+    {
+      "id": "krag_ashmaw",
+      "name": "Krag Ashmaw",
+      "title": "Provisioner",
+      "people": "orc",
+      "body": "m",
+      "town": "grom_vash",
+      "post": "workshop",
+      "faction": "iron_tusk_clans",
+      "trade": "provisioner",
+      "hail": "Torches. Lamps. Stones that glow. Bags for loot. You need it, I have it. You don't need it, you still pay to look."
+    },
+    {
+      "id": "uzga_hidecutter",
+      "name": "Uzga Hidecutter",
+      "title": "Outfitter",
+      "people": "orc",
+      "body": "f",
+      "town": "grom_vash",
+      "post": "workshop:2",
+      "faction": "iron_tusk_clans",
+      "trade": "outfitter",
+      "hail": "Crag-boar hide, mesa-wolf pelt. It stops claws better than cloth. Pick, {name}. I don't wrap it."
+    },
+    {
+      "id": "hilde_brennan",
+      "name": "Hilde Brennan",
+      "title": "Smith of Fort Oakhaven",
+      "people": "human",
+      "body": "f",
+      "town": "oakhaven",
+      "post": "smithy",
+      "faction": "oakhaven_militia",
+      "trade": "smith",
+      "hail": "The garrison eats my blades faster than I can make them, but there's a rack for travellers too. Show me what you carry; I'll put an edge back on it."
+    },
+    {
+      "id": "corwin_fletch",
+      "name": "Corwin Fletch",
+      "title": "Bowyer of the Pineward",
+      "people": "human",
+      "body": "m",
+      "town": "oakhaven",
+      "post": "workshop",
+      "faction": "oakhaven_militia",
+      "trade": "bowyer",
+      "hail": "The Rangers buy most of what I make. What's left is here. A good bow out of Oakhaven pine has brought down worse than wolves."
+    },
+    {
+      "id": "maudie_pike",
+      "name": "Maudie Pike",
+      "title": "Provisioner",
+      "people": "human",
+      "body": "f",
+      "town": "oakhaven",
+      "post": "stall",
+      "faction": "oakhaven_militia",
+      "trade": "provisioner",
+      "hail": "Going into the pines? Take a lantern, {name}. Take two. The nights out there are longer than they look from the gate."
+    },
+    {
+      "id": "jory_penhallow",
+      "name": "Jory Penhallow",
+      "title": "Pedlar of the Crossing",
+      "people": "human",
+      "body": "m",
+      "town": "millwrights_crossing",
+      "post": "stall:2",
+      "faction": "valenport_yeomanry",
+      "trade": "provisioner",
+      "hail": "Torches, lamps, a sound bag or two. Whatever the road between here and Valenport is short of, I carry. Prices fair, {name}, the Yeomanry sees to that."
+    },
+    {
+      "id": "edda_kettle",
+      "name": "Edda Kettle",
+      "title": "Smith of the Crossing",
+      "people": "human",
+      "body": "f",
+      "town": "millwrights_crossing",
+      "post": "smithy",
+      "faction": "valenport_yeomanry",
+      "trade": "smith",
+      "hail": "Horseshoes, mostly, and mill-irons. But the Redjaws have folk buying blades again. Have a look, and I'll mend what the gnolls chewed."
     }
   ],
   "quests": [
