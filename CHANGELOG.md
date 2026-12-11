@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.260 (2026-12-11)
+## 0.263 (2026-12-11)
 - **Vendors and a trading window** (Arnd: "lets introduce what is missing. Also a trading UI ... a really high quality standard"; "Trading window is also needed for player to player trading"). See `systems/TRADE.md`.
   - **16 vendors** stand at smithies, market stalls and workshops in Valenport, Brambleford, Grom-Vash, Oakhaven and Millwright's Crossing: smiths (weapons, shields, mail and plate, and they mend), outfitters (cloth, leather, cloaks, the Traveller's Satchel), bowyers, provisioners (torches, lanterns, bags) and curio dealers (wands, orbs, holy symbols, totems, jewellery). Each is dressed for the trade with a plain idle and has a painted portrait.
   - **What they sell** is data (`economy.json` `trades`): a table laid out fresh each game day for the region's levels, Loom-Forged pieces in the capital. What one player buys leaves the table for everyone until the next day.
@@ -11,6 +11,16 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
   - **Trading between players** (co-op) on the same window: the talk key by another player asks them; both lay up to 8 things and coin on the table, any change takes back both acceptances, and when both accept everything changes hands at once or, if anything no longer fits, nothing does. Walking apart, dying or Escape calls it off.
   - Works for co-op guests: every deal goes through the host, sold wares and buy-back lists reach guests.
 - **A town dresses only its own people**: drawing a town used to dress every quest giver of its people in all towns at once (each a full character, about half a gigabyte while dressed); now only the town's own, and they are let go when the town goes.
+=======
+
+## 0.262 (2026-12-11)
+- **New characters start at level 1 again** (Arnd: "the game should start at level 1 again"). They started at 10 while the only playable map was the level 8 to 12 Suncoast patch. To test at other levels, use the cheat menu (Ctrl+Shift+F12). Saved characters keep their level.
+
+## 0.261 (2026-12-11)
+- **The targeted mob is unmistakable** (Arnd picked ring + chevron from paint-overs, project files target-marker/): a thin glowing ring lies on the ground under its feet, and a small chevron bobs over its name, both in its stance to you: red hostile, amber wary (warns you off), yellow calm (wild animals, factions that let you be), green friend. The ring shows on the grass growing in it too. The chevron shows at any distance, even where the ring (a decal, 60 m) does not reach; a wild animal without a name gets one drawn over its head. In co-op a party member's target has a thinner dashed blue ring and no chevron. Data in `data/ui.json` `target_marker`. Engine 0.277 (Label::mark, ground decals on grass). The HUD demo fights the scout ahead and a companion targets another Redjaw (check: both wear rings).
+
+## 0.260 (2026-12-11)
+- **Caves wear their own rock**: Gnollcrag's walls and floors no longer take the paint of the hilltop above them (they were smooth beige). Walls show bedded grey limestone with level beds, ledges and joints; floors show a new `cave_floor` set of packed grit, fallen limestone chips and gnawed bones. The data is `ground.paint.under_land` (walls and floors sets) in the biome; Engine 0.276 `GroundLayers::with_under_land` paints dug rock more than about 4 m under the land with them. Braziers and fires are no longer set in a pool's water (two stood in the cistern channel). Before and after against the paint-overs: project files dungeons/shots-v2/sheet.png.
 
 ## 0.259 (2026-12-11)
 - **One passage from the title room into the world**: the mouth in the title room's wall shows the loading screen's own passage (its stone, rune and moon-glass arches, paintings and light), drawn from the room's camera and cut to the mouth's outline; the 3D stub is gone. The camera turns to the mouth, flies in and the loading screen goes on with the same flight (same place, speed, lens, paintings and order), so nothing blends or changes at the cut. The mouth is wider and higher, the passage's own size. Engine 0.274: the paintings are read once and the loading screen has them on its first frame.

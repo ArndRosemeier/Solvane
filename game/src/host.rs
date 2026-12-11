@@ -63,6 +63,7 @@ pub mod exchange;
 pub use exchange::{Exchange, ExchangeEnd, ExchangeOp, Offer, Offered};
 pub use trade::{Sold, Stall, TradeOp, BUYBACK_KEPT, TRADE_M};
 pub use climb::{yaw_into_wall, Climbing};
+pub use factions::Stance;
 pub use items::{
     player_may, sheet_for, starting_inventory, upgrades, Corpse, CORPSE_LOOT_S, LOOT_RANGE_M,
 };

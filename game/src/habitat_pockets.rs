@@ -23,9 +23,7 @@ use engine::prelude::*;
 use engine::stream::Tile;
 use solvane_areas::continent::Continent;
 use solvane_areas::noise::Rng;
-use solvane_areas::places::{
-    HabitatPocketPlan, ResolvedHabitatPocket, ResolvedHabitatTerrain,
-};
+use solvane_areas::places::{HabitatPocketPlan, ResolvedHabitatPocket, ResolvedHabitatTerrain};
 use solvane_areas::Piece;
 
 use crate::land::{add_box, Looks, Models, WallSet};
@@ -334,8 +332,16 @@ fn build_concord_wall_stub(looks: &Looks, variant: u32) -> EngineResult<Prepared
                 near.append_translated(&masonry_box(s, &solid_spec, seed + i as u32)?, off)?;
                 add_box(&mut far, &Mat4::from_translation(off), s, col)?;
             }
-            ledge_edges.push(([Vec3::new(-3.6, 2.40, 0.46), Vec3::new(-0.5, 2.40, 0.46)], Vec3::Z, 0.46));
-            ledge_edges.push(([Vec3::new(-0.6, 1.70, 0.45), Vec3::new(2.1, 1.70, 0.45)], Vec3::Z, 0.45));
+            ledge_edges.push((
+                [Vec3::new(-3.6, 2.40, 0.46), Vec3::new(-0.5, 2.40, 0.46)],
+                Vec3::Z,
+                0.46,
+            ));
+            ledge_edges.push((
+                [Vec3::new(-0.6, 1.70, 0.45), Vec3::new(2.1, 1.70, 0.45)],
+                Vec3::Z,
+                0.45,
+            ));
             ivy.climb(Vec3::new(-1.8, 0.0, 0.48), Vec3::X, Vec3::Z, 2.4, 2.2);
             ivy.climb(Vec3::new(1.1, 0.0, -0.47), -Vec3::X, -Vec3::Z, 2.2, 1.65);
             Vec3::new(3.8, 1.35, 0.48)
@@ -352,8 +358,16 @@ fn build_concord_wall_stub(looks: &Looks, variant: u32) -> EngineResult<Prepared
                 near.append_translated(&masonry_box(s, &solid_spec, seed + i as u32)?, off)?;
                 add_box(&mut far, &Mat4::from_translation(off), s, col)?;
             }
-            ledge_edges.push(([Vec3::new(-2.3, 1.90, 0.45), Vec3::new(0.1, 1.90, 0.45)], Vec3::Z, 0.45));
-            ledge_edges.push(([Vec3::new(0.0, 1.30, 0.44), Vec3::new(2.2, 1.30, 0.44)], Vec3::Z, 0.44));
+            ledge_edges.push((
+                [Vec3::new(-2.3, 1.90, 0.45), Vec3::new(0.1, 1.90, 0.45)],
+                Vec3::Z,
+                0.45,
+            ));
+            ledge_edges.push((
+                [Vec3::new(0.0, 1.30, 0.44), Vec3::new(2.2, 1.30, 0.44)],
+                Vec3::Z,
+                0.44,
+            ));
             ivy.climb(Vec3::new(-2.85, 0.0, 0.59), Vec3::X, Vec3::Z, 1.15, 2.5);
             ivy.climb(Vec3::new(0.6, 0.0, -0.46), -Vec3::X, -Vec3::Z, 2.4, 1.55);
             Vec3::new(3.4, 1.55, 0.60)
@@ -370,8 +384,16 @@ fn build_concord_wall_stub(looks: &Looks, variant: u32) -> EngineResult<Prepared
                 near.append_translated(&masonry_box(s, &solid_spec, seed + i as u32)?, off)?;
                 add_box(&mut far, &Mat4::from_translation(off), s, col)?;
             }
-            ledge_edges.push(([Vec3::new(-2.8, 2.40, -1.34), Vec3::new(0.2, 2.40, -1.34)], Vec3::Z, 0.46));
-            ledge_edges.push(([Vec3::new(0.2, 1.60, -1.35), Vec3::new(2.9, 1.60, -1.35)], Vec3::Z, 0.45));
+            ledge_edges.push((
+                [Vec3::new(-2.8, 2.40, -1.34), Vec3::new(0.2, 2.40, -1.34)],
+                Vec3::Z,
+                0.46,
+            ));
+            ledge_edges.push((
+                [Vec3::new(0.2, 1.60, -1.35), Vec3::new(2.9, 1.60, -1.35)],
+                Vec3::Z,
+                0.45,
+            ));
             ivy.climb(Vec3::new(-0.2, 0.0, -1.32), Vec3::X, Vec3::Z, 2.6, 2.1);
             ivy.climb(Vec3::new(-2.08, 0.0, 0.4), Vec3::Z, Vec3::X, 2.4, 1.9);
             Vec3::new(3.0, 1.35, 2.3)
@@ -427,7 +449,8 @@ impl PreparedHabitatModels {
     ) -> EngineResult<Self> {
         let mut props = BTreeMap::new();
         for &(key, rel) in HABITAT_PROP_FILES {
-            let mesh = Model::load_with(props_root.join(rel), props_root, &EngineLimits::default())?;
+            let mesh =
+                Model::load_with(props_root.join(rel), props_root, &EngineLimits::default())?;
             props.insert(key, mesh.prepare());
         }
         // Reuse already-decoded props from PocketAssets when available; load
@@ -436,12 +459,21 @@ impl PreparedHabitatModels {
             ("stone_cairn", "pockets/prop_stone_cairn.glb"),
             ("bone_pile", "pockets/prop_bone_pile.glb"),
             ("shelf_fungi", "pockets/prop_shelf_fungi.glb"),
-            ("concord_column_base", "pockets/prop_concord_column_base.glb"),
-            ("concord_column_drum", "pockets/prop_concord_column_drum.glb"),
+            (
+                "concord_column_base",
+                "pockets/prop_concord_column_base.glb",
+            ),
+            (
+                "concord_column_drum",
+                "pockets/prop_concord_column_drum.glb",
+            ),
             ("crate_prop", "pockets/prop_crate.glb"),
             ("barrel", "pockets/prop_barrel.glb"),
             ("waypost_lantern", "pockets/prop_waypost_lantern.glb"),
-            ("timber_warning_post", "pockets/prop_timber_warning_post.glb"),
+            (
+                "timber_warning_post",
+                "pockets/prop_timber_warning_post.glb",
+            ),
         ] {
             if let Some(m) = pocket_assets.and_then(|pa| pa.prop_prepared(key)) {
                 props.insert(key, m);
@@ -481,10 +513,22 @@ impl PreparedHabitatModels {
             stains: 0.34,
         });
 
-        let mossy_boulder =
-            build_textured_rocks(looks, RockShape::Block, &[631, 632], "granite", mossy_g, 1.25)?;
-        let mossy_slab =
-            build_textured_rocks(looks, RockShape::Slab, &[633, 634], "granite", mossy_g, 1.25)?;
+        let mossy_boulder = build_textured_rocks(
+            looks,
+            RockShape::Block,
+            &[631, 632],
+            "granite",
+            mossy_g,
+            1.25,
+        )?;
+        let mossy_slab = build_textured_rocks(
+            looks,
+            RockShape::Slab,
+            &[633, 634],
+            "granite",
+            mossy_g,
+            1.25,
+        )?;
 
         let granite_block = build_textured_rocks(
             looks,
@@ -688,14 +732,8 @@ impl HabitatModels {
                 .into_iter()
                 .map(|s| {
                     let stone = world.spawn_lod_prepared(s.stone)?;
-                    let ivy = s
-                        .ivy
-                        .map(|lv| world.spawn_lod_prepared(lv))
-                        .transpose()?;
-                    let ledge = s
-                        .ledge
-                        .map(|lv| world.spawn_lod_prepared(lv))
-                        .transpose()?;
+                    let ivy = s.ivy.map(|lv| world.spawn_lod_prepared(lv)).transpose()?;
+                    let ledge = s.ledge.map(|lv| world.spawn_lod_prepared(lv)).transpose()?;
                     Ok(BakedStructure {
                         stone,
                         ivy,
@@ -988,12 +1026,7 @@ fn place_giant_log_segment(
     place_if_in_tile(tile, lod, place, solid_shape, want_solid);
 }
 
-fn place_baked_structure(
-    tile: &mut Tile,
-    s: BakedStructure,
-    place: Place,
-    want_solid: bool,
-) {
+fn place_baked_structure(tile: &mut Tile, s: BakedStructure, place: Place, want_solid: bool) {
     if !tile_contains(tile, place.position.x, place.position.z) {
         return;
     }
@@ -1080,7 +1113,14 @@ fn populate_one(
                 let place = Place::new(p[0], c.height(p[0], p[1]) - 0.12, p[1])
                     .with_yaw_deg(yaw)
                     .with_scale(sc);
-                place_model_in_tile(tile, models, rl.tree, pk.seed as u64 + i as u64, place, solid);
+                place_model_in_tile(
+                    tile,
+                    models,
+                    rl.tree,
+                    pk.seed as u64 + i as u64,
+                    place,
+                    solid,
+                );
             }
             // Shrub & fern undergrowth ring.
             let shrub_n = (tree_n * 2).clamp(8, 22);
@@ -1101,7 +1141,14 @@ fn populate_one(
                 let place = Place::new(p[0], c.height(p[0], p[1]) - 0.08, p[1])
                     .with_yaw_deg(yaw)
                     .with_scale(sc);
-                place_model_in_tile(tile, models, kind, pk.seed as u64 + 100 + i as u64, place, false);
+                place_model_in_tile(
+                    tile,
+                    models,
+                    kind,
+                    pk.seed as u64 + 100 + i as u64,
+                    place,
+                    false,
+                );
             }
             // 1-3 biome logs + 1 stump + occasional shelf fungi on the first log.
             let log_n = rng.count([1, 3]) as usize;
@@ -1313,7 +1360,8 @@ fn populate_one(
             // capstones at crisp unstretched scales (natural Slab is 2.5 m wide).
             let crest_n = rng.count([3, 5]) as usize;
             for i in 0..crest_n {
-                let a = pk.yaw_deg.to_radians() + i as f32 * (TAU / crest_n as f32)
+                let a = pk.yaw_deg.to_radians()
+                    + i as f32 * (TAU / crest_n as f32)
                     + rng.range([-0.28, 0.28]);
                 let d = if i == 0 {
                     rng.range([0.0, 1.0])
@@ -1331,8 +1379,7 @@ fn populate_one(
                 let yaw = rng.range([0.0, 360.0]);
                 let pitch = rng.range([-5.0, 5.0]);
                 let roll = rng.range([-5.0, 5.0]);
-                if camp_blocked_r(p[0], p[1], stretch.x * 1.4 + 3.0)
-                    || near_den(p, stretch.x * 0.6)
+                if camp_blocked_r(p[0], p[1], stretch.x * 1.4 + 3.0) || near_den(p, stretch.x * 0.6)
                 {
                     continue;
                 }
@@ -1371,8 +1418,7 @@ fn populate_one(
                 let yaw = rng.range([0.0, 360.0]);
                 let pitch = rng.range([-6.0, 6.0]);
                 let roll = rng.range([-6.0, 6.0]);
-                if camp_blocked_r(p[0], p[1], stretch.x * 1.3 + 2.5)
-                    || near_den(p, stretch.x * 0.5)
+                if camp_blocked_r(p[0], p[1], stretch.x * 1.3 + 2.5) || near_den(p, stretch.x * 0.5)
                 {
                     continue;
                 }
@@ -2016,7 +2062,8 @@ fn populate_one(
                 let d = br * rng.range([0.84, 1.12]);
                 let p = [pk.at[0] + d * a.cos(), pk.at[1] + d * a.sin()];
                 let sc = rng.range([0.8, 1.4]);
-                let lod = hab.sandstone_boulder[(pk.seed as usize + i) % hab.sandstone_boulder.len()];
+                let lod =
+                    hab.sandstone_boulder[(pk.seed as usize + i) % hab.sandstone_boulder.len()];
                 let gh = c.height(p[0], p[1]);
                 let place = Place::new(p[0], gh - 0.34 * sc, p[1])
                     .with_yaw_deg(rng.range([0.0, 360.0]))
@@ -2126,7 +2173,8 @@ fn populate_one(
                 let out_x = side * limb_len * rng.range([0.62, 0.86]);
                 let out_z = lz + limb_len * rng.range([0.45, 0.75]);
                 let tip_w = pk.to_world(out_x, out_z);
-                let tip_y = c.height(tip_w[0], tip_w[1]) + log_ylift * limb_t + rng.range([0.08, 0.24]);
+                let tip_y =
+                    c.height(tip_w[0], tip_w[1]) + log_ylift * limb_t + rng.range([0.08, 0.24]);
                 place_giant_log_segment(
                     tile,
                     log_lod,
@@ -2446,14 +2494,10 @@ fn populate_one(
                 let p = pk.to_world(d * ang.sin(), d * ang.cos());
                 let fallen = i == stone_n - 1 && rng.chance(0.40);
                 let sc = rng.range([0.85, 1.22]);
-                let lod = hab.limestone_monolith[(pk.seed as usize + i) % hab.limestone_monolith.len()];
+                let lod =
+                    hab.limestone_monolith[(pk.seed as usize + i) % hab.limestone_monolith.len()];
                 let (pitch, roll, stretch, sink) = if fallen {
-                    (
-                        0.0,
-                        84.0,
-                        Vec3::new(sc * 0.95, sc * 2.55, sc * 0.65),
-                        -0.12,
-                    )
+                    (0.0, 84.0, Vec3::new(sc * 0.95, sc * 2.55, sc * 0.65), -0.12)
                 } else {
                     (
                         rng.range([-6.0, 6.0]),
@@ -2468,9 +2512,8 @@ fn populate_one(
                     .with_pitch_deg(pitch)
                     .with_roll_deg(roll)
                     .with_stretch(stretch);
-                let s = (solid && !fallen).then(|| {
-                    Solid::post(Vec3::new(p[0], gh, p[1]), sc * 0.65, stretch.y * 0.72)
-                });
+                let s = (solid && !fallen)
+                    .then(|| Solid::post(Vec3::new(p[0], gh, p[1]), sc * 0.65, stretch.y * 0.72));
                 place_if_in_tile(tile, lod, place, s, solid && !fallen);
             }
             // 0-2 sentinel cypresses at perimeter in Downs / Vale.
@@ -2501,9 +2544,8 @@ fn populate_one(
             let cplace = Place::new(pk.at[0], cy, pk.at[1])
                 .with_yaw_deg(pk.yaw_deg)
                 .with_scale(sc);
-            let csolid = solid.then(|| {
-                Solid::post(Vec3::new(pk.at[0], cy, pk.at[1]), 0.45 * sc, 1.0 * sc)
-            });
+            let csolid =
+                solid.then(|| Solid::post(Vec3::new(pk.at[0], cy, pk.at[1]), 0.45 * sc, 1.0 * sc));
             place_if_in_tile(tile, hab.stone_cairn, cplace, csolid, solid);
 
             // Rag-tied marker stake beside the stacked stones.
@@ -2513,7 +2555,8 @@ fn populate_one(
             let splace = Place::new(sp[0], sy, sp[1])
                 .with_yaw_deg(pk.yaw_deg + rng.range([-25.0, 25.0]))
                 .with_scale(stake_sc);
-            let ssolid = solid.then(|| Solid::post(Vec3::new(sp[0], sy, sp[1]), 0.14, 1.7 * stake_sc));
+            let ssolid =
+                solid.then(|| Solid::post(Vec3::new(sp[0], sy, sp[1]), 0.14, 1.7 * stake_sc));
             place_if_in_tile(tile, hab.rag_stake, splace, ssolid, solid);
 
             // Bleached bones at the foot of the cairn.
@@ -2560,9 +2603,8 @@ fn populate_one(
             let tplace = Place::new(tp[0], ty, tp[1])
                 .with_yaw_deg(rng.range([0.0, 360.0]))
                 .with_scale(tsc);
-            let tsolid = solid.then(|| {
-                Solid::post(Vec3::new(tp[0], ty, tp[1]), 0.85 * tsc, 2.0 * tsc)
-            });
+            let tsolid =
+                solid.then(|| Solid::post(Vec3::new(tp[0], ty, tp[1]), 0.85 * tsc, 2.0 * tsc));
             place_if_in_tile(tile, hab.termite_mound, tplace, tsolid, solid);
 
             let tree_n = (5 + ((r - 14.0).max(0.0) * 0.25) as usize).clamp(5, 8);
@@ -2608,7 +2650,11 @@ fn populate_one(
                 if (p[0] - tp[0]).hypot(p[1] - tp[1]) < 3.2 {
                     continue;
                 }
-                let kind = if i % 2 == 0 { "rust_shrub" } else { "dry_shrub" };
+                let kind = if i % 2 == 0 {
+                    "rust_shrub"
+                } else {
+                    "dry_shrub"
+                };
                 place_model_in_tile(
                     tile,
                     models,
@@ -2625,12 +2671,14 @@ fn populate_one(
                 let d = r * rng.range([0.32, 0.85]);
                 let p = [pk.at[0] + d * a.cos(), pk.at[1] + d * a.sin()];
                 let bsc = rng.range([0.65, 1.25]);
-                let lod = hab.sandstone_boulder[(pk.seed as usize + i) % hab.sandstone_boulder.len()];
+                let lod =
+                    hab.sandstone_boulder[(pk.seed as usize + i) % hab.sandstone_boulder.len()];
                 let gh = c.height(p[0], p[1]);
                 let place = Place::new(p[0], gh - 0.34 * bsc, p[1])
                     .with_yaw_deg(rng.range([0.0, 360.0]))
                     .with_stretch(Vec3::new(bsc * 1.1, bsc * 0.65, bsc));
-                let s = solid.then(|| Solid::post(Vec3::new(p[0], gh, p[1]), bsc * 0.72, bsc * 0.55));
+                let s =
+                    solid.then(|| Solid::post(Vec3::new(p[0], gh, p[1]), bsc * 0.72, bsc * 0.55));
                 place_if_in_tile(tile, lod, place, s, solid);
             }
         }
