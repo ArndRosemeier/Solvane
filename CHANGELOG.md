@@ -2,6 +2,19 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.258 (2026-12-11)
+- **Towns show only people with a function** (Arnd's NPC rule: no simulated daily life, no fluff NPCs, no ambient town bands until an utterly robust NPC behaviour pass). The residents who walked their day, the far crowds, the market trio and the inn musician are gone from every town, with the work sounds they made and the Town musicians volume slider (an older options file still loads). The quests' named people stay, standing at their posts with a plain idle: Maren Holt and Tobin Marsh at Millwrights' Crossing, Ysolde Varre at Valenport, Aldric Thorne at Oakhaven. Towns without one dress nobody. The player's own bard songs are unchanged. Missing functions come next: town guards, vendors with a trading window, trainers, a banker and an innkeeper.
+
+## 0.257 (2026-12-11)
+- **Agent rule: almost nothing is smooth** (Arnd): AGENTS.md now says surfaces are broken up at every scale. Smoothness is an exception kept on purpose, and the missing detail beside a reference is the work list.
+
+## 0.256 (2026-12-11)
+- **Cheat menu on Ctrl+Shift+F12** (Arnd: "a cheat menu ... that has all the GM functions + Level set. Make aggro off a toggle there"). Three pages on the moon-glass skin, see `systems/CHEATS.md`:
+  - Player: Aggro off and God mode switches, the GM powers on the bar, the Gate, Windstride, health and power full, kill the target, set the level (up or down), spawn a mob by bestiary id and level.
+  - World: time of day, weather (regions' own or forced), teleport to map coordinates, reveal the whole map, a frame and video memory overlay.
+  - Logs: the game's console lines, the message feed, this session's hitch.log, the frame and memory numbers.
+- Aggro Off is no longer a GM power, and the GM powers button left the Escape menu.
+
 ## 0.255 (2026-12-11)
 - **Gnollcrag after Arnd's walk-through** (thread "Plan Solvane's dungeons"):
   - **A rope bridge over the ravine** in front of the mouth: planks on two ropes, hand ropes on posts, walkable, the hand ropes keep walkers on it (`bridges` in the dungeon file; checks that both ends stand on the ground and the deck never runs in it).
