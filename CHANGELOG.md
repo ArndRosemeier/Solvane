@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.264 (2026-12-11)
+## 0.265 (2026-12-11)
 - **Vendors and a trading window** (Arnd: "lets introduce what is missing. Also a trading UI ... a really high quality standard"; "Trading window is also needed for player to player trading"). See `systems/TRADE.md`.
   - **16 vendors** stand at smithies, market stalls and workshops in Valenport, Brambleford, Grom-Vash, Oakhaven and Millwright's Crossing: smiths (weapons, shields, mail and plate, and they mend), outfitters (cloth, leather, cloaks, the Traveller's Satchel), bowyers, provisioners (torches, lanterns, bags) and curio dealers (wands, orbs, holy symbols, totems, jewellery). Each is dressed for the trade with a plain idle and has a painted portrait.
   - **What they sell** is data (`economy.json` `trades`): a table laid out fresh each game day for the region's levels, Loom-Forged pieces in the capital. What one player buys leaves the table for everyone until the next day.
@@ -12,6 +12,13 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
   - Works for co-op guests: every deal goes through the host, sold wares and buy-back lists reach guests.
 - **A town dresses only its own people**: drawing a town used to dress every quest giver of its people in all towns at once (each a full character, about half a gigabyte while dressed); now only the town's own, and they are let go when the town goes.
 
+## 0.264 (2026-12-11)
+- **Wonders** (Engine 0.273: living lights and strange minerals): places worth going to for what they look like, not only for loot. Gnollcrag has three of them:
+  - **The Drifting Lights** (ooze grotto): glow-jellies drift and pulse high in the dark. Each one lights the rock it passes.
+  - **The Veined Shrine** (watch shrine): braided green and violet veins run across the walls with a pulse travelling along them. There are broken geodes and lilac crystal clusters on the floor.
+  - **The Cistern of Stars** (cistern vault): a roof of blue glow-worms over the water, and warm wisps that shy from you. One of them drifts off to a hidden corner when you come near.
+- Finding a wonder marks it on the map with its own symbol, gives experience once, and writes it into the new **Wonders of Veridia** book (key U, top bar button). The book has an ink plate and a page of text for each wonder. A wonder you have not found yet shows only as "An unknown wonder" and names the dungeon it hides in.
+- Wonders are data (`data/wonders.json`). Their parts follow the carved rock, so a re-carve moves them with the walls. The delves will place their wonders the same way. See `systems/WONDERS.md`.
 ## 0.263 (2026-12-11)
 - **Valenport runs on the laptop** (Engine 0.278): starting at Valenport's market on NIGHTSTAR went from 6-10 fps to 50-54 fps, held for 80 s.
   - Feet search the ground only near them. Butterflies, moths and birds no longer count as ground, so the town no longer rescans about 450,000 places every frame (ground.scan 10-13 ms before).
