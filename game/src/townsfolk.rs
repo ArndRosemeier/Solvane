@@ -155,6 +155,9 @@ pub fn post_spot(plan: &TownPlan, post: &str) -> Option<[f64; 3]> {
     post_spot_raw(plan, post).map(|s| clear_spot(plan, s))
 }
 
+/// How far inside a gate its guards stand, past the swing of its leaves, m.
+const GATE_IN_M: f64 = 6.0;
+
 /// Where a town's guards stand: feet (x, z) and the plan yaw each faces,
 /// and the middle and reach of the town they keep. An error names a post
 /// the town has not got.
@@ -188,10 +191,15 @@ pub fn watch_places(
                 return Err(format!("townsfolk.json watch {town}: no gates (no wall)"));
             }
             for g in gates {
-                // Just inside the gate, facing out along the road.
+                // Inside the gate, clear of the leaves that swing in, facing
+                // out along the road, either side of the way.
                 let (dx, dz) = (g.angle.cos(), g.angle.sin());
-                // Either side of the gateway, clear of its posts.
-                stand([g.x - dx * 4.0, g.z - dz * 4.0, g.angle], p.n, g.half + 1.3);
+                let back = GATE_IN_M + g.half;
+                stand(
+                    [g.x - dx * back, g.z - dz * back, g.angle],
+                    p.n,
+                    g.half + 1.6,
+                );
             }
         } else {
             let s = post_spot(plan, &p.at)

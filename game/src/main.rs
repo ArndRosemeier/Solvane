@@ -901,7 +901,10 @@ fn watch_camp(
     w: &solvane_game::townsfolk::NewWatch,
 ) -> Result<solvane_game::encounters::Camp, String> {
     use solvane_game::encounters::{Camp, CampMob, TownWatch};
-    let level = rules.creature(&w.creature).map_err(|e| e.to_string())?.levels[0];
+    let level = rules
+        .creature(&w.creature)
+        .map_err(|e| e.to_string())?
+        .levels[0];
     // The camp stands where its first guard does (a camp shot looks there).
     let first = w.posts.first().map_or([0.0, 0.0], |p| p.0);
     Ok(Camp {
@@ -3291,9 +3294,15 @@ fn start_play(
                 .fold((0u32, 0u32), |(n, up), m| (n + 1, up + u32::from(!m.gone)));
             world.report("watch_guards", format!("{up} up of {guards}"));
             if watch_demo {
+                // The nearest guard: a short step, on land already streamed in.
                 let first = (host.mobs())
                     .filter(|m| !m.gone)
-                    .find(|m| host.camps().get(m.camp).is_some_and(|c| c.watch.is_some()))
+                    .filter(|m| host.camps().get(m.camp).is_some_and(|c| c.watch.is_some()))
+                    .min_by(|a, b| {
+                        let d =
+                            |m: &solvane_game::host::Mob| Vec3::from_array(m.home).distance(feet);
+                        d(a).total_cmp(&d(b))
+                    })
                     .map(|m| (m.home, m.home_yaw));
                 if let (None, Some((home, yaw))) = (watch_stood, first) {
                     // In front of the guard, a little to its side, facing it.

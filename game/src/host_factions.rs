@@ -10,12 +10,16 @@
 use super::{flat, Event, Host, Mob, PlayerId};
 use crate::encounters::TownWatch;
 use solvane_rules::society::{FactionEvent, Guards};
+use solvane_rules::world_rules::LifeAct;
 use solvane_rules::{Fight, Rules, UnitId};
 use std::collections::BTreeMap;
 
 /// The alliance of monsters and outlaws (`factions.json` alliances): foes
 /// of every town's watch.
 const MONSTERS: &str = "monsters";
+
+/// A guard this near its post (m) is at it.
+const WATCH_AT_POST_M: f32 = 0.8;
 
 /// How far a town guard sees a foe come in, as a share over `feud_radius`.
 const WATCH_SIGHT: f32 = 1.6;
@@ -171,6 +175,22 @@ impl Host {
             return;
         }
         let sight = self.rules.ai.factions.feud_radius * WATCH_SIGHT;
+        // At its post and at peace a guard stands watch (its life map's
+        // `watch` stance), not in its weapon's fighting stance.
+        let units: Vec<UnitId> = (self.mobs.values())
+            .filter(|m| self.camps.get(m.camp).is_some_and(|c| c.watch.is_some()))
+            .map(|m| m.unit)
+            .collect();
+        for u in units {
+            let busy = self.fight.unit(u).engaged() || !self.fight.unit(u).alive();
+            let m = self.mobs.get_mut(&u).expect("listed");
+            let at_post = flat(m.feet, m.home) < WATCH_AT_POST_M;
+            m.act = if !busy && !m.returning && !m.gone && at_post {
+                LifeAct::Watch
+            } else {
+                LifeAct::Idle
+            };
+        }
         let guards: Vec<(UnitId, [f32; 3], TownWatch)> = (self.mobs.values())
             .filter_map(|m| {
                 let w = self.camps.get(m.camp)?.watch?;
