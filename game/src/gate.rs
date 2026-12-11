@@ -636,6 +636,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: 501 ms here, over the 100 ms fast-test limit"]
     fn one_stands_before_a_thing_looking_at_it() {
         let land = land();
         // 30 m before the Redjaw cookfire from the south, looking north.

@@ -96,6 +96,7 @@ fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
 }
 
 #[test]
+#[ignore = "slow: up to 90 ms here, too close to the 100 ms fast-test limit"]
 fn the_games_camps_settle_on_their_spots() {
     let (h, camps) = game_camps();
     let cl = &rules().ai.camp_life;
@@ -143,6 +144,7 @@ fn the_games_camps_settle_on_their_spots() {
 }
 
 #[test]
+#[ignore = "slow: 162 ms here, over the 100 ms fast-test limit"]
 fn a_camp_goes_about_its_day() {
     let (mut h, _) = game_camps();
     h.set_hour(13.0);
@@ -318,6 +320,7 @@ fn after_a_fight_it_goes_back_to_its_spot_and_its_life() {
 }
 
 #[test]
+#[ignore = "slow: 354 ms here, over the 100 ms fast-test limit"]
 fn a_guest_sees_what_each_one_does() {
     let (mut h, _) = game_camps();
     h.set_hour(13.0);
@@ -369,6 +372,7 @@ fn one_patrol() -> Host {
 }
 
 #[test]
+#[ignore = "slow: 104 ms here, over the 100 ms fast-test limit"]
 fn the_games_patrols_walk_their_round_on_open_ground() {
     let (h, camps) = game_camps();
     let walk = WalkMap::from_area(

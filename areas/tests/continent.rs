@@ -33,6 +33,7 @@ fn near_a_river(c: &Continent, p: [f32; 2], margin: f32) -> bool {
 }
 
 #[test]
+#[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
 fn lakes_sit_in_their_land() {
     let c = veridia();
     for (i, l) in c.lakes.iter().enumerate() {
@@ -47,6 +48,7 @@ fn lakes_sit_in_their_land() {
 }
 
 #[test]
+#[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
 fn lakes_hold_their_water() {
     let c = veridia();
     for l in &c.lakes {
@@ -74,6 +76,7 @@ fn lakes_hold_their_water() {
 }
 
 #[test]
+#[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
 fn rivers_run_downhill_and_hold_water() {
     let c = veridia();
     for r in &c.rivers {
@@ -104,6 +107,7 @@ fn rivers_run_downhill_and_hold_water() {
 }
 
 #[test]
+#[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
 fn roads_keep_their_grades_and_stay_dry() {
     let c = veridia();
     for r in &c.roads {
@@ -135,6 +139,7 @@ fn roads_keep_their_grades_and_stay_dry() {
 }
 
 #[test]
+#[ignore = "slow: 420 ms here, over the 100 ms fast-test limit"]
 fn every_crossing_is_over_its_river() {
     let c = veridia();
     for r in &c.roads {
@@ -156,6 +161,7 @@ fn every_crossing_is_over_its_river() {
 }
 
 #[test]
+#[ignore = "slow: 97 ms here, too close to the 100 ms fast-test limit"]
 fn the_patch_is_set_in_unchanged_and_seamless() {
     let c = veridia();
     let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
@@ -186,6 +192,7 @@ fn the_patch_is_set_in_unchanged_and_seamless() {
 }
 
 #[test]
+#[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
 fn region_weights_add_up() {
     let c = veridia();
     for k in 0..200 {
@@ -202,6 +209,7 @@ fn region_weights_add_up() {
 }
 
 #[test]
+#[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
 fn the_sea_is_sea_and_the_land_is_land() {
     let c = veridia();
     let on_a_crossing = |at: [f32; 2]| {
@@ -227,6 +235,7 @@ fn the_sea_is_sea_and_the_land_is_land() {
 }
 
 #[test]
+#[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
 fn one_can_walk_from_valenport_to_grom_vash() {
     let c = veridia();
     let at = |id: &str| c.map.places.iter().find(|p| p.id == id).expect("place").at;
@@ -252,6 +261,7 @@ fn one_can_walk_from_valenport_to_grom_vash() {
 }
 
 #[test]
+#[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
 fn paint_weights_add_up() {
     let c = veridia();
     for k in 0..100 {
@@ -288,6 +298,7 @@ impl solvane_areas::recipes::Landform for Cone {
 }
 
 #[test]
+#[ignore = "slow: 814 ms here, over the 100 ms fast-test limit"]
 fn region_recipes_load_and_paint_their_own_sets() {
     use solvane_areas::recipes::{Palette, RegionRecipes, MAX_SETS};
     let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
@@ -342,6 +353,7 @@ fn region_recipes_load_and_paint_their_own_sets() {
 }
 
 #[test]
+#[ignore = "slow: 99 ms here, too close to the 100 ms fast-test limit"]
 fn gpu_scatter_parses_across_all_biomes() {
     use solvane_areas::recipes::RegionRecipes;
     let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
@@ -389,6 +401,7 @@ fn gpu_scatter_parses_across_all_biomes() {
 }
 
 #[test]
+#[ignore = "slow: 1312 ms here, over the 100 ms fast-test limit"]
 fn suncoast_fields_stand_by_the_roads_with_walls_round_them() {
     use solvane_areas::recipes::RegionRecipes;
     let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
@@ -465,6 +478,7 @@ fn suncoast_fields_stand_by_the_roads_with_walls_round_them() {
 /// reads flat) and a 40 m one within 1 m (hummocks and banks are structure
 /// too).
 #[test]
+#[ignore = "slow: 233 ms here, over the 100 ms fast-test limit"]
 fn no_region_with_a_recipe_lies_dead_flat() {
     let c = veridia();
     let b = c.map.bounds;
@@ -531,6 +545,7 @@ fn no_region_with_a_recipe_lies_dead_flat() {
 /// stream out of nowhere). Sampled every metre over squares of the fen,
 /// one of them by the Dusk where the land slopes to the river.
 #[test]
+#[ignore = "slow: 384 ms here, over the 100 ms fast-test limit"]
 fn pools_lie_flat_and_hold_their_water() {
     let c = veridia();
     let mut pools = 0;
@@ -582,6 +597,7 @@ fn pools_lie_flat_and_hold_their_water() {
 /// sunk into a bank along the way. Checked on the land as the game draws
 /// it (dungeon sites carved in), for every bridge of the map.
 #[test]
+#[ignore = "slow: 421 ms here, over the 100 ms fast-test limit"]
 fn every_bridge_rests_on_its_banks() {
     use solvane_areas::bridges::{ends_grounded, DECK_CLEARANCE_M};
     let base = veridia();

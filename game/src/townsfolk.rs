@@ -817,6 +817,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: 207 ms here, over the 100 ms fast-test limit"]
     fn every_quest_person_has_a_look_and_a_post_in_their_town() {
         let spec = FolkSpec::load(&root()).unwrap();
         let rules = solvane_rules::Rules::load(root().join("../data")).unwrap();

@@ -44,6 +44,7 @@ fn land() -> &'static CritterLand {
 }
 
 #[test]
+#[ignore = "slow: needs the shared world life plan (~2.4 s to build); over the 100 ms fast-test limit"]
 fn the_worlds_camps_fit_their_region_and_its_levels() {
     let land = land();
     let life = plan();
@@ -126,6 +127,7 @@ fn plan() -> &'static life_camps::WorldLife {
 }
 
 #[test]
+#[ignore = "slow: needs the shared world life plan (~2.4 s to build); over the 100 ms fast-test limit"]
 fn life_is_spread_like_life_not_like_a_grid() {
     use solvane_areas::places::spacing_spread;
     let land = land();
@@ -157,6 +159,7 @@ fn life_is_spread_like_life_not_like_a_grid() {
 }
 
 #[test]
+#[ignore = "slow: 2504 ms here, over the 100 ms fast-test limit"]
 fn habitat_pockets_keep_to_dry_open_land() {
     let land = land();
     let c = &land.continent;
@@ -194,6 +197,7 @@ fn habitat_pockets_keep_to_dry_open_land() {
 }
 
 #[test]
+#[ignore = "slow: needs the shared critter land (built with the world life plan); over the 100 ms fast-test limit"]
 fn the_level_field_is_lowest_at_the_town_and_rises_outwards() {
     let land = land();
     let life = solvane_areas::life::LifeData::load(&data(), &land.continent.map).unwrap();
@@ -313,6 +317,7 @@ fn a_night_haunt_stays_away_by_day_and_goes_home_at_dawn() {
 }
 
 #[test]
+#[ignore = "slow: 1876 ms here, over the 100 ms fast-test limit"]
 fn the_same_seed_plans_the_same_world() {
     let again = life_camps::camps(&data(), land(), rules(), &looks()).unwrap();
     let a: Vec<_> = plan().camps.iter().map(|c| (c.id.clone(), c.at)).collect();
@@ -325,6 +330,7 @@ fn the_same_seed_plans_the_same_world() {
 /// keep 300 m apart, and where enemy patrols' walks meet the plan marks a
 /// clash. Two made-up factions on the roads of every alpha region.
 #[test]
+#[ignore = "slow: 1952 ms here, over the 100 ms fast-test limit"]
 fn road_patrols_keep_to_the_road_and_enemies_clash_where_they_meet() {
     use solvane_areas::life::{plan_camps, rules as gap, LevelField, LifeData, LifeLine};
     let land = land();
@@ -406,6 +412,7 @@ fn road_patrols_keep_to_the_road_and_enemies_clash_where_they_meet() {
 
 /// Enemy patrols planned to clash are about one level: a close fight.
 #[test]
+#[ignore = "slow: needs the shared world life plan (~2.4 s to build); over the 100 ms fast-test limit"]
 fn patrols_planned_to_clash_are_a_close_fight() {
     let life = plan();
     let camp = |id: &str| life.camps.iter().find(|c| c.id == id).unwrap();
@@ -427,6 +434,7 @@ fn patrols_planned_to_clash_are_a_close_fight() {
 /// Enemy road patrols planned to clash set off towards each other: one
 /// walking away would keep ahead of the other until it turned back.
 #[test]
+#[ignore = "slow: needs the shared world life plan (~2.4 s to build); over the 100 ms fast-test limit"]
 fn patrols_planned_to_clash_walk_towards_each_other() {
     let life = plan();
     assert!(!life.clashes.is_empty(), "the world plans a clash");
@@ -451,6 +459,7 @@ fn patrols_planned_to_clash_walk_towards_each_other() {
 /// The story pockets have their people (story_life.json): the always-there
 /// groups stand by their pocket, with the hours it gives them.
 #[test]
+#[ignore = "slow: needs the shared world life plan (~2.4 s to build); over the 100 ms fast-test limit"]
 fn story_pockets_have_their_people() {
     let life = plan();
     let keep = life_camps::story_keep_outs(&data(), "veridia").unwrap();
@@ -480,6 +489,7 @@ fn story_pockets_have_their_people() {
 /// it. Walks along every road of the alpha regions and straight across
 /// them at running pace, and counts new groups that come within sight.
 #[test]
+#[ignore = "slow: 166 ms here, over the 100 ms fast-test limit"]
 fn life_comes_into_sight_often_enough() {
     let land = land();
     let c = &land.continent;
@@ -566,6 +576,7 @@ fn life_comes_into_sight_often_enough() {
 /// Every alpha region has its two named rares (rares.json), each in a
 /// planned camp beside the mob it stands in for.
 #[test]
+#[ignore = "slow: 2430 ms here, over the 100 ms fast-test limit"]
 fn every_alpha_region_has_its_named_rares() {
     let life = plan();
     let rares = life_camps::load_rares(&data(), "veridia").unwrap();

@@ -60,6 +60,7 @@ fn pocket_kinds_has_all_17_habitat_kinds_and_4_camp_stages_typed() {
 }
 
 #[test]
+#[ignore = "slow: 595 ms here, over the 100 ms fast-test limit"]
 fn spatial_buckets_match_brute_force_and_shapes_are_watertight_and_safe() {
     let map = WorldMap::load(&data(), "veridia").unwrap();
     let area = Arc::new(Area::load(&data().join("areas"), &map.maps[0].id).unwrap());
@@ -244,6 +245,7 @@ fn spatial_buckets_match_brute_force_and_shapes_are_watertight_and_safe() {
 }
 
 #[test]
+#[ignore = "slow: 1329 ms here, over the 100 ms fast-test limit"]
 fn plan_pockets_never_lands_on_farmland() {
     use solvane_areas::life::{LifeData, LifeLand};
     use solvane_areas::places::{on_any_farmland, plan_pockets};

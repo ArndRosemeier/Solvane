@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""The fast tests, with Arnd's limits (2026-12-11): every fast test finishes in 100 ms or
+less, and the whole run in 2 minutes. A test over 100 ms fails the run: make it lighter or mark
+it #[ignore = "slow: ..."] (the slow suite, run by hand: cargo test -- --ignored).
+
+    python tools/fast_tests.py            # what CI runs
+    python tools/fast_tests.py --opt1     # at the local dev opt-levels (CI builds at 0)
+    python tools/fast_tests.py --build-only
+
+It builds the test binaries like `cargo test`, then runs each one from its crate's folder,
+one test and one binary at a time, so a test's time is its own (in parallel, CI's times swing).
+Per-test times come from libtest's --report-time (unstable, so RUSTC_BOOTSTRAP=1 is set for
+the test binaries only: set for cargo it would rebuild every dependency). Examples and doc tests
+are not built here (examples build in the slow job; the crates have no doc tests).
+"""
+
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+CRATES = ["solvane_rules", "solvane_sim", "solvane_coop", "solvane_areas", "solvane_game", "solvane_song"]
+LIMIT_S = 0.100
+# CI's build: the game's crates (rebuilt every run) and Engine with its wgpu (rebuilt whenever
+# the pin moves, nearly every merge) at opt-level 0, half the compile time; the rules stay at 1
+# (Cargo.toml). Other dependencies keep opt-level 3 and come from the cache.
+FAST_BUILD = [
+    "profile.dev.opt-level=0",
+    "profile.dev.package.engine.opt-level=0",
+    "profile.dev.package.wgpu.opt-level=0",
+    "profile.dev.package.wgpu-core.opt-level=0",
+]
+BUDGET_S = 120.0
+LINE = re.compile(r"^test (\S+) \.\.\. (\w+)(?: <([\d.]+)s>)?")
+
+
+def build(opt1: bool) -> list[tuple[str, str, str]]:
+    cmd = ["cargo", "test", "--locked", "--no-run", "--lib", "--bins", "--tests", "--message-format=json-render-diagnostics"]
+    if not opt1:
+        for c in FAST_BUILD:
+            cmd += ["--config", c]
+    for c in CRATES:
+        cmd += ["-p", c]
+    out = subprocess.run(cmd, stdout=subprocess.PIPE, text=True, check=True).stdout
+    bins = []
+    for line in out.splitlines():
+        if not line.startswith("{"):
+            continue
+        m = json.loads(line)
+        if m.get("reason") == "compiler-artifact" and m.get("executable") and m["profile"]["test"]:
+            name = m["target"]["name"] + " (" + m["package_id"].split("#")[-1].split("@")[0] + ")"
+            bins.append((name, m["executable"], os.path.dirname(m["manifest_path"])))
+    return bins
+
+
+def run(name: str, exe: str, cwd: str):
+    env = dict(os.environ, RUSTC_BOOTSTRAP="1", CARGO_MANIFEST_DIR=cwd)
+    start = time.monotonic()
+    p = subprocess.run(
+        [exe, "--test-threads=1", "-Z", "unstable-options", "--report-time"],
+        cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+    )
+    return name, p.returncode, p.stdout, time.monotonic() - start
+
+
+def main() -> int:
+    opt1 = "--opt1" in sys.argv[1:]
+    bins = build(opt1)
+    if "--build-only" in sys.argv[1:]:
+        print(f"built {len(bins)} test binaries")
+        return 0
+    start = time.monotonic()
+    failed, over, count, times = [], [], 0, []
+    with ThreadPoolExecutor(1) as pool:
+        for name, code, out, secs in pool.map(lambda b: run(*b), bins):
+            for line in out.splitlines():
+                m = LINE.match(line)
+                if not m or m.group(2) == "ignored":
+                    continue
+                count += 1
+                if m.group(3):
+                    times.append((float(m.group(3)), m.group(1)))
+                if m.group(3) and float(m.group(3)) > LIMIT_S:
+                    over.append((float(m.group(3)), m.group(1), name))
+            if code != 0:
+                failed.append(name)
+                print(f"--- {name} failed:\n{out}")
+    total = time.monotonic() - start
+    print(f"fast tests: {count} in {len(bins)} binaries, {total:.1f} s (budget {BUDGET_S:.0f} s)")
+    for secs, test in sorted(times, reverse=True)[:3]:
+        print(f"  slowest: {test} {secs * 1000:.0f} ms")
+    for secs, test, name in sorted(over, reverse=True):
+        print(f"over 100 ms: {test} in {name}: {secs * 1000:.0f} ms (make it lighter or #[ignore = \"slow: ...\"])")
+    if failed:
+        print("failed:", ", ".join(failed))
+    if total > BUDGET_S:
+        print(f"the fast tests took {total:.0f} s, over the {BUDGET_S:.0f} s budget")
+    return 1 if failed or over or total > BUDGET_S else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

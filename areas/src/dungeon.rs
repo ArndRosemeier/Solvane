@@ -954,7 +954,7 @@ const TAU: f32 = std::f32::consts::TAU;
 
 /// A chamber's own (x, z) offset on the map (the other way round from
 /// what `open_in` does to a point).
-fn chamber_to_map(yaw_deg: f32, l: [f32; 2]) -> (f32, f32) {
+pub(crate) fn chamber_to_map(yaw_deg: f32, l: [f32; 2]) -> (f32, f32) {
     let (s, c) = yaw_deg.to_radians().sin_cos();
     (l[0] * c + l[1] * s, -l[0] * s + l[1] * c)
 }
@@ -977,7 +977,7 @@ fn seg_t(a: [f32; 2], b: [f32; 2], p: [f32; 2]) -> (f32, f32) {
 }
 
 /// The box a piece carves (with room for its noise) and whether it opens to the sky.
-fn bounds(k: &PieceKind) -> Result<([f32; 3], [f32; 3], bool), String> {
+pub(crate) fn bounds(k: &PieceKind) -> Result<([f32; 3], [f32; 3], bool), String> {
     let mut lo = [f32::MAX; 3];
     let mut hi = [f32::MIN; 3];
     let mut grow = |p: [f32; 3], r: [f32; 3]| {

@@ -3045,6 +3045,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: 389 ms here, over the 100 ms fast-test limit"]
     fn pocket_discovery_pins_and_one_time_xp_cannot_be_farmed() {
         let data = data_dir();
         let map = WorldMap::load(&data, "veridia").unwrap();
@@ -3097,6 +3098,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: 386 ms here, over the 100 ms fast-test limit"]
     fn lore_inspection_and_signpost_formatting_are_grounded() {
         assert_eq!(cardinal_name(0.0), "south");
         assert_eq!(cardinal_name(90.0), "east");
@@ -3127,6 +3129,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: 381 ms here, over the 100 ms fast-test limit"]
     fn pocket_air_and_murky_water_blend_smoothly_near_hollow() {
         let data = data_dir();
         let map = WorldMap::load(&data, "veridia").unwrap();

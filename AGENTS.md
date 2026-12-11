@@ -43,19 +43,19 @@ still load and play, unheard, so a missing file still fails. Do not mute in any 
 
 ## Tests and the CI budget
 
-- **CI test budget: 2 minutes.** The tests CI runs on every push and pull request
-  (`.github/workflows/ci.yml`: the `rules`, `sim`, `coop`, `areas`, `game` and `song` crates) finish
-  within 2 minutes of running; installing and compiling don't count. The step times out past
-  it. Never raise the budget to fit a test: make it faster (fewer duels, smaller samples) or
-  make it slow.
-- **Slow tests** are `#[ignore = "slow"]`: `cargo test -- --ignored` runs them, and on GitHub the
-  `slow` job when the ci workflow is started by hand. Verify runs (`tools/verify.py`) are slow
-  too and run by hand. Run them when you change what they cover. A slow suite never starts on
-  its own (no push or path triggers): only by hand.
-- **CI builds the game's crates at opt-level 0** (`solvane_rules` at 1, dependencies at 3) and
-  checks out only what the tests read (no people bases, world bible or calibration shots). A test
-  that reads a new file outside that checkout fails in CI: add its folder to the sparse list in
-  `ci.yml`. A test that is slow at opt-level 0 is slow: make it lighter or `#[ignore = "slow"]`.
+- **A fast test finishes in 100 ms or less** (Arnd, 2026-12-11; this rule comes first). Every
+  other test is slow: `#[ignore = "slow: <why>"]`. A test that needs a shared fixture taking
+  longer to build (a whole continent, the world life plan) is slow too. Slow tests run only when
+  Arnd starts them or approves them (a bug hunt): ask him first. Then `cargo test -- --ignored`,
+  or the `slow` job ("Run workflow" on the ci workflow, which runs every test). Verify runs
+  (`tools/verify.py`) are slow too. A slow suite never starts on its own (no push or path triggers).
+- **CI test budget: 2 minutes**, and Arnd counts the whole run. `python tools/fast_tests.py` is
+  what CI runs: it times every test on its own and fails any over 100 ms, and the whole run past
+  2 minutes. Never raise either limit to fit a test: make it lighter or make it slow.
+- **CI builds the game's crates at opt-level 0** (`solvane_rules` at 1, dependencies at 3), skips
+  the examples (the slow job builds them) and checks out only what the fast tests read (no
+  MetaHuman files, world bible or calibration but its crates' sources). A test that reads a new
+  file outside that checkout fails in CI: add its folder to the sparse list in `ci.yml`.
 
 ## Never design a 3D scene without a reference
 
