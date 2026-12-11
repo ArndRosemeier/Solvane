@@ -1619,6 +1619,7 @@ fn start_play(
     // instead, on the nearest road, facing along it.
     // SOLVANE_START=<town>:inn (or :temple, :smithy, :bakery, :hall): five
     // metres before the door of the town's first such house, facing it.
+    // SOLVANE_START=<town>:market: in the market, as a new character.
     let mut way_in: Option<solvane_game::towns::WayIn> = None;
     if let Some(v) = setting("SOLVANE_START") {
         let (id, house) = match v.split_once(':') {
@@ -1662,7 +1663,15 @@ fn start_play(
                 }
             }
         }
-        if let Some(house) = house {
+        if house.as_deref() == Some("market") {
+            // The town's market, where most peoples' characters begin.
+            let town = map_towns
+                .plan_of(&id)
+                .ok_or_else(|| bad(format!("SOLVANE_START: {id} is not a town")))?;
+            let (at, yaw) = solvane_game::gate::market_spot(&town.plan).map_err(bad)?;
+            start.at = [at[0] as f32, at[1] as f32];
+            start.yaw_deg = yaw;
+        } else if let Some(house) = house {
             use engine::settlement::town::BuildingKind as K;
             let kind = match house.as_str() {
                 "inn" => K::Inn,
@@ -1672,7 +1681,7 @@ fn start_play(
                 "hall" => K::Hall,
                 other => {
                     return Err(bad(format!(
-                        "SOLVANE_START={id}:{other}: use inn, temple, smithy, bakery or hall"
+                        "SOLVANE_START={id}:{other}: use market, inn, temple, smithy, bakery or hall"
                     )))
                 }
             };
