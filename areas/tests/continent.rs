@@ -108,6 +108,53 @@ fn rivers_run_downhill_and_hold_water() {
 
 #[test]
 #[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
+fn every_river_is_held_by_its_banks() {
+    // Beside the cut bank the land stands over the water, whatever a town's
+    // pad or a road did to it, so the water window never spills a river into
+    // the land beside it (Valenport's streets were under the Valen,
+    // 2026-12-11).
+    let c = veridia();
+    let sea = c.map.frame.sea_level_m;
+    for (ri, r) in c.rivers.iter().enumerate() {
+        let edge = r.width_m * 0.5 + 6.0;
+        for k in (1..r.line.len()).step_by(2) {
+            let (a, b) = (r.line[k - 1], r.line[k]);
+            if r.in_lake[k] || r.surface[k] <= sea + 0.05 || c.patch_at(b[0], b[1]).is_some() {
+                continue;
+            }
+            let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(1e-3);
+            let across = [-(b[1] - a[1]) / len, (b[0] - a[0]) / len];
+            for side in [-1.0, 1.0] {
+                for d in [edge + 0.5, edge + 2.0] {
+                    let q = [b[0] + across[0] * side * d, b[1] + across[1] * side * d];
+                    // The river as seen from there (a bend can bring it nearer).
+                    let Some(n) = c.river_at(q[0], q[1]) else {
+                        continue;
+                    };
+                    let water = n.surface;
+                    if n.river != ri
+                        || n.distance < edge
+                        || c.patch_at(q[0], q[1]).is_some()
+                        || c.dungeon_at(q[0], q[1]).is_some()
+                        || c.coast_distance(q[0], q[1]) < 40.0
+                        || c.lakes.iter().any(|l| inside(&l.outline, q))
+                    {
+                        continue; // another river, the patch, a dungeon, the shore or a lake
+                    }
+                    let h = c.height(q[0], q[1]);
+                    assert!(
+                        h >= water + 0.1,
+                        "{}: the bank at {q:?} is {h:.2}, under the water beside it ({water:.2})",
+                        r.id
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+#[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
 fn roads_keep_their_grades_and_stay_dry() {
     let c = veridia();
     for r in &c.roads {
@@ -332,10 +379,19 @@ fn region_recipes_load_and_paint_their_own_sets() {
     palette = palette.with_under_land(under).expect("cave sets");
     let [walls, floors] = palette.under_land.expect("placed");
     for i in [walls, floors] {
-        let dir = data.join("../calibration/assets/textures").join(&palette.sets[i].set);
-        assert!(dir.join("albedo.png").exists(), "{} has its maps", dir.display());
+        let dir = data
+            .join("../calibration/assets/textures")
+            .join(&palette.sets[i].set);
+        assert!(
+            dir.join("albedo.png").exists(),
+            "{} has its maps",
+            dir.display()
+        );
     }
-    assert!(palette.sets[walls].strata.is_some(), "the cave walls are bedded");
+    assert!(
+        palette.sets[walls].strata.is_some(),
+        "the cave walls are bedded"
+    );
     assert!(palette.sets.len() <= MAX_SETS);
     let c = Continent::with_recipes(map, Some(patch), 32.0, recipes);
     // In the crags the ground is the region's own sets.
