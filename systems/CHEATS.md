@@ -38,7 +38,7 @@ the replay log shows them; each one answers with `Event::Cheated` (a "Cheat: ...
 - **Teleport** to map x, z: put down on the land there; the game waits for the ground to load
   (`arrival.rs`). Off the map is refused.
 - **Reveal the whole map**: every cell charted, every place found (kept in the character's save).
-- **Frame and memory numbers**: an overlay in the top right corner, twice a second.
+- **Stats overlay**: the frame and memory numbers on the right edge, twice a second (hidden while the menu is open).
 
 ## Logs
 

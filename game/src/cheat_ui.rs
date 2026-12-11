@@ -42,7 +42,7 @@ pub enum CheatPick {
     Teleport { x: f32, z: f32 },
     /// Chart the whole map and find every place.
     RevealMap,
-    /// The frame and memory numbers in the top right corner, or not.
+    /// The frame and memory numbers on the right edge of the screen, or not.
     Stats(bool),
 }
 
@@ -94,6 +94,8 @@ pub struct CheatUi {
     hitch_path: PathBuf,
     hitch: Vec<String>,
     hitch_wait: Option<Receiver<Vec<String>>>,
+    /// Just opened: the sliders and fields start at where the player is.
+    fresh: bool,
     /// The last thing done, shown at the bottom.
     pub said: String,
 }
@@ -115,6 +117,7 @@ impl CheatUi {
             hitch_path,
             hitch: vec![],
             hitch_wait: None,
+            fresh: true,
             said: String::new(),
         }
     }
@@ -133,12 +136,13 @@ impl CheatUi {
             }
         };
         self.open = true;
+        self.fresh = true;
         Ok(())
     }
 
     /// Ctrl+Shift+F12 opens and shuts the menu, Escape shuts it. Returns
     /// true when this frame's Escape was the menu's.
-    pub fn keys(&mut self, frame: &Frame, level: u32, hour: f32, feet: [f32; 3]) -> bool {
+    pub fn keys(&mut self, frame: &Frame) -> bool {
         let (toggle, esc) = frame.ui.ctx().input(|i| {
             (
                 i.modifiers.ctrl && i.modifiers.shift && i.key_pressed(Key::F12),
@@ -147,14 +151,7 @@ impl CheatUi {
         });
         if toggle {
             self.open = !self.open;
-            if self.open {
-                // The sliders and fields start at where the player is now.
-                self.level = level as f32;
-                self.mob_level = level as f32;
-                self.hour = hour;
-                self.x = format!("{:.0}", feet[0]);
-                self.z = format!("{:.0}", feet[2]);
-            }
+            self.fresh = true;
         }
         if self.open && esc {
             self.open = false;
@@ -207,8 +204,18 @@ impl CheatUi {
         if !self.open {
             return None;
         }
+        if self.fresh {
+            self.fresh = false;
+            self.level = v.level as f32;
+            self.mob_level = v.level as f32;
+            self.hour = v.hour;
+            self.x = format!("{:.0}", v.feet[0]);
+            self.z = format!("{:.0}", v.feet[2]);
+        }
         let ui = frame.ui.skin(skin, now).design_height(900.0);
         let s = ui.size();
+        // Dimmed behind, so the HUD does not show through the glass.
+        ui.dim(0.6);
         let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.5), vec2(940.0, 700.0));
         ui.block("cheat_menu", panel);
         ui.titled_panel(panel, "Cheats (Ctrl+Shift+F12)");
@@ -501,10 +508,8 @@ impl CheatUi {
                 {
                     pick = Some(CheatPick::RevealMap);
                 }
-                let stats_label = format!(
-                    "Frame and memory numbers: {}",
-                    if self.stats { "on" } else { "off" }
-                );
+                let stats_label =
+                    format!("Stats overlay: {}", if self.stats { "on" } else { "off" });
                 if ui
                     .button(
                         "cheat_stats",

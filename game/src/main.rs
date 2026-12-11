@@ -2759,12 +2759,7 @@ fn start_play(
             .input(|i| i.key_pressed(engine::egui::Key::Escape));
         let targeting = view::combat(&host, who).is_some_and(|v| v.target.is_some());
         // Ctrl+Shift+F12 opens the cheat menu; Escape shuts it first.
-        let cheat_esc = !demo && {
-            let lv = host.player(who).map_or(1, |p| p.kit.level);
-            let hour = SkyClock::sky_of(&rules.world, clock_s).0;
-            let at = host.player(who).map_or([0.0; 3], |p| p.feet);
-            cheat_ui.keys(frame, lv, hour, at)
-        };
+        let cheat_esc = !demo && cheat_ui.keys(frame);
         let esc = esc && !cheat_esc;
         // Escape shuts an open loot window first.
         let shut_loot = esc && loot_click.open().is_some();
@@ -4341,8 +4336,8 @@ fn start_play(
         }
         world.report("chart_cells", charting.chart.seen_count());
         world.report("chart_places", charting.chart.places.len());
-        if let Some(v) =
-            view::combat(&host, who).filter(|_| !inv_ui.open && !face_shot && !map_ui.open)
+        if let Some(v) = view::combat(&host, who)
+            .filter(|_| !inv_ui.open && !face_shot && !map_ui.open && !cheat_ui.open)
         {
             let walk = view::hud(&host, who);
             let party = view::party(&host, who);
@@ -4938,11 +4933,12 @@ fn start_play(
                 cheat_stats = (now, solvane_game::cheat_ui::stats_lines(world, frame));
             }
         }
-        if cheat_ui.stats {
+        // (Not over the open menu: its Logs page has the same numbers.)
+        if cheat_ui.stats && !cheat_ui.open {
             for l in &cheat_stats.1 {
                 frame
                     .ui
-                    .text_styled(Anchor::TopRight, l.as_str(), 13.0, rgb(230, 230, 230));
+                    .text_styled(Anchor::Right, l.as_str(), 13.0, rgb(230, 230, 230));
             }
         }
         if cheat_ui.open {
@@ -5037,10 +5033,7 @@ fn start_play(
                     cheat_ui.said = "The whole map is charted".into();
                 }
                 Some(CheatPick::Stats(on)) => {
-                    cheat_ui.said = format!(
-                        "Frame and memory numbers: {}",
-                        if on { "on" } else { "off" }
-                    );
+                    cheat_ui.said = format!("Stats overlay: {}", if on { "on" } else { "off" });
                 }
                 None => {}
             }
