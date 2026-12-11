@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.264 (2026-12-11)
+- **Cave floors no longer read as a chessboard** (Arnd): the cave floor set lay alone with nothing over it, so its repeat showed as a grid. Engine 0.280 breaks it up with patches of itself at another scale; the tile is 3 m now.
+- **Pools stay in their own hollow**: a pool's water only covers floor joined to its middle, so the cistern's water no longer spills into the ooze grotto next door with square edges, and its bank ring is 1.5 m wide (wider than the ground's voxels) so the sheet's cells never show at a bank. New calibration view `grotto` (the ooze grotto, where the wonders' glare report was; the glare is gone with the new cave rock).
+
 ## 0.263 (2026-12-11)
 - **Valenport runs on the laptop** (Engine 0.278): starting at Valenport's market on NIGHTSTAR went from 6-10 fps to 50-54 fps, held for 80 s.
   - Feet search the ground only near them. Butterflies, moths and birds no longer count as ground, so the town no longer rescans about 450,000 places every frame (ground.scan 10-13 ms before).
