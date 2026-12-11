@@ -1,0 +1,291 @@
+# Testing the game: how a run steers a character
+
+This is for any agent (Claude, Codex, ...) that runs Solvane to check a change: what starts a
+test run, how the character is moved in it, where to put it and the camera, what comes back, and
+the rules for runs on Arnd's PCs. Everything here is read from the code (`game/src/main.rs`,
+`game/src/bot.rs`, `game/src/*_check.rs`, `game/src/intent.rs`, `game/src/host.rs`); when the
+code and this page differ, the code wins: fix this page.
+
+## The one idea: a test plays through intents
+
+The game has no keyboard in a test run. A test steers the character the way a player's keys do:
+it sends **intents** (`game/src/intent.rs`) to the **host** (`game/src/host.rs`), which owns the
+rules, applies each intent, logs it and answers with events. Keys, the demo bots, the scripted
+checks and co-op guests all go through the same door, so a test exercises the real paths.
+
+```rust
+use solvane_game::intent::Intent;
+host.apply_intent(who, Intent::Face { yaw_deg: 90.0 });          // face +X (east)
+host.apply_intent(who, Intent::Move { forward: 1.0, right: 0.0 }); // run forward until told otherwise
+host.apply_intent(who, Intent::Walk(true));                       // walk instead of run
+host.apply_intent(who, Intent::Jump);
+host.apply_intent(who, Intent::Move { forward: 0.0, right: 0.0 }); // stop
+```
+
+A move is **held**: `Move` keeps going until another `Move` changes it, like a held key. Send an
+intent when what you want changes, not every frame.
+
+### The intents that steer
+
+| Intent | What it does |
+| --- | --- |
+| `Move { forward, right }` | Hold a move, -1..1 each, relative to the facing. Zero stops. Cancels auto-run when `forward` is not 0. |
+| `Face { yaw_deg }` | Face this way. Engine yaw: 0 faces +Z, 90 faces +X; turning right lowers it. |
+| `Walk(bool)` | Walk instead of run while on. |
+| `AutoRun(bool)` | Keep running forward without a held move. |
+| `Jump` | Jump once (refused in the air). |
+| `Rise(f32)` | In deep water: +1 rise (Space), -1 dive (C), 0 float. |
+| `Target(Option<u32>)`, `TabTarget` | Target a unit (the fight's unit id) or clear; the next foe. |
+| `AutoAttack(bool)` | Swing at the target whenever in reach. |
+| `UseAbility(id)` | Use an ability of the kit on the current target (`data/` ability ids). |
+| `StopCast` | Stop the cast in progress. |
+| `Loot { corpse, index }` | Take one thing (or all, `None`) from a corpse. |
+| `Hail { person }`, `Ask { person, keyword }`, `AcceptQuest(id)`, `AbandonQuest(id)` | Talk and quests (`quests.json` ids). |
+| `Trade(TradeOp)`, `Exchange(ExchangeOp)`, `Item(ItemOp)` | Vendors, player trades, inventory. |
+| `Augment {..}`, `SetBars(..)` | Augments and action bars (out of a fight). |
+| `Portal { ability, to }` | Cast a portal spell to an attuned travel node. |
+| `Gm(bool)`, `Cheat(Cheat)` | The GM switch and the cheat menu's deeds (see "Cheats" below). |
+
+`Moved { .. }` is only for co-op guests reporting their own motion; a test never sends it.
+
+### Putting the character somewhere
+
+`host.put_player(who, [x, y, z], yaw_deg)` puts the player down at once (demos and shots). The
+game then waits for the ground there to stream in before the body takes part in physics again
+(`game/src/arrival.rs`), so give it a second or two before you walk. Any far jump that is not a
+portal goes through `Arrival::put` in play code; `put_player` is fine in a check. Ground height
+for a spot: `continent.height(x, z)`; water surface: `continent.water_level(x, z)`.
+
+### Reading back where the character is
+
+- `host.player(who)` gives the `Avatar`: `feet`, `yaw_deg`, `grounded`, `speed_mps`, `swim`
+  (`swimming`, `under`, `breath_used_s`), `region`, `site`, `kit`.
+- `solvane_game::view::combat(&host, who)` gives the HUD's view: health, target, casting.
+- `host.take_events()` is the event stream (`Event::Water`, hits, deaths, quest and trade
+  events, `Event::Cheated`, ...). In `main.rs` the frame loop already takes them once a frame and
+  hands each to the checks (`c.saw(&e.event, who)`); add yours there.
+- `world.world_transform(me)` is where Engine actually put the body this frame.
+
+### Directions and places
+
+Metres, Y up. Map x and z are world x and z. Yaw 0 faces +Z = **south**, 90 = east (+X), 180 =
+north (-Z), 270 = west. To face a point: `yaw = (px - x).atan2(pz - z).to_degrees()`. A top-down
+map drawn with x right and z up is mirrored north-south.
+
+## Ready-made test runs (`SOLVANE_DEMO`)
+
+A verify run (`ENGINE_VERIFY`, set by `verify.py`) or any `SOLVANE_DEMO` starts the game
+**directly in the world**, without title or character screens, as Lorenzo, a human paladin of
+level 10 (`Kit::default()`), muted, on default settings, keeping no options or saves. Then:
+
+| `SOLVANE_DEMO=` | What the run does | Code |
+| --- | --- | --- |
+| unset (verify run) or `1` or any other value not below | The **fight bot**: walks a path round field walls towards the Redjaw lookout camp, pulls its first foe with Flash of Dawn, fights with auto-attack and Sun-Lance Smite, heals when low, stops when it is dead. | `bot.rs` `FightBot`, `main.rs` "The demo:" |
+| `0` | Direct start, **no bot**: the character stands still. Use this for your own steering, shots, perf runs. | |
+| `items` | A one-hit gnoll before the player, its loot (seeded rare mace), the inventory screen, the weapon in hand. | `items_check.rs` |
+| `hud` | Three companions and three Redjaws; target, tab, fight; checks the HUD had all it draws. | `hud_check.rs` |
+| `portal` | A wizard who knows the West Way-Spire opens a portal there and walks through. `SOLVANE_PORTAL_SIDE=back` walks round the doorway and looks from behind. | `main.rs`, `portals.rs` |
+| `gate` | A GM opens the Gate to a line of `data/world/veridia/destinations.json` (`SOLVANE_GATE_TO=<id>`, default `oakhaven`) and walks through. `SOLVANE_GATE_SINK=<m>`: the far door that deep. | `gate.rs` |
+| `inn` | Needs `SOLVANE_START=<town>:inn` (or another open house): walks in through the door. | `main.rs` |
+| `quests` | Before a quest giver: hail, take the quest, open the journal. `SOLVANE_QUEST_GIVER=<person id>`. | `quest_check.rs` |
+| `watch` | With `SOLVANE_START=<town>`: before the first guard of the watch once it stands. | `main.rs` |
+| `trade` | Before a vendor: wares, buy, sell, buy back; then a second player trades with them. `SOLVANE_VENDOR=<person id>`. | `trade_check.rs` |
+| `augments` | The augment book opens, Searing goes on the first ability, the timed change. | `augment_ui.rs` |
+| `bars` | The action bars window, an ability dragged onto bar I, bar II shown. | `bar_ui.rs` |
+| `tree`, `fence` | Put 5 m before the nearest trunk (fence), walk straight at it; checks the body stops against it. | `solids_check.rs` |
+| `swim` | Put on a beach before deep water: walk in, swim out, dive, come up, swim back. | `swim_check.rs` |
+| `climb` | Put before the nearest tall wall (house, town wall, cliff): climb up, then down. | `climb_check.rs` |
+| `coop` | A friend joins from this same process and fights beside the player (in-memory relay, no server). | `coop.rs` |
+| `coop-guest` | This window is the guest; a host without a screen runs in the same process. | `coop.rs` |
+| `front` | The front end scripted: create a character (`SOLVANE_FRONT_PEOPLE`, default `orc`; `SOLVANE_FRONT_CLASS`, default `shaman`), enter, save. `SOLVANE_FRONT_SHOT=<people>[,..]` shows each in creation. | `front.rs` |
+| `title` | The title screen: a plate picked at 8 s, New Character at 12 s. `SOLVANE_TITLE_PICK=continue`, `settings` or `none`. | `title.rs` |
+
+The module comment at the top of each `*_check.rs` has the exact verify command it was made for.
+
+## Where the run starts, and what the camera does
+
+All optional; combine freely with a demo.
+
+| Variable | Effect |
+| --- | --- |
+| `SOLVANE_START=<place id>` | Start at a map place (`valenport`, `oakhaven`, `grom_vash`, `millwrights_crossing`, ... ids from the world map), on the nearest road, facing along it. |
+| `SOLVANE_START=<town>:market` | In the town's market. |
+| `SOLVANE_START=<town>:inn` (`:temple`, `:smithy`, `:bakery`, `:hall`) | 5 m before the door of the town's first such house, facing it. |
+| `SOLVANE_AT=<x>,<z>[,<yaw>]` | Start at that map spot. `<x>,<y>,<z>,<yaw>`: a dungeon floor near that height. |
+| `SOLVANE_WILD=<kind>[:n]` | 45 m from the nearest group of that wild animal kind, facing it (error if none within 4 km). |
+| `SOLVANE_CAMP=<camp id>[:<bearing>,<metres>,<height>[,<camera metres>]]` | A shot of a mob camp (`encounters.json`) from that bearing and distance; the player waits out of sight with aggro off and no bot plays. |
+| `SOLVANE_VIEW=<turn>,<pitch>` | Holds the follow camera turned and tilted (degrees), for sky and scenery shots. |
+| `SOLVANE_SHOT=face` | Camera on the player's face, no HUD (portraits). |
+| `SOLVANE_HERD=<n>` or `<stock>[:<n>]` | Camera on the n-th nearest planted herd (`sheep`, `swine:1`, ...). |
+| `SOLVANE_CAT=<n>` or `perched[:n]` | Camera on the n-th nearest town cat. |
+| `SOLVANE_MAP=open` or `<zoom 1..6>` | The world map open at the start. |
+| `SOLVANE_CHEAT_SHOT=<page>` | The cheat menu open on `player`, `world` or `logs`. |
+| `SOLVANE_OPTIONS_SHOT=<page>` | The Settings screen open on that page. |
+| `SOLVANE_TITLE_CAM=ex,ey,ez,lx,ly,lz` | A still camera in the title room. |
+| `SOLVANE_HOUR=<0..24>` | The hour the world starts at. `SOLVANE_CLOCK=stop` holds the clock, `=<speed>` runs it that fast (1 = 72 minutes a day). |
+| `SOLVANE_WEATHER=clear\|overcast\|rain\|squall\|storm\|star_ash` | Forces the weather. |
+| `SOLVANE_AIR=off`, `SOLVANE_CLOUDS=flat` | Analytic sky / flat clouds, for before-and-after shots. |
+| `SOLVANE_NUMBERS=on\|off` | Damage and heal numbers. |
+| `SOLVANE_TOWNS=arrive` | Towns come in while playing instead of before the world shows (tests town streaming). |
+| `SOLVANE_GM=1` | The GM powers (Gate, Windstride) on the bar from the start. |
+| `SOLVANE_XP_RATE=<x>` | Every XP gain times x (see level-ups quickly). |
+| `SOLVANE_CLIPS=off` | Skip the combat clip library (faster start when no fight is shown). |
+
+Playing a saved character instead of Lorenzo: `SOLVANE_PLAY=<name>` (from `SOLVANE_SAVES=<folder>`,
+default `%APPDATA%\Solvane`). Use a throwaway `SOLVANE_SAVES` folder for tests, never Arnd's.
+`SOLVANE_OPTIONS=<file>` makes a test run read and keep settings in that file (otherwise it uses
+the defaults and writes nothing). Co-op with a real server: `SOLVANE_COOP=host`,
+`join:<code>`, `join-file:<path>` (`SOLVANE_COOP_CODE_FILE`), and `SOLVANE_HUB_URL`/`SOLVANE_HUB_KEY`
+for a local server.
+
+## Steering a character your own way
+
+There are three levels; pick the smallest that does the job.
+
+1. **Env vars only.** `SOLVANE_DEMO=0` plus a start place and camera from the tables above gives
+   a still character for shots or a frame-time run. No code.
+2. **An existing demo**, with its own knobs (`SOLVANE_GATE_TO`, `SOLVANE_VENDOR`, ...).
+3. **A new scripted check**, when the test must walk, fight or do something no demo does. Copy
+   the shape of `game/src/swim_check.rs` (the clearest one):
+
+   ```rust
+   // game/src/ledge_check.rs: SOLVANE_DEMO=ledge
+   use crate::host::{Event, Host};
+   use crate::intent::{Intent, PlayerId};
+   use engine::prelude::*;
+
+   #[derive(Default)]
+   pub struct LedgeCheck { step: u8, at: f32, reached: bool }
+
+   impl LedgeCheck {
+       pub fn from_setting(demo: Option<&str>) -> Option<LedgeCheck> {
+           (demo? == "ledge").then(LedgeCheck::default)
+       }
+       /// Events the host sent this frame (main.rs hands every one over).
+       pub fn saw(&mut self, _e: &Event, _who: PlayerId) {}
+       /// One frame: returns the intents to send now. `now` is seconds of play.
+       pub fn step(&mut self, host: &mut Host, who: PlayerId, feet: Vec3, now: f32) -> Vec<Intent> {
+           match self.step {
+               // Let the world stream in, then put the player down.
+               0 if now > 3.0 => {
+                   host.put_player(who, [120.0, 14.0, -40.0], 90.0);
+                   self.step = 1;
+                   self.at = now;
+                   vec![]
+               }
+               // Wait for the ground there, then run east.
+               1 if now > self.at + 2.0 => {
+                   self.step = 2;
+                   self.at = now;
+                   vec![Intent::Move { forward: 1.0, right: 0.0 }]
+               }
+               2 if feet.x > 140.0 || now > self.at + 20.0 => {
+                   self.reached = feet.x > 140.0;
+                   self.step = 3;
+                   vec![Intent::Move { forward: 0.0, right: 0.0 }]
+               }
+               _ => vec![],
+           }
+       }
+       /// Reports every frame; checks once the script is done.
+       pub fn check(&self, world: &mut World) {
+           world.report("ledge step", self.step);
+           if self.step == 3 {
+               world.check("the player reached the ledge", self.reached);
+           }
+       }
+   }
+   ```
+
+   Wire it into `game/src/main.rs` the way `swim_check` is wired (search `swim_check`): make it
+   from `setting("SOLVANE_DEMO")` next to the others, add `&& !ledge_demo` to the list that keeps
+   the fight bot off, hand it the events in the event loop, and call it each frame:
+
+   ```rust
+   if let Some(c) = ledge_check.as_mut() {
+       for i in c.step(&mut host, who, feet, now) {
+           host.apply_intent(who, i);
+       }
+       c.check(world);
+   }
+   ```
+
+   Rules for a script: wait about 3 s before acting (streaming), wait after every `put_player`,
+   give every step a time-out that ends the script instead of hanging, and turn every claim into
+   a `world.check(...)` so a verify run fails when it is false. A check that never ran counts as
+   nothing: a verify report with 0 checks is a failed run. Add a module comment with the exact
+   verify command, and a line to the table above.
+
+   For a path round obstacles, `WalkMap` (`game/src/nav.rs`) finds one (`walk.path(from, to,
+   budget)`), and `bot::DemoBot::new(route, last_yaw)` walks a route of `[x, z]` points (stands
+   1.5 s, runs, jumps once, walks the last 8 m, faces `last_yaw`). The fight bot is
+   `bot::FightBot`; both run on the host's 20 Hz rules tick via `session.act(&mut host, who, i)`.
+
+Keep scripted steering in the game's own code paths. Do not add a second way to move the player
+(a teleport that skips the host, direct `world.set_place` on the player): the test would then not
+test the game.
+
+## Verify runs: the harness
+
+Engine's `tools/verify.py` builds the game in release, runs it a fixed number of frames at a fixed
+1/60 s step (so 60 frames = 1 s of play, and the same program gives the same frames every time),
+and writes a report. From the root of a Solvane worktree:
+
+```powershell
+$env:SOLVANE_DEMO = 'swim'
+python C:\Projekte\Engine-<topic>\tools\verify.py solvane_game --manifest-path Cargo.toml --frames 2400 --shots 900,1500 --width 1600 --height 900
+```
+
+- `--manifest-path Cargo.toml` needs an Engine checkout of 0.237 or later; use an up-to-date
+  Engine worktree, ideally at the rev Solvane's `Cargo.toml` pins.
+- `--frames N`: frames counted after the loading screen went away (a run fails if loading lasts
+  over `ENGINE_VERIFY_LOADING_S`, default 600 s). `--shots a,b`: extra screenshots at those frames.
+  `--width/--height` beat `ENGINE_WIDTH/HEIGHT`, else 1280x720.
+- Results: `target/verify/solvane_game/`: `report.json` (start here: `passed`, `problems`, every
+  `world.check` and `world.report`, entity counts, camera, `loading_seconds`, panics),
+  `screenshot.png` (the last frame) and `shot-<N>.png`. Exit code 0 means passed. Look at the
+  pictures, do not trust the exit code alone.
+- Clear other `SOLVANE_*` and `ENGINE_*` variables from your shell before a run, so an old one
+  does not change it (`Remove-Item Env:SOLVANE_*`).
+
+A run without verify (to play or watch it live): `cargo run --release -p solvane_game` with the same
+variables, plus `SOLVANE_MUTE=1` (see below). With `SOLVANE_DEMO` set it is muted by itself.
+
+## What a run leaves behind
+
+- **`hitch.log`** in the folder the game runs from (`game\` for verify runs): every frame of 25 ms
+  or more with its slow steps and the main thread's CPU time per phase. After loading it should be
+  empty. See "The main thread stays clear of heavy work" in `AGENTS.md`.
+- **The game log**: everything the game prints (`glog!` lines, stderr), also kept in memory and
+  shown in the cheat menu's Logs page.
+- **`report.json`** of a verify run, as above.
+
+## Cheats while testing
+
+Ctrl+Shift+F12 opens the cheat menu (`systems/CHEATS.md`): aggro off, god mode, GM powers,
+Gate to a test place, Windstride, full health, kill target, set level, spawn a mob, time of day,
+weather, teleport to map x,z, reveal the map, and the logs. In code every one is
+`Intent::Cheat(Cheat::...)` through the host, so a script can use them too (for example
+`Cheat::AggroOff(true)` so nothing interrupts a walk).
+
+Keys for a person at the keyboard (defaults, rebindable in Settings): W/S forward and back, A/D
+turn, Q/E step sideways, Shift walk, R auto-run, Space jump (rise in water), C dive, Tab next
+target, the key left of 1 auto-attack, 1..8 abilities, F talk, I inventory, M map, G Gate, Esc
+menu, F8 one hour on.
+
+## Runs on Arnd's PCs
+
+The PC is **PyrionDesktop** (`C:\Projekte`); the laptop NIGHTSTAR only when really needed (its
+results usually match the PC's, just slower).
+
+- **Own worktree** per agent and topic: `C:\Projekte\<Repo>-<topic>`. Never check out or switch
+  Arnd's own `C:\Projekte\Solvane` or `C:\Projekte\Engine`.
+- **Lock files** in `C:\Projekte\_runs\`: `<agent>-<bench|test>.lock` holding the start time.
+  Check the folder before starting, create yours, delete it when done. A lock older than 60
+  minutes is stale.
+- **At most 2 runs at once.** A benchmark or frame-rate run must run alone.
+- **Mute.** Test runs never make a sound. Demo and verify runs are muted by themselves; any other
+  run sets `SOLVANE_MUTE=1`. `SOLVANE_MUTE=0` only when hearing it is the point and Arnd knows.
+- **Tidy up**: delete temporary folders, worktrees and throwaway saves after the run.
+- Slow tests and verify runs are the slow suite: run them for your change, but CI never does
+  (see "Tests and the CI budget" in `AGENTS.md`).
