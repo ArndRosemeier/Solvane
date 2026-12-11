@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.274 (2026-12-11)
+- **Starting a test run at Valenport takes half the time** (laptop: window after 12.5 s, was 25 s). The creature models are now loaded on several threads (9.5 s down to 1.2-2 s). The start town (a new character's home town, or `SOLVANE_START`) is now planned on a thread while they load (its plan took 8 s). A new character entering the world waits about 4 s, and the window never goes unanswered long enough for Windows to call it not responding. Start-up steps of 50 ms or more are written to stderr (`solvane: start-up <step> <ms> ms`).
+
 ## 0.273 (2026-12-11)
 - **Fast tests are 100 ms or less** (Arnd's rule, before the 2 minute rule): every test over it is slow (`#[ignore = "slow: ..."]`) and runs only when Arnd starts or approves it. 89 tests moved (those over or near 100 ms, and those that need a shared continent or world life plan taking 0.4 to 2.4 s to build); 267 fast tests run in about 1 s. `tools/fast_tests.py` is what CI runs: it times each test on its own and fails any over 100 ms. CI builds the game and Engine at opt-level 0, skips the examples (the slow job builds them and runs every test) and checks out 0.77 GB instead of 1.25 GB: a whole run takes about 2 minutes, also after an Engine pin bump.
 
