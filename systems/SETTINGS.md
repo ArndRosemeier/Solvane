@@ -20,7 +20,7 @@ file and the value (no silent fallback: fix it or delete the file). Test runs (`
 | --- | --- | --- |
 | Display | Window / full screen (also Ctrl+Enter), vertical sync; live window size, 3D size, fps | `set_fullscreen`, `set_vsync` |
 | Graphics | Quality (Low..Ultra), TAA, render scale 50-100 %, automatic resolution (hold off/30/60/90/120/144 fps, default 60), lowest render scale (default 80 %) | `set_quality`, `set_taa`, `set_render_scale`, `set_target_fps`, `set_min_render_scale` |
-| Sound | Master, Music (soundtrack), Bard songs, Town musicians, Effects, Ambience, Interface | master + bus volumes, per-voice levels |
+| Sound | Master, Music (soundtrack), Bard songs, Effects, Ambience, Interface | master + bus volumes, per-voice levels |
 | Controls | Mouse look speed, invert mouse, every key (click, then press a key; a key already used swaps) | game input |
 | Interface | Damage and healing numbers, frame rate in the corner | |
 
@@ -37,9 +37,8 @@ mix (`data/sounds.json` `mix`, `data/soundtrack.json`, `data/music.json`):
 - Effects, Ambience, Interface: their bus (`Sounds::mix`, every frame).
 - Music: the soundtrack's voices (`Soundtrack::set_level`); the music bus itself stays at the mix.
 - Bard songs: every weave's voice (`BardMusic::set_level`), yours and friends'.
-- Town musicians: the bands play on the effects bus (room and distance), so their voices get
-  `musicians / effects` (`Sounds::musicians_level`): the musicians slider alone sets them; Effects
-  at 0 silences the world, the bands too.
+- Town musicians: gone with the town bands (0.254, Arnd's NPC rule in `data/townsfolk.json`).
+  An older options file's `sound.musicians` still loads and is dropped on the next save.
 
 Test runs stay mute (`SOLVANE_MUTE`, Engine's mute) whatever the levels say.
 
