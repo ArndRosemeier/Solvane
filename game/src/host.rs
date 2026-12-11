@@ -382,6 +382,10 @@ pub enum Event {
         vendor: String,
         what: String,
         coin: i64,
+        /// A ware taken off the vendor's table: (day, its index, how many),
+        /// so co-op guests' tables lose it too.
+        #[serde(default)]
+        sold: Option<(u64, u32, u32)>,
     },
     /// A trade was turned down; a line for the player says why.
     TradeRefused {
@@ -533,6 +537,8 @@ pub struct Avatar {
     pub look: Option<PlayerLook>,
     /// Augments being changed on one ability (host_augments.rs).
     pub respec: Option<host_augments::Respec>,
+    /// What they sold lately, newest first: to be bought back (host_trade.rs).
+    pub buyback: Vec<trade::Sold>,
 }
 
 /// A made character's looks, for drawing them on other players' screens.
@@ -929,6 +935,7 @@ impl Host {
                 climb: Climbing::default(),
                 look: None,
                 respec: None,
+                buyback: vec![],
             },
         );
         self.settle_bars(who);

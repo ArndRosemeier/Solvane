@@ -68,12 +68,15 @@ pub struct Stall {
     pub wares: Vec<Ware>,
 }
 
-/// Trading state on the host.
+/// Trading state on the host (buy-back lists live on the players).
 #[derive(Default)]
 pub struct Trading {
     markets: BTreeMap<String, Market>,
     stalls: BTreeMap<String, Stall>,
-    buyback: BTreeMap<PlayerId, Vec<Sold>>,
+    /// Wares taken off tables, by vendor and day: a table laid out again
+    /// (a co-op guest's copy, or after the day's table was dropped) keeps
+    /// them gone.
+    sold: BTreeMap<(String, u64), Vec<(u32, u32)>>,
 }
 
 /// A vendor as a player meets them now: who, and at what price modifier.
@@ -146,7 +149,15 @@ impl Host {
             let trade = p.trade.as_deref()?;
             let market = *self.trading.markets.get(&p.town)?;
             match self.rules.vendor_stock(trade, vendor, market, day) {
-                Ok(wares) => {
+                Ok(mut wares) => {
+                    let gone = self.trading.sold.get(&(vendor.to_string(), day));
+                    for (i, n) in gone.into_iter().flatten() {
+                        if let Some(l) = wares.get_mut(*i as usize).and_then(|w| w.left.as_mut()) {
+                            *l = l.saturating_sub(*n);
+                        }
+                    }
+                    // Older days' sales are history.
+                    self.trading.sold.retain(|(_, d), _| *d >= day);
                     self.trading
                         .stalls
                         .insert(vendor.to_string(), Stall { day, wares });
@@ -167,7 +178,22 @@ impl Host {
 
     /// What `who` sold lately, newest first.
     pub fn buyback(&self, who: PlayerId) -> &[Sold] {
-        self.trading.buyback.get(&who).map_or(&[], |v| v.as_slice())
+        self.players.get(&who).map_or(&[], |p| p.buyback.as_slice())
+    }
+
+    /// `n` of ware `ware` of `vendor`'s table of `day` went (bought by someone).
+    pub(super) fn ware_sold(&mut self, vendor: &str, day: u64, ware: u32, n: u32) {
+        (self.trading.sold.entry((vendor.to_string(), day)))
+            .or_default()
+            .push((ware, n));
+        if let Some(w) = (self.trading.stalls.get_mut(vendor))
+            .filter(|s| s.day == day)
+            .and_then(|s| s.wares.get_mut(ware as usize))
+        {
+            if let Some(l) = &mut w.left {
+                *l = l.saturating_sub(n);
+            }
+        }
     }
 
     fn trade_refused(&mut self, who: PlayerId, why: String) {
@@ -273,6 +299,7 @@ impl Host {
             Err(why) => return self.emit(Event::ItemRefused { who, why }),
         };
         let mut worn_changed = done.worn_changed;
+        let mut sold = None;
         match after {
             After::Bought { ware, count } => {
                 // A bag goes straight onto the back when a bag slot is free.
@@ -295,18 +322,18 @@ impl Host {
                         }
                     }
                 }
-                if let Some(w) = (self.trading.stalls.get_mut(&counter.vendor))
-                    .and_then(|s| s.wares.get_mut(ware as usize))
-                {
-                    if let Some(l) = &mut w.left {
-                        *l = l.saturating_sub(count);
-                    }
+                let day = self.trade_day();
+                let limited = (self.trading.stalls.get(&counter.vendor))
+                    .and_then(|s| s.wares.get(ware as usize))
+                    .is_some_and(|w| w.left.is_some());
+                if limited {
+                    self.ware_sold(&counter.vendor, day, ware, count);
+                    sold = Some((day, ware, count));
                 }
             }
             After::Sold(s) => {
-                let list = self.trading.buyback.entry(who).or_default();
-                list.insert(0, s);
-                list.truncate(BUYBACK_KEPT);
+                p.buyback.insert(0, s);
+                p.buyback.truncate(BUYBACK_KEPT);
             }
             After::BoughtBack(i, durability) => {
                 // It comes back as worn as it went.
@@ -315,9 +342,8 @@ impl Host {
                         p.inventory.set_durability(at, durability);
                     }
                 }
-                let list = self.trading.buyback.entry(who).or_default();
-                if i < list.len() {
-                    list.remove(i);
+                if i < p.buyback.len() {
+                    p.buyback.remove(i);
                 }
             }
             After::Repaired => worn_changed |= done.coin != 0,
@@ -331,6 +357,7 @@ impl Host {
             vendor: counter.vendor,
             what: said,
             coin: done.coin,
+            sold,
         });
     }
 }
@@ -341,4 +368,129 @@ enum After {
     Sold(Sold),
     BoughtBack(usize, f32),
     Repaired,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::intent::Intent;
+    use solvane_rules::quests::QuestBook;
+    use solvane_rules::Rules;
+    use std::path::PathBuf;
+    use std::sync::{Arc, OnceLock};
+
+    fn rules() -> &'static Rules {
+        static R: OnceLock<Rules> = OnceLock::new();
+        R.get_or_init(|| {
+            Rules::load(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
+        })
+    }
+
+    /// A host with the smith of Valenport at the origin and Ava before him.
+    fn smithy() -> (Host, PlayerId) {
+        let book = QuestBook::load(
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia/quests.json"),
+            rules(),
+        )
+        .unwrap();
+        let mut h = Host::new(rules(), crate::host::OpenGround, "Downs", vec![]);
+        h.set_quests(Arc::new(book));
+        h.set_quest_person("odran_flint", [0.0, 0.0, 0.0]);
+        let markets = [(
+            "valenport".to_string(),
+            Market {
+                levels: [1, 5],
+                capital: true,
+            },
+        )];
+        h.set_markets(markets.into_iter().collect());
+        let me = h.join("Ava", [0.0, 0.0, 2.0], 180.0);
+        h.grant_coin(me, 100_000);
+        (h, me)
+    }
+
+    fn coin(h: &Host, me: PlayerId) -> u64 {
+        h.inventory(me).unwrap().coin()
+    }
+
+    #[test]
+    fn buy_sell_and_buy_back_move_coin_and_things_and_empty_the_table() {
+        let (mut h, me) = smithy();
+        let wares = h.stall("odran_flint").unwrap().wares.len();
+        let start = coin(&h, me);
+        h.apply_intent(
+            me,
+            Intent::Trade(TradeOp::Buy {
+                vendor: "odran_flint".into(),
+                ware: 0,
+                count: 1,
+            }),
+        );
+        let paid = start - coin(&h, me);
+        assert!(paid > 0, "buying costs coin");
+        let name = h.stall_now("odran_flint").unwrap().wares[0].thing.name().to_string();
+        assert_eq!(h.stall_now("odran_flint").unwrap().wares[0].left, Some(0));
+        let at = (h.inventory(me).unwrap().cells().into_iter())
+            .find(|(_, s)| s.is_some_and(|s| s.thing.name() == name))
+            .map(|(l, _)| l)
+            .expect("bought into the bags");
+        // A second buy of a sold-out piece is refused and costs nothing.
+        let before = coin(&h, me);
+        h.apply_intent(
+            me,
+            Intent::Trade(TradeOp::Buy {
+                vendor: "odran_flint".into(),
+                ware: 0,
+                count: 1,
+            }),
+        );
+        assert_eq!(coin(&h, me), before);
+        h.apply_intent(
+            me,
+            Intent::Trade(TradeOp::Sell {
+                vendor: "odran_flint".into(),
+                from: at,
+                count: 1,
+            }),
+        );
+        let got = coin(&h, me) - before;
+        assert!(got > 0 && got < paid, "sold for less than it cost: {got} of {paid}");
+        assert_eq!(h.buyback(me).len(), 1);
+        h.apply_intent(
+            me,
+            Intent::Trade(TradeOp::BuyBack {
+                vendor: "odran_flint".into(),
+                index: 0,
+            }),
+        );
+        assert_eq!(coin(&h, me), before, "bought back for what was paid");
+        assert!(h.buyback(me).is_empty());
+        assert_eq!(h.stall_now("odran_flint").unwrap().wares.len(), wares);
+        let ev: Vec<Event> = h.take_events().into_iter().map(|e| e.event).collect();
+        assert_eq!(
+            ev.iter().filter(|e| matches!(e, Event::Traded { .. })).count(),
+            3
+        );
+        assert!(ev.iter().any(|e| matches!(e, Event::TradeRefused { .. })));
+    }
+
+    #[test]
+    fn no_trade_from_afar_and_no_coin_from_an_item_intent() {
+        let (mut h, me) = smithy();
+        h.put_player(me, [30.0, 0.0, 0.0], 0.0);
+        let before = coin(&h, me);
+        h.apply_intent(
+            me,
+            Intent::Trade(TradeOp::Buy {
+                vendor: "odran_flint".into(),
+                ware: 0,
+                count: 1,
+            }),
+        );
+        assert_eq!(coin(&h, me), before);
+        assert!(h.counter(me, "odran_flint").is_err());
+        // Someone who does not trade is no vendor.
+        h.set_quest_person("maren_holt", [30.0, 0.0, 1.0]);
+        assert!(h.counter(me, "maren_holt").is_err());
+    }
 }

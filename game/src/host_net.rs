@@ -66,6 +66,9 @@ pub struct AvatarNet {
     /// Augments being changed (the bar on their own screen).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub respec: Option<super::host_augments::Respec>,
+    /// What they sold lately (their buy-back list at vendors).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub buyback: Vec<super::trade::Sold>,
 }
 
 fn is_still(c: &super::Climbing) -> bool {
@@ -205,6 +208,7 @@ fn avatar_net(p: &Avatar) -> AvatarNet {
         forward: p.forward,
         climb: p.climb,
         respec: p.respec.clone(),
+        buyback: p.buyback.clone(),
     }
 }
 
@@ -680,6 +684,7 @@ impl Host {
                 p.region = a.region.clone();
                 p.look = a.look.clone();
                 p.respec = a.respec.clone();
+                p.buyback = a.buyback.clone();
                 if *w != me {
                     p.forward = a.forward;
                     p.climb = a.climb;
@@ -776,6 +781,12 @@ impl Host {
                     self.doorways.push(d.clone());
                 }
                 Event::DoorClosed { id } => self.doorways.retain(|d| d.id != *id),
+                // A ware bought from a vendor leaves this copy's table too.
+                Event::Traded {
+                    vendor,
+                    sold: Some((day, ware, n)),
+                    ..
+                } => self.ware_sold(vendor, *day, *ware, *n),
                 _ => {}
             }
             self.recent.push(e.clone());
@@ -870,6 +881,7 @@ fn avatar_from_net(a: &AvatarNet, unit: UnitId, feet: [f32; 3], yaw_deg: f32) ->
         climb: a.climb,
         look: a.look.clone(),
         respec: a.respec.clone(),
+        buyback: a.buyback.clone(),
     }
 }
 
