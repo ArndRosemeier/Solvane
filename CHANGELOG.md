@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.252 (2026-12-11)
+- **Patrols walk instead of jittering their legs** (Arnd: "patrolling gnolls just jitter their legs"): a patrol's places move 20 times a second, and its walkers caught up with each step and stood for a frame, which restarted their walk clip a few times a second. Walkers now keep their place's pace and close any gap on top of it, for every patrol (gnolls, beast packs, humanoid and road patrols). Test `a_patrol_walks_at_an_even_pace_between_its_points` (7% of walking frames stood before, none now, at 60 and 140 fps); patrol camp shots report `patrol_walk_stalls` and check "patrol walkers keep their stride". PC: Redjaw prowlers, a wolf pack, a ranger sweep and a road warden round all at 0 stalls.
+
 ## 0.251 (2026-12-11)
 - **Better-made weapons** (AssetGenerator PR 262): eight weapons are rebuilt with the asset kit's new cut-outs. Both tiers are shipped, and grips and holds are unchanged.
   - The greataxe has two pierced crescent bits with horns. The hand axe and throwing axe have bearded bits with a hooked beard, and the throwing axe is pierced.
