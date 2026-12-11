@@ -10,13 +10,14 @@ Codex maintains this file on Solvane's `coordination` branch for work across Sol
 
 | Row | Issue | Owner and state | Scope and next action |
 | --- | --- | --- | --- |
-| 1 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7638444008) | Cloud Codex · [PR #357](https://github.com/ArndRosemeier/Engine/pull/357) | Capture PR at `e4a145a` (0.295), CI green. [Three returns](https://github.com/ArndRosemeier/Solvane/issues/244#issuecomment-7638272009) on `f93a92c` showed full renderer syncs. Review #248 before choosing an optimization. |
+| 1 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7638444008) | Cloud Codex · [PR #357](https://github.com/ArndRosemeier/Engine/pull/357) | Capture PR at `e4a145a` (0.295), CI green. [Three returns](https://github.com/ArndRosemeier/Solvane/issues/244#issuecomment-7638272009) on `f93a92c` showed full renderer syncs. Keep the original capture for the combined comparison. |
 | 3 | [Solvane #223](https://github.com/ArndRosemeier/Solvane/issues/223#issuecomment-7636818140) | neon · Solvane visuals | `fix/issue223-pockets-visuals` @ `2ef7560` · story and habitat pockets, textures, props, webs, perches, local fog and integration in land, look and main. Engine [#358](https://github.com/ArndRosemeier/Engine/pull/358) and AssetGenerator [#266](https://github.com/ArndRosemeier/AssetGenerator/pull/266) landed. |
 | 5 | [Solvane #243](https://github.com/ArndRosemeier/Solvane/issues/243) | Claude Code · Engine and Solvane claim | `claude/project-thread-vz68bc` @ Engine `f293ea9`, Solvane `2ef7560` · trace white river shallows in `engine/src/render/water_gpu.rs`. Owns the corresponding Solvane pin and release files at landing. |
 | 8 | [Solvane #247](https://github.com/ArndRosemeier/Solvane/issues/247#issuecomment-7638107318) | Claude Code · town services | `claude/project-thread-r16m96` @ `20e59a3` · death, graves, banking, inns and trainers across rules, host, main and data. Starts with death rules. |
-| 9 | [Solvane #248](https://github.com/ArndRosemeier/Solvane/issues/248) | Local sol · queued | Analyze the saved #244 CSV and hitch log with the [offline analyzer](../tools/valenport_hitches.py). Report aggregates on #248. No game launch or source edits. |
+| 9 | [Solvane #248](https://github.com/ArndRosemeier/Solvane/issues/248) | Local sol · on hold | Retain #244 files and steering branch. Arnd will start the next assignment when ready for a combined comparison. |
+| 10 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7638656875) | Cloud Codex · engine optimization | `codex/356-residency-cache` @ `3ab1f18` · keep the ground index valid through GPU detail changes in `engine/src/{world,world_lod_residency,world_lod_quality,world_ground}.rs`. Correctness checks now, hardware measurements together later. |
 
-**Shared release files.** Coordinate the Solvane Engine pin between #223 and #243. Check game/src/main.rs integration between #223 and #247. Check main and assign one version and changelog writer per landing across all three. Refresh Engine versions before merging #357 or a river fix.
+**Shared release files.** Coordinate the Solvane Engine pin between #223 and #243. Check game/src/main.rs integration between #223 and #247. Check main and assign one version and changelog writer per landing across all three. Refresh Engine versions before merging #357, the residency change or a river fix.
 
 ## Working together
 
