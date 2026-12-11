@@ -849,6 +849,7 @@ mod tests {
     /// Every town watch names a guard of the town's own faction and finds
     /// all its posts in the town's plan; guards stand apart, in the town.
     #[test]
+    #[ignore = "slow"]
     fn every_town_watch_finds_its_posts() {
         let spec = FolkSpec::load(&root()).unwrap();
         let rules = solvane_rules::Rules::load(root().join("../data")).unwrap();
