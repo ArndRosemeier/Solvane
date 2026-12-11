@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.288 (2026-12-11)
+- **Sea-cliffs with gullies, buttresses and ledges**: sea-cliffs get gullies cut back into the land between buttresses (only inland, so nothing stands loose in the sea), and a ledge partway up whose height wanders along the coast. The Sundered Coast's cliff beds are thinner and deeper.
+
 ## 0.287 (2026-12-11)
 - **Fallen blocks and scree at the foot of sea-cliffs**: blocks, slabs and boulders gather under every sea-cliff, in the shallows too, and the shore below a cliff is the region's scree instead of beach stones (`Continent::sea_cliff_foot`).
 
