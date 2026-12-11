@@ -169,17 +169,22 @@ fn spatial_buckets_match_brute_force_and_shapes_are_watertight_and_safe() {
                     "{} bed ({shaped_h:.2}) must lie below water_y ({wy:.2})",
                     pk.kind
                 );
-                // Check rim ring is above water_y (watertight).
-                for k in 0..12 {
-                    let a = k as f32 * std::f32::consts::TAU / 12.0;
-                    let rx = px + pk.radius_m * 0.96 * a.cos();
-                    let rz = pz + pk.radius_m * 0.96 * a.sin();
-                    let rh = plan.shape_height(rx, rz, base.height(rx, rz));
-                    assert!(
-                        rh > wy + 0.05,
-                        "{} rim leaked at k={k}: rh={rh:.2} <= wy={wy:.2}",
-                        pk.kind
-                    );
+                // Check rim ring AND the entire 1.20 * r water-mask boundary lie
+                // strictly above water_y (watertight, zero square cell clipping).
+                let br = pk.bowl_radius();
+                for ring in [0.96f32, 1.20] {
+                    for k in 0..24 {
+                        let a = k as f32 * std::f32::consts::TAU / 24.0;
+                        let rx = px + br * ring * a.cos();
+                        let rz = pz + br * ring * a.sin();
+                        let rh = plan.shape_height(rx, rz, base.height(rx, rz));
+                        assert!(
+                            rh > wy + 0.12,
+                            "{} leaked at ring={ring} k={k}: rh={rh:.2} <= wy+0.12 ({:.2})",
+                            pk.kind,
+                            wy + 0.12
+                        );
+                    }
                 }
                 if pk.kind == "spring" {
                     assert!(matches!(
@@ -229,3 +234,78 @@ fn spatial_buckets_match_brute_force_and_shapes_are_watertight_and_safe() {
         );
     }
 }
+
+#[test]
+fn plan_pockets_never_lands_on_farmland() {
+    use solvane_areas::life::{LifeData, LifeLand};
+    use solvane_areas::places::{on_any_farmland, plan_pockets};
+
+    struct StubLand<'a>(&'a Continent);
+    impl LifeLand for StubLand<'_> {
+        fn habitat(&self, x: f32, z: f32) -> Option<&'static str> {
+            let h = self.0.height(x, z);
+            if h < 1.5 || self.0.water_level(x, z).is_some() {
+                return None;
+            }
+            let n = solvane_areas::noise::fbm2(0x1337, x * 0.008, z * 0.008, 2);
+            Some(if n > 0.2 {
+                "wood"
+            } else if n > 0.0 {
+                "wood_edge"
+            } else {
+                "meadow"
+            })
+        }
+    }
+
+    let map = WorldMap::load(&data(), "veridia").unwrap();
+    let area = Arc::new(Area::load(&data().join("areas"), &map.maps[0].id).unwrap());
+    let continent = Continent::new(map, Some(area), 16.0);
+    let life = LifeData::load(&data(), &continent.map).unwrap();
+    let mixes = life
+        .regions
+        .iter()
+        .map(|(k, v)| (k.clone(), (v.pockets.clone(), v.clump.clone())))
+        .collect();
+    let pockets = plan_pockets(
+        &continent,
+        &StubLand(&continent),
+        &life.kinds,
+        &mixes,
+        &[],
+        continent.map.seed,
+    )
+    .unwrap();
+    assert!(
+        pockets.len() >= 200,
+        "expected >= 200 planned habitat pockets across Veridia, got {}",
+        pockets.len()
+    );
+    for pk in &pockets {
+        let kind = &life.kinds.kinds[&pk.kind];
+        assert!(
+            !on_any_farmland(&continent, pk.at, 0.0),
+            "pocket {} ({}) at {:?} landed on farmland or inside town farmland reach",
+            pk.id,
+            pk.kind,
+            pk.at
+        );
+        let check_r = if kind.rules.field_edge {
+            (pk.radius_m.min(30.0) * 0.55).max(3.5)
+        } else {
+            pk.radius_m.min(30.0)
+        };
+        for k in 0..8 {
+            let a = k as f32 * std::f32::consts::TAU / 8.0;
+            let q = [pk.at[0] + check_r * a.cos(), pk.at[1] + check_r * a.sin()];
+            assert!(
+                !continent.is_farmland(q[0], q[1]) && continent.field_at(q[0], q[1]) <= 0.01,
+                "pocket {} ({}) rim at {:?} overlaps region farmland",
+                pk.id,
+                pk.kind,
+                q
+            );
+        }
+    }
+}
+

@@ -69,8 +69,8 @@
       "terrain": {
         "kind": "mound",
         "height_m": [
-          2,
-          6
+          2.0,
+          3.8
         ]
       },
       "rules": {
@@ -110,8 +110,8 @@
       },
       "rules": {
         "slope": [
-          0.15,
-          0.6
+          0.04,
+          0.22
         ]
       },
       "den_chance": 0.15
@@ -123,20 +123,20 @@
         60
       ],
       "width_m": [
-        6,
-        12
+        7,
+        11
       ],
       "terrain": {
         "kind": "cut",
         "depth_m": [
-          2,
-          4
+          2.2,
+          3.0
         ]
       },
       "rules": {
         "slope": [
-          0.1,
-          0.4
+          0.08,
+          0.22
         ]
       },
       "den_chance": 0.4
@@ -154,8 +154,8 @@
       "terrain": {
         "kind": "cut",
         "depth_m": [
-          1,
-          2
+          1.3,
+          2.1
         ]
       },
       "rules": {
@@ -204,16 +204,16 @@
     "spring": {
       "note": "A seep under rocks at a slope foot, wet green moss, a thin stream for 10-30 m.",
       "size_m": [
-        4,
-        8
+        5,
+        8.5
       ],
       "terrain": {
         "kind": "bowl",
         "depth_m": [
-          0.3,
-          0.6
+          0.75,
+          1.15
         ],
-        "rim_m": 0.0
+        "rim_m": 0.18
       },
       "rules": {
         "slope": [
@@ -319,8 +319,8 @@
       "terrain": {
         "kind": "mound",
         "height_m": [
-          2,
-          3
+          2.4,
+          3.6
         ]
       },
       "rules": {
