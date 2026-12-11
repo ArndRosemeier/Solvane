@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.278 (2026-12-11)
+- **The window keeps answering while a new character enters the world.** The play used to be made ready on the main thread: about 4 s for an orc and up to 8 s for a human starting at Valenport on the laptop. Windows marks a window "Not Responding" after 5 s. Now that work runs on its own thread, while the loading view and the travel song go on. On NIGHTSTAR, warm starts of a human at Valenport and of an orc at Grom-Vash never showed "Not Responding". The front demo takes `SOLVANE_FRONT_PEOPLE` and `SOLVANE_FRONT_CLASS`.
+
 ## 0.277 (2026-12-11)
 - **The pockets and life spec is in the repo**: `systems/POCKETS_AND_LIFE.md`, with its concept pictures in `systems/pockets_life/`. It is a copy of the Claude Doc "Spec: pockets and life in Veridia", so that neon can read it: the habitat and story pockets, the 25 new story pockets, perches, webs, life per region. (Issue #223.)
 
