@@ -200,10 +200,7 @@ impl Continent {
         self.regions_at(x, z)
             .iter()
             .filter(|(_, w)| *w > 0.0)
-            .any(|&(r, _)| {
-                self.farm(r)
-                    .is_some_and(|f| self.field_in(r, f, x, z).0)
-            })
+            .any(|&(r, _)| self.farm(r).is_some_and(|f| self.field_in(r, f, x, z).0))
     }
 
     /// The ripe grain standing at a point, 0..1.

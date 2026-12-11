@@ -163,5 +163,34 @@
     "of": "combat.json threat_flip_melee and threat_flip_ranged",
     "rim": "crimson",
     "note": "A party member's nameplate and frame get a crimson rim when their threat on a mob reaches 90% of what would make the mob switch to them."
+  },
+  "target_marker": {
+    "ring": {
+      "scale": 1.7,
+      "min_m": 0.9,
+      "max_m": 5.0,
+      "glow": 2.2,
+      "opacity": 0.95,
+      "depth_m": 2.0
+    },
+    "party_ring": {
+      "scale": 1.45,
+      "glow": 1.4,
+      "opacity": 0.8
+    },
+    "chevron": {
+      "size": 15.0,
+      "lift": 30.0,
+      "bob": 3.0,
+      "bob_hz": 0.8
+    },
+    "colors": {
+      "hostile": "#e8452c",
+      "wary": "#f0a030",
+      "calm": "#e8d24a",
+      "friend": "#58d26a",
+      "party": "#58a8ff"
+    },
+    "note": "The sign on the unit you have targeted (Arnd, 2026-12-11; concepts and paint-overs in project files target-marker/): a thin glowing ring on the ground under its feet and a small chevron over its nameplate, both in its stance to you: hostile (attacks on sight or fights a player), wary (warns you off), calm (lets you be, wild animals), friend (players, aiding factions). In co-op a party member's target has a thinner dashed ring in the party colour and no chevron. The ring is a decal (reach 60 m; it shows on the grass blades in it, not on water); the chevron is drawn by the HUD, so it shows through crowds, wheat and at any distance. ring.scale is times the body's radius, clamped to min_m..max_m; glow is decal emission in linear light; chevron.size is in points (Engine's label mark); lift, bob and bob_hz place the chevron the HUD draws over a target without a name (a wild animal), in points."
   }
 }

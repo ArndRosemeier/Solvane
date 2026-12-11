@@ -73,17 +73,13 @@ fn main() -> EngineResult<()> {
     let data = root().join("../../data");
     let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").map_err(bad)?);
     let base_c = solvane_game::land::continent(&data, "veridia", Some(area.clone()), 8.0)?;
-    let pockets_plan = Arc::new(
-        solvane_areas::pockets::PocketPlan::load(&data, "veridia", &base_c).map_err(bad)?,
-    );
+    let pockets_plan =
+        Arc::new(solvane_areas::pockets::PocketPlan::load(&data, "veridia", &base_c).map_err(bad)?);
     let view = setting("CONT_VIEW").unwrap_or_else(|| "fly".into());
     let unshaped = Arc::new(base_c.with_pockets(pockets_plan.clone()));
-    let world_life = solvane_game::life_camps::plan_for_continent(
-        &data,
-        area.clone(),
-        unshaped.clone(),
-    )
-    .map_err(bad)?;
+    let world_life =
+        solvane_game::life_camps::plan_for_continent(&data, area.clone(), unshaped.clone())
+            .map_err(bad)?;
     let mut camps = world_life.camps;
     // In `habitat_tour`, also add showcase `bandit_hide`, `waycamp`, and stone
     // `watch_post` sites (when no recipe places them yet) so all 4 camp stages
@@ -590,7 +586,10 @@ fn add_showcase_camp_stages(
         .any(|c| matches!(c.site, Some(CampSite::Waycamp { .. })));
     if !has_waycamp {
         // Place a clean roadside waycamp along a gentle meadow stretch in Brambleford/Downs.
-        if let Some(pk) = pockets.iter().find(|p| p.kind == "glade" || p.kind == "wall_stub") {
+        if let Some(pk) = pockets
+            .iter()
+            .find(|p| p.kind == "glade" || p.kind == "wall_stub")
+        {
             let at = [pk.at[0] + pk.radius_m + 24.0, pk.at[1] + 12.0];
             if c.map.on_land(at) {
                 camps.push(Camp {

@@ -412,7 +412,10 @@ pub fn on_any_farmland(continent: &Continent, p: P2, margin_m: f32) -> bool {
         return true;
     }
     for pl in &continent.map.places {
-        if pl.kind == "settlement" && pl.in_map.is_none() && pl.size.is_some() && pl.culture.is_some()
+        if pl.kind == "settlement"
+            && pl.in_map.is_none()
+            && pl.size.is_some()
+            && pl.culture.is_some()
         {
             let edge = pl.footprint_m.unwrap_or(120.0);
             if dist(pl.at, p) < edge + settlement_farm_clearance(pl) + margin_m {
@@ -481,7 +484,8 @@ fn pocket_ground(
     } else {
         r + 16.0
     };
-    let on_field = |q: P2| continent.is_farmland(q[0], q[1]) || continent.field_at(q[0], q[1]) > 0.01;
+    let on_field =
+        |q: P2| continent.is_farmland(q[0], q[1]) || continent.field_at(q[0], q[1]) > 0.01;
     if on_field(p) {
         return false;
     }
@@ -1081,11 +1085,23 @@ impl ResolvedHabitatPocket {
                 let hw = self.width_m.unwrap_or(8.0) * 0.5;
                 let lz = self.radius_m * 0.12 * side;
                 let cx = self.cut_centerline_x(lz);
-                (cx + side * (hw * 0.55), lz, if side > 0.0 { 270.0 } else { 90.0 })
+                (
+                    cx + side * (hw * 0.55),
+                    lz,
+                    if side > 0.0 { 270.0 } else { 90.0 },
+                )
             }
-            "thicket" | "hedge_island" => (side * self.radius_m * 0.36, self.radius_m * 0.36, side * 35.0),
+            "thicket" | "hedge_island" => (
+                side * self.radius_m * 0.36,
+                self.radius_m * 0.36,
+                side * 35.0,
+            ),
             "wall_stub" => (side * 1.45, 1.65, side * 12.0),
-            "acacia_island" => (side * self.radius_m * 0.32, self.radius_m * 0.25, side * 40.0),
+            "acacia_island" => (
+                side * self.radius_m * 0.32,
+                self.radius_m * 0.25,
+                side * 40.0,
+            ),
             _ => (side * (self.radius_m * 0.28).min(4.0), 1.4, side * 25.0),
         };
         let pos = self.to_world(lx, lz);
@@ -1269,9 +1285,7 @@ impl ResolvedHabitatPocket {
             "copse" => d < self.radius_m * 0.65,
             "thicket" => d < self.radius_m * 0.80,
             "acacia_island" => d < self.radius_m * 1.15,
-            "hedge_island" | "outcrop" | "wall_stub" | "cairn" => {
-                d < self.radius_m * 0.78
-            }
+            "hedge_island" | "outcrop" | "wall_stub" | "cairn" => d < self.radius_m * 0.78,
             "fallen_giant" => {
                 let (lx, lz) = self.to_local(x, z);
                 let half = self.fallen_trunk_half();
@@ -1719,7 +1733,8 @@ impl HabitatPocketPlan {
                     for ring in [0.88f32, 1.18] {
                         for k in 0..16 {
                             let a = k as f32 * std::f32::consts::TAU / 16.0;
-                            let rh = continent.height(x + r * ring * a.cos(), z + r * ring * a.sin());
+                            let rh =
+                                continent.height(x + r * ring * a.cos(), z + r * ring * a.sin());
                             min_rim = min_rim.min(rh);
                         }
                     }
@@ -1804,7 +1819,11 @@ impl HabitatPocketPlan {
 
         let (mut min_x, mut min_z) = (f32::MAX, f32::MAX);
         let (mut max_x, mut max_z) = (f32::MIN, f32::MIN);
-        for b in pockets.iter().map(|p| p.aabb).chain(pads.iter().map(|p| p.aabb)) {
+        for b in pockets
+            .iter()
+            .map(|p| p.aabb)
+            .chain(pads.iter().map(|p| p.aabb))
+        {
             min_x = min_x.min(b[0]);
             min_z = min_z.min(b[1]);
             max_x = max_x.max(b[2]);
@@ -1819,7 +1838,10 @@ impl HabitatPocketPlan {
         let mut pad_buckets = vec![Vec::new(); nx * nz];
 
         let cell_of = |x: f32, z: f32| -> (isize, isize) {
-            (((x - x0) / cell).floor() as isize, ((z - z0) / cell).floor() as isize)
+            (
+                ((x - x0) / cell).floor() as isize,
+                ((z - z0) / cell).floor() as isize,
+            )
         };
         for (idx, p) in pockets.iter().enumerate() {
             let (i0, j0) = cell_of(p.aabb[0], p.aabb[1]);
@@ -1909,13 +1931,11 @@ impl HabitatPocketPlan {
 
     /// All pockets whose AABB contains `(x, z)` (zero-allocation iterator).
     pub fn overlaps(&self, x: f32, z: f32) -> impl Iterator<Item = &ResolvedHabitatPocket> {
-        self.pockets_in_bucket(x, z)
-            .iter()
-            .filter_map(move |&idx| {
-                let p = &self.pockets[idx as usize];
-                let b = &p.aabb;
-                (x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3]).then_some(p)
-            })
+        self.pockets_in_bucket(x, z).iter().filter_map(move |&idx| {
+            let p = &self.pockets[idx as usize];
+            let b = &p.aabb;
+            (x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3]).then_some(p)
+        })
     }
 
     /// Apply habitat pocket terrain shaping and camp pad flattening to `base_h`.
@@ -1999,4 +2019,3 @@ impl HabitatPocketPlan {
         best
     }
 }
-

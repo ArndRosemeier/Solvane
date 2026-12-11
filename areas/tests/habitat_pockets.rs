@@ -20,7 +20,11 @@ fn data() -> PathBuf {
 #[test]
 fn pocket_kinds_has_all_17_habitat_kinds_and_4_camp_stages_typed() {
     let kinds = PocketKinds::load(&data()).unwrap();
-    assert_eq!(kinds.kinds.len(), 21, "expected 17 habitat kinds + 4 camp stages");
+    assert_eq!(
+        kinds.kinds.len(),
+        21,
+        "expected 17 habitat kinds + 4 camp stages"
+    );
     let habitat: BTreeSet<&str> = kinds
         .kinds
         .iter()
@@ -74,8 +78,12 @@ fn spatial_buckets_match_brute_force_and_shapes_are_watertight_and_safe() {
             if base.map.on_land(cand)
                 && base.outside_patch(cand[0], cand[1]) > 150.0
                 && base.coast_distance(cand[0], cand[1]) > 80.0
-                && base.road_at(cand[0], cand[1]).is_none_or(|r| r.distance > 60.0)
-                && base.river_at(cand[0], cand[1]).is_none_or(|r| r.distance > 60.0)
+                && base
+                    .road_at(cand[0], cand[1])
+                    .is_none_or(|r| r.distance > 60.0)
+                && base
+                    .river_at(cand[0], cand[1])
+                    .is_none_or(|r| r.distance > 60.0)
                 && base.water_level(cand[0], cand[1]).is_none()
             {
                 p = cand;
@@ -308,4 +316,3 @@ fn plan_pockets_never_lands_on_farmland() {
         }
     }
 }
-
