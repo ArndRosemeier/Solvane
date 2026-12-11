@@ -410,6 +410,8 @@ const COAST_BLEND_M: f32 = 35.0;
 const CLIFF_LAND_M: f32 = 24.0;
 /// How far from a sea-cliff's face its fallen blocks lie, metres.
 const CLIFF_FOOT_M: f32 = 14.0;
+/// A shore narrower than this is a sea-cliff (gullies, buttresses, ledges).
+const CLIFF_SHORE_M: f32 = 30.0;
 
 /// The land of a whole continent.
 pub struct Continent {
@@ -728,8 +730,23 @@ impl Continent {
         } else {
             shore
         };
-        let s = smoothstep(0.0, shore, dc);
-        let low = beach + dc * 0.02;
+        let (dc, s) = if shore < CLIFF_SHORE_M {
+            // A sea-cliff: gullies cut back into the land between buttresses
+            // (only ever inland, so no rock stands loose in the sea), and a
+            // ledge partway up, at a height that wanders along the coast.
+            let sd = self.map.seed ^ 0x6A11;
+            let g = fbm2(sd, x / 26.0, z / 26.0, 3) * 0.5 + 0.5;
+            let gully = smoothstep(0.55, 0.8, g) * (shore * 1.6 + 6.0);
+            let dc = dc - gully;
+            let f = 0.3 + 0.35 * (fbm2(sd ^ 3, x / 70.0, z / 70.0, 2) * 0.5 + 0.5);
+            let bench = 0.12 + 0.12 * (fbm2(sd ^ 7, x / 33.0, z / 33.0, 2) * 0.5 + 0.5);
+            let lower = smoothstep(0.0, shore * f, dc) * f;
+            let upper = smoothstep(shore * (f + bench), shore * (1.0 + bench), dc) * (1.0 - f);
+            (dc, lower + upper)
+        } else {
+            (dc, smoothstep(0.0, shore, dc))
+        };
+        let low = beach + dc.max(0.0) * 0.02;
         low + (h - low) * s
     }
 
