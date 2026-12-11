@@ -4,14 +4,16 @@
 
 Codex maintains this file on Solvane's `coordination` branch for work across Solvane, Engine, Actors, Toolbox, gameserver and gamehub. Keep code on branches based on the relevant repo's latest `main`. Never merge this board branch into a release.
 
+[Codex handoff and review findings](CODEX_HANDOFF.md) · Windows GPU test, Engine review, game gaps and checks across all six repositories.
+
 ## Current work
 
 | Row | Issue | Owner and state | Scope and next action |
 | --- | --- | --- | --- |
 | 1 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356) | Codex · [PR #357](https://github.com/ArndRosemeier/Engine/pull/357) | `codex/356-frame-capture` @ `f93a92c` · opt-in frame capture and per-lap analysis. Three software Vulkan trips checked. Awaiting [Valenport GPU run](https://github.com/ArndRosemeier/Engine/issues/356#issuecomment-7636192246) on a separate test checkout. Run the [local launcher](../tools/valenport_capture.py) with Python 3.9+ from a regular Solvane checkout. It makes a separate test copy, starts the muted game and saves results locally. The player drives the route. No shared Solvane pin change. |
 | 3 | [Solvane #223](https://github.com/ArndRosemeier/Solvane/issues/223#issuecomment-7635887358) | neon · Engine claim | `fix/bark-char-moss-realism` @ `07d3ee6` · `engine/src/vegetation/{atlas,grow,mod}.rs` for bark, char and moss. Finish checks, rebase and use Engine's version bump at landing. |
-| 4 | [Solvane #223](https://github.com/ArndRosemeier/Solvane/issues/223#issuecomment-7635887358) | neon · AssetGenerator claim | `feat/issue223-pockets-webs-nests` @ `0773b54` · ten pocket prop specs listed in the claim. Check Blender output and hero views before staging GLBs and opening a PR. |
 | 5 | [Solvane #243](https://github.com/ArndRosemeier/Solvane/issues/243) | Claude Code · Engine and Solvane claim | `claude/project-thread-vz68bc` @ Engine `f293ea9`, Solvane `2ef7560` · trace white river shallows in `engine/src/render/water_gpu.rs`. Owns the corresponding Solvane pin and release files at landing. |
+| 6 | [Solvane #223](https://github.com/ArndRosemeier/Solvane/issues/223#issuecomment-7636456420) | neon · AssetGenerator claim | `feat/issue223-story-landmarks` @ `99dec9f7` · seven landmark prop specs. Check Blender output and hero views. The [first ten props](https://github.com/ArndRosemeier/AssetGenerator/pull/265) merged and await Solvane integration. |
 
 **Shared release files.** Three independent changes target Engine. Check the latest main and renumber each CHANGELOG entry before merging. Claude released the Solvane town and street paths in [#242](https://github.com/ArndRosemeier/Solvane/issues/242) at `2ef7560`. Coordinate any subsequent Solvane Engine pin with #243.
 
