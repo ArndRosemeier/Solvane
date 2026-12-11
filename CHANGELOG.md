@@ -2,6 +2,19 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.263 (2026-12-11)
+- **Valenport runs on the laptop** (Engine 0.278): starting at Valenport's market on NIGHTSTAR went from 6-10 fps to 50-54 fps, held for 80 s.
+  - Feet search the ground only near them. Butterflies, moths and birds no longer count as ground, so the town no longer rescans about 450,000 places every frame (ground.scan 10-13 ms before).
+  - Small life remembers which spots are under a roof (9.6 -> 3.4 ms), and the sound's open-air check casts one ray a frame (9.1 -> 2.9 ms).
+  - The start town is handed over in slices under the loading screen (`towns.draw_near`) instead of in one frame. The 6 s frame after the town draw is gone.
+  - `SOLVANE_START=<town>:market` starts a test run at a town's market. Wildlife and small life are timed apart in `hitch.log`.
+  - Still open: one loading frame of about 7 s while the land streams in before the town.
+## 0.262 (2026-12-11)
+- **New characters start at level 1 again** (Arnd: "the game should start at level 1 again"). They started at 10 while the only playable map was the level 8 to 12 Suncoast patch. To test at other levels, use the cheat menu (Ctrl+Shift+F12). Saved characters keep their level.
+
+## 0.261 (2026-12-11)
+- **The targeted mob is unmistakable** (Arnd picked ring + chevron from paint-overs, project files target-marker/): a thin glowing ring lies on the ground under its feet, and a small chevron bobs over its name, both in its stance to you: red hostile, amber wary (warns you off), yellow calm (wild animals, factions that let you be), green friend. The ring shows on the grass growing in it too. The chevron shows at any distance, even where the ring (a decal, 60 m) does not reach; a wild animal without a name gets one drawn over its head. In co-op a party member's target has a thinner dashed blue ring and no chevron. Data in `data/ui.json` `target_marker`. Engine 0.277 (Label::mark, ground decals on grass). The HUD demo fights the scout ahead and a companion targets another Redjaw (check: both wear rings).
+
 ## 0.260 (2026-12-11)
 - **Caves wear their own rock**: Gnollcrag's walls and floors no longer take the paint of the hilltop above them (they were smooth beige). Walls show bedded grey limestone with level beds, ledges and joints; floors show a new `cave_floor` set of packed grit, fallen limestone chips and gnawed bones. The data is `ground.paint.under_land` (walls and floors sets) in the biome; Engine 0.276 `GroundLayers::with_under_land` paints dug rock more than about 4 m under the land with them. Braziers and fires are no longer set in a pool's water (two stood in the cistern channel). Before and after against the paint-overs: project files dungeons/shots-v2/sheet.png.
 

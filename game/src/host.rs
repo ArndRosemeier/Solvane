@@ -57,6 +57,7 @@ mod swim;
 #[path = "host_xp.rs"]
 mod xp;
 pub use climb::{yaw_into_wall, Climbing};
+pub use factions::Stance;
 pub use items::{
     player_may, sheet_for, starting_inventory, upgrades, Corpse, CORPSE_LOOT_S, LOOT_RANGE_M,
 };

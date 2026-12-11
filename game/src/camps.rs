@@ -82,19 +82,14 @@ pub struct CampPlan {
 #[inline]
 fn camp_world(centre: [f32; 2], yaw_deg: f32, lx: f32, lz: f32) -> (f32, f32) {
     let (sn, cs) = yaw_deg.to_radians().sin_cos();
-    (
-        centre[0] + lx * cs + lz * sn,
-        centre[1] - lx * sn + lz * cs,
-    )
+    (centre[0] + lx * cs + lz * sn, centre[1] - lx * sn + lz * cs)
 }
 
 /// Faction-specific banner tint (sRGB) for `prop_camp_banner.glb`.
 fn faction_tint(faction: Option<&str>) -> Color {
     match faction.unwrap_or("") {
         f if f.contains("redjaw") || f.contains("blood") => rgb(188, 56, 44),
-        f if f.contains("bandit") || f.contains("briar") || f.contains("cliff") => {
-            rgb(142, 62, 46)
-        }
+        f if f.contains("bandit") || f.contains("briar") || f.contains("cliff") => rgb(142, 62, 46),
         f if f.contains("valenport") || f.contains("crown") || f.contains("yeoman") => {
             rgb(62, 108, 178)
         }
@@ -146,8 +141,7 @@ pub fn plan(camp: &Camp, height: &(dyn Fn(f64, f64) -> f64 + Sync)) -> Option<Ca
             totem,
             stones,
         } => {
-            let mut site =
-                BivouacSite::new(*seed, at[0] as f64, at[1] as f64, *shelters, height);
+            let mut site = BivouacSite::new(*seed, at[0] as f64, at[1] as f64, *shelters, height);
             site.totem = *totem;
             site.stones = *stones;
             let bp = plan_bivouac(&site);
@@ -239,7 +233,13 @@ pub fn plan(camp: &Camp, height: &(dyn Fn(f64, f64) -> f64 + Sync)) -> Option<Ca
                 });
                 trodden.push([tx as f64, tz as f64, 2.2]);
                 // Sleep spot at the tent mouth.
-                spots.push(make_spot(CampSpotKind::Sleep, lx * 0.65, lz + 1.45, yaw, rel_yaw));
+                spots.push(make_spot(
+                    CampSpotKind::Sleep,
+                    lx * 0.65,
+                    lz + 1.45,
+                    yaw,
+                    rel_yaw,
+                ));
             }
 
             // Stacked crates & barrels tucked beside the tent.
@@ -364,7 +364,13 @@ pub fn plan(camp: &Camp, height: &(dyn Fn(f64, f64) -> f64 + Sync)) -> Option<Ca
                     height: 1.5,
                 });
                 trodden.push([tx as f64, tz as f64, 2.6]);
-                spots.push(make_spot(CampSpotKind::Sleep, lx * 0.7, lz + 1.55, yaw, rel_yaw));
+                spots.push(make_spot(
+                    CampSpotKind::Sleep,
+                    lx * 0.7,
+                    lz + 1.55,
+                    yaw,
+                    rel_yaw,
+                ));
             }
 
             // Faction banner planted prominently facing the road (+Z local).
@@ -847,11 +853,8 @@ pub fn dress_with_props(
                 world.spawn_lod_at(model.lod_levels(), &places)?;
             }
             "__parapet" => {
-                let mut rock = rock_model_with(
-                    RockShape::Block,
-                    701,
-                    Some(NaturalLayer::RockFace),
-                )?;
+                let mut rock =
+                    rock_model_with(RockShape::Block, 701, Some(NaturalLayer::RockFace))?;
                 let g = Growth {
                     moss: 0.35,
                     lichen: 0.45,
@@ -866,12 +869,8 @@ pub fn dress_with_props(
                 let prepared = if let Some(m) = prepared_props.and_then(|map| map.get(key)) {
                     m.clone()
                 } else if let Some(rel) = prop_rel_path(key) {
-                    Model::load_with(
-                        props_root.join(rel),
-                        &props_root,
-                        &EngineLimits::default(),
-                    )?
-                    .prepare()
+                    Model::load_with(props_root.join(rel), &props_root, &EngineLimits::default())?
+                        .prepare()
                 } else {
                     continue;
                 };
