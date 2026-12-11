@@ -45,10 +45,10 @@ still load and play, unheard, so a missing file still fails. Do not mute in any 
 
 - **A fast test finishes in 100 ms or less** (Arnd, 2026-12-11; this rule comes first). Every
   other test is slow: `#[ignore = "slow: <why>"]`. A test that needs a shared fixture taking
-  longer to build (a whole continent, the world life plan) is slow too. Slow tests run only by
-  hand, or when Arnd approves (in a bug hunt): `cargo test -- --ignored`, or the `slow` job when
-  the ci workflow is started by hand ("Run workflow"). Verify runs (`tools/verify.py`) are slow
-  too. A slow suite never starts on its own (no push or path triggers).
+  longer to build (a whole continent, the world life plan) is slow too. Slow tests run only when
+  Arnd starts them or approves them (a bug hunt): ask him first. Then `cargo test -- --ignored`,
+  or the `slow` job ("Run workflow" on the ci workflow, which runs every test). Verify runs
+  (`tools/verify.py`) are slow too. A slow suite never starts on its own (no push or path triggers).
 - **CI test budget: 2 minutes**, and Arnd counts the whole run. `python tools/fast_tests.py` is
   what CI runs: it times every test on its own and fails any over 100 ms, and the whole run past
   2 minutes. Never raise either limit to fit a test: make it lighter or make it slow.
