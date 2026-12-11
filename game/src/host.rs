@@ -56,6 +56,12 @@ pub mod sleep;
 mod swim;
 #[path = "host_xp.rs"]
 mod xp;
+#[path = "host_trade.rs"]
+pub mod trade;
+#[path = "host_exchange.rs"]
+pub mod exchange;
+pub use exchange::{Exchange, ExchangeEnd, ExchangeOp, Offer, Offered};
+pub use trade::{Sold, Stall, TradeOp, BUYBACK_KEPT, TRADE_M};
 pub use climb::{yaw_into_wall, Climbing};
 pub use factions::Stance;
 pub use items::{
@@ -373,6 +379,38 @@ pub enum Event {
         who: PlayerId,
         why: String,
     },
+    /// `who` bought, sold, bought back or had mended something at `vendor`
+    /// (`what` names it; `coin`: copper paid out (-) or taken in (+)).
+    Traded {
+        who: PlayerId,
+        vendor: String,
+        what: String,
+        coin: i64,
+        /// A ware taken off the vendor's table: (day, its index, how many),
+        /// so co-op guests' tables lose it too.
+        #[serde(default)]
+        sold: Option<(u64, u32, u32)>,
+    },
+    /// `from` asks `to` to trade (host_exchange.rs).
+    ExchangeAsked { from: PlayerId, to: PlayerId },
+    /// The one asked said yes: the table is open.
+    ExchangeOpened { players: [PlayerId; 2] },
+    /// Both accepted and everything changed hands; `gave` is what each side
+    /// gave, in words.
+    Exchanged {
+        players: [PlayerId; 2],
+        gave: [String; 2],
+    },
+    /// The exchange ended without a swap.
+    ExchangeEnded {
+        players: [PlayerId; 2],
+        why: ExchangeEnd,
+    },
+    /// A trade was turned down; a line for the player says why.
+    TradeRefused {
+        who: PlayerId,
+        why: String,
+    },
     /// An item op was turned down.
     ItemRefused {
         who: PlayerId,
@@ -518,6 +556,10 @@ pub struct Avatar {
     pub look: Option<PlayerLook>,
     /// Augments being changed on one ability (host_augments.rs).
     pub respec: Option<host_augments::Respec>,
+    /// What they sold lately, newest first: to be bought back (host_trade.rs).
+    pub buyback: Vec<trade::Sold>,
+    /// A trade with another player, open or asked (host_exchange.rs).
+    pub exchange: Option<exchange::Exchange>,
 }
 
 /// A made character's looks, for drawing them on other players' screens.
@@ -671,6 +713,8 @@ pub struct Host {
     quest_book: Option<std::sync::Arc<solvane_rules::quests::QuestBook>>,
     quest_people: BTreeMap<String, [f32; 3]>,
     quest_places: Vec<quests::QuestPlace>,
+    /// Vendors' tables, the towns' markets and buy-back lists (host_trade.rs).
+    trading: trade::Trading,
     /// Camps that sleep while no player is near, and whether they sleep
     /// now (host_sleep.rs); the mobs put away with them.
     sleepy: BTreeMap<usize, bool>,
@@ -745,6 +789,7 @@ impl Host {
             net_events: None,
             quest_book: None,
             quest_people: BTreeMap::new(),
+            trading: trade::Trading::default(),
             quest_places: vec![],
             sleepy: BTreeMap::new(),
             dozing: Default::default(),
@@ -911,6 +956,8 @@ impl Host {
                 climb: Climbing::default(),
                 look: None,
                 respec: None,
+                buyback: vec![],
+                exchange: None,
             },
         );
         self.settle_bars(who);
@@ -1376,6 +1423,8 @@ impl Host {
             Intent::Ask { person, keyword } => self.ask(who, &person, &keyword),
             Intent::AcceptQuest(quest) => self.accept_quest(who, &quest),
             Intent::AbandonQuest(quest) => self.abandon_quest(who, &quest),
+            Intent::Trade(op) => self.trade(who, op),
+            Intent::Exchange(op) => self.exchange_op(who, op),
             Intent::Item(op) => {
                 if items::player_may(&op) {
                     self.item_op(who, op);
@@ -1807,6 +1856,7 @@ impl Host {
         self.sleep_tick();
         self.portal_tick(now);
         self.augment_tick(now);
+        self.exchange_watch();
         self.quest_places_reached();
     }
 

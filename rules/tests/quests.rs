@@ -36,8 +36,8 @@ fn veridia_quests_load_and_every_keyword_leads_somewhere() {
     let b = book();
     assert!(b.file.quests.len() >= 7);
     // Every text a person says names only keywords they answer (checked on load);
-    // the hail always offers at least one way on.
-    for p in &b.file.people {
+    // the hail always offers at least one way on (a vendor's way on is their wares).
+    for p in b.file.people.iter().filter(|p| p.trade.is_none()) {
         assert!(
             !keywords(&p.hail).is_empty(),
             "{} says nothing to follow",
