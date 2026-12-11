@@ -89,5 +89,11 @@ should be the real one right from the start."
   (`loading::cut_fov_deg`). The loading screen goes on from there: same eye, speed, paintings and
   order (`seed()` per session), same fade memory (`Shown`), pictures already decoded (the title's
   passage skin is `share_images()`, Engine 0.272, which the loading thread's detached copy sees).
-- Shots `shots/real-f*.webp` (`SOLVANE_DEMO=front`, frames 184-368, 1100x614): the turn reveals
-  the passage in the wall and the flight goes on through the cut without a seam.
+- Shots `shots/real-f*.webp` (`SOLVANE_DEMO=front SOLVANE_SAVES=<empty dir>`, frames 180-372 at
+  1100x614; the cloud run is killed for memory once the world loads) and
+  `shots/real-loading-f60.webp` (`loading_view`, which now starts where the way in ends: its frames
+  from 12 on match the game's last way-in frame). Clip: project files
+  `loading-tunnel/way-in-real.webp` (the game's frames, then `loading_view`'s).
+- Main-thread cost of the passage in the wall (`LOADING_WAY=1` in `loading_view` reports it): about
+  3.2 ms a frame on the cloud's CPU (the loading screen itself, on its own thread, about 1.5 ms).
+  The end's light is one shaded disc (it was 40 discs, each cut to the mouth).

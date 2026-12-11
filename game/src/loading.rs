@@ -1568,7 +1568,11 @@ pub fn preview(ui: &UiFrame, skin: &UiSkin, time: f32, progress: f32, alpha: f32
         skin,
     };
     let mut keep = SHOWN.lock().unwrap_or_else(|e| e.into_inner());
-    let shown = Mutex::new(keep.take().unwrap_or_default());
+    // The pictures count as shown already, as after the way in from the
+    // title room (they don't fade in again at the cut).
+    let shown = Mutex::new(keep.take().unwrap_or_else(|| Shown {
+        since: (0..PAINTINGS.len()).map(|i| (i, -10.0)).collect(),
+    }));
     // From the passage's start, as a screen shown at time 0 would be.
     paint(ui, &frame, text, &Mutex::new(Some(0.0)), &shown);
     *keep = Some(shown.into_inner().unwrap_or_else(|e| e.into_inner()));
