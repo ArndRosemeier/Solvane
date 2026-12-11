@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.289 (2026-12-11)
+- **Sea-cliffs with gullies, buttresses and ledges**: sea-cliffs get gullies cut back into the land between buttresses (only inland, so nothing stands loose in the sea), and a ledge partway up whose height wanders along the coast. The Sundered Coast's cliff beds are thinner and deeper.
+
 ## 0.288 (2026-12-11)
 - **Weather for Duskhollow Keep: localized storm, lightning and thunder (Issue #204):**
   - Added general data-driven `lightning` and localized `spots` sections to `data/world/veridia/weather.json` (zero churn to `map.json`, `knowledge.json`, or `atlas.json`), starting with `duskhollow_keep` resolved canonically against `continent.map.places` (`[2150, 1850]`, `250 m` core + `180 m` C1 smoothstep fade into `duskhollow_fen`; outside `430 m`, Duskhollow Fen is bit-for-bit untouched).
