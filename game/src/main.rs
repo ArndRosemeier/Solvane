@@ -902,10 +902,12 @@ fn watch_camp(
 ) -> Result<solvane_game::encounters::Camp, String> {
     use solvane_game::encounters::{Camp, CampMob, TownWatch};
     let level = rules.creature(&w.creature).map_err(|e| e.to_string())?.levels[0];
+    // The camp stands where its first guard does (a camp shot looks there).
+    let first = w.posts.first().map_or([0.0, 0.0], |p| p.0);
     Ok(Camp {
         id: format!("watch_{}", w.town),
         name: format!("The watch of {}", w.town),
-        at: [0.0, 0.0],
+        at: [first[0] as f32, first[1] as f32],
         site: None,
         y: None,
         patrol: None,
@@ -920,7 +922,7 @@ fn watch_camp(
             .map(|(at, yaw)| CampMob {
                 creature: w.creature.clone(),
                 level,
-                at: [at[0] as f32, at[1] as f32],
+                at: [(at[0] - first[0]) as f32, (at[1] - first[1]) as f32],
                 yaw_deg: engine::townsfolk::plan_yaw_deg(*yaw),
                 role: "guard".into(),
             })
@@ -1534,6 +1536,10 @@ fn start_play(
     let mut inn_step = 0u8;
     // SOLVANE_DEMO=quests: before a quest giver, hail, take the quest, the journal (quest_check.rs).
     let quest_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "quests");
+    // SOLVANE_DEMO=watch (with SOLVANE_START=<town>): before the first guard
+    // of the town's watch as soon as the watch stands (a look at the guards).
+    let watch_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "watch");
+    let mut watch_stood: Option<f32> = None;
     // SOLVANE_DEMO=augments: the augment book opens, Searing goes on the
     // first ability, the old-and-new page, then the timed change (augment_ui.rs).
     let aug_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "augments");
@@ -2839,6 +2845,7 @@ fn start_play(
                 && !hud_demo
                 && !portal_demo
                 && !quest_demo
+                && !watch_demo
                 && !aug_demo
                 && !bars_demo
                 && !inn_demo
@@ -3283,6 +3290,23 @@ fn start_play(
                 .filter(|m| host.camps().get(m.camp).is_some_and(|c| c.watch.is_some()))
                 .fold((0u32, 0u32), |(n, up), m| (n + 1, up + u32::from(!m.gone)));
             world.report("watch_guards", format!("{up} up of {guards}"));
+            if watch_demo {
+                let first = (host.mobs())
+                    .filter(|m| !m.gone)
+                    .find(|m| host.camps().get(m.camp).is_some_and(|c| c.watch.is_some()))
+                    .map(|m| (m.home, m.home_yaw));
+                if let (None, Some((home, yaw))) = (watch_stood, first) {
+                    // In front of the guard, a little to its side, facing it.
+                    let r = (yaw + 20.0).to_radians();
+                    let at = [home[0] + r.sin() * 7.0, home[1], home[2] + r.cos() * 7.0];
+                    host.put_player(who, at, yaw + 200.0);
+                    watch_stood = Some(now);
+                }
+                world.check(
+                    "a town's watch stands within a minute",
+                    now < 60.0 || watch_stood.is_some(),
+                );
+            }
             world.report(
                 "folk_towns",
                 folk.towns().into_iter().collect::<Vec<_>>().join(" "),
