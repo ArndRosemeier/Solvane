@@ -497,17 +497,25 @@ impl Here {
         budget: f32,
     ) -> bool {
         let start = std::time::Instant::now();
+        let spent = || start.elapsed().as_secs_f32() >= budget;
         while let Some(id) = self.spawned.sets.pop() {
             world.despawn_lod(id);
-            if start.elapsed().as_secs_f32() >= budget {
+            if spent() {
                 return false;
             }
         }
-        for e in self.spawned.panes.drain(..) {
+        // A capital has thousands of panes and collider boxes: sliced too.
+        while let Some(e) = self.spawned.panes.pop() {
             world.despawn(e);
+            if spent() {
+                return false;
+            }
         }
-        for c in self.spawned.solids.drain(..) {
+        while let Some(c) = self.spawned.solids.pop() {
             world.remove_collider_box(c);
+            if spent() {
+                return false;
+            }
         }
         for l in self.lamps.drain(..) {
             world.remove_lamp(l);
