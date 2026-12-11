@@ -1151,8 +1151,9 @@ fn generate_models() -> EngineResult<ModelSets> {
             moss: 0.0,
             lichen: 0.35,
             sparse: 0.6,
-            sickly: 0.3,
-            bloom: Some(Bloom::new(rgb(196, 176, 84), 0.6)),
+            // Olive-yellow, not rust: `sickly` reddens, so little of it.
+            sickly: 0.1,
+            bloom: Some(Bloom::new(rgb(160, 156, 74), 0.55)),
             // A fire swept through: charred black at the foot, unevenly.
             char_m: [1.3, 2.0, 0.7][k as usize],
         };
@@ -1682,8 +1683,10 @@ impl Land {
                         .landform_at(region, x, z)
                         .map_or(0.0, |l| l.talus)
                         .max(c.cut_talus(x, z));
+                    let outcrop = recipe.map_or(0.0, |r| r.outcrop_rocks);
+                    let outcrop = if outcrop > 0.0 { outcrop * c.outcrop_at(region, x, z) } else { 0.0 };
                     (
-                        recipe.map_or(0.0, |r| r.talus_rocks) * smoothstep(0.05, 0.6, talus),
+                        (recipe.map_or(0.0, |r| r.talus_rocks) * smoothstep(0.05, 0.6, talus)).max(outcrop),
                         if sand {
                             ["sand_block", "sand_slab", "sand_block", "sand_boulder"]
                         } else {
@@ -1796,6 +1799,11 @@ impl Land {
                     .water_level(x, z)
                     .is_some_and(|l| l >= 1.0 && (-REED_BANK_M..=REED_DEPTH_M).contains(&(l - h)));
                 if !shallow || c.slope(x, z) > rule.max_slope {
+                    return false;
+                }
+            } else if rule.salt == RUIN.salt && h < 1.0 {
+                // Fallen columns also lie in the sea's shallows at the cliff foot.
+                if !(-2.5..1.0).contains(&h) || !(-45.0..0.0).contains(&c.coast_distance(x, z)) {
                     return false;
                 }
             } else if c.water_level(x, z).is_some_and(|l| l > h - 0.3)
@@ -1912,7 +1920,8 @@ impl Land {
                         p.position.x as i64,
                         p.position.z as i64,
                     ));
-                    if kind == "marble_drum" && h < 0.75 {
+                    let wet = p.position.y < 0.9;
+                    if wet || (kind == "marble_drum" && h < 0.75) {
                         // On its side (the drum's foot at the place, along -x),
                         // a little sunk, a shorter broken length.
                         lying = true;

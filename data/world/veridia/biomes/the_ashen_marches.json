@@ -12,6 +12,7 @@
     },
     "scrub_share": 0.3,
     "scrub_m": 22.0,
+    "scrub_edge": 0.2,
     "tufts": 0.35,
     "green": 0.25,
     "soil": 0.85,
