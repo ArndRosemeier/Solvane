@@ -53,6 +53,7 @@ GROUPS = [
         ("combat_dark", "Fights in dark lands and under the ground"),
     ]),
     ("Front end", [("title_orrery", "Title screen, first"), ("title_heroic", "Title screen, after a short pause")]),
+    ("The way in", [("travel", "The flight through the loading tunnel into the world")]),
 ]
 
 
