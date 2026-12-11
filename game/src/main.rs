@@ -1048,10 +1048,18 @@ fn main() -> EngineResult<()> {
                     }
                     steps
                 }
+                // SOLVANE_FRONT_PEOPLE / SOLVANE_FRONT_CLASS: who is made
+                // (an orc shaman, else; a human starts at Valenport).
                 None => vec![
                     (0.5, Step::NewCharacter),
-                    (1.0, Step::People("orc".into())),
-                    (1.5, Step::Class("shaman".into())),
+                    (
+                        1.0,
+                        Step::People(setting("SOLVANE_FRONT_PEOPLE").unwrap_or("orc".into())),
+                    ),
+                    (
+                        1.5,
+                        Step::Class(setting("SOLVANE_FRONT_CLASS").unwrap_or("shaman".into())),
+                    ),
                     (2.0, Step::RandomFace),
                     (2.5, Step::Name(name)),
                     (3.0, Step::Begin),
