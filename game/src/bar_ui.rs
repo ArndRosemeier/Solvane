@@ -234,6 +234,8 @@ impl BarUi {
         self.width = size.x;
         if self.open {
             let ctx = frame.ui.ctx();
+            // raw pointer: presses and right-clicks count only on a socket the
+            // arc reports hovered (screen: `mine`); the rest is drag and drop.
             let input = ctx.input(|i| {
                 (
                     i.pointer.primary_down(),
@@ -487,7 +489,7 @@ impl BarUi {
                 active: target == Some(i),
             })
             .collect();
-        ui.hotbar(
+        let arc = ui.hotbar(
             ("bars-arc", bar),
             &Hotbar {
                 center: lay.arc_c,
@@ -505,11 +507,14 @@ impl BarUi {
             if let Some(id) = bars.get(bar, i) {
                 hovered = Some(id.to_string());
             }
-            if right_click && !locked && bars.get(bar, i).is_some() {
+            // Presses and right-clicks only when the socket itself is under
+            // the pointer, not a window drawn over the arc.
+            let mine = arc.hovered == Some(i);
+            if mine && right_click && !locked && bars.get(bar, i).is_some() {
                 new_bars.clear(bar, i);
                 changed = true;
             }
-            if pressed_now && !locked && self.press.is_none() {
+            if mine && pressed_now && !locked && self.press.is_none() {
                 if let Some(p) = self.picked.take() {
                     // An ability picked by a click goes where the next click lands.
                     new_bars.place(&p, bar, i);
