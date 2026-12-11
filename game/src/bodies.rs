@@ -693,6 +693,28 @@ impl PlayerRig {
     }
 }
 
+/// Multiplies every vertex colour of `model` (which multiplies its texture)
+/// by sRGB colour `tint`: one coat darker or redder for the whole model.
+fn darken(model: &mut AnimatedModel, tint: [u8; 3]) {
+    let lin = |c: u8| {
+        let c = c as f32 / 255.0;
+        if c <= 0.04045 {
+            c / 12.92
+        } else {
+            ((c + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    let k = Vec3::new(lin(tint[0]), lin(tint[1]), lin(tint[2]));
+    for m in &mut model.meshes {
+        if m.colors.len() < m.positions.len() {
+            m.colors.resize(m.positions.len(), engine::glam::Vec4::ONE);
+        }
+        for c in &mut m.colors {
+            *c = (c.truncate() * k).extend(c.w);
+        }
+    }
+}
+
 /// One creature model, loaded once and shared by every mob that wears it.
 pub struct CreatureModel {
     pub model: Arc<AnimatedModel>,
@@ -734,7 +756,10 @@ impl CreatureModels {
                 let ml = &looks.models[id];
                 let path = ml.path(id, dir, licensed);
                 let root = if ml.file.is_some() { licensed } else { dir };
-                let model = AnimatedModel::load_with(&path, root, &EngineLimits::default())?;
+                let mut model = AnimatedModel::load_with(&path, root, &EngineLimits::default())?;
+                if let Some(t) = ml.tint {
+                    darken(&mut model, t);
+                }
                 let clips = ml.clips.clone().unwrap_or_else(|| looks.clips.clone());
                 for name in [
                     &clips.idle,
