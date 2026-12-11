@@ -4460,6 +4460,7 @@ fn prepare_play(
         // The HUD's own sounds: a click on it, a window opening or closing.
         {
             let ctx = frame.ui.ctx();
+            // raw pointer: only a sound, for a click the UI took.
             if ctx.input(|i| i.pointer.primary_clicked()) && ctx.wants_pointer_input() {
                 sounds.ui(world, "click")?;
             }
