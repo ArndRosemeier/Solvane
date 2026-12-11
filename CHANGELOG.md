@@ -2,8 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.269 (2026-12-11)
+## 0.270 (2026-12-11)
 - **No 7 s frame while Valenport loads** (Engine 0.282). On the laptop NIGHTSTAR, the frame before the town held up for 6.9 s; it now takes 1.7 s. The first ground paint maps (3.4 s) are now built on the stream's workers, and the loading screen waits for them. The ground texture sets' mip levels (2.3 s) are now made on the land's loading thread. The hitch log names the parts of the land stream (`stream.*`) and of the terrain sync (`sync.materials`, `sync.ground_paint`).
+
+## 0.269 (2026-12-11)
+- Cheat menu (Ctrl+Shift+F12) has a Library page with three lists built from the game's own data at start, so they are always up to date: Items (every named, hand-made item with its fixed stats), Mobs (every creature and boss with level range, health and damage) and Abilities (every class, GM, mob, boss and pet ability with its whole stat row). A search field filters; the wheel scrolls rows, Shift+wheel or the arrow buttons scroll the columns.
 
 ## 0.268 (2026-12-11)
 - The town watch test (every watch finds its posts in its town, 230 ms) moved to the slow suite, by the 100 ms rule for fast tests.

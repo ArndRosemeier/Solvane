@@ -54,6 +54,7 @@ pub mod items_check;
 pub mod items_look;
 pub mod land;
 pub mod lantern;
+pub mod library;
 pub mod life_camps;
 pub mod livestock;
 pub mod loading;
