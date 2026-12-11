@@ -99,7 +99,7 @@ pub struct TownCats {
     kinds: Vec<(CatKind, f32)>,
     land: Arc<Continent>,
     /// The towns planted (for the walkable test).
-    plans: Vec<Arc<TownPlan>>,
+    plans: Vec<(CatTownId, Arc<TownPlan>)>,
     /// The player's last feet and how long they have stood still.
     last: Option<Vec3>,
     still_s: f32,
@@ -163,7 +163,7 @@ impl TownCats {
         world: &mut World,
         plan: &TownPlan,
         spots: &[CatSpot],
-    ) -> EngineResult<usize> {
+    ) -> EngineResult<(CatTownId, usize)> {
         let kinds = self.kinds()?;
         let land = self.land.clone();
         let ground = |x: f32, z: f32| land.height(x, z);
@@ -175,8 +175,14 @@ impl TownCats {
         let town = self
             .cats
             .add_town_of(world, &kinds, home, n, plan.seed, &ground, &free)?;
-        self.plans.push(Arc::new(plan.clone()));
-        Ok(self.cats.count(town))
+        self.plans.push((town, Arc::new(plan.clone())));
+        Ok((town, self.cats.count(town)))
+    }
+
+    /// Takes a town's cats out of the world (a town left behind).
+    pub fn remove(&mut self, world: &mut World, town: CatTownId) {
+        self.cats.remove_town(world, town);
+        self.plans.retain(|(t, _)| *t != town);
     }
 
     /// Moves the cats on by `dt`: `feet` is the player's, `daylight` 0..1.
@@ -210,6 +216,7 @@ impl TownCats {
             dry(&land, x, z)
                 && plans
                     .iter()
+                    .map(|(_, p)| p)
                     .filter(|p| {
                         (p.centre[0] - x as f64).hypot(p.centre[1] - z as f64) < p.radius + 30.0
                     })
@@ -307,7 +314,7 @@ mod tests {
             };
             let want = cats_for(&cats.file, town.plan.buildings.len());
             let t0 = std::time::Instant::now();
-            let got = cats
+            let (_, got) = cats
                 .plant(&mut world, &town.plan, &town.cat_spots)
                 .unwrap_or_else(|e| panic!("{id}: {e}"));
             // On the main thread, in one frame: it must stay small.

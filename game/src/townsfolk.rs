@@ -1103,6 +1103,26 @@ impl Folk {
         Ok(())
     }
 
+    /// A town was taken out of the world (everyone went far): its folk,
+    /// quest people and band go too. They come back with the town.
+    pub fn town_gone(&mut self, world: &mut World, place: &str) {
+        self.waiting.retain(|w| w.place != place);
+        self.coming.retain(|c| c.town != place);
+        if let Some(id) = self.towns.remove(place) {
+            self.engine.remove_town(world, id);
+        }
+        for g in self.givers.iter().filter(|g| g.town == place) {
+            world.despawn(g.entity);
+        }
+        self.givers.retain(|g| g.town != place);
+        for site in self.bands.iter_mut().filter(|b| b.town == place) {
+            if let Some(b) = site.out.take() {
+                b.despawn(world);
+            }
+        }
+        self.bands.retain(|b| b.town != place);
+    }
+
     /// The bands: out in their hours on the days they come, playing pieces
     /// when someone is near (`ears`), gone after their hours once the
     /// instruments are down. `hour` is the hour of the day, `day` the

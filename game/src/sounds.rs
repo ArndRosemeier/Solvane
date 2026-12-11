@@ -2077,6 +2077,30 @@ impl Sounds {
         }
     }
 
+    /// A town drawn with [`Sounds::town_drawn`] was taken out of the world:
+    /// its rooms, work places and the hearths, forges, ovens and bells in it
+    /// go quiet and are forgotten (they come back with the town).
+    pub fn town_gone(&mut self, world: &mut World, plan: &engine::settlement::town::TownPlan) {
+        let Some(at) = self.towns.iter().position(|t| {
+            let [x, z] = plan.centre;
+            (t.centre[0] - x as f32).hypot(t.centre[1] - z as f32) < t.radius
+        }) else {
+            return;
+        };
+        let town = self.towns.remove(at);
+        // A bell hangs over its temple, a hearth sits in a room: all lie
+        // within the town's round.
+        self.emitters.retain_mut(|e| {
+            let inside = (e.at.x - town.centre[0]).hypot(e.at.z - town.centre[1]) <= town.radius;
+            if inside {
+                if let Some(id) = e.sound.take() {
+                    world.stop_sound(id, 1.5);
+                }
+            }
+            !inside
+        });
+    }
+
     /// Townsfolk at work near `ear`: someone standing still by a work
     /// place of a town drawn here (within [`AT_WORK_M`]), out of doors and
     /// at work or chores, works it; it sounds there now and then

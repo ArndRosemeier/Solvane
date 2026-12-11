@@ -17,8 +17,8 @@
 
 use engine::prelude::*;
 use engine::settlement::draw::{
-    chimney_tops, prepare_town, spawn_town_solids_on, spawn_town_with, HandOver, PreparedTown,
-    SpawnedTown, TownLook, DAYLIGHT_GLOW_CHANNEL, NIGHT_WINDOW_GLOW_CHANNEL,
+    chimney_tops, prepare_town, HandOver, PreparedTown, SpawnedTown, TownLook,
+    DAYLIGHT_GLOW_CHANNEL, NIGHT_WINDOW_GLOW_CHANNEL,
 };
 use engine::settlement::farmland::farmland_reach;
 use engine::settlement::geom2::point_in_poly;
@@ -188,6 +188,8 @@ pub const NEAR_M: f32 = 900.0;
 pub const PREPARE_M: f32 = 2.0 * NEAR_M;
 /// A built town nobody came near is let go past this (m), to free its memory.
 const FORGET_M: f32 = PREPARE_M + 300.0;
+/// How long taking a town out of the world may hold a frame (s).
+const LEAVE_S: f32 = 0.002;
 /// How thick the dust over a war town is (light lost per metre): a
 /// haze that softens its far side, not a fog (Grom-Vash's paint-over).
 const DUST_DENSITY: f32 = 0.012;
@@ -357,15 +359,19 @@ pub fn way_in(plan: &TownPlan, kind: BuildingKind, out_m: f64) -> Option<WayIn> 
 
 /// The light inside an open building: a fire in every hearth, forge and
 /// oven, and a lamp in each lantern hung from the beams.
-fn light_inside(world: &mut World, lights: &InsideLights) -> EngineResult<()> {
+fn light_inside(world: &mut World, lights: &InsideLights, here: &mut Here) -> EngineResult<()> {
     for &at in &lights.fires {
-        world.add_lamp(Lamp::fire(at).intensity(6.0).range(9.0))?;
-        world
-            .particles_mut()
-            .start(ParticleEmitter::flames(at, 0.35))?;
+        (here.lamps).push(world.add_lamp(Lamp::fire(at).intensity(6.0).range(9.0))?);
+        (here.emitters).push(
+            world
+                .particles_mut()
+                .start(ParticleEmitter::flames(at, 0.35))?,
+        );
     }
     for &at in &lights.lanterns {
-        world.add_lamp(Lamp::point(at, Color::rgb(255, 212, 170), 3.5, 9.0).flicker(0.15))?;
+        (here.lamps).push(
+            world.add_lamp(Lamp::point(at, Color::rgb(255, 212, 170), 3.5, 9.0).flicker(0.15))?,
+        );
     }
     Ok(())
 }
@@ -453,10 +459,74 @@ enum Stage {
     /// Built: waiting for someone to come within [`NEAR_M`].
     Ready(Box<Built>),
     /// Built: coming into the world a few pieces a frame.
-    Arriving(Box<Built>, SpawnedTown),
+    Arriving(Box<Built>, Box<Here>),
     /// Its houses stand: lamps, animals and smoke follow, a step a frame.
-    Finishing(Box<Built>, Last),
-    Drawn,
+    Finishing(Box<Built>, Box<Here>, Last),
+    /// In the world, with everything it put there.
+    Drawn(Box<Here>),
+    /// Past [`FORGET_M`] from everyone: being taken out of the world, a
+    /// slice a frame (a capital is thousands of pieces).
+    Leaving(Box<Here>),
+}
+
+/// What a drawn town put into the world, to take it all out again when
+/// everyone has gone far ([`FORGET_M`]): its pieces, insides and colliders,
+/// its lamps, fires, smoke and dust, its farm animals and its cats. Without
+/// this a town once drawn stayed for good, and a capital alone held some
+/// 4 GB of the GPU's memory long after the player had left it (NIGHTSTAR,
+/// 2026-12-11: Valenport filled its 8 GB and every frame waited).
+#[derive(Default)]
+struct Here {
+    spawned: SpawnedTown,
+    lamps: Vec<LampId>,
+    emitters: Vec<EmitterId>,
+    fogs: Vec<LocalFogId>,
+    herds: Vec<HerdId>,
+    cats: Option<CatTownId>,
+}
+
+impl Here {
+    /// Takes up to `budget` seconds' worth of the town out of the world;
+    /// true once all of it is gone. Pieces go first, a slice at a time; the
+    /// rest (lamps, smoke, animals) is cheap and goes in the last slice.
+    fn take_out_some(
+        &mut self,
+        world: &mut World,
+        livestock: Option<&mut crate::livestock::Livestock>,
+        cats: Option<&mut crate::town_cats::TownCats>,
+        budget: f32,
+    ) -> bool {
+        let start = std::time::Instant::now();
+        while let Some(id) = self.spawned.sets.pop() {
+            world.despawn_lod(id);
+            if start.elapsed().as_secs_f32() >= budget {
+                return false;
+            }
+        }
+        for e in self.spawned.panes.drain(..) {
+            world.despawn(e);
+        }
+        for c in self.spawned.solids.drain(..) {
+            world.remove_collider_box(c);
+        }
+        for l in self.lamps.drain(..) {
+            world.remove_lamp(l);
+        }
+        for e in self.emitters.drain(..) {
+            // Already gone (a burst that ended) is fine: it is out either way.
+            let _ = world.particles_mut().stop(e);
+        }
+        for f in self.fogs.drain(..) {
+            world.local_fog_mut().remove(f);
+        }
+        if let Some(l) = livestock {
+            l.remove(world, self.herds.drain(..));
+        }
+        if let (Some(c), Some(id)) = (cats, self.cats.take()) {
+            c.remove(world, id);
+        }
+        true
+    }
 }
 
 /// What the hand-over of towns has cost the frames so far ([`NearTowns::arrivals`]).
@@ -476,8 +546,8 @@ pub struct Arrivals {
 /// The map's towns: those near the start drawn behind the loading screen
 /// ([`NearTowns::draw_now`]), the others built in the background as the
 /// player comes near and handed to the world a few pieces a frame
-/// ([`NearTowns::update`]), so that no frame waits for a town. A town once
-/// drawn stays.
+/// ([`NearTowns::update`]), so that no frame waits for a town. A drawn town
+/// is taken out again, a slice a frame, once everyone is past [`FORGET_M`].
 pub struct NearTowns {
     towns: Arc<MapTowns>,
     /// How far each of `towns` is.
@@ -490,6 +560,8 @@ pub struct NearTowns {
     /// Where fires burn inside each drawn town's open buildings, by town
     /// ([`NearTowns::fires_inside`]).
     fires: std::collections::HashMap<usize, Vec<Vec3>>,
+    /// Towns taken out of the world since [`NearTowns::take_gone`] (place ids).
+    gone: Vec<String>,
 }
 
 impl NearTowns {
@@ -503,6 +575,7 @@ impl NearTowns {
             livestock: None,
             cats: None,
             fires: Default::default(),
+            gone: Vec::new(),
         }
     }
 
@@ -612,21 +685,29 @@ impl NearTowns {
         let Some(k) = self.nearest_far(&[feet], NEAR_M) else {
             return Ok(None);
         };
-        self.stage[k] = Stage::Drawn;
         let towns = self.towns.clone();
         let Some(planned) = towns.planned(k) else {
+            self.stage[k] = Stage::Drawn(Box::default());
             return Ok(None);
         };
         let plan = &planned.plan;
         let land = &towns.land;
         let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
-        spawn_town_with(world, plan, &height, self.look())?;
-        // (With the ground: the fences and hedges round the back yards too.)
-        spawn_town_solids_on(world, plan, true, &height)?;
+        // In one go (with the ground: the fences and hedges round the back
+        // yards too), keeping what went in so it can come out again.
+        let mut here = Box::<Here>::default();
+        let all = HandOver {
+            seconds: f32::INFINITY,
+            vertices: usize::MAX,
+            solids: usize::MAX,
+        };
+        let mut town = prepare_town(plan, &height, self.look(), true)?;
+        while !town.spawn_some(world, &mut here.spawned, all)? {}
         let lights = InsideLights::of(plan);
         for step in [Last::Lights, Last::Livestock, Last::Cats, Last::Smoke] {
-            self.finish(world, &planned, &lights, step)?;
+            self.finish(world, &planned, &lights, step, &mut here)?;
         }
+        self.stage[k] = Stage::Drawn(here);
         self.fires.insert(k, lights.fires);
         Ok(Some(towns.land.map.places[towns.towns[k].place].id.clone()))
     }
@@ -638,6 +719,7 @@ impl NearTowns {
     /// then handed over a few pieces a frame. Call it once a frame.
     /// Returns a town's place id on the frame its last piece is in.
     pub fn update(&mut self, world: &mut World, near: &[Vec3]) -> EngineResult<Option<String>> {
+        self.let_go(world, near);
         let busy = (self.stage.iter()).position(|s| {
             matches!(
                 s,
@@ -654,7 +736,7 @@ impl NearTowns {
                 .filter(|&&k| self.dist(near, k) < NEAR_M)
                 .min_by(|&&a, &&b| self.dist(near, a).total_cmp(&self.dist(near, b)))
             {
-                let Stage::Ready(mut built) = std::mem::replace(&mut self.stage[k], Stage::Drawn)
+                let Stage::Ready(mut built) = std::mem::replace(&mut self.stage[k], Stage::Far)
                 else {
                     unreachable!("a ready town")
                 };
@@ -667,7 +749,7 @@ impl NearTowns {
                     })
                     .unwrap_or_default();
                 built.town.nearest_first(from.x as f64, from.z as f64);
-                self.stage[k] = Stage::Arriving(built, SpawnedTown::default());
+                self.stage[k] = Stage::Arriving(built, Box::default());
                 return Ok(None);
             }
             let mut waiting = false;
@@ -710,7 +792,7 @@ impl NearTowns {
             }
             return Ok(None);
         };
-        match std::mem::replace(&mut self.stage[k], Stage::Drawn) {
+        match std::mem::replace(&mut self.stage[k], Stage::Far) {
             Stage::Building(build) if !build.is_finished() => {
                 self.stage[k] = Stage::Building(build);
             }
@@ -723,21 +805,21 @@ impl NearTowns {
                     self.stage[k] = Stage::Ready(Box::new(built));
                 }
             }
-            Stage::Arriving(mut built, mut spawned) => {
+            Stage::Arriving(mut built, mut here) => {
                 let t = std::time::Instant::now();
                 let done = built
                     .town
-                    .spawn_some(world, &mut spawned, HandOver::default())?;
+                    .spawn_some(world, &mut here.spawned, HandOver::default())?;
                 let ms = t.elapsed().as_secs_f32() * 1000.0;
                 self.arrivals.frames += 1;
                 self.arrivals.worst_slice_ms = self.arrivals.worst_slice_ms.max(ms);
                 self.stage[k] = if done {
-                    Stage::Finishing(built, Last::Lights)
+                    Stage::Finishing(built, here, Last::Lights)
                 } else {
-                    Stage::Arriving(built, spawned)
+                    Stage::Arriving(built, here)
                 };
             }
-            Stage::Finishing(mut built, step) => {
+            Stage::Finishing(mut built, mut here, step) => {
                 let t = std::time::Instant::now();
                 let mut more = false;
                 match (step, built.herds.as_mut(), self.livestock.as_mut()) {
@@ -745,16 +827,17 @@ impl NearTowns {
                     (Last::Livestock, Some(herds), Some(l)) => {
                         let land = self.towns.land.clone();
                         let ground = |x: f32, z: f32| land.height(x, z);
-                        more = !l.plant_some(world, herds, &ground, HERDS_A_FRAME)?;
+                        more =
+                            !l.plant_some(world, herds, &ground, HERDS_A_FRAME, &mut here.herds)?;
                     }
-                    _ => self.finish(world, &built.planned, &built.lights, step)?,
+                    _ => self.finish(world, &built.planned, &built.lights, step, &mut here)?,
                 }
                 let ms = t.elapsed().as_secs_f32() * 1000.0;
                 let worst = &mut self.arrivals.last_steps_ms[step as usize];
                 *worst = worst.max(ms);
                 self.arrivals.frames += 1;
                 if more {
-                    self.stage[k] = Stage::Finishing(built, step);
+                    self.stage[k] = Stage::Finishing(built, here, step);
                     return Ok(None);
                 }
                 let next = match step {
@@ -763,16 +846,64 @@ impl NearTowns {
                     Last::Cats => Last::Smoke,
                     Last::Smoke => {
                         self.arrivals.towns += 1;
+                        self.stage[k] = Stage::Drawn(here);
                         self.fires.insert(k, built.lights.fires.clone());
                         let towns = &self.towns;
                         return Ok(Some(towns.land.map.places[towns.towns[k].place].id.clone()));
                     }
                 };
-                self.stage[k] = Stage::Finishing(built, next);
+                self.stage[k] = Stage::Finishing(built, here, next);
             }
-            Stage::Far | Stage::Ready(_) | Stage::Drawn => {}
+            other => self.stage[k] = other,
         }
         Ok(None)
+    }
+
+    /// Takes towns out of the world that everyone of `near` is past
+    /// [`FORGET_M`] from: one town at a time, a slice of [`LEAVE_S`] a
+    /// frame. A town left this way is built again in the background when
+    /// someone comes back within [`PREPARE_M`].
+    fn let_go(&mut self, world: &mut World, near: &[Vec3]) {
+        if let Some(k) = (0..self.stage.len()).find(|&k| matches!(self.stage[k], Stage::Leaving(_)))
+        {
+            let Stage::Leaving(mut here) = std::mem::replace(&mut self.stage[k], Stage::Far) else {
+                unreachable!("a leaving town")
+            };
+            if here.take_out_some(world, self.livestock.as_mut(), self.cats.as_mut(), LEAVE_S) {
+                self.fires.remove(&k);
+                let towns = &self.towns;
+                self.gone
+                    .push(towns.land.map.places[towns.towns[k].place].id.clone());
+            } else {
+                self.stage[k] = Stage::Leaving(here);
+            }
+            return;
+        }
+        let far = (0..self.stage.len())
+            .find(|&k| matches!(self.stage[k], Stage::Drawn(_)) && self.dist(near, k) > FORGET_M);
+        if let Some(k) = far {
+            if let Stage::Drawn(here) = std::mem::replace(&mut self.stage[k], Stage::Far) {
+                self.stage[k] = Stage::Leaving(here);
+            }
+        }
+    }
+
+    /// The towns taken out of the world since the last call (place ids):
+    /// their folk and sounds go with them.
+    pub fn take_gone(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.gone)
+    }
+
+    /// How many towns stand in the world now (drawn or still finishing).
+    pub fn drawn(&self) -> usize {
+        (self.stage.iter())
+            .filter(|s| {
+                matches!(
+                    s,
+                    Stage::Drawn(_) | Stage::Arriving(..) | Stage::Finishing(..)
+                )
+            })
+            .count()
     }
 
     /// What towns coming in while the game ran have cost its frames.
@@ -799,40 +930,44 @@ impl NearTowns {
         planned: &Planned,
         lights: &InsideLights,
         step: Last,
+        here: &mut Here,
     ) -> EngineResult<()> {
         let plan = &planned.plan;
         match step {
-            Last::Lights => light_inside(world, lights)?,
+            Last::Lights => light_inside(world, lights, here)?,
             Last::Livestock => {
                 let land = self.towns.land.clone();
                 if let Some(l) = self.livestock.as_mut() {
-                    l.plant(world, plan, &|x, z| land.height(x, z))?;
+                    l.plant(world, plan, &|x, z| land.height(x, z), &mut here.herds)?;
                 }
             }
             Last::Cats => {
                 if let Some(c) = self.cats.as_mut() {
-                    c.plant(world, plan, &planned.cat_spots)?;
+                    here.cats = Some(c.plant(world, plan, &planned.cat_spots)?.0);
                 }
             }
             Last::Smoke => {
                 for (k, c) in chimney_tops(plan).into_iter().enumerate() {
                     if k % 3 == 0 {
                         let at = Vec3::new(c[0] as f32, c[1] as f32, c[2] as f32);
-                        world
-                            .particles_mut()
-                            .start(ParticleEmitter::smoke(at, 0.9).with_rate(6.0))?;
+                        (here.emitters).push(
+                            world
+                                .particles_mut()
+                                .start(ParticleEmitter::smoke(at, 0.9).with_rate(6.0))?,
+                        );
                     }
                 }
                 if let Some(w) = &plan.wall {
                     for b in beacons(w) {
                         let at = Vec3::new(b[0] as f32, b[1] as f32, b[2] as f32);
-                        world
-                            .particles_mut()
-                            .start(ParticleEmitter::flames(at, 0.8))?;
-                        world
-                            .particles_mut()
-                            .start(ParticleEmitter::smoke(at + Vec3::Y * 0.8, 0.5))?;
-                        world.add_lamp(Lamp::fire(at + Vec3::Y * 0.4))?;
+                        let particles = world.particles_mut();
+                        here.emitters
+                            .push(particles.start(ParticleEmitter::flames(at, 0.8))?);
+                        here.emitters.push(
+                            particles.start(ParticleEmitter::smoke(at + Vec3::Y * 0.8, 0.5))?,
+                        );
+                        here.lamps
+                            .push(world.add_lamp(Lamp::fire(at + Vec3::Y * 0.4))?);
                     }
                 }
                 // A war town's braziers: flames in each, a lamp in every other one,
@@ -841,7 +976,7 @@ impl NearTowns {
                     let [cx, cz] = plan.centre;
                     let ground = self.towns.land.height(cx as f32, cz as f32);
                     let r = plan.radius as f32;
-                    world.local_fog_mut().spawn(
+                    let fog = world.local_fog_mut().spawn(
                         LocalFog::haze(
                             (cx as f32, ground + 7.0, cz as f32),
                             (r * 2.4, 18.0, r * 2.4),
@@ -856,15 +991,18 @@ impl NearTowns {
                         .wind((1.2, 0.0, 0.4))
                         .seed(f.seed as u32),
                     )?;
+                    here.fogs.push(fog);
                     for (k, b) in f.fires().into_iter().enumerate() {
                         let at = Vec3::new(b[0] as f32, b[1] as f32 + 0.2, b[2] as f32);
-                        world
-                            .particles_mut()
-                            .start(ParticleEmitter::flames(at, 0.45))?;
+                        (here.emitters).push(
+                            world
+                                .particles_mut()
+                                .start(ParticleEmitter::flames(at, 0.45))?,
+                        );
                         if k % 2 == 0 {
-                            world.add_lamp(
+                            here.lamps.push(world.add_lamp(
                                 Lamp::fire(at + Vec3::Y * 0.3).intensity(4.0).range(8.0),
-                            )?;
+                            )?);
                         }
                     }
                 }
@@ -926,6 +1064,58 @@ mod tests {
             from: 0.3,
         };
         assert!(q.dir.abs() < 1e-9);
+    }
+
+    /// A town everyone has gone far from leaves the world whole: its
+    /// pieces, panes, lamps and dust, and comes back when someone returns.
+    /// (Before 2026-12-11 a drawn town stayed for good: Valenport held ~4 GB
+    /// of the laptop's GPU memory wherever the player went.)
+    #[test]
+    #[ignore = "slow"]
+    fn a_town_everyone_left_goes_out_of_the_world_and_comes_back() {
+        let land = Arc::new(Continent::new(map(), None, 16.0));
+        let mut towns = NearTowns::new(Arc::new(MapTowns::new(land.clone())));
+        let mut world = World::new();
+        let (entities, lamps) = (world.entity_count(), world.lamps().count());
+        let oak = land.map.places.iter().find(|p| p.id == "oakhaven").unwrap();
+        let feet = Vec3::new(oak.at[0], 0.0, oak.at[1]);
+        let drawn = towns.draw_now(&mut world, feet).unwrap();
+        assert_eq!(drawn.as_deref(), Some("oakhaven"));
+        assert!(world.entity_count() > entities + 100, "the town is drawn");
+        assert!(world.lamps().count() > lamps, "its lamps are lit");
+        // Somewhere no town is within reach of: Oakhaven is left behind.
+        let away = (1..40)
+            .map(|i| feet + Vec3::new(i as f32 * 250.0, 0.0, 0.0))
+            .find(|a| {
+                (land.map.places.iter())
+                    .filter(|p| p.kind == "settlement")
+                    .all(|p| (p.at[0] - a.x).hypot(p.at[1] - a.z) > PREPARE_M + 100.0)
+            })
+            .expect("open land beside Oakhaven");
+        let mut gone = vec![];
+        for _ in 0..100_000 {
+            towns.update(&mut world, &[away]).unwrap();
+            gone.extend(towns.take_gone());
+            if !gone.is_empty() {
+                break;
+            }
+        }
+        assert_eq!(gone, ["oakhaven"]);
+        assert_eq!(world.entity_count(), entities, "every piece and pane left");
+        assert_eq!(world.lamps().count(), lamps, "every lamp went out");
+        assert_eq!(towns.drawn(), 0);
+        assert!(towns.fires_inside("oakhaven").is_empty());
+        // Back again: it is built anew and comes in.
+        let mut back = None;
+        for _ in 0..1_000_000 {
+            back = towns.update(&mut world, &[feet]).unwrap();
+            if back.is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        assert_eq!(back.as_deref(), Some("oakhaven"));
+        assert!(world.entity_count() > entities + 100, "the town is back");
     }
 
     #[test]
