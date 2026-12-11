@@ -315,7 +315,16 @@ fn region_recipes_load_and_paint_their_own_sets() {
         p.road.clone(),
         p.bank.clone(),
     ];
-    let palette = Palette::new(first, &recipes).expect("palette");
+    let mut palette = Palette::new(first, &recipes).expect("palette");
+    // Caves wear their own rock: both sets are in the palette and on disk.
+    let under = p.under_land.as_ref().expect("caves have their own rock");
+    palette = palette.with_under_land(under).expect("cave sets");
+    let [walls, floors] = palette.under_land.expect("placed");
+    for i in [walls, floors] {
+        let dir = data.join("../calibration/assets/textures").join(&palette.sets[i].set);
+        assert!(dir.join("albedo.png").exists(), "{} has its maps", dir.display());
+    }
+    assert!(palette.sets[walls].strata.is_some(), "the cave walls are bedded");
     assert!(palette.sets.len() <= MAX_SETS);
     let c = Continent::with_recipes(map, Some(patch), 32.0, recipes);
     // In the crags the ground is the region's own sets.

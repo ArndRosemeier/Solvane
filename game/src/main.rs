@@ -1071,6 +1071,8 @@ fn main() -> EngineResult<()> {
     let mute = muted()?;
     // The front end has the theme; the world's own music takes over inside.
     let mut front_music = Soundtrack::load(&root(), now_s() ^ 0x5EED).map_err(bad)?;
+    // The longest the title room's passage took to draw (ms).
+    let mut way_ms = 0.0f32;
     Engine::run_with_settings("Solvane", settings, move |world, frame| {
         if frame.first {
             // Test runs are silent (the front end and the world alike).
@@ -1111,116 +1113,137 @@ fn main() -> EngineResult<()> {
             front_music.set_level(p.opts.sound.soundtrack);
             p.overlay(world, frame, &options_skin);
         }
-        let Some(f) = front.as_mut() else {
-            return Ok(());
-        };
-        // Into the world: the loading screen goes up (its own thread, so it
-        // keeps moving while start_play holds this one), the next frame loads.
-        if let Some((c, how, n)) = entering.as_mut() {
-            // First the title room's camera turns to the passage in its
-            // wall and flies in; the loading view goes on from inside.
-            if *n == 0 {
-                if let Some(t) = title.as_mut() {
-                    t.dive(world, frame.time);
-                    if !t.dive_frame(world, frame, &light)? {
-                        front_music.update(world, &soundtrack::Now::menu(), frame.dt)?;
-                        return Ok(());
-                    }
-                }
-            }
-            *n += 1;
-            if *n == 1 {
-                let text = match how {
-                    Coop::Join(code) => format!("{} joins the world {code}...", c.name),
-                    _ => enter_text(&c.name),
-                };
-                f.show_loading(world, &text);
-            }
-            if *n >= 2 {
-                let (c, how) = (c.clone(), how.clone());
-                entering = None;
-                f.leave(world);
-                if let Some(mut t) = title.take() {
-                    t.leave(world);
-                }
-                front_music.stop(world, 4.0);
-                play = Some(start_play(rules, Some(c), front_demo, how, prefs.clone())?);
-            }
-            return Ok(());
-        }
-        if entering.is_none() {
-            front_music.update(world, &soundtrack::Now::menu(), frame.dt)?;
-        }
-        if let Some(t) = title.as_mut() {
-            if in_front {
-                t.ambient(world, frame, &light)?;
-            } else {
-                // The front end's chamber is built (and its figure dressed)
-                // while the title shows, so the glide finds it ready.
-                f.prepare(world, frame.time)?;
-                // The Settings plate opens the Settings screen over the
-                // room; the plates wait under it.
-                let settings_open = prefs.borrow().ui.open;
-                t.set_listening(!settings_open);
-                let out = t.frame(world, frame, &light)?;
-                if settings_open {
-                    if options_shot.as_deref() == Some("all") {
-                        let pages = solvane_game::options_ui::PAGES;
-                        let page = pages[(frame.time / 3.0) as usize % pages.len()];
-                        prefs.borrow_mut().ui.show_page(page);
-                    }
-                    prefs.borrow_mut().screen(world, frame, &options_skin)?;
-                }
-                if out == TitleOut::Settings {
-                    prefs.borrow_mut().ui.show();
-                    return Ok(());
-                }
-                if out == TitleOut::Stay {
-                    return Ok(());
-                }
-                let open = match out {
-                    TitleOut::Settings => return Ok(()),
-                    TitleOut::Quit => {
-                        world.request_exit();
-                        None
-                    }
-                    TitleOut::Continue => match f.newest() {
-                        Some(c) => {
-                            entering = Some((c, Coop::Solo, 0));
-                            None
-                        }
-                        None => Some(Open::Create),
-                    },
-                    TitleOut::Characters => Some(Open::List),
-                    TitleOut::Join => Some(Open::Join),
-                    TitleOut::NewCharacter | TitleOut::Stay => Some(Open::Create),
-                };
-                match open {
-                    // The room stays; the camera turns from the orrery to the dais.
-                    Some(at) => {
-                        f.open(at);
-                        f.glide_from(world, frame.time);
-                        in_front = true;
-                    }
-                    // Into the world: the room stays for the way in (the
-                    // passage in its wall); Quit leaves it.
-                    None => {
-                        if out == TitleOut::Quit {
-                            t.leave(world);
-                            title = None;
+        // The front end and the title room; then the passage behind the
+        // room's mouth, seen from the camera as this frame left it.
+        let r = (|| -> EngineResult<()> {
+            let Some(f) = front.as_mut() else {
+                return Ok(());
+            };
+            // Into the world: the loading screen goes up (its own thread, so it
+            // keeps moving while start_play holds this one), the next frame loads.
+            if let Some((c, how, n)) = entering.as_mut() {
+                // First the title room's camera turns to the passage in its
+                // wall and flies in; the loading view goes on from inside.
+                if *n == 0 {
+                    if let Some(t) = title.as_mut() {
+                        t.dive(world, frame.time);
+                        if !t.dive_frame(world, frame, &light)? {
+                            front_music.update(world, &soundtrack::Now::menu(), frame.dt)?;
+                            return Ok(());
                         }
                     }
+                }
+                *n += 1;
+                if *n == 1 {
+                    let text = match how {
+                        Coop::Join(code) => format!("{} joins the world {code}...", c.name),
+                        _ => enter_text(&c.name),
+                    };
+                    f.show_loading(world, &text);
+                }
+                if *n >= 2 {
+                    let (c, how) = (c.clone(), how.clone());
+                    entering = None;
+                    f.leave(world);
+                    if let Some(mut t) = title.take() {
+                        t.leave(world);
+                        solvane_game::loading::forget_way();
+                    }
+                    front_music.stop(world, 4.0);
+                    play = Some(start_play(rules, Some(c), front_demo, how, prefs.clone())?);
                 }
                 return Ok(());
             }
+            if entering.is_none() {
+                front_music.update(world, &soundtrack::Now::menu(), frame.dt)?;
+            }
+            if let Some(t) = title.as_mut() {
+                if in_front {
+                    t.ambient(world, frame, &light)?;
+                } else {
+                    // The front end's chamber is built (and its figure dressed)
+                    // while the title shows, so the glide finds it ready.
+                    f.prepare(world, frame.time)?;
+                    // The Settings plate opens the Settings screen over the
+                    // room; the plates wait under it.
+                    let settings_open = prefs.borrow().ui.open;
+                    t.set_listening(!settings_open);
+                    let out = t.frame(world, frame, &light)?;
+                    if settings_open {
+                        if options_shot.as_deref() == Some("all") {
+                            let pages = solvane_game::options_ui::PAGES;
+                            let page = pages[(frame.time / 3.0) as usize % pages.len()];
+                            prefs.borrow_mut().ui.show_page(page);
+                        }
+                        prefs.borrow_mut().screen(world, frame, &options_skin)?;
+                    }
+                    if out == TitleOut::Settings {
+                        prefs.borrow_mut().ui.show();
+                        return Ok(());
+                    }
+                    if out == TitleOut::Stay {
+                        return Ok(());
+                    }
+                    let open = match out {
+                        TitleOut::Settings => return Ok(()),
+                        TitleOut::Quit => {
+                            world.request_exit();
+                            None
+                        }
+                        TitleOut::Continue => match f.newest() {
+                            Some(c) => {
+                                entering = Some((c, Coop::Solo, 0));
+                                None
+                            }
+                            None => Some(Open::Create),
+                        },
+                        TitleOut::Characters => Some(Open::List),
+                        TitleOut::Join => Some(Open::Join),
+                        TitleOut::NewCharacter | TitleOut::Stay => Some(Open::Create),
+                    };
+                    match open {
+                        // The room stays; the camera turns from the orrery to the dais.
+                        Some(at) => {
+                            f.open(at);
+                            f.glide_from(world, frame.time);
+                            in_front = true;
+                        }
+                        // Into the world: the room stays for the way in (the
+                        // passage in its wall); Quit leaves it.
+                        None => {
+                            if out == TitleOut::Quit {
+                                t.leave(world);
+                                title = None;
+                                solvane_game::loading::forget_way();
+                            }
+                        }
+                    }
+                    return Ok(());
+                }
+            }
+            match f.frame(world, frame)? {
+                FrontOut::Stay => {}
+                FrontOut::Quit => world.request_exit(),
+                FrontOut::Play(c) => entering = Some((*c, Coop::Solo, 0)),
+                FrontOut::Join(c, code) => entering = Some((*c, Coop::Join(code), 0)),
+            }
+            Ok(())
+        })();
+        if play.is_none() {
+            if let (Some(t), Some(f)) = (title.as_ref(), front.as_ref()) {
+                let t0 = std::time::Instant::now();
+                solvane_game::loading::warm(&frame.ui, f.skin(), frame.time);
+                solvane_game::loading::way_in(&frame.ui, f.skin(), t.way_camera(world), frame.time);
+                // Its cost on the main thread (verify runs read it back).
+                let ms = t0.elapsed().as_secs_f32() * 1000.0;
+                if ms > way_ms && std::env::var_os("ENGINE_VERIFY").is_some() {
+                    eprintln!("solvane: the passage in the wall took {ms:.2} ms");
+                }
+                way_ms = way_ms.max(ms);
+                world.report("way_in_ms_max", way_ms);
+            }
         }
-        match f.frame(world, frame)? {
-            FrontOut::Stay => {}
-            FrontOut::Quit => world.request_exit(),
-            FrontOut::Play(c) => entering = Some((*c, Coop::Solo, 0)),
-            FrontOut::Join(c, code) => entering = Some((*c, Coop::Join(code), 0)),
-        }
-        Ok(())
+        r
     })
 }
 
@@ -1515,8 +1538,6 @@ fn start_play(
     // SOLVANE_DEMO=inn with SOLVANE_START=<town>:inn (or another open
     // house): walk in through the door, no fight.
     let inn_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "inn");
-    // Frames since a town's people came out (the inn demo's evening check).
-    let mut inn_folk_frames = 0u32;
     let mut inn_step = 0u8;
     // SOLVANE_DEMO=quests: before a quest giver, hail, take the quest, the journal (quest_check.rs).
     let quest_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "quests");
@@ -1529,10 +1550,6 @@ fn start_play(
     // dragged onto bar I's last slot, bar II is shown, it closes (bar_ui.rs).
     let bars_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "bars");
     let mut bars_demo_from: Option<f32> = None;
-    // SOLVANE_DEMO=musicians: before the town's band as soon as it is out
-    // (SOLVANE_HOUR picks the band: the market's by day, the inn's of an evening).
-    let music_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "musicians");
-    let mut music_stood: Option<f32> = None;
     let mut quest_check = solvane_game::quest_check::QuestCheck::default();
     // SOLVANE_DEMO=tree or fence: walk at the nearest trunk or fence (solids_check.rs).
     // Times the player was found inside a solid and put beside it.
@@ -1579,8 +1596,8 @@ fn start_play(
         .unwrap_or(light.hour);
     // The world clock moves the sky (72 minutes a day); SOLVANE_CLOCK=stop holds it.
     let sky_speed = SkyClock::speed_from(setting("SOLVANE_CLOCK").as_deref()).map_err(bad)?;
-    // M4: the world's named people and their quests (host), the towns' folk
-    // going about their day (townsfolk.rs), talking and the journal (quest_ui.rs).
+    // M4: the world's named people and their quests (host), standing at their
+    // posts in their towns (townsfolk.rs), talking and the journal (quest_ui.rs).
     let world_dir = root().join("../data/world").join(
         area.map
             .continent
@@ -1595,13 +1612,10 @@ fn start_play(
     let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
     host.set_quests(quest_book.clone());
     host.set_quest_places(quest_places(&continent.map, &quest_book)?);
-    // Walks are timed in real seconds per game hour (the clock's mean pace).
-    let hour_s = rules.world.clock.day_s / 24.0 / if sky_speed > 0.0 { sky_speed } else { 1.0 };
     let mut folk = Folk::new(
         &root(),
         FolkSpec::load(&root()).map_err(bad)?,
         quest_book.clone(),
-        hour_s,
     )
     .map_err(bad)?;
     let mut quest_ui = QuestUi::new(
@@ -2132,6 +2146,9 @@ fn start_play(
         },
     );
     let mut numbers_seen = 0usize;
+    // The sign on the targeted unit: ring under its feet, chevron over its name.
+    let mut target_marks: Option<solvane_game::target_mark::TargetMarks> = None;
+    let mut target_marks_seen = 0usize;
     // A left click on a unit targets it (a held left button turns the camera).
     let mut click = pick::Click::default();
     let (mut clicks_tried, mut clicks_right) = (0usize, 0usize);
@@ -2870,7 +2887,6 @@ fn start_play(
                 && !solids_demo
                 && !swim_demo
                 && !climb_demo
-                && !music_demo
             {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
                     let at = v
@@ -3276,61 +3292,10 @@ fn start_play(
         // The GM gate's destinations, as they are worked out.
         gate.poll(&mut host, &wildlife).map_err(bad)?;
         parts.mark(world, "gate");
-        // The towns' folk on the world clock; the named people stand where the host can find them.
+        // The towns' people with a function at their posts, where the host can find them.
         {
-            let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);
-            folk.tick(world, day as f64 * 24.0 + hour as f64, &|x, z| {
-                continent.height(x, z)
-            })?;
+            folk.tick(world, &|x, z| continent.height(x, z))?;
             parts.mark(world, "townsfolk");
-            // The towns' bands: out in their hours, a piece when someone is near, then a rest.
-            folk.tick_music(
-                world,
-                hour,
-                day as u64,
-                now,
-                feet,
-                music_demo,
-                sounds.musicians_level(&levels),
-            )?;
-            parts.mark(world, "musicians");
-            let bands: Vec<String> = (folk.bands())
-                .map(|b| {
-                    format!(
-                        "{} {}: {}, {} pieces ({})",
-                        b.town,
-                        b.post,
-                        b.doing(),
-                        b.pieces,
-                        b.playing
-                    )
-                })
-                .collect();
-            world.report("bands", bands.join("; "));
-            if music_demo {
-                if let (None, Some(b)) = (music_stood, folk.bands().next()) {
-                    // Turned a little past them, so the player's own back
-                    // (the camera stands behind it) does not hide the band.
-                    let (at, yaw) = b.before(5.5, 0.0);
-                    host.put_player(who, at.to_array(), yaw + 22.0);
-                    solvane_game::glog!(
-                        "solvane: musicians demo stands before the {} band of {}",
-                        b.post,
-                        b.town
-                    );
-                    music_stood = Some(now);
-                }
-                // Dressed and out within a minute of play; a piece begun 20 s after that.
-                world.check(
-                    "the town's band came out",
-                    now < 60.0 || music_stood.is_some(),
-                );
-                world.check(
-                    "the band began a piece",
-                    music_stood.is_none_or(|t| now < t + 20.0)
-                        || folk.bands().any(|b| b.pieces > 0),
-                );
-            }
             for g in folk.givers() {
                 host.set_quest_person(&g.id, g.feet.to_array());
             }
@@ -3339,24 +3304,11 @@ fn start_play(
                 .filter(|(d, _)| *d <= solvane_game::host::TALK_M)
                 .min_by(|a, b| a.0.total_cmp(&b.0))
                 .map(|(_, g)| g.id.clone());
-            let (people, drawn, walking) = folk.counts();
-            world.report(
-                "townsfolk",
-                format!("{people} people, {drawn} drawn, {walking} walking"),
-            );
-            let indoors = folk.seen_indoors();
-            world.report("townsfolk seen indoors", indoors as u32);
-            if inn_demo {
-                // Two seconds after the town's people are out, of an
-                // evening, some sit in the inn and its keeper serves.
-                inn_folk_frames += u32::from(people > 0);
-                world.check(
-                    "people are in the open inn of an evening",
-                    !(19.5..=22.5).contains(&hour) || inn_folk_frames < 120 || indoors >= 2,
-                );
-            }
             world.report("quest_givers", folk.givers().len());
-            world.report("folk_towns", folk.towns().collect::<Vec<_>>().join(" "));
+            world.report(
+                "folk_towns",
+                folk.towns().into_iter().collect::<Vec<_>>().join(" "),
+            );
             for (people, s) in &folk.dressed_s {
                 world.report(format!("folk_dressed_s {people}"), format!("{s:.1}"));
             }
@@ -3477,7 +3429,7 @@ fn start_play(
             };
             sounds.update(world, feet, &place, frame.dt)?;
             if sounds.calls_due(frame.dt) {
-                let mut callers = solvane_game::sounds::callers(
+                let callers = solvane_game::sounds::callers(
                     &host,
                     &towns,
                     &wildlife,
@@ -3485,7 +3437,6 @@ fn start_play(
                     feet,
                     &|x, z| continent.height(x, z),
                 );
-                callers.extend(sounds.workers(&folk, feet));
                 sounds.calls(world, feet, &callers)?;
             }
             let st = sounds.stats;
@@ -3494,7 +3445,6 @@ fn start_play(
             world.report("sound_calls", st.calls + st.spots);
             world.report("sounds_of_the_fight", st.fight);
             world.report("sound_sources", st.sources);
-            world.report("sound_workers", st.workers);
             world.report("muted", world.audio().muted());
         }
         parts.mark(world, "sounds");
@@ -4078,13 +4028,8 @@ fn start_play(
                 phase: rules.world.time_of(clock_s).1,
                 fight: in_fight,
                 dead,
-                // A bard's weave is the music while it plays; a town band
-                // by how much of it reaches the player.
-                live_music: if bard_music.weaves() > 0 {
-                    1.0
-                } else {
-                    folk.band_heard(feet)
-                },
+                // A bard's weave is the music while it plays.
+                live_music: if bard_music.weaves() > 0 { 1.0 } else { 0.0 },
             };
             soundtrack.update(world, &now, frame.dt)?;
             world.report("music", soundtrack.playing().map_or("silence", |t| &t.id));
@@ -4421,6 +4366,36 @@ fn start_play(
             }
         }
         parts.mark(world, "camera, outfit, face");
+        // The sign on whoever the player (and the party) targets.
+        {
+            if target_marks.is_none() {
+                target_marks = Some(solvane_game::target_mark::TargetMarks::new(world)?);
+            }
+            let tm = target_marks.as_mut().expect("made above");
+            let cfg = &rules.ui.target_marker;
+            let marks = solvane_game::target_mark::marked(&host, who);
+            let spots = if marks.is_empty() {
+                vec![]
+            } else {
+                click_targets(world, &host, &bodies, &wildlife, my_unit)
+            };
+            tm.update(world, cfg, &marks, &spots, &bodies)?;
+            if !inv_ui.open && !face_shot {
+                tm.draw_loose(frame, world, cfg);
+            }
+            target_marks_seen = target_marks_seen.max(tm.shown);
+            if demo {
+                world.report("target marks shown", target_marks_seen);
+            }
+            if hud_demo && frame.time > 9.0 {
+                // Own target and the companion's: two rings (hud_check.rs).
+                world.check(
+                    "the target and the party's target wear rings",
+                    target_marks_seen >= 2,
+                );
+            }
+        }
+        parts.mark(world, "target marks");
         // The numbers rising from whoever was hit or healed, under the HUD.
         if !frozen {
             numbers.tick(frame.dt);

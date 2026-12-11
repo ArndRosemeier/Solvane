@@ -607,8 +607,6 @@ struct Pictures {
     floor: Picture,
     shelf: Picture,
     banner: Picture,
-    /// The two paintings at the way into the world (the passage).
-    way: [Picture; 2],
 }
 
 // --------------------------------------------------------------- scene
@@ -1005,10 +1003,6 @@ impl Title {
             floor: pic("floor.webp")?,
             shelf: pic("shelf.webp")?,
             banner: pic("banner.webp")?,
-            way: [
-                Picture::load(&root.join("assets/loading/pale_crown_horizon.webp"))?,
-                Picture::load(&root.join("assets/loading/veridia_heartland_vista.webp"))?,
-            ],
         };
         Ok(Title {
             pictures,
@@ -1212,7 +1206,13 @@ impl Title {
             let d = ((a - open_az + 540.0) % 360.0 - 180.0).abs();
             !(d < OPEN_HALF && y > SILL_Y) && !passage::in_mouth(a, y)
         };
-        let mut profile = vec![(ROOM_R, 0.0), (ROOM_R, SILL_Y), (ROOM_R, WALL_H)];
+        // (A ring at the passage's crown, so its mouth cuts the wall there.)
+        let mut profile = vec![
+            (ROOM_R, 0.0),
+            (ROOM_R, SILL_Y),
+            (ROOM_R, passage::MOUTH_TOP),
+            (ROOM_R, WALL_H),
+        ];
         for k in 1..=10 {
             let t = k as f32 / 10.0 * std::f32::consts::FRAC_PI_2;
             profile.push((ROOM_R * t.cos().max(0.02), WALL_H + DOME_H * t.sin()));
@@ -1226,8 +1226,10 @@ impl Title {
         self.build_passage(world, stone, brass)?;
         {
             let wall = |a: f32, y: f32| !passage::in_mouth(a, y);
-            let open =
-                move |a: f32, _: f32| ((a - open_az + 540.0) % 360.0 - 180.0).abs() > OPEN_HALF;
+            let open = move |a: f32, y: f32| {
+                ((a - open_az + 540.0) % 360.0 - 180.0).abs() > OPEN_HALF
+                    && !passage::in_mouth(a, y)
+            };
             let c = rgb(128, 120, 110);
             let mut trim = lathe(
                 &[(ROOM_R - 0.16, 0.0), (ROOM_R - 0.16, 0.55)],

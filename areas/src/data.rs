@@ -182,8 +182,21 @@ pub struct Paint {
     pub worn: f32,
     /// Slope (rise per metre) where banks start and where they are all bank.
     pub bank_slope: [f32; 2],
+    /// The rock of caves and dug passages under the land: their walls and
+    /// floors wear these sets, not the paint of the land above.
+    #[serde(default)]
+    pub under_land: Option<UnderLandSpec>,
     #[serde(default)]
     pub note: Option<String>,
+}
+
+/// Cave walls and floors under the land: Engine's `ground_paint::UnderLand`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct UnderLandSpec {
+    /// The walls and roofs (give it strata for bedded rock).
+    pub walls: PaintSet,
+    /// The floors.
+    pub floors: PaintSet,
 }
 
 /// One texture set: its folder under `calibration/assets/textures` and how

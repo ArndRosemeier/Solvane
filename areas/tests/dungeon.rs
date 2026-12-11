@@ -207,3 +207,18 @@ fn the_dug_rock_leaves_every_way_open() {
     bad.dedup_by(|a, b| a.split(':').next() == b.split(':').next());
     assert!(bad.is_empty(), "{} closed: {bad:#?}", bad.len());
 }
+
+#[test]
+fn no_brazier_or_fire_stands_in_the_water() {
+    let w = Warren::load(&data().join("dungeons"), "gnollcrag_warrens").unwrap();
+    for s in w.light_spots() {
+        if let Some(level) = w.water_level(s.at[0], s.at[2]) {
+            assert!(
+                s.kind == solvane_areas::dungeon::LightKind::Torch || level < s.at[1] - 0.05,
+                "{:?} at {:?} stands in water up to {level}",
+                s.kind,
+                s.at
+            );
+        }
+    }
+}

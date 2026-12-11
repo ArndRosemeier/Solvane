@@ -95,7 +95,11 @@ fn all_four_camp_stages_build_valid_plans_with_spots_solids_and_trodden_rings() 
     for (camp, plan) in cases.iter().zip(&plans) {
         assert!(!plan.spots.is_empty(), "{}: missing spots", camp.id);
         assert!(!plan.solids.is_empty(), "{}: missing solids", camp.id);
-        assert!(!plan.trodden.is_empty(), "{}: missing trodden rings", camp.id);
+        assert!(
+            !plan.trodden.is_empty(),
+            "{}: missing trodden rings",
+            camp.id
+        );
         assert!(!plan.fires.is_empty(), "{}: missing fire/lamp", camp.id);
         let grounds = CampGrounds::new(std::slice::from_ref(plan));
         assert!(
