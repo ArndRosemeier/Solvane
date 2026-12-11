@@ -45,8 +45,6 @@ pub const GATE_THROAT_M: f32 = 3.0;
 pub const DAYLIGHT_M: f32 = 10.0;
 /// How near a warren's yard or any of its pieces counts as being in it, m.
 pub const ARRIVAL_M: f32 = 22.0;
-/// How far a bridge's end may stand from the ground under it, m.
-pub const BRIDGE_END_M: f32 = 0.4;
 /// The steepest a tunnel floor or ramp may climb (rise per metre).
 pub const MAX_FLOOR_GRADE: f32 = 0.36;
 
@@ -906,17 +904,20 @@ impl Warren {
         // with room to walk above them.
         for b in &self.file.bridges {
             let solid = |x: f32, y: f32, z: f32| y < height(x, z) && self.open([x, y, z]) <= 0.0;
-            for (name, e) in [("from", b.from), ("to", b.to)] {
-                let mut y = e[1] + 1.0;
-                while y > e[1] - 3.0 && !solid(e[0], y, e[2]) {
+            // The ground under the deck: the first rock below it, in the
+            // land or on a carved floor.
+            let top = b.from[1].max(b.to[1]) + 1.0;
+            let ground = |x: f32, z: f32| {
+                let mut y = top;
+                while y > top - 8.0 && !solid(x, y, z) {
                     y -= 0.05;
                 }
-                if (y - e[1]).abs() > BRIDGE_END_M {
-                    out.push(format!(
-                        "bridge {} {name}: the ground is at {y:.1}, not {:.1}",
-                        b.id, e[1]
-                    ));
-                }
+                y
+            };
+            if let Some(why) = crate::bridges::ends_grounded([b.from, b.to], b.width_m, &ground) {
+                out.push(format!("bridge {}: {why}", b.id));
+            }
+            for (name, e) in [("from", b.from), ("to", b.to)] {
                 if (1..8).any(|k| solid(e[0], e[1] + 0.3 * k as f32, e[2])) {
                     out.push(format!("bridge {} {name}: rock over its end", b.id));
                 }
