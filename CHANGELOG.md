@@ -3,7 +3,7 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
 ## 0.276 (2026-12-11)
-- **CI a little quicker again**: the rules build at opt-level 0 in CI like the other game crates (the workspace build went from 48 to 31 s here); the two balance pins that then took over 100 ms are slow. The apt packages CI needs come from a cache per runner image.
+- **CI a little quicker again**: the rules build at opt-level 0 in CI like the other game crates (the workspace build went from 48 to 31 s here); the two balance pins that then took over 100 ms are slow.
 
 ## 0.275 (2026-12-11)
 - **Starting a test run at Valenport takes half the time** (laptop: window after 12.5 s, was 25 s). The creature models are now loaded on several threads (9.5 s down to 1.2-2 s). The start town (a new character's home town, or `SOLVANE_START`) is now planned on a thread while they load (its plan took 8 s). A new character entering the world waits about 4 s, and the window never goes unanswered long enough for Windows to call it not responding. Start-up steps of 50 ms or more are written to stderr (`solvane: start-up <step> <ms> ms`).
