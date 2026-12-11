@@ -4,7 +4,8 @@ less, and the whole run in 2 minutes. A test over 100 ms fails the run: make it 
 it #[ignore = "slow: ..."] (the slow suite, run by hand: cargo test -- --ignored).
 
     python tools/fast_tests.py            # what CI runs
-    python tools/fast_tests.py --opt1     # at the local dev opt-level (CI builds at 0)
+    python tools/fast_tests.py --opt1     # at the local dev opt-levels (CI builds at 0)
+    python tools/fast_tests.py --build-only
 
 It builds the test binaries like `cargo test`, then runs each one from its crate's folder,
 one test at a time inside a binary (so a test's time is its own) and four binaries at once.
@@ -23,6 +24,15 @@ from concurrent.futures import ThreadPoolExecutor
 
 CRATES = ["solvane_rules", "solvane_sim", "solvane_coop", "solvane_areas", "solvane_game", "solvane_song"]
 LIMIT_S = 0.100
+# CI's build: the game's crates (rebuilt every run) and Engine with its wgpu (rebuilt whenever
+# the pin moves, nearly every merge) at opt-level 0, half the compile time; the rules stay at 1
+# (Cargo.toml). Other dependencies keep opt-level 3 and come from the cache.
+FAST_BUILD = [
+    "profile.dev.opt-level=0",
+    "profile.dev.package.engine.opt-level=0",
+    "profile.dev.package.wgpu.opt-level=0",
+    "profile.dev.package.wgpu-core.opt-level=0",
+]
 BUDGET_S = 120.0
 LINE = re.compile(r"^test (\S+) \.\.\. (\w+)(?: <([\d.]+)s>)?")
 
@@ -30,7 +40,8 @@ LINE = re.compile(r"^test (\S+) \.\.\. (\w+)(?: <([\d.]+)s>)?")
 def build(opt1: bool) -> list[tuple[str, str, str]]:
     cmd = ["cargo", "test", "--locked", "--no-run", "--lib", "--bins", "--tests", "--message-format=json-render-diagnostics"]
     if not opt1:
-        cmd += ["--config", "profile.dev.opt-level=0"]
+        for c in FAST_BUILD:
+            cmd += ["--config", c]
     for c in CRATES:
         cmd += ["-p", c]
     out = subprocess.run(cmd, stdout=subprocess.PIPE, text=True, check=True).stdout
@@ -58,6 +69,9 @@ def run(name: str, exe: str, cwd: str):
 def main() -> int:
     opt1 = "--opt1" in sys.argv[1:]
     bins = build(opt1)
+    if "--build-only" in sys.argv[1:]:
+        print(f"built {len(bins)} test binaries")
+        return 0
     start = time.monotonic()
     failed, over, count, times = [], [], 0, []
     with ThreadPoolExecutor(4) as pool:
