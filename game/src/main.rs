@@ -317,9 +317,8 @@ fn click_pick(
 }
 
 /// The fight keys (as bound in Settings): Tab targets the next foe, 1..8 (the bar shown)
-/// use the abilities on the arc, ` (backtick) toggles auto-attack, Escape clears the target
-/// (`data/ui.json` controls). Engine's keys lack ` and Escape, so those
-/// come from egui.
+/// use the abilities on the arc, the auto-attack key (` by default) toggles auto-attack,
+/// Escape clears the target. Engine's keys lack Escape, so that comes from egui.
 fn combat_intents(
     input: &Input,
     ctx: &engine::egui::Context,
@@ -341,13 +340,8 @@ fn combat_intents(
             out.push(Intent::UseAbility(id.clone()));
         }
     }
-    let (tick, esc) = ctx.input(|i| {
-        (
-            i.key_pressed(engine::egui::Key::Backtick),
-            i.key_pressed(engine::egui::Key::Escape),
-        )
-    });
-    if tick {
+    let esc = ctx.input(|i| i.key_pressed(engine::egui::Key::Escape));
+    if input.pressed(keys.get(Action::AutoAttack)) {
         out.push(Intent::AutoAttack(!auto_attack));
     }
     if esc {
@@ -4841,6 +4835,7 @@ fn prepare_play(
                     keys: &bar_keys,
                     bar_no: bar_shown,
                     switch_key: keys.get(Action::SwitchBar).as_str(),
+                    auto_key: keys.get(Action::AutoAttack).as_str(),
                     target_model,
                     time_s: host.time_s(),
                 },
@@ -4851,6 +4846,9 @@ fn prepare_play(
             world.report("hud_cpu_ms_avg", format!("{hud_ms:.2}"));
             if out.switch_bar {
                 bar_shown = (bar_shown + 1) % bars::BARS;
+            }
+            if out.auto_attack {
+                session.act(&mut host, who, Intent::AutoAttack(!v.auto_attack));
             }
             if let Some(id) = out
                 .ability

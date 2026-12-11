@@ -187,6 +187,7 @@ pub enum Action {
     Jump,
     Dive,
     NextTarget,
+    AutoAttack,
     Talk,
     Inventory,
     Bags,
@@ -217,6 +218,7 @@ impl Action {
             Action::Jump,
             Action::Dive,
             Action::NextTarget,
+            Action::AutoAttack,
             Action::Talk,
             Action::Inventory,
             Action::Bags,
@@ -247,6 +249,7 @@ impl Action {
             Action::Jump => "jump".into(),
             Action::Dive => "dive".into(),
             Action::NextTarget => "next_target".into(),
+            Action::AutoAttack => "auto_attack".into(),
             Action::Talk => "talk".into(),
             Action::Inventory => "inventory".into(),
             Action::Bags => "bags".into(),
@@ -276,6 +279,7 @@ impl Action {
             Action::Jump => "Jump / swim up".into(),
             Action::Dive => "Dive".into(),
             Action::NextTarget => "Next target".into(),
+            Action::AutoAttack => "Auto-attack".into(),
             Action::Talk => "Talk".into(),
             Action::Inventory => "Inventory".into(),
             Action::Bags => "Bags".into(),
@@ -305,6 +309,8 @@ impl Action {
             Action::Jump => Key::Space,
             Action::Dive => Key::C,
             Action::NextTarget => Key::Tab,
+            // The key left of 1 (` on US keyboards, ^ on German ones).
+            Action::AutoAttack => Key::Backtick,
             Action::Talk => Key::F,
             Action::Inventory => Key::I,
             Action::Bags => Key::B,
@@ -615,6 +621,23 @@ mod tests {
         o.controls.keys.insert("jump".into(), "W".into());
         assert!(o.check().unwrap_err().contains("bound to both"));
         assert!(serde_json::from_str::<Options>(r#"{"sound":{"lute":1}}"#).is_err());
+    }
+
+    #[test]
+    fn auto_attack_is_a_bindable_key_on_backtick() {
+        // Every default key is its own (no key does two things).
+        let all = Action::all();
+        for (i, a) in all.iter().enumerate() {
+            for b in &all[i + 1..] {
+                assert_ne!(a.default_key(), b.default_key(), "{a:?} and {b:?}");
+            }
+        }
+        assert_eq!(Action::AutoAttack.default_key(), Key::Backtick);
+        let mut o = Options::default();
+        o.controls.bind(Action::AutoAttack, Key::T);
+        o.check().unwrap();
+        let back: Options = serde_json::from_str(&serde_json::to_string(&o).unwrap()).unwrap();
+        assert_eq!(back.controls.keys().get(Action::AutoAttack), Key::T);
     }
 
     #[test]

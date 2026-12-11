@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.290 (2026-12-11)
+- **Auto-attack has a key in Settings and a button on screen** (Arnd). Auto-attack was only a hidden backtick key. It is now an action in Settings, Controls ("Auto-attack", default the key left of 1: ` on US keyboards, ^ on German ones), and a round button with crossed swords at the right end of the action bar, mirroring the I/II plaque on the left: click it to switch auto-attack on or off; while on it glows ember-red with a warm ring, its key is written under it and the tooltip says what it does. Engine 0.292 (`Key::Backtick`, `Glyph::Swords`, `SkinUi::round_toggle`). Reference: project files auto-attack/.
+
 ## 0.289 (2026-12-11)
 - **Sea-cliffs with gullies, buttresses and ledges**: sea-cliffs get gullies cut back into the land between buttresses (only inland, so nothing stands loose in the sea), and a ledge partway up whose height wanders along the coast. The Sundered Coast's cliff beds are thinner and deeper.
 

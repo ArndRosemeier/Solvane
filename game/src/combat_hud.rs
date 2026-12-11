@@ -50,6 +50,8 @@ pub struct HudInput<'a> {
     /// Which bar is shown (0 or 1) and the key that switches.
     pub bar_no: usize,
     pub switch_key: &'a str,
+    /// The key that toggles auto-attack (Settings, Controls), as its label.
+    pub auto_key: &'a str,
     /// The model the target wears (`creature_redjaw_gnoll`), for its portrait.
     pub target_model: Option<&'a str>,
     /// Seconds since the game started (the controls line fades after 10 s).
@@ -67,6 +69,8 @@ pub struct HudOut {
     pub bags: bool,
     /// The bar's plaque was clicked: show the other bar.
     pub switch_bar: bool,
+    /// The auto-attack button was clicked: flip auto-attack.
+    pub auto_attack: bool,
 }
 
 /// A portrait for a player of `people` (`races.json` id): the painted one in
@@ -517,6 +521,44 @@ impl CombatHud {
                         title_color: None,
                         lines: &[(&format!("Switch bars: {}", input.switch_key), "quiet")],
                         width: 220.0,
+                    },
+                );
+            }
+        }
+        // Auto-attack, at the arc's right end (mirroring the plaque): crossed
+        // swords, lit while the player swings by themselves
+        // (auto-attack/reference/paintover-on.webp).
+        {
+            let a = (spread + 4.6_f32).to_radians();
+            let at = pos2(cx, 2280.0) + vec2(a.sin(), -a.cos()) * 1500.0;
+            let hit = ui.round_toggle(
+                "auto-attack",
+                at,
+                28.0,
+                Glyph::Swords,
+                input.auto_key,
+                v.auto_attack,
+            );
+            if hit.clicked {
+                out.auto_attack = true;
+            }
+            if hit.hovered {
+                let state = if v.auto_attack {
+                    "On: you swing at your target by yourself"
+                } else {
+                    "Off: you swing only with abilities"
+                };
+                ui.tooltip(
+                    "auto-attack-tip",
+                    at + vec2(-200.0, -150.0),
+                    &Tooltip {
+                        title: "Auto-attack",
+                        title_color: None,
+                        lines: &[
+                            (state, "quiet"),
+                            (&format!("Click or press {}", input.auto_key), "quiet"),
+                        ],
+                        width: 260.0,
                     },
                 );
             }
