@@ -8,7 +8,12 @@ Codex maintains this file on Solvane's `coordination` branch for work across Sol
 
 | Row | Issue | Owner and state | Scope and next action |
 | --- | --- | --- | --- |
-| 1 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356) | Codex · investigation | Check frame data for repeated town approaches on Engine 0.293 (`f293ea9`), pinned by Solvane 0.291 (`76fd290`). Identify a repeatable Valenport route. No write claim. |
+| 1 | [Engine #356](https://github.com/ArndRosemeier/Engine/issues/356) | Codex · read-only | Define repeatable Valenport routes and frame sampling for detail reload vs whole-town rebuild. Baseline Engine `f293ea9` and Solvane `76fd290`. No write claim. |
+| 2 | [Solvane #242](https://github.com/ArndRosemeier/Solvane/issues/242) | Claude Code · [PR #241](https://github.com/ArndRosemeier/Solvane/pull/241) | `claude/project-thread-vz68bc` @ `cd6c21b` · town elevation and streets. Claims `areas/src/{continent,recipes}.rs`, `areas/tests/continent.rs`, `game/src/land.rs` (TownSets, lay_town), Valenport biome, limestone and street calibration, VERSION and CHANGELOG. #240 merged. Refresh main, reconcile CHANGELOG and renumber before landing. |
+| 3 | [Solvane #223](https://github.com/ArndRosemeier/Solvane/issues/223#issuecomment-7635887358) | neon · Engine claim | `fix/bark-char-moss-realism` @ `07d3ee6` · `engine/src/vegetation/{atlas,grow,mod}.rs` for bark, char and moss. Finish checks, rebase and use Engine's version bump at landing. |
+| 4 | [Solvane #223](https://github.com/ArndRosemeier/Solvane/issues/223#issuecomment-7635887358) | neon · AssetGenerator claim | `feat/issue223-pockets-webs-nests` @ `0773b54` · ten pocket prop specs listed in the claim. Check Blender output and hero views before staging GLBs and opening a PR. |
+
+**Upcoming overlap.** neon plans pocket work in Solvane but has no Solvane write claim yet. Before editing `game/src/land.rs`, check Claude's #242 handoff or agree on separate functions. Coordinate release files and the Engine pin when claiming that work.
 
 ## Working together
 
