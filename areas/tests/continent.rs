@@ -567,3 +567,66 @@ fn pools_lie_flat_and_hold_their_water() {
     );
     assert!(bad.is_empty(), "pools that would run:\n{}", bad.join("\n"));
 }
+
+/// Every road bridge rests on its banks: both ends on the ground across the
+/// deck's width, the deck over the water with room under it, and never
+/// sunk into a bank along the way. Checked on the land as the game draws
+/// it (dungeon sites carved in), for every bridge of the map.
+#[test]
+fn every_bridge_rests_on_its_banks() {
+    use solvane_areas::bridges::{ends_grounded, DECK_CLEARANCE_M};
+    let base = veridia();
+    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data");
+    let dungeons: Vec<_> = solvane_areas::dungeon::Warren::load_all(&data.join("dungeons"))
+        .expect("dungeons")
+        .into_iter()
+        .map(Arc::new)
+        .collect();
+    let height = |x: f32, z: f32| {
+        let h = base.height(x, z);
+        dungeons.iter().fold(h, |h, d| d.shape_height(x, z, h))
+    };
+    // Every bridge the map names is built (crossings shared by two roads once).
+    let mut marks: Vec<[f32; 2]> = vec![];
+    for r in &base.map.roads {
+        for x in r.crossings.iter().filter(|x| x.kind == "bridge") {
+            if !marks
+                .iter()
+                .any(|m| (m[0] - x.at[0]).hypot(m[1] - x.at[1]) < 15.0)
+            {
+                marks.push(x.at);
+            }
+        }
+    }
+    assert_eq!(
+        base.bridges.len(),
+        marks.len(),
+        "a bridge of the map was not built"
+    );
+    for b in &base.bridges {
+        let name = format!(
+            "{} bridge over the {} at {:?}",
+            base.roads[b.road].id, base.rivers[b.river].id, b.crossing
+        );
+        if let Some(why) = ends_grounded(b.ends(), b.width_m, &height) {
+            panic!("{name}: {why}");
+        }
+        let steps = (b.length() / 0.5) as usize;
+        for i in 0..=steps {
+            let p = b.deck_at(i as f32 * 0.5);
+            let ground = height(p[0], p[2]);
+            assert!(
+                ground < p[1] + 0.3,
+                "{name}: the deck is sunk {:.2} m into the ground at {p:?}",
+                ground - p[1]
+            );
+            if let Some(w) = base.water_level(p[0], p[2]).filter(|w| *w > ground) {
+                assert!(
+                    p[1] - w > DECK_CLEARANCE_M - 0.5,
+                    "{name}: the deck is only {:.2} m over the water at {p:?}",
+                    p[1] - w
+                );
+            }
+        }
+    }
+}
