@@ -1679,11 +1679,9 @@ fn start_play(
                 "smithy" => K::Smithy,
                 "bakery" => K::Bakery,
                 "hall" => K::Hall,
-                other => {
-                    return Err(bad(format!(
-                        "SOLVANE_START={id}:{other}: use market, inn, temple, smithy, bakery or hall"
-                    )))
-                }
+                other => return Err(bad(format!(
+                    "SOLVANE_START={id}:{other}: use market, inn, temple, smithy, bakery or hall"
+                ))),
             };
             let town = map_towns
                 .plan_of(&id)
@@ -2620,24 +2618,23 @@ fn start_play(
         // Every town near the start before the world shows (no pop-in on
         // the first frames), as many per frame as the budget allows.
         if let Some(drawn) = towns_near_start.as_mut() {
-            let t = std::time::Instant::now();
             // SOLVANE_TOWNS=arrive: none behind the loading screen, so the
             // start's town comes in the way a town does that one walks up to.
-            while !towns_arrive {
-                match towns.draw_now(world, feet0)? {
-                    Some(id) => {
-                        eprintln!("solvane: drew the town {id}");
-                        folk_come(&mut folk, &towns, &id)?;
-                        if let Some(p) = towns.planned_of(&id) {
-                            sounds.town_drawn(&p.plan, towns.fires_inside(&id), &|x, z| {
-                                continent.height(x, z)
-                            });
-                        }
-                        *drawn += 1;
+            // Else built on the towns' thread and handed over in big slices,
+            // the loading screen moving between them.
+            if !towns_arrive {
+                let (came, done) = towns.draw_near(world, feet0, load_budget)?;
+                for id in came {
+                    eprintln!("solvane: drew the town {id}");
+                    folk_come(&mut folk, &towns, &id)?;
+                    if let Some(p) = towns.planned_of(&id) {
+                        sounds.town_drawn(&p.plan, towns.fires_inside(&id), &|x, z| {
+                            continent.height(x, z)
+                        });
                     }
-                    None => break,
+                    *drawn += 1;
                 }
-                if t.elapsed() >= load_budget {
+                if !done {
                     world.set_loading_progress(0.85);
                     return Ok(());
                 }
