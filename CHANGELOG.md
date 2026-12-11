@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.286 (2026-12-11)
+- **Sea-cliffs are raised land, no pillars by Valenport** (Arnd: the cliffs looked like pillars growing out of the ground). The Sundered Coast's sea stacks and fine coastline wobble (0.241) broke the land into islands with sheer sides, and its cliff settings leaked about 1 km along Valenport's shore. Now there are no sea stacks, and the coastline bends only in broad headlands and bays. A region's coast character blends over about 100 m past its outline. Cliffs are sheer only where the land stands 24 m or higher; lower land reaches the sea over the gentle shore. The continent calibration scene builds again.
+
 ## 0.285 (2026-12-11)
 - **No see-through gap in Valenport's town wall** (Arnd). One stretch of Valenport's wall (south-east of the centre, near -2351, -623) was never drawn while its collision stood: you saw the plain through the gap but could not walk through. Engine drew a wall in 48 m blocks picked by the wall's corners, and a stretch whose middle fell in a block with no corner was drawn by nobody. Engine 0.288 (already pinned since 0.281) picks the blocks by the very spots the wall is drawn by, and the wall's collision boxes follow the same rule as its stones (fast test `a_wall_cut_into_cells_is_whole`). Any walled town could have such a gap.
 
