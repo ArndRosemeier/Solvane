@@ -18,12 +18,14 @@ use crate::intent::{Intent, Logged, PlayerId};
 use serde::{Deserialize, Serialize};
 use solvane_areas::{Site, SiteKind};
 use solvane_rules::data::{Rank, TargetKind};
-use solvane_rules::fight::{FightEvent, Pos, Space, UNNOTICED_TAG};
+use solvane_rules::fight::{FightEvent, Pos, Space};
 use solvane_rules::inventory::{Inventory, Refusal as ItemRefusal};
 use solvane_rules::world_rules::{AggroInput, LifeAct};
 use solvane_rules::{Fight, Rules, Side, UnitId};
 use std::collections::BTreeMap;
 
+#[path = "host_cheat.rs"]
+mod cheat;
 #[path = "host_climb.rs"]
 mod climb;
 #[path = "host_factions.rs"]
@@ -440,6 +442,12 @@ pub enum Event {
     /// A doorway closed.
     DoorClosed {
         id: u32,
+    },
+    /// A cheat (the cheat menu) was carried out for `who`; `said` is the
+    /// line for them.
+    Cheated {
+        who: PlayerId,
+        said: String,
     },
     /// `who` is put at `to` at once (they got up at home after dying).
     PutAt {
@@ -1355,6 +1363,7 @@ impl Host {
                     }
                 }
             }
+            Intent::Cheat(c) => self.cheat(who, c),
             Intent::StopCast => {
                 self.fight.stop_cast(unit);
                 self.drain_fight();
@@ -1808,7 +1817,7 @@ impl Host {
             .iter()
             .filter(|(_, p)| p.dead_since.is_none())
             // A player with Aggro Off (GM) walks past unnoticed.
-            .filter(|(_, p)| !self.fight.has_tag(p.unit, UNNOTICED_TAG))
+            .filter(|(_, p)| !self.fight.unnoticed(p.unit))
             .map(|(w, p)| (*w, p.unit, p.kit.level))
             .collect();
         let mut pulls = vec![];
@@ -2194,6 +2203,7 @@ impl Space for OpenGround {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::intent::Cheat;
     use std::path::PathBuf;
     use std::sync::OnceLock;
 
@@ -2991,18 +3001,17 @@ mod tests {
         assert_eq!(bar(&h), own);
     }
 
-    /// Aggro Off (GM): switched on, a gnoll lets the GM walk up to it; used
-    /// again it is off and the gnoll notices. Taking the GM powers away takes
-    /// it off too.
+    /// Aggro Off (the cheat menu's switch): on, a gnoll lets the player
+    /// walk up to it; off again, the gnoll notices.
     #[test]
-    fn aggro_off_lets_the_gm_walk_up_to_a_gnoll_unnoticed() {
+    fn aggro_off_lets_the_player_walk_up_to_a_gnoll_unnoticed() {
         let mut h = host();
         let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
         let unit = h.player(me).unwrap().unit;
         let gnoll = h
             .spawn_mob("redjaw_scout", 9, [0.0, 0.0, 30.0], 180.0, 0, 0)
             .unwrap();
-        let unnoticed = |h: &Host| h.fight().has_tag(unit, UNNOTICED_TAG);
+        let unnoticed = |h: &Host| h.fight().unnoticed(unit);
         let walk = |h: &mut Host, z: f32| {
             h.report_motion(
                 me,
@@ -3015,32 +3024,24 @@ mod tests {
             );
             h.tick();
         };
-        h.apply_intent(me, Intent::Gm(true));
-        h.apply_intent(me, Intent::UseAbility("gm_aggro_off".into()));
+        h.apply_intent(me, Intent::Cheat(Cheat::AggroOff(true)));
         h.tick();
         assert!(unnoticed(&h), "switched on");
-        // 11 m and then 3 m away: it notices the GM at neither.
+        // 11 m and then 3 m away: it notices the player at neither.
         walk(&mut h, 19.0);
         walk(&mut h, 27.0);
         assert!(
             !h.fight().unit(gnoll).engaged(),
             "Aggro Off: not noticed at 3 m"
         );
-        // The same power again switches it off, and the gnoll turns on the GM.
-        h.apply_intent(me, Intent::UseAbility("gm_aggro_off".into()));
+        h.apply_intent(me, Intent::Cheat(Cheat::AggroOff(false)));
         h.tick();
         assert!(!unnoticed(&h), "switched off");
         walk(&mut h, 27.0);
         assert!(h.fight().unit(gnoll).engaged(), "noticed once it is off");
-        // On again, then the GM powers go: Aggro Off goes with them.
-        h.apply_intent(me, Intent::UseAbility("gm_aggro_off".into()));
-        h.tick();
-        assert!(unnoticed(&h));
-        h.apply_intent(me, Intent::Gm(false));
-        assert!(!unnoticed(&h), "no GM powers, no Aggro Off");
     }
 
-    /// Aggro Off (GM) holds while the GM attacks (Arnd 2026-12-10: "for
+    /// Aggro Off (cheat) holds while the player attacks (Arnd 2026-12-10: "for
     /// testing attacks"): the gnoll takes the blows and dies, but never enters
     /// the fight, turns, chases or strikes back, and its camp stays put.
     #[test]
@@ -3054,10 +3055,9 @@ mod tests {
         let mate = h
             .spawn_mob("redjaw_scout", 9, [4.0, 0.0, 6.0], 180.0, 0, 0)
             .unwrap();
-        h.apply_intent(me, Intent::Gm(true));
-        h.apply_intent(me, Intent::UseAbility("gm_aggro_off".into()));
+        h.apply_intent(me, Intent::Cheat(Cheat::AggroOff(true)));
         h.tick();
-        assert!(h.fight().has_tag(my, UNNOTICED_TAG));
+        assert!(h.fight().unnoticed(my));
         h.apply_intent(me, Intent::Target(Some(gnoll as u32)));
         h.apply_intent(me, Intent::AutoAttack(true));
         h.apply_intent(me, Intent::UseAbility("flash_of_dawn".into()));
@@ -3088,6 +3088,45 @@ mod tests {
             "nobody strikes back"
         );
         assert_eq!(h.fight().unit(my).hp(), full, "the GM is never hurt");
+    }
+
+    /// The cheat menu's deeds: level set, god mode, kill target.
+    #[test]
+    fn cheats_set_the_level_keep_the_player_whole_and_kill_the_target() {
+        let mut h = host();
+        let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
+        let my = h.player(me).unwrap().unit;
+        let hp1 = h.fight().max_hp(my);
+        h.apply_intent(me, Intent::Cheat(Cheat::SetLevel(20)));
+        assert_eq!(h.player(me).unwrap().kit.level, 20);
+        assert!(h.fight().max_hp(my) > hp1, "the sheet grew with the level");
+        assert_eq!(h.fight().unit(my).hp(), h.fight().max_hp(my), "and is full");
+        h.apply_intent(me, Intent::Cheat(Cheat::SetLevel(9999)));
+        assert_eq!(
+            h.player(me).unwrap().kit.level,
+            h.rules.progression.level_cap,
+            "never past the cap"
+        );
+        h.apply_intent(me, Intent::Cheat(Cheat::SetLevel(3)));
+        assert_eq!(h.player(me).unwrap().kit.level, 3, "down as well");
+        // God mode: a gnoll that hits the player does no harm.
+        h.apply_intent(me, Intent::Cheat(Cheat::God(true)));
+        let gnoll = h
+            .spawn_mob("redjaw_scout", 9, [0.0, 0.0, 1.8], 180.0, 0, 0)
+            .unwrap();
+        h.apply_intent(me, Intent::Target(Some(gnoll as u32)));
+        let full = h.fight().unit(my).hp();
+        for _ in 0..(20.0 * TICK_HZ) as usize {
+            h.tick();
+        }
+        assert!(h.fight().unit(gnoll).engaged(), "the gnoll fights");
+        assert_eq!(h.fight().unit(my).hp(), full, "and never hurts the player");
+        h.apply_intent(me, Intent::Cheat(Cheat::KillTarget));
+        assert!(!h.fight().unit(gnoll).alive(), "killed by the cheat");
+        let said = h.take_events().into_iter().any(
+            |e| matches!(e.event, Event::Cheated { who, ref said } if who == me && said == "Target killed"),
+        );
+        assert!(said);
     }
 
     #[test]
@@ -3132,7 +3171,7 @@ mod tests {
             carry_out(&mut h, dt);
             ticks += 1;
         }
-        eprintln!(
+        crate::glog!(
             "bot: {} s, used {:?}, hp {:.2}",
             ticks as f32 * dt,
             bot.used,

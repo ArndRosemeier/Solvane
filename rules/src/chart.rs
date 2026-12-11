@@ -186,6 +186,14 @@ impl Chart {
         out
     }
 
+    /// Marks every cell seen (the cheat menu's "Reveal the map").
+    pub fn reveal_all(&mut self) {
+        let n = self.cols as usize * self.rows as usize;
+        for i in 0..n {
+            self.set_index(i);
+        }
+    }
+
     /// How many cells are seen.
     pub fn seen_count(&self) -> usize {
         self.bits.iter().map(|w| w.count_ones() as usize).sum()

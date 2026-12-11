@@ -117,8 +117,21 @@ impl WondersUi {
             } else {
                 "An unknown wonder".to_string()
             };
-            ui.ink_label(&page, pos2(l.x + 8.0, y), Align2::LEFT_TOP, &name, style, 0.15 + i as f32 * 0.08, 0.0);
-            ui.ink_rule(&page, pos2(l.x, y + 34.0), pos2(l.x + lw, y + 34.0), 0.2 + i as f32 * 0.08);
+            ui.ink_label(
+                &page,
+                pos2(l.x + 8.0, y),
+                Align2::LEFT_TOP,
+                &name,
+                style,
+                0.15 + i as f32 * 0.08,
+                0.0,
+            );
+            ui.ink_rule(
+                &page,
+                pos2(l.x, y + 34.0),
+                pos2(l.x + lw, y + 34.0),
+                0.2 + i as f32 * 0.08,
+            );
             if click && ui.pointer().is_some_and(|p| row.contains(p)) {
                 self.picked = Some(s.id.clone());
             }
@@ -127,8 +140,16 @@ impl WondersUi {
         // The right page: the plate and the page of the picked wonder.
         let r = page.right.min + vec2(56.0, 44.0);
         let rw = page.right.width() - 112.0;
-        if let Some(s) = self.picked.as_deref().and_then(|p| sites.iter().find(|s| s.id == p)) {
-            let where_ = self.places.get(&s.dungeon).cloned().unwrap_or_else(|| s.dungeon.clone());
+        if let Some(s) = self
+            .picked
+            .as_deref()
+            .and_then(|p| sites.iter().find(|s| s.id == p))
+        {
+            let where_ = self
+                .places
+                .get(&s.dungeon)
+                .cloned()
+                .unwrap_or_else(|| s.dungeon.clone());
             if found.contains(&s.id) {
                 ui.ink_label(&page, r, Align2::LEFT_TOP, &s.name, "ink_title", 0.2, 0.0);
                 ui.ink_label(
@@ -140,7 +161,8 @@ impl WondersUi {
                     0.3,
                     0.0,
                 );
-                let plate_rect = Rect::from_min_size(r + vec2(0.0, 88.0), vec2(rw, rw * 9.0 / 16.0));
+                let plate_rect =
+                    Rect::from_min_size(r + vec2(0.0, 88.0), vec2(rw, rw * 9.0 / 16.0));
                 ui.ink_image(&page, plate_rect, &plate(&s.kind), 0.35, 1.2);
                 ui.ink_text(
                     &page,
@@ -151,7 +173,15 @@ impl WondersUi {
                     0.8,
                 );
             } else {
-                ui.ink_label(&page, r, Align2::LEFT_TOP, "Not yet seen", "ink_title", 0.2, 0.0);
+                ui.ink_label(
+                    &page,
+                    r,
+                    Align2::LEFT_TOP,
+                    "Not yet seen",
+                    "ink_title",
+                    0.2,
+                    0.0,
+                );
                 ui.ink_text(
                     &page,
                     r + vec2(0.0, 56.0),

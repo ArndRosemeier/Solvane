@@ -480,7 +480,7 @@ impl OptionsUi {
         ui.label(
             pos2(left, fixed_y),
             Align2::LEFT_TOP,
-            "Fixed: Escape menu / clear target, ` auto-attack, Ctrl+Enter full screen, right mouse turns, left mouse looks round.",
+            "Fixed: Escape menu / clear target, ` auto-attack, Ctrl+Enter full screen, Ctrl+Shift+F12 cheats, right mouse turns, left mouse looks round.",
             "quiet",
         );
     }

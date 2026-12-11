@@ -267,6 +267,11 @@ pub struct Unit {
     controlled: bool,
     /// Swings its weapon at its target when in reach (players toggle it).
     auto_attack: bool,
+    /// Cheat switches for testing (the game's cheat menu): `aggro_off`
+    /// makes the unit unnoticed like the `unnoticed` tag; `unhurt` takes
+    /// no damage (god mode).
+    aggro_off: bool,
+    unhurt: bool,
     pub metrics: Metrics,
 }
 
@@ -742,6 +747,8 @@ impl<'r> Fight<'r> {
             engaged: self.engage_new,
             controlled: false,
             auto_attack: true,
+            aggro_off: false,
+            unhurt: false,
             metrics: Metrics::default(),
         });
         for u in &mut self.units {
@@ -1006,12 +1013,32 @@ impl<'r> Fight<'r> {
                 .any(|s| s.def.id == tag || s.def.tags.iter().any(|t| t == tag))
     }
 
-    /// Unnoticed (Aggro Off, `UNNOTICED_TAG`): the unit, or its owner.
+    /// Unnoticed (Aggro Off: the cheat switch or `UNNOTICED_TAG`): the
+    /// unit, or its owner.
     pub fn unnoticed(&self, id: UnitId) -> bool {
-        self.has_tag(id, UNNOTICED_TAG)
-            || self.units[id]
-                .owner
-                .is_some_and(|o| self.has_tag(o, UNNOTICED_TAG))
+        let quiet = |u: UnitId| self.units[u].aggro_off || self.has_tag(u, UNNOTICED_TAG);
+        quiet(id) || self.units[id].owner.is_some_and(quiet)
+    }
+
+    /// The Aggro Off switch (a cheat for testing): mobs and animals do not
+    /// notice the unit, never turn on it, and a mob it attacks does not
+    /// fight back. Off again, everything is as before.
+    pub fn set_aggro_off(&mut self, id: UnitId, on: bool) {
+        self.units[id].aggro_off = on;
+    }
+
+    /// Whether the Aggro Off switch is on (not the tag).
+    pub fn aggro_off(&self, id: UnitId) -> bool {
+        self.units[id].aggro_off
+    }
+
+    /// God mode (a cheat for testing): the unit takes no damage at all.
+    pub fn set_unhurt(&mut self, id: UnitId, on: bool) {
+        self.units[id].unhurt = on;
+    }
+
+    pub fn unhurt(&self, id: UnitId) -> bool {
+        self.units[id].unhurt
     }
 
     fn has_cc(&self, id: UnitId, cc: Cc) -> bool {
@@ -1700,7 +1727,7 @@ impl<'r> Fight<'r> {
     /// off at once, no mitigation, shown as a hit of the unit on itself
     /// with `cause` (`Cause::Status("drowning")` reads "Drowning"). It can kill.
     pub fn harm(&mut self, id: UnitId, amount: f32, cause: Cause) {
-        if !self.units[id].alive || amount.is_nan() || amount <= 0.0 {
+        if !self.units[id].alive || amount.is_nan() || amount <= 0.0 || self.units[id].unhurt {
             return;
         }
         let dealt = amount.min(self.units[id].hp.max(0.0));
@@ -2226,6 +2253,10 @@ impl<'r> Fight<'r> {
                 }
             }
             i += 1;
+        }
+        // God mode (cheat): the blow lands and does nothing.
+        if self.units[target].unhurt {
+            dmg = 0.0;
         }
         // Any damage ends a Mez.
         if dmg > 0.0 {

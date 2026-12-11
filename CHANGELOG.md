@@ -2,6 +2,38 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.257 (2026-12-11)
+- **Wonders** (Engine 0.273: living lights and strange minerals): places worth going to for what they look like, not only for loot. Gnollcrag has three of them:
+  - **The Drifting Lights** (ooze grotto): glow-jellies drift and pulse high in the dark. Each one lights the rock it passes.
+  - **The Veined Shrine** (watch shrine): braided green and violet veins run across the walls with a pulse travelling along them. There are broken geodes and lilac crystal clusters on the floor.
+  - **The Cistern of Stars** (cistern vault): a roof of blue glow-worms over the water, and warm wisps that shy from you. One of them drifts off to a hidden corner when you come near.
+- Finding a wonder marks it on the map with its own symbol, gives experience once, and writes it into the new **Wonders of Veridia** book (key U, top bar button). The book has an ink plate and a page of text for each wonder. A wonder you have not found yet shows only as "An unknown wonder" and names the dungeon it hides in.
+- Wonders are data (`data/wonders.json`). Their parts follow the carved rock, so a re-carve moves them with the walls. The delves will place their wonders the same way. See `systems/WONDERS.md`.
+
+## 0.256 (2026-12-11)
+- **Cheat menu on Ctrl+Shift+F12** (Arnd: "a cheat menu ... that has all the GM functions + Level set. Make aggro off a toggle there"). Three pages on the moon-glass skin, see `systems/CHEATS.md`:
+  - Player: Aggro off and God mode switches, the GM powers on the bar, the Gate, Windstride, health and power full, kill the target, set the level (up or down), spawn a mob by bestiary id and level.
+  - World: time of day, weather (regions' own or forced), teleport to map coordinates, reveal the whole map, a frame and video memory overlay.
+  - Logs: the game's console lines, the message feed, this session's hitch.log, the frame and memory numbers.
+- Aggro Off is no longer a GM power, and the GM powers button left the Escape menu.
+
+## 0.255 (2026-12-11)
+- **Gnollcrag after Arnd's walk-through** (thread "Plan Solvane's dungeons"):
+  - **A rope bridge over the ravine** in front of the mouth: planks on two ropes, hand ropes on posts, walkable, the hand ropes keep walkers on it (`bridges` in the dungeon file; checks that both ends stand on the ground and the deck never runs in it).
+  - **A belt lantern** at the hip that swings as you move. It lights itself under the rock and at night (20:00 to 06:00) and goes out again in daylight; `L` turns it on or off by hand until the dark next comes or goes. Nobody gives up a hand for a torch.
+  - **Patrols underground**: three gnoll rounds walk the gorge, the cistern and the kennel on their own floors (`floors` on a dungeon patrol).
+  - **Rock that looks dug**: bedded and jointed walls with clefts, hard lumps and bays, passages that wander and swell, pillars of hard rock left standing in the big chambers (placed by hand where props stand). Tests keep every way open and props and gnolls clear of the pillars. Engine's 1 m voxels still smooth most of it; the cave rock's look is next.
+  - The minimap names the **Gnollcrag Warrens** while you are in it, instead of the region.
+
+## 0.254 (2026-12-11)
+- **Every bridge rests on its banks, by construction**: the bridge by the Gnollcrag Warrens floated 2 to 9 m over its road (the road was graded below the river and the deck was a flat slab at one height). Bridges are now found from the land: the road is raised to clear the water under every part of the deck (ramps at its own grade, carried into any road that joins it), the span runs from where the road leaves the river's cut channel on one side to the other, and the deck follows the road, so its ends are the road. Stone abutments fill the banks under each end, piers stand in the water, and each part has an exact body. A test checks every bridge of the world (`every_bridge_rests_on_its_banks`); `calibration/bridges` shoots any of them, with paint-over targets for the next look pass (arches, cutwaters).
+
+## 0.253 (2026-12-11)
+- **A town's mesh memory really leaves, and painted ground is compressed** (Engine 0.272). On the laptop, about 2 GB of Valenport's mesh pages stayed alive after the town left, held by cached shadow views and draw lists. Those caches are now recorded anew when the mesh pool gives pages back. The painted ground layers (895 MiB on every run) are now stored as BC7, at a quarter of the size. The census gains `gpu_pages_live_mib`, which should match `gpu_geometry_mib`.
+
+## 0.252 (2026-12-11)
+- **Patrols walk instead of jittering their legs** (Arnd: "patrolling gnolls just jitter their legs"): a patrol's places move 20 times a second, and its walkers caught up with each step and stood for a frame, which restarted their walk clip a few times a second. Walkers now keep their place's pace and close any gap on top of it, for every patrol (gnolls, beast packs, humanoid and road patrols). Test `a_patrol_walks_at_an_even_pace_between_its_points` (7% of walking frames stood before, none now, at 60 and 140 fps); patrol camp shots report `patrol_walk_stalls` and check "patrol walkers keep their stride". PC: Redjaw prowlers, a wolf pack, a ranger sweep and a road warden round all at 0 stalls.
+
 ## 0.251 (2026-12-11)
 - **Better-made weapons** (AssetGenerator PR 262): eight weapons are rebuilt with the asset kit's new cut-outs. Both tiers are shipped, and grips and holds are unchanged.
   - The greataxe has two pierced crescent bits with horns. The hand axe and throwing axe have bearded bits with a hooked beard, and the throwing axe is pierced.

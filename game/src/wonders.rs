@@ -168,7 +168,10 @@ impl Room {
         let d = (w.file().pieces.iter())
             .find(|d| d.id == chamber)
             .ok_or_else(|| format!("wonders: {} has no piece {chamber:?}", w.id()))?;
-        let PieceKind::Chamber { at, size, yaw_deg } = &d.kind else {
+        let PieceKind::Chamber {
+            at, size, yaw_deg, ..
+        } = &d.kind
+        else {
             return Err(format!("wonders: {}/{chamber} is not a chamber", w.id()));
         };
         Ok(Room {
@@ -300,13 +303,18 @@ pub fn prepare(file: &WondersFile, warrens: &[Arc<Warren>]) -> Result<PreparedWo
     };
     for pl in &file.places {
         let Some(w) = warrens.iter().find(|w| w.id() == pl.dungeon) else {
-            return Err(format!("wonders: {} is in unknown dungeon {:?}", pl.id, pl.dungeon));
+            return Err(format!(
+                "wonders: {} is in unknown dungeon {:?}",
+                pl.id, pl.dungeon
+            ));
         };
         let kind = &file.kinds[&pl.kind];
         let room = Room::find(w, &pl.chamber)?;
         let mid = room.map([0.0, 0.0]);
         // Over a pool, its water is the floor one sees from.
-        let floor = room.floor(w, mid).max(w.water_level(mid.x, mid.z).unwrap_or(f32::MIN));
+        let floor = room
+            .floor(w, mid)
+            .max(w.water_level(mid.x, mid.z).unwrap_or(f32::MIN));
         out.sites.push(Site {
             id: pl.id.clone(),
             name: pl.name.clone(),
@@ -400,11 +408,11 @@ pub fn prepare(file: &WondersFile, warrens: &[Arc<Warren>]) -> Result<PreparedWo
                                 continue;
                             }
                             let p = room.map([fx, fz]);
-                            let Some(f) = w.floor_below([p.x, room.mid.y + 2.0, p.z], 6.0)
-                            else {
+                            let Some(f) = w.floor_below([p.x, room.mid.y + 2.0, p.z], 6.0) else {
                                 continue;
                             };
-                            if let Some(top) = wall_along(w, Vec3::new(p.x, f + 1.0, p.z), Vec3::Y, 30.0)
+                            if let Some(top) =
+                                wall_along(w, Vec3::new(p.x, f + 1.0, p.z), Vec3::Y, 30.0)
                             {
                                 if let Some((q, n)) = rock_near(w, top) {
                                     if n.y < -0.4 {
@@ -415,7 +423,10 @@ pub fn prepare(file: &WondersFile, warrens: &[Arc<Warren>]) -> Result<PreparedWo
                         }
                     }
                     if points.is_empty() {
-                        return Err(format!("wonders: {}: no roof found for the glow-worms", pl.id));
+                        return Err(format!(
+                            "wonders: {}: no roof found for the glow-worms",
+                            pl.id
+                        ));
                     }
                     let c = GlowCeiling {
                         color: col(*color),
@@ -454,7 +465,8 @@ pub fn prepare(file: &WondersFile, warrens: &[Arc<Warren>]) -> Result<PreparedWo
                         let surface = |p: Vec3| rock_near(w, p);
                         let up = Vec3::new(r() - 0.5, 1.0, r() - 0.5);
                         if let Ok(m) = grow_veins(hit, up, &look, seed + v as u64, &surface) {
-                            out.meshes.push((m, vec![Place::new(0.0, 0.0, 0.0)], Some(look)));
+                            out.meshes
+                                .push((m, vec![Place::new(0.0, 0.0, 0.0)], Some(look)));
                             grown += 1;
                         }
                     }
@@ -516,7 +528,9 @@ pub fn prepare(file: &WondersFile, warrens: &[Arc<Warren>]) -> Result<PreparedWo
                                 Lamp::point(p + Vec3::Y * size_m, look.crystal, 0.6, 4.5)
                                     .shadows(false),
                             );
-                            Place::new(p.x, p.y, p.z).with_yaw_deg(360.0 * r()).with_scale(s)
+                            Place::new(p.x, p.y, p.z)
+                                .with_yaw_deg(360.0 * r())
+                                .with_scale(s)
                         })
                         .collect();
                     out.meshes.push((m, places, None));
@@ -715,7 +729,11 @@ mod tests {
         for s in &p.swarms {
             let sw = s.swarm();
             let w = &warrens[0];
-            assert!(air_in(w, sw.home, 0.3), "swarm home {:?} not in air", sw.home);
+            assert!(
+                air_in(w, sw.home, 0.3),
+                "swarm home {:?} not in air",
+                sw.home
+            );
         }
     }
 
