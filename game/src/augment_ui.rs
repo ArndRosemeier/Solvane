@@ -150,6 +150,9 @@ fn price_of(d: &AugmentDef) -> String {
     if d.price.cost_pct > 0.0 {
         v.push(format!("+{:.0}%", d.price.cost_pct * 100.0));
     }
+    if d.price.regen_pct > 0.0 {
+        v.push(format!("-{:.0}% regen", d.price.regen_pct * 100.0));
+    }
     v.join(" ")
 }
 
@@ -853,6 +856,12 @@ impl AugmentUi {
             }
             if d.price.cost_pct > 0.0 {
                 v.push(format!("+{:.0}% cost", d.price.cost_pct * 100.0));
+            }
+            if d.price.regen_pct > 0.0 {
+                v.push(format!(
+                    "-{:.0}% pool regen while the pet is out",
+                    d.price.regen_pct * 100.0
+                ));
             }
             (v.join(", "), ui.skin().color("gold"))
         };

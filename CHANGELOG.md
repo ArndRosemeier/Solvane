@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.333 (2026-12-12)
+- **Pet spells have their own augments** (Arnd: "casters cast their pet very rarely, so every augment effect that happens only when casting a pet makes no sense"). Summons now take only pet augments, and pet augments fit nothing else. They hold while the pet lives: on the pet (Hardy, Vigorous: health; Keen, Ferocious: damage; Fleet: speed; Frenzied: attack speed; Ironhide: armour and resistances; Savage: critical hits; Taunting: threat) or as a small bonus on the caster while the pet is out (Guarded, Sheltering: less damage taken; Empowering: more damage done). The four free ones come with the levels; the eight others are learned from runes and slow your pool regeneration a little while the pet is out (4 to 5% per rank) instead of adding cast time. Old saves lose the augments that no longer fit a summon and get those points back. 12 new emblems; balance measured in the duel sim (no pet augment above +30%).
+
 ## 0.332 (2026-12-12)
 - **Guild masters list every ability and sell scrolls ahead** (Arnd, like EQ). The trainer window shows all of your class's abilities: known ones, those ready to learn now, and the far-off ones greyed with their level. A far-off ability's scroll (a manual at the Hall of Arms) can be bought at once for the lesson's price; click it in your bags once you reach its level to scribe it, with nothing more to pay. The level-up line reminds you of scrolls you carry.
 

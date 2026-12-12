@@ -1,5 +1,5 @@
 {
-  "note": "Ability augments (Arnd, 2026-12-10; design: https://claude.ai/artifact/4T959zcVS27KaDgi6soTYW). Each level without a new ability or mastery tier gives a point; a point puts one of these on an ability. Neutral ones come with the levels; every priced one must first be learned from its rune (Arnd, 2026-12-12: loot, or rarely bought). Neutral ones are weak and cost nothing; the others add cast time (cast_s) and cost (cost_pct of what the ability costs). Amounts scale with the ability's weight; percentages only with rank. Rules: rules/src/augments.rs.",
+  "note": "Ability augments (Arnd, 2026-12-10; design: https://claude.ai/artifact/4T959zcVS27KaDgi6soTYW). Each level without a new ability or mastery tier gives a point; a point puts one of these on an ability. Neutral ones come with the levels; every priced one must first be learned from its rune (Arnd, 2026-12-12: loot, or rarely bought). Neutral ones are weak and cost nothing; the others add cast time (cast_s) and cost (cost_pct of what the ability costs). Amounts scale with the ability's weight; percentages only with rank. Summons take only pet augments (fits `pet`, Arnd 2026-12-12: a pet is cast rarely): they hold while the pet lives, on the pet or as a small bonus on the caster, and the priced ones slow the caster's pool regen (regen_pct) while the pet is out. Rules: rules/src/augments.rs.",
   "respec": {
     "refund_s": 10,
     "apply_s": 10,
@@ -760,6 +760,310 @@
           }
         ]
       }
+    },
+    {
+      "id": "hardy_bond",
+      "name": "Hardy Bond",
+      "text": "Your pet has 6% more health.",
+      "fits": "pet",
+      "effects": {
+        "statuses": [
+          {
+            "id": "hp",
+            "on": "pet",
+            "toggle": true,
+            "mods": [
+              {
+                "stat": "max_hp_pct",
+                "value": 0.06
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "keen_bond",
+      "name": "Keen Bond",
+      "text": "Your pet deals 4% more damage.",
+      "fits": "pet",
+      "effects": {
+        "statuses": [
+          {
+            "id": "dmg",
+            "on": "pet",
+            "toggle": true,
+            "mods": [
+              {
+                "stat": "damage_done_pct",
+                "value": 0.04
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "fleet_bond",
+      "name": "Fleet Bond",
+      "text": "Your pet runs 10% faster and takes 2% less damage.",
+      "fits": "pet",
+      "effects": {
+        "statuses": [
+          {
+            "id": "run",
+            "on": "pet",
+            "toggle": true,
+            "mods": [
+              {
+                "stat": "move_speed_pct",
+                "value": 0.1
+              },
+              {
+                "stat": "damage_taken_pct",
+                "value": -0.02
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "guarded_bond",
+      "name": "Guarded Bond",
+      "text": "While your pet is out, you take 2% less damage.",
+      "fits": "pet",
+      "effects": {
+        "statuses": [
+          {
+            "id": "guard",
+            "on": "self",
+            "toggle": true,
+            "mods": [
+              {
+                "stat": "damage_taken_pct",
+                "value": -0.02
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "vigorous_bond",
+      "name": "Vigorous Bond",
+      "text": "Your pet has 20% more health and 10% more armour.",
+      "fits": "pet",
+      "price": {
+        "regen_pct": 0.04
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "hp",
+            "on": "pet",
+            "toggle": true,
+            "mods": [
+              {
+                "stat": "max_hp_pct",
+                "value": 0.2
+              },
+              {
+                "stat": "armor_pct",
+                "value": 0.1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ferocious_bond",
+      "name": "Ferocious Bond",
+      "text": "Your pet deals 12% more damage.",
+      "fits": "pet",
+      "price": {
+        "regen_pct": 0.05
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "dmg",
+            "on": "pet",
+            "toggle": true,
+            "mods": [
+              {
+                "stat": "damage_done_pct",
+                "value": 0.12
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "frenzied_bond",
+      "name": "Frenzied Bond",
+      "text": "Your pet attacks 12% faster.",
+      "fits": "pet",
+      "price": {
+        "regen_pct": 0.05
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "haste",
+            "on": "pet",
+            "toggle": true,
+            "mods": [
+              {
+                "stat": "melee_haste",
+                "value": 0.12
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ironhide_bond",
+      "name": "Ironhide Bond",
+      "text": "Your pet has 30% more armour, 30 more resistance to every kind of magic and takes 4% less damage.",
+      "fits": "pet",
+      "price": {
+        "regen_pct": 0.04
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "hide",
+            "on": "pet",
+            "toggle": true,
+            "mods": [
+              {
+                "stat": "armor_pct",
+                "value": 0.3
+              },
+              {
+                "stat": "resist_all",
+                "value": 30
+              },
+              {
+                "stat": "damage_taken_pct",
+                "value": -0.04
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "savage_bond",
+      "name": "Savage Bond",
+      "text": "Your pet's hits are 6% likelier to be critical, and its critical hits 25% stronger.",
+      "fits": "pet",
+      "price": {
+        "regen_pct": 0.04
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "crit",
+            "on": "pet",
+            "toggle": true,
+            "mods": [
+              {
+                "stat": "crit_chance",
+                "value": 0.06
+              },
+              {
+                "stat": "crit_damage",
+                "value": 0.25
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "taunting_bond",
+      "name": "Taunting Bond",
+      "text": "Your pet draws 25% more threat and takes 2% less damage, so foes stay on it.",
+      "fits": "pet",
+      "price": {
+        "regen_pct": 0.04
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "taunt",
+            "on": "pet",
+            "toggle": true,
+            "mods": [
+              {
+                "stat": "threat_pct",
+                "value": 0.25
+              },
+              {
+                "stat": "damage_taken_pct",
+                "value": -0.02
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "empowering_bond",
+      "name": "Empowering Bond",
+      "text": "While your pet is out, you deal 4% more damage.",
+      "fits": "pet",
+      "price": {
+        "regen_pct": 0.05
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "power",
+            "on": "self",
+            "toggle": true,
+            "mods": [
+              {
+                "stat": "damage_done_pct",
+                "value": 0.04
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sheltering_bond",
+      "name": "Sheltering Bond",
+      "text": "While your pet is out, you take 5% less damage and are healed 5% more.",
+      "fits": "pet",
+      "price": {
+        "regen_pct": 0.04
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "shelter",
+            "on": "self",
+            "toggle": true,
+            "mods": [
+              {
+                "stat": "damage_taken_pct",
+                "value": -0.05
+              },
+              {
+                "stat": "healing_taken_pct",
+                "value": 0.05
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "pools": {
@@ -814,7 +1118,19 @@
       "quickening",
       "purifying",
       "umbral",
-      "festering"
+      "festering",
+      "hardy_bond",
+      "keen_bond",
+      "fleet_bond",
+      "guarded_bond",
+      "vigorous_bond",
+      "ferocious_bond",
+      "frenzied_bond",
+      "ironhide_bond",
+      "savage_bond",
+      "taunting_bond",
+      "empowering_bond",
+      "sheltering_bond"
     ],
     "cleric": [
       "hobbling",
@@ -877,7 +1193,19 @@
       "frostbitten",
       "venomous",
       "storm_charged",
-      "renewing"
+      "renewing",
+      "hardy_bond",
+      "keen_bond",
+      "fleet_bond",
+      "guarded_bond",
+      "vigorous_bond",
+      "ferocious_bond",
+      "frenzied_bond",
+      "ironhide_bond",
+      "savage_bond",
+      "taunting_bond",
+      "empowering_bond",
+      "sheltering_bond"
     ],
     "ranger": [
       "hobbling",
@@ -1000,7 +1328,19 @@
       "burning",
       "frostbitten",
       "storm_charged",
-      "renewing"
+      "renewing",
+      "hardy_bond",
+      "keen_bond",
+      "fleet_bond",
+      "guarded_bond",
+      "vigorous_bond",
+      "ferocious_bond",
+      "frenzied_bond",
+      "ironhide_bond",
+      "savage_bond",
+      "taunting_bond",
+      "empowering_bond",
+      "sheltering_bond"
     ],
     "enchanter": [
       "hobbling",
@@ -1017,7 +1357,19 @@
       "invigorating",
       "quickening",
       "purifying",
-      "mind_fraying"
+      "mind_fraying",
+      "hardy_bond",
+      "keen_bond",
+      "fleet_bond",
+      "guarded_bond",
+      "vigorous_bond",
+      "ferocious_bond",
+      "frenzied_bond",
+      "ironhide_bond",
+      "savage_bond",
+      "taunting_bond",
+      "empowering_bond",
+      "sheltering_bond"
     ],
     "necromancer": [
       "hobbling",
@@ -1041,7 +1393,19 @@
       "bracing",
       "resonant",
       "emboldening",
-      "swift_measure"
+      "swift_measure",
+      "hardy_bond",
+      "keen_bond",
+      "fleet_bond",
+      "guarded_bond",
+      "vigorous_bond",
+      "ferocious_bond",
+      "frenzied_bond",
+      "ironhide_bond",
+      "savage_bond",
+      "taunting_bond",
+      "empowering_bond",
+      "sheltering_bond"
     ]
   },
   "runes": {

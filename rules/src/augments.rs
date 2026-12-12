@@ -23,10 +23,13 @@ use std::sync::Arc;
 
 use serde::Deserialize;
 
-use crate::data::{Ability, Amount, Effects, Periodic, Rank, Rarity, Resource, TargetKind};
+use crate::data::{
+    Ability, Amount, Effects, Periodic, Rank, Rarity, Resource, Stat, StatMod, StatusDef,
+    TargetKind, Who,
+};
 use crate::inventory::Goods;
-use crate::rng::Rng;
 use crate::load::{err, LoadError, Rules};
+use crate::rng::Rng;
 use crate::sheet::Sheet;
 
 /// `augments.json`.
@@ -123,6 +126,12 @@ pub enum Fits {
     /// holds while it is on (`amplify`, extra stats on the user), never a
     /// second effect on use, so switching off stays free.
     Toggle,
+    /// Summoning abilities (Arnd, 2026-12-12: a pet is cast rarely, so an
+    /// effect on the cast means nothing). A pet augment holds while the pet
+    /// lives: its statuses `on` `pet` are stat mods on the pet, those `on`
+    /// `self` a small bonus on the caster. Summons take only these, and these
+    /// go only on summons.
+    Pet,
 }
 
 /// The price of one rank, added to the ability.
@@ -133,13 +142,29 @@ pub struct Price {
     pub cast_s: f32,
     /// Fraction added to every cost the ability has (0.2 = 20% dearer).
     pub cost_pct: f32,
+    /// Pet augments only: the caster's pools refill this much slower while
+    /// the pet is out (0.08 = 8% slower). A pet is summoned rarely, so its
+    /// augments are paid while it lives, not when it is cast.
+    pub regen_pct: f32,
 }
 
 impl Price {
     pub fn is_free(&self) -> bool {
-        self.cast_s <= 0.0 && self.cost_pct <= 0.0
+        self.cast_s <= 0.0 && self.cost_pct <= 0.0 && self.regen_pct <= 0.0
     }
 }
+
+/// What a summon's pet augments give while its pet lives (`Sheet::pet_boons`,
+/// by pet kind): toggles on the pet, and toggles on the caster (its bonuses
+/// and the regen price). Every status is `on` `self` of the one who holds it.
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct PetBoon {
+    pub pet: Vec<StatusDef>,
+    pub owner: Vec<StatusDef>,
+}
+
+/// Status ids of pet boons start with this (the caster's come off when the pet goes).
+pub const PET_BOON: &str = "pet_boon_";
 
 /// One entry of the catalogue.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -362,6 +387,7 @@ impl Rules {
             // augment. Its own 'on' keeps the extra effect on the caster.
             Fits::Caster => ab.target != TargetKind::Enemy,
             Fits::Toggle => ab.effects.switch,
+            Fits::Pet => ab.effects.summon.is_some(),
         };
         if !ok {
             return err(format!(
@@ -372,6 +398,12 @@ impl Rules {
         if ab.effects.switch != (def.fits == Fits::Toggle) {
             return err(format!(
                 "augment `{aug}`: on/off powers like `{}` take only toggle augments, and toggle augments only go on them",
+                ab.id
+            ));
+        }
+        if ab.effects.summon.is_some() != (def.fits == Fits::Pet) {
+            return err(format!(
+                "augment `{aug}`: summons like `{}` take only pet augments, and pet augments only go on summons",
                 ab.id
             ));
         }
@@ -402,6 +434,10 @@ impl Rules {
         for p in ranks(picks) {
             self.augment_fits(class, ab, &p.augment)?;
             let def = self.augment(&p.augment)?;
+            if def.fits == Fits::Pet {
+                // Held by the pet while it lives (`pet_boon`), not by the cast.
+                continue;
+            }
             let n = (p.rank - 1) as f32;
             let price = 1.0 + r.price_step * n;
             out.cast += def.price.cast_s * price;
@@ -425,6 +461,94 @@ impl Rules {
             }
         }
         Ok((out, extra))
+    }
+
+    /// What the pet augments among `picks` on summon `ab` give while its pet
+    /// lives: pet mods × the rank's magnitude, caster mods the same, and the
+    /// regen price (× the rank's price) as one more caster toggle.
+    pub fn pet_boon(
+        &self,
+        class: &str,
+        ab: &Ability,
+        picks: &[String],
+    ) -> Result<PetBoon, LoadError> {
+        let r = &self.augments.rank;
+        let mut boon = PetBoon::default();
+        let mut regen = 0.0;
+        for p in ranks(picks) {
+            self.augment_fits(class, ab, &p.augment)?;
+            let def = self.augment(&p.augment)?;
+            if def.fits != Fits::Pet {
+                continue;
+            }
+            let n = (p.rank - 1) as f32;
+            let mag = 1.0 + r.magnitude_step * n;
+            regen += def.price.regen_pct * (1.0 + r.price_step * n);
+            for st in &def.effects.statuses {
+                let mut held = st.clone();
+                held.id = format!("{PET_BOON}{}_{}", def.id, st.id);
+                held.toggle = true;
+                held.duration = 0.0;
+                held.on = Who::Caster;
+                for m in &mut held.mods {
+                    m.value *= mag;
+                    m.per_level *= mag;
+                }
+                match st.on {
+                    Who::Pet => boon.pet.push(held),
+                    _ => boon.owner.push(held),
+                }
+            }
+        }
+        if regen > 0.0 {
+            boon.owner.push(StatusDef {
+                id: format!("{PET_BOON}price"),
+                on: Who::Caster,
+                duration: 0.0,
+                toggle: true,
+                tags: vec![],
+                mods: vec![StatMod {
+                    stat: Stat::RegenPct,
+                    value: -regen,
+                    per_level: 0.0,
+                }],
+                cc: None,
+                periodic: None,
+                absorb: None,
+                upkeep: None,
+                procs: vec![],
+                group: None,
+                max_stacks: 1,
+                break_chance_on_hit: 0.0,
+                resist: None,
+                unresistable: false,
+            });
+        }
+        Ok(boon)
+    }
+
+    /// `picks` without the augments that no longer fit their ability (or the
+    /// class, or are no longer in the catalogue): a save from before a rule
+    /// change (summons took any augment before 0.333) gets those points back.
+    pub fn drop_misfits(&self, class: &str, picks: &Picks) -> Picks {
+        let Ok(cl) = self.class(class) else {
+            return picks.clone();
+        };
+        let mut out = Picks::new();
+        for (ability, ids) in picks {
+            let Some(ab) = cl.abilities.iter().find(|a| &a.id == ability) else {
+                out.insert(ability.clone(), ids.clone());
+                continue;
+            };
+            let kept: Vec<String> = (ids.iter())
+                .filter(|id| self.augment_fits(class, ab, id).is_ok())
+                .cloned()
+                .collect();
+            if !kept.is_empty() {
+                out.insert(ability.clone(), kept);
+            }
+        }
+        out
     }
 
     /// Puts a character's augment picks onto its sheet. Fails on an unknown
@@ -456,6 +580,12 @@ impl Rules {
                 ));
             };
             let (ab, extra) = self.augmented(class, slot, ids, main_pool)?;
+            if let Some(kind) = &slot.effects.summon {
+                let boon = self.pet_boon(class, slot, ids)?;
+                if boon != PetBoon::default() {
+                    sheet.pet_boons.insert(kind.clone(), boon);
+                }
+            }
             *slot = Arc::new(ab);
             sheet
                 .augments
@@ -509,7 +639,40 @@ impl Rules {
                     d.id
                 ));
             }
-            if fx.statuses.iter().any(|s| s.toggle) {
+            if d.fits != Fits::Pet && d.price.regen_pct > 0.0 {
+                return err(format!(
+                    "augments.json: `{}`: only pet augments have a regen price",
+                    d.id
+                ));
+            }
+            if d.fits == Fits::Pet {
+                let pet_ok = d.price.cast_s <= 0.0
+                    && d.price.cost_pct <= 0.0
+                    && fx.damage.is_none()
+                    && fx.heal.is_none()
+                    && fx.resources.is_empty()
+                    && fx.cleanse.is_none()
+                    && fx.threat.is_none()
+                    && fx.cooldowns.is_empty()
+                    && !fx.statuses.is_empty()
+                    && fx.statuses.iter().all(|s| {
+                        matches!(s.on, Who::Pet | Who::Caster)
+                            && s.toggle
+                            && !s.mods.is_empty()
+                            && s.periodic.is_none()
+                            && s.absorb.is_none()
+                            && s.cc.is_none()
+                            && s.upkeep.is_none()
+                            && s.procs.is_empty()
+                    });
+                if !pet_ok {
+                    return err(format!(
+                        "augments.json: pet augment `{}` holds only stat mods `on` `pet` or `self` (toggles), priced in regen_pct alone",
+                        d.id
+                    ));
+                }
+            }
+            if d.fits != Fits::Pet && fx.statuses.iter().any(|s| s.toggle) {
                 return err(format!("augments.json: `{}` puts on a toggle", d.id));
             }
             crate::load::check_effects("augments.json", &d.id, fx, &pets)?;
