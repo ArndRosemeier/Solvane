@@ -710,7 +710,9 @@ mod tests {
 
     #[test]
     fn repeated_magic_keeps_faces_clear_and_does_not_stack_lamps() {
-        use engine::fx::{FxAnchor, FxPhase, FxSigilShape, FxWhat};
+        use engine::fx::{FxAnchor, FxPhase, FxSigilShape, FxSilhouette, FxWhat};
+        let power = table().power(u32::MAX);
+        assert!(power < 2.);
         for entry in std::fs::read_dir(game().join("assets/fx")).unwrap() {
             let path = entry.unwrap().path();
             if path.extension().and_then(|s| s.to_str()) != Some("json") {
@@ -718,8 +720,25 @@ mod tests {
             }
             // Parsing the timeline doesn't decode any audio.
             let fx: Fx = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+            fx.validate()
+                .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
             let name = path.file_stem().unwrap().to_str().unwrap();
+            let mut animated = false;
+            let mut trail = false;
+            let mut particles = 0;
             for layer in &fx.layers {
+                if let FxWhat::Particles(p) = &layer.what {
+                    animated |= matches!(p.silhouette, FxSilhouette::Animated(_));
+                    if layer.phase == FxPhase::Travel && p.rate > 0. {
+                        assert!(p.trail, "{name} should space emissions along the flight");
+                        assert_eq!(layer.at, FxAnchor::Projectile, "{name}");
+                        trail = true;
+                    }
+                    // Count every burst and a full lifetime of each stream,
+                    // allowing Engine's 15% lifetime variation at peak power.
+                    particles += (p.burst as f32 * power).round() as u32
+                        + (p.rate * power * p.lifetime * 1.15).ceil() as u32;
+                }
                 let repeated = name.starts_with("tick_")
                     || (name.starts_with("aura_") && layer.phase == FxPhase::Status);
                 assert!(
@@ -736,9 +755,14 @@ mod tests {
                     );
                 }
             }
+            if fx.speed.is_some_and(|speed| speed > 0.) {
+                assert!(
+                    animated && trail,
+                    "{name} needs an animated projectile trail"
+                );
+                assert!(particles <= 64, "{name} estimates {particles} particles");
+            }
         }
-        let t = table();
-        assert!(t.power(u32::MAX) < 2.);
     }
 
     #[test]

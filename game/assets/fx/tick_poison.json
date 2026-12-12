@@ -2,6 +2,10 @@
   "name": "tick_poison",
   "layers": [
     {"phase": "impact", "at": "target", "duration": 0.25, "fade_in": 0.05, "fade_out": 0.2, "kind": "body", "look": "veins", "amount": [0.42, 0.07], "color": "#8cd040"},
-    {"phase": "impact", "at": "target", "duration": 0.15, "kind": "particles", "burst": 6, "silhouette": "orb", "color": "#9ad040", "end_color": "#4a7020", "size": 0.045, "lifetime": 0.58, "spread": [0.34, 0.25, 0.34], "velocity": [0, 0.47, 0], "jitter": [0.24, 0.31, 0.24], "acceleration": [0, -6, 0], "glow": 1.65, "size_variation": 0.38, "alpha": [0.95, 0.0], "drag": 0.22, "turbulence": 0.47, "size_over_life": "grow_then_fade"}
+    {"phase": "impact", "at": "target", "duration": 0.15, "kind": "particles", "burst": 5,
+     "silhouette": "droplet", "color": "#b0eb3a", "end_color": "#40965a", "size": 0.131, "lifetime": 0.58,
+     "spread": [0.4, 0.21, 0.4], "velocity": [0, 0.79, 0], "jitter": [0.24, 0.31, 0.24],
+     "acceleration": [0, -6, 0], "glow": 1.31, "size_variation": 0.22, "alpha": [0.97, 0.34], "drag": 0.22,
+     "turbulence": 0.26, "size_over_life": "constant", "ring": true}
   ]
 }
