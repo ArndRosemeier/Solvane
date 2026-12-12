@@ -23,6 +23,7 @@
     }
   },
   "air": {
+    "valenport_the_harbor_wards": { "haze": 18.0, "haze_height_m": 600, "distance_scale": 11.0, "ground": [105, 126, 133] },
     "the_ashen_marches": { "haze": 30.0, "haze_height_m": 400, "distance_scale": 15.0, "ground": [96, 92, 84] },
     "the_sundered_coast_shattered_shoals": { "haze": 12.0, "haze_height_m": 300, "distance_scale": 8.0, "ground": [110, 116, 112] },
     "grom_vash_the_red_crags": { "haze": 13.0, "haze_height_m": 1800, "distance_scale": 13.0, "ground": [176, 96, 58] },
@@ -31,11 +32,13 @@
     "duskhollow_fen": { "haze": 34.0, "haze_height_m": 220, "distance_scale": 16.0, "ground": [58, 66, 48] }
   },
   "water": {
+    "valenport_the_harbor_wards": { "absorption": [0.40, 0.065, 0.05], "scatter": [0.006, 0.040, 0.044], "roughness": 0.05, "ripples": 0.85, "ripple_length_m": 7.0, "refraction": 1.0, "foam": 1.2, "caustics": 1.1, "reflections": 1.0 },
     "duskhollow_fen": { "absorption": [2.6, 2.9, 3.8], "scatter": [0.42, 0.33, 0.14], "roughness": 0.06, "ripples": 0.15, "ripple_length_m": 1.5, "refraction": 0.25, "foam": 0.2, "caustics": 0.0, "reflections": 0.35 },
     "pale_rot_grove": { "absorption": [3.0, 3.3, 4.4], "scatter": [0.30, 0.23, 0.10], "roughness": 0.05, "ripples": 0.08, "ripple_length_m": 1.4, "refraction": 0.15, "foam": 0.04, "caustics": 0.0, "reflections": 0.26 },
     "the_sundered_coast_shattered_shoals": { "absorption": [0.42, 0.07, 0.05], "scatter": [0.012, 0.055, 0.05], "roughness": 0.12, "ripples": 2.2, "ripple_length_m": 14.0, "refraction": 0.8, "foam": 2.5, "caustics": 0.6, "reflections": 0.75 }
   },
   "grade_shift": {
+    "valenport_the_harbor_wards": { "temperature": -0.15, "shadows": [0.94, 1.0, 1.08] },
     "the_ashen_marches": { "exposure": -0.15, "temperature": -0.4, "saturation": 0.55, "contrast": 0.95, "shadows": [0.96, 0.98, 1.03], "highlights": [0.96, 0.98, 1.02] },
     "the_sundered_coast_shattered_shoals": { "exposure": -0.1, "temperature": -0.45, "saturation": 0.75, "contrast": 1.0, "shadows": [0.95, 0.98, 1.04], "highlights": [0.97, 0.99, 1.02] },
     "duskhollow_fen": { "exposure": -0.3, "temperature": -0.5, "saturation": 0.72, "contrast": 0.9, "shadows": [0.92, 0.98, 1.06], "highlights": [0.94, 0.98, 1.04] }
@@ -46,6 +49,6 @@
   },
   "moons": [
     {"id": "vespera", "note": "Vespera, the whole moon (01 §2.1): a pale pearl-gold disc with dark basalt seas; governs the tides. A month of world days (35 hours of play) from new to new.", "size": 1.55, "period_days": 29.5, "phase": 0.42, "tilt_deg": -8.0, "brightness": 0.75, "shine": 2.0, "color": [236, 226, 200]},
-    {"id": "pale_crown", "note": "The Pale Crown (01 §2.1, 05 §2.1): Orelis's cracked core, the Heart-Shard, at the apex of a silver-white ribbon of its debris that arches over Veridia horizon to horizon, faint by day. Cool silver-ivory (#DCE4F2), never neon. An inner moon: it runs through its phases in a week of world days.", "size": 1.3, "period_days": 7.0, "phase": 0.55, "tilt_deg": -38.0, "brightness": 1.0, "shine": 1.8, "color": [220, 228, 242], "cracks": 0.75, "debris": [1.0, 10.0]}
+    {"id": "pale_crown", "note": "The Pale Crown (01 §2.1, 05 §2.1): Orelis's cracked core, the Heart-Shard, at the apex of a silver-white ribbon of its debris that arches over Veridia horizon to horizon, faint by day. Cool silver-ivory (#DCE4F2), never neon. The inner moon runs through its phases in a week of world days. It looks larger than distant Vespera. Doubling the apparent diameter from 1.3 to 2.6 with a quarter the brightness and four times the shine preserves moonlight on the land and the brightness of the disc.", "size": 2.6, "period_days": 7.0, "phase": 0.55, "tilt_deg": -38.0, "brightness": 0.25, "shine": 7.2, "color": [220, 228, 242], "cracks": 0.75, "debris": [1.0, 10.0]}
   ]
 }
