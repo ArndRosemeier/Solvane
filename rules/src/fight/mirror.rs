@@ -209,14 +209,11 @@ impl Fight<'_> {
         }
     }
 
-    /// A summoned pet as the host made it (a guest's copy): `kind` from its
-    /// owner's level and power, beside the owner.
+    /// Build the same unit on both sides. The active link on the owner
+    /// comes separately from the summon or the owner's mirror (old pets
+    /// can still occupy dead slots in the snapshot).
     pub fn add_pet_mirror(&mut self, owner: UnitId, kind: &str) -> Result<UnitId, String> {
-        let mut sheet = self
-            .rules
-            .pet_sheet(kind, self.units[owner].sheet.level)
-            .map_err(|e| format!("pet {kind}: {e}"))?;
-        crate::sheet::apply_power(&mut sheet, self.units[owner].sheet.power);
+        let sheet = self.summon_sheet(owner, kind)?;
         let side = self.units[owner].side;
         let pos = self.units[owner].pos;
         let id = self.add_unit_at(sheet, side, pos);

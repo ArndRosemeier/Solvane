@@ -122,6 +122,9 @@ pub struct CharacterSave {
     pub place: Option<Whereabouts>,
     /// Where it gets up after dying.
     pub bind: Option<Whereabouts>,
+    /// Template of the living summon to restore at full health on login.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pet: Option<String>,
     /// Where it fell last and has not yet recovered (`death.json`): while
     /// it stands, the character is Tether-Fractured.
     #[serde(default)]
@@ -336,6 +339,7 @@ impl Rules {
             home_world: n.world.clone(),
             place: None,
             bind: None,
+            pet: None,
             gravestone: None,
             untrained: Default::default(),
             played_s: 0.0,
