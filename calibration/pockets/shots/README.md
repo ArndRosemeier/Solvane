@@ -52,4 +52,8 @@ the drain mouth's ground reads dry, tiny landmarks at Mist Ferry and the Goblin 
 SOLVANE_MUTE=1 CONT_VIEW=pocket_tour CONT_POCKETS=drain_mouth,smugglers_steps CONT_HOUR=15.5 CONT_HERO_FRAMES=40 \
   python3 ../Engine/tools/verify.py continent --manifest-path Cargo.toml --width 1376 --height 768 --frames 80 --shots 40,80
 ```
+`<id>_walk.jpg`: walking height close to the centre (`CONT_HERO_STOP=3`), for the litter rules (pebbles, small
+stones, sticks and bones per pocket, `litter()` in the generator: granite_block/boulder at 0.05..0.28, logs stretched
+to sticks, `bone_pile` at 0.35..0.6).
+
 Cloud renders need about 14 GB: add a 12 GB swapfile or the run is killed.
