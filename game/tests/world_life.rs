@@ -135,7 +135,11 @@ fn the_worlds_camps_fit_their_region_and_its_levels() {
             if a.window.is_some() || b.window.is_some() {
                 continue;
             }
-            let least = if a.starter || b.starter { ring_gap() } else { 40.0 };
+            let least = if a.starter || b.starter {
+                ring_gap()
+            } else {
+                40.0
+            };
             assert!(d >= least, "{} and {} are only {d:.0} m apart", a.id, b.id);
         }
     }
@@ -651,7 +655,9 @@ fn start_towns_have_dense_low_level_rings() {
     .unwrap();
     let inner = rings["inner_m"].as_f64().unwrap() as f32;
     // The last band's reach past the ring's inner edge.
-    let reach = rings["bands"].as_array().unwrap().last().unwrap()["to_m"].as_f64().unwrap() as f32;
+    let reach = rings["bands"].as_array().unwrap().last().unwrap()["to_m"]
+        .as_f64()
+        .unwrap() as f32;
     let top = rings["levels"][1].as_f64().unwrap() as u32;
     let mut towns: Vec<&str> = starts["peoples"]
         .as_object()
@@ -710,7 +716,10 @@ fn start_towns_have_dense_low_level_rings() {
             .iter()
             .filter(|c| d(c.at) < from + first && c.mobs.len() == 1 && c.mobs[0].level == 1)
             .count();
-        assert!(gate_singles >= 25, "{town}: only {gate_singles} level 1 singles by the gate");
+        assert!(
+            gate_singles >= 25,
+            "{town}: only {gate_singles} level 1 singles by the gate"
+        );
         // Its roamers walk the ring, out only part of the time.
         let roamers: Vec<&Camp> = life
             .camps
@@ -722,7 +731,10 @@ fn start_towns_have_dense_low_level_rings() {
             let [every, out, _] = c.window.unwrap();
             assert!(out < every, "{}: out all the time", c.id);
             let route = &c.patrol.as_ref().unwrap().route;
-            let length: f32 = route.windows(2).map(|w| (w[0][0] - w[1][0]).hypot(w[0][1] - w[1][1])).sum();
+            let length: f32 = route
+                .windows(2)
+                .map(|w| (w[0][0] - w[1][0]).hypot(w[0][1] - w[1][1]))
+                .sum();
             assert!(length >= 400.0, "{}: a walk of only {length:.0} m", c.id);
             for q in route {
                 let at = [c.at[0] + q[0], c.at[1] + q[1]];

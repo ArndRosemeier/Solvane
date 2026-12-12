@@ -462,7 +462,10 @@ impl LifeData {
                     ));
                 }
                 if !(l.weight > 0.0) {
-                    story_why.push(format!("starter_rings.json {town}: {} weight > 0", l.recipe));
+                    story_why.push(format!(
+                        "starter_rings.json {town}: {} weight > 0",
+                        l.recipe
+                    ));
                 }
                 for t in l.active.iter().flatten() {
                     if !crate::places::TIMES.contains(&t.as_str()) {
