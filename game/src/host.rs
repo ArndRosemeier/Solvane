@@ -2131,8 +2131,7 @@ impl Host {
                 pulls.push((mob, pu));
             }
         }
-        // Anyone in combat pulls their camp, and their family of the same
-        // faction close by (ai.json social).
+        // A camp fights together. Kin at another camp help if nearby (ai.json social).
         for m in self.mobs.values() {
             let u = self.fight.unit(m.unit);
             if u.alive() && u.engaged() && !m.returning {
@@ -2152,7 +2151,6 @@ impl Host {
                 // A wild animal fights alone: its kind runs (the game sees to it).
                 continue;
             }
-            let family = self.fight.unit(mob).sheet().tags.clone();
             for o in self.mobs.values() {
                 let ou = self.fight.unit(o.unit);
                 if o.unit == mob
@@ -2164,14 +2162,17 @@ impl Host {
                 {
                     continue;
                 }
-                let kin = o.creature == me.creature
-                    || (ou
-                        .sheet()
-                        .tags
-                        .iter()
-                        .any(|t| t.starts_with("faction_") && family.contains(t))
-                        && o.camp == me.camp);
-                if o.camp == me.camp || (kin && flat(o.feet, me.feet) <= link) {
+                // A den can lie directly under another wolf pack. Only
+                // count nearby kin reachable across open air underground.
+                if o.camp == me.camp
+                    || (o.creature == me.creature
+                        && if me.underground || o.underground {
+                            self.fight.distance(mob, o.unit) <= link
+                                && self.fight.sees(mob, o.unit)
+                        } else {
+                            flat(o.feet, me.feet) <= link
+                        })
+                {
                     out.push((o.unit, who));
                 }
             }
@@ -3012,6 +3013,42 @@ mod tests {
                 f[2] += o.velocity[2] * dt;
                 h.report_mob(u, f, false);
             }
+        }
+    }
+
+    #[test]
+    fn a_hollow_pack_cannot_pull_its_kin_through_the_roof_or_rock() {
+        struct Rock;
+        impl Space for Rock {
+            fn distance(&self, a: Pos, b: Pos) -> f32 {
+                OpenGround.distance(a, b)
+            }
+            fn sees(&self, a: Pos, b: Pos) -> bool {
+                (a[0] < 0.) == (b[0] < 0.)
+            }
+        }
+        let mut h = Host::new(rules(), Rock, "Hollow", vec![]);
+        // The player is beyond notice range. Only the social link can pull.
+        let who = h.join("Ava", [60., 0., 0.], 0.);
+        let pull = h.player(who).unwrap().unit;
+        for (camp, at) in [
+            [1., -12., 0.],  // caller
+            [1., 0., 0.],    // directly overhead
+            [-1., -12., 0.], // behind stone
+            [3., -12., 0.],  // beside the caller
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let unit = h.spawn_mob("grey_timber_wolf", 6, at, 0., camp, 0).unwrap();
+            h.mobs.get_mut(&unit).unwrap().underground = at[1] < 0.;
+            if camp == 0 {
+                h.fight.aggro(unit, pull);
+            }
+        }
+        h.notice();
+        for m in h.mobs() {
+            assert_eq!(h.fight.unit(m.unit).engaged(), matches!(m.camp, 0 | 3));
         }
     }
 
