@@ -1,6 +1,9 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.345 (2026-12-12)
+- **Shared shaders.** The title, character creator and spell rifts reuse identical shader programs while keeping their own colours and animation. Engine 0.310 also keeps lamps lit in rooms seen through doorways. (#339)
+
 ## 0.344 (2026-12-12)
 - **Pineward and the Watch-Road.** Fir trunks carry the treetop porches, with gilt carved eaves, ivy on the high spans and fern banks below. Broken granite and pines frame the road into Gnollcrag. (#336)
 - **Valenport.** Sailmakers' shades continue along the promenade. Engine 0.308 gives the Pale Crown sunlit impact rims and fractured rock. Frame timings now show exposure readback waits separately from queue submission. (#335)
