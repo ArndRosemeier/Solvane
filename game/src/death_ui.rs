@@ -40,7 +40,7 @@ impl DeathUi {
         } else {
             "A gravestone marks where you fell.".to_string()
         };
-        let raise = if host.players().count() > 1 {
+        let raise = if host.in_party() {
             "A friend's resurrection can still raise you here."
         } else {
             "Release to wake at your bind point."

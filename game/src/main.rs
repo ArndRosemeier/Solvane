@@ -2475,6 +2475,17 @@ fn prepare_play(
         .as_ref()
         .map_or_else(|| "Lorenzo".to_string(), |c| c.name.clone());
     let options = |name: &str| net::host_options(rules, version(), front::WORLD, name);
+    // A temporary travelling companion in an otherwise solo game. Prepare
+    // the character here, before the frame loop, just like a visiting player.
+    let companion = in_process && !demo && !front_demo
+        && setting("SOLVANE_COMPANION").is_some_and(|v| v.eq_ignore_ascii_case("bram"));
+    let mut local_friend = if in_process && (coop_demo || companion) {
+        let level = if coop_demo { 10 } else { host.player(who).expect("host").kit.level };
+        Some((demo_character(rules, "Bram", "warrior", level)?, stand_in()))
+    } else {
+        None
+    };
+    let mut party_ui = solvane_game::party_ui::PartyUi::default();
     let code_file = setting("SOLVANE_COOP_CODE_FILE");
     // Other players' bodies.
     let mut others = Others::new(
@@ -2689,7 +2700,7 @@ fn prepare_play(
             version(),
             c,
         )))
-    } else if coop_demo && in_process {
+    } else if local_friend.is_some() {
         Session::Hosting(Box::new(HostSide::open(
             net::memory_hub(&relay, &my_name),
             options(&my_name),
@@ -2797,6 +2808,7 @@ fn prepare_play(
                     solvane_game::glog!("solvane: in-process host: {n:?}");
                 }
             }
+            Some(Peer::Guest(_)) if companion && paused && rules.session.pause.solo => {}
             Some(Peer::Guest(bg)) => {
                 for n in bg.step(frame.dt, |x, z| continent.height(x, z), &make) {
                     solvane_game::glog!("solvane: in-process friend: {n:?}");
@@ -2810,23 +2822,24 @@ fn prepare_play(
         for n in notices {
             match n {
                 Notice::Opened { code } => {
-                    combat_hud.say(
-                        format!("Friends can join your world with the code {code}"),
-                        "gold",
-                    );
-                    if let Some(f) = &code_file {
+                    if !companion {
+                        combat_hud.say(
+                            format!("Friends can join your world with the code {code}"),
+                            "gold",
+                        );
+                    }
+                    if let Some(f) = code_file.as_ref().filter(|_| !companion) {
                         if let Err(e) = std::fs::write(f, &code) {
                             return Err(bad(format!("SOLVANE_COOP_CODE_FILE {f}: {e}")));
                         }
                     }
-                    if coop_demo && in_process && peer.is_none() {
-                        let c = demo_character(rules, "Bram", "warrior", 10)?;
+                    if let Some((c, copy)) = local_friend.take() {
                         peer = Some(Peer::Guest(Box::new(net::BotGuest::join(
-                            net::memory_hub(&relay, "Bram"),
+                            net::memory_hub(&relay, &c.name),
                             &code,
                             version(),
                             c,
-                            stand_in(),
+                            copy,
                         ))));
                     }
                     solvane_game::glog!("solvane: the world is open to friends, code {code}");
@@ -3075,17 +3088,23 @@ fn prepare_play(
         // Escape goes to the topmost window first (it closes itself: loot,
         // trade, a player trade, books, the map, the cheat menu ...); only
         // an Escape no window took is the game's.
-        let esc = frame.ui.escape_for_game();
+        let party = !demo && session.active() && host.in_party();
+        let show_chat = party && !paused && !inv_ui.open && !map_ui.open && !cheat_ui.open;
+        let chatting = party_ui.keys(
+            frame,
+            show_chat && host.player(who).is_some_and(|p| p.dead_since.is_none()),
+        );
+        let esc = !chatting && frame.ui.escape_for_game();
         let targeting = view::combat(&host, who).is_some_and(|v| v.target.is_some());
         // Ctrl+Shift+F12 opens the cheat menu.
-        if !demo {
+        if !demo && !chatting {
             cheat_ui.keys(frame);
         }
         if character.is_some() && esc && (paused || !targeting) {
             paused = !paused;
         }
-        // Co-op never pauses (session.json pause).
-        let frozen = paused && rules.session.pause.solo && !session.active();
+        // A local companion pauses with its player. Remote friends never pause.
+        let frozen = paused && rules.session.pause.solo && (!session.active() || companion);
         let sim_steps = if frozen { 0 } else { frame.sim.steps };
         if !frozen {
             played_s += frame.dt as f64;
@@ -3141,13 +3160,15 @@ fn prepare_play(
         }
         // The day and hour are on the minimap's plaque (world_map.rs).
         // Co-op: the code friends join with, and who is here.
+        let chat_hint = if party { "   Enter to chat" } else { "" };
         let coop_line = match &session {
+            Session::Hosting(_) if companion => Some(format!("Local party{chat_hint}")),
             Session::Hosting(hs) => hs.code().map(|c| {
                 let n = hs.guests().len();
                 let max = rules.session.party.max_players.saturating_sub(1);
-                format!("Co-op code {c}   {n} of {max} friends here")
+                format!("Co-op code {c}   {n} of {max} friends here{chat_hint}")
             }),
-            Session::Guest(_) => Some("Guest in a friend's world".to_string()),
+            Session::Guest(_) => Some(format!("Guest in a friend's world{chat_hint}")),
             Session::Solo => None,
         };
         if let Some(line) = coop_line {
@@ -3281,7 +3302,7 @@ fn prepare_play(
         sounds.mix(world, &levels);
         soundtrack.set_level(levels.soundtrack);
         bard_music.set_level(levels.bard);
-        if !demo && !paused {
+        if !demo && !paused && !chatting {
             let me_xz = world.world_transform(me)?.w_axis.truncate();
             map_ui.keys(frame, [me_xz.x, me_xz.z], keys.get(Action::Map));
             inv_ui.keys(
@@ -3390,9 +3411,12 @@ fn prepare_play(
         // Where a left click landed this frame (resolved once the bodies are known).
         let mut click_at: Option<Vec2> = None;
         if !demo && !paused {
+            // Still send key releases if the player opened chat while moving.
+            let empty = chatting.then(Input::default);
+            let input = empty.as_ref().unwrap_or(&frame.input);
             let yaw = host.player(who).map_or(0.0, |p| p.yaw_deg);
             for i in controls.intents(
-                &frame.input,
+                input,
                 frame.dt,
                 yaw,
                 &mut cam,
@@ -3403,14 +3427,14 @@ fn prepare_play(
                 session.act(&mut host, who, i);
             }
             click_at = click.update(
-                frame.input.mouse_clicked(MouseButton::Left),
-                frame.input.mouse_down(MouseButton::Left),
-                frame.input.mouse_down(MouseButton::Right),
-                frame.input.cursor(),
+                input.mouse_clicked(MouseButton::Left),
+                input.mouse_down(MouseButton::Left),
+                input.mouse_down(MouseButton::Right),
+                input.cursor(),
                 frame.dt,
             );
             let (fight_keys, h) =
-                combat_intents(&frame.input, frame.ui.escape_for_game(), &bar_ids, auto_attack, &keys);
+                combat_intents(input, esc, &bar_ids, auto_attack, &keys);
             held = h;
             // While the bars are being arranged, their keys cast nothing.
             let fight_keys: Vec<Intent> = fight_keys
@@ -4094,6 +4118,7 @@ fn prepare_play(
         // when the blow lands.
         let events = host.take_events();
         for e in &events {
+            party_ui.on_event(&e.event, now);
             if let Some(c) = swim_check.as_mut() {
                 c.saw(&e.event, who);
             }
@@ -4512,7 +4537,7 @@ fn prepare_play(
             let feet = world.world_transform(me)?.w_axis.truncate();
             let under_rock = continent.dungeon_at(feet.x, feet.z).is_some()
                 && feet.y < continent.height(feet.x, feet.z) - 1.0;
-            let toggle = !paused
+            let toggle = !paused && !chatting
                 && !frame.ui.ctx().wants_keyboard_input()
                 && frame.input.pressed(keys.get(Action::Lantern));
             let hour = SkyClock::sky_of(&rules.world, clock_s).0;
@@ -4877,6 +4902,11 @@ fn prepare_play(
                 inv_ui.open = true;
             }
         }
+        if show_chat && !paused {
+            if let Some(intent) = party_ui.draw(frame, &menu_skin) {
+                session.act(&mut host, who, intent);
+            }
+        }
         // The minimap over the HUD, or the map screen instead of it.
         if !inv_ui.open && !face_shot {
             let party: Vec<[f32; 2]> = host
@@ -4930,7 +4960,7 @@ fn prepare_play(
             }
         }
         // G opens the GM's Gate, like its place on the bar.
-        if !demo && !paused && portal_menu.is_none() && frame.ui.windows_open() == 0 {
+        if !demo && !paused && !chatting && portal_menu.is_none() && frame.ui.windows_open() == 0 {
             let typing = frame.ui.ctx().wants_keyboard_input();
             let gate_on = (slot_ids.iter()).find(|id| gate_spells.contains(*id));
             if let (Some(id), true, false) =
@@ -5900,6 +5930,7 @@ fn prepare_play(
             if paused {
                 let line = match &session {
                     Session::Solo => None,
+                    Session::Hosting(_) if companion => Some("Local party with Bram".to_string()),
                     Session::Hosting(hs) => Some(match hs.code() {
                         Some(c) => format!("Friends join with the code {c}"),
                         None => "Opening the world to friends...".to_string(),

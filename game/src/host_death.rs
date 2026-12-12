@@ -146,7 +146,7 @@ impl Host {
     pub(super) fn death_tick(&mut self, now: f32) {
         let wait = self.rules.release_wait();
         let all_fell =
-            self.players.len() > 1 && self.players.values().all(|p| p.dead_since.is_some());
+            self.in_party() && self.players.values().all(|p| p.dead_since.is_some());
         let release: Vec<PlayerId> = self
             .players
             .iter()

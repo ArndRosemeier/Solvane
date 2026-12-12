@@ -296,6 +296,12 @@ impl Refused {
 /// Something that happened, for animation, sound, the log and the HUD.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Event {
+    /// Name at send time, even if the seat has since changed hands.
+    PartyChat {
+        who: PlayerId,
+        name: String,
+        text: String,
+    },
     Joined {
         who: PlayerId,
         name: String,
@@ -758,6 +764,8 @@ pub struct Host {
     events: Vec<Stamped>,
     /// Every event since the start, for the HUD's recent lines.
     recent: Vec<Stamped>,
+    /// At most one message per seat per tick. Mutate only via Host::apply_intent.
+    last_chat: BTreeMap<PlayerId, u64>,
     log: Vec<Logged>,
     seed: u64,
     /// What loot rolls start from (the game seed unless a demo sets it).
@@ -848,6 +856,7 @@ impl Host {
             tick: 0,
             events: vec![],
             recent: vec![],
+            last_chat: BTreeMap::new(),
             log: vec![],
             seed: 0x0501_7A4E,
             loot_seed: 0x0501_7A4E,
@@ -1294,6 +1303,11 @@ impl Host {
         self.players.iter().map(|(k, v)| (*k, v))
     }
 
+    /// One co-op session forms a single party as soon as a second player joins.
+    pub fn in_party(&self) -> bool {
+        self.players.len() > 1
+    }
+
     /// The player whose unit this is.
     pub fn player_of(&self, unit: UnitId) -> Option<PlayerId> {
         self.players
@@ -1309,11 +1323,18 @@ impl Host {
 
     /// Apply one intent. Every player action goes through here.
     pub fn apply_intent(&mut self, who: PlayerId, intent: Intent) {
-        self.log.push(Logged {
-            tick: self.tick,
-            who,
-            intent: intent.clone(),
-        });
+        // Conversation belongs to the live party, outside the replay log.
+        if matches!(intent, Intent::PartyChat(_)) {
+            if self.mirror || !self.in_party() || self.last_chat.get(&who) == Some(&self.tick) {
+                return;
+            }
+        } else {
+            self.log.push(Logged {
+                tick: self.tick,
+                who,
+                intent: intent.clone(),
+            });
+        }
         let Some(p) = self.players.get_mut(&who) else {
             self.emit(Event::Refused {
                 who,
@@ -1323,6 +1344,13 @@ impl Host {
         };
         let unit = p.unit;
         match intent {
+            Intent::PartyChat(text) => {
+                if let Some(text) = crate::party_chat::message(&text) {
+                    let name = p.name.clone();
+                    self.last_chat.insert(who, self.tick);
+                    self.emit(Event::PartyChat { who, name, text });
+                }
+            }
             Intent::Move { forward, right } => {
                 p.forward = clean(forward);
                 p.right = clean(right);
