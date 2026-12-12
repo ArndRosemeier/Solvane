@@ -93,6 +93,8 @@ pub mod solids_check;
 pub mod sounds;
 pub mod soundtrack;
 pub mod space;
+pub mod spell_card;
+pub mod spell_text;
 pub mod swim_check;
 pub mod target_mark;
 pub mod title;

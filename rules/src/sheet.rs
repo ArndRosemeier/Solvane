@@ -737,6 +737,63 @@ pub enum Side {
 
 /// Puts a side's flat multipliers on a sheet: health now, damage and
 /// healing where the fight deals them (`Fight::deal`, `Fight::heal`).
+/// What `a` comes to for a user of `sheet` whose average weapon hit is
+/// `avg_hit` and whose spell (or, for a heal, spell plus healing) power is
+/// `power`. The one formula: `Fight` passes the numbers with buffs in,
+/// [`Rules::amount_for`] the sheet's own (spell descriptions).
+pub fn amount_value(
+    c: &Combat,
+    sheet: &Sheet,
+    avg_hit: f32,
+    power: f32,
+    receiver_max_hp: f32,
+    a: &Amount,
+    heal: bool,
+) -> f32 {
+    let lv = sheet.level as f32;
+    let mut v = a.flat;
+    if a.weapon != 0.0 {
+        v += a.weapon * avg_hit;
+    }
+    if a.spell != 0.0 {
+        let reference = if heal {
+            c.heal_reference.at(lv)
+        } else {
+            c.spell_reference.at(lv)
+        };
+        let scale = if heal { c.hp_scale } else { c.sp_scale };
+        v += a.spell * (reference * sheet.spell_scale + power * scale) * sheet.spellcraft;
+    }
+    if a.max_hp_pct != 0.0 {
+        v += a.max_hp_pct * receiver_max_hp;
+    }
+    v
+}
+
+impl Rules {
+    /// One average weapon hit of `sheet` as it stands (no buffs).
+    pub fn avg_weapon_hit(&self, sheet: &Sheet) -> f32 {
+        (sheet.weapon_dps + sheet.attack_power / self.combat.ap_per_dps)
+            * sheet.delay
+            * sheet.weapon_skill
+    }
+
+    /// What `a` comes to for `sheet` as it stands, without buffs or
+    /// attribute bonuses from statuses: the number a spell description
+    /// shows. `receiver_max_hp` counts for `max_hp_pct` parts.
+    pub fn amount_for(&self, sheet: &Sheet, a: &Amount, heal: bool, receiver_max_hp: f32) -> f32 {
+        amount_value(
+            &self.combat,
+            sheet,
+            self.avg_weapon_hit(sheet),
+            sheet.spell_power,
+            receiver_max_hp,
+            a,
+            heal,
+        )
+    }
+}
+
 pub fn apply_power(s: &mut Sheet, p: Power) {
     s.max_hp *= p.hp;
     s.power = p;

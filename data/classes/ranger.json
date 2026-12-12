@@ -255,6 +255,7 @@
     },
     {
       "id": "master_tracking",
+      "note": "Track: Directional compass radar revealing mobs/bosses/stealthers (200 m). Camo: Outdoor invisibility for scouting & ambush.",
       "name": "Master Tracking & Camouflage",
       "level": 12,
       "costs": [
@@ -270,6 +271,7 @@
     },
     {
       "id": "harmony_of_the_wild",
+      "note": "Outdoor AoE pacify (10 m) preventing nearby pack-mates from assisting on pull.",
       "name": "Harmony of the Wild",
       "level": 20,
       "costs": [

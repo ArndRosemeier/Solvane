@@ -383,6 +383,7 @@
     },
     {
       "id": "dire_charm",
+      "note": "Enslaves a non-boss creature (≤ PlayerLv + 1) for 90s (+25% damage while Hasted!). Displays a clear 5s warning chime before break.",
       "name": "Dire Charm",
       "level": 28,
       "costs": [
@@ -399,6 +400,7 @@
     },
     {
       "id": "racial_illusion",
+      "note": "Transforms Enchanter (or party at Lv 46) into any of Solvane's 10 Peoples + grants +250 temporary Faction Diplomacy standing!",
       "name": "Racial Illusion & Alliance",
       "level": 34,
       "costs": [

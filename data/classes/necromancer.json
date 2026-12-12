@@ -323,6 +323,7 @@
     },
     {
       "id": "dominate_hollowed",
+      "note": "Undead Mez (35s) OR Undead Charm (90s): makes Duskhollow Keep and Vault of the Pale Conclave the Necromancer's personal playground.",
       "name": "Dominate Hollowed",
       "level": 30,
       "costs": [
@@ -339,6 +340,7 @@
     },
     {
       "id": "mana_twitch",
+      "note": "Funnels 10% Max Mana directly into an allied healer or caster (turning the Necromancer's Lich pool into a group mana battery!).",
       "name": "Mana Twitch",
       "level": 36,
       "costs": [
@@ -355,6 +357,7 @@
     },
     {
       "id": "summon_remains",
+      "note": "Pulls a fallen ally's (or own) Echo-Gravestone from anywhere in the same dungeon (or within 1 km in the open) straight to the Necromancer's feet for immediate looting/Rez.",
       "name": "Summon Remains",
       "level": 42,
       "costs": [

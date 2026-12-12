@@ -5669,6 +5669,7 @@ fn prepare_play(
                 busy: (p.respec.as_ref())
                     .map(|r| (r.ability.as_str(), (r.done_at - t).max(0.0), r.seconds)),
                 fighting: host.fight().unit(p.unit).engaged(),
+                sheet: Some(host.fight().unit(p.unit).sheet()),
             };
             let mut intents = aug_ui.draw(frame, &v);
             if !aug_ui.open {
