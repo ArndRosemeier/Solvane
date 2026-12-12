@@ -99,6 +99,7 @@ level 10 (`Kit::default()`), muted, on default settings, keeping no options or s
 | `swim` | Put on a beach before deep water: walk in, swim out, dive, come up, swim back. | `swim_check.rs` |
 | `climb` | Put before the nearest tall wall (house, town wall, cliff): climb up, then down. | `climb_check.rs` |
 | `death` | Walks a few metres east, falls (cheat Die), lies with the release panel up, releases, wakes at the bind point, runs back to the gravestone and recovers it. | `death_check.rs` |
+| `harbour` | Walk from Valenport market through the gate, up the ramp, out along each pier and back. Allow 14,000 frames. Require `harbour_complete` and green movement and floor checks. | `harbour_check.rs` |
 | `hollow` | Walk into a starter dungeon and back with aggro off. Set `SOLVANE_HOLLOW` to an id in `data/world/veridia/hollows.json` (default `saltwick_cut`). Allow 2,700 frames. Check `hollow_phase` reaches 2, with both crossing checks green. |
 | `summon` | Cast the selected summon at its unlock level. Run at least 420 frames to check that it appears beside the caster. | `pets.rs` |
 | `spells` | [Spell effects](#spell-effects) on a scout. Add `SOLVANE_FX_REEL=1` for the full library and overlap test. | `spell_check.rs` |

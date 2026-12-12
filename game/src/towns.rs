@@ -226,6 +226,8 @@ struct MapTown {
 pub struct MapTowns {
     land: Arc<Continent>,
     towns: Vec<MapTown>,
+    // Mutate only via MapTowns::new. Most body queries are far from a port.
+    ports: Vec<usize>,
     // Mutate only via MapTowns::pineward on a planning or loading thread.
     pineward: OnceLock<Option<crate::pineward::Grove>>,
 }
@@ -233,7 +235,7 @@ pub struct MapTowns {
 impl MapTowns {
     pub fn new(land: Arc<Continent>) -> MapTowns {
         let flat = |_: f64, _: f64| 0.0;
-        let towns = land
+        let towns: Vec<_> = land
             .map
             .places
             .iter()
@@ -251,7 +253,13 @@ impl MapTowns {
                 }
             })
             .collect();
+        let ports = towns
+            .iter()
+            .enumerate()
+            .filter_map(|(k, t)| land.map.places[t.place].harbour.is_some().then_some(k))
+            .collect();
         MapTowns {
+            ports,
             land,
             towns,
             pineward: OnceLock::new(),
@@ -297,9 +305,45 @@ impl MapTowns {
         Some((from, to, g.approach().1))
     }
 
+    /// During play only read plans published by the town or tile worker.
+    /// Loading a saved position may also be the first visit to the town.
+    fn harbour_floor(&self, [x, y, z]: [f32; 3], loading: bool) -> Option<f32> {
+        self.ports.iter().find_map(|&k| {
+            let t = &self.towns[k];
+            let p = &self.land.map.places[t.place];
+            if (x - p.at[0]).abs().max((z - p.at[1]).abs()) > t.reach {
+                return None;
+            }
+            if loading && t.planned.get().is_none() {
+                self.planned(k)?;
+            }
+            let town = t.planned.get()?.as_ref()?;
+            let h = town.plan.harbour.as_ref()?;
+            let deck = h.floor(x.into(), z.into())? as f32;
+            // Keep a swimmer beneath an open pier there. Old saves can be
+            // inside solid stone where the promenade used to lack a floor.
+            if y < deck - 0.6
+                && !engine::settlement::geom2::point_in_poly(&h.quay, x.into(), z.into())
+            {
+                return None;
+            }
+            Some(deck.max(self.land.height(x, z)))
+        })
+    }
+
     /// Never wait for the background town planner while playing.
-    pub(crate) fn raised_floor(&self, feet: [f32; 3]) -> Option<f32> {
-        self.pineward.get()?.as_ref()?.floor(feet)
+    fn raised_floor(&self, feet: [f32; 3]) -> Option<f32> {
+        self.pineward
+            .get()
+            .and_then(Option::as_ref)
+            .and_then(|g| g.floor(feet))
+            .or_else(|| self.harbour_floor(feet, false))
+    }
+
+    /// The same height for placing, moving and checking bodies.
+    pub fn body_y(&self, [x, y, z]: [f32; 3], tall: f32) -> f32 {
+        self.raised_floor([x, y, z])
+            .unwrap_or_else(|| crate::dungeon::body_y(&self.land, x, z, y, tall))
     }
 
     pub fn ground_under(&self, [x, y, z]: [f32; 3]) -> f32 {
@@ -313,7 +357,8 @@ impl MapTowns {
         if self.near_pineward(at, at) {
             self.pineward();
         }
-        self.ground_under(feet)
+        self.harbour_floor(feet, true)
+            .unwrap_or_else(|| self.ground_under(feet))
     }
 
     /// The `k`th town, planned on the continent's ground and water.
@@ -1317,6 +1362,16 @@ mod tests {
         assert_eq!(door.at.z, b.cz as f32);
         let lintel = (b.floor_y + ground.y0 + gap.t1) as f32;
         assert!((door.at.y + door.height - lintel).abs() < 0.001);
+    }
+
+    #[test]
+    fn body_placement_uses_prepared_town_floors() {
+        for src in [include_str!("main.rs"), include_str!("pets.rs")] {
+            assert!(src.contains(".body_y("));
+            assert!(!src.contains("dungeon::body_y("));
+        }
+        let space = include_str!("space.rs");
+        assert!(space.contains("self.towns.body_y(pos, 1.7)"));
     }
 
     #[test]

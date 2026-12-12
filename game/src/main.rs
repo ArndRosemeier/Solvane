@@ -24,6 +24,7 @@
 mod companions;
 mod pets;
 mod spell_check;
+mod harbour_check;
 mod hollow_check;
 use engine::prelude::*;
 use engine::ui_skin::ButtonKind;
@@ -2174,6 +2175,12 @@ fn prepare_play(
         start.yaw_deg = walk.yaw;
         start_floor = None;
     }
+    let mut harbour_walk = (setting("SOLVANE_DEMO").as_deref() == Some("harbour"))
+        .then(|| harbour_check::Walk::new(&map_towns)).transpose()?;
+    if let Some(walk) = &harbour_walk {
+        (start.at, start.yaw_deg) = walk.start();
+        start_floor = None;
+    }
     startup_mark("start spot");
     let feet0 = Vec3::new(
         start.at[0],
@@ -2935,7 +2942,7 @@ fn prepare_play(
             Some(Peer::Guests(group)) => for bg in group.iter_mut() {
                 for n in bg.walk(frame.dt, |from, velocity, dt| {
                     let (mut at, _) = land::walk_body(world, Vec3::from_array(from), velocity, dt, land::BODY_RADIUS_M);
-                    at.y = solvane_game::dungeon::body_y(&continent, at.x, at.z, from[1], 1.7);
+                    at.y = map_towns.body_y([at.x, from[1], at.z], 1.7);
                     if (at.y - from[1]).abs() > 0.65 { from } else { at.to_array() }
                 }, &make) {
                     solvane_game::glog!("solvane: in-process friend: {n:?}");
@@ -3266,6 +3273,7 @@ fn prepare_play(
             }
             if demo
                 && hollow_walk.is_none()
+                && harbour_walk.is_none()
                 && !spell_demo
                 && !summon_demo
                 && !items_demo
@@ -4079,13 +4087,7 @@ fn prepare_play(
                 // On the land, on a dungeon's floor or afloat, as when it moves.
                 let at = Vec3::new(
                     m.feet[0],
-                    solvane_game::dungeon::body_y(
-                        &continent,
-                        m.feet[0],
-                        m.feet[2],
-                        m.feet[1],
-                        cm.height_m,
-                    ),
+                    map_towns.body_y(m.feet, cm.height_m),
                     m.feet[2],
                 );
                 let e = world.spawn_animated_shared(
@@ -4141,7 +4143,7 @@ fn prepare_play(
             if f.x != mb.feet.x || f.z != mb.feet.z || o.teleport.is_some() {
                 // On the ground; in deep water it swims after you, back and head out.
                 let tall = creature_models.models[&mb.model].height_m;
-                f.y = solvane_game::dungeon::body_y(&continent, f.x, f.z, f.y, tall);
+                f.y = map_towns.body_y(f.to_array(), tall);
             }
             mb.feet = f;
             let scale = creature_models.models[&mb.model].scale;
@@ -4195,7 +4197,7 @@ fn prepare_play(
 
         parts.mark(world, "mobs");
         let pet_dt = if frozen { 0.0 } else { frame.dt };
-        if let Some(line) = pets.draw(world, &host, &creature_models, &continent, pet_dt, my_unit)? {
+        if let Some(line) = pets.draw(world, &host, &creature_models, &map_towns, pet_dt, my_unit)? {
             combat_hud.say(line, "gold");
         }
         if let Some(script) = summoning.as_mut() {
@@ -4319,6 +4321,11 @@ fn prepare_play(
                     quest_ui.show_faction(id);
                     faction_opened = true;
                 }
+            }
+        }
+        if let Some(walk) = &mut harbour_walk {
+            if !arrival.waiting() {
+                walk.step(world, &mut host, who, frame.dt);
             }
         }
         if let Some(walk) = &mut hollow_walk {
@@ -6043,7 +6050,7 @@ fn prepare_play(
             // Where the land, a dungeon's floor or the water holds it (the
             // height the mob loop puts it at).
             let tall = creature_models.models[&b.model].height_m;
-            let want = solvane_game::dungeon::body_y(&continent, p.x, p.z, p.y, tall);
+            let want = map_towns.body_y(p.to_array(), tall);
             let on_land = (p.y - want).abs() < 0.3;
             if !on_land && !mob_gap_told {
                 // The first one that went wrong, for the verify report.
