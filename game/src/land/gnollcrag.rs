@@ -57,8 +57,8 @@ fn shoulders(w: &Warren, mut visit: impl FnMut(&'static str, u64, Place, f32)) {
         (29.0, -1.0, "ponderosa", 0.96),
         (44.0, 1.0, "ponderosa", 1.06),
         (50.0, -1.0, "ponderosa", 0.84),
-        (61.5, 1.0, "pine", 0.67),
-        (69.0, -1.0, "pine", 0.79),
+        (61.5, 1.0, "pine", 0.94),
+        (69.0, -1.0, "pine_stump", 1.07),
     ]
     .into_iter()
     .enumerate()
