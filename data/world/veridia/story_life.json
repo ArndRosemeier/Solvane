@@ -78,6 +78,244 @@
         "chance": 0.4,
         "off_m": 12
       }
+    ],
+    "drain_mouth": [
+      {
+        "recipe": "rat_pack",
+        "off_m": 20
+      },
+      {
+        "recipe": "drain_skeletons",
+        "chance": 0.6,
+        "active": [
+          "night"
+        ],
+        "off_m": 14
+      }
+    ],
+    "smugglers_steps": [
+      {
+        "recipe": "cliff_bandit_lurkers",
+        "chance": 0.7,
+        "off_m": 18
+      }
+    ],
+    "mariners_barrow_field": [
+      {
+        "recipe": "barrow_skeletons",
+        "active": [
+          "dusk",
+          "night"
+        ],
+        "off_m": 46
+      },
+      {
+        "recipe": "grave_wisps",
+        "active": [
+          "night"
+        ],
+        "off_m": 30
+      }
+    ],
+    "bandits_chine": [
+      {
+        "recipe": "cliff_bandit_hideout",
+        "off_m": 26
+      }
+    ],
+    "harpy_ledges": [
+      {
+        "recipe": "harpy_matriarch_roost",
+        "off_m": 8
+      }
+    ],
+    "briar_hollow_thicket": [
+      {
+        "recipe": "spriggan_thicket",
+        "off_m": 24
+      },
+      {
+        "recipe": "sprite_ring",
+        "chance": 0.7,
+        "active": [
+          "dusk",
+          "night"
+        ],
+        "off_m": 6
+      }
+    ],
+    "mill_pond_reeds": [
+      {
+        "recipe": "snapping_turtle",
+        "off_m": 10
+      }
+    ],
+    "barrow_hill": [
+      {
+        "recipe": "bog_skeletons",
+        "active": [
+          "dusk",
+          "night"
+        ],
+        "off_m": 22
+      }
+    ],
+    "goblin_scrap_heap": [
+      {
+        "recipe": "goblin_scavengers",
+        "off_m": 14
+      }
+    ],
+    "split_tooth_ravine": [
+      {
+        "recipe": "young_griffin_perch",
+        "off_m": 24
+      },
+      {
+        "recipe": "black_bear_foraging",
+        "chance": 0.7,
+        "off_m": 20
+      }
+    ],
+    "spider_hollow": [
+      {
+        "recipe": "forest_spider_lair",
+        "off_m": 26
+      },
+      {
+        "recipe": "red_spider_lair",
+        "chance": 0.4,
+        "off_m": 34
+      }
+    ],
+    "highland_shrine": [
+      {
+        "recipe": "highland_spirits",
+        "active": [
+          "night"
+        ],
+        "off_m": 12
+      }
+    ],
+    "red_briar_bandit_fort": [
+      {
+        "recipe": "red_briar_camp",
+        "off_m": 12
+      }
+    ],
+    "crocodile_bend": [
+      {
+        "recipe": "crocodile_bank",
+        "off_m": 12
+      }
+    ],
+    "giants_path": [
+      {
+        "recipe": "hill_giant",
+        "chance": 0.8,
+        "off_m": 20
+      }
+    ],
+    "mist_ferry": [
+      {
+        "recipe": "mist_wraiths",
+        "active": [
+          "dusk",
+          "night"
+        ],
+        "off_m": 8
+      }
+    ],
+    "hyena_gulch": [
+      {
+        "recipe": "hyena_matriarch_den",
+        "chance": 0.35,
+        "off_m": 30
+      }
+    ],
+    "red_scrub_flats": [
+      {
+        "recipe": "canyon_scorpions",
+        "off_m": 20
+      },
+      {
+        "recipe": "warthog_sounder",
+        "active": [
+          "dawn",
+          "dusk"
+        ],
+        "off_m": 40
+      }
+    ],
+    "canyon_cairns": [
+      {
+        "recipe": "bleached_skeletons",
+        "off_m": 16
+      }
+    ],
+    "drake_nest": [
+      {
+        "recipe": "drake_hatchlings",
+        "off_m": 6
+      }
+    ],
+    "blood_fang_outcamp": [
+      {
+        "recipe": "blood_fang_outcamp",
+        "off_m": 10
+      }
+    ],
+    "bone_cairn_ridge": [
+      {
+        "recipe": "stone_basilisk",
+        "off_m": 28
+      },
+      {
+        "recipe": "manticore_perch",
+        "chance": 0.4,
+        "off_m": 36
+      },
+      {
+        "recipe": "cyclops_brute",
+        "chance": 0.25,
+        "off_m": 48
+      }
+    ],
+    "oasis_outskirts": [
+      {
+        "recipe": "lion_pride",
+        "active": [
+          "dusk",
+          "night"
+        ],
+        "off_m": 30
+      },
+      {
+        "recipe": "iron_tusk_outriders",
+        "active": [
+          "day",
+          "dawn",
+          "dusk"
+        ],
+        "off_m": 20
+      }
+    ],
+    "dust_devil_pan": [
+      {
+        "recipe": "dust_devils",
+        "off_m": 12
+      }
+    ],
+    "contested_pillar": [
+      {
+        "recipe": "iron_tusk_outriders",
+        "off_m": 24
+      },
+      {
+        "recipe": "blood_fang_war_party",
+        "chance": 0.6,
+        "off_m": 24
+      }
     ]
   }
 }

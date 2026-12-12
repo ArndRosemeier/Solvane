@@ -39,43 +39,54 @@ fn all_pockets_are_dry_clear_scenic_and_non_overlapping() {
     let (c, pockets) = veridia_with_pockets();
     assert_eq!(
         pockets.pockets.len(),
-        14,
-        "expected 6 hero pockets + 8 frontier/roadside vignettes"
+        39,
+        "expected 6 hero pockets + 8 frontier/roadside vignettes + 25 composed story pockets"
     );
     let hero_count = pockets
         .pockets
         .iter()
         .filter(|p| p.spec.discoverable)
         .count();
-    assert_eq!(hero_count, 6, "expected 6 discoverable hero pockets");
+    assert_eq!(hero_count, 31, "expected 31 discoverable pockets");
 
+    // Every problem at once, not the first only.
+    let mut fails: Vec<String> = Vec::new();
+    macro_rules! check {
+        ($ok:expr, $($msg:tt)+) => {
+            if !$ok {
+                fails.push(format!($($msg)+));
+            }
+        };
+    }
     for (i, p) in pockets.pockets.iter().enumerate() {
         let [x, z] = p.spec.at;
         let reach = p.spec.radius_m * p.spec.aspect.max(1.0);
         // Outside suncoast_patch.
-        assert!(
+        check!(
             c.patch_at(x, z).is_none() && c.outside_patch(x, z) > reach + 10.0,
             "{}: too close to suncoast_patch (outside={:.1}, reach={reach:.1})",
             p.spec.id,
             c.outside_patch(x, z)
         );
-        // Dry and inland.
-        assert!(
-            c.coast_distance(x, z) > reach + 25.0,
+        let by = p.spec.by.as_deref();
+        // Dry and inland (unless it sits by the coast or the water on purpose).
+        check!(
+            by.is_some() || c.coast_distance(x, z) > reach + 25.0,
             "{}: too close to coast ({:.1} m)",
             p.spec.id,
             c.coast_distance(x, z)
         );
         let h = c.height(x, z);
-        assert!(
+        check!(
             c.water_level(x, z).is_none() && h > 2.0,
             "{}: not dry land at ({x}, {z}) (h={h:.1}, water={:?})",
             p.spec.id,
             c.water_level(x, z)
         );
-        // Clear of rivers & lakes.
+        // Clear of rivers & lakes (a bank pocket only keeps off the water itself).
         if let Some(r) = c.river_at(x, z) {
-            assert!(
+            let reach = if by == Some("water") { 0.0 } else { reach };
+            check!(
                 r.distance > r.width_m * 0.5 + reach + 8.0,
                 "{}: overlaps river (dist={:.1}, need > {:.1})",
                 p.spec.id,
@@ -84,9 +95,10 @@ fn all_pockets_are_dry_clear_scenic_and_non_overlapping() {
             );
         }
         for l in &c.lakes {
-            assert!(
+            check!(
                 !inside(&l.outline, [x, z])
-                    && polyline_distance(&l.outline, [x, z], true) > reach + 15.0,
+                    && (by == Some("water")
+                        || polyline_distance(&l.outline, [x, z], true) > reach + 15.0),
                 "{}: overlaps lake {}",
                 p.spec.id,
                 l.id
@@ -99,7 +111,7 @@ fn all_pockets_are_dry_clear_scenic_and_non_overlapping() {
             } else {
                 r.width_m * 0.5 + 8.0
             };
-            assert!(
+            check!(
                 r.distance > min_clear,
                 "{}: too close to road (dist={:.1}, need > {min_clear:.1})",
                 p.spec.id,
@@ -111,7 +123,7 @@ fn all_pockets_are_dry_clear_scenic_and_non_overlapping() {
             if matches!(place.kind.as_str(), "settlement" | "dungeon") {
                 let fp = place.footprint_m.unwrap_or(50.0);
                 let d = (x - place.at[0]).hypot(z - place.at[1]);
-                assert!(
+                check!(
                     d > fp + reach + 10.0,
                     "{}: overlaps {} (d={d:.1}, need > {:.1})",
                     p.spec.id,
@@ -130,8 +142,9 @@ fn all_pockets_are_dry_clear_scenic_and_non_overlapping() {
         ]
         .into_iter()
         .fold(0.0f32, f32::max);
-        assert!(
-            edge_slope < 0.70 && center_slope < 0.70,
+        check!(
+            // A cliff or cove pocket has the drop at its edge on purpose.
+            (edge_slope < 0.70 || matches!(by, Some("coast" | "steep"))) && center_slope < 0.70,
             "{}: terrain slope too steep (center={center_slope:.2}, edge={edge_slope:.2}, h={h:.1}) at ({x}, {z})",
             p.spec.id
         );
@@ -139,7 +152,7 @@ fn all_pockets_are_dry_clear_scenic_and_non_overlapping() {
         for other in &pockets.pockets[i + 1..] {
             let d = (x - other.spec.at[0]).hypot(z - other.spec.at[1]);
             let need = reach + other.spec.radius_m * other.spec.aspect.max(1.0) + 12.0;
-            assert!(
+            check!(
                 d > need,
                 "{} and {} overlap (d={d:.1}, need > {need:.1})",
                 p.spec.id,
@@ -147,6 +160,12 @@ fn all_pockets_are_dry_clear_scenic_and_non_overlapping() {
             );
         }
     }
+    assert!(
+        fails.is_empty(),
+        "{} problems:\n{}",
+        fails.len(),
+        fails.join("\n")
+    );
 }
 
 #[test]

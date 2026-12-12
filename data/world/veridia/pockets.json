@@ -435,6 +435,1409 @@
         "body": "A fluted Silver Concord marble drum half-sunk in roadside moss, its bronze dowel socket still intact. Local stonemasons chipped their initials into the lee face centuries after the road arch fell.",
         "discovery_xp": 0.0
       }
+    },
+    {
+      "id": "drain_mouth",
+      "name": "The Drain Mouth",
+      "kind": "composed",
+      "at": [-2462, -1266],
+      "radius_m": 16,
+      "aspect": 1.0,
+      "yaw_deg": 200,
+      "seed": 61300,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "moss_hollow",
+        "paint_strength": 0.8,
+        "clear_trees_m": 18,
+        "suppress_grass": 0.3,
+        "suppress_wild": 0.4,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Rusted Grate",
+        "title": "The Drain Mouth",
+        "body": "An Age II drain still breathes cold air out of the bank below the harbour wards. The grate was cut years ago; the rats come and go as they please, and lantern-men say something pale moves in the dark beyond the second bend.",
+        "discovery_xp": 40.0
+      },
+      "parts": [{"kind": "spring", "at": [0, -7], "radius_m": 6.0}],
+      "dress": [
+        {
+          "what": "prop:aqueduct_drain_mouth",
+          "at": [0, 4],
+          "yaw_deg": 180,
+          "scale": [1.25, 1.25],
+          "sink_m": 0.15,
+          "solid": [1.8, 1.4, 1.2]
+        },
+        {
+          "what": "lod:mossy_boulder",
+          "at": [0, 3],
+          "ring": [3.5, 6],
+          "arc_deg": [-80, 80],
+          "count": 6,
+          "scale": [0.5, 1.0],
+          "stretch": [1.2, 0.7, 1.0],
+          "sink_m": 0.3,
+          "tint": [170, 172, 160]
+        },
+        { "what": "lod:reed", "at": [0, -7], "ring": [3, 7], "count": 14, "scale": [0.7, 1.2] },
+        { "what": "prop:bone_pile", "at": [2.5, 1], "scale": [0.7, 0.8] },
+        { "what": "lod:fern", "at": [0, 0], "ring": [5, 12], "count": 14, "scale": [0.8, 1.3] },
+        {
+          "what": "prop:crate_prop",
+          "at": [-3, 0.5],
+          "scale": [0.8, 0.8],
+          "yaw_deg": 25,
+          "tilt_deg": 8
+        }
+      ],
+      "anchor": [-2.5, -1]
+    },
+    {
+      "id": "smugglers_steps",
+      "name": "Smugglers' Steps",
+      "kind": "composed",
+      "at": [-2574, 586],
+      "radius_m": 14,
+      "aspect": 1.0,
+      "yaw_deg": 250,
+      "seed": 61301,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "gravel",
+        "paint_strength": 0.75,
+        "clear_trees_m": 16,
+        "suppress_grass": 0.3,
+        "suppress_wild": 0.3,
+        "suppress_cliffs": true
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Tarred Crates",
+        "title": "Smugglers' Steps",
+        "body": "Steps cut into the cliff go down to a cove the harbour-master pretends not to know. The crates at the top are tarred against the spray and stamped with marks no Valenport guild owns.",
+        "discovery_xp": 40.0
+      },
+      "parts": [{"kind": "outcrop", "at": [6, 2], "radius_m": 8.0}],
+      "dress": [
+        {
+          "what": "prop:stone_cliff_stairs",
+          "at": [0, -2],
+          "yaw_deg": 180,
+          "scale": [1.4, 1.4],
+          "sink_m": 0.2,
+          "solid": [1.4, 1.0, 2.2]
+        },
+        {
+          "what": "prop:crate_prop",
+          "at": [-3, 2],
+          "ring": [0, 1.5],
+          "count": 3,
+          "scale": [0.8, 1.0],
+          "tilt_deg": 6
+        },
+        {
+          "what": "prop:barrel",
+          "at": [-4.5, 0],
+          "ring": [0, 1.2],
+          "count": 2,
+          "scale": [0.9, 1.0]
+        },
+        {
+          "what": "prop:waypost_lantern",
+          "at": [2.2, 1.5],
+          "yaw_deg": 0,
+          "lamp": { "color": [255, 190, 120], "intensity": 1.4, "range_m": 7.0, "height_m": 1.6 }
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [6, 11],
+          "count": 9,
+          "scale": [0.6, 1.3],
+          "tilt_deg": 12,
+          "sink_m": 0.35,
+          "tint": [236, 232, 222]
+        }
+      ],
+      "anchor": [-3, 3],
+      "by": "coast"
+    },
+    {
+      "id": "mariners_barrow_field",
+      "name": "Old Mariner's Barrow Field",
+      "kind": "composed",
+      "at": [550, 1000],
+      "radius_m": 62,
+      "aspect": 1.0,
+      "yaw_deg": 30,
+      "seed": 61302,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "trodden",
+        "paint_strength": 0.4,
+        "clear_trees_m": 0.0,
+        "suppress_grass": 0.1,
+        "suppress_wild": 0.2,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Mariner's Cairn",
+        "title": "Old Mariner's Barrow Field",
+        "body": "Three grass-backed barrows round a cairn of sea-worn stones. The Mariners buried their captains facing the water; after dusk the downs folk keep their sheep well clear.",
+        "discovery_xp": 40.0
+      },
+      "parts": [
+        { "kind": "barrow", "at": [-38, 10], "radius_m": 14.0 },
+        { "kind": "barrow", "at": [30, 24], "radius_m": 12.0 },
+        { "kind": "barrow", "at": [8, -36], "radius_m": 13.0 },
+        { "kind": "cairn", "at": [0, 0], "radius_m": 5.0 }
+      ],
+      "dress": [
+        { "what": "prop:stone_cairn", "at": [0, 0], "scale": [1.2, 1.2] },
+        {
+          "what": "lod:granite_slab",
+          "at": [0, 0],
+          "ring": [8, 14],
+          "count": 7,
+          "scale": [0.6, 1.0],
+          "face": "in",
+          "tilt_deg": 8,
+          "sink_m": 0.25,
+          "tint": [236, 232, 222]
+        },
+        {
+          "what": "prop:crypt_lantern",
+          "at": [1.5, 1.5],
+          "scale": [0.9, 0.9],
+          "lamp": { "color": [200, 220, 255], "intensity": 0.9, "range_m": 6.0, "height_m": 0.6 }
+        }
+      ],
+      "anchor": [2, 2]
+    },
+    {
+      "id": "bandits_chine",
+      "name": "The Bandit's Chine",
+      "kind": "composed",
+      "at": [-369, 1679],
+      "radius_m": 22,
+      "aspect": 1.0,
+      "yaw_deg": 160,
+      "seed": 61303,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "trodden",
+        "paint_strength": 0.6,
+        "clear_trees_m": 24,
+        "suppress_grass": 0.3,
+        "suppress_wild": 0.4,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Rag-Tied Stake",
+        "title": "The Bandit's Chine",
+        "body": "A steep cut runs down to the sea between chalk shoulders. The cliff bandits watch the coast road from its head and drop out of sight before a patrol is half way across the downs.",
+        "discovery_xp": 40.0
+      },
+      "parts": [
+        { "kind": "gully", "at": [0, 0], "radius_m": 34.0, "width_m": 9.0 },
+        { "kind": "bandit_hide", "at": [10, -10], "radius_m": 12.0 }
+      ],
+      "dress": [
+        { "what": "prop:tent_canvas", "at": [9, -9], "yaw_deg": 200, "scale": [1.0, 1.0] },
+        {
+          "what": "prop:campfire_ring",
+          "at": [5, -6],
+          "scale": [1, 1],
+          "lamp": { "color": [255, 150, 80], "intensity": 1.6, "range_m": 8.0, "height_m": 0.5 }
+        },
+        {
+          "what": "prop:rag_stake",
+          "at": [-4, 14],
+          "ring": [0, 2],
+          "count": 2,
+          "scale": [1, 1.1]
+        },
+        {
+          "what": "prop:crate_prop",
+          "at": [12, -4],
+          "ring": [0, 2],
+          "count": 3,
+          "scale": [0.8, 1.0],
+          "tilt_deg": 6
+        }
+      ],
+      "anchor": [7, -4],
+      "by": "coast"
+    },
+    {
+      "id": "harpy_ledges",
+      "name": "Harpy Ledges",
+      "kind": "composed",
+      "at": [-495, 1293],
+      "radius_m": 26,
+      "aspect": 1.0,
+      "yaw_deg": 320,
+      "seed": 61304,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "gravel",
+        "paint_strength": 0.6,
+        "clear_trees_m": 20,
+        "suppress_grass": 0.3,
+        "suppress_wild": 0.4,
+        "suppress_cliffs": true
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Picked Bones",
+        "title": "Harpy Ledges",
+        "body": "Chalk ledges white with droppings. The harpies of the sea cliffs roost here between hunts, and their matriarch screams down any shepherd who comes within a stone's throw.",
+        "discovery_xp": 40.0
+      },
+      "parts": [
+        { "kind": "tor", "at": [0, 0], "radius_m": 18.0 },
+        { "kind": "outcrop", "at": [16, 10], "radius_m": 9.0 }
+      ],
+      "dress": [
+        {
+          "what": "prop:roost_nest",
+          "at": [0, 0],
+          "ring": [3, 8],
+          "count": 4,
+          "scale": [0.9, 1.2]
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [5, 12],
+          "count": 4,
+          "scale": [0.6, 0.9]
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [10, 18],
+          "count": 10,
+          "scale": [0.7, 1.5],
+          "tilt_deg": 14,
+          "sink_m": 0.4,
+          "tint": [236, 232, 222]
+        }
+      ],
+      "anchor": [0, 14]
+    },
+    {
+      "id": "briar_hollow_thicket",
+      "name": "Briar-Hollow Thicket",
+      "kind": "composed",
+      "at": [1051, -926],
+      "radius_m": 40,
+      "aspect": 1.0,
+      "yaw_deg": 60,
+      "seed": 61305,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "moss_hollow",
+        "paint_strength": 0.6,
+        "clear_trees_m": 0.0,
+        "suppress_grass": 0.2,
+        "suppress_wild": 0.1,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Sprite Ring",
+        "title": "Briar-Hollow Thicket",
+        "body": "Bramble walls taller than a rider close round a mossy hollow. Rings of toadstools come and go overnight, and the Brambleford children are told the thorns move when nobody looks.",
+        "discovery_xp": 40.0
+      },
+      "parts": [
+        { "kind": "thicket", "at": [-14, 6], "radius_m": 16.0, "den": true },
+        { "kind": "thicket", "at": [16, -8], "radius_m": 14.0 },
+        { "kind": "glade", "at": [0, 0], "radius_m": 16.0 }
+      ],
+      "dress": [
+        {
+          "what": "prop:meadow_wildflowers",
+          "at": [0, 0],
+          "ring": [0, 8],
+          "count": 8,
+          "scale": [0.8, 1.2]
+        },
+        {
+          "what": "lod:mossy_stump",
+          "at": [0, 0],
+          "ring": [6, 12],
+          "count": 4,
+          "scale": [0.9, 1.2]
+        },
+        { "what": "lod:mossy_log", "at": [3, -4], "scale": [1.0, 1.0] },
+        { "what": "lod:fern", "at": [0, 0], "ring": [8, 20], "count": 20, "scale": [0.8, 1.4] }
+      ],
+      "anchor": [2, -2]
+    },
+    {
+      "id": "mill_pond_reeds",
+      "name": "The Mill-Pond Reeds",
+      "kind": "composed",
+      "at": [1467, -1761],
+      "radius_m": 18,
+      "aspect": 1.0,
+      "yaw_deg": 90,
+      "seed": 61306,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "moss_hollow",
+        "paint_strength": 0.7,
+        "clear_trees_m": 0.0,
+        "suppress_grass": 0.2,
+        "suppress_wild": 0.2,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Old Footboards",
+        "title": "The Mill-Pond Reeds",
+        "body": "A still pond backed up from the old mill leat, thick with reeds. Something down there takes ducklings, and the miller's lad lost a boot and nearly a foot to it.",
+        "discovery_xp": 40.0
+      },
+      "parts": [{"kind": "pond", "at": [0, 0], "radius_m": 12.0}],
+      "dress": [
+        { "what": "lod:reed", "at": [0, 0], "ring": [9, 14], "count": 30, "scale": [0.8, 1.3] },
+        { "what": "lod:mossy_log", "at": [10, -4], "scale": [0.9, 0.9], "yaw_deg": 40 },
+        { "what": "prop:plank_footbridge", "at": [0, 13], "yaw_deg": 90, "scale": [0.9, 0.9] },
+        {
+          "what": "lod:mossy_boulder",
+          "at": [0, 0],
+          "ring": [12, 16],
+          "count": 6,
+          "scale": [0.4, 0.8],
+          "sink_m": 0.3
+        }
+      ],
+      "anchor": [0, 15],
+      "by": "water"
+    },
+    {
+      "id": "barrow_hill",
+      "name": "Barrow-Hill",
+      "kind": "composed",
+      "at": [-294, -1020],
+      "radius_m": 24,
+      "aspect": 1.0,
+      "yaw_deg": 0,
+      "seed": 61307,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "trodden",
+        "paint_strength": 0.35,
+        "clear_trees_m": 0.0,
+        "suppress_grass": 0.1,
+        "suppress_wild": 0.0,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Broken Kerb",
+        "title": "Barrow-Hill",
+        "body": "An overgrown barrow older than the vale's hedges. The kerb stones have mostly been carted off for walls; what is left is stained dark, as if the hill had once stood in a bog.",
+        "discovery_xp": 40.0
+      },
+      "parts": [
+        { "kind": "barrow", "at": [0, 0], "radius_m": 18.0 },
+        { "kind": "thicket", "at": [16, 12], "radius_m": 9.0 },
+        { "kind": "wall_stub", "at": [-15, -10], "radius_m": 10.0 }
+      ],
+      "dress": [
+        {
+          "what": "lod:granite_slab",
+          "at": [0, 0],
+          "ring": [12, 16],
+          "count": 8,
+          "scale": [0.6, 1.0],
+          "face": "in",
+          "tilt_deg": 10,
+          "sink_m": 0.3,
+          "tint": [176, 180, 168]
+        },
+        {
+          "what": "prop:crypt_lantern",
+          "at": [0, 13],
+          "scale": [0.9, 0.9],
+          "lamp": { "color": [190, 220, 200], "intensity": 0.8, "range_m": 6.0, "height_m": 0.6 }
+        }
+      ],
+      "anchor": [0, 14]
+    },
+    {
+      "id": "goblin_scrap_heap",
+      "name": "Goblin Scrap Heap",
+      "kind": "composed",
+      "at": [418, -2203],
+      "radius_m": 18,
+      "aspect": 1.0,
+      "yaw_deg": 120,
+      "seed": 61308,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "trodden",
+        "paint_strength": 0.8,
+        "clear_trees_m": 18,
+        "suppress_grass": 0.5,
+        "suppress_wild": 0.4,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Scrap Heap",
+        "title": "Goblin Scrap Heap",
+        "body": "Everything the vale throws away ends up in this gully, and the goblins sort it. Broken wheels, cracked pots, a plough share they have been sharpening for a month.",
+        "discovery_xp": 40.0
+      },
+      "parts": [{"kind": "dry_wash", "at": [0, 0], "radius_m": 40.0, "width_m": 10.0}],
+      "dress": [
+        {
+          "what": "prop:goblin_scrap_pile",
+          "at": [0, 0],
+          "scale": [1.3, 1.3],
+          "solid": [1.6, 0.8, 1.6]
+        },
+        { "what": "prop:goblin_scrap_pile", "at": [5, 6], "scale": [0.8, 0.9], "yaw_deg": 80 },
+        {
+          "what": "prop:barrel",
+          "at": [0, 0],
+          "ring": [3, 7],
+          "count": 4,
+          "scale": [0.8, 1.0],
+          "tilt_deg": 40
+        },
+        {
+          "what": "prop:crate_prop",
+          "at": [0, 0],
+          "ring": [3, 8],
+          "count": 5,
+          "scale": [0.7, 1.0],
+          "tilt_deg": 30
+        },
+        {
+          "what": "prop:campfire_ring",
+          "at": [-4, -3],
+          "lamp": { "color": [255, 150, 80], "intensity": 1.2, "range_m": 6.0, "height_m": 0.5 }
+        },
+        { "what": "prop:rag_stake", "at": [0, 0], "ring": [8, 10], "count": 3 }
+      ],
+      "anchor": [-3, -5]
+    },
+    {
+      "id": "split_tooth_ravine",
+      "name": "Split-Tooth Ravine",
+      "kind": "composed",
+      "at": [-1250, -2400],
+      "radius_m": 40,
+      "aspect": 1.0,
+      "yaw_deg": 40,
+      "seed": 61309,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "gravel",
+        "paint_strength": 0.6,
+        "clear_trees_m": 30,
+        "suppress_grass": 0.3,
+        "suppress_wild": 0.4,
+        "suppress_cliffs": true
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Gnawed Bones",
+        "title": "Split-Tooth Ravine",
+        "body": "The ridge splits here like a cracked molar. Young griffins learn to fly off the crag above, and the cave at the foot of the scree smells of bear.",
+        "discovery_xp": 40.0
+      },
+      "parts": [
+        { "kind": "gully", "at": [0, 0], "radius_m": 56.0, "width_m": 11.0 },
+        { "kind": "tor", "at": [-22, 18], "radius_m": 16.0 },
+        { "kind": "boulder_field", "at": [20, -12], "radius_m": 18.0 }
+      ],
+      "dress": [
+        { "what": "prop:drake_nest", "at": [-22, 18], "scale": [1.2, 1.2], "sink_m": -1.6 },
+        {
+          "what": "prop:den_mouth",
+          "at": [14, -6],
+          "yaw_deg": 270,
+          "scale": [1.2, 1.2],
+          "sink_m": 0.2
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [8, 20],
+          "count": 5,
+          "scale": [0.9, 1.2],
+          "tilt_deg": 10
+        },
+        { "what": "prop:bone_pile", "at": [12, -4], "scale": [0.8, 0.8] }
+      ],
+      "anchor": [4, 4]
+    },
+    {
+      "id": "spider_hollow",
+      "name": "Spider Hollow",
+      "kind": "composed",
+      "at": [-1137, -2154],
+      "radius_m": 22,
+      "aspect": 1.0,
+      "yaw_deg": 140,
+      "seed": 61310,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "moss_hollow",
+        "paint_strength": 0.8,
+        "clear_trees_m": 0.0,
+        "suppress_grass": 0.3,
+        "suppress_wild": 0.4,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Wrapped Cocoon",
+        "title": "Spider Hollow",
+        "body": "A dark fir hollow strung from trunk to trunk with old web. The hunters of Oakhaven skirt it; the ones who did not are among the cocoons.",
+        "discovery_xp": 40.0
+      },
+      "parts": [{"kind": "fallen_giant", "at": [8, -8], "radius_m": 16.0}],
+      "dress": [
+        {
+          "what": "lod:dark_canopy_tree",
+          "at": [0, 0],
+          "ring": [12, 20],
+          "count": 14,
+          "scale": [1.0, 1.4]
+        },
+        { "what": "lod:rot_snag", "at": [0, 0], "ring": [4, 10], "count": 6, "scale": [0.8, 1.1] },
+        {
+          "what": "prop:spider_web_span",
+          "at": [0, 0],
+          "ring": [5, 9],
+          "count": 5,
+          "scale": [0.9, 1.3],
+          "face": "in",
+          "tint": [176, 178, 172]
+        },
+        {
+          "what": "prop:spider_web_funnel",
+          "at": [0, 0],
+          "ring": [3, 9],
+          "count": 4,
+          "scale": [0.9, 1.2]
+        },
+        {
+          "what": "prop:spider_cocoon",
+          "at": [0, 0],
+          "ring": [2, 8],
+          "count": 5,
+          "scale": [0.8, 1.2]
+        },
+        { "what": "lod:fern", "at": [0, 0], "ring": [6, 18], "count": 16, "scale": [0.8, 1.3] }
+      ],
+      "anchor": [0, 10]
+    },
+    {
+      "id": "highland_shrine",
+      "name": "Highland Shrine",
+      "kind": "composed",
+      "at": [-921, -2359],
+      "radius_m": 16,
+      "aspect": 1.0,
+      "yaw_deg": 180,
+      "seed": 61311,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "gravel",
+        "paint_strength": 0.6,
+        "clear_trees_m": 10,
+        "suppress_grass": 0.3,
+        "suppress_wild": 0.4,
+        "suppress_cliffs": true
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Weathered Altar",
+        "title": "Highland Shrine",
+        "body": "A stone altar on the crest, its sun-wheel worn almost smooth. The highlanders who raised it are gone, but on cold nights something still kneels before it.",
+        "discovery_xp": 40.0
+      },
+      "parts": [{"kind": "tor", "at": [0, 0], "radius_m": 14.0}],
+      "dress": [
+        {
+          "what": "prop:highland_shrine_altar",
+          "at": [0, 0],
+          "yaw_deg": 0,
+          "scale": [1.2, 1.2],
+          "sink_m": -2.0,
+          "solid": [1.2, 1.0, 0.9]
+        },
+        {
+          "what": "lod:granite_block",
+          "at": [0, 0],
+          "ring": [5, 9],
+          "count": 6,
+          "scale": [0.6, 1.0],
+          "face": "in",
+          "tilt_deg": 6,
+          "sink_m": 0.2,
+          "tint": [196, 192, 184]
+        },
+        {
+          "what": "prop:crypt_lantern",
+          "at": [2, 2],
+          "sink_m": -2.0,
+          "lamp": { "color": [170, 210, 255], "intensity": 1.0, "range_m": 7.0, "height_m": 2.6 }
+        }
+      ],
+      "anchor": [0, 4]
+    },
+    {
+      "id": "red_briar_bandit_fort",
+      "name": "Red-Briar Bandit Fort",
+      "kind": "composed",
+      "at": [2750, -200],
+      "radius_m": 42,
+      "aspect": 1.0,
+      "yaw_deg": 250,
+      "seed": 61312,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "trodden",
+        "paint_strength": 0.75,
+        "clear_trees_m": 40,
+        "suppress_grass": 0.5,
+        "suppress_wild": 0.4,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Red-Briar Banner",
+        "title": "Red-Briar Bandit Fort",
+        "body": "A stockade of sharpened stakes round a trampled yard, the red briar sewn on every banner. The highwaymen keep ranks and a captain here, and the toll they take on the river road is not the Crown's.",
+        "discovery_xp": 60.0
+      },
+      "parts": [
+        { "kind": "bandit_hide", "at": [-16, 10], "radius_m": 14.0 },
+        { "kind": "thicket", "at": [22, 14], "radius_m": 12.0 }
+      ],
+      "dress": [
+        {
+          "what": "prop:gnoll_palisade",
+          "at": [0, 0],
+          "ring": [30, 34],
+          "arc_deg": [40, 320],
+          "count": 12,
+          "face": "out",
+          "scale": [1.0, 1.1],
+          "solid": [1.6, 1.2, 0.3]
+        },
+        {
+          "what": "prop:tent_canvas",
+          "at": [0, 0],
+          "ring": [10, 18],
+          "count": 5,
+          "face": "in",
+          "scale": [1.0, 1.2]
+        },
+        {
+          "what": "prop:campfire_ring",
+          "at": [0, 0],
+          "scale": [1.3, 1.3],
+          "lamp": { "color": [255, 150, 80], "intensity": 2.2, "range_m": 12.0, "height_m": 0.6 }
+        },
+        {
+          "what": "prop:camp_banner",
+          "at": [0, 22],
+          "ring": [0, 4],
+          "count": 2,
+          "scale": [1.1, 1.2]
+        },
+        {
+          "what": "prop:crate_prop",
+          "at": [8, -8],
+          "ring": [0, 3],
+          "count": 5,
+          "scale": [0.8, 1.0],
+          "tilt_deg": 5
+        },
+        { "what": "prop:barrel", "at": [-8, -8], "ring": [0, 2], "count": 4, "scale": [0.9, 1.0] }
+      ],
+      "anchor": [0, 4]
+    },
+    {
+      "id": "crocodile_bend",
+      "name": "Crocodile Bend",
+      "kind": "composed",
+      "at": [1849, -1323],
+      "radius_m": 16,
+      "aspect": 1.0,
+      "yaw_deg": 30,
+      "seed": 61313,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "moss_hollow",
+        "paint_strength": 0.75,
+        "clear_trees_m": 0.0,
+        "suppress_grass": 0.2,
+        "suppress_wild": 0.3,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Gnawed Hoof",
+        "title": "Crocodile Bend",
+        "body": "The river slows and spreads into a muddy bend. Cattle drovers water their beasts upstream now, after the bend took two heifers and a dog in one summer.",
+        "discovery_xp": 40.0
+      },
+      "parts": [],
+      "dress": [
+        { "what": "lod:reed", "at": [0, 0], "ring": [6, 14], "count": 28, "scale": [0.8, 1.3] },
+        { "what": "lod:mossy_log", "at": [4, -6], "scale": [1.0, 1.1], "yaw_deg": 70 },
+        { "what": "lod:mossy_log", "at": [-7, 2], "scale": [0.8, 0.9], "yaw_deg": -20 },
+        { "what": "prop:bone_pile", "at": [-3, -2], "scale": [0.8, 0.8] },
+        {
+          "what": "lod:mossy_boulder",
+          "at": [0, 0],
+          "ring": [8, 14],
+          "count": 5,
+          "scale": [0.4, 0.8],
+          "sink_m": 0.3
+        }
+      ],
+      "anchor": [-2, 6],
+      "by": "water"
+    },
+    {
+      "id": "giants_path",
+      "name": "Giant's Path",
+      "kind": "composed",
+      "at": [2895, -1374],
+      "radius_m": 30,
+      "aspect": 1.0,
+      "yaw_deg": 80,
+      "seed": 61314,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "trodden",
+        "paint_strength": 0.7,
+        "clear_trees_m": 30,
+        "suppress_grass": 0.6,
+        "suppress_wild": 0.6,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Snapped Pine",
+        "title": "Giant's Path",
+        "body": "A swath of snapped trees and stamped ground runs down from the east hills. The prints are the length of a cart; whatever made them does not walk round things.",
+        "discovery_xp": 40.0
+      },
+      "parts": [{"kind": "boulder_field", "at": [12, 8], "radius_m": 16.0}],
+      "dress": [
+        {
+          "what": "lod:pine_stump",
+          "at": [0, 0],
+          "ring": [6, 20],
+          "count": 6,
+          "scale": [1.0, 1.4],
+          "tilt_deg": 25
+        },
+        {
+          "what": "lod:pine_log",
+          "at": [0, 0],
+          "ring": [4, 22],
+          "count": 7,
+          "scale": [1.0, 1.4],
+          "tilt_deg": 8
+        },
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [3, 18],
+          "count": 5,
+          "scale": [0.8, 1.6],
+          "sink_m": 0.3,
+          "tint": [196, 192, 184]
+        }
+      ],
+      "anchor": [-4, -6]
+    },
+    {
+      "id": "mist_ferry",
+      "name": "Mist Ferry",
+      "kind": "composed",
+      "at": [1764, -1499],
+      "radius_m": 16,
+      "aspect": 1.0,
+      "yaw_deg": 300,
+      "seed": 61315,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "moss_hollow",
+        "paint_strength": 0.7,
+        "clear_trees_m": 0.0,
+        "suppress_grass": 0.2,
+        "suppress_wild": 0.3,
+        "suppress_cliffs": false
+      },
+      "air": { "haze": 2.2, "distance_scale": 1.0, "reach_m": 60.0 },
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Ferry Bell Post",
+        "title": "Mist Ferry",
+        "body": "The ferry landing broke the winter the ferryman drowned, and nobody has rebuilt it. Mist lies on the river here when there is none upstream, and voices call from it after dark.",
+        "discovery_xp": 40.0
+      },
+      "parts": [],
+      "dress": [
+        {
+          "what": "prop:ferry_pier_ruin",
+          "at": [0, -6],
+          "yaw_deg": 0,
+          "scale": [1.3, 1.3],
+          "sink_m": 0.2
+        },
+        {
+          "what": "prop:broken_ferry_punt",
+          "at": [4, -9],
+          "yaw_deg": 60,
+          "scale": [1.2, 1.2],
+          "tilt_deg": 6,
+          "sink_m": 0.2
+        },
+        { "what": "lod:reed", "at": [0, -6], "ring": [4, 10], "count": 20, "scale": [0.8, 1.2] },
+        {
+          "what": "prop:waypost_lantern",
+          "at": [-2, 2],
+          "lamp": { "color": [190, 210, 255], "intensity": 0.9, "range_m": 6.0, "height_m": 1.6 }
+        },
+        {
+          "what": "lod:mossy_stump",
+          "at": [0, 0],
+          "ring": [5, 10],
+          "count": 3,
+          "scale": [0.8, 1.1]
+        }
+      ],
+      "anchor": [-2, 3],
+      "by": "water"
+    },
+    {
+      "id": "hyena_gulch",
+      "name": "Hyena Gulch",
+      "kind": "composed",
+      "at": [4696, -2561],
+      "radius_m": 40,
+      "aspect": 1.0,
+      "yaw_deg": 30,
+      "seed": 61316,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "gravel",
+        "paint_strength": 0.5,
+        "clear_trees_m": 0.0,
+        "suppress_grass": 0.3,
+        "suppress_wild": 0.4,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Cracked Skull",
+        "title": "Hyena Gulch",
+        "body": "A dry canyon full of dens and the laughter that goes with them. The orc youths of Grom-Vash come here to make their first kills, and not all of them come back.",
+        "discovery_xp": 40.0
+      },
+      "parts": [
+        { "kind": "gully", "at": [0, 0], "radius_m": 58.0, "width_m": 11.0, "den": true },
+        { "kind": "outcrop", "at": [16, 20], "radius_m": 10.0, "den": true }
+      ],
+      "dress": [
+        { "what": "prop:den_mouth", "at": [-8, 6], "yaw_deg": 90, "scale": [1.1, 1.1] },
+        { "what": "prop:den_mouth", "at": [10, -14], "yaw_deg": 270, "scale": [1.0, 1.0] },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [3, 16],
+          "count": 6,
+          "scale": [0.6, 1.0]
+        },
+        { "what": "prop:termite_mound", "at": [18, 8], "scale": [0.9, 1.1] }
+      ],
+      "anchor": [2, 2],
+      "by": "steep"
+    },
+    {
+      "id": "red_scrub_flats",
+      "name": "Red-Scrub Flats",
+      "kind": "composed",
+      "at": [4411, -1777],
+      "radius_m": 36,
+      "aspect": 1.0,
+      "yaw_deg": 0,
+      "seed": 61317,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "trodden",
+        "paint_strength": 0.4,
+        "clear_trees_m": 0.0,
+        "suppress_grass": 0.2,
+        "suppress_wild": 0.2,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Sun-Bleached Horn",
+        "title": "Red-Scrub Flats",
+        "body": "Open scrub as far as the mesas, cut by warthog runs. Turn a stone here and something with a sting turns with it.",
+        "discovery_xp": 40.0
+      },
+      "parts": [
+        { "kind": "acacia_island", "at": [14, 10], "radius_m": 16.0 },
+        { "kind": "outcrop", "at": [-16, -12], "radius_m": 9.0 }
+      ],
+      "dress": [
+        {
+          "what": "prop:termite_mound",
+          "at": [0, 0],
+          "ring": [6, 24],
+          "count": 5,
+          "scale": [0.8, 1.3]
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [4, 18],
+          "count": 3,
+          "scale": [0.6, 0.9]
+        }
+      ],
+      "anchor": [0, 4]
+    },
+    {
+      "id": "canyon_cairns",
+      "name": "Canyon Cairns",
+      "kind": "composed",
+      "at": [3417, -1739],
+      "radius_m": 18,
+      "aspect": 1.0,
+      "yaw_deg": 270,
+      "seed": 61318,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "gravel",
+        "paint_strength": 0.6,
+        "clear_trees_m": 0.0,
+        "suppress_grass": 0.3,
+        "suppress_wild": 0.4,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Leaning Cairn",
+        "title": "Canyon Cairns",
+        "body": "Cairns stand along the ledge like a row of men looking out over the canyon. The orcs say they were raised over the dead of a war nobody remembers; the dead disagree.",
+        "discovery_xp": 40.0
+      },
+      "parts": [
+        { "kind": "cairn", "at": [-6, 4], "radius_m": 5.0 },
+        { "kind": "cairn", "at": [6, -3], "radius_m": 6.0 },
+        { "kind": "outcrop", "at": [0, 12], "radius_m": 9.0 }
+      ],
+      "dress": [
+        {
+          "what": "prop:stone_cairn",
+          "at": [0, 0],
+          "ring": [3, 10],
+          "count": 6,
+          "scale": [0.7, 1.2],
+          "tint": [226, 170, 140]
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [2, 8],
+          "count": 3,
+          "scale": [0.6, 0.9]
+        }
+      ],
+      "anchor": [1, -1]
+    },
+    {
+      "id": "drake_nest",
+      "name": "Drake Nest",
+      "kind": "composed",
+      "at": [3281, -2767],
+      "radius_m": 16,
+      "aspect": 1.0,
+      "yaw_deg": 200,
+      "seed": 61319,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "gravel",
+        "paint_strength": 0.55,
+        "clear_trees_m": 0.0,
+        "suppress_grass": 0.3,
+        "suppress_wild": 0.4,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Shell Shards",
+        "title": "Drake Nest",
+        "body": "A sunny ledge the canyon drakes come back to each spring. The hatchlings are the size of dogs and already bad-tempered; the mother is never far.",
+        "discovery_xp": 40.0
+      },
+      "parts": [{"kind": "outcrop", "at": [0, 0], "radius_m": 10.0}],
+      "dress": [
+        { "what": "prop:drake_nest", "at": [0, 0], "scale": [1.4, 1.4], "sink_m": -1.2 },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [3, 8],
+          "count": 4,
+          "scale": [0.6, 0.9]
+        },
+        {
+          "what": "lod:granite_slab",
+          "at": [0, 0],
+          "ring": [6, 12],
+          "count": 6,
+          "scale": [0.8, 1.4],
+          "tilt_deg": 12,
+          "sink_m": 0.4,
+          "tint": [214, 140, 104]
+        }
+      ],
+      "anchor": [0, 8]
+    },
+    {
+      "id": "blood_fang_outcamp",
+      "name": "Blood-Fang Outcamp",
+      "kind": "composed",
+      "at": [2898, -2590],
+      "radius_m": 26,
+      "aspect": 1.0,
+      "yaw_deg": 150,
+      "seed": 61320,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "trodden",
+        "paint_strength": 0.75,
+        "clear_trees_m": 26,
+        "suppress_grass": 0.5,
+        "suppress_wild": 0.4,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Blood-Fang Totem",
+        "title": "Blood-Fang Outcamp",
+        "body": "A raider camp tucked into a side canyon, out of sight of Grom-Vash's walls. The Blood-Fang were exiled for breaking the arena law; they have not stopped breaking things.",
+        "discovery_xp": 40.0
+      },
+      "parts": [
+        { "kind": "outcrop", "at": [-14, 10], "radius_m": 9.0 },
+        { "kind": "outcrop", "at": [14, 12], "radius_m": 8.0 }
+      ],
+      "dress": [
+        {
+          "what": "prop:tent_canvas",
+          "at": [0, 0],
+          "ring": [8, 14],
+          "count": 4,
+          "face": "in",
+          "scale": [1.0, 1.1]
+        },
+        {
+          "what": "prop:campfire_ring",
+          "at": [0, 0],
+          "scale": [1.2, 1.2],
+          "lamp": { "color": [255, 140, 70], "intensity": 2.0, "range_m": 10.0, "height_m": 0.5 }
+        },
+        {
+          "what": "prop:camp_banner",
+          "at": [0, 0],
+          "ring": [12, 15],
+          "count": 3,
+          "scale": [1.1, 1.2]
+        },
+        { "what": "prop:gnoll_totem", "at": [0, 16], "scale": [1.0, 1.0] },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [4, 10],
+          "count": 3,
+          "scale": [0.7, 0.9]
+        }
+      ],
+      "anchor": [0, -6]
+    },
+    {
+      "id": "bone_cairn_ridge",
+      "name": "Bone-Cairn Ridge",
+      "kind": "composed",
+      "at": [3450, -1500],
+      "radius_m": 40,
+      "aspect": 1.0,
+      "yaw_deg": 20,
+      "seed": 61321,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "gravel",
+        "paint_strength": 0.5,
+        "clear_trees_m": 0.0,
+        "suppress_grass": 0.3,
+        "suppress_wild": 0.4,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Skull Cairn",
+        "title": "Bone-Cairn Ridge",
+        "body": "Cairns of horn and skull along the ridge, raised by steppe hunters over the beasts that nearly killed them. Some of those beasts are still here, and they turn men to stone.",
+        "discovery_xp": 60.0
+      },
+      "parts": [
+        { "kind": "cairn", "at": [-20, 6], "radius_m": 6.0 },
+        { "kind": "cairn", "at": [0, -4], "radius_m": 7.0 },
+        { "kind": "cairn", "at": [20, 8], "radius_m": 6.0 },
+        { "kind": "boulder_field", "at": [6, 22], "radius_m": 16.0 }
+      ],
+      "dress": [
+        {
+          "what": "prop:stone_cairn",
+          "at": [0, 0],
+          "ring": [6, 26],
+          "count": 7,
+          "scale": [0.8, 1.3],
+          "tint": [220, 200, 176]
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [4, 24],
+          "count": 6,
+          "scale": [0.7, 1.1]
+        }
+      ],
+      "anchor": [2, -10]
+    },
+    {
+      "id": "oasis_outskirts",
+      "name": "Nomad Oasis Outskirts",
+      "kind": "composed",
+      "at": [4213, 334],
+      "radius_m": 18,
+      "aspect": 1.0,
+      "yaw_deg": 200,
+      "seed": 61322,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "moss_hollow",
+        "paint_strength": 0.6,
+        "clear_trees_m": 0.0,
+        "suppress_grass": 0.2,
+        "suppress_wild": 0.2,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Outrider's Lantern",
+        "title": "Nomad Oasis Outskirts",
+        "body": "The waterhole below the oasis, where the caravans let their beasts drink. Outriders keep watch from the tents; at dusk they keep it from further back, because the lions come too.",
+        "discovery_xp": 40.0
+      },
+      "parts": [
+        { "kind": "waterhole", "at": [0, 0], "radius_m": 14.0 },
+        { "kind": "acacia_island", "at": [18, 8], "radius_m": 14.0 }
+      ],
+      "dress": [
+        { "what": "lod:reed", "at": [0, 0], "ring": [10, 15], "count": 18, "scale": [0.8, 1.2] },
+        { "what": "prop:tent_canvas", "at": [-14, -10], "yaw_deg": 30, "scale": [1.0, 1.0] },
+        {
+          "what": "prop:waypost_lantern",
+          "at": [-12, -6],
+          "lamp": { "color": [255, 190, 120], "intensity": 1.2, "range_m": 7.0, "height_m": 1.6 }
+        }
+      ],
+      "anchor": [-12, -8]
+    },
+    {
+      "id": "dust_devil_pan",
+      "name": "Dust-Devil Pan",
+      "kind": "composed",
+      "at": [3684, 365],
+      "radius_m": 30,
+      "aspect": 1.0,
+      "yaw_deg": 0,
+      "seed": 61323,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "alkali",
+        "paint_strength": 0.85,
+        "clear_trees_m": 0.0,
+        "suppress_grass": 0.8,
+        "suppress_wild": 0.8,
+        "suppress_cliffs": false
+      },
+      "air": { "haze": 3.0, "distance_scale": 1.0, "reach_m": 80.0 },
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Salt-Crusted Skull",
+        "title": "Dust-Devil Pan",
+        "body": "A white salt flat where the wind stands up and walks. Caravans go round; the dust-devils do not care which way you go.",
+        "discovery_xp": 40.0
+      },
+      "parts": [],
+      "dress": [
+        {
+          "what": "lod:granite_boulder",
+          "at": [0, 0],
+          "ring": [18, 28],
+          "count": 6,
+          "scale": [0.6, 1.2],
+          "sink_m": 0.3,
+          "tint": [214, 140, 104]
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [5, 20],
+          "count": 3,
+          "scale": [0.6, 0.9]
+        }
+      ],
+      "anchor": [6, -6]
+    },
+    {
+      "id": "contested_pillar",
+      "name": "The Contested Pillar",
+      "kind": "composed",
+      "at": [4468, -1300],
+      "radius_m": 22,
+      "aspect": 1.0,
+      "yaw_deg": 90,
+      "seed": 61324,
+      "terrain": { "kind": "none" },
+      "ground": {
+        "paint": "trodden",
+        "paint_strength": 0.6,
+        "clear_trees_m": 0.0,
+        "suppress_grass": 0.3,
+        "suppress_wild": 0.3,
+        "suppress_cliffs": false
+      },
+      "air": null,
+      "audio": null,
+      "discoverable": true,
+      "lore": {
+        "anchor_label": "Hacked Banner Pole",
+        "title": "The Contested Pillar",
+        "body": "A ruined pillar of the old empire stands alone on the steppe, and two banners face each other across it. The Iron Tusk say the pillar marks their grazing; the Blood-Fang exiles say it marks their dead.",
+        "discovery_xp": 60.0
+      },
+      "parts": [{"kind": "wall_stub", "at": [-12, -8], "radius_m": 10.0}],
+      "dress": [
+        {
+          "what": "prop:contested_pillar",
+          "at": [0, 0],
+          "scale": [1.5, 1.5],
+          "sink_m": 0.2,
+          "solid": [1.0, 4.0, 1.0]
+        },
+        {
+          "what": "prop:camp_banner",
+          "at": [0, 0],
+          "ring": [8, 12],
+          "arc_deg": [-60, 60],
+          "count": 3,
+          "face": "out",
+          "scale": [1.1, 1.2]
+        },
+        {
+          "what": "prop:camp_banner",
+          "at": [0, 0],
+          "ring": [8, 12],
+          "arc_deg": [120, 240],
+          "count": 3,
+          "face": "out",
+          "scale": [1.1, 1.2],
+          "tint": [150, 170, 210]
+        },
+        {
+          "what": "prop:bone_pile",
+          "at": [0, 0],
+          "ring": [4, 10],
+          "count": 4,
+          "scale": [0.7, 1.0]
+        },
+        {
+          "what": "lod:concord_block_rock",
+          "at": [0, 0],
+          "ring": [3, 9],
+          "count": 6,
+          "scale": [0.5, 0.9],
+          "tilt_deg": 20,
+          "sink_m": 0.3
+        }
+      ],
+      "anchor": [0, 6]
     }
   ]
 }

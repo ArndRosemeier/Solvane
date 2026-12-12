@@ -618,7 +618,7 @@ pub fn plan_pockets(
     keep: &[KeepOut],
     seed: u64,
 ) -> Result<Vec<PlacedPocket>, AreaError> {
-    let mut out: Vec<PlacedPocket> = Vec::new();
+    let mut out: Vec<PlacedPocket> = story_parts(continent, kinds)?;
     for (ri, region) in continent.map.regions.iter().enumerate() {
         let Some((mix, clump)) = mixes.get(&region.id) else {
             continue;
@@ -701,6 +701,42 @@ pub fn plan_pockets(
                     }
                 }
             }
+        }
+    }
+    Ok(out)
+}
+
+/// The habitat pockets that make up composed story pockets (`parts` in
+/// `pockets.json`): placed first and where the story says, not by the mix.
+pub fn story_parts(
+    continent: &Continent,
+    kinds: &PocketKinds,
+) -> Result<Vec<PlacedPocket>, AreaError> {
+    let mut out = Vec::new();
+    let Some(plan) = &continent.pockets else {
+        return Ok(out);
+    };
+    for p in &plan.pockets {
+        for (i, part) in p.spec.parts.iter().enumerate() {
+            let kind = kinds.kinds.get(&part.kind).ok_or_else(|| {
+                AreaError(format!("story pocket {}: no pocket kind {}", p.spec.id, part.kind))
+            })?;
+            if part.radius_m <= 0.0 {
+                return Err(AreaError(format!("story pocket {}: part {i} radius_m > 0", p.spec.id)));
+            }
+            let at = p.world_xz(part.at[0], part.at[1]);
+            let ri = continent.region_index(at[0], at[1]);
+            out.push(PlacedPocket {
+                id: format!("{}_{}_{}", p.spec.id, part.kind, i),
+                kind: part.kind.clone(),
+                region: continent.map.regions[ri].id.clone(),
+                at,
+                radius_m: part.radius_m,
+                width_m: part.width_m.or(kind.width_m.map(|w| (w[0] + w[1]) * 0.5)),
+                yaw_deg: (p.spec.yaw_deg + part.yaw_deg).rem_euclid(360.0),
+                seed: (hash3(p.spec.seed, i as i64, 0x57A7) >> 32) as u32,
+                den: part.den,
+            });
         }
     }
     Ok(out)
