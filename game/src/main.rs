@@ -23,6 +23,7 @@
 
 mod companions;
 mod pets;
+mod spell_check;
 use engine::prelude::*;
 use engine::ui_skin::ButtonKind;
 use solvane_areas::continent::Continent;
@@ -1691,6 +1692,7 @@ fn prepare_play(
         && setting("SOLVANE_DEMO")
             .map_or_else(engine::env::verify_run, |v| v != "0");
     let pet_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "pet");
+    let spell_demo = setting("SOLVANE_DEMO").as_deref() == Some("spells");
     let summon_demo = pet_demo || setting("SOLVANE_DEMO").is_some_and(|v| v == "summon");
     let mut summoning = summon_demo
         .then(|| pets::SummonDemo::from_settings(rules, pet_demo))
@@ -2069,7 +2071,7 @@ fn prepare_play(
             }
         }
     }
-    if pet_demo && setting("SOLVANE_START").is_none() {
+    if (pet_demo || spell_demo) && setting("SOLVANE_START").is_none() {
         // Follow the Valenport road instead of running into its stone wall.
         start.yaw_deg = 83.0;
     }
@@ -2207,6 +2209,8 @@ fn prepare_play(
             .map_err(bad)?,
         None if summon_demo => host.join_as("Lorenzo",
             summoning.as_ref().expect("summon demo").kit.clone(), feet0.to_array(), start.yaw_deg).map_err(bad)?,
+        None if spell_demo => host.join_as("Lorenzo",
+            solvane_game::host::Kit::new("enchanter", "elf", 1), feet0.to_array(), start.yaw_deg).map_err(bad)?,
         None if portal_demo && !gate_demo => {
             let mut kit = solvane_game::host::Kit::new("wizard", "human", 40);
             kit.attuned.insert(PORTAL_DEMO_TO.to_string());
@@ -2582,6 +2586,9 @@ fn prepare_play(
     let mut stage = Stage::default();
     let mut spell_fx =
         SpellFx::load(&root().join("../data/fx.json"), &root().join("assets/fx")).map_err(bad)?;
+    let mut spells = spell_demo
+        .then(|| spell_check::Review::load(&mut host, who, &continent, &spell_fx))
+        .transpose()?;
     // While a spell is cast, a rift at the caster shows its plane (data/planes.json).
     let mut rifts = Rifts::load(&root().join("../data/planes.json")).map_err(bad)?;
     // Every sound that is not music (systems/SOUNDS.md): the fight, steps, the HUD,
@@ -3160,6 +3167,9 @@ fn prepare_play(
         }
         let Some(me) = body else { return Ok(()) };
         let now = frame.time;
+        if let Some(review) = &mut spells {
+            review.begin_frame(frame.dt);
+        }
 
         parts.mark(world, "land and towns loading");
         // 1. Intents: the bot on the rules tick, or the keys once a frame.
@@ -3210,7 +3220,11 @@ fn prepare_play(
             if let Some(script) = summoning.as_mut() {
                 script.step(&mut host, who, &mut session)?;
             }
+            if let Some(review) = &mut spells {
+                review.step(&mut host, who, &mut session);
+            }
             if demo
+                && !spell_demo
                 && !summon_demo
                 && !items_demo
                 && !hud_demo
@@ -4475,7 +4489,11 @@ fn prepare_play(
                     }
                 }
                 Event::Fight(fe) => {
+                    let played = spell_fx.played;
                     spell_fx.on_event(world, fe, &bodies, host.fight());
+                    if let Some(review) = &mut spells {
+                        review.event(world, fe, spell_fx.played > played);
+                    }
                     rifts.on_event(fe, host.fight(), &spell_fx.table, now);
                     bard_music.on_event(fe);
                     wildlife.on_fight_event(world, fe)?;
@@ -4748,6 +4766,9 @@ fn prepare_play(
             cam.body(feet.y, &state, frame.dt);
             cam.place(world, &continent, me, feet, frame.dt);
             world.report("camera under a roof", format!("{:.2}", cam.indoors));
+        }
+        if let Some(review) = &mut spells {
+            review.view(world, &bodies, shot_view.is_none())?;
         }
         // No doorway face between the camera and its player.
         doorways.clear_view(world, feet + Vec3::Y)?;
