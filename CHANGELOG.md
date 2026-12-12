@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.311 (2026-12-12)
+- **Pocket visuals, issue 223 part 1** (neon's work, finished and checked in the cloud): story pockets load the AssetGenerator props with all their materials (`Model::load_scene_with`), have local fog banks, spider webs and harpy/drake perch points. After the first calibration shots: baked bark no longer renders pale tan (the Engine glTF loader turned bark/wood/trunk materials into procedural wood; `load_scene_prop` resets that), tor nests and capstones sit on their rocks instead of hovering, the glade haze is a thin mist (not a sandstorm), Star-Glass crystals are smoky see-through amethyst, Crown-Scar and Dark Place rocks are no longer near-black, Cinder Swath and Ochre Springs ground mixes gravel, scree, litter and red earth, the Concord wall stub is grey-brown stone. Grom-Vash bank sand shares a ground set so the ground stays within Engine's 64 sets. Shots and real paint-over targets in `calibration/pockets/` and `calibration/habitat_pockets/`; a second polish pass towards those targets follows.
+
 ## 0.310 (2026-12-12)
 - **Elemental summons.** Magicians can call Earth, Fire, Air or Water from level 1. Each has a separate body, gait and strike. All four calls share a 15-second cooldown. Earth draws attacks, Fire burns attackers, Air interrupts casts and Water deals sustained damage. Elemental Bolt follows the active summon.
 - **Close combat.** Summons move into reach before swinging. Spirit Wolf interrupts casters and leaves a bleeding bite. The first cooldown prepares its artwork during loading.
