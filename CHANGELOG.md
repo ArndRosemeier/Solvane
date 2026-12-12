@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.318 (2026-12-12)
+- Follow the outer steps from Pineward’s two lower porches to four new tree homes. Cross the valley on the high rope walk, or visit Aelwen Wickstead and Sedge Softstep for supplies, charms and local stories. Residents now use their own people’s appearance in mixed settlements. (#291)
+
 ## 0.317 (2026-12-12)
 - A living summon gets its own movable panel. Hover over the six icons for orders and stances. The jewels mark what the pet is doing and how it responds to danger.
 - Order an attack, hold a spot or recall the pet. Defensive sticks with an attacker, Aggressive prioritizes threats to you, and Passive waits for orders. Your saved summon remembers its stance. Companions still make their own decisions. (#289)

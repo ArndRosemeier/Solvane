@@ -17,7 +17,7 @@ const HEAD: f32 = 2.38;
 
 // A tapered limb. Carry one axis along the path so even a curling branch
 // has continuous grain. Neighbouring segments share rings and normals.
-fn rib(
+pub(super) fn rib(
     m: &mut Mesh,
     frame: Mat4,
     path: &[Vec3],
@@ -229,7 +229,7 @@ fn doorway(h: &mut Cottage, frame: Mat4) -> EngineResult<()> {
     )?;
     // The jamb forks into the arch, the lintel and the first eave brace.
     for s in [-1., 1.] {
-        let p = |x, y, z| Vec3::new(x * s, y, z);
+        let p = |x: f32, y, z| Vec3::new(x * s, y, z);
         rib(
             &mut h.mesh,
             frame,
@@ -487,7 +487,7 @@ pub(super) fn bower(seed: u32) -> EngineResult<Cottage> {
         )?;
         // Bowed corner trees split and cradle the overhang.
         for z in [-1., 1.] {
-            let p = |x, y, d| Vec3::new(s * x, y, z * d);
+            let p = |x: f32, y, d: f32| Vec3::new(s * x, y, z * d);
             rib(
                 &mut h.mesh,
                 Mat4::IDENTITY,

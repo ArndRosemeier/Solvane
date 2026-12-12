@@ -1745,10 +1745,15 @@ fn prepare_play(
     let mut faction_opened = false;
     let mut walk_step = 0;
     let approach = match setting("SOLVANE_FACTION_WALK").as_deref() {
-        Some(kind @ ("stairs" | "inside" | "road")) if forest_start => {
+        Some(kind @ ("stairs" | "inside" | "road" | "ascent" | "bough" | "sky")) if forest_start => {
             Some((
                 kind != "road",
-                kind == "inside",
+                match kind {
+                    "inside" => Some("rowan_spindle"),
+                    "ascent" => Some("aelwen_wickstead"),
+                    "bough" => Some("sedge_softstep"),
+                    _ => None,
+                },
                 map_towns
                     .pineward_walk(kind)
                     .ok_or_else(|| bad("missing Pineward"))?,
@@ -1756,7 +1761,7 @@ fn prepare_play(
         }
         Some(_) => {
             return Err(bad(
-                "SOLVANE_FACTION_WALK expects stairs, inside or road and a woodland starter",
+                "SOLVANE_FACTION_WALK expects stairs, inside, road, ascent, bough or sky and a woodland starter",
             ))
         }
         None => None,
@@ -4207,7 +4212,7 @@ fn prepare_play(
                 world.check("the starter meets the live watch", now < t + 2.0
                     || nearest < if forest_start { 50.0 } else { 6.0 });
                 world.report("watch_seconds", now - t);
-                if let Some((stairs, inside, (from, to, yaw))) = approach {
+                if let Some((stairs, merchant, (from, to, yaw))) = approach {
                     let elapsed = now - t;
                     if walk_step == 0 && elapsed >= 3.0 {
                         if stairs {
@@ -4224,20 +4229,20 @@ fn prepare_play(
                         host.apply_intent(who, Intent::Move { forward: 0.0, right: 0.0 });
                         walk_step = 3;
                     }
-                    if inside && walk_step == 3 {
-                        let keeper = "rowan_spindle";
+                    if let Some(keeper) = merchant.filter(|_| walk_step == 3) {
                         let stock = host.counter(who, keeper).ok()
                             .and_then(|_| host.stall(keeper))
                             .map_or(0, |s| s.wares.len());
                         world.report("pineward_stock", stock);
-                        world.check("the outfitter can trade inside the tree house",
+                        world.check("the resident can trade inside the tree house",
                             elapsed < 12.0 || (stock > 0 && talk_near.as_deref() == Some(keeper)));
                     }
                     world.report("pineward_remaining_m", remaining);
                     world.report("pineward_height_error_m", feet.y - to.y);
                     world.check(
                         "the starter reaches the end of the Pineward route",
-                        elapsed < 12.0 || (walk_step == 3 && feet.distance(to) < 1.0),
+                        elapsed < 12.0_f32.max(5.0 + from.distance(to) / 4.0)
+                            || (walk_step == 3 && feet.distance(to) < 1.0),
                     );
                 } else if !landscape && !faction_opened && now > t + 6.0 {
                     quest_ui.show_faction(id);

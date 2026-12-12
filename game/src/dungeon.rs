@@ -521,6 +521,15 @@ const PLANK_EVERY_M: f32 = 0.3;
 /// planks on two ropes, hand ropes on posts at each end, tied down to the
 /// deck.
 pub(crate) fn rope_bridge(b: &Bridge) -> EngineResult<(Mesh, Vec<(Place, Vec3)>)> {
+    rope_bridge_parts(b, 12)
+}
+
+/// Short spans need fewer segments to follow their shallow sag.
+pub(crate) fn rope_bridge_parts(
+    b: &Bridge,
+    pieces: usize,
+) -> EngineResult<(Mesh, Vec<(Place, Vec3)>)> {
+    assert!(pieces > 0);
     let origin = Vec3::from_array(b.from);
     let deck = |t: f32| Vec3::from_array(b.deck(t)) - origin;
     let len = b.length_m();
@@ -620,7 +629,6 @@ pub(crate) fn rope_bridge(b: &Bridge) -> EngineResult<(Mesh, Vec<(Place, Vec3)>)
     // What walkers stand on and lean against: short straight pieces.
     let mut boxes = vec![];
     let yaw = f.x.atan2(f.z).to_degrees();
-    let pieces = 12;
     for k in 0..pieces {
         let (a, c) = (
             deck(k as f32 / pieces as f32),

@@ -317,6 +317,10 @@ fn porch(m: &mut Mesh, boxes: &mut Boxes, index: usize, feet: [f32; 2]) -> Engin
     }
     let rim = HALF - 0.08;
     let corner = |dx, dz| centre + Vec3::new(side * dx, 0.0, dz);
+    for (j, dx) in [-2.64, -2.46, -2.28, 1.94, 2.12, 2.30, 2.60].into_iter().enumerate() {
+        let tip = corner(dx, -HALF) - Vec3::Y * 0.10;
+        bough::ivy(m, tip, -Vec3::Z, j)?;
+    }
     let anchor = |dz| Vec3::new(side * (INNER + 0.15), Y, CROSS + dz);
     let offset = WIDTH * 0.5 + 0.12;
     rail(

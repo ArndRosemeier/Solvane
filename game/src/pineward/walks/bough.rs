@@ -137,8 +137,11 @@ impl Deck {
                 0.19,
                 rgb(97, 70, 47),
             )?;
-            if i % 2 == 0 {
-                ivy(m, tip, out, i)?;
+            // Clumps spill down the rim without growing into the walk.
+            let normal = ((a + b) * 0.5 - self.centre).normalize();
+            for j in 0..3 {
+                let t = 0.22 + 0.09 * j as f32 + 0.19 * (i % 3) as f32;
+                ivy(m, a.lerp(b, t) + normal * 0.16 - sill, normal, i * 5 + j)?;
             }
         }
 
@@ -163,7 +166,7 @@ impl Deck {
 }
 
 /// Short, uneven sprays of leaves hang from the exposed end grain.
-fn ivy(m: &mut Mesh, tip: Vec3, out: Vec3, seed: usize) -> EngineResult<()> {
+pub(super) fn ivy(m: &mut Mesh, tip: Vec3, out: Vec3, seed: usize) -> EngineResult<()> {
     let across = out.cross(Vec3::Y);
     let mut at = tip;
     for i in 0..(5 + seed % 4) {

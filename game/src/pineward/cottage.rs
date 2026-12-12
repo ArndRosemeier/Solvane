@@ -25,7 +25,7 @@ type Boxes = Vec<(Place, Vec3)>;
 
 /// A standing timber supplies the exact same box to movement and sight.
 /// Wall and door frames turn about Y only.
-fn timber(
+pub(super) fn timber(
     m: &mut Mesh,
     boxes: &mut Boxes,
     frame: Mat4,
@@ -40,7 +40,7 @@ fn timber(
     block(m, frame, centre, size, color)
 }
 
-fn block(
+pub(super) fn block(
     m: &mut Mesh,
     frame: Mat4,
     centre: [f32; 3],
@@ -310,7 +310,7 @@ fn entrance(
 }
 
 /// Model and light share one anchor, inside and out.
-fn lamp(m: &mut Mesh, glass: &mut Mesh, centre: Vec3) -> EngineResult<Vec3> {
+pub(super) fn lamp(m: &mut Mesh, glass: &mut Mesh, centre: Vec3) -> EngineResult<Vec3> {
     let iron = rgb(42, 38, 31);
     m.add_box(centre + Vec3::Y * 0.21, [0.023, 0.19, 0.023], iron)?;
     glass.add_box(centre, [0.154, 0.238, 0.154], rgb(255, 205, 118))?;
@@ -672,7 +672,7 @@ fn roof(
 
 /// A deep wooden trough hung below one of the windows, with strap iron
 /// on both ends and long leaves turning out towards the light.
-fn herb_box(m: &mut Mesh, frame: Mat4, rng: &mut SplitMix64) -> EngineResult<()> {
+pub(super) fn herb_box(m: &mut Mesh, frame: Mat4, rng: &mut SplitMix64) -> EngineResult<()> {
     let oak = rgb(134, 88, 45);
 
     block(m, frame, [0., 0., -0.178], [0.86, 0.204, 0.31], oak)?;
@@ -755,6 +755,30 @@ fn post(m: &mut Mesh, centre: Vec3, rng: &mut SplitMix64) -> EngineResult<()> {
             )?;
         }
     }
+    Ok(())
+}
+
+pub(super) fn glow(room: &mut Mesh, glass: &mut Mesh, day: &mut Mesh) -> EngineResult<()> {
+    // Appending carries per-point surfaces into the same draw. Keep the
+    // window frames and timber dark while the glass glows at dusk.
+    glass.set_surface_material(
+        SurfaceMaterial {
+            roughness: 0.34,
+            emission: engine::settlement::draw::NIGHT_WINDOW_GLOW,
+            ..SurfaceMaterial::DEFAULT
+        }
+        .on_glow_channel(engine::settlement::draw::NIGHT_WINDOW_GLOW_CHANNEL),
+    );
+    room.append_translated(glass, Vec3::ZERO)?;
+    day.set_surface_material(
+        SurfaceMaterial {
+            roughness: 0.36,
+            emission: engine::settlement::draw::INSIDE_PANE_GLOW * 0.55,
+            ..SurfaceMaterial::DEFAULT
+        }
+        .on_glow_channel(engine::settlement::draw::DAYLIGHT_GLOW_CHANNEL),
+    );
+    room.append_translated(day, Vec3::ZERO)?;
     Ok(())
 }
 
@@ -887,26 +911,7 @@ pub(super) fn cottage(variant: u32) -> EngineResult<Cottage> {
         lichen: 0.09,
         stains: 0.24,
     })?;
-    // Appending carries per-point surfaces into the same draw. Keep the
-    // window frames and timber dark while the glass glows at dusk.
-    glass.set_surface_material(
-        SurfaceMaterial {
-            roughness: 0.34,
-            emission: engine::settlement::draw::NIGHT_WINDOW_GLOW,
-            ..SurfaceMaterial::DEFAULT
-        }
-        .on_glow_channel(engine::settlement::draw::NIGHT_WINDOW_GLOW_CHANNEL),
-    );
-    room.append_translated(&glass, Vec3::ZERO)?;
-    day.set_surface_material(
-        SurfaceMaterial {
-            roughness: 0.36,
-            emission: engine::settlement::draw::INSIDE_PANE_GLOW * 0.55,
-            ..SurfaceMaterial::DEFAULT
-        }
-        .on_glow_channel(engine::settlement::draw::DAYLIGHT_GLOW_CHANNEL),
-    );
-    room.append_translated(&day, Vec3::ZERO)?;
+    glow(&mut room, &mut glass, &mut day)?;
     Ok(Cottage {
         mesh: m,
         lining,

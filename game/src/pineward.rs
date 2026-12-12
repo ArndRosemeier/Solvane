@@ -7,24 +7,62 @@ use engine::settlement::solids::SolidBox;
 use engine::settlement::town::TownPlan;
 use solvane_areas::continent::Continent;
 
+mod bower;
 mod cottage;
+mod limbs;
 mod walks;
 
 pub(crate) const TOWN: &str = "oakhaven";
 const SIDES: [f32; 2] = [-walks::X, walks::X];
 const KEEPER: [f32; 2] = [0.96, 0.37];
 
-/// A keeper stands just off the straight approach, facing the door.
+// Deck centres in the same road frame as the low cottages. First the
+// stair landings, then the two homes looking back across the high walk.
+pub(super) const PERCHES: [Vec3; 4] = [
+    Vec3::new(-21., 7.6, 10.3),
+    Vec3::new(21., 8., 10.3),
+    Vec3::new(-21., 10.8, -10.6),
+    Vec3::new(21., 11.5, -10.6),
+];
+
+// The rear pair turns half a turn to greet visitors from the side spans.
+// Use the same placement for bodies, doors, trunks, solids and lights.
+fn upper_home(i: usize) -> Place {
+    let c = PERCHES[i];
+    Place::new(c.x, c.y, c.z).with_yaw_deg(if c.z < 0. { 180. } else { 0. })
+}
+
+fn post(n: usize) -> Option<(Vec3, Vec3)> {
+    if n == 1 {
+        let c = Vec3::new(walks::X, walks::Y, walks::Z);
+        return Some((
+            c + Vec3::new(KEEPER[0], 0., KEEPER[1]),
+            c - Vec3::Z * cottage::DEPTH,
+        ));
+    }
+    let i = *[0, 2, 3, 1].get(n.checked_sub(2)?)?;
+    let face = upper_home(i).to_matrix();
+    Some((
+        face.transform_point3(Vec3::new(1., 0., 0.1)),
+        face.transform_point3(-Vec3::Z * 1.65),
+    ))
+}
+
 /// Town plans express yaw as atan2(z,x), in radians.
-pub(crate) fn keeper_post(town: &TownPlan) -> Option<[f64; 3]> {
+pub(crate) fn keeper_post(town: &TownPlan, n: usize) -> Option<[f64; 3]> {
     let g = Grove::frame(town)?;
-    let at = g.at(walks::X + KEEPER[0], walks::Z + KEEPER[1]);
-    let face = g.at(walks::X, walks::Z - cottage::DEPTH) - at;
+    let (here, door) = post(n)?;
+    let at = g.at(here.x, here.z);
+    let face = g.at(door.x, door.z) - at;
     Some([at.x as f64, at.z as f64, face.z.atan2(face.x) as f64])
 }
 
-pub(crate) fn keeper_height(town: &TownPlan, ground: &dyn Fn(f32, f32) -> f32) -> Option<f32> {
-    Some(Grove::frame(town)?.road_height(ground) + walks::Y)
+pub(crate) fn keeper_height(
+    town: &TownPlan,
+    n: usize,
+    ground: &dyn Fn(f32, f32) -> f32,
+) -> Option<f32> {
+    Some(Grove::frame(town)?.road_height(ground) + post(n)?.0.y)
 }
 
 /// Mutate only via Grove::plan.
@@ -101,6 +139,35 @@ impl Grove {
         (y >= floor - 0.45).then_some(floor)
     }
 
+    // Each verify route starts on a finished deck and faces down a span.
+    // The controller walks the full segment after the town has streamed in.
+    pub(crate) fn upper_walk(&self, route: &str) -> Option<(Vec3, Vec3, f32)> {
+        let [west, _, far, _] = PERCHES;
+        let (a, b) = match route {
+            "ascent" => (
+                Vec3::new(-walks::X, walks::Y, walks::ASCENT),
+                Vec3::new(west.x, west.y, walks::ASCENT),
+            ),
+            "bough" => (Vec3::new(west.x, west.y, walks::ASCENT), far),
+            "sky" => (
+                Vec3::new(far.x, far.y, walks::SKY),
+                Vec3::new(PERCHES[3].x, PERCHES[3].y, walks::SKY),
+            ),
+            _ => return None,
+        };
+        let world = |p: Vec3| self.at(p.x, p.z) + Vec3::Y * p.y;
+        let delta = world(b) - world(a);
+        Some((
+            world(a) + Vec3::Y * 0.06,
+            world(b),
+            delta.x.atan2(delta.z).to_degrees(),
+        ))
+    }
+
+    pub(crate) fn crowns(&self) -> impl Iterator<Item = Place> + '_ {
+        (0..PERCHES.len()).map(|i| self.pose(limbs::crown(i)))
+    }
+
     fn pose(&self, mut p: Place) -> Place {
         let q = p.position;
         p.position = self.at(q.x, q.z) + Vec3::Y * q.y;
@@ -109,29 +176,44 @@ impl Grove {
     }
 
     // Built on the same thread as the nearby town, before its handover.
-    pub(crate) fn prepare(&self) -> EngineResult<Homes> {
-        let (paths, mut boxes) = walks::walks(self.stair_feet)?;
+    pub(crate) fn prepare(&self, land: &Continent) -> EngineResult<Homes> {
+        let (mut paths, mut boxes) = walks::walks(self.stair_feet)?;
+        engine::texgen::layer(engine::texgen::MedievalLayer::Oak).apply_triplanar(&mut paths)?;
         let mut meshes = vec![(paths.prepare(), self.pose(Place::default()))];
         let mut lamps = vec![];
-        for (i, x) in SIDES.into_iter().enumerate() {
-            let base = Place::new(x, walks::Y, walks::Z);
-            let mut home = cottage::cottage(i as u32)?;
-            // Reuse the town's oak grain on the lining. Only the outer shell
-            // gets rain stains and lichen, never the books and bedding.
+        let mut add_home = |base: Place, mut home: cottage::Cottage| -> EngineResult<()> {
+            let frame = base.to_matrix();
+            // The six interiors share oak grain and the town's day/night glass.
             engine::texgen::layer(engine::texgen::MedievalLayer::Oak)
                 .apply_triplanar(&mut home.lining)?;
             for part in [home.room, home.lining, home.mesh] {
                 meshes.push((part.prepare(), self.pose(base)));
             }
             boxes.extend(home.solids.into_iter().map(|(mut p, h)| {
-                p.position += base.position;
+                p.position = frame.transform_point3(p.position);
+                p.yaw_degrees += base.yaw_degrees;
                 (p, h)
             }));
-            for mut p in home.lamps {
-                p += base.position;
+            for light in home.lamps {
+                let p = frame.transform_point3(light);
                 lamps.push(self.at(p.x, p.z) + Vec3::Y * p.y);
             }
+            Ok(())
+        };
+        for (i, x) in SIDES.into_iter().enumerate() {
+            add_home(
+                Place::new(x, walks::Y, walks::Z),
+                cottage::cottage(i as u32)?,
+            )?;
         }
+        for i in 0..PERCHES.len() {
+            add_home(upper_home(i), bower::bower(i as u32)?)?;
+        }
+        let roots = limbs::supports(&mut boxes, |p| {
+            let at = self.at(p.x, p.z);
+            land.height(at.x, at.z) - self.origin.y
+        })?;
+        meshes.push((roots.prepare(), self.pose(Place::default())));
         let solids = boxes.into_iter().map(|(p, h)| (self.pose(p), h)).collect();
         Ok(Homes {
             meshes,
