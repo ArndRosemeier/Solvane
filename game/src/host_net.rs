@@ -327,16 +327,19 @@ impl Publisher {
             let m = host.fight.mirror(u);
             let near = players.iter().any(|p| flat(*p, m.pos) <= near_r);
             let fresh = self.units[u].is_none();
-            // A unit that only moved goes at the far rate: its body's place
-            // comes every tick in `seen`.
-            let moved_only = self.units[u].as_ref().is_some_and(|o| {
-                o.pos != m.pos
-                    && UnitMirror {
-                        pos: m.pos,
-                        ..o.clone()
-                    } == m
-            });
-            let near = near && !moved_only;
+            // Mobs and players have a separate body position in `seen`.
+            // Pets move only through their mirror, so send it at the full
+            // rate, even across a teleport or a departing owner's last tick.
+            let pet = m.owner.is_some();
+            let moved_only = !pet
+                && self.units[u].as_ref().is_some_and(|o| {
+                    o.pos != m.pos
+                        && UnitMirror {
+                            pos: m.pos,
+                            ..o.clone()
+                        } == m
+                });
+            let near = pet || (near && !moved_only);
             if (near || due_far || fresh) && self.units[u].as_ref() != Some(&m) {
                 self.units[u] = Some(m.clone());
                 t.units.push((u, m));
@@ -494,11 +497,8 @@ impl Host {
             return false;
         };
         let unit = p.unit;
-        if let Some(pet) = self.fight.pet_of(unit) {
-            self.fight.lay_dead(pet);
-        }
+        // The fight dismisses any living summon with its owner.
         self.fight.lay_dead(unit);
-        self.fight.disengage(unit);
         for m in self.mobs.values() {
             if self.fight.unit(m.unit).target() == Some(unit) {
                 self.fight.clear_target(m.unit);

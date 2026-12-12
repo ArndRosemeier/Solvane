@@ -46,6 +46,15 @@ impl LandSpace {
 }
 
 impl Space for LandSpace {
+    fn ground_y(&self, [x, y, z]: Pos) -> f32 {
+        // A pursuing pet has no Engine controller to report its height.
+        // Use the same floors and nominal swimming height as a companion.
+        match &self.continent {
+            Some(c) => crate::dungeon::body_y(c, x, z, y, 1.7),
+            None => self.area.height(x, z),
+        }
+    }
+
     fn distance(&self, a: Pos, b: Pos) -> f32 {
         ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
     }
@@ -91,6 +100,10 @@ struct Settled {
 }
 
 impl Space for Settled {
+    fn ground_y(&self, pos: Pos) -> f32 {
+        self.land.ground_y(pos)
+    }
+
     fn distance(&self, a: Pos, b: Pos) -> f32 {
         self.land.distance(a, b)
     }
