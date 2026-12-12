@@ -52,7 +52,7 @@ fn seal(h: &mut Hall, centre: Vec3, size: f32, metal: bool) -> EngineResult<()> 
 }
 
 fn standard(h: &mut Hall, pin: Vec3, length: f32, width: f32) -> EngineResult<()> {
-    let at = |x, y, z| pin + Vec3::new(width * x, -y, -z);
+    let at = |x: f32, y: f32, z: f32| pin + Vec3::new(width * x, -y, -z);
     let brass = rgb(210, 133, 61);
     let red = rgb(170, 38, 21);
     beam(
@@ -123,7 +123,7 @@ pub(super) fn build(h: &mut Hall, b: &TownBuilding, roof: f32) -> EngineResult<(
 }
 
 fn frame(h: &mut Hall, base: Vec3, half: f32, top: f32) -> EngineResult<()> {
-    let at = |x, y, d| base + Vec3::new(x, y, -d);
+    let at = |x: f32, y: f32, d: f32| base + Vec3::new(x, y, -d);
     let iron = rgb(54, 44, 41);
     let gold = rgb(187, 103, 43);
     let red = rgb(155, 66, 47);
