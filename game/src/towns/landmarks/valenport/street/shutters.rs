@@ -3,7 +3,7 @@
 use super::{add_box, chalk, offset, quad, Street};
 use engine::prelude::*;
 
-const BAYS: usize = 96;
+const BAYS: usize = 144;
 
 // Mutate only via Budget::dress. All end walls share the existing three batches.
 #[derive(Default)]
@@ -25,10 +25,10 @@ impl Budget {
         }
         self.0 += n;
         let tint = [
-            rgb(34, 96, 93),
-            rgb(55, 102, 74),
-            rgb(68, 96, 127),
-            rgb(139, 66, 45),
+            rgb(67, 138, 132),
+            rgb(96, 141, 107),
+            rgb(96, 130, 162),
+            rgb(165, 88, 59),
         ][seed.count_ones() as usize % 4];
         let pitch = (width - 0.55) / n as f32;
         let rise = (height * 0.51).clamp(1.42, 2.14);
@@ -52,7 +52,7 @@ impl Budget {
             )?;
             for side in [-1., 1.] {
                 add_box(
-                    &mut s.oak,
+                    &mut s.canvas,
                     &offset(f, side * 0.267, 0.045, 0.088),
                     Vec3::new(0.502, rise - 0.09, 0.064),
                     tint,
@@ -65,10 +65,17 @@ impl Budget {
                 )?;
             }
             for rail in [0.14, rise - 0.22] {
-                add_box(
+                // Painted crossbars sit flush on the two shutter leaves.
+                quad(
                     &mut s.canvas,
                     &offset(f, 0., rail, 0.128),
-                    Vec3::new(1.054, 0.072, 0.026),
+                    [
+                        Vec3::new(-0.527, 0., 0.),
+                        Vec3::new(0.527, 0., 0.),
+                        Vec3::new(0.527, 0.072, 0.),
+                        Vec3::new(-0.527, 0.072, 0.),
+                    ],
+                    Vec3::Z,
                     rgb(78, 64, 51),
                 )?;
             }

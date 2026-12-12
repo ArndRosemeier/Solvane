@@ -1,6 +1,9 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.346 (2026-12-13)
+- **The road to the sea and the high country.** Valenport's merchants have painted shutters and trailing flowers. Nets dry by the hoists and sailcloth covers cargo on the quay. At Pineward, pines frame the high walk among carved rails and hanging ferns. Weathered limestone spurs rise above the road into Gnollcrag. (#342)
+
 ## 0.345 (2026-12-12)
 - **Shared shaders.** The title, character creator and spell rifts reuse identical shader programs while keeping their own colours and animation. Engine 0.310 also keeps lamps lit in rooms seen through doorways. (#339)
 
