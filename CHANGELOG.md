@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.320 (2026-12-12)
+- Frost sheds turning crystals, healing lifts golden feathers and Mesmerize leaves small drifting glyphs above the target. All 31 spell effects use animated particle textures. Bolts now leave continuous trails between frames, with distinct shapes and colours for each school. (#296, Engine 0.302)
+
 ## 0.319 (2026-12-12)
 - Mesmerize settles into a small lilac halo above the target. Stun and silence have their own signs, and a ward catches the light along the body. The casting rift opens behind the shoulder.
 - Reworked spell trails, impacts, healing, periodic hits, portals and level-up. Similar auras share one visual, and a hit that breaks control clears it on impact. Engine 0.301 restores continuous particle trails and uses body height for overhead effects. (#293)

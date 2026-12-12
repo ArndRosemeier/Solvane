@@ -2,6 +2,10 @@
   "name": "tick_light",
   "layers": [
     {"phase": "impact", "at": "target", "duration": 0.25, "fade_in": 0.05, "fade_out": 0.2, "kind": "body", "look": "holy", "amount": [0.42, 0.07]},
-    {"phase": "impact", "at": "target", "duration": 0.15, "kind": "particles", "burst": 8, "silhouette": "orb", "additive": true, "color": "#fff2c8", "end_color": "#ffb848", "size": 0.039, "lifetime": 0.74, "spread": [0.27, 0.035, 0.27], "velocity": [0, 0.75, 0], "jitter": [0.24, 0.31, 0.24], "turbulence": 0.31, "glow": 2.43, "size_over_life": "shrink", "size_variation": 0.38, "alpha": [0.95, 0.0], "drag": 0.22, "ring": true}
+    {"phase": "impact", "at": "target", "duration": 0.15, "kind": "particles", "burst": 5, "silhouette": "glint",
+     "additive": true, "color": "#ffdc8a", "end_color": "#fff4c4", "size": 0.128, "lifetime": 0.74,
+     "spread": [0.39, 0.07, 0.39], "velocity": [0, 0.75, 0], "jitter": [0.24, 0.31, 0.24], "turbulence": 0.31,
+     "glow": 2.15, "size_over_life": "fade_in_out", "size_variation": 0.22, "alpha": [0.96, 0.28], "drag": 0.22,
+     "ring": true}
   ]
 }
