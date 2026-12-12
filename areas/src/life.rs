@@ -18,8 +18,8 @@
 use crate::continent::Continent;
 use crate::noise::{hash3, Rng};
 use crate::places::{
-    homes, load_habitats, pick_homes, plan_pockets, region_samples, Clump, Habitat, Home, KeepOut,
-    PlacedPocket, PocketKinds,
+    homes, load_habitats, pick_homes, plan_pockets, region_samples, Clump, Habitat,
+    HabitatPocketPlan, Home, KeepOut, PlacedPocket, PocketKinds,
 };
 use crate::world::{Place, WorldMap, P2};
 use crate::{read, AreaError};
@@ -237,6 +237,23 @@ pub struct CampRecipe {
     /// Mobs of a camp without a site or patrol stand within this of its middle.
     #[serde(default = "default_spread")]
     pub spread_m: f32,
+}
+
+impl CampRecipe {
+    /// A resident group uses the normal stationary-camp formation. Decide
+    /// before `make` so it neither requests a long patrol route nor spawns
+    /// in marching order. The shared recipe still serves roaming groups.
+    fn resident_at(&self, habitat: &Habitat, home: &Home, seed: u64) -> Option<Self> {
+        if home.pocket.is_none()
+            || self.patrol.as_ref().is_none_or(|p| p.road)
+            || !Rng::new(seed ^ 0xD311).chance(habitat.resident_chance)
+        {
+            return None;
+        }
+        let mut resident = self.clone();
+        resident.patrol = None;
+        Some(resident)
+    }
 }
 
 fn default_spread() -> f32 {
@@ -885,6 +902,9 @@ pub fn plan_camps(
         .map(|(id, r)| (id.clone(), (r.pockets.clone(), r.clump.clone())))
         .collect();
     let pockets = plan_pockets(continent, land, &life.kinds, &mixes, keep, seed)?;
+    // Resolve the same downhill turns and bends that the land will use.
+    // Pads only exist after planning and do not change pocket geometry.
+    let shapes = HabitatPocketPlan::resolve(continent, &pockets, &life.kinds);
     let mut out: Vec<PlannedCamp> = Vec::new();
     // Homes of each recipe so far (territories reach over borders).
     let mut taken: BTreeMap<String, Vec<P2>> = BTreeMap::new();
@@ -1021,7 +1041,7 @@ pub fn plan_camps(
                 road_homes(continent, ri, lseed, &level_fit)
             } else {
                 homes(
-                    continent, land, habitat, &pockets, ri, want, &rl.clump, lseed, &ok, &level_fit,
+                    continent, land, habitat, &shapes, ri, want, &rl.clump, lseed, &ok, &level_fit,
                 )
             };
             let all: Vec<P2> = out.iter().map(|c| c.at).collect();
@@ -1062,8 +1082,19 @@ pub fn plan_camps(
                 }
                 let h = hash3(lseed, i as i64, n as i64);
                 let lvl = band_level(field.at(continent, hs[i].at), region);
+                let resident = recipe.resident_at(habitat, &hs[i], h);
                 let Some(mut c) = make(
-                    continent, recipe, region, ri, n, hs[i].at, lvl, h, levels, None, None,
+                    continent,
+                    resident.as_ref().unwrap_or(recipe),
+                    region,
+                    ri,
+                    n,
+                    hs[i].at,
+                    lvl,
+                    h,
+                    levels,
+                    None,
+                    None,
                 ) else {
                     continue;
                 };
@@ -1859,7 +1890,35 @@ fn round(
 
 #[cfg(test)]
 mod tests {
-    use super::RingField;
+    use super::{CampRecipe, Habitat, Home, RingField};
+
+    #[test]
+    fn only_a_wilderness_pocket_can_turn_a_roaming_group_into_residents() {
+        let mut habitat: Habitat = serde_json::from_str(
+            r#"{"homes":{"copse":1},"way":"pack","territory_m":80,"resident_chance":1}"#,
+        )
+        .unwrap();
+        let mut recipe: CampRecipe = serde_json::from_str(
+            r#"{"id":"wolves","name":"wolves","mobs":[{"creature":"wolf","count":[2,3]}],
+             "patrol":{"legs":[2,3],"leg_m":[30,70],"pause_s":[10,20]}}"#,
+        )
+        .unwrap();
+        let mut home = Home {
+            at: [50.0, 40.0],
+            pocket: None,
+            score: 1.0,
+        };
+        assert!(recipe.resident_at(&habitat, &home, 3).is_none());
+        home.pocket = Some(0);
+        let settled = recipe.resident_at(&habitat, &home, 3).unwrap();
+        assert!(settled.patrol.is_none());
+        assert_eq!(settled.mobs[0].count, recipe.mobs[0].count);
+        recipe.patrol.as_mut().unwrap().road = true;
+        assert!(recipe.resident_at(&habitat, &home, 3).is_none());
+        recipe.patrol.as_mut().unwrap().road = false;
+        habitat.resident_chance = 0.0;
+        assert!(recipe.resident_at(&habitat, &home, 3).is_none());
+    }
 
     /// A start town's ring: its lowest level at the inner edge, its top at
     /// the outer edge, rising slowly at first, and no say past the fade.

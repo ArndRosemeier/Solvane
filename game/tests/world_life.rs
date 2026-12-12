@@ -756,3 +756,59 @@ fn start_towns_have_dense_low_level_rings() {
         }
     }
 }
+
+/// Count physical homes, including sleepers. A patrol passing through does
+/// not guarantee that travellers will meet a resident on a return visit.
+#[test]
+#[ignore = "slow: needs the shared world life plan"]
+fn habitat_pockets_have_residents_and_quiet_spaces() {
+    use solvane_areas::places::HabitatPocketPlan;
+    use std::collections::{BTreeMap, BTreeSet};
+
+    let life = plan();
+    let shapes = HabitatPocketPlan::compile(&land().continent, &life.pockets, &life.kinds, &[]);
+    let mut regions = BTreeMap::new();
+    let mut kinds = BTreeMap::new();
+    let mut residents = BTreeSet::new();
+    let mut occupied = 0;
+    let mut daylight = 0;
+    for p in &shapes.pockets {
+        let home = life.camps.iter().find(|c| {
+            if c.starter || c.patrol.is_some() {
+                return false;
+            }
+            let (x, z) = p.to_local(c.at[0], c.at[1]);
+            if let Some(width) = p.width_m {
+                z.abs() < p.radius_m * 0.5 && (x - p.cut_centerline_x(z)).abs() < width * 0.5
+            } else {
+                x.hypot(z) <= p.radius_m
+            }
+        });
+        if let Some(c) = home {
+            residents.extend(c.mobs.iter().map(|m| &m.creature));
+            occupied += 1;
+            daylight += usize::from(c.out(12.0, 0.0));
+        }
+        for tally in [
+            regions.entry(&p.region).or_insert((0, 0)),
+            kinds.entry(&p.kind).or_insert((0, 0)),
+        ] {
+            tally.0 += usize::from(home.is_some());
+            tally.1 += 1;
+        }
+    }
+    let count = life.pockets.len();
+    eprintln!(
+        "{occupied}/{count} occupied ({daylight} at noon), {} resident kinds, {} camps. By region {regions:?}, by kind {kinds:?}",
+        residents.len(), life.camps.len()
+    );
+    // Broad bounds allow the terrain and neighbouring story sites to evolve.
+    assert!(occupied * 3 >= count && occupied * 5 < count * 4);
+    assert!(daylight * 4 >= count && residents.len() >= 30);
+    assert!(kinds.values().filter(|(n, _)| *n > 0).count() >= 12);
+    for (region, (n, sites)) in regions {
+        if sites >= 20 {
+            assert!(n * 8 >= sites && n < sites, "{region}: {n} of {sites}");
+        }
+    }
+}
