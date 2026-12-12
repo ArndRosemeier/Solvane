@@ -406,6 +406,166 @@ fn every_start_has_a_first_keyword_and_a_safe_local_round_trip() {
 }
 
 #[test]
+fn both_sides_of_every_market_choice_pay_once_and_rejoin_after_a_save() {
+    let (r, b) = (rules(), book());
+    for (first, words, hunt, visit, goods, ending) in [
+        (
+            "the_linnet_by_land",
+            ["customs", "crew"],
+            "seal",
+            "the_lighthouse_watch",
+            "wax",
+            "verdict",
+        ),
+        (
+            "one_bowl_short",
+            ["lanterns", "silence"],
+            "echo",
+            "kits_way_home",
+            "cord",
+            "password",
+        ),
+        (
+            "a_pie_for_twenty",
+            ["hedge", "furrow"],
+            "trampled",
+            "a_song_for_the_stones",
+            "twine",
+            "harvest",
+        ),
+        (
+            "the_full_jar",
+            ["watch", "caravan"],
+            "tracks",
+            "the_water_road",
+            "clay",
+            "trial",
+        ),
+    ] {
+        let start = b.quest(first).unwrap();
+        let giver = &start.giver;
+        let contact = start.steps[0].to.as_ref().unwrap();
+        let mut factions = std::collections::BTreeSet::new();
+        for word in words {
+            // A character saved before choices existed has just the first return.
+            let mut log: QuestLog =
+                serde_json::from_value(serde_json::json!({"done":[first]})).unwrap();
+            let offer = |log: &mut QuestLog, who: &str, key, level| {
+                b.say(r, log, who, key, &me(level)).unwrap().offer.unwrap()
+            };
+            let id = offer(&mut log, giver, word, 1);
+            let other = offer(
+                &mut log,
+                giver,
+                if word == words[0] { words[1] } else { words[0] },
+                1,
+            );
+            b.accept(&mut log, &other, 1).unwrap();
+            assert!(matches!(
+                b.accept(&mut log, &id, 1),
+                Err(QuestRefusal::Chosen(_))
+            ));
+            b.abandon(&mut log, &other).unwrap();
+            b.accept(&mut log, &id, 1).unwrap();
+            assert!(b
+                .say(r, &mut log, contact, hunt, &me(2))
+                .unwrap()
+                .offer
+                .is_none());
+            assert!(b
+                .hail(r, &mut log, contact, &me(1))
+                .unwrap()
+                .keywords
+                .iter()
+                .any(|k| k == word));
+            let paid = b.say(r, &mut log, contact, word, &me(1)).unwrap();
+            let faction = b.quest(&id).unwrap().faction.as_ref().unwrap();
+            factions.insert(faction);
+            let Some(News::Completed { reward, .. }) = paid.news.last() else {
+                panic!("{paid:?}")
+            };
+            assert!(reward
+                .standing
+                .iter()
+                .any(|(f, delta)| f == faction && *delta > 0.0));
+            assert!(r.quest_xp(1, &start.size).unwrap() + reward.xp >= r.xp_to_next(1));
+            let mut log = serde_json::from_slice(&serde_json::to_vec(&log).unwrap()).unwrap();
+            assert!(matches!(
+                b.accept(&mut log, &other, 5),
+                Err(QuestRefusal::Chosen(_))
+            ));
+            assert!(b
+                .say(r, &mut log, contact, word, &me(2))
+                .unwrap()
+                .news
+                .is_empty());
+            let hunt = offer(&mut log, contact, hunt, 2);
+            b.accept(&mut log, &hunt, 2).unwrap();
+            let q = b.quest(&hunt).unwrap();
+            for _ in 0..2 {
+                b.on_kill(&mut log, &q.steps[0].targets[0]);
+            }
+            b.hail(r, &mut log, q.turn_in.as_ref().unwrap_or(&q.giver), &me(3))
+                .unwrap();
+            assert!(log.done.contains(&hunt));
+            let collect = offer(&mut log, giver, goods, 3);
+            b.accept(&mut log, &collect, 3).unwrap();
+            let step = &b.quest(&collect).unwrap().steps[0];
+            assert_eq!(b.drops(&log, &step.targets[0], &|_| 0).len(), 1);
+            b.on_items(&mut log, &|_| step.count);
+            b.hail(r, &mut log, giver, &me(3)).unwrap();
+            assert!(log.done.contains(&collect));
+            assert!(b
+                .say(r, &mut log, giver, ending, &me(5))
+                .unwrap()
+                .offer
+                .is_none());
+            b.accept(&mut log, visit, 3).unwrap();
+            let q = b.quest(visit).unwrap();
+            b.on_reach(&mut log, q.steps[0].place.as_ref().unwrap());
+            b.hail(r, &mut log, &q.giver, &me(4)).unwrap();
+            let last = offer(&mut log, giver, ending, 4);
+            b.accept(&mut log, &last, 4).unwrap();
+            b.say(r, &mut log, contact, ending, &me(4)).unwrap();
+            b.hail(r, &mut log, giver, &me(4)).unwrap();
+            assert!(log.done.contains(&last) && log.active.is_empty());
+        }
+        assert_eq!(factions.len(), 2);
+    }
+}
+
+#[test]
+fn evidence_from_the_dead_or_under_oath_replaces_the_hunt_only_for_that_class() {
+    let (r, b) = (rules(), book());
+    for (class, word, wrong) in [
+        ("paladin", "vigil", "wake"),
+        ("necromancer", "wake", "vigil"),
+    ] {
+        let mut who = me(2);
+        who.class = r.classes[class].name.clone();
+        let mut log = QuestLog::default();
+        log.done.insert("linnet_crew".into());
+        b.accept(&mut log, "broken_seal", 2).unwrap();
+        b.on_kill(&mut log, "wharf_rat");
+        assert!(b
+            .say(r, &mut log, "nellis_stern", wrong, &who)
+            .unwrap()
+            .news
+            .is_empty());
+        let proof = b.say(r, &mut log, "nellis_stern", word, &who).unwrap();
+        assert!(matches!(proof.news.as_slice(), [News::Advanced { .. }]));
+        assert!(b.on_kill(&mut log, "wharf_rat").is_empty());
+        let reward = b.hail(r, &mut log, "ysolde_varre", &who).unwrap();
+        assert!(matches!(reward.news.as_slice(), [News::Completed { .. }]));
+        assert!(b
+            .hail(r, &mut log, "ysolde_varre", &who)
+            .unwrap()
+            .news
+            .is_empty());
+    }
+}
+
+#[test]
 fn the_scout_report_leads_through_the_three_real_bosses_and_back_to_supper() {
     let (r, b) = (rules(), book());
     let mut log = QuestLog::default();
