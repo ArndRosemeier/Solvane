@@ -378,6 +378,20 @@ python C:\Projekte\Engine-<topic>\tools\verify.py solvane_game --manifest-path C
 A run without verify (to play or watch it live): `cargo run --release -p solvane_game` with the same
 variables, plus `SOLVANE_MUTE=1` (see below). With `SOLVANE_DEMO` set it is muted by itself.
 
+## Checking shader startup costs
+
+Set `ENGINE_LOG_PIPELINES=1` on a muted `front` or `title` run. Count
+`custom validate` plus `custom reuse` for material IDs. Each `custom compile`
+builds four variants of one program. Workers overlap, so adding their times
+overstates the wait. The `custom join` lines measure time spent collecting
+the results. The initial `pipelines: built` line excludes these later jobs.
+
+Use a new `ENGINE_PIPELINE_CACHE_DIR` for each build. Repeat the same
+executable in that directory for a warm comparison and check for the cache
+load message. Leave the player's cache alone. Verify, screenshots and fixed
+steps wait for workers. For ordinary timing leave `ENGINE_VERIFY`,
+`ENGINE_SCREENSHOT` and `ENGINE_FIXED_DT` unset. Keep saves and options isolated.
+
 ## What a run leaves behind
 
 - **`hitch.log`** in the folder the game runs from (`game\` for verify runs): every frame of 25 ms
