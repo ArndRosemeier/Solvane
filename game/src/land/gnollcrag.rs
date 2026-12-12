@@ -1,22 +1,27 @@
 //! The last bend of the Watch-Road. The Pineward thins into splintered
 //! granite before the palisade (calibration/regions/pineward, tour119).
-//! All pieces are existing streamed LODs, including their walking solids.
+//! The shoulders use existing LODs and their walking solids. Only the high
+//! rock above the yard has its own streamed relief mesh.
+
+mod rim;
 
 use super::{noise, rgb, Continent, Land, Place, Tile, Vec2, Vec3};
+use engine::prelude::EngineResult;
 use solvane_areas::dungeon::Warren;
 
 const WARRENS: &str = "gnollcrag_warrens";
 
 impl Land {
-    pub(super) fn populate_gnollcrag(&self, c: &Continent, tile: &mut Tile) {
+    pub(super) fn populate_gnollcrag(&self, c: &Continent, tile: &mut Tile) -> EngineResult<()> {
         let Some(w) = c.dungeons.iter().find(|w| w.file().id == WARRENS) else {
-            return;
+            return Ok(());
         };
+        rim::stream(w, tile, |p| c.height(p.x, p.y))?;
         let start = w.file().site.gorge.from;
         let origin = Vec2::new(start[0], start[2]);
         // A cheap reject before sampling the two uneven lips of the cut.
         if origin.distance_squared(origin.clamp(tile.min(), tile.max())) > 85.0_f32.powi(2) {
-            return;
+            return Ok(());
         }
         shoulders(w, |kind, key, mut place, radius| {
             let (x, z) = (place.position.x, place.position.z);
@@ -36,6 +41,7 @@ impl Land {
                 self.stand(tile, model, place);
             }
         });
+        Ok(())
     }
 }
 
@@ -212,6 +218,7 @@ mod tests {
             .next()
             .unwrap();
         assert_eq!(code.matches("self.stand(").count(), 1);
+        assert_eq!(code.matches("rim::stream(").count(), 1);
         assert!(!code.contains("tile.place(") && !code.contains("tile.add_solid("));
     }
 }

@@ -2116,7 +2116,7 @@ impl Land {
         self.populate_avenues(c, tile)?;
         self.populate_pineward(tile);
         self.populate_millbank(c, tile);
-        self.populate_gnollcrag(c, tile);
+        self.populate_gnollcrag(c, tile)?;
         if let Some(towns) = &self.towns {
             crate::towns::landmarks::shore::plant(
                 towns,
