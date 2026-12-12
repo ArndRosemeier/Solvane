@@ -153,7 +153,6 @@ fn support(h: &Host, me: UnitId, assisting: bool) -> Option<Plan> {
 /// At most four decisions per second, with no mob scan in a peaceful party.
 pub(super) fn choose(h: &Host, me: UnitId, leader: UnitId, travel: &Travel) -> Plan {
     let f = h.fight();
-    let own = f.unit(me);
     let assist = travel.assisting();
     if let Some(aid) = support(h, me, assist) {
         return aid;
