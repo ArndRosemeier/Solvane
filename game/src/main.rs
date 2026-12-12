@@ -3860,6 +3860,7 @@ fn prepare_play(
         }
         let (hour, _) = SkyClock::sky_of(&rules.world, clock_s);
         let daylight = solvane_game::town_cats::daylight(hour);
+        towns.tick_landmarks(world, if frozen { 0. } else { frame.dt })?;
         towns.tick_animals(world, frame.dt, feet, daylight)?;
         solvane_game::towns::set_window_daylight(world, daylight)?;
         parts.mark(world, "townsfolk");

@@ -1710,7 +1710,7 @@ impl Land {
                     self.in_patch(x, z)
                         && self.in_clump(rule, x, z)
                         && area.allows(rule, x, z)
-                        && !self.camp_clear(x, z)
+                        && !self.building_clear(x, z)
                 })
                 .places()?;
             for (i, p) in places.into_iter().enumerate() {
@@ -1974,7 +1974,7 @@ impl Land {
                 return false;
             }
             if self.towns.as_ref().is_some_and(|t| t.farmed(x, z))
-                || self.camp_clear(x, z)
+                || self.building_clear(x, z)
                 || self.pocket_clear(x, z)
                 || self.habitat_clear(x, z)
             {
@@ -2447,7 +2447,7 @@ impl Land {
             return false;
         }
         if self.towns.as_ref().is_some_and(|t| t.farmed(x, z))
-            || self.camp_clear(x, z)
+            || self.building_clear(x, z)
             || self.pocket_clear(x, z)
         {
             return false;
@@ -2464,7 +2464,7 @@ impl Land {
         // The orchards' fruit trees, in rows.
         for (p, key) in c.orchard_trees([min.x, min.y], [max.x, max.y]) {
             if self.towns.as_ref().is_some_and(|t| t.farmed(p[0], p[1]))
-                || self.camp_clear(p[0], p[1])
+                || self.building_clear(p[0], p[1])
                 || self.pocket_clear(p[0], p[1])
             {
                 continue;
@@ -2495,7 +2495,7 @@ impl Land {
                 .towns
                 .as_ref()
                 .is_some_and(|t| t.farmed(mid[0], mid[1]))
-                || self.camp_clear(mid[0], mid[1])
+                || self.building_clear(mid[0], mid[1])
                 || self.pocket_clear(mid[0], mid[1])
             {
                 continue;
@@ -2586,9 +2586,10 @@ impl Land {
         self.camps.as_ref().map_or(0.0, |c| c.worn(x, z))
     }
 
-    /// Whether (x, z) is a mob camp's own ground.
-    fn camp_clear(&self, x: f32, z: f32) -> bool {
+    /// Keep plants and stones out of camp structures and the working mill.
+    fn building_clear(&self, x: f32, z: f32) -> bool {
         self.camps.as_ref().is_some_and(|c| c.clear(x, z))
+            || (self.towns.is_some() && crate::towns::landmarks::clears(x, z))
     }
 
     /// Whether (x, z) is cleared of wild trees/rocks by a micro-recipe pocket or wayfinding post.
