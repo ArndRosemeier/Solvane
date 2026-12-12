@@ -24,6 +24,9 @@ use solvane_rules::save::CharacterSave;
 use std::collections::BTreeMap;
 use std::path::Path;
 
+#[path = "coop_tactics.rs"]
+mod tactics;
+
 /// A gamehub connection: the real server, or the in-memory relay (tests and
 /// verify runs with a guest in the same process).
 pub type Hub = Client<Box<dyn Transport>>;
@@ -506,6 +509,7 @@ pub struct BotGuest {
     pub copy: Host,
     t: f32,
     fighting: Option<solvane_rules::UnitId>,
+    plan: tactics::Plan,
     next_choice: f32,
     next_loot: f32,
     bags_full: bool,
@@ -529,6 +533,7 @@ impl BotGuest {
             copy: stand_in,
             t: 0.0,
             fighting: None,
+            plan: tactics::Plan::Follow,
             next_choice: 0.0,
             next_loot: 0.0,
             bags_full: false,
@@ -592,6 +597,7 @@ impl BotGuest {
                 } => {
                     if let Some(p) = self.copy.player(me) {
                         if let Some(reply) = self.travel.hear(&p.name, &text) {
+                            self.next_choice = self.t;
                             self.side
                                 .act(&mut self.copy, Intent::PartyChat(reply.into()));
                         }
@@ -614,76 +620,35 @@ impl BotGuest {
         if !own.alive() {
             return out;
         }
-        let lead = f.unit(leader.unit);
-        // Selecting a neutral target while fighting an add is not a pull.
-        // Fall back and wait still allow self-defence.
-        let assist = lead.target().filter(|&t| {
-            let enemy = f.unit(t);
-            self.travel.assisting()
-                && lead.alive()
-                && lead.engaged()
-                && enemy.alive()
-                && enemy.engaged()
-                && enemy.side() == solvane_rules::Side::Mobs
-                && f.distance(p.unit, t) <= 35.0
-                && f.sees(p.unit, t)
-        });
-        let foe = assist.or_else(|| {
-            if !own.engaged() {
-                return None;
-            }
-            self.copy
-                .mobs()
-                .map(|m| m.unit)
-                .filter(|&t| {
-                    let enemy = f.unit(t);
-                    enemy.alive()
-                        && enemy.target() == Some(p.unit)
-                        && f.distance(p.unit, t) < 10.0
-                        && f.sees(p.unit, t)
-                })
-                .min_by(|&a, &b| f.distance(p.unit, a).total_cmp(&f.distance(p.unit, b)))
-        });
-        let (goal, near) = match foe {
-            Some(t) => {
-                let sheet = own.sheet();
-                let range = if sheet.ranged_weapon {
-                    14.0
-                } else {
-                    sheet.behaviour.preferred_range.max(0.8).min(14.0)
-                };
-                (
-                    f.unit(t).pos(),
-                    range.min(if sheet.ranged_weapon || range > 4.0 {
-                        14.0
-                    } else {
-                        sheet.reach * 0.9
-                    }),
-                )
-            }
-            None if !self.travel.following() => (p.feet, 0.0),
-            None => {
-                let y = leader.yaw_deg.to_radians();
-                let side = match me.0 {
-                    1 => -2.0,
-                    2 => 2.0,
-                    _ => 0.0,
-                };
-                let back = if me.0 >= 3 { 4.2 } else { 2.5 };
-                let at = [
-                    leader.feet[0] - y.sin() * back + y.cos() * side,
-                    leader.feet[1],
-                    leader.feet[2] - y.cos() * back - y.sin() * side,
-                ];
-                (at, 1.0)
-            }
-        };
+        let old = self.plan;
+        // Don't wait for the next tactical decision to stop a swing on a
+        // sleeping add or a mob that has turned away from the party.
+        let stop = old.unsafe_attack(&self.copy);
+        let decide = !own.casting() && self.t >= self.next_choice;
+        if decide {
+            self.next_choice = self.t + 0.25;
+            self.plan = tactics::choose(&self.copy, p.unit, leader.unit, &self.travel);
+        } else if stop {
+            self.plan = tactics::Plan::Follow;
+        }
+        let (goal, near) = self.plan.goal(&self.copy, me, &self.travel);
         let (dx, dz) = (goal[0] - p.feet[0], goal[2] - p.feet[2]);
         let d = dx.hypot(dz);
         let mut intents = vec![];
-        let yaw = dx.atan2(dz).to_degrees();
-        if d > near && crate::bot::angle_diff(yaw, p.yaw_deg).abs() > 2.0 {
-            intents.push(Intent::Face { yaw_deg: yaw });
+        // Face the real recipient while stopped, including when healing.
+        let aim = if d > near {
+            Some(goal)
+        } else {
+            self.plan
+                .selection()
+                .filter(|&t| t != p.unit)
+                .map(|t| f.unit(t).pos())
+        };
+        if let Some(at) = aim {
+            let yaw = (at[0] - p.feet[0]).atan2(at[2] - p.feet[2]).to_degrees();
+            if crate::bot::angle_diff(yaw, p.yaw_deg).abs() > 2.0 {
+                intents.push(Intent::Face { yaw_deg: yaw });
+            }
         }
         let forward = if d > near && !own.casting() { 1.0 } else { 0.0 };
         if forward != p.forward {
@@ -692,27 +657,25 @@ impl BotGuest {
                 right: 0.0,
             });
         }
-        if foe != self.fighting {
-            if let Some(t) = foe {
-                intents.push(Intent::Target(Some(t as u32)));
-                intents.push(Intent::AutoAttack(true));
-            } else {
-                intents.push(Intent::AutoAttack(false));
-                intents.push(Intent::Target(None));
-            }
-            self.fighting = foe;
+        if stop
+            && own.cast_bar(f.time()).is_some_and(|(a, at, _, _)| {
+                a.target == solvane_rules::data::TargetKind::Enemy && Some(at) == old.foe()
+            })
+        {
+            intents.push(Intent::StopCast);
         }
-        // Evaluate class conditions at most four times a second. Only cast
-        // after the host has echoed our target. No blind retries each frame.
-        if self.t >= self.next_choice && foe.is_some() && own.target() == foe {
-            self.next_choice = self.t + 0.25;
-            if let Some(id) = f.suggested_ability(p.unit) {
-                intents.push(Intent::UseAbility(id.to_owned()));
-            }
+        self.plan
+            .intents(old, &self.copy, p.unit, decide, &mut intents);
+        if let Some(t) = self.plan.foe() {
+            self.fighting = Some(t);
         }
         // Pick up our own nearby pile without leaving formation or moving
         // from a requested wait spot. The host checks ownership and range.
-        if foe.is_none() && !own.engaged() && !own.casting() && self.t >= self.next_loot {
+        if self.plan == tactics::Plan::Follow
+            && !own.engaged()
+            && !own.casting()
+            && self.t >= self.next_loot
+        {
             self.next_loot = self.t + 0.5;
             if let Some(corpse) = self.copy.lootable_near(me) {
                 if self.bags_full {

@@ -1447,7 +1447,7 @@ impl<'r> Fight<'r> {
             TargetKind::Ally => {
                 let t = target.or(u.target).unwrap_or(user);
                 let friend = self.units.get(t).ok_or(Refused::NoTarget)?;
-                if self.foes(user, t) {
+                if !self.friends(user, t) {
                     user
                 } else if friend.alive {
                     t
@@ -2922,12 +2922,19 @@ impl<'r> Fight<'r> {
     /// The first usable entry on a guest's copy of its own class rotation.
     /// No state change. The host still checks and applies the resulting intent.
     pub fn suggested_ability(&self, id: UnitId) -> Option<&str> {
+        self.suggested_ability_if(id, |_| true)
+    }
+
+    /// Skip tactics inappropriate to the party's circumstances but keep
+    /// the rotation, requirements and visibility checks in the rules.
+    pub fn suggested_ability_if(&self, id: UnitId, allow: impl Fn(&Ability) -> bool) -> Option<&str> {
         let u = self.units.get(id)?;
         if !u.alive || u.casting() || self.disabled(id) { return None; }
         let mut visible = None;
         u.sheet.rotation.iter().find_map(|step| {
             if !self.rotation_allows(id, step) { return None; }
             let a = u.sheet.abilities.iter().find(|a| a.id == step.ability)?;
+            if !allow(a) { return None; }
             self.can_use(id, a, None, &mut visible).ok().map(|_| a.id.as_str())
         })
     }
