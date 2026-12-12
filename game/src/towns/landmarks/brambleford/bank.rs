@@ -55,6 +55,7 @@ pub(super) fn build(
     land: &Continent,
     base: Place,
     stone: &mut Mesh,
+    trim: &mut Mesh,
     art: &mut Art,
 ) -> EngineResult<()> {
     let frame = base.to_matrix();
@@ -94,6 +95,9 @@ pub(super) fn build(
         b.floor_y = b.door_ground_y + 0.14;
         b.ground_y = b.ground_y.min(b.door_ground_y);
         homes.append(&building_mesh_with(&b, [0.; 3], true, true));
+        if b.form == engine::settlement::town::BuildingForm::Burrow {
+            threshold(trim, l, b.floor_y as f32, i, height)?;
+        }
 
         // Like other closed burrows the front stops at the door. Extend
         // the sides and back to the shoulder of the turf shell.
@@ -141,9 +145,57 @@ pub(super) fn build(
     Ok(())
 }
 
+/// Climbing roses tied to the existing circular timber frame, and small
+/// clumps either side of the flags. Keep the centre of the path uncovered.
+fn threshold(
+    m: &mut Mesh,
+    l: Lodge,
+    y: f32,
+    i: usize,
+    height: impl Fn(f64, f64) -> f64,
+) -> EngineResult<()> {
+    let dir = l.outward();
+    let n = Vec3::new(dir.x, 0., dir.y);
+    let tangent = Vec3::Y.cross(n);
+    let centre = Vec3::new(l.door.x, y + 0.85, l.door.y);
+    let dye = [
+        rgb(232, 99, 124),
+        rgb(255, 230, 164),
+        rgb(210, 66, 73),
+        rgb(213, 134, 208),
+    ][i % 4];
+    // The oak ring is centred 2 cm proud of the facade with a 9 cm bead.
+    let anchor = |t: f32| {
+        let a = (t - 0.5) * 3.76;
+        centre + tangent * (0.98 * a.sin()) + Vec3::Y * (0.98 * a.cos()) + n * 0.102
+    };
+    super::garden::rose(m, n, anchor, i as u64, dye)?;
+    for side in [-1., 1.] {
+        for j in 0..3 {
+            let at = l.door
+                + dir * (0.86 + j as f32 * 0.53)
+                + dir.perp() * side * (1.15 + 0.12 * (j as f32 * 3.6).cos());
+            let foot = Vec3::new(at.x, height(at.x.into(), at.y.into()) as f32 - 0.09, at.y);
+            super::garden::clump(m, foot, n, 0.64 - 0.066 * j as f32, (3 * i + j) as u64)?;
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn garden_stays_around_the_door_and_the_first_flagstones() {
+        let l = Lodge::new(0., 0., 0., 10., 7.);
+        let mut m = Mesh::new();
+        threshold(&mut m, l, 0.14, 1, |_, _| 0.).unwrap();
+        let (lo, hi) = m.bounds().unwrap();
+        assert!(lo.y < 0. && hi.y < 2.4 && lo.z > 0. && hi.z < 2.4);
+        assert!(lo.x > -1.7 && hi.x < 1.7);
+        assert!(m.face_count() < 1100);
+    }
+
     #[test]
     fn millers_can_reach_the_bank_and_leave_the_wheel_in_view() {
         let frame = super::super::frame(0.).to_matrix();
