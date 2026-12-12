@@ -1,9 +1,12 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.337 (2026-12-12)
+## 0.336 (2026-12-12)
 
 ## 0.336 (2026-12-12)
-- **Pet spells have their own augments** (Arnd: "casters cast their pet very rarely, so every augment effect that happens only when casting a pet makes no sense"). Summons now take only pet augments, and pet augments fit nothing else. They hold while the pet lives: on the pet (Hardy, Vigorous: health; Keen, Ferocious: damage; Fleet: speed; Frenzied: attack speed; Ironhide: armour and resistances; Savage: critical hits; Taunting: threat) or as a small bonus on the caster while the pet is out (Guarded, Sheltering: less damage taken; Empowering: more damage done). The four free ones come with the levels; the eight others are learned from runes and slow your pool regeneration a little while the pet is out (4 to 5% per rank) instead of adding cast time. Old saves lose the augments that no longer fit a summon and get those points back. 12 new emblems; balance measured in the duel sim (no pet augment above +30%).
+
+- **The mangy cur runs forwards** (Arnd: "saw a mangy cur... it's running backwards"). AssetGenerator's kit creatures were built facing the wrong way in their files, so every one the game walked forward moved tail first: the feral dog (and with it the mangy cur, rock hounds, Old Mange and Brinejaw), the cave cricket and the lumen and murk slimes. The fix is in AssetGenerator (PR 270: the kit turns its finished creatures round); the four rebuilt models are in `game/assets/creatures`, same shapes and clips. All other creatures already faced the right way. A fast test keeps the kit creatures facing forward, and a slow one checks every creature with a head.
 
 ## 0.335 (2026-12-12)
 - **Bags** (Arnd: "introduce bags so we are not limited to the inventory slots"). The inventory has four bag slots under the satchel, each showing how full its bag is; a click opens the bag in its own window. Drop a thing on a worn bag and it goes into that bag's first free cell; click a carried bag to put it on. Bodies now leave bags of every rarity (Patched Sack 8 cells up to the Bag of Folded Leagues with 16; about 2 % of ordinary kills, 15 % of bosses), and a bought or looted bag goes straight onto your back when a slot is free. The trading, bank and exchange windows fit every bag's cells. Saves keep the bags and what they hold. (#319)

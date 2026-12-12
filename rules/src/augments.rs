@@ -529,7 +529,7 @@ impl Rules {
 
     /// `picks` without the augments that no longer fit their ability (or the
     /// class, or are no longer in the catalogue): a save from before a rule
-    /// change (summons took any augment before 0.336) gets those points back.
+    /// change (summons took any augment before 0.337) gets those points back.
     pub fn drop_misfits(&self, class: &str, picks: &Picks) -> Picks {
         let Ok(cl) = self.class(class) else {
             return picks.clone();

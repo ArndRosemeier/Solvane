@@ -514,6 +514,7 @@ impl CreatureLooks {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use engine::prelude::{Mat4, Quat, Vec3};
     use std::path::PathBuf;
 
     fn data() -> PathBuf {
@@ -535,6 +536,116 @@ mod tests {
         }
         assert!(!looks.volumes_of("spirit_wolf", "grey-wolf").is_empty());
         assert!(looks.volumes_of("grey_timber_wolf", "grey-wolf").is_empty());
+    }
+
+    /// Where each node of a .glb stands at rest, by name, read from its JSON chunk alone.
+    fn rest_joints(path: &Path) -> Option<Vec<(String, Vec3)>> {
+        use std::io::Read;
+        let mut f = std::fs::File::open(path).ok()?;
+        let mut head = [0u8; 20];
+        f.read_exact(&mut head).ok()?;
+        let len = u32::from_le_bytes(head[12..16].try_into().ok()?) as usize;
+        let mut json = vec![0u8; len];
+        f.read_exact(&mut json).ok()?;
+        let doc: serde_json::Value = serde_json::from_slice(&json).ok()?;
+        let nodes = doc["nodes"].as_array()?;
+        let joints: Vec<usize> = doc["skins"][0]["joints"]
+            .as_array()?
+            .iter()
+            .filter_map(|j| j.as_u64().map(|j| j as usize))
+            .collect();
+        let mut parent = vec![None; nodes.len()];
+        for (i, n) in nodes.iter().enumerate() {
+            for c in n["children"].as_array().into_iter().flatten() {
+                parent[c.as_u64()? as usize] = Some(i);
+            }
+        }
+        let num = |v: &serde_json::Value, k: usize, d: f32| {
+            v.get(k).and_then(|x| x.as_f64()).map_or(d, |x| x as f32)
+        };
+        let local = |n: &serde_json::Value| {
+            let (t, r, s) = (&n["translation"], &n["rotation"], &n["scale"]);
+            Mat4::from_scale_rotation_translation(
+                Vec3::new(num(s, 0, 1.), num(s, 1, 1.), num(s, 2, 1.)),
+                Quat::from_xyzw(num(r, 0, 0.), num(r, 1, 0.), num(r, 2, 0.), num(r, 3, 1.)),
+                Vec3::new(num(t, 0, 0.), num(t, 1, 0.), num(t, 2, 0.)),
+            )
+        };
+        let world = |mut i: usize| {
+            let mut m = local(&nodes[i]);
+            while let Some(p) = parent[i] {
+                m = local(&nodes[p]) * m;
+                i = p;
+            }
+            m.w_axis.truncate()
+        };
+        Some(
+            joints
+                .iter()
+                .map(|&j| {
+                    (
+                        nodes[j]["name"].as_str().unwrap_or("").to_lowercase(),
+                        world(j),
+                    )
+                })
+                .collect(),
+        )
+    }
+
+    /// The files among `files` whose creature faces -Z (head behind the middle of its skeleton), so
+    /// it walks backwards: the game walks a creature along +Z (yaw 0). AssetGenerator's kit
+    /// creatures (feral dog, cave cricket, slimes) faced -Z until 2026-12-12 (the mangy cur).
+    fn facing_backwards(files: impl IntoIterator<Item = PathBuf>) -> Vec<String> {
+        let mut backwards = Vec::new();
+        for file in files {
+            let Some(joints) = rest_joints(&file) else {
+                continue;
+            };
+            let Some((_, head)) = joints.iter().find(|(n, _)| n == "head" || n == "righead") else {
+                continue;
+            };
+            let centre = joints.iter().map(|(_, p)| *p).sum::<Vec3>() / joints.len() as f32;
+            let (lo, hi) = joints
+                .iter()
+                .fold((f32::MAX, f32::MIN), |(lo, hi), (_, p)| {
+                    (lo.min(p.z), hi.max(p.z))
+                });
+            let behind = centre.z - head.z;
+            if behind > 0.1 && behind > 0.1 * (hi - lo) {
+                backwards.push(file.file_name().unwrap().to_string_lossy().into_owned());
+            }
+        }
+        backwards
+    }
+
+    #[test]
+    fn the_kit_creatures_face_forward() {
+        let assets = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/creatures");
+        let kit = ["creature_feral_dog", "creature_cave_cricket"]
+            .map(|id| assets.join(format!("{id}.glb")));
+        assert_eq!(
+            facing_backwards(kit),
+            Vec::<String>::new(),
+            "they walk backwards"
+        );
+    }
+
+    #[test]
+    #[ignore = "slow: reads the JSON of every creature file (40 MB)"]
+    fn every_creature_with_a_head_faces_forward() {
+        let looks = CreatureLooks::load(&data().join("looks/creatures.json")).unwrap();
+        let assets = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/creatures");
+        let licensed = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../assets");
+        let files: std::collections::BTreeSet<_> = looks
+            .models
+            .iter()
+            .map(|(m, look)| look.path(m, &assets, &licensed))
+            .collect();
+        assert_eq!(
+            facing_backwards(files),
+            Vec::<String>::new(),
+            "they walk backwards"
+        );
     }
 
     #[test]
