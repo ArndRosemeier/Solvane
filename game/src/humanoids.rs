@@ -474,7 +474,7 @@ fn build(
     for ((people, _), plans) in groups {
         let body = plans[0].body;
         let base = Base::find(&root, &people, body).map_err(|e| e.to_string())?;
-        let mut model = base.model().map_err(|e| e.to_string())?;
+        let mut model = base.crowd_model().map_err(|e| e.to_string())?;
         let mut clips: BTreeSet<String> = spec.life.values().cloned().collect();
         for p in &plans {
             let c = style_clips(spec.creatures[&p.creature].style)?;

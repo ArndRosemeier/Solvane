@@ -131,7 +131,8 @@ pub fn player_rig_as(
     }
     let mut model = AnimatedModel::load_with(dir.join(&file), &dir, &EngineLimits::default())?;
     let kind = "metahuman";
-    crate::portrait::prepare(&mut model, character.map(|(base, _)| &base.portrait))?;
+    crate::portrait::prepare(&mut model, character.map(|(base, _)| &base.portrait));
+    crate::portrait::refine_eyes(&mut model)?;
     let fit = character
         .map(|(_, look)| crate::physique::Fit::for_player(&model, look))
         .transpose()?

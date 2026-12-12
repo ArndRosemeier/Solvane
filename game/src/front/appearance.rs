@@ -120,14 +120,17 @@ fn groom(ui: &SkinUi, base: &Base, right: Rect, kind: &str, current: &mut String
 impl State {
     pub(super) fn framing(&mut self, ui: &SkinUi) {
         let cx = ui.size().x * 0.5;
-        let mut view = if self.zoom >= 0.68 { 0 } else { 1 };
-        if ui.choice(
-            "framing",
-            Rect::from_min_size(pos2(cx - 127.0, 36.0), vec2(254.0, 40.0)),
-            &["Portrait", "Full figure"],
-            &mut view,
-        ) {
-            self.zoom = if view == 0 { 1.0 } else { 0.0 };
+        for (i, (label, zoom)) in [("Portrait", 1.0), ("Figure", 0.0)].into_iter().enumerate() {
+            let rect =
+                Rect::from_min_size(pos2(cx - 127.0 + i as f32 * 131.0, 36.0), vec2(123.0, 40.0));
+            let kind = if (self.zoom - zoom).abs() < 0.01 {
+                ButtonKind::Primary
+            } else {
+                ButtonKind::Normal
+            };
+            if ui.button(("framing", i), rect, label, kind, true).clicked {
+                self.zoom = zoom;
+            }
         }
         for (x, label, amount) in [(-173.0, "-", -0.16), (135.0, "+", 0.16)] {
             if ui
@@ -144,7 +147,7 @@ impl State {
             }
         }
         ui.label(
-            pos2(cx, 761.0),
+            pos2(cx, 878.0),
             Align2::CENTER_CENTER,
             "Drag to turn   ·   Scroll to zoom",
             "quiet",
@@ -231,7 +234,11 @@ impl State {
                 }
             }
             swatches(ui, right, "Skin", &skins, &mut look.skin_colour, 542.0);
-            let tone = format!("{:+.0}%", look.skin_tone * 100.0);
+            let tone = if look.skin_tone.abs() < 0.005 {
+                "Native".into()
+            } else {
+                format!("{:+.0}%", look.skin_tone * 100.0)
+            };
             ui.slider(
                 "tone",
                 row(573.0),
@@ -357,6 +364,26 @@ impl State {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn portrait_lens_survives_aiming_and_eases_up_to_the_face() {
+        let mut world = World::new();
+        for height in [0.95, 1.8, 2.8] {
+            let mut room = Showroom {
+                height,
+                ..Default::default()
+            };
+            room.camera(&mut world, 0.0, 0.0);
+            let wide = world.camera().fov_y_degrees();
+            room.camera(&mut world, 0.08, 1.0);
+            let midway = world.camera().fov_y_degrees();
+            room.camera(&mut world, 2.0, 1.0);
+            let close = world.camera().fov_y_degrees();
+            assert!(wide > midway && midway > close);
+            assert!(close < wide / 3.0);
+            assert!((world.camera().target().y - 0.12 - 0.895 * height).abs() < 0.001);
+        }
+    }
+
     #[test]
     fn each_feature_has_one_home() {
         let ids: std::collections::BTreeSet<_> =

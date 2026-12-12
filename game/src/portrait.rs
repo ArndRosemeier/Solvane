@@ -31,7 +31,7 @@ impl Portrait {
 
 /// Do this once, before the wardrobe shares the model. In particular, never
 /// copy and re-hash two megapixel maps per member of a crowd.
-pub fn prepare(model: &mut AnimatedModel, profile: Option<&Portrait>) -> EngineResult<()> {
+pub fn prepare(model: &mut AnimatedModel, profile: Option<&Portrait>) {
     for mesh in &mut model.meshes {
         if matches!(mesh.material.as_str(), "skin_body" | "head" | "skin") {
             mesh.maps.look = SurfaceLook::skin();
@@ -48,7 +48,6 @@ pub fn prepare(model: &mut AnimatedModel, profile: Option<&Portrait>) -> EngineR
     }
     for name in ["eyeL", "eyeR"] {
         if model.meshes.iter().any(|m| m.material == name) {
-            model.repair_eyes(name, [0.5; 2])?;
             model.set_look(
                 name,
                 SurfaceLook::eye(EyeLook {
@@ -57,6 +56,16 @@ pub fn prepare(model: &mut AnimatedModel, profile: Option<&Portrait>) -> EngineR
                     ..EyeLook::default()
                 }),
             );
+        }
+    }
+}
+
+/// The close-up repair divides every eye triangle into sixteen. Reserve it
+/// for playable characters and the creator, keeping the crowd meshes small.
+pub fn refine_eyes(model: &mut AnimatedModel) -> EngineResult<()> {
+    for name in ["eyeL", "eyeR"] {
+        if model.meshes.iter().any(|m| m.material == name) {
+            model.repair_eyes(name, [0.5; 2])?;
         }
     }
     Ok(())

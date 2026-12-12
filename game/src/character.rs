@@ -155,14 +155,21 @@ impl Base {
         })
     }
 
-    /// Prepare maps before sharing the same base with a whole cast.
+    /// The creator needs full detail even when zoomed into the eyes.
     pub fn model(&self) -> EngineResult<AnimatedModel> {
+        let mut model = self.crowd_model()?;
+        crate::portrait::refine_eyes(&mut model)?;
+        Ok(model)
+    }
+
+    /// Prepare maps before sharing the same base with a whole cast.
+    pub(crate) fn crowd_model(&self) -> EngineResult<AnimatedModel> {
         let mut model = AnimatedModel::load_with(
             self.dir.join(&self.file),
             &self.dir,
             &EngineLimits::default(),
         )?;
-        crate::portrait::prepare(&mut model, Some(&self.portrait))?;
+        crate::portrait::prepare(&mut model, Some(&self.portrait));
         Ok(model)
     }
 

@@ -17,23 +17,30 @@ static PLATE: OnceLock<Tile> = OnceLock::new();
 static MAIL: OnceLock<Tile> = OnceLock::new();
 static TUNICS: [OnceLock<Tile>; PEOPLES.len()] = [const { OnceLock::new() }; PEOPLES.len()];
 
-// med-tunic's front panel is centred at U=.5. Two nested chevrons meet
-// under the neckline, with a lozenge stitch along the wider band.
+// med-tunic's front panel is centred at U=.5. Keep the braid at the
+// collar, with a short line of studs and a double border at the hem.
 fn braid(u: f32, v: f32) -> f32 {
     let x = (u - 0.5).abs();
-    let d = v - 0.79 - x.min(0.13) * 0.58;
-    let stitch = ((x * 56.0).fract() - 0.5).abs();
-    let diamond = (stitch + (d * 55.0).abs() - 0.38).abs();
-    if d.abs() < 0.011 {
-        if diamond < 0.13 || d.abs() > 0.008 {
-            0.92
+    let d = v - 0.845 - x.min(0.10) * 0.46;
+    if x < 0.105 && d.abs() < 0.008 {
+        let stitch = ((x * 72.0).fract() - 0.5).abs();
+        let diamond = (stitch + (d * 85.0).abs() - 0.38).abs();
+        if diamond < 0.13 || d.abs() > 0.006 {
+            0.76
         } else {
-            0.18
+            0.16
         }
-    } else if (d.abs() - 0.017).abs() < 0.0016 {
-        0.77
+    } else if x < 0.008 && (0.778..0.839).contains(&v) {
+        let dy = (v - 0.788)
+            .rem_euclid(0.019)
+            .min((0.788 - v).rem_euclid(0.019));
+        if x * x + dy * dy < 0.0045_f32.powi(2) {
+            0.94
+        } else {
+            0.12
+        }
     } else if (v - 0.414).abs() < 0.003 || (v - 0.427).abs() < 0.0018 {
-        0.72
+        0.58
     } else {
         0.0
     }
@@ -133,8 +140,8 @@ mod tests {
         );
         assert!(people(Path::new("human-f/garments")).is_some());
         assert_eq!(people(Path::new("solvane/garments")), None);
-        assert!(braid(0.5, 0.79) > 0.0);
-        assert_eq!(braid(0.45, 0.82), braid(0.55, 0.82));
+        assert!(braid(0.5, 0.788) > 0.0);
+        assert_eq!(braid(0.45, 0.868), braid(0.55, 0.868));
         assert_eq!(braid(0.48, 0.62), 0.0);
     }
 }

@@ -143,6 +143,7 @@ struct Showroom {
     lamps: Vec<engine::lamps::LampId>,
     fog: Vec<engine::local_fog::LocalFogId>,
     figure: Option<EntityId>,
+    face: crate::face::Face,
     /// What the figure wears now (people, body, hair, beard, colour, tone), to rebuild on change.
     dressed: Option<String>,
     dressed_at: f32,
@@ -543,13 +544,14 @@ impl Front {
             });
             st.zoom = (st.zoom + scroll * 0.0035).clamp(0.0, 1.10);
         }
-        let glide = st.camera(world, frame.time);
+        let zoom = if st.screen == Screen::Create {
+            st.zoom
+        } else {
+            0.0
+        };
+        let glide = st.show.camera(world, frame.time, zoom);
         if let Some(f) = st.show.figure {
-            let gaze = engine::Eyes::new()
-                .look_at(world.camera().eye())
-                .limits(12.0, 9.0)
-                .darts(0.55);
-            world.set_eyes(f, Some(gaze))?;
+            st.show.face.update(world, f, frame.dt)?;
         }
         let esc = frame
             .ui
@@ -561,6 +563,13 @@ impl Front {
         // The panels come in as the glide settles.
         if glide > 0.8 {
             let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
+            // Reserve room between the panels for the name and navigation
+            // even in a 4:3 window or split-screen desktop.
+            let ui = if st.screen == Screen::Create && ui.size().x < 1380.0 {
+                ui.design_fit(1380.0, 900.0)
+            } else {
+                ui
+            };
             ui.vignette(0.9);
             match st.screen {
                 Screen::List => st.list_screen(&ui, frame.time),
@@ -868,6 +877,7 @@ impl State {
                     )?;
                     world.play_animation(f, "idle")?;
                     self.show.figure = Some(f);
+                    self.show.face = Default::default();
                 }
             }
             if smile {
@@ -905,40 +915,33 @@ impl State {
         }
         Ok(())
     }
+}
 
+impl Showroom {
     /// Zoom from a full figure to an eye-level portrait, whatever
     /// its height: a fixed distance (the orrery stands behind it), the lens
     /// widening for tall figures. After the title it glides in from the
     /// title's camera, turning from the orrery to the dais. Returns how far
     /// the glide has come (1 when there is none).
-    fn camera(&mut self, world: &mut World, now: f32) -> f32 {
-        let h = if self.show.height > 0.5 {
-            self.show.height
-        } else {
-            1.8
-        };
-        let goal = if self.screen == Screen::Create {
-            self.zoom
-        } else {
-            0.0
-        };
-        let (last, t) = self.show.framing.unwrap_or((goal, now));
+    fn camera(&mut self, world: &mut World, now: f32, goal: f32) -> f32 {
+        let h = if self.height > 0.5 { self.height } else { 1.8 };
+        let (last, t) = self.framing.unwrap_or((goal, now));
         let z = goal + (last - goal) * (-10.0 * (now - t).max(0.0)).exp();
-        self.show.framing = Some((z, now));
+        self.framing = Some((z, now));
         // Keep the eye line just above centre, leaving room for tall grooms.
         // A fixed aim avoids tying camera motion to the idle animation.
-        let target_y = 0.12 + h * (0.52 + 0.365 * z);
-        let height = h * (1.30 - 0.925 * z);
+        let target_y = 0.12 + h * (0.46 + 0.435 * z);
+        let height = h * (1.44 - 1.04 * z);
         let fov = 2.0 * (height * 0.5 / (CAM_D - 0.12)).atan().to_degrees();
-        let a = self.show.anchor;
+        let a = self.anchor;
         let eye = a.p(Vec3::new(0.0, target_y + h * 0.04, CAM_D));
         let target = a.p(Vec3::new(0.0, target_y, 0.0));
         let mut k = 1.0;
-        let (eye, target, fov) = match self.show.glide {
+        let (eye, target, fov) = match self.glide {
             Some((e0, t0, since, f0)) => {
                 k = ((now - since) / GLIDE_S).clamp(0.0, 1.0);
                 if k >= 1.0 {
-                    self.show.glide = None;
+                    self.glide = None;
                 }
                 let e = crate::title::ease(k);
                 // Back out of the orrery while turning round to the dais:
@@ -967,11 +970,13 @@ impl State {
             None => (eye, target, fov),
         };
         world.set_camera_lens(fov, 0.05);
-        let d = (target - eye).normalize_or_zero();
-        world.look_first_person(eye, d.x.atan2(d.z).to_degrees(), d.y.asin().to_degrees());
+        // Preserve the portrait lens. look_first_person resets the field of view.
+        world.look_at_up(eye, target, Vec3::Y);
         k
     }
+}
 
+impl State {
     // ------------------------------------------------------------- screens
 
     fn list_screen(&mut self, ui: &SkinUi, now: f32) {
@@ -1335,7 +1340,7 @@ impl State {
         self.appearance(ui);
 
         // ---- bottom: name, back, begin
-        let cx = w * 0.5;
+        let cx = w * 0.5 + if self.list.is_empty() { -6.0 } else { 54.0 };
         let yb = 806.0;
         let field = ui.text_field(
             "name",
