@@ -130,10 +130,7 @@ fn models_dir(root: &Path) -> PathBuf {
 impl WildFile {
     pub fn load(root: &Path) -> Result<Self, String> {
         let path = data_path(root);
-        let text =
-            std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        let file: WildFile =
-            serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+        let file: WildFile = crate::data_file::read_json(&path)?;
         file.check()
             .map_err(|e| format!("{}: {e}", path.display()))?;
         Ok(file)
@@ -299,20 +296,14 @@ pub struct Wildlife {
 }
 
 fn hash(seed: u64, a: i64, b: i64, c: u64) -> u64 {
-    let mut x = seed
-        ^ (a as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
-        ^ (b as u64).wrapping_mul(0xC2B2_AE3D_27D4_EB4F)
-        ^ c.wrapping_mul(0x1656_67B1_9E37_79F9);
-    x ^= x >> 30;
-    x = x.wrapping_mul(0xBF58_476D_1CE4_E5B9);
-    x ^= x >> 27;
-    x = x.wrapping_mul(0x94D0_49BB_1331_11EB);
-    x ^ (x >> 31)
+    engine::rng::mix64(
+        seed ^ (a as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
+            ^ (b as u64).wrapping_mul(0xC2B2_AE3D_27D4_EB4F)
+            ^ c.wrapping_mul(0x1656_67B1_9E37_79F9),
+    )
 }
 
-fn unit(h: u64) -> f32 {
-    (h >> 40) as f32 / (1u64 << 24) as f32
-}
+use engine::rng::unit_of_u64 as unit;
 
 /// A level for `creature` in `zone`: inside both ranges (the creature's
 /// own when they do not meet).

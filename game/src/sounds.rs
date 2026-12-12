@@ -480,9 +480,7 @@ const DTYPES: [DamageType; 15] = [
 impl SoundBook {
     pub fn load(root: &Path) -> Result<Self, String> {
         let path = root.join("../data/sounds.json");
-        let text =
-            std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
+        crate::data_file::read_json(&path)
     }
 
     /// The files of a set, relative to `assets/sounds/`.
@@ -1447,19 +1445,16 @@ impl Bank {
         let (ask, asked) = channel::<String>();
         let (give, got) = channel();
         let from = dir.clone();
-        std::thread::Builder::new()
-            .name("sounds".into())
-            .spawn(move || {
-                // Decoding must never take a core from the frame.
-                engine::parallel::background_thread();
-                for file in asked {
-                    let r = Sound::load(from.join(&file)).map_err(|e| e.to_string());
-                    if give.send((file, r)).is_err() {
-                        break;
-                    }
+        // Decoding must never take a core from the frame.
+        engine::parallel::spawn_background("sounds", move || {
+            for file in asked {
+                let r = Sound::load(from.join(&file)).map_err(|e| e.to_string());
+                if give.send((file, r)).is_err() {
+                    break;
                 }
-            })
-            .expect("the sound loader thread starts");
+            }
+        })
+        .expect("the sound loader thread starts");
         Bank {
             dir,
             ask,

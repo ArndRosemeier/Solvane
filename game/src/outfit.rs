@@ -224,17 +224,14 @@ impl Wardrobe {
         let (tx, rx) = channel();
         let closet = self.closet.clone();
         let wear = want.clone();
-        std::thread::Builder::new()
-            .name("wardrobe".into())
-            .spawn(move || {
-                engine::parallel::background_thread();
-                let dressed = closet
-                    .lock()
-                    .map_err(|_| "a dressing thread panicked".to_string())
-                    .and_then(|mut c| c.dress(&wear).map_err(|e| e.to_string()));
-                // (A newer outfit may be wanted by now: then nobody takes this one.)
-                let _ = tx.send(dressed);
-            })?;
+        engine::parallel::spawn_background("wardrobe", move || {
+            let dressed = closet
+                .lock()
+                .map_err(|_| "a dressing thread panicked".to_string())
+                .and_then(|mut c| c.dress(&wear).map_err(|e| e.to_string()));
+            // (A newer outfit may be wanted by now: then nobody takes this one.)
+            let _ = tx.send(dressed);
+        })?;
         self.dressing = Some((want, rx));
         Ok(())
     }
@@ -254,7 +251,7 @@ impl Wardrobe {
         looks: &ItemLooks,
         inv: &Inventory,
     ) -> EngineResult<bool> {
-        if std::env::var_os("ENGINE_VERIFY").is_some_and(|v| !v.is_empty()) {
+        if engine::env::verify_run() {
             let want = outfit(rules, looks, inv);
             if want == self.worn {
                 return Ok(false);

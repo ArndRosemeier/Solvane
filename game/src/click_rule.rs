@@ -34,6 +34,16 @@ const RAW: [&str; 14] = [
 /// How many lines above a read its `raw pointer:` note may stand.
 const NOTE_REACH: usize = 8;
 
+/// Whether `code` calls one of [`RAW`]. Looks only where a call opens (each
+/// `(`), so the whole source is scanned once: this test must stay under
+/// 100 ms in CI's unoptimised build.
+fn reads_a_button(code: &str) -> bool {
+    code.match_indices('(').any(|(at, _)| {
+        let before = &code[..=at];
+        RAW.iter().any(|r| before.ends_with(r))
+    })
+}
+
 #[test]
 fn ui_clicks_go_through_hit_areas() {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
@@ -59,7 +69,7 @@ fn ui_clicks_go_through_hit_areas() {
         let lines: Vec<&str> = text.lines().collect();
         for (n, l) in lines.iter().enumerate() {
             let code = l.split("//").next().unwrap_or("");
-            if !RAW.iter().any(|r| code.contains(r)) {
+            if !reads_a_button(code) {
                 continue;
             }
             let noted = lines[n.saturating_sub(NOTE_REACH)..=n]

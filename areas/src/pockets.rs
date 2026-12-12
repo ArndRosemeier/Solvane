@@ -487,14 +487,7 @@ fn in_box(b: &[f32; 4], x: f32, z: f32) -> bool {
     x >= b[0] && z >= b[1] && x <= b[2] && z <= b[3]
 }
 
-fn dist2(a: P2, b: P2) -> f32 {
-    let (dx, dz) = (a[0] - b[0], a[1] - b[1]);
-    dx * dx + dz * dz
-}
-
-fn dist(a: P2, b: P2) -> f32 {
-    dist2(a, b).sqrt()
-}
+use crate::world::{dist, dist2};
 
 fn yaw_deg_of(dx: f32, dz: f32) -> f32 {
     dx.atan2(dz).to_degrees().rem_euclid(360.0)

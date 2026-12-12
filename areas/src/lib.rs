@@ -120,23 +120,7 @@ pub struct Area {
     sights: Vec<[f32; 2]>,
 }
 
-fn dist2(a: [f32; 2], b: [f32; 2]) -> f32 {
-    let (dx, dz) = (a[0] - b[0], a[1] - b[1]);
-    dx * dx + dz * dz
-}
-
-/// Distance from p to the segment ab, and the parameter along it.
-fn seg_dist(p: [f32; 2], a: [f32; 2], b: [f32; 2]) -> (f32, f32) {
-    let (abx, abz) = (b[0] - a[0], b[1] - a[1]);
-    let len2 = abx * abx + abz * abz;
-    let t = if len2 > 0.0 {
-        (((p[0] - a[0]) * abx + (p[1] - a[1]) * abz) / len2).clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
-    let q = [a[0] + abx * t, a[1] + abz * t];
-    (dist2(p, q).sqrt(), t)
-}
+use world::{dist2, seg_dist};
 
 /// Local (x, z) turned by Engine yaw and moved to `at`.
 fn to_world(at: [f32; 2], yaw_deg: f32, l: [f32; 2]) -> [f32; 2] {

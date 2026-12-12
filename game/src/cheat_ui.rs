@@ -190,7 +190,7 @@ impl CheatUi {
     fn read_hitch_log(&mut self) {
         let path = self.hitch_path.clone();
         let (tx, rx) = channel();
-        std::thread::spawn(move || {
+        engine::parallel::spawn_background("cheat menu log", move || {
             crate::glog!("solvane: cheat menu reads {}", path.display());
             let lines = match std::fs::read(&path) {
                 Ok(bytes) => {
@@ -208,7 +208,8 @@ impl CheatUi {
                 Err(e) => vec![format!("cannot read {}: {e}", path.display())],
             };
             let _ = tx.send(lines);
-        });
+        })
+        .expect("start the cheat menu log thread");
         self.hitch_wait = Some(rx);
     }
 
