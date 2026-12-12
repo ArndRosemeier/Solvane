@@ -86,6 +86,7 @@ fn every_summon_casts_and_restores_only_for_its_owner() {
             assert_eq!(f.unit(owner).sheet().abilities[0].id, "summon_elemental");
             assert_eq!(f.unit(owner).metrics.spent["Mana"], 65.);
             f.refill(owner);
+            assert!(f.ability_states(owner).all(|(_, state)| !state.usable));
             for &(_, _, _, other, _) in &spells[..4] {
                 assert_eq!(f.unit(owner).cooldown_left(other, f.time()), 15.);
                 assert_eq!(f.use_ability(owner, other, None), Err(Refused::Cooldown));
@@ -116,9 +117,11 @@ fn pet_support_needs_a_living_pet_and_mend_spares_the_caster_threat() {
     ] {
         let user = f.add_unit(player(class, "elf", 60), Side::Players, 0.);
         for &spell in spells {
+            let (_, state) = f.ability_states(user).find(|(a, _)| a.id == spell).unwrap();
+            assert!(state.requires_pet && !state.usable);
             assert_eq!(
                 f.use_ability(user, spell, None),
-                Err(Refused::Requirement),
+                Err(Refused::NoPet),
                 "{spell}"
             );
         }
@@ -126,6 +129,9 @@ fn pet_support_needs_a_living_pet_and_mend_spares_the_caster_threat() {
     let mage = f.add_unit(player("magician", "elf", 5), Side::Players, 0.);
     let pet = f.restore_pet(mage, "earth_elemental").unwrap();
     let before = f.unit(mage).pool(Resource::Mana);
+    assert!(f
+        .ability_states(mage)
+        .any(|(a, s)| a.id == "mend_elemental" && s.usable));
     f.use_ability(mage, "mend_elemental", None).unwrap();
     f.lay_dead(pet);
     f.t += 2.;
@@ -147,6 +153,53 @@ fn pet_support_needs_a_living_pet_and_mend_spares_the_caster_threat() {
     assert!(f.unit(pet).hp() > hp * 0.8);
     assert_ne!(f.has_tag(pet, "poison"), f.has_tag(pet, "disease"));
     assert_eq!(f.unit(enemy).threat_on(mage), 0.);
+}
+
+#[test]
+fn slot_readiness_matches_scaled_cost_and_only_checks_sight_once() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    struct Wall(Arc<AtomicUsize>);
+    impl Space for Wall {
+        fn distance(&self, a: Pos, b: Pos) -> f32 {
+            Line.distance(a, b)
+        }
+        fn sees(&self, _: Pos, _: Pos) -> bool {
+            self.0.fetch_add(1, Ordering::Relaxed);
+            false
+        }
+    }
+
+    let mut f = Fight::new(rules(), 7, 0.05);
+    let mage = f.add_unit(player("magician", "elf", 10), Side::Players, 0.);
+    let foe = f.add_unit(player("warrior", "human", 10), Side::Mobs, 2.);
+    f.set_target(mage, foe);
+    let spell = "summon_elemental";
+    let ready = |f: &Fight| {
+        f.ability_states(mage)
+            .any(|(a, s)| a.id == spell && s.usable)
+    };
+    assert!(ready(&f));
+    // At level ten the listed 65 mana is below the actual scaled cost.
+    f.change_pool(
+        mage,
+        Resource::Mana,
+        65. - f.unit(mage).pool(Resource::Mana),
+    );
+    assert!(!ready(&f));
+    assert_eq!(f.use_ability(mage, spell, None), Err(Refused::Cost));
+    f.refill(mage);
+    let rays = Arc::new(AtomicUsize::new(0));
+    f.set_space(Wall(rays.clone()));
+    assert!(f
+        .ability_states(mage)
+        .filter(|(a, _)| a.target == TargetKind::Enemy)
+        .all(|(_, s)| !s.usable));
+    assert_eq!(rays.load(Ordering::Relaxed), 1);
+    assert_eq!(
+        f.use_ability(mage, "elemental_bolt", None),
+        Err(Refused::Sight)
+    );
+    assert_eq!(rays.load(Ordering::Relaxed), 2);
 }
 
 #[test]

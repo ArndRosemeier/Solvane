@@ -369,6 +369,7 @@ pub enum Refused {
     Silenced,
     Moving,
     Requirement,
+    NoPet,
     NoTarget,
     /// The target is out of sight (a hill, a wall).
     Sight,
@@ -381,6 +382,21 @@ pub enum Refused {
 pub enum Used {
     Instant,
     Casting,
+}
+
+/// Read-only combat feedback for one action slot, from Fight::ability_states.
+#[derive(Clone, Copy, Debug)]
+pub struct AbilityState {
+    pub usable: bool,
+    pub active: bool,
+    pub requires_pet: bool,
+}
+
+impl Ability {
+    /// Direct gate on a living summon, including for spells targeting the caster.
+    pub fn requires_pet(&self) -> bool {
+        self.requires.contains(&Condition::PetPresent)
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -897,9 +913,11 @@ impl<'r> Fight<'r> {
     /// Selection can also mean inspecting an ally. Only a living foe is an
     /// attack target, even when the selection changes during a swing.
     fn selected_foe(&self, unit: UnitId) -> Option<UnitId> {
-        self.units[unit]
-            .target
-            .filter(|&t| self.units[t].alive && self.foes(unit, t))
+        self.foe_target(unit, self.units[unit].target)
+    }
+
+    fn foe_target(&self, unit: UnitId, target: Option<UnitId>) -> Option<UnitId> {
+        target.filter(|&t| self.units.get(t).is_some_and(|u| u.alive) && self.foes(unit, t))
     }
 
     pub fn set_target(&mut self, unit: UnitId, target: UnitId) {
@@ -1332,6 +1350,20 @@ impl<'r> Fight<'r> {
     // The seam: using an ability
     // -----------------------------------------------------------------------
 
+    /// Preview the same combat checks as a cast, in sheet order. All hostile
+    /// slots have the same selection, so trace sight at most once per view.
+    pub fn ability_states(&self, user: UnitId) -> impl Iterator<Item = (&Ability, AbilityState)> + '_ {
+        let mut visible = None;
+        self.units[user].sheet.abilities.iter().map(move |a| {
+            let state = AbilityState {
+                usable: self.can_use(user, a, None, &mut visible).is_ok(),
+                active: a.effects.switch && self.switch_is_on(user, &a.effects),
+                requires_pet: a.requires_pet(),
+            };
+            (a.as_ref(), state)
+        })
+    }
+
     /// Uses `ability` (by id) from `user`'s kit on `target` (ignored for
     /// self-targeted abilities). The ONLY way an ability is used.
     pub fn use_ability(
@@ -1347,14 +1379,7 @@ impl<'r> Fight<'r> {
             .find(|a| a.id == ability)
             .cloned()
             .ok_or(Refused::Unknown)?;
-        let target = match ab.target {
-            TargetKind::Caster => user,
-            TargetKind::Enemy => match target.or(self.units[user].target) {
-                Some(t) if self.units[t].alive => t,
-                _ => return Err(Refused::NoTarget),
-            },
-        };
-        self.can_use(user, &ab, target)?;
+        let target = self.can_use(user, &ab, target, &mut None)?;
         self.units[user]
             .metrics
             .uses
@@ -1389,8 +1414,19 @@ impl<'r> Fight<'r> {
         Ok(Used::Instant)
     }
 
-    fn can_use(&self, user: UnitId, ab: &Ability, target: UnitId) -> Result<(), Refused> {
+    fn can_use(
+        &self,
+        user: UnitId,
+        ab: &Ability,
+        target: Option<UnitId>,
+        visible: &mut Option<bool>,
+    ) -> Result<UnitId, Refused> {
         let u = &self.units[user];
+        let target = match ab.target {
+            TargetKind::Caster => user,
+            TargetKind::Enemy => self.foe_target(user, target.or(u.target))
+                .ok_or(Refused::NoTarget)?,
+        };
         if let Some(why) = &ab.sim_unsupported {
             return Err(Refused::Unsupported(why.clone()));
         }
@@ -1419,6 +1455,14 @@ impl<'r> Fight<'r> {
         if u.locked_until > self.t + 1e-4 {
             return Err(Refused::Busy);
         }
+        for r in &ab.requires {
+            if !self.check(user, Some(target), r) {
+                return Err(match r {
+                    Condition::PetPresent => Refused::NoPet,
+                    _ => Refused::Requirement,
+                });
+            }
+        }
         // Turning a power off costs nothing.
         let off = ab.effects.switch && self.switch_is_on(user, &ab.effects);
         for c in ab.costs.iter().filter(|_| !off) {
@@ -1435,16 +1479,11 @@ impl<'r> Fight<'r> {
             if self.distance(user, target) > range + 0.05 {
                 return Err(Refused::Range);
             }
-            if !self.sees(user, target) {
+            if !*visible.get_or_insert_with(|| self.sees(user, target)) {
                 return Err(Refused::Sight);
             }
         }
-        for r in &ab.requires {
-            if !self.check(user, Some(target), r) {
-                return Err(Refused::Requirement);
-            }
-        }
-        Ok(())
+        Ok(target)
     }
 
     fn cost_value(&self, user: UnitId, ab: &Ability, c: &Cost) -> f32 {
@@ -2573,8 +2612,7 @@ impl<'r> Fight<'r> {
         self.units[id].metrics.casting_time += (c.ends - c.started) as f64;
         // A pet may be slain mid-cast. Stop before spending mana or
         // starting a cooldown, just as when an enemy target dies.
-        let pet_lost = c.ability.requires.contains(&Condition::PetPresent)
-            && self.pet_of(id).is_none();
+        let pet_lost = c.ability.requires_pet() && self.pet_of(id).is_none();
         if pet_lost || (!self.units[c.target].alive && c.ability.target == TargetKind::Enemy) {
             let ability = c.ability.id.clone();
             self.emit(|_| FightEvent::CastStopped { unit: id, ability });
@@ -2860,14 +2898,11 @@ impl<'r> Fight<'r> {
     pub fn suggested_ability(&self, id: UnitId) -> Option<&str> {
         let u = self.units.get(id)?;
         if !u.alive || u.casting() || self.disabled(id) { return None; }
+        let mut visible = None;
         u.sheet.rotation.iter().find_map(|step| {
             if !self.rotation_allows(id, step) { return None; }
             let a = u.sheet.abilities.iter().find(|a| a.id == step.ability)?;
-            let target = match a.target {
-                TargetKind::Caster => id,
-                TargetKind::Enemy => self.selected_foe(id)?,
-            };
-            self.can_use(id, a, target).ok().map(|_| a.id.as_str())
+            self.can_use(id, a, None, &mut visible).ok().map(|_| a.id.as_str())
         })
     }
 
