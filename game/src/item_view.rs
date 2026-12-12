@@ -682,7 +682,6 @@ pub fn trade(host: &Host, who: PlayerId, vendor: &str) -> Option<TradeView> {
             .map(|i| inv.repair_cost(rules, Loc::Worn(i)))
             .sum()
     });
-    let day_s = solvane_rules::trade::DAY_S as f32;
     Some(TradeView {
         vendor: vendor.to_string(),
         name: person.name.clone(),
@@ -697,7 +696,7 @@ pub fn trade(host: &Host, who: PlayerId, vendor: &str) -> Option<TradeView> {
         cells,
         coin,
         repair_all,
-        restock_in_s: day_s - host.time_s() % day_s,
+        restock_in_s: host.restock_in_s() as f32,
         talk: host.quests().is_some_and(|b| b.has_talk(vendor)),
     })
 }

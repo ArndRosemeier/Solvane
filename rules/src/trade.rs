@@ -1,7 +1,7 @@
 //! Vendors: what a trade lays out each day, and what a thing costs.
 //!
 //! A vendor is a named person (`quests.json`) who names a trade of
-//! `economy.json` → `trades`. Each Solvanic day ([`DAY_S`]) the trade lays
+//! `economy.json` → `trades`. Each Solvanic day (world.json `clock.day_s`) the trade lays
 //! out its stock ([`Rules::vendor_stock`]): Common pieces of its kinds at item
 //! levels across its region's band, Loom-Forged pieces in a capital, the
 //! plain vendor bag. Prices are one formula ([`Rules::trade_mod`],
@@ -20,9 +20,28 @@ use crate::rng::Rng;
 use crate::world_rules::TradeDef;
 use serde::{Deserialize, Serialize};
 
-/// A Solvanic day in seconds of play (72 real minutes, `economy.json` →
-/// `vendors.restock`): stock is laid out anew each day.
-pub const DAY_S: f64 = 72.0 * 60.0;
+/// A thing a player sold, and what they were paid for it: an entry of the
+/// player's buy-back list (kept in the character's save).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Sold {
+    pub thing: Thing,
+    pub count: u32,
+    pub price: u64,
+    pub durability: f32,
+}
+
+/// Wares taken off a vendor's table on one Solvanic day (kept in the
+/// world's save, so a table bought empty stays empty until the next day).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SoldOff {
+    pub vendor: String,
+    /// The world clock's day (`WorldFile::time_of`).
+    pub day: u64,
+    /// (ware index on the table, how many went).
+    pub wares: Vec<(u32, u32)>,
+}
 
 /// One thing on a vendor's table.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
