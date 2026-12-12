@@ -134,17 +134,20 @@ pub fn hud(host: &Host, who: PlayerId) -> Option<HudView> {
                 who: w,
                 level,
                 learned,
+                to_train,
             } if *w == who && banner.is_none() => {
-                let names: Vec<String> = learned
-                    .iter()
-                    .map(|id| ability_or_status_name(host, id))
-                    .collect();
+                let names = |ids: &[String]| -> String {
+                    let n: Vec<String> = ids.iter().map(|id| ability_or_status_name(host, id)).collect();
+                    n.join(", ")
+                };
                 banner = Some(Banner {
                     title: format!("Level {level}"),
-                    subtitle: Some(if names.is_empty() {
-                        "You grow stronger".into()
+                    subtitle: Some(if !learned.is_empty() {
+                        format!("You learned {}", names(learned))
+                    } else if !to_train.is_empty() {
+                        format!("New at your hall master: {}", names(to_train))
                     } else {
-                        format!("You learned {}", names.join(", "))
+                        "You grow stronger".into()
                     }),
                     age_s: a,
                 });
@@ -610,6 +613,7 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
             who: w,
             level,
             learned,
+            to_train,
         } if *w == who => {
             let mut line = format!("You have reached level {level}!");
             for id in learned {
@@ -618,7 +622,22 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
                     ability_or_status_name(host, id)
                 ));
             }
+            if !to_train.is_empty() {
+                let names: Vec<String> =
+                    to_train.iter().map(|id| ability_or_status_name(host, id)).collect();
+                line.push_str(&format!(" New at your hall master: {}.", names.join(", ")));
+            }
             return Some((line, Tone::Notice));
+        }
+        Event::Trained { who: w, ability, paid } if *w == who => {
+            return Some((
+                format!(
+                    "You learned {} ({})",
+                    ability_or_status_name(host, ability),
+                    solvane_rules::inventory::coin_text(*paid)
+                ),
+                Tone::Reward,
+            ));
         }
         Event::Cheated { who: w, said } if *w == who => {
             return Some((format!("Cheat: {said}"), Tone::Notice));

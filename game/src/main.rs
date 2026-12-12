@@ -1732,6 +1732,9 @@ fn prepare_play(
     // SOLVANE_DEMO=trade: before a vendor, open the wares, buy, sell, buy back (trade_check.rs).
     let trade_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "trade");
     let mut trade_check = solvane_game::trade_check::TradeCheck::default();
+    // SOLVANE_DEMO=services: innkeeper, grave-keeper, banker, hall master (services_check.rs).
+    let services_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "services");
+    let mut services_check = solvane_game::services_check::ServicesCheck::default();
     // SOLVANE_DEMO=tree or fence: walk at the nearest trunk or fence (solids_check.rs).
     // Times the player was found inside a solid and put beside it.
     let mut stepped_out = 0u32;
@@ -3155,6 +3158,7 @@ fn prepare_play(
                 && !quest_demo
                 && !watch_demo
                 && !trade_demo
+                && !services_demo
                 && !aug_demo
                 && !bars_demo
                 && !inn_demo
@@ -4164,6 +4168,7 @@ fn prepare_play(
                 combat_hud.say(line, style);
             }
             trade_check.saw(&e.event, who);
+            services_check.saw(&e.event, who);
             // A room at an inn, rented alone: the night passes.
             if let Event::Served { who: w, morning: true, .. } = &e.event {
                 if *w == who && !session.active() {
@@ -5707,6 +5712,20 @@ fn prepare_play(
                 session.act(&mut host, who, i);
             }
             trade_check.check(world, now);
+        }
+        if services_demo {
+            for i in services_check.step(
+                world,
+                &mut host,
+                who,
+                &folk,
+                &mut service_ui,
+                &mut trade_ui,
+                now,
+            ) {
+                session.act(&mut host, who, i);
+            }
+            services_check.check(world, now);
         }
         let mut bot_done = bot.phase() == solvane_game::bot::FightPhase::Done;
         if hud_demo {

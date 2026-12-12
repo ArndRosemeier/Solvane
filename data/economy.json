@@ -53,7 +53,7 @@
     "trainer_ability": {
       "hours": 0.4,
       "level": "ability",
-      "note": "Each class ability at its unlock level, from a guild trainer (Kindly or better)."
+      "note": "Each class ability at its unlock level, from its hall master (Indifferently or better; standing moves the price)."
     },
     "repair_full": {
       "value_share": 0.2,

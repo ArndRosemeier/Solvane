@@ -59,10 +59,10 @@
     "note": "Bounty boards in towns: repeatable once per Solvanic day, small rewards."
   },
   "trainers": {
-    "where": "class guild halls in capitals and some towns",
-    "faction": "kindly",
+    "where": "guild hall masters in the towns (services.json halls; quests.json people with serves trainer)",
+    "faction": "indifferently",
     "price": "trainer_ability",
-    "note": "Class abilities are bought from a guild trainer at their unlock level (Kindly or better with the guild). Rare level 30–60 grimoires come from Spell Research and drops instead."
+    "note": "Class abilities are learned from the master of their hall once their level is reached (Indifferently or better with the master's faction; standing moves the price like a vendor's). Dark classes train openly in Grom-Vash and behind a hidden door in human towns. Rare level 30–60 grimoires come from Spell Research and drops instead."
   },
   "relics": {
     "stages": [

@@ -124,6 +124,9 @@ pub struct CharacterSave {
     /// it stands, the character is Tether-Fractured.
     #[serde(default)]
     pub gravestone: Option<crate::death::Gravestone>,
+    /// Abilities within reach but not yet learned from a hall master.
+    #[serde(default)]
+    pub untrained: std::collections::BTreeSet<String>,
     /// Seconds played.
     pub played_s: f64,
     /// The GM switch: the game master's powers (`gm.json`) are on its bar.
@@ -325,6 +328,7 @@ impl Rules {
             place: None,
             bind: None,
             gravestone: None,
+            untrained: Default::default(),
             played_s: 0.0,
             gm: false,
             augments: Default::default(),

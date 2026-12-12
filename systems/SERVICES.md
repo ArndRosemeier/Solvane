@@ -35,4 +35,27 @@ The rules are data: `data/death.json` (what a fall costs and how it is undone) a
   `room.wake_hour` (`Event::Served { morning }`, main.rs). Meal: `meal.status` (Well-Fed, stacking
   group `food`). Bind: the spot the player stands on.
 - The window is `service_ui.rs`, opened with the talk key by the person.
-- Bank and training are listed in the data but their windows are still to come.
+
+## The bank
+
+- One vault per character (`economy.json` bank `slots`, then `inner_sanctum_slots`), opened at any
+  banker. Its cells are inventory places (`Loc::Vault`), moved with the ordinary `ItemOp`; the host
+  allows an op that touches them only at a banker, and puts into the sanctum only at Warmly with the
+  banker's faction (`host_bank.rs`, `bank_allows`).
+- The Heirloom Chest (`Loc::Heirloom`, `shared_chest_slots`) is the machine's file
+  (`SaveDir::heirloom_path`, `heirloom.json` beside the saves), laid into the local player's
+  inventory at start (`Host::set_heirloom`) and written before the character on every save. It is
+  never part of a character save or sent to a host (`#[serde(skip)]`): a guest has none on
+  another's world.
+- The bank window is a mode of the trading window (`bank_ui.rs`, child of `trade_ui.rs`).
+
+## Trainers
+
+- Abilities reached by a level wait on the kit (`Kit::untrained`, saved) and stay off the sheet
+  (`sheet_for`) until learned from the master of their hall (`services.json` halls; a person with
+  `serves: trainer` and `hall`) for `economy.json` `trainer_ability` at the ability's level, moved
+  by standing like a vendor's price. Indifferently or better with the master's faction
+  (`quests.json` trainers.faction). Old saves have nothing untrained.
+- The Level-up line and banner say what is new at the hall master; the service window lists the
+  lessons (`Desk::lessons`, `Intent::Service` with `Offer::Train` and the ability).
+- Demo: `SOLVANE_DEMO=services SOLVANE_START=valenport` (docs/TESTING.md).

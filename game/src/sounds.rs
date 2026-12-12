@@ -952,6 +952,7 @@ impl SoundBook {
             Event::LevelUp { who, learned, .. } if *who == own && !learned.is_empty() => {
                 out.push(ui("learn").after(1.6));
             }
+            Event::Trained { who, .. } if *who == own => out.push(ui("learn")),
             Event::Said { who, .. } if *who == own => out.push(ui("said")),
             Event::Quest { who, news } if *who == own => {
                 use solvane_rules::quests::News;

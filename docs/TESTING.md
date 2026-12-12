@@ -90,6 +90,7 @@ level 10 (`Kit::default()`), muted, on default settings, keeping no options or s
 | `quests` | Before a quest giver: hail, take the quest, open the journal. `SOLVANE_QUEST_GIVER=<person id>`. | `quest_check.rs` |
 | `watch` | With `SOLVANE_START=<town>`: before the first guard of the watch once it stands. | `main.rs` |
 | `trade` | Before a vendor: wares, buy, sell, buy back; then a second player trades with them. `SOLVANE_VENDOR=<person id>`. | `trade_check.rs` |
+| `services` | A level 10 paladin visits the town's innkeeper (bind, meal, room with a gravestone waiting), grave-keeper, banker (vault in and out) and Hall of Arms master (learns a lesson). Use `SOLVANE_START=valenport`; town runs need the PC. | `services_check.rs` |
 | `augments` | The augment book opens, Searing goes on the first ability, the timed change. | `augment_ui.rs` |
 | `bars` | The action bars window, an ability dragged onto bar I, bar II shown. | `bar_ui.rs` |
 | `tree`, `fence` | Put 5 m before the nearest trunk (fence), walk straight at it; checks the body stops against it. | `solids_check.rs` |

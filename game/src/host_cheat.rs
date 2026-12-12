@@ -42,10 +42,16 @@ impl Host {
                 let learned = ((was + 1)..=level)
                     .flat_map(|l| self.rules.unlocked_at(&class, l))
                     .collect();
+                // The cheat teaches them too (no trip to the hall).
+                if let Some(p) = self.players.get_mut(&who) {
+                    p.kit.untrained.clear();
+                }
+                self.refit(who);
                 self.emit(Event::LevelUp {
                     who,
                     level,
                     learned,
+                    to_train: vec![],
                 });
                 format!("Level set to {level}")
             }

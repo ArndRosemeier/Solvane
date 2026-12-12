@@ -19,6 +19,8 @@ pub struct ServiceUi {
     dir: PathBuf,
     open: Option<String>,
     key: String,
+    /// The page of a hall master's lessons.
+    page: usize,
 }
 
 /// What an offer is called on its button, and what it does, for the player.
@@ -46,6 +48,7 @@ impl ServiceUi {
             dir: ui_dir.to_path_buf(),
             open: None,
             key: "F".into(),
+            page: 0,
         })
     }
 
@@ -55,6 +58,7 @@ impl ServiceUi {
 
     pub fn open_with(&mut self, person: &str) {
         self.open = Some(person.to_string());
+        self.page = 0;
     }
 
     pub fn close(&mut self) {
@@ -217,6 +221,7 @@ impl ServiceUi {
                 asked = Some(Intent::Service(ServiceOp {
                     person: d.person.clone(),
                     offer: o.offer,
+                    ability: None,
                 }));
             }
             if let Some(why) = &o.not_now {
@@ -228,6 +233,93 @@ impl ServiceUi {
                 );
             }
             y = row.max.y + 12.0;
+        }
+        // A hall master: the abilities waiting, a page at a time.
+        if let Some(hall) = &d.hall {
+            ui.label(pos2(right.min.x, y), Align2::LEFT_TOP, hall, "heading");
+            y += 36.0;
+            if let Some(why) = &d.not_yours {
+                ui.paragraph(pos2(right.min.x, y), right.width(), why, "quiet");
+            } else if d.lessons.is_empty() {
+                let line =
+                    "You have learned all there is for your level. Come back when you have grown.";
+                ui.paragraph(pos2(right.min.x, y), right.width(), line, "quiet");
+            }
+            const PAGE: usize = 5;
+            let pages = d.lessons.len().div_ceil(PAGE).max(1);
+            self.page = self.page.min(pages - 1);
+            for (i, l) in d
+                .lessons
+                .iter()
+                .enumerate()
+                .skip(self.page * PAGE)
+                .take(PAGE)
+            {
+                let row = Rect::from_min_size(pos2(right.min.x, y), vec2(right.width(), 68.0));
+                ui.glass_panel(row, [6.0, 6.0, 6.0, 6.0]);
+                ui.label(
+                    row.min + vec2(18.0, 10.0),
+                    Align2::LEFT_TOP,
+                    &l.name,
+                    "heading",
+                );
+                let sub = match &l.not_now {
+                    Some(why) => format!("Level {}   {why}", l.level),
+                    None => format!("Level {}   {}", l.level, coin_text(l.price)),
+                };
+                let style = if l.not_now.is_some() { "bad" } else { "quiet" };
+                ui.label(row.min + vec2(18.0, 40.0), Align2::LEFT_TOP, &sub, style);
+                let b = Rect::from_min_size(
+                    pos2(row.max.x - 160.0, row.min.y + 15.0),
+                    vec2(142.0, 38.0),
+                );
+                if ui
+                    .button(
+                        ("service-learn", i),
+                        b,
+                        "Learn",
+                        ButtonKind::Primary,
+                        l.not_now.is_none(),
+                    )
+                    .clicked
+                {
+                    asked = Some(Intent::Service(ServiceOp {
+                        person: d.person.clone(),
+                        offer: Offer::Train,
+                        ability: Some(l.ability.clone()),
+                    }));
+                }
+                y = row.max.y + 10.0;
+            }
+            if pages > 1 {
+                let b = Rect::from_min_size(pos2(right.min.x, y + 4.0), vec2(120.0, 34.0));
+                if ui
+                    .button("service-prev", b, "Back", ButtonKind::Normal, self.page > 0)
+                    .clicked
+                {
+                    self.page -= 1;
+                }
+                let n = format!("{} / {pages}", self.page + 1);
+                ui.label(
+                    pos2(b.max.x + 60.0, b.center().y),
+                    Align2::CENTER_CENTER,
+                    &n,
+                    "quiet",
+                );
+                let b2 = b.translate(vec2(240.0, 0.0));
+                if ui
+                    .button(
+                        "service-next",
+                        b2,
+                        "More",
+                        ButtonKind::Normal,
+                        self.page + 1 < pages,
+                    )
+                    .clicked
+                {
+                    self.page += 1;
+                }
+            }
         }
         // The state the player is in, at the foot.
         let mut foot: Vec<String> = vec![format!("Your purse: {}", coin_text(d.purse))];

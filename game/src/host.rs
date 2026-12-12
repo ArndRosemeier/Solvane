@@ -169,6 +169,10 @@ pub struct Kit {
     /// stands they are Tether-Fractured (host_death.rs).
     #[serde(default)]
     pub gravestone: Option<solvane_rules::death::Gravestone>,
+    /// Abilities whose level is reached but not yet learned from a hall
+    /// master (host_services.rs): left off the sheet until then.
+    #[serde(default)]
+    pub untrained: std::collections::BTreeSet<String>,
 }
 
 impl Kit {
@@ -188,6 +192,7 @@ impl Kit {
             augments: Default::default(),
             bars: Default::default(),
             gravestone: None,
+            untrained: Default::default(),
         }
     }
 
@@ -449,11 +454,19 @@ pub enum Event {
         paid: f32,
         from: XpFrom,
     },
-    /// `who` reached `level` and learned these abilities (ids).
+    /// `who` reached `level` and learned these abilities (ids); `to_train`
+    /// came within reach and wait at their hall master.
     LevelUp {
         who: PlayerId,
         level: u32,
         learned: Vec<String>,
+        to_train: Vec<String>,
+    },
+    /// `who` learned `ability` from a hall master for `paid` copper.
+    Trained {
+        who: PlayerId,
+        ability: String,
+        paid: u64,
     },
     /// `who` died and owes this much more Ashen XP Debt.
     /// A named person answered `who` (hailed or asked about a keyword).
@@ -2798,10 +2811,13 @@ mod tests {
             h.fight().max_hp(unit) > hp_before,
             "health grows with the level"
         );
-        assert!(
-            sheet.abilities.len() > n_before,
-            "Lv 12 abilities are on the bar"
+        assert_eq!(
+            sheet.abilities.len(),
+            n_before,
+            "Lv 12 abilities wait at the hall master"
         );
+        let waiting: Vec<String> = h.player(me).unwrap().kit.untrained.iter().cloned().collect();
+        assert!(!waiting.is_empty(), "and are known to be waiting");
         assert_eq!(
             h.fight().unit(unit).hp(),
             h.fight().max_hp(unit),
@@ -2811,7 +2827,7 @@ mod tests {
             .take_events()
             .into_iter()
             .filter_map(|e| match e.event {
-                Event::LevelUp { level, learned, .. } => Some((level, learned)),
+                Event::LevelUp { level, to_train, .. } => Some((level, to_train)),
                 _ => None,
             })
             .collect();

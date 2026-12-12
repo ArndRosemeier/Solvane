@@ -18,7 +18,7 @@
 use super::{Event, Host, Refused};
 use crate::intent::PlayerId;
 use solvane_rules::data::ResurrectFx;
-use solvane_rules::death::Recover;
+use solvane_rules::death::{Gravestone, Recover};
 use solvane_rules::{FightEvent, ItemOp};
 
 impl Host {
@@ -109,6 +109,15 @@ impl Host {
             debt_off: got.debt_off,
         });
         true
+    }
+
+    /// Puts a gravestone on `who` without a fall (the services demo:
+    /// something for an inn's room to bring home).
+    pub fn set_gravestone_for_demo(&mut self, who: PlayerId, stone: Gravestone) {
+        if let Some(p) = self.players.get_mut(&who) {
+            p.kit.gravestone = Some(stone);
+        }
+        self.refit(who);
     }
 
     /// `who` released: up at their bind point, the stone where it is.
