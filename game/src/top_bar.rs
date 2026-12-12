@@ -60,7 +60,7 @@ impl Window {
     pub fn name(self) -> &'static str {
         match self {
             Window::Inventory => "Inventory",
-            Window::Journal => "Quests",
+            Window::Journal => "Quests & factions",
             Window::Wonders => "Wonders",
             Window::Map => "Map",
             Window::Augments => "Augments",

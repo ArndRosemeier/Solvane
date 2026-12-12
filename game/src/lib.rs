@@ -76,6 +76,7 @@ pub mod party_chat;
 pub mod party_ui;
 pub mod physique;
 pub mod pick;
+mod pineward;
 pub mod pockets;
 pub mod portals;
 pub mod portrait;

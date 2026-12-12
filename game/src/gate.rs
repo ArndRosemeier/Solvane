@@ -276,6 +276,14 @@ impl Land {
         };
         let end: Result<DoorEnd, String> = match spot.spot.as_deref().unwrap_or("market") {
             "market" => market_spot(plan).and_then(on_street),
+            "gate" if place.id == crate::pineward::TOWN => {
+                let (p, yaw) = self
+                    .towns
+                    .pineward()
+                    .ok_or("missing Pineward road")?
+                    .approach();
+                self.on_ground(p.x, p.z, None, yaw)
+            }
             "gate" => gate_spot(plan).and_then(on_street),
             "inn" => house(BuildingKind::Inn, "inn"),
             "temple" => house(BuildingKind::Temple, "temple"),
@@ -685,6 +693,31 @@ mod tests {
             ..Spot::default()
         });
         assert!(orc.is_err_and(|e| e.contains("not a town")));
+    }
+
+    #[test]
+    #[ignore = "slow: plan the Oakhaven watch approach on Veridia"]
+    fn pineward_starts_on_foot_with_a_clear_route_under_the_crossing() {
+        let land = land();
+        let starts = Starts::load(&data(), "veridia").unwrap();
+        let elf = land.start(starts.of("elf").unwrap()).unwrap();
+        let sylvan = land.start(starts.of("sylvan").unwrap()).unwrap();
+        assert_eq!(elf.at, sylvan.at);
+        let grove = land.towns.pineward().unwrap();
+        for x in [-6.5, 6.5] {
+            let foot = grove.at(x, -1.);
+            let ground = land.continent.height(foot.x, foot.z);
+            let deck = land.towns.restore_floor([foot.x, foot.y + 4., foot.z]);
+            assert!((ground - deck).abs() < 0.2);
+        }
+        let p = grove.at(0., 12.05);
+        let deck = land.towns.restore_floor([p.x, p.y + 4., p.z]);
+        let ground = land.continent.height(p.x, p.z);
+        assert!(
+            deck - ground >= 2.6,
+            "only {} m under crossing",
+            deck - ground
+        );
     }
 
     /// Every destination and every start resolves to open ground (plans

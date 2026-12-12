@@ -2,6 +2,17 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.313 (2026-12-12)
+- **Something to hunt right outside the start towns** (Arnd: like EverQuest's starter areas). Valenport, Brambleford, Oakhaven and Grom-Vash each get a ring of 30 to 40 small groups (about 55 mobs) running from just outside the town to 600 m out. Valenport had no mob within 500 m and the other start towns had 6 to 12 level 1-3 mobs. Most are singles and pairs that wander rounds of their home. Level 1-2 kinds sit near the gate, and the ring reaches level 5 at its rim. New starter kinds are made from models we already have: field rats, razorback and warthog piglets, wolf pups, spider hatchlings and mangy curs. A ring's mobs come back after 150 s, so a party doesn't empty it (`data/world/veridia/starter_rings.json`, `ai.json` respawn.starter). The level field follows the ring, so stronger region camps keep further out. Hand-placed dens at map places keep their own level.
+
+## 0.312 (2026-12-12)
+- **Valenport watches human necromancers.** Guards and the Yeomanry let newcomers pass under all four faith choices. Earlier characters keep earned changes. Only exact old starting scores are corrected. The watch stays awake near any post and a peaceful guard no longer becomes a combat target just because another fight is nearby.
+- **J → Factions.** Browse personal scores, ranks, guard reactions, allies and enemies. Sort by lowest standing to see where travel is risky. Quest and kill changes now use the same limits and notifications.
+- **Pineward.** New Elves and Sylvans arrive outside Oakhaven among hillside tree houses. Walk under the rope bridge toward Captain Aldric, or take the stairs up to the porches. Saved characters keep their locations.
+
+## 0.311 (2026-12-12)
+- **Pocket visuals, issue 223 part 1** (neon's work, finished and checked in the cloud): story pockets load the AssetGenerator props with all their materials (`Model::load_scene_with`), have local fog banks, spider webs and harpy/drake perch points. After the first calibration shots: baked bark no longer renders pale tan (the Engine glTF loader turned bark/wood/trunk materials into procedural wood; `load_scene_prop` resets that), tor nests and capstones sit on their rocks instead of hovering, the glade haze is a thin mist (not a sandstorm), Star-Glass crystals are smoky see-through amethyst, Crown-Scar and Dark Place rocks are no longer near-black, Cinder Swath and Ochre Springs ground mixes gravel, scree, litter and red earth, the Concord wall stub is grey-brown stone. Grom-Vash bank sand shares a ground set so the ground stays within Engine's 64 sets. Shots and real paint-over targets in `calibration/pockets/` and `calibration/habitat_pockets/`; a second polish pass towards those targets follows.
+
 ## 0.310 (2026-12-12)
 - **Elemental summons.** Magicians can call Earth, Fire, Air or Water from level 1. Each has a separate body, gait and strike. All four calls share a 15-second cooldown. Earth draws attacks, Fire burns attackers, Air interrupts casts and Water deals sustained damage. Elemental Bolt follows the active summon.
 - **Close combat.** Summons move into reach before swinging. Spirit Wolf interrupts casters and leaves a bleeding bite. The first cooldown prepares its artwork during loading.

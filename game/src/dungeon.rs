@@ -472,7 +472,7 @@ pub fn spawn_dungeon(
 /// A box turned to the axes `x` (across), `y` (up) and `z` (along), with
 /// `x × y = z`, half sizes `h`, centred on `c`: faces counter-clockwise
 /// seen from outside, as `Mesh::add_box` makes them.
-fn add_turned_box(
+pub(crate) fn add_turned_box(
     m: &mut Mesh,
     c: Vec3,
     axes: [Vec3; 3],
@@ -520,7 +520,7 @@ const PLANK_EVERY_M: f32 = 0.3;
 /// walkers over it and keep them on it (in the world's frame). Weathered
 /// planks on two ropes, hand ropes on posts at each end, tied down to the
 /// deck.
-fn rope_bridge(b: &Bridge) -> EngineResult<(Mesh, Vec<(Place, Vec3)>)> {
+pub(crate) fn rope_bridge(b: &Bridge) -> EngineResult<(Mesh, Vec<(Place, Vec3)>)> {
     let origin = Vec3::from_array(b.from);
     let deck = |t: f32| Vec3::from_array(b.deck(t)) - origin;
     let len = b.length_m();

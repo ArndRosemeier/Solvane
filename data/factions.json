@@ -1,5 +1,5 @@
 {
-  "note": "The faction web (02 §5, GAPS FAC-01..07). Data wins over the bible. Standing is a number; tiers are ranges of it. Starting standing = race (the matrix, or a faction's start/start_from) + class + deity + crossblood, never below a faction's start_floor. Kills and quests move standing with ripples: the faction itself, its allies and its enemies.",
+  "note": "Standing starts with race, class and deity. Local starts replace that sum for the listed factions only. The through_0_311 values identify unchanged starts on older characters. Kills and quests move standing with the faction, its allies and its enemies.",
   "range": {
     "min": -3000,
     "max": 2000
@@ -315,7 +315,7 @@
         "wardens_of_the_reach": -350,
         "valenport_undercroft": 900
       },
-      "note": "Shadow and Entropy devotees (02 §5): −350 with Light and Verdant city guards, −1450 with the Dawnwarden temple, +900 with the Undercroft, so a Human Necromancer starts Kindly with the Valenport Guard, Dubiously in the Temple Quarter and Kindly in the hidden Undercroft, exactly as 02 §5 describes. A Shadow deity adds its own shifts on top (character.json)."
+      "note": "Shadow and Entropy devotees (02 §5) draw suspicion in the cities of Light and are welcome in the Undercroft. Valenport keeps its own human necromancers under watch on the road out."
     },
     {
       "classes": [
@@ -326,6 +326,34 @@
         "valenport_undercroft": 200
       },
       "note": "Corsairs and the Undercroft tolerate rogues (03 zone 24)."
+    }
+  ],
+  "local_starts": [
+    {
+      "race": "human",
+      "class": "necromancer",
+      "deities": [null, "nyssara"],
+      "factions": {
+        "valenport_guard":    { "through_0_311": 500, "value": -300 },
+        "valenport_yeomanry": { "through_0_311": 850, "value": -300 }
+      }
+    },
+    {
+      "race": "human",
+      "class": "necromancer",
+      "deities": ["malakor", "morvath"],
+      "factions": {
+        "valenport_guard":    { "through_0_311": -1900, "value": -600 },
+        "valenport_yeomanry": { "through_0_311": 850,   "value": -600 }
+      }
+    },
+    {
+      "race": "human",
+      "class": "necromancer",
+      "deities": ["nyssara"],
+      "factions": {
+        "order_of_the_dawnwarden": { "through_0_311": -800, "value": -600 }
+      }
     }
   ],
   "factions": [

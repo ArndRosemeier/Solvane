@@ -84,6 +84,135 @@ fn a_new_character_follows_the_creation_rules() {
 }
 
 #[test]
+fn valenport_watches_human_necromancers_of_every_permitted_faith() {
+    use solvane_rules::society::Guards;
+    let r = rules();
+    let faiths = r.deities_of("human", "necromancer").unwrap();
+    assert_eq!(faiths.len(), 4);
+    for faith in faiths {
+        let deity = faith.as_deref();
+        let c = r
+            .new_character(
+                &new("Aerith", "human", "necromancer", deity, 1.7),
+                "0.312",
+                1,
+            )
+            .unwrap();
+        let score = match deity {
+            None | Some("nyssara") => -300.,
+            Some("malakor" | "morvath") => -600.,
+            _ => panic!("unexpected faith {deity:?}"),
+        };
+        for id in [
+            "valenport_guard",
+            "valenport_yeomanry",
+            "order_of_the_dawnwarden",
+        ] {
+            let v = c.standing[id];
+            assert_eq!(
+                v,
+                if id == "order_of_the_dawnwarden" {
+                    -600.
+                } else {
+                    score
+                }
+            );
+            assert_eq!(r.tier_of(v).guards, Guards::Watch, "{deity:?} {id}");
+        }
+        // The capital's race column is shared. Its local exception must
+        // not spread to other towns, merchants, or the temple inquisitors.
+        assert_eq!(c.standing["valenport_merchant_senate"], 850.);
+        assert_eq!(c.standing["dawnwarden_inquisitors"], -600.);
+        assert_eq!(
+            c.standing["oakhaven_militia"],
+            if score == -600. { -1900. } else { 500. }
+        );
+    }
+    assert_eq!(
+        r.starting_standing("human", "warrior", Some("malakor"), "valenport_guard")
+            .unwrap(),
+        -1550.
+    );
+    assert_eq!(
+        r.starting_standing("umbral", "necromancer", Some("morvath"), "valenport_guard")
+            .unwrap(),
+        -3000.
+    );
+}
+
+#[test]
+fn oakhaven_accepts_every_elf_and_sylvan_start() {
+    use solvane_rules::society::Guards;
+    let r = rules();
+    for people in ["elf", "sylvan"] {
+        for class in r.classes_of(people).unwrap() {
+            for faith in r.deities_of(people, class).unwrap() {
+                for id in ["oakhaven_militia", "pineward_rangers"] {
+                    let v = r
+                        .starting_standing(people, class, faith.as_deref(), id)
+                        .unwrap();
+                    assert!(
+                        matches!(r.tier_of(v).guards, Guards::Ignore | Guards::Aid),
+                        "{people} {class} {faith:?} {id} {v}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn valenport_only_corrects_exact_old_starts_and_only_once() {
+    let r = rules();
+    let dir = SaveDir::new(PathBuf::new(), r);
+    for (faith, old_guard, new_guard) in [
+        (None, 500., -300.),
+        (Some("nyssara"), 500., -300.),
+        (Some("malakor"), -1900., -600.),
+        (Some("morvath"), -1900., -600.),
+    ] {
+        let mut c = r
+            .new_character(
+                &new("Aerith", "human", "necromancer", faith, 1.7),
+                "0.311",
+                1,
+            )
+            .unwrap();
+        c.standing.insert("valenport_guard".into(), old_guard);
+        c.standing.insert("valenport_yeomanry".into(), 850.);
+        if faith == Some("nyssara") {
+            c.standing.insert("order_of_the_dawnwarden".into(), -800.);
+        }
+        let migrated = dir.decode_character(&c.to_json(), "0.312").unwrap();
+        assert_eq!(migrated.standing["valenport_guard"], new_guard);
+        assert_eq!(migrated.standing["valenport_yeomanry"], new_guard);
+        assert_eq!(migrated.standing["order_of_the_dawnwarden"], -600.);
+        // Nyssara exercises both the road and the temple corrections.
+        if faith != Some("nyssara") {
+            continue;
+        }
+        // Half-point gains and losses from faction ripples must survive,
+        // even alongside an unchanged standing with a neighbouring faction.
+        c.game = "0.074".into();
+        c.standing.insert("valenport_guard".into(), old_guard - 0.5);
+        c.standing.insert("order_of_the_dawnwarden".into(), -799.5);
+        let mut back = dir.decode_character(&c.to_json(), "0.312").unwrap();
+        assert_eq!(back.standing["valenport_guard"], old_guard - 0.5);
+        assert_eq!(back.standing["order_of_the_dawnwarden"], -799.5);
+        assert_eq!(back.standing["valenport_yeomanry"], new_guard);
+        back.standing.insert("valenport_guard".into(), old_guard);
+        back.standing.insert("order_of_the_dawnwarden".into(), -800.);
+        assert_eq!(dir.decode_character(&back.to_json(), "0.313").unwrap(), back);
+    }
+    // A traveller's unrelated standing may happen to equal an old default.
+    let mut elf = r
+        .new_character(&new("Aerith", "elf", "wizard", None, 1.8), "0.311", 1)
+        .unwrap();
+    elf.standing.insert("valenport_guard".into(), -1900.);
+    assert_eq!(dir.decode_character(&elf.to_json(), "0.312").unwrap(), elf);
+}
+
+#[test]
 fn deity_choices_come_from_people_and_class() {
     let r = rules();
     let d = r.deities_of("elf", "paladin").unwrap();

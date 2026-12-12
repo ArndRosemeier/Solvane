@@ -283,7 +283,7 @@ impl Action {
             Action::Talk => "Talk".into(),
             Action::Inventory => "Inventory".into(),
             Action::Bags => "Bags".into(),
-            Action::Journal => "Quest journal".into(),
+            Action::Journal => "Quests & factions".into(),
             Action::Wonders => "Wonders of Veridia".into(),
             Action::Map => "Map".into(),
             Action::Augments => "Augments".into(),

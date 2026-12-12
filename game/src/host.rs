@@ -154,9 +154,9 @@ pub struct Kit {
     /// Quests taken and done.
     #[serde(default)]
     pub quests: solvane_rules::quests::QuestLog,
-    /// Faction standing, by faction id (quests change it).
+    /// Mutate only via Host::change_standing during play.
     #[serde(default)]
-    pub standing: BTreeMap<String, f32>,
+    pub(crate) standing: factions::Standings,
     /// The GM switch: the game master's powers (`gm.json`) are on the bar,
     /// for testing ([`crate::intent::Intent::Gm`]).
     #[serde(default)]
@@ -1086,7 +1086,10 @@ impl Host {
             let c = self.camps.len();
             for (i, m) in camp.mobs.iter().enumerate() {
                 let (x, z) = (camp.at[0] + m.at[0], camp.at[1] + m.at[1]);
-                let y = floor(x, z, camp.y).map_err(|e| format!("camp {}: {e}", camp.id))?;
+                let y = match m.perch_y {
+                    Some(py) => py,
+                    None => floor(x, z, camp.y).map_err(|e| format!("camp {}: {e}", camp.id))?,
+                };
                 let unit = self.spawn_mob(&m.creature, m.level, [x, y, z], m.yaw_deg, c, i)?;
                 if camp.watch.is_some() {
                     let faction = self.mobs[&unit].faction.clone().ok_or_else(|| {

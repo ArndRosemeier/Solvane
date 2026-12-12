@@ -51,7 +51,7 @@
       "aspect": 1.25,
       "yaw_deg": 195.0,
       "seed": 61202,
-      "terrain": { "kind": "terrace", "steps": 4, "drop_m": 3.6 },
+      "terrain": { "kind": "terrace", "steps": 6, "drop_m": 4.2 },
       "ground": {
         "paint": "travertine",
         "paint_strength": 0.92,
@@ -64,7 +64,7 @@
         "haze": 9.5,
         "haze_height_m": 750.0,
         "distance_scale": 11.5,
-        "ground": [168, 136, 108],
+        "ground": [134, 138, 136],
         "reach_m": 58.0
       },
       "audio": "brook",
@@ -89,7 +89,7 @@
       "ground": {
         "paint": "moss_hollow",
         "paint_strength": 0.9,
-        "clear_trees_m": 25.0,
+        "clear_trees_m": 14.0,
         "suppress_grass": 0.85,
         "suppress_wild": 0.95,
         "suppress_cliffs": true
@@ -124,8 +124,8 @@
         "paint": "gravel",
         "paint_strength": 0.92,
         "clear_trees_m": 27.0,
-        "suppress_grass": 1.0,
-        "suppress_wild": 1.0,
+        "suppress_grass": 0.45,
+        "suppress_wild": 0.65,
         "suppress_cliffs": true
       },
       "air": {
