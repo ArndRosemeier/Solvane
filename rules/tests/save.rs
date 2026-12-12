@@ -184,8 +184,11 @@ fn format_1_fixture_still_loads() {
     let c = CharacterSave::from_json(&std::fs::read_to_string(p).unwrap(), "test").unwrap();
     assert_eq!(c.name, "Ysolde");
     assert_eq!(c.format, FORMAT);
+    assert!(c.boss_rewards.is_empty());
+    assert_eq!(c.pet, None);
     let w = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/world_format1.json");
     let w = WorldSave::from_json(&std::fs::read_to_string(w).unwrap(), "test").unwrap();
+    assert_eq!(w.format, FORMAT);
     assert_eq!(
         w.dead,
         vec![DeadMob {
@@ -194,4 +197,24 @@ fn format_1_fixture_still_loads() {
             respawn_in_s: 95.5
         }]
     );
+}
+
+#[test]
+fn format_2_preserves_existing_progress_without_granting_a_pet() {
+    let text = include_str!("fixtures/character_format2.json");
+    let mut c = CharacterSave::from_json(text, "test").unwrap();
+    assert_eq!(c.format, FORMAT);
+    assert_eq!(c.pet, None);
+    assert!(c.boss_rewards.contains("war_chief_ironmaw"));
+    assert_eq!(c.bars.get(0, 0), Some("elemental_bolt"));
+    assert_eq!(c.bars.get(0, 1), Some("summon_elemental"));
+    c.pet = Some("air_elemental".into());
+    assert_eq!(CharacterSave::from_json(&c.to_json(), "test").unwrap(), c);
+
+    let text = include_str!("fixtures/world_format2.json");
+    let w = WorldSave::from_json(text, "test").unwrap();
+    assert_eq!(w.format, FORMAT);
+    assert_eq!(w.bosses_killed, ["war_chief_ironmaw"]);
+    assert_eq!(w.dead[0].respawn_in_s, 95.5);
+    assert_eq!(WorldSave::from_json(&w.to_json(), "test").unwrap(), w);
 }

@@ -8,6 +8,13 @@
 | Check whether a session has a party | `Host::in_party` | `party_chat_reaches_the_companion_and_its_reply_returns_through_the_host` |
 | Send a guest action | `GuestSide::act` | `party_chat_reaches_the_companion_and_its_reply_returns_through_the_host` |
 | Interpret an addressed travel request | `Travel::hear` on the guest | `party_chat_bounds_and_addresses` |
+| Apply kill credit and create personal drops | `Host::reward_kill` | `ironmaw_personal_claims_survive_guest_sync_and_reload` |
+| Record a first boss pickup | `Host::loot` | `ironmaw_full_bag_does_not_spend_a_guarantee_or_steal_another_pile` |
+| Find a living summon | `Fight::pet_of` | `summoned_elemental_follows_and_replicates` |
+| Preview a spell on the action bar | `Fight::ability_states` | `slot_readiness_matches_scaled_cost_and_only_checks_sight_once` |
+| Restore an owned summon | `Fight::restore_pet` | `pet_save_restores_only_the_current_living_summon` |
+| Save a visiting character | `Host::character_save` | `guest_keeps_home_and_progress_across_autosave_and_exit` |
+| Recruit and save local copies | `companions::Roster` | `roster_round_trip_keeps_originals_and_cancels_exit_on_error` |
 | Route window input | Engine `ui.window` | `windows_go_through_ui_window`, `party_chat_keyboard_focus_send_and_cancel` |
 
 ## Party chat
@@ -20,7 +27,15 @@ tick. Guests display the event when it arrives. Chat stays out of the replay log
 and character saves.
 
 `BotGuest` reads only its guest mirror. A request can change its travel preference.
-It sends acknowledgements and steering through `GuestSide::act`. While waiting it
-can still assist in a fight it is already engaged in. The current demo movement
-uses ground height and direct steering. It has no route planner for buildings,
-cliffs or water. See [the test guide](TESTING.md#party-chat-and-bram).
+It sends acknowledgements and steering through `GuestSide::act`. It can defend itself
+while waiting. Local movement uses the game's collision and floor queries.
+There is no route planner for buildings, cliffs or water. The in-memory relay
+uses one guest mirror per companion without another renderer or server.
+
+The loading worker reads playable saves and per-hero copies. A companion
+uses a separate directory under `companions/<hero>/recruits` or
+`companions/<hero>/visitors`. Only the host plays the original hero.
+A visitor's first copy drops GM privileges and foreign location and grave
+state. Party membership lasts for one session. Saving keeps each copy's
+progress for the next invitation. A write failure cancels a requested exit.
+See [the test guide](TESTING.md#party-chat-and-bram).

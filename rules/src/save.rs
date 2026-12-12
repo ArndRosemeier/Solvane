@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 /// The format this game writes. Raise it with every change to a save type,
 /// and add the step to [`migrate_character`] or [`migrate_world`] with a
 /// fixture test.
-pub const FORMAT: u32 = 1;
+pub const FORMAT: u32 = 3;
 
 /// Woman or man: which of the people's bodies (Actors' `f` and `m`).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -104,6 +104,8 @@ pub struct CharacterSave {
     /// Named places already found (each pays discovery XP once).
     #[serde(default)]
     pub discovered: std::collections::BTreeSet<String>,
+    /// Bosses whose guaranteed seeded reward this character has collected.
+    pub boss_rewards: std::collections::BTreeSet<String>,
     /// The land seen and the places found, for the world map (`chart.rs`).
     #[serde(default)]
     pub chart: crate::chart::Chart,
@@ -120,6 +122,9 @@ pub struct CharacterSave {
     pub place: Option<Whereabouts>,
     /// Where it gets up after dying.
     pub bind: Option<Whereabouts>,
+    /// Template of the living summon to restore at full health on login.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pet: Option<String>,
     /// Where it fell last and has not yet recovered (`death.json`): while
     /// it stands, the character is Tether-Fractured.
     #[serde(default)]
@@ -325,6 +330,7 @@ impl Rules {
             xp: 0,
             debt: 0.0,
             discovered: Default::default(),
+            boss_rewards: Default::default(),
             chart: Default::default(),
             quests: Default::default(),
             look: n.look.clone(),
@@ -333,6 +339,7 @@ impl Rules {
             home_world: n.world.clone(),
             place: None,
             bind: None,
+            pet: None,
             gravestone: None,
             untrained: Default::default(),
             played_s: 0.0,
@@ -365,14 +372,23 @@ fn check_format(kind: &str, found: u32, game: &str) -> Result<(), SaveError> {
 }
 
 /// Brings a character file of any older format up to [`FORMAT`], one step
-/// per format change. Format 1 is the first: nothing to do yet.
+/// per format change.
 pub fn migrate_character(
     mut v: serde_json::Value,
     game: &str,
 ) -> Result<serde_json::Value, SaveError> {
     let f = format_of(&v)?;
     check_format("character", f, game)?;
-    // Each future step: `if f < N { ...change v...; v["format"] = N.into(); }`
+    if f < 2 {
+        // Format 1 recorded no personal first kills. A traded sword or a
+        // world kill by someone else is no evidence this character won.
+        v["boss_rewards"] = serde_json::json!([]);
+    }
+    if f < 3 {
+        // Earlier files knew which summons were on the bar, but never
+        // recorded a living pet. Do not infer one from a learned spell.
+        v["pet"] = serde_json::Value::Null;
+    }
     v["format"] = FORMAT.into();
     Ok(v)
 }
@@ -381,6 +397,7 @@ pub fn migrate_character(
 pub fn migrate_world(mut v: serde_json::Value, game: &str) -> Result<serde_json::Value, SaveError> {
     let f = format_of(&v)?;
     check_format("world", f, game)?;
+    // Format 3 stores the summon on the character. World data is unchanged.
     v["format"] = FORMAT.into();
     Ok(v)
 }

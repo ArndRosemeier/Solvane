@@ -27,6 +27,7 @@ use engine::settlement::harbour::HarbourSite;
 use engine::settlement::interior::{
     enterable, interior_lamps, plan_interior, InteriorFixtureKind, InteriorUse,
 };
+use engine::settlement::solids::town_solids_on;
 use engine::settlement::town::plan_town;
 use engine::settlement::town::TownPlan;
 use engine::settlement::town::{
@@ -212,6 +213,8 @@ struct MapTown {
     /// How far from the place its streets and fields may reach, m.
     reach: f32,
     planned: OnceLock<Option<Arc<Planned>>>,
+    /// Like the immutable plan, survives visual eviction. Mutate only via MapTowns::prepare.
+    cover: OnceLock<crate::space::TownCover>,
 }
 
 /// Every settlement of the map that Engine builds as a town, planned on
@@ -239,6 +242,7 @@ impl MapTowns {
                     place: i,
                     reach,
                     planned: OnceLock::new(),
+                    cover: OnceLock::new(),
                 }
             })
             .collect();
@@ -269,6 +273,25 @@ impl MapTowns {
                 }))
             })
             .clone()
+    }
+
+    /// Prepare collision and combat sight together, off the play thread.
+    /// PreparedTown consumes its private boxes during handover. Reuse the
+    /// same Engine recipe once per plan, including its open interiors.
+    fn prepare(&self, k: usize, plan: &TownPlan, look: TownLook) -> EngineResult<PreparedTown> {
+        let height = |x: f64, z: f64| self.land.height(x as f32, z as f32) as f64;
+        let town = prepare_town(plan, &height, look, true)?;
+        self.towns[k].cover.get_or_init(|| {
+            crate::space::TownCover::new(town_solids_on(plan, look.interiors, &height))
+        });
+        Ok(town)
+    }
+
+    /// A sight query never starts or waits for town preparation.
+    pub(crate) fn blocks_sight(&self, a: Vec3, b: Vec3) -> bool {
+        self.towns
+            .iter()
+            .any(|t| t.cover.get().is_some_and(|c| c.blocks(a, b)))
     }
 
     /// The plan of the town at the map place `id` (planned on first use).
@@ -757,8 +780,6 @@ impl NearTowns {
             return Ok(None);
         };
         let plan = &planned.plan;
-        let land = &towns.land;
-        let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
         // In one go (with the ground: the fences and hedges round the back
         // yards too), keeping what went in so it can come out again.
         let mut here = Box::<Here>::default();
@@ -767,7 +788,7 @@ impl NearTowns {
             vertices: usize::MAX,
             solids: usize::MAX,
         };
-        let mut town = prepare_town(plan, &height, self.look(), true)?;
+        let mut town = towns.prepare(k, plan, self.look())?;
         while !town.spawn_some(world, &mut here.spawned, all)? {}
         let lights = InsideLights::of(plan);
         for step in [Last::Lights, Last::Livestock, Last::Cats, Last::Smoke] {
@@ -835,9 +856,7 @@ impl NearTowns {
                     let Some(planned) = towns.planned(k) else {
                         return Ok(None);
                     };
-                    let land = &towns.land;
-                    let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
-                    let town = prepare_town(&planned.plan, &height, look, true)?;
+                    let town = towns.prepare(k, &planned.plan, look)?;
                     let lights = InsideLights::of(&planned.plan);
                     // The animal models are read here, not in a frame.
                     let herds = (shelf.as_ref())

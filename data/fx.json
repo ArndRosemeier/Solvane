@@ -6,6 +6,14 @@
     "level_up": "level_up"
   },
   "abilities": {
+    "summon_elemental": "nature_bolt",
+    "summon_fire_elemental": "fire_bolt",
+    "summon_air_elemental": "lightning",
+    "summon_water_elemental": "frost_bolt",
+    "summon_mirror_thrall": "psychic_bolt",
+    "animate_bone_servant": "shadow_bolt",
+    "raise_bone_vanguard": "shadow_bolt",
+    "call_spirit_wolf": "nature_bolt",
     "clinging_darkness": "shadow_bolt",
     "disease_cloud": "shadow_bolt",
     "voice_of_terror": "shadow_bolt",
@@ -22,6 +30,7 @@
     "briar_snare": "nature_bolt"
   },
   "damage": {
+    "blunt": "nature_bolt",
     "fire": "fire_bolt",
     "cold": "frost_bolt",
     "lightning": "lightning",

@@ -226,10 +226,10 @@ pub fn abilities(rules: &Rules) -> Table {
         ("Lvl", 45.0),
         ("Kind", 70.0),
         ("Cast", 60.0),
-        ("Cooldown", 105.0),
-        ("Cost", 160.0),
+        ("Cooldown", 135.0),
+        ("Base cost", 160.0),
         ("Range", 70.0),
-        ("Target", 70.0),
+        ("Target", 105.0),
         ("Area", 120.0),
         ("Effects", 900.0),
         ("Id", 240.0),
@@ -257,6 +257,13 @@ pub fn abilities(rules: &Rules) -> Table {
                 format!("{} m", num(x.radius))
             }
         });
+        let shared = a.effects.cooldowns.iter().any(|cd| cd.reduce < 0.);
+        let mut effects = effects_text(&a.effects);
+        if a.requires_pet() {
+            effects = format!("Requires a living pet. {effects}");
+        } else if a.effects.summon.is_some() && !a.note.is_empty() {
+            effects = format!("{effects}. {}", a.note);
+        }
         t.push(vec![
             who.to_string(),
             a.name.clone(),
@@ -267,7 +274,9 @@ pub fn abilities(rules: &Rules) -> Table {
             } else {
                 "instant".into()
             },
-            if a.cooldown > 0.0 {
+            if shared {
+                format!("{} s shared", num(a.cooldown))
+            } else if a.cooldown > 0.0 {
                 format!("{} s", num(a.cooldown))
             } else {
                 String::new()
@@ -280,11 +289,18 @@ pub fn abilities(rules: &Rules) -> Table {
             },
             match a.target {
                 TargetKind::Enemy => "enemy",
+                TargetKind::Caster if a.requires_pet() => {
+                    if a.effects.statuses.iter().any(|s| s.on == Who::Caster) {
+                        "self + pet"
+                    } else {
+                        "pet"
+                    }
+                }
                 TargetKind::Caster => "self",
             }
             .into(),
             area,
-            effects_text(&a.effects),
+            effects,
             a.id.clone(),
         ]);
     };
@@ -358,10 +374,19 @@ pub fn effects_text(e: &Effects) -> String {
         } else {
             String::new()
         };
-        out.push(format!("{} {:?} damage{hits}", amount(&d.amount), d.dtype));
+        if d.use_pet_damage_type {
+            out.push(format!(
+                "{} damage{hits} matching the pet ({:?} without one)",
+                amount(&d.amount),
+                d.dtype
+            ));
+        } else {
+            out.push(format!("{} {:?} damage{hits}", amount(&d.amount), d.dtype));
+        }
     }
     if let Some(h) = &e.heal {
-        out.push(format!("heal {}{}", amount(&h.amount), who(&h.on)));
+        let threat = if h.no_threat { ", no threat" } else { "" };
+        out.push(format!("heal {}{}{threat}", amount(&h.amount), who(&h.on)));
     }
     for s in &e.statuses {
         let mut p = vec![];
@@ -404,12 +429,13 @@ pub fn effects_text(e: &Effects) -> String {
         out.push("movement".into());
     }
     if let Some(c) = &e.cleanse {
-        out.push(format!("cleanse {}", c.tags.join("/")));
+        let count = c.limit.map_or(String::new(), |n| format!("{n} "));
+        out.push(format!("cleanse {count}{}", c.tags.join("/")));
     }
     if let Some(s) = &e.summon {
         out.push(format!("summon {s}"));
     }
-    if !e.cooldowns.is_empty() {
+    if e.cooldowns.iter().any(|cd| cd.reduce > 0.) {
         out.push("cooldowns".into());
     }
     if let Some(p) = &e.portal {
@@ -431,6 +457,23 @@ mod tests {
         R.get_or_init(|| {
             Rules::load(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
         })
+    }
+
+    #[test]
+    fn library_explains_pet_requirements_and_shared_cooldowns() {
+        let t = abilities(rules());
+        let row = |id: &str| {
+            t.rows
+                .iter()
+                .find(|cells| cells.last().is_some_and(|s| s == id))
+                .unwrap()
+                .join(" ")
+        };
+        assert!(row("summon_water_elemental").contains("15 s shared"));
+        assert!(row("mend_elemental").contains("Requires a living pet"));
+        assert!(row("alacrity").contains("Requires a living pet"));
+        assert!(row("elemental_bastion").contains("self + pet"));
+        assert!(row("elemental_bolt").contains("matching the pet (Fire without one)"));
     }
 
     /// The Library lists what the rules hold, every row complete.

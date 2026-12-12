@@ -60,10 +60,11 @@ impl LootClick {
     /// them and they stand within reach, or says why not.
     pub fn corpse(&mut self, host: &Host, who: PlayerId, unit: UnitId) -> Clicked {
         let name = host.unit_name(unit).to_string();
-        let Some(c) = host.corpses().find(|(u, _)| *u == unit).map(|(_, c)| c) else {
+        let mut piles = host.corpses().filter(|(u, _)| *u == unit).peekable();
+        if piles.peek().is_none() {
             return Clicked::Said(format!("{name} carries nothing"));
-        };
-        if c.owner != who {
+        }
+        if !piles.any(|(_, c)| c.owner == who) {
             return Clicked::Said("That is not your loot".into());
         }
         if distance(host, who, unit).is_none_or(|d| d > LOOT_RANGE_M) {

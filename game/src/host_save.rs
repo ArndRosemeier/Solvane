@@ -39,6 +39,7 @@ impl Host {
         kit.xp = save.xp as f32;
         kit.debt = save.debt;
         kit.discovered = save.discovered.clone();
+        kit.boss_rewards = super::items::BossRewards::from_save(save);
         kit.quests = save.quests.clone();
         kit.standing = save.standing.clone();
         kit.gm = save.gm;
@@ -74,10 +75,19 @@ impl Host {
         // A stone left in another world is recalled; one here keeps the echo.
         self.recall_foreign_stone(who);
         self.refit(who);
+        // Validate after refit: a guest can only bring a summon they have
+        // actually learned. A stale pet id must not strand the character.
+        if let Some(kind) = &save.pet {
+            let p = &self.players[&who];
+            match self.fight.restore_pet(p.unit, kind) {
+                Ok(id) => self.fight.set_pos(id, p.pet_place()),
+                Err(e) => crate::glog!("solvane: cannot restore summon for {}: {e}", p.name),
+            }
+        }
         Ok(who)
     }
 
-    /// `save` brought up to date from the player now: things, place, time played.
+    /// Save progress everywhere. Only the player's own world sets their return and bind points.
     #[allow(clippy::too_many_arguments)]
     pub fn character_save(
         &self,
@@ -96,6 +106,7 @@ impl Host {
         out.xp = p.kit.xp.round().max(0.0) as u64;
         out.debt = p.kit.debt;
         out.discovered = p.kit.discovered.clone();
+        p.kit.boss_rewards.write_to(&mut out);
         out.quests = p.kit.quests.clone();
         out.standing = p.kit.standing.clone();
         out.gm = p.kit.gm;
@@ -104,24 +115,28 @@ impl Host {
         out.gravestone = p.kit.gravestone.clone();
         out.untrained = p.kit.untrained.clone();
         out.buyback = p.buyback.clone();
-        out.bind = Some(Whereabouts {
-            world: world.into(),
-            map: map.into(),
-            feet: p.home,
-            yaw_deg: p.yaw_deg,
-        });
-        // A dead player is saved where they get up.
-        let feet = if p.dead_since.is_some() {
-            p.home
-        } else {
-            p.feet
-        };
-        out.place = Some(Whereabouts {
-            world: world.into(),
-            map: map.into(),
-            feet,
-            yaw_deg: p.yaw_deg,
-        });
+        out.pet = self
+            .fight
+            .pet_of(p.unit)
+            .and_then(|id| self.fight.unit(id).pet_kind())
+            .map(str::to_owned);
+        // A guest's mirror contains the host's coordinates, even if both maps
+        // have the same name. Keep the cloned home locations through every save.
+        if !self.is_mirror() {
+            let here = |feet| Whereabouts {
+                world: world.into(),
+                map: map.into(),
+                feet,
+                yaw_deg: p.yaw_deg,
+            };
+            out.bind = Some(here(p.home));
+            // A dead player is saved where they get up.
+            out.place = Some(here(if p.dead_since.is_some() {
+                p.home
+            } else {
+                p.feet
+            }));
+        }
         out.played_s = played_s;
         out.saved_at = now;
         out.game = game.into();
@@ -207,8 +222,9 @@ impl Host {
 mod tests {
     use super::super::OpenGround;
     use crate::encounters::{Camp, CampMob};
-    use crate::host::Host;
-    use solvane_rules::save::{Body, Look, NewCharacter, WorldSave};
+    use crate::host::{Host, Publisher, XpFrom};
+    use solvane_rules::inventory::{ItemOp, Thing};
+    use solvane_rules::save::{Body, CharacterSave, Look, NewCharacter, Whereabouts, WorldSave};
     use solvane_rules::Rules;
     use std::path::PathBuf;
     use std::sync::OnceLock;
@@ -244,9 +260,7 @@ mod tests {
         }
     }
 
-    #[test]
-    fn a_saved_character_joins_with_its_things_and_saves_back() {
-        let r = rules();
+    fn grakka() -> CharacterSave {
         let n = NewCharacter {
             name: "Grakka".into(),
             people: "orc".into(),
@@ -267,7 +281,130 @@ mod tests {
             world: "Veridia".into(),
             seed: 5,
         };
-        let c = r.new_character(&n, "test", 1).unwrap();
+        rules().new_character(&n, "test", 1).unwrap()
+    }
+
+    #[test]
+    fn pet_save_restores_only_the_current_living_summon() {
+        use crate::intent::Intent;
+        use solvane_rules::fight::Cause;
+
+        let r = rules();
+        let mut h = Host::new(r, OpenGround, "Downs", vec![]);
+        let mut base = grakka();
+        base.level = 16;
+        base.inventory.owner.level = 16;
+        h.join("Observer", [0.0; 3], 90.0);
+        let who = h.join_saved(&base, [0.0; 3], 0.0).unwrap();
+        let owner = h.player(who).unwrap().unit;
+        let cast = Intent::UseAbility("call_spirit_wolf".into());
+        h.apply_intent(who, cast.clone());
+        h.fight.set_time(4.0);
+        h.tick();
+        let first = h.fight.pet_of(owner).unwrap();
+        let mut publisher = Publisher::new();
+        let snap = publisher.snapshot(&h, 0.0);
+        let mut guest =
+            Host::from_snapshot(r, OpenGround, "Downs", vec![], None, &snap, who).unwrap();
+        // A rejected recast keeps the existing pet. A legal one replaces
+        // it in one update, including on an already connected guest.
+        h.fight.refill(owner);
+        h.apply_intent(who, cast.clone());
+        assert!(h
+            .take_events()
+            .iter()
+            .any(|e| matches!(e.event, crate::host::Event::Refused { .. })));
+        assert_eq!(h.fight.pet_of(owner), Some(first));
+        h.fight.set_time(40.0);
+        h.apply_intent(who, cast);
+        h.fight.set_time(44.0);
+        h.tick();
+        let second = h.fight.pet_of(owner).unwrap();
+        assert_ne!(first, second);
+        h.fight.harm(second, 5.0, Cause::Swing);
+        guest
+            .apply_tick(&publisher.tick(&h, &[], 0.0), who)
+            .unwrap();
+        assert_eq!(guest.fight.pet_of(owner), Some(second));
+        assert!(!guest.fight.unit(first).alive());
+        assert!(guest.fight.unit(second).hp() < guest.fight.max_hp(second));
+        let save = |host: &Host, who, base: &CharacterSave| {
+            host.character_save(who, base, "Veridia", "veridia", 0.0, 0, "test")
+                .unwrap()
+        };
+        let saved = CharacterSave::from_json(&save(&guest, who, &base).to_json(), "test").unwrap();
+        assert_eq!(saved.pet.as_deref(), Some("spirit_wolf"));
+        let mut back = Host::new(r, OpenGround, "Downs", vec![]);
+        let who = back.join_saved(&saved, [80.0, 3.0, 5.0], 90.0).unwrap();
+        let p = back.player(who).unwrap();
+        let wolf = back.fight.pet_of(p.unit).unwrap();
+        assert_eq!(back.fight.unit(wolf).pos(), p.pet_place());
+        assert_eq!(back.fight.unit(wolf).hp(), back.fight.max_hp(wolf));
+        back.fight.harm(wolf, back.fight.max_hp(wolf), Cause::Swing);
+        assert_eq!(save(&back, who, &saved).pet, None);
+    }
+
+    #[test]
+    fn guest_keeps_home_and_progress_across_autosave_and_exit() {
+        let r = rules();
+        let mut original = grakka();
+        let home = |feet, yaw_deg| Whereabouts {
+            world: "Veridia".into(),
+            map: "veridia".into(),
+            feet,
+            yaw_deg,
+        };
+        original.place = Some(home([101., 4., -103.], 52.));
+        original.bind = Some(home([8., 7., 6.], -31.));
+
+        // The two worlds can have identical map names.
+        let mut host = Host::new(r, OpenGround, "Downs", vec![]);
+        host.join("Ava", [500., 2., 300.], 45.);
+        let guest = host.join_saved(&original, [502., 2., 300.], 180.).unwrap();
+        host.player_mut_for_test(guest).home = [800., 3., 600.];
+        let mut publisher = Publisher::new();
+        let snapshot = publisher.snapshot(&host, 0.);
+        let mut mirror =
+            Host::from_snapshot(r, OpenGround, "Downs", vec![], None, &snapshot, guest).unwrap();
+        let save = |h: &Host, base: &CharacterSave, now| {
+            h.character_save(guest, base, "Veridia", "veridia", now as f64, now, "test")
+                .unwrap()
+        };
+        let auto = save(&mirror, &original, 30);
+        assert_eq!(auto.place, original.place);
+        assert_eq!(auto.bind, original.bind);
+
+        host.grant_xp(guest, 9., XpFrom::Quest { id: "test".into() });
+        host.player_mut_for_test(guest)
+            .inventory
+            .apply(
+                r,
+                ItemOp::Take {
+                    thing: Thing::Goods(r.trophy("gnoll", 2)),
+                    count: 1,
+                },
+            )
+            .unwrap();
+        mirror
+            .apply_tick(&publisher.tick(&host, &[], 0.), guest)
+            .unwrap();
+        let back = save(&mirror, &auto, 41);
+        let back = CharacterSave::from_json(&back.to_json(), "test").unwrap();
+        assert_eq!(back.place, original.place);
+        assert_eq!(back.bind, original.bind);
+        assert_eq!((back.xp, back.saved_at), (original.xp + 9, 41));
+        assert_ne!(back.inventory, original.inventory);
+        assert_eq!(back.inventory, host.player(guest).unwrap().inventory);
+
+        // A character whose first session was a visit still needs its town start.
+        let first = save(&mirror, &grakka(), 42);
+        assert!(first.place.is_none() && first.bind.is_none());
+    }
+
+    #[test]
+    fn a_saved_character_joins_with_its_things_and_saves_back() {
+        let r = rules();
+        let c = grakka();
         let mut h = Host::new(r, OpenGround, "Downs", vec![]);
         let me = h.join_saved(&c, [3.0, 0.0, 4.0], 90.0).unwrap();
         assert_eq!(h.player(me).unwrap().inventory, c.inventory);

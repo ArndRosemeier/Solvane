@@ -346,6 +346,7 @@
     },
     {
       "id": "alacrity",
+      "requires": [{ "if": "pet_present" }],
       "name": "Alacrity (Haste)",
       "level": 24,
       "costs": [

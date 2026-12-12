@@ -132,7 +132,7 @@ impl ItemsCheck {
             let level = host
                 .player(who)
                 .map_or(1, |p| p.kit.level.saturating_sub(1).max(1));
-            let value = (r.drop_context("redjaw_scout", Some(level)).ok()).map_or(1.0, |c| {
+            let value = (r.drop_context("redjaw_scout", level, false).ok()).map_or(1.0, |c| {
                 r.loot.coin.at(c.mob_level as f32) * r.loot.ranks[&c.rank].coin
             }) * r.loot.trophy_value;
             let fang = Thing::Goods(r.trophy("gnoll", value.round().max(1.0) as u64));

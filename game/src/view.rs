@@ -137,7 +137,10 @@ pub fn hud(host: &Host, who: PlayerId) -> Option<HudView> {
                 to_train,
             } if *w == who && banner.is_none() => {
                 let names = |ids: &[String]| -> String {
-                    let n: Vec<String> = ids.iter().map(|id| ability_or_status_name(host, id)).collect();
+                    let n: Vec<String> = ids
+                        .iter()
+                        .map(|id| ability_or_status_name(host, id))
+                        .collect();
                     n.join(", ")
                 };
                 banner = Some(Banner {
@@ -174,7 +177,7 @@ pub fn hud(host: &Host, who: PlayerId) -> Option<HudView> {
 // Combat (M1): the player's frame, the target, the ability arc, the log
 // ---------------------------------------------------------------------------
 
-use solvane_rules::data::{Resource, TargetKind, Who};
+use solvane_rules::data::Resource;
 use solvane_rules::fight::{Cause, FightEvent, MissKind};
 use solvane_rules::UnitId;
 
@@ -189,6 +192,8 @@ pub struct CombatView {
     /// 0..1.
     pub health: f32,
     pub hp: (f32, f32),
+    /// Living summon, kept separate from the four party seats.
+    pub pet: Option<(String, f32)>,
     /// The main pool (mana, endurance) 0..1, if the class has one.
     pub power: Option<f32>,
     /// The class's second pool (zeal, edge, focus): (name, have, max).
@@ -339,44 +344,22 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
             (format!("{:?}", x.resource), me.pool(x.resource), m)
         });
     let target_unit = me.target();
-    let slots = sheet
-        .abilities
-        .iter()
-        .map(|a| {
-            // On: using it again turns it off, which costs nothing.
-            let held = |id: &str| me.statuses(now).any(|(d, ..)| d.id == id);
-            let mut own = a
-                .effects
-                .statuses
-                .iter()
-                .filter(|s| s.toggle && s.on == Who::Caster)
-                .peekable();
-            let active = a.effects.switch && own.peek().is_some() && own.all(|s| held(&s.id));
-            let costs_ok = active
-                || a.costs.iter().all(|c| {
-                    let max = sheet.pool_max.get(&c.resource).copied().unwrap_or(0.0);
-                    c.resource == Resource::Hp
-                        || me.pool(c.resource) + 1e-3 >= c.amount + c.pct_of_max * max
-                });
-            let in_reach = match (a.target, target_unit) {
-                (TargetKind::Enemy, Some(t)) => {
-                    let range = if a.range > 0.0 { a.range } else { sheet.reach };
-                    f.unit(t).alive() && f.distance(p.unit, t) <= range + 0.05
-                }
-                (TargetKind::Enemy, None) => false,
-                _ => true,
-            };
-            SlotView {
-                ability: a.id.clone(),
-                name: a.name.clone(),
-                cooldown_left: me.cooldown_left(&a.id, now),
-                cooldown_total: a.cooldown,
-                cast_s: a.cast,
-                range_m: if a.range > 0.0 { a.range } else { sheet.reach },
-                usable: costs_ok && in_reach && me.alive(),
-                active,
-                note: a.note.clone(),
-            }
+    let slots = f
+        .ability_states(p.unit)
+        .map(|(a, state)| SlotView {
+            ability: a.id.clone(),
+            name: a.name.clone(),
+            cooldown_left: me.cooldown_left(&a.id, now),
+            cooldown_total: a.cooldown,
+            cast_s: a.cast,
+            range_m: if a.range > 0.0 { a.range } else { sheet.reach },
+            usable: state.usable,
+            active: state.active,
+            note: if state.requires_pet {
+                format!("Requires a living pet. {}", a.note)
+            } else {
+                a.note.clone()
+            },
         })
         .collect();
     let buffs = me
@@ -449,6 +432,13 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
         level: p.kit.level,
         health: (me.hp() / max).clamp(0.0, 1.0),
         hp: (me.hp().max(0.0), max),
+        pet: f.pet_of(p.unit).map(|id| {
+            let pet = f.unit(id);
+            (
+                pet.sheet().name.clone(),
+                (pet.hp() / f.max_hp(id)).clamp(0.0, 1.0),
+            )
+        }),
         power,
         pips,
         in_combat: me.engaged(),
@@ -623,13 +613,19 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
                 ));
             }
             if !to_train.is_empty() {
-                let names: Vec<String> =
-                    to_train.iter().map(|id| ability_or_status_name(host, id)).collect();
+                let names: Vec<String> = to_train
+                    .iter()
+                    .map(|id| ability_or_status_name(host, id))
+                    .collect();
                 line.push_str(&format!(" New at your hall master: {}.", names.join(", ")));
             }
             return Some((line, Tone::Notice));
         }
-        Event::Trained { who: w, ability, paid } if *w == who => {
+        Event::Trained {
+            who: w,
+            ability,
+            paid,
+        } if *w == who => {
             return Some((
                 format!(
                     "You learned {} ({})",
@@ -668,7 +664,9 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
             ));
         }
         Event::Raised { who: w, by } if *w == who => {
-            let name = host.player(*by).map_or("Someone".into(), |p| p.name.clone());
+            let name = host
+                .player(*by)
+                .map_or("Someone".into(), |p| p.name.clone());
             return Some((format!("{name} raises you from death"), Tone::Reward));
         }
         Event::Raised { who: w, by } if *by == who => {
@@ -708,7 +706,9 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
                 .map_or(person.clone(), |p| p.name.clone());
             let what = match offer {
                 Offer::Bind => format!("{name} writes your name in the book: you are bound here"),
-                Offer::Room if *morning => "You sleep the night through and wake rested".to_string(),
+                Offer::Room if *morning => {
+                    "You sleep the night through and wake rested".to_string()
+                }
                 Offer::Room => "You rest a while and rise refreshed".to_string(),
                 Offer::Meal => "A hot meal by the fire: you are Well-Fed".to_string(),
                 Offer::Recall => format!("{name} says the rites over your gravestone"),

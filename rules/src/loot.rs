@@ -13,6 +13,14 @@ use crate::sheet::rarity_key;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+/// The ordinary roll belongs to one player. The boss bonus is personal.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DropShare {
+    Both,
+    OrdinaryOnly,
+    SeededOnly,
+}
+
 /// Where and from whom loot falls.
 #[derive(Debug, Clone)]
 pub struct DropContext {
@@ -31,6 +39,7 @@ pub struct DropContext {
     pub seeded_pool: Vec<String>,
     /// The looter has never killed this mob before.
     pub first_kill: bool,
+    pub share: DropShare,
 }
 
 impl DropContext {
@@ -45,6 +54,7 @@ impl DropContext {
             looter_class: None,
             seeded_pool: vec![],
             first_kill: false,
+            share: DropShare::Both,
         }
     }
 }
@@ -225,21 +235,22 @@ impl Rules {
             })?;
         let coin_base = self.loot.coin.at(ctx.mob_level as f32).max(0.0) * rl.coin;
         let mut coin = 0;
-        if fam.coin && rng.chance(rl.coin_chance) {
+        let ordinary = ctx.share != DropShare::SeededOnly;
+        if ordinary && fam.coin && rng.chance(rl.coin_chance) {
             coin = (coin_base * uniform(&mut rng, self.loot.coin_spread)).round() as u64;
         }
         let mut trophies = vec![];
-        if rng.chance(fam.trophy_chance) {
+        if ordinary && rng.chance(fam.trophy_chance) {
             trophies.push((coin_base * self.loot.trophy_value).round().max(1.0) as u64);
         }
         let mut items = vec![];
-        if rng.chance(rl.item_chance * fam.item_mult) {
+        if ordinary && rng.chance(rl.item_chance * fam.item_mult) {
             let n = int_in(&mut rng, rl.items[0] as i32, rl.items[1] as i32);
             for _ in 0..n {
                 items.push(self.roll_item(ctx, rng.next_u64())?);
             }
         }
-        if !ctx.seeded_pool.is_empty() {
+        if ctx.share != DropShare::OrdinaryOnly && !ctx.seeded_pool.is_empty() {
             let s = &self.loot.seeded;
             let p = match ctx.rank {
                 Rank::Sovereign => s.sovereign,

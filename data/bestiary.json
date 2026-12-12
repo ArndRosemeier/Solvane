@@ -2928,6 +2928,7 @@
           "id": "concord_cleave",
           "name": "Concord Cleave",
           "level": 1,
+          "cast": 1.75,
           "cooldown": 12,
           "effects": {
             "damage": {

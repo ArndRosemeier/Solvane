@@ -21,6 +21,7 @@
 //! music (soundtrack, the bard, town bands) is on the Music bus. The four
 //! bus volumes are `mix` in the data.
 
+use crate::fx::damage_key as dtype_key;
 use crate::host::{Event, Host};
 use crate::intent::PlayerId;
 use engine::prelude::*;
@@ -447,10 +448,6 @@ pub fn wild_land(in_water: bool, wooded: bool, lake_m: f32, coast_m: f32) -> &'s
 }
 pub const ROOMS: &[&str] = &["inn", "temple", "other"];
 
-fn dtype_key(d: DamageType) -> String {
-    format!("{d:?}").to_lowercase()
-}
-
 fn physical(d: DamageType) -> bool {
     matches!(
         d,
@@ -580,8 +577,13 @@ impl SoundBook {
                     out.push(format!("creatures.{k}: unknown family `{f}`"));
                 }
             }
-            if rules.creature(k).is_err() {
-                out.push(format!("creatures.{k}: not in bestiary.json"));
+            if rules.creature(k).is_err() && rules.pet(k).is_err() {
+                out.push(format!("creatures.{k}: unknown creature or summon"));
+            }
+        }
+        for pet in &rules.mobs.pets {
+            if self.creature_voice(&pet.id, "").is_none() {
+                out.push(format!("creatures.{}: summon needs a sound family", pet.id));
             }
         }
         // Every creature of the bestiary sounds like some family here.
@@ -874,7 +876,9 @@ impl SoundBook {
     fn cast_set(&self, a: &AbilityInfo) -> &str {
         let sp = &self.spells;
         match a.dtype {
-            Some(d) if !physical(d) => sp.cast.get(&dtype_key(d)).map_or(&sp.cast_other, |s| s),
+            Some(d) if a.spell || !physical(d) => {
+                sp.cast.get(&dtype_key(d)).map_or(&sp.cast_other, |s| s)
+            }
             _ if a.heals => &sp.cast_heal,
             _ => &sp.cast_other,
         }
@@ -1377,6 +1381,9 @@ impl Cast for HostCast<'_> {
                 &armour,
             );
         }
+        if let Some(kind) = self.host.fight().units().get(unit)?.pet_kind() {
+            return self.book.creature_voice(kind, "");
+        }
         let mob = self.host.mob(unit)?;
         let family = &rules.creature(&mob.creature).ok()?.family;
         self.book.creature_voice(&mob.creature, family)
@@ -1390,7 +1397,11 @@ impl Cast for HostCast<'_> {
             id: a.id.clone(),
             spell: a.spell,
             cast_s: a.cast,
-            dtype: a.effects.damage.as_ref().map(|d| d.dtype),
+            dtype: a
+                .effects
+                .damage
+                .as_ref()
+                .map(|d| fight.damage_type(user, d)),
             heals: a.effects.heal.is_some(),
             hits: a.effects.damage.is_some(),
             cleanses: a.effects.cleanse.is_some(),
@@ -1858,7 +1869,7 @@ impl Sounds {
                     book: &self.book,
                 };
                 let set = cast.ability(*unit, ability).and_then(|a| {
-                    let key = a.dtype.filter(|d| !physical(*d)).map(dtype_key);
+                    let key = a.dtype.filter(|d| a.spell || !physical(*d)).map(dtype_key);
                     let table = &self.book.spells.channel;
                     key.and_then(|k| table.get(&k))
                         .or(table.get(if a.heals { "radiant" } else { "arcane" }))
@@ -2572,6 +2583,98 @@ mod tests {
         });
         assert_eq!(sets(&c), ["voice/gnoll_death", "combat/body_fall"]);
         assert!(c[1].delay_s > 0.0);
+    }
+
+    #[test]
+    fn elemental_bolt_follows_each_casters_pet_in_fx_rifts_and_sound() {
+        use crate::fx::FxTable;
+        use crate::host::{Kit, OpenGround};
+        use crate::intent::Intent;
+        use crate::rifts::PlanesTable;
+
+        let book = book();
+        let fx = FxTable::load(&root().join("../data/fx.json")).unwrap();
+        let planes = PlanesTable::load(&root().join("../data/planes.json")).unwrap();
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let cases = [
+            (
+                "summon_elemental",
+                "nature_bolt",
+                "stone",
+                "spell/cast_nature",
+            ),
+            (
+                "summon_fire_elemental",
+                "fire_bolt",
+                "flame",
+                "spell/cast_fire",
+            ),
+            (
+                "summon_air_elemental",
+                "lightning",
+                "gale",
+                "spell/cast_lightning",
+            ),
+            (
+                "summon_water_elemental",
+                "frost_bolt",
+                "tide",
+                "spell/cast_frost",
+            ),
+            ("", "fire_bolt", "flame", "spell/cast_fire"),
+        ];
+        let mut owners = Vec::new();
+        for (spell, ..) in cases {
+            let who = h
+                .join_as("Ava", Kit::new("magician", "elf", 2), [0.0; 3], 0.0)
+                .unwrap();
+            if !spell.is_empty() {
+                h.apply_intent(who, Intent::UseAbility(spell.into()));
+            }
+            owners.push(who);
+        }
+        for _ in 0..62 {
+            h.tick();
+        }
+        let cast = HostCast {
+            host: &h,
+            book: &book,
+        };
+        for (who, (spell, effect, plane, sound)) in owners.into_iter().zip(cases) {
+            let user = h.player(who).unwrap().unit;
+            let fight = h.fight();
+            let check = |id: &str| {
+                let a = fight
+                    .unit(user)
+                    .sheet()
+                    .abilities
+                    .iter()
+                    .find(|a| a.id == id)
+                    .unwrap();
+                assert_eq!(fx.spell(fight, user, a), Some(effect), "{id}");
+                assert_eq!(planes.plane_of(fight, user, a), Some(plane), "{id}");
+            };
+            if !spell.is_empty() {
+                let pet = fight.pet_of(user).unwrap();
+                assert!(cast.voice(pet).is_some());
+                check(spell);
+                let used = Event::Fight(FightEvent::Used {
+                    unit: user,
+                    ability: spell.into(),
+                    target: user,
+                    distance: 0.0,
+                });
+                assert_eq!(sets(&book.cues(&used, &cast, who)), ["spell/summon"]);
+            }
+            check("elemental_bolt");
+            let start = Event::Fight(FightEvent::CastStarted {
+                unit: user,
+                ability: "elemental_bolt".into(),
+                target: user,
+                seconds: 1.6,
+            });
+            assert_eq!(sets(&book.cues(&start, &cast, who)), [sound]);
+        }
     }
 
     #[test]

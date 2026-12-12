@@ -70,9 +70,86 @@
       "target": "self",
       "spell": true,
       "effects": {
-        "summon": "earth_elemental"
+        "summon": "earth_elemental",
+        "cooldowns": [
+          { "ability": "summon_fire_elemental", "reduce": -15 },
+          { "ability": "summon_air_elemental", "reduce": -15 },
+          { "ability": "summon_water_elemental", "reduce": -15 }
+        ]
       },
-      "note": "One of four: earth (taunt), fire (thorns), air (stun), water (damage). The simulator calls earth; the other pets exist in mobs.json."
+      "note": "A sturdy guardian that taunts and roots its foe. Shares a cooldown with the other elementals."
+    },
+    {
+      "id": "summon_fire_elemental",
+      "name": "Summon Elemental (Fire)",
+      "level": 1,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 65
+        }
+      ],
+      "cast": 3.0,
+      "cooldown": 15,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "summon": "fire_elemental",
+        "cooldowns": [
+          { "ability": "summon_elemental", "reduce": -15 },
+          { "ability": "summon_air_elemental", "reduce": -15 },
+          { "ability": "summon_water_elemental", "reduce": -15 }
+        ]
+      },
+      "note": "Retaliates against melee attacks and hurls bursts of flame. Shares a cooldown with the other elementals."
+    },
+    {
+      "id": "summon_air_elemental",
+      "name": "Summon Elemental (Air)",
+      "level": 1,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 65
+        }
+      ],
+      "cast": 3.0,
+      "cooldown": 15,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "summon": "air_elemental",
+        "cooldowns": [
+          { "ability": "summon_elemental", "reduce": -15 },
+          { "ability": "summon_fire_elemental", "reduce": -15 },
+          { "ability": "summon_water_elemental", "reduce": -15 }
+        ]
+      },
+      "note": "Waits for an enemy cast to stun and interrupt it. Shares a cooldown with the other elementals."
+    },
+    {
+      "id": "summon_water_elemental",
+      "name": "Summon Elemental (Water)",
+      "level": 1,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 65
+        }
+      ],
+      "cast": 3.0,
+      "cooldown": 15,
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "summon": "water_elemental",
+        "cooldowns": [
+          { "ability": "summon_elemental", "reduce": -15 },
+          { "ability": "summon_fire_elemental", "reduce": -15 },
+          { "ability": "summon_air_elemental", "reduce": -15 }
+        ]
+      },
+      "note": "Trades protection for powerful cold strikes. Shares a cooldown with the other elementals."
     },
     {
       "id": "elemental_bolt",
@@ -92,10 +169,11 @@
           "amount": {
             "spell": 1.5
           },
-          "type": "fire"
+          "type": "fire",
+          "use_pet_damage_type": true
         }
       },
-      "note": "Damage type follows the active pet's Veil; fire here."
+      "note": "Matches the active elemental's Veil, or fire without a pet."
     },
     {
       "id": "ember_swarm",
@@ -132,6 +210,7 @@
     },
     {
       "id": "mend_elemental",
+      "requires": [{ "if": "pet_present" }],
       "name": "Mend Elemental",
       "level": 5,
       "costs": [
@@ -149,10 +228,12 @@
           "amount": {
             "max_hp_pct": 0.35
           },
+          "no_threat": true,
           "on": "pet"
         },
         "cleanse": {
           "on": "pet",
+          "limit": 1,
           "tags": [
             "poison",
             "disease",
@@ -189,6 +270,7 @@
     },
     {
       "id": "cinder_mantle",
+      "requires": [{ "if": "pet_present" }],
       "name": "Cinder-Mantle",
       "level": 9,
       "costs": [
@@ -317,6 +399,7 @@
     },
     {
       "id": "burnout",
+      "requires": [{ "if": "pet_present" }],
       "name": "Burnout (Pet Overdrive)",
       "level": 30,
       "costs": [
@@ -400,6 +483,7 @@
     },
     {
       "id": "elemental_bastion",
+      "requires": [{ "if": "pet_present" }],
       "name": "Elemental Bastion",
       "level": 52,
       "costs": [
@@ -441,6 +525,7 @@
     },
     {
       "id": "prismatic_convergence",
+      "requires": [{ "if": "pet_present" }],
       "name": "Prismatic Convergence",
       "level": 60,
       "costs": [

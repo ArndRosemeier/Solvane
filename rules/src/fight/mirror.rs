@@ -71,13 +71,33 @@ pub struct StatusMirror {
     /// Who put it there.
     #[serde(rename = "f")]
     pub source: UnitId,
-    /// When it ends (fight time; huge for toggles).
-    #[serde(rename = "e")]
+    /// A toggle has no expiry. JSON null represents positive infinity.
+    #[serde(rename = "e", with = "status_expiry")]
     pub ends: f32,
     #[serde(rename = "n", default = "one", skip_serializing_if = "is_one")]
     pub stacks: u32,
     #[serde(rename = "ab", default, skip_serializing_if = "is_zero")]
     pub absorb_left: f32,
+}
+
+// Both snapshots and deltas use this codec. A single permanent passive
+// must not prevent a guest from decoding the entire fight.
+mod status_expiry {
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub fn serialize<S: Serializer>(end: &f32, out: S) -> Result<S::Ok, S::Error> {
+        if *end == f32::INFINITY {
+            out.serialize_none()
+        } else if end.is_finite() {
+            out.serialize_some(end)
+        } else {
+            Err(serde::ser::Error::custom("invalid status expiry"))
+        }
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(input: D) -> Result<f32, D::Error> {
+        Ok(Option::<f32>::deserialize(input)?.unwrap_or(f32::INFINITY))
+    }
 }
 
 fn is_false(b: &bool) -> bool {
@@ -189,14 +209,11 @@ impl Fight<'_> {
         }
     }
 
-    /// A summoned pet as the host made it (a guest's copy): `kind` from its
-    /// owner's level and power, beside the owner.
+    /// Build the same unit on both sides. The active link on the owner
+    /// comes separately from the summon or the owner's mirror (old pets
+    /// can still occupy dead slots in the snapshot).
     pub fn add_pet_mirror(&mut self, owner: UnitId, kind: &str) -> Result<UnitId, String> {
-        let mut sheet = self
-            .rules
-            .pet_sheet(kind, self.units[owner].sheet.level)
-            .map_err(|e| format!("pet {kind}: {e}"))?;
-        crate::sheet::apply_power(&mut sheet, self.units[owner].sheet.power);
+        let sheet = self.summon_sheet(owner, kind)?;
         let side = self.units[owner].side;
         let pos = self.units[owner].pos;
         let id = self.add_unit_at(sheet, side, pos);

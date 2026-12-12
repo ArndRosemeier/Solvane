@@ -344,33 +344,21 @@ impl Host {
 
     /// A player's kill of a faction's mob moves the standing of everyone
     /// who shares the kill (allies of the faction lose, its enemies gain).
-    pub(super) fn kill_standing(&mut self, unit: UnitId, killer: UnitId) {
-        let Some(m) = self.mobs.get(&unit) else {
+    pub(super) fn kill_standing(&mut self, credit: &super::items::KillCredit) {
+        let Some(m) = self.mobs.get(&credit.unit()) else {
             return;
         };
         let Some(faction) = m.faction.clone() else {
             return;
         };
-        let (rank, at) = (m.rank, m.feet);
-        let killer = self.fight.unit(killer).owner().unwrap_or(killer);
-        let players_hand = self.player_of(killer).is_some()
-            || (self.players.values()).any(|p| self.fight.unit(unit).threat_on(p.unit) > 0.0);
-        if !players_hand {
-            return;
-        }
         let Ok(changes) = self
             .rules
-            .standing_changes(&faction, FactionEvent::Kill(rank))
+            .standing_changes(&faction, FactionEvent::Kill(m.rank))
         else {
             return;
         };
-        let range = self.rules.session.xp.range;
-        let sharers: Vec<PlayerId> = (self.players.iter())
-            .filter(|(_, p)| flat(p.feet, at) <= range)
-            .map(|(w, _)| *w)
-            .collect();
         let (lo, hi) = (self.rules.factions.range.min, self.rules.factions.range.max);
-        for who in sharers {
+        for &who in credit.sharers() {
             for (f, by) in &changes {
                 let Some(p) = self.players.get_mut(&who) else {
                     continue;

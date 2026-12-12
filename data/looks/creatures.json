@@ -1,6 +1,27 @@
 {
   "note": "How each bestiary creature looks in the game: its AssetGenerator model (game/assets/creatures/<model>.glb, built by `ag.py generate <model>` in AssetGenerator and copied here), the clip names in that file, and how fast the walk and run clips move (m/s, from AssetGenerator's catalogue) so their feet match the ground. `scale` resizes the model; `hit_at` is the share of the attack clip where the blow lands. `life` names a model's clips for camp life (ai.json camp_life acts: sit, eat, talk, laugh, watch, chant, sleep): it only goes to the spots of a camp where it can do something (the shaman's staff is too tall to sit or lie down with, the pup's arms too short to eat). A model may name its own `clips` (the cistern ooze has no run: it plays its walk faster). Bosses (bestiary `bosses`) are listed by their boss id. A model with a `file` is a licensed animal kept under the repository's assets/ (WildMesh3D in assets/wildmesh3d, see its LICENSE.md); it names its own clips and its standing height (`height_m`). A model with a `glb` is another model's file of game/assets/creatures drawn at its own scale (the bilge ooze is the cistern ooze, smaller). `volumes` draw a body that is mostly medium as Engine effect volumes round its model (game/src/fx_bodies.rs): the grave-wisp's veil and the dust devil's sand column; their model only carries the solid bits and the clips, and `height_m` gives their real height.",
   "models": {
+    "creature_earth_elemental": { "walk_mps": 0.918, "run_mps": 3.627, "hit_at": 0.44,
+      "volumes": [
+        {"look": "smoke", "at": [0, 0.12, 0], "radius": 0.5, "color": [171, 125, 69], "density": 0.24, "flow": [0, 0.29, 0], "detail": 7, "turbulence": 0.9, "erosion": 0.77, "opacity": 0.48}
+      ]
+    },
+    "creature_water_elemental": { "walk_mps": 1.111, "run_mps": 4.0, "hit_at": 0.4,
+      "volumes": [
+        {"look": "mist", "at": [0, 0.14, 0], "radius": 0.45, "color": [135, 233, 248], "density": 0.62, "heat": 0.35, "flow": [0, 0.48, 0], "detail": 8, "turbulence": 0.93, "erosion": 0.7, "opacity": 0.7}
+      ]
+    },
+    "creature_air_elemental": { "walk_mps": 1.258, "run_mps": 4.688, "hit_at": 0.375,
+      "volumes": [
+        {"look": "mist", "bone": "hips", "at": [0, -0.33, 0], "radius": 0.35, "length": 0.9, "taper": 0.62, "color": [192, 214, 255], "density": 0.44, "heat": 0.52, "flow": [0, 1.55, 0], "detail": 8, "turbulence": 0.98, "erosion": 0.75, "opacity": 0.6},
+        {"look": "glow", "bone": "crest", "at": [0, 0.06, 0], "radius": 0.19, "color": [180, 200, 255], "density": 0.54, "heat": 1.55, "flow": [0, 0.45, 0]}
+      ]
+    },
+    "creature_fire_elemental": { "walk_mps": 1.25, "run_mps": 4.647, "hit_at": 0.45,
+      "volumes": [
+        {"look": "fire", "bone": "crest", "at": [0, 0.13, 0], "radius": 0.19, "length": 0.32, "taper": 0.44, "color": [255, 135, 36], "density": 1.55, "heat": 3.4, "flow": [0, 1.3, 0], "detail": 8, "turbulence": 0.75, "erosion": 0.62}
+      ]
+    },
     "creature_redjaw_gnoll": { "walk_mps": 0.806, "run_mps": 3.373, "life": { "sit": "Sit", "eat": "Eat", "talk": "Talk", "laugh": "Laugh", "watch": "Watch", "chant": "Chant", "sleep": "Sleep" } },
     "creature_redjaw_gnoll_ashpelt": { "walk_mps": 0.81, "run_mps": 3.39, "life": { "sit": "Sit", "eat": "Eat", "talk": "Talk", "laugh": "Laugh", "watch": "Watch", "chant": "Chant", "sleep": "Sleep" } },
     "creature_redjaw_pup": { "walk_mps": 0.487, "run_mps": 2.04, "life": { "sit": "Sit", "talk": "Talk", "laugh": "Laugh", "watch": "Watch", "sleep": "Sleep" } },
@@ -147,6 +168,20 @@
     "named-old_mange": {"walk_mps": 1.5, "run_mps": 3.56, "clips": {"idle": "Idle", "walk": "Trot", "run": "Gallop", "attack": "Bite", "death": "Die"}, "glb": "creature_feral_dog", "scale": 1.3, "tint": [145, 132, 124]}
   },
   "creatures": {
+    "earth_elemental": { "models": ["creature_earth_elemental"] },
+    "fire_elemental": { "models": ["creature_fire_elemental"] },
+    "air_elemental": { "models": ["creature_air_elemental"] },
+    "water_elemental": { "models": ["creature_water_elemental"] },
+    "bone_servant": { "models": ["creature_risen_skeleton"] },
+    "bone_vanguard": { "models": ["creature_risen_skeleton_bleached"] },
+    "spirit_wolf": {
+      "models": ["grey-wolf"],
+      "volumes": [
+        { "look": "glow", "at": [0.0, 0.57, 0.0], "radius": 0.56, "color": [117, 222, 255], "density": 0.38, "heat": 1.05, "flow": [0.0, 0.35, -0.5], "detail": 7.0, "opacity": 0.64 },
+        { "look": "mist", "at": [0.0, 0.18, 0.0], "radius": 0.54, "color": [180, 236, 255], "density": 0.42, "heat": 0.3, "flow": [0.0, 0.5, 0.0], "detail": 9.0, "opacity": 0.65 }
+      ]
+    },
+    "mirror_thrall": { "models": ["creature_spectral_wraith"] },
     "redjaw_scout": { "models": ["creature_redjaw_gnoll", "creature_redjaw_gnoll_ashpelt"] },
     "redjaw_pup": { "models": ["creature_redjaw_pup"] },
     "redjaw_bone_cackler": { "models": ["creature_redjaw_shaman"] },

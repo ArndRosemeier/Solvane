@@ -3,7 +3,7 @@
 //! Debt of a death. The numbers are the rules' ([`solvane_rules::progress`]);
 //! this file only decides who gets them and tells the world.
 
-use super::{flat, Event, Host};
+use super::{Event, Host};
 use crate::intent::PlayerId;
 use serde::{Deserialize, Serialize};
 use solvane_areas::SiteKind;
@@ -84,32 +84,16 @@ impl Host {
 
     /// A mob died: everyone in the party within `session.json` xp.range of
     /// the corpse shares its XP, if a player (or a pet) had a hand in it.
-    pub(super) fn kill_xp(&mut self, unit: UnitId, killer: UnitId) {
+    pub(super) fn kill_xp(&mut self, credit: &super::items::KillCredit) {
+        let (unit, sharers) = (credit.unit(), credit.sharers());
         let Some(m) = self.mobs.get(&unit) else {
             return;
         };
-        let (level, rank, at) = (m.level, m.rank, m.feet);
-        let killer = self.fight.unit(killer).owner().unwrap_or(killer);
-        let players_hand = self.player_of(killer).is_some()
-            || self
-                .players
-                .values()
-                .any(|p| self.fight.unit(unit).threat_on(p.unit) > 0.0);
-        if !players_hand {
-            return;
-        }
-        let range = self.rules.session.xp.range;
-        let sharers: Vec<(PlayerId, u32)> = self
-            .players
-            .iter()
-            .filter(|(_, p)| flat(p.feet, at) <= range)
-            .map(|(w, p)| (*w, p.kit.level))
-            .collect();
-        let levels: Vec<u32> = sharers.iter().map(|(_, l)| *l).collect();
-        let Ok(shares) = self.rules.kill_shares(level, rank, &levels) else {
+        let levels: Vec<u32> = sharers.iter().map(|w| self.players[w].kit.level).collect();
+        let Ok(shares) = self.rules.kill_shares(m.level, m.rank, &levels) else {
             return;
         };
-        for ((who, _), xp) in sharers.into_iter().zip(shares) {
+        for (&who, xp) in sharers.iter().zip(shares) {
             if xp > 0.0 {
                 self.grant_xp(who, xp, XpFrom::Kill { unit });
             }

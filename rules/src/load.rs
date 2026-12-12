@@ -823,18 +823,17 @@ impl Rules {
             }
             sources.push((format!("classes/{id}.json utilities"), v));
         }
-        for f in &self.mobs.families {
-            let (what, mut v) = kit(format!("mobs.json family `{}`", f.id), &f.abilities);
-            for p in &f.passives {
+        let families = self.mobs.families.iter().map(|f| ("family", &f.id, &f.abilities, &f.passives));
+        let pets = self.mobs.pets.iter().map(|p| ("pet", &p.id, &p.abilities, &p.passives));
+        for (kind, id, abilities, passives) in families.chain(pets) {
+            let (what, mut v) = kit(format!("mobs.json {kind} `{id}`"), abilities);
+            for p in passives {
                 if !p.toggle {
                     return err(format!("{what}: passive `{}` must be a toggle", p.id));
                 }
                 walk_status(p, &mut v);
             }
             sources.push((what, v));
-        }
-        for p in &self.mobs.pets {
-            sources.push(kit(format!("mobs.json pet `{}`", p.id), &p.abilities));
         }
         for b in &self.bestiary.bosses {
             let (what, mut v) = kit(format!("bestiary.json boss `{}`", b.id), &b.abilities);

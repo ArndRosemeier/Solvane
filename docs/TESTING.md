@@ -98,6 +98,8 @@ level 10 (`Kit::default()`), muted, on default settings, keeping no options or s
 | `swim` | Put on a beach before deep water: walk in, swim out, dive, come up, swim back. | `swim_check.rs` |
 | `climb` | Put before the nearest tall wall (house, town wall, cliff): climb up, then down. | `climb_check.rs` |
 | `death` | Walks a few metres east, falls (cheat Die), lies with the release panel up, releases, wakes at the bind point, runs back to the gravestone and recovers it. | `death_check.rs` |
+| `summon` | Cast the selected summon at its unlock level. Run at least 420 frames to check that it appears beside the caster. | `pets.rs` |
+| `pet` | As `summon`, then walk, run, stop and engage a scout. Allow 930 frames. Outside verify the demo exits 12 seconds after casting for a real-time `hitch.log` check. Check `pet_model`, `pet_states` and `pet_strike` in the report. Both demos accept `SOLVANE_PET` from `data/mobs.json` (`earth_elemental` by default, `fire_elemental`, `air_elemental`, `water_elemental`, `bone_servant`, `bone_vanguard`, `spirit_wolf`, `mirror_thrall`). | `pets.rs` |
 | `coop` | A friend joins from this same process and fights beside the player (in-memory relay, no server). | `coop.rs` |
 | `coop-guest` | This window is the guest; a host without a screen runs in the same process. | `coop.rs` |
 | `front` | The front end scripted: create a character (`SOLVANE_FRONT_PEOPLE`, default `orc`; `SOLVANE_FRONT_CLASS`, default `shaman`), enter, save. `SOLVANE_FRONT_SHOT=human,elf:athletic,dwarf:broad` shows each for three seconds. A people alone opens the portrait. Append a build name to show the full figure with the Body panel. Choices are `natural`, `lean`, `athletic`, `broad` and `curved`. | `front.rs` |
@@ -106,6 +108,20 @@ level 10 (`Kit::default()`), muted, on default settings, keeping no options or s
 The module comment at the top of each `*_check.rs` has the exact verify command it was made for.
 
 ## Party chat and Bram
+
+In ordinary solo play, clear your target, press Escape out of combat and choose
+**Companions**. Recruit Bram (warrior), Nessa (cleric), Orin (magician), or
+invite an independent copy of another saved character. Up to three may join.
+A saved name takes precedence over a recruit. Progress belongs to this hero's
+party copies. Choose **Save and part ways** to return to solo play.
+Online sessions and local parties are separate.
+
+With the chat open, use the character's name and a comma. Try
+`Nessa, fall back` to keep her nearby on defence or `Orin, help me` to
+resume assisting against a visible foe you are fighting. Guests choose their
+own actions. Waiting allows self-defence. Walk around tricky corners together.
+
+### Temporary demo guest
 
 For a manual check in an open area set `SOLVANE_DEMO=0` and
 `SOLVANE_COMPANION=bram` in the same process, leaving `SOLVANE_COOP` unset.
@@ -122,8 +138,8 @@ sessions ignore the switch.
 
 In ordinary co-op, Enter opens the same chat with at least two players in the
 world. Close other windows first. The host accepts one line of up to 120 characters
-per player per tick. The two requests above are understood by Bram when addressed
-by the host. Other messages are ordinary conversation.
+per player per tick. Only the addressed companion responds to a
+request from the host. Other messages are ordinary conversation.
 
 Fast checks without a window or server use
 `cargo test --locked -p solvane_game --lib --test coop party_chat`.

@@ -1,0 +1,12 @@
+{
+  "format": 2,
+  "game": "0.308",
+  "saved_at": 1797062400,
+  "name": "Veridia",
+  "clock_s": 8100.0,
+  "dead": [
+    { "camp": "redjaw_lookout", "slot": 0, "respawn_in_s": 95.5 }
+  ],
+  "bosses_killed": ["war_chief_ironmaw"],
+  "sold_off": []
+}
