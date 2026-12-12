@@ -354,6 +354,7 @@ impl LandLoader {
             models: self.models.take().expect("models"),
             bridges,
             solid: self.solid,
+            wall_rock: ground_layers.as_ref().and_then(|g| g.layers().get(g.under_land()?.walls).cloned()),
             roles: pal.map_or(vec![], |p| p.roles),
             field_walls,
         };
@@ -1483,6 +1484,8 @@ pub struct Land {
     bridges: Vec<BridgeParts>,
     /// Scattered trees and rocks stop walkers (Engine solids on each tile).
     solid: bool,
+    /// Share the cut wall's maps with its high relief.
+    wall_rock: Option<Arc<TextureLayer>>,
     /// Per region with a recipe: its ground roles' places in the palette.
     roles: Vec<Option<[usize; recipes::ROLES]>>,
     /// The dry-stone wall sections the continent's field walls are built

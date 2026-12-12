@@ -16,7 +16,7 @@ impl Land {
         let Some(w) = c.dungeons.iter().find(|w| w.file().id == WARRENS) else {
             return Ok(());
         };
-        rim::stream(w, tile, |p| c.height(p.x, p.y))?;
+        rim::stream(self, w, tile, |p| c.height(p.x, p.y))?;
         let start = w.file().site.gorge.from;
         let origin = Vec2::new(start[0], start[2]);
         // A cheap reject before sampling the two uneven lips of the cut.
