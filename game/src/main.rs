@@ -4790,8 +4790,8 @@ fn prepare_play(
             belt_lantern.update(world, me, under_rock, hour, toggle, frame.dt)?;
             world.report("belt_lantern", belt_lantern.lit());
         }
-        if let (Some(h), Some(inv)) = (in_hand.as_mut(), host.inventory(who)) {
-            h.sync(world, me, &rig.model, rules, inv, style_holds.as_ref())?;
+        if let (Some(h), Some(player)) = (in_hand.as_mut(), host.player(who)) {
+            h.sync(world, me, &rig.model, &host, player, style_holds.as_ref())?;
         }
         // SOLVANE_VIEW=turn,pitch holds the camera turned and tilted (sky shots).
         if let Some((turn, pitch)) = shot_view {

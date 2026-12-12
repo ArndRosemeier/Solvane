@@ -303,14 +303,8 @@ impl Others {
                     }
                 }
             }
-            o.held.sync(
-                world,
-                o.entity,
-                &o.rig.model,
-                rules,
-                &p.inventory,
-                o.holds.as_ref(),
-            )?;
+            o.held
+                .sync(world, o.entity, &o.rig.model, host, p, o.holds.as_ref())?;
         }
         Ok(())
     }
