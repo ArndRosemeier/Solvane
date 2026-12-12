@@ -1645,11 +1645,7 @@ impl Sounds {
     }
 
     fn rand(&mut self) -> f32 {
-        // xorshift64*: enough for picking variants.
-        self.rng ^= self.rng >> 12;
-        self.rng ^= self.rng << 25;
-        self.rng ^= self.rng >> 27;
-        ((self.rng.wrapping_mul(0x2545_f491_4f6c_dd1d) >> 40) as f32) / (1u64 << 24) as f32
+        engine::rng::unit_of_u64(crate::rng::xorshift64_star(&mut self.rng))
     }
 
     fn between(&mut self, r: [f32; 2]) -> f32 {

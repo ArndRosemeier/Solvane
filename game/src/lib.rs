@@ -76,6 +76,7 @@ pub mod pick;
 pub mod pockets;
 pub mod portals;
 pub mod quest_check;
+pub mod rng;
 pub mod quest_ui;
 pub mod remote;
 pub mod rifts;
