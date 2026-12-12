@@ -1928,7 +1928,30 @@
       "tags": [
         "elemental"
       ],
-      "threat_mult": 4
+      "threat_mult": 4,
+      "abilities": [
+        {
+          "id": "earth_grasp",
+          "name": "Stone Grasp",
+          "level": 1,
+          "cooldown": 12,
+          "effects": {
+            "threat": { "taunt": true },
+            "statuses": [
+              {
+                "id": "earth_grasp_root",
+                "duration": 3,
+                "break_chance_on_hit": 0.15,
+                "tags": ["root"],
+                "cc": "root"
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        { "ability": "earth_grasp" }
+      ]
     },
     {
       "id": "fire_elemental",
@@ -1939,7 +1962,44 @@
       "tags": [
         "elemental"
       ],
-      "threat_mult": 2
+      "threat_mult": 2,
+      "passives": [
+        {
+          "id": "flame_barbs",
+          "on": "self",
+          "toggle": true,
+          "procs": [
+            {
+              "trigger": "on_struck",
+              "effects": {
+                "damage": {
+                  "amount": { "spell": 0.2 },
+                  "type": "fire"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "abilities": [
+        {
+          "id": "flame_burst",
+          "name": "Flame Burst",
+          "level": 1,
+          "cooldown": 10,
+          "range": 18,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": { "spell": 0.75 },
+              "type": "fire"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        { "ability": "flame_burst" }
+      ]
     },
     {
       "id": "air_elemental",
@@ -1947,7 +2007,7 @@
       "power": 0.9,
       "hp": 0.9,
       "damage": 0.85,
-      "damage_type": "blunt",
+      "damage_type": "lightning",
       "tags": [
         "elemental"
       ],

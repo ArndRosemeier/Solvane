@@ -1,0 +1,253 @@
+//! Exercise the shipped kits through the same casting seam as the host.
+use super::*;
+use std::sync::OnceLock;
+
+fn rules() -> &'static Rules {
+    static DATA: OnceLock<Rules> = OnceLock::new();
+    DATA.get_or_init(|| {
+        Rules::load(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
+    })
+}
+
+fn player(class: &str, race: &str, level: u32) -> Sheet {
+    let gear = crate::GearSpec {
+        ilvl: level,
+        rarity: Rarity::Uncommon,
+    };
+    rules()
+        .player_sheet(class, race, level, gear, "normal")
+        .unwrap()
+}
+
+fn cast(f: &mut Fight, user: UnitId, spell: &str) {
+    if f.use_ability(user, spell, None).unwrap() == Used::Casting {
+        f.t = f.unit(user).cast.as_ref().unwrap().ends;
+        f.finish_cast(user);
+    }
+}
+
+#[test]
+fn every_summon_casts_and_restores_only_for_its_owner() {
+    let spells = [
+        ("magician", "elf", 1, "summon_elemental", "earth_elemental"),
+        (
+            "magician",
+            "elf",
+            1,
+            "summon_fire_elemental",
+            "fire_elemental",
+        ),
+        (
+            "magician",
+            "elf",
+            1,
+            "summon_air_elemental",
+            "air_elemental",
+        ),
+        (
+            "magician",
+            "elf",
+            1,
+            "summon_water_elemental",
+            "water_elemental",
+        ),
+        (
+            "necromancer",
+            "human",
+            3,
+            "animate_bone_servant",
+            "bone_servant",
+        ),
+        (
+            "enchanter",
+            "elf",
+            5,
+            "summon_mirror_thrall",
+            "mirror_thrall",
+        ),
+        ("shaman", "orc", 16, "call_spirit_wolf", "spirit_wolf"),
+        (
+            "shadowknight",
+            "orc",
+            16,
+            "raise_bone_vanguard",
+            "bone_vanguard",
+        ),
+    ];
+    assert_eq!(spells.len(), rules().mobs.pets.len());
+    for (class, race, level, spell, kind) in spells {
+        let mut f = Fight::new(rules(), 7, 0.05);
+        let owner = f.add_unit(player(class, race, level), Side::Players, 0.);
+        cast(&mut f, owner, spell);
+        let pet = f.pet_of(owner).unwrap();
+        assert_eq!(f.unit(pet).pet_kind(), Some(kind));
+        assert_eq!(f.unit(pet).owner(), Some(owner));
+        if class == "magician" {
+            assert_eq!(f.unit(owner).sheet().abilities[0].id, "summon_elemental");
+            assert_eq!(f.unit(owner).metrics.spent["Mana"], 65.);
+            f.refill(owner);
+            for &(_, _, _, other, _) in &spells[..4] {
+                assert_eq!(f.unit(owner).cooldown_left(other, f.time()), 15.);
+                assert_eq!(f.use_ability(owner, other, None), Err(Refused::Cooldown));
+            }
+        }
+        f.lay_dead(pet);
+        let restored = f.restore_pet(owner, kind).unwrap();
+        assert_eq!(f.pet_of(owner), Some(restored));
+        assert_eq!(f.unit(restored).hp(), f.max_hp(restored));
+    }
+}
+
+#[test]
+fn pet_support_needs_a_living_pet_and_mend_spares_the_caster_threat() {
+    let mut f = Fight::new(rules(), 7, 0.05);
+    for (class, spells) in [
+        (
+            "magician",
+            &[
+                "mend_elemental",
+                "cinder_mantle",
+                "burnout",
+                "elemental_bastion",
+                "prismatic_convergence",
+            ][..],
+        ),
+        ("enchanter", &["alacrity"][..]),
+    ] {
+        let user = f.add_unit(player(class, "elf", 60), Side::Players, 0.);
+        for &spell in spells {
+            assert_eq!(
+                f.use_ability(user, spell, None),
+                Err(Refused::Requirement),
+                "{spell}"
+            );
+        }
+    }
+    let mage = f.add_unit(player("magician", "elf", 5), Side::Players, 0.);
+    let pet = f.restore_pet(mage, "earth_elemental").unwrap();
+    let before = f.unit(mage).pool(Resource::Mana);
+    f.use_ability(mage, "mend_elemental", None).unwrap();
+    f.lay_dead(pet);
+    f.t += 2.;
+    f.finish_cast(mage);
+    assert_eq!(f.unit(mage).pool(Resource::Mana), before);
+    assert_eq!(f.unit(mage).cooldown_left("mend_elemental", f.time()), 0.);
+    let pet = f.restore_pet(mage, "earth_elemental").unwrap();
+    let enemy = f.add_unit(player("warrior", "human", 5), Side::Mobs, 1.);
+    f.aggro(enemy, pet);
+    let hp = f.max_hp(pet);
+    f.harm(pet, hp * 0.5, Cause::Swing);
+    for tag in ["poison", "disease"] {
+        let debuff =
+            serde_json::from_value(serde_json::json!({"id":tag,"tags":[tag],"duration":10}))
+                .unwrap();
+        f.give_status(pet, &debuff);
+    }
+    cast(&mut f, mage, "mend_elemental");
+    assert!(f.unit(pet).hp() > hp * 0.8);
+    assert_ne!(f.has_tag(pet, "poison"), f.has_tag(pet, "disease"));
+    assert_eq!(f.unit(enemy).threat_on(mage), 0.);
+}
+
+#[test]
+fn elemental_bolt_uses_the_casters_own_pet_type() {
+    let mut f = Fight::new(rules(), 7, 0.05);
+    f.enable_events();
+    let foe = f.add_unit(player("warrior", "human", 10), Side::Mobs, 1.);
+    for (pet, dtype) in [
+        ("earth_elemental", DamageType::Blunt),
+        ("fire_elemental", DamageType::Fire),
+        ("air_elemental", DamageType::Lightning),
+        ("water_elemental", DamageType::Cold),
+        ("", DamageType::Fire),
+    ] {
+        let mage = f.add_unit(player("magician", "elf", 10), Side::Players, 0.);
+        if !pet.is_empty() {
+            f.restore_pet(mage, pet).unwrap();
+        }
+        f.set_target(mage, foe);
+        // Spells may be resisted. Check the first hit the host resolves.
+        let hit = (0..5).find_map(|_| {
+            f.refill(mage);
+            f.refill(foe);
+            cast(&mut f, mage, "elemental_bolt");
+            f.take_events().into_iter().find_map(|e| match e {
+                FightEvent::Hit {
+                    user,
+                    target,
+                    dtype,
+                    ..
+                } if user == mage && target == foe => Some(dtype),
+                _ => None,
+            })
+        });
+        assert_eq!(hit, Some(dtype), "{pet}");
+    }
+}
+
+#[test]
+fn elemental_roles_taunt_reflect_interrupt_and_strike() {
+    struct Hill;
+    impl Space for Hill {
+        fn distance(&self, a: Pos, b: Pos) -> f32 {
+            (a[0] - b[0]).hypot(a[1] - b[1])
+        }
+        fn ground_y(&self, p: Pos) -> f32 {
+            p[0] * 0.5
+        }
+    }
+    let mut f = Fight::new(rules(), 7, 0.05);
+    f.set_space(Hill);
+    let owner = f.add_unit(player("magician", "elf", 10), Side::Players, 0.);
+    let foe = f.add_unit_at(player("magician", "elf", 10), Side::Mobs, [10., 5., 0.]);
+    f.set_target(owner, foe);
+    f.aggro(foe, owner);
+    let earth = f.restore_pet(owner, "earth_elemental").unwrap();
+    for _ in 0..50 {
+        f.move_unit(earth);
+    }
+    assert!(f.unit(earth).pos()[1] > 3.);
+    // Crowd control can be resisted. Give the next cast its normal cooldown.
+    for _ in 0..5 {
+        f.decide(earth);
+        if f.has_cc(foe, Cc::Root) {
+            break;
+        }
+        f.t += 12.;
+    }
+    assert_eq!(f.unit(foe).target(), Some(earth));
+    assert!(!f.can_follow(foe));
+    f.lay_dead(earth);
+    let fire = f.restore_pet(owner, "fire_elemental").unwrap();
+    assert!(f.has_tag(fire, "flame_barbs"));
+    f.decide(fire);
+    assert!(f.unit(fire).cooldown_left("flame_burst", f.time()) > 0.);
+    f.set_pos(foe, [1., 0., 0.]);
+    f.set_target(foe, fire);
+    for _ in 0..5 {
+        f.auto_attack(foe);
+        if f.unit(fire).metrics.procs.contains_key("flame_barbs") {
+            break;
+        }
+        f.t += 4.;
+    }
+    assert!(f.unit(fire).metrics.procs.contains_key("flame_barbs"));
+    f.lay_dead(fire);
+    let air = f.restore_pet(owner, "air_elemental").unwrap();
+    for _ in 0..5 {
+        f.use_ability(foe, "elemental_bolt", Some(owner)).unwrap();
+        assert!(f.unit(foe).casting());
+        f.decide(air);
+        assert!(!f.unit(foe).casting());
+        if f.has_cc(foe, Cc::Stun) {
+            break;
+        }
+        f.t += 12.;
+    }
+    assert!(f.has_cc(foe, Cc::Stun));
+    f.lay_dead(air);
+    let water = f.restore_pet(owner, "water_elemental").unwrap();
+    for other in [earth, fire, air] {
+        assert!(f.unit(water).sheet().weapon_dps > f.unit(other).sheet().weapon_dps);
+    }
+}

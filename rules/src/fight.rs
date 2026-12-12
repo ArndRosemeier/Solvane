@@ -34,6 +34,9 @@ pub const UNNOTICED_TAG: &str = "unnoticed";
 
 pub mod mirror;
 
+#[cfg(test)]
+mod pet_tests;
+
 pub type UnitId = usize;
 
 /// A place in the fight: metres, Y up (the simulator uses `[x, 0, 0]`).
@@ -43,6 +46,10 @@ pub type Pos = [f32; 3];
 /// see the other. The simulator's line needs neither (see [`Line`]).
 pub trait Space: Send + Sync {
     fn distance(&self, a: Pos, b: Pos) -> f32;
+    /// Floor at a walking pet's new horizontal position.
+    fn ground_y(&self, pos: Pos) -> f32 {
+        pos[1]
+    }
     fn sees(&self, _from: Pos, _to: Pos) -> bool {
         true
     }
@@ -1144,9 +1151,15 @@ impl<'r> Fight<'r> {
     }
 
     fn shift(&mut self, id: UnitId, dir: Pos, by: f32) {
-        let p = &mut self.units[id].pos;
+        let u = &mut self.units[id];
+        let p = &mut u.pos;
         p[0] += dir[0] * by;
         p[2] += dir[2] * by;
+        if u.owner.is_some() {
+            if let Some(space) = &self.space {
+                p[1] = space.ground_y(*p);
+            }
+        }
     }
 
     fn attack_power(&self, id: UnitId) -> f32 {
@@ -1560,6 +1573,7 @@ impl<'r> Fight<'r> {
         if let Some(h) = &fx.heal {
             for rec in self.who(user, target, h.on) {
                 let v = self.amount(user, rec, &h.amount, true);
+                let ctx = if h.no_threat { Ctx { threat_mult: 0.0, ..ctx } } else { ctx };
                 self.heal(user, rec, v, ctx, true);
             }
         }
@@ -1593,9 +1607,14 @@ impl<'r> Fight<'r> {
         }
         if let Some(cl) = &fx.cleanse {
             for who in self.who(user, target, cl.on) {
-                self.units[who]
-                    .statuses
-                    .retain(|s| !s.def.tags.iter().any(|t| cl.tags.contains(t)));
+                let mut left = cl.limit.unwrap_or(usize::MAX);
+                self.units[who].statuses.retain(|s| {
+                    if left > 0 && s.def.tags.iter().any(|t| cl.tags.contains(t)) {
+                        left -= 1;
+                        return false;
+                    }
+                    true
+                });
             }
         }
         if let Some(p) = &fx.summon {
@@ -2209,7 +2228,12 @@ impl<'r> Fight<'r> {
         }
         dmg *= self.level_mult(user, target);
         // Defence.
-        match c.damage_types[&d.dtype] {
+        let dtype = if d.use_pet_damage_type {
+            self.pet_of(user).map_or(d.dtype, |p| self.units[p].sheet.weapon_type)
+        } else {
+            d.dtype
+        };
+        match c.damage_types[&dtype] {
             Defence::Armor => {
                 let pierce = (d.armor_pierce + self.stat(user, Stat::ArmorPierce)).clamp(0.0, 1.0);
                 let armor = self.units[target].sheet.armor
@@ -2232,7 +2256,7 @@ impl<'r> Fight<'r> {
         dmg *= self.units[target]
             .sheet
             .weakness
-            .get(&d.dtype)
+            .get(&dtype)
             .copied()
             .unwrap_or(1.0);
         dmg *= (1.0 + self.stat(user, Stat::DamageDonePct)).max(0.0);
@@ -2248,7 +2272,7 @@ impl<'r> Fight<'r> {
                 crit,
                 blocked,
                 cause: self.cause(),
-                dtype: d.dtype,
+                dtype,
             };
             if let Some(v) = &mut self.events {
                 let at = v
@@ -2541,7 +2565,11 @@ impl<'r> Fight<'r> {
         }
         let c = self.units[id].cast.take().expect("checked above");
         self.units[id].metrics.casting_time += (c.ends - c.started) as f64;
-        if !self.units[c.target].alive && c.ability.target == TargetKind::Enemy {
+        // A pet may be slain mid-cast. Stop before spending mana or
+        // starting a cooldown, just as when an enemy target dies.
+        let pet_lost = c.ability.requires.contains(&Condition::PetPresent)
+            && self.pet_of(id).is_none();
+        if pet_lost || (!self.units[c.target].alive && c.ability.target == TargetKind::Enemy) {
             let ability = c.ability.id.clone();
             self.emit(|_| FightEvent::CastStopped { unit: id, ability });
             return;
@@ -2583,6 +2611,7 @@ impl<'r> Fight<'r> {
                     let d = Damage {
                         amount: Amount::default(),
                         dtype: *dtype,
+                        use_pet_damage_type: false,
                         hits: 1,
                         unresistable: false,
                         armor_pierce: 0.0,
@@ -3023,6 +3052,7 @@ impl<'r> Fight<'r> {
                 ..Default::default()
             },
             dtype: self.units[id].sheet.weapon_type,
+            use_pet_damage_type: false,
             hits: 1,
             unresistable: false,
             armor_pierce: 0.0,

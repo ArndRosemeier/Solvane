@@ -688,7 +688,7 @@ impl Rules {
                 1.0
             },
             rank: None,
-            passives: vec![],
+            passives: p.passives.clone(),
             power: Power::default(),
             augments: BTreeMap::new(),
             over_power: 0.0,
