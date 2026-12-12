@@ -311,6 +311,7 @@
     },
     {
       "id": "pick_locks",
+      "note": "Unlocks sealed dungeon doors/chests and disables floor/clockwork traps (sabotaging Cinderwick Automata for -25% armor!).",
       "name": "Pick Locks & Disarm Trap",
       "level": 16,
       "costs": [

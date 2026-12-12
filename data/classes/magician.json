@@ -332,6 +332,7 @@
     },
     {
       "id": "conjure_armaments",
+      "note": "Summons temporary session-bound Magic/Silver weapons (for pet or allies vs. Wraiths!), Quivers of Endless Arrows, and Modulation Rods (consumable crystal converting 10% HP into 18% Mana for any party member).",
       "name": "Conjure Armaments & Provisions",
       "level": 14,
       "costs": [
@@ -467,6 +468,7 @@
     },
     {
       "id": "call_of_the_hero",
+      "note": "Iconic dungeon logistics: teleports a willing party member from anywhere in the same zone directly to the Magician's camp!",
       "name": "Call of the Hero",
       "level": 44,
       "costs": [

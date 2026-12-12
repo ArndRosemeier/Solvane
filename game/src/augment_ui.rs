@@ -13,6 +13,8 @@ use engine::ui_skin::{ButtonKind, Window};
 use solvane_rules::augments::{ranks, AugmentDef, Picks};
 use solvane_rules::data::{Ability, Cost, Resource};
 use solvane_rules::Rules;
+use crate::spell_card::{self, PetInfo};
+use crate::spell_text::{ability_details, AbilityDetails};
 use std::path::{Path, PathBuf};
 
 /// A pool's name in words ("mana", "ley charge").
@@ -166,6 +168,9 @@ pub struct BookView<'a> {
     /// The change under way: ability, seconds left, seconds in all.
     pub busy: Option<(&'a str, f32, f32)>,
     pub fighting: bool,
+    /// The player's fight sheet, for the numbers in the spell descriptions
+    /// (their level and gear, before buffs).
+    pub sheet: Option<&'a solvane_rules::sheet::Sheet>,
 }
 
 /// The augment screens.
@@ -194,6 +199,15 @@ pub struct AugmentUi {
     /// When the screen opened (it fades in) and the last frame's time.
     opened_at: f32,
     last_t: f32,
+    /// When `focus` was set: the augment's card gives way to the ability's
+    /// description a few seconds after the last augment was added.
+    focus_at: f32,
+    /// The description column's scroll (design units).
+    detail_scroll: f32,
+    /// The description of the chosen ability, and what it was made for.
+    details: Option<(String, AbilityDetails)>,
+    /// The pet window opened from a summoning spell's (i).
+    pet_info: PetInfo,
 }
 
 /// Where things sit on the screen (design units, 900 high).
@@ -290,13 +304,19 @@ impl AugmentUi {
             flights: vec![],
             opened_at: 0.0,
             last_t: 0.0,
+            focus_at: 0.0,
+            detail_scroll: 0.0,
+            details: None,
+            pet_info: PetInfo::default(),
         })
     }
 
     /// `SOLVANE_DEMO=augments`, `t` seconds in: the screen opens on `ability`
-    /// (2 s), `augment` flies onto it (3 s), the old-and-new page (4.5 s), confirmed (6 s).
+    /// (2 s, its full description on the card), `augment` flies onto it
+    /// (3 s), the old-and-new page (4.5 s), confirmed (6 s), and the pet
+    /// window of an Earth Elemental opens over the book (7 s).
     pub fn demo(&mut self, t: f32, ability: &str, augment: &str) -> Vec<Intent> {
-        let steps = [2.0, 3.0, 4.5, 6.0];
+        let steps = [2.0, 3.0, 4.5, 6.0, 7.0];
         let mut out = vec![];
         while (self.demo_step as usize) < steps.len() && t >= steps[self.demo_step as usize] {
             match self.demo_step {
@@ -312,17 +332,28 @@ impl AugmentUi {
                         .push((augment.to_string(), pos2(f32::NAN, 0.0), self.last_t));
                 }
                 2 => self.confirm = true,
-                _ => {
+                3 => {
                     out.push(Intent::Augment {
                         ability: ability.to_string(),
                         picks: self.draft.clone(),
                     });
                     self.confirm = false;
                 }
+                _ => {
+                    self.focus = None;
+                    self.open = true;
+                    self.pet_info
+                        .open(self.rules, "earth_elemental", 10, Some("magician"), None);
+                }
             }
             self.demo_step += 1;
         }
         out
+    }
+
+    /// The pet window's contents while it is open (demo checks).
+    pub fn pet_shown(&self) -> Option<&crate::spell_text::PetDetails> {
+        self.pet_info.shown()
     }
 
     /// Opens or shuts the book (the top bar's button).
@@ -404,6 +435,10 @@ impl AugmentUi {
         let size = ui.size();
         if self.open {
             self.screen(&ui, v, now, &mut out);
+            // Modal over the book, so drawn after it.
+            self.pet_info.draw(&ui);
+        } else {
+            self.pet_info.close();
         }
         if let Some((ability, left, total)) = v.busy {
             let name = self
@@ -718,6 +753,7 @@ impl AugmentUi {
                 if hit.clicked && can {
                     self.draft.push(d.id.clone());
                     self.focus = Some(d.id.clone());
+                    self.focus_at = now;
                     self.flights.push((d.id.clone(), at, now));
                 }
             }
@@ -736,6 +772,9 @@ impl AugmentUi {
         );
 
         // The card: only the augment under the pointer (or the last one added), else the ability.
+        if now - self.focus_at > 4.0 {
+            self.focus = None;
+        }
         let shown = hover.clone().or_else(|| {
             self.focus.clone().map(|f| {
                 let on = self.draft.contains(&f);
@@ -799,7 +838,7 @@ impl AugmentUi {
     /// ability's cast and cost before and after), or the ability when none.
     #[allow(clippy::too_many_arguments)]
     fn card(
-        &self,
+        &mut self,
         ui: &SkinUi,
         lay: &Layout,
         v: &BookView,
@@ -810,27 +849,14 @@ impl AugmentUi {
     ) {
         let rules = self.rules;
         let r = lay.card;
-        ui.titled_panel(r, "");
+        if shown.is_some() {
+            ui.titled_panel(r, "");
+        }
         let x = r.min.x + 30.0;
         let w = r.width() - 60.0;
         let cx = r.center().x;
         let Some((id, on)) = shown else {
-            ui.label(
-                pos2(cx, r.min.y + 40.0),
-                Align2::CENTER_CENTER,
-                &ab.name,
-                "heading",
-            );
-            let mut y = r.min.y + 80.0;
-            y += ui.paragraph(pos2(x, y), w, &price_line(now_ab.unwrap_or(ab)), "body") + 16.0;
-            let on_it = picks_text(rules, &self.draft);
-            y += ui.paragraph(pos2(x, y), w, &format!("On it: {on_it}"), "body") + 16.0;
-            ui.paragraph(
-                pos2(x, y),
-                w,
-                "Point at an augment to see what it does and what it costs. Silver ones are free: they keep the ability as quick and cheap as it is. The others are learned from runes, found on kills or bought.",
-                "quiet",
-            );
+            self.ability_card(ui, lay, v, ab, now_ab);
             return;
         };
         let Ok(d) = rules.augment(&id) else { return };
@@ -918,6 +944,78 @@ impl AugmentUi {
             "No points left.".to_string()
         };
         ui.paragraph(pos2(x, y), w, &hint, "quiet");
+    }
+
+    /// The card when no augment is shown: the ability's full description
+    /// (what it does at the player's level, with the picks' cast and cost),
+    /// the augments on it, and the (i) of the pet it summons. Taller than an
+    /// augment's card: it reaches down the whole right side.
+    fn ability_card(
+        &mut self,
+        ui: &SkinUi,
+        lay: &Layout,
+        v: &BookView,
+        ab: &Ability,
+        now_ab: Option<&Ability>,
+    ) {
+        let rules = self.rules;
+        let r = Rect::from_min_max(lay.card.min, pos2(lay.card.max.x, lay.list_bottom - 10.0));
+        ui.titled_panel(r, "");
+        let x = r.min.x + 30.0;
+        let w = r.width() - 60.0;
+        let shown_ab = now_ab.unwrap_or(ab);
+        // Remade only when the ability, its picks or the sheet's numbers change.
+        let key = format!(
+            "{}|{}|{:?}|{:?}",
+            ab.id,
+            self.draft.join(","),
+            (shown_ab.cast, shown_ab.costs.len()),
+            v.sheet
+                .map(|s| (s.level, s.weapon_dps.to_bits(), s.spell_power.to_bits(), s.attack_power.to_bits()))
+        );
+        if self.details.as_ref().is_none_or(|(k, _)| k != &key) {
+            let same_ability = self.details.as_ref().is_some_and(|(_, d)| d.id == ab.id);
+            if !same_ability {
+                self.detail_scroll = 0.0;
+            }
+            self.details = Some((key, ability_details(rules, shown_ab, v.sheet)));
+        }
+        let Some((_, d)) = &self.details else { return };
+        ui.label(
+            pos2(r.center().x, r.min.y + 36.0),
+            Align2::CENTER_CENTER,
+            &ab.name,
+            "heading",
+        );
+        let mut y = r.min.y + 62.0;
+        if !self.draft.is_empty() {
+            let on_it = picks_text(rules, &self.draft);
+            y += ui.paragraph(pos2(x, y), w, &format!("Augments on it: {on_it}"), "small") + 6.0;
+        }
+        let hint = "Point at an augment to see what it does and what it costs.";
+        let body = Rect::from_min_max(pos2(x, y + 4.0), pos2(x + w, r.max.y - 48.0));
+        let pet_name = d
+            .pet
+            .as_deref()
+            .and_then(|p| rules.pet(p).ok())
+            .map(|p| p.name.clone());
+        let out = spell_card::details(
+            ui,
+            ("aug-details", ab.id.as_str()),
+            body,
+            d,
+            pet_name.as_deref(),
+            &mut self.detail_scroll,
+        );
+        if out.pet_info {
+            if let Some(p) = d.pet.clone() {
+                // The pet as the picks being edited would make it.
+                let boon = rules.pet_boon(v.class, ab, &self.draft).ok();
+                self.pet_info
+                    .open(rules, &p, v.level, Some(v.class), boon.as_ref());
+            }
+        }
+        ui.paragraph(pos2(x, r.max.y - 38.0), w, hint, "quiet");
     }
 
     /// Old and new side by side before anything changes, and how long the change takes.
