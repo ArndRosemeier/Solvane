@@ -48,8 +48,10 @@ fn ring_place(slot: Slot, second_ring: bool) -> Option<(bool, f32)> {
     })
 }
 
-/// Drag keys: paperdoll indices are 0..19, carrying cells 100 + their order.
+/// Drag keys: paperdoll indices are 0..19, bag slots 90 + their slot,
+/// carrying cells 100 + their order.
 const CELL_KEY: u64 = 100;
+const BAG_KEY: u64 = 90;
 
 fn rgb32(c: [u8; 3]) -> Color32 {
     Color32::from_rgb(c[0], c[1], c[2])
@@ -66,6 +68,8 @@ pub struct InventoryUi {
     pub key: String,
     /// The loot window was shut this frame (Escape or its close button).
     pub loot_closed: bool,
+    /// Which worn bags have their window open, by bag slot.
+    bags_open: Vec<bool>,
 }
 
 impl InventoryUi {
@@ -77,6 +81,7 @@ impl InventoryUi {
             icons: BTreeMap::new(),
             open: false,
             loot_closed: false,
+            bags_open: vec![],
             key: crate::top_bar::key_name(crate::options::Action::Inventory.default_key()),
         })
     }
@@ -98,6 +103,19 @@ impl InventoryUi {
                     .find(|p| dir.join(p).exists())
             })
             .clone()
+    }
+
+    /// Opens the window of the bag worn in bag slot `b` (the items demo).
+    pub fn open_bag(&mut self, b: usize) {
+        if self.bags_open.len() <= b {
+            self.bags_open.resize(b + 1, false);
+        }
+        self.bags_open[b] = true;
+    }
+
+    /// Which bag windows are open, by bag slot.
+    pub fn bags_open(&self) -> &[bool] {
+        &self.bags_open
     }
 
     /// I or B (as bound in Settings) toggles the screen.
@@ -132,6 +150,11 @@ impl InventoryUi {
             .cells
             .iter()
             .map(|(_, c)| c.as_ref().and_then(|c| self.icon(&c.icon)))
+            .collect();
+        let bag_icons: Vec<Option<String>> = v
+            .bags
+            .iter()
+            .map(|b| b.card.as_ref().and_then(|c| self.icon(&c.icon)))
             .collect();
         let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
         let size = ui.size();
@@ -195,14 +218,19 @@ impl InventoryUi {
             }
         }
 
-        // The satchel and bags.
+        // The satchel: its cells, then the bag slots under it.
         let cols = 6usize;
         let cell = 86.0;
         let gap = 10.0;
-        let rows = v.cells.len().div_ceil(cols);
+        let satchel: Vec<usize> = (0..v.cells.len())
+            .filter(|n| matches!(v.cells[*n].0, Loc::Pack(_)))
+            .collect();
+        let rows = satchel.len().div_ceil(cols);
         let px = (size.x - 620.0 - 60.0).max(centre.x + 360.0);
         let stats_rows = v.stats.len().div_ceil(3);
-        let height = 110.0 + rows as f32 * (cell + gap) + 30.0 + stats_rows as f32 * 25.0 + 24.0;
+        let bags_y = 200.0 + rows as f32 * (cell + gap) + 30.0;
+        let sy = bags_y + cell + 24.0;
+        let height = sy - 110.0 + stats_rows as f32 * 25.0 + 24.0;
         let panel = Rect::from_min_size(pos2(px, 110.0), vec2(620.0, height));
         ui.glass_panel(panel, [6.0, 40.0, 6.0, 6.0]);
         let x0 = px + 26.0;
@@ -213,8 +241,8 @@ impl InventoryUi {
             "title",
         );
         ui.label(pos2(px + 594.0, 170.0), Align2::RIGHT_TOP, &v.coin, "quiet");
-        for (n, (loc, c)) in v.cells.iter().enumerate() {
-            let (r, col) = (n / cols, n % cols);
+        for (k, n) in satchel.iter().enumerate() {
+            let (r, col) = (k / cols, k % cols);
             let rect = Rect::from_min_size(
                 pos2(
                     x0 + col as f32 * (cell + gap),
@@ -222,61 +250,50 @@ impl InventoryUi {
                 ),
                 vec2(cell, cell),
             );
-            let key = CELL_KEY + n as u64;
+            carry_cell(&ui, v, *n, rect, &cell_icons, dragged, out, &mut drop, &mut tip, -300.0);
+        }
+
+        // The bag slots: a bag worn here adds its cells; a click opens it.
+        ui.label(pos2(x0, bags_y - 26.0), Align2::LEFT_TOP, "Bags", "quiet");
+        self.bags_open.resize(v.bags.len(), false);
+        for (b, bag) in v.bags.iter().enumerate() {
+            let rect = Rect::from_min_size(
+                pos2(x0 + b as f32 * (cell + gap), bags_y),
+                vec2(cell, cell),
+            );
+            let c = bag.card.as_ref();
+            if c.is_none() {
+                self.bags_open[b] = false;
+            }
             let hit = ui.item_cell(
-                ("bag", n),
-                key,
+                ("bag-slot", b),
+                BAG_KEY + b as u64,
                 rect,
                 &SlotView {
-                    image: cell_icons[n].as_deref(),
-                    label: "",
-                    count: c.as_ref().map_or(0, |c| c.count),
-                    rarity: c
-                        .as_ref()
-                        .and_then(|c| c.rarity)
-                        .map(|r| rgb32(rarity_rgb(r))),
+                    image: bag_icons[b].as_deref(),
+                    label: "Bag",
+                    count: 0,
+                    rarity: c.and_then(|c| c.rarity).map(|r| rgb32(rarity_rgb(r))),
                     accepts: dragged.is_some(),
                 },
             );
-            if let Some(c) = c {
-                if c.upgrade {
-                    // A small gold mark: better than what is worn.
-                    ui.label(
-                        rect.left_top() + vec2(6.0, 2.0),
-                        Align2::LEFT_TOP,
-                        "▲",
-                        "good",
-                    );
-                }
-                if c.quest {
-                    // A quest takes these: think of its giver before selling.
-                    ui.label(
-                        rect.left_top() + vec2(5.0, 2.0),
-                        Align2::LEFT_TOP,
-                        "quest",
-                        "key",
-                    );
-                }
-                if c.broken {
-                    ui.label(
-                        rect.left_bottom() + vec2(6.0, -2.0),
-                        Align2::LEFT_BOTTOM,
-                        "broken",
-                        "bad",
-                    );
+            if c.is_some() {
+                // How full it is, at a glance.
+                ui.label(
+                    rect.right_bottom() + vec2(-6.0, -2.0),
+                    Align2::RIGHT_BOTTOM,
+                    &format!("{}/{}", bag.used, bag.cells.len()),
+                    if bag.used == bag.cells.len() { "bad" } else { "quiet" },
+                );
+                if self.bags_open[b] {
+                    ui.label(rect.left_top() + vec2(6.0, 2.0), Align2::LEFT_TOP, "●", "good");
                 }
             }
             if let Some(from) = hit.dropped_from {
-                drop = Some((from, key));
+                drop = Some((from, BAG_KEY + b as u64));
             }
-            if hit.clicked && c.as_ref().is_some_and(|c| !c.wear.is_empty()) {
-                out.push(Intent::Item(ItemOp::Equip { from: *loc }));
-            }
-            if hit.clicked && c.as_ref().is_some_and(|c| c.learn) {
-                out.push(Intent::LearnAugment { from: *loc });
-            }
-            if hit.clicked && c.as_ref().is_some_and(|c| c.scribe) {
-                out.push(Intent::Scribe { from: *loc });
+            if hit.clicked && c.is_some() {
+                self.bags_open[b] = !self.bags_open[b];
             }
             if hit.hovered {
                 if let Some(c) = c {
@@ -285,18 +302,70 @@ impl InventoryUi {
             }
         }
 
-        // The character sheet, as the fight sees it.
-        let sy = 200.0 + rows as f32 * (cell + gap) + 18.0;
-        for (k, (name, val)) in v.stats.iter().enumerate() {
-            let x = x0 + (k % 3) as f32 * 194.0;
-            let y = sy + (k / 3) as f32 * 25.0;
-            let r = ui.label(pos2(x, y), Align2::LEFT_TOP, &format!("{name} "), "stat");
-            ui.label(pos2(r.max.x, y), Align2::LEFT_TOP, val, "stat_value");
+        // The character sheet, as the fight sees it (an open bag lies over it).
+        let any_open = (v.bags.iter().zip(&self.bags_open)).any(|(b, o)| *o && b.card.is_some());
+        if !any_open {
+            for (k, (name, val)) in v.stats.iter().enumerate() {
+                let x = x0 + (k % 3) as f32 * 194.0;
+                let y = sy + (k / 3) as f32 * 25.0;
+                let r = ui.label(pos2(x, y), Align2::LEFT_TOP, &format!("{name} "), "stat");
+                ui.label(pos2(r.max.x, y), Align2::LEFT_TOP, val, "stat_value");
+            }
+        }
+
+        // Each open bag in its own window: first over the character sheet,
+        // under the bag slots, so the gear rings stay clear; more open bags
+        // than fit there go in a column left of the panel.
+        let (bcols, bcell, bgap) = (8usize, 56.0, 6.0);
+        let bw = 2.0 * 22.0 + bcols as f32 * bcell + (bcols - 1) as f32 * bgap;
+        let floor = 892.0;
+        let (mut wx, mut wy, mut top) = (x0 - 4.0, bags_y + cell + 12.0, bags_y + cell + 12.0);
+        for (b, bag) in v.bags.iter().enumerate() {
+            let Some(c) = bag.card.as_ref().filter(|_| self.bags_open[b]) else {
+                continue;
+            };
+            let brows = bag.cells.len().div_ceil(bcols).max(1);
+            let bh = 60.0 + brows as f32 * (bcell + bgap) + 8.0;
+            if wy + bh > floor && wy > top {
+                (wx, wy, top) = (wx.min(px) - 12.0 - bw, 110.0, 110.0);
+            }
+            let r = Rect::from_min_size(pos2(wx, wy), vec2(bw, bh));
+            wy += bh + 10.0;
+            if ui
+                .window(Window::glass(("bag-window", b), r, [6.0, 30.0, 6.0, 6.0]))
+                .closed
+            {
+                self.bags_open[b] = false;
+                continue;
+            }
+            ui.label_colored(
+                r.min + vec2(22.0, 16.0),
+                Align2::LEFT_TOP,
+                &c.name,
+                "body",
+                c.rarity
+                    .map_or(Color32::from_rgb(0xD8, 0xD4, 0xCC), |r| rgb32(rarity_rgb(r))),
+            );
+            for (k, n) in bag.cells.clone().enumerate() {
+                let rect = Rect::from_min_size(
+                    r.min
+                        + vec2(
+                            22.0 + (k % bcols) as f32 * (bcell + bgap),
+                            52.0 + (k / bcols) as f32 * (bcell + bgap),
+                        ),
+                    vec2(bcell, bcell),
+                );
+                let side = if r.min.x > 320.0 { -300.0 } else { bcell + 10.0 };
+                carry_cell(&ui, v, n, rect, &cell_icons, dragged, out, &mut drop, &mut tip, side);
+            }
         }
 
         if let Some((from, to)) = drop {
-            if let (Some(from), Some(to)) = (loc_of(v, from), loc_of(v, to)) {
-                out.push(Intent::Item(ItemOp::Move { from, to }));
+            let from = loc_of(v, from);
+            if let (Some(from), Some(to)) = (from, from.and_then(|f| drop_target(v, f, to))) {
+                if from != to {
+                    out.push(Intent::Item(ItemOp::Move { from, to }));
+                }
             }
         }
         if let Some((c, at)) = tip {
@@ -440,17 +509,140 @@ impl InventoryUi {
 }
 
 fn card_at(v: &InventoryView, key: u64) -> Option<&Card> {
-    if key < CELL_KEY {
-        v.worn.get(key as usize)?.as_ref()
-    } else {
+    if key >= CELL_KEY {
         v.cells.get((key - CELL_KEY) as usize)?.1.as_ref()
+    } else if key >= BAG_KEY {
+        v.bags.get((key - BAG_KEY) as usize)?.card.as_ref()
+    } else {
+        v.worn.get(key as usize)?.as_ref()
     }
 }
 
 fn loc_of(v: &InventoryView, key: u64) -> Option<Loc> {
-    if key < CELL_KEY {
-        (key < PAPERDOLL.len() as u64).then_some(Loc::Worn(key as u8))
-    } else {
+    if key >= CELL_KEY {
         v.cells.get((key - CELL_KEY) as usize).map(|c| c.0)
+    } else if key >= BAG_KEY {
+        ((key - BAG_KEY) < v.bags.len() as u64).then_some(Loc::BagSlot((key - BAG_KEY) as u8))
+    } else {
+        (key < PAPERDOLL.len() as u64).then_some(Loc::Worn(key as u8))
+    }
+}
+
+/// Where a thing dragged from `from` and dropped on `key` goes. A thing that
+/// is not a bag dropped on a worn bag goes into that bag's first free cell
+/// (or onto the slot, which the rules refuse with their reason when it is full).
+fn drop_target(v: &InventoryView, from: Loc, key: u64) -> Option<Loc> {
+    let to = loc_of(v, key)?;
+    let Loc::BagSlot(b) = to else {
+        return Some(to);
+    };
+    let bag = v.bags.get(b as usize)?;
+    let is_bag = |l: Loc| match l {
+        Loc::BagSlot(_) => true,
+        _ => v
+            .cells
+            .iter()
+            .find(|(c, _)| *c == l)
+            .and_then(|(_, c)| c.as_ref())
+            .is_some_and(|c| c.icon == "bag"),
+    };
+    if bag.card.is_none() || is_bag(from) {
+        return Some(to);
+    }
+    Some(
+        v.cells[bag.cells.clone()]
+            .iter()
+            .find(|(_, c)| c.is_none())
+            .map_or(to, |(l, _)| *l),
+    )
+}
+
+/// The first free bag slot (a click on a carried bag wears it there).
+fn free_bag_slot(v: &InventoryView) -> Option<Loc> {
+    (v.bags.iter().position(|b| b.card.is_none())).map(|b| Loc::BagSlot(b as u8))
+}
+
+/// One carrying cell (the satchel's or an open bag's): the item, its marks,
+/// clicks (wear, learn, put a bag on), drags and its tooltip.
+#[allow(clippy::too_many_arguments)]
+fn carry_cell<'v>(
+    ui: &SkinUi<'_>,
+    v: &'v InventoryView,
+    n: usize,
+    rect: Rect,
+    icons: &[Option<String>],
+    dragged: Option<&Card>,
+    out: &mut Vec<Intent>,
+    drop: &mut Option<(u64, u64)>,
+    tip: &mut Option<(&'v Card, Pos2)>,
+    tip_dx: f32,
+) {
+    let (loc, c) = &v.cells[n];
+    let key = CELL_KEY + n as u64;
+    let hit = ui.item_cell(
+        ("bag", n),
+        key,
+        rect,
+        &SlotView {
+            image: icons[n].as_deref(),
+            label: "",
+            count: c.as_ref().map_or(0, |c| c.count),
+            rarity: c
+                .as_ref()
+                .and_then(|c| c.rarity)
+                .map(|r| rgb32(rarity_rgb(r))),
+            accepts: dragged.is_some(),
+        },
+    );
+    if let Some(c) = c {
+        if c.upgrade {
+            // A small gold mark: better than what is worn.
+            ui.label(
+                rect.left_top() + vec2(6.0, 2.0),
+                Align2::LEFT_TOP,
+                "▲",
+                "good",
+            );
+        }
+        if c.quest {
+            // A quest takes these: think of its giver before selling.
+            ui.label(
+                rect.left_top() + vec2(5.0, 2.0),
+                Align2::LEFT_TOP,
+                "quest",
+                "key",
+            );
+        }
+        if c.broken {
+            ui.label(
+                rect.left_bottom() + vec2(6.0, -2.0),
+                Align2::LEFT_BOTTOM,
+                "broken",
+                "bad",
+            );
+        }
+    }
+    if let Some(from) = hit.dropped_from {
+        *drop = Some((from, key));
+    }
+    if hit.clicked {
+        if let Some(c) = c {
+            if !c.wear.is_empty() {
+                out.push(Intent::Item(ItemOp::Equip { from: *loc }));
+            } else if c.learn {
+                out.push(Intent::LearnAugment { from: *loc });
+            } else if c.scribe {
+                out.push(Intent::Scribe { from: *loc });
+            } else if c.icon == "bag" {
+                if let Some(to) = free_bag_slot(v) {
+                    out.push(Intent::Item(ItemOp::Move { from: *loc, to }));
+                }
+            }
+        }
+    }
+    if hit.hovered {
+        if let Some(c) = c {
+            *tip = Some((c, rect.left_top() + vec2(tip_dx, 0.0)));
+        }
     }
 }

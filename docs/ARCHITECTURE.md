@@ -4,6 +4,7 @@
 
 | Task | Use | Guard |
 | --- | --- | --- |
+| Stream a town landmark | MapTowns::prepare → landmarks::Art::spawn_some | landmark_solids_feed_both_sight_and_movement |
 | Generate a starter dungeon | `Warren::hollows` → `EncountersFile::dungeon_camps` | `every_starter_has_distinct_seeded_connected_hollows` |
 | Animate a town or dungeon door | `Doors::update` | `hinge_stays_put_and_a_second_walker_holds_the_door` |
 | Reach a named person on the same floor | `interaction_distance` | `the_tree_house_shop_cannot_be_used_from_below` |

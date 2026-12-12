@@ -61,7 +61,10 @@ fn a_new_character_follows_the_creation_rules() {
         .expect("a human paladin of Solarius");
     assert_eq!(c.level, r.character.start.level);
     assert_eq!(c.inventory.owner.class, "paladin");
-    assert!(c.inventory.worn().len() > 3, "starts dressed and armed");
+    // Only a plain weapon (Arnd, 2026-12-12): armour comes from hunting.
+    let worn = c.inventory.worn();
+    assert_eq!(worn.len(), 1, "starts with only a weapon");
+    assert!(worn[0].item.weapon.is_some() && worn[0].item.stats.is_empty());
     // Solarius raises the Valenport guard (+150 over a plain human paladin).
     let plain = r
         .starting_standing("human", "paladin", None, "valenport_guard")

@@ -3,8 +3,7 @@
 //! streamed trees all use this same frame, derived from the actual road.
 use crate::towns::DoorSite;
 use engine::prelude::*;
-use engine::settlement::draw::SpawnedTown;
-use engine::settlement::solids::SolidBox;
+use crate::towns::landmarks::Art;
 use engine::settlement::town::TownPlan;
 use solvane_areas::continent::Continent;
 
@@ -177,10 +176,11 @@ impl Grove {
     }
 
     // Built on the same thread as the nearby town, before its handover.
-    pub(crate) fn prepare(&self, land: &Continent) -> EngineResult<Homes> {
+    pub(crate) fn prepare(&self, land: &Continent) -> EngineResult<Art> {
         let (mut paths, mut boxes) = walks::walks(self.stair_feet)?;
         engine::texgen::layer(engine::texgen::MedievalLayer::Oak).apply_triplanar(&mut paths)?;
-        let mut meshes = vec![(paths.prepare(), self.pose(Place::default()))];
+        let mut art = Art::default();
+        art.add(paths, self.pose(Place::default()));
         let mut lamps = vec![];
         let mut doors = vec![];
         let mut add_home = |base: Place, mut home: cottage::Cottage| -> EngineResult<()> {
@@ -195,7 +195,7 @@ impl Grove {
             engine::texgen::layer(engine::texgen::MedievalLayer::Oak)
                 .apply_triplanar(&mut home.lining)?;
             for part in [home.room, home.lining, home.mesh] {
-                meshes.push((part.prepare(), placed));
+                art.add(part, placed);
             }
             boxes.extend(home.solids.into_iter().map(|(mut p, h)| {
                 p.position = frame.transform_point3(p.position);
@@ -221,54 +221,13 @@ impl Grove {
             let at = self.at(p.x, p.z);
             land.height(at.x, at.z) - self.origin.y
         })?;
-        meshes.push((roots.prepare(), self.pose(Place::default())));
-        let solids = boxes.into_iter().map(|(p, h)| (self.pose(p), h)).collect();
-        Ok(Homes {
-            meshes,
-            solids,
-            doors,
-            lamps,
-        })
-    }
-}
-
-/// Mutate only via Homes::spawn_some. All handles leave with the town.
-pub(crate) struct Homes {
-    meshes: Vec<(PreparedMesh, Place)>,
-    solids: Vec<(Place, Vec3)>,
-    pub(crate) lamps: Vec<Vec3>,
-    pub(crate) doors: Vec<DoorSite>,
-}
-
-impl Homes {
-    pub(crate) fn cover(&self) -> impl Iterator<Item = SolidBox> + '_ {
-        self.solids.iter().map(|(p, h)| SolidBox {
-            center: p.position.to_array().map(f64::from),
-            half: h.to_array().map(f64::from),
-            yaw_deg: p.yaw_degrees.into(),
-            pitch_deg: -f64::from(p.pitch_degrees),
-        })
-    }
-
-    pub(crate) fn spawn_some(
-        &mut self,
-        world: &mut World,
-        into: &mut SpawnedTown,
-        limit: usize,
-    ) -> EngineResult<bool> {
-        if !self.solids.is_empty() {
-            for _ in 0..limit.max(1) {
-                let Some((p, h)) = self.solids.pop() else {
-                    break;
-                };
-                into.solids.push(world.add_collider_box(p, h)?);
-            }
-            return Ok(false);
+        art.add(roots, self.pose(Place::default()));
+        for (p, h) in boxes {
+            art.solid(self.pose(p), h);
         }
-        if let Some((mesh, p)) = self.meshes.pop() {
-            into.panes.push(world.place_prepared(mesh, p)?);
-        }
-        Ok(self.meshes.is_empty())
+        art.lamps = lamps;
+        art.doors = doors;
+        Ok(art)
     }
 }
 

@@ -345,10 +345,8 @@ impl TradeUi {
     ) -> Vec<(usize, u64, bool)> {
         let mut out = vec![];
         let gap = 8.0;
-        let rows = cells.len().div_ceil(cols).max(1);
-        let cell = ((r.width() - gap * (cols - 1) as f32) / cols as f32)
-            .min((r.height() - gap * (rows - 1) as f32) / rows as f32)
-            .clamp(36.0, 76.0);
+        let (cols, cell) =
+            crate::item_view::fit_grid(cells.len(), r.width(), r.height(), gap, cols, 76.0);
         let grid_w = cols as f32 * cell + (cols - 1) as f32 * gap;
         let gx = r.center().x - grid_w * 0.5;
         for (n, c) in cells.iter().enumerate() {

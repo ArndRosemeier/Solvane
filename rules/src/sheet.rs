@@ -138,6 +138,9 @@ pub struct Sheet {
     /// Extra effects applied right after an ability's own, by ability id
     /// (mastery and item augments; `Fight::finish` applies them).
     pub augments: BTreeMap<String, Vec<Effects>>,
+    /// What pet augments give while a summon lives, by pet kind
+    /// (`Rules::pet_boon`; `Fight` puts them on the pet and the caster).
+    pub pet_boons: BTreeMap<String, crate::augments::PetBoon>,
     /// Heroic Over-Power: effective levels added on the player's side of
     /// every level-delta lookup (`combat.over_power`).
     pub over_power: f32,
@@ -498,6 +501,7 @@ impl Rules {
             passives: gear.passives.clone(),
             power: Power::default(),
             augments: BTreeMap::new(),
+            pet_boons: BTreeMap::new(),
             over_power: self.combat.over_power.bonus(level, gear.ilvl),
             cc_duration: from(Derived::CcDuration).min(cc.duration_cap),
             cc_resist: from(Derived::CcResist).min(cc.resist_cap),
@@ -545,7 +549,8 @@ impl Rules {
         let power = self.power(Side::Mob, difficulty)?;
         let cv = &self.mobs.curves;
         let lv = level as f32;
-        let dmg_scale = r.damage * f.damage;
+        let (soft_hp, soft_dmg) = self.mobs.fledgling.at(level);
+        let dmg_scale = r.damage * f.damage * soft_dmg;
         let mut resist = BTreeMap::new();
         for ch in [
             ResistChannel::Fire,
@@ -579,7 +584,7 @@ impl Rules {
             is_mob: true,
             tags,
             attrs: BTreeMap::new(),
-            max_hp: cv.hp.at(lv) * r.hp * f.hp,
+            max_hp: cv.hp.at(lv) * r.hp * f.hp * soft_hp,
             armor: self.armor_for(cv.mitigation, lv),
             resist,
             weapon_dps: cv.dps.at(lv) * dmg_scale,
@@ -616,6 +621,7 @@ impl Rules {
             passives: f.passives.clone(),
             power: Power::default(),
             augments: BTreeMap::new(),
+            pet_boons: BTreeMap::new(),
             over_power: 0.0,
             attr_rates: vec![],
             cc_duration: 0.0,
@@ -692,6 +698,7 @@ impl Rules {
             passives: p.passives.clone(),
             power: Power::default(),
             augments: BTreeMap::new(),
+            pet_boons: BTreeMap::new(),
             over_power: 0.0,
             attr_rates: vec![],
             cc_duration: 0.0,

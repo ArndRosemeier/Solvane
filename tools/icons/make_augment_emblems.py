@@ -32,7 +32,7 @@ def jobs(only):
         if only and aid not in only:
             continue
         price = data[aid].get("price", {})
-        free = not (price.get("cast_s", 0) or price.get("cost_pct", 0))
+        free = not (price.get("cast_s", 0) or price.get("cost_pct", 0) or price.get("regen_pct", 0))
         stone, light = FREE if free else PAID
         yield aid, STYLE.format(stone=stone, motif=motif, light=light)
     missing = set(data) - set(spec)

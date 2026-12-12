@@ -15,6 +15,8 @@
 //! dressing); cultures Engine does not build as towns yet (`orc_camp`,
 //! `camp`, `ruin`) give no site.
 
+pub(crate) mod landmarks;
+
 use engine::prelude::*;
 use engine::settlement::building::WALL_THICK;
 use engine::settlement::draw::{
@@ -348,27 +350,28 @@ impl MapTowns {
         k: usize,
         plan: &TownPlan,
         look: TownLook,
-    ) -> EngineResult<(PreparedTown, Option<crate::pineward::Homes>, InsideLights)> {
+    ) -> EngineResult<(PreparedTown, Option<landmarks::Art>, InsideLights)> {
         let height = |x: f64, z: f64| self.land.height(x as f32, z as f32) as f64;
         let town = prepare_town(plan, &height, look, true)?;
         let mut lights = InsideLights::of(plan);
-        let homes = if self.land.map.places[self.towns[k].place].id == crate::pineward::TOWN {
+        let id = &self.land.map.places[self.towns[k].place].id;
+        let art = if id == crate::pineward::TOWN {
             self.pineward().map(|g| g.prepare(&self.land)).transpose()?
         } else {
-            None
+            landmarks::Art::prepare(id, plan, &self.land)?
         };
-        if let Some(h) = &homes {
+        if let Some(h) = &art {
             lights.cottage_lamps.extend_from_slice(&h.lamps);
             lights.doors.extend_from_slice(&h.doors);
         }
         self.towns[k].cover.get_or_init(|| {
             let mut solids = town_solids_on(plan, look.interiors, &height);
-            if let Some(h) = &homes {
+            if let Some(h) = &art {
                 solids.extend(h.cover());
             }
             crate::space::TownCover::new(solids)
         });
-        Ok((town, homes, lights))
+        Ok((town, art, lights))
     }
 
     /// A sight query never starts or waits for town preparation.
@@ -406,7 +409,17 @@ impl MapTowns {
     /// `None` outside every town's reach.
     pub fn paint(&self, x: f32, z: f32) -> Option<TownPaint> {
         let t = self.town_at(x, z)?;
-        Some(t.ground.paint(x as f64, z as f64))
+        let mut paint = t.ground.paint(x as f64, z as f64);
+        if landmarks::clears(x, z) {
+            // The mill yard cuts into a generated field. Mow the meadow
+            // and take out the crop without erasing the riverbank.
+            paint.grain = 0.;
+            paint.wild = 0.;
+            let wear = landmarks::towpath(x, z);
+            paint.green = paint.green.min(0.65) * (1. - wear);
+            paint.earth = paint.earth.max(wear * 0.86);
+        }
+        Some(paint)
     }
 
     /// True where a town keeps the land clear of wild trees and rocks:
@@ -574,7 +587,7 @@ type TownBuild = std::thread::JoinHandle<EngineResult<Option<Built>>>;
 struct Built {
     planned: Arc<Planned>,
     town: PreparedTown,
-    homes: Option<crate::pineward::Homes>,
+    art: Option<landmarks::Art>,
     lights: InsideLights,
     /// Its farm animals, read and made ready on the thread too.
     herds: Option<crate::livestock::Planting>,
@@ -623,6 +636,7 @@ struct Here {
     // Mutate only via NearTowns::publish. Released with the town's other handles.
     doors: Vec<DoorSite>,
     spawned: SpawnedTown,
+    wheels: Vec<landmarks::Wheel>,
     lamps: Vec<LampId>,
     emitters: Vec<EmitterId>,
     fogs: Vec<LocalFogId>,
@@ -734,6 +748,21 @@ impl NearTowns {
             gone: Vec::new(),
             hand_over: HandOver::default(),
         }
+    }
+
+    /// Leaving towns have already stopped ticking before eviction removes
+    /// the first mesh. Never address a wheel after its town unloads.
+    pub fn tick_landmarks(&mut self, world: &mut World, dt: f32) -> EngineResult<()> {
+        if dt > 0. {
+            for stage in &mut self.stage {
+                if let Stage::Drawn(here) = stage {
+                    for wheel in &mut here.wheels {
+                        wheel.advance(world, dt)?;
+                    }
+                }
+            }
+        }
+        Ok(())
     }
 
     /// Only complete towns participate. No work is deferred to the first
@@ -925,9 +954,9 @@ impl NearTowns {
             vertices: usize::MAX,
             solids: usize::MAX,
         };
-        let (mut town, homes, lights) = towns.prepare(k, plan, self.look())?;
-        if let Some(mut h) = homes {
-            while !h.spawn_some(world, &mut here.spawned, all.solids)? {}
+        let (mut town, art, lights) = towns.prepare(k, plan, self.look())?;
+        if let Some(mut h) = art {
+            while !h.spawn_some(world, &mut here, all.solids)? {}
         }
         while !town.spawn_some(world, &mut here.spawned, all)? {}
         for step in [Last::Lights, Last::Livestock, Last::Cats, Last::Smoke] {
@@ -994,7 +1023,7 @@ impl NearTowns {
                     let Some(planned) = towns.planned(k) else {
                         return Ok(None);
                     };
-                    let (town, homes, lights) = towns.prepare(k, &planned.plan, look)?;
+                    let (town, art, lights) = towns.prepare(k, &planned.plan, look)?;
                     // The animal models are read here, not in a frame.
                     let herds = (shelf.as_ref())
                         .map(|s| s.prepare(&planned.plan))
@@ -1002,7 +1031,7 @@ impl NearTowns {
                     Ok(Some(Built {
                         planned,
                         town,
-                        homes,
+                        art,
                         lights,
                         herds,
                     }))
@@ -1027,9 +1056,9 @@ impl NearTowns {
             }
             Stage::Arriving(mut built, mut here) => {
                 let t = std::time::Instant::now();
-                let done = if let Some(h) = built.homes.as_mut() {
-                    if h.spawn_some(world, &mut here.spawned, self.hand_over.solids)? {
-                        built.homes = None;
+                let done = if let Some(h) = built.art.as_mut() {
+                    if h.spawn_some(world, &mut here, self.hand_over.solids)? {
+                        built.art = None;
                     }
                     false
                 } else {

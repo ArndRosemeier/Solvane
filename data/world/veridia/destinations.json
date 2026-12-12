@@ -54,6 +54,7 @@
     { "id": "blight_edged_star_circle", "name": "Blight-Edged Star-Circle", "group": "travel", "where": { "place": "blight_edged_star_circle", "back_m": 26 } },
 
     { "id": "suncoast_start", "name": "Suncoast patch, the old start", "group": "land", "where": { "at": [-190, -36], "yaw_deg": 0 } },
+    { "id": "great_mill", "name": "Brambleford, the Great Mill", "group": "land", "where": { "at": [858, -1459], "yaw_deg": 325 } },
     { "id": "broken_aqueduct", "name": "Broken Aqueduct", "group": "land", "where": { "place": "broken_aqueduct", "back_m": 60 } },
     { "id": "beacon_hill", "name": "Beacon Hill", "group": "land", "where": { "place": "beacon_hill", "back_m": 50 } },
     { "id": "three_arches_toll_bridge", "name": "Three-Arches Toll Bridge", "group": "land", "where": { "place": "three_arches_toll_bridge", "back_m": 70, "yaw_deg": 90 } }

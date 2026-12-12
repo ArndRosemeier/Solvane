@@ -28,7 +28,7 @@ pub mod trade;
 pub mod world;
 pub mod world_rules;
 
-pub use duel::{duel, DuelResult, DuelSpec};
+pub use duel::{duel, duel_wearing, DuelResult, DuelSpec};
 pub use fight::{
     Cause, Fight, FightEvent, Metrics, MissKind, MoveKind, Pos, Refused, Side, Space, Unit, UnitId,
     Used,
