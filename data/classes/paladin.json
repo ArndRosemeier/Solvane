@@ -218,15 +218,18 @@
       ],
       "cast": 1.5,
       "cooldown": 4,
-      "target": "self",
+      "range": 30,
+      "target": "ally",
       "spell": true,
       "effects": {
         "heal": {
+          "on": "target",
           "amount": {
             "spell": 1.8
           }
         },
         "cleanse": {
+          "on": "target",
           "tags": [
             "poison",
             "disease"
@@ -251,15 +254,18 @@
         }
       ],
       "cooldown": 4,
-      "target": "self",
+      "range": 30,
+      "target": "ally",
       "spell": true,
       "effects": {
         "heal": {
+          "on": "target",
           "amount": {
             "spell": 1.8
           }
         },
         "cleanse": {
+          "on": "target",
           "tags": [
             "poison",
             "disease"
@@ -285,9 +291,11 @@
         }
       ],
       "cooldown": 360,
-      "target": "self",
+      "range": 30,
+      "target": "ally",
       "effects": {
         "heal": {
+          "on": "target",
           "amount": {
             "max_hp_pct": 1.0
           }
@@ -295,7 +303,7 @@
         "statuses": [
           {
             "id": "lay_on_hands_ward",
-            "on": "self",
+            "on": "target",
             "duration": 4,
             "mods": [
               {

@@ -183,3 +183,53 @@ fn earlier_training_preserves_saved_bar_positions_and_hidden_actions() {
         .iter()
         .any(|id| id == "backstab"));
 }
+
+/// These were self spells in earlier saves. Every component of the original
+/// spell now follows the ally, while self augments on it must remain valid.
+#[test]
+fn support_spells_share_one_target_and_keep_saved_augments() {
+    use solvane_rules::data::{TargetKind, Who};
+    use solvane_rules::GearSpec;
+
+    let rules = rules();
+    for (class, id) in [
+        ("cleric", "sacred_mend"),
+        ("cleric", "dawnlight_renewal"),
+        ("cleric", "complete_heal"),
+        ("shaman", "spirit_shield"),
+        ("shaman", "ancestral_mend"),
+        ("paladin", "hearth_light_mend"),
+        ("paladin", "hearth_light_mend_zeal"),
+        ("paladin", "lay_on_hands"),
+    ] {
+        let gear = GearSpec {
+            ilvl: 45,
+            rarity: Rarity::Uncommon,
+        };
+        let mut sheet = rules
+            .player_sheet(class, "human", 45, gear, "normal")
+            .unwrap();
+        let spell = sheet.abilities.iter().find(|a| a.id == id).unwrap();
+        assert_eq!(spell.target, TargetKind::Ally, "{id}");
+        assert_eq!(spell.range, 30.0, "{id}");
+        let fx = &spell.effects;
+        assert!(fx.heal.is_some() || !fx.statuses.is_empty());
+        for recipient in fx
+            .heal
+            .iter()
+            .map(|h| h.on)
+            .chain(fx.statuses.iter().map(|s| s.on))
+            .chain(fx.cleanse.iter().map(|c| c.on))
+        {
+            assert_eq!(recipient, Who::Target, "{id}");
+        }
+        let picks = [(id.to_string(), vec!["purifying".to_owned()])]
+            .into_iter()
+            .collect();
+        rules.apply_augments(&mut sheet, class, &picks).unwrap();
+        assert_eq!(
+            sheet.augments[id][0].cleanse.as_ref().unwrap().on,
+            Who::Caster
+        );
+    }
+}
