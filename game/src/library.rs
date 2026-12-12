@@ -289,6 +289,7 @@ pub fn abilities(rules: &Rules) -> Table {
             },
             match a.target {
                 TargetKind::Enemy => "enemy",
+                TargetKind::Ally => "friend or self",
                 TargetKind::Caster if a.requires_pet() => {
                     if a.effects.statuses.iter().any(|s| s.on == Who::Caster) {
                         "self + pet"

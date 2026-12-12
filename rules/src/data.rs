@@ -689,6 +689,8 @@ pub struct GmFile {
 pub enum TargetKind {
     #[default]
     Enemy,
+    /// A chosen living friend, or the caster while targeting a foe or nobody.
+    Ally,
     #[serde(rename = "self")]
     Caster,
 }

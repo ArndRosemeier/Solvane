@@ -167,7 +167,8 @@ impl When {
     pub fn matches(&self, a: &Ability) -> bool {
         let present = effects_present(a);
         let target = match a.target {
-            TargetKind::Caster => "self",
+            // Friendly spells share the caster's support animations.
+            TargetKind::Caster | TargetKind::Ally => "self",
             TargetKind::Enemy => "enemy",
         };
         let moves = a.effects.movement.as_ref().map(|m| {
