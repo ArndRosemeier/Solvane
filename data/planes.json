@@ -5,8 +5,18 @@
   "size": [0.6, 0.22],
   "open_s": 0.5,
   "close_s": 0.35,
-  "abilities": {},
+  "abilities": {
+    "summon_elemental": "stone",
+    "summon_fire_elemental": "flame",
+    "summon_air_elemental": "gale",
+    "summon_water_elemental": "tide",
+    "summon_mirror_thrall": "labyrinth",
+    "animate_bone_servant": "ossuary",
+    "raise_bone_vanguard": "ossuary",
+    "call_spirit_wolf": "bough"
+  },
   "damage": {
+    "blunt": "stone",
     "fire": "flame",
     "cold": "tide",
     "lightning": "gale",

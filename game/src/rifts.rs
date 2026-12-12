@@ -15,7 +15,7 @@
 //! An opening shows `opacity` of the pocket, so the target behind it stays
 //! in sight, and grows with the spell's power.
 
-use crate::fx::{Bodies, FxTable};
+use crate::fx::{damage_key, Bodies, FxTable};
 use engine::prelude::*;
 use serde::Deserialize;
 use solvane_rules::data::{Ability, TargetKind};
@@ -137,7 +137,7 @@ impl PlanesTable {
     }
 
     /// The plane an ability draws on, if it is a spell.
-    pub fn plane_of(&self, a: &Ability) -> Option<&str> {
+    pub fn plane_of(&self, fight: &Fight, user: UnitId, a: &Ability) -> Option<&str> {
         if let Some(p) = self.abilities.get(&a.id) {
             return Some(p.as_str());
         }
@@ -147,8 +147,8 @@ impl PlanesTable {
         let p = if a.effects.heal.is_some() && a.effects.damage.is_none() {
             &self.heal
         } else if let Some(d) = &a.effects.damage {
-            let key = serde_json::to_value(d.dtype).ok()?;
-            return self.damage.get(key.as_str()?).map(String::as_str);
+            let key = damage_key(fight.damage_type(user, d));
+            return self.damage.get(&key).map(String::as_str);
         } else if a.target == TargetKind::Enemy {
             &self.hex
         } else {
@@ -767,7 +767,7 @@ impl Rifts {
                 }) else {
                     return;
                 };
-                let Some(plane) = self.table.plane_of(&a) else {
+                let Some(plane) = self.table.plane_of(fight, *unit, &a) else {
                     return;
                 };
                 let plane = plane.to_string();
