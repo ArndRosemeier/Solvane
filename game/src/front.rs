@@ -144,7 +144,6 @@ struct Showroom {
     fog: Vec<engine::local_fog::LocalFogId>,
     figure: Option<EntityId>,
     face: crate::face::Face,
-    saved_ao: Option<AmbientOcclusion>,
     /// What the figure wears now (people, body, hair, beard, colour, tone), to rebuild on change.
     dressed: Option<String>,
     dressed_at: f32,
@@ -481,7 +480,6 @@ impl Front {
         for f in s.fog.drain(..) {
             world.local_fog_mut().remove(f);
         }
-        s.restore_lighting(world);
         s.dressed = None;
         s.fitting = None;
         s.framing = None;
@@ -530,7 +528,6 @@ impl Front {
                 return Ok(FrontOut::Stay);
             }
         }
-        st.show.portrait_lighting(world);
         st.run_script(frame.time);
         // The figure: the look being made, or the picked save's.
         let look = st.shown_look();
@@ -920,22 +917,6 @@ impl State {
 }
 
 impl Showroom {
-    // Hair cards can leave holes in the AO depth prepass. In the showroom,
-    // use the lamps for contact shadows and write depth with shaded coverage.
-    // Wait until the front is shown, so preloading never changes the title.
-    fn portrait_lighting(&mut self, world: &mut World) {
-        if let Some(ao) = world.ambient_occlusion() {
-            self.saved_ao = Some(ao);
-            world.set_ambient_occlusion(None);
-        }
-    }
-
-    fn restore_lighting(&mut self, world: &mut World) {
-        if let Some(ao) = self.saved_ao.take() {
-            world.set_ambient_occlusion(Some(ao));
-        }
-    }
-
     /// Zoom from a full figure to an eye-level portrait, whatever
     /// its height: a fixed distance (the orrery stands behind it), the lens
     /// widening for tall figures. After the title it glides in from the

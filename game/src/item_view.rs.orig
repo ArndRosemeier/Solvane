@@ -1,0 +1,869 @@
+//! The view model of the inventory screen, the character sheet, the loot
+//! window and item tooltips, built from the host's state (the UI reads,
+//! never writes; it answers with `Intent::Item` and `Intent::Loot`).
+//!
+//! Engine-free: a co-op guest builds the same view from snapshots.
+
+use crate::host::{Host, LOOT_RANGE_M};
+use crate::intent::PlayerId;
+use solvane_rules::data::{Attr, Rarity};
+use solvane_rules::fight::UnitId;
+use solvane_rules::inventory::{coin_text, ItemId, Loc, Stack, Thing, PAPERDOLL};
+use solvane_rules::items::{ItemStat, Slot};
+use solvane_rules::loot::Item;
+use solvane_rules::quests::{Wanted, QUEST_KIND};
+use solvane_rules::Rules;
+
+/// Chapter 06 nameplate colours (sRGB) by rarity.
+pub fn rarity_rgb(r: Rarity) -> [u8; 3] {
+    match r {
+        Rarity::Common => [0xD8, 0xD4, 0xCC],
+        Rarity::Uncommon => [0x6F, 0xB5, 0x6E],
+        Rarity::Rare => [0x5D, 0x9C, 0xEC],
+        Rarity::Exquisite => [0xB3, 0x7F, 0xEB],
+        Rarity::Mythic => [0xE6, 0xA8, 0x32],
+    }
+}
+
+pub fn rarity_name(r: Rarity) -> &'static str {
+    match r {
+        Rarity::Common => "Common",
+        Rarity::Uncommon => "Uncommon",
+        Rarity::Rare => "Rare",
+        Rarity::Exquisite => "Exquisite",
+        Rarity::Mythic => "Mythic",
+    }
+}
+
+/// The paperdoll's labels, by paperdoll index.
+pub fn slot_label(i: usize) -> &'static str {
+    match PAPERDOLL.get(i) {
+        Some(Slot::MainHand) => "Main hand",
+        Some(Slot::OffHand) => "Off hand",
+        Some(Slot::Ranged) => "Ranged",
+        Some(Slot::Head) => "Head",
+        Some(Slot::Shoulders) => "Shoulders",
+        Some(Slot::Chest) => "Chest",
+        Some(Slot::Wrists) => "Wrists",
+        Some(Slot::Hands) => "Hands",
+        Some(Slot::Waist) => "Waist",
+        Some(Slot::Legs) => "Legs",
+        Some(Slot::Feet) => "Feet",
+        Some(Slot::Neck) => "Neck",
+        Some(Slot::Ring) => "Ring",
+        Some(Slot::Trinket) => "Trinket",
+        Some(Slot::Cloak) => "Cloak",
+        Some(Slot::LightSource) => "Light",
+        Some(Slot::ClassFocus) => "Focus",
+        Some(Slot::MountTack) => "Tack",
+        _ => "",
+    }
+}
+
+pub(crate) fn slot_kind(s: Slot) -> &'static str {
+    match s {
+        Slot::TwoHand => "Two hands",
+        Slot::Ring => "Finger",
+        other => slot_label(PAPERDOLL.iter().position(|p| *p == other).unwrap_or(99)),
+    }
+}
+
+/// One line of a tooltip and its palette style (`tip`, `quiet`, `good`, `bad`).
+pub type Line = (String, &'static str);
+
+/// A thing as the screens show it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Card {
+    pub id: ItemId,
+    pub name: String,
+    /// Item base (its icon is named after it), or the goods id.
+    pub icon: String,
+    pub rarity: Option<Rarity>,
+    pub count: u32,
+    /// The tooltip, compared with what is worn in its slot.
+    pub lines: Vec<Line>,
+    /// Better than what is worn and usable now.
+    pub upgrade: bool,
+    /// Where it can be worn (a paperdoll index), for highlighting slots while dragged.
+    pub wear: Vec<u8>,
+    pub broken: bool,
+    /// A quest takes it (one under way, or one not taken yet): marked, so
+    /// the player thinks of its giver before selling it.
+    pub quest: bool,
+}
+
+/// The inventory screen.
+#[derive(Clone, Debug, PartialEq)]
+pub struct InventoryView {
+    pub name: String,
+    pub subtitle: String,
+    /// Paperdoll index -> what is worn there.
+    pub worn: Vec<Option<Card>>,
+    /// Carrying cells in order (satchel, then bags).
+    pub cells: Vec<(Loc, Option<Card>)>,
+    pub coin: String,
+    /// The character sheet: (name, value) pairs, in order.
+    pub stats: Vec<(String, String)>,
+    /// Loot within reach.
+    pub loot: Option<LootView>,
+}
+
+/// The loot window of one corpse.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LootView {
+    pub corpse: u32,
+    pub title: String,
+    pub things: Vec<Card>,
+}
+
+fn pct_name(name: &str) -> (bool, &str) {
+    match name.strip_suffix(" %") {
+        Some(n) => (true, n),
+        None => (false, name),
+    }
+}
+
+pub(crate) fn stat_line(rules: &Rules, s: ItemStat, v: f32) -> String {
+    let def = &rules.items.stats[&s];
+    let (pct, name) = pct_name(&def.name);
+    let num = if def.decimals == 0 {
+        format!("{v:.0}")
+    } else {
+        format!("{v:.1}")
+    };
+    if pct {
+        format!("+{num}% {name}")
+    } else {
+        format!("+{num} {name}")
+    }
+}
+
+/// Tooltip lines of `item` for a wearer of `class` at `level`, compared with `worn`.
+pub fn item_lines(
+    rules: &Rules,
+    item: &Item,
+    durability: f32,
+    class: &str,
+    level: u32,
+    worn: Option<&Item>,
+) -> Vec<Line> {
+    let mut out: Vec<Line> = vec![];
+    let base = rules.base(&item.base).ok();
+    let mut head = format!("{} · {}", rarity_name(item.rarity), slot_kind(item.slot));
+    if let Some(b) = base {
+        if let Some(w) = b.armor_weight {
+            head += &format!(" · {w:?}");
+        } else if b.weapon.is_some() || b.shield.is_some() {
+            head += &format!(" · {}", capital(&b.kind));
+        }
+    }
+    out.push((head, "quiet"));
+    if let Some(w) = &item.weapon {
+        out.push((
+            format!("{:.0}–{:.0} damage · {:.1} s", w.min, w.max, w.delay),
+            "tip",
+        ));
+        out.push((format!("{:.1} damage per second", w.dps), "tip"));
+    }
+    if item.armor > 0.0 {
+        out.push((format!("{:.0} armour", item.armor), "tip"));
+    }
+    // A shield's size: how often it blocks next to a kite shield (said only when it differs).
+    let size = item.block / 0.18 - 1.0;
+    if item.block > 0.0 && size.abs() >= 0.05 {
+        let (pct, how) = (size.abs() * 100.0, if size > 0.0 { "more" } else { "less" });
+        out.push((
+            format!("Blocks {pct:.0}% {how} often than a kite shield"),
+            "quiet",
+        ));
+    }
+    for (s, v) in &item.stats {
+        out.push((stat_line(rules, *s, *v), "tip"));
+        // An attribute is worth something different to every class: say what, for this one.
+        if let Some(w) = worth_text(rules, class, level, *s, *v) {
+            out.push((w, "quiet"));
+        }
+    }
+    // A weapon the class is less practised with hits weaker (fixed class skills).
+    if let Some(b) = base.filter(|b| b.weapon.is_some()) {
+        if let Some(sk) = rules.progression.skills.weapon_skill(Some(&b.kind)) {
+            let v = rules
+                .class(class)
+                .ok()
+                .and_then(|c| c.skills.get(sk).copied());
+            if let Some(v) = v.filter(|v| *v > 0.0 && *v < 1.0) {
+                let name = rules
+                    .progression
+                    .skills
+                    .list
+                    .iter()
+                    .find(|x| x.id == sk)
+                    .map_or(sk, |x| x.name.as_str());
+                out.push((format!("Your skill: {name} ×{v:.2}"), "quiet"));
+            }
+        }
+    }
+    if let Some(a) = &item.aspect {
+        let name = rules
+            .loot
+            .aspects
+            .iter()
+            .find(|x| &x.id == a)
+            .map_or(a.as_str(), |x| x.name.as_str());
+        out.push((format!("Aspect: {name}"), "good"));
+    }
+    if item.magic {
+        out.push(("Silvered: bites spirits and outsiders".into(), "quiet"));
+    }
+    let max = rules.items.durability.max;
+    if durability < max {
+        let st = if durability <= rules.items.durability.broken_at {
+            "bad"
+        } else {
+            "quiet"
+        };
+        out.push((format!("Durability {durability:.0} / {max:.0}"), st));
+    }
+    if let Some(b) = base {
+        if !rules.can_use(class, b).unwrap_or(false) {
+            out.push(("Your class cannot use this".into(), "bad"));
+        }
+    }
+    if item.required_level > 1 {
+        let st = if item.required_level > level {
+            "bad"
+        } else {
+            "quiet"
+        };
+        out.push((format!("Requires level {}", item.required_level), st));
+    }
+    let sells = (item.value as f32 * rules.economy.sell_ratio).round() as u64;
+    out.push((format!("Sells for {}", coin_text(sells.max(1))), "quiet"));
+    if let Some(w) = worn {
+        if w != item {
+            out.push(("Compared with what you wear:".into(), "quiet"));
+            let mut diffs: Vec<(String, f32, bool)> = vec![];
+            let dps = |i: &Item| i.weapon.as_ref().map_or(0.0, |w| w.dps);
+            diffs.push(("damage per second".into(), dps(item) - dps(w), true));
+            diffs.push(("armour".into(), item.armor - w.armor, false));
+            let mut keys: Vec<ItemStat> =
+                item.stats.keys().chain(w.stats.keys()).copied().collect();
+            keys.sort();
+            keys.dedup();
+            for k in keys {
+                let d = item.stats.get(&k).copied().unwrap_or(0.0)
+                    - w.stats.get(&k).copied().unwrap_or(0.0);
+                let (_, name) = pct_name(&rules.items.stats[&k].name);
+                diffs.push((name.to_string(), d, rules.items.stats[&k].decimals > 0));
+            }
+            for (name, d, frac) in diffs {
+                if d.abs() < 0.05 {
+                    continue;
+                }
+                let n = if frac {
+                    format!("{:+.1}", d)
+                } else {
+                    format!("{:+.0}", d)
+                };
+                if n == "+0" || n == "-0" {
+                    continue;
+                }
+                out.push((format!("{n} {name}"), if d > 0.0 { "good" } else { "bad" }));
+            }
+        }
+    }
+    out
+}
+
+/// "  for you: +150 health, +8 attack power" for an attribute line.
+fn worth_text(rules: &Rules, class: &str, level: u32, s: ItemStat, v: f32) -> Option<String> {
+    let attr = match s {
+        ItemStat::Str => Attr::Str,
+        ItemStat::Dex => Attr::Dex,
+        ItemStat::Res => Attr::Res,
+        _ => return None,
+    };
+    let parts: Vec<String> = rules
+        .attribute_worth(class, level, attr, v)
+        .ok()?
+        .into_iter()
+        .filter(|(_, x)| x.abs() >= 0.0005)
+        .map(|(d, x)| {
+            if d.is_fraction() {
+                format!("+{:.1}% {}", x * 100.0, d.name())
+            } else {
+                format!("+{x:.0} {}", d.name())
+            }
+        })
+        .filter(|t| !t.starts_with("+0 ") && !t.starts_with("+0.0%"))
+        .collect();
+    (!parts.is_empty()).then(|| format!("  for you: {}", parts.join(", ")))
+}
+
+fn capital(s: &str) -> String {
+    let mut c = s.chars();
+    match c.next() {
+        Some(f) => f.to_uppercase().chain(c).collect(),
+        None => String::new(),
+    }
+}
+
+/// Paperdoll indices where `slot` can be worn.
+pub fn wear_indices(rules: &Rules, class: &str, slot: Slot) -> Vec<u8> {
+    let dual = rules
+        .items
+        .class_use
+        .get(class)
+        .is_some_and(|c| c.dual_wield);
+    PAPERDOLL
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| match (slot, **p) {
+            (Slot::TwoHand, Slot::MainHand) => true,
+            (Slot::MainHand, Slot::OffHand) => dual,
+            (a, b) => a == b,
+        })
+        .map(|(i, _)| i as u8)
+        .collect()
+}
+
+fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
+    let rules = host.rules();
+    let inv = host.inventory(who)?;
+    let (class, level) = (&inv.owner.class, inv.owner.level);
+    Some(match &s.thing {
+        Thing::Gear(item) => {
+            let worn_here = wear_indices(rules, class, item.slot)
+                .into_iter()
+                .filter_map(|i| inv.worn_at(i))
+                .find(|w| w.id != s.id)
+                .and_then(|w| w.thing.gear());
+            let is_worn = inv.find(s.id).is_some_and(|l| matches!(l, Loc::Worn(_)));
+            Card {
+                id: s.id,
+                name: item.name.clone(),
+                icon: item.base.clone(),
+                rarity: Some(item.rarity),
+                count: 1,
+                lines: item_lines(
+                    rules,
+                    item,
+                    s.durability,
+                    class,
+                    level,
+                    if is_worn { None } else { worn_here },
+                ),
+                upgrade,
+                wear: wear_indices(rules, class, item.slot),
+                broken: s.durability <= rules.items.durability.broken_at,
+                quest: false,
+            }
+        }
+        Thing::Goods(g) => {
+            let wanted = (host.quests().zip(host.player(who)))
+                .and_then(|(book, p)| book.wanted(&p.kit.quests, g));
+            let only_quest = g.kind == QUEST_KIND;
+            let mut lines: Vec<Line> = vec![];
+            if !only_quest {
+                lines.push((capital(&g.kind), "quiet"));
+            }
+            match &wanted {
+                Some(Wanted::Now { title, have, need }) => {
+                    lines.push((format!("Quest item: {title} ({have}/{need})"), "gold"));
+                }
+                Some(Wanted::Someone) => {
+                    lines.push(("Quest item: someone is asking for these".into(), "gold"));
+                    lines.push(("Ask around before you sell them".into(), "quiet"));
+                }
+                None if only_quest => lines.push(("Quest item".into(), "gold")),
+                None => {}
+            }
+            lines.push(if only_quest {
+                ("No vendor buys this".into(), "quiet")
+            } else {
+                let sells = (g.value as f32 * rules.economy.sell_ratio).round() as u64;
+                (format!("Sells for {}", coin_text(sells.max(1))), "quiet")
+            });
+            Card {
+                id: s.id,
+                name: g.name.clone(),
+                icon: g.id.clone(),
+                rarity: None,
+                count: s.count,
+                lines,
+                upgrade: false,
+                wear: vec![],
+                broken: false,
+                quest: wanted.is_some() || only_quest,
+            }
+        }
+        Thing::Bag(b) => Card {
+            id: s.id,
+            name: b.name.clone(),
+            icon: "bag".into(),
+            rarity: b.rarity,
+            count: 1,
+            lines: vec![(format!("Bag · {} slots", b.slots), "quiet")],
+            upgrade: false,
+            wear: vec![],
+            broken: false,
+            quest: false,
+        },
+    })
+}
+
+/// The character sheet from the player's fight sheet (what they really fight with).
+fn sheet_stats(host: &Host, who: PlayerId) -> Vec<(String, String)> {
+    let Some(p) = host.player(who) else {
+        return vec![];
+    };
+    let f = host.fight();
+    let s = f.unit(p.unit).sheet();
+    let c = &host.rules().combat;
+    let mitigation = s.armor / (s.armor + c.armor_c + c.armor_l * s.level as f32);
+    let mut out = vec![];
+    for (a, n) in [
+        (Attr::Str, "Strength"),
+        (Attr::Dex, "Dexterity"),
+        (Attr::Res, "Resonance"),
+    ] {
+        out.push((
+            n.to_string(),
+            format!("{:.0}", s.attrs.get(&a).copied().unwrap_or(0.0)),
+        ));
+    }
+    out.push(("Health".into(), format!("{:.0}", f.max_hp(p.unit))));
+    out.push((
+        "Armour".into(),
+        format!("{:.0} ({:.0}%)", s.armor, mitigation * 100.0),
+    ));
+    out.push(("Weapon DPS".into(), format!("{:.1}", s.weapon_dps)));
+    if s.attack_power > 0.0 {
+        out.push(("Attack power".into(), format!("{:.0}", s.attack_power)));
+    }
+    if s.spell_power > 0.0 {
+        out.push(("Spell power".into(), format!("{:.0}", s.spell_power)));
+    }
+    out.push(("Critical".into(), format!("{:.1}%", s.crit * 100.0)));
+    out.push(("Dodge".into(), format!("{:.1}%", s.dodge * 100.0)));
+    if s.parry > 0.0 {
+        out.push(("Parry".into(), format!("{:.1}%", s.parry * 100.0)));
+    }
+    if s.block > 0.0 {
+        out.push(("Block".into(), format!("{:.1}%", s.block * 100.0)));
+    }
+    out
+}
+
+/// The inventory screen of `who`, with the loot window of the corpse they
+/// opened (`looting`, see [`crate::loot_click`]).
+pub fn inventory(host: &Host, who: PlayerId, looting: Option<UnitId>) -> Option<InventoryView> {
+    let rules = host.rules();
+    let p = host.player(who)?;
+    let inv = host.inventory(who)?;
+    let ups = crate::host::upgrades(rules, inv);
+    let worn = (0..PAPERDOLL.len() as u8)
+        .map(|i| inv.worn_at(i).and_then(|s| card(host, who, s, false)))
+        .collect();
+    let cells = inv
+        .cells()
+        .into_iter()
+        .map(|(l, s)| (l, s.and_then(|s| card(host, who, s, ups.contains(&l)))))
+        .collect();
+    let class = rules
+        .class(&p.kit.class)
+        .map(|c| c.name.clone())
+        .unwrap_or_default();
+    Some(InventoryView {
+        name: p.name.clone(),
+        subtitle: format!("{class} · level {}", p.kit.level),
+        worn,
+        cells,
+        coin: coin_text(inv.coin()),
+        stats: sheet_stats(host, who),
+        loot: looting.and_then(|c| loot(host, who, c)),
+    })
+}
+
+/// The loot window of `corpse`, while it holds loot for `who`.
+pub fn loot(host: &Host, who: PlayerId, corpse: UnitId) -> Option<LootView> {
+    let c = host
+        .corpses()
+        .find(|(u, c)| *u == corpse && c.owner == who)?
+        .1;
+    let rules = host.rules();
+    let inv = host.inventory(who)?;
+    let things = c
+        .things
+        .iter()
+        .enumerate()
+        .map(|(i, (t, n))| {
+            let s = Stack {
+                id: ItemId(u64::MAX - i as u64),
+                thing: t.clone(),
+                count: *n,
+                durability: rules.items.durability.max,
+            };
+            let mut cd = card(host, who, &s, false).expect("the player exists");
+            if let Thing::Gear(item) = t {
+                let worn = wear_indices(rules, &inv.owner.class, item.slot)
+                    .into_iter()
+                    .find_map(|i| inv.worn_at(i).and_then(|w| w.thing.gear()));
+                cd.lines = item_lines(
+                    rules,
+                    item,
+                    s.durability,
+                    &inv.owner.class,
+                    inv.owner.level,
+                    worn,
+                );
+            }
+            cd
+        })
+        .collect();
+    Some(LootView {
+        corpse: corpse as u32,
+        title: host.unit_name(corpse).to_string(),
+        things,
+    })
+}
+
+/// Loot can be opened within this distance.
+pub const LOOT_WINDOW_M: f32 = LOOT_RANGE_M;
+
+/// One row of a vendor's table or of the buy-back list.
+#[derive(Clone, Debug, PartialEq)]
+pub struct WareRow {
+    pub card: Card,
+    /// What it costs this player now, copper.
+    pub price: u64,
+    /// The player has the coin.
+    pub afford: bool,
+    /// The player can wear or use it (gear: class and level; others: yes).
+    pub usable: bool,
+    /// A Loom-Forged piece.
+    pub loom_forged: bool,
+}
+
+/// A cell of the player's bags in the trading window, with what a vendor pays for it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SellCell {
+    pub at: Loc,
+    pub card: Option<Card>,
+    /// What this vendor pays for the whole stack, copper (`None`: no vendor takes it).
+    pub pays: Option<u64>,
+}
+
+/// The trading window with one vendor.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TradeView {
+    /// The vendor's person id.
+    pub vendor: String,
+    pub name: String,
+    pub title: String,
+    /// They also have work or topics to talk about (a Talk button).
+    pub talk: bool,
+    /// The trade's name ("Smith").
+    pub trade: String,
+    /// What they say as the player steps up (their hail, filled in).
+    pub greeting: String,
+    /// Their people (for the portrait).
+    pub people: String,
+    /// "Valenport Merchant Senate looks upon you Kindly", if they have a faction.
+    pub standing: Option<String>,
+    /// The price modifier now (negative: better for the player).
+    pub price_mod: f32,
+    pub wares: Vec<WareRow>,
+    pub buyback: Vec<WareRow>,
+    pub cells: Vec<SellCell>,
+    pub coin: u64,
+    /// Mending everything worn costs this (`None`: this vendor does not mend).
+    pub repair_all: Option<u64>,
+    /// Hours until the table is laid out anew.
+    pub restock_in_s: f32,
+}
+
+/// Fills a hail's `{name}` and the like, and drops keyword brackets.
+fn plain_words(text: &str, host: &Host, who: PlayerId) -> String {
+    let p = host.player(who);
+    let rules = host.rules();
+    let name = p.map_or("traveller".to_string(), |p| p.name.clone());
+    let class = p
+        .and_then(|p| rules.classes.get(&p.kit.class))
+        .map_or(String::new(), |c| c.name.clone());
+    let people = p
+        .and_then(|p| rules.races.get(&p.kit.race))
+        .map_or(String::new(), |r| r.name.clone());
+    text.replace("{name}", &name)
+        .replace("{class}", &class)
+        .replace("{people}", &people)
+        .replace(['[', ']'], "")
+}
+
+/// The trading window of `who` with `vendor` (its table as last laid out:
+/// call `Host::stall` first). `None` when they cannot trade now.
+pub fn trade(host: &Host, who: PlayerId, vendor: &str) -> Option<TradeView> {
+    let rules = host.rules();
+    let counter = host.counter(who, vendor).ok()?;
+    let person = host.quests()?.person(vendor)?;
+    let inv = host.inventory(who)?;
+    let level = inv.owner.level;
+    let coin = inv.coin();
+    let stall = host.stall_now(vendor)?;
+    let usable = |t: &Thing| match t {
+        Thing::Gear(i) => {
+            i.required_level <= level
+                && rules
+                    .base(&i.base)
+                    .is_ok_and(|b| rules.can_use(&inv.owner.class, b).unwrap_or(false))
+        }
+        _ => true,
+    };
+    let row = |n: usize, thing: &Thing, count: u32, price: u64, loom: bool| {
+        let s = Stack {
+            id: ItemId(u64::MAX - 1000 - n as u64),
+            thing: thing.clone(),
+            count,
+            durability: rules.items.durability.max,
+        };
+        let mut card = card(host, who, &s, false)?;
+        // The vendor's own words on what it costs, not what it sells for.
+        card.lines.retain(|(l, _)| !l.starts_with("Sells for"));
+        Some(WareRow {
+            card,
+            price,
+            afford: price <= coin,
+            usable: usable(thing),
+            loom_forged: loom,
+        })
+    };
+    let mut wares = vec![];
+    for (i, w) in stall.wares.iter().enumerate() {
+        if w.left == Some(0) {
+            continue;
+        }
+        let value = rules.ware_value(w, level).ok()?;
+        let thing = match &w.thing {
+            Thing::Bag(_) => Thing::Bag(rules.vendor_bag(level).ok()?),
+            t => t.clone(),
+        };
+        let mut r = row(i, &thing, 1, rules.buy_price(value, 1, counter.m), w.loom_forged)?;
+        // Which ware it is on the table (sold-out ones are skipped above).
+        r.card.id = ItemId(i as u64);
+        if w.loom_forged {
+            r.card.lines.insert(1, ("Loom-Forged".into(), "gold"));
+        }
+        wares.push(r);
+    }
+    let buyback = (host.buyback(who).iter().enumerate())
+        .filter_map(|(i, s)| {
+            let mut r = row(10_000 + i, &s.thing, s.count, s.price, false)?;
+            r.card.count = s.count;
+            r.card.id = ItemId(i as u64);
+            Some(r)
+        })
+        .collect();
+    let ups = crate::host::upgrades(rules, inv);
+    let cells = inv
+        .cells()
+        .into_iter()
+        .map(|(at, s)| {
+            let card = s.and_then(|s| card(host, who, s, ups.contains(&at)));
+            let pays = s.and_then(|s| {
+                let quest = matches!(&s.thing, Thing::Goods(g) if g.kind == QUEST_KIND);
+                (!quest).then(|| rules.sell_price(s.thing.value(), s.count, counter.m))
+            });
+            SellCell { at, card, pays }
+        })
+        .collect();
+    let t = rules.trade(&counter.trade).ok()?;
+    let repair_all = t.repairs.then(|| {
+        (0..PAPERDOLL.len() as u8)
+            .map(|i| inv.repair_cost(rules, Loc::Worn(i)))
+            .sum()
+    });
+    let day_s = solvane_rules::trade::DAY_S as f32;
+    Some(TradeView {
+        vendor: vendor.to_string(),
+        name: person.name.clone(),
+        title: person.title.clone(),
+        trade: t.name.clone(),
+        greeting: plain_words(&person.hail, host, who),
+        people: person.people.clone(),
+        standing: counter.standing.map(|(_, line)| line),
+        price_mod: counter.m,
+        wares,
+        buyback,
+        cells,
+        coin,
+        repair_all,
+        restock_in_s: day_s - host.time_s() % day_s,
+        talk: host.quests().is_some_and(|b| b.has_talk(vendor)),
+    })
+}
+
+/// One side of a trade between players, as cards.
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct OfferView {
+    pub things: Vec<Card>,
+    pub coin: u64,
+    pub accepted: bool,
+}
+
+/// A bag cell in the exchange window: whether it is on the table already,
+/// and whether it may go there at all.
+#[derive(Clone, Debug, PartialEq)]
+pub struct OfferCell {
+    pub at: Loc,
+    pub card: Option<Card>,
+    /// Its place on the player's side of the table.
+    pub offered: Option<u32>,
+    pub tradable: bool,
+}
+
+/// The exchange window (trade_ui.rs, exchange mode).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ExchangeView {
+    pub other: PlayerId,
+    pub name: String,
+    pub subtitle: String,
+    /// Their people, for the portrait (`None`: the default demo character).
+    pub people: Option<String>,
+    /// The table is open (the one asked said yes).
+    pub open: bool,
+    /// This player asked (and waits for the answer).
+    pub asked: bool,
+    pub mine: OfferView,
+    pub theirs: OfferView,
+    pub cells: Vec<OfferCell>,
+    pub coin: u64,
+}
+
+/// The exchange `who` is in, laid out for the window.
+pub fn exchange(host: &Host, who: PlayerId) -> Option<ExchangeView> {
+    let rules = host.rules();
+    let x = host.exchange(who)?;
+    let me = x.side(who)?;
+    let other = x.other(who)?;
+    let them = host.player(other)?;
+    let inv = host.inventory(who)?;
+    let offer = |side: usize| {
+        let o = &x.sides[side];
+        OfferView {
+            things: (o.things.iter())
+                .filter_map(|t| {
+                    let s = Stack {
+                        id: t.id,
+                        thing: t.thing.clone(),
+                        count: t.count,
+                        durability: t.durability,
+                    };
+                    let mut c = card(host, who, &s, false)?;
+                    c.count = t.count;
+                    // What a vendor pays is no matter between players.
+                    c.lines.retain(|(l, _)| !l.starts_with("Sells for"));
+                    Some(c)
+                })
+                .collect(),
+            coin: o.coin,
+            accepted: o.accepted,
+        }
+    };
+    let cells = inv
+        .cells()
+        .into_iter()
+        .map(|(at, s)| OfferCell {
+            at,
+            card: s.and_then(|s| card(host, who, s, false)),
+            offered: s.and_then(|s| {
+                (x.sides[me].things.iter())
+                    .position(|o| o.id == s.id)
+                    .map(|i| i as u32)
+            }),
+            tradable: s.is_some_and(
+                |s| !matches!(&s.thing, Thing::Goods(g) if g.kind == QUEST_KIND),
+            ),
+        })
+        .collect();
+    let class = rules
+        .class(&them.kit.class)
+        .map(|c| c.name.clone())
+        .unwrap_or_default();
+    Some(ExchangeView {
+        other,
+        name: them.name.clone(),
+        subtitle: format!("{class} · level {}", them.kit.level),
+        people: them.look.as_ref().map(|l| l.people.clone()),
+        open: x.open,
+        asked: me == 0,
+        mine: offer(me),
+        theirs: offer(1 - me),
+        cells,
+        coin: inv.coin(),
+    })
+}
+
+/// One cell of the bank window: the vault, the Heirloom Chest or the bags.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BankCell {
+    pub at: Loc,
+    pub card: Option<Card>,
+    /// An inner-sanctum cell that takes nothing now (things in it still come out).
+    pub locked: bool,
+}
+
+/// The bank window at one banker.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BankView {
+    pub banker: String,
+    pub name: String,
+    pub title: String,
+    pub people: String,
+    pub greeting: String,
+    pub vault: Vec<BankCell>,
+    /// The vault's own cells; the rest are the inner sanctum's.
+    pub vault_slots: usize,
+    pub sanctum_open: bool,
+    /// "...opens to those who stand Warmly with the Merchant Guild".
+    pub sanctum_line: String,
+    /// Empty where the chest was not laid in (a guest on another's world).
+    pub heirloom: Vec<BankCell>,
+    pub cells: Vec<BankCell>,
+    pub coin: u64,
+}
+
+/// The bank window for `who` at `banker` (`None` if they cannot use it now).
+pub fn bank(host: &Host, who: PlayerId, banker: &str) -> Option<BankView> {
+    let rules = host.rules();
+    let door = host.bank_counter(who, banker).ok()?;
+    let person = host.quests()?.person(banker)?;
+    let inv = host.inventory(who)?;
+    let slots = rules.economy.bank.slots as usize;
+    let cell = |(at, s): (Loc, Option<&Stack>)| {
+        let locked = matches!(at, Loc::Vault(i) if i as usize >= slots) && !door.sanctum;
+        BankCell {
+            at,
+            card: s.and_then(|s| card(host, who, s, false)),
+            locked,
+        }
+    };
+    let with = door.sanctum_with.clone().unwrap_or_else(|| "the city".into());
+    Some(BankView {
+        banker: banker.to_string(),
+        name: person.name.clone(),
+        title: person.title.clone(),
+        people: person.people.clone(),
+        greeting: plain_words(&person.hail, host, who),
+        vault: inv.vault(rules).into_iter().map(cell).collect(),
+        vault_slots: slots,
+        sanctum_open: door.sanctum,
+        sanctum_line: if door.sanctum {
+            format!("The inner sanctum is open to you: you stand Warmly with {with}")
+        } else {
+            format!("The inner sanctum opens to those who stand Warmly with {with}")
+        },
+        heirloom: inv.heirloom().into_iter().map(cell).collect(),
+        cells: inv.cells().into_iter().map(cell).collect(),
+        coin: inv.coin(),
+    })
+}

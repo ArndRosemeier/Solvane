@@ -138,6 +138,9 @@ pub struct CharacterSave {
     /// The two action bars (`bars.rs`).
     #[serde(default)]
     pub bars: crate::bars::ActionBars,
+    /// What it sold to vendors lately, newest first, to buy back (`trade.rs`).
+    #[serde(default)]
+    pub buyback: Vec<crate::trade::Sold>,
 }
 
 /// A mob that is dead in a host's world, and how long until it is back.
@@ -165,6 +168,9 @@ pub struct WorldSave {
     /// Boss ids killed for good.
     #[serde(default)]
     pub bosses_killed: Vec<String>,
+    /// What was taken off vendors' tables on the day it was saved (`trade.rs`).
+    #[serde(default)]
+    pub sold_off: Vec<crate::trade::SoldOff>,
 }
 
 /// What a player picks on the creation screen.
@@ -333,6 +339,7 @@ impl Rules {
             gm: false,
             augments: Default::default(),
             bars: Default::default(),
+            buyback: vec![],
         })
     }
 }
@@ -406,6 +413,7 @@ impl WorldSave {
             clock_s: 0.0,
             dead: vec![],
             bosses_killed: vec![],
+            sold_off: vec![],
         }
     }
 

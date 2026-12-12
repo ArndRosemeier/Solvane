@@ -3110,6 +3110,8 @@ fn prepare_play(
         }
         // Camps live by the hour of the day (who sleeps, who keeps watch).
         host.set_hour(SkyClock::sky_of(&rules.world, clock_s).0);
+        // Vendors restock by the world's day (host_trade.rs).
+        host.set_clock(clock_s);
         for _ in 0..sim_steps {
             world.begin_sim_step();
             host.tick();

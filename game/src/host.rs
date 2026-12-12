@@ -752,6 +752,8 @@ pub struct Host {
     /// hour of the day its people live by (host_life.rs).
     camp_spots: Vec<Vec<Spot>>,
     hour: f32,
+    /// The world clock, seconds of world time (host_trade.rs `set_clock`).
+    clock_s: f64,
     /// The camps that walk a route, by camp index (host_patrol.rs).
     patrols: BTreeMap<usize, PatrolWalk>,
     /// Where feet can go (walls block); None walks straight.
@@ -850,6 +852,7 @@ impl Host {
             camp_spots: vec![],
             patrols: BTreeMap::new(),
             hour: 12.0,
+            clock_s: 0.0,
             walk: None,
             respawned: vec![],
             corpses: BTreeMap::new(),
