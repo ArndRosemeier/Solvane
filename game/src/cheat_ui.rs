@@ -183,7 +183,7 @@ impl CheatUi {
     fn read_hitch_log(&mut self) {
         let path = self.hitch_path.clone();
         let (tx, rx) = channel();
-        std::thread::spawn(move || {
+        engine::parallel::spawn_background("cheat menu log", move || {
             crate::glog!("solvane: cheat menu reads {}", path.display());
             let lines = match std::fs::read(&path) {
                 Ok(bytes) => {
@@ -201,7 +201,8 @@ impl CheatUi {
                 Err(e) => vec![format!("cannot read {}: {e}", path.display())],
             };
             let _ = tx.send(lines);
-        });
+        })
+        .expect("start the cheat menu log thread");
         self.hitch_wait = Some(rx);
     }
 
@@ -334,6 +335,9 @@ impl CheatUi {
                 };
                 if b("kill", 6.0, &kill, ButtonKind::Danger, v.target.is_some()) {
                     pick = Some(CheatPick::Cheat(Cheat::KillTarget));
+                }
+                if b("die", 7.0, "Die (try death and the gravestone)", ButtonKind::Danger, true) {
+                    pick = Some(CheatPick::Cheat(Cheat::Die));
                 }
                 // Level.
                 let cap = v.level_cap.max(1) as f32;

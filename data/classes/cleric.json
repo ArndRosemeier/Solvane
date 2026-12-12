@@ -454,8 +454,13 @@
       "cooldown": 30,
       "target": "self",
       "spell": true,
-      "effects": {},
-      "sim_unsupported": "resurrection: there is no fallen ally in a 1v1 fight"
+      "effects": {
+        "resurrect": {
+          "range": 30,
+          "debt_back": 0.96,
+          "health": 0.5
+        }
+      }
     },
     {
       "id": "sanctuary_of_the_dawn",

@@ -76,6 +76,13 @@ pub struct Person {
     /// to them opens their wares.
     #[serde(default)]
     pub trade: Option<String>,
+    /// The town service they give, if any (`services.json` kinds:
+    /// innkeeper, grave_keeper, banker, trainer).
+    #[serde(default)]
+    pub serves: Option<String>,
+    /// For a guild master: the hall they keep (`services.json` halls).
+    #[serde(default)]
+    pub hall: Option<String>,
     /// What they say when hailed; `[keywords]` lead on.
     pub hail: String,
     /// What they say to each keyword (lower case).
@@ -470,6 +477,19 @@ impl QuestBook {
                 rules
                     .trade(t)
                     .map_err(|e| LoadError(format!("person `{}`: {}", p.id, e.0)))?;
+            }
+            if let Some(s) = &p.serves {
+                rules
+                    .service(s)
+                    .map_err(|e| LoadError(format!("person `{}`: {}", p.id, e.0)))?;
+            }
+            match (p.serves.as_deref(), &p.hall) {
+                (Some("trainer"), Some(h)) if rules.services.halls.contains_key(h) => {}
+                (Some("trainer"), _) => {
+                    return err(format!("person `{}`: a trainer needs a `hall` of services.json", p.id));
+                }
+                (_, Some(_)) => return err(format!("person `{}`: only a trainer keeps a hall", p.id)),
+                _ => {}
             }
             if let Some(f) = &p.faction {
                 rules

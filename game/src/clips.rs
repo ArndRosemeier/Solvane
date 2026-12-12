@@ -201,9 +201,7 @@ impl ClipBook {
     }
 
     fn load_path(path: &Path) -> Result<ClipBook, ClipError> {
-        let text = std::fs::read_to_string(path)
-            .map_err(|e| ClipError(format!("{}: {e}", path.display())))?;
-        serde_json::from_str(&text).map_err(|e| ClipError(format!("{}: {e}", path.display())))
+        crate::data_file::read_json(path).map_err(ClipError)
     }
 
     /// The clips of a slot for a weapon style: the style's own, else the shared ones.

@@ -86,7 +86,7 @@ impl HubConfig {
 }
 
 fn env(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|v| !v.trim().is_empty())
+    engine::env::text(name)
 }
 
 /// A connection to an in-memory relay, for tests and demos.

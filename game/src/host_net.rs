@@ -888,6 +888,7 @@ fn avatar_from_net(a: &AvatarNet, unit: UnitId, feet: [f32; 3], yaw_deg: f32) ->
         respec: a.respec.clone(),
         buyback: a.buyback.clone(),
         exchange: a.exchange.clone(),
+        raising: None,
     }
 }
 

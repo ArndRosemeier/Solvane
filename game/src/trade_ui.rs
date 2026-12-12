@@ -33,6 +33,8 @@ const CELL_KEY: u64 = 20_000;
 
 #[path = "exchange_ui.rs"]
 mod exchange_ui;
+#[path = "bank_ui.rs"]
+mod bank_ui;
 pub use exchange_ui::exchange_line;
 
 fn rgb32(c: [u8; 3]) -> Color32 {
@@ -72,6 +74,10 @@ pub struct TradeUi {
     pub key: String,
     /// The exchange's coin fields: gold, silver, copper as typed.
     coin_text: [String; 3],
+    /// The banker whose vaults are open (bank_ui.rs), and which shows:
+    /// the vault (false) or the Heirloom Chest (true).
+    bank: Option<String>,
+    heirloom_tab: bool,
 }
 
 impl TradeUi {
@@ -97,6 +103,8 @@ impl TradeUi {
             notes: vec![],
             key: "F".into(),
             coin_text: Default::default(),
+            bank: None,
+            heirloom_tab: false,
         })
     }
 

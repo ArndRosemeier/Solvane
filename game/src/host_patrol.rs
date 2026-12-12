@@ -280,13 +280,9 @@ impl Host {
 
     fn patrol_roll(&self, p: &mut PatrolWalk) -> f32 {
         p.rolls = p.rolls.wrapping_add(1);
-        let mut x = self.seed ^ (p.rolls as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0xA5A5_5A5A;
-        x ^= x >> 30;
-        x = x.wrapping_mul(0xBF58_476D_1CE4_E5B9);
-        x ^= x >> 27;
-        x = x.wrapping_mul(0x94D0_49BB_1331_11EB);
-        x ^= x >> 31;
-        (x >> 40) as f32 / (1u64 << 24) as f32
+        engine::rng::unit_of_u64(engine::rng::mix64(
+            self.seed ^ (p.rolls as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0xA5A5_5A5A,
+        ))
     }
 }
 

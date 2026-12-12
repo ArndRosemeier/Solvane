@@ -439,6 +439,9 @@
     },
     "form": {
       "note": "Wildshape, Lich Form, Heartwood: one form at a time, the newer replaces the older."
+    },
+    "food": {
+      "note": "Well-Fed from an inn's meal (services.json): one meal at a time, the newer replaces the older."
     }
   },
   "aoe": {
