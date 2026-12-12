@@ -391,16 +391,20 @@ mod tests {
     }
 
     #[test]
-    fn leaving_the_showroom_preserves_the_players_occlusion_settings() {
+    fn showroom_keeps_scene_occlusion_in_both_views() {
         let mut world = World::new();
         let mut room = Showroom::default();
         for setting in [Some(AmbientOcclusion::new(0.7, 0.6).unwrap()), None] {
             world.set_ambient_occlusion(setting);
-            room.portrait_lighting(&mut world);
-            room.portrait_lighting(&mut world);
-            assert_eq!(world.ambient_occlusion(), None);
-            room.restore_lighting(&mut world);
-            assert_eq!(world.ambient_occlusion(), setting);
+            for (time, zoom) in [(0.0, 0.0), (1.0, 1.0), (2.0, 0.0)] {
+                room.camera(&mut world, time, zoom);
+                assert_eq!(world.ambient_occlusion(), setting);
+            }
+        }
+        // The original override ran in Front::frame, outside the camera.
+        // Lighting belongs to the scene even while the creator is open.
+        for source in [include_str!("../front.rs"), include_str!("../scrying.rs")] {
+            assert!(!source.contains("set_ambient_occlusion"));
         }
     }
 
