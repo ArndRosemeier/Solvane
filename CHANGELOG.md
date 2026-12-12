@@ -2,10 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.298 (2026-12-12)
+## 0.299 (2026-12-12)
 - **Character creation** now opens on a portrait. Switch between Face and Body, turn with a drag and zoom with the wheel or the on-screen controls. Four groups expose all 22 face sliders, with a reset for each group. Choose eye colour, use the whole hair and skin palettes, or undo a roll.
 - **Five builds** give a starting point for adjusting shoulders, chest, waist, hips and thighs independently of height. Clothes and armour follow the build, including on co-op characters. Existing saves keep their proportions.
 - **Avatar materials** add local complexion colour, softer highlights, round or slit irises, groom shading and woven, leather and metal finishes. Each people has its own tunic colours.
+
+## 0.298 (2026-12-12)
+- **The last small copies of the same random numbers** (dedup sweep, Arnd: "please sweep those too"). The sound-variant and music pickers each carried their own xorshift64* (3 copies) and the loading tunnel and portal doorways the same 0..1 hash (2 copies); they now share `game/src/rng.rs` (`xorshift64_star`, `hash_unit32`), with a test pinning the numbers. Bit-identical: every pick and pattern stays where it was. The rift hash and the named-mob roll use other constants and stay their own.
 
 ## 0.297 (2026-12-12)
 - **UI clicks never get lost, and every window is one kind of thing** (Arnd: cheat menu buttons sometimes dead, "a modal concept that is used everywhere"). The cause was in Engine: each skin click area was an egui Area named by its slot number in the frame, so a HUD part appearing or vanishing (target ring, hotbar, a tooltip) shifted the numbers and an old, stale area sat over the cheat menu's buttons and took the click (a test lost 162 of 200 clicks). Engine 0.296 replaces that with one input router: press, release, drag, drop, right click, wheel and Escape go to what is drawn on top, by drawing order, and `ui.window` gives every window a floor that keeps clicks and the wheel from the world, an optional modal dim, the round close button and Escape (topmost window first, then the game). Every Solvane window now uses it: cheat menu, pause and options (modal), inventory, loot, trade, player trade, bank, services, death, action bars, augments, quest talk and journal, wonders, world map, gate, place menu. The click-rule test refuses raw Escape, raw button reads and hand-made `.block(` floors (pockets.rs, neon's, still to move: issue #253).

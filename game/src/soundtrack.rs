@@ -582,11 +582,7 @@ impl Director {
     }
 
     fn chance(&mut self) -> f32 {
-        // xorshift64*: enough for picking a piece.
-        self.rng ^= self.rng >> 12;
-        self.rng ^= self.rng << 25;
-        self.rng ^= self.rng >> 27;
-        ((self.rng.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 40) as f32) / (1u64 << 24) as f32
+        engine::rng::unit_of_u64(crate::rng::xorshift64_star(&mut self.rng))
     }
 
     /// The next piece from `lists`: the first list with a piece not begun in
@@ -1115,11 +1111,7 @@ impl TravelSong {
         let others: Vec<usize> = (pieces.iter().copied())
             .filter(|i| Some(*i) != self.last || pieces.len() == 1)
             .collect();
-        // xorshift64*, as the director's.
-        self.rng ^= self.rng >> 12;
-        self.rng ^= self.rng << 25;
-        self.rng ^= self.rng >> 27;
-        let k = (self.rng.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 33) as usize % others.len();
+        let k = (crate::rng::xorshift64_star(&mut self.rng) >> 33) as usize % others.len();
         let track = others[k];
         self.last = Some(track);
         let path = self.rules.file(&self.root, track);
