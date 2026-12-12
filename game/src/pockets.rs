@@ -84,31 +84,28 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("gnoll_totem", "gnoll/totem.glb"),
 ];
 
-/// Translucent Fresnel glass shader for Star-Glass Thicket shards: crisp
-/// sunlit specular glints, ultra-low roughness, strong rim Fresnel reflection,
-/// and smoky-silver/pale-violet volcanic glass clarity (NO matte lilac look).
-const STAR_GLASS_WGSL: &str = r#"
-fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
+/// Smoky amethyst glass for the Star-Glass Thicket shards: a dark, see-through
+/// body, a silver Fresnel rim and sharp sun glints. A bright body (the first
+/// version) read as opaque white plastic in the calibration shots.
+const STAR_GLASS_WGSL: &str = r#"fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
     var o = base;
     let n = normalize(m.normal);
     let v = normalize(m.view_dir);
-    let ndv = clamp(dot(n, v), 0.0, 1.0);
-    let fresnel = pow(1.0 - ndv, 3.6);
-    // Crisp afternoon sun vector for sharp facet specular glints.
+    let ndv = clamp(abs(dot(n, v)), 0.0, 1.0);
+    let fresnel = pow(1.0 - ndv, 4.0);
+    // Smoky glass: a dark, see-through violet-grey body that lets the ground
+    // show through, a silver rim where the faces turn away, and small sharp
+    // glints. Bright bodies read as white plastic, not glass.
+    let body = mix(vec3<f32>(0.20, 0.15, 0.30), base.color.rgb * vec3<f32>(0.62, 0.52, 0.82), 0.4);
+    let rim = vec3<f32>(0.78, 0.82, 0.92);
+    o.color = vec4<f32>(mix(body, rim, fresnel * 0.6), 0.46 + fresnel * 0.42);
+    o.roughness = 0.04;
+    o.metallic = 0.0;
     let sun = normalize(vec3<f32>(-0.56, 0.58, 0.59));
     let h = normalize(sun + v);
-    let ndh = clamp(dot(n, h), 0.0, 1.0);
-    let spec_sharp = pow(ndh, 96.0);
-    let facet_noise = fract(sin(dot(floor(m.world_pos * 18.0), vec3<f32>(12.9898, 78.233, 37.719))) * 43758.5453);
-    let sparkle = pow(ndh, 32.0) * smoothstep(0.62, 0.96, facet_noise);
-    // Clear smoky-silver / subtle pale-violet volcanic glass core + bright silver Fresnel rim.
-    let glass_core = mix(vec3<f32>(0.24, 0.25, 0.31), vec3<f32>(0.78, 0.84, 0.96), fresnel);
-    o.color = vec4<f32>(mix(base.color.rgb * 0.45 + glass_core * 0.55, vec3<f32>(0.92, 0.95, 1.0), fresnel * 0.72), clamp(0.42 + fresnel * 0.48, 0.38, 0.92));
-    o.roughness = 0.045;
-    o.metallic = 0.14;
-    let rim_glint = vec3<f32>(0.75, 0.84, 1.0) * fresnel * 0.42;
-    let sun_glint = vec3<f32>(1.0, 0.97, 0.90) * (spec_sharp * 2.4 + sparkle * 1.45);
-    o.emission = rim_glint + sun_glint;
+    let ndh = clamp(abs(dot(n, h)), 0.0, 1.0);
+    let glint = pow(ndh, 120.0) * 4.0;
+    o.emission = vec3<f32>(1.0, 0.97, 0.92) * glint + vec3<f32>(0.10, 0.08, 0.16) * fresnel;
     return o;
 }
 "#;
@@ -1826,8 +1823,10 @@ fn spawn_crown_scar(
 
     // 3. Raw broken crater walls: jagged `granite_slab` strata ledges jutting from
     //    the steep inner crater wall + sharp-faceted outer rim crags & wet shore blocks.
-    let rim_tint = rgb(166, 160, 152);
-    let strata_tint = rgb(148, 144, 138);
+    // Tints stay light: the granite set already carries its grey, and a dark
+    // tint multiplied into it turned the rim and the strata ledges near black.
+    let rim_tint = rgb(226, 220, 210);
+    let strata_tint = rgb(212, 204, 192);
     for i in 0..22 {
         let a = i as f32 * TAU / 22.0 + rng.range([-0.08, 0.08]);
         let rad = r * rng.range([0.46, 0.64]);
@@ -1883,7 +1882,7 @@ fn spawn_crown_scar(
             Place::new(x, y - 0.18 * s, z)
                 .with_yaw_deg(rng.range([0.0, 360.0]))
                 .with_scale(s)
-                .with_tint(rgb(132, 134, 134)),
+                .with_tint(rgb(196, 198, 194)),
         );
     }
 
@@ -2033,19 +2032,21 @@ fn spawn_steaming_terraces(
         // Dense sunlit rising geothermal steam particles over every steaming basin.
         if b.steam {
             let steam = ParticleEmitter::new(Vec3::new(center[0], b.water_y + 0.45, center[1]))
-                .with_rate(36.0)
+                // Thin wisps that spread as they rise: dense, opaque orbs read as
+                // glowing cotton balls over the pools.
+                .with_rate(20.0)
                 .with_shape(ParticleShape::Sphere)
-                .with_spread(Vec3::new(b.radii[0] * 0.56, 0.85, b.radii[1] * 0.56))
-                .with_velocity(Vec3::new(0.18, 1.15, 0.12))
-                .with_velocity_jitter(Vec3::new(0.28, 0.28, 0.28))
-                .with_silhouette(ParticleSilhouette::SoftOrb)
+                .with_spread(Vec3::new(b.radii[0] * 0.56, 0.35, b.radii[1] * 0.56))
+                .with_velocity(Vec3::new(0.18, 0.85, 0.12))
+                .with_velocity_jitter(Vec3::new(0.22, 0.2, 0.22))
+                .with_silhouette(ParticleSilhouette::SmokeCloud)
                 .with_blend(ParticleBlend::Alpha)
-                .with_color(Color::rgba(248, 250, 252, 188))
-                .with_secondary_color(Color::rgba(232, 238, 244, 28))
-                .with_size(2.15)
+                .with_color(Color::rgba(236, 240, 244, 58))
+                .with_secondary_color(Color::rgba(226, 232, 238, 10))
+                .with_size(1.4)
                 .with_size_variation(0.45)
-                .with_size_over_life(SizeOverLife::FadeInOut)
-                .with_lifetime(4.8)
+                .with_size_over_life(SizeOverLife::Expand)
+                .with_lifetime(5.5)
                 .with_drag(0.28);
             world.particles_mut().start(steam)?;
         }
@@ -2302,7 +2303,10 @@ fn spawn_pale_rot_grove(
                 "spider_web_span",
                 Place::new(mid[0], mid_y, mid[1])
                     .with_yaw_deg(yaw)
-                    .with_stretch(Vec3::new((span * 0.92) / 3.0, rng.range([0.95, 1.25]), 1.0)),
+                    .with_stretch(Vec3::new((span * 0.92) / 3.0, rng.range([0.95, 1.25]), 1.0))
+                    // Muted: at full white the stretched silk veils read as bunting
+                    // in the shots, not as old webs in a dim hollow.
+                    .with_tint(rgb(168, 170, 164)),
             );
         }
         if i % 3 == 1 {
@@ -3102,10 +3106,15 @@ fn spawn_wildfire_scar(
     // 5. Dense, sunlit drifts of vivid magenta `plant_fireweed_drift.glb` (the
     //    pocket's signature color note!) along sunlit ash margins, beside charred
     //    split logs, and framing the foreground warning post.
-    for i in 0..42 {
-        let side = if i % 2 == 0 { 1.0 } else { -1.0 };
-        let lx = side * rng.range([r * 0.24, r * 0.88]);
-        let lz = -long_r * 0.72 + (i as f32 / 41.0) * long_r * 1.44 + rng.range([-2.2, 2.2]);
+    // Drifts, not single stems: 32 clumps of three along both margins.
+    for i in 0..96 {
+        let clump = i / 3;
+        let side = if clump % 2 == 0 { 1.0 } else { -1.0 };
+        let mut crng = Rng::new(p.spec.seed ^ (0xF17E_0000 + clump as u64));
+        let lx = side * crng.range([r * 0.22, r * 0.92]) + rng.range([-1.3, 1.3]);
+        let lz = -long_r * 0.76 + (clump as f32 / 31.0) * long_r * 1.52
+            + crng.range([-2.2, 2.2])
+            + rng.range([-1.3, 1.3]);
         let pt = p.world_xz(lx, lz);
         let y = height(pt[0], pt[1]);
         batch.prop(

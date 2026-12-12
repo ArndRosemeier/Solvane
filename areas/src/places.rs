@@ -2114,8 +2114,9 @@ impl ResolvedHabitatPocket {
             let s = rng.range([1.65, 2.20]);
             let stretch = [s * 1.18, s * 1.22, s * 1.06];
             let sink_frac = 0.22;
-            // RockShape::Block is roughly ~1.8 m tall at unit scale.
-            let top_offset_y = stretch[1] * (1.55 - sink_frac);
+            // Engine's RockShape::Block stands 1.21..1.48 m at unit scale (measured
+            // over seeds 0..12); the low end keeps a perch on the stone, not above it.
+            let top_offset_y = stretch[1] * (1.3 - sink_frac);
             out.push(TorRockSpec {
                 at,
                 shape: "block",
@@ -2150,7 +2151,9 @@ impl ResolvedHabitatPocket {
                 rng.range([1.50, 2.10])
             };
             let stretch = [s * 1.38, s * 1.12, s * 1.15];
-            let top_offset_y = lift_y + stretch[1] * 1.05;
+            // A RockShape::Slab stands 0.60..0.75 m at unit scale (measured):
+            // 1.05 hung nests and perched mobs about a metre in the air.
+            let top_offset_y = lift_y + stretch[1] * 0.62;
             out.push(TorRockSpec {
                 at,
                 shape: "slab",
@@ -2267,7 +2270,8 @@ mod perch_tests {
     #[test]
     fn tor_outcrop_boulder_field_emit_elevated_perches() {
         let h = |_: f32, _: f32| 25.0f32;
-        for (kind, min_lift) in [("tor", 3.0f32), ("outcrop", 1.8), ("boulder_field", 1.5)] {
+        // Tor capstones top out 2.6..4.1 m above the crest (measured Engine slab heights).
+        for (kind, min_lift) in [("tor", 2.4f32), ("outcrop", 1.8), ("boulder_field", 1.5)] {
             let pk = make_resolved(kind, 18.0, ResolvedHabitatTerrain::None);
             let perches = pk.perches(&h);
             assert!(!perches.is_empty(), "{kind} must emit canonical perches");

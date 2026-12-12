@@ -1001,6 +1001,8 @@ fn place_baked_structure(tile: &mut Tile, s: BakedStructure, place: Place, want_
         return;
     }
     tile.place(s.stone, place);
+    // Ivy and ledge grass keep their own colour: a stone tint is for the stone.
+    let place = place.with_tint(rgb(255, 255, 255));
     if let Some(ivy) = s.ivy {
         tile.place(ivy, place);
     }
@@ -2435,8 +2437,11 @@ fn populate_one(
                 }
             } else {
                 let stub = hab.concord_stubs[pk.seed as usize % hab.concord_stubs.len()];
+                // Weathered grey-brown: the bare Concord face reads as pale planks
+                // in open meadow (issue 223 §6; reference wall_stub_den_ref.jpg).
                 let place = Place::new(pk.at[0], c.height(pk.at[0], pk.at[1]), pk.at[1])
-                    .with_yaw_deg(pk.yaw_deg);
+                    .with_yaw_deg(pk.yaw_deg)
+                    .with_tint(rgb(150, 142, 128));
                 place_baked_structure(tile, stub, place, solid);
             }
             let near_den_cone = |p: [f32; 2], pad: f32| {
@@ -2803,8 +2808,10 @@ impl GladeFogFollow {
                 (g.at[0], gy + 7.0, g.at[1]),
                 (w, 14.0, w),
             )
-            .density(0.056)
-            .forward(0.78)
+            // Thin: light shafts want a trace of haze. 0.056 filled the glade
+            // with a yellow sandstorm whenever the camera stood inside it.
+            .density(0.012)
+            .forward(0.7)
             .edge(3.5)
             .patchiness(0.30)
             .patch_size(14.0)
