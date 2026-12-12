@@ -17,7 +17,7 @@ use crate::intent::{Intent, PlayerId};
 use crate::item_view::{rarity_rgb, Card, ExchangeView, OfferView};
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
 use engine::prelude::*;
-use engine::ui_skin::ButtonKind;
+use engine::ui_skin::{ButtonKind, Window};
 
 /// Things on one side of the table (host_exchange.rs `OFFER_MAX`).
 const SLOTS: usize = crate::host::exchange::OFFER_MAX;
@@ -136,19 +136,18 @@ impl TradeUi {
             Some(p) => format!("img/portraits/people/{p}.webp"),
             None => "img/portraits/player/actors-player.webp".into(),
         };
-        // raw pointer: a release only ends a drag begun on our own cell.
-        let (released, pointer) = frame
-            .ui
-            .ctx()
-            .input(|i| (i.pointer.any_released(), i.pointer.hover_pos()));
         let skin = self.skin.clone();
         let ui = frame.ui.skin(&skin, now).design_height(900.0);
         let size = ui.size();
-        let pointer = pointer.map(|p| {
-            let k = size.y / frame.ui.ctx().screen_rect().height().max(1.0);
-            pos2(p.x * k, p.y * k)
-        });
-        ui.block("exchange", Rect::from_min_size(Pos2::ZERO, size));
+        let pointer = ui.pointer();
+        // Escape or the close button call the trade off.
+        let win = ui.window(
+            Window::bare("exchange", Rect::from_min_size(Pos2::ZERO, size)).no_close_button(),
+        );
+        if win.closed {
+            out.push(x(ExchangeOp::Cancel));
+            return out;
+        }
         ui.dim(0.72);
         ui.vignette(0.9);
 
@@ -221,7 +220,7 @@ impl TradeUi {
 
         // My bags.
         let dragged = self.offer_bags(&ui, v, right, &cell_icons, &mut tip, &mut out);
-        if let (Some(n), true, Some(p)) = (dragged, released, pointer) {
+        if let (Some(n), true, Some(p)) = (dragged, ui.released_anywhere(), pointer) {
             if mid.contains(p) {
                 if let Some(c) = v.cells.get(n).filter(|c| c.tradable && c.offered.is_none()) {
                     out.push(x(ExchangeOp::Put {
@@ -291,8 +290,14 @@ impl TradeUi {
         let ui = frame.ui.skin(&skin, frame.time).design_height(900.0);
         let size = ui.size();
         let r = Rect::from_center_size(pos2(size.x * 0.5, 210.0), vec2(460.0, 150.0));
-        ui.block("exchange-ask", r);
-        ui.glass_panel(r, [8.0; 4]);
+        // Escape calls it off, like the card's own answer.
+        if ui
+            .window(Window::glass("exchange-ask", r, [8.0; 4]).no_close_button())
+            .closed
+        {
+            out.push(x(ExchangeOp::Cancel));
+            return;
+        }
         let them = first_name(&v.name);
         let line = if v.asked {
             format!("Waiting for {them} to answer")

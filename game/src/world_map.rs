@@ -16,7 +16,7 @@
 use crate::atlas::{self, AtlasMeta, Knowledge, TilePixels, TILE_PX};
 use engine::egui::{self, pos2, vec2, Align2, Pos2, Rect, Vec2};
 use engine::prelude::*;
-use engine::ui_skin::Glyph;
+use engine::ui_skin::{Glyph, Window};
 use solvane_areas::world::WorldMap;
 use solvane_rules::chart::Chart;
 use std::collections::{HashMap, VecDeque};
@@ -605,22 +605,16 @@ impl MapUi {
         })
     }
 
-    /// M (as bound in Settings) opens and shuts the map; Escape shuts it.
-    /// Returns whether Escape was used.
-    pub fn keys(&mut self, frame: &Frame, me: [f32; 2], map: Key) -> bool {
+    /// M (as bound in Settings) opens and shuts the map (Escape and the close
+    /// button shut its window).
+    pub fn keys(&mut self, frame: &Frame, me: [f32; 2], map: Key) {
         self.key = crate::top_bar::key_name(map);
-        let ctx = frame.ui.ctx();
-        if ctx.wants_keyboard_input() {
-            return false;
+        if frame.ui.ctx().wants_keyboard_input() {
+            return;
         }
         if frame.input.pressed(map) {
             self.set_open(!self.open, frame.time, me);
         }
-        if self.open && ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
-            self.set_open(false, frame.time, me);
-            return true;
-        }
-        false
     }
 
     pub fn set_open(&mut self, open: bool, now: f32, me: [f32; 2]) {
@@ -914,7 +908,9 @@ impl MapUi {
         let ui = frame.ui.skin(&skin, frame.time).design_height(900.0);
         let size = ui.size();
         ui.dim(1.0);
-        ui.block("worldmap", Rect::from_min_size(pos2(0.0, 0.0), size));
+        let win = ui.window(
+            Window::bare("worldmap", Rect::from_min_size(pos2(0.0, 0.0), size)).no_close_button(),
+        );
         // The page has the map's shape; the legend stands to its right.
         let aspect = (b[2] - b[0]) / (b[3] - b[1]);
         let ph = 780.0;
@@ -927,11 +923,12 @@ impl MapUi {
         // The view: whole map at zoom 1, up to 6x.
         let fit = ((b[2] - b[0]) / vp.width()).max((b[3] - b[1]) / vp.height());
         let ctx = frame.ui.ctx().clone();
-        // Dragging pans: pressed on the page itself (not on a window over it).
-        let pan = ui.hit_rect("worldmap-pan", vp);
+        // Dragging pans and the wheel zooms: on the page itself (not on a
+        // window over it).
+        let pan = ui.wheel_rect("worldmap-pan", vp);
         let hover = ui.pointer().filter(|p| vp.contains(*p));
         if let Some(p) = hover {
-            let scroll = ctx.input(|i| i.smooth_scroll_delta.y + i.raw_scroll_delta.y * 0.0);
+            let scroll = pan.wheel.y;
             if scroll.abs() > 0.1 {
                 let before = self.to_map(p, vp, fit);
                 self.zoom = (self.zoom * (1.0 + scroll * 0.0025)).clamp(1.0, 6.0);
@@ -1302,7 +1299,7 @@ impl MapUi {
             "M or Escape closes · wheel zooms · drag moves",
             "caption",
         );
-        if close.clicked {
+        if close.clicked || win.closed {
             self.open = false;
         }
         self.open

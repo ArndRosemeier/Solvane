@@ -447,7 +447,7 @@ impl Gate {
         title: &str,
         reachable: &[String],
     ) -> Option<GatePick> {
-        use engine::egui::{pos2, vec2, Align2, Key, Rect};
+        use engine::egui::{pos2, vec2, Align2, Rect};
         let ui = frame.ui.skin(skin, now).design_height(900.0);
         let s = ui.size();
         let groups: Vec<usize> = (0..self.list.groups.len())
@@ -467,8 +467,9 @@ impl Gate {
             pos2(s.x * 0.5, s.y * 0.45),
             vec2(1010.0, 190.0 + rows * 54.0),
         );
-        ui.block("gate_menu", panel);
-        ui.titled_panel(panel, title);
+        let esc = ui
+            .window(engine::ui_skin::Window::titled("gate_menu", panel, title).no_close_button())
+            .closed;
         let top = panel.min.y + 84.0;
         let mut pick = None;
         for (k, g) in groups.iter().enumerate() {
@@ -550,7 +551,6 @@ impl Gate {
                 self.page = (self.page + 1) % pages;
             }
         }
-        let esc = frame.ui.ctx().input(|i| i.key_pressed(Key::Escape));
         if (ui.button(
             "gate_cancel",
             low(648.0, 326.0),

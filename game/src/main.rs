@@ -318,10 +318,10 @@ fn click_pick(
 
 /// The fight keys (as bound in Settings): Tab targets the next foe, 1..8 (the bar shown)
 /// use the abilities on the arc, the auto-attack key (` by default) toggles auto-attack,
-/// Escape clears the target. Engine's keys lack Escape, so that comes from egui.
+/// Escape (when no window took it) clears the target.
 fn combat_intents(
     input: &Input,
-    ctx: &engine::egui::Context,
+    escape_for_game: bool,
     bar: &[Option<String>],
     auto_attack: bool,
     keys: &Keys,
@@ -340,7 +340,7 @@ fn combat_intents(
             out.push(Intent::UseAbility(id.clone()));
         }
     }
-    let esc = ctx.input(|i| i.key_pressed(engine::egui::Key::Escape));
+    let esc = escape_for_game;
     if input.pressed(keys.get(Action::AutoAttack)) {
         out.push(Intent::AutoAttack(!auto_attack));
     }
@@ -3052,49 +3052,16 @@ fn prepare_play(
         // 1. Intents: the bot on the rules tick, or the keys once a frame.
         // Escape with nothing targeted opens the game menu; a solo game pauses
         // under it (session.json pause), co-op never does.
-        let esc = frame
-            .ui
-            .ctx()
-            .input(|i| i.key_pressed(engine::egui::Key::Escape));
+        // Escape goes to the topmost window first (it closes itself: loot,
+        // trade, a player trade, books, the map, the cheat menu ...); only
+        // an Escape no window took is the game's.
+        let esc = frame.ui.escape_for_game();
         let targeting = view::combat(&host, who).is_some_and(|v| v.target.is_some());
-        // Ctrl+Shift+F12 opens the cheat menu; Escape shuts it first.
-        let cheat_esc = !demo && cheat_ui.keys(frame);
-        let esc = esc && !cheat_esc;
-        // Escape shuts an open loot window first.
-        let shut_loot = esc && loot_click.open().is_some();
-        if shut_loot {
-            loot_click.close();
+        // Ctrl+Shift+F12 opens the cheat menu.
+        if !demo {
+            cheat_ui.keys(frame);
         }
-        // And the trading window.
-        let shut_trade = esc && !shut_loot && trade_ui.open().is_some();
-        if shut_trade {
-            trade_ui.close();
-        }
-        // And a trade with another player (calls it off).
-        let shut_exchange =
-            esc && !shut_loot && !shut_trade && host.exchange(who).is_some();
-        if shut_exchange {
-            session.act(
-                &mut host,
-                who,
-                Intent::Exchange(solvane_game::host::ExchangeOp::Cancel),
-            );
-        }
-        if character.is_some()
-            && esc
-            && !shut_loot
-            && !shut_trade
-            && !shut_exchange
-            && (paused || !targeting)
-            && !inv_ui.open
-            && !quest_ui.open()
-            && !aug_ui.open
-            && !bar_ui.open
-            && !map_ui.open
-            && portal_menu.is_none()
-            && !prefs.borrow().ui.open
-            && !cheat_ui.open
-        {
+        if character.is_some() && esc && (paused || !targeting) {
             paused = !paused;
         }
         // Co-op never pauses (session.json pause).
@@ -3300,13 +3267,8 @@ fn prepare_play(
                 keys.get(Action::Inventory),
                 keys.get(Action::Bags),
             );
-            aug_ui.keys(&frame.input, frame.ui.ctx(), keys.get(Action::Augments));
-            bar_ui.keys(
-                &frame.input,
-                frame.ui.ctx(),
-                keys.get(Action::ActionBars),
-                bar_shown,
-            );
+            aug_ui.keys(&frame.input, keys.get(Action::Augments));
+            bar_ui.keys(&frame.input, keys.get(Action::ActionBars), bar_shown);
             if frame.input.pressed(keys.get(Action::SwitchBar)) && !bar_ui.open {
                 bar_shown = (bar_shown + 1) % bars::BARS;
             }
@@ -3349,7 +3311,6 @@ fn prepare_play(
             wonders_ui.keys(&frame.input, frame.ui.ctx(), keys.get(Action::Wonders));
             for i in quest_ui.keys(
                 &frame.input,
-                frame.ui.ctx(),
                 speak_near,
                 keys.get(Action::Journal),
                 keys.get(Action::Talk),
@@ -3407,7 +3368,7 @@ fn prepare_play(
                 frame.dt,
             );
             let (fight_keys, h) =
-                combat_intents(&frame.input, frame.ui.ctx(), &bar_ids, auto_attack, &keys);
+                combat_intents(&frame.input, frame.ui.escape_for_game(), &bar_ids, auto_attack, &keys);
             held = h;
             // While the bars are being arranged, their keys cast nothing.
             let fight_keys: Vec<Intent> = fight_keys
@@ -3421,12 +3382,8 @@ fn prepare_play(
                     i => session.act(&mut host, who, i),
                 }
             }
-            // (The cheat menu's Library takes the wheel while it is open.)
-            let scroll = if cheat_ui.open {
-                0.0
-            } else {
-                frame.ui.ctx().input(|i| i.smooth_scroll_delta.y)
-            };
+            // The wheel zooms only when no list, map or window is under the pointer.
+            let scroll = frame.ui.wheel_for_game();
             cam.distance = (cam.distance * (-scroll * 0.003).exp()).clamp(2.0, 14.0);
         }
 
@@ -4467,15 +4424,12 @@ fn prepare_play(
         {
             let ctx = frame.ui.ctx();
             // raw pointer: only a sound, for a click the UI took.
-            if ctx.input(|i| i.pointer.primary_clicked()) && ctx.wants_pointer_input() {
+            if ctx.input(|i| i.pointer.primary_clicked()) && frame.ui.pointer_over_ui() {
                 sounds.ui(world, "click")?;
             }
-            let open = inv_ui.open
-                || quest_ui.open()
-                || aug_ui.open
-                || bar_ui.open
-                || paused
-                || map_ui.open;
+            // Any window (inventory, books, map, trade, menus ...): one sound
+            // when the first opens and when the last closes.
+            let open = frame.ui.windows_open() > 0 || paused;
             if open != ui_open {
                 sounds.ui(world, if open { "open" } else { "close" })?;
                 ui_open = open;
@@ -4921,13 +4875,7 @@ fn prepare_play(
             }
         }
         // G opens the GM's Gate, like its place on the bar.
-        if !demo
-            && !paused
-            && portal_menu.is_none()
-            && !inv_ui.open
-            && !quest_ui.open()
-            && !aug_ui.open
-        {
+        if !demo && !paused && portal_menu.is_none() && frame.ui.windows_open() == 0 {
             let typing = frame.ui.ctx().wants_keyboard_input();
             let gate_on = (slot_ids.iter()).find(|id| gate_spells.contains(*id));
             if let (Some(id), true, false) =
@@ -5264,6 +5212,9 @@ fn prepare_play(
         if let Some(v) = item_view::inventory(&host, who, loot_click.open()) {
             for i in inv_ui.draw(frame, &v) {
                 session.act(&mut host, who, i);
+            }
+            if inv_ui.loot_closed {
+                loot_click.close();
             }
         }
         // The trading window: shut when its vendor is out of reach (or the
@@ -5966,8 +5917,9 @@ fn place_menu(
     let s = ui.size();
     let h = 150.0 + places.len() as f32 * 62.0;
     let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.42), vec2(380.0, h));
-    ui.block("place_menu", panel);
-    ui.titled_panel(panel, title);
+    let closed = ui
+        .window(engine::ui_skin::Window::titled("place_menu", panel, title).no_close_button())
+        .closed;
     let b = |k: f32| {
         Rect::from_min_size(
             pos2(panel.min.x + 40.0, panel.min.y + 80.0 + k * 62.0),
@@ -5992,10 +5944,7 @@ fn place_menu(
             true,
         )
         .clicked
-        || frame
-            .ui
-            .ctx()
-            .input(|i| i.key_pressed(engine::egui::Key::Escape))
+        || closed
     {
         pick = Some(None);
     }
@@ -6027,10 +5976,11 @@ fn game_menu(
     use engine::egui::{pos2, vec2, Align2, Rect};
     let ui = frame.ui.skin(skin, now).design_height(900.0);
     let s = ui.size();
-    ui.dim(0.55);
     let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.5), vec2(340.0, 566.0));
-    ui.block("game_menu", panel);
-    ui.titled_panel(panel, "Paused (Esc)");
+    // Escape or the close button resume, like the Resume button.
+    let closed = ui
+        .window(engine::ui_skin::Window::titled("game_menu", panel, "Paused (Esc)").modal())
+        .closed;
     let b = |k: f32| {
         Rect::from_min_size(
             pos2(panel.min.x + 40.0, panel.min.y + 80.0 + k * 66.0),
@@ -6038,9 +5988,10 @@ fn game_menu(
         )
     };
     let mut pick = None;
-    if ui
-        .button("gm_resume", b(0.0), "Resume", ButtonKind::Primary, true)
-        .clicked
+    if closed
+        || ui
+            .button("gm_resume", b(0.0), "Resume", ButtonKind::Primary, true)
+            .clicked
     {
         pick = Some(MenuPick::Resume);
     }
