@@ -67,7 +67,7 @@ use solvane_game::title::{Title, TitleOut};
 use solvane_game::top_bar::{self, TopBar, Window};
 use solvane_game::townsfolk::{Folk, FolkSpec};
 use solvane_game::wildlife::Wildlife;
-use solvane_game::world_map::{Charting, MapUi, MapView};
+use solvane_game::world_map::{Charting, MapPerson, MapUi, MapView, Role as MapRole};
 use solvane_game::{item_view, land, view};
 use solvane_rules::bars;
 use solvane_rules::fight::{Cause, FightEvent};
@@ -5144,15 +5144,19 @@ fn prepare_play(
                 .map(|m| [m.feet[0], m.feet[2]])
                 .filter(|f| (f[0] - feet.x).hypot(f[1] - feet.z) < 520.0)
                 .collect();
-            let givers: Vec<([f32; 2], &str)> = folk
-                .givers()
-                .iter()
+            let people: Vec<MapPerson> = (folk.givers().iter())
                 .filter(|g| (g.feet.x - feet.x).hypot(g.feet.z - feet.z) < 520.0)
-                .map(|g| ([g.feet.x, g.feet.z], g.name.as_str()))
+                .filter_map(|g| {
+                    Some(MapPerson {
+                        at: [g.feet.x, g.feet.z],
+                        name: g.name.as_str(),
+                        role: MapRole::of(&quest_book, &g.id)?,
+                    })
+                })
                 .collect();
             let walk = view::hud(&host, who);
             let mv = MapView {
-                givers: &givers,
+                people: &people,
                 me: [feet.x, feet.z],
                 yaw_deg: drawn_yaw,
                 party: &party,

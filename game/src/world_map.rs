@@ -537,8 +537,102 @@ pub struct MapView<'a> {
     pub hour: f32,
     /// The day, counted from 1.
     pub day: u32,
-    /// Quest givers standing near (x, z) and their names.
-    pub givers: &'a [([f32; 2], &'a str)],
+    /// Named townsfolk standing near: where, who and what they do.
+    pub people: &'a [MapPerson<'a>],
+}
+
+/// A named person on the map and minimap.
+pub struct MapPerson<'a> {
+    pub at: [f32; 2],
+    pub name: &'a str,
+    pub role: Role,
+}
+
+/// What a named person is there for, as the map shows it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Role {
+    /// Gives or takes back a quest: the gold quest mark.
+    Quest,
+    Merchant,
+    /// A guild master who trains a class.
+    Trainer,
+    Banker,
+    Innkeeper,
+    GraveKeeper,
+}
+
+impl Role {
+    /// A person's role from the quest book (quests win over trade, trade
+    /// over a service). None: nobody the map shows.
+    pub fn of(book: &solvane_rules::quests::QuestBook, id: &str) -> Option<Role> {
+        if book.gives_quests(id) {
+            return Some(Role::Quest);
+        }
+        let p = book.person(id)?;
+        if p.trade.is_some() {
+            return Some(Role::Merchant);
+        }
+        match p.serves.as_deref()? {
+            "trainer" => Some(Role::Trainer),
+            "banker" => Some(Role::Banker),
+            "innkeeper" => Some(Role::Innkeeper),
+            "grave_keeper" => Some(Role::GraveKeeper),
+            _ => None,
+        }
+    }
+
+    /// The pin picture (`game/ui/img/map/npc`); None for the quest mark.
+    pub fn icon(self) -> Option<&'static str> {
+        Some(match self {
+            Role::Quest => return None,
+            Role::Merchant => "img/map/npc/merchant.webp",
+            Role::Trainer => "img/map/npc/trainer.webp",
+            Role::Banker => "img/map/npc/banker.webp",
+            Role::Innkeeper => "img/map/npc/innkeeper.webp",
+            Role::GraveKeeper => "img/map/npc/grave_keeper.webp",
+        })
+    }
+
+    /// What the tooltip says they do.
+    pub fn noun(self) -> &'static str {
+        match self {
+            Role::Quest => "quest",
+            Role::Merchant => "merchant",
+            Role::Trainer => "guild master",
+            Role::Banker => "banker",
+            Role::Innkeeper => "innkeeper",
+            Role::GraveKeeper => "grave keeper",
+        }
+    }
+
+    pub const ALL: [Role; 6] = [
+        Role::Quest,
+        Role::Merchant,
+        Role::Trainer,
+        Role::Banker,
+        Role::Innkeeper,
+        Role::GraveKeeper,
+    ];
+}
+
+/// Draws a person's pin at `p`, `size` across for a picture pin.
+fn person_pin(ui: &engine::ui_skin::SkinUi, p: Pos2, role: Role, size: f32, alpha: f32) {
+    match role.icon() {
+        None => ui.map_pin(p, MapPin::Quest, alpha),
+        Some(img) => ui.picture(Rect::from_center_size(p, Vec2::splat(size)), img, alpha),
+    }
+}
+
+/// People in drawing order: quest givers last, on top.
+fn sorted_people<'a>(people: &'a [MapPerson<'a>]) -> Vec<&'a MapPerson<'a>> {
+    let mut list: Vec<&MapPerson> = people.iter().collect();
+    list.sort_by_key(|m| m.role == Role::Quest);
+    list
+}
+
+/// The tooltip line for a person.
+fn person_tip(m: &MapPerson) -> String {
+    format!("{} ({})", m.name, m.role.noun())
 }
 
 /// The minimap's zoom steps: metres from its middle to its rim.
@@ -828,11 +922,13 @@ impl MapUi {
                 }
             }
         }
-        for (at, name) in v.givers {
-            if let Some(p) = to(*at) {
-                ui.map_pin(p, MapPin::Quest, 1.0);
+        // Quest marks last, so they sit on top.
+        let pin = [20.0, 18.0, 16.0][self.mini_zoom];
+        for m in sorted_people(v.people) {
+            if let Some(p) = to(m.at) {
+                person_pin(&ui, p, m.role, pin, 1.0);
                 if hover.is_some_and(|h| (h - p).length() < 9.0) {
-                    tip = Some((p, name.to_string()));
+                    tip = Some((p, person_tip(m)));
                 }
             }
         }
@@ -1140,10 +1236,14 @@ impl MapUi {
                 }
             }
         }
-        for (at, _) in v.givers {
-            let p = to_ui(*at);
+        let pin = (8.0 + zoom * 2.4).min(24.0);
+        for m in sorted_people(v.people) {
+            let p = to_ui(m.at);
             if vp.contains(p) {
-                ui.map_pin(p, MapPin::Quest, 1.0);
+                person_pin(&ui, p, m.role, pin, 1.0);
+                if hover.is_some_and(|h| (h - p).length() < 9.0) {
+                    use_tip = Some((p, person_tip(m)));
+                }
             }
         }
         // The party and you.
@@ -1173,7 +1273,7 @@ impl MapUi {
         // The legend: a glass pane right of the page.
         let lg = Rect::from_min_size(
             pos2(page.max.x + 34.0, page.min.y + 40.0),
-            vec2(legend_w, 470.0),
+            vec2(legend_w, 720.0),
         );
         ui.book("worldmap-legend", lg, false);
         ui.label(
@@ -1204,6 +1304,33 @@ impl MapUi {
                     1.0,
                 );
             }
+            ui.label(
+                pos2(lg.min.x + 84.0, y),
+                Align2::LEFT_CENTER,
+                name,
+                "ink_minor",
+            );
+        }
+        // Who stands in the towns, by what they do.
+        let top = lg.min.y + 74.0 + rows.len() as f32 * 48.0 - 12.0;
+        ui.label(
+            pos2(lg.center().x, top),
+            Align2::CENTER_CENTER,
+            "People",
+            "ink_label",
+        );
+        for (k, role) in Role::ALL.iter().enumerate() {
+            let y = top + 38.0 + k as f32 * 36.0;
+            let at = pos2(lg.min.x + 46.0, y);
+            person_pin(&ui, at, *role, 28.0, 1.0);
+            let name = match role {
+                Role::Quest => "Quest giver",
+                Role::Merchant => "Merchant",
+                Role::Trainer => "Guild master",
+                Role::Banker => "Banker",
+                Role::Innkeeper => "Innkeeper",
+                Role::GraveKeeper => "Grave keeper",
+            };
             ui.label(
                 pos2(lg.min.x + 84.0, y),
                 Align2::LEFT_CENTER,
@@ -1393,5 +1520,37 @@ fn place_kind(p: &MapPlace) -> String {
         ("pocket", _) => "Wonder".into(),
         ("wonder", _) => "Wonder".into(),
         _ => "Place".into(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Role;
+    use solvane_rules::quests::QuestBook;
+    use solvane_rules::Rules;
+    use std::path::PathBuf;
+
+    /// Every named person of Veridia has a function the map can show, and
+    /// each function's pin picture is there.
+    #[test]
+    fn every_named_person_has_a_map_pin() {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let rules = Rules::load(root.join("../data")).unwrap();
+        let book = QuestBook::load(root.join("../data/world/veridia/quests.json"), &rules).unwrap();
+        for p in book.all_people() {
+            assert!(
+                Role::of(&book, &p.id).is_some(),
+                "{} has nothing the map shows",
+                p.id
+            );
+        }
+        assert_eq!(Role::of(&book, "urda_redclay"), Some(Role::Quest));
+        assert_eq!(Role::of(&book, "ghorza_ironhide"), Some(Role::Merchant));
+        assert_eq!(Role::of(&book, "warmaster_drogg"), Some(Role::Trainer));
+        for r in Role::ALL {
+            if let Some(img) = r.icon() {
+                assert!(root.join("ui").join(img).is_file(), "{img} missing");
+            }
+        }
     }
 }

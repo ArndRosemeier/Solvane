@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.329 (2026-12-12)
+- **Map pins say what a person does** (Arnd: merchants and guild masters looked like quest givers on the minimap). Quest givers keep the gold quest mark; merchants show a coin purse, guild masters a crossed sword and staff, bankers scales, innkeepers a key and grave keepers a lantern over a stone, each a pale symbol on a dark enamel disc so a person never looks like a building token. Hovering names the person and their function, and the world map's legend has a People section. Pictures: `game/ui/img/map/npc` (`tools/map/npc_icons.py`).
+
 ## 0.328 (2026-12-12)
 - **Story pockets up close** (issue 223): 21 of the new story pockets have litter at walking height: pebbles, small stones, twigs and fallen sticks, and bones where creatures den or fight, coloured to their land. The Mist Ferry's pier and punt, the Dust-Devil Pan's abandoned caravan cart and the Goblin Scrap Heap read from further off. The story harpy and drake camps already sit on their ledges (perch points from the tor and outcrop parts).
 
