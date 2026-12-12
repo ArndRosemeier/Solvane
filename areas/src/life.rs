@@ -337,9 +337,46 @@ pub struct LifeData {
     pub story: StoryLife,
     /// The start towns' rings of low-level life.
     pub starters: StarterRings,
+    /// Mutate only via LifeData::reserve_rare_home. One camp per named slot.
+    rare_homes: BTreeMap<String, BTreeMap<String, usize>>,
 }
 
 impl LifeData {
+    /// Record a host required by the game's rare table before planning.
+    pub fn reserve_rare_home(&mut self, region: &str, recipe: &str) {
+        *self
+            .rare_homes
+            .entry(region.to_owned())
+            .or_default()
+            .entry(recipe.to_owned())
+            .or_default() += 1;
+    }
+
+    /// One bounded reservation pass, specialists before generalists.
+    /// Then the ordinary order, keeping the original line seeds and quotas.
+    fn turns(&self, region: &str, lines: &[LifeLine]) -> Vec<(usize, usize)> {
+        let mut turns = Vec::new();
+        if let Some(needs) = self.rare_homes.get(region) {
+            for (recipe, &count) in needs {
+                if let Some(i) = lines.iter().position(|l| &l.recipe == recipe) {
+                    turns.push((i, count));
+                }
+            }
+            turns.sort_by_key(|&(i, _)| {
+                let homes = &self.habitats[&lines[i].recipe].homes;
+                (
+                    crate::places::FEATURES
+                        .iter()
+                        .any(|k| homes.contains_key(*k)),
+                    homes.len(),
+                    i,
+                )
+            });
+        }
+        turns.extend((0..lines.len()).map(|i| (i, 0)));
+        turns
+    }
+
     /// Reads `data/world/<continent>/regions/*.json` and `data/areas/camps/*.json`.
     pub fn load(data: &Path, map: &WorldMap) -> Result<LifeData, AreaError> {
         let folder = map.frame_continent().to_lowercase();
@@ -400,6 +437,7 @@ impl LifeData {
             habitats,
             story,
             starters,
+            rare_homes: BTreeMap::new(),
         };
         life.check(map)?;
         Ok(life)
@@ -1013,12 +1051,20 @@ pub fn plan_camps(
         // Then the open land: each group where its habitat wants to be.
         let rseed = hash3(seed, ri as i64, 0x90C);
         let (_, km2) = region_samples(continent, ri, 400, rseed);
-        for (li, line) in rl.life.iter().enumerate() {
+        let mut reserved = vec![0; rl.life.len()];
+        let mut candidates = BTreeMap::new();
+        for (li, priority) in life.turns(&region.id, &rl.life) {
+            let line = &rl.life[li];
             let recipe = &life.recipes[&line.recipe];
             let habitat = &life.habitats[&line.recipe];
             let lseed = hash3(rseed, li as i64, 0x11FE);
             let mut rng = Rng::new(lseed);
-            let want = (line.per_km2 * km2 * rng.range([0.8, 1.2])).round() as usize;
+            let quota = (line.per_km2 * km2 * rng.range([0.8, 1.2])).round() as usize;
+            let want = if priority > 0 {
+                priority
+            } else {
+                quota.saturating_sub(reserved[li])
+            };
             if want == 0 {
                 continue;
             }
@@ -1037,13 +1083,24 @@ pub fn plan_camps(
                 }
             };
             let on_road = recipe.patrol.as_ref().is_some_and(|p| p.road);
-            let hs = if on_road {
-                road_homes(continent, ri, lseed, &level_fit)
-            } else {
-                homes(
-                    continent, land, habitat, &shapes, ri, want, &rl.clump, lseed, &ok, &level_fit,
-                )
-            };
+            let hs = candidates.remove(&li).unwrap_or_else(|| {
+                if on_road {
+                    road_homes(continent, ri, lseed, &level_fit)
+                } else {
+                    homes(
+                        continent,
+                        land,
+                        habitat,
+                        &shapes,
+                        ri,
+                        quota.max(priority),
+                        &rl.clump,
+                        lseed,
+                        &ok,
+                        &level_fit,
+                    )
+                }
+            });
             let all: Vec<P2> = out.iter().map(|c| c.at).collect();
             let sites: Vec<P2> = out
                 .iter()
@@ -1104,6 +1161,10 @@ pub fn plan_camps(
                 out.push(c);
                 n += 1;
                 placed += 1;
+            }
+            if priority > 0 {
+                reserved[li] = placed;
+                candidates.insert(li, hs);
             }
         }
     }
