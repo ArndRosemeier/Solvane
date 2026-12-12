@@ -407,6 +407,7 @@ impl MapTowns {
         };
         if let Some(h) = &art {
             lights.cottage_lamps.extend_from_slice(&h.lamps);
+            lights.lanterns.extend_from_slice(&h.lanterns);
             lights.doors.extend_from_slice(&h.doors);
         }
         self.towns[k].cover.get_or_init(|| {

@@ -1,6 +1,10 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.342 (2026-12-12)
+- **The Pale Crown over Valenport.** The broken moon has a larger, torn silhouette. Starlight shows between the plates and sunlight catches the debris along its orbit. Moonlight on the ground keeps its former strength.
+- **The harbour road.** Look for copper roofs, lanterns and a gilt compass over the existing sea gate. Scalloped sailcloth and carved stone mark the market streets. Cypresses, flowering banks and limestone frame the walk down to the water. Uses Engine 0.306. (#331)
+
 ## 0.341 (2026-12-12)
 - **Every spell and ability explains itself, and summoned pets have an info window** (Arnd: "include a detailed spell description. If the spell summons a pet, there needs to be an (I) info button that opens a modal that details the pet"; "Same for abilities of course"). In the augment book (K), the chosen ability's card now says everything it does, made from the rules data: cast, cooldown, cost, target, range, area, when it can be used, and one line per effect with the real numbers at your level and gear (damage, healing, shields, how long, stat changes, procs, crowd control and what it means). A summoning spell has a pet line with an (i): it opens the pet's window with its health, melee hit and speed, armour, dodge, critical, run speed and reach, how strong it is next to a foe of your level, its own attacks and when it uses them, its specials, the pet augments you picked, your other spells and masteries that work on it, and how pets behave. The hall master's lessons have the same (i) on every ability, and spell scrolls in the bags list what they teach. The 16 abilities the game does not carry out yet say so plainly, with what they will do. (#322)
 

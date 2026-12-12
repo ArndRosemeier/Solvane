@@ -10,6 +10,7 @@ use solvane_areas::continent::Continent;
 mod brambleford;
 mod grom_vash;
 mod valenport;
+pub(crate) use valenport::shore;
 
 pub(crate) use brambleford::{clears, towpath};
 
@@ -38,6 +39,7 @@ pub(crate) struct Art {
     meshes: Vec<(PreparedMesh, Place, f32)>,
     solids: Vec<(Place, Vec3)>,
     pub(crate) lamps: Vec<Vec3>,
+    pub(super) lanterns: Vec<Vec3>,
     pub(crate) doors: Vec<DoorSite>,
 }
 
@@ -133,6 +135,9 @@ mod tests {
         for src in [
             include_str!("landmarks/brambleford.rs"),
             include_str!("landmarks/valenport.rs"),
+            include_str!("landmarks/valenport/gate.rs"),
+            include_str!("landmarks/valenport/street.rs"),
+            include_str!("landmarks/valenport/shore.rs"),
             include_str!("landmarks/grom_vash.rs"),
             include_str!("../pineward.rs"),
         ] {
@@ -151,6 +156,24 @@ mod tests {
             let [x, z] = prop.at();
             assert!(h.floor(x, z).is_none(), "farm prop in port at {x},{z}");
         }
+        let mut plants = std::collections::BTreeMap::new();
+        shore::plant(
+            towns,
+            land,
+            Vec2::new(-2730., -630.),
+            Vec2::new(-2540., -555.),
+            |kind, _, _| {
+                *plants.entry(kind).or_insert(0usize) += 1;
+            },
+        );
+        eprintln!("Valenport shoreline {plants:?}");
+        assert!(plants.contains_key("slab") && plants.contains_key("cypress"));
+        assert_eq!(art.lanterns.len(), 4);
+        assert!(art.meshes.len() <= 24, "harbour batch budget");
+        assert!(
+            art.solids.len() > 29 && art.solids.len() < 100,
+            "gate, piers and ships"
+        );
         let lane = plan.harbour_way().unwrap();
         let wall = plan.wall.as_ref().unwrap();
         assert!(wall
