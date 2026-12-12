@@ -13,6 +13,8 @@ use engine::texgen::{layer, MedievalLayer};
 use solvane_areas::continent::Continent;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
+mod tents;
+
 /// Mutate only via build. Meshes share the hall's local axes (+Z in,
 /// -Z toward the market) and are batched by surface, never by block.
 struct Hall {
@@ -365,18 +367,21 @@ fn beacon(h: &mut Hall, foot: Vec3) -> EngineResult<()> {
     Ok(())
 }
 
-/// A deep shade over the landing. Heavy seams run from the wall to
+/// A deep shade over the landing and each clan's side of the hall. Heavy seams run from the wall to
 /// the horns. The fringe dips in scallops between the ridge ropes.
-fn awning(h: &mut Hall, centre: Vec3, half: f32, out: f32) -> EngineResult<()> {
+fn awning(h: &mut Hall, centre: Vec3, yaw: f32, half: f32, out: f32) -> EngineResult<()> {
+    let turn = Quat::from_rotation_y(yaw);
     let wood = rgb(96, 65, 41);
     let fringe = rgb(206, 136, 68);
     let at = |u: f32, v: f32| {
         centre
-            + Vec3::new(
-                half * u,
-                1.55 * u * u - 1.42 * v + 0.33 * (u * PI * 2.).cos() * v - 0.35 * (v * PI).sin(),
-                -out * v,
-            )
+            + turn
+                * Vec3::new(
+                    half * u,
+                    1.55 * u * u - 1.42 * v + 0.33 * (u * PI * 2.).cos() * v
+                        - 0.35 * (v * PI).sin(),
+                    -out * v,
+                )
     };
     for i in 0..16 {
         let x = i as f32 * 0.125 - 1.;
@@ -407,10 +412,16 @@ fn awning(h: &mut Hall, centre: Vec3, half: f32, out: f32) -> EngineResult<()> {
     for side in [-1., 1.] {
         let a = at(side, 1.);
         let b = at(side, 0.);
-        beam(&mut h.timber, b, a + Vec3::new(0., 0.27, -0.42), 0.23, wood)?;
+        beam(
+            &mut h.timber,
+            b,
+            a + turn * Vec3::new(0., 0.27, -0.42),
+            0.23,
+            wood,
+        )?;
         beam(&mut h.timber, b - Vec3::Y * 3.1, a, 0.2, wood)?;
-        let bend = a + Vec3::new(side * 0.42, 0.55, -0.27);
-        let tip = bend + Vec3::new(side * 0.12, 0.89, -0.2);
+        let bend = a + turn * Vec3::new(side * 0.42, 0.55, -0.27);
+        let tip = bend + turn * Vec3::new(side * 0.12, 0.89, -0.2);
         beam(&mut h.bronze, a, bend, 0.26, fringe)?;
         beam(&mut h.bronze, bend, tip, 0.135, rgb(234, 197, 143))?;
     }
@@ -446,7 +457,7 @@ fn drum(h: &mut Hall, centre: Vec3) -> EngineResult<()> {
     Ok(())
 }
 
-pub(super) fn build(plan: &TownPlan, _land: &Continent, art: &mut Art) -> EngineResult<()> {
+pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineResult<()> {
     let Some(b) = plan.buildings.iter().find(|b| b.trade == "ruler") else {
         return Ok(());
     };
@@ -520,7 +531,12 @@ pub(super) fn build(plan: &TownPlan, _land: &Continent, art: &mut Art) -> Engine
             )?;
         }
     }
-    awning(&mut h, Vec3::new(0., 7.1, -hv + 0.16), hu * 0.52, 4.45)?;
+    awning(&mut h, Vec3::new(0., 7.1, -hv + 0.16), 0., hu * 0.52, 4.45)?;
+    for side in [-1., 1.] {
+        let wall = Vec3::new(side * (hu - 0.16), 5.45, side * 0.58);
+        awning(&mut h, wall, -side * FRAC_PI_2, hv * 0.43, 3.65)?;
+    }
+    tents::build(plan, b, land, art)?;
     h.finish(anchor, art)
 }
 
