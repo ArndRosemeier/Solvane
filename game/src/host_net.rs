@@ -351,16 +351,24 @@ impl Publisher {
         }
         for m in host.mobs.values() {
             let net = mob_net(m);
-            if self.mobs.get(&m.unit) != Some(&net) {
-                self.mobs.insert(m.unit, net.clone());
-                // A mob born this tick comes whole in `born`.
-                if !t
-                    .born
-                    .iter()
-                    .any(|b| matches!(b, Born::Mob { mob } if mob.unit == m.unit))
-                {
-                    t.mobs.push(net);
+            if let Some(last) = self.mobs.get_mut(&m.unit) {
+                // A patrol's home moves even while the mob sleeps. Only
+                // births and snapshots need it. `apply_mob` ignores it,
+                // and the body's actual position and yaw travel in `seen`.
+                last.home = net.home;
+                last.home_yaw = net.home_yaw;
+                if *last == net {
+                    continue;
                 }
+            }
+            self.mobs.insert(m.unit, net.clone());
+            // A mob born this tick comes whole in `born`.
+            if !t
+                .born
+                .iter()
+                .any(|b| matches!(b, Born::Mob { mob } if mob.unit == m.unit))
+            {
+                t.mobs.push(net);
             }
         }
         for (w, p) in &host.players {
@@ -905,5 +913,51 @@ impl WorldSnap {
         self.born
             .iter()
             .any(|b| matches!(b, Born::Player { who: w, .. } if *w == who))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::host::OpenGround;
+
+    #[test]
+    fn patrol_home_changes_do_not_resend_mobs() {
+        static RULES: std::sync::OnceLock<Rules> = std::sync::OnceLock::new();
+        let rules = RULES.get_or_init(|| {
+            Rules::load(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data")).unwrap()
+        });
+        let mut host = Host::new(rules, OpenGround, "Downs", vec![]);
+        let me = host.join("Ava", [0.0; 3], 0.0);
+        let id = host
+            .spawn_mob("redjaw_scout", 4, [6.0, 0.0, 0.0], 0.0, 0, 0)
+            .unwrap();
+        let mut publisher = Publisher::new();
+        let snap = publisher.snapshot(&host, 0.0);
+        let mut guest =
+            Host::from_snapshot(rules, OpenGround, "Downs", vec![], None, &snap, me).unwrap();
+        for i in 1..=10 {
+            host.tick += 1;
+            let mob = host.mobs.get_mut(&id).unwrap();
+            mob.home[2] = i as f32;
+            mob.home_yaw = i as f32 * 4.0;
+            let feet = mob.home;
+            host.report_mob(id, feet, false);
+            let tick = publisher.tick(&host, &[], 0.0);
+            assert!(tick.mobs.is_empty());
+            guest.apply_tick(&tick, me).unwrap();
+            assert_eq!(guest.mobs[&id].feet, feet);
+        }
+        host.mobs.get_mut(&id).unwrap().act = LifeAct::Walk;
+        let tick = publisher.tick(&host, &[], 0.0);
+        assert_eq!(tick.mobs.len(), 1);
+        guest.apply_tick(&tick, me).unwrap();
+        assert_eq!(guest.mobs[&id].act, LifeAct::Walk);
+        let snap = publisher.snapshot(&host, 0.0);
+        let Born::Mob { mob } = &snap.born[id] else {
+            panic!("missing patrol")
+        };
+        assert_eq!(mob.home, [6.0, 0.0, 10.0]);
+        assert_eq!(mob.home_yaw, 40.0);
     }
 }
