@@ -332,9 +332,13 @@ fn in_box(b: &[f32; 4], x: f32, z: f32) -> bool {
     x >= b[0] && z >= b[1] && x <= b[2] && z <= b[3]
 }
 
-/// A river as the land sees it: its line, densified, and the water's surface
+/// A river as the land sees it: its line (densified inland) and the water's surface
 /// at every point, falling from source to mouth.
+/// Mutate only via Continent::bake_rivers.
 pub struct RiverLine {
+    /// The last segment continues the bed into the sea, without extending
+    /// the valley, levees or the surrounding settlement's grading.
+    sea_outlet: bool,
     pub id: String,
     pub line: Vec<P2>,
     pub surface: Vec<f32>,
@@ -902,7 +906,7 @@ impl Continent {
     /// Layer 3: river valleys (not the channels).
     fn valleyed(&self, x: f32, z: f32) -> f32 {
         let mut h = self.shored(x, z);
-        if let Some(r) = self.river_at(x, z) {
+        if let Some(r) = self.nearest_river(x, z, false) {
             if !r.in_lake {
                 let river = &self.rivers[r.river];
                 let ch = river.width_m * 0.5;
@@ -940,11 +944,14 @@ impl Continent {
         // town never lies below the water beside it (Valenport, Arnd
         // 2026-12-11) nor stands over it as a wall (the Valen's mouth,
         // 2026-12-12): it slopes up or down to the levee over TOWN_RISE_M.
-        let bank = self.river_at(x, z).filter(|r| !r.in_lake).map(|r| {
-            let edge = r.width_m * 0.5 + BANK_M + LEVEE_TOP_M;
-            let k = 1.0 - smoothstep(edge, edge + TOWN_RISE_M, r.distance);
-            (r.surface + BANK_RISE, k)
-        });
+        let bank = self
+            .nearest_river(x, z, false)
+            .filter(|r| !r.in_lake)
+            .map(|r| {
+                let edge = r.width_m * 0.5 + BANK_M + LEVEE_TOP_M;
+                let k = 1.0 - smoothstep(edge, edge + TOWN_RISE_M, r.distance);
+                (r.surface + BANK_RISE, k)
+            });
         for p in &self.map.places {
             if p.ground != "pad" || p.in_map.is_some() {
                 continue;
@@ -1447,12 +1454,21 @@ impl Continent {
         self.regions_at(x, z)[0].0
     }
 
-    /// The nearest river within its valley.
+    /// The channel used by the bed, water surface, vegetation and atlas.
     pub fn river_at(&self, x: f32, z: f32) -> Option<RiverNear> {
+        self.nearest_river(x, z, true)
+    }
+
+    /// The valley and town pad follow the authored banks. All other
+    /// callers see the channel continuing through their rounded end.
+    fn nearest_river(&self, x: f32, z: f32, include_outlet: bool) -> Option<RiverNear> {
         let mut best: Option<RiverNear> = None;
         for &(ri, s) in self.river_index.at(x, z) {
             let r = &self.rivers[ri as usize];
             let s = s as usize;
+            if !include_outlet && r.sea_outlet && s + 2 == r.line.len() {
+                continue;
+            }
             let (d, t) = seg([x, z], r.line[s], r.line[s + 1]);
             if best.is_none_or(|b| d < b.distance) {
                 best = Some(RiverNear {
@@ -2051,7 +2067,7 @@ impl Continent {
         let mut rivers: Vec<Option<RiverLine>> = (0..self.map.rivers.len()).map(|_| None).collect();
         for &i in &order {
             let r = &self.map.rivers[i];
-            let line = densify(&r.line, STEP_M);
+            let mut line = densify(&r.line, STEP_M);
             let lake_of = |p: P2| {
                 self.lakes
                     .iter()
@@ -2104,10 +2120,18 @@ impl Continent {
             // (Only a river that reaches the sea: one that ends on land
             // keeps the land's own fall.)
             let at_sea = self.coast_distance(mouth[0], mouth[1]) < r.width_m;
-            if into_lake.is_none() && ends_in(i).is_none() && at_sea {
+            let sea_outlet =
+                into_lake.is_none() && ends_in(i).is_none() && at_sea && line.len() >= 2;
+            if sea_outlet {
                 graded_to_mouth(&line, &mut surface, end, MOUTH_GRADE);
+                // A short river may have no sample at COAST_FALL_M.
+                *surface.last_mut().unwrap() = end;
+                line.push(self.offshore(line[line.len() - 2], mouth, r.width_m));
+                surface.push(end);
+                in_lake.push(false);
             }
             rivers[i] = Some(RiverLine {
+                sea_outlet,
                 id: r.id.clone(),
                 line,
                 surface,
@@ -2124,6 +2148,31 @@ impl Continent {
             idx.add(i as u16, &r.line, reach);
         }
         self.river_index = idx;
+    }
+
+    /// Reach beyond the bank and the shelf in front of it. Follow the
+    /// current where possible, turning toward deeper water if the last
+    /// bend was parallel to shore. Evaluated once per sea-bound river.
+    fn offshore(&self, from: P2, mouth: P2, width: f32) -> P2 {
+        let reach = 2. * width + 40.;
+        let theta = (mouth[1] - from[1]).atan2(mouth[0] - from[0]);
+        let mut best = mouth;
+        let mut best_distance = self.coast_distance(mouth[0], mouth[1]);
+        for turn in [
+            0., 30., -30., 60., -60., 90., -90., 120., -120., 150., -150., 180.,
+        ] {
+            let (s, c) = (theta + f32::to_radians(turn)).sin_cos();
+            let p = [mouth[0] + reach * c, mouth[1] + reach * s];
+            let d = self.coast_distance(p[0], p[1]);
+            if d < -width.max(32.) {
+                return p;
+            }
+            if d < best_distance {
+                best = p;
+                best_distance = d;
+            }
+        }
+        best
     }
 
     /// Where a road bridge stands: the road's crossing of the river, and the
@@ -2855,6 +2904,62 @@ mod tests {
         let p = grade(&line, &raw, 0.08);
         for w in p.windows(2) {
             assert!((w[1] - w[0]).abs() <= 0.8 + 1e-3);
+        }
+    }
+
+    #[test]
+    fn sea_outlet_cuts_the_end_cap_but_does_not_move_the_banks() {
+        // A river ends a little offshore next to a graded settlement.
+        // The circular levee used to rise across the mouth even here.
+        let map: WorldMap = serde_json::from_str(
+            r##"{
+            "id": "t", "seed": 7, "bounds": [-512, -256, 512, 256],
+            "frame": {"x": "east", "z": "south", "sea_level_m": 0},
+            "land": {"blend_m": 120, "relief_scale_m": 900, "relief_octaves": 1,
+                     "shore_m": 150, "cliff_shore_m": 40},
+            "coast": [[-480,-240],[260,-240],[260,240],[-480,240]],
+            "regions": [{"id": "r", "name": "R", "levels": [1,5], "biome": "r",
+                "outline": [[[-512,-256],[512,-256],[512,256],[-512,256]]],
+                "base_m": 14, "relief_m": 0, "cliffs": false, "colour": "#888888", "alpha": true}],
+            "ridges": [], "lakes": [], "roads": [], "maps": [],
+            "rivers": [{"id":"v","name":"V","line":[[-390,0],[280,0]],
+                "width_m": 36,"depth_m": 3,"valley_m": 150}],
+            "places": [{"id":"port","name":"Port","kind":"settlement","region":"r",
+                "at":[180,80],"footprint_m":100,"ground":"pad","size":"town"}]
+        }"##,
+        )
+        .expect("map");
+        let c = Continent::new(map, None, 12.);
+        // At the authored tip the channel continues, but the valley and
+        // land levelling stop. Check all the way beyond the new segment.
+        let wall = 280. + 18. + BANK_M;
+        assert!(c.nearest_river(wall, 0., false).unwrap().distance > 20.);
+        assert!(c.river_at(wall, 0.).unwrap().distance < 0.01);
+        for x in 260..=420 {
+            for z in [-9., 0., 9.] {
+                let x = x as f32;
+                let water = c.water_level(x, z).expect("continuous water");
+                assert!(water - c.height(x, z) > 1., "shoal at {x},{z}");
+            }
+        }
+        // The opposite banks stay high by the town, even after cutting
+        // the passage to sea.
+        for z in [-25., 25.] {
+            assert!(c.height(180., z) > c.river_at(180., z).unwrap().surface);
+        }
+        // The index is private. Both actual consumers must take the same channel.
+        let code = include_str!("continent.rs")
+            .split("#[cfg(test)]")
+            .next()
+            .unwrap();
+        assert_eq!(code.matches("self.river_index.at(").count(), 1);
+        for layer in ["channelled", "water_level"] {
+            let start = code.find(&format!("fn {layer}(")).unwrap();
+            let body = code[start..].split("\n    }").next().unwrap();
+            assert!(
+                body.contains("self.river_at(x, z)"),
+                "{layer} bypassed the channel"
+            );
         }
     }
 
