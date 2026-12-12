@@ -3,7 +3,7 @@
 //! their grades and stay dry, and the Suncoast patch is set in unchanged.
 //! Baked at 32 m, so the whole file runs in well under a second.
 
-use solvane_areas::continent::{max_grade, Continent};
+use solvane_areas::continent::{max_grade, Continent, MOUTH_GRADE};
 use solvane_areas::world::{inside, polyline_distance, WorldMap};
 use solvane_areas::Area;
 use std::path::PathBuf;
@@ -104,6 +104,39 @@ fn rivers_run_downhill_and_hold_water() {
             );
         }
     }
+}
+
+#[test]
+#[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
+fn every_river_runs_into_the_sea_at_a_gentle_grade() {
+    // A river reaching the sea never falls down the coast's last rise: the
+    // Valen fell 11.6 m in 400 m at Valenport and drew as white water from
+    // bank to bank (2026-12-11).
+    let c = veridia();
+    let sea = c.map.frame.sea_level_m;
+    let mut checked = 0;
+    for r in &c.rivers {
+        let n = r.line.len();
+        let m = r.line[n - 1];
+        if r.surface[n - 1] > sea + 0.01 || c.coast_distance(m[0], m[1]) >= r.width_m {
+            continue;
+        }
+        checked += 1;
+        let mut along = 0.0f32;
+        for k in (0..n).rev() {
+            if k + 1 < n {
+                along += (r.line[k + 1][0] - r.line[k][0]).hypot(r.line[k + 1][1] - r.line[k][1]);
+            }
+            assert!(
+                r.surface[k] <= sea + MOUTH_GRADE * along + 0.01,
+                "{}: at {:?}, {along:.0} m from the sea, the water stands at {:.2}",
+                r.id,
+                r.line[k],
+                r.surface[k]
+            );
+        }
+    }
+    assert!(checked >= 2, "only {checked} rivers reach the sea");
 }
 
 #[test]
