@@ -1,6 +1,11 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.344 (2026-12-12)
+- **Pineward and the Watch-Road.** Fir trunks carry the treetop porches, with gilt carved eaves, ivy on the high spans and fern banks below. Broken granite and pines frame the road into Gnollcrag. (#336)
+- **Valenport.** Sailmakers' shades continue along the promenade. Engine 0.308 gives the Pale Crown sunlit impact rims and fractured rock. Frame timings now show exposure readback waits separately from queue submission. (#335)
+- **Ranger appearance.** Local and remote characters now show the ranged item selected by the character sheet. (#337)
+
 ## 0.343 (2026-12-12)
 - **Slowdown warnings.** Engine 0.307 writes one summary to hitch.log when slow frames persist, with their frequency, the busiest phase and how much the renderer checked. It stays quiet until performance recovers.
 - **Cheaper harbour shadows.** Engine skips shadow draws across empty gaps between groups of plants. Small shoreline stones and shrubs change detail at shorter distances. Their placement and collision stay the same. (#333)

@@ -1,13 +1,14 @@
 //! Pineward, a cluster of homes on the first road into Oakhaven.
 //! Local +Z points into town. Placement, sight, restored feet and the
 //! streamed trees all use this same frame, derived from the actual road.
+use crate::towns::landmarks::Art;
 use crate::towns::DoorSite;
 use engine::prelude::*;
-use crate::towns::landmarks::Art;
 use engine::settlement::town::TownPlan;
 use solvane_areas::continent::Continent;
 
 mod bower;
+mod canopy;
 mod cottage;
 mod limbs;
 mod walks;
@@ -217,11 +218,12 @@ impl Grove {
         for i in 0..PERCHES.len() {
             add_home(upper_home(i), bower::bower(i as u32)?)?;
         }
-        let roots = limbs::supports(&mut boxes, |p| {
+        let (roots, needles) = limbs::supports(&mut boxes, |p| {
             let at = self.at(p.x, p.z);
             land.height(at.x, at.z) - self.origin.y
         })?;
         art.add(roots, self.pose(Place::default()));
+        art.add(needles, self.pose(Place::default()));
         for (p, h) in boxes {
             art.solid(self.pose(p), h);
         }

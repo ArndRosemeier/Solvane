@@ -189,7 +189,7 @@ fn window(room: &mut Mesh, glass: &mut Mesh, day: &mut Mesh, frame: Mat4) -> Eng
 }
 
 // Raised inlay: two sloping planes catch the light either side of the vein.
-fn leaf(
+pub(super) fn leaf(
     m: &mut Mesh,
     frame: Mat4,
     root: Vec3,

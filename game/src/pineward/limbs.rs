@@ -1,6 +1,6 @@
 //! The bole under each upper home follows the hill. The same tree axis
 //! seats a streamed evergreen crown above the roof and the walk collider.
-use super::{bower::rib, upper_home, PERCHES};
+use super::{bower::rib, canopy, upper_home, PERCHES};
 use engine::prelude::*;
 use std::f32::consts::TAU;
 
@@ -20,8 +20,10 @@ pub(super) fn crown(i: usize) -> Place {
 pub(super) fn supports(
     boxes: &mut Vec<(Place, Vec3)>,
     ground: impl Fn(Vec3) -> f32,
-) -> EngineResult<Mesh> {
+) -> EngineResult<(Mesh, Mesh)> {
     let mut bark = Mesh::new();
+    let mut leaves = Mesh::new();
+    canopy::porches(&mut bark, &mut leaves, boxes, &ground)?;
     for i in 0..PERCHES.len() {
         let c = axis(i);
         let y = ground(c);
@@ -117,6 +119,7 @@ pub(super) fn supports(
                 tint,
             )?;
         }
+        canopy::tiers(&mut bark, &mut leaves, c + Vec3::Y * 6.28, i, 9)?;
     }
     bark.set_growth(Growth {
         moss: 0.42,
@@ -124,5 +127,5 @@ pub(super) fn supports(
         stains: 0.31,
     })?;
     engine::texgen::layer(engine::texgen::MedievalLayer::Oak).apply_triplanar(&mut bark)?;
-    Ok(bark)
+    Ok((bark, leaves))
 }

@@ -14,14 +14,15 @@
 //! which Engine does not offer (open work, see systems/ITEMS.md).
 
 use crate::clips::{Hold, StyleHolds};
+use crate::host::{Avatar, Host};
 use crate::items_look::ItemLooks;
 use actors_core::grip::{
     fit_strap, hand_grip_frame, reverse_frame, weapon_in_hand, GripMark, HandJoints,
 };
 use engine::glam::EulerRot;
 use engine::prelude::*;
-use solvane_rules::inventory::{Inventory, ItemId, MAIN_HAND, OFF_HAND};
-use solvane_rules::Rules;
+use solvane_rules::inventory::{paperdoll_index, ItemId, MAIN_HAND, OFF_HAND};
+use solvane_rules::items::Slot;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
@@ -162,7 +163,7 @@ pub struct Held {
     reading: BTreeMap<String, Receiver<Result<HeldModel, String>>>,
     /// Models that could not be read (said once), so nobody reads them again.
     unreadable: BTreeSet<String>,
-    /// (paperdoll index, item id) -> spawned parts.
+    /// (paperdoll index, item id) -> spawned parts. Mutate only via Held::sync.
     shown: Vec<(u8, ItemId, Vec<EntityId>)>,
 }
 
@@ -175,6 +176,23 @@ pub(crate) fn read_model(root: &Path, file: &str) -> Result<HeldModel, String> {
         parts: scene.parts,
         marks: read_marks(&path).map_err(|e| e.to_string())?,
     })
+}
+
+/// Follow the sheet's choice of active gear, even with both sets equipped.
+/// Keep the real slot for identity. The ranged style uses the off (left) hand.
+fn displayed_items(
+    ranged: bool,
+    worn: impl Fn(u8) -> Option<ItemId> + Clone,
+) -> impl Iterator<Item = (u8, ItemId)> + Clone {
+    let slots = if ranged {
+        [Some(paperdoll_index(Slot::Ranged)), None]
+    } else {
+        [Some(MAIN_HAND), Some(OFF_HAND)]
+    };
+    slots
+        .into_iter()
+        .flatten()
+        .filter_map(move |slot| worn(slot).map(|id| (slot, id)))
 }
 
 impl Held {
@@ -242,30 +260,31 @@ impl Held {
         self.shown.len()
     }
 
-    /// Puts what `inv` wears in the hands of `body` (built from `model`), and takes away what
+    /// Puts what the player wears in the hands of `body` (built from `model`), and takes away what
     /// it no longer wears. Cheap when nothing changed.
     pub fn sync(
         &mut self,
         world: &mut World,
         body: EntityId,
         model: &AnimatedModel,
-        rules: &Rules,
-        inv: &Inventory,
+        host: &Host,
+        player: &Avatar,
         holds: Option<&StyleHolds>,
     ) -> EngineResult<()> {
-        let want: Vec<(u8, ItemId)> = [MAIN_HAND, OFF_HAND]
-            .iter()
-            .filter_map(|i| inv.worn_at(*i).map(|s| (*i, s.id)))
-            .filter(|(_, id)| inv.find(*id).is_some())
-            .collect();
-        let now: Vec<(u8, ItemId)> = self.shown.iter().map(|(i, id, _)| (*i, *id)).collect();
-        if want == now {
+        let rules = host.rules();
+        let inv = &player.inventory;
+        let ranged = host.fight().unit(player.unit).sheet().ranged_weapon;
+        let want = displayed_items(ranged, |i| inv.worn_at(i).map(|s| s.id));
+        if want
+            .clone()
+            .eq(self.shown.iter().map(|(i, id, _)| (*i, *id)))
+        {
             return Ok(());
         }
         // The models first: until all are read, the hands keep what they hold.
         let mut all_here = true;
-        for (i, _) in &want {
-            let Some(item) = inv.worn_at(*i).and_then(|s| s.thing.gear()) else {
+        for (i, _) in want.clone() {
+            let Some(item) = inv.worn_at(i).and_then(|s| s.thing.gear()) else {
                 continue;
             };
             let tier = rules.tier_for(item.ilvl).tier;
@@ -320,5 +339,31 @@ impl Held {
             self.shown.push((i, id, parts));
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn held_selection_follows_the_sheet_for_ranged_and_mixed_kits() {
+        let ranged = paperdoll_index(Slot::Ranged);
+        let starter = |i: u8| (i == ranged).then_some(ItemId(11));
+        assert!(displayed_items(true, starter).eq([(ranged, ItemId(11))]));
+        let all = |i: u8| Some(ItemId(i.into()));
+        assert!(displayed_items(true, all).eq([(ranged, ItemId(ranged.into()))]));
+        assert!(displayed_items(false, all).eq([
+            (MAIN_HAND, ItemId(MAIN_HAND.into())),
+            (OFF_HAND, ItemId(OFF_HAND.into())),
+        ]));
+        let main = |i: u8| (i == MAIN_HAND).then_some(ItemId(3));
+        assert!(displayed_items(false, main).eq([(MAIN_HAND, ItemId(3))]));
+        assert_eq!(displayed_items(false, |_| None).count(), 0);
+        // Both views must delegate to Held without choosing equipment themselves.
+        for view in [include_str!("main.rs"), include_str!("remote.rs")] {
+            assert!(view.contains("Held::new("));
+            assert!(!view.contains("paperdoll_index(Slot::Ranged)"));
+        }
     }
 }
