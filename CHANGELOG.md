@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.309 (2026-12-12)
+- **Forest spiders walk without jittering legs** (Arnd): the leg IK that bakes their clips in AssetGenerator twisted a leg half a turn whenever its femur folded more than 90 degrees from the hip-foot line, so in Walk, Run and Attack the legs flipped back and forth between frames. Fixed at the source (AssetGenerator PR 268) and both spiders (brown and red, and Widow Nettlecoil) rebuilt: the largest turn of any leg bone between frames is now 9 degrees walking and 17 running, down from 180.
+
 ## 0.308 (2026-12-12)
 - **Travelling companions.** In solo play press Escape and choose Companions. Recruit Bram, Nessa or Orin, or invite copies of your saved characters. Up to three adventurers join through the in-memory co-op relay. They follow, assist, defend themselves, collect nearby personal loot and take addressed requests in party chat. Copies save separately. Visiting a friend's world preserves your home position.
 - **Summons.** Summoned pets have visible animated bodies and owner labels, follow between fights, assist against enemies and appear to other players. The first Earth Elemental uses the stone gargoyle model. Allied targets are safe to inspect during combat.
