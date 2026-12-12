@@ -4037,7 +4037,7 @@ fn prepare_play(
             mb.fx.update(
                 world,
                 mb.entity,
-                &look.volumes,
+                creature_models.looks.volumes_of(&m.creature, &mb.model),
                 f,
                 o.yaw_deg,
                 look.scale,

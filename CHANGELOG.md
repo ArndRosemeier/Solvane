@@ -4,6 +4,7 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 
 ## 0.310 (2026-12-12)
 - **Elemental summons.** Magicians can call Earth, Fire, Air or Water from level 1. Each has a separate body, gait and strike. All four calls share a 15-second cooldown. Earth draws attacks, Fire burns attackers, Air interrupts casts and Water deals sustained damage. Elemental Bolt follows the active summon.
+- **Close combat.** Summons move into reach before swinging. Spirit Wolf interrupts casters and leaves a bleeding bite. The first cooldown prepares its artwork during loading.
 - **Pet care.** See your pet's health under your portrait. Spells that require a living pet now say so. Summons follow, fight, return and level with their owners, including guests. Save format 3 remembers a living summon and restores it at full health. Older characters start without one. Older game versions cannot open format 3 saves.
 
 ## 0.309 (2026-12-12)

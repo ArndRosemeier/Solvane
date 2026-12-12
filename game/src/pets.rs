@@ -9,6 +9,9 @@ pub(super) struct Pets(BTreeMap<UnitId, PetBody>);
 struct PetBody {
     entity: EntityId,
     model: String,
+    kind: String,
+    hit_s: f32,
+    strike_left: f32,
     feet: Vec3,
     yaw: f32,
     owner: UnitId,
@@ -102,6 +105,9 @@ impl Pets {
                     e.insert(PetBody {
                         entity,
                         model: model.clone(),
+                        kind: kind.to_owned(),
+                        hit_s: cm.hit_s,
+                        strike_left: 0.,
                         feet: at,
                         yaw: owner.yaw_deg,
                         owner: owner.unit,
@@ -134,14 +140,18 @@ impl Pets {
                 b.yaw += solvane_game::bot::angle_diff(yaw, b.yaw).clamp(-540.0 * dt, 540.0 * dt);
             }
             world.set_place(b.entity, place(b.feet, b.yaw))?;
-            world.set_anim_value(b.entity, "speed", b.speed)?;
+            // The final interpolated step must not cancel an attack the
+            // host already committed. Let movement take over after contact.
+            b.strike_left = (b.strike_left - dt).max(0.);
+            let speed = if b.strike_left > 0. { 0. } else { b.speed };
+            world.set_anim_value(b.entity, "speed", speed)?;
         }
         for (&id, b) in &mut self.0 {
             let look = &models.looks.models[&b.model];
             b.fx.update(
                 world,
                 b.entity,
-                &look.volumes,
+                models.looks.volumes_of(&b.kind, &b.model),
                 b.feet,
                 b.yaw,
                 look.scale,
@@ -154,8 +164,10 @@ impl Pets {
         Ok(arrival)
     }
 
-    pub fn attack(&self, world: &mut World, id: UnitId) -> EngineResult<()> {
-        if let Some(b) = self.0.get(&id).filter(|b| b.fading.is_none()) {
+    pub fn attack(&mut self, world: &mut World, id: UnitId) -> EngineResult<()> {
+        if let Some(b) = self.0.get_mut(&id).filter(|b| b.fading.is_none()) {
+            b.strike_left = b.hit_s;
+            world.set_anim_value(b.entity, "speed", 0.)?;
             world.anim_trigger(b.entity, "attack")?;
         }
         Ok(())
@@ -196,6 +208,8 @@ pub(super) struct SummonDemo {
     phase: u8,
     exercise: bool,
     states: BTreeSet<String>,
+    swing_started: Option<f32>,
+    struck: bool,
 }
 
 impl SummonDemo {
@@ -224,6 +238,8 @@ impl SummonDemo {
             phase: 0,
             exercise,
             states: BTreeSet::new(),
+            swing_started: None,
+            struck: false,
         })
     }
 
@@ -284,7 +300,7 @@ impl SummonDemo {
         if self.phase < 4 {
             175.0
         } else {
-            -78.0
+            -106.0
         }
     }
 
@@ -298,6 +314,14 @@ impl SummonDemo {
         let pet = fight.pet_of(owner);
         let body = pet.and_then(|id| pets.0.get(&id));
         if let Some(state) = body.and_then(|b| world.anim_state(b.entity)) {
+            if state == "attack" {
+                let elapsed = t - *self.swing_started.get_or_insert(t);
+                if body.is_some_and(|b| elapsed >= b.hit_s) {
+                    self.struck = true;
+                }
+            } else {
+                self.swing_started = None;
+            }
             self.states.insert(state.to_string());
         }
         if t < 2.0 || !self.exercise {
@@ -319,16 +343,18 @@ impl SummonDemo {
             "pet_states",
             self.states.iter().cloned().collect::<Vec<_>>().join(" "),
         );
+        world.report("pet_strike", self.struck);
         if self.exercise && t >= 12.0 && !engine::env::verify_run() {
             eprintln!("pet demo {}: {:?}", self.kind, self.states);
             world.request_exit();
         }
         if self.exercise && t >= 10.0 {
             world.check(
-                "the pet rested, followed and attacked",
-                ["idle", "walk", "run", "attack"]
-                    .iter()
-                    .all(|s| self.states.contains(*s)),
+                "the pet rested, followed and played a strike through contact",
+                self.struck
+                    && ["idle", "walk", "run", "attack"]
+                        .iter()
+                        .all(|s| self.states.contains(*s)),
             );
         }
     }

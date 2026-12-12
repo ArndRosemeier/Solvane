@@ -164,7 +164,7 @@ impl HumanoidSpec {
                     },
                 );
             }
-            looks.creatures.insert(id.clone(), CreatureLook { models });
+            looks.creatures.insert(id.clone(), CreatureLook { models, volumes: None });
         }
     }
 }

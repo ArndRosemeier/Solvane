@@ -174,7 +174,13 @@
     "water_elemental": { "models": ["creature_water_elemental"] },
     "bone_servant": { "models": ["creature_risen_skeleton"] },
     "bone_vanguard": { "models": ["creature_risen_skeleton_bleached"] },
-    "spirit_wolf": { "models": ["grey-wolf"] },
+    "spirit_wolf": {
+      "models": ["grey-wolf"],
+      "volumes": [
+        { "look": "glow", "at": [0.0, 0.57, 0.0], "radius": 0.56, "color": [117, 222, 255], "density": 0.38, "heat": 1.05, "flow": [0.0, 0.35, -0.5], "detail": 7.0, "opacity": 0.64 },
+        { "look": "mist", "at": [0.0, 0.18, 0.0], "radius": 0.54, "color": [180, 236, 255], "density": 0.42, "heat": 0.3, "flow": [0.0, 0.5, 0.0], "detail": 9.0, "opacity": 0.65 }
+      ]
+    },
     "mirror_thrall": { "models": ["creature_spectral_wraith"] },
     "redjaw_scout": { "models": ["creature_redjaw_gnoll", "creature_redjaw_gnoll_ashpelt"] },
     "redjaw_pup": { "models": ["creature_redjaw_pup"] },
