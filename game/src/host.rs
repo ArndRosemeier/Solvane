@@ -249,11 +249,13 @@ pub enum Refused {
     ChoosePlace,
     NoOne,
     NoFallen,
+    NoPet,
 }
 
 impl Refused {
     pub fn message(self) -> &'static str {
         match self {
+            Refused::NoPet => "You need a living pet",
             Refused::NoOne => "There is no one by that name here",
             Refused::NoFallen => "There is no fallen ally near to raise",
             Refused::InTheAir => "You are in the air",
@@ -291,6 +293,7 @@ impl Refused {
             R::Range => Refused::OutOfRange,
             R::Sight => Refused::CantSee,
             R::Silenced => Refused::Silenced,
+            R::NoPet => Refused::NoPet,
             R::NoTarget => Refused::NoTarget,
             R::Disabled | R::Moving | R::Requirement | R::Form => Refused::CantNow,
         }
