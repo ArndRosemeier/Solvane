@@ -3,7 +3,7 @@
 
 use super::{beam, gold, quad, Art};
 use engine::prelude::*;
-use engine::settlement::harbour::{pier_dist, HarbourPlan};
+use engine::settlement::harbour::{pier_dist, HarbourPlan, Pier};
 use engine::settlement::town::TownPlan;
 use solvane_areas::continent::Continent;
 
@@ -15,10 +15,10 @@ const DRAFT: f32 = 1.65;
 /// the keel. A centre-depth check alone can put a bow through the beach.
 fn afloat(pose: Place, depth: impl Fn(f32, f32) -> f32) -> bool {
     let frame = pose.to_matrix();
-    [-13., -9., -4., 0., 4., 9., 13.].into_iter().all(|z| {
+    (-13..=13).step_by(2).all(|z| {
         [-BEAM / 2., 0., BEAM / 2.].into_iter().all(|x| {
-            let at = frame.transform_point3(Vec3::new(x, 0., z));
-            depth(at.x, at.z) > (DRAFT + 0.25) * pose.scale
+            let at = frame.transform_point3(Vec3::new(x, 0., z as f32));
+            depth(at.x, at.z) > (DRAFT + 0.3) * pose.scale
         })
     })
 }
@@ -41,10 +41,55 @@ fn separated(p: Place, others: &[Place]) -> bool {
         .all(|o| o.position.distance(p.position) > (o.scale + p.scale) * 18.)
 }
 
+fn pier_frame(p: &Pier) -> (Vec3, Vec3) {
+    let head = Vec3::new(p.x1 as f32, p.deck_y as f32, p.z1 as f32);
+    let out = Vec3::new((p.x1 - p.x0) as f32, 0., (p.z1 - p.z0) as f32).normalize_or(Vec3::Z);
+    (head, out)
+}
+
+/// Start at the pier heads, then follow each approach out in short
+/// intervals. A sandbar can separate a sheltered basin from deep water.
+/// Test the same hull as for a berth and leave room for the hoist.
+fn approaches(
+    piers: &[Pier],
+    sea: f32,
+    ships: &mut Vec<Place>,
+    depth: impl Fn(f32, f32) -> f32 + Copy,
+) {
+    for (i, p) in piers.iter().enumerate() {
+        if ships.len() >= 3 {
+            return;
+        }
+        let (head, out) = pier_frame(p);
+        let side = Vec3::Y.cross(out);
+        let scale = [1.11, 0.93, 1.04][i % 3];
+        let turn = [-8., 12., -4.][i % 3];
+        'lane: for step in 0..15 {
+            let away = step as f32 * 6. - 8.;
+            for across in [10., -10.] {
+                let at = head + out * away + side * across;
+                let pose = Place::new(at.x, sea, at.z)
+                    .with_scale(scale)
+                    .with_yaw_deg(out.x.atan2(out.z).to_degrees() + turn);
+                if separated(pose, ships) && afloat(pose, depth) {
+                    ships.push(pose);
+                    break 'lane;
+                }
+            }
+        }
+    }
+}
+
 pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineResult<()> {
     let sea = land.map.frame.sea_level_m;
     let depth = |x, z| {
-        if land.water_level(x, z) != Some(sea)
+        // The estuary can be a few centimetres above sea level.
+        // Match the drawn surface across the full ship and reject dry
+        // samples and shallow riverbanks, even when below sea level.
+        let Some(level) = land.water_level(x, z) else {
+            return 0.;
+        };
+        if (level - sea).abs() > 0.07
             || plan
                 .harbour
                 .as_ref()
@@ -52,7 +97,7 @@ pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineR
         {
             return 0.;
         }
-        sea - land.height(x, z)
+        sea.min(level) - land.height(x, z)
     };
     let mut moorings = Vec::new();
     if let Some(h) = &plan.harbour {
@@ -71,8 +116,11 @@ pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineR
         }
     }
     let moored = moorings.len();
-    // In a shallow harbour the larger ships stand off. Keep the entrance
-    // and centre channel clear, alternating sides with the tide.
+    if let Some(h) = &plan.harbour {
+        approaches(&h.piers, sea, &mut moorings, depth);
+        wharf(h, land, art)?;
+    }
+    // Head farther into the bay if the pier approaches are dry.
     if let Some(h) = land
         .map
         .places
@@ -82,22 +130,22 @@ pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineR
     {
         let out = Vec3::new(h.out[0], 0., h.out[1]).normalize_or(Vec3::Z);
         let coast = Vec3::new(h.at[0], sea, h.at[1]);
-        for (off, side, turn, scale) in [
-            (96., 49., 73., 1.16),
-            (74., -65., -37., 0.88),
-            (139., -38., 53., 1.02),
-            (123., 86., -57., 0.98),
-            (154., -101., 35., 0.91),
-            (195., 65., -43., 1.1),
-        ] {
-            let at = coast + out * off + Vec3::Y.cross(out) * side;
-            let pose = Place::new(at.x, sea, at.z)
-                .with_yaw_deg(out.x.atan2(out.z).to_degrees() + turn)
-                .with_scale(scale);
-            if separated(pose, &moorings) && afloat(pose, depth) {
-                moorings.push(pose);
-                if moorings.len() == 3 {
-                    break;
+        'bay: for off in [140., 170., 200., 230.] {
+            for (side, turn, scale) in [
+                (-12., 35., 1.11),
+                (35., -62., 0.93),
+                (-65., -36., 1.02),
+                (75., 63., 1.13),
+            ] {
+                if moorings.len() >= 3 {
+                    break 'bay;
+                }
+                let at = coast + out * off + Vec3::Y.cross(out) * side;
+                let pose = Place::new(at.x, sea, at.z)
+                    .with_yaw_deg(out.x.atan2(out.z).to_degrees() + turn)
+                    .with_scale(scale);
+                if separated(pose, &moorings) && afloat(pose, depth) {
+                    moorings.push(pose);
                 }
             }
         }
@@ -128,6 +176,167 @@ pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineR
                 Vec3::new(w, (deck + DRAFT) * 0.5, half_length) * p.scale,
             );
         }
+    }
+    Ok(())
+}
+
+/// Keep a clear gangway down the middle. Hoists, braced crates and their
+/// colliders all use the same local pier frame (+Z points to the sea).
+fn wharf(h: &HarbourPlan, land: &Continent, art: &mut Art) -> EngineResult<()> {
+    let Some(first) = h.piers.first() else {
+        return Ok(());
+    };
+    let origin = Place::new(first.x1 as f32, first.deck_y as f32, first.z1 as f32);
+    let mut oak = Mesh::new();
+    let mut fittings = Mesh::new();
+    let dark = rgb(89, 52, 36);
+    let tan = rgb(183, 125, 65);
+    let rope = rgb(70, 50, 37);
+    let brass = rgb(221, 162, 71);
+    for (i, p) in h.piers.iter().enumerate() {
+        let (head, out) = pier_frame(p);
+        // The coastal pad can rise above the deck toward one pier's tip.
+        // Never set cargo below terrain or suspend a sling over a bank.
+        if land.height(head.x, head.z) >= head.y
+            || p.half < 2.
+            || (p.x1 - p.x0).hypot(p.z1 - p.z0) < 19.
+        {
+            continue;
+        }
+        let side = if i % 2 == 0 { 1. } else { -1. };
+        let yaw = out.x.atan2(out.z);
+        let edge = Vec3::Y.cross(out) * side;
+        let here =
+            |x: f32, y: f32, z: f32| head - origin.position + out * z + edge * x + Vec3::Y * y;
+        let solid = |x, y, z, half: Vec3| {
+            (
+                Place {
+                    position: origin.position + here(x, y, z),
+                    ..Place::default()
+                }
+                .with_yaw_deg(yaw.to_degrees()),
+                half,
+            )
+        };
+        let frame = |x, y, z| Mat4::from_translation(here(x, y, z)) * Mat4::from_rotation_y(yaw);
+        let deck = p.half as f32 - 0.8;
+        let box_at = |wood: &mut Mesh, metal: &mut Mesh, x, y, z, c| -> EngineResult<()> {
+            super::add_box(wood, &frame(x, y, z), Vec3::new(0.94, 0.94, 0.94), c)?;
+            for d in [-0.39_f32, 0.39] {
+                super::add_box(
+                    metal,
+                    &frame(x + d, y - 0.014, z),
+                    Vec3::new(0.08, 0.97, 0.982),
+                    dark,
+                )?;
+                super::add_box(
+                    metal,
+                    &frame(x, y + d + 0.43, z),
+                    Vec3::new(0.976, 0.06, 0.976),
+                    tan,
+                )?;
+                let k = d.signum() * 0.49;
+                beam(
+                    wood,
+                    here(x + k, y + 0.05, z - 0.4),
+                    here(x + k, y + 0.89, z + 0.4),
+                    0.065,
+                    tan,
+                )?;
+            }
+            Ok(())
+        };
+        for (z, layers) in [(-6.5, 1), (-7.55, 2), (-8.6, 1), (-14., 1)] {
+            for j in 0..layers {
+                let c = if j == 0 {
+                    rgb(135, 89, 52)
+                } else {
+                    rgb(201, 144, 74)
+                };
+                box_at(&mut oak, &mut fittings, deck, 0.02 + j as f32 * 0.98, z, c)?;
+            }
+            let hh = layers as f32 * 0.49;
+            let (at, half) = solid(deck, hh, z, Vec3::new(0.5, hh, 0.5));
+            art.solid(at, half);
+        }
+        // A timber gin at the end of the pier, with crossed stays and a
+        // brass-bound tackle carrying a sling over the water.
+        let post = |x, y, z| here(deck + x, y, -3.6 + z);
+        for d in [-0.55, 0.55] {
+            beam(&mut oak, post(0., 0., d), post(0., 5.3, d), 0.33, dark)?;
+            beam(&mut oak, post(0., 0., d * 3.), post(0., 2.8, d), 0.23, tan)?;
+            beam(&mut oak, post(0., 3.1, d), post(2.26, 5.25, 0.), 0.22, dark)?;
+            beam(
+                &mut fittings,
+                post(0., 0.38, d * 3.),
+                post(0., 6.4, 0.),
+                0.072,
+                rope,
+            )?;
+        }
+        beam(&mut oak, post(0., 4.7, 0.), post(0., 6.72, 0.), 0.43, tan)?;
+        beam(
+            &mut oak,
+            post(-0.49, 4.59, 0.),
+            post(3.55, 5.63, 0.),
+            0.33,
+            tan,
+        )?;
+        beam(
+            &mut oak,
+            post(0., 4.68, -0.83),
+            post(0., 4.68, 0.83),
+            0.32,
+            dark,
+        )?;
+        beam(
+            &mut fittings,
+            post(0., 6.4, 0.),
+            post(3.45, 5.63, 0.),
+            0.075,
+            rope,
+        )?;
+        for y in [4.23, 5.1, 6.51] {
+            super::add_box(
+                &mut fittings,
+                &frame(deck, y, -3.6),
+                Vec3::new(0.5, 0.19, if y > 6. { 0.5 } else { 1.52 }),
+                brass,
+            )?;
+        }
+        for d in [-0.1, 0.1] {
+            beam(
+                &mut fittings,
+                post(3.38, 5.63, d),
+                post(3.38, 3.54, d),
+                0.065,
+                rope,
+            )?;
+            for s in [-0.44, 0.44] {
+                beam(
+                    &mut fittings,
+                    post(3.38, 3.54, d),
+                    post(3.38 + s, 2.66, d * 4.4),
+                    0.05,
+                    rope,
+                )?;
+            }
+        }
+        super::add_box(
+            &mut fittings,
+            &frame(deck + 3.38, 3.33, -3.6),
+            Vec3::new(0.31, 0.43, 0.32),
+            brass,
+        )?;
+        box_at(&mut oak, &mut fittings, deck + 3.38, 1.71, -3.6, tan)?;
+        let (at, half) = solid(deck, 2.4, -3.6, Vec3::new(0.25, 2.4, 1.76));
+        art.solid(at, half);
+    }
+    if oak.point_count() != 0 {
+        oak.set_surface_material(SurfaceMaterial::WOOD);
+        texture_layer(MedievalLayer::Oak).apply_triplanar(&mut oak)?;
+        art.add(oak, origin);
+        art.add(fittings, origin);
     }
     Ok(())
 }
@@ -425,6 +634,31 @@ fn carrack(i: usize, at_pier: bool) -> EngineResult<(Mesh, Mesh)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn head_search_reaches_depth_beyond_the_sandbar() {
+        let piers = [0., 65., 130.].map(|x| Pier {
+            x0: x,
+            z0: -72.,
+            x1: x,
+            z1: 0.,
+            half: 2.2,
+            deck_y: 1.55,
+        });
+        let mut ships = Vec::new();
+        let depth = |_: f32, z: f32| if z > 21. { 6. } else { 1. };
+        approaches(&piers, 0., &mut ships, depth);
+        assert_eq!(ships.len(), 3);
+        for (i, p) in ships.iter().enumerate() {
+            assert!(p.position.z > 21.);
+            assert!(afloat(*p, depth));
+            assert!(separated(*p, &ships[..i]));
+        }
+        let mut shallow = Vec::new();
+        approaches(&piers, 0., &mut shallow, |_, _| 0.6);
+        assert!(shallow.is_empty());
+    }
+
     #[test]
     fn shoals_at_the_beam_and_crowded_berths_keep_a_ship_out() {
         let pose = Place::new(0., 0., 0.).with_yaw_deg(90.).with_scale(0.75);
