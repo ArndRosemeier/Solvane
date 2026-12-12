@@ -7,9 +7,10 @@
      "lit": 0.65, "size": 0.029, "lifetime": 0.55, "size_over_life": "shrink"},
     {"phase": "status", "at": "target_feet", "fade_out": 0.35, "kind": "roots", "count": 6, "reach": 0.82,
      "rise": 0.32, "thickness": 0.082, "wrap": 0.34, "grow": 0.29, "color": "#886644"},
-    {"phase": "status", "at": "target_feet", "offset": [0, 0.085, 0], "kind": "particles", "burst": 4, "rate": 5,
-     "silhouette": "orb", "additive": true, "color": "#cde7a3", "end_color": "#61b389", "alpha": [0.86, 0.19],
-     "ring": true, "spread": [0.5, 0.05, 0.5], "velocity": [0, 0.33, 0], "jitter": [0.08, 0.12, 0.08],
-     "turbulence": 0.31, "size": 0.017, "lifetime": 1.13, "glow": 1.7, "size_over_life": "fade_in_out"}
+    {"phase": "status", "at": "target_feet", "offset": [0, 0.085, 0], "kind": "particles", "burst": 3, "rate": 4,
+     "silhouette": "leaf", "additive": true, "color": "#b2e66a", "end_color": "#4bb986", "alpha": [0.86, 0.19],
+     "ring": true, "spread": [0.44, 0.05, 0.44], "velocity": [0, 0.74, 0], "jitter": [0.08, 0.12, 0.08],
+     "turbulence": 0.31, "size": 0.114, "lifetime": 1.13, "glow": 1.7, "size_over_life": "fade_in_out",
+     "acceleration": [0, -0.88, 0], "spin": 1.33, "size_variation": 0.18}
   ]
 }

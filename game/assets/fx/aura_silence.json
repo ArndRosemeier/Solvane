@@ -6,6 +6,10 @@
      "glow": [1.68, 1.68]},
     {"phase": "status", "at": "target_top", "offset": [0, 0.19, 0], "fade_in": 0.26, "fade_out": 0.19,
      "kind": "sigil", "shape": "polygon", "sides": 8, "radius": [0.16, 0.16], "width": 0.007, "color": "#f5d6e5",
-     "glow": [1.32, 1.32]}
+     "glow": [1.32, 1.32]},
+    {"phase": "impact", "at": "target_top", "offset": [0, 0.33, 0], "duration": 0.26, "kind": "particles",
+     "burst": 3, "silhouette": "glyph", "additive": true, "color": "#ffb2da", "end_color": "#c986bc",
+     "alpha": [0.98, 0.46], "ring": true, "spread": [0.16, 0.018, 0.16], "velocity": [0, -0.28, 0],
+     "jitter": [0.018, 0.04, 0.018], "size": 0.132, "lifetime": 0.6, "glow": 1.9, "size_over_life": "shrink"}
   ]
 }

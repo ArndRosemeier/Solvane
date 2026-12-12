@@ -9,9 +9,9 @@
     {"phase": "status", "at": "target_top", "offset": [0, 0.14, 0], "fade_in": 0.12, "fade_out": 0.16,
      "kind": "sigil", "shape": "polygon", "sides": 5, "radius": [0.26, 0.26], "spin": 0.29, "width": 0.011,
      "color": "#ffd67b", "glow": [2.15, 2.15]},
-    {"phase": "status", "at": "target_top", "offset": [0, 0.14, 0], "kind": "particles", "burst": 2, "rate": 6,
-     "silhouette": "orb", "additive": true, "color": "#fff3bb", "end_color": "#efa850", "ring": true,
-     "spread": [0.26, 0.025, 0.26], "velocity": [0, 0.11, 0], "jitter": [0.05, 0.08, 0.05], "size": 0.041,
-     "size_variation": 0.17, "lifetime": 0.47, "glow": 1.8, "size_over_life": "fade_in_out"}
+    {"phase": "status", "at": "target_top", "offset": [0, 0.14, 0], "kind": "particles", "burst": 2, "rate": 4.7,
+     "silhouette": "glint", "additive": true, "color": "#ffe798", "end_color": "#ef9d4c", "ring": true,
+     "spread": [0.26, 0.025, 0.26], "velocity": [0, 0.11, 0], "jitter": [0.05, 0.08, 0.05], "size": 0.133,
+     "size_variation": 0.17, "lifetime": 0.47, "glow": 2.1, "size_over_life": "fade_in_out", "spin": 0.86}
   ]
 }
