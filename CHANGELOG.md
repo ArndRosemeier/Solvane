@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.300 (2026-12-12)
+- **Clothing edges** keep more skin under moving hems and between boots and trousers. The wardrobe checks each covering garment separately. An offline check measures holes in the dressed silhouette.
+
 ## 0.299 (2026-12-12)
 - **Character creation** now opens on a portrait. Switch between Face and Body, turn with a drag and zoom with the wheel or the on-screen controls. Four groups expose all 22 face sliders, with a reset for each group. Choose eye colour, use the whole hair and skin palettes, or undo a roll.
 - **Five builds** give a starting point for adjusting shoulders, chest, waist, hips and thighs independently of height. Clothes and armour follow the build, including on co-op characters. Existing saves keep their proportions.
