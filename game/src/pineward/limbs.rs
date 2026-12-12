@@ -18,11 +18,13 @@ pub(super) fn crown(i: usize) -> Place {
 }
 
 pub(super) fn supports(
+    fringe: &super::fringe::Fringe,
     boxes: &mut Vec<(Place, Vec3)>,
     ground: impl Fn(Vec3) -> f32,
 ) -> EngineResult<(Mesh, Mesh)> {
     let mut bark = Mesh::new();
     let mut leaves = Mesh::new();
+    fringe.grow(&mut bark, &mut leaves, boxes, &ground)?;
     canopy::porches(&mut bark, &mut leaves, boxes, &ground)?;
     for i in 0..PERCHES.len() {
         let c = axis(i);

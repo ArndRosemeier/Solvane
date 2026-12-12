@@ -10,6 +10,7 @@ use solvane_areas::continent::Continent;
 mod bower;
 mod canopy;
 mod cottage;
+mod fringe;
 mod limbs;
 mod walks;
 
@@ -73,6 +74,7 @@ pub(crate) struct Grove {
     along: Vec3,
     yaw: f32,
     stair_feet: [f32; 2],
+    fringe: fringe::Fringe,
 }
 
 impl Grove {
@@ -84,6 +86,7 @@ impl Grove {
             across: Vec3::new(c, 0., -s),
             along: Vec3::new(s, 0., c),
             yaw,
+            fringe: fringe::Fringe::default(),
             stair_feet: [0.; 2],
         })
     }
@@ -102,6 +105,7 @@ impl Grove {
             let at = grove.at(x, walks::FOOT);
             land.height(at.x, at.z) - grove.origin.y
         });
+        grove.fringe = fringe::Fringe::plan(&grove, town, land);
         Some(grove)
     }
 
@@ -218,7 +222,7 @@ impl Grove {
         for i in 0..PERCHES.len() {
             add_home(upper_home(i), bower::bower(i as u32)?)?;
         }
-        let (roots, needles) = limbs::supports(&mut boxes, |p| {
+        let (roots, needles) = limbs::supports(&self.fringe, &mut boxes, |p| {
             let at = self.at(p.x, p.z);
             land.height(at.x, at.z) - self.origin.y
         })?;
@@ -271,6 +275,7 @@ mod tests {
             across: -Vec3::Z,
             along: Vec3::X,
             yaw: 90.,
+            fringe: fringe::Fringe::default(),
             stair_feet: [-2.1, -3.1],
         };
         let road = g.at(0., 12.05);

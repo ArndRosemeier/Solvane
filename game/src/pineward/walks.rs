@@ -323,6 +323,27 @@ fn porch(m: &mut Mesh, boxes: &mut Boxes, index: usize, feet: [f32; 2]) -> Engin
         let tip = corner(dx, -HALF) - Vec3::Y * 0.10;
         bough::ivy(m, tip, -Vec3::Z, j)?;
     }
+    // Leaf-shaped joinery ties the pair of porch rails to the carved gables.
+    for (j, dx) in [-2.18, 2.18].into_iter().enumerate() {
+        let centre = corner(dx, -rim);
+        bough::planter(m, centre - Vec3::Y * 0.12, index * 2 + j)?;
+        let frame = Mat4::from_translation(centre - Vec3::Z * 0.036);
+        for k in -2..=2 {
+            let turn = k as f32;
+            super::bower::leaf(
+                m,
+                frame,
+                Vec3::Y * 0.42,
+                Vec3::new(turn * 0.254, 0.94 - 0.073 * turn.abs(), 0.),
+                0.097,
+                if k == 0 {
+                    rgb(185, 124, 62)
+                } else {
+                    rgb(127, 79, 46)
+                },
+            )?;
+        }
+    }
     let anchor = |dz| Vec3::new(side * (INNER + 0.15), Y, CROSS + dz);
     let offset = WIDTH * 0.5 + 0.12;
     rail(
