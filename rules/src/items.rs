@@ -531,6 +531,7 @@ pub struct LootFile {
     pub mob_families: BTreeMap<String, FamilyLoot>,
     /// A trophy's vendor value as a share of the mob's coin curve.
     pub trophy_value: f32,
+    pub trophy_note: String,
     pub seeded: SeededRules,
     /// How co-op loot is shared. Only `personal` exists.
     pub co_op: String,

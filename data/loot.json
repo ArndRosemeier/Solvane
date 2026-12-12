@@ -278,7 +278,8 @@
       "item_mult": 0.0
     }
   },
-  "trophy_value": 0.6,
+  "trophy_value": 2.0,
+  "trophy_note": "A trophy is worth coin(level) × rank coin × trophy_value copper. Beasts, constructs and spirits drop no coin, so their trophies are what they pay: at 2.0 a beast kill sells for about 40% of what a humanoid kill pays in coin (it was 12% at 0.6, and a level 1 pelt sold for nothing).",
   "seeded": {
     "boss_first_kill": 1.0,
     "boss_repeat": 0.35,
