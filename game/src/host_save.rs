@@ -39,6 +39,7 @@ impl Host {
         kit.xp = save.xp as f32;
         kit.debt = save.debt;
         kit.discovered = save.discovered.clone();
+        kit.boss_rewards = super::items::BossRewards::from_save(save);
         kit.quests = save.quests.clone();
         kit.standing = save.standing.clone();
         kit.gm = save.gm;
@@ -96,6 +97,7 @@ impl Host {
         out.xp = p.kit.xp.round().max(0.0) as u64;
         out.debt = p.kit.debt;
         out.discovered = p.kit.discovered.clone();
+        p.kit.boss_rewards.write_to(&mut out);
         out.quests = p.kit.quests.clone();
         out.standing = p.kit.standing.clone();
         out.gm = p.kit.gm;

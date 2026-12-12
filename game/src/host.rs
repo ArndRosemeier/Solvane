@@ -145,6 +145,9 @@ pub struct Kit {
     /// Named places already found (each pays discovery XP once).
     #[serde(default)]
     pub discovered: std::collections::BTreeSet<String>,
+    /// Personal first rewards, carried in guest snapshots. Mutate only via Host::loot.
+    #[serde(default)]
+    pub(crate) boss_rewards: items::BossRewards,
     /// Way-Spires and Star-Circles touched (map place ids): portals go there.
     #[serde(default)]
     pub attuned: std::collections::BTreeSet<String>,
@@ -185,6 +188,7 @@ impl Kit {
             xp: 0.0,
             debt: 0.0,
             discovered: Default::default(),
+            boss_rewards: Default::default(),
             attuned: Default::default(),
             quests: Default::default(),
             standing: Default::default(),
@@ -760,8 +764,8 @@ pub struct Host {
     walk: Option<std::sync::Arc<crate::nav::WalkMap>>,
     /// Mobs that respawned and must be put back by Engine.
     respawned: Vec<UnitId>,
-    /// Loot lying on corpses, by mob unit.
-    corpses: BTreeMap<UnitId, Corpse>,
+    /// One personal pile per eligible player. Mutate only via the host's loot handlers.
+    corpses: BTreeMap<UnitId, Vec<Corpse>>,
     tick: u64,
     events: Vec<Stamped>,
     /// Every event since the start, for the HUD's recent lines.
@@ -2264,10 +2268,7 @@ impl Host {
             self.raise_fight_event(&e);
         }
         for (unit, killer) in died {
-            self.roll_loot(unit, killer);
-            self.kill_xp(unit, killer);
-            self.kill_standing(unit, killer);
-            self.quest_kill(unit, killer);
+            self.reward_kill(unit, killer);
         }
         for who in fell {
             self.death_wear(who);

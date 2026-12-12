@@ -165,14 +165,19 @@ impl Rules {
         Ok(s)
     }
 
-    /// The loot roll for killing creature or boss `id`. A creature needs the
-    /// level it spawned at; a boss has its own.
-    pub fn drop_context(&self, id: &str, level: Option<u32>) -> Result<DropContext, LoadError> {
+    /// The actual encounter determines the dungeon bonus. A creature's
+    /// habitats supply the regional bias, never whether it was underground.
+    pub fn drop_context(
+        &self,
+        id: &str,
+        level: u32,
+        dungeon: bool,
+    ) -> Result<DropContext, LoadError> {
         if let Ok(b) = self.boss(id) {
             let mut ctx = DropContext::new(b.level, b.rank, &b.family);
             ctx.region = Some(b.region.clone());
             ctx.lineage = b.lineage.clone();
-            ctx.dungeon = b.dungeon.is_some();
+            ctx.dungeon = dungeon;
             ctx.seeded_pool = self
                 .loot
                 .seeded_items
@@ -183,27 +188,28 @@ impl Rules {
             return Ok(ctx);
         }
         let c = self.creature(id)?;
-        let lv = level.ok_or_else(|| LoadError(format!("creature `{id}` needs a level")))?;
-        if lv < c.levels[0] || lv > c.levels[1] {
+        if level < c.levels[0] || level > c.levels[1] {
             return Err(LoadError(format!(
-                "creature `{id}` spawns at levels {}..={}, not {lv}",
+                "creature `{id}` spawns at levels {}..={}, not {level}",
                 c.levels[0], c.levels[1]
             )));
         }
-        let mut ctx = DropContext::new(lv, c.rank, &c.family);
-        let place = &c.r#where[0];
-        if let Some(d) = self.bestiary.dungeons.iter().find(|d| &d.id == place) {
-            ctx.region = Some(d.region.clone());
-            ctx.lineage = d.lineage.clone();
-            ctx.dungeon = true;
-        } else {
-            let z = self
-                .bestiary
-                .zones
+        let mut ctx = DropContext::new(level, c.rank, &c.family);
+        ctx.dungeon = dungeon;
+        if dungeon {
+            if let Some(d) = c
+                .r#where
                 .iter()
-                .find(|z| &z.id == place)
-                .expect("validated");
-            // Every continent is a loot region of the same id (validated).
+                .find_map(|place| self.bestiary.dungeons.iter().find(|d| &d.id == place))
+            {
+                ctx.region = Some(d.region.clone());
+                ctx.lineage = d.lineage.clone();
+            }
+        } else if let Some(z) = c
+            .r#where
+            .iter()
+            .find_map(|place| self.bestiary.zones.iter().find(|z| &z.id == place))
+        {
             ctx.region = Some(z.continent.clone());
         }
         Ok(ctx)

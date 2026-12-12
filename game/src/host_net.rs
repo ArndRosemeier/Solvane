@@ -161,7 +161,7 @@ pub struct WorldSnap {
     pub born: Vec<Born>,
     pub units: Vec<UnitMirror>,
     pub seen: Vec<(UnitId, Seen)>,
-    pub corpses: Vec<(UnitId, Corpse)>,
+    pub corpses: Vec<(UnitId, Vec<Corpse>)>,
     pub doorways: Vec<Doorway>,
     /// The world clock (seconds of world time), for the sky.
     pub clock_s: f64,
@@ -192,7 +192,7 @@ pub struct NetTick {
     #[serde(rename = "f", default, skip_serializing_if = "Vec::is_empty")]
     pub forward: Vec<(PlayerId, f32)>,
     #[serde(rename = "c", default, skip_serializing_if = "Vec::is_empty")]
-    pub corpses: Vec<(UnitId, Option<Corpse>)>,
+    pub corpses: Vec<(UnitId, Option<Vec<Corpse>>)>,
     /// The world clock, about once a second.
     #[serde(rename = "k", default, skip_serializing_if = "Option::is_none")]
     pub clock_s: Option<f64>,
@@ -255,7 +255,7 @@ pub struct Publisher {
     seen: BTreeMap<UnitId, Seen>,
     mobs: BTreeMap<UnitId, MobNet>,
     players: BTreeMap<PlayerId, AvatarNet>,
-    corpses: BTreeMap<UnitId, Corpse>,
+    corpses: BTreeMap<UnitId, Vec<Corpse>>,
     clock_sent: Option<u64>,
     /// Bytes sent so far in each part of the ticks (`ev`, `u`, `s`, ...),
     /// and in snapshots (`snap`): where the bandwidth goes.
@@ -496,7 +496,10 @@ impl Host {
                 self.fight.clear_target(m.unit);
             }
         }
-        self.corpses.retain(|_, c| c.owner != who);
+        self.corpses.retain(|_, piles| {
+            piles.retain(|c| c.owner != who);
+            !piles.is_empty()
+        });
         self.departed.insert(unit, avatar_net(&p));
         let _ = self.fight.take_events();
         self.emit(Event::PlayerLeft { who, name: p.name });

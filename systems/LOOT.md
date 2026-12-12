@@ -14,6 +14,10 @@ The roller is `rules/src/loot.rs`. `Rules::roll_drop` is the only way a kill mak
 ## Decisions
 
 - **Personal loot** (LOT-12). Every player rolls their own drop for a kill with their own seed; nobody needs or greeds. Items can be traded freely inside a party (relics excepted: soulbound). 60% of item drops are a base the looter's class can use in its own armour weight (`usable_bias`); the rest is anything, for salvage, vendors or a friend.
+  In the playable alpha, personal rolls apply to seeded boss rewards. Each player within XP
+  range gets a separate claim on the same body. Ordinary loot still belongs to the killer,
+  their pet's owner or the player with most threat. A character keeps the first-kill guarantee
+  until the item reaches their inventory, including across saves and guest sessions.
 - **How often things drop** (LOT-01): a Standard mob drops an item 15% of the time, a Veteran 45%, a Boss always 2, a Sovereign always 3. Beasts drop half as often and carry no coin but often a trophy (pelt, fang). Rarity per rank: Standard 62% Common, 31% Uncommon, 6.5% Rare, 0.5% Exquisite; Bosses 25% Uncommon, 50% Rare, 25% Exquisite; only Sovereigns drop Mythics (10%). Inside a dungeon each item has a 10% chance to step up one rarity. There is no party luck and nothing to buy that raises drops.
 - **Item level** (LOT-02): mob level + rarity offset (Common −1, Uncommon 0, Rare +1, Exquisite +2, Mythic +3) + a roll of −1..+2, clamped to 1..65. Required level is item level − 1, at most 60.
 - **Budget to stats** (LOT-03): `budget = (12 + 2.65·iLvl + 0.032·iLvl²) × rarity × slot share × quality`. The budget is spent in lines: the base's own (implicit) stats take a share (Common 100%, Uncommon 30%, Rare 25%, Exquisite and Mythic 20%), the affixes split the rest. A stat line's value is `points × share / cost`, where `cost` is the budget points one unit of the stat costs (`items.json` → `stats`: 1 per attribute, 0.6 per resist point, 3 per 1% crit, 0.15 per health point, and so on). Commons have a 30% chance of one unnamed minor affix.

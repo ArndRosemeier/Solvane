@@ -184,8 +184,10 @@ fn format_1_fixture_still_loads() {
     let c = CharacterSave::from_json(&std::fs::read_to_string(p).unwrap(), "test").unwrap();
     assert_eq!(c.name, "Ysolde");
     assert_eq!(c.format, FORMAT);
+    assert!(c.boss_rewards.is_empty());
     let w = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/world_format1.json");
     let w = WorldSave::from_json(&std::fs::read_to_string(w).unwrap(), "test").unwrap();
+    assert_eq!(w.format, FORMAT);
     assert_eq!(
         w.dead,
         vec![DeadMob {
