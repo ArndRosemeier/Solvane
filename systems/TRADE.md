@@ -8,7 +8,7 @@ trade with each other in co-op on the same window. One seam each:
 | Which trades exist and what each sells | `data/economy.json` → `trades` (`wares` are item kinds, `count` per day, `loom_forged`, `bags`, `repairs`) |
 | Who sells | `data/world/veridia/quests.json`: a person with `trade` (post `smithy`, `stall:2`, `workshop`...); looks in `data/townsfolk.json` `givers` |
 | Prices | `rules/src/trade.rs`: `ware_value`, `trade_mod` (faction standing × people), `buy_price`, `sell_price` (economy `vendors.sell_ratio`) |
-| A day's table | `Rules::vendor_stock(trade, vendor, market, day)`: seeded by vendor and day (`DAY_S`, one game day), level band of the town's region, Loom-Forged pieces in capitals |
+| A day's table | `Rules::vendor_stock(trade, vendor, market, day)`: seeded by vendor and day (the world clock's day: `world.json` `clock.day_s`, `Host::set_clock`), level band of the town's region, Loom-Forged pieces in capitals |
 | Buying, selling, buying back, mending | `game/src/host_trade.rs`: `Intent::Trade(TradeOp)`, the host sets every price; events `Traded`, `TradeRefused` |
 | Trading between players | `game/src/host_exchange.rs`: `Intent::Exchange(ExchangeOp)`; events `ExchangeAsked`, `ExchangeOpened`, `Exchanged`, `ExchangeEnded` |
 | The window | `game/src/trade_ui.rs` (vendor), `game/src/exchange_ui.rs` (players), from `item_view::trade` / `item_view::exchange` |
@@ -20,7 +20,11 @@ trade with each other in co-op on the same window. One seam each:
   (`price_mod` is null, e.g. dubious or worse) will not trade.
 - **Reach**: `TRADE_M` (talk reach + 1.5 m). Walking off shuts the window.
 - **The table** is the same for everyone on a day; what is bought leaves it (`Trading.sold`,
-  replayed on guests from `Event::Traded.sold`). It refills at the next game day.
+  replayed on guests from `Event::Traded.sold`). It refills at the next game day. The day is the
+  world clock's (`Host::set_clock`, every frame), so a night at the inn restocks too.
+- **Saves:** what was taken off tables today is in the world's save (`WorldSave::sold_off`, put back by
+  `Host::restore_world`); each player's buy-back list is in their character's save
+  (`CharacterSave::buyback`, `rules::trade::Sold`).
 - **Buy back**: the last `BUYBACK_KEPT` things a player sold, at the price they got; worn
   gear comes back with its wear.
 - **Bags**: outfitters and provisioners sell the Traveller's Satchel (`vendor` bag size),
@@ -44,7 +48,5 @@ window draws from their mirror like everything else.
 
 ## Limits (alpha)
 
-- A vendor's day table and buy-back lists are not saved: after a reload the table is the
-  day's fresh one and the buy-back list is empty.
 - No stackable wares yet (no quantity picker): every ware is one piece.
 - No trade skill or haggling; standing and people are the only price levers.

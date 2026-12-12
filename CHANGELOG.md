@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.303 (2026-12-12)
+- **Vendors remember** what was bought off their tables when you save and load: a piece you bought stays gone until the next day. Your buy-back list is kept with your character. Tables now restock by the world's own day, so a night at the inn brings fresh stock.
+
 ## 0.302 (2026-12-12)
 - **Straight hair** no longer shows a bright streak through the strands when ambient occlusion is on. The character creator now keeps the scene's ambient occlusion setting.
 
