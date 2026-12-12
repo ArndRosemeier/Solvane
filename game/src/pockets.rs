@@ -43,7 +43,7 @@ pub fn props_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/props")
 }
 
-/// All 26 QA-green `AssetGenerator` `.glb` props used by Veridia pockets,
+/// All 40 QA-green `AssetGenerator` `.glb` props used by Veridia pockets,
 /// frontier spillover vignettes, and road wayfinding (paths relative to
 /// `game/assets/props`; reuses `gnoll/palisade.glb` & `gnoll/totem.glb` directly).
 pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
@@ -80,6 +80,20 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("spider_cocoon", "pockets/prop_spider_cocoon.glb"),
     ("roost_nest", "pockets/prop_roost_nest.glb"),
     ("drake_nest", "pockets/prop_drake_nest.glb"),
+    ("aqueduct_drain_mouth", "pockets/prop_aqueduct_drain_mouth.glb"),
+    ("stone_cliff_stairs", "pockets/prop_stone_cliff_stairs.glb"),
+    ("broken_ferry_punt", "pockets/prop_broken_ferry_punt.glb"),
+    ("ferry_pier_ruin", "pockets/prop_ferry_pier_ruin.glb"),
+    ("goblin_scrap_pile", "pockets/prop_goblin_scrap_pile.glb"),
+    ("highland_shrine_altar", "pockets/prop_highland_shrine_altar.glb"),
+    ("contested_pillar", "pockets/prop_contested_pillar.glb"),
+    ("campfire_ring", "pockets/prop_campfire_ring.glb"),
+    ("camp_banner", "pockets/prop_camp_banner.glb"),
+    ("tent_canvas", "pockets/prop_tent_canvas.glb"),
+    ("rag_stake", "pockets/prop_rag_stake.glb"),
+    ("den_mouth", "pockets/prop_den_mouth.glb"),
+    ("termite_mound", "pockets/prop_termite_mound.glb"),
+    ("meadow_wildflowers", "pockets/plant_meadow_wildflowers.glb"),
     ("gnoll_palisade", "gnoll/palisade.glb"),
     ("gnoll_totem", "gnoll/totem.glb"),
 ];
@@ -1727,7 +1741,133 @@ fn spawn_pocket(
         PocketKind::LumberStack => spawn_lumber_stack(world, p, assets, height, batch),
         PocketKind::ColdCamp => spawn_cold_camp(world, p, assets, height, batch),
         PocketKind::ConcordDrum => spawn_concord_drum(world, p, height, batch),
+        PocketKind::Composed => spawn_composed(world, p, height, batch),
     }
+}
+
+/// The pocket LOD families a `composed` pocket's `dress` may name (`lod:<family>`).
+pub const LOD_FAMILIES: &[&str] = &[
+    "granite_boulder",
+    "granite_slab",
+    "granite_block",
+    "mossy_boulder",
+    "travertine_slab",
+    "travertine_boulder",
+    "concord_block_rock",
+    "pine_log",
+    "pine_stump",
+    "charred_snag",
+    "scorched_edge_tree",
+    "charred_log",
+    "charred_stump",
+    "rot_snag",
+    "dark_canopy_tree",
+    "mossy_log",
+    "mossy_stump",
+    "star_glass_snag",
+    "fern",
+    "reed",
+];
+
+/// What a `dress` rule places: a prop key or an LOD family, as the static
+/// names the instance batch keys by. `None` for an unknown name.
+pub fn dress_target(what: &str) -> Option<(bool, &'static str)> {
+    if let Some(k) = what.strip_prefix("prop:") {
+        POCKET_PROP_FILES
+            .iter()
+            .find(|(key, _)| *key == k)
+            .map(|(key, _)| (true, *key))
+    } else if let Some(f) = what.strip_prefix("lod:") {
+        LOD_FAMILIES.iter().find(|n| **n == f).map(|n| (false, *n))
+    } else {
+        None
+    }
+}
+
+/// A composed story pocket: its `dress` rules, read from `pockets.json`. Its
+/// habitat-pocket `parts` are drawn by the habitat pockets on the land.
+fn spawn_composed(
+    world: &mut World,
+    p: &PlannedPocket,
+    height: &dyn Fn(f32, f32) -> f32,
+    batch: &mut InstanceBatch,
+) -> EngineResult<()> {
+    let mut rng = Rng::new(p.spec.seed ^ 0xD8E5_5000);
+    for (di, d) in p.spec.dress.iter().enumerate() {
+        let Some((is_prop, key)) = dress_target(&d.what) else {
+            return Err(EngineError::InvalidValue(format!(
+                "pocket {}: dress {di}: unknown '{}' (prop:<key> or lod:<family>)",
+                p.spec.id, d.what
+            )));
+        };
+        for i in 0..d.count {
+            let (lx, lz, dir) = match d.ring {
+                Some([r0, r1]) => {
+                    let a = match d.arc_deg {
+                        Some([a0, a1]) => {
+                            let t = if d.count > 1 {
+                                (i as f32 + rng.range([0.2, 0.8])) / d.count as f32
+                            } else {
+                                0.5
+                            };
+                            (a0 + (a1 - a0) * t).to_radians()
+                        }
+                        None => (i as f32 + rng.range([0.15, 0.85])) * TAU / d.count as f32,
+                    };
+                    let rad = rng.range([r0, r1]);
+                    // Local forward is +z: angle 0 points forward.
+                    (d.at[0] + a.sin() * rad, d.at[1] + a.cos() * rad, Some(a))
+                }
+                None => (d.at[0], d.at[1], None),
+            };
+            let pt = p.world_xz(lx, lz);
+            let s = rng.range(d.scale);
+            let face = match (d.face.as_deref(), dir) {
+                (Some("in"), Some(a)) => a.to_degrees() + 180.0,
+                (Some("out"), Some(a)) => a.to_degrees(),
+                _ => 0.0,
+            };
+            let yaw = match d.yaw_deg {
+                Some(y) => p.spec.yaw_deg + face + y,
+                None if d.face.is_some() => p.spec.yaw_deg + face + rng.range([-20.0, 20.0]),
+                None => rng.range([0.0, 360.0]),
+            };
+            let y = height(pt[0], pt[1]) - d.sink_m * s;
+            let mut place = Place::new(pt[0], y, pt[1]).with_yaw_deg(yaw);
+            if d.tilt_deg > 0.0 {
+                place = place
+                    .with_pitch_deg(rng.range([-d.tilt_deg, d.tilt_deg]))
+                    .with_roll_deg(rng.range([-d.tilt_deg, d.tilt_deg]));
+            }
+            place = match d.stretch {
+                Some([sx, sy, sz]) => place.with_stretch(Vec3::new(sx * s, sy * s, sz * s)),
+                None => place.with_scale(s),
+            };
+            if let Some([r, g, b]) = d.tint {
+                place = place.with_tint(rgb(r, g, b));
+            }
+            if is_prop {
+                batch.prop(key, place);
+            } else {
+                batch.lod(key, i as usize, place);
+            }
+            if let Some([hx, hy, hz]) = d.solid {
+                world.add_collider_box(
+                    Place::new(pt[0], y + hy * s, pt[1]).with_yaw_deg(yaw),
+                    Vec3::new(hx * s, hy * s, hz * s),
+                )?;
+            }
+            if let Some(l) = d.lamp {
+                world.add_lamp(Lamp::point(
+                    Vec3::new(pt[0], y + l.height_m, pt[1]),
+                    rgb(l.color[0], l.color[1], l.color[2]),
+                    l.intensity,
+                    l.range_m,
+                ))?;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// 1. The Crown-Scar: real Engine crater lake (`Land::water_level`), razor-sharp
@@ -3552,7 +3692,32 @@ mod tests {
             missing.is_empty(),
             "missing pocket prop .glb files: {missing:?}"
         );
-        assert_eq!(POCKET_PROP_FILES.len(), 26);
+        assert_eq!(POCKET_PROP_FILES.len(), 40);
+    }
+
+    /// Every dressing rule of a composed story pocket names a known prop or
+    /// LOD family, and sensible numbers (a typo would only show in a run).
+    #[test]
+    fn composed_pocket_dressing_names_known_props_and_families() {
+        let text = std::fs::read_to_string(data_dir().join("world/veridia/pockets.json")).unwrap();
+        let file: solvane_areas::pockets::PocketsFile = serde_json::from_str(&text).unwrap();
+        let mut composed = 0;
+        for p in &file.pockets {
+            if p.kind != PocketKind::Composed {
+                assert!(p.dress.is_empty() && p.parts.is_empty(), "{}: dress/parts need kind composed", p.id);
+                continue;
+            }
+            composed += 1;
+            assert!(!p.dress.is_empty(), "{}: a composed pocket needs dress", p.id);
+            for (i, d) in p.dress.iter().enumerate() {
+                assert!(dress_target(&d.what).is_some(), "{} dress {i}: unknown '{}'", p.id, d.what);
+                assert!(d.count >= 1 && d.scale[0] > 0.0 && d.scale[0] <= d.scale[1], "{} dress {i}: count/scale", p.id);
+                if let Some([a, b]) = d.ring {
+                    assert!(0.0 <= a && a <= b, "{} dress {i}: ring from..to", p.id);
+                }
+            }
+        }
+        assert_eq!(composed, 25, "the 25 story pockets of the pockets-and-life spec");
     }
 
     #[test]

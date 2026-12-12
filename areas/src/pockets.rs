@@ -99,6 +99,94 @@ pub enum PocketKind {
     LumberStack,
     ColdCamp,
     ConcordDrum,
+    /// Built from data alone: its habitat-pocket `parts` (barrows, gullies,
+    /// tors, thickets...) and its `dress` (landmark props and Engine models
+    /// placed by rule). The new story pockets of the pockets-and-life spec.
+    Composed,
+}
+
+/// A habitat pocket that is part of a composed story pocket (`parts`):
+/// planned with the open land's pockets, so it shapes the land, is dressed
+/// and offers homes and perches like any other of its kind.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StoryPart {
+    /// A habitat pocket kind (`data/areas/pocket_kinds.json`).
+    pub kind: String,
+    /// Local `(right, forward)` offset from the pocket's middle (m).
+    #[serde(default)]
+    pub at: P2,
+    pub radius_m: f32,
+    /// Width of a long kind (gully, dry_wash).
+    #[serde(default)]
+    pub width_m: Option<f32>,
+    /// Turn relative to the pocket's `yaw_deg`.
+    #[serde(default)]
+    pub yaw_deg: f32,
+    #[serde(default)]
+    pub den: bool,
+}
+
+/// One rule of a composed pocket's dressing: what to place and where.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Dress {
+    /// `prop:<key>` (a pocket `.glb` prop) or `lod:<family>` (an Engine rock,
+    /// tree, log or plant family of the pocket assets).
+    pub what: String,
+    /// Local `(right, forward)` spot; with `ring` it is the ring's middle.
+    #[serde(default)]
+    pub at: P2,
+    /// Place `count` copies at random distances in this range round `at`
+    /// (a ring or a scatter); none: all at `at`.
+    #[serde(default)]
+    pub ring: Option<[f32; 2]>,
+    /// Keep a ring to this arc of directions (local degrees, 0 = forward).
+    #[serde(default)]
+    pub arc_deg: Option<[f32; 2]>,
+    #[serde(default = "one_u32")]
+    pub count: u32,
+    #[serde(default = "one_one")]
+    pub scale: [f32; 2],
+    /// Non-uniform stretch (x, y, z) times the scale.
+    #[serde(default)]
+    pub stretch: Option<[f32; 3]>,
+    /// Turn relative to the pocket's yaw; none: random.
+    #[serde(default)]
+    pub yaw_deg: Option<f32>,
+    /// Ring pieces face the middle (`in`) or away (`out`), plus `yaw_deg`.
+    #[serde(default)]
+    pub face: Option<String>,
+    /// Random tilt up to this many degrees (pitch and roll).
+    #[serde(default)]
+    pub tilt_deg: f32,
+    /// How far it sinks into the ground, times its scale (m).
+    #[serde(default)]
+    pub sink_m: f32,
+    #[serde(default)]
+    pub tint: Option<[u8; 3]>,
+    /// A box players and mobs cannot walk through: half extents (m) times scale.
+    #[serde(default)]
+    pub solid: Option<[f32; 3]>,
+    /// A small lamp at each copy: colour, intensity, range (m), height (m).
+    #[serde(default)]
+    pub lamp: Option<DressLamp>,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DressLamp {
+    pub color: [u8; 3],
+    pub intensity: f32,
+    pub range_m: f32,
+    pub height_m: f32,
+}
+
+fn one_u32() -> u32 {
+    1
+}
+fn one_one() -> [f32; 2] {
+    [1.0, 1.0]
 }
 
 /// Terrain shaping applied smoothly inside a pocket footprint.
@@ -221,6 +309,20 @@ pub struct PocketSpec {
     pub discoverable: bool,
     #[serde(default)]
     pub lore: Option<PocketLore>,
+    /// Habitat pockets that make up a `composed` pocket.
+    #[serde(default)]
+    pub parts: Vec<StoryPart>,
+    /// Landmark props and models of a `composed` pocket.
+    #[serde(default)]
+    pub dress: Vec<Dress>,
+    /// What a pocket sits by on purpose: `coast` (cliff and cove pockets),
+    /// `water` (river and pond banks) or `steep` (a canyon or crag); the
+    /// dry-land and gentle-slope checks let it be.
+    #[serde(default)]
+    pub by: Option<String>,
+    /// Local spot of the inspectable anchor (lore) of a `composed` pocket.
+    #[serde(default)]
+    pub anchor: Option<P2>,
 }
 
 /// A pocket planned onto a concrete [`Continent`].
@@ -472,6 +574,9 @@ impl PlannedPocket {
     /// World position of the pocket's foreground human-scale anchor prop.
     pub fn anchor_xz(&self) -> P2 {
         let r = self.spec.radius_m;
+        if let Some([ax, az]) = self.spec.anchor {
+            return self.world_xz(ax, az);
+        }
         match self.spec.kind {
             // Near the front rim looking in across the centerpiece
             PocketKind::CrownScar => self.world_xz(-r * 0.13, r * 0.56),
@@ -1236,6 +1341,10 @@ mod tests {
             audio: None,
             discoverable: true,
             lore: None,
+            parts: Vec::new(),
+            dress: Vec::new(),
+            by: None,
+            anchor: None,
         };
         let reach = 40.0;
         PlannedPocket {

@@ -329,6 +329,23 @@ fn main() -> EngineResult<()> {
                     let look = Vec3::new(at[0], ground(at).max(0.0) + 1.4, at[1]);
                     (eye, look)
                 }
+                "pocket_tour" if setting("CONT_POCKETS").is_some() => {
+                    // Several pockets in one run: each hero view for CONT_HERO_FRAMES
+                    // frames (shoot the last frame of each), so one start serves many.
+                    let ids: Vec<String> = setting("CONT_POCKETS")
+                        .unwrap_or_default()
+                        .split(',')
+                        .map(|s| s.trim().to_string())
+                        .filter(|s| !s.is_empty())
+                        .collect();
+                    let hero_f = num("CONT_HERO_FRAMES", 40.0).max(1.0) as u64;
+                    let k = ((frame_no.saturating_sub(1)) / hero_f) as usize;
+                    let pid = &ids[k.min(ids.len() - 1)];
+                    let pk = pockets_plan
+                        .find(pid)
+                        .ok_or_else(|| bad(format!("no pocket {pid}")))?;
+                    pocket_camera(pk, 0, &ground)
+                }
                 "pocket_tour" => {
                     let pid = setting("CONT_POCKET").unwrap_or_else(|| to_id.clone());
                     let pk = pockets_plan
@@ -555,6 +572,29 @@ fn pocket_camera(
             [-r * 0.10, -r * a * 0.28],
             2.2,
         ),
+        // Composed story pockets: a wider view from outside the dressing.
+        // Big ones are seen from 30 m at most, so the landmark still reads.
+        // CONT_HERO_K moves the hero camera in or out (times the radius), for
+        // pockets in dense woods or hollows the default view cannot see into.
+        (PocketKind::Composed, 0) => {
+            let k = std::env::var("CONT_HERO_K")
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(1.35);
+            ([0.0, r.min(22.0) * k], 4.5, [0.0, 0.0], 1.5)
+        }
+        (PocketKind::Composed, 1) => (
+            [r.min(22.0) * 1.1, -r.min(22.0) * 0.4],
+            2.5,
+            [0.0, 0.0],
+            1.5,
+        ),
+        (PocketKind::Composed, _) => (
+            [-r.min(22.0) * 1.1, -r.min(22.0) * 0.3],
+            2.5,
+            [0.0, 0.0],
+            1.5,
+        ),
         // Fallback for vignettes.
         (_, 0) => ([0.0, r * 0.9], 3.5, [0.0, 0.0], 1.5),
         (_, 1) => ([r * 0.75, 0.0], 2.5, [0.0, 0.0], 1.5),
@@ -588,6 +628,7 @@ fn add_showcase_camp_stages(
         {
             camps.push(Camp {
                 id: "showcase_bandit_hide".into(),
+                starter: false,
                 name: "Bandit Hide".into(),
                 at: pk.at,
                 site: Some(CampSite::BanditHide {
@@ -604,6 +645,7 @@ fn add_showcase_camp_stages(
                 named: Vec::new(),
                 watch: None,
                 perches: Vec::new(),
+                window: None,
             });
         }
     }
@@ -620,6 +662,7 @@ fn add_showcase_camp_stages(
             if c.map.on_land(at) {
                 camps.push(Camp {
                     id: "showcase_waycamp".into(),
+                    starter: false,
                     name: "Patrol Waycamp".into(),
                     at,
                     site: Some(CampSite::Waycamp {
@@ -635,7 +678,8 @@ fn add_showcase_camp_stages(
                     active: Vec::new(),
                     named: Vec::new(),
                     watch: None,
-                perches: Vec::new(),
+                    perches: Vec::new(),
+                    window: None,
                 });
             }
         }
@@ -656,6 +700,7 @@ fn add_showcase_camp_stages(
             if c.map.on_land(at) {
                 camps.push(Camp {
                     id: "showcase_stone_watch".into(),
+                    starter: false,
                     name: "Hill Watch Post".into(),
                     at,
                     site: Some(CampSite::WatchPost {
@@ -671,7 +716,8 @@ fn add_showcase_camp_stages(
                     active: Vec::new(),
                     named: Vec::new(),
                     watch: None,
-                perches: Vec::new(),
+                    perches: Vec::new(),
+                    window: None,
                 });
             }
         }
