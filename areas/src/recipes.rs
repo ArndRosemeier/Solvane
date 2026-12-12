@@ -415,6 +415,20 @@ pub struct MesaSpec {
     /// Clear ground kept round roads, rivers, lakes, places and the coast,
     /// metres (the mesas stand back that far, then rise).
     pub clear_m: f32,
+    /// Within this of where a road leaves a town, the cliffs and walled
+    /// road cuts lie back into slopes one walks up (fully within 60% of
+    /// it), so the land round the gate reads as open to the player:
+    /// metres, 0 for none.
+    #[serde(default)]
+    pub gate_ease_m: f32,
+    /// How steep those slopes are, rise per metre: the cliffs are cut back
+    /// into the tops until no slope is steeper (their feet stay put).
+    #[serde(default = "default_ease_slope")]
+    pub ease_slope: f32,
+}
+
+fn default_ease_slope() -> f32 {
+    0.4
 }
 
 /// What a landform makes at a point.

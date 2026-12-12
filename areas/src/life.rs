@@ -884,6 +884,10 @@ pub mod rules {
     pub const PACK_SLOPE: f32 = 0.28;
     /// Steepest ground a patrol walks over.
     pub const WALK_SLOPE: f32 = 0.45;
+    /// Steepest rise from cell to cell of [`super::Reach`] a character
+    /// walks up (Engine's character climbs 45 degree slopes; a little
+    /// under, for the coarse cells).
+    pub const REACH_SLOPE: f32 = 0.9;
     /// The ring checked round a camp's middle.
     pub const RING_M: f32 = 14.0;
     /// Least distance between any two groups.
@@ -1215,6 +1219,10 @@ fn plant_starter_rings(
             .expect("checked at load");
         let from = place.footprint_m.unwrap_or(0.0) + st.inner_m;
         let keep = Some((place.at, from));
+        // Only ground a new character walks to from the gate: no starter
+        // camp up on a mesa top or bench the cliffs cut off.
+        let rim = from + st.bands.last().expect("checked").to_m + 120.0;
+        let reach = Reach::from_town(continent, place, rim + Reach::CELL_M * 2.0);
         let tseed = hash3(seed, ti as i64 + 1, 0x57A7);
         let mut rng = Rng::new(tseed);
         // Spots of the ring, even over its area, in a seeded order.
@@ -1234,6 +1242,7 @@ fn plant_starter_rings(
                 let r = r2.sqrt();
                 let p = [place.at[0] + r * a.sin(), place.at[1] + r * a.cos()];
                 if !ground_ok(continent, p, Some(town), rules::PACK_SLOPE)
+                    || !reach.reached(p)
                     || out.iter().any(|c| dist(c.at, p) < st.gap_m)
                 {
                     continue;
@@ -1288,11 +1297,13 @@ fn plant_starter_rings(
                 ) else {
                     continue;
                 };
-                // Its walk stays near the ring (no wandering far past the rim).
-                let rim = from + st.bands.last().expect("checked").to_m + 120.0;
+                // Its walk stays near the ring (no wandering far past the
+                // rim) and on ground the gate reaches.
                 if c.patrol.as_ref().is_some_and(|(walk, _)| {
-                    walk.iter()
-                        .any(|q| dist([c.at[0] + q[0], c.at[1] + q[1]], place.at) > rim)
+                    walk.iter().any(|q| {
+                        let w = [c.at[0] + q[0], c.at[1] + q[1]];
+                        dist(w, place.at) > rim || !reach.reached(w)
+                    })
                 }) {
                     continue;
                 }
@@ -1324,7 +1335,7 @@ fn plant_starter_rings(
         for (k, r) in ring.roamers.iter().enumerate() {
             let mid = (from + st.outer_m) * 0.5;
             let start = rng.f32() * std::f32::consts::TAU;
-            let walk = ring_circuit(continent, place, town, keep, mid, start).ok_or_else(|| {
+            let walk = ring_circuit(continent, place, town, keep, &reach, mid, start).ok_or_else(|| {
                 AreaError(format!(
                     "starter_rings.json {town}: no walkable circuit for {} round the ring",
                     r.boss
@@ -1375,12 +1386,15 @@ fn ring_circuit(
     place: &Place,
     town: &str,
     keep: Option<(P2, f32)>,
+    reach: &Reach,
     mid: f32,
     start: f32,
 ) -> Option<Vec<P2>> {
     let walkable = |p: P2| {
         // Over roads too: a circuit round a town crosses the roads out of it.
-        open_walk(continent, p, Some(town)) && keep.is_none_or(|(c, m)| dist(c, p) >= m)
+        open_walk(continent, p, Some(town))
+            && keep.is_none_or(|(c, m)| dist(c, p) >= m)
+            && reach.reached(p)
     };
     let leg_ok = |a: P2, b: P2| {
         let n = (dist(a, b) / 8.0).ceil().max(1.0) as usize;
@@ -1418,6 +1432,120 @@ fn ring_circuit(
         .unwrap_or_default();
     let length: f32 = pts.windows(2).map(|w| dist(w[0], w[1])).sum();
     (length >= 400.0).then_some(pts)
+}
+
+/// The ground round a town that a walker reaches on foot from the roads
+/// out of it: a grid of cells, flooded from where each road leaves the
+/// town over steps a character walks up ([`rules::REACH_SLOPE`]). The
+/// town's own ground is not part of it.
+pub struct Reach {
+    at: P2,
+    half_m: f32,
+    n: usize,
+    /// 0 off the grid or in the town, 1 walkable but cut off, 2 reached.
+    cells: Vec<u8>,
+}
+
+impl Reach {
+    /// The cell size, metres.
+    pub const CELL_M: f32 = 6.0;
+
+    /// Flood the ground within `half_m` of `place` (a square) from the
+    /// roads where they leave its footprint, or from its whole edge if no
+    /// road reaches it.
+    pub fn from_town(continent: &Continent, place: &Place, half_m: f32) -> Reach {
+        let cell = Self::CELL_M;
+        let n = (2.0 * half_m / cell).ceil() as usize;
+        let edge = place.footprint_m.unwrap_or(0.0);
+        let centre = |i: usize, j: usize| {
+            [
+                place.at[0] - half_m + (i as f32 + 0.5) * cell,
+                place.at[1] - half_m + (j as f32 + 0.5) * cell,
+            ]
+        };
+        let mut h = vec![f32::NAN; n * n];
+        let mut cells = vec![0u8; n * n];
+        for j in 0..n {
+            for i in 0..n {
+                let p = centre(i, j);
+                if dist(p, place.at) > edge {
+                    h[j * n + i] = continent.height(p[0], p[1]);
+                    cells[j * n + i] = 1;
+                }
+            }
+        }
+        // Seeds: cells just outside the footprint on a road out of town.
+        let out_band = |p: P2| {
+            let d = dist(p, place.at);
+            d > edge && d < edge + cell * 3.0
+        };
+        let roads = &continent.map.roads;
+        let mut seeds: Vec<usize> = (0..n * n)
+            .filter(|&k| {
+                let p = centre(k % n, k / n);
+                out_band(p)
+                    && roads.iter().any(|r| {
+                        crate::world::polyline_distance(&r.line, p, false)
+                            < r.width_m * 0.5 + cell
+                    })
+            })
+            .collect();
+        if seeds.is_empty() {
+            seeds = (0..n * n)
+                .filter(|&k| out_band(centre(k % n, k / n)))
+                .collect();
+        }
+        let mut todo = Vec::new();
+        for k in seeds {
+            if cells[k] == 1 {
+                cells[k] = 2;
+                todo.push(k);
+            }
+        }
+        while let Some(k) = todo.pop() {
+            let (i, j) = ((k % n) as i64, (k / n) as i64);
+            for (di, dj) in [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)] {
+                let (u, v) = (i + di, j + dj);
+                if u < 0 || v < 0 || u >= n as i64 || v >= n as i64 {
+                    continue;
+                }
+                let q = v as usize * n + u as usize;
+                if cells[q] != 1 {
+                    continue;
+                }
+                let run = cell * ((di * di + dj * dj) as f32).sqrt();
+                if (h[q] - h[k]).abs() <= rules::REACH_SLOPE * run {
+                    cells[q] = 2;
+                    todo.push(q);
+                }
+            }
+        }
+        Reach {
+            at: place.at,
+            half_m,
+            n,
+            cells,
+        }
+    }
+
+    /// `Some(true)` where reached on foot, `Some(false)` on ground that is
+    /// cut off, `None` off the grid or inside the town.
+    pub fn state(&self, p: P2) -> Option<bool> {
+        let i = ((p[0] - self.at[0] + self.half_m) / Self::CELL_M).floor();
+        let j = ((p[1] - self.at[1] + self.half_m) / Self::CELL_M).floor();
+        if i < 0.0 || j < 0.0 || i >= self.n as f32 || j >= self.n as f32 {
+            return None;
+        }
+        match self.cells[j as usize * self.n + i as usize] {
+            0 => None,
+            c => Some(c == 2),
+        }
+    }
+
+    /// Reached on foot from the town's roads.
+    pub fn reached(&self, p: P2) -> bool {
+        self.state(p) == Some(true)
+    }
 }
 
 /// The level of a camp of `region` where the field says `level`: inside
