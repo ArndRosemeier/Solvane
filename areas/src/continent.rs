@@ -815,17 +815,15 @@ impl Continent {
     /// Layer 5: pads under settlements and camps.
     fn padded(&self, x: f32, z: f32) -> f32 {
         let mut h = self.laked(x, z);
-        // A river running by: the pad rises to its bank top towards it, so
-        // a town never lies below the water beside it (Valenport, Arnd
-        // 2026-12-11).
-        let bank = self
-            .river_at(x, z)
-            .filter(|r| !r.in_lake && r.surface > self.map.frame.sea_level_m + 0.05)
-            .map(|r| {
-                let edge = r.width_m * 0.5 + BANK_M + LEVEE_TOP_M;
-                let k = 1.0 - smoothstep(edge, edge + TOWN_RISE_M, r.distance);
-                (r.surface + BANK_RISE, k)
-            });
+        // A river running by: the pad meets its bank top towards it, so a
+        // town never lies below the water beside it (Valenport, Arnd
+        // 2026-12-11) nor stands over it as a wall (the Valen's mouth,
+        // 2026-12-12): it slopes up or down to the levee over TOWN_RISE_M.
+        let bank = self.river_at(x, z).filter(|r| !r.in_lake).map(|r| {
+            let edge = r.width_m * 0.5 + BANK_M + LEVEE_TOP_M;
+            let k = 1.0 - smoothstep(edge, edge + TOWN_RISE_M, r.distance);
+            (r.surface + BANK_RISE, k)
+        });
         for p in &self.map.places {
             if p.ground != "pad" || p.in_map.is_some() {
                 continue;
@@ -837,7 +835,7 @@ impl Continent {
             if d2 < outer * outer {
                 let mut level = self.laked(p.at[0], p.at[1]);
                 if let Some((top, k)) = bank {
-                    level += (top - level).max(0.0) * k;
+                    level += (top - level) * k;
                 }
                 let w = 0.85 * (1.0 - smoothstep(r * 0.8, outer, d2.sqrt()));
                 h += (level - h) * w;
@@ -2659,6 +2657,51 @@ mod tests {
                     "the river up in the hills was cut at x {}",
                     line[k][0]
                 );
+            }
+        }
+    }
+
+    /// A town on a rise above a river: its pad must not stand as a wall
+    /// over the river's levee, but slope down to the bank (the Valen's
+    /// mouth at Valenport rose as a 4 m cobble cliff, 2026-12-12).
+    #[test]
+    fn a_town_above_a_river_slopes_down_to_its_bank() {
+        let map: WorldMap = serde_json::from_str(
+            r##"{
+            "id": "t", "seed": 7, "bounds": [-1200, -1200, 1200, 1200],
+            "frame": {"x": "east", "z": "south", "sea_level_m": 0},
+            "land": {"blend_m": 120, "relief_scale_m": 900, "relief_octaves": 1,
+                     "shore_m": 250, "cliff_shore_m": 40},
+            "coast": [[-1150, -1150], [1150, -1150], [1150, 1150], [-1150, 1150]],
+            "regions": [{"id": "r", "name": "R", "levels": [1, 5], "biome": "r",
+                "outline": [[[-1200, -1200], [1200, -1200], [1200, 1200], [-1200, 1200]]],
+                "base_m": 30, "relief_m": 0, "cliffs": false, "colour": "#888888", "alpha": true}],
+            "ridges": [{"id": "rise", "line": [[-900, 190], [900, 190]], "height_m": 10, "half_width_m": 90}],
+            "rivers": [{"id": "v", "name": "V", "line": [[-800, 0], [800, 0]],
+                "width_m": 20, "depth_m": 2, "valley_m": 120}],
+            "lakes": [], "roads": [], "maps": [],
+            "places": [{"id": "town", "name": "Town", "kind": "settlement", "region": "r",
+                "at": [0, 170], "footprint_m": 150, "ground": "pad", "size": "town"}]
+        }"##,
+        )
+        .expect("map");
+        let c = Continent::new(map, None, 32.0);
+        let r = c.river_at(0.0, 0.0).expect("river");
+        assert!(
+            c.laked(0.0, 170.0) > r.surface + 3.0,
+            "the town should stand well above the river (the case to test)"
+        );
+        for x in [-60.0f32, 0.0, 60.0] {
+            // From the water's edge up to the town.
+            let mut z = r.width_m * 0.5;
+            while z < 160.0 {
+                let (a, b) = (c.height(x, z), c.height(x, z + 2.0));
+                assert!(
+                    (b - a).abs() <= 1.0,
+                    "the ground between the river and the town at ({x}, {z}) rises {:.2} m in 2 m",
+                    b - a
+                );
+                z += 2.0;
             }
         }
     }
