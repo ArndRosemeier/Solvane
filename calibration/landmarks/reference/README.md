@@ -21,12 +21,16 @@ the ship placement revision, yard tents and riverbank planting.
 | Panel | Start | Hour | SOLVANE_TOUR |
 | --- | --- | --- | --- |
 | Top | SOLVANE_AT=-2656,-656 | 16.5 | -2744,17,-705,-2483,38,-520 |
-| Middle | SOLVANE_START=grom_vash:market | 16.8 | 4015,210,-2568,4080,226,-2602 |
+| Middle | SOLVANE_START=grom_vash:market | 16.8 | 3916.1,214,-2652.2,3980,222,-2667 |
 | Bottom | SOLVANE_AT=862,-1442 | 8 | 858,56.9,-1459,839,57.4,-1437 |
 
 Secondary views include the Valenport temple square at `-2430,10,-515,-2422,22,-472`,
-the Grom-Vash approach at `4050,202,-2650,4080,226,-2602` and the opposite
+the Grom-Vash landing at `3957.9,200.1,-2662,3981,204,-2667` and the opposite
 bank looking along the mill race at `867,56,-1434,832,57,-1438`.
+
+The original middle panel used `4015,210,-2568,4080,226,-2602`. In 0.346 that eye falls
+inside a roof. The replacement looks towards the current ruler's hall from above the
+street. Use `3954,201.3,-2674,3976,210,-2665` for a closer look up at the awning.
 
 ## What remains
 
