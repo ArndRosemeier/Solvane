@@ -566,9 +566,7 @@ impl MesaField {
     fn ease(&self, x: f32, z: f32) -> f32 {
         self.gates
             .iter()
-            .map(|g| {
-                1.0 - smoothstep(self.ease_m * 0.6, self.ease_m, (g[0] - x).hypot(g[1] - z))
-            })
+            .map(|g| 1.0 - smoothstep(self.ease_m * 0.6, self.ease_m, (g[0] - x).hypot(g[1] - z)))
             .fold(0.0, f32::max)
     }
 }
@@ -775,10 +773,7 @@ impl Continent {
                     .as_ref()
                     .and_then(|r| r.mesas.as_ref())
                     .map_or(1.0, |m| m.ease_slope);
-                f.gates
-                    .iter()
-                    .map(|g| c.bake_ease(f, *g, slope))
-                    .collect()
+                f.gates.iter().map(|g| c.bake_ease(f, *g, slope)).collect()
             })
             .collect();
         for (f, e) in c.mesas.iter_mut().zip(eased) {
@@ -1741,10 +1736,7 @@ impl Continent {
     /// ([`recipes::MesaSpec::gate_ease_m`]): mesa cliffs and walled road
     /// cuts become slopes a walker takes, so the way out of town reads open.
     pub fn gate_ease(&self, x: f32, z: f32) -> f32 {
-        self.mesas
-            .iter()
-            .map(|f| f.ease(x, z))
-            .fold(0.0, f32::max)
+        self.mesas.iter().map(|f| f.ease(x, z)).fold(0.0, f32::max)
     }
 
     /// The landform of region `region` at a point (cliff, talus, top), if it has one.
@@ -2445,7 +2437,10 @@ fn town_gates(map: &WorldMap, bbox: &[f32; 4]) -> Vec<P2> {
                 if qa <= 0.0 || disc < 0.0 {
                     continue;
                 }
-                for t in [(-qb - disc.sqrt()) / (2.0 * qa), (-qb + disc.sqrt()) / (2.0 * qa)] {
+                for t in [
+                    (-qb - disc.sqrt()) / (2.0 * qa),
+                    (-qb + disc.sqrt()) / (2.0 * qa),
+                ] {
                     if (0.0..=1.0).contains(&t) {
                         out.push([a[0] + d[0] * t, a[1] + d[1] * t]);
                     }

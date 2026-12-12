@@ -679,7 +679,8 @@ fn start_town_gates_open_onto_their_rings() {
         let (mut land_n, mut reached) = (0u32, 0u32);
         for k in 0..2000 {
             let a = k as f32 * 2.399_963;
-            let r = (from * from + (2.0 * from * first + first * first) * (k as f32 + 0.5) / 2000.0)
+            let r = (from * from
+                + (2.0 * from * first + first * first) * (k as f32 + 0.5) / 2000.0)
                 .sqrt();
             let p = [place.at[0] + r * a.sin(), place.at[1] + r * a.cos()];
             let h = c.height(p[0], p[1]);
@@ -694,7 +695,8 @@ fn start_town_gates_open_onto_their_rings() {
             "{town}: only {reached} of {land_n} points by the gate reached on foot"
         );
         for camp in life.camps.iter().filter(|k| {
-            k.id.starts_with(&format!("{town}_start_")) || k.id.starts_with(&format!("{town}_roamer_"))
+            k.id.starts_with(&format!("{town}_start_"))
+                || k.id.starts_with(&format!("{town}_roamer_"))
         }) {
             let walk = camp.patrol.iter().flat_map(|p| p.route.iter());
             for q in std::iter::once(&[0.0, 0.0]).chain(walk) {

@@ -114,7 +114,10 @@ fn main() -> Result<(), String> {
             ok += 1
         } else {
             cut += 1;
-            println!("cut off: {} at {:.0} {:.0}", camp.id, camp.at[0], camp.at[1]);
+            println!(
+                "cut off: {} at {:.0} {:.0}",
+                camp.id, camp.at[0], camp.at[1]
+            );
         }
         let col = if good { [255, 230, 0] } else { [255, 0, 255] };
         if let Some(p) = &camp.patrol {

@@ -1335,12 +1335,14 @@ fn plant_starter_rings(
         for (k, r) in ring.roamers.iter().enumerate() {
             let mid = (from + st.outer_m) * 0.5;
             let start = rng.f32() * std::f32::consts::TAU;
-            let walk = ring_circuit(continent, place, town, keep, &reach, mid, start).ok_or_else(|| {
-                AreaError(format!(
-                    "starter_rings.json {town}: no walkable circuit for {} round the ring",
-                    r.boss
-                ))
-            })?;
+            let walk = ring_circuit(continent, place, town, keep, &reach, mid, start).ok_or_else(
+                || {
+                    AreaError(format!(
+                        "starter_rings.json {town}: no walkable circuit for {} round the ring",
+                        r.boss
+                    ))
+                },
+            )?;
             let at = walk[0];
             let ri = continent.region_index(at[0], at[1]);
             let region = &map.regions[ri];
@@ -1485,8 +1487,7 @@ impl Reach {
                 let p = centre(k % n, k / n);
                 out_band(p)
                     && roads.iter().any(|r| {
-                        crate::world::polyline_distance(&r.line, p, false)
-                            < r.width_m * 0.5 + cell
+                        crate::world::polyline_distance(&r.line, p, false) < r.width_m * 0.5 + cell
                     })
             })
             .collect();
@@ -1504,7 +1505,16 @@ impl Reach {
         }
         while let Some(k) = todo.pop() {
             let (i, j) = ((k % n) as i64, (k / n) as i64);
-            for (di, dj) in [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)] {
+            for (di, dj) in [
+                (1, 0),
+                (-1, 0),
+                (0, 1),
+                (0, -1),
+                (1, 1),
+                (1, -1),
+                (-1, 1),
+                (-1, -1),
+            ] {
                 let (u, v) = (i + di, j + dj);
                 if u < 0 || v < 0 || u >= n as i64 || v >= n as i64 {
                     continue;
