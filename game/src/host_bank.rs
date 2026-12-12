@@ -26,10 +26,6 @@ pub struct BankDoor {
     pub sanctum_with: Option<String>,
 }
 
-fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
-    (a[0] - b[0]).hypot(a[2] - b[2])
-}
-
 /// The places an op takes from or puts into.
 fn op_places(op: &ItemOp) -> Vec<Loc> {
     match op {
@@ -50,7 +46,7 @@ impl Host {
         let book = self.quests()?;
         (book.file.people.iter())
             .filter(|n| n.serves.as_deref() == Some("banker"))
-            .filter_map(|n| Some((flat(p.feet, *self.quest_people.get(&n.id)?), n)))
+            .filter_map(|n| Some((super::interaction_distance(p.feet, self.quest_person(&n.id)?), n)))
             .filter(|(d, _)| *d <= TRADE_M)
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(_, n)| n.id.clone())
@@ -73,7 +69,7 @@ impl Host {
         let at = self
             .quest_person(banker)
             .ok_or(super::Refused::NoOne.message())?;
-        if flat(p.feet, at) > TRADE_M {
+        if super::interaction_distance(p.feet, at) > TRADE_M {
             return Err(format!("You are too far from {}", np.name));
         }
         let standing = np.faction.as_deref().map(|f| self.standing_of(who, f));

@@ -536,7 +536,25 @@ impl QuestUi {
     /// "Reward: 1,200 XP, 3 silver 20 copper" (a data error shows as itself).
     fn reward_text(&self, book: &QuestBook, q: &solvane_rules::quests::QuestDef) -> String {
         match book.reward(self.rules, q) {
-            Ok(r) => format!("Reward: {:.0} XP, {}", r.xp, coin_text(r.coin)),
+            Ok(r) => {
+                let mut text = format!("Reward: {:.0} XP, {}", r.xp, coin_text(r.coin));
+                if q.equipment {
+                    text.push_str(", a gear upgrade if needed");
+                }
+                // Let the page wrap the list. A single pledge can affect six factions.
+                for (i, (id, value)) in r.standing.into_iter().enumerate() {
+                    let name = self
+                        .rules
+                        .factions
+                        .factions
+                        .iter()
+                        .find(|f| f.id == id)
+                        .map_or(id.as_str(), |f| f.name.as_str());
+                    text.push_str(if i == 0 { "\n" } else { ", " });
+                    text.push_str(&format!("{name} {}", factions::score(value)));
+                }
+                text
+            }
             Err(e) => format!("Reward: {e}"),
         }
     }

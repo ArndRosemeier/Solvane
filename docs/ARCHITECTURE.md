@@ -4,6 +4,8 @@
 
 | Task | Use | Guard |
 | --- | --- | --- |
+| Reach a named person on the same floor | `interaction_distance` | `the_tree_house_shop_cannot_be_used_from_below` |
+| Compare worn gear with a reward or bag item | `Inventory::is_upgrade` | `upgrade_marker_obeys_budget_and_eligibility` |
 | Apply a player action | `Host::apply_intent` | `running_forward_goes_where_the_player_faces` |
 | Check party membership or send a guest action | `Host::in_party`, `GuestSide::act` | `party_chat_reaches_the_companion_and_its_reply_returns_through_the_host` |
 | Read or change faction standing | `Host::standing_of`, `Host::change_standing` | `faction_updates_stay_in_the_host_and_keep_the_wire_format` |

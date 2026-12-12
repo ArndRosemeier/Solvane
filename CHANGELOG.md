@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.315 (2026-12-12)
+- Follow six local jobs from each starter market, choose whom to support and see the standing changes before accepting. A first return offers useful gear and waits if the pack is full. Valenport also accepts a paladin's vigil or a necromancer's testimony.
+- All 14 classes begin with a signature action. Friendly spells can heal a selected ally. Local guests protect party members, respect crowd control and stop to finish casts.
+- Both Pineward cottages open above the road. Visit Rowan's outfitter in the green cottage. Indoor framing eases down to shoulder height.
+- Add a repeatable first-hour host playtest with XP sources, travel, deaths and equipment. See docs/TESTING.md and systems/ALPHA_PLAN.md. (#285)
+
 ## 0.314 (2026-12-12)
 - **Story pockets, second polish pass** (issue 223 part 1, towards the paint-over targets in `calibration/pockets/reference/`): the Pale-Rot Hollow's oaks and snags hang with moss beards, its floor has leaf-litter drifts and fallen twigs, and the mist over the pool is thin enough to see the water. The Crown-Scar's crater lost its white scree "confetti" for moss and needle litter, with mossy shore and rim boulders and thicker mossy fallen trunks. The Star-Glass crystals stand on dark obsidian roots with shed chips about them. The Sheared Ring's seat tops are grey stone with little moss, not flat green panels.
 

@@ -154,7 +154,8 @@
     {
       "id": "elemental_bolt",
       "name": "Elemental Bolt",
-      "level": 2,
+      "level": 1,
+      "mana_cost_level": 2,
       "costs": [
         {
           "resource": "mana",

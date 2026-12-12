@@ -157,7 +157,7 @@ impl Host {
             return Err(Refused::Dead.message().into());
         }
         let at = self.quest_person(vendor).ok_or(Refused::NoOne.message())?;
-        if (p.feet[0] - at[0]).hypot(p.feet[2] - at[2]) > TRADE_M {
+        if super::interaction_distance(p.feet, at) > TRADE_M {
             return Err(format!("You are too far from {}", person.name));
         }
         let standing = person.faction.as_deref().map(|f| self.standing_of(who, f));

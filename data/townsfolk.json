@@ -410,6 +410,12 @@
       "hair": "#170f0a",
       "pose": "idle"
     },
+    "rowan_spindle": {
+      "wear": ["briefs", "med-tunic", "med-hose", "med-belt", "leather-boots"],
+      "colours": {"med-tunic": "#3e7459", "med-hose": "#66533a"},
+      "hair": "#753721",
+      "pose": "idle"
+    },
     "maudie_pike": {
       "wear": [
         "briefs",

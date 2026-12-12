@@ -4,6 +4,7 @@
 //! ([`Rules::roll_kit`]: starting gear, and the pin that keeps the two in step).
 
 use crate::data::{Attr, DamageType, Rarity, WeaponStyle, ATTRS};
+use crate::inventory::{paperdoll_index, Inventory};
 use crate::items::{ItemStat, Slot};
 use crate::load::{LoadError, Rules};
 use crate::loot::{Item, ItemSpec};
@@ -187,6 +188,73 @@ impl Rules {
         Ok(out)
     }
 
+    fn kit_piece(
+        &self,
+        base: &str,
+        ilvl: u32,
+        rarity: Rarity,
+        seed: u64,
+    ) -> Result<Item, LoadError> {
+        self.build_item(
+            &ItemSpec {
+                base: base.to_owned(),
+                rarity,
+                ilvl,
+                region: None,
+                lineage: None,
+                quality: None,
+                crafted: false,
+            },
+            seed,
+        )
+    }
+
+    /// The first return replaces one starting piece. A caster gets protection,
+    /// an archer a bow, other fighters their own weapon style. Try armour if the
+    /// preferred slot is already improved. Returning late never scales the prize
+    /// past the first step, and handing it over still goes through Inventory::apply.
+    pub fn first_upgrade(
+        &self,
+        inventory: &Inventory,
+        seed: u64,
+    ) -> Result<Option<Item>, LoadError> {
+        let class = &inventory.owner.class;
+        let cl = self.class(class)?;
+        let weapon = if cl.weapon.style == WeaponStyle::Ranged {
+            Slot::Ranged
+        } else {
+            Slot::MainHand
+        };
+        let slots = if cl.attribute_profile == "caster" {
+            [Slot::Chest, Slot::Legs, weapon]
+        } else {
+            [weapon, Slot::Chest, Slot::Legs]
+        };
+        let ilvl = self.character.start.level + 1;
+        for slot in slots {
+            let worn = inventory
+                .worn_at(paperdoll_index(slot))
+                .and_then(|s| s.thing.gear());
+            if worn.is_some_and(|old| old.ilvl >= ilvl || old.rarity > Rarity::Uncommon) {
+                continue;
+            }
+            let bases = self.kit_bases(class, slot)?;
+            // Keep the equipped base so a new weapon doesn't change the skill in use.
+            let Some(base) = worn
+                .map(|old| old.base.as_str())
+                .filter(|id| bases.contains(id))
+                .or_else(|| bases.first().copied())
+            else {
+                continue;
+            };
+            let piece = self.kit_piece(base, ilvl, Rarity::Uncommon, seed)?;
+            if inventory.is_upgrade(self, &piece) {
+                return Ok(Some(piece));
+            }
+        }
+        Ok(None)
+    }
+
     /// A full kit for `class` at `ilvl` and `rarity`, one item per paperdoll slot it can
     /// fill (rings twice; a two-hander leaves the off hand empty), as (paperdoll slot, item).
     /// Same seed, same kit. Starting gear and the gear-model pin use it.
@@ -208,16 +276,7 @@ impl Rules {
                 continue;
             }
             let base = bases[(rng.next_u64() % bases.len() as u64) as usize];
-            let spec = ItemSpec {
-                base: base.to_string(),
-                rarity,
-                ilvl,
-                region: None,
-                lineage: None,
-                quality: None,
-                crafted: false,
-            };
-            kit.push((slot, self.build_item(&spec, rng.next_u64())?));
+            kit.push((slot, self.kit_piece(base, ilvl, rarity, rng.next_u64())?));
         }
         Ok(kit)
     }
