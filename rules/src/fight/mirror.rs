@@ -11,7 +11,7 @@
 //! Numbers are rounded (centimetres, tenths of health, hundredths of a
 //! second): a unit whose rounded state did not change need not be sent.
 
-use super::{Cast, Fight, Pos, Status, UnitId};
+use super::{pet_orders::PetOrders, Cast, Fight, PetStance, Pos, Status, UnitId};
 use crate::data::{Effects, Resource, StatusDef};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -39,6 +39,10 @@ pub struct UnitMirror {
     pub owner: Option<UnitId>,
     #[serde(rename = "pet", default, skip_serializing_if = "Option::is_none")]
     pub pet: Option<UnitId>,
+    #[serde(rename = "ps", default, skip_serializing_if = "is_defensive")]
+    pub pet_stance: PetStance,
+    #[serde(rename = "stay", default, skip_serializing_if = "is_false")]
+    pub pet_staying: bool,
     #[serde(rename = "c", default, skip_serializing_if = "Option::is_none")]
     pub cast: Option<CastMirror>,
     #[serde(rename = "s", default, skip_serializing_if = "Vec::is_empty")]
@@ -100,6 +104,9 @@ mod status_expiry {
     }
 }
 
+fn is_defensive(stance: &PetStance) -> bool {
+    *stance == PetStance::default()
+}
 fn is_false(b: &bool) -> bool {
     !*b
 }
@@ -167,6 +174,8 @@ impl Fight<'_> {
             auto_attack: u.auto_attack,
             owner: u.owner,
             pet: u.pet,
+            pet_stance: u.orders.stance(),
+            pet_staying: u.orders.staying(),
             cast: u.cast.as_ref().map(|c| CastMirror {
                 ability: c.ability.id.clone(),
                 target: c.target,
@@ -327,6 +336,7 @@ impl Fight<'_> {
         u.auto_attack = m.auto_attack;
         u.owner = m.owner;
         u.pet = m.pet;
+        u.orders = PetOrders::mirrored(m.pet_stance, m.pet_staying);
         u.cast = cast;
         u.statuses = statuses;
         if u.controlled {
