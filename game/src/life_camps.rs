@@ -358,6 +358,7 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
         active: p.active,
         named: Vec::new(),
         watch: None,
+        starter: p.starter,
         perches: Vec::new(),
         patrol: p.patrol.map(|(route, pause_s)| Patrol {
             route,
@@ -376,5 +377,37 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
                 perch_y: None,
             })
             .collect(),
+    }
+}
+
+#[cfg(test)]
+mod starter_ring_tests {
+    use std::path::PathBuf;
+
+    /// Every town a people starts in (starts.json) has a ring of low-level
+    /// life (starter_rings.json), and every ring is a start town's.
+    #[test]
+    fn every_start_town_has_a_starter_ring() {
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../data/world/veridia");
+        let read = |f: &str| -> serde_json::Value {
+            serde_json::from_str(&std::fs::read_to_string(dir.join(f)).unwrap()).unwrap()
+        };
+        let (starts, rings) = (read("starts.json"), read("starter_rings.json"));
+        let mut starts: Vec<&str> = starts["peoples"]
+            .as_object()
+            .unwrap()
+            .values()
+            .map(|p| p["place"].as_str().unwrap())
+            .collect();
+        starts.sort();
+        starts.dedup();
+        let mut rings: Vec<&str> = rings["towns"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(|k| k.as_str())
+            .collect();
+        rings.sort();
+        assert_eq!(starts, rings);
     }
 }

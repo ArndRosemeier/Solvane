@@ -1,0 +1,15 @@
+{
+  "note": "Sits in one spot near a start town (starter_rings.json).",
+  "id": "starter_oozes",
+  "name": "Bilge ooze",
+  "mobs": [
+    {
+      "creature": "bilge_ooze",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ],
+  "spread_m": 4.0
+}

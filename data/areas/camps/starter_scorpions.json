@@ -1,0 +1,29 @@
+{
+  "note": "Wanders a round of its home near a start town (starter_rings.json).",
+  "id": "starter_scorpions",
+  "name": "Canyon scorpion",
+  "patrol": {
+    "legs": [
+      3,
+      5
+    ],
+    "leg_m": [
+      15,
+      40
+    ],
+    "pause_s": [
+      8,
+      20
+    ],
+    "file_m": 1.8
+  },
+  "mobs": [
+    {
+      "creature": "canyon_scorpion",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ]
+}

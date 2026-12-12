@@ -62,6 +62,10 @@ pub struct Camp {
     /// their posts and fight every foe that comes into the town.
     #[serde(skip)]
     pub watch: Option<TownWatch>,
+    /// Part of a start town's ring (`starter_rings.json`): its mobs come
+    /// back after `ai.json` respawn.starter seconds, whatever their rank.
+    #[serde(skip)]
+    pub starter: bool,
     /// Canonical elevated perch points (`tor`, `outcrop`, `boulder_field`,
     /// `updraft_monoliths`) for `way == "perch"` groups (harpies, griffins, drakes).
     #[serde(skip)]

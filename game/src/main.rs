@@ -927,6 +927,7 @@ fn watch_camp(
         sleeps: true,
         active: Vec::new(),
         named: Vec::new(),
+        starter: false,
         watch: Some(TownWatch {
             centre: [w.centre[0] as f32, w.centre[1] as f32],
             radius: w.radius as f32,

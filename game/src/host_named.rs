@@ -122,7 +122,10 @@ impl Host {
         let wait = self
             .mobs
             .get(&p)
-            .map(|m| r.outdoor.get(&m.rank).copied().unwrap_or(360.0))
+            .map(|m| {
+                let starter = self.camps.get(m.camp).is_some_and(|c| c.starter);
+                crate::host::outdoor_wait(r, m.rank, starter)
+            })
             .unwrap_or(360.0);
         self.held.remove(&p);
         if let Some(m) = self.mobs.get_mut(&p) {

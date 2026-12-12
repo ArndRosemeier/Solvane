@@ -1,0 +1,29 @@
+{
+  "note": "Wanders a round of its home near a start town (starter_rings.json).",
+  "id": "starter_hatchlings",
+  "name": "Spider hatchlings",
+  "patrol": {
+    "legs": [
+      3,
+      5
+    ],
+    "leg_m": [
+      15,
+      40
+    ],
+    "pause_s": [
+      8,
+      20
+    ],
+    "file_m": 1.4
+  },
+  "mobs": [
+    {
+      "creature": "spider_hatchling",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

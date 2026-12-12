@@ -630,6 +630,7 @@ mod tests {
             sleeps: false,
             active: vec![],
             named: vec![],
+            starter: false,
             watch: Some(TownWatch {
                 centre: [0.0, 0.0],
                 radius: 60.0,
