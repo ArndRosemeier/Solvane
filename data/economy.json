@@ -168,7 +168,8 @@
       "ammo": 200,
       "trophy": 20,
       "quest": 20,
-      "augment": 10
+      "augment": 10,
+      "scroll": 10
     }
   },
   "bank": {

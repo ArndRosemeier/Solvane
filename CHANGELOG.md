@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.330 (2026-12-12)
+- **Guild masters list every ability and sell scrolls ahead** (Arnd, like EQ). The trainer window shows all of your class's abilities: known ones, those ready to learn now, and the far-off ones greyed with their level. A far-off ability's scroll (a manual at the Hall of Arms) can be bought at once for the lesson's price; click it in your bags once you reach its level to scribe it, with nothing more to pay. The level-up line reminds you of scrolls you carry.
+
 ## 0.329 (2026-12-12)
 - **Map pins say what a person does** (Arnd: merchants and guild masters looked like quest givers on the minimap). Quest givers keep the gold quest mark; merchants show a coin purse, guild masters a crossed sword and staff, bankers scales, innkeepers a key and grave keepers a lantern over a stone, each a pale symbol on a dark enamel disc so a person never looks like a building token. Hovering names the person and their function, and the world map's legend has a People section. Pictures: `game/ui/img/map/npc` (`tools/map/npc_icons.py`).
 
