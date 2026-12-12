@@ -293,6 +293,47 @@ impl Wardrobe {
 /// The body's clips the dressing checks for cloth coming through (those it has).
 const CHECK_CLIPS: &[&str] = &["idle", "walk", "jog", "run"];
 
+/// The exporter sees the resting body. Its masks may supplement the
+/// animated fit only where two garments independently cover a whole face
+/// and at least one extends beyond its neighbouring triangles. In particular,
+/// never join a boot's corners with the corners marked by trousers.
+fn trim_overlaps(indices: &mut Vec<u32>, original: &[u32], vertices: usize, masks: &[&[u32]]) {
+    if masks.len() < 2 {
+        return;
+    }
+    let mut stamp = vec![0usize; vertices];
+    let mut edge = vec![0usize; vertices];
+    let mut covered = vec![false; indices.len() / 3];
+    let mut interior = vec![false; covered.len()];
+    let mut cut = vec![false; covered.len()];
+    for (g, mask) in masks.iter().enumerate() {
+        let id = g + 1;
+        for &v in *mask {
+            stamp[v as usize] = id;
+        }
+        for tri in original.chunks_exact(3) {
+            if tri.iter().any(|&v| stamp[v as usize] != id) {
+                for &v in tri {
+                    edge[v as usize] = id;
+                }
+            }
+        }
+        for (f, tri) in indices.chunks_exact(3).enumerate() {
+            if tri.iter().all(|&v| stamp[v as usize] == id) {
+                interior[f] |= tri.iter().all(|&v| edge[v as usize] != id);
+                cut[f] = covered[f] && interior[f];
+                covered[f] = true;
+            }
+        }
+    }
+    let mut i = 0;
+    indices.retain(|_| {
+        let keep = !cut[i / 3];
+        i += 1;
+        keep
+    });
+}
+
 impl Closet {
     /// Which of [`CHECK_CLIPS`] the body has; none is an error (a body with no
     /// idle cannot be checked, and is not one the game can use).
@@ -364,8 +405,8 @@ impl Closet {
             .meshes
             .iter()
             .position(|m| m.material.starts_with(BODY_MATERIAL));
-        // The skin the garments' own lists hide (Actors' rest-pose cover).
-        let mut hidden: BTreeSet<u32> = BTreeSet::new();
+        // Keep the masks separate. A union can bridge an opening between garments.
+        let mut masks = Vec::new();
         let mut parts: Vec<(&str, &AnimatedModel, f32)> = vec![];
         for w in wear {
             let g = &self.garments[&w.id];
@@ -377,23 +418,28 @@ impl Closet {
                         w.id, g.file.body_vertices
                     )));
                 }
-                hidden.extend(g.file.hides.iter().copied());
+                if g.file.hides.iter().any(|&v| v as usize >= have) {
+                    return Err(EngineError::InvalidValue(format!(
+                        "garment {} references skin outside its body",
+                        w.id
+                    )));
+                }
+                if !g.file.hides.is_empty() && !masks.contains(&g.file.hides.as_slice()) {
+                    masks.push(g.file.hides.as_slice());
+                }
             }
             parts.push((w.id.as_str(), &g.model, g.file.layer));
         }
-        // Dressed on the whole skin (the garments follow it), then the skin they hide goes.
         let dresser = self.dresser.as_mut().expect("made above");
         let (mut model, layers) = dresser.dress(&parts)?;
-        if let (Some(b), false) = (body_index, hidden.is_empty()) {
-            let body = &mut model.meshes[b];
-            let kept: Vec<u32> = body
-                .indices
-                .chunks_exact(3)
-                .filter(|t| !t.iter().all(|v| hidden.contains(v)))
-                .flatten()
-                .copied()
-                .collect();
-            body.indices = kept;
+        if let Some(b) = body_index {
+            let skin = &mut model.meshes[b];
+            trim_overlaps(
+                &mut skin.indices,
+                &self.body.meshes[b].indices,
+                skin.positions.len(),
+                &masks,
+            );
         }
         for l in &layers {
             let Some(gi) = l.garment else { continue };
@@ -435,6 +481,24 @@ mod tests {
 
     fn game() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    }
+
+    #[test]
+    fn only_overlapping_garment_interiors_supplement_the_animated_cut() {
+        let original = [0, 1, 2, 1, 2, 3, 2, 3, 4];
+        let mut faces = original.to_vec();
+        trim_overlaps(&mut faces, &original, 5, &[&[0, 1], &[1, 2], &[0, 2]]);
+        assert_eq!(faces, original);
+        // Even the first face touches an opening on both short masks.
+        trim_overlaps(&mut faces, &original, 5, &[&[0, 1, 2], &[0, 1, 2, 3]]);
+        assert_eq!(faces, original);
+        let short = &[0, 1, 2][..];
+        let long = &[0, 1, 2, 3, 4][..];
+        for masks in [[short, long], [long, short]] {
+            let mut faces = original.to_vec();
+            trim_overlaps(&mut faces, &original, 5, &masks);
+            assert_eq!(faces, [1, 2, 3, 2, 3, 4]);
+        }
     }
 
     #[test]
@@ -559,12 +623,33 @@ mod tests {
             let all = engine::dress::clipping_in(&plain, &plain_layers, &times).expect("measures");
             return (all, engine::dress::Stretch::default());
         }
+        let inspect = std::env::var_os("GATE_EXPOSURE").is_some();
+        let skin = inspect.then(|| {
+            let i = body
+                .meshes
+                .iter()
+                .position(|m| m.material.starts_with(BODY_MATERIAL))
+                .unwrap();
+            (i, body.meshes[i].indices.clone())
+        });
         let mut w = Wardrobe::new(&base.garments(), Arc::new(body));
         w.dress_layered(wear).expect("dresses"); // garments read
         let t0 = std::time::Instant::now();
         let (model, layers) = w.dress_layered(wear).expect("dresses");
         if std::env::var_os("TIMING").is_some() {
             println!("dress {:?}", t0.elapsed());
+        }
+        if let Some((i, original)) = skin {
+            let peak = engine::dress::exposed_skin(&model, &layers, i, &original, &times).unwrap();
+            println!(
+                "skin gap {:.2} cm² at {} sample {} (yaw {}), kept {} of {} faces",
+                peak.area * 10000.,
+                clips[peak.sample / steps],
+                peak.sample % steps,
+                peak.yaw,
+                model.meshes[i].indices.len() / 3,
+                original.len() / 3
+            );
         }
         let all = engine::dress::clipping_in(&model, &layers, &times).expect("measures");
         let tears = engine::dress::tears(&model, &plain, &layers, &times).expect("measures tears");
