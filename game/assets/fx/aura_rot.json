@@ -1,9 +1,11 @@
 {
   "name": "aura rot",
   "layers": [
-    {"phase": "status", "at": "target", "fade_in": 0.4, "fade_out": 1.0, "kind": "volume", "look": "mist", "color": "#7a9a50", "radius": [0.6, 0.7], "heat": [1.2, 1.2], "density": 0.5, "flow": [0, -0.35, 0], "offset": [0, -0.2, 0], "detail": 4, "turbulence": 1.6, "erosion": 0.85},
-    {"phase": "status", "at": "target", "fade_out": 1.2, "kind": "body", "look": "veins", "color": "#88b040", "amount": [0.3, 0.8]},
-    {"phase": "status", "at": "target", "kind": "particles", "rate": 60, "silhouette": "smoke", "color": "#2a3020", "alpha": [0.8, 0], "size": 0.02, "lifetime": 2.0, "spread": [0.4, 0.5, 0.4], "velocity": [0, 0.25, 0], "jitter": [0.1, 0.1, 0.1], "turbulence": 1.0, "size_over_life": "shrink"},
-    {"phase": "status", "at": "target", "fade_out": 1.0, "kind": "light", "color": "#80a040", "intensity": [0.6, 0.6], "range": 3, "flicker": 0.3}
+    {"phase": "status", "at": "target", "fade_in": 0.35, "fade_out": 0.38, "kind": "body", "look": "veins",
+     "color": "#acc852", "amount": [0.41, 0.41], "glow": 0.92},
+    {"phase": "status", "at": "target", "offset": [0, -0.05, 0], "kind": "particles", "burst": 3, "rate": 8,
+     "silhouette": "puff", "color": "#9da543", "end_color": "#513640", "alpha": [0.73, 0], "ring": true,
+     "spread": [0.33, 0.2, 0.33], "velocity": [0, -0.27, 0], "jitter": [0.12, 0.14, 0.12], "turbulence": 0.29,
+     "size": 0.143, "size_variation": 0.39, "lifetime": 1.16, "glow": 0.7, "size_over_life": "grow_then_fade"}
   ]
 }

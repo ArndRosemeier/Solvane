@@ -287,10 +287,12 @@ const RIM: &str = r#"
 fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
     var o = base;
     let a = atan2(m.object_pos.y, m.object_pos.x);
-    let crawl = 0.6 + 0.4 * sin(a * 9.0 + m.time * 7.0) * sin(a * 4.0 - m.time * 3.0);
+    // A soft wave and one travelling highlight follow the edge.
+    let sweep = 0.5 + 0.5 * cos(a - m.time * 2.8);
+    let crawl = 0.36 + 0.16 * sin(a * 3.0 - m.time * 2.0) + 0.48 * pow(sweep, 8.0);
     o.color = vec4<f32>(0.0, 0.0, 0.0, 1.0);
     o.roughness = 1.0;
-    o.emission = base.color.rgb * crawl * 4.0;
+    o.emission = base.color.rgb * crawl * 2.6;
     return o;
 }
 "#;
@@ -298,13 +300,13 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
 /// The opening's size at scale 1 (metres) and its tear.
 const RIFT_W: f32 = 1.6;
 const RIFT_H: f32 = 2.6;
-const RIFT_JAG: f32 = 0.22;
+const RIFT_JAG: f32 = 0.0;
 const RIFT_SEED: u32 = 7;
 /// Where the pocket's door stands in its space.
 const DOOR_AT: Vec3 = Vec3::new(0.0, 3.0, 0.0);
 /// How far a rift's light reaches (m) and how bright it is when fully open.
-const RIFT_LIGHT_M: f32 = 7.0;
-const RIFT_LIGHT: f32 = 3.0;
+const RIFT_LIGHT_M: f32 = 3.8;
+const RIFT_LIGHT: f32 = 2.0;
 /// Where idle openings wait (shut, out of sight).
 const PARKED_Y: f32 = -500.0;
 
@@ -469,8 +471,8 @@ fn piece(kind: PieceKind, size: Vec3, seed: u32, focal: bool, col: Color) -> Eng
 /// A thin ring round the rift's edge, in the opening's own shape.
 fn rim_ring(light: Color) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
-    let pa = Mesh::rift_outline(RIFT_W * 1.04, RIFT_H * 1.03, RIFT_JAG, RIFT_SEED)?;
-    let pb = Mesh::rift_outline(RIFT_W * 1.16, RIFT_H * 1.1, RIFT_JAG, RIFT_SEED)?;
+    let pa = Mesh::rift_outline(RIFT_W * 1.01, RIFT_H * 1.005, RIFT_JAG, RIFT_SEED)?;
+    let pb = Mesh::rift_outline(RIFT_W * 1.07, RIFT_H * 1.03, RIFT_JAG, RIFT_SEED)?;
     let n = pa.len();
     let mut ids_a = Vec::new();
     let mut ids_b = Vec::new();
@@ -677,11 +679,11 @@ impl Rifts {
                 e.validate()?;
             }
             let spill = ParticleEmitter::new(Vec3::ZERO)
-                .with_spread(Vec3::new(0.5, 1.0, 0.3))
+                .with_spread(Vec3::new(0.24, 0.46, 0.14))
                 .with_shape(ParticleShape::Sphere)
-                .with_rate(28.0)
-                .with_lifetime(1.6)
-                .with_size(m.size * 0.5)
+                .with_rate(10.0)
+                .with_lifetime(0.84)
+                .with_size(m.size * 0.21)
                 .with_velocity(Vec3::new(0.0, 0.5 + m.rise.max(0.0) * 0.2, 0.0))
                 .with_velocity_jitter(Vec3::new(0.8, 0.4, 0.8))
                 .with_color(colour(m.rgb))
@@ -852,13 +854,13 @@ impl Rifts {
                 .normalize_or(Vec3::Z);
             let open = openness(now, c.start, c.end, open_s, close_s);
             let s = c.scale * open;
-            // Beside the caster and a little ahead: a camera behind the
-            // caster sees caster, rift and target side by side.
+            // Float just behind the casting shoulder, clear of the hand and
+            // the bolt. The lens opens about its middle, never at the feet.
             let side = Vec3::Y.cross(toward);
             let at = from
-                + toward * (0.4 * c.scale)
-                + side * (0.7 + RIFT_W * 0.55 * c.scale)
-                + Vec3::Y * (0.3 + RIFT_H * 0.5 * s);
+                - toward * 0.83
+                + side * (0.56 + RIFT_W * 0.55 * c.scale)
+                + Vec3::Y * 1.29;
             spots.push((*k, at, toward, s));
         }
         let current: Vec<Option<CastKey>> =
@@ -910,7 +912,7 @@ impl Rifts {
             let glow = self.pockets[p].rim;
             world.set_lamp(
                 slot.lamp,
-                Lamp::point(at, glow, RIFT_LIGHT * (s / 1.2).min(1.0), RIFT_LIGHT_M).flicker(0.15),
+                Lamp::point(at, glow, RIFT_LIGHT * (s / 1.2).min(1.0), RIFT_LIGHT_M),
             )?;
             match slot.spill {
                 Some(id) => world.particles_mut().set_emitter_position(id, at)?,

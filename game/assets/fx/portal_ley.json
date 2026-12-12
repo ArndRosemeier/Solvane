@@ -2,7 +2,7 @@
   "name": "portal ley",
   "layers": [
     {"phase": "status", "at": "target", "kind": "sound", "file": "sounds/portal_ley_open.mp3", "volume": 0.8},
-    {"phase": "status", "at": "target", "kind": "light", "color": "#7fa8ff", "intensity": [4.0, 4.0], "range": 8.0, "fade_out": 0.6},
-    {"phase": "status", "at": "target_feet", "kind": "particles", "rate": 26, "silhouette": "orb", "additive": true, "color": "#d8e4ff", "end_color": "#5f86ff", "size": 0.012, "lifetime": 2.2, "spread": [1.3, 0.1, 0.3], "velocity": [0, 0.55, 0], "jitter": [0.15, 0.25, 0.1], "turbulence": 0.8, "glow": 6, "size_over_life": "fade_in_out"}
+    {"phase": "status", "at": "target", "kind": "light", "color": "#7fa8ff", "intensity": [1.55, 1.55], "range": 4.2, "fade_out": 0.45},
+    {"phase": "status", "at": "target_feet", "kind": "particles", "rate": 12, "silhouette": "orb", "additive": true, "color": "#d8e4ff", "end_color": "#5f86ff", "size": 0.034, "lifetime": 1.85, "spread": [1.3, 0.1, 0.3], "velocity": [0, 0.82, 0], "jitter": [0.15, 0.25, 0.1], "turbulence": 0.31, "glow": 2.6, "size_over_life": "fade_in_out", "size_variation": 0.44, "alpha": [0.86, 0.04], "stretch": 0.22}
   ]
 }

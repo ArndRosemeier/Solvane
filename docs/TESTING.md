@@ -100,6 +100,7 @@ level 10 (`Kit::default()`), muted, on default settings, keeping no options or s
 | `climb` | Put before the nearest tall wall (house, town wall, cliff): climb up, then down. | `climb_check.rs` |
 | `death` | Walks a few metres east, falls (cheat Die), lies with the release panel up, releases, wakes at the bind point, runs back to the gravestone and recovers it. | `death_check.rs` |
 | `summon` | Cast the selected summon at its unlock level. Run at least 420 frames to check that it appears beside the caster. | `pets.rs` |
+| `spells` | [Spell effects](#spell-effects) on a scout. Add `SOLVANE_FX_REEL=1` for the full library and overlap test. | `spell_check.rs` |
 | `pet` | As `summon`, then walk, run, stop and engage a scout. Allow 930 frames. Add `SOLVANE_PET_CONTROLS=1` for the six pet orders during the same walk and fight. Verify `pet_stay`, `pet_follow`, `pet_attack`, `pet_passive`, `pet_aggressive` and `pet_defensive` in the report. Outside verify the demo exits 12 seconds after casting for a real-time `hitch.log` check. Check `pet_model`, `pet_states` and `pet_strike` in the report. Both demos accept `SOLVANE_PET` from `data/mobs.json` (`earth_elemental` by default, `fire_elemental`, `air_elemental`, `water_elemental`, `bone_servant`, `bone_vanguard`, `spirit_wolf`, `mirror_thrall`). | `pets.rs` |
 | `coop` | A friend joins from this same process and fights beside the player (in-memory relay, no server). | `coop.rs` |
 | `coop-guest` | This window is the guest; a host without a screen runs in the same process. | `coop.rs` |
@@ -107,6 +108,32 @@ level 10 (`Kit::default()`), muted, on default settings, keeping no options or s
 | `title` | The title screen: a plate picked at 8 s, New Character at 12 s. `SOLVANE_TITLE_PICK=continue`, `settings` or `none`. | `title.rs` |
 
 The module comment at the top of each `*_check.rs` has the exact verify command it was made for.
+
+## Spell effects
+
+Use the approved, muted verify workflow below with isolated saves and a
+fresh output folder. Set `SOLVANE_DEMO=spells`, `SOLVANE_SHOT=landscape`,
+`SOLVANE_HOUR=10`, `SOLVANE_WEATHER=clear` and `SOLVANE_CLOCK=stop` for the
+daylight comparison. The script selects a level-one elf enchanter and
+a Redjaw scout. Leave the start and character overrides unset.
+
+- Allow 945 frames for the live encounter. The script sends Mesmerize and
+  Mind-Fracture through the host. A resist can add 180 frames per retry,
+  twice at most. Read `spell_retry_delay_s`, `mesmerize_aura_s`,
+  `mind_fracture_hit_s` and `mesmerize_off_s` in the report. The last two
+  should match. Suggested shots at 60 Hz are 180, 288, 459, 468, 639, 649,
+  657 and 671. Compare the same phase when retries differ.
+- For a visual inventory, add `SOLVANE_FX_REEL=1` and allow 6250 frames.
+  This plays loaded effects directly on the same pair without combat.
+  Clips start at frame 120, then every 180 frames by filename with moments
+  last. Capture a tick about 6 frames in, a sustained aura 60 frames in
+  and a flight 51 to 56 frames in. The portal clips show the emitted
+  effects only. Use the portal demo to see the actual doorway.
+- With the current 31 files the overlap begins around frame 5820. Compare
+  the sign on both bodies while a ward and three psychic bolts at different
+  powers overlap. Check `fx_reel_frames` for the exact sequence,
+  `fx_reel_started` for all 37 cues and `fx_reel_remaining` for zero.
+  Allow more frames when the library grows.
 
 ## First-hour routes
 

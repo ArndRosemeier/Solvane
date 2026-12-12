@@ -1,19 +1,35 @@
 {
   "name": "arcane bolt",
   "speed": 20,
+  "power_size": 0.24,
   "layers": [
-    {"phase": "cast", "at": "caster_hand", "fade_out": 0.2, "kind": "volume", "look": "glow", "color": "#e2d4ff", "radius": [0.04, 0.13], "heat": [1.5, 4], "flow": [0, 0.4, 0], "detail": 5},
-    {"phase": "cast", "at": "caster_hand", "fade_out": 0.2, "kind": "volume", "look": "glow", "color": "#8a6cff", "radius": [0.06, 0.2], "heat": [0.8, 1.8], "density": 0.5, "flow": [0, 0.3, 0], "detail": 5, "turbulence": 1.2},
-    {"phase": "cast", "at": "caster_hand", "kind": "particles", "rate": 45, "silhouette": "orb", "additive": true, "color": "#e2d4ff", "end_color": "#8a6cff", "size": 0.009, "lifetime": 0.9, "spread": [0.14, 0.14, 0.14], "velocity": [0, 0.3, 0], "jitter": [0.25, 0.25, 0.25], "turbulence": 1.5, "glow": 5, "size_over_life": "shrink"},
-    {"phase": "cast", "at": "caster_hand", "kind": "light", "color": "#9a80ff", "intensity": [0.3, 2.5], "range": 3, "fade_out": 0.2},
-    {"phase": "travel", "at": "projectile", "kind": "volume", "look": "glow", "color": "#e2d4ff", "radius": [0.08, 0.08], "heat": [6, 6], "detail": 6},
-    {"phase": "travel", "at": "projectile", "kind": "volume", "look": "glow", "color": "#8a6cff", "radius": [0.17, 0.17], "length": 1.8, "shift": -0.5, "taper": 0.25, "heat": [1.6, 1.6], "density": 0.5, "flow": [0, 0, -1.5], "detail": 4, "turbulence": 1.4, "erosion": 0.7},
-    {"phase": "travel", "at": "projectile", "kind": "particles", "rate": 110, "silhouette": "orb", "additive": true, "color": "#e2d4ff", "end_color": "#8a6cff", "size": 0.01, "lifetime": 0.7, "spread": [0.07, 0.07, 0.07], "velocity": [0, 0, -1], "jitter": [0.45, 0.45, 0.45], "turbulence": 2, "glow": 5, "size_over_life": "shrink"},
-    {"phase": "travel", "at": "projectile", "kind": "light", "color": "#9a80ff", "intensity": [4, 4], "range": 5},
-    {"phase": "impact", "at": "target", "duration": 0.5, "fade_out": 0.7, "offset": [0, 0, -0.3], "kind": "volume", "look": "glow", "color": "#e2d4ff", "radius": [0.25, 0.7], "heat": [6, 1], "detail": 5, "turbulence": 1.2, "erosion": 0.75},
-    {"phase": "impact", "at": "target", "duration": 0.6, "fade_out": 0.8, "kind": "volume", "look": "glow", "color": "#8a6cff", "radius": [0.35, 1.0], "heat": [2.2, 0.4], "density": 0.5, "flow": [0, 0.3, 0], "detail": 5, "turbulence": 1.4, "erosion": 0.8},
-    {"phase": "impact", "at": "target", "kind": "particles", "burst": 60, "silhouette": "spark", "additive": true, "color": "#e2d4ff", "end_color": "#8a6cff", "size": 0.012, "stretch": 0.03, "lifetime": 0.8, "spread": [0.12, 0.12, 0.12], "jitter": [3, 3, 3], "velocity": [0, 0.8, -1], "acceleration": [0, -3, 0], "drag": 1.2, "glow": 5},
-    {"phase": "impact", "at": "target", "duration": 0.4, "fade_out": 0.6, "kind": "light", "color": "#9a80ff", "intensity": [9, 1], "range": 7},
-    {"phase": "impact", "at": "target", "duration": 0.6, "fade_out": 1.0, "kind": "body", "look": "glow", "amount": [0.7, 0.3], "color": "#9a80ff", "glow": 1.2}
+    { "phase": "cast", "at": "caster_hand", "kind": "sigil", "shape": "polygon", "plane": "facing",
+      "color": "#ae91ff", "radius": [0.19, 0.13], "width": 0.016, "glow": [1.45, 1.1], "sides": 6,
+      "spin": 0.21, "fade_in": 0.18, "fade_out": 0.1 },
+    { "phase": "cast", "at": "caster_hand", "kind": "volume", "look": "glow", "color": "#cfacff",
+      "radius": [0.092, 0.13], "heat": [2.8, 3.3], "flow": [0, 0, 0.5], "detail": 6, "fade_in": 0.08,
+      "fade_out": 0.06 },
+
+    { "phase": "travel", "at": "projectile", "kind": "sigil", "shape": "polygon", "plane": "facing",
+      "color": "#bda2ff", "radius": [0.19, 0.21], "width": 0.021, "glow": [1.9, 1.65], "sides": 6,
+      "spin": 0.52 },
+    { "phase": "travel", "at": "projectile", "kind": "volume", "look": "glow", "color": "#a47bff",
+      "radius": [0.116, 0.13], "heat": [2.25, 2.45], "length": 1.04, "shift": -0.5, "taper": 0.13,
+      "detail": 5, "flow": [0, 0, -2], "erosion": 0.46 },
+    { "phase": "travel", "at": "projectile", "kind": "particles", "silhouette": "rune", "burst": 2,
+      "rate": 14, "additive": true, "color": "#dbcaff", "end_color": "#8953eb", "size": 0.052,
+      "lifetime": 0.39, "spread": [0.12, 0.12, 0.08], "velocity": [0, 0.18, -0.34],
+      "jitter": [0.26, 0.32, 0.24], "spin": 2.2, "glow": 1.85, "alpha": [0.9, 0],
+      "size_over_life": "shrink" },
+
+    { "phase": "impact", "at": "target", "kind": "sigil", "duration": 0.24, "fade_out": 0.14,
+      "offset": [0, 0.02, -0.35], "shape": "polygon", "plane": "facing", "color": "#ad86ff",
+      "radius": [0.18, 0.47], "width": 0.021, "glow": [2.15, 0.75], "sides": 6, "spin": -0.32 },
+    { "phase": "impact", "at": "target", "kind": "particles", "delay": 0.055, "offset": [0, 0, -0.27],
+      "silhouette": "rune", "burst": 9, "additive": true, "color": "#e2cbff", "end_color": "#794aec",
+      "size": 0.066, "lifetime": 0.44, "spread": [0.24, 0.15, 0.13], "velocity": [0, 0.17, -0.55],
+      "jitter": [1.25, 1.25, 0.78], "spin": 3.8, "drag": 0.85, "alpha": [1, 0.1], "glow": 1.9 },
+    { "phase": "impact", "at": "target", "kind": "light", "duration": 0.2, "fade_out": 0.16,
+      "offset": [0, 0, -0.35], "color": "#a18aff", "intensity": [2.45, 0.32], "range": 3.7 }
   ]
 }

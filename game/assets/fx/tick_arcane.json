@@ -1,64 +1,7 @@
 {
- "name": "tick_arcane",
- "layers": [
-  {
-   "phase": "impact",
-   "at": "target",
-   "duration": 0.35,
-   "fade_in": 0.06,
-   "fade_out": 0.6,
-   "kind": "body",
-   "look": "glow",
-   "amount": [
-    0.5,
-    0.1
-   ],
-   "color": "#a888ff",
-   "glow": 1.5
-  },
-  {
-   "phase": "impact",
-   "at": "target",
-   "duration": 0.15,
-   "kind": "particles",
-   "burst": 18,
-   "silhouette": "orb",
-   "additive": true,
-   "color": "#e8e0ff",
-   "end_color": "#7a50ff",
-   "size": 0.009,
-   "lifetime": 0.9,
-   "spread": [
-    0.25,
-    0.35,
-    0.25
-   ],
-   "velocity": [
-    0,
-    0.6,
-    0
-   ],
-   "jitter": [
-    0.25,
-    0.25,
-    0.25
-   ],
-   "turbulence": 1.2,
-   "glow": 4,
-   "size_over_life": "shrink"
-  },
-  {
-   "phase": "impact",
-   "at": "target",
-   "duration": 0.15,
-   "fade_out": 0.45,
-   "kind": "light",
-   "color": "#a080ff",
-   "intensity": [
-    1.5,
-    1.5
-   ],
-   "range": 2.5
-  }
- ]
+  "name": "tick_arcane",
+  "layers": [
+    {"phase": "impact", "at": "target", "duration": 0.25, "fade_in": 0.05, "fade_out": 0.2, "kind": "body", "look": "glow", "amount": [0.42, 0.07], "color": "#a888ff", "glow": 0.9},
+    {"phase": "impact", "at": "target", "duration": 0.15, "kind": "particles", "burst": 4, "silhouette": "rune", "additive": true, "color": "#e8e0ff", "end_color": "#7a50ff", "size": 0.054, "lifetime": 0.58, "spread": [0.3, 0.035, 0.3], "velocity": [0, 0.34, 0], "jitter": [0.24, 0.31, 0.24], "turbulence": 0.25, "glow": 2.23, "size_over_life": "shrink", "size_variation": 0.38, "alpha": [0.95, 0.0], "drag": 0.22, "ring": true, "spin": 1.1}
+  ]
 }

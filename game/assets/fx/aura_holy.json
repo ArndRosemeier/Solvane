@@ -1,8 +1,11 @@
 {
   "name": "aura holy",
   "layers": [
-    {"fade_in": 0.4, "fade_out": 0.8, "kind": "body", "look": "holy", "amount": [0.3, 0.45], "phase": "status", "at": "target"},
-    {"at": "target_feet", "kind": "particles", "rate": 16, "silhouette": "orb", "additive": true, "color": "#fff2c8", "end_color": "#ffb848", "size": 0.009, "lifetime": 1.8, "spread": [0.35, 0.1, 0.35], "velocity": [0, 0.7, 0], "jitter": [0.1, 0.2, 0.1], "turbulence": 1.0, "glow": 5, "size_over_life": "fade_in_out", "phase": "status"},
-    {"fade_out": 0.8, "kind": "light", "color": "#ffd890", "intensity": [0.5, 0.5], "range": 2.5, "phase": "status", "at": "target"}
+    {"phase": "status", "at": "target", "fade_in": 0.44, "fade_out": 0.36, "kind": "body", "look": "holy",
+     "color": "#f9d99d", "amount": [0.46, 0.46], "glow": 1.35},
+    {"phase": "status", "at": "target_feet", "offset": [0, 0.12, 0], "kind": "particles", "burst": 2, "rate": 9,
+     "silhouette": "orb", "additive": true, "color": "#ffe3a3", "end_color": "#d3e6ba", "alpha": [0.86, 0.19],
+     "ring": true, "spread": [0.37, 0.045, 0.37], "velocity": [0, 1.14, 0], "jitter": [0.065, 0.22, 0.065],
+     "turbulence": 0.22, "size": 0.042, "lifetime": 1.23, "glow": 2.4, "size_over_life": "fade_in_out"}
   ]
 }
