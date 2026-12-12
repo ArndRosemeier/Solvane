@@ -103,8 +103,13 @@ fn the_worlds_camps_fit_their_region_and_its_levels() {
                 region.id,
                 region.levels
             );
+            // Hand-placed life (map places, story pockets) keeps the
+            // regions' own level near a start town's ring.
+            let own = field
+                .regions_at(&land.continent, c.at)
+                .clamp(region.levels[0] as f32, region.levels[1] as f32);
             assert!(
-                (m.level as f32 - lvl).abs() <= 2.5,
+                (m.level as f32 - lvl).abs() <= 2.5 || (m.level as f32 - own).abs() <= 2.5,
                 "{}: {} at level {} where the land is level {lvl:.1}",
                 c.id,
                 m.creature,
@@ -125,9 +130,24 @@ fn the_worlds_camps_fit_their_region_and_its_levels() {
     for (i, a) in camps.iter().enumerate() {
         for b in &camps[i + 1..] {
             let d = (a.at[0] - b.at[0]).hypot(a.at[1] - b.at[1]);
-            assert!(d >= 40.0, "{} and {} are only {d:.0} m apart", a.id, b.id);
+            // A start town's ring packs its groups closer (starter_rings.json gap_m).
+            // A roamer walks the whole ring, past everything in it.
+            if a.window.is_some() || b.window.is_some() {
+                continue;
+            }
+            let least = if a.starter || b.starter { ring_gap() } else { 40.0 };
+            assert!(d >= least, "{} and {} are only {d:.0} m apart", a.id, b.id);
         }
     }
+}
+
+/// Least metres between two groups of a start town's ring.
+fn ring_gap() -> f32 {
+    let rings: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(data().join("world/veridia/starter_rings.json")).unwrap(),
+    )
+    .unwrap();
+    rings["gap_m"].as_f64().unwrap() as f32 - 0.01
 }
 
 /// The world's plan, made once for all the tests here.
@@ -630,7 +650,8 @@ fn start_towns_have_dense_low_level_rings() {
     )
     .unwrap();
     let inner = rings["inner_m"].as_f64().unwrap() as f32;
-    let outer = rings["outer_m"].as_f64().unwrap() as f32;
+    // The last band's reach past the ring's inner edge.
+    let reach = rings["bands"].as_array().unwrap().last().unwrap()["to_m"].as_f64().unwrap() as f32;
     let top = rings["levels"][1].as_f64().unwrap() as u32;
     let mut towns: Vec<&str> = starts["peoples"]
         .as_object()
@@ -674,13 +695,22 @@ fn start_towns_have_dense_low_level_rings() {
             for q in std::iter::once(&[0.0, 0.0]).chain(walk) {
                 let at = [c.at[0] + q[0], c.at[1] + q[1]];
                 assert!(
-                    d(at) >= from - 1.0 && d(at) <= outer + 200.0,
-                    "{}: walks at {:.0} m from {town} (ring {from:.0}..{outer:.0})",
+                    d(at) >= from - 1.0 && d(at) <= from + reach + 121.0,
+                    "{}: walks at {:.0} m from {town} (ring {from:.0}..{:.0})",
                     c.id,
-                    d(at)
+                    d(at),
+                    from + reach
                 );
             }
         }
+        // Right outside the gate: many level 1 mobs alone, safe for a
+        // new character (Arnd, 2026-12-12).
+        let first = rings["bands"][0]["to_m"].as_f64().unwrap() as f32;
+        let gate_singles = ring
+            .iter()
+            .filter(|c| d(c.at) < from + first && c.mobs.len() == 1 && c.mobs[0].level == 1)
+            .count();
+        assert!(gate_singles >= 25, "{town}: only {gate_singles} level 1 singles by the gate");
         // Its roamers walk the ring, out only part of the time.
         let roamers: Vec<&Camp> = life
             .camps
