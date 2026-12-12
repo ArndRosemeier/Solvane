@@ -575,7 +575,7 @@ impl MesaField {
 
 /// The beds of a slope cut back beside a gate: a low ledge every this many
 /// metres of height.
-const EASE_BED_M: f32 = 3.5;
+const EASE_BED_M: f32 = 6.0;
 
 /// A bias that clears any point of a landform.
 const CLEAR_BIAS: f32 = -1.5;
@@ -819,6 +819,16 @@ impl Continent {
             if in_box(&f.bbox, x, z) {
                 h += self.landform(f, x, z).rise;
             }
+        }
+        // Beside a town's gate the slopes a walker takes up are rock, not
+        // sand: the beds stand out as low ledges (soft steps every bed,
+        // still walked up) with lumps between.
+        let e = self.gate_ease(x, z);
+        if e > 0.0 {
+            let phase = std::f32::consts::TAU * h / EASE_BED_M;
+            let ledges = -0.6 * phase.sin() * EASE_BED_M / std::f32::consts::TAU;
+            let lumps = 0.6 * fbm2(self.map.seed ^ 0x6A7E, x / 20.0, z / 20.0, 2);
+            h += e * (ledges + lumps);
         }
         if let Some(p) = &self.patch {
             let out = p.outside(x, z);
@@ -1677,22 +1687,10 @@ impl Continent {
         let e = f.ease(x, z);
         if e > 0.0 {
             if let Some(eased) = f.eased.iter().find_map(|r| r.sample(x, z)) {
-                // Where the top was cut back: a slope of rock, not sand.
-                // Its beds stand out as low ledges (soft steps every bed,
-                // steeper risers in banded rock, gentler treads in talus)
-                // with lumps between, all still walked up.
-                let on = e * smoothstep(0.5, 4.0, s.rise - eased);
-                let phase = std::f32::consts::TAU * eased / EASE_BED_M;
-                let ledges = -0.45 * phase.sin() * EASE_BED_M / std::f32::consts::TAU;
-                let lumps = 0.6 * fbm2(self.map.seed ^ 0x6A7E, x / 20.0, z / 20.0, 2);
-                let riser = on * smoothstep(0.0, 0.8, -phase.cos());
-                let cliff = s.cliff * (1.0 - e);
-                s.rise += (eased - s.rise) * e + on * (ledges + lumps);
-                // No sheer face left: risers in the cliff's banded rock,
-                // the rest of the slope talus.
-                s.cliff = cliff.max(riser * 0.7);
-                s.talus = (s.talus.max(s.cliff) * (1.0 - e) + e * (s.rise > 0.5) as u8 as f32)
-                    * (1.0 - riser * 0.7);
+                s.rise += (eased - s.rise) * e;
+                // No sheer face left to paint as cliff: a talus slope.
+                s.talus = s.talus.max(s.cliff) * (1.0 - e) + e * (s.rise > 0.5) as u8 as f32;
+                s.cliff *= 1.0 - e;
             }
         }
         s
@@ -1842,15 +1840,24 @@ impl Continent {
                         }
                         _ => 0.0,
                     };
+                    // The slopes laid back beside a town's gate are rock:
+                    // banded beds and scree, not sand.
+                    let gate_rock = if rc.mesas.is_some() {
+                        self.gate_ease(x, z) * smoothstep(0.05, 0.15, slope)
+                    } else {
+                        0.0
+                    };
                     let cliff = lf
                         .cliff
                         .max(face)
                         .max(smoothstep(g.steep[1] * 0.8, g.steep[1], slope))
-                        .max(sea_face);
+                        .max(sea_face)
+                        .max(gate_rock * 0.5);
                     let talus = (lf
                         .talus
                         .powf(0.7)
                         .max(smoothstep(g.steep[0], g.steep[0] * 1.3, slope))
+                        .max(gate_rock)
                         .max(if rc.cuts.is_some() {
                             self.cut_talus(x, z)
                         } else {
