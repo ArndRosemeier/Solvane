@@ -411,6 +411,7 @@
     },
     {
       "id": "cassindras_mana_chorus",
+      "note": "Continuously pulses Mana & Endurance regeneration to all allies within 20 m (eliminates group downtime).",
       "name": "Cassindra's Mana Chorus",
       "level": 20,
       "costs": [
@@ -425,6 +426,7 @@
     },
     {
       "id": "kelins_lullaby",
+      "note": "Mesmerizes up to 3 nearby enemies (10 m) for 12s (breaks on damage; clear golden musical-note halo tells allies to hold AoE).",
       "name": "Kelin's Lullaby (AoE Mez)",
       "level": 24,
       "target": "self",
@@ -439,6 +441,7 @@
     },
     {
       "id": "sirens_soliloquy",
+      "note": "Charms a target (≤ PlayerLv + 1) for 24s to fight for the Bard: core solo camp-clearing and emergency CC tool.",
       "name": "Siren's Soliloquy (Charm)",
       "level": 28,
       "cast": 1.5,

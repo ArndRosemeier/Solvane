@@ -392,6 +392,7 @@
     },
     {
       "id": "harmony_of_the_wild",
+      "note": "Outdoor AoE Pacify (10 m radius): prevents nearby wild beasts and camp guards from assisting when pulling a single target.",
       "name": "Harmony of the Wild",
       "level": 26,
       "costs": [
@@ -408,6 +409,7 @@
     },
     {
       "id": "befriend_wildkin",
+      "note": "Charms an animal or botanical creature (up to PlayerLv + 1) for 60s to fight beside the Druid (shows clear duration halo).",
       "name": "Befriend Wildkin",
       "level": 32,
       "costs": [

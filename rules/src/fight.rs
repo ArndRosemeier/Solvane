@@ -1223,31 +1223,25 @@ impl<'r> Fight<'r> {
     }
 
     fn amount(&self, user: UnitId, receiver: UnitId, a: &Amount, heal: bool) -> f32 {
-        let c = &self.rules.combat;
-        let u = &self.units[user];
-        let lv = u.sheet.level as f32;
-        let mut v = a.flat;
-        if a.weapon != 0.0 {
-            v += a.weapon * self.avg_weapon_hit(user);
-        }
-        if a.spell != 0.0 {
-            let reference = if heal {
-                c.heal_reference.at(lv)
-            } else {
-                c.spell_reference.at(lv)
-            };
-            let power = if heal {
-                self.spell_power(user) + self.stat(user, Stat::HealingPower)
-            } else {
-                self.spell_power(user)
-            };
-            let scale = if heal { c.hp_scale } else { c.sp_scale };
-            v += a.spell * (reference * u.sheet.spell_scale + power * scale) * u.sheet.spellcraft;
-        }
-        if a.max_hp_pct != 0.0 {
-            v += a.max_hp_pct * self.max_hp(receiver);
-        }
-        v
+        let power = if heal {
+            self.spell_power(user) + self.stat(user, Stat::HealingPower)
+        } else {
+            self.spell_power(user)
+        };
+        let receiver_hp = if a.max_hp_pct != 0.0 {
+            self.max_hp(receiver)
+        } else {
+            0.0
+        };
+        crate::sheet::amount_value(
+            &self.rules.combat,
+            &self.units[user].sheet,
+            self.avg_weapon_hit(user),
+            power,
+            receiver_hp,
+            a,
+            heal,
+        )
     }
 
     fn land_chance(&self, user: UnitId, target: UnitId, channel: Option<ResistChannel>) -> f32 {

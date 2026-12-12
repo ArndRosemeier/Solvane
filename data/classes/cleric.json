@@ -317,6 +317,7 @@
     },
     {
       "id": "pacify",
+      "note": "Calms an unengaged humanoid or undead (26 m), slashing its aggro-link radius by 75% for 45s (clean dungeon pulling).",
       "name": "Pacify (Lull)",
       "level": 18,
       "costs": [
