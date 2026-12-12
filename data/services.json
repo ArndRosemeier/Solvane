@@ -96,5 +96,13 @@
       ]
     }
   },
+  "scrolls": {
+    "note": "Like EQ (Arnd 2026-12-12): a guild master lists every ability of the class and sells the scroll of one not reached yet, at the lesson's price (economy.json trainer_ability at the ability's level, moved by standing). Clicking the scroll in the bags once the level is reached scribes it (no further coin). The halls of martial classes sell manuals; the name is the hall's or the default.",
+    "item_name": "Scroll of {name}",
+    "hall_names": {
+      "arms": "Manual of {name}"
+    },
+    "weight": 0.1
+  },
   "halls_note": "Five halls, one master each in a town (quests.json people with serves trainer and hall). The dark classes have their own lodge: open in Grom-Vash, behind a cellar door in Valenport (Arnd 2026-12-12)."
 }

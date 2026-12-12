@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.333 (2026-12-12)
+- **No bars across the Grom-Vash town hall door, no fence maze in the yards** (Arnd: "town hall entrance in grom vash has some strange bars", "strange fence maze in grom vash"). The bars were the heavy orc door's iron straps, drawn with no door leaf in walk-in buildings; they now go with the leaf. The maze was the back-yard fences: neighbouring yards each fenced their shared edge (two fences a hand apart) and overlapping leftover scraps crossed each other's fences. Now each edge is fenced once, no fence crosses another or runs inside a fenced yard, and thin scraps get none (Grom-Vash: 12 crossings and 268 doubled stretches before, none after). Engine 0.304 (PR 374).
+
+## 0.332 (2026-12-12)
+- **Guild masters list every ability and sell scrolls ahead** (Arnd, like EQ). The trainer window shows all of your class's abilities: known ones, those ready to learn now, and the far-off ones greyed with their level. A far-off ability's scroll (a manual at the Hall of Arms) can be bought at once for the lesson's price; click it in your bags once you reach its level to scribe it, with nothing more to pay. The level-up line reminds you of scrolls you carry.
+
 ## 0.331 (2026-12-12)
 - **Scorpions are no longer spiders** (Arnd: "scorpions should not get classified as spider and drop spider silk"). Canyon scorpions, giant black scorpions and Redstinger have their own family: they sting with venom and grip with their pincers (no more webs) and drop a Scorpion Stinger. The same check found two more misfits: boars, warthogs and piglets (with Rootgore, Cinderhide and Tuskmother Brindle) were bears and dropped Bear Pelts; they are now boars with a Tusk Gore (same numbers as the Maul), a Boar Tusk trophy and boar voices. Shore crabs and cave crickets dropped Pelts; they are now crawlers and leave a Chitin Shard. A test keeps every scorpion, boar, crab and cricket in its family.
 

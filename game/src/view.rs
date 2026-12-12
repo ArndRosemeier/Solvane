@@ -612,12 +612,19 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
                     ability_or_status_name(host, id)
                 ));
             }
-            if !to_train.is_empty() {
-                let names: Vec<String> = to_train
-                    .iter()
-                    .map(|id| ability_or_status_name(host, id))
-                    .collect();
-                line.push_str(&format!(" New at your hall master: {}.", names.join(", ")));
+            // Scrolls bought ahead are scribed from the bags; the rest wait
+            // at the hall master.
+            let (bags, hall): (Vec<&String>, Vec<&String>) =
+                to_train.iter().partition(|id| carries_scroll(host, who, id));
+            let names = |ids: &[&String]| -> String {
+                let n: Vec<String> = ids.iter().map(|id| class_ability(host, who, id).0).collect();
+                n.join(", ")
+            };
+            if !hall.is_empty() {
+                line.push_str(&format!(" New at your hall master: {}.", names(&hall)));
+            }
+            if !bags.is_empty() {
+                line.push_str(&format!(" Scribe from your bags: {}.", names(&bags)));
             }
             return Some((line, Tone::Notice));
         }
@@ -634,6 +641,24 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
                 ),
                 Tone::Reward,
             ));
+        }
+        Event::ScrollBought {
+            who: w,
+            ability,
+            paid,
+        } if *w == who => {
+            let (name, level) = class_ability(host, who, ability);
+            return Some((
+                format!(
+                    "You bought the scroll of {name} ({}): scribe it from your bags at level {level}",
+                    solvane_rules::inventory::coin_text(*paid)
+                ),
+                Tone::Reward,
+            ));
+        }
+        Event::Scribed { who: w, ability } if *w == who => {
+            let (name, _) = class_ability(host, who, ability);
+            return Some((format!("You scribed {name}: you know it now"), Tone::Reward));
         }
         Event::Cheated { who: w, said } if *w == who => {
             return Some((format!("Cheat: {said}"), Tone::Notice));
@@ -915,6 +940,27 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
 
 /// A readable name for an ability or status id ("sun_lance_smite" ->
 /// "Sun-Lance Smite" from the class data, else the id in words).
+/// Whether `who` carries the scroll of their class ability `id`.
+fn carries_scroll(host: &Host, who: PlayerId, id: &str) -> bool {
+    let (Some(p), Some(inv)) = (host.player(who), host.inventory(who)) else {
+        return false;
+    };
+    let Ok(scroll) = host.rules().scroll(&p.kit.class, id) else {
+        return false;
+    };
+    inv.cells().into_iter().any(|(_, s)| {
+        matches!(s.map(|s| &s.thing),
+            Some(solvane_rules::inventory::Thing::Goods(g)) if g.id == scroll.id)
+    })
+}
+
+/// The name and level of `who`'s class ability `id` (its id if unknown).
+fn class_ability(host: &Host, who: PlayerId, id: &str) -> (String, u32) {
+    (host.player(who))
+        .and_then(|p| host.rules().class_ability(&p.kit.class, id).ok())
+        .map_or((id.to_string(), 0), |a| (a.name.clone(), a.level))
+}
+
 pub fn ability_or_status_name(host: &Host, id: &str) -> String {
     for u in host.fight().units() {
         if let Some(a) = u.sheet().abilities.iter().find(|a| a.id == id) {
