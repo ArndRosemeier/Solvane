@@ -49,6 +49,15 @@ fn rib(
             m.set_point_color(id, hue.lerp(rgb(49, 31, 20), streak))?;
             ring.push(id);
         }
+        if i == 0 || i == last {
+            for j in 1..SIDES - 1 {
+                if i == 0 {
+                    m.add_triangle(ring[0], ring[j + 1], ring[j])?;
+                } else {
+                    m.add_triangle(ring[0], ring[j], ring[j + 1])?;
+                }
+            }
+        }
         if i > 0 {
             for j in 0..SIDES {
                 let k = (j + 1) % SIDES;
@@ -57,7 +66,7 @@ fn rib(
         }
         std::mem::swap(&mut previous, &mut ring);
     }
-    m.add_face(&previous)
+    Ok(())
 }
 
 // A wall's outside plane is local Z=0. Each jamb has its own timber and
