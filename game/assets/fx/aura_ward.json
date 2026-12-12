@@ -1,8 +1,11 @@
 {
   "name": "aura ward",
   "layers": [
-    {"fade_in": 0.3, "fade_out": 0.5, "kind": "body", "look": "glow", "color": "#9fd0ff", "amount": [0.5, 0.5], "glow": 0.9, "phase": "status", "at": "target"},
-    {"fade_in": 0.3, "fade_out": 0.5, "kind": "sigil", "shape": "lattice", "radius": [0.62, 0.62], "spin": 0.05, "width": 0.0025, "color": "#bfe0ff", "glow": [1.8, 1.8], "phase": "status", "at": "target"},
-    {"fade_out": 0.5, "kind": "light", "color": "#a0c8ff", "intensity": [0.4, 0.4], "range": 2.5, "phase": "status", "at": "target"}
+    {"phase": "impact", "at": "target_feet", "offset": [0, 0.12, 0], "kind": "particles", "burst": 19,
+     "silhouette": "orb", "additive": true, "color": "#bee7ff", "end_color": "#85c9db", "alpha": [0.84, 0.16],
+     "ring": true, "spread": [0.45, 0.025, 0.45], "velocity": [0, 1.78, 0], "jitter": [0.06, 0.38, 0.06],
+     "acceleration": [0, -0.72, 0], "size": 0.02, "lifetime": 0.94, "glow": 1.65, "size_over_life": "fade_in_out"},
+    {"phase": "status", "at": "target", "fade_in": 0.38, "fade_out": 0.33, "kind": "body", "look": "glow",
+     "color": "#9bd8f6", "amount": [0.48, 0.48], "glow": 0.92}
   ]
 }

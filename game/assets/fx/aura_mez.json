@@ -1,11 +1,15 @@
 {
   "name": "aura mez",
   "layers": [
-    {"phase": "status", "at": "target", "fade_in": 0.35, "fade_out": 0.8, "offset": [0, 0.62, 0], "kind": "sigil", "shape": "lattice", "radius": [0.525, 0.595], "spin": 0.08, "width": 0.0049, "color": "#c8d6ff", "glow": [5, 4]},
-    {"phase": "status", "at": "target", "fade_in": 0.6, "fade_out": 0.8, "offset": [0, 0.62, 0], "kind": "sigil", "shape": "lattice", "radius": [0.665, 0.735], "spin": -0.05, "width": 0.0028, "color": "#7f9cff", "glow": [2.5, 2]},
-    {"phase": "status", "at": "target", "fade_in": 0.3, "fade_out": 0.8, "offset": [0, 0.62, 0], "kind": "volume", "look": "shimmer", "radius": [0.4, 0.45]},
-    {"phase": "status", "at": "target", "fade_out": 0.8, "kind": "body", "look": "glow", "color": "#8fa8ff", "amount": [0.4, 0.6], "glow": 0.6},
-    {"phase": "status", "at": "target", "kind": "particles", "rate": 18, "silhouette": "orb", "additive": true, "color": "#e0e8ff", "end_color": "#6080ff", "size": 0.008, "lifetime": 2.0, "spread": [0.35, 0.3, 0.35], "offset": [0, 0.62, 0], "velocity": [0, 0.05, 0], "jitter": [0.08, 0.08, 0.08], "glow": 4, "size_over_life": "fade_in_out"},
-    {"phase": "status", "at": "target", "fade_out": 0.8, "offset": [0, 0.62, 0], "kind": "light", "color": "#a0b4ff", "intensity": [0.5, 0.5], "range": 2.5}
+    {"phase": "impact", "at": "target", "offset": [0, 0.84, 0], "duration": 0.31, "fade_in": 0.11,
+     "fade_out": 0.12, "kind": "sigil", "shape": "polygon", "sides": 24, "radius": [0.5, 0.335], "width": 0.007,
+     "color": "#cddcff", "glow": [1.2, 0.7]},
+    {"phase": "status", "at": "target", "offset": [0, 0.84, 0], "fade_in": 0.32, "fade_out": 0.24,
+     "kind": "sigil", "shape": "polygon", "sides": 24, "radius": [0.335, 0.335], "width": 0.009,
+     "color": "#c3b9ff", "glow": [1.85, 1.85]},
+    {"phase": "status", "at": "target", "offset": [0, 0.84, 0], "kind": "particles", "burst": 3, "rate": 5,
+     "silhouette": "orb", "additive": true, "color": "#f1e4ff", "end_color": "#778cd9", "alpha": [0.86, 0.18],
+     "ring": true, "spread": [0.33, 0.01, 0.33], "velocity": [0, -0.17, 0], "jitter": [0.037, 0.055, 0.037],
+     "size": 0.018, "size_variation": 0.29, "lifetime": 1.04, "glow": 1.85, "size_over_life": "fade_in_out"}
   ]
 }
