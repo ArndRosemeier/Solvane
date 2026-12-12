@@ -99,7 +99,7 @@ pub(super) fn build(plan: &TownPlan, art: &mut Art) -> EngineResult<()> {
             let blind = wall.opens.is_empty();
             let shade = !blind
                 && head + 1.0 <= height
-                && (front || (wall.id != WallSide::Back && seed % 3 == 0));
+                && (front || d < 12. || (wall.id != WallSide::Back && seed % 3 == 0));
             fronts.push((d, frame, width, height, blind, shade, seed));
         }
     }
@@ -119,6 +119,13 @@ pub(super) fn build(plan: &TownPlan, art: &mut Art) -> EngineResult<()> {
             )?;
         }
     }
+    #[cfg(test)]
+    eprintln!(
+        "Port frontage faces stone {}, oak {}, cloth {}",
+        s.stone.face_count(),
+        s.oak.face_count(),
+        s.canvas.face_count()
+    );
     let at = Place::new(cx as f32, 0., cz as f32);
     if s.stone.face_count() > 0 {
         s.stone

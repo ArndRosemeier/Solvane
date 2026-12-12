@@ -10,7 +10,11 @@ use engine::settlement::town::{BuildingKind, TownBuilding, TownPlan};
 use solvane_areas::continent::Continent;
 use std::f32::consts::{FRAC_PI_2, TAU};
 
+mod gate;
 mod ships;
+pub(crate) mod shore;
+mod street;
+use gate::compass;
 
 pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineResult<()> {
     let temple = plan
@@ -61,6 +65,9 @@ pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineR
             );
         }
     }
+    gate::build(plan, art)?;
+    shore::build(plan, land, art)?;
+    street::build(plan, art)?;
     ships::build(plan, land, art)
 }
 

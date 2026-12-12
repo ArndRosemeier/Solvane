@@ -2100,6 +2100,22 @@ impl Land {
         self.populate_avenues(c, tile)?;
         self.populate_pineward(tile);
         self.populate_millbank(c, tile);
+        if let Some(towns) = &self.towns {
+            crate::towns::landmarks::shore::plant(
+                towns,
+                c,
+                tile.min(),
+                tile.max(),
+                |kind, key, mut p| {
+                    if tile.contains(p.position.x, p.position.z) {
+                        if let Some(model) = self.models.by_kind(kind, key) {
+                            p.position.y = self.height(p.position.x, p.position.z) - 0.08;
+                            self.stand(tile, model, p);
+                        }
+                    }
+                },
+            );
+        }
         if let (Some(hp), Some(hm)) = (&self.habitat_pockets, &self.habitat_models) {
             crate::habitat_pockets::populate_tile(
                 hp,

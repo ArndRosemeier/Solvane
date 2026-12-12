@@ -1,6 +1,10 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.341 (2026-12-12)
+- **The Pale Crown over Valenport.** The broken moon has a larger, torn silhouette. Starlight shows between the plates and sunlight catches the debris along its orbit. Moonlight on the ground keeps its former strength.
+- **The harbour road.** Look for copper roofs, lanterns and a gilt compass over the existing sea gate. Scalloped sailcloth and carved stone mark the market streets. Cypresses, flowering banks and limestone frame the walk down to the water. Uses Engine 0.306. (#331)
+
 ## 0.340 (2026-12-12)
 - **Valenport’s harbour is open.** Follow the port street from the market through the guarded arch and up the ramp. The promenade, piers and breakwater carry walkers, with the same floors for saved positions, pets and companions. The Valen cuts through the coastal bank into the sea. The rebuilt map shows the open channel, gate and piers. Uses Engine 0.305. (#328)
 
