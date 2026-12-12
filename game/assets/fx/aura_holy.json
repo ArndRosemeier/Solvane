@@ -2,10 +2,10 @@
   "name": "aura holy",
   "layers": [
     {"phase": "status", "at": "target", "fade_in": 0.44, "fade_out": 0.36, "kind": "body", "look": "holy",
-     "color": "#f9d99d", "amount": [0.24, 0.24], "glow": 0.83},
-    {"phase": "status", "at": "target_feet", "offset": [0, 0.12, 0], "kind": "particles", "burst": 2, "rate": 4,
+     "color": "#f9d99d", "amount": [0.46, 0.46], "glow": 1.35},
+    {"phase": "status", "at": "target_feet", "offset": [0, 0.12, 0], "kind": "particles", "burst": 2, "rate": 9,
      "silhouette": "orb", "additive": true, "color": "#ffe3a3", "end_color": "#d3e6ba", "alpha": [0.86, 0.19],
-     "ring": true, "spread": [0.37, 0.045, 0.37], "velocity": [0, 0.82, 0], "jitter": [0.065, 0.22, 0.065],
-     "turbulence": 0.22, "size": 0.018, "lifetime": 1.23, "glow": 1.44, "size_over_life": "fade_in_out"}
+     "ring": true, "spread": [0.37, 0.045, 0.37], "velocity": [0, 1.14, 0], "jitter": [0.065, 0.22, 0.065],
+     "turbulence": 0.22, "size": 0.042, "lifetime": 1.23, "glow": 2.4, "size_over_life": "fade_in_out"}
   ]
 }

@@ -1,17 +1,17 @@
 {
   "name": "aura stun",
   "layers": [
-    {"phase": "impact", "at": "target", "offset": [0, 0.73, 0], "kind": "particles", "burst": 8,
+    {"phase": "impact", "at": "target_top", "offset": [0, 0.1, 0], "kind": "particles", "burst": 8,
      "silhouette": "spark", "additive": true, "color": "#ffedb9", "end_color": "#e89944",
      "spread": [0.14, 0.03, 0.14], "velocity": [0, 0.62, 0], "jitter": [0.58, 0.14, 0.58],
-     "acceleration": [0, -1.7, 0], "size": 0.015, "stretch": 0.022, "lifetime": 0.47, "glow": 2.1,
+     "acceleration": [0, -1.7, 0], "size": 0.03, "stretch": 0.022, "lifetime": 0.47, "glow": 2.1,
      "size_over_life": "shrink"},
-    {"phase": "status", "at": "target", "offset": [0, 0.78, 0], "fade_in": 0.12, "fade_out": 0.16,
+    {"phase": "status", "at": "target_top", "offset": [0, 0.14, 0], "fade_in": 0.12, "fade_out": 0.16,
      "kind": "sigil", "shape": "polygon", "sides": 5, "radius": [0.26, 0.26], "spin": 0.29, "width": 0.011,
      "color": "#ffd67b", "glow": [2.15, 2.15]},
-    {"phase": "status", "at": "target", "offset": [0, 0.78, 0], "kind": "particles", "burst": 2, "rate": 6,
+    {"phase": "status", "at": "target_top", "offset": [0, 0.14, 0], "kind": "particles", "burst": 2, "rate": 6,
      "silhouette": "orb", "additive": true, "color": "#fff3bb", "end_color": "#efa850", "ring": true,
-     "spread": [0.26, 0.025, 0.26], "velocity": [0, 0.11, 0], "jitter": [0.05, 0.08, 0.05], "size": 0.022,
+     "spread": [0.26, 0.025, 0.26], "velocity": [0, 0.11, 0], "jitter": [0.05, 0.08, 0.05], "size": 0.041,
      "size_variation": 0.17, "lifetime": 0.47, "glow": 1.8, "size_over_life": "fade_in_out"}
   ]
 }

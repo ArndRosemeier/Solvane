@@ -1,9 +1,11 @@
 {
   "name": "aura rot",
   "layers": [
-    {"phase": "status", "at": "target", "offset": [0, -0.05, 0], "kind": "particles", "burst": 3, "rate": 5,
-     "silhouette": "puff", "color": "#9d7942", "end_color": "#513640", "alpha": [0.63, 0], "ring": true,
+    {"phase": "status", "at": "target", "fade_in": 0.35, "fade_out": 0.38, "kind": "body", "look": "veins",
+     "color": "#acc852", "amount": [0.41, 0.41], "glow": 0.92},
+    {"phase": "status", "at": "target", "offset": [0, -0.05, 0], "kind": "particles", "burst": 3, "rate": 8,
+     "silhouette": "puff", "color": "#9da543", "end_color": "#513640", "alpha": [0.73, 0], "ring": true,
      "spread": [0.33, 0.2, 0.33], "velocity": [0, -0.27, 0], "jitter": [0.12, 0.14, 0.12], "turbulence": 0.29,
-     "size": 0.072, "size_variation": 0.39, "lifetime": 0.96, "glow": 0.7, "size_over_life": "grow_then_fade"}
+     "size": 0.143, "size_variation": 0.39, "lifetime": 1.16, "glow": 0.7, "size_over_life": "grow_then_fade"}
   ]
 }

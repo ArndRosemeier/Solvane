@@ -2,10 +2,10 @@
   "name": "aura chill",
   "layers": [
     {"phase": "status", "at": "target", "fade_in": 0.41, "fade_out": 0.37, "kind": "body", "look": "frost",
-     "amount": [0.23, 0.23], "glow": 0.52},
-    {"phase": "status", "at": "target", "offset": [0, -0.08, 0], "kind": "particles", "burst": 3, "rate": 6,
+     "amount": [0.49, 0.49], "glow": 0.96},
+    {"phase": "status", "at": "target", "offset": [0, 0.25, 0], "kind": "particles", "burst": 3, "rate": 10,
      "silhouette": "shard", "additive": true, "color": "#c7ecff", "end_color": "#77a7ca", "alpha": [0.81, 0.16],
      "ring": true, "spread": [0.39, 0.11, 0.39], "velocity": [0, -0.64, 0], "jitter": [0.17, 0.11, 0.17],
-     "spin": 0.37, "size": 0.018, "lifetime": 1.13, "glow": 1.42, "size_over_life": "fade_in_out"}
+     "spin": 0.37, "size": 0.043, "lifetime": 1.13, "glow": 2.1, "size_over_life": "fade_in_out"}
   ]
 }

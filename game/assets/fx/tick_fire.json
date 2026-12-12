@@ -1,62 +1,7 @@
 {
- "name": "tick_fire",
- "layers": [
-  {
-   "phase": "impact",
-   "at": "target",
-   "duration": 0.35,
-   "fade_in": 0.06,
-   "fade_out": 0.6,
-   "kind": "body",
-   "look": "char",
-   "amount": [
-    0.45,
-    0.15
-   ]
-  },
-  {
-   "phase": "impact",
-   "at": "target",
-   "duration": 0.15,
-   "kind": "particles",
-   "burst": 22,
-   "silhouette": "orb",
-   "additive": true,
-   "color": "#ffd080",
-   "end_color": "#ff5010",
-   "size": 0.009,
-   "lifetime": 0.9,
-   "spread": [
-    0.25,
-    0.35,
-    0.25
-   ],
-   "velocity": [
-    0,
-    0.9,
-    0
-   ],
-   "jitter": [
-    0.25,
-    0.25,
-    0.25
-   ],
-   "turbulence": 1.2,
-   "glow": 5,
-   "size_over_life": "shrink"
-  },
-  {
-   "phase": "impact",
-   "at": "target",
-   "duration": 0.15,
-   "fade_out": 0.45,
-   "kind": "light",
-   "color": "#ff8a3a",
-   "intensity": [
-    2.5,
-    2.5
-   ],
-   "range": 2.5
-  }
- ]
+  "name": "tick_fire",
+  "layers": [
+    {"phase": "impact", "at": "target", "duration": 0.25, "fade_in": 0.05, "fade_out": 0.2, "kind": "body", "look": "char", "amount": [0.42, 0.07]},
+    {"phase": "impact", "at": "target", "duration": 0.15, "kind": "particles", "burst": 9, "silhouette": "spark", "additive": true, "color": "#ffd080", "end_color": "#ff5010", "size": 0.039, "lifetime": 0.58, "spread": [0.34, 0.25, 0.34], "velocity": [0, 0.84, 0], "jitter": [0.24, 0.31, 0.24], "turbulence": 0.82, "glow": 3.17, "size_over_life": "shrink", "size_variation": 0.38, "alpha": [0.95, 0.0], "drag": 0.22, "acceleration": [0, -0.8, 0], "stretch": 0.34}
+  ]
 }

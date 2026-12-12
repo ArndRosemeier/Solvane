@@ -1,15 +1,15 @@
 {
   "name": "aura mez",
   "layers": [
-    {"phase": "impact", "at": "target", "offset": [0, 0.84, 0], "duration": 0.31, "fade_in": 0.11,
-     "fade_out": 0.12, "kind": "sigil", "shape": "polygon", "sides": 24, "radius": [0.5, 0.335], "width": 0.007,
+    {"phase": "impact", "at": "target_top", "offset": [0, 0.18, 0], "duration": 0.31, "fade_in": 0.11,
+     "fade_out": 0.12, "kind": "sigil", "shape": "polygon", "sides": 24, "radius": [0.5, 0.285], "width": 0.007,
      "color": "#cddcff", "glow": [1.2, 0.7]},
-    {"phase": "status", "at": "target", "offset": [0, 0.84, 0], "fade_in": 0.32, "fade_out": 0.24,
-     "kind": "sigil", "shape": "polygon", "sides": 24, "radius": [0.335, 0.335], "width": 0.009,
-     "color": "#c3b9ff", "glow": [1.85, 1.85]},
-    {"phase": "status", "at": "target", "offset": [0, 0.84, 0], "kind": "particles", "burst": 3, "rate": 5,
+    {"phase": "status", "at": "target_top", "offset": [0, 0.18, 0], "fade_in": 0.32, "fade_out": 0.24,
+     "kind": "sigil", "shape": "polygon", "sides": 24, "radius": [0.285, 0.285], "width": 0.009,
+     "color": "#a88dfb", "glow": [1.85, 1.85]},
+    {"phase": "status", "at": "target_top", "offset": [0, 0.18, 0], "kind": "particles", "burst": 3, "rate": 8,
      "silhouette": "orb", "additive": true, "color": "#f1e4ff", "end_color": "#778cd9", "alpha": [0.86, 0.18],
-     "ring": true, "spread": [0.33, 0.01, 0.33], "velocity": [0, -0.17, 0], "jitter": [0.037, 0.055, 0.037],
-     "size": 0.018, "size_variation": 0.29, "lifetime": 1.04, "glow": 1.85, "size_over_life": "fade_in_out"}
+     "ring": true, "spread": [0.33, 0.01, 0.33], "velocity": [0, -0.30, 0], "jitter": [0.037, 0.055, 0.037],
+     "size": 0.038, "size_variation": 0.29, "lifetime": 1.04, "glow": 2.45, "size_over_life": "fade_in_out"}
   ]
 }

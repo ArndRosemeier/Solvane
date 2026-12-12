@@ -16,6 +16,7 @@ pub(super) struct Review {
     target: UnitId,
     ready: bool,
     next: usize,
+    delay: f32,
     mez: Cast,
     bolt: Cast,
     cleared: bool,
@@ -69,6 +70,7 @@ impl Review {
             target,
             ready: false,
             next: 0,
+            delay: 0.,
             mez: Cast::default(),
             bolt: Cast::default(),
             cleared: false,
@@ -90,7 +92,7 @@ impl Review {
         }
         let casts = [(FIRST, MEZ), (SECOND, BOLT)];
         if let Some(&(time, spell)) = casts.get(self.next) {
-            if self.elapsed as f32 >= time {
+            if self.elapsed as f32 >= time + self.delay {
                 session.act(host, who, Intent::UseAbility(spell.into()));
                 self.next += 1;
             }
@@ -141,7 +143,7 @@ impl Review {
             FightEvent::StatusOff { unit, status }
                 if *unit == self.target && status == "mesmerized" =>
             {
-                self.cleared = self.mez.impact.is_some() && self.bolt.launch.is_some();
+                self.cleared = self.mez.impact.is_some() && self.bolt.impact == Some(now);
                 world.report("mesmerize_off_s", now);
             }
             FightEvent::Hit {
@@ -158,6 +160,14 @@ impl Review {
                 user, target, kind, ..
             } if *user == self.caster && *target == self.target => {
                 world.report("spell_miss", format!("{kind:?}"));
+                // A real resist is a valid roll, but there is no aura to
+                // inspect. Recast through the host and move the camera and
+                // remaining cues together. Never force a hit in the rules.
+                if self.next > 0 && self.delay < 6. {
+                    self.next -= 1;
+                    self.delay += 3.;
+                    world.report("spell_retry_delay_s", self.delay);
+                }
             }
             _ => {}
         }
@@ -175,7 +185,7 @@ impl Review {
         if now >= FIRST && (now < SECOND || self.reel.is_some()) {
             world.check("both spell actors are present and alive", self.ready);
         }
-        if self.reel.is_none() && now >= 9. && !self.checked {
+        if self.reel.is_none() && now >= 9. + self.delay && !self.checked {
             self.checked = true;
             world.check(
                 "Mesmerize showed a cast and a delayed aura",
@@ -185,7 +195,7 @@ impl Review {
                 "Mind-Fracture showed a cast and a delayed hit",
                 self.bolt.landed(),
             );
-            world.check("the damaging spell broke Mesmerize", self.cleared);
+            world.check("Mesmerize ended on the visible hit frame", self.cleared);
         }
         let Some((from, to)) = pair else {
             return Ok(());
@@ -193,7 +203,7 @@ impl Review {
         let close = if let Some(reel) = &mut self.reel {
             reel.advance(world, from, to, now)?
         } else {
-            (4.25..5.9).contains(&now)
+            (4.25..5.9).contains(&(now - self.delay))
         };
         if frame_pair {
             let a = world.world_transform(from.entity)?.w_axis.truncate();
@@ -225,6 +235,7 @@ struct Cue {
     time: f32,
     clip: usize,
     power: f32,
+    on_caster: bool,
 }
 
 struct Reel {
@@ -267,15 +278,18 @@ impl Reel {
                 time: FIRST + 3. * clip as f32,
                 clip,
                 power: 1.,
+                on_caster: false,
             })
             .collect();
         let overlap = FIRST + 3. * clips.len() as f32 + 2.;
-        for (dt, name, power) in [
-            (0., "aura_ward", 1.),
-            (0., "aura_mez", 1.),
-            (0., "psychic_bolt", 1.),
-            (0.32, "psychic_bolt", 2.),
-            (0.64, "psychic_bolt", effects.table.power[1]),
+        for (dt, name, power, on_caster) in [
+            (0., "aura_ward", 1., false),
+            (0., "aura_mez", 1., false),
+            // Same sign on two different body types, from the same camera.
+            (0., "aura_mez", 1., true),
+            (0., "psychic_bolt", 1., false),
+            (0.32, "psychic_bolt", effects.table.power(30), false),
+            (0.64, "psychic_bolt", effects.table.power[1], false),
         ] {
             let clip = clips
                 .iter()
@@ -285,6 +299,7 @@ impl Reel {
                 time: overlap + dt,
                 clip,
                 power,
+                on_caster,
             });
         }
         Ok(Self {
@@ -312,14 +327,20 @@ impl Reel {
                 FxPlay::between(from.entity, to.entity)
                     .height(from.height_m)
                     .cast_time(0.75)
-            } else if clip.moment {
+            } else if clip.moment || cue.on_caster {
                 FxPlay::on(from.entity).height(from.height_m)
             } else {
                 FxPlay::on(to.entity).height(to.height_m)
             };
             self.close = !clip.cast && !clip.moment && self.next < self.clips.len();
             let handle = world.play_fx(&clip.fx, play.power(cue.power))?;
-            self.handles.push((handle, Some(cue.time + 1.8)));
+            let stop_at = clip
+                .fx
+                .layers
+                .iter()
+                .any(|layer| layer.phase == FxPhase::Status && layer.duration.is_none())
+                .then_some(cue.time + 1.8);
+            self.handles.push((handle, stop_at));
             self.next += 1;
             world.report("fx_reel_started", self.next);
             world.report("fx_reel_last", &clip.name);

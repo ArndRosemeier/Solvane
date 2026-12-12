@@ -15,24 +15,24 @@
       "radius": [0.154, 0.17], "heat": [2.7, 2.88], "length": 0.54, "shift": -0.5, "taper": 0.19,
       "density": 0.48, "detail": 5, "flow": [0, -0.34, -1.2], "erosion": 0.49 },
     { "phase": "travel", "at": "projectile", "kind": "volume", "look": "glow", "color": "#eeff74",
-      "radius": [0.094, 0.088], "heat": [2.6, 2.92], "offset": [0, -0.036, 0.06], "detail": 4,
+      "radius": [0.13, 0.12], "heat": [3.14, 3.44], "offset": [0, -0.036, 0.06], "detail": 4,
       "erosion": 0.31 },
     { "phase": "travel", "at": "projectile", "kind": "particles", "silhouette": "orb", "burst": 3,
-      "rate": 23, "additive": false, "color": "#dfff43", "end_color": "#6a9c1b", "size": 0.037,
+      "rate": 23, "additive": false, "color": "#dfff43", "end_color": "#6a9c1b", "size": 0.063,
       "lifetime": 0.42, "spread": [0.087, 0.071, 0.085], "velocity": [0, -0.48, -0.7],
       "jitter": [0.28, 0.32, 0.28], "acceleration": [0, -4.37, 0], "glow": 1.39, "alpha": [0.95, 0.19],
       "size_over_life": "shrink" },
 
     { "phase": "impact", "at": "target", "kind": "particles", "offset": [0, 0.02, -0.26],
       "silhouette": "orb", "burst": 18, "additive": false, "color": "#e1fa53", "end_color": "#63921f",
-      "size": 0.046, "lifetime": 0.5, "spread": [0.165, 0.085, 0.12], "velocity": [0, 0.62, -0.69],
+      "size": 0.068, "lifetime": 0.5, "spread": [0.165, 0.085, 0.12], "velocity": [0, 0.62, -0.69],
       "jitter": [1.64, 1.4, 1.5], "acceleration": [0, -6.8, 0], "drag": 0.46, "glow": 1.35,
       "alpha": [0.98, 0.16] },
     { "phase": "impact", "at": "target", "kind": "volume", "duration": 0.31, "fade_out": 0.22,
       "offset": [0, -0.19, -0.22], "delay": 0.045, "fade_in": 0.05, "look": "mist", "color": "#bcda39",
-      "radius": [0.18, 0.37], "heat": [1.52, 0.46], "flow": [0, -0.6, 0], "detail": 5, "erosion": 0.73,
+      "radius": [0.18, 0.37], "heat": [2.1, 0.86], "flow": [0, -0.6, 0], "detail": 5, "erosion": 0.73,
       "density": 0.24 },
     { "phase": "impact", "at": "target", "kind": "body", "duration": 0.42, "fade_out": 0.28, "delay": 0.085,
-      "fade_in": 0.105, "look": "veins", "amount": [0.37, 0.19], "color": "#aed130", "glow": 1.06 }
+      "fade_in": 0.105, "look": "veins", "amount": [0.55, 0.26], "color": "#aed130", "glow": 1.06 }
   ]
 }

@@ -1,37 +1,6 @@
 {
- "name": "tick_bleed",
- "layers": [
-  {
-   "phase": "impact",
-   "at": "target",
-   "duration": 0.15,
-   "kind": "particles",
-   "burst": 16,
-   "silhouette": "orb",
-   "color": "#7a0c0c",
-   "end_color": "#3a0606",
-   "size": 0.011,
-   "lifetime": 0.8,
-   "spread": [
-    0.2,
-    0.3,
-    0.2
-   ],
-   "velocity": [
-    0,
-    0.9,
-    0
-   ],
-   "jitter": [
-    0.6,
-    0.4,
-    0.6
-   ],
-   "acceleration": [
-    0,
-    -9.8,
-    0
-   ]
-  }
- ]
+  "name": "tick_bleed",
+  "layers": [
+    {"phase": "impact", "at": "target", "duration": 0.15, "kind": "particles", "burst": 7, "silhouette": "orb", "color": "#7a0c0c", "end_color": "#3a0606", "size": 0.026, "lifetime": 0.45, "spread": [0.34, 0.25, 0.34], "velocity": [0, 0.42, 0], "jitter": [0.24, 0.31, 0.24], "acceleration": [0, -5.7, 0], "size_variation": 0.38, "alpha": [0.95, 0.0], "glow": 0, "drag": 0.22, "stretch": 0.18}
+  ]
 }

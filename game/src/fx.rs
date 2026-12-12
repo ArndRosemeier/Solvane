@@ -136,6 +136,22 @@ impl FxTable {
         (!name.is_empty()).then_some(name)
     }
 
+    // A delayed StatusOn must still exist when the spell arrives. Reading
+    // the recipient also covers proc and item effects absent from spellbooks.
+    fn active_auras<'a>(
+        &'a self,
+        fight: &'a Fight<'_>,
+        unit: UnitId,
+    ) -> impl Iterator<Item = (&'a str, &'a str)> {
+        fight
+            .units()
+            .get(unit)
+            .filter(|u| u.alive())
+            .into_iter()
+            .flat_map(move |u| u.statuses(fight.time()))
+            .filter_map(|(def, _, _, _)| Some((def.id.as_str(), self.aura(def)?)))
+    }
+
     /// The pulse for one tick of damage over time of `dtype`.
     pub fn tick(&self, dtype: solvane_rules::data::DamageType) -> Option<&str> {
         self.ticks
@@ -173,7 +189,7 @@ pub struct SpellFx {
     effects: BTreeMap<String, Fx>,
     /// Casts under way, by (caster, ability): stopped if the cast is.
     casting: BTreeMap<(UnitId, String), FxHandle>,
-    /// Auras on bodies, by (unit, status).
+    /// Mutate only via SpellFx::on_event. One instance per (unit, visual).
     auras: BTreeMap<(UnitId, String), FxHandle>,
     /// Effects started (for verify reports).
     pub played: u32,
@@ -195,6 +211,11 @@ impl SpellFx {
             auras: BTreeMap::new(),
             played: 0,
         })
+    }
+
+    /// Inspect a ready timeline without loading another copy during play.
+    pub fn effect(&self, name: &str) -> Option<&Fx> {
+        self.effects.get(name)
     }
 
     /// Seconds from `ability` going off at `distance_m` to its impact, when
@@ -309,21 +330,23 @@ impl SpellFx {
                     world.stop_fx(h);
                 }
             }
-            FightEvent::StatusOn { unit, status, from } => {
-                if self.auras.contains_key(&(*unit, status.clone())) {
-                    return; // refreshed or stacked: the aura is on already
-                }
-                let Some(def) = status_def(fight, *from, status) else {
+            FightEvent::StatusOn { unit, status, .. } => {
+                let Some(body) = bodies.get(*unit).filter(|b| b.alive) else {
                     return;
                 };
-                let (Some(name), Some(body)) =
-                    (self.table.aura(&def).map(str::to_string), bodies.get(*unit))
+                let Some((_, name)) = self
+                    .table
+                    .active_auras(fight, *unit)
+                    .find(|(id, _)| id == status)
                 else {
                     return;
                 };
-                let play = FxPlay::on(body.entity).height(body.height_m.max(0.3));
-                if let Some(h) = self.play(world, &name, play) {
-                    self.auras.insert((*unit, status.clone()), h);
+                let key = (*unit, name.to_owned());
+                if !self.auras.contains_key(&key) {
+                    let play = FxPlay::on(body.entity).height(body.height_m.max(0.3));
+                    if let Some(h) = self.play(world, &key.1, play) {
+                        self.auras.insert(key, h);
+                    }
                 }
             }
             // Damage and healing over time: a pulse on the body each tick.
@@ -356,48 +379,28 @@ impl SpellFx {
                     );
                 }
             }
-            FightEvent::StatusOff { unit, status } => {
-                if let Some(h) = self.auras.remove(&(*unit, status.clone())) {
-                    world.stop_fx(h);
-                }
-            }
-            FightEvent::Died { unit, .. } => {
-                let gone: Vec<_> = self
-                    .auras
-                    .keys()
-                    .filter(|(u, _)| u == unit)
-                    .cloned()
-                    .collect();
-                for k in gone {
-                    if let Some(h) = self.auras.remove(&k) {
-                        world.stop_fx(h);
+            FightEvent::StatusOff { unit, .. } | FightEvent::Died { unit, .. } => {
+                // Two poisons can share a visual. Stop it only when the last
+                // source ends. A dead actor loses every aura together.
+                self.auras.retain(|(u, name), h| {
+                    let keep = u != unit
+                        || (!matches!(event, FightEvent::Died { .. })
+                            && self
+                                .table
+                                .active_auras(fight, *unit)
+                                .any(|(_, n)| n == name));
+                    if !keep {
+                        world.stop_fx(*h);
                     }
-                }
+                    keep
+                });
             }
             _ => {}
         }
     }
 }
 
-/// The definition of a status `from` put on (its own abilities first, then
-/// anyone's).
-fn status_def(fight: &Fight, from: UnitId, id: &str) -> Option<StatusDef> {
-    let find = |u: &solvane_rules::fight::Unit| {
-        u.sheet()
-            .abilities
-            .iter()
-            .flat_map(|a| a.effects.statuses.iter())
-            .find(|s| s.id == id)
-            .cloned()
-    };
-    fight
-        .units()
-        .get(from)
-        .and_then(find)
-        .or_else(|| fight.units().iter().find_map(find))
-}
-
-/// Holds impact events until they should be seen.
+/// Holds impact events until they should be seen. Mutate only via Stage::push and Stage::due.
 #[derive(Default)]
 pub struct Stage {
     queue: Vec<(f32, u64, Event)>,
@@ -419,6 +422,9 @@ impl Stage {
         let mut delays: BTreeMap<(UnitId, String), f32> = BTreeMap::new();
         // XP for a kill shows with the death, a level-up with the XP that brought it.
         let mut deaths: BTreeMap<UnitId, f32> = BTreeMap::new();
+        // Fight emits removals at the end of the tick. A broken aura
+        // belongs to the target of that tick's blow, never to a bystander.
+        let mut hits = BTreeMap::new();
         let mut last_xp = 0.0f32;
         for s in events {
             let delay = match &s.event {
@@ -439,8 +445,23 @@ impl Stage {
                         );
                         0.0
                     }
-                    FightEvent::Hit { user, cause, .. }
-                    | FightEvent::Missed { user, cause, .. }
+                    FightEvent::Hit {
+                        user,
+                        cause,
+                        target,
+                        amount,
+                        ..
+                    } => {
+                        let delay = delay_of(&delays, *user, cause);
+                        if *amount > 0. {
+                            hits.entry((s.tick, *target)).or_insert(delay);
+                        }
+                        delay
+                    }
+                    FightEvent::StatusOff { unit, .. } => {
+                        hits.get(&(s.tick, *unit)).copied().unwrap_or_default()
+                    }
+                    FightEvent::Missed { user, cause, .. }
                     | FightEvent::Healed { user, cause, .. } => delay_of(&delays, *user, cause),
                     FightEvent::StatusOn { from, .. } => {
                         // A status an ability puts on lands with its blow.
@@ -578,6 +599,41 @@ mod tests {
         assert!(t.power(60) > t.power(20) && t.power(20) > t.power(1));
     }
 
+    #[test]
+    fn aura_lifetime_uses_the_recipient_even_for_simultaneous_effects() {
+        let t = table();
+        let rules = Rules::load(game().join("../data")).unwrap();
+        let mut f = Fight::new(&rules, 1, 0.05);
+        let unit = f.add_unit(
+            rules.pet_sheet("earth_elemental", 1).unwrap(),
+            solvane_rules::Side::Players,
+            0.,
+        );
+        for (id, duration) in [("mist", 0.1), ("sting", 0.3)] {
+            let def: StatusDef = serde_json::from_value(serde_json::json!({
+                "id": id, "tags": ["poison"], "duration": duration
+            }))
+            .unwrap();
+            f.give_status(unit, &def);
+        }
+        let visible = |f: &Fight| {
+            t.active_auras(f, unit)
+                .map(|(_, name)| name.to_string())
+                .collect::<std::collections::BTreeSet<_>>()
+        };
+        let first = visible(&f);
+        assert_eq!(first.len(), 1);
+        for _ in 0..4 {
+            f.step();
+        }
+        assert_eq!(visible(&f), first);
+        assert!(t.active_auras(&f, unit).all(|(id, _)| id != "mist"));
+        for _ in 0..4 {
+            f.step();
+        }
+        assert!(visible(&f).is_empty());
+    }
+
     /// Every effect file parses and its sounds decode (slow: decodes the mp3s).
     #[test]
     #[ignore = "slow"]
@@ -601,6 +657,88 @@ mod tests {
             tick: 0,
             event: Event::Fight(e),
         }
+    }
+
+    #[test]
+    fn breaking_aura_waits_for_the_visually_staged_hit_on_its_owner() {
+        let mut stage = Stage::default();
+        let off = |unit| {
+            st(FightEvent::StatusOff {
+                unit,
+                status: "mesmerized".into(),
+            })
+        };
+        stage.push(
+            vec![
+                st(FightEvent::Used {
+                    unit: 0,
+                    ability: "bolt".into(),
+                    target: 1,
+                    distance: 20.,
+                }),
+                st(FightEvent::Hit {
+                    user: 0,
+                    target: 1,
+                    amount: 4.,
+                    crit: false,
+                    blocked: false,
+                    cause: Cause::Ability("bolt".into()),
+                    dtype: solvane_rules::data::DamageType::Slash,
+                }),
+                off(1),
+                off(2),
+            ],
+            10.,
+            &T,
+        );
+        assert!(matches!(
+            stage.due(10.)[..],
+            [
+                Event::Fight(FightEvent::Used { .. }),
+                Event::Fight(FightEvent::StatusOff { unit: 2, .. })
+            ]
+        ));
+        assert!(stage.due(10.7).is_empty());
+        assert!(matches!(
+            stage.due(10.8)[..],
+            [
+                Event::Fight(FightEvent::Hit { .. }),
+                Event::Fight(FightEvent::StatusOff { unit: 1, .. })
+            ]
+        ));
+    }
+
+    #[test]
+    fn repeated_magic_keeps_faces_clear_and_does_not_stack_lamps() {
+        use engine::fx::{FxAnchor, FxPhase, FxSigilShape, FxWhat};
+        for entry in std::fs::read_dir(game().join("assets/fx")).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().and_then(|s| s.to_str()) != Some("json") {
+                continue;
+            }
+            // Parsing the timeline doesn't decode any audio.
+            let fx: Fx = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+            let name = path.file_stem().unwrap().to_str().unwrap();
+            for layer in &fx.layers {
+                let repeated = name.starts_with("tick_")
+                    || (name.starts_with("aura_") && layer.phase == FxPhase::Status);
+                assert!(
+                    !matches!(&layer.what, FxWhat::Sigil(s) if s.shape == FxSigilShape::Lattice),
+                    "{name} obscures the character"
+                );
+                if matches!(name, "aura_mez" | "aura_stun" | "aura_silence") {
+                    assert_eq!(layer.at, FxAnchor::TargetTop, "{name} must clear the face");
+                }
+                if repeated {
+                    assert!(
+                        !matches!(&layer.what, FxWhat::Light(_) | FxWhat::Volume(_)),
+                        "{name} adds a persistent or repeated volume or light"
+                    );
+                }
+            }
+        }
+        let t = table();
+        assert!(t.power(u32::MAX) < 2.);
     }
 
     #[test]

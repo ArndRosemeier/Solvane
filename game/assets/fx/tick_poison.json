@@ -1,65 +1,7 @@
 {
- "name": "tick_poison",
- "layers": [
-  {
-   "phase": "impact",
-   "at": "target",
-   "duration": 0.35,
-   "fade_in": 0.06,
-   "fade_out": 0.6,
-   "kind": "body",
-   "look": "veins",
-   "amount": [
-    0.6,
-    0.15
-   ],
-   "color": "#8cd040"
-  },
-  {
-   "phase": "impact",
-   "at": "target",
-   "duration": 0.15,
-   "kind": "particles",
-   "burst": 14,
-   "silhouette": "orb",
-   "color": "#9ad040",
-   "end_color": "#4a7020",
-   "size": 0.01,
-   "lifetime": 0.9,
-   "spread": [
-    0.25,
-    0.3,
-    0.25
-   ],
-   "velocity": [
-    0,
-    0.3,
-    0
-   ],
-   "jitter": [
-    0.25,
-    0.2,
-    0.25
-   ],
-   "acceleration": [
-    0,
-    -6,
-    0
-   ],
-   "glow": 1.2
-  },
-  {
-   "phase": "impact",
-   "at": "target",
-   "duration": 0.15,
-   "fade_out": 0.45,
-   "kind": "light",
-   "color": "#90e050",
-   "intensity": [
-    1.0,
-    1.0
-   ],
-   "range": 2.5
-  }
- ]
+  "name": "tick_poison",
+  "layers": [
+    {"phase": "impact", "at": "target", "duration": 0.25, "fade_in": 0.05, "fade_out": 0.2, "kind": "body", "look": "veins", "amount": [0.42, 0.07], "color": "#8cd040"},
+    {"phase": "impact", "at": "target", "duration": 0.15, "kind": "particles", "burst": 6, "silhouette": "orb", "color": "#9ad040", "end_color": "#4a7020", "size": 0.045, "lifetime": 0.58, "spread": [0.34, 0.25, 0.34], "velocity": [0, 0.47, 0], "jitter": [0.24, 0.31, 0.24], "acceleration": [0, -6, 0], "glow": 1.65, "size_variation": 0.38, "alpha": [0.95, 0.0], "drag": 0.22, "turbulence": 0.47, "size_over_life": "grow_then_fade"}
+  ]
 }

@@ -1,10 +1,10 @@
 {
   "name": "aura silence",
   "layers": [
-    {"phase": "status", "at": "target", "offset": [0, 0.72, 0], "fade_in": 0.14, "fade_out": 0.19,
+    {"phase": "status", "at": "target_top", "offset": [0, 0.12, 0], "fade_in": 0.14, "fade_out": 0.19,
      "kind": "sigil", "shape": "polygon", "sides": 8, "radius": [0.24, 0.24], "width": 0.009, "color": "#ce91bc",
      "glow": [1.68, 1.68]},
-    {"phase": "status", "at": "target", "offset": [0, 0.82, 0], "fade_in": 0.26, "fade_out": 0.19,
+    {"phase": "status", "at": "target_top", "offset": [0, 0.19, 0], "fade_in": 0.26, "fade_out": 0.19,
      "kind": "sigil", "shape": "polygon", "sides": 8, "radius": [0.16, 0.16], "width": 0.007, "color": "#f5d6e5",
      "glow": [1.32, 1.32]}
   ]

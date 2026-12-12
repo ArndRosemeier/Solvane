@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.319 (2026-12-12)
+- Mesmerize settles into a small lilac halo above the target. Stun and silence have their own signs, and a ward catches the light along the body. The casting rift opens behind the shoulder.
+- Reworked spell trails, impacts, healing, periodic hits, portals and level-up. Similar auras share one visual, and a hit that breaks control clears it on impact. Engine 0.301 restores continuous particle trails and uses body height for overhead effects. (#293)
+
 ## 0.318 (2026-12-12)
 - Follow the outer steps from Pineward’s two lower porches to four new tree homes. Cross the valley on the high rope walk, or visit Aelwen Wickstead and Sedge Softstep for supplies, charms and local stories. Residents now use their own people’s appearance in mixed settlements. (#291)
 
