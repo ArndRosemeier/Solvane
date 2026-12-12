@@ -1738,6 +1738,7 @@ fn prepare_play(
     // house): walk in through the door, no fight.
     let inn_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "inn");
     let mut inn_step = 0u8;
+    let mut inn_elapsed = 0.0;
     // SOLVANE_DEMO=quests: before a quest giver, hail, take the quest, the journal (quest_check.rs).
     let quest_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "quests");
     // SOLVANE_DEMO=watch (with SOLVANE_START=<town>): before the first guard
@@ -5280,7 +5281,12 @@ fn prepare_play(
             // 2 s in: walk straight at the door, up its steps and inside;
             // stop two and a half metres in (the tables start beyond).
             let past = (feet - Vec3::from_array(way.door)).dot(Vec3::from_array(way.into));
-            if inn_step == 0 && now > 2.0 {
+            // The simulation clock includes the loading view. Only count
+            // walkable frames, otherwise a slow load spends the whole run.
+            if !arrival.waiting() {
+                inn_elapsed += frame.dt;
+            }
+            if inn_step == 0 && inn_elapsed > 2.0 {
                 host.apply_intent(
                     who,
                     Intent::Move {
@@ -5290,7 +5296,7 @@ fn prepare_play(
                 );
                 inn_step = 1;
             }
-            if inn_step == 1 && (past > 2.5 || now > 9.0) {
+            if inn_step == 1 && (past > 2.5 || inn_elapsed > 9.0) {
                 host.apply_intent(
                     who,
                     Intent::Move {
