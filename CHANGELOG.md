@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.307 (2026-12-12)
+- **No cobble cliff over the Valen's mouth** (Arnd): since the Valen runs into the sea at a gentle grade (0.305), Valenport's level ground stood 4 m over the river's bank as a sheer cobble wall. A town's pad now meets a river's bank both ways: it slopes up or down to the levee over 60 m, so the riverside ground falls gently to the water (`Continent::padded`; fast test `a_town_above_a_river_slopes_down_to_its_bank`, which fails on the old land).
+
 ## 0.306 (2026-12-12)
 - **Character faces** retain their natural skin colour around the mouth and chin on human and giantkin women. This corrects two portrait textures with a visible stubble shadow.
 
