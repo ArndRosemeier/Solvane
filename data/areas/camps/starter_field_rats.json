@@ -1,0 +1,29 @@
+{
+  "note": "Wanders a round of its home near a start town (starter_rings.json).",
+  "id": "starter_field_rats",
+  "name": "Field rats",
+  "patrol": {
+    "legs": [
+      4,
+      6
+    ],
+    "leg_m": [
+      20,
+      45
+    ],
+    "pause_s": [
+      3,
+      10
+    ],
+    "file_m": 1.4
+  },
+  "mobs": [
+    {
+      "creature": "field_rat",
+      "count": [
+        1,
+        2
+      ]
+    }
+  ]
+}

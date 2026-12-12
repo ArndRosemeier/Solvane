@@ -38,6 +38,22 @@ fn every_people_starts_in_a_settlement_of_the_map() {
 }
 
 #[test]
+fn woodland_peoples_arrive_on_the_pineward_gate_road() {
+    let starts = Starts::load(&data(), "veridia").unwrap();
+    let map = veridia();
+    for people in ["elf", "sylvan"] {
+        let start = starts.of(people).unwrap();
+        let town = map
+            .places
+            .iter()
+            .find(|p| Some(&p.id) == start.place.as_ref())
+            .unwrap();
+        assert_eq!(town.region, "oakhaven_the_pineward_march", "{people}");
+        assert_eq!(start.spot.as_deref(), Some("gate"), "{people}");
+    }
+}
+
+#[test]
 fn the_gates_destinations_are_on_the_map() {
     let d = Destinations::load(&data(), "veridia").expect("destinations.json loads");
     let problems = d.problems(&veridia());

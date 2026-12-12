@@ -1,0 +1,15 @@
+{
+  "note": "Sits in one spot near a start town (starter_rings.json). The ring's rim.",
+  "id": "starter_spiders",
+  "name": "Forest spider",
+  "mobs": [
+    {
+      "creature": "forest_spider",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ],
+  "spread_m": 4.0
+}

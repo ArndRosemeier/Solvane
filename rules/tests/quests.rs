@@ -317,17 +317,15 @@ fn every_start_has_a_first_keyword_and_a_safe_local_round_trip() {
     let (r, b) = (rules(), book());
     let starts = world_data("world/veridia/starts.json");
     let looks = world_data("townsfolk.json");
-    let towns: std::collections::BTreeSet<_> = starts["peoples"]
+    let arrivals: std::collections::BTreeSet<_> = starts["peoples"]
         .as_object()
         .unwrap()
         .values()
-        .map(|s| {
-            assert_eq!(s["spot"], "market");
-            s["place"].as_str().unwrap()
-        })
+        .map(|s| (s["place"].as_str().unwrap(), s["spot"].as_str().unwrap()))
         .collect();
+    let towns: std::collections::BTreeSet<_> = arrivals.iter().map(|(town, _)| *town).collect();
     assert_eq!(towns.len(), 4);
-    for town in towns {
+    for (town, post) in arrivals {
         let local = |id: &str| {
             let p = b.person(id).unwrap();
             assert_eq!(p.town, town);
@@ -339,7 +337,26 @@ fn every_start_has_a_first_keyword_and_a_safe_local_round_trip() {
         let p = b.people_of(town).find(|p| p.post == "market").unwrap();
         local(&p.id);
         let mut log = QuestLog::default();
+        // An arrival at the gate gets directions to the market giver and
+        // the very keyword that opens the local level-one job.
+        let referral = if post == "gate" {
+            let gate = b.people_of(town).find(|p| p.post == "gate").unwrap();
+            local(&gate.id);
+            let hello = b.hail(r, &mut log, &gate.id, &me(1)).unwrap();
+            let word = &hello.keywords[0];
+            let directions = b.say(r, &mut log, &gate.id, word, &me(1)).unwrap();
+            assert!(directions.text.contains(&p.name));
+            assert!(directions.text.contains("market"));
+            assert!(directions.offer.is_none());
+            Some(word.clone())
+        } else {
+            assert_eq!(post, "market");
+            None
+        };
         let greeting = b.hail(r, &mut log, &p.id, &me(1)).unwrap();
+        if let Some(word) = referral {
+            assert_eq!(greeting.keywords[0], word);
+        }
         let lead = b
             .say(r, &mut log, &p.id, &greeting.keywords[0], &me(1))
             .unwrap();

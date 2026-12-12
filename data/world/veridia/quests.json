@@ -102,8 +102,11 @@
       "town": "oakhaven",
       "post": "gate",
       "faction": "pineward_rangers",
-      "hail": "Oakhaven, {name}. The last warm hearth before the pines close in. The Rangers watch the march from here to the crags, and lately we watch for [gnolls] more than wolves. If you're back from the [Gnollcrag], tell me what you heard.",
+      "hail": "Welcome to Oakhaven, {name}. New here? Bryn needs a hand with the [supper roll]. My Rangers are watching for [gnolls] along the march. If you're back from the [Gnollcrag], tell me what you heard.",
       "topics": {
+        "supper roll": {
+          "say": "Follow the road inside the palisade to the market. Look for Bryn Pine, the cook in the gold cloak. Ask him about the supper roll."
+        },
         "gnolls": {
           "say": "Three calls at dusk. Two are ours. The third drew Kit, our youngest scout, west, where a Redjaw pack has been sighted near [Split-Tooth]. Look for tracks and get out. Don't fight what you can't count.",
           "offer": "trouble_at_split_tooth",

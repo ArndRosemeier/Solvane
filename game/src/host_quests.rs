@@ -370,10 +370,8 @@ impl Host {
                 if reward.coin > 0 {
                     let _ = p.inventory.apply(self.rules, ItemOp::Coin(reward.coin));
                 }
-                for (f, v) in &reward.standing {
-                    *p.kit.standing.entry(f.clone()).or_insert(0.0) += v;
-                }
             }
+            self.change_standing(who, &reward.standing);
             self.emit(Event::Quest { who, news });
             self.grant_xp(who, reward.xp, XpFrom::Quest { id: quest });
             // Another quest may have counted the same things.
@@ -508,6 +506,12 @@ mod tests {
         );
         let coin0 = h.player(me).unwrap().inventory.coin();
         let xp0 = h.player(me).unwrap().kit.xp;
+        // Just one point still fits. The event must match the actual gain.
+        let yeomanry = "valenport_yeomanry";
+        let cap = h.rules.factions.range.max;
+        let to_edge = cap - 1.0 - h.standing_of(me, yeomanry);
+        h.change_standing(me, &[(yeomanry.into(), to_edge)]);
+        h.take_events();
         h.apply_intent(
             me,
             Intent::Hail {
@@ -529,7 +533,12 @@ mod tests {
         assert_eq!(p.inventory.coin(), coin0 + reward.coin);
         assert!(p.kit.xp > xp0 || p.kit.level > 10, "XP paid");
         assert!(p.kit.quests.done.contains("redjaws_by_the_road"));
-        assert!(!p.kit.standing.is_empty(), "standing changed");
+        assert_eq!(h.standing_of(me, yeomanry), cap);
+        assert!(ev.iter().any(|e| matches!(
+            e,
+            Event::Standing { who, faction, by }
+                if *who == me && faction == yeomanry && *by == 1.0
+        )));
     }
 
     /// Kills a one-hit `creature` in front of `me`; returns its unit.

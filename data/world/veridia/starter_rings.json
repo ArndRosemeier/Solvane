@@ -1,0 +1,122 @@
+{
+  "note": "Dense low-level hunting round the towns new characters start in (Arnd, 2026-12-12: like EverQuest's starter areas, many mostly moving low-level mobs right outside the gate). Each start town (starts.json) gets a ring from inner_m outside its edge to outer_m from its middle; the level field there runs from levels[0] at the inner edge to levels[1] at outer_m (rising slowly at first: curve) and fades back to the region's own over fade_m. Groups are placed in order where their level fits; most are singles and pairs that wander a round of their home. Respawn: ai.json respawn.starter. Higher camps keep away by themselves: the field is too low for them inside the ring.",
+  "inner_m": 40,
+  "outer_m": 600,
+  "fade_m": 250,
+  "levels": [
+    1,
+    5
+  ],
+  "curve": 1.6,
+  "towns": {
+    "valenport": {
+      "note": "Five peoples start here; the ring lies on the landward side (the harbour fills the rest).",
+      "groups": [
+        {
+          "recipe": "starter_wharf_rats",
+          "count": 12
+        },
+        {
+          "recipe": "starter_curs",
+          "count": 7
+        },
+        {
+          "recipe": "starter_field_rats",
+          "count": 6
+        },
+        {
+          "recipe": "starter_crabs",
+          "count": 5
+        },
+        {
+          "recipe": "starter_oozes",
+          "count": 5
+        },
+        {
+          "recipe": "starter_dogs",
+          "count": 5
+        }
+      ]
+    },
+    "brambleford": {
+      "groups": [
+        {
+          "recipe": "starter_field_rats",
+          "count": 10
+        },
+        {
+          "recipe": "starter_piglets",
+          "count": 12
+        },
+        {
+          "recipe": "starter_wolf_pups",
+          "count": 5
+        },
+        {
+          "recipe": "starter_hatchlings",
+          "count": 4
+        },
+        {
+          "recipe": "starter_boars",
+          "count": 5
+        },
+        {
+          "recipe": "starter_goblins",
+          "count": 4
+        }
+      ]
+    },
+    "oakhaven": {
+      "groups": [
+        {
+          "recipe": "starter_hatchlings",
+          "count": 9
+        },
+        {
+          "recipe": "starter_field_rats",
+          "count": 6
+        },
+        {
+          "recipe": "starter_wolf_pups",
+          "count": 7
+        },
+        {
+          "recipe": "starter_crickets",
+          "count": 4,
+          "active": [
+            "night"
+          ]
+        },
+        {
+          "recipe": "starter_spiders",
+          "count": 5
+        },
+        {
+          "recipe": "starter_wolves",
+          "count": 4
+        }
+      ]
+    },
+    "grom_vash": {
+      "note": "The orc capital on its mesa: warthog young and scorpions in the scrub below.",
+      "groups": [
+        {
+          "recipe": "starter_warthog_piglets",
+          "count": 12
+        },
+        {
+          "recipe": "starter_scorpions",
+          "count": 8
+        },
+        {
+          "recipe": "starter_field_rats",
+          "count": 9
+        },
+        {
+          "recipe": "starter_warthogs",
+          "count": 6
+        }
+      ]
+    }
+  }
+}

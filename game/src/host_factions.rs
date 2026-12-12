@@ -14,6 +14,21 @@ use solvane_rules::world_rules::LifeAct;
 use solvane_rules::{Fight, Rules, UnitId};
 use std::collections::BTreeMap;
 
+/// Mutate only via Host::change_standing. Keep the existing wire map.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(transparent)]
+pub(crate) struct Standings(BTreeMap<String, f32>);
+
+impl Standings {
+    pub(super) fn from_save(save: &solvane_rules::save::CharacterSave) -> Self {
+        Self(save.standing.clone())
+    }
+
+    pub(super) fn write_to(&self, save: &mut solvane_rules::save::CharacterSave) {
+        save.standing.clone_from(&self.0);
+    }
+}
+
 /// The alliance of monsters and outlaws (`factions.json` alliances): foes
 /// of every town's watch.
 const MONSTERS: &str = "monsters";
@@ -64,18 +79,18 @@ impl Host {
         let Some(p) = self.players.get(&who) else {
             return 0.0;
         };
-        p.kit.standing.get(faction).copied().unwrap_or(0.0)
+        p.kit.standing.0.get(faction).copied().unwrap_or(0.0)
     }
 
     /// Fills in the standing a kit has no number for yet (a demo kit, an old
     /// save, a faction added since) from its people and class.
     pub(super) fn fill_standing(rules: &Rules, kit: &mut super::Kit) -> Result<(), String> {
         for f in &rules.factions.factions {
-            if !kit.standing.contains_key(&f.id) {
+            if !kit.standing.0.contains_key(&f.id) {
                 let v = rules
                     .starting_standing(&kit.race, &kit.class, None, &f.id)
                     .map_err(|e| e.to_string())?;
-                kit.standing.insert(f.id.clone(), v);
+                kit.standing.0.insert(f.id.clone(), v);
             }
         }
         Ok(())
@@ -357,23 +372,28 @@ impl Host {
         else {
             return;
         };
-        let (lo, hi) = (self.rules.factions.range.min, self.rules.factions.range.max);
         for &who in credit.sharers() {
-            for (f, by) in &changes {
-                let Some(p) = self.players.get_mut(&who) else {
-                    continue;
-                };
-                let v = p.kit.standing.entry(f.clone()).or_insert(0.0);
-                let was = *v;
-                *v = (*v + by).clamp(lo, hi);
-                let by = *v - was;
-                if by != 0.0 {
-                    self.emit(Event::Standing {
-                        who,
-                        faction: f.clone(),
-                        by,
-                    });
-                }
+            self.change_standing(who, &changes);
+        }
+    }
+
+    /// Apply both quest and kill ripples here. Report only the change that fit.
+    pub(super) fn change_standing(&mut self, who: PlayerId, changes: &[(String, f32)]) {
+        let (lo, hi) = (self.rules.factions.range.min, self.rules.factions.range.max);
+        for (f, by) in changes {
+            let Some(p) = self.players.get_mut(&who) else {
+                return;
+            };
+            let v = p.kit.standing.0.entry(f.clone()).or_insert(0.0);
+            let was = *v;
+            *v = (*v + by).clamp(lo, hi);
+            let by = *v - was;
+            if by != 0.0 {
+                self.emit(Event::Standing {
+                    who,
+                    faction: f.clone(),
+                    by,
+                });
             }
         }
     }
@@ -479,12 +499,13 @@ mod tests {
     fn a_threatening_faction_warns_first_and_attacks_one_who_stays() {
         let mut h = host();
         let me = h.join("Ava", [0.0; 3], 0.0);
-        h.players
-            .get_mut(&me)
-            .unwrap()
-            .kit
-            .standing
-            .insert("valenport_yeomanry".into(), -1000.0);
+        h.change_standing(
+            me,
+            &[(
+                "valenport_yeomanry".into(),
+                -1000.0 - h.standing_of(me, "valenport_yeomanry"),
+            )],
+        );
         assert_eq!(
             h.rules
                 .tier_of(h.standing_of(me, "valenport_yeomanry"))
@@ -544,12 +565,13 @@ mod tests {
         let mut h = host();
         let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
         // Allied with the yeomanry: they aid the player against bandits.
-        h.players
-            .get_mut(&me)
-            .unwrap()
-            .kit
-            .standing
-            .insert("valenport_yeomanry".into(), 1200.0);
+        h.change_standing(
+            me,
+            &[(
+                "valenport_yeomanry".into(),
+                1200.0 - h.standing_of(me, "valenport_yeomanry"),
+            )],
+        );
         let before = (
             h.standing_of(me, "cliff_bandits"),
             h.standing_of(me, "valenport_yeomanry"),
@@ -608,6 +630,7 @@ mod tests {
             sleeps: false,
             active: vec![],
             named: vec![],
+            starter: false,
             watch: Some(TownWatch {
                 centre: [0.0, 0.0],
                 radius: 60.0,
@@ -624,6 +647,46 @@ mod tests {
         };
         h.spawn_camps(vec![camp], |_, _, _| Ok(0.0)).unwrap();
         h.mobs().find(|m| m.camp == 0).unwrap().unit
+    }
+
+    #[test]
+    fn faction_updates_stay_in_the_host_and_keep_the_wire_format() {
+        let mut h = host();
+        let me = h.join("Wren", [0.0; 3], 0.);
+        h.change_standing(me, &[("valenport_guard".into(), -1e6)]);
+        let saved = serde_json::to_value(&h.player(me).unwrap().kit).unwrap();
+        assert_eq!(
+            saved["standing"]["valenport_guard"],
+            h.rules.factions.range.min
+        );
+        let back: super::super::Kit = serde_json::from_value(saved).unwrap();
+        assert_eq!(back.standing, h.player(me).unwrap().kit.standing);
+        for source in [
+            include_str!("host_quests.rs"),
+            include_str!("host_bank.rs"),
+            include_str!("host_trade.rs"),
+            include_str!("faction_ui.rs"),
+        ] {
+            assert!(!source.contains("kit.standing"));
+        }
+    }
+
+    #[test]
+    fn guard_at_a_distant_post_wakes_and_sleeps_with_nearby_players() {
+        let mut h = host();
+        watched_town(&mut h);
+        let mut second = h.camps[0].mobs[0].clone();
+        second.at = [600.0, 0.0];
+        h.camps[0].mobs.push(second);
+        let who = h.join("Wren", [1200.0, 0.0, 0.0], 0.0);
+        h.let_camps_sleep([0]);
+        assert!(h.camp_asleep(0));
+        h.put_player(who, [601.0, 0.0, 0.0], 0.0);
+        h.tick();
+        assert!(!h.camp_asleep(0));
+        h.put_player(who, [1200.0, 0.0, 0.0], 0.0);
+        h.tick();
+        assert!(h.camp_asleep(0));
     }
 
     #[test]
@@ -657,6 +720,95 @@ mod tests {
     }
 
     #[test]
+    fn human_necromancers_can_pass_the_watch_until_they_earn_hostility() {
+        use super::super::Publisher;
+        use solvane_rules::data::Rank;
+        use solvane_rules::save::{Body, Look, NewCharacter};
+
+        let r = rules();
+        let gods = r.deities_of("human", "necromancer").unwrap();
+        assert!(!gods.is_empty());
+        for deity in gods {
+            let character = NewCharacter {
+                name: "Lorenzo".into(),
+                people: "human".into(),
+                class: "necromancer".into(),
+                deity,
+                look: Look {
+                    body: Body::F,
+                    height_m: 1.75,
+                    face_seed: 1,
+                    face: Default::default(),
+                    skin_tone: 0.0,
+                    hair: String::new(),
+                    beard: String::new(),
+                    hair_colour: "#141212".into(),
+                    eye_colour: "#e0b020".into(),
+                    skin_colour: String::new(),
+                },
+                world: "Veridia".into(),
+                seed: 5,
+            };
+            let save = r.new_character(&character, "test", 1).unwrap();
+            let mut h = host();
+            let other = h.join("Ava", [400.0, 0.0, 0.0], 0.0);
+            let who = h.join_saved(&save, [0.0, 0.0, 3.0], 0.0).unwrap();
+            let guards = [
+                watched_town(&mut h),
+                h.spawn_mob("yeomanry_watchman", 40, [1.0, 0.0, 0.0], 0.0, 1, 0)
+                    .unwrap(),
+                h.spawn_mob("valenport_yeoman", 9, [2.0, 0.0, 0.0], 0.0, 2, 0)
+                    .unwrap(),
+            ];
+            run(&mut h, 2);
+            for id in guards {
+                assert_eq!(
+                    h.guards_toward(h.mob(id).unwrap(), who),
+                    Guards::Watch,
+                    "{:?} at {id}",
+                    character.deity
+                );
+                assert!(!h.fight.unit(id).engaged());
+            }
+
+            let mut publisher = Publisher::new();
+            let snap = publisher.snapshot(&h, 0.0);
+            let mut guest =
+                Host::from_snapshot(r, OpenGround, "Downs", vec![], None, &snap, who).unwrap();
+            let factions = ["valenport_guard", "valenport_yeomanry"];
+            for f in factions {
+                assert_eq!(h.standing_of(who, f), save.standing[f]);
+                assert_eq!(guest.standing_of(who, f), save.standing[f]);
+            }
+            for f in factions {
+                let losses = r
+                    .standing_changes(f, FactionEvent::Kill(Rank::Veteran))
+                    .unwrap();
+                for _ in 0..100 {
+                    if r.tier_of(h.standing_of(who, f)).guards == Guards::Attack {
+                        break;
+                    }
+                    h.change_standing(who, &losses);
+                }
+            }
+            h.notice();
+            for id in guards {
+                assert_eq!(h.fight.unit(id).target(), Some(h.player(who).unwrap().unit));
+            }
+            // Standing must also arrive without any log events on the wire.
+            guest
+                .apply_tick(&publisher.tick(&h, &[], 0.0), who)
+                .unwrap();
+            for f in factions {
+                assert_eq!(guest.standing_of(who, f), h.standing_of(who, f));
+                assert_eq!(r.tier_of(guest.standing_of(who, f)).guards, Guards::Attack);
+                assert_eq!(guest.standing_of(other, f), h.standing_of(other, f));
+                assert_ne!(guest.standing_of(other, f), guest.standing_of(who, f));
+            }
+        }
+    }
+
+    #[test]
     fn a_town_guard_meets_players_by_their_standing() {
         let mut h = host();
         let guard = watched_town(&mut h);
@@ -666,12 +818,13 @@ mod tests {
             !h.fight.unit(guard).engaged(),
             "a human the Guard likes walks past"
         );
-        h.players
-            .get_mut(&me)
-            .unwrap()
-            .kit
-            .standing
-            .insert("valenport_guard".into(), -1500.0);
+        h.change_standing(
+            me,
+            &[(
+                "valenport_guard".into(),
+                -1500.0 - h.standing_of(me, "valenport_guard"),
+            )],
+        );
         assert_eq!(
             h.rules.tier_of(h.standing_of(me, "valenport_guard")).guards,
             Guards::Attack

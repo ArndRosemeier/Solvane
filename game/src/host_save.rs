@@ -41,7 +41,7 @@ impl Host {
         kit.discovered = save.discovered.clone();
         kit.boss_rewards = super::items::BossRewards::from_save(save);
         kit.quests = save.quests.clone();
-        kit.standing = save.standing.clone();
+        kit.standing = super::factions::Standings::from_save(save);
         kit.gm = save.gm;
         kit.augments = save.augments.clone();
         kit.bars = save.bars.clone();
@@ -108,7 +108,7 @@ impl Host {
         out.discovered = p.kit.discovered.clone();
         p.kit.boss_rewards.write_to(&mut out);
         out.quests = p.kit.quests.clone();
-        out.standing = p.kit.standing.clone();
+        p.kit.standing.write_to(&mut out);
         out.gm = p.kit.gm;
         out.augments = p.kit.augments.clone();
         out.bars = p.kit.bars.clone();
@@ -158,7 +158,7 @@ impl Host {
                 let left = if m.gone {
                     m.respawn_at - t
                 } else {
-                    let wait = respawn.outdoor.get(&m.rank).copied().unwrap_or(360.0);
+                    let wait = crate::host::outdoor_wait(respawn, m.rank, camp.starter);
                     died + wait - t
                 };
                 Some(DeadMob {
@@ -248,6 +248,7 @@ mod tests {
             active: Vec::new(),
             named: Vec::new(),
             watch: None,
+            starter: false,
             perches: Vec::new(),
             mobs: vec![CampMob {
                 creature: "redjaw_scout".into(),
