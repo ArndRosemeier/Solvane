@@ -861,10 +861,18 @@ impl<'r> Fight<'r> {
         }
     }
 
+    /// Selection can also mean inspecting an ally. Only a living foe is an
+    /// attack target, even when the selection changes during a swing.
+    fn selected_foe(&self, unit: UnitId) -> Option<UnitId> {
+        self.units[unit]
+            .target
+            .filter(|&t| self.units[t].alive && self.foes(unit, t))
+    }
+
     pub fn set_target(&mut self, unit: UnitId, target: UnitId) {
         self.units[unit].target = Some(target);
         if let Some(p) = self.units[unit].pet {
-            self.units[p].target = Some(target);
+            self.units[p].target = self.selected_foe(unit);
         }
     }
 
@@ -1799,7 +1807,7 @@ impl<'r> Fight<'r> {
         self.units[id].pet_kind = Some(pet.to_string());
         self.units[id].engaged |= self.units[owner].engaged;
         self.units[id].owner = Some(owner);
-        self.units[id].target = self.units[owner].target;
+        self.units[id].target = self.selected_foe(owner);
         self.units[owner].pet = Some(id);
         let name = self.units[id].sheet.name.clone();
         self.say(|| format!("{name} answers the summons"));
@@ -2691,8 +2699,7 @@ impl<'r> Fight<'r> {
         if u.side == Side::Players {
             // Pets follow their owner's target.
             if let Some(o) = u.owner {
-                let t = self.units[o].target;
-                self.units[id].target = t;
+                self.units[id].target = self.selected_foe(o);
                 return;
             }
             // A player whose target died turns to the nearest living foe (an add);
@@ -2781,7 +2788,7 @@ impl<'r> Fight<'r> {
             let a = u.sheet.abilities.iter().find(|a| a.id == step.ability)?;
             let target = match a.target {
                 TargetKind::Caster => id,
-                TargetKind::Enemy => u.target.filter(|&t| self.units[t].alive && self.foes(id, t))?,
+                TargetKind::Enemy => self.selected_foe(id)?,
             };
             self.can_use(id, a, target).ok().map(|_| a.id.as_str())
         })
@@ -2927,6 +2934,9 @@ impl<'r> Fight<'r> {
     }
 
     fn auto_attack(&mut self, id: UnitId) {
+        let Some(t) = self.selected_foe(id) else {
+            return;
+        };
         // A player out of combat who swings at a foe in reach starts the
         // fight (or joins one that is going: a busy mob notices nobody new).
         let u = &self.units[id];
@@ -2936,13 +2946,8 @@ impl<'r> Fight<'r> {
             } else {
                 u.sheet.reach
             };
-            if let Some(t) = u
-                .target
-                .filter(|t| self.units[*t].alive && self.foes(*t, id))
-            {
-                if self.distance(id, t) <= reach + 0.05 && self.sees(id, t) {
-                    self.aggro(t, id);
-                }
+            if self.distance(id, t) <= reach + 0.05 && self.sees(id, t) {
+                self.aggro(t, id);
             }
         }
         let u = &self.units[id];
@@ -2952,9 +2957,6 @@ impl<'r> Fight<'r> {
         if self.units[id].side == Side::Mobs && self.t < self.units[id].idle_until {
             return;
         }
-        let Some(t) = self.units[id].target.filter(|t| self.units[*t].alive) else {
-            return;
-        };
         if self.units[id].swing_ready > self.t {
             return;
         }
@@ -3041,4 +3043,51 @@ fn without_target(fx: &Effects) -> Effects {
         f.cleanse = None;
     }
     f
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn switching_targets_mid_fight_never_turns_a_summon_on_its_party() {
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let r = Rules::load(data).unwrap();
+        let mut f = Fight::new(&r, 7, 0.05);
+        f.enable_events();
+        let gear = crate::GearSpec {
+            ilvl: 1,
+            rarity: crate::data::Rarity::Uncommon,
+        };
+        let mage = r.player_sheet("magician", "elf", 1, gear, "normal").unwrap();
+        let owner = f.add_unit(mage.clone(), Side::Players, 0.0);
+        let friend = f.add_unit(mage.clone(), Side::Players, 0.5);
+        let enemy = f.add_unit(mage, Side::Mobs, 0.5);
+        f.set_controlled(owner, true);
+        f.set_auto_attack(owner, true);
+        f.set_target(owner, friend);
+        f.summon(owner, "earth_elemental");
+        let pet = f.pet_of(owner).unwrap();
+        assert_eq!(f.unit(pet).target(), None);
+        f.set_target(owner, enemy);
+        f.aggro(enemy, owner);
+        assert!(f.unit(pet).engaged());
+        for ally in [friend, pet, owner] {
+            f.set_target(owner, ally);
+            f.choose_target(pet);
+            assert_eq!(f.unit(owner).target(), Some(ally));
+            assert_eq!(f.unit(pet).target(), None);
+            f.auto_attack(owner);
+            f.auto_attack(pet);
+        }
+        assert!(!f.take_events().iter().any(|e| matches!(
+            e,
+            FightEvent::Swing { .. } | FightEvent::Hit { .. }
+        )));
+        f.set_target(owner, enemy);
+        f.auto_attack(pet);
+        assert!(f.take_events().iter().any(|e| matches!(
+            e, FightEvent::Swing { unit, target } if *unit == pet && *target == enemy
+        )));
+    }
 }

@@ -650,6 +650,74 @@ mod tests {
     }
 
     #[test]
+    fn companion_loots_its_own_kill_through_the_relay_and_leaves_the_hero_pile() {
+        use crate::coop::{host_options, memory_hub, BotGuest, HostSide, Relay};
+
+        let r = rules();
+        let world = || Host::new(r, OpenGround, "Warrens", vec![]);
+        let mut h = world();
+        let hero = h.join("Ava", [0.0; 3], 0.0);
+        let relay = Relay::new();
+        let mut side = HostSide::open(
+            memory_hub(&relay, "Ava"),
+            host_options(r, "test", "Veridia", "Ava"),
+            &mut h,
+        );
+        let advance = |h: &mut Host, side: &mut HostSide| {
+            side.poll(h, |_, _| ([-2.0, 0.0, -2.5], 0.0));
+            h.tick();
+            side.publish(h, 0.0).unwrap();
+        };
+        advance(&mut h, &mut side);
+        let save = CharacterSave::from_json(
+            include_str!("../../rules/tests/fixtures/character_format1.json"),
+            "test",
+        )
+        .unwrap();
+        let mut bot = BotGuest::join(
+            memory_hub(&relay, &save.name),
+            side.code().unwrap(),
+            "test",
+            save,
+            world(),
+        );
+        let make = |snap: &crate::host::WorldSnap, me| {
+            Host::from_snapshot(r, OpenGround, "Warrens", vec![], None, snap, me)
+        };
+        for _ in 0..2 {
+            advance(&mut h, &mut side);
+            bot.side.poll(&mut bot.copy, make);
+        }
+        let me = bot.side.me().unwrap();
+        let body = ironmaw(&mut h, me);
+        h.fight.lay_dead(body);
+        let (_, pile) = h.corpses().find(|(_, c)| c.owner == me).unwrap();
+        assert!(pile
+            .things
+            .iter()
+            .any(|(t, _)| t.gear().is_some_and(|g| g.seeded.is_none())));
+        advance(&mut h, &mut side);
+        bot.step(0.05, |_, _| 0.0, make);
+        assert!(sword(&h, me, body).is_some(), "wait for the host");
+        advance(&mut h, &mut side);
+        bot.step(0.05, |_, _| 0.0, make);
+        assert!(h.log().iter().any(|i| i.who == me
+            && matches!(
+                i.intent, Intent::Loot { corpse, index: None } if corpse == body as u32
+            )));
+        assert!(h.lootable_near(me).is_none());
+        assert!(sword(&h, hero, body).is_some());
+        assert_eq!(h.inventory(me), bot.copy.inventory(me));
+        assert!(h
+            .player(me)
+            .unwrap()
+            .kit
+            .boss_rewards
+            .0
+            .contains("war_chief_ironmaw"));
+    }
+
+    #[test]
     fn ironmaw_full_bag_does_not_spend_a_guarantee_or_steal_another_pile() {
         let r = rules();
         let mut h = Host::new(r, OpenGround, "Warrens", vec![]);

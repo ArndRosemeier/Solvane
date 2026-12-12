@@ -559,7 +559,7 @@ fn wild_animals_reach_a_guest() {
 fn summoned_elemental_follows_and_replicates() {
     let mut host = stand_in();
     let who = host
-        .join_as("Ava", Kit::new("magician", "human", 1), [0.0; 3], 0.0)
+        .join_as("Ava", Kit::new("magician", "elf", 1), [0.0; 3], 0.0)
         .unwrap();
     let owner = host.player(who).unwrap().unit;
     let cast = Intent::UseAbility("summon_elemental".into());

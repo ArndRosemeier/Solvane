@@ -507,6 +507,8 @@ pub struct BotGuest {
     t: f32,
     fighting: Option<solvane_rules::UnitId>,
     next_choice: f32,
+    next_loot: f32,
+    bags_full: bool,
     /// Mutate only via Travel::hear on this guest's incoming party events.
     travel: crate::party_chat::Travel,
     /// Kills the bot saw on its own copy, and hits it saw itself land.
@@ -528,6 +530,8 @@ impl BotGuest {
             t: 0.0,
             fighting: None,
             next_choice: 0.0,
+            next_loot: 0.0,
+            bags_full: false,
             travel: Default::default(),
             kills_seen: 0,
             hits_seen: 0,
@@ -568,12 +572,19 @@ impl BotGuest {
     ) -> Vec<Notice> {
         self.t += dt;
         let out = self.side.poll(&mut self.copy, make);
+        if self.side.is_over() {
+            return out;
+        }
         let Some(me) = self.side.me().filter(|_| self.copy.is_mirror()) else {
             return out;
         };
         let my_unit = self.copy.player(me).map(|p| p.unit);
         for e in self.copy.take_events() {
             match e.event {
+                crate::host::Event::ItemRefused {
+                    who,
+                    why: solvane_rules::inventory::Refusal::NoRoom,
+                } if who == me => self.bags_full = true,
                 crate::host::Event::PartyChat {
                     who: PlayerId(0),
                     text,
@@ -697,6 +708,22 @@ impl BotGuest {
             self.next_choice = self.t + 0.25;
             if let Some(id) = f.suggested_ability(p.unit) {
                 intents.push(Intent::UseAbility(id.to_owned()));
+            }
+        }
+        // Pick up our own nearby pile without leaving formation or moving
+        // from a requested wait spot. The host checks ownership and range.
+        if foe.is_none() && !own.engaged() && !own.casting() && self.t >= self.next_loot {
+            self.next_loot = self.t + 0.5;
+            if let Some(corpse) = self.copy.lootable_near(me) {
+                if self.bags_full {
+                    self.bags_full = p.inventory.cells().iter().all(|(_, s)| s.is_some());
+                }
+                if !self.bags_full {
+                    intents.push(Intent::Loot {
+                        corpse: corpse as u32,
+                        index: None,
+                    });
+                }
             }
         }
         for i in intents {
