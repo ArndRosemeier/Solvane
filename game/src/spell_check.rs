@@ -210,7 +210,13 @@ impl Review {
             let b = world.world_transform(to.entity)?.w_axis.truncate();
             let forward = (b - a).with_y(0.).normalize_or(Vec3::Z);
             let side = Vec3::Y.cross(forward);
-            let (focus, shift) = if close {
+            let (focus, shift) = if self.reel.is_none()
+                && now >= SECOND - 0.35
+                && self.next >= 1
+                && self.mez.impact.is_some()
+            {
+                (a + Vec3::Y * 1.4 + forward * 2.4, -forward * 6.4)
+            } else if close {
                 (b + Vec3::Y * 1.1, side * 3.8 - forward * 1.8)
             } else {
                 (a.lerp(b, 0.5) + Vec3::Y * 1.1, side * 6.7 - forward * 1.4)

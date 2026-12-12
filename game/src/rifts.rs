@@ -15,11 +15,11 @@
 //! An opening shows `opacity` of the pocket, so the target behind it stays
 //! in sight, and grows with the spell's power.
 
-use crate::fx::{damage_key, Bodies, FxTable};
+use crate::fx::damage_key;
 use engine::prelude::*;
 use serde::Deserialize;
 use solvane_rules::data::{Ability, TargetKind};
-use solvane_rules::fight::{Fight, FightEvent};
+use solvane_rules::fight::Fight;
 use solvane_rules::UnitId;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -517,6 +517,7 @@ struct Slot {
     rims: Vec<EntityId>,
     /// The rift's light on the caster and the ground, in its plane's colour.
     lamp: LampId,
+    core: Option<FxVolumeId>,
     /// Motes spilling out of it.
     spill: Option<EmitterId>,
     /// The plane shown now (index into pockets) and the cast.
@@ -525,14 +526,70 @@ struct Slot {
 
 type CastKey = (UnitId, u64);
 
-/// A cast under way (or closing).
+/// A fixed point in the world. The caster can turn and the target can move
+/// without dragging the tear (or a departing bolt) along with them.
+#[derive(Clone, Copy)]
+struct Source {
+    at: Vec3,
+    reach: f32,
+}
+
+impl Source {
+    fn ahead(feet: Vec3, facing: Vec3, target: Vec3, height: f32) -> Self {
+        let d = (target - feet).with_y(0.0);
+        let forward = facing.with_y(0.0).normalize_or(Vec3::Z);
+        let reach = (height * 0.68).clamp(0.55, 1.35);
+        // Keep the opening between a close opponent and the caster. A
+        // self-cast sends its light back from in front of the caster.
+        let (axis, reach) = if d.length_squared() < 0.0001 {
+            (forward, reach)
+        } else {
+            (d.normalize(), reach.min(d.length() * 0.55))
+        };
+        Self {
+            at: feet + axis * reach + Vec3::Y * (height * 0.88).clamp(0.65, 2.4),
+            reach,
+        }
+    }
+
+    fn bind(self, play: FxPlay) -> FxPlay {
+        FxPlay {
+            from: FxEnd::Point(self.at),
+            ..play
+        }
+    }
+}
+
+/// Mutate only via Rifts::open and Rifts::finish.
 struct Cast {
     ability: String,
     plane: usize,
     scale: f32,
     start: f32,
+    duration: f32,
     end: Option<f32>,
-    target: UnitId,
+    released: bool,
+    source: Source,
+}
+
+impl Cast {
+    /// One swell timed to the cast, followed by a short afterglow inside
+    /// the still-open rim. A cancelled spell can only lose light.
+    fn pulse(&self, now: f32, close_s: f32) -> f32 {
+        let rise = self.duration.min(0.48);
+        let charge = |t| openness(t, self.start + self.duration - rise, None, rise, close_s);
+        match self.end {
+            None => 0.75 * charge(now),
+            Some(end) => {
+                let peak = if self.released {
+                    1.0
+                } else {
+                    0.75 * charge(end)
+                };
+                peak * (1.0 - openness(now, end, None, close_s * 0.76, close_s))
+            }
+        }
+    }
 }
 
 /// The rifts: the planes, the slots and the casts under way.
@@ -744,6 +801,7 @@ impl Rifts {
                 portals,
                 rims,
                 lamp,
+                core: None,
                 spill: None,
                 shown: None,
             });
@@ -751,85 +809,73 @@ impl Rifts {
         Ok(())
     }
 
-    /// Opens and closes rifts on the fight's cast events.
-    pub fn on_event(&mut self, event: &FightEvent, fight: &Fight, fx: &FxTable, now: f32) {
-        match event {
-            FightEvent::CastStarted {
-                unit,
-                ability,
-                target,
-                ..
-            } => {
-                let Some(a) = (fight.units().get(*unit)).and_then(|u| {
-                    u.sheet()
-                        .abilities
-                        .iter()
-                        .find(|a| &a.id == ability)
-                        .cloned()
-                }) else {
-                    return;
-                };
-                let Some(plane) = self.table.plane_of(fight, *unit, &a) else {
-                    return;
-                };
-                let plane = plane.to_string();
-                let power = fx.power(a.level);
-                self.open(*unit, ability, *target, &plane, power, now);
-            }
-            FightEvent::Used { unit, ability, .. }
-            | FightEvent::CastStopped { unit, ability }
-            | FightEvent::Interrupted { unit, ability, .. } => {
-                self.end(*unit, Some(ability), now);
-            }
-            FightEvent::Died { unit, .. } => self.end(*unit, None, now),
-            _ => {}
-        }
-    }
-
-    /// Opens a rift for `unit` casting `ability` at `target`, onto `plane`
-    /// (a key of `planes`), sized by spell `power`. A cast the unit still
-    /// had open shuts. False for an unknown plane.
+    /// Bind the whole cast timeline to the same point as its opening.
+    /// This also works for a cast outside the visible portal budget.
+    #[must_use]
     pub fn open(
         &mut self,
+        world: &World,
         unit: UnitId,
         ability: &str,
-        target: UnitId,
         plane: &str,
-        power: f32,
         now: f32,
-    ) -> bool {
-        let Some(plane) = self.pockets.iter().position(|p| p.id == plane) else {
-            return false;
+        play: FxPlay,
+    ) -> FxPlay {
+        let (FxEnd::Entity(from), FxEnd::Entity(to)) = (play.from, play.to) else {
+            return play;
         };
-        self.end(unit, None, now);
+        let Some(plane) = self.pockets.iter().position(|p| p.id == plane) else {
+            return play;
+        };
+        let (Ok(caster), Ok(target)) = (world.world_transform(from), world.world_transform(to))
+        else {
+            return play;
+        };
+        let source = Source::ahead(
+            caster.w_axis.truncate(),
+            caster.z_axis.truncate(),
+            target.w_axis.truncate(),
+            play.height,
+        );
+        self.finish(unit, None, now, false);
         self.next += 1;
         self.casts.insert(
             (unit, self.next),
             Cast {
                 ability: ability.to_string(),
                 plane,
-                scale: self.table.scale(power),
+                scale: self.table.scale(play.power),
                 start: now,
+                duration: play.cast_time.max(0.001),
                 end: None,
-                target,
+                released: false,
+                source,
             },
         );
         self.opened += 1;
-        true
+        source.bind(play)
     }
 
-    /// Shuts `unit`'s rift (of `ability` only, when given).
-    pub fn end(&mut self, unit: UnitId, ability: Option<&str>, now: f32) {
+    /// The stage receives the distance between actors. Remove the part of
+    /// the flight already covered by the opening, including on short casts.
+    pub fn flight_distance(&self, unit: UnitId, ability: &str, distance: f32) -> f32 {
+        self.casts
+            .iter()
+            .find(|((u, _), c)| *u == unit && c.ability == ability && c.end.is_none())
+            .map_or(distance, |(_, c)| (distance - c.source.reach).max(0.0))
+    }
+
+    pub fn finish(&mut self, unit: UnitId, ability: Option<&str>, now: f32, released: bool) {
         for (k, c) in self.casts.iter_mut() {
             if k.0 == unit && c.end.is_none() && ability.is_none_or(|a| a == c.ability) {
                 c.end = Some(now);
+                c.released = released;
             }
         }
     }
 
-    /// Every frame: the nearest casts get the slots; each rift stands
-    /// beside its caster, faces the camera and opens with its cast.
-    pub fn update(&mut self, world: &mut World, bodies: &Bodies, now: f32) -> EngineResult<()> {
+    /// The opening faces the camera, but its centre never depends on it.
+    pub fn update(&mut self, world: &mut World, now: f32) -> EngineResult<()> {
         if !self.built {
             return Ok(());
         }
@@ -837,35 +883,13 @@ impl Rifts {
         self.casts
             .retain(|_, c| c.end.is_none_or(|e| now - e < close_s));
         let eye = world.camera().eye();
-        let feet = |world: &World, u: UnitId| -> Option<Vec3> {
-            let b = bodies.get(u)?;
-            Some(world.world_transform(b.entity).ok()?.w_axis.truncate())
-        };
-        // Where each rift stands: beside its caster, facing the target's way.
-        let mut spots: Vec<(CastKey, Vec3, Vec3, f32)> = Vec::new();
-        for (k, c) in &self.casts {
-            let Some(from) = feet(world, k.0) else {
-                continue;
-            };
-            let toward = feet(world, c.target)
-                .map(|t| (t - from).with_y(0.0))
-                .filter(|d| d.length_squared() > 0.04)
-                .unwrap_or_else(|| (eye - from).with_y(0.0) * -1.0)
-                .normalize_or(Vec3::Z);
-            let open = openness(now, c.start, c.end, open_s, close_s);
-            let s = c.scale * open;
-            // Float just behind the casting shoulder, clear of the hand and
-            // the bolt. The lens opens about its middle, never at the feet.
-            let side = Vec3::Y.cross(toward);
-            let at = from
-                - toward * 0.83
-                + side * (0.56 + RIFT_W * 0.55 * c.scale)
-                + Vec3::Y * 1.29;
-            spots.push((*k, at, toward, s));
-        }
         let current: Vec<Option<CastKey>> =
             self.slots.iter().map(|s| s.shown.map(|x| x.1)).collect();
-        let keys: Vec<(CastKey, Vec3)> = spots.iter().map(|s| (s.0, s.1)).collect();
+        let keys: Vec<(CastKey, Vec3)> = self
+            .casts
+            .iter()
+            .map(|(key, c)| (*key, c.source.at))
+            .collect();
         let wanted = assign_slots(&keys, eye, &current);
         let mut any_open = false;
         for (slot, want) in self.slots.iter_mut().zip(wanted) {
@@ -880,6 +904,9 @@ impl Rifts {
                     world.set_place(slot.rims[p], parked)?;
                     if let Some(id) = slot.spill.take() {
                         world.particles_mut().stop(id)?;
+                    }
+                    if let Some(id) = slot.core.take() {
+                        world.fx_volumes_mut().remove(id);
                     }
                     let dark = Lamp::point(
                         Vec3::new(0.0, PARKED_Y, 0.0),
@@ -897,10 +924,17 @@ impl Rifts {
             let Some((p, k)) = slot.shown else {
                 continue;
             };
-            let Some(&(_, at, _, s)) = spots.iter().find(|x| x.0 == k) else {
-                continue;
-            };
-            let s = s.max(0.001);
+            let cast = &self.casts[&k];
+            let at = cast.source.at;
+            let open = openness(
+                now,
+                cast.start,
+                cast.end,
+                open_s.min(cast.duration),
+                close_s,
+            );
+            let s = (cast.scale * open).max(0.001);
+            let pulse = cast.pulse(now, close_s);
             let to_eye = eye - at;
             let face = to_eye.x.atan2(to_eye.z).to_degrees();
             let place = Place::new(at.x, at.y, at.z)
@@ -910,9 +944,30 @@ impl Rifts {
             world.set_place(slot.rims[p], place)?;
             // Its light and its motes, out in the world.
             let glow = self.pockets[p].rim;
+            // An elongated glow fits the inside of the lens. One per
+            // visible slot, independent even if two casts share a plane.
+            if pulse > 0.001 {
+                let mut core = FxVolume::glow(at, s * 0.58, glow);
+                core.half_length = s * 0.35;
+                core.opacity = pulse;
+                core.heat = 4.5;
+                core.erosion = 0.28;
+                if let Some(v) = slot.core.and_then(|id| world.fx_volumes_mut().get_mut(id)) {
+                    *v = core;
+                } else {
+                    slot.core = Some(world.fx_volumes_mut().spawn(core)?);
+                }
+            } else if let Some(id) = slot.core.take() {
+                world.fx_volumes_mut().remove(id);
+            }
             world.set_lamp(
                 slot.lamp,
-                Lamp::point(at, glow, RIFT_LIGHT * (s / 1.2).min(1.0), RIFT_LIGHT_M),
+                Lamp::point(
+                    at,
+                    glow,
+                    RIFT_LIGHT * (s / 1.2).min(1.0) * (1.0 + pulse),
+                    RIFT_LIGHT_M,
+                ),
             )?;
             match slot.spill {
                 Some(id) => world.particles_mut().set_emitter_position(id, at)?,
@@ -970,6 +1025,64 @@ mod tests {
     fn table() -> PlanesTable {
         let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
         PlanesTable::load(&root.join("../data/planes.json")).unwrap()
+    }
+
+    #[test]
+    fn rift_origin_is_shared_by_the_lens_and_spell() {
+        let feet = Vec3::new(8.0, 3.0, -4.0);
+        let target = feet + Vec3::X * 8.0;
+        let source = Source::ahead(feet, Vec3::Z, target, 1.8);
+        let play = source.bind(FxPlay::points(feet, target).cast_time(1.0));
+        assert_eq!(play.from, FxEnd::Point(source.at));
+        assert_eq!(play.to, FxEnd::Point(target));
+        assert_eq!(play.cast_time, 1.0);
+        assert!(source.at.x > feet.x + 1.0 && source.at.y > feet.y);
+        assert_eq!(source.at.z, feet.z);
+        let near = Source::ahead(feet, Vec3::Z, feet + Vec3::X * 0.4, 1.8);
+        assert!((0.0..0.4).contains(&near.reach));
+        let own = Source::ahead(feet, -Vec3::Z, feet, 1.8);
+        assert!(own.at.z < feet.z && own.at.x == feet.x);
+
+        // Only this module can construct a Source. The event dispatcher
+        // must pass the bound play on without substituting a body or point.
+        let fx = include_str!("fx.rs");
+        let cast = fx
+            .split_once("FightEvent::CastStarted {")
+            .unwrap()
+            .1
+            .split_once("FightEvent::Used {")
+            .unwrap()
+            .0;
+        assert!(cast.contains("play = rifts.open("));
+        assert!(cast.contains("self.play(world, &name, play)"));
+        assert!(!cast.contains("play.from") && !cast.contains("FxEnd::"));
+    }
+
+    #[test]
+    fn only_a_release_peaks_and_the_core_dies_before_the_rim() {
+        let mut cast = Cast {
+            ability: "test".into(),
+            plane: 0,
+            scale: 1.0,
+            start: 5.0,
+            duration: 1.0,
+            end: None,
+            released: false,
+            source: Source::ahead(Vec3::ZERO, Vec3::Z, Vec3::X, 1.8),
+        };
+        let close = 0.35;
+        assert_eq!(cast.pulse(5.5, close), 0.0);
+        let rising = cast.pulse(5.8, close);
+        assert!(rising > 0.0 && rising < cast.pulse(5.95, close));
+        cast.end = Some(5.8);
+        assert_eq!(cast.pulse(5.8, close), rising);
+        assert!(cast.pulse(5.9, close) < rising);
+        cast.end = Some(6.0);
+        cast.released = true;
+        assert_eq!(cast.pulse(6.0, close), 1.0);
+        assert!(cast.pulse(6.1, close) > cast.pulse(6.2, close));
+        assert_eq!(cast.pulse(6.3, close), 0.0);
+        assert!(openness(6.3, cast.start, cast.end, 0.5, close) > 0.0);
     }
 
     #[test]
