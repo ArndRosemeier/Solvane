@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.301 (2026-12-12)
+- **Party chat** appears above the combat log when another player joins. Press Enter to write, Enter again to send or Escape to cancel.
+- **Bram** can join a solo game as a temporary warrior with `SOLVANE_COMPANION=bram`. He follows and assists in fights. Ask him to wait or follow in party chat with “Bram, wait here” or “Bram, follow me”. He pauses with you and leaves when the session ends.
+
 ## 0.300 (2026-12-12)
 - **Clothing edges** keep more skin under moving hems and between boots and trousers. The wardrobe checks each covering garment separately. An offline check measures holes in the dressed silhouette.
 

@@ -370,6 +370,112 @@ fn the_demo_friend_joins_the_hosts_fight() {
 
 /// Wild animals are the host's: a guest gets the ones the host has as
 /// units, and a parked unit made over into another animal arrives as that.
+fn party_lines(h: &Host) -> Vec<(PlayerId, &str, &str)> {
+    h.recent_events()
+        .iter()
+        .filter_map(|s| match &s.event {
+            Event::PartyChat { who, name, text } => Some((*who, name.as_str(), text.as_str())),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn party_chat_reaches_the_companion_and_its_reply_returns_through_the_host() {
+    let (mut t, _) = Table::new();
+    t.step(&mut []);
+    assert!(!t.host.in_party());
+    t.host
+        .apply_intent(PlayerId(0), Intent::PartyChat("Anyone there?".into()));
+    let mut bram = BotGuest::join(
+        memory_hub(&t.relay, "Bram"),
+        t.side.code().unwrap(),
+        BUILD,
+        character("Bram", "human", "warrior", 10),
+        stand_in(),
+    );
+    // Finish joining before taking a step. The first reply can then be
+    // sent immediately, without sleeping for the real-time send throttle.
+    for _ in 0..2 {
+        t.step(&mut []);
+        bram.side.poll(&mut bram.copy, make);
+    }
+    let me = bram.side.me().unwrap();
+    assert!(t.host.in_party() && bram.world().in_party());
+    bram.copy
+        .apply_intent(PlayerId(0), Intent::PartyChat("Bram, follow me".into()));
+    let start = bram.world().player(me).unwrap().feet;
+    let host = PlayerId(0);
+    let send = |h: &mut Host, who, line: &str| h.apply_intent(who, Intent::PartyChat(line.into()));
+    send(&mut t.host, PlayerId(99), "Bram, wait here");
+    send(&mut t.host, host, "fake\nBram, follow me");
+    send(&mut t.host, host, " Bram, wait here ");
+    send(&mut t.host, host, "Bram, follow me");
+    for _ in 0..2 {
+        t.step(&mut []);
+        bram.step(0.05, |_, _| 0.0, make);
+    }
+    let stopped = bram.world().player(me).unwrap().feet;
+    assert_eq!(stopped, start);
+    for h in [&t.host, bram.world()] {
+        assert_eq!(
+            party_lines(h),
+            [
+                (host, "Hostling", "Bram, wait here"),
+                (me, "Bram", "I'll wait here unless I have to fight."),
+            ]
+        );
+        assert!(!h
+            .log()
+            .iter()
+            .any(|e| matches!(e.intent, Intent::PartyChat(_))));
+    }
+    send(&mut t.host, host, "Bram, follow me");
+    t.step(&mut []);
+    bram.step(0.05, |_, _| 0.0, make);
+    assert_ne!(bram.world().player(me).unwrap().feet, stopped);
+    // Leaving flushes pending guest intents even in a sub-frame test.
+    bram.side.leave();
+    t.step(&mut []);
+    assert!(t.host.player(me).is_none());
+    assert!(!t.host.in_party());
+    assert!(t.host.recent_events().iter().any(|e| matches!(
+        &e.event, Event::PartyChat { who, text, .. }
+            if *who == me && text == "Right behind you."
+    )));
+}
+
+#[test]
+fn party_chat_guests_see_the_same_sender_once() {
+    let (mut t, _) = Table::new();
+    t.step(&mut []);
+    let join = |name| {
+        GuestSide::join(
+            memory_hub(&t.relay, name),
+            t.side.code().unwrap(),
+            BUILD,
+            character(name, "human", "warrior", 10),
+        )
+    };
+    let (mut a, mut b) = (join("Wren"), join("Bram"));
+    let (mut first, mut second) = (stand_in(), stand_in());
+    for _ in 0..3 {
+        t.step(&mut []);
+        a.poll(&mut first, make);
+        b.poll(&mut second, make);
+    }
+    let sender = a.me().unwrap();
+    assert_ne!(sender, b.me().unwrap());
+    // The sender waits for the host's echo just like the other guest.
+    let line = "Arnd, let's cross the river.";
+    a.act(&mut first, Intent::PartyChat(line.into()));
+    assert!(party_lines(&first).is_empty());
+    t.step(&mut [(&mut a, &mut first), (&mut b, &mut second)]);
+    for h in [&t.host, &first, &second] {
+        assert_eq!(party_lines(h), [(sender, "Wren", line)]);
+    }
+}
+
 #[test]
 fn wild_animals_reach_a_guest() {
     use solvane_game::host::WildWay;

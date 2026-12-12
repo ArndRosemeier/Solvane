@@ -16,6 +16,8 @@ pub struct PlayerId(pub u8);
 /// What a player wants, sent when it changes (not every frame).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Intent {
+    /// One group message. Only the host can supply the sender.
+    PartyChat(String),
     /// Hold a move: `forward` and `right` from -1 to 1, relative to the
     /// player's facing. Zero stops. Cancels auto-run when `forward` is not 0.
     Move { forward: f32, right: f32 },

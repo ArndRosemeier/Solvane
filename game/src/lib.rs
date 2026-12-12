@@ -72,6 +72,8 @@ pub mod numbers;
 pub mod options;
 pub mod options_ui;
 pub mod outfit;
+pub mod party_chat;
+pub mod party_ui;
 pub mod physique;
 pub mod pick;
 pub mod pockets;

@@ -231,7 +231,7 @@ impl Host {
         if let Some(why) = o.not_now {
             return self.service_refused(who, why);
         }
-        let solo = self.players.len() == 1;
+        let solo = !self.in_party();
         let rules = self.rules;
         let Some(p) = self.players.get_mut(&who) else {
             return;
