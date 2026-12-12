@@ -409,7 +409,15 @@ impl MapTowns {
     /// `None` outside every town's reach.
     pub fn paint(&self, x: f32, z: f32) -> Option<TownPaint> {
         let t = self.town_at(x, z)?;
-        Some(t.ground.paint(x as f64, z as f64))
+        let mut paint = t.ground.paint(x as f64, z as f64);
+        if landmarks::clears(x, z) {
+            // The mill yard cuts into a generated field. Mow the meadow
+            // and take out the crop without erasing the riverbank.
+            paint.grain = 0.;
+            paint.wild = 0.;
+            paint.green = paint.green.min(0.65);
+        }
+        Some(paint)
     }
 
     /// True where a town keeps the land clear of wild trees and rocks:

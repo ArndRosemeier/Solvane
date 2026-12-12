@@ -139,4 +139,53 @@ mod tests {
             assert!(!src.contains("add_collider_box(") && !src.contains("place_prepared("));
         }
     }
+
+    #[test]
+    #[ignore = "slow: builds Veridia and the three actual town plans"]
+    fn veridia_landmarks_have_solid_roots_and_open_approaches() {
+        use crate::towns::MapTowns;
+        use solvane_areas::{pockets::PocketPlan, Area};
+        use std::sync::Arc;
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
+        let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").unwrap());
+        let land = crate::land::game_continent(&data, area, 8.).unwrap();
+        let pockets = PocketPlan::load(&data, "veridia", &land).unwrap();
+        let land = Arc::new(land.with_pockets(Arc::new(pockets)));
+        let towns = MapTowns::new(land.clone());
+        for (name, min_parts, min_solids) in [
+            ("brambleford", 8, 6),
+            ("grom_vash", 6, 3),
+            ("valenport", 10, 17),
+        ] {
+            let town = towns.plan_of(name).unwrap();
+            let art = Art::prepare(name, &town.plan, &land).unwrap().unwrap();
+            println!(
+                "{name}: {} parts, {} solids",
+                art.meshes.len(),
+                art.solids.len()
+            );
+            assert!(
+                art.meshes.len() >= min_parts && art.cover().count() >= min_solids,
+                "{name}"
+            );
+            assert_eq!(
+                art.meshes.iter().filter(|(_, _, s)| *s != 0.).count(),
+                usize::from(name == "brambleford")
+            );
+            let doors = crate::towns::InsideLights::of(&town.plan).doors;
+            assert!(!doors.is_empty());
+            for (p, h) in &art.solids {
+                assert!(h.min_element() > 0. && p.position.is_finite());
+                let local = p.to_matrix().inverse();
+                for door in &doors {
+                    let (u, v) = door.yaw_deg.to_radians().sin_cos();
+                    for d in [0., 1., 2., 3.] {
+                        let at = door.at + Vec3::Y - Vec3::new(u, 0., v) * d;
+                        let v = local.transform_point3(at).abs() - *h;
+                        assert!(v.max_element() > 0.5, "{name}: entrance at {at:?} blocked");
+                    }
+                }
+            }
+        }
+    }
 }
