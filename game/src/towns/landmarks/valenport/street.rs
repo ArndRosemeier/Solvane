@@ -119,6 +119,55 @@ pub(super) fn build(plan: &TownPlan, art: &mut Art) -> EngineResult<()> {
             )?;
         }
     }
+    // The backs of the quays are uneven. Leave the gangway and the
+    // approach to every pier clear, even where the shore turns sharply.
+    if let Some(h) = &plan.harbour {
+        let mut shades = Vec::new();
+        for (i, (back, front)) in h
+            .back
+            .chunks_exact(2)
+            .zip(h.edge.chunks_exact(2))
+            .enumerate()
+        {
+            if i < 2 || i + 2 >= h.edge.len() / 2 || shades.len() == 8 {
+                continue;
+            }
+            let a = Vec2::new(back[0] as f32, back[1] as f32);
+            let d = Vec2::new(front[0] as f32, front[1] as f32) - a;
+            if d.length() < 10. {
+                continue;
+            }
+            let dir = d.normalize();
+            let p = a + dir * 0.73;
+            if shades.iter().any(|q: &Vec2| q.distance(p) < 17.) {
+                continue;
+            }
+            let clear = |x: f32| {
+                let v = p + dir.perp() * x;
+                let (x, z) = (v.x as f64, v.y as f64);
+                !h.blocks_approach(x, z)
+                    && h.floor(x, z) == Some(h.quay_y)
+                    && engine::settlement::geom2::dist_point_poly_edge(&h.quay, x, z) > 0.42
+            };
+            if ![-2., -1., 0., 1., 2.].into_iter().all(clear) {
+                continue;
+            }
+            let base =
+                Place::new(p.x, h.quay_y as f32, p.y).with_yaw_deg(dir.x.atan2(dir.y).to_degrees());
+            let frame =
+                Mat4::from_translation(-Vec3::new(cx as f32, 0., cz as f32)) * base.to_matrix();
+            s.sail_shade(frame, shades.len() as u32, |x, height, radius| {
+                let mut pose = base;
+                pose.position = base
+                    .to_matrix()
+                    .transform_point3(Vec3::new(x, height * 0.5, 0.12));
+                art.solid(pose, Vec3::new(radius, height * 0.5, radius));
+            })?;
+            shades.push(p);
+        }
+        #[cfg(test)]
+        eprintln!("Valenport quay shades {}", shades.len());
+    }
     #[cfg(test)]
     eprintln!(
         "Port frontage faces stone {}, oak {}, cloth {}",
@@ -150,6 +199,98 @@ fn offset(frame: Mat4, x: f32, y: f32, z: f32) -> Mat4 {
 }
 
 impl Street {
+    /// Reuse the sailmakers' scalloped fabric on the landward edge.
+    /// Draw both feet and register their solid from the same post centres.
+    fn sail_shade(
+        &mut self,
+        f: Mat4,
+        seed: u32,
+        mut foot: impl FnMut(f32, f32, f32),
+    ) -> EngineResult<()> {
+        let width = 4.12;
+        let h = 3.78;
+        self.awning(f, width, h, seed + 2)?;
+        let oak = rgb(94, 58, 36);
+        let at = |x, y| f.transform_point3(Vec3::new(x, y, 0.12));
+        let span = width * 0.5 - 0.12;
+        beam(
+            &mut self.oak,
+            at(-span, h - 0.32),
+            at(span, h - 0.32),
+            0.13,
+            oak,
+        )?;
+        for x in [-span, span] {
+            let mount = |y| offset(f, x, y, 0.12);
+            let radius = 0.23;
+            foot(x, h, radius);
+            for (bottom, height, r) in [(0., 0.16, radius), (0.16, 0.43, 0.18), (0.59, 0.09, 0.21)]
+            {
+                add_box(
+                    &mut self.stone,
+                    &mount(bottom),
+                    Vec3::new(r * 2., height, r * 2.),
+                    chalk(),
+                )?;
+            }
+            add_box(
+                &mut self.oak,
+                &mount(0.68),
+                Vec3::new(0.17, h - 0.68, 0.17),
+                oak,
+            )?;
+            beam(
+                &mut self.oak,
+                at(x, 2.67),
+                at(x * 0.64, h - 0.32),
+                0.09,
+                oak,
+            )?;
+            for y in [0.71, 2.76, 3.63] {
+                add_box(
+                    &mut self.canvas,
+                    &mount(y),
+                    Vec3::new(0.21, 0.08, 0.21),
+                    gold(),
+                )?;
+            }
+        }
+        // A forked wind pennant on one post, catching the sea breeze.
+        let side = if seed % 2 == 0 { 1. } else { -1. };
+        let x = span * side;
+        beam(&mut self.oak, at(x, h), at(x, h + 1.23), 0.062, oak)?;
+        add_box(
+            &mut self.canvas,
+            &offset(f, x, h + 1.2, 0.12),
+            Vec3::splat(0.12),
+            gold(),
+        )?;
+        for i in 0..6 {
+            for sign in [-1., 1.] {
+                let point = |j: i32, edge: f32| {
+                    let t = j as f32 / 6.;
+                    let u = t * (1.42 + 0.51 * edge);
+                    Vec3::new(
+                        x - side * u,
+                        h + 0.79 - 0.14 * t + sign * edge * (0.29 - 0.15 * t),
+                        0.12 + 0.14 * (u * 4.).sin(),
+                    )
+                };
+                self.cloth(
+                    f,
+                    [
+                        point(i, 0.),
+                        point(i + 1, 0.),
+                        point(i + 1, 1.),
+                        point(i, 1.),
+                    ],
+                    if i == 0 { gold() } else { rgb(169, 39, 48) },
+                )?;
+            }
+        }
+        Ok(())
+    }
+
     fn cornice(&mut self, f: Mat4, w: f32, h: f32) -> EngineResult<()> {
         for (y, rise, depth, tint) in [
             (h - 0.39, 0.22, 0.14, rgb(202, 167, 119)),
@@ -319,6 +460,21 @@ impl Street {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn promenade_shades_only_need_two_feet_and_leave_headroom() {
+        let mut s = Street::default();
+        let mut feet = Vec::new();
+        s.sail_shade(Mat4::IDENTITY, 1, |x, h, r| feet.push((x, h, r)))
+            .unwrap();
+        assert_eq!(feet.len(), 2);
+        for (x, h, r) in feet {
+            assert!(x.abs() - r > 1.65 && h > 3.5);
+        }
+        let (low, high) = s.canvas.bounds().unwrap();
+        assert!(low.y > 0.69 && high.y > 5.0);
+        assert!(s.canvas.face_count() < 260);
+    }
 
     #[test]
     fn merchant_shades_clear_the_street_and_fit_two_small_batches() {

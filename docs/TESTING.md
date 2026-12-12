@@ -391,6 +391,16 @@ variables, plus `SOLVANE_MUTE=1` (see below). With `SOLVANE_DEMO` set it is mute
   attributing the slowdown to a particular change. A high render time may include
   waiting on the driver. Use `ENGINE_GPU_PROFILE_EVERY=60` for a separate diagnostic
   run only, since reading GPU timings changes frame pacing.
+  With Engine 0.308, `render.submit` stops at queue submission. Check
+  `render.eye_readback` separately. Verification waits for exposure every frame
+  and can run terrain work inline. To time ordinary asynchronous rendering on
+  the same route, use `SOLVANE_DEMO=harbour`, `SOLVANE_MUTE=1`,
+  `ENGINE_FIXED_DT=0.016666667` and `ENGINE_CPU_TRACE=1` with `ENGINE_VERIFY`
+  and GPU profiling unset. Keep the same start, hour, weather, camera and window
+  size. Use private saves and a benchmark lock. Check the log reaches goal 90/90.
+  Compare elapsed frame times between the same waypoints. This is a fixed-step
+  demo without a HUD when using the landscape camera, so measure normal play
+  separately before quoting player FPS.
 - **The game log**: everything the game prints (`glog!` lines, stderr), also kept in memory and
   shown in the cheat menu's Logs page.
 - **`report.json`** of a verify run, as above.
