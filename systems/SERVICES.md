@@ -56,6 +56,14 @@ The rules are data: `data/death.json` (what a fall costs and how it is undone) a
   `serves: trainer` and `hall`) for `economy.json` `trainer_ability` at the ability's level, moved
   by standing like a vendor's price. Indifferently or better with the master's faction
   (`quests.json` trainers.faction). Old saves have nothing untrained.
-- The Level-up line and banner say what is new at the hall master; the service window lists the
-  lessons (`Desk::lessons`, `Intent::Service` with `Offer::Train` and the ability).
+- The service window lists EVERY ability of the class (`Desk::lessons`, each with a `Lore`:
+  Known, Learn, Scroll, InBags; far-off ones greyed), opening on the first page with something to
+  learn. `Intent::Service` with `Offer::Train` and the ability learns a reached one, or buys the
+  scroll of one not reached yet (Arnd, 2026-12-12, like EQ).
+- Scrolls (`services.json` `scrolls`, goods kind `scroll`, id `scroll_<class>.<ability>`,
+  `Rules::scroll` / `Rules::scroll_ability`): worth the lesson's list price (so a vendor buys them
+  back like any goods); the Hall of Arms sells "Manual of ...". Not sold twice while one is in the
+  bags. A click on it in the bags (`Intent::Scribe`, `Host::can_scribe`) learns it once the level
+  is reached, at no further cost. The Level-up line names scrolls carried as "Scribe from your
+  bags".
 - Demo: `SOLVANE_DEMO=services SOLVANE_START=valenport` (docs/TESTING.md).

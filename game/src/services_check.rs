@@ -259,7 +259,11 @@ impl ServicesCheck {
                 let first = host
                     .desk(who, &person)
                     .ok()
-                    .and_then(|d| d.lessons.first().map(|l| l.ability.clone()));
+                    .and_then(|d| {
+                        (d.lessons.iter())
+                            .find(|l| l.lore == crate::host::Lore::Learn)
+                            .map(|l| l.ability.clone())
+                    });
                 match first {
                     Some(a) => out.push(self.ask(Offer::Train, Some(a))),
                     None => self

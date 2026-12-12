@@ -88,6 +88,9 @@ pub enum Intent {
     /// Learn the priced augment of the rune in the bags at `from` (the rune
     /// is used up); only then may points go on it (`augments.json` → `runes`).
     LearnAugment { from: solvane_rules::inventory::Loc },
+    /// Scribe the ability scroll in the bags at `from` (it is used up): its
+    /// ability is learned once the level is reached (services.json `scrolls`).
+    Scribe { from: solvane_rules::inventory::Loc },
     /// Arrange the action bars (`solvane_rules::bars`). Out of a fight only.
     SetBars(Box<solvane_rules::bars::ActionBars>),
     /// Buy, sell, buy back or mend at a vendor standing near (the host sets

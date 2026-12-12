@@ -275,6 +275,9 @@ impl InventoryUi {
             if hit.clicked && c.as_ref().is_some_and(|c| c.learn) {
                 out.push(Intent::LearnAugment { from: *loc });
             }
+            if hit.clicked && c.as_ref().is_some_and(|c| c.scribe) {
+                out.push(Intent::Scribe { from: *loc });
+            }
             if hit.hovered {
                 if let Some(c) = c {
                     tip = Some((c, rect.left_top() + vec2(-300.0, 0.0)));
