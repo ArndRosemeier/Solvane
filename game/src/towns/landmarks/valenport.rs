@@ -82,6 +82,7 @@ struct Masonry {
     metal: Mesh,
     glass: Mesh,
     beacon: Mesh,
+    foliage: Mesh,
 }
 
 impl Masonry {
@@ -110,9 +111,65 @@ impl Masonry {
         });
         self.metal.append_translated(&self.glass, Vec3::ZERO)?;
         self.metal.append_translated(&self.beacon, Vec3::ZERO)?;
+        self.metal.append_translated(&self.foliage, Vec3::ZERO)?;
         art.add(self.metal, roof);
         Ok(())
     }
+}
+
+fn offset(frame: Mat4, x: f32, y: f32, z: f32) -> Mat4 {
+    frame * Mat4::from_translation(Vec3::new(x, y, z))
+}
+
+/// Bougainvillea over the sea gate and merchant sills. Offset strands
+/// taper away from the crown. Each leaf catches a different plane of light.
+fn blossom(mesh: &mut Mesh, f: Mat4, drop: f32, seed: u32) -> EngineResult<()> {
+    let bright = if seed.count_ones() % 2 == 0 {
+        rgb(235, 84, 125)
+    } else {
+        rgb(255, 171, 126)
+    };
+    for strand in -2_i32..=2 {
+        let phase = (seed % 89) as f32 + strand as f32 * 4.17;
+        let length = drop * (1. - strand.abs() as f32 * 0.32) * (0.9 + phase.sin() * 0.1);
+        let steps = ((length / 0.14).ceil() as usize).clamp(3, 32);
+        for j in 0..steps {
+            let t = j as f32 / steps as f32;
+            let turn = phase + 1.77 * j as f32;
+            let p = Vec3::new(
+                strand as f32 * 0.25 + 0.11 * (phase + t * 5.).sin(),
+                -t * length,
+                0.07 + 0.049 * turn.cos(),
+            );
+            let size = (1. - t * 0.56) * (0.20 + 0.04 * turn.sin());
+            let side = Vec3::new(size, size * 0.36 * turn.cos(), size * 0.27 * turn.sin());
+            let tip = Vec3::new(0.06 * turn.sin(), -size, size * 0.24);
+            let green = [rgb(47, 86, 45), rgb(74, 112, 52), rgb(99, 132, 61)];
+            quad(
+                mesh,
+                &f,
+                [p - side, p - tip * 0.6, p + side, p + tip],
+                tip.cross(side),
+                green[(j + (strand + 2) as usize) % 3],
+            )?;
+            if (turn * 0.48).sin() > -0.2 {
+                let bud = p + Vec3::Z * 0.077 + side * 0.35;
+                quad(
+                    mesh,
+                    &f,
+                    [
+                        bud - side * 0.44,
+                        bud - tip * 0.48,
+                        bud + side * 0.42,
+                        bud + tip * 0.56,
+                    ],
+                    Vec3::Z,
+                    bright,
+                )?;
+            }
+        }
+    }
+    Ok(())
 }
 
 fn gold() -> Color {

@@ -145,6 +145,10 @@ impl Deck {
             }
         }
 
+        for (i, x) in [-1.95, 1.93].into_iter().enumerate() {
+            planter(m, self.at(x, d) - Vec3::Y * 0.28, i + 2)?;
+        }
+
         // Two separate runs leave the entire mouths of both links clear.
         let half = WIDTH * 0.5;
         rail(m, boxes, &[corners[0], corners[1], self.at(half, d)])?;
@@ -163,6 +167,47 @@ impl Deck {
             ],
         )
     }
+}
+
+// From below the bridge, the amber wicker catches the sky. Long pendants
+// hang entirely below the edge joist, leaving the floors and rails open.
+pub(super) fn planter(m: &mut Mesh, anchor: Vec3, seed: usize) -> EngineResult<()> {
+    use crate::pineward::{
+        bower::rib,
+        canopy::{ray, spray},
+    };
+    let phase = seed as f32 * 2.4;
+    let centre = anchor - Vec3::Y * (0.66 + 0.12 * phase.sin());
+    let ochre = rgb(187, 121, 55);
+    for j in 0..3 {
+        let out = ray(phase + j as f32 * std::f32::consts::TAU / 3.);
+        beam(m, anchor, centre + out * 0.215, 0.023, ochre)?;
+    }
+    rib(
+        m,
+        Mat4::IDENTITY,
+        &[centre - Vec3::Y * 0.19, centre - Vec3::Y * 0.13, centre],
+        0.136,
+        0.23,
+        rgb(142, 72, 37),
+    )?;
+    rib(
+        m,
+        Mat4::IDENTITY,
+        &[centre - Vec3::Y * 0.042, centre + Vec3::Y * 0.012],
+        0.247,
+        0.244,
+        ochre,
+    )?;
+    for j in 0..11 {
+        let out = ray(phase + j as f32 * 2.4);
+        let tint = rgb(69, 116, 43).lerp(rgb(191, 185, 69), 0.28 + 0.23 * out.z);
+        let bend = centre + out * 0.235 + Vec3::Y * (0.11 + 0.065 * out.x);
+        let tip = centre + out * (0.425 + 0.05 * out.x) - Vec3::Y * (0.35 + 0.25 * out.z);
+        spray(m, centre, bend, 0.108, tint)?;
+        spray(m, bend, tip, 0.088, tint)?;
+    }
+    Ok(())
 }
 
 /// Short, uneven sprays of leaves hang from the exposed end grain.

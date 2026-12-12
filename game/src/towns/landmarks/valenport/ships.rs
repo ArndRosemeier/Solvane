@@ -4,8 +4,10 @@
 use super::{beam, gold, quad, Art};
 use engine::prelude::*;
 use engine::settlement::harbour::{pier_dist, HarbourPlan, Pier};
-use engine::settlement::town::TownPlan;
+use engine::settlement::town::{Fixture, TownPlan};
 use solvane_areas::continent::Continent;
+
+mod quay;
 
 const LENGTH: f32 = 26.;
 const BEAM: f32 = 5.6;
@@ -118,7 +120,7 @@ pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineR
     let moored = moorings.len();
     if let Some(h) = &plan.harbour {
         approaches(&h.piers, sea, &mut moorings, depth);
-        wharf(h, land, art)?;
+        wharf(h, &plan.fixtures, land, art)?;
     }
     // Head farther into the bay if the pier approaches are dry.
     if let Some(h) = land
@@ -182,7 +184,12 @@ pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineR
 
 /// Keep a clear gangway down the middle. Hoists, braced crates and their
 /// colliders all use the same local pier frame (+Z points to the sea).
-fn wharf(h: &HarbourPlan, land: &Continent, art: &mut Art) -> EngineResult<()> {
+fn wharf(
+    h: &HarbourPlan,
+    fixtures: &[Fixture],
+    land: &Continent,
+    art: &mut Art,
+) -> EngineResult<()> {
     let Some(first) = h.piers.first() else {
         return Ok(());
     };
@@ -193,6 +200,7 @@ fn wharf(h: &HarbourPlan, land: &Continent, art: &mut Art) -> EngineResult<()> {
     let tan = rgb(183, 125, 65);
     let rope = rgb(70, 50, 37);
     let brass = rgb(221, 162, 71);
+    quay::dress(h, fixtures, origin.position, &mut oak, &mut fittings)?;
     for (i, p) in h.piers.iter().enumerate() {
         let (head, out) = pier_frame(p);
         // The coastal pad can rise above the deck toward one pier's tip.
@@ -219,6 +227,9 @@ fn wharf(h: &HarbourPlan, land: &Continent, art: &mut Art) -> EngineResult<()> {
             )
         };
         let frame = |x, y, z| Mat4::from_translation(here(x, y, z)) * Mat4::from_rotation_y(yaw);
+        if let Some(top) = h.floor((p.x0 + p.x1) * 0.5, (p.z0 + p.z1) * 0.5) {
+            quay::seams(&mut fittings, p, frame(0., top as f32 - head.y, 0.))?;
+        }
         let deck = p.half as f32 - 0.8;
         let box_at = |wood: &mut Mesh, metal: &mut Mesh, x, y, z, c| -> EngineResult<()> {
             super::add_box(wood, &frame(x, y, z), Vec3::new(0.94, 0.94, 0.94), c)?;
@@ -336,6 +347,8 @@ fn wharf(h: &HarbourPlan, land: &Continent, art: &mut Art) -> EngineResult<()> {
         oak.set_surface_material(SurfaceMaterial::WOOD);
         texture_layer(MedievalLayer::Oak).apply_triplanar(&mut oak)?;
         art.add(oak, origin);
+    }
+    if fittings.point_count() != 0 {
         art.add(fittings, origin);
     }
     Ok(())

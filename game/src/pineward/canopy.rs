@@ -6,13 +6,19 @@ use crate::land::quad;
 use engine::prelude::*;
 use std::f32::consts::TAU;
 
-fn ray(a: f32) -> Vec3 {
+pub(super) fn ray(a: f32) -> Vec3 {
     Vec3::new(a.sin(), 0., a.cos())
 }
 
 // From above a needle spray is a shallow ridge. From below it is a
 // dark scalloped silhouette pierced with light between the tips.
-fn spray(m: &mut Mesh, a: Vec3, tip: Vec3, breadth: f32, tint: Color) -> EngineResult<()> {
+pub(super) fn spray(
+    m: &mut Mesh,
+    a: Vec3,
+    tip: Vec3,
+    breadth: f32,
+    tint: Color,
+) -> EngineResult<()> {
     let v = tip - a;
     let across = v.cross(Vec3::Y).normalize() * breadth;
     // Each half is a single plane. Clockwise and anticlockwise quads

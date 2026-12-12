@@ -1,9 +1,11 @@
 //! Stone stringcourses, harbour standards and sailmakers' shades along the
 //! market road. All three batches are prepared once by the town worker.
-use super::{add_box, beam, chalk, compass, gold, quad, Art};
+use super::{add_box, beam, chalk, compass, gold, offset, quad, Art};
 use engine::prelude::*;
 use engine::settlement::building::{house_shape, WallSide};
 use engine::settlement::town::{dist_to_line, BuildingKind, TownPlan};
+
+mod shutters;
 
 const FRONTAGES: usize = 40;
 
@@ -100,16 +102,35 @@ pub(super) fn build(plan: &TownPlan, art: &mut Art) -> EngineResult<()> {
             let shade = !blind
                 && head + 1.0 <= height
                 && (front || d < 12. || (wall.id != WallSide::Back && seed % 3 == 0));
-            fronts.push((d, frame, width, height, blind, shade, seed));
+            // The broad exposed ends of attached rows have no windows.
+            // Reuse the street and neighbour tests above, including the
+            // ground footprint. Each upper storey may jetty out farther.
+            let mut upper = Vec::new();
+            if blind && b.attached && matches!(wall.id, WallSide::Right | WallSide::Left) {
+                for floor in shape.storeys.iter().skip(1).take(4) {
+                    let Some(end) = floor.walls.iter().find(|end| end.id == wall.id) else {
+                        continue;
+                    };
+                    if !end.opens.is_empty() || floor.timbered {
+                        continue;
+                    }
+                    upper.push(((floor.y0 - g.y0) as f32, (floor.y1 - floor.y0) as f32));
+                }
+            }
+            fronts.push((d, frame, width, height, blind, shade, seed, upper));
         }
     }
 
     let mut s = Street::default();
     fronts.sort_by(|a, b| a.0.total_cmp(&b.0));
-    for (_, frame, width, height, blind, shade, seed) in fronts.into_iter().take(FRONTAGES) {
+    let mut budget = shutters::Budget::default();
+    for (_, frame, width, height, blind, shade, seed, upper) in fronts.into_iter().take(FRONTAGES) {
         s.cornice(frame, width, height)?;
         if blind {
-            s.standard(frame, width, height)?;
+            s.standard(frame, width, height, seed)?;
+            for (index, (y, rise)) in upper.into_iter().enumerate() {
+                budget.dress(&mut s, offset(frame, 0., y, 0.), width, rise, seed, index)?;
+            }
         } else if shade && height >= 3.5 {
             s.awning(
                 frame,
@@ -192,10 +213,6 @@ pub(super) fn build(plan: &TownPlan, art: &mut Art) -> EngineResult<()> {
         art.add(s.canvas, at);
     }
     Ok(())
-}
-
-fn offset(frame: Mat4, x: f32, y: f32, z: f32) -> Mat4 {
-    frame * Mat4::from_translation(Vec3::new(x, y, z))
 }
 
 impl Street {
@@ -317,7 +334,7 @@ impl Street {
         Ok(())
     }
 
-    fn standard(&mut self, f: Mat4, w: f32, h: f32) -> EngineResult<()> {
+    fn standard(&mut self, f: Mat4, w: f32, h: f32, seed: u32) -> EngineResult<()> {
         let n = (w / 4.).round().clamp(1., 5.) as usize;
         for i in 0..=n {
             let x = (w - 0.8) * (i as f32 / n as f32 - 0.5);
@@ -337,6 +354,15 @@ impl Street {
                     tint,
                 )?;
             }
+        }
+        // Break up rows of identical flags with cascades of bougainvillea.
+        if seed.count_ones() % 3 == 0 {
+            return super::blossom(
+                &mut self.canvas,
+                offset(f, 0., h - 0.32, 0.16),
+                h - 0.9,
+                seed,
+            );
         }
         let top = h - 0.55;
         add_box(
@@ -491,7 +517,7 @@ mod tests {
     #[test]
     fn reliefs_on_blind_walls_stay_close_to_the_stone() {
         let mut s = Street::default();
-        s.standard(Mat4::IDENTITY, 16., 3.5).unwrap();
+        s.standard(Mat4::IDENTITY, 16., 3.5, 1).unwrap();
         s.cornice(Mat4::IDENTITY, 16., 3.5).unwrap();
         for m in [&s.oak, &s.stone, &s.canvas] {
             let (low, high) = m.bounds().unwrap();

@@ -209,6 +209,18 @@ fn buttresses(plan: &TownPlan, at: Place, m: &mut Masonry, art: &mut Art) -> Eng
             let foot = Place::new(p.x, top - w.height as f32, p.y).with_yaw_deg(yaw);
             let f = foot.to_matrix();
             let h = w.height as f32;
+            // Root flowering ivy in the lip of an occasional buttress.
+            // Start above the wall base and never project beyond its foot.
+            if count % 3 != 1 && h >= 6. {
+                let left = count % 2 == 0;
+                let tip = Vec3::new(if left { -0.32 } else { 0.32 }, h - 0.22, 0.48);
+                blossom(
+                    &mut m.foliage,
+                    local * f * Mat4::from_translation(tip),
+                    (h - 4.5).min(5.1),
+                    93 * i as u32 + k as u32,
+                )?;
+            }
             // Each projecting course contributes the same profile to the
             // prepared stone and to the player's and NPCs' collision.
             for (lo, hi, width, reach, tint) in [
