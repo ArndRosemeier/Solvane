@@ -1173,6 +1173,11 @@ pub fn lod_range(name: &str) -> Option<[f32; 3]> {
     }
 }
 
+/// Small stones reuse the boulder meshes and footing. Their own batches keep
+/// a handful of pebbles from extending distant boulder shadow bounds.
+pub(crate) const PEBBLE: &str = "pebble";
+pub(crate) const PEBBLE_SCALE: f32 = 0.31;
+
 /// The model kind of the low sprigs where the region's shrub is `shrub`.
 pub fn sprig_kind(shrub: &str) -> &'static str {
     match shrub {
@@ -1421,6 +1426,15 @@ fn generate_models() -> EngineResult<ModelSets> {
             false,
             set.iter().map(|r| (r.lod_levels(), footing(r))).collect(),
         ));
+        if name == "boulder" {
+            out.push((
+                PEBBLE.to_string(),
+                false,
+                set.iter()
+                    .map(|r| (r.lod_levels_scaled(PEBBLE_SCALE), footing(r)))
+                    .collect(),
+            ));
+        }
         // The same shapes in warm banded sandstone (recipe `stone`).
         let set = build_all(&[0u32, 1, 2], |&k| {
             rock_model_with(shape, k + 11, Some(NaturalLayer::CliffStrata))

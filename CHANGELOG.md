@@ -1,6 +1,10 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+## 0.343 (2026-12-12)
+- **Slowdown warnings.** Engine 0.307 writes one summary to hitch.log when slow frames persist, with their frequency, the busiest phase and how much the renderer checked. It stays quiet until performance recovers.
+- **Cheaper harbour shadows.** Engine skips shadow draws across empty gaps between groups of plants. Small shoreline stones and shrubs change detail at shorter distances. Their placement and collision stay the same. (#333)
+
 ## 0.342 (2026-12-12)
 - **The Pale Crown over Valenport.** The broken moon has a larger, torn silhouette. Starlight shows between the plates and sunlight catches the debris along its orbit. Moonlight on the ground keeps its former strength.
 - **The harbour road.** Look for copper roofs, lanterns and a gilt compass over the existing sea gate. Scalloped sailcloth and carved stone mark the market streets. Cypresses, flowering banks and limestone frame the walk down to the water. Uses Engine 0.306. (#331)
