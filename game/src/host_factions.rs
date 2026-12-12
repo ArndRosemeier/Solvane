@@ -357,23 +357,28 @@ impl Host {
         else {
             return;
         };
-        let (lo, hi) = (self.rules.factions.range.min, self.rules.factions.range.max);
         for &who in credit.sharers() {
-            for (f, by) in &changes {
-                let Some(p) = self.players.get_mut(&who) else {
-                    continue;
-                };
-                let v = p.kit.standing.entry(f.clone()).or_insert(0.0);
-                let was = *v;
-                *v = (*v + by).clamp(lo, hi);
-                let by = *v - was;
-                if by != 0.0 {
-                    self.emit(Event::Standing {
-                        who,
-                        faction: f.clone(),
-                        by,
-                    });
-                }
+            self.change_standing(who, &changes);
+        }
+    }
+
+    /// Apply both quest and kill ripples here. Report only the change that fit.
+    pub(super) fn change_standing(&mut self, who: PlayerId, changes: &[(String, f32)]) {
+        let (lo, hi) = (self.rules.factions.range.min, self.rules.factions.range.max);
+        for (f, by) in changes {
+            let Some(p) = self.players.get_mut(&who) else {
+                return;
+            };
+            let v = p.kit.standing.entry(f.clone()).or_insert(0.0);
+            let was = *v;
+            *v = (*v + by).clamp(lo, hi);
+            let by = *v - was;
+            if by != 0.0 {
+                self.emit(Event::Standing {
+                    who,
+                    faction: f.clone(),
+                    by,
+                });
             }
         }
     }
@@ -652,6 +657,95 @@ mod tests {
             .spawn_mob("valenport_yeoman", 9, [0.0, 0.0, 300.0], 0.0, 7, 0)
             .unwrap();
         assert!(!h.fight.foes(yeoman, outside));
+    }
+
+    #[test]
+    fn human_necromancers_can_pass_the_watch_until_they_earn_hostility() {
+        use super::super::Publisher;
+        use solvane_rules::data::Rank;
+        use solvane_rules::save::{Body, Look, NewCharacter};
+
+        let r = rules();
+        let gods = r.deities_of("human", "necromancer").unwrap();
+        assert!(!gods.is_empty());
+        for deity in gods {
+            let character = NewCharacter {
+                name: "Lorenzo".into(),
+                people: "human".into(),
+                class: "necromancer".into(),
+                deity,
+                look: Look {
+                    body: Body::F,
+                    height_m: 1.75,
+                    face_seed: 1,
+                    face: Default::default(),
+                    skin_tone: 0.0,
+                    hair: String::new(),
+                    beard: String::new(),
+                    hair_colour: "#141212".into(),
+                    eye_colour: "#e0b020".into(),
+                    skin_colour: String::new(),
+                },
+                world: "Veridia".into(),
+                seed: 5,
+            };
+            let save = r.new_character(&character, "test", 1).unwrap();
+            let mut h = host();
+            let other = h.join("Ava", [400.0, 0.0, 0.0], 0.0);
+            let who = h.join_saved(&save, [0.0, 0.0, 3.0], 0.0).unwrap();
+            let guards = [
+                watched_town(&mut h),
+                h.spawn_mob("yeomanry_watchman", 40, [1.0, 0.0, 0.0], 0.0, 1, 0)
+                    .unwrap(),
+                h.spawn_mob("valenport_yeoman", 9, [2.0, 0.0, 0.0], 0.0, 2, 0)
+                    .unwrap(),
+            ];
+            run(&mut h, 2);
+            for id in guards {
+                assert_eq!(
+                    h.guards_toward(h.mob(id).unwrap(), who),
+                    Guards::Watch,
+                    "{:?} at {id}",
+                    character.deity
+                );
+                assert!(!h.fight.unit(id).engaged());
+            }
+
+            let mut publisher = Publisher::new();
+            let snap = publisher.snapshot(&h, 0.0);
+            let mut guest =
+                Host::from_snapshot(r, OpenGround, "Downs", vec![], None, &snap, who).unwrap();
+            let factions = ["valenport_guard", "valenport_yeomanry"];
+            for f in factions {
+                assert_eq!(h.standing_of(who, f), save.standing[f]);
+                assert_eq!(guest.standing_of(who, f), save.standing[f]);
+            }
+            for f in factions {
+                let losses = r
+                    .standing_changes(f, FactionEvent::Kill(Rank::Veteran))
+                    .unwrap();
+                for _ in 0..100 {
+                    if r.tier_of(h.standing_of(who, f)).guards == Guards::Attack {
+                        break;
+                    }
+                    h.change_standing(who, &losses);
+                }
+            }
+            h.notice();
+            for id in guards {
+                assert_eq!(h.fight.unit(id).target(), Some(h.player(who).unwrap().unit));
+            }
+            // Standing must also arrive without any log events on the wire.
+            guest
+                .apply_tick(&publisher.tick(&h, &[], 0.0), who)
+                .unwrap();
+            for f in factions {
+                assert_eq!(guest.standing_of(who, f), h.standing_of(who, f));
+                assert_eq!(r.tier_of(guest.standing_of(who, f)).guards, Guards::Attack);
+                assert_eq!(guest.standing_of(other, f), h.standing_of(other, f));
+                assert_ne!(guest.standing_of(other, f), guest.standing_of(who, f));
+            }
+        }
     }
 
     #[test]
