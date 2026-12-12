@@ -2,6 +2,9 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.329 (2026-12-12)
+- **Scorpions are no longer spiders** (Arnd: "scorpions should not get classified as spider and drop spider silk"). Canyon scorpions, giant black scorpions and Redstinger have their own family: they sting with venom and grip with their pincers (no more webs) and drop a Scorpion Stinger. The same check found two more misfits: boars, warthogs and piglets (with Rootgore, Cinderhide and Tuskmother Brindle) were bears and dropped Bear Pelts; they are now boars with a Tusk Gore (same numbers as the Maul), a Boar Tusk trophy and boar voices. Shore crabs and cave crickets dropped Pelts; they are now crawlers and leave a Chitin Shard. A test keeps every scorpion, boar, crab and cricket in its family.
+
 ## 0.328 (2026-12-12)
 - **Story pockets up close** (issue 223): 21 of the new story pockets have litter at walking height: pebbles, small stones, twigs and fallen sticks, and bones where creatures den or fight, coloured to their land. The Mist Ferry's pier and punt, the Dust-Devil Pan's abandoned caravan cart and the Goblin Scrap Heap read from further off. The story harpy and drake camps already sit on their ledges (perch points from the tor and outcrop parts).
 
