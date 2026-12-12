@@ -2641,6 +2641,22 @@ fn prepare_play(
         wall: 0.0,
         surface: None,
     };
+    // A series of world-space camera pairs for repeatable comparisons.
+    // Parse once, before the world starts, and leave the normal player path intact.
+    let mut tour = Vec::new();
+    if let Some(raw) = setting("SOLVANE_TOUR") {
+        for shot in raw.split(';') {
+            let invalid = || bad(format!("SOLVANE_TOUR={shot:?}: use eye x,y,z and focus x,y,z"));
+            let coords: Vec<f32> = shot.split(',').map(|x| x.trim().parse::<f32>())
+                .collect::<Result<_, _>>().map_err(|_| invalid())?;
+            let [x, y, z, a, b, c] = coords[..] else { return Err(invalid()); };
+            if !coords.iter().all(|n| n.is_finite()) || (x - a).hypot(z - c) < 0.01 {
+                return Err(invalid());
+            }
+            tour.push((Vec3::new(x, y, z), Vec3::new(a, b, c)));
+        }
+    }
+    let tour_start = played_s;
     let shot_view = match setting("SOLVANE_VIEW") {
         None => None,
         Some(v) => Some(
@@ -5005,6 +5021,11 @@ fn prepare_play(
                 clash_seen |= clash;
                 world.report("faction_fight_seen", clash_seen);
             }
+        }
+        if !tour.is_empty() {
+            let i = ((played_s - tour_start) as usize).min(tour.len() - 1);
+            let (eye, focus) = tour[i];
+            world.look_at_up(eye, focus, Vec3::Y);
         }
         parts.mark(world, "camera, outfit, face");
         // The sign on whoever the player (and the party) targets.
