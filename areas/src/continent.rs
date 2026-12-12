@@ -478,7 +478,102 @@ struct MesaField {
     region: usize,
     bbox: [f32; 4],
     bias: Vec<f32>,
+    /// Where roads leave the region's towns, and how far round them the
+    /// cliffs lie back ([`recipes::MesaSpec::gate_ease_m`]).
+    gates: Vec<P2>,
+    ease_m: f32,
+    /// The eased rise round each gate.
+    eased: Vec<EaseRaster>,
 }
+
+/// A landform's rise eased round a gate, on a square raster.
+struct EaseRaster {
+    x0: f32,
+    z0: f32,
+    n: usize,
+    rise: Vec<f32>,
+}
+
+impl EaseRaster {
+    const CELL_M: f32 = 4.0;
+
+    /// Bilinear; `None` off the raster.
+    fn sample(&self, x: f32, z: f32) -> Option<f32> {
+        let u = (x - self.x0) / Self::CELL_M;
+        let v = (z - self.z0) / Self::CELL_M;
+        let last = (self.n - 1) as f32;
+        if !(0.0..last).contains(&u) || !(0.0..last).contains(&v) {
+            return None;
+        }
+        let (i, j) = (u as usize, v as usize);
+        let (fu, fv) = (u - i as f32, v - j as f32);
+        let at = |i: usize, j: usize| self.rise[j * self.n + i];
+        let a = at(i, j) + (at(i + 1, j) - at(i, j)) * fu;
+        let b = at(i, j + 1) + (at(i + 1, j + 1) - at(i, j + 1)) * fu;
+        Some(a + (b - a) * fv)
+    }
+}
+
+/// Lower an `n` x `n` raster until no step to a neighbour rises more than
+/// `step` per cell (a diagonal by its length): the highest such field under
+/// it (two chamfer passes each way).
+fn lower_to_slope(v: &mut [f32], n: usize, step: f32) {
+    let diag = step * std::f32::consts::SQRT_2;
+    for _ in 0..2 {
+        for j in 0..n {
+            for i in 0..n {
+                let k = j * n + i;
+                let mut m = v[k];
+                if i > 0 {
+                    m = m.min(v[k - 1] + step);
+                }
+                if j > 0 {
+                    m = m.min(v[k - n] + step);
+                    if i > 0 {
+                        m = m.min(v[k - n - 1] + diag);
+                    }
+                    if i + 1 < n {
+                        m = m.min(v[k - n + 1] + diag);
+                    }
+                }
+                v[k] = m;
+            }
+        }
+        for j in (0..n).rev() {
+            for i in (0..n).rev() {
+                let k = j * n + i;
+                let mut m = v[k];
+                if i + 1 < n {
+                    m = m.min(v[k + 1] + step);
+                }
+                if j + 1 < n {
+                    m = m.min(v[k + n] + step);
+                    if i + 1 < n {
+                        m = m.min(v[k + n + 1] + diag);
+                    }
+                    if i > 0 {
+                        m = m.min(v[k + n - 1] + diag);
+                    }
+                }
+                v[k] = m;
+            }
+        }
+    }
+}
+
+impl MesaField {
+    /// 1 within 60% of `ease_m` of a gate, fading to 0 at `ease_m`.
+    fn ease(&self, x: f32, z: f32) -> f32 {
+        self.gates
+            .iter()
+            .map(|g| 1.0 - smoothstep(self.ease_m * 0.6, self.ease_m, (g[0] - x).hypot(g[1] - z)))
+            .fold(0.0, f32::max)
+    }
+}
+
+/// The beds of a slope cut back beside a gate: a low ledge every this many
+/// metres of height.
+const EASE_BED_M: f32 = 6.0;
 
 /// A bias that clears any point of a landform.
 const CLEAR_BIAS: f32 = -1.5;
@@ -668,6 +763,22 @@ impl Continent {
             roads: vec![],
             bridges: vec![],
         };
+        // The mesas cut back into slopes round town gates (before the
+        // roads, which read the land).
+        let eased: Vec<Vec<EaseRaster>> = c
+            .mesas
+            .iter()
+            .map(|f| {
+                let slope = c.recipes.recipes[f.region]
+                    .as_ref()
+                    .and_then(|r| r.mesas.as_ref())
+                    .map_or(1.0, |m| m.ease_slope);
+                f.gates.iter().map(|g| c.bake_ease(f, *g, slope)).collect()
+            })
+            .collect();
+        for (f, e) in c.mesas.iter_mut().zip(eased) {
+            f.eased = e;
+        }
         c.bake_lakes();
         c.bake_rivers();
         c.bake_roads();
@@ -703,6 +814,16 @@ impl Continent {
             if in_box(&f.bbox, x, z) {
                 h += self.landform(f, x, z).rise;
             }
+        }
+        // Beside a town's gate the slopes a walker takes up are rock, not
+        // sand: the beds stand out as low ledges (soft steps every bed,
+        // still walked up) with lumps between.
+        let e = self.gate_ease(x, z);
+        if e > 0.0 {
+            let phase = std::f32::consts::TAU * h / EASE_BED_M;
+            let ledges = -0.6 * phase.sin() * EASE_BED_M / std::f32::consts::TAU;
+            let lumps = 0.6 * fbm2(self.map.seed ^ 0x6A7E, x / 20.0, z / 20.0, 2);
+            h += e * (ledges + lumps);
         }
         if let Some(p) = &self.patch {
             let out = p.outside(x, z);
@@ -854,8 +975,12 @@ impl Continent {
                 // 1.5) instead of standing as a wall beside the road.
                 // (Not near an authored map: its roads meet ours as they are.)
                 let lay = smoothstep(0.0, PATCH_EASE_M, self.outside_patch(x, z));
-                let side = (shoulder(&self.roads[r.road].class) + (h - r.height).abs() * 1.5 * lay)
-                    .min(CUT_REACH_M);
+                // Beside a town's gate gentler still (about 1 in 2.5), so
+                // the way out of town is no trench.
+                let gate = self.gate_ease(x, z);
+                let side = (shoulder(&self.roads[r.road].class)
+                    + (h - r.height).abs() * (1.5 + gate) * lay)
+                    .min(CUT_REACH_M * (1.0 + 1.5 * gate));
                 let w = 1.0 - smoothstep(flat, flat + side, r.distance);
                 let laid = h + (r.height - h) * w;
                 // In rock country a deep cut stands as a wall over a talus apron.
@@ -896,7 +1021,8 @@ impl Continent {
             return None;
         }
         let (spec, k) = self.cut_spec(x, z)?;
-        let k = k * smoothstep(1.5, 4.0, depth);
+        // Beside a town's gate the cut lies back like any other.
+        let k = k * smoothstep(1.5, 4.0, depth) * (1.0 - self.gate_ease(x, z));
         let (apron, wall) = self.cut_profile(x, z, depth, &spec);
         let d = (r.distance - r.width_m * 0.5 - 1.5).max(0.0);
         let rise = if d < apron {
@@ -1549,8 +1675,24 @@ impl Continent {
         t[0].0
     }
 
-    /// A region's landform at a point (nothing outside its field).
+    /// A region's landform at a point (nothing outside its field); beside
+    /// a town's gate, its cliffs cut back into slopes a walker takes.
     fn landform(&self, f: &MesaField, x: f32, z: f32) -> LandformSample {
+        let mut s = self.landform_raw(f, x, z);
+        let e = f.ease(x, z);
+        if e > 0.0 {
+            if let Some(eased) = f.eased.iter().find_map(|r| r.sample(x, z)) {
+                s.rise += (eased - s.rise) * e;
+                // No sheer face left to paint as cliff: a talus slope.
+                s.talus = s.talus.max(s.cliff) * (1.0 - e) + e * (s.rise > 0.5) as u8 as f32;
+                s.cliff *= 1.0 - e;
+            }
+        }
+        s
+    }
+
+    /// The region's landform as it stands, no easing.
+    fn landform_raw(&self, f: &MesaField, x: f32, z: f32) -> LandformSample {
         let Some(Some(lf)) = self.recipes.landforms.get(f.region) else {
             return LandformSample::default();
         };
@@ -1566,6 +1708,35 @@ impl Continent {
             return LandformSample::default();
         }
         lf.sample(x, z, &bias)
+    }
+
+    /// The landform's rise round a gate with its cliffs cut back into the
+    /// tops until no slope is steeper than `slope` (the highest land under
+    /// the mesas that keeps to it: the feet stay where they were, the tops'
+    /// edges move back), on a raster reaching past the eased ground by as
+    /// far as a cut can reach.
+    fn bake_ease(&self, f: &MesaField, gate: P2, slope: f32) -> EaseRaster {
+        let cell = EaseRaster::CELL_M;
+        let tallest = 120.0;
+        let half = f.ease_m + tallest / slope.max(0.05) + cell * 2.0;
+        let n = (2.0 * half / cell).ceil() as usize;
+        let (x0, z0) = (gate[0] - half, gate[1] - half);
+        let mut rise: Vec<f32> = (0..n * n)
+            .map(|k| {
+                let (i, j) = (k % n, k / n);
+                self.landform_raw(f, x0 + i as f32 * cell, z0 + j as f32 * cell)
+                    .rise
+            })
+            .collect();
+        lower_to_slope(&mut rise, n, slope * cell);
+        EaseRaster { x0, z0, n, rise }
+    }
+
+    /// How far the land beside a town's gate is laid back here, 0..1
+    /// ([`recipes::MesaSpec::gate_ease_m`]): mesa cliffs and walled road
+    /// cuts become slopes a walker takes, so the way out of town reads open.
+    pub fn gate_ease(&self, x: f32, z: f32) -> f32 {
+        self.mesas.iter().map(|f| f.ease(x, z)).fold(0.0, f32::max)
     }
 
     /// The landform of region `region` at a point (cliff, talus, top), if it has one.
@@ -1661,15 +1832,24 @@ impl Continent {
                         }
                         _ => 0.0,
                     };
+                    // The slopes laid back beside a town's gate are rock:
+                    // banded beds and scree, not sand.
+                    let gate_rock = if rc.mesas.is_some() {
+                        self.gate_ease(x, z) * smoothstep(0.05, 0.15, slope)
+                    } else {
+                        0.0
+                    };
                     let cliff = lf
                         .cliff
                         .max(face)
                         .max(smoothstep(g.steep[1] * 0.8, g.steep[1], slope))
-                        .max(sea_face);
+                        .max(sea_face)
+                        .max(gate_rock * 0.5);
                     let talus = (lf
                         .talus
                         .powf(0.7)
                         .max(smoothstep(g.steep[0], g.steep[0] * 1.3, slope))
+                        .max(gate_rock)
                         .max(if rc.cuts.is_some() {
                             self.cut_talus(x, z)
                         } else {
@@ -2218,7 +2398,57 @@ fn mesa_field(
             bias[k] = b.max(CLEAR_BIAS);
         }
     }
-    MesaField { region, bbox, bias }
+    let gates = if spec.gate_ease_m > 0.0 {
+        town_gates(map, &bbox)
+    } else {
+        vec![]
+    };
+    MesaField {
+        region,
+        bbox,
+        bias,
+        gates,
+        ease_m: spec.gate_ease_m,
+        eased: vec![],
+    }
+}
+
+/// Where the map's roads cross the edge of a town (a settlement with a
+/// footprint) whose middle lies in `bbox`: its gates.
+fn town_gates(map: &WorldMap, bbox: &[f32; 4]) -> Vec<P2> {
+    let mut out = vec![];
+    for p in &map.places {
+        let Some(r) = p.footprint_m.filter(|_| p.kind == "settlement") else {
+            continue;
+        };
+        if !in_box(bbox, p.at[0], p.at[1]) {
+            continue;
+        }
+        for road in &map.roads {
+            for w in road.line.windows(2) {
+                // Segment a + t (b - a) meets the circle |q - c| = r.
+                let (a, b, c) = (w[0], w[1], p.at);
+                let d = [b[0] - a[0], b[1] - a[1]];
+                let f = [a[0] - c[0], a[1] - c[1]];
+                let qa = d[0] * d[0] + d[1] * d[1];
+                let qb = 2.0 * (f[0] * d[0] + f[1] * d[1]);
+                let qc = f[0] * f[0] + f[1] * f[1] - r * r;
+                let disc = qb * qb - 4.0 * qa * qc;
+                if qa <= 0.0 || disc < 0.0 {
+                    continue;
+                }
+                for t in [
+                    (-qb - disc.sqrt()) / (2.0 * qa),
+                    (-qb + disc.sqrt()) / (2.0 * qa),
+                ] {
+                    if (0.0..=1.0).contains(&t) {
+                        out.push([a[0] + d[0] * t, a[1] + d[1] * t]);
+                    }
+                }
+            }
+        }
+    }
+    out
 }
 
 fn shoulder(class: &str) -> f32 {
@@ -2582,6 +2812,31 @@ fn relieve(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A mesa beside a gate is cut back into a slope no steeper than asked:
+    /// its foot stays, its top's edge moves back, nothing rises.
+    #[test]
+    fn eased_mesas_keep_their_feet_and_slope_gently() {
+        let n = 64;
+        // A 40 m mesa over the right half, a sheer edge at column 32.
+        let raw: Vec<f32> = (0..n * n)
+            .map(|k| if k % n >= 32 { 40.0 } else { 0.0 })
+            .collect();
+        let mut v = raw.clone();
+        lower_to_slope(&mut v, n, 0.4 * 4.0);
+        for k in 0..n * n {
+            assert!(v[k] <= raw[k], "nothing rises");
+            if k % n < 32 {
+                assert_eq!(v[k], 0.0, "the foot stays");
+            }
+            if k % n + 1 < n {
+                assert!(v[k + 1] - v[k] <= 1.6 + 1e-4, "steeper than asked");
+            }
+        }
+        // The top's edge moved back by its height over the slope (25 cells).
+        let row = &v[10 * n..11 * n];
+        assert!(row[32 + 23] < 40.0 && row[32 + 25] == 40.0, "{row:?}");
+    }
 
     #[test]
     fn distance_transform_is_exact_on_a_point() {

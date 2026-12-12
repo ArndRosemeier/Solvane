@@ -651,6 +651,66 @@ fn every_alpha_region_has_its_named_rares() {
     }
 }
 
+/// A new character walks out of the gate onto its ring (Arnd, 2026-12-12,
+/// Grom-Vash's gate opened into a walled gorge): most of the land just
+/// outside the town is reached on foot from the roads out of it, and every
+/// starter camp and its walk stand on that ground.
+#[test]
+#[ignore = "slow: needs the shared world life plan (~2.4 s to build); over the 100 ms fast-test limit"]
+fn start_town_gates_open_onto_their_rings() {
+    use solvane_areas::life::Reach;
+    let land = land();
+    let life = plan();
+    let c = &land.continent;
+    let rings: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(data().join("world/veridia/starter_rings.json")).unwrap(),
+    )
+    .unwrap();
+    let inner = rings["inner_m"].as_f64().unwrap() as f32;
+    let first = rings["bands"][0]["to_m"].as_f64().unwrap() as f32;
+    let last = rings["bands"].as_array().unwrap().last().unwrap()["to_m"]
+        .as_f64()
+        .unwrap() as f32;
+    for town in rings["towns"].as_object().unwrap().keys() {
+        let place = c.map.places.iter().find(|p| &p.id == town).unwrap();
+        let from = place.footprint_m.unwrap_or(0.0) + inner;
+        let reach = Reach::from_town(c, place, from + last + 140.0);
+        // The first band: dry land within it, and how much of it is reached.
+        let (mut land_n, mut reached) = (0u32, 0u32);
+        for k in 0..2000 {
+            let a = k as f32 * 2.399_963;
+            let r = (from * from
+                + (2.0 * from * first + first * first) * (k as f32 + 0.5) / 2000.0)
+                .sqrt();
+            let p = [place.at[0] + r * a.sin(), place.at[1] + r * a.cos()];
+            let h = c.height(p[0], p[1]);
+            if !c.map.on_land(p) || c.water_level(p[0], p[1]).is_some_and(|l| l > h) {
+                continue;
+            }
+            land_n += 1;
+            reached += reach.reached(p) as u32;
+        }
+        assert!(
+            reached * 10 >= land_n * 7,
+            "{town}: only {reached} of {land_n} points by the gate reached on foot"
+        );
+        for camp in life.camps.iter().filter(|k| {
+            k.id.starts_with(&format!("{town}_start_"))
+                || k.id.starts_with(&format!("{town}_roamer_"))
+        }) {
+            let walk = camp.patrol.iter().flat_map(|p| p.route.iter());
+            for q in std::iter::once(&[0.0, 0.0]).chain(walk) {
+                let at = [camp.at[0] + q[0], camp.at[1] + q[1]];
+                assert!(
+                    reach.reached(at),
+                    "{}: at {at:?}, ground the gate does not reach",
+                    camp.id
+                );
+            }
+        }
+    }
+}
+
 /// Every start town has a dense ring of low-level life right outside it
 /// (Arnd, 2026-12-12: like EverQuest's starter areas): many groups, mostly
 /// on the move, the lowest levels nearest the town, none inside the ring's
