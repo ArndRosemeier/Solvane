@@ -51,10 +51,23 @@ pub struct HairPiece {
     pub label: Option<String>,
 }
 
+#[derive(Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default)]
+pub struct ExportSpec {
+    pub eyes: EyeSpec,
+}
+
+#[derive(Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default)]
+pub struct EyeSpec {
+    pub pupil: String,
+}
+
 /// A base's `look.json` (Actors' export writes it).
 #[derive(Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct BaseLook {
+    pub spec: ExportSpec,
     pub people: String,
     pub body: String,
     /// Height of the base as exported (top of the head), metres.
@@ -88,6 +101,7 @@ pub struct Base {
     pub dir: PathBuf,
     pub file: String,
     pub look: BaseLook,
+    pub portrait: crate::portrait::Portrait,
 }
 
 /// The ten peoples, in the order the creation screen rings them.
@@ -134,10 +148,22 @@ impl Base {
             )));
         }
         Ok(Base {
+            portrait: crate::portrait::Portrait::for_people(people)?,
             dir,
             file: "character.glb".into(),
             look,
         })
+    }
+
+    /// Prepare maps before sharing the same base with a whole cast.
+    pub fn model(&self) -> EngineResult<AnimatedModel> {
+        let mut model = AnimatedModel::load_with(
+            self.dir.join(&self.file),
+            &self.dir,
+            &EngineLimits::default(),
+        )?;
+        crate::portrait::prepare(&mut model, Some(&self.portrait))?;
+        Ok(model)
     }
 
     /// Every people's two bases, keyed "<people>-<f|m>".
@@ -208,7 +234,7 @@ impl Base {
 /// An sRGB hex colour as linear RGB.
 pub fn linear(hex: &str) -> Option<Vec3> {
     let h = hex.strip_prefix('#')?;
-    if h.len() < 6 {
+    if h.len() < 6 || !h.is_ascii() {
         return None;
     }
     let c = |i: usize| u8::from_str_radix(&h[i..i + 2], 16).ok();
@@ -289,11 +315,10 @@ pub fn dress(model: &mut AnimatedModel, base: &Base, look: &Look) -> EngineResul
     // Skin: a palette colour, then lighter or darker in one scale.
     let skin = names(base, "skin", &["skin", "head", "body"]);
     let s = 2f32.powf(look.skin_tone.clamp(-1.0, 1.0) * 0.9);
-    let k = base.tint("skin", &look.skin_colour).unwrap_or(Vec3::ONE) * s;
+    let gain = base.tint("skin", &look.skin_colour).unwrap_or(Vec3::ONE);
+    let k = Vec3::from_array(gain.to_array().map(actors_core::portrait::skin_gain)) * s;
     tint_materials(model, &skin, k);
-    // Eyes keep the people's own colour for now: the iris is a disc in the
-    // eyeball's texture, and tinting the whole eyeball would tint the white.
-    //
+    crate::portrait::personalise(model, base, look.face_seed, &look.eye_colour)?;
     // The renderer shares textures by their bytes' hash. Work the hashes out
     // here (recoloured garments are new bytes; the townsfolk are dressed on a
     // thread), so the first drawing does not read megabytes on the main thread.

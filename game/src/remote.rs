@@ -220,11 +220,7 @@ impl Others {
                 .map_err(|e| EngineError::InvalidValue(e.to_string()))?
                 .weapon
                 .style;
-            let wardrobe = b
-                .rig
-                .garments
-                .as_ref()
-                .map(|d| Wardrobe::new(d, b.rig.model.clone()));
+            let wardrobe = b.rig.wardrobe();
             self.made += 1;
             crate::glog!(
                 "solvane: {} is drawn ({} clips baked in {:.1} s)",

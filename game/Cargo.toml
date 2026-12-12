@@ -25,4 +25,4 @@ image = { version = "0.25", default-features = false, features = ["jpeg"] }
 # Opens the encrypted Mixamo clip pack (ChaCha20-Poly1305; already in the tree through rustls).
 ring = "0.17"
 # Actors' clip library and retargeter (the private Mixamo clips on the MetaHuman), pinned by commit.
-actors-core = { git = "https://github.com/ArndRosemeier/Actors", rev = "331b44aa9e489feebaf9e066e97cb198cdaa0bdf" }
+actors-core = { git = "https://github.com/ArndRosemeier/Actors", rev = "932264ea35d7268774a68c38183bdfce530fc652" }

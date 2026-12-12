@@ -1,0 +1,386 @@
+//! Two levels of detail. A named build or a roll gives a starting point,
+//! and a small set of related controls is always within reach.
+use super::*;
+use crate::physique;
+
+const GROUPS: [(&str, &[&str]); 4] = [
+    (
+        "Shape",
+        &[
+            "face.width",
+            "face.length",
+            "jaw.width",
+            "cheekbones",
+            "cheeks",
+            "face.feminine",
+        ],
+    ),
+    (
+        "Eyes",
+        &[
+            "eyes.size",
+            "eyes.spacing",
+            "eyes.height",
+            "eyes.tilt",
+            "brows.height",
+            "brows.ridge",
+        ],
+    ),
+    (
+        "Profile",
+        &[
+            "nose.width",
+            "nose.length",
+            "nose.bridge",
+            "chin.length",
+            "chin.forward",
+            "forehead.height",
+        ],
+    ),
+    (
+        "Details",
+        &["mouth.width", "lips.fullness", "ears.size", "ears.out"],
+    ),
+];
+
+fn caption(id: &str) -> String {
+    match id {
+        "face.feminine" => "Softness".into(),
+        "chin.forward" => "Chin projection".into(),
+        "ears.out" => "Ear angle".into(),
+        "cheeks" => "Cheek fullness".into(),
+        _ => title_case(id),
+    }
+}
+
+fn swatches(
+    ui: &SkinUi,
+    right: Rect,
+    label: &str,
+    colours: &[String],
+    current: &mut String,
+    y: f32,
+) {
+    ui.label(
+        pos2(right.min.x + 30.0, y + 8.0),
+        Align2::LEFT_CENTER,
+        label,
+        "caption",
+    );
+    let pitch = (226.0 / colours.len().saturating_sub(1).max(1) as f32).min(37.0);
+    for (i, c) in colours.iter().enumerate() {
+        let at = pos2(right.min.x + 104.0 + i as f32 * pitch, y + 8.0);
+        if ui
+            .swatch(
+                (label, i),
+                at,
+                (pitch * 0.425).min(13.0),
+                hex(c),
+                current.eq_ignore_ascii_case(c),
+            )
+            .clicked
+        {
+            current.clone_from(c);
+        }
+    }
+}
+
+fn groom(ui: &SkinUi, base: &Base, right: Rect, kind: &str, current: &mut String, y: f32) -> bool {
+    let mut ids = vec![""];
+    ids.extend(base.pieces(kind).map(|p| p.id.as_str()));
+    if ids.len() == 1 {
+        return false;
+    }
+    let i = ids.iter().position(|id| *id == current).unwrap_or(0);
+    let at = |x| pos2(right.min.x + x, y + 15.0);
+    ui.label(at(30.0), Align2::LEFT_CENTER, &title_case(kind), "caption");
+    let shown = if i == 0 {
+        "None".into()
+    } else {
+        groom_name(ids[i])
+    };
+    ui.label(at(218.0), Align2::CENTER_CENTER, &shown, "value");
+    for (step, x, label) in [(ids.len() - 1, 94.0, "<"), (1, 310.0, ">")] {
+        if ui
+            .button(
+                (kind, label),
+                Rect::from_min_size(pos2(right.min.x + x, y), vec2(30.0, 30.0)),
+                label,
+                ButtonKind::Normal,
+                true,
+            )
+            .clicked
+        {
+            *current = ids[(i + step) % ids.len()].into();
+        }
+    }
+    true
+}
+
+impl State {
+    pub(super) fn framing(&mut self, ui: &SkinUi) {
+        let cx = ui.size().x * 0.5;
+        let mut view = if self.zoom >= 0.68 { 0 } else { 1 };
+        if ui.choice(
+            "framing",
+            Rect::from_min_size(pos2(cx - 127.0, 36.0), vec2(254.0, 40.0)),
+            &["Portrait", "Full figure"],
+            &mut view,
+        ) {
+            self.zoom = if view == 0 { 1.0 } else { 0.0 };
+        }
+        for (x, label, amount) in [(-173.0, "-", -0.16), (135.0, "+", 0.16)] {
+            if ui
+                .button(
+                    ("zoom", label),
+                    Rect::from_min_size(pos2(cx + x, 37.0), vec2(38.0, 38.0)),
+                    label,
+                    ButtonKind::Normal,
+                    true,
+                )
+                .clicked
+            {
+                self.zoom = (self.zoom + amount).clamp(0.0, 1.10);
+            }
+        }
+        ui.label(
+            pos2(cx, 761.0),
+            Align2::CENTER_CENTER,
+            "Drag to turn   ·   Scroll to zoom",
+            "quiet",
+        );
+    }
+
+    pub(super) fn appearance(&mut self, ui: &SkinUi) {
+        let right = Rect::from_min_size(pos2(ui.size().x - 400.0, 40.0), vec2(370.0, 800.0));
+        ui.titled_panel(right, "Appearance");
+        let row = |y| Rect::from_min_size(pos2(right.min.x + 30.0, y), vec2(310.0, 40.0));
+        let button = |i: usize, y| {
+            Rect::from_min_size(
+                pos2(right.min.x + 30.0 + 160.0 * i as f32, y),
+                vec2(150.0, 36.0),
+            )
+        };
+        if ui.choice(
+            "appearance",
+            row(92.0),
+            &["Face", "Body"],
+            &mut self.section,
+        ) {
+            self.zoom = if self.section == 0 { 1.0 } else { 0.0 };
+        }
+        let base = self.base(&self.draft.people, self.draft.look.body);
+        if self.section == 0 {
+            ui.choice(
+                "features",
+                row(144.0),
+                &GROUPS.map(|g| g.0),
+                &mut self.face_page,
+            );
+            for (i, name) in GROUPS[self.face_page].1.iter().enumerate() {
+                let Some(f) = base.look.face.iter().find(|f| f.slider == *name) else {
+                    continue;
+                };
+                let mut v = self.draft.look.face.get(*name).copied().unwrap_or(f.base);
+                let lo = f.min.min(f.max);
+                let hi = f.min.max(f.max);
+                let k = ((v - lo) / (hi - lo).max(1e-4)).clamp(0.0, 1.0);
+                if ui.slider(
+                    ("face", name),
+                    row(197.0 + i as f32 * 46.0),
+                    &caption(name),
+                    &format!("{}%", (k * 100.0).round() as i32),
+                    &mut v,
+                    lo..=hi,
+                ) {
+                    self.draft.look.face.insert((*name).into(), v);
+                }
+            }
+            if ui
+                .button(
+                    "reset_features",
+                    button(0, 484.0),
+                    "Reset group",
+                    ButtonKind::Normal,
+                    true,
+                )
+                .clicked
+            {
+                for name in GROUPS[self.face_page].1 {
+                    self.draft.look.face.remove(*name);
+                }
+            }
+            if ui
+                .button(
+                    "random_face",
+                    button(1, 484.0),
+                    "Random face",
+                    ButtonKind::Normal,
+                    true,
+                )
+                .clicked
+            {
+                self.previous = Some(self.draft.look.clone());
+                self.random_face();
+            }
+            let look = &mut self.draft.look;
+            let mut skins = base.palette("skin");
+            if let Some(c) = base.look.colours.get("skin") {
+                if !skins.contains(c) {
+                    skins.push(c.clone());
+                }
+            }
+            swatches(ui, right, "Skin", &skins, &mut look.skin_colour, 542.0);
+            let tone = format!("{:+.0}%", look.skin_tone * 100.0);
+            ui.slider(
+                "tone",
+                row(573.0),
+                "Skin tone",
+                &tone,
+                &mut look.skin_tone,
+                -1.0..=1.0,
+            );
+            let people = self.looks.peoples.get(&self.draft.people);
+            if let Some(p) = people {
+                swatches(
+                    ui,
+                    right,
+                    "Eyes",
+                    &p.eye_colours,
+                    &mut look.eye_colour,
+                    632.0,
+                );
+            }
+            let mut y = 666.0;
+            if groom(ui, &base, right, "hair", &mut look.hair, y) {
+                y += 36.0;
+            }
+            if groom(ui, &base, right, "beard", &mut look.beard, y) {
+                y += 36.0;
+            }
+            let colours = hair_colours(&base, people);
+            swatches(ui, right, "Dye", &colours, &mut look.hair_colour, y + 8.0);
+            self.draft.hair_colour = colours
+                .iter()
+                .position(|c| c == &look.hair_colour)
+                .unwrap_or_default();
+        } else {
+            let look = &mut self.draft.look;
+            let [lo, hi] = self.rules.character.races[&self.draft.people].height_m;
+            let height = format!("{:.2} m", look.height_m);
+            ui.slider(
+                "height",
+                row(148.0),
+                "Height",
+                &height,
+                &mut look.height_m,
+                lo..=hi,
+            );
+            ui.label(
+                pos2(right.center().x, 215.0),
+                Align2::CENTER_CENTER,
+                "Build",
+                "caption",
+            );
+            let mut values = physique::weights(look);
+            for (i, (label, preset)) in physique::PRESETS.into_iter().enumerate() {
+                let rect = if i == 0 {
+                    row(234.0)
+                } else {
+                    button((i - 1) % 2, 280.0 + 42.0 * ((i - 1) / 2) as f32)
+                };
+                let kind = if values == preset {
+                    ButtonKind::Primary
+                } else {
+                    ButtonKind::Normal
+                };
+                if ui.button(("build", i), rect, label, kind, true).clicked {
+                    values = preset;
+                }
+            }
+            for (i, word) in ["Shoulders", "Chest", "Waist", "Hips", "Thighs"]
+                .iter()
+                .enumerate()
+            {
+                let text = format!("{:+.0}%", values[i] * 100.0);
+                ui.slider(
+                    ("build_slider", i),
+                    row(378.0 + 51.0 * i as f32),
+                    word,
+                    &text,
+                    &mut values[i],
+                    -1.0..=1.0,
+                );
+            }
+            physique::set(look, values);
+            let card = Rect::from_min_size(pos2(right.min.x + 22.0, 639.0), vec2(326.0, 119.0));
+            ui.card("lore", card, false);
+            if let Some(p) = self.looks.peoples.get(&self.draft.people) {
+                ui.paragraph(card.min + vec2(13.0, 10.0), 300.0, &p.lore, "body");
+            }
+        }
+        if ui
+            .button(
+                "surprise",
+                button(0, 777.0),
+                "Surprise me",
+                ButtonKind::Normal,
+                true,
+            )
+            .clicked
+        {
+            self.previous = Some(self.draft.look.clone());
+            self.surprise();
+        }
+        if ui
+            .button(
+                "undo_surprise",
+                button(1, 777.0),
+                "Undo roll",
+                ButtonKind::Normal,
+                self.previous.is_some(),
+            )
+            .clicked
+        {
+            if let Some(old) = self.previous.take() {
+                self.draft.look = old;
+                self.draft.hair_colour =
+                    hair_colours(&base, self.looks.peoples.get(&self.draft.people))
+                        .iter()
+                        .position(|c| *c == self.draft.look.hair_colour)
+                        .unwrap_or_default();
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn each_feature_has_one_home() {
+        let ids: std::collections::BTreeSet<_> =
+            GROUPS.iter().flat_map(|(_, ids)| ids.iter()).collect();
+        assert_eq!(ids.len(), 22);
+        assert!(GROUPS.iter().all(|(_, ids)| ids.len() <= 6));
+        assert_eq!(
+            GROUPS.iter().map(|(_, ids)| ids.len()).sum::<usize>(),
+            ids.len()
+        );
+    }
+    #[test]
+    fn scripted_builds_use_the_same_presets_as_the_controls() {
+        assert_eq!(
+            Step::preview("elf").unwrap(),
+            Step::Preview("elf".into(), None)
+        );
+        for (name, values) in physique::PRESETS {
+            let shot = format!("dwarf:{}", name.to_lowercase());
+            assert_eq!(
+                Step::preview(&shot).unwrap(),
+                Step::Preview("dwarf".into(), Some(values))
+            );
+        }
+        assert!(Step::preview("elf:missing").is_err());
+    }
+}

@@ -3,7 +3,7 @@
 //! the character on a brass dais in a misty night showroom.
 //!
 //! Composition from the concept views (calibration/front_end/concept): the
-//! character is the hero of every screen, full body in the middle; panels
+//! character is the hero of every screen, portrait or full figure in the middle; panels
 //! stand at the edges and never cover it. Creation: the people as a ring of
 //! crests on the left with body, calling and deity under it; appearance on
 //! the right as sliders with a value word, hair choices and colour swatches;
@@ -13,6 +13,7 @@
 //! [`Rules::deities_of`], [`Rules::new_character`]); this screen only shows
 //! them and answers with a [`CharacterSave`].
 
+mod appearance;
 use crate::character::{self, Base, Dice, PEOPLES};
 use crate::outfit::{Wardrobe, Wear};
 use crate::scrying::{Anchor, Chamber, Homelands};
@@ -95,7 +96,6 @@ struct PeopleLook {
     name: String,
     lore: String,
     hair_colours: Vec<String>,
-    #[allow(dead_code)]
     eye_colours: Vec<String>,
 }
 
@@ -129,6 +129,13 @@ struct Draft {
     hair_colour: usize,
 }
 
+/// The thread returns the reusable dressed body and the current variation.
+struct Fitting {
+    key: String,
+    body: String,
+    result: std::sync::mpsc::Receiver<Result<(Arc<AnimatedModel>, Arc<AnimatedModel>), String>>,
+}
+
 /// The 3D preview: a dais, lamps, mist and the character.
 #[derive(Default)]
 struct Showroom {
@@ -146,8 +153,9 @@ struct Showroom {
     yaw: f32,
     /// Loaded bases dressed in the base outfit, by "people-body".
     cache: BTreeMap<String, Arc<AnimatedModel>>,
-    /// Bases being loaded and dressed on threads, and where they come.
-    dressing: BTreeMap<String, std::sync::mpsc::Receiver<Result<AnimatedModel, String>>>,
+    /// One worker at most, even when a slider or colour changes rapidly.
+    fitting: Option<Fitting>,
+    framing: Option<(f32, f32)>,
     /// The scrying chamber round the dais, and where it stands.
     chamber: Option<Chamber>,
     anchor: Anchor,
@@ -160,15 +168,10 @@ struct Showroom {
 /// A base loaded, its skin given the skin look, dressed in `outfit` (the
 /// people's own garments, fitted by Actors; Engine keeps them over the skin).
 fn dressed_base(base: &Base, outfit: &[String]) -> EngineResult<AnimatedModel> {
-    let mut m = AnimatedModel::load_with(
-        base.dir.join(&base.file),
-        &base.dir,
-        &EngineLimits::default(),
-    )?;
-    for skin in ["skin", "head"] {
-        m.set_look(skin, SurfaceLook::skin());
-    }
+    let mut m = base.model()?;
     if outfit.is_empty() {
+        let count = m.meshes.len();
+        crate::physique::preview(&mut m, count)?;
         return Ok(m);
     }
     let wear: Vec<Wear> = outfit
@@ -178,7 +181,10 @@ fn dressed_base(base: &Base, outfit: &[String]) -> EngineResult<AnimatedModel> {
             colour: None,
         })
         .collect();
-    Wardrobe::new(&base.garments(), Arc::new(m)).dress(&wear)
+    let first = m.meshes.len();
+    let mut model = Wardrobe::new(&base.garments(), Arc::new(m)).dress(&wear)?;
+    crate::physique::preview(&mut model, first)?;
+    Ok(model)
 }
 
 /// Seconds of the glide from the title's camera to the dais.
@@ -194,6 +200,10 @@ struct State {
     list: Vec<Listed>,
     screen: Screen,
     picked: usize,
+    zoom: f32,
+    section: usize,
+    previous: Option<Look>,
+    face_page: usize,
     draft: Draft,
     looks: PeoplesFile,
     /// Garments the figure wears on the dais (the game's base outfit).
@@ -220,11 +230,37 @@ struct State {
 pub enum Step {
     NewCharacter,
     People(String),
+    Preview(String, Option<[f32; 5]>),
     Body(Body),
     Class(String),
     Name(String),
     RandomFace,
     Begin,
+}
+
+impl Step {
+    /// A named portrait or a full-figure preset for the front demo.
+    pub fn preview(input: &str) -> EngineResult<Self> {
+        let (people, preset) = input
+            .trim()
+            .split_once(':')
+            .map_or((input.trim(), None), |(p, b)| (p, Some(b)));
+        if !PEOPLES.contains(&people) {
+            return Err(EngineError::InvalidValue(format!(
+                "unknown preview people {people}"
+            )));
+        }
+        let values = preset
+            .map(|b| {
+                crate::physique::PRESETS
+                    .iter()
+                    .find(|(k, _)| k.eq_ignore_ascii_case(b))
+                    .map(|(_, v)| *v)
+                    .ok_or_else(|| EngineError::InvalidValue(format!("unknown preview build {b}")))
+            })
+            .transpose()?;
+        Ok(Self::Preview(people.into(), values))
+    }
 }
 
 pub struct Front {
@@ -266,31 +302,6 @@ fn hair_colours(base: &Base, people: Option<&PeopleLook>) -> Vec<String> {
     people.map(|p| p.hair_colours.clone()).unwrap_or_default()
 }
 
-/// The face sliders the screen shows (five that change a face most at a
-/// glance); Random face rolls all of them.
-fn shown_sliders(base: &Base) -> Vec<&character::FaceSlider> {
-    const FIRST: [&str; 5] = [
-        "face.width",
-        "jaw.width",
-        "cheekbones",
-        "nose.width",
-        "brows.ridge",
-    ];
-    let mut out: Vec<_> = FIRST
-        .iter()
-        .filter_map(|n| base.look.face.iter().find(|f| f.slider == *n))
-        .collect();
-    for f in &base.look.face {
-        if out.len() >= 5 {
-            break;
-        }
-        if !out.iter().any(|o| o.slider == f.slider) {
-            out.push(f);
-        }
-    }
-    out
-}
-
 fn hex(c: &str) -> Color32 {
     let v = |i: usize| u8::from_str_radix(c.get(i..i + 2).unwrap_or("80"), 16).unwrap_or(128);
     if c.len() >= 7 {
@@ -323,6 +334,10 @@ impl Front {
             list,
             screen,
             picked: 0,
+            zoom: 1.0,
+            section: 0,
+            previous: None,
+            face_page: 0,
             draft: Draft {
                 people: String::new(),
                 body: 0,
@@ -456,6 +471,8 @@ impl Front {
             world.local_fog_mut().remove(f);
         }
         s.dressed = None;
+        s.fitting = None;
+        s.framing = None;
     }
 
     /// "Entering the world": the loading screen goes up (on its own
@@ -513,7 +530,27 @@ impl Front {
         if frame.input.mouse_down(MouseButton::Left) && !over_ui {
             st.show.yaw += frame.input.look_delta(0.35).0;
         }
+        if st.screen == Screen::Create {
+            let scroll = frame.ui.ctx().input(|i| {
+                let middle = i.pointer.hover_pos().is_some_and(|p| {
+                    (p.x - i.screen_rect().center().x).abs() < i.screen_rect().width() * 0.22
+                });
+                if middle {
+                    i.smooth_scroll_delta.y
+                } else {
+                    0.0
+                }
+            });
+            st.zoom = (st.zoom + scroll * 0.0035).clamp(0.0, 1.10);
+        }
         let glide = st.camera(world, frame.time);
+        if let Some(f) = st.show.figure {
+            let gaze = engine::Eyes::new()
+                .look_at(world.camera().eye())
+                .limits(12.0, 9.0)
+                .darts(0.55);
+            world.set_eyes(f, Some(gaze))?;
+        }
         let esc = frame
             .ui
             .ctx()
@@ -566,6 +603,12 @@ impl State {
             let (_, step) = self.script.remove(0);
             match step {
                 Step::NewCharacter => self.screen = Screen::Create,
+                Step::Preview(p, build) => {
+                    self.set_people(&p, self.draft.look.body);
+                    self.section = usize::from(build.is_some());
+                    self.zoom = if build.is_some() { 0.0 } else { 1.0 };
+                    crate::physique::set(&mut self.draft.look, build.unwrap_or_default());
+                }
                 Step::People(p) => {
                     let b = self.draft.look.body;
                     self.set_people(&p, b);
@@ -596,6 +639,8 @@ impl State {
         let [lo, hi] = r.height_m;
         let mid = (lo + hi) * 0.5;
         let base = self.base(people, body);
+        self.face_page = 0;
+        self.previous = None;
         let d = &mut self.draft;
         d.people = people.into();
         d.body = if body == Body::F { 0 } else { 1 };
@@ -613,8 +658,9 @@ impl State {
         let hairs = hair_colours(&base, self.looks.peoples.get(people));
         d.hair_colour = d.hair_colour.min(hairs.len().saturating_sub(1));
         d.look.hair_colour = hairs.get(d.hair_colour).cloned().unwrap_or_default();
-        // The people's own skin first (palette entry 0 is the texture's own).
-        d.look.skin_colour = base.palette("skin").first().cloned().unwrap_or_default();
+        // The native colour can be anywhere in the palette, or unique to this body.
+        d.look.skin_colour = base.look.colours.get("skin").cloned().unwrap_or_default();
+        d.look.skin_tone = 0.0;
         let classes = self
             .rules
             .classes_of(people)
@@ -649,7 +695,9 @@ impl State {
         let base = self.base(&self.draft.people, self.draft.look.body);
         self.draft.look.face_seed = self.dice.roll();
         let mut d = Dice(self.draft.look.face_seed);
+        let shape = crate::physique::weights(&self.draft.look);
         self.draft.look.face = character::random_face(&base, &mut d);
+        crate::physique::set(&mut self.draft.look, shape);
     }
 
     fn begin(&mut self, now: f32) {
@@ -737,8 +785,10 @@ impl State {
             return Ok(());
         };
         let key = format!(
-            "{people}-{}|{}|{}|{}|{}|{:.2}",
+            "{people}-{}|{}|{}|{}|{}|{}|{}|{:.2}",
             look.body.id(),
+            look.eye_colour,
+            look.face_seed,
             look.hair,
             look.beard,
             look.hair_colour,
@@ -749,47 +799,61 @@ impl State {
         if changed && (self.show.figure.is_none() || now - self.show.dressed_at > 0.12) {
             let base = self.base(people, look.body);
             let ck = format!("{people}-{}", look.body.id());
-            // Loading and dressing a base takes a moment: a thread does it, and the
-            // figure changes when it is ready (a verify run waits, for fixed frames).
-            if !self.show.cache.contains_key(&ck) {
-                let verify = std::env::var_os("ENGINE_VERIFY").is_some_and(|v| !v.is_empty());
-                if !self.show.dressing.contains_key(&ck) {
-                    let (tx, rx) = std::sync::mpsc::channel();
-                    let (b, outfit) = (base.clone(), self.base_outfit.clone());
-                    let job = move || {
-                        let _ = tx.send(dressed_base(&b, &outfit).map_err(|e| e.to_string()));
+            if self.show.fitting.is_none() {
+                let (tx, rx) = std::sync::mpsc::channel();
+                let cached = self.show.cache.get(&ck).cloned();
+                let (b, outfit, choice) = (base.clone(), self.base_outfit.clone(), look.clone());
+                let job = move || {
+                    let fit = || -> EngineResult<_> {
+                        let body = match cached {
+                            Some(m) => m,
+                            None => Arc::new(dressed_base(&b, &outfit)?),
+                        };
+                        let mut model = (*body).clone();
+                        character::dress(&mut model, &b, &choice)?;
+                        Ok((body, Arc::new(model)))
                     };
-                    if verify {
-                        job();
-                    } else {
-                        std::thread::Builder::new()
-                            .name("front-dress".into())
-                            .spawn(move || {
-                                engine::parallel::background_thread();
-                                job()
-                            })?;
-                    }
-                    self.show.dressing.insert(ck.clone(), rx);
+                    let _ = tx.send(fit().map_err(|e| e.to_string()));
+                };
+                if ["ENGINE_VERIFY", "ENGINE_SCREENSHOT"]
+                    .iter()
+                    .any(|k| std::env::var_os(k).is_some_and(|s| !s.is_empty()))
+                {
+                    job();
+                } else {
+                    std::thread::Builder::new()
+                        .name("front-dress".into())
+                        .spawn(move || {
+                            engine::parallel::background_thread();
+                            job()
+                        })?;
                 }
-                let got = match self.show.dressing[&ck].try_recv() {
-                    Ok(r) => Some(r),
-                    Err(std::sync::mpsc::TryRecvError::Empty) => None,
-                    Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                        Some(Err("the dressing thread stopped".to_string()))
-                    }
-                };
-                let Some(got) = got else {
-                    return Ok(());
-                };
-                self.show.dressing.remove(&ck);
-                let m = got.map_err(|e| {
-                    EngineError::InvalidValue(format!("dressing the {ck} base failed: {e}"))
-                })?;
-                self.show.cache.insert(ck.clone(), Arc::new(m));
+                self.show.fitting = Some(Fitting {
+                    key: key.clone(),
+                    body: ck.clone(),
+                    result: rx,
+                });
             }
-            let mut model = (*self.show.cache[&ck]).clone();
-            character::dress(&mut model, &base, look)?;
-            let model = Arc::new(model);
+            let fitting = self.show.fitting.as_ref().unwrap();
+            let ready = match fitting.result.try_recv() {
+                Ok(r) => r,
+                Err(std::sync::mpsc::TryRecvError::Empty) => return Ok(()),
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    return Err(EngineError::InvalidValue(
+                        "the dressing thread stopped".into(),
+                    ))
+                }
+            };
+            let fitting = self.show.fitting.take().unwrap();
+            let (body, model) = ready.map_err(|e| {
+                EngineError::InvalidValue(format!("dressing {} failed: {e}", fitting.body))
+            })?;
+            self.show.cache.insert(fitting.body, body);
+            // Never show a stale look over newer choices.
+            if fitting.key != key {
+                return Ok(());
+            }
+            let smile = model.morph_targets.iter().any(|m| m == "smile");
             match self.show.figure {
                 Some(f) if self.show.base.as_ref() == Some(&base) => {
                     world.set_animated_model(f, model)?
@@ -806,11 +870,19 @@ impl State {
                     self.show.figure = Some(f);
                 }
             }
+            if smile {
+                world.set_morph_weight(self.show.figure.unwrap(), "smile", 0.13)?;
+            }
             self.show.base = Some(base);
-            self.show.dressed = Some(key);
+            self.show.dressed = Some(key.clone());
             self.show.dressed_at = now;
         }
-        let (Some(f), Some(base)) = (self.show.figure, self.show.base.clone()) else {
+        // During rapid switching keep the previous figure intact until its
+        // replacement is dressed, including its proportions and animation.
+        if self.show.dressed.as_deref() != Some(key.as_str()) {
+            return Ok(());
+        }
+        let (Some(f), Some(base)) = (self.show.figure, self.show.base.as_ref()) else {
             return Ok(());
         };
         self.show.scale = base.scale(look);
@@ -822,13 +894,19 @@ impl State {
                 .place(Vec3::new(0.0, 0.12, 0.0), self.show.yaw)
                 .with_scale(self.show.scale),
         )?;
-        for (morph, w) in character::face_weights(&base, look) {
+        for (name, w) in crate::physique::KEYS
+            .into_iter()
+            .zip(crate::physique::weights(look))
+        {
+            world.set_morph_weight(f, name, w)?;
+        }
+        for (morph, w) in character::face_weights(base, look) {
             world.set_morph_weight(f, &morph, w)?;
         }
         Ok(())
     }
 
-    /// Chest-height camera that keeps the whole figure in frame, whatever
+    /// Zoom from a full figure to an eye-level portrait, whatever
     /// its height: a fixed distance (the orrery stands behind it), the lens
     /// widening for tall figures. After the title it glides in from the
     /// title's camera, turning from the orrery to the dais. Returns how far
@@ -839,10 +917,19 @@ impl State {
         } else {
             1.8
         };
-        let target_y = 0.12 + h * 0.52;
-        // The figure (and a little air) fills about 80 % of the height.
-        let fov = 2.0 * ((h * 1.05 + 0.6) * 0.5 / (CAM_D - 0.4)).atan().to_degrees();
-        let fov = fov.max(32.0);
+        let goal = if self.screen == Screen::Create {
+            self.zoom
+        } else {
+            0.0
+        };
+        let (last, t) = self.show.framing.unwrap_or((goal, now));
+        let z = goal + (last - goal) * (-10.0 * (now - t).max(0.0)).exp();
+        self.show.framing = Some((z, now));
+        // Keep the eye line just above centre, leaving room for tall grooms.
+        // A fixed aim avoids tying camera motion to the idle animation.
+        let target_y = 0.12 + h * (0.52 + 0.365 * z);
+        let height = h * (1.30 - 0.925 * z);
+        let fov = 2.0 * (height * 0.5 / (CAM_D - 0.12)).atan().to_degrees();
         let a = self.show.anchor;
         let eye = a.p(Vec3::new(0.0, target_y + h * 0.04, CAM_D));
         let target = a.p(Vec3::new(0.0, target_y, 0.0));
@@ -1071,6 +1158,7 @@ impl State {
     fn create_screen(&mut self, ui: &SkinUi, now: f32) {
         let w = ui.size().x;
         let rules = self.rules;
+        self.framing(ui);
         // ---- left: people, body, calling, deity
         let left = Rect::from_min_size(pos2(30.0, 40.0), vec2(370.0, 800.0));
         ui.titled_panel(left, "People");
@@ -1244,235 +1332,7 @@ impl State {
             }
         }
 
-        // ---- right: appearance
-        let right = Rect::from_min_size(pos2(w - 400.0, 40.0), vec2(370.0, 800.0));
-        ui.titled_panel(right, "Appearance");
-        let base = self.base(&self.draft.people, self.draft.look.body);
-        let row = |y: f32| Rect::from_min_size(pos2(right.min.x + 30.0, y), vec2(310.0, 40.0));
-        let mut y = 92.0;
-        let [lo, hi] = rules
-            .character
-            .races
-            .get(&self.draft.people)
-            .map_or([1.5, 2.0], |r| r.height_m);
-        let mut h = self.draft.look.height_m;
-        if ui.slider(
-            "height",
-            row(y),
-            "Height",
-            &format!("{h:.2} m"),
-            &mut h,
-            lo..=hi,
-        ) {
-            self.draft.look.height_m = h;
-        }
-        y += 54.0;
-        for f in shown_sliders(&base) {
-            let mut v = self
-                .draft
-                .look
-                .face
-                .get(&f.slider)
-                .copied()
-                .unwrap_or(f.base);
-            let k = ((v - f.min) / (f.max - f.min).max(1e-4)).clamp(0.0, 1.0);
-            let word =
-                ["Much less", "Less", "Even", "More", "Much more"][(k * 4.0).round() as usize];
-            if ui.slider(
-                ("face", f.slider.as_str()),
-                row(y),
-                &title_case(&f.slider),
-                word,
-                &mut v,
-                f.min.min(f.max)..=f.max.max(f.min),
-            ) {
-                self.draft.look.face.insert(f.slider.clone(), v);
-            }
-            y += 54.0;
-        }
-        // Skin: the people's palette, when its base has one.
-        let skins = base.palette("skin");
-        if !skins.is_empty() {
-            ui.label(
-                pos2(right.min.x + 30.0, y + 8.0),
-                Align2::LEFT_CENTER,
-                "Skin",
-                "caption",
-            );
-            for (i, c) in skins.iter().enumerate().take(7) {
-                let at = pos2(right.min.x + 110.0 + i as f32 * 34.0, y + 8.0);
-                if ui
-                    .swatch(
-                        ("skin", i),
-                        at,
-                        12.0,
-                        hex(c),
-                        self.draft.look.skin_colour == *c,
-                    )
-                    .clicked
-                {
-                    self.draft.look.skin_colour = c.clone();
-                }
-            }
-            y += 36.0;
-        }
-        let mut tone = self.draft.look.skin_tone;
-        let word = if tone < -0.35 {
-            "Darker"
-        } else if tone > 0.35 {
-            "Lighter"
-        } else {
-            "Native"
-        };
-        if ui.slider("tone", row(y), "Skin tone", word, &mut tone, -1.0..=1.0) {
-            self.draft.look.skin_tone = tone;
-        }
-        y += 58.0;
-        // Hair and beard: step through the base's pieces.
-        for (kind, label) in [("hair", "Hair"), ("beard", "Beard")] {
-            let pieces: Vec<String> = base.pieces(kind).map(|p| p.id.clone()).collect();
-            if pieces.is_empty() {
-                continue;
-            }
-            let mut opts = vec![String::new()];
-            opts.extend(pieces);
-            let now_id = if kind == "hair" {
-                &self.draft.look.hair
-            } else {
-                &self.draft.look.beard
-            };
-            let i = opts.iter().position(|o| o == now_id).unwrap_or(0);
-            ui.label(
-                pos2(right.min.x + 30.0, y + 10.0),
-                Align2::LEFT_CENTER,
-                label,
-                "caption",
-            );
-            let shown = if opts[i].is_empty() {
-                "None".to_string()
-            } else {
-                groom_name(&opts[i])
-            };
-            ui.label(
-                pos2(right.center().x + 30.0, y + 10.0),
-                Align2::CENTER_CENTER,
-                &shown,
-                "value",
-            );
-            let step = |d: i32| ((i as i32 + d).rem_euclid(opts.len() as i32)) as usize;
-            let mut to = None;
-            if ui
-                .button(
-                    (kind, "prev"),
-                    Rect::from_min_size(pos2(right.min.x + 120.0, y - 4.0), vec2(30.0, 28.0)),
-                    "<",
-                    ButtonKind::Normal,
-                    true,
-                )
-                .clicked
-            {
-                to = Some(step(-1));
-            }
-            if ui
-                .button(
-                    (kind, "next"),
-                    Rect::from_min_size(pos2(right.max.x - 60.0, y - 4.0), vec2(30.0, 28.0)),
-                    ">",
-                    ButtonKind::Normal,
-                    true,
-                )
-                .clicked
-            {
-                to = Some(step(1));
-            }
-            if let Some(j) = to {
-                let v = opts[j].clone();
-                if kind == "hair" {
-                    self.draft.look.hair = v;
-                } else {
-                    self.draft.look.beard = v;
-                }
-            }
-            y += 44.0;
-        }
-        ui.label(
-            pos2(right.center().x, y),
-            Align2::CENTER_TOP,
-            "Hair colour",
-            "caption",
-        );
-        let colours = hair_colours(&base, self.looks.peoples.get(&self.draft.people));
-        for (i, c) in colours.iter().enumerate().take(6) {
-            let at = pos2(right.min.x + 50.0 + i as f32 * 54.0, y + 42.0);
-            if ui
-                .swatch(
-                    ("hair_colour", i),
-                    at,
-                    16.0,
-                    hex(c),
-                    self.draft.hair_colour == i,
-                )
-                .clicked
-            {
-                self.draft.hair_colour = i;
-                self.draft.look.hair_colour = c.clone();
-            }
-        }
-        y += 80.0;
-        if ui
-            .button(
-                "random_face",
-                Rect::from_min_size(pos2(right.min.x + 30.0, y), vec2(150.0, 40.0)),
-                "Random face",
-                ButtonKind::Normal,
-                true,
-            )
-            .clicked
-        {
-            self.random_face();
-        }
-        if ui
-            .button(
-                "surprise",
-                Rect::from_min_size(pos2(right.max.x - 180.0, y), vec2(150.0, 40.0)),
-                "Surprise me",
-                ButtonKind::Normal,
-                true,
-            )
-            .clicked
-        {
-            self.surprise();
-        }
-        y += 58.0;
-        let lore = self
-            .looks
-            .peoples
-            .get(&self.draft.people)
-            .map_or(String::new(), |p| p.lore.clone());
-        let role = self
-            .looks
-            .classes
-            .get(&self.draft.class)
-            .map_or(String::new(), |c| c.role.clone());
-        let card = Rect::from_min_max(
-            pos2(right.min.x + 18.0, y),
-            pos2(right.max.x - 18.0, right.max.y - 18.0),
-        );
-        if card.height() > 60.0 {
-            ui.card("lore", card, false);
-            let hgt = ui.paragraph(
-                card.min + vec2(14.0, 12.0),
-                card.width() - 28.0,
-                &lore,
-                "body",
-            );
-            ui.paragraph(
-                card.min + vec2(14.0, 22.0 + hgt),
-                card.width() - 28.0,
-                &format!("{}: {role}", title_case(&self.draft.class)),
-                "quiet",
-            );
-        }
+        self.appearance(ui);
 
         // ---- bottom: name, back, begin
         let cx = w * 0.5;
@@ -1533,6 +1393,10 @@ impl State {
         let mut d = Dice(self.draft.look.face_seed ^ 0xabcdef);
         self.draft.look.height_m = lo + (hi - lo) * (0.2 + 0.6 * d.unit());
         self.draft.look.skin_tone = (d.unit() - 0.5) * 0.8;
+        crate::physique::set(
+            &mut self.draft.look,
+            std::array::from_fn(|_| d.normal() * 0.36),
+        );
         let hairs: Vec<String> = base.pieces("hair").map(|h| h.id.clone()).collect();
         if let Some(h) = d.pick(&hairs) {
             self.draft.look.hair = h.clone();
@@ -1550,6 +1414,14 @@ impl State {
             .get(self.draft.hair_colour)
             .cloned()
             .unwrap_or_default();
+        if let Some(c) = self
+            .looks
+            .peoples
+            .get(&self.draft.people)
+            .and_then(|p| d.pick(&p.eye_colours))
+        {
+            self.draft.look.eye_colour = c.clone();
+        }
         if let Some(c) = d.pick(&base.palette("skin")) {
             self.draft.look.skin_colour = c.clone();
         }

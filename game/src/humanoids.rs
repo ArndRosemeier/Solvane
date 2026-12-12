@@ -474,12 +474,7 @@ fn build(
     for ((people, _), plans) in groups {
         let body = plans[0].body;
         let base = Base::find(&root, &people, body).map_err(|e| e.to_string())?;
-        let mut model = AnimatedModel::load_with(
-            base.dir.join(&base.file),
-            &base.dir,
-            &EngineLimits::default(),
-        )
-        .map_err(|e| e.to_string())?;
+        let mut model = base.model().map_err(|e| e.to_string())?;
         let mut clips: BTreeSet<String> = spec.life.values().cloned().collect();
         for p in &plans {
             let c = style_clips(spec.creatures[&p.creature].style)?;
@@ -500,12 +495,6 @@ fn build(
             let mut m = wardrobe.dress(&wear).map_err(|e| e.to_string())?;
             let look = crate::townsfolk::rolled_look(&base, body, p.seed, None);
             character::dress(&mut m, &base, &look).map_err(|e| e.to_string())?;
-            for skin in ["skin", "head"] {
-                m.set_look(skin, SurfaceLook::skin());
-            }
-            for hair in ["hair", "eyelashes", "eyebrows", "beard", "lashes"] {
-                m.set_look(hair, SurfaceLook::hair());
-            }
             let clips = style_clips(k.style)?;
             let hit_s = m
                 .find_clip(&clips.attack)

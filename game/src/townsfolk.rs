@@ -534,9 +534,7 @@ fn build(
             .collect();
         clips.remove("idle");
         let base = Base::find(&root, &people, body).map_err(|e| e.to_string())?;
-        let path = base.dir.join(&base.file);
-        let mut model = AnimatedModel::load_with(&path, &base.dir, &EngineLimits::default())
-            .map_err(|e| e.to_string())?;
+        let mut model = base.model().map_err(|e| e.to_string())?;
         bake_poses(&mut model, &assets, &clips)?;
         let mut wardrobe = Wardrobe::new(&base.garments(), Arc::new(model));
         for p in mine {

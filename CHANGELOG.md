@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.294 (2026-12-12)
+- **Character creation** now opens on a portrait. Switch between Face and Body, turn with a drag and zoom with the wheel or the on-screen controls. Four groups expose all 22 face sliders, with a reset for each group. Choose eye colour, use the whole hair and skin palettes, or undo a roll.
+- **Five builds** give a starting point for adjusting shoulders, chest, waist, hips and thighs independently of height. Clothes and armour follow the build, including on co-op characters. Existing saves keep their proportions.
+- **Avatar materials** add local complexion colour, softer highlights, round or slit irises, groom shading and woven, leather and metal finishes. Each people has its own tunic colours.
+
 ## 0.293 (2026-12-11)
 - **How test runs steer a character, written down** (Arnd, for Codex): `docs/TESTING.md`, linked from `AGENTS.md`. The intents a test sends and `Host::put_player`, every `SOLVANE_DEMO` script, start places and camera switches, how to write a new scripted check, verify runs and `report.json`, `hitch.log` and the game log, the cheat menu, and the rules for runs on Arnd's PCs (worktrees, lock files, two runs at most, muted).
 
