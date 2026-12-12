@@ -11,7 +11,7 @@ Systems pass 3 (0.024). Fills CMB-22, AI-08, AI-10, AI-11 and AI-12 from [`GAPS.
 
 ## Families (AI-08, AI-10)
 
-Eight families existed since 0.007 (humanoid, humanoid caster, beast, skeleton, spectral, construct, dragonkin, giant). Pass 3 adds 22 so that every creature the bible names has a home. 0.329 splits boars from bears, scorpions from spiders and gives crabs and crickets their own `crawler` family, so each drops a fitting trophy (`rules/tests/kinds.rs`). Health and damage are factors on the Standard curves.
+Eight families existed since 0.007 (humanoid, humanoid caster, beast, skeleton, spectral, construct, dragonkin, giant). Pass 3 adds 22 so that every creature the bible names has a home. 0.331 splits boars from bears, scorpions from spiders and gives crabs and crickets their own `crawler` family, so each drops a fitting trophy (`rules/tests/kinds.rs`). Health and damage are factors on the Standard curves.
 
 | Id | Name | HP / dmg | Abilities | Immune | Weak to |
 | --- | --- | --- | --- | --- | --- |
