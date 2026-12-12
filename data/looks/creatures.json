@@ -275,6 +275,7 @@
     "sun_bleached_skeleton": { "models": ["creature_risen_skeleton_bleached"] },
     "goblin_scavenger": { "models": ["creature_goblin_scavenger"] },
     "goblin_scrap_crew": { "models": ["creature_goblin_scavenger"] },
+    "restless_bones": { "models": ["creature_risen_skeleton", "creature_risen_skeleton_bog", "creature_risen_skeleton_bleached"] },
     "forest_sprite": { "models": ["creature_forest_sprite"] },
     "snapping_turtle": { "models": ["creature_snapping_turtle"] },
     "grave_wisp": { "models": ["creature_grave_wisp"] },

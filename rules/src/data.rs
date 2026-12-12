@@ -1139,10 +1139,38 @@ pub struct PetDef {
 #[serde(deny_unknown_fields)]
 pub struct MobsFile {
     pub curves: MobCurves,
+    /// Mobs of the first levels are softer: their players wear plain gear.
+    pub fledgling: Fledgling,
     pub ranks: BTreeMap<Rank, RankDef>,
     pub families: Vec<FamilyDef>,
     pub pets: Vec<PetDef>,
     pub pet_rules: PetRules,
+}
+
+/// The first levels' mobs (Arnd, 2026-12-12: characters start with only a weapon
+/// and plain gear has no bonuses). At level 1 a mob's health and damage are
+/// `hp` and `damage` of the curves'; the factors rise evenly to 1 at `until`.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Fledgling {
+    pub note: String,
+    pub until: u32,
+    pub hp: f32,
+    pub damage: f32,
+}
+
+impl Fledgling {
+    /// (health, damage) factors for a mob of `level`.
+    pub fn at(&self, level: u32) -> (f32, f32) {
+        if level >= self.until || self.until <= 1 {
+            return (1.0, 1.0);
+        }
+        let t = (level.max(1) - 1) as f32 / (self.until - 1) as f32;
+        (
+            self.hp + (1.0 - self.hp) * t,
+            self.damage + (1.0 - self.damage) * t,
+        )
+    }
 }
 
 /// What every pet obeys (CLS-05, CLS-06). Numbers per pet are on `PetDef`.

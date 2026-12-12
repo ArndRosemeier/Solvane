@@ -367,6 +367,26 @@ impl Inventory {
         Ok(inv)
     }
 
+    /// A new character's things: only its plain starting weapon
+    /// (`Rules::starting_weapon`), worn.
+    pub fn new_character(
+        rules: &Rules,
+        owner: Owner,
+        id_base: u64,
+        seed: u64,
+    ) -> Result<Self, LoadError> {
+        let mut inv = Inventory::new(rules, owner, id_base);
+        let (slot, item) = rules.starting_weapon(&inv.owner.class, seed)?;
+        let id = inv.new_id();
+        inv.worn[paperdoll_index(slot) as usize] = Some(Stack {
+            id,
+            thing: Thing::Gear(Box::new(item)),
+            count: 1,
+            durability: rules.items.durability.max,
+        });
+        Ok(inv)
+    }
+
     fn new_id(&mut self) -> ItemId {
         self.next += 1;
         ItemId(self.id_base + self.next)

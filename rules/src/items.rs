@@ -373,7 +373,24 @@ pub struct ItemsFile {
     pub tack: TackDef,
     pub durability: Durability,
     pub class_use: BTreeMap<String, ClassUse>,
+    /// The plain gear of the first levels: no bonuses, only damage or armour.
+    pub mundane: Mundane,
     pub bases: Vec<BaseDef>,
+}
+
+/// Very low level gear is plain (Arnd, 2026-12-12): a weapon has its damage and
+/// a piece of armour its armour, nothing more.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Mundane {
+    pub note: String,
+    /// Common items up to this item level carry no stat lines.
+    pub max_ilvl: u32,
+    /// Random drops from mobs up to this level are always Common (bosses'
+    /// seeded items are not random drops).
+    pub max_mob_level: u32,
+    /// Those mobs drop items this many times as often (plain gear to hunt for).
+    pub item_mult: f32,
 }
 
 // ---------------------------------------------------------------------------
@@ -531,6 +548,7 @@ pub struct LootFile {
     pub mob_families: BTreeMap<String, FamilyLoot>,
     /// A trophy's vendor value as a share of the mob's coin curve.
     pub trophy_value: f32,
+    pub trophy_note: String,
     pub seeded: SeededRules,
     /// How co-op loot is shared. Only `personal` exists.
     pub co_op: String,

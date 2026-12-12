@@ -67,7 +67,7 @@ use solvane_game::title::{Title, TitleOut};
 use solvane_game::top_bar::{self, TopBar, Window};
 use solvane_game::townsfolk::{Folk, FolkSpec};
 use solvane_game::wildlife::Wildlife;
-use solvane_game::world_map::{Charting, MapUi, MapView};
+use solvane_game::world_map::{Charting, MapPerson, MapUi, MapView, Role as MapRole};
 use solvane_game::{item_view, land, view};
 use solvane_rules::bars;
 use solvane_rules::fight::{Cause, FightEvent};
@@ -358,6 +358,7 @@ fn combat_intents(
 struct Blows<'a> {
     host: &'a Host,
     fx: &'a SpellFx,
+    rifts: &'a Rifts,
     swing: BTreeMap<UnitId, f32>,
 }
 
@@ -375,7 +376,8 @@ impl Timing for Blows<'_> {
             .abilities
             .iter()
             .find(|a| a.id == ability);
-        if let Some(s) = a.and_then(|a| self.fx.travel_s(self.host.fight(), unit, a, distance_m)) {
+        let flight_m = self.rifts.flight_distance(unit, ability, distance_m);
+        if let Some(s) = a.and_then(|a| self.fx.travel_s(self.host.fight(), unit, a, flight_m)) {
             return s.min(2.5);
         }
         match a {
@@ -4409,6 +4411,7 @@ fn prepare_play(
             &Blows {
                 host: &host,
                 fx: &spell_fx,
+                rifts: &rifts,
                 swing: swing_times,
             },
         );
@@ -4524,11 +4527,10 @@ fn prepare_play(
                 }
                 Event::Fight(fe) => {
                     let played = spell_fx.played;
-                    spell_fx.on_event(world, fe, &bodies, host.fight());
+                    spell_fx.on_event(world, fe, &bodies, host.fight(), &mut rifts, now);
                     if let Some(review) = &mut spells {
                         review.event(world, fe, spell_fx.played > played);
                     }
-                    rifts.on_event(fe, host.fight(), &spell_fx.table, now);
                     bard_music.on_event(fe);
                     wildlife.on_fight_event(world, fe)?;
                     match fe {
@@ -4727,7 +4729,7 @@ fn prepare_play(
             }
         }
 
-        rifts.update(world, &bodies, now)?;
+        rifts.update(world, now)?;
         parts.mark(world, "events, effects, music");
         // 5. Camera and HUD (the inventory screen turns the camera to face the player).
         if let (Some(w), Some(l), Some(inv)) = (
@@ -5142,15 +5144,19 @@ fn prepare_play(
                 .map(|m| [m.feet[0], m.feet[2]])
                 .filter(|f| (f[0] - feet.x).hypot(f[1] - feet.z) < 520.0)
                 .collect();
-            let givers: Vec<([f32; 2], &str)> = folk
-                .givers()
-                .iter()
+            let people: Vec<MapPerson> = (folk.givers().iter())
                 .filter(|g| (g.feet.x - feet.x).hypot(g.feet.z - feet.z) < 520.0)
-                .map(|g| ([g.feet.x, g.feet.z], g.name.as_str()))
+                .filter_map(|g| {
+                    Some(MapPerson {
+                        at: [g.feet.x, g.feet.z],
+                        name: g.name.as_str(),
+                        role: MapRole::of(&quest_book, &g.id)?,
+                    })
+                })
                 .collect();
             let walk = view::hud(&host, who);
             let mv = MapView {
-                givers: &givers,
+                people: &people,
                 me: [feet.x, feet.z],
                 yaw_deg: drawn_yaw,
                 party: &party,

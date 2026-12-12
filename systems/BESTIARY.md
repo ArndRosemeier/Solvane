@@ -11,16 +11,19 @@ Systems pass 3 (0.024). Fills CMB-22, AI-08, AI-10, AI-11 and AI-12 from [`GAPS.
 
 ## Families (AI-08, AI-10)
 
-Eight families existed since 0.007 (humanoid, humanoid caster, beast, skeleton, spectral, construct, dragonkin, giant). Pass 3 adds 22 so that every creature the bible names has a home. Health and damage are factors on the Standard curves.
+Eight families existed since 0.007 (humanoid, humanoid caster, beast, skeleton, spectral, construct, dragonkin, giant). Pass 3 adds 22 so that every creature the bible names has a home. 0.331 splits boars from bears, scorpions from spiders and gives crabs and crickets their own `crawler` family, so each drops a fitting trophy (`rules/tests/kinds.rs`). Health and damage are factors on the Standard curves.
 
 | Id | Name | HP / dmg | Abilities | Immune | Weak to |
 | --- | --- | --- | --- | --- | --- |
 | `gnoll` | Gnoll | 0.95 / 1 | Hamstring Bite (12s cd) | – | – |
-| `ursine` | Bear or boar | 1.15 / 1.05 | Maul (1.5s cast, 18s cd) | – | – |
+| `ursine` | Bear | 1.15 / 1.05 | Maul (1.5s cast, 18s cd) | – | – |
+| `boar` | Boar | 1.15 / 1.05 | Tusk Gore (1.5s cast, 18s cd) | – | – |
 | `feline` | Great cat | 0.8 / 1.15 | Pounce (30s cd) | – | – |
 | `reptile` | Marsh reptile | 1.1 / 1 | Death Roll (1.5s cast, 20s cd) | – | – |
 | `basilisk` | Basilisk | 1.2 / 0.95 | Petrifying Gaze (2.5s cast, 25s cd) | – | – |
 | `spider` | Giant spider | 0.85 / 1 | Paralytic Bite (8s cd); Web-Snare (25s cd) | – | – |
+| `scorpion` | Giant scorpion | 0.9 / 1 | Venom Sting (8s cd); Pincer Grip (20s cd) | – | – |
+| `crawler` | Crab or crawling bug | 0.85 / 1 | Snap (10s cd) | – | – |
 | `fungal` | Myconid | 1 / 0.85 | Confusion Spores (2s cast, 22s cd); Fungal Ring (2s cast, 30s cd) | – | fire ×1.25 |
 | `treant` | Corrupted treant | 1.45 / 1.1 | Entangling Roots (20s cd) | – | fire ×1.3, slash ×1.15 |
 | `ooze` | Ooze | 1.3 / 0.8 | caustic body (passive) | mez, charm, fear | fire ×1.2, cold ×1.2, blunt ×0.75, pierce ×0.75 |
