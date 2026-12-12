@@ -63,7 +63,15 @@ impl Host {
                 people: save.people.clone(),
                 look: save.look.clone(),
             });
+            if let Some(b) = &save.bind {
+                p.home = b.feet;
+            }
+            p.kit.gravestone = save.gravestone.clone();
+            p.kit.untrained = save.untrained.clone();
         }
+        // A stone left in another world is recalled; one here keeps the echo.
+        self.recall_foreign_stone(who);
+        self.refit(who);
         Ok(who)
     }
 
@@ -91,6 +99,14 @@ impl Host {
         out.gm = p.kit.gm;
         out.augments = p.kit.augments.clone();
         out.bars = p.kit.bars.clone();
+        out.gravestone = p.kit.gravestone.clone();
+        out.untrained = p.kit.untrained.clone();
+        out.bind = Some(Whereabouts {
+            world: world.into(),
+            map: map.into(),
+            feet: p.home,
+            yaw_deg: p.yaw_deg,
+        });
         // A dead player is saved where they get up.
         let feet = if p.dead_since.is_some() {
             p.home

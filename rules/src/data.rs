@@ -609,6 +609,21 @@ pub struct Effects {
     /// An on/off power: used while the user holds every toggle status it puts
     /// on the user, it takes them off instead of putting them on again.
     pub switch: bool,
+    /// Raises a fallen player (the world carries it out: the fight only
+    /// casts it).
+    pub resurrect: Option<ResurrectFx>,
+}
+
+/// A resurrection: a fallen player within `range` metres who has not yet
+/// released gets up where they lie, their gravestone recovered; the spell
+/// takes `debt_back` of their Ashen XP Debt away (`death.json` recovery).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ResurrectFx {
+    pub range: f32,
+    pub debt_back: f32,
+    /// Share of health they get up with.
+    pub health: f32,
 }
 
 /// Which travel network a node belongs to (`world.json` `travel`).

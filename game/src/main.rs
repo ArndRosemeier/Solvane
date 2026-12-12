@@ -1724,12 +1724,19 @@ fn prepare_play(
     // SOLVANE_DEMO=trade: before a vendor, open the wares, buy, sell, buy back (trade_check.rs).
     let trade_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "trade");
     let mut trade_check = solvane_game::trade_check::TradeCheck::default();
+    // SOLVANE_DEMO=services: innkeeper, grave-keeper, banker, hall master (services_check.rs).
+    let services_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "services");
+    let mut services_check = solvane_game::services_check::ServicesCheck::default();
     // SOLVANE_DEMO=tree or fence: walk at the nearest trunk or fence (solids_check.rs).
     // Times the player was found inside a solid and put beside it.
     let mut stepped_out = 0u32;
     let mut solids_check =
         solvane_game::solids_check::SolidsCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
     let solids_demo = solids_check.is_some();
+    // SOLVANE_DEMO=death: fall, release, walk back to the stone (death_check.rs).
+    let mut death_check =
+        solvane_game::death_check::DeathCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
+    let death_demo = death_check.is_some();
     // SOLVANE_DEMO=swim: walk into deep water, swim, dive, come back (swim_check.rs).
     let mut swim_check =
         solvane_game::swim_check::SwimCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
@@ -1817,6 +1824,10 @@ fn prepare_play(
             .map(|p| (p.id.clone(), p.name.clone()))
             .collect(),
     )?;
+    // Death: the fallen player's panel and the gravestones in the world
+    // (death_ui.rs, gravestone.rs; the rules in host_death.rs).
+    let death_ui = solvane_game::death_ui::DeathUi::new(&root().join("ui"))?;
+    let mut gravestones = solvane_game::gravestone::Gravestones::default();
     // The Wonders of Veridia book (U, wonders_ui.rs).
     let mut wonders_ui = solvane_game::wonders_ui::WondersUi::new(
         &root().join("ui"),
@@ -2121,6 +2132,12 @@ fn prepare_play(
         );
         start.yaw_deg = p.yaw_deg;
     }
+    // Gravestones remember whose world they stand in (host_death.rs).
+    host.set_world(format!(
+        "{}@{}",
+        front::WORLD,
+        character.as_ref().map_or("Lorenzo", |c| c.name.as_str())
+    ));
     let who = match &character {
         // A guest's player arrives with the host's world.
         _ if joining => PlayerId(0),
@@ -2141,6 +2158,10 @@ fn prepare_play(
         }
         None => host.join("Lorenzo", feet0.to_array(), start.yaw_deg),
     };
+    // This machine's Heirloom Chest, for its own player only (host_bank.rs).
+    if character.is_some() && !joining {
+        host.set_heirloom(who, saves.load_heirloom().map_err(|e| bad(e.0))?);
+    }
     if character.is_some() && !joining {
         let laid = host.restore_world(&world_save);
         solvane_game::glog!(
@@ -2292,6 +2313,11 @@ fn prepare_play(
     let mut inv_ui = InventoryUi::new(&root().join("ui"), item_looks.clone())?;
     // Vendors' trading window (trade_ui.rs): the talk key by a vendor opens it.
     let mut trade_ui = solvane_game::trade_ui::TradeUi::new(&root().join("ui"), item_looks.clone())?;
+    // Innkeepers' and grave-keepers' window (service_ui.rs): the talk key by them opens it.
+    let mut service_ui = solvane_game::service_ui::ServiceUi::new(&root().join("ui"))?;
+    let bank_book = quest_book.clone();
+    let is_banker =
+        move |id: &str| bank_book.person(id).is_some_and(|p| p.serves.as_deref() == Some("banker"));
     // The world map (M) and the minimap: the land as far as the character
     // has charted it (systems/MAP.md). SOLVANE_MAP=open opens the map at
     // the start (shots), =<zoom> opens it that close (1..6).
@@ -3062,6 +3088,16 @@ fn prepare_play(
         if shut_trade {
             trade_ui.close();
         }
+        // And a service person's window.
+        let shut_service = esc
+            && !shut_loot
+            && !shut_trade
+            && (service_ui.open().is_some() || trade_ui.bank_open().is_some());
+        if shut_service {
+            service_ui.close();
+            trade_ui.close_bank();
+        }
+        let shut_trade = shut_trade || shut_service;
         // And a trade with another player (calls it off).
         let shut_exchange =
             esc && !shut_loot && !shut_trade && host.exchange(who).is_some();
@@ -3114,6 +3150,7 @@ fn prepare_play(
                 && !quest_demo
                 && !watch_demo
                 && !trade_demo
+                && !services_demo
                 && !aug_demo
                 && !bars_demo
                 && !inn_demo
@@ -3121,6 +3158,7 @@ fn prepare_play(
                 && !solids_demo
                 && !swim_demo
                 && !climb_demo
+                && !death_demo
             {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
                     let at = v
@@ -3323,6 +3361,25 @@ fn prepare_play(
                 inv_ui.open = false;
                 quest_ui.close_talk();
             }
+            // By an innkeeper or a grave-keeper, their services.
+            let service_near = (talk_near.as_deref())
+                .filter(|id| quest_book.person(id).is_some_and(|p| p.serves.is_some()))
+                .filter(|id| !is_banker(id));
+            // By a banker, the vaults.
+            let banker_near = (talk_near.as_deref()).filter(|id| is_banker(id));
+            if trade_ui.bank_keys(&frame.input, frame.ui.ctx(), banker_near, keys.get(Action::Talk))
+                && trade_ui.bank_open().is_some()
+            {
+                quest_ui.close_talk();
+                service_ui.close();
+            }
+            if service_ui.keys(&frame.input, frame.ui.ctx(), service_near, keys.get(Action::Talk))
+                && service_ui.open().is_some()
+            {
+                inv_ui.open = false;
+                trade_ui.close();
+                quest_ui.close_talk();
+            }
             // By another player (and no townsperson), the talk key asks them to trade.
             let player_near = talk_near
                 .is_none()
@@ -3337,7 +3394,8 @@ fn prepare_play(
             ) {
                 session.act(&mut host, who, i);
             }
-            let speak_near = talk_near.as_deref().filter(|_| vendor_near.is_none() || talking);
+            let speak_near = (talk_near.as_deref())
+                .filter(|_| (vendor_near.is_none() && service_near.is_none() && banker_near.is_none()) || talking);
             wonders_ui.keys(&frame.input, frame.ui.ctx(), keys.get(Action::Wonders));
             for i in quest_ui.keys(
                 &frame.input,
@@ -4087,6 +4145,9 @@ fn prepare_play(
             if let Some(c) = swim_check.as_mut() {
                 c.saw(&e.event, who);
             }
+            if let Some(c) = death_check.as_mut() {
+                c.saw(&e.event, who);
+            }
             doorways.on_event(world, &e.event, now)?;
             quest_ui.on_event(&e.event, who, &quest_book, now);
             trade_ui.on_event(&e.event, who, now);
@@ -4099,6 +4160,13 @@ fn prepare_play(
                 combat_hud.say(line, style);
             }
             trade_check.saw(&e.event, who);
+            services_check.saw(&e.event, who);
+            // A room at an inn, rented alone: the night passes.
+            if let Event::Served { who: w, morning: true, .. } = &e.event {
+                if *w == who && !session.active() {
+                    clock_s = SkyClock::next_hour(&rules.world, clock_s, rules.services.room.wake_hour as f64);
+                }
+            }
             if let Some(p) = host.player(who) {
                 aug_ui.on_event(&e.event, who, &p.inventory.owner.class, now);
                 let sheet = host.fight().unit(p.unit).sheet();
@@ -5001,6 +5069,12 @@ fn prepare_play(
             }
             c.check(world);
         }
+        if let Some(c) = death_check.as_mut() {
+            for i in c.step(&mut host, who, feet, now) {
+                host.apply_intent(who, i);
+            }
+            c.check(world);
+        }
         if let Some(c) = solids_check.as_mut() {
             let ground = |x: f32, z: f32| continent.height(x, z);
             for i in c.step(world, &mut host, who, feet, &ground, now) {
@@ -5305,15 +5379,75 @@ fn prepare_play(
                 trade_ui.exchange_hint(frame, &a.name);
             }
         }
+        // A service person's window: shut out of reach (or dead), else their desk.
+        let service_near = (talk_near.as_deref())
+            .filter(|id| quest_book.person(id).is_some_and(|p| p.serves.is_some()))
+            .map(str::to_string);
+        // A banker's vaults: shut out of reach, else drawn.
+        let banker_near = service_near.clone().filter(|id| is_banker(id));
+        let service_near = service_near.filter(|id| !is_banker(id));
+        if let Some(b) = trade_ui.bank_open().map(str::to_string) {
+            match (host.bank_counter(who, &b), item_view::bank(&host, who, &b)) {
+                (Ok(_), Some(bv)) => {
+                    inv_ui.open = false;
+                    world.report("bank cells", bv.vault.len());
+                    for i in trade_ui.draw_bank(frame, &bv) {
+                        session.act(&mut host, who, i);
+                    }
+                }
+                (Err(why), _) => {
+                    trade_ui.close_bank();
+                    combat_hud.say(why, view::Tone::Quiet.style());
+                }
+                (Ok(_), None) => trade_ui.close_bank(),
+            }
+        } else if let (Some(b), false, None) = (banker_near.as_deref(), inv_ui.open, &exchange) {
+            if let Some(p) = quest_book.person(b) {
+                trade_ui.bank_hint(frame, &p.name);
+            }
+        }
+        if let Some(v) = service_ui.open().map(str::to_string) {
+            match host.desk(who, &v) {
+                Err(why) => {
+                    service_ui.close();
+                    combat_hud.say(why, view::Tone::Quiet.style());
+                }
+                Ok(desk) => {
+                    world.report("service offers", desk.offers.len());
+                    if let Some(i) = service_ui.draw(frame, &desk) {
+                        session.act(&mut host, who, i);
+                    }
+                }
+            }
+        } else if let (Some(v), false, None, None) =
+            (service_near.as_deref(), inv_ui.open, &exchange, trade_ui.open())
+        {
+            if let Some(p) = quest_book.person(v) {
+                let kind = (p.serves.as_deref()).and_then(|k| rules.service(k).ok());
+                service_ui.hint(frame, &p.name, kind.map_or("", |k| k.name.as_str()));
+            }
+        }
         if let (Some(p), Some(w)) = (host.player(who).filter(|_| !inv_ui.open), wonders.as_ref()) {
             wonders_ui.draw(frame, &w.sites, &p.kit.discovered);
         }
+        gravestones.sync(world, &host, who)?;
+        if let Some(i) = death_ui.draw(frame, &host, who) {
+            session.act(&mut host, who, i);
+        }
         if let Some(p) = host
             .player(who)
-            .filter(|_| !inv_ui.open && trade_ui.open().is_none() && !exchanging)
+            .filter(|_| {
+                !inv_ui.open
+                    && trade_ui.open().is_none()
+                    && trade_ui.bank_open().is_none()
+                    && service_ui.open().is_none()
+                    && !exchanging
+            })
         {
             let (log, level) = (p.kit.quests.clone(), p.kit.level);
-            let speak_near = talk_near.as_deref().filter(|_| vendor_near.is_none() || talking);
+            let speak_near = (talk_near.as_deref()).filter(|_| {
+                (vendor_near.is_none() && service_near.is_none() && banker_near.is_none()) || talking
+            });
             for i in quest_ui.draw(frame, &quest_book, &log, level, speak_near) {
                 session.act(&mut host, who, i);
             }
@@ -5570,6 +5704,20 @@ fn prepare_play(
                 session.act(&mut host, who, i);
             }
             trade_check.check(world, now);
+        }
+        if services_demo {
+            for i in services_check.step(
+                world,
+                &mut host,
+                who,
+                &folk,
+                &mut service_ui,
+                &mut trade_ui,
+                now,
+            ) {
+                session.act(&mut host, who, i);
+            }
+            services_check.check(world, now);
         }
         let mut bot_done = bot.phase() == solvane_game::bot::FightPhase::Done;
         if hud_demo {
@@ -5867,7 +6015,13 @@ fn prepare_play(
                         new.chart = charting.save();
                         // A guest saves its character; the world is the host's.
                         let guest = session.guest();
-                        let wrote = saves.save_character(&new).and_then(|_| {
+                        // The Heirloom Chest first: a crash between the two keeps
+                        // a thing twice rather than losing it.
+                        let chest = match host.heirloom_of(who).filter(|_| !guest) {
+                            Some(cells) => saves.save_heirloom(&cells).map(|_| ()),
+                            None => Ok(()),
+                        };
+                        let wrote = chest.and_then(|_| saves.save_character(&new)).and_then(|_| {
                             if guest {
                                 return Ok(());
                             }

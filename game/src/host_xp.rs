@@ -63,17 +63,22 @@ impl Host {
         if gain.levels.is_empty() {
             return;
         }
-        self.refit(who);
-        if self.rules.progression.level_up.refill {
-            self.fight.refill(unit);
-        }
+        // New abilities wait at the hall master (services.json halls).
         for level in gain.levels {
-            let learned = self.rules.unlocked_at(&class, level);
+            let to_train = self.rules.unlocked_at(&class, level);
+            if let Some(p) = self.players.get_mut(&who) {
+                p.kit.untrained.extend(to_train.iter().cloned());
+            }
             self.emit(Event::LevelUp {
                 who,
                 level,
-                learned,
+                learned: vec![],
+                to_train,
             });
+        }
+        self.refit(who);
+        if self.rules.progression.level_up.refill {
+            self.fight.refill(unit);
         }
     }
 

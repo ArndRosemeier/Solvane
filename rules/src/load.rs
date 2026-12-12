@@ -54,6 +54,8 @@ pub struct Rules {
     pub gm: GmFile,
     /// Ability augments (`augments.json`, see `crate::augments`).
     pub augments: crate::augments::AugmentsFile,
+    /// Town services (`services.json`, see `crate::services`).
+    pub services: crate::services::ServicesFile,
 }
 
 fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, LoadError> {
@@ -93,6 +95,7 @@ impl Rules {
         let ui: UiFile = read_json(&dir.join("ui.json"))?;
         let gm: GmFile = read_json(&dir.join("gm.json"))?;
         let augments: crate::augments::AugmentsFile = read_json(&dir.join("augments.json"))?;
+        let services: crate::services::ServicesFile = read_json(&dir.join("services.json"))?;
 
         let class_dir = dir.join("classes");
         let mut paths: Vec<PathBuf> = std::fs::read_dir(&class_dir)
@@ -145,11 +148,13 @@ impl Rules {
             ui,
             gm,
             augments,
+            services,
         };
         rules.validate()?;
         rules.validate_items()?;
         rules.validate_world()?;
         rules.validate_pass3()?;
+        rules.validate_services()?;
         rules.validate_society()?;
         rules.validate_crafting()?;
         rules.validate_world_file()?;
